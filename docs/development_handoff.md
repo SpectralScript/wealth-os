@@ -18,6 +18,8 @@ git log --oneline -8
 docs/technical_design.md
 docs/implementation_plan.md
 docs/superpowers/plans/2026-05-14-milestone-2-market-master-data.md
+docs/superpowers/plans/2026-05-14-milestone-2-csv-import.md
+docs/market_master_csv.md
 ```
 
 ## 当前 Git 状态
@@ -40,14 +42,23 @@ main
 最近提交：
 
 ```text
+6e460b9 docs: document market CSV import workflow
+3b0c739 feat: add market CSV import command
+ee09533 feat: add market CSV import service
+25d42d2 docs: document market master data milestone
 c33bf84 feat: add market master data views
 bff8080 feat: seed reference markets
 505c5c1 feat: expose market master data APIs
 a279299 feat: add market rule lookup service
 8d18ae2 docs: add development handoff state
 5e76f9b chore: localize user-facing text
-8485783 feat: add market master data models
-9546745 chore: normalize shadcn ui foundation
+```
+
+当前工作区最后确认是干净状态：
+
+```text
+git status --short
+# 无输出
 ```
 
 ## 已完成内容
@@ -159,6 +170,13 @@ npm run typecheck --workspace web
 npm run build --workspace web
 docker compose -f compose.dev.yml config
 git diff --check
+```
+
+测试规模：
+
+```text
+API pytest：27 passed
+Web vitest：13 passed
 ```
 
 浏览器冒烟：
