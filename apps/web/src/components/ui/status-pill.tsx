@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 export type StatusTone = "ok" | "degraded" | "failed" | "neutral";
 
 type StatusPillProps = {
@@ -15,7 +17,10 @@ const toneClassName: Record<StatusTone, string> = {
 export function StatusPill({ tone, children }: StatusPillProps) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-semibold ${toneClassName[tone]}`}
+      className={cn(
+        "inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-semibold",
+        toneClassName[tone],
+      )}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
       {children}
