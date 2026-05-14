@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from datetime import date, time
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -327,3 +327,37 @@ def test_get_instrument_detail_includes_market_and_exchange() -> None:
     assert payload["name"] == "Tencent Holdings"
     assert payload["market"]["timezone"] == "Asia/Hong_Kong"
     assert payload["exchange"]["name"] == "Hong Kong Exchanges"
+
+
+def test_seed_reference_markets_is_idempotent() -> None:
+    from app.services.market_seed import seed_reference_markets
+
+    with build_session() as db:
+        seed_reference_markets(db)
+        seed_reference_markets(db)
+
+        market_count = db.scalar(select(func.count()).select_from(Market))
+        exchange_count = db.scalar(select(func.count()).select_from(Exchange))
+        session_count = db.scalar(select(func.count()).select_from(MarketSession))
+        rule_count = db.scalar(select(func.count()).select_from(MarketRule))
+        market_codes = list(db.scalars(select(Market.code).order_by(Market.code)))
+        exchange_codes = list(db.scalars(select(Exchange.code).order_by(Exchange.code)))
+
+    assert market_count == 2
+    assert exchange_count == 3
+    assert session_count == 5
+    assert rule_count == 2
+    assert market_codes == ["CN", "HK"]
+    assert exchange_codes == ["HKEX", "SSE", "SZSE"]
+
+
+def test_dev_seed_market_reference_endpoint_seeds_markets() -> None:
+    with build_api_client() as (client, session_local):
+        response = client.post("/api/v1/dev/seed-market-reference")
+
+        with session_local() as db:
+            market_codes = list(db.scalars(select(Market.code).order_by(Market.code)))
+
+    assert response.status_code == 200
+    assert response.json() == {"seeded": True, "message": "市场参考数据已写入。"}
+    assert market_codes == ["CN", "HK"]
