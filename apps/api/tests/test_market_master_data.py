@@ -1,7 +1,9 @@
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import date, time
+from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -11,6 +13,10 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import Exchange, Instrument, Market, MarketCalendar, MarketRule, MarketSession
+
+
+def write_csv(path: Path, content: str) -> None:
+    path.write_text(content.strip() + "\n", encoding="utf-8")
 
 
 def build_session() -> Session:
@@ -361,3 +367,145 @@ def test_dev_seed_market_reference_endpoint_seeds_markets() -> None:
     assert response.status_code == 200
     assert response.json() == {"seeded": True, "message": "市场参考数据已写入。"}
     assert market_codes == ["CN", "HK"]
+
+
+def test_import_market_master_data_from_csv_is_idempotent(tmp_path: Path) -> None:
+    from app.services.market_import import import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+HK,Hong Kong,HKD,Asia/Hong_Kong
+""",
+    )
+    write_csv(
+        tmp_path / "exchanges.csv",
+        """
+market_code,code,name
+CN,SSE,Shanghai Stock Exchange
+HK,HKEX,Hong Kong Exchanges
+""",
+    )
+    write_csv(
+        tmp_path / "instruments.csv",
+        """
+market_code,exchange_code,symbol,name,instrument_type,lot_size,tick_size,listing_status
+CN,SSE,600000.SS,Pudong Development Bank,stock,100,0.01,listed
+HK,HKEX,00700.HK,Tencent Holdings,stock,100,0.01,listed
+""",
+    )
+    write_csv(
+        tmp_path / "market_calendars.csv",
+        """
+market_code,trade_date,is_open,note
+CN,2026-05-14,true,regular trading day
+CN,2026-05-15,false,holiday
+""",
+    )
+    write_csv(
+        tmp_path / "market_sessions.csv",
+        """
+market_code,name,start_time,end_time,order
+CN,continuous_am,09:30,11:30,1
+CN,continuous_pm,13:00,15:00,2
+""",
+    )
+    write_csv(
+        tmp_path / "market_rules.csv",
+        """
+market_code,exchange_code,rule_code,effective_from,effective_to,rules_json
+CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-01-01,,"{""price_limit_pct"":0.1,""lot_size"":100}"
+""",
+    )
+
+    with build_session() as db:
+        first_summary = import_market_master_data(db, tmp_path)
+        second_summary = import_market_master_data(db, tmp_path)
+
+        market_count = db.scalar(select(func.count()).select_from(Market))
+        exchange_count = db.scalar(select(func.count()).select_from(Exchange))
+        instrument_count = db.scalar(select(func.count()).select_from(Instrument))
+        calendar_count = db.scalar(select(func.count()).select_from(MarketCalendar))
+        session_count = db.scalar(select(func.count()).select_from(MarketSession))
+        rule_count = db.scalar(select(func.count()).select_from(MarketRule))
+        tencent = db.scalar(select(Instrument).where(Instrument.symbol == "00700.HK"))
+        rule = db.scalar(select(MarketRule).where(MarketRule.rule_code == "CN_A_MAIN_PRICE_LIMIT"))
+        tencent_market_code = tencent.market.code if tencent else None
+
+    assert first_summary.total_rows == 11
+    assert second_summary.total_rows == 11
+    assert market_count == 2
+    assert exchange_count == 2
+    assert instrument_count == 2
+    assert calendar_count == 2
+    assert session_count == 2
+    assert rule_count == 1
+    assert tencent is not None
+    assert tencent_market_code == "HK"
+    assert rule is not None
+    assert rule.rules == {"price_limit_pct": 0.1, "lot_size": 100}
+
+
+def test_import_market_master_data_reports_missing_exchange_in_chinese(
+    tmp_path: Path,
+) -> None:
+    from app.services.market_import import MarketImportError, import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+    write_csv(
+        tmp_path / "instruments.csv",
+        """
+market_code,exchange_code,symbol,name,instrument_type,lot_size,tick_size,listing_status
+CN,SSE,600000.SS,Pudong Development Bank,stock,100,0.01,listed
+""",
+    )
+
+    with build_session() as db:
+        with pytest.raises(MarketImportError) as caught:
+            import_market_master_data(db, tmp_path)
+
+    assert "instruments.csv" in str(caught.value)
+    assert "exchange_code" in str(caught.value)
+    assert "未找到交易所" in str(caught.value)
+
+
+def test_import_market_master_data_requires_rule_json_object(tmp_path: Path) -> None:
+    from app.services.market_import import MarketImportError, import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+    write_csv(
+        tmp_path / "exchanges.csv",
+        """
+market_code,code,name
+CN,SSE,Shanghai Stock Exchange
+""",
+    )
+    write_csv(
+        tmp_path / "market_rules.csv",
+        """
+market_code,exchange_code,rule_code,effective_from,effective_to,rules_json
+CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-01-01,,"[""not-object""]"
+""",
+    )
+
+    with build_session() as db:
+        with pytest.raises(MarketImportError) as caught:
+            import_market_master_data(db, tmp_path)
+
+    assert "market_rules.csv" in str(caught.value)
+    assert "rules_json" in str(caught.value)
+    assert "JSON object" in str(caught.value)
