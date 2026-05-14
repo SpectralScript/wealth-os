@@ -42,6 +42,7 @@ services:
       POSTGRES_DB: wealth_quant
       POSTGRES_USER: wealth_quant
       REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+psycopg://wealth_quant:wealth_quant_dev@postgres:5432/wealth_quant
     ports:
       - "8000:8000"
     volumes:

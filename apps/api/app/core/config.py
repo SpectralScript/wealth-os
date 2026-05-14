@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     environment: str = Field(default="development", validation_alias="APP_ENV")
     api_v1_prefix: str = "/api/v1"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    database_url: str = "sqlite:///./wealth_quant.db"
+
+    jwt_secret_key: str = "dev-only-change-me-please-rotate-before-prod"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 30
 
     postgres_host: str = "localhost"
     postgres_port: int = 5432

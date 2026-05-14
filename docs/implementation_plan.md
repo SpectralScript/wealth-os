@@ -1,7 +1,7 @@
 # WealthQuant 实施计划
 
 状态：实施基线  
-更新时间：2026-05-13  
+更新时间：2026-05-14
 范围：Milestone 0 到 Milestone 12
 
 ## 1. 执行规则
@@ -89,6 +89,8 @@ docker compose -f compose.dev.yml config
 
 ## 5. Milestone 1：登录注册和基础布局
 
+状态：进行中。当前完成后端认证核心、Alembic 初始迁移、登录/注册页面、认证后 dashboard 基础布局、受保护路由强制跳转、前端集中会话 provider、退出流程和设备/会话管理 UI；完整 shadcn/ui 初始化继续在 M1 后续切片完成。
+
 目标：建立用户、会话、角色权限和真实应用布局。
 
 后端任务：
@@ -108,8 +110,10 @@ docker compose -f compose.dev.yml config
 - 实现登录页。
 - 实现注册页。
 - 实现认证后的应用布局。
+- 实现集中会话策略：启动恢复、access 失效后 refresh rotation、失败清理。
 - 实现桌面侧边栏和移动端导航。
 - 实现用户菜单和退出。
+- 实现设备/会话管理页面，可查看和撤销 refresh session。
 - 实现受保护页面跳转。
 
 测试：
@@ -122,10 +126,14 @@ docker compose -f compose.dev.yml config
 - 角色守卫。
 - 登录和退出写审计。
 - 前端表单校验。
+- 前端会话存储和 `next` 跳转安全测试。
+- 前端受保护路由跳转测试。
 
 完成标准：
 
 - 用户可以注册、登录、进入 dashboard、刷新会话、退出。
+- 未登录访问 `(main)` 路由会跳转到 `/login?next=...`。
+- 用户可以在 `/settings/sessions` 查看和撤销登录会话。
 - 未认证请求被拒绝。
 - 认证操作产生审计日志。
 

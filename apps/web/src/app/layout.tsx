@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 
+import { AuthProvider } from "@/features/auth/session-context";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "WealthQuant",
   description: "Personal trading system foundation.",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -14,7 +19,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }
