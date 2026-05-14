@@ -1,88 +1,99 @@
-# Milestone 1 Auth And Layout Implementation Plan
+# 里程碑 1 认证与布局实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **给 agentic worker 的要求：** 实施本计划时必须使用 `superpowers:subagent-driven-development`（推荐）或 `superpowers:executing-plans`，并按 checkbox 步骤逐项推进。
 
-**Goal:** Add authenticated users, sessions, roles, audit logs, and the first auth-aware web layout.
+**目标：** 增加认证用户、会话、角色、审计日志和第一版认证感知 Web 布局。
 
-**Architecture:** FastAPI owns authentication and persistence. Next.js owns login/register screens and an authenticated dashboard shell. Tokens are returned by the API; later frontend slices can decide cookie versus local storage policy.
+**架构：** FastAPI 负责认证和持久化；Next.js 负责登录、注册、受保护 dashboard 和会话管理界面。API 返回 token，前端通过统一 session provider 管理会话状态。
 
-**Tech Stack:** FastAPI, SQLAlchemy, Alembic, PyJWT, pwdlib, pytest, Next.js, TypeScript.
+**技术栈：** FastAPI、SQLAlchemy、Alembic、PyJWT、pwdlib、pytest、Next.js、TypeScript。
 
 ---
 
-## Task 1: Backend Auth Foundation
+## 任务 1：后端认证基础
 
-**Files:**
-- Modify: `apps/api/pyproject.toml`
-- Create: `apps/api/app/db/base.py`
-- Create: `apps/api/app/db/session.py`
-- Create: `apps/api/app/models/auth.py`
-- Create: `apps/api/app/schemas/auth.py`
-- Create: `apps/api/app/core/security.py`
-- Create: `apps/api/app/services/auth.py`
-- Create: `apps/api/app/api/v1/auth.py`
-- Modify: `apps/api/app/main.py`
-- Create: `apps/api/tests/test_auth.py`
+**文件：**
 
-Steps:
+- 修改：`apps/api/pyproject.toml`
+- 创建：`apps/api/app/db/base.py`
+- 创建：`apps/api/app/db/session.py`
+- 创建：`apps/api/app/models/auth.py`
+- 创建：`apps/api/app/schemas/auth.py`
+- 创建：`apps/api/app/core/security.py`
+- 创建：`apps/api/app/services/auth.py`
+- 创建：`apps/api/app/api/v1/auth.py`
+- 修改：`apps/api/app/main.py`
+- 创建：`apps/api/tests/test_auth.py`
 
-- [ ] Write failing API tests for register, login, me, refresh, logout, and sessions.
-- [ ] Add dependencies for SQLAlchemy, Alembic, PyJWT, pwdlib, and psycopg.
-- [ ] Implement database base/session helpers.
-- [ ] Implement auth models.
-- [ ] Implement password hashing and token helpers.
-- [ ] Implement auth service functions.
-- [ ] Implement auth API routes.
-- [ ] Run API tests and lint/typecheck.
+步骤：
 
-## Task 2: Alembic Foundation
+- [ ] 先写失败 API 测试，覆盖 register、login、me、refresh、logout 和 sessions。
+- [ ] 添加 SQLAlchemy、Alembic、PyJWT、pwdlib 和 psycopg 依赖。
+- [ ] 实现数据库 base/session helper。
+- [ ] 实现认证模型。
+- [ ] 实现密码哈希和 token helper。
+- [ ] 实现认证 service 函数。
+- [ ] 实现认证 API 路由。
+- [ ] 运行 API 测试、lint 和 typecheck。
 
-**Files:**
-- Create: `apps/api/alembic.ini`
-- Create: `apps/api/alembic/env.py`
-- Create: `apps/api/alembic/versions/20260513_0001_auth_foundation.py`
+## 任务 2：Alembic 基础
 
-Steps:
+**文件：**
 
-- [ ] Add Alembic configuration.
-- [ ] Wire metadata from SQLAlchemy models.
-- [ ] Add initial migration for auth tables.
-- [ ] Verify migration imports without runtime side effects.
+- 创建：`apps/api/alembic.ini`
+- 创建：`apps/api/alembic/env.py`
+- 创建：`apps/api/alembic/versions/20260513_0001_auth_foundation.py`
 
-## Task 3: Frontend Auth Screens
+步骤：
 
-**Files:**
-- Create: `apps/web/src/app/(auth)/login/page.tsx`
-- Create: `apps/web/src/app/(auth)/register/page.tsx`
-- Create: `apps/web/src/app/(main)/dashboard/page.tsx`
-- Create: `apps/web/src/components/layout/auth-shell.tsx`
-- Create: `apps/web/src/components/layout/main-shell.tsx`
-- Create: `apps/web/src/components/ui/button.tsx`
-- Create: `apps/web/src/components/ui/input.tsx`
-- Create: `apps/web/src/components/ui/card.tsx`
-- Create: `apps/web/src/features/auth/login-form.tsx`
-- Create: `apps/web/src/features/auth/register-form.tsx`
-- Modify: `apps/web/src/lib/api-client.ts`
-- Create: `apps/web/src/types/auth.ts`
+- [ ] 添加 Alembic 配置。
+- [ ] 接入 SQLAlchemy metadata。
+- [ ] 添加认证表初始迁移。
+- [ ] 验证迁移导入没有运行时副作用。
 
-Steps:
+## 任务 3：前端认证界面
 
-- [ ] Add typed auth request/response types.
-- [ ] Add auth API client functions.
-- [ ] Add reusable UI primitives.
-- [ ] Add login and register forms.
-- [ ] Add dashboard route in authenticated layout.
-- [ ] Run frontend lint, typecheck, and build.
+**文件：**
 
-## Task 4: Documentation And Verification
+- 创建：`apps/web/src/app/(auth)/login/page.tsx`
+- 创建：`apps/web/src/app/(auth)/register/page.tsx`
+- 创建：`apps/web/src/app/(main)/dashboard/page.tsx`
+- 创建：`apps/web/src/app/(main)/settings/sessions/page.tsx`
+- 创建：`apps/web/src/components/layout/auth-shell.tsx`
+- 创建：`apps/web/src/components/layout/main-shell.tsx`
+- 创建：`apps/web/src/components/layout/protected-route.tsx`
+- 创建：`apps/web/src/components/ui/button.tsx`
+- 创建：`apps/web/src/components/ui/input.tsx`
+- 创建：`apps/web/src/components/ui/card.tsx`
+- 创建：`apps/web/src/features/auth/login-form.tsx`
+- 创建：`apps/web/src/features/auth/register-form.tsx`
+- 创建：`apps/web/src/features/auth/session-context.tsx`
+- 创建：`apps/web/src/features/auth/session-management.tsx`
+- 创建：`apps/web/src/features/auth/session-storage.ts`
+- 修改：`apps/web/src/lib/api-client.ts`
+- 创建：`apps/web/src/types/auth.ts`
 
-**Files:**
-- Modify: `docs/api.md`
-- Modify: `docs/implementation_plan.md`
-- Modify: `docs/testing.md`
+步骤：
 
-Steps:
+- [ ] 添加类型化 auth request/response 类型。
+- [ ] 添加 auth API client 函数。
+- [ ] 添加可复用 UI 基础组件。
+- [ ] 添加登录和注册表单。
+- [ ] 添加集中会话 provider 和 session storage。
+- [ ] 添加受保护路由守卫。
+- [ ] 添加 dashboard 和设备/会话管理页面。
+- [ ] 运行前端 lint、typecheck、test 和 build。
 
-- [ ] Document auth routes.
-- [ ] Document auth verification commands.
-- [ ] Run full M1 slice verification.
+## 任务 4：文档与验证
+
+**文件：**
+
+- 修改：`docs/api.md`
+- 修改：`docs/implementation_plan.md`
+- 修改：`docs/testing.md`
+
+步骤：
+
+- [ ] 记录认证路由。
+- [ ] 记录认证验证命令。
+- [ ] 运行完整 M1 切片验证。

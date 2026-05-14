@@ -1,44 +1,56 @@
-# Architecture
+# 架构概览
 
-WealthQuant uses a monorepo with separate application boundaries for the frontend, backend, infrastructure, scripts, and documentation.
+WealthQuant 使用 monorepo 组织前端、后端、基础设施、脚本和文档。每个子系统保持清晰边界，方便长期迭代。
 
-## Milestone 0 runtime
+## 运行时现状
 
 ```text
-Next.js web app
+Next.js Web 应用
   -> FastAPI API
-      -> PostgreSQL foundation
-      -> Redis foundation
+      -> PostgreSQL 基础服务
+      -> Redis 基础服务
 ```
 
-Milestone 0 keeps the runtime light. PostgreSQL and Redis are available through Docker Compose, while domain modules such as market data, strategies, risk, and orders are captured as future boundaries.
+里程碑 0 保持运行时轻量。PostgreSQL 和 Redis 通过 Docker Compose 提供，市场数据、策略、风控、订单等领域模块作为后续边界逐步引入。
 
-## Long-term boundaries
+里程碑 1 已加入认证、用户、角色、会话、审计日志和受保护前端布局。
 
-- `DataProvider`: all market, fundamental, announcement, and news sources must enter through provider adapters.
-- `BrokerAdapter`: all broker connectivity must enter through broker adapters.
-- `MarketRuleSet`: market rules must be versioned and date-effective.
-- `StrategyVersion`: strategies must be reproducible with parameter, data, and rule snapshots.
-- `RiskCheck`: every trading action must produce auditable risk evidence.
-- `OrderPlan`: early trading flows produce drafts for manual approval before execution.
+## 长期边界
 
-## Frontend
+- `DataProvider`：行情、财务、公告和新闻数据都必须通过数据源适配器进入系统。
+- `BrokerAdapter`：所有券商连接都必须通过券商适配器进入系统。
+- `MarketRuleSet`：市场规则必须版本化，并按生效日期选择。
+- `StrategyVersion`：策略必须可由参数、数据和规则快照复现。
+- `RiskCheck`：每个交易动作都必须生成可审计的风控证据。
+- `OrderPlan`：早期交易流程只生成订单草稿，由用户人工确认后再执行。
 
-`apps/web` uses Next.js App Router and keeps shadcn-compatible folders:
+## 前端
 
-- `src/app` for routes and layouts.
-- `src/components/ui` for reusable UI primitives.
-- `src/components/layout` for shells and navigation.
-- `src/features` for business surfaces.
-- `src/lib` for clients and helpers.
-- `src/types` for API-facing types.
+`apps/web` 使用 Next.js App Router，并保留兼容 shadcn/ui 的目录结构：
 
-## Backend
+- `src/app`：路由、布局和页面。
+- `src/components/ui`：可复用 UI 基础组件。
+- `src/components/layout`：应用外壳和导航。
+- `src/features`：业务功能界面。
+- `src/lib`：API client 和工具函数。
+- `src/types`：面向 API 的类型。
 
-`apps/api` uses FastAPI with typed settings and response schemas:
+## 后端
 
-- `app/main.py` creates the application.
-- `app/api/v1` owns versioned routes.
-- `app/core` owns settings and shared infrastructure.
-- `app/schemas` owns response contracts.
-- `tests` owns pytest coverage.
+`apps/api` 使用 FastAPI、Pydantic、SQLAlchemy 和 Alembic：
+
+- `app/main.py`：创建 FastAPI 应用。
+- `app/api/v1`：版本化 API 路由。
+- `app/core`：配置、安全和共享基础设施。
+- `app/db`：数据库会话和基础模型。
+- `app/models`：SQLAlchemy 数据模型。
+- `app/schemas`：Pydantic 请求和响应契约。
+- `app/services`：领域服务逻辑。
+- `tests`：pytest 测试。
+
+## 设计约束
+
+- 市场规则不能写死在策略或订单逻辑里。
+- 所有交易相关动作必须经过风控。
+- 真实交易默认关闭。
+- 文档说明默认使用中文；代码标识、命令、API 路径和第三方技术名可保留英文。

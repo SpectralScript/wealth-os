@@ -1,10 +1,10 @@
-# Market Rules
+# 市场规则
 
-Market rules are first-class data. They must not be hard-coded inside strategies.
+市场规则是一等数据，不能硬编码在策略、回测、风控或订单逻辑里。
 
-## Core principle
+## 核心原则
 
-Every rule set must include:
+每组规则至少包含：
 
 ```text
 market
@@ -16,26 +16,40 @@ source
 created_at
 ```
 
-Backtests must select the rule version that was effective on the simulated trade date.
+回测、信号、风控和订单都必须按模拟或实际交易日期选择当时有效的规则版本。
 
-## Rule categories
+## 规则类别
 
-- Trading calendar.
-- Trading sessions.
-- Settlement cycle.
-- Lot size.
-- Tick size.
-- Price limit.
-- Suspensions.
-- Short-sale constraints.
-- Fees and taxes.
-- Connect eligibility.
+- 交易日历。
+- 交易时段。
+- 结算周期。
+- 每手股数。
+- 最小报价单位。
+- 涨跌幅限制。
+- 停复牌。
+- 卖空约束。
+- 手续费和税费。
+- 沪深港通资格。
 
-## First markets
+## 首批市场
 
-The first supported markets are:
+首批支持市场：
 
-- China A-shares.
-- Hong Kong equities.
+- 中国 A 股。
+- 香港股票。
 
-US equities, global ETFs, funds, bonds, options research, and multi-currency assets are later extensions.
+后续扩展：
+
+- 美股。
+- 全球 ETF。
+- 基金。
+- 债券。
+- 期权研究。
+- 多币种资产。
+
+## 设计要求
+
+- 规则必须支持历史版本和生效日期。
+- 当前规则和历史规则不能互相覆盖。
+- 回测必须使用历史交易日对应规则，而不是当前最新规则。
+- 策略代码只消费规则查询结果，不直接判断市场制度。

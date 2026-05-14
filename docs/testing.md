@@ -1,10 +1,10 @@
-# Testing
+# 测试指南
 
-Testing should scale with risk. Trading rules, backtests, risk, and order state transitions require especially strict coverage in later milestones.
+测试强度应随风险增长。交易规则、回测、风控和订单状态流转在后续里程碑中必须具备更严格覆盖。
 
-## Current checks
+## 当前检查
 
-API:
+API：
 
 ```bash
 uv run --project apps/api pytest -q
@@ -13,7 +13,7 @@ uv run --project apps/api mypy app
 uv run --project apps/api pytest tests/test_auth.py -q
 ```
 
-Web:
+Web：
 
 ```bash
 npm run lint --workspace web
@@ -23,18 +23,22 @@ npm run test --workspace web -- src/features/auth/session-storage.test.ts src/fe
 npm run build --workspace web
 ```
 
-Docker:
+Docker：
 
 ```bash
 docker compose -f compose.dev.yml config
 ```
 
-## Future required suites
+## 后续必备测试套件
 
-- Market rule scenario tests.
-- Data quality checks.
-- Strategy signal tests.
-- Backtest golden dataset tests.
-- Risk rule tests.
-- Order state machine tests.
-- Frontend desktop and mobile smoke tests.
+- 市场规则场景测试。
+- 数据质量检查。
+- 策略信号测试。
+- 回测 golden dataset 一致性测试。
+- 风控规则测试。
+- 订单状态机测试。
+- 前端桌面端和移动端冒烟测试。
+
+## 文档要求
+
+新增测试文档必须使用中文说明测试目的、命令、预期结果和失败处理方式。命令、路径和工具名可保留英文。

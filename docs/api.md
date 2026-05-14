@@ -1,8 +1,8 @@
-# API Guide
+# API 指南
 
-The API starts with stable health endpoints and will expand by versioned route groups.
+API 以稳定健康检查和版本化路由组为基础，后续按领域逐步扩展。
 
-## Current endpoints
+## 当前端点
 
 ```text
 GET /
@@ -17,7 +17,7 @@ GET /api/v1/auth/sessions
 DELETE /api/v1/auth/sessions/{id}
 ```
 
-`/health` and `/api/v1/health` return the same shape:
+`/health` 和 `/api/v1/health` 返回相同结构：
 
 ```json
 {
@@ -36,21 +36,21 @@ DELETE /api/v1/auth/sessions/{id}
 }
 ```
 
-## Conventions
+## 通用约定
 
-- Public API routes use `/api/v1`.
-- Health routes remain available at the root for simple infrastructure checks.
-- Response models are declared with Pydantic.
-- Access tokens use `Authorization: Bearer <token>`.
-- Refresh tokens are opaque strings; only hashes are stored server-side.
-- The frontend stores the current token pair through a single session provider instead of direct page-level localStorage writes.
-- If `/auth/me` rejects a stored access token, the frontend attempts `/auth/refresh` once, persists the rotated pair, and retries from authenticated state.
-- Future trading-related routes must write audit events.
-- Future order routes must call risk checks before approval or submission.
+- 公开业务 API 使用 `/api/v1` 前缀。
+- 根路径健康检查保留给基础设施使用。
+- 响应模型使用 Pydantic 声明。
+- Access token 使用 `Authorization: Bearer <token>`。
+- Refresh token 是不透明随机字符串，服务端只保存哈希。
+- 前端通过统一会话 provider 保存当前 token pair，不允许页面组件直接散落写入 `localStorage`。
+- 如果 `/auth/me` 拒绝已保存的 access token，前端会尝试一次 `/auth/refresh`，持久化轮换后的 token pair，然后恢复认证状态。
+- 未来交易相关路由必须写审计事件。
+- 未来订单相关路由在批准或提交前必须调用风控检查。
 
-## Auth
+## 认证
 
-Register and login return:
+注册和登录返回：
 
 ```json
 {
@@ -67,9 +67,9 @@ Register and login return:
 }
 ```
 
-Refresh rotates the refresh token. Logout and session deletion revoke refresh sessions. The session list powers the frontend device/session management page at `/settings/sessions`.
+Refresh 会轮换 refresh token。Logout 和 session 删除会撤销 refresh session。前端设备/会话管理页面位于 `/settings/sessions`。
 
-Session list entries include token hint and device metadata:
+Session 列表包含 token hint 和设备元数据：
 
 ```json
 {
@@ -83,3 +83,17 @@ Session list entries include token hint and device metadata:
   "revoked_at": null
 }
 ```
+
+## 后续 API 方向
+
+里程碑 2 将加入市场与证券主数据：
+
+```text
+GET /api/v1/markets
+GET /api/v1/markets/{market_code}/calendar
+GET /api/v1/markets/{market_code}/sessions
+GET /api/v1/markets/{market_code}/rules
+GET /api/v1/instruments
+```
+
+市场规则必须按 `market`、`exchange`、`rule_code` 和交易日期选择有效版本。
