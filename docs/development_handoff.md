@@ -40,14 +40,14 @@ main
 最近提交：
 
 ```text
+c33bf84 feat: add market master data views
+bff8080 feat: seed reference markets
+505c5c1 feat: expose market master data APIs
+a279299 feat: add market rule lookup service
+8d18ae2 docs: add development handoff state
 5e76f9b chore: localize user-facing text
 8485783 feat: add market master data models
 9546745 chore: normalize shadcn ui foundation
-59fd84c docs: translate project documentation to chinese
-15baee4 docs: plan milestone 2 market master data
-ea0a66e feat: implement milestone 1 auth and session foundation
-3af890c feat: scaffold milestone 0 foundation
-b762dbb Initial commit
 ```
 
 ## 已完成内容
@@ -77,7 +77,7 @@ refresh token 会话轮换
 桌面端/移动端基础布局
 ```
 
-M2 已开始：
+M2 第一切片已完成：
 
 ```text
 市场主数据模型
@@ -85,6 +85,12 @@ Alembic migration
 市场、交易所、证券、交易日历、交易时段、市场规则基础表结构
 市场规则支持 rule_code、effective_from、effective_to、rules JSON
 后端模型测试
+市场规则按交易日期选择服务
+交易日历开闭市服务
+市场、日历、交易时段、规则、证券列表、证券详情只读 API
+非生产环境 A 股和港股参考数据种子端点
+认证后市场主数据页面
+认证后证券列表和证券详情页面
 ```
 
 ## 中文化边界约定
@@ -135,79 +141,73 @@ Alembic migration
 
 ## 最近一次完整验证
 
-最近一次中文化与边界收口后已通过：
+最近一次 M2 第一切片收口后已通过：
 
 ```bash
 uv run pytest -q
 uv run ruff check .
 uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260513_0001
+uv run alembic upgrade head
 npm run test --workspace web
-npm run typecheck --workspace web
 npm run lint --workspace web
+npm run typecheck --workspace web
 npm run build --workspace web
+docker compose -f compose.dev.yml config
 git diff --check
+```
+
+浏览器冒烟：
+
+```text
+本地启动 FastAPI 与 Next.js 后，用 Chrome 登录测试账号。
+已验证 /markets 可显示 CN/HK、交易所、交易时段和生效规则。
+已验证 /instruments 可按 Tencent 过滤。
+已验证 /instruments/HK/00700.HK 可显示证券、市场和交易所详情。
 ```
 
 ## 下一步建议
 
-继续 M2：市场与证券主数据。
+继续 M2：市场与证券主数据后续切片。
 
 优先顺序：
 
-1. 后端 API schema
+1. CSV 导入命令
 
 ```text
-MarketRead
-ExchangeRead
-InstrumentRead
-MarketCalendarRead
-MarketSessionRead
-MarketRuleRead
+实现市场、交易所、证券、交易日历、交易时段、规则的 CSV 导入
+导入必须幂等
+导入错误需要中文 message，字段名保持英文
 ```
 
-2. 后端 repository/service
+2. API 列表能力增强
 
 ```text
-按市场代码查询 market
-列出 markets
-列出 exchanges
-查询 instruments
-按 market/symbol 查证券详情
-按 market/date range 查交易日历
-按 market/date 查生效市场规则
+证券列表分页
+证券列表排序
+交易日历分页或按月份查询
+规则按 rule_code / exchange 过滤
 ```
 
-3. 后端路由
+3. 前端 M2 页面增强
 
 ```text
-GET /api/v1/markets
-GET /api/v1/markets/{market_code}
-GET /api/v1/markets/{market_code}/calendar
-GET /api/v1/markets/{market_code}/rules
-GET /api/v1/instruments
-GET /api/v1/instruments/{market_code}/{symbol}
+市场交易日历只读查看页或市场详情 tab
+规则按日期切换查看
+证券列表分页和市场筛选状态保持
+可选：开发环境一键 seed 入口
 ```
 
 4. 测试重点
 
 ```text
-市场规则按生效日期筛选
 同一市场同一证券 symbol 唯一
-交易日历按日期范围返回
-证券详情包含市场与交易所信息
+CSV 导入幂等
+分页和排序
+生产环境 seed 端点返回 404
 API OpenAPI 仍保持开发者英文说明
 前端展示字段保持中文
-```
-
-5. 前端 M2 页面
-
-```text
-市场列表页
-证券列表页
-证券详情基础页
-市场规则只读查看
-交易日历只读查看
-所有界面文案中文
 ```
 
 ## 注意事项

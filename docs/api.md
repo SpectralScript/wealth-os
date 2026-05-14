@@ -15,6 +15,14 @@ POST /api/v1/auth/logout
 GET /api/v1/auth/me
 GET /api/v1/auth/sessions
 DELETE /api/v1/auth/sessions/{id}
+GET /api/v1/markets
+GET /api/v1/markets/{market_code}
+GET /api/v1/markets/{market_code}/calendar
+GET /api/v1/markets/{market_code}/sessions
+GET /api/v1/markets/{market_code}/rules
+GET /api/v1/instruments
+GET /api/v1/instruments/{market_code}/{symbol}
+POST /api/v1/dev/seed-market-reference
 ```
 
 `/health` 和 `/api/v1/health` 返回相同结构：
@@ -84,16 +92,31 @@ Session 列表包含 token hint 和设备元数据：
 }
 ```
 
-## 后续 API 方向
+## 市场与证券主数据
 
-里程碑 2 将加入市场与证券主数据：
+市场主数据端点均为只读查询，开发环境额外提供参考数据种子端点：
 
 ```text
 GET /api/v1/markets
+GET /api/v1/markets/{market_code}
 GET /api/v1/markets/{market_code}/calendar
 GET /api/v1/markets/{market_code}/sessions
 GET /api/v1/markets/{market_code}/rules
 GET /api/v1/instruments
+GET /api/v1/instruments/{market_code}/{symbol}
+POST /api/v1/dev/seed-market-reference
 ```
 
-市场规则必须按 `market`、`exchange`、`rule_code` 和交易日期选择有效版本。
+查询参数：
+
+- `GET /api/v1/markets/{market_code}/calendar` 支持 `start` 和 `end` 日期过滤。
+- `GET /api/v1/markets/{market_code}/rules` 支持 `trade_date`，传入后返回该日期有效的规则版本。
+- `GET /api/v1/instruments` 支持 `market`、`q` 和 `limit`，`limit` 范围为 1 到 200。
+
+证券详情响应包含嵌套的 `market` 和 `exchange` 信息，方便前端直接展示市场、币种、时区和交易所名称。市场规则必须按 `market`、`exchange`、`rule_code` 和交易日期选择有效版本。
+
+`POST /api/v1/dev/seed-market-reference` 仅用于非生产环境，写入 A 股、港股、交易所、交易时段和基础市场规则参考数据；`APP_ENV=production` 时返回 404。
+
+## 后续 API 方向
+
+后续里程碑会继续加入 CSV 导入、行情、数据质量、自选股、策略、回测、组合、风控和订单 API。

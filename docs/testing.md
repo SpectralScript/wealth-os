@@ -8,9 +8,19 @@ API：
 
 ```bash
 uv run --project apps/api pytest -q
+uv run --project apps/api pytest tests/test_market_master_data.py -q
 uv run --project apps/api ruff check .
 uv run --project apps/api mypy app
 uv run --project apps/api pytest tests/test_auth.py -q
+```
+
+市场主数据迁移冒烟：
+
+```bash
+cd apps/api
+uv run alembic upgrade head
+uv run alembic downgrade 20260513_0001
+uv run alembic upgrade head
 ```
 
 Web：
@@ -19,6 +29,7 @@ Web：
 npm run lint --workspace web
 npm run typecheck --workspace web
 npm run test --workspace web
+npm run test --workspace web -- src/features/market/market-format.test.ts
 npm run test --workspace web -- src/features/auth/session-storage.test.ts src/features/auth/session-navigation.test.ts src/components/layout/protected-route.test.tsx
 npm run build --workspace web
 ```
