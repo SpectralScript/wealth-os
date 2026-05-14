@@ -78,6 +78,7 @@ def test_register_returns_tokens_and_user() -> None:
     assert payload["user"]["email"] == "register@example.com"
     assert payload["user"]["display_name"] == "Long Term Investor"
     assert payload["user"]["roles"] == ["admin"]
+    assert payload["user"]["role_names"] == ["管理员"]
 
 
 def test_duplicate_register_fails() -> None:
@@ -93,7 +94,7 @@ def test_duplicate_register_fails() -> None:
     )
 
     assert response.status_code == 409
-    assert response.json()["detail"] == "Email is already registered."
+    assert response.json()["detail"] == "该邮箱已注册。"
 
 
 def test_login_returns_tokens() -> None:
@@ -119,7 +120,7 @@ def test_wrong_password_fails_without_account_hint() -> None:
     )
 
     assert response.status_code == 401
-    assert response.json()["detail"] == "Invalid email or password."
+    assert response.json()["detail"] == "邮箱或密码不正确。"
 
 
 def test_me_requires_access_token() -> None:
@@ -167,7 +168,7 @@ def test_logout_revokes_refresh_session() -> None:
     )
 
     assert response.status_code == 200
-    assert response.json() == {"revoked": True}
+    assert response.json() == {"revoked": True, "message": "已退出登录。"}
     assert refresh_response.status_code == 401
 
 

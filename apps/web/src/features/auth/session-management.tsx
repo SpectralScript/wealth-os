@@ -12,7 +12,7 @@ import type { SessionRead } from "@/types/auth";
 import { useSession } from "./session-context";
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat("zh-CN", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
@@ -41,7 +41,7 @@ export function SessionManagement() {
     try {
       setSessions(await fetchSessions(accessToken));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Failed to load sessions.");
+      setError(caught instanceof Error ? caught.message : "加载会话失败。");
     } finally {
       setIsLoading(false);
     }
@@ -67,7 +67,7 @@ export function SessionManagement() {
       }
       await loadSessions();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Failed to revoke session.");
+      setError(caught instanceof Error ? caught.message : "撤销会话失败。");
     } finally {
       setRevokingId(null);
     }
@@ -77,23 +77,23 @@ export function SessionManagement() {
     <section className="flex flex-col gap-6">
       <Card>
         <CardHeader>
-          <CardTitle>Device and session management</CardTitle>
+          <CardTitle>设备与会话管理</CardTitle>
           <CardDescription>
-            Review active refresh-token sessions and revoke anything you do not recognize.
+            查看当前 refresh token 会话，并撤销任何不认识的设备。
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <StatusPill tone={activeCount > 0 ? "ok" : "neutral"}>{activeCount} active</StatusPill>
+            <StatusPill tone={activeCount > 0 ? "ok" : "neutral"}>{activeCount} 个活跃会话</StatusPill>
             <Button disabled={isLoading} onClick={loadSessions} type="button" variant="outline">
-              Refresh
+              刷新
             </Button>
           </div>
           {error ? <p className="rounded-md bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-          {isLoading ? <p className="text-sm text-muted-foreground">Loading sessions...</p> : null}
+          {isLoading ? <p className="text-sm text-muted-foreground">正在加载会话...</p> : null}
           {!isLoading && sessions.length === 0 ? (
             <p className="rounded-md border border-border bg-muted/45 p-4 text-sm text-muted-foreground">
-              No login sessions were found for this account.
+              当前账号暂无登录会话。
             </p>
           ) : null}
           <div className="flex flex-col gap-3">
@@ -109,34 +109,34 @@ export function SessionManagement() {
                     <div className="flex flex-col gap-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-sm font-semibold text-foreground">
-                          Session ending in {session.refresh_token_hint}
+                          会话尾号 {session.refresh_token_hint}
                         </h2>
                         <StatusPill tone={active ? "ok" : "neutral"}>
-                          {active ? "Active" : "Inactive"}
+                          {active ? "活跃" : "已失效"}
                         </StatusPill>
-                        {current ? <StatusPill tone="degraded">Current</StatusPill> : null}
+                        {current ? <StatusPill tone="degraded">当前</StatusPill> : null}
                       </div>
                       <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
                         <div>
-                          <dt className="font-medium text-foreground">Device</dt>
-                          <dd className="break-words">{session.user_agent ?? "Unknown browser"}</dd>
+                          <dt className="font-medium text-foreground">设备</dt>
+                          <dd className="break-words">{session.user_agent ?? "未知浏览器"}</dd>
                         </div>
                         <div>
                           <dt className="font-medium text-foreground">IP</dt>
-                          <dd>{session.ip_address ?? "Unknown"}</dd>
+                          <dd>{session.ip_address ?? "未知"}</dd>
                         </div>
                         <div>
-                          <dt className="font-medium text-foreground">Created</dt>
+                          <dt className="font-medium text-foreground">创建时间</dt>
                           <dd>{formatDateTime(session.created_at)}</dd>
                         </div>
                       </dl>
                       <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                         <div>
-                          <dt className="font-medium text-foreground">Last used</dt>
+                          <dt className="font-medium text-foreground">最近使用</dt>
                           <dd>{formatDateTime(session.last_used_at)}</dd>
                         </div>
                         <div>
-                          <dt className="font-medium text-foreground">Expires</dt>
+                          <dt className="font-medium text-foreground">过期时间</dt>
                           <dd>{formatDateTime(session.expires_at)}</dd>
                         </div>
                       </dl>
@@ -147,7 +147,7 @@ export function SessionManagement() {
                       type="button"
                       variant="outline"
                     >
-                      {revokingId === session.id ? "Revoking..." : current ? "Sign out here" : "Revoke"}
+                      {revokingId === session.id ? "正在撤销..." : current ? "退出此会话" : "撤销"}
                     </Button>
                   </div>
                 </article>

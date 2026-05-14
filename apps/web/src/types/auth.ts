@@ -4,6 +4,7 @@ export type UserRead = {
   display_name: string;
   is_active: boolean;
   roles: string[];
+  role_names: string[];
 };
 
 export type TokenResponse = {
@@ -27,6 +28,11 @@ export type RefreshRequest = {
 };
 
 export type LogoutRequest = RefreshRequest;
+
+export type LogoutResponse = {
+  revoked: boolean;
+  message: string;
+};
 
 export type SessionRead = {
   id: string;

@@ -51,7 +51,7 @@ describe("ProtectedRoute", () => {
       </ProtectedRoute>,
     );
 
-    expect(screen.getByText("Restoring secure session...")).toBeTruthy();
+    expect(screen.getByText("正在恢复安全会话...")).toBeTruthy();
     expect(screen.queryByText("Private workspace")).toBeNull();
   });
 

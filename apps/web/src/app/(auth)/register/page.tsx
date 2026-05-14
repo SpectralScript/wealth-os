@@ -5,9 +5,9 @@ export default function RegisterPage() {
   return (
     <AuthShell
       alternateHref="/login"
-      alternateLabel="Sign in"
-      description="Create the first local account for this personal trading system."
-      title="Create account"
+      alternateLabel="登录"
+      description="为这个个人交易系统创建第一个本地账号。"
+      title="创建账号"
     >
       <RegisterForm />
     </AuthShell>

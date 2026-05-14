@@ -5,9 +5,9 @@ export default function LoginPage() {
   return (
     <AuthShell
       alternateHref="/register"
-      alternateLabel="Create account"
-      description="Sign in to review portfolio status, pending risk checks, and trading decisions."
-      title="Sign in"
+      alternateLabel="创建账号"
+      description="登录后查看组合状态、待处理风控检查和交易决策。"
+      title="登录"
     >
       <LoginForm />
     </AuthShell>

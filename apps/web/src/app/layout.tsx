@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "WealthQuant",
-  description: "Personal trading system foundation.",
+  description: "个人交易系统基础框架。",
   icons: {
     icon: "/favicon.svg",
   },
@@ -18,7 +18,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="zh-CN">
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>

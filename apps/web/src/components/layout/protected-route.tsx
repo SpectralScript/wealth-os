@@ -25,7 +25,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return (
       <div className="flex min-h-screen items-center justify-center px-6">
         <div className="rounded-lg border border-border bg-white p-6 text-sm text-muted-foreground shadow-panel">
-          Restoring secure session...
+          正在恢复安全会话...
         </div>
       </div>
     );

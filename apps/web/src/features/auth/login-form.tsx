@@ -30,7 +30,7 @@ export function LoginForm() {
       const nextPath = getPostLoginPath(new URLSearchParams(window.location.search).get("next"));
       router.replace(nextPath);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Login failed.");
+      setError(caught instanceof Error ? caught.message : "登录失败。");
     } finally {
       setIsSubmitting(false);
     }
@@ -41,7 +41,7 @@ export function LoginForm() {
       <CardContent>
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            Email
+            邮箱
             <Input
               autoComplete="email"
               name="email"
@@ -52,7 +52,7 @@ export function LoginForm() {
             />
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            Password
+            密码
             <Input
               autoComplete="current-password"
               name="password"
@@ -64,7 +64,7 @@ export function LoginForm() {
           </label>
           {error ? <p className="rounded-md bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
           <Button disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Signing in..." : "Sign in"}
+            {isSubmitting ? "正在登录..." : "登录"}
           </Button>
         </form>
       </CardContent>

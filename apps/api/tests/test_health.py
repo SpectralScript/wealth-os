@@ -13,6 +13,7 @@ def test_root_identifies_service() -> None:
         "service": "WealthQuant API",
         "version": "0.1.0",
         "status": "ok",
+        "status_text": "正常",
     }
 
 
@@ -24,6 +25,7 @@ def test_health_returns_stable_shape() -> None:
     assert payload["service"] == "WealthQuant API"
     assert payload["environment"] == "development"
     assert payload["status"] == "OK"
+    assert payload["status_text"] == "正常"
     assert payload["version"] == "0.1.0"
     assert "checked_at" in payload
     assert {component["name"] for component in payload["components"]} == {
@@ -32,6 +34,9 @@ def test_health_returns_stable_shape() -> None:
         "cache",
         "object_storage",
     }
+    assert payload["components"][0]["display_name"] == "API 服务"
+    assert payload["components"][0]["status_text"] == "正常"
+    assert payload["components"][0]["message"] == "FastAPI 应用正在处理请求。"
 
 
 def test_versioned_health_matches_unversioned_health() -> None:
@@ -41,3 +46,11 @@ def test_versioned_health_matches_unversioned_health() -> None:
     assert versioned["service"] == unversioned["service"]
     assert versioned["status"] == unversioned["status"]
     assert versioned["version"] == unversioned["version"]
+
+
+def test_openapi_keeps_developer_metadata_in_english() -> None:
+    payload = client.get("/openapi.json").json()
+
+    assert payload["info"]["title"] == "WealthQuant API"
+    assert "personal quantitative trading system" in payload["info"]["description"]
+    assert payload["paths"]["/api/v1/auth/register"]["post"]["summary"] == "Register user"

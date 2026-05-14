@@ -21,6 +21,13 @@ DEFAULT_ROLES = {
     "viewer": "Viewer",
 }
 
+ROLE_DISPLAY_NAMES = {
+    "admin": "管理员",
+    "trader": "交易员",
+    "researcher": "研究员",
+    "viewer": "只读用户",
+}
+
 
 def normalize_email(email: str) -> str:
     return email.strip().lower()
@@ -43,12 +50,14 @@ def ensure_roles(db: Session) -> dict[str, Role]:
 
 
 def user_to_read(user: User) -> UserRead:
+    sorted_roles = sorted(user.roles, key=lambda role: role.code)
     return UserRead(
         id=user.id,
         email=user.email,
         display_name=user.display_name,
         is_active=user.is_active,
-        roles=sorted(role.code for role in user.roles),
+        roles=[role.code for role in sorted_roles],
+        role_names=[ROLE_DISPLAY_NAMES.get(role.code, role.name) for role in sorted_roles],
     )
 
 
@@ -91,7 +100,7 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
         entity_type="user",
         entity_id=user.id,
         user_id=user.id,
-        message="User registered.",
+        message="用户已注册。",
     )
     return user
 
@@ -163,7 +172,7 @@ def rotate_refresh_token(db: Session, refresh_token: str) -> TokenResponse | Non
         entity_type="login_session",
         entity_id=session.id,
         user_id=user.id,
-        message="Refresh token rotated.",
+        message="刷新令牌已轮换。",
     )
     return issue_token_pair(db, user, session)
 
@@ -179,7 +188,7 @@ def revoke_refresh_session(db: Session, refresh_token: str, user_id: str) -> boo
         entity_type="login_session",
         entity_id=session.id,
         user_id=user_id,
-        message="Login session revoked by logout.",
+        message="用户退出登录，会话已撤销。",
     )
     return True
 
@@ -195,6 +204,6 @@ def revoke_session_by_id(db: Session, session_id: str, user_id: str) -> bool:
         entity_type="login_session",
         entity_id=session.id,
         user_id=user_id,
-        message="Login session revoked.",
+        message="登录会话已撤销。",
     )
     return True

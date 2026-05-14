@@ -33,7 +33,7 @@ export function RegisterForm() {
       signIn(response);
       router.replace("/dashboard");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Registration failed.");
+      setError(caught instanceof Error ? caught.message : "注册失败。");
     } finally {
       setIsSubmitting(false);
     }
@@ -44,7 +44,7 @@ export function RegisterForm() {
       <CardContent>
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            Display name
+            显示名称
             <Input
               autoComplete="name"
               name="display_name"
@@ -54,7 +54,7 @@ export function RegisterForm() {
             />
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            Email
+            邮箱
             <Input
               autoComplete="email"
               name="email"
@@ -65,7 +65,7 @@ export function RegisterForm() {
             />
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            Password
+            密码
             <Input
               autoComplete="new-password"
               minLength={10}
@@ -78,7 +78,7 @@ export function RegisterForm() {
           </label>
           {error ? <p className="rounded-md bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
           <Button disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Creating account..." : "Create account"}
+            {isSubmitting ? "正在创建账号..." : "创建账号"}
           </Button>
         </form>
       </CardContent>

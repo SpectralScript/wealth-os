@@ -2,7 +2,7 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-const navItems = ["Dashboard", "Watchlist", "Strategies", "Risk", "Reviews"];
+const navItems = ["驾驶舱", "自选股", "策略", "风控", "复盘"];
 
 export function AppShell({ children }: AppShellProps) {
   return (
@@ -15,10 +15,10 @@ export function AppShell({ children }: AppShellProps) {
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground">WealthQuant</p>
-              <p className="text-xs text-muted-foreground">Personal Trading System</p>
+              <p className="text-xs text-muted-foreground">个人交易系统</p>
             </div>
           </div>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
             {navItems.map((item) => (
               <span
                 className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground"

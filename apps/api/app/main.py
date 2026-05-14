@@ -10,9 +10,30 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
+        description=(
+            "Backend API for the WealthQuant personal quantitative trading system, covering "
+            "authentication, sessions, health checks, market master data, strategy, risk, "
+            "and trading workflow entry points."
+        ),
         version=settings.app_version,
         docs_url="/docs",
         redoc_url="/redoc",
+        openapi_tags=[
+            {
+                "name": "health",
+                "description": (
+                    "Service health endpoints for local development, deployment checks, "
+                    "and monitoring."
+                ),
+            },
+            {
+                "name": "auth",
+                "description": (
+                    "User registration, login, token refresh, logout, and device session "
+                    "endpoints."
+                ),
+            },
+        ],
     )
 
     app.add_middleware(
@@ -27,12 +48,17 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix=settings.api_v1_prefix)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
 
-    @app.get("/")
+    @app.get(
+        "/",
+        summary="Service metadata",
+        description="Return service name, version, and basic status.",
+    )
     async def root() -> dict[str, str]:
         return {
             "service": settings.app_name,
             "version": settings.app_version,
             "status": "ok",
+            "status_text": "正常",
         }
 
     return app

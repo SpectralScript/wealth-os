@@ -2,6 +2,7 @@ import type { HealthResponse } from "@/types/health";
 import type {
   LoginRequest,
   LogoutRequest,
+  LogoutResponse,
   RefreshRequest,
   RegisterRequest,
   SessionRead,
@@ -10,6 +11,17 @@ import type {
 } from "@/types/auth";
 
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
+
+const errorMessages: Record<string, string> = {
+  "Email is already registered.": "该邮箱已注册。",
+  "Email already registered.": "该邮箱已注册。",
+  "Invalid email or password.": "邮箱或密码不正确。",
+  "Invalid refresh token.": "刷新会话已失效，请重新登录。",
+  "Invalid token.": "登录状态已失效，请重新登录。",
+  "Session not found.": "未找到该登录会话。",
+  "无效的访问令牌。": "登录状态已失效，请重新登录。",
+  "无效的刷新令牌。": "刷新会话已失效，请重新登录。",
+};
 
 export function getApiBaseUrl() {
   return process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL;
@@ -21,7 +33,7 @@ export async function fetchHealth(): Promise<HealthResponse> {
   });
 
   if (!response.ok) {
-    throw new Error(`Health check failed with status ${response.status}`);
+    throw new Error(`健康检查失败，状态码 ${response.status}`);
   }
 
   return response.json() as Promise<HealthResponse>;
@@ -29,7 +41,8 @@ export async function fetchHealth(): Promise<HealthResponse> {
 
 async function parseError(response: Response) {
   const payload = (await response.json().catch(() => null)) as { detail?: string } | null;
-  return payload?.detail ?? `Request failed with status ${response.status}`;
+  const detail = payload?.detail;
+  return detail ? (errorMessages[detail] ?? detail) : `请求失败，状态码 ${response.status}`;
 }
 
 async function postJson<TResponse, TBody>(
@@ -65,8 +78,8 @@ export function refreshSession(payload: RefreshRequest): Promise<TokenResponse> 
   return postJson<TokenResponse, RefreshRequest>("/api/v1/auth/refresh", payload);
 }
 
-export function logout(payload: LogoutRequest, accessToken: string): Promise<{ revoked: boolean }> {
-  return postJson<{ revoked: boolean }, LogoutRequest>("/api/v1/auth/logout", payload, accessToken);
+export function logout(payload: LogoutRequest, accessToken: string): Promise<LogoutResponse> {
+  return postJson<LogoutResponse, LogoutRequest>("/api/v1/auth/logout", payload, accessToken);
 }
 
 export async function fetchMe(accessToken: string): Promise<UserRead> {
@@ -78,7 +91,7 @@ export async function fetchMe(accessToken: string): Promise<UserRead> {
   });
 
   if (!response.ok) {
-    throw new Error(`Current user request failed with status ${response.status}`);
+    throw new Error(`获取当前用户失败，状态码 ${response.status}`);
   }
 
   return response.json() as Promise<UserRead>;

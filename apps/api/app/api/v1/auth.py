@@ -12,6 +12,7 @@ from app.models.auth import LoginSession, User
 from app.schemas.auth import (
     LoginRequest,
     LogoutRequest,
+    LogoutResponse,
     RefreshRequest,
     RegisterRequest,
     SessionRead,
@@ -47,20 +48,28 @@ def get_current_user(
     except jwt.PyJWTError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token.",
+            detail="无效的访问令牌。",
         ) from exc
 
     user_id = payload.get("sub")
     if not isinstance(user_id, str):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token.")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="无效的访问令牌。")
 
     user = db.get(User, user_id)
     if user is None or not user.is_active:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token.")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="无效的访问令牌。")
     return user
 
 
-@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=TokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register user",
+    description=(
+        "Create a local user account, assign the first user the admin role, and issue tokens."
+    ),
+)
 def register(
     payload: RegisterRequest,
     request: Request,
@@ -69,7 +78,7 @@ def register(
     if get_user_by_email(db, str(payload.email)) is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Email is already registered.",
+            detail="该邮箱已注册。",
         )
     user = register_user(db, payload)
     tokens = issue_token_pair(
@@ -83,13 +92,18 @@ def register(
         action="auth.login",
         entity_type="login_session",
         user_id=user.id,
-        message="User logged in after registration.",
+        message="用户注册后自动登录。",
     )
     db.commit()
     return tokens
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    summary="Login user",
+    description="Authenticate with email and password, issue tokens, and record device metadata.",
+)
 def login(
     payload: LoginRequest,
     request: Request,
@@ -99,7 +113,7 @@ def login(
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
+            detail="邮箱或密码不正确。",
         )
     tokens = issue_token_pair(
         db,
@@ -112,41 +126,62 @@ def login(
         action="auth.login",
         entity_type="login_session",
         user_id=user.id,
-        message="User logged in.",
+        message="用户登录。",
     )
     db.commit()
     return tokens
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    summary="Refresh session token",
+    description="Rotate a valid refresh token and return a new access token and refresh token.",
+)
 def refresh(payload: RefreshRequest, db: Annotated[Session, Depends(get_db)]) -> TokenResponse:
     tokens = rotate_refresh_token(db, payload.refresh_token)
     if tokens is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token.",
+            detail="无效的刷新令牌。",
         )
     db.commit()
     return tokens
 
 
-@router.post("/logout")
+@router.post(
+    "/logout",
+    response_model=LogoutResponse,
+    summary="Logout user",
+    description="Revoke the login session associated with the submitted refresh token.",
+)
 def logout(
     payload: LogoutRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
-) -> dict[str, bool]:
+) -> LogoutResponse:
     revoked = revoke_refresh_session(db, payload.refresh_token, current_user.id)
     db.commit()
-    return {"revoked": revoked}
+    message = "已退出登录。" if revoked else "未找到可撤销的登录会话。"
+    return LogoutResponse(revoked=revoked, message=message)
 
 
-@router.get("/me", response_model=UserRead)
+@router.get(
+    "/me",
+    response_model=UserRead,
+    summary="Get current user",
+    description="Return the current user profile and role codes for a valid access token.",
+)
 def me(current_user: Annotated[User, Depends(get_current_user)]) -> UserRead:
     return user_to_read(current_user)
 
 
-@router.get("/sessions", response_model=list[SessionRead])
+@router.get(
+    "/sessions",
+    response_model=list[SessionRead],
+    summary="List login sessions",
+    description="Return refresh-token login sessions for the current user.",
+)
 def sessions(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
@@ -160,13 +195,18 @@ def sessions(
     )
 
 
-@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/sessions/{session_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Revoke login session",
+    description="Revoke one login session owned by the current user.",
+)
 def delete_session(
     session_id: str,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Response:
     if not revoke_session_by_id(db, session_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该登录会话。")
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

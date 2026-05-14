@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/session-context";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/watchlist", label: "Watchlist" },
-  { href: "/strategies", label: "Strategies" },
-  { href: "/risk", label: "Risk" },
-  { href: "/reviews", label: "Reviews" },
-  { href: "/settings/sessions", label: "Sessions" },
+  { href: "/dashboard", label: "驾驶舱" },
+  { href: "/watchlist", label: "自选股" },
+  { href: "/strategies", label: "策略" },
+  { href: "/risk", label: "风控" },
+  { href: "/reviews", label: "复盘" },
+  { href: "/settings/sessions", label: "会话" },
 ];
 
 type MainShellProps = {
@@ -41,10 +41,10 @@ export function MainShell({ children }: MainShellProps) {
             </span>
             <span>
               <span className="block text-sm font-semibold text-foreground">WealthQuant</span>
-              <span className="block text-xs text-muted-foreground">Authenticated workspace</span>
+              <span className="block text-xs text-muted-foreground">已认证工作区</span>
             </span>
           </Link>
-          <nav className="flex flex-wrap items-center gap-1" aria-label="Main navigation">
+          <nav className="flex flex-wrap items-center gap-1" aria-label="主导航">
             {navItems.map((item) => (
               <Link
                 className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -58,7 +58,7 @@ export function MainShell({ children }: MainShellProps) {
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-muted-foreground">{user?.display_name ?? user?.email}</span>
             <Button disabled={isSigningOut} onClick={handleLogout} type="button" variant="outline">
-              {isSigningOut ? "Signing out..." : "Sign out"}
+              {isSigningOut ? "正在退出..." : "退出登录"}
             </Button>
           </div>
         </div>
