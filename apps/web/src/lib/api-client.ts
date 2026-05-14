@@ -148,9 +148,12 @@ export function fetchMarkets(accessToken?: string | null): Promise<MarketRead[]>
 export function fetchMarketCalendar(
   accessToken: string | null | undefined,
   marketCode: string,
-  range?: { start?: string; end?: string },
+  range?: { start?: string; end?: string; month?: string },
 ): Promise<MarketCalendarRead[]> {
   const params = new URLSearchParams();
+  if (range?.month) {
+    params.set("month", range.month);
+  }
   if (range?.start) {
     params.set("start", range.start);
   }
@@ -167,10 +170,24 @@ export function fetchMarketCalendar(
 export function fetchMarketRules(
   accessToken: string | null | undefined,
   marketCode: string,
-  tradeDate?: string,
+  filters?: string | { tradeDate?: string; ruleCode?: string; exchange?: string },
 ): Promise<MarketRuleRead[]> {
-  const query = tradeDate ? `?trade_date=${encodeURIComponent(tradeDate)}` : "";
-  return getJson<MarketRuleRead[]>(`/api/v1/markets/${marketCode}/rules${query}`, accessToken);
+  const normalizedFilters = typeof filters === "string" ? { tradeDate: filters } : filters;
+  const params = new URLSearchParams();
+  if (normalizedFilters?.tradeDate) {
+    params.set("trade_date", normalizedFilters.tradeDate);
+  }
+  if (normalizedFilters?.ruleCode) {
+    params.set("rule_code", normalizedFilters.ruleCode);
+  }
+  if (normalizedFilters?.exchange) {
+    params.set("exchange", normalizedFilters.exchange);
+  }
+  const query = params.toString();
+  return getJson<MarketRuleRead[]>(
+    `/api/v1/markets/${marketCode}/rules${query ? `?${query}` : ""}`,
+    accessToken,
+  );
 }
 
 export function fetchMarketSessions(
@@ -182,7 +199,13 @@ export function fetchMarketSessions(
 
 export function fetchInstruments(
   accessToken?: string | null,
-  filters?: { market?: string; q?: string; limit?: number },
+  filters?: {
+    market?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+    sort?: "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
+  },
 ): Promise<InstrumentRead[]> {
   const params = new URLSearchParams();
   if (filters?.market) {
@@ -193,6 +216,12 @@ export function fetchInstruments(
   }
   if (filters?.limit) {
     params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  if (filters?.sort) {
+    params.set("sort", filters.sort);
   }
   const query = params.toString();
   return getJson<InstrumentRead[]>(`/api/v1/instruments${query ? `?${query}` : ""}`, accessToken);

@@ -290,6 +290,37 @@ def test_get_market_calendar_filters_by_date_range() -> None:
     assert payload[0]["is_open"] is False
 
 
+def test_get_market_calendar_filters_by_month() -> None:
+    with build_api_client() as (client, session_local):
+        with session_local() as db:
+            seed_market_api_fixture(db)
+            cn = db.scalar(select(Market).where(Market.code == "CN"))
+            assert cn is not None
+            db.add_all(
+                [
+                    MarketCalendar(
+                        market=cn,
+                        trade_date=date(2026, 4, 30),
+                        is_open=True,
+                        note="previous month",
+                    ),
+                    MarketCalendar(
+                        market=cn,
+                        trade_date=date(2026, 6, 1),
+                        is_open=True,
+                        note="next month",
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get("/api/v1/markets/CN/calendar", params={"month": "2026-05"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert [item["trade_date"] for item in payload] == ["2026-05-14", "2026-05-15"]
+
+
 def test_get_market_rules_filters_active_rules_by_trade_date() -> None:
     with build_api_client() as (client, session_local):
         with session_local() as db:
@@ -308,6 +339,49 @@ def test_get_market_rules_filters_active_rules_by_trade_date() -> None:
     assert payload[0]["rules"] == {"price_limit_pct": 0.2}
 
 
+def test_get_market_rules_filters_by_rule_code_and_exchange() -> None:
+    with build_api_client() as (client, session_local):
+        with session_local() as db:
+            seed_market_api_fixture(db)
+            cn = db.scalar(select(Market).where(Market.code == "CN"))
+            assert cn is not None
+            szse = Exchange(code="SZSE", market=cn, name="Shenzhen Stock Exchange")
+            db.add_all(
+                [
+                    szse,
+                    MarketRule(
+                        market=cn,
+                        exchange=szse,
+                        rule_code="CN_A_MAIN_LOT_RULE",
+                        effective_from=date(2026, 1, 1),
+                        effective_to=None,
+                        rules={"lot_size": 100},
+                    ),
+                    MarketRule(
+                        market=cn,
+                        exchange=szse,
+                        rule_code="CN_A_MAIN_PRICE_LIMIT",
+                        effective_from=date(2026, 1, 1),
+                        effective_to=None,
+                        rules={"price_limit_pct": 0.1},
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get(
+            "/api/v1/markets/CN/rules",
+            params={"rule_code": "CN_A_MAIN_LOT_RULE", "exchange": "SZSE"},
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload) == 1
+    assert payload[0]["rule_code"] == "CN_A_MAIN_LOT_RULE"
+    assert payload[0]["exchange"]["code"] == "SZSE"
+    assert payload[0]["rules"] == {"lot_size": 100}
+
+
 def test_list_instruments_filters_by_market_and_query() -> None:
     with build_api_client() as (client, session_local):
         with session_local() as db:
@@ -321,6 +395,50 @@ def test_list_instruments_filters_by_market_and_query() -> None:
     assert payload[0]["symbol"] == "00700.HK"
     assert payload[0]["market"]["code"] == "HK"
     assert payload[0]["exchange"]["code"] == "HKEX"
+
+
+def test_list_instruments_paginates_and_sorts() -> None:
+    with build_api_client() as (client, session_local):
+        with session_local() as db:
+            seed_market_api_fixture(db)
+            hk = db.scalar(select(Market).where(Market.code == "HK"))
+            hkex = db.scalar(select(Exchange).where(Exchange.code == "HKEX"))
+            assert hk is not None
+            assert hkex is not None
+            db.add_all(
+                [
+                    Instrument(
+                        market=hk,
+                        exchange=hkex,
+                        symbol="00005.HK",
+                        name="HSBC Holdings",
+                        instrument_type="stock",
+                        lot_size=400,
+                        tick_size="0.01",
+                        listing_status="listed",
+                    ),
+                    Instrument(
+                        market=hk,
+                        exchange=hkex,
+                        symbol="09988.HK",
+                        name="Alibaba Group",
+                        instrument_type="stock",
+                        lot_size=100,
+                        tick_size="0.01",
+                        listing_status="listed",
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get(
+            "/api/v1/instruments",
+            params={"market": "HK", "sort": "-symbol", "limit": 1, "offset": 1},
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert [item["symbol"] for item in payload] == ["00700.HK"]
 
 
 def test_get_instrument_detail_includes_market_and_exchange() -> None:

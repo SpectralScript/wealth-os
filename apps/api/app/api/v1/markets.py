@@ -1,5 +1,6 @@
+from calendar import monthrange
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -28,11 +29,39 @@ router = APIRouter()
 
 DbSession = Annotated[Session, Depends(get_db)]
 InstrumentLimit = Annotated[int, Query(ge=1, le=200)]
+InstrumentOffset = Annotated[int, Query(ge=0)]
+InstrumentSort = Annotated[
+    Literal["market", "-market", "symbol", "-symbol", "name", "-name"],
+    Query(
+        description="Sort instruments by market, symbol, or name. Prefix with '-' for descending."
+    ),
+]
+CalendarMonth = Annotated[
+    str | None,
+    Query(
+        pattern=r"^\d{4}-\d{2}$",
+        description="Calendar month in YYYY-MM format. When provided, it defines start and end.",
+    ),
+]
 
 
 def require_market(db: Session, market_code: str) -> None:
     if get_market_by_code(db, market_code) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该市场。")
+
+
+def parse_calendar_month(month: str) -> tuple[date, date]:
+    year_text, month_text = month.split("-", maxsplit=1)
+    year = int(year_text)
+    month_number = int(month_text)
+    try:
+        last_day = monthrange(year, month_number)[1]
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="month 必须使用 YYYY-MM 且月份有效。",
+        ) from error
+    return date(year, month_number, 1), date(year, month_number, last_day)
 
 
 @router.get(
@@ -72,8 +101,11 @@ def get_market_calendar(
     db: DbSession,
     start: date | None = None,
     end: date | None = None,
+    month: CalendarMonth = None,
 ) -> list[MarketCalendar]:
     require_market(db, market_code)
+    if month is not None:
+        start, end = parse_calendar_month(month)
     return list_market_calendar(db, market_code=market_code, start=start, end=end)
 
 
@@ -100,9 +132,17 @@ def get_market_rules(
     market_code: str,
     db: DbSession,
     trade_date: date | None = None,
+    rule_code: str | None = None,
+    exchange: str | None = None,
 ) -> list[MarketRule]:
     require_market(db, market_code)
-    return list_market_rules(db, market_code=market_code, trade_date=trade_date)
+    return list_market_rules(
+        db,
+        market_code=market_code,
+        trade_date=trade_date,
+        rule_code=rule_code,
+        exchange_code=exchange,
+    )
 
 
 @router.get(
@@ -117,8 +157,17 @@ def get_instruments(
     market: str | None = None,
     q: str | None = None,
     limit: InstrumentLimit = 100,
+    offset: InstrumentOffset = 0,
+    sort: InstrumentSort = "market",
 ) -> list[Instrument]:
-    return list_instruments(db, market_code=market, query=q, limit=limit)
+    return list_instruments(
+        db,
+        market_code=market,
+        query=q,
+        limit=limit,
+        offset=offset,
+        sort=sort,
+    )
 
 
 @router.get(

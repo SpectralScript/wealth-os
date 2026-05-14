@@ -1,9 +1,12 @@
 from datetime import date
+from typing import Literal
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Exchange, Instrument, Market, MarketCalendar, MarketRule, MarketSession
+
+InstrumentSort = Literal["market", "-market", "symbol", "-symbol", "name", "-name"]
 
 
 def get_market_by_code(db: Session, market_code: str) -> Market | None:
@@ -85,6 +88,8 @@ def list_market_rules(
     db: Session,
     market_code: str,
     trade_date: date | None = None,
+    rule_code: str | None = None,
+    exchange_code: str | None = None,
 ) -> list[MarketRule]:
     statement = (
         select(MarketRule)
@@ -92,6 +97,10 @@ def list_market_rules(
         .options(selectinload(MarketRule.exchange))
         .where(Market.code == market_code)
     )
+    if rule_code is not None:
+        statement = statement.where(MarketRule.rule_code == rule_code)
+    if exchange_code is not None:
+        statement = statement.join(MarketRule.exchange).where(Exchange.code == exchange_code)
     if trade_date is not None:
         statement = statement.where(
             MarketRule.effective_from <= trade_date,
@@ -110,12 +119,14 @@ def list_instruments(
     market_code: str | None = None,
     query: str | None = None,
     limit: int = 100,
+    offset: int = 0,
+    sort: InstrumentSort = "market",
 ) -> list[Instrument]:
     statement = (
         select(Instrument)
         .join(Instrument.market)
         .options(selectinload(Instrument.market), selectinload(Instrument.exchange))
-        .order_by(Market.code, Instrument.symbol)
+        .offset(offset)
         .limit(limit)
     )
     if market_code is not None:
@@ -125,6 +136,19 @@ def list_instruments(
         statement = statement.where(
             or_(Instrument.symbol.ilike(pattern), Instrument.name.ilike(pattern))
         )
+    match sort:
+        case "market":
+            statement = statement.order_by(Market.code, Instrument.symbol)
+        case "-market":
+            statement = statement.order_by(Market.code.desc(), Instrument.symbol)
+        case "symbol":
+            statement = statement.order_by(Instrument.symbol, Market.code)
+        case "-symbol":
+            statement = statement.order_by(Instrument.symbol.desc(), Market.code)
+        case "name":
+            statement = statement.order_by(Instrument.name, Instrument.symbol)
+        case "-name":
+            statement = statement.order_by(Instrument.name.desc(), Instrument.symbol)
     return list(db.scalars(statement))
 
 
