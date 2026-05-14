@@ -77,7 +77,7 @@ refresh token 会话轮换
 桌面端/移动端基础布局
 ```
 
-M2 第一切片已完成：
+M2 第二切片已完成：
 
 ```text
 市场主数据模型
@@ -91,6 +91,9 @@ Alembic migration
 非生产环境 A 股和港股参考数据种子端点
 认证后市场主数据页面
 认证后证券列表和证券详情页面
+幂等 CSV 导入服务
+CSV 导入 CLI：python -m app.cli.market_import --input-dir <dir>
+CSV 格式文档：docs/market_master_csv.md
 ```
 
 ## 中文化边界约定
@@ -141,7 +144,7 @@ Alembic migration
 
 ## 最近一次完整验证
 
-最近一次 M2 第一切片收口后已通过：
+最近一次 M2 CSV 导入切片收口后已通过：
 
 ```bash
 uv run pytest -q
@@ -173,15 +176,7 @@ git diff --check
 
 优先顺序：
 
-1. CSV 导入命令
-
-```text
-实现市场、交易所、证券、交易日历、交易时段、规则的 CSV 导入
-导入必须幂等
-导入错误需要中文 message，字段名保持英文
-```
-
-2. API 列表能力增强
+1. API 列表能力增强
 
 ```text
 证券列表分页
@@ -190,13 +185,21 @@ git diff --check
 规则按 rule_code / exchange 过滤
 ```
 
-3. 前端 M2 页面增强
+2. 前端 M2 页面增强
 
 ```text
 市场交易日历只读查看页或市场详情 tab
 规则按日期切换查看
 证券列表分页和市场筛选状态保持
-可选：开发环境一键 seed 入口
+可选：开发环境一键 seed 或导入入口
+```
+
+3. CSV 导入增强
+
+```text
+增加示例 CSV fixture
+增加 dry-run 或更细粒度导入摘要
+按需要补充字段级错误行号
 ```
 
 4. 测试重点

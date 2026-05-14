@@ -9,6 +9,7 @@ API：
 ```bash
 uv run --project apps/api pytest -q
 uv run --project apps/api pytest tests/test_market_master_data.py -q
+uv run --project apps/api python -m app.cli.market_import --input-dir /path/to/market-csv
 uv run --project apps/api ruff check .
 uv run --project apps/api mypy app
 uv run --project apps/api pytest tests/test_auth.py -q
