@@ -1,13 +1,21 @@
 from datetime import date
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import Exchange, Market, MarketCalendar, MarketRule
+from app.models import Exchange, Instrument, Market, MarketCalendar, MarketRule, MarketSession
 
 
 def get_market_by_code(db: Session, market_code: str) -> Market | None:
-    return db.scalar(select(Market).where(Market.code == market_code))
+    return db.scalar(
+        select(Market).options(selectinload(Market.exchanges)).where(Market.code == market_code)
+    )
+
+
+def list_markets(db: Session) -> list[Market]:
+    return list(
+        db.scalars(select(Market).options(selectinload(Market.exchanges)).order_by(Market.code))
+    )
 
 
 def get_active_market_rule(
@@ -41,3 +49,93 @@ def is_market_open(db: Session, market_code: str, trade_date: date) -> bool:
         .where(Market.code == market_code, MarketCalendar.trade_date == trade_date)
     )
     return bool(calendar and calendar.is_open)
+
+
+def list_market_calendar(
+    db: Session,
+    market_code: str,
+    start: date | None = None,
+    end: date | None = None,
+) -> list[MarketCalendar]:
+    statement = (
+        select(MarketCalendar)
+        .join(MarketCalendar.market)
+        .where(Market.code == market_code)
+        .order_by(MarketCalendar.trade_date)
+    )
+    if start is not None:
+        statement = statement.where(MarketCalendar.trade_date >= start)
+    if end is not None:
+        statement = statement.where(MarketCalendar.trade_date <= end)
+    return list(db.scalars(statement))
+
+
+def list_market_sessions(db: Session, market_code: str) -> list[MarketSession]:
+    return list(
+        db.scalars(
+            select(MarketSession)
+            .join(MarketSession.market)
+            .where(Market.code == market_code)
+            .order_by(MarketSession.order)
+        )
+    )
+
+
+def list_market_rules(
+    db: Session,
+    market_code: str,
+    trade_date: date | None = None,
+) -> list[MarketRule]:
+    statement = (
+        select(MarketRule)
+        .join(MarketRule.market)
+        .options(selectinload(MarketRule.exchange))
+        .where(Market.code == market_code)
+    )
+    if trade_date is not None:
+        statement = statement.where(
+            MarketRule.effective_from <= trade_date,
+            (MarketRule.effective_to.is_(None)) | (MarketRule.effective_to >= trade_date),
+        ).order_by(MarketRule.rule_code, MarketRule.exchange_id, MarketRule.effective_from.desc())
+        active_rules: dict[tuple[str, str | None], MarketRule] = {}
+        for rule in db.scalars(statement):
+            active_rules.setdefault((rule.rule_code, rule.exchange_id), rule)
+        return list(active_rules.values())
+
+    return list(db.scalars(statement.order_by(MarketRule.rule_code, MarketRule.effective_from)))
+
+
+def list_instruments(
+    db: Session,
+    market_code: str | None = None,
+    query: str | None = None,
+    limit: int = 100,
+) -> list[Instrument]:
+    statement = (
+        select(Instrument)
+        .join(Instrument.market)
+        .options(selectinload(Instrument.market), selectinload(Instrument.exchange))
+        .order_by(Market.code, Instrument.symbol)
+        .limit(limit)
+    )
+    if market_code is not None:
+        statement = statement.where(Market.code == market_code)
+    if query:
+        pattern = f"%{query}%"
+        statement = statement.where(
+            or_(Instrument.symbol.ilike(pattern), Instrument.name.ilike(pattern))
+        )
+    return list(db.scalars(statement))
+
+
+def get_instrument_by_market_symbol(
+    db: Session,
+    market_code: str,
+    symbol: str,
+) -> Instrument | None:
+    return db.scalar(
+        select(Instrument)
+        .join(Instrument.market)
+        .options(selectinload(Instrument.market), selectinload(Instrument.exchange))
+        .where(Market.code == market_code, Instrument.symbol == symbol)
+    )
