@@ -1,3 +1,5 @@
+import subprocess
+import sys
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import date, time
@@ -509,3 +511,48 @@ CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-01-01,,"[""not-object""]"
     assert "market_rules.csv" in str(caught.value)
     assert "rules_json" in str(caught.value)
     assert "JSON object" in str(caught.value)
+
+
+def test_market_import_cli_imports_csv_directory(tmp_path: Path) -> None:
+    db_path = tmp_path / "market_import.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.cli.market_import",
+            "--input-dir",
+            str(tmp_path),
+            "--database-url",
+            database_url,
+        ],
+        check=False,
+        cwd=Path(__file__).resolve().parents[1],
+        text=True,
+        capture_output=True,
+    )
+
+    session_local = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
+    with session_local() as db:
+        market_codes = list(db.scalars(select(Market.code).order_by(Market.code)))
+
+    assert result.returncode == 0
+    assert "导入完成" in result.stdout
+    assert "markets.csv=1" in result.stdout
+    assert market_codes == ["CN"]
