@@ -9,6 +9,13 @@ import type {
   TokenResponse,
   UserRead,
 } from "@/types/auth";
+import type {
+  InstrumentRead,
+  MarketCalendarRead,
+  MarketRead,
+  MarketRuleRead,
+  MarketSessionRead,
+} from "@/types/market";
 
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
@@ -43,6 +50,26 @@ async function parseError(response: Response) {
   const payload = (await response.json().catch(() => null)) as { detail?: string } | null;
   const detail = payload?.detail;
   return detail ? (errorMessages[detail] ?? detail) : `请求失败，状态码 ${response.status}`;
+}
+
+function authHeaders(accessToken?: string | null): HeadersInit {
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+}
+
+async function getJson<TResponse>(
+  path: string,
+  accessToken?: string | null,
+): Promise<TResponse> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    headers: authHeaders(accessToken),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json() as Promise<TResponse>;
 }
 
 async function postJson<TResponse, TBody>(
@@ -98,18 +125,7 @@ export async function fetchMe(accessToken: string): Promise<UserRead> {
 }
 
 export async function fetchSessions(accessToken: string): Promise<SessionRead[]> {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/sessions`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return response.json() as Promise<SessionRead[]>;
+  return getJson<SessionRead[]>("/api/v1/auth/sessions", accessToken);
 }
 
 export async function revokeSession(accessToken: string, sessionId: string): Promise<void> {
@@ -123,4 +139,72 @@ export async function revokeSession(accessToken: string, sessionId: string): Pro
   if (!response.ok) {
     throw new Error(await parseError(response));
   }
+}
+
+export function fetchMarkets(accessToken?: string | null): Promise<MarketRead[]> {
+  return getJson<MarketRead[]>("/api/v1/markets", accessToken);
+}
+
+export function fetchMarketCalendar(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  range?: { start?: string; end?: string },
+): Promise<MarketCalendarRead[]> {
+  const params = new URLSearchParams();
+  if (range?.start) {
+    params.set("start", range.start);
+  }
+  if (range?.end) {
+    params.set("end", range.end);
+  }
+  const query = params.toString();
+  return getJson<MarketCalendarRead[]>(
+    `/api/v1/markets/${marketCode}/calendar${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchMarketRules(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  tradeDate?: string,
+): Promise<MarketRuleRead[]> {
+  const query = tradeDate ? `?trade_date=${encodeURIComponent(tradeDate)}` : "";
+  return getJson<MarketRuleRead[]>(`/api/v1/markets/${marketCode}/rules${query}`, accessToken);
+}
+
+export function fetchMarketSessions(
+  accessToken: string | null | undefined,
+  marketCode: string,
+): Promise<MarketSessionRead[]> {
+  return getJson<MarketSessionRead[]>(`/api/v1/markets/${marketCode}/sessions`, accessToken);
+}
+
+export function fetchInstruments(
+  accessToken?: string | null,
+  filters?: { market?: string; q?: string; limit?: number },
+): Promise<InstrumentRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.market) {
+    params.set("market", filters.market);
+  }
+  if (filters?.q) {
+    params.set("q", filters.q);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  const query = params.toString();
+  return getJson<InstrumentRead[]>(`/api/v1/instruments${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function fetchInstrument(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  symbol: string,
+): Promise<InstrumentRead> {
+  return getJson<InstrumentRead>(
+    `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}`,
+    accessToken,
+  );
 }

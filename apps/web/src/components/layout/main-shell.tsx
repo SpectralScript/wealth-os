@@ -9,6 +9,8 @@ import { useSession } from "@/features/auth/session-context";
 
 const navItems = [
   { href: "/dashboard", label: "驾驶舱" },
+  { href: "/markets", label: "市场" },
+  { href: "/instruments", label: "证券" },
   { href: "/watchlist", label: "自选股" },
   { href: "/strategies", label: "策略" },
   { href: "/risk", label: "风控" },
