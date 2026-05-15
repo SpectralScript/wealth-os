@@ -369,7 +369,7 @@ docker compose -f compose.dev.yml config
 
 ## 12. 里程碑 8：组合和风控
 
-状态：已在 `codex/milestone-8-portfolio-risk` 分支启动。M7 已合入 `main` 并标记 `v0.8.0`；M8 第一切片已完成组合和风控存储模型、唯一约束测试和 Alembic `20260515_0008` 迁移；第二切片已完成组合汇总服务；第三切片已完成风控规则引擎；第四切片已完成认证后组合和风控 API；第五切片已完成前端组合和风控中心。M8 详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md`。
+状态：已在 `codex/milestone-8-portfolio-risk` 分支完成收口。M7 已合入 `main` 并标记 `v0.8.0`；M8 已完成组合和风控存储模型、组合汇总服务、风控规则引擎、认证后组合和风控 API、前端组合和风控中心、文档更新、完整验证和本地 `/portfolio` / `/risk` 路由冒烟。M8 详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md`。
 
 目标：建模组合并执行风控检查。
 
@@ -406,6 +406,7 @@ docker compose -f compose.dev.yml config
 - 手数检查。
 - 回撤熔断。
 - 数据过期阻断。
+- 已完成 M8 收口验证：API pytest、Ruff、mypy、Alembic `20260515_0008` 到 `20260515_0007` 回滚/升级、Web Vitest、lint、typecheck、build 和 `/portfolio` / `/risk` HTTP 200 均通过。
 
 完成标准：
 

@@ -63,12 +63,12 @@ main
 最近提交：
 
 ```text
+21e3840 功能：增加组合和风控中心页面
 6cca6d0 功能：开放组合和风控 API
 8841593 文档：更新 M8 风控交接状态
 ede2e74 功能：增加组合风控引擎
 2f4bf26 功能：支持组合汇总服务
 c09ed4b 功能：增加组合和风控存储模型
-99b6138 文档：启动里程碑 8 组合和风控
 ```
 
 交接保存时工作区确认是干净状态：
@@ -258,7 +258,7 @@ API：POST /api/v1/backtests、GET /api/v1/backtests、GET /api/v1/backtests/{ba
 最小闭环顺序已完成：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
 ```
 
-M8 已启动：
+M8 已完成收口：
 
 ```text
 组合和风控分支：codex/milestone-8-portfolio-risk
@@ -283,8 +283,9 @@ API：GET /api/v1/portfolios、GET /api/v1/portfolios/{portfolio_id}/summary、G
 前端组合页支持：组合列表首项加载、现金余额、可用现金、持仓市值、总权益、持仓列表、市场暴露和行业暴露
 前端风控页支持：最近检查结果、PASS/WARN/BLOCK 中文状态、严重程度、消息、主体和证据摘要、空态
 已验证：Web 47 tests passed、lint/typecheck/build 通过、build 路由列表包含 /portfolio 和 /risk
-当前建议下一切片：M8 文档和收口验证
-最小闭环顺序：模型迁移 -> 组合汇总服务 -> 风控规则引擎 -> 认证后 API -> 前端组合和风控中心 -> 文档和收口验证
+第六切片已完成：M8 文档收口、完整后端/前端验证和本地 /portfolio /risk 路由冒烟
+收口验证：API pytest 通过、Ruff 通过、mypy 通过、Alembic 0008 -> 0007 -> 0008 通过、Web 47 tests passed、lint/typecheck/build 通过、/portfolio HTTP 200、/risk HTTP 200
+最小闭环顺序已完成：模型迁移 -> 组合汇总服务 -> 风控规则引擎 -> 认证后 API -> 前端组合和风控中心 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
@@ -507,16 +508,16 @@ git diff --check：通过
 
 ## 下一步建议
 
-M7 回测系统已合入 `main` 并以 `v0.8.0` 标记。当前已进入 `codex/milestone-8-portfolio-risk`，M8 第一到第五切片已完成。下一步按 M8 计划做文档、完整验证和本地路由冒烟。
+M8 组合和风控已在 `codex/milestone-8-portfolio-risk` 分支完成收口。下一步建议按项目节奏合并 M8、标记 `v0.9.0`，再从稳定基线创建 `codex/milestone-9-orders-simulation` 进入订单草稿和模拟交易。
 
-M8 测试重点：
+M9 测试重点：
 
 ```text
-组合现金、持仓和市值计算必须基于确定性样本可复现
-风控规则要覆盖单票上限、行业上限、现金检查、T+1、手数和数据新鲜度
-BLOCK / WARN / PASS 行为必须有明确测试和审计证据
-组合和风控 API 必须鉴权
-前端风险状态、阻断原因和空态展示保持中文
+订单状态机转换必须严格限制非法跳转
+订单草稿必须调用 M8 风控检查，BLOCK 不允许进入人工确认
+人工批准、拒绝和模拟成交必须写审计日志
+交易写接口必须支持幂等键
+前端订单状态、风控结果和确认动作展示保持中文
 ```
 
 ## 注意事项
