@@ -291,6 +291,8 @@ docker compose -f compose.dev.yml config
 
 ## 10. 里程碑 6：策略和信号
 
+状态：已在 `codex/milestone-6-strategy-signals` 分支创建详细实施计划，见 `docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md`。
+
 目标：定义版本化策略，并生成可解释信号。
 
 后端任务：

@@ -22,6 +22,7 @@ docs/superpowers/plans/2026-05-14-milestone-2-csv-import.md
 docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
 docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
+docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 docs/market_master_csv.md
 ```
 
@@ -30,7 +31,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-5-news-radar
+codex/milestone-6-strategy-signals
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -42,6 +43,7 @@ codex/milestone-2-market-data
 codex/milestone-3-market-quotes
 codex/milestone-4-watchlist-profile
 codex/milestone-5-news-radar
+codex/milestone-6-strategy-signals
 main
 ```
 
@@ -57,21 +59,21 @@ main
 最近提交：
 
 ```text
+28bcc60 文档：更新里程碑 5 实施状态
+eb4ccf3 合并：里程碑 5 新闻公告雷达
+7207cdf 文档：收口里程碑 5 新闻公告雷达
 9c43525 功能：证券画像接入新闻摘要
 61bfa88 功能：增加新闻公告雷达页
 0581cd1 功能：开放新闻公告 API
 2bd4040 功能：支持新闻公告 CSV 导入
 0d0df41 功能：增加新闻公告存储模型
-1073961 文档：保存新会话交接状态
-8988f6b 文档：更新 M5 后续行动
-63199a2 文档：规划里程碑 5 新闻公告雷达
 ```
 
 交接保存时工作区确认是干净状态：
 
 ```text
 git status --short --branch
-## codex/milestone-5-news-radar
+## codex/milestone-6-strategy-signals
 ```
 
 ## 已完成内容
@@ -174,6 +176,8 @@ M5 已完成：
 
 ```text
 新闻公告雷达分支：codex/milestone-5-news-radar
+已合入 main：eb4ccf3 合并：里程碑 5 新闻公告雷达
+版本标记：v0.6.0
 M5 实施计划：docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 第一切片已完成：新闻公告存储模型、迁移和唯一约束测试
 第二切片已完成：CSV 新闻公告导入、重复导入更新和重复证券关联去重
@@ -187,6 +191,15 @@ CSV 导入 CLI：python -m app.cli.news_import --input-file <csv>
 新闻公告详情 API：/api/v1/news/articles/{article_id}
 认证后新闻公告页面：/news
 证券详情页已接入关联新闻公告摘要
+```
+
+M6 已启动规划：
+
+```text
+策略和信号分支：codex/milestone-6-strategy-signals
+M6 实施计划：docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
+当前建议第一切片：策略、策略版本、因子定义、策略运行和信号存储模型
+最小闭环顺序：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
@@ -408,17 +421,17 @@ git diff --check：通过
 
 ## 下一步建议
 
-M4 自选股和股票画像已完成最终收口。当前已进入 `codex/milestone-5-news-radar`，下一步按 M5 计划先实现新闻公告存储模型和迁移。
+M5 新闻公告雷达已合入 `main` 并以 `v0.6.0` 标记。当前已进入 `codex/milestone-6-strategy-signals`，下一步按 M6 计划先实现策略和信号存储模型、迁移和唯一约束测试。
 
-M5 测试重点：
+M6 测试重点：
 
 ```text
-新闻公告导入需要幂等
-URL、内容 hash、内容指纹去重不能误伤不同来源的独立记录
-证券代码映射要能按 market / symbol 过滤
-新闻公告 API 必须鉴权
-重要性排序和事件类型筛选要稳定
-前端展示字段保持中文
+策略版本必须保存参数快照，不能在信号生成后被隐式改写
+信号生成必须基于固定 daily_bars 样本可复现
+重复运行同一策略、同一证券和同一信号日期不能重复插入信号
+信号状态 active / expired / dismissed 要有明确测试
+策略和信号 API 必须鉴权
+前端信号方向、理由、状态和空态展示保持中文
 ```
 
 ## 注意事项
