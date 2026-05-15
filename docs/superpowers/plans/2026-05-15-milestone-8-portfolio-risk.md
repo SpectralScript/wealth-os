@@ -200,15 +200,15 @@ git commit -m "功能：支持组合汇总服务"
 
 ## 任务 3：风控规则引擎
 
-- [ ] 写失败测试：单票仓位超过上限返回 `BLOCK` 并记录权重证据。
-- [ ] 写失败测试：买入所需现金超过可用现金返回 `BLOCK`。
-- [ ] 写失败测试：卖出数量超过 T+1 可卖数量返回 `BLOCK`。
-- [ ] 写失败测试：交易数量不满足手数返回 `BLOCK`。
-- [ ] 写失败测试：行情数据日期过旧返回 `WARN` 或 `BLOCK`。
-- [ ] 实现 `apps/api/app/risk/base.py`。
-- [ ] 实现 `apps/api/app/risk/engine.py`。
-- [ ] 实现 `apps/api/app/services/risk.py` 持久化检查结果。
-- [ ] 运行：
+- [x] 写失败测试：单票仓位超过上限返回 `BLOCK` 并记录权重证据。
+- [x] 写失败测试：买入所需现金超过可用现金返回 `BLOCK`。
+- [x] 写失败测试：卖出数量超过 T+1 可卖数量返回 `BLOCK`。
+- [x] 写失败测试：交易数量不满足手数返回 `BLOCK`。
+- [x] 写失败测试：行情数据日期过旧返回 `WARN` 或 `BLOCK`。
+- [x] 实现 `apps/api/app/risk/base.py`。
+- [x] 实现 `apps/api/app/risk/engine.py`。
+- [x] 实现 `apps/api/app/services/risk.py` 持久化检查结果。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -218,7 +218,16 @@ uv run ruff check app/risk app/services/risk.py tests/test_risk_engine.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+uv run pytest tests/test_risk_engine.py -q -> 6 passed
+uv run pytest -q -> passed
+uv run ruff check app/risk app/services/risk.py tests/test_risk_engine.py -> passed
+uv run mypy app -> passed
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/api/app/risk apps/api/app/services/risk.py apps/api/tests/test_risk_engine.py
