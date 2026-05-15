@@ -120,13 +120,13 @@ M7 第一版规则：
 
 ## 任务 1：回测存储模型
 
-- [ ] 写失败测试：同一 `BacktestRun` 的 `BacktestEquityPoint.trade_date` 不能重复。
-- [ ] 写失败测试：`BacktestReport.backtest_run_id` 唯一，确保一个运行只有一份报告。
-- [ ] 写失败测试：删除 `BacktestRun` 会级联删除权益点、交易和报告。
-- [ ] 创建 `BacktestRun`、`BacktestEquityPoint`、`BacktestTrade`、`BacktestReport` 模型。
-- [ ] 在 `apps/api/app/models/__init__.py` 导出新模型。
-- [ ] 创建 Alembic 迁移 `20260515_0007_backtesting.py`。
-- [ ] 运行并确认迁移可回滚：
+- [x] 写失败测试：同一 `BacktestRun` 的 `BacktestEquityPoint.trade_date` 不能重复。
+- [x] 写失败测试：`BacktestReport.backtest_run_id` 唯一，确保一个运行只有一份报告。
+- [x] 写失败测试：删除 `BacktestRun` 会级联删除权益点、交易和报告。
+- [x] 创建 `BacktestRun`、`BacktestEquityPoint`、`BacktestTrade`、`BacktestReport` 模型。
+- [x] 在 `apps/api/app/models/__init__.py` 导出新模型。
+- [x] 创建 Alembic 迁移 `20260515_0007_backtesting.py`。
+- [x] 运行并确认迁移可回滚：
 
 ```bash
 cd apps/api
@@ -138,7 +138,18 @@ uv run ruff check app/models/backtest.py app/models/__init__.py tests/test_backt
 uv run mypy app
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+uv run pytest tests/test_backtest_models.py -q -> 3 passed
+uv run alembic upgrade head -> 20260515_0006 -> 20260515_0007
+uv run alembic downgrade 20260515_0006 -> 20260515_0007 -> 20260515_0006
+uv run alembic upgrade head -> 20260515_0006 -> 20260515_0007
+uv run ruff check app/models/backtest.py app/models/strategy.py app/models/__init__.py tests/test_backtest_models.py alembic/versions/20260515_0007_backtesting.py -> passed
+uv run mypy app -> passed
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/api/app/models/backtest.py apps/api/app/models/__init__.py apps/api/alembic/versions/20260515_0007_backtesting.py apps/api/tests/test_backtest_models.py

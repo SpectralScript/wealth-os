@@ -224,14 +224,18 @@ API：GET /api/v1/strategies、GET /api/v1/strategies/{strategy_id}/versions、G
 最小闭环顺序已完成：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
 ```
 
-M7 已启动规划：
+M7 已启动：
 
 ```text
 回测系统分支：codex/milestone-7-backtesting
 M7 实施计划：docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 目标：基于已导入日 K、市场规则和 M6 策略版本生成可复现回测运行、权益曲线、交易明细和指标报告
 第一版范围：确定性撮合、费用模型、滑点模型、A 股 T+1、涨跌停、手数、认证后回测 API、前端回测中心
-当前建议下一切片：回测存储模型和 Alembic 迁移
+第一切片已完成：回测存储模型、唯一约束测试和 Alembic 迁移
+Alembic migration：20260515_0007_backtesting.py
+已验证：同一 BacktestRun 的权益日期唯一、BacktestReport.backtest_run_id 唯一、删除 BacktestRun 级联删除权益点/交易/报告
+回滚验证：Alembic 0007 -> 0006 -> 0007 通过
+当前建议下一切片：确定性回测引擎
 最小闭环顺序：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
 ```
 

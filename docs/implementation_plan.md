@@ -329,13 +329,15 @@ docker compose -f compose.dev.yml config
 
 ## 11. 里程碑 7：回测系统
 
-状态：已在 `codex/milestone-7-backtesting` 分支启动规划。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md`。
+状态：已在 `codex/milestone-7-backtesting` 分支启动。第一切片已完成回测存储模型、唯一约束测试和 Alembic `20260515_0007` 迁移；详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md`。
 
 目标：运行可复现回测并查看正式报告。
 
 后端任务：
 
-- 计划创建 `backtest_runs`、`backtest_equity_points`、`backtest_trades`、`backtest_reports`。
+- 已创建 `backtest_runs`、`backtest_equity_points`、`backtest_trades`、`backtest_reports`。
+- 已验证同一回测运行的权益日期唯一、报告一对一、删除运行级联删除权益点、交易和报告。
+- 已完成 Alembic `20260515_0007` 到 `20260515_0006` 的回滚和重新升级验证。
 - 计划实现确定性撮合模拟器，第一版使用下一交易日开盘价。
 - 计划实现费用模型和滑点模型，保存参数快照。
 - 计划接入市场规则，覆盖交易日、手数、涨跌停和 A 股 T+1。

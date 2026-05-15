@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from sqlalchemy import (
@@ -16,6 +19,9 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.backtest import BacktestRun
 
 
 def new_id() -> str:
@@ -36,7 +42,7 @@ class Strategy(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
-    versions: Mapped[list["StrategyVersion"]] = relationship(
+    versions: Mapped[list[StrategyVersion]] = relationship(
         back_populates="strategy",
         cascade="all, delete-orphan",
     )
@@ -61,8 +67,12 @@ class StrategyVersion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     strategy: Mapped[Strategy] = relationship(back_populates="versions")
-    runs: Mapped[list["StrategyRun"]] = relationship(back_populates="strategy_version")
-    signals: Mapped[list["Signal"]] = relationship(back_populates="strategy_version")
+    backtest_runs: Mapped[list[BacktestRun]] = relationship(
+        "BacktestRun",
+        back_populates="strategy_version",
+    )
+    runs: Mapped[list[StrategyRun]] = relationship(back_populates="strategy_version")
+    signals: Mapped[list[Signal]] = relationship(back_populates="strategy_version")
 
 
 class FactorDefinition(Base):
@@ -96,7 +106,7 @@ class StrategyRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     strategy_version: Mapped[StrategyVersion] = relationship(back_populates="runs")
-    signals: Mapped[list["Signal"]] = relationship(back_populates="strategy_run")
+    signals: Mapped[list[Signal]] = relationship(back_populates="strategy_run")
 
 
 class Signal(Base):
