@@ -55,6 +55,9 @@ class CsvDailyBarProvider:
             if row.symbol in symbol_set and start <= row.trade_date <= end
         ]
 
+    def read_all_bars(self) -> list[DailyBar]:
+        return self._read_bars()
+
     def _read_bars(self) -> list[DailyBar]:
         with self.csv_path.open(newline="", encoding="utf-8-sig") as handle:
             reader = csv.DictReader(handle)

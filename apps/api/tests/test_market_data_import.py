@@ -352,3 +352,50 @@ def test_import_daily_bars_records_missing_trading_day_quality_errors() -> None:
     assert missing_result.market == "HK"
     assert missing_result.symbol == "00700.HK"
     assert missing_result.trade_date == date(2026, 5, 15)
+
+
+def test_market_data_import_cli_imports_csv_file(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    from app.models import DailyBarRecord, DataProviderRecord, IngestionJob
+
+    db_path = tmp_path / "market_data_import.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    csv_path = Path(__file__).resolve().parent / "fixtures" / "daily_bars_csv" / "daily_bars.csv"
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.cli.market_data_import",
+            "--input-file",
+            str(csv_path),
+            "--database-url",
+            database_url,
+        ],
+        check=False,
+        cwd=Path(__file__).resolve().parents[1],
+        text=True,
+        capture_output=True,
+    )
+
+    session_local = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
+    with session_local() as db:
+        provider_count = db.scalar(select(func.count()).select_from(DataProviderRecord))
+        job_count = db.scalar(select(func.count()).select_from(IngestionJob))
+        bar_count = db.scalar(select(func.count()).select_from(DailyBarRecord))
+
+    assert result.returncode == 0
+    assert "导入完成" in result.stdout
+    assert "imported_rows=3" in result.stdout
+    assert provider_count == 1
+    assert job_count == 1
+    assert bar_count == 3

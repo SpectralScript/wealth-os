@@ -134,6 +134,10 @@ CSV 日 K provider
 data_providers / ingestion_jobs / daily_bars / data_quality_results PostgreSQL 开发 fallback 模型
 Alembic migration：20260515_0003_market_quotes.py
 market_data_import service：创建 IngestionJob、幂等 upsert DailyBarRecord、写入 OHLC 和缺失交易日质量结果
+CSV 日 K 导入 CLI：python -m app.cli.market_data_import --input-file <csv>
+行情只读 API：/api/v1/market-data/daily-bars
+采集任务 API：/api/v1/market-data/ingestion-jobs
+数据质量 API：/api/v1/market-data/quality-results
 M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 ```
 
@@ -193,7 +197,9 @@ uv run pytest -q
 uv run pytest tests/test_market_master_data.py -q
 uv run pytest tests/test_market_data_provider.py -q
 uv run pytest tests/test_market_data_import.py -q
+uv run pytest tests/test_market_data_api.py -q
 uv run python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
+uv run python -m app.cli.market_data_import --input-file tests/fixtures/daily_bars_csv/daily_bars.csv
 uv run ruff check .
 uv run mypy app
 uv run alembic upgrade head
@@ -209,11 +215,12 @@ git diff --check
 测试规模：
 
 ```text
-API pytest：43 passed
+API pytest：47 passed
 市场主数据 pytest：22 passed
 M3 DataProvider pytest：2 passed
 M3 market data import pytest：6 passed
-M3 targeted pytest：8 passed
+M3 market data API pytest：3 passed
+M3 targeted pytest：11 passed
 Web vitest：16 passed
 ```
 
@@ -234,11 +241,11 @@ M2 收口后进入 M3：行情数据接入。
 2. M3 第一切片：行情数据最小导入闭环
 
 ```text
-下一步进入任务 4：CLI 与只读 API。
-实现 python -m app.cli.market_data_import --input-file <csv>。
-实现 GET /api/v1/market-data/daily-bars。
-实现 GET /api/v1/market-data/ingestion-jobs。
-实现 GET /api/v1/market-data/quality-results。
+下一步进入任务 5：前端最小页面。
+增加 market-data 类型和 API client。
+创建采集任务、日 K 表格、质量结果空态组件。
+创建 /market-data 页面。
+在主导航增加“行情数据”入口。
 ```
 
 3. 测试重点

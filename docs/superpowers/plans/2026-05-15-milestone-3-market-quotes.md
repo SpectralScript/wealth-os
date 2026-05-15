@@ -28,10 +28,10 @@ codex/milestone-3-market-quotes
 - 待创建：`apps/api/app/models/market_data.py`，保存 `DataProviderRecord`、`IngestionJob`、`DailyBarRecord`、`DataQualityResult`。
 - 待创建：`apps/api/alembic/versions/20260515_0003_market_quotes.py`。
 - 已创建：`apps/api/app/services/market_data_import.py`，负责从 provider 导入日 K 并生成质量结果。
-- 待创建：`apps/api/app/cli/market_data_import.py`。
-- 待创建：`apps/api/app/api/v1/market_data.py`。
-- 待创建：`apps/api/schemas/market_data.py`。
-- 待创建：`apps/api/tests/test_market_data_import.py` 和 `apps/api/tests/test_market_data_api.py`。
+- 已创建：`apps/api/app/cli/market_data_import.py`。
+- 已创建：`apps/api/app/api/v1/market_data.py`。
+- 已创建：`apps/api/app/schemas/market_data.py`。
+- 已创建：`apps/api/tests/test_market_data_import.py` 和 `apps/api/tests/test_market_data_api.py`。
 
 前端：
 
@@ -104,12 +104,12 @@ git commit -m "feat: import daily bars from CSV provider"
 
 ## 任务 4：CLI 与只读 API
 
-- [ ] 写失败测试：`python -m app.cli.market_data_import --input-file <csv>` 可导入 fixture 并输出中文摘要。
-- [ ] 写失败测试：`GET /api/v1/market-data/daily-bars?market=CN&symbol=600000.SS` 返回日 K。
-- [ ] 写失败测试：`GET /api/v1/market-data/ingestion-jobs` 返回采集任务。
-- [ ] 写失败测试：`GET /api/v1/market-data/quality-results` 返回质量结果。
-- [ ] 创建 CLI、schema 和 router。
-- [ ] 注册 router 到 `apps/api/app/main.py`。
+- [x] 写失败测试：`python -m app.cli.market_data_import --input-file <csv>` 可导入 fixture 并输出中文摘要。
+- [x] 写失败测试：`GET /api/v1/market-data/daily-bars?market=CN&symbol=600000.SS` 返回日 K。
+- [x] 写失败测试：`GET /api/v1/market-data/ingestion-jobs` 返回采集任务。
+- [x] 写失败测试：`GET /api/v1/market-data/quality-results` 返回质量结果。
+- [x] 创建 CLI、schema 和 router。
+- [x] 注册 router 到 `apps/api/app/main.py`。
 - [ ] 提交：
 
 ```bash

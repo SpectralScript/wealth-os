@@ -22,6 +22,9 @@ GET /api/v1/markets/{market_code}/sessions
 GET /api/v1/markets/{market_code}/rules
 GET /api/v1/instruments
 GET /api/v1/instruments/{market_code}/{symbol}
+GET /api/v1/market-data/daily-bars
+GET /api/v1/market-data/ingestion-jobs
+GET /api/v1/market-data/quality-results
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -153,4 +156,24 @@ POST /api/v1/dev/seed-market-reference
 
 ## 后续 API 方向
 
-后续里程碑会继续加入 CSV 导入、行情、数据质量、自选股、策略、回测、组合、风控和订单 API。
+## 行情数据
+
+行情数据端点用于查看 M3 导入闭环产生的日 K、采集任务和质量检查结果：
+
+```text
+GET /api/v1/market-data/daily-bars
+GET /api/v1/market-data/ingestion-jobs
+GET /api/v1/market-data/quality-results
+```
+
+查询参数：
+
+- `GET /api/v1/market-data/daily-bars` 要求 `market` 和 `symbol`，可选 `start`、`end` 和 `limit`。
+- `GET /api/v1/market-data/ingestion-jobs` 支持 `status` 和 `limit`。
+- `GET /api/v1/market-data/quality-results` 支持 `severity`、`check_code` 和 `limit`。
+
+日 K 当前使用 PostgreSQL 开发 fallback 保存，后续接入 ClickHouse 时保持 API 契约稳定。
+
+## 后续 API 方向
+
+后续里程碑会继续加入自选股、策略、回测、组合、风控和订单 API。
