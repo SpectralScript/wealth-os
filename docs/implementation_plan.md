@@ -305,6 +305,7 @@ docker compose -f compose.dev.yml config
 - 已实现均值反转策略原型：`MeanReversionStrategy`。
 - 已实现策略运行服务和 CLI：`python -m app.cli.strategy_run --strategy <code> --market <market> --symbol <symbol>`。
 - 已保存信号解释字段和 details JSON。
+- 已开放认证后只读 API：`GET /api/v1/strategies`、`GET /api/v1/strategies/{strategy_id}/versions`、`GET /api/v1/signals`、`GET /api/v1/strategy-runs`。
 
 前端任务：
 

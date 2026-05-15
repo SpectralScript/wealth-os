@@ -278,14 +278,14 @@ git diff --check：通过
 
 ## 任务 4：策略和信号只读 API
 
-- [ ] 写失败测试：未登录访问 `/api/v1/signals` 返回 401 或 403。
-- [ ] 写失败测试：`GET /api/v1/strategies` 返回策略和当前版本摘要。
-- [ ] 写失败测试：`GET /api/v1/strategies/{strategy_id}/versions` 返回版本参数快照。
-- [ ] 写失败测试：`GET /api/v1/signals` 支持 `market`、`symbol`、`status`、`direction`、`strategy_code`、`limit`、`offset`。
-- [ ] 写失败测试：`GET /api/v1/strategy-runs` 返回运行状态和消息。
-- [ ] 创建 `apps/api/app/schemas/strategy.py`。
-- [ ] 创建并注册 `apps/api/app/api/v1/strategies.py`。
-- [ ] 在 `docs/api.md` 记录：
+- [x] 写失败测试：未登录访问 `/api/v1/signals` 返回 401 或 403。
+- [x] 写失败测试：`GET /api/v1/strategies` 返回策略和当前版本摘要。
+- [x] 写失败测试：`GET /api/v1/strategies/{strategy_id}/versions` 返回版本参数快照。
+- [x] 写失败测试：`GET /api/v1/signals` 支持 `market`、`symbol`、`status`、`direction`、`strategy_code`、`limit`、`offset`。
+- [x] 写失败测试：`GET /api/v1/strategy-runs` 返回运行状态和消息。
+- [x] 创建 `apps/api/app/schemas/strategy.py`。
+- [x] 创建并注册 `apps/api/app/api/v1/strategies.py`。
+- [x] 在 `docs/api.md` 记录：
 
 ```text
 GET /api/v1/strategies
@@ -294,7 +294,7 @@ GET /api/v1/signals
 GET /api/v1/strategy-runs
 ```
 
-- [ ] 运行：
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -304,11 +304,22 @@ uv run ruff check .
 uv run mypy app
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/api/app/api/v1/strategies.py apps/api/app/schemas/strategy.py apps/api/app/main.py apps/api/tests/test_strategy_api.py docs/api.md
 git commit -m "功能：开放策略和信号 API"
+```
+
+验证记录：
+
+```text
+uv run pytest tests/test_strategy_api.py -q：5 passed
+uv run pytest -q：84 passed
+uv run ruff check .：通过
+uv run mypy app：通过，53 个源文件
+git diff --check：通过
+提交：a7a92c8 功能：开放策略和信号 API
 ```
 
 ## 任务 5：前端策略中心
