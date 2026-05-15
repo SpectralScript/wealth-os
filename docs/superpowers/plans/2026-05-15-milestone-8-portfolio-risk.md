@@ -158,10 +158,10 @@ git commit -m "功能：增加组合和风控存储模型"
 
 ## 任务 2：组合汇总服务
 
-- [ ] 写失败测试：组合汇总返回现金、持仓市值、总权益和持仓数量。
-- [ ] 写失败测试：按行业和市场计算暴露占比。
-- [ ] 写失败测试：现金流水会更新账户现金余额和可用现金。
-- [ ] 实现 `apps/api/app/services/portfolio.py`：
+- [x] 写失败测试：组合汇总返回现金、持仓市值、总权益和持仓数量。
+- [x] 写失败测试：按行业和市场计算暴露占比。
+- [x] 写失败测试：现金流水会更新账户现金余额和可用现金。
+- [x] 实现 `apps/api/app/services/portfolio.py`：
 
 ```text
 create_portfolio(db, user_id, payload)
@@ -182,7 +182,16 @@ uv run ruff check app/services/portfolio.py tests/test_portfolio_service.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+uv run pytest tests/test_portfolio_service.py -q -> 4 passed
+uv run pytest -q -> passed
+uv run ruff check app/services/portfolio.py tests/test_portfolio_service.py -> passed
+uv run mypy app -> passed
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/api/app/services/portfolio.py apps/api/tests/test_portfolio_service.py
