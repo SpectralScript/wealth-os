@@ -57,21 +57,21 @@ main
 最近提交：
 
 ```text
+8988f6b 文档：更新 M5 后续行动
+63199a2 文档：规划里程碑 5 新闻公告雷达
 55abb8a 文档：最终收口里程碑 4
 483c4aa 功能：支持编辑自选股条目
 470ed31 功能：证券详情接入画像日K
 f659dbb 功能：增强自选股交互并中文化说明
 abe6f0e docs: refresh handoff for new session
 83a4164 docs: close milestone 4 watchlists
-f42068d feat: add watchlist page
-6f2dac0 feat: add instrument profile API
 ```
 
-本轮开始时工作区确认是干净状态：
+交接保存时工作区确认是干净状态：
 
 ```text
-git status --short
-# 无输出
+git status --short --branch
+## codex/milestone-5-news-radar
 ```
 
 ## 已完成内容
