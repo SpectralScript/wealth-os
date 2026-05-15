@@ -34,12 +34,12 @@ codex/milestone-4-watchlist-profile
 
 前端：
 
-- 待创建：`apps/web/src/types/watchlist.ts`。
-- 待修改：`apps/web/src/lib/api-client.ts`。
-- 待创建：`apps/web/src/features/watchlist/watchlist-overview.tsx`。
-- 待创建：`apps/web/src/features/watchlist/watchlist-overview.test.tsx`。
-- 待创建：`apps/web/src/app/(main)/watchlists/page.tsx`。
-- 待修改：`apps/web/src/components/layout/main-shell.tsx`。
+- 已创建：`apps/web/src/types/watchlist.ts`。
+- 已修改：`apps/web/src/lib/api-client.ts`。
+- 已创建：`apps/web/src/features/watchlist/watchlist-overview.tsx`。
+- 已创建：`apps/web/src/features/watchlist/watchlist-overview.test.tsx`。
+- 已创建：`apps/web/src/app/(main)/watchlists/page.tsx`。
+- 已修改：`apps/web/src/components/layout/main-shell.tsx`。
 
 文档：
 
@@ -117,11 +117,11 @@ git commit -m "feat: add instrument profile API"
 
 ## 任务 4：前端自选股最小页面
 
-- [ ] 写失败测试：页面展示自选股列表空态、列表项和画像入口。
-- [ ] 增加 watchlist API client 和类型。
-- [ ] 创建 `/watchlists` 页面。
-- [ ] 在主导航增加“自选股”入口。
-- [ ] 运行：
+- [x] 写失败测试：页面展示自选股列表空态、列表项和画像入口。
+- [x] 增加 watchlist API client 和类型。
+- [x] 创建 `/watchlists` 页面。
+- [x] 在主导航增加“自选股”入口。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/watchlist
@@ -130,7 +130,7 @@ npm run typecheck --workspace web
 npm run build --workspace web
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git commit -m "feat: add watchlist page"

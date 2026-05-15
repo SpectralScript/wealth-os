@@ -22,6 +22,7 @@ import type {
   MarketRuleRead,
   MarketSessionRead,
 } from "@/types/market";
+import type { WatchlistRead } from "@/types/watchlist";
 
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
@@ -309,4 +310,8 @@ export function fetchQualityResults(
     `/api/v1/market-data/quality-results${query ? `?${query}` : ""}`,
     accessToken,
   );
+}
+
+export function fetchWatchlists(accessToken: string): Promise<WatchlistRead[]> {
+  return getJson<WatchlistRead[]>("/api/v1/watchlists", accessToken);
 }
