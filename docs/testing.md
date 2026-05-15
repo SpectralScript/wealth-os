@@ -19,6 +19,7 @@ uv run --project apps/api pytest tests/test_watchlist_api.py::test_update_watchl
 uv run --project apps/api pytest tests/test_news_models.py -q
 uv run --project apps/api pytest tests/test_news_import.py -q
 uv run --project apps/api pytest tests/test_news_api.py -q
+uv run --project apps/api pytest tests/test_strategy_models.py -q
 uv run --project apps/api ruff check app tests/test_market_data_import.py
 uv run --project apps/api python -m app.cli.market_import --input-dir /path/to/market-csv
 uv run --project apps/api python -m app.cli.market_data_import --input-file tests/fixtures/daily_bars_csv/daily_bars.csv
@@ -69,6 +70,21 @@ npm run test --workspace web
 npm run lint --workspace web
 npm run typecheck --workspace web
 npm run build --workspace web
+git diff --check
+```
+
+M6 策略和信号建模切片验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_strategy_models.py -q
+uv run pytest -q
+uv run ruff check app/models/strategy.py app/models/__init__.py tests/test_strategy_models.py alembic/versions/20260515_0006_strategy_signals.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0005
+uv run alembic upgrade head
+cd ../..
 git diff --check
 ```
 

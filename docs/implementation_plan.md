@@ -291,14 +291,15 @@ docker compose -f compose.dev.yml config
 
 ## 10. 里程碑 6：策略和信号
 
-状态：已在 `codex/milestone-6-strategy-signals` 分支创建详细实施计划，见 `docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md`。
+状态：已在 `codex/milestone-6-strategy-signals` 分支启动实施，第一切片已完成策略、策略版本、因子定义、策略运行和信号存储模型、唯一约束测试以及 Alembic 迁移。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md`。
 
 目标：定义版本化策略，并生成可解释信号。
 
 后端任务：
 
-- 创建 strategies、strategy_versions、signals。
-- 创建 factor_definitions。
+- 已创建 strategies、strategy_versions、strategy_runs、signals。
+- 已创建 factor_definitions。
+- 已验证策略 code、同策略版本号、因子 code、同策略版本/证券/日期/信号类型唯一约束。
 - 实现信号状态流转。
 - 实现趋势策略原型。
 - 实现价值反转策略原型。

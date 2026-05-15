@@ -104,14 +104,14 @@ signals.status: active, expired, dismissed
 
 ## 任务 1：策略和信号存储模型
 
-- [ ] 写失败测试：`Strategy.code` 不能重复。
-- [ ] 写失败测试：同一策略下 `StrategyVersion.version` 不能重复。
-- [ ] 写失败测试：`FactorDefinition.code` 不能重复。
-- [ ] 写失败测试：同一策略版本、市场、证券、日期和 `signal_type` 只能有一条信号。
-- [ ] 创建 `Strategy`、`StrategyVersion`、`FactorDefinition`、`StrategyRun`、`Signal` 模型。
-- [ ] 在 `apps/api/app/models/__init__.py` 导出新模型。
-- [ ] 创建 Alembic 迁移 `20260515_0006_strategy_signals.py`。
-- [ ] 运行并确认迁移可回滚：
+- [x] 写失败测试：`Strategy.code` 不能重复。
+- [x] 写失败测试：同一策略下 `StrategyVersion.version` 不能重复。
+- [x] 写失败测试：`FactorDefinition.code` 不能重复。
+- [x] 写失败测试：同一策略版本、市场、证券、日期和 `signal_type` 只能有一条信号。
+- [x] 创建 `Strategy`、`StrategyVersion`、`FactorDefinition`、`StrategyRun`、`Signal` 模型。
+- [x] 在 `apps/api/app/models/__init__.py` 导出新模型。
+- [x] 创建 Alembic 迁移 `20260515_0006_strategy_signals.py`。
+- [x] 运行并确认迁移可回滚：
 
 ```bash
 cd apps/api
@@ -121,11 +121,25 @@ uv run alembic downgrade 20260515_0005
 uv run alembic upgrade head
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/api/app/models/strategy.py apps/api/app/models/__init__.py apps/api/alembic/versions/20260515_0006_strategy_signals.py apps/api/tests/test_strategy_models.py
 git commit -m "功能：增加策略和信号存储模型"
+```
+
+验证记录：
+
+```text
+uv run pytest tests/test_strategy_models.py -q：4 passed
+uv run pytest -q：71 passed
+uv run ruff check app/models/strategy.py app/models/__init__.py tests/test_strategy_models.py alembic/versions/20260515_0006_strategy_signals.py：通过
+uv run mypy app：通过，45 个源文件
+uv run alembic upgrade head：通过，0005 -> 0006
+uv run alembic downgrade 20260515_0005：通过，0006 -> 0005
+uv run alembic upgrade head：通过，0005 -> 0006
+git diff --check：通过
+提交：1020643 功能：增加策略和信号存储模型
 ```
 
 ## 任务 2：策略协议和两个内置策略
