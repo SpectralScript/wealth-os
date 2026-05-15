@@ -18,12 +18,56 @@ type InstrumentListProps = {
   accessToken: string | null;
 };
 
+type InstrumentSort = "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
+
+const DEFAULT_PAGE_SIZE = 20;
+
+function readInitialSearchParams() {
+  if (typeof window === "undefined") {
+    return {
+      marketCode: "",
+      query: "",
+      offset: 0,
+      pageSize: DEFAULT_PAGE_SIZE,
+      sort: "market" as InstrumentSort,
+    };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const sort = params.get("sort");
+  const pageSize = Number(params.get("limit") ?? DEFAULT_PAGE_SIZE);
+  const offset = Number(params.get("offset") ?? 0);
+
+  return {
+    marketCode: params.get("market") ?? "",
+    query: params.get("q") ?? "",
+    offset: Number.isFinite(offset) && offset > 0 ? offset : 0,
+    pageSize: Number.isFinite(pageSize) && pageSize > 0 ? pageSize : DEFAULT_PAGE_SIZE,
+    sort: isInstrumentSort(sort) ? sort : "market",
+  };
+}
+
+function isInstrumentSort(value: string | null): value is InstrumentSort {
+  return (
+    value === "market" ||
+    value === "-market" ||
+    value === "symbol" ||
+    value === "-symbol" ||
+    value === "name" ||
+    value === "-name"
+  );
+}
+
 export function InstrumentList({ accessToken }: InstrumentListProps) {
+  const [initialSearchParams] = useState(() => readInitialSearchParams());
   const [markets, setMarkets] = useState<MarketRead[]>([]);
   const [instruments, setInstruments] = useState<InstrumentRead[]>([]);
-  const [marketCode, setMarketCode] = useState("");
-  const [query, setQuery] = useState("");
-  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [marketCode, setMarketCode] = useState(initialSearchParams.marketCode);
+  const [query, setQuery] = useState(initialSearchParams.query);
+  const [submittedQuery, setSubmittedQuery] = useState(initialSearchParams.query);
+  const [offset, setOffset] = useState(initialSearchParams.offset);
+  const [pageSize, setPageSize] = useState(initialSearchParams.pageSize);
+  const [sort, setSort] = useState<InstrumentSort>(initialSearchParams.sort);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
@@ -47,6 +91,36 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
   }, [accessToken]);
 
   useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const params = new URLSearchParams();
+    if (marketCode) {
+      params.set("market", marketCode);
+    }
+    if (submittedQuery) {
+      params.set("q", submittedQuery);
+    }
+    if (sort !== "market") {
+      params.set("sort", sort);
+    }
+    if (pageSize !== DEFAULT_PAGE_SIZE) {
+      params.set("limit", String(pageSize));
+    }
+    if (offset > 0) {
+      params.set("offset", String(offset));
+    }
+
+    const queryString = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${queryString ? `?${queryString}` : ""}`,
+    );
+  }, [marketCode, offset, pageSize, sort, submittedQuery]);
+
+  useEffect(() => {
     let mounted = true;
 
     async function loadInstruments() {
@@ -57,9 +131,11 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
       setState({ status: "loading" });
       try {
         const nextInstruments = await fetchInstruments(accessToken, {
-          market: marketCode || undefined,
-          q: submittedQuery || undefined,
-          limit: 100,
+          ...(marketCode ? { market: marketCode } : {}),
+          ...(submittedQuery ? { q: submittedQuery } : {}),
+          limit: pageSize,
+          offset,
+          sort,
         });
         if (mounted) {
           setInstruments(nextInstruments);
@@ -80,12 +156,32 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
     return () => {
       mounted = false;
     };
-  }, [accessToken, marketCode, submittedQuery]);
+  }, [accessToken, marketCode, offset, pageSize, sort, submittedQuery]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setOffset(0);
     setSubmittedQuery(query.trim());
   }
+
+  function handleMarketChange(nextMarketCode: string) {
+    setOffset(0);
+    setMarketCode(nextMarketCode);
+  }
+
+  function handleSortChange(nextSort: InstrumentSort) {
+    setOffset(0);
+    setSort(nextSort);
+  }
+
+  function handlePageSizeChange(nextPageSize: number) {
+    setOffset(0);
+    setPageSize(nextPageSize);
+  }
+
+  const pageNumber = Math.floor(offset / pageSize) + 1;
+  const hasPreviousPage = offset > 0;
+  const hasNextPage = instruments.length === pageSize;
 
   return (
     <section className="space-y-6">
@@ -100,7 +196,9 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
           </div>
           <div className="text-right text-sm text-muted-foreground">
             <p className="font-medium text-foreground">当前结果</p>
-            <p className="mt-1">{instruments.length} 条证券</p>
+            <p className="mt-1">
+              {instruments.length} 条证券 · 第 {pageNumber} 页
+            </p>
           </div>
         </div>
       </div>
@@ -113,7 +211,7 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
           市场
           <select
             className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
-            onChange={(event) => setMarketCode(event.target.value)}
+            onChange={(event) => handleMarketChange(event.target.value)}
             value={marketCode}
           >
             <option value="">全部市场</option>
@@ -131,6 +229,33 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
             placeholder="输入 symbol 或证券名称"
             value={query}
           />
+        </label>
+        <label className="flex min-w-44 flex-col gap-2 text-sm font-medium text-foreground">
+          排序
+          <select
+            className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
+            onChange={(event) => handleSortChange(event.target.value as InstrumentSort)}
+            value={sort}
+          >
+            <option value="market">市场升序</option>
+            <option value="-market">市场降序</option>
+            <option value="symbol">代码升序</option>
+            <option value="-symbol">代码降序</option>
+            <option value="name">名称升序</option>
+            <option value="-name">名称降序</option>
+          </select>
+        </label>
+        <label className="flex min-w-32 flex-col gap-2 text-sm font-medium text-foreground">
+          每页
+          <select
+            className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
+            onChange={(event) => handlePageSizeChange(Number(event.target.value))}
+            value={pageSize}
+          >
+            <option value={20}>20</option>
+            <option value={50}>50</option>
+            <option value={100}>100</option>
+          </select>
         </label>
         <Button className="md:w-28" type="submit">
           查询
@@ -177,6 +302,28 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
             <span className="text-muted-foreground">{instrument.listing_status}</span>
           </Link>
         ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-white p-4 text-sm text-muted-foreground shadow-sm">
+        <span>第 {pageNumber} 页</span>
+        <div className="flex items-center gap-2">
+          <Button
+            disabled={!hasPreviousPage || state.status === "loading"}
+            onClick={() => setOffset(Math.max(0, offset - pageSize))}
+            type="button"
+            variant="outline"
+          >
+            上一页
+          </Button>
+          <Button
+            disabled={!hasNextPage || state.status === "loading"}
+            onClick={() => setOffset(offset + pageSize)}
+            type="button"
+            variant="outline"
+          >
+            下一页
+          </Button>
+        </div>
       </div>
     </section>
   );
