@@ -357,10 +357,10 @@ git commit -m "功能：增加回测中心页面"
 
 ## 任务 6：文档和 M7 收口验证
 
-- [ ] 更新 `docs/testing.md`，加入 M7 后端、前端和迁移验证命令。
-- [ ] 更新 `docs/implementation_plan.md`，记录 M7 完成范围。
-- [ ] 更新 `docs/development_handoff.md`，记录当前分支、最近提交、M7 完成切片和下一步。
-- [ ] 运行完整验证：
+- [x] 更新 `docs/testing.md`，加入 M7 后端、前端和迁移验证命令。
+- [x] 更新 `docs/implementation_plan.md`，记录 M7 完成范围。
+- [x] 更新 `docs/development_handoff.md`，记录当前分支、最近提交、M7 完成切片和下一步。
+- [x] 运行完整验证：
 
 ```bash
 cd apps/api
@@ -378,7 +378,22 @@ npm run build --workspace web
 git diff --check
 ```
 
-- [ ] 补本地路由冒烟记录：
+验证记录：
+
+```text
+uv run pytest -q -> passed
+uv run ruff check . -> passed
+uv run mypy app -> passed
+uv run alembic upgrade head -> passed
+uv run alembic downgrade 20260515_0006 -> 20260515_0007 -> 20260515_0006
+uv run alembic upgrade head -> 20260515_0006 -> 20260515_0007
+npm run test --workspace web -> 43 passed
+npm run lint --workspace web -> passed
+npm run typecheck --workspace web -> passed
+npm run build --workspace web -> passed，包含 /backtests
+```
+
+- [x] 补本地路由冒烟记录：
 
 ```bash
 npm run dev --workspace web -- --port 3000
@@ -387,7 +402,15 @@ curl --noproxy '*' -I http://127.0.0.1:3000/backtests
 
 预期：`/backtests` 返回 HTTP 200，HTML 包含 `(main)/backtests/page.js`。
 
-- [ ] 提交：
+验证记录：
+
+```text
+npm run dev --workspace web -- --port 3000 -> Ready
+curl --noproxy '*' -I http://127.0.0.1:3000/backtests -> HTTP/1.1 200 OK
+dev server 已停止，端口 3000 无监听进程
+```
+
+- [x] 提交：
 
 ```bash
 git add docs/testing.md docs/implementation_plan.md docs/development_handoff.md docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md

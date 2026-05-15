@@ -182,7 +182,7 @@ git diff --check
 - Web 测试、lint、typecheck 和 build 全部通过，build 路由列表包含 `/strategies`。
 - `/strategies` 本地路由返回 HTTP 200，HTML 包含 `/_next/static/chunks/app/(main)/strategies/page.js`。
 
-M7 回测系统计划验证命令：
+M7 回测系统收口验证命令：
 
 ```bash
 cd apps/api
@@ -215,6 +215,19 @@ git diff --check
 - Alembic 可从 M7 回滚到 `20260515_0006` 并重新升级。
 - Web 回测中心测试、lint、typecheck 和 build 全部通过。
 - `/backtests` 本地路由返回 HTTP 200。
+
+2026-05-15 M7 收口验证结果：
+
+```text
+API pytest：通过
+API ruff：All checks passed
+API mypy：通过
+Alembic 0007 -> 0006 -> 0007：通过
+Web Vitest：43 passed
+Web lint / typecheck / build：通过，build 路由列表包含 /backtests
+本地 /backtests：HTTP/1.1 200 OK
+git diff --check：通过
+```
 
 Docker：
 

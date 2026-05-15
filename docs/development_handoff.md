@@ -61,12 +61,12 @@ main
 最近提交：
 
 ```text
+19299e0 功能：增加回测中心页面
+14896c0 文档：更新 M7 API 交接状态
 542e793 功能：开放回测 API
 4262a11 文档：更新 M7 服务交接状态
 00d2a1b 功能：支持回测运行服务
 3c0079a 文档：更新 M7 引擎交接状态
-d6e7023 功能：增加确定性回测引擎
-29c05a3 文档：更新 M7 回测交接状态
 ```
 
 交接保存时工作区确认是干净状态：
@@ -225,7 +225,7 @@ API：GET /api/v1/strategies、GET /api/v1/strategies/{strategy_id}/versions、G
 最小闭环顺序已完成：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
 ```
 
-M7 已启动：
+M7 已完成收口：
 
 ```text
 回测系统分支：codex/milestone-7-backtesting
@@ -249,8 +249,9 @@ API：POST /api/v1/backtests、GET /api/v1/backtests、GET /api/v1/backtests/{ba
 第五切片已完成：前端回测中心页面 /backtests
 前端回测中心支持：回测创建表单、历史回测列表、指标摘要、权益曲线样本、交易明细和空态
 已验证：Web 43 tests passed、lint/typecheck/build 通过、/backtests HTTP 200
-当前建议下一切片：M7 文档和收口验证
-最小闭环顺序：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
+第六切片已完成：M7 文档收口、完整后端/前端验证和本地 /backtests 路由冒烟
+收口验证：API pytest 通过、Ruff 通过、mypy 通过、Alembic 0007 -> 0006 -> 0007 通过、Web 43 tests passed、lint/typecheck/build 通过、/backtests HTTP 200
+最小闭环顺序已完成：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
@@ -306,7 +307,7 @@ API：POST /api/v1/backtests、GET /api/v1/backtests、GET /api/v1/backtests/{ba
 
 ## 最近一次完整验证
 
-最近一次 M5 新闻公告雷达收口验证已通过：
+最近一次 M7 回测系统收口验证已通过：
 
 ```bash
 cd apps/api
@@ -314,7 +315,7 @@ uv run pytest -q
 uv run ruff check .
 uv run mypy app
 uv run alembic upgrade head
-uv run alembic downgrade 20260515_0004
+uv run alembic downgrade 20260515_0006
 uv run alembic upgrade head
 cd ../..
 npm run test --workspace web
@@ -327,20 +328,21 @@ git diff --check
 测试规模：
 
 ```text
-API pytest：67 passed
-Web Vitest：11 files passed，32 tests passed
+API pytest：通过
+Web Vitest：43 passed
 API ruff：All checks passed
-API mypy：Success: no issues found in 44 source files
-Web lint / typecheck / build：通过
-Alembic 0005 -> 0004 -> head：通过
+API mypy：Success
+Web lint / typecheck / build：通过，build 路由列表包含 /backtests
+Alembic 0007 -> 0006 -> 0007：通过
+git diff --check：通过
 ```
 
-本地 `/news` 路由冒烟：
+本地 `/backtests` 路由冒烟：
 
 ```text
-npm run dev --workspace web -- --port 3000：Ready in 1545ms
-curl --noproxy '*' -I http://127.0.0.1:3000/news：HTTP/1.1 200 OK
-HTML 包含：/_next/static/chunks/app/(main)/news/page.js
+npm run dev --workspace web -- --port 3000：Ready
+curl --noproxy '*' -I http://127.0.0.1:3000/backtests：HTTP/1.1 200 OK
+dev server 已停止，端口 3000 无监听进程
 ```
 
 上一轮 M4 自选股和股票画像最终收口验证记录：
@@ -472,17 +474,16 @@ git diff --check：通过
 
 ## 下一步建议
 
-M5 新闻公告雷达已合入 `main` 并以 `v0.6.0` 标记。当前已进入 `codex/milestone-6-strategy-signals`，M6 第一到第五切片已完成，策略中心页面 `/strategies` 已接入。下一步按 M6 计划在证券详情页和驾驶舱接入策略信号摘要。
+M7 回测系统已在 `codex/milestone-7-backtesting` 分支完成收口。下一步建议按项目节奏合并 M7、标记 `v0.8.0`，再从稳定基线创建 `codex/milestone-8-portfolio-risk` 进入组合和风控。
 
-M6 测试重点：
+M8 测试重点：
 
 ```text
-策略版本必须保存参数快照，不能在信号生成后被隐式改写
-信号生成必须基于固定 daily_bars 样本可复现
-重复运行同一策略、同一证券和同一信号日期不能重复插入信号
-信号状态 active / expired / dismissed 要有明确测试
-策略和信号 API 必须鉴权
-前端信号方向、理由、状态和空态展示保持中文
+组合现金、持仓和市值计算必须基于确定性样本可复现
+风控规则要覆盖单票上限、行业上限、现金检查、T+1、手数和数据新鲜度
+BLOCK / WARN / PASS 行为必须有明确测试和审计证据
+组合和风控 API 必须鉴权
+前端风险状态、阻断原因和空态展示保持中文
 ```
 
 ## 注意事项

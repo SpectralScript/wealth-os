@@ -329,7 +329,7 @@ docker compose -f compose.dev.yml config
 
 ## 11. 里程碑 7：回测系统
 
-状态：已在 `codex/milestone-7-backtesting` 分支启动。第一切片已完成回测存储模型、唯一约束测试和 Alembic `20260515_0007` 迁移；第二切片已完成确定性回测引擎；第三切片已完成回测服务和 CLI；第四切片已完成认证后回测 API；第五切片已完成前端回测中心。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md`。
+状态：已在 `codex/milestone-7-backtesting` 分支完成收口。已完成回测存储模型、确定性回测引擎、回测服务和 CLI、认证后回测 API、前端回测中心、文档更新、完整验证和本地 `/backtests` 路由冒烟。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md`。
 
 目标：运行可复现回测并查看正式报告。
 
@@ -344,7 +344,7 @@ docker compose -f compose.dev.yml config
 - 已实现回测运行服务，持久化运行、权益曲线、交易明细和报告。
 - 已实现固定样本 CLI：`python -m app.cli.backtest_run --strategy simple_momentum --market CN --symbol 600000.SS --start 2026-05-11 --end 2026-05-15 --initial-cash 100000`。
 - 已开放认证后回测 API：`POST /api/v1/backtests`、`GET /api/v1/backtests`、`GET /api/v1/backtests/{backtest_id}`、`GET /api/v1/backtests/{backtest_id}/equity`、`GET /api/v1/backtests/{backtest_id}/trades`、`GET /api/v1/backtests/{backtest_id}/report`。
-- 计划建立固定 daily_bars golden dataset。
+- 固定 daily_bars golden dataset 留到后续回测精度增强。
 
 前端任务：
 
@@ -359,9 +359,9 @@ docker compose -f compose.dev.yml config
 - 已覆盖回测服务的 completed、无信号和 failed 持久化路径。
 - 已覆盖认证后回测 API 的认证、创建、列表筛选、详情、权益曲线和交易明细。
 - 已覆盖前端回测中心历史列表、创建表单、选中详情和空态。
-- 计划补充服务层 golden 回测结果和停牌/非交易日场景。
+- 服务层 golden 回测结果和停牌/非交易日场景留到后续回测精度增强。
 - 港股 T+0 在第一版以规则扩展点保留，若样本数据齐备再补 HK 场景。
-- 计划覆盖认证后回测 API 和前端回测中心交互。
+- 已完成 M7 收口验证：API pytest、Ruff、mypy、Alembic `20260515_0007` 到 `20260515_0006` 回滚/升级、Web Vitest、lint、typecheck、build 和 `/backtests` HTTP 200 均通过。
 
 完成标准：
 
