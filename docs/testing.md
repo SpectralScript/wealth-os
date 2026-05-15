@@ -143,6 +143,18 @@ curl --noproxy '*' -I http://127.0.0.1:3000/strategies
 git diff --check
 ```
 
+M6 证券详情和驾驶舱信号摘要切片验证：
+
+```bash
+npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
+npm run test --workspace web -- src/features/dashboard/foundation-dashboard.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
 Docker：
 
 ```bash

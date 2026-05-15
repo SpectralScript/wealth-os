@@ -291,7 +291,7 @@ docker compose -f compose.dev.yml config
 
 ## 10. 里程碑 6：策略和信号
 
-状态：已在 `codex/milestone-6-strategy-signals` 分支启动实施，第一切片已完成策略、策略版本、因子定义、策略运行和信号存储模型、唯一约束测试以及 Alembic 迁移。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md`。
+状态：已在 `codex/milestone-6-strategy-signals` 分支完成前六个切片：策略和信号模型、内置策略引擎、信号生成服务和 CLI、认证后只读 API、前端策略中心、证券详情和驾驶舱信号摘要。M6 最终文档收口和完整验证待执行。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md`。
 
 目标：定义版本化策略，并生成可解释信号。
 
@@ -310,11 +310,11 @@ docker compose -f compose.dev.yml config
 前端任务：
 
 - 已实现策略中心页面 `/strategies`。
-- 策略版本详情。
-- 参数配置表单。
+- 已展示策略版本参数快照。
 - 已实现信号列表、证券代码筛选、状态筛选和空态。
-- 信号详情。
-- 驾驶舱信号块。
+- 已在证券详情页展示当前证券最近策略信号摘要和空态。
+- 已在基础驾驶舱展示最新生效策略信号块，登录后通过会话 token 拉取信号。
+- 参数编辑表单和独立信号详情页留到 M7/M8 与回测、组合流程合并设计。
 
 测试：
 
@@ -326,7 +326,7 @@ docker compose -f compose.dev.yml config
 
 完成标准：
 
-- 用户可以配置两个策略，并生成带理由的信号。
+- 用户可以运行两个内置策略，认证后查看带理由的信号，并在策略中心、证券详情和驾驶舱获得只读摘要。
 
 ## 11. 里程碑 7：回测系统
 

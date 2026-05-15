@@ -365,12 +365,12 @@ Browser/IAB 说明：当前会话未暴露 Browser 插件导航工具，已用 N
 
 ## 任务 6：证券详情和驾驶舱接入信号摘要
 
-- [ ] 写失败测试：证券详情页调用 `fetchSignals({ market, symbol, limit: 5 })` 并展示最近策略信号。
-- [ ] 写失败测试：证券详情页信号为空时展示“暂无策略信号。”。
-- [ ] 写失败测试：驾驶舱展示最新策略信号块，包含方向、证券和理由。
-- [ ] 在 `InstrumentDetail` 增加“策略信号”区块，保持主数据、日 K 和新闻公告展示不回退。
-- [ ] 在 `FoundationDashboard` 增加最新信号块。
-- [ ] 运行：
+- [x] 写失败测试：证券详情页调用 `fetchSignals({ market, symbol, limit: 5 })` 并展示最近策略信号。
+- [x] 写失败测试：证券详情页信号为空时展示“暂无策略信号。”。
+- [x] 写失败测试：驾驶舱展示最新策略信号块，包含方向、证券和理由。
+- [x] 在 `InstrumentDetail` 增加“策略信号”区块，保持主数据、日 K 和新闻公告展示不回退。
+- [x] 在 `FoundationDashboard` 增加最新信号块，并从会话上下文读取 access token。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
@@ -382,11 +382,24 @@ npm run build --workspace web
 git diff --check
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
-git add apps/web/src/features/market/instrument-detail.tsx apps/web/src/features/market/instrument-detail.test.tsx apps/web/src/features/dashboard/foundation-dashboard.tsx apps/web/src/features/dashboard/foundation-dashboard.test.tsx apps/web/src/lib/api-client.ts
+git add apps/web/src/features/market/instrument-detail.tsx apps/web/src/features/market/instrument-detail.test.tsx apps/web/src/features/dashboard/foundation-dashboard.tsx apps/web/src/features/dashboard/foundation-dashboard.test.tsx
 git commit -m "功能：接入策略信号摘要"
+```
+
+验证记录：
+
+```text
+npm run test --workspace web -- src/features/market/instrument-detail.test.tsx：6 passed
+npm run test --workspace web -- src/features/dashboard/foundation-dashboard.test.tsx：1 passed
+npm run test --workspace web：13 files passed，39 tests passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 / 和 /instruments/[marketCode]/[symbol]
+git diff --check：通过
+提交：4fbd39d 功能：接入策略信号摘要
 ```
 
 ## 任务 7：文档和 M6 收口验证
