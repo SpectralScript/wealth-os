@@ -1,7 +1,7 @@
 # WealthQuant 实施计划
 
 状态：实施基线  
-更新时间：2026-05-14
+更新时间：2026-05-15
 范围：里程碑 0 到里程碑 12
 
 ## 1. 执行规则
@@ -256,26 +256,26 @@ docker compose -f compose.dev.yml config
 
 ## 9. 里程碑 5：新闻公告雷达
 
-状态：已在 `codex/milestone-5-news-radar` 分支启动规划，实施计划见 `docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md`。
+状态：已在 `codex/milestone-5-news-radar` 分支完成并收口，合入 `main` 后以 `v0.6.0` 标记。实施计划和收口验证见 `docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md`。
 
 目标：导入、归档、去重、分类和展示新闻公告。
 
 后端任务：
 
-- 创建新闻和公告来源注册表。
-- 先实现手工导入 provider。
-- 创建 article、announcement、source_document、event 表。
-- 实现 URL、hash、内容指纹去重。
-- 实现股票代码映射。
-- 支持重要性和事件类型字段。
-- 原始文件保存到 MinIO。
+- 已创建 `news_sources`、`source_documents`、`news_articles`、`news_instrument_links`。
+- 已实现 CSV 新闻公告导入 CLI：`python -m app.cli.news_import --input-file <csv>`。
+- 已实现同来源 `external_id`、`canonical_url`、`content_hash` 去重。
+- 已实现新闻与 `market` / `symbol` 的证券关联。
+- 已支持 `event_type` 和 `importance` 字段。
+- 已实现认证后只读 API：`GET /api/v1/news/articles` 和 `GET /api/v1/news/articles/{article_id}`。
+- MinIO 原始文件归档暂未接入，当前保存 `document_url` 作为原文链接。
 
 前端任务：
 
-- 新闻公告雷达页。
-- 股票画像新闻公告 tab。
-- 事件类型筛选。
-- 驾驶舱重要事件块。
+- 已实现新闻公告雷达页 `/news`。
+- 已在证券详情页展示关联新闻公告摘要。
+- 已支持按证券代码和事件类型筛选。
+- 驾驶舱重要事件块留到 M6/M7 与信号、策略工作流合并设计。
 
 测试：
 
@@ -287,7 +287,7 @@ docker compose -f compose.dev.yml config
 
 完成标准：
 
-- 用户可以导入并查看带原文链接的新闻公告记录。
+- 用户可以导入新闻公告 CSV，认证后查看新闻公告雷达，并在证券详情页查看关联新闻摘要。
 
 ## 10. 里程碑 6：策略和信号
 
