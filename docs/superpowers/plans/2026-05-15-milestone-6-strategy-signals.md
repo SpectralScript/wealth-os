@@ -214,11 +214,11 @@ git diff --check：通过
 
 ## 任务 3：信号生成服务和 CLI
 
-- [ ] 写失败测试：默认策略种子会创建 `simple_momentum` 和 `mean_reversion` 两个策略及 `v1` 版本。
-- [ ] 写失败测试：固定 `daily_bars` 样本运行 `simple_momentum` 后创建 `StrategyRun` 和一条 `active` 信号。
-- [ ] 写失败测试：重复运行同一策略、同一证券和同一信号日期会更新信号，不重复插入。
-- [ ] 写失败测试：`expire_old_signals(db, as_of=...)` 会把过期 active 信号置为 `expired`。
-- [ ] 实现 `apps/api/app/services/strategy_signals.py`：
+- [x] 写失败测试：默认策略种子会创建 `simple_momentum` 和 `mean_reversion` 两个策略及 `v1` 版本。
+- [x] 写失败测试：固定 `daily_bars` 样本运行 `simple_momentum` 后创建 `StrategyRun` 和一条 `active` 信号。
+- [x] 写失败测试：重复运行同一策略、同一证券和同一信号日期会更新信号，不重复插入。
+- [x] 写失败测试：`expire_old_signals(db, as_of=...)` 会把过期 active 信号置为 `expired`。
+- [x] 实现 `apps/api/app/services/strategy_signals.py`：
 
 ```text
 seed_default_strategies(db)
@@ -232,7 +232,7 @@ list_strategy_versions(db, strategy_id)
 list_strategy_runs(db, filters)
 ```
 
-- [ ] 实现 CLI：
+- [x] 实现 CLI：
 
 ```bash
 cd apps/api
@@ -247,7 +247,7 @@ created_or_updated_signals=
 status=completed
 ```
 
-- [ ] 运行：
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -257,11 +257,23 @@ uv run ruff check app tests/test_strategy_signal_service.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/api/app/services/strategy_signals.py apps/api/app/cli/strategy_run.py apps/api/tests/test_strategy_signal_service.py
 git commit -m "功能：支持策略信号生成"
+```
+
+验证记录：
+
+```text
+uv run pytest tests/test_strategy_signal_service.py -q：4 passed
+uv run python -m app.cli.strategy_run --strategy simple_momentum --market CN --symbol 600000.SS --database-url sqlite:////private/tmp/wealth_quant_strategy_cli.db：输出包含 strategy=simple_momentum、created_or_updated_signals=0、status=completed
+uv run pytest -q：79 passed
+uv run ruff check app tests/test_strategy_signal_service.py：通过
+uv run mypy app：通过，51 个源文件
+git diff --check：通过
+提交：240c946 功能：支持策略信号生成
 ```
 
 ## 任务 4：策略和信号只读 API

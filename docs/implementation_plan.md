@@ -300,11 +300,11 @@ docker compose -f compose.dev.yml config
 - 已创建 strategies、strategy_versions、strategy_runs、signals。
 - 已创建 factor_definitions。
 - 已验证策略 code、同策略版本号、因子 code、同策略版本/证券/日期/信号类型唯一约束。
-- 实现信号状态流转。
+- 已实现信号过期状态流转。
 - 已实现趋势策略原型：`SimpleMomentumStrategy`。
 - 已实现均值反转策略原型：`MeanReversionStrategy`。
-- 实现策略运行任务。
-- 保存信号解释字段。
+- 已实现策略运行服务和 CLI：`python -m app.cli.strategy_run --strategy <code> --market <market> --symbol <symbol>`。
+- 已保存信号解释字段和 details JSON。
 
 前端任务：
 

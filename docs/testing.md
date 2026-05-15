@@ -21,10 +21,12 @@ uv run --project apps/api pytest tests/test_news_import.py -q
 uv run --project apps/api pytest tests/test_news_api.py -q
 uv run --project apps/api pytest tests/test_strategy_models.py -q
 uv run --project apps/api pytest tests/test_strategy_engine.py -q
+uv run --project apps/api pytest tests/test_strategy_signal_service.py -q
 uv run --project apps/api ruff check app tests/test_market_data_import.py
 uv run --project apps/api python -m app.cli.market_import --input-dir /path/to/market-csv
 uv run --project apps/api python -m app.cli.market_data_import --input-file tests/fixtures/daily_bars_csv/daily_bars.csv
 uv run --project apps/api python -m app.cli.news_import --input-file tests/fixtures/news_csv/news.csv
+uv run --project apps/api python -m app.cli.strategy_run --strategy simple_momentum --market CN --symbol 600000.SS --database-url sqlite:////private/tmp/wealth_quant_strategy_cli.db
 uv run --project apps/api python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run --project apps/api ruff check .
 uv run --project apps/api mypy app
@@ -96,6 +98,19 @@ cd apps/api
 uv run pytest tests/test_strategy_engine.py -q
 uv run pytest -q
 uv run ruff check app/strategies tests/test_strategy_engine.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+M6 策略信号生成切片验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_strategy_signal_service.py -q
+uv run python -m app.cli.strategy_run --strategy simple_momentum --market CN --symbol 600000.SS --database-url sqlite:////private/tmp/wealth_quant_strategy_cli.db
+uv run pytest -q
+uv run ruff check app tests/test_strategy_signal_service.py
 uv run mypy app
 cd ../..
 git diff --check
