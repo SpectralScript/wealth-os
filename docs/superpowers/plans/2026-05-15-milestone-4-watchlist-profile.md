@@ -22,15 +22,15 @@ codex/milestone-4-watchlist-profile
 
 后端：
 
-- 待创建：`apps/api/app/models/watchlist.py`，定义 `Watchlist` 和 `WatchlistItem`。
-- 待修改：`apps/api/app/models/__init__.py`，导出 M4 模型。
-- 待创建：`apps/api/alembic/versions/20260515_0004_watchlists.py`。
-- 待创建：`apps/api/app/schemas/watchlist.py`，定义请求和响应 schema。
-- 待创建：`apps/api/app/services/watchlist.py`，封装当前用户下的列表、添加、删除和画像查询。
-- 待创建：`apps/api/app/api/v1/watchlists.py`，提供认证 API。
-- 待修改：`apps/api/app/main.py`，注册 watchlists router 和 OpenAPI tag。
-- 待创建：`apps/api/tests/test_watchlist_models.py`。
-- 待创建：`apps/api/tests/test_watchlist_api.py`。
+- 已创建：`apps/api/app/models/watchlist.py`，定义 `Watchlist` 和 `WatchlistItem`。
+- 已修改：`apps/api/app/models/__init__.py`，导出 M4 模型。
+- 已创建：`apps/api/alembic/versions/20260515_0004_watchlists.py`。
+- 已创建：`apps/api/app/schemas/watchlist.py`，定义请求和响应 schema。
+- 已创建：`apps/api/app/services/watchlist.py`，封装当前用户下的列表、添加、删除和画像查询。
+- 已创建：`apps/api/app/api/v1/watchlists.py`，提供认证 API。
+- 已修改：`apps/api/app/main.py`，注册 watchlists router 和 OpenAPI tag。
+- 已创建：`apps/api/tests/test_watchlist_models.py`。
+- 已创建：`apps/api/tests/test_watchlist_api.py`。
 
 前端：
 
@@ -162,7 +162,7 @@ git diff --check
 - [x] 提交：
 
 ```bash
-git commit -m "docs: update watchlist milestone handoff"
+git commit -m "docs: close milestone 4 watchlists"
 ```
 
 2026-05-15 收口验证已通过：

@@ -20,6 +20,7 @@ docs/implementation_plan.md
 docs/superpowers/plans/2026-05-14-milestone-2-market-master-data.md
 docs/superpowers/plans/2026-05-14-milestone-2-csv-import.md
 docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
+docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
 docs/market_master_csv.md
 ```
 
@@ -54,12 +55,12 @@ main
 最近提交：
 
 ```text
+83a4164 docs: close milestone 4 watchlists
 f42068d feat: add watchlist page
 6f2dac0 feat: add instrument profile API
 a681d68 feat: expose watchlist APIs
 bd8c537 feat: add watchlist storage models
 87ad2ca docs: plan milestone 4 watchlists
-458f549 docs: close milestone 3 market quotes
 ```
 
 本轮开始时工作区确认是干净状态：
