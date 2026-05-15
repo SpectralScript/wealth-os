@@ -42,6 +42,7 @@ main
 最近提交：
 
 ```text
+ecefcd0 docs: refresh market data handoff
 4eae733 feat: enhance market master data pages
 4b162af feat: enhance market list APIs
 0e70e7f docs: refresh development handoff state
@@ -51,7 +52,6 @@ ee09533 feat: add market CSV import service
 25d42d2 docs: document market master data milestone
 c33bf84 feat: add market master data views
 bff8080 feat: seed reference markets
-505c5c1 feat: expose market master data APIs
 ```
 
 当前工作区最后确认是干净状态：
