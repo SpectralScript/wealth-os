@@ -20,6 +20,7 @@ uv run --project apps/api pytest tests/test_news_models.py -q
 uv run --project apps/api pytest tests/test_news_import.py -q
 uv run --project apps/api pytest tests/test_news_api.py -q
 uv run --project apps/api pytest tests/test_strategy_models.py -q
+uv run --project apps/api pytest tests/test_strategy_engine.py -q
 uv run --project apps/api ruff check app tests/test_market_data_import.py
 uv run --project apps/api python -m app.cli.market_import --input-dir /path/to/market-csv
 uv run --project apps/api python -m app.cli.market_data_import --input-file tests/fixtures/daily_bars_csv/daily_bars.csv
@@ -84,6 +85,18 @@ uv run mypy app
 uv run alembic upgrade head
 uv run alembic downgrade 20260515_0005
 uv run alembic upgrade head
+cd ../..
+git diff --check
+```
+
+M6 策略引擎切片验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_strategy_engine.py -q
+uv run pytest -q
+uv run ruff check app/strategies tests/test_strategy_engine.py
+uv run mypy app
 cd ../..
 git diff --check
 ```

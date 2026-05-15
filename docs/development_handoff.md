@@ -59,14 +59,14 @@ main
 最近提交：
 
 ```text
+e2e3bae 功能：增加内置策略引擎
+c3f18f8 文档：更新 M6 建模切片进度
 1020643 功能：增加策略和信号存储模型
 0e3e45f 文档：保存 M6 新会话交接状态
 db4fa16 文档：规划里程碑 6 策略和信号
 28bcc60 文档：更新里程碑 5 实施状态
 eb4ccf3 合并：里程碑 5 新闻公告雷达
 7207cdf 文档：收口里程碑 5 新闻公告雷达
-9c43525 功能：证券画像接入新闻摘要
-61bfa88 功能：增加新闻公告雷达页
 ```
 
 交接保存时工作区确认是干净状态：
@@ -202,7 +202,9 @@ M6 实施计划：docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals
 Alembic migration：20260515_0006_strategy_signals.py
 已验证唯一约束：Strategy.code、同一策略下 StrategyVersion.version、FactorDefinition.code、同一策略版本/市场/证券/日期/signal_type 的 Signal
 功能提交：1020643 功能：增加策略和信号存储模型
-当前建议下一切片：策略协议和 simple_momentum / mean_reversion 两个内置策略
+第二切片已完成：策略协议和 simple_momentum / mean_reversion 两个内置策略
+功能提交：e2e3bae 功能：增加内置策略引擎
+当前建议下一切片：信号生成服务和 CLI
 最小闭环顺序：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
 ```
 
@@ -425,7 +427,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M5 新闻公告雷达已合入 `main` 并以 `v0.6.0` 标记。当前已进入 `codex/milestone-6-strategy-signals`，M6 第一切片策略和信号存储模型已完成。下一步按 M6 计划实现策略协议和两个内置策略：`SimpleMomentumStrategy` 与 `MeanReversionStrategy`。
+M5 新闻公告雷达已合入 `main` 并以 `v0.6.0` 标记。当前已进入 `codex/milestone-6-strategy-signals`，M6 第一切片策略和信号存储模型、第二切片策略协议和内置策略已完成。下一步按 M6 计划实现信号生成服务和 CLI。
 
 M6 测试重点：
 

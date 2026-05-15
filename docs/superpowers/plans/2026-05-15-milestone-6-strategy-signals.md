@@ -144,7 +144,7 @@ git diff --check：通过
 
 ## 任务 2：策略协议和两个内置策略
 
-- [ ] 创建 `apps/api/app/strategies/base.py`，包含：
+- [x] 创建 `apps/api/app/strategies/base.py`，包含：
 
 ```python
 from dataclasses import dataclass
@@ -179,13 +179,13 @@ class StrategyEngine(Protocol):
         ...
 ```
 
-- [ ] 写失败测试：`SimpleMomentumStrategy` 在最近收盘价较窗口首日上涨超过阈值时生成 `buy` 信号。
-- [ ] 写失败测试：`SimpleMomentumStrategy` 在下跌超过阈值时生成 `sell` 信号。
-- [ ] 写失败测试：`MeanReversionStrategy` 在最近收盘价低于均值阈值时生成 `buy` 信号。
-- [ ] 写失败测试：样本不足 `lookback` 时不生成信号。
-- [ ] 实现 `apps/api/app/strategies/momentum.py`。
-- [ ] 实现 `apps/api/app/strategies/mean_reversion.py`。
-- [ ] 运行：
+- [x] 写失败测试：`SimpleMomentumStrategy` 在最近收盘价较窗口首日上涨超过阈值时生成 `buy` 信号。
+- [x] 写失败测试：`SimpleMomentumStrategy` 在下跌超过阈值时生成 `sell` 信号。
+- [x] 写失败测试：`MeanReversionStrategy` 在最近收盘价低于均值阈值时生成 `buy` 信号。
+- [x] 写失败测试：样本不足 `lookback` 时不生成信号。
+- [x] 实现 `apps/api/app/strategies/momentum.py`。
+- [x] 实现 `apps/api/app/strategies/mean_reversion.py`。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -194,11 +194,22 @@ uv run ruff check app/strategies tests/test_strategy_engine.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/api/app/strategies apps/api/tests/test_strategy_engine.py
 git commit -m "功能：增加内置策略引擎"
+```
+
+验证记录：
+
+```text
+uv run pytest tests/test_strategy_engine.py -q：4 passed
+uv run pytest -q：75 passed
+uv run ruff check app/strategies tests/test_strategy_engine.py：通过
+uv run mypy app：通过，49 个源文件
+git diff --check：通过
+提交：e2e3bae 功能：增加内置策略引擎
 ```
 
 ## 任务 3：信号生成服务和 CLI
