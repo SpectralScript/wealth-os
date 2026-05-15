@@ -1,3 +1,5 @@
+import type { DailyBarRead } from "./market-data";
+
 export type ExchangeRead = {
   id: string;
   code: string;
@@ -34,6 +36,11 @@ export type InstrumentListResponse = {
   limit: number;
   offset: number;
   has_next: boolean;
+};
+
+export type InstrumentProfileRead = {
+  instrument: InstrumentRead;
+  daily_bars: DailyBarRead[];
 };
 
 export type MarketCalendarRead = {

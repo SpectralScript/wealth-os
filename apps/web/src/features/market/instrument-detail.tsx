@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { StatusPill } from "@/components/ui/status-pill";
-import { fetchInstrument } from "@/lib/api-client";
+import { fetchInstrumentProfile } from "@/lib/api-client";
+import type { DailyBarRead } from "@/types/market-data";
 import type { InstrumentRead } from "@/types/market";
 
 type LoadState =
@@ -27,6 +28,7 @@ const fieldLabels = {
 
 export function InstrumentDetail({ accessToken, marketCode, symbol }: InstrumentDetailProps) {
   const [instrument, setInstrument] = useState<InstrumentRead | null>(null);
+  const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
@@ -39,9 +41,10 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
       setState({ status: "loading" });
       try {
-        const nextInstrument = await fetchInstrument(accessToken, marketCode, symbol);
+        const profile = await fetchInstrumentProfile(accessToken, marketCode, symbol);
         if (mounted) {
-          setInstrument(nextInstrument);
+          setInstrument(profile.instrument);
+          setDailyBars(profile.daily_bars);
           setState({ status: "ready" });
         }
       } catch (error: unknown) {
@@ -144,6 +147,50 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               <p>交易所代码：{instrument.exchange.code}</p>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {instrument ? (
+        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">最近日 K</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                来自证券画像聚合接口，按交易日倒序展示。
+              </p>
+            </div>
+            <span className="text-sm text-muted-foreground">{dailyBars.length} 条样本</span>
+          </div>
+
+          {dailyBars.length === 0 ? (
+            <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+              暂无日 K 数据。
+            </p>
+          ) : (
+            <div className="mt-4 overflow-hidden rounded-md border border-border">
+              <div className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr] gap-3 border-b border-border bg-muted/35 px-4 py-3 text-xs font-semibold text-muted-foreground max-lg:hidden">
+                <span>交易日</span>
+                <span>开盘</span>
+                <span>最高</span>
+                <span>最低</span>
+                <span>收盘</span>
+                <span>成交量</span>
+              </div>
+              {dailyBars.map((bar) => (
+                <article
+                  className="grid gap-2 border-b border-border px-4 py-3 text-sm last:border-b-0 lg:grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr] lg:gap-3"
+                  key={bar.id}
+                >
+                  <span className="font-medium text-foreground">{bar.trade_date}</span>
+                  <span className="text-muted-foreground">开盘：{bar.open}</span>
+                  <span className="text-muted-foreground">最高：{bar.high}</span>
+                  <span className="text-muted-foreground">最低：{bar.low}</span>
+                  <span className="font-medium text-foreground">收盘价：{bar.close}</span>
+                  <span className="text-muted-foreground">成交量：{bar.volume}</span>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       ) : null}
     </section>

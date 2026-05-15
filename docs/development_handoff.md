@@ -158,6 +158,8 @@ Alembic migration：20260515_0004_watchlists.py
 M4 收口验证已完成，详见 M4 实施计划的收口验证记录
 M4 可选增强第一切片已完成：自选股页面支持创建列表、添加标的和移除标的
 前端自选股增删交互测试已补充，详见 M4 实施计划任务 6
+M4 可选增强第二切片已完成：证券详情页接入 profile API 并展示最近日 K
+前端证券详情画像日 K 测试已补充，详见 M4 实施计划任务 7
 ```
 
 ## 中文化边界约定
@@ -281,16 +283,40 @@ Next.js dev server 已在 http://localhost:3000 启动。
 本轮未执行点击级 Browser 冒烟，因为当前会话没有可用的 Browser Node REPL 控制工具。
 ```
 
+## 当前增量验证
+
+2026-05-15 证券详情画像日 K 切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+结果：
+
+```text
+instrument-detail.test.tsx：2 passed
+web vitest：25 passed
+web lint：通过
+web typecheck：通过
+web build：通过，包含 /instruments/[marketCode]/[symbol]
+git diff --check：通过
+```
+
 ## 下一步建议
 
-M4 自选股和股票画像已完成最小闭环，并已补充自选股页面的创建、添加和移除交互。
+M4 自选股和股票画像已完成最小闭环，并已补充自选股页面的创建、添加和移除交互；证券详情页已接入 profile API 展示最近日 K。
 
 优先顺序：
 
 1. M4 可选增强
 
 ```text
-为 /instruments 详情页接入 profile API 的最近日 K，或继续增强自选股编辑能力。
+继续增强自选股编辑能力，或准备 M4 收口验证和提交。
 ```
 
 2. 下一里程碑

@@ -41,6 +41,7 @@ npm run typecheck --workspace web
 npm run test --workspace web
 npm run test --workspace web -- src/features/market/market-format.test.ts
 npm run test --workspace web -- src/features/market/instrument-list.test.tsx src/features/market/market-overview.test.tsx
+npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
 npm run test --workspace web -- src/features/market-data/market-data-overview.test.tsx
 npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
 npm run test --workspace web -- src/features/auth/session-storage.test.ts src/features/auth/session-navigation.test.ts src/components/layout/protected-route.test.tsx

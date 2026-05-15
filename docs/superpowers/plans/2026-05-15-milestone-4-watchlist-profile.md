@@ -36,8 +36,11 @@ codex/milestone-4-watchlist-profile
 
 - 已创建：`apps/web/src/types/watchlist.ts`。
 - 已修改：`apps/web/src/lib/api-client.ts`，包含自选股列表查询、创建、添加条目和删除条目 client。
+- 已修改：`apps/web/src/lib/api-client.ts`，包含证券画像 profile client。
 - 已创建：`apps/web/src/features/watchlist/watchlist-overview.tsx`，并已增强为支持创建列表、添加标的和移除标的。
 - 已创建：`apps/web/src/features/watchlist/watchlist-overview.test.tsx`，覆盖列表展示、空态、创建、添加和移除交互。
+- 已修改：`apps/web/src/features/market/instrument-detail.tsx`，证券详情页接入 profile API 并展示最近日 K。
+- 已创建：`apps/web/src/features/market/instrument-detail.test.tsx`，覆盖有日 K 和无日 K 空态。
 - 已创建：`apps/web/src/app/(main)/watchlists/page.tsx`。
 - 已修改：`apps/web/src/components/layout/main-shell.tsx`。
 
@@ -224,4 +227,34 @@ Next.js dev server 已在 http://localhost:3000 启动。
 GET /watchlists 返回 HTTP 200，页面 HTML 包含 (main)/watchlists/page.js。
 受保护路由服务端首屏显示“正在恢复安全会话...”，后续交互依赖浏览器会话状态。
 本轮 Browser Node REPL 控制工具不可用，未执行点击级截图冒烟。
+```
+
+## 任务 7：证券详情页接入画像日 K
+
+- [x] 写失败测试：证券详情页调用 `fetchInstrumentProfile` 并展示最近日 K。
+- [x] 写失败测试：profile 返回空 `daily_bars` 时展示“暂无日 K 数据。”。
+- [x] 新增 `InstrumentProfileRead` 前端类型。
+- [x] 增加 `fetchInstrumentProfile` API client。
+- [x] 将 `InstrumentDetail` 数据源从证券详情 API 切换到 profile API。
+- [x] 在证券详情页展示最近日 K 行情区。
+- [x] 运行：
+
+```bash
+npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+2026-05-15 切片验证已通过：
+
+```text
+npm run test --workspace web -- src/features/market/instrument-detail.test.tsx：2 passed
+npm run test --workspace web：25 passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /instruments/[marketCode]/[symbol]
+git diff --check：通过
 ```

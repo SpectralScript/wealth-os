@@ -16,6 +16,7 @@ import type {
 } from "@/types/auth";
 import type {
   InstrumentListResponse,
+  InstrumentProfileRead,
   InstrumentRead,
   MarketCalendarRead,
   MarketRead,
@@ -244,6 +245,17 @@ export function fetchInstrument(
 ): Promise<InstrumentRead> {
   return getJson<InstrumentRead>(
     `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}`,
+    accessToken,
+  );
+}
+
+export function fetchInstrumentProfile(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  symbol: string,
+): Promise<InstrumentProfileRead> {
+  return getJson<InstrumentProfileRead>(
+    `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}/profile`,
     accessToken,
   );
 }
