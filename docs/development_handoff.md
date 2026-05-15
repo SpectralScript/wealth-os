@@ -51,6 +51,7 @@ main
 最近提交：
 
 ```text
+af5eb43 docs: document milestone branch convention
 347b1db feat: enhance market CSV import workflow
 cf63d4f docs: refresh development handoff latest commit
 ecefcd0 docs: refresh market data handoff
@@ -58,7 +59,6 @@ ecefcd0 docs: refresh market data handoff
 4b162af feat: enhance market list APIs
 0e70e7f docs: refresh development handoff state
 6e460b9 docs: document market CSV import workflow
-3b0c739 feat: add market CSV import command
 ```
 
 本轮开始时工作区确认是干净状态：
@@ -107,12 +107,13 @@ Alembic migration
 交易日历开闭市服务
 市场、日历、交易时段、规则、证券列表、证券详情只读 API
 证券列表 API 支持 limit / offset 分页和 sort 排序
+证券列表 API 返回 total / has_next / limit / offset 分页元数据
 交易日历 API 支持 month=YYYY-MM 按月份查询
 规则 API 支持 rule_code / exchange 过滤
 非生产环境 A 股和港股参考数据种子端点
 认证后市场主数据页面
 认证后证券列表和证券详情页面
-认证后证券列表支持分页、排序和 URL 筛选状态保持
+认证后证券列表支持分页、排序、总数展示和 URL 筛选状态保持
 认证后市场页面支持交易日历月份查看和规则筛选查看
 幂等 CSV 导入服务
 CSV 导入 CLI：python -m app.cli.market_import --input-dir <dir>
@@ -170,7 +171,7 @@ CSV 格式文档：docs/market_master_csv.md
 
 ## 最近一次完整验证
 
-最近一次 M2 CSV 导入增强切片收口后已通过：
+最近一次 M2 分页元数据收口切片完成后已通过：
 
 ```bash
 cd apps/api
@@ -179,38 +180,42 @@ uv run pytest tests/test_market_master_data.py -q
 uv run python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run ruff check .
 uv run mypy app
+cd ../..
+npm run test --workspace web -- src/features/market/instrument-list.test.tsx
+npm run lint --workspace web
+npm run typecheck --workspace web
 git diff --check
 ```
 
 测试规模：
 
 ```text
-API pytest：34 passed
-市场主数据 pytest：21 passed
+API pytest：35 passed
+市场主数据 pytest：22 passed
+Web vitest：16 passed
 ```
 
 本轮未改前端，因此未重新跑浏览器冒烟。
 
 ## 下一步建议
 
-继续 M2：市场与证券主数据后续切片。
+M2 收口后进入 M3：行情数据接入。
 
 优先顺序：
 
-1. CSV 导入增强
+1. 创建 M3 分支
 
 ```text
-可选：增加 created / updated / unchanged 更细粒度导入摘要
-可选：补充更多字段级格式错误的中文 message
-可选：将 dry-run 入口暴露到非生产开发 UI
+从当前稳定点创建 codex/milestone-3-market-quotes。
 ```
 
-2. 前端 M2 体验继续打磨
+2. M3 第一切片：行情数据最小导入闭环
 
 ```text
-证券列表总数或 has_next 元数据，避免仅用当前页长度判断下一页
-市场明细查询状态写入 URL
-可选：开发环境一键 seed 或导入入口
+定义 DataProvider 协议。
+实现 CSV daily bars provider。
+创建 data_providers / ingestion_jobs / daily_bars / data_quality_results 的 PostgreSQL 开发 fallback。
+增加日 K CSV fixture、导入服务、CLI 和基础质量检查。
 ```
 
 3. 测试重点

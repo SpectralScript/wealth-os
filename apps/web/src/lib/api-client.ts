@@ -10,6 +10,7 @@ import type {
   UserRead,
 } from "@/types/auth";
 import type {
+  InstrumentListResponse,
   InstrumentRead,
   MarketCalendarRead,
   MarketRead,
@@ -206,7 +207,7 @@ export function fetchInstruments(
     offset?: number;
     sort?: "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
   },
-): Promise<InstrumentRead[]> {
+): Promise<InstrumentListResponse> {
   const params = new URLSearchParams();
   if (filters?.market) {
     params.set("market", filters.market);
@@ -224,7 +225,10 @@ export function fetchInstruments(
     params.set("sort", filters.sort);
   }
   const query = params.toString();
-  return getJson<InstrumentRead[]>(`/api/v1/instruments${query ? `?${query}` : ""}`, accessToken);
+  return getJson<InstrumentListResponse>(
+    `/api/v1/instruments${query ? `?${query}` : ""}`,
+    accessToken,
+  );
 }
 
 export function fetchInstrument(

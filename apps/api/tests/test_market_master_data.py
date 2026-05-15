@@ -391,13 +391,15 @@ def test_list_instruments_filters_by_market_and_query() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert len(payload) == 1
-    assert payload[0]["symbol"] == "00700.HK"
-    assert payload[0]["market"]["code"] == "HK"
-    assert payload[0]["exchange"]["code"] == "HKEX"
+    assert payload["total"] == 1
+    assert payload["has_next"] is False
+    assert len(payload["items"]) == 1
+    assert payload["items"][0]["symbol"] == "00700.HK"
+    assert payload["items"][0]["market"]["code"] == "HK"
+    assert payload["items"][0]["exchange"]["code"] == "HKEX"
 
 
-def test_list_instruments_paginates_and_sorts() -> None:
+def test_list_instruments_returns_pagination_metadata() -> None:
     with build_api_client() as (client, session_local):
         with session_local() as db:
             seed_market_api_fixture(db)
@@ -438,7 +440,11 @@ def test_list_instruments_paginates_and_sorts() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert [item["symbol"] for item in payload] == ["00700.HK"]
+    assert payload["total"] == 3
+    assert payload["limit"] == 1
+    assert payload["offset"] == 1
+    assert payload["has_next"] is True
+    assert [item["symbol"] for item in payload["items"]] == ["00700.HK"]
 
 
 def test_get_instrument_detail_includes_market_and_exchange() -> None:
@@ -487,6 +493,21 @@ def test_dev_seed_market_reference_endpoint_seeds_markets() -> None:
     assert response.status_code == 200
     assert response.json() == {"seeded": True, "message": "市场参考数据已写入。"}
     assert market_codes == ["CN", "HK"]
+
+
+def test_dev_seed_market_reference_endpoint_returns_404_in_production(monkeypatch) -> None:
+    from app.api.v1 import dev_seed
+
+    class ProductionSettings:
+        environment = "production"
+
+    monkeypatch.setattr(dev_seed, "get_settings", lambda: ProductionSettings())
+
+    with build_api_client() as (client, _session_local):
+        response = client.post("/api/v1/dev/seed-market-reference")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "未找到该资源。"
 
 
 def test_import_market_master_data_from_csv_is_idempotent(tmp_path: Path) -> None:

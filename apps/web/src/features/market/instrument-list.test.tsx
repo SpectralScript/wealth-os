@@ -52,7 +52,13 @@ describe("InstrumentList", () => {
   beforeEach(() => {
     apiMocks.fetchMarkets.mockResolvedValue([market]);
     apiMocks.fetchInstruments.mockReset();
-    apiMocks.fetchInstruments.mockResolvedValue(Array.from({ length: 20 }, (_, index) => buildInstrument(index)));
+    apiMocks.fetchInstruments.mockResolvedValue({
+      has_next: true,
+      items: Array.from({ length: 20 }, (_, index) => buildInstrument(index)),
+      limit: 20,
+      offset: 0,
+      total: 41,
+    });
   });
 
   it("requests sorted pages with offset-based pagination", async () => {
@@ -86,5 +92,24 @@ describe("InstrumentList", () => {
       });
     });
     expect(screen.getByText("第 2 页")).toBeTruthy();
+    expect(screen.getByText("共 41 条")).toBeTruthy();
+  });
+
+  it("disables next page when API reports there is no next page", async () => {
+    apiMocks.fetchInstruments.mockResolvedValue({
+      has_next: false,
+      items: [buildInstrument(1)],
+      limit: 20,
+      offset: 0,
+      total: 1,
+    });
+
+    render(<InstrumentList accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("共 1 条")).toBeTruthy();
+    });
+
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "下一页" }).disabled).toBe(true);
   });
 });

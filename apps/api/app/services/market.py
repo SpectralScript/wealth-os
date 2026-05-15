@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Exchange, Instrument, Market, MarketCalendar, MarketRule, MarketSession
@@ -150,6 +150,22 @@ def list_instruments(
         case "-name":
             statement = statement.order_by(Instrument.name.desc(), Instrument.symbol)
     return list(db.scalars(statement))
+
+
+def count_instruments(
+    db: Session,
+    market_code: str | None = None,
+    query: str | None = None,
+) -> int:
+    statement = select(func.count()).select_from(Instrument).join(Instrument.market)
+    if market_code is not None:
+        statement = statement.where(Market.code == market_code)
+    if query:
+        pattern = f"%{query}%"
+        statement = statement.where(
+            or_(Instrument.symbol.ilike(pattern), Instrument.name.ilike(pattern))
+        )
+    return db.scalar(statement) or 0
 
 
 def get_instrument_by_market_symbol(

@@ -62,6 +62,8 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
   const [initialSearchParams] = useState(() => readInitialSearchParams());
   const [markets, setMarkets] = useState<MarketRead[]>([]);
   const [instruments, setInstruments] = useState<InstrumentRead[]>([]);
+  const [total, setTotal] = useState(0);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const [marketCode, setMarketCode] = useState(initialSearchParams.marketCode);
   const [query, setQuery] = useState(initialSearchParams.query);
   const [submittedQuery, setSubmittedQuery] = useState(initialSearchParams.query);
@@ -130,7 +132,7 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
 
       setState({ status: "loading" });
       try {
-        const nextInstruments = await fetchInstruments(accessToken, {
+        const nextPage = await fetchInstruments(accessToken, {
           ...(marketCode ? { market: marketCode } : {}),
           ...(submittedQuery ? { q: submittedQuery } : {}),
           limit: pageSize,
@@ -138,7 +140,9 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
           sort,
         });
         if (mounted) {
-          setInstruments(nextInstruments);
+          setInstruments(nextPage.items);
+          setTotal(nextPage.total);
+          setHasNextPage(nextPage.has_next);
           setState({ status: "ready" });
         }
       } catch (error: unknown) {
@@ -181,7 +185,6 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
 
   const pageNumber = Math.floor(offset / pageSize) + 1;
   const hasPreviousPage = offset > 0;
-  const hasNextPage = instruments.length === pageSize;
 
   return (
     <section className="space-y-6">
@@ -199,6 +202,7 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
             <p className="mt-1">
               {instruments.length} 条证券 · 第 {pageNumber} 页
             </p>
+            <p className="mt-1">共 {total} 条</p>
           </div>
         </div>
       </div>

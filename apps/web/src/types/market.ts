@@ -28,6 +28,14 @@ export type InstrumentRead = {
   exchange: ExchangeRead;
 };
 
+export type InstrumentListResponse = {
+  items: InstrumentRead[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_next: boolean;
+};
+
 export type MarketCalendarRead = {
   id: string;
   trade_date: string;

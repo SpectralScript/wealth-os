@@ -113,6 +113,40 @@ POST /api/v1/dev/seed-market-reference
 - `GET /api/v1/markets/{market_code}/rules` 支持 `trade_date`，传入后返回该日期有效的规则版本；也支持 `rule_code` 和 `exchange` 过滤。
 - `GET /api/v1/instruments` 支持 `market`、`q`、`limit`、`offset` 和 `sort`。`limit` 范围为 1 到 200，`offset` 从 0 开始；`sort` 可取 `market`、`-market`、`symbol`、`-symbol`、`name`、`-name`。
 
+证券列表响应包含分页元数据：
+
+```json
+{
+  "items": [
+    {
+      "id": "uuid",
+      "symbol": "00700.HK",
+      "name": "Tencent Holdings",
+      "instrument_type": "stock",
+      "lot_size": 100,
+      "tick_size": "0.01",
+      "listing_status": "listed",
+      "market": {
+        "id": "uuid",
+        "code": "HK",
+        "name": "Hong Kong",
+        "currency": "HKD",
+        "timezone": "Asia/Hong_Kong"
+      },
+      "exchange": {
+        "id": "uuid",
+        "code": "HKEX",
+        "name": "Hong Kong Exchanges"
+      }
+    }
+  ],
+  "total": 1,
+  "limit": 20,
+  "offset": 0,
+  "has_next": false
+}
+```
+
 证券详情响应包含嵌套的 `market` 和 `exchange` 信息，方便前端直接展示市场、币种、时区和交易所名称。市场规则必须按 `market`、`exchange`、`rule_code` 和交易日期选择有效版本。
 
 `POST /api/v1/dev/seed-market-reference` 仅用于非生产环境，写入 A 股、港股、交易所、交易时段和基础市场规则参考数据；`APP_ENV=production` 时返回 404。

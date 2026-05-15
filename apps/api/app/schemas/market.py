@@ -39,6 +39,14 @@ class InstrumentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class InstrumentListResponse(BaseModel):
+    items: list[InstrumentRead]
+    total: int
+    limit: int
+    offset: int
+    has_next: bool
+
+
 class MarketCalendarRead(BaseModel):
     id: str
     trade_date: date

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models import Instrument, Market, MarketCalendar, MarketRule, MarketSession
 from app.schemas.market import (
+    InstrumentListResponse,
     InstrumentRead,
     MarketCalendarRead,
     MarketRead,
@@ -15,6 +16,7 @@ from app.schemas.market import (
     MarketSessionRead,
 )
 from app.services.market import (
+    count_instruments,
     get_instrument_by_market_symbol,
     get_market_by_code,
     list_instruments,
@@ -147,7 +149,7 @@ def get_market_rules(
 
 @router.get(
     "/instruments",
-    response_model=list[InstrumentRead],
+    response_model=InstrumentListResponse,
     tags=["instruments"],
     summary="List instruments",
     description="Return instruments filtered by market code and free-text query.",
@@ -159,14 +161,22 @@ def get_instruments(
     limit: InstrumentLimit = 100,
     offset: InstrumentOffset = 0,
     sort: InstrumentSort = "market",
-) -> list[Instrument]:
-    return list_instruments(
+) -> InstrumentListResponse:
+    items = list_instruments(
         db,
         market_code=market,
         query=q,
         limit=limit,
         offset=offset,
         sort=sort,
+    )
+    total = count_instruments(db, market_code=market, query=q)
+    return InstrumentListResponse(
+        items=[InstrumentRead.model_validate(item) for item in items],
+        total=total,
+        limit=limit,
+        offset=offset,
+        has_next=offset + len(items) < total,
     )
 
 
