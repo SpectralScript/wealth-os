@@ -1,0 +1,3 @@
+market_code,trade_date,is_open,note
+CN,2026-05-14,true,regular trading day
+CN,2026-05-15,false,holiday

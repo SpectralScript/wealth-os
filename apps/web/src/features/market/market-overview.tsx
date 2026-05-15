@@ -1,0 +1,396 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+import { Input } from "@/components/ui/input";
+import { StatusPill } from "@/components/ui/status-pill";
+import {
+  fetchMarketCalendar,
+  fetchMarketRules,
+  fetchMarketSessions,
+  fetchMarkets,
+} from "@/lib/api-client";
+import type {
+  MarketCalendarRead,
+  MarketRead,
+  MarketRuleRead,
+  MarketSessionRead,
+} from "@/types/market";
+
+import { formatMarketRuleValue, formatTradingSession } from "./market-format";
+
+type LoadState =
+  | { status: "loading"; error?: undefined }
+  | { status: "ready"; error?: undefined }
+  | { status: "error"; error: string };
+
+type MarketDetails = {
+  rules: MarketRuleRead[];
+  sessions: MarketSessionRead[];
+};
+
+type MarketOverviewProps = {
+  accessToken: string | null;
+};
+
+function todayIsoDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function currentIsoMonth() {
+  return new Date().toISOString().slice(0, 7);
+}
+
+export function MarketOverview({ accessToken }: MarketOverviewProps) {
+  const [markets, setMarkets] = useState<MarketRead[]>([]);
+  const [details, setDetails] = useState<Record<string, MarketDetails>>({});
+  const [calendarRows, setCalendarRows] = useState<MarketCalendarRead[]>([]);
+  const [filteredRules, setFilteredRules] = useState<MarketRuleRead[]>([]);
+  const [selectedMarketCode, setSelectedMarketCode] = useState("");
+  const [calendarMonth, setCalendarMonth] = useState(() => currentIsoMonth());
+  const [ruleCode, setRuleCode] = useState("");
+  const [ruleExchange, setRuleExchange] = useState("");
+  const [ruleTradeDate, setRuleTradeDate] = useState(() => todayIsoDate());
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [detailState, setDetailState] = useState<LoadState>({ status: "loading" });
+  const tradeDate = useMemo(() => todayIsoDate(), []);
+  const selectedMarket = markets.find((market) => market.code === selectedMarketCode) ?? null;
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadMarkets() {
+      if (!accessToken) {
+        return;
+      }
+
+      setState({ status: "loading" });
+      try {
+        const nextMarkets = await fetchMarkets(accessToken);
+        const detailEntries = await Promise.all(
+          nextMarkets.map(async (market) => {
+            const [sessions, rules] = await Promise.all([
+              fetchMarketSessions(accessToken, market.code),
+              fetchMarketRules(accessToken, market.code, tradeDate),
+            ]);
+            return [market.code, { sessions, rules }] as const;
+          }),
+        );
+
+        if (mounted) {
+          setMarkets(nextMarkets);
+          setSelectedMarketCode(
+            (currentMarketCode) => currentMarketCode || nextMarkets[0]?.code || "",
+          );
+          setDetails(Object.fromEntries(detailEntries));
+          setState({ status: "ready" });
+        }
+      } catch (error: unknown) {
+        if (mounted) {
+          setState({
+            status: "error",
+            error: error instanceof Error ? error.message : "市场主数据加载失败。",
+          });
+        }
+      }
+    }
+
+    void loadMarkets();
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken, tradeDate]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadMarketDetails() {
+      if (!accessToken || !selectedMarketCode) {
+        return;
+      }
+
+      setDetailState({ status: "loading" });
+      try {
+        const [nextCalendarRows, nextRules] = await Promise.all([
+          fetchMarketCalendar(accessToken, selectedMarketCode, { month: calendarMonth }),
+          fetchMarketRules(accessToken, selectedMarketCode, {
+            ...(ruleExchange ? { exchange: ruleExchange } : {}),
+            ...(ruleCode.trim() ? { ruleCode: ruleCode.trim() } : {}),
+            tradeDate: ruleTradeDate,
+          }),
+        ]);
+
+        if (mounted) {
+          setCalendarRows(nextCalendarRows);
+          setFilteredRules(nextRules);
+          setDetailState({ status: "ready" });
+        }
+      } catch (error: unknown) {
+        if (mounted) {
+          setDetailState({
+            status: "error",
+            error: error instanceof Error ? error.message : "市场明细加载失败。",
+          });
+        }
+      }
+    }
+
+    void loadMarketDetails();
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken, calendarMonth, ruleCode, ruleExchange, ruleTradeDate, selectedMarketCode]);
+
+  return (
+    <section className="space-y-6">
+      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <StatusPill tone="degraded">里程碑 2</StatusPill>
+            <h1 className="mt-4 text-3xl font-semibold text-foreground">市场主数据</h1>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+              集中查看市场、交易所、交易时段和按交易日期生效的市场规则，后续策略、回测和风控都从这里取规则版本。
+            </p>
+          </div>
+          <div className="text-right text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">规则日期</p>
+            <p className="mt-1">{tradeDate}</p>
+          </div>
+        </div>
+      </div>
+
+      {state.status === "error" ? (
+        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
+          {state.error}
+        </div>
+      ) : null}
+
+      {state.status === "loading" ? (
+        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
+          正在加载市场主数据...
+        </div>
+      ) : null}
+
+      {state.status === "ready" && markets.length === 0 ? (
+        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
+          暂无市场数据，可在开发环境调用参考数据种子端点。
+        </div>
+      ) : null}
+
+      {selectedMarket ? (
+        <section className="space-y-4 rounded-lg border border-border bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">市场明细查询</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                按月份查看交易日历，并按日期、规则代码和交易所查看市场规则版本。
+              </p>
+            </div>
+            <label className="flex min-w-48 flex-col gap-2 text-sm font-medium text-foreground">
+              市场
+              <select
+                className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
+                onChange={(event) => {
+                  setRuleExchange("");
+                  setSelectedMarketCode(event.target.value);
+                }}
+                value={selectedMarketCode}
+              >
+                {markets.map((market) => (
+                  <option key={market.id} value={market.code}>
+                    {market.code} · {market.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+            <div className="rounded-md border border-border">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border bg-muted/35 p-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">交易日历</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">{selectedMarket.timezone}</p>
+                </div>
+                <label className="flex min-w-40 flex-col gap-2 text-sm font-medium text-foreground">
+                  月份
+                  <Input
+                    onChange={(event) => setCalendarMonth(event.target.value)}
+                    type="month"
+                    value={calendarMonth}
+                  />
+                </label>
+              </div>
+              <div className="max-h-80 overflow-auto">
+                {detailState.status === "loading" ? (
+                  <p className="p-4 text-sm text-muted-foreground">正在加载市场明细...</p>
+                ) : null}
+                {detailState.status === "error" ? (
+                  <p className="p-4 text-sm text-danger">{detailState.error}</p>
+                ) : null}
+                {detailState.status === "ready" && calendarRows.length === 0 ? (
+                  <p className="p-4 text-sm text-muted-foreground">该月份暂无交易日历。</p>
+                ) : null}
+                {calendarRows.map((calendar) => (
+                  <div
+                    className="grid grid-cols-[1fr_auto] gap-3 border-b border-border px-4 py-3 text-sm last:border-b-0"
+                    key={calendar.id}
+                  >
+                    <span className="font-medium text-foreground">{calendar.trade_date}</span>
+                    <span className={calendar.is_open ? "text-success" : "text-muted-foreground"}>
+                      {calendar.is_open ? "开市" : "休市"}
+                    </span>
+                    {calendar.note ? (
+                      <span className="col-span-2 text-xs text-muted-foreground">
+                        {calendar.note}
+                      </span>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-md border border-border">
+              <div className="border-b border-border bg-muted/35 p-4">
+                <h3 className="text-sm font-semibold text-foreground">规则筛选</h3>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                    规则日期
+                    <Input
+                      onChange={(event) => setRuleTradeDate(event.target.value)}
+                      type="date"
+                      value={ruleTradeDate}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                    规则代码
+                    <Input
+                      onChange={(event) => setRuleCode(event.target.value)}
+                      placeholder="rule_code"
+                      value={ruleCode}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                    交易所
+                    <select
+                      className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
+                      onChange={(event) => setRuleExchange(event.target.value)}
+                      value={ruleExchange}
+                    >
+                      <option value="">全部交易所</option>
+                      {selectedMarket.exchanges.map((exchange) => (
+                        <option key={exchange.id} value={exchange.code}>
+                          {exchange.code}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <ul className="max-h-80 overflow-auto">
+                {filteredRules.map((rule) => (
+                  <li
+                    className="border-b border-border px-4 py-3 text-sm last:border-b-0"
+                    key={rule.id}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-foreground">{rule.rule_code}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {rule.exchange?.code ?? "市场通用"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {rule.effective_from}
+                      {rule.effective_to ? ` 至 ${rule.effective_to}` : " 起"}
+                    </p>
+                    <p className="mt-2 leading-6 text-muted-foreground">
+                      {formatMarketRuleValue(rule.rules)}
+                    </p>
+                  </li>
+                ))}
+                {detailState.status === "ready" && filteredRules.length === 0 ? (
+                  <li className="p-4 text-sm text-muted-foreground">暂无符合条件的规则。</li>
+                ) : null}
+              </ul>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        {markets.map((market) => {
+          const marketDetails = details[market.code] ?? { rules: [], sessions: [] };
+          return (
+            <article
+              className="rounded-lg border border-border bg-white/90 p-5 shadow-sm"
+              key={market.code}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-primary">{market.code}</p>
+                  <h2 className="mt-1 text-xl font-semibold text-foreground">{market.name}</h2>
+                </div>
+                <div className="text-right text-sm text-muted-foreground">
+                  <p>{market.currency}</p>
+                  <p className="mt-1">{market.timezone}</p>
+                </div>
+              </div>
+
+              <div className="mt-5 border-t border-border pt-4">
+                <h3 className="text-sm font-semibold text-foreground">交易所</h3>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {market.exchanges.map((exchange) => (
+                    <span
+                      className="rounded-md border border-border bg-muted/45 px-2.5 py-1 text-xs font-medium text-foreground"
+                      key={exchange.id}
+                    >
+                      {exchange.code} · {exchange.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-5 border-t border-border pt-4">
+                <h3 className="text-sm font-semibold text-foreground">交易时段</h3>
+                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                  {marketDetails.sessions.map((session) => (
+                    <li className="flex justify-between gap-4" key={session.id}>
+                      <span>{formatTradingSession(session)}</span>
+                      <span>#{session.order}</span>
+                    </li>
+                  ))}
+                  {marketDetails.sessions.length === 0 ? <li>暂无交易时段</li> : null}
+                </ul>
+              </div>
+
+              <div className="mt-5 border-t border-border pt-4">
+                <h3 className="text-sm font-semibold text-foreground">生效规则</h3>
+                <ul className="mt-3 space-y-3">
+                  {marketDetails.rules.map((rule) => (
+                    <li className="text-sm" key={rule.id}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium text-foreground">{rule.rule_code}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {rule.effective_from}
+                          {rule.effective_to ? ` 至 ${rule.effective_to}` : " 起"}
+                        </span>
+                      </div>
+                      <p className="mt-1 leading-6 text-muted-foreground">
+                        {formatMarketRuleValue(rule.rules)}
+                      </p>
+                    </li>
+                  ))}
+                  {marketDetails.rules.length === 0 ? (
+                    <li className="text-sm text-muted-foreground">暂无生效规则</li>
+                  ) : null}
+                </ul>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

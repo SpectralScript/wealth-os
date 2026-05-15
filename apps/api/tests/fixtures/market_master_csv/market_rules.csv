@@ -1,0 +1,2 @@
+market_code,exchange_code,rule_code,effective_from,effective_to,rules_json
+CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-01-01,,"{""price_limit_pct"":0.1,""lot_size"":100}"

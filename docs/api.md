@@ -1,0 +1,255 @@
+# API 指南
+
+API 以稳定健康检查和版本化路由组为基础，后续按领域逐步扩展。
+
+## 当前端点
+
+```text
+GET /
+GET /health
+GET /api/v1/health
+POST /api/v1/auth/register
+POST /api/v1/auth/login
+POST /api/v1/auth/refresh
+POST /api/v1/auth/logout
+GET /api/v1/auth/me
+GET /api/v1/auth/sessions
+DELETE /api/v1/auth/sessions/{id}
+GET /api/v1/markets
+GET /api/v1/markets/{market_code}
+GET /api/v1/markets/{market_code}/calendar
+GET /api/v1/markets/{market_code}/sessions
+GET /api/v1/markets/{market_code}/rules
+GET /api/v1/instruments
+GET /api/v1/instruments/{market_code}/{symbol}
+GET /api/v1/instruments/{market_code}/{symbol}/profile
+GET /api/v1/market-data/daily-bars
+GET /api/v1/market-data/ingestion-jobs
+GET /api/v1/market-data/quality-results
+GET /api/v1/watchlists
+POST /api/v1/watchlists
+POST /api/v1/watchlists/{watchlist_id}/items
+DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
+GET /api/v1/news/articles
+GET /api/v1/news/articles/{article_id}
+POST /api/v1/dev/seed-market-reference
+```
+
+`/health` 和 `/api/v1/health` 返回相同结构：
+
+```json
+{
+  "service": "WealthQuant API",
+  "environment": "development",
+  "status": "OK",
+  "version": "0.1.0",
+  "checked_at": "2026-05-13T00:00:00Z",
+  "components": [
+    {
+      "name": "api",
+      "status": "OK",
+      "message": "FastAPI 应用正在处理请求。"
+    }
+  ]
+}
+```
+
+## 通用约定
+
+- 公开业务 API 使用 `/api/v1` 前缀。
+- 根路径健康检查保留给基础设施使用。
+- 响应模型使用 Pydantic 声明。
+- Access token 使用 `Authorization: Bearer <token>`。
+- Refresh token 是不透明随机字符串，服务端只保存哈希。
+- 前端通过统一会话 provider 保存当前 token pair，不允许页面组件直接散落写入 `localStorage`。
+- 如果 `/auth/me` 拒绝已保存的 access token，前端会尝试一次 `/auth/refresh`，持久化轮换后的 token pair，然后恢复认证状态。
+- 未来交易相关路由必须写审计事件。
+- 未来订单相关路由在批准或提交前必须调用风控检查。
+
+## 认证
+
+注册和登录返回：
+
+```json
+{
+  "access_token": "jwt",
+  "refresh_token": "opaque-token",
+  "token_type": "bearer",
+  "user": {
+    "id": "uuid",
+    "email": "investor@example.com",
+    "display_name": "Long Term Investor",
+    "is_active": true,
+    "roles": ["admin"]
+  }
+}
+```
+
+Refresh 会轮换 refresh token。Logout 和 session 删除会撤销 refresh session。前端设备/会话管理页面位于 `/settings/sessions`。
+
+Session 列表包含 token hint 和设备元数据：
+
+```json
+{
+  "id": "uuid",
+  "refresh_token_hint": "ab12cd34",
+  "user_agent": "Mozilla/5.0 ...",
+  "ip_address": "127.0.0.1",
+  "created_at": "2026-05-14T00:00:00Z",
+  "last_used_at": "2026-05-14T00:00:00Z",
+  "expires_at": "2026-06-13T00:00:00Z",
+  "revoked_at": null
+}
+```
+
+## 市场与证券主数据
+
+市场主数据端点均为只读查询，开发环境额外提供参考数据种子端点：
+
+```text
+GET /api/v1/markets
+GET /api/v1/markets/{market_code}
+GET /api/v1/markets/{market_code}/calendar
+GET /api/v1/markets/{market_code}/sessions
+GET /api/v1/markets/{market_code}/rules
+GET /api/v1/instruments
+GET /api/v1/instruments/{market_code}/{symbol}
+GET /api/v1/instruments/{market_code}/{symbol}/profile
+POST /api/v1/dev/seed-market-reference
+```
+
+查询参数：
+
+- `GET /api/v1/markets/{market_code}/calendar` 支持 `start` 和 `end` 日期过滤，也支持 `month=YYYY-MM` 按自然月查询。
+- `GET /api/v1/markets/{market_code}/rules` 支持 `trade_date`，传入后返回该日期有效的规则版本；也支持 `rule_code` 和 `exchange` 过滤。
+- `GET /api/v1/instruments` 支持 `market`、`q`、`limit`、`offset` 和 `sort`。`limit` 范围为 1 到 200，`offset` 从 0 开始；`sort` 可取 `market`、`-market`、`symbol`、`-symbol`、`name`、`-name`。
+
+证券列表响应包含分页元数据：
+
+```json
+{
+  "items": [
+    {
+      "id": "uuid",
+      "symbol": "00700.HK",
+      "name": "Tencent Holdings",
+      "instrument_type": "stock",
+      "lot_size": 100,
+      "tick_size": "0.01",
+      "listing_status": "listed",
+      "market": {
+        "id": "uuid",
+        "code": "HK",
+        "name": "Hong Kong",
+        "currency": "HKD",
+        "timezone": "Asia/Hong_Kong"
+      },
+      "exchange": {
+        "id": "uuid",
+        "code": "HKEX",
+        "name": "Hong Kong Exchanges"
+      }
+    }
+  ],
+  "total": 1,
+  "limit": 20,
+  "offset": 0,
+  "has_next": false
+}
+```
+
+证券详情响应包含嵌套的 `market` 和 `exchange` 信息，方便前端直接展示市场、币种、时区和交易所名称。市场规则必须按 `market`、`exchange`、`rule_code` 和交易日期选择有效版本。
+
+股票画像第一版端点：
+
+```text
+GET /api/v1/instruments/{market_code}/{symbol}/profile
+```
+
+响应包含 `instrument` 和 `daily_bars`。`instrument` 使用证券详情结构；`daily_bars` 返回最近日 K，按交易日倒序排列。缺少行情时 `daily_bars` 返回空数组，前端应展示空态而不是报错。
+
+`POST /api/v1/dev/seed-market-reference` 仅用于非生产环境，写入 A 股、港股、交易所、交易时段和基础市场规则参考数据；`APP_ENV=production` 时返回 404。
+
+## 行情数据
+
+行情数据端点用于查看 M3 导入闭环产生的日 K、采集任务和质量检查结果：
+
+```text
+GET /api/v1/market-data/daily-bars
+GET /api/v1/market-data/ingestion-jobs
+GET /api/v1/market-data/quality-results
+```
+
+查询参数：
+
+- `GET /api/v1/market-data/daily-bars` 要求 `market` 和 `symbol`，可选 `start`、`end` 和 `limit`。
+- `GET /api/v1/market-data/ingestion-jobs` 支持 `status` 和 `limit`。
+- `GET /api/v1/market-data/quality-results` 支持 `severity`、`check_code` 和 `limit`。
+
+日 K 当前使用 PostgreSQL 开发 fallback 保存，后续接入 ClickHouse 时保持 API 契约稳定。
+
+## 自选股
+
+自选股端点均要求 `Authorization: Bearer <access_token>`，并按当前用户隔离：
+
+```text
+GET /api/v1/watchlists
+POST /api/v1/watchlists
+POST /api/v1/watchlists/{watchlist_id}/items
+PATCH /api/v1/watchlists/{watchlist_id}/items/{item_id}
+DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
+```
+
+`POST /api/v1/watchlists` 请求示例：
+
+```json
+{
+  "name": "核心持仓",
+  "description": "长期跟踪"
+}
+```
+
+`POST /api/v1/watchlists/{watchlist_id}/items` 请求示例：
+
+```json
+{
+  "market": "CN",
+  "symbol": "600000.SS",
+  "note": "银行样本",
+  "priority": 1,
+  "target_price": "12.5000",
+  "stop_loss_price": "9.5000"
+}
+```
+
+`PATCH /api/v1/watchlists/{watchlist_id}/items/{item_id}` 请求示例：
+
+```json
+{
+  "note": "更新后的备注",
+  "priority": 3,
+  "target_price": "13.2500",
+  "stop_loss_price": "9.7500"
+}
+```
+
+条目编辑只允许更新备注、优先级、目标价和止损价；`market` 和 `symbol` 不通过该端点修改。
+
+同一用户下自选股列表名称不能重复；同一列表内同一 `market` / `symbol` 不能重复。冲突时返回 409，并使用中文 `detail` 供前端展示。
+
+## 新闻公告
+
+新闻公告端点均要求 `Authorization: Bearer <access_token>`：
+
+```text
+GET /api/v1/news/articles
+GET /api/v1/news/articles/{article_id}
+```
+
+`GET /api/v1/news/articles` 支持 `market`、`symbol`、`event_type`、`importance_min`、`limit` 和 `offset`。列表按 `published_at` 倒序返回，响应包含来源、原文档和关联证券，供新闻雷达页和股票画像摘要复用。
+
+详情端点返回单篇新闻公告、来源、原文档归档字段和关联证券。找不到文章时返回 404。
+
+## 后续 API 方向
+
+后续里程碑会继续加入策略、回测、组合、风控和订单 API。

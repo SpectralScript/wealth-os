@@ -1,0 +1,445 @@
+import type { HealthResponse } from "@/types/health";
+import type {
+  DailyBarRead,
+  DataQualityResultRead,
+  IngestionJobRead,
+} from "@/types/market-data";
+import type {
+  LoginRequest,
+  LogoutRequest,
+  LogoutResponse,
+  RefreshRequest,
+  RegisterRequest,
+  SessionRead,
+  TokenResponse,
+  UserRead,
+} from "@/types/auth";
+import type {
+  InstrumentListResponse,
+  InstrumentProfileRead,
+  InstrumentRead,
+  MarketCalendarRead,
+  MarketRead,
+  MarketRuleRead,
+  MarketSessionRead,
+} from "@/types/market";
+import type { NewsArticleRead } from "@/types/news";
+import type {
+  WatchlistCreate,
+  WatchlistItemCreate,
+  WatchlistItemRead,
+  WatchlistItemUpdate,
+  WatchlistRead,
+} from "@/types/watchlist";
+
+const DEFAULT_API_BASE_URL = "http://localhost:8000";
+
+const errorMessages: Record<string, string> = {
+  "Email is already registered.": "该邮箱已注册。",
+  "Email already registered.": "该邮箱已注册。",
+  "Invalid email or password.": "邮箱或密码不正确。",
+  "Invalid refresh token.": "刷新会话已失效，请重新登录。",
+  "Invalid token.": "登录状态已失效，请重新登录。",
+  "Session not found.": "未找到该登录会话。",
+  "无效的访问令牌。": "登录状态已失效，请重新登录。",
+  "无效的刷新令牌。": "刷新会话已失效，请重新登录。",
+};
+
+export function getApiBaseUrl() {
+  return process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL;
+}
+
+export async function fetchHealth(): Promise<HealthResponse> {
+  const response = await fetch(`${getApiBaseUrl()}/health`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`健康检查失败，状态码 ${response.status}`);
+  }
+
+  return response.json() as Promise<HealthResponse>;
+}
+
+async function parseError(response: Response) {
+  const payload = (await response.json().catch(() => null)) as { detail?: string } | null;
+  const detail = payload?.detail;
+  return detail ? (errorMessages[detail] ?? detail) : `请求失败，状态码 ${response.status}`;
+}
+
+function authHeaders(accessToken?: string | null): HeadersInit {
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+}
+
+async function getJson<TResponse>(
+  path: string,
+  accessToken?: string | null,
+): Promise<TResponse> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    headers: authHeaders(accessToken),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json() as Promise<TResponse>;
+}
+
+async function postJson<TResponse, TBody>(
+  path: string,
+  body: TBody,
+  accessToken?: string,
+): Promise<TResponse> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json() as Promise<TResponse>;
+}
+
+async function patchJson<TResponse, TBody>(
+  path: string,
+  body: TBody,
+  accessToken?: string,
+): Promise<TResponse> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json() as Promise<TResponse>;
+}
+
+export function register(payload: RegisterRequest): Promise<TokenResponse> {
+  return postJson<TokenResponse, RegisterRequest>("/api/v1/auth/register", payload);
+}
+
+export function login(payload: LoginRequest): Promise<TokenResponse> {
+  return postJson<TokenResponse, LoginRequest>("/api/v1/auth/login", payload);
+}
+
+export function refreshSession(payload: RefreshRequest): Promise<TokenResponse> {
+  return postJson<TokenResponse, RefreshRequest>("/api/v1/auth/refresh", payload);
+}
+
+export function logout(payload: LogoutRequest, accessToken: string): Promise<LogoutResponse> {
+  return postJson<LogoutResponse, LogoutRequest>("/api/v1/auth/logout", payload, accessToken);
+}
+
+export async function fetchMe(accessToken: string): Promise<UserRead> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/me`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`获取当前用户失败，状态码 ${response.status}`);
+  }
+
+  return response.json() as Promise<UserRead>;
+}
+
+export async function fetchSessions(accessToken: string): Promise<SessionRead[]> {
+  return getJson<SessionRead[]>("/api/v1/auth/sessions", accessToken);
+}
+
+export async function revokeSession(accessToken: string, sessionId: string): Promise<void> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/sessions/${sessionId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+}
+
+export function fetchMarkets(accessToken?: string | null): Promise<MarketRead[]> {
+  return getJson<MarketRead[]>("/api/v1/markets", accessToken);
+}
+
+export function fetchMarketCalendar(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  range?: { start?: string; end?: string; month?: string },
+): Promise<MarketCalendarRead[]> {
+  const params = new URLSearchParams();
+  if (range?.month) {
+    params.set("month", range.month);
+  }
+  if (range?.start) {
+    params.set("start", range.start);
+  }
+  if (range?.end) {
+    params.set("end", range.end);
+  }
+  const query = params.toString();
+  return getJson<MarketCalendarRead[]>(
+    `/api/v1/markets/${marketCode}/calendar${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchMarketRules(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  filters?: string | { tradeDate?: string; ruleCode?: string; exchange?: string },
+): Promise<MarketRuleRead[]> {
+  const normalizedFilters = typeof filters === "string" ? { tradeDate: filters } : filters;
+  const params = new URLSearchParams();
+  if (normalizedFilters?.tradeDate) {
+    params.set("trade_date", normalizedFilters.tradeDate);
+  }
+  if (normalizedFilters?.ruleCode) {
+    params.set("rule_code", normalizedFilters.ruleCode);
+  }
+  if (normalizedFilters?.exchange) {
+    params.set("exchange", normalizedFilters.exchange);
+  }
+  const query = params.toString();
+  return getJson<MarketRuleRead[]>(
+    `/api/v1/markets/${marketCode}/rules${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchMarketSessions(
+  accessToken: string | null | undefined,
+  marketCode: string,
+): Promise<MarketSessionRead[]> {
+  return getJson<MarketSessionRead[]>(`/api/v1/markets/${marketCode}/sessions`, accessToken);
+}
+
+export function fetchInstruments(
+  accessToken?: string | null,
+  filters?: {
+    market?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+    sort?: "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
+  },
+): Promise<InstrumentListResponse> {
+  const params = new URLSearchParams();
+  if (filters?.market) {
+    params.set("market", filters.market);
+  }
+  if (filters?.q) {
+    params.set("q", filters.q);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  if (filters?.sort) {
+    params.set("sort", filters.sort);
+  }
+  const query = params.toString();
+  return getJson<InstrumentListResponse>(
+    `/api/v1/instruments${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchInstrument(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  symbol: string,
+): Promise<InstrumentRead> {
+  return getJson<InstrumentRead>(
+    `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}`,
+    accessToken,
+  );
+}
+
+export function fetchInstrumentProfile(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  symbol: string,
+): Promise<InstrumentProfileRead> {
+  return getJson<InstrumentProfileRead>(
+    `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}/profile`,
+    accessToken,
+  );
+}
+
+export function fetchDailyBars(
+  accessToken: string | null | undefined,
+  filters: {
+    market: string;
+    symbol: string;
+    start?: string;
+    end?: string;
+    limit?: number;
+  },
+): Promise<DailyBarRead[]> {
+  const params = new URLSearchParams();
+  params.set("market", filters.market);
+  params.set("symbol", filters.symbol);
+  if (filters.start) {
+    params.set("start", filters.start);
+  }
+  if (filters.end) {
+    params.set("end", filters.end);
+  }
+  if (filters.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  return getJson<DailyBarRead[]>(`/api/v1/market-data/daily-bars?${params}`, accessToken);
+}
+
+export function fetchIngestionJobs(
+  accessToken: string | null | undefined,
+  filters?: { status?: string; limit?: number },
+): Promise<IngestionJobRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.status) {
+    params.set("status", filters.status);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  const query = params.toString();
+  return getJson<IngestionJobRead[]>(
+    `/api/v1/market-data/ingestion-jobs${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchQualityResults(
+  accessToken: string | null | undefined,
+  filters?: { severity?: string; checkCode?: string; limit?: number },
+): Promise<DataQualityResultRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.severity) {
+    params.set("severity", filters.severity);
+  }
+  if (filters?.checkCode) {
+    params.set("check_code", filters.checkCode);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  const query = params.toString();
+  return getJson<DataQualityResultRead[]>(
+    `/api/v1/market-data/quality-results${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchWatchlists(accessToken: string): Promise<WatchlistRead[]> {
+  return getJson<WatchlistRead[]>("/api/v1/watchlists", accessToken);
+}
+
+export function fetchNewsArticles(
+  accessToken: string | null | undefined,
+  filters?: {
+    market?: string;
+    symbol?: string;
+    eventType?: string;
+    importanceMin?: number;
+    limit?: number;
+    offset?: number;
+  },
+): Promise<NewsArticleRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.market) {
+    params.set("market", filters.market);
+  }
+  if (filters?.symbol) {
+    params.set("symbol", filters.symbol);
+  }
+  if (filters?.eventType) {
+    params.set("event_type", filters.eventType);
+  }
+  if (filters?.importanceMin !== undefined) {
+    params.set("importance_min", String(filters.importanceMin));
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<NewsArticleRead[]>(`/api/v1/news/articles${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function createWatchlist(
+  accessToken: string,
+  payload: WatchlistCreate,
+): Promise<WatchlistRead> {
+  return postJson<WatchlistRead, WatchlistCreate>("/api/v1/watchlists", payload, accessToken);
+}
+
+export function addWatchlistItem(
+  accessToken: string,
+  watchlistId: string,
+  payload: WatchlistItemCreate,
+): Promise<WatchlistItemRead> {
+  return postJson<WatchlistItemRead, WatchlistItemCreate>(
+    `/api/v1/watchlists/${encodeURIComponent(watchlistId)}/items`,
+    payload,
+    accessToken,
+  );
+}
+
+export function updateWatchlistItem(
+  accessToken: string,
+  watchlistId: string,
+  itemId: string,
+  payload: WatchlistItemUpdate,
+): Promise<WatchlistItemRead> {
+  return patchJson<WatchlistItemRead, WatchlistItemUpdate>(
+    `/api/v1/watchlists/${encodeURIComponent(watchlistId)}/items/${encodeURIComponent(itemId)}`,
+    payload,
+    accessToken,
+  );
+}
+
+export async function deleteWatchlistItem(
+  accessToken: string,
+  watchlistId: string,
+  itemId: string,
+): Promise<void> {
+  const response = await fetch(
+    `${getApiBaseUrl()}/api/v1/watchlists/${encodeURIComponent(
+      watchlistId,
+    )}/items/${encodeURIComponent(itemId)}`,
+    {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+}

@@ -1,0 +1,432 @@
+# 开发交接状态
+
+更新时间：2026-05-15
+
+## 新会话启动指令
+
+新会话开始后，建议先执行：
+
+```bash
+git status --short
+git branch --show-current
+git log --oneline -8
+```
+
+然后阅读本文件，以及：
+
+```text
+docs/technical_design.md
+docs/implementation_plan.md
+docs/superpowers/plans/2026-05-14-milestone-2-market-master-data.md
+docs/superpowers/plans/2026-05-14-milestone-2-csv-import.md
+docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
+docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
+docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
+docs/market_master_csv.md
+```
+
+## 当前 Git 状态
+
+当前开发分支：
+
+```text
+codex/milestone-5-news-radar
+```
+
+本地分支命名已统一为 `codex/...`：
+
+```text
+codex/milestone-0-foundation
+codex/milestone-1-auth-layout
+codex/milestone-2-market-data
+codex/milestone-3-market-quotes
+codex/milestone-4-watchlist-profile
+codex/milestone-5-news-radar
+main
+```
+
+分支约定：
+
+```text
+每个新 milestone 开始前创建对应分支。
+命名格式：codex/milestone-N-<topic>
+示例：codex/milestone-3-market-quotes
+同一 milestone 的连续切片优先在该 milestone 分支内小步提交。
+```
+
+最近提交：
+
+```text
+9c43525 功能：证券画像接入新闻摘要
+61bfa88 功能：增加新闻公告雷达页
+0581cd1 功能：开放新闻公告 API
+2bd4040 功能：支持新闻公告 CSV 导入
+0d0df41 功能：增加新闻公告存储模型
+1073961 文档：保存新会话交接状态
+8988f6b 文档：更新 M5 后续行动
+63199a2 文档：规划里程碑 5 新闻公告雷达
+```
+
+交接保存时工作区确认是干净状态：
+
+```text
+git status --short --branch
+## codex/milestone-5-news-radar
+```
+
+## 已完成内容
+
+M0 已完成：
+
+```text
+monorepo 基础结构
+Next.js 前端基础
+FastAPI 后端基础
+Docker Compose 开发环境
+PostgreSQL / Redis 基础服务配置
+健康检查
+基础测试与 CI 结构
+```
+
+M1 已完成：
+
+```text
+注册、登录、退出登录
+JWT access token
+refresh token 会话轮换
+受保护路由强制跳转
+设备/会话管理 UI
+前端会话状态管理
+审计日志基础
+桌面端/移动端基础布局
+```
+
+M2 第二切片已完成：
+
+```text
+市场主数据模型
+Alembic migration
+市场、交易所、证券、交易日历、交易时段、市场规则基础表结构
+市场规则支持 rule_code、effective_from、effective_to、rules JSON
+后端模型测试
+市场规则按交易日期选择服务
+交易日历开闭市服务
+市场、日历、交易时段、规则、证券列表、证券详情只读 API
+证券列表 API 支持 limit / offset 分页和 sort 排序
+证券列表 API 返回 total / has_next / limit / offset 分页元数据
+交易日历 API 支持 month=YYYY-MM 按月份查询
+规则 API 支持 rule_code / exchange 过滤
+非生产环境 A 股和港股参考数据种子端点
+认证后市场主数据页面
+认证后证券列表和证券详情页面
+认证后证券列表支持分页、排序、总数展示和 URL 筛选状态保持
+认证后市场页面支持交易日历月份查看和规则筛选查看
+幂等 CSV 导入服务
+CSV 导入 CLI：python -m app.cli.market_import --input-dir <dir>
+CSV 导入 CLI 支持 --dry-run 试运行，不提交数据库事务
+CSV 导入错误会包含文件名、CSV 行号和英文字段名
+示例 CSV fixture：apps/api/tests/fixtures/market_master_csv
+CSV 格式文档：docs/market_master_csv.md
+```
+
+M3 第一切片已收口：
+
+```text
+DataProvider 协议
+DailyBar dataclass
+CSV 日 K provider
+日 K CSV fixture：apps/api/tests/fixtures/daily_bars_csv/daily_bars.csv
+data_providers / ingestion_jobs / daily_bars / data_quality_results PostgreSQL 开发 fallback 模型
+Alembic migration：20260515_0003_market_quotes.py
+market_data_import service：创建 IngestionJob、幂等 upsert DailyBarRecord、写入 OHLC 和缺失交易日质量结果
+CSV 日 K 导入 CLI：python -m app.cli.market_data_import --input-file <csv>
+行情只读 API：/api/v1/market-data/daily-bars
+采集任务 API：/api/v1/market-data/ingestion-jobs
+数据质量 API：/api/v1/market-data/quality-results
+认证后行情数据页面：/market-data
+前端行情页面展示采集任务、日 K 样本和质量结果
+M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
+```
+
+M4 已最终收口：
+
+```text
+自选股和股票画像分支：codex/milestone-4-watchlist-profile
+M4 实施计划：docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
+第一切片已完成：watchlists / watchlist_items 模型、迁移和基础约束测试
+Alembic migration：20260515_0004_watchlists.py
+第二切片已完成：认证后自选股列表 API、条目添加 API、条目删除 API
+第三切片已完成：股票画像最小聚合 API：/api/v1/instruments/{market_code}/{symbol}/profile
+第四切片已完成：认证后自选股页面：/watchlists
+前端自选股页面展示列表、条目、价格阈值和画像入口
+M4 收口验证已完成，详见 M4 实施计划的收口验证记录
+M4 可选增强第一切片已完成：自选股页面支持创建列表、添加标的和移除标的
+前端自选股增删交互测试已补充，详见 M4 实施计划任务 6
+M4 可选增强第二切片已完成：证券详情页接入 profile API 并展示最近日 K
+前端证券详情画像日 K 测试已补充，详见 M4 实施计划任务 7
+M4 可选增强第三切片已完成：自选股条目支持编辑备注、优先级、目标价和止损价
+后端 PATCH API 和前端编辑交互测试已补充，详见 M4 实施计划任务 8
+M4 移动端画像页路由冒烟记录已补充，详见 M4 实施计划任务 9
+M4 最终收口验证已通过，可创建 M5 分支进入新闻公告雷达
+```
+
+M5 已完成：
+
+```text
+新闻公告雷达分支：codex/milestone-5-news-radar
+M5 实施计划：docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
+第一切片已完成：新闻公告存储模型、迁移和唯一约束测试
+第二切片已完成：CSV 新闻公告导入、重复导入更新和重复证券关联去重
+第三切片已完成：认证后新闻公告只读 API：/api/v1/news/articles 和 /api/v1/news/articles/{article_id}
+第四切片已完成：认证后新闻公告雷达页：/news
+第五切片已完成：证券详情页展示关联新闻公告摘要
+第六切片已完成：文档、完整验证、本地 /news 路由冒烟和 M5 收口记录
+Alembic migration：20260515_0005_news_radar.py
+CSV 导入 CLI：python -m app.cli.news_import --input-file <csv>
+新闻公告 API：/api/v1/news/articles
+新闻公告详情 API：/api/v1/news/articles/{article_id}
+认证后新闻公告页面：/news
+证券详情页已接入关联新闻公告摘要
+```
+
+## 中文化边界约定
+
+文档：
+
+```text
+项目文档统一使用中文。
+未来新增 docs/ 内容也默认使用中文。
+```
+
+前端：
+
+```text
+前端界面、按钮、导航、错误提示、会话管理、驾驶舱文案使用中文。
+```
+
+后端与 API：
+
+```text
+内部/开发者契约中会被代码或外部工具依赖的标识保持英文：
+- 路径
+- 字段名
+- enum/code 值
+- 服务名
+- action code
+- 内部角色 name
+
+开发文档和说明性记录统一使用中文：
+- 注释和 docstring
+- OpenAPI title、tags、summary、description
+- schema 字段说明
+- CLI help
+- 示例 commit message
+
+前端可直接展示的字段使用中文：
+- message
+- status_text
+- display_name
+- role_names
+```
+
+示例：
+
+```json
+{
+  "status": "OK",
+  "status_text": "正常",
+  "roles": ["admin"],
+  "role_names": ["管理员"]
+}
+```
+
+## 最近一次完整验证
+
+最近一次 M5 新闻公告雷达收口验证已通过：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0004
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+测试规模：
+
+```text
+API pytest：67 passed
+Web Vitest：11 files passed，32 tests passed
+API ruff：All checks passed
+API mypy：Success: no issues found in 44 source files
+Web lint / typecheck / build：通过
+Alembic 0005 -> 0004 -> head：通过
+```
+
+本地 `/news` 路由冒烟：
+
+```text
+npm run dev --workspace web -- --port 3000：Ready in 1545ms
+curl --noproxy '*' -I http://127.0.0.1:3000/news：HTTP/1.1 200 OK
+HTML 包含：/_next/static/chunks/app/(main)/news/page.js
+```
+
+上一轮 M4 自选股和股票画像最终收口验证记录：
+
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0003
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+测试规模：
+
+```text
+API pytest：57 passed
+市场主数据 pytest：22 passed
+M3 DataProvider pytest：2 passed
+M3 market data import pytest：6 passed
+M3 market data API pytest：3 passed
+M3 targeted pytest：11 passed
+M4 watchlist model pytest：2 passed
+M4 watchlist API pytest：6 passed
+M4 instrument profile pytest：2 passed
+M4 watchlist frontend vitest：6 passed
+Web vitest：26 passed
+```
+
+移动端画像页冒烟：本轮曾启动 Next.js dev server，并使用 iPhone Safari User-Agent 请求 `/instruments/CN/600000.SS`，响应 HTTP 200，HTML 包含移动 viewport meta 和证券详情页面 bundle。当前会话没有可用的 Browser Node REPL 控制工具，未执行移动端截图级点击冒烟。
+
+## 本轮增量验证
+
+2026-05-15 自选股前端增删交互切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+结果：
+
+```text
+watchlist-overview.test.tsx：5 passed
+web vitest：23 passed
+web lint：通过
+web typecheck：通过
+web build：通过，包含 /watchlists
+git diff --check：通过
+本地 /watchlists：HTTP 200
+```
+
+浏览器说明：
+
+```text
+Next.js dev server 已在 http://localhost:3000 启动。
+本轮未执行点击级 Browser 冒烟，因为当前会话没有可用的 Browser Node REPL 控制工具。
+```
+
+## 当前增量验证
+
+2026-05-15 证券详情画像日 K 切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+结果：
+
+```text
+instrument-detail.test.tsx：2 passed
+web vitest：25 passed
+web lint：通过
+web typecheck：通过
+web build：通过，包含 /instruments/[marketCode]/[symbol]
+git diff --check：通过
+```
+
+## 当前开发进度
+
+2026-05-15 自选股条目编辑切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_watchlist_api.py -q
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+cd ../..
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+结果：
+
+```text
+watchlist API：6 passed
+API pytest：57 passed
+API ruff：全部检查通过
+API mypy：39 个源文件检查通过
+watchlist-overview.test.tsx：6 passed
+web vitest：26 passed
+web lint：通过
+web typecheck：通过
+web build：通过，包含 /watchlists
+git diff --check：通过
+```
+
+## 下一步建议
+
+M4 自选股和股票画像已完成最终收口。当前已进入 `codex/milestone-5-news-radar`，下一步按 M5 计划先实现新闻公告存储模型和迁移。
+
+M5 测试重点：
+
+```text
+新闻公告导入需要幂等
+URL、内容 hash、内容指纹去重不能误伤不同来源的独立记录
+证券代码映射要能按 market / symbol 过滤
+新闻公告 API 必须鉴权
+重要性排序和事件类型筛选要稳定
+前端展示字段保持中文
+```
+
+## 注意事项
+
+```text
+不要把市场规则写死在策略逻辑里。
+不要把 DataProvider 调用写进策略里。
+不要把开发者契约字段改成中文。
+不要让前端直接展示英文错误 detail。
+不要在脏工作区上继续大改；先确认 git status。
+```
