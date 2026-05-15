@@ -19,6 +19,7 @@ docs/technical_design.md
 docs/implementation_plan.md
 docs/superpowers/plans/2026-05-14-milestone-2-market-master-data.md
 docs/superpowers/plans/2026-05-14-milestone-2-csv-import.md
+docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 docs/market_master_csv.md
 ```
 
@@ -27,7 +28,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-2-market-data
+codex/milestone-3-market-quotes
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -36,6 +37,7 @@ codex/milestone-2-market-data
 codex/milestone-0-foundation
 codex/milestone-1-auth-layout
 codex/milestone-2-market-data
+codex/milestone-3-market-quotes
 main
 ```
 
@@ -51,14 +53,13 @@ main
 最近提交：
 
 ```text
+e38c7e9 feat: add instrument pagination metadata
 af5eb43 docs: document milestone branch convention
 347b1db feat: enhance market CSV import workflow
 cf63d4f docs: refresh development handoff latest commit
 ecefcd0 docs: refresh market data handoff
 4eae733 feat: enhance market master data pages
 4b162af feat: enhance market list APIs
-0e70e7f docs: refresh development handoff state
-6e460b9 docs: document market CSV import workflow
 ```
 
 本轮开始时工作区确认是干净状态：
@@ -123,6 +124,16 @@ CSV 导入错误会包含文件名、CSV 行号和英文字段名
 CSV 格式文档：docs/market_master_csv.md
 ```
 
+M3 第一切片已开始：
+
+```text
+DataProvider 协议
+DailyBar dataclass
+CSV 日 K provider
+日 K CSV fixture：apps/api/tests/fixtures/daily_bars_csv/daily_bars.csv
+M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
+```
+
 ## 中文化边界约定
 
 文档：
@@ -177,6 +188,7 @@ CSV 格式文档：docs/market_master_csv.md
 cd apps/api
 uv run pytest -q
 uv run pytest tests/test_market_master_data.py -q
+uv run pytest tests/test_market_data_provider.py -q
 uv run python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run ruff check .
 uv run mypy app
@@ -190,8 +202,9 @@ git diff --check
 测试规模：
 
 ```text
-API pytest：35 passed
+API pytest：37 passed
 市场主数据 pytest：22 passed
+M3 DataProvider pytest：2 passed
 Web vitest：16 passed
 ```
 

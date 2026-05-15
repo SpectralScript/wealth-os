@@ -184,6 +184,8 @@ docker compose -f compose.dev.yml config
 
 ## 7. 里程碑 3：行情数据接入
 
+状态：已创建 `codex/milestone-3-market-quotes` 分支，并完成 `DataProvider` 协议和 CSV 日 K provider 第一版。
+
 目标：采集、标准化、存储和校验日 K 数据。
 
 后端任务：
