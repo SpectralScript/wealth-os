@@ -117,15 +117,15 @@ M8 第一版规则：
 
 ## 任务 1：组合和风控存储模型
 
-- [ ] 写失败测试：同一用户下 `Portfolio.name` 不能重复。
-- [ ] 写失败测试：同一账户下 `Position.market + Position.symbol` 不能重复。
-- [ ] 写失败测试：同一组合下 `RiskRule.rule_code + effective_from` 不能重复。
-- [ ] 写失败测试：删除 `Portfolio` 会级联删除账户、持仓、风控规则和风控结果。
-- [ ] 创建 `Portfolio`、`Account`、`Position`、`CashMovement`、`RiskRule`、`RiskCheckResult` 模型。
-- [ ] 在 `apps/api/app/models/auth.py` 增加 `User.portfolios` 关系。
-- [ ] 在 `apps/api/app/models/__init__.py` 导出新模型。
-- [ ] 创建 Alembic 迁移 `20260515_0008_portfolio_risk.py`。
-- [ ] 运行并确认迁移可回滚：
+- [x] 写失败测试：同一用户下 `Portfolio.name` 不能重复。
+- [x] 写失败测试：同一账户下 `Position.market + Position.symbol` 不能重复。
+- [x] 写失败测试：同一组合下 `RiskRule.rule_code + effective_from` 不能重复。
+- [x] 写失败测试：删除 `Portfolio` 会级联删除账户、持仓、风控规则和风控结果。
+- [x] 创建 `Portfolio`、`Account`、`Position`、`CashMovement`、`RiskRule`、`RiskCheckResult` 模型。
+- [x] 在 `apps/api/app/models/auth.py` 增加 `User.portfolios` 关系。
+- [x] 在 `apps/api/app/models/__init__.py` 导出新模型。
+- [x] 创建 Alembic 迁移 `20260515_0008_portfolio_risk.py`。
+- [x] 运行并确认迁移可回滚：
 
 ```bash
 cd apps/api
@@ -137,7 +137,19 @@ uv run ruff check app/models/portfolio.py app/models/auth.py app/models/__init__
 uv run mypy app
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+uv run pytest tests/test_portfolio_models.py -q -> 4 passed
+uv run alembic upgrade head -> 20260515_0007 -> 20260515_0008
+uv run alembic downgrade 20260515_0007 -> 20260515_0008 -> 20260515_0007
+uv run alembic upgrade head -> 20260515_0007 -> 20260515_0008
+uv run ruff check app/models/portfolio.py app/models/auth.py app/models/__init__.py tests/test_portfolio_models.py alembic/versions/20260515_0008_portfolio_risk.py -> passed
+uv run mypy app -> passed
+uv run pytest -q -> passed
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/api/app/models/portfolio.py apps/api/app/models/auth.py apps/api/app/models/__init__.py apps/api/alembic/versions/20260515_0008_portfolio_risk.py apps/api/tests/test_portfolio_models.py

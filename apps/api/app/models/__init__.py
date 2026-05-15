@@ -15,6 +15,14 @@ from app.models.market_data import (
     IngestionJob,
 )
 from app.models.news import NewsArticle, NewsInstrumentLink, NewsSource, SourceDocument
+from app.models.portfolio import (
+    Account,
+    CashMovement,
+    Portfolio,
+    Position,
+    RiskCheckResult,
+    RiskRule,
+)
 from app.models.strategy import (
     FactorDefinition,
     Signal,
@@ -26,10 +34,12 @@ from app.models.watchlist import Watchlist, WatchlistItem
 
 __all__ = [
     "AuditLog",
+    "Account",
     "BacktestEquityPoint",
     "BacktestReport",
     "BacktestRun",
     "BacktestTrade",
+    "CashMovement",
     "DailyBarRecord",
     "DataProviderRecord",
     "DataQualityResult",
@@ -45,6 +55,10 @@ __all__ = [
     "NewsArticle",
     "NewsInstrumentLink",
     "NewsSource",
+    "Portfolio",
+    "Position",
+    "RiskCheckResult",
+    "RiskRule",
     "Role",
     "Signal",
     "SourceDocument",
