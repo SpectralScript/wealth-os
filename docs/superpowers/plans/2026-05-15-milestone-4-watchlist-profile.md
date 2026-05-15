@@ -1,12 +1,12 @@
 # 里程碑 4 自选股和股票画像实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **给 agentic worker 的要求：** 实施本计划时必须使用 `superpowers:subagent-driven-development`（推荐）或 `superpowers:executing-plans`，并按 checkbox 步骤逐项推进。
 
-**Goal:** 建立认证用户的自选股跟踪闭环，并提供最小股票画像聚合入口。
+**目标：** 建立认证用户的自选股跟踪闭环，并提供最小股票画像聚合入口。
 
-**Architecture:** M4 先使用 PostgreSQL 保存自选股列表和条目，所有 API 都通过 `get_current_user` 鉴权并按 `user_id` 隔离。股票画像第一版复用 M2 证券主数据和 M3 日 K 样本，缺少行情时返回可展示空态，复杂信号、新闻和财务估值留给后续 milestone。
+**架构：** M4 先使用 PostgreSQL 保存自选股列表和条目，所有 API 都通过 `get_current_user` 鉴权并按 `user_id` 隔离。股票画像第一版复用 M2 证券主数据和 M3 日 K 样本，缺少行情时返回可展示空态，复杂信号、新闻和财务估值留给后续 milestone。
 
-**Tech Stack:** FastAPI、SQLAlchemy 2.x、Alembic、Pydantic、pytest、Next.js、TypeScript、Vitest。
+**技术栈：** FastAPI、SQLAlchemy 2.x、Alembic、Pydantic、pytest、Next.js、TypeScript、Vitest。
 
 ---
 
@@ -35,9 +35,9 @@ codex/milestone-4-watchlist-profile
 前端：
 
 - 已创建：`apps/web/src/types/watchlist.ts`。
-- 已修改：`apps/web/src/lib/api-client.ts`。
-- 已创建：`apps/web/src/features/watchlist/watchlist-overview.tsx`。
-- 已创建：`apps/web/src/features/watchlist/watchlist-overview.test.tsx`。
+- 已修改：`apps/web/src/lib/api-client.ts`，包含自选股列表查询、创建、添加条目和删除条目 client。
+- 已创建：`apps/web/src/features/watchlist/watchlist-overview.tsx`，并已增强为支持创建列表、添加标的和移除标的。
+- 已创建：`apps/web/src/features/watchlist/watchlist-overview.test.tsx`，覆盖列表展示、空态、创建、添加和移除交互。
 - 已创建：`apps/web/src/app/(main)/watchlists/page.tsx`。
 - 已修改：`apps/web/src/components/layout/main-shell.tsx`。
 
@@ -67,7 +67,7 @@ uv run alembic upgrade head
 - [x] 提交：
 
 ```bash
-git commit -m "feat: add watchlist storage models"
+git commit -m "功能：增加自选股存储模型"
 ```
 
 ## 任务 2：自选股服务与认证 API
@@ -91,7 +91,7 @@ uv run mypy app
 - [x] 提交：
 
 ```bash
-git commit -m "feat: expose watchlist APIs"
+git commit -m "功能：开放自选股 API"
 ```
 
 ## 任务 3：股票画像最小聚合
@@ -99,7 +99,7 @@ git commit -m "feat: expose watchlist APIs"
 - [x] 写失败测试：`GET /api/v1/instruments/{market}/{symbol}/profile` 返回证券主数据和最近日 K。
 - [x] 写失败测试：没有日 K 时 `daily_bars` 为空数组且响应仍为 200。
 - [x] 在服务层组合 `Instrument` 和 `DailyBarRecord` 查询。
-- [x] 注册画像 API，保持 OpenAPI summary / description 为英文。
+- [x] 注册画像 API，并使用中文 OpenAPI summary / description。
 - [x] 运行：
 
 ```bash
@@ -112,7 +112,7 @@ uv run mypy app
 - [x] 提交：
 
 ```bash
-git commit -m "feat: add instrument profile API"
+git commit -m "功能：增加证券画像 API"
 ```
 
 ## 任务 4：前端自选股最小页面
@@ -133,7 +133,7 @@ npm run build --workspace web
 - [x] 提交：
 
 ```bash
-git commit -m "feat: add watchlist page"
+git commit -m "功能：增加自选股页面"
 ```
 
 ## 任务 5：文档和收口验证
@@ -162,15 +162,15 @@ git diff --check
 - [x] 提交：
 
 ```bash
-git commit -m "docs: close milestone 4 watchlists"
+git commit -m "文档：收口里程碑 4 自选股"
 ```
 
 2026-05-15 收口验证已通过：
 
 ```text
 uv run pytest -q：55 passed
-uv run ruff check .：All checks passed
-uv run mypy app：39 source files clean
+uv run ruff check .：全部检查通过
+uv run mypy app：39 个源文件检查通过
 uv run alembic upgrade head / downgrade 20260515_0003 / upgrade head：通过
 npm run test --workspace web：20 passed
 npm run lint --workspace web：通过
@@ -185,4 +185,43 @@ git diff --check：通过
 已启动本地 Next.js dev server 验证服务可运行。
 未完成 Playwright 页面冒烟，因为当前 node_modules 未安装 playwright / @playwright/test。
 未临时安装新依赖。
+```
+
+## 任务 6：前端自选股增删交互增强
+
+- [x] 写失败测试：用户可以在 `/watchlists` 创建新的自选股列表。
+- [x] 写失败测试：用户可以向已有自选股列表添加标的、备注、优先级、目标价和止损价。
+- [x] 写失败测试：用户可以从自选股列表移除已有标的。
+- [x] 增加 `createWatchlist`、`addWatchlistItem` 和 `deleteWatchlistItem` 前端 API client。
+- [x] 在 `WatchlistOverview` 增加创建列表表单、添加标的表单和条目移除按钮。
+- [x] 请求成功后更新本地页面状态，失败时展示中文错误。
+- [x] 运行：
+
+```bash
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+2026-05-15 切片验证已通过：
+
+```text
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx：5 passed
+npm run test --workspace web：23 passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /watchlists
+git diff --check：通过
+```
+
+本地页面冒烟：
+
+```text
+Next.js dev server 已在 http://localhost:3000 启动。
+GET /watchlists 返回 HTTP 200，页面 HTML 包含 (main)/watchlists/page.js。
+受保护路由服务端首屏显示“正在恢复安全会话...”，后续交互依赖浏览器会话状态。
+本轮 Browser Node REPL 控制工具不可用，未执行点击级截图冒烟。
 ```

@@ -30,8 +30,8 @@ class MemoryStorage implements Storage {
   }
 }
 
-describe("session storage", () => {
-  it("stores and reads an access and refresh token pair", () => {
+describe("会话存储", () => {
+  it("存储并读取访问令牌和刷新令牌", () => {
     const storage = new MemoryStorage();
 
     writeStoredSession(
@@ -49,7 +49,7 @@ describe("session storage", () => {
     });
   });
 
-  it("returns null and clears storage when a token pair is incomplete", () => {
+  it("令牌不完整时返回 null 并清理存储", () => {
     const storage = new MemoryStorage();
     storage.setItem("wealthquant.access_token", "access-token");
 
@@ -57,7 +57,7 @@ describe("session storage", () => {
     expect(storage.getItem("wealthquant.access_token")).toBeNull();
   });
 
-  it("clears both stored tokens", () => {
+  it("清理两个已存储令牌", () => {
     const storage = new MemoryStorage();
     storage.setItem("wealthquant.access_token", "access-token");
     storage.setItem("wealthquant.refresh_token", "refresh-token");

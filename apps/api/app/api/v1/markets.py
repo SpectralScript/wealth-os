@@ -38,14 +38,14 @@ InstrumentOffset = Annotated[int, Query(ge=0)]
 InstrumentSort = Annotated[
     Literal["market", "-market", "symbol", "-symbol", "name", "-name"],
     Query(
-        description="Sort instruments by market, symbol, or name. Prefix with '-' for descending."
+        description="按市场、代码或名称排序；前缀 '-' 表示降序。"
     ),
 ]
 CalendarMonth = Annotated[
     str | None,
     Query(
         pattern=r"^\d{4}-\d{2}$",
-        description="Calendar month in YYYY-MM format. When provided, it defines start and end.",
+        description="YYYY-MM 格式的日历月份；提供后会自动确定起止日期。",
     ),
 ]
 
@@ -73,8 +73,8 @@ def parse_calendar_month(month: str) -> tuple[date, date]:
     "/markets",
     response_model=list[MarketRead],
     tags=["markets"],
-    summary="List markets",
-    description="Return configured markets and their exchanges.",
+    summary="列出市场",
+    description="返回已配置的市场及其交易所。",
 )
 def get_markets(db: DbSession) -> list[Market]:
     return list_markets(db)
@@ -84,8 +84,8 @@ def get_markets(db: DbSession) -> list[Market]:
     "/markets/{market_code}",
     response_model=MarketRead,
     tags=["markets"],
-    summary="Get market",
-    description="Return one market by market code.",
+    summary="获取市场",
+    description="按市场代码返回单个市场。",
 )
 def get_market(market_code: str, db: DbSession) -> Market:
     market = get_market_by_code(db, market_code)
@@ -98,8 +98,8 @@ def get_market(market_code: str, db: DbSession) -> Market:
     "/markets/{market_code}/calendar",
     response_model=list[MarketCalendarRead],
     tags=["markets"],
-    summary="List market calendar",
-    description="Return market calendar rows, optionally filtered by date range.",
+    summary="列出市场交易日历",
+    description="返回市场交易日历记录，可按日期范围筛选。",
 )
 def get_market_calendar(
     market_code: str,
@@ -118,8 +118,8 @@ def get_market_calendar(
     "/markets/{market_code}/sessions",
     response_model=list[MarketSessionRead],
     tags=["markets"],
-    summary="List market sessions",
-    description="Return configured trading sessions for a market.",
+    summary="列出市场交易时段",
+    description="返回指定市场配置的交易时段。",
 )
 def get_market_sessions(market_code: str, db: DbSession) -> list[MarketSession]:
     require_market(db, market_code)
@@ -130,8 +130,8 @@ def get_market_sessions(market_code: str, db: DbSession) -> list[MarketSession]:
     "/markets/{market_code}/rules",
     response_model=list[MarketRuleRead],
     tags=["markets"],
-    summary="List market rules",
-    description="Return market rule versions, optionally filtered to rules active on a trade date.",
+    summary="列出市场规则",
+    description="返回市场规则版本，可筛选指定交易日生效的规则。",
 )
 def get_market_rules(
     market_code: str,
@@ -154,8 +154,8 @@ def get_market_rules(
     "/instruments",
     response_model=InstrumentListResponse,
     tags=["instruments"],
-    summary="List instruments",
-    description="Return instruments filtered by market code and free-text query.",
+    summary="列出证券",
+    description="返回按市场代码和自由文本查询筛选的证券。",
 )
 def get_instruments(
     db: DbSession,
@@ -187,8 +187,8 @@ def get_instruments(
     "/instruments/{market_code}/{symbol}",
     response_model=InstrumentRead,
     tags=["instruments"],
-    summary="Get instrument",
-    description="Return one instrument by market code and symbol.",
+    summary="获取证券",
+    description="按市场代码和证券代码返回单个证券。",
 )
 def get_instrument(market_code: str, symbol: str, db: DbSession) -> Instrument:
     instrument = get_instrument_by_market_symbol(db, market_code=market_code, symbol=symbol)
@@ -201,8 +201,8 @@ def get_instrument(market_code: str, symbol: str, db: DbSession) -> Instrument:
     "/instruments/{market_code}/{symbol}/profile",
     response_model=InstrumentProfileRead,
     tags=["instruments"],
-    summary="Get instrument profile",
-    description="Return instrument master data and recent daily bars.",
+    summary="获取证券画像",
+    description="返回证券主数据和最近日 K 数据。",
 )
 def get_profile(market_code: str, symbol: str, db: DbSession) -> InstrumentProfileRead:
     profile = get_instrument_profile(db, market_code=market_code, symbol=symbol)

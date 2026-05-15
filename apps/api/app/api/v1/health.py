@@ -15,7 +15,7 @@ STATUS_TEXT = {
 
 
 def build_health_response(settings: Settings) -> HealthResponse:
-    """Build a stable health response for local checks and future monitoring."""
+    """构建稳定的健康检查响应，用于本地检查和后续监控。"""
     now = datetime.now(UTC)
     components = [
         ComponentHealth(
@@ -62,8 +62,8 @@ def build_health_response(settings: Settings) -> HealthResponse:
 @router.get(
     "/health",
     response_model=HealthResponse,
-    summary="Get health status",
-    description="Return current health for API, database, cache, and object storage components.",
+    summary="获取健康状态",
+    description="返回 API、数据库、缓存和对象存储组件的当前健康状态。",
 )
 async def health() -> HealthResponse:
     return build_health_response(get_settings())

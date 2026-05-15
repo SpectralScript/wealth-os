@@ -19,8 +19,8 @@ Limit = Annotated[int, Query(ge=1, le=500)]
     "/daily-bars",
     response_model=list[DailyBarRead],
     tags=["market-data"],
-    summary="List daily bars",
-    description="Return imported daily OHLCV bars filtered by market, symbol, and date range.",
+    summary="列出日 K 数据",
+    description="返回已导入的日 K 数据，可按市场、证券代码和日期范围筛选。",
 )
 def list_daily_bars(
     db: DbSession,
@@ -47,8 +47,8 @@ def list_daily_bars(
     "/ingestion-jobs",
     response_model=list[IngestionJobRead],
     tags=["market-data"],
-    summary="List ingestion jobs",
-    description="Return market data ingestion jobs and their provider metadata.",
+    summary="列出导入任务",
+    description="返回行情数据导入任务及其数据源元数据。",
 )
 def list_ingestion_jobs(
     db: DbSession,
@@ -70,8 +70,8 @@ def list_ingestion_jobs(
     "/quality-results",
     response_model=list[DataQualityResultRead],
     tags=["market-data"],
-    summary="List data quality results",
-    description="Return market data quality check results.",
+    summary="列出数据质量结果",
+    description="返回行情数据质量检查结果。",
 )
 def list_quality_results(
     db: DbSession,

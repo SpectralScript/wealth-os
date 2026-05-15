@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { formatMarketRuleValue, formatTradingSession } from "./market-format";
 
-describe("market formatting", () => {
-  it("formats market rule objects in stable key order", () => {
+describe("市场格式化", () => {
+  it("按稳定键顺序格式化市场规则对象", () => {
     expect(
       formatMarketRuleValue({
         settlement_cycle: "T+1",
@@ -13,7 +13,7 @@ describe("market formatting", () => {
     ).toBe("day_trade_allowed: false · default_lot_size: 100 · settlement_cycle: T+1");
   });
 
-  it("formats trading session name and time range", () => {
+  it("格式化交易时段名称和时间范围", () => {
     expect(
       formatTradingSession({
         name: "continuous_am",

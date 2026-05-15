@@ -5,17 +5,17 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class WatchlistCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=120, description="Watchlist name.")
-    description: str | None = Field(default=None, description="Optional watchlist description.")
+    name: str = Field(min_length=1, max_length=120, description="自选股列表名称。")
+    description: str | None = Field(default=None, description="可选的自选股列表说明。")
 
 
 class WatchlistItemCreate(BaseModel):
-    market: str = Field(min_length=1, max_length=16, description="Market code.")
-    symbol: str = Field(min_length=1, max_length=40, description="Instrument symbol.")
-    note: str | None = Field(default=None, description="Optional user note.")
-    priority: int = Field(default=0, ge=0, le=10, description="User-defined priority.")
-    target_price: Decimal | None = Field(default=None, description="Optional target price.")
-    stop_loss_price: Decimal | None = Field(default=None, description="Optional stop-loss price.")
+    market: str = Field(min_length=1, max_length=16, description="市场代码。")
+    symbol: str = Field(min_length=1, max_length=40, description="证券代码。")
+    note: str | None = Field(default=None, description="可选的用户备注。")
+    priority: int = Field(default=0, ge=0, le=10, description="用户自定义优先级。")
+    target_price: Decimal | None = Field(default=None, description="可选的目标价。")
+    stop_loss_price: Decimal | None = Field(default=None, description="可选的止损价。")
 
 
 class WatchlistItemRead(BaseModel):

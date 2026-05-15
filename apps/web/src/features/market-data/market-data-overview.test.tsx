@@ -30,7 +30,7 @@ const job = {
   provider,
 };
 
-describe("MarketDataOverview", () => {
+describe("行情数据概览", () => {
   beforeEach(() => {
     apiMocks.fetchIngestionJobs.mockResolvedValue([job]);
     apiMocks.fetchDailyBars.mockResolvedValue([
@@ -62,7 +62,7 @@ describe("MarketDataOverview", () => {
     ]);
   });
 
-  it("loads ingestion jobs, daily bars, and quality results", async () => {
+  it("加载导入任务、日 K 和质量结果", async () => {
     render(<MarketDataOverview accessToken="access-token" />);
 
     await waitFor(() => {
@@ -86,7 +86,7 @@ describe("MarketDataOverview", () => {
     expect(screen.getByText("缺少开市日行情。")).toBeTruthy();
   });
 
-  it("shows empty states for all three surfaces", async () => {
+  it("三个区域都展示空态", async () => {
     apiMocks.fetchIngestionJobs.mockResolvedValue([]);
     apiMocks.fetchDailyBars.mockResolvedValue([]);
     apiMocks.fetchQualityResults.mockResolvedValue([]);

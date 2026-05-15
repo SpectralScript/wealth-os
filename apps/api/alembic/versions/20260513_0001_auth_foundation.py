@@ -1,4 +1,4 @@
-"""auth foundation
+"""认证基础
 
 Revision ID: 20260513_0001
 Revises:

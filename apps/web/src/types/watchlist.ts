@@ -1,3 +1,17 @@
+export type WatchlistCreate = {
+  name: string;
+  description: string | null;
+};
+
+export type WatchlistItemCreate = {
+  market: string;
+  symbol: string;
+  note: string | null;
+  priority: number;
+  target_price: string | null;
+  stop_loss_price: string | null;
+};
+
 export type WatchlistItemRead = {
   id: string;
   market: string;

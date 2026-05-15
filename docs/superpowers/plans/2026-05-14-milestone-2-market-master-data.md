@@ -120,7 +120,7 @@ uv run alembic upgrade head
 
 ```bash
 git add apps/api/app/models apps/api/alembic apps/api/tests/test_market_master_data.py
-git commit -m "feat: add market master data models"
+git commit -m "功能：增加市场主数据模型"
 ```
 
 ## 任务 2：市场规则与交易日历服务
@@ -171,7 +171,7 @@ def is_market_open(db: Session, market_code: str, trade_date: date) -> bool: ...
 
 ```bash
 git add apps/api/app/services/market.py apps/api/tests/test_market_master_data.py
-git commit -m "feat: add market rule lookup service"
+git commit -m "功能：增加市场规则查询服务"
 ```
 
 ## 任务 3：市场主数据只读 API
@@ -235,7 +235,7 @@ app.include_router(markets_router, prefix=settings.api_v1_prefix)
 
 ```bash
 git add apps/api/app/schemas/market.py apps/api/app/api/v1/markets.py apps/api/app/main.py apps/api/tests/test_market_master_data.py
-git commit -m "feat: expose market master data APIs"
+git commit -m "功能：开放市场主数据 API"
 ```
 
 ## 任务 4：A 股与港股参考数据种子
@@ -306,7 +306,7 @@ POST /api/v1/dev/seed-market-reference
 
 ```bash
 git add apps/api/app/services/market_seed.py apps/api/app/api/v1/dev_seed.py apps/api/app/main.py apps/api/tests/test_market_master_data.py
-git commit -m "feat: seed reference markets"
+git commit -m "功能：写入市场参考数据"
 ```
 
 ## 任务 5：前端市场与证券页面
@@ -386,7 +386,7 @@ npm run build --workspace web
 
 ```bash
 git add apps/web/src/types/market.ts apps/web/src/lib/api-client.ts apps/web/src/features/market apps/web/src/app/'(main)'/markets apps/web/src/app/'(main)'/instruments apps/web/src/components/layout/main-shell.tsx
-git commit -m "feat: add market master data views"
+git commit -m "功能：增加市场主数据视图"
 ```
 
 ## 任务 6：文档与最终验证
@@ -453,7 +453,7 @@ docker compose -f compose.dev.yml config
 
 ```bash
 git add docs/api.md docs/implementation_plan.md docs/testing.md
-git commit -m "docs: document market master data milestone"
+git commit -m "文档：记录市场主数据里程碑"
 ```
 
 ## 自检

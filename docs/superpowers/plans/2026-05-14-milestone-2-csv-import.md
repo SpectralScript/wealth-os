@@ -6,7 +6,7 @@
 
 **架构：** `app.services.market_import` 负责解析、校验和幂等 upsert，不直接提交事务；`app.cli.market_import` 提供 `python -m app.cli.market_import --input-dir <dir>` 命令并负责打开数据库会话、提交或回滚。CSV 文件使用英文字段名，面向前端或命令行的错误 message 使用中文。
 
-**Tech Stack:** Python 标准库 `csv` / `json` / `argparse`，SQLAlchemy 2.x，pytest，Ruff，mypy。
+**技术栈：** Python 标准库 `csv` / `json` / `argparse`，SQLAlchemy 2.x，pytest，Ruff，mypy。
 
 ---
 
@@ -49,7 +49,7 @@ market_rules.csv: market_code,exchange_code,rule_code,effective_from,effective_t
 - [ ] 运行单测，预期因 `app.services.market_import` 不存在失败。
 - [ ] 创建 `apps/api/app/services/market_import.py`，实现 `MarketImportError`、`MarketImportSummary` 和 `import_market_master_data`。
 - [ ] 运行单测，预期通过。
-- [ ] 提交 `feat: add market master data CSV import service`。
+- [ ] 提交 `功能：增加市场主数据 CSV 导入服务`。
 
 ## 任务 2：导入校验
 
@@ -58,7 +58,7 @@ market_rules.csv: market_code,exchange_code,rule_code,effective_from,effective_t
 - [ ] 运行单测，预期失败。
 - [ ] 在 service 中补齐校验、日期/时间/布尔解析和中文错误。
 - [ ] 运行单测、ruff、mypy，预期通过。
-- [ ] 提交 `test: cover market CSV import validation` 或并入服务提交。
+- [ ] 提交 `测试：覆盖市场 CSV 导入校验` 或并入服务提交。
 
 ## 任务 3：CLI 命令
 
@@ -66,11 +66,11 @@ market_rules.csv: market_code,exchange_code,rule_code,effective_from,effective_t
 - [ ] 运行单测，预期因 CLI 不存在失败。
 - [ ] 创建 CLI package 和命令，支持 `--input-dir`、可选 `--database-url`。
 - [ ] 运行单测，预期通过。
-- [ ] 提交 `feat: add market CSV import command`。
+- [ ] 提交 `功能：增加市场 CSV 导入命令`。
 
 ## 任务 4：文档与验证
 
 - [ ] 创建 `docs/market_master_csv.md`，写明字段、示例、导入顺序和命令。
 - [ ] 更新 `docs/testing.md` 和 `docs/development_handoff.md`。
 - [ ] 运行完整后端验证和必要前端验证。
-- [ ] 提交 `docs: document market CSV import workflow`。
+- [ ] 提交 `文档：记录市场 CSV 导入流程`。

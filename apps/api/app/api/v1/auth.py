@@ -65,9 +65,9 @@ def get_current_user(
     "/register",
     response_model=TokenResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Register user",
+    summary="注册用户",
     description=(
-        "Create a local user account, assign the first user the admin role, and issue tokens."
+        "创建本地用户账号，为首个用户分配管理员角色，并签发访问令牌。"
     ),
 )
 def register(
@@ -101,8 +101,8 @@ def register(
 @router.post(
     "/login",
     response_model=TokenResponse,
-    summary="Login user",
-    description="Authenticate with email and password, issue tokens, and record device metadata.",
+    summary="用户登录",
+    description="使用邮箱和密码完成认证，签发令牌，并记录设备元数据。",
 )
 def login(
     payload: LoginRequest,
@@ -135,8 +135,8 @@ def login(
 @router.post(
     "/refresh",
     response_model=TokenResponse,
-    summary="Refresh session token",
-    description="Rotate a valid refresh token and return a new access token and refresh token.",
+    summary="刷新会话令牌",
+    description="轮换有效的刷新令牌，并返回新的访问令牌和刷新令牌。",
 )
 def refresh(payload: RefreshRequest, db: Annotated[Session, Depends(get_db)]) -> TokenResponse:
     tokens = rotate_refresh_token(db, payload.refresh_token)
@@ -152,8 +152,8 @@ def refresh(payload: RefreshRequest, db: Annotated[Session, Depends(get_db)]) ->
 @router.post(
     "/logout",
     response_model=LogoutResponse,
-    summary="Logout user",
-    description="Revoke the login session associated with the submitted refresh token.",
+    summary="用户退出登录",
+    description="撤销提交的刷新令牌关联的登录会话。",
 )
 def logout(
     payload: LogoutRequest,
@@ -169,8 +169,8 @@ def logout(
 @router.get(
     "/me",
     response_model=UserRead,
-    summary="Get current user",
-    description="Return the current user profile and role codes for a valid access token.",
+    summary="获取当前用户",
+    description="根据有效访问令牌返回当前用户资料和角色代码。",
 )
 def me(current_user: Annotated[User, Depends(get_current_user)]) -> UserRead:
     return user_to_read(current_user)
@@ -179,8 +179,8 @@ def me(current_user: Annotated[User, Depends(get_current_user)]) -> UserRead:
 @router.get(
     "/sessions",
     response_model=list[SessionRead],
-    summary="List login sessions",
-    description="Return refresh-token login sessions for the current user.",
+    summary="列出登录会话",
+    description="返回当前用户的刷新令牌登录会话。",
 )
 def sessions(
     current_user: Annotated[User, Depends(get_current_user)],
@@ -198,8 +198,8 @@ def sessions(
 @router.delete(
     "/sessions/{session_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Revoke login session",
-    description="Revoke one login session owned by the current user.",
+    summary="撤销登录会话",
+    description="撤销当前用户拥有的一条登录会话。",
 )
 def delete_session(
     session_id: str,

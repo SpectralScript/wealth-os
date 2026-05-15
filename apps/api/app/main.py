@@ -15,9 +15,8 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         description=(
-            "Backend API for the WealthQuant personal quantitative trading system, covering "
-            "authentication, sessions, health checks, market master data, strategy, risk, "
-            "and trading workflow entry points."
+            "WealthQuant 个人量化交易系统后端 API，覆盖认证、会话、健康检查、"
+            "市场主数据、策略、风控和交易工作流入口。"
         ),
         version=settings.app_version,
         docs_url="/docs",
@@ -26,36 +25,34 @@ def create_app() -> FastAPI:
             {
                 "name": "health",
                 "description": (
-                    "Service health endpoints for local development, deployment checks, "
-                    "and monitoring."
+                    "服务健康检查端点，用于本地开发、部署检查和监控。"
                 ),
             },
             {
                 "name": "auth",
                 "description": (
-                    "User registration, login, token refresh, logout, and device session "
-                    "endpoints."
+                    "用户注册、登录、令牌刷新、退出登录和设备会话端点。"
                 ),
             },
             {
                 "name": "markets",
-                "description": "Market, exchange, calendar, session, and rule master data.",
+                "description": "市场、交易所、交易日历、交易时段和规则主数据。",
             },
             {
                 "name": "instruments",
-                "description": "Security master data lookup endpoints.",
+                "description": "证券主数据查询端点。",
             },
             {
                 "name": "market-data",
-                "description": "Market data ingestion jobs, daily bars, and quality results.",
+                "description": "行情数据导入任务、日 K 数据和质量检查结果。",
             },
             {
                 "name": "watchlists",
-                "description": "Authenticated watchlist and instrument tracking endpoints.",
+                "description": "需要认证的自选股列表和证券跟踪端点。",
             },
             {
                 "name": "dev",
-                "description": "Development-only helper endpoints.",
+                "description": "仅限开发环境使用的辅助端点。",
             },
         ],
     )
@@ -78,8 +75,8 @@ def create_app() -> FastAPI:
 
     @app.get(
         "/",
-        summary="Service metadata",
-        description="Return service name, version, and basic status.",
+        summary="服务元数据",
+        description="返回服务名称、版本和基础状态。",
     )
     async def root() -> dict[str, str]:
         return {

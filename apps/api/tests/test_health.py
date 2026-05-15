@@ -48,9 +48,9 @@ def test_versioned_health_matches_unversioned_health() -> None:
     assert versioned["version"] == unversioned["version"]
 
 
-def test_openapi_keeps_developer_metadata_in_english() -> None:
+def test_openapi_uses_chinese_developer_metadata() -> None:
     payload = client.get("/openapi.json").json()
 
     assert payload["info"]["title"] == "WealthQuant API"
-    assert "personal quantitative trading system" in payload["info"]["description"]
-    assert payload["paths"]["/api/v1/auth/register"]["post"]["summary"] == "Register user"
+    assert "个人量化交易系统后端 API" in payload["info"]["description"]
+    assert payload["paths"]["/api/v1/auth/register"]["post"]["summary"] == "注册用户"

@@ -19,10 +19,9 @@ class SeedMarketReferenceResponse(BaseModel):
 @router.post(
     "/seed-market-reference",
     response_model=SeedMarketReferenceResponse,
-    summary="Seed market reference data",
+    summary="写入市场参考数据",
     description=(
-        "Seed baseline market, exchange, session, and rule reference data in "
-        "non-production environments."
+        "在非生产环境写入基础市场、交易所、交易时段和规则参考数据。"
     ),
 )
 def seed_market_reference(

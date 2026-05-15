@@ -10,17 +10,17 @@ from app.services.market_import import MarketImportError, import_market_master_d
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Import market master data from CSV files.")
-    parser.add_argument("--input-dir", required=True, help="Directory containing market CSV files.")
+    parser = argparse.ArgumentParser(description="从 CSV 文件导入市场主数据。")
+    parser.add_argument("--input-dir", required=True, help="包含市场 CSV 文件的目录。")
     parser.add_argument(
         "--database-url",
         default=None,
-        help="Override database URL. Defaults to application DATABASE_URL.",
+        help="覆盖数据库 URL；默认使用应用 DATABASE_URL。",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Validate and summarize CSV files without committing changes.",
+        help="只校验并汇总 CSV 文件，不提交数据库变更。",
     )
     return parser
 

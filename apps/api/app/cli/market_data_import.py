@@ -13,17 +13,17 @@ from app.services.market_data_import import MarketDataImportSummary, import_dail
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Import daily market bars from a CSV file.")
-    parser.add_argument("--input-file", required=True, help="CSV file containing daily bars.")
+    parser = argparse.ArgumentParser(description="从 CSV 文件导入市场日 K 数据。")
+    parser.add_argument("--input-file", required=True, help="包含日 K 数据的 CSV 文件。")
     parser.add_argument(
         "--database-url",
         default=None,
-        help="Override database URL. Defaults to application DATABASE_URL.",
+        help="覆盖数据库 URL；默认使用应用 DATABASE_URL。",
     )
     parser.add_argument(
         "--provider-code",
         default="csv-daily-bars",
-        help="Data provider code to create or reuse.",
+        help="要创建或复用的数据源代码。",
     )
     return parser
 

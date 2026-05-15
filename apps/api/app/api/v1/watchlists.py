@@ -38,8 +38,8 @@ def require_watchlist(db: Session, user_id: str, watchlist_id: str) -> Watchlist
 @router.get(
     "",
     response_model=list[WatchlistRead],
-    summary="List watchlists",
-    description="Return watchlists owned by the current user.",
+    summary="列出自选股列表",
+    description="返回当前用户拥有的自选股列表。",
 )
 def get_watchlists(current_user: CurrentUser, db: DbSession) -> list[Watchlist]:
     return list_watchlists(db, current_user.id)
@@ -49,8 +49,8 @@ def get_watchlists(current_user: CurrentUser, db: DbSession) -> list[Watchlist]:
     "",
     response_model=WatchlistRead,
     status_code=status.HTTP_201_CREATED,
-    summary="Create watchlist",
-    description="Create a watchlist owned by the current user.",
+    summary="创建自选股列表",
+    description="创建归当前用户所有的自选股列表。",
 )
 def post_watchlist(
     payload: WatchlistCreate,
@@ -69,8 +69,8 @@ def post_watchlist(
     "/{watchlist_id}/items",
     response_model=WatchlistItemRead,
     status_code=status.HTTP_201_CREATED,
-    summary="Add watchlist item",
-    description="Add an instrument to a watchlist owned by the current user.",
+    summary="添加自选股条目",
+    description="向当前用户拥有的自选股列表添加证券。",
 )
 def post_watchlist_item(
     watchlist_id: str,
@@ -90,8 +90,8 @@ def post_watchlist_item(
 @router.delete(
     "/{watchlist_id}/items/{item_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete watchlist item",
-    description="Remove an instrument from a watchlist owned by the current user.",
+    summary="删除自选股条目",
+    description="从当前用户拥有的自选股列表移除证券。",
 )
 def delete_item(
     watchlist_id: str,

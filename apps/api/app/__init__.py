@@ -1,1 +1,1 @@
-"""WealthQuant API application package."""
+"""WealthQuant API 应用包。"""

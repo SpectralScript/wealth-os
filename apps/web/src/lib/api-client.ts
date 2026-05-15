@@ -22,7 +22,7 @@ import type {
   MarketRuleRead,
   MarketSessionRead,
 } from "@/types/market";
-import type { WatchlistRead } from "@/types/watchlist";
+import type { WatchlistCreate, WatchlistItemCreate, WatchlistItemRead, WatchlistRead } from "@/types/watchlist";
 
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
@@ -314,4 +314,45 @@ export function fetchQualityResults(
 
 export function fetchWatchlists(accessToken: string): Promise<WatchlistRead[]> {
   return getJson<WatchlistRead[]>("/api/v1/watchlists", accessToken);
+}
+
+export function createWatchlist(
+  accessToken: string,
+  payload: WatchlistCreate,
+): Promise<WatchlistRead> {
+  return postJson<WatchlistRead, WatchlistCreate>("/api/v1/watchlists", payload, accessToken);
+}
+
+export function addWatchlistItem(
+  accessToken: string,
+  watchlistId: string,
+  payload: WatchlistItemCreate,
+): Promise<WatchlistItemRead> {
+  return postJson<WatchlistItemRead, WatchlistItemCreate>(
+    `/api/v1/watchlists/${encodeURIComponent(watchlistId)}/items`,
+    payload,
+    accessToken,
+  );
+}
+
+export async function deleteWatchlistItem(
+  accessToken: string,
+  watchlistId: string,
+  itemId: string,
+): Promise<void> {
+  const response = await fetch(
+    `${getApiBaseUrl()}/api/v1/watchlists/${encodeURIComponent(
+      watchlistId,
+    )}/items/${encodeURIComponent(itemId)}`,
+    {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
 }

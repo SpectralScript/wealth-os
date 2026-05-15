@@ -1,1 +1,1 @@
-"""Command-line entry points for local maintenance tasks."""
+"""本地维护任务的命令行入口。"""

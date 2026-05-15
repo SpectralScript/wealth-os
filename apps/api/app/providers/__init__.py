@@ -1,1 +1,1 @@
-"""Market data provider adapters."""
+"""行情数据源适配器。"""

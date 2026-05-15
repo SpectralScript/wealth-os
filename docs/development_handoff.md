@@ -55,12 +55,12 @@ main
 最近提交：
 
 ```text
-83a4164 docs: close milestone 4 watchlists
-f42068d feat: add watchlist page
-6f2dac0 feat: add instrument profile API
-a681d68 feat: expose watchlist APIs
-bd8c537 feat: add watchlist storage models
-87ad2ca docs: plan milestone 4 watchlists
+83a4164 文档：收口里程碑 4 自选股
+f42068d 功能：增加自选股页面
+6f2dac0 功能：增加证券画像 API
+a681d68 功能：开放自选股 API
+bd8c537 功能：增加自选股存储模型
+87ad2ca 文档：规划里程碑 4 自选股
 ```
 
 本轮开始时工作区确认是干净状态：
@@ -156,6 +156,8 @@ Alembic migration：20260515_0004_watchlists.py
 第四切片已完成：认证后自选股页面：/watchlists
 前端自选股页面展示列表、条目、价格阈值和画像入口
 M4 收口验证已完成，详见 M4 实施计划的收口验证记录
+M4 可选增强第一切片已完成：自选股页面支持创建列表、添加标的和移除标的
+前端自选股增删交互测试已补充，详见 M4 实施计划任务 6
 ```
 
 ## 中文化边界约定
@@ -176,15 +178,20 @@ M4 收口验证已完成，详见 M4 实施计划的收口验证记录
 后端与 API：
 
 ```text
-内部/开发者契约保持英文：
+内部/开发者契约中会被代码或外部工具依赖的标识保持英文：
 - 路径
 - 字段名
 - enum/code 值
-- OpenAPI title、tags、summary、description
-- schema 字段说明
 - 服务名
 - action code
 - 内部角色 name
+
+开发文档和说明性记录统一使用中文：
+- 注释和 docstring
+- OpenAPI title、tags、summary、description
+- schema 字段说明
+- CLI help
+- 示例 commit message
 
 前端可直接展示的字段使用中文：
 - message
@@ -242,16 +249,48 @@ Web vitest：20 passed
 
 浏览器冒烟：本轮曾启动 Next.js dev server，服务可运行；由于当前 `node_modules` 未安装 `playwright` / `@playwright/test`，未执行页面级 Playwright 冒烟，也未临时安装新依赖。
 
+## 本轮增量验证
+
+2026-05-15 自选股前端增删交互切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+结果：
+
+```text
+watchlist-overview.test.tsx：5 passed
+web vitest：23 passed
+web lint：通过
+web typecheck：通过
+web build：通过，包含 /watchlists
+git diff --check：通过
+本地 /watchlists：HTTP 200
+```
+
+浏览器说明：
+
+```text
+Next.js dev server 已在 http://localhost:3000 启动。
+本轮未执行点击级 Browser 冒烟，因为当前会话没有可用的 Browser Node REPL 控制工具。
+```
+
 ## 下一步建议
 
-M4 自选股和股票画像已完成最小闭环。
+M4 自选股和股票画像已完成最小闭环，并已补充自选股页面的创建、添加和移除交互。
 
 优先顺序：
 
 1. M4 可选增强
 
 ```text
-补新增/删除自选股的前端交互表单，或为 /instruments 详情页接入 profile API 的最近日 K。
+为 /instruments 详情页接入 profile API 的最近日 K，或继续增强自选股编辑能力。
 ```
 
 2. 下一里程碑

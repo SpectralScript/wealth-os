@@ -1,4 +1,4 @@
-"""watchlists
+"""自选股列表
 
 Revision ID: 20260515_0004
 Revises: 20260515_0003

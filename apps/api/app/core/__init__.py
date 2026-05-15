@@ -1,1 +1,1 @@
-"""Core API configuration."""
+"""API 核心配置。"""

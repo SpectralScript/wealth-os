@@ -11,20 +11,20 @@ class HealthStatus(StrEnum):
 
 
 class ComponentHealth(BaseModel):
-    name: str = Field(description="Component identifier.")
-    display_name: str = Field(description="Localized component name for frontend display.")
-    status: HealthStatus = Field(description="Component health status code.")
-    status_text: str = Field(description="Localized status text for frontend display.")
-    message: str = Field(description="Localized health message for frontend display.")
+    name: str = Field(description="组件标识。")
+    display_name: str = Field(description="前端展示用的本地化组件名称。")
+    status: HealthStatus = Field(description="组件健康状态代码。")
+    status_text: str = Field(description="前端展示用的本地化状态文本。")
+    message: str = Field(description="前端展示用的本地化健康消息。")
 
 
 class HealthResponse(BaseModel):
     model_config = ConfigDict(use_enum_values=True)
 
-    service: str = Field(description="Service name.")
-    environment: str = Field(description="Runtime environment.")
-    status: HealthStatus = Field(description="Overall health status code.")
-    status_text: str = Field(description="Localized overall status text for frontend display.")
-    version: str = Field(description="Service version.")
-    checked_at: datetime = Field(description="Health check timestamp.")
-    components: list[ComponentHealth] = Field(description="Key component health states.")
+    service: str = Field(description="服务名称。")
+    environment: str = Field(description="运行环境。")
+    status: HealthStatus = Field(description="整体健康状态代码。")
+    status_text: str = Field(description="前端展示用的本地化整体状态文本。")
+    version: str = Field(description="服务版本。")
+    checked_at: datetime = Field(description="健康检查时间戳。")
+    components: list[ComponentHealth] = Field(description="关键组件健康状态。")

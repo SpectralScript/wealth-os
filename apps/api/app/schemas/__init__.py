@@ -1,1 +1,1 @@
-"""Pydantic request and response schemas."""
+"""Pydantic 请求与响应 Schema。"""

@@ -46,7 +46,7 @@ POST /api/v1/dev/seed-market-reference
     {
       "name": "api",
       "status": "OK",
-      "message": "FastAPI application is serving requests."
+      "message": "FastAPI 应用正在处理请求。"
     }
   ]
 }

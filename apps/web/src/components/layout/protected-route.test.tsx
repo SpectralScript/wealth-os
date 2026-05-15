@@ -22,14 +22,14 @@ vi.mock("@/features/auth/session-context", () => ({
 
 import { ProtectedRoute } from "./protected-route";
 
-describe("ProtectedRoute", () => {
+describe("受保护路由", () => {
   beforeEach(() => {
     routeMocks.pathname = "/dashboard";
     routeMocks.replace.mockClear();
     routeMocks.status = "anonymous";
   });
 
-  it("redirects anonymous visitors to login with the protected destination", async () => {
+  it("匿名访问者会带着受保护目标跳转到登录页", async () => {
     render(
       <ProtectedRoute>
         <p>Private workspace</p>
@@ -42,7 +42,7 @@ describe("ProtectedRoute", () => {
     expect(screen.queryByText("Private workspace")).toBeNull();
   });
 
-  it("keeps protected content hidden while restoring a session", () => {
+  it("恢复会话时隐藏受保护内容", () => {
     routeMocks.status = "loading";
 
     render(
@@ -55,7 +55,7 @@ describe("ProtectedRoute", () => {
     expect(screen.queryByText("Private workspace")).toBeNull();
   });
 
-  it("renders protected content for authenticated users", () => {
+  it("已认证用户可以看到受保护内容", () => {
     routeMocks.status = "authenticated";
 
     render(

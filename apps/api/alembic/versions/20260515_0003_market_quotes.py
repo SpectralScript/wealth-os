@@ -1,4 +1,4 @@
-"""market quotes
+"""行情报价
 
 Revision ID: 20260515_0003
 Revises: 20260514_0002

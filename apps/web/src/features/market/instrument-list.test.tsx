@@ -48,7 +48,7 @@ function buildInstrument(index: number) {
   };
 }
 
-describe("InstrumentList", () => {
+describe("证券列表", () => {
   beforeEach(() => {
     apiMocks.fetchMarkets.mockResolvedValue([market]);
     apiMocks.fetchInstruments.mockReset();
@@ -61,7 +61,7 @@ describe("InstrumentList", () => {
     });
   });
 
-  it("requests sorted pages with offset-based pagination", async () => {
+  it("使用基于偏移量的分页请求排序页面", async () => {
     render(<InstrumentList accessToken="access-token" />);
 
     await waitFor(() => {
@@ -95,7 +95,7 @@ describe("InstrumentList", () => {
     expect(screen.getByText("共 41 条")).toBeTruthy();
   });
 
-  it("disables next page when API reports there is no next page", async () => {
+  it("接口返回无下一页时禁用下一页", async () => {
     apiMocks.fetchInstruments.mockResolvedValue({
       has_next: false,
       items: [buildInstrument(1)],

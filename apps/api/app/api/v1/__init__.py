@@ -1,1 +1,1 @@
-"""Version 1 API routes."""
+"""第 1 版 API 路由。"""

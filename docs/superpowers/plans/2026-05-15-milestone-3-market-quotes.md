@@ -1,12 +1,12 @@
 # 里程碑 3 行情数据接入实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **给 agentic worker 的要求：** 实施本计划时必须使用 `superpowers:subagent-driven-development`（推荐）或 `superpowers:executing-plans`，并按 checkbox 步骤逐项推进。
 
-**Goal:** 建立日 K 行情数据的最小导入、校验、存储和查询闭环。
+**目标：** 建立日 K 行情数据的最小导入、校验、存储和查询闭环。
 
-**Architecture:** 所有行情数据通过 `DataProvider` 协议进入系统，第一阶段使用 CSV provider 和 PostgreSQL 开发 fallback，暂不强依赖 ClickHouse。后续 ClickHouse 接入时保持 provider、ingestion job 和质量检查接口不变。
+**架构：** 所有行情数据通过 `DataProvider` 协议进入系统，第一阶段使用 CSV provider 和 PostgreSQL 开发 fallback，暂不强依赖 ClickHouse。后续 ClickHouse 接入时保持 provider、ingestion job 和质量检查接口不变。
 
-**Tech Stack:** FastAPI、SQLAlchemy 2.x、Alembic、Python `csv` / `decimal`、pytest、Next.js、TypeScript。
+**技术栈：** FastAPI、SQLAlchemy 2.x、Alembic、Python `csv` / `decimal`、pytest、Next.js、TypeScript。
 
 ---
 
@@ -74,7 +74,7 @@ uv run pytest tests/test_market_data_provider.py -q
 - [x] 提交：
 
 ```bash
-git commit -m "feat: add market quote storage models"
+git commit -m "功能：增加行情报价存储模型"
 ```
 
 ## 任务 3：日 K 导入服务与质量检查
@@ -96,7 +96,7 @@ uv run mypy app
 - [x] 提交：
 
 ```bash
-git commit -m "feat: import daily bars from provider"
+git commit -m "功能：从数据源导入日 K"
 ```
 
 ## 任务 4：CLI 与只读 API
@@ -110,7 +110,7 @@ git commit -m "feat: import daily bars from provider"
 - [x] 提交：
 
 ```bash
-git commit -m "feat: expose market data import APIs"
+git commit -m "功能：开放行情数据导入 API"
 ```
 
 ## 任务 5：前端最小页面
@@ -131,7 +131,7 @@ npm run build --workspace web
 - [x] 提交：
 
 ```bash
-git commit -m "feat: add market data dashboard page"
+git commit -m "功能：增加行情数据看板页面"
 ```
 
 ## 收口验证
@@ -156,8 +156,8 @@ git diff --check
 
 ```text
 uv run pytest -q：47 passed
-uv run ruff check .：All checks passed
-uv run mypy app：35 source files clean
+uv run ruff check .：全部检查通过
+uv run mypy app：35 个源文件检查通过
 uv run alembic upgrade head / downgrade 20260514_0002 / upgrade head：通过
 npm run test --workspace web：18 passed
 npm run lint --workspace web：通过

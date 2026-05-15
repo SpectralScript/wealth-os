@@ -1,4 +1,4 @@
-"""market master data
+"""市场主数据
 
 Revision ID: 20260514_0002
 Revises: 20260513_0001

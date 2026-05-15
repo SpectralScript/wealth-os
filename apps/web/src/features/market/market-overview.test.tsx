@@ -21,7 +21,7 @@ const market = {
   exchanges: [{ id: "exchange-sse", code: "SSE", name: "Shanghai Stock Exchange" }],
 };
 
-describe("MarketOverview", () => {
+describe("市场概览", () => {
   beforeEach(() => {
     apiMocks.fetchMarkets.mockResolvedValue([market]);
     apiMocks.fetchMarketSessions.mockResolvedValue([
@@ -53,7 +53,7 @@ describe("MarketOverview", () => {
     ]);
   });
 
-  it("loads monthly calendar rows and filters rules by code and exchange", async () => {
+  it("加载月度日历并按代码和交易所筛选规则", async () => {
     render(<MarketOverview accessToken="access-token" />);
 
     await waitFor(() => {
