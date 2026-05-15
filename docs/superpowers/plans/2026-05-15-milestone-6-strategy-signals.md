@@ -404,10 +404,10 @@ git diff --check：通过
 
 ## 任务 7：文档和 M6 收口验证
 
-- [ ] 更新 `docs/testing.md`，加入 M6 后端、前端和迁移验证命令。
-- [ ] 更新 `docs/implementation_plan.md`，记录 M6 完成范围。
-- [ ] 更新 `docs/development_handoff.md`，记录当前分支、最近提交、M6 完成切片和下一步。
-- [ ] 运行完整验证：
+- [x] 更新 `docs/testing.md`，加入 M6 后端、前端和迁移验证命令。
+- [x] 更新 `docs/implementation_plan.md`，记录 M6 完成范围。
+- [x] 更新 `docs/development_handoff.md`，记录当前分支、最近提交、M6 完成切片和下一步。
+- [x] 运行完整验证：
 
 ```bash
 cd apps/api
@@ -425,7 +425,7 @@ npm run build --workspace web
 git diff --check
 ```
 
-- [ ] 补本地路由冒烟记录：
+- [x] 补本地路由冒烟记录：
 
 ```bash
 npm run dev --workspace web -- --port 3000
@@ -434,11 +434,29 @@ curl --noproxy '*' -I http://127.0.0.1:3000/strategies
 
 预期：`/strategies` 返回 HTTP 200，HTML 包含 `(main)/strategies/page.js`。
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add docs/testing.md docs/implementation_plan.md docs/development_handoff.md docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 git commit -m "文档：收口里程碑 6 策略和信号"
+```
+
+收口验证记录：
+
+```text
+uv run pytest -q：84 passed
+uv run ruff check .：All checks passed
+uv run mypy app：通过，53 个源文件
+uv run alembic upgrade head：通过
+uv run alembic downgrade 20260515_0005：通过，0006 -> 0005
+uv run alembic upgrade head：通过，0005 -> 0006
+npm run test --workspace web：13 files passed，39 tests passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /strategies
+git diff --check：通过
+本地 /strategies 路由冒烟：HTTP 200，HTML 包含 /_next/static/chunks/app/(main)/strategies/page.js
+提交：本节文档提交
 ```
 
 ## 执行顺序

@@ -291,7 +291,7 @@ docker compose -f compose.dev.yml config
 
 ## 10. 里程碑 6：策略和信号
 
-状态：已在 `codex/milestone-6-strategy-signals` 分支完成前六个切片：策略和信号模型、内置策略引擎、信号生成服务和 CLI、认证后只读 API、前端策略中心、证券详情和驾驶舱信号摘要。M6 最终文档收口和完整验证待执行。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md`。
+状态：已在 `codex/milestone-6-strategy-signals` 分支完成并收口，包括策略和信号模型、内置策略引擎、信号生成服务和 CLI、认证后只读 API、前端策略中心、证券详情和驾驶舱信号摘要、完整验证和 `/strategies` 本地路由冒烟。详细实施计划和验证记录见 `docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md`。
 
 目标：定义版本化策略，并生成可解释信号。
 
@@ -318,11 +318,10 @@ docker compose -f compose.dev.yml config
 
 测试：
 
-- 策略版本不可变。
-- 参数校验。
-- 固定数据下信号可复现。
-- 信号过期。
-- 信号状态流转。
+- 已覆盖策略版本唯一约束、参数快照展示、固定数据下信号可复现、信号过期和信号状态流转。
+- 已覆盖策略和信号只读 API 的认证、筛选和运行记录查询。
+- 已覆盖前端策略中心、证券详情信号摘要、驾驶舱信号块和空态。
+- 已完成 Alembic `20260515_0006` 到 `20260515_0005` 的回滚和重新升级验证。
 
 完成标准：
 

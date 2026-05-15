@@ -59,11 +59,11 @@ main
 最近提交：
 
 ```text
+a89c331 文档：更新 M6 信号摘要进度
 4fbd39d 功能：接入策略信号摘要
+9600603 文档：更新 M6 策略中心进度
 c95185e 功能：增加策略中心页面
 a7a92c8 功能：开放策略和信号 API
-240c946 功能：支持策略信号生成
-e2e3bae 功能：增加内置策略引擎
 ```
 
 交接保存时工作区确认是干净状态：
@@ -190,7 +190,7 @@ CSV 导入 CLI：python -m app.cli.news_import --input-file <csv>
 证券详情页已接入关联新闻公告摘要
 ```
 
-M6 已启动实施：
+M6 已完成收口：
 
 ```text
 策略和信号分支：codex/milestone-6-strategy-signals
@@ -215,8 +215,10 @@ API：GET /api/v1/strategies、GET /api/v1/strategies/{strategy_id}/versions、G
 证券详情页支持：按当前市场和证券代码查询最近 5 条策略信号，展示策略代码、方向、状态、理由、日期和空态
 基础驾驶舱支持：登录后通过会话 token 拉取最新 active 信号，展示方向、证券、日期和理由；未登录时显示登录提示
 功能提交：4fbd39d 功能：接入策略信号摘要
-当前建议下一切片：M6 文档收口、完整后端/前端验证和本地路由冒烟
-最小闭环顺序：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
+第七切片已完成：M6 文档收口、完整后端/前端验证和本地 /strategies 路由冒烟
+收口验证：API 84 tests passed、Ruff 通过、mypy 通过、Alembic 0006 -> 0005 -> 0006 通过、Web 39 tests passed、lint/typecheck/build 通过、/strategies HTTP 200
+当前建议下一步：完成分支收尾决策；如需进入新里程碑，从稳定基线创建 `codex/milestone-7-backtesting`
+最小闭环顺序已完成：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
 ```
 
 ## 中文化边界约定

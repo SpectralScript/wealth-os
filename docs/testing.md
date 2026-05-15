@@ -155,6 +155,33 @@ npm run build --workspace web
 git diff --check
 ```
 
+M6 策略和信号收口验证：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0005
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/strategies
+curl --noproxy '*' http://127.0.0.1:3000/strategies
+git diff --check
+```
+
+预期结果：
+
+- API 测试、Ruff、mypy 和 Alembic 回滚/升级全部通过。
+- Web 测试、lint、typecheck 和 build 全部通过，build 路由列表包含 `/strategies`。
+- `/strategies` 本地路由返回 HTTP 200，HTML 包含 `/_next/static/chunks/app/(main)/strategies/page.js`。
+
 Docker：
 
 ```bash
