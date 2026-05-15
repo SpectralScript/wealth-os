@@ -54,12 +54,12 @@ main
 最近提交：
 
 ```text
+f42068d feat: add watchlist page
 6f2dac0 feat: add instrument profile API
 a681d68 feat: expose watchlist APIs
 bd8c537 feat: add watchlist storage models
 87ad2ca docs: plan milestone 4 watchlists
 458f549 docs: close milestone 3 market quotes
-f97e31a feat: add market data dashboard page
 ```
 
 本轮开始时工作区确认是干净状态：
@@ -154,6 +154,7 @@ Alembic migration：20260515_0004_watchlists.py
 第三切片已完成：股票画像最小聚合 API：/api/v1/instruments/{market_code}/{symbol}/profile
 第四切片已完成：认证后自选股页面：/watchlists
 前端自选股页面展示列表、条目、价格阈值和画像入口
+M4 收口验证已完成，详见 M4 实施计划的收口验证记录
 ```
 
 ## 中文化边界约定
@@ -204,7 +205,7 @@ Alembic migration：20260515_0004_watchlists.py
 
 ## 最近一次完整验证
 
-最近一次 M3 行情数据收口验证已通过：
+最近一次 M4 自选股和股票画像收口验证已通过：
 
 ```bash
 cd apps/api
@@ -212,11 +213,10 @@ uv run pytest -q
 uv run ruff check .
 uv run mypy app
 uv run alembic upgrade head
-uv run alembic downgrade 20260514_0002
+uv run alembic downgrade 20260515_0003
 uv run alembic upgrade head
 cd ../..
-npm run test --workspace web -- src/features/market/instrument-list.test.tsx
-npm run test --workspace web -- src/features/market-data/market-data-overview.test.tsx
+npm run test --workspace web
 npm run lint --workspace web
 npm run typecheck --workspace web
 npm run build --workspace web
@@ -226,7 +226,7 @@ git diff --check
 测试规模：
 
 ```text
-API pytest：47 passed
+API pytest：55 passed
 市场主数据 pytest：22 passed
 M3 DataProvider pytest：2 passed
 M3 market data import pytest：6 passed
@@ -239,25 +239,24 @@ M4 watchlist frontend vitest：2 passed
 Web vitest：20 passed
 ```
 
-本轮未改前端，因此未重新跑浏览器冒烟。
+浏览器冒烟：本轮曾启动 Next.js dev server，服务可运行；由于当前 `node_modules` 未安装 `playwright` / `@playwright/test`，未执行页面级 Playwright 冒烟，也未临时安装新依赖。
 
 ## 下一步建议
 
-M3 收口后进入 M4：自选股和股票画像。
+M4 自选股和股票画像已完成最小闭环。
 
 优先顺序：
 
-1. 创建 M4 分支
+1. M4 可选增强
 
 ```text
-从当前稳定点创建 codex/milestone-4-watchlist-profile。
+补新增/删除自选股的前端交互表单，或为 /instruments 详情页接入 profile API 的最近日 K。
 ```
 
-2. M4 收口：验证与文档补全
+2. 下一里程碑
 
 ```text
-下一步进行 M4 收口验证和文档补全。
-股票画像聚合可先读取 M2 证券主数据和 M3 日 K 样本，不急于接入复杂信号。
+如果暂不增强 M4，可进入 M6 策略和信号。
 ```
 
 3. 测试重点

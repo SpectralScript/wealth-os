@@ -43,9 +43,9 @@ codex/milestone-4-watchlist-profile
 
 文档：
 
-- 待修改：`docs/api.md`。
-- 待修改：`docs/testing.md`。
-- 待修改：`docs/development_handoff.md`。
+- 已修改：`docs/api.md`。
+- 已修改：`docs/testing.md`。
+- 已修改：`docs/development_handoff.md`。
 
 ## 任务 1：自选股存储模型
 
@@ -138,10 +138,10 @@ git commit -m "feat: add watchlist page"
 
 ## 任务 5：文档和收口验证
 
-- [ ] 更新 `docs/api.md`，记录 watchlists 和 profile 端点。
-- [ ] 更新 `docs/testing.md`，记录 M4 测试命令。
-- [ ] 更新 `docs/development_handoff.md`，记录 M4 当前状态和下一步。
-- [ ] 运行：
+- [x] 更新 `docs/api.md`，记录 watchlists 和 profile 端点。
+- [x] 更新 `docs/testing.md`，记录 M4 测试命令。
+- [x] 更新 `docs/development_handoff.md`，记录 M4 当前状态和下一步。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -159,8 +159,30 @@ npm run build --workspace web
 git diff --check
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git commit -m "docs: update watchlist milestone handoff"
+```
+
+2026-05-15 收口验证已通过：
+
+```text
+uv run pytest -q：55 passed
+uv run ruff check .：All checks passed
+uv run mypy app：39 source files clean
+uv run alembic upgrade head / downgrade 20260515_0003 / upgrade head：通过
+npm run test --workspace web：20 passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /watchlists
+git diff --check：通过
+```
+
+浏览器冒烟：
+
+```text
+已启动本地 Next.js dev server 验证服务可运行。
+未完成 Playwright 页面冒烟，因为当前 node_modules 未安装 playwright / @playwright/test。
+未临时安装新依赖。
 ```
