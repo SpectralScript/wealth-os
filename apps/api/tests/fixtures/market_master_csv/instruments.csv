@@ -1,0 +1,3 @@
+market_code,exchange_code,symbol,name,instrument_type,lot_size,tick_size,listing_status
+CN,SSE,600000.SS,Pudong Development Bank,stock,100,0.01,listed
+HK,HKEX,00700.HK,Tencent Holdings,stock,100,0.01,listed

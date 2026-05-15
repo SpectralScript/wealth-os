@@ -597,6 +597,77 @@ CN,SSE,600000.SS,Pudong Development Bank,stock,100,0.01,listed
     assert "未找到交易所" in str(caught.value)
 
 
+def test_import_market_master_data_reports_csv_line_number(tmp_path: Path) -> None:
+    from app.services.market_import import MarketImportError, import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+    write_csv(
+        tmp_path / "exchanges.csv",
+        """
+market_code,code,name
+CN,SSE,Shanghai Stock Exchange
+""",
+    )
+    write_csv(
+        tmp_path / "instruments.csv",
+        """
+market_code,exchange_code,symbol,name,instrument_type,lot_size,tick_size,listing_status
+CN,SSE,600000.SS,Pudong Development Bank,stock,100,0.01,listed
+CN,SZSE,000001.SZ,Ping An Bank,stock,100,0.01,listed
+""",
+    )
+
+    with build_session() as db:
+        with pytest.raises(MarketImportError) as caught:
+            import_market_master_data(db, tmp_path)
+
+    message = str(caught.value)
+    assert "instruments.csv" in message
+    assert "line 3" in message
+    assert "exchange_code" in message
+
+
+def test_import_market_master_data_dry_run_does_not_persist(tmp_path: Path) -> None:
+    from app.services.market_import import import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+
+    with build_session() as db:
+        summary = import_market_master_data(db, tmp_path, dry_run=True)
+        market_count = db.scalar(select(func.count()).select_from(Market))
+
+    assert summary.total_rows == 1
+    assert summary.dry_run is True
+    assert market_count == 0
+
+
+def test_import_market_master_data_example_fixture_imports() -> None:
+    from app.services.market_import import import_market_master_data
+
+    fixture_dir = Path(__file__).resolve().parent / "fixtures" / "market_master_csv"
+
+    with build_session() as db:
+        summary = import_market_master_data(db, fixture_dir)
+        market_count = db.scalar(select(func.count()).select_from(Market))
+        instrument_symbols = list(db.scalars(select(Instrument.symbol).order_by(Instrument.symbol)))
+
+    assert summary.total_rows == 14
+    assert market_count == 2
+    assert instrument_symbols == ["00700.HK", "600000.SS"]
+
+
 def test_import_market_master_data_requires_rule_json_object(tmp_path: Path) -> None:
     from app.services.market_import import MarketImportError, import_market_master_data
 
@@ -674,3 +745,49 @@ CN,A Share,CNY,Asia/Shanghai
     assert "导入完成" in result.stdout
     assert "markets.csv=1" in result.stdout
     assert market_codes == ["CN"]
+
+
+def test_market_import_cli_dry_run_does_not_commit(tmp_path: Path) -> None:
+    db_path = tmp_path / "market_import.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.cli.market_import",
+            "--input-dir",
+            str(tmp_path),
+            "--database-url",
+            database_url,
+            "--dry-run",
+        ],
+        check=False,
+        cwd=Path(__file__).resolve().parents[1],
+        text=True,
+        capture_output=True,
+    )
+
+    session_local = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
+    with session_local() as db:
+        market_count = db.scalar(select(func.count()).select_from(Market))
+
+    assert result.returncode == 0
+    assert "试运行完成" in result.stdout
+    assert "markets.csv=1" in result.stdout
+    assert market_count == 0

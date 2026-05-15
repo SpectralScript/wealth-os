@@ -18,6 +18,14 @@ uv run python -m app.cli.market_import \
   --database-url sqlite:///./wealth_quant.db
 ```
 
+如需只校验和查看摘要、不写入数据库：
+
+```bash
+uv run python -m app.cli.market_import \
+  --input-dir /path/to/market-csv \
+  --dry-run
+```
+
 命令会按固定顺序导入下列文件。文件不存在时跳过，存在时逐行导入。服务层执行幂等 upsert，重复执行不会创建重复市场、交易所、证券、日历、时段或规则版本。
 
 ```text
@@ -29,7 +37,22 @@ market_sessions.csv
 market_rules.csv
 ```
 
-导入失败时事务会回滚，错误 message 使用中文，并保留出错文件名和英文字段名。
+导入失败时事务会回滚，错误 message 使用中文，并保留出错文件名、CSV 行号和英文字段名。
+
+仓库内提供了一份可运行示例 fixture：
+
+```text
+apps/api/tests/fixtures/market_master_csv
+```
+
+可以用它快速试运行：
+
+```bash
+cd apps/api
+uv run python -m app.cli.market_import \
+  --input-dir tests/fixtures/market_master_csv \
+  --dry-run
+```
 
 ## markets.csv
 
@@ -144,6 +167,7 @@ HK,,HK_T_PLUS_0_TRADE,1990-01-01,,"{""trade_cycle"":""T+0"",""day_trade_allowed"
 ```bash
 cd apps/api
 uv run pytest tests/test_market_master_data.py -q
+uv run python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run ruff check app tests/test_market_master_data.py
 uv run mypy app
 ```

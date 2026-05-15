@@ -17,6 +17,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Override database URL. Defaults to application DATABASE_URL.",
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate and summarize CSV files without committing changes.",
+    )
     return parser
 
 
@@ -36,14 +41,18 @@ def main() -> int:
 
     with session_local() as db:
         try:
-            summary = import_market_master_data(db, input_dir)
-            db.commit()
+            summary = import_market_master_data(db, input_dir, dry_run=args.dry_run)
+            if args.dry_run:
+                db.rollback()
+            else:
+                db.commit()
         except MarketImportError as exc:
             db.rollback()
             parser.exit(status=1, message=f"导入失败：{exc}\n")
 
     counts = " ".join(f"{file_name}={count}" for file_name, count in summary.rows_by_file.items())
-    print(f"导入完成：total_rows={summary.total_rows} {counts}")
+    status_text = "试运行完成" if summary.dry_run else "导入完成"
+    print(f"{status_text}：total_rows={summary.total_rows} {counts}")
     return 0
 
 

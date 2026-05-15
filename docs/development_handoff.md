@@ -42,6 +42,7 @@ main
 最近提交：
 
 ```text
+cf63d4f docs: refresh development handoff latest commit
 ecefcd0 docs: refresh market data handoff
 4eae733 feat: enhance market master data pages
 4b162af feat: enhance market list APIs
@@ -49,12 +50,9 @@ ecefcd0 docs: refresh market data handoff
 6e460b9 docs: document market CSV import workflow
 3b0c739 feat: add market CSV import command
 ee09533 feat: add market CSV import service
-25d42d2 docs: document market master data milestone
-c33bf84 feat: add market master data views
-bff8080 feat: seed reference markets
 ```
 
-当前工作区最后确认是干净状态：
+本轮开始时工作区确认是干净状态：
 
 ```text
 git status --short
@@ -109,6 +107,9 @@ Alembic migration
 认证后市场页面支持交易日历月份查看和规则筛选查看
 幂等 CSV 导入服务
 CSV 导入 CLI：python -m app.cli.market_import --input-dir <dir>
+CSV 导入 CLI 支持 --dry-run 试运行，不提交数据库事务
+CSV 导入错误会包含文件名、CSV 行号和英文字段名
+示例 CSV fixture：apps/api/tests/fixtures/market_master_csv
 CSV 格式文档：docs/market_master_csv.md
 ```
 
@@ -160,39 +161,26 @@ CSV 格式文档：docs/market_master_csv.md
 
 ## 最近一次完整验证
 
-最近一次 M2 前端增强切片收口后已通过：
+最近一次 M2 CSV 导入增强切片收口后已通过：
 
 ```bash
+cd apps/api
 uv run pytest -q
+uv run pytest tests/test_market_master_data.py -q
+uv run python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run ruff check .
 uv run mypy app
-uv run alembic upgrade head
-uv run alembic downgrade 20260513_0001
-uv run alembic upgrade head
-npm run test --workspace web
-npm run lint --workspace web
-npm run typecheck --workspace web
-npm run build --workspace web
 git diff --check
 ```
 
 测试规模：
 
 ```text
-API pytest：30 passed
-Web vitest：15 passed
+API pytest：34 passed
+市场主数据 pytest：21 passed
 ```
 
-浏览器冒烟：
-
-```text
-本地启动 FastAPI 与 Next.js 后，用临时测试账号登录。
-已验证 /instruments 可显示证券列表、每页数量、排序控件和分页控件。
-已验证 /instruments 选择“代码降序”后 URL 保持 ?sort=-symbol，列表按代码降序刷新。
-已验证 /markets 可显示 CN/HK、交易所、交易时段、生效规则和市场明细查询。
-已验证 /markets 通过 month=2026-05 显示 2026-05-14 开市、2026-05-15 休市。
-已验证 /markets 规则交易所筛选为 SSE 后显示空态。
-```
+本轮未改前端，因此未重新跑浏览器冒烟。
 
 ## 下一步建议
 
@@ -203,9 +191,9 @@ Web vitest：15 passed
 1. CSV 导入增强
 
 ```text
-增加示例 CSV fixture
-增加 dry-run 或更细粒度导入摘要
-按需要补充字段级错误行号
+可选：增加 created / updated / unchanged 更细粒度导入摘要
+可选：补充更多字段级格式错误的中文 message
+可选：将 dry-run 入口暴露到非生产开发 UI
 ```
 
 2. 前端 M2 体验继续打磨
