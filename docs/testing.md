@@ -19,10 +19,15 @@ uv run --project apps/api pytest tests/test_watchlist_api.py::test_update_watchl
 uv run --project apps/api pytest tests/test_news_models.py -q
 uv run --project apps/api pytest tests/test_news_import.py -q
 uv run --project apps/api pytest tests/test_news_api.py -q
+uv run --project apps/api pytest tests/test_strategy_models.py -q
+uv run --project apps/api pytest tests/test_strategy_engine.py -q
+uv run --project apps/api pytest tests/test_strategy_signal_service.py -q
+uv run --project apps/api pytest tests/test_strategy_api.py -q
 uv run --project apps/api ruff check app tests/test_market_data_import.py
 uv run --project apps/api python -m app.cli.market_import --input-dir /path/to/market-csv
 uv run --project apps/api python -m app.cli.market_data_import --input-file tests/fixtures/daily_bars_csv/daily_bars.csv
 uv run --project apps/api python -m app.cli.news_import --input-file tests/fixtures/news_csv/news.csv
+uv run --project apps/api python -m app.cli.strategy_run --strategy simple_momentum --market CN --symbol 600000.SS --database-url sqlite:////private/tmp/wealth_quant_strategy_cli.db
 uv run --project apps/api python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run --project apps/api ruff check .
 uv run --project apps/api mypy app
@@ -49,6 +54,7 @@ npm run test --workspace web -- src/features/market/instrument-list.test.tsx src
 npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
 npm run test --workspace web -- src/features/market-data/market-data-overview.test.tsx
 npm run test --workspace web -- src/features/news/news-radar.test.tsx
+npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx
 npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
 npm run test --workspace web -- src/features/auth/session-storage.test.ts src/features/auth/session-navigation.test.ts src/components/layout/protected-route.test.tsx
 npm run build --workspace web
@@ -71,6 +77,110 @@ npm run typecheck --workspace web
 npm run build --workspace web
 git diff --check
 ```
+
+M6 策略和信号建模切片验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_strategy_models.py -q
+uv run pytest -q
+uv run ruff check app/models/strategy.py app/models/__init__.py tests/test_strategy_models.py alembic/versions/20260515_0006_strategy_signals.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0005
+uv run alembic upgrade head
+cd ../..
+git diff --check
+```
+
+M6 策略引擎切片验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_strategy_engine.py -q
+uv run pytest -q
+uv run ruff check app/strategies tests/test_strategy_engine.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+M6 策略信号生成切片验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_strategy_signal_service.py -q
+uv run python -m app.cli.strategy_run --strategy simple_momentum --market CN --symbol 600000.SS --database-url sqlite:////private/tmp/wealth_quant_strategy_cli.db
+uv run pytest -q
+uv run ruff check app tests/test_strategy_signal_service.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+M6 策略和信号 API 切片验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_strategy_api.py -q
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+M6 前端策略中心切片验证：
+
+```bash
+npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/strategies
+git diff --check
+```
+
+M6 证券详情和驾驶舱信号摘要切片验证：
+
+```bash
+npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
+npm run test --workspace web -- src/features/dashboard/foundation-dashboard.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+M6 策略和信号收口验证：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0005
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/strategies
+curl --noproxy '*' http://127.0.0.1:3000/strategies
+git diff --check
+```
+
+预期结果：
+
+- API 测试、Ruff、mypy 和 Alembic 回滚/升级全部通过。
+- Web 测试、lint、typecheck 和 build 全部通过，build 路由列表包含 `/strategies`。
+- `/strategies` 本地路由返回 HTTP 200，HTML 包含 `/_next/static/chunks/app/(main)/strategies/page.js`。
 
 Docker：
 

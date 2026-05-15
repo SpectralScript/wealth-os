@@ -32,6 +32,10 @@ POST /api/v1/watchlists/{watchlist_id}/items
 DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
 GET /api/v1/news/articles
 GET /api/v1/news/articles/{article_id}
+GET /api/v1/strategies
+GET /api/v1/strategies/{strategy_id}/versions
+GET /api/v1/signals
+GET /api/v1/strategy-runs
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -250,6 +254,26 @@ GET /api/v1/news/articles/{article_id}
 
 详情端点返回单篇新闻公告、来源、原文档归档字段和关联证券。找不到文章时返回 404。
 
+## 策略和信号
+
+策略和信号端点均要求 `Authorization: Bearer <access_token>`。M6 第一版只提供只读查询，不生成订单草稿，不接真实交易。
+
+```text
+GET /api/v1/strategies
+GET /api/v1/strategies/{strategy_id}/versions
+GET /api/v1/signals
+GET /api/v1/strategy-runs
+```
+
+查询参数：
+
+- `GET /api/v1/strategies` 返回策略基础信息和当前启用版本的参数快照。
+- `GET /api/v1/strategies/{strategy_id}/versions` 返回指定策略的全部版本参数快照。
+- `GET /api/v1/signals` 支持 `market`、`symbol`、`status`、`direction`、`strategy_code`、`limit` 和 `offset`。
+- `GET /api/v1/strategy-runs` 支持 `status`、`strategy_code`、`limit` 和 `offset`。
+
+信号响应包含 `strategy_code`、`strategy_version`、`signal_type`、`direction`、`confidence`、`status`、`reason`、`expires_at` 和 `details`。前端直接展示给用户的方向、状态和原因应转成中文文案；接口字段名和枚举值保持英文契约。
+
 ## 后续 API 方向
 
-后续里程碑会继续加入策略、回测、组合、风控和订单 API。
+后续里程碑会继续加入回测、组合、风控和订单 API。

@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import { fetchHealth } from "@/lib/api-client";
+import { useSession } from "@/features/auth/session-context";
+import { fetchHealth, fetchSignals } from "@/lib/api-client";
 import type { HealthResponse, HealthStatus } from "@/types/health";
+import type { SignalRead } from "@/types/strategy";
 
 type HealthState =
   | { status: "loading"; data?: undefined; error?: undefined }
@@ -39,6 +41,16 @@ const milestoneCards = [
   },
 ];
 
+type FoundationDashboardProps = {
+  accessToken?: string | null;
+};
+
+type SignalState =
+  | { status: "idle"; data: SignalRead[]; error?: undefined }
+  | { status: "loading"; data: SignalRead[]; error?: undefined }
+  | { status: "ready"; data: SignalRead[]; error?: undefined }
+  | { status: "error"; data: SignalRead[]; error: string };
+
 function toneForStatus(status: HealthStatus | "loading" | "unreachable"): StatusTone {
   if (status === "OK") {
     return "ok";
@@ -55,8 +67,15 @@ function toneForStatus(status: HealthStatus | "loading" | "unreachable"): Status
   return "neutral";
 }
 
-export function FoundationDashboard() {
+function directionText(direction: string) {
+  return direction === "buy" ? "买入" : direction === "sell" ? "卖出" : direction;
+}
+
+export function FoundationDashboard({ accessToken: providedAccessToken = null }: FoundationDashboardProps) {
+  const { accessToken: sessionAccessToken } = useSession();
+  const accessToken = providedAccessToken ?? sessionAccessToken;
   const [health, setHealth] = useState<HealthState>({ status: "loading" });
+  const [signals, setSignals] = useState<SignalState>({ status: "idle", data: [] });
 
   useEffect(() => {
     let mounted = true;
@@ -80,6 +99,38 @@ export function FoundationDashboard() {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    let mounted = true;
+
+    if (!accessToken) {
+      setSignals({ status: "idle", data: [] });
+      return () => {
+        mounted = false;
+      };
+    }
+
+    setSignals({ status: "loading", data: [] });
+    fetchSignals(accessToken, { limit: 5, status: "active" })
+      .then((data) => {
+        if (mounted) {
+          setSignals({ status: "ready", data });
+        }
+      })
+      .catch((error: unknown) => {
+        if (mounted) {
+          setSignals({
+            status: "error",
+            data: [],
+            error: error instanceof Error ? error.message : "策略信号加载失败。",
+          });
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken]);
 
   const serviceStatus = useMemo(() => {
     if (health.status === "loading") {
@@ -169,6 +220,61 @@ export function FoundationDashboard() {
             <p className="mt-4 text-sm leading-6 text-muted-foreground">{card.description}</p>
           </article>
         ))}
+      </section>
+
+      <section className="mt-6 rounded-lg border border-border bg-white/90 p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-foreground">最新策略信号</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              展示当前生效的策略建议，仅用于研究和人工决策。
+            </p>
+          </div>
+          <StatusPill tone="degraded">M6</StatusPill>
+        </div>
+
+        {signals.status === "loading" ? (
+          <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+            正在加载策略信号...
+          </p>
+        ) : null}
+
+        {signals.status === "idle" ? (
+          <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+            登录后可查看最新策略信号。
+          </p>
+        ) : null}
+
+        {signals.status === "error" ? (
+          <p className="mt-4 rounded-md border border-danger/25 bg-white p-4 text-sm text-danger">
+            {signals.error}
+          </p>
+        ) : null}
+
+        {signals.status === "ready" && signals.data.length === 0 ? (
+          <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+            暂无策略信号。
+          </p>
+        ) : null}
+
+        {signals.data.length > 0 ? (
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {signals.data.map((signal) => (
+              <article className="rounded-md border border-border p-4" key={signal.id}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-foreground">
+                      {directionText(signal.direction)}
+                    </span>
+                    <span className="text-sm text-primary">{signal.symbol}</span>
+                  </div>
+                  <span className="text-sm text-muted-foreground">{signal.signal_date}</span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{signal.reason}</p>
+              </article>
+            ))}
+          </div>
+        ) : null}
       </section>
     </AppShell>
   );

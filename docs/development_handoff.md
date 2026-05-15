@@ -22,6 +22,7 @@ docs/superpowers/plans/2026-05-14-milestone-2-csv-import.md
 docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
 docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
+docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 docs/market_master_csv.md
 ```
 
@@ -30,7 +31,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-5-news-radar
+codex/milestone-6-strategy-signals
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -42,6 +43,7 @@ codex/milestone-2-market-data
 codex/milestone-3-market-quotes
 codex/milestone-4-watchlist-profile
 codex/milestone-5-news-radar
+codex/milestone-6-strategy-signals
 main
 ```
 
@@ -57,21 +59,18 @@ main
 最近提交：
 
 ```text
-9c43525 功能：证券画像接入新闻摘要
-61bfa88 功能：增加新闻公告雷达页
-0581cd1 功能：开放新闻公告 API
-2bd4040 功能：支持新闻公告 CSV 导入
-0d0df41 功能：增加新闻公告存储模型
-1073961 文档：保存新会话交接状态
-8988f6b 文档：更新 M5 后续行动
-63199a2 文档：规划里程碑 5 新闻公告雷达
+fd062c6 文档：收口里程碑 6 策略和信号
+a89c331 文档：更新 M6 信号摘要进度
+4fbd39d 功能：接入策略信号摘要
+9600603 文档：更新 M6 策略中心进度
+c95185e 功能：增加策略中心页面
 ```
 
 交接保存时工作区确认是干净状态：
 
 ```text
 git status --short --branch
-## codex/milestone-5-news-radar
+## codex/milestone-6-strategy-signals
 ```
 
 ## 已完成内容
@@ -174,6 +173,8 @@ M5 已完成：
 
 ```text
 新闻公告雷达分支：codex/milestone-5-news-radar
+已合入 main：eb4ccf3 合并：里程碑 5 新闻公告雷达
+版本标记：v0.6.0
 M5 实施计划：docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 第一切片已完成：新闻公告存储模型、迁移和唯一约束测试
 第二切片已完成：CSV 新闻公告导入、重复导入更新和重复证券关联去重
@@ -187,6 +188,38 @@ CSV 导入 CLI：python -m app.cli.news_import --input-file <csv>
 新闻公告详情 API：/api/v1/news/articles/{article_id}
 认证后新闻公告页面：/news
 证券详情页已接入关联新闻公告摘要
+```
+
+M6 已完成收口：
+
+```text
+策略和信号分支：codex/milestone-6-strategy-signals
+计划版本标记：v0.7.0
+M6 实施计划：docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
+第一切片已完成：策略、策略版本、因子定义、策略运行和信号存储模型
+Alembic migration：20260515_0006_strategy_signals.py
+已验证唯一约束：Strategy.code、同一策略下 StrategyVersion.version、FactorDefinition.code、同一策略版本/市场/证券/日期/signal_type 的 Signal
+功能提交：1020643 功能：增加策略和信号存储模型
+第二切片已完成：策略协议和 simple_momentum / mean_reversion 两个内置策略
+功能提交：e2e3bae 功能：增加内置策略引擎
+第三切片已完成：信号生成服务和 CLI
+CLI：python -m app.cli.strategy_run --strategy simple_momentum --market CN --symbol 600000.SS
+已验证：默认策略种子、固定 daily_bars 样本生成 active 信号、重复运行 upsert、过期信号置为 expired
+功能提交：240c946 功能：支持策略信号生成
+第四切片已完成：认证后策略和信号只读 API
+API：GET /api/v1/strategies、GET /api/v1/strategies/{strategy_id}/versions、GET /api/v1/signals、GET /api/v1/strategy-runs
+功能提交：a7a92c8 功能：开放策略和信号 API
+第五切片已完成：前端策略中心页面 /strategies
+前端策略中心支持：策略卡片、当前版本参数、信号列表、证券代码筛选、状态筛选、最近运行和空态
+功能提交：c95185e 功能：增加策略中心页面
+第六切片已完成：证券详情和驾驶舱接入信号摘要
+证券详情页支持：按当前市场和证券代码查询最近 5 条策略信号，展示策略代码、方向、状态、理由、日期和空态
+基础驾驶舱支持：登录后通过会话 token 拉取最新 active 信号，展示方向、证券、日期和理由；未登录时显示登录提示
+功能提交：4fbd39d 功能：接入策略信号摘要
+第七切片已完成：M6 文档收口、完整后端/前端验证和本地 /strategies 路由冒烟
+收口验证：API 84 tests passed、Ruff 通过、mypy 通过、Alembic 0006 -> 0005 -> 0006 通过、Web 39 tests passed、lint/typecheck/build 通过、/strategies HTTP 200
+当前建议下一步：将 M6 合入 `main` 并创建 `v0.7.0` 标记；如需进入新里程碑，从稳定基线创建 `codex/milestone-7-backtesting`
+最小闭环顺序已完成：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
@@ -408,17 +441,17 @@ git diff --check：通过
 
 ## 下一步建议
 
-M4 自选股和股票画像已完成最终收口。当前已进入 `codex/milestone-5-news-radar`，下一步按 M5 计划先实现新闻公告存储模型和迁移。
+M5 新闻公告雷达已合入 `main` 并以 `v0.6.0` 标记。当前已进入 `codex/milestone-6-strategy-signals`，M6 第一到第五切片已完成，策略中心页面 `/strategies` 已接入。下一步按 M6 计划在证券详情页和驾驶舱接入策略信号摘要。
 
-M5 测试重点：
+M6 测试重点：
 
 ```text
-新闻公告导入需要幂等
-URL、内容 hash、内容指纹去重不能误伤不同来源的独立记录
-证券代码映射要能按 market / symbol 过滤
-新闻公告 API 必须鉴权
-重要性排序和事件类型筛选要稳定
-前端展示字段保持中文
+策略版本必须保存参数快照，不能在信号生成后被隐式改写
+信号生成必须基于固定 daily_bars 样本可复现
+重复运行同一策略、同一证券和同一信号日期不能重复插入信号
+信号状态 active / expired / dismissed 要有明确测试
+策略和信号 API 必须鉴权
+前端信号方向、理由、状态和空态展示保持中文
 ```
 
 ## 注意事项

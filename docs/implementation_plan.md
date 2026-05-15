@@ -291,38 +291,41 @@ docker compose -f compose.dev.yml config
 
 ## 10. 里程碑 6：策略和信号
 
+状态：已在 `codex/milestone-6-strategy-signals` 分支完成并收口，包括策略和信号模型、内置策略引擎、信号生成服务和 CLI、认证后只读 API、前端策略中心、证券详情和驾驶舱信号摘要、完整验证和 `/strategies` 本地路由冒烟。详细实施计划和验证记录见 `docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md`。
+
 目标：定义版本化策略，并生成可解释信号。
 
 后端任务：
 
-- 创建 strategies、strategy_versions、signals。
-- 创建 factor_definitions。
-- 实现信号状态流转。
-- 实现趋势策略原型。
-- 实现价值反转策略原型。
-- 实现策略运行任务。
-- 保存信号解释字段。
+- 已创建 strategies、strategy_versions、strategy_runs、signals。
+- 已创建 factor_definitions。
+- 已验证策略 code、同策略版本号、因子 code、同策略版本/证券/日期/信号类型唯一约束。
+- 已实现信号过期状态流转。
+- 已实现趋势策略原型：`SimpleMomentumStrategy`。
+- 已实现均值反转策略原型：`MeanReversionStrategy`。
+- 已实现策略运行服务和 CLI：`python -m app.cli.strategy_run --strategy <code> --market <market> --symbol <symbol>`。
+- 已保存信号解释字段和 details JSON。
+- 已开放认证后只读 API：`GET /api/v1/strategies`、`GET /api/v1/strategies/{strategy_id}/versions`、`GET /api/v1/signals`、`GET /api/v1/strategy-runs`。
 
 前端任务：
 
-- 策略中心。
-- 策略版本详情。
-- 参数配置表单。
-- 信号列表。
-- 信号详情。
-- 驾驶舱信号块。
+- 已实现策略中心页面 `/strategies`。
+- 已展示策略版本参数快照。
+- 已实现信号列表、证券代码筛选、状态筛选和空态。
+- 已在证券详情页展示当前证券最近策略信号摘要和空态。
+- 已在基础驾驶舱展示最新生效策略信号块，登录后通过会话 token 拉取信号。
+- 参数编辑表单和独立信号详情页留到 M7/M8 与回测、组合流程合并设计。
 
 测试：
 
-- 策略版本不可变。
-- 参数校验。
-- 固定数据下信号可复现。
-- 信号过期。
-- 信号状态流转。
+- 已覆盖策略版本唯一约束、参数快照展示、固定数据下信号可复现、信号过期和信号状态流转。
+- 已覆盖策略和信号只读 API 的认证、筛选和运行记录查询。
+- 已覆盖前端策略中心、证券详情信号摘要、驾驶舱信号块和空态。
+- 已完成 Alembic `20260515_0006` 到 `20260515_0005` 的回滚和重新升级验证。
 
 完成标准：
 
-- 用户可以配置两个策略，并生成带理由的信号。
+- 用户可以运行两个内置策略，认证后查看带理由的信号，并在策略中心、证券详情和驾驶舱获得只读摘要。
 
 ## 11. 里程碑 7：回测系统
 

@@ -5,6 +5,7 @@ const apiMocks = vi.hoisted(() => ({
   fetchInstrument: vi.fn(),
   fetchInstrumentProfile: vi.fn(),
   fetchNewsArticles: vi.fn(),
+  fetchSignals: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
@@ -97,6 +98,26 @@ describe("证券详情", () => {
         instrument_links: [{ market: "CN", symbol: "600000.SS" }],
       },
     ]);
+    apiMocks.fetchSignals.mockResolvedValue([
+      {
+        id: "signal-1",
+        strategy_version_id: "version-1",
+        strategy_run_id: "run-1",
+        strategy_code: "simple_momentum",
+        strategy_version: "v1",
+        market: "CN",
+        symbol: "600000.SS",
+        signal_date: "2026-05-15",
+        signal_type: "strategy_signal",
+        direction: "buy",
+        confidence: "1.0000",
+        status: "active",
+        reason: "最近 3 个交易日收盘价涨幅超过 0.0300。",
+        expires_at: "2026-05-20T15:00:00Z",
+        details: { change_pct: "0.0500" },
+        created_at: "2026-05-15T09:30:00Z",
+      },
+    ]);
   });
 
   it("通过 profile API 展示最近日 K", async () => {
@@ -111,7 +132,7 @@ describe("证券详情", () => {
     });
 
     expect(screen.getByRole("heading", { name: "最近日 K" })).toBeTruthy();
-    expect(screen.getByText("2026-05-15")).toBeTruthy();
+    expect(screen.getAllByText("2026-05-15").length).toBeGreaterThan(0);
     expect(screen.getByText("收盘价：11.2000")).toBeTruthy();
     expect(screen.getByText("成交量：12345")).toBeTruthy();
   });
@@ -153,6 +174,33 @@ describe("证券详情", () => {
 
     await waitFor(() => {
       expect(screen.getByText("暂无关联新闻公告。")).toBeTruthy();
+    });
+  });
+
+  it("调用信号 API 并展示最近策略信号", async () => {
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchSignals).toHaveBeenCalledWith("access-token", {
+        market: "CN",
+        symbol: "600000.SS",
+        limit: 5,
+      });
+    });
+
+    expect(screen.getByRole("heading", { name: "策略信号" })).toBeTruthy();
+    expect(screen.getByText("simple_momentum")).toBeTruthy();
+    expect(screen.getByText("买入")).toBeTruthy();
+    expect(screen.getByText("最近 3 个交易日收盘价涨幅超过 0.0300。")).toBeTruthy();
+  });
+
+  it("没有策略信号时展示空态", async () => {
+    apiMocks.fetchSignals.mockResolvedValue([]);
+
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("暂无策略信号。")).toBeTruthy();
     });
   });
 });

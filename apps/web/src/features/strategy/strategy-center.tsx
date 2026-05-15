@@ -1,0 +1,283 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { StatusPill } from "@/components/ui/status-pill";
+import { fetchSignals, fetchStrategies, fetchStrategyRuns } from "@/lib/api-client";
+import type { SignalRead, StrategyRead, StrategyRunRead } from "@/types/strategy";
+
+type LoadState =
+  | { status: "loading"; error?: undefined }
+  | { status: "ready"; error?: undefined }
+  | { status: "error"; error: string };
+
+type StrategyCenterProps = {
+  accessToken: string | null;
+};
+
+type SignalFilters = {
+  symbol?: string;
+  status?: string;
+  limit: number;
+};
+
+const DEFAULT_SIGNAL_FILTERS: SignalFilters = {
+  limit: 50,
+};
+
+function optionalFilter(value: string) {
+  const trimmed = value.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+function directionText(direction: string) {
+  return direction === "buy" ? "买入" : direction === "sell" ? "卖出" : direction;
+}
+
+function statusText(status: string) {
+  const labels: Record<string, string> = {
+    active: "生效中",
+    dismissed: "已忽略",
+    expired: "已过期",
+  };
+  return labels[status] ?? status;
+}
+
+function formatPercent(value: string | number) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return "-";
+  }
+  return `${(parsed * 100).toFixed(2)}%`;
+}
+
+function formatDateTime(value: string | null) {
+  return value ? value.replace("T", " ").slice(0, 16) : "-";
+}
+
+function currentVersionLabel(strategy: StrategyRead) {
+  return strategy.current_version?.version ?? "未配置";
+}
+
+export function StrategyCenter({ accessToken }: StrategyCenterProps) {
+  const [strategies, setStrategies] = useState<StrategyRead[]>([]);
+  const [signals, setSignals] = useState<SignalRead[]>([]);
+  const [runs, setRuns] = useState<StrategyRunRead[]>([]);
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [symbol, setSymbol] = useState("");
+  const [signalStatus, setSignalStatus] = useState("");
+
+  async function loadSignals(filters: SignalFilters) {
+    if (!accessToken) {
+      return;
+    }
+
+    setState({ status: "loading" });
+    try {
+      const nextSignals = await fetchSignals(accessToken, filters);
+      setSignals(nextSignals);
+      setState({ status: "ready" });
+    } catch (error: unknown) {
+      setState({
+        status: "error",
+        error: error instanceof Error ? error.message : "策略信号加载失败。",
+      });
+    }
+  }
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadStrategyCenter() {
+      if (!accessToken) {
+        return;
+      }
+
+      setState({ status: "loading" });
+      try {
+        const [nextStrategies, nextSignals, nextRuns] = await Promise.all([
+          fetchStrategies(accessToken),
+          fetchSignals(accessToken, DEFAULT_SIGNAL_FILTERS),
+          fetchStrategyRuns(accessToken, { limit: 5 }),
+        ]);
+        if (mounted) {
+          setStrategies(nextStrategies);
+          setSignals(nextSignals);
+          setRuns(nextRuns);
+          setState({ status: "ready" });
+        }
+      } catch (error: unknown) {
+        if (mounted) {
+          setState({
+            status: "error",
+            error: error instanceof Error ? error.message : "策略中心加载失败。",
+          });
+        }
+      }
+    }
+
+    void loadStrategyCenter();
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void loadSignals({
+      symbol: optionalFilter(symbol),
+      status: optionalFilter(signalStatus),
+      limit: DEFAULT_SIGNAL_FILTERS.limit,
+    });
+  }
+
+  return (
+    <section className="space-y-6">
+      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <StatusPill tone="degraded">里程碑 6</StatusPill>
+            <h1 className="mt-4 text-3xl font-semibold text-foreground">策略中心</h1>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+              查看版本化策略、参数快照、最近策略运行和当前生效信号。当前阶段只提供研究信号，不生成订单草稿。
+            </p>
+          </div>
+          <div className="text-right text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">当前范围</p>
+            <p className="mt-1">simple_momentum / mean_reversion</p>
+            <p className="mt-1">认证后只读查询</p>
+          </div>
+        </div>
+      </div>
+
+      {state.status === "error" ? (
+        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
+          {state.error}
+        </div>
+      ) : null}
+
+      {state.status === "loading" ? (
+        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
+          正在加载策略中心...
+        </div>
+      ) : null}
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        {strategies.map((strategy) => (
+          <article className="rounded-lg border border-border bg-white p-5 shadow-sm" key={strategy.id}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">{strategy.name}</h2>
+                <p className="mt-1 text-sm text-primary">{strategy.code}</p>
+              </div>
+              <span className="rounded-md border border-border px-2.5 py-1 text-sm text-muted-foreground">
+                {strategy.is_active ? "启用" : "停用"}
+              </span>
+            </div>
+            {strategy.description ? (
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">{strategy.description}</p>
+            ) : null}
+            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+              <div>
+                <p className="text-muted-foreground">当前版本</p>
+                <p className="mt-1 font-medium text-foreground">{currentVersionLabel(strategy)}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">回看窗口</p>
+                <p className="mt-1 font-medium text-foreground">
+                  {String(strategy.current_version?.parameters.lookback ?? "-")}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">阈值</p>
+                <p className="mt-1 font-medium text-foreground">
+                  {String(strategy.current_version?.parameters.threshold ?? "-")}
+                </p>
+              </div>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <form
+        className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end"
+        onSubmit={handleSubmit}
+      >
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          证券代码
+          <Input
+            onChange={(event) => setSymbol(event.target.value)}
+            placeholder="例如：600000.SS"
+            value={symbol}
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          信号状态
+          <select
+            className="h-10 rounded-md border border-input bg-white px-3 text-sm text-foreground shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            onChange={(event) => setSignalStatus(event.target.value)}
+            value={signalStatus}
+          >
+            <option value="">全部</option>
+            <option value="active">生效中</option>
+            <option value="expired">已过期</option>
+            <option value="dismissed">已忽略</option>
+          </select>
+        </label>
+        <Button type="submit">筛选</Button>
+      </form>
+
+      <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+        <div className="border-b border-border p-5">
+          <h2 className="text-lg font-semibold text-foreground">策略信号</h2>
+        </div>
+        <div className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_1fr] gap-3 border-b border-border bg-muted/45 px-4 py-3 text-xs font-semibold text-muted-foreground max-lg:hidden">
+          <span>证券</span>
+          <span>方向</span>
+          <span>置信度</span>
+          <span>状态</span>
+          <span>日期</span>
+        </div>
+        {signals.map((signal) => (
+          <article className="border-b border-border px-4 py-4 last:border-b-0" key={signal.id}>
+            <div className="grid gap-2 text-sm lg:grid-cols-[1fr_0.8fr_0.8fr_0.8fr_1fr] lg:gap-3">
+              <span className="font-medium text-foreground">{signal.symbol}</span>
+              <span className="text-primary">{directionText(signal.direction)}</span>
+              <span className="text-muted-foreground">{formatPercent(signal.confidence)}</span>
+              <span className="text-muted-foreground">{statusText(signal.status)}</span>
+              <span className="text-muted-foreground">{signal.signal_date}</span>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{signal.reason}</p>
+          </article>
+        ))}
+        {state.status === "ready" && signals.length === 0 ? (
+          <p className="p-5 text-sm text-muted-foreground">暂无策略信号。</p>
+        ) : null}
+      </section>
+
+      <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-semibold text-foreground">最近运行</h2>
+        <div className="mt-4 space-y-3">
+          {runs.map((run) => (
+            <article className="rounded-md border border-border p-4" key={run.id}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-foreground">{run.strategy_code}</span>
+                <span className="text-sm text-muted-foreground">{run.status}</span>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {run.strategy_version} / {run.run_type} / {formatDateTime(run.started_at)}
+              </p>
+              {run.message ? <p className="mt-2 text-sm text-foreground">{run.message}</p> : null}
+            </article>
+          ))}
+          {state.status === "ready" && runs.length === 0 ? (
+            <p className="text-sm text-muted-foreground">暂无策略运行。</p>
+          ) : null}
+        </div>
+      </section>
+    </section>
+  );
+}

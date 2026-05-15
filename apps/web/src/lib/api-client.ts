@@ -24,6 +24,7 @@ import type {
   MarketSessionRead,
 } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
+import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
 import type {
   WatchlistCreate,
   WatchlistItemCreate,
@@ -388,6 +389,82 @@ export function fetchNewsArticles(
   }
   const query = params.toString();
   return getJson<NewsArticleRead[]>(`/api/v1/news/articles${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function fetchStrategies(accessToken: string | null | undefined): Promise<StrategyRead[]> {
+  return getJson<StrategyRead[]>("/api/v1/strategies", accessToken);
+}
+
+export function fetchStrategyVersions(
+  accessToken: string | null | undefined,
+  strategyId: string,
+): Promise<StrategyVersionRead[]> {
+  return getJson<StrategyVersionRead[]>(
+    `/api/v1/strategies/${encodeURIComponent(strategyId)}/versions`,
+    accessToken,
+  );
+}
+
+export function fetchSignals(
+  accessToken: string | null | undefined,
+  filters?: {
+    market?: string;
+    symbol?: string;
+    status?: string;
+    direction?: string;
+    strategyCode?: string;
+    limit?: number;
+    offset?: number;
+  },
+): Promise<SignalRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.market) {
+    params.set("market", filters.market);
+  }
+  if (filters?.symbol) {
+    params.set("symbol", filters.symbol);
+  }
+  if (filters?.status) {
+    params.set("status", filters.status);
+  }
+  if (filters?.direction) {
+    params.set("direction", filters.direction);
+  }
+  if (filters?.strategyCode) {
+    params.set("strategy_code", filters.strategyCode);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<SignalRead[]>(`/api/v1/signals${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function fetchStrategyRuns(
+  accessToken: string | null | undefined,
+  filters?: { status?: string; strategyCode?: string; limit?: number; offset?: number },
+): Promise<StrategyRunRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.status) {
+    params.set("status", filters.status);
+  }
+  if (filters?.strategyCode) {
+    params.set("strategy_code", filters.strategyCode);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<StrategyRunRead[]>(
+    `/api/v1/strategy-runs${query ? `?${query}` : ""}`,
+    accessToken,
+  );
 }
 
 export function createWatchlist(
