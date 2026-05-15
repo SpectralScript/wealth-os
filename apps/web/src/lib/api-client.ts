@@ -15,6 +15,12 @@ import type {
   UserRead,
 } from "@/types/auth";
 import type {
+  BacktestCreate,
+  BacktestEquityPointRead,
+  BacktestRunRead,
+  BacktestTradeRead,
+} from "@/types/backtest";
+import type {
   InstrumentListResponse,
   InstrumentProfileRead,
   InstrumentRead,
@@ -463,6 +469,64 @@ export function fetchStrategyRuns(
   const query = params.toString();
   return getJson<StrategyRunRead[]>(
     `/api/v1/strategy-runs${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchBacktests(
+  accessToken: string | null | undefined,
+  filters?: { strategyCode?: string; status?: string; limit?: number; offset?: number },
+): Promise<BacktestRunRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.strategyCode) {
+    params.set("strategy_code", filters.strategyCode);
+  }
+  if (filters?.status) {
+    params.set("status", filters.status);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<BacktestRunRead[]>(`/api/v1/backtests${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function createBacktest(
+  accessToken: string,
+  payload: BacktestCreate,
+): Promise<BacktestRunRead> {
+  return postJson<BacktestRunRead, BacktestCreate>("/api/v1/backtests", payload, accessToken);
+}
+
+export function fetchBacktestDetail(
+  accessToken: string | null | undefined,
+  backtestId: string,
+): Promise<BacktestRunRead> {
+  return getJson<BacktestRunRead>(
+    `/api/v1/backtests/${encodeURIComponent(backtestId)}`,
+    accessToken,
+  );
+}
+
+export function fetchBacktestEquity(
+  accessToken: string | null | undefined,
+  backtestId: string,
+): Promise<BacktestEquityPointRead[]> {
+  return getJson<BacktestEquityPointRead[]>(
+    `/api/v1/backtests/${encodeURIComponent(backtestId)}/equity`,
+    accessToken,
+  );
+}
+
+export function fetchBacktestTrades(
+  accessToken: string | null | undefined,
+  backtestId: string,
+): Promise<BacktestTradeRead[]> {
+  return getJson<BacktestTradeRead[]>(
+    `/api/v1/backtests/${encodeURIComponent(backtestId)}/trades`,
     accessToken,
   );
 }

@@ -246,7 +246,10 @@ CLI：python -m app.cli.backtest_run --strategy simple_momentum --market CN --sy
 第四切片已完成：认证后回测 API
 API：POST /api/v1/backtests、GET /api/v1/backtests、GET /api/v1/backtests/{backtest_id}、GET /api/v1/backtests/{backtest_id}/equity、GET /api/v1/backtests/{backtest_id}/trades、GET /api/v1/backtests/{backtest_id}/report
 已验证：未登录拒绝、创建回测、按 strategy_code/status/limit/offset 查询列表、详情配置快照和报告摘要、权益曲线、交易明细
-当前建议下一切片：前端回测中心
+第五切片已完成：前端回测中心页面 /backtests
+前端回测中心支持：回测创建表单、历史回测列表、指标摘要、权益曲线样本、交易明细和空态
+已验证：Web 43 tests passed、lint/typecheck/build 通过、/backtests HTTP 200
+当前建议下一切片：M7 文档和收口验证
 最小闭环顺序：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
 ```
 

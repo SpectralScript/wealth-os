@@ -319,15 +319,15 @@ git commit -m "功能：开放回测 API"
 
 ## 任务 5：前端回测中心
 
-- [ ] 写失败测试：回测中心展示历史回测名称、策略、状态、区间和最终权益。
-- [ ] 写失败测试：用户可提交策略代码、市场、证券、日期和初始资金创建回测。
-- [ ] 写失败测试：选中回测后展示指标、权益曲线样本和交易明细。
-- [ ] 写失败测试：无回测记录时展示“暂无回测记录。”。
-- [ ] 新增 `apps/web/src/types/backtest.ts`。
-- [ ] 在 `apps/web/src/lib/api-client.ts` 增加 `fetchBacktests`、`createBacktest`、`fetchBacktestDetail`、`fetchBacktestEquity`、`fetchBacktestTrades`。
-- [ ] 创建 `apps/web/src/features/backtest/backtest-center.tsx`。
-- [ ] 创建 `/backtests` 页面，并在主导航增加“回测”入口。
-- [ ] 运行：
+- [x] 写失败测试：回测中心展示历史回测名称、策略、状态、区间和最终权益。
+- [x] 写失败测试：用户可提交策略代码、市场、证券、日期和初始资金创建回测。
+- [x] 写失败测试：选中回测后展示指标、权益曲线样本和交易明细。
+- [x] 写失败测试：无回测记录时展示“暂无回测记录。”。
+- [x] 新增 `apps/web/src/types/backtest.ts`。
+- [x] 在 `apps/web/src/lib/api-client.ts` 增加 `fetchBacktests`、`createBacktest`、`fetchBacktestDetail`、`fetchBacktestEquity`、`fetchBacktestTrades`。
+- [x] 创建 `apps/web/src/features/backtest/backtest-center.tsx`。
+- [x] 创建 `/backtests` 页面，并在主导航增加“回测”入口。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/backtest/backtest-center.test.tsx
@@ -337,7 +337,18 @@ npm run typecheck --workspace web
 npm run build --workspace web
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+npm run test --workspace web -- src/features/backtest/backtest-center.test.tsx -> 4 passed
+npm run test --workspace web -> 43 passed
+npm run lint --workspace web -> passed
+npm run typecheck --workspace web -> passed
+npm run build --workspace web -> passed，包含 /backtests
+curl --noproxy '*' -I http://127.0.0.1:3000/backtests -> HTTP/1.1 200 OK
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/web/src/types/backtest.ts apps/web/src/lib/api-client.ts apps/web/src/features/backtest/backtest-center.tsx apps/web/src/features/backtest/backtest-center.test.tsx apps/web/src/app/(main)/backtests/page.tsx apps/web/src/components/layout/main-shell.tsx
