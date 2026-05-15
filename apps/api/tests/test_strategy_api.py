@@ -1,0 +1,201 @@
+from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import date, timedelta
+from decimal import Decimal
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.db.base import Base
+from app.db.session import get_db
+from app.main import app
+from app.models import DailyBarRecord, DataProviderRecord, Strategy
+from app.services.strategy_signals import run_strategy_version, seed_default_strategies
+
+
+@contextmanager
+def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], None, None]:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    testing_session_local = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
+
+    def override_get_db() -> Generator[Session]:
+        db = testing_session_local()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        yield TestClient(app), testing_session_local
+    finally:
+        app.dependency_overrides.clear()
+        Base.metadata.drop_all(engine)
+
+
+def register_user(client: TestClient, email: str) -> dict:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "password": "SecurePass123!",
+            "display_name": "长期投资者",
+        },
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+def auth_headers(tokens: dict) -> dict[str, str]:
+    return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+def seed_strategy_signal(session_local: sessionmaker[Session]) -> str:
+    with session_local() as db:
+        provider = DataProviderRecord(
+            code="strategy-api-fixture",
+            name="策略 API 测试数据",
+            provider_type="fixture",
+            config={},
+            is_active=True,
+        )
+        db.add(provider)
+        start_day = date(2026, 5, 11)
+        for index, close in enumerate(["10.00", "10.10", "10.20", "10.35", "10.60"]):
+            close_price = Decimal(close)
+            db.add(
+                DailyBarRecord(
+                    provider=provider,
+                    market="CN",
+                    symbol="600000.SS",
+                    trade_date=start_day + timedelta(days=index),
+                    open=close_price,
+                    high=close_price,
+                    low=close_price,
+                    close=close_price,
+                    volume=1_000 + index,
+                    amount=close_price * Decimal("1000"),
+                )
+            )
+        seed_default_strategies(db)
+        run_strategy_version(
+            db,
+            strategy_code="simple_momentum",
+            version="v1",
+            market="CN",
+            symbols=["600000.SS"],
+        )
+        db.commit()
+        strategy = db.scalar(select(Strategy).where(Strategy.code == "simple_momentum"))
+        assert strategy is not None
+        return strategy.id
+
+
+def test_signals_require_authentication() -> None:
+    with build_api_client() as (client, _):
+        response = client.get("/api/v1/signals")
+
+    assert response.status_code in {401, 403}
+
+
+def test_strategies_return_current_version_summary() -> None:
+    with build_api_client() as (client, session_local):
+        seed_strategy_signal(session_local)
+        tokens = register_user(client, "strategy-list@example.com")
+
+        response = client.get("/api/v1/strategies", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    simple_momentum = next(item for item in payload if item["code"] == "simple_momentum")
+    assert simple_momentum["name"] == "简单动量"
+    assert simple_momentum["is_active"] is True
+    assert simple_momentum["current_version"]["version"] == "v1"
+    assert simple_momentum["current_version"]["parameters"]["threshold"] == "0.03"
+
+
+def test_strategy_versions_return_parameter_snapshots() -> None:
+    with build_api_client() as (client, session_local):
+        strategy_id = seed_strategy_signal(session_local)
+        tokens = register_user(client, "strategy-version@example.com")
+
+        response = client.get(
+            f"/api/v1/strategies/{strategy_id}/versions",
+            headers=auth_headers(tokens),
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload == [
+        {
+            "id": payload[0]["id"],
+            "strategy_id": strategy_id,
+            "version": "v1",
+            "parameters": {"lookback": 3, "threshold": "0.03", "expires_days": 5},
+            "description": "默认参数快照。",
+            "is_active": True,
+            "created_at": payload[0]["created_at"],
+        }
+    ]
+
+
+def test_signals_support_filters_limit_and_offset() -> None:
+    with build_api_client() as (client, session_local):
+        seed_strategy_signal(session_local)
+        tokens = register_user(client, "strategy-signal@example.com")
+
+        response = client.get(
+            "/api/v1/signals",
+            headers=auth_headers(tokens),
+            params={
+                "market": "CN",
+                "symbol": "600000.SS",
+                "status": "active",
+                "direction": "buy",
+                "strategy_code": "simple_momentum",
+                "limit": 1,
+                "offset": 0,
+            },
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload) == 1
+    assert payload[0]["market"] == "CN"
+    assert payload[0]["symbol"] == "600000.SS"
+    assert payload[0]["status"] == "active"
+    assert payload[0]["direction"] == "buy"
+    assert payload[0]["strategy_code"] == "simple_momentum"
+    assert payload[0]["reason"]
+
+
+def test_strategy_runs_return_status_and_message() -> None:
+    with build_api_client() as (client, session_local):
+        seed_strategy_signal(session_local)
+        tokens = register_user(client, "strategy-run@example.com")
+
+        response = client.get(
+            "/api/v1/strategy-runs",
+            headers=auth_headers(tokens),
+            params={"strategy_code": "simple_momentum", "limit": 10, "offset": 0},
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload) == 1
+    assert payload[0]["strategy_code"] == "simple_momentum"
+    assert payload[0]["run_type"] == "manual"
+    assert payload[0]["status"] == "completed"
+    assert payload[0]["message"] == "created_or_updated_signals=1"
