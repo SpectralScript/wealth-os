@@ -23,6 +23,7 @@ import type {
   MarketRuleRead,
   MarketSessionRead,
 } from "@/types/market";
+import type { NewsArticleRead } from "@/types/news";
 import type {
   WatchlistCreate,
   WatchlistItemCreate,
@@ -353,6 +354,40 @@ export function fetchQualityResults(
 
 export function fetchWatchlists(accessToken: string): Promise<WatchlistRead[]> {
   return getJson<WatchlistRead[]>("/api/v1/watchlists", accessToken);
+}
+
+export function fetchNewsArticles(
+  accessToken: string | null | undefined,
+  filters?: {
+    market?: string;
+    symbol?: string;
+    eventType?: string;
+    importanceMin?: number;
+    limit?: number;
+    offset?: number;
+  },
+): Promise<NewsArticleRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.market) {
+    params.set("market", filters.market);
+  }
+  if (filters?.symbol) {
+    params.set("symbol", filters.symbol);
+  }
+  if (filters?.eventType) {
+    params.set("event_type", filters.eventType);
+  }
+  if (filters?.importanceMin !== undefined) {
+    params.set("importance_min", String(filters.importanceMin));
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<NewsArticleRead[]>(`/api/v1/news/articles${query ? `?${query}` : ""}`, accessToken);
 }
 
 export function createWatchlist(

@@ -13,6 +13,7 @@ const navItems = [
   { href: "/instruments", label: "证券" },
   { href: "/market-data", label: "行情" },
   { href: "/watchlists", label: "自选股" },
+  { href: "/news", label: "新闻" },
   { href: "/strategies", label: "策略" },
   { href: "/risk", label: "风控" },
   { href: "/reviews", label: "复盘" },

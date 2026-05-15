@@ -145,13 +145,13 @@ git commit -m "功能：开放新闻公告 API"
 
 ## 任务 4：前端新闻公告雷达页
 
-- [ ] 写失败测试：`NewsRadar` 展示新闻标题、来源、证券代码、事件类型、重要性和发布时间。
-- [ ] 写失败测试：用户可以按证券代码和事件类型筛选。
-- [ ] 写失败测试：API 返回空列表时展示“暂无新闻公告。”。
-- [ ] 新增 `apps/web/src/types/news.ts`。
-- [ ] 在 `apps/web/src/lib/api-client.ts` 增加 `fetchNewsArticles`。
-- [ ] 创建 `/news` 页面，并在主导航增加“新闻”入口。
-- [ ] 运行：
+- [x] 写失败测试：`NewsRadar` 展示新闻标题、来源、证券代码、事件类型、重要性和发布时间。
+- [x] 写失败测试：用户可以按证券代码和事件类型筛选。
+- [x] 写失败测试：API 返回空列表时展示“暂无新闻公告。”。
+- [x] 新增 `apps/web/src/types/news.ts`。
+- [x] 在 `apps/web/src/lib/api-client.ts` 增加 `fetchNewsArticles`。
+- [x] 创建 `/news` 页面，并在主导航增加“新闻”入口。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/news/news-radar.test.tsx
@@ -161,7 +161,7 @@ npm run typecheck --workspace web
 npm run build --workspace web
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/web/src/types/news.ts apps/web/src/lib/api-client.ts apps/web/src/features/news/news-radar.tsx apps/web/src/features/news/news-radar.test.tsx apps/web/src/app/(main)/news/page.tsx apps/web/src/components/layout/main-shell.tsx
