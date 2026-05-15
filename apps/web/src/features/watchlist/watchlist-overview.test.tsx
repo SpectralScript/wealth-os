@@ -6,6 +6,7 @@ const apiMocks = vi.hoisted(() => ({
   createWatchlist: vi.fn(),
   deleteWatchlistItem: vi.fn(),
   fetchWatchlists: vi.fn(),
+  updateWatchlistItem: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client", () => apiMocks);
@@ -154,5 +155,51 @@ describe("自选股概览", () => {
       );
     });
     expect(screen.queryByText("CN / 600000.SS")).toBeNull();
+  });
+
+  it("可以编辑自选股条目的备注、优先级和价格阈值", async () => {
+    apiMocks.updateWatchlistItem.mockResolvedValue({
+      ...watchlist.items[0],
+      note: "更新后的备注",
+      priority: 4,
+      target_price: "13.2500",
+      stop_loss_price: "9.7500",
+    });
+
+    render(<WatchlistOverview accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("CN / 600000.SS")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "编辑 CN / 600000.SS" }));
+    fireEvent.change(screen.getByLabelText("编辑备注"), {
+      target: { value: "更新后的备注" },
+    });
+    fireEvent.change(screen.getByLabelText("编辑优先级"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("编辑目标价"), {
+      target: { value: "13.2500" },
+    });
+    fireEvent.change(screen.getByLabelText("编辑止损价"), {
+      target: { value: "9.7500" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存 CN / 600000.SS" }));
+
+    await waitFor(() => {
+      expect(apiMocks.updateWatchlistItem).toHaveBeenCalledWith(
+        "access-token",
+        "watchlist-1",
+        "item-1",
+        {
+          note: "更新后的备注",
+          priority: 4,
+          target_price: "13.2500",
+          stop_loss_price: "9.7500",
+        },
+      );
+    });
+    expect(screen.getByText("更新后的备注")).toBeTruthy();
+    expect(screen.getByText("优先级 4")).toBeTruthy();
+    expect(screen.getByText("目标价：13.2500")).toBeTruthy();
   });
 });

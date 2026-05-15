@@ -18,6 +18,13 @@ class WatchlistItemCreate(BaseModel):
     stop_loss_price: Decimal | None = Field(default=None, description="可选的止损价。")
 
 
+class WatchlistItemUpdate(BaseModel):
+    note: str | None = Field(default=None, description="可选的用户备注。")
+    priority: int = Field(default=0, ge=0, le=10, description="用户自定义优先级。")
+    target_price: Decimal | None = Field(default=None, description="可选的目标价。")
+    stop_loss_price: Decimal | None = Field(default=None, description="可选的止损价。")
+
+
 class WatchlistItemRead(BaseModel):
     id: str
     market: str

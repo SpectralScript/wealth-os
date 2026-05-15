@@ -10,6 +10,7 @@ from app.schemas.watchlist import (
     WatchlistCreate,
     WatchlistItemCreate,
     WatchlistItemRead,
+    WatchlistItemUpdate,
     WatchlistRead,
 )
 from app.services.watchlist import (
@@ -17,7 +18,9 @@ from app.services.watchlist import (
     create_watchlist_item,
     delete_watchlist_item,
     get_watchlist,
+    get_watchlist_item,
     list_watchlists,
+    update_watchlist_item,
     watchlist_item_exists,
     watchlist_name_exists,
 )
@@ -85,6 +88,29 @@ def post_watchlist_item(
     db.commit()
     db.refresh(item)
     return item
+
+
+@router.patch(
+    "/{watchlist_id}/items/{item_id}",
+    response_model=WatchlistItemRead,
+    summary="更新自选股条目",
+    description="更新当前用户拥有的自选股条目的备注、优先级和价格阈值。",
+)
+def patch_watchlist_item(
+    watchlist_id: str,
+    item_id: str,
+    payload: WatchlistItemUpdate,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> WatchlistItem:
+    watchlist = require_watchlist(db, current_user.id, watchlist_id)
+    item = get_watchlist_item(db, watchlist, item_id)
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该自选股条目。")
+    updated = update_watchlist_item(db, item, payload)
+    db.commit()
+    db.refresh(updated)
+    return updated
 
 
 @router.delete(

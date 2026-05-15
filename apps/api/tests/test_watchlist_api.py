@@ -136,3 +136,66 @@ def test_delete_watchlist_item_removes_it_from_list_response() -> None:
     assert deleted.status_code == 204
     assert listed.status_code == 200
     assert listed.json()[0]["items"] == []
+
+
+def test_update_watchlist_item_changes_editable_fields() -> None:
+    with build_api_client() as client:
+        tokens = register_user(client, "update-item@example.com")
+        created = client.post(
+            "/api/v1/watchlists",
+            headers=auth_headers(tokens),
+            json={"name": "核心持仓"},
+        )
+        watchlist_id = created.json()["id"]
+        item = client.post(
+            f"/api/v1/watchlists/{watchlist_id}/items",
+            headers=auth_headers(tokens),
+            json={"market": "CN", "symbol": "600000.SS", "note": "旧备注"},
+        )
+        item_id = item.json()["id"]
+
+        updated = client.patch(
+            f"/api/v1/watchlists/{watchlist_id}/items/{item_id}",
+            headers=auth_headers(tokens),
+            json={
+                "note": "更新备注",
+                "priority": 3,
+                "target_price": "13.2500",
+                "stop_loss_price": "9.7500",
+            },
+        )
+        listed = client.get("/api/v1/watchlists", headers=auth_headers(tokens))
+
+    assert updated.status_code == 200
+    assert updated.json()["note"] == "更新备注"
+    assert updated.json()["priority"] == 3
+    assert updated.json()["target_price"] == "13.2500"
+    assert updated.json()["stop_loss_price"] == "9.7500"
+    assert listed.json()[0]["items"][0]["note"] == "更新备注"
+
+
+def test_update_watchlist_item_is_scoped_to_current_user() -> None:
+    with build_api_client() as client:
+        first_user = register_user(client, "update-owner@example.com")
+        second_user = register_user(client, "update-stranger@example.com")
+        created = client.post(
+            "/api/v1/watchlists",
+            headers=auth_headers(first_user),
+            json={"name": "核心持仓"},
+        )
+        watchlist_id = created.json()["id"]
+        item = client.post(
+            f"/api/v1/watchlists/{watchlist_id}/items",
+            headers=auth_headers(first_user),
+            json={"market": "CN", "symbol": "600000.SS"},
+        )
+        item_id = item.json()["id"]
+
+        updated = client.patch(
+            f"/api/v1/watchlists/{watchlist_id}/items/{item_id}",
+            headers=auth_headers(second_user),
+            json={"note": "越权编辑"},
+        )
+
+    assert updated.status_code == 404
+    assert updated.json()["detail"] == "未找到该自选股列表。"

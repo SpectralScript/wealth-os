@@ -194,6 +194,7 @@ GET /api/v1/market-data/quality-results
 GET /api/v1/watchlists
 POST /api/v1/watchlists
 POST /api/v1/watchlists/{watchlist_id}/items
+PATCH /api/v1/watchlists/{watchlist_id}/items/{item_id}
 DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
 ```
 
@@ -218,6 +219,19 @@ DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
   "stop_loss_price": "9.5000"
 }
 ```
+
+`PATCH /api/v1/watchlists/{watchlist_id}/items/{item_id}` 请求示例：
+
+```json
+{
+  "note": "更新后的备注",
+  "priority": 3,
+  "target_price": "13.2500",
+  "stop_loss_price": "9.7500"
+}
+```
+
+条目编辑只允许更新备注、优先级、目标价和止损价；`market` 和 `symbol` 不通过该端点修改。
 
 同一用户下自选股列表名称不能重复；同一列表内同一 `market` / `symbol` 不能重复。冲突时返回 409，并使用中文 `detail` 供前端展示。
 

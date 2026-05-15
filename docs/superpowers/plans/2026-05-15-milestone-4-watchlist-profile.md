@@ -26,7 +26,7 @@ codex/milestone-4-watchlist-profile
 - 已修改：`apps/api/app/models/__init__.py`，导出 M4 模型。
 - 已创建：`apps/api/alembic/versions/20260515_0004_watchlists.py`。
 - 已创建：`apps/api/app/schemas/watchlist.py`，定义请求和响应 schema。
-- 已创建：`apps/api/app/services/watchlist.py`，封装当前用户下的列表、添加、删除和画像查询。
+- 已创建：`apps/api/app/services/watchlist.py`，封装当前用户下的列表、添加、编辑、删除和画像查询。
 - 已创建：`apps/api/app/api/v1/watchlists.py`，提供认证 API。
 - 已修改：`apps/api/app/main.py`，注册 watchlists router 和 OpenAPI tag。
 - 已创建：`apps/api/tests/test_watchlist_models.py`。
@@ -36,9 +36,10 @@ codex/milestone-4-watchlist-profile
 
 - 已创建：`apps/web/src/types/watchlist.ts`。
 - 已修改：`apps/web/src/lib/api-client.ts`，包含自选股列表查询、创建、添加条目和删除条目 client。
+- 已修改：`apps/web/src/lib/api-client.ts`，包含自选股条目编辑 client。
 - 已修改：`apps/web/src/lib/api-client.ts`，包含证券画像 profile client。
-- 已创建：`apps/web/src/features/watchlist/watchlist-overview.tsx`，并已增强为支持创建列表、添加标的和移除标的。
-- 已创建：`apps/web/src/features/watchlist/watchlist-overview.test.tsx`，覆盖列表展示、空态、创建、添加和移除交互。
+- 已创建：`apps/web/src/features/watchlist/watchlist-overview.tsx`，并已增强为支持创建列表、添加标的、编辑标的和移除标的。
+- 已创建：`apps/web/src/features/watchlist/watchlist-overview.test.tsx`，覆盖列表展示、空态、创建、添加、编辑和移除交互。
 - 已修改：`apps/web/src/features/market/instrument-detail.tsx`，证券详情页接入 profile API 并展示最近日 K。
 - 已创建：`apps/web/src/features/market/instrument-detail.test.tsx`，覆盖有日 K 和无日 K 空态。
 - 已创建：`apps/web/src/app/(main)/watchlists/page.tsx`。
@@ -176,6 +177,48 @@ uv run ruff check .：全部检查通过
 uv run mypy app：39 个源文件检查通过
 uv run alembic upgrade head / downgrade 20260515_0003 / upgrade head：通过
 npm run test --workspace web：20 passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /watchlists
+git diff --check：通过
+```
+
+## 任务 8：自选股条目编辑
+
+- [x] 写失败测试：`PATCH /api/v1/watchlists/{watchlist_id}/items/{item_id}` 可以更新备注、优先级、目标价和止损价。
+- [x] 写失败测试：其他用户不能编辑不属于自己的自选股条目。
+- [x] 增加 `WatchlistItemUpdate` 后端 schema。
+- [x] 增加自选股条目查询和更新服务。
+- [x] 注册 PATCH 自选股条目 API。
+- [x] 写失败测试：前端可以打开编辑态、保存条目并更新本地展示。
+- [x] 增加 `updateWatchlistItem` 前端 API client。
+- [x] 在 `WatchlistOverview` 增加条目编辑态和保存/取消操作。
+- [x] 运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_watchlist_api.py -q
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+cd ../..
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+2026-05-15 切片验证已通过：
+
+```text
+uv run pytest tests/test_watchlist_api.py -q：6 passed
+uv run pytest -q：57 passed
+uv run ruff check .：全部检查通过
+uv run mypy app：39 个源文件检查通过
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx：6 passed
+npm run test --workspace web：26 passed
 npm run lint --workspace web：通过
 npm run typecheck --workspace web：通过
 npm run build --workspace web：通过，包含 /watchlists

@@ -160,6 +160,8 @@ M4 可选增强第一切片已完成：自选股页面支持创建列表、添�
 前端自选股增删交互测试已补充，详见 M4 实施计划任务 6
 M4 可选增强第二切片已完成：证券详情页接入 profile API 并展示最近日 K
 前端证券详情画像日 K 测试已补充，详见 M4 实施计划任务 7
+M4 可选增强第三切片已完成：自选股条目支持编辑备注、优先级、目标价和止损价
+后端 PATCH API 和前端编辑交互测试已补充，详见 M4 实施计划任务 8
 ```
 
 ## 中文化边界约定
@@ -307,16 +309,50 @@ web build：通过，包含 /instruments/[marketCode]/[symbol]
 git diff --check：通过
 ```
 
+## 当前开发进度
+
+2026-05-15 自选股条目编辑切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_watchlist_api.py -q
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+cd ../..
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+结果：
+
+```text
+watchlist API：6 passed
+API pytest：57 passed
+API ruff：全部检查通过
+API mypy：39 个源文件检查通过
+watchlist-overview.test.tsx：6 passed
+web vitest：26 passed
+web lint：通过
+web typecheck：通过
+web build：通过，包含 /watchlists
+git diff --check：通过
+```
+
 ## 下一步建议
 
-M4 自选股和股票画像已完成最小闭环，并已补充自选股页面的创建、添加和移除交互；证券详情页已接入 profile API 展示最近日 K。
+M4 自选股和股票画像已完成最小闭环，并已补充自选股页面的创建、添加、编辑和移除交互；证券详情页已接入 profile API 展示最近日 K。
 
 优先顺序：
 
 1. M4 可选增强
 
 ```text
-继续增强自选股编辑能力，或准备 M4 收口验证和提交。
+准备 M4 收口验证和提交，或补移动端画像页冒烟。
 ```
 
 2. 下一里程碑
@@ -331,6 +367,7 @@ M4 自选股和股票画像已完成最小闭环，并已补充自选股页面�
 同一用户下自选股列表名称唯一
 同一自选股列表内同一 market / symbol 不能重复
 自选股 API 必须鉴权并按当前用户隔离
+自选股条目编辑只能修改备注、优先级和价格阈值
 股票画像缺少行情时返回可展示空态，而不是 500
 前端展示字段保持中文
 ```

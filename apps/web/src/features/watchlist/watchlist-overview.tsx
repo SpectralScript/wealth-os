@@ -11,8 +11,9 @@ import {
   createWatchlist,
   deleteWatchlistItem,
   fetchWatchlists,
+  updateWatchlistItem,
 } from "@/lib/api-client";
-import type { WatchlistItemCreate, WatchlistRead } from "@/types/watchlist";
+import type { WatchlistItemCreate, WatchlistItemRead, WatchlistItemUpdate, WatchlistRead } from "@/types/watchlist";
 
 type LoadState =
   | { status: "loading"; error?: undefined }
@@ -52,6 +53,8 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
   const [watchlistName, setWatchlistName] = useState("");
   const [watchlistDescription, setWatchlistDescription] = useState("");
   const [itemForms, setItemForms] = useState<Record<string, ItemFormState>>({});
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<ItemFormState>(emptyItemForm);
   const [isMutating, setIsMutating] = useState(false);
   const [mutationMessage, setMutationMessage] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
@@ -128,6 +131,33 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
     }));
   }
 
+  function startEditingItem(item: WatchlistItemRead) {
+    setEditingItemId(item.id);
+    setEditForm({
+      market: item.market,
+      symbol: item.symbol,
+      note: item.note ?? "",
+      priority: String(item.priority),
+      targetPrice: item.target_price ?? "",
+      stopLossPrice: item.stop_loss_price ?? "",
+    });
+  }
+
+  function patchWatchlistItemInState(watchlistId: string, updatedItem: WatchlistItemRead) {
+    setWatchlists((current) =>
+      current.map((watchlist) =>
+        watchlist.id === watchlistId
+          ? {
+              ...watchlist,
+              items: watchlist.items.map((item) =>
+                item.id === updatedItem.id ? updatedItem : item,
+              ),
+            }
+          : watchlist,
+      ),
+    );
+  }
+
   async function handleAddItem(event: FormEvent<HTMLFormElement>, watchlistId: string) {
     event.preventDefault();
     if (!accessToken) {
@@ -194,6 +224,35 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
       setMutationMessage("自选股标的已移除。");
     } catch (error: unknown) {
       setMutationError(error instanceof Error ? error.message : "自选股标的移除失败。");
+    } finally {
+      setIsMutating(false);
+    }
+  }
+
+  async function handleUpdateItem(event: FormEvent<HTMLFormElement>, watchlistId: string) {
+    event.preventDefault();
+    if (!accessToken || !editingItemId) {
+      return;
+    }
+
+    const payload: WatchlistItemUpdate = {
+      note: optionalText(editForm.note),
+      priority: Number(editForm.priority || 0),
+      target_price: optionalText(editForm.targetPrice),
+      stop_loss_price: optionalText(editForm.stopLossPrice),
+    };
+
+    setIsMutating(true);
+    setMutationError(null);
+    setMutationMessage(null);
+    try {
+      const updated = await updateWatchlistItem(accessToken, watchlistId, editingItemId, payload);
+      patchWatchlistItemInState(watchlistId, updated);
+      setEditingItemId(null);
+      setEditForm(emptyItemForm);
+      setMutationMessage("自选股标的已更新。");
+    } catch (error: unknown) {
+      setMutationError(error instanceof Error ? error.message : "自选股标的更新失败。");
     } finally {
       setIsMutating(false);
     }
@@ -287,45 +346,131 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
                 </span>
               </div>
 
-              {watchlist.items.map((item) => (
-                <article
-                  className="grid gap-3 border-b border-border px-5 py-4 text-sm last:border-b-0 lg:grid-cols-[1fr_1.2fr_0.8fr_auto] lg:items-center"
-                  key={item.id}
-                >
-                  <div>
-                    <p className="font-medium text-foreground">
-                      {item.market} / {item.symbol}
-                    </p>
-                    {item.note ? (
-                      <p className="mt-1 text-muted-foreground">{item.note}</p>
-                    ) : null}
-                  </div>
-                  <div className="text-muted-foreground">
-                    <p>目标价：{item.target_price ?? "-"}</p>
-                    <p className="mt-1">止损价：{item.stop_loss_price ?? "-"}</p>
-                  </div>
-                  <div className="text-muted-foreground">优先级 {item.priority}</div>
-                  <div className="flex flex-wrap gap-2">
-                    <Link
-                      className="inline-flex h-10 items-center justify-center rounded-md border border-border px-3 font-medium text-primary hover:bg-muted"
-                      href={`/instruments/${encodeURIComponent(item.market)}/${encodeURIComponent(
-                        item.symbol,
-                      )}`}
-                    >
-                      查看画像
-                    </Link>
-                    <Button
-                      aria-label={`移除 ${item.market} / ${item.symbol}`}
-                      disabled={isMutating}
-                      onClick={() => void handleDeleteItem(watchlist.id, item.id)}
-                      type="button"
-                      variant="outline"
-                    >
-                      移除
-                    </Button>
-                  </div>
-                </article>
-              ))}
+              {watchlist.items.map((item) =>
+                editingItemId === item.id ? (
+                  <form
+                    className="grid gap-3 border-b border-border bg-muted/20 px-5 py-4 text-sm last:border-b-0 lg:grid-cols-[1fr_0.8fr_0.8fr_0.8fr_auto] lg:items-end"
+                    key={item.id}
+                    onSubmit={(event) => void handleUpdateItem(event, watchlist.id)}
+                  >
+                    <div>
+                      <p className="font-medium text-foreground">
+                        {item.market} / {item.symbol}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">证券代码不可在此处修改</p>
+                    </div>
+                    <label className="flex flex-col gap-2 font-medium text-foreground">
+                      编辑备注
+                      <Input
+                        onChange={(event) =>
+                          setEditForm((current) => ({ ...current, note: event.target.value }))
+                        }
+                        value={editForm.note}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-2 font-medium text-foreground">
+                      编辑优先级
+                      <Input
+                        max={10}
+                        min={0}
+                        onChange={(event) =>
+                          setEditForm((current) => ({ ...current, priority: event.target.value }))
+                        }
+                        type="number"
+                        value={editForm.priority}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-2 font-medium text-foreground">
+                      编辑目标价
+                      <Input
+                        onChange={(event) =>
+                          setEditForm((current) => ({
+                            ...current,
+                            targetPrice: event.target.value,
+                          }))
+                        }
+                        value={editForm.targetPrice}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-2 font-medium text-foreground">
+                      编辑止损价
+                      <Input
+                        onChange={(event) =>
+                          setEditForm((current) => ({
+                            ...current,
+                            stopLossPrice: event.target.value,
+                          }))
+                        }
+                        value={editForm.stopLossPrice}
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        aria-label={`保存 ${item.market} / ${item.symbol}`}
+                        disabled={isMutating}
+                      >
+                        保存
+                      </Button>
+                      <Button
+                        aria-label={`取消编辑 ${item.market} / ${item.symbol}`}
+                        disabled={isMutating}
+                        onClick={() => setEditingItemId(null)}
+                        type="button"
+                        variant="outline"
+                      >
+                        取消
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <article
+                    className="grid gap-3 border-b border-border px-5 py-4 text-sm last:border-b-0 lg:grid-cols-[1fr_1.2fr_0.8fr_auto] lg:items-center"
+                    key={item.id}
+                  >
+                    <div>
+                      <p className="font-medium text-foreground">
+                        {item.market} / {item.symbol}
+                      </p>
+                      {item.note ? (
+                        <p className="mt-1 text-muted-foreground">{item.note}</p>
+                      ) : null}
+                    </div>
+                    <div className="text-muted-foreground">
+                      <p>目标价：{item.target_price ?? "-"}</p>
+                      <p className="mt-1">止损价：{item.stop_loss_price ?? "-"}</p>
+                    </div>
+                    <div className="text-muted-foreground">优先级 {item.priority}</div>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        className="inline-flex h-10 items-center justify-center rounded-md border border-border px-3 font-medium text-primary hover:bg-muted"
+                        href={`/instruments/${encodeURIComponent(item.market)}/${encodeURIComponent(
+                          item.symbol,
+                        )}`}
+                      >
+                        查看画像
+                      </Link>
+                      <Button
+                        aria-label={`编辑 ${item.market} / ${item.symbol}`}
+                        disabled={isMutating}
+                        onClick={() => startEditingItem(item)}
+                        type="button"
+                        variant="outline"
+                      >
+                        编辑
+                      </Button>
+                      <Button
+                        aria-label={`移除 ${item.market} / ${item.symbol}`}
+                        disabled={isMutating}
+                        onClick={() => void handleDeleteItem(watchlist.id, item.id)}
+                        type="button"
+                        variant="outline"
+                      >
+                        移除
+                      </Button>
+                    </div>
+                  </article>
+                ),
+              )}
 
               {state.status === "ready" && watchlist.items.length === 0 ? (
                 <p className="p-5 text-sm text-muted-foreground">该列表暂无标的。</p>

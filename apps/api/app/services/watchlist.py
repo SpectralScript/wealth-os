@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Watchlist, WatchlistItem
-from app.schemas.watchlist import WatchlistCreate, WatchlistItemCreate
+from app.schemas.watchlist import WatchlistCreate, WatchlistItemCreate, WatchlistItemUpdate
 
 
 def list_watchlists(db: Session, user_id: str) -> list[Watchlist]:
@@ -97,3 +97,30 @@ def delete_watchlist_item(
     db.delete(item)
     db.flush()
     return True
+
+
+def get_watchlist_item(
+    db: Session,
+    watchlist: Watchlist,
+    item_id: str,
+) -> WatchlistItem | None:
+    return db.scalar(
+        select(WatchlistItem).where(
+            WatchlistItem.id == item_id,
+            WatchlistItem.watchlist_id == watchlist.id,
+        )
+    )
+
+
+def update_watchlist_item(
+    db: Session,
+    item: WatchlistItem,
+    payload: WatchlistItemUpdate,
+) -> WatchlistItem:
+    item.note = payload.note
+    item.priority = payload.priority
+    item.target_price = payload.target_price
+    item.stop_loss_price = payload.stop_loss_price
+    db.flush()
+    db.refresh(item)
+    return item

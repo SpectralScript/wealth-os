@@ -23,7 +23,13 @@ import type {
   MarketRuleRead,
   MarketSessionRead,
 } from "@/types/market";
-import type { WatchlistCreate, WatchlistItemCreate, WatchlistItemRead, WatchlistRead } from "@/types/watchlist";
+import type {
+  WatchlistCreate,
+  WatchlistItemCreate,
+  WatchlistItemRead,
+  WatchlistItemUpdate,
+  WatchlistRead,
+} from "@/types/watchlist";
 
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
@@ -87,6 +93,27 @@ async function postJson<TResponse, TBody>(
 ): Promise<TResponse> {
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json() as Promise<TResponse>;
+}
+
+async function patchJson<TResponse, TBody>(
+  path: string,
+  body: TBody,
+  accessToken?: string,
+): Promise<TResponse> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    method: "PATCH",
     headers: {
       "Content-Type": "application/json",
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -342,6 +369,19 @@ export function addWatchlistItem(
 ): Promise<WatchlistItemRead> {
   return postJson<WatchlistItemRead, WatchlistItemCreate>(
     `/api/v1/watchlists/${encodeURIComponent(watchlistId)}/items`,
+    payload,
+    accessToken,
+  );
+}
+
+export function updateWatchlistItem(
+  accessToken: string,
+  watchlistId: string,
+  itemId: string,
+  payload: WatchlistItemUpdate,
+): Promise<WatchlistItemRead> {
+  return patchJson<WatchlistItemRead, WatchlistItemUpdate>(
+    `/api/v1/watchlists/${encodeURIComponent(watchlistId)}/items/${encodeURIComponent(itemId)}`,
     payload,
     accessToken,
   );
