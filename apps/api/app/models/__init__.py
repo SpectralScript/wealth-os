@@ -13,6 +13,7 @@ from app.models.market_data import (
     DataQualityResult,
     IngestionJob,
 )
+from app.models.watchlist import Watchlist, WatchlistItem
 
 __all__ = [
     "AuditLog",
@@ -30,4 +31,6 @@ __all__ = [
     "Role",
     "User",
     "UserRole",
+    "Watchlist",
+    "WatchlistItem",
 ]

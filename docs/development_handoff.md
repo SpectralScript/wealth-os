@@ -149,7 +149,8 @@ M4 已启动：
 ```text
 自选股和股票画像分支：codex/milestone-4-watchlist-profile
 M4 实施计划：docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
-第一切片目标：watchlists / watchlist_items 模型、迁移和基础约束测试
+第一切片已完成：watchlists / watchlist_items 模型、迁移和基础约束测试
+Alembic migration：20260515_0004_watchlists.py
 ```
 
 ## 中文化边界约定
@@ -228,6 +229,7 @@ M3 DataProvider pytest：2 passed
 M3 market data import pytest：6 passed
 M3 market data API pytest：3 passed
 M3 targeted pytest：11 passed
+M4 watchlist model pytest：2 passed
 Web vitest：18 passed
 ```
 
@@ -248,7 +250,7 @@ M3 收口后进入 M4：自选股和股票画像。
 2. M4 第一切片：自选股最小闭环
 
 ```text
-优先实现 watchlists / watchlist_items 模型、迁移、基础 API 和最小前端列表。
+下一步实现 watchlists / watchlist_items 认证 API，然后补最小前端列表。
 股票画像聚合可先读取 M2 证券主数据和 M3 日 K 样本，不急于接入复杂信号。
 ```
 

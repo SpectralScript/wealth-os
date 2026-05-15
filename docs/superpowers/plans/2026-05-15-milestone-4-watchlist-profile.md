@@ -49,12 +49,12 @@ codex/milestone-4-watchlist-profile
 
 ## 任务 1：自选股存储模型
 
-- [ ] 写失败测试：同一用户下 `Watchlist.name` 不能重复，不同用户可使用相同名称。
-- [ ] 写失败测试：同一列表内同一 `market` / `symbol` 不能重复。
-- [ ] 创建 `Watchlist` 和 `WatchlistItem` 模型。
-- [ ] 导出模型到 `apps/api/app/models/__init__.py`。
-- [ ] 创建 Alembic 迁移 `20260515_0004_watchlists.py`。
-- [ ] 运行：
+- [x] 写失败测试：同一用户下 `Watchlist.name` 不能重复，不同用户可使用相同名称。
+- [x] 写失败测试：同一列表内同一 `market` / `symbol` 不能重复。
+- [x] 创建 `Watchlist` 和 `WatchlistItem` 模型。
+- [x] 导出模型到 `apps/api/app/models/__init__.py`。
+- [x] 创建 Alembic 迁移 `20260515_0004_watchlists.py`。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -64,7 +64,7 @@ uv run alembic downgrade 20260515_0003
 uv run alembic upgrade head
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git commit -m "feat: add watchlist storage models"

@@ -1,10 +1,14 @@
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.watchlist import Watchlist
 
 
 def new_id() -> str:
@@ -50,6 +54,7 @@ class User(Base):
         lazy="selectin",
     )
     sessions: Mapped[list["LoginSession"]] = relationship(back_populates="user")
+    watchlists: Mapped[list["Watchlist"]] = relationship(back_populates="user")
 
 
 class Role(Base):
