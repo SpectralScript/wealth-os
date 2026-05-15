@@ -272,15 +272,15 @@ git commit -m "功能：支持回测运行服务"
 
 ## 任务 4：回测 API
 
-- [ ] 写失败测试：未登录访问 `/api/v1/backtests` 返回 401 或 403。
-- [ ] 写失败测试：`POST /api/v1/backtests` 使用策略代码、市场、证券、日期和初始资金创建回测。
-- [ ] 写失败测试：`GET /api/v1/backtests` 返回回测运行列表，支持 `strategy_code`、`status`、`limit`、`offset`。
-- [ ] 写失败测试：`GET /api/v1/backtests/{backtest_id}` 返回配置快照和报告摘要。
-- [ ] 写失败测试：`GET /api/v1/backtests/{backtest_id}/equity` 返回权益曲线。
-- [ ] 写失败测试：`GET /api/v1/backtests/{backtest_id}/trades` 返回交易明细。
-- [ ] 创建 `apps/api/app/schemas/backtest.py`。
-- [ ] 创建并注册 `apps/api/app/api/v1/backtests.py`。
-- [ ] 在 `docs/api.md` 记录：
+- [x] 写失败测试：未登录访问 `/api/v1/backtests` 返回 401 或 403。
+- [x] 写失败测试：`POST /api/v1/backtests` 使用策略代码、市场、证券、日期和初始资金创建回测。
+- [x] 写失败测试：`GET /api/v1/backtests` 返回回测运行列表，支持 `strategy_code`、`status`、`limit`、`offset`。
+- [x] 写失败测试：`GET /api/v1/backtests/{backtest_id}` 返回配置快照和报告摘要。
+- [x] 写失败测试：`GET /api/v1/backtests/{backtest_id}/equity` 返回权益曲线。
+- [x] 写失败测试：`GET /api/v1/backtests/{backtest_id}/trades` 返回交易明细。
+- [x] 创建 `apps/api/app/schemas/backtest.py`。
+- [x] 创建并注册 `apps/api/app/api/v1/backtests.py`。
+- [x] 在 `docs/api.md` 记录：
 
 ```text
 POST /api/v1/backtests
@@ -291,7 +291,7 @@ GET /api/v1/backtests/{backtest_id}/trades
 GET /api/v1/backtests/{backtest_id}/report
 ```
 
-- [ ] 运行：
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -301,7 +301,16 @@ uv run ruff check .
 uv run mypy app
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+uv run pytest tests/test_backtest_api.py -q -> 6 passed
+uv run pytest -q -> passed
+uv run ruff check . -> passed
+uv run mypy app -> passed
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/api/app/api/v1/backtests.py apps/api/app/schemas/backtest.py apps/api/app/main.py apps/api/tests/test_backtest_api.py docs/api.md

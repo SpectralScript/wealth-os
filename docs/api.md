@@ -36,6 +36,12 @@ GET /api/v1/strategies
 GET /api/v1/strategies/{strategy_id}/versions
 GET /api/v1/signals
 GET /api/v1/strategy-runs
+POST /api/v1/backtests
+GET /api/v1/backtests
+GET /api/v1/backtests/{backtest_id}
+GET /api/v1/backtests/{backtest_id}/equity
+GET /api/v1/backtests/{backtest_id}/trades
+GET /api/v1/backtests/{backtest_id}/report
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -274,6 +280,50 @@ GET /api/v1/strategy-runs
 
 信号响应包含 `strategy_code`、`strategy_version`、`signal_type`、`direction`、`confidence`、`status`、`reason`、`expires_at` 和 `details`。前端直接展示给用户的方向、状态和原因应转成中文文案；接口字段名和枚举值保持英文契约。
 
+## 回测
+
+回测端点均要求 `Authorization: Bearer <access_token>`。M7 第一版使用已持久化策略信号、日 K、市场规则、费用模型和滑点模型生成研究回测，不生成订单草稿，不接真实交易。
+
+```text
+POST /api/v1/backtests
+GET /api/v1/backtests
+GET /api/v1/backtests/{backtest_id}
+GET /api/v1/backtests/{backtest_id}/equity
+GET /api/v1/backtests/{backtest_id}/trades
+GET /api/v1/backtests/{backtest_id}/report
+```
+
+`POST /api/v1/backtests` 请求示例：
+
+```json
+{
+  "strategy_code": "simple_momentum",
+  "version": "v1",
+  "market": "CN",
+  "symbols": ["600000.SS"],
+  "start_date": "2026-05-11",
+  "end_date": "2026-05-15",
+  "initial_cash": "100000.00",
+  "fee_model": {
+    "commission_bps": "2.5",
+    "min_fee": "5.00"
+  },
+  "slippage_model": {
+    "slippage_bps": "5.0"
+  }
+}
+```
+
+查询参数：
+
+- `GET /api/v1/backtests` 支持 `strategy_code`、`status`、`limit` 和 `offset`。
+- `GET /api/v1/backtests/{backtest_id}` 返回配置快照、状态和报告摘要。
+- `GET /api/v1/backtests/{backtest_id}/equity` 返回逐日权益曲线和持仓快照。
+- `GET /api/v1/backtests/{backtest_id}/trades` 返回模拟成交明细。
+- `GET /api/v1/backtests/{backtest_id}/report` 返回指标报告。
+
+回测运行响应包含 `strategy_code`、`strategy_version`、`universe`、`parameters`、`fee_model`、`slippage_model`、`rule_snapshot` 和 `report`。`report.metrics` 第一版包含 `total_return`、`annualized_return`、`max_drawdown`、`trade_count`、`win_rate` 和 `final_equity`。
+
 ## 后续 API 方向
 
-后续里程碑会继续加入回测、组合、风控和订单 API。
+后续里程碑会继续加入组合、风控和订单 API。
