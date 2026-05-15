@@ -170,10 +170,10 @@ git commit -m "功能：增加新闻公告雷达页"
 
 ## 任务 5：证券详情页接入新闻摘要
 
-- [ ] 写失败测试：证券详情页调用 `fetchNewsArticles({ market, symbol, limit: 5 })` 并展示关联新闻摘要。
-- [ ] 写失败测试：关联新闻为空时展示“暂无关联新闻公告。”。
-- [ ] 在 `InstrumentDetail` 增加新闻公告区块，保持现有主数据和日 K 展示不回退。
-- [ ] 运行：
+- [x] 写失败测试：证券详情页调用 `fetchNewsArticles({ market, symbol, limit: 5 })` 并展示关联新闻摘要。
+- [x] 写失败测试：关联新闻为空时展示“暂无关联新闻公告。”。
+- [x] 在 `InstrumentDetail` 增加新闻公告区块，保持现有主数据和日 K 展示不回退。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
@@ -184,7 +184,7 @@ npm run build --workspace web
 git diff --check
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/web/src/features/market/instrument-detail.tsx apps/web/src/features/market/instrument-detail.test.tsx apps/web/src/lib/api-client.ts

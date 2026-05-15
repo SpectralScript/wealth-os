@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const apiMocks = vi.hoisted(() => ({
   fetchInstrument: vi.fn(),
   fetchInstrumentProfile: vi.fn(),
+  fetchNewsArticles: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
@@ -68,6 +69,34 @@ describe("证券详情", () => {
         },
       ],
     });
+    apiMocks.fetchNewsArticles.mockResolvedValue([
+      {
+        id: "article-1",
+        title: "浦发银行发布年度报告",
+        summary: "年度报告显示资产质量保持稳定。",
+        published_at: "2026-05-15T09:30:00Z",
+        canonical_url: "https://example.test/notices/001",
+        content_hash: "hash-notice-001",
+        event_type: "earnings",
+        importance: 4,
+        source: {
+          id: "source-1",
+          code: "exchange_notice",
+          name: "exchange_notice",
+          source_type: "csv",
+        },
+        source_document: {
+          id: "document-1",
+          external_id: "notice-001",
+          title: "浦发银行发布年度报告",
+          published_at: "2026-05-15T09:30:00Z",
+          canonical_url: "https://example.test/notices/001",
+          content_hash: "hash-notice-001",
+          document_url: "https://example.test/notices/001.pdf",
+        },
+        instrument_links: [{ market: "CN", symbol: "600000.SS" }],
+      },
+    ]);
   });
 
   it("通过 profile API 展示最近日 K", async () => {
@@ -97,6 +126,33 @@ describe("证券详情", () => {
 
     await waitFor(() => {
       expect(screen.getByText("暂无日 K 数据。")).toBeTruthy();
+    });
+  });
+
+  it("展示关联新闻公告摘要", async () => {
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchNewsArticles).toHaveBeenCalledWith("access-token", {
+        market: "CN",
+        symbol: "600000.SS",
+        limit: 5,
+      });
+    });
+
+    expect(screen.getByRole("heading", { name: "关联新闻公告" })).toBeTruthy();
+    expect(screen.getByText("浦发银行发布年度报告")).toBeTruthy();
+    expect(screen.getByText("年度报告显示资产质量保持稳定。")).toBeTruthy();
+    expect(screen.getByText("earnings")).toBeTruthy();
+  });
+
+  it("没有关联新闻公告时展示空态", async () => {
+    apiMocks.fetchNewsArticles.mockResolvedValue([]);
+
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("暂无关联新闻公告。")).toBeTruthy();
     });
   });
 });

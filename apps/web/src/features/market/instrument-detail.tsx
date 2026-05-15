@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { StatusPill } from "@/components/ui/status-pill";
-import { fetchInstrumentProfile } from "@/lib/api-client";
+import { fetchInstrumentProfile, fetchNewsArticles } from "@/lib/api-client";
 import type { DailyBarRead } from "@/types/market-data";
 import type { InstrumentRead } from "@/types/market";
+import type { NewsArticleRead } from "@/types/news";
 
 type LoadState =
   | { status: "loading"; error?: undefined }
@@ -29,6 +30,7 @@ const fieldLabels = {
 export function InstrumentDetail({ accessToken, marketCode, symbol }: InstrumentDetailProps) {
   const [instrument, setInstrument] = useState<InstrumentRead | null>(null);
   const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
+  const [newsArticles, setNewsArticles] = useState<NewsArticleRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
@@ -41,10 +43,14 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
       setState({ status: "loading" });
       try {
-        const profile = await fetchInstrumentProfile(accessToken, marketCode, symbol);
+        const [profile, nextNewsArticles] = await Promise.all([
+          fetchInstrumentProfile(accessToken, marketCode, symbol),
+          fetchNewsArticles(accessToken, { market: marketCode, symbol, limit: 5 }),
+        ]);
         if (mounted) {
           setInstrument(profile.instrument);
           setDailyBars(profile.daily_bars);
+          setNewsArticles(nextNewsArticles);
           setState({ status: "ready" });
         }
       } catch (error: unknown) {
@@ -147,6 +153,52 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               <p>交易所代码：{instrument.exchange.code}</p>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {instrument ? (
+        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">关联新闻公告</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                按当前市场和证券代码查询最近新闻公告。
+              </p>
+            </div>
+            <span className="text-sm text-muted-foreground">{newsArticles.length} 条</span>
+          </div>
+
+          {newsArticles.length === 0 ? (
+            <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+              暂无关联新闻公告。
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {newsArticles.map((article) => (
+                <article className="rounded-md border border-border p-4" key={article.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-medium text-foreground">{article.title}</h3>
+                      {article.summary ? (
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                          {article.summary}
+                        </p>
+                      ) : null}
+                    </div>
+                    <span className="rounded-md border border-border px-2.5 py-1 text-sm text-muted-foreground">
+                      重要性 {article.importance}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground">
+                    <span className="rounded-md bg-muted px-2.5 py-1">{article.source.code}</span>
+                    <span className="rounded-md bg-muted px-2.5 py-1">
+                      {article.event_type}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       ) : null}
 
