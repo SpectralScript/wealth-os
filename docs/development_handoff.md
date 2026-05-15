@@ -53,13 +53,14 @@ main
 最近提交：
 
 ```text
+f97e31a feat: add market data dashboard page
+29732e1 feat: expose market data import APIs
+8d744f2 feat: import daily bars from provider
+e7017f5 feat: add market quote storage models
+985cd44 feat: start market quotes provider
 e38c7e9 feat: add instrument pagination metadata
 af5eb43 docs: document milestone branch convention
 347b1db feat: enhance market CSV import workflow
-cf63d4f docs: refresh development handoff latest commit
-ecefcd0 docs: refresh market data handoff
-4eae733 feat: enhance market master data pages
-4b162af feat: enhance market list APIs
 ```
 
 本轮开始时工作区确认是干净状态：
@@ -124,7 +125,7 @@ CSV 导入错误会包含文件名、CSV 行号和英文字段名
 CSV 格式文档：docs/market_master_csv.md
 ```
 
-M3 第一切片已开始：
+M3 第一切片已收口：
 
 ```text
 DataProvider 协议
@@ -191,17 +192,11 @@ M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 
 ## 最近一次完整验证
 
-最近一次 M2 分页元数据收口切片完成后已通过：
+最近一次 M3 行情数据收口验证已通过：
 
 ```bash
 cd apps/api
 uv run pytest -q
-uv run pytest tests/test_market_master_data.py -q
-uv run pytest tests/test_market_data_provider.py -q
-uv run pytest tests/test_market_data_import.py -q
-uv run pytest tests/test_market_data_api.py -q
-uv run python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
-uv run python -m app.cli.market_data_import --input-file tests/fixtures/daily_bars_csv/daily_bars.csv
 uv run ruff check .
 uv run mypy app
 uv run alembic upgrade head
@@ -232,32 +227,30 @@ Web vitest：18 passed
 
 ## 下一步建议
 
-M2 收口后进入 M3：行情数据接入。
+M3 收口后进入 M4：自选股和股票画像。
 
 优先顺序：
 
-1. 创建 M3 分支
+1. 创建 M4 分支
 
 ```text
-从当前稳定点创建 codex/milestone-3-market-quotes。
+从当前稳定点创建 codex/milestone-4-watchlist-profile。
 ```
 
-2. M3 第一切片：行情数据最小导入闭环
+2. M4 第一切片：自选股最小闭环
 
 ```text
-下一步进行 M3 收口验证和可选浏览器冒烟。
-如继续增强，可补开发环境一键导入入口或进入 M4 自选股。
+优先实现 watchlists / watchlist_items 模型、迁移、基础 API 和最小前端列表。
+股票画像聚合可先读取 M2 证券主数据和 M3 日 K 样本，不急于接入复杂信号。
 ```
 
 3. 测试重点
 
 ```text
-同一市场同一证券 symbol 唯一
-CSV 导入幂等
-分页和排序
-前端月份查询和规则筛选
-生产环境 seed 端点返回 404
-API OpenAPI 仍保持开发者英文说明
+同一用户下自选股列表名称唯一
+同一自选股列表内同一 market / symbol 不能重复
+自选股 API 必须鉴权并按当前用户隔离
+股票画像缺少行情时返回可展示空态，而不是 500
 前端展示字段保持中文
 ```
 

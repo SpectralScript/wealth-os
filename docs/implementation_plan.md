@@ -184,7 +184,7 @@ docker compose -f compose.dev.yml config
 
 ## 7. 里程碑 3：行情数据接入
 
-状态：已创建 `codex/milestone-3-market-quotes` 分支，并完成 `DataProvider` 协议和 CSV 日 K provider 第一版。
+状态：已在 `codex/milestone-3-market-quotes` 分支完成最小导入闭环，包括 CSV 日 K provider、开发存储、导入服务、质量检查、只读 API 和前端行情页。
 
 目标：采集、标准化、存储和校验日 K 数据。
 
@@ -625,24 +625,19 @@ M12 小资金实盘
 
 如果研究工作流优先，M5 可以提前。如果需要家庭服务器无人值守运行，M10 可以提前。
 
-## 19. 下一步：里程碑 1 详细行动
+## 19. 下一步：里程碑 4 详细行动
 
 建议下一轮直接执行：
 
-1. 给 `apps/api` 增加 SQLAlchemy 和 Alembic。
-2. 建立数据库 session 管理。
-3. 创建用户、角色、会话、审计日志迁移。
-4. 实现密码哈希和 token 工具。
-5. 先写 auth API 测试。
-6. 实现 register、login、refresh、logout、me、sessions。
-7. 初始化 shadcn/ui。
-8. 实现登录和注册页。
-9. 实现认证后 dashboard 布局。
-10. 实现前端表单校验。
-11. 在 CI 中加入迁移和 auth 测试。
-12. 更新认证和安全文档。
+1. 创建 `codex/milestone-4-watchlist-profile` 分支。
+2. 建立 `watchlists` 和 `watchlist_items` 模型与迁移。
+3. 实现自选股列表和条目 API，保证当前用户隔离。
+4. 增加认证后自选股页面，并在主导航加入入口。
+5. 增加股票画像聚合 API，先复用证券主数据和 M3 日 K 样本。
+6. 为自选股重复约束、用户隔离和画像空态补测试。
+7. 更新 API、测试和交接文档。
 
-里程碑 1 不做市场数据和交易逻辑，先把身份、权限、布局打稳。
+M4 不做复杂策略信号和回测，只把跟踪工作流与画像基础打稳。
 
 ## 20. 风险登记
 

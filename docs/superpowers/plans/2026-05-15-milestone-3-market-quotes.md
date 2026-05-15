@@ -25,8 +25,8 @@ codex/milestone-3-market-quotes
 - 已创建：`apps/api/app/providers/market_data.py`，定义 `DataProvider`、`DailyBar` 和 `CsvDailyBarProvider`。
 - 已创建：`apps/api/tests/test_market_data_provider.py`，覆盖 CSV provider 的 symbol 和日 K 查询。
 - 已创建：`apps/api/tests/fixtures/daily_bars_csv/daily_bars.csv`，提供最小日 K fixture。
-- 待创建：`apps/api/app/models/market_data.py`，保存 `DataProviderRecord`、`IngestionJob`、`DailyBarRecord`、`DataQualityResult`。
-- 待创建：`apps/api/alembic/versions/20260515_0003_market_quotes.py`。
+- 已创建：`apps/api/app/models/market_data.py`，保存 `DataProviderRecord`、`IngestionJob`、`DailyBarRecord`、`DataQualityResult`。
+- 已创建：`apps/api/alembic/versions/20260515_0003_market_quotes.py`。
 - 已创建：`apps/api/app/services/market_data_import.py`，负责从 provider 导入日 K 并生成质量结果。
 - 已创建：`apps/api/app/cli/market_data_import.py`。
 - 已创建：`apps/api/app/api/v1/market_data.py`。
@@ -43,9 +43,9 @@ codex/milestone-3-market-quotes
 
 文档：
 
-- 待修改：`docs/api.md`。
-- 待修改：`docs/testing.md`。
-- 待修改：`docs/development_handoff.md`。
+- 已修改：`docs/api.md`。
+- 已修改：`docs/testing.md`。
+- 已修改：`docs/development_handoff.md`。
 
 ## 任务 1：DataProvider 与 CSV 日 K Provider
 
@@ -71,10 +71,9 @@ uv run pytest tests/test_market_data_provider.py -q
 - [x] 导出模型到 `apps/api/app/models/__init__.py`。
 - [x] 创建 Alembic 迁移 `20260515_0003_market_quotes.py`。
 - [x] 运行模型测试和迁移升降级。
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
-git add apps/api/app/models apps/api/alembic apps/api/tests/test_market_data_import.py
 git commit -m "feat: add market quote storage models"
 ```
 
@@ -94,11 +93,10 @@ uv run ruff check app tests/test_market_data_import.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
-git add apps/api/app/services/market_data_import.py apps/api/tests/test_market_data_import.py
-git commit -m "feat: import daily bars from CSV provider"
+git commit -m "feat: import daily bars from provider"
 ```
 
 ## 任务 4：CLI 与只读 API
@@ -109,10 +107,9 @@ git commit -m "feat: import daily bars from CSV provider"
 - [x] 写失败测试：`GET /api/v1/market-data/quality-results` 返回质量结果。
 - [x] 创建 CLI、schema 和 router。
 - [x] 注册 router 到 `apps/api/app/main.py`。
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
-git add apps/api/app/cli apps/api/app/api/v1 apps/api/app/schemas apps/api/tests
 git commit -m "feat: expose market data import APIs"
 ```
 
@@ -131,11 +128,10 @@ npm run typecheck --workspace web
 npm run build --workspace web
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
-git add apps/web/src docs
-git commit -m "feat: add market data import page"
+git commit -m "feat: add market data dashboard page"
 ```
 
 ## 收口验证
@@ -154,4 +150,18 @@ npm run lint --workspace web
 npm run typecheck --workspace web
 npm run build --workspace web
 git diff --check
+```
+
+2026-05-15 收口验证已通过：
+
+```text
+uv run pytest -q：47 passed
+uv run ruff check .：All checks passed
+uv run mypy app：35 source files clean
+uv run alembic upgrade head / downgrade 20260514_0002 / upgrade head：通过
+npm run test --workspace web：18 passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /market-data
+git diff --check：通过
 ```
