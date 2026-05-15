@@ -16,9 +16,13 @@ uv run --project apps/api pytest tests/test_market_data_api.py tests/test_watchl
 uv run --project apps/api pytest tests/test_watchlist_models.py -q
 uv run --project apps/api pytest tests/test_watchlist_api.py -q
 uv run --project apps/api pytest tests/test_watchlist_api.py::test_update_watchlist_item_changes_editable_fields -q
+uv run --project apps/api pytest tests/test_news_models.py -q
+uv run --project apps/api pytest tests/test_news_import.py -q
+uv run --project apps/api pytest tests/test_news_api.py -q
 uv run --project apps/api ruff check app tests/test_market_data_import.py
 uv run --project apps/api python -m app.cli.market_import --input-dir /path/to/market-csv
 uv run --project apps/api python -m app.cli.market_data_import --input-file tests/fixtures/daily_bars_csv/daily_bars.csv
+uv run --project apps/api python -m app.cli.news_import --input-file tests/fixtures/news_csv/news.csv
 uv run --project apps/api python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run --project apps/api ruff check .
 uv run --project apps/api mypy app
@@ -44,9 +48,28 @@ npm run test --workspace web -- src/features/market/market-format.test.ts
 npm run test --workspace web -- src/features/market/instrument-list.test.tsx src/features/market/market-overview.test.tsx
 npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
 npm run test --workspace web -- src/features/market-data/market-data-overview.test.tsx
+npm run test --workspace web -- src/features/news/news-radar.test.tsx
 npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
 npm run test --workspace web -- src/features/auth/session-storage.test.ts src/features/auth/session-navigation.test.ts src/components/layout/protected-route.test.tsx
 npm run build --workspace web
+```
+
+M5 新闻公告雷达收口验证：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0004
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
 ```
 
 Docker：

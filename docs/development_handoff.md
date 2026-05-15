@@ -57,14 +57,14 @@ main
 最近提交：
 
 ```text
+9c43525 功能：证券画像接入新闻摘要
+61bfa88 功能：增加新闻公告雷达页
+0581cd1 功能：开放新闻公告 API
+2bd4040 功能：支持新闻公告 CSV 导入
+0d0df41 功能：增加新闻公告存储模型
+1073961 文档：保存新会话交接状态
 8988f6b 文档：更新 M5 后续行动
 63199a2 文档：规划里程碑 5 新闻公告雷达
-55abb8a 文档：最终收口里程碑 4
-483c4aa 功能：支持编辑自选股条目
-470ed31 功能：证券详情接入画像日K
-f659dbb 功能：增强自选股交互并中文化说明
-abe6f0e docs: refresh handoff for new session
-83a4164 docs: close milestone 4 watchlists
 ```
 
 交接保存时工作区确认是干净状态：
@@ -170,13 +170,23 @@ M4 移动端画像页路由冒烟记录已补充，详见 M4 实施计划任务 
 M4 最终收口验证已通过，可创建 M5 分支进入新闻公告雷达
 ```
 
-M5 已启动：
+M5 已完成：
 
 ```text
 新闻公告雷达分支：codex/milestone-5-news-radar
 M5 实施计划：docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
-第一切片建议：新闻公告存储模型、迁移和唯一约束测试
-最小闭环顺序：模型迁移 -> CSV 导入去重 -> 认证后只读 API -> 前端雷达页 -> 证券详情页新闻摘要 -> 文档和收口验证
+第一切片已完成：新闻公告存储模型、迁移和唯一约束测试
+第二切片已完成：CSV 新闻公告导入、重复导入更新和重复证券关联去重
+第三切片已完成：认证后新闻公告只读 API：/api/v1/news/articles 和 /api/v1/news/articles/{article_id}
+第四切片已完成：认证后新闻公告雷达页：/news
+第五切片已完成：证券详情页展示关联新闻公告摘要
+第六切片已完成：文档、完整验证、本地 /news 路由冒烟和 M5 收口记录
+Alembic migration：20260515_0005_news_radar.py
+CSV 导入 CLI：python -m app.cli.news_import --input-file <csv>
+新闻公告 API：/api/v1/news/articles
+新闻公告详情 API：/api/v1/news/articles/{article_id}
+认证后新闻公告页面：/news
+证券详情页已接入关联新闻公告摘要
 ```
 
 ## 中文化边界约定
@@ -232,7 +242,45 @@ M5 实施计划：docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 
 ## 最近一次完整验证
 
-最近一次 M4 自选股和股票画像最终收口验证已通过：
+最近一次 M5 新闻公告雷达收口验证已通过：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0004
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+测试规模：
+
+```text
+API pytest：67 passed
+Web Vitest：11 files passed，32 tests passed
+API ruff：All checks passed
+API mypy：Success: no issues found in 44 source files
+Web lint / typecheck / build：通过
+Alembic 0005 -> 0004 -> head：通过
+```
+
+本地 `/news` 路由冒烟：
+
+```text
+npm run dev --workspace web -- --port 3000：Ready in 1545ms
+curl --noproxy '*' -I http://127.0.0.1:3000/news：HTTP/1.1 200 OK
+HTML 包含：/_next/static/chunks/app/(main)/news/page.js
+```
+
+上一轮 M4 自选股和股票画像最终收口验证记录：
+
 
 ```bash
 cd apps/api

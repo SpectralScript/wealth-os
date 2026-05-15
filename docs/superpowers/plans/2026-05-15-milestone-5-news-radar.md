@@ -193,9 +193,9 @@ git commit -m "功能：证券画像接入新闻摘要"
 
 ## 任务 6：文档和 M5 收口验证
 
-- [ ] 更新 `docs/testing.md`，加入 M5 后端、前端和迁移验证命令。
-- [ ] 更新 `docs/development_handoff.md`，记录当前分支、最近提交、M5 完成切片和下一步。
-- [ ] 运行完整验证：
+- [x] 更新 `docs/testing.md`，加入 M5 后端、前端和迁移验证命令。
+- [x] 更新 `docs/development_handoff.md`，记录当前分支、最近提交、M5 完成切片和下一步。
+- [x] 运行完整验证：
 
 ```bash
 cd apps/api
@@ -213,7 +213,7 @@ npm run build --workspace web
 git diff --check
 ```
 
-- [ ] 补本地路由冒烟记录：
+- [x] 补本地路由冒烟记录：
 
 ```bash
 npm run dev --workspace web -- --port 3000
@@ -222,7 +222,7 @@ curl --noproxy '*' -I http://127.0.0.1:3000/news
 
 预期：`/news` 返回 HTTP 200，HTML 包含 `(main)/news/page.js`。
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add docs/testing.md docs/development_handoff.md docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
@@ -243,3 +243,36 @@ git commit -m "文档：收口里程碑 5 新闻公告雷达"
 - 规格覆盖：导入、归档字段、去重、证券映射、重要性、事件类型、雷达页、画像页新闻摘要和验证均有对应任务。
 - 占位扫描：计划内没有待补字段，所有命令和路径均已明确。
 - 类型一致性：后端使用 `NewsArticle` / `NewsInstrumentLink`，前端统一使用 `NewsArticleRead` 语义的 `NewsArticle` 类型。
+
+## 收口验证记录
+
+执行时间：2026-05-15
+
+后端：
+
+```text
+uv run pytest -q：67 passed
+uv run ruff check .：All checks passed
+uv run mypy app：Success: no issues found in 44 source files
+uv run alembic upgrade head：通过
+uv run alembic downgrade 20260515_0004：通过
+uv run alembic upgrade head：通过
+```
+
+前端：
+
+```text
+npm run test --workspace web：11 files passed，32 tests passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /news 路由
+git diff --check：通过
+```
+
+本地路由冒烟：
+
+```text
+npm run dev --workspace web -- --port 3000：Ready in 1545ms
+curl --noproxy '*' -I http://127.0.0.1:3000/news：HTTP/1.1 200 OK
+HTML 包含：/_next/static/chunks/app/(main)/news/page.js
+```
