@@ -183,56 +183,6 @@ npm run build --workspace web：通过，包含 /watchlists
 git diff --check：通过
 ```
 
-## 任务 8：自选股条目编辑
-
-- [x] 写失败测试：`PATCH /api/v1/watchlists/{watchlist_id}/items/{item_id}` 可以更新备注、优先级、目标价和止损价。
-- [x] 写失败测试：其他用户不能编辑不属于自己的自选股条目。
-- [x] 增加 `WatchlistItemUpdate` 后端 schema。
-- [x] 增加自选股条目查询和更新服务。
-- [x] 注册 PATCH 自选股条目 API。
-- [x] 写失败测试：前端可以打开编辑态、保存条目并更新本地展示。
-- [x] 增加 `updateWatchlistItem` 前端 API client。
-- [x] 在 `WatchlistOverview` 增加条目编辑态和保存/取消操作。
-- [x] 运行：
-
-```bash
-cd apps/api
-uv run pytest tests/test_watchlist_api.py -q
-uv run pytest -q
-uv run ruff check .
-uv run mypy app
-cd ../..
-npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
-npm run test --workspace web
-npm run lint --workspace web
-npm run typecheck --workspace web
-npm run build --workspace web
-git diff --check
-```
-
-2026-05-15 切片验证已通过：
-
-```text
-uv run pytest tests/test_watchlist_api.py -q：6 passed
-uv run pytest -q：57 passed
-uv run ruff check .：全部检查通过
-uv run mypy app：39 个源文件检查通过
-npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx：6 passed
-npm run test --workspace web：26 passed
-npm run lint --workspace web：通过
-npm run typecheck --workspace web：通过
-npm run build --workspace web：通过，包含 /watchlists
-git diff --check：通过
-```
-
-浏览器冒烟：
-
-```text
-已启动本地 Next.js dev server 验证服务可运行。
-未完成 Playwright 页面冒烟，因为当前 node_modules 未安装 playwright / @playwright/test。
-未临时安装新依赖。
-```
-
 ## 任务 6：前端自选股增删交互增强
 
 - [x] 写失败测试：用户可以在 `/watchlists` 创建新的自选股列表。
@@ -299,5 +249,82 @@ npm run test --workspace web：25 passed
 npm run lint --workspace web：通过
 npm run typecheck --workspace web：通过
 npm run build --workspace web：通过，包含 /instruments/[marketCode]/[symbol]
+git diff --check：通过
+```
+
+## 任务 8：自选股条目编辑
+
+- [x] 写失败测试：`PATCH /api/v1/watchlists/{watchlist_id}/items/{item_id}` 可以更新备注、优先级、目标价和止损价。
+- [x] 写失败测试：其他用户不能编辑不属于自己的自选股条目。
+- [x] 增加 `WatchlistItemUpdate` 后端 schema。
+- [x] 增加自选股条目查询和更新服务。
+- [x] 注册 PATCH 自选股条目 API。
+- [x] 写失败测试：前端可以打开编辑态、保存条目并更新本地展示。
+- [x] 增加 `updateWatchlistItem` 前端 API client。
+- [x] 在 `WatchlistOverview` 增加条目编辑态和保存/取消操作。
+- [x] 运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_watchlist_api.py -q
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+cd ../..
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+2026-05-15 切片验证已通过：
+
+```text
+uv run pytest tests/test_watchlist_api.py -q：6 passed
+uv run pytest -q：57 passed
+uv run ruff check .：全部检查通过
+uv run mypy app：39 个源文件检查通过
+npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx：6 passed
+npm run test --workspace web：26 passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /watchlists
+git diff --check：通过
+```
+
+## 任务 9：移动端画像页冒烟记录
+
+- [x] 尝试使用 Browser 插件做移动端点击级冒烟。
+- [x] 确认当前会话没有可用的 Browser Node REPL 控制工具，无法执行截图级移动端交互。
+- [x] 启动本地 Next.js dev server。
+- [x] 使用 iPhone Safari User-Agent 请求 `/instruments/CN/600000.SS`。
+- [x] 确认响应 HTTP 200，HTML 包含 `(main)/instruments/[marketCode]/[symbol]/page.js` 页面 bundle 和 `viewport width=device-width`。
+- [x] 停止本地 dev server。
+
+2026-05-15 移动端路由冒烟记录：
+
+```text
+GET /instruments/CN/600000.SS，iPhone Safari User-Agent：HTTP 200
+HTML 包含移动 viewport meta：width=device-width, initial-scale=1
+HTML 加载证券详情页面 bundle：app/(main)/instruments/[marketCode]/[symbol]/page.js
+受保护路由服务端首屏显示“正在恢复安全会话...”，后续画像内容依赖登录会话和 API。
+当前会话 Browser Node REPL 控制工具不可用，未执行移动端截图级点击冒烟。
+```
+
+## M4 最终收口验证
+
+2026-05-15 最终收口验证已通过：
+
+```text
+uv run pytest -q：57 passed
+uv run ruff check .：全部检查通过
+uv run mypy app：39 个源文件检查通过
+uv run alembic upgrade head / downgrade 20260515_0003 / upgrade head：通过
+npm run test --workspace web：26 passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /watchlists 和 /instruments/[marketCode]/[symbol]
 git diff --check：通过
 ```

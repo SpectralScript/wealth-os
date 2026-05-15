@@ -162,6 +162,8 @@ M4 可选增强第二切片已完成：证券详情页接入 profile API 并展�
 前端证券详情画像日 K 测试已补充，详见 M4 实施计划任务 7
 M4 可选增强第三切片已完成：自选股条目支持编辑备注、优先级、目标价和止损价
 后端 PATCH API 和前端编辑交互测试已补充，详见 M4 实施计划任务 8
+M4 移动端画像页路由冒烟记录已补充，详见 M4 实施计划任务 9
+M4 最终收口验证已通过，可创建 M5 分支进入新闻公告雷达
 ```
 
 ## 中文化边界约定
@@ -217,7 +219,7 @@ M4 可选增强第三切片已完成：自选股条目支持编辑备注、优�
 
 ## 最近一次完整验证
 
-最近一次 M4 自选股和股票画像收口验证已通过：
+最近一次 M4 自选股和股票画像最终收口验证已通过：
 
 ```bash
 cd apps/api
@@ -238,20 +240,20 @@ git diff --check
 测试规模：
 
 ```text
-API pytest：55 passed
+API pytest：57 passed
 市场主数据 pytest：22 passed
 M3 DataProvider pytest：2 passed
 M3 market data import pytest：6 passed
 M3 market data API pytest：3 passed
 M3 targeted pytest：11 passed
 M4 watchlist model pytest：2 passed
-M4 watchlist API pytest：4 passed
+M4 watchlist API pytest：6 passed
 M4 instrument profile pytest：2 passed
-M4 watchlist frontend vitest：2 passed
-Web vitest：20 passed
+M4 watchlist frontend vitest：6 passed
+Web vitest：26 passed
 ```
 
-浏览器冒烟：本轮曾启动 Next.js dev server，服务可运行；由于当前 `node_modules` 未安装 `playwright` / `@playwright/test`，未执行页面级 Playwright 冒烟，也未临时安装新依赖。
+移动端画像页冒烟：本轮曾启动 Next.js dev server，并使用 iPhone Safari User-Agent 请求 `/instruments/CN/600000.SS`，响应 HTTP 200，HTML 包含移动 viewport meta 和证券详情页面 bundle。当前会话没有可用的 Browser Node REPL 控制工具，未执行移动端截图级点击冒烟。
 
 ## 本轮增量验证
 
@@ -345,30 +347,16 @@ git diff --check：通过
 
 ## 下一步建议
 
-M4 自选股和股票画像已完成最小闭环，并已补充自选股页面的创建、添加、编辑和移除交互；证券详情页已接入 profile API 展示最近日 K。
+M4 自选股和股票画像已完成最终收口。下一步创建 `codex/milestone-5-news-radar`，进入 M5 新闻公告雷达。
 
-优先顺序：
-
-1. M4 可选增强
+M5 测试重点：
 
 ```text
-准备 M4 收口验证和提交，或补移动端画像页冒烟。
-```
-
-2. 下一里程碑
-
-```text
-如果暂不增强 M4，可进入 M6 策略和信号。
-```
-
-3. 测试重点
-
-```text
-同一用户下自选股列表名称唯一
-同一自选股列表内同一 market / symbol 不能重复
-自选股 API 必须鉴权并按当前用户隔离
-自选股条目编辑只能修改备注、优先级和价格阈值
-股票画像缺少行情时返回可展示空态，而不是 500
+新闻公告导入需要幂等
+URL、内容 hash、内容指纹去重不能误伤不同来源的独立记录
+证券代码映射要能按 market / symbol 过滤
+新闻公告 API 必须鉴权
+重要性排序和事件类型筛选要稳定
 前端展示字段保持中文
 ```
 
