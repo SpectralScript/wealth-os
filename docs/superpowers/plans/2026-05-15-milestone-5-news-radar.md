@@ -78,12 +78,12 @@ git commit -m "功能：增加新闻公告存储模型"
 
 ## 任务 2：CSV 导入和去重服务
 
-- [ ] 创建 fixture `apps/api/tests/fixtures/news_csv/news.csv`，字段固定为 `source_code,external_id,title,summary,published_at,canonical_url,content_hash,market,symbol,event_type,importance,document_url`。
-- [ ] 写失败测试：首次导入返回 `created=2, updated=0, skipped=0`。
-- [ ] 写失败测试：重复导入同一 CSV 返回 `created=0, updated=2, skipped=0`。
-- [ ] 写失败测试：同一文章的证券关联重复出现时只保留一条关联。
-- [ ] 实现 `apps/api/app/services/news.py`，提供 `import_news_csv(session, input_file)`。
-- [ ] 实现 `apps/api/app/cli/news_import.py`：
+- [x] 创建 fixture `apps/api/tests/fixtures/news_csv/news.csv`，字段固定为 `source_code,external_id,title,summary,published_at,canonical_url,content_hash,market,symbol,event_type,importance,document_url`。
+- [x] 写失败测试：首次导入返回 `created=2, updated=0, skipped=0`。
+- [x] 写失败测试：重复导入同一 CSV 返回 `created=0, updated=2, skipped=0`。
+- [x] 写失败测试：同一文章的证券关联重复出现时只保留一条关联。
+- [x] 实现 `apps/api/app/services/news.py`，提供 `import_news_csv(session, input_file)`。
+- [x] 实现 `apps/api/app/cli/news_import.py`：
 
 ```bash
 cd apps/api
@@ -96,7 +96,7 @@ uv run python -m app.cli.news_import --input-file tests/fixtures/news_csv/news.c
 created=2 updated=0 skipped=0
 ```
 
-- [ ] 运行：
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -105,7 +105,7 @@ uv run ruff check app tests/test_news_import.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/api/app/services/news.py apps/api/app/cli/news_import.py apps/api/tests/test_news_import.py apps/api/tests/fixtures/news_csv/news.csv

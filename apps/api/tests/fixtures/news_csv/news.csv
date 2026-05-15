@@ -1,0 +1,4 @@
+source_code,external_id,title,summary,published_at,canonical_url,content_hash,market,symbol,event_type,importance,document_url
+exchange_notice,notice-001,浦发银行发布年度报告,年度报告显示资产质量保持稳定。,2026-05-15T09:30:00+00:00,https://example.test/notices/001,hash-notice-001,CN,600000.SS,earnings,4,https://example.test/notices/001.pdf
+exchange_notice,notice-001,浦发银行发布年度报告,年度报告显示资产质量保持稳定。,2026-05-15T09:30:00+00:00,https://example.test/notices/001,hash-notice-001,CN,600000.SS,earnings,4,https://example.test/notices/001.pdf
+exchange_notice,notice-002,腾讯控股发布回购公告,公司披露新一轮股份回购安排。,2026-05-15T10:00:00+00:00,https://example.test/notices/002,hash-notice-002,HK,00700.HK,buyback,3,https://example.test/notices/002.pdf
