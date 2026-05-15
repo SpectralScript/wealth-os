@@ -1,6 +1,6 @@
 # 开发交接状态
 
-更新时间：2026-05-14
+更新时间：2026-05-15
 
 ## 新会话启动指令
 
@@ -42,6 +42,9 @@ main
 最近提交：
 
 ```text
+4eae733 feat: enhance market master data pages
+4b162af feat: enhance market list APIs
+0e70e7f docs: refresh development handoff state
 6e460b9 docs: document market CSV import workflow
 3b0c739 feat: add market CSV import command
 ee09533 feat: add market CSV import service
@@ -49,9 +52,6 @@ ee09533 feat: add market CSV import service
 c33bf84 feat: add market master data views
 bff8080 feat: seed reference markets
 505c5c1 feat: expose market master data APIs
-a279299 feat: add market rule lookup service
-8d18ae2 docs: add development handoff state
-5e76f9b chore: localize user-facing text
 ```
 
 当前工作区最后确认是干净状态：
@@ -99,9 +99,14 @@ Alembic migration
 市场规则按交易日期选择服务
 交易日历开闭市服务
 市场、日历、交易时段、规则、证券列表、证券详情只读 API
+证券列表 API 支持 limit / offset 分页和 sort 排序
+交易日历 API 支持 month=YYYY-MM 按月份查询
+规则 API 支持 rule_code / exchange 过滤
 非生产环境 A 股和港股参考数据种子端点
 认证后市场主数据页面
 认证后证券列表和证券详情页面
+认证后证券列表支持分页、排序和 URL 筛选状态保持
+认证后市场页面支持交易日历月份查看和规则筛选查看
 幂等 CSV 导入服务
 CSV 导入 CLI：python -m app.cli.market_import --input-dir <dir>
 CSV 格式文档：docs/market_master_csv.md
@@ -155,7 +160,7 @@ CSV 格式文档：docs/market_master_csv.md
 
 ## 最近一次完整验证
 
-最近一次 M2 CSV 导入切片收口后已通过：
+最近一次 M2 前端增强切片收口后已通过：
 
 ```bash
 uv run pytest -q
@@ -168,24 +173,25 @@ npm run test --workspace web
 npm run lint --workspace web
 npm run typecheck --workspace web
 npm run build --workspace web
-docker compose -f compose.dev.yml config
 git diff --check
 ```
 
 测试规模：
 
 ```text
-API pytest：27 passed
-Web vitest：13 passed
+API pytest：30 passed
+Web vitest：15 passed
 ```
 
 浏览器冒烟：
 
 ```text
-本地启动 FastAPI 与 Next.js 后，用 Chrome 登录测试账号。
-已验证 /markets 可显示 CN/HK、交易所、交易时段和生效规则。
-已验证 /instruments 可按 Tencent 过滤。
-已验证 /instruments/HK/00700.HK 可显示证券、市场和交易所详情。
+本地启动 FastAPI 与 Next.js 后，用临时测试账号登录。
+已验证 /instruments 可显示证券列表、每页数量、排序控件和分页控件。
+已验证 /instruments 选择“代码降序”后 URL 保持 ?sort=-symbol，列表按代码降序刷新。
+已验证 /markets 可显示 CN/HK、交易所、交易时段、生效规则和市场明细查询。
+已验证 /markets 通过 month=2026-05 显示 2026-05-14 开市、2026-05-15 休市。
+已验证 /markets 规则交易所筛选为 SSE 后显示空态。
 ```
 
 ## 下一步建议
@@ -194,25 +200,7 @@ Web vitest：13 passed
 
 优先顺序：
 
-1. API 列表能力增强
-
-```text
-证券列表分页
-证券列表排序
-交易日历分页或按月份查询
-规则按 rule_code / exchange 过滤
-```
-
-2. 前端 M2 页面增强
-
-```text
-市场交易日历只读查看页或市场详情 tab
-规则按日期切换查看
-证券列表分页和市场筛选状态保持
-可选：开发环境一键 seed 或导入入口
-```
-
-3. CSV 导入增强
+1. CSV 导入增强
 
 ```text
 增加示例 CSV fixture
@@ -220,12 +208,21 @@ Web vitest：13 passed
 按需要补充字段级错误行号
 ```
 
-4. 测试重点
+2. 前端 M2 体验继续打磨
+
+```text
+证券列表总数或 has_next 元数据，避免仅用当前页长度判断下一页
+市场明细查询状态写入 URL
+可选：开发环境一键 seed 或导入入口
+```
+
+3. 测试重点
 
 ```text
 同一市场同一证券 symbol 唯一
 CSV 导入幂等
 分页和排序
+前端月份查询和规则筛选
 生产环境 seed 端点返回 404
 API OpenAPI 仍保持开发者英文说明
 前端展示字段保持中文
