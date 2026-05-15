@@ -229,6 +229,53 @@ Web lint / typecheck / build：通过，build 路由列表包含 /backtests
 git diff --check：通过
 ```
 
+M8 组合和风控收口验证命令：
+
+```bash
+cd apps/api
+uv run pytest tests/test_portfolio_models.py -q
+uv run pytest tests/test_portfolio_service.py -q
+uv run pytest tests/test_risk_engine.py -q
+uv run pytest tests/test_portfolio_api.py tests/test_risk_api.py -q
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0007
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web -- src/features/portfolio/portfolio-overview.test.tsx src/features/risk/risk-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/portfolio
+curl --noproxy '*' -I http://127.0.0.1:3000/risk
+git diff --check
+```
+
+预期结果：
+
+- 组合模型、组合服务、风控引擎和组合/风控 API 测试全部通过。
+- Alembic 可从 M8 回滚到 `20260515_0007` 并重新升级。
+- Web 组合和风控中心测试、lint、typecheck 和 build 全部通过。
+- `/portfolio` 和 `/risk` 本地路由返回 HTTP 200。
+
+2026-05-15 M8 收口验证结果：
+
+```text
+API pytest：通过
+API ruff：All checks passed
+API mypy：通过
+Alembic 0008 -> 0007 -> 0008：通过
+Web Vitest：47 passed
+Web lint / typecheck / build：通过，build 路由列表包含 /portfolio 和 /risk
+本地 /portfolio：HTTP/1.1 200 OK
+本地 /risk：HTTP/1.1 200 OK
+git diff --check：通过
+```
+
 Docker：
 
 ```bash

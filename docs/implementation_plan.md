@@ -369,25 +369,33 @@ docker compose -f compose.dev.yml config
 
 ## 12. 里程碑 8：组合和风控
 
+状态：已在 `codex/milestone-8-portfolio-risk` 分支完成收口。M7 已合入 `main` 并标记 `v0.8.0`；M8 已完成组合和风控存储模型、组合汇总服务、风控规则引擎、认证后组合和风控 API、前端组合和风控中心、文档更新、完整验证和本地 `/portfolio` / `/risk` 路由冒烟。M8 详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md`。
+
 目标：建模组合并执行风控检查。
 
 后端任务：
 
-- 创建 portfolios、accounts、positions、cash_movements。
-- 创建 risk_rules、risk_check_results。
-- 实现组合摘要和暴露计算。
-- 实现风控规则引擎。
-- 实现风控检查 API。
+- 已创建 portfolios、accounts、positions、cash_movements。
+- 已创建 risk_rules、risk_check_results。
+- 已验证同一用户组合名称唯一、同一账户持仓市场/代码唯一、同一组合规则代码/生效日唯一、删除 Portfolio 级联删除账户、持仓、现金流水、风控规则和风控结果。
+- 已完成 Alembic `20260515_0008` 到 `20260515_0007` 的回滚和重新升级验证。
+- 已实现组合摘要和暴露计算。
+- 已实现现金流水记录并同步更新账户现金余额和可用现金。
+- 已实现风控规则引擎，覆盖单票上限、现金检查、T+1、手数和数据新鲜度。
+- 已实现风控检查结果持久化，保存规则、状态、严重程度、主体、证据和消息。
+- 已实现风控检查 API。
+- 已实现认证后组合 API：`GET /api/v1/portfolios`、`GET /api/v1/portfolios/{portfolio_id}/summary`、`GET /api/v1/portfolios/{portfolio_id}/positions`。
+- 已实现认证后风控 API：`POST /api/v1/risk/checks`、`GET /api/v1/risk/checks`。
 - 实现回撤和亏损限制。
-- 实现数据新鲜度检查。
+- 数据新鲜度检查已在风控引擎层覆盖，API 第一版先开放 `cash_check`，后续再接入更多检查类型。
 
 前端任务：
 
-- 组合总览。
-- 持仓表。
-- 暴露图表。
-- 风控中心。
-- 风控结果详情页。
+- 已实现组合总览页面 `/portfolio`。
+- 已展示现金、持仓市值、总权益、持仓表、市场暴露和行业暴露。
+- 已实现风控中心页面 `/risk`。
+- 已展示最近风控结果、状态、严重程度、消息和证据摘要。
+- 风控结果详情页保留为后续增强，第一版在列表中直接展开核心证据摘要。
 
 测试：
 
@@ -398,6 +406,7 @@ docker compose -f compose.dev.yml config
 - 手数检查。
 - 回撤熔断。
 - 数据过期阻断。
+- 已完成 M8 收口验证：API pytest、Ruff、mypy、Alembic `20260515_0008` 到 `20260515_0007` 回滚/升级、Web Vitest、lint、typecheck、build 和 `/portfolio` / `/risk` HTTP 200 均通过。
 
 完成标准：
 

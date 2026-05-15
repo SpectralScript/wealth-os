@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { StatusPill } from "@/components/ui/status-pill";
+import { fetchRiskChecks } from "@/lib/api-client";
+import type { RiskCheckResultRead } from "@/types/risk";
+
+type LoadState =
+  | { status: "loading"; error?: undefined }
+  | { status: "ready"; error?: undefined }
+  | { status: "error"; error: string };
+
+type RiskCenterProps = {
+  accessToken: string | null;
+};
+
+function statusText(status: string) {
+  const labels: Record<string, string> = {
+    BLOCK: "阻断",
+    PASS: "通过",
+    WARN: "警告",
+  };
+  return labels[status] ?? status;
+}
+
+function severityText(severity: string) {
+  const labels: Record<string, string> = {
+    critical: "严重",
+    info: "信息",
+    warning: "警告",
+  };
+  return labels[severity] ?? severity;
+}
+
+function statusTone(status: string): "ok" | "degraded" | "failed" | "neutral" {
+  if (status === "PASS") {
+    return "ok";
+  }
+  if (status === "WARN") {
+    return "degraded";
+  }
+  if (status === "BLOCK") {
+    return "failed";
+  }
+  return "neutral";
+}
+
+function evidenceEntries(evidence: Record<string, unknown>) {
+  return Object.entries(evidence)
+    .filter(([, value]) => value !== null && value !== undefined)
+    .map(([key, value]) => `${key}: ${String(value)}`);
+}
+
+export function RiskCenter({ accessToken }: RiskCenterProps) {
+  const [checks, setChecks] = useState<RiskCheckResultRead[]>([]);
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadRiskChecks() {
+      if (!accessToken) {
+        return;
+      }
+      setState({ status: "loading" });
+      try {
+        const nextChecks = await fetchRiskChecks(accessToken, { limit: 20 });
+        if (!mounted) {
+          return;
+        }
+        setChecks(nextChecks);
+        setState({ status: "ready" });
+      } catch (error: unknown) {
+        if (mounted) {
+          setState({
+            status: "error",
+            error: error instanceof Error ? error.message : "风控中心加载失败。",
+          });
+        }
+      }
+    }
+
+    void loadRiskChecks();
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken]);
+
+  return (
+    <section className="space-y-6">
+      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <StatusPill tone="degraded">里程碑 8</StatusPill>
+            <h1 className="mt-4 text-3xl font-semibold text-foreground">风控中心</h1>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+              查看组合风控检查结果、阻断原因和证据快照，确保交易动作进入订单流程前可追溯。
+            </p>
+          </div>
+          <div className="text-right text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">结果口径</p>
+            <p className="mt-1">PASS / WARN / BLOCK</p>
+            <p className="mt-1">保留规则和证据快照</p>
+          </div>
+        </div>
+      </div>
+
+      {state.status === "error" ? (
+        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
+          {state.error}
+        </div>
+      ) : null}
+
+      {state.status === "loading" ? (
+        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
+          正在加载风控中心...
+        </div>
+      ) : null}
+
+      <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="text-lg font-semibold text-foreground">最近检查结果</h2>
+          <p className="mt-1 text-sm text-muted-foreground">按检查时间倒序展示最近 20 条风控证据。</p>
+        </div>
+        {checks.length > 0 ? (
+          <div className="divide-y divide-border">
+            {checks.map((check) => (
+              <article className="grid gap-4 px-5 py-4 lg:grid-cols-[0.8fr_1.2fr]" key={check.id}>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusPill tone={statusTone(check.status)}>{statusText(check.status)}</StatusPill>
+                    <span className="text-sm font-medium text-foreground">{check.check_type}</span>
+                    <span className="text-sm text-muted-foreground">{severityText(check.severity)}</span>
+                  </div>
+                  <p className="mt-3 text-sm text-muted-foreground">{check.message}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {check.subject_id ?? check.subject_type} · {new Date(check.checked_at).toLocaleString("zh-CN")}
+                  </p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {evidenceEntries(check.evidence).map((item) => (
+                    <div className="rounded-md bg-muted/40 px-3 py-2 text-sm text-muted-foreground" key={item}>
+                      {item}
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : state.status === "ready" ? (
+          <div className="px-5 py-6 text-sm text-muted-foreground">暂无风控检查结果。</div>
+        ) : null}
+      </section>
+    </section>
+  );
+}

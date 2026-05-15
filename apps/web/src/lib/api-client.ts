@@ -30,6 +30,8 @@ import type {
   MarketSessionRead,
 } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
+import type { PortfolioRead, PortfolioSummaryRead, PositionRead } from "@/types/portfolio";
+import type { RiskCheckCreate, RiskCheckResultRead } from "@/types/risk";
 import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
 import type {
   WatchlistCreate,
@@ -529,6 +531,58 @@ export function fetchBacktestTrades(
     `/api/v1/backtests/${encodeURIComponent(backtestId)}/trades`,
     accessToken,
   );
+}
+
+export function fetchPortfolios(accessToken: string | null | undefined): Promise<PortfolioRead[]> {
+  return getJson<PortfolioRead[]>("/api/v1/portfolios", accessToken);
+}
+
+export function fetchPortfolioSummary(
+  accessToken: string | null | undefined,
+  portfolioId: string,
+): Promise<PortfolioSummaryRead> {
+  return getJson<PortfolioSummaryRead>(
+    `/api/v1/portfolios/${encodeURIComponent(portfolioId)}/summary`,
+    accessToken,
+  );
+}
+
+export function fetchPortfolioPositions(
+  accessToken: string | null | undefined,
+  portfolioId: string,
+): Promise<PositionRead[]> {
+  return getJson<PositionRead[]>(
+    `/api/v1/portfolios/${encodeURIComponent(portfolioId)}/positions`,
+    accessToken,
+  );
+}
+
+export function createRiskCheck(
+  accessToken: string,
+  payload: RiskCheckCreate,
+): Promise<RiskCheckResultRead> {
+  return postJson<RiskCheckResultRead, RiskCheckCreate>("/api/v1/risk/checks", payload, accessToken);
+}
+
+export function fetchRiskChecks(
+  accessToken: string | null | undefined,
+  filters?: { portfolioId?: string; status?: string; limit?: number; offset?: number },
+): Promise<RiskCheckResultRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.portfolioId) {
+    params.set("portfolio_id", filters.portfolioId);
+  }
+  if (filters?.status) {
+    params.set("status", filters.status);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<RiskCheckResultRead[]>(`/api/v1/risk/checks${query ? `?${query}` : ""}`, accessToken);
 }
 
 export function createWatchlist(

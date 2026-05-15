@@ -24,6 +24,7 @@ docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
 docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
+docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
 docs/market_master_csv.md
 ```
 
@@ -32,7 +33,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-7-backtesting
+codex/milestone-8-portfolio-risk
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -46,6 +47,7 @@ codex/milestone-4-watchlist-profile
 codex/milestone-5-news-radar
 codex/milestone-6-strategy-signals
 codex/milestone-7-backtesting
+codex/milestone-8-portfolio-risk
 main
 ```
 
@@ -61,19 +63,19 @@ main
 最近提交：
 
 ```text
-0b76cd3 文档：收口里程碑 7 回测系统
-19299e0 功能：增加回测中心页面
-14896c0 文档：更新 M7 API 交接状态
-542e793 功能：开放回测 API
-4262a11 文档：更新 M7 服务交接状态
-00d2a1b 功能：支持回测运行服务
+1b5bb49 文档：收口里程碑 8 组合和风控
+21e3840 功能：增加组合和风控中心页面
+6cca6d0 功能：开放组合和风控 API
+8841593 文档：更新 M8 风控交接状态
+ede2e74 功能：增加组合风控引擎
+2f4bf26 功能：支持组合汇总服务
 ```
 
 交接保存时工作区确认是干净状态：
 
 ```text
 git status --short --branch
-## codex/milestone-7-backtesting
+## codex/milestone-8-portfolio-risk
 ```
 
 ## 已完成内容
@@ -229,6 +231,8 @@ M7 已完成收口：
 
 ```text
 回测系统分支：codex/milestone-7-backtesting
+已合入 main：f647a00 合并：里程碑 7 回测系统
+版本标记：v0.8.0
 M7 实施计划：docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 目标：基于已导入日 K、市场规则和 M6 策略版本生成可复现回测运行、权益曲线、交易明细和指标报告
 第一版范围：确定性撮合、费用模型、滑点模型、A 股 T+1、涨跌停、手数、认证后回测 API、前端回测中心
@@ -252,6 +256,36 @@ API：POST /api/v1/backtests、GET /api/v1/backtests、GET /api/v1/backtests/{ba
 第六切片已完成：M7 文档收口、完整后端/前端验证和本地 /backtests 路由冒烟
 收口验证：API pytest 通过、Ruff 通过、mypy 通过、Alembic 0007 -> 0006 -> 0007 通过、Web 43 tests passed、lint/typecheck/build 通过、/backtests HTTP 200
 最小闭环顺序已完成：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
+```
+
+M8 已完成收口：
+
+```text
+组合和风控分支：codex/milestone-8-portfolio-risk
+M8 实施计划：docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
+目标：建模组合、账户、持仓、现金流水、风控规则和风控结果，提供组合汇总与可审计风控检查
+第一版范围：组合/账户/持仓/现金存储、组合汇总、单票上限、现金检查、T+1、手数、数据新鲜度、认证后组合和风控 API、前端组合和风控中心
+第一切片已完成：组合和风控存储模型、唯一约束测试和 Alembic 迁移
+Alembic migration：20260515_0008_portfolio_risk.py
+已验证：同一用户组合名称唯一、同一账户持仓市场/代码唯一、同一组合规则代码/生效日唯一、删除 Portfolio 级联删除账户/持仓/现金流水/风控规则/风控结果
+回滚验证：Alembic 0008 -> 0007 -> 0008 通过
+第二切片已完成：组合汇总服务
+组合汇总服务：apps/api/app/services/portfolio.py
+已验证：现金余额、可用现金、持仓市值、总权益、持仓数量、市场/行业暴露占比、现金流水更新账户余额
+第三切片已完成：风控规则引擎
+风控模块：apps/api/app/risk
+风控服务：apps/api/app/services/risk.py
+已验证：单票仓位超过上限 BLOCK、买入现金不足 BLOCK、卖出数量超过 T+1 可卖数量 BLOCK、数量不满足手数 BLOCK、行情数据过期 WARN、风控证据持久化
+第四切片已完成：认证后组合和风控 API
+API：GET /api/v1/portfolios、GET /api/v1/portfolios/{portfolio_id}/summary、GET /api/v1/portfolios/{portfolio_id}/positions、POST /api/v1/risk/checks、GET /api/v1/risk/checks
+已验证：未登录拒绝、当前用户组合列表、组合汇总、持仓列表、cash_check 执行并保存 BLOCK 结果、按 portfolio_id/status 查询风控结果
+第五切片已完成：前端组合和风控中心页面 /portfolio 和 /risk
+前端组合页支持：组合列表首项加载、现金余额、可用现金、持仓市值、总权益、持仓列表、市场暴露和行业暴露
+前端风控页支持：最近检查结果、PASS/WARN/BLOCK 中文状态、严重程度、消息、主体和证据摘要、空态
+已验证：Web 47 tests passed、lint/typecheck/build 通过、build 路由列表包含 /portfolio 和 /risk
+第六切片已完成：M8 文档收口、完整后端/前端验证和本地 /portfolio /risk 路由冒烟
+收口验证：API pytest 通过、Ruff 通过、mypy 通过、Alembic 0008 -> 0007 -> 0008 通过、Web 47 tests passed、lint/typecheck/build 通过、/portfolio HTTP 200、/risk HTTP 200
+最小闭环顺序已完成：模型迁移 -> 组合汇总服务 -> 风控规则引擎 -> 认证后 API -> 前端组合和风控中心 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
@@ -474,16 +508,16 @@ git diff --check：通过
 
 ## 下一步建议
 
-M7 回测系统已在 `codex/milestone-7-backtesting` 分支完成收口。下一步建议按项目节奏合并 M7、标记 `v0.8.0`，再从稳定基线创建 `codex/milestone-8-portfolio-risk` 进入组合和风控。
+M8 组合和风控已在 `codex/milestone-8-portfolio-risk` 分支完成收口。下一步建议按项目节奏合并 M8、标记 `v0.9.0`，再从稳定基线创建 `codex/milestone-9-orders-simulation` 进入订单草稿和模拟交易。
 
-M8 测试重点：
+M9 测试重点：
 
 ```text
-组合现金、持仓和市值计算必须基于确定性样本可复现
-风控规则要覆盖单票上限、行业上限、现金检查、T+1、手数和数据新鲜度
-BLOCK / WARN / PASS 行为必须有明确测试和审计证据
-组合和风控 API 必须鉴权
-前端风险状态、阻断原因和空态展示保持中文
+订单状态机转换必须严格限制非法跳转
+订单草稿必须调用 M8 风控检查，BLOCK 不允许进入人工确认
+人工批准、拒绝和模拟成交必须写审计日志
+交易写接口必须支持幂等键
+前端订单状态、风控结果和确认动作展示保持中文
 ```
 
 ## 注意事项
