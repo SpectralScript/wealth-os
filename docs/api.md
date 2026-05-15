@@ -42,6 +42,11 @@ GET /api/v1/backtests/{backtest_id}
 GET /api/v1/backtests/{backtest_id}/equity
 GET /api/v1/backtests/{backtest_id}/trades
 GET /api/v1/backtests/{backtest_id}/report
+GET /api/v1/portfolios
+GET /api/v1/portfolios/{portfolio_id}/summary
+GET /api/v1/portfolios/{portfolio_id}/positions
+POST /api/v1/risk/checks
+GET /api/v1/risk/checks
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -324,6 +329,37 @@ GET /api/v1/backtests/{backtest_id}/report
 
 回测运行响应包含 `strategy_code`、`strategy_version`、`universe`、`parameters`、`fee_model`、`slippage_model`、`rule_snapshot` 和 `report`。`report.metrics` 第一版包含 `total_return`、`annualized_return`、`max_drawdown`、`trade_count`、`win_rate` 和 `final_equity`。
 
+## 组合和风控
+
+组合和风控端点均要求 `Authorization: Bearer <access_token>`，并按当前用户隔离组合：
+
+```text
+GET /api/v1/portfolios
+GET /api/v1/portfolios/{portfolio_id}/summary
+GET /api/v1/portfolios/{portfolio_id}/positions
+POST /api/v1/risk/checks
+GET /api/v1/risk/checks
+```
+
+`GET /api/v1/portfolios` 返回当前用户的组合列表。`GET /api/v1/portfolios/{portfolio_id}/summary` 返回现金余额、可用现金、持仓市值、总权益、持仓数量、市场暴露和行业暴露。`GET /api/v1/portfolios/{portfolio_id}/positions` 返回组合持仓，按市场和证券代码排序。
+
+`POST /api/v1/risk/checks` 第一版支持 `cash_check`，请求示例：
+
+```json
+{
+  "portfolio_id": "uuid",
+  "check_type": "cash_check",
+  "market": "CN",
+  "symbol": "600000.SS",
+  "side": "buy",
+  "quantity": 1000,
+  "price": "12.00",
+  "trade_date": "2026-05-15"
+}
+```
+
+风控检查会选择该组合在交易日期有效的 `risk_rules`，执行后保存 `risk_check_results`。响应包含 `status`、`severity`、`subject_type`、`subject_id`、`evidence` 和 `message`。`GET /api/v1/risk/checks` 支持 `portfolio_id`、`status`、`limit` 和 `offset`。
+
 ## 后续 API 方向
 
-后续里程碑会继续加入组合、风控和订单 API。
+后续里程碑会继续加入订单草稿、人工确认和模拟交易 API。

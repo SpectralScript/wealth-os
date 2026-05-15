@@ -172,7 +172,7 @@ list_positions(db, portfolio)
 record_cash_movement(db, account, payload)
 ```
 
-- [ ] 运行：
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -236,16 +236,16 @@ git commit -m "功能：增加组合风控引擎"
 
 ## 任务 4：组合和风控 API
 
-- [ ] 写失败测试：未登录访问组合和风控 API 被拒绝。
-- [ ] 写失败测试：`GET /api/v1/portfolios` 返回当前用户组合列表。
-- [ ] 写失败测试：`GET /api/v1/portfolios/{portfolio_id}/summary` 返回组合汇总。
-- [ ] 写失败测试：`GET /api/v1/portfolios/{portfolio_id}/positions` 返回持仓列表。
-- [ ] 写失败测试：`POST /api/v1/risk/checks` 执行风控检查并保存结果。
-- [ ] 写失败测试：`GET /api/v1/risk/checks` 支持按 `portfolio_id` 和 `status` 查询。
-- [ ] 创建 `apps/api/app/schemas/portfolio.py` 和 `apps/api/app/schemas/risk.py`。
-- [ ] 创建并注册 `apps/api/app/api/v1/portfolios.py` 和 `apps/api/app/api/v1/risk.py`。
-- [ ] 更新 `docs/api.md`。
-- [ ] 运行：
+- [x] 写失败测试：未登录访问组合和风控 API 被拒绝。
+- [x] 写失败测试：`GET /api/v1/portfolios` 返回当前用户组合列表。
+- [x] 写失败测试：`GET /api/v1/portfolios/{portfolio_id}/summary` 返回组合汇总。
+- [x] 写失败测试：`GET /api/v1/portfolios/{portfolio_id}/positions` 返回持仓列表。
+- [x] 写失败测试：`POST /api/v1/risk/checks` 执行风控检查并保存结果。
+- [x] 写失败测试：`GET /api/v1/risk/checks` 支持按 `portfolio_id` 和 `status` 查询。
+- [x] 创建 `apps/api/app/schemas/portfolio.py` 和 `apps/api/app/schemas/risk.py`。
+- [x] 创建并注册 `apps/api/app/api/v1/portfolios.py` 和 `apps/api/app/api/v1/risk.py`。
+- [x] 更新 `docs/api.md`。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -255,7 +255,16 @@ uv run ruff check .
 uv run mypy app
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+uv run pytest tests/test_portfolio_api.py tests/test_risk_api.py -q -> 7 passed
+uv run pytest -q -> passed
+uv run ruff check . -> passed
+uv run mypy app -> passed
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/api/app/api/v1/portfolios.py apps/api/app/api/v1/risk.py apps/api/app/schemas/portfolio.py apps/api/app/schemas/risk.py apps/api/app/main.py apps/api/tests/test_portfolio_api.py apps/api/tests/test_risk_api.py docs/api.md

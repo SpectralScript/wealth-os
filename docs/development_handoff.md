@@ -276,7 +276,10 @@ Alembic migration：20260515_0008_portfolio_risk.py
 风控模块：apps/api/app/risk
 风控服务：apps/api/app/services/risk.py
 已验证：单票仓位超过上限 BLOCK、买入现金不足 BLOCK、卖出数量超过 T+1 可卖数量 BLOCK、数量不满足手数 BLOCK、行情数据过期 WARN、风控证据持久化
-当前建议下一切片：认证后组合和风控 API
+第四切片已完成：认证后组合和风控 API
+API：GET /api/v1/portfolios、GET /api/v1/portfolios/{portfolio_id}/summary、GET /api/v1/portfolios/{portfolio_id}/positions、POST /api/v1/risk/checks、GET /api/v1/risk/checks
+已验证：未登录拒绝、当前用户组合列表、组合汇总、持仓列表、cash_check 执行并保存 BLOCK 结果、按 portfolio_id/status 查询风控结果
+当前建议下一切片：前端组合和风控中心
 最小闭环顺序：模型迁移 -> 组合汇总服务 -> 风控规则引擎 -> 认证后 API -> 前端组合和风控中心 -> 文档和收口验证
 ```
 
@@ -500,7 +503,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M7 回测系统已合入 `main` 并以 `v0.8.0` 标记。当前已进入 `codex/milestone-8-portfolio-risk`，M8 第一到第三切片已完成。下一步按 M8 计划实现认证后组合和风控 API。
+M7 回测系统已合入 `main` 并以 `v0.8.0` 标记。当前已进入 `codex/milestone-8-portfolio-risk`，M8 第一到第四切片已完成。下一步按 M8 计划实现前端组合和风控中心。
 
 M8 测试重点：
 
