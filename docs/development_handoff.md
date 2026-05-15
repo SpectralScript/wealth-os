@@ -39,9 +39,19 @@ codex/milestone-2-market-data
 main
 ```
 
+分支约定：
+
+```text
+每个新 milestone 开始前创建对应分支。
+命名格式：codex/milestone-N-<topic>
+示例：codex/milestone-3-market-quotes
+同一 milestone 的连续切片优先在该 milestone 分支内小步提交。
+```
+
 最近提交：
 
 ```text
+347b1db feat: enhance market CSV import workflow
 cf63d4f docs: refresh development handoff latest commit
 ecefcd0 docs: refresh market data handoff
 4eae733 feat: enhance market master data pages
@@ -49,7 +59,6 @@ ecefcd0 docs: refresh market data handoff
 0e70e7f docs: refresh development handoff state
 6e460b9 docs: document market CSV import workflow
 3b0c739 feat: add market CSV import command
-ee09533 feat: add market CSV import service
 ```
 
 本轮开始时工作区确认是干净状态：

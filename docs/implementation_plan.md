@@ -22,8 +22,15 @@
 推荐分支：
 
 - `main`：稳定基线。
-- `feature/<topic>`：功能开发。
+- `codex/milestone-N-<topic>`：每个新 milestone 开始前创建对应开发分支，例如 `codex/milestone-3-market-quotes`。
+- `codex/<topic>`：非 milestone 的小型维护、文档或修复分支。
 - `hotfix/<topic>`：紧急修复。
+
+分支规则：
+
+- 不在 `main` 上直接实现 milestone。
+- 进入新 milestone 前先从稳定基线创建对应 `codex/milestone-N-<topic>` 分支。
+- 同一 milestone 的连续切片优先留在该 milestone 分支内，小步提交。
 
 推荐版本：
 
