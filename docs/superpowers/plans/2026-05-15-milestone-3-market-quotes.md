@@ -66,12 +66,12 @@ uv run pytest tests/test_market_data_provider.py -q
 
 ## 任务 2：PostgreSQL 开发存储模型
 
-- [ ] 写失败测试：`DataProviderRecord`、`IngestionJob`、`DailyBarRecord`、`DataQualityResult` 可以持久化。
-- [ ] 写失败测试：同一 `market`、`symbol`、`trade_date` 的日 K 不能重复。
-- [ ] 创建 `apps/api/app/models/market_data.py`。
-- [ ] 导出模型到 `apps/api/app/models/__init__.py`。
-- [ ] 创建 Alembic 迁移 `20260515_0003_market_quotes.py`。
-- [ ] 运行模型测试和迁移升降级。
+- [x] 写失败测试：`DataProviderRecord`、`IngestionJob`、`DailyBarRecord`、`DataQualityResult` 可以持久化。
+- [x] 写失败测试：同一 `market`、`symbol`、`trade_date` 的日 K 不能重复。
+- [x] 创建 `apps/api/app/models/market_data.py`。
+- [x] 导出模型到 `apps/api/app/models/__init__.py`。
+- [x] 创建 Alembic 迁移 `20260515_0003_market_quotes.py`。
+- [x] 运行模型测试和迁移升降级。
 - [ ] 提交：
 
 ```bash

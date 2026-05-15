@@ -131,6 +131,8 @@ DataProvider 协议
 DailyBar dataclass
 CSV 日 K provider
 日 K CSV fixture：apps/api/tests/fixtures/daily_bars_csv/daily_bars.csv
+data_providers / ingestion_jobs / daily_bars / data_quality_results PostgreSQL 开发 fallback 模型
+Alembic migration：20260515_0003_market_quotes.py
 M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 ```
 
@@ -189,9 +191,13 @@ cd apps/api
 uv run pytest -q
 uv run pytest tests/test_market_master_data.py -q
 uv run pytest tests/test_market_data_provider.py -q
+uv run pytest tests/test_market_data_import.py -q
 uv run python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run ruff check .
 uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260514_0002
+uv run alembic upgrade head
 cd ../..
 npm run test --workspace web -- src/features/market/instrument-list.test.tsx
 npm run lint --workspace web
@@ -202,9 +208,11 @@ git diff --check
 测试规模：
 
 ```text
-API pytest：37 passed
+API pytest：39 passed
 市场主数据 pytest：22 passed
 M3 DataProvider pytest：2 passed
+M3 market data import pytest：2 passed
+M3 targeted pytest：4 passed
 Web vitest：16 passed
 ```
 
@@ -225,10 +233,11 @@ M2 收口后进入 M3：行情数据接入。
 2. M3 第一切片：行情数据最小导入闭环
 
 ```text
-定义 DataProvider 协议。
-实现 CSV daily bars provider。
-创建 data_providers / ingestion_jobs / daily_bars / data_quality_results 的 PostgreSQL 开发 fallback。
-增加日 K CSV fixture、导入服务、CLI 和基础质量检查。
+下一步实现 market_data_import service。
+从 CsvDailyBarProvider 导入 fixed fixture 到 DailyBarRecord。
+导入过程创建 IngestionJob。
+重复导入保持幂等更新。
+增加 OHLC 合法性和缺失交易日质量检查。
 ```
 
 3. 测试重点

@@ -7,10 +7,20 @@ from app.models.market import (
     MarketRule,
     MarketSession,
 )
+from app.models.market_data import (
+    DailyBarRecord,
+    DataProviderRecord,
+    DataQualityResult,
+    IngestionJob,
+)
 
 __all__ = [
     "AuditLog",
+    "DailyBarRecord",
+    "DataProviderRecord",
+    "DataQualityResult",
     "Exchange",
+    "IngestionJob",
     "Instrument",
     "LoginSession",
     "Market",
