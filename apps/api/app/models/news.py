@@ -97,6 +97,10 @@ class NewsArticle(Base):
         cascade="all, delete-orphan",
     )
 
+    @property
+    def source(self) -> NewsSource:
+        return self.source_document.source
+
 
 class NewsInstrumentLink(Base):
     __tablename__ = "news_instrument_links"

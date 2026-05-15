@@ -114,19 +114,19 @@ git commit -m "功能：支持新闻公告 CSV 导入"
 
 ## 任务 3：新闻公告只读 API
 
-- [ ] 写失败测试：未登录访问 `/api/v1/news/articles` 返回 403 或 401。
-- [ ] 写失败测试：列表 API 支持 `market`、`symbol`、`event_type`、`importance_min`、`limit`、`offset`。
-- [ ] 写失败测试：详情 API 返回文章、来源、原文档和证券关联。
-- [ ] 创建 `apps/api/app/schemas/news.py`。
-- [ ] 创建并注册 `apps/api/app/api/v1/news.py`。
-- [ ] 在 `docs/api.md` 记录：
+- [x] 写失败测试：未登录访问 `/api/v1/news/articles` 返回 403 或 401。
+- [x] 写失败测试：列表 API 支持 `market`、`symbol`、`event_type`、`importance_min`、`limit`、`offset`。
+- [x] 写失败测试：详情 API 返回文章、来源、原文档和证券关联。
+- [x] 创建 `apps/api/app/schemas/news.py`。
+- [x] 创建并注册 `apps/api/app/api/v1/news.py`。
+- [x] 在 `docs/api.md` 记录：
 
 ```text
 GET /api/v1/news/articles
 GET /api/v1/news/articles/{article_id}
 ```
 
-- [ ] 运行：
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -136,7 +136,7 @@ uv run ruff check .
 uv run mypy app
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/api/app/api/v1/news.py apps/api/app/schemas/news.py apps/api/app/main.py apps/api/tests/test_news_api.py docs/api.md

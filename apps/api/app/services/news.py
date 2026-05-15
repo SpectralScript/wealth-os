@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import NewsArticle, NewsInstrumentLink, NewsSource, SourceDocument
 
@@ -79,6 +79,46 @@ def import_news_csv(db: Session, input_file: Path) -> NewsImportSummary:
             ensure_instrument_link(db, article=article, row=row)
 
     return NewsImportSummary(created=created, updated=updated, skipped=skipped)
+
+
+def list_news_articles(
+    db: Session,
+    *,
+    market: str | None = None,
+    symbol: str | None = None,
+    event_type: str | None = None,
+    importance_min: int | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[NewsArticle]:
+    statement = select(NewsArticle).options(
+        selectinload(NewsArticle.source_document).selectinload(SourceDocument.source),
+        selectinload(NewsArticle.instrument_links),
+    )
+    if market is not None or symbol is not None:
+        statement = statement.join(NewsArticle.instrument_links).distinct()
+    if market is not None:
+        statement = statement.where(NewsInstrumentLink.market == market)
+    if symbol is not None:
+        statement = statement.where(NewsInstrumentLink.symbol == symbol)
+    if event_type is not None:
+        statement = statement.where(NewsArticle.event_type == event_type)
+    if importance_min is not None:
+        statement = statement.where(NewsArticle.importance >= importance_min)
+
+    statement = statement.order_by(NewsArticle.published_at.desc()).limit(limit).offset(offset)
+    return list(db.scalars(statement))
+
+
+def get_news_article(db: Session, article_id: str) -> NewsArticle | None:
+    return db.scalar(
+        select(NewsArticle)
+        .options(
+            selectinload(NewsArticle.source_document).selectinload(SourceDocument.source),
+            selectinload(NewsArticle.instrument_links),
+        )
+        .where(NewsArticle.id == article_id)
+    )
 
 
 def get_or_create_source(db: Session, source_code: str) -> NewsSource:

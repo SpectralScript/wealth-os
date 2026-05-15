@@ -30,6 +30,8 @@ GET /api/v1/watchlists
 POST /api/v1/watchlists
 POST /api/v1/watchlists/{watchlist_id}/items
 DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
+GET /api/v1/news/articles
+GET /api/v1/news/articles/{article_id}
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -234,6 +236,19 @@ DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
 条目编辑只允许更新备注、优先级、目标价和止损价；`market` 和 `symbol` 不通过该端点修改。
 
 同一用户下自选股列表名称不能重复；同一列表内同一 `market` / `symbol` 不能重复。冲突时返回 409，并使用中文 `detail` 供前端展示。
+
+## 新闻公告
+
+新闻公告端点均要求 `Authorization: Bearer <access_token>`：
+
+```text
+GET /api/v1/news/articles
+GET /api/v1/news/articles/{article_id}
+```
+
+`GET /api/v1/news/articles` 支持 `market`、`symbol`、`event_type`、`importance_min`、`limit` 和 `offset`。列表按 `published_at` 倒序返回，响应包含来源、原文档和关联证券，供新闻雷达页和股票画像摘要复用。
+
+详情端点返回单篇新闻公告、来源、原文档归档字段和关联证券。找不到文章时返回 404。
 
 ## 后续 API 方向
 

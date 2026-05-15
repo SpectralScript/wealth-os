@@ -6,6 +6,7 @@ from app.api.v1.dev_seed import router as dev_seed_router
 from app.api.v1.health import router as health_router
 from app.api.v1.market_data import router as market_data_router
 from app.api.v1.markets import router as markets_router
+from app.api.v1.news import router as news_router
 from app.api.v1.watchlists import router as watchlists_router
 from app.core.config import get_settings
 
@@ -51,6 +52,10 @@ def create_app() -> FastAPI:
                 "description": "需要认证的自选股列表和证券跟踪端点。",
             },
             {
+                "name": "news",
+                "description": "需要认证的新闻公告雷达查询端点。",
+            },
+            {
                 "name": "dev",
                 "description": "仅限开发环境使用的辅助端点。",
             },
@@ -71,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(markets_router, prefix=settings.api_v1_prefix)
     app.include_router(market_data_router, prefix=settings.api_v1_prefix)
     app.include_router(watchlists_router, prefix=settings.api_v1_prefix)
+    app.include_router(news_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
 
     @app.get(
