@@ -158,13 +158,13 @@ git commit -m "功能：增加回测存储模型"
 
 ## 任务 2：确定性回测引擎
 
-- [ ] 创建 `apps/api/app/backtesting/base.py`，包含 `BacktestConfig`、`OrderIntent`、`ExecutedTrade`、`EquitySnapshot` dataclass。
-- [ ] 写失败测试：买入信号在下一交易日开盘价撮合，并扣除佣金和滑点。
-- [ ] 写失败测试：买入数量按 `Instrument.lot_size` 向下取整到整手。
-- [ ] 写失败测试：A 股 T+1 下，买入当日不能被卖出信号卖出。
-- [ ] 写失败测试：触及涨停时买入跳过，触及跌停时卖出跳过。
-- [ ] 写失败测试：权益曲线按收盘价计算 `cash + market_value`。
-- [ ] 实现 `apps/api/app/backtesting/rules.py`，提供：
+- [x] 创建 `apps/api/app/backtesting/base.py`，包含 `BacktestConfig`、`OrderIntent`、`ExecutedTrade`、`EquitySnapshot` dataclass。
+- [x] 写失败测试：买入信号在下一交易日开盘价撮合，并扣除佣金和滑点。
+- [x] 写失败测试：买入数量按 `Instrument.lot_size` 向下取整到整手。
+- [x] 写失败测试：A 股 T+1 下，买入当日不能被卖出信号卖出。
+- [x] 写失败测试：触及涨停时买入跳过，触及跌停时卖出跳过。
+- [x] 写失败测试：权益曲线按收盘价计算 `cash + market_value`。
+- [x] 实现 `apps/api/app/backtesting/rules.py`，提供：
 
 ```text
 get_open_trade_dates(db, market, start_date, end_date)
@@ -173,7 +173,7 @@ get_lot_size(db, market, symbol)
 is_price_limited(previous_close, open_price, direction, price_limit_pct)
 ```
 
-- [ ] 实现 `apps/api/app/backtesting/execution.py`，提供：
+- [x] 实现 `apps/api/app/backtesting/execution.py`，提供：
 
 ```text
 calculate_fee(gross_amount, fee_model)
@@ -181,13 +181,13 @@ apply_slippage(price, direction, slippage_model)
 quantity_for_cash(cash, price, lot_size, fee_model)
 ```
 
-- [ ] 实现 `apps/api/app/backtesting/engine.py`，提供：
+- [x] 实现 `apps/api/app/backtesting/engine.py`，提供：
 
 ```text
 run_backtest_engine(db, strategy_version, config) -> BacktestResult
 ```
 
-- [ ] 运行：
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -196,7 +196,15 @@ uv run ruff check app/backtesting tests/test_backtest_engine.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+uv run pytest tests/test_backtest_engine.py -q -> 5 passed
+uv run ruff check app/backtesting tests/test_backtest_engine.py -> passed
+uv run mypy app -> passed
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/api/app/backtesting apps/api/tests/test_backtest_engine.py

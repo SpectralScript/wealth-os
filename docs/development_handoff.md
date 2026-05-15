@@ -236,7 +236,10 @@ M7 实施计划：docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 Alembic migration：20260515_0007_backtesting.py
 已验证：同一 BacktestRun 的权益日期唯一、BacktestReport.backtest_run_id 唯一、删除 BacktestRun 级联删除权益点/交易/报告
 回滚验证：Alembic 0007 -> 0006 -> 0007 通过
-当前建议下一切片：确定性回测引擎
+第二切片已完成：确定性回测引擎
+回测引擎模块：apps/api/app/backtesting
+已验证：下一交易日开盘撮合、佣金和滑点、按 lot_size 整手买入、A 股 T+1、涨跌停跳过、按收盘价生成权益曲线
+当前建议下一切片：回测服务和 CLI
 最小闭环顺序：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
 ```
 

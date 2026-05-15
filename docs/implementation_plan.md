@@ -329,7 +329,7 @@ docker compose -f compose.dev.yml config
 
 ## 11. 里程碑 7：回测系统
 
-状态：已在 `codex/milestone-7-backtesting` 分支启动。第一切片已完成回测存储模型、唯一约束测试和 Alembic `20260515_0007` 迁移；详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md`。
+状态：已在 `codex/milestone-7-backtesting` 分支启动。第一切片已完成回测存储模型、唯一约束测试和 Alembic `20260515_0007` 迁移；第二切片已完成确定性回测引擎。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md`。
 
 目标：运行可复现回测并查看正式报告。
 
@@ -338,9 +338,9 @@ docker compose -f compose.dev.yml config
 - 已创建 `backtest_runs`、`backtest_equity_points`、`backtest_trades`、`backtest_reports`。
 - 已验证同一回测运行的权益日期唯一、报告一对一、删除运行级联删除权益点、交易和报告。
 - 已完成 Alembic `20260515_0007` 到 `20260515_0006` 的回滚和重新升级验证。
-- 计划实现确定性撮合模拟器，第一版使用下一交易日开盘价。
-- 计划实现费用模型和滑点模型，保存参数快照。
-- 计划接入市场规则，覆盖交易日、手数、涨跌停和 A 股 T+1。
+- 已实现确定性撮合模拟器，第一版读取已持久化 M6 `Signal` 并使用下一交易日开盘价。
+- 已实现费用模型和滑点模型计算。
+- 已接入市场规则，覆盖交易日、手数、涨跌停和 A 股 T+1。
 - 计划建立固定 daily_bars golden dataset。
 - 计划实现回测运行服务、CLI 和认证后回测报告 API。
 
@@ -353,7 +353,8 @@ docker compose -f compose.dev.yml config
 
 测试：
 
-- 计划覆盖 golden 回测结果、A 股 T+1、涨跌停、停牌/非交易日、手数、费用和滑点。
+- 已覆盖 A 股 T+1、涨跌停、手数、费用、滑点和收盘价权益估值。
+- 计划补充服务层 golden 回测结果和停牌/非交易日场景。
 - 港股 T+0 在第一版以规则扩展点保留，若样本数据齐备再补 HK 场景。
 - 计划覆盖认证后回测 API 和前端回测中心交互。
 
