@@ -21,6 +21,7 @@ docs/superpowers/plans/2026-05-14-milestone-2-market-master-data.md
 docs/superpowers/plans/2026-05-14-milestone-2-csv-import.md
 docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
+docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 docs/market_master_csv.md
 ```
 
@@ -29,7 +30,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-4-watchlist-profile
+codex/milestone-5-news-radar
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -40,6 +41,7 @@ codex/milestone-1-auth-layout
 codex/milestone-2-market-data
 codex/milestone-3-market-quotes
 codex/milestone-4-watchlist-profile
+codex/milestone-5-news-radar
 main
 ```
 
@@ -55,12 +57,14 @@ main
 最近提交：
 
 ```text
-83a4164 文档：收口里程碑 4 自选股
-f42068d 功能：增加自选股页面
-6f2dac0 功能：增加证券画像 API
-a681d68 功能：开放自选股 API
-bd8c537 功能：增加自选股存储模型
-87ad2ca 文档：规划里程碑 4 自选股
+55abb8a 文档：最终收口里程碑 4
+483c4aa 功能：支持编辑自选股条目
+470ed31 功能：证券详情接入画像日K
+f659dbb 功能：增强自选股交互并中文化说明
+abe6f0e docs: refresh handoff for new session
+83a4164 docs: close milestone 4 watchlists
+f42068d feat: add watchlist page
+6f2dac0 feat: add instrument profile API
 ```
 
 本轮开始时工作区确认是干净状态：
@@ -144,7 +148,7 @@ CSV 日 K 导入 CLI：python -m app.cli.market_data_import --input-file <csv>
 M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 ```
 
-M4 已启动：
+M4 已最终收口：
 
 ```text
 自选股和股票画像分支：codex/milestone-4-watchlist-profile
@@ -164,6 +168,15 @@ M4 可选增强第三切片已完成：自选股条目支持编辑备注、优�
 后端 PATCH API 和前端编辑交互测试已补充，详见 M4 实施计划任务 8
 M4 移动端画像页路由冒烟记录已补充，详见 M4 实施计划任务 9
 M4 最终收口验证已通过，可创建 M5 分支进入新闻公告雷达
+```
+
+M5 已启动：
+
+```text
+新闻公告雷达分支：codex/milestone-5-news-radar
+M5 实施计划：docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
+第一切片建议：新闻公告存储模型、迁移和唯一约束测试
+最小闭环顺序：模型迁移 -> CSV 导入去重 -> 认证后只读 API -> 前端雷达页 -> 证券详情页新闻摘要 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
@@ -347,7 +360,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M4 自选股和股票画像已完成最终收口。下一步创建 `codex/milestone-5-news-radar`，进入 M5 新闻公告雷达。
+M4 自选股和股票画像已完成最终收口。当前已进入 `codex/milestone-5-news-radar`，下一步按 M5 计划先实现新闻公告存储模型和迁移。
 
 M5 测试重点：
 

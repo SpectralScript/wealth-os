@@ -223,7 +223,7 @@ docker compose -f compose.dev.yml config
 
 ## 8. 里程碑 4：自选股和股票画像
 
-状态：已在 `codex/milestone-4-watchlist-profile` 分支完成最小闭环，包括自选股模型、认证 API、股票画像聚合 API、认证后自选股页面、前端创建列表、添加标的、编辑标的和移除标的交互，以及证券详情页最近日 K 展示。
+状态：已在 `codex/milestone-4-watchlist-profile` 分支最终收口，包括自选股模型、认证 API、股票画像聚合 API、认证后自选股页面、前端创建列表、添加标的、编辑标的和移除标的交互、证券详情页最近日 K 展示，以及移动端画像页路由冒烟记录。
 
 目标：支持股票跟踪工作流。
 
@@ -255,6 +255,8 @@ docker compose -f compose.dev.yml config
 - 用户可以创建自选股分组，并从桌面或移动端查看股票画像。
 
 ## 9. 里程碑 5：新闻公告雷达
+
+状态：已在 `codex/milestone-5-news-radar` 分支启动规划，实施计划见 `docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md`。
 
 目标：导入、归档、去重、分类和展示新闻公告。
 
