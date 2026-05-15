@@ -324,15 +324,15 @@ git diff --check：通过
 
 ## 任务 5：前端策略中心
 
-- [ ] 写失败测试：策略中心展示策略名称、代码、版本和启用状态。
-- [ ] 写失败测试：信号列表展示证券、方向、置信度、状态、理由和日期。
-- [ ] 写失败测试：用户可以按证券代码和信号状态筛选。
-- [ ] 写失败测试：API 返回空信号时展示“暂无策略信号。”。
-- [ ] 新增 `apps/web/src/types/strategy.ts`。
-- [ ] 在 `apps/web/src/lib/api-client.ts` 增加 `fetchStrategies`、`fetchStrategyVersions`、`fetchSignals`、`fetchStrategyRuns`。
-- [ ] 创建 `apps/web/src/features/strategy/strategy-center.tsx`。
-- [ ] 创建 `/strategies` 页面，并确认主导航“策略”入口指向该页。
-- [ ] 运行：
+- [x] 写失败测试：策略中心展示策略名称、代码、版本和启用状态。
+- [x] 写失败测试：信号列表展示证券、方向、置信度、状态、理由和日期。
+- [x] 写失败测试：用户可以按证券代码和信号状态筛选。
+- [x] 写失败测试：API 返回空信号时展示“暂无策略信号。”。
+- [x] 新增 `apps/web/src/types/strategy.ts`。
+- [x] 在 `apps/web/src/lib/api-client.ts` 增加 `fetchStrategies`、`fetchStrategyVersions`、`fetchSignals`、`fetchStrategyRuns`。
+- [x] 创建 `apps/web/src/features/strategy/strategy-center.tsx`。
+- [x] 创建 `/strategies` 页面，并确认主导航“策略”入口指向该页。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx
@@ -342,11 +342,25 @@ npm run typecheck --workspace web
 npm run build --workspace web
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/web/src/types/strategy.ts apps/web/src/lib/api-client.ts apps/web/src/features/strategy/strategy-center.tsx apps/web/src/features/strategy/strategy-center.test.tsx apps/web/src/app/(main)/strategies/page.tsx apps/web/src/components/layout/main-shell.tsx
 git commit -m "功能：增加策略中心页面"
+```
+
+验证记录：
+
+```text
+npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx：4 passed
+npm run test --workspace web：12 files passed，36 tests passed
+npm run lint --workspace web：通过
+npm run typecheck --workspace web：通过
+npm run build --workspace web：通过，包含 /strategies
+git diff --check：通过
+本地 /strategies 路由冒烟：HTTP 200，HTML 包含 /_next/static/chunks/app/(main)/strategies/page.js
+Browser/IAB 说明：当前会话未暴露 Browser 插件导航工具，已用 Next dev server + curl 冒烟替代。
+提交：c95185e 功能：增加策略中心页面
 ```
 
 ## 任务 6：证券详情和驾驶舱接入信号摘要

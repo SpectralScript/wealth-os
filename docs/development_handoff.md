@@ -59,12 +59,11 @@ main
 最近提交：
 
 ```text
+c95185e 功能：增加策略中心页面
 a7a92c8 功能：开放策略和信号 API
 240c946 功能：支持策略信号生成
 e2e3bae 功能：增加内置策略引擎
 c3f18f8 文档：更新 M6 建模切片进度
-1020643 功能：增加策略和信号存储模型
-0e3e45f 文档：保存 M6 新会话交接状态
 ```
 
 交接保存时工作区确认是干净状态：
@@ -209,7 +208,10 @@ CLI：python -m app.cli.strategy_run --strategy simple_momentum --market CN --sy
 第四切片已完成：认证后策略和信号只读 API
 API：GET /api/v1/strategies、GET /api/v1/strategies/{strategy_id}/versions、GET /api/v1/signals、GET /api/v1/strategy-runs
 功能提交：a7a92c8 功能：开放策略和信号 API
-当前建议下一切片：前端策略中心页面
+第五切片已完成：前端策略中心页面 /strategies
+前端策略中心支持：策略卡片、当前版本参数、信号列表、证券代码筛选、状态筛选、最近运行和空态
+功能提交：c95185e 功能：增加策略中心页面
+当前建议下一切片：证券详情和驾驶舱接入信号摘要
 最小闭环顺序：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
 ```
 
@@ -432,7 +434,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M5 新闻公告雷达已合入 `main` 并以 `v0.6.0` 标记。当前已进入 `codex/milestone-6-strategy-signals`，M6 第一切片策略和信号存储模型、第二切片策略协议和内置策略、第三切片信号生成服务和 CLI、第四切片认证后策略和信号只读 API 已完成。下一步按 M6 计划实现前端策略中心页面。
+M5 新闻公告雷达已合入 `main` 并以 `v0.6.0` 标记。当前已进入 `codex/milestone-6-strategy-signals`，M6 第一到第五切片已完成，策略中心页面 `/strategies` 已接入。下一步按 M6 计划在证券详情页和驾驶舱接入策略信号摘要。
 
 M6 测试重点：
 

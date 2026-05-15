@@ -54,6 +54,7 @@ npm run test --workspace web -- src/features/market/instrument-list.test.tsx src
 npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
 npm run test --workspace web -- src/features/market-data/market-data-overview.test.tsx
 npm run test --workspace web -- src/features/news/news-radar.test.tsx
+npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx
 npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
 npm run test --workspace web -- src/features/auth/session-storage.test.ts src/features/auth/session-navigation.test.ts src/components/layout/protected-route.test.tsx
 npm run build --workspace web
@@ -126,6 +127,19 @@ uv run pytest -q
 uv run ruff check .
 uv run mypy app
 cd ../..
+git diff --check
+```
+
+M6 前端策略中心切片验证：
+
+```bash
+npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/strategies
 git diff --check
 ```
 
