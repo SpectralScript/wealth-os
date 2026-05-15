@@ -239,7 +239,11 @@ Alembic migration：20260515_0007_backtesting.py
 第二切片已完成：确定性回测引擎
 回测引擎模块：apps/api/app/backtesting
 已验证：下一交易日开盘撮合、佣金和滑点、按 lot_size 整手买入、A 股 T+1、涨跌停跳过、按收盘价生成权益曲线
-当前建议下一切片：回测服务和 CLI
+第三切片已完成：回测服务和 CLI
+回测服务：apps/api/app/services/backtests.py
+CLI：python -m app.cli.backtest_run --strategy simple_momentum --market CN --symbol 600000.SS --start 2026-05-11 --end 2026-05-15 --initial-cash 100000
+已验证：completed 回测持久化权益曲线/交易/报告、无信号生成 trade_count=0 报告、失败保存 failed 状态和错误消息、CLI 固定样本回测输出 status=completed 和 trade_count
+当前建议下一切片：认证后回测 API
 最小闭环顺序：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
 ```
 

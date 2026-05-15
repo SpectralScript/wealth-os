@@ -213,10 +213,10 @@ git commit -m "功能：增加确定性回测引擎"
 
 ## 任务 3：回测服务和 CLI
 
-- [ ] 写失败测试：`run_backtest` 会创建 `completed` 的 `BacktestRun`、权益曲线、交易明细和报告。
-- [ ] 写失败测试：样本无信号时仍生成权益曲线和 `trade_count=0` 报告。
-- [ ] 写失败测试：运行失败会保存 `failed` 状态和错误消息。
-- [ ] 实现 `apps/api/app/services/backtests.py`：
+- [x] 写失败测试：`run_backtest` 会创建 `completed` 的 `BacktestRun`、权益曲线、交易明细和报告。
+- [x] 写失败测试：样本无信号时仍生成权益曲线和 `trade_count=0` 报告。
+- [x] 写失败测试：运行失败会保存 `failed` 状态和错误消息。
+- [x] 实现 `apps/api/app/services/backtests.py`：
 
 ```text
 run_backtest(db, strategy_code, version, market, symbols, start_date, end_date, initial_cash, fee_model, slippage_model)
@@ -227,7 +227,7 @@ list_backtest_trades(db, backtest_id)
 get_backtest_report(db, backtest_id)
 ```
 
-- [ ] 实现 CLI：
+- [x] 实现 CLI：
 
 ```bash
 cd apps/api
@@ -243,7 +243,7 @@ final_equity=
 trade_count=
 ```
 
-- [ ] 运行：
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -253,7 +253,17 @@ uv run ruff check app tests/test_backtest_service.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+uv run pytest tests/test_backtest_service.py -q -> 3 passed
+uv run python -m app.cli.backtest_run --strategy simple_momentum --market CN --symbol 600000.SS --start 2026-05-11 --end 2026-05-15 --initial-cash 100000 --database-url sqlite:////private/tmp/wealth_quant_backtest_cli.db -> status=completed, trade_count=1
+uv run ruff check app tests/test_backtest_service.py -> passed
+uv run mypy app -> passed
+uv run pytest -q -> passed
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/api/app/services/backtests.py apps/api/app/cli/backtest_run.py apps/api/tests/test_backtest_service.py
