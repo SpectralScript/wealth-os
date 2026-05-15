@@ -138,6 +138,8 @@ CSV 日 K 导入 CLI：python -m app.cli.market_data_import --input-file <csv>
 行情只读 API：/api/v1/market-data/daily-bars
 采集任务 API：/api/v1/market-data/ingestion-jobs
 数据质量 API：/api/v1/market-data/quality-results
+认证后行情数据页面：/market-data
+前端行情页面展示采集任务、日 K 样本和质量结果
 M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 ```
 
@@ -207,8 +209,10 @@ uv run alembic downgrade 20260514_0002
 uv run alembic upgrade head
 cd ../..
 npm run test --workspace web -- src/features/market/instrument-list.test.tsx
+npm run test --workspace web -- src/features/market-data/market-data-overview.test.tsx
 npm run lint --workspace web
 npm run typecheck --workspace web
+npm run build --workspace web
 git diff --check
 ```
 
@@ -221,7 +225,7 @@ M3 DataProvider pytest：2 passed
 M3 market data import pytest：6 passed
 M3 market data API pytest：3 passed
 M3 targeted pytest：11 passed
-Web vitest：16 passed
+Web vitest：18 passed
 ```
 
 本轮未改前端，因此未重新跑浏览器冒烟。
@@ -241,11 +245,8 @@ M2 收口后进入 M3：行情数据接入。
 2. M3 第一切片：行情数据最小导入闭环
 
 ```text
-下一步进入任务 5：前端最小页面。
-增加 market-data 类型和 API client。
-创建采集任务、日 K 表格、质量结果空态组件。
-创建 /market-data 页面。
-在主导航增加“行情数据”入口。
+下一步进行 M3 收口验证和可选浏览器冒烟。
+如继续增强，可补开发环境一键导入入口或进入 M4 自选股。
 ```
 
 3. 测试重点

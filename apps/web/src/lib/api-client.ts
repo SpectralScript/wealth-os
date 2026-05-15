@@ -1,5 +1,10 @@
 import type { HealthResponse } from "@/types/health";
 import type {
+  DailyBarRead,
+  DataQualityResultRead,
+  IngestionJobRead,
+} from "@/types/market-data";
+import type {
   LoginRequest,
   LogoutRequest,
   LogoutResponse,
@@ -238,6 +243,70 @@ export function fetchInstrument(
 ): Promise<InstrumentRead> {
   return getJson<InstrumentRead>(
     `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}`,
+    accessToken,
+  );
+}
+
+export function fetchDailyBars(
+  accessToken: string | null | undefined,
+  filters: {
+    market: string;
+    symbol: string;
+    start?: string;
+    end?: string;
+    limit?: number;
+  },
+): Promise<DailyBarRead[]> {
+  const params = new URLSearchParams();
+  params.set("market", filters.market);
+  params.set("symbol", filters.symbol);
+  if (filters.start) {
+    params.set("start", filters.start);
+  }
+  if (filters.end) {
+    params.set("end", filters.end);
+  }
+  if (filters.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  return getJson<DailyBarRead[]>(`/api/v1/market-data/daily-bars?${params}`, accessToken);
+}
+
+export function fetchIngestionJobs(
+  accessToken: string | null | undefined,
+  filters?: { status?: string; limit?: number },
+): Promise<IngestionJobRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.status) {
+    params.set("status", filters.status);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  const query = params.toString();
+  return getJson<IngestionJobRead[]>(
+    `/api/v1/market-data/ingestion-jobs${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchQualityResults(
+  accessToken: string | null | undefined,
+  filters?: { severity?: string; checkCode?: string; limit?: number },
+): Promise<DataQualityResultRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.severity) {
+    params.set("severity", filters.severity);
+  }
+  if (filters?.checkCode) {
+    params.set("check_code", filters.checkCode);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  const query = params.toString();
+  return getJson<DataQualityResultRead[]>(
+    `/api/v1/market-data/quality-results${query ? `?${query}` : ""}`,
     accessToken,
   );
 }

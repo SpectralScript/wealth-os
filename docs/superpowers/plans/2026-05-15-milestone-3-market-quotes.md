@@ -35,12 +35,11 @@ codex/milestone-3-market-quotes
 
 前端：
 
-- 待创建：`apps/web/src/types/market-data.ts`。
-- 待修改：`apps/web/src/lib/api-client.ts`。
-- 待创建：`apps/web/src/features/market-data/ingestion-jobs.tsx`。
-- 待创建：`apps/web/src/features/market-data/daily-bar-table.tsx`。
-- 待创建：`apps/web/src/app/(main)/market-data/page.tsx`。
-- 待修改：`apps/web/src/components/layout/main-shell.tsx`。
+- 已创建：`apps/web/src/types/market-data.ts`。
+- 已修改：`apps/web/src/lib/api-client.ts`。
+- 已创建：`apps/web/src/features/market-data/market-data-overview.tsx`。
+- 已创建：`apps/web/src/app/(main)/market-data/page.tsx`。
+- 已修改：`apps/web/src/components/layout/main-shell.tsx`。
 
 文档：
 
@@ -119,11 +118,11 @@ git commit -m "feat: expose market data import APIs"
 
 ## 任务 5：前端最小页面
 
-- [ ] 写失败测试：页面加载采集任务、日 K 表格和质量结果空态。
-- [ ] 增加 API client 和类型。
-- [ ] 创建 `/market-data` 页面。
-- [ ] 在主导航增加“行情数据”入口。
-- [ ] 运行：
+- [x] 写失败测试：页面加载采集任务、日 K 表格和质量结果空态。
+- [x] 增加 API client 和类型。
+- [x] 创建 `/market-data` 页面。
+- [x] 在主导航增加“行情数据”入口。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/market-data
