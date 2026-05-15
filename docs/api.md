@@ -25,6 +25,10 @@ GET /api/v1/instruments/{market_code}/{symbol}
 GET /api/v1/market-data/daily-bars
 GET /api/v1/market-data/ingestion-jobs
 GET /api/v1/market-data/quality-results
+GET /api/v1/watchlists
+POST /api/v1/watchlists
+POST /api/v1/watchlists/{watchlist_id}/items
+DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -154,8 +158,6 @@ POST /api/v1/dev/seed-market-reference
 
 `POST /api/v1/dev/seed-market-reference` 仅用于非生产环境，写入 A 股、港股、交易所、交易时段和基础市场规则参考数据；`APP_ENV=production` 时返回 404。
 
-## 后续 API 方向
-
 ## 行情数据
 
 行情数据端点用于查看 M3 导入闭环产生的日 K、采集任务和质量检查结果：
@@ -174,6 +176,41 @@ GET /api/v1/market-data/quality-results
 
 日 K 当前使用 PostgreSQL 开发 fallback 保存，后续接入 ClickHouse 时保持 API 契约稳定。
 
+## 自选股
+
+自选股端点均要求 `Authorization: Bearer <access_token>`，并按当前用户隔离：
+
+```text
+GET /api/v1/watchlists
+POST /api/v1/watchlists
+POST /api/v1/watchlists/{watchlist_id}/items
+DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
+```
+
+`POST /api/v1/watchlists` 请求示例：
+
+```json
+{
+  "name": "核心持仓",
+  "description": "长期跟踪"
+}
+```
+
+`POST /api/v1/watchlists/{watchlist_id}/items` 请求示例：
+
+```json
+{
+  "market": "CN",
+  "symbol": "600000.SS",
+  "note": "银行样本",
+  "priority": 1,
+  "target_price": "12.5000",
+  "stop_loss_price": "9.5000"
+}
+```
+
+同一用户下自选股列表名称不能重复；同一列表内同一 `market` / `symbol` 不能重复。冲突时返回 409，并使用中文 `detail` 供前端展示。
+
 ## 后续 API 方向
 
-后续里程碑会继续加入自选股、策略、回测、组合、风控和订单 API。
+后续里程碑会继续加入股票画像、策略、回测、组合、风控和订单 API。

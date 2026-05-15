@@ -72,14 +72,14 @@ git commit -m "feat: add watchlist storage models"
 
 ## 任务 2：自选股服务与认证 API
 
-- [ ] 写失败测试：未登录访问 `/api/v1/watchlists` 返回 403 或 401。
-- [ ] 写失败测试：创建列表后只在当前用户下可见。
-- [ ] 写失败测试：向列表添加同一证券第二次返回冲突。
-- [ ] 写失败测试：删除条目后列表响应不再包含该证券。
-- [ ] 创建 `apps/api/app/services/watchlist.py`。
-- [ ] 创建 `apps/api/app/schemas/watchlist.py`。
-- [ ] 创建并注册 `apps/api/app/api/v1/watchlists.py`。
-- [ ] 运行：
+- [x] 写失败测试：未登录访问 `/api/v1/watchlists` 返回 403 或 401。
+- [x] 写失败测试：创建列表后只在当前用户下可见。
+- [x] 写失败测试：向列表添加同一证券第二次返回冲突。
+- [x] 写失败测试：删除条目后列表响应不再包含该证券。
+- [x] 创建 `apps/api/app/services/watchlist.py`。
+- [x] 创建 `apps/api/app/schemas/watchlist.py`。
+- [x] 创建并注册 `apps/api/app/api/v1/watchlists.py`。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -88,7 +88,7 @@ uv run ruff check app tests/test_watchlist_api.py
 uv run mypy app
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git commit -m "feat: expose watchlist APIs"
