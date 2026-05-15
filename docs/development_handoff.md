@@ -33,7 +33,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-8-portfolio-risk
+main
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -63,19 +63,19 @@ main
 最近提交：
 
 ```text
+f33b208 合并：里程碑 8 组合和风控
+cec82d6 文档：更新 M8 最终交接记录
 1b5bb49 文档：收口里程碑 8 组合和风控
 21e3840 功能：增加组合和风控中心页面
 6cca6d0 功能：开放组合和风控 API
 8841593 文档：更新 M8 风控交接状态
-ede2e74 功能：增加组合风控引擎
-2f4bf26 功能：支持组合汇总服务
 ```
 
 交接保存时工作区确认是干净状态：
 
 ```text
 git status --short --branch
-## codex/milestone-8-portfolio-risk
+## main...origin/main [ahead 93]
 ```
 
 ## 已完成内容
@@ -262,6 +262,8 @@ M8 已完成收口：
 
 ```text
 组合和风控分支：codex/milestone-8-portfolio-risk
+已合入 main：f33b208 合并：里程碑 8 组合和风控
+版本标记：v0.9.0
 M8 实施计划：docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
 目标：建模组合、账户、持仓、现金流水、风控规则和风控结果，提供组合汇总与可审计风控检查
 第一版范围：组合/账户/持仓/现金存储、组合汇总、单票上限、现金检查、T+1、手数、数据新鲜度、认证后组合和风控 API、前端组合和风控中心
@@ -508,7 +510,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M8 组合和风控已在 `codex/milestone-8-portfolio-risk` 分支完成收口。下一步建议按项目节奏合并 M8、标记 `v0.9.0`，再从稳定基线创建 `codex/milestone-9-orders-simulation` 进入订单草稿和模拟交易。
+M8 组合和风控已合入 `main` 并以 `v0.9.0` 标记。新会话建议从当前稳定基线创建 `codex/milestone-9-orders-simulation`，进入订单草稿和模拟交易。
 
 M9 测试重点：
 
