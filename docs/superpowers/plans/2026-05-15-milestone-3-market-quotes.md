@@ -27,7 +27,7 @@ codex/milestone-3-market-quotes
 - 已创建：`apps/api/tests/fixtures/daily_bars_csv/daily_bars.csv`，提供最小日 K fixture。
 - 待创建：`apps/api/app/models/market_data.py`，保存 `DataProviderRecord`、`IngestionJob`、`DailyBarRecord`、`DataQualityResult`。
 - 待创建：`apps/api/alembic/versions/20260515_0003_market_quotes.py`。
-- 待创建：`apps/api/app/services/market_data_import.py`，负责从 provider 导入日 K 并生成质量结果。
+- 已创建：`apps/api/app/services/market_data_import.py`，负责从 provider 导入日 K 并生成质量结果。
 - 待创建：`apps/api/app/cli/market_data_import.py`。
 - 待创建：`apps/api/app/api/v1/market_data.py`。
 - 待创建：`apps/api/schemas/market_data.py`。
@@ -81,12 +81,12 @@ git commit -m "feat: add market quote storage models"
 
 ## 任务 3：日 K 导入服务与质量检查
 
-- [ ] 写失败测试：从 `CsvDailyBarProvider` 导入固定 fixture 后生成 `IngestionJob` 和 `DailyBarRecord`。
-- [ ] 写失败测试：重复导入相同 fixture 幂等更新，不重复插入。
-- [ ] 写失败测试：OHLC 非法时生成 `DataQualityResult`，例如 `high < low` 或 `close > high`。
-- [ ] 写失败测试：按交易日历发现缺失交易日。
-- [ ] 创建 `apps/api/app/services/market_data_import.py`。
-- [ ] 运行：
+- [x] 写失败测试：从 `CsvDailyBarProvider` 导入固定 fixture 后生成 `IngestionJob` 和 `DailyBarRecord`。
+- [x] 写失败测试：重复导入相同 fixture 幂等更新，不重复插入。
+- [x] 写失败测试：OHLC 非法时生成 `DataQualityResult`，例如 `high < low` 或 `close > high`。
+- [x] 写失败测试：按交易日历发现缺失交易日。
+- [x] 创建 `apps/api/app/services/market_data_import.py`。
+- [x] 运行：
 
 ```bash
 cd apps/api

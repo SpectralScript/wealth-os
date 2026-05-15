@@ -133,6 +133,7 @@ CSV 日 K provider
 日 K CSV fixture：apps/api/tests/fixtures/daily_bars_csv/daily_bars.csv
 data_providers / ingestion_jobs / daily_bars / data_quality_results PostgreSQL 开发 fallback 模型
 Alembic migration：20260515_0003_market_quotes.py
+market_data_import service：创建 IngestionJob、幂等 upsert DailyBarRecord、写入 OHLC 和缺失交易日质量结果
 M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 ```
 
@@ -208,11 +209,11 @@ git diff --check
 测试规模：
 
 ```text
-API pytest：39 passed
+API pytest：43 passed
 市场主数据 pytest：22 passed
 M3 DataProvider pytest：2 passed
-M3 market data import pytest：2 passed
-M3 targeted pytest：4 passed
+M3 market data import pytest：6 passed
+M3 targeted pytest：8 passed
 Web vitest：16 passed
 ```
 
@@ -233,11 +234,11 @@ M2 收口后进入 M3：行情数据接入。
 2. M3 第一切片：行情数据最小导入闭环
 
 ```text
-下一步实现 market_data_import service。
-从 CsvDailyBarProvider 导入 fixed fixture 到 DailyBarRecord。
-导入过程创建 IngestionJob。
-重复导入保持幂等更新。
-增加 OHLC 合法性和缺失交易日质量检查。
+下一步进入任务 4：CLI 与只读 API。
+实现 python -m app.cli.market_data_import --input-file <csv>。
+实现 GET /api/v1/market-data/daily-bars。
+实现 GET /api/v1/market-data/ingestion-jobs。
+实现 GET /api/v1/market-data/quality-results。
 ```
 
 3. 测试重点

@@ -11,6 +11,7 @@ uv run --project apps/api pytest -q
 uv run --project apps/api pytest tests/test_market_master_data.py -q
 uv run --project apps/api pytest tests/test_market_data_provider.py -q
 uv run --project apps/api pytest tests/test_market_data_import.py -q
+uv run --project apps/api ruff check app tests/test_market_data_import.py
 uv run --project apps/api python -m app.cli.market_import --input-dir /path/to/market-csv
 uv run --project apps/api python -m app.cli.market_import --input-dir tests/fixtures/market_master_csv --dry-run
 uv run --project apps/api ruff check .
