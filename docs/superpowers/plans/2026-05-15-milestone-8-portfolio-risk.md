@@ -273,15 +273,15 @@ git commit -m "功能：开放组合和风控 API"
 
 ## 任务 5：前端组合和风控中心
 
-- [ ] 写失败测试：组合页展示现金、持仓市值、总权益和持仓列表。
-- [ ] 写失败测试：组合页展示市场和行业暴露。
-- [ ] 写失败测试：风控页展示最近检查结果、状态、严重程度和证据摘要。
-- [ ] 写失败测试：无风控结果时展示“暂无风控检查结果。”。
-- [ ] 新增 `apps/web/src/types/portfolio.ts` 和 `apps/web/src/types/risk.ts`。
-- [ ] 在 `apps/web/src/lib/api-client.ts` 增加组合和风控 client。
-- [ ] 创建 `apps/web/src/features/portfolio/portfolio-overview.tsx` 和 `/portfolio` 页面。
-- [ ] 创建 `apps/web/src/features/risk/risk-center.tsx` 和 `/risk` 页面。
-- [ ] 运行：
+- [x] 写失败测试：组合页展示现金、持仓市值、总权益和持仓列表。
+- [x] 写失败测试：组合页展示市场和行业暴露。
+- [x] 写失败测试：风控页展示最近检查结果、状态、严重程度和证据摘要。
+- [x] 写失败测试：无风控结果时展示“暂无风控检查结果。”。
+- [x] 新增 `apps/web/src/types/portfolio.ts` 和 `apps/web/src/types/risk.ts`。
+- [x] 在 `apps/web/src/lib/api-client.ts` 增加组合和风控 client。
+- [x] 创建 `apps/web/src/features/portfolio/portfolio-overview.tsx` 和 `/portfolio` 页面。
+- [x] 创建 `apps/web/src/features/risk/risk-center.tsx` 和 `/risk` 页面。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/portfolio/portfolio-overview.test.tsx src/features/risk/risk-center.test.tsx
@@ -291,7 +291,17 @@ npm run typecheck --workspace web
 npm run build --workspace web
 ```
 
-- [ ] 提交：
+验证记录：
+
+```text
+npm run test --workspace web -- src/features/portfolio/portfolio-overview.test.tsx src/features/risk/risk-center.test.tsx -> 4 passed
+npm run test --workspace web -> 47 passed
+npm run lint --workspace web -> passed
+npm run typecheck --workspace web -> passed
+npm run build --workspace web -> passed，包含 /portfolio 和 /risk
+```
+
+- [x] 提交：
 
 ```bash
 git add apps/web/src/types/portfolio.ts apps/web/src/types/risk.ts apps/web/src/lib/api-client.ts apps/web/src/features/portfolio apps/web/src/features/risk apps/web/src/app/(main)/portfolio apps/web/src/app/(main)/risk apps/web/src/components/layout/main-shell.tsx

@@ -16,6 +16,7 @@ const navItems = [
   { href: "/news", label: "新闻" },
   { href: "/strategies", label: "策略" },
   { href: "/backtests", label: "回测" },
+  { href: "/portfolio", label: "组合" },
   { href: "/risk", label: "风控" },
   { href: "/reviews", label: "复盘" },
   { href: "/settings/sessions", label: "会话" },

@@ -369,7 +369,7 @@ docker compose -f compose.dev.yml config
 
 ## 12. 里程碑 8：组合和风控
 
-状态：已在 `codex/milestone-8-portfolio-risk` 分支启动。M7 已合入 `main` 并标记 `v0.8.0`；M8 第一切片已完成组合和风控存储模型、唯一约束测试和 Alembic `20260515_0008` 迁移；第二切片已完成组合汇总服务；第三切片已完成风控规则引擎；第四切片已完成认证后组合和风控 API。M8 详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md`。
+状态：已在 `codex/milestone-8-portfolio-risk` 分支启动。M7 已合入 `main` 并标记 `v0.8.0`；M8 第一切片已完成组合和风控存储模型、唯一约束测试和 Alembic `20260515_0008` 迁移；第二切片已完成组合汇总服务；第三切片已完成风控规则引擎；第四切片已完成认证后组合和风控 API；第五切片已完成前端组合和风控中心。M8 详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md`。
 
 目标：建模组合并执行风控检查。
 
@@ -391,11 +391,11 @@ docker compose -f compose.dev.yml config
 
 前端任务：
 
-- 组合总览。
-- 持仓表。
-- 暴露图表。
-- 风控中心。
-- 风控结果详情页。
+- 已实现组合总览页面 `/portfolio`。
+- 已展示现金、持仓市值、总权益、持仓表、市场暴露和行业暴露。
+- 已实现风控中心页面 `/risk`。
+- 已展示最近风控结果、状态、严重程度、消息和证据摘要。
+- 风控结果详情页保留为后续增强，第一版在列表中直接展开核心证据摘要。
 
 测试：
 
