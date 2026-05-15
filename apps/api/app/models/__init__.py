@@ -1,4 +1,5 @@
 from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
+from app.models.backtest import BacktestEquityPoint, BacktestReport, BacktestRun, BacktestTrade
 from app.models.market import (
     Exchange,
     Instrument,
@@ -25,6 +26,10 @@ from app.models.watchlist import Watchlist, WatchlistItem
 
 __all__ = [
     "AuditLog",
+    "BacktestEquityPoint",
+    "BacktestReport",
+    "BacktestRun",
+    "BacktestTrade",
     "DailyBarRecord",
     "DataProviderRecord",
     "DataQualityResult",

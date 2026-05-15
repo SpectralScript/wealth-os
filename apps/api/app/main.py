@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.backtests import router as backtests_router
 from app.api.v1.dev_seed import router as dev_seed_router
 from app.api.v1.health import router as health_router
 from app.api.v1.market_data import router as market_data_router
@@ -61,6 +62,10 @@ def create_app() -> FastAPI:
                 "description": "需要认证的策略、策略版本、信号和运行记录查询端点。",
             },
             {
+                "name": "backtests",
+                "description": "需要认证的回测创建、运行记录、权益曲线、交易明细和报告端点。",
+            },
+            {
                 "name": "dev",
                 "description": "仅限开发环境使用的辅助端点。",
             },
@@ -83,6 +88,7 @@ def create_app() -> FastAPI:
     app.include_router(watchlists_router, prefix=settings.api_v1_prefix)
     app.include_router(news_router, prefix=settings.api_v1_prefix)
     app.include_router(strategies_router, prefix=settings.api_v1_prefix)
+    app.include_router(backtests_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
 
     @app.get(

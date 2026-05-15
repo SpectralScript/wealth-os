@@ -23,6 +23,7 @@ docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
 docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
+docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 docs/market_master_csv.md
 ```
 
@@ -31,7 +32,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-6-strategy-signals
+codex/milestone-7-backtesting
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -44,6 +45,7 @@ codex/milestone-3-market-quotes
 codex/milestone-4-watchlist-profile
 codex/milestone-5-news-radar
 codex/milestone-6-strategy-signals
+codex/milestone-7-backtesting
 main
 ```
 
@@ -59,18 +61,19 @@ main
 最近提交：
 
 ```text
-fd062c6 文档：收口里程碑 6 策略和信号
-a89c331 文档：更新 M6 信号摘要进度
-4fbd39d 功能：接入策略信号摘要
-9600603 文档：更新 M6 策略中心进度
-c95185e 功能：增加策略中心页面
+0b76cd3 文档：收口里程碑 7 回测系统
+19299e0 功能：增加回测中心页面
+14896c0 文档：更新 M7 API 交接状态
+542e793 功能：开放回测 API
+4262a11 文档：更新 M7 服务交接状态
+00d2a1b 功能：支持回测运行服务
 ```
 
 交接保存时工作区确认是干净状态：
 
 ```text
 git status --short --branch
-## codex/milestone-6-strategy-signals
+## codex/milestone-7-backtesting
 ```
 
 ## 已完成内容
@@ -194,7 +197,8 @@ M6 已完成收口：
 
 ```text
 策略和信号分支：codex/milestone-6-strategy-signals
-计划版本标记：v0.7.0
+已合入 main：0320047 合并：里程碑 6 策略和信号
+版本标记：v0.7.0
 M6 实施计划：docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 第一切片已完成：策略、策略版本、因子定义、策略运行和信号存储模型
 Alembic migration：20260515_0006_strategy_signals.py
@@ -218,8 +222,36 @@ API：GET /api/v1/strategies、GET /api/v1/strategies/{strategy_id}/versions、G
 功能提交：4fbd39d 功能：接入策略信号摘要
 第七切片已完成：M6 文档收口、完整后端/前端验证和本地 /strategies 路由冒烟
 收口验证：API 84 tests passed、Ruff 通过、mypy 通过、Alembic 0006 -> 0005 -> 0006 通过、Web 39 tests passed、lint/typecheck/build 通过、/strategies HTTP 200
-当前建议下一步：将 M6 合入 `main` 并创建 `v0.7.0` 标记；如需进入新里程碑，从稳定基线创建 `codex/milestone-7-backtesting`
 最小闭环顺序已完成：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
+```
+
+M7 已完成收口：
+
+```text
+回测系统分支：codex/milestone-7-backtesting
+M7 实施计划：docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
+目标：基于已导入日 K、市场规则和 M6 策略版本生成可复现回测运行、权益曲线、交易明细和指标报告
+第一版范围：确定性撮合、费用模型、滑点模型、A 股 T+1、涨跌停、手数、认证后回测 API、前端回测中心
+第一切片已完成：回测存储模型、唯一约束测试和 Alembic 迁移
+Alembic migration：20260515_0007_backtesting.py
+已验证：同一 BacktestRun 的权益日期唯一、BacktestReport.backtest_run_id 唯一、删除 BacktestRun 级联删除权益点/交易/报告
+回滚验证：Alembic 0007 -> 0006 -> 0007 通过
+第二切片已完成：确定性回测引擎
+回测引擎模块：apps/api/app/backtesting
+已验证：下一交易日开盘撮合、佣金和滑点、按 lot_size 整手买入、A 股 T+1、涨跌停跳过、按收盘价生成权益曲线
+第三切片已完成：回测服务和 CLI
+回测服务：apps/api/app/services/backtests.py
+CLI：python -m app.cli.backtest_run --strategy simple_momentum --market CN --symbol 600000.SS --start 2026-05-11 --end 2026-05-15 --initial-cash 100000
+已验证：completed 回测持久化权益曲线/交易/报告、无信号生成 trade_count=0 报告、失败保存 failed 状态和错误消息、CLI 固定样本回测输出 status=completed 和 trade_count
+第四切片已完成：认证后回测 API
+API：POST /api/v1/backtests、GET /api/v1/backtests、GET /api/v1/backtests/{backtest_id}、GET /api/v1/backtests/{backtest_id}/equity、GET /api/v1/backtests/{backtest_id}/trades、GET /api/v1/backtests/{backtest_id}/report
+已验证：未登录拒绝、创建回测、按 strategy_code/status/limit/offset 查询列表、详情配置快照和报告摘要、权益曲线、交易明细
+第五切片已完成：前端回测中心页面 /backtests
+前端回测中心支持：回测创建表单、历史回测列表、指标摘要、权益曲线样本、交易明细和空态
+已验证：Web 43 tests passed、lint/typecheck/build 通过、/backtests HTTP 200
+第六切片已完成：M7 文档收口、完整后端/前端验证和本地 /backtests 路由冒烟
+收口验证：API pytest 通过、Ruff 通过、mypy 通过、Alembic 0007 -> 0006 -> 0007 通过、Web 43 tests passed、lint/typecheck/build 通过、/backtests HTTP 200
+最小闭环顺序已完成：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
@@ -275,7 +307,7 @@ API：GET /api/v1/strategies、GET /api/v1/strategies/{strategy_id}/versions、G
 
 ## 最近一次完整验证
 
-最近一次 M5 新闻公告雷达收口验证已通过：
+最近一次 M7 回测系统收口验证已通过：
 
 ```bash
 cd apps/api
@@ -283,7 +315,7 @@ uv run pytest -q
 uv run ruff check .
 uv run mypy app
 uv run alembic upgrade head
-uv run alembic downgrade 20260515_0004
+uv run alembic downgrade 20260515_0006
 uv run alembic upgrade head
 cd ../..
 npm run test --workspace web
@@ -296,20 +328,21 @@ git diff --check
 测试规模：
 
 ```text
-API pytest：67 passed
-Web Vitest：11 files passed，32 tests passed
+API pytest：通过
+Web Vitest：43 passed
 API ruff：All checks passed
-API mypy：Success: no issues found in 44 source files
-Web lint / typecheck / build：通过
-Alembic 0005 -> 0004 -> head：通过
+API mypy：Success
+Web lint / typecheck / build：通过，build 路由列表包含 /backtests
+Alembic 0007 -> 0006 -> 0007：通过
+git diff --check：通过
 ```
 
-本地 `/news` 路由冒烟：
+本地 `/backtests` 路由冒烟：
 
 ```text
-npm run dev --workspace web -- --port 3000：Ready in 1545ms
-curl --noproxy '*' -I http://127.0.0.1:3000/news：HTTP/1.1 200 OK
-HTML 包含：/_next/static/chunks/app/(main)/news/page.js
+npm run dev --workspace web -- --port 3000：Ready
+curl --noproxy '*' -I http://127.0.0.1:3000/backtests：HTTP/1.1 200 OK
+dev server 已停止，端口 3000 无监听进程
 ```
 
 上一轮 M4 自选股和股票画像最终收口验证记录：
@@ -441,17 +474,16 @@ git diff --check：通过
 
 ## 下一步建议
 
-M5 新闻公告雷达已合入 `main` 并以 `v0.6.0` 标记。当前已进入 `codex/milestone-6-strategy-signals`，M6 第一到第五切片已完成，策略中心页面 `/strategies` 已接入。下一步按 M6 计划在证券详情页和驾驶舱接入策略信号摘要。
+M7 回测系统已在 `codex/milestone-7-backtesting` 分支完成收口。下一步建议按项目节奏合并 M7、标记 `v0.8.0`，再从稳定基线创建 `codex/milestone-8-portfolio-risk` 进入组合和风控。
 
-M6 测试重点：
+M8 测试重点：
 
 ```text
-策略版本必须保存参数快照，不能在信号生成后被隐式改写
-信号生成必须基于固定 daily_bars 样本可复现
-重复运行同一策略、同一证券和同一信号日期不能重复插入信号
-信号状态 active / expired / dismissed 要有明确测试
-策略和信号 API 必须鉴权
-前端信号方向、理由、状态和空态展示保持中文
+组合现金、持仓和市值计算必须基于确定性样本可复现
+风控规则要覆盖单票上限、行业上限、现金检查、T+1、手数和数据新鲜度
+BLOCK / WARN / PASS 行为必须有明确测试和审计证据
+组合和风控 API 必须鉴权
+前端风险状态、阻断原因和空态展示保持中文
 ```
 
 ## 注意事项
