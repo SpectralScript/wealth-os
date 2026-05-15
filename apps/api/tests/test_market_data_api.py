@@ -11,7 +11,15 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import DailyBarRecord, DataProviderRecord, DataQualityResult, IngestionJob
+from app.models import (
+    DailyBarRecord,
+    DataProviderRecord,
+    DataQualityResult,
+    Exchange,
+    IngestionJob,
+    Instrument,
+    Market,
+)
 
 
 @contextmanager
@@ -93,6 +101,65 @@ def seed_market_data_fixture(db: Session) -> None:
     db.commit()
 
 
+def seed_instrument_profile_fixture(db: Session, include_bars: bool = True) -> None:
+    market = Market(code="CN", name="A Share", currency="CNY", timezone="Asia/Shanghai")
+    exchange = Exchange(code="SSE", market=market, name="Shanghai Stock Exchange")
+    provider = DataProviderRecord(
+        code="csv-fixture",
+        name="CSV Fixture",
+        provider_type="csv",
+        config={},
+        is_active=True,
+    )
+    db.add_all(
+        [
+            market,
+            exchange,
+            provider,
+            Instrument(
+                market=market,
+                exchange=exchange,
+                symbol="600000.SS",
+                name="Pudong Development Bank",
+                instrument_type="stock",
+                lot_size=100,
+                tick_size="0.01",
+                listing_status="listed",
+            ),
+        ]
+    )
+    if include_bars:
+        db.add_all(
+            [
+                DailyBarRecord(
+                    provider=provider,
+                    market="CN",
+                    symbol="600000.SS",
+                    trade_date=date(2026, 5, 14),
+                    open=Decimal("10.00"),
+                    high=Decimal("10.60"),
+                    low=Decimal("9.90"),
+                    close=Decimal("10.50"),
+                    volume=1_200_000,
+                    amount=Decimal("12345678.90"),
+                ),
+                DailyBarRecord(
+                    provider=provider,
+                    market="CN",
+                    symbol="600000.SS",
+                    trade_date=date(2026, 5, 15),
+                    open=Decimal("10.50"),
+                    high=Decimal("10.80"),
+                    low=Decimal("10.20"),
+                    close=Decimal("10.70"),
+                    volume=1_500_000,
+                    amount=Decimal("16000000.00"),
+                ),
+            ]
+        )
+    db.commit()
+
+
 def test_list_daily_bars_filters_by_market_symbol_and_date_range() -> None:
     with build_api_client() as (client, session_local):
         with session_local() as db:
@@ -146,3 +213,34 @@ def test_list_quality_results_returns_errors() -> None:
     assert len(payload) == 1
     assert payload[0]["check_code"] == "MISSING_DAILY_BAR"
     assert payload[0]["message"] == "缺少开市日行情。"
+
+
+def test_instrument_profile_returns_master_data_and_recent_daily_bars() -> None:
+    with build_api_client() as (client, session_local):
+        with session_local() as db:
+            seed_instrument_profile_fixture(db)
+
+        response = client.get("/api/v1/instruments/CN/600000.SS/profile")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["instrument"]["symbol"] == "600000.SS"
+    assert payload["instrument"]["market"]["code"] == "CN"
+    assert [bar["trade_date"] for bar in payload["daily_bars"]] == [
+        "2026-05-15",
+        "2026-05-14",
+    ]
+    assert payload["daily_bars"][0]["close"] == "10.7000"
+
+
+def test_instrument_profile_returns_empty_daily_bars_when_quotes_are_missing() -> None:
+    with build_api_client() as (client, session_local):
+        with session_local() as db:
+            seed_instrument_profile_fixture(db, include_bars=False)
+
+        response = client.get("/api/v1/instruments/CN/600000.SS/profile")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["instrument"]["symbol"] == "600000.SS"
+    assert payload["daily_bars"] == []

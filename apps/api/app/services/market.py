@@ -4,7 +4,15 @@ from typing import Literal
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Exchange, Instrument, Market, MarketCalendar, MarketRule, MarketSession
+from app.models import (
+    DailyBarRecord,
+    Exchange,
+    Instrument,
+    Market,
+    MarketCalendar,
+    MarketRule,
+    MarketSession,
+)
 
 InstrumentSort = Literal["market", "-market", "symbol", "-symbol", "name", "-name"]
 
@@ -179,3 +187,24 @@ def get_instrument_by_market_symbol(
         .options(selectinload(Instrument.market), selectinload(Instrument.exchange))
         .where(Market.code == market_code, Instrument.symbol == symbol)
     )
+
+
+def get_instrument_profile(
+    db: Session,
+    market_code: str,
+    symbol: str,
+    daily_bar_limit: int = 30,
+) -> tuple[Instrument, list[DailyBarRecord]] | None:
+    instrument = get_instrument_by_market_symbol(db, market_code=market_code, symbol=symbol)
+    if instrument is None:
+        return None
+
+    daily_bars = list(
+        db.scalars(
+            select(DailyBarRecord)
+            .where(DailyBarRecord.market == market_code, DailyBarRecord.symbol == symbol)
+            .order_by(DailyBarRecord.trade_date.desc())
+            .limit(daily_bar_limit)
+        )
+    )
+    return instrument, daily_bars

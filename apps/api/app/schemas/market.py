@@ -2,6 +2,8 @@ from datetime import date, time
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.market_data import DailyBarRead
+
 
 class ExchangeRead(BaseModel):
     id: str
@@ -45,6 +47,11 @@ class InstrumentListResponse(BaseModel):
     limit: int
     offset: int
     has_next: bool
+
+
+class InstrumentProfileRead(BaseModel):
+    instrument: InstrumentRead
+    daily_bars: list[DailyBarRead]
 
 
 class MarketCalendarRead(BaseModel):

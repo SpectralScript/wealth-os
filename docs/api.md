@@ -22,6 +22,7 @@ GET /api/v1/markets/{market_code}/sessions
 GET /api/v1/markets/{market_code}/rules
 GET /api/v1/instruments
 GET /api/v1/instruments/{market_code}/{symbol}
+GET /api/v1/instruments/{market_code}/{symbol}/profile
 GET /api/v1/market-data/daily-bars
 GET /api/v1/market-data/ingestion-jobs
 GET /api/v1/market-data/quality-results
@@ -111,6 +112,7 @@ GET /api/v1/markets/{market_code}/sessions
 GET /api/v1/markets/{market_code}/rules
 GET /api/v1/instruments
 GET /api/v1/instruments/{market_code}/{symbol}
+GET /api/v1/instruments/{market_code}/{symbol}/profile
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -155,6 +157,14 @@ POST /api/v1/dev/seed-market-reference
 ```
 
 证券详情响应包含嵌套的 `market` 和 `exchange` 信息，方便前端直接展示市场、币种、时区和交易所名称。市场规则必须按 `market`、`exchange`、`rule_code` 和交易日期选择有效版本。
+
+股票画像第一版端点：
+
+```text
+GET /api/v1/instruments/{market_code}/{symbol}/profile
+```
+
+响应包含 `instrument` 和 `daily_bars`。`instrument` 使用证券详情结构；`daily_bars` 返回最近日 K，按交易日倒序排列。缺少行情时 `daily_bars` 返回空数组，前端应展示空态而不是报错。
 
 `POST /api/v1/dev/seed-market-reference` 仅用于非生产环境，写入 A 股、港股、交易所、交易时段和基础市场规则参考数据；`APP_ENV=production` 时返回 404。
 
@@ -213,4 +223,4 @@ DELETE /api/v1/watchlists/{watchlist_id}/items/{item_id}
 
 ## 后续 API 方向
 
-后续里程碑会继续加入股票画像、策略、回测、组合、风控和订单 API。
+后续里程碑会继续加入策略、回测、组合、风控和订单 API。

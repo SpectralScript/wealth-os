@@ -9,15 +9,18 @@ from app.db.session import get_db
 from app.models import Instrument, Market, MarketCalendar, MarketRule, MarketSession
 from app.schemas.market import (
     InstrumentListResponse,
+    InstrumentProfileRead,
     InstrumentRead,
     MarketCalendarRead,
     MarketRead,
     MarketRuleRead,
     MarketSessionRead,
 )
+from app.schemas.market_data import DailyBarRead
 from app.services.market import (
     count_instruments,
     get_instrument_by_market_symbol,
+    get_instrument_profile,
     get_market_by_code,
     list_instruments,
     list_market_calendar,
@@ -192,3 +195,21 @@ def get_instrument(market_code: str, symbol: str, db: DbSession) -> Instrument:
     if instrument is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
     return instrument
+
+
+@router.get(
+    "/instruments/{market_code}/{symbol}/profile",
+    response_model=InstrumentProfileRead,
+    tags=["instruments"],
+    summary="Get instrument profile",
+    description="Return instrument master data and recent daily bars.",
+)
+def get_profile(market_code: str, symbol: str, db: DbSession) -> InstrumentProfileRead:
+    profile = get_instrument_profile(db, market_code=market_code, symbol=symbol)
+    if profile is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
+    instrument, daily_bars = profile
+    return InstrumentProfileRead(
+        instrument=InstrumentRead.model_validate(instrument),
+        daily_bars=[DailyBarRead.model_validate(bar) for bar in daily_bars],
+    )

@@ -12,6 +12,7 @@ uv run --project apps/api pytest tests/test_market_master_data.py -q
 uv run --project apps/api pytest tests/test_market_data_provider.py -q
 uv run --project apps/api pytest tests/test_market_data_import.py -q
 uv run --project apps/api pytest tests/test_market_data_api.py -q
+uv run --project apps/api pytest tests/test_market_data_api.py tests/test_watchlist_api.py -q
 uv run --project apps/api pytest tests/test_watchlist_models.py -q
 uv run --project apps/api pytest tests/test_watchlist_api.py -q
 uv run --project apps/api ruff check app tests/test_market_data_import.py

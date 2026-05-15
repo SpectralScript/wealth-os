@@ -96,11 +96,11 @@ git commit -m "feat: expose watchlist APIs"
 
 ## 任务 3：股票画像最小聚合
 
-- [ ] 写失败测试：`GET /api/v1/instruments/{market}/{symbol}/profile` 返回证券主数据和最近日 K。
-- [ ] 写失败测试：没有日 K 时 `daily_bars` 为空数组且响应仍为 200。
-- [ ] 在服务层组合 `Instrument` 和 `DailyBarRecord` 查询。
-- [ ] 注册画像 API，保持 OpenAPI summary / description 为英文。
-- [ ] 运行：
+- [x] 写失败测试：`GET /api/v1/instruments/{market}/{symbol}/profile` 返回证券主数据和最近日 K。
+- [x] 写失败测试：没有日 K 时 `daily_bars` 为空数组且响应仍为 200。
+- [x] 在服务层组合 `Instrument` 和 `DailyBarRecord` 查询。
+- [x] 注册画像 API，保持 OpenAPI summary / description 为英文。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -109,7 +109,7 @@ uv run ruff check app tests
 uv run mypy app
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git commit -m "feat: add instrument profile API"

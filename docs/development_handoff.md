@@ -54,13 +54,13 @@ main
 最近提交：
 
 ```text
+a681d68 feat: expose watchlist APIs
+bd8c537 feat: add watchlist storage models
+87ad2ca docs: plan milestone 4 watchlists
 458f549 docs: close milestone 3 market quotes
 f97e31a feat: add market data dashboard page
 29732e1 feat: expose market data import APIs
 8d744f2 feat: import daily bars from provider
-e7017f5 feat: add market quote storage models
-985cd44 feat: start market quotes provider
-e38c7e9 feat: add instrument pagination metadata
 ```
 
 本轮开始时工作区确认是干净状态：
@@ -152,6 +152,7 @@ M4 实施计划：docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profil
 第一切片已完成：watchlists / watchlist_items 模型、迁移和基础约束测试
 Alembic migration：20260515_0004_watchlists.py
 第二切片已完成：认证后自选股列表 API、条目添加 API、条目删除 API
+第三切片已完成：股票画像最小聚合 API：/api/v1/instruments/{market_code}/{symbol}/profile
 ```
 
 ## 中文化边界约定
@@ -232,6 +233,7 @@ M3 market data API pytest：3 passed
 M3 targeted pytest：11 passed
 M4 watchlist model pytest：2 passed
 M4 watchlist API pytest：4 passed
+M4 instrument profile pytest：2 passed
 Web vitest：18 passed
 ```
 
@@ -252,7 +254,7 @@ M3 收口后进入 M4：自选股和股票画像。
 2. M4 第一切片：自选股最小闭环
 
 ```text
-下一步实现股票画像最小聚合 API，然后补最小前端自选股列表。
+下一步补最小前端自选股列表，并把列表项连接到股票画像入口。
 股票画像聚合可先读取 M2 证券主数据和 M3 日 K 样本，不急于接入复杂信号。
 ```
 
