@@ -24,6 +24,7 @@ docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
 docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
+docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
 docs/market_master_csv.md
 ```
 
@@ -32,7 +33,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-7-backtesting
+codex/milestone-8-portfolio-risk
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -46,6 +47,7 @@ codex/milestone-4-watchlist-profile
 codex/milestone-5-news-radar
 codex/milestone-6-strategy-signals
 codex/milestone-7-backtesting
+codex/milestone-8-portfolio-risk
 main
 ```
 
@@ -61,19 +63,19 @@ main
 最近提交：
 
 ```text
+f647a00 合并：里程碑 7 回测系统
+d72a7a0 文档：更新 M7 最终交接记录
 0b76cd3 文档：收口里程碑 7 回测系统
 19299e0 功能：增加回测中心页面
 14896c0 文档：更新 M7 API 交接状态
 542e793 功能：开放回测 API
-4262a11 文档：更新 M7 服务交接状态
-00d2a1b 功能：支持回测运行服务
 ```
 
 交接保存时工作区确认是干净状态：
 
 ```text
 git status --short --branch
-## codex/milestone-7-backtesting
+## codex/milestone-8-portfolio-risk
 ```
 
 ## 已完成内容
@@ -229,6 +231,8 @@ M7 已完成收口：
 
 ```text
 回测系统分支：codex/milestone-7-backtesting
+已合入 main：f647a00 合并：里程碑 7 回测系统
+版本标记：v0.8.0
 M7 实施计划：docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 目标：基于已导入日 K、市场规则和 M6 策略版本生成可复现回测运行、权益曲线、交易明细和指标报告
 第一版范围：确定性撮合、费用模型、滑点模型、A 股 T+1、涨跌停、手数、认证后回测 API、前端回测中心
@@ -252,6 +256,17 @@ API：POST /api/v1/backtests、GET /api/v1/backtests、GET /api/v1/backtests/{ba
 第六切片已完成：M7 文档收口、完整后端/前端验证和本地 /backtests 路由冒烟
 收口验证：API pytest 通过、Ruff 通过、mypy 通过、Alembic 0007 -> 0006 -> 0007 通过、Web 43 tests passed、lint/typecheck/build 通过、/backtests HTTP 200
 最小闭环顺序已完成：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
+```
+
+M8 已启动：
+
+```text
+组合和风控分支：codex/milestone-8-portfolio-risk
+M8 实施计划：docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
+目标：建模组合、账户、持仓、现金流水、风控规则和风控结果，提供组合汇总与可审计风控检查
+第一版范围：组合/账户/持仓/现金存储、组合汇总、单票上限、现金检查、T+1、手数、数据新鲜度、认证后组合和风控 API、前端组合和风控中心
+当前建议下一切片：组合和风控存储模型
+最小闭环顺序：模型迁移 -> 组合汇总服务 -> 风控规则引擎 -> 认证后 API -> 前端组合和风控中心 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
@@ -474,7 +489,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M7 回测系统已在 `codex/milestone-7-backtesting` 分支完成收口。下一步建议按项目节奏合并 M7、标记 `v0.8.0`，再从稳定基线创建 `codex/milestone-8-portfolio-risk` 进入组合和风控。
+M7 回测系统已合入 `main` 并以 `v0.8.0` 标记。当前已进入 `codex/milestone-8-portfolio-risk`，下一步按 M8 计划实现组合和风控存储模型。
 
 M8 测试重点：
 

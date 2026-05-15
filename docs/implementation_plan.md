@@ -369,6 +369,8 @@ docker compose -f compose.dev.yml config
 
 ## 12. 里程碑 8：组合和风控
 
+状态：已在 `codex/milestone-8-portfolio-risk` 分支启动。M7 已合入 `main` 并标记 `v0.8.0`，M8 详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md`。
+
 目标：建模组合并执行风控检查。
 
 后端任务：
