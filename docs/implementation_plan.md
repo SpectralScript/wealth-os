@@ -329,35 +329,31 @@ docker compose -f compose.dev.yml config
 
 ## 11. 里程碑 7：回测系统
 
+状态：已在 `codex/milestone-7-backtesting` 分支启动规划。详细实施计划见 `docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md`。
+
 目标：运行可复现回测并查看正式报告。
 
 后端任务：
 
-- 创建 backtest_runs、backtest_equity_curve、backtest_trades、backtest_reports。
-- 实现撮合模拟器。
-- 实现费用模型。
-- 实现滑点模型。
-- 接入市场规则。
-- 建立 golden dataset。
-- 实现回测报告 API。
+- 计划创建 `backtest_runs`、`backtest_equity_points`、`backtest_trades`、`backtest_reports`。
+- 计划实现确定性撮合模拟器，第一版使用下一交易日开盘价。
+- 计划实现费用模型和滑点模型，保存参数快照。
+- 计划接入市场规则，覆盖交易日、手数、涨跌停和 A 股 T+1。
+- 计划建立固定 daily_bars golden dataset。
+- 计划实现回测运行服务、CLI 和认证后回测报告 API。
 
 前端任务：
 
-- 回测创建页。
-- 回测列表页。
-- 回测报告页。
-- 净值曲线、回撤、指标、交易明细、归因基础展示。
-- 参数快照展示。
+- 计划实现回测中心页面 `/backtests`。
+- 计划支持回测创建表单、回测列表、指标摘要、权益曲线样本和交易明细。
+- 计划展示策略版本、参数快照、费用模型和滑点模型。
+- 归因基础展示保留为报告指标摘要，不在第一版实现复杂多因子归因。
 
 测试：
 
-- golden 回测结果。
-- A 股 T+1。
-- 港股 T+0。
-- 涨跌停。
-- 停牌。
-- 手数。
-- 费用和滑点。
+- 计划覆盖 golden 回测结果、A 股 T+1、涨跌停、停牌/非交易日、手数、费用和滑点。
+- 港股 T+0 在第一版以规则扩展点保留，若样本数据齐备再补 HK 场景。
+- 计划覆盖认证后回测 API 和前端回测中心交互。
 
 完成标准：
 

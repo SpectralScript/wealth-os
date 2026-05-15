@@ -182,6 +182,40 @@ git diff --check
 - Web 测试、lint、typecheck 和 build 全部通过，build 路由列表包含 `/strategies`。
 - `/strategies` 本地路由返回 HTTP 200，HTML 包含 `/_next/static/chunks/app/(main)/strategies/page.js`。
 
+M7 回测系统计划验证命令：
+
+```bash
+cd apps/api
+uv run pytest tests/test_backtest_models.py -q
+uv run pytest tests/test_backtest_engine.py -q
+uv run pytest tests/test_backtest_service.py -q
+uv run pytest tests/test_backtest_api.py -q
+uv run python -m app.cli.backtest_run --strategy simple_momentum --market CN --symbol 600000.SS --start 2026-05-11 --end 2026-05-15 --initial-cash 100000 --database-url sqlite:////private/tmp/wealth_quant_backtest_cli.db
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0006
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web -- src/features/backtest/backtest-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/backtests
+git diff --check
+```
+
+预期结果：
+
+- 回测模型、引擎、服务和 API 测试全部通过。
+- 回测 CLI 输出包含 `strategy=simple_momentum`、`status=completed`、`final_equity=`、`trade_count=`。
+- Alembic 可从 M7 回滚到 `20260515_0006` 并重新升级。
+- Web 回测中心测试、lint、typecheck 和 build 全部通过。
+- `/backtests` 本地路由返回 HTTP 200。
+
 Docker：
 
 ```bash

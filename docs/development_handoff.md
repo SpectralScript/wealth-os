@@ -23,6 +23,7 @@ docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
 docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
 docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
+docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 docs/market_master_csv.md
 ```
 
@@ -31,7 +32,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-6-strategy-signals
+codex/milestone-7-backtesting
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -44,6 +45,7 @@ codex/milestone-3-market-quotes
 codex/milestone-4-watchlist-profile
 codex/milestone-5-news-radar
 codex/milestone-6-strategy-signals
+codex/milestone-7-backtesting
 main
 ```
 
@@ -59,18 +61,18 @@ main
 最近提交：
 
 ```text
+0320047 合并：里程碑 6 策略和信号
+b9e9055 文档：补齐 M6 收口交接
 fd062c6 文档：收口里程碑 6 策略和信号
 a89c331 文档：更新 M6 信号摘要进度
 4fbd39d 功能：接入策略信号摘要
-9600603 文档：更新 M6 策略中心进度
-c95185e 功能：增加策略中心页面
 ```
 
 交接保存时工作区确认是干净状态：
 
 ```text
 git status --short --branch
-## codex/milestone-6-strategy-signals
+## codex/milestone-7-backtesting
 ```
 
 ## 已完成内容
@@ -194,7 +196,8 @@ M6 已完成收口：
 
 ```text
 策略和信号分支：codex/milestone-6-strategy-signals
-计划版本标记：v0.7.0
+已合入 main：0320047 合并：里程碑 6 策略和信号
+版本标记：v0.7.0
 M6 实施计划：docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 第一切片已完成：策略、策略版本、因子定义、策略运行和信号存储模型
 Alembic migration：20260515_0006_strategy_signals.py
@@ -218,8 +221,18 @@ API：GET /api/v1/strategies、GET /api/v1/strategies/{strategy_id}/versions、G
 功能提交：4fbd39d 功能：接入策略信号摘要
 第七切片已完成：M6 文档收口、完整后端/前端验证和本地 /strategies 路由冒烟
 收口验证：API 84 tests passed、Ruff 通过、mypy 通过、Alembic 0006 -> 0005 -> 0006 通过、Web 39 tests passed、lint/typecheck/build 通过、/strategies HTTP 200
-当前建议下一步：将 M6 合入 `main` 并创建 `v0.7.0` 标记；如需进入新里程碑，从稳定基线创建 `codex/milestone-7-backtesting`
 最小闭环顺序已完成：模型迁移 -> 策略协议和内置策略 -> 信号生成服务和 CLI -> 认证后只读 API -> 前端策略中心 -> 证券详情和驾驶舱信号摘要 -> 文档和收口验证
+```
+
+M7 已启动规划：
+
+```text
+回测系统分支：codex/milestone-7-backtesting
+M7 实施计划：docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
+目标：基于已导入日 K、市场规则和 M6 策略版本生成可复现回测运行、权益曲线、交易明细和指标报告
+第一版范围：确定性撮合、费用模型、滑点模型、A 股 T+1、涨跌停、手数、认证后回测 API、前端回测中心
+当前建议下一切片：回测存储模型和 Alembic 迁移
+最小闭环顺序：模型迁移 -> 确定性回测引擎 -> 回测服务和 CLI -> 认证后 API -> 前端回测中心 -> 文档和收口验证
 ```
 
 ## 中文化边界约定
