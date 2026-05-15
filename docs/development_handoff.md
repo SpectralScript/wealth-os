@@ -28,7 +28,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-3-market-quotes
+codex/milestone-4-watchlist-profile
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -38,6 +38,7 @@ codex/milestone-0-foundation
 codex/milestone-1-auth-layout
 codex/milestone-2-market-data
 codex/milestone-3-market-quotes
+codex/milestone-4-watchlist-profile
 main
 ```
 
@@ -53,14 +54,13 @@ main
 最近提交：
 
 ```text
+458f549 docs: close milestone 3 market quotes
 f97e31a feat: add market data dashboard page
 29732e1 feat: expose market data import APIs
 8d744f2 feat: import daily bars from provider
 e7017f5 feat: add market quote storage models
 985cd44 feat: start market quotes provider
 e38c7e9 feat: add instrument pagination metadata
-af5eb43 docs: document milestone branch convention
-347b1db feat: enhance market CSV import workflow
 ```
 
 本轮开始时工作区确认是干净状态：
@@ -142,6 +142,14 @@ CSV 日 K 导入 CLI：python -m app.cli.market_data_import --input-file <csv>
 认证后行情数据页面：/market-data
 前端行情页面展示采集任务、日 K 样本和质量结果
 M3 实施计划：docs/superpowers/plans/2026-05-15-milestone-3-market-quotes.md
+```
+
+M4 已启动：
+
+```text
+自选股和股票画像分支：codex/milestone-4-watchlist-profile
+M4 实施计划：docs/superpowers/plans/2026-05-15-milestone-4-watchlist-profile.md
+第一切片目标：watchlists / watchlist_items 模型、迁移和基础约束测试
 ```
 
 ## 中文化边界约定
