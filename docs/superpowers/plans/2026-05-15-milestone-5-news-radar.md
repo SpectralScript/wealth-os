@@ -54,12 +54,12 @@ codex/milestone-5-news-radar
 
 ## 任务 1：新闻公告存储模型
 
-- [ ] 写失败测试：同一来源下 `external_id` 不能重复。
-- [ ] 写失败测试：同一来源下 `canonical_url` 不能重复，但 URL 为空时允许按 `content_hash` 去重。
-- [ ] 写失败测试：同一文章不能重复关联同一 `market` / `symbol`。
-- [ ] 创建 `NewsSource`、`SourceDocument`、`NewsArticle`、`NewsInstrumentLink` 模型。
-- [ ] 创建 Alembic 迁移 `20260515_0005_news_radar.py`。
-- [ ] 运行并确认迁移可回滚：
+- [x] 写失败测试：同一来源下 `external_id` 不能重复。
+- [x] 写失败测试：同一来源下 `canonical_url` 不能重复，但 URL 为空时允许按 `content_hash` 去重。
+- [x] 写失败测试：同一文章不能重复关联同一 `market` / `symbol`。
+- [x] 创建 `NewsSource`、`SourceDocument`、`NewsArticle`、`NewsInstrumentLink` 模型。
+- [x] 创建 Alembic 迁移 `20260515_0005_news_radar.py`。
+- [x] 运行并确认迁移可回滚：
 
 ```bash
 cd apps/api
@@ -69,7 +69,7 @@ uv run alembic downgrade 20260515_0004
 uv run alembic upgrade head
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/api/app/models/news.py apps/api/app/models/__init__.py apps/api/alembic/versions/20260515_0005_news_radar.py apps/api/tests/test_news_models.py
