@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { StatusPill } from "@/components/ui/status-pill";
-import { fetchInstrumentProfile, fetchNewsArticles } from "@/lib/api-client";
+import { fetchInstrumentProfile, fetchNewsArticles, fetchSignals } from "@/lib/api-client";
 import type { DailyBarRead } from "@/types/market-data";
 import type { InstrumentRead } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
+import type { SignalRead } from "@/types/strategy";
 
 type LoadState =
   | { status: "loading"; error?: undefined }
@@ -27,10 +28,24 @@ const fieldLabels = {
   listing_status: "上市状态",
 };
 
+function directionText(direction: string) {
+  return direction === "buy" ? "买入" : direction === "sell" ? "卖出" : direction;
+}
+
+function statusText(status: string) {
+  const labels: Record<string, string> = {
+    active: "生效中",
+    dismissed: "已忽略",
+    expired: "已过期",
+  };
+  return labels[status] ?? status;
+}
+
 export function InstrumentDetail({ accessToken, marketCode, symbol }: InstrumentDetailProps) {
   const [instrument, setInstrument] = useState<InstrumentRead | null>(null);
   const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
   const [newsArticles, setNewsArticles] = useState<NewsArticleRead[]>([]);
+  const [signals, setSignals] = useState<SignalRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
@@ -43,14 +58,16 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
       setState({ status: "loading" });
       try {
-        const [profile, nextNewsArticles] = await Promise.all([
+        const [profile, nextNewsArticles, nextSignals] = await Promise.all([
           fetchInstrumentProfile(accessToken, marketCode, symbol),
           fetchNewsArticles(accessToken, { market: marketCode, symbol, limit: 5 }),
+          fetchSignals(accessToken, { market: marketCode, symbol, limit: 5 }),
         ]);
         if (mounted) {
           setInstrument(profile.instrument);
           setDailyBars(profile.daily_bars);
           setNewsArticles(nextNewsArticles);
+          setSignals(nextSignals);
           setState({ status: "ready" });
         }
       } catch (error: unknown) {
@@ -153,6 +170,54 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               <p>交易所代码：{instrument.exchange.code}</p>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {instrument ? (
+        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">策略信号</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                按当前市场和证券代码查询最近策略信号。
+              </p>
+            </div>
+            <span className="text-sm text-muted-foreground">{signals.length} 条</span>
+          </div>
+
+          {signals.length === 0 ? (
+            <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+              暂无策略信号。
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {signals.map((signal) => (
+                <article className="rounded-md border border-border p-4" key={signal.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-foreground">
+                          {signal.strategy_code}
+                        </span>
+                        <span className="rounded-md bg-muted px-2.5 py-1 text-sm text-muted-foreground">
+                          {directionText(signal.direction)}
+                        </span>
+                        <span className="rounded-md bg-muted px-2.5 py-1 text-sm text-muted-foreground">
+                          {statusText(signal.status)}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                        {signal.reason}
+                      </p>
+                    </div>
+                    <span className="rounded-md border border-border px-2.5 py-1 text-sm text-muted-foreground">
+                      {signal.signal_date}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       ) : null}
 
