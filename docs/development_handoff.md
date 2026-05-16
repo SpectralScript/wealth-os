@@ -34,7 +34,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-9-orders-simulation
+main
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -65,19 +65,19 @@ main
 最近提交：
 
 ```text
+b663385 合并：里程碑 9 订单草稿和模拟交易
+88f43cb 文档：更新 M9 历史订单交接记录
 150480a 功能：支持订单历史列表加载
 b7d1ecf 文档：更新 M9 最终交接记录
 123df27 文档：收口里程碑 9 订单模拟交易
 1e0418b 功能：增加订单中心页面
-19339db2 功能：开放订单草稿和模拟成交 API
-34fe13f 功能：支持模拟订单成交入账
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## codex/milestone-9-orders-simulation
+## main...origin/main [ahead 104]
 ?? .vscode/
 ```
 
@@ -590,10 +590,12 @@ git diff --check：通过
 
 ## 当前开发进度
 
-2026-05-17 M9 订单草稿和模拟交易已启动：
+2026-05-17 M9 订单草稿和模拟交易已完成并合入 main：
 
 ```text
 开发分支：codex/milestone-9-orders-simulation
+合并提交：b663385 合并：里程碑 9 订单草稿和模拟交易
+版本标记：v0.10.0
 实施计划：docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
 第一切片已完成：OrderPlan / Order / Trade 模型、用户/组合/账户关系、Alembic 迁移、订单草稿状态机和订单状态机
 已验证：同一用户 client_order_id 唯一、同一用户 idempotency_key 唯一、删除 OrderPlan 级联删除 Order 和 Trade、非法状态转换被拒绝、合法状态转换通过
@@ -612,7 +614,7 @@ API：GET /api/v1/orders/plans、POST /api/v1/orders/plans、POST /api/v1/orders
 增强验证：订单 API 测试 9 passed、Web Vitest 52 passed、Ruff、mypy、Alembic、Web lint/typecheck/build 和 git diff --check 均通过
 ```
 
-下一步建议：合入 `main` 并标记 `v0.10.0`；账户选择 API 和移动端二次确认可留到后续里程碑。
+下一步建议：从 `main` 创建 M10 生产部署分支；账户选择 API 和移动端二次确认可留到后续里程碑。
 
 2026-05-15 自选股条目编辑切片已运行：
 
@@ -648,7 +650,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M9 订单草稿和模拟交易已完成主要闭环。建议合入 `main` 并标记 `v0.10.0`，继续保持 v0.x.x 大版本。
+M9 订单草稿和模拟交易已合入 `main`，版本标记为 `v0.10.0`，继续保持 v0.x.x 大版本。
 
 M9 测试重点：
 
