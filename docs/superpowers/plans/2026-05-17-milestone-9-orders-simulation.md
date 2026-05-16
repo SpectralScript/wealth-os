@@ -126,22 +126,28 @@ uv run ruff check app/models/order.py app/models/auth.py app/models/portfolio.py
 uv run mypy app -> passed，76 个源文件检查通过
 ```
 
-- [ ] 提交：
+- [x] 提交：
 
 ```bash
 git add apps/api/app/models/order.py apps/api/app/models/auth.py apps/api/app/models/portfolio.py apps/api/app/models/__init__.py apps/api/app/orders apps/api/alembic/versions/20260517_0009_orders_simulation.py apps/api/tests/test_order_models.py apps/api/tests/test_order_state_machine.py docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
 git commit -m "功能：增加订单存储模型和状态机"
 ```
 
+提交记录：
+
+```text
+4b4984d 功能：增加订单存储模型和状态机
+```
+
 ## 任务 2：订单草稿服务和风控门禁
 
-- [ ] 写失败测试：从信号或手工输入创建订单草稿，初始状态为 `draft`，风控状态为 `PENDING`。
-- [ ] 写失败测试：执行风控后 `PASS` 草稿进入 `risk_checked`。
-- [ ] 写失败测试：风控 `BLOCK` 草稿不能批准。
-- [ ] 写失败测试：风控 `WARN` 草稿没有 `warn_reason` 时不能批准。
-- [ ] 写失败测试：批准和拒绝都会写 `AuditLog`。
-- [ ] 实现 `apps/api/app/services/orders.py` 草稿创建、风控检查、批准和拒绝。
-- [ ] 运行：
+- [x] 写失败测试：从信号或手工输入创建订单草稿，初始状态为 `draft`，风控状态为 `PENDING`。
+- [x] 写失败测试：执行风控后 `PASS` 草稿进入 `risk_checked`。
+- [x] 写失败测试：风控 `BLOCK` 草稿不能批准。
+- [x] 写失败测试：风控 `WARN` 草稿没有 `warn_reason` 时不能批准。
+- [x] 写失败测试：批准和拒绝都会写 `AuditLog`。
+- [x] 实现 `apps/api/app/services/orders.py` 草稿创建、风控检查、批准和拒绝。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -149,6 +155,15 @@ uv run pytest tests/test_order_service.py -q
 uv run pytest -q
 uv run ruff check app/services/orders.py tests/test_order_service.py
 uv run mypy app
+```
+
+验证记录：
+
+```text
+uv run pytest tests/test_order_service.py -q -> 5 passed
+uv run pytest -q -> passed
+uv run ruff check app/services/orders.py tests/test_order_service.py -> passed
+uv run mypy app -> passed，77 个源文件检查通过
 ```
 
 ## 任务 3：模拟券商和成交入账

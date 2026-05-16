@@ -65,12 +65,12 @@ main
 最近提交：
 
 ```text
+4b4984d 功能：增加订单存储模型和状态机
 90d1212 文档：保存 v0.9.0 开发交接状态
 f33b208 合并：里程碑 8 组合和风控
 cec82d6 文档：更新 M8 最终交接记录
 1b5bb49 文档：收口里程碑 8 组合和风控
 21e3840 功能：增加组合和风控中心页面
-6cca6d0 功能：开放组合和风控 API
 ```
 
 本轮开始时工作区状态：
@@ -371,6 +371,25 @@ Alembic 0009 -> 0008 -> 0009：通过
 
 当前尚未运行 Web 验证，因为 M9 第一切片只改动后端模型、状态机、迁移和文档。
 
+2026-05-17 M9 订单草稿服务和风控门禁切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_service.py -q
+uv run pytest -q
+uv run ruff check app/services/orders.py tests/test_order_service.py
+uv run mypy app
+```
+
+结果：
+
+```text
+订单服务 pytest：5 passed
+API pytest：通过
+API ruff：All checks passed
+API mypy：77 个源文件检查通过
+```
+
 最近一次 M7 回测系统收口验证已通过：
 
 ```bash
@@ -511,9 +530,11 @@ git diff --check：通过
 实施计划：docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
 第一切片已完成：OrderPlan / Order / Trade 模型、用户/组合/账户关系、Alembic 迁移、订单草稿状态机和订单状态机
 已验证：同一用户 client_order_id 唯一、同一用户 idempotency_key 唯一、删除 OrderPlan 级联删除 Order 和 Trade、非法状态转换被拒绝、合法状态转换通过
+第二切片已完成：订单草稿服务、M8 cash_check 风控门禁、批准/拒绝服务和审计日志
+已验证：草稿初始状态 draft/PENDING、PASS 后进入 risk_checked、BLOCK 禁止批准、WARN 无说明禁止批准、批准/拒绝写 AuditLog
 ```
 
-下一切片建议：实现 `apps/api/app/services/orders.py`，从订单草稿创建、复用 M8 cash_check 风控门禁、`BLOCK` 禁止批准、`WARN` 必须填写说明、批准/拒绝写审计开始。
+下一切片建议：实现模拟券商适配器和成交入账，覆盖批准后的买入模拟成交、现金流水、持仓变化和幂等键复用。
 
 2026-05-15 自选股条目编辑切片已运行：
 
@@ -549,7 +570,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-继续在 `codex/milestone-9-orders-simulation` 分支推进 M9 第二切片：订单草稿服务和风控门禁。
+继续在 `codex/milestone-9-orders-simulation` 分支推进 M9 第三切片：模拟券商和成交入账。
 
 M9 测试重点：
 
