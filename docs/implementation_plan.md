@@ -657,19 +657,21 @@ M12 小资金实盘
 
 如果策略信号需要更早验证，M6 可在 M5 最小闭环后立即进入。如果需要家庭服务器无人值守运行，M10 可以提前。
 
-## 19. 下一步：里程碑 5 详细行动
+## 19. 下一步：里程碑 10 详细行动
 
 建议下一轮直接执行：
 
-1. 在 `codex/milestone-5-news-radar` 分支继续开发。
-2. 建立新闻来源、原文档、文章和证券关联模型与迁移。
-3. 实现 CSV 新闻公告导入服务，先完成 URL、内容 hash 和来源原文 ID 去重。
-4. 实现认证后新闻公告只读 API，支持证券、事件类型、重要性和分页筛选。
-5. 增加认证后新闻公告雷达页，并在主导航加入入口。
-6. 在证券详情页接入关联新闻摘要，保持画像主数据和日 K 展示不回退。
-7. 更新 API、测试、实施计划和交接文档，并完成 M5 收口验证。
+1. 在 `codex/milestone-10-production-deploy` 分支继续开发。
+2. 先把现有 `infra/docker/api.Dockerfile`、`infra/docker/web.Dockerfile` 生产化，确保 API 和 Web 镜像可 build。
+3. 创建 `compose.prod.yml` 和 `.env.production.example`，先覆盖当前运行必需的 PostgreSQL、Redis、API、Web 和 Caddy。
+4. 将 `infra/caddy/Caddyfile` 调整为生产可配置域名、API 反代和健康检查友好的布局。
+5. 增加备份和恢复脚本，优先覆盖 PostgreSQL；ClickHouse 和 MinIO 按生产栈 profile 纳入 dry run。
+6. 增加 Prometheus / Grafana 配置和健康检查脚本。
+7. 增加带手动 approval 的生产部署 workflow，tag 发布前后分别执行测试、备份和健康检查。
+8. 增加前端系统状态页，展示 API 健康、备份状态和部署状态。
+9. 更新部署文档、测试文档和交接文档，并完成 M10 收口验证。
 
-M5 不做复杂 NLP 事件抽取和外部定时采集，先把可导入、可去重、可查询、可展示的新闻公告闭环打稳。
+M10 不接真实券商，不开放实盘下单能力；目标是让家庭服务器部署、备份、恢复、监控和健康检查闭环先变得可验证。
 
 ## 20. 风险登记
 

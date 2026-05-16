@@ -34,7 +34,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-main
+codex/milestone-10-production-deploy
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -65,20 +65,29 @@ main
 最近提交：
 
 ```text
+d83b720 文档：记录 M9 合并状态
 b663385 合并：里程碑 9 订单草稿和模拟交易
 88f43cb 文档：更新 M9 历史订单交接记录
 150480a 功能：支持订单历史列表加载
 b7d1ecf 文档：更新 M9 最终交接记录
 123df27 文档：收口里程碑 9 订单模拟交易
-1e0418b 功能：增加订单中心页面
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 104]
+## codex/milestone-10-production-deploy
 ?? .vscode/
+```
+
+发布状态：
+
+```text
+main 本地 HEAD：d83b720 文档：记录 M9 合并状态
+本地版本标记：v0.10.0 指向 d83b720
+远端：origin git@github.com:SpectralScript/wealth-quant.git
+推送状态：main 本地领先 origin/main 105 个提交；本轮未推送 main 或 v0.10.0
 ```
 
 ## 已完成内容
@@ -590,6 +599,15 @@ git diff --check：通过
 
 ## 当前开发进度
 
+2026-05-17 M10 生产部署已启动：
+
+```text
+开发分支：codex/milestone-10-production-deploy
+实施计划：docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md
+当前目标：先建立生产部署详细计划，拆分 Docker/Compose、Caddy、备份恢复、监控、部署 workflow 和系统状态页。
+当前约束：本轮只确认本地发布状态，不推送远端；未跟踪 .vscode/ 保持不变。
+```
+
 2026-05-17 M9 订单草稿和模拟交易已完成并合入 main：
 
 ```text
@@ -614,7 +632,7 @@ API：GET /api/v1/orders/plans、POST /api/v1/orders/plans、POST /api/v1/orders
 增强验证：订单 API 测试 9 passed、Web Vitest 52 passed、Ruff、mypy、Alembic、Web lint/typecheck/build 和 git diff --check 均通过
 ```
 
-下一步建议：从 `main` 创建 M10 生产部署分支；账户选择 API 和移动端二次确认可留到后续里程碑。
+下一步建议：按 M10 计划先执行生产 Docker/Compose 基线，再进入 Caddy、备份恢复、监控和部署 workflow；账户选择 API 和移动端二次确认可留到后续里程碑。
 
 2026-05-15 自选股条目编辑切片已运行：
 
@@ -650,7 +668,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M9 订单草稿和模拟交易已合入 `main`，版本标记为 `v0.10.0`，继续保持 v0.x.x 大版本。
+M10 生产部署已在 `codex/milestone-10-production-deploy` 分支启动。优先完成生产 Docker/Compose 基线和部署文档，再扩展备份恢复、监控、workflow 和状态页。
 
 M9 测试重点：
 
