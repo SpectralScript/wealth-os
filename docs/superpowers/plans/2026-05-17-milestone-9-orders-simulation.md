@@ -168,13 +168,13 @@ uv run mypy app -> passed，77 个源文件检查通过
 
 ## 任务 3：模拟券商和成交入账
 
-- [ ] 写失败测试：批准后的买入订单可模拟成交并生成 `Trade`。
-- [ ] 写失败测试：模拟买入成交会扣减账户现金并创建 `CashMovement`。
-- [ ] 写失败测试：模拟卖出成交会增加账户现金并减少 `Position.quantity`。
-- [ ] 写失败测试：重复提交相同 `idempotency_key` 返回同一个订单。
-- [ ] 实现 `BrokerAdapter` 协议和 `SimulatedBrokerAdapter`。
-- [ ] 在 `orders.py` 服务中接入模拟成交和组合更新。
-- [ ] 运行：
+- [x] 写失败测试：批准后的买入订单可模拟成交并生成 `Trade`。
+- [x] 写失败测试：模拟买入成交会扣减账户现金并创建 `CashMovement`。
+- [x] 写失败测试：模拟卖出成交会增加账户现金并减少 `Position.quantity`。
+- [x] 写失败测试：重复提交相同 `idempotency_key` 返回同一个订单。
+- [x] 实现 `BrokerAdapter` 协议和 `SimulatedBrokerAdapter`。
+- [x] 在 `orders.py` 服务中接入模拟成交和组合更新。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -182,6 +182,15 @@ uv run pytest tests/test_order_service.py -q
 uv run pytest -q
 uv run ruff check app/orders app/services/orders.py tests/test_order_service.py
 uv run mypy app
+```
+
+验证记录：
+
+```text
+uv run pytest tests/test_order_service.py -q -> 9 passed
+uv run pytest -q -> passed
+uv run ruff check app/orders app/services/orders.py tests/test_order_service.py -> passed
+uv run mypy app -> passed，79 个源文件检查通过
 ```
 
 ## 任务 4：认证后订单 API

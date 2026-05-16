@@ -1,10 +1,13 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import OrderPlan
-from app.orders.state_machine import transition_order_plan
+from app.models import Account, CashMovement, Order, OrderPlan, Position, Trade
+from app.orders.broker import BrokerAdapter
+from app.orders.simulated import SimulatedBrokerAdapter
+from app.orders.state_machine import transition_order, transition_order_plan
 from app.services.auth import write_audit
 from app.services.portfolio import get_portfolio
 from app.services.risk import execute_risk_check
@@ -139,3 +142,179 @@ def reject_order_plan(
     db.flush()
     db.refresh(order_plan)
     return order_plan
+
+
+def submit_order_plan(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+    account_id: str,
+    idempotency_key: str,
+    broker_type: str = "simulated",
+) -> Order:
+    existing_order = db.scalar(
+        select(Order).where(
+            Order.user_id == order_plan.user_id,
+            Order.idempotency_key == idempotency_key,
+        )
+    )
+    if existing_order is not None:
+        return existing_order
+    if order_plan.status != "approved":
+        raise OrderApprovalError("订单草稿必须先批准才能提交。")
+    account = db.get(Account, account_id)
+    if account is None or account.portfolio_id != order_plan.portfolio_id:
+        raise ValueError("未找到组合账户。")
+
+    order_plan.status = transition_order_plan(order_plan.status, "submitted")
+    order_plan.submitted_at = datetime.now(UTC)
+    order = Order(
+        user_id=order_plan.user_id,
+        portfolio_id=order_plan.portfolio_id,
+        account=account,
+        order_plan=order_plan,
+        broker_type=broker_type,
+        client_order_id=f"{broker_type}-{idempotency_key}",
+        idempotency_key=idempotency_key,
+        market=order_plan.market,
+        symbol=order_plan.symbol,
+        side=order_plan.side,
+        order_type=order_plan.order_type,
+        quantity=order_plan.quantity,
+        limit_price=order_plan.limit_price,
+        status="pending_submit",
+    )
+    order.status = transition_order(order.status, "submitted")
+    order.submitted_at = order_plan.submitted_at
+    db.add(order)
+    db.flush()
+    write_audit(
+        db,
+        action="orders.submit",
+        entity_type="order",
+        entity_id=order.id,
+        user_id=order.user_id,
+        message="订单已提交至模拟券商。",
+        details={
+            "order_plan_id": order_plan.id,
+            "portfolio_id": order_plan.portfolio_id,
+            "idempotency_key": idempotency_key,
+        },
+    )
+    db.flush()
+    db.refresh(order)
+    return order
+
+
+def simulate_fill_order(
+    db: Session,
+    *,
+    order: Order,
+    broker: BrokerAdapter | None = None,
+) -> Trade:
+    if order.status not in {"submitted", "partially_filled"}:
+        raise ValueError("只有已提交订单可以模拟成交。")
+    active_broker = broker or SimulatedBrokerAdapter()
+    fill = active_broker.simulate_fill(order)
+    trade = Trade(
+        user_id=order.user_id,
+        portfolio_id=order.portfolio_id,
+        account=order.account,
+        order=order,
+        broker_type=fill.broker_type,
+        execution_id=fill.execution_id,
+        market=order.market,
+        symbol=order.symbol,
+        side=order.side,
+        quantity=fill.quantity,
+        price=fill.price,
+        amount=fill.amount,
+        fee=fill.fee,
+        currency=fill.currency,
+        traded_at=fill.traded_at,
+    )
+    db.add(trade)
+    apply_trade_to_account(db, order=order, trade=trade)
+    apply_trade_to_position(db, order=order, trade=trade)
+    order.status = transition_order(order.status, "filled")
+    order.filled_at = fill.traded_at
+    order.order_plan.status = transition_order_plan(order.order_plan.status, "filled")
+    db.flush()
+    write_audit(
+        db,
+        action="orders.simulated_fill",
+        entity_type="order",
+        entity_id=order.id,
+        user_id=order.user_id,
+        message="订单已模拟成交。",
+        details={
+            "trade_id": trade.id,
+            "portfolio_id": order.portfolio_id,
+            "execution_id": fill.execution_id,
+        },
+    )
+    db.flush()
+    db.refresh(trade)
+    db.refresh(order)
+    return trade
+
+
+def apply_trade_to_account(db: Session, *, order: Order, trade: Trade) -> CashMovement:
+    cash_delta = trade.amount - trade.fee if trade.side == "sell" else -(trade.amount + trade.fee)
+    movement = CashMovement(
+        account=order.account,
+        movement_date=trade.traded_at.date(),
+        amount=cash_delta,
+        currency=trade.currency,
+        movement_type="trade",
+        reference_type="order",
+        reference_id=order.id,
+        note="模拟成交入账。",
+    )
+    order.account.cash_balance += cash_delta
+    order.account.available_cash += cash_delta
+    db.add(movement)
+    return movement
+
+
+def apply_trade_to_position(db: Session, *, order: Order, trade: Trade) -> Position:
+    position = db.scalar(
+        select(Position).where(
+            Position.account_id == order.account_id,
+            Position.market == order.market,
+            Position.symbol == order.symbol,
+        )
+    )
+    if position is None:
+        if trade.side == "sell":
+            raise ValueError("未找到可卖持仓。")
+        position = Position(
+            portfolio_id=order.portfolio_id,
+            account=order.account,
+            market=order.market,
+            symbol=order.symbol,
+            quantity=Decimal("0"),
+            available_quantity=Decimal("0"),
+            average_cost=trade.price,
+            last_price=trade.price,
+            market_value=Decimal("0"),
+        )
+        db.add(position)
+
+    if trade.side == "buy":
+        total_cost = position.average_cost * position.quantity + trade.amount
+        position.quantity += trade.quantity
+        position.available_quantity += trade.quantity
+        position.average_cost = total_cost / position.quantity
+    else:
+        if trade.quantity > position.quantity:
+            raise ValueError("成交数量超过持仓数量。")
+        position.quantity -= trade.quantity
+        position.available_quantity = max(
+            Decimal("0"),
+            position.available_quantity - trade.quantity,
+        )
+
+    position.last_price = trade.price
+    position.market_value = position.quantity * trade.price
+    return position
