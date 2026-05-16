@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,17 @@ function formatDateTime(value: string | null) {
 
 function currentVersionLabel(strategy: StrategyRead) {
   return strategy.current_version?.version ?? "未配置";
+}
+
+function orderDraftHref(signal: SignalRead) {
+  const params = new URLSearchParams({
+    source_type: "signal",
+    source_id: signal.id,
+    market: signal.market,
+    symbol: signal.symbol,
+    side: signal.direction,
+  });
+  return `/orders?${params.toString()}`;
 }
 
 export function StrategyCenter({ accessToken }: StrategyCenterProps) {
@@ -251,6 +263,15 @@ export function StrategyCenter({ accessToken }: StrategyCenterProps) {
               <span className="text-muted-foreground">{signal.signal_date}</span>
             </div>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">{signal.reason}</p>
+            {signal.status === "active" ? (
+              <Link
+                aria-label={`为 ${signal.symbol} 创建订单草稿`}
+                className="mt-3 inline-flex h-9 items-center rounded-md border border-border px-3 text-sm font-semibold text-foreground hover:bg-muted"
+                href={orderDraftHref(signal)}
+              >
+                创建订单草稿
+              </Link>
+            ) : null}
           </article>
         ))}
         {state.status === "ready" && signals.length === 0 ? (

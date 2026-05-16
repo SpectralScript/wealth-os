@@ -30,6 +30,8 @@ type OrderCenterProps = {
 const today = "2026-05-17";
 
 const initialDraft = {
+  sourceType: "manual",
+  sourceId: "",
   market: "CN",
   symbol: "600000.SS",
   side: "buy",
@@ -96,6 +98,29 @@ export function OrderCenter({
   const selectedPortfolioId = portfolios[0]?.id ?? plans[0]?.portfolio_id ?? "";
 
   useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const sourceType = params.get("source_type");
+    const sourceId = params.get("source_id");
+    const market = params.get("market");
+    const symbol = params.get("symbol");
+    const side = params.get("side");
+    if (!sourceType && !sourceId && !market && !symbol && !side) {
+      return;
+    }
+    setForm((current) => ({
+      ...current,
+      sourceType: sourceType ?? current.sourceType,
+      sourceId: sourceId ?? current.sourceId,
+      market: market ?? current.market,
+      symbol: symbol ?? current.symbol,
+      side: side ?? current.side,
+    }));
+  }, []);
+
+  useEffect(() => {
     let mounted = true;
 
     async function loadPortfolios() {
@@ -151,8 +176,8 @@ export function OrderCenter({
     try {
       const nextPlan = await createOrderPlan(accessToken, {
         portfolio_id: selectedPortfolioId,
-        source_type: "manual",
-        source_id: null,
+        source_type: form.sourceType,
+        source_id: form.sourceId || null,
         market: form.market,
         symbol: form.symbol,
         side: form.side,

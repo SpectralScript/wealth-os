@@ -414,7 +414,7 @@ docker compose -f compose.dev.yml config
 
 ## 13. 里程碑 9：订单草稿和模拟交易
 
-状态：已在 `codex/milestone-9-orders-simulation` 分支启动。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md`；第一切片已完成订单草稿、订单、成交存储模型，订单状态机基础，Alembic 迁移 `20260517_0009_orders_simulation.py`，以及模型约束、级联删除和状态转换测试。第二切片已完成订单草稿服务和 M8 `cash_check` 风控门禁，覆盖 `PASS` 进入待批准、`BLOCK` 禁止批准、`WARN` 必须填写说明，以及批准/拒绝审计。第三切片已完成模拟券商适配器、订单提交幂等、模拟成交入账、现金流水和持仓更新。第四切片已完成认证后订单 API 和 API 文档。第五切片已完成前端订单中心、订单 API client、类型和导航入口。
+状态：已在 `codex/milestone-9-orders-simulation` 分支完成主要闭环。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md`；第一切片已完成订单草稿、订单、成交存储模型，订单状态机基础，Alembic 迁移 `20260517_0009_orders_simulation.py`，以及模型约束、级联删除和状态转换测试。第二切片已完成订单草稿服务和 M8 `cash_check` 风控门禁，覆盖 `PASS` 进入待批准、`BLOCK` 禁止批准、`WARN` 必须填写说明，以及批准/拒绝审计。第三切片已完成模拟券商适配器、订单提交幂等、模拟成交入账、现金流水和持仓更新。第四切片已完成认证后订单 API 和 API 文档。第五切片已完成前端订单中心、订单 API client、类型、导航入口和策略中心信号转订单入口。
 
 目标：创建订单草稿、人工确认并模拟执行。
 
@@ -431,7 +431,7 @@ docker compose -f compose.dev.yml config
 
 前端任务：
 
-- 从信号创建订单草稿。
+- 已实现从策略中心生效信号跳转创建订单草稿。
 - 已实现订单中心页面 `/orders`。
 - 已实现订单草稿列表、风控结果展示、`BLOCK` 禁用批准、`WARN` 说明约束。
 - 已实现模拟订单和订单时间线基础展示。
@@ -450,6 +450,7 @@ docker compose -f compose.dev.yml config
 - 已覆盖重复提交相同幂等键返回同一个订单。
 - 已覆盖认证后订单 API 的认证、草稿创建、风控检查、批准、拒绝和模拟成交。
 - 已覆盖前端订单中心草稿列表、风险状态、空时间线、`BLOCK` 禁用批准和 `WARN` 说明约束。
+- 已覆盖策略中心生效信号创建订单草稿入口。
 
 完成标准：
 

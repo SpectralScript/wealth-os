@@ -106,6 +106,20 @@ describe("策略中心", () => {
     expect(screen.getByText("2026-05-15")).toBeTruthy();
   });
 
+  it("生效信号提供创建订单草稿入口", async () => {
+    render(<StrategyCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("600000.SS")).toBeTruthy();
+    });
+
+    const link = screen.getByRole("link", { name: "为 600000.SS 创建订单草稿" });
+    expect(link.getAttribute("href")).toContain("/orders?");
+    expect(link.getAttribute("href")).toContain("source_type=signal");
+    expect(link.getAttribute("href")).toContain("source_id=signal-1");
+    expect(link.getAttribute("href")).toContain("symbol=600000.SS");
+  });
+
   it("用户可以按证券代码和信号状态筛选", async () => {
     render(<StrategyCenter accessToken="access-token" />);
 

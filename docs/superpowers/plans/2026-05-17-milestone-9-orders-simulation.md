@@ -229,6 +229,7 @@ uv run mypy app -> passed，81 个源文件检查通过
 - [x] 写失败测试：`WARN` 草稿批准前必须填写说明。
 - [x] 实现订单 API client 和类型。
 - [x] 实现 `/orders` 页面和导航入口。
+- [x] 实现策略中心生效信号创建订单草稿入口，订单中心支持 URL 参数预填。
 - [x] 运行：
 
 ```bash
@@ -243,7 +244,8 @@ npm run build --workspace web
 
 ```text
 npm run test --workspace web -- src/features/orders/order-center.test.tsx -> 3 passed
-npm run test --workspace web -> 50 passed
+npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx src/features/orders/order-center.test.tsx -> 8 passed
+npm run test --workspace web -> 51 passed
 npm run lint --workspace web -> passed
 npm run typecheck --workspace web -> passed
 npm run build --workspace web -> passed，路由列表包含 /orders
@@ -253,8 +255,8 @@ dev server 已停止，端口 3000 无监听进程
 
 ## 任务 6：M9 收口
 
-- [ ] 更新 `docs/testing.md`、`docs/implementation_plan.md`、`docs/development_handoff.md`。
-- [ ] 运行完整验证：
+- [x] 更新 `docs/testing.md`、`docs/implementation_plan.md`、`docs/development_handoff.md`。
+- [x] 运行完整验证：
 
 ```bash
 cd apps/api
@@ -272,8 +274,26 @@ npm run build --workspace web
 git diff --check
 ```
 
-- [ ] 本地 `/orders` 路由 HTTP 200 冒烟。
-- [ ] 提交收口文档。
+- [x] 本地 `/orders` 路由 HTTP 200 冒烟。
+- [x] 提交收口文档。
+
+验证记录：
+
+```text
+uv run pytest -q -> passed
+uv run ruff check . -> passed
+uv run mypy app -> passed，81 个源文件检查通过
+uv run alembic upgrade head -> passed
+uv run alembic downgrade 20260515_0008 -> 20260517_0009 -> 20260515_0008
+uv run alembic upgrade head -> 20260515_0008 -> 20260517_0009
+npm run test --workspace web -> 51 passed
+npm run lint --workspace web -> passed
+npm run typecheck --workspace web -> passed
+npm run build --workspace web -> passed，路由列表包含 /orders 和 /strategies
+本地 /orders 路由冒烟：curl --noproxy '*' -I http://localhost:3000/orders -> HTTP/1.1 200 OK
+dev server 已停止，端口 3000 无监听进程
+git diff --check -> passed
+```
 
 ## 自检记录
 

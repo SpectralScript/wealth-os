@@ -65,12 +65,12 @@ main
 最近提交：
 
 ```text
+1e0418b 功能：增加订单中心页面
 19339db2 功能：开放订单草稿和模拟成交 API
 34fe13f 功能：支持模拟订单成交入账
 1a4340c 功能：支持订单草稿风控门禁
 4b4984d 功能：增加订单存储模型和状态机
 90d1212 文档：保存 v0.9.0 开发交接状态
-f33b208 合并：里程碑 8 组合和风控
 ```
 
 本轮开始时工作区状态：
@@ -442,7 +442,8 @@ npm run build --workspace web
 
 ```text
 order-center.test.tsx：3 passed
-Web Vitest：50 passed
+strategy-center.test.tsx + order-center.test.tsx：8 passed
+Web Vitest：51 passed
 Web lint：通过
 Web typecheck：通过
 Web build：通过，路由列表包含 /orders
@@ -604,10 +605,12 @@ git diff --check：通过
 API：POST /api/v1/orders/plans、POST /api/v1/orders/plans/{plan_id}/risk-check、POST /api/v1/orders/plans/{plan_id}/approve、POST /api/v1/orders/plans/{plan_id}/reject、POST /api/v1/orders/{order_id}/simulate-fill
 已验证：未登录拒绝、创建草稿、执行风控、批准创建 submitted 模拟订单、BLOCK 禁止批准、拒绝草稿、模拟成交生成 Trade
 第五切片已完成：前端订单中心 /orders、订单 API client、订单类型和主导航入口
-已验证：草稿列表、风险状态、订单时间线空态、BLOCK 禁用批准、WARN 必须填写说明、/orders HTTP 200
+已验证：草稿列表、风险状态、订单时间线空态、BLOCK 禁用批准、WARN 必须填写说明、策略中心生效信号可跳转到 /orders 预填草稿、/orders HTTP 200
+第六切片已完成：M9 收口验证和文档整理
+收口验证：API pytest、Ruff、mypy、Alembic 0009 -> 0008 -> 0009、Web Vitest、lint、typecheck、build、/orders HTTP 200 和 git diff --check 均通过
 ```
 
-下一切片建议：执行 M9 收口，更新测试文档，跑完整后端、前端、迁移和 diff 验证；如时间允许，可补订单列表 API 或从策略信号创建草稿的入口。
+下一步建议：提交 M9 收口文档后，可创建合并提交回 `main` 并标记 `v1.0.0`；若继续增强，可补订单列表 API、账户选择 API 和移动端二次确认。
 
 2026-05-15 自选股条目编辑切片已运行：
 
@@ -643,7 +646,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-继续在 `codex/milestone-9-orders-simulation` 分支推进 M9 第六切片：M9 收口验证和文档整理。
+M9 订单草稿和模拟交易已完成主要闭环。建议完成最终提交后合入 `main`。
 
 M9 测试重点：
 
