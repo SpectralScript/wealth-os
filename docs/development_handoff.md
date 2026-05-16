@@ -65,19 +65,19 @@ main
 最近提交：
 
 ```text
+150480a 功能：支持订单历史列表加载
+b7d1ecf 文档：更新 M9 最终交接记录
 123df27 文档：收口里程碑 9 订单模拟交易
 1e0418b 功能：增加订单中心页面
 19339db2 功能：开放订单草稿和模拟成交 API
 34fe13f 功能：支持模拟订单成交入账
-1a4340c 功能：支持订单草稿风控门禁
-4b4984d 功能：增加订单存储模型和状态机
 ```
 
-本轮开始时工作区状态：
+当前工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 94]
+## codex/milestone-9-orders-simulation
 ?? .vscode/
 ```
 
@@ -602,15 +602,17 @@ git diff --check：通过
 第三切片已完成：BrokerAdapter 协议、SimulatedBrokerAdapter、订单提交幂等、模拟成交、现金流水和持仓更新
 已验证：批准后买入订单可模拟成交并生成 Trade、买入扣减现金并创建 CashMovement、卖出增加现金并减少 Position、重复 idempotency_key 返回同一 Order
 第四切片已完成：认证后订单 API、订单 schema、主应用路由注册和 API 文档
-API：POST /api/v1/orders/plans、POST /api/v1/orders/plans/{plan_id}/risk-check、POST /api/v1/orders/plans/{plan_id}/approve、POST /api/v1/orders/plans/{plan_id}/reject、POST /api/v1/orders/{order_id}/simulate-fill
-已验证：未登录拒绝、创建草稿、执行风控、批准创建 submitted 模拟订单、BLOCK 禁止批准、拒绝草稿、模拟成交生成 Trade
+API：GET /api/v1/orders/plans、POST /api/v1/orders/plans、POST /api/v1/orders/plans/{plan_id}/risk-check、POST /api/v1/orders/plans/{plan_id}/approve、POST /api/v1/orders/plans/{plan_id}/reject、GET /api/v1/orders、GET /api/v1/orders/trades、POST /api/v1/orders/{order_id}/simulate-fill
+已验证：未登录拒绝、创建草稿、当前用户隔离的草稿/订单/成交历史列表、执行风控、批准创建 submitted 模拟订单、BLOCK 禁止批准、拒绝草稿、模拟成交生成 Trade
 第五切片已完成：前端订单中心 /orders、订单 API client、订单类型和主导航入口
-已验证：草稿列表、风险状态、订单时间线空态、BLOCK 禁用批准、WARN 必须填写说明、策略中心生效信号可跳转到 /orders 预填草稿、/orders HTTP 200
+已验证：草稿列表、历史订单和成交加载、风险状态、订单时间线空态、BLOCK 禁用批准、WARN 必须填写说明、策略中心生效信号可跳转到 /orders 预填草稿、/orders HTTP 200
 第六切片已完成：M9 收口验证和文档整理
 收口验证：API pytest、Ruff、mypy、Alembic 0009 -> 0008 -> 0009、Web Vitest、lint、typecheck、build、/orders HTTP 200 和 git diff --check 均通过
+第七切片已完成：合并前订单历史增强
+增强验证：订单 API 测试 9 passed、Web Vitest 52 passed、Ruff、mypy、Alembic、Web lint/typecheck/build 和 git diff --check 均通过
 ```
 
-下一步建议：提交 M9 收口文档后，可创建合并提交回 `main` 并标记 `v1.0.0`；若继续增强，可补订单列表 API、账户选择 API 和移动端二次确认。
+下一步建议：合入 `main` 并标记 `v0.10.0`；账户选择 API 和移动端二次确认可留到后续里程碑。
 
 2026-05-15 自选股条目编辑切片已运行：
 
@@ -646,7 +648,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M9 订单草稿和模拟交易已完成主要闭环。建议完成最终提交后合入 `main`。
+M9 订单草稿和模拟交易已完成主要闭环。建议合入 `main` 并标记 `v0.10.0`，继续保持 v0.x.x 大版本。
 
 M9 测试重点：
 
