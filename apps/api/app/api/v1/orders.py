@@ -1,12 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.db.session import get_db
-from app.models import Order, OrderPlan, Portfolio, User
+from app.models import Order, OrderPlan, Portfolio, Trade, User
 from app.orders.state_machine import InvalidOrderStateTransition
 from app.schemas.order import (
     OrderPlanApproveRequest,
@@ -21,6 +21,9 @@ from app.services.orders import (
     OrderApprovalError,
     approve_order_plan,
     create_order_plan,
+    list_order_plans,
+    list_orders,
+    list_trades,
     reject_order_plan,
     run_order_plan_risk_check,
     simulate_fill_order,
@@ -31,6 +34,53 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+Limit = Annotated[int, Query(ge=1, le=100)]
+Offset = Annotated[int, Query(ge=0)]
+
+
+@router.get(
+    "",
+    response_model=list[OrderRead],
+    summary="列出订单",
+    description="返回当前用户的订单历史，按创建时间倒序排列。",
+)
+def get_orders(
+    current_user: CurrentUser,
+    db: DbSession,
+    limit: Limit = 50,
+    offset: Offset = 0,
+) -> list[Order]:
+    return list_orders(db, user_id=current_user.id, limit=limit, offset=offset)
+
+
+@router.get(
+    "/trades",
+    response_model=list[TradeRead],
+    summary="列出成交",
+    description="返回当前用户的模拟成交历史，按成交时间倒序排列。",
+)
+def get_trades(
+    current_user: CurrentUser,
+    db: DbSession,
+    limit: Limit = 50,
+    offset: Offset = 0,
+) -> list[Trade]:
+    return list_trades(db, user_id=current_user.id, limit=limit, offset=offset)
+
+
+@router.get(
+    "/plans",
+    response_model=list[OrderPlanRead],
+    summary="列出订单草稿",
+    description="返回当前用户的订单草稿历史，按创建时间倒序排列。",
+)
+def get_order_plans(
+    current_user: CurrentUser,
+    db: DbSession,
+    limit: Limit = 50,
+    offset: Offset = 0,
+) -> list[OrderPlan]:
+    return list_order_plans(db, user_id=current_user.id, limit=limit, offset=offset)
 
 
 @router.post(

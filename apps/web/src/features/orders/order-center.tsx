@@ -7,7 +7,10 @@ import { StatusPill } from "@/components/ui/status-pill";
 import {
   approveOrderPlan,
   createOrderPlan,
+  fetchOrderPlans,
+  fetchOrders,
   fetchPortfolios,
+  fetchTrades,
   rejectOrderPlan,
   runOrderPlanRiskCheck,
   simulateFillOrder,
@@ -123,17 +126,30 @@ export function OrderCenter({
   useEffect(() => {
     let mounted = true;
 
-    async function loadPortfolios() {
+    async function loadOrderCenter() {
       if (!accessToken) {
         return;
       }
       setState({ status: "loading" });
       try {
-        const nextPortfolios = await fetchPortfolios(accessToken);
+        const [
+          nextPortfolios,
+          nextPlans,
+          nextOrders,
+          nextTrades,
+        ] = await Promise.all([
+          fetchPortfolios(accessToken),
+          fetchOrderPlans(accessToken, { limit: 50 }),
+          fetchOrders(accessToken, { limit: 50 }),
+          fetchTrades(accessToken, { limit: 50 }),
+        ]);
         if (!mounted) {
           return;
         }
         setPortfolios(nextPortfolios);
+        setPlans(nextPlans);
+        setOrders(nextOrders);
+        setTrades(nextTrades);
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
@@ -145,7 +161,7 @@ export function OrderCenter({
       }
     }
 
-    void loadPortfolios();
+    void loadOrderCenter();
 
     return () => {
       mounted = false;

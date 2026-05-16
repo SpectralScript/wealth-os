@@ -304,8 +304,9 @@ git diff --check
 预期结果：
 
 - 订单模型、状态机、服务和 API 测试全部通过。
+- 订单 API 覆盖当前用户隔离的草稿、订单和成交历史列表。
 - Alembic 可从 M9 回滚到 `20260515_0008` 并重新升级。
-- Web 订单中心测试、lint、typecheck 和 build 全部通过。
+- Web 订单中心历史加载测试、lint、typecheck 和 build 全部通过。
 - build 路由列表包含 `/orders`。
 - `/orders` 本地路由返回 HTTP 200。
 
@@ -316,7 +317,7 @@ API pytest：通过
 API ruff：All checks passed
 API mypy：通过，81 个源文件检查通过
 Alembic 0009 -> 0008 -> 0009：通过
-Web Vitest：51 passed
+Web Vitest：52 passed
 Web lint / typecheck / build：通过，build 路由列表包含 /orders 和 /strategies
 本地 /orders：HTTP/1.1 200 OK
 git diff --check：通过

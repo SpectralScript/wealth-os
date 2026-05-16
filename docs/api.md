@@ -47,10 +47,13 @@ GET /api/v1/portfolios/{portfolio_id}/summary
 GET /api/v1/portfolios/{portfolio_id}/positions
 POST /api/v1/risk/checks
 GET /api/v1/risk/checks
+GET /api/v1/orders/plans
 POST /api/v1/orders/plans
 POST /api/v1/orders/plans/{plan_id}/risk-check
 POST /api/v1/orders/plans/{plan_id}/approve
 POST /api/v1/orders/plans/{plan_id}/reject
+GET /api/v1/orders
+GET /api/v1/orders/trades
 POST /api/v1/orders/{order_id}/simulate-fill
 POST /api/v1/dev/seed-market-reference
 ```
@@ -370,12 +373,17 @@ GET /api/v1/risk/checks
 订单端点均要求 `Authorization: Bearer <access_token>`，并按当前用户隔离组合和订单：
 
 ```text
+GET /api/v1/orders/plans
 POST /api/v1/orders/plans
 POST /api/v1/orders/plans/{plan_id}/risk-check
 POST /api/v1/orders/plans/{plan_id}/approve
 POST /api/v1/orders/plans/{plan_id}/reject
+GET /api/v1/orders
+GET /api/v1/orders/trades
 POST /api/v1/orders/{order_id}/simulate-fill
 ```
+
+`GET /api/v1/orders/plans`、`GET /api/v1/orders` 和 `GET /api/v1/orders/trades` 返回当前用户的历史订单草稿、模拟订单和成交记录，均支持 `limit` 和 `offset`；`limit` 范围为 1 到 100，`offset` 从 0 开始。草稿和订单按创建时间倒序返回，成交按成交时间倒序返回。
 
 `POST /api/v1/orders/plans` 创建订单草稿，初始 `status=draft`、`risk_status=PENDING`：
 

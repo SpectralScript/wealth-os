@@ -56,6 +56,60 @@ def create_order_plan(
     return order_plan
 
 
+def list_order_plans(
+    db: Session,
+    *,
+    user_id: str,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[OrderPlan]:
+    return list(
+        db.scalars(
+            select(OrderPlan)
+            .where(OrderPlan.user_id == user_id)
+            .order_by(OrderPlan.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+
+
+def list_orders(
+    db: Session,
+    *,
+    user_id: str,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[Order]:
+    return list(
+        db.scalars(
+            select(Order)
+            .where(Order.user_id == user_id)
+            .order_by(Order.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+
+
+def list_trades(
+    db: Session,
+    *,
+    user_id: str,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[Trade]:
+    return list(
+        db.scalars(
+            select(Trade)
+            .where(Trade.user_id == user_id)
+            .order_by(Trade.traded_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+
+
 def run_order_plan_risk_check(
     db: Session,
     *,

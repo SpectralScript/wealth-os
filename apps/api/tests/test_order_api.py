@@ -118,6 +118,36 @@ def create_order_plan(client: TestClient, tokens: dict, portfolio_id: str) -> di
     return response.json()
 
 
+def create_filled_order(
+    client: TestClient,
+    tokens: dict,
+    portfolio_id: str,
+    account_id: str,
+    *,
+    idempotency_key: str = "api-idem-history",
+) -> tuple[dict, dict, dict]:
+    plan = create_order_plan(client, tokens, portfolio_id)
+    risk_response = client.post(
+        f"/api/v1/orders/plans/{plan['id']}/risk-check",
+        headers=auth_headers(tokens),
+        json={"trade_date": "2026-05-15"},
+    )
+    assert risk_response.status_code == 200
+    order_response = client.post(
+        f"/api/v1/orders/plans/{plan['id']}/approve",
+        headers=auth_headers(tokens),
+        json={"account_id": account_id, "idempotency_key": idempotency_key},
+    )
+    assert order_response.status_code == 201
+    order = order_response.json()
+    trade_response = client.post(
+        f"/api/v1/orders/{order['id']}/simulate-fill",
+        headers=auth_headers(tokens),
+    )
+    assert trade_response.status_code == 201
+    return plan, order, trade_response.json()
+
+
 def test_orders_require_authentication() -> None:
     with build_api_client() as (client, _):
         response = client.post("/api/v1/orders/plans", json={})
@@ -255,3 +285,64 @@ def test_simulate_fill_order_creates_trade() -> None:
     assert payload["order_id"] == order["id"]
     assert payload["quantity"] == "1000.0000"
     assert payload["amount"] == "10500.0000"
+
+
+def test_get_order_plans_returns_current_user_history() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-plan-list@example.com")
+        other_tokens = register_user(client, "order-plan-other@example.com")
+        portfolio_id, _account_id = seed_order_fixture(
+            session_local,
+            "order-plan-list@example.com",
+        )
+        other_portfolio_id, _other_account_id = seed_order_fixture(
+            session_local,
+            "order-plan-other@example.com",
+        )
+        plan = create_order_plan(client, tokens, portfolio_id)
+        create_order_plan(client, other_tokens, other_portfolio_id)
+
+        response = client.get("/api/v1/orders/plans", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert [item["id"] for item in payload] == [plan["id"]]
+    assert payload[0]["symbol"] == "600000.SS"
+
+
+def test_get_orders_and_trades_return_current_user_history() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-history@example.com")
+        other_tokens = register_user(client, "order-history-other@example.com")
+        portfolio_id, account_id = seed_order_fixture(session_local, "order-history@example.com")
+        other_portfolio_id, other_account_id = seed_order_fixture(
+            session_local,
+            "order-history-other@example.com",
+        )
+        _plan, order, trade = create_filled_order(
+            client,
+            tokens,
+            portfolio_id,
+            account_id,
+            idempotency_key="api-idem-history",
+        )
+        create_filled_order(
+            client,
+            other_tokens,
+            other_portfolio_id,
+            other_account_id,
+            idempotency_key="api-idem-other",
+        )
+
+        orders_response = client.get("/api/v1/orders", headers=auth_headers(tokens))
+        trades_response = client.get("/api/v1/orders/trades", headers=auth_headers(tokens))
+
+    assert orders_response.status_code == 200
+    orders_payload = orders_response.json()
+    assert [item["id"] for item in orders_payload] == [order["id"]]
+    assert orders_payload[0]["status"] == "filled"
+
+    assert trades_response.status_code == 200
+    trades_payload = trades_response.json()
+    assert [item["id"] for item in trades_payload] == [trade["id"]]
+    assert trades_payload[0]["order_id"] == order["id"]

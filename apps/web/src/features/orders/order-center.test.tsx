@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const apiMocks = vi.hoisted(() => ({
   approveOrderPlan: vi.fn(),
   createOrderPlan: vi.fn(),
+  fetchOrderPlans: vi.fn(),
+  fetchOrders: vi.fn(),
   fetchPortfolios: vi.fn(),
+  fetchTrades: vi.fn(),
   rejectOrderPlan: vi.fn(),
   runOrderPlanRiskCheck: vi.fn(),
   simulateFillOrder: vi.fn(),
@@ -54,13 +57,62 @@ const blockPlan = {
   risk_result_id: "risk-block",
 };
 
+const filledOrder = {
+  id: "order-history",
+  user_id: "user-1",
+  portfolio_id: "portfolio-1",
+  account_id: "account-1",
+  order_plan_id: "plan-pass",
+  broker_type: "simulated",
+  client_order_id: "client-history",
+  idempotency_key: "api-idem-history",
+  market: "CN",
+  symbol: "600000.SS",
+  side: "buy",
+  order_type: "limit",
+  quantity: "1000.0000",
+  limit_price: "10.5000",
+  status: "filled",
+  submitted_at: "2026-05-17T09:05:00Z",
+  filled_at: "2026-05-17T09:06:00Z",
+  canceled_at: null,
+  rejection_reason: null,
+  created_at: "2026-05-17T09:05:00Z",
+  updated_at: "2026-05-17T09:06:00Z",
+};
+
+const filledTrade = {
+  id: "trade-history",
+  user_id: "user-1",
+  portfolio_id: "portfolio-1",
+  account_id: "account-1",
+  order_id: "order-history",
+  broker_type: "simulated",
+  execution_id: "exec-history",
+  market: "CN",
+  symbol: "600000.SS",
+  side: "buy",
+  quantity: "1000.0000",
+  price: "10.5000",
+  amount: "10500.0000",
+  fee: "0.0000",
+  currency: "CNY",
+  traded_at: "2026-05-17T09:06:00Z",
+  created_at: "2026-05-17T09:06:00Z",
+};
+
 describe("订单中心", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchPortfolios.mockResolvedValue([]);
+    apiMocks.fetchOrderPlans.mockResolvedValue([]);
+    apiMocks.fetchOrders.mockResolvedValue([]);
+    apiMocks.fetchTrades.mockResolvedValue([]);
   });
 
   it("展示草稿列表、风险状态和订单时间线空态", async () => {
+    apiMocks.fetchOrderPlans.mockResolvedValue([passPlan, warnPlan, blockPlan]);
+
     render(
       <OrderCenter
         accessToken="access-token"
@@ -79,6 +131,25 @@ describe("订单中心", () => {
     expect(screen.getByText("警告")).toBeTruthy();
     expect(screen.getByText("阻断")).toBeTruthy();
     expect(screen.getByText("暂无订单时间线。")).toBeTruthy();
+  });
+
+  it("从 API 加载历史订单草稿、订单和成交", async () => {
+    apiMocks.fetchOrderPlans.mockResolvedValue([passPlan]);
+    apiMocks.fetchOrders.mockResolvedValue([filledOrder]);
+    apiMocks.fetchTrades.mockResolvedValue([filledTrade]);
+
+    render(<OrderCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchPortfolios).toHaveBeenCalledWith("access-token");
+      expect(apiMocks.fetchOrderPlans).toHaveBeenCalledWith("access-token", { limit: 50 });
+      expect(apiMocks.fetchOrders).toHaveBeenCalledWith("access-token", { limit: 50 });
+      expect(apiMocks.fetchTrades).toHaveBeenCalledWith("access-token", { limit: 50 });
+    });
+
+    expect(screen.getByText("600000.SS 已成交")).toBeTruthy();
+    expect(screen.getByText("600000.SS 模拟成交")).toBeTruthy();
+    expect(screen.getByText("1000.0000 股 · 10500.0000 CNY")).toBeTruthy();
   });
 
   it("BLOCK 风控结果禁用批准动作", () => {

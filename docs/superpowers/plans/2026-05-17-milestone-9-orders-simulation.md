@@ -33,6 +33,7 @@ codex/milestone-9-orders-simulation
 - Create: `apps/api/app/services/orders.py`，封装草稿创建、风控检查、批准、拒绝、模拟执行、幂等键和审计。
 - Create: `apps/api/app/schemas/order.py`，定义订单 API schema。
 - Create: `apps/api/app/api/v1/orders.py`，提供认证后订单 API。
+- Modify: `apps/api/app/api/v1/orders.py`，提供订单草稿、订单和成交只读列表 API。
 - Modify: `apps/api/app/main.py`，注册 orders router。
 - Create: `apps/api/tests/test_order_models.py`。
 - Create: `apps/api/tests/test_order_state_machine.py`。
@@ -295,10 +296,40 @@ dev server 已停止，端口 3000 无监听进程
 git diff --check -> passed
 ```
 
+## 任务 7：M9 合并前订单历史增强
+
+- [x] 写失败测试：`GET /api/v1/orders/plans` 只返回当前用户订单草稿历史。
+- [x] 写失败测试：`GET /api/v1/orders` 和 `GET /api/v1/orders/trades` 只返回当前用户订单和成交历史。
+- [x] 写失败测试：订单中心启动时加载历史草稿、订单和成交，并展示在订单时间线。
+- [x] 实现 `list_order_plans`、`list_orders`、`list_trades` 服务查询。
+- [x] 实现订单草稿、订单和成交只读列表 API，支持 `limit` / `offset`。
+- [x] 实现前端 API client 和订单中心历史加载。
+- [x] 更新 `docs/api.md`、`docs/testing.md` 和 `docs/implementation_plan.md`。
+- [x] 运行合并前完整验证并提交。
+
+验证记录：
+
+```text
+uv run pytest tests/test_order_api.py -q -> 9 passed
+uv run ruff check app/api/v1/orders.py app/services/orders.py tests/test_order_api.py -> passed
+uv run pytest -q -> passed
+uv run ruff check . -> passed
+uv run mypy app -> passed，81 个源文件检查通过
+uv run alembic upgrade head -> passed
+uv run alembic downgrade 20260515_0008 -> 20260517_0009 -> 20260515_0008
+uv run alembic upgrade head -> 20260515_0008 -> 20260517_0009
+npm run test --workspace web -- src/features/orders/order-center.test.tsx -> 4 passed
+npm run test --workspace web -> 52 passed
+npm run lint --workspace web -> passed
+npm run typecheck --workspace web -> passed
+npm run build --workspace web -> passed，路由列表包含 /orders
+git diff --check -> passed
+```
+
 ## 自检记录
 
 ```text
-规格覆盖：M9 要求的订单草稿、状态机、风控门禁、人工批准/拒绝、模拟成交、幂等键和审计均已映射到任务 1-4；前端订单确认页和导航映射到任务 5；文档和验证映射到任务 6。
+规格覆盖：M9 要求的订单草稿、状态机、风控门禁、人工批准/拒绝、模拟成交、幂等键和审计均已映射到任务 1-4；前端订单确认页和导航映射到任务 5；文档和验证映射到任务 6；合并前订单历史列表增强映射到任务 7。
 占位符扫描：无 TBD/TODO/implement later。
 类型一致性：OrderPlan、Order、Trade、risk_status、idempotency_key、BrokerAdapter 命名在任务间保持一致。
 ```
