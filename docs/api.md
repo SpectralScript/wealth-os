@@ -47,6 +47,11 @@ GET /api/v1/portfolios/{portfolio_id}/summary
 GET /api/v1/portfolios/{portfolio_id}/positions
 POST /api/v1/risk/checks
 GET /api/v1/risk/checks
+POST /api/v1/orders/plans
+POST /api/v1/orders/plans/{plan_id}/risk-check
+POST /api/v1/orders/plans/{plan_id}/approve
+POST /api/v1/orders/plans/{plan_id}/reject
+POST /api/v1/orders/{order_id}/simulate-fill
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -360,6 +365,71 @@ GET /api/v1/risk/checks
 
 风控检查会选择该组合在交易日期有效的 `risk_rules`，执行后保存 `risk_check_results`。响应包含 `status`、`severity`、`subject_type`、`subject_id`、`evidence` 和 `message`。`GET /api/v1/risk/checks` 支持 `portfolio_id`、`status`、`limit` 和 `offset`。
 
+## 订单草稿和模拟交易
+
+订单端点均要求 `Authorization: Bearer <access_token>`，并按当前用户隔离组合和订单：
+
+```text
+POST /api/v1/orders/plans
+POST /api/v1/orders/plans/{plan_id}/risk-check
+POST /api/v1/orders/plans/{plan_id}/approve
+POST /api/v1/orders/plans/{plan_id}/reject
+POST /api/v1/orders/{order_id}/simulate-fill
+```
+
+`POST /api/v1/orders/plans` 创建订单草稿，初始 `status=draft`、`risk_status=PENDING`：
+
+```json
+{
+  "portfolio_id": "uuid",
+  "source_type": "manual",
+  "source_id": null,
+  "market": "CN",
+  "symbol": "600000.SS",
+  "side": "buy",
+  "order_type": "limit",
+  "quantity": "1000",
+  "limit_price": "10.5000"
+}
+```
+
+`POST /api/v1/orders/plans/{plan_id}/risk-check` 请求示例：
+
+```json
+{
+  "trade_date": "2026-05-15"
+}
+```
+
+第一版复用 M8 `cash_check`，风控 `PASS` / `WARN` 会把订单草稿推进到 `risk_checked`，`BLOCK` 保留风控结果但不允许批准。
+
+`POST /api/v1/orders/plans/{plan_id}/approve` 负责人工确认并创建模拟券商订单：
+
+```json
+{
+  "account_id": "uuid",
+  "idempotency_key": "manual-confirm-20260517-0001",
+  "warn_reason": null
+}
+```
+
+批准规则：
+
+- `BLOCK` 风控结果返回 400，不创建订单。
+- `WARN` 风控结果必须填写 `warn_reason`。
+- 重复提交相同 `idempotency_key` 返回同一订单。
+- 批准和提交都会写审计日志。
+
+`POST /api/v1/orders/plans/{plan_id}/reject` 请求示例：
+
+```json
+{
+  "reason": "价格不合适。"
+}
+```
+
+`POST /api/v1/orders/{order_id}/simulate-fill` 对已提交订单生成模拟成交，写入 `trades`，同步更新账户现金、现金流水和持仓，并写审计日志。M9 第一版仅支持 `broker_type=simulated`，不接真实券商。
+
 ## 后续 API 方向
 
-后续里程碑会继续加入订单草稿、人工确认和模拟交易 API。
+后续里程碑会继续加入复盘、收益归因、生产部署和真实券商适配 API。

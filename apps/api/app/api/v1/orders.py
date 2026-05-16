@@ -1,0 +1,183 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.v1.auth import get_current_user
+from app.db.session import get_db
+from app.models import Order, OrderPlan, Portfolio, User
+from app.orders.state_machine import InvalidOrderStateTransition
+from app.schemas.order import (
+    OrderPlanApproveRequest,
+    OrderPlanCreate,
+    OrderPlanRead,
+    OrderPlanRejectRequest,
+    OrderPlanRiskCheckRequest,
+    OrderRead,
+    TradeRead,
+)
+from app.services.orders import (
+    OrderApprovalError,
+    approve_order_plan,
+    create_order_plan,
+    reject_order_plan,
+    run_order_plan_risk_check,
+    simulate_fill_order,
+    submit_order_plan,
+)
+
+router = APIRouter(prefix="/orders", tags=["orders"])
+
+DbSession = Annotated[Session, Depends(get_db)]
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+@router.post(
+    "/plans",
+    response_model=OrderPlanRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="创建订单草稿",
+    description="创建当前用户组合下的订单草稿，初始状态为待风控。",
+)
+def post_order_plan(
+    payload: OrderPlanCreate,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> OrderPlanRead:
+    try:
+        order_plan = create_order_plan(
+            db,
+            user_id=current_user.id,
+            portfolio_id=payload.portfolio_id,
+            source_type=payload.source_type,
+            source_id=payload.source_id,
+            market=payload.market,
+            symbol=payload.symbol,
+            side=payload.side,
+            order_type=payload.order_type,
+            quantity=payload.quantity,
+            limit_price=payload.limit_price,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    db.commit()
+    db.refresh(order_plan)
+    return OrderPlanRead.model_validate(order_plan)
+
+
+@router.post(
+    "/plans/{plan_id}/risk-check",
+    response_model=OrderPlanRead,
+    summary="执行订单草稿风控",
+    description="对订单草稿执行 M8 风控检查，并更新草稿风控状态。",
+)
+def post_order_plan_risk_check(
+    plan_id: str,
+    payload: OrderPlanRiskCheckRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> OrderPlanRead:
+    order_plan = require_order_plan(db, user_id=current_user.id, plan_id=plan_id)
+    try:
+        run_order_plan_risk_check(db, order_plan=order_plan, trade_date=payload.trade_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    db.commit()
+    db.refresh(order_plan)
+    return OrderPlanRead.model_validate(order_plan)
+
+
+@router.post(
+    "/plans/{plan_id}/approve",
+    response_model=OrderRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="批准订单草稿",
+    description="人工批准订单草稿，并使用幂等键创建模拟券商订单。",
+)
+def post_order_plan_approve(
+    plan_id: str,
+    payload: OrderPlanApproveRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> OrderRead:
+    order_plan = require_order_plan(db, user_id=current_user.id, plan_id=plan_id)
+    try:
+        approve_order_plan(db, order_plan=order_plan, warn_reason=payload.warn_reason)
+        order = submit_order_plan(
+            db,
+            order_plan=order_plan,
+            account_id=payload.account_id,
+            idempotency_key=payload.idempotency_key,
+        )
+    except (OrderApprovalError, InvalidOrderStateTransition, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    db.commit()
+    db.refresh(order)
+    return OrderRead.model_validate(order)
+
+
+@router.post(
+    "/plans/{plan_id}/reject",
+    response_model=OrderPlanRead,
+    summary="拒绝订单草稿",
+    description="人工拒绝订单草稿并写入审计日志。",
+)
+def post_order_plan_reject(
+    plan_id: str,
+    payload: OrderPlanRejectRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> OrderPlanRead:
+    order_plan = require_order_plan(db, user_id=current_user.id, plan_id=plan_id)
+    try:
+        reject_order_plan(db, order_plan=order_plan, reason=payload.reason)
+    except InvalidOrderStateTransition as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    db.commit()
+    db.refresh(order_plan)
+    return OrderPlanRead.model_validate(order_plan)
+
+
+@router.post(
+    "/{order_id}/simulate-fill",
+    response_model=TradeRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="模拟成交订单",
+    description="使用模拟券商对已提交订单生成成交，并更新现金和持仓。",
+)
+def post_order_simulate_fill(
+    order_id: str,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> TradeRead:
+    order = require_order(db, user_id=current_user.id, order_id=order_id)
+    try:
+        trade = simulate_fill_order(db, order=order)
+    except (InvalidOrderStateTransition, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    db.commit()
+    db.refresh(trade)
+    return TradeRead.model_validate(trade)
+
+
+def require_order_plan(db: Session, *, user_id: str, plan_id: str) -> OrderPlan:
+    order_plan = db.scalar(
+        select(OrderPlan)
+        .join(Portfolio, Portfolio.id == OrderPlan.portfolio_id)
+        .where(OrderPlan.id == plan_id, Portfolio.user_id == user_id)
+    )
+    if order_plan is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到订单草稿。")
+    return order_plan
+
+
+def require_order(db: Session, *, user_id: str, order_id: str) -> Order:
+    order = db.scalar(
+        select(Order)
+        .join(Portfolio, Portfolio.id == Order.portfolio_id)
+        .where(Order.id == order_id, Portfolio.user_id == user_id)
+    )
+    if order is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到订单。")
+    return order

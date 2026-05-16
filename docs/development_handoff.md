@@ -65,12 +65,12 @@ main
 最近提交：
 
 ```text
+34fe13f 功能：支持模拟订单成交入账
 1a4340c 功能：支持订单草稿风控门禁
 4b4984d 功能：增加订单存储模型和状态机
 90d1212 文档：保存 v0.9.0 开发交接状态
 f33b208 合并：里程碑 8 组合和风控
 cec82d6 文档：更新 M8 最终交接记录
-1b5bb49 文档：收口里程碑 8 组合和风控
 ```
 
 本轮开始时工作区状态：
@@ -409,6 +409,25 @@ API ruff：All checks passed
 API mypy：79 个源文件检查通过
 ```
 
+2026-05-17 M9 认证后订单 API 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_api.py -q
+uv run pytest -q
+uv run ruff check app/api/v1/orders.py app/schemas/order.py tests/test_order_api.py
+uv run mypy app
+```
+
+结果：
+
+```text
+订单 API pytest：7 passed
+API pytest：通过
+API ruff：All checks passed
+API mypy：81 个源文件检查通过
+```
+
 最近一次 M7 回测系统收口验证已通过：
 
 ```bash
@@ -553,9 +572,12 @@ git diff --check：通过
 已验证：草稿初始状态 draft/PENDING、PASS 后进入 risk_checked、BLOCK 禁止批准、WARN 无说明禁止批准、批准/拒绝写 AuditLog
 第三切片已完成：BrokerAdapter 协议、SimulatedBrokerAdapter、订单提交幂等、模拟成交、现金流水和持仓更新
 已验证：批准后买入订单可模拟成交并生成 Trade、买入扣减现金并创建 CashMovement、卖出增加现金并减少 Position、重复 idempotency_key 返回同一 Order
+第四切片已完成：认证后订单 API、订单 schema、主应用路由注册和 API 文档
+API：POST /api/v1/orders/plans、POST /api/v1/orders/plans/{plan_id}/risk-check、POST /api/v1/orders/plans/{plan_id}/approve、POST /api/v1/orders/plans/{plan_id}/reject、POST /api/v1/orders/{order_id}/simulate-fill
+已验证：未登录拒绝、创建草稿、执行风控、批准创建 submitted 模拟订单、BLOCK 禁止批准、拒绝草稿、模拟成交生成 Trade
 ```
 
-下一切片建议：实现认证后订单 API，覆盖草稿创建、风控检查、批准、拒绝和模拟成交端点。
+下一切片建议：实现前端订单中心 `/orders`，展示草稿、风险状态和订单时间线，并接入 `BLOCK` / `WARN` 人工确认约束。
 
 2026-05-15 自选股条目编辑切片已运行：
 
@@ -591,7 +613,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-继续在 `codex/milestone-9-orders-simulation` 分支推进 M9 第四切片：认证后订单 API。
+继续在 `codex/milestone-9-orders-simulation` 分支推进 M9 第五切片：前端订单中心。
 
 M9 测试重点：
 

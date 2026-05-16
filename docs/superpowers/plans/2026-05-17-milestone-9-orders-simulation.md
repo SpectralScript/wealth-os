@@ -195,15 +195,15 @@ uv run mypy app -> passed，79 个源文件检查通过
 
 ## 任务 4：认证后订单 API
 
-- [ ] 写失败测试：未登录访问订单 API 被拒绝。
-- [ ] 写失败测试：`POST /api/v1/orders/plans` 创建订单草稿。
-- [ ] 写失败测试：`POST /api/v1/orders/plans/{plan_id}/risk-check` 执行风控。
-- [ ] 写失败测试：`POST /api/v1/orders/plans/{plan_id}/approve` 按 `PASS` / `WARN` / `BLOCK` 规则批准。
-- [ ] 写失败测试：`POST /api/v1/orders/plans/{plan_id}/reject` 拒绝草稿。
-- [ ] 写失败测试：`POST /api/v1/orders/{order_id}/simulate-fill` 生成模拟成交。
-- [ ] 创建并注册 `apps/api/app/api/v1/orders.py`。
-- [ ] 更新 `docs/api.md`。
-- [ ] 运行：
+- [x] 写失败测试：未登录访问订单 API 被拒绝。
+- [x] 写失败测试：`POST /api/v1/orders/plans` 创建订单草稿。
+- [x] 写失败测试：`POST /api/v1/orders/plans/{plan_id}/risk-check` 执行风控。
+- [x] 写失败测试：`POST /api/v1/orders/plans/{plan_id}/approve` 按 `PASS` / `WARN` / `BLOCK` 规则批准。
+- [x] 写失败测试：`POST /api/v1/orders/plans/{plan_id}/reject` 拒绝草稿。
+- [x] 写失败测试：`POST /api/v1/orders/{order_id}/simulate-fill` 生成模拟成交。
+- [x] 创建并注册 `apps/api/app/api/v1/orders.py`。
+- [x] 更新 `docs/api.md`。
+- [x] 运行：
 
 ```bash
 cd apps/api
@@ -211,6 +211,15 @@ uv run pytest tests/test_order_api.py -q
 uv run pytest -q
 uv run ruff check app/api/v1/orders.py app/schemas/order.py tests/test_order_api.py
 uv run mypy app
+```
+
+验证记录：
+
+```text
+uv run pytest tests/test_order_api.py -q -> 7 passed
+uv run pytest -q -> passed
+uv run ruff check app/api/v1/orders.py app/schemas/order.py tests/test_order_api.py -> passed
+uv run mypy app -> passed，81 个源文件检查通过
 ```
 
 ## 任务 5：前端订单中心
