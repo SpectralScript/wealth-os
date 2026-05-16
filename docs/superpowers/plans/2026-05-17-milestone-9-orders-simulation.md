@@ -224,12 +224,12 @@ uv run mypy app -> passed，81 个源文件检查通过
 
 ## 任务 5：前端订单中心
 
-- [ ] 写失败测试：订单中心展示草稿列表、风险状态和订单时间线空态。
-- [ ] 写失败测试：`BLOCK` 草稿禁用批准动作。
-- [ ] 写失败测试：`WARN` 草稿批准前必须填写说明。
-- [ ] 实现订单 API client 和类型。
-- [ ] 实现 `/orders` 页面和导航入口。
-- [ ] 运行：
+- [x] 写失败测试：订单中心展示草稿列表、风险状态和订单时间线空态。
+- [x] 写失败测试：`BLOCK` 草稿禁用批准动作。
+- [x] 写失败测试：`WARN` 草稿批准前必须填写说明。
+- [x] 实现订单 API client 和类型。
+- [x] 实现 `/orders` 页面和导航入口。
+- [x] 运行：
 
 ```bash
 npm run test --workspace web -- src/features/orders/order-center.test.tsx
@@ -237,6 +237,18 @@ npm run test --workspace web
 npm run lint --workspace web
 npm run typecheck --workspace web
 npm run build --workspace web
+```
+
+验证记录：
+
+```text
+npm run test --workspace web -- src/features/orders/order-center.test.tsx -> 3 passed
+npm run test --workspace web -> 50 passed
+npm run lint --workspace web -> passed
+npm run typecheck --workspace web -> passed
+npm run build --workspace web -> passed，路由列表包含 /orders
+本地 /orders 路由冒烟：curl --noproxy '*' -I http://localhost:3000/orders -> HTTP/1.1 200 OK
+dev server 已停止，端口 3000 无监听进程
 ```
 
 ## 任务 6：M9 收口

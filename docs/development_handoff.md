@@ -65,12 +65,12 @@ main
 最近提交：
 
 ```text
+19339db2 功能：开放订单草稿和模拟成交 API
 34fe13f 功能：支持模拟订单成交入账
 1a4340c 功能：支持订单草稿风控门禁
 4b4984d 功能：增加订单存储模型和状态机
 90d1212 文档：保存 v0.9.0 开发交接状态
 f33b208 合并：里程碑 8 组合和风控
-cec82d6 文档：更新 M8 最终交接记录
 ```
 
 本轮开始时工作区状态：
@@ -428,6 +428,34 @@ API ruff：All checks passed
 API mypy：81 个源文件检查通过
 ```
 
+2026-05-17 M9 前端订单中心切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/orders/order-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+```
+
+结果：
+
+```text
+order-center.test.tsx：3 passed
+Web Vitest：50 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /orders
+本地 /orders：HTTP 200
+dev server 已停止，端口 3000 无监听进程
+```
+
+浏览器说明：
+
+```text
+本轮尝试加载 Browser 能力未发现可用的本地浏览器控制工具；已使用 Next.js dev server + curl 完成本地 /orders 路由冒烟。
+```
+
 最近一次 M7 回测系统收口验证已通过：
 
 ```bash
@@ -575,9 +603,11 @@ git diff --check：通过
 第四切片已完成：认证后订单 API、订单 schema、主应用路由注册和 API 文档
 API：POST /api/v1/orders/plans、POST /api/v1/orders/plans/{plan_id}/risk-check、POST /api/v1/orders/plans/{plan_id}/approve、POST /api/v1/orders/plans/{plan_id}/reject、POST /api/v1/orders/{order_id}/simulate-fill
 已验证：未登录拒绝、创建草稿、执行风控、批准创建 submitted 模拟订单、BLOCK 禁止批准、拒绝草稿、模拟成交生成 Trade
+第五切片已完成：前端订单中心 /orders、订单 API client、订单类型和主导航入口
+已验证：草稿列表、风险状态、订单时间线空态、BLOCK 禁用批准、WARN 必须填写说明、/orders HTTP 200
 ```
 
-下一切片建议：实现前端订单中心 `/orders`，展示草稿、风险状态和订单时间线，并接入 `BLOCK` / `WARN` 人工确认约束。
+下一切片建议：执行 M9 收口，更新测试文档，跑完整后端、前端、迁移和 diff 验证；如时间允许，可补订单列表 API 或从策略信号创建草稿的入口。
 
 2026-05-15 自选股条目编辑切片已运行：
 
@@ -613,7 +643,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-继续在 `codex/milestone-9-orders-simulation` 分支推进 M9 第五切片：前端订单中心。
+继续在 `codex/milestone-9-orders-simulation` 分支推进 M9 第六切片：M9 收口验证和文档整理。
 
 M9 测试重点：
 
