@@ -414,12 +414,14 @@ docker compose -f compose.dev.yml config
 
 ## 13. 里程碑 9：订单草稿和模拟交易
 
+状态：已在 `codex/milestone-9-orders-simulation` 分支启动。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md`；第一切片已完成订单草稿、订单、成交存储模型，订单状态机基础，Alembic 迁移 `20260517_0009_orders_simulation.py`，以及模型约束、级联删除和状态转换测试。
+
 目标：创建订单草稿、人工确认并模拟执行。
 
 后端任务：
 
-- 创建 order_plans、orders、trades。
-- 实现订单状态机。
+- 已创建 order_plans、orders、trades。
+- 已实现订单状态机基础。
 - 实现批准和拒绝接口。
 - 实现模拟券商适配器。
 - 交易写接口支持幂等键。
@@ -435,7 +437,8 @@ docker compose -f compose.dev.yml config
 
 测试：
 
-- 订单状态转换合法性。
+- 已覆盖订单状态转换合法性。
+- 已覆盖订单唯一幂等键约束和订单草稿级联删除订单/成交。
 - 通过风控后才能批准。
 - `BLOCK` 不可批准。
 - `WARN` 必须填写原因。

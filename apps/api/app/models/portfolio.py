@@ -12,6 +12,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.auth import User
+    from app.models.order import Order, OrderPlan, Trade
 
 
 def new_id() -> str:
@@ -45,6 +46,18 @@ class Portfolio(Base):
         cascade="all, delete-orphan",
     )
     positions: Mapped[list[Position]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    order_plans: Mapped[list[OrderPlan]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    orders: Mapped[list[Order]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    trades: Mapped[list[Trade]] = relationship(
         back_populates="portfolio",
         cascade="all, delete-orphan",
     )
@@ -85,6 +98,8 @@ class Account(Base):
         back_populates="account",
         cascade="all, delete-orphan",
     )
+    orders: Mapped[list[Order]] = relationship(back_populates="account")
+    trades: Mapped[list[Trade]] = relationship(back_populates="account")
     cash_movements: Mapped[list[CashMovement]] = relationship(
         back_populates="account",
         cascade="all, delete-orphan",

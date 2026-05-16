@@ -1,6 +1,6 @@
 # 开发交接状态
 
-更新时间：2026-05-15
+更新时间：2026-05-17
 
 ## 新会话启动指令
 
@@ -25,6 +25,7 @@ docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
+docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
 docs/market_master_csv.md
 ```
 
@@ -33,7 +34,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-main
+codex/milestone-9-orders-simulation
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -48,6 +49,7 @@ codex/milestone-5-news-radar
 codex/milestone-6-strategy-signals
 codex/milestone-7-backtesting
 codex/milestone-8-portfolio-risk
+codex/milestone-9-orders-simulation
 main
 ```
 
@@ -63,19 +65,20 @@ main
 最近提交：
 
 ```text
+90d1212 文档：保存 v0.9.0 开发交接状态
 f33b208 合并：里程碑 8 组合和风控
 cec82d6 文档：更新 M8 最终交接记录
 1b5bb49 文档：收口里程碑 8 组合和风控
 21e3840 功能：增加组合和风控中心页面
 6cca6d0 功能：开放组合和风控 API
-8841593 文档：更新 M8 风控交接状态
 ```
 
-交接保存时工作区确认是干净状态：
+本轮开始时工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 93]
+## main...origin/main [ahead 94]
+?? .vscode/
 ```
 
 ## 已完成内容
@@ -343,6 +346,31 @@ API：GET /api/v1/portfolios、GET /api/v1/portfolios/{portfolio_id}/summary、G
 
 ## 最近一次完整验证
 
+2026-05-17 M9 订单草稿和模拟交易第一切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_models.py tests/test_order_state_machine.py -q
+uv run pytest -q
+uv run ruff check app/models/order.py app/models/auth.py app/models/portfolio.py app/models/__init__.py app/orders tests/test_order_models.py tests/test_order_state_machine.py alembic/versions/20260517_0009_orders_simulation.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0008
+uv run alembic upgrade head
+```
+
+结果：
+
+```text
+订单模型和状态机 pytest：7 passed
+API pytest：通过
+API ruff：All checks passed
+API mypy：76 个源文件检查通过
+Alembic 0009 -> 0008 -> 0009：通过
+```
+
+当前尚未运行 Web 验证，因为 M9 第一切片只改动后端模型、状态机、迁移和文档。
+
 最近一次 M7 回测系统收口验证已通过：
 
 ```bash
@@ -476,6 +504,17 @@ git diff --check：通过
 
 ## 当前开发进度
 
+2026-05-17 M9 订单草稿和模拟交易已启动：
+
+```text
+开发分支：codex/milestone-9-orders-simulation
+实施计划：docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
+第一切片已完成：OrderPlan / Order / Trade 模型、用户/组合/账户关系、Alembic 迁移、订单草稿状态机和订单状态机
+已验证：同一用户 client_order_id 唯一、同一用户 idempotency_key 唯一、删除 OrderPlan 级联删除 Order 和 Trade、非法状态转换被拒绝、合法状态转换通过
+```
+
+下一切片建议：实现 `apps/api/app/services/orders.py`，从订单草稿创建、复用 M8 cash_check 风控门禁、`BLOCK` 禁止批准、`WARN` 必须填写说明、批准/拒绝写审计开始。
+
 2026-05-15 自选股条目编辑切片已运行：
 
 ```bash
@@ -510,7 +549,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M8 组合和风控已合入 `main` 并以 `v0.9.0` 标记。新会话建议从当前稳定基线创建 `codex/milestone-9-orders-simulation`，进入订单草稿和模拟交易。
+继续在 `codex/milestone-9-orders-simulation` 分支推进 M9 第二切片：订单草稿服务和风控门禁。
 
 M9 测试重点：
 

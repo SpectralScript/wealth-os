@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.order import Order, OrderPlan, Trade
     from app.models.portfolio import Portfolio
     from app.models.watchlist import Watchlist
 
@@ -55,6 +56,9 @@ class User(Base):
         lazy="selectin",
     )
     sessions: Mapped[list["LoginSession"]] = relationship(back_populates="user")
+    order_plans: Mapped[list["OrderPlan"]] = relationship(back_populates="user")
+    orders: Mapped[list["Order"]] = relationship(back_populates="user")
+    trades: Mapped[list["Trade"]] = relationship(back_populates="user")
     portfolios: Mapped[list["Portfolio"]] = relationship(back_populates="user")
     watchlists: Mapped[list["Watchlist"]] = relationship(back_populates="user")
 
