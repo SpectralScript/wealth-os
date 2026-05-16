@@ -26,6 +26,7 @@ docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
 docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
+docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md
 docs/market_master_csv.md
 ```
 
@@ -65,12 +66,12 @@ main
 最近提交：
 
 ```text
+08e7a50 文档：规划 M10 生产部署
 d83b720 文档：记录 M9 合并状态
 b663385 合并：里程碑 9 订单草稿和模拟交易
 88f43cb 文档：更新 M9 历史订单交接记录
 150480a 功能：支持订单历史列表加载
 b7d1ecf 文档：更新 M9 最终交接记录
-123df27 文档：收口里程碑 9 订单模拟交易
 ```
 
 当前工作区状态：
@@ -598,6 +599,16 @@ git diff --check：通过
 ```
 
 ## 当前开发进度
+
+新会话接续点：
+
+```text
+当前应停在 codex/milestone-10-production-deploy。
+先读 docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md。
+下一步从 M10 任务 1 开始：生产 Docker 镜像基线。
+不要处理未跟踪 .vscode/，除非用户明确要求。
+不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
+```
 
 2026-05-17 M10 生产部署已启动：
 
