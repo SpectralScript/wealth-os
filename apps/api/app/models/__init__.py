@@ -15,6 +15,7 @@ from app.models.market_data import (
     IngestionJob,
 )
 from app.models.news import NewsArticle, NewsInstrumentLink, NewsSource, SourceDocument
+from app.models.order import Order, OrderPlan, Trade
 from app.models.portfolio import (
     Account,
     CashMovement,
@@ -55,6 +56,8 @@ __all__ = [
     "NewsArticle",
     "NewsInstrumentLink",
     "NewsSource",
+    "Order",
+    "OrderPlan",
     "Portfolio",
     "Position",
     "RiskCheckResult",
@@ -65,6 +68,7 @@ __all__ = [
     "Strategy",
     "StrategyRun",
     "StrategyVersion",
+    "Trade",
     "User",
     "UserRole",
     "Watchlist",

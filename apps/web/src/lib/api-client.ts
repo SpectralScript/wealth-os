@@ -30,6 +30,15 @@ import type {
   MarketSessionRead,
 } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
+import type {
+  OrderPlanApproveRequest,
+  OrderPlanCreate,
+  OrderPlanRead,
+  OrderPlanRejectRequest,
+  OrderPlanRiskCheckRequest,
+  OrderRead,
+  TradeRead,
+} from "@/types/order";
 import type { PortfolioRead, PortfolioSummaryRead, PositionRead } from "@/types/portfolio";
 import type { RiskCheckCreate, RiskCheckResultRead } from "@/types/risk";
 import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
@@ -583,6 +592,102 @@ export function fetchRiskChecks(
   }
   const query = params.toString();
   return getJson<RiskCheckResultRead[]>(`/api/v1/risk/checks${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function createOrderPlan(
+  accessToken: string,
+  payload: OrderPlanCreate,
+): Promise<OrderPlanRead> {
+  return postJson<OrderPlanRead, OrderPlanCreate>("/api/v1/orders/plans", payload, accessToken);
+}
+
+export function fetchOrderPlans(
+  accessToken: string | null | undefined,
+  filters?: { limit?: number; offset?: number },
+): Promise<OrderPlanRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<OrderPlanRead[]>(`/api/v1/orders/plans${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function fetchOrders(
+  accessToken: string | null | undefined,
+  filters?: { limit?: number; offset?: number },
+): Promise<OrderRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<OrderRead[]>(`/api/v1/orders${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function fetchTrades(
+  accessToken: string | null | undefined,
+  filters?: { limit?: number; offset?: number },
+): Promise<TradeRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<TradeRead[]>(`/api/v1/orders/trades${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function runOrderPlanRiskCheck(
+  accessToken: string,
+  planId: string,
+  payload: OrderPlanRiskCheckRequest,
+): Promise<OrderPlanRead> {
+  return postJson<OrderPlanRead, OrderPlanRiskCheckRequest>(
+    `/api/v1/orders/plans/${encodeURIComponent(planId)}/risk-check`,
+    payload,
+    accessToken,
+  );
+}
+
+export function approveOrderPlan(
+  accessToken: string,
+  planId: string,
+  payload: OrderPlanApproveRequest,
+): Promise<OrderRead> {
+  return postJson<OrderRead, OrderPlanApproveRequest>(
+    `/api/v1/orders/plans/${encodeURIComponent(planId)}/approve`,
+    payload,
+    accessToken,
+  );
+}
+
+export function rejectOrderPlan(
+  accessToken: string,
+  planId: string,
+  payload: OrderPlanRejectRequest,
+): Promise<OrderPlanRead> {
+  return postJson<OrderPlanRead, OrderPlanRejectRequest>(
+    `/api/v1/orders/plans/${encodeURIComponent(planId)}/reject`,
+    payload,
+    accessToken,
+  );
+}
+
+export function simulateFillOrder(accessToken: string, orderId: string): Promise<TradeRead> {
+  return postJson<TradeRead, Record<string, never>>(
+    `/api/v1/orders/${encodeURIComponent(orderId)}/simulate-fill`,
+    {},
+    accessToken,
+  );
 }
 
 export function createWatchlist(

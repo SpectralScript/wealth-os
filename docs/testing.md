@@ -276,6 +276,53 @@ Web lint / typecheck / build：通过，build 路由列表包含 /portfolio 和 
 git diff --check：通过
 ```
 
+M9 订单草稿和模拟交易收口验证命令：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_models.py -q
+uv run pytest tests/test_order_state_machine.py -q
+uv run pytest tests/test_order_service.py -q
+uv run pytest tests/test_order_api.py -q
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0008
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web -- src/features/orders/order-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://localhost:3000/orders
+git diff --check
+```
+
+预期结果：
+
+- 订单模型、状态机、服务和 API 测试全部通过。
+- 订单 API 覆盖当前用户隔离的草稿、订单和成交历史列表。
+- Alembic 可从 M9 回滚到 `20260515_0008` 并重新升级。
+- Web 订单中心历史加载测试、lint、typecheck 和 build 全部通过。
+- build 路由列表包含 `/orders`。
+- `/orders` 本地路由返回 HTTP 200。
+
+2026-05-17 M9 收口验证结果：
+
+```text
+API pytest：通过
+API ruff：All checks passed
+API mypy：通过，81 个源文件检查通过
+Alembic 0009 -> 0008 -> 0009：通过
+Web Vitest：52 passed
+Web lint / typecheck / build：通过，build 路由列表包含 /orders 和 /strategies
+本地 /orders：HTTP/1.1 200 OK
+git diff --check：通过
+```
+
 Docker：
 
 ```bash

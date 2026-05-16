@@ -8,6 +8,7 @@ from app.api.v1.health import router as health_router
 from app.api.v1.market_data import router as market_data_router
 from app.api.v1.markets import router as markets_router
 from app.api.v1.news import router as news_router
+from app.api.v1.orders import router as orders_router
 from app.api.v1.portfolios import router as portfolios_router
 from app.api.v1.risk import router as risk_router
 from app.api.v1.strategies import router as strategies_router
@@ -76,6 +77,10 @@ def create_app() -> FastAPI:
                 "description": "需要认证的风控检查执行和结果查询端点。",
             },
             {
+                "name": "orders",
+                "description": "需要认证的订单草稿、人工确认和模拟成交端点。",
+            },
+            {
                 "name": "dev",
                 "description": "仅限开发环境使用的辅助端点。",
             },
@@ -101,6 +106,7 @@ def create_app() -> FastAPI:
     app.include_router(backtests_router, prefix=settings.api_v1_prefix)
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
     app.include_router(risk_router, prefix=settings.api_v1_prefix)
+    app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
 
     @app.get(

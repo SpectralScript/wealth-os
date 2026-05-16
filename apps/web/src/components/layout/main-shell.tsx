@@ -18,6 +18,7 @@ const navItems = [
   { href: "/backtests", label: "回测" },
   { href: "/portfolio", label: "组合" },
   { href: "/risk", label: "风控" },
+  { href: "/orders", label: "订单" },
   { href: "/reviews", label: "复盘" },
   { href: "/settings/sessions", label: "会话" },
 ];

@@ -1,6 +1,6 @@
 # 开发交接状态
 
-更新时间：2026-05-15
+更新时间：2026-05-17
 
 ## 新会话启动指令
 
@@ -25,6 +25,7 @@ docs/superpowers/plans/2026-05-15-milestone-5-news-radar.md
 docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
+docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
 docs/market_master_csv.md
 ```
 
@@ -33,7 +34,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-main
+codex/milestone-9-orders-simulation
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -48,6 +49,7 @@ codex/milestone-5-news-radar
 codex/milestone-6-strategy-signals
 codex/milestone-7-backtesting
 codex/milestone-8-portfolio-risk
+codex/milestone-9-orders-simulation
 main
 ```
 
@@ -63,19 +65,20 @@ main
 最近提交：
 
 ```text
-f33b208 合并：里程碑 8 组合和风控
-cec82d6 文档：更新 M8 最终交接记录
-1b5bb49 文档：收口里程碑 8 组合和风控
-21e3840 功能：增加组合和风控中心页面
-6cca6d0 功能：开放组合和风控 API
-8841593 文档：更新 M8 风控交接状态
+150480a 功能：支持订单历史列表加载
+b7d1ecf 文档：更新 M9 最终交接记录
+123df27 文档：收口里程碑 9 订单模拟交易
+1e0418b 功能：增加订单中心页面
+19339db2 功能：开放订单草稿和模拟成交 API
+34fe13f 功能：支持模拟订单成交入账
 ```
 
-交接保存时工作区确认是干净状态：
+当前工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 93]
+## codex/milestone-9-orders-simulation
+?? .vscode/
 ```
 
 ## 已完成内容
@@ -343,6 +346,117 @@ API：GET /api/v1/portfolios、GET /api/v1/portfolios/{portfolio_id}/summary、G
 
 ## 最近一次完整验证
 
+2026-05-17 M9 订单草稿和模拟交易第一切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_models.py tests/test_order_state_machine.py -q
+uv run pytest -q
+uv run ruff check app/models/order.py app/models/auth.py app/models/portfolio.py app/models/__init__.py app/orders tests/test_order_models.py tests/test_order_state_machine.py alembic/versions/20260517_0009_orders_simulation.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260515_0008
+uv run alembic upgrade head
+```
+
+结果：
+
+```text
+订单模型和状态机 pytest：7 passed
+API pytest：通过
+API ruff：All checks passed
+API mypy：76 个源文件检查通过
+Alembic 0009 -> 0008 -> 0009：通过
+```
+
+当前尚未运行 Web 验证，因为 M9 第一切片只改动后端模型、状态机、迁移和文档。
+
+2026-05-17 M9 订单草稿服务和风控门禁切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_service.py -q
+uv run pytest -q
+uv run ruff check app/services/orders.py tests/test_order_service.py
+uv run mypy app
+```
+
+结果：
+
+```text
+订单服务 pytest：5 passed
+API pytest：通过
+API ruff：All checks passed
+API mypy：77 个源文件检查通过
+```
+
+2026-05-17 M9 模拟券商和成交入账切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_service.py -q
+uv run pytest -q
+uv run ruff check app/orders app/services/orders.py tests/test_order_service.py
+uv run mypy app
+```
+
+结果：
+
+```text
+订单服务 pytest：9 passed
+API pytest：通过
+API ruff：All checks passed
+API mypy：79 个源文件检查通过
+```
+
+2026-05-17 M9 认证后订单 API 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_api.py -q
+uv run pytest -q
+uv run ruff check app/api/v1/orders.py app/schemas/order.py tests/test_order_api.py
+uv run mypy app
+```
+
+结果：
+
+```text
+订单 API pytest：7 passed
+API pytest：通过
+API ruff：All checks passed
+API mypy：81 个源文件检查通过
+```
+
+2026-05-17 M9 前端订单中心切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/orders/order-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+```
+
+结果：
+
+```text
+order-center.test.tsx：3 passed
+strategy-center.test.tsx + order-center.test.tsx：8 passed
+Web Vitest：51 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /orders
+本地 /orders：HTTP 200
+dev server 已停止，端口 3000 无监听进程
+```
+
+浏览器说明：
+
+```text
+本轮尝试加载 Browser 能力未发现可用的本地浏览器控制工具；已使用 Next.js dev server + curl 完成本地 /orders 路由冒烟。
+```
+
 最近一次 M7 回测系统收口验证已通过：
 
 ```bash
@@ -476,6 +590,30 @@ git diff --check：通过
 
 ## 当前开发进度
 
+2026-05-17 M9 订单草稿和模拟交易已启动：
+
+```text
+开发分支：codex/milestone-9-orders-simulation
+实施计划：docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
+第一切片已完成：OrderPlan / Order / Trade 模型、用户/组合/账户关系、Alembic 迁移、订单草稿状态机和订单状态机
+已验证：同一用户 client_order_id 唯一、同一用户 idempotency_key 唯一、删除 OrderPlan 级联删除 Order 和 Trade、非法状态转换被拒绝、合法状态转换通过
+第二切片已完成：订单草稿服务、M8 cash_check 风控门禁、批准/拒绝服务和审计日志
+已验证：草稿初始状态 draft/PENDING、PASS 后进入 risk_checked、BLOCK 禁止批准、WARN 无说明禁止批准、批准/拒绝写 AuditLog
+第三切片已完成：BrokerAdapter 协议、SimulatedBrokerAdapter、订单提交幂等、模拟成交、现金流水和持仓更新
+已验证：批准后买入订单可模拟成交并生成 Trade、买入扣减现金并创建 CashMovement、卖出增加现金并减少 Position、重复 idempotency_key 返回同一 Order
+第四切片已完成：认证后订单 API、订单 schema、主应用路由注册和 API 文档
+API：GET /api/v1/orders/plans、POST /api/v1/orders/plans、POST /api/v1/orders/plans/{plan_id}/risk-check、POST /api/v1/orders/plans/{plan_id}/approve、POST /api/v1/orders/plans/{plan_id}/reject、GET /api/v1/orders、GET /api/v1/orders/trades、POST /api/v1/orders/{order_id}/simulate-fill
+已验证：未登录拒绝、创建草稿、当前用户隔离的草稿/订单/成交历史列表、执行风控、批准创建 submitted 模拟订单、BLOCK 禁止批准、拒绝草稿、模拟成交生成 Trade
+第五切片已完成：前端订单中心 /orders、订单 API client、订单类型和主导航入口
+已验证：草稿列表、历史订单和成交加载、风险状态、订单时间线空态、BLOCK 禁用批准、WARN 必须填写说明、策略中心生效信号可跳转到 /orders 预填草稿、/orders HTTP 200
+第六切片已完成：M9 收口验证和文档整理
+收口验证：API pytest、Ruff、mypy、Alembic 0009 -> 0008 -> 0009、Web Vitest、lint、typecheck、build、/orders HTTP 200 和 git diff --check 均通过
+第七切片已完成：合并前订单历史增强
+增强验证：订单 API 测试 9 passed、Web Vitest 52 passed、Ruff、mypy、Alembic、Web lint/typecheck/build 和 git diff --check 均通过
+```
+
+下一步建议：合入 `main` 并标记 `v0.10.0`；账户选择 API 和移动端二次确认可留到后续里程碑。
+
 2026-05-15 自选股条目编辑切片已运行：
 
 ```bash
@@ -510,7 +648,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M8 组合和风控已合入 `main` 并以 `v0.9.0` 标记。新会话建议从当前稳定基线创建 `codex/milestone-9-orders-simulation`，进入订单草稿和模拟交易。
+M9 订单草稿和模拟交易已完成主要闭环。建议合入 `main` 并标记 `v0.10.0`，继续保持 v0.x.x 大版本。
 
 M9 测试重点：
 
