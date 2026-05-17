@@ -605,7 +605,8 @@ git diff --check：通过
 ```text
 当前应停在 codex/milestone-10-production-deploy。
 先读 docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md。
-下一步从 M10 任务 1 开始：生产 Docker 镜像基线。
+M10 任务 1 已完成并提交：生产 Docker 镜像基线。
+下一步从 M10 任务 2 开始：生产 Compose 和环境变量模板。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -617,6 +618,37 @@ git diff --check：通过
 实施计划：docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md
 当前目标：先建立生产部署详细计划，拆分 Docker/Compose、Caddy、备份恢复、监控、部署 workflow 和系统状态页。
 当前约束：本轮只确认本地发布状态，不推送远端；未跟踪 .vscode/ 保持不变。
+```
+
+2026-05-17 M10 生产 Docker 镜像基线切片已完成：
+
+```text
+API Dockerfile：使用 `uv sync --frozen --no-dev` 安装生产依赖，运行命令改为 `uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port 8000`。
+Web package：增加 `start` 脚本，命令为 `next start`。
+Web Dockerfile：改为 deps / builder / runner 多阶段构建，builder 执行 `npm run build --workspace web`，runner 执行 `npm run start --workspace web -- --hostname 0.0.0.0`。
+.dockerignore：排除 Git 元数据、本地依赖、缓存、构建产物和环境变量文件，同时保留 `.env.example` 与 `.env.production.example`。
+部署文档：补充生产镜像基线和构建冒烟命令。
+注意：当前 npm workspace 依赖提升到根 `node_modules`，Web Dockerfile 不复制不存在的 `/app/apps/web/node_modules`。
+```
+
+验证记录：
+
+```bash
+rg 'next", "dev"|next dev|npm", "run", "dev' infra/docker/web.Dockerfile
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-smoke .
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke .
+npm run build --workspace web
+git diff --check
+```
+
+结果：
+
+```text
+失败检查：匹配旧的 Web dev 启动命令。
+API docker build：通过。
+Web docker build：首次发现 workspace node_modules 路径问题；修正后通过。
+Web build：通过，路由列表包含 /orders、/portfolio、/risk、/backtests。
+git diff --check：通过。
 ```
 
 2026-05-17 M9 订单草稿和模拟交易已完成并合入 main：

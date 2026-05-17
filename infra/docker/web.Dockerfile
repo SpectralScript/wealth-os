@@ -1,4 +1,4 @@
-FROM node:22-slim
+FROM node:22-slim AS deps
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -9,10 +9,32 @@ COPY apps/web/package.json /app/apps/web/package.json
 
 RUN npm ci --workspace web
 
+FROM node:22-slim AS builder
+
+ENV NEXT_TELEMETRY_DISABLED=1
+
+WORKDIR /app
+
+COPY --from=deps /app/node_modules /app/node_modules
+COPY package.json package-lock.json /app/
 COPY apps/web /app/apps/web
 
-WORKDIR /app/apps/web
+RUN npm run build --workspace web
+
+FROM node:22-slim AS runner
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1
+
+WORKDIR /app
+
+COPY --from=builder /app/package.json /app/package-lock.json /app/
+COPY --from=builder /app/node_modules /app/node_modules
+COPY --from=builder /app/apps/web/package.json /app/apps/web/package.json
+COPY --from=builder /app/apps/web/.next /app/apps/web/.next
+COPY --from=builder /app/apps/web/public /app/apps/web/public
+COPY --from=builder /app/apps/web/next.config.ts /app/apps/web/next.config.ts
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+CMD ["npm", "run", "start", "--workspace", "web", "--", "--hostname", "0.0.0.0"]

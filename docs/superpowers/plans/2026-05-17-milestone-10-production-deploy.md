@@ -112,7 +112,7 @@ git switch -c codex/milestone-10-production-deploy -> created
 - Create: `.dockerignore`
 - Modify: `docs/deployment.md`
 
-- [ ] 写失败检查：确认 Web 镜像当前仍使用 `next dev`
+- [x] 写失败检查：确认 Web 镜像当前仍使用 `next dev`
 
 Run:
 
@@ -126,7 +126,7 @@ Expected:
 匹配到当前开发启动命令
 ```
 
-- [ ] 修改 `apps/web/package.json`，增加生产启动脚本
+- [x] 修改 `apps/web/package.json`，增加生产启动脚本
 
 Expected snippet:
 
@@ -143,7 +143,7 @@ Expected snippet:
 }
 ```
 
-- [ ] 修改 `infra/docker/api.Dockerfile`，移除 dev dependency 同步
+- [x] 修改 `infra/docker/api.Dockerfile`，移除 dev dependency 同步
 
 Expected content:
 
@@ -170,7 +170,7 @@ EXPOSE 8000
 CMD ["uv", "run", "--no-dev", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-- [ ] 修改 `infra/docker/web.Dockerfile`，使用 `next build` 和 `next start`
+- [x] 修改 `infra/docker/web.Dockerfile`，使用 `next build` 和 `next start`
 
 Expected content:
 
@@ -193,7 +193,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
 COPY --from=deps /app/node_modules /app/node_modules
-COPY --from=deps /app/apps/web/node_modules /app/apps/web/node_modules
 COPY package.json package-lock.json /app/
 COPY apps/web /app/apps/web
 
@@ -218,7 +217,7 @@ EXPOSE 3000
 CMD ["npm", "run", "start", "--workspace", "web", "--", "--hostname", "0.0.0.0"]
 ```
 
-- [ ] 创建 `.dockerignore`
+- [x] 创建 `.dockerignore`
 
 Expected content:
 
@@ -243,7 +242,7 @@ __pycache__
 docs/_build
 ```
 
-- [ ] 运行镜像构建 smoke
+- [x] 运行镜像构建 smoke
 
 Run:
 
@@ -258,7 +257,16 @@ Expected:
 两个 docker build 均 exit 0
 ```
 
-- [ ] 运行常规验证并提交
+验证记录：
+
+```text
+rg 'next", "dev"|next dev|npm", "run", "dev' infra/docker/web.Dockerfile -> 匹配旧的 dev 启动命令
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-smoke . -> exit 0
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke . -> 首次失败，原因是 npm workspace 依赖提升后不存在 /app/apps/web/node_modules
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke . -> 移除该 COPY 后 exit 0
+```
+
+- [x] 运行常规验证并提交
 
 Run:
 
@@ -272,6 +280,13 @@ Commit:
 ```bash
 git add .dockerignore apps/web/package.json infra/docker/api.Dockerfile infra/docker/web.Dockerfile docs/deployment.md
 git commit -m "部署：生产化 Docker 镜像"
+```
+
+验证记录：
+
+```text
+npm run build --workspace web -> exit 0，路由列表包含 /orders、/portfolio、/risk、/backtests
+git diff --check -> exit 0
 ```
 
 ## 任务 2：生产 Compose 和环境变量模板
