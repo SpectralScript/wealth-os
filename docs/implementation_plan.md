@@ -32,6 +32,14 @@
 - 进入新 milestone 前先从稳定基线创建对应 `codex/milestone-N-<topic>` 分支。
 - 同一 milestone 的连续切片优先留在该 milestone 分支内，小步提交。
 
+版本映射规则：
+
+```text
+里程碑 0 从 v0.1.0 开始标记。
+因此 v0.<minor>.0 的 minor = 里程碑序号 + 1。
+示例：M9 -> v0.10.0，M10 -> v0.11.0。
+```
+
 推荐版本：
 
 ```text
@@ -44,7 +52,10 @@ v0.6.0  新闻公告
 v0.7.0  策略和信号
 v0.8.0  回测
 v0.9.0  组合和风控
-v1.0.0  L2 人工确认交易闭环
+v0.10.0 订单模拟
+v0.11.0 生产部署
+v0.12.0 复盘和归因
+v0.13.0 小资金实盘准备
 ```
 
 ## 3. 完成定义
@@ -672,6 +683,7 @@ M10 任务 6 系统状态 API 和前端状态页已完成：认证后 `/api/v1/s
 M10 任务 7 部署 workflow 已完成：新增 deploy_local.sh dry-run 部署流程和受 GitHub production environment 保护的手动/tag 部署 workflow。
 M10 任务 8 收口验证和文档已完成：后端、前端、Docker、Compose、Caddy、Prometheus、Grafana 和 ops 脚本验证均通过。
 M10 已本地合并到 main：dafc9a8 合并：里程碑 10 生产部署。
+M10 版本标签按 minor = milestone + 1 的规则对应为 v0.11.0，已在本地创建。
 ```
 
 建议下一轮直接执行：
