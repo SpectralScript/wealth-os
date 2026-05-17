@@ -10,6 +10,7 @@ from app.api.v1.markets import router as markets_router
 from app.api.v1.news import router as news_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.portfolios import router as portfolios_router
+from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
 from app.api.v1.strategies import router as strategies_router
 from app.api.v1.system import router as system_router
@@ -82,6 +83,10 @@ def create_app() -> FastAPI:
                 "description": "需要认证的订单草稿、人工确认和模拟成交端点。",
             },
             {
+                "name": "reviews",
+                "description": "需要认证的每日复盘、单笔复盘和收益归因端点。",
+            },
+            {
                 "name": "system",
                 "description": "需要认证的系统状态、部署和备份状态端点。",
             },
@@ -112,6 +117,7 @@ def create_app() -> FastAPI:
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
     app.include_router(risk_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
+    app.include_router(reviews_router, prefix=settings.api_v1_prefix)
     app.include_router(system_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
 

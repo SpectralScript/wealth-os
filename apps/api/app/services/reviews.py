@@ -39,6 +39,56 @@ def list_daily_reviews(
     )
 
 
+def list_trade_reviews(
+    db: Session,
+    *,
+    user_id: str,
+    trade_id: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[TradeReview]:
+    query = select(TradeReview).where(TradeReview.user_id == user_id)
+    if trade_id is not None:
+        query = query.where(TradeReview.trade_id == trade_id)
+    return list(
+        db.scalars(
+            query.order_by(TradeReview.review_date.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+
+
+def list_performance_daily(
+    db: Session,
+    *,
+    user_id: str,
+    portfolio_id: str,
+    start: date | None = None,
+    end: date | None = None,
+    attribution_type: str | None = None,
+    limit: int = 100,
+    offset: int = 0,
+) -> list[PerformanceDaily]:
+    portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id)
+    if portfolio is None:
+        raise ValueError("未找到组合。")
+    query = select(PerformanceDaily).where(PerformanceDaily.portfolio_id == portfolio_id)
+    if start is not None:
+        query = query.where(PerformanceDaily.performance_date >= start)
+    if end is not None:
+        query = query.where(PerformanceDaily.performance_date <= end)
+    if attribution_type is not None:
+        query = query.where(PerformanceDaily.attribution_type == attribution_type)
+    return list(
+        db.scalars(
+            query.order_by(PerformanceDaily.performance_date.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+
+
 def create_or_update_daily_review(
     db: Session,
     *,

@@ -173,6 +173,24 @@ uv run mypy app
 - 第一版归因明细写入 `PerformanceDaily.attribution`。
 - 月度复盘聚合交易日数、收益率、已实现盈亏、未实现盈亏、费用、总盈亏和错误分类计数。
 
+M11 复盘 API 验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_api.py -q
+uv run ruff check app/api/v1/reviews.py app/schemas/review.py app/services/reviews.py tests/test_review_api.py
+uv run mypy app
+```
+
+预期结果：
+
+- 未认证访问复盘 API 被拒绝。
+- 当前用户可以创建、更新并查询每日复盘。
+- 当前用户可以创建、更新并按成交查询单笔复盘。
+- 当前用户可以创建错误复盘。
+- 日度绩效 API 按组合和日期范围筛选，并拒绝访问其他用户组合。
+- 月度复盘 API 可以聚合日度绩效和错误分类。
+
 2026-05-17 M10 收口验证结果：
 
 ```text

@@ -701,6 +701,48 @@ git diff --check：通过
 下一步：进入 M11 第四切片，按 TDD 实现认证后复盘 API。
 ```
 
+2026-05-17 M11 认证后复盘 API 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_api.py::test_reviews_require_authentication -q
+uv run pytest tests/test_review_api.py::test_daily_review_can_be_created_updated_and_listed_for_current_user -q
+uv run pytest tests/test_review_api.py::test_trade_review_can_be_created_updated_and_queried_by_trade -q
+uv run pytest tests/test_review_api.py::test_performance_api_filters_by_portfolio_and_date_range -q
+uv run pytest tests/test_review_api.py::test_mistake_review_can_be_created_from_trade_review -q
+uv run pytest tests/test_review_api.py::test_monthly_review_api_generates_report_summary -q
+uv run pytest tests/test_review_api.py -q
+uv run ruff check app/api/v1/reviews.py app/schemas/review.py app/services/reviews.py tests/test_review_api.py
+uv run mypy app
+uv run pytest -q
+uv run ruff check .
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+按 TDD 逐条确认失败后实现。
+review_api pytest：6 passed
+API targeted ruff：All checks passed
+API mypy：87 个源文件检查通过
+API pytest 全量：通过
+API ruff 全量：All checks passed
+git diff --check：通过
+```
+
+当前 M11 第四切片已完成：
+
+```text
+新增 API：apps/api/app/api/v1/reviews.py
+新增 schema：apps/api/app/schemas/review.py
+新增测试：apps/api/tests/test_review_api.py
+API 文档：docs/api.md 已记录复盘和收益归因端点。
+已支持：每日复盘列表和 upsert、单笔复盘列表和 upsert、错误复盘创建、日度绩效查询、月度复盘生成。
+下一步：进入 M11 第五切片，按 TDD 实现前端复盘和归因页面。
+```
+
 2026-05-15 证券详情画像日 K 切片已运行：
 
 ```bash
@@ -736,8 +778,8 @@ M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，后续 M11 应对应 v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0。
-2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一、第二、第三切片。
-3. 继续开发时进入 M11 第四切片：认证后复盘 API。
+2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一到第四切片。
+3. 继续开发时进入 M11 第五切片：前端复盘和归因页面。
 4. M11 不接真实券商，不开放自动实盘；重点是复盘、归因、信号表现和订单模拟结果评估。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main、v0.10.0 或 v0.11.0；发布推送需要用户明确确认。

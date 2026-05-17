@@ -55,6 +55,13 @@ POST /api/v1/orders/plans/{plan_id}/reject
 GET /api/v1/orders
 GET /api/v1/orders/trades
 POST /api/v1/orders/{order_id}/simulate-fill
+GET /api/v1/reviews/daily
+POST /api/v1/reviews/daily
+GET /api/v1/reviews/trades
+POST /api/v1/reviews/trades
+POST /api/v1/reviews/mistakes
+GET /api/v1/reviews/performance
+POST /api/v1/reviews/monthly
 POST /api/v1/dev/seed-market-reference
 ```
 
@@ -438,6 +445,74 @@ POST /api/v1/orders/{order_id}/simulate-fill
 
 `POST /api/v1/orders/{order_id}/simulate-fill` 对已提交订单生成模拟成交，写入 `trades`，同步更新账户现金、现金流水和持仓，并写审计日志。M9 第一版仅支持 `broker_type=simulated`，不接真实券商。
 
+## 复盘和收益归因
+
+复盘端点均要求 `Authorization: Bearer <access_token>`，并按当前用户隔离组合、成交和复盘记录：
+
+```text
+GET /api/v1/reviews/daily
+POST /api/v1/reviews/daily
+GET /api/v1/reviews/trades
+POST /api/v1/reviews/trades
+POST /api/v1/reviews/mistakes
+GET /api/v1/reviews/performance
+POST /api/v1/reviews/monthly
+```
+
+`GET /api/v1/reviews/daily` 支持 `portfolio_id`、`limit` 和 `offset`，按复盘日期倒序返回当前用户每日复盘。`POST /api/v1/reviews/daily` 按当前用户、组合和日期执行 upsert：
+
+```json
+{
+  "portfolio_id": "uuid",
+  "review_date": "2026-05-17",
+  "market_summary": "按计划控制仓位。",
+  "discipline_score": 5,
+  "mood_score": 4,
+  "key_decisions": ["暂停追高"],
+  "action_items": ["复查订单费用"]
+}
+```
+
+`GET /api/v1/reviews/trades` 支持 `trade_id`、`limit` 和 `offset`。`POST /api/v1/reviews/trades` 只能复盘当前用户自己的成交，同一成交重复提交会更新原单笔复盘：
+
+```json
+{
+  "trade_id": "uuid",
+  "review_date": "2026-05-17",
+  "thesis": "策略信号转订单。",
+  "execution_notes": "按计划成交。",
+  "outcome": "followed_plan",
+  "lessons": ["继续执行风控"]
+}
+```
+
+`POST /api/v1/reviews/mistakes` 创建错误复盘，可关联单笔复盘：
+
+```json
+{
+  "portfolio_id": "uuid",
+  "trade_review_id": "uuid",
+  "mistake_type": "execution_delay",
+  "severity": "medium",
+  "description": "确认耗时过长。",
+  "root_cause": "盘前准备不足。",
+  "prevention": "提前生成候选订单。",
+  "occurred_on": "2026-05-17"
+}
+```
+
+`GET /api/v1/reviews/performance` 要求 `portfolio_id`，支持 `start`、`end`、`attribution_type`、`limit` 和 `offset`，返回日度收益率、盈亏、费用和归因明细。
+
+`POST /api/v1/reviews/monthly` 聚合指定组合、年月内的日度绩效和错误复盘，生成或更新月度复盘摘要：
+
+```json
+{
+  "portfolio_id": "uuid",
+  "year": 2026,
+  "month": 5
+}
+```
+
 ## 后续 API 方向
 
-后续里程碑会继续加入复盘、收益归因、生产部署和真实券商适配 API。
+后续里程碑会继续加入复盘前端、收益归因展示、生产部署和真实券商适配 API。
