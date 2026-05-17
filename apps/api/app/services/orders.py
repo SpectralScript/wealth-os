@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Account, CashMovement, Order, OrderPlan, Position, Trade
-from app.orders.broker import BrokerAdapter
+from app.orders.broker import SimulatedFillAdapter
 from app.orders.simulated import SimulatedBrokerAdapter
 from app.orders.state_machine import transition_order, transition_order_plan
 from app.services.auth import write_audit
@@ -264,7 +264,7 @@ def simulate_fill_order(
     db: Session,
     *,
     order: Order,
-    broker: BrokerAdapter | None = None,
+    broker: SimulatedFillAdapter | None = None,
 ) -> Trade:
     if order.status not in {"submitted", "partially_filled"}:
         raise ValueError("只有已提交订单可以模拟成交。")

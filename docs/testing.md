@@ -277,6 +277,35 @@ Alembic 0012 -> 0011 -> 0012：通过。
 git diff --check：通过。
 ```
 
+M12 Adapter 合约和 Paper Adapter 验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_adapter.py -q
+uv run pytest tests/test_order_service.py -q
+uv run ruff check app/orders/broker.py app/orders/paper.py app/services/orders.py tests/test_broker_adapter.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- `BrokerAdapter.submit_order()` 接收标准订单请求并返回 broker order 结果。
+- paper adapter 对同一 `client_order_id` 幂等返回同一个结果。
+- paper adapter 不产生真实成交，返回 `accepted` 和 `filled_quantity=0`。
+- M9 `SimulatedBrokerAdapter.simulate_fill()` 模拟成交链路保持可用。
+
+当前结果：
+
+```text
+broker_adapter pytest：4 passed。
+order_service 回归 pytest：9 passed。
+API targeted ruff：All checks passed。
+API mypy：89 个源文件检查通过。
+git diff --check：通过。
+```
+
 2026-05-17 M10 收口验证结果：
 
 ```text

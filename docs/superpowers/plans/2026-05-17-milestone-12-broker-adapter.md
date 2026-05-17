@@ -93,13 +93,13 @@ git diff --check：通过。
 
 ## 任务 2：Adapter 合约和 Paper Adapter
 
-- [ ] 写失败测试：`BrokerAdapter.submit_order()` 接收标准订单请求并返回 broker_order_id、client_order_id、status 和 raw_response。
-- [ ] 写失败测试：同一 `client_order_id` 重复提交到 paper adapter 返回同一个结果。
-- [ ] 写失败测试：paper adapter 不产生真实成交，返回 `accepted` 或 `rejected` 状态供订单状态同步使用。
-- [ ] 实现 `BrokerOrderRequest`、`BrokerOrderResult`、`BrokerAccountSnapshot`、`BrokerAdapterError`。
-- [ ] 实现 `PaperBrokerAdapter` 的内存幂等提交和账户快照。
-- [ ] 保留 `SimulatedBrokerAdapter.simulate_fill()` 给 M9 模拟成交链路使用。
-- [ ] 运行任务级验证。
+- [x] 写失败测试：`BrokerAdapter.submit_order()` 接收标准订单请求并返回 broker_order_id、client_order_id、status 和 raw_response。
+- [x] 写失败测试：同一 `client_order_id` 重复提交到 paper adapter 返回同一个结果。
+- [x] 写失败测试：paper adapter 不产生真实成交，返回 `accepted` 或 `rejected` 状态供订单状态同步使用。
+- [x] 实现 `BrokerOrderRequest`、`BrokerOrderResult`、`BrokerAccountSnapshot`、`BrokerAdapterError`。
+- [x] 实现 `PaperBrokerAdapter` 的内存幂等提交和账户快照。
+- [x] 保留 `SimulatedBrokerAdapter.simulate_fill()` 给 M9 模拟成交链路使用。
+- [x] 运行任务级验证。
 - [ ] 小步提交。
 
 验证：
@@ -120,6 +120,17 @@ broker_adapter pytest：通过
 API targeted ruff：All checks passed
 API mypy：通过
 git diff --check：通过
+```
+
+实际结果：
+
+```text
+按 TDD 确认 app.orders.paper 不存在后实现。
+broker_adapter pytest：4 passed。
+order_service 回归 pytest：9 passed。
+API targeted ruff：All checks passed。
+API mypy：89 个源文件检查通过。
+git diff --check：通过。
 ```
 
 ## 任务 3：实盘安全门服务

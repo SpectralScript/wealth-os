@@ -1401,6 +1401,12 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 新增迁移：apps/api/alembic/versions/20260517_0012_broker_adapter.py。
 新增测试：apps/api/tests/test_broker_models.py。
 已验证：同一用户 broker_type/environment 唯一、同一连接 credential key 唯一、凭证只保存密文引用和脱敏提示、safety switch 默认关闭、global/portfolio/adapter scope、删除 Portfolio 级联删除 portfolio safety switch。
+
+第二切片：Adapter 合约和 Paper Adapter。
+新增类型：BrokerOrderRequest、BrokerOrderResult、BrokerAccountSnapshot、BrokerAdapterError。
+新增 adapter：apps/api/app/orders/paper.py。
+新增测试：apps/api/tests/test_broker_adapter.py。
+已验证：标准订单请求返回 broker_order_id/client_order_id/status/raw_response，同一 client_order_id 幂等返回同一结果，paper adapter 不产生真实成交，M9 模拟成交链路保持可用。
 ```
 
 本轮验证：
@@ -1427,10 +1433,32 @@ Alembic 0012 -> 0011 -> 0012：通过
 git diff --check：通过
 ```
 
+2026-05-17 M12 Adapter 合约和 Paper Adapter 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_adapter.py -q
+uv run pytest tests/test_order_service.py -q
+uv run ruff check app/orders/broker.py app/orders/paper.py app/services/orders.py tests/test_broker_adapter.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+broker_adapter pytest：4 passed
+order_service 回归 pytest：9 passed
+API targeted ruff：All checks passed
+API mypy：89 个源文件检查通过
+git diff --check：通过
+```
+
 下一步：
 
 ```text
-继续 M12 任务 2：扩展 BrokerAdapter 合约，新增 PaperBrokerAdapter 和契约测试。
+继续 M12 任务 3：实现实盘安全门服务，覆盖 live trading 默认关闭、全局/组合/adapter 紧急停止、额度和白名单。
 不要移动 v0.12.0。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 ```
