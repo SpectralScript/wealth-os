@@ -625,6 +625,46 @@ git diff --check：通过
 下一步：进入 M11 第二切片，按 TDD 实现复盘模板和 CRUD 服务，不接真实券商，不开放自动实盘。
 ```
 
+2026-05-17 M11 复盘模板和 CRUD 服务切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_service.py::test_create_daily_review_uses_default_template_fields -q
+uv run pytest tests/test_review_service.py::test_daily_review_upsert_updates_existing_review_and_writes_audit -q
+uv run pytest tests/test_review_service.py::test_create_trade_review_requires_current_user_trade -q
+uv run pytest tests/test_review_service.py::test_trade_review_upsert_updates_existing_review_and_writes_audit -q
+uv run pytest tests/test_review_service.py::test_create_mistake_review_links_trade_review_and_writes_audit -q
+uv run pytest tests/test_review_service.py::test_list_daily_reviews_is_user_scoped_and_ordered_by_date_desc -q
+uv run pytest tests/test_review_service.py -q
+uv run ruff check app/services/reviews.py tests/test_review_service.py
+uv run mypy app
+uv run pytest -q
+uv run ruff check .
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+按 TDD 逐条确认失败后实现。
+review_service pytest：6 passed
+API targeted ruff：All checks passed
+API mypy：85 个源文件检查通过
+API pytest 全量：通过
+API ruff 全量：All checks passed
+git diff --check：通过
+```
+
+当前 M11 第二切片已完成：
+
+```text
+新增服务：apps/api/app/services/reviews.py
+新增测试：apps/api/tests/test_review_service.py
+已支持：每日复盘默认模板、每日复盘 upsert、单笔复盘成交归属校验、单笔复盘 upsert、错误复盘创建、每日复盘列表和审计日志。
+下一步：进入 M11 第三切片，按 TDD 实现收益归因计算和月报聚合服务。
+```
+
 2026-05-15 证券详情画像日 K 切片已运行：
 
 ```bash
@@ -660,8 +700,8 @@ M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，后续 M11 应对应 v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0。
-2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一切片。
-3. 继续开发时进入 M11 第二切片：复盘模板和 CRUD 服务。
+2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一、第二切片。
+3. 继续开发时进入 M11 第三切片：收益归因计算和月报聚合服务。
 4. M11 不接真实券商，不开放自动实盘；重点是复盘、归因、信号表现和订单模拟结果评估。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main、v0.10.0 或 v0.11.0；发布推送需要用户明确确认。

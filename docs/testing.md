@@ -140,6 +140,24 @@ uv run alembic upgrade head
 - 删除组合会级联删除每日、周度、月度、回撤复盘和日度绩效。
 - Alembic `20260517_0011` 可以回滚到 `20260517_0009` 并重新升级。
 
+M11 复盘服务验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_service.py -q
+uv run ruff check app/services/reviews.py tests/test_review_service.py
+uv run mypy app
+```
+
+预期结果：
+
+- 每日复盘创建时生成默认模板字段。
+- 同一用户、组合和日期重复保存每日复盘时更新原记录并写审计。
+- 单笔复盘只能关联当前用户自己的成交。
+- 同一成交重复保存单笔复盘时更新原记录并写审计。
+- 错误复盘能关联当前用户的单笔复盘并写审计。
+- 每日复盘列表按当前用户隔离，并按日期倒序返回。
+
 2026-05-17 M10 收口验证结果：
 
 ```text
