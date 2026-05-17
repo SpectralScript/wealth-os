@@ -743,6 +743,49 @@ API 文档：docs/api.md 已记录复盘和收益归因端点。
 下一步：进入 M11 第五切片，按 TDD 实现前端复盘和归因页面。
 ```
 
+2026-05-17 M11 前端复盘和归因页面切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/review/review-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+```
+
+结果：
+
+```text
+review-center.test.tsx：3 passed
+Web Vitest：57 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /reviews 和 /performance
+本地 /reviews：HTTP 200
+本地 /performance：HTTP 200
+dev server 已停止
+```
+
+浏览器说明：
+
+```text
+本轮已按 Browser 技能尝试发现 in-app browser 所需 JavaScript 执行工具，但当前会话未暴露 node_repl/js 工具；因此使用 Next.js dev server + curl 完成本地路由冒烟。
+```
+
+当前 M11 第五切片已完成：
+
+```text
+新增类型：apps/web/src/types/review.ts
+新增页面：apps/web/src/app/(main)/reviews/page.tsx、apps/web/src/app/(main)/performance/page.tsx
+新增组件：apps/web/src/features/review/review-center.tsx
+新增测试：apps/web/src/features/review/review-center.test.tsx
+前端 API client：已接入每日复盘、日度绩效和月报生成 API。
+下一步：M11 收口，补齐全量后端/前端验证、更新文档并合并前复核。
+```
+
 2026-05-15 证券详情画像日 K 切片已运行：
 
 ```bash
@@ -778,8 +821,8 @@ M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，后续 M11 应对应 v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0。
-2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一到第四切片。
-3. 继续开发时进入 M11 第五切片：前端复盘和归因页面。
+2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一到第五切片。
+3. 继续开发时进入 M11 收口：全量后端/前端验证、文档更新和合并前复核。
 4. M11 不接真实券商，不开放自动实盘；重点是复盘、归因、信号表现和订单模拟结果评估。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main、v0.10.0 或 v0.11.0；发布推送需要用户明确确认。

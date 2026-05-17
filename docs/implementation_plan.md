@@ -528,11 +528,11 @@ docker compose -f compose.dev.yml config
 
 前端任务：
 
-- 每日复盘页。
+- 已实现每日复盘页 `/reviews`。
 - 单笔复盘页。
 - 错误统计页。
-- 收益和归因页。
-- 月度报告页。
+- 已实现收益和归因页 `/performance`。
+- 已实现月度报告生成入口。
 
 测试：
 

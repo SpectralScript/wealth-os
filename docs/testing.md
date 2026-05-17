@@ -191,6 +191,27 @@ uv run mypy app
 - 日度绩效 API 按组合和日期范围筛选，并拒绝访问其他用户组合。
 - 月度复盘 API 可以聚合日度绩效和错误分类。
 
+M11 前端复盘和归因页面验证：
+
+```bash
+npm run test --workspace web -- src/features/review/review-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+```
+
+预期结果：
+
+- 复盘中心展示每日复盘空态。
+- 每日复盘表单可以提交市场摘要、纪律评分和下一步。
+- 收益归因摘要展示最近日收益率、盈亏和费用。
+- 月报生成按钮会调用月报 API 并展示成功状态。
+- Web build 路由列表包含 `/reviews` 和 `/performance`。
+
 2026-05-17 M10 收口验证结果：
 
 ```text
