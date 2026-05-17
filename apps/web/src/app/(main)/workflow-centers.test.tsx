@@ -24,43 +24,20 @@ vi.mock("@/features/auth/session-context", () => ({
   useSession: () => ({ accessToken: "access-token" }),
 }));
 
-vi.mock("@/features/market/market-overview", () => ({
-  MarketOverview: ({
+vi.mock("@/features/research/research-center", () => ({
+  ResearchCenter: ({
     accessToken,
     showIntro = true,
+    workspace = "overview",
   }: {
     accessToken: string | null;
     showIntro?: boolean;
+    workspace?: string;
   }) => (
     <section>
-      {showIntro ? <h1>市场规则</h1> : null}
-      市场规则模块：{accessToken}
+      {showIntro ? <h1>研究中心</h1> : null}
+      研究 {workspace} 模块：{accessToken}
     </section>
-  ),
-}));
-vi.mock("@/features/market/instrument-list", () => ({
-  InstrumentList: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>证券列表</h1> : null}证券库模块</section>
-  ),
-}));
-vi.mock("@/features/watchlist/watchlist-overview", () => ({
-  WatchlistOverview: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>自选股</h1> : null}自选股模块</section>
-  ),
-}));
-vi.mock("@/features/news/news-radar", () => ({
-  NewsRadar: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>新闻公告</h1> : null}新闻公告模块</section>
-  ),
-}));
-vi.mock("@/features/strategy/strategy-center", () => ({
-  StrategyCenter: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>策略中心</h1> : null}策略模块</section>
-  ),
-}));
-vi.mock("@/features/backtest/backtest-center", () => ({
-  BacktestCenter: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>回测中心</h1> : null}回测模块</section>
   ),
 }));
 vi.mock("@/features/portfolio/portfolio-overview", () => ({
@@ -118,23 +95,28 @@ describe("工作流中心页面", () => {
     routeMocks.tab = null;
   });
 
-  it("研究中心默认展示市场规则，并可切换到策略", () => {
+  it("研究中心默认展示研究概览，并拆分为清晰的研究工作区", () => {
     render(<ResearchPage />);
 
     const intro = screen.getByTestId("workflow-intro");
     expect(screen.getByRole("heading", { name: "研究中心" })).toBeTruthy();
-    expect(screen.getByText("市场规则模块：access-token")).toBeTruthy();
+    expect(screen.getByText("研究 overview 模块：access-token")).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
     expect(intro.contains(screen.getByRole("combobox", { name: "选择工作区" }))).toBe(true);
     expect(screen.queryByText("当前工作区")).toBeNull();
-    expect(screen.getByText("交易日历、交易时段和规则版本")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "市场规则" })).toBeNull();
+    expect(screen.getByText("覆盖范围、待处理线索和验证概况")).toBeTruthy();
 
     routeMocks.tab = "strategies";
     render(<ResearchPage />);
 
-    expect(screen.getByText("策略模块")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "策略中心" })).toBeNull();
+    expect(screen.getByText("研究 strategy-validation 模块：access-token")).toBeTruthy();
+    expect(screen.getByText("策略版本、运行记录和回测验证")).toBeTruthy();
+
+    routeMocks.tab = "signal-desk";
+    render(<ResearchPage />);
+
+    expect(screen.getByText("研究 signal-desk 模块：access-token")).toBeTruthy();
+    expect(screen.getByText("策略信号、处理状态和交易候选")).toBeTruthy();
   });
 
   it("交易中心把组合、订单和风险放在同一工作流", () => {

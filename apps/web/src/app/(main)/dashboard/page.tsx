@@ -9,16 +9,17 @@ const actionItems = [
 ];
 
 const shortcuts = [
-  { href: "/research?tab=watchlists", title: "自选股", description: "查看重点标的、价格阈值和最新画像。" },
+  { href: "/research?tab=instrument-pool", title: "标的管理", description: "查看重点标的、观察阈值和最新画像。" },
   { href: "/trading?tab=portfolio", title: "组合", description: "确认现金、持仓市值和当前暴露。" },
   { href: "/trading?tab=orders", title: "订单", description: "处理待确认交易，先看风险再提交。" },
   { href: "/reviews", title: "复盘", description: "沉淀交易记录和每日判断。" },
 ];
 
 const managementShortcuts = [
-  { href: "/data", title: "数据同步", description: "管理行情连接、同步记录和质量提醒。" },
-  { href: "/data?tab=quality", title: "行情维护", description: "检查日 K 更新、质量结果和异常输入。" },
-  { href: "/research?tab=instruments", title: "证券库", description: "查询标的资料、交易单位和上市状态。" },
+  { href: "/data", title: "数据中心", description: "管理数据源、同步任务和质量状态。" },
+  { href: "/data?tab=quality", title: "质量监控", description: "检查待处理质量问题和异常数据影响。" },
+  { href: "/research?tab=market-rules", title: "市场规则", description: "查看交易日历、交易时段和规则版本。" },
+  { href: "/research?tab=strategy-validation", title: "策略验证", description: "查看策略版本、运行记录和回测结果。" },
   { href: "/settings?tab=system", title: "系统", description: "查看数据保存、备份保护和服务可用性。" },
   { href: "/settings?tab=sessions", title: "会话", description: "管理登录设备和本地会话安全。" },
   { href: "/reviews?tab=performance", title: "收益归因", description: "查看组合表现和交易结果归因。" },

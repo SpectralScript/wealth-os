@@ -5,12 +5,21 @@ import { useSearchParams } from "next/navigation";
 import { MainShell } from "@/components/layout/main-shell";
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
-import { BacktestCenter } from "@/features/backtest/backtest-center";
-import { InstrumentList } from "@/features/market/instrument-list";
-import { MarketOverview } from "@/features/market/market-overview";
-import { NewsRadar } from "@/features/news/news-radar";
-import { StrategyCenter } from "@/features/strategy/strategy-center";
-import { WatchlistOverview } from "@/features/watchlist/watchlist-overview";
+import { ResearchCenter, type ResearchWorkspace } from "@/features/research/research-center";
+
+const legacyResearchTabs: Record<string, ResearchWorkspace> = {
+  backtests: "strategy-validation",
+  instruments: "instrument-pool",
+  markets: "market-rules",
+  news: "event-radar",
+  securities: "instrument-pool",
+  strategies: "strategy-validation",
+  watchlists: "instrument-pool",
+};
+
+function normalizeResearchTab(tab: string | null): ResearchWorkspace | string | null {
+  return tab ? legacyResearchTabs[tab] ?? tab : tab;
+}
 
 export function ResearchWorkflow() {
   const { accessToken } = useSession();
@@ -18,52 +27,66 @@ export function ResearchWorkflow() {
 
   const items: WorkflowTabItem[] = [
     {
-      value: "markets",
+      value: "overview",
+      label: "研究概览",
+      description: "覆盖范围、待处理线索和验证概况",
+      content: <ResearchCenter accessToken={accessToken} showIntro={false} workspace="overview" />,
+    },
+    {
+      value: "market-rules",
       label: "市场规则",
       description: "交易日历、交易时段和规则版本",
-      content: <MarketOverview accessToken={accessToken} showIntro={false} />,
+      content: (
+        <ResearchCenter accessToken={accessToken} showIntro={false} workspace="market-rules" />
+      ),
     },
     {
-      value: "instruments",
-      label: "证券库",
-      description: "标的资料、交易单位和上市状态",
-      content: <InstrumentList accessToken={accessToken} showIntro={false} />,
+      value: "instrument-pool",
+      label: "标的管理",
+      description: "标的画像、数据状态和观察清单",
+      content: (
+        <ResearchCenter accessToken={accessToken} showIntro={false} workspace="instrument-pool" />
+      ),
     },
     {
-      value: "watchlists",
-      label: "自选股",
-      description: "重点标的、价格阈值和画像",
-      content: <WatchlistOverview accessToken={accessToken} showIntro={false} />,
+      value: "event-radar",
+      label: "事件监测",
+      description: "新闻公告、事件重要性和影响范围",
+      content: (
+        <ResearchCenter accessToken={accessToken} showIntro={false} workspace="event-radar" />
+      ),
     },
     {
-      value: "news",
-      label: "新闻公告",
-      description: "消息观察和事件线索",
-      content: <NewsRadar accessToken={accessToken} showIntro={false} />,
+      value: "signal-desk",
+      label: "信号管理",
+      description: "策略信号、处理状态和交易候选",
+      content: (
+        <ResearchCenter accessToken={accessToken} showIntro={false} workspace="signal-desk" />
+      ),
     },
     {
-      value: "strategies",
-      label: "策略",
-      description: "策略库、信号和运行记录",
-      content: <StrategyCenter accessToken={accessToken} showIntro={false} />,
-    },
-    {
-      value: "backtests",
-      label: "回测",
-      description: "历史验证、指标摘要和交易明细",
-      content: <BacktestCenter accessToken={accessToken} showIntro={false} />,
+      value: "strategy-validation",
+      label: "策略验证",
+      description: "策略版本、运行记录和回测验证",
+      content: (
+        <ResearchCenter
+          accessToken={accessToken}
+          showIntro={false}
+          workspace="strategy-validation"
+        />
+      ),
     },
   ];
 
   return (
     <MainShell>
       <WorkflowTabs
-        activeTab={searchParams.get("tab")}
-        defaultTab="markets"
+        activeTab={normalizeResearchTab(searchParams.get("tab"))}
+        defaultTab="overview"
         header={{
           badge: "投资研究",
           description:
-            "将市场规则、标的检索、自选跟踪、新闻、策略和回测放在同一研究工作流中，减少在相邻页面之间来回跳转。",
+            "围绕市场规则、标的画像、事件监测、信号管理和策略验证组织投研流程，让研究判断保持一致、可追溯。",
           title: "研究中心",
           tone: "degraded",
         }}
