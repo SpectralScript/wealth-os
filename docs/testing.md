@@ -68,6 +68,8 @@ docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke .
 docker compose -f compose.prod.yml --env-file .env.production.example config
 docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
 docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
 bash -n scripts/ops/backup_postgres.sh
 bash -n scripts/ops/restore_postgres.sh
 bash -n scripts/ops/backup_clickhouse.sh
@@ -86,6 +88,8 @@ git diff --check
 - 默认生产 Compose 只发布 Caddy 的 `80` 和 `443`。
 - `monitoring` profile 可解析 Prometheus / Grafana 服务，且不发布宿主机端口。
 - `analytics` 和 `object-storage` profiles 可解析 ClickHouse / MinIO 服务，且不发布宿主机端口。
+- Prometheus 配置通过 `promtool check config`。
+- Grafana overview dashboard JSON 可解析。
 - 备份、恢复、MinIO 同步和健康检查脚本语法检查通过。
 - 备份、恢复、MinIO 同步 dry run 输出计划执行的关键命令。
 - `git diff --check` 通过。

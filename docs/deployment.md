@@ -140,6 +140,29 @@ WEB_HEALTH_URL=http://localhost:3000 \
 bash scripts/ops/healthcheck.sh
 ```
 
+## 监控配置
+
+启用监控 profile：
+
+```bash
+docker compose -f compose.prod.yml --env-file .env.production --profile monitoring up -d prometheus grafana
+```
+
+Prometheus 配置位于 `infra/prometheus/prometheus.yml`，当前包含三个 scrape jobs：
+
+- `prometheus`
+- `api-health`
+- `web`
+
+Grafana provisioning 位于 `infra/grafana/provisioning/`，默认 datasource 为 `Prometheus`，overview dashboard 位于 `infra/grafana/dashboards/wealth-quant-overview.json`。
+
+当前 dashboard 包含：
+
+- `API Health`
+- `Web Reachability`
+- `Deployment Notes`
+- `Backup Status Notes`
+
 ## 安全要求
 
 - 真实券商凭据绝不能提交到 Git。

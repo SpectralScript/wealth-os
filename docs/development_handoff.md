@@ -609,7 +609,8 @@ M10 任务 1 已完成并提交：生产 Docker 镜像基线。
 M10 任务 2 已完成并提交：生产 Compose 和环境变量模板。
 M10 任务 3 已完成并提交：Caddy 生产反向代理。
 M10 任务 4 已完成并提交：备份、恢复和健康检查脚本。
-下一步从 M10 任务 5 开始：Prometheus 和 Grafana 配置。
+M10 任务 5 已完成并提交：Prometheus 和 Grafana 配置。
+下一步从 M10 任务 6 开始：系统状态 API 和前端状态页。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -744,6 +745,33 @@ PostgreSQL restore dry run：通过，输出包含 dropdb、createdb、psql。
 ClickHouse backup dry run：通过，输出包含 clickhouse-client。
 MinIO sync dry run：通过，输出包含 mc mirror。
 healthcheck.sh：使用临时 localhost 服务验证通过，输出 API health OK 和 Web health OK。
+git diff --check：通过。
+```
+
+2026-05-17 M10 Prometheus 和 Grafana 配置切片已完成：
+
+```text
+新增 `infra/prometheus/prometheus.yml`，包含 prometheus、api-health、web 三个 scrape jobs。
+新增 Grafana Prometheus datasource provisioning。
+新增 Grafana dashboard provisioning。
+新增 `infra/grafana/dashboards/wealth-quant-overview.json`，包含 API Health、Web Reachability、Deployment Notes、Backup Status Notes 四个面板。
+```
+
+验证记录：
+
+```bash
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
+git diff --check
+```
+
+结果：
+
+```text
+monitoring Compose config：通过，输出包含 prometheus 和 grafana services。
+promtool check config：通过。
+Grafana dashboard JSON：通过。
 git diff --check：通过。
 ```
 

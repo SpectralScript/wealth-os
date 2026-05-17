@@ -623,7 +623,7 @@ git commit -m "部署：增加备份恢复和健康检查脚本"
 - Modify: `compose.prod.yml`
 - Modify: `docs/deployment.md`
 
-- [ ] 创建 Prometheus scrape 配置
+- [x] 创建 Prometheus scrape 配置
 
 Required scrape jobs:
 
@@ -635,7 +635,7 @@ web
 
 The `api-health` job should scrape `api:8000/health` through HTTP.
 
-- [ ] 创建 Grafana datasource provisioning
+- [x] 创建 Grafana datasource provisioning
 
 Required datasource:
 
@@ -647,7 +647,7 @@ access: proxy
 isDefault: true
 ```
 
-- [ ] 创建 overview dashboard JSON
+- [x] 创建 overview dashboard JSON
 
 Required panels:
 
@@ -658,7 +658,7 @@ Deployment Notes
 Backup Status Notes
 ```
 
-- [ ] 运行配置检查
+- [x] 运行配置检查
 
 Run:
 
@@ -672,7 +672,16 @@ Expected:
 exit 0，输出包含 prometheus 和 grafana services
 ```
 
-- [ ] 提交
+验证记录：
+
+```text
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config -> exit 0，输出包含 prometheus 和 grafana services
+docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml -> exit 0
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json -> exit 0
+git diff --check -> exit 0
+```
+
+- [x] 提交
 
 ```bash
 git add compose.prod.yml infra/prometheus infra/grafana docs/deployment.md
