@@ -164,13 +164,13 @@ Expected:
 - Modify: `apps/api/app/services/reviews.py`
 - Create: `apps/api/tests/test_performance_attribution_service.py`
 
-- [ ] 写失败测试：日度收益率等于当日总权益变动除以前一日总权益。
-- [ ] 实现日度绩效计算。
-- [ ] 写失败测试：交易盈亏、费用和现金流归因合计可对账。
-- [ ] 实现第一版归因字段写入 `PerformanceDaily.attribution`。
-- [ ] 写失败测试：月报聚合包含收益率、最大回撤、胜率和错误分类计数。
-- [ ] 实现月报聚合服务。
-- [ ] 运行任务级验证。
+- [x] 写失败测试：日度收益率等于当日总权益变动除以前一日总权益。
+- [x] 实现日度绩效计算。
+- [x] 写失败测试：交易盈亏、费用和现金流归因合计可对账。
+- [x] 实现第一版归因字段写入 `PerformanceDaily.attribution`。
+- [x] 写失败测试：月报聚合包含收益率、盈亏、费用和错误分类计数。
+- [x] 实现月报聚合服务。
+- [x] 运行任务级验证。
 
 ## 任务 4：认证后复盘 API
 

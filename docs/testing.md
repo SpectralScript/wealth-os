@@ -158,6 +158,21 @@ uv run mypy app
 - 错误复盘能关联当前用户的单笔复盘并写审计。
 - 每日复盘列表按当前用户隔离，并按日期倒序返回。
 
+M11 收益归因服务验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_performance_attribution_service.py -q
+uv run ruff check app/services/reviews.py tests/test_performance_attribution_service.py
+uv run mypy app
+```
+
+预期结果：
+
+- 日度收益率按扣除现金流后的权益变化计算。
+- 第一版归因明细写入 `PerformanceDaily.attribution`。
+- 月度复盘聚合交易日数、收益率、已实现盈亏、未实现盈亏、费用、总盈亏和错误分类计数。
+
 2026-05-17 M10 收口验证结果：
 
 ```text

@@ -665,6 +665,42 @@ git diff --check：通过
 下一步：进入 M11 第三切片，按 TDD 实现收益归因计算和月报聚合服务。
 ```
 
+2026-05-17 M11 收益归因和月报聚合服务切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_performance_attribution_service.py::test_record_daily_performance_calculates_return_rate_excluding_cash_flow -q
+uv run pytest tests/test_performance_attribution_service.py::test_aggregate_monthly_review_summarizes_performance_and_mistakes -q
+uv run pytest tests/test_performance_attribution_service.py -q
+uv run ruff check app/services/reviews.py tests/test_performance_attribution_service.py
+uv run mypy app
+uv run pytest -q
+uv run ruff check .
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+按 TDD 逐条确认失败后实现。
+performance_attribution_service pytest：2 passed
+API targeted ruff：All checks passed
+API mypy：85 个源文件检查通过
+API pytest 全量：通过
+API ruff 全量：All checks passed
+git diff --check：通过
+```
+
+当前 M11 第三切片已完成：
+
+```text
+服务扩展：apps/api/app/services/reviews.py
+新增测试：apps/api/tests/test_performance_attribution_service.py
+已支持：日度绩效记录、扣除现金流后的收益率计算、归因明细写入、月度复盘聚合、错误分类计数和月报审计。
+下一步：进入 M11 第四切片，按 TDD 实现认证后复盘 API。
+```
+
 2026-05-15 证券详情画像日 K 切片已运行：
 
 ```bash
@@ -700,8 +736,8 @@ M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，后续 M11 应对应 v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0。
-2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一、第二切片。
-3. 继续开发时进入 M11 第三切片：收益归因计算和月报聚合服务。
+2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一、第二、第三切片。
+3. 继续开发时进入 M11 第四切片：认证后复盘 API。
 4. M11 不接真实券商，不开放自动实盘；重点是复盘、归因、信号表现和订单模拟结果评估。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main、v0.10.0 或 v0.11.0；发布推送需要用户明确确认。

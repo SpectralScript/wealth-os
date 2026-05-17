@@ -1,9 +1,20 @@
+from calendar import monthrange
+from collections.abc import Iterable
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import DailyReview, MistakeReview, Trade, TradeReview
+from app.models import (
+    DailyReview,
+    MistakeReview,
+    MonthlyReview,
+    PerformanceDaily,
+    Portfolio,
+    Trade,
+    TradeReview,
+)
 from app.services.auth import write_audit
 from app.services.portfolio import get_portfolio
 
@@ -202,3 +213,188 @@ def create_mistake_review(
     db.flush()
     db.refresh(mistake)
     return mistake
+
+
+RETURN_RATE_QUANT = Decimal("0.00000001")
+ZERO = Decimal("0")
+
+
+def record_daily_performance(
+    db: Session,
+    *,
+    portfolio_id: str,
+    performance_date: date,
+    attribution_type: str,
+    beginning_equity: Decimal,
+    ending_equity: Decimal,
+    cash_flow: Decimal,
+    realized_pnl: Decimal,
+    unrealized_pnl: Decimal,
+    fee: Decimal,
+    attribution: dict[str, object],
+) -> PerformanceDaily:
+    portfolio = db.get(Portfolio, portfolio_id)
+    if portfolio is None:
+        raise ValueError("未找到组合。")
+
+    performance = db.scalar(
+        select(PerformanceDaily).where(
+            PerformanceDaily.portfolio_id == portfolio_id,
+            PerformanceDaily.performance_date == performance_date,
+            PerformanceDaily.attribution_type == attribution_type,
+        )
+    )
+    if performance is None:
+        performance = PerformanceDaily(
+            portfolio_id=portfolio_id,
+            performance_date=performance_date,
+            attribution_type=attribution_type,
+            beginning_equity=beginning_equity,
+            ending_equity=ending_equity,
+            cash_flow=cash_flow,
+            realized_pnl=realized_pnl,
+            unrealized_pnl=unrealized_pnl,
+            fee=fee,
+            return_rate=ZERO,
+            attribution={},
+        )
+        db.add(performance)
+
+    performance.beginning_equity = beginning_equity
+    performance.ending_equity = ending_equity
+    performance.cash_flow = cash_flow
+    performance.realized_pnl = realized_pnl
+    performance.unrealized_pnl = unrealized_pnl
+    performance.fee = fee
+    performance.return_rate = calculate_return_rate(
+        beginning_equity=beginning_equity,
+        ending_equity=ending_equity,
+        cash_flow=cash_flow,
+    )
+    performance.attribution = attribution
+    db.flush()
+    db.refresh(performance)
+    return performance
+
+
+def calculate_return_rate(
+    *,
+    beginning_equity: Decimal,
+    ending_equity: Decimal,
+    cash_flow: Decimal,
+) -> Decimal:
+    if beginning_equity <= ZERO:
+        return ZERO.quantize(RETURN_RATE_QUANT)
+    return ((ending_equity - beginning_equity - cash_flow) / beginning_equity).quantize(
+        RETURN_RATE_QUANT
+    )
+
+
+def aggregate_monthly_review(
+    db: Session,
+    *,
+    user_id: str,
+    portfolio_id: str,
+    year: int,
+    month: int,
+) -> MonthlyReview:
+    portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id)
+    if portfolio is None:
+        raise ValueError("未找到组合。")
+
+    start_date = date(year, month, 1)
+    end_date = date(year, month, monthrange(year, month)[1])
+    db.flush()
+    performance_items = list(
+        db.scalars(
+            select(PerformanceDaily)
+            .where(
+                PerformanceDaily.portfolio_id == portfolio_id,
+                PerformanceDaily.attribution_type == "total",
+                PerformanceDaily.performance_date >= start_date,
+                PerformanceDaily.performance_date <= end_date,
+            )
+            .order_by(PerformanceDaily.performance_date.asc())
+        )
+    )
+    mistake_items = list(
+        db.scalars(
+            select(MistakeReview).where(
+                MistakeReview.user_id == user_id,
+                MistakeReview.portfolio_id == portfolio_id,
+                MistakeReview.occurred_on >= start_date,
+                MistakeReview.occurred_on <= end_date,
+            )
+        )
+    )
+
+    total_return_rate = sum_decimal(item.return_rate for item in performance_items).quantize(
+        RETURN_RATE_QUANT
+    )
+    total_realized_pnl = sum_decimal(item.realized_pnl for item in performance_items)
+    total_unrealized_pnl = sum_decimal(item.unrealized_pnl for item in performance_items)
+    total_fee = sum_decimal(item.fee for item in performance_items)
+    mistake_counts: dict[str, int] = {}
+    for mistake in mistake_items:
+        mistake_counts[mistake.mistake_type] = mistake_counts.get(mistake.mistake_type, 0) + 1
+
+    review = db.scalar(
+        select(MonthlyReview).where(
+            MonthlyReview.user_id == user_id,
+            MonthlyReview.portfolio_id == portfolio_id,
+            MonthlyReview.year == year,
+            MonthlyReview.month == month,
+        )
+    )
+    created = review is None
+    if review is None:
+        review = MonthlyReview(
+            user_id=user_id,
+            portfolio=portfolio,
+            year=year,
+            month=month,
+            summary="",
+            performance_summary={},
+            attribution_summary={},
+            mistake_summary={},
+            action_items=[],
+        )
+        db.add(review)
+
+    review.performance_summary = {
+        "trading_days": len(performance_items),
+        "total_return_rate": format_decimal(total_return_rate),
+        "total_realized_pnl": format_decimal(total_realized_pnl),
+        "total_unrealized_pnl": format_decimal(total_unrealized_pnl),
+        "total_fee": format_decimal(total_fee),
+    }
+    review.attribution_summary = {
+        "total_pnl": format_decimal(total_realized_pnl + total_unrealized_pnl),
+        "fee": format_decimal(total_fee),
+    }
+    review.mistake_summary = dict(mistake_counts)
+    db.flush()
+    write_audit(
+        db,
+        action="reviews.monthly_create" if created else "reviews.monthly_update",
+        entity_type="monthly_review",
+        entity_id=review.id,
+        user_id=user_id,
+        message="月度复盘已生成。" if created else "月度复盘已更新。",
+        details={
+            "portfolio_id": portfolio_id,
+            "year": year,
+            "month": month,
+        },
+    )
+    db.flush()
+    db.refresh(review)
+    return review
+
+
+def sum_decimal(values: Iterable[Decimal]) -> Decimal:
+    return sum(values, ZERO)
+
+
+def format_decimal(value: Decimal) -> str:
+    return str(value)
