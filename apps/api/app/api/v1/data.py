@@ -7,6 +7,12 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.core.config import get_settings
+from app.datahub.jobs.ashare_datasets import (
+    AshareDatasetFetcher,
+    AshareDatasetJobRequest,
+    AshareDatasetJobResult,
+    run_ashare_dataset_job,
+)
 from app.datahub.jobs.daily_bars import (
     DailyBarDataJobRequest,
     DailyBarDataJobResult,
@@ -41,6 +47,10 @@ Limit = Annotated[int, Query(ge=1, le=500)]
 
 
 def get_daily_bar_provider() -> DailyBarFetcher:
+    return TushareProvider.from_settings(get_settings())
+
+
+def get_ashare_dataset_provider() -> AshareDatasetFetcher:
     return TushareProvider.from_settings(get_settings())
 
 
@@ -138,6 +148,10 @@ def run_data_job(
     current_user: CurrentUser,
     db: DbSession,
     daily_bar_provider: Annotated[DailyBarFetcher, Depends(get_daily_bar_provider)],
+    ashare_dataset_provider: Annotated[
+        AshareDatasetFetcher,
+        Depends(get_ashare_dataset_provider),
+    ],
 ) -> DataJobRead:
     provider = db.scalar(
         select(DataProviderRecord).where(DataProviderRecord.code == payload.provider_code)
@@ -148,39 +162,18 @@ def run_data_job(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="数据源未启用。")
 
     if payload.execute_now:
-        if payload.dataset != "cn_a_daily_bars":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="当前只支持立即执行 cn_a_daily_bars 数据任务。",
-            )
         if payload.provider_code != "tushare":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="当前只支持立即执行 tushare 日 K 数据任务。",
+                detail="当前只支持立即执行 tushare A 股数据任务。",
             )
-        start = parse_data_job_date_param(payload.params, "start")
-        end = parse_data_job_date_param(payload.params, "end")
-        run_result = run_async_daily_bar_job(
+        run_result = run_execute_now_job(
             db,
-            request=DailyBarDataJobRequest(
-                job_code=payload.job_code,
-                provider_code=payload.provider_code,
-                market=payload.market or "CN_A",
-                symbols=payload.symbols,
-                start=start,
-                end=end,
-            ),
-            provider=daily_bar_provider,
+            payload=payload,
+            daily_bar_provider=daily_bar_provider,
+            ashare_dataset_provider=ashare_dataset_provider,
         )
-        db.commit()
-        job = db.get(DataJob, run_result.job_id)
-        if job is None:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="数据任务执行后未找到任务记录。",
-            )
-        db.refresh(job)
-        return DataJobRead.model_validate(job)
+        return load_executed_job(db, run_result.job_id)
 
     job = DataJob(
         job_code=payload.job_code,
@@ -228,6 +221,88 @@ def run_async_daily_bar_job(
     import asyncio
 
     return asyncio.run(run_daily_bar_data_job(db, request=request, provider=provider))
+
+
+def run_execute_now_job(
+    db: Session,
+    *,
+    payload: DataJobRunRequest,
+    daily_bar_provider: DailyBarFetcher,
+    ashare_dataset_provider: AshareDatasetFetcher,
+) -> DailyBarDataJobResult | AshareDatasetJobResult:
+    if payload.dataset == "cn_a_daily_bars":
+        start = parse_data_job_date_param(payload.params, "start")
+        end = parse_data_job_date_param(payload.params, "end")
+        run_result = run_async_daily_bar_job(
+            db,
+            request=DailyBarDataJobRequest(
+                job_code=payload.job_code,
+                provider_code=payload.provider_code,
+                market=payload.market or "CN_A",
+                symbols=payload.symbols,
+                start=start,
+                end=end,
+            ),
+            provider=daily_bar_provider,
+        )
+        db.commit()
+        return run_result
+
+    supported_datasets = {
+        "cn_a_instruments",
+        "cn_a_trade_calendar",
+        "cn_a_adj_factors",
+        "cn_a_finance_basic",
+    }
+    if payload.dataset not in supported_datasets:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="当前只支持立即执行 A 股 DataHub 数据任务。",
+        )
+
+    request = AshareDatasetJobRequest(
+        job_code=payload.job_code,
+        provider_code=payload.provider_code,
+        dataset=payload.dataset,
+        market=payload.market or "CN_A",
+        symbols=payload.symbols,
+        start=parse_optional_data_job_date_param(payload.params, "start"),
+        end=parse_optional_data_job_date_param(payload.params, "end"),
+    )
+    try:
+        import asyncio
+
+        ashare_run_result = asyncio.run(
+            run_ashare_dataset_job(
+                db,
+                request=request,
+                provider=ashare_dataset_provider,
+            )
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+    db.commit()
+    return ashare_run_result
+
+
+def parse_optional_data_job_date_param(params: dict[str, object], key: str) -> date | None:
+    if key not in params:
+        return None
+    return parse_data_job_date_param(params, key)
+
+
+def load_executed_job(db: Session, job_id: str) -> DataJobRead:
+    job = db.get(DataJob, job_id)
+    if job is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="数据任务执行后未找到任务记录。",
+        )
+    db.refresh(job)
+    return DataJobRead.model_validate(job)
 
 
 @router.get(

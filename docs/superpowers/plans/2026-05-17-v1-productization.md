@@ -359,6 +359,27 @@ git diff --check
 
 Expected: all commands pass and `/data` appears in the Next.js build route list.
 
+## Interlude V1-M2.5: System Usability and Real Data Entry
+
+**Branch:** `codex/v1-m2-usability-realdata`
+
+**Reason:** Before moving to V1-M3, the system needs a practical path from empty local database to usable real A-share data. V1-M2 proved the DataHub daily-bar path, but the frontend still exposed only a narrow manual sync and the backend did not provide immediate execution for the other TuShare datasets already normalized in V1-M2.
+
+**Completed slice 2026-05-17:**
+
+- [x] Add `apps/api/app/datahub/jobs/ashare_datasets.py` for `cn_a_instruments`, `cn_a_trade_calendar`, `cn_a_adj_factors`, and `cn_a_finance_basic`.
+- [x] Persist A-share market master, calendars, adjustment factors, and finance basics into existing core tables and `data_lineage_events`.
+- [x] Extend `TushareProvider` real fetch methods for `stock_basic`, `trade_cal`, `adj_factor`, and `fina_indicator`.
+- [x] Extend `POST /api/v1/data/jobs/run` `execute_now=true` to support A-share datasets beyond `cn_a_daily_bars`.
+- [x] Extend `/data` manual sync UI to select A-share dataset and generate dataset-specific payloads.
+
+**Next V1-M2.5 slice before V1-M3:**
+
+- [ ] Add an operator-friendly bootstrap flow that registers/checks the TuShare provider and guides sync order.
+- [ ] Make `/data` show token/config readiness and dataset-specific next action.
+- [ ] Add a small end-to-end runbook using a migrated local database and real `TUSHARE_TOKEN`.
+- [ ] Re-run V1-M2.5 verification and update handoff before opening V1-M3.
+
 ## Milestone V1-M3: CNINFO A-Share Announcements
 
 **Files:**

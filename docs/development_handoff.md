@@ -1,8 +1,8 @@
 # 开发交接状态
 
 更新时间：2026-05-17
-当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态
-当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 已进入可运行、可验收、可交接收口
+当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态 + V1-M2.5 系统可用性/真实数据入口
+当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 已收口，当前先在 V1-M2.5 修复系统可用性和真实数据入口，再继续 V1-M3
 
 本文件用于新会话快速接手当前仓库。历史逐步执行记录已压缩，详细过程见 `docs/superpowers/plans/`。
 
@@ -52,7 +52,16 @@ V1-M1 / V1-M2 分支状态：
 - V1-M2 当前 HEAD 为 V1-M2 收口文档提交；具体 hash 以 `git log --oneline -1` 为准。
 - 由于 V1-M2 起步时曾在 `codex/v1-m1-datahub` 上继续开发，`codex/v1-m1-datahub` 当前也指向 `8180b13`；不要回退该分支，除非用户明确要求。
 - 当前分支新增 TuShare/AKShare provider、日 K质量规则、DataHub 日 K执行器、API `execute_now`、CLI 接线、A 股复权/财务基础模型、股票画像/自选股 freshness 展示和数据中心手动同步入口。
-- 当前分支尚未 push，接手后如需要远端备份，先执行 `git push -u origin codex/v1-m2-ashare-datahub`。
+- V1-M2 远端 push 曾因外部 GitHub remote 上传风险被执行策略拦截；如用户再次明确批准，可执行 `git push -u origin codex/v1-m2-ashare-datahub`。
+
+V1-M2.5 分支状态：
+
+- 当前工作分支为 `codex/v1-m2-usability-realdata`，从 `253f84a docs: close out v1 m2 datahub runbook` 创建。
+- 当前目标：先解决“前端启动后不实用、后端真实数据入口不足”的问题，让系统能通过 `/data` 选择并同步 A 股基础数据集，再继续 V1-M3。
+- 已新增 DataHub A 股 dataset job 服务：`cn_a_instruments`、`cn_a_trade_calendar`、`cn_a_adj_factors`、`cn_a_finance_basic` 可落表并写 lineage。
+- 已扩展 TuShare provider 真实 fetch 方法：`stock_basic`、`trade_cal`、`adj_factor`、`fina_indicator`。
+- 已扩展 `POST /api/v1/data/jobs/run` 的 `execute_now=true` 路径，不再只支持 `cn_a_daily_bars`。
+- 已扩展前端 `/data` 手动同步表单，可选择 A 股证券主数据、交易日历、日 K、复权因子和基础财务。
 
 版本标签注意事项：
 
@@ -133,6 +142,13 @@ V1-M2 当前进展：
 - 已新增 `docs/datahub_v1_m2_runbook.md`，说明 fixture/TuShare/API/UI 运行、验收和排障。
 - 已更新 `docs/api.md`、`docs/testing.md`、`docs/deployment.md`、`docs/v1_practicalization_blueprint.md` 和 V1 productization plan，使 V1-M2 状态可交接。
 - V1-M2 后续增强：真实 provider 长周期联调、批量调度策略、DataHub lineage/job detail drill-down、quality issue resolution frontend workflow。
+
+V1-M2.5 当前进展：
+
+- 已新增 `apps/api/app/datahub/jobs/ashare_datasets.py`，复用现有市场、证券、复权因子和基础财务表，补齐 `CN_A` 市场和交易所，按 dataset 写入 `data_jobs` 与 `data_lineage_events`。
+- 已新增 `apps/api/tests/test_datahub_ashare_master_job.py`，覆盖证券主数据、交易日历、复权因子和基础财务落表。
+- 已扩展 `apps/api/tests/test_tushare_provider.py` 和 `apps/api/tests/test_datahub_api.py`，覆盖 TuShare 真实 fetch contract 和 API 立即执行主数据同步。
+- 已扩展 `apps/web/src/features/data/data-center.tsx` 和测试，数据中心同步表单支持数据集选择。
 
 ## 关键安全边界
 
@@ -272,6 +288,21 @@ DATABASE_URL=sqlite:////private/tmp/wealth_quant_v1m2_closeout_cycle.sqlite uv r
 
 结果：新库升级到 head、`20260517_0014 -> 20260517_0013` 回退、`20260517_0013 -> 20260517_0014` 升级均通过。
 
+最近一次 V1-M2.5 系统可用性/真实数据入口验证：
+
+```bash
+uv run --project apps/api pytest apps/api/tests/test_datahub_ashare_master_job.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_datahub_api.py -q
+uv run --project apps/api ruff check apps/api/app/datahub/jobs/ashare_datasets.py apps/api/app/datahub/providers/tushare_provider.py apps/api/app/api/v1/data.py apps/api/tests/test_datahub_ashare_master_job.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_datahub_api.py
+cd apps/api && uv run mypy app
+uv run --project apps/web npm test -- data-center.test.tsx --run
+uv run --project apps/web npm run lint
+uv run --project apps/web npm run typecheck
+uv run --project apps/web npm run build
+git diff --check
+```
+
+结果：API targeted pytest 17 passed；API ruff 通过；API mypy 107 source files 通过；Web DataCenter Vitest 1 file / 7 tests passed；Web lint/typecheck/build 通过，build 输出包含 `/data` route；`git diff --check` 通过。
+
 ## 常用本地命令
 
 启动开发基础设施：
@@ -307,6 +338,7 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - `apps/api/app/api/v1/markets.py`：市场、证券和股票画像 API，V1-M2 profile freshness 入口。
 - `apps/api/app/services/market.py`：市场/证券查询和股票画像 freshness 汇总。
 - `apps/api/app/cli/datahub_daily_bars.py`：V1-M2 DataHub 日 K 同步 CLI。
+- `apps/api/app/datahub/jobs/ashare_datasets.py`：V1-M2.5 DataHub A 股证券、交易日历、复权因子和基础财务同步执行器。
 - `apps/api/app/datahub/jobs/daily_bars.py`：V1-M2 DataJob 日 K 执行器。
 - `apps/api/app/datahub/providers/tushare_provider.py`：V1-M2 TuShare fixture normalizer。
 - `apps/api/app/datahub/providers/akshare_provider.py`：V1-M2 AKShare supplemental fixture normalizer。
@@ -347,7 +379,8 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 
 ## 下一步建议
 
-1. 如要远端备份，先 push 当前 V1-M2 分支：`git push -u origin codex/v1-m2-ashare-datahub`。
-2. 如准备合入主线，先按 `docs/testing.md` 的“V1-M2 DataHub A 股收口验收”跑完整验证。
-3. 下一个新 milestone 必须新建分支，建议 `codex/v1-m3-cninfo-announcements`。
-4. V1-M3 开发入口见 `docs/superpowers/plans/2026-05-17-v1-productization.md` 的 `Milestone V1-M3`。
+1. 如用户明确批准外部 GitHub 上传风险，先 push V1-M2 分支：`git push -u origin codex/v1-m2-ashare-datahub`。
+2. 完成并提交当前 V1-M2.5 分支：`codex/v1-m2-usability-realdata`。
+3. V1-M2.5 下一刀建议补“一键系统启动数据引导”：注册/检查 provider、提示 `TUSHARE_TOKEN` 状态、按顺序同步 `cn_a_instruments -> cn_a_trade_calendar -> cn_a_daily_bars -> cn_a_adj_factors -> cn_a_finance_basic`，并让前端展示可执行顺序和失败恢复。
+4. 如准备合入主线，先按 `docs/testing.md` 的“V1-M2.5 系统可用性和真实数据入口验收”跑完整验证。
+5. V1-M2.5 收口后再开始 V1-M3；新 milestone 必须新建分支，建议 `codex/v1-m3-cninfo-announcements`。

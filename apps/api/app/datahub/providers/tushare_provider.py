@@ -129,6 +129,95 @@ class TushareProvider:
             )
         return bars
 
+    async def fetch_instruments(self) -> list[NormalizedInstrument]:
+        fields = ["ts_code", "name", "list_status", "list_date"]
+        payload = await self.fetch_api(
+            "stock_basic",
+            params={"list_status": "L"},
+            fields=fields,
+        )
+        return [
+            replace(record, lineage={**record.lineage, "fetch_url": self.base_url})
+            for record in self.normalize_instruments(payload)
+        ]
+
+    async def fetch_trade_calendar(
+        self,
+        *,
+        start: date,
+        end: date,
+    ) -> list[NormalizedTradeCalendar]:
+        fields = ["exchange", "cal_date", "is_open", "pretrade_date"]
+        payload = await self.fetch_api(
+            "trade_cal",
+            params={
+                "start_date": format_compact_date(start),
+                "end_date": format_compact_date(end),
+            },
+            fields=fields,
+        )
+        return [
+            replace(record, lineage={**record.lineage, "fetch_url": self.base_url})
+            for record in self.normalize_trade_calendar(payload, market="CN_A")
+        ]
+
+    async def fetch_adj_factors(
+        self,
+        *,
+        symbols: list[str],
+        start: date,
+        end: date,
+    ) -> list[NormalizedAdjustmentFactor]:
+        fields = ["ts_code", "trade_date", "adj_factor"]
+        factors: list[NormalizedAdjustmentFactor] = []
+        for symbol in symbols:
+            normalized_symbol = normalize_cn_a_symbol(symbol)
+            payload = await self.fetch_api(
+                "adj_factor",
+                params={
+                    "ts_code": normalized_symbol,
+                    "start_date": format_compact_date(start),
+                    "end_date": format_compact_date(end),
+                },
+                fields=fields,
+            )
+            factors.extend(
+                replace(record, lineage={**record.lineage, "fetch_url": self.base_url})
+                for record in self.normalize_adj_factors(payload)
+            )
+        return factors
+
+    async def fetch_finance_basic(
+        self,
+        *,
+        symbols: list[str],
+    ) -> list[NormalizedFinanceBasic]:
+        fields = [
+            "ts_code",
+            "ann_date",
+            "end_date",
+            "eps",
+            "bps",
+            "roe",
+            "roa",
+            "grossprofit_margin",
+            "netprofit_margin",
+            "debt_to_assets",
+        ]
+        records: list[NormalizedFinanceBasic] = []
+        for symbol in symbols:
+            normalized_symbol = normalize_cn_a_symbol(symbol)
+            payload = await self.fetch_api(
+                "fina_indicator",
+                params={"ts_code": normalized_symbol},
+                fields=fields,
+            )
+            records.extend(
+                replace(record, lineage={**record.lineage, "fetch_url": self.base_url})
+                for record in self.normalize_finance_basic(payload)
+            )
+        return records
+
     def normalize_instruments(self, payload: dict[str, object]) -> list[NormalizedInstrument]:
         records = []
         for row in iter_tushare_rows(payload):

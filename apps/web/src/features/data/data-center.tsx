@@ -29,6 +29,7 @@ type DataCenterProps = {
 };
 
 type ManualSyncForm = {
+  dataset: string;
   market: string;
   symbols: string;
   start: string;
@@ -36,11 +37,20 @@ type ManualSyncForm = {
 };
 
 const defaultManualSyncForm: ManualSyncForm = {
+  dataset: "cn_a_daily_bars",
   market: "CN_A",
   symbols: "",
   start: "",
   end: "",
 };
+
+const datasetOptions = [
+  { value: "cn_a_instruments", label: "A 股证券主数据" },
+  { value: "cn_a_trade_calendar", label: "A 股交易日历" },
+  { value: "cn_a_daily_bars", label: "A 股日 K" },
+  { value: "cn_a_adj_factors", label: "A 股复权因子" },
+  { value: "cn_a_finance_basic", label: "A 股基础财务" },
+] as const;
 
 function toneForHealth(status: string | null | undefined): StatusTone {
   const normalized = status?.toUpperCase();
@@ -78,20 +88,43 @@ function parseSymbolList(value: string) {
     .filter(Boolean);
 }
 
-function buildManualDailyBarPayload(form: ManualSyncForm): DataJobRunRequest {
+function buildManualSyncPayload(form: ManualSyncForm): DataJobRunRequest {
+  const params: Record<string, unknown> = {};
+  if (form.start) {
+    params.start = form.start;
+  }
+  if (form.end) {
+    params.end = form.end;
+  }
+
   return {
-    job_code: "manual_cn_daily_bar_sync",
+    job_code: `manual_${form.dataset}_sync`,
     provider_code: "tushare",
-    dataset: "cn_a_daily_bars",
+    dataset: form.dataset,
     market: form.market.trim() || "CN_A",
     symbols: parseSymbolList(form.symbols),
     job_type: "manual_sync",
     execute_now: true,
-    params: {
-      start: form.start,
-      end: form.end,
-    },
+    params,
   };
+}
+
+function datasetRequiresDateRange(dataset: string) {
+  return ["cn_a_trade_calendar", "cn_a_daily_bars", "cn_a_adj_factors"].includes(dataset);
+}
+
+function datasetRequiresSymbols(dataset: string) {
+  return ["cn_a_daily_bars", "cn_a_adj_factors", "cn_a_finance_basic"].includes(dataset);
+}
+
+function canRunManualSync(form: ManualSyncForm) {
+  if (datasetRequiresDateRange(form.dataset) && (!form.start || !form.end)) {
+    return false;
+  }
+  if (datasetRequiresSymbols(form.dataset) && parseSymbolList(form.symbols).length === 0) {
+    return false;
+  }
+  return true;
 }
 
 async function fetchDataCenterSnapshot(accessToken: string) {
@@ -218,7 +251,7 @@ export function DataCenter({ accessToken }: DataCenterProps) {
     };
   }, [accessToken]);
 
-  async function handleRunDailyBarJob(event: FormEvent<HTMLFormElement>) {
+  async function handleRunDataJob(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accessToken) {
       return;
@@ -228,7 +261,7 @@ export function DataCenter({ accessToken }: DataCenterProps) {
     setRunMessage(null);
     setRunError(null);
     try {
-      const job = await runDataJob(accessToken, buildManualDailyBarPayload(manualSyncForm));
+      const job = await runDataJob(accessToken, buildManualSyncPayload(manualSyncForm));
       const [nextJobs, nextQualityIssues] = await Promise.all([
         fetchDataJobs(accessToken, { limit: 20 }),
         fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
@@ -272,9 +305,25 @@ export function DataCenter({ accessToken }: DataCenterProps) {
       </div>
 
       <form
-        className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[0.7fr_1.4fr_0.8fr_0.8fr_auto] xl:items-end"
-        onSubmit={(event) => void handleRunDailyBarJob(event)}
+        className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[1.1fr_0.7fr_1.2fr_0.8fr_0.8fr_auto] xl:items-end"
+        onSubmit={(event) => void handleRunDataJob(event)}
       >
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          数据集
+          <select
+            className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
+            onChange={(event) =>
+              setManualSyncForm((current) => ({ ...current, dataset: event.target.value }))
+            }
+            value={manualSyncForm.dataset}
+          >
+            {datasetOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
           市场代码
           <Input
@@ -315,7 +364,7 @@ export function DataCenter({ accessToken }: DataCenterProps) {
           />
         </label>
         <Button
-          disabled={isRunningJob || !manualSyncForm.start || !manualSyncForm.end}
+          disabled={isRunningJob || !canRunManualSync(manualSyncForm)}
           type="submit"
         >
           {isRunningJob ? "同步中..." : "立即同步"}

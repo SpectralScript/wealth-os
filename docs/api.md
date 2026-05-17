@@ -1,7 +1,7 @@
 # API 指南
 
 更新时间：2026-05-17
-当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态
+当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态 + V1-M2.5 可用性/真实数据入口
 
 API 使用 FastAPI 和 Pydantic 声明契约。公开业务路由统一使用 `/api/v1` 前缀，健康检查保留根路径和无版本路径供基础设施使用。
 
@@ -182,7 +182,7 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
 - `GET /api/v1/data/providers` 返回数据源注册信息和最近健康状态，支持 `enabled`。
 - `POST /api/v1/data/providers/{code}/health-check` 对已注册数据源执行轻量健康检查。
 - `GET /api/v1/data/jobs` 返回 DataHub 任务，支持 `provider_code`、`dataset`、`status_filter`、`limit`。
-- `POST /api/v1/data/jobs/run` 创建数据任务；默认创建 `queued` 任务，`cn_a_daily_bars` 可用 `execute_now=true` 同步执行 TuShare 日 K任务。
+- `POST /api/v1/data/jobs/run` 创建数据任务；默认创建 `queued` 任务，A 股 TuShare 数据集可用 `execute_now=true` 同步执行。
 - `GET /api/v1/data/quality/issues` 返回质量问题，支持 `status_filter`、`severity`、`dataset`、`symbol`、`limit`。
 - `POST /api/v1/data/quality/issues/{issue_id}/resolve` 将质量问题标记为 `RESOLVED`。
 - `GET /api/v1/data/lineage` 返回数据血缘事件，支持 `dataset`、`source_provider`、`target_table`、`limit`。
@@ -206,11 +206,11 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
 
 响应状态为 `202 Accepted`，初始任务状态为 `queued`。如果 `provider_code` 未注册，返回 404。
 
-立即执行 A 股日 K任务示例：
+立即执行 A 股日 K 任务示例：
 
 ```json
 {
-  "job_code": "manual_cn_daily_bar_sync",
+  "job_code": "manual_cn_a_daily_bars_sync",
   "provider_code": "tushare",
   "dataset": "cn_a_daily_bars",
   "market": "CN_A",
@@ -224,14 +224,36 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
 }
 ```
 
-立即执行路径会写入 `data_jobs`、`daily_bars`、`data_lineage_events`，并把质量规则发现写入 `data_quality_issues`。当前只支持 `provider_code=tushare` 和 `dataset=cn_a_daily_bars`。
+立即执行路径支持：
 
-V1-M2 验收约束：
+- `cn_a_instruments`：写入 `markets`、`exchanges`、`instruments` 和 `data_lineage_events`。
+- `cn_a_trade_calendar`：写入 `market_calendars` 和 `data_lineage_events`，要求 `params.start/end`。
+- `cn_a_daily_bars`：写入 `daily_bars`、`data_lineage_events`，并把质量规则发现写入 `data_quality_issues`，要求 `symbols` 和 `params.start/end`。
+- `cn_a_adj_factors`：写入 `adjustment_factors` 和 `data_lineage_events`，要求 `symbols` 和 `params.start/end`。
+- `cn_a_finance_basic`：写入 `finance_basic` 和 `data_lineage_events`，要求 `symbols`。
 
-- `params.start` 和 `params.end` 是必填 `YYYY-MM-DD` 字符串。
+立即执行 A 股证券主数据示例：
+
+```json
+{
+  "job_code": "manual_cn_a_instruments_sync",
+  "provider_code": "tushare",
+  "dataset": "cn_a_instruments",
+  "market": "CN_A",
+  "symbols": [],
+  "job_type": "manual_sync",
+  "execute_now": true,
+  "params": {}
+}
+```
+
+V1-M2.5 验收约束：
+
+- 立即执行只支持 `provider_code=tushare`。
+- 需要日期范围的数据集使用 `params.start` 和 `params.end`，格式为 `YYYY-MM-DD`。
 - `provider_code=tushare` 必须已经注册且 `is_active=true`。
 - TuShare token 缺失时，CLI fixture 模式可运行；真实 fetch 会失败并写入 job error。
-- 前端 `/data` 手动同步入口固定使用 `manual_sync`、`tushare` 和 `cn_a_daily_bars`，避免把通用任务创建表单暴露给普通使用路径。
+- 前端 `/data` 手动同步入口提供数据集选择，固定使用 `manual_sync` 和 `tushare`，避免把任意任务创建暴露给普通使用路径。
 - 运行手册见 `docs/datahub_v1_m2_runbook.md`。
 
 ## 自选股

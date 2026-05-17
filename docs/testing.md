@@ -1,7 +1,7 @@
 # 测试指南
 
 更新时间：2026-05-17
-当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态
+当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态 + V1-M2.5 可用性/真实数据入口
 
 测试强度随交易风险增长。当前大版本的最低收口标准是 API 全量测试、API lint/typecheck、Web lint/typecheck/test/build、迁移冒烟和 `git diff --check`。
 
@@ -62,6 +62,28 @@ git diff --check
 - DataJob 测试失败：检查 provider record、job 状态、lineage 和 quality issue 写入。
 - profile freshness 测试失败：检查 market calendar、latest daily bar 和 open issue 查询。
 - DataCenter 测试失败：检查 `runDataJob` payload 是否仍使用 `params.start/end`。
+
+## V1-M2.5 系统可用性和真实数据入口验收
+
+用于验证当前 `codex/v1-m2-usability-realdata` 分支是否把 DataHub 从“日 K 单点同步”推进到“前端可选择同步真实 A 股基础数据集”：
+
+```bash
+uv run --project apps/api pytest apps/api/tests/test_datahub_ashare_master_job.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_datahub_api.py -q
+uv run --project apps/api ruff check apps/api/app/datahub/jobs/ashare_datasets.py apps/api/app/datahub/providers/tushare_provider.py apps/api/app/api/v1/data.py apps/api/tests/test_datahub_ashare_master_job.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_datahub_api.py
+cd apps/api && uv run mypy app
+uv run --project apps/web npm test -- data-center.test.tsx --run
+uv run --project apps/web npm run lint
+uv run --project apps/web npm run typecheck
+uv run --project apps/web npm run build
+git diff --check
+```
+
+预期：
+
+- `cn_a_instruments`、`cn_a_trade_calendar`、`cn_a_adj_factors`、`cn_a_finance_basic` 可以通过 DataHub job 服务落表并写 lineage。
+- TuShare provider 可通过注入 transport 拉取证券主数据、交易日历、复权因子和基础财务。
+- `POST /api/v1/data/jobs/run` 的 `execute_now=true` 支持 A 股主数据集，不再只支持 `cn_a_daily_bars`。
+- 前端 `/data` 手动同步表单可以选择 A 股数据集，并为不同数据集生成正确 payload。
 
 ## 数据库迁移验证
 

@@ -165,7 +165,7 @@ describe("Data Center", () => {
 
     await waitFor(() => {
       expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
-        job_code: "manual_cn_daily_bar_sync",
+        job_code: "manual_cn_a_daily_bars_sync",
         provider_code: "tushare",
         dataset: "cn_a_daily_bars",
         market: "CN_A",
@@ -181,6 +181,44 @@ describe("Data Center", () => {
     expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
     expect(screen.getByText("manual_cn_daily_bar_sync")).toBeTruthy();
     expect(screen.getByText("同步已完成：抓取 2 条，写入 1 条，更新 1 条。")).toBeTruthy();
+  });
+
+  it("可以选择并立即执行 A 股证券主数据同步", async () => {
+    apiMocks.runDataJob.mockResolvedValue({
+      ...job,
+      id: "job-3",
+      job_code: "manual_cn_a_instruments_sync",
+      dataset: "cn_a_instruments",
+      status: "completed",
+      records_fetched: 2,
+      records_inserted: 2,
+      records_updated: 0,
+    });
+
+    render(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("cn_daily_bar_sync_20260517")).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByLabelText("数据集"), {
+      target: { value: "cn_a_instruments" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
+
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
+        job_code: "manual_cn_a_instruments_sync",
+        provider_code: "tushare",
+        dataset: "cn_a_instruments",
+        market: "CN_A",
+        symbols: [],
+        job_type: "manual_sync",
+        execute_now: true,
+        params: {},
+      });
+    });
+    expect(screen.getByText("同步已完成：抓取 2 条，写入 2 条，更新 0 条。")).toBeTruthy();
   });
 
   it("没有记录时展示真实空态", async () => {

@@ -283,6 +283,75 @@ def test_run_data_job_executes_cn_a_daily_bars_immediately() -> None:
     assert lineage.target_table == "daily_bars"
 
 
+def test_run_data_job_executes_cn_a_instruments_immediately() -> None:
+    from app.api.v1.data import get_ashare_dataset_provider
+    from app.datahub.providers.common import NormalizedInstrument
+    from app.models import Instrument, Market
+
+    class FakeAshareProvider:
+        async def fetch_instruments(self) -> list[NormalizedInstrument]:
+            return [
+                NormalizedInstrument(
+                    market="CN_A",
+                    symbol="600000.SH",
+                    exchange="SSE",
+                    name="浦发银行",
+                    instrument_type="stock",
+                    listing_status="listed",
+                    list_date=date(1999, 11, 10),
+                    lot_size=100,
+                    tick_size="0.01",
+                    lineage={"provider": "tushare", "dataset": "cn_a_instruments"},
+                )
+            ]
+
+    with build_api_client() as (client, session_local):
+        app.dependency_overrides[get_ashare_dataset_provider] = lambda: FakeAshareProvider()
+        tokens = register_user(client, "data-job-instruments@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={"markets": ["CN_A"]},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_cn_a_instrument_sync",
+                "provider_code": "tushare",
+                "dataset": "cn_a_instruments",
+                "market": "CN_A",
+                "job_type": "manual_sync",
+                "execute_now": True,
+            },
+        )
+
+        with session_local() as db:
+            market = db.scalar(select(Market).where(Market.code == "CN_A"))
+            instrument = db.scalar(select(Instrument).where(Instrument.symbol == "600000.SH"))
+            lineage = db.scalar(
+                select(DataLineageEvent).where(DataLineageEvent.target_table == "instruments")
+            )
+
+    assert response.status_code == 202
+    payload = response.json()
+    assert payload["status"] == "completed"
+    assert payload["dataset"] == "cn_a_instruments"
+    assert payload["records_inserted"] == 1
+    assert market is not None
+    assert instrument is not None
+    assert instrument.market_id == market.id
+    assert lineage is not None
+    assert lineage.target_ref["symbol"] == "600000.SH"
+
+
 def test_create_data_job_rejects_unknown_provider() -> None:
     with build_api_client() as (client, _):
         tokens = register_user(client, "data-job-invalid@example.com")

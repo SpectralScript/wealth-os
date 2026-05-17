@@ -134,6 +134,52 @@ def test_tushare_provider_fetches_daily_bars_through_injected_transport() -> Non
     assert bars[0].lineage["fetch_url"] == "https://api.tushare.pro"
 
 
+def test_tushare_provider_fetches_ashare_master_datasets_through_injected_transport() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    captured_api_names: list[str] = []
+
+    async def fake_transport(url: str, body: dict[str, object]) -> dict[str, object]:
+        captured_api_names.append(str(body["api_name"]))
+        payload_by_api = {
+            "stock_basic": load_payload("stock_basic.json"),
+            "trade_cal": load_payload("trade_cal.json"),
+            "adj_factor": load_payload("adj_factor.json"),
+            "fina_indicator": load_payload("finance_basic.json"),
+        }
+        return {
+            "code": 0,
+            "msg": "",
+            "data": payload_by_api[str(body["api_name"])],
+        }
+
+    provider = TushareProvider(
+        token="secret-token",
+        base_url="https://api.tushare.pro",
+        transport=fake_transport,
+    )
+
+    instruments = asyncio.run(provider.fetch_instruments())
+    calendars = asyncio.run(
+        provider.fetch_trade_calendar(start=date(2026, 5, 14), end=date(2026, 5, 15))
+    )
+    factors = asyncio.run(
+        provider.fetch_adj_factors(
+            symbols=["600000.SH"],
+            start=date(2026, 5, 14),
+            end=date(2026, 5, 15),
+        )
+    )
+    finance = asyncio.run(provider.fetch_finance_basic(symbols=["600000.SH"]))
+
+    assert captured_api_names == ["stock_basic", "trade_cal", "adj_factor", "fina_indicator"]
+    assert instruments[0].symbol == "600000.SH"
+    assert instruments[0].lineage["fetch_url"] == "https://api.tushare.pro"
+    assert calendars[0].trade_date == date(2026, 5, 14)
+    assert factors[0].adj_factor == Decimal("1.2345")
+    assert finance[0].eps == Decimal("0.42")
+
+
 def test_tushare_provider_builds_from_env_settings(monkeypatch) -> None:
     from app.core.config import Settings
     from app.datahub.providers.tushare_provider import TushareProvider

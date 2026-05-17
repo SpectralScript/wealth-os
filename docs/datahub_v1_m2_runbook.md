@@ -135,7 +135,7 @@ Content-Type: application/json
 
 ```json
 {
-  "job_code": "manual_cn_daily_bar_sync",
+  "job_code": "manual_cn_a_daily_bars_sync",
   "provider_code": "tushare",
   "dataset": "cn_a_daily_bars",
   "market": "CN_A",
@@ -152,11 +152,29 @@ Content-Type: application/json
 当前限制：
 
 - `execute_now=true` 只支持 `provider_code=tushare`。
-- `execute_now=true` 只支持 `dataset=cn_a_daily_bars`。
-- `params.start` 和 `params.end` 必须是 `YYYY-MM-DD`。
+- `execute_now=true` 支持 `cn_a_instruments`、`cn_a_trade_calendar`、`cn_a_daily_bars`、`cn_a_adj_factors`、`cn_a_finance_basic`。
+- `cn_a_trade_calendar`、`cn_a_daily_bars`、`cn_a_adj_factors` 的 `params.start` 和 `params.end` 必须是 `YYYY-MM-DD`。
+- `cn_a_daily_bars`、`cn_a_adj_factors`、`cn_a_finance_basic` 需要 `symbols`。
 - API 路径依赖已注册且启用的 provider record。
 
 成功后，数据中心会刷新最近任务和开放质量问题。
+
+同步 A 股证券主数据示例：
+
+```json
+{
+  "job_code": "manual_cn_a_instruments_sync",
+  "provider_code": "tushare",
+  "dataset": "cn_a_instruments",
+  "market": "CN_A",
+  "symbols": [],
+  "job_type": "manual_sync",
+  "execute_now": true,
+  "params": {}
+}
+```
+
+该路径会补齐 `CN_A` 市场、SSE/SZSE/BSE 交易所、证券主数据，并写入 `data_jobs` 和 `data_lineage_events`。
 
 ## Freshness 验收
 
