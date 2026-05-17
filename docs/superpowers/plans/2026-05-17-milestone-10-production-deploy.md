@@ -857,7 +857,7 @@ npm run build --workspace web -> exit 0，路由列表包含 /system
 - Create: `scripts/ops/deploy_local.sh`
 - Modify: `docs/deployment.md`
 
-- [ ] 创建 `scripts/ops/deploy_local.sh`
+- [x] 创建 `scripts/ops/deploy_local.sh`
 
 Required flow:
 
@@ -872,7 +872,7 @@ run scripts/ops/healthcheck.sh
 
 `DRY_RUN=1 bash scripts/ops/deploy_local.sh` must print every step without changing services.
 
-- [ ] 创建 `.github/workflows/deploy-production.yml`
+- [x] 创建 `.github/workflows/deploy-production.yml`
 
 Required triggers:
 
@@ -891,7 +891,7 @@ verify: API lint/typecheck/test, Web lint/typecheck/test/build, Compose prod con
 deploy: needs verify, environment production, runs-on self-hosted, executes deploy_local.sh
 ```
 
-- [ ] 运行 YAML 和 dry-run 检查
+- [x] 运行 YAML 和 dry-run 检查
 
 Run:
 
@@ -907,7 +907,16 @@ Expected:
 all commands exit 0
 ```
 
-- [ ] 提交
+验证记录：
+
+```text
+bash -n scripts/ops/deploy_local.sh -> exit 0
+DRY_RUN=1 bash scripts/ops/deploy_local.sh -> exit 0，输出包含 git sha、backup_postgres、docker compose pull、up -d、alembic upgrade head、healthcheck
+ruby -e "require 'yaml'; YAML.load_file('.github/workflows/deploy-production.yml')" -> exit 0
+git diff --check -> exit 0
+```
+
+- [x] 提交
 
 ```bash
 git add .github/workflows/deploy-production.yml scripts/ops/deploy_local.sh docs/deployment.md

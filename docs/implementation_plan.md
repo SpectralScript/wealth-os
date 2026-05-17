@@ -669,13 +669,13 @@ M10 任务 3 Caddy 生产反向代理已完成：Caddyfile 使用环境变量配
 M10 任务 4 备份、恢复和健康检查脚本已完成：PostgreSQL 备份/恢复、ClickHouse 备份、MinIO 同步和 API/Web 健康检查脚本已落地，并通过 bash -n 与 dry run 验证。
 M10 任务 5 Prometheus 和 Grafana 配置已完成：monitoring profile 具备 Prometheus scrape 配置、Grafana datasource/dashboard provisioning 和 overview dashboard。
 M10 任务 6 系统状态 API 和前端状态页已完成：认证后 `/api/v1/system/status` 和 `/system` 页面已落地，展示数据库、备份和部署状态。
+M10 任务 7 部署 workflow 已完成：新增 deploy_local.sh dry-run 部署流程和受 GitHub production environment 保护的手动/tag 部署 workflow。
 ```
 
 建议下一轮直接执行：
 
 1. 在 `codex/milestone-10-production-deploy` 分支继续开发。
-2. 增加带手动 approval 的生产部署 workflow，tag 发布前后分别执行测试、备份和健康检查。
-3. 更新部署文档、测试文档和交接文档，并完成 M10 收口验证。
+2. 更新部署文档、测试文档和交接文档，并完成 M10 收口验证。
 
 M10 不接真实券商，不开放实盘下单能力；目标是让家庭服务器部署、备份、恢复、监控和健康检查闭环先变得可验证。
 

@@ -611,7 +611,8 @@ M10 任务 3 已完成并提交：Caddy 生产反向代理。
 M10 任务 4 已完成并提交：备份、恢复和健康检查脚本。
 M10 任务 5 已完成并提交：Prometheus 和 Grafana 配置。
 M10 任务 6 已完成并提交：系统状态 API 和前端状态页。
-下一步从 M10 任务 7 开始：部署 workflow。
+M10 任务 7 已完成并提交：部署 workflow。
+下一步从 M10 任务 8 开始：M10 收口验证和文档。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -813,6 +814,33 @@ Web Vitest：54 passed。
 Web lint：通过。
 Web typecheck：通过。
 Web build：通过，路由列表包含 /system。
+```
+
+2026-05-17 M10 部署 workflow 切片已完成：
+
+```text
+新增 `scripts/ops/deploy_local.sh`，支持 DRY_RUN，流程为打印 git sha、执行 PostgreSQL 备份、docker compose pull、up -d、api 容器内 Alembic upgrade、健康检查。
+新增 `.github/workflows/deploy-production.yml`，支持手动触发和 `v0.*` 标签触发。
+workflow verify job 执行 API lint/typecheck/test、Web lint/typecheck/test/build、生产 Compose config。
+workflow deploy job 使用 self-hosted runner 和 GitHub production environment，并从 `WEALTH_QUANT_PRODUCTION_ENV` secret 写入 `.env.production`。
+```
+
+验证记录：
+
+```bash
+bash -n scripts/ops/deploy_local.sh
+DRY_RUN=1 bash scripts/ops/deploy_local.sh
+ruby -e "require 'yaml'; YAML.load_file('.github/workflows/deploy-production.yml')"
+git diff --check
+```
+
+结果：
+
+```text
+deploy_local.sh 语法检查：通过。
+deploy_local.sh dry run：通过，输出包含备份、pull、up、alembic 和健康检查步骤。
+workflow YAML 解析：通过。
+git diff --check：通过。
 ```
 
 2026-05-17 M9 订单草稿和模拟交易已完成并合入 main：

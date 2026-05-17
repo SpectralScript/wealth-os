@@ -180,6 +180,41 @@ GET /api/v1/system/status
 
 当前备份状态尚未接入备份 manifest，状态显示为 `unknown`；后续可以由部署脚本写入备份结果文件，再由系统状态 API 聚合展示。
 
+## 部署 Workflow
+
+生产部署 workflow 位于 `.github/workflows/deploy-production.yml`，触发方式：
+
+- 手动 `workflow_dispatch`。
+- 推送 `v0.*` 标签。
+
+workflow 包含两个 job：
+
+- `verify`：运行 API lint/typecheck/test、Web lint/typecheck/test/build 和生产 Compose config。
+- `deploy`：依赖 `verify`，使用 GitHub `production` environment，在 self-hosted runner 上执行 `scripts/ops/deploy_local.sh`。
+
+生产 runner 需要配置 GitHub Environment：
+
+- environment 名称：`production`
+- 推荐开启 required reviewers。
+- secret：`WEALTH_QUANT_PRODUCTION_ENV`，内容为完整 `.env.production` 文件。
+
+本地部署脚本 dry run：
+
+```bash
+DRY_RUN=1 bash scripts/ops/deploy_local.sh
+```
+
+实际部署流程：
+
+```text
+打印当前 git sha
+执行 PostgreSQL 备份
+docker compose pull
+docker compose up -d
+在 api 容器内执行 alembic upgrade head
+执行 API 和 Web 健康检查
+```
+
 ## 安全要求
 
 - 真实券商凭据绝不能提交到 Git。

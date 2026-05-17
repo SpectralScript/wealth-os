@@ -76,10 +76,12 @@ bash -n scripts/ops/restore_postgres.sh
 bash -n scripts/ops/backup_clickhouse.sh
 bash -n scripts/ops/sync_minio.sh
 bash -n scripts/ops/healthcheck.sh
+bash -n scripts/ops/deploy_local.sh
 DRY_RUN=1 bash scripts/ops/backup_postgres.sh
 DRY_RUN=1 bash scripts/ops/restore_postgres.sh
 DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
 DRY_RUN=1 bash scripts/ops/sync_minio.sh
+DRY_RUN=1 bash scripts/ops/deploy_local.sh
 git diff --check
 ```
 
@@ -93,6 +95,7 @@ git diff --check
 - Grafana overview dashboard JSON 可解析。
 - 备份、恢复、MinIO 同步和健康检查脚本语法检查通过。
 - 备份、恢复、MinIO 同步 dry run 输出计划执行的关键命令。
+- 部署脚本 dry run 输出备份、拉取、启动、迁移和健康检查步骤。
 - `git diff --check` 通过。
 
 M10 系统状态页验证：
