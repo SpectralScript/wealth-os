@@ -1,8 +1,8 @@
 # 开发交接状态
 
 更新时间：2026-05-17
-当前范围：M0-M12
-当前版本目标：`v0.13.0` 小资金实盘准备态
+当前范围：M0-M12 + V1-M1
+当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已在开发分支完成
 
 本文件用于新会话快速接手当前仓库。历史逐步执行记录已压缩，详细过程见 `docs/superpowers/plans/`。
 
@@ -21,6 +21,8 @@ git log --oneline --decorate -8
 ```text
 README.md
 docs/implementation_plan.md
+docs/v1_practicalization_blueprint.md
+docs/superpowers/plans/2026-05-17-v1-productization.md
 docs/architecture.md
 docs/api.md
 docs/testing.md
@@ -36,12 +38,16 @@ docs/deployment.md
 - 复盘中心 stale trade 修复属于当前收口修复。
 - `.vscode/` 是本地编辑器设置，除非用户明确要求，否则不要纳入发布提交。
 
-V1-M1 开发分支补充：
+V1-M1 开发分支状态：
 
 - 当前 V1-M1 工作分支为 `codex/v1-m1-datahub`。
+- 当前 HEAD 提交为 `5305438 feat: add v1 datahub foundation`。
+- 该提交已经包含 V1 规划文档、DataHub 基础实现、前端数据中心和关键生产化清理。
+- 本轮最后检查时工作区干净：`git status --short --branch` 只显示 `## codex/v1-m1-datahub`。
 - 分支新增 DataHub 基础表、API、前端数据中心和 `/data` 页面。
 - 分支已清理关键前端固定样本显示：`/market-data` 不再默认展示固定样本行情，订单和回测表单不再预填 `CN / 600000.SS`。
 - 接手时如看到 `docs/v1_practicalization_blueprint.md` 和 `docs/superpowers/plans/2026-05-17-v1-productization.md`，它们属于 V1 规划和 V1-M1 实施记录。
+- 当前分支尚未 push，接手后如需要远端备份，先执行 `git push -u origin codex/v1-m1-datahub`。
 
 版本标签注意事项：
 
@@ -86,6 +92,19 @@ M12 券商适配和小资金实盘准备
   -> 复盘
   -> 系统状态和部署基线
 ```
+
+V1-M1 已完成：
+
+```text
+V1-M1  前端生产化清理与 DataHub 骨架
+```
+
+V1-M1 当前新增能力：
+
+- DataHub 表：`data_provider_health`、`data_jobs`、`data_quality_issues`、`data_lineage_events`。
+- DataHub API：`/api/v1/data/providers`、`/api/v1/data/jobs`、`/api/v1/data/quality/issues`、`/api/v1/data/lineage`。
+- 前端页面：`/data` 数据中心。
+- 前端清理：移除关键固定样本行情展示和订单/回测固定默认证券。
 
 ## 关键安全边界
 
@@ -197,7 +216,7 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 
 ## 下一步建议
 
-1. 提交当前收口修复和文档整理。
-2. 确认 `v0.13.0` 是否需要指向最终收口提交。
-3. 为真实券商后续工作新建 `codex/milestone-13-...` 或更明确的功能分支。
-4. 按“凭证加密 -> sandbox adapter -> 只读同步 -> 订单状态同步 -> 实盘权限和运营流程”的顺序推进。
+1. 从 `codex/v1-m1-datahub` 继续，或先 push 该分支做远端备份。
+2. 如准备合入主线，先按 `docs/testing.md` 跑完整验证，再决定 merge。
+3. 下一段开发建议进入 `V1-M2 A 股真实行情`：TuShare provider、AKShare provider、A 股证券/交易日历/日 K/复权因子和数据质量规则扩展。
+4. V1-M2 开发入口见 `docs/superpowers/plans/2026-05-17-v1-productization.md` 的 `Milestone V1-M2`。
