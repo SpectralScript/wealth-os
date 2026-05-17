@@ -151,7 +151,7 @@ export function MarketOverview({ accessToken }: MarketOverviewProps) {
             <StatusPill tone="degraded">里程碑 2</StatusPill>
             <h1 className="mt-4 text-3xl font-semibold text-foreground">市场主数据</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              集中查看市场、交易所、交易时段和按交易日期生效的市场规则，后续策略、回测和风控都从这里取规则版本。
+              集中查看市场、交易所、交易时段和按交易日期生效的市场规则，策略、回测和风控都从这里取规则版本。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">

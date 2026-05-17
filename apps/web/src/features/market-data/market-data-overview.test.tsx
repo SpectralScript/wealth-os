@@ -62,17 +62,12 @@ describe("行情数据概览", () => {
     ]);
   });
 
-  it("加载导入任务、日 K 和质量结果", async () => {
+  it("加载导入任务和质量结果，不再默认请求固定样本日 K", async () => {
     render(<MarketDataOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchIngestionJobs).toHaveBeenCalledWith("access-token");
-      expect(apiMocks.fetchDailyBars).toHaveBeenCalledWith("access-token", {
-        end: "2026-05-15",
-        market: "CN",
-        start: "2026-05-14",
-        symbol: "600000.SS",
-      });
+      expect(apiMocks.fetchDailyBars).not.toHaveBeenCalled();
       expect(apiMocks.fetchQualityResults).toHaveBeenCalledWith("access-token", {
         severity: "error",
       });
@@ -80,10 +75,11 @@ describe("行情数据概览", () => {
 
     expect(screen.getByRole("heading", { name: "行情数据" })).toBeTruthy();
     expect(screen.getByText("csv-daily-bars")).toBeTruthy();
-    expect(screen.getByText("600000.SS")).toBeTruthy();
-    expect(screen.getByText("10.5000")).toBeTruthy();
+    expect(screen.getByText("选择证券后查看日 K 数据。")).toBeTruthy();
     expect(screen.getByText("MISSING_DAILY_BAR")).toBeTruthy();
     expect(screen.getByText("缺少开市日行情。")).toBeTruthy();
+    expect(screen.queryByText("固定样本行情")).toBeNull();
+    expect(screen.queryByText("默认样本")).toBeNull();
   });
 
   it("三个区域都展示空态", async () => {
@@ -95,7 +91,7 @@ describe("行情数据概览", () => {
 
     await waitFor(() => {
       expect(screen.getByText("暂无采集任务。")).toBeTruthy();
-      expect(screen.getByText("暂无日 K 数据。")).toBeTruthy();
+      expect(screen.getByText("选择证券后查看日 K 数据。")).toBeTruthy();
       expect(screen.getByText("暂无质量问题。")).toBeTruthy();
     });
   });

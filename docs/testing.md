@@ -23,12 +23,12 @@ git diff --check
 最近一次结果：
 
 ```text
-API pytest：195 passed
+API pytest：203 passed
 API ruff：All checks passed
-API mypy：92 source files passed
+API mypy：97 source files passed
 Web lint：passed
 Web typecheck：passed
-Web Vitest：20 files / 64 tests passed
+Web Vitest：21 files / 71 tests passed
 Web build：passed
 git diff --check：passed
 ```
@@ -58,6 +58,7 @@ DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic u
 uv run --project apps/api pytest apps/api/tests/test_auth.py -q
 uv run --project apps/api pytest apps/api/tests/test_market_master_data.py -q
 uv run --project apps/api pytest apps/api/tests/test_market_data_import.py -q
+uv run --project apps/api pytest apps/api/tests/test_datahub_models.py apps/api/tests/test_datahub_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_watchlist_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_news_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_strategy_api.py -q
@@ -104,6 +105,7 @@ npm run test --workspace web -- src/features/orders/order-center.test.tsx
 npm run test --workspace web -- src/features/review/review-center.test.tsx
 npm run test --workspace web -- src/features/brokers/broker-status.test.tsx
 npm run test --workspace web -- src/features/system/system-status.test.tsx
+npm run test --workspace web -- src/features/data/data-center.test.tsx
 ```
 
 必须覆盖：
@@ -114,6 +116,7 @@ npm run test --workspace web -- src/features/system/system-status.test.tsx
 - 复盘中心切换组合后按当前组合加载复盘和绩效。
 - 成交列表刷新后会清空已不存在的单笔复盘成交。
 - 券商状态页展示实盘写入开关、紧急停止、连接和安全开关。
+- 数据中心展示数据源健康、任务、开放质量问题、stale 状态、错误状态和真实空态。
 
 ## CLI 和导入验证
 

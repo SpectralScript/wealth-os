@@ -29,12 +29,12 @@ type BacktestCenterProps = {
 };
 
 const DEFAULT_FORM = {
-  endDate: "2026-05-15",
+  endDate: "",
   initialCash: "100000",
-  market: "CN",
-  startDate: "2026-05-11",
+  market: "",
+  startDate: "",
   strategyCode: "simple_momentum",
-  symbol: "600000.SS",
+  symbol: "",
   version: "v1",
 };
 

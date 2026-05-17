@@ -1,8 +1,17 @@
+import Link from "next/link";
+
 type AppShellProps = {
   children: React.ReactNode;
 };
 
-const navItems = ["驾驶舱", "自选股", "策略", "风控", "复盘"];
+const navItems = [
+  { href: "/dashboard", label: "驾驶舱" },
+  { href: "/data", label: "数据" },
+  { href: "/watchlists", label: "自选股" },
+  { href: "/strategies", label: "策略" },
+  { href: "/risk", label: "风控" },
+  { href: "/reviews", label: "复盘" },
+];
 
 export function AppShell({ children }: AppShellProps) {
   return (
@@ -20,12 +29,13 @@ export function AppShell({ children }: AppShellProps) {
           </div>
           <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
             {navItems.map((item) => (
-              <span
+              <Link
                 className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground"
-                key={item}
+                href={item.href}
+                key={item.href}
               >
-                {item}
-              </span>
+                {item.label}
+              </Link>
             ))}
           </nav>
         </div>

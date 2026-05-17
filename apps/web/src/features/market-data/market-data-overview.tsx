@@ -3,12 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { StatusPill } from "@/components/ui/status-pill";
-import { fetchDailyBars, fetchIngestionJobs, fetchQualityResults } from "@/lib/api-client";
-import type {
-  DailyBarRead,
-  DataQualityResultRead,
-  IngestionJobRead,
-} from "@/types/market-data";
+import { fetchIngestionJobs, fetchQualityResults } from "@/lib/api-client";
+import type { DataQualityResultRead, IngestionJobRead } from "@/types/market-data";
 
 type LoadState =
   | { status: "loading"; error?: undefined }
@@ -19,16 +15,8 @@ type MarketDataOverviewProps = {
   accessToken: string | null;
 };
 
-const DEFAULT_FILTERS = {
-  end: "2026-05-15",
-  market: "CN",
-  start: "2026-05-14",
-  symbol: "600000.SS",
-};
-
 export function MarketDataOverview({ accessToken }: MarketDataOverviewProps) {
   const [jobs, setJobs] = useState<IngestionJobRead[]>([]);
-  const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
   const [qualityResults, setQualityResults] = useState<DataQualityResultRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
@@ -42,14 +30,12 @@ export function MarketDataOverview({ accessToken }: MarketDataOverviewProps) {
 
       setState({ status: "loading" });
       try {
-        const [nextJobs, nextDailyBars, nextQualityResults] = await Promise.all([
+        const [nextJobs, nextQualityResults] = await Promise.all([
           fetchIngestionJobs(accessToken),
-          fetchDailyBars(accessToken, DEFAULT_FILTERS),
           fetchQualityResults(accessToken, { severity: "error" }),
         ]);
         if (mounted) {
           setJobs(nextJobs);
-          setDailyBars(nextDailyBars);
           setQualityResults(nextQualityResults);
           setState({ status: "ready" });
         }
@@ -78,17 +64,12 @@ export function MarketDataOverview({ accessToken }: MarketDataOverviewProps) {
             <StatusPill tone="degraded">里程碑 3</StatusPill>
             <h1 className="mt-4 text-3xl font-semibold text-foreground">行情数据</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看日 K 导入任务、固定样本行情和数据质量问题。当前使用 PostgreSQL 开发存储，后续可切换到 ClickHouse。
+              查看日 K 导入任务和数据质量问题。具体证券行情由股票画像、自选股和策略流程按真实同步状态读取。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">默认样本</p>
-            <p className="mt-1">
-              {DEFAULT_FILTERS.market} / {DEFAULT_FILTERS.symbol}
-            </p>
-            <p className="mt-1">
-              {DEFAULT_FILTERS.start} 至 {DEFAULT_FILTERS.end}
-            </p>
+            <p className="font-medium text-foreground">质量优先</p>
+            <p className="mt-1">异常数据会进入风控输入</p>
           </div>
         </div>
       </div>
@@ -129,32 +110,9 @@ export function MarketDataOverview({ accessToken }: MarketDataOverviewProps) {
 
         <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
           <div className="border-b border-border p-5">
-            <h2 className="text-lg font-semibold text-foreground">日 K 样本</h2>
+            <h2 className="text-lg font-semibold text-foreground">日 K 查询</h2>
           </div>
-          <div className="grid grid-cols-[1fr_1fr_0.8fr_0.8fr_0.8fr_0.8fr] gap-3 border-b border-border bg-muted/45 px-4 py-3 text-xs font-semibold text-muted-foreground max-lg:hidden">
-            <span>日期</span>
-            <span>代码</span>
-            <span>开盘</span>
-            <span>最高</span>
-            <span>最低</span>
-            <span>收盘</span>
-          </div>
-          {dailyBars.map((bar) => (
-            <div
-              className="grid gap-2 border-b border-border px-4 py-4 text-sm last:border-b-0 lg:grid-cols-[1fr_1fr_0.8fr_0.8fr_0.8fr_0.8fr] lg:gap-3"
-              key={bar.id}
-            >
-              <span className="font-medium text-foreground">{bar.trade_date}</span>
-              <span className="text-primary">{bar.symbol}</span>
-              <span className="text-muted-foreground">{bar.open}</span>
-              <span className="text-muted-foreground">{bar.high}</span>
-              <span className="text-muted-foreground">{bar.low}</span>
-              <span className="font-medium text-foreground">{bar.close}</span>
-            </div>
-          ))}
-          {state.status === "ready" && dailyBars.length === 0 ? (
-            <p className="p-5 text-sm text-muted-foreground">暂无日 K 数据。</p>
-          ) : null}
+          <p className="p-5 text-sm text-muted-foreground">选择证券后查看日 K 数据。</p>
         </section>
       </div>
 

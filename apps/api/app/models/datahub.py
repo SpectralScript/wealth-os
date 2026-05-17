@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from typing import TYPE_CHECKING
+from uuid import uuid4
+
+from sqlalchemy import JSON, BigInteger, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.auth import User
+
+
+def new_id() -> str:
+    return str(uuid4())
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class DataProviderHealth(Base):
+    __tablename__ = "data_provider_health"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    provider_code: Mapped[str] = mapped_column(
+        String(80),
+        unique=True,
+        index=True,
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    message: Mapped[str | None] = mapped_column(Text)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_failure_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failure_reason: Mapped[str | None] = mapped_column(Text)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    details: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+
+class DataJob(Base):
+    __tablename__ = "data_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    job_code: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    provider_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    dataset: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    market: Mapped[str | None] = mapped_column(String(40), index=True)
+    symbols: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    job_type: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    records_fetched: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    records_inserted: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    records_updated: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    records_failed: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text)
+    params: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    lineage: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+    )
+
+    lineage_events: Mapped[list[DataLineageEvent]] = relationship(
+        back_populates="job",
+        cascade="all, delete-orphan",
+    )
+
+
+class DataQualityIssue(Base):
+    __tablename__ = "data_quality_issues"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    dataset: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    provider_code: Mapped[str | None] = mapped_column(String(80), index=True)
+    market: Mapped[str | None] = mapped_column(String(40), index=True)
+    symbol: Mapped[str | None] = mapped_column(String(40), index=True)
+    issue_type: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    severity: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    issue_date: Mapped[date | None] = mapped_column(Date, index=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    status: Mapped[str] = mapped_column(String(40), index=True, default="OPEN", nullable=False)
+    resolved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+    )
+
+    resolver: Mapped[User | None] = relationship()
+
+
+class DataLineageEvent(Base):
+    __tablename__ = "data_lineage_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    job_id: Mapped[str | None] = mapped_column(
+        ForeignKey("data_jobs.id", ondelete="SET NULL"),
+        index=True,
+    )
+    dataset: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    source_provider: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    source_ref: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    target_table: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    target_ref: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    transform_version: Mapped[str] = mapped_column(String(120), nullable=False)
+    input_hash: Mapped[str | None] = mapped_column(String(160))
+    output_hash: Mapped[str | None] = mapped_column(String(160))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+    )
+
+    job: Mapped[DataJob | None] = relationship(back_populates="lineage_events")

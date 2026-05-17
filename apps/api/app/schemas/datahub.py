@@ -1,0 +1,98 @@
+from datetime import date, datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class DataProviderHealthRead(BaseModel):
+    id: str
+    provider_code: str
+    status: str
+    message: str | None
+    checked_at: datetime
+    last_success_at: datetime | None
+    last_failure_at: datetime | None
+    failure_reason: str | None
+    latency_ms: int | None
+    details: dict[str, object]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DataProviderWithHealthRead(BaseModel):
+    id: str
+    code: str
+    name: str
+    provider_type: str
+    config: dict[str, object]
+    is_active: bool
+    health: DataProviderHealthRead | None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DataJobRunRequest(BaseModel):
+    job_code: str = Field(min_length=1, max_length=120)
+    provider_code: str = Field(min_length=1, max_length=80)
+    dataset: str = Field(min_length=1, max_length=120)
+    market: str | None = Field(default=None, max_length=40)
+    symbols: list[str] = Field(default_factory=list)
+    job_type: str = Field(min_length=1, max_length=80)
+    params: dict[str, object] = Field(default_factory=dict)
+
+
+class DataJobRead(BaseModel):
+    id: str
+    job_code: str
+    provider_code: str
+    dataset: str
+    market: str | None
+    symbols: list[str]
+    job_type: str
+    status: str
+    started_at: datetime | None
+    finished_at: datetime | None
+    records_fetched: int
+    records_inserted: int
+    records_updated: int
+    records_failed: int
+    error_message: str | None
+    params: dict[str, object]
+    lineage: dict[str, object]
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DataQualityIssueRead(BaseModel):
+    id: str
+    dataset: str
+    provider_code: str | None
+    market: str | None
+    symbol: str | None
+    issue_type: str
+    severity: str
+    issue_date: date | None
+    description: str
+    evidence: dict[str, object]
+    status: str
+    resolved_by: str | None
+    resolved_at: datetime | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DataLineageEventRead(BaseModel):
+    id: str
+    job_id: str | None
+    dataset: str
+    source_provider: str
+    source_ref: dict[str, object]
+    target_table: str
+    target_ref: dict[str, object]
+    transform_version: str
+    input_hash: str | None
+    output_hash: str | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

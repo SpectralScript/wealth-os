@@ -185,4 +185,17 @@ describe("回测中心", () => {
       expect(screen.getByText("暂无回测记录。")).toBeTruthy();
     });
   });
+
+  it("回测配置不预填固定市场、证券和日期", async () => {
+    render(<BacktestCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("回测配置")).toBeTruthy();
+    });
+
+    expect((screen.getByLabelText("市场代码") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("证券代码") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("开始日期") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("结束日期") as HTMLInputElement).value).toBe("");
+  });
 });

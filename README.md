@@ -45,6 +45,8 @@ packages/    后续共享包预留目录
 ## 文档入口
 
 - [当前大版本总结和实施状态](docs/implementation_plan.md)
+- [V1 实用化落地蓝图](docs/v1_practicalization_blueprint.md)
+- [V1 实施计划](docs/superpowers/plans/2026-05-17-v1-productization.md)
 - [开发交接状态](docs/development_handoff.md)
 - [架构概览](docs/architecture.md)
 - [技术设计文档](docs/technical_design.md)

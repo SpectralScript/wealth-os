@@ -98,7 +98,7 @@ export function PortfolioOverview({ accessToken }: PortfolioOverviewProps) {
             <StatusPill tone="degraded">里程碑 8</StatusPill>
             <h1 className="mt-4 text-3xl font-semibold text-foreground">组合总览</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              汇总账户现金、持仓市值、总权益和暴露结构，作为后续风控和订单确认的组合基线。
+              汇总账户现金、持仓市值、总权益和暴露结构，作为风控和订单确认的组合基线。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">

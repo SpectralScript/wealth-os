@@ -36,6 +36,13 @@ docs/deployment.md
 - 复盘中心 stale trade 修复属于当前收口修复。
 - `.vscode/` 是本地编辑器设置，除非用户明确要求，否则不要纳入发布提交。
 
+V1-M1 开发分支补充：
+
+- 当前 V1-M1 工作分支为 `codex/v1-m1-datahub`。
+- 分支新增 DataHub 基础表、API、前端数据中心和 `/data` 页面。
+- 分支已清理关键前端固定样本显示：`/market-data` 不再默认展示固定样本行情，订单和回测表单不再预填 `CN / 600000.SS`。
+- 接手时如看到 `docs/v1_practicalization_blueprint.md` 和 `docs/superpowers/plans/2026-05-17-v1-productization.md`，它们属于 V1 规划和 V1-M1 实施记录。
+
 版本标签注意事项：
 
 - `v0.12.0` 是 M11 发布点，不要移动。
@@ -110,12 +117,12 @@ git diff --check
 结果：
 
 ```text
-API pytest：195 passed
+API pytest：203 passed
 API ruff：All checks passed
-API mypy：92 source files passed
+API mypy：97 source files passed
 Web lint：passed
 Web typecheck：passed
-Web Vitest：20 files / 64 tests passed
+Web Vitest：21 files / 71 tests passed
 Web build：passed
 git diff --check：passed
 ```
@@ -160,13 +167,16 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 ## 重要文件
 
 - `apps/api/app/main.py`：API router 注册。
+- `apps/api/app/api/v1/data.py`：V1 DataHub provider、job、quality 和 lineage API。
 - `apps/api/app/core/config.py`：环境配置。
+- `apps/api/app/models/datahub.py`：V1 DataHub 健康、任务、质量问题和血缘模型。
 - `apps/api/app/schemas/order.py`：订单请求/响应契约。
 - `apps/api/app/schemas/broker.py`：券商安全开关契约。
 - `apps/api/app/api/v1/brokers.py`：券商状态和安全开关 API。
 - `apps/api/app/services/orders.py`：订单审批、提交、模拟成交。
 - `apps/api/app/services/broker_safety.py`：券商提交安全门。
 - `apps/web/src/lib/api-client.ts`：前端 API client。
+- `apps/web/src/features/data/data-center.tsx`：V1 数据中心页面。
 - `apps/web/src/features/orders/order-center.tsx`：订单中心。
 - `apps/web/src/features/review/review-center.tsx`：复盘中心。
 - `apps/web/src/features/brokers/broker-status.tsx`：券商状态页。

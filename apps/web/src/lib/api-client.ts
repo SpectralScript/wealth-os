@@ -22,6 +22,11 @@ import type {
 } from "@/types/backtest";
 import type { BrokerStatusRead } from "@/types/broker";
 import type {
+  DataJobRead,
+  DataProviderWithHealthRead,
+  DataQualityIssueRead,
+} from "@/types/datahub";
+import type {
   InstrumentListResponse,
   InstrumentProfileRead,
   InstrumentRead,
@@ -385,6 +390,80 @@ export function fetchQualityResults(
   const query = params.toString();
   return getJson<DataQualityResultRead[]>(
     `/api/v1/market-data/quality-results${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchDataProviders(
+  accessToken: string | null | undefined,
+  filters?: { enabled?: boolean },
+): Promise<DataProviderWithHealthRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.enabled !== undefined) {
+    params.set("enabled", String(filters.enabled));
+  }
+  const query = params.toString();
+  return getJson<DataProviderWithHealthRead[]>(
+    `/api/v1/data/providers${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchDataJobs(
+  accessToken: string | null | undefined,
+  filters?: {
+    providerCode?: string;
+    dataset?: string;
+    statusFilter?: string;
+    limit?: number;
+  },
+): Promise<DataJobRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.providerCode) {
+    params.set("provider_code", filters.providerCode);
+  }
+  if (filters?.dataset) {
+    params.set("dataset", filters.dataset);
+  }
+  if (filters?.statusFilter) {
+    params.set("status_filter", filters.statusFilter);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  const query = params.toString();
+  return getJson<DataJobRead[]>(`/api/v1/data/jobs${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function fetchDataQualityIssues(
+  accessToken: string | null | undefined,
+  filters?: {
+    statusFilter?: string;
+    severity?: string;
+    dataset?: string;
+    symbol?: string;
+    limit?: number;
+  },
+): Promise<DataQualityIssueRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.statusFilter) {
+    params.set("status_filter", filters.statusFilter);
+  }
+  if (filters?.severity) {
+    params.set("severity", filters.severity);
+  }
+  if (filters?.dataset) {
+    params.set("dataset", filters.dataset);
+  }
+  if (filters?.symbol) {
+    params.set("symbol", filters.symbol);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  const query = params.toString();
+  return getJson<DataQualityIssueRead[]>(
+    `/api/v1/data/quality/issues${query ? `?${query}` : ""}`,
     accessToken,
   );
 }

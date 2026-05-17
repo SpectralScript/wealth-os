@@ -1,6 +1,12 @@
 from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
 from app.models.backtest import BacktestEquityPoint, BacktestReport, BacktestRun, BacktestTrade
 from app.models.broker import BrokerConnection, BrokerCredential, BrokerSafetySwitch
+from app.models.datahub import (
+    DataJob,
+    DataLineageEvent,
+    DataProviderHealth,
+    DataQualityIssue,
+)
 from app.models.market import (
     Exchange,
     Instrument,
@@ -56,7 +62,11 @@ __all__ = [
     "CashMovement",
     "DailyBarRecord",
     "DailyReview",
+    "DataJob",
+    "DataLineageEvent",
+    "DataProviderHealth",
     "DataProviderRecord",
+    "DataQualityIssue",
     "DataQualityResult",
     "DrawdownReview",
     "Exchange",

@@ -1,0 +1,259 @@
+from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import UTC, date, datetime
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.db.base import Base
+from app.db.session import get_db
+from app.main import app
+from app.models import (
+    DataJob,
+    DataLineageEvent,
+    DataProviderHealth,
+    DataProviderRecord,
+    DataQualityIssue,
+)
+
+
+@contextmanager
+def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], None, None]:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    testing_session_local = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
+
+    def override_get_db() -> Generator[Session]:
+        db = testing_session_local()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        yield TestClient(app), testing_session_local
+    finally:
+        app.dependency_overrides.clear()
+        Base.metadata.drop_all(engine)
+
+
+def register_user(client: TestClient, email: str) -> dict:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "password": "SecurePass123!",
+            "display_name": "DataHub Operator",
+        },
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+def auth_headers(tokens: dict) -> dict[str, str]:
+    return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+def seed_datahub_fixture(db: Session) -> str:
+    checked_at = datetime(2026, 5, 17, 9, 0, tzinfo=UTC)
+    provider = DataProviderRecord(
+        code="tushare",
+        name="TuShare Pro",
+        provider_type="market_data",
+        config={"markets": ["CN_A"], "priority": 10},
+        is_active=True,
+    )
+    health = DataProviderHealth(
+        provider_code="tushare",
+        status="OK",
+        checked_at=checked_at,
+        last_success_at=checked_at,
+        latency_ms=100,
+        details={"quota_remaining": 1000},
+    )
+    job = DataJob(
+        job_code="cn_daily_bar_sync_20260517",
+        provider_code="tushare",
+        dataset="cn_a_daily_bars",
+        market="CN_A",
+        symbols=["600000.SH"],
+        job_type="scheduled_sync",
+        status="completed",
+        started_at=checked_at,
+        finished_at=datetime(2026, 5, 17, 9, 1, tzinfo=UTC),
+        records_fetched=1,
+        records_inserted=1,
+        records_updated=0,
+        records_failed=0,
+        params={"trade_date": "2026-05-16"},
+        lineage={"source": "tushare.daily"},
+    )
+    issue = DataQualityIssue(
+        dataset="cn_a_daily_bars",
+        provider_code="tushare",
+        market="CN_A",
+        symbol="600000.SH",
+        issue_type="STALE_DATA",
+        severity="warning",
+        issue_date=date(2026, 5, 16),
+        description="最近交易日日 K 尚未同步。",
+        evidence={"latest_trade_date": "2026-05-15"},
+        status="OPEN",
+    )
+    lineage = DataLineageEvent(
+        job=job,
+        dataset="cn_a_daily_bars",
+        source_provider="tushare",
+        source_ref={"api": "daily"},
+        target_table="daily_bars",
+        target_ref={"symbol": "600000.SH"},
+        transform_version="daily-bars-normalizer-v1",
+        input_hash="raw-hash",
+        output_hash="core-hash",
+    )
+    db.add_all([provider, health, job, issue, lineage])
+    db.commit()
+    return issue.id
+
+
+def test_datahub_provider_list_requires_authentication() -> None:
+    with build_api_client() as (client, _):
+        response = client.get("/api/v1/data/providers")
+
+    assert response.status_code == 401
+
+
+def test_list_data_providers_includes_latest_health() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-providers@example.com")
+        with session_local() as db:
+            seed_datahub_fixture(db)
+
+        response = client.get("/api/v1/data/providers", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload[0]["code"] == "tushare"
+    assert payload[0]["health"]["status"] == "OK"
+    assert payload[0]["health"]["details"]["quota_remaining"] == 1000
+
+
+def test_health_check_updates_provider_health() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-health@example.com")
+        with session_local() as db:
+            seed_datahub_fixture(db)
+
+        response = client.post(
+            "/api/v1/data/providers/tushare/health-check",
+            headers=auth_headers(tokens),
+        )
+
+        with session_local() as db:
+            health = db.scalar(
+                select(DataProviderHealth).where(DataProviderHealth.provider_code == "tushare")
+            )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["provider_code"] == "tushare"
+    assert payload["status"] == "OK"
+    assert health is not None
+    assert health.last_success_at is not None
+
+
+def test_list_data_jobs_and_create_queued_job() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-jobs@example.com")
+        with session_local() as db:
+            seed_datahub_fixture(db)
+
+        list_response = client.get("/api/v1/data/jobs", headers=auth_headers(tokens))
+        create_response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_cn_daily_bar_sync",
+                "provider_code": "tushare",
+                "dataset": "cn_a_daily_bars",
+                "market": "CN_A",
+                "symbols": ["600000.SH"],
+                "job_type": "manual_sync",
+                "params": {"trade_date": "2026-05-16"},
+            },
+        )
+
+    assert list_response.status_code == 200
+    assert list_response.json()[0]["job_code"] == "cn_daily_bar_sync_20260517"
+    assert create_response.status_code == 202
+    created = create_response.json()
+    assert created["status"] == "queued"
+    assert created["records_fetched"] == 0
+
+
+def test_create_data_job_rejects_unknown_provider() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "data-job-invalid@example.com")
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_unknown_sync",
+                "provider_code": "unknown",
+                "dataset": "cn_a_daily_bars",
+                "job_type": "manual_sync",
+            },
+        )
+
+    assert response.status_code == 404
+
+
+def test_list_quality_issues_and_resolve_issue() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-quality@example.com")
+        with session_local() as db:
+            issue_id = seed_datahub_fixture(db)
+
+        list_response = client.get(
+            "/api/v1/data/quality/issues",
+            headers=auth_headers(tokens),
+            params={"status_filter": "OPEN"},
+        )
+        resolve_response = client.post(
+            f"/api/v1/data/quality/issues/{issue_id}/resolve",
+            headers=auth_headers(tokens),
+        )
+
+    assert list_response.status_code == 200
+    assert list_response.json()[0]["issue_type"] == "STALE_DATA"
+    assert resolve_response.status_code == 200
+    resolved = resolve_response.json()
+    assert resolved["status"] == "RESOLVED"
+    assert resolved["resolved_at"] is not None
+
+
+def test_list_data_lineage() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-lineage@example.com")
+        with session_local() as db:
+            seed_datahub_fixture(db)
+
+        response = client.get("/api/v1/data/lineage", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload[0]["source_provider"] == "tushare"
+    assert payload[0]["target_table"] == "daily_bars"

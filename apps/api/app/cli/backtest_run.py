@@ -24,7 +24,7 @@ from app.services.strategy_signals import get_strategy_version, seed_default_str
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="运行固定样本回测。")
+    parser = argparse.ArgumentParser(description="运行本地数据回测。")
     parser.add_argument("--strategy", required=True, help="策略代码，例如 simple_momentum。")
     parser.add_argument("--market", required=True, help="市场代码，例如 CN。")
     parser.add_argument(

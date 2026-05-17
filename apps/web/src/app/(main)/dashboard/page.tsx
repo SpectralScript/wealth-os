@@ -15,8 +15,7 @@ export default function DashboardPage() {
           <StatusPill tone="degraded">里程碑 1</StatusPill>
           <h1 className="mt-6 text-3xl font-semibold text-foreground">认证工作台</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            这里是 WealthQuant 已认证工作区的入口。第一阶段聚焦身份认证、会话安全和可扩展的基础布局，
-            后续交易流程会在不绕过风控的前提下逐步接入。
+            这里是 WealthQuant 已认证工作区的入口。当前版本聚合身份认证、会话安全、策略、风控、订单和复盘入口。
           </p>
         </div>
         <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">

@@ -46,12 +46,12 @@ type DraftForm = {
 const initialDraft: DraftForm = {
   sourceType: "manual",
   sourceId: "",
-  market: "CN",
-  symbol: "600000.SS",
+  market: "",
+  symbol: "",
   side: "buy",
   orderType: "limit",
-  quantity: "1000",
-  limitPrice: "10.5000",
+  quantity: "",
+  limitPrice: "",
 };
 
 function riskStatusText(status: string) {
@@ -355,7 +355,7 @@ export function OrderCenter({
         <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
           <div className="border-b border-border px-5 py-4">
             <h2 className="text-lg font-semibold text-foreground">订单时间线</h2>
-            <p className="mt-1 text-sm text-muted-foreground">显示提交、模拟成交和后续状态变化。</p>
+            <p className="mt-1 text-sm text-muted-foreground">显示提交、成交和执行状态变化。</p>
           </div>
           {timelineItems.length > 0 ? (
             <div className="divide-y divide-border">

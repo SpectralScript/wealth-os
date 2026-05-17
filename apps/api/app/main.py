@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.auth import router as auth_router
 from app.api.v1.backtests import router as backtests_router
 from app.api.v1.brokers import router as brokers_router
+from app.api.v1.data import router as data_router
 from app.api.v1.dev_seed import router as dev_seed_router
 from app.api.v1.health import router as health_router
 from app.api.v1.market_data import router as market_data_router
@@ -96,6 +97,10 @@ def create_app() -> FastAPI:
                 "description": "需要认证的系统状态、部署和备份状态端点。",
             },
             {
+                "name": "data",
+                "description": "需要认证的数据源、任务、质量问题和数据血缘端点。",
+            },
+            {
                 "name": "dev",
                 "description": "仅限开发环境使用的辅助端点。",
             },
@@ -123,6 +128,7 @@ def create_app() -> FastAPI:
     app.include_router(risk_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(brokers_router, prefix=settings.api_v1_prefix)
+    app.include_router(data_router, prefix=settings.api_v1_prefix)
     app.include_router(reviews_router, prefix=settings.api_v1_prefix)
     app.include_router(system_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)

@@ -173,4 +173,13 @@ describe("订单中心", () => {
 
     expect((approveButton as HTMLButtonElement).disabled).toBe(false);
   });
+
+  it("创建草稿表单不预填固定市场和证券", () => {
+    render(<OrderCenter accessToken={null} />);
+
+    expect((screen.getByLabelText("市场") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("证券代码") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("数量") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("限价") as HTMLInputElement).value).toBe("");
+  });
 });
