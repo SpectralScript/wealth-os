@@ -35,7 +35,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-codex/milestone-10-production-deploy
+main
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -51,6 +51,7 @@ codex/milestone-6-strategy-signals
 codex/milestone-7-backtesting
 codex/milestone-8-portfolio-risk
 codex/milestone-9-orders-simulation
+codex/milestone-10-production-deploy
 main
 ```
 
@@ -66,29 +67,30 @@ main
 最近提交：
 
 ```text
-08e7a50 文档：规划 M10 生产部署
-d83b720 文档：记录 M9 合并状态
-b663385 合并：里程碑 9 订单草稿和模拟交易
-88f43cb 文档：更新 M9 历史订单交接记录
-150480a 功能：支持订单历史列表加载
-b7d1ecf 文档：更新 M9 最终交接记录
+dafc9a8 合并：里程碑 10 生产部署
+0eeada2 文档：收口里程碑 10 生产部署
+f706e6a 部署：增加生产部署工作流
+3dcb519 功能：增加系统状态页
+3b4dfe9 部署：增加监控配置
+f5b70b7 部署：增加备份恢复和健康检查脚本
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## codex/milestone-10-production-deploy
+## main...origin/main [ahead 本地提交数以 git status 为准]
 ?? .vscode/
 ```
 
 发布状态：
 
 ```text
-main 本地 HEAD：d83b720 文档：记录 M9 合并状态
+main 本地状态：已包含 dafc9a8 合并：里程碑 10 生产部署
 本地版本标记：v0.10.0 指向 d83b720
+本地版本标记：v0.11.0 指向 M10 合并状态记录提交
 远端：origin git@github.com:SpectralScript/wealth-quant.git
-推送状态：main 本地领先 origin/main 105 个提交；本轮未推送 main 或 v0.10.0
+推送状态：main 本地领先 origin/main；本轮未推送 main、v0.10.0 或 v0.11.0
 ```
 
 ## 已完成内容
@@ -613,7 +615,8 @@ M10 任务 5 已完成并提交：Prometheus 和 Grafana 配置。
 M10 任务 6 已完成并提交：系统状态 API 和前端状态页。
 M10 任务 7 已完成并提交：部署 workflow。
 M10 任务 8 已完成并提交：M10 收口验证和文档。
-下一步可选择合并 `codex/milestone-10-production-deploy` 到 `main` 并标记 `v0.11.0`，但不要默认推送远端。
+M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
+`v0.11.0` 本地标签已创建并指向 M10 合并状态记录提交；不要默认推送远端。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -656,6 +659,43 @@ API docker build：通过。
 Web docker build：首次发现 workspace node_modules 路径问题；修正后通过。
 Web build：通过，路由列表包含 /orders、/portfolio、/risk、/backtests。
 git diff --check：通过。
+```
+
+2026-05-17 M10 已本地合并到 main：
+
+```text
+合并前分支：codex/milestone-10-production-deploy
+目标分支：main
+合并提交：dafc9a8 合并：里程碑 10 生产部署
+合并方式：git merge --no-ff codex/milestone-10-production-deploy -m "合并：里程碑 10 生产部署"
+未处理文件：.vscode/ 保持未跟踪。
+远端：未推送。
+```
+
+合并后验证：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+```
+
+结果：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：83 个源文件检查通过。
+Web Vitest：54 passed。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /system。
 ```
 
 2026-05-17 M10 生产 Compose 和环境变量模板切片已完成：

@@ -657,7 +657,7 @@ M12 小资金实盘
 
 如果策略信号需要更早验证，M6 可在 M5 最小闭环后立即进入。如果需要家庭服务器无人值守运行，M10 可以提前。
 
-## 19. 下一步：里程碑 10 详细行动
+## 19. 里程碑 10 生产部署收口状态
 
 当前进度：
 
@@ -671,13 +671,13 @@ M10 任务 5 Prometheus 和 Grafana 配置已完成：monitoring profile 具备 
 M10 任务 6 系统状态 API 和前端状态页已完成：认证后 `/api/v1/system/status` 和 `/system` 页面已落地，展示数据库、备份和部署状态。
 M10 任务 7 部署 workflow 已完成：新增 deploy_local.sh dry-run 部署流程和受 GitHub production environment 保护的手动/tag 部署 workflow。
 M10 任务 8 收口验证和文档已完成：后端、前端、Docker、Compose、Caddy、Prometheus、Grafana 和 ops 脚本验证均通过。
+M10 已本地合并到 main：dafc9a8 合并：里程碑 10 生产部署。
 ```
 
 建议下一轮直接执行：
 
-1. 在 `codex/milestone-10-production-deploy` 分支继续开发。
-2. 检查 M10 合并策略，按需合并到 `main` 并标记 `v0.11.0`。
-3. 远端推送仍需用户明确确认；不要默认推送 `main`、`v0.10.0` 或 `v0.11.0`。
+1. 远端推送仍需用户明确确认；不要默认推送 `main`、`v0.10.0` 或 `v0.11.0`。
+2. 下一里程碑按推荐顺序进入 M11 复盘和归因。
 
 M10 不接真实券商，不开放实盘下单能力；目标是让家庭服务器部署、备份、恢复、监控和健康检查闭环先变得可验证。
 
