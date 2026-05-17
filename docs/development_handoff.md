@@ -1583,9 +1583,56 @@ git diff --check：通过
 下一步：
 
 ```text
-继续 M12 任务 7：M12 收口文档和完整验证；包括 API/Web 全量验证、Alembic 0012 -> 0011 -> 0012、/brokers 路由冒烟和最终交接记录。
+M12 小资金实盘前置闭环已完成，等待分支集成决策。
 不要移动 v0.12.0。
 不要处理未跟踪 .vscode/，除非用户明确要求。
+```
+
+2026-05-17 M12 收口验证已运行：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0011
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://localhost:3000/brokers
+git diff --check
+```
+
+结果：
+
+```text
+API pytest：通过
+API ruff：All checks passed
+API mypy：Success: no issues found in 92 source files
+Alembic 0012 -> 0011 -> 0012：通过
+Web Vitest：20 个测试文件、63 个测试通过
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /brokers
+本地 /brokers：HTTP 200
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟
+dev server 已停止，端口 3000 无监听进程
+git diff --check：通过
+```
+
+当前 M12 已完成收口：
+
+```text
+当前分支：codex/milestone-12-broker-adapter
+完成范围：broker 存储模型、adapter 合约、PaperBrokerAdapter、安全门、订单提交接入、Broker 状态/安全开关 API、/brokers 前置页面、完整验证和文档。
+未完成且不可误读为已完成：真实券商 SDK/adapter、凭证加密存储、账户同步、持仓同步、真实下单开关运营流程。
+已知工作区状态：.vscode/ 为既有未跟踪目录，本轮未处理。
+建议下一步：选择是否本地合并到 main、推送创建 PR、保持分支，或丢弃本分支工作。
 ```
 
 ## 注意事项

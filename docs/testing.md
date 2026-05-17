@@ -432,6 +432,27 @@ dev server 已停止，端口 3000 无监听进程。
 git diff --check：通过。
 ```
 
+2026-05-17 M12 收口验证结果：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：Success: no issues found in 92 source files。
+Alembic 0012 -> 0011 -> 0012：通过。
+Web Vitest：20 个测试文件、63 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /brokers。
+本地 /brokers：HTTP 200。
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟。
+dev server 已停止，端口 3000 无监听进程。
+git diff --check：通过。
+```
+
+备注：
+
+- 首次 Web 全量 Vitest 曾出现一次 `review-center.test.tsx` 的非复现失败；单文件重跑通过，第二次全量重跑 20 个测试文件、63 个测试通过，未改生产代码。
+
 2026-05-17 M10 收口验证结果：
 
 ```text

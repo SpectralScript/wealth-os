@@ -316,14 +316,14 @@ git diff --check：通过。
 
 ## 任务 7：M12 收口文档和完整验证
 
-- [ ] 更新 `docs/testing.md`，记录 broker model、adapter、安全门、API 和前端验证命令。
-- [ ] 更新 `docs/implementation_plan.md`，将 M12 状态改为进行中并记录已完成切片。
-- [ ] 更新 `docs/development_handoff.md`，记录当前分支、最近提交、验证结果、下一步和不要移动 v0.12.0。
-- [ ] 运行完整后端验证。
-- [ ] 运行完整前端验证。
-- [ ] 运行 Alembic 0012 -> 0011 -> 0012 回滚验证。
-- [ ] 运行本地 `/brokers` 路由 HTTP 冒烟。
-- [ ] 小步提交。
+- [x] 更新 `docs/testing.md`，记录 broker model、adapter、安全门、API 和前端验证命令。
+- [x] 更新 `docs/implementation_plan.md`，将 M12 状态改为前置闭环已完成并记录已完成切片。
+- [x] 更新 `docs/development_handoff.md`，记录当前分支、最近提交、验证结果、下一步和不要移动 v0.12.0。
+- [x] 运行完整后端验证。
+- [x] 运行完整前端验证。
+- [x] 运行 Alembic 0012 -> 0011 -> 0012 回滚验证。
+- [x] 运行本地 `/brokers` 路由 HTTP 冒烟。
+- [x] 小步提交。
 
 验证：
 
@@ -350,12 +350,14 @@ git diff --check
 ```text
 API pytest：通过
 API ruff：All checks passed
-API mypy：通过
+API mypy：Success: no issues found in 92 source files
 Alembic 0012 -> 0011 -> 0012：通过
-Web Vitest/lint/typecheck/build：通过
+Web Vitest：20 个测试文件、63 个测试通过
+Web lint/typecheck/build：通过，build 路由列表包含 /brokers
 /brokers：HTTP 200
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟
 git diff --check：通过
-dev server 已停止
+dev server 已停止，端口 3000 无监听进程
 ```
 
 ## 自检记录
