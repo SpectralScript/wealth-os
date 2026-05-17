@@ -610,7 +610,8 @@ M10 任务 2 已完成并提交：生产 Compose 和环境变量模板。
 M10 任务 3 已完成并提交：Caddy 生产反向代理。
 M10 任务 4 已完成并提交：备份、恢复和健康检查脚本。
 M10 任务 5 已完成并提交：Prometheus 和 Grafana 配置。
-下一步从 M10 任务 6 开始：系统状态 API 和前端状态页。
+M10 任务 6 已完成并提交：系统状态 API 和前端状态页。
+下一步从 M10 任务 7 开始：部署 workflow。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -773,6 +774,45 @@ monitoring Compose config：通过，输出包含 prometheus 和 grafana service
 promtool check config：通过。
 Grafana dashboard JSON：通过。
 git diff --check：通过。
+```
+
+2026-05-17 M10 系统状态 API 和前端状态页切片已完成：
+
+```text
+新增认证后 API：GET /api/v1/system/status。
+响应包含 service、version、environment、checked_at、database、backups、deployment。
+数据库状态通过当前 SQLAlchemy session 执行 `SELECT 1` 检查。
+备份状态暂为 unknown，提示尚未接入最近备份状态文件。
+前端新增类型、API client、SystemStatus 组件和 `/system` 页面。
+主导航新增“系统”入口。
+```
+
+验证记录：
+
+```bash
+uv run pytest tests/test_system_api.py -q
+uv run ruff check app/api/v1/system.py app/schemas/system.py tests/test_system_api.py
+uv run mypy app
+uv run pytest -q
+npm run test --workspace web -- src/features/system/system-status.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+```
+
+结果：
+
+```text
+系统 API 测试：2 passed。
+API ruff：通过。
+API mypy：83 个源文件检查通过。
+API pytest：通过。
+系统状态页测试：2 passed。
+Web Vitest：54 passed。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /system。
 ```
 
 2026-05-17 M9 订单草稿和模拟交易已完成并合入 main：

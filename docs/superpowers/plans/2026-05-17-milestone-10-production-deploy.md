@@ -705,7 +705,7 @@ git commit -m "部署：增加监控配置"
 - Create: `apps/web/src/app/(main)/system/page.tsx`
 - Modify: `apps/web/src/components/layout/main-shell.tsx`
 
-- [ ] 写失败测试：系统状态 API 需要认证并返回部署状态
+- [x] 写失败测试：系统状态 API 需要认证并返回部署状态
 
 Expected test shape in `apps/api/tests/test_system_api.py`:
 
@@ -743,7 +743,7 @@ Expected:
 FAIL because system router does not exist
 ```
 
-- [ ] 实现 system schema 和 router
+- [x] 实现 system schema 和 router
 
 Required response fields:
 
@@ -751,7 +751,7 @@ Required response fields:
 service, version, environment, checked_at, database.status, backups.status, deployment.status
 ```
 
-- [ ] 注册 router 并回跑 API 测试
+- [x] 注册 router 并回跑 API 测试
 
 Run:
 
@@ -768,7 +768,7 @@ Expected:
 tests pass，ruff pass，mypy pass
 ```
 
-- [ ] 写失败测试：前端系统状态页展示 API 结果
+- [x] 写失败测试：前端系统状态页展示 API 结果
 
 Expected test shape in `apps/web/src/features/system/system-status.test.tsx`:
 
@@ -804,7 +804,7 @@ Expected:
 FAIL because SystemStatus does not exist
 ```
 
-- [ ] 实现前端类型、client、页面和导航入口
+- [x] 实现前端类型、client、页面和导航入口
 
 Required route:
 
@@ -812,7 +812,7 @@ Required route:
 /system
 ```
 
-- [ ] 回跑前端验证并提交
+- [x] 回跑前端验证并提交
 
 Run:
 
@@ -829,6 +829,22 @@ Commit:
 ```bash
 git add apps/api/app/api/v1/system.py apps/api/app/schemas/system.py apps/api/app/main.py apps/api/tests/test_system_api.py apps/web/src/types/system.ts apps/web/src/lib/api-client.ts apps/web/src/features/system apps/web/src/app/\(main\)/system/page.tsx apps/web/src/components/layout/main-shell.tsx
 git commit -m "功能：增加系统状态页"
+```
+
+验证记录：
+
+```text
+uv run pytest tests/test_system_api.py -q -> 初始失败，/api/v1/system/status 返回 404
+npm run test --workspace web -- src/features/system/system-status.test.tsx -> 初始失败，SystemStatus 组件不存在
+uv run pytest tests/test_system_api.py -q -> 2 passed
+uv run ruff check app/api/v1/system.py app/schemas/system.py tests/test_system_api.py -> All checks passed
+uv run mypy app -> Success: no issues found in 83 source files
+uv run pytest -q -> exit 0
+npm run test --workspace web -- src/features/system/system-status.test.tsx -> 2 passed
+npm run test --workspace web -> 54 passed
+npm run lint --workspace web -> exit 0
+npm run typecheck --workspace web -> exit 0
+npm run build --workspace web -> exit 0，路由列表包含 /system
 ```
 
 ## 任务 7：部署 workflow

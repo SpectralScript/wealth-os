@@ -55,6 +55,7 @@ npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
 npm run test --workspace web -- src/features/market-data/market-data-overview.test.tsx
 npm run test --workspace web -- src/features/news/news-radar.test.tsx
 npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx
+npm run test --workspace web -- src/features/system/system-status.test.tsx
 npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
 npm run test --workspace web -- src/features/auth/session-storage.test.ts src/features/auth/session-navigation.test.ts src/components/layout/protected-route.test.tsx
 npm run build --workspace web
@@ -93,6 +94,29 @@ git diff --check
 - 备份、恢复、MinIO 同步和健康检查脚本语法检查通过。
 - 备份、恢复、MinIO 同步 dry run 输出计划执行的关键命令。
 - `git diff --check` 通过。
+
+M10 系统状态页验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_system_api.py -q
+uv run ruff check app/api/v1/system.py app/schemas/system.py tests/test_system_api.py
+uv run mypy app
+uv run pytest -q
+cd ../..
+npm run test --workspace web -- src/features/system/system-status.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+预期结果：
+
+- 系统状态 API 未登录拒绝，登录后返回 service、version、environment、checked_at、database、backups、deployment。
+- 前端 `/system` 页面展示数据库、备份和部署状态。
+- Web build 路由列表包含 `/system`。
 
 M5 新闻公告雷达收口验证：
 

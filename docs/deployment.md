@@ -163,6 +163,23 @@ Grafana provisioning 位于 `infra/grafana/provisioning/`，默认 datasource �
 - `Deployment Notes`
 - `Backup Status Notes`
 
+## 系统状态页
+
+认证后前端路由 `/system` 展示系统运行状态，数据来自：
+
+```text
+GET /api/v1/system/status
+```
+
+该接口需要访问令牌，返回：
+
+- 服务名称、版本、部署环境和检查时间。
+- 数据库连接状态。
+- 备份状态占位信息。
+- 部署状态提示。
+
+当前备份状态尚未接入备份 manifest，状态显示为 `unknown`；后续可以由部署脚本写入备份结果文件，再由系统状态 API 聚合展示。
+
 ## 安全要求
 
 - 真实券商凭据绝不能提交到 Git。
