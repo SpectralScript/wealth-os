@@ -35,7 +35,7 @@ docs/market_master_csv.md
 当前分支：
 
 ```text
-codex/milestone-11-review-polish
+main
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -69,28 +69,29 @@ main
 最近提交：
 
 ```text
+b689b01 合并：里程碑 11 复盘中心整理
+10a6148 优化：收口复盘中心成交选择
+dd8d5aa 优化：整理复盘中心交互
 2da698e 文档：记录 v0.12.0 本地标签
 b3d10b8 文档：记录 M11 合并和后续方向
-336c80e 合并：里程碑 11 复盘和收益归因
-b47cd68 文档：收口里程碑 11 复盘和收益归因
-519ce00 功能：补充单笔复盘入口
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## codex/milestone-11-review-polish
+## main...origin/main [ahead 本地提交数以 git status 为准]
 ?? .vscode/
 ```
 
 发布状态：
 
 ```text
-main 本地状态：已包含 336c80e 合并：里程碑 11 复盘和收益归因
+main 本地状态：已包含 b689b01 合并：里程碑 11 复盘中心整理
 本地版本标记：v0.10.0 指向 d83b720
 本地版本标记：v0.11.0 指向包含 M10 合并状态与版本映射规则的最新本地提交
 本地版本标记：v0.12.0 指向包含 M11 合并状态、发布文档修正和标签状态记录的 main 本地发布提交
+注意：v0.12.0 仍指向 2da698e，不包含后续 M11 polish 合并；polish 可作为后续 patch 基线处理
 版本映射规则：M0 -> v0.1.0，因此 M11 -> v0.12.0；不要把 M11 回退标记为已被 M10 使用的 v0.11.0
 远端：origin git@github.com:SpectralScript/wealth-quant.git
 推送状态：main 本地领先 origin/main；本轮未推送 main、v0.10.0、v0.11.0 或后续 v0.12.0
@@ -901,19 +902,21 @@ git diff --check：通过
 新会话接续点：
 
 ```text
-当前应停在 codex/milestone-11-review-polish。
+当前应停在 main。
 先读本文件，再读 docs/implementation_plan.md。
 M11 复盘和收益归因已完成、已本地合并到 main，并已创建本地 v0.12.0 标签。
-M11 小整理分支：codex/milestone-11-review-polish。
+M11 小整理已本地合并到 main：b689b01 合并：里程碑 11 复盘中心整理。
+M11 小整理分支：codex/milestone-11-review-polish 保留为本地分支。
 M11 小整理计划：docs/superpowers/plans/2026-05-17-milestone-11-review-polish.md。
 M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
 M11 已本地合并到 `main`：336c80e 合并：里程碑 11 复盘和收益归因。
 `v0.11.0` 本地标签已创建并指向包含 M10 合并状态与版本映射规则的最新本地提交；不要默认推送远端。
 `v0.12.0` 本地标签已创建，并指向包含 M11 合并状态、发布文档修正和标签状态记录的 main 本地发布提交；不要默认推送远端。
+`v0.12.0` 不包含后续 M11 polish 合并；如需发布 polish，可后续创建 v0.12.1。
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，M11 -> v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0、v0.12.0。
-2. M11 小整理已处理复盘中心动态日期、组合选择、成交选择和当前组合成交过滤；下一步可合并回 main。
+2. 如需发布 M11 polish，先决定是否创建 v0.12.1 标签；不要移动 v0.12.0。
 3. M12 前不接真实券商，不开放自动实盘；重点是实盘安全门、紧急停止和券商 adapter 合约。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main、v0.10.0、v0.11.0 或后续 v0.12.0；发布推送需要用户明确确认。
