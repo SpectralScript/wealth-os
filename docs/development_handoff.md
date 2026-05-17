@@ -1396,6 +1396,7 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 
 ```text
 第一切片：Broker 基础存储模型。
+提交：3e7289f 功能：增加 M12 券商基础模型。
 新增模型：BrokerConnection、BrokerCredential、BrokerSafetySwitch。
 新增迁移：apps/api/alembic/versions/20260517_0012_broker_adapter.py。
 新增测试：apps/api/tests/test_broker_models.py。

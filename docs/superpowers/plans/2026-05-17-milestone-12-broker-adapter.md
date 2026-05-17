@@ -53,7 +53,7 @@
 - [x] 实现 `BrokerConnection`、`BrokerCredential`、`BrokerSafetySwitch` 模型和关系。
 - [x] 编写 Alembic 0012 迁移，包含索引、唯一约束和 downgrade。
 - [x] 运行任务级验证。
-- [ ] 小步提交。
+- [x] 小步提交。
 
 验证：
 
@@ -88,6 +88,7 @@ API targeted ruff：All checks passed。
 API mypy：88 个源文件检查通过。
 Alembic 0012 -> 0011 -> 0012：通过。
 git diff --check：通过。
+提交：3e7289f 功能：增加 M12 券商基础模型。
 ```
 
 ## 任务 2：Adapter 合约和 Paper Adapter
