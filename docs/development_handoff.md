@@ -1415,6 +1415,12 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 新增服务：apps/api/app/services/broker_safety.py。
 新增测试：apps/api/tests/test_broker_safety.py。
 已验证：live trading 默认关闭阻断 live/production，全局 emergency stop 阻断所有提交，portfolio scope 只阻断对应组合，adapter scope 只阻断对应 broker_type/environment，max_order_amount 和 allowed_symbols 会产生 BLOCK，安全门检查写 broker.safety_check 审计日志。
+
+第四切片：订单提交接入安全门和 Paper Adapter。
+修改服务：submit_order_plan 支持 broker_type、environment、adapter 和 settings；broker_type=simulated 默认路径保持兼容。
+修改 API：订单草稿批准请求支持 broker_type 和 environment，可继续默认 simulated。
+新增测试：订单服务覆盖 paper 默认阻断、安全门通过后提交、BLOCK 审计和 idempotency adapter 幂等。
+已验证：paper 提交默认被安全门阻断，安全门通过后创建 broker_type=paper 的 submitted 订单，BLOCK 写 orders.submit_blocked 且不创建订单，重复 idempotency key 返回同一个订单且 adapter 只提交一次。
 ```
 
 本轮验证：
@@ -1438,6 +1444,30 @@ broker_models pytest：4 passed
 API targeted ruff：All checks passed
 API mypy：88 个源文件检查通过
 Alembic 0012 -> 0011 -> 0012：通过
+git diff --check：通过
+```
+
+2026-05-17 M12 订单提交接入安全门和 Paper Adapter 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_service.py -q
+uv run pytest tests/test_order_api.py -q
+uv run pytest tests/test_broker_safety.py -q
+uv run ruff check app/services/orders.py app/api/v1/orders.py app/schemas/order.py tests/test_order_service.py tests/test_order_api.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+order_service pytest：13 passed
+order_api pytest：9 passed
+broker_safety 回归 pytest：7 passed
+API targeted ruff：All checks passed
+API mypy：90 个源文件检查通过
 git diff --check：通过
 ```
 
@@ -1486,7 +1516,7 @@ git diff --check：通过
 下一步：
 
 ```text
-继续 M12 任务 4：订单提交接入安全门和 Paper Adapter，保持 M9 simulated 默认路径兼容。
+继续 M12 任务 5：Broker 状态和安全开关 API。
 不要移动 v0.12.0。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 ```

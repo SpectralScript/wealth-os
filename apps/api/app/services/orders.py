@@ -4,11 +4,14 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.models import Account, CashMovement, Order, OrderPlan, Position, Trade
-from app.orders.broker import SimulatedFillAdapter
+from app.orders.broker import BrokerAdapter, BrokerOrderRequest, SimulatedFillAdapter
+from app.orders.paper import PaperBrokerAdapter
 from app.orders.simulated import SimulatedBrokerAdapter
 from app.orders.state_machine import transition_order, transition_order_plan
 from app.services.auth import write_audit
+from app.services.broker_safety import check_broker_submit_safety
 from app.services.portfolio import get_portfolio
 from app.services.risk import execute_risk_check
 
@@ -205,6 +208,9 @@ def submit_order_plan(
     account_id: str,
     idempotency_key: str,
     broker_type: str = "simulated",
+    environment: str = "sandbox",
+    adapter: BrokerAdapter | None = None,
+    settings: Settings | None = None,
 ) -> Order:
     existing_order = db.scalar(
         select(Order).where(
@@ -219,6 +225,63 @@ def submit_order_plan(
     account = db.get(Account, account_id)
     if account is None or account.portfolio_id != order_plan.portfolio_id:
         raise ValueError("未找到组合账户。")
+    client_order_id = f"{broker_type}-{idempotency_key}"
+
+    if broker_type != "simulated":
+        decision = check_broker_submit_safety(
+            db,
+            user_id=order_plan.user_id,
+            portfolio_id=order_plan.portfolio_id,
+            broker_type=broker_type,
+            environment=environment,
+            market=order_plan.market,
+            symbol=order_plan.symbol,
+            side=order_plan.side,
+            quantity=order_plan.quantity,
+            price=order_plan.limit_price,
+            settings=settings,
+        )
+        if decision.status == "BLOCK":
+            write_audit(
+                db,
+                action="orders.submit_blocked",
+                entity_type="order_plan",
+                entity_id=order_plan.id,
+                user_id=order_plan.user_id,
+                message="订单提交被券商安全门阻断。",
+                details={
+                    "portfolio_id": order_plan.portfolio_id,
+                    "broker_type": broker_type,
+                    "environment": environment,
+                    "idempotency_key": idempotency_key,
+                    "rule_codes": decision.rule_codes,
+                    "evidence": decision.evidence,
+                },
+            )
+            db.flush()
+            raise OrderApprovalError("订单提交被券商安全门阻断。")
+
+        active_adapter = adapter or _default_broker_adapter(broker_type, environment)
+        broker_result = active_adapter.submit_order(
+            BrokerOrderRequest(
+                user_id=order_plan.user_id,
+                portfolio_id=order_plan.portfolio_id,
+                account_id=account.id,
+                order_id=order_plan.id,
+                broker_type=broker_type,
+                environment=environment,
+                client_order_id=client_order_id,
+                market=order_plan.market,
+                symbol=order_plan.symbol,
+                side=order_plan.side,
+                order_type=order_plan.order_type,
+                quantity=order_plan.quantity,
+                limit_price=order_plan.limit_price,
+                currency=account.currency,
+            )
+        )
+        if broker_result.status != "accepted":
+            raise OrderApprovalError("券商适配器未接受订单提交。")
 
     order_plan.status = transition_order_plan(order_plan.status, "submitted")
     order_plan.submitted_at = datetime.now(UTC)
@@ -228,7 +291,7 @@ def submit_order_plan(
         account=account,
         order_plan=order_plan,
         broker_type=broker_type,
-        client_order_id=f"{broker_type}-{idempotency_key}",
+        client_order_id=client_order_id,
         idempotency_key=idempotency_key,
         market=order_plan.market,
         symbol=order_plan.symbol,
@@ -248,16 +311,24 @@ def submit_order_plan(
         entity_type="order",
         entity_id=order.id,
         user_id=order.user_id,
-        message="订单已提交至模拟券商。",
+        message="订单已提交至券商适配器。",
         details={
             "order_plan_id": order_plan.id,
             "portfolio_id": order_plan.portfolio_id,
+            "broker_type": broker_type,
+            "environment": environment,
             "idempotency_key": idempotency_key,
         },
     )
     db.flush()
     db.refresh(order)
     return order
+
+
+def _default_broker_adapter(broker_type: str, environment: str) -> BrokerAdapter:
+    if broker_type == "paper":
+        return PaperBrokerAdapter(environment=environment)
+    raise OrderApprovalError("未配置可用券商适配器。")
 
 
 def simulate_fill_order(

@@ -180,13 +180,13 @@ git diff --check：通过。
 
 ## 任务 4：订单提交接入安全门和 Paper Adapter
 
-- [ ] 写失败测试：默认 `submit_order_plan(..., broker_type="paper", environment="sandbox")` 因安全门未开启返回 `OrderApprovalError`。
-- [ ] 写失败测试：安全门通过后提交 paper adapter，订单保存 `broker_type="paper"`、`client_order_id` 和 submitted 状态。
-- [ ] 写失败测试：安全门 `BLOCK` 时写 `orders.submit_blocked` 审计，且不创建订单。
-- [ ] 写失败测试：重复 idempotency key 返回同一个订单，不重复调用 adapter。
-- [ ] 修改 `submit_order_plan()` 参数，增加 `environment`、`submit_mode` 和可注入 adapter。
-- [ ] 将 M9 simulated 默认路径保持兼容，模拟成交继续走 `simulate_fill_order()`。
-- [ ] 运行订单服务和 API 回归验证。
+- [x] 写失败测试：默认 `submit_order_plan(..., broker_type="paper", environment="sandbox")` 因安全门未开启返回 `OrderApprovalError`。
+- [x] 写失败测试：安全门通过后提交 paper adapter，订单保存 `broker_type="paper"`、`client_order_id` 和 submitted 状态。
+- [x] 写失败测试：安全门 `BLOCK` 时写 `orders.submit_blocked` 审计，且不创建订单。
+- [x] 写失败测试：重复 idempotency key 返回同一个订单，不重复调用 adapter。
+- [x] 修改 `submit_order_plan()` 参数，增加 `environment` 和可注入 adapter。
+- [x] 将 M9 simulated 默认路径保持兼容，模拟成交继续走 `simulate_fill_order()`。
+- [x] 运行订单服务和 API 回归验证。
 - [ ] 小步提交。
 
 验证：
@@ -208,6 +208,18 @@ order_service/order_api pytest：通过
 API targeted ruff：All checks passed
 API mypy：通过
 git diff --check：通过
+```
+
+实际结果：
+
+```text
+按 TDD 确认 submit_order_plan 不支持 environment/adapter/settings 后实现。
+order_service pytest：13 passed。
+order_api pytest：9 passed。
+broker_safety 回归 pytest：7 passed。
+API targeted ruff：All checks passed。
+API mypy：90 个源文件检查通过。
+git diff --check：通过。
 ```
 
 ## 任务 5：Broker 状态和安全开关 API

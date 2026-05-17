@@ -24,6 +24,8 @@ class OrderPlanApproveRequest(BaseModel):
     account_id: str
     idempotency_key: str
     warn_reason: str | None = None
+    broker_type: str = "simulated"
+    environment: str = "sandbox"
 
 
 class OrderPlanRejectRequest(BaseModel):

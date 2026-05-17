@@ -159,6 +159,8 @@ def post_order_plan_approve(
             order_plan=order_plan,
             account_id=payload.account_id,
             idempotency_key=payload.idempotency_key,
+            broker_type=payload.broker_type,
+            environment=payload.environment,
         )
     except (OrderApprovalError, InvalidOrderStateTransition, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

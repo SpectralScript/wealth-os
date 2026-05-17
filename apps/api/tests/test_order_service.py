@@ -339,3 +339,111 @@ def test_submit_order_plan_reuses_existing_order_for_same_idempotency_key() -> N
 
         assert second_order.id == first_order.id
         assert len(db.scalars(select(Trade)).all()) == 0
+
+
+def test_paper_order_submit_is_blocked_when_broker_submit_is_disabled() -> None:
+    from app.orders.paper import PaperBrokerAdapter
+    from app.services.orders import OrderApprovalError, submit_order_plan
+
+    with build_session() as db:
+        _user, _portfolio, account, plan = create_approved_plan(db)
+
+        with pytest.raises(OrderApprovalError, match="安全门"):
+            submit_order_plan(
+                db,
+                order_plan=plan,
+                account_id=account.id,
+                idempotency_key="paper-disabled",
+                broker_type="paper",
+                environment="sandbox",
+                adapter=PaperBrokerAdapter(),
+            )
+
+        assert db.scalars(select(Trade)).all() == []
+        assert db.scalars(select(AuditLog).where(AuditLog.action == "orders.submit_blocked")).all()
+
+
+def test_paper_order_submit_creates_submitted_order_when_safety_passes() -> None:
+    from app.core.config import Settings
+    from app.orders.paper import PaperBrokerAdapter
+    from app.services.orders import submit_order_plan
+
+    with build_session() as db:
+        _user, _portfolio, account, plan = create_approved_plan(db)
+        adapter = PaperBrokerAdapter()
+
+        order = submit_order_plan(
+            db,
+            order_plan=plan,
+            account_id=account.id,
+            idempotency_key="paper-pass",
+            broker_type="paper",
+            environment="sandbox",
+            adapter=adapter,
+            settings=Settings(broker_live_trading_enabled=True),
+        )
+
+        assert order.broker_type == "paper"
+        assert order.client_order_id == "paper-paper-pass"
+        assert order.status == "submitted"
+        assert plan.status == "submitted"
+        assert adapter.submitted_count == 1
+
+
+def test_blocked_paper_order_submit_does_not_create_order() -> None:
+    from app.orders.paper import PaperBrokerAdapter
+    from app.services.orders import OrderApprovalError, submit_order_plan
+
+    with build_session() as db:
+        _user, _portfolio, account, plan = create_approved_plan(db)
+
+        with pytest.raises(OrderApprovalError):
+            submit_order_plan(
+                db,
+                order_plan=plan,
+                account_id=account.id,
+                idempotency_key="paper-blocked",
+                broker_type="paper",
+                environment="sandbox",
+                adapter=PaperBrokerAdapter(),
+            )
+
+        assert db.scalars(select(AuditLog).where(AuditLog.action == "orders.submit_blocked")).all()
+        from app.models import Order
+
+        assert db.scalars(select(Order)).all() == []
+
+
+def test_paper_order_submit_reuses_existing_order_without_resubmitting_adapter() -> None:
+    from app.core.config import Settings
+    from app.orders.paper import PaperBrokerAdapter
+    from app.services.orders import submit_order_plan
+
+    with build_session() as db:
+        _user, _portfolio, account, plan = create_approved_plan(db)
+        adapter = PaperBrokerAdapter()
+        settings = Settings(broker_live_trading_enabled=True)
+
+        first_order = submit_order_plan(
+            db,
+            order_plan=plan,
+            account_id=account.id,
+            idempotency_key="paper-reused",
+            broker_type="paper",
+            environment="sandbox",
+            adapter=adapter,
+            settings=settings,
+        )
+        second_order = submit_order_plan(
+            db,
+            order_plan=plan,
+            account_id=account.id,
+            idempotency_key="paper-reused",
+            broker_type="paper",
+            environment="sandbox",
+            adapter=adapter,
+            settings=settings,
+        )
+
+        assert second_order.id == first_order.id
+        assert adapter.submitted_count == 1

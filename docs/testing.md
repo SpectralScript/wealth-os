@@ -336,6 +336,38 @@ API mypy：90 个源文件检查通过。
 git diff --check：通过。
 ```
 
+M12 订单提交接入安全门和 Paper Adapter 验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_service.py -q
+uv run pytest tests/test_order_api.py -q
+uv run pytest tests/test_broker_safety.py -q
+uv run ruff check app/services/orders.py app/api/v1/orders.py app/schemas/order.py tests/test_order_service.py tests/test_order_api.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- 默认 `broker_type=paper` / `environment=sandbox` 提交因 broker submit 未启用被 `OrderApprovalError` 阻断。
+- 安全门通过后，paper adapter 接收提交，订单保存为 `broker_type=paper`、`client_order_id=paper-<idempotency_key>` 和 `submitted`。
+- 安全门 `BLOCK` 时写 `orders.submit_blocked` 审计日志，不创建订单。
+- 重复 idempotency key 返回同一个订单，不重复调用 adapter。
+- 原 M9 simulated 默认路径和 `simulate_fill_order()` 保持可用。
+
+当前结果：
+
+```text
+order_service pytest：13 passed。
+order_api pytest：9 passed。
+broker_safety 回归 pytest：7 passed。
+API targeted ruff：All checks passed。
+API mypy：90 个源文件检查通过。
+git diff --check：通过。
+```
+
 2026-05-17 M10 收口验证结果：
 
 ```text

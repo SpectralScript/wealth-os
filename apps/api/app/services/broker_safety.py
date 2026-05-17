@@ -49,7 +49,7 @@ def check_broker_submit_safety(
     }
     blockers: list[str] = []
 
-    if broker_type == "live" and not active_settings.broker_live_trading_enabled:
+    if broker_type != "simulated" and not active_settings.broker_live_trading_enabled:
         blockers.append("live_trading_disabled")
 
     emergency_stop = _find_emergency_stop(
