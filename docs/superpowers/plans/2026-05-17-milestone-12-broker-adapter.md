@@ -145,7 +145,7 @@ git diff --check：通过。
 - [x] 实现 `BrokerSafetyDecision` 和 `check_broker_submit_safety()`。
 - [x] 安全门结果写入审计日志，details 包含触发规则和订单上下文。
 - [x] 运行任务级验证。
-- [ ] 小步提交。
+- [x] 小步提交。
 
 验证：
 
@@ -175,6 +175,7 @@ broker_safety pytest：7 passed。
 API targeted ruff：All checks passed。
 API mypy：90 个源文件检查通过。
 git diff --check：通过。
+提交：7ecb4ef 功能：增加券商提交安全门。
 ```
 
 ## 任务 4：订单提交接入安全门和 Paper Adapter

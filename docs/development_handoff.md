@@ -1410,6 +1410,7 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 已验证：标准订单请求返回 broker_order_id/client_order_id/status/raw_response，同一 client_order_id 幂等返回同一结果，paper adapter 不产生真实成交，M9 模拟成交链路保持可用。
 
 第三切片：实盘安全门服务。
+提交：7ecb4ef 功能：增加券商提交安全门。
 新增配置：broker_live_trading_enabled，默认 False。
 新增服务：apps/api/app/services/broker_safety.py。
 新增测试：apps/api/tests/test_broker_safety.py。
