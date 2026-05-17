@@ -246,6 +246,7 @@ Progress note 2026-05-17:
 ```text
 Completed backend slice:
 - TuShare fixture normalizers for A-share instruments, trade calendar, daily bars, and adjustment factors.
+- TuShare fixture normalizer for `cn_a_finance_basic`.
 - TuShare daily-bar fetch skeleton with injectable transport, default HTTP POST transport, and env settings.
 - AKShare supplemental daily-bar normalizer with explicit fallback lineage flag.
 - AKShare daily-bar fetch skeleton with injectable client and optional runtime `akshare` import.
@@ -253,11 +254,10 @@ Completed backend slice:
 - DataJob daily-bar executor that writes `data_jobs`, `daily_bars`, `data_lineage_events`, and `data_quality_issues`.
 - API `POST /api/v1/data/jobs/run` can synchronously execute `cn_a_daily_bars` with `execute_now=true`.
 - CLI `app.cli.datahub_daily_bars` can run fixture-backed or TuShare-backed A-share daily-bar jobs.
+- Market data models and migration for `adjustment_factors` and `finance_basic`.
 - Targeted tests and fixtures for the above.
 
 Remaining before V1-M2 is complete:
-- cn_a_finance_basic parsing.
-- Market/market_data model extensions if persisted adjustment factors or provider freshness require schema changes.
 - Stock profile and watchlist freshness/quality UI.
 ```
 

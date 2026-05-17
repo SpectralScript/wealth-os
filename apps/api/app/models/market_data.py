@@ -92,6 +92,65 @@ class DailyBarRecord(Base):
     source_job: Mapped[IngestionJob | None] = relationship(back_populates="daily_bars")
 
 
+class AdjustmentFactorRecord(Base):
+    __tablename__ = "adjustment_factors"
+    __table_args__ = (
+        UniqueConstraint(
+            "market",
+            "symbol",
+            "trade_date",
+            name="uq_adjustment_factors_identity",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    provider_id: Mapped[str] = mapped_column(
+        ForeignKey("data_providers.id"),
+        index=True,
+        nullable=False,
+    )
+    market: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    trade_date: Mapped[date] = mapped_column(Date, index=True, nullable=False)
+    adj_factor: Mapped[Decimal] = mapped_column(Numeric(18, 8), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    provider: Mapped[DataProviderRecord] = relationship()
+
+
+class FinanceBasicRecord(Base):
+    __tablename__ = "finance_basic"
+    __table_args__ = (
+        UniqueConstraint(
+            "market",
+            "symbol",
+            "period_end",
+            name="uq_finance_basic_identity",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    provider_id: Mapped[str] = mapped_column(
+        ForeignKey("data_providers.id"),
+        index=True,
+        nullable=False,
+    )
+    market: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, index=True, nullable=False)
+    announcement_date: Mapped[date | None] = mapped_column(Date, index=True)
+    eps: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    bps: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    roe: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    roa: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    gross_profit_margin: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    net_profit_margin: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    debt_to_assets: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    provider: Mapped[DataProviderRecord] = relationship()
+
+
 class DataQualityResult(Base):
     __tablename__ = "data_quality_results"
 

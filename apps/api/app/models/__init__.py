@@ -16,9 +16,11 @@ from app.models.market import (
     MarketSession,
 )
 from app.models.market_data import (
+    AdjustmentFactorRecord,
     DailyBarRecord,
     DataProviderRecord,
     DataQualityResult,
+    FinanceBasicRecord,
     IngestionJob,
 )
 from app.models.news import NewsArticle, NewsInstrumentLink, NewsSource, SourceDocument
@@ -52,6 +54,7 @@ from app.models.watchlist import Watchlist, WatchlistItem
 __all__ = [
     "AuditLog",
     "Account",
+    "AdjustmentFactorRecord",
     "BacktestEquityPoint",
     "BacktestReport",
     "BacktestRun",
@@ -71,6 +74,7 @@ __all__ = [
     "DrawdownReview",
     "Exchange",
     "FactorDefinition",
+    "FinanceBasicRecord",
     "IngestionJob",
     "Instrument",
     "LoginSession",

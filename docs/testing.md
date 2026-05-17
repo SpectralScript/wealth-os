@@ -59,6 +59,7 @@ uv run --project apps/api pytest apps/api/tests/test_auth.py -q
 uv run --project apps/api pytest apps/api/tests/test_market_master_data.py -q
 uv run --project apps/api pytest apps/api/tests/test_market_data_import.py -q
 uv run --project apps/api pytest apps/api/tests/test_datahub_models.py apps/api/tests/test_datahub_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_market_data_models_v1.py -q
 uv run --project apps/api pytest apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py -q
 uv run --project apps/api pytest apps/api/tests/test_watchlist_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_news_api.py -q

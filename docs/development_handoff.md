@@ -114,6 +114,7 @@ V1-M1 当前新增能力：
 V1-M2 当前进展：
 
 - 已新增 TuShare fixture normalizer：A 股证券、交易日历、日 K、复权因子。
+- 已新增 TuShare `cn_a_finance_basic` fixture normalizer。
 - 已新增 TuShare 日 K fetch 骨架：支持 env token/base URL、可注入 transport 和默认 HTTP POST transport。
 - 已新增 AKShare supplemental 日 K normalizer，并在 lineage 中标记 fallback 策略。
 - 已新增 AKShare 日 K fetch 骨架：支持注入 client，运行环境安装 `akshare` 时可动态加载。
@@ -121,8 +122,9 @@ V1-M2 当前进展：
 - 已新增 DataJob 日 K 执行器：调用 provider fetch、upsert `daily_bars`、写 `data_jobs`、`data_lineage_events` 和 `data_quality_issues`。
 - 已接入 `POST /api/v1/data/jobs/run` 的 `execute_now=true` 日 K同步路径，目前仅支持 `dataset=cn_a_daily_bars` 和 `provider_code=tushare`。
 - 已新增 `app.cli.datahub_daily_bars`，支持 fixture-backed 本地验证和 TuShare-backed 同步。
+- 已新增 `adjustment_factors` 和 `finance_basic` 表，以及 Alembic 迁移 `20260517_0014`。
 - 已新增 provider、质量规则和 DataJob 执行器 fixture 测试。
-- 尚未完成 `cn_a_finance_basic`、复权因子持久化模型、前端股票画像/自选股 freshness 展示。
+- 尚未完成前端股票画像/自选股 freshness 和 quality 展示。
 
 ## 关键安全边界
 
@@ -167,17 +169,21 @@ git diff --check：passed
 最近一次 V1-M2 后端切片验证：
 
 ```bash
-uv run --project apps/api pytest apps/api/tests/test_market_data_provider.py apps/api/tests/test_market_data_import.py apps/api/tests/test_datahub_api.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py -q
+uv run --project apps/api pytest apps/api/tests/test_market_data_models_v1.py apps/api/tests/test_market_data_provider.py apps/api/tests/test_market_data_import.py apps/api/tests/test_datahub_api.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py -q
 uv run --project apps/api ruff check .
 cd apps/api && uv run mypy app
+cd apps/api && DATABASE_URL=sqlite:////private/tmp/wealth_quant_v1m2_alembic.sqlite uv run alembic upgrade head
+cd apps/api && DATABASE_URL=sqlite:////private/tmp/wealth_quant_v1m2_alembic.sqlite uv run alembic downgrade 20260517_0013
+cd apps/api && DATABASE_URL=sqlite:////private/tmp/wealth_quant_v1m2_alembic.sqlite uv run alembic upgrade head
 ```
 
 结果：
 
 ```text
-API targeted pytest：30 passed
+API targeted pytest：33 passed
 API ruff：All checks passed
 API mypy：106 source files passed
+Alembic：0013 -> 0014 -> 0013 -> 0014 passed
 ```
 
 如需验证迁移：
@@ -226,6 +232,7 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - `apps/api/app/datahub/providers/tushare_provider.py`：V1-M2 TuShare fixture normalizer。
 - `apps/api/app/datahub/providers/akshare_provider.py`：V1-M2 AKShare supplemental fixture normalizer。
 - `apps/api/app/datahub/validators/daily_bars.py`：V1-M2 日 K 质量规则。
+- `apps/api/app/models/market_data.py`：日 K、复权因子和基础财务模型。
 - `apps/api/app/core/config.py`：环境配置。
 - `apps/api/app/models/datahub.py`：V1 DataHub 健康、任务、质量问题和血缘模型。
 - `apps/api/app/schemas/order.py`：订单请求/响应契约。
@@ -259,5 +266,5 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 
 1. 从 `codex/v1-m1-datahub` 继续，或先 push 该分支做远端备份。
 2. 如准备合入主线，先按 `docs/testing.md` 跑完整验证，再决定 merge。
-3. 下一段开发继续推进 `V1-M2 A 股真实行情`：`cn_a_finance_basic`、复权因子持久化、股票画像和自选股 freshness/quality 展示。
+3. 下一段开发继续推进 `V1-M2 A 股真实行情`：股票画像和自选股 freshness/quality 展示。
 4. V1-M2 开发入口见 `docs/superpowers/plans/2026-05-17-v1-productization.md` 的 `Milestone V1-M2`。

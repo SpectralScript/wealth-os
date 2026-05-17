@@ -46,6 +46,25 @@ def test_tushare_provider_normalizes_instruments_calendar_bars_and_adj_factors()
     assert factors[0].lineage["dataset"] == "cn_a_adj_factors"
 
 
+def test_tushare_provider_normalizes_finance_basic() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    provider = TushareProvider(token="test-token")
+
+    records = provider.normalize_finance_basic(load_payload("finance_basic.json"))
+
+    assert records[0].market == "CN_A"
+    assert records[0].symbol == "600000.SH"
+    assert records[0].period_end == date(2026, 3, 31)
+    assert records[0].announcement_date == date(2026, 4, 30)
+    assert records[0].eps == Decimal("0.42")
+    assert records[0].bps == Decimal("12.34")
+    assert records[0].roe == Decimal("3.21")
+    assert records[0].gross_profit_margin == Decimal("35.10")
+    assert records[0].debt_to_assets == Decimal("64.50")
+    assert records[0].lineage["dataset"] == "cn_a_finance_basic"
+
+
 def test_tushare_provider_reports_missing_token_as_degraded_health() -> None:
     from app.datahub.providers.tushare_provider import TushareProvider
 

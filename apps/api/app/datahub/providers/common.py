@@ -61,6 +61,22 @@ class NormalizedAdjustmentFactor:
     lineage: dict[str, object] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class NormalizedFinanceBasic:
+    market: str
+    symbol: str
+    period_end: date
+    announcement_date: date | None
+    eps: Decimal | None
+    bps: Decimal | None
+    roe: Decimal | None
+    roa: Decimal | None
+    gross_profit_margin: Decimal | None
+    net_profit_margin: Decimal | None
+    debt_to_assets: Decimal | None
+    lineage: dict[str, object] = field(default_factory=dict)
+
+
 def utc_now() -> datetime:
     return datetime.now(UTC)
 
@@ -80,6 +96,15 @@ def format_compact_date(value: date) -> str:
 
 def decimal_from(value: object) -> Decimal:
     return Decimal(str(value).strip())
+
+
+def optional_decimal_from(value: object) -> Decimal | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    return Decimal(text)
 
 
 def normalize_cn_a_symbol(raw_symbol: str, *, exchange_hint: str | None = None) -> str:

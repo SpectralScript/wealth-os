@@ -12,12 +12,14 @@ from app.core.config import Settings
 from app.datahub.providers.common import (
     NormalizedAdjustmentFactor,
     NormalizedDailyBar,
+    NormalizedFinanceBasic,
     NormalizedInstrument,
     NormalizedTradeCalendar,
     ProviderHealth,
     decimal_from,
     format_compact_date,
     normalize_cn_a_symbol,
+    optional_decimal_from,
     parse_compact_date,
     symbol_exchange,
     utc_now,
@@ -222,6 +224,34 @@ class TushareProvider:
                     lineage={
                         "provider": self.provider_code,
                         "dataset": "cn_a_adj_factors",
+                        "source_symbol": row["ts_code"],
+                    },
+                )
+            )
+        return records
+
+    def normalize_finance_basic(self, payload: dict[str, object]) -> list[NormalizedFinanceBasic]:
+        records = []
+        for row in iter_tushare_rows(payload):
+            period_end = parse_compact_date(row["end_date"])
+            if period_end is None:
+                continue
+            records.append(
+                NormalizedFinanceBasic(
+                    market="CN_A",
+                    symbol=normalize_cn_a_symbol(str(row["ts_code"])),
+                    period_end=period_end,
+                    announcement_date=parse_compact_date(row.get("ann_date")),
+                    eps=optional_decimal_from(row.get("eps")),
+                    bps=optional_decimal_from(row.get("bps")),
+                    roe=optional_decimal_from(row.get("roe")),
+                    roa=optional_decimal_from(row.get("roa")),
+                    gross_profit_margin=optional_decimal_from(row.get("grossprofit_margin")),
+                    net_profit_margin=optional_decimal_from(row.get("netprofit_margin")),
+                    debt_to_assets=optional_decimal_from(row.get("debt_to_assets")),
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_finance_basic",
                         "source_symbol": row["ts_code"],
                     },
                 )
