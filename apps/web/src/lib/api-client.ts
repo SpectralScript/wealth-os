@@ -47,6 +47,8 @@ import type {
   MonthlyReviewGenerate,
   MonthlyReviewRead,
   PerformanceDailyRead,
+  TradeReviewCreate,
+  TradeReviewRead,
 } from "@/types/review";
 import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
 import type { SystemStatusResponse } from "@/types/system";
@@ -725,6 +727,31 @@ export function createDailyReview(
   payload: DailyReviewCreate,
 ): Promise<DailyReviewRead> {
   return postJson<DailyReviewRead, DailyReviewCreate>("/api/v1/reviews/daily", payload, accessToken);
+}
+
+export function fetchTradeReviews(
+  accessToken: string | null | undefined,
+  filters?: { tradeId?: string; limit?: number; offset?: number },
+): Promise<TradeReviewRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.tradeId) {
+    params.set("trade_id", filters.tradeId);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<TradeReviewRead[]>(`/api/v1/reviews/trades${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function createTradeReview(
+  accessToken: string,
+  payload: TradeReviewCreate,
+): Promise<TradeReviewRead> {
+  return postJson<TradeReviewRead, TradeReviewCreate>("/api/v1/reviews/trades", payload, accessToken);
 }
 
 export function fetchPerformanceDaily(

@@ -5,14 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
+  createTradeReview,
   createDailyReview,
   fetchDailyReviews,
   fetchPerformanceDaily,
   fetchPortfolios,
+  fetchTradeReviews,
   generateMonthlyReview,
 } from "@/lib/api-client";
 import type { PortfolioRead } from "@/types/portfolio";
-import type { DailyReviewRead, PerformanceDailyRead } from "@/types/review";
+import type { DailyReviewRead, PerformanceDailyRead, TradeReviewRead } from "@/types/review";
 
 type ReviewCenterProps = {
   accessToken: string | null;
@@ -35,6 +37,14 @@ const initialForm = {
   actionItems: "",
 };
 
+const initialTradeForm = {
+  tradeId: "",
+  thesis: "",
+  executionNotes: "",
+  outcome: "win",
+  lessons: "",
+};
+
 function formatPercent(value: string) {
   return `${(Number(value) * 100).toFixed(2)}%`;
 }
@@ -53,8 +63,10 @@ export function ReviewCenter({
 }: ReviewCenterProps) {
   const [portfolios, setPortfolios] = useState<PortfolioRead[]>([]);
   const [dailyReviews, setDailyReviews] = useState<DailyReviewRead[]>(initialDailyReviews);
+  const [tradeReviews, setTradeReviews] = useState<TradeReviewRead[]>([]);
   const [performanceItems, setPerformanceItems] = useState<PerformanceDailyRead[]>(initialPerformance);
   const [form, setForm] = useState(initialForm);
+  const [tradeForm, setTradeForm] = useState(initialTradeForm);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [actionError, setActionError] = useState<string | null>(null);
   const [monthlyMessage, setMonthlyMessage] = useState<string | null>(null);
@@ -78,7 +90,7 @@ export function ReviewCenter({
       try {
         const nextPortfolios = await fetchPortfolios(accessToken);
         const portfolioId = nextPortfolios[0]?.id;
-        const [nextReviews, nextPerformance] = portfolioId
+        const [nextReviews, nextPerformance, nextTradeReviews] = portfolioId
           ? await Promise.all([
               fetchDailyReviews(accessToken, { portfolioId, limit: 20 }),
               fetchPerformanceDaily(accessToken, {
@@ -86,14 +98,16 @@ export function ReviewCenter({
                 attributionType: "total",
                 limit: 20,
               }),
+              fetchTradeReviews(accessToken, { limit: 10 }),
             ])
-          : [[], []];
+          : [[], [], []];
         if (!mounted) {
           return;
         }
         setPortfolios(nextPortfolios);
         setDailyReviews(nextReviews);
         setPerformanceItems(nextPerformance);
+        setTradeReviews(nextTradeReviews);
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
@@ -133,6 +147,30 @@ export function ReviewCenter({
       ].sort((left, right) => right.review_date.localeCompare(left.review_date)));
     } catch (error: unknown) {
       setActionError(error instanceof Error ? error.message : "每日复盘保存失败。");
+    }
+  }
+
+  async function handleSaveTradeReview() {
+    if (!accessToken || !tradeForm.tradeId.trim()) {
+      return;
+    }
+    setActionError(null);
+    try {
+      const review = await createTradeReview(accessToken, {
+        trade_id: tradeForm.tradeId.trim(),
+        review_date: today,
+        thesis: tradeForm.thesis || null,
+        execution_notes: tradeForm.executionNotes || null,
+        outcome: tradeForm.outcome,
+        lessons: splitLines(tradeForm.lessons),
+      });
+      setTradeReviews((current) => [
+        review,
+        ...current.filter((item) => item.id !== review.id),
+      ].sort((left, right) => right.review_date.localeCompare(left.review_date)));
+      setTradeForm(initialTradeForm);
+    } catch (error: unknown) {
+      setActionError(error instanceof Error ? error.message : "单笔复盘保存失败。");
     }
   }
 
@@ -289,6 +327,102 @@ export function ReviewCenter({
           )}
         </Card>
       </div>
+
+      <Card className="p-5">
+        <h2 className="text-base font-semibold text-foreground">单笔复盘</h2>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <label>
+            <span className="text-sm font-medium text-foreground">成交 ID</span>
+            <input
+              className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              onChange={(event) => setTradeForm((current) => ({
+                ...current,
+                tradeId: event.target.value,
+              }))}
+              value={tradeForm.tradeId}
+            />
+          </label>
+          <label>
+            <span className="text-sm font-medium text-foreground">交易结论</span>
+            <select
+              className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              onChange={(event) => setTradeForm((current) => ({
+                ...current,
+                outcome: event.target.value,
+              }))}
+              value={tradeForm.outcome}
+            >
+              <option value="win">盈利</option>
+              <option value="loss">亏损</option>
+              <option value="flat">持平</option>
+              <option value="process_error">流程错误</option>
+            </select>
+          </label>
+          <label className="lg:col-span-2">
+            <span className="text-sm font-medium text-foreground">交易逻辑</span>
+            <textarea
+              className="mt-2 min-h-20 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              onChange={(event) => setTradeForm((current) => ({
+                ...current,
+                thesis: event.target.value,
+              }))}
+              value={tradeForm.thesis}
+            />
+          </label>
+          <label className="lg:col-span-2">
+            <span className="text-sm font-medium text-foreground">执行复盘</span>
+            <textarea
+              className="mt-2 min-h-20 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              onChange={(event) => setTradeForm((current) => ({
+                ...current,
+                executionNotes: event.target.value,
+              }))}
+              value={tradeForm.executionNotes}
+            />
+          </label>
+          <label className="lg:col-span-2">
+            <span className="text-sm font-medium text-foreground">经验教训</span>
+            <input
+              className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              onChange={(event) => setTradeForm((current) => ({
+                ...current,
+                lessons: event.target.value,
+              }))}
+              placeholder="用逗号或换行分隔"
+              value={tradeForm.lessons}
+            />
+          </label>
+        </div>
+        <div className="mt-4">
+          <Button disabled={!tradeForm.tradeId.trim()} onClick={handleSaveTradeReview} type="button">
+            保存单笔复盘
+          </Button>
+        </div>
+        {tradeReviews.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">暂无单笔复盘。</p>
+        ) : (
+          <div className="mt-4 divide-y divide-border">
+            {tradeReviews.map((review) => (
+              <article className="py-4 first:pt-0 last:pb-0" key={review.id}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-sm font-semibold text-foreground">{review.trade_id}</h3>
+                  <span className="text-xs text-muted-foreground">
+                    {review.review_date} / {review.outcome}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  {review.execution_notes || review.thesis || "未填写复盘。"}
+                </p>
+                {review.lessons.length > 0 ? (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    教训：{review.lessons.join("、")}
+                  </p>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        )}
+      </Card>
 
       <Card className="p-5">
         <h2 className="text-base font-semibold text-foreground">历史复盘</h2>

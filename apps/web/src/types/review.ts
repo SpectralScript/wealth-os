@@ -22,6 +22,29 @@ export type DailyReviewRead = {
   updated_at: string;
 };
 
+export type TradeReviewCreate = {
+  trade_id: string;
+  review_date: string;
+  thesis?: string | null;
+  execution_notes?: string | null;
+  outcome: string;
+  lessons?: string[] | null;
+};
+
+export type TradeReviewRead = {
+  id: string;
+  user_id: string;
+  portfolio_id: string;
+  trade_id: string;
+  review_date: string;
+  thesis: string | null;
+  execution_notes: string | null;
+  outcome: string;
+  lessons: string[];
+  created_at: string;
+  updated_at: string;
+};
+
 export type PerformanceDailyRead = {
   id: string;
   portfolio_id: string;

@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   createDailyReview: vi.fn(),
+  createTradeReview: vi.fn(),
   fetchDailyReviews: vi.fn(),
   fetchPerformanceDaily: vi.fn(),
   fetchPortfolios: vi.fn(),
+  fetchTradeReviews: vi.fn(),
   generateMonthlyReview: vi.fn(),
 }));
 
@@ -54,13 +56,29 @@ const performance = {
   created_at: "2026-05-17T18:10:00Z",
 };
 
+const tradeReview = {
+  id: "trade-review-1",
+  user_id: "user-1",
+  portfolio_id: "portfolio-1",
+  trade_id: "trade-1",
+  review_date: "2026-05-17",
+  thesis: "突破后回踩买入。",
+  execution_notes: "止损太慢。",
+  outcome: "loss",
+  lessons: ["缩短止损确认时间"],
+  created_at: "2026-05-17T18:30:00Z",
+  updated_at: "2026-05-17T18:30:00Z",
+};
+
 describe("复盘中心", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio]);
     apiMocks.fetchDailyReviews.mockResolvedValue([]);
     apiMocks.fetchPerformanceDaily.mockResolvedValue([]);
+    apiMocks.fetchTradeReviews.mockResolvedValue([]);
     apiMocks.createDailyReview.mockResolvedValue(dailyReview);
+    apiMocks.createTradeReview.mockResolvedValue(tradeReview);
     apiMocks.generateMonthlyReview.mockResolvedValue({
       id: "monthly-1",
       user_id: "user-1",
@@ -122,6 +140,46 @@ describe("复盘中心", () => {
     await waitFor(() => {
       expect(screen.getAllByText("严格执行仓位纪律。").length).toBeGreaterThan(0);
     });
+  });
+
+  it("可以提交单笔复盘表单", async () => {
+    render(<ReviewCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchTradeReviews).toHaveBeenCalledWith("access-token", {
+        limit: 10,
+      });
+    });
+
+    fireEvent.change(screen.getByLabelText("成交 ID"), {
+      target: { value: "trade-1" },
+    });
+    fireEvent.change(screen.getByLabelText("交易结论"), {
+      target: { value: "loss" },
+    });
+    fireEvent.change(screen.getByLabelText("交易逻辑"), {
+      target: { value: "突破后回踩买入。" },
+    });
+    fireEvent.change(screen.getByLabelText("执行复盘"), {
+      target: { value: "止损太慢。" },
+    });
+    fireEvent.change(screen.getByLabelText("经验教训"), {
+      target: { value: "缩短止损确认时间" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存单笔复盘" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createTradeReview).toHaveBeenCalledWith("access-token", {
+        trade_id: "trade-1",
+        review_date: "2026-05-17",
+        thesis: "突破后回踩买入。",
+        execution_notes: "止损太慢。",
+        outcome: "loss",
+        lessons: ["缩短止损确认时间"],
+      });
+    });
+
+    expect(await screen.findByText("止损太慢。")).toBeTruthy();
   });
 
   it("展示收益归因摘要并生成月报", async () => {
