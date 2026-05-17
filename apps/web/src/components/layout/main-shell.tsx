@@ -1,26 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/session-context";
+import { cn } from "@/lib/utils";
 
 const primaryNavItems = [
-  { href: "/dashboard", label: "首页" },
-  { href: "/research", label: "研究" },
-  { href: "/trading", label: "交易" },
-  { href: "/reviews", label: "复盘" },
-  { href: "/data", label: "数据" },
-  { href: "/settings", label: "设置" },
+  { href: "/dashboard", label: "首页", paths: ["/dashboard"] },
+  {
+    href: "/research",
+    label: "研究",
+    paths: ["/research", "/markets", "/instruments", "/watchlists", "/news", "/strategies", "/backtests"],
+  },
+  { href: "/trading", label: "交易", paths: ["/trading", "/portfolio", "/orders", "/risk"] },
+  { href: "/reviews", label: "复盘", paths: ["/reviews", "/performance"] },
+  { href: "/data", label: "数据", paths: ["/data", "/market-data"] },
+  { href: "/settings", label: "设置", paths: ["/settings", "/brokers", "/system"] },
 ];
 
 type MainShellProps = {
   children: React.ReactNode;
 };
 
+function isNavItemActive(pathname: string, paths: string[]) {
+  return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
 export function MainShell({ children }: MainShellProps) {
+  const pathname = usePathname();
   const router = useRouter();
   const { signOut, user } = useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -46,15 +56,23 @@ export function MainShell({ children }: MainShellProps) {
           </Link>
           <nav className="flex flex-wrap items-center gap-2" aria-label="主导航">
             <div aria-label="一级导航" className="flex flex-wrap items-center gap-1">
-              {primaryNavItems.map((item) => (
-                <Link
-                  className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                  href={item.href}
-                  key={item.href}
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {primaryNavItems.map((item) => {
+                const isActive = isNavItemActive(pathname, item.paths);
+                return (
+                  <Link
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "rounded-md border border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                      isActive &&
+                        "border-primary/20 bg-primary/10 text-primary shadow-sm hover:bg-primary/10 hover:text-primary",
+                    )}
+                    href={item.href}
+                    key={item.href}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </div>
           </nav>
           <div className="flex flex-wrap items-center gap-3">
