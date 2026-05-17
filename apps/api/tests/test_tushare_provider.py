@@ -92,23 +92,19 @@ def test_tushare_provider_supports_cn_a_daily_bar_contract() -> None:
     }
 
 
-def test_tushare_provider_fetches_daily_bars_through_injected_transport() -> None:
+def test_tushare_provider_fetches_daily_bars_through_tushare_sdk_client() -> None:
     from app.datahub.providers.tushare_provider import TushareProvider
 
-    captured_requests: list[tuple[str, dict[str, object]]] = []
+    captured_queries: list[tuple[str, dict[str, object]]] = []
 
-    async def fake_transport(url: str, body: dict[str, object]) -> dict[str, object]:
-        captured_requests.append((url, body))
-        return {
-            "code": 0,
-            "msg": "",
-            "data": load_payload("daily.json"),
-        }
+    class FakeProClient:
+        def query(self, api_name: str, **params: object) -> dict[str, object]:
+            captured_queries.append((api_name, params))
+            return load_payload("daily.json")
 
     provider = TushareProvider(
         token="secret-token",
-        base_url="https://api.tushare.pro",
-        transport=fake_transport,
+        pro_client=FakeProClient(),
     )
 
     bars = asyncio.run(
@@ -119,44 +115,77 @@ def test_tushare_provider_fetches_daily_bars_through_injected_transport() -> Non
         )
     )
 
-    assert [request[0] for request in captured_requests] == ["https://api.tushare.pro"]
-    assert captured_requests[0][1] == {
-        "api_name": "daily",
-        "token": "secret-token",
-        "params": {
-            "ts_code": "600000.SH",
-            "start_date": "20260514",
-            "end_date": "20260515",
-        },
-        "fields": "ts_code,trade_date,open,high,low,close,vol,amount",
-    }
+    assert captured_queries == [
+        (
+            "daily",
+            {
+                "fields": "ts_code,trade_date,open,high,low,close,vol,amount",
+                "ts_code": "600000.SH",
+                "start_date": "20260514",
+                "end_date": "20260515",
+            },
+        )
+    ]
     assert bars[0].symbol == "600000.SH"
-    assert bars[0].lineage["fetch_url"] == "https://api.tushare.pro"
+    assert bars[0].lineage["sdk"] == "tushare"
 
 
-def test_tushare_provider_fetches_ashare_master_datasets_through_injected_transport() -> None:
+def test_tushare_provider_accepts_tushare_sdk_dataframe_payload() -> None:
+    import pandas as pd
+
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    class FakeProClient:
+        def query(self, api_name: str, **params: object) -> object:
+            assert api_name == "daily"
+            return pd.DataFrame(
+                [
+                    {
+                        "ts_code": "600000.SH",
+                        "trade_date": "20260514",
+                        "open": 10.1,
+                        "high": 10.8,
+                        "low": 9.9,
+                        "close": 10.5,
+                        "vol": 1200000,
+                        "amount": 12345678.9,
+                    }
+                ]
+            )
+
+    provider = TushareProvider(token="secret-token", pro_client=FakeProClient())
+
+    bars = asyncio.run(
+        provider.fetch_daily_bars(
+            symbols=["600000.SH"],
+            start=date(2026, 5, 14),
+            end=date(2026, 5, 15),
+        )
+    )
+
+    assert bars[0].symbol == "600000.SH"
+    assert bars[0].close == Decimal("10.5")
+
+
+def test_tushare_provider_fetches_ashare_master_datasets_through_tushare_sdk_client() -> None:
     from app.datahub.providers.tushare_provider import TushareProvider
 
     captured_api_names: list[str] = []
 
-    async def fake_transport(url: str, body: dict[str, object]) -> dict[str, object]:
-        captured_api_names.append(str(body["api_name"]))
-        payload_by_api = {
-            "stock_basic": load_payload("stock_basic.json"),
-            "trade_cal": load_payload("trade_cal.json"),
-            "adj_factor": load_payload("adj_factor.json"),
-            "fina_indicator": load_payload("finance_basic.json"),
-        }
-        return {
-            "code": 0,
-            "msg": "",
-            "data": payload_by_api[str(body["api_name"])],
-        }
+    class FakeProClient:
+        def query(self, api_name: str, **params: object) -> dict[str, object]:
+            captured_api_names.append(api_name)
+            payload_by_api = {
+                "stock_basic": load_payload("stock_basic.json"),
+                "trade_cal": load_payload("trade_cal.json"),
+                "adj_factor": load_payload("adj_factor.json"),
+                "fina_indicator": load_payload("finance_basic.json"),
+            }
+            return payload_by_api[api_name]
 
     provider = TushareProvider(
         token="secret-token",
-        base_url="https://api.tushare.pro",
-        transport=fake_transport,
+        pro_client=FakeProClient(),
     )
 
     instruments = asyncio.run(provider.fetch_instruments())
@@ -174,7 +203,7 @@ def test_tushare_provider_fetches_ashare_master_datasets_through_injected_transp
 
     assert captured_api_names == ["stock_basic", "trade_cal", "adj_factor", "fina_indicator"]
     assert instruments[0].symbol == "600000.SH"
-    assert instruments[0].lineage["fetch_url"] == "https://api.tushare.pro"
+    assert instruments[0].lineage["sdk"] == "tushare"
     assert calendars[0].trade_date == date(2026, 5, 14)
     assert factors[0].adj_factor == Decimal("1.2345")
     assert finance[0].eps == Decimal("0.42")

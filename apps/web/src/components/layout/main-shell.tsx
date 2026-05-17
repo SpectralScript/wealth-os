@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/session-context";
@@ -53,6 +53,24 @@ export function MainShell({ children }: MainShellProps) {
   const router = useRouter();
   const { signOut, user } = useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [openSecondaryGroup, setOpenSecondaryGroup] = useState<string | null>(null);
+  const secondaryNavRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function handleOutsidePointerDown(event: MouseEvent) {
+      if (!secondaryNavRef.current || !(event.target instanceof Node)) {
+        return;
+      }
+      if (!secondaryNavRef.current.contains(event.target)) {
+        setOpenSecondaryGroup(null);
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsidePointerDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsidePointerDown);
+    };
+  }, []);
 
   async function handleLogout() {
     setIsSigningOut(true);
@@ -85,10 +103,16 @@ export function MainShell({ children }: MainShellProps) {
                 </Link>
               ))}
             </div>
-            <div aria-label="二级导航" className="flex flex-wrap items-center gap-1">
+            <div aria-label="二级导航" className="flex flex-wrap items-center gap-1" ref={secondaryNavRef}>
               {secondaryNavGroups.map((group) => (
-                <details className="group relative" key={group.label}>
-                  <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <details className="group relative" key={group.label} open={openSecondaryGroup === group.label}>
+                  <summary
+                    className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setOpenSecondaryGroup((current) => (current === group.label ? null : group.label));
+                    }}
+                  >
                     {group.label}
                     <span className="text-xs text-muted-foreground transition group-open:rotate-180" aria-hidden="true">
                       ▾
@@ -100,6 +124,7 @@ export function MainShell({ children }: MainShellProps) {
                         className="block rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                         href={item.href}
                         key={item.href}
+                        onClick={() => setOpenSecondaryGroup(null)}
                       >
                         {item.label}
                       </Link>

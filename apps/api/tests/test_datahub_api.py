@@ -175,7 +175,10 @@ def test_provider_catalog_includes_domestic_and_global_sources() -> None:
         "fred",
     }.issubset(codes)
     tushare = next(provider for provider in payload["providers"] if provider["code"] == "tushare")
-    assert "api_token_env" in {field["key"] for field in tushare["config_schema"]}
+    tushare_config_keys = {field["key"] for field in tushare["config_schema"]}
+    assert "api_token_env" in tushare_config_keys
+    assert "python_package" in tushare_config_keys
+    assert "base_url" not in tushare_config_keys
     assert "cn_a_daily_bars" in tushare["supported_datasets"]
     daily_bars = next(
         dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
@@ -196,7 +199,7 @@ def test_configure_provider_and_choose_multiple_sources_for_dataset() -> None:
                 "is_active": True,
                 "config": {
                     "api_token_env": "TUSHARE_TOKEN",
-                    "base_url": "https://api.tushare.pro",
+                    "python_package": "tushare",
                     "timeout_seconds": 30,
                     "markets": ["CN_A", "HK"],
                 },

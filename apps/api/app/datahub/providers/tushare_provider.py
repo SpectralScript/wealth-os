@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import asyncio
-import json
-from collections.abc import Awaitable, Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from datetime import date
-from typing import Any
-from urllib import request
+from typing import Any, Protocol, cast
 
 from app.core.config import Settings
 from app.datahub.providers.common import (
@@ -25,7 +23,9 @@ from app.datahub.providers.common import (
     utc_now,
 )
 
-TushareTransport = Callable[[str, dict[str, object]], Awaitable[dict[str, object]]]
+
+class TushareProClient(Protocol):
+    def query(self, api_name: str, **params: object) -> object: ...
 
 
 class TushareProvider:
@@ -44,11 +44,11 @@ class TushareProvider:
         *,
         token: str | None,
         base_url: str = "https://api.tushare.pro",
-        transport: TushareTransport | None = None,
+        pro_client: TushareProClient | None = None,
     ) -> None:
         self.token = token
         self.base_url = base_url
-        self.transport = transport or default_tushare_transport
+        self.pro_client = pro_client
 
     @classmethod
     def from_settings(cls, settings: Settings) -> TushareProvider:
@@ -81,21 +81,25 @@ class TushareProvider:
         if not self.token:
             raise ValueError("TuShare token is not configured.")
 
-        body: dict[str, object] = {
-            "api_name": api_name,
-            "token": self.token,
-            "params": params,
-            "fields": ",".join(fields),
-        }
-        response_payload = await self.transport(self.base_url, body)
-        code = response_payload.get("code")
-        if code != 0:
-            message = str(response_payload.get("msg") or "TuShare request failed.")
-            raise RuntimeError(message)
-        data = response_payload.get("data")
-        if not isinstance(data, dict):
-            raise RuntimeError("TuShare response did not include a data object.")
-        return data
+        client = self.get_pro_client()
+        fields_text = ",".join(fields)
+        try:
+            response_payload = await asyncio.to_thread(
+                client.query,
+                api_name,
+                fields=fields_text,
+                **params,
+            )
+        except Exception as error:
+            raise RuntimeError(f"TuShare SDK request failed: {error}") from error
+        return normalize_tushare_sdk_payload(response_payload, fallback_fields=fields)
+
+    def get_pro_client(self) -> TushareProClient:
+        if not self.token:
+            raise ValueError("TuShare token is not configured.")
+        if self.pro_client is None:
+            self.pro_client = create_tushare_pro_client(self.token)
+        return self.pro_client
 
     async def fetch_daily_bars(
         self,
@@ -122,7 +126,7 @@ class TushareProvider:
                     bar,
                     lineage={
                         **bar.lineage,
-                        "fetch_url": self.base_url,
+                        "sdk": "tushare",
                     },
                 )
                 for bar in self.normalize_daily_bars(payload)
@@ -137,7 +141,7 @@ class TushareProvider:
             fields=fields,
         )
         return [
-            replace(record, lineage={**record.lineage, "fetch_url": self.base_url})
+            replace(record, lineage={**record.lineage, "sdk": "tushare"})
             for record in self.normalize_instruments(payload)
         ]
 
@@ -157,7 +161,7 @@ class TushareProvider:
             fields=fields,
         )
         return [
-            replace(record, lineage={**record.lineage, "fetch_url": self.base_url})
+            replace(record, lineage={**record.lineage, "sdk": "tushare"})
             for record in self.normalize_trade_calendar(payload, market="CN_A")
         ]
 
@@ -182,7 +186,7 @@ class TushareProvider:
                 fields=fields,
             )
             factors.extend(
-                replace(record, lineage={**record.lineage, "fetch_url": self.base_url})
+                replace(record, lineage={**record.lineage, "sdk": "tushare"})
                 for record in self.normalize_adj_factors(payload)
             )
         return factors
@@ -213,7 +217,7 @@ class TushareProvider:
                 fields=fields,
             )
             records.extend(
-                replace(record, lineage={**record.lineage, "fetch_url": self.base_url})
+                replace(record, lineage={**record.lineage, "sdk": "tushare"})
                 for record in self.normalize_finance_basic(payload)
             )
         return records
@@ -371,21 +375,48 @@ def normalize_listing_status(value: object) -> str:
     }.get(str(value).strip().upper(), "unknown")
 
 
-async def default_tushare_transport(url: str, body: dict[str, object]) -> dict[str, object]:
-    return await asyncio.to_thread(post_tushare_json, url, body)
+def normalize_tushare_sdk_payload(
+    raw_payload: object,
+    *,
+    fallback_fields: list[str],
+) -> dict[str, object]:
+    if isinstance(raw_payload, dict):
+        if isinstance(raw_payload.get("data"), dict):
+            data = raw_payload["data"]
+            if isinstance(data, dict):
+                return data
+        has_tushare_payload_shape = isinstance(raw_payload.get("fields"), list) and isinstance(
+            raw_payload.get("items"),
+            list,
+        )
+        if has_tushare_payload_shape:
+            return raw_payload
+
+    if hasattr(raw_payload, "to_dict") and hasattr(raw_payload, "columns"):
+        fields = [str(field) for field in raw_payload.columns]
+        records = raw_payload.to_dict(orient="records")
+        if not isinstance(records, list):
+            raise RuntimeError("TuShare SDK response could not be converted to records.")
+        return {
+            "fields": fields or fallback_fields,
+            "items": [
+                [record.get(field) for field in fields]
+                for record in records
+                if isinstance(record, dict)
+            ],
+        }
+
+    raise RuntimeError("TuShare SDK response format is not supported.")
 
 
-def post_tushare_json(url: str, body: dict[str, object]) -> dict[str, object]:
-    encoded_body = json.dumps(body).encode("utf-8")
-    http_request = request.Request(
-        url,
-        data=encoded_body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with request.urlopen(http_request, timeout=30) as response:
-        response_body = response.read().decode("utf-8")
-    payload = json.loads(response_body)
-    if not isinstance(payload, dict):
-        raise RuntimeError("TuShare response was not a JSON object.")
-    return payload
+def create_tushare_pro_client(token: str) -> TushareProClient:
+    try:
+        import tushare as ts  # type: ignore[import-untyped]
+    except ImportError as error:
+        raise RuntimeError("TuShare SDK 未安装，请安装 Python 包 tushare。") from error
+
+    ts.set_token(token)
+    client = ts.pro_api(token)
+    if not hasattr(client, "query"):
+        raise RuntimeError("TuShare SDK pro_api 未返回可用客户端。")
+    return cast(TushareProClient, client)

@@ -204,7 +204,10 @@ PROVIDER_CATALOG = [
         region="CN",
         homepage="https://tushare.pro",
         auth_type="token",
-        description="国内量化常用数据平台，覆盖 A 股、港股、美股、基金、期货、债券和宏观数据。",
+        description=(
+            "国内量化常用数据平台，通过 tushare Python SDK 接入 A 股、基金、"
+            "债券和宏观数据。"
+        ),
         supported_datasets=[
             "cn_a_instruments",
             "cn_a_trade_calendar",
@@ -226,7 +229,7 @@ PROVIDER_CATALOG = [
                 secret=True,
                 default="TUSHARE_TOKEN",
             ),
-            config_field("base_url", "接口地址", "url", default="https://api.tushare.pro"),
+            config_field("python_package", "Python SDK 包名", "text", default="tushare"),
             config_field("timeout_seconds", "请求超时秒数", "number", default=30),
             config_field("markets", "启用市场", "string_list", default=["CN_A"]),
         ],

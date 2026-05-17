@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const routerMock = vi.hoisted(() => ({
@@ -48,5 +48,23 @@ describe("主应用导航", () => {
     expect(within(secondaryNav).getByRole("link", { name: "复盘" }).getAttribute("href")).toBe("/reviews");
     expect(within(secondaryNav).getByRole("link", { name: "证券库" }).getAttribute("href")).toBe("/instruments");
     expect(within(secondaryNav).getByRole("link", { name: "系统" }).getAttribute("href")).toBe("/system");
+  });
+
+  it("点击二级菜单外部内容后自动收起已展开菜单", () => {
+    render(
+      <MainShell>
+        <button type="button">页面内容</button>
+      </MainShell>,
+    );
+
+    const dataSummary = screen.getByText("数据");
+    const dataMenu = dataSummary.closest("details");
+    expect(dataMenu?.hasAttribute("open")).toBe(false);
+
+    fireEvent.click(dataSummary);
+    expect(dataMenu?.hasAttribute("open")).toBe(true);
+
+    fireEvent.mouseDown(screen.getByText("页面内容"));
+    expect(dataMenu?.hasAttribute("open")).toBe(false);
   });
 });
