@@ -6,7 +6,7 @@ export default function RegisterPage() {
     <AuthShell
       alternateHref="/login"
       alternateLabel="登录"
-      description="为这个个人交易系统创建第一个本地账号。"
+      description="创建你的本地投资账户，用于保存自选股、组合和复盘记录。"
       title="创建账号"
     >
       <RegisterForm />

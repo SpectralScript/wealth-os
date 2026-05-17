@@ -101,7 +101,7 @@ const bootstrapStatus = {
   steps: [
     {
       step_code: "provider_check",
-      label: "Provider 检查",
+      label: "行情连接检查",
       dataset: null,
       status: "completed",
       job_id: null,
@@ -168,7 +168,7 @@ const bootstrapStatus = {
   ],
 };
 
-describe("Data Center", () => {
+describe("行情同步", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     apiMocks.fetchAshareBootstrapStatus.mockResolvedValue(bootstrapStatus);
@@ -191,7 +191,7 @@ describe("Data Center", () => {
     });
   });
 
-  it("展示数据源健康、任务和数据质量问题", async () => {
+  it("展示行情连接、同步记录和质量提醒", async () => {
     render(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
@@ -204,38 +204,38 @@ describe("Data Center", () => {
       });
     });
 
-    expect(screen.getByRole("heading", { name: "数据中心" })).toBeTruthy();
-    expect(screen.getByText("tushare")).toBeTruthy();
-    expect(screen.getByText("cn_daily_bar_sync_20260517")).toBeTruthy();
-    expect(screen.getByText("STALE_DATA")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "行情同步" })).toBeTruthy();
+    expect(screen.getByText("TuShare Pro")).toBeTruthy();
+    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
+    expect(screen.getByText("行情滞后")).toBeTruthy();
     expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
   });
 
-  it("展示 A 股启动引导、TuShare token 状态并可一键按顺序执行", async () => {
+  it("展示 A 股初次同步并可一键按顺序执行", async () => {
     render(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "A 股启动引导" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "A 股初次同步" })).toBeTruthy();
     });
 
-    expect(screen.getByText("TUSHARE_TOKEN 已配置")).toBeTruthy();
-    expect(screen.getByText(/Provider 检查/)).toBeTruthy();
-    expect(screen.getAllByText(/A 股证券主数据/).length).toBeGreaterThan(0);
+    expect(screen.getByText("行情连接已就绪")).toBeTruthy();
+    expect(screen.getByText(/行情连接检查/)).toBeTruthy();
+    expect(screen.getAllByText(/A 股证券信息/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/A 股交易日历/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/A 股日 K/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/A 股复权因子/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/A 股基础财务/).length).toBeGreaterThan(0);
 
-    fireEvent.change(screen.getByLabelText("引导证券代码"), {
+    fireEvent.change(screen.getByLabelText("初次同步证券代码"), {
       target: { value: "600000.SH,000001.SZ" },
     });
-    fireEvent.change(screen.getByLabelText("引导开始日期"), {
+    fireEvent.change(screen.getByLabelText("初次同步开始日期"), {
       target: { value: "2026-05-14" },
     });
-    fireEvent.change(screen.getByLabelText("引导结束日期"), {
+    fireEvent.change(screen.getByLabelText("初次同步结束日期"), {
       target: { value: "2026-05-16" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "一键启动数据" }));
+    fireEvent.click(screen.getByRole("button", { name: "开始同步" }));
 
     await waitFor(() => {
       expect(apiMocks.runAshareBootstrap).toHaveBeenCalledWith("access-token", {
@@ -245,10 +245,10 @@ describe("Data Center", () => {
       });
     });
     expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
-    expect(screen.getByText("启动引导完成：6 / 6 个步骤完成。")).toBeTruthy();
+    expect(screen.getByText("初次同步完成：6 / 6 个步骤完成。")).toBeTruthy();
   });
 
-  it("TUSHARE_TOKEN 未配置时禁用一键启动", async () => {
+  it("行情连接未就绪时禁用一键同步", async () => {
     apiMocks.fetchAshareBootstrapStatus.mockResolvedValue({
       ...bootstrapStatus,
       provider_ready: false,
@@ -258,10 +258,10 @@ describe("Data Center", () => {
     render(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("TUSHARE_TOKEN 未配置")).toBeTruthy();
+      expect(screen.getByText("需要完成行情连接")).toBeTruthy();
     });
 
-    expect(screen.getByRole("button", { name: "一键启动数据" }).hasAttribute("disabled")).toBe(
+    expect(screen.getByRole("button", { name: "开始同步" }).hasAttribute("disabled")).toBe(
       true,
     );
   });
@@ -273,7 +273,7 @@ describe("Data Center", () => {
 
     render(<DataCenter accessToken="access-token" />);
 
-    expect(screen.getByText("正在加载数据中心...")).toBeTruthy();
+    expect(screen.getByText("正在加载行情同步...")).toBeTruthy();
   });
 
   it("可以立即执行 A 股日 K 同步并刷新任务列表", async () => {
@@ -294,7 +294,7 @@ describe("Data Center", () => {
     render(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("cn_daily_bar_sync_20260517")).toBeTruthy();
+      expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     });
 
     fireEvent.change(screen.getByLabelText("市场代码"), { target: { value: "CN_A" } });
@@ -321,7 +321,7 @@ describe("Data Center", () => {
       });
     });
     expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
-    expect(screen.getByText("manual_cn_daily_bar_sync")).toBeTruthy();
+    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     expect(screen.getByText("同步已完成：抓取 2 条，写入 1 条，更新 1 条。")).toBeTruthy();
   });
 
@@ -340,10 +340,10 @@ describe("Data Center", () => {
     render(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("cn_daily_bar_sync_20260517")).toBeTruthy();
+      expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     });
 
-    fireEvent.change(screen.getByLabelText("数据集"), {
+    fireEvent.change(screen.getByLabelText("同步内容"), {
       target: { value: "cn_a_instruments" },
     });
     fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
@@ -371,9 +371,9 @@ describe("Data Center", () => {
     render(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("尚未注册数据源。")).toBeTruthy();
-      expect(screen.getByText("暂无数据任务。")).toBeTruthy();
-      expect(screen.getByText("暂无开放的数据质量问题。")).toBeTruthy();
+      expect(screen.getByText("尚未添加行情连接。")).toBeTruthy();
+      expect(screen.getByText("暂无同步记录。")).toBeTruthy();
+      expect(screen.getByText("暂无待处理的行情质量提醒。")).toBeTruthy();
     });
   });
 
@@ -383,7 +383,7 @@ describe("Data Center", () => {
     render(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("cninfo")).toBeTruthy();
+      expect(screen.getByText("巨潮资讯")).toBeTruthy();
       expect(screen.getByText("最近一次同步超过 SLA。")).toBeTruthy();
       expect(screen.getByText(/最近成功/)).toBeTruthy();
     });

@@ -4,15 +4,6 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-const navItems = [
-  { href: "/dashboard", label: "驾驶舱" },
-  { href: "/data", label: "数据" },
-  { href: "/watchlists", label: "自选股" },
-  { href: "/strategies", label: "策略" },
-  { href: "/risk", label: "风控" },
-  { href: "/reviews", label: "复盘" },
-];
-
 export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen">
@@ -24,19 +15,22 @@ export function AppShell({ children }: AppShellProps) {
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground">WealthQuant</p>
-              <p className="text-xs text-muted-foreground">个人交易系统</p>
+              <p className="text-xs text-muted-foreground">个人投资工作台</p>
             </div>
           </div>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
-            {navItems.map((item) => (
-              <Link
-                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground"
-                href={item.href}
-                key={item.href}
-              >
-                {item.label}
-              </Link>
-            ))}
+          <nav className="flex items-center gap-2" aria-label="账户入口">
+            <Link
+              className="rounded-md px-3 py-2 text-sm font-semibold text-primary hover:bg-muted"
+              href="/login"
+            >
+              登录系统
+            </Link>
+            <Link
+              className="rounded-md border border-border px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+              href="/register"
+            >
+              创建账号
+            </Link>
           </nav>
         </div>
       </header>

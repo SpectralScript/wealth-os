@@ -157,7 +157,7 @@ describe("回测中心", () => {
     });
   });
 
-  it("选中回测后展示指标、权益曲线样本和交易明细", async () => {
+  it("选中回测后展示指标、权益曲线和交易明细", async () => {
     render(<BacktestCenter accessToken="access-token" />);
 
     await waitFor(() => {
@@ -169,7 +169,7 @@ describe("回测中心", () => {
     expect(screen.getByText("指标摘要")).toBeTruthy();
     expect(screen.getByText("总收益率")).toBeTruthy();
     expect(screen.getByText("1.72%")).toBeTruthy();
-    expect(screen.getByText("权益曲线样本")).toBeTruthy();
+    expect(screen.getByText("权益曲线")).toBeTruthy();
     expect(screen.getByText("2026-05-14")).toBeTruthy();
     expect(screen.getByText("交易明细")).toBeTruthy();
     expect(screen.getByText("买入")).toBeTruthy();

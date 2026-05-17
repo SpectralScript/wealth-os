@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   fetchHealth: vi.fn(),
-  fetchSignals: vi.fn(),
+  fetchPublicMarketOverview: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client", () => apiMocks);
@@ -25,53 +25,116 @@ const health = {
   components: [
     {
       name: "api",
-      display_name: "API 服务",
+      display_name: "服务连接",
       status: "OK",
       status_text: "正常",
-      message: "FastAPI 应用正在处理请求。",
+      message: "服务连接正常。",
+    },
+    {
+      name: "database",
+      display_name: "PostgreSQL",
+      status: "DEGRADED",
+      status_text: "降级",
+      message: "PostgreSQL 连通性检查将在数据里程碑接入。",
     },
   ],
 };
 
-const signal = {
-  id: "signal-1",
-  strategy_version_id: "version-1",
-  strategy_run_id: "run-1",
-  strategy_code: "simple_momentum",
-  strategy_version: "v1",
-  market: "CN",
-  symbol: "600000.SS",
-  signal_date: "2026-05-15",
-  signal_type: "strategy_signal",
-  direction: "buy",
-  confidence: "1.0000",
-  status: "active",
-  reason: "最近 3 个交易日收盘价涨幅超过 0.0300。",
-  expires_at: "2026-05-20T15:00:00Z",
-  details: { change_pct: "0.0500" },
-  created_at: "2026-05-15T09:30:00Z",
+const publicMarketOverview = {
+  source: "新浪财经公开行情",
+  updated_at: "2026-05-15T16:15:00+08:00",
+  items: [
+    {
+      symbol: "sh000300",
+      name: "沪深 300",
+      market: "A 股宽基",
+      price: 4859.59,
+      change: -55.0,
+      change_percent: -1.12,
+      updated_at: "2026-05-15T16:15:00+08:00",
+      points: [4911.62, 4912.89, 4908.79, 4859.59],
+    },
+    {
+      symbol: "fx_susdcnh",
+      name: "美元/离岸人民币",
+      market: "汇率",
+      price: 6.8111,
+      change: -0.0015,
+      change_percent: -0.02,
+      updated_at: "2026-05-16T05:00:05+08:00",
+      points: [6.8123, 6.8118, 6.8111],
+    },
+  ],
 };
 
-describe("基础驾驶舱", () => {
+describe("公开首页", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchHealth.mockResolvedValue(health);
-    apiMocks.fetchSignals.mockResolvedValue([signal]);
+    apiMocks.fetchPublicMarketOverview.mockResolvedValue(publicMarketOverview);
   });
 
-  it("展示最新策略信号块，包含方向、证券和理由", async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("展示登录入口、公开市场信息、系统介绍和运行概览", async () => {
     render(<FoundationDashboard />);
 
     await waitFor(() => {
-      expect(apiMocks.fetchSignals).toHaveBeenCalledWith("session-token", {
-        limit: 5,
-        status: "active",
-      });
+      expect(apiMocks.fetchHealth).toHaveBeenCalled();
     });
 
-    expect(screen.getByRole("heading", { name: "最新策略信号" })).toBeTruthy();
-    expect(screen.getByText("买入")).toBeTruthy();
-    expect(screen.getByText("600000.SS")).toBeTruthy();
-    expect(screen.getByText("最近 3 个交易日收盘价涨幅超过 0.0300。")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "登录系统" })[0].getAttribute("href")).toBe("/login");
+    expect(screen.getAllByRole("link", { name: "创建账号" })[0].getAttribute("href")).toBe("/register");
+    expect(screen.getByRole("heading", { name: "公开市场概览" })).toBeTruthy();
+    expect(screen.getByText("沪深 300")).toBeTruthy();
+    expect(screen.getByText("美元/离岸人民币")).toBeTruthy();
+    expect(screen.getByText("4,859.59")).toBeTruthy();
+    expect(screen.getByText("-1.12%")).toBeTruthy();
+    expect(screen.getByText(/新浪财经公开行情/)).toBeTruthy();
+    expect(screen.getByLabelText("沪深 300 盘中走势")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "中低频量化交易工作台" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "运行概览" })).toBeTruthy();
+    expect(screen.getByText("服务连接")).toBeTruthy();
+    expect(screen.queryByText("观察")).toBeNull();
+    expect(screen.queryByText("先检查")).toBeNull();
+    expect(screen.queryByText("人工确认")).toBeNull();
+    expect(screen.queryByText(/里程碑/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "自选股" })).toBeNull();
+  });
+
+  it("定时刷新公开市场概览并更新行情数值", async () => {
+    vi.useFakeTimers();
+    apiMocks.fetchPublicMarketOverview
+      .mockResolvedValueOnce(publicMarketOverview)
+      .mockResolvedValueOnce({
+        ...publicMarketOverview,
+        updated_at: "2026-05-15T16:16:00+08:00",
+        items: [
+          {
+            ...publicMarketOverview.items[0],
+            price: 4862,
+            change: -52.59,
+            change_percent: -1.07,
+            points: [4911.62, 4908.79, 4862],
+          },
+        ],
+      });
+
+    render(<FoundationDashboard />);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByText("4,859.59")).toBeTruthy();
+
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("4,862.00")).toBeTruthy();
+    expect(apiMocks.fetchPublicMarketOverview).toHaveBeenCalledTimes(2);
   });
 });

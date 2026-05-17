@@ -6,7 +6,7 @@ export default function LoginPage() {
     <AuthShell
       alternateHref="/register"
       alternateLabel="创建账号"
-      description="登录后查看组合状态、待处理风控检查和交易决策。"
+      description="登录后查看今日组合、风险提醒、交易计划和复盘记录。"
       title="登录"
     >
       <LoginForm />

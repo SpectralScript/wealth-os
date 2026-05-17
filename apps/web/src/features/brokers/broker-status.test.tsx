@@ -47,24 +47,24 @@ const brokerStatus = {
   ],
 };
 
-describe("券商状态页", () => {
+describe("交易账户页", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchBrokerStatus.mockResolvedValue(brokerStatus);
   });
 
-  it("展示 live trading 默认关闭、paper adapter 状态和紧急停止状态", async () => {
+  it("展示实盘交易默认关闭、模拟账户状态和紧急停止状态", async () => {
     render(<BrokerStatus accessToken="access-token" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchBrokerStatus).toHaveBeenCalledWith("access-token");
     });
 
-    expect(screen.getByRole("heading", { name: "券商状态" })).toBeTruthy();
-    expect(screen.getByText("实盘写入关闭")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "交易账户" })).toBeTruthy();
+    expect(screen.getByText("实盘交易未开启")).toBeTruthy();
     expect(screen.getByText("紧急停止已启用")).toBeTruthy();
     expect(screen.getByText("Paper Sandbox")).toBeTruthy();
-    expect(screen.getByText("paper / sandbox")).toBeTruthy();
+    expect(screen.getByText("paper / 模拟")).toBeTruthy();
     expect(screen.getByText("已连接")).toBeTruthy();
   });
 
@@ -75,14 +75,14 @@ describe("券商状态页", () => {
       expect(screen.getByText("人工紧急停止。")).toBeTruthy();
     });
 
-    expect(screen.getByText("global · emergency_stop")).toBeTruthy();
+    expect(screen.getByText("全局 · 紧急停止")).toBeTruthy();
     expect(screen.getAllByText(/2026/).length).toBeGreaterThan(0);
   });
 
   it("未登录时展示登录提示", () => {
     render(<BrokerStatus accessToken={null} />);
 
-    expect(screen.getByText("请先登录后查看券商状态。")).toBeTruthy();
+    expect(screen.getByText("请先登录后查看交易账户。")).toBeTruthy();
     expect(apiMocks.fetchBrokerStatus).not.toHaveBeenCalled();
   });
 });

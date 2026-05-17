@@ -73,10 +73,10 @@ describe("行情数据概览", () => {
       });
     });
 
-    expect(screen.getByRole("heading", { name: "行情数据" })).toBeTruthy();
-    expect(screen.getByText("csv-daily-bars")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "行情维护" })).toBeTruthy();
+    expect(screen.getByText("CSV Daily Bars")).toBeTruthy();
     expect(screen.getByText("选择证券后查看日 K 数据。")).toBeTruthy();
-    expect(screen.getByText("MISSING_DAILY_BAR")).toBeTruthy();
+    expect(screen.getByText("缺少开市日行情")).toBeTruthy();
     expect(screen.getByText("缺少开市日行情。")).toBeTruthy();
     expect(screen.queryByText("固定样本行情")).toBeNull();
     expect(screen.queryByText("默认样本")).toBeNull();
@@ -90,7 +90,7 @@ describe("行情数据概览", () => {
     render(<MarketDataOverview accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无采集任务。")).toBeTruthy();
+      expect(screen.getByText("暂无行情更新记录。")).toBeTruthy();
       expect(screen.getByText("选择证券后查看日 K 数据。")).toBeTruthy();
       expect(screen.getByText("暂无质量问题。")).toBeTruthy();
     });

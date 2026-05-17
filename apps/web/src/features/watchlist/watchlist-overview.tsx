@@ -347,15 +347,15 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 4</StatusPill>
+            <StatusPill tone="degraded">重点跟踪</StatusPill>
             <h1 className="mt-4 text-3xl font-semibold text-foreground">自选股</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              管理认证用户自己的跟踪列表，查看条目备注、价格阈值，并从列表进入证券画像。
+              管理自己的观察清单，记录关注理由、价格阈值和后续动作，从列表直接进入证券画像。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">当前范围</p>
-            <p className="mt-1">用户隔离列表</p>
+            <p className="font-medium text-foreground">日常用途</p>
+            <p className="mt-1">价格提醒和备注</p>
             <p className="mt-1">证券画像入口</p>
           </div>
         </div>

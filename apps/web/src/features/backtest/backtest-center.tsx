@@ -170,10 +170,10 @@ export function BacktestCenter({ accessToken }: BacktestCenterProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 7</StatusPill>
+            <StatusPill tone="degraded">历史验证</StatusPill>
             <h1 className="mt-4 text-3xl font-semibold text-foreground">回测中心</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              基于已导入日 K、策略信号和市场规则运行研究回测，查看权益曲线、模拟成交和指标摘要。
+              用历史行情验证策略思路，查看权益曲线、成交明细和关键指标，再决定是否纳入日常观察。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">
@@ -325,7 +325,7 @@ export function BacktestCenter({ accessToken }: BacktestCenterProps) {
           <section className="grid gap-5 xl:grid-cols-[1fr_1fr]">
             <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
               <div className="border-b border-border p-5">
-                <h2 className="text-lg font-semibold text-foreground">权益曲线样本</h2>
+                <h2 className="text-lg font-semibold text-foreground">权益曲线</h2>
               </div>
               <div className="grid grid-cols-[1fr_1fr_1fr] gap-3 border-b border-border bg-muted/45 px-4 py-3 text-xs font-semibold text-muted-foreground">
                 <span>日期</span>

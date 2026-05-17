@@ -27,34 +27,33 @@ const systemStatus = {
   deployment: {
     status: "ok",
     status_text: "正常",
-    message: "生产部署配置已加载。",
+    message: "服务配置正常。",
   },
 };
 
-describe("系统状态页", () => {
+describe("账户与服务页", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchSystemStatus.mockResolvedValue(systemStatus);
   });
 
-  it("加载并展示运行环境、数据库、备份和部署状态", async () => {
+  it("加载并展示数据保存、备份保护和服务可用性", async () => {
     render(<SystemStatus accessToken="access-token" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchSystemStatus).toHaveBeenCalledWith("access-token");
     });
 
-    expect(screen.getByRole("heading", { name: "系统状态" })).toBeTruthy();
-    expect(screen.getByText("production")).toBeTruthy();
-    expect(screen.getByText("数据库连接正常。")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "账户与服务" })).toBeTruthy();
+    expect(screen.getByText("投资记录和账户数据可以正常读取。")).toBeTruthy();
     expect(screen.getByText("尚未接入最近备份状态文件。")).toBeTruthy();
-    expect(screen.getByText("生产部署配置已加载。")).toBeTruthy();
+    expect(screen.getByText("当前服务配置正常，可以继续使用。")).toBeTruthy();
   });
 
   it("未登录时展示登录提示", () => {
     render(<SystemStatus accessToken={null} />);
 
-    expect(screen.getByText("请先登录后查看系统状态。")).toBeTruthy();
+    expect(screen.getByText("请先登录后查看服务保障。")).toBeTruthy();
     expect(apiMocks.fetchSystemStatus).not.toHaveBeenCalled();
   });
 });

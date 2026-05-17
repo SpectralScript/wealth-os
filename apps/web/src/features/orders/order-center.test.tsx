@@ -126,7 +126,7 @@ describe("订单中心", () => {
       expect(apiMocks.fetchPortfolios).toHaveBeenCalledWith("access-token");
     });
 
-    expect(screen.getByRole("heading", { name: "订单中心" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "交易订单" })).toBeTruthy();
     expect(screen.getByText("草稿列表")).toBeTruthy();
     expect(screen.getByText("600000.SS")).toBeTruthy();
     expect(screen.getByText("通过")).toBeTruthy();

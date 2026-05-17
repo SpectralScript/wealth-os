@@ -8,21 +8,21 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/session-context";
 
 const navItems = [
-  { href: "/dashboard", label: "驾驶舱" },
+  { href: "/dashboard", label: "首页" },
   { href: "/markets", label: "市场" },
-  { href: "/instruments", label: "证券" },
-  { href: "/data", label: "数据" },
-  { href: "/market-data", label: "行情" },
+  { href: "/instruments", label: "证券库" },
   { href: "/watchlists", label: "自选股" },
   { href: "/news", label: "新闻" },
   { href: "/strategies", label: "策略" },
-  { href: "/backtests", label: "回测" },
   { href: "/portfolio", label: "组合" },
-  { href: "/risk", label: "风控" },
   { href: "/orders", label: "订单" },
-  { href: "/brokers", label: "券商" },
+  { href: "/risk", label: "风险" },
   { href: "/reviews", label: "复盘" },
   { href: "/performance", label: "归因" },
+  { href: "/backtests", label: "回测" },
+  { href: "/data", label: "数据同步" },
+  { href: "/market-data", label: "行情维护" },
+  { href: "/brokers", label: "账户" },
   { href: "/system", label: "系统" },
   { href: "/settings/sessions", label: "会话" },
 ];
@@ -52,7 +52,7 @@ export function MainShell({ children }: MainShellProps) {
             </span>
             <span>
               <span className="block text-sm font-semibold text-foreground">WealthQuant</span>
-              <span className="block text-xs text-muted-foreground">已认证工作区</span>
+              <span className="block text-xs text-muted-foreground">个人投资工作台</span>
             </span>
           </Link>
           <nav className="flex flex-wrap items-center gap-1" aria-label="主导航">

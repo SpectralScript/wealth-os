@@ -43,11 +43,45 @@ function formatDateTime(value: string | null) {
   return value ? new Date(value).toLocaleString("zh-CN") : "尚未同步";
 }
 
+function environmentLabel(environment: string) {
+  const labels: Record<string, string> = {
+    live: "实盘",
+    paper: "模拟",
+    sandbox: "模拟",
+    test: "模拟",
+  };
+  return labels[environment] ?? environment;
+}
+
+function scopeLabel(scopeType: string) {
+  const labels: Record<string, string> = {
+    account: "账户",
+    global: "全局",
+    portfolio: "组合",
+  };
+  return labels[scopeType] ?? scopeType;
+}
+
+function switchLabel(switchCode: string) {
+  const labels: Record<string, string> = {
+    emergency_stop: "紧急停止",
+    live_trading_disabled: "暂停实盘",
+  };
+  return labels[switchCode] ?? switchCode;
+}
+
 function formatCapabilities(capabilities: Record<string, unknown>) {
+  const labels: Record<string, string> = {
+    cancel_order: "撤单",
+    place_order: "下单",
+    query_account: "账户查询",
+    query_orders: "订单查询",
+    query_positions: "持仓查询",
+  };
   const enabled = Object.entries(capabilities)
     .filter(([, value]) => value === true)
-    .map(([key]) => key);
-  return enabled.length > 0 ? enabled.join(" / ") : "未声明能力";
+    .map(([key]) => labels[key] ?? key);
+  return enabled.length > 0 ? enabled.join(" / ") : "未开启交易能力";
 }
 
 function ConnectionRow({ connection }: { connection: BrokerConnectionRead }) {
@@ -61,11 +95,11 @@ function ConnectionRow({ connection }: { connection: BrokerConnectionRead }) {
           <span className="text-sm font-semibold text-foreground">{connection.display_name}</span>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          {connection.broker_type} / {connection.environment}
+          {connection.broker_type} / {environmentLabel(connection.environment)}
         </p>
       </div>
       <div className="text-sm text-muted-foreground">
-        <p className="font-medium text-foreground">能力</p>
+        <p className="font-medium text-foreground">可用操作</p>
         <p className="mt-2">{formatCapabilities(connection.capabilities)}</p>
       </div>
       <div className="text-sm text-muted-foreground">
@@ -85,11 +119,11 @@ function SafetySwitchRow({ safetySwitch }: { safetySwitch: BrokerSafetySwitchRea
             {safetySwitch.is_active ? "启用" : "关闭"}
           </StatusPill>
           <span className="text-sm font-semibold text-foreground">
-            {safetySwitch.scope_type} · {safetySwitch.switch_code}
+            {scopeLabel(safetySwitch.scope_type)} · {switchLabel(safetySwitch.switch_code)}
           </span>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          {safetySwitch.broker_type} / {safetySwitch.environment}
+          {safetySwitch.broker_type} / {environmentLabel(safetySwitch.environment)}
         </p>
       </div>
       <p className="text-sm leading-6 text-muted-foreground">
@@ -127,7 +161,7 @@ export function BrokerStatus({ accessToken }: BrokerStatusProps) {
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "券商状态加载失败。",
+            error: error instanceof Error ? error.message : "交易账户加载失败。",
           });
         }
       }
@@ -143,7 +177,7 @@ export function BrokerStatus({ accessToken }: BrokerStatusProps) {
   if (!accessToken) {
     return (
       <section className="rounded-lg border border-border bg-white p-6 text-sm text-muted-foreground shadow-sm">
-        请先登录后查看券商状态。
+        请先登录后查看交易账户。
       </section>
     );
   }
@@ -153,17 +187,16 @@ export function BrokerStatus({ accessToken }: BrokerStatusProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 12</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">券商状态</h1>
+            <StatusPill tone="degraded">账户连接</StatusPill>
+            <h1 className="mt-4 text-3xl font-semibold text-foreground">交易账户</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看券商连接、实盘写入总开关和紧急停止状态。当前阶段用于小资金实盘前置检查，
-              不默认开放真实券商写入。
+              查看交易账户连接、实盘权限和紧急停止状态，确认账户准备好后再处理订单。
             </p>
           </div>
           {brokerStatus ? (
             <div className="flex flex-col items-start gap-2 text-sm md:items-end">
               <StatusPill tone={brokerStatus.live_trading_enabled ? "degraded" : "neutral"}>
-                {brokerStatus.live_trading_enabled ? "实盘写入开启" : "实盘写入关闭"}
+                {brokerStatus.live_trading_enabled ? "实盘交易已开启" : "实盘交易未开启"}
               </StatusPill>
               <StatusPill tone={brokerStatus.emergency_stop_active ? "failed" : "ok"}>
                 {brokerStatus.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
@@ -175,7 +208,7 @@ export function BrokerStatus({ accessToken }: BrokerStatusProps) {
 
       {state.status === "loading" ? (
         <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载券商状态...
+          正在加载交易账户...
         </div>
       ) : null}
 
@@ -189,9 +222,9 @@ export function BrokerStatus({ accessToken }: BrokerStatusProps) {
         <div className="grid gap-6">
           <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
             <div className="border-b border-border px-5 py-4">
-              <h2 className="text-lg font-semibold text-foreground">券商连接</h2>
+              <h2 className="text-lg font-semibold text-foreground">账户连接</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                当前用户可用的券商或 paper adapter 连接。
+                当前可用的交易账户连接和最近同步时间。
               </p>
             </div>
             {brokerStatus.connections.length > 0 ? (
@@ -207,9 +240,9 @@ export function BrokerStatus({ accessToken }: BrokerStatusProps) {
 
           <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
             <div className="border-b border-border px-5 py-4">
-              <h2 className="text-lg font-semibold text-foreground">安全开关</h2>
+              <h2 className="text-lg font-semibold text-foreground">交易保护</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                展示全局、组合和 adapter 级别的紧急停止与安全门状态。
+                展示紧急停止和账户级保护状态，避免在异常情况下继续交易。
               </p>
             </div>
             {brokerStatus.safety_switches.length > 0 ? (
@@ -219,7 +252,7 @@ export function BrokerStatus({ accessToken }: BrokerStatusProps) {
                 ))}
               </div>
             ) : (
-              <div className="px-5 py-6 text-sm text-muted-foreground">暂无安全开关。</div>
+              <div className="px-5 py-6 text-sm text-muted-foreground">暂无交易保护记录。</div>
             )}
           </section>
         </div>

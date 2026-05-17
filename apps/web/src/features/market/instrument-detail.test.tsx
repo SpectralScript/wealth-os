@@ -148,19 +148,19 @@ describe("证券详情", () => {
     expect(screen.getByText("成交量：12345")).toBeTruthy();
   });
 
-  it("展示日 K 数据新鲜度和质量问题摘要", async () => {
+  it("展示行情更新和质量问题摘要", async () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "数据新鲜度" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "行情更新" })).toBeTruthy();
     });
 
     expect(screen.getByText("状态：滞后")).toBeTruthy();
     expect(screen.getByText("最新交易日：2026-05-15")).toBeTruthy();
     expect(screen.getByText("预期交易日：2026-05-16")).toBeTruthy();
-    expect(screen.getByText("数据源：csv-fixture")).toBeTruthy();
+    expect(screen.getByText("行情来源：csv-fixture")).toBeTruthy();
     expect(screen.getByText("1 个开放质量问题")).toBeTruthy();
-    expect(screen.getByText("STALE_DATA")).toBeTruthy();
+    expect(screen.getByText("行情滞后")).toBeTruthy();
   });
 
   it("没有日 K 时展示空态", async () => {

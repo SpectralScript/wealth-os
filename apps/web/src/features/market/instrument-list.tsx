@@ -191,10 +191,10 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 2</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">证券主数据</h1>
+            <StatusPill tone="degraded">标的检索</StatusPill>
+            <h1 className="mt-4 text-3xl font-semibold text-foreground">证券列表</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              按市场和关键词筛选证券，证券详情会保留市场、交易所、每手股数、最小报价单位和上市状态。
+              按市场和关键词查找可关注标的，进入详情后查看交易规则、近期行情、新闻和策略提示。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">

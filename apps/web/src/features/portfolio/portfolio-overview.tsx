@@ -95,10 +95,10 @@ export function PortfolioOverview({ accessToken }: PortfolioOverviewProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 8</StatusPill>
+            <StatusPill tone="degraded">持仓与现金</StatusPill>
             <h1 className="mt-4 text-3xl font-semibold text-foreground">组合总览</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              汇总账户现金、持仓市值、总权益和暴露结构，作为风控和订单确认的组合基线。
+              汇总现金、持仓市值、总权益和行业暴露，作为每日风险检查和交易确认的依据。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">

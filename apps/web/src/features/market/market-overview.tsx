@@ -89,7 +89,7 @@ export function MarketOverview({ accessToken }: MarketOverviewProps) {
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "市场主数据加载失败。",
+            error: error instanceof Error ? error.message : "市场规则加载失败。",
           });
         }
       }
@@ -148,10 +148,10 @@ export function MarketOverview({ accessToken }: MarketOverviewProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 2</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">市场主数据</h1>
+            <StatusPill tone="degraded">交易规则</StatusPill>
+            <h1 className="mt-4 text-3xl font-semibold text-foreground">市场规则</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              集中查看市场、交易所、交易时段和按交易日期生效的市场规则，策略、回测和风控都从这里取规则版本。
+              查看市场、交易所、交易时段和指定日期适用的交易规则，辅助判断今天是否适合下单。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">
@@ -169,13 +169,13 @@ export function MarketOverview({ accessToken }: MarketOverviewProps) {
 
       {state.status === "loading" ? (
         <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载市场主数据...
+          正在加载市场规则...
         </div>
       ) : null}
 
       {state.status === "ready" && markets.length === 0 ? (
         <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          暂无市场数据，可在开发环境调用参考数据种子端点。
+          暂无市场规则，请先完成基础市场信息维护。
         </div>
       ) : null}
 

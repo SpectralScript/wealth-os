@@ -4,52 +4,21 @@ import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import { useSession } from "@/features/auth/session-context";
-import { fetchHealth, fetchSignals } from "@/lib/api-client";
+import { fetchHealth, fetchPublicMarketOverview } from "@/lib/api-client";
 import type { HealthResponse, HealthStatus } from "@/types/health";
-import type { SignalRead } from "@/types/strategy";
+import type { PublicMarketItem, PublicMarketOverview } from "@/types/public-market";
 
 type HealthState =
   | { status: "loading"; data?: undefined; error?: undefined }
   | { status: "ready"; data: HealthResponse; error?: undefined }
   | { status: "error"; data?: undefined; error: string };
 
-const milestoneCards = [
-  {
-    title: "市场数据",
-    metric: "M0",
-    description: "数据源契约、交易日历和 K 线存储会在基础框架后继续接入。",
-    tone: "neutral" as const,
-  },
-  {
-    title: "策略研究",
-    metric: "M6",
-    description: "数据和自选股稳定后，再进入带版本管理的策略研究。",
-    tone: "neutral" as const,
-  },
-  {
-    title: "风控闸门",
-    metric: "阻断",
-    description: "所有交易动作都会经过不可绕过的风控检查。",
-    tone: "failed" as const,
-  },
-  {
-    title: "生产运维",
-    metric: "M10",
-    description: "Docker、备份、健康检查和监控会成为生产发布门禁。",
-    tone: "degraded" as const,
-  },
-];
+type MarketState =
+  | { status: "loading"; data?: undefined; error?: undefined }
+  | { status: "ready"; data: PublicMarketOverview; error?: undefined }
+  | { status: "error"; data?: undefined; error: string };
 
-type FoundationDashboardProps = {
-  accessToken?: string | null;
-};
-
-type SignalState =
-  | { status: "idle"; data: SignalRead[]; error?: undefined }
-  | { status: "loading"; data: SignalRead[]; error?: undefined }
-  | { status: "ready"; data: SignalRead[]; error?: undefined }
-  | { status: "error"; data: SignalRead[]; error: string };
+const MARKET_REFRESH_INTERVAL = 60_000;
 
 function toneForStatus(status: HealthStatus | "loading" | "unreachable"): StatusTone {
   if (status === "OK") {
@@ -67,15 +36,136 @@ function toneForStatus(status: HealthStatus | "loading" | "unreachable"): Status
   return "neutral";
 }
 
-function directionText(direction: string) {
-  return direction === "buy" ? "买入" : direction === "sell" ? "卖出" : direction;
+function componentDisplayName(name: string, fallback: string) {
+  const labels: Record<string, string> = {
+    api: "服务连接",
+    database: "投资记录",
+    cache: "任务缓存",
+    market_data: "行情读取",
+    object_storage: "研究文件",
+    scheduler: "提醒任务",
+  };
+  return labels[name] ?? fallback;
 }
 
-export function FoundationDashboard({ accessToken: providedAccessToken = null }: FoundationDashboardProps) {
-  const { accessToken: sessionAccessToken } = useSession();
-  const accessToken = providedAccessToken ?? sessionAccessToken;
+function componentSummary(component: HealthResponse["components"][number]) {
+  if (component.status === "OK") {
+    return "可用于今天的投资查看。";
+  }
+
+  const summaries: Record<string, string> = {
+    database: "投资记录存储暂未确认；个人数据页会显示完整诊断。",
+    cache: "任务缓存暂未确认；策略任务可能稍后刷新。",
+    market_data: "行情读取暂未确认；请以公开市场概览和行情页状态为准。",
+    object_storage: "研究文件存储暂未确认；附件与导出可能稍后可用。",
+    scheduler: "提醒任务暂未确认；计划任务状态可在系统页查看。",
+  };
+
+  return summaries[component.name] ?? "该服务暂未确认；登录后可查看完整诊断。";
+}
+
+function formatCheckedAt(value: string) {
+  return new Date(value).toLocaleString("zh-CN");
+}
+
+function formatMarketTime(value: string | null | undefined) {
+  if (!value) {
+    return "暂无时间";
+  }
+
+  return new Date(value).toLocaleString("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatNumber(value: number | null, digits = 2) {
+  if (value === null) {
+    return "--";
+  }
+
+  return value.toLocaleString("zh-CN", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+function formatPrice(item: PublicMarketItem) {
+  return formatNumber(item.price, item.price !== null && item.price < 20 ? 4 : 2);
+}
+
+function formatSignedNumber(value: number | null, digits = 2) {
+  if (value === null) {
+    return "--";
+  }
+
+  const prefix = value > 0 ? "+" : "";
+  return `${prefix}${formatNumber(value, digits)}`;
+}
+
+function formatSignedPercent(value: number | null) {
+  if (value === null) {
+    return "--";
+  }
+
+  const prefix = value > 0 ? "+" : "";
+  return `${prefix}${formatNumber(value, 2)}%`;
+}
+
+function changeTone(value: number | null) {
+  if (value === null || value === 0) {
+    return "text-muted-foreground";
+  }
+
+  return value > 0 ? "text-success" : "text-danger";
+}
+
+function buildSparklinePath(points: number[], width: number, height: number) {
+  if (points.length < 2) {
+    return "";
+  }
+
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const range = max - min || 1;
+
+  return points
+    .map((point, index) => {
+      const x = (index / (points.length - 1)) * width;
+      const y = height - ((point - min) / range) * height;
+      return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+    })
+    .join(" ");
+}
+
+function MarketSparkline({ item }: { item: PublicMarketItem }) {
+  const width = 148;
+  const height = 44;
+  const path = buildSparklinePath(item.points, width, height);
+  const strokeClass = item.change_percent !== null && item.change_percent < 0 ? "stroke-danger" : "stroke-success";
+
+  return (
+    <svg
+      aria-label={`${item.name} 盘中走势`}
+      className="h-12 w-full min-w-32"
+      role="img"
+      viewBox={`0 0 ${width} ${height}`}
+    >
+      <line className="stroke-border" strokeDasharray="3 4" x1="0" x2={width} y1={height / 2} y2={height / 2} />
+      {path ? (
+        <path className={strokeClass} d={path} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" />
+      ) : (
+        <line className="stroke-muted-foreground" x1="0" x2={width} y1={height / 2} y2={height / 2} />
+      )}
+    </svg>
+  );
+}
+
+export function FoundationDashboard() {
   const [health, setHealth] = useState<HealthState>({ status: "loading" });
-  const [signals, setSignals] = useState<SignalState>({ status: "idle", data: [] });
+  const [market, setMarket] = useState<MarketState>({ status: "loading" });
 
   useEffect(() => {
     let mounted = true;
@@ -86,11 +176,11 @@ export function FoundationDashboard({ accessToken: providedAccessToken = null }:
           setHealth({ status: "ready", data });
         }
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (mounted) {
           setHealth({
             status: "error",
-            error: error instanceof Error ? error.message : "无法连接 API。",
+            error: "暂时无法确认服务可用性，请稍后重试。",
           });
         }
       });
@@ -103,42 +193,39 @@ export function FoundationDashboard({ accessToken: providedAccessToken = null }:
   useEffect(() => {
     let mounted = true;
 
-    if (!accessToken) {
-      setSignals({ status: "idle", data: [] });
-      return () => {
-        mounted = false;
-      };
-    }
+    const loadMarket = () => {
+      fetchPublicMarketOverview()
+        .then((data) => {
+          if (mounted) {
+            setMarket({ status: "ready", data });
+          }
+        })
+        .catch(() => {
+          if (mounted) {
+            setMarket({
+              status: "error",
+              error: "公开行情暂不可用，请稍后刷新。",
+            });
+          }
+        });
+    };
 
-    setSignals({ status: "loading", data: [] });
-    fetchSignals(accessToken, { limit: 5, status: "active" })
-      .then((data) => {
-        if (mounted) {
-          setSignals({ status: "ready", data });
-        }
-      })
-      .catch((error: unknown) => {
-        if (mounted) {
-          setSignals({
-            status: "error",
-            data: [],
-            error: error instanceof Error ? error.message : "策略信号加载失败。",
-          });
-        }
-      });
+    loadMarket();
+    const timer = window.setInterval(loadMarket, MARKET_REFRESH_INTERVAL);
 
     return () => {
       mounted = false;
+      window.clearInterval(timer);
     };
-  }, [accessToken]);
+  }, []);
 
   const serviceStatus = useMemo(() => {
     if (health.status === "loading") {
-      return { label: "正在检查 API", tone: toneForStatus("loading") };
+      return { label: "正在同步", tone: toneForStatus("loading") };
     }
 
     if (health.status === "error") {
-      return { label: "API 不可达", tone: toneForStatus("unreachable") };
+      return { label: "需要稍后重试", tone: toneForStatus("unreachable") };
     }
 
     return { label: health.data.status_text, tone: toneForStatus(health.data.status) };
@@ -146,136 +233,138 @@ export function FoundationDashboard({ accessToken: providedAccessToken = null }:
 
   return (
     <AppShell>
-      <section className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+      <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
         <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel sm:p-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusPill tone={serviceStatus.tone}>{serviceStatus.label}</StatusPill>
-            <span className="text-xs font-medium text-muted-foreground">里程碑 0 基础框架</span>
-          </div>
           <div className="mt-8 max-w-3xl">
             <h1 className="text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
-              WealthQuant 个人交易系统
+              面向技术型量化交易者的中低频投资系统
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              面向长期个人量化工作流的生产级基础，覆盖研究、数据、风控、订单、复盘和运维。
+              WealthQuant 把公开市场观察、本地行情同步、策略信号、组合风险、订单确认和复盘归因放在同一个可管理的工作台里。
             </p>
           </div>
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-lg border border-border bg-surface p-4">
-              <p className="text-xs font-semibold uppercase text-muted-foreground">模式</p>
-              <p className="mt-2 text-lg font-semibold">系统辅助决策</p>
-            </div>
-            <div className="rounded-lg border border-border bg-surface p-4">
-              <p className="text-xs font-semibold uppercase text-muted-foreground">交易</p>
-              <p className="mt-2 text-lg font-semibold">人工确认</p>
-            </div>
-            <div className="rounded-lg border border-border bg-surface p-4">
-              <p className="text-xs font-semibold uppercase text-muted-foreground">安全</p>
-              <p className="mt-2 text-lg font-semibold">风控优先</p>
+          <div className="mt-8 rounded-lg border border-primary/20 bg-primary/5 p-5">
+            <h2 className="text-lg font-semibold text-foreground">登录后进入完整交易工作区</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              登录后可查看个人组合、自选股、策略信号、订单草稿、行情同步、系统状态和会话管理。
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a
+                className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90"
+                href="/login"
+              >
+                登录系统
+              </a>
+              <a
+                className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-white px-4 text-sm font-semibold text-foreground transition hover:bg-muted"
+                href="/register"
+              >
+                创建账号
+              </a>
             </div>
           </div>
         </div>
 
-        <aside className="rounded-lg border border-border bg-slate-950 p-6 text-white shadow-panel">
+        <aside className="rounded-lg border border-slate-800 bg-slate-950 p-6 text-white shadow-panel">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-slate-200">运行健康状态</p>
-              <p className="mt-1 text-xs text-slate-400">API 契约冒烟检查</p>
+              <h2 className="text-lg font-semibold text-slate-50">运行概览</h2>
+              <p className="mt-1 text-sm text-slate-400">公开首页展示基础服务状态；登录后可查看更完整的系统页。</p>
             </div>
             <StatusPill tone={serviceStatus.tone}>{serviceStatus.label}</StatusPill>
           </div>
 
           {health.status === "ready" ? (
-            <div className="mt-6 space-y-3">
-              {health.data.components.map((component) => (
+            <div className="mt-5 space-y-3">
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                <div className="rounded-md border border-white/10 bg-white/5 p-3">
+                  <p className="text-slate-400">服务</p>
+                  <p className="mt-1 font-semibold text-slate-50">{health.data.service}</p>
+                </div>
+                <div className="rounded-md border border-white/10 bg-white/5 p-3">
+                  <p className="text-slate-400">版本</p>
+                  <p className="mt-1 font-semibold text-slate-50">{health.data.version}</p>
+                </div>
+              </div>
+              <p className="text-sm text-slate-400">
+                最近检查：{formatCheckedAt(health.data.checked_at)}
+              </p>
+              {health.data.components.slice(0, 4).map((component) => (
                 <div
                   className="flex items-start justify-between gap-4 rounded-lg border border-white/10 bg-white/5 p-3"
                   key={component.name}
                 >
                   <div>
                     <p className="text-sm font-medium text-slate-100">
-                      {component.display_name}
+                      {componentDisplayName(component.name, component.display_name)}
                     </p>
-                    <p className="mt-1 text-xs leading-5 text-slate-400">{component.message}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-400">
+                      {componentSummary(component)}
+                    </p>
                   </div>
                   <StatusPill tone={toneForStatus(component.status)}>{component.status_text}</StatusPill>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="mt-6 rounded-lg border border-white/10 bg-white/5 p-4 text-sm leading-6 text-slate-300">
-              {health.status === "loading" ? "正在等待 API 响应。" : health.error}
+            <div className="mt-5 rounded-lg border border-white/10 bg-white/5 p-4 text-sm leading-6 text-slate-300">
+              {health.status === "loading" ? "正在确认今日数据是否可用。" : health.error}
             </div>
           )}
         </aside>
       </section>
 
-      <section className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {milestoneCards.map((card) => (
-          <article className="rounded-lg border border-border bg-white/88 p-5 shadow-sm" key={card.title}>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-foreground">{card.title}</h2>
-              <StatusPill tone={card.tone}>{card.metric}</StatusPill>
-            </div>
-            <p className="mt-4 text-sm leading-6 text-muted-foreground">{card.description}</p>
-          </article>
-        ))}
-      </section>
-
       <section className="mt-6 rounded-lg border border-border bg-white/90 p-5 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-foreground">最新策略信号</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              展示当前生效的策略建议，仅用于研究和人工决策。
+            <h2 className="text-lg font-semibold text-foreground">公开市场概览</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+              首页只放公开行情和交易者常看的跨市场基准，不显示个人持仓或内部策略数据；行情每 60 秒自动刷新。
             </p>
           </div>
-          <StatusPill tone="degraded">M6</StatusPill>
+          {market.status === "ready" ? (
+            <div className="text-right text-xs leading-5 text-muted-foreground">
+              <p>{market.data.source}</p>
+              <p>更新时间：{formatMarketTime(market.data.updated_at)}</p>
+            </div>
+          ) : null}
         </div>
 
-        {signals.status === "loading" ? (
-          <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
-            正在加载策略信号...
-          </p>
-        ) : null}
-
-        {signals.status === "idle" ? (
-          <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
-            登录后可查看最新策略信号。
-          </p>
-        ) : null}
-
-        {signals.status === "error" ? (
-          <p className="mt-4 rounded-md border border-danger/25 bg-white p-4 text-sm text-danger">
-            {signals.error}
-          </p>
-        ) : null}
-
-        {signals.status === "ready" && signals.data.length === 0 ? (
-          <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
-            暂无策略信号。
-          </p>
-        ) : null}
-
-        {signals.data.length > 0 ? (
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {signals.data.map((signal) => (
-              <article className="rounded-md border border-border p-4" key={signal.id}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-foreground">
-                      {directionText(signal.direction)}
-                    </span>
-                    <span className="text-sm text-primary">{signal.symbol}</span>
-                  </div>
-                  <span className="text-sm text-muted-foreground">{signal.signal_date}</span>
+        {market.status === "ready" ? (
+          <div className="mt-5 overflow-hidden rounded-lg border border-border">
+            <div className="grid grid-cols-[1.15fr_0.7fr_0.75fr_0.75fr_1.1fr] gap-3 border-b border-border bg-muted/35 px-4 py-3 text-xs font-semibold text-muted-foreground max-md:hidden">
+              <span>公开基准</span>
+              <span>市场</span>
+              <span>现价</span>
+              <span>涨跌幅</span>
+              <span>走势</span>
+            </div>
+            {market.data.items.map((item) => (
+              <article
+                className="grid gap-3 border-b border-border px-4 py-4 text-sm last:border-b-0 md:grid-cols-[1.15fr_0.7fr_0.75fr_0.75fr_1.1fr] md:items-center"
+                key={item.symbol}
+              >
+                <div>
+                  <p className="font-semibold text-foreground">{item.name}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{formatMarketTime(item.updated_at)}</p>
                 </div>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{signal.reason}</p>
+                <p className="text-muted-foreground">{item.market}</p>
+                <p className="text-lg font-semibold tabular-nums text-foreground">{formatPrice(item)}</p>
+                <div className={`font-semibold tabular-nums ${changeTone(item.change_percent)}`}>
+                  <p>{formatSignedPercent(item.change_percent)}</p>
+                  <p className="mt-1 text-xs">{formatSignedNumber(item.change, item.price !== null && item.price < 20 ? 4 : 2)}</p>
+                </div>
+                <MarketSparkline item={item} />
               </article>
             ))}
           </div>
-        ) : null}
+        ) : (
+          <div className="mt-5 rounded-lg border border-border bg-muted/35 p-4 text-sm leading-6 text-muted-foreground">
+            {market.status === "loading" ? "正在读取公开行情。" : market.error}
+          </div>
+        )}
       </section>
+
     </AppShell>
   );
 }

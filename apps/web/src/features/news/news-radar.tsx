@@ -111,16 +111,16 @@ export function NewsRadar({ accessToken }: NewsRadarProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 5</StatusPill>
+            <StatusPill tone="degraded">消息观察</StatusPill>
             <h1 className="mt-4 text-3xl font-semibold text-foreground">新闻公告</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              跟踪导入后的新闻公告、事件类型、重要性和关联证券，辅助股票画像和日常观察。
+              跟踪重点标的相关新闻、公告事件和重要性，辅助判断是否需要调整观察或交易计划。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">当前范围</p>
-            <p className="mt-1">CSV 导入样本</p>
-            <p className="mt-1">认证后只读查询</p>
+            <p className="font-medium text-foreground">查看方式</p>
+            <p className="mt-1">按证券和事件筛选</p>
+            <p className="mt-1">用于投资记录</p>
           </div>
         </div>
       </div>

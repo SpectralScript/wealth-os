@@ -15,7 +15,7 @@ const portfolio = {
   id: "portfolio-1",
   user_id: "user-1",
   name: "长期组合",
-  description: "M8 组合测试。",
+  description: "长期跟踪组合。",
   base_currency: "CNY",
   status: "active",
   created_at: "2026-05-15T09:00:00Z",

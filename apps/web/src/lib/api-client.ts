@@ -50,6 +50,7 @@ import type {
   TradeRead,
 } from "@/types/order";
 import type { PortfolioRead, PortfolioSummaryRead, PositionRead } from "@/types/portfolio";
+import type { PublicMarketOverview } from "@/types/public-market";
 import type { RiskCheckCreate, RiskCheckResultRead } from "@/types/risk";
 import type {
   DailyReviewCreate,
@@ -97,6 +98,18 @@ export async function fetchHealth(): Promise<HealthResponse> {
   }
 
   return response.json() as Promise<HealthResponse>;
+}
+
+export async function fetchPublicMarketOverview(): Promise<PublicMarketOverview> {
+  const response = await fetch("/api/public-market", {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`公开行情加载失败，状态码 ${response.status}`);
+  }
+
+  return response.json() as Promise<PublicMarketOverview>;
 }
 
 export function fetchSystemStatus(accessToken: string): Promise<SystemStatusResponse> {

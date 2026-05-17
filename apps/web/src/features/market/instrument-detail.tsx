@@ -64,6 +64,14 @@ function freshnessTone(status: string) {
   return "neutral";
 }
 
+function qualityIssueTypeText(issueType: string) {
+  const labels: Record<string, string> = {
+    MISSING_DAILY_BAR: "缺少日 K",
+    STALE_DATA: "行情滞后",
+  };
+  return labels[issueType] ?? issueType;
+}
+
 export function InstrumentDetail({ accessToken, marketCode, symbol }: InstrumentDetailProps) {
   const [instrument, setInstrument] = useState<InstrumentRead | null>(null);
   const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
@@ -202,9 +210,9 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
         <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-foreground">数据新鲜度</h2>
+              <h2 className="text-base font-semibold text-foreground">行情更新</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                日 K 与交易日历、数据质量检查的当前状态。
+                日 K、交易日历和质量检查的当前情况。
               </p>
             </div>
             <StatusPill tone={freshnessTone(dataFreshness.status)}>
@@ -226,9 +234,9 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground">数据源</dt>
+              <dt className="text-xs font-semibold text-muted-foreground">行情来源</dt>
               <dd className="mt-2 font-medium text-foreground">
-                数据源：{dataFreshness.latest_provider_code ?? "-"}
+                行情来源：{dataFreshness.latest_provider_code ?? "-"}
               </dd>
             </div>
             <div>
@@ -243,7 +251,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
             <div className="mt-4 flex flex-wrap gap-2 text-sm text-muted-foreground">
               {dataFreshness.quality_issue_types.map((issueType) => (
                 <span className="rounded-md bg-muted px-2.5 py-1" key={issueType}>
-                  {issueType}
+                  {qualityIssueTypeText(issueType)}
                 </span>
               ))}
             </div>
@@ -351,10 +359,10 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
             <div>
               <h2 className="text-base font-semibold text-foreground">最近日 K</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                来自证券画像聚合接口，按交易日倒序展示。
+                按交易日倒序展示近期行情记录。
               </p>
             </div>
-            <span className="text-sm text-muted-foreground">{dailyBars.length} 条样本</span>
+            <span className="text-sm text-muted-foreground">{dailyBars.length} 条记录</span>
           </div>
 
           {dailyBars.length === 0 ? (

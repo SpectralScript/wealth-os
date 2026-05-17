@@ -151,16 +151,16 @@ export function StrategyCenter({ accessToken }: StrategyCenterProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 6</StatusPill>
+            <StatusPill tone="degraded">辅助判断</StatusPill>
             <h1 className="mt-4 text-3xl font-semibold text-foreground">策略中心</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看版本化策略、参数快照、最近策略运行和当前生效信号。当前阶段只提供研究信号，不生成订单草稿。
+              查看当前策略提示、关键参数和最近表现，把可验证的信号转化为需要人工确认的投资线索。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">当前范围</p>
+            <p className="font-medium text-foreground">常用策略</p>
             <p className="mt-1">simple_momentum / mean_reversion</p>
-            <p className="mt-1">认证后只读查询</p>
+            <p className="mt-1">信号仅作为决策参考</p>
           </div>
         </div>
       </div>
@@ -194,7 +194,7 @@ export function StrategyCenter({ accessToken }: StrategyCenterProps) {
             ) : null}
             <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
               <div>
-                <p className="text-muted-foreground">当前版本</p>
+                <p className="text-muted-foreground">策略版本</p>
                 <p className="mt-1 font-medium text-foreground">{currentVersionLabel(strategy)}</p>
               </div>
               <div>

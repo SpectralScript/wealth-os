@@ -33,6 +33,23 @@ function severityText(severity: string) {
   return labels[severity] ?? severity;
 }
 
+function checkTypeText(checkType: string) {
+  const labels: Record<string, string> = {
+    cash_check: "现金充足性",
+    concentration_check: "集中度检查",
+    exposure_check: "仓位暴露",
+  };
+  return labels[checkType] ?? checkType;
+}
+
+function evidenceLabel(key: string) {
+  const labels: Record<string, string> = {
+    available_cash: "可用现金",
+    required_cash: "预计需要现金",
+  };
+  return labels[key] ?? key;
+}
+
 function statusTone(status: string): "ok" | "degraded" | "failed" | "neutral" {
   if (status === "PASS") {
     return "ok";
@@ -49,7 +66,7 @@ function statusTone(status: string): "ok" | "degraded" | "failed" | "neutral" {
 function evidenceEntries(evidence: Record<string, unknown>) {
   return Object.entries(evidence)
     .filter(([, value]) => value !== null && value !== undefined)
-    .map(([key, value]) => `${key}: ${String(value)}`);
+    .map(([key, value]) => `${evidenceLabel(key)}：${String(value)}`);
 }
 
 export function RiskCenter({ accessToken }: RiskCenterProps) {
@@ -75,7 +92,7 @@ export function RiskCenter({ accessToken }: RiskCenterProps) {
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "风控中心加载失败。",
+            error: error instanceof Error ? error.message : "风险检查加载失败。",
           });
         }
       }
@@ -93,16 +110,16 @@ export function RiskCenter({ accessToken }: RiskCenterProps) {
       <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <StatusPill tone="degraded">里程碑 8</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">风控中心</h1>
+            <StatusPill tone="degraded">交易前必看</StatusPill>
+            <h1 className="mt-4 text-3xl font-semibold text-foreground">风险检查</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看组合风控检查结果、阻断原因和证据快照，确保交易动作进入订单流程前可追溯。
+              查看组合风险检查、阻断原因和证据摘要，避免在仓位、集中度或规则不满足时继续交易。
             </p>
           </div>
           <div className="text-right text-sm text-muted-foreground">
             <p className="font-medium text-foreground">结果口径</p>
-            <p className="mt-1">PASS / WARN / BLOCK</p>
-            <p className="mt-1">保留规则和证据快照</p>
+            <p className="mt-1">通过 / 提醒 / 阻断</p>
+            <p className="mt-1">每次检查保留原因</p>
           </div>
         </div>
       </div>
@@ -115,14 +132,14 @@ export function RiskCenter({ accessToken }: RiskCenterProps) {
 
       {state.status === "loading" ? (
         <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载风控中心...
+          正在加载风险检查...
         </div>
       ) : null}
 
       <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
         <div className="border-b border-border px-5 py-4">
           <h2 className="text-lg font-semibold text-foreground">最近检查结果</h2>
-          <p className="mt-1 text-sm text-muted-foreground">按检查时间倒序展示最近 20 条风控证据。</p>
+          <p className="mt-1 text-sm text-muted-foreground">按检查时间倒序展示最近 20 条风险记录。</p>
         </div>
         {checks.length > 0 ? (
           <div className="divide-y divide-border">
@@ -131,7 +148,9 @@ export function RiskCenter({ accessToken }: RiskCenterProps) {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusPill tone={statusTone(check.status)}>{statusText(check.status)}</StatusPill>
-                    <span className="text-sm font-medium text-foreground">{check.check_type}</span>
+                    <span className="text-sm font-medium text-foreground">
+                      {checkTypeText(check.check_type)}
+                    </span>
                     <span className="text-sm text-muted-foreground">{severityText(check.severity)}</span>
                   </div>
                   <p className="mt-3 text-sm text-muted-foreground">{check.message}</p>

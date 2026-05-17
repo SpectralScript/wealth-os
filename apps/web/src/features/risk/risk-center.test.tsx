@@ -27,7 +27,7 @@ const riskCheck = {
   created_at: "2026-05-15T09:30:00Z",
 };
 
-describe("风控中心", () => {
+describe("风险检查", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchRiskChecks.mockResolvedValue([riskCheck]);
@@ -40,13 +40,13 @@ describe("风控中心", () => {
       expect(apiMocks.fetchRiskChecks).toHaveBeenCalledWith("access-token", { limit: 20 });
     });
 
-    expect(screen.getByRole("heading", { name: "风控中心" })).toBeTruthy();
-    expect(screen.getByText("cash_check")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "风险检查" })).toBeTruthy();
+    expect(screen.getByText("现金充足性")).toBeTruthy();
     expect(screen.getByText("阻断")).toBeTruthy();
     expect(screen.getByText("严重")).toBeTruthy();
     expect(screen.getByText("可用现金不足。")).toBeTruthy();
-    expect(screen.getByText("available_cash: 10000.00")).toBeTruthy();
-    expect(screen.getByText("required_cash: 12000.00")).toBeTruthy();
+    expect(screen.getByText("可用现金：10000.00")).toBeTruthy();
+    expect(screen.getByText("预计需要现金：12000.00")).toBeTruthy();
   });
 
   it("无风控结果时展示空态", async () => {

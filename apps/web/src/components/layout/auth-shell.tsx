@@ -25,7 +25,7 @@ export function AuthShell({
             </span>
             <span>
               <span className="block text-sm font-semibold text-foreground">WealthQuant</span>
-              <span className="block text-xs text-muted-foreground">个人交易系统</span>
+              <span className="block text-xs text-muted-foreground">个人投资工作台</span>
             </span>
           </Link>
           <Link className="text-sm font-semibold text-primary" href={alternateHref}>
