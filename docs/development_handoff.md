@@ -1429,6 +1429,15 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 新增 schema：apps/api/app/schemas/broker.py。
 新增测试：apps/api/tests/test_broker_api.py。
 已验证：未登录访问 broker status 被拒绝，status 返回当前用户连接、安全开关、紧急停止摘要和 live trading 默认关闭，safety switch upsert 写 broker.safety_switch_upsert 审计日志。
+
+第六切片：小资金实盘前置 UI。
+新增页面：/brokers。
+新增组件：apps/web/src/features/brokers/broker-status.tsx。
+新增类型：apps/web/src/types/broker.ts。
+新增测试：apps/web/src/features/brokers/broker-status.test.tsx。
+修改 API client：fetchBrokerStatus。
+修改导航：认证后主导航新增“券商”入口。
+已验证：页面展示 live trading 默认关闭、paper adapter 状态、紧急停止状态、安全开关原因和最近更新时间；未登录展示登录提示。
 ```
 
 本轮验证：
@@ -1452,6 +1461,33 @@ broker_models pytest：4 passed
 API targeted ruff：All checks passed
 API mypy：88 个源文件检查通过
 Alembic 0012 -> 0011 -> 0012：通过
+git diff --check：通过
+```
+
+2026-05-17 M12 小资金实盘前置 UI 切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/brokers/broker-status.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://localhost:3000/brokers
+git diff --check
+```
+
+结果：
+
+```text
+broker-status.test.tsx：3 passed
+Web Vitest：20 个测试文件、63 个测试通过
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /brokers
+本地 /brokers：HTTP 200
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟
+dev server 已停止，端口 3000 无监听进程
 git diff --check：通过
 ```
 
@@ -1546,7 +1582,7 @@ git diff --check：通过
 下一步：
 
 ```text
-继续 M12 任务 6：小资金实盘前置 UI，新增 /brokers 页面和导航入口。
+继续 M12 任务 7：M12 收口文档和完整验证；包括 API/Web 全量验证、Alembic 0012 -> 0011 -> 0012、/brokers 路由冒烟和最终交接记录。
 不要移动 v0.12.0。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 ```

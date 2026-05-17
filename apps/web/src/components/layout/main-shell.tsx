@@ -19,6 +19,7 @@ const navItems = [
   { href: "/portfolio", label: "组合" },
   { href: "/risk", label: "风控" },
   { href: "/orders", label: "订单" },
+  { href: "/brokers", label: "券商" },
   { href: "/reviews", label: "复盘" },
   { href: "/performance", label: "归因" },
   { href: "/system", label: "系统" },

@@ -397,6 +397,41 @@ API mypy：92 个源文件检查通过。
 git diff --check：通过。
 ```
 
+M12 小资金实盘前置 UI 验证：
+
+```bash
+npm run test --workspace web -- src/features/brokers/broker-status.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://localhost:3000/brokers
+git diff --check
+```
+
+预期结果：
+
+- `/brokers` 展示 live trading 默认关闭、紧急停止状态、paper adapter 连接状态和安全开关列表。
+- 全局 emergency stop active 时，页面展示阻断状态、原因和最近更新时间。
+- 未登录时展示登录提示，不请求 broker status API。
+- 认证后导航包含“券商”入口。
+- Web build 路由列表包含 `/brokers`。
+
+当前结果：
+
+```text
+broker-status.test.tsx：3 passed。
+Web Vitest：20 个测试文件、63 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /brokers。
+本地 /brokers：HTTP 200。
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟。
+dev server 已停止，端口 3000 无监听进程。
+git diff --check：通过。
+```
+
 2026-05-17 M10 收口验证结果：
 
 ```text

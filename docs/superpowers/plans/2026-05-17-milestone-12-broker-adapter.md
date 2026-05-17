@@ -270,12 +270,12 @@ git diff --check：通过。
 
 ## 任务 6：小资金实盘前置 UI
 
-- [ ] 写失败测试：`/brokers` 展示 live trading 默认关闭、paper adapter 状态和紧急停止状态。
-- [ ] 写失败测试：当全局 emergency stop active 时，页面展示阻断状态和最近更新时间。
-- [ ] 实现 brokers API client。
-- [ ] 实现 `BrokerStatus` 页面组件。
-- [ ] 将“券商”加入认证后导航。
-- [ ] 运行前端任务级验证。
+- [x] 写失败测试：`/brokers` 展示 live trading 默认关闭、paper adapter 状态和紧急停止状态。
+- [x] 写失败测试：当全局 emergency stop active 时，页面展示阻断状态和最近更新时间。
+- [x] 实现 brokers API client。
+- [x] 实现 `BrokerStatus` 页面组件。
+- [x] 将“券商”加入认证后导航。
+- [x] 运行前端任务级验证。
 - [ ] 小步提交。
 
 验证：
@@ -296,6 +296,21 @@ broker-status.test.tsx：通过
 Web Vitest：通过
 Web lint/typecheck/build：通过，路由列表包含 /brokers
 git diff --check：通过
+```
+
+实际结果：
+
+```text
+按 TDD 确认 broker-status 组件不存在后实现。
+broker-status.test.tsx：3 passed。
+Web Vitest：20 个测试文件、63 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /brokers。
+本地 /brokers：HTTP 200。
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟。
+dev server 已停止，端口 3000 无监听进程。
+git diff --check：通过。
 ```
 
 ## 任务 7：M12 收口文档和完整验证
