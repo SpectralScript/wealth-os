@@ -207,10 +207,11 @@ curl --noproxy '*' -I http://127.0.0.1:3000/performance
 预期结果：
 
 - 复盘中心展示每日复盘空态。
-- 每日复盘表单可以提交市场摘要、纪律评分和下一步。
-- 单笔复盘表单可以按成交 ID 提交交易逻辑、执行复盘、交易结论和经验教训。
+- 每日复盘表单使用当前本地日期，可以提交市场摘要、纪律评分和下一步。
+- 组合下拉切换后，会按当前组合重新加载每日复盘和收益归因。
+- 单笔复盘表单可以从最近成交下拉选择成交，并提交交易逻辑、执行复盘、交易结论和经验教训。
 - 收益归因摘要展示最近日收益率、盈亏和费用。
-- 月报生成按钮会调用月报 API 并展示成功状态。
+- 月报生成按钮使用当前本地年月调用月报 API 并展示成功状态。
 - Web build 路由列表包含 `/reviews` 和 `/performance`。
 
 M11 收口验证结果：
@@ -229,6 +230,19 @@ Web build：通过，路由列表包含 /reviews 和 /performance。
 本地 /performance：HTTP 200。
 dev server 已停止，端口 3000 无监听进程。
 git diff --check：通过。
+```
+
+M11 复盘中心小整理验证结果：
+
+```text
+review-center.test.tsx：5 passed。
+Web Vitest：19 个测试文件、59 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /reviews 和 /performance。
+本地 /reviews：HTTP 200。
+本地 /performance：HTTP 200。
+dev server 已停止，端口 3000 无监听进程。
 ```
 
 2026-05-17 M10 收口验证结果：

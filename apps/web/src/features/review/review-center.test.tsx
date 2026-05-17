@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   createDailyReview: vi.fn(),
@@ -7,6 +7,7 @@ const apiMocks = vi.hoisted(() => ({
   fetchDailyReviews: vi.fn(),
   fetchPerformanceDaily: vi.fn(),
   fetchPortfolios: vi.fn(),
+  fetchTrades: vi.fn(),
   fetchTradeReviews: vi.fn(),
   generateMonthlyReview: vi.fn(),
 }));
@@ -24,6 +25,32 @@ const portfolio = {
   status: "active",
   created_at: "2026-05-17T08:00:00Z",
   updated_at: "2026-05-17T08:00:00Z",
+};
+
+const growthPortfolio = {
+  ...portfolio,
+  id: "portfolio-2",
+  name: "成长组合",
+};
+
+const filledTrade = {
+  id: "trade-1",
+  user_id: "user-1",
+  portfolio_id: "portfolio-1",
+  account_id: "account-1",
+  order_id: "order-1",
+  broker_type: "simulated",
+  execution_id: "exec-1",
+  market: "CN",
+  symbol: "600000.SS",
+  side: "buy",
+  quantity: "100.0000",
+  price: "10.0000",
+  amount: "1000.0000",
+  fee: "1.0000",
+  currency: "CNY",
+  traded_at: "2026-05-17T09:35:00Z",
+  created_at: "2026-05-17T09:35:01Z",
 };
 
 const dailyReview = {
@@ -73,9 +100,12 @@ const tradeReview = {
 describe("复盘中心", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-06-03T10:00:00+08:00"));
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio]);
     apiMocks.fetchDailyReviews.mockResolvedValue([]);
     apiMocks.fetchPerformanceDaily.mockResolvedValue([]);
+    apiMocks.fetchTrades.mockResolvedValue([filledTrade]);
     apiMocks.fetchTradeReviews.mockResolvedValue([]);
     apiMocks.createDailyReview.mockResolvedValue(dailyReview);
     apiMocks.createTradeReview.mockResolvedValue(tradeReview);
@@ -84,7 +114,7 @@ describe("复盘中心", () => {
       user_id: "user-1",
       portfolio_id: "portfolio-1",
       year: 2026,
-      month: 5,
+      month: 6,
       summary: "",
       performance_summary: { trading_days: 1 },
       attribution_summary: { total_pnl: "2000.0000" },
@@ -93,6 +123,10 @@ describe("复盘中心", () => {
       created_at: "2026-05-17T18:20:00Z",
       updated_at: "2026-05-17T18:20:00Z",
     });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("加载每日复盘列表和空态", async () => {
@@ -128,7 +162,7 @@ describe("复盘中心", () => {
     await waitFor(() => {
       expect(apiMocks.createDailyReview).toHaveBeenCalledWith("access-token", {
         portfolio_id: "portfolio-1",
-        review_date: "2026-05-17",
+        review_date: "2026-06-03",
         market_summary: "严格执行仓位纪律。",
         discipline_score: 5,
         mood_score: null,
@@ -146,12 +180,15 @@ describe("复盘中心", () => {
     render(<ReviewCenter accessToken="access-token" />);
 
     await waitFor(() => {
+      expect(apiMocks.fetchTrades).toHaveBeenCalledWith("access-token", {
+        limit: 20,
+      });
       expect(apiMocks.fetchTradeReviews).toHaveBeenCalledWith("access-token", {
         limit: 10,
       });
     });
 
-    fireEvent.change(screen.getByLabelText("成交 ID"), {
+    fireEvent.change(screen.getByLabelText("选择成交"), {
       target: { value: "trade-1" },
     });
     fireEvent.change(screen.getByLabelText("交易结论"), {
@@ -171,7 +208,7 @@ describe("复盘中心", () => {
     await waitFor(() => {
       expect(apiMocks.createTradeReview).toHaveBeenCalledWith("access-token", {
         trade_id: "trade-1",
-        review_date: "2026-05-17",
+        review_date: "2026-06-03",
         thesis: "突破后回踩买入。",
         execution_notes: "止损太慢。",
         outcome: "loss",
@@ -180,6 +217,50 @@ describe("复盘中心", () => {
     });
 
     expect(await screen.findByText("止损太慢。")).toBeTruthy();
+  });
+
+  it("切换组合后按当前组合加载和保存复盘", async () => {
+    apiMocks.fetchPortfolios.mockResolvedValue([portfolio, growthPortfolio]);
+
+    render(<ReviewCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDailyReviews).toHaveBeenCalledWith("access-token", {
+        portfolioId: "portfolio-1",
+        limit: 20,
+      });
+    });
+
+    fireEvent.change(screen.getByLabelText("组合"), {
+      target: { value: "portfolio-2" },
+    });
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDailyReviews).toHaveBeenCalledWith("access-token", {
+        portfolioId: "portfolio-2",
+        limit: 20,
+      });
+      expect(apiMocks.fetchPerformanceDaily).toHaveBeenCalledWith("access-token", {
+        portfolioId: "portfolio-2",
+        attributionType: "total",
+        limit: 20,
+      });
+    });
+
+    fireEvent.change(screen.getByLabelText("市场摘要"), {
+      target: { value: "切换组合后复盘。" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存每日复盘" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createDailyReview).toHaveBeenCalledWith(
+        "access-token",
+        expect.objectContaining({
+          portfolio_id: "portfolio-2",
+          review_date: "2026-06-03",
+        }),
+      );
+    });
   });
 
   it("展示收益归因摘要并生成月报", async () => {
@@ -196,7 +277,7 @@ describe("复盘中心", () => {
       expect(apiMocks.generateMonthlyReview).toHaveBeenCalledWith("access-token", {
         portfolio_id: "portfolio-1",
         year: 2026,
-        month: 5,
+        month: 6,
       });
     });
     expect(await screen.findByText("月报已生成")).toBeTruthy();
