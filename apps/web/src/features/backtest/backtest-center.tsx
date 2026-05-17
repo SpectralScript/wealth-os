@@ -2,9 +2,13 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status-pill";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   createBacktest,
   fetchBacktestDetail,
@@ -169,7 +173,8 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <StatusPill tone="degraded">历史验证</StatusPill>
@@ -184,23 +189,26 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
               <p className="mt-1">佣金 2.5bps / 滑点 5bps</p>
             </div>
           </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert className="border-danger/25 text-danger">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载回测中心...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载回测中心...</CardContent>
+        </Card>
       ) : null}
 
       <section className="grid gap-5 xl:grid-cols-[0.9fr_1.2fr]">
-        <form className="rounded-lg border border-border bg-white p-5 shadow-sm" onSubmit={handleCreate}>
+        <Card>
+          <CardContent className="p-5">
+        <form onSubmit={handleCreate}>
           <h2 className="text-lg font-semibold text-foreground">回测配置</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
@@ -233,17 +241,17 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
             </label>
             <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
               开始日期
-              <Input
-                onChange={(event) => setForm({ ...form, startDate: event.target.value })}
-                type="date"
+              <DatePicker
+                aria-label="开始日期"
+                onChange={(value) => setForm({ ...form, startDate: value })}
                 value={form.startDate}
               />
             </label>
             <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
               结束日期
-              <Input
-                onChange={(event) => setForm({ ...form, endDate: event.target.value })}
-                type="date"
+              <DatePicker
+                aria-label="结束日期"
+                onChange={(value) => setForm({ ...form, endDate: value })}
                 value={form.endDate}
               />
             </label>
@@ -259,8 +267,10 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
             {isSubmitting ? "正在运行..." : "运行回测"}
           </Button>
         </form>
+          </CardContent>
+        </Card>
 
-        <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+        <Card className="overflow-hidden">
           <div className="border-b border-border p-5">
             <h2 className="text-lg font-semibold text-foreground">历史回测</h2>
           </div>
@@ -291,12 +301,13 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
           {state.status === "ready" && runs.length === 0 ? (
             <p className="p-5 text-sm text-muted-foreground">暂无回测记录。</p>
           ) : null}
-        </section>
+        </Card>
       </section>
 
       {selectedRun ? (
         <section className="space-y-5">
-          <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
+          <Card>
+            <CardContent className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">指标摘要</h2>
@@ -323,55 +334,62 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
                 {selectedRun.report.summary}
               </p>
             ) : null}
-          </section>
+            </CardContent>
+          </Card>
 
           <section className="grid gap-5 xl:grid-cols-[1fr_1fr]">
-            <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+            <Card className="overflow-hidden">
               <div className="border-b border-border p-5">
                 <h2 className="text-lg font-semibold text-foreground">权益曲线</h2>
               </div>
-              <div className="grid grid-cols-[1fr_1fr_1fr] gap-3 border-b border-border bg-muted/45 px-4 py-3 text-xs font-semibold text-muted-foreground">
-                <span>日期</span>
-                <span>总权益</span>
-                <span>市值</span>
-              </div>
-              {equity.map((point) => (
-                <div
-                  className="grid grid-cols-[1fr_1fr_1fr] gap-3 border-b border-border px-4 py-3 text-sm last:border-b-0"
-                  key={point.id}
-                >
-                  <span className="font-medium text-foreground">{point.trade_date}</span>
-                  <span className="text-muted-foreground">{metricText(point.total_equity)}</span>
-                  <span className="text-muted-foreground">{metricText(point.market_value)}</span>
-                </div>
-              ))}
-            </section>
+              <Table>
+                <TableHeader className="bg-muted/45">
+                  <TableRow>
+                    <TableHead>日期</TableHead>
+                    <TableHead>总权益</TableHead>
+                    <TableHead>市值</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {equity.map((point) => (
+                    <TableRow key={point.id}>
+                      <TableCell className="font-medium text-foreground">{point.trade_date}</TableCell>
+                      <TableCell>{metricText(point.total_equity)}</TableCell>
+                      <TableCell>{metricText(point.market_value)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
 
-            <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+            <Card className="overflow-hidden">
               <div className="border-b border-border p-5">
                 <h2 className="text-lg font-semibold text-foreground">交易明细</h2>
               </div>
-              <div className="grid grid-cols-[0.8fr_1fr_0.8fr_1fr] gap-3 border-b border-border bg-muted/45 px-4 py-3 text-xs font-semibold text-muted-foreground">
-                <span>方向</span>
-                <span>证券</span>
-                <span>数量</span>
-                <span>净额</span>
-              </div>
-              {trades.map((trade) => (
-                <div
-                  className="grid grid-cols-[0.8fr_1fr_0.8fr_1fr] gap-3 border-b border-border px-4 py-3 text-sm last:border-b-0"
-                  key={trade.id}
-                >
-                  <span className="font-medium text-primary">{sideText(trade.side)}</span>
-                  <span className="text-foreground">{trade.symbol}</span>
-                  <span className="text-muted-foreground">{trade.quantity}</span>
-                  <span className="text-muted-foreground">{metricText(trade.net_amount)}</span>
-                </div>
-              ))}
+              <Table>
+                <TableHeader className="bg-muted/45">
+                  <TableRow>
+                    <TableHead>方向</TableHead>
+                    <TableHead>证券</TableHead>
+                    <TableHead>数量</TableHead>
+                    <TableHead>净额</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {trades.map((trade) => (
+                    <TableRow key={trade.id}>
+                      <TableCell className="font-medium text-primary">{sideText(trade.side)}</TableCell>
+                      <TableCell className="text-foreground">{trade.symbol}</TableCell>
+                      <TableCell>{trade.quantity}</TableCell>
+                      <TableCell>{metricText(trade.net_amount)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
               {trades.length === 0 ? (
                 <p className="p-5 text-sm text-muted-foreground">暂无交易明细。</p>
               ) : null}
-            </section>
+            </Card>
           </section>
         </section>
       ) : null}
@@ -381,9 +399,11 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-border bg-muted/30 p-4">
+    <Card className="bg-muted/30">
+      <CardContent className="p-4">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-2 text-lg font-semibold text-foreground">{value}</p>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

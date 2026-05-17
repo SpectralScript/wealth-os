@@ -13,6 +13,11 @@ vi.mock("@/lib/api-client", () => apiMocks);
 
 import { BacktestCenter } from "./backtest-center";
 
+async function pickDate(name: string, date: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+  fireEvent.click(await screen.findByRole("button", { name: date }));
+}
+
 const report = {
   id: "report-1",
   backtest_run_id: "backtest-1",
@@ -133,12 +138,8 @@ describe("回测中心", () => {
     fireEvent.change(screen.getByLabelText("证券代码"), {
       target: { value: "600000.SS" },
     });
-    fireEvent.change(screen.getByLabelText("开始日期"), {
-      target: { value: "2026-05-12" },
-    });
-    fireEvent.change(screen.getByLabelText("结束日期"), {
-      target: { value: "2026-05-15" },
-    });
+    await pickDate("开始日期", "2026-05-12");
+    await pickDate("结束日期", "2026-05-15");
     fireEvent.change(screen.getByLabelText("初始资金"), { target: { value: "100000" } });
     fireEvent.click(screen.getByRole("button", { name: "运行回测" }));
 
@@ -195,7 +196,7 @@ describe("回测中心", () => {
 
     expect((screen.getByLabelText("市场代码") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("证券代码") as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText("开始日期") as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText("结束日期") as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("button", { name: "开始日期" }).textContent).toContain("选择日期");
+    expect(screen.getByRole("button", { name: "结束日期" }).textContent).toContain("选择日期");
   });
 });

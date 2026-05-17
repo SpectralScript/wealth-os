@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -636,17 +637,17 @@ function BootstrapPanel({
         </Label>
         <Label className="flex flex-col gap-2">
           初次同步开始日期
-          <Input
-            onChange={(event) => onChange({ start: event.target.value })}
-            type="date"
+          <DatePicker
+            aria-label="初次同步开始日期"
+            onChange={(value) => onChange({ start: value })}
             value={form.start}
           />
         </Label>
         <Label className="flex flex-col gap-2">
           初次同步结束日期
-          <Input
-            onChange={(event) => onChange({ end: event.target.value })}
-            type="date"
+          <DatePicker
+            aria-label="初次同步结束日期"
+            onChange={(value) => onChange({ end: value })}
             value={form.end}
           />
         </Label>
@@ -1001,21 +1002,21 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
         </Label>
         <Label className="flex flex-col gap-2">
           开始日期
-          <Input
-            onChange={(event) =>
-              setManualSyncForm((current) => ({ ...current, start: event.target.value }))
+          <DatePicker
+            aria-label="开始日期"
+            onChange={(value) =>
+              setManualSyncForm((current) => ({ ...current, start: value }))
             }
-            type="date"
             value={manualSyncForm.start}
           />
         </Label>
         <Label className="flex flex-col gap-2">
           结束日期
-          <Input
-            onChange={(event) =>
-              setManualSyncForm((current) => ({ ...current, end: event.target.value }))
+          <DatePicker
+            aria-label="结束日期"
+            onChange={(value) =>
+              setManualSyncForm((current) => ({ ...current, end: value }))
             }
-            type="date"
             value={manualSyncForm.end}
           />
         </Label>

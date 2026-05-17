@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
+import { DatePicker, MonthPicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -238,9 +239,9 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                 </div>
                 <Label className="flex min-w-40 flex-col gap-2">
                   月份
-                  <Input
-                    onChange={(event) => setCalendarMonth(event.target.value)}
-                    type="month"
+                  <MonthPicker
+                    aria-label="月份"
+                    onChange={setCalendarMonth}
                     value={calendarMonth}
                   />
                 </Label>
@@ -280,9 +281,9 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <Label className="flex flex-col gap-2">
                     规则日期
-                    <Input
-                      onChange={(event) => setRuleTradeDate(event.target.value)}
-                      type="date"
+                    <DatePicker
+                      aria-label="规则日期"
+                      onChange={setRuleTradeDate}
                       value={ruleTradeDate}
                     />
                   </Label>

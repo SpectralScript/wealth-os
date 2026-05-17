@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   fetchPortfolioPositions,
   fetchPortfolios,
@@ -94,7 +97,8 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <StatusPill tone="degraded">持仓与现金</StatusPill>
@@ -111,25 +115,26 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
               </p>
             </div>
           </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert className="border-danger/25 text-danger">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载组合总览...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载组合总览...</CardContent>
+        </Card>
       ) : null}
 
       {portfolios.length === 0 && state.status === "ready" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          暂无组合记录。
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">暂无组合记录。</CardContent>
+        </Card>
       ) : null}
 
       {summary ? (
@@ -142,7 +147,7 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
       ) : null}
 
       <section className="grid gap-5 xl:grid-cols-[1fr_1fr]">
-        <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+        <Card className="overflow-hidden">
           <div className="border-b border-border px-5 py-4">
             <h2 className="text-lg font-semibold text-foreground">持仓列表</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -150,42 +155,42 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
             </p>
           </div>
           {positions.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th className="px-5 py-3">证券</th>
-                    <th className="px-5 py-3">行业</th>
-                    <th className="px-5 py-3">数量</th>
-                    <th className="px-5 py-3">可卖</th>
-                    <th className="px-5 py-3">市值</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {positions.map((position) => (
-                    <tr key={position.id}>
-                      <td className="px-5 py-3 font-medium text-foreground">{position.symbol}</td>
-                      <td className="px-5 py-3 text-muted-foreground">{position.industry ?? "未分类"}</td>
-                      <td className="px-5 py-3 text-muted-foreground">{position.quantity}</td>
-                      <td className="px-5 py-3 text-muted-foreground">{position.available_quantity}</td>
-                      <td className="px-5 py-3 text-muted-foreground">{position.market_value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead>证券</TableHead>
+                  <TableHead>行业</TableHead>
+                  <TableHead>数量</TableHead>
+                  <TableHead>可卖</TableHead>
+                  <TableHead>市值</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {positions.map((position) => (
+                  <TableRow key={position.id}>
+                    <TableCell className="font-medium text-foreground">{position.symbol}</TableCell>
+                    <TableCell>{position.industry ?? "未分类"}</TableCell>
+                    <TableCell>{position.quantity}</TableCell>
+                    <TableCell>{position.available_quantity}</TableCell>
+                    <TableCell>{position.market_value}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           ) : (
             <div className="px-5 py-6 text-sm text-muted-foreground">暂无持仓记录。</div>
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
+        <Card>
+          <CardContent className="p-5">
           <h2 className="text-lg font-semibold text-foreground">暴露分析</h2>
           <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-1">
             <ExposureList title="市场暴露" values={summary?.market_exposure ?? {}} />
             <ExposureList title="行业暴露" values={summary?.industry_exposure ?? {}} />
           </div>
-        </section>
+          </CardContent>
+        </Card>
       </section>
     </section>
   );
@@ -193,10 +198,12 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
+    <Card>
+      <CardContent className="p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-    </div>
+      </CardContent>
+    </Card>
   );
 }
 

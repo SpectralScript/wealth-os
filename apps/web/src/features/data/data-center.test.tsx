@@ -27,6 +27,11 @@ function openSelect(name: string) {
   });
 }
 
+async function pickDate(name: string, date: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+  fireEvent.click(await screen.findByRole("button", { name: date }));
+}
+
 const healthyProvider = {
   id: "provider-1",
   code: "tushare",
@@ -436,12 +441,8 @@ describe("行情同步", () => {
     fireEvent.change(screen.getByLabelText("初次同步证券代码"), {
       target: { value: "600000.SH,000001.SZ" },
     });
-    fireEvent.change(screen.getByLabelText("初次同步开始日期"), {
-      target: { value: "2026-05-14" },
-    });
-    fireEvent.change(screen.getByLabelText("初次同步结束日期"), {
-      target: { value: "2026-05-16" },
-    });
+    await pickDate("初次同步开始日期", "2026-05-14");
+    await pickDate("初次同步结束日期", "2026-05-16");
     fireEvent.click(screen.getByRole("button", { name: "开始同步" }));
 
     await waitFor(() => {
@@ -508,8 +509,8 @@ describe("行情同步", () => {
     fireEvent.change(screen.getByLabelText("证券代码"), {
       target: { value: "600000.SH,000001.SZ" },
     });
-    fireEvent.change(screen.getByLabelText("开始日期"), { target: { value: "2026-05-15" } });
-    fireEvent.change(screen.getByLabelText("结束日期"), { target: { value: "2026-05-16" } });
+    await pickDate("开始日期", "2026-05-15");
+    await pickDate("结束日期", "2026-05-16");
     fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
 
     await waitFor(() => {
