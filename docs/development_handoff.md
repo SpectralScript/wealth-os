@@ -1408,6 +1408,12 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 新增 adapter：apps/api/app/orders/paper.py。
 新增测试：apps/api/tests/test_broker_adapter.py。
 已验证：标准订单请求返回 broker_order_id/client_order_id/status/raw_response，同一 client_order_id 幂等返回同一结果，paper adapter 不产生真实成交，M9 模拟成交链路保持可用。
+
+第三切片：实盘安全门服务。
+新增配置：broker_live_trading_enabled，默认 False。
+新增服务：apps/api/app/services/broker_safety.py。
+新增测试：apps/api/tests/test_broker_safety.py。
+已验证：live trading 默认关闭阻断 live/production，全局 emergency stop 阻断所有提交，portfolio scope 只阻断对应组合，adapter scope 只阻断对应 broker_type/environment，max_order_amount 和 allowed_symbols 会产生 BLOCK，安全门检查写 broker.safety_check 审计日志。
 ```
 
 本轮验证：
@@ -1431,6 +1437,26 @@ broker_models pytest：4 passed
 API targeted ruff：All checks passed
 API mypy：88 个源文件检查通过
 Alembic 0012 -> 0011 -> 0012：通过
+git diff --check：通过
+```
+
+2026-05-17 M12 实盘安全门服务切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_safety.py -q
+uv run ruff check app/services/broker_safety.py tests/test_broker_safety.py app/core/config.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+broker_safety pytest：7 passed
+API targeted ruff：All checks passed
+API mypy：90 个源文件检查通过
 git diff --check：通过
 ```
 
@@ -1459,7 +1485,7 @@ git diff --check：通过
 下一步：
 
 ```text
-继续 M12 任务 3：实现实盘安全门服务，覆盖 live trading 默认关闭、全局/组合/adapter 紧急停止、额度和白名单。
+继续 M12 任务 4：订单提交接入安全门和 Paper Adapter，保持 M9 simulated 默认路径兼容。
 不要移动 v0.12.0。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 ```

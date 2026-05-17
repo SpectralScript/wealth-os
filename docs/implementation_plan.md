@@ -548,7 +548,7 @@ docker compose -f compose.dev.yml config
 
 ## 16. 里程碑 12：券商适配和小资金实盘
 
-状态：已进入 `codex/milestone-12-broker-adapter` 分支。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md`；第一切片已完成 broker connection、credential metadata、safety switch 存储模型和 Alembic 迁移 `20260517_0012_broker_adapter.py`；第二切片已完成 adapter 标准请求/结果合约和 `PaperBrokerAdapter` 幂等提交。
+状态：已进入 `codex/milestone-12-broker-adapter` 分支。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md`；第一切片已完成 broker connection、credential metadata、safety switch 存储模型和 Alembic 迁移 `20260517_0012_broker_adapter.py`；第二切片已完成 adapter 标准请求/结果合约和 `PaperBrokerAdapter` 幂等提交；第三切片已完成实盘安全门服务。
 
 目标：在严格安全门后接入真实券商并进行小资金实盘试运行。
 
@@ -566,6 +566,8 @@ docker compose -f compose.dev.yml config
 - 已验证同一用户下 broker type/environment 唯一、同一连接下 credential key 唯一、safety switch 默认关闭和组合删除级联。
 - 已实现 `BrokerOrderRequest`、`BrokerOrderResult`、`BrokerAccountSnapshot` 和 `PaperBrokerAdapter`。
 - 已验证 paper adapter 按 `client_order_id` 幂等提交，不生成真实成交，M9 模拟成交链路保持可用。
+- 已实现实盘安全门服务，覆盖 live trading 默认关闭、全局/组合/adapter 紧急停止、单笔额度和标的白名单。
+- 已验证安全门检查写 `broker.safety_check` 审计日志，保存触发规则和订单上下文。
 - 实现券商凭证加密存储。
 - 实现第一个真实 `BrokerAdapter`。
 - 账户同步。

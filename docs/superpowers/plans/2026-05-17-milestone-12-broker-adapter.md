@@ -136,15 +136,15 @@ git diff --check：通过。
 
 ## 任务 3：实盘安全门服务
 
-- [ ] 写失败测试：未启用 live trading 配置时，`live` broker submit 被 `BLOCK`。
-- [ ] 写失败测试：全局 emergency stop active 时，所有 broker submit 被 `BLOCK`。
-- [ ] 写失败测试：portfolio scope safety switch active 时，仅对应组合被 `BLOCK`。
-- [ ] 写失败测试：adapter scope safety switch active 时，仅对应 `broker_type/environment` 被 `BLOCK`。
-- [ ] 写失败测试：单笔金额超过 `max_order_amount` 被 `BLOCK`。
-- [ ] 写失败测试：标的不在 `allowed_symbols` 白名单时被 `BLOCK`。
-- [ ] 实现 `BrokerSafetyDecision` 和 `check_broker_submit_safety()`。
-- [ ] 安全门结果写入审计日志，details 包含触发规则和订单上下文。
-- [ ] 运行任务级验证。
+- [x] 写失败测试：未启用 live trading 配置时，`live` broker submit 被 `BLOCK`。
+- [x] 写失败测试：全局 emergency stop active 时，所有 broker submit 被 `BLOCK`。
+- [x] 写失败测试：portfolio scope safety switch active 时，仅对应组合被 `BLOCK`。
+- [x] 写失败测试：adapter scope safety switch active 时，仅对应 `broker_type/environment` 被 `BLOCK`。
+- [x] 写失败测试：单笔金额超过 `max_order_amount` 被 `BLOCK`。
+- [x] 写失败测试：标的不在 `allowed_symbols` 白名单时被 `BLOCK`。
+- [x] 实现 `BrokerSafetyDecision` 和 `check_broker_submit_safety()`。
+- [x] 安全门结果写入审计日志，details 包含触发规则和订单上下文。
+- [x] 运行任务级验证。
 - [ ] 小步提交。
 
 验证：
@@ -165,6 +165,16 @@ broker_safety pytest：通过
 API targeted ruff：All checks passed
 API mypy：通过
 git diff --check：通过
+```
+
+实际结果：
+
+```text
+按 TDD 确认 app.services.broker_safety 不存在后实现。
+broker_safety pytest：7 passed。
+API targeted ruff：All checks passed。
+API mypy：90 个源文件检查通过。
+git diff --check：通过。
 ```
 
 ## 任务 4：订单提交接入安全门和 Paper Adapter

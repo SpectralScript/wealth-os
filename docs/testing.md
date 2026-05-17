@@ -306,6 +306,36 @@ API mypy：89 个源文件检查通过。
 git diff --check：通过。
 ```
 
+M12 实盘安全门服务验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_safety.py -q
+uv run ruff check app/services/broker_safety.py tests/test_broker_safety.py app/core/config.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- `broker_live_trading_enabled` 未开启时，`live/production` 提交被 `BLOCK`。
+- 全局 emergency stop 阻断所有 broker submit。
+- portfolio scope safety switch 只阻断对应组合。
+- adapter scope safety switch 只阻断对应 `broker_type/environment`。
+- 单笔金额超过 `max_order_amount` 被 `BLOCK`。
+- 标的不在 `allowed_symbols` 白名单时被 `BLOCK`。
+- 每次安全门检查写 `broker.safety_check` 审计日志，details 包含订单上下文和触发规则。
+
+当前结果：
+
+```text
+broker_safety pytest：7 passed。
+API targeted ruff：All checks passed。
+API mypy：90 个源文件检查通过。
+git diff --check：通过。
+```
+
 2026-05-17 M10 收口验证结果：
 
 ```text
