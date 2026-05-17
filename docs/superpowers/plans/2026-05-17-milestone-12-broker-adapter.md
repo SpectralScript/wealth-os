@@ -232,7 +232,7 @@ git diff --check：通过。
 - [x] 实现 `/api/v1/brokers/safety-switches` 列表和 upsert。
 - [x] 更新 `docs/api.md`。
 - [x] 运行任务级验证。
-- [ ] 小步提交。
+- [x] 小步提交。
 
 验证：
 
@@ -265,6 +265,7 @@ API pytest 全量：通过。
 API targeted ruff：All checks passed。
 API mypy：92 个源文件检查通过。
 git diff --check：通过。
+提交：dfbe38c 功能：增加券商状态和安全开关 API。
 ```
 
 ## 任务 6：小资金实盘前置 UI

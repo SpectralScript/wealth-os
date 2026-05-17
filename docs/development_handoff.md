@@ -1424,6 +1424,7 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 已验证：paper 提交默认被安全门阻断，安全门通过后创建 broker_type=paper 的 submitted 订单，BLOCK 写 orders.submit_blocked 且不创建订单，重复 idempotency key 返回同一个订单且 adapter 只提交一次。
 
 第五切片：Broker 状态和安全开关 API。
+提交：dfbe38c 功能：增加券商状态和安全开关 API。
 新增 API：GET /api/v1/brokers/status、GET /api/v1/brokers/safety-switches、POST /api/v1/brokers/safety-switches。
 新增 schema：apps/api/app/schemas/broker.py。
 新增测试：apps/api/tests/test_broker_api.py。
