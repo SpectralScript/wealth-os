@@ -26,6 +26,7 @@ docs/superpowers/plans/2026-05-15-milestone-6-strategy-signals.md
 docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
 docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
+docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md
 docs/market_master_csv.md
 ```
 
@@ -34,7 +35,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-main
+codex/milestone-10-production-deploy
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -65,20 +66,29 @@ main
 最近提交：
 
 ```text
+08e7a50 文档：规划 M10 生产部署
+d83b720 文档：记录 M9 合并状态
 b663385 合并：里程碑 9 订单草稿和模拟交易
 88f43cb 文档：更新 M9 历史订单交接记录
 150480a 功能：支持订单历史列表加载
 b7d1ecf 文档：更新 M9 最终交接记录
-123df27 文档：收口里程碑 9 订单模拟交易
-1e0418b 功能：增加订单中心页面
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 104]
+## codex/milestone-10-production-deploy
 ?? .vscode/
+```
+
+发布状态：
+
+```text
+main 本地 HEAD：d83b720 文档：记录 M9 合并状态
+本地版本标记：v0.10.0 指向 d83b720
+远端：origin git@github.com:SpectralScript/wealth-quant.git
+推送状态：main 本地领先 origin/main 105 个提交；本轮未推送 main 或 v0.10.0
 ```
 
 ## 已完成内容
@@ -590,6 +600,312 @@ git diff --check：通过
 
 ## 当前开发进度
 
+新会话接续点：
+
+```text
+当前应停在 codex/milestone-10-production-deploy。
+先读 docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md。
+M10 任务 1 已完成并提交：生产 Docker 镜像基线。
+M10 任务 2 已完成并提交：生产 Compose 和环境变量模板。
+M10 任务 3 已完成并提交：Caddy 生产反向代理。
+M10 任务 4 已完成并提交：备份、恢复和健康检查脚本。
+M10 任务 5 已完成并提交：Prometheus 和 Grafana 配置。
+M10 任务 6 已完成并提交：系统状态 API 和前端状态页。
+M10 任务 7 已完成并提交：部署 workflow。
+M10 任务 8 已完成并提交：M10 收口验证和文档。
+下一步可选择合并 `codex/milestone-10-production-deploy` 到 `main` 并标记 `v0.11.0`，但不要默认推送远端。
+不要处理未跟踪 .vscode/，除非用户明确要求。
+不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
+```
+
+2026-05-17 M10 生产部署已启动：
+
+```text
+开发分支：codex/milestone-10-production-deploy
+实施计划：docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md
+当前目标：先建立生产部署详细计划，拆分 Docker/Compose、Caddy、备份恢复、监控、部署 workflow 和系统状态页。
+当前约束：本轮只确认本地发布状态，不推送远端；未跟踪 .vscode/ 保持不变。
+```
+
+2026-05-17 M10 生产 Docker 镜像基线切片已完成：
+
+```text
+API Dockerfile：使用 `uv sync --frozen --no-dev` 安装生产依赖，运行命令改为 `uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port 8000`。
+Web package：增加 `start` 脚本，命令为 `next start`。
+Web Dockerfile：改为 deps / builder / runner 多阶段构建，builder 执行 `npm run build --workspace web`，runner 执行 `npm run start --workspace web -- --hostname 0.0.0.0`。
+.dockerignore：排除 Git 元数据、本地依赖、缓存、构建产物和环境变量文件，同时保留 `.env.example` 与 `.env.production.example`。
+部署文档：补充生产镜像基线和构建冒烟命令。
+注意：当前 npm workspace 依赖提升到根 `node_modules`，Web Dockerfile 不复制不存在的 `/app/apps/web/node_modules`。
+```
+
+验证记录：
+
+```bash
+rg 'next", "dev"|next dev|npm", "run", "dev' infra/docker/web.Dockerfile
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-smoke .
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke .
+npm run build --workspace web
+git diff --check
+```
+
+结果：
+
+```text
+失败检查：匹配旧的 Web dev 启动命令。
+API docker build：通过。
+Web docker build：首次发现 workspace node_modules 路径问题；修正后通过。
+Web build：通过，路由列表包含 /orders、/portfolio、/risk、/backtests。
+git diff --check：通过。
+```
+
+2026-05-17 M10 生产 Compose 和环境变量模板切片已完成：
+
+```text
+已创建 `.env.production.example`，记录生产环境变量占位值，不包含真实密钥。
+已创建 `compose.prod.yml`，默认核心服务为 PostgreSQL、Redis、API、Web、Caddy。
+默认公网入口只发布 Caddy `80` 和 `443`。
+ClickHouse 使用 `analytics` profile，MinIO 使用 `object-storage` profile，Prometheus / Grafana 使用 `monitoring` profile。
+PostgreSQL、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 不直接发布宿主机端口。
+Web Dockerfile 增加 `NEXT_PUBLIC_API_BASE_URL` build arg，避免生产构建把 API 地址固定为 localhost。
+```
+
+验证记录：
+
+```bash
+docker compose -f compose.prod.yml --env-file .env.production.example config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+docker build -f infra/docker/web.Dockerfile --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.quant.example.com -t wealth-quant-web:m10-compose-smoke .
+git diff --check
+```
+
+结果：
+
+```text
+三条 Compose config 均通过。
+Web build-arg 镜像构建通过。
+git diff --check：通过。
+```
+
+2026-05-17 M10 Caddy 生产反向代理切片已完成：
+
+```text
+Caddyfile 改为 `CADDY_EMAIL`、`CADDY_WEB_HOST`、`CADDY_API_HOST` 环境变量驱动。
+Web 域名启用 zstd/gzip 压缩并反代到 `web:3000`。
+API 域名启用 zstd/gzip 压缩，只公开 `/health` 和 `/api/*` 反代到 `api:8000`。
+公网 `/docs*` 返回 404，API 文档查看应走 VPN 或内网。
+```
+
+验证记录：
+
+```bash
+docker run --rm -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -e CADDY_EMAIL=admin@example.com -e CADDY_WEB_HOST=quant.example.com -e CADDY_API_HOST=api.quant.example.com caddy:2 caddy validate --config /etc/caddy/Caddyfile
+docker compose -f compose.prod.yml --env-file .env.production.example config
+git diff --check
+```
+
+结果：
+
+```text
+Caddy validate：通过，输出包含 Valid configuration。
+Compose config：通过。
+git diff --check：通过。
+```
+
+2026-05-17 M10 备份、恢复和健康检查脚本切片已完成：
+
+```text
+新增 `scripts/ops/backup_postgres.sh`，支持 PostgreSQL 备份和 dry run。
+新增 `scripts/ops/restore_postgres.sh`，默认恢复到 `wealth_quant_restore`，支持 dry run。
+新增 `scripts/ops/backup_clickhouse.sh`，支持 ClickHouse BACKUP DATABASE 命令 dry run。
+新增 `scripts/ops/sync_minio.sh`，支持 `mc mirror` 同步 dry run。
+新增 `scripts/ops/healthcheck.sh`，检查 API 和 Web URL。
+新增 `infra/backup/README.md`，记录备份、恢复、同步和健康检查用法。
+```
+
+验证记录：
+
+```bash
+bash -n scripts/ops/backup_postgres.sh
+bash -n scripts/ops/restore_postgres.sh
+bash -n scripts/ops/backup_clickhouse.sh
+bash -n scripts/ops/sync_minio.sh
+bash -n scripts/ops/healthcheck.sh
+DRY_RUN=1 bash scripts/ops/backup_postgres.sh
+DRY_RUN=1 bash scripts/ops/restore_postgres.sh
+DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
+DRY_RUN=1 bash scripts/ops/sync_minio.sh
+API_HEALTH_URL=http://127.0.0.1:18000/health WEB_HEALTH_URL=http://127.0.0.1:18001 bash scripts/ops/healthcheck.sh
+git diff --check
+```
+
+结果：
+
+```text
+所有 bash -n：通过。
+PostgreSQL backup dry run：通过，输出包含 pg_dump。
+PostgreSQL restore dry run：通过，输出包含 dropdb、createdb、psql。
+ClickHouse backup dry run：通过，输出包含 clickhouse-client。
+MinIO sync dry run：通过，输出包含 mc mirror。
+healthcheck.sh：使用临时 localhost 服务验证通过，输出 API health OK 和 Web health OK。
+git diff --check：通过。
+```
+
+2026-05-17 M10 Prometheus 和 Grafana 配置切片已完成：
+
+```text
+新增 `infra/prometheus/prometheus.yml`，包含 prometheus、api-health、web 三个 scrape jobs。
+新增 Grafana Prometheus datasource provisioning。
+新增 Grafana dashboard provisioning。
+新增 `infra/grafana/dashboards/wealth-quant-overview.json`，包含 API Health、Web Reachability、Deployment Notes、Backup Status Notes 四个面板。
+```
+
+验证记录：
+
+```bash
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
+git diff --check
+```
+
+结果：
+
+```text
+monitoring Compose config：通过，输出包含 prometheus 和 grafana services。
+promtool check config：通过。
+Grafana dashboard JSON：通过。
+git diff --check：通过。
+```
+
+2026-05-17 M10 系统状态 API 和前端状态页切片已完成：
+
+```text
+新增认证后 API：GET /api/v1/system/status。
+响应包含 service、version、environment、checked_at、database、backups、deployment。
+数据库状态通过当前 SQLAlchemy session 执行 `SELECT 1` 检查。
+备份状态暂为 unknown，提示尚未接入最近备份状态文件。
+前端新增类型、API client、SystemStatus 组件和 `/system` 页面。
+主导航新增“系统”入口。
+```
+
+验证记录：
+
+```bash
+uv run pytest tests/test_system_api.py -q
+uv run ruff check app/api/v1/system.py app/schemas/system.py tests/test_system_api.py
+uv run mypy app
+uv run pytest -q
+npm run test --workspace web -- src/features/system/system-status.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+```
+
+结果：
+
+```text
+系统 API 测试：2 passed。
+API ruff：通过。
+API mypy：83 个源文件检查通过。
+API pytest：通过。
+系统状态页测试：2 passed。
+Web Vitest：54 passed。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /system。
+```
+
+2026-05-17 M10 部署 workflow 切片已完成：
+
+```text
+新增 `scripts/ops/deploy_local.sh`，支持 DRY_RUN，流程为打印 git sha、执行 PostgreSQL 备份、docker compose pull、up -d、api 容器内 Alembic upgrade、健康检查。
+新增 `.github/workflows/deploy-production.yml`，支持手动触发和 `v0.*` 标签触发。
+workflow verify job 执行 API lint/typecheck/test、Web lint/typecheck/test/build、生产 Compose config。
+workflow deploy job 使用 self-hosted runner 和 GitHub production environment，并从 `WEALTH_QUANT_PRODUCTION_ENV` secret 写入 `.env.production`。
+```
+
+验证记录：
+
+```bash
+bash -n scripts/ops/deploy_local.sh
+DRY_RUN=1 bash scripts/ops/deploy_local.sh
+ruby -e "require 'yaml'; YAML.load_file('.github/workflows/deploy-production.yml')"
+git diff --check
+```
+
+结果：
+
+```text
+deploy_local.sh 语法检查：通过。
+deploy_local.sh dry run：通过，输出包含备份、pull、up、alembic 和健康检查步骤。
+workflow YAML 解析：通过。
+git diff --check：通过。
+```
+
+2026-05-17 M10 生产部署收口验证已完成：
+
+```text
+生产 Docker 镜像、生产 Compose、Caddy、备份恢复、监控、部署 workflow、健康检查和系统状态页均已完成。
+生产环境变量模板不包含真实密钥；真实 `.env.production` 仍由宿主机或 GitHub environment secret 注入。
+生产数据库、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 默认不直接发布宿主机端口；公网入口只发布 Caddy 80/443。
+实盘下单能力没有在 M10 打开。
+```
+
+收口验证：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-final .
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-final .
+docker compose -f compose.prod.yml --env-file .env.production.example config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+bash -n scripts/ops/backup_postgres.sh
+bash -n scripts/ops/restore_postgres.sh
+bash -n scripts/ops/backup_clickhouse.sh
+bash -n scripts/ops/sync_minio.sh
+bash -n scripts/ops/healthcheck.sh
+bash -n scripts/ops/deploy_local.sh
+DRY_RUN=1 bash scripts/ops/backup_postgres.sh
+DRY_RUN=1 bash scripts/ops/restore_postgres.sh
+DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
+DRY_RUN=1 bash scripts/ops/sync_minio.sh
+DRY_RUN=1 bash scripts/ops/deploy_local.sh
+docker run --rm -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -e CADDY_EMAIL=admin@example.com -e CADDY_WEB_HOST=quant.example.com -e CADDY_API_HOST=api.quant.example.com caddy:2 caddy validate --config /etc/caddy/Caddyfile
+docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
+git diff --check
+```
+
+结果：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：83 个源文件检查通过。
+Alembic upgrade head：通过。
+Web Vitest：54 passed。
+Web lint/typecheck/build：通过，build 路由列表包含 /system。
+API/Web Docker build：通过。
+三条生产 Compose config：通过。
+所有 ops 脚本 bash -n 和 dry run：通过。
+Caddy validate：Valid configuration。
+Prometheus promtool：SUCCESS。
+Grafana dashboard JSON：通过。
+git diff --check：通过。
+```
+
 2026-05-17 M9 订单草稿和模拟交易已完成并合入 main：
 
 ```text
@@ -614,7 +930,7 @@ API：GET /api/v1/orders/plans、POST /api/v1/orders/plans、POST /api/v1/orders
 增强验证：订单 API 测试 9 passed、Web Vitest 52 passed、Ruff、mypy、Alembic、Web lint/typecheck/build 和 git diff --check 均通过
 ```
 
-下一步建议：从 `main` 创建 M10 生产部署分支；账户选择 API 和移动端二次确认可留到后续里程碑。
+下一步建议：按 M10 计划先执行生产 Docker/Compose 基线，再进入 Caddy、备份恢复、监控和部署 workflow；账户选择 API 和移动端二次确认可留到后续里程碑。
 
 2026-05-15 自选股条目编辑切片已运行：
 
@@ -650,7 +966,7 @@ git diff --check：通过
 
 ## 下一步建议
 
-M9 订单草稿和模拟交易已合入 `main`，版本标记为 `v0.10.0`，继续保持 v0.x.x 大版本。
+M10 生产部署已在 `codex/milestone-10-production-deploy` 分支启动。优先完成生产 Docker/Compose 基线和部署文档，再扩展备份恢复、监控、workflow 和状态页。
 
 M9 测试重点：
 

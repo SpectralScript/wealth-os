@@ -42,6 +42,7 @@ import type {
 import type { PortfolioRead, PortfolioSummaryRead, PositionRead } from "@/types/portfolio";
 import type { RiskCheckCreate, RiskCheckResultRead } from "@/types/risk";
 import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
+import type { SystemStatusResponse } from "@/types/system";
 import type {
   WatchlistCreate,
   WatchlistItemCreate,
@@ -77,6 +78,10 @@ export async function fetchHealth(): Promise<HealthResponse> {
   }
 
   return response.json() as Promise<HealthResponse>;
+}
+
+export function fetchSystemStatus(accessToken: string): Promise<SystemStatusResponse> {
+  return getJson<SystemStatusResponse>("/api/v1/system/status", accessToken);
 }
 
 async function parseError(response: Response) {

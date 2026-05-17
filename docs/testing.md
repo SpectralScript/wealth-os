@@ -55,9 +55,92 @@ npm run test --workspace web -- src/features/market/instrument-detail.test.tsx
 npm run test --workspace web -- src/features/market-data/market-data-overview.test.tsx
 npm run test --workspace web -- src/features/news/news-radar.test.tsx
 npm run test --workspace web -- src/features/strategy/strategy-center.test.tsx
+npm run test --workspace web -- src/features/system/system-status.test.tsx
 npm run test --workspace web -- src/features/watchlist/watchlist-overview.test.tsx
 npm run test --workspace web -- src/features/auth/session-storage.test.ts src/features/auth/session-navigation.test.ts src/components/layout/protected-route.test.tsx
 npm run build --workspace web
+```
+
+M10 生产部署配置验证：
+
+```bash
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-smoke .
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke .
+docker compose -f compose.prod.yml --env-file .env.production.example config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
+bash -n scripts/ops/backup_postgres.sh
+bash -n scripts/ops/restore_postgres.sh
+bash -n scripts/ops/backup_clickhouse.sh
+bash -n scripts/ops/sync_minio.sh
+bash -n scripts/ops/healthcheck.sh
+bash -n scripts/ops/deploy_local.sh
+DRY_RUN=1 bash scripts/ops/backup_postgres.sh
+DRY_RUN=1 bash scripts/ops/restore_postgres.sh
+DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
+DRY_RUN=1 bash scripts/ops/sync_minio.sh
+DRY_RUN=1 bash scripts/ops/deploy_local.sh
+git diff --check
+```
+
+预期结果：
+
+- API 和 Web 生产镜像可以构建。
+- 默认生产 Compose 只发布 Caddy 的 `80` 和 `443`。
+- `monitoring` profile 可解析 Prometheus / Grafana 服务，且不发布宿主机端口。
+- `analytics` 和 `object-storage` profiles 可解析 ClickHouse / MinIO 服务，且不发布宿主机端口。
+- Prometheus 配置通过 `promtool check config`。
+- Grafana overview dashboard JSON 可解析。
+- 备份、恢复、MinIO 同步和健康检查脚本语法检查通过。
+- 备份、恢复、MinIO 同步 dry run 输出计划执行的关键命令。
+- 部署脚本 dry run 输出备份、拉取、启动、迁移和健康检查步骤。
+- `git diff --check` 通过。
+
+M10 系统状态页验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_system_api.py -q
+uv run ruff check app/api/v1/system.py app/schemas/system.py tests/test_system_api.py
+uv run mypy app
+uv run pytest -q
+cd ../..
+npm run test --workspace web -- src/features/system/system-status.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+预期结果：
+
+- 系统状态 API 未登录拒绝，登录后返回 service、version、environment、checked_at、database、backups、deployment。
+- 前端 `/system` 页面展示数据库、备份和部署状态。
+- Web build 路由列表包含 `/system`。
+
+2026-05-17 M10 收口验证结果：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：83 个源文件检查通过。
+Alembic upgrade head：通过。
+Web Vitest：54 passed。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /system。
+API Docker build：通过。
+Web Docker build：通过，路由列表包含 /system。
+三条生产 Compose config：通过。
+备份、恢复、MinIO、健康检查和部署脚本 bash -n：通过。
+备份、恢复、ClickHouse、MinIO 和 deploy dry run：通过。
+Caddy validate：Valid configuration。
+Prometheus promtool：SUCCESS。
+Grafana dashboard JSON：通过。
+git diff --check：通过。
 ```
 
 M5 新闻公告雷达收口验证：

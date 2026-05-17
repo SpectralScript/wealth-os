@@ -1,0 +1,86 @@
+name: Deploy Production
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v0.*"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install API dependencies
+        working-directory: apps/api
+        run: uv sync --dev
+
+      - name: Install Web dependencies
+        run: npm ci
+
+      - name: API lint
+        working-directory: apps/api
+        run: uv run ruff check .
+
+      - name: API typecheck
+        working-directory: apps/api
+        run: uv run mypy app
+
+      - name: API tests
+        working-directory: apps/api
+        run: uv run pytest -q
+
+      - name: Web lint
+        run: npm run lint --workspace web
+
+      - name: Web typecheck
+        run: npm run typecheck --workspace web
+
+      - name: Web tests
+        run: npm run test --workspace web
+
+      - name: Web build
+        run: npm run build --workspace web
+
+      - name: Production Compose config
+        run: docker compose -f compose.prod.yml --env-file .env.production.example config
+
+  deploy:
+    name: Deploy
+    needs: verify
+    runs-on: self-hosted
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Write production environment
+        env:
+          WEALTH_QUANT_PRODUCTION_ENV: ${{ secrets.WEALTH_QUANT_PRODUCTION_ENV }}
+        run: |
+          test -n "$WEALTH_QUANT_PRODUCTION_ENV"
+          printf '%s' "$WEALTH_QUANT_PRODUCTION_ENV" > .env.production
+          chmod 600 .env.production
+
+      - name: Deploy locally
+        run: bash scripts/ops/deploy_local.sh
