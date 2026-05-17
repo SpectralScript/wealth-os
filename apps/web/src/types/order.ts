@@ -1,11 +1,16 @@
+export type OrderSide = "buy" | "sell";
+export type OrderType = "limit" | "market";
+export type OrderBrokerType = "simulated" | "paper";
+export type OrderEnvironment = "sandbox" | "production";
+
 export type OrderPlanCreate = {
   portfolio_id: string;
   source_type: string;
   source_id?: string | null;
   market: string;
   symbol: string;
-  side: string;
-  order_type: string;
+  side: OrderSide;
+  order_type: OrderType;
   quantity: string;
   limit_price?: string | null;
 };
@@ -18,6 +23,8 @@ export type OrderPlanApproveRequest = {
   account_id: string;
   idempotency_key: string;
   warn_reason?: string | null;
+  broker_type?: OrderBrokerType;
+  environment?: OrderEnvironment;
 };
 
 export type OrderPlanRejectRequest = {
@@ -32,8 +39,8 @@ export type OrderPlanRead = {
   source_id: string | null;
   market: string;
   symbol: string;
-  side: string;
-  order_type: string;
+  side: OrderSide;
+  order_type: OrderType;
   quantity: string;
   limit_price: string | null;
   estimated_amount: string;
@@ -59,8 +66,8 @@ export type OrderRead = {
   idempotency_key: string;
   market: string;
   symbol: string;
-  side: string;
-  order_type: string;
+  side: OrderSide;
+  order_type: OrderType;
   quantity: string;
   limit_price: string | null;
   status: string;
@@ -82,7 +89,7 @@ export type TradeRead = {
   execution_id: string;
   market: string;
   symbol: string;
-  side: string;
+  side: OrderSide;
   quantity: string;
   price: string;
   amount: string;

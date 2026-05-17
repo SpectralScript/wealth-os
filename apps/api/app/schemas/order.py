@@ -1,7 +1,13 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+OrderSide = Literal["buy", "sell"]
+OrderType = Literal["limit", "market"]
+SubmitBrokerType = Literal["simulated", "paper"]
+SubmitEnvironment = Literal["sandbox", "production"]
 
 
 class OrderPlanCreate(BaseModel):
@@ -10,8 +16,8 @@ class OrderPlanCreate(BaseModel):
     source_id: str | None = None
     market: str
     symbol: str
-    side: str
-    order_type: str
+    side: OrderSide
+    order_type: OrderType
     quantity: Decimal = Field(gt=0)
     limit_price: Decimal | None = None
 
@@ -22,10 +28,10 @@ class OrderPlanRiskCheckRequest(BaseModel):
 
 class OrderPlanApproveRequest(BaseModel):
     account_id: str
-    idempotency_key: str
+    idempotency_key: str = Field(min_length=1, max_length=120)
     warn_reason: str | None = None
-    broker_type: str = "simulated"
-    environment: str = "sandbox"
+    broker_type: SubmitBrokerType = "simulated"
+    environment: SubmitEnvironment = "sandbox"
 
 
 class OrderPlanRejectRequest(BaseModel):

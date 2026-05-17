@@ -168,6 +168,33 @@ def test_post_order_plan_creates_draft() -> None:
     assert payload["estimated_amount"] == "10500.0000"
 
 
+def test_post_order_plan_rejects_unknown_side() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-invalid-side@example.com")
+        portfolio_id, _account_id = seed_order_fixture(
+            session_local,
+            "order-invalid-side@example.com",
+        )
+
+        response = client.post(
+            "/api/v1/orders/plans",
+            headers=auth_headers(tokens),
+            json={
+                "portfolio_id": portfolio_id,
+                "source_type": "manual",
+                "source_id": None,
+                "market": "CN",
+                "symbol": "600000.SS",
+                "side": "hold",
+                "order_type": "limit",
+                "quantity": "1000",
+                "limit_price": "10.5000",
+            },
+        )
+
+    assert response.status_code == 422
+
+
 def test_order_plan_risk_check_updates_plan() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "order-risk@example.com")
@@ -210,6 +237,27 @@ def test_approve_order_plan_creates_submitted_order() -> None:
     assert payload["order_plan_id"] == plan["id"]
     assert payload["status"] == "submitted"
     assert payload["idempotency_key"] == "api-idem-001"
+
+
+def test_approve_order_plan_rejects_blank_idempotency_key() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-blank-idem@example.com")
+        portfolio_id, account_id = seed_order_fixture(session_local, "order-blank-idem@example.com")
+        plan = create_order_plan(client, tokens, portfolio_id)
+        risk_response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/risk-check",
+            headers=auth_headers(tokens),
+            json={"trade_date": "2026-05-15"},
+        )
+        assert risk_response.status_code == 200
+
+        response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/approve",
+            headers=auth_headers(tokens),
+            json={"account_id": account_id, "idempotency_key": ""},
+        )
+
+    assert response.status_code == 422
 
 
 def test_blocked_order_plan_cannot_be_approved() -> None:

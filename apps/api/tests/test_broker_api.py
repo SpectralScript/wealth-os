@@ -154,3 +154,49 @@ def test_upsert_safety_switch_writes_audit_log() -> None:
     assert audit is not None
     assert audit.details["scope_type"] == "portfolio"
     assert audit.details["is_active"] is True
+
+
+def test_viewer_cannot_update_safety_switches() -> None:
+    with build_api_client() as (client, session_local):
+        register_user(client, "broker-admin@example.com")
+        viewer_tokens = register_user(client, "broker-viewer@example.com")
+        portfolio_id = seed_broker_fixture(session_local, "broker-viewer@example.com")
+
+        response = client.post(
+            "/api/v1/brokers/safety-switches",
+            headers=auth_headers(viewer_tokens),
+            json={
+                "scope_type": "portfolio",
+                "scope_id": portfolio_id,
+                "portfolio_id": portfolio_id,
+                "broker_type": "*",
+                "environment": "*",
+                "switch_code": "emergency_stop",
+                "is_active": True,
+                "reason": "viewer 不应能更新。",
+            },
+        )
+
+    assert response.status_code == 403
+
+
+def test_safety_switch_rejects_unknown_scope_type() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "broker-invalid-scope@example.com")
+        portfolio_id = seed_broker_fixture(session_local, "broker-invalid-scope@example.com")
+
+        response = client.post(
+            "/api/v1/brokers/safety-switches",
+            headers=auth_headers(tokens),
+            json={
+                "scope_type": "user",
+                "scope_id": portfolio_id,
+                "portfolio_id": portfolio_id,
+                "broker_type": "*",
+                "environment": "*",
+                "switch_code": "emergency_stop",
+                "is_active": True,
+            },
+        )
+
+    assert response.status_code == 422

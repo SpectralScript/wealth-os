@@ -72,6 +72,7 @@ def post_broker_safety_switch(
     current_user: CurrentUser,
     db: DbSession,
 ) -> BrokerSafetySwitchRead:
+    _require_safety_switch_operator(current_user)
     portfolio = _require_portfolio_scope(db, user_id=current_user.id, payload=payload)
     safety_switch = db.scalar(
         select(BrokerSafetySwitch).where(
@@ -127,6 +128,15 @@ def post_broker_safety_switch(
     db.commit()
     db.refresh(safety_switch)
     return BrokerSafetySwitchRead.model_validate(safety_switch)
+
+
+def _require_safety_switch_operator(user: User) -> None:
+    role_codes = {role.code for role in user.roles}
+    if role_codes.isdisjoint({"admin", "trader"}):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="当前用户无权更新券商安全开关。",
+        )
 
 
 def _list_visible_safety_switches(db: Session, *, user_id: str) -> list[BrokerSafetySwitch]:

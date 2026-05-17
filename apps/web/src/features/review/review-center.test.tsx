@@ -255,6 +255,36 @@ describe("复盘中心", () => {
     })).toBeNull();
   });
 
+  it("成交列表刷新后清空不再存在的单笔复盘成交", async () => {
+    apiMocks.fetchTrades.mockResolvedValueOnce([filledTrade]).mockResolvedValueOnce([]);
+
+    const { rerender } = render(<ReviewCenter accessToken="access-token" />);
+
+    await screen.findByRole("option", {
+      name: "CN 600000.SS / buy / 100.0000 @ 10.0000",
+    });
+    fireEvent.change(screen.getByLabelText("选择成交"), {
+      target: { value: "trade-1" },
+    });
+    expect(
+      (screen.getByRole("button", { name: "保存单笔复盘" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+
+    rerender(<ReviewCenter accessToken="next-access-token" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchTrades).toHaveBeenCalledWith("next-access-token", {
+        limit: 20,
+      });
+    });
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "保存单笔复盘" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+    });
+  });
+
   it("切换组合后按当前组合加载和保存复盘", async () => {
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio, growthPortfolio]);
 

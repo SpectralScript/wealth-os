@@ -1,56 +1,109 @@
 # 架构概览
 
-WealthQuant 使用 monorepo 组织前端、后端、基础设施、脚本和文档。每个子系统保持清晰边界，方便长期迭代。
+更新时间：2026-05-17
+当前范围：M0-M12，`v0.13.0` 小资金实盘准备态
+
+WealthQuant 使用 monorepo 组织前端、后端、基础设施、运维脚本和文档。当前架构已经从工程骨架推进到个人交易闭环：数据进入系统，策略和回测形成研究依据，组合和风控约束订单，订单经人工确认后进入模拟成交，成交和绩效进入复盘，部署层提供生产化基础。
 
 ## 运行时现状
 
 ```text
-Next.js Web 应用
-  -> FastAPI API
-      -> PostgreSQL 基础服务
-      -> Redis 基础服务
+Next.js Web
+  -> typed API client
+    -> FastAPI API
+      -> SQLAlchemy services
+        -> PostgreSQL
+        -> Redis
+        -> optional ClickHouse
+        -> optional MinIO
+      -> DataProvider
+      -> BrokerAdapter
 ```
 
-里程碑 0 保持运行时轻量。PostgreSQL 和 Redis 通过 Docker Compose 提供，市场数据、策略、风控、订单等领域模块作为后续边界逐步引入。
+开发环境默认使用 PostgreSQL 和 Redis。生产 Compose 已提供 Caddy、Prometheus、Grafana、ClickHouse 和 MinIO 的可选 profile，但 ClickHouse/MinIO 目前仍属于可选分析和对象存储能力。
 
-里程碑 1 已加入认证、用户、角色、会话、审计日志和受保护前端布局。
+## 领域边界
 
-## 长期边界
+- `DataProvider`：行情、公告和后续外部数据都必须通过数据源适配器进入。
+- `MarketRule`：交易日历、交易时段、手数、tick、价格限制等规则必须版本化，并按交易日期选择。
+- `StrategyVersion`：策略必须保存版本、参数和运行记录，信号必须可追溯。
+- `BacktestRun`：回测必须保存配置快照、权益曲线、交易明细和报告。
+- `Portfolio`：组合、账户、现金、持仓和现金流水是风控和订单确认的事实基础。
+- `RiskCheck`：交易相关动作必须生成可审计证据，`BLOCK` 不可绕过。
+- `OrderPlan`：真实或模拟执行前都必须先形成订单草稿并经过人工确认。
+- `BrokerAdapter`：非模拟券商路径必须经过 adapter 合约、安全门和紧急停止。
+- `Review`：每日、单笔、错误和月度复盘承接交易后的学习闭环。
 
-- `DataProvider`：行情、财务、公告和新闻数据都必须通过数据源适配器进入系统。
-- `BrokerAdapter`：所有券商连接都必须通过券商适配器进入系统。
-- `MarketRuleSet`：市场规则必须版本化，并按生效日期选择。
-- `StrategyVersion`：策略必须可由参数、数据和规则快照复现。
-- `RiskCheck`：每个交易动作都必须生成可审计的风控证据。
-- `OrderPlan`：早期交易流程只生成订单草稿，由用户人工确认后再执行。
+## 前端结构
 
-## 前端
+`apps/web` 使用 Next.js App Router、React、TypeScript、Tailwind 和 Vitest：
 
-`apps/web` 使用 Next.js App Router，并保留兼容 shadcn/ui 的目录结构：
+```text
+src/app                 路由、布局和页面
+src/components/ui       可复用基础组件
+src/components/layout   应用外壳和导航
+src/features            业务功能界面
+src/lib                 API client 和工具函数
+src/types               API 类型
+```
 
-- `src/app`：路由、布局和页面。
-- `src/components/ui`：可复用 UI 基础组件。
-- `src/components/layout`：应用外壳和导航。
-- `src/features`：业务功能界面。
-- `src/lib`：API client 和工具函数。
-- `src/types`：面向 API 的类型。
+当前主要页面：
 
-## 后端
+- `/dashboard`
+- `/markets`
+- `/instruments`
+- `/market-data`
+- `/watchlists`
+- `/news`
+- `/strategies`
+- `/backtests`
+- `/portfolio`
+- `/risk`
+- `/orders`
+- `/performance`
+- `/reviews`
+- `/brokers`
+- `/system`
+- `/settings/sessions`
 
-`apps/api` 使用 FastAPI、Pydantic、SQLAlchemy 和 Alembic：
+## 后端结构
 
-- `app/main.py`：创建 FastAPI 应用。
-- `app/api/v1`：版本化 API 路由。
-- `app/core`：配置、安全和共享基础设施。
-- `app/db`：数据库会话和基础模型。
-- `app/models`：SQLAlchemy 数据模型。
-- `app/schemas`：Pydantic 请求和响应契约。
-- `app/services`：领域服务逻辑。
-- `tests`：pytest 测试。
+`apps/api` 使用 FastAPI、Pydantic、SQLAlchemy、Alembic、pytest、Ruff 和 mypy：
 
-## 设计约束
+```text
+app/main.py        FastAPI 应用入口
+app/api/v1         版本化 API
+app/core           配置和安全
+app/db             engine、session、Base
+app/models         SQLAlchemy 模型
+app/schemas        Pydantic 请求和响应契约
+app/services       领域服务
+app/strategies     策略协议和内置策略
+app/backtesting    回测引擎
+app/risk           风控引擎
+app/orders         订单状态机和券商 adapter 合约
+tests              pytest 测试
+```
 
-- 市场规则不能写死在策略或订单逻辑里。
-- 所有交易相关动作必须经过风控。
+Alembic 迁移目前从 `20260513_0001` 到 `20260517_0012` 单线推进，覆盖认证、市场、行情、自选股、新闻、策略、回测、组合风控、订单、复盘归因和券商准备。
+
+## 安全和交易约束
+
 - 真实交易默认关闭。
-- 文档说明默认使用中文；代码标识、命令、API 路径和第三方技术名可保留英文。
+- 非模拟券商提交受 `BROKER_LIVE_TRADING_ENABLED`、安全门和紧急停止约束。
+- 安全开关更新需要 `admin` 或 `trader` 角色。
+- 订单输入使用枚举约束：`side` 仅 `buy/sell`，`order_type` 仅 `limit/market`。
+- `idempotency_key` 不能为空，重复提交返回同一订单。
+- 登录、刷新、退出、风控、订单和券商安全动作写审计日志。
+- 生产环境不得提交真实密钥、券商凭证、数据库密码或对象存储密码。
+
+## 后续扩展边界
+
+当前 M12 只完成小资金实盘准备态。下一阶段需要在不破坏现有边界的前提下补齐：
+
+- 券商凭证加密存储。
+- 首个真实券商 sandbox/mock adapter。
+- 账户、现金和持仓只读同步。
+- 订单状态同步。
+- 实盘权限模型和运营流程。
+- 备份 manifest 和系统状态聚合。

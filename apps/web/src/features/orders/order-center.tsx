@@ -15,7 +15,7 @@ import {
   runOrderPlanRiskCheck,
   simulateFillOrder,
 } from "@/lib/api-client";
-import type { OrderPlanRead, OrderRead, TradeRead } from "@/types/order";
+import type { OrderPlanRead, OrderRead, OrderSide, OrderType, TradeRead } from "@/types/order";
 import type { PortfolioRead } from "@/types/portfolio";
 
 type LoadState =
@@ -32,7 +32,18 @@ type OrderCenterProps = {
 
 const today = "2026-05-17";
 
-const initialDraft = {
+type DraftForm = {
+  sourceType: string;
+  sourceId: string;
+  market: string;
+  symbol: string;
+  side: OrderSide;
+  orderType: OrderType;
+  quantity: string;
+  limitPrice: string;
+};
+
+const initialDraft: DraftForm = {
   sourceType: "manual",
   sourceId: "",
   market: "CN",
@@ -82,6 +93,10 @@ function sideText(side: string) {
   return side === "buy" ? "买入" : side === "sell" ? "卖出" : side;
 }
 
+function parseOrderSide(value: string | null, fallback: OrderSide): OrderSide {
+  return value === "buy" || value === "sell" ? value : fallback;
+}
+
 export function OrderCenter({
   accessToken,
   initialOrderPlans = [],
@@ -119,7 +134,7 @@ export function OrderCenter({
       sourceId: sourceId ?? current.sourceId,
       market: market ?? current.market,
       symbol: symbol ?? current.symbol,
-      side: side ?? current.side,
+      side: parseOrderSide(side, current.side),
     }));
   }, []);
 
@@ -307,7 +322,17 @@ export function OrderCenter({
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <InputField label="证券代码" value={form.symbol} onChange={(value) => setForm({ ...form, symbol: value })} />
             <InputField label="市场" value={form.market} onChange={(value) => setForm({ ...form, market: value })} />
-            <InputField label="方向" value={form.side} onChange={(value) => setForm({ ...form, side: value })} />
+            <label>
+              <span className="text-xs font-medium text-muted-foreground">方向</span>
+              <select
+                className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-primary"
+                onChange={(event) => setForm({ ...form, side: event.target.value as OrderSide })}
+                value={form.side}
+              >
+                <option value="buy">买入</option>
+                <option value="sell">卖出</option>
+              </select>
+            </label>
             <InputField label="数量" value={form.quantity} onChange={(value) => setForm({ ...form, quantity: value })} />
             <InputField label="限价" value={form.limitPrice} onChange={(value) => setForm({ ...form, limitPrice: value })} />
             <InputField label="账户 ID" value={accountId} onChange={setAccountId} />

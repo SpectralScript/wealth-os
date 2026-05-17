@@ -1,6 +1,12 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
+
+BrokerScopeType = Literal["global", "portfolio", "adapter"]
+BrokerSwitchCode = Literal["emergency_stop"]
+BrokerSelector = Literal["*", "simulated", "paper", "live"]
+BrokerEnvironmentSelector = Literal["*", "sandbox", "production"]
 
 
 class BrokerConnectionRead(BaseModel):
@@ -18,12 +24,12 @@ class BrokerConnectionRead(BaseModel):
 
 
 class BrokerSafetySwitchUpsert(BaseModel):
-    scope_type: str
+    scope_type: BrokerScopeType
     scope_id: str
     portfolio_id: str | None = None
-    broker_type: str = "*"
-    environment: str = "*"
-    switch_code: str
+    broker_type: BrokerSelector = "*"
+    environment: BrokerEnvironmentSelector = "*"
+    switch_code: BrokerSwitchCode
     is_active: bool
     reason: str | None = None
 

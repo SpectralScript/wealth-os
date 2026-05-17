@@ -133,11 +133,20 @@ export function ReviewCenter({
   }, [accessToken]);
 
   useEffect(() => {
-    setTradeForm((current) => ({
-      ...current,
-      tradeId: "",
-    }));
-  }, [selectedPortfolioId]);
+    setTradeForm((current) => {
+      if (!current.tradeId) {
+        return current;
+      }
+      const selectedTrade = trades.find((trade) => trade.id === current.tradeId);
+      if (selectedTrade && selectedTrade.portfolio_id === selectedPortfolioId) {
+        return current;
+      }
+      return {
+        ...current,
+        tradeId: "",
+      };
+    });
+  }, [selectedPortfolioId, trades]);
 
   useEffect(() => {
     let mounted = true;

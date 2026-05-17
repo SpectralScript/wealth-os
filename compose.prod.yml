@@ -43,6 +43,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       REDIS_URL: ${REDIS_URL}
+      BROKER_LIVE_TRADING_ENABLED: ${BROKER_LIVE_TRADING_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy

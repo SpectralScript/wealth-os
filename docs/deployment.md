@@ -1,50 +1,46 @@
 # 部署方向
 
-里程碑 0 提供开发用 Docker Compose 和早期 Dockerfile。生产部署会在专门的生产部署里程碑中完成，当前不提前引入复杂部署自动化。
+更新时间：2026-05-17
+当前范围：M10 生产部署基线已完成，M12 小资金实盘准备态沿用该部署基础
 
-## 开发服务
+当前仓库已经具备家庭服务器生产部署基线：生产 Dockerfile、生产 Compose、Caddy 反向代理、备份/恢复脚本、健康检查脚本、监控配置和 GitHub Actions 部署 workflow。
+
+## 开发环境
+
+启动 PostgreSQL 和 Redis：
 
 ```bash
 docker compose -f compose.dev.yml up postgres redis
 ```
 
-开发 compose 文件定义：
+开发 Compose 服务：
 
 - `postgres`
 - `redis`
 - `api`
 - `web`
 
-## 生产方向
+## 生产镜像
 
-目标生产环境是家庭小型服务器，使用 Docker Compose、Caddy、GitHub Actions、备份任务和健康检查管理。
+API 镜像：
 
-生产部署最终必须包含：
+- 使用 `uv sync --frozen --no-dev` 安装生产依赖。
+- 通过 `uvicorn app.main:app` 启动。
 
-- Caddy HTTPS，或仅通过 VPN 访问。
-- CI 构建 API 和 Web 镜像。
-- PostgreSQL 和 ClickHouse 备份任务。
-- Redis 持久化策略。
-- MinIO 对象存储。
-- Prometheus 和 Grafana。
-- 恢复演练脚本。
+Web 镜像：
 
-## 生产镜像基线
+- 使用多阶段构建。
+- 构建阶段执行 `npm run build --workspace web`。
+- 运行阶段通过 `npm run start --workspace web` 启动 `next start`。
 
-M10 第一阶段先把 API 和 Web 镜像切换为生产启动方式：
-
-- API 镜像使用 `uv sync --frozen --no-dev` 安装生产依赖，并通过 `uvicorn app.main:app` 对外提供服务。
-- Web 镜像使用多阶段构建，先执行 `npm run build --workspace web`，运行阶段通过 `npm run start --workspace web` 启动 `next start`。
-- Docker build context 通过 `.dockerignore` 排除 Git 元数据、本地缓存、Node 依赖、Next 构建产物和本地环境变量文件。
-
-本地镜像构建冒烟命令：
+镜像构建冒烟：
 
 ```bash
-docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-smoke .
-docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke .
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:smoke .
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:smoke .
 ```
 
-## 生产 Compose 基线
+## 生产 Compose
 
 生产编排入口：
 
@@ -52,9 +48,9 @@ docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke .
 docker compose -f compose.prod.yml --env-file .env.production.example config
 ```
 
-生产环境变量从宿主机 `.env.production` 或部署平台注入，仓库只提交 `.env.production.example`。真实密钥、数据库密码、对象存储密码和 Grafana 管理员密码不得提交。
+仓库只提交 `.env.production.example`。真实 `.env.production` 由宿主机或部署平台提供，不能提交到 Git。
 
-默认 profile 只启动当前核心链路：
+默认 profile 启动：
 
 - `postgres`
 - `redis`
@@ -64,11 +60,11 @@ docker compose -f compose.prod.yml --env-file .env.production.example config
 
 可选 profile：
 
-- `analytics`：启用 ClickHouse。
-- `object-storage`：启用 MinIO。
-- `monitoring`：启用 Prometheus 和 Grafana。
+- `analytics`：ClickHouse。
+- `object-storage`：MinIO。
+- `monitoring`：Prometheus 和 Grafana。
 
-默认公网入口只发布 Caddy 的 `80` 和 `443`。PostgreSQL、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 不直接发布宿主机端口；Grafana 后续应通过 VPN、内网或受保护反代访问。
+默认公网入口只发布 Caddy 的 `80` 和 `443`。PostgreSQL、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 不直接发布宿主机端口。
 
 常用配置检查：
 
@@ -78,17 +74,42 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
 ```
 
-## Caddy 反向代理
+## 环境变量
 
-生产 Caddyfile 使用环境变量注入域名：
+关键变量：
 
-- `CADDY_EMAIL`：证书签发联系邮箱。
-- `CADDY_WEB_HOST`：Web 前端域名。
-- `CADDY_API_HOST`：API 域名。
+- `APP_ENV=production`
+- `APP_VERSION=0.13.0`
+- `JWT_SECRET_KEY`
+- `CORS_ORIGINS`
+- `DATABASE_URL`
+- `REDIS_URL`
+- `NEXT_PUBLIC_API_BASE_URL`
+- `BROKER_LIVE_TRADING_ENABLED=false`
+- `CADDY_EMAIL`
+- `CADDY_WEB_HOST`
+- `CADDY_API_HOST`
+- `BACKUP_ROOT`
+- `GRAFANA_ADMIN_PASSWORD`
 
-Web 域名直接反代到 `web:3000`。API 域名只公开 `/health` 和 `/api/*`，并对公网 `/docs*` 返回 404；需要查看 OpenAPI 文档时应通过 VPN 或内网访问 API 服务。
+安全要求：
 
-Caddy 配置验证：
+- `JWT_SECRET_KEY` 必须是强随机值。
+- 数据库、对象存储、Grafana 和券商凭据不得提交。
+- 真实券商写入默认关闭，生产环境也不得默认开启。
+
+## Caddy
+
+Caddyfile 位于 `infra/caddy/Caddyfile`。
+
+行为：
+
+- Web 域名反代到 `web:3000`。
+- API 域名公开 `/health` 和 `/api/*`。
+- 公网 `/docs*` 返回 404。
+- OpenAPI 文档应通过 VPN、内网或受保护入口访问。
+
+验证：
 
 ```bash
 docker run --rm \
@@ -101,31 +122,21 @@ docker run --rm \
 
 ## 备份、恢复和健康检查
 
-运维脚本位于 `scripts/ops/`，备份说明位于 `infra/backup/README.md`。
+运维脚本位于 `scripts/ops/`，备份说明见 `infra/backup/README.md`。
 
 PostgreSQL 备份 dry run：
 
 ```bash
-BACKUP_ROOT=/tmp/wealth-quant-backups \
-POSTGRES_CONTAINER=wealth-quant-postgres-1 \
-POSTGRES_DB=wealth_quant \
-POSTGRES_USER=wealth_quant \
-DRY_RUN=1 \
-bash scripts/ops/backup_postgres.sh
+DRY_RUN=1 bash scripts/ops/backup_postgres.sh
 ```
 
 PostgreSQL 恢复 dry run：
 
 ```bash
-BACKUP_FILE=/tmp/wealth-quant-backups/postgres/example.sql.gz \
-POSTGRES_CONTAINER=wealth-quant-postgres-1 \
-POSTGRES_DB=wealth_quant_restore \
-POSTGRES_USER=wealth_quant \
-DRY_RUN=1 \
-bash scripts/ops/restore_postgres.sh
+DRY_RUN=1 bash scripts/ops/restore_postgres.sh
 ```
 
-ClickHouse 备份和 MinIO 同步 dry run：
+ClickHouse 和 MinIO：
 
 ```bash
 DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
@@ -140,7 +151,7 @@ WEB_HEALTH_URL=http://localhost:3000 \
 bash scripts/ops/healthcheck.sh
 ```
 
-## 监控配置
+## 监控
 
 启用监控 profile：
 
@@ -148,57 +159,60 @@ bash scripts/ops/healthcheck.sh
 docker compose -f compose.prod.yml --env-file .env.production --profile monitoring up -d prometheus grafana
 ```
 
-Prometheus 配置位于 `infra/prometheus/prometheus.yml`，当前包含三个 scrape jobs：
+当前监控文件：
 
-- `prometheus`
-- `api-health`
-- `web`
+- `infra/prometheus/prometheus.yml`
+- `infra/grafana/provisioning/datasources/prometheus.yml`
+- `infra/grafana/provisioning/dashboards/dashboards.yml`
+- `infra/grafana/dashboards/wealth-quant-overview.json`
 
-Grafana provisioning 位于 `infra/grafana/provisioning/`，默认 datasource 为 `Prometheus`，overview dashboard 位于 `infra/grafana/dashboards/wealth-quant-overview.json`。
+验证：
 
-当前 dashboard 包含：
-
-- `API Health`
-- `Web Reachability`
-- `Deployment Notes`
-- `Backup Status Notes`
+```bash
+docker run --rm --entrypoint promtool \
+  -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+  prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
+```
 
 ## 系统状态页
 
-认证后前端路由 `/system` 展示系统运行状态，数据来自：
+认证后 `/system` 调用：
 
 ```text
 GET /api/v1/system/status
 ```
 
-该接口需要访问令牌，返回：
+当前返回：
 
-- 服务名称、版本、部署环境和检查时间。
-- 数据库连接状态。
-- 备份状态占位信息。
+- 服务名称、版本、环境和检查时间。
+- 数据库状态。
+- 备份状态占位。
 - 部署状态提示。
 
-当前备份状态尚未接入备份 manifest，状态显示为 `unknown`；后续可以由部署脚本写入备份结果文件，再由系统状态 API 聚合展示。
+备份状态尚未接入真实 manifest，当前仍可能显示 `unknown`。下一阶段应由备份脚本写入 manifest，再由系统状态 API 聚合展示。
 
-## 部署 Workflow
+## GitHub Actions 部署
 
-生产部署 workflow 位于 `.github/workflows/deploy-production.yml`，触发方式：
+部署 workflow 位于 `.github/workflows/deploy-production.yml`。
+
+触发方式：
 
 - 手动 `workflow_dispatch`。
 - 推送 `v0.*` 标签。
 
-workflow 包含两个 job：
+Job：
 
-- `verify`：运行 API lint/typecheck/test、Web lint/typecheck/test/build 和生产 Compose config。
-- `deploy`：依赖 `verify`，使用 GitHub `production` environment，在 self-hosted runner 上执行 `scripts/ops/deploy_local.sh`。
+- `verify`：API lint/typecheck/test、Web lint/typecheck/test/build、生产 Compose config。
+- `deploy`：依赖 `verify`，在 GitHub `production` environment 和 self-hosted runner 上执行 `scripts/ops/deploy_local.sh`。
 
-生产 runner 需要配置 GitHub Environment：
+生产 runner 需要：
 
-- environment 名称：`production`
-- 推荐开启 required reviewers。
-- secret：`WEALTH_QUANT_PRODUCTION_ENV`，内容为完整 `.env.production` 文件。
+- GitHub Environment：`production`
+- 推荐开启 required reviewers
+- Secret：`WEALTH_QUANT_PRODUCTION_ENV`，内容为完整 `.env.production`
 
-本地部署脚本 dry run：
+本地部署 dry run：
 
 ```bash
 DRY_RUN=1 bash scripts/ops/deploy_local.sh
@@ -215,9 +229,9 @@ docker compose up -d
 执行 API 和 Web 健康检查
 ```
 
-## 安全要求
+## 实盘安全要求
 
-- 真实券商凭据绝不能提交到 Git。
-- 数据库、Redis、MinIO Console 和 Grafana 不应直接暴露公网。
-- 生产部署前必须有备份和恢复验证。
-- 实盘下单能力默认关闭，必须通过显式配置开启。
+- 生产部署不等于实盘开放。
+- `BROKER_LIVE_TRADING_ENABLED` 必须默认保持 `false`。
+- 开启任何非模拟券商提交前，必须先完成凭证加密、sandbox adapter、账户同步、订单状态同步和运营审批流程。
+- 紧急停止必须可查询、可审计，并能阻断提交。

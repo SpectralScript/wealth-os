@@ -15,9 +15,11 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api-client", () => apiMocks);
 
+import type { OrderPlanRead, OrderRead, TradeRead } from "@/types/order";
+
 import { OrderCenter } from "./order-center";
 
-const passPlan = {
+const passPlan: OrderPlanRead = {
   id: "plan-pass",
   user_id: "user-1",
   portfolio_id: "portfolio-1",
@@ -41,7 +43,7 @@ const passPlan = {
   updated_at: "2026-05-17T09:00:00Z",
 };
 
-const warnPlan = {
+const warnPlan: OrderPlanRead = {
   ...passPlan,
   id: "plan-warn",
   symbol: "000001.SZ",
@@ -49,7 +51,7 @@ const warnPlan = {
   risk_result_id: "risk-warn",
 };
 
-const blockPlan = {
+const blockPlan: OrderPlanRead = {
   ...passPlan,
   id: "plan-block",
   symbol: "00700.HK",
@@ -57,7 +59,7 @@ const blockPlan = {
   risk_result_id: "risk-block",
 };
 
-const filledOrder = {
+const filledOrder: OrderRead = {
   id: "order-history",
   user_id: "user-1",
   portfolio_id: "portfolio-1",
@@ -81,7 +83,7 @@ const filledOrder = {
   updated_at: "2026-05-17T09:06:00Z",
 };
 
-const filledTrade = {
+const filledTrade: TradeRead = {
   id: "trade-history",
   user_id: "user-1",
   portfolio_id: "portfolio-1",
