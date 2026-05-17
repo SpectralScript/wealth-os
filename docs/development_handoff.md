@@ -608,7 +608,8 @@ git diff --check：通过
 M10 任务 1 已完成并提交：生产 Docker 镜像基线。
 M10 任务 2 已完成并提交：生产 Compose 和环境变量模板。
 M10 任务 3 已完成并提交：Caddy 生产反向代理。
-下一步从 M10 任务 4 开始：备份、恢复和健康检查脚本。
+M10 任务 4 已完成并提交：备份、恢复和健康检查脚本。
+下一步从 M10 任务 5 开始：Prometheus 和 Grafana 配置。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -704,6 +705,45 @@ git diff --check
 ```text
 Caddy validate：通过，输出包含 Valid configuration。
 Compose config：通过。
+git diff --check：通过。
+```
+
+2026-05-17 M10 备份、恢复和健康检查脚本切片已完成：
+
+```text
+新增 `scripts/ops/backup_postgres.sh`，支持 PostgreSQL 备份和 dry run。
+新增 `scripts/ops/restore_postgres.sh`，默认恢复到 `wealth_quant_restore`，支持 dry run。
+新增 `scripts/ops/backup_clickhouse.sh`，支持 ClickHouse BACKUP DATABASE 命令 dry run。
+新增 `scripts/ops/sync_minio.sh`，支持 `mc mirror` 同步 dry run。
+新增 `scripts/ops/healthcheck.sh`，检查 API 和 Web URL。
+新增 `infra/backup/README.md`，记录备份、恢复、同步和健康检查用法。
+```
+
+验证记录：
+
+```bash
+bash -n scripts/ops/backup_postgres.sh
+bash -n scripts/ops/restore_postgres.sh
+bash -n scripts/ops/backup_clickhouse.sh
+bash -n scripts/ops/sync_minio.sh
+bash -n scripts/ops/healthcheck.sh
+DRY_RUN=1 bash scripts/ops/backup_postgres.sh
+DRY_RUN=1 bash scripts/ops/restore_postgres.sh
+DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
+DRY_RUN=1 bash scripts/ops/sync_minio.sh
+API_HEALTH_URL=http://127.0.0.1:18000/health WEB_HEALTH_URL=http://127.0.0.1:18001 bash scripts/ops/healthcheck.sh
+git diff --check
+```
+
+结果：
+
+```text
+所有 bash -n：通过。
+PostgreSQL backup dry run：通过，输出包含 pg_dump。
+PostgreSQL restore dry run：通过，输出包含 dropdb、createdb、psql。
+ClickHouse backup dry run：通过，输出包含 clickhouse-client。
+MinIO sync dry run：通过，输出包含 mc mirror。
+healthcheck.sh：使用临时 localhost 服务验证通过，输出 API health OK 和 Web health OK。
 git diff --check：通过。
 ```
 

@@ -99,6 +99,47 @@ docker run --rm \
   caddy:2 caddy validate --config /etc/caddy/Caddyfile
 ```
 
+## 备份、恢复和健康检查
+
+运维脚本位于 `scripts/ops/`，备份说明位于 `infra/backup/README.md`。
+
+PostgreSQL 备份 dry run：
+
+```bash
+BACKUP_ROOT=/tmp/wealth-quant-backups \
+POSTGRES_CONTAINER=wealth-quant-postgres-1 \
+POSTGRES_DB=wealth_quant \
+POSTGRES_USER=wealth_quant \
+DRY_RUN=1 \
+bash scripts/ops/backup_postgres.sh
+```
+
+PostgreSQL 恢复 dry run：
+
+```bash
+BACKUP_FILE=/tmp/wealth-quant-backups/postgres/example.sql.gz \
+POSTGRES_CONTAINER=wealth-quant-postgres-1 \
+POSTGRES_DB=wealth_quant_restore \
+POSTGRES_USER=wealth_quant \
+DRY_RUN=1 \
+bash scripts/ops/restore_postgres.sh
+```
+
+ClickHouse 备份和 MinIO 同步 dry run：
+
+```bash
+DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
+DRY_RUN=1 bash scripts/ops/sync_minio.sh
+```
+
+部署后健康检查：
+
+```bash
+API_HEALTH_URL=http://localhost:8000/health \
+WEB_HEALTH_URL=http://localhost:3000 \
+bash scripts/ops/healthcheck.sh
+```
+
 ## 安全要求
 
 - 真实券商凭据绝不能提交到 Git。

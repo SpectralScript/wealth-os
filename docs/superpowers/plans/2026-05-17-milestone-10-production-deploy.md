@@ -488,7 +488,7 @@ git commit -m "部署：配置生产 Caddy 反向代理"
 - Modify: `docs/deployment.md`
 - Modify: `docs/testing.md`
 
-- [ ] 创建 `scripts/ops/backup_postgres.sh`
+- [x] 创建 `scripts/ops/backup_postgres.sh`
 
 Required interface:
 
@@ -508,7 +508,7 @@ postgres backup dry run
 pg_dump
 ```
 
-- [ ] 创建 `scripts/ops/restore_postgres.sh`
+- [x] 创建 `scripts/ops/restore_postgres.sh`
 
 Required interface:
 
@@ -530,7 +530,7 @@ createdb
 psql
 ```
 
-- [ ] 创建 `scripts/ops/backup_clickhouse.sh`
+- [x] 创建 `scripts/ops/backup_clickhouse.sh`
 
 Required dry-run output includes:
 
@@ -539,7 +539,7 @@ clickhouse backup dry run
 clickhouse-client
 ```
 
-- [ ] 创建 `scripts/ops/sync_minio.sh`
+- [x] 创建 `scripts/ops/sync_minio.sh`
 
 Required dry-run output includes:
 
@@ -548,7 +548,7 @@ minio sync dry run
 mc mirror
 ```
 
-- [ ] 创建 `scripts/ops/healthcheck.sh`
+- [x] 创建 `scripts/ops/healthcheck.sh`
 
 Required interface:
 
@@ -565,7 +565,7 @@ API health OK
 Web health OK
 ```
 
-- [ ] 运行 shell 语法和 dry run 验证
+- [x] 运行 shell 语法和 dry run 验证
 
 Run:
 
@@ -587,7 +587,23 @@ Expected:
 所有 bash -n 和 dry run 均 exit 0
 ```
 
-- [ ] 提交
+验证记录：
+
+```text
+bash -n scripts/ops/backup_postgres.sh -> exit 0
+bash -n scripts/ops/restore_postgres.sh -> exit 0
+bash -n scripts/ops/backup_clickhouse.sh -> exit 0
+bash -n scripts/ops/sync_minio.sh -> exit 0
+bash -n scripts/ops/healthcheck.sh -> exit 0
+DRY_RUN=1 bash scripts/ops/backup_postgres.sh -> exit 0，输出包含 postgres backup dry run 和 pg_dump
+DRY_RUN=1 bash scripts/ops/restore_postgres.sh -> exit 0，输出包含 postgres restore dry run、dropdb、createdb、psql
+DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh -> exit 0，输出包含 clickhouse backup dry run 和 clickhouse-client
+DRY_RUN=1 bash scripts/ops/sync_minio.sh -> exit 0，输出包含 minio sync dry run 和 mc mirror
+临时 localhost 服务验证 healthcheck.sh -> exit 0，输出 API health OK 和 Web health OK
+git diff --check -> exit 0
+```
+
+- [x] 提交
 
 ```bash
 git add scripts/ops infra/backup/README.md docs/deployment.md docs/testing.md
