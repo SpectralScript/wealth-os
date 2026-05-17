@@ -83,6 +83,10 @@ export function ReviewCenter({
   const [monthlyMessage, setMonthlyMessage] = useState<string | null>(null);
 
   const latestPerformance = performanceItems[0];
+  const filteredTrades = useMemo(
+    () => trades.filter((trade) => trade.portfolio_id === selectedPortfolioId),
+    [selectedPortfolioId, trades],
+  );
   const totalRealizedPnl = useMemo(
     () => performanceItems.reduce((total, item) => total + Number(item.realized_pnl), 0),
     [performanceItems],
@@ -127,6 +131,13 @@ export function ReviewCenter({
       mounted = false;
     };
   }, [accessToken]);
+
+  useEffect(() => {
+    setTradeForm((current) => ({
+      ...current,
+      tradeId: "",
+    }));
+  }, [selectedPortfolioId]);
 
   useEffect(() => {
     let mounted = true;
@@ -399,7 +410,7 @@ export function ReviewCenter({
               value={tradeForm.tradeId}
             >
               <option value="">选择最近成交</option>
-              {trades.map((trade) => (
+              {filteredTrades.map((trade) => (
                 <option key={trade.id} value={trade.id}>
                   {trade.market} {trade.symbol} / {trade.side} / {trade.quantity} @ {trade.price}
                 </option>

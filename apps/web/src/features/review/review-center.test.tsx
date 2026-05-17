@@ -53,6 +53,17 @@ const filledTrade = {
   created_at: "2026-05-17T09:35:01Z",
 };
 
+const growthTrade = {
+  ...filledTrade,
+  id: "trade-2",
+  portfolio_id: "portfolio-2",
+  order_id: "order-2",
+  execution_id: "exec-2",
+  symbol: "000001.SZ",
+  side: "sell",
+  price: "11.0000",
+};
+
 const dailyReview = {
   id: "daily-1",
   user_id: "user-1",
@@ -217,6 +228,31 @@ describe("复盘中心", () => {
     });
 
     expect(await screen.findByText("止损太慢。")).toBeTruthy();
+  });
+
+  it("最近成交下拉只展示当前组合成交", async () => {
+    apiMocks.fetchPortfolios.mockResolvedValue([portfolio, growthPortfolio]);
+    apiMocks.fetchTrades.mockResolvedValue([filledTrade, growthTrade]);
+
+    render(<ReviewCenter accessToken="access-token" />);
+
+    expect(await screen.findByRole("option", {
+      name: "CN 600000.SS / buy / 100.0000 @ 10.0000",
+    })).toBeTruthy();
+    expect(screen.queryByRole("option", {
+      name: "CN 000001.SZ / sell / 100.0000 @ 11.0000",
+    })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("组合"), {
+      target: { value: "portfolio-2" },
+    });
+
+    expect(await screen.findByRole("option", {
+      name: "CN 000001.SZ / sell / 100.0000 @ 11.0000",
+    })).toBeTruthy();
+    expect(screen.queryByRole("option", {
+      name: "CN 600000.SS / buy / 100.0000 @ 10.0000",
+    })).toBeNull();
   });
 
   it("切换组合后按当前组合加载和保存复盘", async () => {

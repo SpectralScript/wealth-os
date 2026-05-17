@@ -34,9 +34,11 @@ M11 合并提交：336c80e 合并：里程碑 11 复盘和收益归因
 - [x] 写失败测试：月报生成使用当前本地年份和月份，而不是固定 2026/5。
 - [x] 写失败测试：用户可以切换组合，并按当前组合重新加载每日复盘和收益归因。
 - [x] 写失败测试：单笔复盘从最近成交下拉选择成交，而不是手工输入成交 ID。
+- [x] 写失败测试：最近成交下拉只展示当前组合成交，避免多组合用户选错成交。
 - [x] 实现 `formatLocalDate()`，在组件渲染时计算当前本地日期。
 - [x] 加载最近成交列表，单笔复盘表单改为成交下拉选择。
 - [x] 增加组合下拉选择，组合切换后重新加载每日复盘和收益归因。
+- [x] 按当前组合过滤最近成交，并在组合切换时清空旧成交选择。
 - [x] 运行任务级验证。
 
 验证：
@@ -56,8 +58,8 @@ git diff --check
 预期结果：
 
 ```text
-review-center.test.tsx：5 passed
-Web Vitest：59 passed
+review-center.test.tsx：6 passed
+Web Vitest：60 passed
 Web lint：通过
 Web typecheck：通过
 Web build：通过，路由列表包含 /reviews 和 /performance
@@ -69,6 +71,6 @@ git diff --check：通过
 
 ## 自检记录
 
-- Spec coverage：覆盖动态日期、组合选择和成交选择三个小整理目标。
+- Spec coverage：覆盖动态日期、组合选择、成交选择和当前组合成交过滤四个小整理目标。
 - Placeholder scan：未保留 TBD/TODO/implement later。
 - Type consistency：复用现有 `TradeRead`、`PortfolioRead`、`DailyReviewRead`、`PerformanceDailyRead` 和 `TradeReviewRead` 类型。

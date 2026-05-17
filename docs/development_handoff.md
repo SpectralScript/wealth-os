@@ -81,11 +81,6 @@ b47cd68 文档：收口里程碑 11 复盘和收益归因
 ```text
 git status --short --branch
 ## codex/milestone-11-review-polish
- M apps/web/src/features/review/review-center.test.tsx
- M apps/web/src/features/review/review-center.tsx
- M docs/development_handoff.md
- M docs/testing.md
-?? docs/superpowers/plans/2026-05-17-milestone-11-review-polish.md
 ?? .vscode/
 ```
 
@@ -918,7 +913,7 @@ M11 已本地合并到 `main`：336c80e 合并：里程碑 11 复盘和收益归
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，M11 -> v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0、v0.12.0。
-2. M11 小整理已处理复盘中心动态日期、组合选择和成交选择；下一步提交小整理分支。
+2. M11 小整理已处理复盘中心动态日期、组合选择、成交选择和当前组合成交过滤；下一步可合并回 main。
 3. M12 前不接真实券商，不开放自动实盘；重点是实盘安全门、紧急停止和券商 adapter 合约。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main、v0.10.0、v0.11.0 或后续 v0.12.0；发布推送需要用户明确确认。
@@ -940,9 +935,9 @@ curl --noproxy '*' -I http://127.0.0.1:3000/performance
 结果：
 
 ```text
-按 TDD 先补失败测试，再实现动态日期、组合选择和成交选择。
-review-center.test.tsx：5 passed
-Web Vitest：59 passed
+按 TDD 先补失败测试，再实现动态日期、组合选择、成交选择和当前组合成交过滤。
+review-center.test.tsx：6 passed
+Web Vitest：60 passed
 Web lint：通过
 Web typecheck：通过
 Web build：通过，路由列表包含 /reviews 和 /performance
@@ -959,6 +954,7 @@ dev server 已停止，端口 3000 无监听进程
 前端复盘中心：每日复盘和单笔复盘使用当前本地日期，月报使用当前本地年月。
 前端复盘中心：已增加组合选择器，切换组合后重新加载每日复盘和收益归因。
 前端复盘中心：单笔复盘从最近成交列表选择成交，不再手工输入成交 ID。
+前端复盘中心：最近成交下拉只展示当前组合成交，切换组合时清空旧成交选择。
 ```
 
 2026-05-17 M10 生产部署历史启动记录：
