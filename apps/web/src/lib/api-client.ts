@@ -20,6 +20,7 @@ import type {
   BacktestRunRead,
   BacktestTradeRead,
 } from "@/types/backtest";
+import type { BrokerStatusRead } from "@/types/broker";
 import type {
   InstrumentListResponse,
   InstrumentProfileRead,
@@ -91,6 +92,10 @@ export async function fetchHealth(): Promise<HealthResponse> {
 
 export function fetchSystemStatus(accessToken: string): Promise<SystemStatusResponse> {
   return getJson<SystemStatusResponse>("/api/v1/system/status", accessToken);
+}
+
+export function fetchBrokerStatus(accessToken: string): Promise<BrokerStatusRead> {
+  return getJson<BrokerStatusRead>("/api/v1/brokers/status", accessToken);
 }
 
 async function parseError(response: Response) {

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.broker import BrokerConnection
     from app.models.order import Order, OrderPlan, Trade
     from app.models.portfolio import Portfolio
     from app.models.review import (
@@ -75,6 +76,10 @@ class User(Base):
     weekly_reviews: Mapped[list["WeeklyReview"]] = relationship(back_populates="user")
     portfolios: Mapped[list["Portfolio"]] = relationship(back_populates="user")
     watchlists: Mapped[list["Watchlist"]] = relationship(back_populates="user")
+    broker_connections: Mapped[list["BrokerConnection"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
 
 class Role(Base):

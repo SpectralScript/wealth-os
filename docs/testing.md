@@ -245,6 +245,214 @@ Web build：通过，路由列表包含 /reviews 和 /performance。
 dev server 已停止，端口 3000 无监听进程。
 ```
 
+M12 Broker 基础存储模型验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_models.py -q
+uv run ruff check app/models/broker.py app/models/__init__.py app/models/auth.py app/models/portfolio.py tests/test_broker_models.py alembic/versions/20260517_0012_broker_adapter.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0011
+uv run alembic upgrade head
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- broker connection 在同一用户下按 `broker_type + environment` 唯一。
+- broker credential 在同一连接下按 `key_name` 唯一，只保存密文引用和脱敏提示。
+- broker safety switch 默认为关闭，支持 `global`、`portfolio`、`adapter` scope。
+- 删除组合会级联删除 portfolio scope safety switch。
+- Alembic `20260517_0012` 可以回滚到 `20260517_0011` 并重新升级。
+
+当前结果：
+
+```text
+broker_models pytest：4 passed。
+API targeted ruff：All checks passed。
+API mypy：88 个源文件检查通过。
+Alembic 0012 -> 0011 -> 0012：通过。
+git diff --check：通过。
+```
+
+M12 Adapter 合约和 Paper Adapter 验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_adapter.py -q
+uv run pytest tests/test_order_service.py -q
+uv run ruff check app/orders/broker.py app/orders/paper.py app/services/orders.py tests/test_broker_adapter.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- `BrokerAdapter.submit_order()` 接收标准订单请求并返回 broker order 结果。
+- paper adapter 对同一 `client_order_id` 幂等返回同一个结果。
+- paper adapter 不产生真实成交，返回 `accepted` 和 `filled_quantity=0`。
+- M9 `SimulatedBrokerAdapter.simulate_fill()` 模拟成交链路保持可用。
+
+当前结果：
+
+```text
+broker_adapter pytest：4 passed。
+order_service 回归 pytest：9 passed。
+API targeted ruff：All checks passed。
+API mypy：89 个源文件检查通过。
+git diff --check：通过。
+```
+
+M12 实盘安全门服务验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_safety.py -q
+uv run ruff check app/services/broker_safety.py tests/test_broker_safety.py app/core/config.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- `broker_live_trading_enabled` 未开启时，`live/production` 提交被 `BLOCK`。
+- 全局 emergency stop 阻断所有 broker submit。
+- portfolio scope safety switch 只阻断对应组合。
+- adapter scope safety switch 只阻断对应 `broker_type/environment`。
+- 单笔金额超过 `max_order_amount` 被 `BLOCK`。
+- 标的不在 `allowed_symbols` 白名单时被 `BLOCK`。
+- 每次安全门检查写 `broker.safety_check` 审计日志，details 包含订单上下文和触发规则。
+
+当前结果：
+
+```text
+broker_safety pytest：7 passed。
+API targeted ruff：All checks passed。
+API mypy：90 个源文件检查通过。
+git diff --check：通过。
+```
+
+M12 订单提交接入安全门和 Paper Adapter 验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_service.py -q
+uv run pytest tests/test_order_api.py -q
+uv run pytest tests/test_broker_safety.py -q
+uv run ruff check app/services/orders.py app/api/v1/orders.py app/schemas/order.py tests/test_order_service.py tests/test_order_api.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- 默认 `broker_type=paper` / `environment=sandbox` 提交因 broker submit 未启用被 `OrderApprovalError` 阻断。
+- 安全门通过后，paper adapter 接收提交，订单保存为 `broker_type=paper`、`client_order_id=paper-<idempotency_key>` 和 `submitted`。
+- 安全门 `BLOCK` 时写 `orders.submit_blocked` 审计日志，不创建订单。
+- 重复 idempotency key 返回同一个订单，不重复调用 adapter。
+- 原 M9 simulated 默认路径和 `simulate_fill_order()` 保持可用。
+
+当前结果：
+
+```text
+order_service pytest：13 passed。
+order_api pytest：9 passed。
+broker_safety 回归 pytest：7 passed。
+API targeted ruff：All checks passed。
+API mypy：90 个源文件检查通过。
+git diff --check：通过。
+```
+
+M12 Broker 状态和安全开关 API 验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_api.py -q
+uv run pytest -q
+uv run ruff check app/api/v1/brokers.py app/schemas/broker.py tests/test_broker_api.py app/main.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- 未登录访问 `GET /api/v1/brokers/status` 返回 401。
+- broker status API 返回当前用户 broker connections、安全开关、紧急停止摘要和 live trading 默认关闭。
+- `POST /api/v1/brokers/safety-switches` 可以创建或更新安全开关，并写 `broker.safety_switch_upsert` 审计日志。
+- portfolio scope safety switch 只能绑定当前用户自己的组合。
+
+当前结果：
+
+```text
+broker_api pytest：3 passed。
+API pytest 全量：通过。
+API targeted ruff：All checks passed。
+API mypy：92 个源文件检查通过。
+git diff --check：通过。
+```
+
+M12 小资金实盘前置 UI 验证：
+
+```bash
+npm run test --workspace web -- src/features/brokers/broker-status.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://localhost:3000/brokers
+git diff --check
+```
+
+预期结果：
+
+- `/brokers` 展示 live trading 默认关闭、紧急停止状态、paper adapter 连接状态和安全开关列表。
+- 全局 emergency stop active 时，页面展示阻断状态、原因和最近更新时间。
+- 未登录时展示登录提示，不请求 broker status API。
+- 认证后导航包含“券商”入口。
+- Web build 路由列表包含 `/brokers`。
+
+当前结果：
+
+```text
+broker-status.test.tsx：3 passed。
+Web Vitest：20 个测试文件、63 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /brokers。
+本地 /brokers：HTTP 200。
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟。
+dev server 已停止，端口 3000 无监听进程。
+git diff --check：通过。
+```
+
+2026-05-17 M12 收口验证结果：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：Success: no issues found in 92 source files。
+Alembic 0012 -> 0011 -> 0012：通过。
+Web Vitest：20 个测试文件、63 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /brokers。
+本地 /brokers：HTTP 200。
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟。
+dev server 已停止，端口 3000 无监听进程。
+git diff --check：通过。
+```
+
+备注：
+
+- 首次 Web 全量 Vitest 曾出现一次 `review-center.test.tsx` 的非复现失败；单文件重跑通过，第二次全量重跑 20 个测试文件、63 个测试通过，未改生产代码。
+
 2026-05-17 M10 收口验证结果：
 
 ```text

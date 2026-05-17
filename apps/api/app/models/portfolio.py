@@ -12,6 +12,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.auth import User
+    from app.models.broker import BrokerSafetySwitch
     from app.models.order import Order, OrderPlan, Trade
     from app.models.review import (
         DailyReview,
@@ -103,6 +104,10 @@ class Portfolio(Base):
         cascade="all, delete-orphan",
     )
     weekly_reviews: Mapped[list[WeeklyReview]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    broker_safety_switches: Mapped[list[BrokerSafetySwitch]] = relationship(
         back_populates="portfolio",
         cascade="all, delete-orphan",
     )

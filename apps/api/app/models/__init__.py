@@ -1,5 +1,6 @@
 from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
 from app.models.backtest import BacktestEquityPoint, BacktestReport, BacktestRun, BacktestTrade
+from app.models.broker import BrokerConnection, BrokerCredential, BrokerSafetySwitch
 from app.models.market import (
     Exchange,
     Instrument,
@@ -49,6 +50,9 @@ __all__ = [
     "BacktestReport",
     "BacktestRun",
     "BacktestTrade",
+    "BrokerConnection",
+    "BrokerCredential",
+    "BrokerSafetySwitch",
     "CashMovement",
     "DailyBarRecord",
     "DailyReview",

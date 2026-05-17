@@ -1378,6 +1378,263 @@ M12 建议切片：
 6. 文档和验证：更新 implementation_plan、testing、development_handoff 和 M12 plan。
 ```
 
+## M12 当前开发进度
+
+当前分支：
+
+```text
+codex/milestone-12-broker-adapter
+```
+
+M12 实施计划：
+
+```text
+docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
+```
+
+已完成：
+
+```text
+第一切片：Broker 基础存储模型。
+提交：3e7289f 功能：增加 M12 券商基础模型。
+新增模型：BrokerConnection、BrokerCredential、BrokerSafetySwitch。
+新增迁移：apps/api/alembic/versions/20260517_0012_broker_adapter.py。
+新增测试：apps/api/tests/test_broker_models.py。
+已验证：同一用户 broker_type/environment 唯一、同一连接 credential key 唯一、凭证只保存密文引用和脱敏提示、safety switch 默认关闭、global/portfolio/adapter scope、删除 Portfolio 级联删除 portfolio safety switch。
+
+第二切片：Adapter 合约和 Paper Adapter。
+提交：9bcaebc 功能：增加 Paper 券商适配器。
+新增类型：BrokerOrderRequest、BrokerOrderResult、BrokerAccountSnapshot、BrokerAdapterError。
+新增 adapter：apps/api/app/orders/paper.py。
+新增测试：apps/api/tests/test_broker_adapter.py。
+已验证：标准订单请求返回 broker_order_id/client_order_id/status/raw_response，同一 client_order_id 幂等返回同一结果，paper adapter 不产生真实成交，M9 模拟成交链路保持可用。
+
+第三切片：实盘安全门服务。
+提交：7ecb4ef 功能：增加券商提交安全门。
+新增配置：broker_live_trading_enabled，默认 False。
+新增服务：apps/api/app/services/broker_safety.py。
+新增测试：apps/api/tests/test_broker_safety.py。
+已验证：live trading 默认关闭阻断 live/production，全局 emergency stop 阻断所有提交，portfolio scope 只阻断对应组合，adapter scope 只阻断对应 broker_type/environment，max_order_amount 和 allowed_symbols 会产生 BLOCK，安全门检查写 broker.safety_check 审计日志。
+
+第四切片：订单提交接入安全门和 Paper Adapter。
+提交：62708dd 功能：订单提交接入券商安全门。
+修改服务：submit_order_plan 支持 broker_type、environment、adapter 和 settings；broker_type=simulated 默认路径保持兼容。
+修改 API：订单草稿批准请求支持 broker_type 和 environment，可继续默认 simulated。
+新增测试：订单服务覆盖 paper 默认阻断、安全门通过后提交、BLOCK 审计和 idempotency adapter 幂等。
+已验证：paper 提交默认被安全门阻断，安全门通过后创建 broker_type=paper 的 submitted 订单，BLOCK 写 orders.submit_blocked 且不创建订单，重复 idempotency key 返回同一个订单且 adapter 只提交一次。
+
+第五切片：Broker 状态和安全开关 API。
+提交：dfbe38c 功能：增加券商状态和安全开关 API。
+新增 API：GET /api/v1/brokers/status、GET /api/v1/brokers/safety-switches、POST /api/v1/brokers/safety-switches。
+新增 schema：apps/api/app/schemas/broker.py。
+新增测试：apps/api/tests/test_broker_api.py。
+已验证：未登录访问 broker status 被拒绝，status 返回当前用户连接、安全开关、紧急停止摘要和 live trading 默认关闭，safety switch upsert 写 broker.safety_switch_upsert 审计日志。
+
+第六切片：小资金实盘前置 UI。
+提交：1e15de4 功能：增加券商状态前置页面。
+新增页面：/brokers。
+新增组件：apps/web/src/features/brokers/broker-status.tsx。
+新增类型：apps/web/src/types/broker.ts。
+新增测试：apps/web/src/features/brokers/broker-status.test.tsx。
+修改 API client：fetchBrokerStatus。
+修改导航：认证后主导航新增“券商”入口。
+已验证：页面展示 live trading 默认关闭、paper adapter 状态、紧急停止状态、安全开关原因和最近更新时间；未登录展示登录提示。
+```
+
+本轮验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_models.py -q
+uv run ruff check app/models/broker.py app/models/__init__.py app/models/auth.py app/models/portfolio.py tests/test_broker_models.py alembic/versions/20260517_0012_broker_adapter.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0011
+uv run alembic upgrade head
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+broker_models pytest：4 passed
+API targeted ruff：All checks passed
+API mypy：88 个源文件检查通过
+Alembic 0012 -> 0011 -> 0012：通过
+git diff --check：通过
+```
+
+2026-05-17 M12 小资金实盘前置 UI 切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/brokers/broker-status.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://localhost:3000/brokers
+git diff --check
+```
+
+结果：
+
+```text
+broker-status.test.tsx：3 passed
+Web Vitest：20 个测试文件、63 个测试通过
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /brokers
+本地 /brokers：HTTP 200
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟
+dev server 已停止，端口 3000 无监听进程
+git diff --check：通过
+```
+
+2026-05-17 M12 Broker 状态和安全开关 API 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_api.py -q
+uv run pytest -q
+uv run ruff check app/api/v1/brokers.py app/schemas/broker.py tests/test_broker_api.py app/main.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+broker_api pytest：3 passed
+API pytest 全量：通过
+API targeted ruff：All checks passed
+API mypy：92 个源文件检查通过
+git diff --check：通过
+```
+
+2026-05-17 M12 订单提交接入安全门和 Paper Adapter 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_order_service.py -q
+uv run pytest tests/test_order_api.py -q
+uv run pytest tests/test_broker_safety.py -q
+uv run ruff check app/services/orders.py app/api/v1/orders.py app/schemas/order.py tests/test_order_service.py tests/test_order_api.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+order_service pytest：13 passed
+order_api pytest：9 passed
+broker_safety 回归 pytest：7 passed
+API targeted ruff：All checks passed
+API mypy：90 个源文件检查通过
+git diff --check：通过
+```
+
+2026-05-17 M12 实盘安全门服务切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_safety.py -q
+uv run ruff check app/services/broker_safety.py tests/test_broker_safety.py app/core/config.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+broker_safety pytest：7 passed
+API targeted ruff：All checks passed
+API mypy：90 个源文件检查通过
+git diff --check：通过
+```
+
+2026-05-17 M12 Adapter 合约和 Paper Adapter 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_adapter.py -q
+uv run pytest tests/test_order_service.py -q
+uv run ruff check app/orders/broker.py app/orders/paper.py app/services/orders.py tests/test_broker_adapter.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+broker_adapter pytest：4 passed
+order_service 回归 pytest：9 passed
+API targeted ruff：All checks passed
+API mypy：89 个源文件检查通过
+git diff --check：通过
+```
+
+下一步：
+
+```text
+M12 小资金实盘前置闭环已完成，等待分支集成决策。
+不要移动 v0.12.0。
+不要处理未跟踪 .vscode/，除非用户明确要求。
+```
+
+2026-05-17 M12 收口验证已运行：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0011
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://localhost:3000/brokers
+git diff --check
+```
+
+结果：
+
+```text
+API pytest：通过
+API ruff：All checks passed
+API mypy：Success: no issues found in 92 source files
+Alembic 0012 -> 0011 -> 0012：通过
+Web Vitest：20 个测试文件、63 个测试通过
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /brokers
+本地 /brokers：HTTP 200
+Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟
+dev server 已停止，端口 3000 无监听进程
+git diff --check：通过
+```
+
+当前 M12 已完成收口：
+
+```text
+当前分支：codex/milestone-12-broker-adapter
+完成范围：broker 存储模型、adapter 合约、PaperBrokerAdapter、安全门、订单提交接入、Broker 状态/安全开关 API、/brokers 前置页面、完整验证和文档。
+未完成且不可误读为已完成：真实券商 SDK/adapter、凭证加密存储、账户同步、持仓同步、真实下单开关运营流程。
+已知工作区状态：.vscode/ 为既有未跟踪目录，本轮未处理。
+建议下一步：选择是否本地合并到 main、推送创建 PR、保持分支，或丢弃本分支工作。
+```
+
 ## 注意事项
 
 ```text
