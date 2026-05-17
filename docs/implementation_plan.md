@@ -507,7 +507,7 @@ docker compose -f compose.dev.yml config
 
 ## 15. 里程碑 11：复盘和收益归因
 
-状态：已在 `codex/milestone-11-review-attribution` 分支完成收口。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md`；已完成复盘和收益归因存储模型、服务、认证 API、前端复盘中心、收益归因页和收口验证。
+状态：已完成并合并到 `main`。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md`；M11 polish 见 `docs/superpowers/plans/2026-05-17-milestone-11-review-polish.md`。已完成复盘和收益归因存储模型、服务、认证 API、前端复盘中心、收益归因页、M11 polish 和收口验证。`v0.12.0` 已推送到远端，指向 M11 发布点 2da698e，不包含后续 polish。
 
 目标：形成学习闭环和绩效分析。
 
@@ -539,7 +539,8 @@ docker compose -f compose.dev.yml config
 - 已验证单笔复盘只能关联当前用户自己的成交。
 - 已验证收益计算、归因合计可对账和月报生成。
 - 已验证前端每日复盘、单笔复盘、收益归因摘要和月报生成入口。
-- 收口验证已通过：API pytest、Ruff、mypy、Alembic 0011 -> 0009 -> 0011、Web 58 tests、lint、typecheck、build、`/reviews` HTTP 200、`/performance` HTTP 200。
+- 收口验证已通过：API pytest、Ruff、mypy、Alembic 0011 -> 0009 -> 0011、Web tests、lint、typecheck、build、`/reviews` HTTP 200、`/performance` HTTP 200。
+- M11 polish 验证已通过：`review-center.test.tsx` 6 passed、Web Vitest 19 个测试文件 60 passed、lint、typecheck、build。
 
 完成标准：
 
@@ -696,8 +697,8 @@ M10 版本标签按 minor = milestone + 1 的规则对应为 v0.11.0，已在本
 
 建议下一轮直接执行：
 
-1. 远端推送仍需用户明确确认；不要默认推送 `main`、`v0.10.0` 或 `v0.11.0`。
-2. 下一里程碑按推荐顺序进入 M11 复盘和归因。
+1. `main`、`v0.10.0`、`v0.11.0`、`v0.12.0` 已推送到 origin。
+2. 下一里程碑按推荐顺序进入 M12 券商适配和小资金实盘；进入前先补充 M12 详细计划。
 
 M10 不接真实券商，不开放实盘下单能力；目标是让家庭服务器部署、备份、恢复、监控和健康检查闭环先变得可验证。
 

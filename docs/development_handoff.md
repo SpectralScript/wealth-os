@@ -27,6 +27,8 @@ docs/superpowers/plans/2026-05-15-milestone-7-backtesting.md
 docs/superpowers/plans/2026-05-15-milestone-8-portfolio-risk.md
 docs/superpowers/plans/2026-05-17-milestone-9-orders-simulation.md
 docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md
+docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md
+docs/superpowers/plans/2026-05-17-milestone-11-review-polish.md
 docs/market_master_csv.md
 ```
 
@@ -66,35 +68,36 @@ main
 同一 milestone 的连续切片优先在该 milestone 分支内小步提交。
 ```
 
-最近提交：
+最近提交参考：
 
 ```text
+e2e571b 文档：记录 M11 polish 合并状态
 b689b01 合并：里程碑 11 复盘中心整理
 10a6148 优化：收口复盘中心成交选择
 dd8d5aa 优化：整理复盘中心交互
 2da698e 文档：记录 v0.12.0 本地标签
-b3d10b8 文档：记录 M11 合并和后续方向
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 本地提交数以 git status 为准]
+## main...origin/main
 ?? .vscode/
 ```
 
 发布状态：
 
 ```text
-main 本地状态：已包含 b689b01 合并：里程碑 11 复盘中心整理
-本地版本标记：v0.10.0 指向 d83b720
-本地版本标记：v0.11.0 指向包含 M10 合并状态与版本映射规则的最新本地提交
-本地版本标记：v0.12.0 指向包含 M11 合并状态、发布文档修正和标签状态记录的 main 本地发布提交
+main 状态：本次交接文档保存后应与 origin/main 对齐；精确提交以 `git log --oneline -8` 为准
+M11 polish 功能状态提交：e2e571b 文档：记录 M11 polish 合并状态
+远端版本标记：v0.10.0 指向 d83b720
+远端版本标记：v0.11.0 指向 4907026
+远端版本标记：v0.12.0 指向 tag object 99469a2，peeled commit 为 2da698e
 注意：v0.12.0 仍指向 2da698e，不包含后续 M11 polish 合并；polish 可作为后续 patch 基线处理
 版本映射规则：M0 -> v0.1.0，因此 M11 -> v0.12.0；不要把 M11 回退标记为已被 M10 使用的 v0.11.0
 远端：origin git@github.com:SpectralScript/wealth-quant.git
-推送状态：main 本地领先 origin/main；本轮未推送 main、v0.10.0、v0.11.0 或后续 v0.12.0
+推送状态：main、v0.10.0、v0.11.0、v0.12.0 已推送；未创建 PR，未创建额外标签，未移动 v0.12.0
 ```
 
 ## 已完成内容
@@ -870,8 +873,8 @@ git diff --check：通过
 
 ```text
 完成范围：复盘/归因模型、复盘服务、收益归因服务、认证 API、前端复盘中心、收益归因页、单笔复盘入口和月报入口。
-当前分支：codex/milestone-11-review-attribution
-后续可选动作：由用户明确决定是否合并到 main、创建 v0.12.0 标签并推送远端。
+开发分支：codex/milestone-11-review-attribution
+当前状态：已合并到 main，并以 v0.12.0 发布到远端；v0.12.0 指向 2da698e，不包含后续 polish。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 ```
 
@@ -904,22 +907,23 @@ git diff --check：通过
 ```text
 当前应停在 main。
 先读本文件，再读 docs/implementation_plan.md。
-M11 复盘和收益归因已完成、已本地合并到 main，并已创建本地 v0.12.0 标签。
-M11 小整理已本地合并到 main：b689b01 合并：里程碑 11 复盘中心整理。
+M11 复盘和收益归因已完成、已合并到 main，并已发布远端 v0.12.0 标签。
+M11 小整理已合并到 main：b689b01 合并：里程碑 11 复盘中心整理。
+M11 polish 文档状态提交：e2e571b 文档：记录 M11 polish 合并状态。
 M11 小整理分支：codex/milestone-11-review-polish 保留为本地分支。
 M11 小整理计划：docs/superpowers/plans/2026-05-17-milestone-11-review-polish.md。
-M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
-M11 已本地合并到 `main`：336c80e 合并：里程碑 11 复盘和收益归因。
-`v0.11.0` 本地标签已创建并指向包含 M10 合并状态与版本映射规则的最新本地提交；不要默认推送远端。
-`v0.12.0` 本地标签已创建，并指向包含 M11 合并状态、发布文档修正和标签状态记录的 main 本地发布提交；不要默认推送远端。
+M10 已合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
+M11 已合并到 `main`：336c80e 合并：里程碑 11 复盘和收益归因。
+`v0.10.0`、`v0.11.0`、`v0.12.0` 已推送到 origin。
+`v0.12.0` 指向 2da698e（远端 tag object 99469a2 的 peeled commit），这是 M11 发布点。
 `v0.12.0` 不包含后续 M11 polish 合并；如需发布 polish，可后续创建 v0.12.1。
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，M11 -> v0.12.0。
 当前推荐下一步：
-1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0、v0.12.0。
-2. 如需发布 M11 polish，先决定是否创建 v0.12.1 标签；不要移动 v0.12.0。
-3. M12 前不接真实券商，不开放自动实盘；重点是实盘安全门、紧急停止和券商 adapter 合约。
+1. 新会话先确认 `git status --short --branch` 仍只有未跟踪 `.vscode/`。
+2. 若要发布 M11 polish，先决定是否创建 v0.12.1 标签；不要移动 v0.12.0。
+3. 进入 M12 前先制定计划；不直接接真实券商，不开放自动实盘，重点是实盘安全门、紧急停止和券商 adapter 合约。
 不要处理未跟踪 .vscode/，除非用户明确要求。
-不要默认推送 main、v0.10.0、v0.11.0 或后续 v0.12.0；发布推送需要用户明确确认。
+不要默认创建 v0.12.1 或移动既有标签；任何新发布动作都需要用户明确确认。
 ```
 
 2026-05-17 M11 复盘中心小整理切片已运行：
@@ -1008,7 +1012,7 @@ git diff --check：通过。
 合并提交：dafc9a8 合并：里程碑 10 生产部署
 合并方式：git merge --no-ff codex/milestone-10-production-deploy -m "合并：里程碑 10 生产部署"
 未处理文件：.vscode/ 保持未跟踪。
-远端：未推送。
+远端：历史记录生成时未推送；截至 2026-05-17 当前交接状态，main 和 v0.10.0 / v0.11.0 / v0.12.0 已推送到 origin。
 ```
 
 合并后验证：
@@ -1345,33 +1349,33 @@ git diff --check：通过
 
 ## 下一步建议
 
-M10 已完成并本地合并。下一轮建议：
+M11 已完成、M11 polish 已合并到 main，且 main / v0.10.0 / v0.11.0 / v0.12.0 已推送到 origin。下一轮建议：
 
 ```text
-优先事项 1：确认是否推送 main、v0.10.0、v0.11.0 到 origin。
-优先事项 2：如继续开发，创建 codex/milestone-11-review-attribution。
-优先事项 3：为 M11 新建 docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md。
+优先事项 1：确认是否要把 M11 polish 作为 v0.12.1 发布；不要移动 v0.12.0。
+优先事项 2：如继续开发，先为 M12 创建实施计划，再创建 codex/milestone-12-broker-adapter 分支。
+优先事项 3：M12 第一切片建议从 broker adapter 合约、paper/sandbox adapter、交易安全门和紧急停止开始。
 ```
 
-M11 建议目标：
+M12 建议目标：
 
 ```text
-建立复盘和归因闭环，回答：
-1. 为什么产生这个策略信号。
-2. 信号之后价格、组合和风控发生了什么。
-3. 如果下单，收益、滑点、费用、风险阻断和策略假设是否一致。
-4. 哪些策略、信号和订单值得继续观察或淘汰。
+在严格安全门后接入券商适配层，为小资金实盘做准备：
+1. 先定义 broker adapter 合约和能力边界。
+2. 先落地 paper/sandbox adapter，不直接开启真实下单。
+3. 所有真实下单路径必须经过 L2 人工确认、风险检查和紧急停止。
+4. 生产默认关闭实盘写入能力，发布前必须可回滚、可审计、可停止。
 ```
 
-M11 建议切片：
+M12 建议切片：
 
 ```text
-1. 复盘数据模型：review_runs、review_items、attribution_results。
-2. 策略信号归因服务：N 日收益率、最大回撤、命中率、过期表现、方向正确性。
-3. 订单和成交归因：成交价偏离、费用、滑点、现金和持仓影响。
-4. 认证后复盘 API：创建复盘、列表、详情、信号/订单归因结果。
-5. 前端复盘中心 /reviews：任务列表、信号表现、订单归因、策略摘要。
-6. 文档和验证：更新 implementation_plan、testing、development_handoff 和 M11 plan。
+1. broker adapter 协议、错误模型、幂等 client_order_id 和审计字段。
+2. paper/sandbox adapter 与契约测试。
+3. 交易安全门：组合额度、单笔额度、标的白名单、市场时段、价格偏离、频率限制。
+4. 紧急停止：全局开关、组合开关、adapter 开关和前端状态展示。
+5. 小资金实盘前置 UI：只读券商状态、手动确认面板、下单预检结果。
+6. 文档和验证：更新 implementation_plan、testing、development_handoff 和 M12 plan。
 ```
 
 ## 注意事项
