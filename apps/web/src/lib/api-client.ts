@@ -27,6 +27,7 @@ import type {
   AshareBootstrapStatusRead,
   DataJobRead,
   DataJobRunRequest,
+  DataOverviewRead,
   DataProviderCatalogRead,
   DataProviderConfigUpdate,
   DataProviderWithHealthRead,
@@ -456,6 +457,12 @@ export function fetchDataProviderCatalog(
   accessToken: string | null | undefined,
 ): Promise<DataProviderCatalogRead> {
   return getJson<DataProviderCatalogRead>("/api/v1/data/provider-catalog", accessToken);
+}
+
+export function fetchDataOverview(
+  accessToken: string | null | undefined,
+): Promise<DataOverviewRead> {
+  return getJson<DataOverviewRead>("/api/v1/data/overview", accessToken);
 }
 
 export function saveDataProviderConfig(

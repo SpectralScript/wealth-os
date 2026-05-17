@@ -41,6 +41,9 @@ from app.schemas.datahub import (
     DataJobRead,
     DataJobRunRequest,
     DataLineageEventRead,
+    DataOverviewDatasetRead,
+    DataOverviewRead,
+    DataOverviewSummaryRead,
     DataProviderCatalogFieldRead,
     DataProviderCatalogItemRead,
     DataProviderCatalogRead,
@@ -432,6 +435,7 @@ PROVIDER_CATALOG = [
 ]
 
 PROVIDER_CATALOG_BY_CODE = {provider.code: provider for provider in PROVIDER_CATALOG}
+DATASET_CATALOG_BY_CODE = {dataset.code: dataset for dataset in DATASET_CATALOG}
 
 
 def get_tushare_runtime_config() -> TushareRuntimeConfig:
@@ -584,6 +588,195 @@ def build_selection_read(
 )
 def get_provider_catalog(current_user: CurrentUser) -> DataProviderCatalogRead:
     return DataProviderCatalogRead(providers=PROVIDER_CATALOG, datasets=DATASET_CATALOG)
+
+
+@router.get(
+    "/overview",
+    response_model=DataOverviewRead,
+    summary="查看 DataHub 控制面概览",
+    description="按数据集聚合数据源选择、最近任务、质量问题和当前状态。",
+)
+def get_data_overview(current_user: CurrentUser, db: DbSession) -> DataOverviewRead:
+    providers = list(db.scalars(select(DataProviderRecord)).all())
+    provider_by_code = {provider.code: provider for provider in providers}
+    health_by_provider = {
+        health.provider_code: health
+        for health in db.scalars(select(DataProviderHealth)).all()
+    }
+    selections = list(
+        db.scalars(
+            select(DataSourceSelection).order_by(
+                DataSourceSelection.dataset,
+                DataSourceSelection.market,
+                DataSourceSelection.priority,
+            )
+        )
+    )
+    jobs = list(db.scalars(select(DataJob).order_by(DataJob.created_at.desc())).all())
+    open_issues = list(
+        db.scalars(
+            select(DataQualityIssue)
+            .where(DataQualityIssue.status == "OPEN")
+            .order_by(DataQualityIssue.created_at.desc())
+        )
+    )
+
+    datasets = [
+        build_overview_dataset(
+            dataset,
+            provider_by_code=provider_by_code,
+            health_by_provider=health_by_provider,
+            selections=selections,
+            jobs=jobs,
+            open_issues=open_issues,
+        )
+        for dataset in DATASET_CATALOG
+    ]
+    summary = DataOverviewSummaryRead(
+        dataset_count=len(datasets),
+        ready_dataset_count=sum(1 for dataset in datasets if dataset.status == "ready"),
+        degraded_dataset_count=sum(1 for dataset in datasets if dataset.status == "degraded"),
+        failed_dataset_count=sum(1 for dataset in datasets if dataset.status == "failed"),
+        open_quality_issue_count=len(open_issues),
+        running_job_count=sum(1 for job in jobs if job.status == "running"),
+    )
+    return DataOverviewRead(summary=summary, datasets=datasets)
+
+
+def build_overview_dataset(
+    dataset: DataDatasetCatalogItemRead,
+    *,
+    provider_by_code: dict[str, DataProviderRecord],
+    health_by_provider: dict[str, DataProviderHealth],
+    selections: list[DataSourceSelection],
+    jobs: list[DataJob],
+    open_issues: list[DataQualityIssue],
+) -> DataOverviewDatasetRead:
+    dataset_selections = [
+        selection
+        for selection in selections
+        if selection.dataset == dataset.code
+        and (dataset.market is None or selection.market == dataset.market)
+        and selection.is_enabled
+    ]
+    dataset_selections.sort(key=lambda selection: selection.priority)
+    primary_selection = dataset_selections[0] if dataset_selections else None
+    fallback_selections = dataset_selections[1:]
+    latest_job = next((job for job in jobs if job.dataset == dataset.code), None)
+    latest_success_job = next(
+        (job for job in jobs if job.dataset == dataset.code and job.status == "completed"),
+        None,
+    )
+    dataset_issues = [issue for issue in open_issues if issue.dataset == dataset.code]
+    status, status_reason = resolve_dataset_status(
+        primary_selection=primary_selection,
+        primary_provider=(
+            provider_by_code.get(primary_selection.provider_code)
+            if primary_selection is not None
+            else None
+        ),
+        primary_health=(
+            health_by_provider.get(primary_selection.provider_code)
+            if primary_selection is not None
+            else None
+        ),
+        latest_job=latest_job,
+        open_issues=dataset_issues,
+    )
+
+    return DataOverviewDatasetRead(
+        code=dataset.code,
+        name=dataset.name,
+        market=dataset.market,
+        category=dataset.category,
+        status=status,
+        status_reason=status_reason,
+        primary_provider_code=primary_selection.provider_code if primary_selection else None,
+        primary_provider_name=provider_name(
+            provider_by_code,
+            primary_selection.provider_code if primary_selection else None,
+        ),
+        fallback_provider_codes=[selection.provider_code for selection in fallback_selections],
+        fallback_provider_names=[
+            provider_name(provider_by_code, selection.provider_code) or selection.provider_code
+            for selection in fallback_selections
+        ],
+        latest_job=DataJobRead.model_validate(latest_job) if latest_job else None,
+        latest_success_at=latest_success_job.finished_at if latest_success_job else None,
+        latest_data_at=latest_data_marker(latest_success_job),
+        open_quality_issue_count=len(dataset_issues),
+        worst_quality_severity=worst_quality_severity(dataset_issues),
+        quality_issue_types=sorted({issue.issue_type for issue in dataset_issues}),
+    )
+
+
+def provider_name(
+    provider_by_code: dict[str, DataProviderRecord],
+    provider_code: str | None,
+) -> str | None:
+    if provider_code is None:
+        return None
+    provider = provider_by_code.get(provider_code)
+    if provider is not None:
+        return provider.name
+    catalog_provider = PROVIDER_CATALOG_BY_CODE.get(provider_code)
+    return catalog_provider.name if catalog_provider else provider_code
+
+
+def resolve_dataset_status(
+    *,
+    primary_selection: DataSourceSelection | None,
+    primary_provider: DataProviderRecord | None,
+    primary_health: DataProviderHealth | None,
+    latest_job: DataJob | None,
+    open_issues: list[DataQualityIssue],
+) -> tuple[str, str]:
+    if primary_selection is None:
+        return "not_configured", "尚未选择主数据源。"
+    if primary_provider is None:
+        return "blocked", "主数据源尚未注册。"
+    if not primary_provider.is_active:
+        return "blocked", "主数据源已停用。"
+    if primary_health and primary_health.status.upper() in {"FAILED", "ERROR", "DOWN"}:
+        return (
+            "failed",
+            primary_health.failure_reason or primary_health.message or "主数据源不可用。",
+        )
+    if latest_job and latest_job.status == "running":
+        return "syncing", "数据同步正在执行。"
+    if latest_job and latest_job.status == "failed":
+        return "failed", latest_job.error_message or "最近一次同步失败。"
+    severities = {issue.severity.lower() for issue in open_issues}
+    if "critical" in severities or "error" in severities:
+        return "failed", "存在待处理严重质量问题。"
+    if severities:
+        return "degraded", "存在待处理质量问题。"
+    if primary_health and primary_health.status.upper() in {"DEGRADED", "STALE", "WARNING"}:
+        return (
+            "degraded",
+            primary_health.failure_reason or primary_health.message or "数据源需要关注。",
+        )
+    return "ready", "数据集已就绪。"
+
+
+def worst_quality_severity(issues: list[DataQualityIssue]) -> str | None:
+    priority = {"critical": 0, "error": 1, "warning": 2, "info": 3}
+    severities = {issue.severity.lower() for issue in issues}
+    if not severities:
+        return None
+    return min(severities, key=lambda severity: priority.get(severity, 99))
+
+
+def latest_data_marker(job: DataJob | None) -> str | None:
+    if job is None:
+        return None
+    for key in ("end", "trade_date", "date", "period_end"):
+        value = job.params.get(key)
+        if isinstance(value, str) and value:
+            return value
+    if job.finished_at is not None:
+        return job.finished_at.date().isoformat()
+    return None
 
 
 @router.get(

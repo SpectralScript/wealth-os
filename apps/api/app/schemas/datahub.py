@@ -67,6 +67,39 @@ class DataProviderCatalogRead(BaseModel):
     datasets: list[DataDatasetCatalogItemRead]
 
 
+class DataOverviewSummaryRead(BaseModel):
+    dataset_count: int
+    ready_dataset_count: int
+    degraded_dataset_count: int
+    failed_dataset_count: int
+    open_quality_issue_count: int
+    running_job_count: int
+
+
+class DataOverviewDatasetRead(BaseModel):
+    code: str
+    name: str
+    market: str | None
+    category: str
+    status: str
+    status_reason: str
+    primary_provider_code: str | None
+    primary_provider_name: str | None
+    fallback_provider_codes: list[str]
+    fallback_provider_names: list[str]
+    latest_job: "DataJobRead | None"
+    latest_success_at: datetime | None
+    latest_data_at: str | None
+    open_quality_issue_count: int
+    worst_quality_severity: str | None
+    quality_issue_types: list[str]
+
+
+class DataOverviewRead(BaseModel):
+    summary: DataOverviewSummaryRead
+    datasets: list[DataOverviewDatasetRead]
+
+
 class DataProviderConfigUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=160)
     provider_type: str | None = Field(default=None, min_length=1, max_length=40)

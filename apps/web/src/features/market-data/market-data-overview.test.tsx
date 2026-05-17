@@ -30,7 +30,7 @@ const job = {
   provider,
 };
 
-describe("行情数据概览", () => {
+describe("行情质量监控", () => {
   beforeEach(() => {
     apiMocks.fetchIngestionJobs.mockResolvedValue([job]);
     apiMocks.fetchDailyBars.mockResolvedValue([
@@ -73,7 +73,7 @@ describe("行情数据概览", () => {
       });
     });
 
-    expect(screen.getByRole("heading", { name: "行情维护" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "行情质量监控" })).toBeTruthy();
     expect(screen.getByText("CSV Daily Bars")).toBeTruthy();
     expect(screen.getByText("选择证券后查看日 K 数据。")).toBeTruthy();
     expect(screen.getByText("缺少开市日行情")).toBeTruthy();
@@ -90,7 +90,7 @@ describe("行情数据概览", () => {
     render(<MarketDataOverview accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无行情更新记录。")).toBeTruthy();
+      expect(screen.getByText("暂无行情同步记录。")).toBeTruthy();
       expect(screen.getByText("选择证券后查看日 K 数据。")).toBeTruthy();
       expect(screen.getByText("暂无质量问题。")).toBeTruthy();
     });

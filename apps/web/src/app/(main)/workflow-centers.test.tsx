@@ -61,8 +61,17 @@ vi.mock("@/features/review/review-center", () => ({
   ),
 }));
 vi.mock("@/features/data/data-center", () => ({
-  DataCenter: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>行情同步</h1> : null}行情同步模块</section>
+  DataCenter: ({
+    showIntro = true,
+      workspace = "overview",
+    }: {
+      showIntro?: boolean;
+      workspace?: string;
+    }) => (
+    <section>
+      {showIntro ? <h1>DataHub 数据控制面</h1> : null}
+      DataHub {workspace} 模块
+    </section>
   ),
 }));
 vi.mock("@/features/market-data/market-data-overview", () => ({
@@ -144,16 +153,23 @@ describe("工作流中心页面", () => {
     expect(screen.queryByRole("heading", { name: "复盘记录" })).toBeNull();
   });
 
-  it("数据中心合并行情同步和行情维护", () => {
-    routeMocks.tab = "quality";
+  it("数据中心将 DataHub 数据控制面拆为多个工作区", () => {
+    routeMocks.tab = "sources";
 
-    render(<DataPage />);
+    const { rerender } = render(<DataPage />);
 
     expect(screen.getByRole("heading", { name: "数据中心" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(screen.getByText("日 K 更新、质量结果和异常提醒")).toBeTruthy();
-    expect(screen.getByText("行情维护模块")).toBeTruthy();
+    expect(screen.getByText("连接配置、主备来源和健康状态")).toBeTruthy();
+    expect(screen.getByText("DataHub sources 模块")).toBeTruthy();
+
+    routeMocks.tab = "sync";
+    rerender(<DataPage />);
+
+    expect(screen.getByText("数据初始化、按需同步和任务记录")).toBeTruthy();
+    expect(screen.getByText("DataHub sync 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "行情维护" })).toBeNull();
+    expect(screen.queryByText("行情维护模块")).toBeNull();
   });
 
   it("设置中心合并账户、系统和会话管理", () => {

@@ -58,6 +58,39 @@ export type DataProviderCatalogRead = {
   datasets: DataDatasetCatalogItemRead[];
 };
 
+export type DataOverviewSummaryRead = {
+  dataset_count: number;
+  ready_dataset_count: number;
+  degraded_dataset_count: number;
+  failed_dataset_count: number;
+  open_quality_issue_count: number;
+  running_job_count: number;
+};
+
+export type DataOverviewDatasetRead = {
+  code: string;
+  name: string;
+  market: string | null;
+  category: string;
+  status: string;
+  status_reason: string;
+  primary_provider_code: string | null;
+  primary_provider_name: string | null;
+  fallback_provider_codes: string[];
+  fallback_provider_names: string[];
+  latest_job: DataJobRead | null;
+  latest_success_at: string | null;
+  latest_data_at: string | null;
+  open_quality_issue_count: number;
+  worst_quality_severity: string | null;
+  quality_issue_types: string[];
+};
+
+export type DataOverviewRead = {
+  summary: DataOverviewSummaryRead;
+  datasets: DataOverviewDatasetRead[];
+};
+
 export type DataProviderConfigUpdate = {
   name: string;
   provider_type: string;

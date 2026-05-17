@@ -18,6 +18,7 @@ from app.models import (
     DataProviderHealth,
     DataProviderRecord,
     DataQualityIssue,
+    DataSourceSelection,
 )
 
 
@@ -184,6 +185,102 @@ def test_provider_catalog_includes_domestic_and_global_sources() -> None:
         dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
     )
     assert "A 股日 K 数据" == daily_bars["name"]
+
+
+def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-overview@example.com")
+        checked_at = datetime(2026, 5, 17, 9, 0, tzinfo=UTC)
+        with session_local() as db:
+            db.add_all(
+                [
+                    DataProviderRecord(
+                        code="tushare",
+                        name="TuShare Pro",
+                        provider_type="primary",
+                        config={"markets": ["CN_A"]},
+                        is_active=True,
+                    ),
+                    DataProviderRecord(
+                        code="akshare",
+                        name="AKShare",
+                        provider_type="public",
+                        config={},
+                        is_active=True,
+                    ),
+                    DataProviderHealth(
+                        provider_code="tushare",
+                        status="OK",
+                        checked_at=checked_at,
+                        last_success_at=checked_at,
+                        latency_ms=80,
+                        details={"quota_remaining": 800},
+                    ),
+                    DataSourceSelection(
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        provider_code="tushare",
+                        priority=1,
+                        is_enabled=True,
+                        purpose="primary",
+                    ),
+                    DataSourceSelection(
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        provider_code="akshare",
+                        priority=2,
+                        is_enabled=True,
+                        purpose="fallback",
+                    ),
+                    DataJob(
+                        job_code="manual_cn_a_daily_bars_sync",
+                        provider_code="tushare",
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        symbols=["600000.SH"],
+                        job_type="manual_sync",
+                        status="completed",
+                        started_at=checked_at,
+                        finished_at=datetime(2026, 5, 17, 9, 1, tzinfo=UTC),
+                        records_fetched=2,
+                        records_inserted=1,
+                        records_updated=1,
+                        records_failed=0,
+                        params={"start": "2026-05-16", "end": "2026-05-16"},
+                        lineage={"source": "tushare.daily"},
+                    ),
+                    DataQualityIssue(
+                        dataset="cn_a_daily_bars",
+                        provider_code="tushare",
+                        market="CN_A",
+                        symbol="600000.SH",
+                        issue_type="STALE_DATA",
+                        severity="warning",
+                        issue_date=date(2026, 5, 16),
+                        description="最近交易日日 K 尚未同步。",
+                        evidence={"latest_trade_date": "2026-05-15"},
+                        status="OPEN",
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get("/api/v1/data/overview", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["summary"]["dataset_count"] >= 1
+    assert payload["summary"]["degraded_dataset_count"] >= 1
+    daily_bars = next(
+        dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
+    )
+    assert daily_bars["status"] == "degraded"
+    assert daily_bars["primary_provider_code"] == "tushare"
+    assert daily_bars["fallback_provider_codes"] == ["akshare"]
+    assert daily_bars["open_quality_issue_count"] == 1
+    assert daily_bars["worst_quality_severity"] == "warning"
+    assert daily_bars["latest_job"]["status"] == "completed"
+    assert daily_bars["latest_job"]["records_fetched"] == 2
 
 
 def test_configure_provider_and_choose_multiple_sources_for_dataset() -> None:

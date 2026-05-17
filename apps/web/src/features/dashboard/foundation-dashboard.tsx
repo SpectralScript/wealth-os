@@ -244,14 +244,14 @@ export function FoundationDashboard() {
                 面向技术型量化交易者的中低频投资系统
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-                WealthQuant 把公开市场观察、本地行情同步、策略信号、组合风险、订单确认和复盘归因放在同一个可管理的工作台里。
+                WealthQuant 把公开市场观察、DataHub 数据管理、策略信号、组合风险、订单确认和复盘归因放在同一个可管理的工作台里。
               </p>
             </div>
             <Card className="mt-8 border-primary/20 bg-primary/5 shadow-none">
               <CardContent className="p-5">
                 <h2 className="text-lg font-semibold text-foreground">登录后进入完整交易工作区</h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  登录后可查看个人组合、自选股、策略信号、订单草稿、行情同步、系统状态和会话管理。
+                  登录后可查看个人组合、自选股、策略信号、订单草稿、数据中心、系统状态和会话管理。
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Button asChild>

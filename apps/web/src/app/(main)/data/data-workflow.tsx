@@ -5,37 +5,59 @@ import { useSearchParams } from "next/navigation";
 import { MainShell } from "@/components/layout/main-shell";
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
-import { DataCenter } from "@/features/data/data-center";
-import { MarketDataOverview } from "@/features/market-data/market-data-overview";
+import { DataCenter, type DataHubWorkspace } from "@/features/data/data-center";
 
 export function DataWorkflow() {
   const { accessToken } = useSession();
   const searchParams = useSearchParams();
 
-  const items: WorkflowTabItem[] = [
+  const workspaces: Array<{
+    value: DataHubWorkspace;
+    label: string;
+    description: string;
+  }> = [
+    {
+      value: "overview",
+      label: "数据概览",
+      description: "覆盖范围、可用状态和质量概况",
+    },
+    {
+      value: "sources",
+      label: "数据源管理",
+      description: "连接配置、主备来源和健康状态",
+    },
     {
       value: "sync",
-      label: "行情同步",
-      description: "数据源配置、手动同步和初次同步",
-      content: <DataCenter accessToken={accessToken} showIntro={false} />,
+      label: "数据同步",
+      description: "数据初始化、按需同步和任务记录",
     },
     {
       value: "quality",
-      label: "行情维护",
-      description: "日 K 更新、质量结果和异常提醒",
-      content: <MarketDataOverview accessToken={accessToken} showIntro={false} />,
+      label: "质量监控",
+      description: "待处理问题、严重级别和影响范围",
     },
   ];
+
+  const items: WorkflowTabItem[] = workspaces.map((workspace) => ({
+    ...workspace,
+    content: (
+      <DataCenter
+        accessToken={accessToken}
+        showIntro={false}
+        workspace={workspace.value}
+      />
+    ),
+  }));
 
   return (
     <MainShell>
       <WorkflowTabs
         activeTab={searchParams.get("tab")}
-        defaultTab="sync"
+        defaultTab="overview"
         header={{
-          badge: "数据准备",
+          badge: "数据治理",
           description:
-            "将行情同步、数据源配置、日 K 更新和质量提醒集中到数据工作流中，保障研究、交易和复盘读取一致数据。",
+            "围绕数据集、数据源、同步任务和质量问题组织 DataHub 能力，让研究、交易和复盘使用一致、可追溯的数据。",
           title: "数据中心",
           tone: "degraded",
         }}
