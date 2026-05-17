@@ -187,7 +187,7 @@ git diff --check：通过。
 - [x] 修改 `submit_order_plan()` 参数，增加 `environment` 和可注入 adapter。
 - [x] 将 M9 simulated 默认路径保持兼容，模拟成交继续走 `simulate_fill_order()`。
 - [x] 运行订单服务和 API 回归验证。
-- [ ] 小步提交。
+- [x] 小步提交。
 
 验证：
 
@@ -220,6 +220,7 @@ broker_safety 回归 pytest：7 passed。
 API targeted ruff：All checks passed。
 API mypy：90 个源文件检查通过。
 git diff --check：通过。
+提交：62708dd 功能：订单提交接入券商安全门。
 ```
 
 ## 任务 5：Broker 状态和安全开关 API

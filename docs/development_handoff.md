@@ -1417,6 +1417,7 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 已验证：live trading 默认关闭阻断 live/production，全局 emergency stop 阻断所有提交，portfolio scope 只阻断对应组合，adapter scope 只阻断对应 broker_type/environment，max_order_amount 和 allowed_symbols 会产生 BLOCK，安全门检查写 broker.safety_check 审计日志。
 
 第四切片：订单提交接入安全门和 Paper Adapter。
+提交：62708dd 功能：订单提交接入券商安全门。
 修改服务：submit_order_plan 支持 broker_type、environment、adapter 和 settings；broker_type=simulated 默认路径保持兼容。
 修改 API：订单草稿批准请求支持 broker_type 和 environment，可继续默认 simulated。
 新增测试：订单服务覆盖 paper 默认阻断、安全门通过后提交、BLOCK 审计和 idempotency adapter 幂等。
