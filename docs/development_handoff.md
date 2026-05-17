@@ -38,16 +38,21 @@ docs/deployment.md
 - 复盘中心 stale trade 修复属于当前收口修复。
 - `.vscode/` 是本地编辑器设置，除非用户明确要求，否则不要纳入发布提交。
 
-V1-M1 开发分支状态：
+Milestone 分支管理规则：
 
-- 当前 V1-M1 工作分支为 `codex/v1-m1-datahub`。
-- 当前 HEAD 提交为 `5305438 feat: add v1 datahub foundation`。
-- 该提交已经包含 V1 规划文档、DataHub 基础实现、前端数据中心和关键生产化清理。
-- 本轮最后检查时工作区干净：`git status --short --branch` 只显示 `## codex/v1-m1-datahub`。
-- 分支新增 DataHub 基础表、API、前端数据中心和 `/data` 页面。
-- 分支已清理关键前端固定样本显示：`/market-data` 不再默认展示固定样本行情，订单和回测表单不再预填 `CN / 600000.SS`。
-- 接手时如看到 `docs/v1_practicalization_blueprint.md` 和 `docs/superpowers/plans/2026-05-17-v1-productization.md`，它们属于 V1 规划和 V1-M1 实施记录。
-- 当前分支尚未 push，接手后如需要远端备份，先执行 `git push -u origin codex/v1-m1-datahub`。
+- 每个新 milestone 开始时创建独立分支，命名建议为 `codex/<milestone>-<short-scope>`。
+- 不要继续在上一 milestone 分支上开发下一 milestone。
+- 如果发现已在旧分支上推进了新 milestone，先从当前 HEAD 创建新 milestone 分支继续；不要重置旧分支，除非用户明确要求。
+- 每个 milestone 分支完成阶段性验证后单独提交，并在本文件记录当前分支、HEAD 和验证结果。
+
+V1-M1 / V1-M2 分支状态：
+
+- V1-M1 基础提交为 `5305438 feat: add v1 datahub foundation`，包含 V1 规划文档、DataHub 基础实现、前端数据中心和关键生产化清理。
+- V1-M2 当前工作分支为 `codex/v1-m2-ashare-datahub`。
+- V1-M2 当前 HEAD 提交为 `8180b13 feat: wire datahub daily bar jobs`。
+- 由于 V1-M2 起步时曾在 `codex/v1-m1-datahub` 上继续开发，`codex/v1-m1-datahub` 当前也指向 `8180b13`；不要回退该分支，除非用户明确要求。
+- 当前分支新增 TuShare/AKShare provider、日 K质量规则、DataHub 日 K执行器、API `execute_now` 和 CLI 接线。
+- 当前分支尚未 push，接手后如需要远端备份，先执行 `git push -u origin codex/v1-m2-ashare-datahub`。
 
 版本标签注意事项：
 
