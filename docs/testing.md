@@ -1,7 +1,7 @@
 # 测试指南
 
 更新时间：2026-05-17
-当前范围：M0-M12，`v0.13.0` 小资金实盘准备态
+当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态
 
 测试强度随交易风险增长。当前大版本的最低收口标准是 API 全量测试、API lint/typecheck、Web lint/typecheck/test/build、迁移冒烟和 `git diff --check`。
 
@@ -32,6 +32,36 @@ Web Vitest：21 files / 71 tests passed
 Web build：passed
 git diff --check：passed
 ```
+
+## V1-M2 DataHub A 股收口验收
+
+用于验证当前 `codex/v1-m2-ashare-datahub` 分支是否达到“可运行、可验收、可交接”：
+
+```bash
+uv run --project apps/api pytest apps/api/tests/test_market_data_models_v1.py apps/api/tests/test_market_data_provider.py apps/api/tests/test_market_data_import.py apps/api/tests/test_datahub_api.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py apps/api/tests/test_market_data_api.py -q
+uv run --project apps/api ruff check .
+cd apps/api && uv run mypy app
+uv run --project apps/web npm test -- data-center.test.tsx instrument-detail.test.tsx watchlist-overview.test.tsx --run
+uv run --project apps/web npm run lint
+uv run --project apps/web npm run typecheck
+uv run --project apps/web npm run build
+git diff --check
+```
+
+预期：
+
+- API targeted pytest 全部通过。
+- API ruff 和 mypy 通过。
+- Web DataCenter、股票画像、自选股 targeted Vitest 全部通过。
+- Web lint、typecheck、build 通过，build 输出包含 `/data` route。
+- `git diff --check` 无输出。
+
+失败处理方向：
+
+- provider 测试失败：先检查 fixture normalizer、字段名和 symbol 归一化。
+- DataJob 测试失败：检查 provider record、job 状态、lineage 和 quality issue 写入。
+- profile freshness 测试失败：检查 market calendar、latest daily bar 和 open issue 查询。
+- DataCenter 测试失败：检查 `runDataJob` payload 是否仍使用 `params.start/end`。
 
 ## 数据库迁移验证
 
@@ -140,6 +170,7 @@ DataHub A 股日 K fixture 同步：
 
 ```bash
 cd apps/api
+DATABASE_URL=sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db uv run alembic upgrade head
 uv run python -m app.cli.datahub_daily_bars \
   --fixture-file tests/fixtures/datahub/tushare/daily.json \
   --symbols 600000.SH \
@@ -147,6 +178,22 @@ uv run python -m app.cli.datahub_daily_bars \
   --end 2026-05-14 \
   --database-url sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db
 ```
+
+如果使用新的临时 SQLite 文件，先对同一个 URL 执行 Alembic 迁移；否则 CLI 会因缺少 `data_providers` 等表失败。
+
+TuShare-backed DataHub A 股日 K 同步：
+
+```bash
+cd apps/api
+TUSHARE_TOKEN=<your-token> uv run python -m app.cli.datahub_daily_bars \
+  --provider-code tushare \
+  --job-code manual_cn_a_daily_bars \
+  --symbols 600000.SH,000001.SZ \
+  --start 2026-05-14 \
+  --end 2026-05-16
+```
+
+详细运行和排障见 `docs/datahub_v1_m2_runbook.md`。
 
 新闻导入：
 

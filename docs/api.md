@@ -1,7 +1,7 @@
 # API 指南
 
 更新时间：2026-05-17
-当前范围：M0-M12，`v0.13.0` 小资金实盘准备态
+当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态
 
 API 使用 FastAPI 和 Pydantic 声明契约。公开业务路由统一使用 `/api/v1` 前缀，健康检查保留根路径和无版本路径供基础设施使用。
 
@@ -225,6 +225,14 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
 ```
 
 立即执行路径会写入 `data_jobs`、`daily_bars`、`data_lineage_events`，并把质量规则发现写入 `data_quality_issues`。当前只支持 `provider_code=tushare` 和 `dataset=cn_a_daily_bars`。
+
+V1-M2 验收约束：
+
+- `params.start` 和 `params.end` 是必填 `YYYY-MM-DD` 字符串。
+- `provider_code=tushare` 必须已经注册且 `is_active=true`。
+- TuShare token 缺失时，CLI fixture 模式可运行；真实 fetch 会失败并写入 job error。
+- 前端 `/data` 手动同步入口固定使用 `manual_sync`、`tushare` 和 `cn_a_daily_bars`，避免把通用任务创建表单暴露给普通使用路径。
+- 运行手册见 `docs/datahub_v1_m2_runbook.md`。
 
 ## 自选股
 

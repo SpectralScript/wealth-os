@@ -1,7 +1,7 @@
 # 部署方向
 
 更新时间：2026-05-17
-当前范围：M10 生产部署基线已完成，M12 小资金实盘准备态沿用该部署基础
+当前范围：M10 生产部署基线已完成，M12 小资金实盘准备态沿用该部署基础；V1-M2 已新增 A 股 DataHub 运行入口
 
 当前仓库已经具备家庭服务器生产部署基线：生产 Dockerfile、生产 Compose、Caddy 反向代理、备份/恢复脚本、健康检查脚本、监控配置和 GitHub Actions 部署 workflow。
 
@@ -86,6 +86,8 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - `REDIS_URL`
 - `NEXT_PUBLIC_API_BASE_URL`
 - `BROKER_LIVE_TRADING_ENABLED=false`
+- `TUSHARE_TOKEN`
+- `TUSHARE_BASE_URL=https://api.tushare.pro`
 - `CADDY_EMAIL`
 - `CADDY_WEB_HOST`
 - `CADDY_API_HOST`
@@ -97,6 +99,54 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - `JWT_SECRET_KEY` 必须是强随机值。
 - 数据库、对象存储、Grafana 和券商凭据不得提交。
 - 真实券商写入默认关闭，生产环境也不得默认开启。
+- `TUSHARE_TOKEN` 不得写入日志、提交到 Git 或放入前端环境变量。
+- AKShare 当前是 supplemental provider，生产镜像默认未把 `akshare` 作为强依赖；如要启用真实 AKShare fallback，需要在部署环境显式安装并单独验证。
+
+## V1-M2 DataHub 运行
+
+V1-M2 的 A 股日 K 同步可以通过三种方式运行：
+
+- 离线 fixture CLI：不需要 TuShare token，用于部署后功能冒烟。
+- TuShare-backed CLI：使用 `TUSHARE_TOKEN` 拉取真实日 K。
+- Web `/data` 手动同步入口：调用 `POST /api/v1/data/jobs/run` 的 `execute_now=true` 路径。
+
+生产或准生产环境建议先执行 fixture CLI 冒烟：
+
+```bash
+cd apps/api
+DATABASE_URL=sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db uv run alembic upgrade head
+uv run python -m app.cli.datahub_daily_bars \
+  --fixture-file tests/fixtures/datahub/tushare/daily.json \
+  --symbols 600000.SH \
+  --start 2026-05-14 \
+  --end 2026-05-14 \
+  --database-url sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db
+```
+
+如果使用临时 SQLite 冒烟，Alembic 和 CLI 必须指向同一个 URL；生产数据库则使用应用默认 `DATABASE_URL`。
+
+真实 TuShare 同步需要：
+
+```bash
+TUSHARE_TOKEN=<your-token>
+TUSHARE_BASE_URL=https://api.tushare.pro
+```
+
+运行方式：
+
+```bash
+cd apps/api
+uv run python -m app.cli.datahub_daily_bars \
+  --provider-code tushare \
+  --job-code manual_cn_a_daily_bars \
+  --symbols 600000.SH,000001.SZ \
+  --start 2026-05-14 \
+  --end 2026-05-16
+```
+
+当前 V1-M2 尚未引入独立 worker/scheduler。批量调度建议作为下一步在 DataHub job template / scheduler 中实现，不要用生产 cron 直接绕过 DataJob 执行器写表。
+
+完整运行手册见 `docs/datahub_v1_m2_runbook.md`。
 
 ## Caddy
 

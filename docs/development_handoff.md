@@ -1,8 +1,8 @@
 # 开发交接状态
 
 更新时间：2026-05-17
-当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub/画像新鲜度/手动同步切片
-当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 A 股真实行情、前端 freshness 展示和手动同步入口开发中
+当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态
+当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 已进入可运行、可验收、可交接收口
 
 本文件用于新会话快速接手当前仓库。历史逐步执行记录已压缩，详细过程见 `docs/superpowers/plans/`。
 
@@ -49,7 +49,7 @@ V1-M1 / V1-M2 分支状态：
 
 - V1-M1 基础提交为 `5305438 feat: add v1 datahub foundation`，包含 V1 规划文档、DataHub 基础实现、前端数据中心和关键生产化清理。
 - V1-M2 当前工作分支为 `codex/v1-m2-ashare-datahub`。
-- V1-M2 当前 HEAD 为 `feat: add datahub manual sync UI`；具体 hash 以 `git log --oneline -1` 为准。
+- V1-M2 当前 HEAD 为 V1-M2 收口文档提交；具体 hash 以 `git log --oneline -1` 为准。
 - 由于 V1-M2 起步时曾在 `codex/v1-m1-datahub` 上继续开发，`codex/v1-m1-datahub` 当前也指向 `8180b13`；不要回退该分支，除非用户明确要求。
 - 当前分支新增 TuShare/AKShare provider、日 K质量规则、DataHub 日 K执行器、API `execute_now`、CLI 接线、A 股复权/财务基础模型、股票画像/自选股 freshness 展示和数据中心手动同步入口。
 - 当前分支尚未 push，接手后如需要远端备份，先执行 `git push -u origin codex/v1-m2-ashare-datahub`。
@@ -130,7 +130,9 @@ V1-M2 当前进展：
 - 已修正 `.gitignore` 的 `data/` 规则为 `/data/`，避免误忽略 `apps/web/src/features/data/` 和 `/data` 页面。
 - 已将数据中心页面和测试纳入 Git，避免前端 DataHub 实现只存在于本地工作区。
 - 已在数据中心新增 A 股日 K 手动同步入口：市场、证券列表、开始/结束日期 -> `POST /api/v1/data/jobs/run` with `execute_now=true` -> 刷新最近任务和开放质量问题。
-- 尚未完成 V1-M2 的真实 provider 凭证运行手册、批量调度策略和更深的 DataHub lineage/job detail drill-down。
+- 已新增 `docs/datahub_v1_m2_runbook.md`，说明 fixture/TuShare/API/UI 运行、验收和排障。
+- 已更新 `docs/api.md`、`docs/testing.md`、`docs/deployment.md`、`docs/v1_practicalization_blueprint.md` 和 V1 productization plan，使 V1-M2 状态可交接。
+- V1-M2 后续增强：真实 provider 长周期联调、批量调度策略、DataHub lineage/job detail drill-down、quality issue resolution frontend workflow。
 
 ## 关键安全边界
 
@@ -234,14 +236,41 @@ Web build：passed，`/data` route generated
 git diff --check：passed
 ```
 
-如需验证迁移：
+最近一次 V1-M2 收口文档验证：
+
+```bash
+uv run --project apps/api pytest apps/api/tests/test_market_data_models_v1.py apps/api/tests/test_market_data_provider.py apps/api/tests/test_market_data_import.py apps/api/tests/test_datahub_api.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py apps/api/tests/test_market_data_api.py -q
+uv run --project apps/api ruff check .
+cd apps/api && uv run mypy app
+uv run --project apps/web npm test -- data-center.test.tsx instrument-detail.test.tsx watchlist-overview.test.tsx --run
+uv run --project apps/web npm run lint
+uv run --project apps/web npm run typecheck
+uv run --project apps/web npm run build
+git diff --check
+```
+
+结果：API 39 个目标测试通过，API ruff/mypy 通过；Web 3 个目标测试文件 20 个测试通过，lint/typecheck/build 通过；`git diff --check` 通过。
+
+V1-M2 runbook 冒烟：
 
 ```bash
 cd apps/api
-DATABASE_URL=sqlite:////private/tmp/wealth_quant_handoff_alembic.sqlite uv run alembic upgrade head
-DATABASE_URL=sqlite:////private/tmp/wealth_quant_handoff_alembic.sqlite uv run alembic downgrade 20260517_0011
-DATABASE_URL=sqlite:////private/tmp/wealth_quant_handoff_alembic.sqlite uv run alembic upgrade head
+DATABASE_URL=sqlite:////private/tmp/wealth_quant_v1m2_runbook_verify.sqlite uv run alembic upgrade head
+uv run python -m app.cli.datahub_daily_bars --fixture-file tests/fixtures/datahub/tushare/daily.json --symbols 600000.SH --start 2026-05-14 --end 2026-05-14 --database-url sqlite:////private/tmp/wealth_quant_v1m2_runbook_verify.sqlite
 ```
+
+结果：fixture CLI 输出 `records_fetched=1 records_inserted=1 records_updated=0 quality_issues=0`。
+
+迁移闭环验证：
+
+```bash
+cd apps/api
+DATABASE_URL=sqlite:////private/tmp/wealth_quant_v1m2_closeout_cycle.sqlite uv run alembic upgrade head
+DATABASE_URL=sqlite:////private/tmp/wealth_quant_v1m2_closeout_cycle.sqlite uv run alembic downgrade 20260517_0013
+DATABASE_URL=sqlite:////private/tmp/wealth_quant_v1m2_closeout_cycle.sqlite uv run alembic upgrade head
+```
+
+结果：新库升级到 head、`20260517_0014 -> 20260517_0013` 回退、`20260517_0013 -> 20260517_0014` 升级均通过。
 
 ## 常用本地命令
 
@@ -300,6 +329,7 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - `apps/web/src/features/brokers/broker-status.tsx`：券商状态页。
 - `docs/implementation_plan.md`：当前大版本总结。
 - `docs/testing.md`：当前验证手册。
+- `docs/datahub_v1_m2_runbook.md`：V1-M2 DataHub A 股日 K 运行、验收和排障手册。
 
 ## 不要误读为已完成
 
@@ -317,7 +347,7 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 
 ## 下一步建议
 
-1. 继续在 `codex/v1-m2-ashare-datahub` 推进 V1-M2，或先 push 该分支做远端备份。
-2. 下一段优先补真实 provider 凭证运行手册和批量调度策略。
-3. 如准备合入主线，先按 `docs/testing.md` 跑完整验证，再决定 merge。
-4. V1-M2 开发入口见 `docs/superpowers/plans/2026-05-17-v1-productization.md` 的 `Milestone V1-M2`。
+1. 如要远端备份，先 push 当前 V1-M2 分支：`git push -u origin codex/v1-m2-ashare-datahub`。
+2. 如准备合入主线，先按 `docs/testing.md` 的“V1-M2 DataHub A 股收口验收”跑完整验证。
+3. 下一个新 milestone 必须新建分支，建议 `codex/v1-m3-cninfo-announcements`。
+4. V1-M3 开发入口见 `docs/superpowers/plans/2026-05-17-v1-productization.md` 的 `Milestone V1-M3`。

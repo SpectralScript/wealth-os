@@ -1220,6 +1220,15 @@ V1 验收路径：
 - 自选股展示真实价格和最后更新时间。
 - 策略可基于真实日 K 运行。
 
+当前收口状态 2026-05-17：
+
+- TuShare/AKShare provider skeleton、fixture normalizer、日 K执行器、质量规则、复权因子和基础财务模型已完成。
+- `POST /api/v1/data/jobs/run` 可同步执行 `provider_code=tushare` + `dataset=cn_a_daily_bars`。
+- `/data` 数据中心提供手动 A 股日 K同步入口，并显示任务和开放质量问题。
+- 股票画像和自选股已展示 freshness / quality 摘要。
+- V1-M2 运行手册见 `docs/datahub_v1_m2_runbook.md`。
+- 后续调度器、provider 长周期联调、lineage drill-down 和 issue resolution workflow 进入 V1-M2 后续增强或 V1-M3 前置工作。
+
 ### V1-M3 A 股公告
 
 目标：

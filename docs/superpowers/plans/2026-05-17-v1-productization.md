@@ -257,11 +257,26 @@ Completed backend slice:
 - Market data models and migration for `adjustment_factors` and `finance_basic`.
 - Targeted tests and fixtures for the above.
 
-Remaining before V1-M2 is complete:
-- Stock profile and watchlist freshness/quality UI.
+V1-M2 closeout note 2026-05-17:
+
+```text
+Completed frontend and operability slice:
+- Stock profile API returns `data_freshness` with latest/expected trade date, provider, status, and open quality issue summary.
+- Stock profile page displays data freshness and issue types.
+- Watchlist entries display daily-bar freshness and open quality issue counts.
+- Data Center `/data` page is tracked in Git and displays provider health, jobs, open quality issues, and manual A-share daily-bar sync.
+- `.gitignore` now ignores only root `/data/`, not source folders named `data`.
+- V1-M2 runbook, API notes, testing checklist, deployment notes, and handoff state document how to run and verify the slice.
+
+Remaining beyond V1-M2 closeout:
+- Real provider long-running integration evidence.
+- Scheduler/job-template implementation.
+- DataHub lineage/job detail drill-down.
+- Quality issue resolution frontend workflow.
+```
 ```
 
-- [ ] Step 1: Write provider contract tests using stored fixture payloads for TuShare daily bars, trade calendar, instruments, adjustment factors, and AKShare fallback bars.
+- [x] Step 1: Write provider contract tests using stored fixture payloads for TuShare daily bars, trade calendar, instruments, adjustment factors, and AKShare fallback bars.
 
 Run:
 
@@ -271,7 +286,7 @@ uv run --project apps/api pytest apps/api/tests/test_tushare_provider.py apps/ap
 
 Expected: fails because providers do not exist.
 
-- [ ] Step 2: Implement TuShare provider with token from secret reference or environment.
+- [x] Step 2: Implement TuShare provider with token from secret reference or environment.
 
 Required datasets:
 
@@ -283,7 +298,7 @@ cn_a_adj_factors
 cn_a_finance_basic
 ```
 
-- [ ] Step 3: Implement AKShare provider as supplemental and validation source.
+- [x] Step 3: Implement AKShare provider as supplemental and validation source.
 
 Required behavior:
 
@@ -293,7 +308,7 @@ Provider output never overwrites trusted TuShare core rows unless job params exp
 Provider records source and fetch timestamp in lineage.
 ```
 
-- [ ] Step 4: Expand daily bar quality rules.
+- [x] Step 4: Expand daily bar quality rules.
 
 Required checks:
 
@@ -309,7 +324,7 @@ CROSS_PROVIDER_PRICE_DIFF
 STALE_DATA
 ```
 
-- [ ] Step 5: Update stock profile and watchlist to display real data freshness and quality status.
+- [x] Step 5: Update stock profile and watchlist to display real data freshness and quality status.
 
 Required UI behavior:
 
@@ -319,7 +334,7 @@ Show stale warning when latest data is older than expected.
 Show data quality issue badge when open issues exist for the symbol.
 ```
 
-- [ ] Step 6: Run V1-M2 verification.
+- [x] Step 6: Run V1-M2 verification.
 
 Run:
 
@@ -329,6 +344,20 @@ npm run test --workspace web -- src/features/market/instrument-detail.test.tsx s
 ```
 
 Expected: all commands pass.
+
+- [x] Step 7: Add DataHub manual sync UI, runbook, and handoff docs.
+
+Run:
+
+```bash
+uv run --project apps/web npm test -- data-center.test.tsx --run
+uv run --project apps/web npm run lint
+uv run --project apps/web npm run typecheck
+uv run --project apps/web npm run build
+git diff --check
+```
+
+Expected: all commands pass and `/data` appears in the Next.js build route list.
 
 ## Milestone V1-M3: CNINFO A-Share Announcements
 
