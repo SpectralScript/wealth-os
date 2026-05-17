@@ -53,6 +53,42 @@ export type DataJobRunRequest = {
   params: Record<string, unknown>;
 };
 
+export type AshareBootstrapStepRead = {
+  step_code: string;
+  label: string;
+  dataset: string | null;
+  status: string;
+  job_id: string | null;
+  records_fetched: number;
+  records_inserted: number;
+  records_updated: number;
+  message: string | null;
+};
+
+export type AshareBootstrapStatusRead = {
+  provider_code: string;
+  provider_registered: boolean;
+  provider_active: boolean;
+  provider_ready: boolean;
+  tushare_token_configured: boolean;
+  tushare_base_url: string;
+  provider_health: DataProviderHealthRead | null;
+  steps: AshareBootstrapStepRead[];
+};
+
+export type AshareBootstrapRunRequest = {
+  symbols: string[];
+  start: string;
+  end: string;
+};
+
+export type AshareBootstrapRunRead = {
+  provider_code: string;
+  tushare_token_configured: boolean;
+  provider_health: DataProviderHealthRead;
+  steps: AshareBootstrapStepRead[];
+};
+
 export type DataQualityIssueRead = {
   id: string;
   dataset: string;

@@ -176,6 +176,46 @@ Content-Type: application/json
 
 该路径会补齐 `CN_A` 市场、SSE/SZSE/BSE 交易所、证券主数据，并写入 `data_jobs` 和 `data_lineage_events`。
 
+## 一键启动数据引导
+
+V1-M2.5 后，前端 `/data` 会显示 “A 股启动引导”。该引导用于空库或新环境初始化真实 A 股数据，并明确展示 `TUSHARE_TOKEN` 是否配置。
+
+状态查询：
+
+```http
+GET /api/v1/data/bootstrap/ashare
+Authorization: Bearer <access_token>
+```
+
+一键执行：
+
+```http
+POST /api/v1/data/bootstrap/ashare/run
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+```json
+{
+  "symbols": ["600000.SH", "000001.SZ"],
+  "start": "2026-05-14",
+  "end": "2026-05-16"
+}
+```
+
+执行顺序固定为：
+
+```text
+provider_check
+  -> cn_a_instruments
+  -> cn_a_trade_calendar
+  -> cn_a_daily_bars
+  -> cn_a_adj_factors
+  -> cn_a_finance_basic
+```
+
+`TUSHARE_TOKEN` 未配置时，接口只会完成 provider record 注册/检查，并把后续步骤标记为 `blocked`，不会尝试真实 TuShare 同步。
+
 ## Freshness 验收
 
 证券画像：

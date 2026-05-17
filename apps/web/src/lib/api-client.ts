@@ -22,6 +22,9 @@ import type {
 } from "@/types/backtest";
 import type { BrokerStatusRead } from "@/types/broker";
 import type {
+  AshareBootstrapRunRead,
+  AshareBootstrapRunRequest,
+  AshareBootstrapStatusRead,
   DataJobRead,
   DataJobRunRequest,
   DataProviderWithHealthRead,
@@ -441,6 +444,23 @@ export function runDataJob(
   payload: DataJobRunRequest,
 ): Promise<DataJobRead> {
   return postJson<DataJobRead, DataJobRunRequest>("/api/v1/data/jobs/run", payload, accessToken);
+}
+
+export function fetchAshareBootstrapStatus(
+  accessToken: string,
+): Promise<AshareBootstrapStatusRead> {
+  return getJson<AshareBootstrapStatusRead>("/api/v1/data/bootstrap/ashare", accessToken);
+}
+
+export function runAshareBootstrap(
+  accessToken: string,
+  payload: AshareBootstrapRunRequest,
+): Promise<AshareBootstrapRunRead> {
+  return postJson<AshareBootstrapRunRead, AshareBootstrapRunRequest>(
+    "/api/v1/data/bootstrap/ashare/run",
+    payload,
+    accessToken,
+  );
 }
 
 export function fetchDataQualityIssues(

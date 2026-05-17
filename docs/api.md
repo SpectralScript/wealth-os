@@ -181,6 +181,8 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
 
 - `GET /api/v1/data/providers` 返回数据源注册信息和最近健康状态，支持 `enabled`。
 - `POST /api/v1/data/providers/{code}/health-check` 对已注册数据源执行轻量健康检查。
+- `GET /api/v1/data/bootstrap/ashare` 返回 A 股启动引导状态、TuShare token 配置状态和同步步骤。
+- `POST /api/v1/data/bootstrap/ashare/run` 按顺序执行 A 股启动数据引导。
 - `GET /api/v1/data/jobs` 返回 DataHub 任务，支持 `provider_code`、`dataset`、`status_filter`、`limit`。
 - `POST /api/v1/data/jobs/run` 创建数据任务；默认创建 `queued` 任务，A 股 TuShare 数据集可用 `execute_now=true` 同步执行。
 - `GET /api/v1/data/quality/issues` 返回质量问题，支持 `status_filter`、`severity`、`dataset`、`symbol`、`limit`。
@@ -247,12 +249,54 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
 }
 ```
 
+查看 A 股启动引导：
+
+```http
+GET /api/v1/data/bootstrap/ashare
+Authorization: Bearer <access_token>
+```
+
+响应会明确返回：
+
+```json
+{
+  "provider_code": "tushare",
+  "provider_registered": true,
+  "provider_active": true,
+  "provider_ready": true,
+  "tushare_token_configured": true,
+  "tushare_base_url": "https://api.tushare.pro",
+  "steps": [
+    {"step_code": "provider_check", "status": "completed"},
+    {"step_code": "cn_a_instruments", "status": "pending"},
+    {"step_code": "cn_a_trade_calendar", "status": "pending"},
+    {"step_code": "cn_a_daily_bars", "status": "pending"},
+    {"step_code": "cn_a_adj_factors", "status": "pending"},
+    {"step_code": "cn_a_finance_basic", "status": "pending"}
+  ]
+}
+```
+
+一键启动 A 股数据：
+
+```json
+{
+  "symbols": ["600000.SH", "000001.SZ"],
+  "start": "2026-05-14",
+  "end": "2026-05-16"
+}
+```
+
+该接口会先注册/启用 `tushare` provider record 并检查 `TUSHARE_TOKEN`，然后按 `provider_check -> cn_a_instruments -> cn_a_trade_calendar -> cn_a_daily_bars -> cn_a_adj_factors -> cn_a_finance_basic` 执行。`TUSHARE_TOKEN` 未配置时，响应会标记后续步骤为 `blocked`，不会尝试真实同步。
+
 V1-M2.5 验收约束：
 
 - 立即执行只支持 `provider_code=tushare`。
 - 需要日期范围的数据集使用 `params.start` 和 `params.end`，格式为 `YYYY-MM-DD`。
 - `provider_code=tushare` 必须已经注册且 `is_active=true`。
 - TuShare token 缺失时，CLI fixture 模式可运行；真实 fetch 会失败并写入 job error。
+- `/api/v1/data/bootstrap/ashare` 只暴露 token 是否配置，不返回 token 明文。
+- `/api/v1/data/bootstrap/ashare/run` 是当前推荐的空库启动路径。
 - 前端 `/data` 手动同步入口提供数据集选择，固定使用 `manual_sync` 和 `tushare`，避免把任意任务创建暴露给普通使用路径。
 - 运行手册见 `docs/datahub_v1_m2_runbook.md`。
 

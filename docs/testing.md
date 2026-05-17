@@ -65,7 +65,7 @@ git diff --check
 
 ## V1-M2.5 系统可用性和真实数据入口验收
 
-用于验证当前 `codex/v1-m2-usability-realdata` 分支是否把 DataHub 从“日 K 单点同步”推进到“前端可选择同步真实 A 股基础数据集”：
+用于验证当前 `codex/v1-m2-usability-realdata` 分支是否把 DataHub 从“日 K 单点同步”推进到“前端可选择同步真实 A 股基础数据集，并可一键启动 A 股数据引导”：
 
 ```bash
 uv run --project apps/api pytest apps/api/tests/test_datahub_ashare_master_job.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_datahub_api.py -q
@@ -84,6 +84,9 @@ git diff --check
 - TuShare provider 可通过注入 transport 拉取证券主数据、交易日历、复权因子和基础财务。
 - `POST /api/v1/data/jobs/run` 的 `execute_now=true` 支持 A 股主数据集，不再只支持 `cn_a_daily_bars`。
 - 前端 `/data` 手动同步表单可以选择 A 股数据集，并为不同数据集生成正确 payload。
+- `/api/v1/data/bootstrap/ashare` 返回 `TUSHARE_TOKEN` 是否配置、provider 是否 ready 和六步引导状态。
+- `/api/v1/data/bootstrap/ashare/run` 按 `provider_check -> cn_a_instruments -> cn_a_trade_calendar -> cn_a_daily_bars -> cn_a_adj_factors -> cn_a_finance_basic` 顺序执行。
+- 前端 `/data` 显示 `TUSHARE_TOKEN 已配置/未配置`，token 未配置时禁用“一键启动数据”。
 
 ## 数据库迁移验证
 

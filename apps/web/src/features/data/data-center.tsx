@@ -6,12 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import {
+  fetchAshareBootstrapStatus,
   fetchDataJobs,
   fetchDataProviders,
   fetchDataQualityIssues,
+  runAshareBootstrap,
   runDataJob,
 } from "@/lib/api-client";
 import type {
+  AshareBootstrapStatusRead,
   DataJobRead,
   DataJobRunRequest,
   DataProviderWithHealthRead,
@@ -36,6 +39,12 @@ type ManualSyncForm = {
   end: string;
 };
 
+type BootstrapForm = {
+  symbols: string;
+  start: string;
+  end: string;
+};
+
 const defaultManualSyncForm: ManualSyncForm = {
   dataset: "cn_a_daily_bars",
   market: "CN_A",
@@ -44,10 +53,16 @@ const defaultManualSyncForm: ManualSyncForm = {
   end: "",
 };
 
+const defaultBootstrapForm: BootstrapForm = {
+  symbols: "",
+  start: "",
+  end: "",
+};
+
 const datasetOptions = [
   { value: "cn_a_instruments", label: "A 股证券主数据" },
   { value: "cn_a_trade_calendar", label: "A 股交易日历" },
-  { value: "cn_a_daily_bars", label: "A 股日 K" },
+  { value: "cn_a_daily_bars", label: "A 股日 K 数据" },
   { value: "cn_a_adj_factors", label: "A 股复权因子" },
   { value: "cn_a_finance_basic", label: "A 股基础财务" },
 ] as const;
@@ -127,13 +142,23 @@ function canRunManualSync(form: ManualSyncForm) {
   return true;
 }
 
+function canRunBootstrap(form: BootstrapForm, bootstrap: AshareBootstrapStatusRead | null) {
+  return Boolean(
+    bootstrap?.tushare_token_configured &&
+      form.start &&
+      form.end &&
+      parseSymbolList(form.symbols).length > 0,
+  );
+}
+
 async function fetchDataCenterSnapshot(accessToken: string) {
-  const [providers, jobs, qualityIssues] = await Promise.all([
+  const [providers, jobs, qualityIssues, bootstrap] = await Promise.all([
     fetchDataProviders(accessToken),
     fetchDataJobs(accessToken, { limit: 20 }),
     fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
+    fetchAshareBootstrapStatus(accessToken),
   ]);
-  return { providers, jobs, qualityIssues };
+  return { providers, jobs, qualityIssues, bootstrap };
 }
 
 function ProviderCard({ provider }: { provider: DataProviderWithHealthRead }) {
@@ -205,10 +230,103 @@ function IssueCard({ issue }: { issue: DataQualityIssueRead }) {
   );
 }
 
+function BootstrapPanel({
+  bootstrap,
+  form,
+  isRunning,
+  onChange,
+  onRun,
+}: {
+  bootstrap: AshareBootstrapStatusRead | null;
+  form: BootstrapForm;
+  isRunning: boolean;
+  onChange: (patch: Partial<BootstrapForm>) => void;
+  onRun: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const completedCount = bootstrap?.steps.filter((step) => step.status === "completed").length ?? 0;
+  return (
+    <section className="space-y-4 rounded-lg border border-border bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">A 股启动引导</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {bootstrap?.tushare_base_url ?? "https://api.tushare.pro"}
+          </p>
+        </div>
+        <StatusPill tone={bootstrap?.tushare_token_configured ? "ok" : "failed"}>
+          {bootstrap?.tushare_token_configured
+            ? "TUSHARE_TOKEN 已配置"
+            : "TUSHARE_TOKEN 未配置"}
+        </StatusPill>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {bootstrap?.steps.map((step, index) => (
+          <article key={step.step_code} className="rounded-md border border-border bg-surface p-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-medium text-foreground">
+                {index + 1}. {step.label}
+              </p>
+              <StatusPill tone={step.status === "completed" ? "ok" : "neutral"}>
+                {step.status}
+              </StatusPill>
+            </div>
+            {step.dataset ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {step.dataset} · 写入 {step.records_inserted} / 更新 {step.records_updated}
+              </p>
+            ) : null}
+            {step.message ? <p className="mt-2 text-xs text-muted-foreground">{step.message}</p> : null}
+          </article>
+        ))}
+      </div>
+
+      <form
+        className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_0.8fr_0.8fr_auto] xl:items-end"
+        onSubmit={(event) => void onRun(event)}
+      >
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          引导证券代码
+          <Input
+            onChange={(event) => onChange({ symbols: event.target.value })}
+            placeholder="600000.SH,000001.SZ"
+            value={form.symbols}
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          引导开始日期
+          <Input
+            onChange={(event) => onChange({ start: event.target.value })}
+            type="date"
+            value={form.start}
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          引导结束日期
+          <Input
+            onChange={(event) => onChange({ end: event.target.value })}
+            type="date"
+            value={form.end}
+          />
+        </label>
+        <Button disabled={isRunning || !canRunBootstrap(form, bootstrap)} type="submit">
+          {isRunning ? "启动中..." : "一键启动数据"}
+        </Button>
+      </form>
+      <p className="text-xs text-muted-foreground">
+        已完成 {completedCount} / {bootstrap?.steps.length ?? 6} 个步骤。
+      </p>
+    </section>
+  );
+}
+
 export function DataCenter({ accessToken }: DataCenterProps) {
   const [providers, setProviders] = useState<DataProviderWithHealthRead[]>([]);
   const [jobs, setJobs] = useState<DataJobRead[]>([]);
   const [qualityIssues, setQualityIssues] = useState<DataQualityIssueRead[]>([]);
+  const [bootstrap, setBootstrap] = useState<AshareBootstrapStatusRead | null>(null);
+  const [bootstrapForm, setBootstrapForm] = useState<BootstrapForm>(defaultBootstrapForm);
+  const [isRunningBootstrap, setIsRunningBootstrap] = useState(false);
   const [manualSyncForm, setManualSyncForm] = useState<ManualSyncForm>(defaultManualSyncForm);
   const [isRunningJob, setIsRunningJob] = useState(false);
   const [runMessage, setRunMessage] = useState<string | null>(null);
@@ -233,6 +351,7 @@ export function DataCenter({ accessToken }: DataCenterProps) {
         setProviders(snapshot.providers);
         setJobs(snapshot.jobs);
         setQualityIssues(snapshot.qualityIssues);
+        setBootstrap(snapshot.bootstrap);
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
@@ -278,6 +397,38 @@ export function DataCenter({ accessToken }: DataCenterProps) {
     }
   }
 
+  async function handleRunBootstrap(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accessToken) {
+      return;
+    }
+
+    setIsRunningBootstrap(true);
+    setRunMessage(null);
+    setRunError(null);
+    try {
+      const result = await runAshareBootstrap(accessToken, {
+        symbols: parseSymbolList(bootstrapForm.symbols),
+        start: bootstrapForm.start,
+        end: bootstrapForm.end,
+      });
+      const [nextBootstrap, nextJobs, nextQualityIssues] = await Promise.all([
+        fetchAshareBootstrapStatus(accessToken),
+        fetchDataJobs(accessToken, { limit: 20 }),
+        fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
+      ]);
+      setBootstrap(nextBootstrap);
+      setJobs(nextJobs);
+      setQualityIssues(nextQualityIssues);
+      const completed = result.steps.filter((step) => step.status === "completed").length;
+      setRunMessage(`启动引导完成：${completed} / ${result.steps.length} 个步骤完成。`);
+    } catch (error: unknown) {
+      setRunError(error instanceof Error ? error.message : "启动引导执行失败。");
+    } finally {
+      setIsRunningBootstrap(false);
+    }
+  }
+
   if (!accessToken) {
     return (
       <section className="rounded-lg border border-border bg-white p-6 text-sm text-muted-foreground shadow-sm">
@@ -303,6 +454,14 @@ export function DataCenter({ accessToken }: DataCenterProps) {
           </div>
         </div>
       </div>
+
+      <BootstrapPanel
+        bootstrap={bootstrap}
+        form={bootstrapForm}
+        isRunning={isRunningBootstrap}
+        onChange={(patch) => setBootstrapForm((current) => ({ ...current, ...patch }))}
+        onRun={handleRunBootstrap}
+      />
 
       <form
         className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[1.1fr_0.7fr_1.2fr_0.8fr_0.8fr_auto] xl:items-end"

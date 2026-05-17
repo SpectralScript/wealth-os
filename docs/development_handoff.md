@@ -57,11 +57,14 @@ V1-M1 / V1-M2 分支状态：
 V1-M2.5 分支状态：
 
 - 当前工作分支为 `codex/v1-m2-usability-realdata`，从 `253f84a docs: close out v1 m2 datahub runbook` 创建。
+- 当前 HEAD 已提交为 `feat: add ashare bootstrap data guide`；接手时以 `git log --oneline -1` 为准。
 - 当前目标：先解决“前端启动后不实用、后端真实数据入口不足”的问题，让系统能通过 `/data` 选择并同步 A 股基础数据集，再继续 V1-M3。
 - 已新增 DataHub A 股 dataset job 服务：`cn_a_instruments`、`cn_a_trade_calendar`、`cn_a_adj_factors`、`cn_a_finance_basic` 可落表并写 lineage。
 - 已扩展 TuShare provider 真实 fetch 方法：`stock_basic`、`trade_cal`、`adj_factor`、`fina_indicator`。
 - 已扩展 `POST /api/v1/data/jobs/run` 的 `execute_now=true` 路径，不再只支持 `cn_a_daily_bars`。
 - 已扩展前端 `/data` 手动同步表单，可选择 A 股证券主数据、交易日历、日 K、复权因子和基础财务。
+- 已新增 `/api/v1/data/bootstrap/ashare` 和 `/api/v1/data/bootstrap/ashare/run`，用于展示 `TUSHARE_TOKEN` 是否配置并按固定顺序一键启动 A 股数据。
+- 已在 `/data` 增加 “A 股启动引导”，顺序为 provider 检查、证券主数据、交易日历、日 K、复权因子、基础财务。
 
 版本标签注意事项：
 
@@ -149,6 +152,7 @@ V1-M2.5 当前进展：
 - 已新增 `apps/api/tests/test_datahub_ashare_master_job.py`，覆盖证券主数据、交易日历、复权因子和基础财务落表。
 - 已扩展 `apps/api/tests/test_tushare_provider.py` 和 `apps/api/tests/test_datahub_api.py`，覆盖 TuShare 真实 fetch contract 和 API 立即执行主数据同步。
 - 已扩展 `apps/web/src/features/data/data-center.tsx` 和测试，数据中心同步表单支持数据集选择。
+- 已新增 A 股启动引导 API 和 UI：显示 `TUSHARE_TOKEN` 状态，一键按 `provider_check -> cn_a_instruments -> cn_a_trade_calendar -> cn_a_daily_bars -> cn_a_adj_factors -> cn_a_finance_basic` 执行。
 
 ## 关键安全边界
 
@@ -301,7 +305,7 @@ uv run --project apps/web npm run build
 git diff --check
 ```
 
-结果：API targeted pytest 17 passed；API ruff 通过；API mypy 107 source files 通过；Web DataCenter Vitest 1 file / 7 tests passed；Web lint/typecheck/build 通过，build 输出包含 `/data` route；`git diff --check` 通过。
+结果：API targeted pytest 19 passed；API ruff 通过；API mypy 107 source files 通过；Web DataCenter Vitest 1 file / 9 tests passed；Web lint/typecheck/build 通过，build 输出包含 `/data` route；本地 Next dev server `/data` HTTP 200 冒烟通过；`git diff --check` 通过。
 
 ## 常用本地命令
 
@@ -380,7 +384,6 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 ## 下一步建议
 
 1. 如用户明确批准外部 GitHub 上传风险，先 push V1-M2 分支：`git push -u origin codex/v1-m2-ashare-datahub`。
-2. 完成并提交当前 V1-M2.5 分支：`codex/v1-m2-usability-realdata`。
-3. V1-M2.5 下一刀建议补“一键系统启动数据引导”：注册/检查 provider、提示 `TUSHARE_TOKEN` 状态、按顺序同步 `cn_a_instruments -> cn_a_trade_calendar -> cn_a_daily_bars -> cn_a_adj_factors -> cn_a_finance_basic`，并让前端展示可执行顺序和失败恢复。
-4. 如准备合入主线，先按 `docs/testing.md` 的“V1-M2.5 系统可用性和真实数据入口验收”跑完整验证。
-5. V1-M2.5 收口后再开始 V1-M3；新 milestone 必须新建分支，建议 `codex/v1-m3-cninfo-announcements`。
+2. 如准备合入主线，先按 `docs/testing.md` 的“V1-M2.5 系统可用性和真实数据入口验收”跑完整验证。
+3. V1-M2.5 收口后，进入 V1-M3 前必须先向用户确认；不要自动创建或切换到 V1-M3 分支。
+4. 用户确认后，新 milestone 必须新建分支，建议 `codex/v1-m3-cninfo-announcements`。

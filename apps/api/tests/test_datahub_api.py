@@ -205,6 +205,210 @@ def test_list_data_jobs_and_create_queued_job() -> None:
     assert created["records_fetched"] == 0
 
 
+def test_ashare_bootstrap_status_reports_token_and_ordered_steps() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-bootstrap-status@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={"markets": ["CN_A"]},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.get(
+            "/api/v1/data/bootstrap/ashare",
+            headers=auth_headers(tokens),
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["provider_code"] == "tushare"
+    assert payload["tushare_token_configured"] is False
+    assert payload["provider_ready"] is False
+    assert payload["steps"][0]["status"] == "blocked"
+    assert payload["steps"][0]["message"] == "TUSHARE_TOKEN 未配置。"
+    assert [step["step_code"] for step in payload["steps"]] == [
+        "provider_check",
+        "cn_a_instruments",
+        "cn_a_trade_calendar",
+        "cn_a_daily_bars",
+        "cn_a_adj_factors",
+        "cn_a_finance_basic",
+    ]
+
+
+def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
+    from app.api.v1.data import (
+        TushareRuntimeConfig,
+        get_ashare_dataset_provider,
+        get_daily_bar_provider,
+        get_tushare_runtime_config,
+    )
+    from app.datahub.providers.common import (
+        NormalizedAdjustmentFactor,
+        NormalizedDailyBar,
+        NormalizedFinanceBasic,
+        NormalizedInstrument,
+        NormalizedTradeCalendar,
+    )
+
+    calls: list[str] = []
+
+    class FakeBootstrapProvider:
+        async def fetch_instruments(self) -> list[NormalizedInstrument]:
+            calls.append("cn_a_instruments")
+            return [
+                NormalizedInstrument(
+                    market="CN_A",
+                    symbol="600000.SH",
+                    exchange="SSE",
+                    name="浦发银行",
+                    instrument_type="stock",
+                    listing_status="listed",
+                    list_date=date(1999, 11, 10),
+                    lot_size=100,
+                    tick_size="0.01",
+                    lineage={"provider": "tushare", "dataset": "cn_a_instruments"},
+                )
+            ]
+
+        async def fetch_trade_calendar(
+            self,
+            *,
+            start: date,
+            end: date,
+        ) -> list[NormalizedTradeCalendar]:
+            calls.append("cn_a_trade_calendar")
+            return [
+                NormalizedTradeCalendar(
+                    market="CN_A",
+                    exchange="SSE",
+                    trade_date=start,
+                    is_open=True,
+                    previous_trade_date=None,
+                    lineage={"provider": "tushare", "dataset": "cn_a_trade_calendar"},
+                )
+            ]
+
+        async def fetch_daily_bars(
+            self,
+            *,
+            symbols: list[str],
+            start: date,
+            end: date,
+        ) -> list[NormalizedDailyBar]:
+            calls.append("cn_a_daily_bars")
+            return [
+                NormalizedDailyBar(
+                    market="CN_A",
+                    symbol=symbols[0],
+                    trade_date=start,
+                    open=Decimal("10.00"),
+                    high=Decimal("10.60"),
+                    low=Decimal("9.90"),
+                    close=Decimal("10.50"),
+                    volume=1_200_000,
+                    amount=Decimal("12345678.90"),
+                    lineage={"provider": "tushare", "dataset": "cn_a_daily_bars"},
+                )
+            ]
+
+        async def fetch_adj_factors(
+            self,
+            *,
+            symbols: list[str],
+            start: date,
+            end: date,
+        ):
+            calls.append("cn_a_adj_factors")
+            return [
+                NormalizedAdjustmentFactor(
+                    market="CN_A",
+                    symbol=symbols[0],
+                    trade_date=start,
+                    adj_factor=Decimal("1.2345"),
+                    lineage={"provider": "tushare", "dataset": "cn_a_adj_factors"},
+                )
+            ]
+
+        async def fetch_finance_basic(
+            self,
+            *,
+            symbols: list[str],
+        ) -> list[NormalizedFinanceBasic]:
+            calls.append("cn_a_finance_basic")
+            return [
+                NormalizedFinanceBasic(
+                    market="CN_A",
+                    symbol=symbols[0],
+                    period_end=date(2026, 3, 31),
+                    announcement_date=date(2026, 4, 30),
+                    eps=Decimal("0.42"),
+                    bps=Decimal("12.34"),
+                    roe=Decimal("3.21"),
+                    roa=Decimal("1.23"),
+                    gross_profit_margin=Decimal("35.10"),
+                    net_profit_margin=Decimal("20.50"),
+                    debt_to_assets=Decimal("64.50"),
+                    lineage={"provider": "tushare", "dataset": "cn_a_finance_basic"},
+                )
+            ]
+
+    fake_provider = FakeBootstrapProvider()
+    with build_api_client() as (client, session_local):
+        app.dependency_overrides[get_daily_bar_provider] = lambda: fake_provider
+        app.dependency_overrides[get_ashare_dataset_provider] = lambda: fake_provider
+        app.dependency_overrides[get_tushare_runtime_config] = lambda: TushareRuntimeConfig(
+            token_configured=True,
+            base_url="https://api.tushare.pro",
+        )
+        tokens = register_user(client, "data-bootstrap-run@example.com")
+
+        response = client.post(
+            "/api/v1/data/bootstrap/ashare/run",
+            headers=auth_headers(tokens),
+            json={
+                "symbols": ["600000.SH"],
+                "start": "2026-05-14",
+                "end": "2026-05-14",
+            },
+        )
+
+        with session_local() as db:
+            jobs = list(db.scalars(select(DataJob).order_by(DataJob.created_at)))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["provider_health"]["status"] == "OK"
+    assert [step["status"] for step in payload["steps"]] == [
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+    ]
+    assert calls == [
+        "cn_a_instruments",
+        "cn_a_trade_calendar",
+        "cn_a_daily_bars",
+        "cn_a_adj_factors",
+        "cn_a_finance_basic",
+    ]
+    assert [job.dataset for job in jobs] == [
+        "cn_a_instruments",
+        "cn_a_trade_calendar",
+        "cn_a_daily_bars",
+        "cn_a_adj_factors",
+        "cn_a_finance_basic",
+    ]
+
+
 def test_run_data_job_executes_cn_a_daily_bars_immediately() -> None:
     from app.api.v1.data import get_daily_bar_provider
     from app.datahub.providers.common import NormalizedDailyBar

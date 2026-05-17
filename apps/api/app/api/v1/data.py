@@ -1,4 +1,5 @@
-from datetime import date, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -31,6 +32,10 @@ from app.models import (
     User,
 )
 from app.schemas.datahub import (
+    AshareBootstrapRunRead,
+    AshareBootstrapRunRequest,
+    AshareBootstrapStatusRead,
+    AshareBootstrapStepRead,
     DataJobRead,
     DataJobRunRequest,
     DataLineageEventRead,
@@ -46,12 +51,106 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 Limit = Annotated[int, Query(ge=1, le=500)]
 
 
+@dataclass(frozen=True)
+class TushareRuntimeConfig:
+    token_configured: bool
+    base_url: str
+
+
+BOOTSTRAP_STEPS = [
+    ("provider_check", "Provider 检查", None),
+    ("cn_a_instruments", "A 股证券主数据", "cn_a_instruments"),
+    ("cn_a_trade_calendar", "A 股交易日历", "cn_a_trade_calendar"),
+    ("cn_a_daily_bars", "A 股日 K", "cn_a_daily_bars"),
+    ("cn_a_adj_factors", "A 股复权因子", "cn_a_adj_factors"),
+    ("cn_a_finance_basic", "A 股基础财务", "cn_a_finance_basic"),
+]
+
+
+def get_tushare_runtime_config() -> TushareRuntimeConfig:
+    settings = get_settings()
+    return TushareRuntimeConfig(
+        token_configured=bool(settings.tushare_token),
+        base_url=settings.tushare_base_url,
+    )
+
+
 def get_daily_bar_provider() -> DailyBarFetcher:
     return TushareProvider.from_settings(get_settings())
 
 
 def get_ashare_dataset_provider() -> AshareDatasetFetcher:
     return TushareProvider.from_settings(get_settings())
+
+
+def ensure_tushare_provider_record(db: Session) -> DataProviderRecord:
+    provider = db.scalar(select(DataProviderRecord).where(DataProviderRecord.code == "tushare"))
+    if provider is None:
+        provider = DataProviderRecord(
+            code="tushare",
+            name="TuShare Pro",
+            provider_type="primary",
+            config={"markets": ["CN_A"]},
+            is_active=True,
+        )
+        db.add(provider)
+        db.flush()
+        return provider
+
+    provider.name = "TuShare Pro"
+    provider.provider_type = provider.provider_type or "primary"
+    provider.config = {**(provider.config or {}), "markets": ["CN_A"]}
+    provider.is_active = True
+    db.flush()
+    return provider
+
+
+def upsert_tushare_health(
+    db: Session,
+    *,
+    runtime_config: TushareRuntimeConfig,
+) -> DataProviderHealth:
+    now = datetime.now(UTC)
+    health = db.scalar(
+        select(DataProviderHealth).where(DataProviderHealth.provider_code == "tushare")
+    )
+    status_value = "OK" if runtime_config.token_configured else "DEGRADED"
+    message = (
+        "TuShare token 已配置。"
+        if runtime_config.token_configured
+        else "TUSHARE_TOKEN 未配置，无法执行真实 TuShare 同步。"
+    )
+    details = {
+        "provider_type": "primary",
+        "token_configured": runtime_config.token_configured,
+        "base_url": runtime_config.base_url,
+    }
+    if health is None:
+        health = DataProviderHealth(
+            provider_code="tushare",
+            status=status_value,
+            message=message,
+            checked_at=now,
+            last_success_at=now if runtime_config.token_configured else None,
+            last_failure_at=None if runtime_config.token_configured else now,
+            failure_reason=None if runtime_config.token_configured else message,
+            latency_ms=0,
+            details=details,
+        )
+        db.add(health)
+        db.flush()
+        return health
+
+    health.status = status_value
+    health.message = message
+    health.checked_at = now
+    health.last_success_at = now if runtime_config.token_configured else health.last_success_at
+    health.last_failure_at = None if runtime_config.token_configured else now
+    health.failure_reason = None if runtime_config.token_configured else message
+    health.latency_ms = 0
+    health.details = details
+    db.flush()
+    return health
 
 
 @router.get(
@@ -134,6 +233,267 @@ def list_data_jobs(
     if status_filter is not None:
         statement = statement.where(DataJob.status == status_filter)
     return list(db.scalars(statement))
+
+
+@router.get(
+    "/bootstrap/ashare",
+    response_model=AshareBootstrapStatusRead,
+    summary="查看 A 股启动数据引导状态",
+    description="返回 TuShare 配置状态、provider 注册状态和 A 股基础数据同步步骤。",
+)
+def get_ashare_bootstrap_status(
+    current_user: CurrentUser,
+    db: DbSession,
+    runtime_config: Annotated[TushareRuntimeConfig, Depends(get_tushare_runtime_config)],
+) -> AshareBootstrapStatusRead:
+    provider = db.scalar(select(DataProviderRecord).where(DataProviderRecord.code == "tushare"))
+    health = db.scalar(
+        select(DataProviderHealth).where(DataProviderHealth.provider_code == "tushare")
+    )
+    return build_ashare_bootstrap_status(
+        db,
+        runtime_config=runtime_config,
+        provider=provider,
+        health=health,
+    )
+
+
+@router.post(
+    "/bootstrap/ashare/run",
+    response_model=AshareBootstrapRunRead,
+    summary="一键执行 A 股启动数据引导",
+    description="按 provider 检查、证券主数据、交易日历、日 K、复权因子、基础财务顺序执行同步。",
+)
+def run_ashare_bootstrap(
+    payload: AshareBootstrapRunRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+    runtime_config: Annotated[TushareRuntimeConfig, Depends(get_tushare_runtime_config)],
+    daily_bar_provider: Annotated[DailyBarFetcher, Depends(get_daily_bar_provider)],
+    ashare_dataset_provider: Annotated[
+        AshareDatasetFetcher,
+        Depends(get_ashare_dataset_provider),
+    ],
+) -> AshareBootstrapRunRead:
+    provider = ensure_tushare_provider_record(db)
+    health = upsert_tushare_health(db, runtime_config=runtime_config)
+    provider_step = AshareBootstrapStepRead(
+        step_code="provider_check",
+        label="Provider 检查",
+        dataset=None,
+        status="completed" if runtime_config.token_configured else "blocked",
+        message=health.message,
+    )
+    if not runtime_config.token_configured:
+        db.commit()
+        return AshareBootstrapRunRead(
+            provider_code=provider.code,
+            tushare_token_configured=False,
+            provider_health=DataProviderHealthRead.model_validate(health),
+            steps=[provider_step, *build_pending_bootstrap_steps()],
+        )
+
+    steps: list[AshareBootstrapStepRead] = [provider_step]
+    for run_payload in build_bootstrap_job_payloads(payload):
+        result = run_execute_now_job(
+            db,
+            payload=run_payload,
+            daily_bar_provider=daily_bar_provider,
+            ashare_dataset_provider=ashare_dataset_provider,
+        )
+        steps.append(
+            AshareBootstrapStepRead(
+                step_code=run_payload.dataset,
+                label=label_for_bootstrap_step(run_payload.dataset),
+                dataset=run_payload.dataset,
+                status="completed",
+                job_id=result.job_id,
+                records_fetched=result.records_fetched,
+                records_inserted=result.records_inserted,
+                records_updated=result.records_updated,
+            )
+        )
+    db.commit()
+    db.refresh(health)
+    return AshareBootstrapRunRead(
+        provider_code=provider.code,
+        tushare_token_configured=True,
+        provider_health=DataProviderHealthRead.model_validate(health),
+        steps=steps,
+    )
+
+
+def build_ashare_bootstrap_status(
+    db: Session,
+    *,
+    runtime_config: TushareRuntimeConfig,
+    provider: DataProviderRecord | None,
+    health: DataProviderHealth | None,
+) -> AshareBootstrapStatusRead:
+    return AshareBootstrapStatusRead(
+        provider_code="tushare",
+        provider_registered=provider is not None,
+        provider_active=bool(provider and provider.is_active),
+        provider_ready=bool(provider and provider.is_active and runtime_config.token_configured),
+        tushare_token_configured=runtime_config.token_configured,
+        tushare_base_url=runtime_config.base_url,
+        provider_health=DataProviderHealthRead.model_validate(health) if health else None,
+        steps=build_bootstrap_status_steps(
+            db,
+            provider=provider,
+            runtime_config=runtime_config,
+            health=health,
+        ),
+    )
+
+
+def build_bootstrap_status_steps(
+    db: Session,
+    *,
+    provider: DataProviderRecord | None,
+    runtime_config: TushareRuntimeConfig,
+    health: DataProviderHealth | None,
+) -> list[AshareBootstrapStepRead]:
+    steps: list[AshareBootstrapStepRead] = []
+    for step_code, label, dataset in BOOTSTRAP_STEPS:
+        if dataset is None:
+            if provider is None or not provider.is_active:
+                provider_status = "pending"
+                message = "等待注册并启用 TuShare provider。"
+            elif not runtime_config.token_configured:
+                provider_status = "blocked"
+                message = "TUSHARE_TOKEN 未配置。"
+            else:
+                provider_status = "completed"
+                message = (
+                    health.message if health and health.message else "TuShare provider 已就绪。"
+                )
+            steps.append(
+                AshareBootstrapStepRead(
+                    step_code=step_code,
+                    label=label,
+                    dataset=None,
+                    status=provider_status,
+                    message=message,
+                )
+            )
+            continue
+        latest_job = db.scalar(
+            select(DataJob)
+            .where(DataJob.provider_code == "tushare", DataJob.dataset == dataset)
+            .order_by(DataJob.created_at.desc())
+            .limit(1)
+        )
+        steps.append(step_from_latest_job(step_code=step_code, label=label, job=latest_job))
+    return steps
+
+
+def step_from_latest_job(
+    *,
+    step_code: str,
+    label: str,
+    job: DataJob | None,
+) -> AshareBootstrapStepRead:
+    if job is None:
+        return AshareBootstrapStepRead(
+            step_code=step_code,
+            label=label,
+            dataset=step_code,
+            status="pending",
+        )
+    return AshareBootstrapStepRead(
+        step_code=step_code,
+        label=label,
+        dataset=job.dataset,
+        status=job.status,
+        job_id=job.id,
+        records_fetched=job.records_fetched,
+        records_inserted=job.records_inserted,
+        records_updated=job.records_updated,
+        message=job.error_message,
+    )
+
+
+def build_pending_bootstrap_steps() -> list[AshareBootstrapStepRead]:
+    return [
+        AshareBootstrapStepRead(
+            step_code=step_code,
+            label=label,
+            dataset=dataset,
+            status="blocked",
+            message="等待 TUSHARE_TOKEN 配置。",
+        )
+        for step_code, label, dataset in BOOTSTRAP_STEPS[1:]
+    ]
+
+
+def build_bootstrap_job_payloads(
+    payload: AshareBootstrapRunRequest,
+) -> list[DataJobRunRequest]:
+    symbols = payload.symbols
+    date_params: dict[str, object] = {
+        "start": payload.start.isoformat(),
+        "end": payload.end.isoformat(),
+    }
+    return [
+        DataJobRunRequest(
+            job_code="bootstrap_cn_a_instruments_sync",
+            provider_code="tushare",
+            dataset="cn_a_instruments",
+            market="CN_A",
+            symbols=[],
+            job_type="bootstrap_sync",
+            execute_now=True,
+            params={},
+        ),
+        DataJobRunRequest(
+            job_code="bootstrap_cn_a_trade_calendar_sync",
+            provider_code="tushare",
+            dataset="cn_a_trade_calendar",
+            market="CN_A",
+            symbols=[],
+            job_type="bootstrap_sync",
+            execute_now=True,
+            params=date_params,
+        ),
+        DataJobRunRequest(
+            job_code="bootstrap_cn_a_daily_bars_sync",
+            provider_code="tushare",
+            dataset="cn_a_daily_bars",
+            market="CN_A",
+            symbols=symbols,
+            job_type="bootstrap_sync",
+            execute_now=True,
+            params=date_params,
+        ),
+        DataJobRunRequest(
+            job_code="bootstrap_cn_a_adj_factors_sync",
+            provider_code="tushare",
+            dataset="cn_a_adj_factors",
+            market="CN_A",
+            symbols=symbols,
+            job_type="bootstrap_sync",
+            execute_now=True,
+            params=date_params,
+        ),
+        DataJobRunRequest(
+            job_code="bootstrap_cn_a_finance_basic_sync",
+            provider_code="tushare",
+            dataset="cn_a_finance_basic",
+            market="CN_A",
+            symbols=symbols,
+            job_type="bootstrap_sync",
+            execute_now=True,
+            params={},
+        ),
+    ]
+
+
+def label_for_bootstrap_step(dataset: str) -> str:
+    for step_code, label, _dataset in BOOTSTRAP_STEPS:
+        if step_code == dataset:
+            return label
+    return dataset
 
 
 @router.post(

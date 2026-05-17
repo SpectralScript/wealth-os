@@ -64,6 +64,42 @@ class DataJobRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class AshareBootstrapStepRead(BaseModel):
+    step_code: str
+    label: str
+    dataset: str | None
+    status: str
+    job_id: str | None = None
+    records_fetched: int = 0
+    records_inserted: int = 0
+    records_updated: int = 0
+    message: str | None = None
+
+
+class AshareBootstrapStatusRead(BaseModel):
+    provider_code: str
+    provider_registered: bool
+    provider_active: bool
+    provider_ready: bool
+    tushare_token_configured: bool
+    tushare_base_url: str
+    provider_health: DataProviderHealthRead | None
+    steps: list[AshareBootstrapStepRead]
+
+
+class AshareBootstrapRunRequest(BaseModel):
+    symbols: list[str] = Field(min_length=1)
+    start: date
+    end: date
+
+
+class AshareBootstrapRunRead(BaseModel):
+    provider_code: str
+    tushare_token_configured: bool
+    provider_health: DataProviderHealthRead
+    steps: list[AshareBootstrapStepRead]
+
+
 class DataQualityIssueRead(BaseModel):
     id: str
     dataset: str

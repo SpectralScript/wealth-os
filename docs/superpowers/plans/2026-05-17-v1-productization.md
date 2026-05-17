@@ -373,12 +373,17 @@ Expected: all commands pass and `/data` appears in the Next.js build route list.
 - [x] Extend `POST /api/v1/data/jobs/run` `execute_now=true` to support A-share datasets beyond `cn_a_daily_bars`.
 - [x] Extend `/data` manual sync UI to select A-share dataset and generate dataset-specific payloads.
 
-**Next V1-M2.5 slice before V1-M3:**
+**Completed second V1-M2.5 slice 2026-05-17:**
 
-- [ ] Add an operator-friendly bootstrap flow that registers/checks the TuShare provider and guides sync order.
-- [ ] Make `/data` show token/config readiness and dataset-specific next action.
-- [ ] Add a small end-to-end runbook using a migrated local database and real `TUSHARE_TOKEN`.
-- [ ] Re-run V1-M2.5 verification and update handoff before opening V1-M3.
+- [x] Add an operator-friendly bootstrap flow that registers/checks the TuShare provider and guides sync order.
+- [x] Make `/data` show `TUSHARE_TOKEN` readiness and provide a one-click A-share startup guide.
+- [x] Execute bootstrap steps in order: provider check -> securities master -> trading calendar -> daily bars -> adjustment factors -> finance basics.
+- [x] Add runbook/API/testing/handoff docs for the bootstrap flow and missing-token behavior.
+
+**Next checkpoint before V1-M3:**
+
+- [ ] Re-run V1-M2.5 verification, commit the slice, and keep the branch ready for push once external Git upload is explicitly approved.
+- [ ] Ask the user for confirmation before creating or switching to a V1-M3 branch.
 
 ## Milestone V1-M3: CNINFO A-Share Announcements
 
