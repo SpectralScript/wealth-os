@@ -1403,6 +1403,7 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 已验证：同一用户 broker_type/environment 唯一、同一连接 credential key 唯一、凭证只保存密文引用和脱敏提示、safety switch 默认关闭、global/portfolio/adapter scope、删除 Portfolio 级联删除 portfolio safety switch。
 
 第二切片：Adapter 合约和 Paper Adapter。
+提交：9bcaebc 功能：增加 Paper 券商适配器。
 新增类型：BrokerOrderRequest、BrokerOrderResult、BrokerAccountSnapshot、BrokerAdapterError。
 新增 adapter：apps/api/app/orders/paper.py。
 新增测试：apps/api/tests/test_broker_adapter.py。

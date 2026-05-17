@@ -100,7 +100,7 @@ git diff --check：通过。
 - [x] 实现 `PaperBrokerAdapter` 的内存幂等提交和账户快照。
 - [x] 保留 `SimulatedBrokerAdapter.simulate_fill()` 给 M9 模拟成交链路使用。
 - [x] 运行任务级验证。
-- [ ] 小步提交。
+- [x] 小步提交。
 
 验证：
 
@@ -131,6 +131,7 @@ order_service 回归 pytest：9 passed。
 API targeted ruff：All checks passed。
 API mypy：89 个源文件检查通过。
 git diff --check：通过。
+提交：9bcaebc 功能：增加 Paper 券商适配器。
 ```
 
 ## 任务 3：实盘安全门服务
