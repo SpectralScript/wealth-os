@@ -612,7 +612,8 @@ M10 任务 4 已完成并提交：备份、恢复和健康检查脚本。
 M10 任务 5 已完成并提交：Prometheus 和 Grafana 配置。
 M10 任务 6 已完成并提交：系统状态 API 和前端状态页。
 M10 任务 7 已完成并提交：部署 workflow。
-下一步从 M10 任务 8 开始：M10 收口验证和文档。
+M10 任务 8 已完成并提交：M10 收口验证和文档。
+下一步可选择合并 `codex/milestone-10-production-deploy` 到 `main` 并标记 `v0.11.0`，但不要默认推送远端。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -840,6 +841,68 @@ git diff --check
 deploy_local.sh 语法检查：通过。
 deploy_local.sh dry run：通过，输出包含备份、pull、up、alembic 和健康检查步骤。
 workflow YAML 解析：通过。
+git diff --check：通过。
+```
+
+2026-05-17 M10 生产部署收口验证已完成：
+
+```text
+生产 Docker 镜像、生产 Compose、Caddy、备份恢复、监控、部署 workflow、健康检查和系统状态页均已完成。
+生产环境变量模板不包含真实密钥；真实 `.env.production` 仍由宿主机或 GitHub environment secret 注入。
+生产数据库、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 默认不直接发布宿主机端口；公网入口只发布 Caddy 80/443。
+实盘下单能力没有在 M10 打开。
+```
+
+收口验证：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-final .
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-final .
+docker compose -f compose.prod.yml --env-file .env.production.example config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+bash -n scripts/ops/backup_postgres.sh
+bash -n scripts/ops/restore_postgres.sh
+bash -n scripts/ops/backup_clickhouse.sh
+bash -n scripts/ops/sync_minio.sh
+bash -n scripts/ops/healthcheck.sh
+bash -n scripts/ops/deploy_local.sh
+DRY_RUN=1 bash scripts/ops/backup_postgres.sh
+DRY_RUN=1 bash scripts/ops/restore_postgres.sh
+DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
+DRY_RUN=1 bash scripts/ops/sync_minio.sh
+DRY_RUN=1 bash scripts/ops/deploy_local.sh
+docker run --rm -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -e CADDY_EMAIL=admin@example.com -e CADDY_WEB_HOST=quant.example.com -e CADDY_API_HOST=api.quant.example.com caddy:2 caddy validate --config /etc/caddy/Caddyfile
+docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
+git diff --check
+```
+
+结果：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：83 个源文件检查通过。
+Alembic upgrade head：通过。
+Web Vitest：54 passed。
+Web lint/typecheck/build：通过，build 路由列表包含 /system。
+API/Web Docker build：通过。
+三条生产 Compose config：通过。
+所有 ops 脚本 bash -n 和 dry run：通过。
+Caddy validate：Valid configuration。
+Prometheus promtool：SUCCESS。
+Grafana dashboard JSON：通过。
 git diff --check：通过。
 ```
 

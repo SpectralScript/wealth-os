@@ -121,6 +121,28 @@ git diff --check
 - 前端 `/system` 页面展示数据库、备份和部署状态。
 - Web build 路由列表包含 `/system`。
 
+2026-05-17 M10 收口验证结果：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：83 个源文件检查通过。
+Alembic upgrade head：通过。
+Web Vitest：54 passed。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /system。
+API Docker build：通过。
+Web Docker build：通过，路由列表包含 /system。
+三条生产 Compose config：通过。
+备份、恢复、MinIO、健康检查和部署脚本 bash -n：通过。
+备份、恢复、ClickHouse、MinIO 和 deploy dry run：通过。
+Caddy validate：Valid configuration。
+Prometheus promtool：SUCCESS。
+Grafana dashboard JSON：通过。
+git diff --check：通过。
+```
+
 M5 新闻公告雷达收口验证：
 
 ```bash

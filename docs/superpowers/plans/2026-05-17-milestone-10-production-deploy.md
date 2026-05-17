@@ -935,7 +935,7 @@ git commit -m "部署：增加生产部署工作流"
 - Modify: `docs/development_handoff.md`
 - Modify: `docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md`
 
-- [ ] 运行完整后端验证
+- [x] 运行完整后端验证
 
 Run:
 
@@ -953,7 +953,7 @@ Expected:
 pytest pass，ruff pass，mypy pass，alembic upgrade pass
 ```
 
-- [ ] 运行完整前端验证
+- [x] 运行完整前端验证
 
 Run:
 
@@ -970,7 +970,7 @@ Expected:
 Vitest pass，lint pass，typecheck pass，Next build pass，路由列表包含 /system
 ```
 
-- [ ] 运行部署验证
+- [x] 运行部署验证
 
 Run:
 
@@ -1000,13 +1000,57 @@ Expected:
 all commands exit 0
 ```
 
-- [ ] 更新文档验证记录并提交
+- [x] 更新文档验证记录并提交
 
 Commit:
 
 ```bash
 git add docs/deployment.md docs/testing.md docs/implementation_plan.md docs/development_handoff.md docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md
 git commit -m "文档：收口里程碑 10 生产部署"
+```
+
+验证记录：
+
+```text
+API:
+uv run pytest -q -> exit 0
+uv run ruff check . -> All checks passed
+uv run mypy app -> Success: no issues found in 83 source files
+uv run alembic upgrade head -> exit 0
+
+Web:
+npm run test --workspace web -> 54 passed
+npm run lint --workspace web -> exit 0
+npm run typecheck --workspace web -> exit 0
+npm run build --workspace web -> exit 0，路由列表包含 /system
+
+Deployment:
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-final . -> exit 0
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-final . -> exit 0，路由列表包含 /system
+docker compose -f compose.prod.yml --env-file .env.production.example config -> exit 0
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config -> exit 0
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config -> exit 0
+bash -n scripts/ops/backup_postgres.sh -> exit 0
+bash -n scripts/ops/restore_postgres.sh -> exit 0
+bash -n scripts/ops/backup_clickhouse.sh -> exit 0
+bash -n scripts/ops/sync_minio.sh -> exit 0
+bash -n scripts/ops/healthcheck.sh -> exit 0
+bash -n scripts/ops/deploy_local.sh -> exit 0
+DRY_RUN=1 bash scripts/ops/backup_postgres.sh -> exit 0
+DRY_RUN=1 bash scripts/ops/restore_postgres.sh -> exit 0
+DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh -> exit 0
+DRY_RUN=1 bash scripts/ops/sync_minio.sh -> exit 0
+DRY_RUN=1 bash scripts/ops/deploy_local.sh -> exit 0
+docker run --rm -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -e CADDY_EMAIL=admin@example.com -e CADDY_WEB_HOST=quant.example.com -e CADDY_API_HOST=api.quant.example.com caddy:2 caddy validate --config /etc/caddy/Caddyfile -> Valid configuration
+docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml -> SUCCESS
+python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json -> exit 0
+git diff --check -> exit 0
+```
+
+M10 最小闭环已完成：
+
+```text
+生产 Docker 镜像 -> 生产 Compose 和 env 模板 -> Caddy 生产反代 -> 备份恢复和健康检查脚本 -> 监控配置 -> 系统状态页 -> 部署 workflow -> 收口验证和文档。
 ```
 
 ## 合并策略
