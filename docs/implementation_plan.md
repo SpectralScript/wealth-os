@@ -507,31 +507,38 @@ docker compose -f compose.dev.yml config
 
 ## 15. 里程碑 11：复盘和收益归因
 
+状态：已在 `codex/milestone-11-review-attribution` 分支完成收口。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md`；已完成复盘和收益归因存储模型、服务、认证 API、前端复盘中心、收益归因页和收口验证。
+
 目标：形成学习闭环和绩效分析。
 
 后端任务：
 
-- 创建 daily_reviews、weekly_reviews、monthly_reviews、trade_reviews、mistake_reviews、drawdown_reviews。
-- 创建 performance_daily。
-- 实现收益归因计算。
-- 实现复盘模板。
-- 实现月度报告生成。
+- 已创建 daily_reviews、weekly_reviews、monthly_reviews、trade_reviews、mistake_reviews、drawdown_reviews。
+- 已创建 performance_daily。
+- 已验证每日复盘同一用户/组合/日期唯一、单笔复盘一笔成交唯一、日度绩效同一组合/日期/归因类型唯一、月度复盘同一用户/组合/年月唯一。
+- 已验证删除成交级联删除单笔复盘和错误复盘，删除组合级联删除复盘、回撤和日度绩效。
+- 已实现每日复盘 upsert、单笔复盘 upsert、错误复盘创建和每日复盘列表服务。
+- 已验证每日复盘默认模板、当前用户隔离、成交归属校验和复盘审计日志。
+- 已实现收益归因计算。
+- 已实现日度绩效记录服务，收益率按 `ending_equity - beginning_equity - cash_flow` 除以期初权益计算。
+- 已实现月度复盘聚合服务，汇总交易日数、收益率、已实现盈亏、未实现盈亏、费用、总盈亏和错误分类计数。
+- 已实现复盘模板。
+- 已实现月度报告生成基础服务。
+- 已开放认证后复盘 API：每日复盘列表和 upsert、单笔复盘列表和 upsert、错误复盘创建、日度绩效查询、月度复盘生成。
 
 前端任务：
 
-- 每日复盘页。
-- 单笔复盘页。
-- 错误统计页。
-- 收益和归因页。
-- 月度报告页。
+- 已实现复盘中心 `/reviews`，支持每日复盘表单、历史每日复盘、单笔复盘表单和最近单笔复盘。
+- 已实现收益和归因页 `/performance`。
+- 已实现月度报告生成入口。
 
 测试：
 
-- 创建和更新复盘。
-- 单笔复盘关联信号、订单和成交。
-- 收益计算。
-- 归因合计可对账。
-- 月报生成。
+- 已验证创建和更新每日复盘、单笔复盘、错误复盘。
+- 已验证单笔复盘只能关联当前用户自己的成交。
+- 已验证收益计算、归因合计可对账和月报生成。
+- 已验证前端每日复盘、单笔复盘、收益归因摘要和月报生成入口。
+- 收口验证已通过：API pytest、Ruff、mypy、Alembic 0011 -> 0009 -> 0011、Web 58 tests、lint、typecheck、build、`/reviews` HTTP 200、`/performance` HTTP 200。
 
 完成标准：
 

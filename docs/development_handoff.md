@@ -35,7 +35,7 @@ docs/market_master_csv.md
 当前开发分支：
 
 ```text
-main
+codex/milestone-11-review-attribution
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -64,22 +64,21 @@ main
 同一 milestone 的连续切片优先在该 milestone 分支内小步提交。
 ```
 
-最近提交：
+最近开发提交：
 
 ```text
-28753a2 文档：明确版本标签与里程碑映射
-799a206 文档：记录 M10 合并状态
-dafc9a8 合并：里程碑 10 生产部署
-0eeada2 文档：收口里程碑 10 生产部署
-f706e6a 部署：增加生产部署工作流
-3dcb519 功能：增加系统状态页
+519ce00 功能：补充单笔复盘入口
+2e151a8 功能：增加复盘和归因页面
+6db2f57 功能：开放复盘和归因 API
+08a5cbb 功能：增加收益归因服务
+ec5241d 功能：增加复盘服务
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 本地提交数以 git status 为准]
+## codex/milestone-11-review-attribution
 ?? .vscode/
 ```
 
@@ -370,6 +369,11 @@ uv run mypy app
 uv run alembic upgrade head
 uv run alembic downgrade 20260515_0008
 uv run alembic upgrade head
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+cd ../..
+git diff --check
 ```
 
 结果：
@@ -579,6 +583,294 @@ Next.js dev server 已在 http://localhost:3000 启动。
 
 ## 当前增量验证
 
+2026-05-17 M11 复盘和收益归因存储模型切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_models.py::test_daily_review_is_unique_by_user_portfolio_and_review_date -q
+uv run pytest tests/test_review_models.py::test_trade_review_is_unique_by_trade -q
+uv run pytest tests/test_review_models.py::test_performance_daily_is_unique_by_portfolio_date_and_attribution_type -q
+uv run pytest tests/test_review_models.py::test_monthly_review_is_unique_by_user_portfolio_year_and_month -q
+uv run pytest tests/test_review_models.py::test_trade_delete_cascades_to_trade_and_mistake_reviews -q
+uv run pytest tests/test_review_models.py::test_portfolio_delete_cascades_to_reviews_and_performance -q
+uv run pytest tests/test_review_models.py -q
+uv run ruff check app/models/review.py app/models/auth.py app/models/portfolio.py app/models/order.py app/models/__init__.py tests/test_review_models.py alembic/versions/20260517_0011_review_attribution.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0009
+uv run alembic upgrade head
+```
+
+结果：
+
+```text
+按 TDD 逐条确认失败后实现。
+review_models pytest：6 passed
+API targeted ruff：All checks passed
+API mypy：84 个源文件检查通过
+Alembic 0011 -> 0009 -> 0011：通过
+API pytest 全量：通过
+API ruff 全量：All checks passed
+git diff --check：通过
+```
+
+当前 M11 第一切片已完成：
+
+```text
+实施计划：docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md
+新增模型：DailyReview、WeeklyReview、MonthlyReview、TradeReview、MistakeReview、DrawdownReview、PerformanceDaily
+新增迁移：apps/api/alembic/versions/20260517_0011_review_attribution.py
+新增测试：apps/api/tests/test_review_models.py
+下一步：进入 M11 第二切片，按 TDD 实现复盘模板和 CRUD 服务，不接真实券商，不开放自动实盘。
+```
+
+2026-05-17 M11 复盘模板和 CRUD 服务切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_service.py::test_create_daily_review_uses_default_template_fields -q
+uv run pytest tests/test_review_service.py::test_daily_review_upsert_updates_existing_review_and_writes_audit -q
+uv run pytest tests/test_review_service.py::test_create_trade_review_requires_current_user_trade -q
+uv run pytest tests/test_review_service.py::test_trade_review_upsert_updates_existing_review_and_writes_audit -q
+uv run pytest tests/test_review_service.py::test_create_mistake_review_links_trade_review_and_writes_audit -q
+uv run pytest tests/test_review_service.py::test_list_daily_reviews_is_user_scoped_and_ordered_by_date_desc -q
+uv run pytest tests/test_review_service.py -q
+uv run ruff check app/services/reviews.py tests/test_review_service.py
+uv run mypy app
+uv run pytest -q
+uv run ruff check .
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+按 TDD 逐条确认失败后实现。
+review_service pytest：6 passed
+API targeted ruff：All checks passed
+API mypy：85 个源文件检查通过
+API pytest 全量：通过
+API ruff 全量：All checks passed
+git diff --check：通过
+```
+
+当前 M11 第二切片已完成：
+
+```text
+新增服务：apps/api/app/services/reviews.py
+新增测试：apps/api/tests/test_review_service.py
+已支持：每日复盘默认模板、每日复盘 upsert、单笔复盘成交归属校验、单笔复盘 upsert、错误复盘创建、每日复盘列表和审计日志。
+下一步：进入 M11 第三切片，按 TDD 实现收益归因计算和月报聚合服务。
+```
+
+2026-05-17 M11 收益归因和月报聚合服务切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_performance_attribution_service.py::test_record_daily_performance_calculates_return_rate_excluding_cash_flow -q
+uv run pytest tests/test_performance_attribution_service.py::test_aggregate_monthly_review_summarizes_performance_and_mistakes -q
+uv run pytest tests/test_performance_attribution_service.py -q
+uv run ruff check app/services/reviews.py tests/test_performance_attribution_service.py
+uv run mypy app
+uv run pytest -q
+uv run ruff check .
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+按 TDD 逐条确认失败后实现。
+performance_attribution_service pytest：2 passed
+API targeted ruff：All checks passed
+API mypy：85 个源文件检查通过
+API pytest 全量：通过
+API ruff 全量：All checks passed
+git diff --check：通过
+```
+
+当前 M11 第三切片已完成：
+
+```text
+服务扩展：apps/api/app/services/reviews.py
+新增测试：apps/api/tests/test_performance_attribution_service.py
+已支持：日度绩效记录、扣除现金流后的收益率计算、归因明细写入、月度复盘聚合、错误分类计数和月报审计。
+下一步：进入 M11 第四切片，按 TDD 实现认证后复盘 API。
+```
+
+2026-05-17 M11 认证后复盘 API 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_api.py::test_reviews_require_authentication -q
+uv run pytest tests/test_review_api.py::test_daily_review_can_be_created_updated_and_listed_for_current_user -q
+uv run pytest tests/test_review_api.py::test_trade_review_can_be_created_updated_and_queried_by_trade -q
+uv run pytest tests/test_review_api.py::test_performance_api_filters_by_portfolio_and_date_range -q
+uv run pytest tests/test_review_api.py::test_mistake_review_can_be_created_from_trade_review -q
+uv run pytest tests/test_review_api.py::test_monthly_review_api_generates_report_summary -q
+uv run pytest tests/test_review_api.py -q
+uv run ruff check app/api/v1/reviews.py app/schemas/review.py app/services/reviews.py tests/test_review_api.py
+uv run mypy app
+uv run pytest -q
+uv run ruff check .
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+按 TDD 逐条确认失败后实现。
+review_api pytest：6 passed
+API targeted ruff：All checks passed
+API mypy：87 个源文件检查通过
+API pytest 全量：通过
+API ruff 全量：All checks passed
+git diff --check：通过
+```
+
+当前 M11 第四切片已完成：
+
+```text
+新增 API：apps/api/app/api/v1/reviews.py
+新增 schema：apps/api/app/schemas/review.py
+新增测试：apps/api/tests/test_review_api.py
+API 文档：docs/api.md 已记录复盘和收益归因端点。
+已支持：每日复盘列表和 upsert、单笔复盘列表和 upsert、错误复盘创建、日度绩效查询、月度复盘生成。
+下一步：进入 M11 第五切片，按 TDD 实现前端复盘和归因页面。
+```
+
+2026-05-17 M11 前端复盘和归因页面切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/review/review-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+```
+
+结果：
+
+```text
+review-center.test.tsx：3 passed
+Web Vitest：57 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /reviews 和 /performance
+本地 /reviews：HTTP 200
+本地 /performance：HTTP 200
+dev server 已停止
+```
+
+浏览器说明：
+
+```text
+本轮已按 Browser 技能尝试发现 in-app browser 所需 JavaScript 执行工具，但当前会话未暴露 node_repl/js 工具；因此使用 Next.js dev server + curl 完成本地路由冒烟。
+```
+
+当前 M11 第五切片已完成：
+
+```text
+新增类型：apps/web/src/types/review.ts
+新增页面：apps/web/src/app/(main)/reviews/page.tsx、apps/web/src/app/(main)/performance/page.tsx
+新增组件：apps/web/src/features/review/review-center.tsx
+新增测试：apps/web/src/features/review/review-center.test.tsx
+前端 API client：已接入每日复盘、日度绩效和月报生成 API。
+下一步：收口前发现前端缺少单笔复盘入口，先补齐单笔复盘表单和 API client。
+```
+
+2026-05-17 M11 单笔复盘入口补齐切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/review/review-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+git diff --check
+```
+
+结果：
+
+```text
+按 TDD 先补失败测试，再实现单笔复盘类型、API client 和 UI。
+review-center.test.tsx：4 passed
+Web Vitest：58 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /reviews 和 /performance
+本地 /reviews：HTTP 200
+本地 /performance：HTTP 200
+dev server 已停止
+git diff --check：通过
+```
+
+当前 M11 单笔复盘入口补齐切片已完成：
+
+```text
+提交：519ce00 功能：补充单笔复盘入口
+类型：apps/web/src/types/review.ts 已增加 TradeReviewCreate / TradeReviewRead。
+前端 API client：已接入 fetchTradeReviews / createTradeReview。
+复盘中心：已支持按成交 ID 创建单笔复盘，记录交易逻辑、执行复盘、交易结论和经验教训，并展示最近单笔复盘。
+下一步：M11 收口，更新文档并合并前复核。
+```
+
+2026-05-17 M11 收口验证已运行：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0009
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+git diff --check
+```
+
+结果：
+
+```text
+API pytest：通过
+API ruff：All checks passed
+API mypy：87 个源文件检查通过
+Alembic 0011 -> 0009 -> 0011：通过
+Web Vitest：58 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /reviews 和 /performance
+本地 /reviews：HTTP 200
+本地 /performance：HTTP 200
+dev server 已停止，端口 3000 无监听进程
+git diff --check：通过
+```
+
+当前 M11 已完成收口：
+
+```text
+完成范围：复盘/归因模型、复盘服务、收益归因服务、认证 API、前端复盘中心、收益归因页、单笔复盘入口和月报入口。
+当前分支：codex/milestone-11-review-attribution
+后续可选动作：由用户明确决定是否合并到 main、创建 v0.12.0 标签并推送远端。
+不要处理未跟踪 .vscode/，除非用户明确要求。
+```
+
 2026-05-15 证券详情画像日 K 切片已运行：
 
 ```bash
@@ -614,10 +906,11 @@ M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，后续 M11 应对应 v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0。
-2. 若继续开发，创建 codex/milestone-11-review-attribution 分支，先写 M11 复盘和归因详细实施计划。
-3. M11 不接真实券商，不开放自动实盘；重点是复盘、归因、信号表现和订单模拟结果评估。
+2. 当前已在 codex/milestone-11-review-attribution 分支完成 M11 收口。
+3. 后续由用户明确决定是否合并 M11 到 main、创建 v0.12.0 标签并推送远端。
+4. M11 不接真实券商，不开放自动实盘；重点是复盘、归因、信号表现和订单模拟结果评估。
 不要处理未跟踪 .vscode/，除非用户明确要求。
-不要默认推送 main、v0.10.0 或 v0.11.0；发布推送需要用户明确确认。
+不要默认推送 main、v0.10.0、v0.11.0 或后续 v0.12.0；发布推送需要用户明确确认。
 ```
 
 2026-05-17 M10 生产部署历史启动记录：

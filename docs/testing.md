@@ -121,6 +121,116 @@ git diff --check
 - 前端 `/system` 页面展示数据库、备份和部署状态。
 - Web build 路由列表包含 `/system`。
 
+M11 复盘和收益归因存储模型验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_models.py -q
+uv run ruff check app/models/review.py app/models/auth.py app/models/portfolio.py app/models/order.py app/models/__init__.py tests/test_review_models.py alembic/versions/20260517_0011_review_attribution.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0009
+uv run alembic upgrade head
+```
+
+预期结果：
+
+- 复盘模型测试覆盖每日复盘、单笔复盘、月度复盘、日度绩效唯一约束。
+- 删除成交会级联删除单笔复盘和错误复盘。
+- 删除组合会级联删除每日、周度、月度、回撤复盘和日度绩效。
+- Alembic `20260517_0011` 可以回滚到 `20260517_0009` 并重新升级。
+
+M11 复盘服务验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_service.py -q
+uv run ruff check app/services/reviews.py tests/test_review_service.py
+uv run mypy app
+```
+
+预期结果：
+
+- 每日复盘创建时生成默认模板字段。
+- 同一用户、组合和日期重复保存每日复盘时更新原记录并写审计。
+- 单笔复盘只能关联当前用户自己的成交。
+- 同一成交重复保存单笔复盘时更新原记录并写审计。
+- 错误复盘能关联当前用户的单笔复盘并写审计。
+- 每日复盘列表按当前用户隔离，并按日期倒序返回。
+
+M11 收益归因服务验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_performance_attribution_service.py -q
+uv run ruff check app/services/reviews.py tests/test_performance_attribution_service.py
+uv run mypy app
+```
+
+预期结果：
+
+- 日度收益率按扣除现金流后的权益变化计算。
+- 第一版归因明细写入 `PerformanceDaily.attribution`。
+- 月度复盘聚合交易日数、收益率、已实现盈亏、未实现盈亏、费用、总盈亏和错误分类计数。
+
+M11 复盘 API 验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_api.py -q
+uv run ruff check app/api/v1/reviews.py app/schemas/review.py app/services/reviews.py tests/test_review_api.py
+uv run mypy app
+```
+
+预期结果：
+
+- 未认证访问复盘 API 被拒绝。
+- 当前用户可以创建、更新并查询每日复盘。
+- 当前用户可以创建、更新并按成交查询单笔复盘。
+- 当前用户可以创建错误复盘。
+- 日度绩效 API 按组合和日期范围筛选，并拒绝访问其他用户组合。
+- 月度复盘 API 可以聚合日度绩效和错误分类。
+
+M11 前端复盘和归因页面验证：
+
+```bash
+npm run test --workspace web -- src/features/review/review-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+```
+
+预期结果：
+
+- 复盘中心展示每日复盘空态。
+- 每日复盘表单可以提交市场摘要、纪律评分和下一步。
+- 单笔复盘表单可以按成交 ID 提交交易逻辑、执行复盘、交易结论和经验教训。
+- 收益归因摘要展示最近日收益率、盈亏和费用。
+- 月报生成按钮会调用月报 API 并展示成功状态。
+- Web build 路由列表包含 `/reviews` 和 `/performance`。
+
+M11 收口验证结果：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：87 个源文件检查通过。
+Alembic 0011 -> 0009 -> 0011：通过。
+review-center.test.tsx：4 passed。
+Web Vitest：19 个测试文件、58 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /reviews 和 /performance。
+本地 /reviews：HTTP 200。
+本地 /performance：HTTP 200。
+dev server 已停止，端口 3000 无监听进程。
+git diff --check：通过。
+```
+
 2026-05-17 M10 收口验证结果：
 
 ```text

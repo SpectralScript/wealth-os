@@ -41,6 +41,15 @@ import type {
 } from "@/types/order";
 import type { PortfolioRead, PortfolioSummaryRead, PositionRead } from "@/types/portfolio";
 import type { RiskCheckCreate, RiskCheckResultRead } from "@/types/risk";
+import type {
+  DailyReviewCreate,
+  DailyReviewRead,
+  MonthlyReviewGenerate,
+  MonthlyReviewRead,
+  PerformanceDailyRead,
+  TradeReviewCreate,
+  TradeReviewRead,
+} from "@/types/review";
 import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
 import type { SystemStatusResponse } from "@/types/system";
 import type {
@@ -691,6 +700,98 @@ export function simulateFillOrder(accessToken: string, orderId: string): Promise
   return postJson<TradeRead, Record<string, never>>(
     `/api/v1/orders/${encodeURIComponent(orderId)}/simulate-fill`,
     {},
+    accessToken,
+  );
+}
+
+export function fetchDailyReviews(
+  accessToken: string | null | undefined,
+  filters?: { portfolioId?: string; limit?: number; offset?: number },
+): Promise<DailyReviewRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.portfolioId) {
+    params.set("portfolio_id", filters.portfolioId);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<DailyReviewRead[]>(`/api/v1/reviews/daily${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function createDailyReview(
+  accessToken: string,
+  payload: DailyReviewCreate,
+): Promise<DailyReviewRead> {
+  return postJson<DailyReviewRead, DailyReviewCreate>("/api/v1/reviews/daily", payload, accessToken);
+}
+
+export function fetchTradeReviews(
+  accessToken: string | null | undefined,
+  filters?: { tradeId?: string; limit?: number; offset?: number },
+): Promise<TradeReviewRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.tradeId) {
+    params.set("trade_id", filters.tradeId);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<TradeReviewRead[]>(`/api/v1/reviews/trades${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function createTradeReview(
+  accessToken: string,
+  payload: TradeReviewCreate,
+): Promise<TradeReviewRead> {
+  return postJson<TradeReviewRead, TradeReviewCreate>("/api/v1/reviews/trades", payload, accessToken);
+}
+
+export function fetchPerformanceDaily(
+  accessToken: string | null | undefined,
+  filters: {
+    portfolioId: string;
+    start?: string;
+    end?: string;
+    attributionType?: string;
+    limit?: number;
+    offset?: number;
+  },
+): Promise<PerformanceDailyRead[]> {
+  const params = new URLSearchParams();
+  params.set("portfolio_id", filters.portfolioId);
+  if (filters.start) {
+    params.set("start", filters.start);
+  }
+  if (filters.end) {
+    params.set("end", filters.end);
+  }
+  if (filters.attributionType) {
+    params.set("attribution_type", filters.attributionType);
+  }
+  if (filters.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  return getJson<PerformanceDailyRead[]>(`/api/v1/reviews/performance?${params}`, accessToken);
+}
+
+export function generateMonthlyReview(
+  accessToken: string,
+  payload: MonthlyReviewGenerate,
+): Promise<MonthlyReviewRead> {
+  return postJson<MonthlyReviewRead, MonthlyReviewGenerate>(
+    "/api/v1/reviews/monthly",
+    payload,
     accessToken,
   );
 }

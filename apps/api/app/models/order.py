@@ -13,6 +13,7 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.auth import User
     from app.models.portfolio import Account, Portfolio, RiskCheckResult
+    from app.models.review import TradeReview
 
 
 def new_id() -> str:
@@ -160,3 +161,7 @@ class Trade(Base):
     portfolio: Mapped[Portfolio] = relationship(back_populates="trades")
     account: Mapped[Account] = relationship(back_populates="trades")
     order: Mapped[Order] = relationship(back_populates="trades")
+    trade_review: Mapped[TradeReview | None] = relationship(
+        back_populates="trade",
+        cascade="all, delete-orphan",
+    )

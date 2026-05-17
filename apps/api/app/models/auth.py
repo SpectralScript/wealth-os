@@ -10,6 +10,14 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.order import Order, OrderPlan, Trade
     from app.models.portfolio import Portfolio
+    from app.models.review import (
+        DailyReview,
+        DrawdownReview,
+        MistakeReview,
+        MonthlyReview,
+        TradeReview,
+        WeeklyReview,
+    )
     from app.models.watchlist import Watchlist
 
 
@@ -59,6 +67,12 @@ class User(Base):
     order_plans: Mapped[list["OrderPlan"]] = relationship(back_populates="user")
     orders: Mapped[list["Order"]] = relationship(back_populates="user")
     trades: Mapped[list["Trade"]] = relationship(back_populates="user")
+    daily_reviews: Mapped[list["DailyReview"]] = relationship(back_populates="user")
+    drawdown_reviews: Mapped[list["DrawdownReview"]] = relationship(back_populates="user")
+    mistake_reviews: Mapped[list["MistakeReview"]] = relationship(back_populates="user")
+    monthly_reviews: Mapped[list["MonthlyReview"]] = relationship(back_populates="user")
+    trade_reviews: Mapped[list["TradeReview"]] = relationship(back_populates="user")
+    weekly_reviews: Mapped[list["WeeklyReview"]] = relationship(back_populates="user")
     portfolios: Mapped[list["Portfolio"]] = relationship(back_populates="user")
     watchlists: Mapped[list["Watchlist"]] = relationship(back_populates="user")
 
