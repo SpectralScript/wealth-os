@@ -453,6 +453,21 @@ git diff --check：通过。
 
 - 首次 Web 全量 Vitest 曾出现一次 `review-center.test.tsx` 的非复现失败；单文件重跑通过，第二次全量重跑 20 个测试文件、63 个测试通过，未改生产代码。
 
+2026-05-17 M12 本地合并后验证结果：
+
+```text
+合并提交：f5610a4 合并：里程碑 12 券商适配。
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：Success: no issues found in 92 source files。
+Alembic upgrade head：通过。
+Web Vitest：20 个测试文件、63 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /brokers。
+git diff --check：通过。
+```
+
 2026-05-17 M10 收口验证结果：
 
 ```text

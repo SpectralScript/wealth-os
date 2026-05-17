@@ -548,7 +548,7 @@ docker compose -f compose.dev.yml config
 
 ## 16. 里程碑 12：券商适配和小资金实盘
 
-状态：已在 `codex/milestone-12-broker-adapter` 分支完成小资金实盘前置闭环。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md`；第一切片已完成 broker connection、credential metadata、safety switch 存储模型和 Alembic 迁移 `20260517_0012_broker_adapter.py`；第二切片已完成 adapter 标准请求/结果合约和 `PaperBrokerAdapter` 幂等提交；第三切片已完成实盘安全门服务；第四切片已完成订单提交接入安全门和 Paper Adapter；第五切片已完成 Broker 状态和安全开关 API；第六切片已完成小资金实盘前置 UI；第七切片已完成完整验证、迁移回滚验证、`/brokers` HTTP 冒烟和收口文档。
+状态：已本地合并到 `main`，合并提交 `f5610a4`。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md`；第一切片已完成 broker connection、credential metadata、safety switch 存储模型和 Alembic 迁移 `20260517_0012_broker_adapter.py`；第二切片已完成 adapter 标准请求/结果合约和 `PaperBrokerAdapter` 幂等提交；第三切片已完成实盘安全门服务；第四切片已完成订单提交接入安全门和 Paper Adapter；第五切片已完成 Broker 状态和安全开关 API；第六切片已完成小资金实盘前置 UI；第七切片已完成完整验证、迁移回滚验证、`/brokers` HTTP 冒烟和收口文档。
 
 目标：在严格安全门后接入真实券商并进行小资金实盘试运行。
 
@@ -575,6 +575,7 @@ docker compose -f compose.dev.yml config
 - 已实现认证后 `/brokers` 页面，展示 live trading 开关、紧急停止、券商连接和安全开关列表。
 - 已将“券商”加入认证后导航，并验证 Web tests、lint、typecheck、build 和本地 `/brokers` HTTP 200。
 - 已完成 M12 收口验证：API pytest、Ruff、mypy、Alembic `20260517_0012` 到 `20260517_0011` 回滚/升级、Web Vitest、lint、typecheck、build、`/brokers` HTTP 200 和 `git diff --check` 均通过。
+- 已完成合并后验证：API pytest、Ruff、mypy、Alembic upgrade head、Web Vitest、lint、typecheck、build 和 `git diff --check` 均通过。
 - 实现券商凭证加密存储。
 - 实现第一个真实 `BrokerAdapter`。
 - 账户同步。

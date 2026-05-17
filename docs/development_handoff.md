@@ -1583,7 +1583,7 @@ git diff --check：通过
 下一步：
 
 ```text
-M12 小资金实盘前置闭环已完成，等待分支集成决策。
+M12 小资金实盘前置闭环已本地合并到 main，等待是否推送/打后续版本标签的决策。
 不要移动 v0.12.0。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 ```
@@ -1628,11 +1628,14 @@ git diff --check：通过
 当前 M12 已完成收口：
 
 ```text
-当前分支：codex/milestone-12-broker-adapter
+当前分支：main
+本地合并提交：f5610a4 合并：里程碑 12 券商适配
+已删除本地 feature 分支：codex/milestone-12-broker-adapter
 完成范围：broker 存储模型、adapter 合约、PaperBrokerAdapter、安全门、订单提交接入、Broker 状态/安全开关 API、/brokers 前置页面、完整验证和文档。
 未完成且不可误读为已完成：真实券商 SDK/adapter、凭证加密存储、账户同步、持仓同步、真实下单开关运营流程。
 已知工作区状态：.vscode/ 为既有未跟踪目录，本轮未处理。
-建议下一步：选择是否本地合并到 main、推送创建 PR、保持分支，或丢弃本分支工作。
+合并后验证：API pytest、Ruff、mypy、Alembic upgrade head、Web Vitest、lint、typecheck、build 和 git diff --check 均通过。
+建议下一步：选择是否推送 main、创建 M12 对应版本标签，或进入下一里程碑计划。
 ```
 
 ## 注意事项
