@@ -64,22 +64,21 @@ main
 同一 milestone 的连续切片优先在该 milestone 分支内小步提交。
 ```
 
-最近提交：
+最近开发提交：
 
 ```text
-28753a2 文档：明确版本标签与里程碑映射
-799a206 文档：记录 M10 合并状态
-dafc9a8 合并：里程碑 10 生产部署
-0eeada2 文档：收口里程碑 10 生产部署
-f706e6a 部署：增加生产部署工作流
-3dcb519 功能：增加系统状态页
+519ce00 功能：补充单笔复盘入口
+2e151a8 功能：增加复盘和归因页面
+6db2f57 功能：开放复盘和归因 API
+08a5cbb 功能：增加收益归因服务
+ec5241d 功能：增加复盘服务
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 本地提交数以 git status 为准]
+## codex/milestone-11-review-attribution
 ?? .vscode/
 ```
 
@@ -783,7 +782,93 @@ dev server 已停止
 新增组件：apps/web/src/features/review/review-center.tsx
 新增测试：apps/web/src/features/review/review-center.test.tsx
 前端 API client：已接入每日复盘、日度绩效和月报生成 API。
-下一步：M11 收口，补齐全量后端/前端验证、更新文档并合并前复核。
+下一步：收口前发现前端缺少单笔复盘入口，先补齐单笔复盘表单和 API client。
+```
+
+2026-05-17 M11 单笔复盘入口补齐切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/review/review-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+git diff --check
+```
+
+结果：
+
+```text
+按 TDD 先补失败测试，再实现单笔复盘类型、API client 和 UI。
+review-center.test.tsx：4 passed
+Web Vitest：58 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /reviews 和 /performance
+本地 /reviews：HTTP 200
+本地 /performance：HTTP 200
+dev server 已停止
+git diff --check：通过
+```
+
+当前 M11 单笔复盘入口补齐切片已完成：
+
+```text
+提交：519ce00 功能：补充单笔复盘入口
+类型：apps/web/src/types/review.ts 已增加 TradeReviewCreate / TradeReviewRead。
+前端 API client：已接入 fetchTradeReviews / createTradeReview。
+复盘中心：已支持按成交 ID 创建单笔复盘，记录交易逻辑、执行复盘、交易结论和经验教训，并展示最近单笔复盘。
+下一步：M11 收口，更新文档并合并前复核。
+```
+
+2026-05-17 M11 收口验证已运行：
+
+```bash
+cd apps/api
+uv run pytest -q
+uv run ruff check .
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0009
+uv run alembic upgrade head
+cd ../..
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+git diff --check
+```
+
+结果：
+
+```text
+API pytest：通过
+API ruff：All checks passed
+API mypy：87 个源文件检查通过
+Alembic 0011 -> 0009 -> 0011：通过
+Web Vitest：58 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /reviews 和 /performance
+本地 /reviews：HTTP 200
+本地 /performance：HTTP 200
+dev server 已停止，端口 3000 无监听进程
+git diff --check：通过
+```
+
+当前 M11 已完成收口：
+
+```text
+完成范围：复盘/归因模型、复盘服务、收益归因服务、认证 API、前端复盘中心、收益归因页、单笔复盘入口和月报入口。
+当前分支：codex/milestone-11-review-attribution
+后续可选动作：由用户明确决定是否合并到 main、创建 v0.12.0 标签并推送远端。
+不要处理未跟踪 .vscode/，除非用户明确要求。
 ```
 
 2026-05-15 证券详情画像日 K 切片已运行：
@@ -821,11 +906,11 @@ M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，后续 M11 应对应 v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0。
-2. 当前已在 codex/milestone-11-review-attribution 分支，并完成 M11 第一到第五切片。
-3. 继续开发时进入 M11 收口：全量后端/前端验证、文档更新和合并前复核。
+2. 当前已在 codex/milestone-11-review-attribution 分支完成 M11 收口。
+3. 后续由用户明确决定是否合并 M11 到 main、创建 v0.12.0 标签并推送远端。
 4. M11 不接真实券商，不开放自动实盘；重点是复盘、归因、信号表现和订单模拟结果评估。
 不要处理未跟踪 .vscode/，除非用户明确要求。
-不要默认推送 main、v0.10.0 或 v0.11.0；发布推送需要用户明确确认。
+不要默认推送 main、v0.10.0、v0.11.0 或后续 v0.12.0；发布推送需要用户明确确认。
 ```
 
 2026-05-17 M10 生产部署历史启动记录：

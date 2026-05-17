@@ -507,7 +507,7 @@ docker compose -f compose.dev.yml config
 
 ## 15. 里程碑 11：复盘和收益归因
 
-状态：已从 `main` 创建 `codex/milestone-11-review-attribution` 分支并开始实施。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md`；第一切片已完成复盘和收益归因存储模型、模型约束测试和 Alembic 迁移 `20260517_0011_review_attribution.py`。
+状态：已在 `codex/milestone-11-review-attribution` 分支完成收口。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md`；已完成复盘和收益归因存储模型、服务、认证 API、前端复盘中心、收益归因页和收口验证。
 
 目标：形成学习闭环和绩效分析。
 
@@ -528,19 +528,17 @@ docker compose -f compose.dev.yml config
 
 前端任务：
 
-- 已实现每日复盘页 `/reviews`。
-- 单笔复盘页。
-- 错误统计页。
+- 已实现复盘中心 `/reviews`，支持每日复盘表单、历史每日复盘、单笔复盘表单和最近单笔复盘。
 - 已实现收益和归因页 `/performance`。
 - 已实现月度报告生成入口。
 
 测试：
 
-- 创建和更新复盘。
-- 单笔复盘关联信号、订单和成交。
-- 收益计算。
-- 归因合计可对账。
-- 月报生成。
+- 已验证创建和更新每日复盘、单笔复盘、错误复盘。
+- 已验证单笔复盘只能关联当前用户自己的成交。
+- 已验证收益计算、归因合计可对账和月报生成。
+- 已验证前端每日复盘、单笔复盘、收益归因摘要和月报生成入口。
+- 收口验证已通过：API pytest、Ruff、mypy、Alembic 0011 -> 0009 -> 0011、Web 58 tests、lint、typecheck、build、`/reviews` HTTP 200、`/performance` HTTP 200。
 
 完成标准：
 

@@ -215,15 +215,33 @@ Expected:
 - [x] 实现每日复盘表单。
 - [x] 写失败测试：归因页展示日度收益、归因摘要和月报入口。
 - [x] 实现归因页面。
+- [x] 收口前补充单笔复盘入口：按成交 ID 创建单笔复盘、展示最近单笔复盘，并补充前端测试。
 - [x] 运行 Web 验证并本地冒烟 `/reviews` 和 `/performance`。
 
 ## 任务 6：M11 收口
 
-- [ ] 全量后端验证：`uv run pytest -q`、`uv run ruff check .`、`uv run mypy app`、Alembic 回滚/升级。
-- [ ] 全量前端验证：`npm run test --workspace web`、`npm run lint --workspace web`、`npm run typecheck --workspace web`、`npm run build --workspace web`。
-- [ ] 更新 `docs/testing.md`、`docs/implementation_plan.md` 和 `docs/development_handoff.md`。
-- [ ] 本地路由冒烟并记录结果。
-- [ ] 小步提交收口。
+- [x] 全量后端验证：`uv run pytest -q`、`uv run ruff check .`、`uv run mypy app`、Alembic 回滚/升级。
+- [x] 全量前端验证：`npm run test --workspace web`、`npm run lint --workspace web`、`npm run typecheck --workspace web`、`npm run build --workspace web`。
+- [x] 更新 `docs/testing.md`、`docs/implementation_plan.md` 和 `docs/development_handoff.md`。
+- [x] 本地路由冒烟并记录结果。
+- [x] 小步提交收口。
+
+收口验证记录：
+
+```text
+API pytest：通过。
+API ruff：All checks passed。
+API mypy：87 个源文件检查通过。
+Alembic 0011 -> 0009 -> 0011：通过。
+Web Vitest：19 个测试文件、58 个测试通过。
+Web lint：通过。
+Web typecheck：通过。
+Web build：通过，路由列表包含 /reviews 和 /performance。
+本地 /reviews：HTTP 200。
+本地 /performance：HTTP 200。
+dev server 已停止，端口 3000 无监听进程。
+git diff --check：通过。
+```
 
 ## 自检记录
 
