@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { StrategyCenter } from "@/features/strategy/strategy-center";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function StrategiesPage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <StrategyCenter accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.strategies);
 }

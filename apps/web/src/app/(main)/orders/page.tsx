@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { OrderCenter } from "@/features/orders/order-center";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function OrdersPage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <OrderCenter accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.orders);
 }

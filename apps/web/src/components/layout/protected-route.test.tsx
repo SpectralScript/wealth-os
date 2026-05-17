@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const routeMocks = vi.hoisted(() => ({
   pathname: "/dashboard",
   replace: vi.fn(),
+  search: "",
   status: "anonymous" as "loading" | "authenticated" | "anonymous",
 }));
 
@@ -12,6 +13,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({
     replace: routeMocks.replace,
   }),
+  useSearchParams: () => new URLSearchParams(routeMocks.search),
 }));
 
 vi.mock("@/features/auth/session-context", () => ({
@@ -26,6 +28,7 @@ describe("受保护路由", () => {
   beforeEach(() => {
     routeMocks.pathname = "/dashboard";
     routeMocks.replace.mockClear();
+    routeMocks.search = "";
     routeMocks.status = "anonymous";
   });
 
@@ -40,6 +43,21 @@ describe("受保护路由", () => {
       expect(routeMocks.replace).toHaveBeenCalledWith("/login?next=%2Fdashboard");
     });
     expect(screen.queryByText("Private workspace")).toBeNull();
+  });
+
+  it("匿名访问者跳转登录页时会保留工作流标签", async () => {
+    routeMocks.pathname = "/trading";
+    routeMocks.search = "tab=orders";
+
+    render(
+      <ProtectedRoute>
+        <p>Private workspace</p>
+      </ProtectedRoute>,
+    );
+
+    await waitFor(() => {
+      expect(routeMocks.replace).toHaveBeenCalledWith("/login?next=%2Ftrading%3Ftab%3Dorders");
+    });
   });
 
   it("恢复会话时隐藏受保护内容", () => {

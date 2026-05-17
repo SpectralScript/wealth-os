@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { RiskCenter } from "@/features/risk/risk-center";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function RiskPage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <RiskCenter accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.risk);
 }

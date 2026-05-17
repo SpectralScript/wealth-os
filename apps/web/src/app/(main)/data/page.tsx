@@ -1,15 +1,11 @@
-"use client";
+import { Suspense } from "react";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { DataCenter } from "@/features/data/data-center";
+import { DataWorkflow } from "./data-workflow";
 
 export default function DataPage() {
-  const { accessToken } = useSession();
-
   return (
-    <MainShell>
-      <DataCenter accessToken={accessToken} />
-    </MainShell>
+    <Suspense fallback={null}>
+      <DataWorkflow />
+    </Suspense>
   );
 }

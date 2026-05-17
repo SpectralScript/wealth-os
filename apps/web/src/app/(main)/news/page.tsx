@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { NewsRadar } from "@/features/news/news-radar";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function NewsPage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <NewsRadar accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.news);
 }

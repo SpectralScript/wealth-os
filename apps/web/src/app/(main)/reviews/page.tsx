@@ -1,15 +1,11 @@
-"use client";
+import { Suspense } from "react";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { ReviewCenter } from "@/features/review/review-center";
+import { ReviewsWorkflow } from "./reviews-workflow";
 
 export default function ReviewsPage() {
-  const { accessToken } = useSession();
-
   return (
-    <MainShell>
-      <ReviewCenter accessToken={accessToken} />
-    </MainShell>
+    <Suspense fallback={null}>
+      <ReviewsWorkflow />
+    </Suspense>
   );
 }

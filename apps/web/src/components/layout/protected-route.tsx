@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 import { getLoginRedirectPath } from "@/features/auth/session-navigation";
@@ -13,13 +13,14 @@ type ProtectedRouteProps = {
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { status } = useSession();
 
   useEffect(() => {
     if (status === "anonymous") {
-      router.replace(getLoginRedirectPath(pathname));
+      router.replace(getLoginRedirectPath(pathname, searchParams.toString()));
     }
-  }, [pathname, router, status]);
+  }, [pathname, router, searchParams, status]);
 
   if (status === "loading") {
     return (

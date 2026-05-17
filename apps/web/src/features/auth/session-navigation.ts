@@ -1,8 +1,9 @@
 const DEFAULT_AUTHENTICATED_PATH = "/dashboard";
 
-export function getLoginRedirectPath(pathname: string) {
+export function getLoginRedirectPath(pathname: string, searchParams = "") {
   const nextPath = pathname.startsWith("/") ? pathname : DEFAULT_AUTHENTICATED_PATH;
-  return `/login?next=${encodeURIComponent(nextPath)}`;
+  const nextPathWithSearch = searchParams ? `${nextPath}?${searchParams}` : nextPath;
+  return `/login?next=${encodeURIComponent(nextPathWithSearch)}`;
 }
 
 export function getPostLoginPath(nextPath: string | null | undefined) {

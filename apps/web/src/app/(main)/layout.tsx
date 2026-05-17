@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { ProtectedRoute } from "@/components/layout/protected-route";
 
 export default function MainLayout({
@@ -5,5 +7,9 @@ export default function MainLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <ProtectedRoute>{children}</ProtectedRoute>;
+  return (
+    <Suspense fallback={null}>
+      <ProtectedRoute>{children}</ProtectedRoute>
+    </Suspense>
+  );
 }

@@ -1,0 +1,16 @@
+export const legacyRedirectTargets = {
+  backtests: "/research?tab=backtests",
+  brokers: "/settings?tab=brokers",
+  instruments: "/research?tab=instruments",
+  marketData: "/data?tab=quality",
+  markets: "/research?tab=markets",
+  news: "/research?tab=news",
+  orders: "/trading?tab=orders",
+  performance: "/reviews?tab=performance",
+  portfolio: "/trading?tab=portfolio",
+  risk: "/trading?tab=risk",
+  sessions: "/settings?tab=sessions",
+  strategies: "/research?tab=strategies",
+  system: "/settings?tab=system",
+  watchlists: "/research?tab=watchlists",
+} as const;

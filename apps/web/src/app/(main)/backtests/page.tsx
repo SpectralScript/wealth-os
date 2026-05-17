@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { BacktestCenter } from "@/features/backtest/backtest-center";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function BacktestsPage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <BacktestCenter accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.backtests);
 }

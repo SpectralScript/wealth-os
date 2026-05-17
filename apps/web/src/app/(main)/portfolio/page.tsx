@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { PortfolioOverview } from "@/features/portfolio/portfolio-overview";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function PortfolioPage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <PortfolioOverview accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.portfolio);
 }

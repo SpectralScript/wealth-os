@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { SystemStatus } from "@/features/system/system-status";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function SystemPage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <SystemStatus accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.system);
 }

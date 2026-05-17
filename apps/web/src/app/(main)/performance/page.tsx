@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { ReviewCenter } from "@/features/review/review-center";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function PerformancePage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <ReviewCenter accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.performance);
 }

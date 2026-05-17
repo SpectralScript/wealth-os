@@ -1,15 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
-import { useSession } from "@/features/auth/session-context";
-import { InstrumentList } from "@/features/market/instrument-list";
+import { legacyRedirectTargets } from "../legacy-redirects";
 
 export default function InstrumentsPage() {
-  const { accessToken } = useSession();
-
-  return (
-    <MainShell>
-      <InstrumentList accessToken={accessToken} />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.instruments);
 }

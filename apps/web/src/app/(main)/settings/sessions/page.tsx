@@ -1,10 +1,7 @@
-import { MainShell } from "@/components/layout/main-shell";
-import { SessionManagement } from "@/features/auth/session-management";
+import { redirect } from "next/navigation";
+
+import { legacyRedirectTargets } from "../../legacy-redirects";
 
 export default function SessionsPage() {
-  return (
-    <MainShell>
-      <SessionManagement />
-    </MainShell>
-  );
+  redirect(legacyRedirectTargets.sessions);
 }
