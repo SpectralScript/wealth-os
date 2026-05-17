@@ -245,6 +245,38 @@ Web build：通过，路由列表包含 /reviews 和 /performance。
 dev server 已停止，端口 3000 无监听进程。
 ```
 
+M12 Broker 基础存储模型验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_models.py -q
+uv run ruff check app/models/broker.py app/models/__init__.py app/models/auth.py app/models/portfolio.py tests/test_broker_models.py alembic/versions/20260517_0012_broker_adapter.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0011
+uv run alembic upgrade head
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- broker connection 在同一用户下按 `broker_type + environment` 唯一。
+- broker credential 在同一连接下按 `key_name` 唯一，只保存密文引用和脱敏提示。
+- broker safety switch 默认为关闭，支持 `global`、`portfolio`、`adapter` scope。
+- 删除组合会级联删除 portfolio scope safety switch。
+- Alembic `20260517_0012` 可以回滚到 `20260517_0011` 并重新升级。
+
+当前结果：
+
+```text
+broker_models pytest：4 passed。
+API targeted ruff：All checks passed。
+API mypy：88 个源文件检查通过。
+Alembic 0012 -> 0011 -> 0012：通过。
+git diff --check：通过。
+```
+
 2026-05-17 M10 收口验证结果：
 
 ```text

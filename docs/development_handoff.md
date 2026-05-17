@@ -1378,6 +1378,62 @@ M12 建议切片：
 6. 文档和验证：更新 implementation_plan、testing、development_handoff 和 M12 plan。
 ```
 
+## M12 当前开发进度
+
+当前分支：
+
+```text
+codex/milestone-12-broker-adapter
+```
+
+M12 实施计划：
+
+```text
+docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
+```
+
+已完成：
+
+```text
+第一切片：Broker 基础存储模型。
+新增模型：BrokerConnection、BrokerCredential、BrokerSafetySwitch。
+新增迁移：apps/api/alembic/versions/20260517_0012_broker_adapter.py。
+新增测试：apps/api/tests/test_broker_models.py。
+已验证：同一用户 broker_type/environment 唯一、同一连接 credential key 唯一、凭证只保存密文引用和脱敏提示、safety switch 默认关闭、global/portfolio/adapter scope、删除 Portfolio 级联删除 portfolio safety switch。
+```
+
+本轮验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_models.py -q
+uv run ruff check app/models/broker.py app/models/__init__.py app/models/auth.py app/models/portfolio.py tests/test_broker_models.py alembic/versions/20260517_0012_broker_adapter.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0011
+uv run alembic upgrade head
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+broker_models pytest：4 passed
+API targeted ruff：All checks passed
+API mypy：88 个源文件检查通过
+Alembic 0012 -> 0011 -> 0012：通过
+git diff --check：通过
+```
+
+下一步：
+
+```text
+继续 M12 任务 2：扩展 BrokerAdapter 合约，新增 PaperBrokerAdapter 和契约测试。
+不要移动 v0.12.0。
+不要处理未跟踪 .vscode/，除非用户明确要求。
+```
+
 ## 注意事项
 
 ```text
