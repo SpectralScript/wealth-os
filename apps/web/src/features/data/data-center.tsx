@@ -482,7 +482,7 @@ function DataSourceConfigPanel({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <form className="space-y-3 rounded-lg border border-border p-4" onSubmit={(event) => void onSaveProvider(event)}>
+        <form className="space-y-3 rounded-md border border-border bg-muted/20 p-4" onSubmit={(event) => void onSaveProvider(event)}>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label>配置数据源</Label>
@@ -524,7 +524,7 @@ function DataSourceConfigPanel({
           </Button>
         </form>
 
-        <form className="space-y-3 rounded-lg border border-border p-4" onSubmit={(event) => void onSaveSelection(event)}>
+        <form className="space-y-3 rounded-md border border-border bg-muted/20 p-4" onSubmit={(event) => void onSaveSelection(event)}>
           <div className="flex flex-col gap-2">
             <Label>数据类型</Label>
             <Select onValueChange={onDatasetChange} value={selectedDataset.code}>
@@ -545,7 +545,7 @@ function DataSourceConfigPanel({
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {availableProviders.map((provider) => (
-              <label
+              <Label
                 className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground"
                 key={provider.code}
               >
@@ -555,7 +555,7 @@ function DataSourceConfigPanel({
                   onCheckedChange={(checked) => onToggleSelection(provider.code, checked === true)}
                 />
                 {provider.name}
-              </label>
+              </Label>
             ))}
           </div>
           <p className="text-xs leading-5 text-muted-foreground">{selectedDataset.description}</p>
@@ -957,76 +957,80 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
         onToggleSelection={handleToggleSelection}
       />
 
-      <form
-        className="grid gap-3 rounded-lg border border-border bg-card p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[1.1fr_0.7fr_1.2fr_0.8fr_0.8fr_auto] xl:items-end"
-        onSubmit={(event) => void handleRunDataJob(event)}
-      >
-        <div className="flex flex-col gap-2">
-          <Label>同步内容</Label>
-          <Select
-            onValueChange={(value) =>
-              setManualSyncForm((current) => ({ ...current, dataset: value }))
-            }
-            value={manualSyncForm.dataset}
+      <Card>
+        <CardContent className="p-4">
+          <form
+            className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.1fr_0.7fr_1.2fr_0.8fr_0.8fr_auto] xl:items-end"
+            onSubmit={(event) => void handleRunDataJob(event)}
           >
-            <SelectTrigger aria-label="同步内容">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {datasetOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Label className="flex flex-col gap-2">
-          市场代码
-          <Input
-            onChange={(event) =>
-              setManualSyncForm((current) => ({ ...current, market: event.target.value }))
-            }
-            value={manualSyncForm.market}
-          />
-        </Label>
-        <Label className="flex flex-col gap-2">
-          证券代码
-          <Input
-            onChange={(event) =>
-              setManualSyncForm((current) => ({ ...current, symbols: event.target.value }))
-            }
-            placeholder="600000.SH,000001.SZ"
-            value={manualSyncForm.symbols}
-          />
-        </Label>
-        <Label className="flex flex-col gap-2">
-          开始日期
-          <DatePicker
-            aria-label="开始日期"
-            onChange={(value) =>
-              setManualSyncForm((current) => ({ ...current, start: value }))
-            }
-            value={manualSyncForm.start}
-          />
-        </Label>
-        <Label className="flex flex-col gap-2">
-          结束日期
-          <DatePicker
-            aria-label="结束日期"
-            onChange={(value) =>
-              setManualSyncForm((current) => ({ ...current, end: value }))
-            }
-            value={manualSyncForm.end}
-          />
-        </Label>
-        <Button
-          disabled={isRunningJob || !canRunManualSync(manualSyncForm)}
-          type="submit"
-        >
-          {isRunningJob ? "同步中..." : "立即同步"}
-        </Button>
-      </form>
+            <div className="flex flex-col gap-2">
+              <Label>同步内容</Label>
+              <Select
+                onValueChange={(value) =>
+                  setManualSyncForm((current) => ({ ...current, dataset: value }))
+                }
+                value={manualSyncForm.dataset}
+              >
+                <SelectTrigger aria-label="同步内容">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {datasetOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Label className="flex flex-col gap-2">
+              市场代码
+              <Input
+                onChange={(event) =>
+                  setManualSyncForm((current) => ({ ...current, market: event.target.value }))
+                }
+                value={manualSyncForm.market}
+              />
+            </Label>
+            <Label className="flex flex-col gap-2">
+              证券代码
+              <Input
+                onChange={(event) =>
+                  setManualSyncForm((current) => ({ ...current, symbols: event.target.value }))
+                }
+                placeholder="600000.SH,000001.SZ"
+                value={manualSyncForm.symbols}
+              />
+            </Label>
+            <Label className="flex flex-col gap-2">
+              开始日期
+              <DatePicker
+                aria-label="开始日期"
+                onChange={(value) =>
+                  setManualSyncForm((current) => ({ ...current, start: value }))
+                }
+                value={manualSyncForm.start}
+              />
+            </Label>
+            <Label className="flex flex-col gap-2">
+              结束日期
+              <DatePicker
+                aria-label="结束日期"
+                onChange={(value) =>
+                  setManualSyncForm((current) => ({ ...current, end: value }))
+                }
+                value={manualSyncForm.end}
+              />
+            </Label>
+            <Button
+              disabled={isRunningJob || !canRunManualSync(manualSyncForm)}
+              type="submit"
+            >
+              {isRunningJob ? "同步中..." : "立即同步"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {runError ? (
         <Alert className="border-danger/25 text-danger">

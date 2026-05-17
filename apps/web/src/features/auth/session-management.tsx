@@ -107,7 +107,7 @@ export function SessionManagement() {
               const current = session.refresh_token_hint === currentRefreshTokenHint;
               return (
                 <article
-                  className="rounded-lg border border-border bg-white p-4 shadow-panel"
+                  className="rounded-md border border-border bg-muted/20 p-4"
                   key={session.id}
                 >
                   <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">

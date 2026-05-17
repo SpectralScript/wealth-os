@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchRiskChecks } from "@/lib/api-client";
 import type { RiskCheckResultRead } from "@/types/risk";
@@ -109,41 +111,43 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">交易前必看</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">风险检查</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                查看组合风险检查、阻断原因和证据摘要，避免在仓位、集中度或规则不满足时继续交易。
-              </p>
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <StatusPill tone="degraded">交易前必看</StatusPill>
+                <h1 className="mt-4 text-3xl font-semibold text-foreground">风险检查</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  查看组合风险检查、阻断原因和证据摘要，避免在仓位、集中度或规则不满足时继续交易。
+                </p>
+              </div>
+              <div className="text-right text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">结果口径</p>
+                <p className="mt-1">通过 / 提醒 / 阻断</p>
+                <p className="mt-1">每次检查保留原因</p>
+              </div>
             </div>
-            <div className="text-right text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">结果口径</p>
-              <p className="mt-1">通过 / 提醒 / 阻断</p>
-              <p className="mt-1">每次检查保留原因</p>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载风险检查...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载风险检查...</CardContent>
+        </Card>
       ) : null}
 
-      <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
-        <div className="border-b border-border px-5 py-4">
-          <h2 className="text-lg font-semibold text-foreground">最近检查结果</h2>
-          <p className="mt-1 text-sm text-muted-foreground">按检查时间倒序展示最近 20 条风险记录。</p>
-        </div>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-border px-5 py-4">
+          <CardTitle className="text-lg">最近检查结果</CardTitle>
+          <CardDescription>按检查时间倒序展示最近 20 条风险记录。</CardDescription>
+        </CardHeader>
         {checks.length > 0 ? (
           <div className="divide-y divide-border">
             {checks.map((check) => (
@@ -172,9 +176,9 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
             ))}
           </div>
         ) : state.status === "ready" ? (
-          <div className="px-5 py-6 text-sm text-muted-foreground">暂无风控检查结果。</div>
+          <CardContent className="p-5 text-sm text-muted-foreground">暂无风控检查结果。</CardContent>
         ) : null}
-      </section>
+      </Card>
     </section>
   );
 }

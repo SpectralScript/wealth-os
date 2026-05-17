@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchInstrumentProfile, fetchNewsArticles, fetchSignals } from "@/lib/api-client";
 import type { DailyBarRead } from "@/types/market-data";
 import type { InstrumentDataFreshnessRead, InstrumentRead } from "@/types/market";
@@ -122,77 +127,83 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <Link className="text-sm font-medium text-primary" href="/instruments">
-          返回证券列表
-        </Link>
+      <Card className="bg-card/90 shadow-panel">
+        <CardContent className="p-6">
+          <Button asChild size="sm" variant="link">
+            <Link href="/instruments">返回证券列表</Link>
+          </Button>
 
-        {state.status === "loading" ? (
-          <p className="mt-6 text-sm text-muted-foreground">正在加载证券详情...</p>
-        ) : null}
+          {state.status === "loading" ? (
+            <p className="mt-6 text-sm text-muted-foreground">正在加载证券详情...</p>
+          ) : null}
 
-        {state.status === "error" ? (
-          <p className="mt-6 text-sm text-danger">{state.error}</p>
-        ) : null}
+          {state.status === "error" ? (
+            <Alert className="mt-6" variant="destructive">
+              <AlertDescription>{state.error}</AlertDescription>
+            </Alert>
+          ) : null}
 
-        {state.status === "ready" && instrument ? (
-          <>
-            <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="ok">{instrument.market.code}</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">
-                  {instrument.symbol}
-                </h1>
-                <p className="mt-2 text-lg text-muted-foreground">{instrument.name}</p>
+          {state.status === "ready" && instrument ? (
+            <>
+              <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <StatusPill tone="ok">{instrument.market.code}</StatusPill>
+                  <h1 className="mt-4 text-3xl font-semibold text-foreground">
+                    {instrument.symbol}
+                  </h1>
+                  <p className="mt-2 text-lg text-muted-foreground">{instrument.name}</p>
+                </div>
+                <div className="text-right text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground">{instrument.exchange.code}</p>
+                  <p className="mt-1">{instrument.exchange.name}</p>
+                </div>
               </div>
-              <div className="text-right text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">{instrument.exchange.code}</p>
-                <p className="mt-1">{instrument.exchange.name}</p>
-              </div>
-            </div>
 
-            <dl className="mt-6 grid gap-4 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <dt className="text-xs font-semibold text-muted-foreground">
-                  {fieldLabels.instrument_type}
-                </dt>
-                <dd className="mt-2 text-base font-semibold text-foreground">
-                  {instrument.instrument_type}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold text-muted-foreground">
-                  {fieldLabels.lot_size}
-                </dt>
-                <dd className="mt-2 text-base font-semibold text-foreground">
-                  {instrument.lot_size}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold text-muted-foreground">
-                  {fieldLabels.tick_size}
-                </dt>
-                <dd className="mt-2 text-base font-semibold text-foreground">
-                  {instrument.tick_size}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold text-muted-foreground">
-                  {fieldLabels.listing_status}
-                </dt>
-                <dd className="mt-2 text-base font-semibold text-foreground">
-                  {instrument.listing_status}
-                </dd>
-              </div>
-            </dl>
-          </>
-        ) : null}
-      </div>
+              <dl className="mt-6 grid gap-4 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="text-xs font-semibold text-muted-foreground">
+                    {fieldLabels.instrument_type}
+                  </dt>
+                  <dd className="mt-2 text-base font-semibold text-foreground">
+                    {instrument.instrument_type}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-muted-foreground">
+                    {fieldLabels.lot_size}
+                  </dt>
+                  <dd className="mt-2 text-base font-semibold text-foreground">
+                    {instrument.lot_size}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-muted-foreground">
+                    {fieldLabels.tick_size}
+                  </dt>
+                  <dd className="mt-2 text-base font-semibold text-foreground">
+                    {instrument.tick_size}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-muted-foreground">
+                    {fieldLabels.listing_status}
+                  </dt>
+                  <dd className="mt-2 text-base font-semibold text-foreground">
+                    {instrument.listing_status}
+                  </dd>
+                </div>
+              </dl>
+            </>
+          ) : null}
+        </CardContent>
+      </Card>
 
       {instrument ? (
-        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
-          <h2 className="text-base font-semibold text-foreground">市场与交易所</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader className="p-5 pb-0">
+            <h2 className="text-base font-semibold text-foreground">市场与交易所</h2>
+          </CardHeader>
+          <CardContent className="grid gap-4 p-5 md:grid-cols-2">
             <div className="text-sm leading-6 text-muted-foreground">
               <p className="font-medium text-foreground">{instrument.market.name}</p>
               <p>币种：{instrument.market.currency}</p>
@@ -202,25 +213,26 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               <p className="font-medium text-foreground">{instrument.exchange.name}</p>
               <p>交易所代码：{instrument.exchange.code}</p>
             </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {instrument && dataFreshness ? (
-        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <Card>
+          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">行情更新</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <CardDescription className="mt-2">
                 日 K、交易日历和质量检查的当前情况。
-              </p>
+              </CardDescription>
             </div>
             <StatusPill tone={freshnessTone(dataFreshness.status)}>
               状态：{freshnessStatusText(dataFreshness.status)}
             </StatusPill>
-          </div>
+          </CardHeader>
 
-          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <CardContent className="p-5">
+          <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <dt className="text-xs font-semibold text-muted-foreground">最新交易日</dt>
               <dd className="mt-2 font-medium text-foreground">
@@ -250,33 +262,35 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
           {dataFreshness.quality_issue_types.length > 0 ? (
             <div className="mt-4 flex flex-wrap gap-2 text-sm text-muted-foreground">
               {dataFreshness.quality_issue_types.map((issueType) => (
-                <span className="rounded-md bg-muted px-2.5 py-1" key={issueType}>
+                <Badge key={issueType} variant="secondary">
                   {qualityIssueTypeText(issueType)}
-                </span>
+                </Badge>
               ))}
             </div>
           ) : null}
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {instrument ? (
-        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <Card>
+          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">策略信号</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <CardDescription className="mt-2">
                 按当前市场和证券代码查询最近策略信号。
-              </p>
+              </CardDescription>
             </div>
             <span className="text-sm text-muted-foreground">{signals.length} 条</span>
-          </div>
+          </CardHeader>
 
+          <CardContent className="p-5">
           {signals.length === 0 ? (
-            <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+            <p className="rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
               暂无策略信号。
             </p>
           ) : (
-            <div className="mt-4 space-y-3">
+            <div className="space-y-3">
               {signals.map((signal) => (
                 <article className="rounded-md border border-border p-4" key={signal.id}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -285,46 +299,44 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
                         <span className="font-medium text-foreground">
                           {signal.strategy_code}
                         </span>
-                        <span className="rounded-md bg-muted px-2.5 py-1 text-sm text-muted-foreground">
+                        <Badge variant="secondary">
                           {directionText(signal.direction)}
-                        </span>
-                        <span className="rounded-md bg-muted px-2.5 py-1 text-sm text-muted-foreground">
-                          {statusText(signal.status)}
-                        </span>
+                        </Badge>
+                        <Badge variant="secondary">{statusText(signal.status)}</Badge>
                       </div>
                       <p className="mt-2 text-sm leading-6 text-muted-foreground">
                         {signal.reason}
                       </p>
                     </div>
-                    <span className="rounded-md border border-border px-2.5 py-1 text-sm text-muted-foreground">
-                      {signal.signal_date}
-                    </span>
+                    <Badge variant="outline">{signal.signal_date}</Badge>
                   </div>
                 </article>
               ))}
             </div>
           )}
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {instrument ? (
-        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <Card>
+          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">关联新闻公告</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <CardDescription className="mt-2">
                 按当前市场和证券代码查询最近新闻公告。
-              </p>
+              </CardDescription>
             </div>
             <span className="text-sm text-muted-foreground">{newsArticles.length} 条</span>
-          </div>
+          </CardHeader>
 
+          <CardContent className="p-5">
           {newsArticles.length === 0 ? (
-            <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+            <p className="rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
               暂无关联新闻公告。
             </p>
           ) : (
-            <div className="mt-4 space-y-3">
+            <div className="space-y-3">
               {newsArticles.map((article) => (
                 <article className="rounded-md border border-border p-4" key={article.id}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -336,65 +348,65 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
                         </p>
                       ) : null}
                     </div>
-                    <span className="rounded-md border border-border px-2.5 py-1 text-sm text-muted-foreground">
-                      重要性 {article.importance}
-                    </span>
+                    <Badge variant="outline">重要性 {article.importance}</Badge>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground">
-                    <span className="rounded-md bg-muted px-2.5 py-1">{article.source.code}</span>
-                    <span className="rounded-md bg-muted px-2.5 py-1">
-                      {article.event_type}
-                    </span>
+                    <Badge variant="secondary">{article.source.code}</Badge>
+                    <Badge variant="secondary">{article.event_type}</Badge>
                   </div>
                 </article>
               ))}
             </div>
           )}
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {instrument ? (
-        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <Card>
+          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">最近日 K</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <CardDescription className="mt-2">
                 按交易日倒序展示近期行情记录。
-              </p>
+              </CardDescription>
             </div>
             <span className="text-sm text-muted-foreground">{dailyBars.length} 条记录</span>
-          </div>
+          </CardHeader>
 
+          <CardContent className="p-5">
           {dailyBars.length === 0 ? (
-            <p className="mt-4 rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
+            <p className="rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
               暂无日 K 数据。
             </p>
           ) : (
-            <div className="mt-4 overflow-hidden rounded-md border border-border">
-              <div className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr] gap-3 border-b border-border bg-muted/35 px-4 py-3 text-xs font-semibold text-muted-foreground max-lg:hidden">
-                <span>交易日</span>
-                <span>开盘</span>
-                <span>最高</span>
-                <span>最低</span>
-                <span>收盘</span>
-                <span>成交量</span>
-              </div>
-              {dailyBars.map((bar) => (
-                <article
-                  className="grid gap-2 border-b border-border px-4 py-3 text-sm last:border-b-0 lg:grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr] lg:gap-3"
-                  key={bar.id}
-                >
-                  <span className="font-medium text-foreground">{bar.trade_date}</span>
-                  <span className="text-muted-foreground">开盘：{bar.open}</span>
-                  <span className="text-muted-foreground">最高：{bar.high}</span>
-                  <span className="text-muted-foreground">最低：{bar.low}</span>
-                  <span className="font-medium text-foreground">收盘价：{bar.close}</span>
-                  <span className="text-muted-foreground">成交量：{bar.volume}</span>
-                </article>
-              ))}
-            </div>
+            <Table>
+              <TableHeader className="bg-muted/45">
+                <TableRow>
+                  <TableHead>交易日</TableHead>
+                  <TableHead>开盘</TableHead>
+                  <TableHead>最高</TableHead>
+                  <TableHead>最低</TableHead>
+                  <TableHead>收盘</TableHead>
+                  <TableHead>成交量</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dailyBars.map((bar) => (
+                  <TableRow key={bar.id}>
+                    <TableCell className="font-medium text-foreground">{bar.trade_date}</TableCell>
+                    <TableCell>{bar.open}</TableCell>
+                    <TableCell>{bar.high}</TableCell>
+                    <TableCell>{bar.low}</TableCell>
+                    <TableCell className="font-medium text-foreground">收盘价：{bar.close}</TableCell>
+                    <TableCell>成交量：{bar.volume}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
     </section>
   );

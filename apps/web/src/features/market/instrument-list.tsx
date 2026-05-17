@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchInstruments, fetchMarkets } from "@/lib/api-client";
 import type { InstrumentRead, MarketRead } from "@/types/market";
 
@@ -199,166 +202,187 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">标的检索</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">证券列表</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                按市场和关键词查找可关注标的，进入详情后查看交易规则、近期行情、新闻和策略提示。
-              </p>
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <StatusPill tone="degraded">标的检索</StatusPill>
+                <h1 className="mt-4 text-3xl font-semibold text-foreground">证券列表</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  按市场和关键词查找可关注标的，进入详情后查看交易规则、近期行情、新闻和策略提示。
+                </p>
+              </div>
+              <div className="text-right text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">当前结果</p>
+                <p className="mt-1">
+                  {instruments.length} 条证券 · 第 {pageNumber} 页
+                </p>
+                <p className="mt-1">共 {total} 条</p>
+              </div>
             </div>
-            <div className="text-right text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">当前结果</p>
-              <p className="mt-1">
-                {instruments.length} 条证券 · 第 {pageNumber} 页
-              </p>
-              <p className="mt-1">共 {total} 条</p>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
-      <form
-        className="flex flex-col gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:flex-row md:items-end"
-        onSubmit={handleSubmit}
-      >
-        <div className="flex min-w-44 flex-col gap-2">
-          <Label>市场</Label>
-          <Select
-            onValueChange={(value) => handleMarketChange(value === "all" ? "" : value)}
-            value={marketCode || "all"}
-          >
-            <SelectTrigger aria-label="市场">
-              <SelectValue placeholder="选择市场" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">全部市场</SelectItem>
-                {markets.map((market) => (
-                  <SelectItem key={market.id} value={market.code}>
-                    {market.code} · {market.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-1 flex-col gap-2">
-          <Label>关键词</Label>
-          <Input
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="输入 symbol 或证券名称"
-            value={query}
-          />
-        </div>
-        <div className="flex min-w-44 flex-col gap-2">
-          <Label>排序</Label>
-          <Select
-            onValueChange={(value) => handleSortChange(value as InstrumentSort)}
-            value={sort}
-          >
-            <SelectTrigger aria-label="排序">
-              <SelectValue placeholder="选择排序" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="market">市场升序</SelectItem>
-                <SelectItem value="-market">市场降序</SelectItem>
-                <SelectItem value="symbol">代码升序</SelectItem>
-                <SelectItem value="-symbol">代码降序</SelectItem>
-                <SelectItem value="name">名称升序</SelectItem>
-                <SelectItem value="-name">名称降序</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex min-w-32 flex-col gap-2">
-          <Label>每页</Label>
-          <Select
-            onValueChange={(value) => handlePageSizeChange(Number(value))}
-            value={String(pageSize)}
-          >
-            <SelectTrigger aria-label="每页">
-              <SelectValue placeholder="每页条数" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-        <Button className="md:w-28" type="submit">
-          查询
-        </Button>
-      </form>
+      <Card>
+        <CardContent className="p-4">
+          <form className="flex flex-col gap-3 md:flex-row md:items-end" onSubmit={handleSubmit}>
+            <div className="flex min-w-44 flex-col gap-2">
+              <Label>市场</Label>
+              <Select
+                onValueChange={(value) => handleMarketChange(value === "all" ? "" : value)}
+                value={marketCode || "all"}
+              >
+                <SelectTrigger aria-label="市场">
+                  <SelectValue placeholder="选择市场" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">全部市场</SelectItem>
+                    {markets.map((market) => (
+                      <SelectItem key={market.id} value={market.code}>
+                        {market.code} · {market.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-1 flex-col gap-2">
+              <Label>关键词</Label>
+              <Input
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="输入 symbol 或证券名称"
+                value={query}
+              />
+            </div>
+            <div className="flex min-w-44 flex-col gap-2">
+              <Label>排序</Label>
+              <Select
+                onValueChange={(value) => handleSortChange(value as InstrumentSort)}
+                value={sort}
+              >
+                <SelectTrigger aria-label="排序">
+                  <SelectValue placeholder="选择排序" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="market">市场升序</SelectItem>
+                    <SelectItem value="-market">市场降序</SelectItem>
+                    <SelectItem value="symbol">代码升序</SelectItem>
+                    <SelectItem value="-symbol">代码降序</SelectItem>
+                    <SelectItem value="name">名称升序</SelectItem>
+                    <SelectItem value="-name">名称降序</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex min-w-32 flex-col gap-2">
+              <Label>每页</Label>
+              <Select
+                onValueChange={(value) => handlePageSizeChange(Number(value))}
+                value={String(pageSize)}
+              >
+                <SelectTrigger aria-label="每页">
+                  <SelectValue placeholder="每页条数" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button className="md:w-28" type="submit">
+              查询
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
-      <div className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
-        <div className="grid grid-cols-[1fr_1.2fr_0.8fr_0.8fr_0.8fr_0.8fr] gap-4 border-b border-border bg-muted/45 px-4 py-3 text-xs font-semibold text-muted-foreground max-lg:hidden">
-          <span>代码</span>
-          <span>名称</span>
-          <span>市场</span>
-          <span>类型</span>
-          <span>每手</span>
-          <span>状态</span>
-        </div>
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/45 hover:bg-muted/45">
+              <TableHead>代码</TableHead>
+              <TableHead>名称</TableHead>
+              <TableHead>市场</TableHead>
+              <TableHead>类型</TableHead>
+              <TableHead>每手</TableHead>
+              <TableHead>状态</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {state.status === "loading" ? (
+              <TableRow>
+                <TableCell className="text-muted-foreground" colSpan={6}>
+                  正在加载证券列表...
+                </TableCell>
+              </TableRow>
+            ) : null}
 
-        {state.status === "loading" ? (
-          <div className="p-5 text-sm text-muted-foreground">正在加载证券列表...</div>
-        ) : null}
+            {state.status === "ready" && instruments.length === 0 ? (
+              <TableRow>
+                <TableCell className="text-muted-foreground" colSpan={6}>
+                  暂无符合条件的证券。
+                </TableCell>
+              </TableRow>
+            ) : null}
 
-        {state.status === "ready" && instruments.length === 0 ? (
-          <div className="p-5 text-sm text-muted-foreground">暂无符合条件的证券。</div>
-        ) : null}
+            {instruments.map((instrument) => (
+              <TableRow key={instrument.id}>
+                <TableCell>
+                  <Link
+                    className="font-semibold text-primary hover:underline"
+                    href={`/instruments/${instrument.market.code}/${instrument.symbol}`}
+                  >
+                    {instrument.symbol}
+                  </Link>
+                </TableCell>
+                <TableCell className="font-medium text-foreground">{instrument.name}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {instrument.market.code} / {instrument.exchange.code}
+                </TableCell>
+                <TableCell className="text-muted-foreground">{instrument.instrument_type}</TableCell>
+                <TableCell className="text-muted-foreground">{instrument.lot_size}</TableCell>
+                <TableCell className="text-muted-foreground">{instrument.listing_status}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
 
-        {instruments.map((instrument) => (
-          <Link
-            className="grid gap-2 border-b border-border px-4 py-4 text-sm last:border-b-0 hover:bg-muted/35 lg:grid-cols-[1fr_1.2fr_0.8fr_0.8fr_0.8fr_0.8fr] lg:gap-4"
-            href={`/instruments/${instrument.market.code}/${instrument.symbol}`}
-            key={instrument.id}
-          >
-            <span className="font-semibold text-primary">{instrument.symbol}</span>
-            <span className="text-foreground">{instrument.name}</span>
-            <span className="text-muted-foreground">
-              {instrument.market.code} / {instrument.exchange.code}
-            </span>
-            <span className="text-muted-foreground">{instrument.instrument_type}</span>
-            <span className="text-muted-foreground">{instrument.lot_size}</span>
-            <span className="text-muted-foreground">{instrument.listing_status}</span>
-          </Link>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-white p-4 text-sm text-muted-foreground shadow-sm">
-        <span>第 {pageNumber} 页</span>
-        <div className="flex items-center gap-2">
-          <Button
-            disabled={!hasPreviousPage || state.status === "loading"}
-            onClick={() => setOffset(Math.max(0, offset - pageSize))}
-            type="button"
-            variant="outline"
-          >
-            上一页
-          </Button>
-          <Button
-            disabled={!hasNextPage || state.status === "loading"}
-            onClick={() => setOffset(offset + pageSize)}
-            type="button"
-            variant="outline"
-          >
-            下一页
-          </Button>
-        </div>
-      </div>
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-muted-foreground">
+          <span>第 {pageNumber} 页</span>
+          <div className="flex items-center gap-2">
+            <Button
+              disabled={!hasPreviousPage || state.status === "loading"}
+              onClick={() => setOffset(Math.max(0, offset - pageSize))}
+              type="button"
+              variant="outline"
+            >
+              上一页
+            </Button>
+            <Button
+              disabled={!hasNextPage || state.status === "loading"}
+              onClick={() => setOffset(offset + pageSize)}
+              type="button"
+              variant="outline"
+            >
+              下一页
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </section>
   );
 }

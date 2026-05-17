@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { fetchSystemStatus } from "@/lib/api-client";
 import type { SystemComponentStatus, SystemStatusResponse } from "@/types/system";
@@ -44,13 +46,15 @@ function StatusBlock({
   message: string;
 }) {
   return (
-    <article className="rounded-lg border border-border bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-foreground">{label}</h2>
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 p-5">
+        <CardTitle className="text-base">{label}</CardTitle>
         <StatusPill tone={toneForStatus(value.status)}>{value.status_text}</StatusPill>
-      </div>
-      <p className="mt-4 text-sm leading-6 text-muted-foreground">{message}</p>
-    </article>
+      </CardHeader>
+      <CardContent className="px-5 pb-5 pt-0 text-sm leading-6 text-muted-foreground">
+        {message}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -93,46 +97,48 @@ export function SystemStatus({ accessToken, showIntro = true }: SystemStatusProp
 
   if (!accessToken) {
     return (
-      <section className="rounded-lg border border-border bg-white p-6 text-sm text-muted-foreground shadow-sm">
-        请先登录后查看服务保障。
-      </section>
+      <Card>
+        <CardContent className="p-6 text-sm text-muted-foreground">请先登录后查看服务保障。</CardContent>
+      </Card>
     );
   }
 
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="ok">服务保障</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">账户与服务</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                查看数据保存、备份保护和服务可用性，确认个人投资记录可以稳定访问。
-              </p>
-            </div>
-            {status ? (
-              <div className="text-right text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">{status.service}</p>
-                <p className="mt-1">
-                  最近检查 {new Date(status.checked_at).toLocaleString("zh-CN")}
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <StatusPill tone="ok">服务保障</StatusPill>
+                <h1 className="mt-4 text-3xl font-semibold text-foreground">账户与服务</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  查看数据保存、备份保护和服务可用性，确认个人投资记录可以稳定访问。
                 </p>
               </div>
-            ) : null}
-          </div>
-        </div>
+              {status ? (
+                <div className="text-right text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground">{status.service}</p>
+                  <p className="mt-1">
+                    最近检查 {new Date(status.checked_at).toLocaleString("zh-CN")}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载服务保障...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载服务保障...</CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {status ? (

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -211,57 +212,57 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
         <form onSubmit={handleCreate}>
           <h2 className="text-lg font-semibold text-foreground">回测配置</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            <Label className="flex flex-col gap-2">
               策略代码
               <Input
                 onChange={(event) => setForm({ ...form, strategyCode: event.target.value })}
                 value={form.strategyCode}
               />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            </Label>
+            <Label className="flex flex-col gap-2">
               策略版本
               <Input
                 onChange={(event) => setForm({ ...form, version: event.target.value })}
                 value={form.version}
               />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            </Label>
+            <Label className="flex flex-col gap-2">
               市场代码
               <Input
                 onChange={(event) => setForm({ ...form, market: event.target.value })}
                 value={form.market}
               />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            </Label>
+            <Label className="flex flex-col gap-2">
               证券代码
               <Input
                 onChange={(event) => setForm({ ...form, symbol: event.target.value })}
                 value={form.symbol}
               />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            </Label>
+            <Label className="flex flex-col gap-2">
               开始日期
               <DatePicker
                 aria-label="开始日期"
                 onChange={(value) => setForm({ ...form, startDate: value })}
                 value={form.startDate}
               />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            </Label>
+            <Label className="flex flex-col gap-2">
               结束日期
               <DatePicker
                 aria-label="结束日期"
                 onChange={(value) => setForm({ ...form, endDate: value })}
                 value={form.endDate}
               />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground sm:col-span-2">
+            </Label>
+            <Label className="flex flex-col gap-2 sm:col-span-2">
               初始资金
               <Input
                 onChange={(event) => setForm({ ...form, initialCash: event.target.value })}
                 value={form.initialCash}
               />
-            </label>
+            </Label>
           </div>
           <Button className="mt-4 w-full" disabled={isSubmitting} type="submit">
             {isSubmitting ? "正在运行..." : "运行回测"}

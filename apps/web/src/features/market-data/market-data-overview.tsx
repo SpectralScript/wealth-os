@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchIngestionJobs, fetchQualityResults } from "@/lib/api-client";
 import type { DataQualityResultRead, IngestionJobRead } from "@/types/market-data";
@@ -94,39 +96,43 @@ export function MarketDataOverview({ accessToken, showIntro = true }: MarketData
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">行情维护</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">行情维护</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                查看日 K 更新记录和质量提醒，确保自选股、组合和策略页面读取到可靠行情。
-              </p>
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <StatusPill tone="degraded">行情维护</StatusPill>
+                <h1 className="mt-4 text-3xl font-semibold text-foreground">行情维护</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  查看日 K 更新记录和质量提醒，确保自选股、组合和策略页面读取到可靠行情。
+                </p>
+              </div>
+              <div className="text-right text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">质量优先</p>
+                <p className="mt-1">异常数据会进入风控输入</p>
+              </div>
             </div>
-            <div className="text-right text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">质量优先</p>
-              <p className="mt-1">异常数据会进入风控输入</p>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载行情数据...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载行情数据...</CardContent>
+        </Card>
       ) : null}
 
       <div className="grid gap-5 xl:grid-cols-[0.9fr_1.3fr]">
-        <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-foreground">最近更新</h2>
-          <div className="mt-4 space-y-3">
+        <Card>
+          <CardHeader className="p-5 pb-0">
+            <CardTitle className="text-lg">最近更新</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 p-5">
             {jobs.map((job) => (
               <article className="rounded-md border border-border p-4" key={job.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -142,20 +148,24 @@ export function MarketDataOverview({ accessToken, showIntro = true }: MarketData
             {state.status === "ready" && jobs.length === 0 ? (
               <p className="text-sm text-muted-foreground">暂无行情更新记录。</p>
             ) : null}
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
-        <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
-          <div className="border-b border-border p-5">
-            <h2 className="text-lg font-semibold text-foreground">日 K 查询</h2>
-          </div>
-          <p className="p-5 text-sm text-muted-foreground">选择证券后查看日 K 数据。</p>
-        </section>
+        <Card className="overflow-hidden">
+          <CardHeader className="border-b border-border p-5">
+            <CardTitle className="text-lg">日 K 查询</CardTitle>
+          </CardHeader>
+          <CardContent className="p-5 text-sm text-muted-foreground">
+            选择证券后查看日 K 数据。
+          </CardContent>
+        </Card>
       </div>
 
-      <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-foreground">质量结果</h2>
-        <div className="mt-4 space-y-3">
+      <Card>
+        <CardHeader className="p-5 pb-0">
+          <CardTitle className="text-lg">质量结果</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 p-5">
           {qualityResults.map((result) => (
             <article className="rounded-md border border-danger/20 bg-danger/5 p-4" key={result.id}>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -171,8 +181,8 @@ export function MarketDataOverview({ accessToken, showIntro = true }: MarketData
           {state.status === "ready" && qualityResults.length === 0 ? (
             <p className="text-sm text-muted-foreground">暂无质量问题。</p>
           ) : null}
-        </div>
-      </section>
+        </CardContent>
+      </Card>
     </section>
   );
 }

@@ -2,8 +2,12 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchNewsArticles } from "@/lib/api-client";
 import type { NewsArticleRead } from "@/types/news";
@@ -110,95 +114,88 @@ export function NewsRadar({ accessToken, showIntro = true }: NewsRadarProps) {
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">消息观察</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">新闻公告</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                跟踪重点标的相关新闻、公告事件和重要性，辅助判断是否需要调整观察或交易计划。
-              </p>
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <StatusPill tone="degraded">消息观察</StatusPill>
+                <h1 className="mt-4 text-3xl font-semibold text-foreground">新闻公告</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  跟踪重点标的相关新闻、公告事件和重要性，辅助判断是否需要调整观察或交易计划。
+                </p>
+              </div>
+              <div className="text-right text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">查看方式</p>
+                <p className="mt-1">按证券和事件筛选</p>
+                <p className="mt-1">用于投资记录</p>
+              </div>
             </div>
-            <div className="text-right text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">查看方式</p>
-              <p className="mt-1">按证券和事件筛选</p>
-              <p className="mt-1">用于投资记录</p>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
-      <form
-        className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end"
-        onSubmit={handleSubmit}
-      >
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          证券代码
-          <Input
-            onChange={(event) => setSymbol(event.target.value)}
-            placeholder="例如：600000.SS"
-            value={symbol}
-          />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          事件类型
-          <Input
-            onChange={(event) => setEventType(event.target.value)}
-            placeholder="例如：earnings"
-            value={eventType}
-          />
-        </label>
-        <Button type="submit">筛选</Button>
-      </form>
+      <Card>
+        <CardContent className="p-4">
+          <form className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end" onSubmit={handleSubmit}>
+            <Label className="flex flex-col gap-2">
+              证券代码
+              <Input
+                onChange={(event) => setSymbol(event.target.value)}
+                placeholder="例如：600000.SS"
+                value={symbol}
+              />
+            </Label>
+            <Label className="flex flex-col gap-2">
+              事件类型
+              <Input
+                onChange={(event) => setEventType(event.target.value)}
+                placeholder="例如：earnings"
+                value={eventType}
+              />
+            </Label>
+            <Button type="submit">筛选</Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载新闻公告...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载新闻公告...</CardContent>
+        </Card>
       ) : null}
 
       <div className="space-y-4">
         {articles.map((article) => (
-          <article className="rounded-lg border border-border bg-white p-5 shadow-sm" key={article.id}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          <Card key={article.id}>
+            <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5">
               <div>
-                <h2 className="text-lg font-semibold text-foreground">{article.title}</h2>
+                <CardTitle className="text-lg">{article.title}</CardTitle>
                 {article.summary ? (
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{article.summary}</p>
                 ) : null}
               </div>
-              <span className="rounded-md border border-border px-2.5 py-1 text-sm text-muted-foreground">
-                重要性 {article.importance}
-              </span>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2 text-sm">
-              <span className="rounded-md bg-muted px-2.5 py-1 text-muted-foreground">
-                {article.source.code}
-              </span>
-              <span className="rounded-md bg-muted px-2.5 py-1 text-muted-foreground">
-                {joinInstrumentLinks(article)}
-              </span>
-              <span className="rounded-md bg-muted px-2.5 py-1 text-muted-foreground">
-                {article.event_type}
-              </span>
-              <span className="rounded-md bg-muted px-2.5 py-1 text-muted-foreground">
-                {formatDateTime(article.published_at)}
-              </span>
-            </div>
-          </article>
+              <Badge variant="outline">重要性 {article.importance}</Badge>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2 px-5 pb-5 pt-0 text-sm">
+              <Badge variant="secondary">{article.source.code}</Badge>
+              <Badge variant="secondary">{joinInstrumentLinks(article)}</Badge>
+              <Badge variant="secondary">{article.event_type}</Badge>
+              <Badge variant="secondary">{formatDateTime(article.published_at)}</Badge>
+            </CardContent>
+          </Card>
         ))}
       </div>
 
       {state.status === "ready" && articles.length === 0 ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          暂无新闻公告。
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">暂无新闻公告。</CardContent>
+        </Card>
       ) : null}
     </section>
   );

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { fetchBrokerStatus } from "@/lib/api-client";
 import type {
@@ -177,59 +179,59 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
 
   if (!accessToken) {
     return (
-      <section className="rounded-lg border border-border bg-white p-6 text-sm text-muted-foreground shadow-sm">
-        请先登录后查看交易账户。
-      </section>
+      <Card>
+        <CardContent className="p-6 text-sm text-muted-foreground">请先登录后查看交易账户。</CardContent>
+      </Card>
     );
   }
 
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">账户连接</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">交易账户</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                查看交易账户连接、实盘权限和紧急停止状态，确认账户准备好后再处理订单。
-              </p>
-            </div>
-            {brokerStatus ? (
-              <div className="flex flex-col items-start gap-2 text-sm md:items-end">
-                <StatusPill tone={brokerStatus.live_trading_enabled ? "degraded" : "neutral"}>
-                  {brokerStatus.live_trading_enabled ? "实盘交易已开启" : "实盘交易未开启"}
-                </StatusPill>
-                <StatusPill tone={brokerStatus.emergency_stop_active ? "failed" : "ok"}>
-                  {brokerStatus.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
-                </StatusPill>
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <StatusPill tone="degraded">账户连接</StatusPill>
+                <h1 className="mt-4 text-3xl font-semibold text-foreground">交易账户</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  查看交易账户连接、实盘权限和紧急停止状态，确认账户准备好后再处理订单。
+                </p>
               </div>
-            ) : null}
-          </div>
-        </div>
+              {brokerStatus ? (
+                <div className="flex flex-col items-start gap-2 text-sm md:items-end">
+                  <StatusPill tone={brokerStatus.live_trading_enabled ? "degraded" : "neutral"}>
+                    {brokerStatus.live_trading_enabled ? "实盘交易已开启" : "实盘交易未开启"}
+                  </StatusPill>
+                  <StatusPill tone={brokerStatus.emergency_stop_active ? "failed" : "ok"}>
+                    {brokerStatus.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
+                  </StatusPill>
+                </div>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载交易账户...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载交易账户...</CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {brokerStatus ? (
         <div className="grid gap-6">
-          <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
-            <div className="border-b border-border px-5 py-4">
-              <h2 className="text-lg font-semibold text-foreground">账户连接</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                当前可用的交易账户连接和最近同步时间。
-              </p>
-            </div>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-border px-5 py-4">
+              <CardTitle className="text-lg">账户连接</CardTitle>
+              <CardDescription>当前可用的交易账户连接和最近同步时间。</CardDescription>
+            </CardHeader>
             {brokerStatus.connections.length > 0 ? (
               <div className="divide-y divide-border">
                 {brokerStatus.connections.map((connection) => (
@@ -237,17 +239,15 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
                 ))}
               </div>
             ) : (
-              <div className="px-5 py-6 text-sm text-muted-foreground">暂无券商连接。</div>
+              <CardContent className="p-5 text-sm text-muted-foreground">暂无券商连接。</CardContent>
             )}
-          </section>
+          </Card>
 
-          <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
-            <div className="border-b border-border px-5 py-4">
-              <h2 className="text-lg font-semibold text-foreground">交易保护</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                展示紧急停止和账户级保护状态，避免在异常情况下继续交易。
-              </p>
-            </div>
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-border px-5 py-4">
+              <CardTitle className="text-lg">交易保护</CardTitle>
+              <CardDescription>展示紧急停止和账户级保护状态，避免在异常情况下继续交易。</CardDescription>
+            </CardHeader>
             {brokerStatus.safety_switches.length > 0 ? (
               <div className="divide-y divide-border">
                 {brokerStatus.safety_switches.map((safetySwitch) => (
@@ -255,9 +255,9 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
                 ))}
               </div>
             ) : (
-              <div className="px-5 py-6 text-sm text-muted-foreground">暂无交易保护记录。</div>
+              <CardContent className="p-5 text-sm text-muted-foreground">暂无交易保护记录。</CardContent>
             )}
-          </section>
+          </Card>
         </div>
       ) : null}
     </section>

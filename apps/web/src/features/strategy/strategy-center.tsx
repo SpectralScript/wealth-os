@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -201,9 +202,7 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
                 <h2 className="text-lg font-semibold text-foreground">{strategy.name}</h2>
                 <p className="mt-1 text-sm text-primary">{strategy.code}</p>
               </div>
-              <span className="rounded-md border border-border px-2.5 py-1 text-sm text-muted-foreground">
-                {strategy.is_active ? "启用" : "停用"}
-              </span>
+              <Badge variant="outline">{strategy.is_active ? "启用" : "停用"}</Badge>
             </div>
             {strategy.description ? (
               <p className="mt-3 text-sm leading-6 text-muted-foreground">{strategy.description}</p>
@@ -231,37 +230,41 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
         ))}
       </section>
 
-      <form
-        className="grid gap-3 rounded-lg border border-border bg-card p-4 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end"
-        onSubmit={handleSubmit}
-      >
-        <Label className="flex flex-col gap-2">
-          证券代码
-          <Input
-            onChange={(event) => setSymbol(event.target.value)}
-            placeholder="例如：600000.SS"
-            value={symbol}
-          />
-        </Label>
-        <div className="flex flex-col gap-2">
-          <Label>信号状态</Label>
-          <Select
-            onValueChange={(value) => setSignalStatus(value === "all" ? "" : value)}
-            value={signalStatus || "all"}
+      <Card>
+        <CardContent className="p-4">
+          <form
+            className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end"
+            onSubmit={handleSubmit}
           >
-            <SelectTrigger aria-label="信号状态">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">全部</SelectItem>
-              <SelectItem value="active">生效中</SelectItem>
-              <SelectItem value="expired">已过期</SelectItem>
-              <SelectItem value="dismissed">已忽略</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <Button type="submit">筛选</Button>
-      </form>
+            <Label className="flex flex-col gap-2">
+              证券代码
+              <Input
+                onChange={(event) => setSymbol(event.target.value)}
+                placeholder="例如：600000.SS"
+                value={symbol}
+              />
+            </Label>
+            <div className="flex flex-col gap-2">
+              <Label>信号状态</Label>
+              <Select
+                onValueChange={(value) => setSignalStatus(value === "all" ? "" : value)}
+                value={signalStatus || "all"}
+              >
+                <SelectTrigger aria-label="信号状态">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">全部</SelectItem>
+                  <SelectItem value="active">生效中</SelectItem>
+                  <SelectItem value="expired">已过期</SelectItem>
+                  <SelectItem value="dismissed">已忽略</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button type="submit">筛选</Button>
+          </form>
+        </CardContent>
+      </Card>
 
       <Card className="overflow-hidden">
         <div className="border-b border-border p-5">
@@ -285,13 +288,14 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
             </div>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">{signal.reason}</p>
             {signal.status === "active" ? (
-              <Link
-                aria-label={`为 ${signal.symbol} 创建订单草稿`}
-                className="mt-3 inline-flex h-9 items-center rounded-md border border-border px-3 text-sm font-semibold text-foreground hover:bg-muted"
-                href={orderDraftHref(signal)}
-              >
-                创建订单草稿
-              </Link>
+              <Button asChild className="mt-3" size="sm" variant="outline">
+                <Link
+                  aria-label={`为 ${signal.symbol} 创建订单草稿`}
+                  href={orderDraftHref(signal)}
+                >
+                  创建订单草稿
+                </Link>
+              </Button>
             ) : null}
           </article>
         ))}

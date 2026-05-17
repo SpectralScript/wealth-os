@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   addWatchlistItem,
@@ -346,84 +349,87 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">重点跟踪</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">自选股</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                管理自己的观察清单，记录关注理由、价格阈值和后续动作，从列表直接进入证券画像。
-              </p>
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <StatusPill tone="degraded">重点跟踪</StatusPill>
+                <h1 className="mt-4 text-3xl font-semibold text-foreground">自选股</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  管理自己的观察清单，记录关注理由、价格阈值和后续动作，从列表直接进入证券画像。
+                </p>
+              </div>
+              <div className="text-right text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">日常用途</p>
+                <p className="mt-1">价格提醒和备注</p>
+                <p className="mt-1">证券画像入口</p>
+              </div>
             </div>
-            <div className="text-right text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">日常用途</p>
-              <p className="mt-1">价格提醒和备注</p>
-              <p className="mt-1">证券画像入口</p>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
-      <form
-        className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm lg:grid-cols-[1fr_1.4fr_auto] lg:items-end"
-        onSubmit={handleCreateWatchlist}
-      >
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          列表名称
-          <Input
-            onChange={(event) => setWatchlistName(event.target.value)}
-            placeholder="例如：核心持仓"
-            value={watchlistName}
-          />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          列表说明
-          <Input
-            onChange={(event) => setWatchlistDescription(event.target.value)}
-            placeholder="可选"
-            value={watchlistDescription}
-          />
-        </label>
-        <Button disabled={isMutating || !watchlistName.trim()} type="submit">
-          创建列表
-        </Button>
-      </form>
+      <Card>
+        <CardContent className="p-4">
+          <form
+            className="grid gap-3 lg:grid-cols-[1fr_1.4fr_auto] lg:items-end"
+            onSubmit={handleCreateWatchlist}
+          >
+            <Label className="flex flex-col gap-2">
+              列表名称
+              <Input
+                onChange={(event) => setWatchlistName(event.target.value)}
+                placeholder="例如：核心持仓"
+                value={watchlistName}
+              />
+            </Label>
+            <Label className="flex flex-col gap-2">
+              列表说明
+              <Input
+                onChange={(event) => setWatchlistDescription(event.target.value)}
+                placeholder="可选"
+                value={watchlistDescription}
+              />
+            </Label>
+            <Button disabled={isMutating || !watchlistName.trim()} type="submit">
+              创建列表
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {mutationError ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {mutationError}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{mutationError}</AlertDescription>
+        </Alert>
       ) : null}
 
       {mutationMessage ? (
-        <div className="rounded-lg border border-success/25 bg-white p-5 text-sm text-success shadow-sm">
-          {mutationMessage}
-        </div>
+        <Alert className="border-success/25 text-success">
+          <AlertDescription>{mutationMessage}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载自选股...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载自选股...</CardContent>
+        </Card>
       ) : null}
 
       <div className="space-y-5">
         {watchlists.map((watchlist) => {
           const itemForm = itemForms[watchlist.id] ?? emptyItemForm;
           return (
-            <section
-              className="overflow-hidden rounded-lg border border-border bg-white shadow-sm"
-              key={watchlist.id}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-5">
+            <Card className="overflow-hidden" key={watchlist.id}>
+              <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b border-border p-5">
                 <div>
-                  <h2 className="text-lg font-semibold text-foreground">{watchlist.name}</h2>
+                  <CardTitle className="text-lg">{watchlist.name}</CardTitle>
                   {watchlist.description ? (
                     <p className="mt-2 text-sm text-muted-foreground">{watchlist.description}</p>
                   ) : null}
@@ -431,7 +437,7 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                 <span className="text-sm text-muted-foreground">
                   {watchlist.items.length} 个标的
                 </span>
-              </div>
+              </CardHeader>
 
               {watchlist.items.map((item) => {
                 const dataFreshness = freshnessByInstrument[itemKey(item.market, item.symbol)];
@@ -447,7 +453,7 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">证券代码不可在此处修改</p>
                     </div>
-                    <label className="flex flex-col gap-2 font-medium text-foreground">
+                    <Label className="flex flex-col gap-2">
                       编辑备注
                       <Input
                         onChange={(event) =>
@@ -455,8 +461,8 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                         }
                         value={editForm.note}
                       />
-                    </label>
-                    <label className="flex flex-col gap-2 font-medium text-foreground">
+                    </Label>
+                    <Label className="flex flex-col gap-2">
                       编辑优先级
                       <Input
                         max={10}
@@ -467,8 +473,8 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                         type="number"
                         value={editForm.priority}
                       />
-                    </label>
-                    <label className="flex flex-col gap-2 font-medium text-foreground">
+                    </Label>
+                    <Label className="flex flex-col gap-2">
                       编辑目标价
                       <Input
                         onChange={(event) =>
@@ -479,8 +485,8 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                         }
                         value={editForm.targetPrice}
                       />
-                    </label>
-                    <label className="flex flex-col gap-2 font-medium text-foreground">
+                    </Label>
+                    <Label className="flex flex-col gap-2">
                       编辑止损价
                       <Input
                         onChange={(event) =>
@@ -491,7 +497,7 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                         }
                         value={editForm.stopLossPrice}
                       />
-                    </label>
+                    </Label>
                     <div className="flex flex-wrap gap-2">
                       <Button
                         aria-label={`保存 ${item.market} / ${item.symbol}`}
@@ -541,14 +547,15 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                     </div>
                     <div className="text-muted-foreground">优先级 {item.priority}</div>
                     <div className="flex flex-wrap gap-2">
-                      <Link
-                        className="inline-flex h-10 items-center justify-center rounded-md border border-border px-3 font-medium text-primary hover:bg-muted"
-                        href={`/instruments/${encodeURIComponent(item.market)}/${encodeURIComponent(
-                          item.symbol,
-                        )}`}
-                      >
-                        查看画像
-                      </Link>
+                      <Button asChild variant="outline">
+                        <Link
+                          href={`/instruments/${encodeURIComponent(item.market)}/${encodeURIComponent(
+                            item.symbol,
+                          )}`}
+                        >
+                          查看画像
+                        </Link>
+                      </Button>
                       <Button
                         aria-label={`编辑 ${item.market} / ${item.symbol}`}
                         disabled={isMutating}
@@ -573,14 +580,14 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
               })}
 
               {state.status === "ready" && watchlist.items.length === 0 ? (
-                <p className="p-5 text-sm text-muted-foreground">该列表暂无标的。</p>
+                <CardContent className="p-5 text-sm text-muted-foreground">该列表暂无标的。</CardContent>
               ) : null}
 
               <form
                 className="grid gap-3 border-t border-border bg-muted/20 p-4 md:grid-cols-2 xl:grid-cols-[0.7fr_1fr_1fr_0.7fr_0.8fr_0.8fr_auto] xl:items-end"
                 onSubmit={(event) => void handleAddItem(event, watchlist.id)}
               >
-                <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                <Label className="flex flex-col gap-2">
                   市场代码
                   <Input
                     onChange={(event) =>
@@ -589,8 +596,8 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                     placeholder="CN"
                     value={itemForm.market}
                   />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                </Label>
+                <Label className="flex flex-col gap-2">
                   证券代码
                   <Input
                     onChange={(event) =>
@@ -599,8 +606,8 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                     placeholder="600000.SS"
                     value={itemForm.symbol}
                   />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                </Label>
+                <Label className="flex flex-col gap-2">
                   备注
                   <Input
                     onChange={(event) =>
@@ -609,8 +616,8 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                     placeholder="可选"
                     value={itemForm.note}
                   />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                </Label>
+                <Label className="flex flex-col gap-2">
                   优先级
                   <Input
                     max={10}
@@ -621,8 +628,8 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                     type="number"
                     value={itemForm.priority}
                   />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                </Label>
+                <Label className="flex flex-col gap-2">
                   目标价
                   <Input
                     onChange={(event) =>
@@ -631,8 +638,8 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                     placeholder="可选"
                     value={itemForm.targetPrice}
                   />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                </Label>
+                <Label className="flex flex-col gap-2">
                   止损价
                   <Input
                     onChange={(event) =>
@@ -641,19 +648,19 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
                     placeholder="可选"
                     value={itemForm.stopLossPrice}
                   />
-                </label>
+                </Label>
                 <Button disabled={isMutating || !itemForm.market.trim() || !itemForm.symbol.trim()}>
                   添加标的
                 </Button>
               </form>
-            </section>
+            </Card>
           );
         })}
 
         {state.status === "ready" && watchlists.length === 0 ? (
-          <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-            暂无自选股列表。
-          </div>
+          <Card>
+            <CardContent className="p-5 text-sm text-muted-foreground">暂无自选股列表。</CardContent>
+          </Card>
         ) : null}
       </div>
     </section>

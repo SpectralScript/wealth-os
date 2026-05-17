@@ -340,7 +340,7 @@ export function FoundationDashboard() {
           </div>
 
           {market.status === "ready" ? (
-            <div className="mt-5 overflow-hidden rounded-lg border border-border">
+            <div className="mt-5">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/35">
