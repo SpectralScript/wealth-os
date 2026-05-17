@@ -5,14 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  createTradeReview,
   createDailyReview,
+  createTradeReview,
   fetchDailyReviews,
   fetchPerformanceDaily,
   fetchPortfolios,
+  fetchTrades,
   fetchTradeReviews,
   generateMonthlyReview,
 } from "@/lib/api-client";
+import type { TradeRead } from "@/types/order";
 import type { PortfolioRead } from "@/types/portfolio";
 import type { DailyReviewRead, PerformanceDailyRead, TradeReviewRead } from "@/types/review";
 
@@ -26,8 +28,6 @@ type LoadState =
   | { status: "loading"; error?: undefined }
   | { status: "ready"; error?: undefined }
   | { status: "error"; error: string };
-
-const today = "2026-05-17";
 
 const initialForm = {
   marketSummary: "",
@@ -45,6 +45,13 @@ const initialTradeForm = {
   lessons: "",
 };
 
+function formatLocalDate(value: Date) {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function formatPercent(value: string) {
   return `${(Number(value) * 100).toFixed(2)}%`;
 }
@@ -61,8 +68,12 @@ export function ReviewCenter({
   initialDailyReviews = [],
   initialPerformance = [],
 }: ReviewCenterProps) {
+  const currentDate = useMemo(() => new Date(), []);
+  const reviewDate = useMemo(() => formatLocalDate(currentDate), [currentDate]);
   const [portfolios, setPortfolios] = useState<PortfolioRead[]>([]);
+  const [selectedPortfolioId, setSelectedPortfolioId] = useState("");
   const [dailyReviews, setDailyReviews] = useState<DailyReviewRead[]>(initialDailyReviews);
+  const [trades, setTrades] = useState<TradeRead[]>([]);
   const [tradeReviews, setTradeReviews] = useState<TradeReviewRead[]>([]);
   const [performanceItems, setPerformanceItems] = useState<PerformanceDailyRead[]>(initialPerformance);
   const [form, setForm] = useState(initialForm);
@@ -71,8 +82,11 @@ export function ReviewCenter({
   const [actionError, setActionError] = useState<string | null>(null);
   const [monthlyMessage, setMonthlyMessage] = useState<string | null>(null);
 
-  const selectedPortfolioId = portfolios[0]?.id ?? dailyReviews[0]?.portfolio_id ?? "";
   const latestPerformance = performanceItems[0];
+  const filteredTrades = useMemo(
+    () => trades.filter((trade) => trade.portfolio_id === selectedPortfolioId),
+    [selectedPortfolioId, trades],
+  );
   const totalRealizedPnl = useMemo(
     () => performanceItems.reduce((total, item) => total + Number(item.realized_pnl), 0),
     [performanceItems],
@@ -88,25 +102,17 @@ export function ReviewCenter({
       }
       setState({ status: "loading" });
       try {
-        const nextPortfolios = await fetchPortfolios(accessToken);
-        const portfolioId = nextPortfolios[0]?.id;
-        const [nextReviews, nextPerformance, nextTradeReviews] = portfolioId
-          ? await Promise.all([
-              fetchDailyReviews(accessToken, { portfolioId, limit: 20 }),
-              fetchPerformanceDaily(accessToken, {
-                portfolioId,
-                attributionType: "total",
-                limit: 20,
-              }),
-              fetchTradeReviews(accessToken, { limit: 10 }),
-            ])
-          : [[], [], []];
+        const [nextPortfolios, nextTrades, nextTradeReviews] = await Promise.all([
+          fetchPortfolios(accessToken),
+          fetchTrades(accessToken, { limit: 20 }),
+          fetchTradeReviews(accessToken, { limit: 10 }),
+        ]);
         if (!mounted) {
           return;
         }
         setPortfolios(nextPortfolios);
-        setDailyReviews(nextReviews);
-        setPerformanceItems(nextPerformance);
+        setSelectedPortfolioId((current) => current || nextPortfolios[0]?.id || "");
+        setTrades(nextTrades);
         setTradeReviews(nextTradeReviews);
         setState({ status: "ready" });
       } catch (error: unknown) {
@@ -126,6 +132,51 @@ export function ReviewCenter({
     };
   }, [accessToken]);
 
+  useEffect(() => {
+    setTradeForm((current) => ({
+      ...current,
+      tradeId: "",
+    }));
+  }, [selectedPortfolioId]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadPortfolioReviews() {
+      if (!accessToken || !selectedPortfolioId) {
+        return;
+      }
+      try {
+        const [nextReviews, nextPerformance] = await Promise.all([
+          fetchDailyReviews(accessToken, { portfolioId: selectedPortfolioId, limit: 20 }),
+          fetchPerformanceDaily(accessToken, {
+            portfolioId: selectedPortfolioId,
+            attributionType: "total",
+            limit: 20,
+          }),
+        ]);
+        if (!mounted) {
+          return;
+        }
+        setDailyReviews(nextReviews);
+        setPerformanceItems(nextPerformance);
+      } catch (error: unknown) {
+        if (mounted) {
+          setState({
+            status: "error",
+            error: error instanceof Error ? error.message : "复盘中心加载失败。",
+          });
+        }
+      }
+    }
+
+    void loadPortfolioReviews();
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken, selectedPortfolioId]);
+
   async function handleSaveDailyReview() {
     if (!accessToken || !selectedPortfolioId) {
       return;
@@ -134,7 +185,7 @@ export function ReviewCenter({
     try {
       const review = await createDailyReview(accessToken, {
         portfolio_id: selectedPortfolioId,
-        review_date: today,
+        review_date: reviewDate,
         market_summary: form.marketSummary,
         discipline_score: form.disciplineScore ? Number(form.disciplineScore) : null,
         mood_score: form.moodScore ? Number(form.moodScore) : null,
@@ -158,7 +209,7 @@ export function ReviewCenter({
     try {
       const review = await createTradeReview(accessToken, {
         trade_id: tradeForm.tradeId.trim(),
-        review_date: today,
+        review_date: reviewDate,
         thesis: tradeForm.thesis || null,
         execution_notes: tradeForm.executionNotes || null,
         outcome: tradeForm.outcome,
@@ -183,8 +234,8 @@ export function ReviewCenter({
     try {
       await generateMonthlyReview(accessToken, {
         portfolio_id: selectedPortfolioId,
-        year: 2026,
-        month: 5,
+        year: currentDate.getFullYear(),
+        month: currentDate.getMonth() + 1,
       });
       setMonthlyMessage("月报已生成");
     } catch (error: unknown) {
@@ -216,6 +267,23 @@ export function ReviewCenter({
         <Card className="border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
           {monthlyMessage}
         </Card>
+      ) : null}
+
+      {portfolios.length > 0 ? (
+        <label className="block max-w-sm">
+          <span className="text-sm font-medium text-foreground">组合</span>
+          <select
+            className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+            onChange={(event) => setSelectedPortfolioId(event.target.value)}
+            value={selectedPortfolioId}
+          >
+            {portfolios.map((portfolio) => (
+              <option key={portfolio.id} value={portfolio.id}>
+                {portfolio.name}
+              </option>
+            ))}
+          </select>
+        </label>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -332,15 +400,22 @@ export function ReviewCenter({
         <h2 className="text-base font-semibold text-foreground">单笔复盘</h2>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <label>
-            <span className="text-sm font-medium text-foreground">成交 ID</span>
-            <input
+            <span className="text-sm font-medium text-foreground">选择成交</span>
+            <select
               className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
               onChange={(event) => setTradeForm((current) => ({
                 ...current,
                 tradeId: event.target.value,
               }))}
               value={tradeForm.tradeId}
-            />
+            >
+              <option value="">选择最近成交</option>
+              {filteredTrades.map((trade) => (
+                <option key={trade.id} value={trade.id}>
+                  {trade.market} {trade.symbol} / {trade.side} / {trade.quantity} @ {trade.price}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             <span className="text-sm font-medium text-foreground">交易结论</span>

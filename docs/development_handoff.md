@@ -35,7 +35,7 @@ docs/market_master_csv.md
 当前分支：
 
 ```text
-main
+codex/milestone-11-review-polish
 ```
 
 本地分支命名已统一为 `codex/...`：
@@ -52,6 +52,8 @@ codex/milestone-7-backtesting
 codex/milestone-8-portfolio-risk
 codex/milestone-9-orders-simulation
 codex/milestone-10-production-deploy
+codex/milestone-11-review-attribution
+codex/milestone-11-review-polish
 main
 ```
 
@@ -67,18 +69,18 @@ main
 最近提交：
 
 ```text
+2da698e 文档：记录 v0.12.0 本地标签
+b3d10b8 文档：记录 M11 合并和后续方向
 336c80e 合并：里程碑 11 复盘和收益归因
 b47cd68 文档：收口里程碑 11 复盘和收益归因
 519ce00 功能：补充单笔复盘入口
-2e151a8 功能：增加复盘和归因页面
-6db2f57 功能：开放复盘和归因 API
 ```
 
 当前工作区状态：
 
 ```text
 git status --short --branch
-## main...origin/main [ahead 本地提交数以 git status 为准]
+## codex/milestone-11-review-polish
 ?? .vscode/
 ```
 
@@ -899,9 +901,11 @@ git diff --check：通过
 新会话接续点：
 
 ```text
-当前应停在 main。
+当前应停在 codex/milestone-11-review-polish。
 先读本文件，再读 docs/implementation_plan.md。
 M11 复盘和收益归因已完成、已本地合并到 main，并已创建本地 v0.12.0 标签。
+M11 小整理分支：codex/milestone-11-review-polish。
+M11 小整理计划：docs/superpowers/plans/2026-05-17-milestone-11-review-polish.md。
 M10 已本地合并到 `main`：dafc9a8 合并：里程碑 10 生产部署。
 M11 已本地合并到 `main`：336c80e 合并：里程碑 11 复盘和收益归因。
 `v0.11.0` 本地标签已创建并指向包含 M10 合并状态与版本映射规则的最新本地提交；不要默认推送远端。
@@ -909,10 +913,48 @@ M11 已本地合并到 `main`：336c80e 合并：里程碑 11 复盘和收益归
 版本和里程碑对应关系已确认：M9 -> v0.10.0，M10 -> v0.11.0，M11 -> v0.12.0。
 当前推荐下一步：
 1. 由用户明确决定是否推送 main、v0.10.0、v0.11.0、v0.12.0。
-2. 从 main 新建 M11 小整理分支，处理复盘中心日期、组合选择和成交选择。
+2. M11 小整理已处理复盘中心动态日期、组合选择、成交选择和当前组合成交过滤；下一步可合并回 main。
 3. M12 前不接真实券商，不开放自动实盘；重点是实盘安全门、紧急停止和券商 adapter 合约。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main、v0.10.0、v0.11.0 或后续 v0.12.0；发布推送需要用户明确确认。
+```
+
+2026-05-17 M11 复盘中心小整理切片已运行：
+
+```bash
+npm run test --workspace web -- src/features/review/review-center.test.tsx
+npm run test --workspace web
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run build --workspace web
+npm run dev --workspace web -- --port 3000
+curl --noproxy '*' -I http://127.0.0.1:3000/reviews
+curl --noproxy '*' -I http://127.0.0.1:3000/performance
+```
+
+结果：
+
+```text
+按 TDD 先补失败测试，再实现动态日期、组合选择、成交选择和当前组合成交过滤。
+review-center.test.tsx：6 passed
+Web Vitest：60 passed
+Web lint：通过
+Web typecheck：通过
+Web build：通过，路由列表包含 /reviews 和 /performance
+本地 /reviews：HTTP 200
+本地 /performance：HTTP 200
+dev server 已停止，端口 3000 无监听进程
+```
+
+当前 M11 小整理已完成：
+
+```text
+开发分支：codex/milestone-11-review-polish
+计划文档：docs/superpowers/plans/2026-05-17-milestone-11-review-polish.md
+前端复盘中心：每日复盘和单笔复盘使用当前本地日期，月报使用当前本地年月。
+前端复盘中心：已增加组合选择器，切换组合后重新加载每日复盘和收益归因。
+前端复盘中心：单笔复盘从最近成交列表选择成交，不再手工输入成交 ID。
+前端复盘中心：最近成交下拉只展示当前组合成交，切换组合时清空旧成交选择。
 ```
 
 2026-05-17 M10 生产部署历史启动记录：
