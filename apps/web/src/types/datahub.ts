@@ -21,6 +21,83 @@ export type DataProviderWithHealthRead = {
   health: DataProviderHealthRead | null;
 };
 
+export type DataProviderCatalogFieldRead = {
+  key: string;
+  label: string;
+  field_type: string;
+  required: boolean;
+  secret: boolean;
+  default: unknown | null;
+  description: string | null;
+};
+
+export type DataProviderCatalogItemRead = {
+  code: string;
+  name: string;
+  provider_type: string;
+  region: string;
+  homepage: string | null;
+  auth_type: string;
+  description: string;
+  supported_datasets: string[];
+  config_schema: DataProviderCatalogFieldRead[];
+  notes: string | null;
+};
+
+export type DataDatasetCatalogItemRead = {
+  code: string;
+  name: string;
+  market: string | null;
+  category: string;
+  description: string;
+  recommended_providers: string[];
+};
+
+export type DataProviderCatalogRead = {
+  providers: DataProviderCatalogItemRead[];
+  datasets: DataDatasetCatalogItemRead[];
+};
+
+export type DataProviderConfigUpdate = {
+  name: string;
+  provider_type: string;
+  is_active: boolean;
+  config: Record<string, unknown>;
+};
+
+export type DataSourceSelectionRead = {
+  id: string;
+  dataset: string;
+  market: string | null;
+  provider_code: string;
+  provider_name: string;
+  priority: number;
+  is_enabled: boolean;
+  purpose: string;
+  config: Record<string, unknown>;
+  notes: string | null;
+  updated_at: string;
+};
+
+export type DataSourceSelectionUpsert = {
+  dataset: string;
+  market: string | null;
+  provider_code: string;
+  priority: number;
+  is_enabled: boolean;
+  purpose: string;
+  config: Record<string, unknown>;
+  notes: string | null;
+};
+
+export type DataSourceSelectionBulkUpdate = {
+  items: DataSourceSelectionUpsert[];
+};
+
+export type DataSourceSelectionBulkRead = {
+  items: DataSourceSelectionRead[];
+};
+
 export type DataJobRead = {
   id: string;
   job_code: string;

@@ -7,24 +7,42 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/session-context";
 
-const navItems = [
+const primaryNavItems = [
   { href: "/dashboard", label: "首页" },
   { href: "/markets", label: "市场" },
-  { href: "/instruments", label: "证券库" },
   { href: "/watchlists", label: "自选股" },
-  { href: "/news", label: "新闻" },
   { href: "/strategies", label: "策略" },
   { href: "/portfolio", label: "组合" },
   { href: "/orders", label: "订单" },
   { href: "/risk", label: "风险" },
-  { href: "/reviews", label: "复盘" },
-  { href: "/performance", label: "归因" },
-  { href: "/backtests", label: "回测" },
-  { href: "/data", label: "数据同步" },
-  { href: "/market-data", label: "行情维护" },
-  { href: "/brokers", label: "账户" },
-  { href: "/system", label: "系统" },
-  { href: "/settings/sessions", label: "会话" },
+];
+
+const secondaryNavGroups = [
+  {
+    label: "研究",
+    items: [
+      { href: "/news", label: "新闻" },
+      { href: "/backtests", label: "回测" },
+      { href: "/reviews", label: "复盘" },
+      { href: "/performance", label: "归因" },
+    ],
+  },
+  {
+    label: "数据",
+    items: [
+      { href: "/instruments", label: "证券库" },
+      { href: "/data", label: "数据同步" },
+      { href: "/market-data", label: "行情维护" },
+    ],
+  },
+  {
+    label: "管理",
+    items: [
+      { href: "/brokers", label: "账户" },
+      { href: "/system", label: "系统" },
+      { href: "/settings/sessions", label: "会话" },
+    ],
+  },
 ];
 
 type MainShellProps = {
@@ -45,7 +63,7 @@ export function MainShell({ children }: MainShellProps) {
   return (
     <div className="min-h-screen">
       <header className="border-b border-border bg-white/86 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-4 sm:px-6 lg:px-8 md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-4 sm:px-6 lg:px-8 xl:flex-row xl:items-center xl:justify-between">
           <Link className="flex items-center gap-3" href="/dashboard">
             <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-white">
               WQ
@@ -55,16 +73,41 @@ export function MainShell({ children }: MainShellProps) {
               <span className="block text-xs text-muted-foreground">个人投资工作台</span>
             </span>
           </Link>
-          <nav className="flex flex-wrap items-center gap-1" aria-label="主导航">
-            {navItems.map((item) => (
-              <Link
-                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                href={item.href}
-                key={item.href}
-              >
-                {item.label}
-              </Link>
-            ))}
+          <nav className="flex flex-wrap items-center gap-2" aria-label="主导航">
+            <div aria-label="一级导航" className="flex flex-wrap items-center gap-1">
+              {primaryNavItems.map((item) => (
+                <Link
+                  className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  href={item.href}
+                  key={item.href}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+            <div aria-label="二级导航" className="flex flex-wrap items-center gap-1">
+              {secondaryNavGroups.map((group) => (
+                <details className="group relative" key={group.label}>
+                  <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+                    {group.label}
+                    <span className="text-xs text-muted-foreground transition group-open:rotate-180" aria-hidden="true">
+                      ▾
+                    </span>
+                  </summary>
+                  <div className="z-20 mt-2 min-w-36 rounded-lg border border-border bg-white p-1 shadow-panel md:absolute md:left-0 md:top-full">
+                    {group.items.map((item) => (
+                      <Link
+                        className="block rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                        href={item.href}
+                        key={item.href}
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </details>
+              ))}
+            </div>
           </nav>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-muted-foreground">{user?.display_name ?? user?.email}</span>

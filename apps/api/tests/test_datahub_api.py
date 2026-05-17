@@ -152,6 +152,104 @@ def test_list_data_providers_includes_latest_health() -> None:
     assert payload[0]["health"]["details"]["quota_remaining"] == 1000
 
 
+def test_provider_catalog_includes_domestic_and_global_sources() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "data-provider-catalog@example.com")
+
+        response = client.get("/api/v1/data/provider-catalog", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    codes = {provider["code"] for provider in payload["providers"]}
+    assert {
+        "tushare",
+        "akshare",
+        "baostock",
+        "eastmoney",
+        "sina_finance",
+        "cninfo",
+        "yahoo_finance",
+        "alpha_vantage",
+        "eodhd",
+        "stooq",
+        "fred",
+    }.issubset(codes)
+    tushare = next(provider for provider in payload["providers"] if provider["code"] == "tushare")
+    assert "api_token_env" in {field["key"] for field in tushare["config_schema"]}
+    assert "cn_a_daily_bars" in tushare["supported_datasets"]
+    daily_bars = next(
+        dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
+    )
+    assert "A 股日 K 数据" == daily_bars["name"]
+
+
+def test_configure_provider_and_choose_multiple_sources_for_dataset() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-provider-config@example.com")
+
+        configure_response = client.put(
+            "/api/v1/data/providers/tushare/config",
+            headers=auth_headers(tokens),
+            json={
+                "name": "TuShare Pro",
+                "provider_type": "primary",
+                "is_active": True,
+                "config": {
+                    "api_token_env": "TUSHARE_TOKEN",
+                    "base_url": "https://api.tushare.pro",
+                    "timeout_seconds": 30,
+                    "markets": ["CN_A", "HK"],
+                },
+            },
+        )
+        selection_response = client.put(
+            "/api/v1/data/source-selections",
+            headers=auth_headers(tokens),
+            json={
+                "items": [
+                    {
+                        "dataset": "cn_a_daily_bars",
+                        "market": "CN_A",
+                        "provider_code": "tushare",
+                        "priority": 1,
+                        "is_enabled": True,
+                        "purpose": "primary",
+                    },
+                    {
+                        "dataset": "cn_a_daily_bars",
+                        "market": "CN_A",
+                        "provider_code": "akshare",
+                        "priority": 2,
+                        "is_enabled": True,
+                        "purpose": "fallback",
+                    },
+                ],
+            },
+        )
+        list_response = client.get(
+            "/api/v1/data/source-selections",
+            headers=auth_headers(tokens),
+            params={"dataset": "cn_a_daily_bars", "market": "CN_A"},
+        )
+
+        with session_local() as db:
+            provider = db.scalar(
+                select(DataProviderRecord).where(DataProviderRecord.code == "tushare")
+            )
+
+    assert configure_response.status_code == 200
+    assert configure_response.json()["config"]["api_token_env"] == "TUSHARE_TOKEN"
+    assert provider is not None
+    assert provider.config["timeout_seconds"] == 30
+    assert selection_response.status_code == 200
+    assert [item["provider_code"] for item in selection_response.json()["items"]] == [
+        "tushare",
+        "akshare",
+    ]
+    assert list_response.status_code == 200
+    assert [item["purpose"] for item in list_response.json()] == ["primary", "fallback"]
+
+
 def test_health_check_updates_provider_health() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "data-health@example.com")

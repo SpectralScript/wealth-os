@@ -30,6 +30,83 @@ class DataProviderWithHealthRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class DataProviderCatalogFieldRead(BaseModel):
+    key: str
+    label: str
+    field_type: str
+    required: bool = False
+    secret: bool = False
+    default: object | None = None
+    description: str | None = None
+
+
+class DataProviderCatalogItemRead(BaseModel):
+    code: str
+    name: str
+    provider_type: str
+    region: str
+    homepage: str | None = None
+    auth_type: str
+    description: str
+    supported_datasets: list[str]
+    config_schema: list[DataProviderCatalogFieldRead]
+    notes: str | None = None
+
+
+class DataDatasetCatalogItemRead(BaseModel):
+    code: str
+    name: str
+    market: str | None = None
+    category: str
+    description: str
+    recommended_providers: list[str]
+
+
+class DataProviderCatalogRead(BaseModel):
+    providers: list[DataProviderCatalogItemRead]
+    datasets: list[DataDatasetCatalogItemRead]
+
+
+class DataProviderConfigUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    provider_type: str | None = Field(default=None, min_length=1, max_length=40)
+    is_active: bool = True
+    config: dict[str, object] = Field(default_factory=dict)
+
+
+class DataSourceSelectionRead(BaseModel):
+    id: str
+    dataset: str
+    market: str | None
+    provider_code: str
+    provider_name: str
+    priority: int
+    is_enabled: bool
+    purpose: str
+    config: dict[str, object]
+    notes: str | None
+    updated_at: datetime
+
+
+class DataSourceSelectionUpsert(BaseModel):
+    dataset: str = Field(min_length=1, max_length=120)
+    market: str | None = Field(default=None, max_length=40)
+    provider_code: str = Field(min_length=1, max_length=80)
+    priority: int = Field(default=100, ge=1, le=999)
+    is_enabled: bool = True
+    purpose: str = Field(default="primary", min_length=1, max_length=40)
+    config: dict[str, object] = Field(default_factory=dict)
+    notes: str | None = None
+
+
+class DataSourceSelectionBulkUpdate(BaseModel):
+    items: list[DataSourceSelectionUpsert] = Field(min_length=1)
+
+
+class DataSourceSelectionBulkRead(BaseModel):
+    items: list[DataSourceSelectionRead]
+
+
 class DataJobRunRequest(BaseModel):
     job_code: str = Field(min_length=1, max_length=120)
     provider_code: str = Field(min_length=1, max_length=80)

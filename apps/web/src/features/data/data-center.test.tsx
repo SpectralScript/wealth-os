@@ -3,11 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   fetchAshareBootstrapStatus: vi.fn(),
+  fetchDataProviderCatalog: vi.fn(),
   fetchDataJobs: vi.fn(),
   fetchDataProviders: vi.fn(),
   fetchDataQualityIssues: vi.fn(),
+  fetchDataSourceSelections: vi.fn(),
   runAshareBootstrap: vi.fn(),
   runDataJob: vi.fn(),
+  saveDataProviderConfig: vi.fn(),
+  saveDataSourceSelections: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client", () => apiMocks);
@@ -168,13 +172,132 @@ const bootstrapStatus = {
   ],
 };
 
+const providerCatalog = {
+  providers: [
+    {
+      code: "tushare",
+      name: "TuShare Pro",
+      provider_type: "primary",
+      region: "CN",
+      homepage: "https://tushare.pro",
+      auth_type: "token",
+      description: "国内量化常用数据平台。",
+      supported_datasets: ["cn_a_daily_bars", "cn_a_instruments"],
+      config_schema: [
+        {
+          key: "api_token_env",
+          label: "Token 环境变量",
+          field_type: "env",
+          required: true,
+          secret: true,
+          default: "TUSHARE_TOKEN",
+          description: "保存环境变量名，不直接保存 token。",
+        },
+        {
+          key: "base_url",
+          label: "接口地址",
+          field_type: "url",
+          required: false,
+          secret: false,
+          default: "https://api.tushare.pro",
+          description: null,
+        },
+      ],
+      notes: null,
+    },
+    {
+      code: "akshare",
+      name: "AKShare",
+      provider_type: "public",
+      region: "CN",
+      homepage: "https://akshare.akfamily.xyz",
+      auth_type: "none",
+      description: "公开财经数据接口库。",
+      supported_datasets: ["cn_a_daily_bars", "cn_a_instruments"],
+      config_schema: [],
+      notes: "公开源接口可能随上游变化。",
+    },
+    {
+      code: "alpha_vantage",
+      name: "Alpha Vantage",
+      provider_type: "global",
+      region: "GLOBAL",
+      homepage: "https://www.alphavantage.co",
+      auth_type: "api_key",
+      description: "国际股票、外汇和宏观数据 API。",
+      supported_datasets: ["us_daily_bars", "global_fx_rates"],
+      config_schema: [
+        {
+          key: "api_key_env",
+          label: "API Key 环境变量",
+          field_type: "env",
+          required: true,
+          secret: true,
+          default: "ALPHA_VANTAGE_API_KEY",
+          description: null,
+        },
+      ],
+      notes: null,
+    },
+  ],
+  datasets: [
+    {
+      code: "cn_a_daily_bars",
+      name: "A 股日 K 数据",
+      market: "CN_A",
+      category: "行情",
+      description: "A 股日线行情。",
+      recommended_providers: ["tushare", "akshare"],
+    },
+    {
+      code: "us_daily_bars",
+      name: "美股日 K 数据",
+      market: "US",
+      category: "行情",
+      description: "美股日线行情。",
+      recommended_providers: ["alpha_vantage"],
+    },
+  ],
+};
+
+const sourceSelections = [
+  {
+    id: "selection-1",
+    dataset: "cn_a_daily_bars",
+    market: "CN_A",
+    provider_code: "tushare",
+    provider_name: "TuShare Pro",
+    priority: 1,
+    is_enabled: true,
+    purpose: "primary",
+    config: {},
+    notes: null,
+    updated_at: "2026-05-17T09:00:00Z",
+  },
+  {
+    id: "selection-2",
+    dataset: "cn_a_daily_bars",
+    market: "CN_A",
+    provider_code: "akshare",
+    provider_name: "AKShare",
+    priority: 2,
+    is_enabled: true,
+    purpose: "fallback",
+    config: {},
+    notes: null,
+    updated_at: "2026-05-17T09:00:00Z",
+  },
+];
+
 describe("行情同步", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     apiMocks.fetchAshareBootstrapStatus.mockResolvedValue(bootstrapStatus);
+    apiMocks.fetchDataProviderCatalog.mockResolvedValue(providerCatalog);
     apiMocks.fetchDataProviders.mockResolvedValue([healthyProvider]);
     apiMocks.fetchDataJobs.mockResolvedValue([job]);
     apiMocks.fetchDataQualityIssues.mockResolvedValue([qualityIssue]);
+    apiMocks.fetchDataSourceSelections.mockResolvedValue(sourceSelections);
     apiMocks.runAshareBootstrap.mockResolvedValue({
       ...bootstrapStatus,
       provider_health: healthyProvider.health,
@@ -189,6 +312,8 @@ describe("行情同步", () => {
       records_inserted: 1,
       records_updated: 1,
     });
+    apiMocks.saveDataProviderConfig.mockResolvedValue(healthyProvider);
+    apiMocks.saveDataSourceSelections.mockResolvedValue({ items: sourceSelections });
   });
 
   it("展示行情连接、同步记录和质量提醒", async () => {
@@ -196,6 +321,8 @@ describe("行情同步", () => {
 
     await waitFor(() => {
       expect(apiMocks.fetchDataProviders).toHaveBeenCalledWith("access-token");
+      expect(apiMocks.fetchDataProviderCatalog).toHaveBeenCalledWith("access-token");
+      expect(apiMocks.fetchDataSourceSelections).toHaveBeenCalledWith("access-token");
       expect(apiMocks.fetchAshareBootstrapStatus).toHaveBeenCalledWith("access-token");
       expect(apiMocks.fetchDataJobs).toHaveBeenCalledWith("access-token", { limit: 20 });
       expect(apiMocks.fetchDataQualityIssues).toHaveBeenCalledWith("access-token", {
@@ -205,10 +332,81 @@ describe("行情同步", () => {
     });
 
     expect(screen.getByRole("heading", { name: "行情同步" })).toBeTruthy();
-    expect(screen.getByText("TuShare Pro")).toBeTruthy();
+    expect(screen.getAllByText("TuShare Pro").length).toBeGreaterThan(0);
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     expect(screen.getByText("行情滞后")).toBeTruthy();
     expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
+  });
+
+  it("展示数据源配置目录、字段配置和当前多源选择", async () => {
+    render(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "数据源配置" })).toBeTruthy();
+    });
+
+    expect(screen.getAllByText("TuShare Pro").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("AKShare").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Alpha Vantage").length).toBeGreaterThan(0);
+    expect(screen.getByText("当前来源：TuShare Pro、AKShare")).toBeTruthy();
+    expect(screen.getByLabelText("TuShare Pro Token 环境变量")).toBeTruthy();
+  });
+
+  it("可以保存数据源字段配置和数据类型的多来源选择", async () => {
+    apiMocks.fetchDataSourceSelections.mockResolvedValue([sourceSelections[0]]);
+
+    render(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("TuShare Pro Token 环境变量")).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByLabelText("TuShare Pro Token 环境变量"), {
+      target: { value: "MY_TUSHARE_TOKEN" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存数据源配置" }));
+
+    await waitFor(() => {
+      expect(apiMocks.saveDataProviderConfig).toHaveBeenCalledWith("access-token", "tushare", {
+        name: "TuShare Pro",
+        provider_type: "primary",
+        is_active: true,
+        config: {
+          api_token_env: "MY_TUSHARE_TOKEN",
+          base_url: "https://api.tushare.pro",
+        },
+      });
+    });
+
+    fireEvent.click(screen.getByLabelText("AKShare"));
+    fireEvent.click(screen.getByRole("button", { name: "保存数据源选择" }));
+
+    await waitFor(() => {
+      expect(apiMocks.saveDataSourceSelections).toHaveBeenCalledWith("access-token", {
+        items: [
+          {
+            dataset: "cn_a_daily_bars",
+            market: "CN_A",
+            provider_code: "tushare",
+            priority: 1,
+            is_enabled: true,
+            purpose: "primary",
+            config: {},
+            notes: null,
+          },
+          {
+            dataset: "cn_a_daily_bars",
+            market: "CN_A",
+            provider_code: "akshare",
+            priority: 2,
+            is_enabled: true,
+            purpose: "fallback",
+            config: {},
+            notes: null,
+          },
+        ],
+      });
+    });
   });
 
   it("展示 A 股初次同步并可一键按顺序执行", async () => {

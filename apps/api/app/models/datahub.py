@@ -4,7 +4,18 @@ from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from sqlalchemy import JSON, BigInteger, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -39,6 +50,38 @@ class DataProviderHealth(Base):
     failure_reason: Mapped[str | None] = mapped_column(Text)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     details: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+
+class DataSourceSelection(Base):
+    __tablename__ = "data_source_selections"
+    __table_args__ = (
+        UniqueConstraint(
+            "dataset",
+            "market",
+            "provider_code",
+            name="uq_data_source_selection_identity",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    dataset: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    market: Mapped[str | None] = mapped_column(String(40), index=True)
+    provider_code: Mapped[str] = mapped_column(
+        ForeignKey("data_providers.code"),
+        index=True,
+        nullable=False,
+    )
+    priority: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    purpose: Mapped[str] = mapped_column(String(40), default="primary", nullable=False)
+    config: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

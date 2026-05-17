@@ -7,18 +7,24 @@ import { Input } from "@/components/ui/input";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import {
   fetchAshareBootstrapStatus,
+  fetchDataProviderCatalog,
   fetchDataJobs,
   fetchDataProviders,
   fetchDataQualityIssues,
+  fetchDataSourceSelections,
   runAshareBootstrap,
   runDataJob,
+  saveDataProviderConfig,
+  saveDataSourceSelections,
 } from "@/lib/api-client";
 import type {
   AshareBootstrapStatusRead,
   DataJobRead,
   DataJobRunRequest,
+  DataProviderCatalogRead,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
+  DataSourceSelectionRead,
 } from "@/types/datahub";
 
 type LoadState =
@@ -44,6 +50,8 @@ type BootstrapForm = {
   start: string;
   end: string;
 };
+
+type ProviderConfigForm = Record<string, string>;
 
 const defaultManualSyncForm: ManualSyncForm = {
   dataset: "cn_a_daily_bars",
@@ -98,6 +106,69 @@ function formatDateTime(value: string | null) {
 
 function datasetLabel(dataset: string) {
   return datasetOptions.find((option) => option.value === dataset)?.label ?? dataset;
+}
+
+function valueToInput(value: unknown) {
+  if (Array.isArray(value)) {
+    return value.join(",");
+  }
+  if (value === null || value === undefined) {
+    return "";
+  }
+  return String(value);
+}
+
+function inputToConfigValue(value: string, fieldType: string) {
+  if (fieldType === "number") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : value;
+  }
+  if (fieldType === "string_list") {
+    return parseSymbolList(value);
+  }
+  return value;
+}
+
+function buildProviderConfigForm(
+  catalog: DataProviderCatalogRead | null,
+  providers: DataProviderWithHealthRead[],
+  providerCode: string,
+): ProviderConfigForm {
+  const catalogProvider = catalog?.providers.find((provider) => provider.code === providerCode);
+  const providerRecord = providers.find((provider) => provider.code === providerCode);
+  if (!catalogProvider) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    catalogProvider.config_schema.map((field) => [
+      field.key,
+      valueToInput(providerRecord?.config[field.key] ?? field.default),
+    ]),
+  );
+}
+
+function selectedCodesForDataset(
+  catalog: DataProviderCatalogRead | null,
+  selections: DataSourceSelectionRead[],
+  datasetCode: string,
+) {
+  const dataset = catalog?.datasets.find((item) => item.code === datasetCode);
+  const selectedCodes = selections
+    .filter(
+      (selection) =>
+        selection.dataset === datasetCode &&
+        (dataset?.market === null || selection.market === dataset?.market) &&
+        selection.is_enabled,
+    )
+    .sort((left, right) => left.priority - right.priority)
+    .map((selection) => selection.provider_code);
+
+  if (selectedCodes.length > 0) {
+    return selectedCodes;
+  }
+
+  return dataset?.recommended_providers.slice(0, 1) ?? [];
 }
 
 function jobStatusText(status: string) {
@@ -216,13 +287,16 @@ function canRunBootstrap(form: BootstrapForm, bootstrap: AshareBootstrapStatusRe
 }
 
 async function fetchDataCenterSnapshot(accessToken: string) {
-  const [providers, jobs, qualityIssues, bootstrap] = await Promise.all([
-    fetchDataProviders(accessToken),
-    fetchDataJobs(accessToken, { limit: 20 }),
-    fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
-    fetchAshareBootstrapStatus(accessToken),
-  ]);
-  return { providers, jobs, qualityIssues, bootstrap };
+  const [providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections] =
+    await Promise.all([
+      fetchDataProviders(accessToken),
+      fetchDataJobs(accessToken, { limit: 20 }),
+      fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
+      fetchAshareBootstrapStatus(accessToken),
+      fetchDataProviderCatalog(accessToken),
+      fetchDataSourceSelections(accessToken),
+    ]);
+  return { providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections };
 }
 
 function ProviderCard({ provider }: { provider: DataProviderWithHealthRead }) {
@@ -293,6 +367,183 @@ function IssueCard({ issue }: { issue: DataQualityIssueRead }) {
         {issueStatusText(issue.status)} · 发现时间 {formatDateTime(issue.created_at)}
       </p>
     </article>
+  );
+}
+
+function DataSourceConfigPanel({
+  catalog,
+  providers,
+  selections,
+  selectedProviderCode,
+  selectedDatasetCode,
+  providerConfigForm,
+  selectedProviderCodes,
+  isSavingProvider,
+  isSavingSelection,
+  onProviderChange,
+  onDatasetChange,
+  onProviderConfigChange,
+  onToggleSelection,
+  onSaveProvider,
+  onSaveSelection,
+}: {
+  catalog: DataProviderCatalogRead | null;
+  providers: DataProviderWithHealthRead[];
+  selections: DataSourceSelectionRead[];
+  selectedProviderCode: string;
+  selectedDatasetCode: string;
+  providerConfigForm: ProviderConfigForm;
+  selectedProviderCodes: string[];
+  isSavingProvider: boolean;
+  isSavingSelection: boolean;
+  onProviderChange: (code: string) => void;
+  onDatasetChange: (code: string) => void;
+  onProviderConfigChange: (key: string, value: string) => void;
+  onToggleSelection: (code: string, checked: boolean) => void;
+  onSaveProvider: (event: FormEvent<HTMLFormElement>) => void;
+  onSaveSelection: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  if (!catalog) {
+    return null;
+  }
+
+  const selectedProvider =
+    catalog.providers.find((provider) => provider.code === selectedProviderCode) ??
+    catalog.providers[0];
+  const selectedDataset =
+    catalog.datasets.find((dataset) => dataset.code === selectedDatasetCode) ??
+    catalog.datasets[0];
+  const selectedProviderRecord = providers.find((provider) => provider.code === selectedProvider.code);
+  const availableProviders = catalog.providers.filter((provider) =>
+    provider.supported_datasets.includes(selectedDataset.code),
+  );
+  const currentSelections = selections
+    .filter(
+      (selection) =>
+        selection.dataset === selectedDataset.code &&
+        (selectedDataset.market === null || selection.market === selectedDataset.market) &&
+        selection.is_enabled,
+    )
+    .sort((left, right) => left.priority - right.priority);
+  const currentSourceText =
+    currentSelections.length > 0
+      ? currentSelections.map((selection) => selection.provider_name).join("、")
+      : "尚未选择";
+
+  return (
+    <section className="space-y-5 rounded-lg border border-border bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">数据源配置</h2>
+          <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
+            配置数据源连接字段，并为不同数据类型选择一个或多个来源，支持主用、备用和交叉校验。
+          </p>
+        </div>
+        <StatusPill tone="neutral">{catalog.providers.length} 个候选源</StatusPill>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {catalog.providers.map((provider) => (
+          <article className="rounded-md border border-border bg-surface p-3" key={provider.code}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-foreground">{provider.name}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {provider.region} · {provider.auth_type}
+                </p>
+              </div>
+              <StatusPill tone={provider.auth_type === "none" ? "neutral" : "degraded"}>
+                {provider.auth_type === "none" ? "公开源" : "需配置"}
+              </StatusPill>
+            </div>
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">{provider.description}</p>
+          </article>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+        <form className="space-y-3 rounded-lg border border-border p-4" onSubmit={(event) => void onSaveProvider(event)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+              配置数据源
+              <select
+                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
+                onChange={(event) => onProviderChange(event.target.value)}
+                value={selectedProvider.code}
+              >
+                {catalog.providers.map((provider) => (
+                  <option key={provider.code} value={provider.code}>
+                    {provider.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="rounded-md border border-border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
+              <p>状态：{selectedProviderRecord?.is_active ? "已启用" : "未注册或停用"}</p>
+              <p>类型：{selectedProvider.provider_type}</p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {selectedProvider.config_schema.map((field) => (
+              <label className="flex flex-col gap-2 text-sm font-medium text-foreground" key={field.key}>
+                {selectedProvider.name} {field.label}
+                <Input
+                  onChange={(event) => onProviderConfigChange(field.key, event.target.value)}
+                  placeholder={valueToInput(field.default)}
+                  value={providerConfigForm[field.key] ?? ""}
+                />
+              </label>
+            ))}
+          </div>
+          {selectedProvider.notes ? (
+            <p className="text-xs leading-5 text-muted-foreground">{selectedProvider.notes}</p>
+          ) : null}
+          <Button disabled={isSavingProvider} type="submit">
+            {isSavingProvider ? "保存中..." : "保存数据源配置"}
+          </Button>
+        </form>
+
+        <form className="space-y-3 rounded-lg border border-border p-4" onSubmit={(event) => void onSaveSelection(event)}>
+          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            数据类型
+            <select
+              className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
+              onChange={(event) => onDatasetChange(event.target.value)}
+              value={selectedDataset.code}
+            >
+              {catalog.datasets.map((dataset) => (
+                <option key={dataset.code} value={dataset.code}>
+                  {dataset.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
+            当前来源：{currentSourceText}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {availableProviders.map((provider) => (
+              <label
+                className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground"
+                key={provider.code}
+              >
+                <input
+                  checked={selectedProviderCodes.includes(provider.code)}
+                  className="size-4"
+                  onChange={(event) => onToggleSelection(provider.code, event.target.checked)}
+                  type="checkbox"
+                />
+                {provider.name}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs leading-5 text-muted-foreground">{selectedDataset.description}</p>
+          <Button disabled={isSavingSelection || selectedProviderCodes.length === 0} type="submit">
+            {isSavingSelection ? "保存中..." : "保存数据源选择"}
+          </Button>
+        </form>
+      </div>
+    </section>
   );
 }
 
@@ -393,6 +644,14 @@ export function DataCenter({ accessToken }: DataCenterProps) {
   const [jobs, setJobs] = useState<DataJobRead[]>([]);
   const [qualityIssues, setQualityIssues] = useState<DataQualityIssueRead[]>([]);
   const [bootstrap, setBootstrap] = useState<AshareBootstrapStatusRead | null>(null);
+  const [providerCatalog, setProviderCatalog] = useState<DataProviderCatalogRead | null>(null);
+  const [sourceSelections, setSourceSelections] = useState<DataSourceSelectionRead[]>([]);
+  const [selectedProviderCode, setSelectedProviderCode] = useState("tushare");
+  const [selectedDatasetCode, setSelectedDatasetCode] = useState("cn_a_daily_bars");
+  const [providerConfigForm, setProviderConfigForm] = useState<ProviderConfigForm>({});
+  const [selectedProviderCodes, setSelectedProviderCodes] = useState<string[]>([]);
+  const [isSavingProvider, setIsSavingProvider] = useState(false);
+  const [isSavingSelection, setIsSavingSelection] = useState(false);
   const [bootstrapForm, setBootstrapForm] = useState<BootstrapForm>(defaultBootstrapForm);
   const [isRunningBootstrap, setIsRunningBootstrap] = useState(false);
   const [manualSyncForm, setManualSyncForm] = useState<ManualSyncForm>(defaultManualSyncForm);
@@ -420,12 +679,24 @@ export function DataCenter({ accessToken }: DataCenterProps) {
         setJobs(snapshot.jobs);
         setQualityIssues(snapshot.qualityIssues);
         setBootstrap(snapshot.bootstrap);
+        setProviderCatalog(snapshot.providerCatalog);
+        setSourceSelections(snapshot.sourceSelections);
+        const nextProviderCode = snapshot.providerCatalog.providers[0]?.code ?? "tushare";
+        const nextDatasetCode = snapshot.providerCatalog.datasets[0]?.code ?? "cn_a_daily_bars";
+        setSelectedProviderCode(nextProviderCode);
+        setSelectedDatasetCode(nextDatasetCode);
+        setProviderConfigForm(
+          buildProviderConfigForm(snapshot.providerCatalog, snapshot.providers, nextProviderCode),
+        );
+        setSelectedProviderCodes(
+          selectedCodesForDataset(snapshot.providerCatalog, snapshot.sourceSelections, nextDatasetCode),
+        );
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
           setState({
             status: "error",
-        error: error instanceof Error ? error.message : "行情数据加载失败。",
+            error: error instanceof Error ? error.message : "行情数据加载失败。",
           });
         }
       }
@@ -437,6 +708,111 @@ export function DataCenter({ accessToken }: DataCenterProps) {
       mounted = false;
     };
   }, [accessToken]);
+
+  function handleProviderChange(code: string) {
+    setSelectedProviderCode(code);
+    setProviderConfigForm(buildProviderConfigForm(providerCatalog, providers, code));
+  }
+
+  function handleDatasetChange(code: string) {
+    setSelectedDatasetCode(code);
+    setSelectedProviderCodes(selectedCodesForDataset(providerCatalog, sourceSelections, code));
+  }
+
+  function handleToggleSelection(code: string, checked: boolean) {
+    setSelectedProviderCodes((current) => {
+      if (checked) {
+        return current.includes(code) ? current : [...current, code];
+      }
+      return current.filter((providerCode) => providerCode !== code);
+    });
+  }
+
+  async function handleSaveProviderConfig(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accessToken || !providerCatalog) {
+      return;
+    }
+
+    const catalogProvider = providerCatalog.providers.find(
+      (provider) => provider.code === selectedProviderCode,
+    );
+    if (!catalogProvider) {
+      return;
+    }
+
+    setIsSavingProvider(true);
+    setRunError(null);
+    setRunMessage(null);
+    try {
+      const config = Object.fromEntries(
+        catalogProvider.config_schema.map((field) => [
+          field.key,
+          inputToConfigValue(providerConfigForm[field.key] ?? "", field.field_type),
+        ]),
+      );
+      const provider = await saveDataProviderConfig(accessToken, catalogProvider.code, {
+        name: catalogProvider.name,
+        provider_type: catalogProvider.provider_type,
+        is_active: true,
+        config,
+      });
+      setProviders((current) => {
+        const others = current.filter((item) => item.code !== provider.code);
+        return [...others, provider].sort((left, right) => left.code.localeCompare(right.code));
+      });
+      setRunMessage(`${provider.name} 配置已保存。`);
+    } catch (error: unknown) {
+      setRunError(error instanceof Error ? error.message : "数据源配置保存失败。");
+    } finally {
+      setIsSavingProvider(false);
+    }
+  }
+
+  async function handleSaveSourceSelection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accessToken || !providerCatalog) {
+      return;
+    }
+
+    const selectedDataset = providerCatalog.datasets.find(
+      (dataset) => dataset.code === selectedDatasetCode,
+    );
+    if (!selectedDataset) {
+      return;
+    }
+
+    setIsSavingSelection(true);
+    setRunError(null);
+    setRunMessage(null);
+    try {
+      const result = await saveDataSourceSelections(accessToken, {
+        items: selectedProviderCodes.map((providerCode, index) => ({
+          dataset: selectedDataset.code,
+          market: selectedDataset.market,
+          provider_code: providerCode,
+          priority: index + 1,
+          is_enabled: true,
+          purpose: index === 0 ? "primary" : "fallback",
+          config: {},
+          notes: null,
+        })),
+      });
+      setSourceSelections((current) => {
+        const unrelated = current.filter(
+          (selection) =>
+            selection.dataset !== selectedDataset.code ||
+            (selectedDataset.market !== null && selection.market !== selectedDataset.market),
+        );
+        return [...unrelated, ...result.items];
+      });
+      setRunMessage(`${selectedDataset.name} 数据源选择已保存。`);
+    } catch (error: unknown) {
+      setRunError(error instanceof Error ? error.message : "数据源选择保存失败。");
+    } finally {
+      setIsSavingSelection(false);
+    }
+  }
 
   async function handleRunDataJob(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -529,6 +905,26 @@ export function DataCenter({ accessToken }: DataCenterProps) {
         isRunning={isRunningBootstrap}
         onChange={(patch) => setBootstrapForm((current) => ({ ...current, ...patch }))}
         onRun={handleRunBootstrap}
+      />
+
+      <DataSourceConfigPanel
+        catalog={providerCatalog}
+        providers={providers}
+        providerConfigForm={providerConfigForm}
+        selectedDatasetCode={selectedDatasetCode}
+        selectedProviderCode={selectedProviderCode}
+        selectedProviderCodes={selectedProviderCodes}
+        selections={sourceSelections}
+        isSavingProvider={isSavingProvider}
+        isSavingSelection={isSavingSelection}
+        onDatasetChange={handleDatasetChange}
+        onProviderChange={handleProviderChange}
+        onProviderConfigChange={(key, value) =>
+          setProviderConfigForm((current) => ({ ...current, [key]: value }))
+        }
+        onSaveProvider={handleSaveProviderConfig}
+        onSaveSelection={handleSaveSourceSelection}
+        onToggleSelection={handleToggleSelection}
       />
 
       <form

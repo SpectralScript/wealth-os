@@ -27,8 +27,13 @@ import type {
   AshareBootstrapStatusRead,
   DataJobRead,
   DataJobRunRequest,
+  DataProviderCatalogRead,
+  DataProviderConfigUpdate,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
+  DataSourceSelectionBulkRead,
+  DataSourceSelectionBulkUpdate,
+  DataSourceSelectionRead,
 } from "@/types/datahub";
 import type {
   InstrumentListResponse,
@@ -153,6 +158,27 @@ async function postJson<TResponse, TBody>(
 ): Promise<TResponse> {
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json() as Promise<TResponse>;
+}
+
+async function putJson<TResponse, TBody>(
+  path: string,
+  body: TBody,
+  accessToken?: string,
+): Promise<TResponse> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    method: "PUT",
     headers: {
       "Content-Type": "application/json",
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -422,6 +448,53 @@ export function fetchDataProviders(
   const query = params.toString();
   return getJson<DataProviderWithHealthRead[]>(
     `/api/v1/data/providers${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchDataProviderCatalog(
+  accessToken: string | null | undefined,
+): Promise<DataProviderCatalogRead> {
+  return getJson<DataProviderCatalogRead>("/api/v1/data/provider-catalog", accessToken);
+}
+
+export function saveDataProviderConfig(
+  accessToken: string,
+  code: string,
+  payload: DataProviderConfigUpdate,
+): Promise<DataProviderWithHealthRead> {
+  return putJson<DataProviderWithHealthRead, DataProviderConfigUpdate>(
+    `/api/v1/data/providers/${code}/config`,
+    payload,
+    accessToken,
+  );
+}
+
+export function fetchDataSourceSelections(
+  accessToken: string | null | undefined,
+  filters?: { dataset?: string; market?: string },
+): Promise<DataSourceSelectionRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.dataset) {
+    params.set("dataset", filters.dataset);
+  }
+  if (filters?.market) {
+    params.set("market", filters.market);
+  }
+  const query = params.toString();
+  return getJson<DataSourceSelectionRead[]>(
+    `/api/v1/data/source-selections${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function saveDataSourceSelections(
+  accessToken: string,
+  payload: DataSourceSelectionBulkUpdate,
+): Promise<DataSourceSelectionBulkRead> {
+  return putJson<DataSourceSelectionBulkRead, DataSourceSelectionBulkUpdate>(
+    "/api/v1/data/source-selections",
+    payload,
     accessToken,
   );
 }

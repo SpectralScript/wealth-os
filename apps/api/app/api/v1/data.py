@@ -29,6 +29,7 @@ from app.models import (
     DataProviderHealth,
     DataProviderRecord,
     DataQualityIssue,
+    DataSourceSelection,
     User,
 )
 from app.schemas.datahub import (
@@ -36,12 +37,20 @@ from app.schemas.datahub import (
     AshareBootstrapRunRequest,
     AshareBootstrapStatusRead,
     AshareBootstrapStepRead,
+    DataDatasetCatalogItemRead,
     DataJobRead,
     DataJobRunRequest,
     DataLineageEventRead,
+    DataProviderCatalogFieldRead,
+    DataProviderCatalogItemRead,
+    DataProviderCatalogRead,
+    DataProviderConfigUpdate,
     DataProviderHealthRead,
     DataProviderWithHealthRead,
     DataQualityIssueRead,
+    DataSourceSelectionBulkRead,
+    DataSourceSelectionBulkUpdate,
+    DataSourceSelectionRead,
 )
 
 router = APIRouter(prefix="/data", tags=["data"])
@@ -65,6 +74,361 @@ BOOTSTRAP_STEPS = [
     ("cn_a_adj_factors", "A 股复权因子", "cn_a_adj_factors"),
     ("cn_a_finance_basic", "A 股基础财务", "cn_a_finance_basic"),
 ]
+
+DATASET_CATALOG = [
+    DataDatasetCatalogItemRead(
+        code="cn_a_instruments",
+        name="A 股证券信息",
+        market="CN_A",
+        category="基础资料",
+        description="A 股股票、上市状态、交易所和交易单位等主数据。",
+        recommended_providers=["tushare", "akshare", "baostock"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="cn_a_trade_calendar",
+        name="A 股交易日历",
+        market="CN_A",
+        category="基础资料",
+        description="沪深北交易日、休市日和前后交易日信息。",
+        recommended_providers=["tushare", "akshare"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="cn_a_daily_bars",
+        name="A 股日 K 数据",
+        market="CN_A",
+        category="行情",
+        description="A 股前复权/不复权日线行情，用于中低频策略和复盘。",
+        recommended_providers=["tushare", "akshare", "baostock", "eastmoney", "sina_finance"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="cn_a_adj_factors",
+        name="A 股复权因子",
+        market="CN_A",
+        category="行情",
+        description="A 股复权因子和价格校正数据。",
+        recommended_providers=["tushare", "akshare"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="cn_a_finance_basic",
+        name="A 股基础财务",
+        market="CN_A",
+        category="财务",
+        description="每股收益、净资产收益率、利润率和资产负债率等基础财务指标。",
+        recommended_providers=["tushare", "akshare"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="cn_fund_nav",
+        name="国内基金净值",
+        market="CN",
+        category="基金",
+        description="公募基金净值、份额和基础信息。",
+        recommended_providers=["akshare", "eastmoney", "tushare"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="cn_bond_rates",
+        name="国内利率与债券",
+        market="CN",
+        category="利率",
+        description="国债收益率、Shibor、LPR 和债券行情。",
+        recommended_providers=["tushare", "akshare"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="hk_daily_bars",
+        name="港股日 K 数据",
+        market="HK",
+        category="行情",
+        description="港股股票和指数日线行情。",
+        recommended_providers=["tushare", "akshare", "yahoo_finance", "eodhd"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="us_daily_bars",
+        name="美股日 K 数据",
+        market="US",
+        category="行情",
+        description="美股股票、ETF 和指数日线行情。",
+        recommended_providers=["yahoo_finance", "alpha_vantage", "eodhd", "stooq", "polygon"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="global_fx_rates",
+        name="外汇行情",
+        market=None,
+        category="外汇",
+        description="主要汇率和跨市场折算数据。",
+        recommended_providers=["alpha_vantage", "eodhd", "stooq", "yahoo_finance"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="global_macro",
+        name="国际宏观",
+        market=None,
+        category="宏观",
+        description="海外利率、通胀、就业和经济指标。",
+        recommended_providers=["fred", "alpha_vantage", "tushare"],
+    ),
+    DataDatasetCatalogItemRead(
+        code="announcements",
+        name="公告与披露",
+        market=None,
+        category="资讯",
+        description="上市公司公告、定期报告和监管披露。",
+        recommended_providers=["cninfo", "eastmoney", "tushare", "eodhd"],
+    ),
+]
+
+
+def config_field(
+    key: str,
+    label: str,
+    field_type: str,
+    *,
+    required: bool = False,
+    secret: bool = False,
+    default: object | None = None,
+    description: str | None = None,
+) -> DataProviderCatalogFieldRead:
+    return DataProviderCatalogFieldRead(
+        key=key,
+        label=label,
+        field_type=field_type,
+        required=required,
+        secret=secret,
+        default=default,
+        description=description,
+    )
+
+
+PROVIDER_CATALOG = [
+    DataProviderCatalogItemRead(
+        code="tushare",
+        name="TuShare Pro",
+        provider_type="primary",
+        region="CN",
+        homepage="https://tushare.pro",
+        auth_type="token",
+        description="国内量化常用数据平台，覆盖 A 股、港股、美股、基金、期货、债券和宏观数据。",
+        supported_datasets=[
+            "cn_a_instruments",
+            "cn_a_trade_calendar",
+            "cn_a_daily_bars",
+            "cn_a_adj_factors",
+            "cn_a_finance_basic",
+            "cn_fund_nav",
+            "cn_bond_rates",
+            "hk_daily_bars",
+            "global_macro",
+            "announcements",
+        ],
+        config_schema=[
+            config_field(
+                "api_token_env",
+                "Token 环境变量",
+                "env",
+                required=True,
+                secret=True,
+                default="TUSHARE_TOKEN",
+            ),
+            config_field("base_url", "接口地址", "url", default="https://api.tushare.pro"),
+            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
+            config_field("markets", "启用市场", "string_list", default=["CN_A"]),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="akshare",
+        name="AKShare",
+        provider_type="public",
+        region="CN",
+        homepage="https://akshare.akfamily.xyz",
+        auth_type="none",
+        description="开源财经数据接口库，整合公开数据源，适合作为国内数据补充与交叉校验来源。",
+        supported_datasets=[
+            "cn_a_instruments",
+            "cn_a_trade_calendar",
+            "cn_a_daily_bars",
+            "cn_a_adj_factors",
+            "cn_a_finance_basic",
+            "cn_fund_nav",
+            "cn_bond_rates",
+            "hk_daily_bars",
+        ],
+        config_schema=[
+            config_field("python_package", "Python 包名", "text", default="akshare"),
+            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
+            config_field("rate_limit_per_minute", "每分钟请求上限", "number", default=60),
+        ],
+        notes="公开源接口可能随上游网页变化，建议作为补充或备用源。",
+    ),
+    DataProviderCatalogItemRead(
+        code="baostock",
+        name="BaoStock",
+        provider_type="public",
+        region="CN",
+        homepage="http://baostock.com",
+        auth_type="none",
+        description="A 股历史行情、指数、财务和复权数据源，适合本地研究和交叉校验。",
+        supported_datasets=["cn_a_instruments", "cn_a_daily_bars"],
+        config_schema=[
+            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
+            config_field("adjust_flag", "复权方式", "text", default="前复权"),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="eastmoney",
+        name="东方财富",
+        provider_type="public",
+        region="CN",
+        homepage="https://www.eastmoney.com",
+        auth_type="none",
+        description="国内主流行情、基金、公告和板块数据来源，适合实时观察和补充校验。",
+        supported_datasets=["cn_a_daily_bars", "cn_fund_nav", "announcements"],
+        config_schema=[
+            config_field("base_url", "接口地址", "url", default="https://push2.eastmoney.com"),
+            config_field("timeout_seconds", "请求超时秒数", "number", default=20),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="sina_finance",
+        name="新浪财经",
+        provider_type="public",
+        region="CN",
+        homepage="https://finance.sina.com.cn",
+        auth_type="none",
+        description="公开行情和分钟数据来源，适合首页公开市场概览和轻量实时观察。",
+        supported_datasets=["cn_a_daily_bars", "global_fx_rates"],
+        config_schema=[
+            config_field("referer", "Referer", "url", default="https://finance.sina.com.cn"),
+            config_field("timeout_seconds", "请求超时秒数", "number", default=15),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="cninfo",
+        name="巨潮资讯",
+        provider_type="announcement",
+        region="CN",
+        homepage="https://www.cninfo.com.cn",
+        auth_type="none",
+        description="A 股公告、定期报告和监管披露来源。",
+        supported_datasets=["announcements"],
+        config_schema=[
+            config_field("base_url", "接口地址", "url", default="https://www.cninfo.com.cn"),
+            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="yahoo_finance",
+        name="Yahoo Finance",
+        provider_type="global",
+        region="GLOBAL",
+        homepage="https://finance.yahoo.com",
+        auth_type="none",
+        description="国际股票、ETF、指数、外汇和加密行情的常见研究数据源。",
+        supported_datasets=["hk_daily_bars", "us_daily_bars", "global_fx_rates"],
+        config_schema=[
+            config_field("base_url", "接口地址", "url", default="https://query1.finance.yahoo.com"),
+            config_field("timeout_seconds", "请求超时秒数", "number", default=20),
+        ],
+        notes="非正式稳定 API，生产使用需注意限流和服务条款。",
+    ),
+    DataProviderCatalogItemRead(
+        code="alpha_vantage",
+        name="Alpha Vantage",
+        provider_type="global",
+        region="GLOBAL",
+        homepage="https://www.alphavantage.co",
+        auth_type="api_key",
+        description="国际股票、指数、外汇、商品、宏观和技术指标 API。",
+        supported_datasets=["us_daily_bars", "global_fx_rates", "global_macro"],
+        config_schema=[
+            config_field(
+                "api_key_env",
+                "API Key 环境变量",
+                "env",
+                required=True,
+                secret=True,
+                default="ALPHA_VANTAGE_API_KEY",
+            ),
+            config_field("base_url", "接口地址", "url", default="https://www.alphavantage.co/query"),
+            config_field("rate_limit_per_minute", "每分钟请求上限", "number", default=5),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="eodhd",
+        name="EODHD",
+        provider_type="global",
+        region="GLOBAL",
+        homepage="https://eodhd.com",
+        auth_type="api_key",
+        description="覆盖全球交易所的历史、实时、基本面、外汇、加密和新闻数据 API。",
+        supported_datasets=["hk_daily_bars", "us_daily_bars", "global_fx_rates", "announcements"],
+        config_schema=[
+            config_field(
+                "api_key_env",
+                "API Key 环境变量",
+                "env",
+                required=True,
+                secret=True,
+                default="EODHD_API_KEY",
+            ),
+            config_field("base_url", "接口地址", "url", default="https://eodhd.com/api"),
+            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="stooq",
+        name="Stooq",
+        provider_type="global",
+        region="GLOBAL",
+        homepage="https://stooq.com",
+        auth_type="none",
+        description="国际股票、指数、外汇和宏观 CSV 数据源，适合作为轻量备用源。",
+        supported_datasets=["us_daily_bars", "global_fx_rates"],
+        config_schema=[
+            config_field("base_url", "接口地址", "url", default="https://stooq.com/q/d/l/"),
+            config_field("timeout_seconds", "请求超时秒数", "number", default=20),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="fred",
+        name="FRED",
+        provider_type="macro",
+        region="US",
+        homepage="https://fred.stlouisfed.org",
+        auth_type="api_key",
+        description="美联储经济数据库，适合利率、通胀、就业和宏观序列。",
+        supported_datasets=["global_macro"],
+        config_schema=[
+            config_field(
+                "api_key_env",
+                "API Key 环境变量",
+                "env",
+                secret=True,
+                default="FRED_API_KEY",
+            ),
+            config_field("base_url", "接口地址", "url", default="https://api.stlouisfed.org/fred"),
+        ],
+    ),
+    DataProviderCatalogItemRead(
+        code="polygon",
+        name="Polygon.io",
+        provider_type="global",
+        region="US",
+        homepage="https://polygon.io",
+        auth_type="api_key",
+        description="美股、期权、外汇和加密行情 API，适合需要更高实时性的数据链路。",
+        supported_datasets=["us_daily_bars"],
+        config_schema=[
+            config_field(
+                "api_key_env",
+                "API Key 环境变量",
+                "env",
+                required=True,
+                secret=True,
+                default="POLYGON_API_KEY",
+            ),
+            config_field("base_url", "接口地址", "url", default="https://api.polygon.io"),
+        ],
+    ),
+]
+
+PROVIDER_CATALOG_BY_CODE = {provider.code: provider for provider in PROVIDER_CATALOG}
 
 
 def get_tushare_runtime_config() -> TushareRuntimeConfig:
@@ -153,6 +517,72 @@ def upsert_tushare_health(
     return health
 
 
+def default_config_from_catalog(code: str) -> dict[str, object]:
+    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
+    if catalog_item is None:
+        return {}
+    return {
+        field.key: field.default
+        for field in catalog_item.config_schema
+        if field.default is not None
+    }
+
+
+def get_provider_display_defaults(code: str) -> tuple[str, str]:
+    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
+    if catalog_item is None:
+        return code, "custom"
+    return catalog_item.name, catalog_item.provider_type
+
+
+def ensure_provider_record_from_catalog(db: Session, code: str) -> DataProviderRecord:
+    provider = db.scalar(select(DataProviderRecord).where(DataProviderRecord.code == code))
+    if provider is not None:
+        return provider
+
+    name, provider_type = get_provider_display_defaults(code)
+    provider = DataProviderRecord(
+        code=code,
+        name=name,
+        provider_type=provider_type,
+        config=default_config_from_catalog(code),
+        is_active=True,
+    )
+    db.add(provider)
+    db.flush()
+    return provider
+
+
+def build_selection_read(
+    selection: DataSourceSelection,
+    provider_by_code: dict[str, DataProviderRecord],
+) -> DataSourceSelectionRead:
+    provider = provider_by_code.get(selection.provider_code)
+    return DataSourceSelectionRead(
+        id=selection.id,
+        dataset=selection.dataset,
+        market=selection.market,
+        provider_code=selection.provider_code,
+        provider_name=provider.name if provider else selection.provider_code,
+        priority=selection.priority,
+        is_enabled=selection.is_enabled,
+        purpose=selection.purpose,
+        config=selection.config,
+        notes=selection.notes,
+        updated_at=selection.updated_at,
+    )
+
+
+@router.get(
+    "/provider-catalog",
+    response_model=DataProviderCatalogRead,
+    summary="查看可配置数据源目录",
+    description="返回系统内置的数据源候选、配置字段和数据集目录。",
+)
+def get_provider_catalog(current_user: CurrentUser) -> DataProviderCatalogRead:
+    return DataProviderCatalogRead(providers=PROVIDER_CATALOG, datasets=DATASET_CATALOG)
+
+
 @router.get(
     "/providers",
     response_model=list[DataProviderWithHealthRead],
@@ -190,6 +620,39 @@ def list_data_providers(
     ]
 
 
+@router.put(
+    "/providers/{code}/config",
+    response_model=DataProviderWithHealthRead,
+    summary="保存数据源字段配置",
+    description="创建或更新数据源注册信息、启用状态和连接字段配置。",
+)
+def put_provider_config(
+    code: str,
+    payload: DataProviderConfigUpdate,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> DataProviderWithHealthRead:
+    provider = ensure_provider_record_from_catalog(db, code)
+    default_name, default_type = get_provider_display_defaults(code)
+    provider.name = payload.name or provider.name or default_name
+    provider.provider_type = payload.provider_type or provider.provider_type or default_type
+    provider.is_active = payload.is_active
+    provider.config = {**default_config_from_catalog(code), **payload.config}
+    db.commit()
+    db.refresh(provider)
+
+    health = db.scalar(select(DataProviderHealth).where(DataProviderHealth.provider_code == code))
+    return DataProviderWithHealthRead(
+        id=provider.id,
+        code=provider.code,
+        name=provider.name,
+        provider_type=provider.provider_type,
+        config=provider.config,
+        is_active=provider.is_active,
+        health=DataProviderHealthRead.model_validate(health) if health else None,
+    )
+
+
 @router.post(
     "/providers/{code}/health-check",
     response_model=DataProviderHealthRead,
@@ -209,6 +672,85 @@ def post_provider_health_check(
     db.commit()
     db.refresh(health)
     return DataProviderHealthRead.model_validate(health)
+
+
+@router.get(
+    "/source-selections",
+    response_model=list[DataSourceSelectionRead],
+    summary="列出数据源选择",
+    description="按数据集和市场返回已选择的数据源优先级，可同时启用多个来源。",
+)
+def list_source_selections(
+    current_user: CurrentUser,
+    db: DbSession,
+    dataset: str | None = None,
+    market: str | None = None,
+) -> list[DataSourceSelectionRead]:
+    statement = select(DataSourceSelection).order_by(
+        DataSourceSelection.dataset,
+        DataSourceSelection.market,
+        DataSourceSelection.priority,
+        DataSourceSelection.provider_code,
+    )
+    if dataset is not None:
+        statement = statement.where(DataSourceSelection.dataset == dataset)
+    if market is not None:
+        statement = statement.where(DataSourceSelection.market == market)
+
+    selections = list(db.scalars(statement))
+    provider_by_code = {
+        provider.code: provider
+        for provider in db.scalars(select(DataProviderRecord)).all()
+    }
+    return [build_selection_read(selection, provider_by_code) for selection in selections]
+
+
+@router.put(
+    "/source-selections",
+    response_model=DataSourceSelectionBulkRead,
+    summary="保存数据源选择",
+    description="为一个或多个数据集保存数据源优先级。允许同一数据集启用多个来源用于主备或交叉校验。",
+)
+def put_source_selections(
+    payload: DataSourceSelectionBulkUpdate,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> DataSourceSelectionBulkRead:
+    saved: list[DataSourceSelection] = []
+    for item in payload.items:
+        ensure_provider_record_from_catalog(db, item.provider_code)
+        selection = db.scalar(
+            select(DataSourceSelection).where(
+                DataSourceSelection.dataset == item.dataset,
+                DataSourceSelection.market == item.market,
+                DataSourceSelection.provider_code == item.provider_code,
+            )
+        )
+        if selection is None:
+            selection = DataSourceSelection(
+                dataset=item.dataset,
+                market=item.market,
+                provider_code=item.provider_code,
+            )
+            db.add(selection)
+        selection.priority = item.priority
+        selection.is_enabled = item.is_enabled
+        selection.purpose = item.purpose
+        selection.config = item.config
+        selection.notes = item.notes
+        saved.append(selection)
+
+    db.commit()
+    for selection in saved:
+        db.refresh(selection)
+
+    provider_by_code = {
+        provider.code: provider
+        for provider in db.scalars(select(DataProviderRecord)).all()
+    }
+    return DataSourceSelectionBulkRead(
+        items=[build_selection_read(selection, provider_by_code) for selection in saved]
+    )
 
 
 @router.get(
