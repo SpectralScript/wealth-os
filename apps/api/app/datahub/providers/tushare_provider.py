@@ -1,0 +1,272 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Awaitable, Callable, Iterable, Sequence
+from dataclasses import replace
+from datetime import date
+from typing import Any
+from urllib import request
+
+from app.core.config import Settings
+from app.datahub.providers.common import (
+    NormalizedAdjustmentFactor,
+    NormalizedDailyBar,
+    NormalizedInstrument,
+    NormalizedTradeCalendar,
+    ProviderHealth,
+    decimal_from,
+    format_compact_date,
+    normalize_cn_a_symbol,
+    parse_compact_date,
+    symbol_exchange,
+    utc_now,
+)
+
+TushareTransport = Callable[[str, dict[str, object]], Awaitable[dict[str, object]]]
+
+
+class TushareProvider:
+    provider_code = "tushare"
+    provider_type = "primary"
+    supported_datasets = {
+        "cn_a_instruments",
+        "cn_a_trade_calendar",
+        "cn_a_daily_bars",
+        "cn_a_adj_factors",
+        "cn_a_finance_basic",
+    }
+
+    def __init__(
+        self,
+        *,
+        token: str | None,
+        base_url: str = "https://api.tushare.pro",
+        transport: TushareTransport | None = None,
+    ) -> None:
+        self.token = token
+        self.base_url = base_url
+        self.transport = transport or default_tushare_transport
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> TushareProvider:
+        return cls(token=settings.tushare_token, base_url=settings.tushare_base_url)
+
+    async def health_check(self) -> ProviderHealth:
+        if not self.token:
+            return ProviderHealth(
+                provider_code=self.provider_code,
+                status="DEGRADED",
+                message="TuShare token is not configured.",
+                checked_at=utc_now(),
+                details={"provider_type": self.provider_type},
+            )
+        return ProviderHealth(
+            provider_code=self.provider_code,
+            status="OK",
+            message="TuShare provider is configured.",
+            checked_at=utc_now(),
+            details={"provider_type": self.provider_type},
+        )
+
+    async def fetch_api(
+        self,
+        api_name: str,
+        *,
+        params: dict[str, object],
+        fields: list[str],
+    ) -> dict[str, object]:
+        if not self.token:
+            raise ValueError("TuShare token is not configured.")
+
+        body: dict[str, object] = {
+            "api_name": api_name,
+            "token": self.token,
+            "params": params,
+            "fields": ",".join(fields),
+        }
+        response_payload = await self.transport(self.base_url, body)
+        code = response_payload.get("code")
+        if code != 0:
+            message = str(response_payload.get("msg") or "TuShare request failed.")
+            raise RuntimeError(message)
+        data = response_payload.get("data")
+        if not isinstance(data, dict):
+            raise RuntimeError("TuShare response did not include a data object.")
+        return data
+
+    async def fetch_daily_bars(
+        self,
+        *,
+        symbols: list[str],
+        start: date,
+        end: date,
+    ) -> list[NormalizedDailyBar]:
+        fields = ["ts_code", "trade_date", "open", "high", "low", "close", "vol", "amount"]
+        bars: list[NormalizedDailyBar] = []
+        for symbol in symbols:
+            normalized_symbol = normalize_cn_a_symbol(symbol)
+            payload = await self.fetch_api(
+                "daily",
+                params={
+                    "ts_code": normalized_symbol,
+                    "start_date": format_compact_date(start),
+                    "end_date": format_compact_date(end),
+                },
+                fields=fields,
+            )
+            bars.extend(
+                replace(
+                    bar,
+                    lineage={
+                        **bar.lineage,
+                        "fetch_url": self.base_url,
+                    },
+                )
+                for bar in self.normalize_daily_bars(payload)
+            )
+        return bars
+
+    def normalize_instruments(self, payload: dict[str, object]) -> list[NormalizedInstrument]:
+        records = []
+        for row in iter_tushare_rows(payload):
+            symbol = normalize_cn_a_symbol(str(row["ts_code"]))
+            records.append(
+                NormalizedInstrument(
+                    market="CN_A",
+                    symbol=symbol,
+                    exchange=symbol_exchange(symbol),
+                    name=str(row["name"]).strip(),
+                    instrument_type="stock",
+                    listing_status=normalize_listing_status(row.get("list_status")),
+                    list_date=parse_compact_date(row.get("list_date")),
+                    lot_size=100,
+                    tick_size="0.01",
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_instruments",
+                        "source_symbol": row["ts_code"],
+                    },
+                )
+            )
+        return records
+
+    def normalize_trade_calendar(
+        self,
+        payload: dict[str, object],
+        *,
+        market: str = "CN_A",
+    ) -> list[NormalizedTradeCalendar]:
+        records = []
+        for row in iter_tushare_rows(payload):
+            trade_date = parse_compact_date(row["cal_date"])
+            previous_trade_date = parse_compact_date(row.get("pretrade_date"))
+            if trade_date is None:
+                continue
+            records.append(
+                NormalizedTradeCalendar(
+                    market=market,
+                    exchange=str(row["exchange"]).strip(),
+                    trade_date=trade_date,
+                    is_open=str(row["is_open"]).strip() == "1",
+                    previous_trade_date=previous_trade_date,
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_trade_calendar",
+                    },
+                )
+            )
+        return records
+
+    def normalize_daily_bars(self, payload: dict[str, object]) -> list[NormalizedDailyBar]:
+        records = []
+        for row in iter_tushare_rows(payload):
+            trade_date = parse_compact_date(row["trade_date"])
+            if trade_date is None:
+                continue
+            records.append(
+                NormalizedDailyBar(
+                    market="CN_A",
+                    symbol=normalize_cn_a_symbol(str(row["ts_code"])),
+                    trade_date=trade_date,
+                    open=decimal_from(row["open"]),
+                    high=decimal_from(row["high"]),
+                    low=decimal_from(row["low"]),
+                    close=decimal_from(row["close"]),
+                    volume=int(decimal_from(row["vol"])),
+                    amount=decimal_from(row["amount"]),
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_daily_bars",
+                        "source_symbol": row["ts_code"],
+                    },
+                )
+            )
+        return records
+
+    def normalize_adj_factors(
+        self,
+        payload: dict[str, object],
+    ) -> list[NormalizedAdjustmentFactor]:
+        records = []
+        for row in iter_tushare_rows(payload):
+            trade_date = parse_compact_date(row["trade_date"])
+            if trade_date is None:
+                continue
+            records.append(
+                NormalizedAdjustmentFactor(
+                    market="CN_A",
+                    symbol=normalize_cn_a_symbol(str(row["ts_code"])),
+                    trade_date=trade_date,
+                    adj_factor=decimal_from(row["adj_factor"]),
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_adj_factors",
+                        "source_symbol": row["ts_code"],
+                    },
+                )
+            )
+        return records
+
+
+def iter_tushare_rows(payload: dict[str, object]) -> Iterable[dict[str, Any]]:
+    raw_fields = payload.get("fields", [])
+    if not isinstance(raw_fields, list):
+        return []
+    fields = [str(field) for field in raw_fields]
+    items = payload.get("items", [])
+    if not isinstance(items, list):
+        return []
+    rows: list[dict[str, Any]] = []
+    for item in items:
+        if isinstance(item, Sequence) and not isinstance(item, str):
+            rows.append(dict(zip(fields, item, strict=False)))
+    return rows
+
+
+def normalize_listing_status(value: object) -> str:
+    return {
+        "L": "listed",
+        "D": "delisted",
+        "P": "paused",
+    }.get(str(value).strip().upper(), "unknown")
+
+
+async def default_tushare_transport(url: str, body: dict[str, object]) -> dict[str, object]:
+    return await asyncio.to_thread(post_tushare_json, url, body)
+
+
+def post_tushare_json(url: str, body: dict[str, object]) -> dict[str, object]:
+    encoded_body = json.dumps(body).encode("utf-8")
+    http_request = request.Request(
+        url,
+        data=encoded_body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with request.urlopen(http_request, timeout=30) as response:
+        response_body = response.read().decode("utf-8")
+    payload = json.loads(response_body)
+    if not isinstance(payload, dict):
+        raise RuntimeError("TuShare response was not a JSON object.")
+    return payload

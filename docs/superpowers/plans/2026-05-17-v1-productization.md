@@ -241,6 +241,25 @@ Expected: all commands pass.
 - Modify: `apps/web/src/features/market/instrument-detail.tsx`
 - Modify: `apps/web/src/features/watchlist/watchlist-overview.tsx`
 
+Progress note 2026-05-17:
+
+```text
+Completed backend slice:
+- TuShare fixture normalizers for A-share instruments, trade calendar, daily bars, and adjustment factors.
+- TuShare daily-bar fetch skeleton with injectable transport, default HTTP POST transport, and env settings.
+- AKShare supplemental daily-bar normalizer with explicit fallback lineage flag.
+- AKShare daily-bar fetch skeleton with injectable client and optional runtime `akshare` import.
+- Daily-bar quality validator covering the planned V1-M2 check codes.
+- DataJob daily-bar executor that writes `data_jobs`, `daily_bars`, `data_lineage_events`, and `data_quality_issues`.
+- Targeted tests and fixtures for the above.
+
+Remaining before V1-M2 is complete:
+- cn_a_finance_basic parsing.
+- API/CLI wiring for DataJob daily-bar execution.
+- Market/market_data model extensions if persisted adjustment factors or provider freshness require schema changes.
+- Stock profile and watchlist freshness/quality UI.
+```
+
 - [ ] Step 1: Write provider contract tests using stored fixture payloads for TuShare daily bars, trade calendar, instruments, adjustment factors, and AKShare fallback bars.
 
 Run:

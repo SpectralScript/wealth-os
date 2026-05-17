@@ -1,8 +1,8 @@
 # 开发交接状态
 
 更新时间：2026-05-17
-当前范围：M0-M12 + V1-M1
-当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已在开发分支完成
+当前范围：M0-M12 + V1-M1 + V1-M2 后端切片
+当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 A 股真实行情后端切片开发中
 
 本文件用于新会话快速接手当前仓库。历史逐步执行记录已压缩，详细过程见 `docs/superpowers/plans/`。
 
@@ -106,6 +106,17 @@ V1-M1 当前新增能力：
 - 前端页面：`/data` 数据中心。
 - 前端清理：移除关键固定样本行情展示和订单/回测固定默认证券。
 
+V1-M2 当前进展：
+
+- 已新增 TuShare fixture normalizer：A 股证券、交易日历、日 K、复权因子。
+- 已新增 TuShare 日 K fetch 骨架：支持 env token/base URL、可注入 transport 和默认 HTTP POST transport。
+- 已新增 AKShare supplemental 日 K normalizer，并在 lineage 中标记 fallback 策略。
+- 已新增 AKShare 日 K fetch 骨架：支持注入 client，运行环境安装 `akshare` 时可动态加载。
+- 已新增日 K 质量规则 validator，覆盖 `OHLC_VALID`、`MISSING_TRADE_DATE`、`DUPLICATE_BAR`、`VOLUME_AMOUNT_ANOMALY`、`PRICE_LIMIT_BREACH`、`SUSPENSION_MISMATCH`、`ADJ_FACTOR_JUMP`、`CROSS_PROVIDER_PRICE_DIFF`、`STALE_DATA`。
+- 已新增 DataJob 日 K 执行器：调用 provider fetch、upsert `daily_bars`、写 `data_jobs`、`data_lineage_events` 和 `data_quality_issues`。
+- 已新增 provider、质量规则和 DataJob 执行器 fixture 测试。
+- 尚未完成 `cn_a_finance_basic`、DataJob API/CLI 接线、复权因子持久化模型、前端股票画像/自选股 freshness 展示。
+
 ## 关键安全边界
 
 - 真实交易默认关闭。
@@ -144,6 +155,22 @@ Web typecheck：passed
 Web Vitest：21 files / 71 tests passed
 Web build：passed
 git diff --check：passed
+```
+
+最近一次 V1-M2 后端切片验证：
+
+```bash
+uv run --project apps/api pytest apps/api/tests/test_market_data_provider.py apps/api/tests/test_market_data_import.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py -q
+uv run --project apps/api ruff check .
+cd apps/api && uv run mypy app
+```
+
+结果：
+
+```text
+API targeted pytest：21 passed
+API ruff：All checks passed
+API mypy：105 source files passed
 ```
 
 如需验证迁移：
@@ -187,6 +214,10 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 
 - `apps/api/app/main.py`：API router 注册。
 - `apps/api/app/api/v1/data.py`：V1 DataHub provider、job、quality 和 lineage API。
+- `apps/api/app/datahub/jobs/daily_bars.py`：V1-M2 DataJob 日 K 执行器。
+- `apps/api/app/datahub/providers/tushare_provider.py`：V1-M2 TuShare fixture normalizer。
+- `apps/api/app/datahub/providers/akshare_provider.py`：V1-M2 AKShare supplemental fixture normalizer。
+- `apps/api/app/datahub/validators/daily_bars.py`：V1-M2 日 K 质量规则。
 - `apps/api/app/core/config.py`：环境配置。
 - `apps/api/app/models/datahub.py`：V1 DataHub 健康、任务、质量问题和血缘模型。
 - `apps/api/app/schemas/order.py`：订单请求/响应契约。
@@ -213,10 +244,12 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - 小资金实盘开关运营流程。
 - 生产备份 manifest 聚合。
 - 系统状态页真实备份结果接入。
+- V1-M2 当前 provider fetch 骨架尚未接入 API/CLI 调度，也尚未做真实外部源联调。
+- V1-M2 当前质量规则已可写 DataHub issue，但尚未接入前端 freshness 展示。
 
 ## 下一步建议
 
 1. 从 `codex/v1-m1-datahub` 继续，或先 push 该分支做远端备份。
 2. 如准备合入主线，先按 `docs/testing.md` 跑完整验证，再决定 merge。
-3. 下一段开发建议进入 `V1-M2 A 股真实行情`：TuShare provider、AKShare provider、A 股证券/交易日历/日 K/复权因子和数据质量规则扩展。
+3. 下一段开发继续推进 `V1-M2 A 股真实行情`：DataJob API/CLI 接线、`cn_a_finance_basic`、复权因子持久化、股票画像和自选股 freshness/quality 展示。
 4. V1-M2 开发入口见 `docs/superpowers/plans/2026-05-17-v1-productization.md` 的 `Milestone V1-M2`。

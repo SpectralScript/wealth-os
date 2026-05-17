@@ -1,0 +1,128 @@
+import asyncio
+import json
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+FIXTURE_ROOT = Path(__file__).resolve().parent / "fixtures" / "datahub" / "tushare"
+
+
+def load_payload(name: str) -> dict[str, object]:
+    return json.loads((FIXTURE_ROOT / name).read_text(encoding="utf-8"))
+
+
+def test_tushare_provider_normalizes_instruments_calendar_bars_and_adj_factors() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    provider = TushareProvider(token="test-token")
+
+    instruments = provider.normalize_instruments(load_payload("stock_basic.json"))
+    calendars = provider.normalize_trade_calendar(load_payload("trade_cal.json"), market="CN_A")
+    bars = provider.normalize_daily_bars(load_payload("daily.json"))
+    factors = provider.normalize_adj_factors(load_payload("adj_factor.json"))
+
+    assert [instrument.symbol for instrument in instruments] == ["600000.SH", "000001.SZ"]
+    assert instruments[0].market == "CN_A"
+    assert instruments[0].exchange == "SSE"
+    assert instruments[0].name == "浦发银行"
+    assert instruments[0].listing_status == "listed"
+    assert instruments[0].lineage["provider"] == "tushare"
+
+    assert calendars[0].market == "CN_A"
+    assert calendars[0].trade_date == date(2026, 5, 14)
+    assert calendars[0].is_open is True
+    assert calendars[1].is_open is False
+
+    assert bars[0].market == "CN_A"
+    assert bars[0].symbol == "600000.SH"
+    assert bars[0].trade_date == date(2026, 5, 14)
+    assert bars[0].close == Decimal("10.50")
+    assert bars[0].volume == 1_200_000
+    assert bars[0].amount == Decimal("12345678.90")
+
+    assert factors[0].market == "CN_A"
+    assert factors[0].symbol == "600000.SH"
+    assert factors[0].adj_factor == Decimal("1.2345")
+    assert factors[0].lineage["dataset"] == "cn_a_adj_factors"
+
+
+def test_tushare_provider_reports_missing_token_as_degraded_health() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    health = asyncio.run(TushareProvider(token=None).health_check())
+
+    assert health.provider_code == "tushare"
+    assert health.status == "DEGRADED"
+    assert "token" in health.message.lower()
+    assert health.details["provider_type"] == "primary"
+
+
+def test_tushare_provider_supports_cn_a_daily_bar_contract() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    provider = TushareProvider(token="test-token")
+
+    assert provider.provider_code == "tushare"
+    assert provider.provider_type == "primary"
+    assert provider.supported_datasets == {
+        "cn_a_instruments",
+        "cn_a_trade_calendar",
+        "cn_a_daily_bars",
+        "cn_a_adj_factors",
+        "cn_a_finance_basic",
+    }
+
+
+def test_tushare_provider_fetches_daily_bars_through_injected_transport() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    captured_requests: list[tuple[str, dict[str, object]]] = []
+
+    async def fake_transport(url: str, body: dict[str, object]) -> dict[str, object]:
+        captured_requests.append((url, body))
+        return {
+            "code": 0,
+            "msg": "",
+            "data": load_payload("daily.json"),
+        }
+
+    provider = TushareProvider(
+        token="secret-token",
+        base_url="https://api.tushare.pro",
+        transport=fake_transport,
+    )
+
+    bars = asyncio.run(
+        provider.fetch_daily_bars(
+            symbols=["600000.SH"],
+            start=date(2026, 5, 14),
+            end=date(2026, 5, 15),
+        )
+    )
+
+    assert [request[0] for request in captured_requests] == ["https://api.tushare.pro"]
+    assert captured_requests[0][1] == {
+        "api_name": "daily",
+        "token": "secret-token",
+        "params": {
+            "ts_code": "600000.SH",
+            "start_date": "20260514",
+            "end_date": "20260515",
+        },
+        "fields": "ts_code,trade_date,open,high,low,close,vol,amount",
+    }
+    assert bars[0].symbol == "600000.SH"
+    assert bars[0].lineage["fetch_url"] == "https://api.tushare.pro"
+
+
+def test_tushare_provider_builds_from_env_settings(monkeypatch) -> None:
+    from app.core.config import Settings
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    monkeypatch.setenv("TUSHARE_TOKEN", "env-token")
+    monkeypatch.setenv("TUSHARE_BASE_URL", "https://example.test/tushare")
+
+    provider = TushareProvider.from_settings(Settings())
+
+    assert provider.token == "env-token"
+    assert provider.base_url == "https://example.test/tushare"

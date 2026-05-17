@@ -26,6 +26,9 @@ class Settings(BaseSettings):
 
     broker_live_trading_enabled: bool = False
 
+    tushare_token: str | None = None
+    tushare_base_url: str = "https://api.tushare.pro"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
