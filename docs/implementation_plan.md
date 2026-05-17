@@ -560,7 +560,7 @@ docker compose -f compose.dev.yml config
 - 风控和订单测试通过。
 - 模拟交易记录经过复盘。
 
-后端任务：
+已完成范围：
 
 - 已实现券商连接、凭证密文引用和安全开关基础存储模型。
 - 已验证同一用户下 broker type/environment 唯一、同一连接下 credential key 唯一、safety switch 默认关闭和组合删除级联。
@@ -577,17 +577,17 @@ docker compose -f compose.dev.yml config
 - 已完成 M12 收口验证：API pytest、Ruff、mypy、Alembic `20260517_0012` 到 `20260517_0011` 回滚/升级、Web Vitest、lint、typecheck、build、`/brokers` HTTP 200 和 `git diff --check` 均通过。
 - 已完成合并后验证：API pytest、Ruff、mypy、Alembic upgrade head、Web Vitest、lint、typecheck、build 和 `git diff --check` 均通过。
 - 已准备 `v0.13.0` 发布标签，发布含义限定为“小资金实盘准备”，不代表真实券商下单已开放。
-- 实现券商凭证加密存储。
-- 实现第一个真实 `BrokerAdapter`。
-- 账户同步。
-- 持仓同步。
-- 现金同步。
-- 订单提交接口，默认关闭。
-- 订单状态同步。
-- 紧急停止。
-- 实盘权限模型。
 
-前端任务：
+后续后端待办：
+
+- 实现券商凭证加密存储；当前 M12 只落地凭证密文引用和脱敏提示，不保存真实密钥明文。
+- 实现第一个真实 `BrokerAdapter`；必须先通过 sandbox/mock 合约测试，不直接开放生产下单。
+- 实现账户、现金、持仓只读同步；同步必须幂等、可审计、可重试。
+- 实现订单状态同步；根据 broker order id 拉取状态并映射内部订单状态机。
+- 完善真实订单提交接口；默认关闭，必须经过 live trading 配置、安全门、紧急停止和人工确认。
+- 完善实盘权限模型；区分模拟、sandbox、production 和高风险操作权限。
+
+后续前端待办：
 
 - 券商连接设置。
 - 券商同步状态。
@@ -595,7 +595,7 @@ docker compose -f compose.dev.yml config
 - 实盘订单额外提示。
 - 实盘和模拟环境明显区分。
 
-测试：
+后续测试待办：
 
 - 券商适配器 mock 或 sandbox 合约测试。
 - 凭证加密和脱敏。
