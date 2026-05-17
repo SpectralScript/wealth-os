@@ -251,11 +251,12 @@ Completed backend slice:
 - AKShare daily-bar fetch skeleton with injectable client and optional runtime `akshare` import.
 - Daily-bar quality validator covering the planned V1-M2 check codes.
 - DataJob daily-bar executor that writes `data_jobs`, `daily_bars`, `data_lineage_events`, and `data_quality_issues`.
+- API `POST /api/v1/data/jobs/run` can synchronously execute `cn_a_daily_bars` with `execute_now=true`.
+- CLI `app.cli.datahub_daily_bars` can run fixture-backed or TuShare-backed A-share daily-bar jobs.
 - Targeted tests and fixtures for the above.
 
 Remaining before V1-M2 is complete:
 - cn_a_finance_basic parsing.
-- API/CLI wiring for DataJob daily-bar execution.
 - Market/market_data model extensions if persisted adjustment factors or provider freshness require schema changes.
 - Stock profile and watchlist freshness/quality UI.
 ```

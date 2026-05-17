@@ -182,7 +182,7 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
 - `GET /api/v1/data/providers` 返回数据源注册信息和最近健康状态，支持 `enabled`。
 - `POST /api/v1/data/providers/{code}/health-check` 对已注册数据源执行轻量健康检查。
 - `GET /api/v1/data/jobs` 返回 DataHub 任务，支持 `provider_code`、`dataset`、`status_filter`、`limit`。
-- `POST /api/v1/data/jobs/run` 创建等待执行的数据任务，当前由 worker 或 CLI 消费。
+- `POST /api/v1/data/jobs/run` 创建数据任务；默认创建 `queued` 任务，`cn_a_daily_bars` 可用 `execute_now=true` 同步执行 TuShare 日 K任务。
 - `GET /api/v1/data/quality/issues` 返回质量问题，支持 `status_filter`、`severity`、`dataset`、`symbol`、`limit`。
 - `POST /api/v1/data/quality/issues/{issue_id}/resolve` 将质量问题标记为 `RESOLVED`。
 - `GET /api/v1/data/lineage` 返回数据血缘事件，支持 `dataset`、`source_provider`、`target_table`、`limit`。
@@ -197,6 +197,7 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
   "market": "CN_A",
   "symbols": ["600000.SH"],
   "job_type": "manual_sync",
+  "execute_now": false,
   "params": {
     "trade_date": "2026-05-16"
   }
@@ -204,6 +205,26 @@ DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题�
 ```
 
 响应状态为 `202 Accepted`，初始任务状态为 `queued`。如果 `provider_code` 未注册，返回 404。
+
+立即执行 A 股日 K任务示例：
+
+```json
+{
+  "job_code": "manual_cn_daily_bar_sync",
+  "provider_code": "tushare",
+  "dataset": "cn_a_daily_bars",
+  "market": "CN_A",
+  "symbols": ["600000.SH"],
+  "job_type": "manual_sync",
+  "execute_now": true,
+  "params": {
+    "start": "2026-05-14",
+    "end": "2026-05-14"
+  }
+}
+```
+
+立即执行路径会写入 `data_jobs`、`daily_bars`、`data_lineage_events`，并把质量规则发现写入 `data_quality_issues`。当前只支持 `provider_code=tushare` 和 `dataset=cn_a_daily_bars`。
 
 ## 自选股
 

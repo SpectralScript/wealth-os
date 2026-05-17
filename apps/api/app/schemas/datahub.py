@@ -37,6 +37,7 @@ class DataJobRunRequest(BaseModel):
     market: str | None = Field(default=None, max_length=40)
     symbols: list[str] = Field(default_factory=list)
     job_type: str = Field(min_length=1, max_length=80)
+    execute_now: bool = False
     params: dict[str, object] = Field(default_factory=dict)
 
 

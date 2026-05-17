@@ -1,6 +1,7 @@
 import asyncio
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -179,3 +180,69 @@ def test_daily_bar_data_job_updates_existing_rows_and_records_quality_issues() -
     assert issue is not None
     assert issue.issue_type == "PRICE_LIMIT_BREACH"
     assert issue.status == "OPEN"
+
+
+def test_datahub_daily_bars_cli_imports_fixture_payload(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    from app.models import DailyBarRecord, DataJob, DataLineageEvent, DataProviderRecord
+
+    db_path = tmp_path / "datahub_daily_bars.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    fixture_path = (
+        Path(__file__).resolve().parent
+        / "fixtures"
+        / "datahub"
+        / "tushare"
+        / "daily.json"
+    )
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.cli.datahub_daily_bars",
+            "--database-url",
+            database_url,
+            "--provider-code",
+            "tushare",
+            "--fixture-file",
+            str(fixture_path),
+            "--symbols",
+            "600000.SH",
+            "--start",
+            "2026-05-14",
+            "--end",
+            "2026-05-14",
+        ],
+        check=False,
+        cwd=Path(__file__).resolve().parents[1],
+        text=True,
+        capture_output=True,
+    )
+
+    session_local = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
+    with session_local() as db:
+        provider_count = db.scalar(select(func.count()).select_from(DataProviderRecord))
+        job = db.scalar(select(DataJob))
+        bar = db.scalar(select(DailyBarRecord))
+        lineage = db.scalar(select(DataLineageEvent))
+
+    assert result.returncode == 0
+    assert "DataHub 日 K 同步完成" in result.stdout
+    assert "records_fetched=1" in result.stdout
+    assert provider_count == 1
+    assert job is not None
+    assert job.status == "completed"
+    assert bar is not None
+    assert bar.symbol == "600000.SH"
+    assert lineage is not None
+    assert lineage.source_provider == "tushare"

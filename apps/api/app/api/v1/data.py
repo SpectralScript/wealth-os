@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -6,6 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
+from app.core.config import get_settings
+from app.datahub.jobs.daily_bars import (
+    DailyBarDataJobRequest,
+    DailyBarDataJobResult,
+    DailyBarFetcher,
+    run_daily_bar_data_job,
+)
+from app.datahub.providers.tushare_provider import TushareProvider
 from app.datahub.registry import run_provider_health_check
 from app.db.session import get_db
 from app.models import (
@@ -30,6 +38,10 @@ router = APIRouter(prefix="/data", tags=["data"])
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Limit = Annotated[int, Query(ge=1, le=500)]
+
+
+def get_daily_bar_provider() -> DailyBarFetcher:
+    return TushareProvider.from_settings(get_settings())
 
 
 @router.get(
@@ -125,6 +137,7 @@ def run_data_job(
     payload: DataJobRunRequest,
     current_user: CurrentUser,
     db: DbSession,
+    daily_bar_provider: Annotated[DailyBarFetcher, Depends(get_daily_bar_provider)],
 ) -> DataJobRead:
     provider = db.scalar(
         select(DataProviderRecord).where(DataProviderRecord.code == payload.provider_code)
@@ -133,6 +146,41 @@ def run_data_job(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据源。")
     if not provider.is_active:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="数据源未启用。")
+
+    if payload.execute_now:
+        if payload.dataset != "cn_a_daily_bars":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="当前只支持立即执行 cn_a_daily_bars 数据任务。",
+            )
+        if payload.provider_code != "tushare":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="当前只支持立即执行 tushare 日 K 数据任务。",
+            )
+        start = parse_data_job_date_param(payload.params, "start")
+        end = parse_data_job_date_param(payload.params, "end")
+        run_result = run_async_daily_bar_job(
+            db,
+            request=DailyBarDataJobRequest(
+                job_code=payload.job_code,
+                provider_code=payload.provider_code,
+                market=payload.market or "CN_A",
+                symbols=payload.symbols,
+                start=start,
+                end=end,
+            ),
+            provider=daily_bar_provider,
+        )
+        db.commit()
+        job = db.get(DataJob, run_result.job_id)
+        if job is None:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="数据任务执行后未找到任务记录。",
+            )
+        db.refresh(job)
+        return DataJobRead.model_validate(job)
 
     job = DataJob(
         job_code=payload.job_code,
@@ -153,6 +201,33 @@ def run_data_job(
     db.commit()
     db.refresh(job)
     return DataJobRead.model_validate(job)
+
+
+def parse_data_job_date_param(params: dict[str, object], key: str) -> date:
+    value = params.get(key)
+    if not isinstance(value, str):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"params.{key} 必须是 YYYY-MM-DD 日期字符串。",
+        )
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"params.{key} 必须是 YYYY-MM-DD 日期字符串。",
+        ) from exc
+
+
+def run_async_daily_bar_job(
+    db: Session,
+    *,
+    request: DailyBarDataJobRequest,
+    provider: DailyBarFetcher,
+) -> DailyBarDataJobResult:
+    import asyncio
+
+    return asyncio.run(run_daily_bar_data_job(db, request=request, provider=provider))
 
 
 @router.get(

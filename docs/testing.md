@@ -135,6 +135,18 @@ cd apps/api
 uv run python -m app.cli.market_data_import --input-file tests/fixtures/daily_bars_csv/daily_bars.csv
 ```
 
+DataHub A 股日 K fixture 同步：
+
+```bash
+cd apps/api
+uv run python -m app.cli.datahub_daily_bars \
+  --fixture-file tests/fixtures/datahub/tushare/daily.json \
+  --symbols 600000.SH \
+  --start 2026-05-14 \
+  --end 2026-05-14 \
+  --database-url sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db
+```
+
 新闻导入：
 
 ```bash

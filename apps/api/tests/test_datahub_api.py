@@ -1,6 +1,7 @@
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
+from decimal import Decimal
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
@@ -11,6 +12,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    DailyBarRecord,
     DataJob,
     DataLineageEvent,
     DataProviderHealth,
@@ -201,6 +203,84 @@ def test_list_data_jobs_and_create_queued_job() -> None:
     created = create_response.json()
     assert created["status"] == "queued"
     assert created["records_fetched"] == 0
+
+
+def test_run_data_job_executes_cn_a_daily_bars_immediately() -> None:
+    from app.api.v1.data import get_daily_bar_provider
+    from app.datahub.providers.common import NormalizedDailyBar
+
+    class FakeDailyBarProvider:
+        async def fetch_daily_bars(
+            self,
+            *,
+            symbols: list[str],
+            start: date,
+            end: date,
+        ) -> list[NormalizedDailyBar]:
+            assert symbols == ["600000.SH"]
+            assert start == date(2026, 5, 14)
+            assert end == date(2026, 5, 14)
+            return [
+                NormalizedDailyBar(
+                    market="CN_A",
+                    symbol="600000.SH",
+                    trade_date=date(2026, 5, 14),
+                    open=Decimal("10.00"),
+                    high=Decimal("10.60"),
+                    low=Decimal("9.90"),
+                    close=Decimal("10.50"),
+                    volume=1_200_000,
+                    amount=Decimal("12345678.90"),
+                    lineage={"provider": "tushare", "dataset": "cn_a_daily_bars"},
+                )
+            ]
+
+    with build_api_client() as (client, session_local):
+        app.dependency_overrides[get_daily_bar_provider] = lambda: FakeDailyBarProvider()
+        tokens = register_user(client, "data-job-execute@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={"markets": ["CN_A"]},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_cn_daily_bar_sync",
+                "provider_code": "tushare",
+                "dataset": "cn_a_daily_bars",
+                "market": "CN_A",
+                "symbols": ["600000.SH"],
+                "job_type": "manual_sync",
+                "execute_now": True,
+                "params": {
+                    "start": "2026-05-14",
+                    "end": "2026-05-14",
+                },
+            },
+        )
+
+        with session_local() as db:
+            bar = db.scalar(select(DailyBarRecord).where(DailyBarRecord.symbol == "600000.SH"))
+            lineage = db.scalar(select(DataLineageEvent))
+
+    assert response.status_code == 202
+    payload = response.json()
+    assert payload["status"] == "completed"
+    assert payload["records_fetched"] == 1
+    assert payload["records_inserted"] == 1
+    assert bar is not None
+    assert bar.close == Decimal("10.5000")
+    assert lineage is not None
+    assert lineage.target_table == "daily_bars"
 
 
 def test_create_data_job_rejects_unknown_provider() -> None:
