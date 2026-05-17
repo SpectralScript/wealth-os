@@ -1422,6 +1422,12 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 修改 API：订单草稿批准请求支持 broker_type 和 environment，可继续默认 simulated。
 新增测试：订单服务覆盖 paper 默认阻断、安全门通过后提交、BLOCK 审计和 idempotency adapter 幂等。
 已验证：paper 提交默认被安全门阻断，安全门通过后创建 broker_type=paper 的 submitted 订单，BLOCK 写 orders.submit_blocked 且不创建订单，重复 idempotency key 返回同一个订单且 adapter 只提交一次。
+
+第五切片：Broker 状态和安全开关 API。
+新增 API：GET /api/v1/brokers/status、GET /api/v1/brokers/safety-switches、POST /api/v1/brokers/safety-switches。
+新增 schema：apps/api/app/schemas/broker.py。
+新增测试：apps/api/tests/test_broker_api.py。
+已验证：未登录访问 broker status 被拒绝，status 返回当前用户连接、安全开关、紧急停止摘要和 live trading 默认关闭，safety switch upsert 写 broker.safety_switch_upsert 审计日志。
 ```
 
 本轮验证：
@@ -1445,6 +1451,28 @@ broker_models pytest：4 passed
 API targeted ruff：All checks passed
 API mypy：88 个源文件检查通过
 Alembic 0012 -> 0011 -> 0012：通过
+git diff --check：通过
+```
+
+2026-05-17 M12 Broker 状态和安全开关 API 切片已运行：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_api.py -q
+uv run pytest -q
+uv run ruff check app/api/v1/brokers.py app/schemas/broker.py tests/test_broker_api.py app/main.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+结果：
+
+```text
+broker_api pytest：3 passed
+API pytest 全量：通过
+API targeted ruff：All checks passed
+API mypy：92 个源文件检查通过
 git diff --check：通过
 ```
 
@@ -1517,7 +1545,7 @@ git diff --check：通过
 下一步：
 
 ```text
-继续 M12 任务 5：Broker 状态和安全开关 API。
+继续 M12 任务 6：小资金实盘前置 UI，新增 /brokers 页面和导航入口。
 不要移动 v0.12.0。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 ```

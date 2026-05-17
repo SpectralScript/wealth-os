@@ -368,6 +368,35 @@ API mypy：90 个源文件检查通过。
 git diff --check：通过。
 ```
 
+M12 Broker 状态和安全开关 API 验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_broker_api.py -q
+uv run pytest -q
+uv run ruff check app/api/v1/brokers.py app/schemas/broker.py tests/test_broker_api.py app/main.py
+uv run mypy app
+cd ../..
+git diff --check
+```
+
+预期结果：
+
+- 未登录访问 `GET /api/v1/brokers/status` 返回 401。
+- broker status API 返回当前用户 broker connections、安全开关、紧急停止摘要和 live trading 默认关闭。
+- `POST /api/v1/brokers/safety-switches` 可以创建或更新安全开关，并写 `broker.safety_switch_upsert` 审计日志。
+- portfolio scope safety switch 只能绑定当前用户自己的组合。
+
+当前结果：
+
+```text
+broker_api pytest：3 passed。
+API pytest 全量：通过。
+API targeted ruff：All checks passed。
+API mypy：92 个源文件检查通过。
+git diff --check：通过。
+```
+
 2026-05-17 M10 收口验证结果：
 
 ```text

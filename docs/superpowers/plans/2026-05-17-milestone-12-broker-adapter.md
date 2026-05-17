@@ -225,13 +225,13 @@ git diff --check：通过。
 
 ## 任务 5：Broker 状态和安全开关 API
 
-- [ ] 写失败测试：未登录访问 broker 状态 API 被拒绝。
-- [ ] 写失败测试：broker 状态 API 返回连接状态、安全门摘要、紧急停止状态和 live trading 默认关闭。
-- [ ] 写失败测试：启用或关闭 safety switch 会写审计日志。
-- [ ] 实现 broker schema、service helper 和 `/api/v1/brokers/status`。
-- [ ] 实现 `/api/v1/brokers/safety-switches` 列表和 upsert。
-- [ ] 更新 `docs/api.md`。
-- [ ] 运行任务级验证。
+- [x] 写失败测试：未登录访问 broker 状态 API 被拒绝。
+- [x] 写失败测试：broker 状态 API 返回连接状态、安全门摘要、紧急停止状态和 live trading 默认关闭。
+- [x] 写失败测试：启用或关闭 safety switch 会写审计日志。
+- [x] 实现 broker schema、service helper 和 `/api/v1/brokers/status`。
+- [x] 实现 `/api/v1/brokers/safety-switches` 列表和 upsert。
+- [x] 更新 `docs/api.md`。
+- [x] 运行任务级验证。
 - [ ] 小步提交。
 
 验证：
@@ -254,6 +254,17 @@ API pytest 全量：通过
 API targeted ruff：All checks passed
 API mypy：通过
 git diff --check：通过
+```
+
+实际结果：
+
+```text
+按 TDD 确认 /api/v1/brokers/* 未注册返回 404 后实现。
+broker_api pytest：3 passed。
+API pytest 全量：通过。
+API targeted ruff：All checks passed。
+API mypy：92 个源文件检查通过。
+git diff --check：通过。
 ```
 
 ## 任务 6：小资金实盘前置 UI

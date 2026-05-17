@@ -548,7 +548,7 @@ docker compose -f compose.dev.yml config
 
 ## 16. 里程碑 12：券商适配和小资金实盘
 
-状态：已进入 `codex/milestone-12-broker-adapter` 分支。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md`；第一切片已完成 broker connection、credential metadata、safety switch 存储模型和 Alembic 迁移 `20260517_0012_broker_adapter.py`；第二切片已完成 adapter 标准请求/结果合约和 `PaperBrokerAdapter` 幂等提交；第三切片已完成实盘安全门服务；第四切片已完成订单提交接入安全门和 Paper Adapter。
+状态：已进入 `codex/milestone-12-broker-adapter` 分支。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md`；第一切片已完成 broker connection、credential metadata、safety switch 存储模型和 Alembic 迁移 `20260517_0012_broker_adapter.py`；第二切片已完成 adapter 标准请求/结果合约和 `PaperBrokerAdapter` 幂等提交；第三切片已完成实盘安全门服务；第四切片已完成订单提交接入安全门和 Paper Adapter；第五切片已完成 Broker 状态和安全开关 API。
 
 目标：在严格安全门后接入真实券商并进行小资金实盘试运行。
 
@@ -570,6 +570,8 @@ docker compose -f compose.dev.yml config
 - 已验证安全门检查写 `broker.safety_check` 审计日志，保存触发规则和订单上下文。
 - 已实现订单提交接入安全门和 Paper Adapter，默认 simulated 路径保持兼容。
 - 已验证 paper 提交默认阻断、安全门通过后创建 submitted 订单、BLOCK 写 `orders.submit_blocked` 且不创建订单、重复 idempotency key 不重复提交 adapter。
+- 已开放认证后 Broker 状态和安全开关 API：`GET /api/v1/brokers/status`、`GET /api/v1/brokers/safety-switches`、`POST /api/v1/brokers/safety-switches`。
+- 已验证未登录拒绝、状态摘要、安全开关 upsert 和审计日志。
 - 实现券商凭证加密存储。
 - 实现第一个真实 `BrokerAdapter`。
 - 账户同步。

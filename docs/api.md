@@ -55,6 +55,9 @@ POST /api/v1/orders/plans/{plan_id}/reject
 GET /api/v1/orders
 GET /api/v1/orders/trades
 POST /api/v1/orders/{order_id}/simulate-fill
+GET /api/v1/brokers/status
+GET /api/v1/brokers/safety-switches
+POST /api/v1/brokers/safety-switches
 GET /api/v1/reviews/daily
 POST /api/v1/reviews/daily
 GET /api/v1/reviews/trades
@@ -445,6 +448,64 @@ POST /api/v1/orders/{order_id}/simulate-fill
 
 `POST /api/v1/orders/{order_id}/simulate-fill` 对已提交订单生成模拟成交，写入 `trades`，同步更新账户现金、现金流水和持仓，并写审计日志。M9 第一版仅支持 `broker_type=simulated`，不接真实券商。
 
+## 券商状态和安全开关
+
+券商端点均要求 `Authorization: Bearer <access_token>`。M12 第一版只提供状态和安全开关 API，不接入真实券商 SDK，不开放自动实盘下单：
+
+```text
+GET /api/v1/brokers/status
+GET /api/v1/brokers/safety-switches
+POST /api/v1/brokers/safety-switches
+```
+
+`GET /api/v1/brokers/status` 返回当前用户的券商连接、安全开关摘要和实盘写入总开关：
+
+```json
+{
+  "live_trading_enabled": false,
+  "emergency_stop_active": true,
+  "connections": [
+    {
+      "id": "uuid",
+      "broker_type": "paper",
+      "environment": "sandbox",
+      "display_name": "Paper Sandbox",
+      "status": "connected",
+      "capabilities": {"submit_order": true}
+    }
+  ],
+  "safety_switches": [
+    {
+      "id": "uuid",
+      "scope_type": "portfolio",
+      "scope_id": "portfolio-uuid",
+      "broker_type": "*",
+      "environment": "*",
+      "switch_code": "emergency_stop",
+      "is_active": true,
+      "reason": "组合暂停。"
+    }
+  ]
+}
+```
+
+`POST /api/v1/brokers/safety-switches` 创建或更新安全开关，并写入 `broker.safety_switch_upsert` 审计日志：
+
+```json
+{
+  "scope_type": "portfolio",
+  "scope_id": "portfolio-uuid",
+  "portfolio_id": "portfolio-uuid",
+  "broker_type": "*",
+  "environment": "*",
+  "switch_code": "emergency_stop",
+  "is_active": true,
+  "reason": "人工紧急停止。"
+}
+```
+
+`scope_type=portfolio` 时，`scope_id` 必须等于当前用户自己的 `portfolio_id`。`scope_type=global` 和 `scope_type=adapter` 用于后续全局和 adapter 级安全门控制。
+
 ## 复盘和收益归因
 
 复盘端点均要求 `Authorization: Bearer <access_token>`，并按当前用户隔离组合、成交和复盘记录：
@@ -515,4 +576,4 @@ POST /api/v1/reviews/monthly
 
 ## 后续 API 方向
 
-后续里程碑会继续加入真实券商适配、券商账户同步、实盘安全门和紧急停止 API。复盘和收益归因 API 已在 M11 提供第一版。
+后续里程碑会继续加入真实券商账户同步、订单状态同步和小资金实盘前置 UI。复盘和收益归因 API 已在 M11 提供第一版；券商状态和安全开关 API 已在 M12 提供第一版。
