@@ -44,6 +44,40 @@ docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-smoke .
 docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke .
 ```
 
+## 生产 Compose 基线
+
+生产编排入口：
+
+```bash
+docker compose -f compose.prod.yml --env-file .env.production.example config
+```
+
+生产环境变量从宿主机 `.env.production` 或部署平台注入，仓库只提交 `.env.production.example`。真实密钥、数据库密码、对象存储密码和 Grafana 管理员密码不得提交。
+
+默认 profile 只启动当前核心链路：
+
+- `postgres`
+- `redis`
+- `api`
+- `web`
+- `caddy`
+
+可选 profile：
+
+- `analytics`：启用 ClickHouse。
+- `object-storage`：启用 MinIO。
+- `monitoring`：启用 Prometheus 和 Grafana。
+
+默认公网入口只发布 Caddy 的 `80` 和 `443`。PostgreSQL、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 不直接发布宿主机端口；Grafana 后续应通过 VPN、内网或受保护反代访问。
+
+常用配置检查：
+
+```bash
+docker compose -f compose.prod.yml --env-file .env.production.example config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+```
+
 ## 安全要求
 
 - 真实券商凭据绝不能提交到 Git。

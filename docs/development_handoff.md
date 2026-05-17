@@ -606,7 +606,8 @@ git diff --check：通过
 当前应停在 codex/milestone-10-production-deploy。
 先读 docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md。
 M10 任务 1 已完成并提交：生产 Docker 镜像基线。
-下一步从 M10 任务 2 开始：生产 Compose 和环境变量模板。
+M10 任务 2 已完成并提交：生产 Compose 和环境变量模板。
+下一步从 M10 任务 3 开始：Caddy 生产反向代理。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -648,6 +649,35 @@ git diff --check
 API docker build：通过。
 Web docker build：首次发现 workspace node_modules 路径问题；修正后通过。
 Web build：通过，路由列表包含 /orders、/portfolio、/risk、/backtests。
+git diff --check：通过。
+```
+
+2026-05-17 M10 生产 Compose 和环境变量模板切片已完成：
+
+```text
+已创建 `.env.production.example`，记录生产环境变量占位值，不包含真实密钥。
+已创建 `compose.prod.yml`，默认核心服务为 PostgreSQL、Redis、API、Web、Caddy。
+默认公网入口只发布 Caddy `80` 和 `443`。
+ClickHouse 使用 `analytics` profile，MinIO 使用 `object-storage` profile，Prometheus / Grafana 使用 `monitoring` profile。
+PostgreSQL、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 不直接发布宿主机端口。
+Web Dockerfile 增加 `NEXT_PUBLIC_API_BASE_URL` build arg，避免生产构建把 API 地址固定为 localhost。
+```
+
+验证记录：
+
+```bash
+docker compose -f compose.prod.yml --env-file .env.production.example config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+docker build -f infra/docker/web.Dockerfile --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.quant.example.com -t wealth-quant-web:m10-compose-smoke .
+git diff --check
+```
+
+结果：
+
+```text
+三条 Compose config 均通过。
+Web build-arg 镜像构建通过。
 git diff --check：通过。
 ```
 

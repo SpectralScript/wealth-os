@@ -664,18 +664,18 @@ M12 小资金实盘
 ```text
 M10 任务 1 生产 Docker 镜像基线已完成：API 使用生产依赖同步和 uvicorn 启动，Web 使用 next build + next start，多阶段 Dockerfile 和 .dockerignore 已落地。
 构建验证：wealth-quant-api:m10-smoke 和 wealth-quant-web:m10-smoke 均已通过 docker build；Web 构建按当前 npm workspace 依赖提升布局只复制根 node_modules。
+M10 任务 2 生产 Compose 和环境变量模板已完成：已创建 compose.prod.yml 与 .env.production.example，默认只发布 Caddy 80/443，ClickHouse、MinIO、Prometheus、Grafana 通过 profiles 启用。
 ```
 
 建议下一轮直接执行：
 
 1. 在 `codex/milestone-10-production-deploy` 分支继续开发。
-2. 创建 `compose.prod.yml` 和 `.env.production.example`，先覆盖当前运行必需的 PostgreSQL、Redis、API、Web 和 Caddy。
-3. 将 `infra/caddy/Caddyfile` 调整为生产可配置域名、API 反代和健康检查友好的布局。
-4. 增加备份和恢复脚本，优先覆盖 PostgreSQL；ClickHouse 和 MinIO 按生产栈 profile 纳入 dry run。
-5. 增加 Prometheus / Grafana 配置和健康检查脚本。
-6. 增加带手动 approval 的生产部署 workflow，tag 发布前后分别执行测试、备份和健康检查。
-7. 增加前端系统状态页，展示 API 健康、备份状态和部署状态。
-8. 更新部署文档、测试文档和交接文档，并完成 M10 收口验证。
+2. 将 `infra/caddy/Caddyfile` 调整为生产可配置域名、API 反代和健康检查友好的布局。
+3. 增加备份和恢复脚本，优先覆盖 PostgreSQL；ClickHouse 和 MinIO 按生产栈 profile 纳入 dry run。
+4. 增加 Prometheus / Grafana 配置和健康检查脚本。
+5. 增加带手动 approval 的生产部署 workflow，tag 发布前后分别执行测试、备份和健康检查。
+6. 增加前端系统状态页，展示 API 健康、备份状态和部署状态。
+7. 更新部署文档、测试文档和交接文档，并完成 M10 收口验证。
 
 M10 不接真实券商，不开放实盘下单能力；目标是让家庭服务器部署、备份、恢复、监控和健康检查闭环先变得可验证。
 

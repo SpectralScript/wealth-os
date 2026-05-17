@@ -299,8 +299,9 @@ git diff --check -> exit 0
 - Create: `.env.production.example`
 - Modify: `docs/deployment.md`
 - Modify: `docs/testing.md`
+- Modify: `infra/docker/web.Dockerfile`，增加 `NEXT_PUBLIC_API_BASE_URL` 构建参数，确保生产 API 地址写入 Next.js 构建产物。
 
-- [ ] 创建 `.env.production.example`
+- [x] 创建 `.env.production.example`
 
 Expected content:
 
@@ -326,7 +327,7 @@ CADDY_API_HOST=api.quant.example.com
 BACKUP_ROOT=/backups/wealth-quant
 ```
 
-- [ ] 创建 `compose.prod.yml`
+- [x] 创建 `compose.prod.yml`
 
 Required services:
 
@@ -353,7 +354,7 @@ caddy mounts infra/caddy/Caddyfile read-only
 grafana and prometheus are not published to host ports by default
 ```
 
-- [ ] 运行 Compose 配置检查
+- [x] 运行 Compose 配置检查
 
 Run:
 
@@ -369,7 +370,17 @@ Expected:
 三条 config 命令均 exit 0
 ```
 
-- [ ] 提交
+验证记录：
+
+```text
+docker compose -f compose.prod.yml --env-file .env.production.example config -> exit 0
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config -> exit 0
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config -> exit 0
+docker build -f infra/docker/web.Dockerfile --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.quant.example.com -t wealth-quant-web:m10-compose-smoke . -> exit 0
+git diff --check -> exit 0
+```
+
+- [x] 提交
 
 ```bash
 git add compose.prod.yml .env.production.example docs/deployment.md docs/testing.md

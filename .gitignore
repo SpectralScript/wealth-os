@@ -229,6 +229,7 @@ coverage/
 # Local env files
 .env.*
 !.env.example
+!.env.production.example
 
 # Docker and local runtime data
 .worktrees/

@@ -60,6 +60,25 @@ npm run test --workspace web -- src/features/auth/session-storage.test.ts src/fe
 npm run build --workspace web
 ```
 
+M10 生产部署配置验证：
+
+```bash
+docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:m10-smoke .
+docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:m10-smoke .
+docker compose -f compose.prod.yml --env-file .env.production.example config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
+docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+git diff --check
+```
+
+预期结果：
+
+- API 和 Web 生产镜像可以构建。
+- 默认生产 Compose 只发布 Caddy 的 `80` 和 `443`。
+- `monitoring` profile 可解析 Prometheus / Grafana 服务，且不发布宿主机端口。
+- `analytics` 和 `object-storage` profiles 可解析 ClickHouse / MinIO 服务，且不发布宿主机端口。
+- `git diff --check` 通过。
+
 M5 新闻公告雷达收口验证：
 
 ```bash
