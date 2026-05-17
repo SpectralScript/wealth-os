@@ -12,6 +12,15 @@ vi.mock("@/lib/api-client", () => apiMocks);
 
 import { MarketOverview } from "./market-overview";
 
+function openSelect(name: string) {
+  fireEvent.pointerDown(screen.getByRole("combobox", { name }), {
+    button: 0,
+    ctrlKey: false,
+    pointerId: 1,
+    pointerType: "mouse",
+  });
+}
+
 const market = {
   id: "market-cn",
   code: "CN",
@@ -71,7 +80,8 @@ describe("市场概览", () => {
     fireEvent.change(screen.getByLabelText("规则代码"), {
       target: { value: "CN_A_MAIN_PRICE_LIMIT" },
     });
-    fireEvent.change(screen.getByLabelText("交易所"), { target: { value: "SSE" } });
+    openSelect("交易所");
+    fireEvent.click(await screen.findByRole("option", { name: "SSE" }));
 
     await waitFor(() => {
       expect(apiMocks.fetchMarketRules).toHaveBeenCalledWith("access-token", "CN", {

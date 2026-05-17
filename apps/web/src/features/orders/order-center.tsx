@@ -2,8 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
+import { Textarea } from "@/components/ui/textarea";
 import {
   approveOrderPlan,
   createOrderPlan,
@@ -290,73 +303,84 @@ export function OrderCenter({
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">人工确认</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">交易订单</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                将交易想法整理为订单草稿，完成风险检查和人工确认后再提交成交流程。
-              </p>
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <StatusPill tone="degraded">人工确认</StatusPill>
+                <h1 className="mt-4 text-3xl font-semibold text-foreground">交易订单</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  将交易想法整理为订单草稿，完成风险检查和人工确认后再提交成交流程。
+                </p>
+              </div>
+              <div className="text-right text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">确认规则</p>
+                <p className="mt-1">阻断不可批准</p>
+                <p className="mt-1">提醒必须填写说明</p>
+              </div>
             </div>
-            <div className="text-right text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">确认规则</p>
-              <p className="mt-1">阻断不可批准</p>
-              <p className="mt-1">提醒必须填写说明</p>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {actionError ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {actionError}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{actionError}</AlertDescription>
+        </Alert>
       ) : null}
 
       <section className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
-        <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-foreground">创建草稿</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <InputField label="证券代码" value={form.symbol} onChange={(value) => setForm({ ...form, symbol: value })} />
-            <InputField label="市场" value={form.market} onChange={(value) => setForm({ ...form, market: value })} />
-            <label>
-              <span className="text-xs font-medium text-muted-foreground">方向</span>
-              <select
-                className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-primary"
-                onChange={(event) => setForm({ ...form, side: event.target.value as OrderSide })}
-                value={form.side}
-              >
-                <option value="buy">买入</option>
-                <option value="sell">卖出</option>
-              </select>
-            </label>
-            <InputField label="数量" value={form.quantity} onChange={(value) => setForm({ ...form, quantity: value })} />
-            <InputField label="限价" value={form.limitPrice} onChange={(value) => setForm({ ...form, limitPrice: value })} />
-            <InputField label="账户 ID" value={accountId} onChange={setAccountId} />
-          </div>
-          <Button
-            className="mt-4"
-            disabled={!accessToken || !selectedPortfolioId}
-            onClick={handleCreatePlan}
-            type="button"
-          >
-            创建订单草稿
-          </Button>
-          {selectedPortfolioId ? (
-            <p className="mt-3 text-xs text-muted-foreground">当前组合：{selectedPortfolioId}</p>
-          ) : (
-            <p className="mt-3 text-xs text-muted-foreground">暂无可用组合，需先创建组合。</p>
-          )}
-        </section>
+        <Card>
+          <CardContent className="p-5">
+            <h2 className="text-lg font-semibold text-foreground">创建草稿</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <InputField label="证券代码" value={form.symbol} onChange={(value) => setForm({ ...form, symbol: value })} />
+              <InputField label="市场" value={form.market} onChange={(value) => setForm({ ...form, market: value })} />
+              <div className="grid gap-2">
+                <Label>方向</Label>
+                <Select
+                  onValueChange={(value) => setForm({ ...form, side: value as OrderSide })}
+                  value={form.side}
+                >
+                  <SelectTrigger aria-label="方向">
+                    <SelectValue placeholder="选择方向" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="buy">买入</SelectItem>
+                      <SelectItem value="sell">卖出</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+              <InputField label="数量" value={form.quantity} onChange={(value) => setForm({ ...form, quantity: value })} />
+              <InputField label="限价" value={form.limitPrice} onChange={(value) => setForm({ ...form, limitPrice: value })} />
+              <InputField label="账户 ID" value={accountId} onChange={setAccountId} />
+            </div>
+            <Button
+              className="mt-4"
+              disabled={!accessToken || !selectedPortfolioId}
+              onClick={handleCreatePlan}
+              type="button"
+            >
+              创建订单草稿
+            </Button>
+            {selectedPortfolioId ? (
+              <p className="mt-3 text-xs text-muted-foreground">当前组合：{selectedPortfolioId}</p>
+            ) : (
+              <p className="mt-3 text-xs text-muted-foreground">暂无可用组合，需先创建组合。</p>
+            )}
+          </CardContent>
+        </Card>
 
-        <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
           <div className="border-b border-border px-5 py-4">
             <h2 className="text-lg font-semibold text-foreground">订单时间线</h2>
             <p className="mt-1 text-sm text-muted-foreground">显示提交、成交和执行状态变化。</p>
@@ -376,101 +400,106 @@ export function OrderCenter({
           ) : (
             <div className="px-5 py-6 text-sm text-muted-foreground">暂无订单时间线。</div>
           )}
-        </section>
+          </CardContent>
+        </Card>
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
-        <div className="border-b border-border px-5 py-4">
-          <h2 className="text-lg font-semibold text-foreground">草稿列表</h2>
-          <p className="mt-1 text-sm text-muted-foreground">先风控，再人工确认；阻断结果不能进入批准。</p>
-        </div>
-        {plans.length > 0 ? (
-          <div className="divide-y divide-border">
-            {plans.map((plan) => {
-              const warnReason = warnReasons[plan.id] ?? "";
-              const approveDisabled = (
-                plan.risk_status === "BLOCK"
-                || (plan.risk_status === "WARN" && !warnReason.trim())
-                || !["risk_checked", "approved"].includes(plan.status)
-              );
-              return (
-                <article className="grid gap-4 px-5 py-4 lg:grid-cols-[1fr_auto]" key={plan.id}>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill tone={riskTone(plan.risk_status)}>
-                        {riskStatusText(plan.risk_status)}
-                      </StatusPill>
-                      <span className="text-sm font-semibold text-foreground">{plan.symbol}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {sideText(plan.side)} {plan.quantity} · {plan.limit_price ?? "市价"}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {orderStatusText(plan.status)} · 预计金额 {plan.estimated_amount}
-                    </p>
-                    {plan.risk_status === "WARN" ? (
-                      <textarea
-                        className="mt-3 min-h-20 w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
-                        onChange={(event) => setWarnReasons({
-                          ...warnReasons,
-                          [plan.id]: event.target.value,
-                        })}
-                        placeholder="填写 WARN 说明"
-                        value={warnReason}
-                      />
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap items-start gap-2 lg:justify-end">
-                    <Button onClick={() => void handleRiskCheck(plan)} type="button" variant="outline">
-                      执行风控
-                    </Button>
-                    <Button
-                      aria-label={`批准 ${plan.symbol}`}
-                      disabled={approveDisabled}
-                      onClick={() => void handleApprove(plan)}
-                      type="button"
-                    >
-                      批准
-                    </Button>
-                    <Button onClick={() => void handleReject(plan)} type="button" variant="secondary">
-                      拒绝
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="text-lg font-semibold text-foreground">草稿列表</h2>
+            <p className="mt-1 text-sm text-muted-foreground">先风控，再人工确认；阻断结果不能进入批准。</p>
           </div>
-        ) : (
-          <div className="px-5 py-6 text-sm text-muted-foreground">暂无订单草稿。</div>
-        )}
-      </section>
+          {plans.length > 0 ? (
+            <div className="divide-y divide-border">
+              {plans.map((plan) => {
+                const warnReason = warnReasons[plan.id] ?? "";
+                const approveDisabled = (
+                  plan.risk_status === "BLOCK"
+                  || (plan.risk_status === "WARN" && !warnReason.trim())
+                  || !["risk_checked", "approved"].includes(plan.status)
+                );
+                return (
+                  <article className="grid gap-4 px-5 py-4 lg:grid-cols-[1fr_auto]" key={plan.id}>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusPill tone={riskTone(plan.risk_status)}>
+                          {riskStatusText(plan.risk_status)}
+                        </StatusPill>
+                        <span className="text-sm font-semibold text-foreground">{plan.symbol}</span>
+                        <span className="text-sm text-muted-foreground">
+                          {sideText(plan.side)} {plan.quantity} · {plan.limit_price ?? "市价"}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {orderStatusText(plan.status)} · 预计金额 {plan.estimated_amount}
+                      </p>
+                      {plan.risk_status === "WARN" ? (
+                        <Textarea
+                          className="mt-3"
+                          onChange={(event) => setWarnReasons({
+                            ...warnReasons,
+                            [plan.id]: event.target.value,
+                          })}
+                          placeholder="填写 WARN 说明"
+                          value={warnReason}
+                        />
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-start gap-2 lg:justify-end">
+                      <Button onClick={() => void handleRiskCheck(plan)} type="button" variant="outline">
+                        执行风控
+                      </Button>
+                      <Button
+                        aria-label={`批准 ${plan.symbol}`}
+                        disabled={approveDisabled}
+                        onClick={() => void handleApprove(plan)}
+                        type="button"
+                      >
+                        批准
+                      </Button>
+                      <Button onClick={() => void handleReject(plan)} type="button" variant="secondary">
+                        拒绝
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="px-5 py-6 text-sm text-muted-foreground">暂无订单草稿。</div>
+          )}
+        </CardContent>
+      </Card>
 
       {orders.length > 0 ? (
-        <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
-          <div className="border-b border-border px-5 py-4">
-            <h2 className="text-lg font-semibold text-foreground">模拟订单</h2>
-          </div>
-          <div className="divide-y divide-border">
-            {orders.map((order) => (
-              <article className="flex flex-wrap items-center justify-between gap-3 px-5 py-4" key={order.id}>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{order.symbol}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {orderStatusText(order.status)} · {order.idempotency_key}
-                  </p>
-                </div>
-                <Button
-                  disabled={order.status !== "submitted"}
-                  onClick={() => void handleSimulateFill(order)}
-                  type="button"
-                  variant="outline"
-                >
-                  模拟成交
-                </Button>
-              </article>
-            ))}
-          </div>
-        </section>
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
+            <div className="border-b border-border px-5 py-4">
+              <h2 className="text-lg font-semibold text-foreground">模拟订单</h2>
+            </div>
+            <div className="divide-y divide-border">
+              {orders.map((order) => (
+                <article className="flex flex-wrap items-center justify-between gap-3 px-5 py-4" key={order.id}>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{order.symbol}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {orderStatusText(order.status)} · {order.idempotency_key}
+                    </p>
+                  </div>
+                  <Button
+                    disabled={order.status !== "submitted"}
+                    onClick={() => void handleSimulateFill(order)}
+                    type="button"
+                    variant="outline"
+                  >
+                    模拟成交
+                  </Button>
+                </article>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
     </section>
   );
@@ -485,14 +514,12 @@ function InputField({
   onChange: (value: string) => void;
   value: string;
 }) {
+  const inputId = `order-${label}`;
+
   return (
-    <label className="block text-sm">
-      <span className="font-medium text-foreground">{label}</span>
-      <input
-        className="mt-1 h-10 w-full rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none focus:border-primary"
-        onChange={(event) => onChange(event.target.value)}
-        value={value}
-      />
-    </label>
+    <div className="grid gap-2">
+      <Label htmlFor={inputId}>{label}</Label>
+      <Input id={inputId} onChange={(event) => onChange(event.target.value)} value={value} />
+    </div>
   );
 }

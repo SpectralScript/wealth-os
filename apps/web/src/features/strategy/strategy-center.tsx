@@ -3,8 +3,18 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchSignals, fetchStrategies, fetchStrategyRuns } from "@/lib/api-client";
 import type { SignalRead, StrategyRead, StrategyRunRead } from "@/types/strategy";
@@ -150,7 +160,8 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <StatusPill tone="degraded">辅助判断</StatusPill>
@@ -165,24 +176,26 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
               <p className="mt-1">信号仅作为决策参考</p>
             </div>
           </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert className="border-danger/25 text-danger">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载策略中心...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载策略中心...</CardContent>
+        </Card>
       ) : null}
 
       <section className="grid gap-4 lg:grid-cols-2">
         {strategies.map((strategy) => (
-          <article className="rounded-lg border border-border bg-white p-5 shadow-sm" key={strategy.id}>
+          <Card key={strategy.id}>
+            <CardContent className="p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">{strategy.name}</h2>
@@ -213,39 +226,44 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
                 </p>
               </div>
             </div>
-          </article>
+            </CardContent>
+          </Card>
         ))}
       </section>
 
       <form
-        className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end"
+        className="grid gap-3 rounded-lg border border-border bg-card p-4 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end"
         onSubmit={handleSubmit}
       >
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+        <Label className="flex flex-col gap-2">
           证券代码
           <Input
             onChange={(event) => setSymbol(event.target.value)}
             placeholder="例如：600000.SS"
             value={symbol}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          信号状态
-          <select
-            className="h-10 rounded-md border border-input bg-white px-3 text-sm text-foreground shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            onChange={(event) => setSignalStatus(event.target.value)}
-            value={signalStatus}
+        </Label>
+        <div className="flex flex-col gap-2">
+          <Label>信号状态</Label>
+          <Select
+            onValueChange={(value) => setSignalStatus(value === "all" ? "" : value)}
+            value={signalStatus || "all"}
           >
-            <option value="">全部</option>
-            <option value="active">生效中</option>
-            <option value="expired">已过期</option>
-            <option value="dismissed">已忽略</option>
-          </select>
-        </label>
+            <SelectTrigger aria-label="信号状态">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部</SelectItem>
+              <SelectItem value="active">生效中</SelectItem>
+              <SelectItem value="expired">已过期</SelectItem>
+              <SelectItem value="dismissed">已忽略</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <Button type="submit">筛选</Button>
       </form>
 
-      <section className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+      <Card className="overflow-hidden">
         <div className="border-b border-border p-5">
           <h2 className="text-lg font-semibold text-foreground">策略信号</h2>
         </div>
@@ -280,9 +298,10 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
         {state.status === "ready" && signals.length === 0 ? (
           <p className="p-5 text-sm text-muted-foreground">暂无策略信号。</p>
         ) : null}
-      </section>
+      </Card>
 
-      <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
+      <Card>
+        <CardContent className="p-5">
         <h2 className="text-lg font-semibold text-foreground">最近运行</h2>
         <div className="mt-4 space-y-3">
           {runs.map((run) => (
@@ -301,7 +320,8 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
             <p className="text-sm text-muted-foreground">暂无策略运行。</p>
           ) : null}
         </div>
-      </section>
+        </CardContent>
+      </Card>
     </section>
   );
 }

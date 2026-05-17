@@ -4,6 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   createDailyReview,
   createTradeReview,
@@ -285,41 +296,47 @@ export function ReviewCenter({
       ) : null}
 
       {portfolios.length > 0 ? (
-        <label className="block max-w-sm">
-          <span className="text-sm font-medium text-foreground">组合</span>
-          <select
-            className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
-            onChange={(event) => setSelectedPortfolioId(event.target.value)}
+        <div className="grid max-w-sm gap-2">
+          <Label>组合</Label>
+          <Select
+            onValueChange={setSelectedPortfolioId}
             value={selectedPortfolioId}
           >
-            {portfolios.map((portfolio) => (
-              <option key={portfolio.id} value={portfolio.id}>
-                {portfolio.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger aria-label="组合">
+              <SelectValue placeholder="选择组合" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {portfolios.map((portfolio) => (
+                  <SelectItem key={portfolio.id} value={portfolio.id}>
+                    {portfolio.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <Card className="p-5">
           <h2 className="text-base font-semibold text-foreground">每日复盘</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="sm:col-span-2">
-              <span className="text-sm font-medium text-foreground">市场摘要</span>
-              <textarea
-                className="mt-2 min-h-24 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+            <div className="grid gap-2 sm:col-span-2">
+              <Label htmlFor="daily-market-summary">市场摘要</Label>
+              <Textarea
+                id="daily-market-summary"
                 onChange={(event) => setForm((current) => ({
                   ...current,
                   marketSummary: event.target.value,
                 }))}
                 value={form.marketSummary}
               />
-            </label>
-            <label>
-              <span className="text-sm font-medium text-foreground">纪律评分</span>
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="daily-discipline-score">纪律评分</Label>
+              <Input
+                id="daily-discipline-score"
                 max={5}
                 min={1}
                 onChange={(event) => setForm((current) => ({
@@ -329,11 +346,11 @@ export function ReviewCenter({
                 type="number"
                 value={form.disciplineScore}
               />
-            </label>
-            <label>
-              <span className="text-sm font-medium text-foreground">情绪评分</span>
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="daily-mood-score">情绪评分</Label>
+              <Input
+                id="daily-mood-score"
                 max={5}
                 min={1}
                 onChange={(event) => setForm((current) => ({
@@ -343,11 +360,11 @@ export function ReviewCenter({
                 type="number"
                 value={form.moodScore}
               />
-            </label>
-            <label>
-              <span className="text-sm font-medium text-foreground">关键决策</span>
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="daily-key-decisions">关键决策</Label>
+              <Input
+                id="daily-key-decisions"
                 onChange={(event) => setForm((current) => ({
                   ...current,
                   keyDecisions: event.target.value,
@@ -355,11 +372,11 @@ export function ReviewCenter({
                 placeholder="用逗号或换行分隔"
                 value={form.keyDecisions}
               />
-            </label>
-            <label>
-              <span className="text-sm font-medium text-foreground">下一步</span>
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="daily-action-items">下一步</Label>
+              <Input
+                id="daily-action-items"
                 onChange={(event) => setForm((current) => ({
                   ...current,
                   actionItems: event.target.value,
@@ -367,7 +384,7 @@ export function ReviewCenter({
                 placeholder="用逗号或换行分隔"
                 value={form.actionItems}
               />
-            </label>
+            </div>
           </div>
           <div className="mt-4">
             <Button disabled={!selectedPortfolioId} onClick={handleSaveDailyReview} type="button">
@@ -414,66 +431,77 @@ export function ReviewCenter({
       <Card className="p-5">
         <h2 className="text-base font-semibold text-foreground">单笔复盘</h2>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <label>
-            <span className="text-sm font-medium text-foreground">选择成交</span>
-            <select
-              className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
-              onChange={(event) => setTradeForm((current) => ({
+          <div className="grid gap-2">
+            <Label>选择成交</Label>
+            <Select
+              onValueChange={(value) => setTradeForm((current) => ({
                 ...current,
-                tradeId: event.target.value,
+                tradeId: value,
               }))}
               value={tradeForm.tradeId}
             >
-              <option value="">选择最近成交</option>
-              {filteredTrades.map((trade) => (
-                <option key={trade.id} value={trade.id}>
-                  {trade.market} {trade.symbol} / {trade.side} / {trade.quantity} @ {trade.price}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="text-sm font-medium text-foreground">交易结论</span>
-            <select
-              className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
-              onChange={(event) => setTradeForm((current) => ({
+              <SelectTrigger aria-label="选择成交">
+                <SelectValue placeholder="选择最近成交" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {filteredTrades.map((trade) => (
+                    <SelectItem key={trade.id} value={trade.id}>
+                      {trade.market} {trade.symbol} / {trade.side} / {trade.quantity} @ {trade.price}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2">
+            <Label>交易结论</Label>
+            <Select
+              onValueChange={(value) => setTradeForm((current) => ({
                 ...current,
-                outcome: event.target.value,
+                outcome: value,
               }))}
               value={tradeForm.outcome}
             >
-              <option value="win">盈利</option>
-              <option value="loss">亏损</option>
-              <option value="flat">持平</option>
-              <option value="process_error">流程错误</option>
-            </select>
-          </label>
-          <label className="lg:col-span-2">
-            <span className="text-sm font-medium text-foreground">交易逻辑</span>
-            <textarea
-              className="mt-2 min-h-20 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              <SelectTrigger aria-label="交易结论">
+                <SelectValue placeholder="选择交易结论" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="win">盈利</SelectItem>
+                  <SelectItem value="loss">亏损</SelectItem>
+                  <SelectItem value="flat">持平</SelectItem>
+                  <SelectItem value="process_error">流程错误</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2 lg:col-span-2">
+            <Label htmlFor="trade-thesis">交易逻辑</Label>
+            <Textarea
+              id="trade-thesis"
               onChange={(event) => setTradeForm((current) => ({
                 ...current,
                 thesis: event.target.value,
               }))}
               value={tradeForm.thesis}
             />
-          </label>
-          <label className="lg:col-span-2">
-            <span className="text-sm font-medium text-foreground">执行复盘</span>
-            <textarea
-              className="mt-2 min-h-20 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+          </div>
+          <div className="grid gap-2 lg:col-span-2">
+            <Label htmlFor="trade-execution-notes">执行复盘</Label>
+            <Textarea
+              id="trade-execution-notes"
               onChange={(event) => setTradeForm((current) => ({
                 ...current,
                 executionNotes: event.target.value,
               }))}
               value={tradeForm.executionNotes}
             />
-          </label>
-          <label className="lg:col-span-2">
-            <span className="text-sm font-medium text-foreground">经验教训</span>
-            <input
-              className="mt-2 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+          </div>
+          <div className="grid gap-2 lg:col-span-2">
+            <Label htmlFor="trade-lessons">经验教训</Label>
+            <Input
+              id="trade-lessons"
               onChange={(event) => setTradeForm((current) => ({
                 ...current,
                 lessons: event.target.value,
@@ -481,7 +509,7 @@ export function ReviewCenter({
               placeholder="用逗号或换行分隔"
               value={tradeForm.lessons}
             />
-          </label>
+          </div>
         </div>
         <div className="mt-4">
           <Button disabled={!tradeForm.tradeId.trim()} onClick={handleSaveTradeReview} type="button">

@@ -18,6 +18,15 @@ vi.mock("@/lib/api-client", () => apiMocks);
 
 import { DataCenter } from "./data-center";
 
+function openSelect(name: string) {
+  fireEvent.pointerDown(screen.getByRole("combobox", { name }), {
+    button: 0,
+    ctrlKey: false,
+    pointerId: 1,
+    pointerType: "mouse",
+  });
+}
+
 const healthyProvider = {
   id: "provider-1",
   code: "tushare",
@@ -541,9 +550,8 @@ describe("行情同步", () => {
       expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     });
 
-    fireEvent.change(screen.getByLabelText("同步内容"), {
-      target: { value: "cn_a_instruments" },
-    });
+    openSelect("同步内容");
+    fireEvent.click(await screen.findByRole("option", { name: "A 股证券信息" }));
     fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
 
     await waitFor(() => {

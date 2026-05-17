@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchHealth, fetchPublicMarketOverview } from "@/lib/api-client";
 import type { HealthResponse, HealthStatus } from "@/types/health";
 import type { PublicMarketItem, PublicMarketOverview } from "@/types/public-market";
@@ -234,136 +237,152 @@ export function FoundationDashboard() {
   return (
     <AppShell>
       <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel sm:p-8">
-          <div className="mt-8 max-w-3xl">
-            <h1 className="text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
-              面向技术型量化交易者的中低频投资系统
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              WealthQuant 把公开市场观察、本地行情同步、策略信号、组合风险、订单确认和复盘归因放在同一个可管理的工作台里。
-            </p>
-          </div>
-          <div className="mt-8 rounded-lg border border-primary/20 bg-primary/5 p-5">
-            <h2 className="text-lg font-semibold text-foreground">登录后进入完整交易工作区</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              登录后可查看个人组合、自选股、策略信号、订单草稿、行情同步、系统状态和会话管理。
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <a
-                className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90"
-                href="/login"
-              >
-                登录系统
-              </a>
-              <a
-                className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-white px-4 text-sm font-semibold text-foreground transition hover:bg-muted"
-                href="/register"
-              >
-                创建账号
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <aside className="rounded-lg border border-slate-800 bg-slate-950 p-6 text-white shadow-panel">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-50">运行概览</h2>
-              <p className="mt-1 text-sm text-slate-400">公开首页展示基础服务状态；登录后可查看更完整的系统页。</p>
-            </div>
-            <StatusPill tone={serviceStatus.tone}>{serviceStatus.label}</StatusPill>
-          </div>
-
-          {health.status === "ready" ? (
-            <div className="mt-5 space-y-3">
-              <div className="grid gap-3 text-sm sm:grid-cols-2">
-                <div className="rounded-md border border-white/10 bg-white/5 p-3">
-                  <p className="text-slate-400">服务</p>
-                  <p className="mt-1 font-semibold text-slate-50">{health.data.service}</p>
-                </div>
-                <div className="rounded-md border border-white/10 bg-white/5 p-3">
-                  <p className="text-slate-400">版本</p>
-                  <p className="mt-1 font-semibold text-slate-50">{health.data.version}</p>
-                </div>
-              </div>
-              <p className="text-sm text-slate-400">
-                最近检查：{formatCheckedAt(health.data.checked_at)}
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6 sm:p-8">
+            <div className="mt-8 max-w-3xl">
+              <h1 className="text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
+                面向技术型量化交易者的中低频投资系统
+              </h1>
+              <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
+                WealthQuant 把公开市场观察、本地行情同步、策略信号、组合风险、订单确认和复盘归因放在同一个可管理的工作台里。
               </p>
-              {health.data.components.slice(0, 4).map((component) => (
-                <div
-                  className="flex items-start justify-between gap-4 rounded-lg border border-white/10 bg-white/5 p-3"
-                  key={component.name}
-                >
-                  <div>
-                    <p className="text-sm font-medium text-slate-100">
-                      {componentDisplayName(component.name, component.display_name)}
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-slate-400">
-                      {componentSummary(component)}
-                    </p>
-                  </div>
-                  <StatusPill tone={toneForStatus(component.status)}>{component.status_text}</StatusPill>
+            </div>
+            <Card className="mt-8 border-primary/20 bg-primary/5 shadow-none">
+              <CardContent className="p-5">
+                <h2 className="text-lg font-semibold text-foreground">登录后进入完整交易工作区</h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  登录后可查看个人组合、自选股、策略信号、订单草稿、行情同步、系统状态和会话管理。
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Button asChild>
+                    <a href="/login">登录系统</a>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <a href="/register">创建账号</a>
+                  </Button>
                 </div>
-              ))}
+              </CardContent>
+            </Card>
+          </CardContent>
+        </Card>
+
+        <Card className="border-slate-800 bg-slate-950 text-white shadow-panel">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-50">运行概览</h2>
+                <p className="mt-1 text-sm text-slate-400">公开首页展示基础服务状态；登录后可查看更完整的系统页。</p>
+              </div>
+              <StatusPill tone={serviceStatus.tone}>{serviceStatus.label}</StatusPill>
+            </div>
+
+            {health.status === "ready" ? (
+              <div className="mt-5 flex flex-col gap-3">
+                <div className="grid gap-3 text-sm sm:grid-cols-2">
+                  <Card className="border-white/10 bg-white/5 text-white shadow-none">
+                    <CardContent className="p-3">
+                      <p className="text-slate-400">服务</p>
+                      <p className="mt-1 font-semibold text-slate-50">{health.data.service}</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-white/10 bg-white/5 text-white shadow-none">
+                    <CardContent className="p-3">
+                      <p className="text-slate-400">版本</p>
+                      <p className="mt-1 font-semibold text-slate-50">{health.data.version}</p>
+                    </CardContent>
+                  </Card>
+                </div>
+                <p className="text-sm text-slate-400">
+                  最近检查：{formatCheckedAt(health.data.checked_at)}
+                </p>
+                {health.data.components.slice(0, 4).map((component) => (
+                  <Card className="border-white/10 bg-white/5 text-white shadow-none" key={component.name}>
+                    <CardContent className="flex items-start justify-between gap-4 p-3">
+                      <div>
+                        <p className="text-sm font-medium text-slate-100">
+                          {componentDisplayName(component.name, component.display_name)}
+                        </p>
+                        <p className="mt-1 text-xs leading-5 text-slate-400">
+                          {componentSummary(component)}
+                        </p>
+                      </div>
+                      <StatusPill tone={toneForStatus(component.status)}>{component.status_text}</StatusPill>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <Card className="mt-5 border-white/10 bg-white/5 text-white shadow-none">
+                <CardContent className="p-4 text-sm leading-6 text-slate-300">
+                  {health.status === "loading" ? "正在确认今日数据是否可用。" : health.error}
+                </CardContent>
+              </Card>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
+      <Card className="mt-6 bg-card/90">
+        <CardContent className="p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">公开市场概览</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                首页只放公开行情和交易者常看的跨市场基准，不显示个人持仓或内部策略数据；行情每 60 秒自动刷新。
+              </p>
+            </div>
+            {market.status === "ready" ? (
+              <div className="text-right text-xs leading-5 text-muted-foreground">
+                <p>{market.data.source}</p>
+                <p>更新时间：{formatMarketTime(market.data.updated_at)}</p>
+              </div>
+            ) : null}
+          </div>
+
+          {market.status === "ready" ? (
+            <div className="mt-5 overflow-hidden rounded-lg border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/35">
+                    <TableHead>公开基准</TableHead>
+                    <TableHead>市场</TableHead>
+                    <TableHead>现价</TableHead>
+                    <TableHead>涨跌幅</TableHead>
+                    <TableHead>走势</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {market.data.items.map((item) => (
+                    <TableRow key={item.symbol}>
+                      <TableCell>
+                        <p className="font-semibold text-foreground">{item.name}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{formatMarketTime(item.updated_at)}</p>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{item.market}</TableCell>
+                      <TableCell className="text-lg font-semibold tabular-nums text-foreground">
+                        {formatPrice(item)}
+                      </TableCell>
+                      <TableCell className={`font-semibold tabular-nums ${changeTone(item.change_percent)}`}>
+                        <p>{formatSignedPercent(item.change_percent)}</p>
+                        <p className="mt-1 text-xs">{formatSignedNumber(item.change, item.price !== null && item.price < 20 ? 4 : 2)}</p>
+                      </TableCell>
+                      <TableCell>
+                        <MarketSparkline item={item} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           ) : (
-            <div className="mt-5 rounded-lg border border-white/10 bg-white/5 p-4 text-sm leading-6 text-slate-300">
-              {health.status === "loading" ? "正在确认今日数据是否可用。" : health.error}
-            </div>
+            <Card className="mt-5 bg-muted/35 shadow-none">
+              <CardContent className="p-4 text-sm leading-6 text-muted-foreground">
+                {market.status === "loading" ? "正在读取公开行情。" : market.error}
+              </CardContent>
+            </Card>
           )}
-        </aside>
-      </section>
-
-      <section className="mt-6 rounded-lg border border-border bg-white/90 p-5 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">公开市场概览</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-              首页只放公开行情和交易者常看的跨市场基准，不显示个人持仓或内部策略数据；行情每 60 秒自动刷新。
-            </p>
-          </div>
-          {market.status === "ready" ? (
-            <div className="text-right text-xs leading-5 text-muted-foreground">
-              <p>{market.data.source}</p>
-              <p>更新时间：{formatMarketTime(market.data.updated_at)}</p>
-            </div>
-          ) : null}
-        </div>
-
-        {market.status === "ready" ? (
-          <div className="mt-5 overflow-hidden rounded-lg border border-border">
-            <div className="grid grid-cols-[1.15fr_0.7fr_0.75fr_0.75fr_1.1fr] gap-3 border-b border-border bg-muted/35 px-4 py-3 text-xs font-semibold text-muted-foreground max-md:hidden">
-              <span>公开基准</span>
-              <span>市场</span>
-              <span>现价</span>
-              <span>涨跌幅</span>
-              <span>走势</span>
-            </div>
-            {market.data.items.map((item) => (
-              <article
-                className="grid gap-3 border-b border-border px-4 py-4 text-sm last:border-b-0 md:grid-cols-[1.15fr_0.7fr_0.75fr_0.75fr_1.1fr] md:items-center"
-                key={item.symbol}
-              >
-                <div>
-                  <p className="font-semibold text-foreground">{item.name}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{formatMarketTime(item.updated_at)}</p>
-                </div>
-                <p className="text-muted-foreground">{item.market}</p>
-                <p className="text-lg font-semibold tabular-nums text-foreground">{formatPrice(item)}</p>
-                <div className={`font-semibold tabular-nums ${changeTone(item.change_percent)}`}>
-                  <p>{formatSignedPercent(item.change_percent)}</p>
-                  <p className="mt-1 text-xs">{formatSignedNumber(item.change, item.price !== null && item.price < 20 ? 4 : 2)}</p>
-                </div>
-                <MarketSparkline item={item} />
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-lg border border-border bg-muted/35 p-4 text-sm leading-6 text-muted-foreground">
-            {market.status === "loading" ? "正在读取公开行情。" : market.error}
-          </div>
-        )}
-      </section>
+        </CardContent>
+      </Card>
 
     </AppShell>
   );

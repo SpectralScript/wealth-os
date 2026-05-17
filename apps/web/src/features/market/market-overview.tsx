@@ -2,7 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   fetchMarketCalendar,
@@ -147,7 +157,8 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <StatusPill tone="degraded">交易规则</StatusPill>
@@ -161,29 +172,33 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
               <p className="mt-1">{tradeDate}</p>
             </div>
           </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert className="border-danger/25 text-danger">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载市场规则...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载市场规则...</CardContent>
+        </Card>
       ) : null}
 
       {state.status === "ready" && markets.length === 0 ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          暂无市场规则，请先完成基础市场信息维护。
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">
+            暂无市场规则，请先完成基础市场信息维护。
+          </CardContent>
+        </Card>
       ) : null}
 
       {selectedMarket ? (
-        <section className="space-y-4 rounded-lg border border-border bg-white p-5 shadow-sm">
+        <Card>
+          <CardContent className="space-y-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-lg font-semibold text-foreground">市场明细查询</h2>
@@ -191,23 +206,27 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                 按月份查看交易日历，并按日期、规则代码和交易所查看市场规则版本。
               </p>
             </div>
-            <label className="flex min-w-48 flex-col gap-2 text-sm font-medium text-foreground">
-              市场
-              <select
-                className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
-                onChange={(event) => {
+            <div className="flex min-w-48 flex-col gap-2">
+              <Label>市场</Label>
+              <Select
+                onValueChange={(value) => {
                   setRuleExchange("");
-                  setSelectedMarketCode(event.target.value);
+                  setSelectedMarketCode(value);
                 }}
                 value={selectedMarketCode}
               >
-                {markets.map((market) => (
-                  <option key={market.id} value={market.code}>
-                    {market.code} · {market.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger aria-label="市场">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {markets.map((market) => (
+                    <SelectItem key={market.id} value={market.code}>
+                      {market.code} · {market.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
@@ -217,14 +236,14 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                   <h3 className="text-sm font-semibold text-foreground">交易日历</h3>
                   <p className="mt-1 text-xs text-muted-foreground">{selectedMarket.timezone}</p>
                 </div>
-                <label className="flex min-w-40 flex-col gap-2 text-sm font-medium text-foreground">
+                <Label className="flex min-w-40 flex-col gap-2">
                   月份
                   <Input
                     onChange={(event) => setCalendarMonth(event.target.value)}
                     type="month"
                     value={calendarMonth}
                   />
-                </label>
+                </Label>
               </div>
               <div className="max-h-80 overflow-auto">
                 {detailState.status === "loading" ? (
@@ -259,37 +278,41 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
               <div className="border-b border-border bg-muted/35 p-4">
                 <h3 className="text-sm font-semibold text-foreground">规则筛选</h3>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                  <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                  <Label className="flex flex-col gap-2">
                     规则日期
                     <Input
                       onChange={(event) => setRuleTradeDate(event.target.value)}
                       type="date"
                       value={ruleTradeDate}
                     />
-                  </label>
-                  <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                  </Label>
+                  <Label className="flex flex-col gap-2">
                     规则代码
                     <Input
                       onChange={(event) => setRuleCode(event.target.value)}
                       placeholder="rule_code"
                       value={ruleCode}
                     />
-                  </label>
-                  <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-                    交易所
-                    <select
-                      className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
-                      onChange={(event) => setRuleExchange(event.target.value)}
-                      value={ruleExchange}
+                  </Label>
+                  <div className="flex flex-col gap-2">
+                    <Label>交易所</Label>
+                    <Select
+                      onValueChange={(value) => setRuleExchange(value === "all" ? "" : value)}
+                      value={ruleExchange || "all"}
                     >
-                      <option value="">全部交易所</option>
-                      {selectedMarket.exchanges.map((exchange) => (
-                        <option key={exchange.id} value={exchange.code}>
-                          {exchange.code}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      <SelectTrigger aria-label="交易所">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">全部交易所</SelectItem>
+                        {selectedMarket.exchanges.map((exchange) => (
+                          <SelectItem key={exchange.id} value={exchange.code}>
+                            {exchange.code}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
               <ul className="max-h-80 overflow-auto">
@@ -319,17 +342,16 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
               </ul>
             </div>
           </div>
-        </section>
+          </CardContent>
+        </Card>
       ) : null}
 
       <div className="grid gap-5 xl:grid-cols-2">
         {markets.map((market) => {
           const marketDetails = details[market.code] ?? { rules: [], sessions: [] };
           return (
-            <article
-              className="rounded-lg border border-border bg-white/90 p-5 shadow-sm"
-              key={market.code}
-            >
+            <Card className="bg-card/90" key={market.code}>
+              <CardContent className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-primary">{market.code}</p>
@@ -390,7 +412,8 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                   ) : null}
                 </ul>
               </div>
-            </article>
+              </CardContent>
+            </Card>
           );
         })}
       </div>

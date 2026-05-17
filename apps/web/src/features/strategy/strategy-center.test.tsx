@@ -11,6 +11,15 @@ vi.mock("@/lib/api-client", () => apiMocks);
 
 import { StrategyCenter } from "./strategy-center";
 
+function openSelect(name: string) {
+  fireEvent.pointerDown(screen.getByRole("combobox", { name }), {
+    button: 0,
+    ctrlKey: false,
+    pointerId: 1,
+    pointerType: "mouse",
+  });
+}
+
 const strategy = {
   id: "strategy-1",
   code: "simple_momentum",
@@ -130,9 +139,8 @@ describe("策略中心", () => {
     fireEvent.change(screen.getByLabelText("证券代码"), {
       target: { value: "600000.SS" },
     });
-    fireEvent.change(screen.getByLabelText("信号状态"), {
-      target: { value: "active" },
-    });
+    openSelect("信号状态");
+    fireEvent.click(await screen.findByRole("option", { name: "生效中" }));
     fireEvent.click(screen.getByRole("button", { name: "筛选" }));
 
     await waitFor(() => {

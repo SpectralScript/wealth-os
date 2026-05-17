@@ -2,8 +2,19 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import {
   fetchAshareBootstrapStatus,
@@ -303,7 +314,8 @@ async function fetchDataCenterSnapshot(accessToken: string) {
 function ProviderCard({ provider }: { provider: DataProviderWithHealthRead }) {
   const health = provider.health;
   return (
-    <article className="rounded-lg border border-border bg-white p-5 shadow-sm">
+    <Card>
+      <CardContent className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-foreground">{provider.name}</p>
@@ -322,13 +334,15 @@ function ProviderCard({ provider }: { provider: DataProviderWithHealthRead }) {
         ) : null}
         {health?.message && health.status !== "OK" ? <p>{health.message}</p> : null}
       </div>
-    </article>
+      </CardContent>
+    </Card>
   );
 }
 
 function JobCard({ job }: { job: DataJobRead }) {
   return (
-    <article className="rounded-lg border border-border bg-white p-5 shadow-sm">
+    <Card>
+      <CardContent className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-foreground">{datasetLabel(job.dataset)}</p>
@@ -347,13 +361,15 @@ function JobCard({ job }: { job: DataJobRead }) {
         <p>失败：{job.records_failed}</p>
       </div>
       {job.error_message ? <p className="mt-3 text-sm text-danger">{job.error_message}</p> : null}
-    </article>
+      </CardContent>
+    </Card>
   );
 }
 
 function IssueCard({ issue }: { issue: DataQualityIssueRead }) {
   return (
-    <article className="rounded-lg border border-warning/30 bg-warning/5 p-5 shadow-sm">
+    <Card className="border-warning/30 bg-warning/5">
+      <CardContent className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-foreground">{issueTypeText(issue.issue_type)}</p>
@@ -367,7 +383,8 @@ function IssueCard({ issue }: { issue: DataQualityIssueRead }) {
       <p className="mt-2 text-xs text-muted-foreground">
         {issueStatusText(issue.status)} · 发现时间 {formatDateTime(issue.created_at)}
       </p>
-    </article>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -432,7 +449,8 @@ function DataSourceConfigPanel({
       : "尚未选择";
 
   return (
-    <section className="space-y-5 rounded-lg border border-border bg-white p-5 shadow-sm">
+    <Card>
+      <CardContent className="space-y-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-foreground">数据源配置</h2>
@@ -465,20 +483,21 @@ function DataSourceConfigPanel({
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <form className="space-y-3 rounded-lg border border-border p-4" onSubmit={(event) => void onSaveProvider(event)}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              配置数据源
-              <select
-                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
-                onChange={(event) => onProviderChange(event.target.value)}
-                value={selectedProvider.code}
-              >
-                {catalog.providers.map((provider) => (
-                  <option key={provider.code} value={provider.code}>
-                    {provider.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-col gap-2">
+              <Label>配置数据源</Label>
+              <Select onValueChange={onProviderChange} value={selectedProvider.code}>
+                <SelectTrigger aria-label="配置数据源">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {catalog.providers.map((provider) => (
+                    <SelectItem key={provider.code} value={provider.code}>
+                      {provider.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="rounded-md border border-border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
               <p>状态：{selectedProviderRecord?.is_active ? "已启用" : "未注册或停用"}</p>
               <p>类型：{selectedProvider.provider_type}</p>
@@ -486,14 +505,14 @@ function DataSourceConfigPanel({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {selectedProvider.config_schema.map((field) => (
-              <label className="flex flex-col gap-2 text-sm font-medium text-foreground" key={field.key}>
+              <Label className="flex flex-col gap-2" key={field.key}>
                 {selectedProvider.name} {field.label}
                 <Input
                   onChange={(event) => onProviderConfigChange(field.key, event.target.value)}
                   placeholder={valueToInput(field.default)}
                   value={providerConfigForm[field.key] ?? ""}
                 />
-              </label>
+              </Label>
             ))}
           </div>
           {selectedProvider.notes ? (
@@ -505,20 +524,21 @@ function DataSourceConfigPanel({
         </form>
 
         <form className="space-y-3 rounded-lg border border-border p-4" onSubmit={(event) => void onSaveSelection(event)}>
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            数据类型
-            <select
-              className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
-              onChange={(event) => onDatasetChange(event.target.value)}
-              value={selectedDataset.code}
-            >
-              {catalog.datasets.map((dataset) => (
-                <option key={dataset.code} value={dataset.code}>
-                  {dataset.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex flex-col gap-2">
+            <Label>数据类型</Label>
+            <Select onValueChange={onDatasetChange} value={selectedDataset.code}>
+              <SelectTrigger aria-label="数据类型">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {catalog.datasets.map((dataset) => (
+                  <SelectItem key={dataset.code} value={dataset.code}>
+                    {dataset.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
             当前来源：{currentSourceText}
           </div>
@@ -528,11 +548,10 @@ function DataSourceConfigPanel({
                 className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground"
                 key={provider.code}
               >
-                <input
+                <Checkbox
                   checked={selectedProviderCodes.includes(provider.code)}
-                  className="size-4"
-                  onChange={(event) => onToggleSelection(provider.code, event.target.checked)}
-                  type="checkbox"
+                  id={`data-source-${provider.code}`}
+                  onCheckedChange={(checked) => onToggleSelection(provider.code, checked === true)}
                 />
                 {provider.name}
               </label>
@@ -544,7 +563,8 @@ function DataSourceConfigPanel({
           </Button>
         </form>
       </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -563,7 +583,8 @@ function BootstrapPanel({
 }) {
   const completedCount = bootstrap?.steps.filter((step) => step.status === "completed").length ?? 0;
   return (
-    <section className="space-y-4 rounded-lg border border-border bg-white p-5 shadow-sm">
+    <Card>
+      <CardContent className="space-y-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-foreground">A 股初次同步</h2>
@@ -605,30 +626,30 @@ function BootstrapPanel({
         className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_0.8fr_0.8fr_auto] xl:items-end"
         onSubmit={(event) => void onRun(event)}
       >
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+        <Label className="flex flex-col gap-2">
           初次同步证券代码
           <Input
             onChange={(event) => onChange({ symbols: event.target.value })}
             placeholder="600000.SH,000001.SZ"
             value={form.symbols}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+        </Label>
+        <Label className="flex flex-col gap-2">
           初次同步开始日期
           <Input
             onChange={(event) => onChange({ start: event.target.value })}
             type="date"
             value={form.start}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+        </Label>
+        <Label className="flex flex-col gap-2">
           初次同步结束日期
           <Input
             onChange={(event) => onChange({ end: event.target.value })}
             type="date"
             value={form.end}
           />
-        </label>
+        </Label>
         <Button disabled={isRunning || !canRunBootstrap(form, bootstrap)} type="submit">
           {isRunning ? "同步中..." : "开始同步"}
         </Button>
@@ -636,7 +657,8 @@ function BootstrapPanel({
       <p className="text-xs text-muted-foreground">
         已完成 {completedCount} / {bootstrap?.steps.length ?? 6} 个步骤。
       </p>
-    </section>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -876,16 +898,19 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
 
   if (!accessToken) {
     return (
-      <section className="rounded-lg border border-border bg-white p-6 text-sm text-muted-foreground shadow-sm">
-        请先登录后查看行情同步。
-      </section>
+      <Card>
+        <CardContent className="p-6 text-sm text-muted-foreground">
+          请先登录后查看行情同步。
+        </CardContent>
+      </Card>
     );
   }
 
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <Card className="bg-card/90 shadow-panel">
+          <CardContent className="p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <StatusPill tone="degraded">数据准备</StatusPill>
@@ -899,7 +924,8 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
               <p className="mt-1 text-2xl font-semibold text-foreground">{qualityIssues.length}</p>
             </div>
           </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       <BootstrapPanel
@@ -931,26 +957,30 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
       />
 
       <form
-        className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[1.1fr_0.7fr_1.2fr_0.8fr_0.8fr_auto] xl:items-end"
+        className="grid gap-3 rounded-lg border border-border bg-card p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[1.1fr_0.7fr_1.2fr_0.8fr_0.8fr_auto] xl:items-end"
         onSubmit={(event) => void handleRunDataJob(event)}
       >
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          同步内容
-          <select
-            className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
-            onChange={(event) =>
-              setManualSyncForm((current) => ({ ...current, dataset: event.target.value }))
+        <div className="flex flex-col gap-2">
+          <Label>同步内容</Label>
+          <Select
+            onValueChange={(value) =>
+              setManualSyncForm((current) => ({ ...current, dataset: value }))
             }
             value={manualSyncForm.dataset}
           >
-            {datasetOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            <SelectTrigger aria-label="同步内容">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {datasetOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Label className="flex flex-col gap-2">
           市场代码
           <Input
             onChange={(event) =>
@@ -958,8 +988,8 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
             }
             value={manualSyncForm.market}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+        </Label>
+        <Label className="flex flex-col gap-2">
           证券代码
           <Input
             onChange={(event) =>
@@ -968,8 +998,8 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
             placeholder="600000.SH,000001.SZ"
             value={manualSyncForm.symbols}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+        </Label>
+        <Label className="flex flex-col gap-2">
           开始日期
           <Input
             onChange={(event) =>
@@ -978,8 +1008,8 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
             type="date"
             value={manualSyncForm.start}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+        </Label>
+        <Label className="flex flex-col gap-2">
           结束日期
           <Input
             onChange={(event) =>
@@ -988,7 +1018,7 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
             type="date"
             value={manualSyncForm.end}
           />
-        </label>
+        </Label>
         <Button
           disabled={isRunningJob || !canRunManualSync(manualSyncForm)}
           type="submit"
@@ -998,27 +1028,27 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
       </form>
 
       {runError ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {runError}
-        </div>
+        <Alert className="border-danger/25 text-danger">
+          <AlertDescription>{runError}</AlertDescription>
+        </Alert>
       ) : null}
 
       {runMessage ? (
-        <div className="rounded-lg border border-success/25 bg-white p-5 text-sm text-success shadow-sm">
-          {runMessage}
-        </div>
+        <Alert className="border-success/25 text-success">
+          <AlertDescription>{runMessage}</AlertDescription>
+        </Alert>
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          正在加载行情同步...
-        </div>
+        <Card>
+          <CardContent className="p-5 text-sm text-muted-foreground">正在加载行情同步...</CardContent>
+        </Card>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
-          {state.error}
-        </div>
+        <Alert className="border-danger/25 text-danger">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       <section className="space-y-4">
@@ -1029,9 +1059,11 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
           ))}
         </div>
         {state.status === "ready" && providers.length === 0 ? (
-          <p className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-            尚未添加行情连接。
-          </p>
+          <Card>
+            <CardContent className="p-5 text-sm text-muted-foreground">
+              尚未添加行情连接。
+            </CardContent>
+          </Card>
         ) : null}
       </section>
 
@@ -1043,9 +1075,9 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
           ))}
         </div>
         {state.status === "ready" && jobs.length === 0 ? (
-          <p className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-            暂无同步记录。
-          </p>
+          <Card>
+            <CardContent className="p-5 text-sm text-muted-foreground">暂无同步记录。</CardContent>
+          </Card>
         ) : null}
       </section>
 
@@ -1057,9 +1089,11 @@ export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
           ))}
         </div>
         {state.status === "ready" && qualityIssues.length === 0 ? (
-          <p className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-            暂无待处理的行情质量提醒。
-          </p>
+          <Card>
+            <CardContent className="p-5 text-sm text-muted-foreground">
+              暂无待处理的行情质量提醒。
+            </CardContent>
+          </Card>
         ) : null}
       </section>
     </section>

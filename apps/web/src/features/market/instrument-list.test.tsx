@@ -25,6 +25,15 @@ vi.mock("@/lib/api-client", () => apiMocks);
 
 import { InstrumentList } from "./instrument-list";
 
+function openSelect(name: string) {
+  fireEvent.pointerDown(screen.getByRole("combobox", { name }), {
+    button: 0,
+    ctrlKey: false,
+    pointerId: 1,
+    pointerType: "mouse",
+  });
+}
+
 const market = {
   id: "market-hk",
   code: "HK",
@@ -72,7 +81,8 @@ describe("证券列表", () => {
       });
     });
 
-    fireEvent.change(screen.getByLabelText("排序"), { target: { value: "-symbol" } });
+    openSelect("排序");
+    fireEvent.click(await screen.findByRole("option", { name: "代码降序" }));
 
     await waitFor(() => {
       expect(apiMocks.fetchInstruments).toHaveBeenCalledWith("access-token", {

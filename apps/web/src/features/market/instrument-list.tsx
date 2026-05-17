@@ -5,6 +5,15 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchInstruments, fetchMarkets } from "@/lib/api-client";
 import type { InstrumentRead, MarketRead } from "@/types/market";
@@ -214,56 +223,74 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
         className="flex flex-col gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:flex-row md:items-end"
         onSubmit={handleSubmit}
       >
-        <label className="flex min-w-44 flex-col gap-2 text-sm font-medium text-foreground">
-          市场
-          <select
-            className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
-            onChange={(event) => handleMarketChange(event.target.value)}
-            value={marketCode}
+        <div className="flex min-w-44 flex-col gap-2">
+          <Label>市场</Label>
+          <Select
+            onValueChange={(value) => handleMarketChange(value === "all" ? "" : value)}
+            value={marketCode || "all"}
           >
-            <option value="">全部市场</option>
-            {markets.map((market) => (
-              <option key={market.id} value={market.code}>
-                {market.code} · {market.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-1 flex-col gap-2 text-sm font-medium text-foreground">
-          关键词
+            <SelectTrigger aria-label="市场">
+              <SelectValue placeholder="选择市场" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">全部市场</SelectItem>
+                {markets.map((market) => (
+                  <SelectItem key={market.id} value={market.code}>
+                    {market.code} · {market.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-1 flex-col gap-2">
+          <Label>关键词</Label>
           <Input
             onChange={(event) => setQuery(event.target.value)}
             placeholder="输入 symbol 或证券名称"
             value={query}
           />
-        </label>
-        <label className="flex min-w-44 flex-col gap-2 text-sm font-medium text-foreground">
-          排序
-          <select
-            className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
-            onChange={(event) => handleSortChange(event.target.value as InstrumentSort)}
+        </div>
+        <div className="flex min-w-44 flex-col gap-2">
+          <Label>排序</Label>
+          <Select
+            onValueChange={(value) => handleSortChange(value as InstrumentSort)}
             value={sort}
           >
-            <option value="market">市场升序</option>
-            <option value="-market">市场降序</option>
-            <option value="symbol">代码升序</option>
-            <option value="-symbol">代码降序</option>
-            <option value="name">名称升序</option>
-            <option value="-name">名称降序</option>
-          </select>
-        </label>
-        <label className="flex min-w-32 flex-col gap-2 text-sm font-medium text-foreground">
-          每页
-          <select
-            className="h-10 rounded-md border border-border bg-white px-3 text-sm text-foreground"
-            onChange={(event) => handlePageSizeChange(Number(event.target.value))}
-            value={pageSize}
+            <SelectTrigger aria-label="排序">
+              <SelectValue placeholder="选择排序" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="market">市场升序</SelectItem>
+                <SelectItem value="-market">市场降序</SelectItem>
+                <SelectItem value="symbol">代码升序</SelectItem>
+                <SelectItem value="-symbol">代码降序</SelectItem>
+                <SelectItem value="name">名称升序</SelectItem>
+                <SelectItem value="-name">名称降序</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex min-w-32 flex-col gap-2">
+          <Label>每页</Label>
+          <Select
+            onValueChange={(value) => handlePageSizeChange(Number(value))}
+            value={String(pageSize)}
           >
-            <option value={20}>20</option>
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-          </select>
-        </label>
+            <SelectTrigger aria-label="每页">
+              <SelectValue placeholder="每页条数" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
         <Button className="md:w-28" type="submit">
           查询
         </Button>

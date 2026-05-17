@@ -16,6 +16,15 @@ vi.mock("@/lib/api-client", () => apiMocks);
 
 import { ReviewCenter } from "./review-center";
 
+function openSelect(name: string) {
+  fireEvent.pointerDown(screen.getByRole("combobox", { name }), {
+    button: 0,
+    ctrlKey: false,
+    pointerId: 1,
+    pointerType: "mouse",
+  });
+}
+
 const portfolio = {
   id: "portfolio-1",
   user_id: "user-1",
@@ -199,12 +208,12 @@ describe("复盘中心", () => {
       });
     });
 
-    fireEvent.change(screen.getByLabelText("选择成交"), {
-      target: { value: "trade-1" },
-    });
-    fireEvent.change(screen.getByLabelText("交易结论"), {
-      target: { value: "loss" },
-    });
+    openSelect("选择成交");
+    fireEvent.click(await screen.findByRole("option", {
+      name: "CN 600000.SS / buy / 100.0000 @ 10.0000",
+    }));
+    openSelect("交易结论");
+    fireEvent.click(await screen.findByRole("option", { name: "亏损" }));
     fireEvent.change(screen.getByLabelText("交易逻辑"), {
       target: { value: "突破后回踩买入。" },
     });
@@ -236,17 +245,21 @@ describe("复盘中心", () => {
 
     render(<ReviewCenter accessToken="access-token" />);
 
+    await screen.findByRole("combobox", { name: "选择成交" });
+    openSelect("选择成交");
     expect(await screen.findByRole("option", {
       name: "CN 600000.SS / buy / 100.0000 @ 10.0000",
     })).toBeTruthy();
     expect(screen.queryByRole("option", {
       name: "CN 000001.SZ / sell / 100.0000 @ 11.0000",
     })).toBeNull();
+    fireEvent.keyDown(document.body, { key: "Escape" });
 
-    fireEvent.change(screen.getByLabelText("组合"), {
-      target: { value: "portfolio-2" },
-    });
+    openSelect("组合");
+    fireEvent.click(await screen.findByRole("option", { name: "成长组合" }));
 
+    await screen.findByRole("combobox", { name: "选择成交" });
+    openSelect("选择成交");
     expect(await screen.findByRole("option", {
       name: "CN 000001.SZ / sell / 100.0000 @ 11.0000",
     })).toBeTruthy();
@@ -260,12 +273,11 @@ describe("复盘中心", () => {
 
     const { rerender } = render(<ReviewCenter accessToken="access-token" />);
 
-    await screen.findByRole("option", {
+    await screen.findByRole("combobox", { name: "选择成交" });
+    openSelect("选择成交");
+    fireEvent.click(await screen.findByRole("option", {
       name: "CN 600000.SS / buy / 100.0000 @ 10.0000",
-    });
-    fireEvent.change(screen.getByLabelText("选择成交"), {
-      target: { value: "trade-1" },
-    });
+    }));
     expect(
       (screen.getByRole("button", { name: "保存单笔复盘" }) as HTMLButtonElement).disabled,
     ).toBe(false);
@@ -297,9 +309,8 @@ describe("复盘中心", () => {
       });
     });
 
-    fireEvent.change(screen.getByLabelText("组合"), {
-      target: { value: "portfolio-2" },
-    });
+    openSelect("组合");
+    fireEvent.click(await screen.findByRole("option", { name: "成长组合" }));
 
     await waitFor(() => {
       expect(apiMocks.fetchDailyReviews).toHaveBeenCalledWith("access-token", {

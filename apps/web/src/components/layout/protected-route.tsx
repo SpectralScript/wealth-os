@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
+import { Card, CardContent } from "@/components/ui/card";
 import { getLoginRedirectPath } from "@/features/auth/session-navigation";
 import { useSession } from "@/features/auth/session-context";
 
@@ -25,9 +26,9 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   if (status === "loading") {
     return (
       <div className="flex min-h-screen items-center justify-center px-6">
-        <div className="rounded-lg border border-border bg-white p-6 text-sm text-muted-foreground shadow-panel">
-          正在恢复安全会话...
-        </div>
+        <Card className="shadow-panel">
+          <CardContent className="p-6 text-sm text-muted-foreground">正在恢复安全会话...</CardContent>
+        </Card>
       </div>
     );
   }
