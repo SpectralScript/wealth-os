@@ -276,7 +276,7 @@ git diff --check：通过。
 - [x] 实现 `BrokerStatus` 页面组件。
 - [x] 将“券商”加入认证后导航。
 - [x] 运行前端任务级验证。
-- [ ] 小步提交。
+- [x] 小步提交。
 
 验证：
 
@@ -311,6 +311,7 @@ Web build：通过，路由列表包含 /brokers。
 Browser 工具未提供本地浏览器控制能力，本轮使用 Next.js dev server + curl HTTP 冒烟。
 dev server 已停止，端口 3000 无监听进程。
 git diff --check：通过。
+提交：1e15de4 功能：增加券商状态前置页面。
 ```
 
 ## 任务 7：M12 收口文档和完整验证

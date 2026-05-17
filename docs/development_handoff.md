@@ -1431,6 +1431,7 @@ docs/superpowers/plans/2026-05-17-milestone-12-broker-adapter.md
 已验证：未登录访问 broker status 被拒绝，status 返回当前用户连接、安全开关、紧急停止摘要和 live trading 默认关闭，safety switch upsert 写 broker.safety_switch_upsert 审计日志。
 
 第六切片：小资金实盘前置 UI。
+提交：1e15de4 功能：增加券商状态前置页面。
 新增页面：/brokers。
 新增组件：apps/web/src/features/brokers/broker-status.tsx。
 新增类型：apps/web/src/types/broker.ts。
