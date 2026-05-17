@@ -13,6 +13,15 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.auth import User
     from app.models.order import Order, OrderPlan, Trade
+    from app.models.review import (
+        DailyReview,
+        DrawdownReview,
+        MistakeReview,
+        MonthlyReview,
+        PerformanceDaily,
+        TradeReview,
+        WeeklyReview,
+    )
 
 
 def new_id() -> str:
@@ -66,6 +75,34 @@ class Portfolio(Base):
         cascade="all, delete-orphan",
     )
     risk_check_results: Mapped[list[RiskCheckResult]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    daily_reviews: Mapped[list[DailyReview]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    drawdown_reviews: Mapped[list[DrawdownReview]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    trade_reviews: Mapped[list[TradeReview]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    mistake_reviews: Mapped[list[MistakeReview]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    performance_daily: Mapped[list[PerformanceDaily]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    monthly_reviews: Mapped[list[MonthlyReview]] = relationship(
+        back_populates="portfolio",
+        cascade="all, delete-orphan",
+    )
+    weekly_reviews: Mapped[list[WeeklyReview]] = relationship(
         back_populates="portfolio",
         cascade="all, delete-orphan",
     )

@@ -507,12 +507,16 @@ docker compose -f compose.dev.yml config
 
 ## 15. 里程碑 11：复盘和收益归因
 
+状态：已从 `main` 创建 `codex/milestone-11-review-attribution` 分支并开始实施。详细实施计划见 `docs/superpowers/plans/2026-05-17-milestone-11-review-attribution.md`；第一切片已完成复盘和收益归因存储模型、模型约束测试和 Alembic 迁移 `20260517_0011_review_attribution.py`。
+
 目标：形成学习闭环和绩效分析。
 
 后端任务：
 
-- 创建 daily_reviews、weekly_reviews、monthly_reviews、trade_reviews、mistake_reviews、drawdown_reviews。
-- 创建 performance_daily。
+- 已创建 daily_reviews、weekly_reviews、monthly_reviews、trade_reviews、mistake_reviews、drawdown_reviews。
+- 已创建 performance_daily。
+- 已验证每日复盘同一用户/组合/日期唯一、单笔复盘一笔成交唯一、日度绩效同一组合/日期/归因类型唯一、月度复盘同一用户/组合/年月唯一。
+- 已验证删除成交级联删除单笔复盘和错误复盘，删除组合级联删除复盘、回撤和日度绩效。
 - 实现收益归因计算。
 - 实现复盘模板。
 - 实现月度报告生成。

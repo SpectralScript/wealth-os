@@ -121,6 +121,25 @@ git diff --check
 - 前端 `/system` 页面展示数据库、备份和部署状态。
 - Web build 路由列表包含 `/system`。
 
+M11 复盘和收益归因存储模型验证：
+
+```bash
+cd apps/api
+uv run pytest tests/test_review_models.py -q
+uv run ruff check app/models/review.py app/models/auth.py app/models/portfolio.py app/models/order.py app/models/__init__.py tests/test_review_models.py alembic/versions/20260517_0011_review_attribution.py
+uv run mypy app
+uv run alembic upgrade head
+uv run alembic downgrade 20260517_0009
+uv run alembic upgrade head
+```
+
+预期结果：
+
+- 复盘模型测试覆盖每日复盘、单笔复盘、月度复盘、日度绩效唯一约束。
+- 删除成交会级联删除单笔复盘和错误复盘。
+- 删除组合会级联删除每日、周度、月度、回撤复盘和日度绩效。
+- Alembic `20260517_0011` 可以回滚到 `20260517_0009` 并重新升级。
+
 2026-05-17 M10 收口验证结果：
 
 ```text
