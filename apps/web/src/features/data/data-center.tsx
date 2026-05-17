@@ -1,0 +1,392 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import {
+  fetchDataJobs,
+  fetchDataProviders,
+  fetchDataQualityIssues,
+  runDataJob,
+} from "@/lib/api-client";
+import type {
+  DataJobRead,
+  DataJobRunRequest,
+  DataProviderWithHealthRead,
+  DataQualityIssueRead,
+} from "@/types/datahub";
+
+type LoadState =
+  | { status: "idle"; error?: undefined }
+  | { status: "loading"; error?: undefined }
+  | { status: "ready"; error?: undefined }
+  | { status: "error"; error: string };
+
+type DataCenterProps = {
+  accessToken: string | null;
+};
+
+type ManualSyncForm = {
+  market: string;
+  symbols: string;
+  start: string;
+  end: string;
+};
+
+const defaultManualSyncForm: ManualSyncForm = {
+  market: "CN_A",
+  symbols: "",
+  start: "",
+  end: "",
+};
+
+function toneForHealth(status: string | null | undefined): StatusTone {
+  const normalized = status?.toUpperCase();
+  if (normalized === "OK" || normalized === "HEALTHY") {
+    return "ok";
+  }
+  if (normalized === "FAILED" || normalized === "ERROR" || normalized === "DOWN") {
+    return "failed";
+  }
+  if (normalized === "STALE" || normalized === "DEGRADED" || normalized === "WARNING") {
+    return "degraded";
+  }
+  return "neutral";
+}
+
+function toneForSeverity(severity: string): StatusTone {
+  const normalized = severity.toLowerCase();
+  if (normalized === "error" || normalized === "critical") {
+    return "failed";
+  }
+  if (normalized === "warning") {
+    return "degraded";
+  }
+  return "neutral";
+}
+
+function formatDateTime(value: string | null) {
+  return value ? new Date(value).toLocaleString("zh-CN") : "尚无记录";
+}
+
+function parseSymbolList(value: string) {
+  return value
+    .split(/[\s,，]+/)
+    .map((symbol) => symbol.trim())
+    .filter(Boolean);
+}
+
+function buildManualDailyBarPayload(form: ManualSyncForm): DataJobRunRequest {
+  return {
+    job_code: "manual_cn_daily_bar_sync",
+    provider_code: "tushare",
+    dataset: "cn_a_daily_bars",
+    market: form.market.trim() || "CN_A",
+    symbols: parseSymbolList(form.symbols),
+    job_type: "manual_sync",
+    execute_now: true,
+    params: {
+      start: form.start,
+      end: form.end,
+    },
+  };
+}
+
+async function fetchDataCenterSnapshot(accessToken: string) {
+  const [providers, jobs, qualityIssues] = await Promise.all([
+    fetchDataProviders(accessToken),
+    fetchDataJobs(accessToken, { limit: 20 }),
+    fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
+  ]);
+  return { providers, jobs, qualityIssues };
+}
+
+function ProviderCard({ provider }: { provider: DataProviderWithHealthRead }) {
+  const health = provider.health;
+  return (
+    <article className="rounded-lg border border-border bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-foreground">{provider.code}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{provider.name}</p>
+        </div>
+        <StatusPill tone={toneForHealth(health?.status)}>
+          {health?.status ?? (provider.is_active ? "未检查" : "停用")}
+        </StatusPill>
+      </div>
+      <div className="mt-4 space-y-1 text-sm text-muted-foreground">
+        <p>类型：{provider.provider_type}</p>
+        <p>最近检查：{formatDateTime(health?.checked_at ?? null)}</p>
+        <p>最近成功：{formatDateTime(health?.last_success_at ?? null)}</p>
+        {health?.failure_reason ? (
+          <p className="text-amber-700">{health.failure_reason}</p>
+        ) : null}
+        {health?.message ? <p>{health.message}</p> : null}
+      </div>
+    </article>
+  );
+}
+
+function JobCard({ job }: { job: DataJobRead }) {
+  return (
+    <article className="rounded-lg border border-border bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-foreground">{job.job_code}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {job.provider_code} / {job.dataset}
+          </p>
+        </div>
+        <StatusPill tone={job.status === "completed" ? "ok" : "neutral"}>{job.status}</StatusPill>
+      </div>
+      <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+        <p>市场：{job.market ?? "-"}</p>
+        <p>类型：{job.job_type}</p>
+        <p>抓取：{job.records_fetched}</p>
+        <p>失败：{job.records_failed}</p>
+      </div>
+      {job.error_message ? <p className="mt-3 text-sm text-danger">{job.error_message}</p> : null}
+    </article>
+  );
+}
+
+function IssueCard({ issue }: { issue: DataQualityIssueRead }) {
+  return (
+    <article className="rounded-lg border border-warning/30 bg-warning/5 p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-foreground">{issue.issue_type}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {issue.dataset} / {issue.symbol ?? issue.market ?? "-"}
+          </p>
+        </div>
+        <StatusPill tone={toneForSeverity(issue.severity)}>{issue.severity}</StatusPill>
+      </div>
+      <p className="mt-4 text-sm leading-6 text-foreground">{issue.description}</p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        状态 {issue.status} · 发现时间 {formatDateTime(issue.created_at)}
+      </p>
+    </article>
+  );
+}
+
+export function DataCenter({ accessToken }: DataCenterProps) {
+  const [providers, setProviders] = useState<DataProviderWithHealthRead[]>([]);
+  const [jobs, setJobs] = useState<DataJobRead[]>([]);
+  const [qualityIssues, setQualityIssues] = useState<DataQualityIssueRead[]>([]);
+  const [manualSyncForm, setManualSyncForm] = useState<ManualSyncForm>(defaultManualSyncForm);
+  const [isRunningJob, setIsRunningJob] = useState(false);
+  const [runMessage, setRunMessage] = useState<string | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [state, setState] = useState<LoadState>({ status: "idle" });
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadDataCenter() {
+      if (!accessToken) {
+        setState({ status: "idle" });
+        return;
+      }
+
+      setState({ status: "loading" });
+      try {
+        const snapshot = await fetchDataCenterSnapshot(accessToken);
+        if (!mounted) {
+          return;
+        }
+        setProviders(snapshot.providers);
+        setJobs(snapshot.jobs);
+        setQualityIssues(snapshot.qualityIssues);
+        setState({ status: "ready" });
+      } catch (error: unknown) {
+        if (mounted) {
+          setState({
+            status: "error",
+            error: error instanceof Error ? error.message : "数据中心加载失败。",
+          });
+        }
+      }
+    }
+
+    void loadDataCenter();
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken]);
+
+  async function handleRunDailyBarJob(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accessToken) {
+      return;
+    }
+
+    setIsRunningJob(true);
+    setRunMessage(null);
+    setRunError(null);
+    try {
+      const job = await runDataJob(accessToken, buildManualDailyBarPayload(manualSyncForm));
+      const [nextJobs, nextQualityIssues] = await Promise.all([
+        fetchDataJobs(accessToken, { limit: 20 }),
+        fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
+      ]);
+      setJobs(nextJobs);
+      setQualityIssues(nextQualityIssues);
+      setRunMessage(
+        `同步已完成：抓取 ${job.records_fetched} 条，写入 ${job.records_inserted} 条，更新 ${job.records_updated} 条。`,
+      );
+    } catch (error: unknown) {
+      setRunError(error instanceof Error ? error.message : "数据任务执行失败。");
+    } finally {
+      setIsRunningJob(false);
+    }
+  }
+
+  if (!accessToken) {
+    return (
+      <section className="rounded-lg border border-border bg-white p-6 text-sm text-muted-foreground shadow-sm">
+        请先登录后查看数据中心。
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-6">
+      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <StatusPill tone="degraded">V1-M2</StatusPill>
+            <h1 className="mt-4 text-3xl font-semibold text-foreground">数据中心</h1>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+              集中查看数据源健康、同步任务和开放的数据质量问题。交易、策略和看板都以这里的状态作为可信输入。
+            </p>
+          </div>
+          <div className="text-right text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">开放问题</p>
+            <p className="mt-1 text-2xl font-semibold text-foreground">{qualityIssues.length}</p>
+          </div>
+        </div>
+      </div>
+
+      <form
+        className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[0.7fr_1.4fr_0.8fr_0.8fr_auto] xl:items-end"
+        onSubmit={(event) => void handleRunDailyBarJob(event)}
+      >
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          市场代码
+          <Input
+            onChange={(event) =>
+              setManualSyncForm((current) => ({ ...current, market: event.target.value }))
+            }
+            value={manualSyncForm.market}
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          证券代码
+          <Input
+            onChange={(event) =>
+              setManualSyncForm((current) => ({ ...current, symbols: event.target.value }))
+            }
+            placeholder="600000.SH,000001.SZ"
+            value={manualSyncForm.symbols}
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          开始日期
+          <Input
+            onChange={(event) =>
+              setManualSyncForm((current) => ({ ...current, start: event.target.value }))
+            }
+            type="date"
+            value={manualSyncForm.start}
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          结束日期
+          <Input
+            onChange={(event) =>
+              setManualSyncForm((current) => ({ ...current, end: event.target.value }))
+            }
+            type="date"
+            value={manualSyncForm.end}
+          />
+        </label>
+        <Button
+          disabled={isRunningJob || !manualSyncForm.start || !manualSyncForm.end}
+          type="submit"
+        >
+          {isRunningJob ? "同步中..." : "立即同步"}
+        </Button>
+      </form>
+
+      {runError ? (
+        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
+          {runError}
+        </div>
+      ) : null}
+
+      {runMessage ? (
+        <div className="rounded-lg border border-success/25 bg-white p-5 text-sm text-success shadow-sm">
+          {runMessage}
+        </div>
+      ) : null}
+
+      {state.status === "loading" ? (
+        <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
+          正在加载数据中心...
+        </div>
+      ) : null}
+
+      {state.status === "error" ? (
+        <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
+          {state.error}
+        </div>
+      ) : null}
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">数据源健康</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {providers.map((provider) => (
+            <ProviderCard key={provider.id} provider={provider} />
+          ))}
+        </div>
+        {state.status === "ready" && providers.length === 0 ? (
+          <p className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
+            尚未注册数据源。
+          </p>
+        ) : null}
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">最近任务</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {jobs.map((job) => (
+            <JobCard job={job} key={job.id} />
+          ))}
+        </div>
+        {state.status === "ready" && jobs.length === 0 ? (
+          <p className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
+            暂无数据任务。
+          </p>
+        ) : null}
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">数据质量问题</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {qualityIssues.map((issue) => (
+            <IssueCard issue={issue} key={issue.id} />
+          ))}
+        </div>
+        {state.status === "ready" && qualityIssues.length === 0 ? (
+          <p className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">
+            暂无开放的数据质量问题。
+          </p>
+        ) : null}
+      </section>
+    </section>
+  );
+}

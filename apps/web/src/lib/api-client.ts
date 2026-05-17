@@ -23,6 +23,7 @@ import type {
 import type { BrokerStatusRead } from "@/types/broker";
 import type {
   DataJobRead,
+  DataJobRunRequest,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
 } from "@/types/datahub";
@@ -433,6 +434,13 @@ export function fetchDataJobs(
   }
   const query = params.toString();
   return getJson<DataJobRead[]>(`/api/v1/data/jobs${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function runDataJob(
+  accessToken: string,
+  payload: DataJobRunRequest,
+): Promise<DataJobRead> {
+  return postJson<DataJobRead, DataJobRunRequest>("/api/v1/data/jobs/run", payload, accessToken);
 }
 
 export function fetchDataQualityIssues(

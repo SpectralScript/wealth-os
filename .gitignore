@@ -234,7 +234,7 @@ coverage/
 # Docker and local runtime data
 .worktrees/
 worktrees/
-data/
+/data/
 volumes/
 tmp/
 .playwright-cli/

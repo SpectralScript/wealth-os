@@ -42,6 +42,17 @@ export type DataJobRead = {
   created_at: string;
 };
 
+export type DataJobRunRequest = {
+  job_code: string;
+  provider_code: string;
+  dataset: string;
+  market: string | null;
+  symbols: string[];
+  job_type: string;
+  execute_now: boolean;
+  params: Record<string, unknown>;
+};
+
 export type DataQualityIssueRead = {
   id: string;
   dataset: string;

@@ -1,8 +1,8 @@
 # 开发交接状态
 
 更新时间：2026-05-17
-当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub/画像新鲜度切片
-当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 A 股真实行情和前端 freshness 展示开发中
+当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub/画像新鲜度/手动同步切片
+当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 A 股真实行情、前端 freshness 展示和手动同步入口开发中
 
 本文件用于新会话快速接手当前仓库。历史逐步执行记录已压缩，详细过程见 `docs/superpowers/plans/`。
 
@@ -49,9 +49,9 @@ V1-M1 / V1-M2 分支状态：
 
 - V1-M1 基础提交为 `5305438 feat: add v1 datahub foundation`，包含 V1 规划文档、DataHub 基础实现、前端数据中心和关键生产化清理。
 - V1-M2 当前工作分支为 `codex/v1-m2-ashare-datahub`。
-- V1-M2 当前 HEAD 为 `feat: surface ashare data freshness`；具体 hash 以 `git log --oneline -1` 为准。
+- V1-M2 当前 HEAD 为 `feat: add datahub manual sync UI`；具体 hash 以 `git log --oneline -1` 为准。
 - 由于 V1-M2 起步时曾在 `codex/v1-m1-datahub` 上继续开发，`codex/v1-m1-datahub` 当前也指向 `8180b13`；不要回退该分支，除非用户明确要求。
-- 当前分支新增 TuShare/AKShare provider、日 K质量规则、DataHub 日 K执行器、API `execute_now`、CLI 接线、A 股复权/财务基础模型，并正在收口股票画像/自选股 freshness 展示。
+- 当前分支新增 TuShare/AKShare provider、日 K质量规则、DataHub 日 K执行器、API `execute_now`、CLI 接线、A 股复权/财务基础模型、股票画像/自选股 freshness 展示和数据中心手动同步入口。
 - 当前分支尚未 push，接手后如需要远端备份，先执行 `git push -u origin codex/v1-m2-ashare-datahub`。
 
 版本标签注意事项：
@@ -127,7 +127,10 @@ V1-M2 当前进展：
 - 已扩展证券画像 API，返回日 K 最新交易日、预期交易日、provider、fresh/stale/missing/unknown 状态和开放质量问题摘要。
 - 已在股票画像页展示数据新鲜度、开放质量问题数量和 issue type。
 - 已在自选股列表按条目读取 profile freshness，并内联展示日 K 状态和开放质量问题数量。
-- 尚未完成 V1-M2 的真实 provider 凭证运行手册、批量调度策略和更多前端 DataHub drill-down。
+- 已修正 `.gitignore` 的 `data/` 规则为 `/data/`，避免误忽略 `apps/web/src/features/data/` 和 `/data` 页面。
+- 已将数据中心页面和测试纳入 Git，避免前端 DataHub 实现只存在于本地工作区。
+- 已在数据中心新增 A 股日 K 手动同步入口：市场、证券列表、开始/结束日期 -> `POST /api/v1/data/jobs/run` with `execute_now=true` -> 刷新最近任务和开放质量问题。
+- 尚未完成 V1-M2 的真实 provider 凭证运行手册、批量调度策略和更深的 DataHub lineage/job detail drill-down。
 
 ## 关键安全边界
 
@@ -211,6 +214,26 @@ Web lint：passed
 Web typecheck：passed
 ```
 
+最近一次 V1-M2 DataHub 手动同步入口验证：
+
+```bash
+uv run --project apps/web npm test -- data-center.test.tsx --run
+uv run --project apps/web npm run lint
+uv run --project apps/web npm run typecheck
+uv run --project apps/web npm run build
+git diff --check
+```
+
+结果：
+
+```text
+Web DataCenter Vitest：1 file / 6 tests passed
+Web lint：passed
+Web typecheck：passed
+Web build：passed，`/data` route generated
+git diff --check：passed
+```
+
 如需验证迁移：
 
 ```bash
@@ -269,6 +292,7 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - `apps/api/app/services/broker_safety.py`：券商提交安全门。
 - `apps/web/src/lib/api-client.ts`：前端 API client。
 - `apps/web/src/features/data/data-center.tsx`：V1 数据中心页面。
+- `apps/web/src/app/(main)/data/page.tsx`：数据中心路由页。
 - `apps/web/src/features/market/instrument-detail.tsx`：股票画像页，展示日 K、信号、新闻和数据新鲜度。
 - `apps/web/src/features/watchlist/watchlist-overview.tsx`：自选股页面，展示条目价格阈值和 profile freshness 摘要。
 - `apps/web/src/features/orders/order-center.tsx`：订单中心。
@@ -289,11 +313,11 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - 生产备份 manifest 聚合。
 - 系统状态页真实备份结果接入。
 - V1-M2 当前 provider fetch 骨架已接入 API/CLI，但尚未做真实外部源联调。
-- V1-M2 当前质量规则已可写 DataHub issue，但尚未接入前端 freshness 展示。
+- V1-M2 当前质量规则已可写 DataHub issue，并已接入股票画像/自选股 freshness 展示；尚未完成 issue resolution workflow。
 
 ## 下一步建议
 
-1. 从 `codex/v1-m1-datahub` 继续，或先 push 该分支做远端备份。
-2. 如准备合入主线，先按 `docs/testing.md` 跑完整验证，再决定 merge。
-3. 下一段开发继续推进 `V1-M2 A 股真实行情`：股票画像和自选股 freshness/quality 展示。
+1. 继续在 `codex/v1-m2-ashare-datahub` 推进 V1-M2，或先 push 该分支做远端备份。
+2. 下一段优先补真实 provider 凭证运行手册和批量调度策略。
+3. 如准备合入主线，先按 `docs/testing.md` 跑完整验证，再决定 merge。
 4. V1-M2 开发入口见 `docs/superpowers/plans/2026-05-17-v1-productization.md` 的 `Milestone V1-M2`。
