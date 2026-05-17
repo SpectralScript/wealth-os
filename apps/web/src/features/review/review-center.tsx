@@ -22,6 +22,7 @@ type ReviewCenterProps = {
   accessToken: string | null;
   initialDailyReviews?: DailyReviewRead[];
   initialPerformance?: PerformanceDailyRead[];
+  showIntro?: boolean;
 };
 
 type LoadState =
@@ -67,6 +68,7 @@ export function ReviewCenter({
   accessToken,
   initialDailyReviews = [],
   initialPerformance = [],
+  showIntro = true,
 }: ReviewCenterProps) {
   const currentDate = useMemo(() => new Date(), []);
   const reviewDate = useMemo(() => formatLocalDate(currentDate), [currentDate]);
@@ -255,12 +257,16 @@ export function ReviewCenter({
   return (
     <section className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-normal text-foreground">复盘中心</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            记录每日纪律、单笔教训和收益归因，形成交易后的学习闭环。
-          </p>
-        </div>
+        {showIntro ? (
+          <div>
+            <h1 className="text-2xl font-semibold tracking-normal text-foreground">复盘中心</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              记录每日纪律、单笔教训和收益归因，形成交易后的学习闭环。
+            </p>
+          </div>
+        ) : (
+          <div />
+        )}
         <Button disabled={!selectedPortfolioId} onClick={handleGenerateMonthly} type="button">
           生成月报
         </Button>

@@ -14,6 +14,7 @@ type LoadState =
 
 type SystemStatusProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 function toneForStatus(status: SystemComponentStatus["status"]): StatusTone {
@@ -53,7 +54,7 @@ function StatusBlock({
   );
 }
 
-export function SystemStatus({ accessToken }: SystemStatusProps) {
+export function SystemStatus({ accessToken, showIntro = true }: SystemStatusProps) {
   const [status, setStatus] = useState<SystemStatusResponse | null>(null);
   const [state, setState] = useState<LoadState>({ status: "idle" });
 
@@ -100,23 +101,27 @@ export function SystemStatus({ accessToken }: SystemStatusProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="ok">服务保障</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">账户与服务</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看数据保存、备份保护和服务可用性，确认个人投资记录可以稳定访问。
-            </p>
-          </div>
-          {status ? (
-            <div className="text-right text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">{status.service}</p>
-              <p className="mt-1">最近检查 {new Date(status.checked_at).toLocaleString("zh-CN")}</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="ok">服务保障</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">账户与服务</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                查看数据保存、备份保护和服务可用性，确认个人投资记录可以稳定访问。
+              </p>
             </div>
-          ) : null}
+            {status ? (
+              <div className="text-right text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">{status.service}</p>
+                <p className="mt-1">
+                  最近检查 {new Date(status.checked_at).toLocaleString("zh-CN")}
+                </p>
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "loading" ? (
         <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">

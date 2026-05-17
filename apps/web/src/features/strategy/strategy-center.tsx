@@ -16,6 +16,7 @@ type LoadState =
 
 type StrategyCenterProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 type SignalFilters = {
@@ -73,7 +74,7 @@ function orderDraftHref(signal: SignalRead) {
   return `/orders?${params.toString()}`;
 }
 
-export function StrategyCenter({ accessToken }: StrategyCenterProps) {
+export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenterProps) {
   const [strategies, setStrategies] = useState<StrategyRead[]>([]);
   const [signals, setSignals] = useState<SignalRead[]>([]);
   const [runs, setRuns] = useState<StrategyRunRead[]>([]);
@@ -148,22 +149,24 @@ export function StrategyCenter({ accessToken }: StrategyCenterProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">辅助判断</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">策略中心</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看当前策略提示、关键参数和最近表现，把可验证的信号转化为需要人工确认的投资线索。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">常用策略</p>
-            <p className="mt-1">simple_momentum / mean_reversion</p>
-            <p className="mt-1">信号仅作为决策参考</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">辅助判断</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">策略中心</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                查看当前策略提示、关键参数和最近表现，把可验证的信号转化为需要人工确认的投资线索。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">常用策略</p>
+              <p className="mt-1">simple_momentum / mean_reversion</p>
+              <p className="mt-1">信号仅作为决策参考</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">

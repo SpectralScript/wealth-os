@@ -13,6 +13,7 @@ type LoadState =
 
 type MarketDataOverviewProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 function jobTypeText(jobType: string) {
@@ -49,7 +50,7 @@ function severityText(severity: string) {
   return labels[severity] ?? severity;
 }
 
-export function MarketDataOverview({ accessToken }: MarketDataOverviewProps) {
+export function MarketDataOverview({ accessToken, showIntro = true }: MarketDataOverviewProps) {
   const [jobs, setJobs] = useState<IngestionJobRead[]>([]);
   const [qualityResults, setQualityResults] = useState<DataQualityResultRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -92,21 +93,23 @@ export function MarketDataOverview({ accessToken }: MarketDataOverviewProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">行情维护</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">行情维护</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看日 K 更新记录和质量提醒，确保自选股、组合和策略页面读取到可靠行情。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">质量优先</p>
-            <p className="mt-1">异常数据会进入风控输入</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">行情维护</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">行情维护</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                查看日 K 更新记录和质量提醒，确保自选股、组合和策略页面读取到可靠行情。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">质量优先</p>
+              <p className="mt-1">异常数据会进入风控输入</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">

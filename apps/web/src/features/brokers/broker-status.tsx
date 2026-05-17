@@ -18,6 +18,7 @@ type LoadState =
 
 type BrokerStatusProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 function connectionStatusLabel(status: string) {
@@ -137,7 +138,7 @@ function SafetySwitchRow({ safetySwitch }: { safetySwitch: BrokerSafetySwitchRea
   );
 }
 
-export function BrokerStatus({ accessToken }: BrokerStatusProps) {
+export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProps) {
   const [brokerStatus, setBrokerStatus] = useState<BrokerStatusRead | null>(null);
   const [state, setState] = useState<LoadState>({ status: "idle" });
 
@@ -184,27 +185,29 @@ export function BrokerStatus({ accessToken }: BrokerStatusProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">账户连接</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">交易账户</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看交易账户连接、实盘权限和紧急停止状态，确认账户准备好后再处理订单。
-            </p>
-          </div>
-          {brokerStatus ? (
-            <div className="flex flex-col items-start gap-2 text-sm md:items-end">
-              <StatusPill tone={brokerStatus.live_trading_enabled ? "degraded" : "neutral"}>
-                {brokerStatus.live_trading_enabled ? "实盘交易已开启" : "实盘交易未开启"}
-              </StatusPill>
-              <StatusPill tone={brokerStatus.emergency_stop_active ? "failed" : "ok"}>
-                {brokerStatus.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
-              </StatusPill>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">账户连接</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">交易账户</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                查看交易账户连接、实盘权限和紧急停止状态，确认账户准备好后再处理订单。
+              </p>
             </div>
-          ) : null}
+            {brokerStatus ? (
+              <div className="flex flex-col items-start gap-2 text-sm md:items-end">
+                <StatusPill tone={brokerStatus.live_trading_enabled ? "degraded" : "neutral"}>
+                  {brokerStatus.live_trading_enabled ? "实盘交易已开启" : "实盘交易未开启"}
+                </StatusPill>
+                <StatusPill tone={brokerStatus.emergency_stop_active ? "failed" : "ok"}>
+                  {brokerStatus.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
+                </StatusPill>
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "loading" ? (
         <div className="rounded-lg border border-border bg-white p-5 text-sm text-muted-foreground shadow-sm">

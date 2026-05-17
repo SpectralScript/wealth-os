@@ -17,6 +17,7 @@ type LoadState =
 
 type PortfolioOverviewProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 function statusText(status: string) {
@@ -35,7 +36,7 @@ function exposureEntries(exposure: Record<string, string>) {
   return Object.entries(exposure).sort(([left], [right]) => left.localeCompare(right, "zh-Hans-CN"));
 }
 
-export function PortfolioOverview({ accessToken }: PortfolioOverviewProps) {
+export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOverviewProps) {
   const [portfolios, setPortfolios] = useState<PortfolioRead[]>([]);
   const [selectedPortfolio, setSelectedPortfolio] = useState<PortfolioRead | null>(null);
   const [summary, setSummary] = useState<PortfolioSummaryRead | null>(null);
@@ -92,22 +93,26 @@ export function PortfolioOverview({ accessToken }: PortfolioOverviewProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">持仓与现金</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">组合总览</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              汇总现金、持仓市值、总权益和行业暴露，作为每日风险检查和交易确认的依据。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">当前组合</p>
-            <p className="mt-1">{selectedPortfolio?.name ?? "-"}</p>
-            <p className="mt-1">{selectedPortfolio ? statusText(selectedPortfolio.status) : "-"}</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">持仓与现金</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">组合总览</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                汇总现金、持仓市值、总权益和行业暴露，作为每日风险检查和交易确认的依据。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">当前组合</p>
+              <p className="mt-1">{selectedPortfolio?.name ?? "-"}</p>
+              <p className="mt-1">
+                {selectedPortfolio ? statusText(selectedPortfolio.status) : "-"}
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">

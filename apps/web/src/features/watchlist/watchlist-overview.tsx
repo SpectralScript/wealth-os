@@ -29,6 +29,7 @@ type LoadState =
 
 type WatchlistOverviewProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 type ItemFormState = {
@@ -117,7 +118,7 @@ async function loadWatchlistFreshness(
   );
 }
 
-export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
+export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOverviewProps) {
   const [watchlists, setWatchlists] = useState<WatchlistRead[]>([]);
   const [freshnessByInstrument, setFreshnessByInstrument] = useState<
     Record<string, InstrumentDataFreshnessRead>
@@ -344,22 +345,24 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">重点跟踪</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">自选股</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              管理自己的观察清单，记录关注理由、价格阈值和后续动作，从列表直接进入证券画像。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">日常用途</p>
-            <p className="mt-1">价格提醒和备注</p>
-            <p className="mt-1">证券画像入口</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">重点跟踪</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">自选股</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                管理自己的观察清单，记录关注理由、价格阈值和后续动作，从列表直接进入证券画像。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">日常用途</p>
+              <p className="mt-1">价格提醒和备注</p>
+              <p className="mt-1">证券画像入口</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <form
         className="grid gap-3 rounded-lg border border-border bg-white p-4 shadow-sm lg:grid-cols-[1fr_1.4fr_auto] lg:items-end"

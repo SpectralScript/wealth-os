@@ -35,6 +35,7 @@ type LoadState =
 
 type DataCenterProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 type ManualSyncForm = {
@@ -639,7 +640,7 @@ function BootstrapPanel({
   );
 }
 
-export function DataCenter({ accessToken }: DataCenterProps) {
+export function DataCenter({ accessToken, showIntro = true }: DataCenterProps) {
   const [providers, setProviders] = useState<DataProviderWithHealthRead[]>([]);
   const [jobs, setJobs] = useState<DataJobRead[]>([]);
   const [qualityIssues, setQualityIssues] = useState<DataQualityIssueRead[]>([]);
@@ -883,21 +884,23 @@ export function DataCenter({ accessToken }: DataCenterProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">数据准备</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">行情同步</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              管理行情连接、同步记录和质量提醒，确保自选股、组合和策略判断使用可靠数据。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">开放问题</p>
-            <p className="mt-1 text-2xl font-semibold text-foreground">{qualityIssues.length}</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">数据准备</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">行情同步</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                管理行情连接、同步记录和质量提醒，确保自选股、组合和策略判断使用可靠数据。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">开放问题</p>
+              <p className="mt-1 text-2xl font-semibold text-foreground">{qualityIssues.length}</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <BootstrapPanel
         bootstrap={bootstrap}

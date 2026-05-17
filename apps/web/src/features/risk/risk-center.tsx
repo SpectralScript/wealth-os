@@ -13,6 +13,7 @@ type LoadState =
 
 type RiskCenterProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 function statusText(status: string) {
@@ -69,7 +70,7 @@ function evidenceEntries(evidence: Record<string, unknown>) {
     .map(([key, value]) => `${evidenceLabel(key)}：${String(value)}`);
 }
 
-export function RiskCenter({ accessToken }: RiskCenterProps) {
+export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
   const [checks, setChecks] = useState<RiskCheckResultRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
@@ -107,22 +108,24 @@ export function RiskCenter({ accessToken }: RiskCenterProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">交易前必看</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">风险检查</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看组合风险检查、阻断原因和证据摘要，避免在仓位、集中度或规则不满足时继续交易。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">结果口径</p>
-            <p className="mt-1">通过 / 提醒 / 阻断</p>
-            <p className="mt-1">每次检查保留原因</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">交易前必看</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">风险检查</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                查看组合风险检查、阻断原因和证据摘要，避免在仓位、集中度或规则不满足时继续交易。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">结果口径</p>
+              <p className="mt-1">通过 / 提醒 / 阻断</p>
+              <p className="mt-1">每次检查保留原因</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">

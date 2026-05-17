@@ -16,6 +16,7 @@ type LoadState =
 
 type InstrumentListProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 type InstrumentSort = "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
@@ -58,7 +59,7 @@ function isInstrumentSort(value: string | null): value is InstrumentSort {
   );
 }
 
-export function InstrumentList({ accessToken }: InstrumentListProps) {
+export function InstrumentList({ accessToken, showIntro = true }: InstrumentListProps) {
   const [initialSearchParams] = useState(() => readInitialSearchParams());
   const [markets, setMarkets] = useState<MarketRead[]>([]);
   const [instruments, setInstruments] = useState<InstrumentRead[]>([]);
@@ -188,24 +189,26 @@ export function InstrumentList({ accessToken }: InstrumentListProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">标的检索</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">证券列表</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              按市场和关键词查找可关注标的，进入详情后查看交易规则、近期行情、新闻和策略提示。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">当前结果</p>
-            <p className="mt-1">
-              {instruments.length} 条证券 · 第 {pageNumber} 页
-            </p>
-            <p className="mt-1">共 {total} 条</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">标的检索</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">证券列表</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                按市场和关键词查找可关注标的，进入详情后查看交易规则、近期行情、新闻和策略提示。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">当前结果</p>
+              <p className="mt-1">
+                {instruments.length} 条证券 · 第 {pageNumber} 页
+              </p>
+              <p className="mt-1">共 {total} 条</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <form
         className="flex flex-col gap-3 rounded-lg border border-border bg-white p-4 shadow-sm md:flex-row md:items-end"

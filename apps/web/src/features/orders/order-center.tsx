@@ -28,6 +28,7 @@ type OrderCenterProps = {
   initialOrderPlans?: OrderPlanRead[];
   initialOrders?: OrderRead[];
   initialTrades?: TradeRead[];
+  showIntro?: boolean;
 };
 
 const today = "2026-05-17";
@@ -102,6 +103,7 @@ export function OrderCenter({
   initialOrderPlans = [],
   initialOrders = [],
   initialTrades = [],
+  showIntro = true,
 }: OrderCenterProps) {
   const [portfolios, setPortfolios] = useState<PortfolioRead[]>([]);
   const [plans, setPlans] = useState<OrderPlanRead[]>(initialOrderPlans);
@@ -287,22 +289,24 @@ export function OrderCenter({
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">人工确认</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">交易订单</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              将交易想法整理为订单草稿，完成风险检查和人工确认后再提交成交流程。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">确认规则</p>
-            <p className="mt-1">阻断不可批准</p>
-            <p className="mt-1">提醒必须填写说明</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">人工确认</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">交易订单</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                将交易想法整理为订单草稿，完成风险检查和人工确认后再提交成交流程。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">确认规则</p>
+              <p className="mt-1">阻断不可批准</p>
+              <p className="mt-1">提醒必须填写说明</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">

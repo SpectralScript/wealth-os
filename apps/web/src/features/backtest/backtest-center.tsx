@@ -26,6 +26,7 @@ type LoadState =
 
 type BacktestCenterProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 const DEFAULT_FORM = {
@@ -68,7 +69,7 @@ function symbolsText(run: BacktestRunRead | null) {
   return Array.isArray(symbols) ? symbols.join(", ") : "-";
 }
 
-export function BacktestCenter({ accessToken }: BacktestCenterProps) {
+export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenterProps) {
   const [runs, setRuns] = useState<BacktestRunRead[]>([]);
   const [selectedRun, setSelectedRun] = useState<BacktestRunRead | null>(null);
   const [equity, setEquity] = useState<BacktestEquityPointRead[]>([]);
@@ -167,22 +168,24 @@ export function BacktestCenter({ accessToken }: BacktestCenterProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">历史验证</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">回测中心</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              用历史行情验证策略思路，查看权益曲线、成交明细和关键指标，再决定是否纳入日常观察。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">默认模型</p>
-            <p className="mt-1">下一交易日开盘撮合</p>
-            <p className="mt-1">佣金 2.5bps / 滑点 5bps</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">历史验证</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">回测中心</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                用历史行情验证策略思路，查看权益曲线、成交明细和关键指标，再决定是否纳入日常观察。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">默认模型</p>
+              <p className="mt-1">下一交易日开盘撮合</p>
+              <p className="mt-1">佣金 2.5bps / 滑点 5bps</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">

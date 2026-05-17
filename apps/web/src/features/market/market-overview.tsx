@@ -31,6 +31,7 @@ type MarketDetails = {
 
 type MarketOverviewProps = {
   accessToken: string | null;
+  showIntro?: boolean;
 };
 
 function todayIsoDate() {
@@ -41,7 +42,7 @@ function currentIsoMonth() {
   return new Date().toISOString().slice(0, 7);
 }
 
-export function MarketOverview({ accessToken }: MarketOverviewProps) {
+export function MarketOverview({ accessToken, showIntro = true }: MarketOverviewProps) {
   const [markets, setMarkets] = useState<MarketRead[]>([]);
   const [details, setDetails] = useState<Record<string, MarketDetails>>({});
   const [calendarRows, setCalendarRows] = useState<MarketCalendarRead[]>([]);
@@ -145,21 +146,23 @@ export function MarketOverview({ accessToken }: MarketOverviewProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <StatusPill tone="degraded">交易规则</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">市场规则</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              查看市场、交易所、交易时段和指定日期适用的交易规则，辅助判断今天是否适合下单。
-            </p>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">规则日期</p>
-            <p className="mt-1">{tradeDate}</p>
+      {showIntro ? (
+        <div className="rounded-lg border border-border bg-white/90 p-6 shadow-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <StatusPill tone="degraded">交易规则</StatusPill>
+              <h1 className="mt-4 text-3xl font-semibold text-foreground">市场规则</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                查看市场、交易所、交易时段和指定日期适用的交易规则，辅助判断今天是否适合下单。
+              </p>
+            </div>
+            <div className="text-right text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">规则日期</p>
+              <p className="mt-1">{tradeDate}</p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div className="rounded-lg border border-danger/25 bg-white p-5 text-sm text-danger shadow-sm">
