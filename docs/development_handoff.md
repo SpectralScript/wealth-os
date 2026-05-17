@@ -607,7 +607,8 @@ git diff --check：通过
 先读 docs/superpowers/plans/2026-05-17-milestone-10-production-deploy.md。
 M10 任务 1 已完成并提交：生产 Docker 镜像基线。
 M10 任务 2 已完成并提交：生产 Compose 和环境变量模板。
-下一步从 M10 任务 3 开始：Caddy 生产反向代理。
+M10 任务 3 已完成并提交：Caddy 生产反向代理。
+下一步从 M10 任务 4 开始：备份、恢复和健康检查脚本。
 不要处理未跟踪 .vscode/，除非用户明确要求。
 不要默认推送 main 或 v0.10.0；发布推送需要用户明确确认。
 ```
@@ -678,6 +679,31 @@ git diff --check
 ```text
 三条 Compose config 均通过。
 Web build-arg 镜像构建通过。
+git diff --check：通过。
+```
+
+2026-05-17 M10 Caddy 生产反向代理切片已完成：
+
+```text
+Caddyfile 改为 `CADDY_EMAIL`、`CADDY_WEB_HOST`、`CADDY_API_HOST` 环境变量驱动。
+Web 域名启用 zstd/gzip 压缩并反代到 `web:3000`。
+API 域名启用 zstd/gzip 压缩，只公开 `/health` 和 `/api/*` 反代到 `api:8000`。
+公网 `/docs*` 返回 404，API 文档查看应走 VPN 或内网。
+```
+
+验证记录：
+
+```bash
+docker run --rm -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -e CADDY_EMAIL=admin@example.com -e CADDY_WEB_HOST=quant.example.com -e CADDY_API_HOST=api.quant.example.com caddy:2 caddy validate --config /etc/caddy/Caddyfile
+docker compose -f compose.prod.yml --env-file .env.production.example config
+git diff --check
+```
+
+结果：
+
+```text
+Caddy validate：通过，输出包含 Valid configuration。
+Compose config：通过。
 git diff --check：通过。
 ```
 

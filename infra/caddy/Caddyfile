@@ -1,11 +1,27 @@
 {
-  email admin@example.com
+	email {$CADDY_EMAIL}
 }
 
-quant.localhost {
-  reverse_proxy web:3000
+{$CADDY_WEB_HOST} {
+	encode zstd gzip
+
+	reverse_proxy web:3000
 }
 
-api.quant.localhost {
-  reverse_proxy api:8000
+{$CADDY_API_HOST} {
+	encode zstd gzip
+
+	handle /health {
+		reverse_proxy api:8000
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle /docs* {
+		respond "API docs are disabled at the public proxy. Use VPN access." 404
+	}
+
+	respond "Not found" 404
 }

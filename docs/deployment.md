@@ -78,6 +78,27 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
 ```
 
+## Caddy 反向代理
+
+生产 Caddyfile 使用环境变量注入域名：
+
+- `CADDY_EMAIL`：证书签发联系邮箱。
+- `CADDY_WEB_HOST`：Web 前端域名。
+- `CADDY_API_HOST`：API 域名。
+
+Web 域名直接反代到 `web:3000`。API 域名只公开 `/health` 和 `/api/*`，并对公网 `/docs*` 返回 404；需要查看 OpenAPI 文档时应通过 VPN 或内网访问 API 服务。
+
+Caddy 配置验证：
+
+```bash
+docker run --rm \
+  -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  -e CADDY_EMAIL=admin@example.com \
+  -e CADDY_WEB_HOST=quant.example.com \
+  -e CADDY_API_HOST=api.quant.example.com \
+  caddy:2 caddy validate --config /etc/caddy/Caddyfile
+```
+
 ## 安全要求
 
 - 真实券商凭据绝不能提交到 Git。

@@ -396,7 +396,7 @@ git commit -m "部署：增加生产 Compose 配置"
 - Modify: `infra/caddy/Caddyfile`
 - Modify: `docs/deployment.md`
 
-- [ ] 修改 `infra/caddy/Caddyfile`
+- [x] 修改 `infra/caddy/Caddyfile`
 
 Expected content:
 
@@ -430,7 +430,7 @@ Expected content:
 }
 ```
 
-- [ ] 运行 Caddy 配置解析
+- [x] 运行 Caddy 配置解析
 
 Run:
 
@@ -444,7 +444,7 @@ Expected:
 Valid configuration
 ```
 
-- [ ] 运行 Compose config
+- [x] 运行 Compose config
 
 Run:
 
@@ -458,7 +458,15 @@ Expected:
 exit 0
 ```
 
-- [ ] 提交
+验证记录：
+
+```text
+docker run --rm -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -e CADDY_EMAIL=admin@example.com -e CADDY_WEB_HOST=quant.example.com -e CADDY_API_HOST=api.quant.example.com caddy:2 caddy validate --config /etc/caddy/Caddyfile -> exit 0，输出包含 Valid configuration
+docker compose -f compose.prod.yml --env-file .env.production.example config -> exit 0
+git diff --check -> exit 0
+```
+
+- [x] 提交
 
 ```bash
 git add infra/caddy/Caddyfile docs/deployment.md
