@@ -13,3 +13,10 @@
 - commit message 使用中文描述变更意图，可保留英文 scope、ticket、模块名或约定式提交类型，例如 `feat(api): 增加持仓同步任务`。
 - issue、PR、review 回复和变更说明默认使用中文；引用外部英文接口、错误码或日志时保留原文并补充中文说明。
 - 如果用户在后续会话中没有另行说明，继续执行以上语言规范。
+
+## 前端组件规范
+
+- 前端新增或重构 UI 时，默认优先使用 shadcn-ui 组件体系和 `apps/web/src/components/ui` 中已安装的组件。
+- 新增通用 UI 能力时，优先通过 `npx shadcn@latest add <component>` 引入官方组件源码，再按项目主题 token 和现有组合方式做少量适配。
+- 页面层应优先组合 `Button`、`Card`、`Input`、`Label`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator` 等基础组件；避免为常见按钮、表单、提示、状态标签和表格重复手写样式。
+- Tailwind 样式优先使用语义 token，例如 `bg-background`、`text-muted-foreground`、`border-border`、`bg-primary`；避免直接使用临时色值破坏主题一致性。

@@ -5,14 +5,28 @@
 :root {
   --background: 210 35% 98%;
   --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
   --muted: 214 26% 93%;
   --muted-foreground: 215 16% 47%;
+  --secondary: 214 26% 93%;
+  --secondary-foreground: 222 47% 11%;
+  --accent: 214 26% 93%;
+  --accent-foreground: 222 47% 11%;
   --surface: 0 0% 100%;
   --border: 214 20% 86%;
+  --input: 214 20% 86%;
+  --ring: 211 78% 41%;
   --primary: 211 78% 41%;
+  --primary-foreground: 0 0% 100%;
+  --destructive: 355 71% 50%;
+  --destructive-foreground: 0 0% 100%;
   --success: 165 70% 32%;
   --warning: 39 90% 46%;
   --danger: 355 71% 50%;
+  --radius: 0.5rem;
 }
 
 * {

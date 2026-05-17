@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -89,7 +90,11 @@ export function SessionManagement() {
               刷新
             </Button>
           </div>
-          {error ? <p className="rounded-md bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+          {error ? (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
           {isLoading ? <p className="text-sm text-muted-foreground">正在加载会话...</p> : null}
           {!isLoading && sessions.length === 0 ? (
             <p className="rounded-md border border-border bg-muted/45 p-4 text-sm text-muted-foreground">

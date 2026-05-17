@@ -110,6 +110,7 @@ WealthQuant 是面向个人长期使用的投资操作系统，不是策略脚�
 - React
 - TypeScript
 - Tailwind CSS
+- shadcn-ui
 - Vitest
 
 目录：
@@ -122,6 +123,12 @@ src/features         业务功能
 src/lib              API client 和工具函数
 src/types            API 类型
 ```
+
+组件约定：
+
+- `src/components/ui` 是 shadcn-ui 基础组件落点，新增通用 UI 优先通过 `npx shadcn@latest add <component>` 引入。
+- 页面层优先组合已有 shadcn-ui 组件，避免为按钮、表单、提示、状态标签、表格等常见控件重复手写样式。
+- Tailwind 样式优先使用项目语义 token，保持主题和可维护性一致。
 
 页面：
 

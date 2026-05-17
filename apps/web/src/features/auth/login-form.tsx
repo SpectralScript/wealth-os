@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { login } from "@/lib/api-client";
 
 import { useSession } from "./session-context";
@@ -38,31 +40,37 @@ export function LoginForm() {
 
   return (
     <Card>
-      <CardContent>
+      <CardContent className="p-6">
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            邮箱
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="login-email">邮箱</Label>
             <Input
               autoComplete="email"
+              id="login-email"
               name="email"
               onChange={(event) => setEmail(event.target.value)}
               required
               type="email"
               value={email}
             />
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            密码
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="login-password">密码</Label>
             <Input
               autoComplete="current-password"
+              id="login-password"
               name="password"
               onChange={(event) => setPassword(event.target.value)}
               required
               type="password"
               value={password}
             />
-          </label>
-          {error ? <p className="rounded-md bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+          </div>
+          {error ? (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
           <Button disabled={isSubmitting} type="submit">
             {isSubmitting ? "正在登录..." : "登录"}
           </Button>

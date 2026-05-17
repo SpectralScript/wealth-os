@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 
+import { Badge } from "./badge";
+
 export type StatusTone = "ok" | "degraded" | "failed" | "neutral";
 
 type StatusPillProps = {
@@ -16,14 +18,15 @@ const toneClassName: Record<StatusTone, string> = {
 
 export function StatusPill({ tone, children }: StatusPillProps) {
   return (
-    <span
+    <Badge
+      variant="outline"
       className={cn(
-        "inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-semibold",
+        "inline-flex items-center gap-2 rounded-md px-2.5 py-1",
         toneClassName[tone],
       )}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
       {children}
-    </span>
+    </Badge>
   );
 }

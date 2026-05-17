@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { register } from "@/lib/api-client";
 
 import { useSession } from "./session-context";
@@ -41,33 +43,36 @@ export function RegisterForm() {
 
   return (
     <Card>
-      <CardContent>
+      <CardContent className="p-6">
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            显示名称
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="register-display-name">显示名称</Label>
             <Input
               autoComplete="name"
+              id="register-display-name"
               name="display_name"
               onChange={(event) => setDisplayName(event.target.value)}
               required
               value={displayName}
             />
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            邮箱
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="register-email">邮箱</Label>
             <Input
               autoComplete="email"
+              id="register-email"
               name="email"
               onChange={(event) => setEmail(event.target.value)}
               required
               type="email"
               value={email}
             />
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            密码
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="register-password">密码</Label>
             <Input
               autoComplete="new-password"
+              id="register-password"
               minLength={10}
               name="password"
               onChange={(event) => setPassword(event.target.value)}
@@ -75,8 +80,12 @@ export function RegisterForm() {
               type="password"
               value={password}
             />
-          </label>
-          {error ? <p className="rounded-md bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+          </div>
+          {error ? (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
           <Button disabled={isSubmitting} type="submit">
             {isSubmitting ? "正在创建账号..." : "创建账号"}
           </Button>
