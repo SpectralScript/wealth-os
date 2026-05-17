@@ -49,12 +49,23 @@ const instrument = {
   },
 };
 
+const staleDataFreshness = {
+  latest_trade_date: "2026-05-15",
+  latest_provider_code: "csv-fixture",
+  expected_latest_trade_date: "2026-05-16",
+  status: "stale",
+  open_quality_issue_count: 1,
+  worst_quality_severity: "warning",
+  quality_issue_types: ["STALE_DATA"],
+};
+
 describe("证券详情", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchInstrument.mockResolvedValue(instrument);
     apiMocks.fetchInstrumentProfile.mockResolvedValue({
       instrument,
+      data_freshness: staleDataFreshness,
       daily_bars: [
         {
           id: "bar-1",
@@ -137,9 +148,33 @@ describe("证券详情", () => {
     expect(screen.getByText("成交量：12345")).toBeTruthy();
   });
 
+  it("展示日 K 数据新鲜度和质量问题摘要", async () => {
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "数据新鲜度" })).toBeTruthy();
+    });
+
+    expect(screen.getByText("状态：滞后")).toBeTruthy();
+    expect(screen.getByText("最新交易日：2026-05-15")).toBeTruthy();
+    expect(screen.getByText("预期交易日：2026-05-16")).toBeTruthy();
+    expect(screen.getByText("数据源：csv-fixture")).toBeTruthy();
+    expect(screen.getByText("1 个开放质量问题")).toBeTruthy();
+    expect(screen.getByText("STALE_DATA")).toBeTruthy();
+  });
+
   it("没有日 K 时展示空态", async () => {
     apiMocks.fetchInstrumentProfile.mockResolvedValue({
       instrument,
+      data_freshness: {
+        ...staleDataFreshness,
+        latest_trade_date: null,
+        latest_provider_code: null,
+        status: "missing",
+        open_quality_issue_count: 0,
+        worst_quality_severity: null,
+        quality_issue_types: [],
+      },
       daily_bars: [],
     });
 

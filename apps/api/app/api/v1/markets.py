@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models import Instrument, Market, MarketCalendar, MarketRule, MarketSession
 from app.schemas.market import (
+    InstrumentDataFreshnessRead,
     InstrumentListResponse,
     InstrumentProfileRead,
     InstrumentRead,
@@ -208,8 +209,9 @@ def get_profile(market_code: str, symbol: str, db: DbSession) -> InstrumentProfi
     profile = get_instrument_profile(db, market_code=market_code, symbol=symbol)
     if profile is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
-    instrument, daily_bars = profile
+    instrument, daily_bars, data_freshness = profile
     return InstrumentProfileRead(
         instrument=InstrumentRead.model_validate(instrument),
         daily_bars=[DailyBarRead.model_validate(bar) for bar in daily_bars],
+        data_freshness=InstrumentDataFreshnessRead.model_validate(data_freshness),
     )

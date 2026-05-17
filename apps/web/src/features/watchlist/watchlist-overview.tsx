@@ -10,10 +10,17 @@ import {
   addWatchlistItem,
   createWatchlist,
   deleteWatchlistItem,
+  fetchInstrumentProfile,
   fetchWatchlists,
   updateWatchlistItem,
 } from "@/lib/api-client";
-import type { WatchlistItemCreate, WatchlistItemRead, WatchlistItemUpdate, WatchlistRead } from "@/types/watchlist";
+import type { InstrumentDataFreshnessRead } from "@/types/market";
+import type {
+  WatchlistItemCreate,
+  WatchlistItemRead,
+  WatchlistItemUpdate,
+  WatchlistRead,
+} from "@/types/watchlist";
 
 type LoadState =
   | { status: "loading"; error?: undefined }
@@ -47,8 +54,74 @@ function optionalText(value: string) {
   return trimmed ? trimmed : null;
 }
 
+function itemKey(market: string, symbol: string) {
+  return `${market}:${symbol}`;
+}
+
+function freshnessTone(status: string) {
+  if (status === "fresh") {
+    return "ok";
+  }
+  if (status === "stale") {
+    return "degraded";
+  }
+  if (status === "missing") {
+    return "failed";
+  }
+  return "neutral";
+}
+
+function watchlistFreshnessText(dataFreshness: InstrumentDataFreshnessRead) {
+  if (dataFreshness.status === "fresh") {
+    return `数据正常：${dataFreshness.latest_trade_date ?? "-"}`;
+  }
+  if (dataFreshness.status === "stale") {
+    return `数据滞后：${dataFreshness.latest_trade_date ?? "-"} / 预期 ${
+      dataFreshness.expected_latest_trade_date ?? "-"
+    }`;
+  }
+  if (dataFreshness.status === "missing") {
+    return `数据缺失：预期 ${dataFreshness.expected_latest_trade_date ?? "-"}`;
+  }
+  return "数据状态未知";
+}
+
+async function loadWatchlistFreshness(
+  accessToken: string,
+  watchlists: WatchlistRead[],
+): Promise<Record<string, InstrumentDataFreshnessRead>> {
+  const items = Array.from(
+    new Map(
+      watchlists
+        .flatMap((watchlist) => watchlist.items)
+        .map((item) => [itemKey(item.market, item.symbol), item]),
+    ).values(),
+  );
+  const results = await Promise.allSettled(
+    items.map(async (item) => {
+      const profile = await fetchInstrumentProfile(accessToken, item.market, item.symbol);
+      return [itemKey(item.market, item.symbol), profile.data_freshness] as const;
+    }),
+  );
+
+  return Object.fromEntries(
+    results
+      .filter(
+        (
+          result,
+        ): result is PromiseFulfilledResult<
+          readonly [string, InstrumentDataFreshnessRead]
+        > => result.status === "fulfilled",
+      )
+      .map((result) => result.value),
+  );
+}
+
 export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
   const [watchlists, setWatchlists] = useState<WatchlistRead[]>([]);
+  const [freshnessByInstrument, setFreshnessByInstrument] = useState<
+    Record<string, InstrumentDataFreshnessRead>
+  >({});
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [watchlistName, setWatchlistName] = useState("");
   const [watchlistDescription, setWatchlistDescription] = useState("");
@@ -70,8 +143,10 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
       setState({ status: "loading" });
       try {
         const nextWatchlists = await fetchWatchlists(accessToken);
+        const nextFreshnessByInstrument = await loadWatchlistFreshness(accessToken, nextWatchlists);
         if (mounted) {
           setWatchlists(nextWatchlists);
+          setFreshnessByInstrument(nextFreshnessByInstrument);
           setState({ status: "ready" });
         }
       } catch (error: unknown) {
@@ -185,6 +260,9 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
     setMutationMessage(null);
     try {
       const created = await addWatchlistItem(accessToken, watchlistId, payload);
+      const profile = await fetchInstrumentProfile(accessToken, created.market, created.symbol).catch(
+        () => null,
+      );
       setWatchlists((current) =>
         current.map((watchlist) =>
           watchlist.id === watchlistId
@@ -192,6 +270,12 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
             : watchlist,
         ),
       );
+      if (profile) {
+        setFreshnessByInstrument((current) => ({
+          ...current,
+          [itemKey(created.market, created.symbol)]: profile.data_freshness,
+        }));
+      }
       setItemForms((current) => ({ ...current, [watchlistId]: emptyItemForm }));
       setMutationMessage("自选股标的已添加。");
     } catch (error: unknown) {
@@ -346,8 +430,9 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
                 </span>
               </div>
 
-              {watchlist.items.map((item) =>
-                editingItemId === item.id ? (
+              {watchlist.items.map((item) => {
+                const dataFreshness = freshnessByInstrument[itemKey(item.market, item.symbol)];
+                return editingItemId === item.id ? (
                   <form
                     className="grid gap-3 border-b border-border bg-muted/20 px-5 py-4 text-sm last:border-b-0 lg:grid-cols-[1fr_0.8fr_0.8fr_0.8fr_auto] lg:items-end"
                     key={item.id}
@@ -434,6 +519,18 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
                       {item.note ? (
                         <p className="mt-1 text-muted-foreground">{item.note}</p>
                       ) : null}
+                      {dataFreshness ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <StatusPill tone={freshnessTone(dataFreshness.status)}>
+                            {watchlistFreshnessText(dataFreshness)}
+                          </StatusPill>
+                          {dataFreshness.open_quality_issue_count > 0 ? (
+                            <span className="inline-flex items-center rounded-md border border-border px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                              {dataFreshness.open_quality_issue_count} 个开放质量问题
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                     <div className="text-muted-foreground">
                       <p>目标价：{item.target_price ?? "-"}</p>
@@ -469,8 +566,8 @@ export function WatchlistOverview({ accessToken }: WatchlistOverviewProps) {
                       </Button>
                     </div>
                   </article>
-                ),
-              )}
+                );
+              })}
 
               {state.status === "ready" && watchlist.items.length === 0 ? (
                 <p className="p-5 text-sm text-muted-foreground">该列表暂无标的。</p>

@@ -49,9 +49,22 @@ class InstrumentListResponse(BaseModel):
     has_next: bool
 
 
+class InstrumentDataFreshnessRead(BaseModel):
+    latest_trade_date: date | None
+    latest_provider_code: str | None
+    expected_latest_trade_date: date | None
+    status: str
+    open_quality_issue_count: int
+    worst_quality_severity: str | None
+    quality_issue_types: list[str]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class InstrumentProfileRead(BaseModel):
     instrument: InstrumentRead
     daily_bars: list[DailyBarRead]
+    data_freshness: InstrumentDataFreshnessRead
 
 
 class MarketCalendarRead(BaseModel):

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
@@ -6,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
     DailyBarRecord,
+    DataQualityIssue,
     Exchange,
     Instrument,
     Market,
@@ -15,6 +17,17 @@ from app.models import (
 )
 
 InstrumentSort = Literal["market", "-market", "symbol", "-symbol", "name", "-name"]
+
+
+@dataclass(frozen=True)
+class InstrumentDataFreshness:
+    latest_trade_date: date | None
+    latest_provider_code: str | None
+    expected_latest_trade_date: date | None
+    status: str
+    open_quality_issue_count: int
+    worst_quality_severity: str | None
+    quality_issue_types: list[str]
 
 
 def get_market_by_code(db: Session, market_code: str) -> Market | None:
@@ -194,7 +207,7 @@ def get_instrument_profile(
     market_code: str,
     symbol: str,
     daily_bar_limit: int = 30,
-) -> tuple[Instrument, list[DailyBarRecord]] | None:
+) -> tuple[Instrument, list[DailyBarRecord], InstrumentDataFreshness] | None:
     instrument = get_instrument_by_market_symbol(db, market_code=market_code, symbol=symbol)
     if instrument is None:
         return None
@@ -202,9 +215,73 @@ def get_instrument_profile(
     daily_bars = list(
         db.scalars(
             select(DailyBarRecord)
+            .options(selectinload(DailyBarRecord.provider))
             .where(DailyBarRecord.market == market_code, DailyBarRecord.symbol == symbol)
             .order_by(DailyBarRecord.trade_date.desc())
             .limit(daily_bar_limit)
         )
     )
-    return instrument, daily_bars
+    return instrument, daily_bars, build_instrument_data_freshness(
+        db,
+        market_code=market_code,
+        symbol=symbol,
+        daily_bars=daily_bars,
+    )
+
+
+def build_instrument_data_freshness(
+    db: Session,
+    *,
+    market_code: str,
+    symbol: str,
+    daily_bars: list[DailyBarRecord],
+) -> InstrumentDataFreshness:
+    latest_bar = daily_bars[0] if daily_bars else None
+    expected_latest_trade_date = db.scalar(
+        select(func.max(MarketCalendar.trade_date))
+        .join(MarketCalendar.market)
+        .where(
+            Market.code == market_code,
+            MarketCalendar.is_open.is_(True),
+            MarketCalendar.trade_date <= date.today(),
+        )
+    )
+    issues = list(
+        db.scalars(
+            select(DataQualityIssue).where(
+                DataQualityIssue.market == market_code,
+                DataQualityIssue.symbol == symbol,
+                DataQualityIssue.dataset == "cn_a_daily_bars",
+                DataQualityIssue.status == "OPEN",
+            )
+        )
+    )
+    return InstrumentDataFreshness(
+        latest_trade_date=latest_bar.trade_date if latest_bar is not None else None,
+        latest_provider_code=latest_bar.provider.code if latest_bar is not None else None,
+        expected_latest_trade_date=expected_latest_trade_date,
+        status=resolve_data_freshness_status(latest_bar, expected_latest_trade_date),
+        open_quality_issue_count=len(issues),
+        worst_quality_severity=resolve_worst_quality_severity([issue.severity for issue in issues]),
+        quality_issue_types=sorted({issue.issue_type for issue in issues}),
+    )
+
+
+def resolve_data_freshness_status(
+    latest_bar: DailyBarRecord | None,
+    expected_latest_trade_date: date | None,
+) -> str:
+    if latest_bar is None:
+        return "missing"
+    if expected_latest_trade_date is None:
+        return "unknown"
+    if latest_bar.trade_date < expected_latest_trade_date:
+        return "stale"
+    return "fresh"
+
+
+def resolve_worst_quality_severity(severities: list[str]) -> str | None:
+    if not severities:
+        return None
+    rank = {"critical": 4, "error": 3, "warning": 2, "info": 1}
+    return max(severities, key=lambda severity: rank.get(severity, 0))

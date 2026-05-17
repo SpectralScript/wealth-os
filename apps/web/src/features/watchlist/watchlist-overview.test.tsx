@@ -5,6 +5,7 @@ const apiMocks = vi.hoisted(() => ({
   addWatchlistItem: vi.fn(),
   createWatchlist: vi.fn(),
   deleteWatchlistItem: vi.fn(),
+  fetchInstrumentProfile: vi.fn(),
   fetchWatchlists: vi.fn(),
   updateWatchlistItem: vi.fn(),
 }));
@@ -34,10 +35,45 @@ const watchlist = {
   ],
 };
 
+const instrumentProfile = {
+  instrument: {
+    id: "instrument-1",
+    symbol: "600000.SS",
+    name: "浦发银行",
+    instrument_type: "stock",
+    lot_size: 100,
+    tick_size: "0.01",
+    listing_status: "listed",
+    market: {
+      id: "market-cn",
+      code: "CN",
+      name: "China A Share",
+      currency: "CNY",
+      timezone: "Asia/Shanghai",
+    },
+    exchange: {
+      id: "exchange-sse",
+      code: "SSE",
+      name: "Shanghai Stock Exchange",
+    },
+  },
+  daily_bars: [],
+  data_freshness: {
+    latest_trade_date: "2026-05-15",
+    latest_provider_code: "csv-fixture",
+    expected_latest_trade_date: "2026-05-16",
+    status: "stale",
+    open_quality_issue_count: 1,
+    worst_quality_severity: "warning",
+    quality_issue_types: ["STALE_DATA"],
+  },
+};
+
 describe("自选股概览", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchWatchlists.mockResolvedValue([watchlist]);
+    apiMocks.fetchInstrumentProfile.mockResolvedValue(instrumentProfile);
   });
 
   it("加载自选股列表、条目和画像链接", async () => {
@@ -53,6 +89,21 @@ describe("自选股概览", () => {
     expect(screen.getByText("银行样本")).toBeTruthy();
     const profileLink = screen.getByRole("link", { name: "查看画像" }) as HTMLAnchorElement;
     expect(profileLink.getAttribute("href")).toBe("/instruments/CN/600000.SS");
+  });
+
+  it("按自选股条目展示日 K 新鲜度摘要", async () => {
+    render(<WatchlistOverview accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchInstrumentProfile).toHaveBeenCalledWith(
+        "access-token",
+        "CN",
+        "600000.SS",
+      );
+    });
+
+    expect(screen.getByText("数据滞后：2026-05-15 / 预期 2026-05-16")).toBeTruthy();
+    expect(screen.getByText("1 个开放质量问题")).toBeTruthy();
   });
 
   it("没有自选股列表时展示空态", async () => {

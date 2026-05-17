@@ -14,11 +14,13 @@ from app.main import app
 from app.models import (
     DailyBarRecord,
     DataProviderRecord,
+    DataQualityIssue,
     DataQualityResult,
     Exchange,
     IngestionJob,
     Instrument,
     Market,
+    MarketCalendar,
 )
 
 
@@ -126,6 +128,18 @@ def seed_instrument_profile_fixture(db: Session, include_bars: bool = True) -> N
                 tick_size="0.01",
                 listing_status="listed",
             ),
+            MarketCalendar(
+                market=market,
+                trade_date=date(2026, 5, 15),
+                is_open=True,
+                note="regular trading day",
+            ),
+            MarketCalendar(
+                market=market,
+                trade_date=date(2026, 5, 16),
+                is_open=True,
+                note="regular trading day",
+            ),
         ]
     )
     if include_bars:
@@ -157,6 +171,24 @@ def seed_instrument_profile_fixture(db: Session, include_bars: bool = True) -> N
                 ),
             ]
         )
+    db.commit()
+
+
+def seed_profile_quality_issue(db: Session) -> None:
+    db.add(
+        DataQualityIssue(
+            dataset="cn_a_daily_bars",
+            provider_code="tushare",
+            market="CN",
+            symbol="600000.SS",
+            issue_type="STALE_DATA",
+            severity="warning",
+            issue_date=date(2026, 5, 16),
+            description="最近交易日日 K 尚未同步。",
+            evidence={"latest_trade_date": "2026-05-15"},
+            status="OPEN",
+        )
+    )
     db.commit()
 
 
@@ -231,6 +263,31 @@ def test_instrument_profile_returns_master_data_and_recent_daily_bars() -> None:
         "2026-05-14",
     ]
     assert payload["daily_bars"][0]["close"] == "10.7000"
+    assert payload["data_freshness"] == {
+        "latest_trade_date": "2026-05-15",
+        "latest_provider_code": "csv-fixture",
+        "expected_latest_trade_date": "2026-05-16",
+        "status": "stale",
+        "open_quality_issue_count": 0,
+        "worst_quality_severity": None,
+        "quality_issue_types": [],
+    }
+
+
+def test_instrument_profile_returns_data_quality_summary() -> None:
+    with build_api_client() as (client, session_local):
+        with session_local() as db:
+            seed_instrument_profile_fixture(db)
+            seed_profile_quality_issue(db)
+
+        response = client.get("/api/v1/instruments/CN/600000.SS/profile")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["data_freshness"]["status"] == "stale"
+    assert payload["data_freshness"]["open_quality_issue_count"] == 1
+    assert payload["data_freshness"]["worst_quality_severity"] == "warning"
+    assert payload["data_freshness"]["quality_issue_types"] == ["STALE_DATA"]
 
 
 def test_instrument_profile_returns_empty_daily_bars_when_quotes_are_missing() -> None:
@@ -244,3 +301,5 @@ def test_instrument_profile_returns_empty_daily_bars_when_quotes_are_missing() -
     payload = response.json()
     assert payload["instrument"]["symbol"] == "600000.SS"
     assert payload["daily_bars"] == []
+    assert payload["data_freshness"]["status"] == "missing"
+    assert payload["data_freshness"]["latest_trade_date"] is None

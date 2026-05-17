@@ -1,8 +1,8 @@
 # 开发交接状态
 
 更新时间：2026-05-17
-当前范围：M0-M12 + V1-M1 + V1-M2 后端切片
-当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 A 股真实行情后端切片开发中
+当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub/画像新鲜度切片
+当前版本目标：`v0.13.0` 小资金实盘准备态；V1-M1 DataHub 基础已完成，V1-M2 A 股真实行情和前端 freshness 展示开发中
 
 本文件用于新会话快速接手当前仓库。历史逐步执行记录已压缩，详细过程见 `docs/superpowers/plans/`。
 
@@ -49,9 +49,9 @@ V1-M1 / V1-M2 分支状态：
 
 - V1-M1 基础提交为 `5305438 feat: add v1 datahub foundation`，包含 V1 规划文档、DataHub 基础实现、前端数据中心和关键生产化清理。
 - V1-M2 当前工作分支为 `codex/v1-m2-ashare-datahub`。
-- V1-M2 当前 HEAD 提交为 `8180b13 feat: wire datahub daily bar jobs`。
+- V1-M2 当前 HEAD 为 `feat: surface ashare data freshness`；具体 hash 以 `git log --oneline -1` 为准。
 - 由于 V1-M2 起步时曾在 `codex/v1-m1-datahub` 上继续开发，`codex/v1-m1-datahub` 当前也指向 `8180b13`；不要回退该分支，除非用户明确要求。
-- 当前分支新增 TuShare/AKShare provider、日 K质量规则、DataHub 日 K执行器、API `execute_now` 和 CLI 接线。
+- 当前分支新增 TuShare/AKShare provider、日 K质量规则、DataHub 日 K执行器、API `execute_now`、CLI 接线、A 股复权/财务基础模型，并正在收口股票画像/自选股 freshness 展示。
 - 当前分支尚未 push，接手后如需要远端备份，先执行 `git push -u origin codex/v1-m2-ashare-datahub`。
 
 版本标签注意事项：
@@ -124,7 +124,10 @@ V1-M2 当前进展：
 - 已新增 `app.cli.datahub_daily_bars`，支持 fixture-backed 本地验证和 TuShare-backed 同步。
 - 已新增 `adjustment_factors` 和 `finance_basic` 表，以及 Alembic 迁移 `20260517_0014`。
 - 已新增 provider、质量规则和 DataJob 执行器 fixture 测试。
-- 尚未完成前端股票画像/自选股 freshness 和 quality 展示。
+- 已扩展证券画像 API，返回日 K 最新交易日、预期交易日、provider、fresh/stale/missing/unknown 状态和开放质量问题摘要。
+- 已在股票画像页展示数据新鲜度、开放质量问题数量和 issue type。
+- 已在自选股列表按条目读取 profile freshness，并内联展示日 K 状态和开放质量问题数量。
+- 尚未完成 V1-M2 的真实 provider 凭证运行手册、批量调度策略和更多前端 DataHub drill-down。
 
 ## 关键安全边界
 
@@ -186,6 +189,28 @@ API mypy：106 source files passed
 Alembic：0013 -> 0014 -> 0013 -> 0014 passed
 ```
 
+最近一次 V1-M2 股票画像/自选股 freshness 切片验证：
+
+```bash
+uv run --project apps/api pytest apps/api/tests/test_market_data_api.py::test_instrument_profile_returns_master_data_and_recent_daily_bars apps/api/tests/test_market_data_api.py::test_instrument_profile_returns_data_quality_summary apps/api/tests/test_market_data_api.py::test_instrument_profile_returns_empty_daily_bars_when_quotes_are_missing -q
+uv run --project apps/api ruff check apps/api/app/services/market.py apps/api/app/schemas/market.py apps/api/app/api/v1/markets.py apps/api/tests/test_market_data_api.py
+cd apps/api && uv run mypy app
+uv run --project apps/web npm test -- instrument-detail.test.tsx watchlist-overview.test.tsx --run
+uv run --project apps/web npm run lint
+uv run --project apps/web npm run typecheck
+```
+
+结果：
+
+```text
+API targeted pytest：3 passed
+API targeted ruff：All checks passed
+API mypy：106 source files passed
+Web targeted Vitest：2 files / 14 tests passed
+Web lint：passed
+Web typecheck：passed
+```
+
 如需验证迁移：
 
 ```bash
@@ -227,6 +252,8 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 
 - `apps/api/app/main.py`：API router 注册。
 - `apps/api/app/api/v1/data.py`：V1 DataHub provider、job、quality 和 lineage API。
+- `apps/api/app/api/v1/markets.py`：市场、证券和股票画像 API，V1-M2 profile freshness 入口。
+- `apps/api/app/services/market.py`：市场/证券查询和股票画像 freshness 汇总。
 - `apps/api/app/cli/datahub_daily_bars.py`：V1-M2 DataHub 日 K 同步 CLI。
 - `apps/api/app/datahub/jobs/daily_bars.py`：V1-M2 DataJob 日 K 执行器。
 - `apps/api/app/datahub/providers/tushare_provider.py`：V1-M2 TuShare fixture normalizer。
@@ -242,6 +269,8 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 - `apps/api/app/services/broker_safety.py`：券商提交安全门。
 - `apps/web/src/lib/api-client.ts`：前端 API client。
 - `apps/web/src/features/data/data-center.tsx`：V1 数据中心页面。
+- `apps/web/src/features/market/instrument-detail.tsx`：股票画像页，展示日 K、信号、新闻和数据新鲜度。
+- `apps/web/src/features/watchlist/watchlist-overview.tsx`：自选股页面，展示条目价格阈值和 profile freshness 摘要。
 - `apps/web/src/features/orders/order-center.tsx`：订单中心。
 - `apps/web/src/features/review/review-center.tsx`：复盘中心。
 - `apps/web/src/features/brokers/broker-status.tsx`：券商状态页。

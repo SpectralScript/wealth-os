@@ -38,9 +38,20 @@ export type InstrumentListResponse = {
   has_next: boolean;
 };
 
+export type InstrumentDataFreshnessRead = {
+  latest_trade_date: string | null;
+  latest_provider_code: string | null;
+  expected_latest_trade_date: string | null;
+  status: "fresh" | "stale" | "missing" | "unknown" | string;
+  open_quality_issue_count: number;
+  worst_quality_severity: string | null;
+  quality_issue_types: string[];
+};
+
 export type InstrumentProfileRead = {
   instrument: InstrumentRead;
   daily_bars: DailyBarRead[];
+  data_freshness: InstrumentDataFreshnessRead;
 };
 
 export type MarketCalendarRead = {

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchInstrumentProfile, fetchNewsArticles, fetchSignals } from "@/lib/api-client";
 import type { DailyBarRead } from "@/types/market-data";
-import type { InstrumentRead } from "@/types/market";
+import type { InstrumentDataFreshnessRead, InstrumentRead } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
 import type { SignalRead } from "@/types/strategy";
 
@@ -41,9 +41,33 @@ function statusText(status: string) {
   return labels[status] ?? status;
 }
 
+function freshnessStatusText(status: string) {
+  const labels: Record<string, string> = {
+    fresh: "正常",
+    stale: "滞后",
+    missing: "缺失",
+    unknown: "未知",
+  };
+  return labels[status] ?? status;
+}
+
+function freshnessTone(status: string) {
+  if (status === "fresh") {
+    return "ok";
+  }
+  if (status === "stale") {
+    return "degraded";
+  }
+  if (status === "missing") {
+    return "failed";
+  }
+  return "neutral";
+}
+
 export function InstrumentDetail({ accessToken, marketCode, symbol }: InstrumentDetailProps) {
   const [instrument, setInstrument] = useState<InstrumentRead | null>(null);
   const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
+  const [dataFreshness, setDataFreshness] = useState<InstrumentDataFreshnessRead | null>(null);
   const [newsArticles, setNewsArticles] = useState<NewsArticleRead[]>([]);
   const [signals, setSignals] = useState<SignalRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -66,6 +90,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
         if (mounted) {
           setInstrument(profile.instrument);
           setDailyBars(profile.daily_bars);
+          setDataFreshness(profile.data_freshness);
           setNewsArticles(nextNewsArticles);
           setSignals(nextSignals);
           setState({ status: "ready" });
@@ -170,6 +195,59 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               <p>交易所代码：{instrument.exchange.code}</p>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {instrument && dataFreshness ? (
+        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">数据新鲜度</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                日 K 与交易日历、数据质量检查的当前状态。
+              </p>
+            </div>
+            <StatusPill tone={freshnessTone(dataFreshness.status)}>
+              状态：{freshnessStatusText(dataFreshness.status)}
+            </StatusPill>
+          </div>
+
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-xs font-semibold text-muted-foreground">最新交易日</dt>
+              <dd className="mt-2 font-medium text-foreground">
+                最新交易日：{dataFreshness.latest_trade_date ?? "-"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted-foreground">预期交易日</dt>
+              <dd className="mt-2 font-medium text-foreground">
+                预期交易日：{dataFreshness.expected_latest_trade_date ?? "-"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted-foreground">数据源</dt>
+              <dd className="mt-2 font-medium text-foreground">
+                数据源：{dataFreshness.latest_provider_code ?? "-"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted-foreground">质量问题</dt>
+              <dd className="mt-2 font-medium text-foreground">
+                {dataFreshness.open_quality_issue_count} 个开放质量问题
+              </dd>
+            </div>
+          </dl>
+
+          {dataFreshness.quality_issue_types.length > 0 ? (
+            <div className="mt-4 flex flex-wrap gap-2 text-sm text-muted-foreground">
+              {dataFreshness.quality_issue_types.map((issueType) => (
+                <span className="rounded-md bg-muted px-2.5 py-1" key={issueType}>
+                  {issueType}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
