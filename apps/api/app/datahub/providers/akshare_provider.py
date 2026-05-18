@@ -36,10 +36,23 @@ class AKShareProvider:
         self.client = client
 
     async def health_check(self) -> ProviderHealth:
+        try:
+            self.client or load_akshare_client()
+        except Exception as error:
+            return ProviderHealth(
+                provider_code=self.provider_code,
+                status="FAILED",
+                message=f"AKShare 探活请求失败：{error}",
+                checked_at=utc_now(),
+                details={
+                    "provider_type": self.provider_type,
+                    "overwrite_policy": "requires_explicit_fallback",
+                },
+            )
         return ProviderHealth(
             provider_code=self.provider_code,
             status="OK",
-            message="AKShare supplemental provider is available for fallback validation.",
+            message="AKShare 探活请求成功。",
             checked_at=utc_now(),
             details={
                 "provider_type": self.provider_type,

@@ -63,10 +63,28 @@ class TushareProvider:
                 checked_at=utc_now(),
                 details={"provider_type": self.provider_type},
             )
+        try:
+            await self.fetch_api(
+                "daily",
+                params={
+                    "ts_code": "000001.SZ",
+                    "start_date": "20200102",
+                    "end_date": "20200102",
+                },
+                fields=["ts_code", "trade_date", "close"],
+            )
+        except Exception as error:
+            return ProviderHealth(
+                provider_code=self.provider_code,
+                status="FAILED",
+                message=f"TuShare 探活请求失败：{error}",
+                checked_at=utc_now(),
+                details={"provider_type": self.provider_type},
+            )
         return ProviderHealth(
             provider_code=self.provider_code,
             status="OK",
-            message="TuShare provider is configured.",
+            message="TuShare 探活请求成功。",
             checked_at=utc_now(),
             details={"provider_type": self.provider_type},
         )

@@ -76,6 +76,29 @@ def test_tushare_provider_reports_missing_token_as_degraded_health() -> None:
     assert health.details["provider_type"] == "primary"
 
 
+def test_tushare_provider_health_check_sends_daily_probe_request() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    class FakeProClient:
+        def __init__(self) -> None:
+            self.queries: list[tuple[str, dict[str, object]]] = []
+
+        def query(self, api_name: str, **params: object) -> dict[str, object]:
+            self.queries.append((api_name, params))
+            return {
+                "fields": ["ts_code", "trade_date", "close"],
+                "items": [["000001.SZ", "20200102", 16.87]],
+            }
+
+    client = FakeProClient()
+    health = asyncio.run(TushareProvider(token="test-token", pro_client=client).health_check())
+
+    assert health.status == "OK"
+    assert client.queries[0][0] == "daily"
+    assert client.queries[0][1]["ts_code"] == "000001.SZ"
+    assert client.queries[0][1]["start_date"] == "20200102"
+
+
 def test_tushare_provider_supports_cn_a_daily_bar_contract() -> None:
     from app.datahub.providers.tushare_provider import TushareProvider
 
@@ -220,3 +243,79 @@ def test_tushare_provider_builds_from_env_settings(monkeypatch) -> None:
 
     assert provider.token == "env-token"
     assert provider.base_url == "https://example.test/tushare"
+
+
+def test_tushare_registry_client_uses_settings_token_for_default_env_name(monkeypatch) -> None:
+    from app.core.config import Settings
+    from app.datahub import registry
+    from app.datahub.providers.tushare_provider import TushareProvider
+    from app.models import DataProviderRecord
+
+    monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
+    monkeypatch.setattr(
+        registry,
+        "get_settings",
+        lambda: Settings(
+            tushare_token="settings-token",
+            tushare_base_url="https://example.test/tushare",
+        ),
+    )
+    provider_record = DataProviderRecord(
+        code="tushare",
+        name="TuShare Pro",
+        provider_type="primary",
+        config={"api_token_env": "TUSHARE_TOKEN"},
+        is_active=True,
+    )
+
+    provider = registry.build_provider_client(provider_record)
+
+    assert isinstance(provider, TushareProvider)
+    assert provider.token == "settings-token"
+    assert provider.base_url == "https://example.test/tushare"
+
+
+def test_tushare_registry_client_prefers_dynamic_token_over_env(monkeypatch) -> None:
+    from app.core.config import Settings
+    from app.datahub import registry
+    from app.datahub.providers.tushare_provider import TushareProvider
+    from app.models import DataProviderRecord
+
+    monkeypatch.setenv("TUSHARE_TOKEN", "env-token")
+    monkeypatch.setattr(
+        registry,
+        "get_settings",
+        lambda: Settings(
+            tushare_token="settings-token",
+            tushare_base_url="https://example.test/tushare",
+        ),
+    )
+    provider_record = DataProviderRecord(
+        code="tushare",
+        name="TuShare Pro",
+        provider_type="primary",
+        config={"api_token": "dynamic-token", "api_token_env": "TUSHARE_TOKEN"},
+        is_active=True,
+    )
+
+    provider = registry.build_provider_client(provider_record)
+
+    assert isinstance(provider, TushareProvider)
+    assert provider.token == "dynamic-token"
+
+
+def test_tushare_default_config_initializes_dynamic_token_from_settings(monkeypatch) -> None:
+    from app.api.v1 import data as data_api
+    from app.core.config import Settings
+    from app.datahub import registry
+
+    monkeypatch.setattr(
+        registry,
+        "get_settings",
+        lambda: Settings(tushare_token="settings-token"),
+    )
+
+    config = data_api.default_config_from_catalog("tushare")
+
+    assert config["api_token"] == "settings-token"
+    assert "api_token_env" not in config

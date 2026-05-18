@@ -14,6 +14,7 @@ const apiMocks = vi.hoisted(() => ({
   saveDataDimensionSourceSelections: vi.fn(),
   saveDataProviderConfig: vi.fn(),
   saveDataSourceSelections: vi.fn(),
+  testDataProviderConnection: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client", () => apiMocks);
@@ -201,13 +202,13 @@ const providerCatalog = {
       supported_datasets: ["cn_a_daily_bars", "cn_a_instruments"],
       config_schema: [
         {
-          key: "api_token_env",
-          label: "Token 环境变量",
-          field_type: "env",
+          key: "api_token",
+          label: "Token",
+          field_type: "password",
           required: true,
           secret: true,
-          default: "TUSHARE_TOKEN",
-          description: "保存环境变量名，不直接保存 token。",
+          default: null,
+          description: "优先使用数据源动态配置。",
         },
         {
           key: "base_url",
@@ -540,9 +541,10 @@ describe("DataHub 数据控制面", () => {
     });
     apiMocks.saveDataProviderConfig.mockResolvedValue(healthyProvider);
     apiMocks.saveDataDimensionSourceSelections.mockResolvedValue({ items: sourceSelections });
+    apiMocks.testDataProviderConnection.mockResolvedValue(healthyProvider.health);
   });
 
-  it("默认展示按两级数据维度组织的数据概览工作区", async () => {
+  it("默认展示按两级数据类型组织的数据项目工作区", async () => {
     render(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
@@ -559,10 +561,10 @@ describe("DataHub 数据控制面", () => {
     });
 
     expect(screen.getByRole("heading", { name: "DataHub 数据控制面" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "数据概览" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据项目" })).toBeTruthy();
     expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
-    expect(screen.getByRole("heading", { name: "数据维度目录" })).toBeTruthy();
-    expect(screen.getAllByText("80 项二级数据维度").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "数据项目目录" })).toBeTruthy();
+    expect(screen.getAllByText("80 个数据项目").length).toBeGreaterThan(0);
     expect(screen.getAllByText("数据源").length).toBeGreaterThan(0);
     expect(screen.getByText("内部 Schema")).toBeTruthy();
     expect(screen.getByText("股票行情")).toBeTruthy();
@@ -586,12 +588,27 @@ describe("DataHub 数据控制面", () => {
     expect(financialIndicatorButton).toBeTruthy();
     expect(financialIndicatorButton.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByText("季频/年频")).toBeTruthy();
+
+    const priceVolumeButton = screen.getByRole("button", { name: /价格成交量/ });
+    fireEvent.click(priceVolumeButton);
+    expect(priceVolumeButton.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("收盘价")).toBeNull();
+
+    const stockMarketButton = screen.getByRole("button", { name: /股票行情/ });
+    const stockFundamentalButton = screen.getByRole("button", { name: /股票基本面/ });
+    fireEvent.click(stockMarketButton);
+    fireEvent.click(stockFundamentalButton);
+    expect(stockMarketButton.getAttribute("aria-expanded")).toBe("false");
+    expect(stockFundamentalButton.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /价格成交量/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /财务指标/ })).toBeNull();
+
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "A 股数据初始化" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
   });
 
-  it("数据源管理工作区展示健康状态、字段配置和当前多源策略", async () => {
+  it("数据源管理工作区展示真实健康状态并点击配置数据源", async () => {
     render(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
@@ -599,28 +616,52 @@ describe("DataHub 数据控制面", () => {
       expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
     });
 
-    expect(screen.getByRole("heading", { name: "数据源健康" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据源目录" })).toBeTruthy();
     expect(screen.getAllByText("TuShare Pro").length).toBeGreaterThan(0);
     expect(screen.getAllByText("AKShare").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Alpha Vantage").length).toBeGreaterThan(0);
-    expect(screen.getByText("当前数据源：TuShare Pro")).toBeTruthy();
-    expect(screen.getByLabelText("TuShare Pro Token 环境变量")).toBeTruthy();
+    expect(screen.getAllByText("健康状态：可用").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("检查时间：2026/5/17 17:00:00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("延迟：100 ms").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("未注册").length).toBeGreaterThan(0);
+    expect(screen.queryByText("CN · token")).toBeNull();
+    expect(screen.queryByText("GLOBAL · api_key")).toBeNull();
+    expect(screen.queryByLabelText("TuShare Pro Token")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /配置 TuShare Pro/ }));
+    expect(screen.getByRole("dialog", { name: /TuShare Pro 配置/ })).toBeTruthy();
+    expect(screen.getByLabelText("TuShare Pro Token")).toBeTruthy();
+    expect(screen.getAllByText("健康状态：可用")).toHaveLength(1);
+    expect(screen.getAllByText("检查时间：2026/5/17 17:00:00")).toHaveLength(1);
+    expect(screen.queryByText("CN · primary · token")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /配置 Alpha Vantage/ }));
+    expect(screen.getByRole("dialog", { name: /Alpha Vantage 配置/ })).toBeTruthy();
+    expect(screen.getByLabelText("Alpha Vantage API Key 环境变量")).toBeTruthy();
+    expect(screen.queryByLabelText("TuShare Pro Token")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "来源策略" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "保存来源策略" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "按需同步" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
   });
 
-  it("可以保存数据源字段配置和数据维度的多来源选择", async () => {
+  it("可以在数据源管理工作区保存数据源字段配置", async () => {
     apiMocks.fetchDataSourceSelections.mockResolvedValue([sourceSelections[0]]);
 
     render(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText("TuShare Pro Token 环境变量")).toBeTruthy();
+      expect(screen.getByRole("button", { name: /配置 TuShare Pro/ })).toBeTruthy();
     });
 
-    fireEvent.change(screen.getByLabelText("TuShare Pro Token 环境变量"), {
-      target: { value: "MY_TUSHARE_TOKEN" },
+    fireEvent.click(screen.getByRole("button", { name: /配置 TuShare Pro/ }));
+    fireEvent.change(screen.getByLabelText("TuShare Pro Token"), {
+      target: { value: "dynamic-token" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "测试连接" }));
+
+    await waitFor(() => {
+      expect(apiMocks.testDataProviderConnection).toHaveBeenCalledWith("access-token", "tushare");
+    });
+
     fireEvent.click(screen.getByRole("button", { name: "保存连接配置" }));
 
     await waitFor(() => {
@@ -629,20 +670,83 @@ describe("DataHub 数据控制面", () => {
         provider_type: "primary",
         is_active: true,
         config: {
-          api_token_env: "MY_TUSHARE_TOKEN",
+          api_token: "dynamic-token",
           base_url: "https://api.tushare.pro",
         },
       });
     });
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "保存来源策略" }));
+  it("数据源已注册但未探活时不显示可用", async () => {
+    apiMocks.fetchDataProviders.mockResolvedValue([{ ...healthyProvider, health: null }]);
+
+    render(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText("未测试").length).toBeGreaterThan(0);
+      expect(screen.queryByText("健康状态：可用")).toBeNull();
+    });
+  });
+
+  it("可以在数据项目工作区保存数据项目使用的数据源", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValue({
+      ...dataOverview,
+      dimensions: dataOverview.dimensions.map((category) =>
+        category.code === "stock_market"
+          ? {
+              ...category,
+              items: category.items.map((item) =>
+                item.code === "price_volume"
+                  ? {
+                      ...item,
+                      provider_mappings: [
+                        ...item.provider_mappings,
+                        {
+                          provider_code: "akshare",
+                          provider_name: "AKShare",
+                          provider_api: "stock_zh_a_hist",
+                          status: "available",
+                          field_map: {
+                            symbol: "instrument_code",
+                            date: "trade_date",
+                            close: "close",
+                          },
+                          notes: "备用数据源映射。",
+                        },
+                      ],
+                      sources: [
+                        ...item.sources,
+                        {
+                          code: "akshare",
+                          name: "AKShare",
+                          role: "fallback",
+                          configured: false,
+                          health_status: null,
+                        },
+                      ],
+                    }
+                  : item,
+              ),
+            }
+          : category,
+      ),
+    });
+
+    render(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "价格成交量数据源" })).toBeTruthy();
+    });
+
+    openSelect("价格成交量数据源");
+    fireEvent.click(await screen.findByRole("option", { name: "AKShare" }));
 
     await waitFor(() => {
       expect(apiMocks.saveDataDimensionSourceSelections).toHaveBeenCalledWith(
         "access-token",
         "price_volume",
         {
-          provider_codes: ["tushare"],
+          provider_codes: ["akshare"],
         },
       );
       expect(apiMocks.fetchDataOverview).toHaveBeenLastCalledWith("access-token");
@@ -824,7 +928,8 @@ describe("DataHub 数据控制面", () => {
     const { rerender } = render(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByText("尚未配置可用数据源。")).toBeTruthy();
+      expect(screen.getAllByText("未注册").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("健康状态：未注册").length).toBeGreaterThan(0);
     });
 
     rerender(<DataCenter accessToken="access-token" workspace="sync" />);

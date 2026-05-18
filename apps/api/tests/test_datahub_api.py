@@ -177,9 +177,10 @@ def test_provider_catalog_includes_domestic_and_global_sources() -> None:
     }.issubset(codes)
     tushare = next(provider for provider in payload["providers"] if provider["code"] == "tushare")
     tushare_config_keys = {field["key"] for field in tushare["config_schema"]}
-    assert "api_token_env" in tushare_config_keys
+    assert "api_token" in tushare_config_keys
+    assert "api_token_env" not in tushare_config_keys
     assert "python_package" in tushare_config_keys
-    assert "base_url" not in tushare_config_keys
+    assert "base_url" in tushare_config_keys
     assert "cn_a_daily_bars" in tushare["supported_datasets"]
     daily_bars = next(
         dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
@@ -486,7 +487,13 @@ def test_dimension_source_selection_rejects_provider_without_mapping() -> None:
     assert response.json()["detail"] == "所选数据源不支持该数据维度。"
 
 
-def test_configure_provider_and_choose_multiple_sources_for_dataset() -> None:
+def test_configure_provider_and_choose_multiple_sources_for_dataset(monkeypatch) -> None:
+    from app.core.config import Settings
+    from app.datahub import registry
+
+    monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
+    monkeypatch.setattr(registry, "get_settings", lambda: Settings(tushare_token=None))
+
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "data-provider-config@example.com")
 
@@ -498,7 +505,7 @@ def test_configure_provider_and_choose_multiple_sources_for_dataset() -> None:
                 "provider_type": "primary",
                 "is_active": True,
                 "config": {
-                    "api_token_env": "TUSHARE_TOKEN",
+                    "api_token": "",
                     "python_package": "tushare",
                     "timeout_seconds": 30,
                     "markets": ["CN_A", "HK"],
@@ -539,11 +546,18 @@ def test_configure_provider_and_choose_multiple_sources_for_dataset() -> None:
             provider = db.scalar(
                 select(DataProviderRecord).where(DataProviderRecord.code == "tushare")
             )
+            health = db.scalar(
+                select(DataProviderHealth).where(DataProviderHealth.provider_code == "tushare")
+            )
 
     assert configure_response.status_code == 200
-    assert configure_response.json()["config"]["api_token_env"] == "TUSHARE_TOKEN"
+    assert "api_token" not in configure_response.json()["config"]
+    assert "api_token_env" not in configure_response.json()["config"]
+    assert configure_response.json()["health"]["status"] == "DEGRADED"
     assert provider is not None
     assert provider.config["timeout_seconds"] == 30
+    assert health is not None
+    assert health.last_failure_at is not None
     assert selection_response.status_code == 200
     assert [item["provider_code"] for item in selection_response.json()["items"]] == [
         "tushare",
@@ -553,7 +567,13 @@ def test_configure_provider_and_choose_multiple_sources_for_dataset() -> None:
     assert [item["purpose"] for item in list_response.json()] == ["primary", "fallback"]
 
 
-def test_health_check_updates_provider_health() -> None:
+def test_health_check_updates_provider_health(monkeypatch) -> None:
+    from app.core.config import Settings
+    from app.datahub import registry
+
+    monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
+    monkeypatch.setattr(registry, "get_settings", lambda: Settings(tushare_token=None))
+
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "data-health@example.com")
         with session_local() as db:
@@ -572,9 +592,10 @@ def test_health_check_updates_provider_health() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["provider_code"] == "tushare"
-    assert payload["status"] == "OK"
+    assert payload["status"] == "DEGRADED"
+    assert "token" in payload["message"].lower()
     assert health is not None
-    assert health.last_success_at is not None
+    assert health.last_failure_at is not None
 
 
 def test_list_data_jobs_and_create_queued_job() -> None:

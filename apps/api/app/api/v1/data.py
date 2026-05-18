@@ -21,7 +21,7 @@ from app.datahub.jobs.daily_bars import (
     run_daily_bar_data_job,
 )
 from app.datahub.providers.tushare_provider import TushareProvider
-from app.datahub.registry import run_provider_health_check
+from app.datahub.registry import initialize_dynamic_provider_config, run_provider_health_check
 from app.db.session import get_db
 from app.models import (
     DataJob,
@@ -1743,16 +1743,17 @@ PROVIDER_CATALOG = [
         ],
         config_schema=[
             config_field(
-                "api_token_env",
-                "Token 环境变量",
-                "env",
+                "api_token",
+                "Token",
+                "password",
                 required=True,
                 secret=True,
-                default="TUSHARE_TOKEN",
+                description="优先使用数据源动态配置；首次初始化可从 TUSHARE_TOKEN 读取。",
             ),
             config_field("python_package", "Python SDK 包名", "text", default="tushare"),
             config_field("timeout_seconds", "请求超时秒数", "number", default=30),
             config_field("markets", "启用市场", "string_list", default=["CN_A"]),
+            config_field("base_url", "接口地址", "url", default="https://api.tushare.pro"),
         ],
     ),
     DataProviderCatalogItemRead(
@@ -1981,7 +1982,7 @@ def ensure_tushare_provider_record(db: Session) -> DataProviderRecord:
             code="tushare",
             name="TuShare Pro",
             provider_type="primary",
-            config={"markets": ["CN_A"]},
+            config={**default_config_from_catalog("tushare"), "markets": ["CN_A"]},
             is_active=True,
         )
         db.add(provider)
@@ -1990,7 +1991,10 @@ def ensure_tushare_provider_record(db: Session) -> DataProviderRecord:
 
     provider.name = "TuShare Pro"
     provider.provider_type = provider.provider_type or "primary"
-    provider.config = {**(provider.config or {}), "markets": ["CN_A"]}
+    provider.config = initialize_dynamic_provider_config(
+        "tushare",
+        {**(provider.config or {}), "markets": ["CN_A"]},
+    )
     provider.is_active = True
     db.flush()
     return provider
@@ -2048,11 +2052,12 @@ def default_config_from_catalog(code: str) -> dict[str, object]:
     catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
     if catalog_item is None:
         return {}
-    return {
+    default_config = {
         field.key: field.default
         for field in catalog_item.config_schema
         if field.default is not None
     }
+    return initialize_dynamic_provider_config(code, default_config)
 
 
 def get_provider_display_defaults(code: str) -> tuple[str, str]:
@@ -2638,11 +2643,11 @@ def put_provider_config(
     provider.name = payload.name or provider.name or default_name
     provider.provider_type = payload.provider_type or provider.provider_type or default_type
     provider.is_active = payload.is_active
-    provider.config = {**default_config_from_catalog(code), **payload.config}
+    provider.config = build_provider_config(code, provider.config, payload.config)
+    health = run_provider_health_check(db, provider=provider)
     db.commit()
     db.refresh(provider)
-
-    health = db.scalar(select(DataProviderHealth).where(DataProviderHealth.provider_code == code))
+    db.refresh(health)
     return DataProviderWithHealthRead(
         id=provider.id,
         code=provider.code,
@@ -2652,6 +2657,22 @@ def put_provider_config(
         is_active=provider.is_active,
         health=DataProviderHealthRead.model_validate(health) if health else None,
     )
+
+
+def build_provider_config(
+    code: str,
+    current_config: dict[str, object] | None,
+    payload_config: dict[str, object],
+) -> dict[str, object]:
+    base_config = {**default_config_from_catalog(code), **(current_config or {})}
+    incoming_config = dict(payload_config)
+    if (
+        code == "tushare"
+        and incoming_config.get("api_token") == ""
+        and base_config.get("api_token")
+    ):
+        incoming_config.pop("api_token")
+    return initialize_dynamic_provider_config(code, {**base_config, **incoming_config})
 
 
 @router.post(

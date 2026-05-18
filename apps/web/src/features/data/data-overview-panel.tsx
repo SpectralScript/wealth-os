@@ -21,44 +21,48 @@ import { DataSection } from "./data-workspace-frame";
 
 type DataOverviewPanelProps = {
   overview: DataOverviewRead | null;
+  savingSourceDimensionCode?: string | null;
+  onSourceChange?: (dimensionCode: string, providerCode: string) => void;
 };
 
-export function DataOverviewPanel({ overview }: DataOverviewPanelProps) {
-  const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
-  const [openItems, setOpenItems] = useState<Set<string>>(new Set());
+export function DataOverviewPanel({
+  overview,
+  savingSourceDimensionCode = null,
+  onSourceChange,
+}: DataOverviewPanelProps) {
+  const [openCategories, setOpenCategories] = useState<Set<string> | null>(null);
+  const [openItems, setOpenItems] = useState<Set<string> | null>(null);
 
   if (!overview) {
     return null;
   }
 
   const expandedCategories =
-    openCategories.size > 0
-      ? openCategories
-      : new Set(overview.dimensions.slice(0, 2).map((category) => category.code));
+    openCategories ??
+    new Set(overview.dimensions.slice(0, 2).map((category) => category.code));
   const expandedItems =
-    openItems.size > 0
-      ? openItems
-      : new Set(
-          overview.dimensions
-            .slice(0, 1)
-            .flatMap((category) => category.items.slice(0, 1).map((item) => item.code)),
-        );
+    openItems ??
+    new Set(
+      overview.dimensions
+        .slice(0, 1)
+        .flatMap((category) => category.items.slice(0, 1).map((item) => item.code)),
+    );
 
   return (
     <>
       <DataSection title="指标摘要">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Metric label="数据维度" value={overview.summary.data_dimension_count} />
+          <Metric label="数据项目" value={overview.summary.data_dimension_count} />
           <Metric label="数据源" value={overview.summary.data_source_count} />
           <Metric label="质量问题" value={overview.summary.open_quality_issue_count} />
           <Metric label="运行中任务" value={overview.summary.running_job_count} />
         </div>
       </DataSection>
 
-      <DataSection title="数据维度目录">
+      <DataSection title="数据项目目录">
         <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-          <span>{overview.summary.data_dimension_count} 项二级数据维度</span>
-          <span>{overview.dimensions.length} 个一级数据类型</span>
+          <span>{overview.summary.data_dimension_count} 个数据项目</span>
+          <span>{overview.dimensions.length} 类数据类型</span>
         </div>
         <div className="flex flex-col gap-3">
           {overview.dimensions.map((category) => (
@@ -69,6 +73,8 @@ export function DataOverviewPanel({ overview }: DataOverviewPanelProps) {
               onToggle={() => setOpenCategories(toggleCode(expandedCategories, category.code))}
               openItems={expandedItems}
               onToggleItem={(itemCode) => setOpenItems(toggleCode(expandedItems, itemCode))}
+              savingSourceDimensionCode={savingSourceDimensionCode}
+              onSourceChange={onSourceChange}
             />
           ))}
         </div>
@@ -83,12 +89,16 @@ function DimensionCategory({
   onToggle,
   openItems,
   onToggleItem,
+  savingSourceDimensionCode,
+  onSourceChange,
 }: {
   category: DataDimensionCategoryRead;
   isOpen: boolean;
   onToggle: () => void;
   openItems: Set<string>;
   onToggleItem: (code: string) => void;
+  savingSourceDimensionCode: string | null;
+  onSourceChange?: (dimensionCode: string, providerCode: string) => void;
 }) {
   return (
     <section className="rounded-md border border-border bg-surface">
@@ -117,6 +127,8 @@ function DimensionCategory({
               isOpen={openItems.has(item.code)}
               item={item}
               key={item.code}
+              isSavingSource={savingSourceDimensionCode === item.code}
+              onSourceChange={onSourceChange}
               onToggle={() => onToggleItem(item.code)}
             />
           ))}
@@ -129,10 +141,14 @@ function DimensionCategory({
 function DimensionItem({
   item,
   isOpen,
+  isSavingSource,
+  onSourceChange,
   onToggle,
 }: {
   item: DataDimensionItemRead;
   isOpen: boolean;
+  isSavingSource: boolean;
+  onSourceChange?: (dimensionCode: string, providerCode: string) => void;
   onToggle: () => void;
 }) {
   const selectedSource = item.sources.find((source) => source.configured) ?? item.sources[0];
@@ -182,7 +198,11 @@ function DimensionItem({
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium text-foreground">数据源</span>
-              <Select value={selectedSource?.code ?? ""}>
+              <Select
+                disabled={isSavingSource || item.sources.length === 0}
+                onValueChange={(providerCode) => onSourceChange?.(item.code, providerCode)}
+                value={selectedSource?.code ?? ""}
+              >
                 <SelectTrigger aria-label={`${item.name}数据源`}>
                   <SelectValue placeholder="选择数据源" />
                 </SelectTrigger>
@@ -196,7 +216,9 @@ function DimensionItem({
               </Select>
               {selectedSource ? (
                 <span className="text-xs text-muted-foreground">
-                  {selectedSource.name}（{sourceRoleText(selectedSource.role)}）
+                  {isSavingSource
+                    ? "正在保存数据源..."
+                    : `${selectedSource.name}（${sourceRoleText(selectedSource.role)}）`}
                 </span>
               ) : null}
             </div>

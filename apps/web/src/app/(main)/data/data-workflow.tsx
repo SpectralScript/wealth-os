@@ -17,7 +17,7 @@ export function DataWorkflow() {
   }> = [
     {
       value: "overview",
-      label: "数据概览",
+      label: "数据项目",
     },
     {
       value: "sources",
@@ -52,7 +52,7 @@ export function DataWorkflow() {
         header={{
           badge: "数据治理",
           description:
-            "围绕数据维度、数据源、同步任务和质量问题组织 DataHub 能力，让研究、交易和复盘使用一致、可追溯的数据。",
+            "围绕数据项目、数据源、同步任务和质量问题组织 DataHub 能力，让研究、交易和复盘使用一致、可追溯的数据。",
           title: "数据中心",
           tone: "degraded",
         }}

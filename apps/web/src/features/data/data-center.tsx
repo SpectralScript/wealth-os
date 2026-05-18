@@ -17,6 +17,7 @@ import {
   runDataJob,
   saveDataDimensionSourceSelections,
   saveDataProviderConfig,
+  testDataProviderConnection,
 } from "@/lib/api-client";
 import type {
   AshareBootstrapStatusRead,
@@ -39,7 +40,6 @@ import {
   type ManualSyncForm,
   type ProviderConfigForm,
 } from "./data-format";
-import { DataHealthPanel } from "./data-health-panel";
 import { DataJobPanel } from "./data-job-panel";
 import { DataOverviewPanel } from "./data-overview-panel";
 import { DataQualityPanel } from "./data-quality-panel";
@@ -111,11 +111,11 @@ export function DataCenter({
   const [bootstrap, setBootstrap] = useState<AshareBootstrapStatusRead | null>(null);
   const [providerCatalog, setProviderCatalog] = useState<DataProviderCatalogRead | null>(null);
   const [selectedProviderCode, setSelectedProviderCode] = useState("tushare");
-  const [selectedDimensionCode, setSelectedDimensionCode] = useState("price_volume");
   const [providerConfigForm, setProviderConfigForm] = useState<ProviderConfigForm>({});
   const [selectedProviderCodes, setSelectedProviderCodes] = useState<string[]>([]);
   const [isSavingProvider, setIsSavingProvider] = useState(false);
-  const [isSavingSelection, setIsSavingSelection] = useState(false);
+  const [testingProviderCode, setTestingProviderCode] = useState<string | null>(null);
+  const [savingSourceDimensionCode, setSavingSourceDimensionCode] = useState<string | null>(null);
   const [bootstrapForm, setBootstrapForm] = useState<BootstrapForm>(defaultBootstrapForm);
   const [isRunningBootstrap, setIsRunningBootstrap] = useState(false);
   const [manualSyncForm, setManualSyncForm] = useState<ManualSyncForm>(defaultManualSyncForm);
@@ -145,12 +145,11 @@ export function DataCenter({
         setQualityIssues(snapshot.qualityIssues);
         setBootstrap(snapshot.bootstrap);
         setProviderCatalog(snapshot.providerCatalog);
-        const nextProviderCode = snapshot.providerCatalog.providers[0]?.code ?? "tushare";
+        const nextProviderCode = "";
         const nextDimensionCode =
           snapshot.overview.dimensions.flatMap((category) => category.items)[0]?.code ??
           "price_volume";
         setSelectedProviderCode(nextProviderCode);
-        setSelectedDimensionCode(nextDimensionCode);
         setProviderConfigForm(
           buildProviderConfigForm(snapshot.providerCatalog, snapshot.providers, nextProviderCode),
         );
@@ -175,23 +174,10 @@ export function DataCenter({
     };
   }, [accessToken]);
 
-  function handleProviderChange(code: string) {
-    setSelectedProviderCode(code);
-    setProviderConfigForm(buildProviderConfigForm(providerCatalog, providers, code));
-  }
-
-  function handleDimensionChange(code: string) {
-    setSelectedDimensionCode(code);
-    setSelectedProviderCodes(selectedCodesForDimension(overview?.dimensions ?? [], code));
-  }
-
-  function handleToggleSelection(code: string, checked: boolean) {
-    setSelectedProviderCodes((current) => {
-      if (checked) {
-        return current.includes(code) ? current : [...current, code];
-      }
-      return current.filter((providerCode) => providerCode !== code);
-    });
+  function handleProviderChange(code: string | null) {
+    const nextCode = code ?? "";
+    setSelectedProviderCode(nextCode);
+    setProviderConfigForm(buildProviderConfigForm(providerCatalog, providers, nextCode));
   }
 
   async function handleSaveProviderConfig(event: FormEvent<HTMLFormElement>) {
@@ -200,9 +186,7 @@ export function DataCenter({
       return;
     }
 
-    const catalogProvider = providerCatalog.providers.find(
-      (provider) => provider.code === selectedProviderCode,
-    );
+    const catalogProvider = providerCatalog.providers.find((provider) => provider.code === selectedProviderCode);
     if (!catalogProvider) {
       return;
     }
@@ -235,36 +219,56 @@ export function DataCenter({
     }
   }
 
-  async function handleSaveSourceSelection(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleTestProviderConnection(code: string) {
+    if (!accessToken) {
+      return;
+    }
+
+    setTestingProviderCode(code);
+    setRunError(null);
+    setRunMessage(null);
+    try {
+      const health = await testDataProviderConnection(accessToken, code);
+      setProviders((current) =>
+        current.map((provider) => (provider.code === code ? { ...provider, health } : provider)),
+      );
+      setRunMessage(`${code} 连接测试完成：${health.status}。`);
+    } catch (error: unknown) {
+      setRunError(error instanceof Error ? error.message : "连接测试失败。");
+    } finally {
+      setTestingProviderCode(null);
+    }
+  }
+
+  async function handleSelectDimensionSource(dimensionCode: string, providerCode: string) {
     if (!accessToken || !overview) {
       return;
     }
 
     const selectedDimension = overview.dimensions
       .flatMap((category) => category.items)
-      .find((dimension) => dimension.code === selectedDimensionCode);
+      .find((dimension) => dimension.code === dimensionCode);
     if (!selectedDimension) {
       return;
     }
 
-    setIsSavingSelection(true);
+    setSavingSourceDimensionCode(dimensionCode);
     setRunError(null);
     setRunMessage(null);
     try {
       await saveDataDimensionSourceSelections(accessToken, selectedDimension.code, {
-        provider_codes: selectedProviderCodes,
+        provider_codes: [providerCode],
       });
       const nextOverview = await fetchDataOverview(accessToken);
       setOverview(nextOverview);
       setSelectedProviderCodes(
         selectedCodesForDimension(nextOverview.dimensions, selectedDimension.code),
       );
-      setRunMessage(`${selectedDimension.name} 来源策略已保存。`);
+      setRunMessage(`${selectedDimension.name} 数据源选择已保存。`);
     } catch (error: unknown) {
-      setRunError(error instanceof Error ? error.message : "来源策略保存失败。");
+      setRunError(error instanceof Error ? error.message : "数据源选择保存失败。");
     } finally {
-      setIsSavingSelection(false);
+      setSavingSourceDimensionCode(null);
     }
   }
 
@@ -356,7 +360,7 @@ export function DataCenter({
                 <StatusPill tone="degraded">数据治理</StatusPill>
                 <h1 className="mt-4 text-3xl font-semibold text-foreground">DataHub 数据控制面</h1>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  统一管理数据维度、数据源、同步任务和质量问题，确保研究、交易和复盘使用一致数据。
+                  统一管理数据项目、数据源、同步任务和质量问题，确保研究、交易和复盘使用一致数据。
                 </p>
               </div>
               <div className="text-right text-sm text-muted-foreground">
@@ -373,14 +377,18 @@ export function DataCenter({
           badge={
             overview ? (
               <StatusPill tone="neutral">
-                {overview.summary.data_dimension_count} 项二级数据维度
+                {overview.summary.data_dimension_count} 个数据项目
               </StatusPill>
             ) : null
           }
-          description="列举中低频量化可能用到的数据维度，并对接可选数据源。"
-          title="数据概览"
+          description="列举中低频量化可能用到的数据项目，并对接可选数据源。"
+          title="数据项目"
         >
-          <DataOverviewPanel overview={overview} />
+          <DataOverviewPanel
+            overview={overview}
+            savingSourceDimensionCode={savingSourceDimensionCode}
+            onSourceChange={handleSelectDimensionSource}
+          />
         </DataWorkspaceFrame>
       ) : null}
 
@@ -391,29 +399,23 @@ export function DataCenter({
               <StatusPill tone="neutral">{providerCatalog.providers.length} 个候选数据源</StatusPill>
             ) : null
           }
-          description="统一维护数据源连接、来源策略和可用性状态。"
+          description="统一维护数据源连接配置和真实健康状态。"
           title="数据源管理"
         >
           <DataSourcePanel
             catalog={providerCatalog}
-            dimensions={overview?.dimensions ?? []}
             providers={providers}
             providerConfigForm={providerConfigForm}
-            selectedDimensionCode={selectedDimensionCode}
             selectedProviderCode={selectedProviderCode}
-            selectedProviderCodes={selectedProviderCodes}
             isSavingProvider={isSavingProvider}
-            isSavingSelection={isSavingSelection}
-            onDimensionChange={handleDimensionChange}
+            testingProviderCode={testingProviderCode}
             onProviderChange={handleProviderChange}
             onProviderConfigChange={(key, value) =>
               setProviderConfigForm((current) => ({ ...current, [key]: value }))
             }
             onSaveProvider={handleSaveProviderConfig}
-            onSaveSelection={handleSaveSourceSelection}
-            onToggleSelection={handleToggleSelection}
+            onTestProvider={handleTestProviderConnection}
           />
-          <DataHealthPanel providers={providers} isReady={isReady} />
         </DataWorkspaceFrame>
       ) : null}
 

@@ -31,6 +31,7 @@ import type {
   DataOverviewRead,
   DataProviderCatalogRead,
   DataProviderConfigUpdate,
+  DataProviderHealthRead,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
   DataDimensionCatalogRead,
@@ -489,6 +490,17 @@ export function saveDataProviderConfig(
   return putJson<DataProviderWithHealthRead, DataProviderConfigUpdate>(
     `/api/v1/data/providers/${code}/config`,
     payload,
+    accessToken,
+  );
+}
+
+export function testDataProviderConnection(
+  accessToken: string,
+  code: string,
+): Promise<DataProviderHealthRead> {
+  return postJson<DataProviderHealthRead, Record<string, never>>(
+    `/api/v1/data/providers/${code}/health-check`,
+    {},
     accessToken,
   );
 }
