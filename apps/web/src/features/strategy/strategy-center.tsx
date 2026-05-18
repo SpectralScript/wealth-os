@@ -7,11 +7,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -159,7 +161,7 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
   }
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -189,7 +191,9 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
 
       {state.status === "loading" ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">正在加载策略中心...</CardContent>
+          <CardContent className="p-5">
+            <LoadingState>正在加载策略中心...</LoadingState>
+          </CardContent>
         </Card>
       ) : null}
 
@@ -232,36 +236,38 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
 
       <Card>
         <CardContent className="p-4">
-          <form
-            className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end"
-            onSubmit={handleSubmit}
-          >
-            <Label className="flex flex-col gap-2">
-              证券代码
-              <Input
-                onChange={(event) => setSymbol(event.target.value)}
-                placeholder="例如：600000.SS"
-                value={symbol}
-              />
-            </Label>
-            <div className="flex flex-col gap-2">
-              <Label>信号状态</Label>
-              <Select
-                onValueChange={(value) => setSignalStatus(value === "all" ? "" : value)}
-                value={signalStatus || "all"}
-              >
-                <SelectTrigger aria-label="信号状态">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部</SelectItem>
-                  <SelectItem value="active">生效中</SelectItem>
-                  <SelectItem value="expired">已过期</SelectItem>
-                  <SelectItem value="dismissed">已忽略</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit">筛选</Button>
+          <form onSubmit={handleSubmit}>
+            <FieldGroup className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+              <Field>
+                <FieldLabel htmlFor="strategy-signal-symbol">证券代码</FieldLabel>
+                <Input
+                  id="strategy-signal-symbol"
+                  onChange={(event) => setSymbol(event.target.value)}
+                  placeholder="例如：600000.SS"
+                  value={symbol}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="strategy-signal-status">信号状态</FieldLabel>
+                <Select
+                  onValueChange={(value) => setSignalStatus(value === "all" ? "" : value)}
+                  value={signalStatus || "all"}
+                >
+                  <SelectTrigger aria-label="信号状态" id="strategy-signal-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="all">全部</SelectItem>
+                      <SelectItem value="active">生效中</SelectItem>
+                      <SelectItem value="expired">已过期</SelectItem>
+                      <SelectItem value="dismissed">已忽略</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Button type="submit">筛选</Button>
+            </FieldGroup>
           </form>
         </CardContent>
       </Card>
@@ -300,28 +306,32 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
           </article>
         ))}
         {state.status === "ready" && signals.length === 0 ? (
-          <p className="p-5 text-sm text-muted-foreground">暂无策略信号。</p>
+          <div className="p-5">
+            <EmptyState>暂无策略信号。</EmptyState>
+          </div>
         ) : null}
       </Card>
 
       <Card>
-        <CardContent className="p-5">
+          <CardContent className="p-5">
         <h2 className="text-lg font-semibold text-foreground">最近运行</h2>
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 flex flex-col gap-3">
           {runs.map((run) => (
-            <article className="rounded-md border border-border p-4" key={run.id}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-foreground">{run.strategy_code}</span>
-                <span className="text-sm text-muted-foreground">{run.status}</span>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {run.strategy_version} / {run.run_type} / {formatDateTime(run.started_at)}
-              </p>
-              {run.message ? <p className="mt-2 text-sm text-foreground">{run.message}</p> : null}
-            </article>
+            <Card className="shadow-none" key={run.id}>
+              <CardContent className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-foreground">{run.strategy_code}</span>
+                  <span className="text-sm text-muted-foreground">{run.status}</span>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {run.strategy_version} / {run.run_type} / {formatDateTime(run.started_at)}
+                </p>
+                {run.message ? <p className="mt-2 text-sm text-foreground">{run.message}</p> : null}
+              </CardContent>
+            </Card>
           ))}
           {state.status === "ready" && runs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">暂无策略运行。</p>
+            <EmptyState>暂无策略运行。</EmptyState>
           ) : null}
         </div>
         </CardContent>

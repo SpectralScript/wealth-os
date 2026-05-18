@@ -16,7 +16,8 @@
 
 ## 前端组件规范
 
-- 前端新增或重构 UI 时，默认优先使用 shadcn-ui 组件体系和 `apps/web/src/components/ui` 中已安装的组件。
+- 前端新增或重构 UI 时，必须优先遵循 `docs/frontend_ui_guidelines.md`，默认使用 shadcn-ui 组件体系和 `apps/web/src/components/ui` 中已安装的组件。
 - 新增通用 UI 能力时，优先通过 `npx shadcn@latest add <component>` 引入官方组件源码，再按项目主题 token 和现有组合方式做少量适配。
-- 页面层应优先组合 `Button`、`Card`、`Input`、`Label`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator` 等基础组件；避免为常见按钮、表单、提示、状态标签和表格重复手写样式。
+- 页面层应优先组合 `Button`、`Card`、`Input`、`Field`、`FieldLabel`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator` 等基础组件；避免为常见按钮、表单、提示、状态标签和表格重复手写样式。
+- 业务页面不要直接书写原生 `<button>`、`<input>`、`<select>`、`<textarea>`、`<table>`、`<label>`；这些只应存在于 `apps/web/src/components/ui` 的基础组件内部。
 - Tailwind 样式优先使用语义 token，例如 `bg-background`、`text-muted-foreground`、`border-border`、`bg-primary`；避免直接使用临时色值破坏主题一致性。

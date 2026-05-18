@@ -33,7 +33,7 @@ v0.13.0  M12 小资金实盘准备
 - API、Web 和生产构建可验证。
 - Alembic 迁移可从空库升级到最新版本，最新迁移可回滚并重新升级。
 - API schema、前端类型和文档反映当前行为。
-- 前端 UI 开发默认优先使用 shadcn-ui 组件体系，通用组件沉淀在 `apps/web/src/components/ui`。
+- 前端 UI 开发必须遵循 [前端 UI 开发规范](frontend_ui_guidelines.md)，默认优先使用 shadcn-ui 组件体系，通用组件沉淀在 `apps/web/src/components/ui`。
 - 交易相关操作有风控、人工确认和审计记录。
 - 非模拟券商提交默认关闭，并受安全门和紧急停止约束。
 - README、架构、API、测试、部署和交接文档互相一致。
@@ -149,11 +149,12 @@ M12 的安全边界：
 
 ## 前端 UI 开发约定
 
-未来新增或重构前端页面时，默认优先使用 shadcn-ui 作为基础组件体系。
+未来新增或重构前端页面时，必须优先遵循 [前端 UI 开发规范](frontend_ui_guidelines.md)，默认使用 shadcn-ui 作为基础组件体系。
 
 - 先复用 `apps/web/src/components/ui` 已安装组件，常见按钮、表单、状态标签、提示、表格和分隔线不重复手写样式。
 - 需要新增通用组件时，优先通过 `npx shadcn@latest add <component>` 引入官方组件源码，并检查生成文件是否符合项目别名、主题 token 和现有组合方式。
-- 页面组合优先使用 `Button`、`Card`、`Input`、`Label`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator` 等组件。
+- 页面组合优先使用 `Button`、`Card`、`Input`、`Field`、`FieldLabel`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator` 等组件。
+- 业务页面不要直接书写原生 `<button>`、`<input>`、`<select>`、`<textarea>`、`<table>`、`<label>`；这些只应存在于 `components/ui` 基础组件内部。
 - 样式扩展应优先使用 `bg-background`、`text-muted-foreground`、`border-border`、`bg-primary` 等语义 token；仅在业务确有需要时补充新的主题 token。
 - 复杂表单、弹层、菜单、空状态、加载态和图表等能力，应先评估 shadcn-ui 官方组件或现有 `components/ui` 是否可组合实现。
 

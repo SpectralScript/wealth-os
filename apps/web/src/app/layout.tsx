@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { NotificationProvider } from "@/components/ui/notification";
 import { AuthProvider } from "@/features/auth/session-context";
 
 import "./globals.css";
@@ -20,7 +21,9 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <NotificationProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </NotificationProvider>
       </body>
     </html>
   );

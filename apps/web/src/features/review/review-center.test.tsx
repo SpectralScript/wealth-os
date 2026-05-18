@@ -17,7 +17,13 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api-client", () => apiMocks);
 
+import { NotificationProvider } from "@/components/ui/notification";
+
 import { ReviewCenter } from "./review-center";
+
+function renderWithNotifications(ui: Parameters<typeof render>[0]) {
+  return render(ui, { wrapper: NotificationProvider });
+}
 
 function openSelect(name: string) {
   fireEvent.pointerDown(screen.getByRole("combobox", { name }), {
@@ -175,7 +181,7 @@ describe("复盘中心", () => {
   });
 
   it("加载每日复盘列表和空态", async () => {
-    render(<ReviewCenter accessToken="access-token" workspace="journal" />);
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="journal" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchDailyReviews).toHaveBeenCalledWith("access-token", {
@@ -189,7 +195,7 @@ describe("复盘中心", () => {
   });
 
   it("可以提交每日复盘表单", async () => {
-    render(<ReviewCenter accessToken="access-token" workspace="journal" />);
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="journal" />);
 
     await screen.findByText("暂无每日复盘记录。");
 
@@ -222,7 +228,7 @@ describe("复盘中心", () => {
   });
 
   it("可以提交交易复盘表单", async () => {
-    render(<ReviewCenter accessToken="access-token" workspace="trades" />);
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="trades" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchTrades).toHaveBeenCalledWith("access-token", {
@@ -268,7 +274,7 @@ describe("复盘中心", () => {
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio, growthPortfolio]);
     apiMocks.fetchTrades.mockResolvedValue([filledTrade, growthTrade]);
 
-    render(<ReviewCenter accessToken="access-token" workspace="trades" />);
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="trades" />);
 
     await screen.findByRole("combobox", { name: "选择成交" });
     openSelect("选择成交");
@@ -296,7 +302,9 @@ describe("复盘中心", () => {
   it("成交列表刷新后清空不再存在的交易复盘成交", async () => {
     apiMocks.fetchTrades.mockResolvedValueOnce([filledTrade]).mockResolvedValueOnce([]);
 
-    const { rerender } = render(<ReviewCenter accessToken="access-token" workspace="trades" />);
+    const { rerender } = renderWithNotifications(
+      <ReviewCenter accessToken="access-token" workspace="trades" />,
+    );
 
     await screen.findByRole("combobox", { name: "选择成交" });
     openSelect("选择成交");
@@ -325,7 +333,7 @@ describe("复盘中心", () => {
   it("切换组合后按当前组合加载和保存复盘", async () => {
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio, growthPortfolio]);
 
-    render(<ReviewCenter accessToken="access-token" workspace="journal" />);
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="journal" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchDailyReviews).toHaveBeenCalledWith("access-token", {
@@ -368,7 +376,7 @@ describe("复盘中心", () => {
   it("展示绩效分析摘要并生成周期总结", async () => {
     apiMocks.fetchPerformanceDaily.mockResolvedValue([performance]);
 
-    render(<ReviewCenter accessToken="access-token" workspace="performance" />);
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="performance" />);
 
     expect((await screen.findAllByText("2.00%")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("1200.0000").length).toBeGreaterThan(0);
@@ -392,7 +400,7 @@ describe("复盘中心", () => {
   });
 
   it("复盘总览展示 ReviewHub 摘要且不渲染编辑表单", async () => {
-    render(<ReviewCenter accessToken="access-token" workspace="overview" />);
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="overview" />);
 
     expect(await screen.findByText("本期复盘总览")).toBeTruthy();
     expect(screen.getByText("2.00%")).toBeTruthy();
@@ -404,10 +412,10 @@ describe("复盘中心", () => {
   it("绩效分析工作区展示已生成周期总结", async () => {
     apiMocks.fetchMonthlyReviews.mockResolvedValue([monthlyReview]);
 
-    render(<ReviewCenter accessToken="access-token" workspace="performance" />);
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="performance" />);
 
     expect(await screen.findByText("周期总结")).toBeTruthy();
-    expect(screen.getByText("2026 年 6 月")).toBeTruthy();
+    expect(await screen.findByText("2026 年 6 月")).toBeTruthy();
     expect(screen.getByText("交易日 1 天 / 错误 1 项")).toBeTruthy();
   });
 });

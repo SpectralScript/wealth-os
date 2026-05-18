@@ -7,7 +7,13 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api-client", () => apiMocks);
 
+import { NotificationProvider } from "@/components/ui/notification";
+
 import { TradingCenter } from "./trading-center";
+
+function renderWithNotifications(ui: Parameters<typeof render>[0]) {
+  return render(ui, { wrapper: NotificationProvider });
+}
 
 const overview = {
   context: {
@@ -270,7 +276,7 @@ describe("交易中心", () => {
   });
 
   it("按交易概览展示交易指标、待处理事项和上下文状态", async () => {
-    render(<TradingCenter accessToken="access-token" workspace="overview" />);
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="overview" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchTradingOverview).toHaveBeenCalledWith("access-token", {});
@@ -290,7 +296,7 @@ describe("交易中心", () => {
   });
 
   it("账户与持仓工作区使用统一的资金、库存和暴露表述", async () => {
-    render(<TradingCenter accessToken="access-token" workspace="positions" />);
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="positions" />);
 
     await waitFor(() => {
       expect(screen.getByText("账户与持仓")).toBeTruthy();
@@ -307,7 +313,7 @@ describe("交易中心", () => {
   });
 
   it("交易计划工作区统一为交易意图、预检查和人工确认", async () => {
-    render(<TradingCenter accessToken="access-token" workspace="plans" />);
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="plans" />);
 
     await waitFor(() => {
       expect(screen.getByText("交易计划")).toBeTruthy();
@@ -322,7 +328,7 @@ describe("交易中心", () => {
   });
 
   it("订单执行工作区只展示执行订单、执行连接和成交动作", async () => {
-    render(<TradingCenter accessToken="access-token" workspace="execution" />);
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="execution" />);
 
     await waitFor(() => {
       expect(screen.getByText("订单执行")).toBeTruthy();
@@ -338,7 +344,7 @@ describe("交易中心", () => {
   });
 
   it("成交记录工作区展示成交明细和事件时间线", async () => {
-    render(<TradingCenter accessToken="access-token" workspace="records" />);
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="records" />);
 
     await waitFor(() => {
       expect(screen.getByText("成交记录")).toBeTruthy();
@@ -351,7 +357,7 @@ describe("交易中心", () => {
   });
 
   it("风控与安全工作区统一为检查记录、数据影响和安全状态", async () => {
-    render(<TradingCenter accessToken="access-token" workspace="risk" />);
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="risk" />);
 
     await waitFor(() => {
       expect(screen.getByText("风控与安全")).toBeTruthy();
@@ -370,7 +376,9 @@ describe("交易中心", () => {
   it.each(["overview", "positions", "plans", "execution", "records", "risk"] as const)(
     "%s 工作区把标题、上下文控件和内容统一收纳在同一张工作区卡片中",
     async (workspace) => {
-      render(<TradingCenter accessToken="access-token" showIntro={false} workspace={workspace} />);
+      renderWithNotifications(
+        <TradingCenter accessToken="access-token" showIntro={false} workspace={workspace} />,
+      );
 
       await waitFor(() => {
         expect(screen.getByTestId("trading-workspace-card")).toBeTruthy();
@@ -388,7 +396,9 @@ describe("交易中心", () => {
   );
 
   it("交易工作区区块标题使用统一层级和字号", async () => {
-    render(<TradingCenter accessToken="access-token" showIntro={false} workspace="plans" />);
+    renderWithNotifications(
+      <TradingCenter accessToken="access-token" showIntro={false} workspace="plans" />,
+    );
 
     await waitFor(() => {
       expect(screen.getByText("交易计划")).toBeTruthy();

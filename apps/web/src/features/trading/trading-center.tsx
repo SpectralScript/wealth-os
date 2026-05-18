@@ -5,7 +5,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Label } from "@/components/ui/label";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { useNotifications } from "@/components/ui/notification";
 import {
   Select,
   SelectContent,
@@ -70,6 +72,7 @@ export function TradingCenter({
   showIntro = true,
   workspace = "overview",
 }: TradingCenterProps) {
+  const { notify } = useNotifications();
   const [overview, setOverview] = useState<TradingOverviewRead | null>(null);
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<string | undefined>(undefined);
   const [selectedAccountId, setSelectedAccountId] = useState<string | undefined>(undefined);
@@ -77,7 +80,6 @@ export function TradingCenter({
   const [draftForm, setDraftForm] = useState<TradingDraftForm>(defaultDraftForm);
   const [warnReasons, setWarnReasons] = useState<Record<string, string>>({});
   const [state, setState] = useState<LoadState>({ status: "idle" });
-  const [actionError, setActionError] = useState<string | null>(null);
   const [isSubmittingAction, setIsSubmittingAction] = useState(false);
 
   async function loadTradingOverview(next?: {
@@ -139,7 +141,6 @@ export function TradingCenter({
       return;
     }
     setIsSubmittingAction(true);
-    setActionError(null);
     try {
       await createOrderPlan(accessToken, {
         portfolio_id: overview.context.portfolio_id,
@@ -155,7 +156,10 @@ export function TradingCenter({
       setDraftForm(defaultDraftForm);
       await refreshAfterAction();
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "交易意图创建失败。");
+      notify({
+        message: error instanceof Error ? error.message : "交易意图创建失败。",
+        variant: "error",
+      });
     } finally {
       setIsSubmittingAction(false);
     }
@@ -166,12 +170,14 @@ export function TradingCenter({
       return;
     }
     setIsSubmittingAction(true);
-    setActionError(null);
     try {
       await runOrderPlanRiskCheck(accessToken, plan.id, { trade_date: tradeDate });
       await refreshAfterAction();
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "交易前检查失败。");
+      notify({
+        message: error instanceof Error ? error.message : "交易前检查失败。",
+        variant: "error",
+      });
     } finally {
       setIsSubmittingAction(false);
     }
@@ -179,11 +185,10 @@ export function TradingCenter({
 
   async function handleApprove(plan: OrderPlanRead) {
     if (!accessToken || !overview?.context.account_id) {
-      setActionError("确认交易计划前需要选择账户。");
+      notify({ message: "确认交易计划前需要选择账户。", variant: "error" });
       return;
     }
     setIsSubmittingAction(true);
-    setActionError(null);
     try {
       await approveOrderPlan(accessToken, plan.id, {
         account_id: overview.context.account_id,
@@ -192,7 +197,10 @@ export function TradingCenter({
       });
       await refreshAfterAction();
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "交易计划确认失败。");
+      notify({
+        message: error instanceof Error ? error.message : "交易计划确认失败。",
+        variant: "error",
+      });
     } finally {
       setIsSubmittingAction(false);
     }
@@ -203,12 +211,14 @@ export function TradingCenter({
       return;
     }
     setIsSubmittingAction(true);
-    setActionError(null);
     try {
       await rejectOrderPlan(accessToken, plan.id, { reason: "人工拒绝。" });
       await refreshAfterAction();
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "交易计划拒绝失败。");
+      notify({
+        message: error instanceof Error ? error.message : "交易计划拒绝失败。",
+        variant: "error",
+      });
     } finally {
       setIsSubmittingAction(false);
     }
@@ -219,12 +229,14 @@ export function TradingCenter({
       return;
     }
     setIsSubmittingAction(true);
-    setActionError(null);
     try {
       await simulateFillOrder(accessToken, order.id);
       await refreshAfterAction();
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "模拟成交失败。");
+      notify({
+        message: error instanceof Error ? error.message : "模拟成交失败。",
+        variant: "error",
+      });
     } finally {
       setIsSubmittingAction(false);
     }
@@ -233,8 +245,10 @@ export function TradingCenter({
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">
-          请先登录后查看交易中心。
+        <CardContent className="p-6">
+          <EmptyState>
+            请先登录后查看交易中心。
+          </EmptyState>
         </CardContent>
       </Card>
     );
@@ -269,20 +283,12 @@ export function TradingCenter({
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-          正在加载交易中心...
-        </div>
+        <LoadingState>正在加载交易中心...</LoadingState>
       ) : null}
 
       {state.status === "error" ? (
         <Alert className="border-danger/25 text-danger">
           <AlertDescription>{state.error}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      {actionError ? (
-        <Alert className="border-danger/25 text-danger">
-          <AlertDescription>{actionError}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -373,10 +379,10 @@ function TradingContextControls({
       className="grid gap-3 md:grid-cols-[1fr_1fr_0.8fr] md:items-end"
       data-testid="trading-context-controls"
     >
-      <div className="flex flex-col gap-2">
-        <Label>组合</Label>
+      <Field>
+        <FieldLabel htmlFor="trading-portfolio">组合</FieldLabel>
         <Select onValueChange={onPortfolioChange} value={selectedPortfolioId}>
-          <SelectTrigger aria-label="组合">
+          <SelectTrigger aria-label="组合" id="trading-portfolio">
             <SelectValue placeholder="选择组合" />
           </SelectTrigger>
           <SelectContent>
@@ -389,11 +395,11 @@ function TradingContextControls({
             </SelectGroup>
           </SelectContent>
         </Select>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label>账户</Label>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="trading-account">账户</FieldLabel>
         <Select onValueChange={onAccountChange} value={selectedAccountId}>
-          <SelectTrigger aria-label="账户">
+          <SelectTrigger aria-label="账户" id="trading-account">
             <SelectValue placeholder="选择账户" />
           </SelectTrigger>
           <SelectContent>
@@ -406,11 +412,16 @@ function TradingContextControls({
             </SelectGroup>
           </SelectContent>
         </Select>
-      </div>
-      <Label className="flex flex-col gap-2">
-        交易日
-        <DatePicker aria-label="交易日" onChange={onTradeDateChange} value={tradeDate} />
-      </Label>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="trading-date">交易日</FieldLabel>
+        <DatePicker
+          aria-label="交易日"
+          id="trading-date"
+          onChange={onTradeDateChange}
+          value={tradeDate}
+        />
+      </Field>
     </div>
   );
 }

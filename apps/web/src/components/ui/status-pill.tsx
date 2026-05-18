@@ -25,7 +25,7 @@ export function StatusPill({ tone, children }: StatusPillProps) {
         toneClassName[tone],
       )}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
       {children}
     </Badge>
   );

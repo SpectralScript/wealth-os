@@ -12,7 +12,13 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api-client", () => apiMocks);
 
+import { NotificationProvider } from "@/components/ui/notification";
+
 import { WatchlistOverview } from "./watchlist-overview";
+
+function renderWithNotifications(ui: Parameters<typeof render>[0]) {
+  return render(ui, { wrapper: NotificationProvider });
+}
 
 const watchlist = {
   id: "watchlist-1",
@@ -77,7 +83,7 @@ describe("自选股概览", () => {
   });
 
   it("加载自选股列表、条目和画像链接", async () => {
-    render(<WatchlistOverview accessToken="access-token" />);
+    renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchWatchlists).toHaveBeenCalledWith("access-token");
@@ -92,7 +98,7 @@ describe("自选股概览", () => {
   });
 
   it("按自选股条目展示日 K 新鲜度摘要", async () => {
-    render(<WatchlistOverview accessToken="access-token" />);
+    renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchInstrumentProfile).toHaveBeenCalledWith(
@@ -109,7 +115,7 @@ describe("自选股概览", () => {
   it("没有自选股列表时展示空态", async () => {
     apiMocks.fetchWatchlists.mockResolvedValue([]);
 
-    render(<WatchlistOverview accessToken="access-token" />);
+    renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(screen.getByText("暂无自选股列表。")).toBeTruthy();
@@ -127,7 +133,7 @@ describe("自选股概览", () => {
       items: [],
     });
 
-    render(<WatchlistOverview accessToken="access-token" />);
+    renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(screen.getByText("暂无自选股列表。")).toBeTruthy();
@@ -161,7 +167,7 @@ describe("自选股概览", () => {
       updated_at: "2026-05-15T02:00:00Z",
     });
 
-    render(<WatchlistOverview accessToken="access-token" />);
+    renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(screen.getByText("核心持仓")).toBeTruthy();
@@ -190,7 +196,7 @@ describe("自选股概览", () => {
   it("可以从自选股列表移除标的", async () => {
     apiMocks.deleteWatchlistItem.mockResolvedValue(undefined);
 
-    render(<WatchlistOverview accessToken="access-token" />);
+    renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(screen.getByText("CN / 600000.SS")).toBeTruthy();
@@ -217,7 +223,7 @@ describe("自选股概览", () => {
       stop_loss_price: "9.7500",
     });
 
-    render(<WatchlistOverview accessToken="access-token" />);
+    renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(screen.getByText("CN / 600000.SS")).toBeTruthy();

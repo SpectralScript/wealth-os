@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/feedback-state";
 import { getLoginRedirectPath } from "@/features/auth/session-navigation";
 import { useSession } from "@/features/auth/session-context";
 
@@ -27,7 +28,9 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return (
       <div className="flex min-h-screen items-center justify-center px-6">
         <Card className="shadow-panel">
-          <CardContent className="p-6 text-sm text-muted-foreground">正在恢复安全会话...</CardContent>
+          <CardContent className="p-6">
+            <LoadingState>正在恢复安全会话...</LoadingState>
+          </CardContent>
         </Card>
       </div>
     );

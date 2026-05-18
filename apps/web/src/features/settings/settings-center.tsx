@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useSession } from "@/features/auth/session-context";
 import { fetchSettingsOverview, revokeSession } from "@/lib/api-client";
@@ -43,11 +45,10 @@ export function SettingsCenter({
   workspace = "overview",
 }: SettingsCenterProps) {
   const router = useRouter();
+  const { notify } = useNotifications();
   const { currentRefreshTokenHint, signOut } = useSession();
   const [overview, setOverview] = useState<SettingsOverviewRead | null>(null);
   const [state, setState] = useState<LoadState>({ status: "idle" });
-  const [message, setMessage] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -79,12 +80,10 @@ export function SettingsCenter({
 
   async function handleRefresh() {
     setIsRefreshing(true);
-    setActionError(null);
-    setMessage(null);
     try {
       const refreshed = await loadOverview();
       if (refreshed) {
-        setMessage("设置中心状态已刷新。");
+        notify({ message: "设置中心状态已刷新。", variant: "success" });
       }
     } finally {
       setIsRefreshing(false);
@@ -97,8 +96,6 @@ export function SettingsCenter({
     }
 
     setRevokingId(session.id);
-    setActionError(null);
-    setMessage(null);
     try {
       await revokeSession(accessToken, session.id);
       if (session.refresh_token_hint === currentRefreshTokenHint) {
@@ -107,9 +104,12 @@ export function SettingsCenter({
         return;
       }
       await loadOverview();
-      setMessage("登录会话已撤销。");
+      notify({ message: "登录会话已撤销。", variant: "success" });
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "撤销会话失败。");
+      notify({
+        message: error instanceof Error ? error.message : "撤销会话失败。",
+        variant: "error",
+      });
     } finally {
       setRevokingId(null);
     }
@@ -118,8 +118,10 @@ export function SettingsCenter({
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">
-          请先登录后查看设置中心。
+        <CardContent className="p-6">
+          <EmptyState>
+            请先登录后查看设置中心。
+          </EmptyState>
         </CardContent>
       </Card>
     );
@@ -226,22 +228,8 @@ export function SettingsCenter({
         </SettingsWorkspaceFrame>
       ) : null}
 
-      {actionError ? (
-        <Alert className="border-danger/25 text-danger">
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      {message ? (
-        <Alert className="border-success/25 text-success">
-          <AlertDescription>{message}</AlertDescription>
-        </Alert>
-      ) : null}
-
       {state.status === "loading" ? (
-        <div className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-          正在加载设置中心...
-        </div>
+        <LoadingState>正在加载设置中心...</LoadingState>
       ) : null}
 
       {state.status === "error" ? (

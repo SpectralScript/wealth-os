@@ -35,7 +35,13 @@ vi.mock("@/features/auth/session-context", () => ({
 
 vi.mock("@/lib/api-client", () => apiMocks);
 
+import { NotificationProvider } from "@/components/ui/notification";
+
 import { SettingsCenter } from "./settings-center";
+
+function renderWithNotifications(ui: Parameters<typeof render>[0]) {
+  return render(ui, { wrapper: NotificationProvider });
+}
 
 const settingsOverview = {
   user: {
@@ -128,7 +134,7 @@ describe("SettingsCenter", () => {
   });
 
   it("默认展示设置概览并聚合账户安全、交易接入和系统运行状态", async () => {
-    render(<SettingsCenter accessToken="access-token" workspace="overview" />);
+    renderWithNotifications(<SettingsCenter accessToken="access-token" workspace="overview" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchSettingsOverview).toHaveBeenCalledWith("access-token");
@@ -143,7 +149,9 @@ describe("SettingsCenter", () => {
   });
 
   it("交易接入工作区合并展示账本账户、券商连接和交易保护", async () => {
-    render(<SettingsCenter accessToken="access-token" workspace="trading-access" />);
+    renderWithNotifications(
+      <SettingsCenter accessToken="access-token" workspace="trading-access" />,
+    );
 
     expect(await screen.findByRole("heading", { name: "交易接入" })).toBeTruthy();
     expect(screen.getByText("稳健组合")).toBeTruthy();
@@ -169,7 +177,9 @@ describe("SettingsCenter", () => {
       .mockResolvedValue(settingsOverview);
     apiMocks.revokeSession.mockResolvedValue(undefined);
 
-    render(<SettingsCenter accessToken="access-token" workspace="account-security" />);
+    renderWithNotifications(
+      <SettingsCenter accessToken="access-token" workspace="account-security" />,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: "撤销" }));
 

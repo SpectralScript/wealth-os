@@ -17,9 +17,30 @@ const apiMocks = vi.hoisted(() => ({
   testDataProviderConnection: vi.fn(),
 }));
 
+const sonnerMock = vi.hoisted(() => {
+  const toast = Object.assign(vi.fn(), {
+    error: vi.fn(),
+    info: vi.fn(),
+    success: vi.fn(),
+  });
+
+  return { toast };
+});
+
 vi.mock("@/lib/api-client", () => apiMocks);
 
+vi.mock("sonner", () => ({
+  Toaster: () => <div data-testid="sonner-toaster" />,
+  toast: sonnerMock.toast,
+}));
+
+import { NotificationProvider } from "@/components/ui/notification";
+
 import { DataCenter } from "./data-center";
+
+function renderWithNotifications(ui: Parameters<typeof render>[0]) {
+  return render(ui, { wrapper: NotificationProvider });
+}
 
 function openSelect(name: string) {
   fireEvent.pointerDown(screen.getByRole("combobox", { name }), {
@@ -545,7 +566,7 @@ describe("DataHub 数据控制面", () => {
   });
 
   it("默认展示按两级数据类型组织的数据项目工作区", async () => {
-    render(<DataCenter accessToken="access-token" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchDataProviders).toHaveBeenCalledWith("access-token");
@@ -609,7 +630,7 @@ describe("DataHub 数据控制面", () => {
   });
 
   it("数据源管理工作区展示真实健康状态并点击配置数据源", async () => {
-    render(<DataCenter accessToken="access-token" workspace="sources" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "数据源管理" })).toBeTruthy();
@@ -633,6 +654,7 @@ describe("DataHub 数据控制面", () => {
     expect(screen.getAllByText("健康状态：可用")).toHaveLength(1);
     expect(screen.getAllByText("检查时间：2026/5/17 17:00:00")).toHaveLength(1);
     expect(screen.queryByText("CN · primary · token")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
     fireEvent.click(screen.getByRole("button", { name: /配置 Alpha Vantage/ }));
     expect(screen.getByRole("dialog", { name: /Alpha Vantage 配置/ })).toBeTruthy();
     expect(screen.getByLabelText("Alpha Vantage API Key 环境变量")).toBeTruthy();
@@ -646,7 +668,7 @@ describe("DataHub 数据控制面", () => {
   it("可以在数据源管理工作区保存数据源字段配置", async () => {
     apiMocks.fetchDataSourceSelections.mockResolvedValue([sourceSelections[0]]);
 
-    render(<DataCenter accessToken="access-token" workspace="sources" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /配置 TuShare Pro/ })).toBeTruthy();
@@ -680,7 +702,7 @@ describe("DataHub 数据控制面", () => {
   it("数据源已注册但未探活时不显示可用", async () => {
     apiMocks.fetchDataProviders.mockResolvedValue([{ ...healthyProvider, health: null }]);
 
-    render(<DataCenter accessToken="access-token" workspace="sources" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
       expect(screen.getAllByText("未测试").length).toBeGreaterThan(0);
@@ -732,7 +754,7 @@ describe("DataHub 数据控制面", () => {
       ),
     });
 
-    render(<DataCenter accessToken="access-token" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
       expect(screen.getByRole("combobox", { name: "价格成交量数据源" })).toBeTruthy();
@@ -754,7 +776,7 @@ describe("DataHub 数据控制面", () => {
   });
 
   it("数据同步工作区展示 A 股数据初始化、按需同步和任务记录", async () => {
-    render(<DataCenter accessToken="access-token" workspace="sync" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sync" />);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "A 股数据初始化" })).toBeTruthy();
@@ -788,7 +810,9 @@ describe("DataHub 数据控制面", () => {
       });
     });
     expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
-    expect(screen.getByText("数据初始化完成：6 / 6 个步骤完成。")).toBeTruthy();
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith("数据初始化完成：6 / 6 个步骤完成。", {
+      duration: 5000,
+    });
   });
 
   it("数据源未就绪时禁用数据初始化", async () => {
@@ -798,7 +822,7 @@ describe("DataHub 数据控制面", () => {
       tushare_token_configured: false,
     });
 
-    render(<DataCenter accessToken="access-token" workspace="sync" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sync" />);
 
     await waitFor(() => {
       expect(screen.getByText("需要完成数据源配置")).toBeTruthy();
@@ -814,7 +838,7 @@ describe("DataHub 数据控制面", () => {
     apiMocks.fetchDataJobs.mockReturnValue(new Promise(() => undefined));
     apiMocks.fetchDataQualityIssues.mockReturnValue(new Promise(() => undefined));
 
-    render(<DataCenter accessToken="access-token" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     expect(screen.getByText("正在加载 DataHub 数据...")).toBeTruthy();
   });
@@ -834,7 +858,7 @@ describe("DataHub 数据控制面", () => {
         },
       ]);
 
-    render(<DataCenter accessToken="access-token" workspace="sync" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sync" />);
 
     await waitFor(() => {
       expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
@@ -865,7 +889,10 @@ describe("DataHub 数据控制面", () => {
     });
     expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
-    expect(screen.getByText("同步任务完成：读取 2 条，新增 1 条，更新 1 条。")).toBeTruthy();
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "同步任务完成：读取 2 条，新增 1 条，更新 1 条。",
+      { duration: 5000 },
+    );
   });
 
   it("可以选择并立即执行 A 股证券主数据同步", async () => {
@@ -880,7 +907,7 @@ describe("DataHub 数据控制面", () => {
       records_updated: 0,
     });
 
-    render(<DataCenter accessToken="access-token" workspace="sync" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sync" />);
 
     await waitFor(() => {
       expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
@@ -902,11 +929,14 @@ describe("DataHub 数据控制面", () => {
         params: {},
       });
     });
-    expect(screen.getByText("同步任务完成：读取 2 条，新增 2 条，更新 0 条。")).toBeTruthy();
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "同步任务完成：读取 2 条，新增 2 条，更新 0 条。",
+      { duration: 5000 },
+    );
   });
 
   it("质量监控工作区展示待处理质量问题", async () => {
-    render(<DataCenter accessToken="access-token" workspace="quality" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="quality" />);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "数据质量问题" })).toBeTruthy();
@@ -925,7 +955,9 @@ describe("DataHub 数据控制面", () => {
     apiMocks.fetchDataJobs.mockResolvedValue([]);
     apiMocks.fetchDataQualityIssues.mockResolvedValue([]);
 
-    const { rerender } = render(<DataCenter accessToken="access-token" workspace="sources" />);
+    const { rerender } = renderWithNotifications(
+      <DataCenter accessToken="access-token" workspace="sources" />,
+    );
 
     await waitFor(() => {
       expect(screen.getAllByText("未注册").length).toBeGreaterThan(0);
@@ -948,7 +980,7 @@ describe("DataHub 数据控制面", () => {
   it("数据源 stale 时展示过期原因和最近成功时间", async () => {
     apiMocks.fetchDataProviders.mockResolvedValue([staleProvider]);
 
-    render(<DataCenter accessToken="access-token" workspace="sources" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
       expect(screen.getByText("巨潮资讯")).toBeTruthy();
@@ -960,7 +992,7 @@ describe("DataHub 数据控制面", () => {
   it("加载失败时展示错误状态", async () => {
     apiMocks.fetchDataProviders.mockRejectedValue(new Error("数据源加载失败。"));
 
-    render(<DataCenter accessToken="access-token" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
       expect(screen.getByText("数据源加载失败。")).toBeTruthy();

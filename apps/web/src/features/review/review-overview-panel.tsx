@@ -1,3 +1,5 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { ReviewOverviewRead } from "@/types/review";
 
@@ -11,7 +13,7 @@ type ReviewOverviewPanelProps = {
 
 export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelProps) {
   if (!overview) {
-    return isReady ? <p className="text-sm text-muted-foreground">暂无复盘总览。</p> : null;
+    return isReady ? <EmptyState>暂无复盘总览。</EmptyState> : null;
   }
 
   return (
@@ -46,21 +48,25 @@ export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelPr
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-    </div>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      </CardContent>
+    </Card>
   );
 }
 
 function StatusCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-3">
-      <div>
-        <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{value}</p>
-      </div>
-      <StatusPill tone="ok">已覆盖</StatusPill>
-    </article>
+    <Card className="bg-surface shadow-none">
+      <CardContent className="flex items-center justify-between gap-3 p-3">
+        <div>
+          <p className="text-sm font-medium text-foreground">{label}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{value}</p>
+        </div>
+        <StatusPill tone="ok">已覆盖</StatusPill>
+      </CardContent>
+    </Card>
   );
 }

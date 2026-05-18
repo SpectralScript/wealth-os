@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { DataSection, DataWorkspaceFrame } from "@/features/data/data-workspace-frame";
 import { fetchIngestionJobs, fetchQualityResults } from "@/lib/api-client";
@@ -102,9 +104,7 @@ export function MarketDataOverview({ accessToken, showIntro = true }: MarketData
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-          正在加载行情质量数据...
-        </div>
+        <LoadingState>正在加载行情质量数据...</LoadingState>
       ) : null}
 
       <DataWorkspaceFrame
@@ -116,46 +116,48 @@ export function MarketDataOverview({ accessToken, showIntro = true }: MarketData
           <DataSection title="同步记录">
             <div className="flex flex-col gap-3">
               {jobs.map((job) => (
-                <article className="rounded-md border border-border p-4" key={job.id}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-foreground">{job.provider.name}</span>
-                    <span className="text-sm text-muted-foreground">{jobStatusText(job.status)}</span>
-                  </div>
-                  <p className="mt-2 text-sm text-muted-foreground">{jobTypeText(job.job_type)}</p>
-                  {job.message ? (
-                    <p className="mt-2 text-sm text-muted-foreground">{job.message}</p>
-                  ) : null}
-                </article>
+                <Card className="shadow-none" key={job.id}>
+                  <CardContent className="p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-foreground">{job.provider.name}</span>
+                      <span className="text-sm text-muted-foreground">{jobStatusText(job.status)}</span>
+                    </div>
+                    <p className="mt-2 text-sm text-muted-foreground">{jobTypeText(job.job_type)}</p>
+                    {job.message ? (
+                      <p className="mt-2 text-sm text-muted-foreground">{job.message}</p>
+                    ) : null}
+                  </CardContent>
+                </Card>
               ))}
               {state.status === "ready" && jobs.length === 0 ? (
-                <p className="text-sm text-muted-foreground">暂无行情同步记录。</p>
+                <EmptyState>暂无行情同步记录。</EmptyState>
               ) : null}
             </div>
           </DataSection>
 
           <DataSection title="日 K 查询">
-            <div className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-              选择证券后查看日 K 数据。
-            </div>
+            <EmptyState title="等待选择">选择证券后查看日 K 数据。</EmptyState>
           </DataSection>
         </div>
 
         <DataSection title="质量检查结果">
           <div className="flex flex-col gap-3">
             {qualityResults.map((result) => (
-              <article className="rounded-md border border-danger/20 bg-danger/5 p-4" key={result.id}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-foreground">{qualityCheckText(result.check_code)}</span>
-                  <span className="text-sm text-danger">{severityText(result.severity)}</span>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {result.market ?? "-"} / {result.symbol ?? "-"} / {result.trade_date ?? "-"}
-                </p>
-                <p className="mt-2 text-sm text-foreground">{result.message}</p>
-              </article>
+              <Card className="border-danger/20 bg-danger/5 shadow-none" key={result.id}>
+                <CardContent className="p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-foreground">{qualityCheckText(result.check_code)}</span>
+                    <span className="text-sm text-danger">{severityText(result.severity)}</span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {result.market ?? "-"} / {result.symbol ?? "-"} / {result.trade_date ?? "-"}
+                  </p>
+                  <p className="mt-2 text-sm text-foreground">{result.message}</p>
+                </CardContent>
+              </Card>
             ))}
             {state.status === "ready" && qualityResults.length === 0 ? (
-              <p className="text-sm text-muted-foreground">暂无质量问题。</p>
+              <EmptyState>暂无质量问题。</EmptyState>
             ) : null}
           </div>
         </DataSection>

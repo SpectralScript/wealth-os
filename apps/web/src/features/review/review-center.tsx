@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   createDailyReview,
@@ -75,6 +77,7 @@ export function ReviewCenter({
   showIntro = true,
   workspace = "overview",
 }: ReviewCenterProps) {
+  const { notify } = useNotifications();
   const currentDate = useMemo(() => new Date(), []);
   const reviewDate = useMemo(() => formatLocalDate(currentDate), [currentDate]);
   const periodStart = useMemo(() => monthStart(currentDate), [currentDate]);
@@ -91,8 +94,6 @@ export function ReviewCenter({
   const [dailyForm, setDailyForm] = useState<DailyReviewForm>(initialDailyForm);
   const [tradeForm, setTradeForm] = useState<TradeReviewForm>(initialTradeForm);
   const [state, setState] = useState<LoadState>({ status: "idle" });
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [monthlyMessage, setMonthlyMessage] = useState<string | null>(null);
 
   const filteredTrades = useMemo(
     () => trades.filter((trade) => trade.portfolio_id === selectedPortfolioId),
@@ -205,7 +206,6 @@ export function ReviewCenter({
     if (!accessToken || !selectedPortfolioId) {
       return;
     }
-    setActionError(null);
     try {
       const review = await createDailyReview(accessToken, {
         portfolio_id: selectedPortfolioId,
@@ -222,7 +222,10 @@ export function ReviewCenter({
         ),
       );
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "每日复盘保存失败。");
+      notify({
+        message: error instanceof Error ? error.message : "每日复盘保存失败。",
+        variant: "error",
+      });
     }
   }
 
@@ -230,7 +233,6 @@ export function ReviewCenter({
     if (!accessToken || !tradeForm.tradeId.trim()) {
       return;
     }
-    setActionError(null);
     try {
       const review = await createTradeReview(accessToken, {
         trade_id: tradeForm.tradeId.trim(),
@@ -247,7 +249,10 @@ export function ReviewCenter({
       );
       setTradeForm(initialTradeForm);
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "交易复盘保存失败。");
+      notify({
+        message: error instanceof Error ? error.message : "交易复盘保存失败。",
+        variant: "error",
+      });
     }
   }
 
@@ -255,8 +260,6 @@ export function ReviewCenter({
     if (!accessToken || !selectedPortfolioId) {
       return;
     }
-    setActionError(null);
-    setMonthlyMessage(null);
     try {
       const report = await generateMonthlyReview(accessToken, {
         portfolio_id: selectedPortfolioId,
@@ -268,17 +271,22 @@ export function ReviewCenter({
           right.year === left.year ? right.month - left.month : right.year - left.year,
         ),
       );
-      setMonthlyMessage("周期总结已生成。");
+      notify({ message: "周期总结已生成。", variant: "success" });
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "周期总结生成失败。");
+      notify({
+        message: error instanceof Error ? error.message : "周期总结生成失败。",
+        variant: "error",
+      });
     }
   }
 
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">
-          请先登录后查看复盘中心。
+        <CardContent className="p-6">
+          <EmptyState>
+            请先登录后查看复盘中心。
+          </EmptyState>
         </CardContent>
       </Card>
     );
@@ -300,20 +308,8 @@ export function ReviewCenter({
         </Card>
       ) : null}
 
-      {actionError ? (
-        <Alert className="border-danger/25 text-danger">
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
-      ) : null}
-      {monthlyMessage ? (
-        <Alert className="border-success/25 text-success">
-          <AlertDescription>{monthlyMessage}</AlertDescription>
-        </Alert>
-      ) : null}
       {state.status === "loading" ? (
-        <div className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-          正在加载复盘数据...
-        </div>
+        <LoadingState>正在加载复盘数据...</LoadingState>
       ) : null}
       {state.status === "error" ? (
         <Alert className="border-danger/25 text-danger">

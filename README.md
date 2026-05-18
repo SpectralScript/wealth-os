@@ -50,6 +50,7 @@ packages/    后续共享包预留目录
 - [开发交接状态](docs/development_handoff.md)
 - [架构概览](docs/architecture.md)
 - [技术设计文档](docs/technical_design.md)
+- [前端 UI 开发规范](docs/frontend_ui_guidelines.md)
 - [API 指南](docs/api.md)
 - [测试指南](docs/testing.md)
 - [部署方向](docs/deployment.md)

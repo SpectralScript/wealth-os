@@ -1,3 +1,5 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import {
   Table,
   TableBody,
@@ -50,7 +52,7 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
           </TableBody>
         </Table>
         {overview.trades.length === 0 ? (
-          <p className="text-sm text-muted-foreground">暂无成交记录。</p>
+          <EmptyState>暂无成交记录。</EmptyState>
         ) : null}
       </TradingSection>
 
@@ -60,23 +62,25 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
       >
         <div className="flex flex-col gap-3">
           {overview.timeline.map((item) => (
-            <article className="rounded-md border border-border bg-muted/20 p-4" key={item.id}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{item.title}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+            <Card className="bg-muted/20 shadow-none" key={item.id}>
+              <CardContent className="p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{item.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+                  </div>
+                  <StatusPill tone={orderTone(item.status ?? "neutral")}>
+                    {item.item_type}
+                  </StatusPill>
                 </div>
-                <StatusPill tone={orderTone(item.status ?? "neutral")}>
-                  {item.item_type}
-                </StatusPill>
-              </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                {formatDateTime(item.occurred_at)}
-              </p>
-            </article>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {formatDateTime(item.occurred_at)}
+                </p>
+              </CardContent>
+            </Card>
           ))}
           {overview.timeline.length === 0 ? (
-            <p className="text-sm text-muted-foreground">暂无交易事件记录。</p>
+            <EmptyState>暂无交易事件记录。</EmptyState>
           ) : null}
         </div>
       </TradingSection>

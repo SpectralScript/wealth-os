@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   fetchAshareBootstrapStatus,
@@ -104,6 +106,7 @@ export function DataCenter({
   showIntro = true,
   workspace = "overview",
 }: DataCenterProps) {
+  const { notify } = useNotifications();
   const [overview, setOverview] = useState<DataOverviewRead | null>(null);
   const [providers, setProviders] = useState<DataProviderWithHealthRead[]>([]);
   const [jobs, setJobs] = useState<DataJobRead[]>([]);
@@ -120,8 +123,6 @@ export function DataCenter({
   const [isRunningBootstrap, setIsRunningBootstrap] = useState(false);
   const [manualSyncForm, setManualSyncForm] = useState<ManualSyncForm>(defaultManualSyncForm);
   const [isRunningJob, setIsRunningJob] = useState(false);
-  const [runMessage, setRunMessage] = useState<string | null>(null);
-  const [runError, setRunError] = useState<string | null>(null);
   const [state, setState] = useState<LoadState>({ status: "idle" });
 
   useEffect(() => {
@@ -192,8 +193,6 @@ export function DataCenter({
     }
 
     setIsSavingProvider(true);
-    setRunError(null);
-    setRunMessage(null);
     try {
       const config = Object.fromEntries(
         catalogProvider.config_schema.map((field) => [
@@ -211,9 +210,12 @@ export function DataCenter({
         const others = current.filter((item) => item.code !== provider.code);
         return [...others, provider].sort((left, right) => left.code.localeCompare(right.code));
       });
-      setRunMessage(`${provider.name} 连接配置已保存。`);
+      notify({ message: `${provider.name} 连接配置已保存。`, variant: "success" });
     } catch (error: unknown) {
-      setRunError(error instanceof Error ? error.message : "连接配置保存失败。");
+      notify({
+        message: error instanceof Error ? error.message : "连接配置保存失败。",
+        variant: "error",
+      });
     } finally {
       setIsSavingProvider(false);
     }
@@ -225,16 +227,17 @@ export function DataCenter({
     }
 
     setTestingProviderCode(code);
-    setRunError(null);
-    setRunMessage(null);
     try {
       const health = await testDataProviderConnection(accessToken, code);
       setProviders((current) =>
         current.map((provider) => (provider.code === code ? { ...provider, health } : provider)),
       );
-      setRunMessage(`${code} 连接测试完成：${health.status}。`);
+      notify({ message: `${code} 连接测试完成：${health.status}。`, variant: "success" });
     } catch (error: unknown) {
-      setRunError(error instanceof Error ? error.message : "连接测试失败。");
+      notify({
+        message: error instanceof Error ? error.message : "连接测试失败。",
+        variant: "error",
+      });
     } finally {
       setTestingProviderCode(null);
     }
@@ -253,8 +256,6 @@ export function DataCenter({
     }
 
     setSavingSourceDimensionCode(dimensionCode);
-    setRunError(null);
-    setRunMessage(null);
     try {
       await saveDataDimensionSourceSelections(accessToken, selectedDimension.code, {
         provider_codes: [providerCode],
@@ -264,9 +265,12 @@ export function DataCenter({
       setSelectedProviderCodes(
         selectedCodesForDimension(nextOverview.dimensions, selectedDimension.code),
       );
-      setRunMessage(`${selectedDimension.name} 数据源选择已保存。`);
+      notify({ message: `${selectedDimension.name} 数据源选择已保存。`, variant: "success" });
     } catch (error: unknown) {
-      setRunError(error instanceof Error ? error.message : "数据源选择保存失败。");
+      notify({
+        message: error instanceof Error ? error.message : "数据源选择保存失败。",
+        variant: "error",
+      });
     } finally {
       setSavingSourceDimensionCode(null);
     }
@@ -279,8 +283,6 @@ export function DataCenter({
     }
 
     setIsRunningJob(true);
-    setRunMessage(null);
-    setRunError(null);
     try {
       const job = await runDataJob(
         accessToken,
@@ -294,11 +296,15 @@ export function DataCenter({
       setOverview(nextOverview);
       setJobs(nextJobs);
       setQualityIssues(nextQualityIssues);
-      setRunMessage(
-        `同步任务完成：读取 ${job.records_fetched} 条，新增 ${job.records_inserted} 条，更新 ${job.records_updated} 条。`,
-      );
+      notify({
+        message: `同步任务完成：读取 ${job.records_fetched} 条，新增 ${job.records_inserted} 条，更新 ${job.records_updated} 条。`,
+        variant: "success",
+      });
     } catch (error: unknown) {
-      setRunError(error instanceof Error ? error.message : "同步任务执行失败。");
+      notify({
+        message: error instanceof Error ? error.message : "同步任务执行失败。",
+        variant: "error",
+      });
     } finally {
       setIsRunningJob(false);
     }
@@ -311,8 +317,6 @@ export function DataCenter({
     }
 
     setIsRunningBootstrap(true);
-    setRunMessage(null);
-    setRunError(null);
     try {
       const result = await runAshareBootstrap(accessToken, {
         symbols: parseSymbolList(bootstrapForm.symbols),
@@ -330,9 +334,15 @@ export function DataCenter({
       setJobs(nextJobs);
       setQualityIssues(nextQualityIssues);
       const completed = result.steps.filter((step) => step.status === "completed").length;
-      setRunMessage(`数据初始化完成：${completed} / ${result.steps.length} 个步骤完成。`);
+      notify({
+        message: `数据初始化完成：${completed} / ${result.steps.length} 个步骤完成。`,
+        variant: "success",
+      });
     } catch (error: unknown) {
-      setRunError(error instanceof Error ? error.message : "数据初始化失败。");
+      notify({
+        message: error instanceof Error ? error.message : "数据初始化失败。",
+        variant: "error",
+      });
     } finally {
       setIsRunningBootstrap(false);
     }
@@ -341,8 +351,10 @@ export function DataCenter({
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">
-          请先登录后查看 DataHub 数据控制面。
+        <CardContent className="p-6">
+          <EmptyState>
+            请先登录后查看 DataHub 数据控制面。
+          </EmptyState>
         </CardContent>
       </Card>
     );
@@ -440,22 +452,8 @@ export function DataCenter({
         </DataWorkspaceFrame>
       ) : null}
 
-      {runError ? (
-        <Alert className="border-danger/25 text-danger">
-          <AlertDescription>{runError}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      {runMessage ? (
-        <Alert className="border-success/25 text-success">
-          <AlertDescription>{runMessage}</AlertDescription>
-        </Alert>
-      ) : null}
-
       {state.status === "loading" ? (
-        <div className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-          正在加载 DataHub 数据...
-        </div>
+        <LoadingState>正在加载 DataHub 数据...</LoadingState>
       ) : null}
 
       {state.status === "error" ? (

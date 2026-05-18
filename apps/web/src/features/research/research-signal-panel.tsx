@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -104,19 +106,19 @@ export function ResearchSignalPanel({ signals }: ResearchSignalPanelProps) {
       >
         <div className="grid gap-3 xl:grid-cols-2">
           {signals.map((signal) => (
-            <article className="rounded-md border border-border p-4" key={signal.id}>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">{signal.strategy_code}</Badge>
-                <Badge variant="secondary">{directionText(signal.direction)}</Badge>
-                <Badge variant="outline">{signal.symbol}</Badge>
-              </div>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">{signal.reason}</p>
-            </article>
+            <Card className="shadow-none" key={signal.id}>
+              <CardContent className="p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">{signal.strategy_code}</Badge>
+                  <Badge variant="secondary">{directionText(signal.direction)}</Badge>
+                  <Badge variant="outline">{signal.symbol}</Badge>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">{signal.reason}</p>
+              </CardContent>
+            </Card>
           ))}
           {signals.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-              暂无信号触发依据。
-            </p>
+            <EmptyState>暂无信号触发依据。</EmptyState>
           ) : null}
         </div>
       </ResearchSection>

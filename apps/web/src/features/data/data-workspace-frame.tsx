@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 type DataWorkspaceFrameProps = {
   title: string;
@@ -26,7 +26,7 @@ export function DataWorkspaceFrame({
       <CardHeader className="border-b border-border">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-foreground">{title}</h2>
+            <CardTitle className="text-xl">{title}</CardTitle>
             <CardDescription className="mt-2">{description}</CardDescription>
           </div>
           {badge ? <div className="shrink-0">{badge}</div> : null}

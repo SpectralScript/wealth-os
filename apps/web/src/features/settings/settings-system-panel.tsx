@@ -1,3 +1,4 @@
+import { Card, CardContent } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { SettingsOverviewRead } from "@/types/settings";
 
@@ -42,10 +43,12 @@ export function SettingsSystemPanel({ overview }: SettingsSystemPanelProps) {
 
 function InfoBlock({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-md border border-border bg-muted/20 p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-2 text-sm font-semibold text-foreground">{value}</p>
-    </article>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-4">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-2 text-sm font-semibold text-foreground">{value}</p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -57,12 +60,14 @@ function ComponentBlock({
   value: SettingsOverviewRead["system_status"]["database"];
 }) {
   return (
-    <article className="rounded-md border border-border bg-surface p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-foreground">{label}</p>
-        <StatusPill tone={systemTone(value.status)}>{value.status_text}</StatusPill>
-      </div>
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">{value.message}</p>
-    </article>
+    <Card className="bg-surface shadow-none">
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-foreground">{label}</p>
+          <StatusPill tone={systemTone(value.status)}>{value.status_text}</StatusPill>
+        </div>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">{value.message}</p>
+      </CardContent>
+    </Card>
   );
 }

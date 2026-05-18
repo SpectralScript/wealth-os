@@ -5,8 +5,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useNotifications } from "@/components/ui/notification";
 import {
   Select,
   SelectContent,
@@ -118,6 +120,7 @@ export function OrderCenter({
   initialTrades = [],
   showIntro = true,
 }: OrderCenterProps) {
+  const { notify } = useNotifications();
   const [portfolios, setPortfolios] = useState<PortfolioRead[]>([]);
   const [plans, setPlans] = useState<OrderPlanRead[]>(initialOrderPlans);
   const [orders, setOrders] = useState<OrderRead[]>(initialOrders);
@@ -126,7 +129,6 @@ export function OrderCenter({
   const [accountId, setAccountId] = useState("");
   const [form, setForm] = useState(initialDraft);
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const selectedPortfolioId = portfolios[0]?.id ?? plans[0]?.portfolio_id ?? "";
 
@@ -218,7 +220,6 @@ export function OrderCenter({
     if (!accessToken || !selectedPortfolioId) {
       return;
     }
-    setActionError(null);
     try {
       const nextPlan = await createOrderPlan(accessToken, {
         portfolio_id: selectedPortfolioId,
@@ -233,7 +234,10 @@ export function OrderCenter({
       });
       setPlans((current) => [nextPlan, ...current]);
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "订单草稿创建失败。");
+      notify({
+        message: error instanceof Error ? error.message : "订单草稿创建失败。",
+        variant: "error",
+      });
     }
   }
 
@@ -241,21 +245,22 @@ export function OrderCenter({
     if (!accessToken) {
       return;
     }
-    setActionError(null);
     try {
       const nextPlan = await runOrderPlanRiskCheck(accessToken, plan.id, { trade_date: today });
       setPlans((current) => current.map((item) => (item.id === nextPlan.id ? nextPlan : item)));
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "订单风控失败。");
+      notify({
+        message: error instanceof Error ? error.message : "订单风控失败。",
+        variant: "error",
+      });
     }
   }
 
   async function handleApprove(plan: OrderPlanRead) {
     if (!accessToken || !accountId) {
-      setActionError("批准前需要填写账户 ID。");
+      notify({ message: "批准前需要填写账户 ID。", variant: "error" });
       return;
     }
-    setActionError(null);
     try {
       const order = await approveOrderPlan(accessToken, plan.id, {
         account_id: accountId,
@@ -267,7 +272,10 @@ export function OrderCenter({
         item.id === plan.id ? { ...item, status: "submitted", submitted_at: order.submitted_at } : item
       )));
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "订单批准失败。");
+      notify({
+        message: error instanceof Error ? error.message : "订单批准失败。",
+        variant: "error",
+      });
     }
   }
 
@@ -275,12 +283,14 @@ export function OrderCenter({
     if (!accessToken) {
       return;
     }
-    setActionError(null);
     try {
       const nextPlan = await rejectOrderPlan(accessToken, plan.id, { reason: "人工拒绝。" });
       setPlans((current) => current.map((item) => (item.id === nextPlan.id ? nextPlan : item)));
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "订单拒绝失败。");
+      notify({
+        message: error instanceof Error ? error.message : "订单拒绝失败。",
+        variant: "error",
+      });
     }
   }
 
@@ -288,7 +298,6 @@ export function OrderCenter({
     if (!accessToken) {
       return;
     }
-    setActionError(null);
     try {
       const trade = await simulateFillOrder(accessToken, order.id);
       setTrades((current) => [trade, ...current]);
@@ -296,12 +305,15 @@ export function OrderCenter({
         item.id === order.id ? { ...item, status: "filled", filled_at: trade.traded_at } : item
       )));
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "模拟成交失败。");
+      notify({
+        message: error instanceof Error ? error.message : "模拟成交失败。",
+        variant: "error",
+      });
     }
   }
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -329,12 +341,6 @@ export function OrderCenter({
         </Alert>
       ) : null}
 
-      {actionError ? (
-        <Alert variant="destructive">
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
-      ) : null}
-
       <section className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
         <Card>
           <CardContent className="p-5">
@@ -342,13 +348,13 @@ export function OrderCenter({
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <InputField label="证券代码" value={form.symbol} onChange={(value) => setForm({ ...form, symbol: value })} />
               <InputField label="市场" value={form.market} onChange={(value) => setForm({ ...form, market: value })} />
-              <div className="grid gap-2">
-                <Label>方向</Label>
+              <Field>
+                <FieldLabel htmlFor="order-side">方向</FieldLabel>
                 <Select
                   onValueChange={(value) => setForm({ ...form, side: value as OrderSide })}
                   value={form.side}
                 >
-                  <SelectTrigger aria-label="方向">
+                  <SelectTrigger aria-label="方向" id="order-side">
                     <SelectValue placeholder="选择方向" />
                   </SelectTrigger>
                   <SelectContent>
@@ -358,7 +364,7 @@ export function OrderCenter({
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-              </div>
+              </Field>
               <InputField label="数量" value={form.quantity} onChange={(value) => setForm({ ...form, quantity: value })} />
               <InputField label="限价" value={form.limitPrice} onChange={(value) => setForm({ ...form, limitPrice: value })} />
               <InputField label="账户 ID" value={accountId} onChange={setAccountId} />
@@ -374,7 +380,11 @@ export function OrderCenter({
             {selectedPortfolioId ? (
               <p className="mt-3 text-xs text-muted-foreground">当前组合：{selectedPortfolioId}</p>
             ) : (
-              <p className="mt-3 text-xs text-muted-foreground">暂无可用组合，需先创建组合。</p>
+              <Alert className="mt-3 py-2">
+                <AlertDescription className="text-xs">
+                  暂无可用组合，需先创建组合。
+                </AlertDescription>
+              </Alert>
             )}
           </CardContent>
         </Card>
@@ -398,7 +408,9 @@ export function OrderCenter({
               ))}
             </div>
           ) : (
-            <div className="px-5 py-6 text-sm text-muted-foreground">暂无订单时间线。</div>
+            <div className="px-5 py-6">
+              <EmptyState>暂无订单时间线。</EmptyState>
+            </div>
           )}
           </CardContent>
         </Card>
@@ -467,7 +479,9 @@ export function OrderCenter({
               })}
             </div>
           ) : (
-            <div className="px-5 py-6 text-sm text-muted-foreground">暂无订单草稿。</div>
+            <div className="px-5 py-6">
+              <EmptyState>暂无订单草稿。</EmptyState>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -517,9 +531,9 @@ function InputField({
   const inputId = `order-${label}`;
 
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={inputId}>{label}</Label>
+    <Field>
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
       <Input id={inputId} onChange={(event) => onChange(event.target.value)} value={value} />
-    </div>
+    </Field>
   );
 }

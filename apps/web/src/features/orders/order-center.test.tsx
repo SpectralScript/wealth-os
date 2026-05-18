@@ -15,9 +15,14 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api-client", () => apiMocks);
 
+import { NotificationProvider } from "@/components/ui/notification";
 import type { OrderPlanRead, OrderRead, TradeRead } from "@/types/order";
 
 import { OrderCenter } from "./order-center";
+
+function renderWithNotifications(ui: Parameters<typeof render>[0]) {
+  return render(ui, { wrapper: NotificationProvider });
+}
 
 const passPlan: OrderPlanRead = {
   id: "plan-pass",
@@ -115,7 +120,7 @@ describe("订单中心", () => {
   it("展示草稿列表、风险状态和订单时间线空态", async () => {
     apiMocks.fetchOrderPlans.mockResolvedValue([passPlan, warnPlan, blockPlan]);
 
-    render(
+    renderWithNotifications(
       <OrderCenter
         accessToken="access-token"
         initialOrderPlans={[passPlan, warnPlan, blockPlan]}
@@ -140,7 +145,7 @@ describe("订单中心", () => {
     apiMocks.fetchOrders.mockResolvedValue([filledOrder]);
     apiMocks.fetchTrades.mockResolvedValue([filledTrade]);
 
-    render(<OrderCenter accessToken="access-token" />);
+    renderWithNotifications(<OrderCenter accessToken="access-token" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchPortfolios).toHaveBeenCalledWith("access-token");
@@ -155,14 +160,14 @@ describe("订单中心", () => {
   });
 
   it("BLOCK 风控结果禁用批准动作", () => {
-    render(<OrderCenter accessToken={null} initialOrderPlans={[blockPlan]} />);
+    renderWithNotifications(<OrderCenter accessToken={null} initialOrderPlans={[blockPlan]} />);
 
     const approveButton = screen.getByRole("button", { name: "批准 00700.HK" });
     expect((approveButton as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("WARN 风控结果批准前必须填写说明", () => {
-    render(<OrderCenter accessToken={null} initialOrderPlans={[warnPlan]} />);
+    renderWithNotifications(<OrderCenter accessToken={null} initialOrderPlans={[warnPlan]} />);
 
     const approveButton = screen.getByRole("button", { name: "批准 000001.SZ" });
     expect((approveButton as HTMLButtonElement).disabled).toBe(true);
@@ -175,7 +180,7 @@ describe("订单中心", () => {
   });
 
   it("创建草稿表单不预填固定市场和证券", () => {
-    render(<OrderCenter accessToken={null} />);
+    renderWithNotifications(<OrderCenter accessToken={null} />);
 
     expect((screen.getByLabelText("市场") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("证券代码") as HTMLInputElement).value).toBe("");

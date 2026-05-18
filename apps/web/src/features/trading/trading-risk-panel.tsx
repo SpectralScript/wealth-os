@@ -1,3 +1,5 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { TradingOverviewRead } from "@/types/trading";
 
@@ -39,38 +41,39 @@ export function TradingRiskPanel({ overview }: TradingRiskPanelProps) {
       >
         <div className="flex flex-col gap-3">
           {overview.risk_checks.map((check) => (
-            <article className="rounded-md border border-border bg-surface p-4" key={check.id}>
-              <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusPill tone={riskTone(check.status)}>
-                      {riskStatusText(check.status)}
-                    </StatusPill>
-                    <span className="text-sm font-semibold text-foreground">
-                      {checkTypeText(check.check_type)}
-                    </span>
-                    <StatusPill tone={severityTone(check.severity)}>{check.severity}</StatusPill>
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-muted-foreground">{check.message}</p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {formatDateTime(check.checked_at)}
-                  </p>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {evidenceText(check.evidence).map((item) => (
-                    <div
-                      className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground"
-                      key={item}
-                    >
-                      {item}
+            <Card className="bg-surface shadow-none" key={check.id}>
+              <CardContent className="p-4">
+                <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusPill tone={riskTone(check.status)}>
+                        {riskStatusText(check.status)}
+                      </StatusPill>
+                      <span className="text-sm font-semibold text-foreground">
+                        {checkTypeText(check.check_type)}
+                      </span>
+                      <StatusPill tone={severityTone(check.severity)}>{check.severity}</StatusPill>
                     </div>
-                  ))}
+                    <p className="mt-3 text-sm leading-6 text-muted-foreground">{check.message}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {formatDateTime(check.checked_at)}
+                    </p>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {evidenceText(check.evidence).map((item) => (
+                      <Card className="bg-muted/30 shadow-none" key={item}>
+                        <CardContent className="px-3 py-2 text-sm text-muted-foreground">
+                          {item}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </article>
+              </CardContent>
+            </Card>
           ))}
           {overview.risk_checks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">暂无交易前检查记录。</p>
+            <EmptyState>暂无交易前检查记录。</EmptyState>
           ) : null}
         </div>
       </TradingSection>
@@ -81,24 +84,26 @@ export function TradingRiskPanel({ overview }: TradingRiskPanelProps) {
       >
         <div className="flex flex-col gap-3">
           {overview.data_quality_issues.map((issue) => (
-            <article className="rounded-md border border-warning/30 bg-warning/5 p-4" key={issue.id}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{issue.issue_type}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {issue.dataset} / {issue.symbol ?? issue.market ?? "-"}
-                  </p>
+            <Card className="border-warning/30 bg-warning/5 shadow-none" key={issue.id}>
+              <CardContent className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{issue.issue_type}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {issue.dataset} / {issue.symbol ?? issue.market ?? "-"}
+                    </p>
+                  </div>
+                  <StatusPill tone={severityTone(issue.severity)}>{issue.severity}</StatusPill>
                 </div>
-                <StatusPill tone={severityTone(issue.severity)}>{issue.severity}</StatusPill>
-              </div>
-              <p className="mt-4 text-sm leading-6 text-foreground">{issue.description}</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {issue.status} · 发现时间 {formatDateTime(issue.created_at)}
-              </p>
-            </article>
+                <p className="mt-4 text-sm leading-6 text-foreground">{issue.description}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {issue.status} · 发现时间 {formatDateTime(issue.created_at)}
+                </p>
+              </CardContent>
+            </Card>
           ))}
           {overview.data_quality_issues.length === 0 ? (
-            <p className="text-sm text-muted-foreground">暂无影响交易的数据质量问题。</p>
+            <EmptyState>暂无影响交易的数据质量问题。</EmptyState>
           ) : null}
         </div>
       </TradingSection>
@@ -109,27 +114,27 @@ export function TradingRiskPanel({ overview }: TradingRiskPanelProps) {
       >
         <div className="flex flex-col gap-3">
           {overview.broker_status.safety_switches.map((safetySwitch) => (
-            <article className="rounded-md border border-border bg-muted/20 p-4" key={safetySwitch.id}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-foreground">
-                  {switchText(safetySwitch.switch_code)}
+            <Card className="bg-muted/20 shadow-none" key={safetySwitch.id}>
+              <CardContent className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-foreground">
+                    {switchText(safetySwitch.switch_code)}
+                  </p>
+                  <StatusPill tone={safetySwitch.is_active ? "failed" : "ok"}>
+                    {safetySwitch.is_active ? "启用" : "关闭"}
+                  </StatusPill>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {safetySwitch.reason ?? "未填写原因。"}
                 </p>
-                <StatusPill tone={safetySwitch.is_active ? "failed" : "ok"}>
-                  {safetySwitch.is_active ? "启用" : "关闭"}
-                </StatusPill>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {safetySwitch.reason ?? "未填写原因。"}
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {safetySwitch.scope_type} · {safetySwitch.broker_type} / {safetySwitch.environment}
-              </p>
-            </article>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {safetySwitch.scope_type} · {safetySwitch.broker_type} / {safetySwitch.environment}
+                </p>
+              </CardContent>
+            </Card>
           ))}
           {overview.broker_status.safety_switches.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-              暂无安全开关记录。
-            </p>
+            <EmptyState>暂无安全开关记录。</EmptyState>
           ) : null}
         </div>
       </TradingSection>

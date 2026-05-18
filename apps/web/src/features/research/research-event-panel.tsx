@@ -1,4 +1,6 @@
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import {
   Table,
   TableBody,
@@ -49,33 +51,33 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
       >
         <div className="flex flex-col gap-3">
           {articles.map((article) => (
-            <article className="rounded-md border border-border p-4" key={article.id}>
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary">{article.source.code}</Badge>
-                    <Badge variant="secondary">{article.event_type}</Badge>
-                    <Badge variant={article.importance >= 7 ? "destructive" : "outline"}>
-                      重要性 {article.importance}
-                    </Badge>
+            <Card className="shadow-none" key={article.id}>
+              <CardContent className="p-4">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">{article.source.code}</Badge>
+                      <Badge variant="secondary">{article.event_type}</Badge>
+                      <Badge variant={article.importance >= 7 ? "destructive" : "outline"}>
+                        重要性 {article.importance}
+                      </Badge>
+                    </div>
+                    <h3 className="mt-3 text-base font-semibold text-foreground">{article.title}</h3>
+                    {article.summary ? (
+                      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                        {article.summary}
+                      </p>
+                    ) : null}
                   </div>
-                  <h3 className="mt-3 text-base font-semibold text-foreground">{article.title}</h3>
-                  {article.summary ? (
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      {article.summary}
-                    </p>
-                  ) : null}
+                  <div className="text-sm text-muted-foreground">
+                    {formatDateTime(article.published_at)}
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  {formatDateTime(article.published_at)}
-                </div>
-              </div>
-            </article>
+              </CardContent>
+            </Card>
           ))}
           {articles.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-              暂无事件线索。
-            </p>
+            <EmptyState>暂无事件线索。</EmptyState>
           ) : null}
         </div>
       </ResearchSection>

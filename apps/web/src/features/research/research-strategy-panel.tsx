@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -103,9 +105,7 @@ export function ResearchStrategyPanel({
             </article>
           ))}
           {strategies.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-              尚未配置策略。
-            </p>
+            <EmptyState>尚未配置策略。</EmptyState>
           ) : null}
         </div>
       </ResearchSection>
@@ -114,25 +114,25 @@ export function ResearchStrategyPanel({
         <ResearchSection title="运行记录">
           <div className="flex flex-col gap-3">
             {runs.map((run) => (
-              <article className="rounded-md border border-border p-4" key={run.id}>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <p className="font-medium text-foreground">{run.strategy_code}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {run.strategy_version} / {run.run_type} / {formatDateTime(run.started_at)}
-                    </p>
+              <Card className="shadow-none" key={run.id}>
+                <CardContent className="p-4">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="font-medium text-foreground">{run.strategy_code}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {run.strategy_version} / {run.run_type} / {formatDateTime(run.started_at)}
+                      </p>
+                    </div>
+                    <StatusPill tone={run.status === "completed" ? "ok" : "neutral"}>
+                      {runStatusText(run.status)}
+                    </StatusPill>
                   </div>
-                  <StatusPill tone={run.status === "completed" ? "ok" : "neutral"}>
-                    {runStatusText(run.status)}
-                  </StatusPill>
-                </div>
-                {run.message ? <p className="mt-3 text-sm text-foreground">{run.message}</p> : null}
-              </article>
+                  {run.message ? <p className="mt-3 text-sm text-foreground">{run.message}</p> : null}
+                </CardContent>
+              </Card>
             ))}
             {runs.length === 0 ? (
-              <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-                暂无策略运行记录。
-              </p>
+              <EmptyState>暂无策略运行记录。</EmptyState>
             ) : null}
           </div>
         </ResearchSection>

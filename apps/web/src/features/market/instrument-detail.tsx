@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchInstrumentProfile, fetchNewsArticles, fetchSignals } from "@/lib/api-client";
@@ -126,7 +127,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
   }, [accessToken, marketCode, symbol]);
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       <Card className="bg-card/90 shadow-panel">
         <CardContent className="p-6">
           <Button asChild size="sm" variant="link">
@@ -134,7 +135,9 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
           </Button>
 
           {state.status === "loading" ? (
-            <p className="mt-6 text-sm text-muted-foreground">正在加载证券详情...</p>
+            <div className="mt-6">
+              <LoadingState>正在加载证券详情...</LoadingState>
+            </div>
           ) : null}
 
           {state.status === "error" ? (
@@ -219,7 +222,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
       {instrument && dataFreshness ? (
         <Card>
-          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-0">
+          <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">行情更新</h2>
               <CardDescription className="mt-2">
@@ -274,7 +277,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
       {instrument ? (
         <Card>
-          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-0">
+          <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">策略信号</h2>
               <CardDescription className="mt-2">
@@ -290,7 +293,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               暂无策略信号。
             </p>
           ) : (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               {signals.map((signal) => (
                 <article className="rounded-md border border-border p-4" key={signal.id}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -320,7 +323,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
       {instrument ? (
         <Card>
-          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-0">
+          <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">关联新闻公告</h2>
               <CardDescription className="mt-2">
@@ -336,7 +339,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               暂无关联新闻公告。
             </p>
           ) : (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               {newsArticles.map((article) => (
                 <article className="rounded-md border border-border p-4" key={article.id}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -364,7 +367,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
       {instrument ? (
         <Card>
-          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-0">
+          <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">最近日 K</h2>
               <CardDescription className="mt-2">

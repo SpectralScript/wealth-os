@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/feedback-state";
 import {
   Table,
   TableBody,
@@ -59,7 +60,7 @@ export function DataJobPanel({ jobs, isReady }: DataJobPanelProps) {
         </Table>
       ) : null}
       {isReady && jobs.length === 0 ? (
-        <p className="text-sm text-muted-foreground">暂无同步记录。</p>
+        <EmptyState>暂无同步记录。</EmptyState>
       ) : null}
     </DataSection>
   );

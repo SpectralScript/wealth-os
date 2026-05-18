@@ -1,3 +1,5 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { TradingOverviewRead } from "@/types/trading";
 
@@ -43,55 +45,61 @@ export function TradingOverviewPanel({ overview }: TradingOverviewPanelProps) {
       >
         <div className="grid gap-3 lg:grid-cols-2">
           {overview.pending_actions.map((action) => (
-            <article className="rounded-md border border-border bg-surface p-4" key={action.title}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-foreground">{action.title}</p>
-                <StatusPill tone={action.severity === "critical" ? "failed" : "degraded"}>
-                  {action.severity === "critical" ? "高优先级" : "待处理"}
-                </StatusPill>
-              </div>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">{action.description}</p>
-            </article>
+            <Card className="bg-surface shadow-none" key={action.title}>
+              <CardContent className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-foreground">{action.title}</p>
+                  <StatusPill tone={action.severity === "critical" ? "failed" : "degraded"}>
+                    {action.severity === "critical" ? "高优先级" : "待处理"}
+                  </StatusPill>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">{action.description}</p>
+              </CardContent>
+            </Card>
           ))}
           {overview.pending_actions.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-              当前没有必须立即处理的交易事项。
-            </p>
+            <EmptyState>当前没有必须立即处理的交易事项。</EmptyState>
           ) : null}
         </div>
       </TradingSection>
 
       <TradingSection title="上下文与安全状态">
         <div className="grid gap-3 lg:grid-cols-3">
-          <article className="rounded-md border border-border bg-muted/20 p-4">
-            <p className="text-sm font-semibold text-foreground">
-              {selectedPortfolio?.name ?? "未选择组合"}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              交易日 {overview.context.trade_date}
-            </p>
-          </article>
-          <article className="rounded-md border border-border bg-muted/20 p-4">
-            <p className="text-sm font-semibold text-foreground">
-              {selectedAccount?.name ?? "未选择账户"}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              最近更新 {formatDateTime(selectedAccount?.updated_at)}
-            </p>
-          </article>
-          <article className="rounded-md border border-border bg-muted/20 p-4">
-            <div className="flex flex-wrap gap-2">
-              <StatusPill tone={overview.summary.live_trading_enabled ? "degraded" : "neutral"}>
-                {overview.summary.live_trading_enabled ? "实盘已开启" : "实盘未开启"}
-              </StatusPill>
-              <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
-                {overview.summary.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
-              </StatusPill>
-            </div>
-            <p className="mt-3 text-sm text-muted-foreground">
-              {overview.broker_status.connections[0]?.display_name ?? "暂无执行连接"}
-            </p>
-          </article>
+          <Card className="bg-muted/20 shadow-none">
+            <CardContent className="p-4">
+              <p className="text-sm font-semibold text-foreground">
+                {selectedPortfolio?.name ?? "未选择组合"}
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                交易日 {overview.context.trade_date}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-muted/20 shadow-none">
+            <CardContent className="p-4">
+              <p className="text-sm font-semibold text-foreground">
+                {selectedAccount?.name ?? "未选择账户"}
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                最近更新 {formatDateTime(selectedAccount?.updated_at)}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-muted/20 shadow-none">
+            <CardContent className="p-4">
+              <div className="flex flex-wrap gap-2">
+                <StatusPill tone={overview.summary.live_trading_enabled ? "degraded" : "neutral"}>
+                  {overview.summary.live_trading_enabled ? "实盘已开启" : "实盘未开启"}
+                </StatusPill>
+                <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
+                  {overview.summary.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
+                </StatusPill>
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {overview.broker_status.connections[0]?.display_name ?? "暂无执行连接"}
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </TradingSection>
     </>

@@ -1,3 +1,5 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import {
   Table,
   TableBody,
@@ -24,27 +26,27 @@ export function TradingPositionsPanel({ overview }: TradingPositionsPanelProps) 
       >
         <div className="grid gap-3 lg:grid-cols-3">
           {overview.accounts.map((account) => (
-            <article className="rounded-md border border-border bg-muted/20 p-4" key={account.id}>
-              <p className="text-sm font-semibold text-foreground">{account.name}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {account.account_type} · {account.currency}
-              </p>
-              <div className="mt-4 grid gap-2 text-sm">
-                <p className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">现金余额</span>
-                  <span className="font-medium text-foreground">{account.cash_balance}</span>
+            <Card className="bg-muted/20 shadow-none" key={account.id}>
+              <CardContent className="p-4">
+                <p className="text-sm font-semibold text-foreground">{account.name}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {account.account_type} · {account.currency}
                 </p>
-                <p className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">可用现金</span>
-                  <span className="font-medium text-foreground">{account.available_cash}</span>
-                </p>
-              </div>
-            </article>
+                <div className="mt-4 grid gap-2 text-sm">
+                  <p className="flex justify-between gap-3">
+                    <span className="text-muted-foreground">现金余额</span>
+                    <span className="font-medium text-foreground">{account.cash_balance}</span>
+                  </p>
+                  <p className="flex justify-between gap-3">
+                    <span className="text-muted-foreground">可用现金</span>
+                    <span className="font-medium text-foreground">{account.available_cash}</span>
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
           ))}
           {overview.accounts.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-              暂无账户资金记录。
-            </p>
+            <EmptyState>暂无账户资金记录。</EmptyState>
           ) : null}
         </div>
       </TradingSection>
@@ -82,7 +84,7 @@ export function TradingPositionsPanel({ overview }: TradingPositionsPanelProps) 
           </TableBody>
         </Table>
         {overview.positions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">暂无持仓记录。</p>
+          <EmptyState>暂无持仓记录。</EmptyState>
         ) : null}
       </TradingSection>
 
@@ -101,19 +103,21 @@ function ExposureList({ title, values }: { title: string; values: Record<string,
     left.localeCompare(right, "zh-Hans-CN"),
   );
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-4">
-      <h4 className="text-sm font-semibold text-foreground">{title}</h4>
-      <div className="mt-3 flex flex-col gap-2">
-        {entries.map(([label, value]) => (
-          <div className="flex items-center justify-between gap-4 text-sm" key={label}>
-            <span className="font-medium text-foreground">{label}</span>
-            <span className="text-muted-foreground">{formatPercent(value)}</span>
-          </div>
-        ))}
-        {entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">暂无暴露数据。</p>
-        ) : null}
-      </div>
-    </div>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-4">
+        <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+        <div className="mt-3 flex flex-col gap-2">
+          {entries.map(([label, value]) => (
+            <div className="flex items-center justify-between gap-4 text-sm" key={label}>
+              <span className="font-medium text-foreground">{label}</span>
+              <span className="text-muted-foreground">{formatPercent(value)}</span>
+            </div>
+          ))}
+          {entries.length === 0 ? (
+            <EmptyState>暂无暴露数据。</EmptyState>
+          ) : null}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

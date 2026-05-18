@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 
+import { Card, CardContent } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { SettingsOverviewRead } from "@/types/settings";
 
@@ -125,11 +126,13 @@ function ProtectionTile({
   value: string;
 }) {
   return (
-    <article className="rounded-md border border-border bg-muted/20 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-foreground">{label}</p>
-        <StatusPill tone={tone}>{value}</StatusPill>
-      </div>
-    </article>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-foreground">{label}</p>
+          <StatusPill tone={tone}>{value}</StatusPill>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

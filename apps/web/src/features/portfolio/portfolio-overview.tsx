@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -95,7 +96,7 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
   }, [accessToken, loadPortfolioDetail]);
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -127,13 +128,17 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
 
       {state.status === "loading" ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">正在加载组合总览...</CardContent>
+          <CardContent className="p-5">
+            <LoadingState>正在加载组合总览...</LoadingState>
+          </CardContent>
         </Card>
       ) : null}
 
       {portfolios.length === 0 && state.status === "ready" ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">暂无组合记录。</CardContent>
+          <CardContent className="p-5">
+            <EmptyState>暂无组合记录。</EmptyState>
+          </CardContent>
         </Card>
       ) : null}
 
@@ -178,7 +183,9 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
               </TableBody>
             </Table>
           ) : (
-            <div className="px-5 py-6 text-sm text-muted-foreground">暂无持仓记录。</div>
+            <div className="px-5 py-6">
+              <EmptyState>暂无持仓记录。</EmptyState>
+            </div>
           )}
         </Card>
 
@@ -212,14 +219,14 @@ function ExposureList({ title, values }: { title: string; values: Record<string,
   return (
     <div>
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <div className="mt-3 space-y-3">
+      <div className="mt-3 flex flex-col gap-3">
         {entries.length > 0 ? entries.map(([label, value]) => (
           <div className="flex items-center justify-between gap-4 rounded-md bg-muted/40 px-3 py-2" key={label}>
             <span className="text-sm font-medium text-foreground">{label}</span>
             <span className="text-sm text-muted-foreground">{formatPercent(value)}</span>
           </div>
         )) : (
-          <p className="text-sm text-muted-foreground">暂无暴露数据。</p>
+          <EmptyState>暂无暴露数据。</EmptyState>
         )}
       </div>
     </div>

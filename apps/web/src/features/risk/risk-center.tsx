@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchRiskChecks } from "@/lib/api-client";
 import type { RiskCheckResultRead } from "@/types/risk";
@@ -109,7 +110,7 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
   }, [accessToken]);
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -139,7 +140,9 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
 
       {state.status === "loading" ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">正在加载风险检查...</CardContent>
+          <CardContent className="p-5">
+            <LoadingState>正在加载风险检查...</LoadingState>
+          </CardContent>
         </Card>
       ) : null}
 
@@ -176,7 +179,9 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
             ))}
           </div>
         ) : state.status === "ready" ? (
-          <CardContent className="p-5 text-sm text-muted-foreground">暂无风控检查结果。</CardContent>
+          <CardContent className="p-5">
+            <EmptyState>暂无风控检查结果。</EmptyState>
+          </CardContent>
         ) : null}
       </Card>
     </section>

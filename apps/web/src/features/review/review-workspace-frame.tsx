@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -42,7 +42,7 @@ export function ReviewWorkspaceFrame({
       <CardHeader className="border-b border-border">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-foreground">{title}</h2>
+            <CardTitle className="text-xl">{title}</CardTitle>
             <CardDescription className="mt-2">{description}</CardDescription>
           </div>
           {badge ? <div className="shrink-0">{badge}</div> : null}
@@ -81,10 +81,10 @@ export function ReviewPortfolioScope({
       description="所有复盘记录、交易归因和绩效分析均按当前组合过滤。"
       title="分析范围"
     >
-      <div className="grid max-w-sm gap-2">
-        <Label>组合</Label>
+      <Field className="max-w-sm">
+        <FieldLabel htmlFor="review-portfolio">组合</FieldLabel>
         <Select onValueChange={onPortfolioChange} value={selectedPortfolioId}>
-          <SelectTrigger aria-label="组合">
+          <SelectTrigger aria-label="组合" id="review-portfolio">
             <SelectValue placeholder="选择组合" />
           </SelectTrigger>
           <SelectContent>
@@ -97,7 +97,7 @@ export function ReviewPortfolioScope({
             </SelectGroup>
           </SelectContent>
         </Select>
-      </div>
+      </Field>
     </ReviewSection>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { fetchBrokerStatus } from "@/lib/api-client";
 import type {
@@ -180,13 +181,15 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">请先登录后查看交易账户。</CardContent>
+        <CardContent className="p-6">
+          <EmptyState>请先登录后查看交易账户。</EmptyState>
+        </CardContent>
       </Card>
     );
   }
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -215,7 +218,9 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
 
       {state.status === "loading" ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">正在加载交易账户...</CardContent>
+          <CardContent className="p-5">
+            <LoadingState>正在加载交易账户...</LoadingState>
+          </CardContent>
         </Card>
       ) : null}
 
@@ -239,7 +244,9 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
                 ))}
               </div>
             ) : (
-              <CardContent className="p-5 text-sm text-muted-foreground">暂无券商连接。</CardContent>
+              <CardContent className="p-5">
+                <EmptyState>暂无券商连接。</EmptyState>
+              </CardContent>
             )}
           </Card>
 
@@ -255,7 +262,9 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
                 ))}
               </div>
             ) : (
-              <CardContent className="p-5 text-sm text-muted-foreground">暂无交易保护记录。</CardContent>
+              <CardContent className="p-5">
+                <EmptyState>暂无交易保护记录。</EmptyState>
+              </CardContent>
             )}
           </Card>
         </div>

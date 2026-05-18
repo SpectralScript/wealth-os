@@ -6,8 +6,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchNewsArticles } from "@/lib/api-client";
 import type { NewsArticleRead } from "@/types/news";
@@ -112,7 +113,7 @@ export function NewsRadar({ accessToken, showIntro = true }: NewsRadarProps) {
   }
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -136,24 +137,28 @@ export function NewsRadar({ accessToken, showIntro = true }: NewsRadarProps) {
 
       <Card>
         <CardContent className="p-4">
-          <form className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end" onSubmit={handleSubmit}>
-            <Label className="flex flex-col gap-2">
-              证券代码
-              <Input
-                onChange={(event) => setSymbol(event.target.value)}
-                placeholder="例如：600000.SS"
-                value={symbol}
-              />
-            </Label>
-            <Label className="flex flex-col gap-2">
-              事件类型
-              <Input
-                onChange={(event) => setEventType(event.target.value)}
-                placeholder="例如：earnings"
-                value={eventType}
-              />
-            </Label>
-            <Button type="submit">筛选</Button>
+          <form onSubmit={handleSubmit}>
+            <FieldGroup className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+              <Field>
+                <FieldLabel htmlFor="news-symbol">证券代码</FieldLabel>
+                <Input
+                  id="news-symbol"
+                  onChange={(event) => setSymbol(event.target.value)}
+                  placeholder="例如：600000.SS"
+                  value={symbol}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="news-event-type">事件类型</FieldLabel>
+                <Input
+                  id="news-event-type"
+                  onChange={(event) => setEventType(event.target.value)}
+                  placeholder="例如：earnings"
+                  value={eventType}
+                />
+              </Field>
+              <Button type="submit">筛选</Button>
+            </FieldGroup>
           </form>
         </CardContent>
       </Card>
@@ -166,14 +171,16 @@ export function NewsRadar({ accessToken, showIntro = true }: NewsRadarProps) {
 
       {state.status === "loading" ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">正在加载新闻公告...</CardContent>
+          <CardContent className="p-5">
+            <LoadingState>正在加载新闻公告...</LoadingState>
+          </CardContent>
         </Card>
       ) : null}
 
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         {articles.map((article) => (
           <Card key={article.id}>
-            <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5">
+            <CardHeader className="flex-row items-start justify-between gap-3 p-5">
               <div>
                 <CardTitle className="text-lg">{article.title}</CardTitle>
                 {article.summary ? (
@@ -194,7 +201,9 @@ export function NewsRadar({ accessToken, showIntro = true }: NewsRadarProps) {
 
       {state.status === "ready" && articles.length === 0 ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">暂无新闻公告。</CardContent>
+          <CardContent className="p-5">
+            <EmptyState>暂无新闻公告。</EmptyState>
+          </CardContent>
         </Card>
       ) : null}
     </section>

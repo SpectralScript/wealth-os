@@ -1,3 +1,5 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { DataQualityIssueRead } from "@/types/datahub";
 
@@ -26,24 +28,26 @@ export function DataQualityPanel({
     >
       <div className="flex flex-col gap-3">
         {qualityIssues.map((issue) => (
-          <article className="rounded-md border border-warning/30 bg-warning/5 p-4" key={issue.id}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-foreground">{issueTypeText(issue.issue_type)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {datasetLabel(issue.dataset)} / {issue.symbol ?? issue.market ?? "-"}
-                </p>
+          <Card className="border-warning/30 bg-warning/5 shadow-none" key={issue.id}>
+            <CardContent className="p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">{issueTypeText(issue.issue_type)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {datasetLabel(issue.dataset)} / {issue.symbol ?? issue.market ?? "-"}
+                  </p>
+                </div>
+                <StatusPill tone={toneForSeverity(issue.severity)}>{issue.severity}</StatusPill>
               </div>
-              <StatusPill tone={toneForSeverity(issue.severity)}>{issue.severity}</StatusPill>
-            </div>
-            <p className="mt-4 text-sm leading-6 text-foreground">{issue.description}</p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {issueStatusText(issue.status)} · 发现时间 {formatDateTime(issue.created_at)}
-            </p>
-          </article>
+              <p className="mt-4 text-sm leading-6 text-foreground">{issue.description}</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {issueStatusText(issue.status)} · 发现时间 {formatDateTime(issue.created_at)}
+              </p>
+            </CardContent>
+          </Card>
         ))}
         {isReady && qualityIssues.length === 0 ? (
-          <p className="text-sm text-muted-foreground">暂无待处理的数据质量问题。</p>
+          <EmptyState>暂无待处理的数据质量问题。</EmptyState>
         ) : null}
       </div>
     </DataSection>

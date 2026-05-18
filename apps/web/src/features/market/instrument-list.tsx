@@ -6,8 +6,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -200,7 +201,7 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
   const hasPreviousPage = offset > 0;
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -226,14 +227,15 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
 
       <Card>
         <CardContent className="p-4">
-          <form className="flex flex-col gap-3 md:flex-row md:items-end" onSubmit={handleSubmit}>
-            <div className="flex min-w-44 flex-col gap-2">
-              <Label>市场</Label>
+          <form onSubmit={handleSubmit}>
+            <FieldGroup className="flex flex-col gap-3 md:flex-row md:items-end">
+              <Field className="min-w-44">
+              <FieldLabel htmlFor="instrument-market">市场</FieldLabel>
               <Select
                 onValueChange={(value) => handleMarketChange(value === "all" ? "" : value)}
                 value={marketCode || "all"}
               >
-                <SelectTrigger aria-label="市场">
+                <SelectTrigger aria-label="市场" id="instrument-market">
                   <SelectValue placeholder="选择市场" />
                 </SelectTrigger>
                 <SelectContent>
@@ -247,22 +249,23 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="flex flex-1 flex-col gap-2">
-              <Label>关键词</Label>
+            </Field>
+            <Field className="flex-1">
+              <FieldLabel htmlFor="instrument-query">关键词</FieldLabel>
               <Input
+                id="instrument-query"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="输入 symbol 或证券名称"
                 value={query}
               />
-            </div>
-            <div className="flex min-w-44 flex-col gap-2">
-              <Label>排序</Label>
+            </Field>
+            <Field className="min-w-44">
+              <FieldLabel htmlFor="instrument-sort">排序</FieldLabel>
               <Select
                 onValueChange={(value) => handleSortChange(value as InstrumentSort)}
                 value={sort}
               >
-                <SelectTrigger aria-label="排序">
+                <SelectTrigger aria-label="排序" id="instrument-sort">
                   <SelectValue placeholder="选择排序" />
                 </SelectTrigger>
                 <SelectContent>
@@ -276,14 +279,14 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="flex min-w-32 flex-col gap-2">
-              <Label>每页</Label>
+            </Field>
+            <Field className="min-w-32">
+              <FieldLabel htmlFor="instrument-page-size">每页</FieldLabel>
               <Select
                 onValueChange={(value) => handlePageSizeChange(Number(value))}
                 value={String(pageSize)}
               >
-                <SelectTrigger aria-label="每页">
+                <SelectTrigger aria-label="每页" id="instrument-page-size">
                   <SelectValue placeholder="每页条数" />
                 </SelectTrigger>
                 <SelectContent>
@@ -294,10 +297,11 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
-            <Button className="md:w-28" type="submit">
-              查询
-            </Button>
+            </Field>
+              <Button className="md:w-28" type="submit">
+                查询
+              </Button>
+            </FieldGroup>
           </form>
         </CardContent>
       </Card>
@@ -323,16 +327,16 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
           <TableBody>
             {state.status === "loading" ? (
               <TableRow>
-                <TableCell className="text-muted-foreground" colSpan={6}>
-                  正在加载证券列表...
+                <TableCell colSpan={6}>
+                  <LoadingState>正在加载证券列表...</LoadingState>
                 </TableCell>
               </TableRow>
             ) : null}
 
             {state.status === "ready" && instruments.length === 0 ? (
               <TableRow>
-                <TableCell className="text-muted-foreground" colSpan={6}>
-                  暂无符合条件的证券。
+                <TableCell colSpan={6}>
+                  <EmptyState>暂无符合条件的证券。</EmptyState>
                 </TableCell>
               </TableRow>
             ) : null}

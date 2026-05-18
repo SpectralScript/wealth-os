@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 
 type SettingsWorkspaceFrameProps = {
   title: string;
@@ -39,7 +40,7 @@ export function SettingsWorkspaceFrame({
       <CardHeader className="border-b border-border">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-foreground">{title}</h2>
+            <CardTitle className="text-xl">{title}</CardTitle>
             <CardDescription className="mt-2">{description}</CardDescription>
           </div>
           {badge ? <div className="shrink-0">{badge}</div> : null}
@@ -66,19 +67,17 @@ export function SettingsSection({ title, description, children }: SettingsSectio
 
 export function SettingsMetric({ label, value }: SettingsMetricProps) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-    </div>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      </CardContent>
+    </Card>
   );
 }
 
 export function SettingsEmptyState({ children }: SettingsEmptyStateProps) {
-  return (
-    <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-      {children}
-    </p>
-  );
+  return <EmptyState>{children}</EmptyState>;
 }
 
 export function SettingsList({ children }: SettingsListProps) {

@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 type ResearchWorkspaceFrameProps = {
   title: string;
@@ -26,7 +26,7 @@ export function ResearchWorkspaceFrame({
       <CardHeader className="border-b border-border">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-foreground">{title}</h2>
+            <CardTitle className="text-xl">{title}</CardTitle>
             <CardDescription className="mt-2">{description}</CardDescription>
           </div>
           {badge ? <div className="shrink-0">{badge}</div> : null}
@@ -53,9 +53,11 @@ export function ResearchSection({ title, description, children }: ResearchSectio
 
 export function ResearchMetric({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-    </div>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      </CardContent>
+    </Card>
   );
 }

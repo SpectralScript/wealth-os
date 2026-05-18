@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { fetchSystemStatus } from "@/lib/api-client";
 import type { SystemComponentStatus, SystemStatusResponse } from "@/types/system";
@@ -47,7 +48,7 @@ function StatusBlock({
 }) {
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 p-5">
+      <CardHeader className="flex-row items-center justify-between gap-3 p-5">
         <CardTitle className="text-base">{label}</CardTitle>
         <StatusPill tone={toneForStatus(value.status)}>{value.status_text}</StatusPill>
       </CardHeader>
@@ -98,13 +99,15 @@ export function SystemStatus({ accessToken, showIntro = true }: SystemStatusProp
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">请先登录后查看服务保障。</CardContent>
+        <CardContent className="p-6">
+          <EmptyState>请先登录后查看服务保障。</EmptyState>
+        </CardContent>
       </Card>
     );
   }
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -131,7 +134,9 @@ export function SystemStatus({ accessToken, showIntro = true }: SystemStatusProp
 
       {state.status === "loading" ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">正在加载服务保障...</CardContent>
+          <CardContent className="p-5">
+            <LoadingState>正在加载服务保障...</LoadingState>
+          </CardContent>
         </Card>
       ) : null}
 

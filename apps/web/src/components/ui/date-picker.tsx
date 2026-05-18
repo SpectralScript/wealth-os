@@ -47,6 +47,7 @@ type PickerBaseProps = {
   "aria-label": string;
   className?: string;
   disabled?: boolean;
+  id?: string;
   placeholder?: string;
 };
 
@@ -59,6 +60,7 @@ function DatePicker({
   "aria-label": ariaLabel,
   className,
   disabled,
+  id,
   onChange,
   placeholder = "选择日期",
   value,
@@ -73,6 +75,7 @@ function DatePicker({
           aria-label={ariaLabel}
           className={cn("w-full justify-start font-normal", !value && "text-muted-foreground", className)}
           disabled={disabled}
+          id={id}
           type="button"
           variant="outline"
         >
@@ -106,6 +109,7 @@ function MonthPicker({
   "aria-label": ariaLabel,
   className,
   disabled,
+  id,
   onChange,
   placeholder = "选择月份",
   value,
@@ -120,6 +124,7 @@ function MonthPicker({
           aria-label={ariaLabel}
           className={cn("w-full justify-start font-normal", !value && "text-muted-foreground", className)}
           disabled={disabled}
+          id={id}
           type="button"
           variant="outline"
         >

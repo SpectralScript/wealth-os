@@ -126,8 +126,10 @@ src/types            API 类型
 
 组件约定：
 
+- 前端 UI 开发必须遵循 [前端 UI 开发规范](frontend_ui_guidelines.md)。
 - `src/components/ui` 是 shadcn-ui 基础组件落点，新增通用 UI 优先通过 `npx shadcn@latest add <component>` 引入。
-- 页面层优先组合已有 shadcn-ui 组件，避免为按钮、表单、提示、状态标签、表格等常见控件重复手写样式。
+- 页面层优先组合已有 shadcn-ui 组件，避免为按钮、表单、提示、状态标签、表格、卡片等常见控件重复手写样式。
+- 业务页面不要直接书写原生 `<button>`、`<input>`、`<select>`、`<textarea>`、`<table>`、`<label>`，这些应封装在 `components/ui` 中。
 - Tailwind 样式优先使用项目语义 token，保持主题和可维护性一致。
 
 页面：

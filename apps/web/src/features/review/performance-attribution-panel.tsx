@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -47,13 +49,13 @@ export function PerformanceAttributionPanel({
             <Metric label="费用" value={formatMoney(latestPerformance.fee)} />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">暂无绩效归因数据。</p>
+          <EmptyState>暂无绩效归因数据。</EmptyState>
         )}
       </ReviewSection>
 
       <ReviewSection title="日度绩效明细">
         {performanceItems.length === 0 && isReady ? (
-          <p className="text-sm text-muted-foreground">暂无日度绩效。</p>
+          <EmptyState>暂无日度绩效。</EmptyState>
         ) : (
           <Table>
             <TableHeader>
@@ -92,26 +94,28 @@ export function PerformanceAttributionPanel({
           生成周期总结
         </Button>
         {monthlyReviews.length === 0 && isReady ? (
-          <p className="text-sm text-muted-foreground">暂无周期总结。</p>
+          <EmptyState>暂无周期总结。</EmptyState>
         ) : (
           <div className="grid gap-3">
             {monthlyReviews.map((review) => (
-              <article className="rounded-md border border-border bg-surface p-4" key={review.id}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-foreground">{`${review.year} 年 ${review.month} 月`}</h4>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {`交易日 ${String(review.performance_summary.trading_days ?? 0)} 天 / 错误 ${mistakeCount(review)} 项`}
-                    </p>
+              <Card className="bg-surface shadow-none" key={review.id}>
+                <CardContent className="p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-semibold text-foreground">{`${review.year} 年 ${review.month} 月`}</h4>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {`交易日 ${String(review.performance_summary.trading_days ?? 0)} 天 / 错误 ${mistakeCount(review)} 项`}
+                      </p>
+                    </div>
+                    <StatusPill tone="ok">已生成</StatusPill>
                   </div>
-                  <StatusPill tone="ok">已生成</StatusPill>
-                </div>
-                <div className="mt-4 grid gap-3 text-sm md:grid-cols-3">
-                  <Metric label="周期收益率" value={formatPercent(String(review.performance_summary.total_return_rate ?? 0))} />
-                  <Metric label="周期盈亏" value={formatMoney(String(review.attribution_summary.total_pnl ?? 0))} />
-                  <Metric label="交易费用" value={formatMoney(String(review.attribution_summary.fee ?? 0))} />
-                </div>
-              </article>
+                  <div className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+                    <Metric label="周期收益率" value={formatPercent(String(review.performance_summary.total_return_rate ?? 0))} />
+                    <Metric label="周期盈亏" value={formatMoney(String(review.attribution_summary.total_pnl ?? 0))} />
+                    <Metric label="交易费用" value={formatMoney(String(review.attribution_summary.fee ?? 0))} />
+                  </div>
+                </CardContent>
+              </Card>
             ))}
           </div>
         )}
@@ -137,9 +141,11 @@ function mistakeCount(review: MonthlyReviewRead) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-    </div>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      </CardContent>
+    </Card>
   );
 }

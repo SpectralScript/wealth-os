@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -75,7 +76,7 @@ export function TradingExecutionPanel({
           </TableBody>
         </Table>
         {overview.orders.length === 0 ? (
-          <p className="text-sm text-muted-foreground">暂无执行订单。</p>
+          <EmptyState>暂无执行订单。</EmptyState>
         ) : null}
       </TradingSection>
 
@@ -101,9 +102,7 @@ export function TradingExecutionPanel({
             </article>
           ))}
           {overview.broker_status.connections.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-              暂无执行连接。
-            </p>
+            <EmptyState>暂无执行连接。</EmptyState>
           ) : null}
         </div>
       </TradingSection>

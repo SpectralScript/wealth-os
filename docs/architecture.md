@@ -47,6 +47,8 @@ src/lib                 API client 和工具函数
 src/types               API 类型
 ```
 
+前端 UI 开发必须遵循 [前端 UI 开发规范](frontend_ui_guidelines.md)：页面层优先组合 shadcn-ui / `src/components/ui`，常见控件、表单、反馈、状态、弹层、表格和卡片不在业务页面重复手写。
+
 当前主要页面：
 
 - `/dashboard`

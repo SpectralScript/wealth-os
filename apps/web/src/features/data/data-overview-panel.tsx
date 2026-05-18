@@ -2,9 +2,11 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -196,32 +198,34 @@ function DimensionItem({
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-foreground">数据源</span>
+            <Field>
+              <FieldLabel htmlFor={`data-source-${item.code}`}>数据源</FieldLabel>
               <Select
                 disabled={isSavingSource || item.sources.length === 0}
                 onValueChange={(providerCode) => onSourceChange?.(item.code, providerCode)}
                 value={selectedSource?.code ?? ""}
               >
-                <SelectTrigger aria-label={`${item.name}数据源`}>
+                <SelectTrigger aria-label={`${item.name}数据源`} id={`data-source-${item.code}`}>
                   <SelectValue placeholder="选择数据源" />
                 </SelectTrigger>
                 <SelectContent>
-                  {item.sources.map((source) => (
-                    <SelectItem key={source.code} value={source.code}>
-                      {source.name}
-                    </SelectItem>
-                  ))}
+                  <SelectGroup>
+                    {item.sources.map((source) => (
+                      <SelectItem key={source.code} value={source.code}>
+                        {source.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
               {selectedSource ? (
-                <span className="text-xs text-muted-foreground">
+                <FieldDescription>
                   {isSavingSource
                     ? "正在保存数据源..."
                     : `${selectedSource.name}（${sourceRoleText(selectedSource.role)}）`}
-                </span>
+                </FieldDescription>
               ) : null}
-            </div>
+            </Field>
             <div className="rounded-md border border-border bg-muted/20 p-3 text-xs leading-5 text-muted-foreground">
               {item.provider_mappings.map((mapping) => (
                 <div key={`${item.code}-${mapping.provider_code}-${mapping.provider_api}`}>

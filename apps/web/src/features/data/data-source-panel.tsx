@@ -1,8 +1,18 @@
 import { FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/feedback-state";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
 import type {
   DataProviderCatalogItemRead,
@@ -94,32 +104,34 @@ function DataSourceCard({
   const health = providerRecord?.health;
 
   return (
-    <article className="rounded-md border border-border bg-surface p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-foreground">{provider.name}</p>
+    <Card className="bg-surface shadow-none">
+      <CardContent className="p-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-foreground">{provider.name}</p>
+          </div>
+          <ProviderHealthPill providerRecord={providerRecord} />
         </div>
-        <ProviderHealthPill providerRecord={providerRecord} />
-      </div>
-      <p className="mt-3 text-xs leading-5 text-muted-foreground">{provider.description}</p>
-      <div className="mt-3 grid gap-1 text-xs leading-5 text-muted-foreground">
-        <p>健康状态：{providerHealthText(providerRecord)}</p>
-        <p>检查时间：{formatDateTime(health?.checked_at ?? null)}</p>
-        <p>最近成功：{formatDateTime(health?.last_success_at ?? null)}</p>
-        <p>延迟：{health?.latency_ms == null ? "暂无记录" : `${health.latency_ms} ms`}</p>
-        {health?.failure_reason ? <p>{health.failure_reason}</p> : null}
-        {health?.message ? <p>{health.message}</p> : null}
-      </div>
-      <Button
-        aria-label={`配置 ${provider.name}`}
-        className="mt-3"
-        onClick={onSelect}
-        type="button"
-        variant="outline"
-      >
-        配置
-      </Button>
-    </article>
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">{provider.description}</p>
+        <div className="mt-3 grid gap-1 text-xs leading-5 text-muted-foreground">
+          <p>健康状态：{providerHealthText(providerRecord)}</p>
+          <p>检查时间：{formatDateTime(health?.checked_at ?? null)}</p>
+          <p>最近成功：{formatDateTime(health?.last_success_at ?? null)}</p>
+          <p>延迟：{health?.latency_ms == null ? "暂无记录" : `${health.latency_ms} ms`}</p>
+          {health?.failure_reason ? <p>{health.failure_reason}</p> : null}
+          {health?.message ? <p>{health.message}</p> : null}
+        </div>
+        <Button
+          aria-label={`配置 ${provider.name}`}
+          className="mt-3"
+          onClick={onSelect}
+          type="button"
+          variant="outline"
+        >
+          配置
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -143,64 +155,66 @@ function ProviderConfigDialog({
   onTestProvider: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4">
-      <form
-        aria-label={`${provider.name} 配置`}
-        aria-modal="true"
-        className="flex max-h-[85vh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-md border border-border bg-card p-5 shadow-panel"
-        onSubmit={(event) => void onSaveProvider(event)}
-        role="dialog"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-semibold text-foreground">{provider.name} 配置</h3>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+        <form
+          aria-label={`${provider.name} 配置`}
+          className="flex flex-col gap-4"
+          onSubmit={(event) => void onSaveProvider(event)}
+        >
+          <DialogHeader>
+            <DialogTitle>{provider.name} 配置</DialogTitle>
+            <DialogDescription>
               保存配置会自动执行一次连接测试，也可以先手动测试当前配置。
-            </p>
-          </div>
-          <Button onClick={onClose} type="button" variant="ghost">
-            关闭
-          </Button>
-        </div>
+            </DialogDescription>
+          </DialogHeader>
 
-        {provider.config_schema.length > 0 ? (
-          <div className="grid gap-3">
-            {provider.config_schema.map((field) => (
-              <Label className="flex flex-col gap-2" key={field.key}>
-                {provider.name} {field.label}
-                <Input
-                  onChange={(event) => onProviderConfigChange(field.key, event.target.value)}
-                  placeholder={valueToInput(field.default)}
-                  type={field.secret || field.field_type === "password" ? "password" : "text"}
-                  value={providerConfigForm[field.key] ?? ""}
-                />
-              </Label>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-md border border-border bg-surface p-3 text-sm text-muted-foreground">
-            该数据源暂无必填配置，保存后将按默认连接参数启用。
-          </div>
-        )}
+          {provider.config_schema.length > 0 ? (
+            <FieldGroup className="gap-3">
+              {provider.config_schema.map((field) => {
+                const inputId = `provider-${provider.code}-${field.key}`;
 
-        {provider.notes ? (
-          <p className="text-xs leading-5 text-muted-foreground">{provider.notes}</p>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={isSavingProvider} type="submit">
-            {isSavingProvider ? "保存中..." : "保存连接配置"}
-          </Button>
-          <Button
-            disabled={isTestingProvider}
-            onClick={onTestProvider}
-            type="button"
-            variant="outline"
-          >
-            {isTestingProvider ? "测试中..." : "测试连接"}
-          </Button>
-        </div>
-      </form>
-    </div>
+                return (
+                  <Field key={field.key}>
+                    <FieldLabel htmlFor={inputId}>
+                      {provider.name} {field.label}
+                    </FieldLabel>
+                    <Input
+                      id={inputId}
+                      onChange={(event) => onProviderConfigChange(field.key, event.target.value)}
+                      placeholder={valueToInput(field.default)}
+                      type={field.secret || field.field_type === "password" ? "password" : "text"}
+                      value={providerConfigForm[field.key] ?? ""}
+                    />
+                  </Field>
+                );
+              })}
+            </FieldGroup>
+          ) : (
+            <EmptyState title="无需配置">
+              该数据源暂无必填配置，保存后将按默认连接参数启用。
+            </EmptyState>
+          )}
+
+          {provider.notes ? (
+            <p className="text-xs leading-5 text-muted-foreground">{provider.notes}</p>
+          ) : null}
+          <DialogFooter className="flex-wrap gap-2 sm:justify-start">
+            <Button disabled={isSavingProvider} type="submit">
+              {isSavingProvider ? "保存中..." : "保存连接配置"}
+            </Button>
+            <Button
+              disabled={isTestingProvider}
+              onClick={onTestProvider}
+              type="button"
+              variant="outline"
+            >
+              {isTestingProvider ? "测试中..." : "测试连接"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

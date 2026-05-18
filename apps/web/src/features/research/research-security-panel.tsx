@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -108,8 +109,8 @@ export function ResearchSecurityPanel({
                 ))}
                 {profile.daily_bars.length === 0 ? (
                   <TableRow>
-                    <TableCell className="text-muted-foreground" colSpan={4}>
-                      暂无日 K 数据。
+                    <TableCell colSpan={4}>
+                      <EmptyState>暂无日 K 数据。</EmptyState>
                     </TableCell>
                   </TableRow>
                 ) : null}
@@ -117,9 +118,7 @@ export function ResearchSecurityPanel({
             </Table>
           </div>
         ) : (
-          <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-            请先在顶部选择市场和标的代码。
-          </p>
+          <EmptyState title="等待选择">请先在顶部选择市场和标的代码。</EmptyState>
         )}
       </ResearchSection>
 
@@ -189,13 +188,14 @@ export function ResearchSecurityPanel({
                       </div>
                     </TableCell>
                     <TableCell>
-                      <button
-                        className="font-medium text-primary hover:underline"
+                      <Button
+                        className="h-auto p-0 font-medium"
                         onClick={() => onSelectInstrument(item.market, item.symbol)}
                         type="button"
+                        variant="link"
                       >
                         {item.market} / {item.symbol}
-                      </button>
+                      </Button>
                       {item.note ? (
                         <div className="mt-1 text-xs text-muted-foreground">{item.note}</div>
                       ) : null}

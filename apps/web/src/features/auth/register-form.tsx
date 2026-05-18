@@ -6,8 +6,8 @@ import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { register } from "@/lib/api-client";
 
 import { useSession } from "./session-context";
@@ -45,42 +45,44 @@ export function RegisterForm() {
     <Card>
       <CardContent className="p-6">
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="register-display-name">显示名称</Label>
-            <Input
-              autoComplete="name"
-              id="register-display-name"
-              name="display_name"
-              onChange={(event) => setDisplayName(event.target.value)}
-              required
-              value={displayName}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="register-email">邮箱</Label>
-            <Input
-              autoComplete="email"
-              id="register-email"
-              name="email"
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              type="email"
-              value={email}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="register-password">密码</Label>
-            <Input
-              autoComplete="new-password"
-              id="register-password"
-              minLength={10}
-              name="password"
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              type="password"
-              value={password}
-            />
-          </div>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="register-display-name">显示名称</FieldLabel>
+              <Input
+                autoComplete="name"
+                id="register-display-name"
+                name="display_name"
+                onChange={(event) => setDisplayName(event.target.value)}
+                required
+                value={displayName}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="register-email">邮箱</FieldLabel>
+              <Input
+                autoComplete="email"
+                id="register-email"
+                name="email"
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                type="email"
+                value={email}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="register-password">密码</FieldLabel>
+              <Input
+                autoComplete="new-password"
+                id="register-password"
+                minLength={10}
+                name="password"
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                type="password"
+                value={password}
+              />
+            </Field>
+          </FieldGroup>
           {error ? (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchSessions, revokeSession } from "@/lib/api-client";
 import type { SessionRead } from "@/types/auth";
@@ -95,11 +96,9 @@ export function SessionManagement() {
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           ) : null}
-          {isLoading ? <p className="text-sm text-muted-foreground">正在加载会话...</p> : null}
+          {isLoading ? <LoadingState>正在加载会话...</LoadingState> : null}
           {!isLoading && sessions.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/45 p-4 text-sm text-muted-foreground">
-              当前账号暂无登录会话。
-            </p>
+            <EmptyState>当前账号暂无登录会话。</EmptyState>
           ) : null}
           <div className="flex flex-col gap-3">
             {sessions.map((session) => {

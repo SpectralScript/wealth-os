@@ -3,11 +3,13 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -172,7 +174,7 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
   }
 
   return (
-    <section className="space-y-6">
+    <section className="flex flex-col gap-6">
       {showIntro ? (
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -202,7 +204,9 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
 
       {state.status === "loading" ? (
         <Card>
-          <CardContent className="p-5 text-sm text-muted-foreground">正在加载回测中心...</CardContent>
+          <CardContent className="p-5">
+            <LoadingState>正在加载回测中心...</LoadingState>
+          </CardContent>
         </Card>
       ) : null}
 
@@ -211,59 +215,66 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
           <CardContent className="p-5">
         <form onSubmit={handleCreate}>
           <h2 className="text-lg font-semibold text-foreground">回测配置</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Label className="flex flex-col gap-2">
-              策略代码
+          <FieldGroup className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="backtest-strategy-code">策略代码</FieldLabel>
               <Input
+                id="backtest-strategy-code"
                 onChange={(event) => setForm({ ...form, strategyCode: event.target.value })}
                 value={form.strategyCode}
               />
-            </Label>
-            <Label className="flex flex-col gap-2">
-              策略版本
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="backtest-version">策略版本</FieldLabel>
               <Input
+                id="backtest-version"
                 onChange={(event) => setForm({ ...form, version: event.target.value })}
                 value={form.version}
               />
-            </Label>
-            <Label className="flex flex-col gap-2">
-              市场代码
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="backtest-market">市场代码</FieldLabel>
               <Input
+                id="backtest-market"
                 onChange={(event) => setForm({ ...form, market: event.target.value })}
                 value={form.market}
               />
-            </Label>
-            <Label className="flex flex-col gap-2">
-              证券代码
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="backtest-symbol">证券代码</FieldLabel>
               <Input
+                id="backtest-symbol"
                 onChange={(event) => setForm({ ...form, symbol: event.target.value })}
                 value={form.symbol}
               />
-            </Label>
-            <Label className="flex flex-col gap-2">
-              开始日期
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="backtest-start-date">开始日期</FieldLabel>
               <DatePicker
                 aria-label="开始日期"
+                id="backtest-start-date"
                 onChange={(value) => setForm({ ...form, startDate: value })}
                 value={form.startDate}
               />
-            </Label>
-            <Label className="flex flex-col gap-2">
-              结束日期
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="backtest-end-date">结束日期</FieldLabel>
               <DatePicker
                 aria-label="结束日期"
+                id="backtest-end-date"
                 onChange={(value) => setForm({ ...form, endDate: value })}
                 value={form.endDate}
               />
-            </Label>
-            <Label className="flex flex-col gap-2 sm:col-span-2">
-              初始资金
+            </Field>
+            <Field className="sm:col-span-2">
+              <FieldLabel htmlFor="backtest-initial-cash">初始资金</FieldLabel>
               <Input
+                id="backtest-initial-cash"
                 onChange={(event) => setForm({ ...form, initialCash: event.target.value })}
                 value={form.initialCash}
               />
-            </Label>
-          </div>
+            </Field>
+          </FieldGroup>
           <Button className="mt-4 w-full" disabled={isSubmitting} type="submit">
             {isSubmitting ? "正在运行..." : "运行回测"}
           </Button>
@@ -276,37 +287,40 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
             <h2 className="text-lg font-semibold text-foreground">历史回测</h2>
           </div>
           {runs.map((run) => (
-            <button
-              className="block w-full border-b border-border px-4 py-4 text-left last:border-b-0 hover:bg-muted/40"
+            <Button
+              className="h-auto w-full justify-start rounded-none border-b border-border px-4 py-4 text-left last:border-b-0"
               key={run.id}
               onClick={() => void selectRun(run.id)}
               type="button"
+              variant="ghost"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-medium text-foreground">{run.name}</p>
-                  <p className="mt-1 text-sm text-primary">{run.strategy_code}</p>
+              <div className="w-full">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-medium text-foreground">{run.name}</p>
+                    <p className="mt-1 text-sm text-primary">{run.strategy_code}</p>
+                  </div>
+                  <Badge variant="outline">{statusText(run.status)}</Badge>
                 </div>
-                <span className="rounded-md border border-border px-2.5 py-1 text-sm text-muted-foreground">
-                  {statusText(run.status)}
-                </span>
+                <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+                  <span>
+                    {run.start_date} 至 {run.end_date}
+                  </span>
+                  <span>最终权益：{metricText(run.report?.metrics.final_equity)}</span>
+                </div>
               </div>
-              <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-                <span>
-                  {run.start_date} 至 {run.end_date}
-                </span>
-                <span>最终权益：{metricText(run.report?.metrics.final_equity)}</span>
-              </div>
-            </button>
+            </Button>
           ))}
           {state.status === "ready" && runs.length === 0 ? (
-            <p className="p-5 text-sm text-muted-foreground">暂无回测记录。</p>
+            <div className="p-5">
+              <EmptyState>暂无回测记录。</EmptyState>
+            </div>
           ) : null}
         </Card>
       </section>
 
       {selectedRun ? (
-        <section className="space-y-5">
+        <section className="flex flex-col gap-5">
           <Card>
             <CardContent className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -388,7 +402,9 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
                 </TableBody>
               </Table>
               {trades.length === 0 ? (
-                <p className="p-5 text-sm text-muted-foreground">暂无交易明细。</p>
+                <div className="p-5">
+                  <EmptyState>暂无交易明细。</EmptyState>
+                </div>
               ) : null}
             </Card>
           </section>

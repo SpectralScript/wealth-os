@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   fetchBacktests,
@@ -359,8 +360,10 @@ export function ResearchCenter({
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">
-          请先登录后查看研究中心。
+        <CardContent className="p-6">
+          <EmptyState>
+            请先登录后查看研究中心。
+          </EmptyState>
         </CardContent>
       </Card>
     );
@@ -404,9 +407,7 @@ export function ResearchCenter({
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-          正在加载研究数据...
-        </div>
+        <LoadingState>正在加载研究数据...</LoadingState>
       ) : null}
 
       {state.status === "error" ? (
