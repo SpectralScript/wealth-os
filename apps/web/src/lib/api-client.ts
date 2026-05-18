@@ -61,14 +61,18 @@ import type { RiskCheckCreate, RiskCheckResultRead } from "@/types/risk";
 import type {
   DailyReviewCreate,
   DailyReviewRead,
+  MistakeReviewRead,
   MonthlyReviewGenerate,
   MonthlyReviewRead,
   PerformanceDailyRead,
+  ReviewOverviewRead,
   TradeReviewCreate,
   TradeReviewRead,
 } from "@/types/review";
 import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
+import type { SettingsOverviewRead } from "@/types/settings";
 import type { SystemStatusResponse } from "@/types/system";
+import type { TradingOverviewFilters, TradingOverviewRead } from "@/types/trading";
 import type {
   WatchlistCreate,
   WatchlistItemCreate,
@@ -124,6 +128,10 @@ export function fetchSystemStatus(accessToken: string): Promise<SystemStatusResp
 
 export function fetchBrokerStatus(accessToken: string): Promise<BrokerStatusRead> {
   return getJson<BrokerStatusRead>("/api/v1/brokers/status", accessToken);
+}
+
+export function fetchSettingsOverview(accessToken: string): Promise<SettingsOverviewRead> {
+  return getJson<SettingsOverviewRead>("/api/v1/settings/overview", accessToken);
 }
 
 async function parseError(response: Response) {
@@ -909,6 +917,33 @@ export function simulateFillOrder(accessToken: string, orderId: string): Promise
   );
 }
 
+export function fetchTradingOverview(
+  accessToken: string | null | undefined,
+  filters: TradingOverviewFilters = {},
+): Promise<TradingOverviewRead> {
+  const params = new URLSearchParams();
+  if (filters.portfolioId) {
+    params.set("portfolio_id", filters.portfolioId);
+  }
+  if (filters.accountId) {
+    params.set("account_id", filters.accountId);
+  }
+  if (filters.tradeDate) {
+    params.set("trade_date", filters.tradeDate);
+  }
+  if (filters.brokerType) {
+    params.set("broker_type", filters.brokerType);
+  }
+  if (filters.environment) {
+    params.set("environment", filters.environment);
+  }
+  const query = params.toString();
+  return getJson<TradingOverviewRead>(
+    `/api/v1/trading/overview${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
 export function fetchDailyReviews(
   accessToken: string | null | undefined,
   filters?: { portfolioId?: string; limit?: number; offset?: number },
@@ -934,6 +969,17 @@ export function createDailyReview(
   return postJson<DailyReviewRead, DailyReviewCreate>("/api/v1/reviews/daily", payload, accessToken);
 }
 
+export function fetchReviewOverview(
+  accessToken: string | null | undefined,
+  filters: { portfolioId: string; start: string; end: string },
+): Promise<ReviewOverviewRead> {
+  const params = new URLSearchParams();
+  params.set("portfolio_id", filters.portfolioId);
+  params.set("start", filters.start);
+  params.set("end", filters.end);
+  return getJson<ReviewOverviewRead>(`/api/v1/reviews/overview?${params}`, accessToken);
+}
+
 export function fetchTradeReviews(
   accessToken: string | null | undefined,
   filters?: { tradeId?: string; limit?: number; offset?: number },
@@ -957,6 +1003,24 @@ export function createTradeReview(
   payload: TradeReviewCreate,
 ): Promise<TradeReviewRead> {
   return postJson<TradeReviewRead, TradeReviewCreate>("/api/v1/reviews/trades", payload, accessToken);
+}
+
+export function fetchMistakeReviews(
+  accessToken: string | null | undefined,
+  filters?: { portfolioId?: string; limit?: number; offset?: number },
+): Promise<MistakeReviewRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.portfolioId) {
+    params.set("portfolio_id", filters.portfolioId);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<MistakeReviewRead[]>(`/api/v1/reviews/mistakes${query ? `?${query}` : ""}`, accessToken);
 }
 
 export function fetchPerformanceDaily(
@@ -988,6 +1052,24 @@ export function fetchPerformanceDaily(
     params.set("offset", String(filters.offset));
   }
   return getJson<PerformanceDailyRead[]>(`/api/v1/reviews/performance?${params}`, accessToken);
+}
+
+export function fetchMonthlyReviews(
+  accessToken: string | null | undefined,
+  filters?: { portfolioId?: string; limit?: number; offset?: number },
+): Promise<MonthlyReviewRead[]> {
+  const params = new URLSearchParams();
+  if (filters?.portfolioId) {
+    params.set("portfolio_id", filters.portfolioId);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<MonthlyReviewRead[]>(`/api/v1/reviews/monthly${query ? `?${query}` : ""}`, accessToken);
 }
 
 export function generateMonthlyReview(

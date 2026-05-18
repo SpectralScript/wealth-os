@@ -1,0 +1,273 @@
+from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.db.base import Base
+from app.db.session import get_db
+from app.main import app
+from app.models import (
+    Account,
+    BrokerConnection,
+    BrokerSafetySwitch,
+    Order,
+    OrderPlan,
+    Portfolio,
+    Position,
+    RiskCheckResult,
+    RiskRule,
+    Trade,
+    User,
+)
+
+
+@contextmanager
+def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], None, None]:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    testing_session_local = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
+
+    def override_get_db() -> Generator[Session]:
+        db = testing_session_local()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        yield TestClient(app), testing_session_local
+    finally:
+        app.dependency_overrides.clear()
+        Base.metadata.drop_all(engine)
+
+
+def register_user(client: TestClient, email: str) -> dict:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "password": "SecurePass123!",
+            "display_name": "交易控制员",
+        },
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+def auth_headers(tokens: dict) -> dict[str, str]:
+    return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+def seed_trading_fixture(session_local: sessionmaker[Session], user_email: str) -> str:
+    with session_local() as db:
+        user = db.scalar(select(User).where(User.email == user_email))
+        assert user is not None
+        portfolio = Portfolio(
+            user=user,
+            name="核心交易组合",
+            description="用于交易中心聚合测试。",
+            base_currency="CNY",
+            status="active",
+        )
+        account = Account(
+            portfolio=portfolio,
+            name="模拟现金账户",
+            account_type="simulated",
+            currency="CNY",
+            cash_balance=Decimal("100000.00"),
+            available_cash=Decimal("88000.00"),
+        )
+        position = Position(
+            portfolio=portfolio,
+            account=account,
+            market="CN",
+            symbol="600000.SS",
+            quantity=Decimal("1000"),
+            available_quantity=Decimal("800"),
+            average_cost=Decimal("10.0000"),
+            last_price=Decimal("12.0000"),
+            market_value=Decimal("12000.00"),
+            industry="银行",
+        )
+        risk_rule = RiskRule(
+            portfolio=portfolio,
+            rule_code="cash_check",
+            name="现金检查",
+            severity="critical",
+            status="active",
+            parameters={},
+            effective_from=date(2026, 5, 1),
+        )
+        risk_result = RiskCheckResult(
+            portfolio=portfolio,
+            risk_rule=risk_rule,
+            check_type="cash_check",
+            status="WARN",
+            severity="warning",
+            subject_type="order_plan",
+            subject_id="plan-warn",
+            evidence={"available_cash": "88000.00", "required_cash": "12000.00"},
+            message="单笔交易接近现金使用阈值。",
+        )
+        warn_plan = OrderPlan(
+            id="plan-warn",
+            user=user,
+            portfolio=portfolio,
+            source_type="manual",
+            source_id=None,
+            market="CN",
+            symbol="600000.SS",
+            side="buy",
+            order_type="limit",
+            quantity=Decimal("1000"),
+            limit_price=Decimal("12.0000"),
+            estimated_amount=Decimal("12000.0000"),
+            status="risk_checked",
+            risk_status="WARN",
+            risk_result=risk_result,
+        )
+        pending_plan = OrderPlan(
+            id="plan-pending",
+            user=user,
+            portfolio=portfolio,
+            source_type="strategy_signal",
+            source_id="signal-1",
+            market="CN",
+            symbol="000001.SZ",
+            side="buy",
+            order_type="limit",
+            quantity=Decimal("500"),
+            limit_price=Decimal("16.0000"),
+            estimated_amount=Decimal("8000.0000"),
+            status="draft",
+            risk_status="PENDING",
+        )
+        order = Order(
+            user=user,
+            portfolio=portfolio,
+            account=account,
+            order_plan=warn_plan,
+            broker_type="simulated",
+            client_order_id="simulated-overview-001",
+            idempotency_key="overview-001",
+            market="CN",
+            symbol="600000.SS",
+            side="buy",
+            order_type="limit",
+            quantity=Decimal("1000"),
+            limit_price=Decimal("12.0000"),
+            status="submitted",
+            submitted_at=datetime(2026, 5, 17, 9, 35, tzinfo=UTC),
+        )
+        trade = Trade(
+            user=user,
+            portfolio=portfolio,
+            account=account,
+            order=order,
+            broker_type="simulated",
+            execution_id="exec-overview-001",
+            market="CN",
+            symbol="600000.SS",
+            side="buy",
+            quantity=Decimal("1000"),
+            price=Decimal("12.0000"),
+            amount=Decimal("12000.0000"),
+            fee=Decimal("5.0000"),
+            currency="CNY",
+            traded_at=datetime(2026, 5, 17, 9, 36, tzinfo=UTC),
+        )
+        connection = BrokerConnection(
+            user=user,
+            broker_type="paper",
+            environment="sandbox",
+            display_name="Paper Sandbox",
+            status="connected",
+            capabilities={"place_order": True, "query_positions": True},
+            last_synced_at=datetime(2026, 5, 17, 9, 0, tzinfo=UTC),
+        )
+        safety_switch = BrokerSafetySwitch(
+            portfolio=portfolio,
+            portfolio_id=portfolio.id,
+            scope_type="portfolio",
+            scope_id=portfolio.id,
+            broker_type="*",
+            environment="*",
+            switch_code="emergency_stop",
+            is_active=True,
+            reason="测试组合紧急停止。",
+            activated_at=datetime(2026, 5, 17, 9, 1, tzinfo=UTC),
+        )
+        db.add_all(
+            [
+                portfolio,
+                account,
+                position,
+                risk_rule,
+                risk_result,
+                warn_plan,
+                pending_plan,
+                order,
+                trade,
+                connection,
+                safety_switch,
+            ],
+        )
+        db.commit()
+        return portfolio.id
+
+
+def test_trading_overview_requires_authentication() -> None:
+    with build_api_client() as (client, _):
+        response = client.get("/api/v1/trading/overview")
+
+    assert response.status_code in {401, 403}
+
+
+def test_trading_overview_returns_trading_center_snapshot() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "trading-overview@example.com")
+        portfolio_id = seed_trading_fixture(session_local, "trading-overview@example.com")
+
+        response = client.get(
+            f"/api/v1/trading/overview?portfolio_id={portfolio_id}&trade_date=2026-05-17",
+            headers=auth_headers(tokens),
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["context"]["portfolio_id"] == portfolio_id
+    assert payload["context"]["trade_date"] == "2026-05-17"
+    assert payload["portfolio_summary"]["available_cash"] == "88000.0000"
+    assert payload["summary"]["position_count"] == 1
+    assert payload["summary"]["open_order_plan_count"] == 2
+    assert payload["summary"]["pending_risk_count"] == 1
+    assert payload["summary"]["warn_order_plan_count"] == 1
+    assert payload["summary"]["submitted_order_count"] == 1
+    assert payload["summary"]["trade_count"] == 1
+    assert payload["summary"]["emergency_stop_active"] is True
+    assert payload["accounts"][0]["name"] == "模拟现金账户"
+    assert payload["positions"][0]["symbol"] == "600000.SS"
+    assert [item["symbol"] for item in payload["order_plans"]] == ["000001.SZ", "600000.SS"]
+    assert payload["risk_summary"]["WARN"] == 1
+    assert payload["broker_status"]["connections"][0]["display_name"] == "Paper Sandbox"
+    assert payload["pending_actions"][0]["action_type"] == "emergency_stop"
+    assert "交易计划" in payload["pending_actions"][0]["description"]
+    assert any("交易计划" in item["title"] for item in payload["timeline"])
+    assert any("预检查状态 警告" in item["description"] for item in payload["timeline"])
+    assert any("执行订单：已提交" in item["title"] for item in payload["timeline"])
+    assert any(item["item_type"] == "trade" for item in payload["timeline"])

@@ -83,6 +83,23 @@ class MistakeReviewRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ReviewOverviewRead(BaseModel):
+    portfolio_id: str
+    start: date
+    end: date
+    daily_review_count: int
+    trade_review_count: int
+    mistake_count: int
+    open_action_item_count: int
+    latest_performance_date: date | None
+    latest_return_rate: Decimal
+    total_return_rate: Decimal
+    total_realized_pnl: Decimal
+    total_unrealized_pnl: Decimal
+    total_fee: Decimal
+    net_pnl: Decimal
+
+
 class MonthlyReviewGenerate(BaseModel):
     portfolio_id: str
     year: int = Field(ge=2000, le=2100)

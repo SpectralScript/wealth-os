@@ -15,8 +15,8 @@ describe("旧页面重定向目标", () => {
     expect(legacyRedirectTargets.risk).toBe("/trading?tab=risk");
     expect(legacyRedirectTargets.performance).toBe("/reviews?tab=performance");
     expect(legacyRedirectTargets.marketData).toBe("/data?tab=quality");
-    expect(legacyRedirectTargets.brokers).toBe("/settings?tab=brokers");
+    expect(legacyRedirectTargets.brokers).toBe("/settings?tab=trading-access");
     expect(legacyRedirectTargets.system).toBe("/settings?tab=system");
-    expect(legacyRedirectTargets.sessions).toBe("/settings?tab=sessions");
+    expect(legacyRedirectTargets.sessions).toBe("/settings?tab=account-security");
   });
 });

@@ -24,6 +24,23 @@ vi.mock("@/features/auth/session-context", () => ({
   useSession: () => ({ accessToken: "access-token" }),
 }));
 
+vi.mock("@/features/trading/trading-center", () => ({
+  TradingCenter: ({
+    accessToken,
+    showIntro = true,
+    workspace = "overview",
+  }: {
+    accessToken: string | null;
+    showIntro?: boolean;
+    workspace?: string;
+  }) => (
+    <section>
+      {showIntro ? <h1>交易中心</h1> : null}
+      交易 {workspace} 模块：{accessToken}
+    </section>
+  ),
+}));
+
 vi.mock("@/features/research/research-center", () => ({
   ResearchCenter: ({
     accessToken,
@@ -56,8 +73,17 @@ vi.mock("@/features/risk/risk-center", () => ({
   ),
 }));
 vi.mock("@/features/review/review-center", () => ({
-  ReviewCenter: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>复盘记录</h1> : null}复盘模块</section>
+  ReviewCenter: ({
+    showIntro = true,
+    workspace = "overview",
+  }: {
+    showIntro?: boolean;
+    workspace?: string;
+  }) => (
+    <section>
+      {showIntro ? <h1>每日复盘</h1> : null}
+      复盘 {workspace} 模块
+    </section>
   ),
 }));
 vi.mock("@/features/data/data-center", () => ({
@@ -79,18 +105,19 @@ vi.mock("@/features/market-data/market-data-overview", () => ({
     <section>{showIntro ? <h1>行情维护</h1> : null}行情维护模块</section>
   ),
 }));
-vi.mock("@/features/brokers/broker-status", () => ({
-  BrokerStatus: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>交易账户</h1> : null}交易账户模块</section>
+vi.mock("@/features/settings/settings-center", () => ({
+  SettingsCenter: ({
+    showIntro = true,
+    workspace = "overview",
+  }: {
+    showIntro?: boolean;
+    workspace?: string;
+  }) => (
+    <section>
+      {showIntro ? <h1>设置中心</h1> : null}
+      设置 {workspace} 模块
+    </section>
   ),
-}));
-vi.mock("@/features/system/system-status", () => ({
-  SystemStatus: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>账户与服务</h1> : null}系统状态模块</section>
-  ),
-}));
-vi.mock("@/features/auth/session-management", () => ({
-  SessionManagement: () => <section>会话管理模块</section>,
 }));
 
 import DataPage from "./data/page";
@@ -135,22 +162,28 @@ describe("工作流中心页面", () => {
 
     expect(screen.getByRole("heading", { name: "交易中心" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(screen.getByText("订单草稿、时间线和模拟订单")).toBeTruthy();
-    expect(screen.getByText("订单模块")).toBeTruthy();
+    expect(screen.getByText("交易意图、预检查和人工确认")).toBeTruthy();
+    expect(screen.getByText("交易 plans 模块：access-token")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "交易订单" })).toBeNull();
     expect(screen.queryByText("组合模块")).toBeNull();
   });
 
-  it("复盘中心包含复盘记录和收益归因入口", () => {
+  it("复盘中心拆分为总览、每日复盘、交易归因和绩效分析工作区", () => {
     routeMocks.tab = "performance";
 
     render(<ReviewsPage />);
 
     expect(screen.getByRole("heading", { name: "复盘中心" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(screen.getByText("组合表现和交易结果归因")).toBeTruthy();
-    expect(screen.getByText("复盘模块")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "复盘记录" })).toBeNull();
+    expect(screen.getByText("绩效归因、费用拆解和周期总结")).toBeTruthy();
+    expect(screen.getByText("复盘 performance 模块")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "每日复盘" })).toBeNull();
+
+    routeMocks.tab = "trades";
+    render(<ReviewsPage />);
+
+    expect(screen.getByText("成交复盘、执行偏差和错误沉淀")).toBeTruthy();
+    expect(screen.getByText("复盘 trades 模块")).toBeTruthy();
   });
 
   it("数据中心将 DataHub 数据控制面拆为多个工作区", () => {
@@ -172,15 +205,27 @@ describe("工作流中心页面", () => {
     expect(screen.queryByText("行情维护模块")).toBeNull();
   });
 
-  it("设置中心合并账户、系统和会话管理", () => {
-    routeMocks.tab = "sessions";
+  it("设置中心按概览、账户安全、交易接入和系统运行拆分", () => {
+    routeMocks.tab = "account-security";
 
     render(<SettingsPage />);
 
     expect(screen.getByRole("heading", { name: "设置中心" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(screen.getByText("登录设备和本地会话安全")).toBeTruthy();
-    expect(screen.getByText("会话管理模块")).toBeTruthy();
+    expect(screen.getByText("用户身份、角色权限和登录会话")).toBeTruthy();
+    expect(screen.getByText("设置 account-security 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "交易账户" })).toBeNull();
+
+    routeMocks.tab = "brokers";
+    render(<SettingsPage />);
+
+    expect(screen.getByText("账本账户、券商连接和交易保护")).toBeTruthy();
+    expect(screen.getByText("设置 trading-access 模块")).toBeTruthy();
+
+    routeMocks.tab = null;
+    render(<SettingsPage />);
+
+    expect(screen.getByText("账户安全、交易接入和系统运行的统一状态")).toBeTruthy();
+    expect(screen.getByText("设置 overview 模块")).toBeTruthy();
   });
 });

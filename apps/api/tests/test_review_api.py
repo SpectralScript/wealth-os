@@ -247,7 +247,7 @@ def test_trade_review_can_be_created_updated_and_queried_by_trade() -> None:
             json={
                 "trade_id": trade_id,
                 "review_date": "2026-05-18",
-                "thesis": "更新后的单笔复盘。",
+                "thesis": "更新后的交易复盘。",
                 "execution_notes": "复核费用。",
                 "outcome": "minor_error",
                 "lessons": ["提前准备订单"],
@@ -433,3 +433,91 @@ def test_monthly_review_api_generates_report_summary() -> None:
     assert payload["performance_summary"]["trading_days"] == 1
     assert payload["attribution_summary"]["total_pnl"] == "1000.0000"
     assert payload["mistake_summary"] == {"discipline": 1}
+
+
+def test_review_overview_api_returns_reviewhub_snapshot() -> None:
+    from app.services.reviews import create_or_update_daily_review, record_daily_performance
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "review-overview-api@example.com")
+        portfolio_id = seed_portfolio(session_local, "review-overview-api@example.com")
+        with session_local() as db:
+            user = db.scalar(select(User).where(User.email == "review-overview-api@example.com"))
+            assert user is not None
+            create_or_update_daily_review(
+                db,
+                user_id=user.id,
+                portfolio_id=portfolio_id,
+                review_date=date(2026, 5, 17),
+                market_summary="完成每日复盘。",
+                action_items=["复查费用"],
+            )
+            record_daily_performance(
+                db,
+                portfolio_id=portfolio_id,
+                performance_date=date(2026, 5, 17),
+                attribution_type="total",
+                beginning_equity=Decimal("100000.0000"),
+                ending_equity=Decimal("102000.0000"),
+                cash_flow=Decimal("0.0000"),
+                realized_pnl=Decimal("1200.0000"),
+                unrealized_pnl=Decimal("800.0000"),
+                fee=Decimal("6.0000"),
+                attribution={"trading": "2000.0000"},
+            )
+            db.commit()
+
+        response = client.get(
+            "/api/v1/reviews/overview"
+            f"?portfolio_id={portfolio_id}&start=2026-05-01&end=2026-05-31",
+            headers=auth_headers(tokens),
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["portfolio_id"] == portfolio_id
+    assert payload["daily_review_count"] == 1
+    assert payload["latest_performance_date"] == "2026-05-17"
+    assert payload["total_return_rate"] == "0.02000000"
+    assert payload["open_action_item_count"] == 1
+
+
+def test_monthly_reviews_can_be_listed_after_generation() -> None:
+    from app.services.reviews import record_daily_performance
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "monthly-list-api@example.com")
+        portfolio_id = seed_portfolio(session_local, "monthly-list-api@example.com")
+        with session_local() as db:
+            record_daily_performance(
+                db,
+                portfolio_id=portfolio_id,
+                performance_date=date(2026, 5, 17),
+                attribution_type="total",
+                beginning_equity=Decimal("100000.0000"),
+                ending_equity=Decimal("101000.0000"),
+                cash_flow=Decimal("0.0000"),
+                realized_pnl=Decimal("700.0000"),
+                unrealized_pnl=Decimal("300.0000"),
+                fee=Decimal("5.0000"),
+                attribution={},
+            )
+            db.commit()
+        generated_response = client.post(
+            "/api/v1/reviews/monthly",
+            headers=auth_headers(tokens),
+            json={
+                "portfolio_id": portfolio_id,
+                "year": 2026,
+                "month": 5,
+            },
+        )
+        list_response = client.get(
+            f"/api/v1/reviews/monthly?portfolio_id={portfolio_id}",
+            headers=auth_headers(tokens),
+        )
+
+    assert generated_response.status_code == 201
+    assert list_response.status_code == 200
+    payload = list_response.json()
+    assert [item["id"] for item in payload] == [generated_response.json()["id"]]

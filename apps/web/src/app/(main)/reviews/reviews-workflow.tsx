@@ -5,35 +5,59 @@ import { useSearchParams } from "next/navigation";
 import { MainShell } from "@/components/layout/main-shell";
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
-import { ReviewCenter } from "@/features/review/review-center";
+import { ReviewCenter, type ReviewWorkspace } from "@/features/review/review-center";
 
 export function ReviewsWorkflow() {
   const { accessToken } = useSession();
   const searchParams = useSearchParams();
 
-  const items: WorkflowTabItem[] = [
+  const workspaces: Array<{
+    value: ReviewWorkspace;
+    label: string;
+    description: string;
+  }> = [
     {
-      value: "daily",
-      label: "复盘记录",
-      description: "每日复盘、单笔复盘和历史记录",
-      content: <ReviewCenter accessToken={accessToken} showIntro={false} />,
+      value: "overview",
+      label: "复盘总览",
+      description: "覆盖情况、绩效摘要和待闭环事项",
+    },
+    {
+      value: "journal",
+      label: "每日复盘",
+      description: "市场判断、执行纪律和改进动作",
+    },
+    {
+      value: "trades",
+      label: "交易归因",
+      description: "成交复盘、执行偏差和错误沉淀",
     },
     {
       value: "performance",
-      label: "收益归因",
-      description: "组合表现和交易结果归因",
-      content: <ReviewCenter accessToken={accessToken} showIntro={false} />,
+      label: "绩效分析",
+      description: "绩效归因、费用拆解和周期总结",
     },
   ];
+
+  const items: WorkflowTabItem[] = workspaces.map((workspace) => ({
+    ...workspace,
+    content: (
+      <ReviewCenter
+        accessToken={accessToken}
+        showIntro={false}
+        workspace={workspace.value}
+      />
+    ),
+  }));
 
   return (
     <MainShell>
       <WorkflowTabs
         activeTab={searchParams.get("tab")}
-        defaultTab="daily"
+        defaultTab="overview"
         header={{
-          badge: "收盘复盘",
-          description: "将每日复盘、单笔交易复盘和收益归因放在同一个收盘后工作区中，便于沉淀交易判断。",
+          badge: "复盘治理",
+          description:
+            "围绕复盘记录、交易归因、绩效分析和周期总结组织复盘能力，让收益结果、行为证据和改进动作保持一致、可追溯。",
           title: "复盘中心",
           tone: "ok",
         }}

@@ -14,8 +14,10 @@ from app.api.v1.orders import router as orders_router
 from app.api.v1.portfolios import router as portfolios_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
+from app.api.v1.settings import router as settings_router
 from app.api.v1.strategies import router as strategies_router
 from app.api.v1.system import router as system_router
+from app.api.v1.trading import router as trading_router
 from app.api.v1.watchlists import router as watchlists_router
 from app.core.config import get_settings
 
@@ -85,6 +87,10 @@ def create_app() -> FastAPI:
                 "description": "需要认证的订单草稿、人工确认和模拟成交端点。",
             },
             {
+                "name": "trading",
+                "description": "需要认证的交易控制面聚合端点。",
+            },
+            {
                 "name": "brokers",
                 "description": "需要认证的券商连接状态、安全开关和实盘准备端点。",
             },
@@ -95,6 +101,10 @@ def create_app() -> FastAPI:
             {
                 "name": "system",
                 "description": "需要认证的系统状态、部署和备份状态端点。",
+            },
+            {
+                "name": "settings",
+                "description": "需要认证的设置中心聚合、账户、安全和运行状态端点。",
             },
             {
                 "name": "data",
@@ -127,9 +137,11 @@ def create_app() -> FastAPI:
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
     app.include_router(risk_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
+    app.include_router(trading_router, prefix=settings.api_v1_prefix)
     app.include_router(brokers_router, prefix=settings.api_v1_prefix)
     app.include_router(data_router, prefix=settings.api_v1_prefix)
     app.include_router(reviews_router, prefix=settings.api_v1_prefix)
+    app.include_router(settings_router, prefix=settings.api_v1_prefix)
     app.include_router(system_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
 

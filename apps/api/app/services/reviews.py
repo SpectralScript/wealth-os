@@ -89,6 +89,46 @@ def list_performance_daily(
     )
 
 
+def list_mistake_reviews(
+    db: Session,
+    *,
+    user_id: str,
+    portfolio_id: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[MistakeReview]:
+    query = select(MistakeReview).where(MistakeReview.user_id == user_id)
+    if portfolio_id is not None:
+        query = query.where(MistakeReview.portfolio_id == portfolio_id)
+    return list(
+        db.scalars(
+            query.order_by(MistakeReview.occurred_on.desc(), MistakeReview.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+
+
+def list_monthly_reviews(
+    db: Session,
+    *,
+    user_id: str,
+    portfolio_id: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[MonthlyReview]:
+    query = select(MonthlyReview).where(MonthlyReview.user_id == user_id)
+    if portfolio_id is not None:
+        query = query.where(MonthlyReview.portfolio_id == portfolio_id)
+    return list(
+        db.scalars(
+            query.order_by(MonthlyReview.year.desc(), MonthlyReview.month.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+
+
 def create_or_update_daily_review(
     db: Session,
     *,
@@ -193,7 +233,7 @@ def create_or_update_trade_review(
         entity_type="trade_review",
         entity_id=review.id,
         user_id=user_id,
-        message="单笔复盘已创建。" if created else "单笔复盘已更新。",
+        message="交易复盘已创建。" if created else "交易复盘已更新。",
         details={
             "portfolio_id": trade.portfolio_id,
             "trade_id": trade_id,
@@ -231,7 +271,7 @@ def create_mistake_review(
             )
         )
         if trade_review is None:
-            raise ValueError("未找到单笔复盘。")
+            raise ValueError("未找到交易复盘。")
 
     mistake = MistakeReview(
         user_id=user_id,
@@ -252,7 +292,7 @@ def create_mistake_review(
         entity_type="mistake_review",
         entity_id=mistake.id,
         user_id=user_id,
-        message="错误复盘已创建。",
+        message="错误沉淀已创建。",
         details={
             "portfolio_id": portfolio_id,
             "trade_review_id": trade_review_id,
@@ -378,9 +418,7 @@ def aggregate_monthly_review(
         )
     )
 
-    total_return_rate = sum_decimal(item.return_rate for item in performance_items).quantize(
-        RETURN_RATE_QUANT
-    )
+    total_return_rate = compound_return_rate(item.return_rate for item in performance_items)
     total_realized_pnl = sum_decimal(item.realized_pnl for item in performance_items)
     total_unrealized_pnl = sum_decimal(item.unrealized_pnl for item in performance_items)
     total_fee = sum_decimal(item.fee for item in performance_items)
@@ -430,7 +468,7 @@ def aggregate_monthly_review(
         entity_type="monthly_review",
         entity_id=review.id,
         user_id=user_id,
-        message="月度复盘已生成。" if created else "月度复盘已更新。",
+        message="周期总结已生成。" if created else "周期总结已更新。",
         details={
             "portfolio_id": portfolio_id,
             "year": year,
@@ -442,8 +480,104 @@ def aggregate_monthly_review(
     return review
 
 
+def build_review_overview(
+    db: Session,
+    *,
+    user_id: str,
+    portfolio_id: str,
+    start: date,
+    end: date,
+) -> dict[str, object]:
+    portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id)
+    if portfolio is None:
+        raise ValueError("未找到组合。")
+
+    daily_reviews = list(
+        db.scalars(
+            select(DailyReview).where(
+                DailyReview.user_id == user_id,
+                DailyReview.portfolio_id == portfolio_id,
+                DailyReview.review_date >= start,
+                DailyReview.review_date <= end,
+            )
+        )
+    )
+    trade_reviews = list(
+        db.scalars(
+            select(TradeReview).where(
+                TradeReview.user_id == user_id,
+                TradeReview.portfolio_id == portfolio_id,
+                TradeReview.review_date >= start,
+                TradeReview.review_date <= end,
+            )
+        )
+    )
+    mistakes = list(
+        db.scalars(
+            select(MistakeReview).where(
+                MistakeReview.user_id == user_id,
+                MistakeReview.portfolio_id == portfolio_id,
+                MistakeReview.occurred_on >= start,
+                MistakeReview.occurred_on <= end,
+            )
+        )
+    )
+    performance_items = list(
+        db.scalars(
+            select(PerformanceDaily)
+            .where(
+                PerformanceDaily.portfolio_id == portfolio_id,
+                PerformanceDaily.attribution_type == "total",
+                PerformanceDaily.performance_date >= start,
+                PerformanceDaily.performance_date <= end,
+            )
+            .order_by(PerformanceDaily.performance_date.asc())
+        )
+    )
+    latest_performance = performance_items[-1] if performance_items else None
+    total_realized_pnl = sum_decimal(item.realized_pnl for item in performance_items)
+    total_unrealized_pnl = sum_decimal(item.unrealized_pnl for item in performance_items)
+    total_fee = sum_decimal(item.fee for item in performance_items)
+
+    return {
+        "portfolio_id": portfolio_id,
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "daily_review_count": len(daily_reviews),
+        "trade_review_count": len(trade_reviews),
+        "mistake_count": len(mistakes),
+        "open_action_item_count": sum(len(review.action_items) for review in daily_reviews),
+        "latest_performance_date": (
+            latest_performance.performance_date.isoformat() if latest_performance else None
+        ),
+        "latest_return_rate": (
+            format_decimal(latest_performance.return_rate)
+            if latest_performance
+            else format_decimal(ZERO.quantize(RETURN_RATE_QUANT))
+        ),
+        "total_return_rate": format_decimal(
+            compound_return_rate(item.return_rate for item in performance_items)
+        ),
+        "total_realized_pnl": format_decimal(total_realized_pnl),
+        "total_unrealized_pnl": format_decimal(total_unrealized_pnl),
+        "total_fee": format_decimal(total_fee),
+        "net_pnl": format_decimal(total_realized_pnl + total_unrealized_pnl),
+    }
+
+
 def sum_decimal(values: Iterable[Decimal]) -> Decimal:
     return sum(values, ZERO)
+
+
+def compound_return_rate(values: Iterable[Decimal]) -> Decimal:
+    compound = Decimal("1")
+    has_value = False
+    for value in values:
+        has_value = True
+        compound *= Decimal("1") + value
+    if not has_value:
+        return ZERO.quantize(RETURN_RATE_QUANT)
+    return (compound - Decimal("1")).quantize(RETURN_RATE_QUANT)
 
 
 def format_decimal(value: Decimal) -> str:

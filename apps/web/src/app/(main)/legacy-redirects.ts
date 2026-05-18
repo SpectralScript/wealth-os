@@ -1,6 +1,6 @@
 export const legacyRedirectTargets = {
   backtests: "/research?tab=strategy-validation",
-  brokers: "/settings?tab=brokers",
+  brokers: "/settings?tab=trading-access",
   instruments: "/research?tab=instrument-pool",
   marketData: "/data?tab=quality",
   markets: "/research?tab=market-rules",
@@ -9,7 +9,7 @@ export const legacyRedirectTargets = {
   performance: "/reviews?tab=performance",
   portfolio: "/trading?tab=portfolio",
   risk: "/trading?tab=risk",
-  sessions: "/settings?tab=sessions",
+  sessions: "/settings?tab=account-security",
   strategies: "/research?tab=strategy-validation",
   system: "/settings?tab=system",
   watchlists: "/research?tab=instrument-pool",

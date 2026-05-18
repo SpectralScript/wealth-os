@@ -61,6 +61,38 @@ export type PerformanceDailyRead = {
   created_at: string;
 };
 
+export type MistakeReviewRead = {
+  id: string;
+  user_id: string;
+  portfolio_id: string;
+  trade_review_id: string | null;
+  mistake_type: string;
+  severity: string;
+  description: string;
+  root_cause: string | null;
+  prevention: string | null;
+  occurred_on: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ReviewOverviewRead = {
+  portfolio_id: string;
+  start: string;
+  end: string;
+  daily_review_count: number;
+  trade_review_count: number;
+  mistake_count: number;
+  open_action_item_count: number;
+  latest_performance_date: string | null;
+  latest_return_rate: string;
+  total_return_rate: string;
+  total_realized_pnl: string;
+  total_unrealized_pnl: string;
+  total_fee: string;
+  net_pnl: string;
+};
+
 export type MonthlyReviewGenerate = {
   portfolio_id: string;
   year: number;

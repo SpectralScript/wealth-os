@@ -5,8 +5,11 @@ const apiMocks = vi.hoisted(() => ({
   createDailyReview: vi.fn(),
   createTradeReview: vi.fn(),
   fetchDailyReviews: vi.fn(),
+  fetchMistakeReviews: vi.fn(),
+  fetchMonthlyReviews: vi.fn(),
   fetchPerformanceDaily: vi.fn(),
   fetchPortfolios: vi.fn(),
+  fetchReviewOverview: vi.fn(),
   fetchTrades: vi.fn(),
   fetchTradeReviews: vi.fn(),
   generateMonthlyReview: vi.fn(),
@@ -117,6 +120,38 @@ const tradeReview = {
   updated_at: "2026-05-17T18:30:00Z",
 };
 
+const overview = {
+  portfolio_id: "portfolio-1",
+  start: "2026-06-01",
+  end: "2026-06-30",
+  daily_review_count: 1,
+  trade_review_count: 1,
+  mistake_count: 1,
+  open_action_item_count: 2,
+  latest_performance_date: "2026-05-17",
+  latest_return_rate: "0.02000000",
+  total_return_rate: "0.02000000",
+  total_realized_pnl: "1200.0000",
+  total_unrealized_pnl: "800.0000",
+  total_fee: "6.0000",
+  net_pnl: "2000.0000",
+};
+
+const monthlyReview = {
+  id: "monthly-1",
+  user_id: "user-1",
+  portfolio_id: "portfolio-1",
+  year: 2026,
+  month: 6,
+  summary: "",
+  performance_summary: { trading_days: 1, total_return_rate: "0.02000000" },
+  attribution_summary: { total_pnl: "2000.0000", fee: "6.0000" },
+  mistake_summary: { discipline: 1 },
+  action_items: [],
+  created_at: "2026-05-17T18:20:00Z",
+  updated_at: "2026-05-17T18:20:00Z",
+};
+
 describe("复盘中心", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -124,25 +159,15 @@ describe("复盘中心", () => {
     vi.setSystemTime(new Date("2026-06-03T10:00:00+08:00"));
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio]);
     apiMocks.fetchDailyReviews.mockResolvedValue([]);
+    apiMocks.fetchMistakeReviews.mockResolvedValue([]);
+    apiMocks.fetchMonthlyReviews.mockResolvedValue([]);
     apiMocks.fetchPerformanceDaily.mockResolvedValue([]);
     apiMocks.fetchTrades.mockResolvedValue([filledTrade]);
     apiMocks.fetchTradeReviews.mockResolvedValue([]);
+    apiMocks.fetchReviewOverview.mockResolvedValue(overview);
     apiMocks.createDailyReview.mockResolvedValue(dailyReview);
     apiMocks.createTradeReview.mockResolvedValue(tradeReview);
-    apiMocks.generateMonthlyReview.mockResolvedValue({
-      id: "monthly-1",
-      user_id: "user-1",
-      portfolio_id: "portfolio-1",
-      year: 2026,
-      month: 6,
-      summary: "",
-      performance_summary: { trading_days: 1 },
-      attribution_summary: { total_pnl: "2000.0000" },
-      mistake_summary: {},
-      action_items: [],
-      created_at: "2026-05-17T18:20:00Z",
-      updated_at: "2026-05-17T18:20:00Z",
-    });
+    apiMocks.generateMonthlyReview.mockResolvedValue(monthlyReview);
   });
 
   afterEach(() => {
@@ -150,7 +175,7 @@ describe("复盘中心", () => {
   });
 
   it("加载每日复盘列表和空态", async () => {
-    render(<ReviewCenter accessToken="access-token" />);
+    render(<ReviewCenter accessToken="access-token" workspace="journal" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchDailyReviews).toHaveBeenCalledWith("access-token", {
@@ -160,13 +185,13 @@ describe("复盘中心", () => {
     });
 
     expect(screen.getByRole("heading", { name: "复盘中心" })).toBeTruthy();
-    expect(screen.getByText("暂无每日复盘。")).toBeTruthy();
+    expect(screen.getByText("暂无每日复盘记录。")).toBeTruthy();
   });
 
   it("可以提交每日复盘表单", async () => {
-    render(<ReviewCenter accessToken="access-token" />);
+    render(<ReviewCenter accessToken="access-token" workspace="journal" />);
 
-    await screen.findByText("暂无每日复盘。");
+    await screen.findByText("暂无每日复盘记录。");
 
     fireEvent.change(screen.getByLabelText("市场摘要"), {
       target: { value: "严格执行仓位纪律。" },
@@ -174,10 +199,10 @@ describe("复盘中心", () => {
     fireEvent.change(screen.getByLabelText("纪律评分"), {
       target: { value: "5" },
     });
-    fireEvent.change(screen.getByLabelText("下一步"), {
+    fireEvent.change(screen.getByLabelText("改进动作"), {
       target: { value: "复查订单费用" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "保存每日复盘" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存复盘记录" }));
 
     await waitFor(() => {
       expect(apiMocks.createDailyReview).toHaveBeenCalledWith("access-token", {
@@ -196,8 +221,8 @@ describe("复盘中心", () => {
     });
   });
 
-  it("可以提交单笔复盘表单", async () => {
-    render(<ReviewCenter accessToken="access-token" />);
+  it("可以提交交易复盘表单", async () => {
+    render(<ReviewCenter accessToken="access-token" workspace="trades" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchTrades).toHaveBeenCalledWith("access-token", {
@@ -212,18 +237,18 @@ describe("复盘中心", () => {
     fireEvent.click(await screen.findByRole("option", {
       name: "CN 600000.SS / buy / 100.0000 @ 10.0000",
     }));
-    openSelect("交易结论");
+    openSelect("结果归类");
     fireEvent.click(await screen.findByRole("option", { name: "亏损" }));
     fireEvent.change(screen.getByLabelText("交易逻辑"), {
       target: { value: "突破后回踩买入。" },
     });
-    fireEvent.change(screen.getByLabelText("执行复盘"), {
+    fireEvent.change(screen.getByLabelText("执行偏差"), {
       target: { value: "止损太慢。" },
     });
-    fireEvent.change(screen.getByLabelText("经验教训"), {
+    fireEvent.change(screen.getByLabelText("归因结论"), {
       target: { value: "缩短止损确认时间" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "保存单笔复盘" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存交易复盘" }));
 
     await waitFor(() => {
       expect(apiMocks.createTradeReview).toHaveBeenCalledWith("access-token", {
@@ -243,7 +268,7 @@ describe("复盘中心", () => {
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio, growthPortfolio]);
     apiMocks.fetchTrades.mockResolvedValue([filledTrade, growthTrade]);
 
-    render(<ReviewCenter accessToken="access-token" />);
+    render(<ReviewCenter accessToken="access-token" workspace="trades" />);
 
     await screen.findByRole("combobox", { name: "选择成交" });
     openSelect("选择成交");
@@ -268,10 +293,10 @@ describe("复盘中心", () => {
     })).toBeNull();
   });
 
-  it("成交列表刷新后清空不再存在的单笔复盘成交", async () => {
+  it("成交列表刷新后清空不再存在的交易复盘成交", async () => {
     apiMocks.fetchTrades.mockResolvedValueOnce([filledTrade]).mockResolvedValueOnce([]);
 
-    const { rerender } = render(<ReviewCenter accessToken="access-token" />);
+    const { rerender } = render(<ReviewCenter accessToken="access-token" workspace="trades" />);
 
     await screen.findByRole("combobox", { name: "选择成交" });
     openSelect("选择成交");
@@ -279,10 +304,10 @@ describe("复盘中心", () => {
       name: "CN 600000.SS / buy / 100.0000 @ 10.0000",
     }));
     expect(
-      (screen.getByRole("button", { name: "保存单笔复盘" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "保存交易复盘" }) as HTMLButtonElement).disabled,
     ).toBe(false);
 
-    rerender(<ReviewCenter accessToken="next-access-token" />);
+    rerender(<ReviewCenter accessToken="next-access-token" workspace="trades" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchTrades).toHaveBeenCalledWith("next-access-token", {
@@ -292,7 +317,7 @@ describe("复盘中心", () => {
 
     await waitFor(() => {
       expect(
-        (screen.getByRole("button", { name: "保存单笔复盘" }) as HTMLButtonElement).disabled,
+        (screen.getByRole("button", { name: "保存交易复盘" }) as HTMLButtonElement).disabled,
       ).toBe(true);
     });
   });
@@ -300,7 +325,7 @@ describe("复盘中心", () => {
   it("切换组合后按当前组合加载和保存复盘", async () => {
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio, growthPortfolio]);
 
-    render(<ReviewCenter accessToken="access-token" />);
+    render(<ReviewCenter accessToken="access-token" workspace="journal" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchDailyReviews).toHaveBeenCalledWith("access-token", {
@@ -327,7 +352,7 @@ describe("复盘中心", () => {
     fireEvent.change(screen.getByLabelText("市场摘要"), {
       target: { value: "切换组合后复盘。" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "保存每日复盘" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存复盘记录" }));
 
     await waitFor(() => {
       expect(apiMocks.createDailyReview).toHaveBeenCalledWith(
@@ -340,15 +365,21 @@ describe("复盘中心", () => {
     });
   });
 
-  it("展示收益归因摘要并生成月报", async () => {
+  it("展示绩效分析摘要并生成周期总结", async () => {
     apiMocks.fetchPerformanceDaily.mockResolvedValue([performance]);
 
-    render(<ReviewCenter accessToken="access-token" />);
+    render(<ReviewCenter accessToken="access-token" workspace="performance" />);
 
-    expect(await screen.findByText("2.00%")).toBeTruthy();
+    expect((await screen.findAllByText("2.00%")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("1200.0000").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("heading", { name: "每日复盘记录" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "生成月报" }));
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "生成周期总结" }) as HTMLButtonElement).disabled,
+      ).toBe(false);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "生成周期总结" }));
 
     await waitFor(() => {
       expect(apiMocks.generateMonthlyReview).toHaveBeenCalledWith("access-token", {
@@ -357,6 +388,26 @@ describe("复盘中心", () => {
         month: 6,
       });
     });
-    expect(await screen.findByText("月报已生成")).toBeTruthy();
+    expect(await screen.findByText("周期总结已生成。")).toBeTruthy();
+  });
+
+  it("复盘总览展示 ReviewHub 摘要且不渲染编辑表单", async () => {
+    render(<ReviewCenter accessToken="access-token" workspace="overview" />);
+
+    expect(await screen.findByText("本期复盘总览")).toBeTruthy();
+    expect(screen.getByText("2.00%")).toBeTruthy();
+    expect(screen.getByText("2 项")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "保存复盘记录" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "交易复盘" })).toBeNull();
+  });
+
+  it("绩效分析工作区展示已生成周期总结", async () => {
+    apiMocks.fetchMonthlyReviews.mockResolvedValue([monthlyReview]);
+
+    render(<ReviewCenter accessToken="access-token" workspace="performance" />);
+
+    expect(await screen.findByText("周期总结")).toBeTruthy();
+    expect(screen.getByText("2026 年 6 月")).toBeTruthy();
+    expect(screen.getByText("交易日 1 天 / 错误 1 项")).toBeTruthy();
   });
 });
