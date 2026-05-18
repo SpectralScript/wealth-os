@@ -281,6 +281,209 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     assert daily_bars["worst_quality_severity"] == "warning"
     assert daily_bars["latest_job"]["status"] == "completed"
     assert daily_bars["latest_job"]["records_fetched"] == 2
+    assert payload["summary"]["data_dimension_count"] >= 1
+    market_category = next(
+        category for category in payload["dimensions"] if category["code"] == "stock_market"
+    )
+    price_volume = next(item for item in market_category["items"] if item["code"] == "price_volume")
+    assert price_volume["name"] == "价格成交量"
+    assert [source["code"] for source in price_volume["sources"]] == ["tushare"]
+    assert price_volume["sources"][0]["role"] == "primary"
+    assert price_volume["sources"][0]["configured"] is True
+    assert price_volume["latest_updated_at"].startswith("2026-05-17T09:01:00")
+    assert price_volume["update_trigger"] == "定时任务"
+    assert price_volume["update_frequency"] == "日频"
+    assert price_volume["schema_version"] == "v1"
+    assert {field["key"] for field in price_volume["schema_fields"]} >= {
+        "instrument_code",
+        "trade_date",
+        "close",
+        "volume",
+    }
+    assert price_volume["primary_key"] == ["instrument_code", "trade_date"]
+    tushare_mapping = next(
+        mapping
+        for mapping in price_volume["provider_mappings"]
+        if mapping["provider_code"] == "tushare"
+    )
+    assert tushare_mapping["provider_api"] == "daily"
+    assert tushare_mapping["field_map"]["ts_code"] == "instrument_code"
+
+
+def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-dimensions@example.com")
+        checked_at = datetime(2026, 5, 17, 9, 0, tzinfo=UTC)
+        with session_local() as db:
+            db.add_all(
+                [
+                    DataProviderRecord(
+                        code="tushare",
+                        name="TuShare Pro",
+                        provider_type="primary",
+                        config={"markets": ["CN_A"]},
+                        is_active=True,
+                    ),
+                    DataProviderHealth(
+                        provider_code="tushare",
+                        status="OK",
+                        checked_at=checked_at,
+                        last_success_at=checked_at,
+                        latency_ms=80,
+                        details={"quota_remaining": 800},
+                    ),
+                    DataSourceSelection(
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        provider_code="tushare",
+                        priority=1,
+                        is_enabled=True,
+                        purpose="primary",
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get("/api/v1/data/dimensions", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert {category["code"] for category in payload["categories"]} == {
+        "stock",
+        "stock_market",
+        "stock_fundamental",
+        "capital_behavior",
+        "index_industry",
+        "fund_etf",
+        "bond_rate",
+        "derivative_commodity",
+        "cross_market",
+        "macro",
+        "text_event",
+    }
+    dimension_codes = {
+        item["code"] for category in payload["categories"] for item in category["items"]
+    }
+    assert {
+        "security_master",
+        "trading_calendar",
+        "price_volume",
+        "adjustment",
+        "income_statement",
+        "balance_sheet",
+        "cash_flow_statement",
+        "financial_indicator",
+        "fund_nav",
+        "treasury_yield_curve",
+        "fx_rates",
+        "macro_indicator",
+        "announcements",
+        "index_member_weight",
+        "money_flow",
+        "margin_trading",
+        "hk_daily_bar",
+        "us_daily_bar",
+    }.issubset(dimension_codes)
+    assert len(dimension_codes) >= 50
+    market_category = next(
+        category for category in payload["categories"] if category["code"] == "stock_market"
+    )
+    price_volume = next(item for item in market_category["items"] if item["code"] == "price_volume")
+    assert price_volume["cadence"] == "日频"
+    assert price_volume["latest_updated_at"] is None
+    assert price_volume["update_trigger"] == "定时任务"
+    assert price_volume["update_frequency"] == "日频"
+    assert "datasets" not in price_volume
+    assert price_volume["schema_version"] == "v1"
+    assert price_volume["time_field"] == "trade_date"
+    assert price_volume["primary_key"] == ["instrument_code", "trade_date"]
+    assert {field["key"] for field in price_volume["schema_fields"]} >= {
+        "instrument_code",
+        "trade_date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "amount",
+    }
+    assert price_volume["provider_mappings"] == [
+        {
+            "provider_code": "tushare",
+            "provider_name": "TuShare Pro",
+            "provider_api": "daily",
+            "status": "available",
+            "field_map": {
+                "ts_code": "instrument_code",
+                "trade_date": "trade_date",
+                "open": "open",
+                "high": "high",
+                "low": "low",
+                "close": "close",
+                "vol": "volume",
+                "amount": "amount",
+            },
+            "notes": "当前默认数据源，字段经适配层转换为 WealthQuant 内部 schema。",
+        }
+    ]
+    assert price_volume["sources"][0]["code"] == "tushare"
+    assert price_volume["sources"][0]["name"] == "TuShare Pro"
+    assert price_volume["sources"][0]["role"] == "primary"
+    assert price_volume["sources"][0]["configured"] is True
+    assert price_volume["sources"][0]["health_status"] == "OK"
+    announcements = next(
+        item
+        for category in payload["categories"]
+        for item in category["items"]
+        if item["code"] == "announcements"
+    )
+    assert announcements["schema_fields"][0]["key"] == "announcement_id"
+    assert announcements["provider_mappings"][0]["provider_api"] == "anns"
+
+
+def test_dimension_source_selection_api_uses_tushare_mapping_for_now() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "dimension-source-selection@example.com")
+
+        response = client.put(
+            "/api/v1/data/dimensions/price_volume/source-selections",
+            headers=auth_headers(tokens),
+            json={"provider_codes": ["tushare"]},
+        )
+
+        with session_local() as db:
+            selections = list(
+                db.scalars(
+                    select(DataSourceSelection).where(
+                        DataSourceSelection.dataset.in_(
+                            ["cn_a_daily_bars", "hk_daily_bars", "us_daily_bars"]
+                        )
+                    )
+                )
+            )
+
+    assert response.status_code == 200
+    payload = response.json()
+    saved_pairs = {
+        (item["dataset"], item["provider_code"], item["purpose"]) for item in payload["items"]
+    }
+    assert ("cn_a_daily_bars", "tushare", "primary") in saved_pairs
+    assert ("hk_daily_bars", "tushare", "primary") in saved_pairs
+    assert all(selection.provider_code == "tushare" for selection in selections)
+
+
+def test_dimension_source_selection_rejects_provider_without_mapping() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "dimension-source-selection-reject@example.com")
+
+        response = client.put(
+            "/api/v1/data/dimensions/price_volume/source-selections",
+            headers=auth_headers(tokens),
+            json={"provider_codes": ["akshare"]},
+        )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "所选数据源不支持该数据维度。"
 
 
 def test_configure_provider_and_choose_multiple_sources_for_dataset() -> None:

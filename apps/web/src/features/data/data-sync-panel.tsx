@@ -125,7 +125,7 @@ export function DataSyncPanel({
       </DataSection>
 
       <DataSection
-        description="按数据集、市场、证券和日期区间发起一次即时同步任务。"
+        description="按同步数据、市场、证券和日期区间发起一次即时同步任务。"
         title="按需同步"
       >
         <form
@@ -133,12 +133,12 @@ export function DataSyncPanel({
           onSubmit={(event) => void onRunDataJob(event)}
         >
           <div className="flex flex-col gap-2">
-            <Label>数据集</Label>
+            <Label>同步数据</Label>
             <Select
               onValueChange={(value) => onManualSyncChange({ dataset: value })}
               value={manualSyncForm.dataset}
             >
-              <SelectTrigger aria-label="数据集">
+              <SelectTrigger aria-label="同步数据">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

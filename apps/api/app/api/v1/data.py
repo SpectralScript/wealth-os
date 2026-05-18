@@ -38,6 +38,13 @@ from app.schemas.datahub import (
     AshareBootstrapStatusRead,
     AshareBootstrapStepRead,
     DataDatasetCatalogItemRead,
+    DataDimensionCatalogRead,
+    DataDimensionCategoryRead,
+    DataDimensionItemRead,
+    DataDimensionProviderMappingRead,
+    DataDimensionSchemaFieldRead,
+    DataDimensionSourceRead,
+    DataDimensionSourceSelectionUpdate,
     DataJobRead,
     DataJobRunRequest,
     DataLineageEventRead,
@@ -178,6 +185,1518 @@ DATASET_CATALOG = [
 ]
 
 
+@dataclass(frozen=True)
+class DataDimensionCatalog:
+    code: str
+    name: str
+    description: str
+    importance: str
+    cadence: str
+    update_trigger: str
+    update_frequency: str
+    dataset_codes: tuple[str, ...]
+    schema_fields: tuple[DataDimensionSchemaFieldRead, ...]
+    provider_mappings: tuple[DataDimensionProviderMappingRead, ...]
+    primary_key: tuple[str, ...]
+    time_field: str | None = None
+    market: str | None = None
+    schema_version: str = "v1"
+
+
+@dataclass(frozen=True)
+class DataDimensionCategoryCatalog:
+    code: str
+    name: str
+    description: str
+    item_codes: tuple[str, ...]
+
+
+def schema_field(
+    key: str,
+    label: str,
+    data_type: str,
+    *,
+    nullable: bool = False,
+    description: str | None = None,
+) -> DataDimensionSchemaFieldRead:
+    return DataDimensionSchemaFieldRead(
+        key=key,
+        label=label,
+        data_type=data_type,
+        nullable=nullable,
+        description=description,
+    )
+
+
+def tushare_mapping(
+    provider_api: str,
+    field_map: dict[str, str],
+    *,
+    status: str = "available",
+) -> DataDimensionProviderMappingRead:
+    return DataDimensionProviderMappingRead(
+        provider_code="tushare",
+        provider_name="TuShare Pro",
+        provider_api=provider_api,
+        status=status,
+        field_map=field_map,
+        notes="当前默认数据源，字段经适配层转换为 WealthQuant 内部 schema。",
+    )
+
+
+IDENTITY_FIELD_MAP = {
+    "ts_code": "instrument_code",
+    "trade_date": "trade_date",
+    "ann_date": "announce_date",
+    "end_date": "period_end",
+}
+
+INSTRUMENT_SCHEMA = (
+    schema_field("instrument_code", "标的代码", "string"),
+    schema_field("symbol", "交易代码", "string", nullable=True),
+    schema_field("name", "名称", "string"),
+    schema_field("exchange", "交易所", "string", nullable=True),
+    schema_field("asset_type", "资产类型", "string"),
+    schema_field("list_date", "上市日期", "date", nullable=True),
+    schema_field("delist_date", "退市日期", "date", nullable=True),
+    schema_field("status", "状态", "string"),
+)
+
+BAR_SCHEMA = (
+    schema_field("instrument_code", "标的代码", "string"),
+    schema_field("trade_date", "交易日期", "date"),
+    schema_field("open", "开盘价", "decimal", nullable=True),
+    schema_field("high", "最高价", "decimal", nullable=True),
+    schema_field("low", "最低价", "decimal", nullable=True),
+    schema_field("close", "收盘价", "decimal", nullable=True),
+    schema_field("volume", "成交量", "decimal", nullable=True),
+    schema_field("amount", "成交额", "decimal", nullable=True),
+)
+
+PERIOD_REPORT_SCHEMA = (
+    schema_field("instrument_code", "标的代码", "string"),
+    schema_field("period_end", "报告期", "date"),
+    schema_field("announce_date", "公告日期", "date", nullable=True),
+    schema_field("report_type", "报告类型", "string", nullable=True),
+    schema_field("value_payload", "指标载荷", "json", nullable=True),
+)
+
+EVENT_SCHEMA = (
+    schema_field("event_id", "事件 ID", "string"),
+    schema_field("instrument_code", "标的代码", "string", nullable=True),
+    schema_field("event_date", "事件日期", "date", nullable=True),
+    schema_field("event_type", "事件类型", "string"),
+    schema_field("title", "标题", "string", nullable=True),
+    schema_field("value_payload", "事件载荷", "json", nullable=True),
+)
+
+MACRO_SCHEMA = (
+    schema_field("indicator_code", "指标代码", "string"),
+    schema_field("period", "统计期", "date"),
+    schema_field("region", "地区", "string"),
+    schema_field("value", "指标值", "decimal", nullable=True),
+    schema_field("unit", "单位", "string", nullable=True),
+)
+
+TEXT_SCHEMA = (
+    schema_field("document_id", "文档 ID", "string"),
+    schema_field("publish_time", "发布时间", "datetime", nullable=True),
+    schema_field("source", "来源", "string", nullable=True),
+    schema_field("title", "标题", "string"),
+    schema_field("content", "正文", "text", nullable=True),
+    schema_field("related_instruments", "相关标的", "string_list", nullable=True),
+)
+
+
+def field_map_for(fields: tuple[DataDimensionSchemaFieldRead, ...]) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for field in fields:
+        provider_key = next(
+            (key for key, value in IDENTITY_FIELD_MAP.items() if value == field.key),
+            field.key,
+        )
+        result[provider_key] = field.key
+    return result
+
+
+def dimension(
+    code: str,
+    name: str,
+    description: str,
+    *,
+    provider_api: str,
+    schema_fields: tuple[DataDimensionSchemaFieldRead, ...],
+    primary_key: tuple[str, ...],
+    time_field: str | None,
+    cadence: str,
+    update_trigger: str | None = None,
+    update_frequency: str | None = None,
+    importance: str = "重要",
+    dataset_codes: tuple[str, ...] | None = None,
+    market: str | None = "CN_A",
+    field_map: dict[str, str] | None = None,
+) -> DataDimensionCatalog:
+    return DataDimensionCatalog(
+        code=code,
+        name=name,
+        description=description,
+        importance=importance,
+        cadence=cadence,
+        update_trigger=update_trigger or default_update_trigger(cadence),
+        update_frequency=update_frequency or cadence,
+        dataset_codes=dataset_codes or (code,),
+        schema_fields=schema_fields,
+        provider_mappings=(
+            tushare_mapping(provider_api, field_map or field_map_for(schema_fields)),
+        ),
+        primary_key=primary_key,
+        time_field=time_field,
+        market=market,
+    )
+
+
+def default_update_trigger(cadence: str) -> str:
+    if "实时" in cadence or "分钟" in cadence:
+        return "实时/准实时拉取"
+    if "事件" in cadence:
+        return "事件触发"
+    return "定时任务"
+
+
+DATA_DIMENSION_CATALOG = [
+    dimension(
+        "security_master",
+        "证券主数据",
+        "统一标的代码、交易所、上市状态和资产类型，是研究、交易、复盘口径的基础。",
+        provider_api="stock_basic",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+        importance="核心",
+        dataset_codes=("cn_a_instruments",),
+    ),
+    dimension(
+        "company_profile",
+        "上市公司资料",
+        "公司地域、行业、主营和法人等基本资料。",
+        provider_api="stock_company",
+        schema_fields=INSTRUMENT_SCHEMA
+        + (schema_field("profile_payload", "公司资料", "json", nullable=True),),
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+    ),
+    dimension(
+        "management",
+        "公司管理层",
+        "董事、监事、高管任职和变动信息。",
+        provider_api="stk_managers",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "share_capital",
+        "股本结构",
+        "总股本、流通股本和股本变动记录。",
+        provider_api="daily_basic",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="日频/事件触发",
+    ),
+    dimension(
+        "trading_calendar",
+        "交易日历",
+        "交易日、休市日、前后交易日和市场开放约束。",
+        provider_api="trade_cal",
+        schema_fields=(
+            schema_field("exchange", "交易所", "string"),
+            schema_field("trade_date", "交易日期", "date"),
+            schema_field("is_open", "是否开市", "boolean"),
+            schema_field("previous_trade_date", "上一交易日", "date", nullable=True),
+            schema_field("next_trade_date", "下一交易日", "date", nullable=True),
+        ),
+        primary_key=("exchange", "trade_date"),
+        time_field="trade_date",
+        cadence="年度/按需更新",
+        importance="核心",
+        dataset_codes=("cn_a_trade_calendar",),
+    ),
+    dimension(
+        "st_status",
+        "ST 与风险警示",
+        "ST、退市风险警示及风险警示板状态。",
+        provider_api="namechange",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "suspension",
+        "停复牌",
+        "停牌、复牌日期和停牌原因。",
+        provider_api="suspend_d",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="日频",
+    ),
+    dimension(
+        "stock_connect_member",
+        "沪深港通标的",
+        "沪深股通和港股通可交易标的清单。",
+        provider_api="hs_const",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="日频",
+    ),
+    dimension(
+        "ipo_new_share",
+        "IPO 新股",
+        "新股发行、申购和上市基础信息。",
+        provider_api="new_share",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "stock_name_history",
+        "证券曾用名",
+        "证券简称历史变更记录。",
+        provider_api="namechange",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "price_volume",
+        "价格成交量",
+        "日线 OHLCV、成交额和跨市场历史行情，是中低频策略、交易检查和复盘的主时间轴。",
+        provider_api="daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        importance="核心",
+        dataset_codes=("cn_a_daily_bars", "hk_daily_bars", "us_daily_bars"),
+        field_map={
+            "ts_code": "instrument_code",
+            "trade_date": "trade_date",
+            "open": "open",
+            "high": "high",
+            "low": "low",
+            "close": "close",
+            "vol": "volume",
+            "amount": "amount",
+        },
+    ),
+    dimension(
+        "weekly_monthly_bar",
+        "周月行情",
+        "周线、月线和区间聚合行情。",
+        provider_api="weekly/monthly",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="周频/月频",
+    ),
+    dimension(
+        "intraday_bar",
+        "分钟行情",
+        "分钟级 OHLCV，用于交易检查和盘后复盘。",
+        provider_api="stk_mins",
+        schema_fields=BAR_SCHEMA + (schema_field("bar_time", "分钟时间", "datetime"),),
+        primary_key=("instrument_code", "bar_time"),
+        time_field="bar_time",
+        cadence="分钟级",
+    ),
+    dimension(
+        "adjustment",
+        "复权因子",
+        "复权因子和价格校正数据，用于收益率、回测和绩效归因口径一致。",
+        provider_api="adj_factor",
+        schema_fields=(
+            schema_field("instrument_code", "标的代码", "string"),
+            schema_field("trade_date", "交易日期", "date"),
+            schema_field("adjust_factor", "复权因子", "decimal"),
+        ),
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        importance="核心",
+        dataset_codes=("cn_a_adj_factors",),
+    ),
+    dimension(
+        "adjusted_bar",
+        "复权行情",
+        "前复权、后复权和不复权行情统一口径。",
+        provider_api="pro_bar",
+        schema_fields=BAR_SCHEMA + (schema_field("adjust_type", "复权类型", "string"),),
+        primary_key=("instrument_code", "trade_date", "adjust_type"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "daily_indicator",
+        "每日指标",
+        "换手率、市盈率、市净率、总市值和流通市值等日频指标。",
+        provider_api="daily_basic",
+        schema_fields=BAR_SCHEMA
+        + (
+            schema_field("turnover_rate", "换手率", "decimal", nullable=True),
+            schema_field("pe_ttm", "滚动市盈率", "decimal", nullable=True),
+            schema_field("pb", "市净率", "decimal", nullable=True),
+            schema_field("total_mv", "总市值", "decimal", nullable=True),
+        ),
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "limit_price",
+        "涨跌停价格",
+        "每日涨跌停价和涨跌停状态。",
+        provider_api="stk_limit",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "call_auction",
+        "集合竞价",
+        "开盘和收盘集合竞价成交信息。",
+        provider_api="stk_auction",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "top_list",
+        "龙虎榜",
+        "龙虎榜成交统计和机构席位交易明细。",
+        provider_api="top_list",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="日频",
+    ),
+    dimension(
+        "block_trade",
+        "大宗交易",
+        "大宗交易成交价、成交量、买卖方营业部。",
+        provider_api="block_trade",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="日频",
+    ),
+    dimension(
+        "income_statement",
+        "利润表",
+        "收入、成本、利润和每股收益等利润表字段。",
+        provider_api="income",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频/年频",
+        importance="核心",
+        dataset_codes=("cn_a_finance_basic",),
+    ),
+    dimension(
+        "balance_sheet",
+        "资产负债表",
+        "资产、负债、所有者权益和资本结构字段。",
+        provider_api="balancesheet",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频/年频",
+        importance="核心",
+    ),
+    dimension(
+        "cash_flow_statement",
+        "现金流量表",
+        "经营、投资、筹资现金流字段。",
+        provider_api="cashflow",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频/年频",
+        importance="核心",
+    ),
+    dimension(
+        "financial_indicator",
+        "财务指标",
+        "ROE、毛利率、资产负债率和成长性等指标。",
+        provider_api="fina_indicator",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频/年频",
+        importance="核心",
+    ),
+    dimension(
+        "forecast",
+        "业绩预告",
+        "业绩预告类型、变动范围和披露日期。",
+        provider_api="forecast",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "express_report",
+        "业绩快报",
+        "业绩快报摘要和主要财务指标。",
+        provider_api="express",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="事件触发",
+    ),
+    dimension(
+        "dividend",
+        "分红送转",
+        "分红、送股、转增和除权除息安排。",
+        provider_api="dividend",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "business_composition",
+        "主营构成",
+        "按产品、行业、地区拆分的主营业务收入和成本。",
+        provider_api="fina_mainbz",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频/年频",
+    ),
+    dimension(
+        "disclosure_schedule",
+        "披露日历",
+        "财报预约披露和实际披露日期。",
+        provider_api="disclosure_date",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "audit_opinion",
+        "审计意见",
+        "财报审计意见类型和审计机构。",
+        provider_api="fina_audit",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="年频",
+    ),
+    dimension(
+        "money_flow",
+        "个股资金流",
+        "主力、大单、中单、小单资金净流入。",
+        provider_api="moneyflow",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "money_flow_industry",
+        "行业资金流",
+        "行业和板块资金流向。",
+        provider_api="moneyflow_ind_ths",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "margin_trading",
+        "融资融券",
+        "融资余额、融券余额和交易明细。",
+        provider_api="margin/margin_detail",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "northbound_top10",
+        "陆股通成交",
+        "沪深股通十大成交和持股明细。",
+        provider_api="hsgt_top10",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "shareholder_count",
+        "股东人数",
+        "股东户数、户均持股和变化趋势。",
+        provider_api="stk_holdernumber",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="低频更新",
+    ),
+    dimension(
+        "top_shareholder",
+        "十大股东",
+        "十大股东和十大流通股东持仓。",
+        provider_api="top10_holders/top10_floatholders",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频",
+    ),
+    dimension(
+        "pledge",
+        "股权质押",
+        "股权质押统计和明细。",
+        provider_api="pledge_stat/pledge_detail",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "repurchase",
+        "股票回购",
+        "回购方案、进度和金额。",
+        provider_api="repurchase",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "restricted_unlock",
+        "限售解禁",
+        "限售股解禁日期、规模和类型。",
+        provider_api="share_float",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "holder_trade",
+        "股东增减持",
+        "重要股东增持、减持和计划。",
+        provider_api="stk_holdertrade",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+    ),
+    dimension(
+        "index_master",
+        "指数主数据",
+        "指数代码、名称、发布方和市场属性。",
+        provider_api="index_basic",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+    ),
+    dimension(
+        "index_daily_bar",
+        "指数行情",
+        "指数日线、周线、月线行情。",
+        provider_api="index_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "index_member_weight",
+        "指数成分权重",
+        "指数成分股和权重，用于基准、行业和组合归因。",
+        provider_api="index_weight",
+        schema_fields=(
+            schema_field("index_code", "指数代码", "string"),
+            schema_field("instrument_code", "成分代码", "string"),
+            schema_field("trade_date", "生效日期", "date"),
+            schema_field("weight", "权重", "decimal", nullable=True),
+        ),
+        primary_key=("index_code", "instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="月频/按需更新",
+    ),
+    dimension(
+        "index_daily_indicator",
+        "指数每日指标",
+        "大盘指数估值、成交和市场统计指标。",
+        provider_api="index_dailybasic",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "sw_industry_classification",
+        "申万行业分类",
+        "申万行业层级和行业代码。",
+        provider_api="index_classify",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+    ),
+    dimension(
+        "sw_industry_member",
+        "申万行业成分",
+        "申万行业成分股归属。",
+        provider_api="index_member",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="低频更新",
+    ),
+    dimension(
+        "sw_industry_daily_bar",
+        "申万行业行情",
+        "申万行业指数日线行情。",
+        provider_api="sw_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "citic_industry_member",
+        "中信行业成分",
+        "中信行业成分股归属。",
+        provider_api="ci_index_member",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="低频更新",
+    ),
+    dimension(
+        "market_daily_stat",
+        "市场交易统计",
+        "沪深市场每日成交、上涨下跌和估值统计。",
+        provider_api="daily_info",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+    ),
+    dimension(
+        "fund_master",
+        "基金主数据",
+        "基金代码、类型、管理人、托管人和成立日期。",
+        provider_api="fund_basic",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+        market="CN",
+    ),
+    dimension(
+        "fund_company",
+        "基金管理人",
+        "基金公司基本资料。",
+        provider_api="fund_company",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+        market="CN",
+    ),
+    dimension(
+        "fund_manager",
+        "基金经理",
+        "基金经理任职和履历。",
+        provider_api="fund_manager",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="低频更新",
+        market="CN",
+    ),
+    dimension(
+        "fund_nav",
+        "基金净值",
+        "基金单位净值、累计净值和复权净值。",
+        provider_api="fund_nav",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        dataset_codes=("cn_fund_nav",),
+        market="CN",
+    ),
+    dimension(
+        "fund_share",
+        "基金份额规模",
+        "基金份额和规模变动。",
+        provider_api="fund_share",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="低频更新",
+        market="CN",
+    ),
+    dimension(
+        "fund_dividend",
+        "基金分红",
+        "基金分红方案和权益登记。",
+        provider_api="fund_div",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+        market="CN",
+    ),
+    dimension(
+        "fund_portfolio",
+        "基金持仓",
+        "基金持仓股票、债券和资产配置。",
+        provider_api="fund_portfolio",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频",
+        market="CN",
+    ),
+    dimension(
+        "etf_daily_bar",
+        "ETF 日线",
+        "ETF 日线行情。",
+        provider_api="fund_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "etf_intraday_bar",
+        "ETF 分钟线",
+        "ETF 分钟行情。",
+        provider_api="fund_mins",
+        schema_fields=BAR_SCHEMA + (schema_field("bar_time", "分钟时间", "datetime"),),
+        primary_key=("instrument_code", "bar_time"),
+        time_field="bar_time",
+        cadence="分钟级",
+        market="CN",
+    ),
+    dimension(
+        "etf_share",
+        "ETF 份额",
+        "ETF 份额和规模。",
+        provider_api="fund_share",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "etf_tracking_index",
+        "ETF 跟踪指数",
+        "ETF 跟踪指数和业绩基准。",
+        provider_api="fund_basic",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="低频更新",
+        market="CN",
+    ),
+    dimension(
+        "convertible_bond_master",
+        "可转债主数据",
+        "可转债基础条款和发行信息。",
+        provider_api="cb_basic",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+        market="CN",
+    ),
+    dimension(
+        "convertible_bond_daily_bar",
+        "可转债行情",
+        "可转债日线行情。",
+        provider_api="cb_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "convertible_bond_conversion",
+        "转股信息",
+        "转股价变动、转股结果和赎回条款。",
+        provider_api="cb_price_chg/cb_share",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+        market="CN",
+    ),
+    dimension(
+        "convertible_bond_rating",
+        "可转债评级",
+        "可转债债项评级和评级机构。",
+        provider_api="cb_rating",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="事件触发",
+        market="CN",
+    ),
+    dimension(
+        "bond_repo_daily_bar",
+        "债券回购行情",
+        "债券回购日行情和报价。",
+        provider_api="repo_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "treasury_yield_curve",
+        "国债收益率曲线",
+        "国债收益率期限结构，是利率环境和估值折现的核心输入。",
+        provider_api="yc_cb",
+        schema_fields=(
+            schema_field("curve_code", "曲线代码", "string"),
+            schema_field("trade_date", "日期", "date"),
+            schema_field("tenor", "期限", "string"),
+            schema_field("yield_rate", "收益率", "decimal", nullable=True),
+        ),
+        primary_key=("curve_code", "trade_date", "tenor"),
+        time_field="trade_date",
+        cadence="日频",
+        dataset_codes=("cn_bond_rates",),
+        market="CN",
+    ),
+    dimension(
+        "shibor_rate",
+        "Shibor 利率",
+        "Shibor 利率和报价。",
+        provider_api="shibor",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "lpr_rate",
+        "LPR 利率",
+        "贷款市场报价利率。",
+        provider_api="lpr",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="月频",
+        market="CN",
+    ),
+    dimension(
+        "global_finance_event",
+        "全球财经事件",
+        "财经事件日历和影响等级。",
+        provider_api="eco_cal",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="日频",
+        market=None,
+    ),
+    dimension(
+        "futures_contract",
+        "期货合约",
+        "期货合约基础信息。",
+        provider_api="fut_basic",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+        market="CN",
+    ),
+    dimension(
+        "futures_daily_bar",
+        "期货行情",
+        "期货日线行情。",
+        provider_api="fut_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "futures_settlement",
+        "期货结算参数",
+        "结算价、保证金和涨跌停参数。",
+        provider_api="fut_settle",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "futures_position_rank",
+        "期货持仓排名",
+        "期货会员持仓排名。",
+        provider_api="fut_holding",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "futures_warehouse_receipt",
+        "期货仓单",
+        "仓单日报和库存变化。",
+        provider_api="fut_wsr",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "futures_index_bar",
+        "期货指数",
+        "南华等期货指数行情。",
+        provider_api="index_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "option_contract",
+        "期权合约",
+        "期权合约基础条款。",
+        provider_api="opt_basic",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+        market="CN",
+    ),
+    dimension(
+        "option_daily_bar",
+        "期权行情",
+        "期权日线行情。",
+        provider_api="opt_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "gold_spot_daily_bar",
+        "黄金现货",
+        "上海黄金现货日行情。",
+        provider_api="sge_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "hk_security_master",
+        "港股主数据",
+        "港股证券基础信息。",
+        provider_api="hk_basic",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+        market="HK",
+    ),
+    dimension(
+        "hk_daily_bar",
+        "港股行情",
+        "港股日线行情。",
+        provider_api="hk_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        dataset_codes=("hk_daily_bars",),
+        market="HK",
+    ),
+    dimension(
+        "hk_adjust_factor",
+        "港股复权因子",
+        "港股复权因子。",
+        provider_api="hk_adj_factor",
+        schema_fields=(
+            schema_field("instrument_code", "标的代码", "string"),
+            schema_field("trade_date", "交易日期", "date"),
+            schema_field("adjust_factor", "复权因子", "decimal"),
+        ),
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="HK",
+    ),
+    dimension(
+        "hk_income_statement",
+        "港股财务",
+        "港股财务三表和财务指标。",
+        provider_api="hk_income",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频/年频",
+        market="HK",
+    ),
+    dimension(
+        "us_security_master",
+        "美股主数据",
+        "美股证券基础信息。",
+        provider_api="us_basic",
+        schema_fields=INSTRUMENT_SCHEMA,
+        primary_key=("instrument_code",),
+        time_field=None,
+        cadence="低频更新",
+        market="US",
+    ),
+    dimension(
+        "us_daily_bar",
+        "美股行情",
+        "美股日线行情。",
+        provider_api="us_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        dataset_codes=("us_daily_bars",),
+        market="US",
+    ),
+    dimension(
+        "us_adjust_factor",
+        "美股复权因子",
+        "美股复权因子。",
+        provider_api="us_adj_factor",
+        schema_fields=(
+            schema_field("instrument_code", "标的代码", "string"),
+            schema_field("trade_date", "交易日期", "date"),
+            schema_field("adjust_factor", "复权因子", "decimal"),
+        ),
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        market="US",
+    ),
+    dimension(
+        "us_income_statement",
+        "美股财务",
+        "美股财务三表和财务指标。",
+        provider_api="us_income",
+        schema_fields=PERIOD_REPORT_SCHEMA,
+        primary_key=("instrument_code", "period_end"),
+        time_field="period_end",
+        cadence="季频/年频",
+        market="US",
+    ),
+    dimension(
+        "fx_rates",
+        "外汇行情",
+        "主要汇率和跨币种折算数据。",
+        provider_api="fx_daily",
+        schema_fields=BAR_SCHEMA,
+        primary_key=("instrument_code", "trade_date"),
+        time_field="trade_date",
+        cadence="日频",
+        dataset_codes=("global_fx_rates",),
+        market=None,
+    ),
+    dimension(
+        "macro_calendar",
+        "宏观日历",
+        "中国经济数据发布日程。",
+        provider_api="cn_gdp_forecast",
+        schema_fields=EVENT_SCHEMA,
+        primary_key=("event_id",),
+        time_field="event_date",
+        cadence="日频",
+        market="CN",
+    ),
+    dimension(
+        "cn_gdp",
+        "GDP",
+        "国内生产总值及分项。",
+        provider_api="cn_gdp",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="季频",
+        market="CN",
+    ),
+    dimension(
+        "cn_cpi",
+        "CPI",
+        "居民消费价格指数。",
+        provider_api="cn_cpi",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="月频",
+        market="CN",
+    ),
+    dimension(
+        "cn_ppi",
+        "PPI",
+        "工业生产者价格指数。",
+        provider_api="cn_ppi",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="月频",
+        market="CN",
+    ),
+    dimension(
+        "cn_pmi",
+        "PMI",
+        "采购经理指数。",
+        provider_api="cn_pmi",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="月频",
+        market="CN",
+    ),
+    dimension(
+        "cn_money_supply",
+        "货币供应",
+        "M0、M1、M2 等货币供应量。",
+        provider_api="cn_m",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="月频",
+        market="CN",
+    ),
+    dimension(
+        "cn_social_financing",
+        "社会融资",
+        "社会融资规模增量和结构。",
+        provider_api="sf_month",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="月频",
+        market="CN",
+    ),
+    dimension(
+        "us_treasury_rate",
+        "美国利率曲线",
+        "美国国债收益率和实际利率曲线。",
+        provider_api="us_tycr",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="日频",
+        dataset_codes=("global_macro",),
+        market="US",
+    ),
+    dimension(
+        "macro_indicator",
+        "宏观指标",
+        "跨市场宏观指标入口，统一承载国内和海外宏观序列。",
+        provider_api="cn_gdp/cn_cpi/cn_pmi",
+        schema_fields=MACRO_SCHEMA,
+        primary_key=("indicator_code", "period"),
+        time_field="period",
+        cadence="月频/季频",
+        dataset_codes=("global_macro",),
+        market=None,
+    ),
+    dimension(
+        "announcements",
+        "公告与披露",
+        "上市公司公告、定期报告和监管披露，用于事件识别、基本面更新和复盘解释。",
+        provider_api="anns",
+        schema_fields=(
+            schema_field("announcement_id", "公告 ID", "string"),
+            schema_field("instrument_code", "标的代码", "string", nullable=True),
+            schema_field("publish_time", "发布时间", "datetime", nullable=True),
+            schema_field("title", "标题", "string"),
+            schema_field("url", "原文链接", "string", nullable=True),
+            schema_field("content", "正文", "text", nullable=True),
+        ),
+        primary_key=("announcement_id",),
+        time_field="publish_time",
+        cadence="事件触发",
+        dataset_codes=("announcements",),
+        market=None,
+    ),
+    dimension(
+        "news_flash",
+        "新闻快讯",
+        "新闻短讯和市场快讯。",
+        provider_api="news",
+        schema_fields=TEXT_SCHEMA,
+        primary_key=("document_id",),
+        time_field="publish_time",
+        cadence="事件触发",
+        market=None,
+    ),
+    dimension(
+        "research_report",
+        "研究报告",
+        "券商研究报告和机构观点。",
+        provider_api="report_rc",
+        schema_fields=TEXT_SCHEMA,
+        primary_key=("document_id",),
+        time_field="publish_time",
+        cadence="事件触发",
+        market=None,
+    ),
+    dimension(
+        "policy_document",
+        "政策文件",
+        "政策库、监管文件和重要政策文本。",
+        provider_api="major_news",
+        schema_fields=TEXT_SCHEMA,
+        primary_key=("document_id",),
+        time_field="publish_time",
+        cadence="事件触发",
+        market=None,
+    ),
+    dimension(
+        "interactive_qa",
+        "投资者互动问答",
+        "上证 e 互动和深证易互动问答。",
+        provider_api="irm_qa_sh/irm_qa_sz",
+        schema_fields=TEXT_SCHEMA,
+        primary_key=("document_id",),
+        time_field="publish_time",
+        cadence="事件触发",
+        market=None,
+    ),
+    dimension(
+        "central_bank_report",
+        "央行报告",
+        "央行货币政策执行报告等长文本。",
+        provider_api="major_news",
+        schema_fields=TEXT_SCHEMA,
+        primary_key=("document_id",),
+        time_field="publish_time",
+        cadence="低频更新",
+        market=None,
+    ),
+]
+
+DATA_DIMENSION_BY_CODE = {dimension.code: dimension for dimension in DATA_DIMENSION_CATALOG}
+
+DATA_DIMENSION_CATEGORY_CATALOG = [
+    DataDimensionCategoryCatalog(
+        code="stock",
+        name="股票基础",
+        description="定义股票标的、上市主体、交易资格和公司基础状态的数据。",
+        item_codes=(
+            "security_master",
+            "company_profile",
+            "management",
+            "share_capital",
+            "trading_calendar",
+            "st_status",
+            "suspension",
+            "stock_connect_member",
+            "ipo_new_share",
+            "stock_name_history",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="stock_market",
+        name="股票行情",
+        description="用于研究、交易检查和复盘的价格、成交、复权、估值和交易行为数据。",
+        item_codes=(
+            "price_volume",
+            "weekly_monthly_bar",
+            "intraday_bar",
+            "adjustment",
+            "adjusted_bar",
+            "daily_indicator",
+            "limit_price",
+            "call_auction",
+            "top_list",
+            "block_trade",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="stock_fundamental",
+        name="股票基本面",
+        description="解释公司质量、盈利能力、资产负债、现金流和披露节奏的低频数据。",
+        item_codes=(
+            "income_statement",
+            "balance_sheet",
+            "cash_flow_statement",
+            "financial_indicator",
+            "forecast",
+            "express_report",
+            "dividend",
+            "business_composition",
+            "disclosure_schedule",
+            "audit_opinion",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="capital_behavior",
+        name="资金与行为",
+        description="反映资金流、融资融券、股东结构和重要交易行为的数据。",
+        item_codes=(
+            "money_flow",
+            "money_flow_industry",
+            "margin_trading",
+            "northbound_top10",
+            "shareholder_count",
+            "top_shareholder",
+            "pledge",
+            "repurchase",
+            "restricted_unlock",
+            "holder_trade",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="index_industry",
+        name="指数与行业",
+        description="用于构建基准、行业暴露、风格归因和市场统计的数据。",
+        item_codes=(
+            "index_master",
+            "index_daily_bar",
+            "index_member_weight",
+            "index_daily_indicator",
+            "sw_industry_classification",
+            "sw_industry_member",
+            "sw_industry_daily_bar",
+            "citic_industry_member",
+            "market_daily_stat",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="fund_etf",
+        name="基金与 ETF",
+        description="用于基金配置、ETF 替代资产、基金持仓和净值复盘的数据。",
+        item_codes=(
+            "fund_master",
+            "fund_company",
+            "fund_manager",
+            "fund_nav",
+            "fund_share",
+            "fund_dividend",
+            "fund_portfolio",
+            "etf_daily_bar",
+            "etf_intraday_bar",
+            "etf_share",
+            "etf_tracking_index",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="bond_rate",
+        name="债券与利率",
+        description="用于利率环境、折现估值、可转债研究和债券资产配置的数据。",
+        item_codes=(
+            "convertible_bond_master",
+            "convertible_bond_daily_bar",
+            "convertible_bond_conversion",
+            "convertible_bond_rating",
+            "bond_repo_daily_bar",
+            "treasury_yield_curve",
+            "shibor_rate",
+            "lpr_rate",
+            "global_finance_event",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="derivative_commodity",
+        name="衍生品与商品",
+        description="用于期货、期权和商品现货观察的数据。",
+        item_codes=(
+            "futures_contract",
+            "futures_daily_bar",
+            "futures_settlement",
+            "futures_position_rank",
+            "futures_warehouse_receipt",
+            "futures_index_bar",
+            "option_contract",
+            "option_daily_bar",
+            "gold_spot_daily_bar",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="cross_market",
+        name="跨市场",
+        description="覆盖港股、美股和外汇的跨市场研究、估值和折算数据。",
+        item_codes=(
+            "hk_security_master",
+            "hk_daily_bar",
+            "hk_adjust_factor",
+            "hk_income_statement",
+            "us_security_master",
+            "us_daily_bar",
+            "us_adjust_factor",
+            "us_income_statement",
+            "fx_rates",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="macro",
+        name="宏观",
+        description="用于仓位约束、市场环境解释和跨资产研究的国内外宏观序列。",
+        item_codes=(
+            "macro_calendar",
+            "cn_gdp",
+            "cn_cpi",
+            "cn_ppi",
+            "cn_pmi",
+            "cn_money_supply",
+            "cn_social_financing",
+            "us_treasury_rate",
+            "macro_indicator",
+        ),
+    ),
+    DataDimensionCategoryCatalog(
+        code="text_event",
+        name="资讯与文本",
+        description="用于事件识别、复盘解释、NLP 和基本面跟踪的文本数据。",
+        item_codes=(
+            "announcements",
+            "news_flash",
+            "research_report",
+            "policy_document",
+            "interactive_qa",
+            "central_bank_report",
+        ),
+    ),
+]
+
+
 def config_field(
     key: str,
     label: str,
@@ -208,8 +1727,7 @@ PROVIDER_CATALOG = [
         homepage="https://tushare.pro",
         auth_type="token",
         description=(
-            "国内量化常用数据平台，通过 tushare Python SDK 接入 A 股、基金、"
-            "债券和宏观数据。"
+            "国内量化常用数据平台，通过 tushare Python SDK 接入 A 股、基金、债券和宏观数据。"
         ),
         supported_datasets=[
             "cn_a_instruments",
@@ -351,7 +1869,9 @@ PROVIDER_CATALOG = [
                 secret=True,
                 default="ALPHA_VANTAGE_API_KEY",
             ),
-            config_field("base_url", "接口地址", "url", default="https://www.alphavantage.co/query"),
+            config_field(
+                "base_url", "接口地址", "url", default="https://www.alphavantage.co/query"
+            ),
             config_field("rate_limit_per_minute", "每分钟请求上限", "number", default=5),
         ],
     ),
@@ -584,7 +2104,7 @@ def build_selection_read(
     "/provider-catalog",
     response_model=DataProviderCatalogRead,
     summary="查看可配置数据源目录",
-    description="返回系统内置的数据源候选、配置字段和数据集目录。",
+    description="返回系统内置的数据源候选、配置字段和内部同步数据目录。",
 )
 def get_provider_catalog(current_user: CurrentUser) -> DataProviderCatalogRead:
     return DataProviderCatalogRead(providers=PROVIDER_CATALOG, datasets=DATASET_CATALOG)
@@ -594,14 +2114,172 @@ def get_provider_catalog(current_user: CurrentUser) -> DataProviderCatalogRead:
     "/overview",
     response_model=DataOverviewRead,
     summary="查看 DataHub 控制面概览",
-    description="按数据集聚合数据源选择、最近任务、质量问题和当前状态。",
+    description="按两级数据维度聚合数据源选择、最近任务、质量问题和当前状态。",
 )
 def get_data_overview(current_user: CurrentUser, db: DbSession) -> DataOverviewRead:
+    providers, provider_by_code, health_by_provider, selections, jobs, open_issues = (
+        load_datahub_overview_inputs(db)
+    )
+    del providers
+    datasets = [
+        build_overview_dataset(
+            dataset,
+            provider_by_code=provider_by_code,
+            health_by_provider=health_by_provider,
+            selections=selections,
+            jobs=jobs,
+            open_issues=open_issues,
+        )
+        for dataset in DATASET_CATALOG
+    ]
+    dimensions = build_dimension_catalog(
+        datasets,
+        provider_by_code=provider_by_code,
+        health_by_provider=health_by_provider,
+        selections=selections,
+        jobs=jobs,
+    ).categories
+    summary = DataOverviewSummaryRead(
+        dataset_count=len(datasets),
+        data_dimension_count=sum(len(category.items) for category in dimensions),
+        data_source_count=len(
+            {
+                source.code
+                for category in dimensions
+                for item in category.items
+                for source in item.sources
+            }
+        ),
+        ready_dataset_count=sum(1 for dataset in datasets if dataset.status == "ready"),
+        degraded_dataset_count=sum(1 for dataset in datasets if dataset.status == "degraded"),
+        failed_dataset_count=sum(1 for dataset in datasets if dataset.status == "failed"),
+        open_quality_issue_count=len(open_issues),
+        running_job_count=sum(1 for job in jobs if job.status == "running"),
+    )
+    return DataOverviewRead(summary=summary, datasets=datasets, dimensions=dimensions)
+
+
+@router.get(
+    "/dimensions",
+    response_model=DataDimensionCatalogRead,
+    summary="查看内部数据维度目录",
+    description="返回中低频量化可能用到的两级数据维度和可选数据源状态。",
+)
+def get_data_dimensions(current_user: CurrentUser, db: DbSession) -> DataDimensionCatalogRead:
+    providers, provider_by_code, health_by_provider, selections, jobs, open_issues = (
+        load_datahub_overview_inputs(db)
+    )
+    del providers
+    datasets = [
+        build_overview_dataset(
+            dataset,
+            provider_by_code=provider_by_code,
+            health_by_provider=health_by_provider,
+            selections=selections,
+            jobs=jobs,
+            open_issues=open_issues,
+        )
+        for dataset in DATASET_CATALOG
+    ]
+    return build_dimension_catalog(
+        datasets,
+        provider_by_code=provider_by_code,
+        health_by_provider=health_by_provider,
+        selections=selections,
+        jobs=jobs,
+    )
+
+
+@router.put(
+    "/dimensions/{dimension_code}/source-selections",
+    response_model=DataSourceSelectionBulkRead,
+    summary="保存数据维度的数据源选择",
+    description="按二级数据维度保存数据源优先级，内部映射到该维度需要的同步数据。",
+)
+def put_dimension_source_selections(
+    dimension_code: str,
+    payload: DataDimensionSourceSelectionUpdate,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> DataSourceSelectionBulkRead:
+    dimension = DATA_DIMENSION_BY_CODE.get(dimension_code)
+    if dimension is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据维度。")
+
+    supported_provider_codes = {mapping.provider_code for mapping in dimension.provider_mappings}
+    saved: list[DataSourceSelection] = []
+    for dataset_code in dimension.dataset_codes:
+        catalog_dataset = DATASET_CATALOG_BY_CODE.get(dataset_code)
+        market = catalog_dataset.market if catalog_dataset is not None else dimension.market
+
+        existing_selections = list(
+            db.scalars(
+                select(DataSourceSelection).where(
+                    DataSourceSelection.dataset == dataset_code,
+                    DataSourceSelection.market == market,
+                )
+            )
+        )
+        for selection in existing_selections:
+            if selection.provider_code not in payload.provider_codes:
+                selection.is_enabled = False
+
+        priority = 1
+        for provider_code in payload.provider_codes:
+            if provider_code not in supported_provider_codes:
+                continue
+            ensure_provider_record_from_catalog(db, provider_code)
+            selection = next(
+                (item for item in existing_selections if item.provider_code == provider_code),
+                None,
+            )
+            if selection is None:
+                selection = DataSourceSelection(
+                    dataset=dataset_code,
+                    market=market,
+                    provider_code=provider_code,
+                )
+                db.add(selection)
+                existing_selections.append(selection)
+            selection.priority = priority
+            selection.is_enabled = True
+            selection.purpose = "primary" if priority == 1 else "fallback"
+            selection.config = selection.config or {}
+            saved.append(selection)
+            priority += 1
+
+    if not saved:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="所选数据源不支持该数据维度。",
+        )
+
+    db.commit()
+    for selection in saved:
+        db.refresh(selection)
+
+    provider_by_code = {
+        provider.code: provider for provider in db.scalars(select(DataProviderRecord)).all()
+    }
+    return DataSourceSelectionBulkRead(
+        items=[build_selection_read(selection, provider_by_code) for selection in saved]
+    )
+
+
+def load_datahub_overview_inputs(
+    db: Session,
+) -> tuple[
+    list[DataProviderRecord],
+    dict[str, DataProviderRecord],
+    dict[str, DataProviderHealth],
+    list[DataSourceSelection],
+    list[DataJob],
+    list[DataQualityIssue],
+]:
     providers = list(db.scalars(select(DataProviderRecord)).all())
     provider_by_code = {provider.code: provider for provider in providers}
     health_by_provider = {
-        health.provider_code: health
-        for health in db.scalars(select(DataProviderHealth)).all()
+        health.provider_code: health for health in db.scalars(select(DataProviderHealth)).all()
     }
     selections = list(
         db.scalars(
@@ -620,27 +2298,7 @@ def get_data_overview(current_user: CurrentUser, db: DbSession) -> DataOverviewR
             .order_by(DataQualityIssue.created_at.desc())
         )
     )
-
-    datasets = [
-        build_overview_dataset(
-            dataset,
-            provider_by_code=provider_by_code,
-            health_by_provider=health_by_provider,
-            selections=selections,
-            jobs=jobs,
-            open_issues=open_issues,
-        )
-        for dataset in DATASET_CATALOG
-    ]
-    summary = DataOverviewSummaryRead(
-        dataset_count=len(datasets),
-        ready_dataset_count=sum(1 for dataset in datasets if dataset.status == "ready"),
-        degraded_dataset_count=sum(1 for dataset in datasets if dataset.status == "degraded"),
-        failed_dataset_count=sum(1 for dataset in datasets if dataset.status == "failed"),
-        open_quality_issue_count=len(open_issues),
-        running_job_count=sum(1 for job in jobs if job.status == "running"),
-    )
-    return DataOverviewRead(summary=summary, datasets=datasets)
+    return providers, provider_by_code, health_by_provider, selections, jobs, open_issues
 
 
 def build_overview_dataset(
@@ -710,6 +2368,154 @@ def build_overview_dataset(
     )
 
 
+def build_dimension_catalog(
+    datasets: list[DataOverviewDatasetRead],
+    *,
+    provider_by_code: dict[str, DataProviderRecord],
+    health_by_provider: dict[str, DataProviderHealth],
+    selections: list[DataSourceSelection],
+    jobs: list[DataJob],
+) -> DataDimensionCatalogRead:
+    del datasets
+    categories = []
+    for category in DATA_DIMENSION_CATEGORY_CATALOG:
+        items = [
+            build_dimension_item(
+                dimension,
+                provider_by_code=provider_by_code,
+                health_by_provider=health_by_provider,
+                selections=selections,
+                jobs=jobs,
+            )
+            for item_code in category.item_codes
+            if (dimension := DATA_DIMENSION_BY_CODE.get(item_code)) is not None
+        ]
+        categories.append(
+            DataDimensionCategoryRead(
+                code=category.code,
+                name=category.name,
+                description=category.description,
+                items=items,
+            )
+        )
+    return DataDimensionCatalogRead(categories=categories)
+
+
+def build_dimension_item(
+    dimension: DataDimensionCatalog,
+    *,
+    provider_by_code: dict[str, DataProviderRecord],
+    health_by_provider: dict[str, DataProviderHealth],
+    selections: list[DataSourceSelection],
+    jobs: list[DataJob],
+) -> DataDimensionItemRead:
+    return DataDimensionItemRead(
+        code=dimension.code,
+        name=dimension.name,
+        description=dimension.description,
+        importance=dimension.importance,
+        cadence=dimension.cadence,
+        latest_updated_at=latest_dimension_update_at(dimension, jobs),
+        update_trigger=dimension.update_trigger,
+        update_frequency=dimension.update_frequency,
+        schema_version=dimension.schema_version,
+        primary_key=list(dimension.primary_key),
+        time_field=dimension.time_field,
+        schema_fields=list(dimension.schema_fields),
+        provider_mappings=list(dimension.provider_mappings),
+        sources=build_dimension_sources(
+            dimension,
+            provider_by_code=provider_by_code,
+            health_by_provider=health_by_provider,
+            selections=selections,
+        ),
+    )
+
+
+def latest_dimension_update_at(
+    dimension: DataDimensionCatalog,
+    jobs: list[DataJob],
+) -> datetime | None:
+    dataset_codes = set(dimension.dataset_codes)
+    completed_times = [
+        job.finished_at
+        for job in jobs
+        if job.dataset in dataset_codes
+        and job.status == "completed"
+        and job.finished_at is not None
+    ]
+    return max(completed_times) if completed_times else None
+
+
+def build_dimension_sources(
+    dimension: DataDimensionCatalog,
+    *,
+    provider_by_code: dict[str, DataProviderRecord],
+    health_by_provider: dict[str, DataProviderHealth],
+    selections: list[DataSourceSelection],
+) -> list[DataDimensionSourceRead]:
+    dataset_codes = set(dimension.dataset_codes)
+    supported_provider_codes = {mapping.provider_code for mapping in dimension.provider_mappings}
+    dataset_selections = [
+        selection
+        for selection in selections
+        if selection.dataset in dataset_codes
+        and selection.is_enabled
+        and selection.provider_code in supported_provider_codes
+    ]
+    dataset_selections.sort(key=lambda selection: (selection.priority, selection.provider_code))
+    sources: list[DataDimensionSourceRead] = []
+    seen_codes: set[str] = set()
+    for index, selection in enumerate(dataset_selections):
+        if selection.provider_code in seen_codes:
+            continue
+        role = selection.purpose or ("primary" if index == 0 else "fallback")
+        sources.append(
+            build_dimension_source(
+                selection.provider_code,
+                role=role,
+                configured=True,
+                provider_by_code=provider_by_code,
+                health_by_provider=health_by_provider,
+            )
+        )
+        seen_codes.add(selection.provider_code)
+
+    for mapping in dimension.provider_mappings:
+        provider_code = mapping.provider_code
+        if provider_code in seen_codes:
+            continue
+        sources.append(
+            build_dimension_source(
+                provider_code,
+                role="recommended",
+                configured=False,
+                provider_by_code=provider_by_code,
+                health_by_provider=health_by_provider,
+            )
+        )
+        seen_codes.add(provider_code)
+    return sources
+
+
+def build_dimension_source(
+    provider_code: str,
+    *,
+    role: str,
+    configured: bool,
+    provider_by_code: dict[str, DataProviderRecord],
+    health_by_provider: dict[str, DataProviderHealth],
+) -> DataDimensionSourceRead:
+    health = health_by_provider.get(provider_code)
+    return DataDimensionSourceRead(
+        code=provider_code,
+        name=provider_name(provider_by_code, provider_code) or provider_code,
+        role=role,
+        configured=configured,
+        health_status=health.status if health else None,
+    )
+
+
 def provider_name(
     provider_by_code: dict[str, DataProviderRecord],
     provider_code: str | None,
@@ -756,7 +2562,7 @@ def resolve_dataset_status(
             "degraded",
             primary_health.failure_reason or primary_health.message or "数据源需要关注。",
         )
-    return "ready", "数据集已就绪。"
+    return "ready", "同步数据已就绪。"
 
 
 def worst_quality_severity(issues: list[DataQualityIssue]) -> str | None:
@@ -795,8 +2601,7 @@ def list_data_providers(
         statement = statement.where(DataProviderRecord.is_active.is_(enabled))
     providers = list(db.scalars(statement))
     health_by_provider = {
-        health.provider_code: health
-        for health in db.scalars(select(DataProviderHealth)).all()
+        health.provider_code: health for health in db.scalars(select(DataProviderHealth)).all()
     }
     return [
         DataProviderWithHealthRead(
@@ -874,7 +2679,7 @@ def post_provider_health_check(
     "/source-selections",
     response_model=list[DataSourceSelectionRead],
     summary="列出数据源选择",
-    description="按数据集和市场返回已选择的数据源优先级，可同时启用多个来源。",
+    description="按内部同步数据和市场返回已选择的数据源优先级，可同时启用多个来源。",
 )
 def list_source_selections(
     current_user: CurrentUser,
@@ -895,8 +2700,7 @@ def list_source_selections(
 
     selections = list(db.scalars(statement))
     provider_by_code = {
-        provider.code: provider
-        for provider in db.scalars(select(DataProviderRecord)).all()
+        provider.code: provider for provider in db.scalars(select(DataProviderRecord)).all()
     }
     return [build_selection_read(selection, provider_by_code) for selection in selections]
 
@@ -905,7 +2709,7 @@ def list_source_selections(
     "/source-selections",
     response_model=DataSourceSelectionBulkRead,
     summary="保存数据源选择",
-    description="为一个或多个数据集保存数据源优先级。允许同一数据集启用多个来源用于主备或交叉校验。",
+    description="为一个或多个内部同步数据保存数据源优先级。允许同一同步数据启用多个来源用于主备或交叉校验。",
 )
 def put_source_selections(
     payload: DataSourceSelectionBulkUpdate,
@@ -941,8 +2745,7 @@ def put_source_selections(
         db.refresh(selection)
 
     provider_by_code = {
-        provider.code: provider
-        for provider in db.scalars(select(DataProviderRecord)).all()
+        provider.code: provider for provider in db.scalars(select(DataProviderRecord)).all()
     }
     return DataSourceSelectionBulkRead(
         items=[build_selection_read(selection, provider_by_code) for selection in saved]
@@ -953,7 +2756,7 @@ def put_source_selections(
     "/jobs",
     response_model=list[DataJobRead],
     summary="列出数据任务",
-    description="返回 DataHub 任务，可按状态、数据集和数据源筛选。",
+    description="返回 DataHub 任务，可按状态、同步数据和数据源筛选。",
 )
 def list_data_jobs(
     current_user: CurrentUser,
@@ -1407,7 +3210,7 @@ def load_executed_job(db: Session, job_id: str) -> DataJobRead:
     "/quality/issues",
     response_model=list[DataQualityIssueRead],
     summary="列出数据质量问题",
-    description="返回 DataHub 质量问题，可按状态、严重级别、数据集和证券筛选。",
+    description="返回 DataHub 质量问题，可按状态、严重级别、同步数据和证券筛选。",
 )
 def list_quality_issues(
     current_user: CurrentUser,
@@ -1456,7 +3259,7 @@ def resolve_quality_issue(
     "/lineage",
     response_model=list[DataLineageEventRead],
     summary="列出数据血缘事件",
-    description="返回 DataHub 数据血缘记录，可按数据集、数据源和目标表筛选。",
+    description="返回 DataHub 数据血缘记录，可按同步数据、数据源和目标表筛选。",
 )
 def list_lineage_events(
     current_user: CurrentUser,

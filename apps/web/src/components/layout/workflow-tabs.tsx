@@ -16,7 +16,7 @@ import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 export type WorkflowTabItem = {
   value: string;
   label: string;
-  description: string;
+  description?: string;
   content: React.ReactNode;
 };
 

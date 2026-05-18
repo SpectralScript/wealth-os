@@ -1,5 +1,6 @@
 import type { StatusTone } from "@/components/ui/status-pill";
 import type {
+  DataDimensionCategoryRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
   DataSourceSelectionRead,
@@ -152,6 +153,27 @@ export function selectedCodesForDataset(
   return dataset?.recommended_providers.slice(0, 1) ?? [];
 }
 
+export function selectedCodesForDimension(
+  dimensions: DataDimensionCategoryRead[],
+  dimensionCode: string,
+) {
+  const dimension = dimensions
+    .flatMap((category) => category.items)
+    .find((item) => item.code === dimensionCode);
+  if (!dimension) {
+    return [];
+  }
+
+  const configuredCodes = dimension.sources
+    .filter((source) => source.configured)
+    .map((source) => source.code);
+  if (configuredCodes.length > 0) {
+    return configuredCodes;
+  }
+
+  return dimension.sources.slice(0, 1).map((source) => source.code);
+}
+
 export function jobStatusText(status: string) {
   const labels: Record<string, string> = {
     blocked: "已阻断",
@@ -197,7 +219,7 @@ export function jobTypeText(jobType: string) {
     fetch_daily_bars: "日 K 同步",
     manual_sync: "按需同步",
     scheduled_sync: "定时同步",
-    sync_dataset: "数据集同步",
+    sync_dataset: "数据同步",
   };
   return labels[jobType] ?? jobType;
 }

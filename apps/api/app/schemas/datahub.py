@@ -69,6 +69,8 @@ class DataProviderCatalogRead(BaseModel):
 
 class DataOverviewSummaryRead(BaseModel):
     dataset_count: int
+    data_dimension_count: int = 0
+    data_source_count: int = 0
     ready_dataset_count: int
     degraded_dataset_count: int
     failed_dataset_count: int
@@ -95,9 +97,63 @@ class DataOverviewDatasetRead(BaseModel):
     quality_issue_types: list[str]
 
 
+class DataDimensionSourceRead(BaseModel):
+    code: str
+    name: str
+    role: str
+    configured: bool
+    health_status: str | None = None
+
+
+class DataDimensionSchemaFieldRead(BaseModel):
+    key: str
+    label: str
+    data_type: str
+    nullable: bool = False
+    description: str | None = None
+
+
+class DataDimensionProviderMappingRead(BaseModel):
+    provider_code: str
+    provider_name: str
+    provider_api: str
+    status: str
+    field_map: dict[str, str]
+    notes: str | None = None
+
+
+class DataDimensionItemRead(BaseModel):
+    code: str
+    name: str
+    description: str
+    importance: str
+    cadence: str
+    latest_updated_at: datetime | None = None
+    update_trigger: str
+    update_frequency: str
+    schema_version: str
+    primary_key: list[str]
+    time_field: str | None
+    schema_fields: list[DataDimensionSchemaFieldRead]
+    provider_mappings: list[DataDimensionProviderMappingRead]
+    sources: list[DataDimensionSourceRead]
+
+
+class DataDimensionCategoryRead(BaseModel):
+    code: str
+    name: str
+    description: str
+    items: list[DataDimensionItemRead]
+
+
+class DataDimensionCatalogRead(BaseModel):
+    categories: list[DataDimensionCategoryRead]
+
+
 class DataOverviewRead(BaseModel):
     summary: DataOverviewSummaryRead
     datasets: list[DataOverviewDatasetRead]
+    dimensions: list[DataDimensionCategoryRead] = Field(default_factory=list)
 
 
 class DataProviderConfigUpdate(BaseModel):
@@ -138,6 +194,10 @@ class DataSourceSelectionBulkUpdate(BaseModel):
 
 class DataSourceSelectionBulkRead(BaseModel):
     items: list[DataSourceSelectionRead]
+
+
+class DataDimensionSourceSelectionUpdate(BaseModel):
+    provider_codes: list[str] = Field(min_length=1)
 
 
 class DataJobRunRequest(BaseModel):

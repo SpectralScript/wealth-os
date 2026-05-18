@@ -60,6 +60,8 @@ export type DataProviderCatalogRead = {
 
 export type DataOverviewSummaryRead = {
   dataset_count: number;
+  data_dimension_count: number;
+  data_source_count: number;
   ready_dataset_count: number;
   degraded_dataset_count: number;
   failed_dataset_count: number;
@@ -86,9 +88,63 @@ export type DataOverviewDatasetRead = {
   quality_issue_types: string[];
 };
 
+export type DataDimensionSourceRead = {
+  code: string;
+  name: string;
+  role: string;
+  configured: boolean;
+  health_status: string | null;
+};
+
+export type DataDimensionSchemaFieldRead = {
+  key: string;
+  label: string;
+  data_type: string;
+  nullable: boolean;
+  description: string | null;
+};
+
+export type DataDimensionProviderMappingRead = {
+  provider_code: string;
+  provider_name: string;
+  provider_api: string;
+  status: string;
+  field_map: Record<string, string>;
+  notes: string | null;
+};
+
+export type DataDimensionItemRead = {
+  code: string;
+  name: string;
+  description: string;
+  importance: string;
+  cadence: string;
+  latest_updated_at: string | null;
+  update_trigger: string;
+  update_frequency: string;
+  schema_version: string;
+  primary_key: string[];
+  time_field: string | null;
+  schema_fields: DataDimensionSchemaFieldRead[];
+  provider_mappings: DataDimensionProviderMappingRead[];
+  sources: DataDimensionSourceRead[];
+};
+
+export type DataDimensionCategoryRead = {
+  code: string;
+  name: string;
+  description: string;
+  items: DataDimensionItemRead[];
+};
+
+export type DataDimensionCatalogRead = {
+  categories: DataDimensionCategoryRead[];
+};
+
 export type DataOverviewRead = {
   summary: DataOverviewSummaryRead;
   datasets: DataOverviewDatasetRead[];
+  dimensions: DataDimensionCategoryRead[];
 };
 
 export type DataProviderConfigUpdate = {
@@ -129,6 +185,10 @@ export type DataSourceSelectionBulkUpdate = {
 
 export type DataSourceSelectionBulkRead = {
   items: DataSourceSelectionRead[];
+};
+
+export type DataDimensionSourceSelectionUpdate = {
+  provider_codes: string[];
 };
 
 export type DataJobRead = {

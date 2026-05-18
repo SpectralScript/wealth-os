@@ -1,15 +1,22 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { StatusPill } from "@/components/ui/status-pill";
-import type { DataOverviewRead } from "@/types/datahub";
+import { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
-import { formatDateTime, jobStatusText, toneForDatasetStatus } from "./data-format";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { StatusPill } from "@/components/ui/status-pill";
+import type {
+  DataDimensionCategoryRead,
+  DataDimensionItemRead,
+  DataDimensionSchemaFieldRead,
+  DataOverviewRead,
+} from "@/types/datahub";
+
 import { DataSection } from "./data-workspace-frame";
 
 type DataOverviewPanelProps = {
@@ -17,84 +24,218 @@ type DataOverviewPanelProps = {
 };
 
 export function DataOverviewPanel({ overview }: DataOverviewPanelProps) {
+  const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
+  const [openItems, setOpenItems] = useState<Set<string>>(new Set());
+
   if (!overview) {
     return null;
   }
 
+  const expandedCategories =
+    openCategories.size > 0
+      ? openCategories
+      : new Set(overview.dimensions.slice(0, 2).map((category) => category.code));
+  const expandedItems =
+    openItems.size > 0
+      ? openItems
+      : new Set(
+          overview.dimensions
+            .slice(0, 1)
+            .flatMap((category) => category.items.slice(0, 1).map((item) => item.code)),
+        );
+
   return (
     <>
       <DataSection title="指标摘要">
-        <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <Metric label="数据集" value={overview.summary.dataset_count} />
-          <Metric label="可用" value={overview.summary.ready_dataset_count} />
-          <Metric label="降级" value={overview.summary.degraded_dataset_count} />
-          <Metric label="失败" value={overview.summary.failed_dataset_count} />
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <Metric label="数据维度" value={overview.summary.data_dimension_count} />
+          <Metric label="数据源" value={overview.summary.data_source_count} />
           <Metric label="质量问题" value={overview.summary.open_quality_issue_count} />
           <Metric label="运行中任务" value={overview.summary.running_job_count} />
         </div>
       </DataSection>
 
-      <DataSection title="数据集状态矩阵">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>数据集</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead>来源策略</TableHead>
-              <TableHead>最新数据</TableHead>
-              <TableHead>质量问题</TableHead>
-              <TableHead>最近同步</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {overview.datasets.map((dataset) => (
-              <TableRow key={dataset.code}>
-                <TableCell>
-                  <div className="font-medium text-foreground">{dataset.name}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {dataset.market ?? "跨市场"} · {dataset.category}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-col gap-2">
-                    <StatusPill tone={toneForDatasetStatus(dataset.status)}>
-                      {jobStatusText(dataset.status)}
-                    </StatusPill>
-                    <span className="text-xs text-muted-foreground">{dataset.status_reason}</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-col gap-1 text-sm">
-                    <span>主数据源 {dataset.primary_provider_name ?? "未配置"}</span>
-                    <span className="text-muted-foreground">
-                      备用数据源 {dataset.fallback_provider_names.join("、") || "未配置"}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell>{dataset.latest_data_at ?? "尚无记录"}</TableCell>
-                <TableCell>
-                  {dataset.open_quality_issue_count > 0
-                    ? `${dataset.open_quality_issue_count} 个`
-                    : "无"}
-                </TableCell>
-                <TableCell>
-                  {dataset.latest_job ? (
-                    <div className="flex flex-col gap-1 text-sm">
-                      <span>{jobStatusText(dataset.latest_job.status)}</span>
-                      <span className="text-muted-foreground">
-                        {formatDateTime(dataset.latest_success_at)}
-                      </span>
-                    </div>
-                  ) : (
-                    "暂无任务"
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <DataSection title="数据维度目录">
+        <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+          <span>{overview.summary.data_dimension_count} 项二级数据维度</span>
+          <span>{overview.dimensions.length} 个一级数据类型</span>
+        </div>
+        <div className="flex flex-col gap-3">
+          {overview.dimensions.map((category) => (
+            <DimensionCategory
+              category={category}
+              isOpen={expandedCategories.has(category.code)}
+              key={category.code}
+              onToggle={() => setOpenCategories(toggleCode(expandedCategories, category.code))}
+              openItems={expandedItems}
+              onToggleItem={(itemCode) => setOpenItems(toggleCode(expandedItems, itemCode))}
+            />
+          ))}
+        </div>
       </DataSection>
     </>
+  );
+}
+
+function DimensionCategory({
+  category,
+  isOpen,
+  onToggle,
+  openItems,
+  onToggleItem,
+}: {
+  category: DataDimensionCategoryRead;
+  isOpen: boolean;
+  onToggle: () => void;
+  openItems: Set<string>;
+  onToggleItem: (code: string) => void;
+}) {
+  return (
+    <section className="rounded-md border border-border bg-surface">
+      <Button
+        aria-expanded={isOpen}
+        className="flex h-auto w-full justify-between rounded-none px-4 py-3 text-left"
+        onClick={onToggle}
+        type="button"
+        variant="ghost"
+      >
+        <span>
+          <span className="block font-semibold text-foreground">{category.name}</span>
+          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+            {category.description}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+          {category.items.length} 项
+          {isOpen ? <ChevronDown /> : <ChevronRight />}
+        </span>
+      </Button>
+      {isOpen ? (
+        <div className="flex flex-col gap-3 border-t border-border p-3">
+          {category.items.map((item) => (
+            <DimensionItem
+              isOpen={openItems.has(item.code)}
+              item={item}
+              key={item.code}
+              onToggle={() => onToggleItem(item.code)}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function DimensionItem({
+  item,
+  isOpen,
+  onToggle,
+}: {
+  item: DataDimensionItemRead;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  const selectedSource = item.sources.find((source) => source.configured) ?? item.sources[0];
+
+  return (
+    <article className="rounded-md border border-border bg-background">
+      <Button
+        aria-expanded={isOpen}
+        className="flex h-auto w-full justify-between rounded-none px-4 py-3 text-left"
+        onClick={onToggle}
+        type="button"
+        variant="ghost"
+      >
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-foreground">{item.name}</span>
+            <StatusPill tone={item.importance === "核心" ? "ok" : "neutral"}>
+              {item.importance}
+            </StatusPill>
+            <span className="text-xs text-muted-foreground">{item.update_frequency}</span>
+          </span>
+          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+            {item.description}
+          </span>
+        </span>
+        {isOpen ? <ChevronDown /> : <ChevronRight />}
+      </Button>
+      {isOpen ? (
+        <div className="grid gap-4 border-t border-border p-4 xl:grid-cols-[1.1fr_1.4fr_0.8fr]">
+          <div className="flex flex-col gap-3 text-sm">
+            <MetaLine label="最新更新" value={formatDateTime(item.latest_updated_at)} />
+            <MetaLine label="触发模式" value={item.update_trigger} />
+            <MetaLine label="更新频率" value={item.update_frequency} />
+            <MetaLine label="主键" value={item.primary_key.join(" + ")} />
+            {item.time_field ? <MetaLine label="时间字段" value={item.time_field} /> : null}
+          </div>
+
+          <div>
+            <p className="text-sm font-medium text-foreground">内部 Schema</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {item.schema_fields.map((field) => (
+                <SchemaField key={field.key} field={field} />
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-foreground">数据源</span>
+              <Select value={selectedSource?.code ?? ""}>
+                <SelectTrigger aria-label={`${item.name}数据源`}>
+                  <SelectValue placeholder="选择数据源" />
+                </SelectTrigger>
+                <SelectContent>
+                  {item.sources.map((source) => (
+                    <SelectItem key={source.code} value={source.code}>
+                      {source.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedSource ? (
+                <span className="text-xs text-muted-foreground">
+                  {selectedSource.name}（{sourceRoleText(selectedSource.role)}）
+                </span>
+              ) : null}
+            </div>
+            <div className="rounded-md border border-border bg-muted/20 p-3 text-xs leading-5 text-muted-foreground">
+              {item.provider_mappings.map((mapping) => (
+                <div key={`${item.code}-${mapping.provider_code}-${mapping.provider_api}`}>
+                  {mapping.provider_name} / {mapping.provider_api}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function SchemaField({ field }: { field: DataDimensionSchemaFieldRead }) {
+  return (
+    <div className="rounded-md border border-border bg-muted/20 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-xs font-semibold text-foreground">{field.key}</span>
+        <span className="text-xs text-muted-foreground">{field.data_type}</span>
+      </div>
+      <div className="mt-2 text-sm text-foreground">{field.label}</div>
+      <div className="mt-1 text-xs text-muted-foreground">
+        {field.nullable ? "可为空" : "必填"}
+        {field.description ? ` · ${field.description}` : ""}
+      </div>
+    </div>
+  );
+}
+
+function MetaLine({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-md border border-border bg-muted/20 p-3 text-sm">
+      <span className="text-muted-foreground">{label}：</span>{" "}
+      <span className="font-medium text-foreground">{value}</span>
+    </div>
   );
 }
 
@@ -105,4 +246,29 @@ function Metric({ label, value }: { label: string; value: number }) {
       <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
     </div>
   );
+}
+
+function toggleCode(current: Set<string>, code: string) {
+  return () => {
+    const next = new Set(current);
+    if (next.has(code)) {
+      next.delete(code);
+    } else {
+      next.add(code);
+    }
+    return next;
+  };
+}
+
+function formatDateTime(value: string | null) {
+  return value ? new Date(value).toLocaleString("zh-CN") : "尚无记录";
+}
+
+function sourceRoleText(role: string) {
+  const roleText: Record<string, string> = {
+    fallback: "备用",
+    primary: "主源",
+    recommended: "推荐",
+  };
+  return roleText[role] ?? role;
 }

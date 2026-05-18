@@ -27,7 +27,7 @@ export function DataJobPanel({ jobs, isReady }: DataJobPanelProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>数据集</TableHead>
+              <TableHead>同步数据</TableHead>
               <TableHead>数据源</TableHead>
               <TableHead>状态</TableHead>
               <TableHead>任务类型</TableHead>

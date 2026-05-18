@@ -27,11 +27,13 @@ import type {
   AshareBootstrapStatusRead,
   DataJobRead,
   DataJobRunRequest,
+  DataDimensionSourceSelectionUpdate,
   DataOverviewRead,
   DataProviderCatalogRead,
   DataProviderConfigUpdate,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
+  DataDimensionCatalogRead,
   DataSourceSelectionBulkRead,
   DataSourceSelectionBulkUpdate,
   DataSourceSelectionRead,
@@ -473,6 +475,12 @@ export function fetchDataOverview(
   return getJson<DataOverviewRead>("/api/v1/data/overview", accessToken);
 }
 
+export function fetchDataDimensions(
+  accessToken: string | null | undefined,
+): Promise<DataDimensionCatalogRead> {
+  return getJson<DataDimensionCatalogRead>("/api/v1/data/dimensions", accessToken);
+}
+
 export function saveDataProviderConfig(
   accessToken: string,
   code: string,
@@ -509,6 +517,18 @@ export function saveDataSourceSelections(
 ): Promise<DataSourceSelectionBulkRead> {
   return putJson<DataSourceSelectionBulkRead, DataSourceSelectionBulkUpdate>(
     "/api/v1/data/source-selections",
+    payload,
+    accessToken,
+  );
+}
+
+export function saveDataDimensionSourceSelections(
+  accessToken: string,
+  dimensionCode: string,
+  payload: DataDimensionSourceSelectionUpdate,
+): Promise<DataSourceSelectionBulkRead> {
+  return putJson<DataSourceSelectionBulkRead, DataDimensionSourceSelectionUpdate>(
+    `/api/v1/data/dimensions/${encodeURIComponent(dimensionCode)}/source-selections`,
     payload,
     accessToken,
   );

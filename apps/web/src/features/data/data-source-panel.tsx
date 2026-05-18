@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import type {
+  DataDimensionCategoryRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
-  DataSourceSelectionRead,
 } from "@/types/datahub";
 
 import { valueToInput, type ProviderConfigForm } from "./data-format";
@@ -23,16 +23,16 @@ import { DataSection } from "./data-workspace-frame";
 
 type DataSourcePanelProps = {
   catalog: DataProviderCatalogRead | null;
+  dimensions: DataDimensionCategoryRead[];
   providers: DataProviderWithHealthRead[];
-  selections: DataSourceSelectionRead[];
   selectedProviderCode: string;
-  selectedDatasetCode: string;
+  selectedDimensionCode: string;
   providerConfigForm: ProviderConfigForm;
   selectedProviderCodes: string[];
   isSavingProvider: boolean;
   isSavingSelection: boolean;
   onProviderChange: (code: string) => void;
-  onDatasetChange: (code: string) => void;
+  onDimensionChange: (code: string) => void;
   onProviderConfigChange: (key: string, value: string) => void;
   onToggleSelection: (code: string, checked: boolean) => void;
   onSaveProvider: (event: FormEvent<HTMLFormElement>) => void;
@@ -41,16 +41,16 @@ type DataSourcePanelProps = {
 
 export function DataSourcePanel({
   catalog,
+  dimensions,
   providers,
-  selections,
   selectedProviderCode,
-  selectedDatasetCode,
+  selectedDimensionCode,
   providerConfigForm,
   selectedProviderCodes,
   isSavingProvider,
   isSavingSelection,
   onProviderChange,
-  onDatasetChange,
+  onDimensionChange,
   onProviderConfigChange,
   onToggleSelection,
   onSaveProvider,
@@ -63,24 +63,22 @@ export function DataSourcePanel({
   const selectedProvider =
     catalog.providers.find((provider) => provider.code === selectedProviderCode) ??
     catalog.providers[0];
-  const selectedDataset =
-    catalog.datasets.find((dataset) => dataset.code === selectedDatasetCode) ??
-    catalog.datasets[0];
-  const selectedProviderRecord = providers.find((provider) => provider.code === selectedProvider.code);
-  const availableProviders = catalog.providers.filter((provider) =>
-    provider.supported_datasets.includes(selectedDataset.code),
+  const dimensionOptions = dimensions.flatMap((category) =>
+    category.items.map((item) => ({ category, item })),
   );
-  const currentSelections = selections
-    .filter(
-      (selection) =>
-        selection.dataset === selectedDataset.code &&
-        (selectedDataset.market === null || selection.market === selectedDataset.market) &&
-        selection.is_enabled,
-    )
-    .sort((left, right) => left.priority - right.priority);
+  const selectedDimension =
+    dimensionOptions.find(({ item }) => item.code === selectedDimensionCode) ??
+    dimensionOptions[0];
+  const selectedProviderRecord = providers.find((provider) => provider.code === selectedProvider.code);
+  const availableProviders =
+    selectedDimension?.item.sources.map((source) => ({
+      ...source,
+      catalogProvider: catalog.providers.find((provider) => provider.code === source.code),
+    })) ?? [];
+  const currentSelections = selectedDimension?.item.sources.filter((source) => source.configured) ?? [];
   const currentSourceText =
     currentSelections.length > 0
-      ? currentSelections.map((selection) => selection.provider_name).join("、")
+      ? currentSelections.map((selection) => selection.name).join("、")
       : "尚未选择";
 
   return (
@@ -110,7 +108,7 @@ export function DataSourcePanel({
       </DataSection>
 
       <DataSection
-        description="维护数据源连接配置，并按数据集定义主数据源、备用数据源和校验来源。"
+        description="维护数据源连接配置，并按二级数据维度定义主数据源、备用数据源和校验来源。"
         title="来源策略"
       >
         <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
@@ -158,15 +156,15 @@ export function DataSourcePanel({
 
           <form className="flex flex-col gap-3 rounded-md border border-border bg-muted/20 p-4" onSubmit={(event) => void onSaveSelection(event)}>
             <div className="flex flex-col gap-2">
-              <Label>数据集</Label>
-              <Select onValueChange={onDatasetChange} value={selectedDataset.code}>
-                <SelectTrigger aria-label="数据集">
+              <Label>数据维度</Label>
+              <Select onValueChange={onDimensionChange} value={selectedDimension?.item.code}>
+                <SelectTrigger aria-label="数据维度">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {catalog.datasets.map((dataset) => (
-                    <SelectItem key={dataset.code} value={dataset.code}>
-                      {dataset.name}
+                  {dimensionOptions.map(({ category, item }) => (
+                    <SelectItem key={item.code} value={item.code}>
+                      {category.name} / {item.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -176,21 +174,23 @@ export function DataSourcePanel({
               当前数据源：{currentSourceText}
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {availableProviders.map((provider) => (
+              {availableProviders.map((source) => (
                 <Label
                   className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground"
-                  key={provider.code}
+                  key={source.code}
                 >
                   <Checkbox
-                    checked={selectedProviderCodes.includes(provider.code)}
-                    id={`data-source-${provider.code}`}
-                    onCheckedChange={(checked) => onToggleSelection(provider.code, checked === true)}
+                    checked={selectedProviderCodes.includes(source.code)}
+                    id={`data-source-${source.code}`}
+                    onCheckedChange={(checked) => onToggleSelection(source.code, checked === true)}
                   />
-                  {provider.name}
+                  {source.catalogProvider?.name ?? source.name}
                 </Label>
               ))}
             </div>
-            <p className="text-xs leading-5 text-muted-foreground">{selectedDataset.description}</p>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {selectedDimension?.item.description}
+            </p>
             <Button className="self-start" disabled={isSavingSelection || selectedProviderCodes.length === 0} type="submit">
               {isSavingSelection ? "保存中..." : "保存来源策略"}
             </Button>

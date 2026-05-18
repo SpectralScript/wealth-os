@@ -15,8 +15,8 @@ import {
   fetchDataSourceSelections,
   runAshareBootstrap,
   runDataJob,
+  saveDataDimensionSourceSelections,
   saveDataProviderConfig,
-  saveDataSourceSelections,
 } from "@/lib/api-client";
 import type {
   AshareBootstrapStatusRead,
@@ -26,7 +26,6 @@ import type {
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
-  DataSourceSelectionRead,
 } from "@/types/datahub";
 
 import {
@@ -35,7 +34,7 @@ import {
   defaultManualSyncForm,
   inputToConfigValue,
   parseSymbolList,
-  selectedCodesForDataset,
+  selectedCodesForDimension,
   type BootstrapForm,
   type ManualSyncForm,
   type ProviderConfigForm,
@@ -63,7 +62,7 @@ type DataCenterProps = {
 };
 
 async function fetchDataCenterSnapshot(accessToken: string) {
-  const [overview, providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections] =
+  const [overview, providers, jobs, qualityIssues, bootstrap, providerCatalog] =
     await Promise.all([
       fetchDataOverview(accessToken),
       fetchDataProviders(accessToken),
@@ -73,7 +72,7 @@ async function fetchDataCenterSnapshot(accessToken: string) {
       fetchDataProviderCatalog(accessToken),
       fetchDataSourceSelections(accessToken),
     ]);
-  return { overview, providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections };
+  return { overview, providers, jobs, qualityIssues, bootstrap, providerCatalog };
 }
 
 function buildManualSyncPayload(
@@ -111,9 +110,8 @@ export function DataCenter({
   const [qualityIssues, setQualityIssues] = useState<DataQualityIssueRead[]>([]);
   const [bootstrap, setBootstrap] = useState<AshareBootstrapStatusRead | null>(null);
   const [providerCatalog, setProviderCatalog] = useState<DataProviderCatalogRead | null>(null);
-  const [sourceSelections, setSourceSelections] = useState<DataSourceSelectionRead[]>([]);
   const [selectedProviderCode, setSelectedProviderCode] = useState("tushare");
-  const [selectedDatasetCode, setSelectedDatasetCode] = useState("cn_a_daily_bars");
+  const [selectedDimensionCode, setSelectedDimensionCode] = useState("price_volume");
   const [providerConfigForm, setProviderConfigForm] = useState<ProviderConfigForm>({});
   const [selectedProviderCodes, setSelectedProviderCodes] = useState<string[]>([]);
   const [isSavingProvider, setIsSavingProvider] = useState(false);
@@ -147,16 +145,17 @@ export function DataCenter({
         setQualityIssues(snapshot.qualityIssues);
         setBootstrap(snapshot.bootstrap);
         setProviderCatalog(snapshot.providerCatalog);
-        setSourceSelections(snapshot.sourceSelections);
         const nextProviderCode = snapshot.providerCatalog.providers[0]?.code ?? "tushare";
-        const nextDatasetCode = snapshot.providerCatalog.datasets[0]?.code ?? "cn_a_daily_bars";
+        const nextDimensionCode =
+          snapshot.overview.dimensions.flatMap((category) => category.items)[0]?.code ??
+          "price_volume";
         setSelectedProviderCode(nextProviderCode);
-        setSelectedDatasetCode(nextDatasetCode);
+        setSelectedDimensionCode(nextDimensionCode);
         setProviderConfigForm(
           buildProviderConfigForm(snapshot.providerCatalog, snapshot.providers, nextProviderCode),
         );
         setSelectedProviderCodes(
-          selectedCodesForDataset(snapshot.providerCatalog, snapshot.sourceSelections, nextDatasetCode),
+          selectedCodesForDimension(snapshot.overview.dimensions, nextDimensionCode),
         );
         setState({ status: "ready" });
       } catch (error: unknown) {
@@ -181,10 +180,9 @@ export function DataCenter({
     setProviderConfigForm(buildProviderConfigForm(providerCatalog, providers, code));
   }
 
-  function handleDatasetChange(code: string) {
-    setSelectedDatasetCode(code);
-    setSelectedProviderCodes(selectedCodesForDataset(providerCatalog, sourceSelections, code));
-    setManualSyncForm((current) => ({ ...current, dataset: code }));
+  function handleDimensionChange(code: string) {
+    setSelectedDimensionCode(code);
+    setSelectedProviderCodes(selectedCodesForDimension(overview?.dimensions ?? [], code));
   }
 
   function handleToggleSelection(code: string, checked: boolean) {
@@ -239,14 +237,14 @@ export function DataCenter({
 
   async function handleSaveSourceSelection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!accessToken || !providerCatalog) {
+    if (!accessToken || !overview) {
       return;
     }
 
-    const selectedDataset = providerCatalog.datasets.find(
-      (dataset) => dataset.code === selectedDatasetCode,
-    );
-    if (!selectedDataset) {
+    const selectedDimension = overview.dimensions
+      .flatMap((category) => category.items)
+      .find((dimension) => dimension.code === selectedDimensionCode);
+    if (!selectedDimension) {
       return;
     }
 
@@ -254,27 +252,15 @@ export function DataCenter({
     setRunError(null);
     setRunMessage(null);
     try {
-      const result = await saveDataSourceSelections(accessToken, {
-        items: selectedProviderCodes.map((providerCode, index) => ({
-          dataset: selectedDataset.code,
-          market: selectedDataset.market,
-          provider_code: providerCode,
-          priority: index + 1,
-          is_enabled: true,
-          purpose: index === 0 ? "primary" : "fallback",
-          config: {},
-          notes: null,
-        })),
+      await saveDataDimensionSourceSelections(accessToken, selectedDimension.code, {
+        provider_codes: selectedProviderCodes,
       });
-      setSourceSelections((current) => {
-        const unrelated = current.filter(
-          (selection) =>
-            selection.dataset !== selectedDataset.code ||
-            (selectedDataset.market !== null && selection.market !== selectedDataset.market),
-        );
-        return [...unrelated, ...result.items];
-      });
-      setRunMessage(`${selectedDataset.name} 来源策略已保存。`);
+      const nextOverview = await fetchDataOverview(accessToken);
+      setOverview(nextOverview);
+      setSelectedProviderCodes(
+        selectedCodesForDimension(nextOverview.dimensions, selectedDimension.code),
+      );
+      setRunMessage(`${selectedDimension.name} 来源策略已保存。`);
     } catch (error: unknown) {
       setRunError(error instanceof Error ? error.message : "来源策略保存失败。");
     } finally {
@@ -370,7 +356,7 @@ export function DataCenter({
                 <StatusPill tone="degraded">数据治理</StatusPill>
                 <h1 className="mt-4 text-3xl font-semibold text-foreground">DataHub 数据控制面</h1>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  统一管理数据源、同步任务、质量问题和数据集可用状态，确保研究、交易和复盘使用一致数据。
+                  统一管理数据维度、数据源、同步任务和质量问题，确保研究、交易和复盘使用一致数据。
                 </p>
               </div>
               <div className="text-right text-sm text-muted-foreground">
@@ -386,12 +372,12 @@ export function DataCenter({
         <DataWorkspaceFrame
           badge={
             overview ? (
-              <StatusPill tone={overview.summary.degraded_dataset_count > 0 ? "degraded" : "ok"}>
-                {overview.summary.degraded_dataset_count} 个数据集处于降级状态
+              <StatusPill tone="neutral">
+                {overview.summary.data_dimension_count} 项二级数据维度
               </StatusPill>
             ) : null
           }
-          description="按数据集统一呈现来源策略、同步结果、质量状态和服务可用性。"
+          description="列举中低频量化可能用到的数据维度，并对接可选数据源。"
           title="数据概览"
         >
           <DataOverviewPanel overview={overview} />
@@ -410,15 +396,15 @@ export function DataCenter({
         >
           <DataSourcePanel
             catalog={providerCatalog}
+            dimensions={overview?.dimensions ?? []}
             providers={providers}
             providerConfigForm={providerConfigForm}
-            selectedDatasetCode={selectedDatasetCode}
+            selectedDimensionCode={selectedDimensionCode}
             selectedProviderCode={selectedProviderCode}
             selectedProviderCodes={selectedProviderCodes}
-            selections={sourceSelections}
             isSavingProvider={isSavingProvider}
             isSavingSelection={isSavingSelection}
-            onDatasetChange={handleDatasetChange}
+            onDimensionChange={handleDimensionChange}
             onProviderChange={handleProviderChange}
             onProviderConfigChange={(key, value) =>
               setProviderConfigForm((current) => ({ ...current, [key]: value }))
