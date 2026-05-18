@@ -48,9 +48,6 @@ export function WorkflowTabs({ activeTab, defaultTab, header, items }: WorkflowT
               <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
                 {header.description}
               </p>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                {selectedItem.description}
-              </p>
             </div>
             <div className="w-full shrink-0 lg:w-64">
               <p className="mb-2 text-xs font-medium text-muted-foreground">工作区</p>

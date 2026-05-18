@@ -47,7 +47,8 @@ describe("工作流标签", () => {
     expect(screen.queryByText("当前工作区")).toBeNull();
     expect(screen.queryByRole("link", { name: "组合 持仓与现金" })).toBeNull();
     expect(screen.queryByRole("link", { name: "订单 草稿与模拟订单" })).toBeNull();
-    expect(screen.getByText("持仓与现金")).toBeTruthy();
+    expect(screen.queryByText("持仓与现金")).toBeNull();
+    expect(screen.queryByText("草稿与模拟订单")).toBeNull();
     expect(screen.getByText("组合内容")).toBeTruthy();
     expect(screen.queryByText("订单内容")).toBeNull();
   });

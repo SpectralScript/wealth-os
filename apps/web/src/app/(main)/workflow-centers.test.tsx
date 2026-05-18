@@ -140,19 +140,19 @@ describe("工作流中心页面", () => {
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
     expect(intro.contains(screen.getByRole("combobox", { name: "选择工作区" }))).toBe(true);
     expect(screen.queryByText("当前工作区")).toBeNull();
-    expect(screen.getByText("覆盖范围、待处理线索和验证概况")).toBeTruthy();
+    expect(screen.queryByText("覆盖范围、待处理线索和验证概况")).toBeNull();
 
     routeMocks.tab = "strategies";
     render(<ResearchPage />);
 
     expect(screen.getByText("研究 strategy-validation 模块：access-token")).toBeTruthy();
-    expect(screen.getByText("策略版本、运行记录和回测验证")).toBeTruthy();
+    expect(screen.queryByText("策略版本、运行记录和回测验证")).toBeNull();
 
     routeMocks.tab = "signal-desk";
     render(<ResearchPage />);
 
     expect(screen.getByText("研究 signal-desk 模块：access-token")).toBeTruthy();
-    expect(screen.getByText("策略信号、处理状态和交易候选")).toBeTruthy();
+    expect(screen.queryByText("策略信号、处理状态和交易候选")).toBeNull();
   });
 
   it("交易中心把组合、订单和风险放在同一工作流", () => {
@@ -162,7 +162,7 @@ describe("工作流中心页面", () => {
 
     expect(screen.getByRole("heading", { name: "交易中心" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(screen.getByText("交易意图、预检查和人工确认")).toBeTruthy();
+    expect(screen.queryByText("交易意图、预检查和人工确认")).toBeNull();
     expect(screen.getByText("交易 plans 模块：access-token")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "交易订单" })).toBeNull();
     expect(screen.queryByText("组合模块")).toBeNull();
@@ -175,14 +175,14 @@ describe("工作流中心页面", () => {
 
     expect(screen.getByRole("heading", { name: "复盘中心" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(screen.getByText("绩效归因、费用拆解和周期总结")).toBeTruthy();
+    expect(screen.queryByText("绩效归因、费用拆解和周期总结")).toBeNull();
     expect(screen.getByText("复盘 performance 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "每日复盘" })).toBeNull();
 
     routeMocks.tab = "trades";
     render(<ReviewsPage />);
 
-    expect(screen.getByText("成交复盘、执行偏差和错误沉淀")).toBeTruthy();
+    expect(screen.queryByText("成交复盘、执行偏差和错误沉淀")).toBeNull();
     expect(screen.getByText("复盘 trades 模块")).toBeTruthy();
   });
 
@@ -193,13 +193,13 @@ describe("工作流中心页面", () => {
 
     expect(screen.getByRole("heading", { name: "数据中心" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(screen.getByText("连接配置、主备来源和健康状态")).toBeTruthy();
+    expect(screen.queryByText("连接配置、主备来源和健康状态")).toBeNull();
     expect(screen.getByText("DataHub sources 模块")).toBeTruthy();
 
     routeMocks.tab = "sync";
     rerender(<DataPage />);
 
-    expect(screen.getByText("数据初始化、按需同步和任务记录")).toBeTruthy();
+    expect(screen.queryByText("数据初始化、按需同步和任务记录")).toBeNull();
     expect(screen.getByText("DataHub sync 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "行情维护" })).toBeNull();
     expect(screen.queryByText("行情维护模块")).toBeNull();
@@ -212,20 +212,20 @@ describe("工作流中心页面", () => {
 
     expect(screen.getByRole("heading", { name: "设置中心" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(screen.getByText("用户身份、角色权限和登录会话")).toBeTruthy();
+    expect(screen.queryByText("用户身份、角色权限和登录会话")).toBeNull();
     expect(screen.getByText("设置 account-security 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "交易账户" })).toBeNull();
 
     routeMocks.tab = "brokers";
     render(<SettingsPage />);
 
-    expect(screen.getByText("账本账户、券商连接和交易保护")).toBeTruthy();
+    expect(screen.queryByText("账本账户、券商连接和交易保护")).toBeNull();
     expect(screen.getByText("设置 trading-access 模块")).toBeTruthy();
 
     routeMocks.tab = null;
     render(<SettingsPage />);
 
-    expect(screen.getByText("账户安全、交易接入和系统运行的统一状态")).toBeTruthy();
+    expect(screen.queryByText("账户安全、交易接入和系统运行的统一状态")).toBeNull();
     expect(screen.getByText("设置 overview 模块")).toBeTruthy();
   });
 });
