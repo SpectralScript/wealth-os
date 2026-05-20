@@ -69,6 +69,8 @@ npm run test --workspace web
 npm run build --workspace web
 ```
 
+如果变更需要图形化测试、浏览器交互检查、截图核验或视觉回归排查，统一使用 Use Computer 或 Chrome 插件，并通过 Chrome 完成测试；不要随机采用其他浏览器自动化或图形化测试方式。
+
 建议额外扫描常见脱离 shadcn-ui 的遗留模式：
 
 ```bash

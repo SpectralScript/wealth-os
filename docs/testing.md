@@ -1,6 +1,6 @@
 # 测试指南
 
-更新时间：2026-05-17
+更新时间：2026-05-21
 当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态 + V1-M2.5 可用性/真实数据入口
 
 测试强度随交易风险增长。当前大版本的最低收口标准是 API 全量测试、API lint/typecheck、Web lint/typecheck/test/build、迁移冒烟和 `git diff --check`。
@@ -174,6 +174,16 @@ npm run test --workspace web -- src/features/data/data-center.test.tsx
 - 成交列表刷新后会清空已不存在的单笔复盘成交。
 - 券商状态页展示实盘写入开关、紧急停止、连接和安全开关。
 - 数据中心展示数据源健康、任务、开放质量问题、stale 状态、错误状态和真实空态。
+
+## 前端图形化测试工具
+
+当前端变更需要进行真实浏览器交互、截图核验、视觉检查或图形化冒烟时，统一使用 Use Computer 或 Chrome 插件，并调用 Chrome 进行测试。
+
+执行要求：
+
+- 优先通过 Chrome 完成页面打开、点击、输入、截图和状态核验。
+- 不要随机改用其他浏览器自动化、截图或图形化测试方式。
+- 如果 Use Computer 和 Chrome 插件不可用，必须先说明不可用原因，并在用户确认后再采用替代方案。
 
 ## CLI 和导入验证
 

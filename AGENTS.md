@@ -21,3 +21,8 @@
 - 页面层应优先组合 `Button`、`Card`、`Input`、`Field`、`FieldLabel`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator` 等基础组件；避免为常见按钮、表单、提示、状态标签和表格重复手写样式。
 - 业务页面不要直接书写原生 `<button>`、`<input>`、`<select>`、`<textarea>`、`<table>`、`<label>`；这些只应存在于 `apps/web/src/components/ui` 的基础组件内部。
 - Tailwind 样式优先使用语义 token，例如 `bg-background`、`text-muted-foreground`、`border-border`、`bg-primary`；避免直接使用临时色值破坏主题一致性。
+
+## 前端图形化测试
+
+- 需要进行前端图形化测试、浏览器交互检查、截图核验或视觉回归排查时，统一使用 Use Computer 或 Chrome 插件，并通过 Chrome 完成测试。
+- 不要随机采用其他浏览器自动化或图形化测试方式；如 Use Computer 和 Chrome 插件不可用，应先说明限制并征得用户确认后再选择替代方案。
