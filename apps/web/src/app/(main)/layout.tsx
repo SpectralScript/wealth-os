@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { MainShell } from "@/components/layout/main-shell";
 import { ProtectedRoute } from "@/components/layout/protected-route";
 
 export default function MainLayout({
@@ -9,7 +10,9 @@ export default function MainLayout({
 }>) {
   return (
     <Suspense fallback={null}>
-      <ProtectedRoute>{children}</ProtectedRoute>
+      <ProtectedRoute>
+        <MainShell>{children}</MainShell>
+      </ProtectedRoute>
     </Suspense>
   );
 }

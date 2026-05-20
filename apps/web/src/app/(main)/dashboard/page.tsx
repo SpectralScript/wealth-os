@@ -1,4 +1,3 @@
-import { MainShell } from "@/components/layout/main-shell";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 
@@ -27,7 +26,7 @@ const managementShortcuts = [
 
 export default function DashboardPage() {
   return (
-    <MainShell>
+    <>
       <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <Card className="bg-card/90 shadow-panel">
           <CardContent className="p-6">
@@ -105,6 +104,6 @@ export default function DashboardPage() {
           </div>
         </CardContent>
       </Card>
-    </MainShell>
+    </>
   );
 }

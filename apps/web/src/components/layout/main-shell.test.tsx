@@ -2,15 +2,20 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routerMock = vi.hoisted(() => ({
+  refresh: vi.fn(),
   replace: vi.fn(),
 }));
 const navigationMock = vi.hoisted(() => ({
   pathname: "/dashboard",
+  tab: null as string | null,
 }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationMock.pathname,
   useRouter: () => routerMock,
+  useSearchParams: () => ({
+    get: (key: string) => (key === "tab" ? navigationMock.tab : null),
+  }),
 }));
 
 vi.mock("@/features/auth/session-context", () => ({
@@ -28,6 +33,9 @@ import { MainShell } from "./main-shell";
 describe("主应用导航", () => {
   beforeEach(() => {
     navigationMock.pathname = "/dashboard";
+    navigationMock.tab = null;
+    routerMock.refresh.mockClear();
+    routerMock.replace.mockClear();
   });
 
   it("将主导航收敛为六个工作流中心", () => {
@@ -52,6 +60,50 @@ describe("主应用导航", () => {
     expect(screen.queryByLabelText("二级导航")).toBeNull();
   });
 
+  it("使用 shadcn Sidebar 承载所有主页面导航", () => {
+    render(
+      <MainShell>
+        <div>内容</div>
+      </MainShell>,
+    );
+
+    expect(screen.getByLabelText("主侧边栏")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "切换侧边栏" }).length).toBeGreaterThan(0);
+  });
+
+  it("上方栏只展示当前上下文和页面操作，不重复侧边栏信息", () => {
+    render(
+      <MainShell>
+        <div>内容</div>
+      </MainShell>,
+    );
+
+    const contextBar = screen.getByLabelText("上下文操作栏");
+    expect(within(contextBar).getByText("首页")).toBeTruthy();
+    expect(within(contextBar).getByText("今日投资工作台")).toBeTruthy();
+    expect(within(contextBar).queryByText("WealthQuant")).toBeNull();
+    expect(within(contextBar).queryByText("交易者")).toBeNull();
+    expect(within(contextBar).queryByRole("button", { name: "退出登录" })).toBeNull();
+
+    fireEvent.click(within(contextBar).getByRole("button", { name: "刷新当前页面" }));
+    expect(routerMock.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("上方栏会根据当前路由和工作区参数展示上下文", () => {
+    navigationMock.pathname = "/research";
+    navigationMock.tab = "strategy-validation";
+
+    render(
+      <MainShell>
+        <div>内容</div>
+      </MainShell>,
+    );
+
+    const contextBar = screen.getByLabelText("上下文操作栏");
+    expect(within(contextBar).getByText("研究中心")).toBeTruthy();
+    expect(within(contextBar).getByText("策略验证")).toBeTruthy();
+  });
+
   it("工作流导航不会渲染需要额外交互的二级菜单", () => {
     render(
       <MainShell>
@@ -63,7 +115,7 @@ describe("主应用导航", () => {
     expect(screen.queryByRole("group", { name: "二级导航" })).toBeNull();
   });
 
-  it("当前工作流中心会在顶部导航中高亮", () => {
+  it("当前工作流中心会在侧边栏导航中高亮", () => {
     navigationMock.pathname = "/research";
 
     render(
@@ -74,7 +126,7 @@ describe("主应用导航", () => {
 
     const researchLink = screen.getByRole("link", { name: "研究" });
     expect(researchLink.getAttribute("aria-current")).toBe("page");
-    expect(researchLink.className).toContain("bg-primary/10");
+    expect(researchLink.getAttribute("data-active")).toBe("true");
   });
 
   it("旧入口或详情页会高亮所属工作流", () => {

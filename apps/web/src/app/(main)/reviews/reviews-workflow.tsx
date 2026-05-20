@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
 import { ReviewCenter, type ReviewWorkspace } from "@/features/review/review-center";
@@ -50,19 +49,17 @@ export function ReviewsWorkflow() {
   }));
 
   return (
-    <MainShell>
-      <WorkflowTabs
-        activeTab={searchParams.get("tab")}
-        defaultTab="overview"
-        header={{
-          badge: "复盘治理",
-          description:
-            "围绕复盘记录、交易归因、绩效分析和周期总结组织复盘能力，让收益结果、行为证据和改进动作保持一致、可追溯。",
-          title: "复盘中心",
-          tone: "ok",
-        }}
-        items={items}
-      />
-    </MainShell>
+    <WorkflowTabs
+      activeTab={searchParams.get("tab")}
+      defaultTab="overview"
+      header={{
+        badge: "复盘治理",
+        description:
+          "围绕复盘记录、交易归因、绩效分析和周期总结组织复盘能力，让收益结果、行为证据和改进动作保持一致、可追溯。",
+        title: "复盘中心",
+        tone: "ok",
+      }}
+      items={items}
+    />
   );
 }

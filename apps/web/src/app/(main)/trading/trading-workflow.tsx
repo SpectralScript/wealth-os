@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
 import { TradingCenter } from "@/features/trading/trading-center";
@@ -61,19 +60,17 @@ export function TradingWorkflow() {
   ];
 
   return (
-    <MainShell>
-      <WorkflowTabs
-        activeTab={normalizeTradingTab(searchParams.get("tab"))}
-        defaultTab="overview"
-        header={{
-          badge: "交易管理",
-          description:
-            "围绕账户持仓、交易计划、订单执行、成交记录和风控约束组织交易能力，让下单、执行和复盘使用一致、可追溯的交易事实。",
-          title: "交易中心",
-          tone: "degraded",
-        }}
-        items={items}
-      />
-    </MainShell>
+    <WorkflowTabs
+      activeTab={normalizeTradingTab(searchParams.get("tab"))}
+      defaultTab="overview"
+      header={{
+        badge: "交易管理",
+        description:
+          "围绕账户持仓、交易计划、订单执行、成交记录和风控约束组织交易能力，让下单、执行和复盘使用一致、可追溯的交易事实。",
+        title: "交易中心",
+        tone: "degraded",
+      }}
+      items={items}
+    />
   );
 }

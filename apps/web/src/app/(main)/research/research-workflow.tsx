@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
 import { ResearchCenter, type ResearchWorkspace } from "@/features/research/research-center";
@@ -79,19 +78,17 @@ export function ResearchWorkflow() {
   ];
 
   return (
-    <MainShell>
-      <WorkflowTabs
-        activeTab={normalizeResearchTab(searchParams.get("tab"))}
-        defaultTab="overview"
-        header={{
-          badge: "投资研究",
-          description:
-            "围绕市场规则、标的画像、事件监测、信号管理和策略验证组织投研流程，让研究判断保持一致、可追溯。",
-          title: "研究中心",
-          tone: "degraded",
-        }}
-        items={items}
-      />
-    </MainShell>
+    <WorkflowTabs
+      activeTab={normalizeResearchTab(searchParams.get("tab"))}
+      defaultTab="overview"
+      header={{
+        badge: "投资研究",
+        description:
+          "围绕市场规则、标的画像、事件监测、信号管理和策略验证组织投研流程，让研究判断保持一致、可追溯。",
+        title: "研究中心",
+        tone: "degraded",
+      }}
+      items={items}
+    />
   );
 }

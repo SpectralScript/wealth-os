@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
 import { SettingsCenter, type SettingsWorkspace } from "@/features/settings/settings-center";
@@ -51,19 +50,17 @@ export function SettingsWorkflow() {
   }));
 
   return (
-    <MainShell>
-      <WorkflowTabs
-        activeTab={activeTab}
-        defaultTab="overview"
-        header={{
-          badge: "设置治理",
-          description: "围绕账户安全、交易接入和系统运行组织低频高影响配置，先看整体状态，再处理身份、连接和可用性问题。",
-          title: "设置中心",
-          tone: "neutral",
-        }}
-        items={items}
-      />
-    </MainShell>
+    <WorkflowTabs
+      activeTab={activeTab}
+      defaultTab="overview"
+      header={{
+        badge: "设置治理",
+        description: "围绕账户安全、交易接入和系统运行组织低频高影响配置，先看整体状态，再处理身份、连接和可用性问题。",
+        title: "设置中心",
+        tone: "neutral",
+      }}
+      items={items}
+    />
   );
 }
 

@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { MainShell } from "@/components/layout/main-shell";
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
 import { DataCenter, type DataHubWorkspace } from "@/features/data/data-center";
@@ -45,19 +44,17 @@ export function DataWorkflow() {
   }));
 
   return (
-    <MainShell>
-      <WorkflowTabs
-        activeTab={searchParams.get("tab")}
-        defaultTab="overview"
-        header={{
-          badge: "数据治理",
-          description:
-            "围绕数据项目、数据源、同步任务和质量问题组织 DataHub 能力，让研究、交易和复盘使用一致、可追溯的数据。",
-          title: "数据中心",
-          tone: "degraded",
-        }}
-        items={items}
-      />
-    </MainShell>
+    <WorkflowTabs
+      activeTab={searchParams.get("tab")}
+      defaultTab="overview"
+      header={{
+        badge: "数据治理",
+        description:
+          "围绕数据项目、数据源、同步任务和质量问题组织 DataHub 能力，让研究、交易和复盘使用一致、可追溯的数据。",
+        title: "数据中心",
+        tone: "degraded",
+      }}
+      items={items}
+    />
   );
 }
