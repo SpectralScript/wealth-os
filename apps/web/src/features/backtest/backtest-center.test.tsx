@@ -94,7 +94,7 @@ const trade = {
   created_at: "2026-05-15T09:40:00Z",
 };
 
-describe("回测中心", () => {
+describe("策略验证", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchBacktests.mockResolvedValue([backtest]);
@@ -110,7 +110,7 @@ describe("回测中心", () => {
       expect(apiMocks.fetchBacktests).toHaveBeenCalledWith("access-token", { limit: 20 });
     });
 
-    expect(screen.getByRole("heading", { name: "回测中心" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "策略验证" })).toBeTruthy();
     expect(screen.getAllByText("simple_momentum@v1 CN 2026-05-11~2026-05-14").length).toBeGreaterThan(0);
     expect(screen.getAllByText("simple_momentum").length).toBeGreaterThan(0);
     expect(screen.getAllByText("已完成").length).toBeGreaterThan(0);

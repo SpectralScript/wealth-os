@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -127,7 +128,7 @@ export function ReviewCenter({
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "复盘中心加载失败。",
+            error: error instanceof Error ? error.message : "复盘数据加载失败。",
           });
         }
       }
@@ -189,7 +190,7 @@ export function ReviewCenter({
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "复盘中心加载失败。",
+            error: error instanceof Error ? error.message : "复盘数据加载失败。",
           });
         }
       }
@@ -285,7 +286,7 @@ export function ReviewCenter({
       <Card>
         <CardContent className="p-6">
           <EmptyState>
-            请先登录后查看复盘中心。
+            请先登录后查看复盘。
           </EmptyState>
         </CardContent>
       </Card>
@@ -297,15 +298,10 @@ export function ReviewCenter({
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <StatusPill tone="ok">复盘治理</StatusPill>
-            <h1 className="mt-4 text-3xl font-semibold text-foreground">复盘中心</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              统一管理复盘记录、交易归因、绩效分析和周期总结，形成可追溯的行为改进闭环。
-            </p>
-          </CardContent>
-        </Card>
+        <PageIntroCard
+          description="统一管理每日复盘、交易归因、绩效分析和周期总结，让收益结果、行为证据和改进动作能够闭环。"
+          title="复盘"
+        />
       ) : null}
 
       {state.status === "loading" ? (

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -255,7 +256,7 @@ export function ResearchCenter({
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "研究中心加载失败。",
+            error: error instanceof Error ? error.message : "研究数据加载失败。",
           });
         }
       }
@@ -362,7 +363,7 @@ export function ResearchCenter({
       <Card>
         <CardContent className="p-6">
           <EmptyState>
-            请先登录后查看研究中心。
+            请先登录后查看研究。
           </EmptyState>
         </CardContent>
       </Card>
@@ -387,23 +388,16 @@ export function ResearchCenter({
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="degraded">投资研究</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">研究中心</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  围绕市场规则、标的画像、事件监测、信号管理和策略验证组织投研流程，让研究判断保持一致、可追溯。
-                </p>
-              </div>
-              <div className="text-right text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">活跃信号</p>
-                <p className="mt-1 text-2xl font-semibold text-foreground">{signals.length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <PageIntroCard
+          aside={(
+            <>
+              <p className="font-medium text-foreground">活跃信号</p>
+              <p className="mt-1 text-xl font-semibold text-foreground">{signals.length}</p>
+            </>
+          )}
+          description="统一管理市场规则、标的范围、事件线索、策略信号和验证结果，让研究判断有依据、可追溯。"
+          title="研究"
+        />
       ) : null}
 
       {state.status === "loading" ? (

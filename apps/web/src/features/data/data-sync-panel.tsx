@@ -56,7 +56,7 @@ export function DataSyncPanel({
   return (
     <>
       <DataSection
-        description="按证券范围和日期区间批量准备 A 股基础资料、交易日历、行情和复权数据。"
+        description="按标的范围和日期区间批量准备 A 股基础资料、交易日历、行情和复权数据。"
         title="A 股数据初始化"
       >
         <div className="flex flex-col gap-4">
@@ -131,7 +131,7 @@ export function DataSyncPanel({
       </DataSection>
 
       <DataSection
-        description="按同步数据、市场、证券和日期区间发起一次即时同步任务。"
+        description="按同步数据、市场、标的和日期区间发起一次即时同步任务。"
         title="按需同步"
       >
         <form onSubmit={(event) => void onRunDataJob(event)}>

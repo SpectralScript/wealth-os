@@ -54,10 +54,8 @@ export function SettingsWorkflow() {
       activeTab={activeTab}
       defaultTab="overview"
       header={{
-        badge: "设置治理",
-        description: "围绕账户安全、交易接入和系统运行组织低频高影响配置，先看整体状态，再处理身份、连接和可用性问题。",
-        title: "设置中心",
-        tone: "neutral",
+        description: "统一管理账户安全、交易接入和系统运行等高影响配置，先看整体状态，再处理身份、连接和可用性问题。",
+        title: "设置",
       }}
       items={items}
     />

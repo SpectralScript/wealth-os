@@ -64,11 +64,9 @@ export function TradingWorkflow() {
       activeTab={normalizeTradingTab(searchParams.get("tab"))}
       defaultTab="overview"
       header={{
-        badge: "交易管理",
         description:
-          "围绕账户持仓、交易计划、订单执行、成交记录和风控约束组织交易能力，让下单、执行和复盘使用一致、可追溯的交易事实。",
-        title: "交易中心",
-        tone: "degraded",
+          "统一管理账户与持仓、交易计划、订单执行、成交记录和风险约束，让交易动作先检查、再确认、可追溯。",
+        title: "交易",
       }}
       items={items}
     />

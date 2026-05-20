@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchInstruments, fetchMarkets } from "@/lib/api-client";
 import type { InstrumentRead, MarketRead } from "@/types/market";
@@ -163,7 +163,7 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "证券列表加载失败。",
+            error: error instanceof Error ? error.message : "标的管理数据加载失败。",
           });
         }
       }
@@ -203,26 +203,19 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="degraded">标的检索</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">证券列表</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  按市场和关键词查找可关注标的，进入详情后查看交易规则、近期行情、新闻和策略提示。
-                </p>
-              </div>
-              <div className="text-right text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">当前结果</p>
-                <p className="mt-1">
-                  {instruments.length} 条证券 · 第 {pageNumber} 页
-                </p>
-                <p className="mt-1">共 {total} 条</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <PageIntroCard
+          aside={(
+            <>
+              <p className="font-medium text-foreground">当前结果</p>
+              <p className="mt-1">
+                {instruments.length} 条证券 · 第 {pageNumber} 页
+              </p>
+              <p className="mt-1">共 {total} 条</p>
+            </>
+          )}
+          description="按市场和关键词查找可关注标的，进入详情后查看交易规则、近期行情、事件线索和策略提示。"
+          title="标的管理"
+        />
       ) : null}
 
       <Card>
@@ -328,7 +321,7 @@ export function InstrumentList({ accessToken, showIntro = true }: InstrumentList
             {state.status === "loading" ? (
               <TableRow>
                 <TableCell colSpan={6}>
-                  <LoadingState>正在加载证券列表...</LoadingState>
+                  <LoadingState>正在加载标的管理数据...</LoadingState>
                 </TableCell>
               </TableRow>
             ) : null}

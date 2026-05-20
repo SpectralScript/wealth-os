@@ -73,7 +73,7 @@ const run = {
   created_at: "2026-05-15T09:30:00Z",
 };
 
-describe("策略中心", () => {
+describe("策略验证", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchStrategies.mockResolvedValue([strategy]);
@@ -94,7 +94,7 @@ describe("策略中心", () => {
       });
     });
 
-    expect(screen.getByRole("heading", { name: "策略中心" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "策略验证" })).toBeTruthy();
     expect(screen.getByText("简单动量")).toBeTruthy();
     expect(screen.getAllByText("simple_momentum").length).toBeGreaterThan(0);
     expect(screen.getByText("v1")).toBeTruthy();

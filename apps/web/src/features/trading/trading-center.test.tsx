@@ -45,7 +45,7 @@ const overview = {
       id: "portfolio-1",
       user_id: "user-1",
       name: "核心交易组合",
-      description: "用于交易中心。",
+      description: "用于交易。",
       base_currency: "CNY",
       status: "active",
       created_at: "2026-05-17T08:00:00Z",
@@ -269,7 +269,7 @@ const overview = {
   ],
 };
 
-describe("交易中心", () => {
+describe("交易", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchTradingOverview.mockResolvedValue(overview);
@@ -295,7 +295,7 @@ describe("交易中心", () => {
     expect(screen.getByText("Paper Sandbox")).toBeTruthy();
   });
 
-  it("账户与持仓工作区使用统一的资金、库存和暴露表述", async () => {
+  it("账户与持仓页面使用统一的资金、库存和暴露表述", async () => {
     renderWithNotifications(<TradingCenter accessToken="access-token" workspace="positions" />);
 
     await waitFor(() => {
@@ -312,7 +312,7 @@ describe("交易中心", () => {
     expect(screen.queryByText("新建交易意图")).toBeNull();
   });
 
-  it("交易计划工作区统一为交易意图、预检查和人工确认", async () => {
+  it("交易计划页面统一为交易意图、预检查和人工确认", async () => {
     renderWithNotifications(<TradingCenter accessToken="access-token" workspace="plans" />);
 
     await waitFor(() => {
@@ -327,7 +327,7 @@ describe("交易中心", () => {
     expect(screen.queryByText("执行订单")).toBeNull();
   });
 
-  it("订单执行工作区只展示执行订单、执行连接和成交动作", async () => {
+  it("订单执行页面只展示执行订单、执行连接和成交动作", async () => {
     renderWithNotifications(<TradingCenter accessToken="access-token" workspace="execution" />);
 
     await waitFor(() => {
@@ -343,7 +343,7 @@ describe("交易中心", () => {
     expect(screen.queryByText("交易前检查记录")).toBeNull();
   });
 
-  it("成交记录工作区展示成交明细和事件时间线", async () => {
+  it("成交记录页面展示成交明细和事件时间线", async () => {
     renderWithNotifications(<TradingCenter accessToken="access-token" workspace="records" />);
 
     await waitFor(() => {
@@ -356,7 +356,7 @@ describe("交易中心", () => {
     expect(screen.getByText("600000.SS 成交")).toBeTruthy();
   });
 
-  it("风控与安全工作区统一为检查记录、数据影响和安全状态", async () => {
+  it("风控与安全页面统一为检查记录、数据影响和安全状态", async () => {
     renderWithNotifications(<TradingCenter accessToken="access-token" workspace="risk" />);
 
     await waitFor(() => {
@@ -374,7 +374,7 @@ describe("交易中心", () => {
   });
 
   it.each(["overview", "positions", "plans", "execution", "records", "risk"] as const)(
-    "%s 工作区把标题、上下文控件和内容统一收纳在同一张工作区卡片中",
+    "%s 页面把标题、上下文控件和内容统一收纳在同一张页面卡片中",
     async (workspace) => {
       renderWithNotifications(
         <TradingCenter accessToken="access-token" showIntro={false} workspace={workspace} />,
@@ -395,7 +395,7 @@ describe("交易中心", () => {
     },
   );
 
-  it("交易工作区区块标题使用统一层级和字号", async () => {
+  it("交易页面区块标题使用统一层级和字号", async () => {
     renderWithNotifications(
       <TradingCenter accessToken="access-token" showIntro={false} workspace="plans" />,
     );

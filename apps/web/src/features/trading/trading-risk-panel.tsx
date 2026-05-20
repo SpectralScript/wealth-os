@@ -79,7 +79,7 @@ export function TradingRiskPanel({ overview }: TradingRiskPanelProps) {
       </TradingSection>
 
       <TradingSection
-        description="交易依赖的数据异常会改变检查结论，需要和风控结果放在同一工作区处理。"
+        description="交易依赖的数据异常会改变检查结论，需要和风控结果放在同一处处理。"
         title="数据质量影响"
       >
         <div className="flex flex-col gap-3">
@@ -109,7 +109,7 @@ export function TradingRiskPanel({ overview }: TradingRiskPanelProps) {
       </TradingSection>
 
       <TradingSection
-        description="安全开关是交易中心的硬约束，独立于执行连接状态展示。"
+        description="安全开关是交易的硬约束，独立于执行连接状态展示。"
         title="安全开关状态"
       >
         <div className="flex flex-col gap-3">

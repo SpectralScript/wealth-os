@@ -22,7 +22,7 @@ export function SettingsAccountPanel({ overview }: SettingsAccountPanelProps) {
 
   return (
     <SettingsSection
-      description="账本账户记录组合下的现金和持仓归属，不等同于券商连接；交易执行前应同时确认账本账户和连接状态。"
+      description="账本账户记录现金和持仓归属，不等同于券商连接；交易执行前应同时确认账本账户和连接状态。"
       title="账本账户"
     >
       {overview.accounts.length > 0 ? (
@@ -30,7 +30,7 @@ export function SettingsAccountPanel({ overview }: SettingsAccountPanelProps) {
           <TableHeader>
             <TableRow>
               <TableHead>账户</TableHead>
-              <TableHead>组合</TableHead>
+              <TableHead>账户分组</TableHead>
               <TableHead>类型</TableHead>
               <TableHead>币种</TableHead>
               <TableHead>现金余额</TableHead>

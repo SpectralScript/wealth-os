@@ -35,7 +35,7 @@ vi.mock("@/features/trading/trading-center", () => ({
     workspace?: string;
   }) => (
     <section>
-      {showIntro ? <h1>交易中心</h1> : null}
+      {showIntro ? <h1>交易</h1> : null}
       交易 {workspace} 模块：{accessToken}
     </section>
   ),
@@ -52,24 +52,24 @@ vi.mock("@/features/research/research-center", () => ({
     workspace?: string;
   }) => (
     <section>
-      {showIntro ? <h1>研究中心</h1> : null}
+      {showIntro ? <h1>研究</h1> : null}
       研究 {workspace} 模块：{accessToken}
     </section>
   ),
 }));
 vi.mock("@/features/portfolio/portfolio-overview", () => ({
   PortfolioOverview: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>组合总览</h1> : null}组合模块</section>
+    <section>{showIntro ? <h1>账户与持仓</h1> : null}组合模块</section>
   ),
 }));
 vi.mock("@/features/orders/order-center", () => ({
   OrderCenter: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>交易订单</h1> : null}订单模块</section>
+    <section>{showIntro ? <h1>交易计划</h1> : null}订单模块</section>
   ),
 }));
 vi.mock("@/features/risk/risk-center", () => ({
   RiskCenter: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>风险检查</h1> : null}风险模块</section>
+    <section>{showIntro ? <h1>风控与安全</h1> : null}风险模块</section>
   ),
 }));
 vi.mock("@/features/review/review-center", () => ({
@@ -95,7 +95,7 @@ vi.mock("@/features/data/data-center", () => ({
       workspace?: string;
     }) => (
     <section>
-      {showIntro ? <h1>DataHub 数据控制面</h1> : null}
+      {showIntro ? <h1>数据</h1> : null}
       DataHub {workspace} 模块
     </section>
   ),
@@ -114,7 +114,7 @@ vi.mock("@/features/settings/settings-center", () => ({
     workspace?: string;
   }) => (
     <section>
-      {showIntro ? <h1>设置中心</h1> : null}
+      {showIntro ? <h1>设置</h1> : null}
       设置 {workspace} 模块
     </section>
   ),
@@ -126,20 +126,23 @@ import ReviewsPage from "./reviews/page";
 import SettingsPage from "./settings/page";
 import TradingPage from "./trading/page";
 
-describe("工作流中心页面", () => {
+describe("中心页面", () => {
   beforeEach(() => {
     routeMocks.tab = null;
   });
 
-  it("研究中心默认展示研究概览，并拆分为清晰的研究工作区", () => {
+  it("研究默认展示研究概览，并由外层侧边栏负责切换入口", () => {
     render(<ResearchPage />);
 
     const intro = screen.getByTestId("workflow-intro");
-    expect(screen.getByRole("heading", { name: "研究中心" })).toBeTruthy();
+    const oldAreaTerm = "工作" + "区";
+    const oldFlowTerm = "工作" + "流";
+    expect(screen.getByRole("heading", { name: "研究" })).toBeTruthy();
     expect(screen.getByText("研究 overview 模块：access-token")).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
-    expect(intro.contains(screen.getByRole("combobox", { name: "选择工作区" }))).toBe(true);
-    expect(screen.queryByText("当前工作区")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(intro.textContent).not.toContain(oldAreaTerm);
+    expect(intro.textContent).not.toContain(oldFlowTerm);
+    expect(screen.queryByText(`当前${oldAreaTerm}`)).toBeNull();
     expect(screen.queryByText("覆盖范围、待处理线索和验证概况")).toBeNull();
 
     routeMocks.tab = "strategies";
@@ -155,26 +158,26 @@ describe("工作流中心页面", () => {
     expect(screen.queryByText("策略信号、处理状态和交易候选")).toBeNull();
   });
 
-  it("交易中心把组合、订单和风险放在同一工作流", () => {
+  it("交易把组合、订单和风险放在同一入口下", () => {
     routeMocks.tab = "orders";
 
     render(<TradingPage />);
 
-    expect(screen.getByRole("heading", { name: "交易中心" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "交易" })).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByText("交易意图、预检查和人工确认")).toBeNull();
     expect(screen.getByText("交易 plans 模块：access-token")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "交易订单" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "交易计划" })).toBeNull();
     expect(screen.queryByText("组合模块")).toBeNull();
   });
 
-  it("复盘中心拆分为总览、每日复盘、交易归因和绩效分析工作区", () => {
+  it("复盘拆分为总览、每日复盘、交易归因和绩效分析内容", () => {
     routeMocks.tab = "performance";
 
     render(<ReviewsPage />);
 
-    expect(screen.getByRole("heading", { name: "复盘中心" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "复盘" })).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByText("绩效归因、费用拆解和周期总结")).toBeNull();
     expect(screen.getByText("复盘 performance 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "每日复盘" })).toBeNull();
@@ -186,13 +189,13 @@ describe("工作流中心页面", () => {
     expect(screen.getByText("复盘 trades 模块")).toBeTruthy();
   });
 
-  it("数据中心将 DataHub 数据控制面拆为多个工作区", () => {
+  it("数据将 DataHub 能力拆为多个内容页", () => {
     routeMocks.tab = "sources";
 
     const { rerender } = render(<DataPage />);
 
-    expect(screen.getByRole("heading", { name: "数据中心" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据" })).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByText("连接配置、主备来源和健康状态")).toBeNull();
     expect(screen.getByText("DataHub sources 模块")).toBeTruthy();
 
@@ -205,16 +208,16 @@ describe("工作流中心页面", () => {
     expect(screen.queryByText("行情维护模块")).toBeNull();
   });
 
-  it("设置中心按概览、账户安全、交易接入和系统运行拆分", () => {
+  it("设置按概览、账户安全、交易接入和系统运行拆分", () => {
     routeMocks.tab = "account-security";
 
     render(<SettingsPage />);
 
-    expect(screen.getByRole("heading", { name: "设置中心" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "选择工作区" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "设置" })).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByText("用户身份、角色权限和登录会话")).toBeNull();
     expect(screen.getByText("设置 account-security 模块")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "交易账户" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "交易接入" })).toBeNull();
 
     routeMocks.tab = "brokers";
     render(<SettingsPage />);

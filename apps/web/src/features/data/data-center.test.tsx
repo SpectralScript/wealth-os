@@ -536,7 +536,7 @@ const dataOverview = {
   ],
 };
 
-describe("DataHub 数据控制面", () => {
+describe("数据", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     apiMocks.fetchAshareBootstrapStatus.mockResolvedValue(bootstrapStatus);
@@ -565,7 +565,7 @@ describe("DataHub 数据控制面", () => {
     apiMocks.testDataProviderConnection.mockResolvedValue(healthyProvider.health);
   });
 
-  it("默认展示按两级数据类型组织的数据项目工作区", async () => {
+  it("默认展示按两级数据类型组织的数据项目页面", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
@@ -581,7 +581,7 @@ describe("DataHub 数据控制面", () => {
       });
     });
 
-    expect(screen.getByRole("heading", { name: "DataHub 数据控制面" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "数据项目" })).toBeTruthy();
     expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
     expect(screen.getByRole("heading", { name: "数据项目目录" })).toBeTruthy();
@@ -629,7 +629,7 @@ describe("DataHub 数据控制面", () => {
     expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
   });
 
-  it("数据源管理工作区展示真实健康状态并点击配置数据源", async () => {
+  it("数据源管理页面展示真实健康状态并点击配置数据源", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
@@ -665,7 +665,7 @@ describe("DataHub 数据控制面", () => {
     expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
   });
 
-  it("可以在数据源管理工作区保存数据源字段配置", async () => {
+  it("可以在数据源管理页面保存数据源字段配置", async () => {
     apiMocks.fetchDataSourceSelections.mockResolvedValue([sourceSelections[0]]);
 
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
@@ -710,7 +710,7 @@ describe("DataHub 数据控制面", () => {
     });
   });
 
-  it("可以在数据项目工作区保存数据项目使用的数据源", async () => {
+  it("可以在数据项目页面保存数据项目使用的数据源", async () => {
     apiMocks.fetchDataOverview.mockResolvedValue({
       ...dataOverview,
       dimensions: dataOverview.dimensions.map((category) =>
@@ -775,7 +775,7 @@ describe("DataHub 数据控制面", () => {
     });
   });
 
-  it("数据同步工作区展示 A 股数据初始化、按需同步和任务记录", async () => {
+  it("数据同步页面展示 A 股数据初始化、按需同步和任务记录", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sync" />);
 
     await waitFor(() => {
@@ -840,7 +840,7 @@ describe("DataHub 数据控制面", () => {
 
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
-    expect(screen.getByText("正在加载 DataHub 数据...")).toBeTruthy();
+    expect(screen.getByText("正在加载数据...")).toBeTruthy();
   });
 
   it("可以立即执行 A 股日 K 同步并刷新任务列表", async () => {
@@ -935,7 +935,7 @@ describe("DataHub 数据控制面", () => {
     );
   });
 
-  it("质量监控工作区展示待处理质量问题", async () => {
+  it("质量监控页面展示待处理质量问题", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="quality" />);
 
     await waitFor(() => {
@@ -950,7 +950,7 @@ describe("DataHub 数据控制面", () => {
     expect(screen.queryByRole("heading", { name: "同步任务记录" })).toBeNull();
   });
 
-  it("各工作区没有记录时展示对应真实空态", async () => {
+  it("各页面没有记录时展示对应真实空态", async () => {
     apiMocks.fetchDataProviders.mockResolvedValue([]);
     apiMocks.fetchDataJobs.mockResolvedValue([]);
     apiMocks.fetchDataQualityIssues.mockResolvedValue([]);

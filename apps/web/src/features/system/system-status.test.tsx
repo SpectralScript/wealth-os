@@ -31,7 +31,7 @@ const systemStatus = {
   },
 };
 
-describe("账户与服务页", () => {
+describe("系统运行页", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchSystemStatus.mockResolvedValue(systemStatus);
@@ -44,7 +44,7 @@ describe("账户与服务页", () => {
       expect(apiMocks.fetchSystemStatus).toHaveBeenCalledWith("access-token");
     });
 
-    expect(screen.getByRole("heading", { name: "账户与服务" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "系统运行" })).toBeTruthy();
     expect(screen.getByText("投资记录和账户数据可以正常读取。")).toBeTruthy();
     expect(screen.getByText("尚未接入最近备份状态文件。")).toBeTruthy();
     expect(screen.getByText("当前服务配置正常，可以继续使用。")).toBeTruthy();

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StatusPill } from "@/components/ui/status-pill";
 import {
   fetchMarketCalendar,
   fetchMarketRules,
@@ -161,23 +161,16 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">交易规则</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">市场规则</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                查看市场、交易所、交易时段和指定日期适用的交易规则，辅助判断今天是否适合下单。
-              </p>
-            </div>
-            <div className="text-right text-sm text-muted-foreground">
+        <PageIntroCard
+          aside={(
+            <>
               <p className="font-medium text-foreground">规则日期</p>
               <p className="mt-1">{tradeDate}</p>
-            </div>
-          </div>
-          </CardContent>
-        </Card>
+            </>
+          )}
+          description="查看市场、交易所、交易时段和指定日期适用的交易规则，辅助判断今天是否适合下单。"
+          title="市场规则"
+        />
       ) : null}
 
       {state.status === "error" ? (

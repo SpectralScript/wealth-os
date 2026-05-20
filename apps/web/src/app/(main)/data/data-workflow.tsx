@@ -48,11 +48,9 @@ export function DataWorkflow() {
       activeTab={searchParams.get("tab")}
       defaultTab="overview"
       header={{
-        badge: "数据治理",
         description:
-          "围绕数据项目、数据源、同步任务和质量问题组织 DataHub 能力，让研究、交易和复盘使用一致、可追溯的数据。",
-        title: "数据中心",
-        tone: "degraded",
+          "统一管理数据项目、数据源、同步任务和质量问题，确保研究、交易和复盘使用同一套可信数据。",
+        title: "数据",
       }}
       items={items}
     />

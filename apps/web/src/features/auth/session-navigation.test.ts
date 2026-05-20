@@ -7,7 +7,7 @@ describe("会话导航", () => {
     expect(getLoginRedirectPath("/settings/sessions")).toBe("/login?next=%2Fsettings%2Fsessions");
   });
 
-  it("跳转登录页时保留工作流标签参数", () => {
+  it("跳转登录页时保留流程标签参数", () => {
     expect(getLoginRedirectPath("/trading", "tab=orders")).toBe(
       "/login?next=%2Ftrading%3Ftab%3Dorders",
     );

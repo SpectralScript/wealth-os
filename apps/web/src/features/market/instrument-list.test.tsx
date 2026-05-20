@@ -57,7 +57,7 @@ function buildInstrument(index: number) {
   };
 }
 
-describe("证券列表", () => {
+describe("标的管理", () => {
   beforeEach(() => {
     apiMocks.fetchMarkets.mockResolvedValue([market]);
     apiMocks.fetchInstruments.mockReset();

@@ -75,7 +75,7 @@ describe("行情质量监控", () => {
 
     expect(screen.getByRole("heading", { name: "行情质量监控" })).toBeTruthy();
     expect(screen.getByText("CSV Daily Bars")).toBeTruthy();
-    expect(screen.getByText("选择证券后查看日 K 数据。")).toBeTruthy();
+    expect(screen.getByText("选择标的后查看日 K 数据。")).toBeTruthy();
     expect(screen.getByText("缺少开市日行情")).toBeTruthy();
     expect(screen.getByText("缺少开市日行情。")).toBeTruthy();
     expect(screen.queryByText("固定样本行情")).toBeNull();
@@ -91,7 +91,7 @@ describe("行情质量监控", () => {
 
     await waitFor(() => {
       expect(screen.getByText("暂无行情同步记录。")).toBeTruthy();
-      expect(screen.getByText("选择证券后查看日 K 数据。")).toBeTruthy();
+      expect(screen.getByText("选择标的后查看日 K 数据。")).toBeTruthy();
       expect(screen.getByText("暂无质量问题。")).toBeTruthy();
     });
   });

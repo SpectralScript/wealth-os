@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -162,7 +163,7 @@ export function DataCenter({
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "DataHub 数据加载失败。",
+            error: error instanceof Error ? error.message : "数据加载失败。",
           });
         }
       }
@@ -353,7 +354,7 @@ export function DataCenter({
       <Card>
         <CardContent className="p-6">
           <EmptyState>
-            请先登录后查看 DataHub 数据控制面。
+            请先登录后查看数据。
           </EmptyState>
         </CardContent>
       </Card>
@@ -365,23 +366,16 @@ export function DataCenter({
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="degraded">数据治理</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">DataHub 数据控制面</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  统一管理数据项目、数据源、同步任务和质量问题，确保研究、交易和复盘使用一致数据。
-                </p>
-              </div>
-              <div className="text-right text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">待处理质量问题</p>
-                <p className="mt-1 text-2xl font-semibold text-foreground">{qualityIssues.length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <PageIntroCard
+          aside={(
+            <>
+              <p className="font-medium text-foreground">待处理质量问题</p>
+              <p className="mt-1 text-xl font-semibold text-foreground">{qualityIssues.length}</p>
+            </>
+          )}
+          description="统一管理数据项目、数据源、同步任务和质量问题，确保研究、交易和复盘使用同一套可信数据。"
+          title="数据"
+        />
       ) : null}
 
       {workspace === "overview" ? (
@@ -453,7 +447,7 @@ export function DataCenter({
       ) : null}
 
       {state.status === "loading" ? (
-        <LoadingState>正在加载 DataHub 数据...</LoadingState>
+        <LoadingState>正在加载数据...</LoadingState>
       ) : null}
 
       {state.status === "error" ? (

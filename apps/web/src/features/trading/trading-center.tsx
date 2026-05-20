@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -117,7 +118,7 @@ export function TradingCenter({
     } catch (error: unknown) {
       setState({
         status: "error",
-        error: error instanceof Error ? error.message : "交易中心数据加载失败。",
+        error: error instanceof Error ? error.message : "交易数据加载失败。",
       });
     }
   }
@@ -247,7 +248,7 @@ export function TradingCenter({
       <Card>
         <CardContent className="p-6">
           <EmptyState>
-            请先登录后查看交易中心。
+            请先登录后查看交易。
           </EmptyState>
         </CardContent>
       </Card>
@@ -257,33 +258,24 @@ export function TradingCenter({
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="degraded">交易管理</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">交易中心</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  统一管理账户持仓、交易计划、订单执行、成交记录和风控约束，让每一步可检查、可追溯。
-                </p>
-              </div>
-              {overview ? (
-                <div className="flex flex-col items-start gap-2 text-sm md:items-end">
-                  <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
-                    {overview.summary.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
-                  </StatusPill>
-                  <StatusPill tone={overview.summary.pending_risk_count > 0 ? "degraded" : "ok"}>
-                    {overview.summary.pending_risk_count} 个计划待预检查
-                  </StatusPill>
-                </div>
-              ) : null}
+        <PageIntroCard
+          aside={overview ? (
+            <div className="flex flex-col items-start gap-2 lg:items-end">
+              <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
+                {overview.summary.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
+              </StatusPill>
+              <StatusPill tone={overview.summary.pending_risk_count > 0 ? "degraded" : "ok"}>
+                {overview.summary.pending_risk_count} 个计划待预检查
+              </StatusPill>
             </div>
-          </CardContent>
-        </Card>
+          ) : null}
+          description="统一管理账户与持仓、交易计划、订单执行、成交记录和风险约束，让交易动作先检查、再确认、可追溯。"
+          title="交易"
+        />
       ) : null}
 
       {state.status === "loading" ? (
-        <LoadingState>正在加载交易中心...</LoadingState>
+        <LoadingState>正在加载交易数据...</LoadingState>
       ) : null}
 
       {state.status === "error" ? (
@@ -517,7 +509,7 @@ function TradingWorkspaceShell({
         </StatusPill>
       }
       controls={controls}
-      description="按组合和账户统一呈现资产、计划、执行、成交和风控状态。"
+      description="按账户与持仓统一呈现资产、计划、执行、成交和风控状态。"
       title="交易概览"
     >
       {children}

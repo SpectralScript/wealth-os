@@ -201,7 +201,7 @@ const backtest = {
   },
 };
 
-describe("研究中心", () => {
+describe("研究", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     apiMocks.fetchMarkets.mockResolvedValue([market]);
@@ -276,15 +276,15 @@ describe("研究中心", () => {
       expect(apiMocks.fetchBacktests).toHaveBeenCalledWith("access-token", { limit: 5 });
     });
 
-    expect(screen.getByRole("heading", { name: "研究中心" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "研究" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "研究概览" })).toBeTruthy();
     expectUnifiedWorkspaceFrame();
     expect(screen.getAllByText("活跃信号").length).toBeGreaterThan(0);
     expect(screen.getByText("简单动量 CN 回测")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "证券工作区" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "证券页面" })).toBeNull();
   });
 
-  it("市场规则工作区只展示市场、交易时段、交易日历和规则", async () => {
+  it("市场规则页面只展示市场、交易时段、交易日历和规则", async () => {
     render(<ResearchCenter accessToken="access-token" workspace="market-rules" />);
 
     await waitFor(() => {
@@ -300,7 +300,7 @@ describe("研究中心", () => {
     expect(screen.queryByRole("heading", { name: "研究概览" })).toBeNull();
   });
 
-  it("标的管理工作区只承载标的画像、候选标的和观察清单", async () => {
+  it("标的管理页面只承载标的画像、候选标的和观察清单", async () => {
     render(<ResearchCenter accessToken="access-token" workspace="instrument-pool" />);
 
     await waitFor(() => {
@@ -327,7 +327,7 @@ describe("研究中心", () => {
     });
   });
 
-  it("事件监测工作区集中展示新闻公告和关联标的，不混入信号操作", async () => {
+  it("事件监测页面集中展示新闻公告和关联标的，不混入信号操作", async () => {
     render(<ResearchCenter accessToken="access-token" workspace="event-radar" />);
 
     await waitFor(() => {
@@ -358,7 +358,7 @@ describe("研究中心", () => {
     expect(screen.queryByText("浦发银行发布经营公告")).toBeNull();
   });
 
-  it("策略验证工作区集中展示策略版本、运行和最近回测，不混入信号队列", async () => {
+  it("策略验证页面集中展示策略版本、运行和最近回测，不混入信号队列", async () => {
     render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
 
     await waitFor(() => {
@@ -388,7 +388,7 @@ describe("研究中心", () => {
   it("未登录时展示登录提示，不拉取研究数据", () => {
     render(<ResearchCenter accessToken={null} />);
 
-    expect(screen.getByText("请先登录后查看研究中心。")).toBeTruthy();
+    expect(screen.getByText("请先登录后查看研究。")).toBeTruthy();
     expect(apiMocks.fetchMarkets).not.toHaveBeenCalled();
   });
 });

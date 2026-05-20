@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -159,7 +160,7 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "自选股加载失败。",
+            error: error instanceof Error ? error.message : "标的观察清单加载失败。",
           });
         }
       }
@@ -192,10 +193,10 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
       setWatchlists((current) => [...current, created]);
       setWatchlistName("");
       setWatchlistDescription("");
-      notify({ message: "自选股列表已创建。", variant: "success" });
+      notify({ message: "观察清单已创建。", variant: "success" });
     } catch (error: unknown) {
       notify({
-        message: error instanceof Error ? error.message : "自选股列表创建失败。",
+        message: error instanceof Error ? error.message : "观察清单创建失败。",
         variant: "error",
       });
     } finally {
@@ -282,10 +283,10 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
         }));
       }
       setItemForms((current) => ({ ...current, [watchlistId]: emptyItemForm }));
-      notify({ message: "自选股标的已添加。", variant: "success" });
+      notify({ message: "观察标的已添加。", variant: "success" });
     } catch (error: unknown) {
       notify({
-        message: error instanceof Error ? error.message : "自选股标的添加失败。",
+        message: error instanceof Error ? error.message : "观察标的添加失败。",
         variant: "error",
       });
     } finally {
@@ -311,10 +312,10 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
             : watchlist,
         ),
       );
-      notify({ message: "自选股标的已移除。", variant: "success" });
+      notify({ message: "观察标的已移除。", variant: "success" });
     } catch (error: unknown) {
       notify({
-        message: error instanceof Error ? error.message : "自选股标的移除失败。",
+        message: error instanceof Error ? error.message : "观察标的移除失败。",
         variant: "error",
       });
     } finally {
@@ -341,10 +342,10 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
       patchWatchlistItemInState(watchlistId, updated);
       setEditingItemId(null);
       setEditForm(emptyItemForm);
-      notify({ message: "自选股标的已更新。", variant: "success" });
+      notify({ message: "观察标的已更新。", variant: "success" });
     } catch (error: unknown) {
       notify({
-        message: error instanceof Error ? error.message : "自选股标的更新失败。",
+        message: error instanceof Error ? error.message : "观察标的更新失败。",
         variant: "error",
       });
     } finally {
@@ -355,24 +356,17 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="degraded">重点跟踪</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">自选股</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  管理自己的观察清单，记录关注理由、价格阈值和后续动作，从列表直接进入证券画像。
-                </p>
-              </div>
-              <div className="text-right text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">日常用途</p>
-                <p className="mt-1">价格提醒和备注</p>
-                <p className="mt-1">证券画像入口</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <PageIntroCard
+          aside={(
+            <>
+              <p className="font-medium text-foreground">日常用途</p>
+              <p className="mt-1">价格提醒和备注</p>
+              <p className="mt-1">证券画像入口</p>
+            </>
+          )}
+          description="管理观察清单、关注理由、价格阈值和后续动作，并从列表直接进入标的画像。"
+          title="标的管理"
+        />
       ) : null}
 
       <Card>
@@ -414,7 +408,7 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
       {state.status === "loading" ? (
         <Card>
           <CardContent className="p-5">
-            <LoadingState>正在加载自选股...</LoadingState>
+            <LoadingState>正在加载标的观察清单...</LoadingState>
           </CardContent>
         </Card>
       ) : null}
@@ -673,7 +667,7 @@ export function WatchlistOverview({ accessToken, showIntro = true }: WatchlistOv
         {state.status === "ready" && watchlists.length === 0 ? (
           <Card>
             <CardContent className="p-5">
-              <EmptyState>暂无自选股列表。</EmptyState>
+              <EmptyState>暂无标的观察清单。</EmptyState>
             </CardContent>
           </Card>
         ) : null}

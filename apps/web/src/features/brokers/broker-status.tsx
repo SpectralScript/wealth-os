@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -165,7 +166,7 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "交易账户加载失败。",
+            error: error instanceof Error ? error.message : "交易接入状态加载失败。",
           });
         }
       }
@@ -182,7 +183,7 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
     return (
       <Card>
         <CardContent className="p-6">
-          <EmptyState>请先登录后查看交易账户。</EmptyState>
+          <EmptyState>请先登录后查看交易接入。</EmptyState>
         </CardContent>
       </Card>
     );
@@ -191,35 +192,26 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="degraded">账户连接</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">交易账户</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  查看交易账户连接、实盘权限和紧急停止状态，确认账户准备好后再处理订单。
-                </p>
-              </div>
-              {brokerStatus ? (
-                <div className="flex flex-col items-start gap-2 text-sm md:items-end">
-                  <StatusPill tone={brokerStatus.live_trading_enabled ? "degraded" : "neutral"}>
-                    {brokerStatus.live_trading_enabled ? "实盘交易已开启" : "实盘交易未开启"}
-                  </StatusPill>
-                  <StatusPill tone={brokerStatus.emergency_stop_active ? "failed" : "ok"}>
-                    {brokerStatus.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
-                  </StatusPill>
-                </div>
-              ) : null}
+        <PageIntroCard
+          aside={brokerStatus ? (
+            <div className="flex flex-col items-start gap-2 lg:items-end">
+              <StatusPill tone={brokerStatus.live_trading_enabled ? "degraded" : "neutral"}>
+                {brokerStatus.live_trading_enabled ? "实盘交易已开启" : "实盘交易未开启"}
+              </StatusPill>
+              <StatusPill tone={brokerStatus.emergency_stop_active ? "failed" : "ok"}>
+                {brokerStatus.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
+              </StatusPill>
             </div>
-          </CardContent>
-        </Card>
+          ) : null}
+          description="查看交易连接、实盘权限和紧急停止状态，确认接入状态正常后再处理订单。"
+          title="交易接入"
+        />
       ) : null}
 
       {state.status === "loading" ? (
         <Card>
           <CardContent className="p-5">
-            <LoadingState>正在加载交易账户...</LoadingState>
+            <LoadingState>正在加载交易接入状态...</LoadingState>
           </CardContent>
         </Card>
       ) : null}
@@ -235,7 +227,7 @@ export function BrokerStatus({ accessToken, showIntro = true }: BrokerStatusProp
           <Card className="overflow-hidden">
             <CardHeader className="border-b border-border px-5 py-4">
               <CardTitle className="text-lg">账户连接</CardTitle>
-              <CardDescription>当前可用的交易账户连接和最近同步时间。</CardDescription>
+              <CardDescription>当前可用的交易连接和最近同步时间。</CardDescription>
             </CardHeader>
             {brokerStatus.connections.length > 0 ? (
               <div className="divide-y divide-border">

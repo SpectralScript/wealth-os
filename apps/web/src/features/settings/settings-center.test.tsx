@@ -148,7 +148,7 @@ describe("SettingsCenter", () => {
     expect(screen.getAllByText("1 个运行事项").length).toBeGreaterThan(0);
   });
 
-  it("交易接入工作区合并展示账本账户、券商连接和交易保护", async () => {
+  it("交易接入页面合并展示账本账户、券商连接和交易保护", async () => {
     renderWithNotifications(
       <SettingsCenter accessToken="access-token" workspace="trading-access" />,
     );
@@ -160,7 +160,7 @@ describe("SettingsCenter", () => {
     expect(screen.getByText("交易保护")).toBeTruthy();
   });
 
-  it("账户安全工作区可以撤销非当前会话并刷新设置快照", async () => {
+  it("账户安全页面可以撤销非当前会话并刷新设置快照", async () => {
     apiMocks.fetchSettingsOverview
       .mockResolvedValueOnce({
         ...settingsOverview,

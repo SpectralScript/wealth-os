@@ -66,7 +66,7 @@ const positions = [
   },
 ];
 
-describe("组合总览", () => {
+describe("账户与持仓", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio]);
@@ -83,7 +83,7 @@ describe("组合总览", () => {
       expect(apiMocks.fetchPortfolioPositions).toHaveBeenCalledWith("access-token", "portfolio-1");
     });
 
-    expect(screen.getByRole("heading", { name: "组合总览" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "账户与持仓" })).toBeTruthy();
     expect(screen.getByText("长期组合")).toBeTruthy();
     expect(screen.getByText("80000.0000")).toBeTruthy();
     expect(screen.getByText("20000.0000")).toBeTruthy();

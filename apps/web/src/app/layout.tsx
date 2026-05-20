@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "WealthQuant",
-  description: "面向个人投资者的日常投资工作台。",
+  description: "面向个人投资者的日常投资系统。",
   icons: {
     icon: "/favicon.svg",
   },

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -187,7 +188,7 @@ export function OrderCenter({
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "订单中心加载失败。",
+            error: error instanceof Error ? error.message : "交易计划数据加载失败。",
           });
         }
       }
@@ -315,24 +316,17 @@ export function OrderCenter({
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="degraded">人工确认</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">交易订单</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  将交易想法整理为订单草稿，完成风险检查和人工确认后再提交成交流程。
-                </p>
-              </div>
-              <div className="text-right text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">确认规则</p>
-                <p className="mt-1">阻断不可批准</p>
-                <p className="mt-1">提醒必须填写说明</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <PageIntroCard
+          aside={(
+            <>
+              <p className="font-medium text-foreground">确认规则</p>
+              <p className="mt-1">阻断不可批准</p>
+              <p className="mt-1">提醒必须填写说明</p>
+            </>
+          )}
+          description="将交易想法整理为可检查、可确认的计划，完成风控检查和人工确认后再进入执行。"
+          title="交易计划"
+        />
       ) : null}
 
       {state.status === "error" ? (

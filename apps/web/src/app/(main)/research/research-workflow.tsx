@@ -82,11 +82,9 @@ export function ResearchWorkflow() {
       activeTab={normalizeResearchTab(searchParams.get("tab"))}
       defaultTab="overview"
       header={{
-        badge: "投资研究",
         description:
-          "围绕市场规则、标的画像、事件监测、信号管理和策略验证组织投研流程，让研究判断保持一致、可追溯。",
-        title: "研究中心",
-        tone: "degraded",
+          "统一管理市场规则、标的范围、事件线索、策略信号和验证结果，让研究判断有依据、可追溯。",
+        title: "研究",
       }}
       items={items}
     />

@@ -27,7 +27,7 @@ export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
   return (
     <>
       <SettingsSection
-        description="券商连接表示系统和交易 adapter 的连接状态、运行环境和可用能力；它不直接代表组合账本现金。"
+        description="券商连接表示系统和交易 adapter 的连接状态、运行环境和可用能力；它不直接代表账本账户现金。"
         title="券商连接"
       >
         {overview.broker_status.connections.length > 0 ? (

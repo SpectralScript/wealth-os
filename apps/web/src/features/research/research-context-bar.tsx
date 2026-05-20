@@ -46,7 +46,7 @@ export function ResearchContextBar({
 
   return (
     <ResearchSection
-      description="统一设置当前市场、标的和策略，作为各研究工作区共享的分析上下文。"
+      description="统一设置当前市场、标的和策略，作为各研究页面共享的分析上下文。"
       title="研究上下文"
     >
       <form onSubmit={handleSubmit}>

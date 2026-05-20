@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -68,7 +69,7 @@ export function SettingsCenter({
     } catch (error: unknown) {
       setState({
         status: "error",
-        error: error instanceof Error ? error.message : "设置中心加载失败。",
+        error: error instanceof Error ? error.message : "设置数据加载失败。",
       });
       return false;
     }
@@ -83,7 +84,7 @@ export function SettingsCenter({
     try {
       const refreshed = await loadOverview();
       if (refreshed) {
-        notify({ message: "设置中心状态已刷新。", variant: "success" });
+        notify({ message: "设置状态已刷新。", variant: "success" });
       }
     } finally {
       setIsRefreshing(false);
@@ -120,7 +121,7 @@ export function SettingsCenter({
       <Card>
         <CardContent className="p-6">
           <EmptyState>
-            请先登录后查看设置中心。
+            请先登录后查看设置。
           </EmptyState>
         </CardContent>
       </Card>
@@ -130,29 +131,20 @@ export function SettingsCenter({
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="neutral">设置治理</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">设置中心</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  统一管理账户安全、交易接入和系统运行状态，让低频配置有清晰边界和可审计路径。
-                </p>
-              </div>
-              {overview ? (
-                <div className="flex flex-col items-start gap-2 text-sm md:items-end">
-                  <StatusPill tone={overview.summary.system_issue_count > 0 ? "degraded" : "ok"}>
-                    {overview.summary.system_issue_count} 个运行事项
-                  </StatusPill>
-                  <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
-                    {overview.summary.emergency_stop_active ? "紧急停止已启用" : "交易保护正常"}
-                  </StatusPill>
-                </div>
-              ) : null}
+        <PageIntroCard
+          aside={overview ? (
+            <div className="flex flex-col items-start gap-2 lg:items-end">
+              <StatusPill tone={overview.summary.system_issue_count > 0 ? "degraded" : "ok"}>
+                {overview.summary.system_issue_count} 个运行事项
+              </StatusPill>
+              <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
+                {overview.summary.emergency_stop_active ? "紧急停止已启用" : "交易保护正常"}
+              </StatusPill>
             </div>
-          </CardContent>
-        </Card>
+          ) : null}
+          description="统一管理账户安全、交易接入和系统运行等高影响配置，让身份、连接和可用性状态清晰可审计。"
+          title="设置"
+        />
       ) : null}
 
       {workspace === "overview" ? (
@@ -204,7 +196,7 @@ export function SettingsCenter({
               </StatusPill>
             ) : null
           }
-          description="统一查看组合账本账户、券商连接、交易能力和安全门状态。"
+          description="统一查看账本账户、券商连接、交易能力和安全门状态。"
           title="交易接入"
         >
           <SettingsAccountPanel overview={overview} />
@@ -229,7 +221,7 @@ export function SettingsCenter({
       ) : null}
 
       {state.status === "loading" ? (
-        <LoadingState>正在加载设置中心...</LoadingState>
+        <LoadingState>正在加载设置数据...</LoadingState>
       ) : null}
 
       {state.status === "error" ? (

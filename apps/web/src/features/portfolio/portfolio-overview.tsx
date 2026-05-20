@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   fetchPortfolioPositions,
@@ -82,7 +82,7 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "组合总览加载失败。",
+            error: error instanceof Error ? error.message : "账户与持仓数据加载失败。",
           });
         }
       }
@@ -98,26 +98,19 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">持仓与现金</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">组合总览</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                汇总现金、持仓市值、总权益和行业暴露，作为每日风险检查和交易确认的依据。
-              </p>
-            </div>
-            <div className="text-right text-sm text-muted-foreground">
+        <PageIntroCard
+          aside={(
+            <>
               <p className="font-medium text-foreground">当前组合</p>
               <p className="mt-1">{selectedPortfolio?.name ?? "-"}</p>
               <p className="mt-1">
                 {selectedPortfolio ? statusText(selectedPortfolio.status) : "-"}
               </p>
-            </div>
-          </div>
-          </CardContent>
-        </Card>
+            </>
+          )}
+          description="汇总现金、持仓市值、总权益和行业暴露，作为每日风控检查和交易确认的依据。"
+          title="账户与持仓"
+        />
       ) : null}
 
       {state.status === "error" ? (
@@ -129,7 +122,7 @@ export function PortfolioOverview({ accessToken, showIntro = true }: PortfolioOv
       {state.status === "loading" ? (
         <Card>
           <CardContent className="p-5">
-            <LoadingState>正在加载组合总览...</LoadingState>
+            <LoadingState>正在加载账户与持仓数据...</LoadingState>
           </CardContent>
         </Card>
       ) : null}

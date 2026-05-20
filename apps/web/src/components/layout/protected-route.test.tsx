@@ -45,7 +45,7 @@ describe("受保护路由", () => {
     expect(screen.queryByText("Private workspace")).toBeNull();
   });
 
-  it("匿名访问者跳转登录页时会保留工作流标签", async () => {
+  it("匿名访问者跳转登录页时会保留流程标签", async () => {
     routeMocks.pathname = "/trading";
     routeMocks.search = "tab=orders";
 

@@ -72,7 +72,7 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
               description={
                 primaryAccount
                   ? `${primaryAccount.portfolio_name} · ${accountTypeText(primaryAccount.account_type)}`
-                  : "尚未建立组合账本账户"
+                  : "尚未建立账本账户"
               }
               domain="账本账户"
               status={overview.accounts.length > 0 ? "已配置" : "未配置"}

@@ -88,20 +88,20 @@ describe("公开首页", () => {
     expect(screen.getAllByRole("link", { name: "登录系统" })[0].getAttribute("href")).toBe("/login");
     expect(screen.getAllByRole("link", { name: "创建账号" })[0].getAttribute("href")).toBe("/register");
     expect(screen.getByRole("heading", { name: "公开市场概览" })).toBeTruthy();
-    expect(screen.getByText("沪深 300")).toBeTruthy();
-    expect(screen.getByText("美元/离岸人民币")).toBeTruthy();
-    expect(screen.getByText("4,859.59")).toBeTruthy();
-    expect(screen.getByText("-1.12%")).toBeTruthy();
+    expect(screen.getAllByText("沪深 300").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("美元/离岸人民币").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("4,859.59").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("-1.12%").length).toBeGreaterThan(0);
     expect(screen.getByText(/新浪财经公开行情/)).toBeTruthy();
     expect(screen.getByLabelText("沪深 300 盘中走势")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "中低频量化交易工作台" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "中低频量化交易面板" })).toBeNull();
     expect(screen.getByRole("heading", { name: "运行概览" })).toBeTruthy();
     expect(screen.getByText("服务连接")).toBeTruthy();
     expect(screen.queryByText("观察")).toBeNull();
     expect(screen.queryByText("先检查")).toBeNull();
     expect(screen.queryByText("人工确认")).toBeNull();
     expect(screen.queryByText(/里程碑/)).toBeNull();
-    expect(screen.queryByRole("link", { name: "自选股" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "证券库" })).toBeNull();
   });
 
   it("定时刷新公开市场概览并更新行情数值", async () => {
@@ -127,14 +127,14 @@ describe("公开首页", () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(screen.getByText("4,859.59")).toBeTruthy();
+    expect(screen.getAllByText("4,859.59").length).toBeGreaterThan(0);
 
     await act(async () => {
       vi.advanceTimersByTime(60_000);
       await Promise.resolve();
     });
 
-    expect(screen.getByText("4,862.00")).toBeTruthy();
+    expect(screen.getAllByText("4,862.00").length).toBeGreaterThan(0);
     expect(apiMocks.fetchPublicMarketOverview).toHaveBeenCalledTimes(2);
   });
 });

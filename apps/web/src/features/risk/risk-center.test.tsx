@@ -27,7 +27,7 @@ const riskCheck = {
   created_at: "2026-05-15T09:30:00Z",
 };
 
-describe("风险检查", () => {
+describe("风控与安全", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchRiskChecks.mockResolvedValue([riskCheck]);
@@ -40,7 +40,7 @@ describe("风险检查", () => {
       expect(apiMocks.fetchRiskChecks).toHaveBeenCalledWith("access-token", { limit: 20 });
     });
 
-    expect(screen.getByRole("heading", { name: "风险检查" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "风控与安全" })).toBeTruthy();
     expect(screen.getByText("现金充足性")).toBeTruthy();
     expect(screen.getByText("阻断")).toBeTruthy();
     expect(screen.getByText("严重")).toBeTruthy();

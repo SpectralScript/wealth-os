@@ -113,7 +113,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "证券详情加载失败。",
+            error: error instanceof Error ? error.message : "标的详情加载失败。",
           });
         }
       }
@@ -131,12 +131,12 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
       <Card className="bg-card/90 shadow-panel">
         <CardContent className="p-6">
           <Button asChild size="sm" variant="link">
-            <Link href="/instruments">返回证券列表</Link>
+            <Link href="/instruments">返回标的管理</Link>
           </Button>
 
           {state.status === "loading" ? (
             <div className="mt-6">
-              <LoadingState>正在加载证券详情...</LoadingState>
+              <LoadingState>正在加载标的详情...</LoadingState>
             </div>
           ) : null}
 
@@ -281,7 +281,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
             <div>
               <h2 className="text-base font-semibold text-foreground">策略信号</h2>
               <CardDescription className="mt-2">
-                按当前市场和证券代码查询最近策略信号。
+                按当前市场和标的代码查询最近策略信号。
               </CardDescription>
             </div>
             <span className="text-sm text-muted-foreground">{signals.length} 条</span>
@@ -327,7 +327,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
             <div>
               <h2 className="text-base font-semibold text-foreground">关联新闻公告</h2>
               <CardDescription className="mt-2">
-                按当前市场和证券代码查询最近新闻公告。
+                按当前市场和标的代码查询最近新闻公告。
               </CardDescription>
             </div>
             <span className="text-sm text-muted-foreground">{newsArticles.length} 条</span>

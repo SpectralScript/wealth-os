@@ -75,21 +75,21 @@ const instrumentProfile = {
   },
 };
 
-describe("自选股概览", () => {
+describe("标的管理", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchWatchlists.mockResolvedValue([watchlist]);
     apiMocks.fetchInstrumentProfile.mockResolvedValue(instrumentProfile);
   });
 
-  it("加载自选股列表、条目和画像链接", async () => {
+  it("加载观察清单、条目和画像链接", async () => {
     renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
       expect(apiMocks.fetchWatchlists).toHaveBeenCalledWith("access-token");
     });
 
-    expect(screen.getByRole("heading", { name: "自选股" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "标的管理" })).toBeTruthy();
     expect(screen.getByText("核心持仓")).toBeTruthy();
     expect(screen.getByText("CN / 600000.SS")).toBeTruthy();
     expect(screen.getByText("银行样本")).toBeTruthy();
@@ -97,7 +97,7 @@ describe("自选股概览", () => {
     expect(profileLink.getAttribute("href")).toBe("/instruments/CN/600000.SS");
   });
 
-  it("按自选股条目展示日 K 新鲜度摘要", async () => {
+  it("按观察清单条目展示日 K 新鲜度摘要", async () => {
     renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
@@ -112,17 +112,17 @@ describe("自选股概览", () => {
     expect(screen.getByText("1 个开放质量问题")).toBeTruthy();
   });
 
-  it("没有自选股列表时展示空态", async () => {
+  it("没有观察清单时展示空态", async () => {
     apiMocks.fetchWatchlists.mockResolvedValue([]);
 
     renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无自选股列表。")).toBeTruthy();
+      expect(screen.getByText("暂无标的观察清单。")).toBeTruthy();
     });
   });
 
-  it("可以创建新的自选股列表", async () => {
+  it("可以创建新的观察清单", async () => {
     apiMocks.fetchWatchlists.mockResolvedValue([]);
     apiMocks.createWatchlist.mockResolvedValue({
       id: "watchlist-2",
@@ -136,7 +136,7 @@ describe("自选股概览", () => {
     renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无自选股列表。")).toBeTruthy();
+      expect(screen.getByText("暂无标的观察清单。")).toBeTruthy();
     });
 
     fireEvent.change(screen.getByLabelText("列表名称"), {
@@ -153,7 +153,7 @@ describe("自选股概览", () => {
     expect(screen.getByText("事件跟踪")).toBeTruthy();
   });
 
-  it("可以向自选股列表添加标的", async () => {
+  it("可以向观察清单添加标的", async () => {
     apiMocks.fetchWatchlists.mockResolvedValue([{ ...watchlist, items: [] }]);
     apiMocks.addWatchlistItem.mockResolvedValue({
       id: "item-2",
@@ -193,7 +193,7 @@ describe("自选股概览", () => {
     expect(screen.getByText("HK / 00700.HK")).toBeTruthy();
   });
 
-  it("可以从自选股列表移除标的", async () => {
+  it("可以从观察清单移除标的", async () => {
     apiMocks.deleteWatchlistItem.mockResolvedValue(undefined);
 
     renderWithNotifications(<WatchlistOverview accessToken="access-token" />);
@@ -214,7 +214,7 @@ describe("自选股概览", () => {
     expect(screen.queryByText("CN / 600000.SS")).toBeNull();
   });
 
-  it("可以编辑自选股条目的备注、优先级和价格阈值", async () => {
+  it("可以编辑观察清单条目的备注、优先级和价格阈值", async () => {
     apiMocks.updateWatchlistItem.mockResolvedValue({
       ...watchlist.items[0],
       note: "更新后的备注",

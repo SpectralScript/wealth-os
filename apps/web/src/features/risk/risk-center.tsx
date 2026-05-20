@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -96,7 +97,7 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "风险检查加载失败。",
+            error: error instanceof Error ? error.message : "风控与安全数据加载失败。",
           });
         }
       }
@@ -112,24 +113,17 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="degraded">交易前必看</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">风险检查</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  查看组合风险检查、阻断原因和证据摘要，避免在仓位、集中度或规则不满足时继续交易。
-                </p>
-              </div>
-              <div className="text-right text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">结果口径</p>
-                <p className="mt-1">通过 / 提醒 / 阻断</p>
-                <p className="mt-1">每次检查保留原因</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <PageIntroCard
+          aside={(
+            <>
+              <p className="font-medium text-foreground">结果口径</p>
+              <p className="mt-1">通过 / 提醒 / 阻断</p>
+              <p className="mt-1">每次检查保留原因</p>
+            </>
+          )}
+          description="查看风控检查、阻断原因和证据摘要，避免在仓位、集中度或规则不满足时继续交易。"
+          title="风控与安全"
+        />
       ) : null}
 
       {state.status === "error" ? (
@@ -141,7 +135,7 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
       {state.status === "loading" ? (
         <Card>
           <CardContent className="p-5">
-            <LoadingState>正在加载风险检查...</LoadingState>
+            <LoadingState>正在加载风控与安全数据...</LoadingState>
           </CardContent>
         </Card>
       ) : null}

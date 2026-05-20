@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
 
 type AuthShellProps = {
@@ -23,10 +23,10 @@ export function AuthShell({
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-between gap-4">
           <Link className="flex items-center gap-3" href="/">
-            <Badge className="size-9 rounded-lg p-0 text-sm">WQ</Badge>
+            <BrandMark className="size-9" />
             <span>
               <span className="block text-sm font-semibold text-foreground">WealthQuant</span>
-              <span className="block text-xs text-muted-foreground">个人投资工作台</span>
+              <span className="block text-xs text-muted-foreground">个人投资系统</span>
             </span>
           </Link>
           <Button asChild size="sm" variant="ghost">

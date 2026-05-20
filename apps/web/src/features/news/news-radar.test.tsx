@@ -51,7 +51,7 @@ describe("新闻公告雷达", () => {
       });
     });
 
-    expect(screen.getByRole("heading", { name: "新闻公告" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "事件监测" })).toBeTruthy();
     expect(screen.getByText("浦发银行发布年度报告")).toBeTruthy();
     expect(screen.getByText("exchange_notice")).toBeTruthy();
     expect(screen.getByText("CN / 600000.SS")).toBeTruthy();

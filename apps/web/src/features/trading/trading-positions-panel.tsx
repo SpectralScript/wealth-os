@@ -21,7 +21,7 @@ export function TradingPositionsPanel({ overview }: TradingPositionsPanelProps) 
   return (
     <>
       <TradingSection
-        description="统一查看交易账户的现金余额、可用资金和账户属性。"
+        description="统一查看账户现金余额、可用资金和账户属性。"
         title="资金概况"
       >
         <div className="grid gap-3 lg:grid-cols-3">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StatusPill } from "@/components/ui/status-pill";
 import { fetchSignals, fetchStrategies, fetchStrategyRuns } from "@/lib/api-client";
 import type { SignalRead, StrategyRead, StrategyRunRead } from "@/types/strategy";
 
@@ -138,7 +138,7 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "策略中心加载失败。",
+            error: error instanceof Error ? error.message : "策略验证数据加载失败。",
           });
         }
       }
@@ -163,24 +163,17 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">辅助判断</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">策略中心</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                查看当前策略提示、关键参数和最近表现，把可验证的信号转化为需要人工确认的投资线索。
-              </p>
-            </div>
-            <div className="text-right text-sm text-muted-foreground">
+        <PageIntroCard
+          aside={(
+            <>
               <p className="font-medium text-foreground">常用策略</p>
               <p className="mt-1">simple_momentum / mean_reversion</p>
               <p className="mt-1">信号仅作为决策参考</p>
-            </div>
-          </div>
-          </CardContent>
-        </Card>
+            </>
+          )}
+          description="查看策略提示、关键参数和最近表现，把可验证的信号转化为需要人工确认的投资线索。"
+          title="策略验证"
+        />
       ) : null}
 
       {state.status === "error" ? (
@@ -192,7 +185,7 @@ export function StrategyCenter({ accessToken, showIntro = true }: StrategyCenter
       {state.status === "loading" ? (
         <Card>
           <CardContent className="p-5">
-            <LoadingState>正在加载策略中心...</LoadingState>
+            <LoadingState>正在加载策略验证数据...</LoadingState>
           </CardContent>
         </Card>
       ) : null}

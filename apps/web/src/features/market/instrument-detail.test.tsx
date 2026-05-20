@@ -59,7 +59,7 @@ const staleDataFreshness = {
   quality_issue_types: ["STALE_DATA"],
 };
 
-describe("证券详情", () => {
+describe("标的详情", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchInstrument.mockResolvedValue(instrument);

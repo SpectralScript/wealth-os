@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -109,27 +110,18 @@ export function SystemStatus({ accessToken, showIntro = true }: SystemStatusProp
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <StatusPill tone="ok">服务保障</StatusPill>
-                <h1 className="mt-4 text-3xl font-semibold text-foreground">账户与服务</h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  查看数据保存、备份保护和服务可用性，确认个人投资记录可以稳定访问。
-                </p>
-              </div>
-              {status ? (
-                <div className="text-right text-sm text-muted-foreground">
-                  <p className="font-medium text-foreground">{status.service}</p>
-                  <p className="mt-1">
-                    最近检查 {new Date(status.checked_at).toLocaleString("zh-CN")}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          </CardContent>
-        </Card>
+        <PageIntroCard
+          aside={status ? (
+            <>
+              <p className="font-medium text-foreground">{status.service}</p>
+              <p className="mt-1">
+                最近检查 {new Date(status.checked_at).toLocaleString("zh-CN")}
+              </p>
+            </>
+          ) : null}
+          description="查看数据保存、备份保护和服务可用性，确认个人投资记录可以稳定访问。"
+          title="系统运行"
+        />
       ) : null}
 
       {state.status === "loading" ? (

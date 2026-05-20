@@ -47,7 +47,7 @@ const brokerStatus = {
   ],
 };
 
-describe("交易账户页", () => {
+describe("交易接入页", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchBrokerStatus.mockResolvedValue(brokerStatus);
@@ -60,7 +60,7 @@ describe("交易账户页", () => {
       expect(apiMocks.fetchBrokerStatus).toHaveBeenCalledWith("access-token");
     });
 
-    expect(screen.getByRole("heading", { name: "交易账户" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "交易接入" })).toBeTruthy();
     expect(screen.getByText("实盘交易未开启")).toBeTruthy();
     expect(screen.getByText("紧急停止已启用")).toBeTruthy();
     expect(screen.getByText("Paper Sandbox")).toBeTruthy();
@@ -82,7 +82,7 @@ describe("交易账户页", () => {
   it("未登录时展示登录提示", () => {
     render(<BrokerStatus accessToken={null} />);
 
-    expect(screen.getByText("请先登录后查看交易账户。")).toBeTruthy();
+    expect(screen.getByText("请先登录后查看交易接入。")).toBeTruthy();
     expect(apiMocks.fetchBrokerStatus).not.toHaveBeenCalled();
   });
 });

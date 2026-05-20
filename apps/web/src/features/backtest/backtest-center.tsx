@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,6 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   createBacktest,
@@ -122,7 +122,7 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
         if (mounted) {
           setState({
             status: "error",
-            error: error instanceof Error ? error.message : "回测中心加载失败。",
+            error: error instanceof Error ? error.message : "回测数据加载失败。",
           });
         }
       }
@@ -176,24 +176,17 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
   return (
     <section className="flex flex-col gap-6">
       {showIntro ? (
-        <Card className="bg-card/90 shadow-panel">
-          <CardContent className="p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <StatusPill tone="degraded">历史验证</StatusPill>
-              <h1 className="mt-4 text-3xl font-semibold text-foreground">回测中心</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                用历史行情验证策略思路，查看权益曲线、成交明细和关键指标，再决定是否纳入日常观察。
-              </p>
-            </div>
-            <div className="text-right text-sm text-muted-foreground">
+        <PageIntroCard
+          aside={(
+            <>
               <p className="font-medium text-foreground">默认模型</p>
               <p className="mt-1">下一交易日开盘撮合</p>
               <p className="mt-1">佣金 2.5bps / 滑点 5bps</p>
-            </div>
-          </div>
-          </CardContent>
-        </Card>
+            </>
+          )}
+          description="用历史行情验证策略思路，查看权益曲线、成交明细和关键指标，再决定是否纳入日常观察。"
+          title="策略验证"
+        />
       ) : null}
 
       {state.status === "error" ? (
@@ -205,7 +198,7 @@ export function BacktestCenter({ accessToken, showIntro = true }: BacktestCenter
       {state.status === "loading" ? (
         <Card>
           <CardContent className="p-5">
-            <LoadingState>正在加载回测中心...</LoadingState>
+            <LoadingState>正在加载回测数据...</LoadingState>
           </CardContent>
         </Card>
       ) : null}

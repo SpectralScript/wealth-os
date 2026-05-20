@@ -158,7 +158,7 @@ const monthlyReview = {
   updated_at: "2026-05-17T18:20:00Z",
 };
 
-describe("复盘中心", () => {
+describe("复盘", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -190,7 +190,7 @@ describe("复盘中心", () => {
       });
     });
 
-    expect(screen.getByRole("heading", { name: "复盘中心" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "复盘" })).toBeTruthy();
     expect(screen.getByText("暂无每日复盘记录。")).toBeTruthy();
   });
 
@@ -409,7 +409,7 @@ describe("复盘中心", () => {
     expect(screen.queryByRole("heading", { name: "交易复盘" })).toBeNull();
   });
 
-  it("绩效分析工作区展示已生成周期总结", async () => {
+  it("绩效分析页面展示已生成周期总结", async () => {
     apiMocks.fetchMonthlyReviews.mockResolvedValue([monthlyReview]);
 
     renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="performance" />);

@@ -2,69 +2,159 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  BarChart3,
   ClipboardCheck,
   Database,
+  ChevronDown,
+  ChevronRight,
   Home,
   LogOut,
-  RefreshCw,
+  PanelLeftClose,
   Search,
   Settings,
   UserCircle,
   Wallet,
 } from "lucide-react";
 
+import { BrandMark } from "@/components/layout/brand-mark";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarProvider,
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { useSession } from "@/features/auth/session-context";
 
+type NavTabItem = {
+  value: string;
+  label: string;
+  aliases?: readonly string[];
+  href?: string;
+};
+
+type PrimaryNavItem = {
+  key: string;
+  href?: string;
+  label: string;
+  icon: typeof Home;
+  paths: readonly string[];
+  tabs: readonly NavTabItem[];
+};
+
 const primaryNavItems = [
-  { href: "/dashboard", label: "首页", icon: Home, paths: ["/dashboard"] },
+  { key: "dashboard", href: "/dashboard", label: "今日总览", icon: Home, paths: ["/dashboard"], tabs: [] },
   {
+    key: "research",
     href: "/research",
     label: "研究",
     icon: Search,
     paths: ["/research", "/markets", "/instruments", "/watchlists", "/news", "/strategies", "/backtests"],
+    tabs: [
+      { value: "overview", label: "研究概览" },
+      { value: "market-rules", label: "市场规则" },
+      { value: "instrument-pool", label: "标的管理" },
+      { value: "event-radar", label: "事件监测" },
+      { value: "signal-desk", label: "信号管理" },
+      { value: "strategy-validation", label: "策略验证" },
+    ],
   },
-  { href: "/trading", label: "交易", icon: Wallet, paths: ["/trading", "/portfolio", "/orders", "/risk"] },
-  { href: "/reviews", label: "复盘", icon: ClipboardCheck, paths: ["/reviews", "/performance"] },
-  { href: "/data", label: "数据", icon: Database, paths: ["/data", "/market-data"] },
-  { href: "/settings", label: "设置", icon: Settings, paths: ["/settings", "/brokers", "/system"] },
-];
+  {
+    key: "trading",
+    href: "/trading",
+    label: "交易",
+    icon: Wallet,
+    paths: ["/trading", "/portfolio", "/orders", "/risk"],
+    tabs: [
+      { value: "overview", label: "交易概览" },
+      { value: "positions", label: "账户与持仓", aliases: ["portfolio"] },
+      { value: "plans", label: "交易计划", aliases: ["orders"] },
+      { value: "execution", label: "订单执行" },
+      { value: "records", label: "成交记录" },
+      { value: "risk", label: "风控与安全" },
+    ],
+  },
+  {
+    key: "reviews",
+    href: "/reviews",
+    label: "复盘",
+    icon: ClipboardCheck,
+    paths: ["/reviews", "/performance"],
+    tabs: [
+      { value: "overview", label: "复盘总览" },
+      { value: "journal", label: "每日复盘" },
+      { value: "trades", label: "交易归因" },
+      { value: "performance", label: "绩效分析" },
+    ],
+  },
+  {
+    key: "data",
+    href: "/data",
+    label: "数据",
+    icon: Database,
+    paths: ["/data", "/market-data"],
+    tabs: [
+      { value: "overview", label: "数据项目" },
+      { value: "sources", label: "数据源管理" },
+      { value: "sync", label: "数据同步" },
+      { value: "quality", label: "质量监控" },
+    ],
+  },
+  {
+    key: "settings",
+    href: "/settings",
+    label: "设置",
+    icon: Settings,
+    paths: ["/settings", "/brokers", "/system"],
+    tabs: [
+      { value: "overview", label: "设置概览" },
+      { value: "account-security", label: "账户安全", aliases: ["identity", "sessions"] },
+      { value: "trading-access", label: "交易接入", aliases: ["accounts", "brokers"] },
+      { value: "system", label: "系统运行" },
+    ],
+  },
+] as const satisfies readonly PrimaryNavItem[];
 
-const managementNavItems = [
-  { href: "/research?tab=market-rules", label: "市场规则", icon: BarChart3 },
-  { href: "/data?tab=quality", label: "质量监控", icon: Database },
-  { href: "/settings?tab=account-security", label: "会话安全", icon: UserCircle },
-];
-
-const workflowContext = {
-  dashboard: {
+const centerContext = {
+  home: {
     title: "首页",
-    defaultDetail: "今日投资工作台",
+    defaultDetail: "公开概览",
+    tabs: {},
+  },
+  dashboard: {
+    title: "今日总览",
+    defaultDetail: "今日总览",
     tabs: {},
   },
   research: {
-    title: "研究中心",
+    title: "研究",
     defaultDetail: "研究概览",
     tabs: {
       overview: "研究概览",
@@ -76,7 +166,7 @@ const workflowContext = {
     },
   },
   trading: {
-    title: "交易中心",
+    title: "交易",
     defaultDetail: "交易概览",
     tabs: {
       overview: "交易概览",
@@ -90,7 +180,7 @@ const workflowContext = {
     },
   },
   reviews: {
-    title: "复盘中心",
+    title: "复盘",
     defaultDetail: "复盘总览",
     tabs: {
       overview: "复盘总览",
@@ -100,7 +190,7 @@ const workflowContext = {
     },
   },
   data: {
-    title: "数据中心",
+    title: "数据",
     defaultDetail: "数据项目",
     tabs: {
       overview: "数据项目",
@@ -110,7 +200,7 @@ const workflowContext = {
     },
   },
   settings: {
-    title: "设置中心",
+    title: "设置",
     defaultDetail: "设置概览",
     tabs: {
       overview: "设置概览",
@@ -129,31 +219,34 @@ type MainShellProps = {
   children: React.ReactNode;
 };
 
-function isNavItemActive(pathname: string, paths: string[]) {
+function isNavItemActive(pathname: string, paths: readonly string[]) {
   return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
 function getMainContext(pathname: string) {
-  if (pathname === "/dashboard" || pathname === "/") {
-    return workflowContext.dashboard;
+  if (pathname === "/") {
+    return centerContext.home;
+  }
+  if (pathname === "/dashboard") {
+    return centerContext.dashboard;
   }
   if (pathname.startsWith("/research") || pathname.startsWith("/markets") || pathname.startsWith("/instruments") || pathname.startsWith("/watchlists") || pathname.startsWith("/news") || pathname.startsWith("/strategies") || pathname.startsWith("/backtests")) {
-    return workflowContext.research;
+    return centerContext.research;
   }
   if (pathname.startsWith("/trading") || pathname.startsWith("/portfolio") || pathname.startsWith("/orders") || pathname.startsWith("/risk")) {
-    return workflowContext.trading;
+    return centerContext.trading;
   }
   if (pathname.startsWith("/reviews") || pathname.startsWith("/performance")) {
-    return workflowContext.reviews;
+    return centerContext.reviews;
   }
   if (pathname.startsWith("/data") || pathname.startsWith("/market-data")) {
-    return workflowContext.data;
+    return centerContext.data;
   }
   if (pathname.startsWith("/settings") || pathname.startsWith("/brokers") || pathname.startsWith("/system")) {
-    return workflowContext.settings;
+    return centerContext.settings;
   }
 
-  return workflowContext.dashboard;
+  return centerContext.dashboard;
 }
 
 function getContextDetail(context: ReturnType<typeof getMainContext>, tab: string | null) {
@@ -162,6 +255,175 @@ function getContextDetail(context: ReturnType<typeof getMainContext>, tab: strin
   }
 
   return context.tabs[tab as keyof typeof context.tabs] ?? context.defaultDetail;
+}
+
+function getActiveTabValue(
+  item: (typeof primaryNavItems)[number],
+  tab: string | null,
+) {
+  if (!item.tabs.length) {
+    return null;
+  }
+  if (!tab) {
+    return item.tabs[0].value;
+  }
+
+  return item.tabs.find((subItem) => {
+    const aliases: readonly string[] = "aliases" in subItem ? subItem.aliases : [];
+    return subItem.value === tab || aliases.includes(tab);
+  })?.value ?? item.tabs[0].value;
+}
+
+function getActiveItemKey(pathname: string) {
+  return primaryNavItems.find((item) => isNavItemActive(pathname, item.paths))?.key ?? "dashboard";
+}
+
+function getActiveItem(pathname: string) {
+  return primaryNavItems.find((item) => isNavItemActive(pathname, item.paths)) ?? primaryNavItems[0];
+}
+
+function getPrimaryHref(item: PrimaryNavItem) {
+  return item.href ?? item.tabs[0]?.href ?? "/dashboard";
+}
+
+function getSubItemHref(item: PrimaryNavItem, subItem: NavTabItem) {
+  return subItem.href ?? (item.href ? `${item.href}?tab=${subItem.value}` : undefined);
+}
+
+type SidebarNavigationProps = {
+  activeTab: string | null;
+  pathname: string;
+};
+
+function SidebarNavigation({ activeTab, pathname }: SidebarNavigationProps) {
+  const { toggleSidebar } = useSidebar();
+  const activeItemKey = getActiveItemKey(pathname);
+  const [openSections, setOpenSections] = useState<Set<string>>(() => (
+    activeItemKey === "dashboard" ? new Set() : new Set([activeItemKey])
+  ));
+  useEffect(() => {
+    const activeItem = primaryNavItems.find((item) => item.key === activeItemKey);
+    if (!activeItem?.tabs.length) {
+      return;
+    }
+
+    setOpenSections((current) => {
+      if (current.has(activeItemKey)) {
+        return current;
+      }
+
+      const next = new Set(current);
+      next.add(activeItemKey);
+      return next;
+    });
+  }, [activeItemKey]);
+
+  function toggleSection(sectionKey: string) {
+    setOpenSections((current) => {
+      const next = new Set(current);
+      if (next.has(sectionKey)) {
+        next.delete(sectionKey);
+      } else {
+        next.add(sectionKey);
+      }
+      return next;
+    });
+  }
+
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>主导航</SidebarGroupLabel>
+      <SidebarGroupAction aria-label="收起侧边栏" onClick={toggleSidebar} type="button">
+        <PanelLeftClose />
+      </SidebarGroupAction>
+      <SidebarGroupContent aria-label="一级导航">
+        <SidebarMenu>
+          {primaryNavItems.map((item) => {
+            const isActive = isNavItemActive(pathname, item.paths);
+            const Icon = item.icon;
+            const activeSubItem = getActiveTabValue(item, activeTab);
+            const isOpen = openSections.has(item.key);
+            const subNavId = `${item.key}-sub-nav`;
+            const hasSecondaryMenu = item.tabs.length > 0;
+
+            return (
+              <SidebarMenuItem key={item.key}>
+                {hasSecondaryMenu ? (
+                  <SidebarMenuButton
+                    aria-controls={subNavId}
+                    aria-expanded={isOpen}
+                    className="pr-14"
+                    isActive={isActive}
+                    onClick={() => toggleSection(item.key)}
+                    tooltip={item.label}
+                    type="button"
+                  >
+                    <Icon />
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                ) : (
+                  <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
+                    <Link
+                      aria-current={isActive ? "page" : undefined}
+                      href={item.href ?? "/dashboard"}
+                    >
+                      <Icon />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                )}
+                {hasSecondaryMenu ? (
+                  <>
+                    <SidebarMenuAction
+                      aria-controls={subNavId}
+                      aria-expanded={isOpen}
+                      aria-label={`${isOpen ? "收起" : "展开"}${item.label}菜单`}
+                      className="right-1"
+                      onClick={() => toggleSection(item.key)}
+                      type="button"
+                    >
+                      {isOpen ? <ChevronDown /> : <ChevronRight />}
+                    </SidebarMenuAction>
+                    <SidebarMenuBadge
+                      aria-label={`${item.label}包含 ${item.tabs.length} 个入口`}
+                      className="right-7 p-0"
+                    >
+                      <Badge
+                        className="h-5 min-w-5 justify-center rounded-md px-1 text-xs tabular-nums"
+                        variant="secondary"
+                      >
+                        {item.tabs.length}
+                      </Badge>
+                    </SidebarMenuBadge>
+                    {isOpen ? (
+                      <SidebarMenuSub aria-label={`${item.label}二级导航`} id={subNavId}>
+                        {item.tabs.map((subItem) => {
+                          const isSubItemActive = isActive && activeSubItem === subItem.value;
+
+                          return (
+                            <SidebarMenuSubItem key={subItem.value}>
+                              <SidebarMenuSubButton asChild isActive={isSubItemActive} size="sm">
+                                <Link
+                                  aria-current={isSubItemActive ? "page" : undefined}
+                                  href={getSubItemHref(item, subItem) ?? "#"}
+                                >
+                                  <span>{subItem.label}</span>
+                                </Link>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          );
+                        })}
+                      </SidebarMenuSub>
+                    ) : null}
+                  </>
+                ) : null}
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
 }
 
 export function MainShell({ children }: MainShellProps) {
@@ -173,6 +435,7 @@ export function MainShell({ children }: MainShellProps) {
   const activeTab = searchParams.get("tab");
   const context = getMainContext(pathname);
   const contextDetail = getContextDetail(context, activeTab);
+  const activeItem = getActiveItem(pathname);
 
   async function handleLogout() {
     setIsSigningOut(true);
@@ -188,10 +451,10 @@ export function MainShell({ children }: MainShellProps) {
             <SidebarMenuItem>
               <SidebarMenuButton asChild size="lg" tooltip="WealthQuant">
                 <Link href="/dashboard">
-                  <Badge className="size-8 shrink-0 rounded-lg p-0 text-sm">WQ</Badge>
+                  <BrandMark className="size-8" />
                   <span className="flex flex-col gap-0.5">
                     <span className="font-semibold leading-none">WealthQuant</span>
-                    <span className="text-xs text-sidebar-foreground/70">个人投资工作台</span>
+                    <span className="text-xs text-sidebar-foreground/70">个人投资系统</span>
                   </span>
                 </Link>
               </SidebarMenuButton>
@@ -200,50 +463,7 @@ export function MainShell({ children }: MainShellProps) {
         </SidebarHeader>
 
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>工作流</SidebarGroupLabel>
-            <SidebarGroupContent aria-label="一级导航">
-              <SidebarMenu>
-                {primaryNavItems.map((item) => {
-                  const isActive = isNavItemActive(pathname, item.paths);
-                  const Icon = item.icon;
-
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
-                        <Link aria-current={isActive ? "page" : undefined} href={item.href}>
-                          <Icon />
-                          <span>{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-
-          <SidebarGroup>
-            <SidebarGroupLabel>常用入口</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {managementNavItems.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild tooltip={item.label}>
-                        <Link href={item.href}>
-                          <Icon />
-                          <span>{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          <SidebarNavigation activeTab={activeTab} pathname={pathname} />
         </SidebarContent>
 
         <SidebarSeparator />
@@ -280,25 +500,19 @@ export function MainShell({ children }: MainShellProps) {
         >
           <div className="flex h-14 items-center gap-3 px-5 sm:px-6 lg:px-8">
             <SidebarTrigger aria-label="切换侧边栏" />
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-foreground">{context.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{contextDetail}</p>
-              </div>
-              <Badge className="hidden shrink-0 sm:inline-flex" variant="secondary">
-                当前工作区
-              </Badge>
-            </div>
-            <Button
-              className="ml-auto"
-              onClick={() => router.refresh()}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              <RefreshCw data-icon="inline-start" />
-              刷新当前页面
-            </Button>
+            <Breadcrumb aria-label="所在页面" className="min-w-0 flex-1">
+              <BreadcrumbList className="min-w-0 flex-nowrap">
+                <BreadcrumbItem className="min-w-0">
+                  <BreadcrumbLink asChild className="truncate font-medium">
+                    <Link href={getPrimaryHref(activeItem)}>{context.title}</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem className="min-w-0">
+                  <BreadcrumbPage className="truncate">{contextDetail}</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
           </div>
         </header>
         <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-6 lg:px-8">{children}</div>

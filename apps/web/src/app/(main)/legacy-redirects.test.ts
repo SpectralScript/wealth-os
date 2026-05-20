@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { legacyRedirectTargets } from "./legacy-redirects";
 
 describe("旧页面重定向目标", () => {
-  it("将已合并页面映射到新的工作流中心标签", () => {
+  it("将已合并页面映射到新的流程中心标签", () => {
     expect(legacyRedirectTargets.markets).toBe("/research?tab=market-rules");
     expect(legacyRedirectTargets.instruments).toBe("/research?tab=instrument-pool");
     expect(legacyRedirectTargets.watchlists).toBe("/research?tab=instrument-pool");

@@ -108,7 +108,7 @@ const filledTrade: TradeRead = {
   created_at: "2026-05-17T09:06:00Z",
 };
 
-describe("订单中心", () => {
+describe("交易计划", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchPortfolios.mockResolvedValue([]);
@@ -131,7 +131,7 @@ describe("订单中心", () => {
       expect(apiMocks.fetchPortfolios).toHaveBeenCalledWith("access-token");
     });
 
-    expect(screen.getByRole("heading", { name: "交易订单" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "交易计划" })).toBeTruthy();
     expect(screen.getByText("草稿列表")).toBeTruthy();
     expect(screen.getByText("600000.SS")).toBeTruthy();
     expect(screen.getByText("通过")).toBeTruthy();

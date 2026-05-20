@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { StatusPill } from "@/components/ui/status-pill";
 import { DataSection, DataWorkspaceFrame } from "@/features/data/data-workspace-frame";
 import { fetchIngestionJobs, fetchQualityResults } from "@/lib/api-client";
 import type { DataQualityResultRead, IngestionJobRead } from "@/types/market-data";
@@ -54,7 +53,7 @@ function severityText(severity: string) {
   return labels[severity] ?? severity;
 }
 
-export function MarketDataOverview({ accessToken, showIntro = true }: MarketDataOverviewProps) {
+export function MarketDataOverview({ accessToken }: MarketDataOverviewProps) {
   const [jobs, setJobs] = useState<IngestionJobRead[]>([]);
   const [qualityResults, setQualityResults] = useState<DataQualityResultRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -108,8 +107,7 @@ export function MarketDataOverview({ accessToken, showIntro = true }: MarketData
       ) : null}
 
       <DataWorkspaceFrame
-        badge={showIntro ? <StatusPill tone="degraded">质量监控</StatusPill> : null}
-        description="查看日 K 同步记录和质量检查结果，确保自选股、组合和策略页面读取可靠行情数据。"
+        description="查看日 K 同步记录和质量检查结果，确保标的管理、账户与持仓和策略验证读取可靠行情数据。"
         title="行情质量监控"
       >
         <div className="grid gap-6 xl:grid-cols-[0.9fr_1.3fr]">
@@ -136,7 +134,7 @@ export function MarketDataOverview({ accessToken, showIntro = true }: MarketData
           </DataSection>
 
           <DataSection title="日 K 查询">
-            <EmptyState title="等待选择">选择证券后查看日 K 数据。</EmptyState>
+            <EmptyState title="等待选择">选择标的后查看日 K 数据。</EmptyState>
           </DataSection>
         </div>
 
