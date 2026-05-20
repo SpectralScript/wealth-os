@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/session-context";
 import { cn } from "@/lib/utils";
@@ -43,12 +44,10 @@ export function MainShell({ children }: MainShellProps) {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-border bg-white/86 backdrop-blur">
+      <header className="border-b border-border bg-background/86 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-4 sm:px-6 lg:px-8 xl:flex-row xl:items-center xl:justify-between">
           <Link className="flex items-center gap-3" href="/dashboard">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-white">
-              WQ
-            </span>
+            <Badge className="size-9 rounded-lg p-0 text-sm">WQ</Badge>
             <span>
               <span className="block text-sm font-semibold text-foreground">WealthQuant</span>
               <span className="block text-xs text-muted-foreground">个人投资工作台</span>
@@ -59,18 +58,19 @@ export function MainShell({ children }: MainShellProps) {
               {primaryNavItems.map((item) => {
                 const isActive = isNavItemActive(pathname, item.paths);
                 return (
-                  <Link
-                    aria-current={isActive ? "page" : undefined}
+                  <Button
+                    asChild
                     className={cn(
-                      "rounded-md border border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                      isActive &&
-                        "border-primary/20 bg-primary/10 text-primary shadow-sm hover:bg-primary/10 hover:text-primary",
+                      isActive && "bg-primary/10 text-primary ring-1 ring-primary/20 hover:bg-primary/10 hover:text-primary",
                     )}
-                    href={item.href}
                     key={item.href}
+                    size="sm"
+                    variant="ghost"
                   >
-                    {item.label}
-                  </Link>
+                    <Link aria-current={isActive ? "page" : undefined} href={item.href}>
+                      {item.label}
+                    </Link>
+                  </Button>
                 );
               })}
             </div>

@@ -476,9 +476,11 @@ export function ResearchCenter({
             watchlists={watchlists}
           />
           {isReady && instruments.total > instruments.items.length ? (
-            <p className="rounded-md border border-border bg-muted/20 p-3 text-sm text-muted-foreground">
-              当前只展示前 {instruments.items.length} 个候选标的，可通过研究上下文中的标的代码定位完整画像。
-            </p>
+            <Alert>
+              <AlertDescription>
+                当前只展示前 {instruments.items.length} 个候选标的，可通过研究上下文中的标的代码定位完整画像。
+              </AlertDescription>
+            </Alert>
           ) : null}
         </ResearchWorkspaceFrame>
       ) : null}

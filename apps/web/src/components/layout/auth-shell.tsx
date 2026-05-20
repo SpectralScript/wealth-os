@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
 type AuthShellProps = {
   children: React.ReactNode;
   title: string;
@@ -20,17 +23,15 @@ export function AuthShell({
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-between gap-4">
           <Link className="flex items-center gap-3" href="/">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-white">
-              WQ
-            </span>
+            <Badge className="size-9 rounded-lg p-0 text-sm">WQ</Badge>
             <span>
               <span className="block text-sm font-semibold text-foreground">WealthQuant</span>
               <span className="block text-xs text-muted-foreground">个人投资工作台</span>
             </span>
           </Link>
-          <Link className="text-sm font-semibold text-primary" href={alternateHref}>
-            {alternateLabel}
-          </Link>
+          <Button asChild size="sm" variant="ghost">
+            <Link href={alternateHref}>{alternateLabel}</Link>
+          </Button>
         </div>
         <div className="mb-6 flex flex-col gap-2">
           <h1 className="text-3xl font-semibold text-foreground">{title}</h1>

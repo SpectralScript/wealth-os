@@ -66,23 +66,21 @@ export function ResearchStrategyPanel({
       >
         <div className="grid gap-4 xl:grid-cols-2">
           {strategies.map((strategy) => (
-            <article
-              className="rounded-md border border-border bg-muted/20 p-4"
-              key={strategy.id}
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">{strategy.name}</h3>
-                  <p className="mt-1 text-sm text-primary">{strategy.code}</p>
+            <Card className="bg-muted/20 shadow-none" key={strategy.id}>
+              <CardContent className="p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">{strategy.name}</h3>
+                    <p className="mt-1 text-sm text-primary">{strategy.code}</p>
+                  </div>
+                  <Badge variant="outline">{strategy.is_active ? "启用" : "停用"}</Badge>
                 </div>
-                <Badge variant="outline">{strategy.is_active ? "启用" : "停用"}</Badge>
-              </div>
-              {strategy.description ? (
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  {strategy.description}
-                </p>
-              ) : null}
-              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                {strategy.description ? (
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                    {strategy.description}
+                  </p>
+                ) : null}
+                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
                 <div>
                   <dt className="text-xs text-muted-foreground">版本</dt>
                   <dd className="mt-1 font-medium text-foreground">
@@ -101,8 +99,9 @@ export function ResearchStrategyPanel({
                     {String(strategy.current_version?.parameters.threshold ?? "-")}
                   </dd>
                 </div>
-              </dl>
-            </article>
+                </dl>
+              </CardContent>
+            </Card>
           ))}
           {strategies.length === 0 ? (
             <EmptyState>尚未配置策略。</EmptyState>

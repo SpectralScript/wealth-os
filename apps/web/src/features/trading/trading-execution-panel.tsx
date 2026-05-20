@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
@@ -86,20 +87,22 @@ export function TradingExecutionPanel({
       >
         <div className="grid gap-3 lg:grid-cols-2">
           {overview.broker_status.connections.map((connection) => (
-            <article className="rounded-md border border-border bg-muted/20 p-4" key={connection.id}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-foreground">{connection.display_name}</p>
-                <StatusPill tone={connection.status === "connected" ? "ok" : "failed"}>
-                  {connection.status === "connected" ? "已连接" : "异常"}
-                </StatusPill>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {connection.broker_type} / {environmentText(connection.environment)}
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                最近同步 {formatDateTime(connection.last_synced_at ?? connection.updated_at)}
-              </p>
-            </article>
+            <Card className="bg-muted/20 shadow-none" key={connection.id}>
+              <CardContent className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-foreground">{connection.display_name}</p>
+                  <StatusPill tone={connection.status === "connected" ? "ok" : "failed"}>
+                    {connection.status === "connected" ? "已连接" : "异常"}
+                  </StatusPill>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {connection.broker_type} / {environmentText(connection.environment)}
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  最近同步 {formatDateTime(connection.last_synced_at ?? connection.updated_at)}
+                </p>
+              </CardContent>
+            </Card>
           ))}
           {overview.broker_status.connections.length === 0 ? (
             <EmptyState>暂无执行连接。</EmptyState>

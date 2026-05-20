@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
-import { LoadingState } from "@/components/ui/feedback-state";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchInstrumentProfile, fetchNewsArticles, fetchSignals } from "@/lib/api-client";
@@ -289,31 +289,31 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
           <CardContent className="p-5">
           {signals.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
-              暂无策略信号。
-            </p>
+            <EmptyState>暂无策略信号。</EmptyState>
           ) : (
             <div className="flex flex-col gap-3">
               {signals.map((signal) => (
-                <article className="rounded-md border border-border p-4" key={signal.id}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-foreground">
-                          {signal.strategy_code}
-                        </span>
-                        <Badge variant="secondary">
-                          {directionText(signal.direction)}
-                        </Badge>
-                        <Badge variant="secondary">{statusText(signal.status)}</Badge>
+                <Card className="shadow-none" key={signal.id}>
+                  <CardContent className="p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-foreground">
+                            {signal.strategy_code}
+                          </span>
+                          <Badge variant="secondary">
+                            {directionText(signal.direction)}
+                          </Badge>
+                          <Badge variant="secondary">{statusText(signal.status)}</Badge>
+                        </div>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                          {signal.reason}
+                        </p>
                       </div>
-                      <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                        {signal.reason}
-                      </p>
+                      <Badge variant="outline">{signal.signal_date}</Badge>
                     </div>
-                    <Badge variant="outline">{signal.signal_date}</Badge>
-                  </div>
-                </article>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           )}
@@ -335,29 +335,29 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
           <CardContent className="p-5">
           {newsArticles.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
-              暂无关联新闻公告。
-            </p>
+            <EmptyState>暂无关联新闻公告。</EmptyState>
           ) : (
             <div className="flex flex-col gap-3">
               {newsArticles.map((article) => (
-                <article className="rounded-md border border-border p-4" key={article.id}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-medium text-foreground">{article.title}</h3>
-                      {article.summary ? (
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                          {article.summary}
-                        </p>
-                      ) : null}
+                <Card className="shadow-none" key={article.id}>
+                  <CardContent className="p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-medium text-foreground">{article.title}</h3>
+                        {article.summary ? (
+                          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                            {article.summary}
+                          </p>
+                        ) : null}
+                      </div>
+                      <Badge variant="outline">重要性 {article.importance}</Badge>
                     </div>
-                    <Badge variant="outline">重要性 {article.importance}</Badge>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground">
-                    <Badge variant="secondary">{article.source.code}</Badge>
-                    <Badge variant="secondary">{article.event_type}</Badge>
-                  </div>
-                </article>
+                    <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground">
+                      <Badge variant="secondary">{article.source.code}</Badge>
+                      <Badge variant="secondary">{article.event_type}</Badge>
+                    </div>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           )}
@@ -379,9 +379,7 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
           <CardContent className="p-5">
           {dailyBars.length === 0 ? (
-            <p className="rounded-md border border-border bg-muted/25 p-4 text-sm text-muted-foreground">
-              暂无日 K 数据。
-            </p>
+            <EmptyState>暂无日 K 数据。</EmptyState>
           ) : (
             <Table>
               <TableHeader className="bg-muted/45">

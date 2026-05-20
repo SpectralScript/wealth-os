@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
@@ -57,37 +58,39 @@ export function ResearchSecurityPanel({
       >
         {profile ? (
           <div className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr]">
-            <div className="rounded-md border border-border bg-muted/20 p-4">
-              <StatusPill tone={freshnessTone(dataFreshness?.status)}>
-                {freshnessText(dataFreshness)}
-              </StatusPill>
-              <h3 className="mt-4 text-2xl font-semibold text-foreground">
-                {profile.instrument.symbol}
-              </h3>
-              <p className="mt-2 text-sm text-muted-foreground">{profile.instrument.name}</p>
-              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs text-muted-foreground">市场</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {profile.instrument.market.code} / {profile.instrument.exchange.code}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">状态</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {profile.instrument.listing_status}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">每手</dt>
-                  <dd className="mt-1 font-medium text-foreground">{profile.instrument.lot_size}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">最小报价单位</dt>
-                  <dd className="mt-1 font-medium text-foreground">{profile.instrument.tick_size}</dd>
-                </div>
-              </dl>
-            </div>
+            <Card className="bg-muted/20 shadow-none">
+              <CardContent className="p-4">
+                <StatusPill tone={freshnessTone(dataFreshness?.status)}>
+                  {freshnessText(dataFreshness)}
+                </StatusPill>
+                <h3 className="mt-4 text-2xl font-semibold text-foreground">
+                  {profile.instrument.symbol}
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">{profile.instrument.name}</p>
+                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">市场</dt>
+                    <dd className="mt-1 font-medium text-foreground">
+                      {profile.instrument.market.code} / {profile.instrument.exchange.code}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">状态</dt>
+                    <dd className="mt-1 font-medium text-foreground">
+                      {profile.instrument.listing_status}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">每手</dt>
+                    <dd className="mt-1 font-medium text-foreground">{profile.instrument.lot_size}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">最小报价单位</dt>
+                    <dd className="mt-1 font-medium text-foreground">{profile.instrument.tick_size}</dd>
+                  </div>
+                </dl>
+              </CardContent>
+            </Card>
 
             <Table>
               <TableHeader>

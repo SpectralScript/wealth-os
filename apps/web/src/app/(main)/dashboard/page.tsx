@@ -57,8 +57,10 @@ export default function DashboardPage() {
             <h2 className="text-base font-semibold text-foreground">今日待办</h2>
             <ul className="mt-4 flex flex-col gap-3">
               {actionItems.map((task) => (
-                <li className="rounded-md border border-border bg-muted/45 p-3 text-sm text-foreground" key={task}>
-                  {task}
+                <li key={task}>
+                  <Card className="bg-muted/45 shadow-none">
+                    <CardContent className="p-3 text-sm text-foreground">{task}</CardContent>
+                  </Card>
                 </li>
               ))}
             </ul>

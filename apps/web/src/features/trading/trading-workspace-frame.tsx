@@ -36,12 +36,9 @@ export function TradingWorkspaceFrame({
       </CardHeader>
       <CardContent className="flex flex-col gap-6 p-6">
         {controls ? (
-          <div
-            className="rounded-md border border-border bg-muted/20 p-4"
-            data-testid="trading-workspace-controls"
-          >
-            {controls}
-          </div>
+          <Card className="bg-muted/20 shadow-none" data-testid="trading-workspace-controls">
+            <CardContent className="p-4">{controls}</CardContent>
+          </Card>
         ) : null}
         {children}
       </CardContent>

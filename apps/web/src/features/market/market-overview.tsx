@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatePicker, MonthPicker } from "@/components/ui/date-picker";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -240,10 +240,10 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-            <div className="rounded-md border border-border">
-              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border bg-muted/35 p-4">
+            <Card className="overflow-hidden shadow-none">
+              <CardHeader className="flex flex-wrap items-end justify-between gap-3 border-b border-border bg-muted/35 p-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground">交易日历</h3>
+                  <CardTitle className="text-sm">交易日历</CardTitle>
                   <p className="mt-1 text-xs text-muted-foreground">{selectedMarket.timezone}</p>
                 </div>
                 <Field className="min-w-40">
@@ -255,15 +255,19 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                     value={calendarMonth}
                   />
                 </Field>
-              </div>
-              <div className="max-h-80 overflow-auto">
+              </CardHeader>
+              <CardContent className="max-h-80 overflow-auto p-0">
                 {detailState.status === "loading" ? (
                   <div className="p-4">
                     <LoadingState>正在加载市场明细...</LoadingState>
                   </div>
                 ) : null}
                 {detailState.status === "error" ? (
-                  <p className="p-4 text-sm text-danger">{detailState.error}</p>
+                  <div className="p-4">
+                    <Alert variant="destructive">
+                      <AlertDescription>{detailState.error}</AlertDescription>
+                    </Alert>
+                  </div>
                 ) : null}
                 {detailState.status === "ready" && calendarRows.length === 0 ? (
                   <div className="p-4">
@@ -286,12 +290,12 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                     ) : null}
                   </div>
                 ))}
-              </div>
-            </div>
+              </CardContent>
+            </Card>
 
-            <div className="rounded-md border border-border">
-              <div className="border-b border-border bg-muted/35 p-4">
-                <h3 className="text-sm font-semibold text-foreground">规则筛选</h3>
+            <Card className="overflow-hidden shadow-none">
+              <CardHeader className="border-b border-border bg-muted/35 p-4">
+                <CardTitle className="text-sm">规则筛选</CardTitle>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <Field>
                     <FieldLabel htmlFor="market-rule-date">规则日期</FieldLabel>
@@ -333,8 +337,9 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                     </Select>
                   </Field>
                 </div>
-              </div>
-              <ul className="max-h-80 overflow-auto">
+              </CardHeader>
+              <CardContent className="p-0">
+                <ul className="max-h-80 overflow-auto">
                 {filteredRules.map((rule) => (
                   <li
                     className="border-b border-border px-4 py-3 text-sm last:border-b-0"
@@ -360,8 +365,9 @@ export function MarketOverview({ accessToken, showIntro = true }: MarketOverview
                     <EmptyState>暂无符合条件的规则。</EmptyState>
                   </li>
                 ) : null}
-              </ul>
-            </div>
+                </ul>
+              </CardContent>
+            </Card>
           </div>
           </CardContent>
         </Card>

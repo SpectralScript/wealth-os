@@ -81,5 +81,9 @@ export function SettingsEmptyState({ children }: SettingsEmptyStateProps) {
 }
 
 export function SettingsList({ children }: SettingsListProps) {
-  return <div className="divide-y divide-border rounded-md border border-border">{children}</div>;
+  return (
+    <Card className="overflow-hidden shadow-none">
+      <CardContent className="divide-y divide-border p-0">{children}</CardContent>
+    </Card>
+  );
 }

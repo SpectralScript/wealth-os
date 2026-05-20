@@ -105,56 +105,55 @@ export function SessionManagement() {
               const active = isActiveSession(session);
               const current = session.refresh_token_hint === currentRefreshTokenHint;
               return (
-                <article
-                  className="rounded-md border border-border bg-muted/20 p-4"
-                  key={session.id}
-                >
-                  <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                    <div className="flex flex-col gap-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm font-semibold text-foreground">
-                          会话尾号 {session.refresh_token_hint}
-                        </h2>
-                        <StatusPill tone={active ? "ok" : "neutral"}>
-                          {active ? "活跃" : "已失效"}
-                        </StatusPill>
-                        {current ? <StatusPill tone="degraded">当前</StatusPill> : null}
+                <Card className="bg-muted/20 shadow-none" key={session.id}>
+                  <CardContent className="p-4">
+                    <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-sm font-semibold text-foreground">
+                            会话尾号 {session.refresh_token_hint}
+                          </h2>
+                          <StatusPill tone={active ? "ok" : "neutral"}>
+                            {active ? "活跃" : "已失效"}
+                          </StatusPill>
+                          {current ? <StatusPill tone="degraded">当前</StatusPill> : null}
+                        </div>
+                        <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
+                          <div>
+                            <dt className="font-medium text-foreground">设备</dt>
+                            <dd className="break-words">{session.user_agent ?? "未知浏览器"}</dd>
+                          </div>
+                          <div>
+                            <dt className="font-medium text-foreground">IP</dt>
+                            <dd>{session.ip_address ?? "未知"}</dd>
+                          </div>
+                          <div>
+                            <dt className="font-medium text-foreground">创建时间</dt>
+                            <dd>{formatDateTime(session.created_at)}</dd>
+                          </div>
+                        </dl>
+                        <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+                          <div>
+                            <dt className="font-medium text-foreground">最近使用</dt>
+                            <dd>{formatDateTime(session.last_used_at)}</dd>
+                          </div>
+                          <div>
+                            <dt className="font-medium text-foreground">过期时间</dt>
+                            <dd>{formatDateTime(session.expires_at)}</dd>
+                          </div>
+                        </dl>
                       </div>
-                      <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
-                        <div>
-                          <dt className="font-medium text-foreground">设备</dt>
-                          <dd className="break-words">{session.user_agent ?? "未知浏览器"}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-medium text-foreground">IP</dt>
-                          <dd>{session.ip_address ?? "未知"}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-medium text-foreground">创建时间</dt>
-                          <dd>{formatDateTime(session.created_at)}</dd>
-                        </div>
-                      </dl>
-                      <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-                        <div>
-                          <dt className="font-medium text-foreground">最近使用</dt>
-                          <dd>{formatDateTime(session.last_used_at)}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-medium text-foreground">过期时间</dt>
-                          <dd>{formatDateTime(session.expires_at)}</dd>
-                        </div>
-                      </dl>
+                      <Button
+                        disabled={!active || revokingId === session.id}
+                        onClick={() => void handleRevoke(session)}
+                        type="button"
+                        variant="outline"
+                      >
+                        {revokingId === session.id ? "正在撤销..." : current ? "退出此会话" : "撤销"}
+                      </Button>
                     </div>
-                    <Button
-                      disabled={!active || revokingId === session.id}
-                      onClick={() => void handleRevoke(session)}
-                      type="button"
-                      variant="outline"
-                    >
-                      {revokingId === session.id ? "正在撤销..." : current ? "退出此会话" : "撤销"}
-                    </Button>
-                  </div>
-                </article>
+                  </CardContent>
+                </Card>
               );
             })}
           </div>

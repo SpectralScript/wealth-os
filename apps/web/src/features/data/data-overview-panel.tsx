@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -103,7 +105,7 @@ function DimensionCategory({
   onSourceChange?: (dimensionCode: string, providerCode: string) => void;
 }) {
   return (
-    <section className="rounded-md border border-border bg-surface">
+    <Card className="overflow-hidden bg-surface shadow-none">
       <Button
         aria-expanded={isOpen}
         className="flex h-auto w-full justify-between rounded-none px-4 py-3 text-left"
@@ -123,7 +125,7 @@ function DimensionCategory({
         </span>
       </Button>
       {isOpen ? (
-        <div className="flex flex-col gap-3 border-t border-border p-3">
+        <CardContent className="flex flex-col gap-3 border-t border-border p-3">
           {category.items.map((item) => (
             <DimensionItem
               isOpen={openItems.has(item.code)}
@@ -134,9 +136,9 @@ function DimensionCategory({
               onToggle={() => onToggleItem(item.code)}
             />
           ))}
-        </div>
+        </CardContent>
       ) : null}
-    </section>
+    </Card>
   );
 }
 
@@ -156,7 +158,7 @@ function DimensionItem({
   const selectedSource = item.sources.find((source) => source.configured) ?? item.sources[0];
 
   return (
-    <article className="rounded-md border border-border bg-background">
+    <Card className="overflow-hidden bg-background shadow-none">
       <Button
         aria-expanded={isOpen}
         className="flex h-auto w-full justify-between rounded-none px-4 py-3 text-left"
@@ -179,7 +181,7 @@ function DimensionItem({
         {isOpen ? <ChevronDown /> : <ChevronRight />}
       </Button>
       {isOpen ? (
-        <div className="grid gap-4 border-t border-border p-4 xl:grid-cols-[1.1fr_1.4fr_0.8fr]">
+        <CardContent className="grid gap-4 border-t border-border p-4 xl:grid-cols-[1.1fr_1.4fr_0.8fr]">
           <div className="flex flex-col gap-3 text-sm">
             <MetaLine label="最新更新" value={formatDateTime(item.latest_updated_at)} />
             <MetaLine label="触发模式" value={item.update_trigger} />
@@ -226,51 +228,59 @@ function DimensionItem({
                 </FieldDescription>
               ) : null}
             </Field>
-            <div className="rounded-md border border-border bg-muted/20 p-3 text-xs leading-5 text-muted-foreground">
-              {item.provider_mappings.map((mapping) => (
-                <div key={`${item.code}-${mapping.provider_code}-${mapping.provider_api}`}>
-                  {mapping.provider_name} / {mapping.provider_api}
-                </div>
-              ))}
-            </div>
+            <Alert>
+              <AlertDescription className="text-xs leading-5">
+                {item.provider_mappings.map((mapping) => (
+                  <div key={`${item.code}-${mapping.provider_code}-${mapping.provider_api}`}>
+                    {mapping.provider_name} / {mapping.provider_api}
+                  </div>
+                ))}
+              </AlertDescription>
+            </Alert>
           </div>
-        </div>
+        </CardContent>
       ) : null}
-    </article>
+    </Card>
   );
 }
 
 function SchemaField({ field }: { field: DataDimensionSchemaFieldRead }) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-xs font-semibold text-foreground">{field.key}</span>
-        <span className="text-xs text-muted-foreground">{field.data_type}</span>
-      </div>
-      <div className="mt-2 text-sm text-foreground">{field.label}</div>
-      <div className="mt-1 text-xs text-muted-foreground">
-        {field.nullable ? "可为空" : "必填"}
-        {field.description ? ` · ${field.description}` : ""}
-      </div>
-    </div>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-xs font-semibold text-foreground">{field.key}</span>
+          <span className="text-xs text-muted-foreground">{field.data_type}</span>
+        </div>
+        <div className="mt-2 text-sm text-foreground">{field.label}</div>
+        <div className="mt-1 text-xs text-muted-foreground">
+          {field.nullable ? "可为空" : "必填"}
+          {field.description ? ` · ${field.description}` : ""}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
 function MetaLine({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-3 text-sm">
-      <span className="text-muted-foreground">{label}：</span>{" "}
-      <span className="font-medium text-foreground">{value}</span>
-    </div>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3 text-sm">
+        <span className="text-muted-foreground">{label}：</span>{" "}
+        <span className="font-medium text-foreground">{value}</span>
+      </CardContent>
+    </Card>
   );
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-    </div>
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      </CardContent>
+    </Card>
   );
 }
 

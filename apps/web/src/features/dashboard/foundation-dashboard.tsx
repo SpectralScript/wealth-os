@@ -266,12 +266,12 @@ export function FoundationDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="border-slate-800 bg-slate-950 text-white shadow-panel">
+        <Card className="border-primary bg-primary text-primary-foreground shadow-panel">
           <CardContent className="p-6">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-semibold text-slate-50">运行概览</h2>
-                <p className="mt-1 text-sm text-slate-400">公开首页展示基础服务状态；登录后可查看更完整的系统页。</p>
+                <h2 className="text-lg font-semibold text-primary-foreground">运行概览</h2>
+                <p className="mt-1 text-sm text-primary-foreground/70">公开首页展示基础服务状态；登录后可查看更完整的系统页。</p>
               </div>
               <StatusPill tone={serviceStatus.tone}>{serviceStatus.label}</StatusPill>
             </div>
@@ -279,30 +279,30 @@ export function FoundationDashboard() {
             {health.status === "ready" ? (
               <div className="mt-5 flex flex-col gap-3">
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
-                  <Card className="border-white/10 bg-white/5 text-white shadow-none">
+                  <Card className="border-primary-foreground/15 bg-primary-foreground/10 text-primary-foreground shadow-none">
                     <CardContent className="p-3">
-                      <p className="text-slate-400">服务</p>
-                      <p className="mt-1 font-semibold text-slate-50">{health.data.service}</p>
+                      <p className="text-primary-foreground/70">服务</p>
+                      <p className="mt-1 font-semibold text-primary-foreground">{health.data.service}</p>
                     </CardContent>
                   </Card>
-                  <Card className="border-white/10 bg-white/5 text-white shadow-none">
+                  <Card className="border-primary-foreground/15 bg-primary-foreground/10 text-primary-foreground shadow-none">
                     <CardContent className="p-3">
-                      <p className="text-slate-400">版本</p>
-                      <p className="mt-1 font-semibold text-slate-50">{health.data.version}</p>
+                      <p className="text-primary-foreground/70">版本</p>
+                      <p className="mt-1 font-semibold text-primary-foreground">{health.data.version}</p>
                     </CardContent>
                   </Card>
                 </div>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-primary-foreground/70">
                   最近检查：{formatCheckedAt(health.data.checked_at)}
                 </p>
                 {health.data.components.slice(0, 4).map((component) => (
-                  <Card className="border-white/10 bg-white/5 text-white shadow-none" key={component.name}>
+                  <Card className="border-primary-foreground/15 bg-primary-foreground/10 text-primary-foreground shadow-none" key={component.name}>
                     <CardContent className="flex items-start justify-between gap-4 p-3">
                       <div>
-                        <p className="text-sm font-medium text-slate-100">
+                        <p className="text-sm font-medium text-primary-foreground">
                           {componentDisplayName(component.name, component.display_name)}
                         </p>
-                        <p className="mt-1 text-xs leading-5 text-slate-400">
+                        <p className="mt-1 text-xs leading-5 text-primary-foreground/70">
                           {componentSummary(component)}
                         </p>
                       </div>
@@ -312,8 +312,8 @@ export function FoundationDashboard() {
                 ))}
               </div>
             ) : (
-              <Card className="mt-5 border-white/10 bg-white/5 text-white shadow-none">
-                <CardContent className="p-4 text-sm leading-6 text-slate-300">
+              <Card className="mt-5 border-primary-foreground/15 bg-primary-foreground/10 text-primary-foreground shadow-none">
+                <CardContent className="p-4 text-sm leading-6 text-primary-foreground/80">
                   {health.status === "loading" ? "正在确认今日数据是否可用。" : health.error}
                 </CardContent>
               </Card>
