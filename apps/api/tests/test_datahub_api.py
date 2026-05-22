@@ -12,6 +12,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdjustmentFactorRecord,
     DailyBarRecord,
     DataJob,
     DataLineageEvent,
@@ -19,6 +20,8 @@ from app.models import (
     DataProviderRecord,
     DataQualityIssue,
     DataSourceSelection,
+    FinanceBasicRecord,
+    MarketCalendar,
 )
 
 
@@ -831,6 +834,167 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
     ]
 
 
+def test_run_ashare_bootstrap_uses_saved_tushare_config(monkeypatch) -> None:
+    from app.api.v1 import data as data_api
+    from app.core.config import Settings
+    from app.datahub import registry
+    from app.datahub.providers.common import (
+        NormalizedAdjustmentFactor,
+        NormalizedDailyBar,
+        NormalizedFinanceBasic,
+        NormalizedInstrument,
+        NormalizedTradeCalendar,
+    )
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
+    monkeypatch.setattr(data_api, "get_settings", lambda: Settings(tushare_token=None))
+    monkeypatch.setattr(registry, "get_settings", lambda: Settings(tushare_token=None))
+
+    async def fake_fetch_instruments(self: TushareProvider) -> list[NormalizedInstrument]:
+        assert self.token == "dynamic-token"
+        return [
+            NormalizedInstrument(
+                market="CN_A",
+                symbol="600000.SH",
+                exchange="SSE",
+                name="浦发银行",
+                instrument_type="stock",
+                listing_status="listed",
+                list_date=date(1999, 11, 10),
+                lot_size=100,
+                tick_size="0.01",
+                lineage={"provider": "tushare", "dataset": "cn_a_instruments"},
+            )
+        ]
+
+    async def fake_fetch_trade_calendar(
+        self: TushareProvider,
+        *,
+        start: date,
+        end: date,
+    ) -> list[NormalizedTradeCalendar]:
+        assert self.token == "dynamic-token"
+        return [
+            NormalizedTradeCalendar(
+                market="CN_A",
+                exchange="SSE",
+                trade_date=start,
+                is_open=True,
+                previous_trade_date=None,
+                lineage={"provider": "tushare", "dataset": "cn_a_trade_calendar"},
+            )
+        ]
+
+    async def fake_fetch_daily_bars(
+        self: TushareProvider,
+        *,
+        symbols: list[str],
+        start: date,
+        end: date,
+    ) -> list[NormalizedDailyBar]:
+        assert self.token == "dynamic-token"
+        return [
+            NormalizedDailyBar(
+                market="CN_A",
+                symbol=symbols[0],
+                trade_date=start,
+                open=Decimal("10.00"),
+                high=Decimal("10.60"),
+                low=Decimal("9.90"),
+                close=Decimal("10.50"),
+                volume=1_200_000,
+                amount=Decimal("12345678.90"),
+                lineage={"provider": "tushare", "dataset": "cn_a_daily_bars"},
+            )
+        ]
+
+    async def fake_fetch_adj_factors(
+        self: TushareProvider,
+        *,
+        symbols: list[str],
+        start: date,
+        end: date,
+    ) -> list[NormalizedAdjustmentFactor]:
+        assert self.token == "dynamic-token"
+        return [
+            NormalizedAdjustmentFactor(
+                market="CN_A",
+                symbol=symbols[0],
+                trade_date=start,
+                adj_factor=Decimal("1.2345"),
+                lineage={"provider": "tushare", "dataset": "cn_a_adj_factors"},
+            )
+        ]
+
+    async def fake_fetch_finance_basic(
+        self: TushareProvider,
+        *,
+        symbols: list[str],
+    ) -> list[NormalizedFinanceBasic]:
+        assert self.token == "dynamic-token"
+        return [
+            NormalizedFinanceBasic(
+                market="CN_A",
+                symbol=symbols[0],
+                period_end=date(2026, 3, 31),
+                announcement_date=date(2026, 4, 30),
+                eps=Decimal("0.42"),
+                bps=Decimal("12.34"),
+                roe=Decimal("3.21"),
+                roa=Decimal("1.23"),
+                gross_profit_margin=Decimal("35.10"),
+                net_profit_margin=Decimal("20.50"),
+                debt_to_assets=Decimal("64.50"),
+                lineage={"provider": "tushare", "dataset": "cn_a_finance_basic"},
+            )
+        ]
+
+    monkeypatch.setattr(TushareProvider, "fetch_instruments", fake_fetch_instruments)
+    monkeypatch.setattr(TushareProvider, "fetch_trade_calendar", fake_fetch_trade_calendar)
+    monkeypatch.setattr(TushareProvider, "fetch_daily_bars", fake_fetch_daily_bars)
+    monkeypatch.setattr(TushareProvider, "fetch_adj_factors", fake_fetch_adj_factors)
+    monkeypatch.setattr(TushareProvider, "fetch_finance_basic", fake_fetch_finance_basic)
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-bootstrap-dynamic-token@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={"api_token": "dynamic-token", "markets": ["CN_A"]},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        status_response = client.get("/api/v1/data/bootstrap/ashare", headers=auth_headers(tokens))
+        run_response = client.post(
+            "/api/v1/data/bootstrap/ashare/run",
+            headers=auth_headers(tokens),
+            json={
+                "symbols": ["600000.SH"],
+                "start": "2026-05-14",
+                "end": "2026-05-14",
+            },
+        )
+
+    assert status_response.status_code == 200
+    assert status_response.json()["tushare_token_configured"] is True
+    assert status_response.json()["provider_ready"] is True
+    assert run_response.status_code == 200
+    assert [step["status"] for step in run_response.json()["steps"]] == [
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+    ]
+
+
 def test_run_data_job_executes_cn_a_daily_bars_immediately() -> None:
     from app.api.v1.data import get_daily_bar_provider
     from app.datahub.providers.common import NormalizedDailyBar
@@ -976,6 +1140,233 @@ def test_run_data_job_executes_cn_a_instruments_immediately() -> None:
     assert instrument.market_id == market.id
     assert lineage is not None
     assert lineage.target_ref["symbol"] == "600000.SH"
+
+
+def test_run_data_job_uses_saved_tushare_config_for_immediate_sync(monkeypatch) -> None:
+    from app.core.config import Settings
+    from app.datahub import registry
+    from app.datahub.providers.common import NormalizedDailyBar
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
+    monkeypatch.setattr(registry, "get_settings", lambda: Settings(tushare_token=None))
+
+    async def fake_fetch_daily_bars(
+        self: TushareProvider,
+        *,
+        symbols: list[str],
+        start: date,
+        end: date,
+    ) -> list[NormalizedDailyBar]:
+        assert self.token == "dynamic-token"
+        assert symbols == ["600000.SH"]
+        return [
+            NormalizedDailyBar(
+                market="CN_A",
+                symbol="600000.SH",
+                trade_date=start,
+                open=Decimal("10.00"),
+                high=Decimal("10.60"),
+                low=Decimal("9.90"),
+                close=Decimal("10.50"),
+                volume=1_200_000,
+                amount=Decimal("12345678.90"),
+                lineage={"provider": "tushare", "dataset": "cn_a_daily_bars"},
+            )
+        ]
+
+    monkeypatch.setattr(TushareProvider, "fetch_daily_bars", fake_fetch_daily_bars)
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-job-dynamic-token@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={"api_token": "dynamic-token", "markets": ["CN_A"]},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_cn_daily_bar_sync",
+                "provider_code": "tushare",
+                "dataset": "cn_a_daily_bars",
+                "market": "CN_A",
+                "symbols": ["600000.SH"],
+                "job_type": "manual_sync",
+                "execute_now": True,
+                "params": {
+                    "start": "2026-05-14",
+                    "end": "2026-05-14",
+                },
+            },
+        )
+
+    assert response.status_code == 202
+    payload = response.json()
+    assert payload["status"] == "completed"
+    assert payload["records_fetched"] == 1
+
+
+def test_run_data_job_executes_remaining_tushare_ashare_datasets_immediately() -> None:
+    from app.api.v1.data import get_ashare_dataset_provider
+    from app.datahub.providers.common import (
+        NormalizedAdjustmentFactor,
+        NormalizedFinanceBasic,
+        NormalizedTradeCalendar,
+    )
+
+    class FakeAshareProvider:
+        async def fetch_instruments(self):
+            raise AssertionError("本测试不应同步证券主数据。")
+
+        async def fetch_trade_calendar(
+            self,
+            *,
+            start: date,
+            end: date,
+        ) -> list[NormalizedTradeCalendar]:
+            assert start == date(2026, 5, 14)
+            assert end == date(2026, 5, 15)
+            return [
+                NormalizedTradeCalendar(
+                    market="CN_A",
+                    exchange="SSE",
+                    trade_date=start,
+                    is_open=True,
+                    previous_trade_date=date(2026, 5, 13),
+                    lineage={"provider": "tushare", "dataset": "cn_a_trade_calendar"},
+                )
+            ]
+
+        async def fetch_adj_factors(
+            self,
+            *,
+            symbols: list[str],
+            start: date,
+            end: date,
+        ) -> list[NormalizedAdjustmentFactor]:
+            assert symbols == ["600000.SH"]
+            assert start == date(2026, 5, 14)
+            assert end == date(2026, 5, 15)
+            return [
+                NormalizedAdjustmentFactor(
+                    market="CN_A",
+                    symbol="600000.SH",
+                    trade_date=start,
+                    adj_factor=Decimal("1.2345"),
+                    lineage={"provider": "tushare", "dataset": "cn_a_adj_factors"},
+                )
+            ]
+
+        async def fetch_finance_basic(
+            self,
+            *,
+            symbols: list[str],
+        ) -> list[NormalizedFinanceBasic]:
+            assert symbols == ["600000.SH"]
+            return [
+                NormalizedFinanceBasic(
+                    market="CN_A",
+                    symbol="600000.SH",
+                    period_end=date(2026, 3, 31),
+                    announcement_date=date(2026, 4, 30),
+                    eps=Decimal("0.42"),
+                    bps=Decimal("12.34"),
+                    roe=Decimal("3.21"),
+                    roa=Decimal("1.23"),
+                    gross_profit_margin=Decimal("35.10"),
+                    net_profit_margin=Decimal("20.50"),
+                    debt_to_assets=Decimal("64.50"),
+                    lineage={"provider": "tushare", "dataset": "cn_a_finance_basic"},
+                )
+            ]
+
+    fake_provider = FakeAshareProvider()
+    with build_api_client() as (client, session_local):
+        app.dependency_overrides[get_ashare_dataset_provider] = lambda: fake_provider
+        tokens = register_user(client, "data-job-remaining-datasets@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={"markets": ["CN_A"]},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        requests = [
+            {
+                "job_code": "manual_cn_a_trade_calendar_sync",
+                "dataset": "cn_a_trade_calendar",
+                "symbols": [],
+                "params": {"start": "2026-05-14", "end": "2026-05-15"},
+            },
+            {
+                "job_code": "manual_cn_a_adj_factors_sync",
+                "dataset": "cn_a_adj_factors",
+                "symbols": ["600000.SH"],
+                "params": {"start": "2026-05-14", "end": "2026-05-15"},
+            },
+            {
+                "job_code": "manual_cn_a_finance_basic_sync",
+                "dataset": "cn_a_finance_basic",
+                "symbols": ["600000.SH"],
+                "params": {},
+            },
+        ]
+        responses = [
+            client.post(
+                "/api/v1/data/jobs/run",
+                headers=auth_headers(tokens),
+                json={
+                    "provider_code": "tushare",
+                    "market": "CN_A",
+                    "job_type": "manual_sync",
+                    "execute_now": True,
+                    **request_payload,
+                },
+            )
+            for request_payload in requests
+        ]
+
+        with session_local() as db:
+            calendar = db.scalar(
+                select(MarketCalendar).where(MarketCalendar.trade_date == date(2026, 5, 14))
+            )
+            factor = db.scalar(select(AdjustmentFactorRecord))
+            finance = db.scalar(select(FinanceBasicRecord))
+            lineage_events = list(
+                db.scalars(select(DataLineageEvent).order_by(DataLineageEvent.target_table))
+            )
+
+    assert [response.status_code for response in responses] == [202, 202, 202]
+    assert [response.json()["status"] for response in responses] == [
+        "completed",
+        "completed",
+        "completed",
+    ]
+    assert calendar is not None
+    assert calendar.is_open is True
+    assert factor is not None
+    assert factor.adj_factor == Decimal("1.23450000")
+    assert finance is not None
+    assert finance.eps == Decimal("0.420000")
+    assert {event.target_table for event in lineage_events} >= {
+        "adjustment_factors",
+        "finance_basic",
+        "market_calendars",
+    }
 
 
 def test_create_data_job_rejects_unknown_provider() -> None:

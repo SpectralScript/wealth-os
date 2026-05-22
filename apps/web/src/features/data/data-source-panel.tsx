@@ -63,7 +63,7 @@ export function DataSourcePanel({
 
   return (
     <DataSection
-      description="查看候选数据源的连接状态、最近健康检查和配置入口。数据项目使用哪个数据源，请在数据项目页选择。"
+      description="查看候选数据源的状态摘要和配置入口。失败原因和连接测试 message 仅通过通知提示，数据项目使用哪个数据源请在数据项目页选择。"
       title="数据源目录"
     >
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -114,12 +114,9 @@ function DataSourceCard({
         </div>
         <p className="mt-3 text-xs leading-5 text-muted-foreground">{provider.description}</p>
         <div className="mt-3 grid gap-1 text-xs leading-5 text-muted-foreground">
-          <p>健康状态：{providerHealthText(providerRecord)}</p>
           <p>检查时间：{formatDateTime(health?.checked_at ?? null)}</p>
           <p>最近成功：{formatDateTime(health?.last_success_at ?? null)}</p>
           <p>延迟：{health?.latency_ms == null ? "暂无记录" : `${health.latency_ms} ms`}</p>
-          {health?.failure_reason ? <p>{health.failure_reason}</p> : null}
-          {health?.message ? <p>{health.message}</p> : null}
         </div>
         <Button
           aria-label={`配置 ${provider.name}`}

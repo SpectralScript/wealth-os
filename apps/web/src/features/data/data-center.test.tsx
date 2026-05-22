@@ -641,9 +641,12 @@ describe("数据", () => {
     expect(screen.getAllByText("TuShare Pro").length).toBeGreaterThan(0);
     expect(screen.getAllByText("AKShare").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Alpha Vantage").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("健康状态：可用").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("可用").length).toBeGreaterThan(0);
+    expect(screen.queryByText("健康状态：可用")).toBeNull();
     expect(screen.getAllByText("检查时间：2026/5/17 17:00:00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("最近成功：2026/5/17 17:00:00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("延迟：100 ms").length).toBeGreaterThan(0);
+    expect(screen.queryByText("数据源注册可用。")).toBeNull();
     expect(screen.getAllByText("未注册").length).toBeGreaterThan(0);
     expect(screen.queryByText("CN · token")).toBeNull();
     expect(screen.queryByText("GLOBAL · api_key")).toBeNull();
@@ -651,8 +654,8 @@ describe("数据", () => {
     fireEvent.click(screen.getByRole("button", { name: /配置 TuShare Pro/ }));
     expect(screen.getByRole("dialog", { name: /TuShare Pro 配置/ })).toBeTruthy();
     expect(screen.getByLabelText("TuShare Pro Token")).toBeTruthy();
-    expect(screen.getAllByText("健康状态：可用")).toHaveLength(1);
-    expect(screen.getAllByText("检查时间：2026/5/17 17:00:00")).toHaveLength(1);
+    expect(screen.queryByText("健康状态：可用")).toBeNull();
+    expect(screen.getAllByText("检查时间：2026/5/17 17:00:00").length).toBeGreaterThan(0);
     expect(screen.queryByText("CN · primary · token")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "关闭" }));
     fireEvent.click(screen.getByRole("button", { name: /配置 Alpha Vantage/ }));
@@ -683,6 +686,13 @@ describe("数据", () => {
     await waitFor(() => {
       expect(apiMocks.testDataProviderConnection).toHaveBeenCalledWith("access-token", "tushare");
     });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "tushare 连接测试完成：可用。数据源注册可用。延迟 100 ms。",
+      { duration: 5000 },
+    );
+    expect(screen.queryByText("健康状态：可用")).toBeNull();
+    expect(screen.getAllByText("检查时间：2026/5/17 17:00:00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("延迟：100 ms").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "保存连接配置" }));
 
@@ -775,14 +785,14 @@ describe("数据", () => {
     });
   });
 
-  it("数据同步页面展示 A 股数据初始化、按需同步和任务记录", async () => {
+  it("数据同步页面展示 A 股数据初始化、同步任务编排和任务记录", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sync" />);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "A 股数据初始化" })).toBeTruthy();
     });
 
-    expect(screen.getByRole("heading", { name: "按需同步" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "同步任务编排" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "同步任务记录" })).toBeTruthy();
     expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
@@ -870,7 +880,9 @@ describe("数据", () => {
     });
     await pickDate("开始日期", "2026-05-15");
     await pickDate("结束日期", "2026-05-16");
-    fireEvent.click(screen.getByRole("button", { name: "执行同步" }));
+    expect(screen.getAllByText("TuShare Pro（主源 · 可用）").length).toBeGreaterThan(0);
+    expect(screen.getByText("立即执行：可写入当前数据仓库。")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
 
     await waitFor(() => {
       expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
@@ -895,6 +907,71 @@ describe("数据", () => {
     );
   });
 
+  it("按所选数据项目的数据源创建排队任务", async () => {
+    const akshareProvider = {
+      ...healthyProvider,
+      id: "provider-akshare",
+      code: "akshare",
+      name: "AKShare",
+      provider_type: "public",
+      config: {},
+      health: {
+        ...healthyProvider.health,
+        id: "health-akshare",
+        provider_code: "akshare",
+      },
+    };
+    apiMocks.fetchDataProviders.mockResolvedValue([healthyProvider, akshareProvider]);
+    apiMocks.fetchDataOverview.mockResolvedValue({
+      ...dataOverview,
+      datasets: dataOverview.datasets.map((dataset) =>
+        dataset.code === "cn_a_daily_bars"
+          ? {
+              ...dataset,
+              primary_provider_code: "akshare",
+              primary_provider_name: "AKShare",
+              fallback_provider_codes: ["tushare"],
+              fallback_provider_names: ["TuShare Pro"],
+            }
+          : dataset,
+      ),
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sync" />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText("AKShare（主源 · 可用）").length).toBeGreaterThan(0);
+      expect(screen.getByText("排队执行：等待后台 worker 消费任务。")).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByLabelText("市场代码"), { target: { value: "CN_A" } });
+    fireEvent.change(screen.getByLabelText("证券代码"), {
+      target: { value: "600000.SH" },
+    });
+    await pickDate("开始日期", "2026-05-15");
+    await pickDate("结束日期", "2026-05-16");
+    fireEvent.click(screen.getByRole("button", { name: "创建排队任务" }));
+
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
+        job_code: "manual_cn_a_daily_bars_sync",
+        provider_code: "akshare",
+        dataset: "cn_a_daily_bars",
+        market: "CN_A",
+        symbols: ["600000.SH"],
+        job_type: "manual_sync",
+        execute_now: false,
+        params: {
+          start: "2026-05-15",
+          end: "2026-05-16",
+        },
+      });
+    });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith("同步任务已排队：等待 worker 执行。", {
+      duration: 5000,
+    });
+  });
+
   it("可以选择并立即执行 A 股证券主数据同步", async () => {
     apiMocks.runDataJob.mockResolvedValue({
       ...job,
@@ -915,7 +992,7 @@ describe("数据", () => {
 
     openSelect("同步数据");
     fireEvent.click(await screen.findByRole("option", { name: "A 股证券信息" }));
-    fireEvent.click(screen.getByRole("button", { name: "执行同步" }));
+    fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
 
     await waitFor(() => {
       expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
@@ -933,6 +1010,181 @@ describe("数据", () => {
       "同步任务完成：读取 2 条，新增 2 条，更新 0 条。",
       { duration: 5000 },
     );
+  });
+
+  it("可以按 TuShare 数据集规则立即执行交易日历、复权因子和基础财务同步", async () => {
+    apiMocks.fetchDataProviderCatalog.mockResolvedValue({
+      ...providerCatalog,
+      datasets: [
+        ...providerCatalog.datasets,
+        {
+          code: "cn_a_trade_calendar",
+          name: "A 股交易日历",
+          market: "CN_A",
+          category: "基础资料",
+          description: "沪深北交易日历。",
+          recommended_providers: ["tushare"],
+        },
+        {
+          code: "cn_a_adj_factors",
+          name: "A 股复权因子",
+          market: "CN_A",
+          category: "行情",
+          description: "A 股复权因子。",
+          recommended_providers: ["tushare"],
+        },
+        {
+          code: "cn_a_finance_basic",
+          name: "A 股基础财务",
+          market: "CN_A",
+          category: "财务",
+          description: "A 股基础财务指标。",
+          recommended_providers: ["tushare"],
+        },
+      ],
+    });
+    apiMocks.fetchDataOverview.mockResolvedValue({
+      ...dataOverview,
+      datasets: [
+        ...dataOverview.datasets,
+        {
+          code: "cn_a_trade_calendar",
+          name: "A 股交易日历",
+          market: "CN_A",
+          category: "基础资料",
+          status: "ready",
+          status_reason: "同步数据已就绪。",
+          primary_provider_code: "tushare",
+          primary_provider_name: "TuShare Pro",
+          fallback_provider_codes: [],
+          fallback_provider_names: [],
+          latest_job: null,
+          latest_success_at: null,
+          latest_data_at: null,
+          open_quality_issue_count: 0,
+          worst_quality_severity: null,
+          quality_issue_types: [],
+        },
+        {
+          code: "cn_a_adj_factors",
+          name: "A 股复权因子",
+          market: "CN_A",
+          category: "行情",
+          status: "ready",
+          status_reason: "同步数据已就绪。",
+          primary_provider_code: "tushare",
+          primary_provider_name: "TuShare Pro",
+          fallback_provider_codes: [],
+          fallback_provider_names: [],
+          latest_job: null,
+          latest_success_at: null,
+          latest_data_at: null,
+          open_quality_issue_count: 0,
+          worst_quality_severity: null,
+          quality_issue_types: [],
+        },
+        {
+          code: "cn_a_finance_basic",
+          name: "A 股基础财务",
+          market: "CN_A",
+          category: "财务",
+          status: "ready",
+          status_reason: "同步数据已就绪。",
+          primary_provider_code: "tushare",
+          primary_provider_name: "TuShare Pro",
+          fallback_provider_codes: [],
+          fallback_provider_names: [],
+          latest_job: null,
+          latest_success_at: null,
+          latest_data_at: null,
+          open_quality_issue_count: 0,
+          worst_quality_severity: null,
+          quality_issue_types: [],
+        },
+      ],
+    });
+
+    const { rerender } = renderWithNotifications(
+      <DataCenter accessToken="access-token" workspace="sync" />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
+    });
+
+    openSelect("同步数据");
+    fireEvent.click(await screen.findByRole("option", { name: "A 股交易日历" }));
+    await pickDate("开始日期", "2026-05-15");
+    await pickDate("结束日期", "2026-05-16");
+    fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenLastCalledWith("access-token", {
+        job_code: "manual_cn_a_trade_calendar_sync",
+        provider_code: "tushare",
+        dataset: "cn_a_trade_calendar",
+        market: "CN_A",
+        symbols: [],
+        job_type: "manual_sync",
+        execute_now: true,
+        params: {
+          start: "2026-05-15",
+          end: "2026-05-16",
+        },
+      });
+    });
+
+    rerender(<DataCenter accessToken="access-token" workspace="sync" />);
+    await waitFor(() => {
+      expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
+    });
+
+    openSelect("同步数据");
+    fireEvent.click(await screen.findByRole("option", { name: "A 股复权因子" }));
+    fireEvent.change(screen.getByLabelText("证券代码"), {
+      target: { value: "600000.SH" },
+    });
+    await pickDate("开始日期", "2026-05-15");
+    await pickDate("结束日期", "2026-05-16");
+    fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenLastCalledWith("access-token", {
+        job_code: "manual_cn_a_adj_factors_sync",
+        provider_code: "tushare",
+        dataset: "cn_a_adj_factors",
+        market: "CN_A",
+        symbols: ["600000.SH"],
+        job_type: "manual_sync",
+        execute_now: true,
+        params: {
+          start: "2026-05-15",
+          end: "2026-05-16",
+        },
+      });
+    });
+
+    rerender(<DataCenter accessToken="access-token" workspace="sync" />);
+    await waitFor(() => {
+      expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
+    });
+
+    openSelect("同步数据");
+    fireEvent.click(await screen.findByRole("option", { name: "A 股基础财务" }));
+    fireEvent.change(screen.getByLabelText("证券代码"), {
+      target: { value: "600000.SH" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "立即同步" }));
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenLastCalledWith("access-token", {
+        job_code: "manual_cn_a_finance_basic_sync",
+        provider_code: "tushare",
+        dataset: "cn_a_finance_basic",
+        market: "CN_A",
+        symbols: ["600000.SH"],
+        job_type: "manual_sync",
+        execute_now: true,
+        params: {},
+      });
+    });
   });
 
   it("质量监控页面展示待处理质量问题", async () => {
@@ -961,7 +1213,10 @@ describe("数据", () => {
 
     await waitFor(() => {
       expect(screen.getAllByText("未注册").length).toBeGreaterThan(0);
-      expect(screen.getAllByText("健康状态：未注册").length).toBeGreaterThan(0);
+      expect(screen.queryByText("健康状态：未注册")).toBeNull();
+      expect(screen.getAllByText("检查时间：尚无记录").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("最近成功：尚无记录").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("延迟：暂无记录").length).toBeGreaterThan(0);
     });
 
     rerender(<DataCenter accessToken="access-token" workspace="sync" />);
@@ -977,15 +1232,18 @@ describe("数据", () => {
     });
   });
 
-  it("数据源 stale 时展示过期原因和最近成功时间", async () => {
+  it("数据源 stale 时在卡片保留摘要但隐藏失败详情", async () => {
     apiMocks.fetchDataProviders.mockResolvedValue([staleProvider]);
 
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
       expect(screen.getByText("巨潮资讯")).toBeTruthy();
-      expect(screen.getByText("最近一次同步超过 SLA。")).toBeTruthy();
-      expect(screen.getAllByText(/最近成功/).length).toBeGreaterThan(0);
+      expect(screen.getByText("过期")).toBeTruthy();
+      expect(screen.getByText("检查时间：2026/5/17 16:00:00")).toBeTruthy();
+      expect(screen.getByText("最近成功：2026/5/15 16:00:00")).toBeTruthy();
+      expect(screen.getByText("延迟：100 ms")).toBeTruthy();
+      expect(screen.queryByText("最近一次同步超过 SLA。")).toBeNull();
     });
   });
 

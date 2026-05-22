@@ -28,6 +28,7 @@ import type {
   DataJobRunRequest,
   DataOverviewRead,
   DataProviderCatalogRead,
+  DataProviderHealthRead,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
 } from "@/types/datahub";
@@ -36,9 +37,13 @@ import {
   buildProviderConfigForm,
   defaultBootstrapForm,
   defaultManualSyncForm,
+  defaultProviderCodeForDataset,
+  datasetRequiresDateRange,
   inputToConfigValue,
+  isExecuteNowSupported,
+  jobStatusText,
   parseSymbolList,
-  selectedCodesForDimension,
+  syncExecutionModeForProvider,
   type BootstrapForm,
   type ManualSyncForm,
   type ProviderConfigForm,
@@ -78,26 +83,36 @@ async function fetchDataCenterSnapshot(accessToken: string) {
   return { overview, providers, jobs, qualityIssues, bootstrap, providerCatalog };
 }
 
-function buildManualSyncPayload(
-  form: ManualSyncForm,
-  selectedProviderCodes: string[],
-): DataJobRunRequest {
+function formatConnectionTestNotification(code: string, health: DataProviderHealthRead) {
+  const detailParts = [health.failure_reason ?? health.message];
+  if (health.latency_ms != null) {
+    detailParts.push(`延迟 ${health.latency_ms} ms`);
+  }
+
+  const details = detailParts
+    .filter((part): part is string => Boolean(part))
+    .map((part) => `${part.replace(/[。.]$/, "")}。`)
+    .join("");
+  return `${code} 连接测试完成：${jobStatusText(health.status.toLowerCase())}。${details}`;
+}
+
+function buildManualSyncPayload(form: ManualSyncForm): DataJobRunRequest {
   const params: Record<string, unknown> = {};
-  if (form.start) {
+  if (datasetRequiresDateRange(form.dataset) && form.start) {
     params.start = form.start;
   }
-  if (form.end) {
+  if (datasetRequiresDateRange(form.dataset) && form.end) {
     params.end = form.end;
   }
 
   return {
     job_code: `manual_${form.dataset}_sync`,
-    provider_code: selectedProviderCodes[0] ?? "tushare",
+    provider_code: form.providerCode,
     dataset: form.dataset,
     market: form.market.trim() || "CN_A",
     symbols: parseSymbolList(form.symbols),
     job_type: "manual_sync",
-    execute_now: true,
+    execute_now: form.executionMode === "execute_now",
     params,
   };
 }
@@ -116,7 +131,6 @@ export function DataCenter({
   const [providerCatalog, setProviderCatalog] = useState<DataProviderCatalogRead | null>(null);
   const [selectedProviderCode, setSelectedProviderCode] = useState("tushare");
   const [providerConfigForm, setProviderConfigForm] = useState<ProviderConfigForm>({});
-  const [selectedProviderCodes, setSelectedProviderCodes] = useState<string[]>([]);
   const [isSavingProvider, setIsSavingProvider] = useState(false);
   const [testingProviderCode, setTestingProviderCode] = useState<string | null>(null);
   const [savingSourceDimensionCode, setSavingSourceDimensionCode] = useState<string | null>(null);
@@ -148,16 +162,25 @@ export function DataCenter({
         setBootstrap(snapshot.bootstrap);
         setProviderCatalog(snapshot.providerCatalog);
         const nextProviderCode = "";
-        const nextDimensionCode =
-          snapshot.overview.dimensions.flatMap((category) => category.items)[0]?.code ??
-          "price_volume";
         setSelectedProviderCode(nextProviderCode);
         setProviderConfigForm(
           buildProviderConfigForm(snapshot.providerCatalog, snapshot.providers, nextProviderCode),
         );
-        setSelectedProviderCodes(
-          selectedCodesForDimension(snapshot.overview.dimensions, nextDimensionCode),
+        const initialDataset =
+          snapshot.overview.datasets.find((dataset) => dataset.code === defaultManualSyncForm.dataset) ??
+          snapshot.overview.datasets[0];
+        const initialDatasetCode = initialDataset?.code ?? defaultManualSyncForm.dataset;
+        const initialProviderCode = defaultProviderCodeForDataset(
+          initialDataset,
+          snapshot.providerCatalog,
         );
+        setManualSyncForm({
+          ...defaultManualSyncForm,
+          dataset: initialDatasetCode,
+          providerCode: initialProviderCode,
+          executionMode: syncExecutionModeForProvider(initialDatasetCode, initialProviderCode),
+          market: initialDataset?.market ?? defaultManualSyncForm.market,
+        });
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
@@ -230,10 +253,7 @@ export function DataCenter({
     setTestingProviderCode(code);
     try {
       const health = await testDataProviderConnection(accessToken, code);
-      setProviders((current) =>
-        current.map((provider) => (provider.code === code ? { ...provider, health } : provider)),
-      );
-      notify({ message: `${code} 连接测试完成：${health.status}。`, variant: "success" });
+      notify({ message: formatConnectionTestNotification(code, health), variant: "success" });
     } catch (error: unknown) {
       notify({
         message: error instanceof Error ? error.message : "连接测试失败。",
@@ -263,9 +283,6 @@ export function DataCenter({
       });
       const nextOverview = await fetchDataOverview(accessToken);
       setOverview(nextOverview);
-      setSelectedProviderCodes(
-        selectedCodesForDimension(nextOverview.dimensions, selectedDimension.code),
-      );
       notify({ message: `${selectedDimension.name} 数据源选择已保存。`, variant: "success" });
     } catch (error: unknown) {
       notify({
@@ -277,6 +294,37 @@ export function DataCenter({
     }
   }
 
+  function handleManualSyncChange(patch: Partial<ManualSyncForm>) {
+    setManualSyncForm((current) => {
+      const datasetCode = patch.dataset ?? current.dataset;
+      const dataset = overview?.datasets.find((item) => item.code === datasetCode);
+      const fallbackProviderCode = defaultProviderCodeForDataset(dataset, providerCatalog);
+      const providerCode =
+        patch.providerCode ??
+        (current.providerCode || fallbackProviderCode);
+      const providerChanged = patch.providerCode !== undefined || (!current.providerCode && providerCode);
+      const requestedExecutionMode =
+        patch.executionMode ??
+        (patch.dataset || providerChanged
+          ? syncExecutionModeForProvider(datasetCode, providerCode)
+          : current.executionMode);
+      const executionMode =
+        requestedExecutionMode === "execute_now" &&
+        !isExecuteNowSupported(datasetCode, providerCode)
+          ? "queued"
+          : requestedExecutionMode;
+
+      return {
+        ...current,
+        ...patch,
+        dataset: datasetCode,
+        providerCode,
+        executionMode,
+        market: patch.dataset ? dataset?.market ?? current.market : patch.market ?? current.market,
+      };
+    });
+  }
+
   async function handleRunDataJob(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accessToken) {
@@ -285,10 +333,16 @@ export function DataCenter({
 
     setIsRunningJob(true);
     try {
-      const job = await runDataJob(
-        accessToken,
-        buildManualSyncPayload(manualSyncForm, selectedProviderCodes),
-      );
+      const dataset = overview?.datasets.find((item) => item.code === manualSyncForm.dataset);
+      const providerCode =
+        manualSyncForm.providerCode || defaultProviderCodeForDataset(dataset, providerCatalog);
+      const executionMode =
+        manualSyncForm.executionMode === "execute_now" &&
+        !isExecuteNowSupported(manualSyncForm.dataset, providerCode)
+          ? "queued"
+          : manualSyncForm.executionMode;
+      const payload = buildManualSyncPayload({ ...manualSyncForm, providerCode, executionMode });
+      const job = await runDataJob(accessToken, payload);
       const [nextOverview, nextJobs, nextQualityIssues] = await Promise.all([
         fetchDataOverview(accessToken),
         fetchDataJobs(accessToken, { limit: 20 }),
@@ -298,7 +352,10 @@ export function DataCenter({
       setJobs(nextJobs);
       setQualityIssues(nextQualityIssues);
       notify({
-        message: `同步任务完成：读取 ${job.records_fetched} 条，新增 ${job.records_inserted} 条，更新 ${job.records_updated} 条。`,
+        message:
+          !payload.execute_now || job.status === "queued"
+            ? "同步任务已排队：等待 worker 执行。"
+            : `同步任务完成：读取 ${job.records_fetched} 条，新增 ${job.records_inserted} 条，更新 ${job.records_updated} 条。`,
         variant: "success",
       });
     } catch (error: unknown) {
@@ -434,11 +491,14 @@ export function DataCenter({
           <DataSyncPanel
             bootstrap={bootstrap}
             bootstrapForm={bootstrapForm}
+            overview={overview}
+            providerCatalog={providerCatalog}
+            providers={providers}
             isRunningBootstrap={isRunningBootstrap}
             isRunningJob={isRunningJob}
             manualSyncForm={manualSyncForm}
             onBootstrapChange={(patch) => setBootstrapForm((current) => ({ ...current, ...patch }))}
-            onManualSyncChange={(patch) => setManualSyncForm((current) => ({ ...current, ...patch }))}
+            onManualSyncChange={handleManualSyncChange}
             onRunBootstrap={handleRunBootstrap}
             onRunDataJob={handleRunDataJob}
           />

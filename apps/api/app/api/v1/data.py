@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -21,7 +21,11 @@ from app.datahub.jobs.daily_bars import (
     run_daily_bar_data_job,
 )
 from app.datahub.providers.tushare_provider import TushareProvider
-from app.datahub.registry import initialize_dynamic_provider_config, run_provider_health_check
+from app.datahub.registry import (
+    build_provider_client,
+    initialize_dynamic_provider_config,
+    run_provider_health_check,
+)
 from app.db.session import get_db
 from app.models import (
     DataJob,
@@ -2809,6 +2813,7 @@ def get_ashare_bootstrap_status(
     runtime_config: Annotated[TushareRuntimeConfig, Depends(get_tushare_runtime_config)],
 ) -> AshareBootstrapStatusRead:
     provider = db.scalar(select(DataProviderRecord).where(DataProviderRecord.code == "tushare"))
+    runtime_config = resolve_tushare_runtime_config(runtime_config, provider)
     health = db.scalar(
         select(DataProviderHealth).where(DataProviderHealth.provider_code == "tushare")
     )
@@ -2838,6 +2843,7 @@ def run_ashare_bootstrap(
     ],
 ) -> AshareBootstrapRunRead:
     provider = ensure_tushare_provider_record(db)
+    runtime_config = resolve_tushare_runtime_config(runtime_config, provider)
     health = upsert_tushare_health(db, runtime_config=runtime_config)
     provider_step = AshareBootstrapStepRead(
         step_code="provider_check",
@@ -2855,6 +2861,11 @@ def run_ashare_bootstrap(
             steps=[provider_step, *build_pending_bootstrap_steps()],
         )
 
+    daily_bar_provider, ashare_dataset_provider = resolve_execute_now_providers(
+        provider,
+        daily_bar_provider=daily_bar_provider,
+        ashare_dataset_provider=ashare_dataset_provider,
+    )
     steps: list[AshareBootstrapStepRead] = [provider_step]
     for run_payload in build_bootstrap_job_payloads(payload):
         result = run_execute_now_job(
@@ -2882,6 +2893,22 @@ def run_ashare_bootstrap(
         tushare_token_configured=True,
         provider_health=DataProviderHealthRead.model_validate(health),
         steps=steps,
+    )
+
+
+def resolve_tushare_runtime_config(
+    runtime_config: TushareRuntimeConfig,
+    provider: DataProviderRecord | None,
+) -> TushareRuntimeConfig:
+    if provider is None or not provider_has_saved_tushare_token(provider):
+        return runtime_config
+    base_url = (provider.config or {}).get("base_url")
+    configured_base_url = runtime_config.base_url
+    if isinstance(base_url, str) and base_url.strip():
+        configured_base_url = base_url.strip()
+    return TushareRuntimeConfig(
+        token_configured=True,
+        base_url=configured_base_url,
     )
 
 
@@ -3089,6 +3116,11 @@ def run_data_job(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="当前只支持立即执行 tushare A 股数据任务。",
             )
+        daily_bar_provider, ashare_dataset_provider = resolve_execute_now_providers(
+            provider,
+            daily_bar_provider=daily_bar_provider,
+            ashare_dataset_provider=ashare_dataset_provider,
+        )
         run_result = run_execute_now_job(
             db,
             payload=payload,
@@ -3116,6 +3148,31 @@ def run_data_job(
     db.commit()
     db.refresh(job)
     return DataJobRead.model_validate(job)
+
+
+def resolve_execute_now_providers(
+    provider: DataProviderRecord,
+    *,
+    daily_bar_provider: DailyBarFetcher,
+    ashare_dataset_provider: AshareDatasetFetcher,
+) -> tuple[DailyBarFetcher, AshareDatasetFetcher]:
+    if not provider_has_saved_tushare_token(provider):
+        return daily_bar_provider, ashare_dataset_provider
+
+    provider_client = build_provider_client(provider)
+    if provider_client is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="当前数据源暂无可执行适配器。",
+        )
+    return cast(DailyBarFetcher, provider_client), cast(AshareDatasetFetcher, provider_client)
+
+
+def provider_has_saved_tushare_token(provider: DataProviderRecord) -> bool:
+    if provider.code != "tushare":
+        return False
+    token = (provider.config or {}).get("api_token")
+    return isinstance(token, str) and bool(token.strip())
 
 
 def parse_data_job_date_param(params: dict[str, object], key: str) -> date:

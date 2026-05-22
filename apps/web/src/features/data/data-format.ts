@@ -1,13 +1,18 @@
 import type { StatusTone } from "@/components/ui/status-pill";
 import type {
   DataDimensionCategoryRead,
+  DataOverviewDatasetRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
   DataSourceSelectionRead,
 } from "@/types/datahub";
 
+export type SyncExecutionMode = "execute_now" | "queued";
+
 export type ManualSyncForm = {
   dataset: string;
+  providerCode: string;
+  executionMode: SyncExecutionMode;
   market: string;
   symbols: string;
   start: string;
@@ -24,6 +29,8 @@ export type ProviderConfigForm = Record<string, string>;
 
 export const defaultManualSyncForm: ManualSyncForm = {
   dataset: "cn_a_daily_bars",
+  providerCode: "",
+  executionMode: "execute_now",
   market: "CN_A",
   symbols: "",
   start: "",
@@ -88,6 +95,65 @@ export function formatDateTime(value: string | null) {
 
 export function datasetLabel(dataset: string) {
   return datasetOptions.find((option) => option.value === dataset)?.label ?? dataset;
+}
+
+export function isExecuteNowSupported(dataset: string, providerCode: string) {
+  return (
+    providerCode === "tushare" &&
+    [
+      "cn_a_instruments",
+      "cn_a_trade_calendar",
+      "cn_a_daily_bars",
+      "cn_a_adj_factors",
+      "cn_a_finance_basic",
+    ].includes(dataset)
+  );
+}
+
+export function recommendedProviderCodesForDataset(
+  catalog: DataProviderCatalogRead | null,
+  datasetCode: string,
+) {
+  return catalog?.datasets.find((dataset) => dataset.code === datasetCode)?.recommended_providers ?? [];
+}
+
+export function providerCodesForDataset(
+  dataset: DataOverviewDatasetRead | undefined,
+  catalog: DataProviderCatalogRead | null,
+) {
+  const configuredCodes = [
+    dataset?.primary_provider_code ?? null,
+    ...(dataset?.fallback_provider_codes ?? []),
+  ].filter((code): code is string => Boolean(code));
+
+  if (configuredCodes.length > 0) {
+    return [...new Set(configuredCodes)];
+  }
+
+  return recommendedProviderCodesForDataset(catalog, dataset?.code ?? "");
+}
+
+export function defaultProviderCodeForDataset(
+  dataset: DataOverviewDatasetRead | undefined,
+  catalog: DataProviderCatalogRead | null,
+) {
+  return providerCodesForDataset(dataset, catalog)[0] ?? "";
+}
+
+export function syncExecutionModeForProvider(dataset: string, providerCode: string): SyncExecutionMode {
+  return isExecuteNowSupported(dataset, providerCode) ? "execute_now" : "queued";
+}
+
+export function providerDisplayName(
+  providerCode: string,
+  catalog: DataProviderCatalogRead | null,
+  providers: DataProviderWithHealthRead[],
+) {
+  return (
+    providers.find((provider) => provider.code === providerCode)?.name ??
+    catalog?.providers.find((provider) => provider.code === providerCode)?.name ??
+    providerCode
+  );
 }
 
 export function valueToInput(value: unknown) {
@@ -259,6 +325,9 @@ export function datasetRequiresSymbols(dataset: string) {
 }
 
 export function canRunManualSync(form: ManualSyncForm) {
+  if (!form.providerCode) {
+    return false;
+  }
   if (datasetRequiresDateRange(form.dataset) && (!form.start || !form.end)) {
     return false;
   }
