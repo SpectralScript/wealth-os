@@ -246,7 +246,7 @@ function ProviderListButton({
         <span className="flex flex-wrap gap-2">
           <Badge variant="outline">{providerTypeText(provider.provider_type)}</Badge>
           <Badge variant="secondary">{authTypeText(provider.auth_type)}</Badge>
-          <Badge variant="secondary">{provider.supported_datasets.length} 个数据项目</Badge>
+          <Badge variant="secondary">{provider.supported_datasets.length} 个数据项</Badge>
         </span>
       </span>
     </Button>
@@ -304,7 +304,7 @@ function ProviderOperationsPanel({
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge variant="outline">{providerTypeText(provider.provider_type)}</Badge>
             <Badge variant="secondary">{authTypeText(provider.auth_type)}</Badge>
-            <Badge variant="secondary">{provider.supported_datasets.length} 个数据项目</Badge>
+            <Badge variant="secondary">{provider.supported_datasets.length} 个数据项</Badge>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -368,8 +368,8 @@ function ProviderOperationsPanel({
           ) : null}
         </section>
 
-        <section className="flex flex-col gap-3" aria-label="数据项目覆盖">
-          <SectionTitle icon={Database} title="支持的数据项目" />
+        <section className="flex flex-col gap-3" aria-label="数据项覆盖">
+          <SectionTitle icon={Database} title="支持的数据项" />
           <div className="flex flex-wrap gap-2">
             {provider.supported_datasets.map((dataset) => (
               <Badge key={dataset} variant="outline">
@@ -426,11 +426,11 @@ function SourceStrategyPanel({
   );
 
   return (
-    <section className="flex flex-col gap-3" aria-label="数据项目来源策略">
+    <section className="flex flex-col gap-3" aria-label="数据项来源策略">
       <div className="flex flex-col gap-1">
-        <SectionTitle icon={ShieldCheck} title="数据项目来源策略" />
+        <SectionTitle icon={ShieldCheck} title="数据项来源策略" />
         <p className="text-xs leading-5 text-muted-foreground">
-          当前数据源可覆盖的数据项目，可以在这里调整主源；备用源会按现有启用顺序保留。
+          当前数据源可覆盖的数据项，可以在这里调整主源；备用源会按现有启用顺序保留。
         </p>
       </div>
       {datasets.length > 0 ? (
@@ -449,7 +449,7 @@ function SourceStrategyPanel({
         </FieldGroup>
       ) : (
         <EmptyState title="暂无可配置来源策略">
-          当前数据源暂未关联可直接切换的数据项目。
+          当前数据源暂未关联可直接切换的数据项。
         </EmptyState>
       )}
     </section>
@@ -633,7 +633,7 @@ function nextProviderActionText(
   if (["STALE", "DEGRADED", "WARNING"].includes(status)) {
     return "数据源需要关注，建议重新测试或切换备用源。";
   }
-  return "可作为数据项目主源或备用源。";
+  return "可作为数据项主源或备用源。";
 }
 
 function healthStatusMessage(providerRecord: DataProviderWithHealthRead | undefined) {

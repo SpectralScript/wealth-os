@@ -203,7 +203,7 @@ describe("中心页面", () => {
     rerender(<DataPage />);
 
     expect(screen.queryByText("数据初始化、按需同步和任务记录")).toBeNull();
-    expect(screen.getByText("DataHub sync 模块")).toBeTruthy();
+    expect(screen.getByText("DataHub overview 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "行情维护" })).toBeNull();
     expect(screen.queryByText("行情维护模块")).toBeNull();
   });

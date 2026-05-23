@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -19,20 +21,46 @@ import type {
   DataDimensionCategoryRead,
   DataDimensionItemRead,
   DataDimensionSchemaFieldRead,
+  DataOverviewDatasetRead,
   DataOverviewRead,
+  DataProviderCatalogRead,
+  DataProviderWithHealthRead,
 } from "@/types/datahub";
 
+import {
+  canRunManualSync,
+  defaultProviderCodeForDataset,
+  isExecuteNowSupported,
+  jobStatusText,
+  providerCodesForDataset,
+  providerDisplayName,
+  toneForDatasetStatus,
+  type ManualSyncForm,
+  type SyncExecutionMode,
+} from "./data-format";
 import { DataSection } from "./data-workspace-frame";
 
 type DataOverviewPanelProps = {
   overview: DataOverviewRead | null;
+  providerCatalog?: DataProviderCatalogRead | null;
+  providers?: DataProviderWithHealthRead[];
+  manualSyncForms?: Record<string, ManualSyncForm>;
+  isRunningJob?: boolean;
   savingSourceDimensionCode?: string | null;
+  onManualSyncChange?: (datasetCode: string, patch: Partial<ManualSyncForm>) => void;
+  onRunDataJob?: (event: FormEvent<HTMLFormElement>, datasetCode: string) => void;
   onSourceChange?: (dimensionCode: string, providerCode: string) => void;
 };
 
 export function DataOverviewPanel({
   overview,
+  providerCatalog = null,
+  providers = [],
+  manualSyncForms = {},
+  isRunningJob = false,
   savingSourceDimensionCode = null,
+  onManualSyncChange,
+  onRunDataJob,
   onSourceChange,
 }: DataOverviewPanelProps) {
   const [openCategories, setOpenCategories] = useState<Set<string> | null>(null);
@@ -57,16 +85,36 @@ export function DataOverviewPanel({
     <>
       <DataSection title="指标摘要">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Metric label="数据项目" value={overview.summary.data_dimension_count} />
+          <Metric label="数据项" value={overview.summary.data_dimension_count} />
           <Metric label="数据源" value={overview.summary.data_source_count} />
           <Metric label="质量问题" value={overview.summary.open_quality_issue_count} />
           <Metric label="运行中任务" value={overview.summary.running_job_count} />
         </div>
       </DataSection>
 
-      <DataSection title="数据项目目录">
+      <DataSection
+        description="每个数据项直接展示主备源、最近同步、质量阻断和按需同步参数。"
+        title="同步配置与状态"
+      >
+        <div className="grid gap-3 xl:grid-cols-2">
+          {overview.datasets.map((dataset) => (
+            <DatasetSyncCard
+              dataset={dataset}
+              form={manualSyncForms[dataset.code]}
+              isRunningJob={isRunningJob}
+              key={dataset.code}
+              providerCatalog={providerCatalog}
+              providers={providers}
+              onManualSyncChange={onManualSyncChange}
+              onRunDataJob={onRunDataJob}
+            />
+          ))}
+        </div>
+      </DataSection>
+
+      <DataSection title="数据项清单">
         <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-          <span>{overview.summary.data_dimension_count} 个数据项目</span>
+          <span>{overview.summary.data_dimension_count} 个数据项</span>
           <span>{overview.dimensions.length} 类数据类型</span>
         </div>
         <div className="flex flex-col gap-3">
@@ -86,6 +134,257 @@ export function DataOverviewPanel({
       </DataSection>
     </>
   );
+}
+
+function DatasetSyncCard({
+  dataset,
+  form,
+  providerCatalog,
+  providers,
+  isRunningJob,
+  onManualSyncChange,
+  onRunDataJob,
+}: {
+  dataset: DataOverviewDatasetRead;
+  form: ManualSyncForm | undefined;
+  providerCatalog: DataProviderCatalogRead | null;
+  providers: DataProviderWithHealthRead[];
+  isRunningJob: boolean;
+  onManualSyncChange?: (datasetCode: string, patch: Partial<ManualSyncForm>) => void;
+  onRunDataJob?: (event: FormEvent<HTMLFormElement>, datasetCode: string) => void;
+}) {
+  const selectedProviderCode =
+    form?.providerCode || defaultProviderCodeForDataset(dataset, providerCatalog);
+  const currentForm: ManualSyncForm = {
+    ...form,
+    dataset: dataset.code,
+    providerCode: selectedProviderCode,
+    executionMode: form?.executionMode ?? "execute_now",
+    market: form?.market ?? dataset.market ?? "CN_A",
+    symbols: form?.symbols ?? "",
+    start: form?.start ?? "",
+    end: form?.end ?? "",
+  };
+  const providerOptions = buildProviderOptions({
+    catalog: providerCatalog,
+    dataset,
+    providerCode: selectedProviderCode,
+    providers,
+  });
+  const executeNowSupported = isExecuteNowSupported(dataset.code, selectedProviderCode);
+  const executionMode =
+    executeNowSupported && currentForm.executionMode === "execute_now" ? "execute_now" : "queued";
+  const canSubmit = Boolean(
+    onRunDataJob &&
+      canRunManualSync({
+        ...currentForm,
+        providerCode: selectedProviderCode,
+        executionMode,
+      }),
+  );
+  const latestJob = dataset.latest_job;
+
+  return (
+    <Card className="bg-background shadow-none">
+      <CardContent className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-base font-semibold text-foreground">{dataset.name}</h4>
+              <StatusPill tone={toneForDatasetStatus(dataset.status)}>
+                {jobStatusText(dataset.status)}
+              </StatusPill>
+            </div>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{dataset.status_reason}</p>
+          </div>
+          <StatusPill tone={dataset.open_quality_issue_count > 0 ? "degraded" : "ok"}>
+            {dataset.open_quality_issue_count} 个质量问题
+          </StatusPill>
+        </div>
+
+        <div className="grid gap-2 md:grid-cols-2">
+          <SyncMetric label="主数据源" value={dataset.primary_provider_name ?? "未配置"} />
+          <SyncMetric label="备用源" value={formatFallbackProviders(dataset.fallback_provider_names)} />
+          <SyncMetric label="最近成功" value={formatDateTime(dataset.latest_success_at)} />
+          <SyncMetric label="数据日期" value={dataset.latest_data_at ?? "尚无记录"} />
+          <SyncMetric label="最近任务" value={latestJob ? jobStatusText(latestJob.status) : "尚无记录"} />
+          <SyncMetric label="质量阻断" value={dataset.worst_quality_severity ?? "暂无严重级别"} />
+        </div>
+
+        <form onSubmit={(event) => void onRunDataJob?.(event, dataset.code)}>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <Field>
+              <FieldLabel htmlFor={`manual-sync-provider-${dataset.code}`}>执行数据源</FieldLabel>
+              <Select
+                disabled={providerOptions.length === 0}
+                onValueChange={(value) => onManualSyncChange?.(dataset.code, { providerCode: value })}
+                value={selectedProviderCode}
+              >
+                <SelectTrigger
+                  aria-label={`${dataset.name}执行数据源`}
+                  id={`manual-sync-provider-${dataset.code}`}
+                >
+                  <SelectValue placeholder="选择数据源" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {providerOptions.map((provider) => (
+                      <SelectItem key={provider.code} value={provider.code}>
+                        {provider.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`manual-sync-execution-${dataset.code}`}>执行方式</FieldLabel>
+              <Select
+                onValueChange={(value) =>
+                  onManualSyncChange?.(dataset.code, {
+                    executionMode: value as SyncExecutionMode,
+                  })
+                }
+                value={executionMode}
+              >
+                <SelectTrigger
+                  aria-label={`${dataset.name}执行方式`}
+                  id={`manual-sync-execution-${dataset.code}`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem disabled={!executeNowSupported} value="execute_now">
+                      立即执行
+                    </SelectItem>
+                    <SelectItem value="queued">排队任务</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`manual-sync-market-${dataset.code}`}>市场代码</FieldLabel>
+              <Input
+                aria-label={`${dataset.name}市场代码`}
+                id={`manual-sync-market-${dataset.code}`}
+                onChange={(event) => onManualSyncChange?.(dataset.code, { market: event.target.value })}
+                value={currentForm.market}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`manual-sync-symbols-${dataset.code}`}>证券代码</FieldLabel>
+              <Input
+                aria-label={`${dataset.name}证券代码`}
+                id={`manual-sync-symbols-${dataset.code}`}
+                onChange={(event) => onManualSyncChange?.(dataset.code, { symbols: event.target.value })}
+                placeholder="600000.SH,000001.SZ"
+                value={currentForm.symbols}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`manual-sync-start-${dataset.code}`}>开始日期</FieldLabel>
+              <DatePicker
+                aria-label={`${dataset.name}开始日期`}
+                id={`manual-sync-start-${dataset.code}`}
+                onChange={(value) => onManualSyncChange?.(dataset.code, { start: value })}
+                value={currentForm.start}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`manual-sync-end-${dataset.code}`}>结束日期</FieldLabel>
+              <DatePicker
+                aria-label={`${dataset.name}结束日期`}
+                id={`manual-sync-end-${dataset.code}`}
+                onChange={(value) => onManualSyncChange?.(dataset.code, { end: value })}
+                value={currentForm.end}
+              />
+            </Field>
+          </div>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs leading-5 text-muted-foreground">
+              {executionMode === "execute_now"
+                ? "立即执行：可写入当前数据仓库。"
+                : "排队执行：等待后台 worker 消费任务。"}
+            </p>
+            <Button
+              className="self-start sm:self-auto"
+              disabled={isRunningJob || !canSubmit}
+              type="submit"
+            >
+              {isRunningJob
+                ? `${dataset.name}同步中...`
+                : executionMode === "execute_now"
+                  ? `${dataset.name}立即同步`
+                  : `${dataset.name}创建排队任务`}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SyncMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-1 truncate text-sm font-medium text-foreground">{value}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function buildProviderOptions({
+  catalog,
+  dataset,
+  providerCode,
+  providers,
+}: {
+  catalog: DataProviderCatalogRead | null;
+  dataset: DataOverviewDatasetRead;
+  providerCode: string;
+  providers: DataProviderWithHealthRead[];
+}) {
+  const codes = providerCodesForDataset(dataset, catalog);
+  const optionCodes = new Set([...codes, providerCode].filter(Boolean));
+
+  return [...optionCodes].map((code) => {
+    const provider = providers.find((item) => item.code === code);
+    const status = provider
+      ? provider.is_active
+        ? jobStatusText((provider.health?.status ?? "ready").toLowerCase())
+        : "已停用"
+      : "未注册";
+    const role = providerRoleText(dataset, code, codes);
+
+    return {
+      code,
+      label: `${providerDisplayName(code, catalog, providers)}（${role} · ${status}）`,
+    };
+  });
+}
+
+function providerRoleText(
+  dataset: DataOverviewDatasetRead,
+  code: string,
+  orderedCodes: string[],
+) {
+  if (dataset.primary_provider_code === code) {
+    return "主源";
+  }
+  if (dataset.fallback_provider_codes.includes(code)) {
+    return "备用源";
+  }
+  if (orderedCodes.includes(code)) {
+    return "推荐源";
+  }
+  return "手动选择";
+}
+
+function formatFallbackProviders(providerNames: string[]) {
+  return providerNames.length > 0 ? providerNames.join("、") : "暂无";
 }
 
 function DimensionCategory({

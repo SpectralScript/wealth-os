@@ -628,7 +628,7 @@ function DataReadinessCard({ data }: { data: DataOverviewRead | null }) {
               {dataset.name}
             </StatusPill>
           ))}
-          {data && data.datasets.length === 0 ? <Badge variant="secondary">暂无数据项目</Badge> : null}
+          {data && data.datasets.length === 0 ? <Badge variant="secondary">暂无数据项</Badge> : null}
         </div>
       </CardContent>
     </Card>

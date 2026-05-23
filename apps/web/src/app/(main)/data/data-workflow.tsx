@@ -16,15 +16,11 @@ export function DataWorkflow() {
   }> = [
     {
       value: "overview",
-      label: "数据项目",
+      label: "数据项管理",
     },
     {
       value: "sources",
       label: "数据源管理",
-    },
-    {
-      value: "sync",
-      label: "数据同步",
     },
     {
       value: "quality",
@@ -49,7 +45,7 @@ export function DataWorkflow() {
       defaultTab="overview"
       header={{
         description:
-          "统一管理数据项目、数据源、同步任务和质量问题，确保研究、交易和复盘使用同一套可信数据。",
+          "统一管理数据项、数据源、同步任务和质量问题，确保研究、交易和复盘基于同一套可信数据。",
         title: "数据",
       }}
       items={items}

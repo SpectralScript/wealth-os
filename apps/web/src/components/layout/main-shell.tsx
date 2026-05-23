@@ -121,9 +121,8 @@ const primaryNavItems = [
     icon: Database,
     paths: ["/data", "/market-data"],
     tabs: [
-      { value: "overview", label: "数据项目" },
+      { value: "overview", label: "数据项管理" },
       { value: "sources", label: "数据源管理" },
-      { value: "sync", label: "数据同步" },
       { value: "quality", label: "质量监控" },
     ],
   },
@@ -191,11 +190,10 @@ const centerContext = {
   },
   data: {
     title: "数据",
-    defaultDetail: "数据项目",
+    defaultDetail: "数据项管理",
     tabs: {
-      overview: "数据项目",
+      overview: "数据项管理",
       sources: "数据源管理",
-      sync: "数据同步",
       quality: "质量监控",
     },
   },

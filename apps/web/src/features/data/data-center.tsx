@@ -51,11 +51,11 @@ import {
   type ManualSyncForm,
   type ProviderConfigForm,
 } from "./data-format";
+import { DataBootstrapPanel } from "./data-bootstrap-panel";
 import { DataJobPanel } from "./data-job-panel";
 import { DataOverviewPanel } from "./data-overview-panel";
 import { DataQualityPanel } from "./data-quality-panel";
 import { DataSourcePanel } from "./data-source-panel";
-import { DataSyncPanel } from "./data-sync-panel";
 import { DataWorkspaceFrame } from "./data-workspace-frame";
 
 type LoadState =
@@ -64,7 +64,7 @@ type LoadState =
   | { status: "ready"; error?: undefined }
   | { status: "error"; error: string };
 
-export type DataHubWorkspace = "overview" | "sources" | "sync" | "quality";
+export type DataHubWorkspace = "overview" | "sources" | "quality";
 
 type DataCenterProps = {
   accessToken: string | null;
@@ -120,6 +120,42 @@ function buildManualSyncPayload(form: ManualSyncForm): DataJobRunRequest {
   };
 }
 
+function buildManualSyncFormForDataset(
+  dataset: DataOverviewRead["datasets"][number] | undefined,
+  providerCatalog: DataProviderCatalogRead | null,
+  current?: ManualSyncForm,
+): ManualSyncForm {
+  const datasetCode = dataset?.code ?? current?.dataset ?? defaultManualSyncForm.dataset;
+  const providerCode =
+    current?.providerCode || defaultProviderCodeForDataset(dataset, providerCatalog);
+  const executionMode =
+    current?.executionMode === "execute_now" && !isExecuteNowSupported(datasetCode, providerCode)
+      ? "queued"
+      : current?.executionMode ?? syncExecutionModeForProvider(datasetCode, providerCode);
+
+  return {
+    ...defaultManualSyncForm,
+    ...current,
+    dataset: datasetCode,
+    providerCode,
+    executionMode,
+    market: current?.market ?? dataset?.market ?? defaultManualSyncForm.market,
+  };
+}
+
+function buildManualSyncForms(
+  overview: DataOverviewRead,
+  providerCatalog: DataProviderCatalogRead | null,
+  current: Record<string, ManualSyncForm> = {},
+) {
+  return Object.fromEntries(
+    overview.datasets.map((dataset) => [
+      dataset.code,
+      buildManualSyncFormForDataset(dataset, providerCatalog, current[dataset.code]),
+    ]),
+  );
+}
+
 export function DataCenter({
   accessToken,
   showIntro = true,
@@ -142,7 +178,7 @@ export function DataCenter({
   const [savingSourceDatasetCode, setSavingSourceDatasetCode] = useState<string | null>(null);
   const [bootstrapForm, setBootstrapForm] = useState<BootstrapForm>(defaultBootstrapForm);
   const [isRunningBootstrap, setIsRunningBootstrap] = useState(false);
-  const [manualSyncForm, setManualSyncForm] = useState<ManualSyncForm>(defaultManualSyncForm);
+  const [manualSyncForms, setManualSyncForms] = useState<Record<string, ManualSyncForm>>({});
   const [isRunningJob, setIsRunningJob] = useState(false);
   const [state, setState] = useState<LoadState>({ status: "idle" });
 
@@ -176,21 +212,7 @@ export function DataCenter({
         setProviderConfigForm(
           buildProviderConfigForm(snapshot.providerCatalog, snapshot.providers, nextProviderCode),
         );
-        const initialDataset =
-          snapshot.overview.datasets.find((dataset) => dataset.code === defaultManualSyncForm.dataset) ??
-          snapshot.overview.datasets[0];
-        const initialDatasetCode = initialDataset?.code ?? defaultManualSyncForm.dataset;
-        const initialProviderCode = defaultProviderCodeForDataset(
-          initialDataset,
-          snapshot.providerCatalog,
-        );
-        setManualSyncForm({
-          ...defaultManualSyncForm,
-          dataset: initialDatasetCode,
-          providerCode: initialProviderCode,
-          executionMode: syncExecutionModeForProvider(initialDatasetCode, initialProviderCode),
-          market: initialDataset?.market ?? defaultManualSyncForm.market,
-        });
+        setManualSyncForms(buildManualSyncForms(snapshot.overview, snapshot.providerCatalog));
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
@@ -373,20 +395,20 @@ export function DataCenter({
     }
   }
 
-  function handleManualSyncChange(patch: Partial<ManualSyncForm>) {
-    setManualSyncForm((current) => {
-      const datasetCode = patch.dataset ?? current.dataset;
+  function handleManualSyncChange(datasetCode: string, patch: Partial<ManualSyncForm>) {
+    setManualSyncForms((current) => {
       const dataset = overview?.datasets.find((item) => item.code === datasetCode);
+      const currentForm = current[datasetCode] ?? buildManualSyncFormForDataset(dataset, providerCatalog);
       const fallbackProviderCode = defaultProviderCodeForDataset(dataset, providerCatalog);
       const providerCode =
         patch.providerCode ??
-        (current.providerCode || fallbackProviderCode);
-      const providerChanged = patch.providerCode !== undefined || (!current.providerCode && providerCode);
+        (currentForm.providerCode || fallbackProviderCode);
+      const providerChanged = patch.providerCode !== undefined || (!currentForm.providerCode && providerCode);
       const requestedExecutionMode =
         patch.executionMode ??
-        (patch.dataset || providerChanged
+        (providerChanged
           ? syncExecutionModeForProvider(datasetCode, providerCode)
-          : current.executionMode);
+          : currentForm.executionMode);
       const executionMode =
         requestedExecutionMode === "execute_now" &&
         !isExecuteNowSupported(datasetCode, providerCode)
@@ -395,16 +417,19 @@ export function DataCenter({
 
       return {
         ...current,
-        ...patch,
-        dataset: datasetCode,
-        providerCode,
-        executionMode,
-        market: patch.dataset ? dataset?.market ?? current.market : patch.market ?? current.market,
+        [datasetCode]: {
+          ...currentForm,
+          ...patch,
+          dataset: datasetCode,
+          providerCode,
+          executionMode,
+          market: patch.market ?? currentForm.market ?? dataset?.market ?? defaultManualSyncForm.market,
+        },
       };
     });
   }
 
-  async function handleRunDataJob(event: FormEvent<HTMLFormElement>) {
+  async function handleRunDataJob(event: FormEvent<HTMLFormElement>, datasetCode: string) {
     event.preventDefault();
     if (!accessToken) {
       return;
@@ -412,15 +437,17 @@ export function DataCenter({
 
     setIsRunningJob(true);
     try {
-      const dataset = overview?.datasets.find((item) => item.code === manualSyncForm.dataset);
+      const dataset = overview?.datasets.find((item) => item.code === datasetCode);
+      const form =
+        manualSyncForms[datasetCode] ?? buildManualSyncFormForDataset(dataset, providerCatalog);
       const providerCode =
-        manualSyncForm.providerCode || defaultProviderCodeForDataset(dataset, providerCatalog);
+        form.providerCode || defaultProviderCodeForDataset(dataset, providerCatalog);
       const executionMode =
-        manualSyncForm.executionMode === "execute_now" &&
-        !isExecuteNowSupported(manualSyncForm.dataset, providerCode)
+        form.executionMode === "execute_now" &&
+        !isExecuteNowSupported(form.dataset, providerCode)
           ? "queued"
-          : manualSyncForm.executionMode;
-      const payload = buildManualSyncPayload({ ...manualSyncForm, providerCode, executionMode });
+          : form.executionMode;
+      const payload = buildManualSyncPayload({ ...form, providerCode, executionMode });
       const job = await runDataJob(accessToken, payload);
       const [nextOverview, nextJobs, nextQualityIssues] = await Promise.all([
         fetchDataOverview(accessToken),
@@ -430,6 +457,7 @@ export function DataCenter({
       setOverview(nextOverview);
       setJobs(nextJobs);
       setQualityIssues(nextQualityIssues);
+      setManualSyncForms((current) => buildManualSyncForms(nextOverview, providerCatalog, current));
       notify({
         message:
           !payload.execute_now || job.status === "queued"
@@ -470,6 +498,7 @@ export function DataCenter({
       setBootstrap(nextBootstrap);
       setJobs(nextJobs);
       setQualityIssues(nextQualityIssues);
+      setManualSyncForms((current) => buildManualSyncForms(nextOverview, providerCatalog, current));
       const completed = result.steps.filter((step) => step.status === "completed").length;
       notify({
         message: `数据初始化完成：${completed} / ${result.steps.length} 个步骤完成。`,
@@ -509,7 +538,7 @@ export function DataCenter({
               <p className="mt-1 text-xl font-semibold text-foreground">{qualityIssues.length}</p>
             </>
           )}
-          description="统一管理数据项目、数据源、同步任务和质量问题，确保研究、交易和复盘使用同一套可信数据。"
+          description="统一管理数据项、数据源、同步任务和质量问题，确保研究、交易和复盘基于同一套可信数据。"
           title="数据"
         />
       ) : null}
@@ -519,18 +548,32 @@ export function DataCenter({
           badge={
             overview ? (
               <StatusPill tone="neutral">
-                {overview.summary.data_dimension_count} 个数据项目
+                {overview.summary.data_dimension_count} 个数据项
               </StatusPill>
             ) : null
           }
-          description="列举中低频量化可能用到的数据项目，并对接可选数据源。"
-          title="数据项目"
+          description="管理研究、交易和复盘依赖的数据项，直接查看来源、同步状态和质量线索。"
+          title="数据项管理"
         >
+          <DataBootstrapPanel
+            bootstrap={bootstrap}
+            bootstrapForm={bootstrapForm}
+            isRunningBootstrap={isRunningBootstrap}
+            onBootstrapChange={(patch) => setBootstrapForm((current) => ({ ...current, ...patch }))}
+            onRunBootstrap={handleRunBootstrap}
+          />
           <DataOverviewPanel
             overview={overview}
+            providerCatalog={providerCatalog}
+            providers={providers}
+            manualSyncForms={manualSyncForms}
+            isRunningJob={isRunningJob}
             savingSourceDimensionCode={savingSourceDimensionCode}
             onSourceChange={handleSelectDimensionSource}
+            onManualSyncChange={handleManualSyncChange}
+            onRunDataJob={handleRunDataJob}
           />
+          <DataJobPanel jobs={jobs} isReady={isReady} />
         </DataWorkspaceFrame>
       ) : null}
 
@@ -572,30 +615,6 @@ export function DataCenter({
             onSaveProvider={handleSaveProviderConfig}
             onTestProvider={handleTestProviderConnection}
           />
-        </DataWorkspaceFrame>
-      ) : null}
-
-      {workspace === "sync" ? (
-        <DataWorkspaceFrame
-          badge={<StatusPill tone={jobs.length > 0 ? "ok" : "neutral"}>{jobs.length} 条任务记录</StatusPill>}
-          description="统一执行数据初始化、按需同步，并查看最近任务执行结果。"
-          title="数据同步"
-        >
-          <DataSyncPanel
-            bootstrap={bootstrap}
-            bootstrapForm={bootstrapForm}
-            overview={overview}
-            providerCatalog={providerCatalog}
-            providers={providers}
-            isRunningBootstrap={isRunningBootstrap}
-            isRunningJob={isRunningJob}
-            manualSyncForm={manualSyncForm}
-            onBootstrapChange={(patch) => setBootstrapForm((current) => ({ ...current, ...patch }))}
-            onManualSyncChange={handleManualSyncChange}
-            onRunBootstrap={handleRunBootstrap}
-            onRunDataJob={handleRunDataJob}
-          />
-          <DataJobPanel jobs={jobs} isReady={isReady} />
         </DataWorkspaceFrame>
       ) : null}
 
