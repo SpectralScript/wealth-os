@@ -8,13 +8,11 @@ const apiMocks = vi.hoisted(() => ({
   fetchDataOverview: vi.fn(),
   fetchDataProviders: vi.fn(),
   fetchDataQualityIssues: vi.fn(),
-  fetchDataSourceSelections: vi.fn(),
   resolveDataQualityIssue: vi.fn(),
   runAshareBootstrap: vi.fn(),
   runDataJob: vi.fn(),
   saveDataDimensionSourceSelections: vi.fn(),
   saveDataProviderConfig: vi.fn(),
-  saveDataSourceSelections: vi.fn(),
   testDataProviderConnection: vi.fn(),
 }));
 
@@ -774,7 +772,6 @@ describe("数据", () => {
     apiMocks.fetchDataOverview.mockResolvedValue(dataOverview);
     apiMocks.fetchDataJobs.mockResolvedValue([job]);
     apiMocks.fetchDataQualityIssues.mockResolvedValue([qualityIssue]);
-    apiMocks.fetchDataSourceSelections.mockResolvedValue(sourceSelections);
     apiMocks.resolveDataQualityIssue.mockResolvedValue({
       ...qualityIssue,
       status: "RESOLVED",
@@ -797,7 +794,6 @@ describe("数据", () => {
     });
     apiMocks.saveDataProviderConfig.mockResolvedValue(healthyProvider);
     apiMocks.saveDataDimensionSourceSelections.mockResolvedValue({ items: sourceSelections });
-    apiMocks.saveDataSourceSelections.mockResolvedValue({ items: sourceSelections });
     apiMocks.testDataProviderConnection.mockResolvedValue(healthyProvider.health);
   });
 
@@ -808,7 +804,6 @@ describe("数据", () => {
       expect(apiMocks.fetchDataProviders).toHaveBeenCalledWith("access-token");
       expect(apiMocks.fetchDataOverview).toHaveBeenCalledWith("access-token");
       expect(apiMocks.fetchDataProviderCatalog).toHaveBeenCalledWith("access-token");
-      expect(apiMocks.fetchDataSourceSelections).toHaveBeenCalledWith("access-token");
       expect(apiMocks.fetchAshareBootstrapStatus).toHaveBeenCalledWith("access-token");
       expect(apiMocks.fetchDataJobs).toHaveBeenCalledWith("access-token", { limit: 20 });
       expect(apiMocks.fetchDataQualityIssues).toHaveBeenCalledWith("access-token", {
@@ -836,6 +831,9 @@ describe("数据", () => {
     expect(screen.getByRole("heading", { name: "字段与来源映射" })).toBeTruthy();
     expect(screen.getAllByText("股票行情").length).toBeGreaterThan(0);
     expect(screen.getAllByText("TuShare Pro（主源）").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "查看 TuShare Pro 数据源" }).getAttribute("href")).toBe(
+      "/data/sources/tushare",
+    );
     expect(screen.getByRole("combobox", { name: "价格成交量数据源" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "下一步动作" })).toBeTruthy();
     expect(screen.getByText("先处理质量问题，再补跑关联同步数据。")).toBeTruthy();
@@ -857,7 +855,7 @@ describe("数据", () => {
     expect(screen.getByText("warning")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "最近同步证据" })).toBeTruthy();
     expect(screen.getByText("cn_daily_bar_sync_20260517")).toBeTruthy();
-    expect(screen.getAllByText("定时同步").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/定时同步/).length).toBeGreaterThan(0);
     expect(screen.getByText("抓取 1")).toBeTruthy();
     expect(screen.getByText("写入 1 / 更新 0 / 失败 0")).toBeTruthy();
     expect(screen.getAllByText("2026/5/17 17:01:00").length).toBeGreaterThan(0);
@@ -896,6 +894,23 @@ describe("数据", () => {
     expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "同步任务编排" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "同步数据" })).toBeNull();
+  });
+
+  it("数据项管理支持通过初始数据项代码直接定位详情", async () => {
+    renderWithNotifications(
+      <DataCenter
+        accessToken="access-token"
+        initialItemCode="financial_indicator"
+        workspace="items"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "财务指标" })).toBeTruthy();
+    });
+
+    expect(screen.getByRole("combobox", { name: "财务指标数据源" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
   });
 
   it("数据项管理工作台支持按重要级别筛选", async () => {
@@ -1165,12 +1180,14 @@ describe("数据", () => {
     fireEvent.click(screen.getByRole("button", { name: /管理 AKShare/ }));
     expect(screen.getByRole("heading", { name: "AKShare 数据源档案" })).toBeTruthy();
     expect(screen.getByText("无需填写 Token 或 SDK 包名，系统使用内置 AKShare 运行时。")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "数据项来源策略" })).toBeTruthy();
-    expect(screen.getByText("当前数据源可覆盖的数据项，可以在这里调整主源；备用源会按现有启用顺序保留。")).toBeTruthy();
-    expect(screen.getByText("A 股日 K 数据")).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeTruthy();
-    expect(screen.getByText("当前主源：TuShare Pro")).toBeTruthy();
-    expect(screen.getByText("备用源：AKShare")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "依赖此数据源的数据项" })).toBeTruthy();
+    expect(screen.getByText("当前数据源被哪些数据项作为主源或备用源使用；调整主源请进入数据项管理。")).toBeTruthy();
+    expect(screen.getByText(/A 股日 K 数据/)).toBeTruthy();
+    expect(screen.getByText("作为备用源")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "查看价格成交量" }).getAttribute("href")).toBe(
+      "/data/items/price_volume",
+    );
+    expect(screen.queryByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeNull();
     expect(screen.queryByLabelText("TuShare Pro Token")).toBeNull();
     expect(screen.queryByRole("button", { name: "保存来源策略" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "按需同步" })).toBeNull();
@@ -1246,6 +1263,25 @@ describe("数据", () => {
     expect(screen.getAllByText("AKShare").length).toBeGreaterThan(0);
   });
 
+  it("数据源管理支持通过初始数据源代码直接定位档案", async () => {
+    renderWithNotifications(
+      <DataCenter
+        accessToken="access-token"
+        initialProviderCode="tushare"
+        workspace="sources"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "TuShare Pro 数据源档案" })).toBeTruthy();
+    });
+
+    expect(screen.getByLabelText("TuShare Pro Token")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /管理 TuShare Pro/ }).getAttribute("data-state")).toBe(
+      "selected",
+    );
+  });
+
   it("数据源管理页面不展示候选目录外的历史注册数据源", async () => {
     apiMocks.fetchDataProviders.mockResolvedValue([
       healthyProvider,
@@ -1270,8 +1306,6 @@ describe("数据", () => {
   });
 
   it("可以在数据源管理页面保存数据源字段配置", async () => {
-    apiMocks.fetchDataSourceSelections.mockResolvedValue([sourceSelections[0]]);
-
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
@@ -1313,47 +1347,17 @@ describe("数据", () => {
     });
   });
 
-  it("可以在数据源管理页面切换数据项主数据源", async () => {
+  it("数据源管理页面只展示依赖数据项并跳转到数据项管理调整主源", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "依赖此数据源的数据项" })).toBeTruthy();
     });
 
-    openSelect("A 股日 K 数据主数据源");
-    fireEvent.click(await screen.findByRole("option", { name: "AKShare" }));
-
-    await waitFor(() => {
-      expect(apiMocks.saveDataSourceSelections).toHaveBeenCalledWith("access-token", {
-        items: [
-          {
-            dataset: "cn_a_daily_bars",
-            market: "CN_A",
-            provider_code: "akshare",
-            priority: 1,
-            is_enabled: true,
-            purpose: "primary",
-            config: {},
-            notes: null,
-          },
-          {
-            dataset: "cn_a_daily_bars",
-            market: "CN_A",
-            provider_code: "tushare",
-            priority: 2,
-            is_enabled: true,
-            purpose: "fallback",
-            config: {},
-            notes: null,
-          },
-        ],
-      });
-    });
-    expect(apiMocks.fetchDataSourceSelections).toHaveBeenLastCalledWith("access-token");
-    expect(apiMocks.fetchDataOverview).toHaveBeenLastCalledWith("access-token");
-    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
-      "A 股日 K 数据主数据源已切换为 AKShare。",
-      { duration: 5000 },
+    expect(screen.queryByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeNull();
+    expect(screen.getByText("作为备用源")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "查看价格成交量" }).getAttribute("href")).toBe(
+      "/data/items/price_volume",
     );
   });
 
@@ -1453,7 +1457,7 @@ describe("数据", () => {
     });
   });
 
-  it("数据项管理页面展示 A 股数据初始化、单项同步配置和任务记录", async () => {
+  it("数据项管理页面展示 A 股数据初始化和单项同步配置", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
@@ -1462,7 +1466,7 @@ describe("数据", () => {
 
     expect(screen.getByRole("heading", { name: "数据项工作台" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "关联同步数据" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "同步任务记录" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "同步任务记录" })).toBeNull();
     expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
@@ -1493,6 +1497,22 @@ describe("数据", () => {
     expect(sonnerMock.toast.success).toHaveBeenCalledWith("数据初始化完成：6 / 6 个步骤完成。", {
       duration: 5000,
     });
+  });
+
+  it("同步与运行记录页面展示全局任务记录", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "同步与运行记录" })).toBeTruthy();
+    });
+
+    expect(screen.getByRole("heading", { name: "同步任务记录" })).toBeTruthy();
+    expect(screen.getByText("A 股日 K 数据")).toBeTruthy();
+    expect(screen.getByText("tushare · CN_A")).toBeTruthy();
+    expect(screen.getByText("定时同步")).toBeTruthy();
+    expect(screen.getByText("1 / 0 / 0")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "数据项工作台" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
   });
 
   it("数据源未就绪时禁用数据初始化", async () => {
@@ -1666,6 +1686,8 @@ describe("数据", () => {
       target: { value: "证券主数据" },
     });
     expect(screen.getByRole("heading", { name: "证券主数据" })).toBeTruthy();
+    expect(screen.getByText("保持当前来源配置并定期复查。")).toBeTruthy();
+    expect(screen.queryByText("保持当前来源策略并定期复查。")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "A 股证券信息立即同步" }));
 
     await waitFor(() => {
@@ -1904,21 +1926,6 @@ describe("数据", () => {
     );
   });
 
-  it("旧质量监控 workspace 兼容落到数据项管理", async () => {
-    renderWithNotifications(<DataCenter accessToken="access-token" workspace="quality" />);
-
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "数据项管理" })).toBeTruthy();
-    });
-
-    expect(screen.getByRole("heading", { name: "数据项工作台" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "质量状态" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "质量问题线索" })).toBeTruthy();
-    expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "质量监控" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
-  });
-
   it("数据项管理通过质量状态筛选定位待处理问题", async () => {
     apiMocks.fetchDataQualityIssues.mockResolvedValue([qualityIssue, financeQualityIssue]);
 
@@ -1956,13 +1963,13 @@ describe("数据", () => {
       expect(screen.getAllByText("暂无记录").length).toBeGreaterThan(0);
     });
 
-    rerender(<DataCenter accessToken="access-token" />);
+    rerender(<DataCenter accessToken="access-token" workspace="runs" />);
 
     await waitFor(() => {
       expect(screen.getByText("暂无同步记录。")).toBeTruthy();
     });
 
-    rerender(<DataCenter accessToken="access-token" workspace="quality" />);
+    rerender(<DataCenter accessToken="access-token" workspace="items" />);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "数据项管理" })).toBeTruthy();

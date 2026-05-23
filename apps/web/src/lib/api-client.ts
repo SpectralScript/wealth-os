@@ -36,8 +36,6 @@ import type {
   DataQualityIssueRead,
   DataDimensionCatalogRead,
   DataSourceSelectionBulkRead,
-  DataSourceSelectionBulkUpdate,
-  DataSourceSelectionRead,
 } from "@/types/datahub";
 import type {
   InstrumentListResponse,
@@ -532,35 +530,6 @@ export function testDataProviderConnection(
   return postJson<DataProviderHealthRead, Record<string, never>>(
     `/api/v1/data/providers/${code}/health-check`,
     {},
-    accessToken,
-  );
-}
-
-export function fetchDataSourceSelections(
-  accessToken: string | null | undefined,
-  filters?: { dataset?: string; market?: string },
-): Promise<DataSourceSelectionRead[]> {
-  const params = new URLSearchParams();
-  if (filters?.dataset) {
-    params.set("dataset", filters.dataset);
-  }
-  if (filters?.market) {
-    params.set("market", filters.market);
-  }
-  const query = params.toString();
-  return getJson<DataSourceSelectionRead[]>(
-    `/api/v1/data/source-selections${query ? `?${query}` : ""}`,
-    accessToken,
-  );
-}
-
-export function saveDataSourceSelections(
-  accessToken: string,
-  payload: DataSourceSelectionBulkUpdate,
-): Promise<DataSourceSelectionBulkRead> {
-  return putJson<DataSourceSelectionBulkRead, DataSourceSelectionBulkUpdate>(
-    "/api/v1/data/source-selections",
-    payload,
     accessToken,
   );
 }

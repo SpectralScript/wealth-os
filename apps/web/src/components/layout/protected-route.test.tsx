@@ -45,9 +45,9 @@ describe("受保护路由", () => {
     expect(screen.queryByText("Private workspace")).toBeNull();
   });
 
-  it("匿名访问者跳转登录页时会保留流程标签", async () => {
-    routeMocks.pathname = "/trading";
-    routeMocks.search = "tab=orders";
+  it("匿名访问者跳转登录页时会保留业务查询参数", async () => {
+    routeMocks.pathname = "/trading/plans";
+    routeMocks.search = "source_type=signal";
 
     render(
       <ProtectedRoute>
@@ -56,7 +56,9 @@ describe("受保护路由", () => {
     );
 
     await waitFor(() => {
-      expect(routeMocks.replace).toHaveBeenCalledWith("/login?next=%2Ftrading%3Ftab%3Dorders");
+      expect(routeMocks.replace).toHaveBeenCalledWith(
+        "/login?next=%2Ftrading%2Fplans%3Fsource_type%3Dsignal",
+      );
     });
   });
 

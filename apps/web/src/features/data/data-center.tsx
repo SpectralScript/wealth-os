@@ -15,13 +15,11 @@ import {
   fetchDataProviderCatalog,
   fetchDataProviders,
   fetchDataQualityIssues,
-  fetchDataSourceSelections,
   resolveDataQualityIssue,
   runAshareBootstrap,
   runDataJob,
   saveDataDimensionSourceSelections,
   saveDataProviderConfig,
-  saveDataSourceSelections,
   testDataProviderConnection,
 } from "@/lib/api-client";
 import type {
@@ -33,7 +31,6 @@ import type {
   DataProviderHealthRead,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
-  DataSourceSelectionRead,
 } from "@/types/datahub";
 
 import {
@@ -53,8 +50,8 @@ import {
   type ProviderConfigForm,
 } from "./data-format";
 import { DataBootstrapPanel } from "./data-bootstrap-panel";
-import { DataJobPanel } from "./data-job-panel";
-import { DataOverviewPanel } from "./data-overview-panel";
+import { DataItemPanel } from "./data-item-panel";
+import { DataRunPanel } from "./data-run-panel";
 import { DataSourcePanel } from "./data-source-panel";
 import { DataWorkspaceFrame } from "./data-workspace-frame";
 
@@ -64,16 +61,18 @@ type LoadState =
   | { status: "ready"; error?: undefined }
   | { status: "error"; error: string };
 
-export type DataHubWorkspace = "overview" | "sources" | "quality";
+export type DataHubWorkspace = "items" | "sources" | "runs";
 
 type DataCenterProps = {
   accessToken: string | null;
+  initialItemCode?: string | null;
+  initialProviderCode?: string | null;
   showIntro?: boolean;
   workspace?: DataHubWorkspace;
 };
 
 async function fetchDataCenterSnapshot(accessToken: string) {
-  const [overview, providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections] =
+  const [overview, providers, jobs, qualityIssues, bootstrap, providerCatalog] =
     await Promise.all([
       fetchDataOverview(accessToken),
       fetchDataProviders(accessToken),
@@ -81,9 +80,8 @@ async function fetchDataCenterSnapshot(accessToken: string) {
       fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
       fetchAshareBootstrapStatus(accessToken),
       fetchDataProviderCatalog(accessToken),
-      fetchDataSourceSelections(accessToken),
     ]);
-  return { overview, providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections };
+  return { overview, providers, jobs, qualityIssues, bootstrap, providerCatalog };
 }
 
 function formatConnectionTestNotification(code: string, health: DataProviderHealthRead) {
@@ -178,8 +176,10 @@ function buildManualSyncFormsWithDefaultProviders(
 
 export function DataCenter({
   accessToken,
+  initialItemCode = null,
+  initialProviderCode = null,
   showIntro = true,
-  workspace = "overview",
+  workspace = "items",
 }: DataCenterProps) {
   const { notify } = useNotifications();
   const [overview, setOverview] = useState<DataOverviewRead | null>(null);
@@ -188,14 +188,12 @@ export function DataCenter({
   const [qualityIssues, setQualityIssues] = useState<DataQualityIssueRead[]>([]);
   const [bootstrap, setBootstrap] = useState<AshareBootstrapStatusRead | null>(null);
   const [providerCatalog, setProviderCatalog] = useState<DataProviderCatalogRead | null>(null);
-  const [sourceSelections, setSourceSelections] = useState<DataSourceSelectionRead[]>([]);
   const [selectedProviderCode, setSelectedProviderCode] = useState("tushare");
   const [providerConfigForm, setProviderConfigForm] = useState<ProviderConfigForm>({});
   const [providerConfigErrors, setProviderConfigErrors] = useState<Record<string, string>>({});
   const [isSavingProvider, setIsSavingProvider] = useState(false);
   const [testingProviderCode, setTestingProviderCode] = useState<string | null>(null);
   const [savingSourceDimensionCode, setSavingSourceDimensionCode] = useState<string | null>(null);
-  const [savingSourceDatasetCode, setSavingSourceDatasetCode] = useState<string | null>(null);
   const [resolvingQualityIssueId, setResolvingQualityIssueId] = useState<string | null>(null);
   const [bootstrapForm, setBootstrapForm] = useState<BootstrapForm>(defaultBootstrapForm);
   const [isRunningBootstrap, setIsRunningBootstrap] = useState(false);
@@ -224,8 +222,8 @@ export function DataCenter({
         setQualityIssues(snapshot.qualityIssues);
         setBootstrap(snapshot.bootstrap);
         setProviderCatalog(snapshot.providerCatalog);
-        setSourceSelections(snapshot.sourceSelections);
         const nextProviderCode =
+          snapshot.providerCatalog.providers.find((provider) => provider.code === initialProviderCode)?.code ??
           snapshot.providerCatalog.providers.find((provider) => provider.auth_type === "none")?.code ??
           snapshot.providerCatalog.providers[0]?.code ??
           "";
@@ -250,7 +248,7 @@ export function DataCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken]);
+  }, [accessToken, initialProviderCode]);
 
   function handleProviderChange(code: string | null) {
     const nextCode = code ?? "";
@@ -362,60 +360,6 @@ export function DataCenter({
       });
     } finally {
       setSavingSourceDimensionCode(null);
-    }
-  }
-
-  async function handleChangeDatasetPrimarySource(datasetCode: string, providerCode: string) {
-    if (!accessToken || !providerCatalog) {
-      return;
-    }
-
-    const dataset = providerCatalog.datasets.find((item) => item.code === datasetCode);
-    if (!dataset) {
-      return;
-    }
-
-    const providerName =
-      providerCatalog.providers.find((provider) => provider.code === providerCode)?.name ?? providerCode;
-    const existingCodes = sourceSelections
-      .filter(
-        (selection) =>
-          selection.dataset === datasetCode &&
-          selection.market === dataset.market &&
-          selection.is_enabled,
-      )
-      .sort((left, right) => left.priority - right.priority)
-      .map((selection) => selection.provider_code);
-    const nextCodes = [providerCode, ...existingCodes.filter((code) => code !== providerCode)];
-
-    setSavingSourceDatasetCode(datasetCode);
-    try {
-      await saveDataSourceSelections(accessToken, {
-        items: nextCodes.map((code, index) => ({
-          dataset: datasetCode,
-          market: dataset.market,
-          provider_code: code,
-          priority: index + 1,
-          is_enabled: true,
-          purpose: index === 0 ? "primary" : "fallback",
-          config: {},
-          notes: null,
-        })),
-      });
-      const [nextSelections, nextOverview] = await Promise.all([
-        fetchDataSourceSelections(accessToken),
-        fetchDataOverview(accessToken),
-      ]);
-      setSourceSelections(nextSelections);
-      setOverview(nextOverview);
-      notify({ message: `${dataset.name}主数据源已切换为 ${providerName}。`, variant: "success" });
-    } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "主数据源切换失败。",
-        variant: "error",
-      });
-    } finally {
-      setSavingSourceDatasetCode(null);
     }
   }
 
@@ -577,8 +521,7 @@ export function DataCenter({
   }
 
   const isReady = state.status === "ready";
-  const activeWorkspace: Exclude<DataHubWorkspace, "quality"> =
-    workspace === "quality" ? "overview" : workspace;
+  const activeWorkspace = workspace;
 
   return (
     <section className="flex flex-col gap-6">
@@ -595,7 +538,7 @@ export function DataCenter({
         />
       ) : null}
 
-      {activeWorkspace === "overview" ? (
+      {activeWorkspace === "items" ? (
         <DataWorkspaceFrame
           badge={
             overview ? (
@@ -614,7 +557,8 @@ export function DataCenter({
             onBootstrapChange={(patch) => setBootstrapForm((current) => ({ ...current, ...patch }))}
             onRunBootstrap={handleRunBootstrap}
           />
-          <DataOverviewPanel
+          <DataItemPanel
+            initialItemCode={initialItemCode}
             overview={overview}
             providerCatalog={providerCatalog}
             providers={providers}
@@ -628,7 +572,6 @@ export function DataCenter({
             onRunDataJob={handleRunDataJob}
             onResolveQualityIssue={handleResolveQualityIssue}
           />
-          <DataJobPanel jobs={jobs} isReady={isReady} />
         </DataWorkspaceFrame>
       ) : null}
 
@@ -644,13 +587,12 @@ export function DataCenter({
         >
           <DataSourcePanel
             catalog={providerCatalog}
+            dimensions={overview?.dimensions ?? []}
             providers={providers}
             providerConfigForm={providerConfigForm}
             providerConfigErrors={providerConfigErrors}
             selectedProviderCode={selectedProviderCode}
-            sourceSelections={sourceSelections}
             isSavingProvider={isSavingProvider}
-            savingSourceDatasetCode={savingSourceDatasetCode}
             testingProviderCode={testingProviderCode}
             onProviderChange={handleProviderChange}
             onProviderConfigChange={(key, value) =>
@@ -666,10 +608,19 @@ export function DataCenter({
                 });
               }
             }
-            onPrimaryProviderChange={handleChangeDatasetPrimarySource}
             onSaveProvider={handleSaveProviderConfig}
             onTestProvider={handleTestProviderConnection}
           />
+        </DataWorkspaceFrame>
+      ) : null}
+
+      {activeWorkspace === "runs" ? (
+        <DataWorkspaceFrame
+          badge={<StatusPill tone="neutral">{jobs.length} 条任务记录</StatusPill>}
+          description="集中查看同步任务执行状态、错误信息和写入统计，用于排障、审计和后续重试。"
+          title="同步与运行记录"
+        >
+          <DataRunPanel jobs={jobs} isReady={isReady} />
         </DataWorkspaceFrame>
       ) : null}
 

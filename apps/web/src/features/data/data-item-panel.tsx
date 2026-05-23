@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Database, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, AlertTriangle, CheckCircle2, Database, Search, ShieldCheck } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +61,8 @@ import {
 } from "./data-dimension-filters";
 import { DataSection } from "./data-workspace-frame";
 
-type DataOverviewPanelProps = {
+type DataItemPanelProps = {
+  initialItemCode?: string | null;
   overview: DataOverviewRead | null;
   providerCatalog?: DataProviderCatalogRead | null;
   providers?: DataProviderWithHealthRead[];
@@ -78,7 +79,8 @@ type DataOverviewPanelProps = {
 
 const unconfiguredSourceValue = "__unconfigured_source__";
 
-export function DataOverviewPanel({
+export function DataItemPanel({
+  initialItemCode = null,
   overview,
   providerCatalog = null,
   providers = [],
@@ -91,14 +93,14 @@ export function DataOverviewPanel({
   onRunDataJob,
   onResolveQualityIssue,
   onSourceChange,
-}: DataOverviewPanelProps) {
+}: DataItemPanelProps) {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(allCategoriesValue);
   const [importanceFilter, setImportanceFilter] = useState(allImportancesValue);
   const [issueTypeFilter, setIssueTypeFilter] = useState(allIssueTypesValue);
   const [qualityStatusFilter, setQualityStatusFilter] = useState(allQualityStatusesValue);
   const [statusFilter, setStatusFilter] = useState(allStatusesValue);
-  const [selectedItemCode, setSelectedItemCode] = useState<string | null>(null);
+  const [selectedItemCode, setSelectedItemCode] = useState<string | null>(initialItemCode);
 
   const allItems = useMemo(() => flattenDimensionItems(overview?.dimensions ?? []), [overview]);
   const filteredItems = useMemo(
@@ -131,6 +133,12 @@ export function DataOverviewPanel({
       setSelectedItemCode(filteredItems[0].item.code);
     }
   }, [filteredItems, selectedItemCode]);
+
+  useEffect(() => {
+    if (initialItemCode && allItems.some(({ item }) => item.code === initialItemCode)) {
+      setSelectedItemCode(initialItemCode);
+    }
+  }, [allItems, initialItemCode]);
 
   if (!overview) {
     return null;
@@ -556,9 +564,20 @@ function DimensionDetail({
           <SectionTitle icon={Database} title="数据源覆盖" />
           <div className="flex flex-wrap gap-2">
             {item.sources.map((source) => (
-              <Badge key={source.code} variant={source.configured ? "default" : "outline"}>
-                {source.name}（{sourceRoleText(source.role)}）
-              </Badge>
+              <Button
+                asChild
+                key={source.code}
+                size="sm"
+                variant={source.configured ? "default" : "outline"}
+              >
+                <a
+                  aria-label={`查看 ${source.name} 数据源`}
+                  href={`/data/sources/${encodeURIComponent(source.code)}`}
+                >
+                  {source.name}（{sourceRoleText(source.role)}）
+                  <ArrowRight className="size-4" />
+                </a>
+              </Button>
             ))}
           </div>
         </section>
@@ -1195,7 +1214,7 @@ function nextActionForDimension(item: DataDimensionItemRead) {
   }
 
   return {
-    title: "保持当前来源策略并定期复查。",
+    title: "保持当前来源配置并定期复查。",
     description: "当前数据项可用，可以按需同步抽样数据并关注后续质量问题。",
     tags: ["可用", "抽样同步", "持续监控"],
   };

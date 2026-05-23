@@ -189,21 +189,6 @@ export type DataSourceSelectionRead = {
   updated_at: string;
 };
 
-export type DataSourceSelectionUpsert = {
-  dataset: string;
-  market: string | null;
-  provider_code: string;
-  priority: number;
-  is_enabled: boolean;
-  purpose: string;
-  config: Record<string, unknown>;
-  notes: string | null;
-};
-
-export type DataSourceSelectionBulkUpdate = {
-  items: DataSourceSelectionUpsert[];
-};
-
 export type DataSourceSelectionBulkRead = {
   items: DataSourceSelectionRead[];
 };

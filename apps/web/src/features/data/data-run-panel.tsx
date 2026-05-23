@@ -13,12 +13,12 @@ import type { DataJobRead } from "@/types/datahub";
 import { datasetLabel, jobStatusText, jobTypeText } from "./data-format";
 import { DataSection } from "./data-workspace-frame";
 
-type DataJobPanelProps = {
+type DataRunPanelProps = {
   jobs: DataJobRead[];
   isReady: boolean;
 };
 
-export function DataJobPanel({ jobs, isReady }: DataJobPanelProps) {
+export function DataRunPanel({ jobs, isReady }: DataRunPanelProps) {
   return (
     <DataSection
       description="查看 DataHub 同步任务的执行状态、来源和写入统计。"

@@ -144,7 +144,7 @@ export function ResearchOverviewPanel({
                 </TableCell>
                 <TableCell>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research?tab=strategy-validation">查看验证</Link>
+                    <Link href="/research/strategy-validation">查看验证</Link>
                   </Button>
                 </TableCell>
               </TableRow>

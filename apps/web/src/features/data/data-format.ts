@@ -7,7 +7,6 @@ import type {
   DataProviderCatalogItemRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
-  DataSourceSelectionRead,
 } from "@/types/datahub";
 
 export type SyncExecutionMode = "execute_now" | "queued";
@@ -205,29 +204,6 @@ export function configurableProviderFields(
   provider: DataProviderCatalogItemRead,
 ): DataProviderCatalogFieldRead[] {
   return provider.config_schema.filter((field) => !fixedRuntimeConfigKeys.has(field.key));
-}
-
-export function selectedCodesForDataset(
-  catalog: DataProviderCatalogRead | null,
-  selections: DataSourceSelectionRead[],
-  datasetCode: string,
-) {
-  const dataset = catalog?.datasets.find((item) => item.code === datasetCode);
-  const selectedCodes = selections
-    .filter(
-      (selection) =>
-        selection.dataset === datasetCode &&
-        (dataset?.market === null || selection.market === dataset?.market) &&
-        selection.is_enabled,
-    )
-    .sort((left, right) => left.priority - right.priority)
-    .map((selection) => selection.provider_code);
-
-  if (selectedCodes.length > 0) {
-    return selectedCodes;
-  }
-
-  return dataset?.recommended_providers.slice(0, 1) ?? [];
 }
 
 export function selectedCodesForDimension(

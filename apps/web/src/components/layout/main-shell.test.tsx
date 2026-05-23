@@ -6,15 +6,11 @@ const routerMock = vi.hoisted(() => ({
 }));
 const navigationMock = vi.hoisted(() => ({
   pathname: "/dashboard",
-  tab: null as string | null,
 }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationMock.pathname,
   useRouter: () => routerMock,
-  useSearchParams: () => ({
-    get: (key: string) => (key === "tab" ? navigationMock.tab : null),
-  }),
 }));
 
 vi.mock("@/features/auth/session-context", () => ({
@@ -32,7 +28,6 @@ import { MainShell } from "./main-shell";
 describe("主应用导航", () => {
   beforeEach(() => {
     navigationMock.pathname = "/dashboard";
-    navigationMock.tab = null;
     routerMock.replace.mockClear();
   });
 
@@ -111,8 +106,7 @@ describe("主应用导航", () => {
   });
 
   it("上方栏面包屑会根据当前路由和页面参数展示上下文", () => {
-    navigationMock.pathname = "/research";
-    navigationMock.tab = "strategy-validation";
+    navigationMock.pathname = "/research/strategy-validation";
 
     render(
       <MainShell>
@@ -165,8 +159,7 @@ describe("主应用导航", () => {
   });
 
   it("侧边栏承载当前中心的二级入口，并且界面不出现旧称呼文案", () => {
-    navigationMock.pathname = "/research";
-    navigationMock.tab = "strategy-validation";
+    navigationMock.pathname = "/research/strategy-validation";
 
     render(
       <MainShell>
@@ -176,8 +169,8 @@ describe("主应用导航", () => {
 
     const researchSubNav = screen.getByLabelText("研究二级导航");
     expect(within(researchSubNav).getAllByRole("link")).toHaveLength(6);
-    expect(within(researchSubNav).getByRole("link", { name: "研究概览" }).getAttribute("href")).toBe("/research?tab=overview");
-    expect(within(researchSubNav).getByRole("link", { name: "策略验证" }).getAttribute("href")).toBe("/research?tab=strategy-validation");
+    expect(within(researchSubNav).getByRole("link", { name: "研究概览" }).getAttribute("href")).toBe("/research/overview");
+    expect(within(researchSubNav).getByRole("link", { name: "策略验证" }).getAttribute("href")).toBe("/research/strategy-validation");
     expect(within(researchSubNav).getByRole("link", { name: "策略验证" }).getAttribute("data-active")).toBe("true");
 
     const oldAreaTerm = "工作" + "区";
@@ -239,7 +232,7 @@ describe("主应用导航", () => {
     );
 
     expect(screen.getByLabelText("研究包含 6 个入口")).toBeTruthy();
-    expect(screen.getByLabelText("数据包含 2 个入口")).toBeTruthy();
+    expect(screen.getByLabelText("数据包含 3 个入口")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "质量监控" })).toBeNull();
     expect(screen.getByRole("button", { name: "收起侧边栏" })).toBeTruthy();
   });

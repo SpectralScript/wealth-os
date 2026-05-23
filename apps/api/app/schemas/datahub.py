@@ -200,21 +200,6 @@ class DataSourceSelectionRead(BaseModel):
     updated_at: datetime
 
 
-class DataSourceSelectionUpsert(BaseModel):
-    dataset: str = Field(min_length=1, max_length=120)
-    market: str | None = Field(default=None, max_length=40)
-    provider_code: str = Field(min_length=1, max_length=80)
-    priority: int = Field(default=100, ge=1, le=999)
-    is_enabled: bool = True
-    purpose: str = Field(default="primary", min_length=1, max_length=40)
-    config: dict[str, object] = Field(default_factory=dict)
-    notes: str | None = None
-
-
-class DataSourceSelectionBulkUpdate(BaseModel):
-    items: list[DataSourceSelectionUpsert] = Field(min_length=1)
-
-
 class DataSourceSelectionBulkRead(BaseModel):
     items: list[DataSourceSelectionRead]
 

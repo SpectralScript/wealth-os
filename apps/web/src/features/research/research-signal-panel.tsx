@@ -78,7 +78,7 @@ export function ResearchSignalPanel({ signals }: ResearchSignalPanelProps) {
                   {signal.status === "active" ? (
                     <Button asChild size="sm" variant="outline">
                       <Link
-                        href={`/trading?tab=orders&source_type=signal&source_id=${signal.id}`}
+                        href={`/trading/plans?source_type=signal&source_id=${signal.id}`}
                       >
                         生成订单草稿
                       </Link>

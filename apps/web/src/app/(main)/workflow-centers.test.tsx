@@ -2,15 +2,13 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeMocks = vi.hoisted(() => ({
-  tab: null as string | null,
+  pathname: "/dashboard",
 }));
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => routeMocks.pathname,
   useRouter: () => ({
     push: vi.fn(),
-  }),
-  useSearchParams: () => ({
-    get: (key: string) => (key === "tab" ? routeMocks.tab : null),
   }),
 }));
 
@@ -88,15 +86,20 @@ vi.mock("@/features/review/review-center", () => ({
 }));
 vi.mock("@/features/data/data-center", () => ({
   DataCenter: ({
+    initialItemCode = null,
+    initialProviderCode = null,
     showIntro = true,
-      workspace = "overview",
-    }: {
-      showIntro?: boolean;
-      workspace?: string;
-    }) => (
+    workspace = "items",
+  }: {
+    initialItemCode?: string | null;
+    initialProviderCode?: string | null;
+    showIntro?: boolean;
+    workspace?: string;
+  }) => (
     <section>
       {showIntro ? <h1>数据</h1> : null}
-      DataHub {workspace} 模块
+      DataHub {workspace} 模块：item={initialItemCode ?? "无"} provider=
+      {initialProviderCode ?? "无"}
     </section>
   ),
 }));
@@ -128,7 +131,7 @@ import TradingPage from "./trading/page";
 
 describe("中心页面", () => {
   beforeEach(() => {
-    routeMocks.tab = null;
+    routeMocks.pathname = "/dashboard";
   });
 
   it("研究默认展示研究概览，并由外层侧边栏负责切换入口", () => {
@@ -145,13 +148,13 @@ describe("中心页面", () => {
     expect(screen.queryByText(`当前${oldAreaTerm}`)).toBeNull();
     expect(screen.queryByText("覆盖范围、待处理线索和验证概况")).toBeNull();
 
-    routeMocks.tab = "strategies";
+    routeMocks.pathname = "/research/strategy-validation";
     render(<ResearchPage />);
 
     expect(screen.getByText("研究 strategy-validation 模块：access-token")).toBeTruthy();
     expect(screen.queryByText("策略版本、运行记录和回测验证")).toBeNull();
 
-    routeMocks.tab = "signal-desk";
+    routeMocks.pathname = "/research/signal-desk";
     render(<ResearchPage />);
 
     expect(screen.getByText("研究 signal-desk 模块：access-token")).toBeTruthy();
@@ -159,7 +162,7 @@ describe("中心页面", () => {
   });
 
   it("交易把组合、订单和风险放在同一入口下", () => {
-    routeMocks.tab = "orders";
+    routeMocks.pathname = "/trading/plans";
 
     render(<TradingPage />);
 
@@ -172,7 +175,7 @@ describe("中心页面", () => {
   });
 
   it("复盘拆分为总览、每日复盘、交易归因和绩效分析内容", () => {
-    routeMocks.tab = "performance";
+    routeMocks.pathname = "/reviews/performance";
 
     render(<ReviewsPage />);
 
@@ -182,7 +185,7 @@ describe("中心页面", () => {
     expect(screen.getByText("复盘 performance 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "每日复盘" })).toBeNull();
 
-    routeMocks.tab = "trades";
+    routeMocks.pathname = "/reviews/trades";
     render(<ReviewsPage />);
 
     expect(screen.queryByText("成交复盘、执行偏差和错误沉淀")).toBeNull();
@@ -190,32 +193,42 @@ describe("中心页面", () => {
   });
 
   it("数据将 DataHub 能力拆为多个内容页", () => {
-    routeMocks.tab = "sources";
+    routeMocks.pathname = "/data/sources";
 
     const { rerender } = render(<DataPage />);
 
     expect(screen.getByRole("heading", { name: "数据" })).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByText("连接配置、主备来源和健康状态")).toBeNull();
-    expect(screen.getByText("DataHub sources 模块")).toBeTruthy();
+    expect(screen.getByText(/DataHub sources 模块/)).toBeTruthy();
 
-    routeMocks.tab = "sync";
+    routeMocks.pathname = "/data/runs";
     rerender(<DataPage />);
 
     expect(screen.queryByText("数据初始化、按需同步和任务记录")).toBeNull();
-    expect(screen.getByText("DataHub overview 模块")).toBeTruthy();
+    expect(screen.getByText(/DataHub runs 模块/)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "行情维护" })).toBeNull();
     expect(screen.queryByText("行情维护模块")).toBeNull();
 
-    routeMocks.tab = "quality";
+    routeMocks.pathname = "/data/invalid";
     rerender(<DataPage />);
 
-    expect(screen.getByText("DataHub overview 模块")).toBeTruthy();
-    expect(screen.queryByText("DataHub quality 模块")).toBeNull();
+    expect(screen.getByText(/DataHub items 模块/)).toBeTruthy();
+    expect(screen.queryByText(/DataHub invalid 模块/)).toBeNull();
+  });
+
+  it("数据页面把数据项和数据源深链参数传给 DataHub", () => {
+    routeMocks.pathname = "/data/sources/tushare";
+
+    render(<DataPage />);
+
+    expect(
+      screen.getByText("DataHub sources 模块：item=无 provider=tushare"),
+    ).toBeTruthy();
   });
 
   it("设置按概览、账户安全、交易接入和系统运行拆分", () => {
-    routeMocks.tab = "account-security";
+    routeMocks.pathname = "/settings/account-security";
 
     render(<SettingsPage />);
 
@@ -225,13 +238,13 @@ describe("中心页面", () => {
     expect(screen.getByText("设置 account-security 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "交易接入" })).toBeNull();
 
-    routeMocks.tab = "brokers";
+    routeMocks.pathname = "/settings/trading-access";
     render(<SettingsPage />);
 
     expect(screen.queryByText("账本账户、券商连接和交易保护")).toBeNull();
     expect(screen.getByText("设置 trading-access 模块")).toBeTruthy();
 
-    routeMocks.tab = null;
+    routeMocks.pathname = "/settings";
     render(<SettingsPage />);
 
     expect(screen.queryByText("账户安全、交易接入和系统运行的统一状态")).toBeNull();

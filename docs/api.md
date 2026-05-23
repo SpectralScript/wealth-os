@@ -177,8 +177,11 @@ Refresh 会轮换 refresh token。Logout 和 session 删除会撤销 refresh ses
 
 ## DataHub
 
-DataHub 端点需要认证，用于 V1 数据源、数据任务、质量问题和血缘管理：
+DataHub 端点需要认证，用于 V1 数据项、数据源、数据任务、质量问题和血缘管理：
 
+- `GET /api/v1/data/overview` 返回数据中心快照，聚合数据项、同步数据、数据源选择、任务和质量摘要。
+- `GET /api/v1/data/dimensions` 返回数据项目录，支持 `q`、`category`、`status`、`importance`、`quality_status`、`issue_type`。
+- `PUT /api/v1/data/dimensions/{dimension_code}/source-selections` 按数据项保存主数据源选择，并映射到该数据项关联的同步数据。
 - `GET /api/v1/data/providers` 返回数据源注册信息和最近健康状态，支持 `enabled`。
 - `POST /api/v1/data/providers/{code}/health-check` 对已注册数据源执行轻量健康检查。
 - `GET /api/v1/data/bootstrap/ashare` 返回 A 股启动引导状态、TuShare token 配置状态和同步步骤。

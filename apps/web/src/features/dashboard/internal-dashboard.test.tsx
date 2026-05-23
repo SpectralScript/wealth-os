@@ -212,6 +212,12 @@ describe("今日总览", () => {
     expect(screen.getByText("系统运行事项需要确认")).toBeTruthy();
     expect(screen.getByText("复盘改进动作尚未闭环")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "今日流程" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /确认数据/ }).getAttribute("href")).toBe(
+      "/data/items",
+    );
+    expect(
+      screen.getByRole("link", { name: /数据质量存在待处理事项/ }).getAttribute("href"),
+    ).toBe("/data/items");
     expect(screen.getByRole("heading", { name: "主要持仓" })).toBeTruthy();
     expect(screen.getByText("CN / 600000.SS")).toBeTruthy();
     expect(screen.getByText("计划进入预检查")).toBeTruthy();

@@ -1,6 +1,6 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
-from collections.abc import Iterable
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -66,7 +66,6 @@ from app.schemas.datahub import (
     DataProviderWithHealthRead,
     DataQualityIssueRead,
     DataSourceSelectionBulkRead,
-    DataSourceSelectionBulkUpdate,
     DataSourceSelectionRead,
 )
 
@@ -2916,83 +2915,6 @@ def post_provider_health_check(
     db.commit()
     db.refresh(health)
     return DataProviderHealthRead.model_validate(health)
-
-
-@router.get(
-    "/source-selections",
-    response_model=list[DataSourceSelectionRead],
-    summary="列出数据源选择",
-    description="按内部同步数据和市场返回已选择的数据源优先级，可同时启用多个来源。",
-)
-def list_source_selections(
-    current_user: CurrentUser,
-    db: DbSession,
-    dataset: str | None = None,
-    market: str | None = None,
-) -> list[DataSourceSelectionRead]:
-    statement = select(DataSourceSelection).order_by(
-        DataSourceSelection.dataset,
-        DataSourceSelection.market,
-        DataSourceSelection.priority,
-        DataSourceSelection.provider_code,
-    )
-    if dataset is not None:
-        statement = statement.where(DataSourceSelection.dataset == dataset)
-    if market is not None:
-        statement = statement.where(DataSourceSelection.market == market)
-
-    selections = list(db.scalars(statement))
-    provider_by_code = {
-        provider.code: provider for provider in db.scalars(select(DataProviderRecord)).all()
-    }
-    return [build_selection_read(selection, provider_by_code) for selection in selections]
-
-
-@router.put(
-    "/source-selections",
-    response_model=DataSourceSelectionBulkRead,
-    summary="保存数据源选择",
-    description="为一个或多个内部同步数据保存数据源优先级。允许同一同步数据启用多个来源用于主备或交叉校验。",
-)
-def put_source_selections(
-    payload: DataSourceSelectionBulkUpdate,
-    current_user: CurrentUser,
-    db: DbSession,
-) -> DataSourceSelectionBulkRead:
-    saved: list[DataSourceSelection] = []
-    for item in payload.items:
-        ensure_provider_record_from_catalog(db, item.provider_code)
-        selection = db.scalar(
-            select(DataSourceSelection).where(
-                DataSourceSelection.dataset == item.dataset,
-                DataSourceSelection.market == item.market,
-                DataSourceSelection.provider_code == item.provider_code,
-            )
-        )
-        if selection is None:
-            selection = DataSourceSelection(
-                dataset=item.dataset,
-                market=item.market,
-                provider_code=item.provider_code,
-            )
-            db.add(selection)
-        selection.priority = item.priority
-        selection.is_enabled = item.is_enabled
-        selection.purpose = item.purpose
-        selection.config = item.config
-        selection.notes = item.notes
-        saved.append(selection)
-
-    db.commit()
-    for selection in saved:
-        db.refresh(selection)
-
-    provider_by_code = {
-        provider.code: provider for provider in db.scalars(select(DataProviderRecord)).all()
-    }
-    return DataSourceSelectionBulkRead(
-        items=[build_selection_read(selection, provider_by_code) for selection in saved]
-    )
 
 
 @router.get(

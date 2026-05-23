@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ClipboardCheck,
@@ -121,8 +121,9 @@ const primaryNavItems = [
     icon: Database,
     paths: ["/data", "/market-data"],
     tabs: [
-      { value: "overview", label: "数据项管理" },
+      { value: "items", label: "数据项管理" },
       { value: "sources", label: "数据源管理" },
+      { value: "runs", label: "同步与运行记录" },
     ],
   },
   {
@@ -191,9 +192,9 @@ const centerContext = {
     title: "数据",
     defaultDetail: "数据项管理",
     tabs: {
-      overview: "数据项管理",
+      items: "数据项管理",
       sources: "数据源管理",
-      quality: "数据项管理",
+      runs: "同步与运行记录",
     },
   },
   settings: {
@@ -256,11 +257,12 @@ function getContextDetail(context: ReturnType<typeof getMainContext>, tab: strin
 
 function getActiveTabValue(
   item: (typeof primaryNavItems)[number],
-  tab: string | null,
+  pathname: string,
 ) {
   if (!item.tabs.length) {
     return null;
   }
+  const tab = getActiveTabFromPath(item, pathname);
   if (!tab) {
     return item.tabs[0].value;
   }
@@ -284,15 +286,62 @@ function getPrimaryHref(item: PrimaryNavItem) {
 }
 
 function getSubItemHref(item: PrimaryNavItem, subItem: NavTabItem) {
-  return subItem.href ?? (item.href ? `${item.href}?tab=${subItem.value}` : undefined);
+  return subItem.href ?? (item.href ? `${item.href}/${subItem.value}` : undefined);
+}
+
+function getActiveTabFromPath(item: PrimaryNavItem, pathname: string) {
+  const legacyTab = getLegacyTabFromPath(pathname);
+  if (legacyTab) {
+    return legacyTab;
+  }
+  if (!item.href || pathname === item.href || !pathname.startsWith(`${item.href}/`)) {
+    return null;
+  }
+  return pathname.slice(item.href.length + 1).split("/")[0] ?? null;
+}
+
+function getLegacyTabFromPath(pathname: string) {
+  if (pathname.startsWith("/markets")) {
+    return "market-rules";
+  }
+  if (pathname.startsWith("/instruments") || pathname.startsWith("/watchlists")) {
+    return "instrument-pool";
+  }
+  if (pathname.startsWith("/news")) {
+    return "event-radar";
+  }
+  if (pathname.startsWith("/strategies") || pathname.startsWith("/backtests")) {
+    return "strategy-validation";
+  }
+  if (pathname.startsWith("/portfolio")) {
+    return "positions";
+  }
+  if (pathname.startsWith("/orders")) {
+    return "plans";
+  }
+  if (pathname.startsWith("/risk")) {
+    return "risk";
+  }
+  if (pathname.startsWith("/performance")) {
+    return "performance";
+  }
+  if (pathname.startsWith("/market-data")) {
+    return "items";
+  }
+  if (pathname.startsWith("/brokers")) {
+    return "trading-access";
+  }
+  if (pathname.startsWith("/system")) {
+    return "system";
+  }
+  return null;
 }
 
 type SidebarNavigationProps = {
-  activeTab: string | null;
   pathname: string;
 };
 
-function SidebarNavigation({ activeTab, pathname }: SidebarNavigationProps) {
+function SidebarNavigation({ pathname }: SidebarNavigationProps) {
   const { toggleSidebar } = useSidebar();
   const activeItemKey = getActiveItemKey(pathname);
   const [openSections, setOpenSections] = useState<Set<string>>(() => (
@@ -338,7 +387,7 @@ function SidebarNavigation({ activeTab, pathname }: SidebarNavigationProps) {
           {primaryNavItems.map((item) => {
             const isActive = isNavItemActive(pathname, item.paths);
             const Icon = item.icon;
-            const activeSubItem = getActiveTabValue(item, activeTab);
+            const activeSubItem = getActiveTabValue(item, pathname);
             const isOpen = openSections.has(item.key);
             const subNavId = `${item.key}-sub-nav`;
             const hasSecondaryMenu = item.tabs.length > 0;
@@ -426,13 +475,12 @@ function SidebarNavigation({ activeTab, pathname }: SidebarNavigationProps) {
 export function MainShell({ children }: MainShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { signOut, user } = useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const activeTab = searchParams.get("tab");
   const context = getMainContext(pathname);
-  const contextDetail = getContextDetail(context, activeTab);
   const activeItem = getActiveItem(pathname);
+  const activeTab = getActiveTabFromPath(activeItem, pathname);
+  const contextDetail = getContextDetail(context, activeTab);
 
   async function handleLogout() {
     setIsSigningOut(true);
@@ -460,7 +508,7 @@ export function MainShell({ children }: MainShellProps) {
         </SidebarHeader>
 
         <SidebarContent>
-          <SidebarNavigation activeTab={activeTab} pathname={pathname} />
+          <SidebarNavigation pathname={pathname} />
         </SidebarContent>
 
         <SidebarSeparator />
@@ -469,7 +517,7 @@ export function MainShell({ children }: MainShellProps) {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip={user?.display_name ?? user?.email ?? "当前用户"}>
-                <Link href="/settings?tab=account-security">
+                <Link href="/settings/account-security">
                   <UserCircle />
                   <span>{user?.display_name ?? user?.email}</span>
                 </Link>

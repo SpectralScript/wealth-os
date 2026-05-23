@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
@@ -22,7 +22,8 @@ function normalizeResearchTab(tab: string | null): ResearchWorkspace | string | 
 
 export function ResearchWorkflow() {
   const { accessToken } = useSession();
-  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const activeTab = normalizeResearchTab(workspaceFromPath(pathname, "research"));
 
   const items: WorkflowTabItem[] = [
     {
@@ -79,7 +80,7 @@ export function ResearchWorkflow() {
 
   return (
     <WorkflowTabs
-      activeTab={normalizeResearchTab(searchParams.get("tab"))}
+      activeTab={activeTab}
       defaultTab="overview"
       header={{
         description:
@@ -89,4 +90,9 @@ export function ResearchWorkflow() {
       items={items}
     />
   );
+}
+
+function workspaceFromPath(pathname: string, basePath: string) {
+  const segments = pathname.split("/").filter(Boolean);
+  return segments[0] === basePath ? segments[1] ?? null : null;
 }

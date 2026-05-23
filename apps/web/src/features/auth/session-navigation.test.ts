@@ -7,9 +7,9 @@ describe("会话导航", () => {
     expect(getLoginRedirectPath("/settings/sessions")).toBe("/login?next=%2Fsettings%2Fsessions");
   });
 
-  it("跳转登录页时保留流程标签参数", () => {
-    expect(getLoginRedirectPath("/trading", "tab=orders")).toBe(
-      "/login?next=%2Ftrading%3Ftab%3Dorders",
+  it("跳转登录页时保留业务查询参数", () => {
+    expect(getLoginRedirectPath("/trading/plans", "source_type=signal")).toBe(
+      "/login?next=%2Ftrading%2Fplans%3Fsource_type%3Dsignal",
     );
   });
 

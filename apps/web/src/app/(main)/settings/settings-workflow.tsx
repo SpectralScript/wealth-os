@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
@@ -8,8 +8,8 @@ import { SettingsCenter, type SettingsWorkspace } from "@/features/settings/sett
 
 export function SettingsWorkflow() {
   const { accessToken } = useSession();
-  const searchParams = useSearchParams();
-  const activeTab = normalizeSettingsTab(searchParams.get("tab"));
+  const pathname = usePathname();
+  const activeTab = normalizeSettingsTab(workspaceFromPath(pathname, "settings"));
 
   const workspaces: Array<{
     value: SettingsWorkspace;
@@ -70,4 +70,9 @@ function normalizeSettingsTab(tab: string | null) {
     return "trading-access";
   }
   return tab;
+}
+
+function workspaceFromPath(pathname: string, basePath: string) {
+  const segments = pathname.split("/").filter(Boolean);
+  return segments[0] === basePath ? segments[1] ?? null : null;
 }

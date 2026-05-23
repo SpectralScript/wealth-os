@@ -74,19 +74,19 @@ const workflowSteps = [
   {
     title: "确认数据",
     description: "行情、基础资料和数据质量先过一遍。",
-    href: "/data?tab=overview",
+    href: "/data/items",
     icon: Database,
   },
   {
     title: "检查风险",
     description: "处理预检查、阻断原因和安全开关。",
-    href: "/trading?tab=risk",
+    href: "/trading/risk",
     icon: ShieldCheck,
   },
   {
     title: "处理计划",
     description: "只推进通过检查且理由完整的交易计划。",
-    href: "/trading?tab=plans",
+    href: "/trading/plans",
     icon: ListChecks,
   },
   {
@@ -176,7 +176,7 @@ function buildPriorityItems(snapshot: DashboardSnapshot): PriorityItem[] {
     items.push({
       title: "交易安全门已阻断",
       description: "紧急停止处于启用状态，先处理交易保护，再继续任何执行动作。",
-      href: "/settings?tab=trading-access",
+      href: "/settings/trading-access",
       tone: "failed",
       label: "必须先处理",
       weight: 100,
@@ -187,7 +187,7 @@ function buildPriorityItems(snapshot: DashboardSnapshot): PriorityItem[] {
     items.push({
       title: "有交易计划等待预检查",
       description: `${trading?.summary.pending_risk_count ?? 0} 个计划需要完成风控检查，检查通过后再进入人工确认。`,
-      href: "/trading?tab=plans",
+      href: "/trading/plans",
       tone: "degraded",
       label: "交易计划",
       weight: 80,
@@ -198,7 +198,7 @@ function buildPriorityItems(snapshot: DashboardSnapshot): PriorityItem[] {
     items.push({
       title: "有预警计划需要说明",
       description: `${trading?.summary.warn_order_plan_count ?? 0} 个计划触发预警，需补充理由或主动拒绝。`,
-      href: "/trading?tab=plans",
+      href: "/trading/plans",
       tone: "degraded",
       label: "预警",
       weight: 75,
@@ -209,7 +209,7 @@ function buildPriorityItems(snapshot: DashboardSnapshot): PriorityItem[] {
     items.push({
       title: "数据质量存在待处理事项",
       description: `${data?.summary.open_quality_issue_count ?? 0} 个质量问题可能影响研究、交易或复盘口径。`,
-      href: "/data?tab=overview",
+      href: "/data/items",
       tone: "degraded",
       label: "数据",
       weight: 70,
@@ -220,7 +220,7 @@ function buildPriorityItems(snapshot: DashboardSnapshot): PriorityItem[] {
     items.push({
       title: "系统运行事项需要确认",
       description: `${settings?.summary.system_issue_count ?? 0} 个运行事项影响数据保存、备份保护或服务可用性。`,
-      href: "/settings?tab=system",
+      href: "/settings/system",
       tone: "degraded",
       label: "系统",
       weight: 65,
@@ -376,21 +376,21 @@ export function InternalDashboard() {
           label="总权益"
           value={formatMoney(trading?.portfolio_summary?.total_equity)}
           description={`可用现金 ${formatMoney(trading?.portfolio_summary?.available_cash)}`}
-          href="/trading?tab=positions"
+          href="/trading/positions"
         />
         <MetricCard
           icon={ListChecks}
           label="待处理计划"
           value={`${trading?.summary.open_order_plan_count ?? 0}`}
           description={`${trading?.summary.pending_risk_count ?? 0} 个待预检查 / ${trading?.summary.warn_order_plan_count ?? 0} 个预警`}
-          href="/trading?tab=plans"
+          href="/trading/plans"
         />
         <MetricCard
           icon={Database}
           label="数据事项"
           value={`${data?.summary.open_quality_issue_count ?? 0}`}
           description={`${data?.summary.running_job_count ?? 0} 个任务运行中`}
-          href="/data?tab=overview"
+          href="/data/items"
         />
         <MetricCard
           icon={ClipboardCheck}

@@ -16,22 +16,14 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import type {
-  DataDatasetCatalogItemRead,
+  DataDimensionCategoryRead,
+  DataDimensionItemRead,
   DataProviderCatalogItemRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
-  DataSourceSelectionRead,
 } from "@/types/datahub";
 
 import {
@@ -45,17 +37,15 @@ import {
 
 type DataSourcePanelProps = {
   catalog: DataProviderCatalogRead | null;
+  dimensions: DataDimensionCategoryRead[];
   providers: DataProviderWithHealthRead[];
   selectedProviderCode: string;
   providerConfigForm: ProviderConfigForm;
   providerConfigErrors: Record<string, string>;
   isSavingProvider: boolean;
-  savingSourceDatasetCode: string | null;
   testingProviderCode: string | null;
-  sourceSelections: DataSourceSelectionRead[];
   onProviderChange: (code: string | null) => void;
   onProviderConfigChange: (key: string, value: string) => void;
-  onPrimaryProviderChange: (datasetCode: string, providerCode: string) => void;
   onSaveProvider: (event: FormEvent<HTMLFormElement>) => void;
   onTestProvider: (code: string) => void;
 };
@@ -76,17 +66,15 @@ type SummaryItem = {
 
 export function DataSourcePanel({
   catalog,
+  dimensions,
   providers,
   selectedProviderCode,
   providerConfigForm,
   providerConfigErrors,
   isSavingProvider,
-  savingSourceDatasetCode,
   testingProviderCode,
-  sourceSelections,
   onProviderChange,
   onProviderConfigChange,
-  onPrimaryProviderChange,
   onSaveProvider,
   onTestProvider,
 }: DataSourcePanelProps) {
@@ -138,19 +126,16 @@ export function DataSourcePanel({
         {activeProvider ? (
           <ProviderOperationsPanel
             catalog={catalog}
+            dimensions={dimensions}
             isSavingProvider={isSavingProvider}
             isTestingProvider={testingProviderCode === activeProvider.code}
             onProviderConfigChange={onProviderConfigChange}
-            onPrimaryProviderChange={onPrimaryProviderChange}
             onSaveProvider={onSaveProvider}
             onTestProvider={() => onTestProvider(activeProvider.code)}
             provider={activeProvider}
             providerConfigErrors={providerConfigErrors}
             providerConfigForm={providerConfigForm}
             providerRecord={activeProviderRecord}
-            savingSourceDatasetCode={savingSourceDatasetCode}
-            sourceSelections={sourceSelections}
-            providers={providers}
           />
         ) : (
           <EmptyState title="暂无可管理数据源">
@@ -255,32 +240,26 @@ function ProviderListButton({
 
 function ProviderOperationsPanel({
   catalog,
+  dimensions,
   provider,
   providerRecord,
   providerConfigForm,
   providerConfigErrors,
-  providers,
-  savingSourceDatasetCode,
-  sourceSelections,
   isSavingProvider,
   isTestingProvider,
   onProviderConfigChange,
-  onPrimaryProviderChange,
   onSaveProvider,
   onTestProvider,
 }: {
   catalog: DataProviderCatalogRead;
+  dimensions: DataDimensionCategoryRead[];
   provider: DataProviderCatalogItemRead;
   providerRecord: DataProviderWithHealthRead | undefined;
   providerConfigForm: ProviderConfigForm;
   providerConfigErrors: Record<string, string>;
-  providers: DataProviderWithHealthRead[];
-  savingSourceDatasetCode: string | null;
-  sourceSelections: DataSourceSelectionRead[];
   isSavingProvider: boolean;
   isTestingProvider: boolean;
   onProviderConfigChange: (key: string, value: string) => void;
-  onPrimaryProviderChange: (datasetCode: string, providerCode: string) => void;
   onSaveProvider: (event: FormEvent<HTMLFormElement>) => void;
   onTestProvider: () => void;
 }) {
@@ -379,13 +358,10 @@ function ProviderOperationsPanel({
           </div>
         </section>
 
-        <SourceStrategyPanel
+        <ProviderDependencyPanel
           catalog={catalog}
+          dimensions={dimensions}
           provider={provider}
-          providers={providers}
-          savingDatasetCode={savingSourceDatasetCode}
-          selections={sourceSelections}
-          onPrimaryProviderChange={onPrimaryProviderChange}
         />
 
         <section className="flex flex-col gap-3" aria-label="探活证据">
@@ -404,134 +380,83 @@ function ProviderOperationsPanel({
   );
 }
 
-function SourceStrategyPanel({
+function ProviderDependencyPanel({
   catalog,
+  dimensions,
   provider,
-  providers,
-  savingDatasetCode,
-  selections,
-  onPrimaryProviderChange,
 }: {
   catalog: DataProviderCatalogRead;
+  dimensions: DataDimensionCategoryRead[];
   provider: DataProviderCatalogItemRead;
-  providers: DataProviderWithHealthRead[];
-  savingDatasetCode: string | null;
-  selections: DataSourceSelectionRead[];
-  onPrimaryProviderChange: (datasetCode: string, providerCode: string) => void;
 }) {
-  const datasets = catalog.datasets.filter(
-    (dataset) =>
-      provider.supported_datasets.includes(dataset.code) &&
-      dataset.recommended_providers.length > 0,
-  );
+  const dependencies = providerDependencies(provider.code, dimensions);
 
   return (
-    <section className="flex flex-col gap-3" aria-label="数据项来源策略">
+    <section className="flex flex-col gap-3" aria-label="依赖此数据源的数据项">
       <div className="flex flex-col gap-1">
-        <SectionTitle icon={ShieldCheck} title="数据项来源策略" />
+        <SectionTitle icon={ShieldCheck} title="依赖此数据源的数据项" />
         <p className="text-xs leading-5 text-muted-foreground">
-          当前数据源可覆盖的数据项，可以在这里调整主源；备用源会按现有启用顺序保留。
+          当前数据源被哪些数据项作为主源或备用源使用；调整主源请进入数据项管理。
         </p>
       </div>
-      {datasets.length > 0 ? (
-        <FieldGroup className="gap-3">
-          {datasets.map((dataset) => (
-            <SourceStrategyField
+      {dependencies.length > 0 ? (
+        <div className="grid gap-3">
+          {dependencies.map((dependency) => (
+            <ProviderDependencyItem
               catalog={catalog}
-              dataset={dataset}
-              key={dataset.code}
-              providers={providers}
-              savingDatasetCode={savingDatasetCode}
-              selections={selections}
-              onPrimaryProviderChange={onPrimaryProviderChange}
+              dependency={dependency}
+              key={dependency.item.code}
             />
           ))}
-        </FieldGroup>
+        </div>
       ) : (
-        <EmptyState title="暂无可配置来源策略">
-          当前数据源暂未关联可直接切换的数据项。
+        <EmptyState title="暂无依赖数据项">
+          当前数据源还没有被数据项配置为主源或备用源。
         </EmptyState>
       )}
     </section>
   );
 }
 
-function SourceStrategyField({
+type ProviderDependency = {
+  category: DataDimensionCategoryRead;
+  item: DataDimensionItemRead;
+  role: "primary" | "fallback" | "candidate";
+};
+
+function ProviderDependencyItem({
   catalog,
-  dataset,
-  providers,
-  savingDatasetCode,
-  selections,
-  onPrimaryProviderChange,
+  dependency,
 }: {
   catalog: DataProviderCatalogRead;
-  dataset: DataDatasetCatalogItemRead;
-  providers: DataProviderWithHealthRead[];
-  savingDatasetCode: string | null;
-  selections: DataSourceSelectionRead[];
-  onPrimaryProviderChange: (datasetCode: string, providerCode: string) => void;
+  dependency: ProviderDependency;
 }) {
-  const currentSelections = selectionsForDataset(selections, dataset);
-  const primaryProviderCode =
-    currentSelections.find((selection) => selection.purpose === "primary")?.provider_code ??
-    currentSelections[0]?.provider_code ??
-    dataset.recommended_providers[0] ??
-    "";
-  const fallbackProviderCodes = currentSelections
-    .filter((selection) => selection.provider_code !== primaryProviderCode)
-    .map((selection) => selection.provider_code);
-  const selectId = `source-strategy-${dataset.code}`;
-  const isSaving = savingDatasetCode === dataset.code;
+  const datasets = dependency.item.dataset_codes
+    .map((code) => catalog.datasets.find((dataset) => dataset.code === code)?.name ?? code)
+    .join("、");
 
   return (
-    <Field className="rounded-md border border-border bg-muted/10 p-3">
+    <div className="rounded-md border border-border bg-muted/10 p-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <FieldLabel htmlFor={selectId}>
-            <span>{dataset.name}</span>
-            <span className="sr-only">主数据源</span>
-          </FieldLabel>
-          <FieldDescription className="mt-1">
-            {dataset.category} · {dataset.market ?? "跨市场"} · {dataset.description}
-          </FieldDescription>
+          <p className="text-sm font-semibold text-foreground">{dependency.item.name}</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            {dependency.category.name} · {datasets || "暂无关联同步数据"}
+          </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Badge variant="secondary">
-              当前主源：{providerNameByCode(primaryProviderCode, catalog)}
+            <Badge variant={dependency.role === "primary" ? "default" : "outline"}>
+              {providerDependencyRoleText(dependency.role)}
             </Badge>
-            <Badge variant="outline">
-              备用源：{formatFallbackProviders(fallbackProviderCodes, catalog)}
-            </Badge>
+            {dependency.item.primary_provider_name ? (
+              <Badge variant="secondary">当前主源：{dependency.item.primary_provider_name}</Badge>
+            ) : null}
           </div>
         </div>
-        <div className="w-full lg:w-64">
-          <Select
-            disabled={isSaving}
-            onValueChange={(value) => {
-              if (value !== primaryProviderCode) {
-                onPrimaryProviderChange(dataset.code, value);
-              }
-            }}
-            value={primaryProviderCode}
-          >
-            <SelectTrigger aria-label={`${dataset.name}主数据源`} id={selectId}>
-              <SelectValue placeholder="选择主数据源" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {dataset.recommended_providers.map((providerCode) => (
-                  <SelectItem key={providerCode} value={providerCode}>
-                    {providerNameByCode(providerCode, catalog)}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            {isSaving ? "正在保存来源策略..." : sourceProviderStatusText(primaryProviderCode, providers)}
-          </p>
-        </div>
+        <Button asChild className="self-start" size="sm" type="button" variant="outline">
+          <a href={`/data/items/${dependency.item.code}`}>查看{dependency.item.name}</a>
+        </Button>
       </div>
-    </Field>
+    </div>
   );
 }
 
@@ -544,37 +469,49 @@ function SectionTitle({ icon: Icon, title }: { icon: LucideIcon; title: string }
   );
 }
 
-function selectionsForDataset(
-  selections: DataSourceSelectionRead[],
-  dataset: DataDatasetCatalogItemRead,
-) {
-  return selections
-    .filter(
-      (selection) =>
-        selection.dataset === dataset.code &&
-        selection.market === dataset.market &&
-        selection.is_enabled,
-    )
-    .sort((left, right) => left.priority - right.priority);
-}
-
-function providerNameByCode(providerCode: string, catalog: DataProviderCatalogRead) {
-  return catalog.providers.find((provider) => provider.code === providerCode)?.name ?? providerCode;
-}
-
-function formatFallbackProviders(providerCodes: string[], catalog: DataProviderCatalogRead) {
-  if (providerCodes.length === 0) {
-    return "暂无";
-  }
-  return providerCodes.map((providerCode) => providerNameByCode(providerCode, catalog)).join("、");
-}
-
-function sourceProviderStatusText(
+function providerDependencies(
   providerCode: string,
-  providers: DataProviderWithHealthRead[],
-) {
-  const providerRecord = providers.find((provider) => provider.code === providerCode);
-  return `当前主源状态：${providerHealthText(providerRecord)}`;
+  dimensions: DataDimensionCategoryRead[],
+): ProviderDependency[] {
+  return dimensions.flatMap((category) =>
+    category.items.flatMap((item) => {
+      const role = providerDependencyRole(providerCode, item);
+      return role ? [{ category, item, role }] : [];
+    }),
+  );
+}
+
+function providerDependencyRole(
+  providerCode: string,
+  item: DataDimensionItemRead,
+): ProviderDependency["role"] | null {
+  if (item.primary_provider_code === providerCode) {
+    return "primary";
+  }
+  if (item.fallback_provider_codes.includes(providerCode)) {
+    return "fallback";
+  }
+  const source = item.sources.find((candidate) => candidate.code === providerCode);
+  if (!source) {
+    return null;
+  }
+  if (source.role === "primary") {
+    return "primary";
+  }
+  if (source.role === "fallback") {
+    return "fallback";
+  }
+  return "candidate";
+}
+
+function providerDependencyRoleText(role: ProviderDependency["role"]) {
+  if (role === "primary") {
+    return "作为主源";
+  }
+  if (role === "fallback") {
+    return "作为备用源";
+  }
+  return "候选来源";
 }
 
 function HealthEvidence({ label, value }: { label: string; value: string }) {

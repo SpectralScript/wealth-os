@@ -1190,13 +1190,13 @@ V1 验收路径：
 
 - 删除前端固定样本和开发态文案。
 - 建立 DataHub provider/job/quality/lineage 表和 API。
-- 数据中心页面可查看 provider、job 和质量问题。
+- 数据中心页面按数据项、数据源、同步运行记录拆分职责，可查看来源选择、数据源健康、任务和质量问题。
 
 当前进度：
 
 - 已新增 `DataProviderHealth`、`DataJob`、`DataQualityIssue`、`DataLineageEvent` 和迁移 `20260517_0013_datahub`。
-- 已新增 `/api/v1/data/providers`、`/api/v1/data/jobs`、`/api/v1/data/quality/issues` 和 `/api/v1/data/lineage` 等认证端点。
-- 已新增前端 `/data` 数据中心页面，展示数据源健康、任务、开放质量问题、stale 和错误状态。
+- 已新增 `/api/v1/data/overview`、`/api/v1/data/dimensions`、`/api/v1/data/providers`、`/api/v1/data/jobs`、`/api/v1/data/quality/issues` 和 `/api/v1/data/lineage` 等认证端点。
+- 已新增前端 `/data` 数据中心页面，并重组为数据项管理、数据源管理、同步与运行记录。
 - 已清理 `/market-data` 固定样本展示，订单和回测表单不再预填固定市场和证券。
 
 验收：

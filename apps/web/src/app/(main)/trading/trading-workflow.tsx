@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { useSession } from "@/features/auth/session-context";
@@ -18,7 +18,8 @@ function normalizeTradingTab(tab: string | null): TradingWorkspace | string | nu
 
 export function TradingWorkflow() {
   const { accessToken } = useSession();
-  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const activeTab = normalizeTradingTab(workspaceFromPath(pathname, "trading"));
 
   const items: WorkflowTabItem[] = [
     {
@@ -61,7 +62,7 @@ export function TradingWorkflow() {
 
   return (
     <WorkflowTabs
-      activeTab={normalizeTradingTab(searchParams.get("tab"))}
+      activeTab={activeTab}
       defaultTab="overview"
       header={{
         description:
@@ -71,4 +72,9 @@ export function TradingWorkflow() {
       items={items}
     />
   );
+}
+
+function workspaceFromPath(pathname: string, basePath: string) {
+  const segments = pathname.split("/").filter(Boolean);
+  return segments[0] === basePath ? segments[1] ?? null : null;
 }

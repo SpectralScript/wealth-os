@@ -353,7 +353,7 @@ describe("研究", () => {
     expect(screen.getAllByText("买入").length).toBeGreaterThan(0);
     expect(screen.getByText("72.00%")).toBeTruthy();
     expect(screen.getByRole("link", { name: "生成订单草稿" }).getAttribute("href")).toBe(
-      "/trading?tab=orders&source_type=signal&source_id=signal-1",
+      "/trading/plans?source_type=signal&source_id=signal-1",
     );
     expect(screen.queryByText("浦发银行发布经营公告")).toBeNull();
   });

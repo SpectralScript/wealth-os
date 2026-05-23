@@ -685,7 +685,33 @@ def test_dimension_source_selection_rejects_provider_without_dimension_mapping()
     assert response.json()["detail"] == "所选数据源不支持该数据维度。"
 
 
-def test_configure_provider_and_choose_multiple_sources_for_dataset(monkeypatch) -> None:
+def test_legacy_dataset_source_selection_api_is_removed() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "legacy-source-selection@example.com")
+
+        list_response = client.get(
+            "/api/v1/data/source-selections",
+            headers=auth_headers(tokens),
+        )
+        save_response = client.put(
+            "/api/v1/data/source-selections",
+            headers=auth_headers(tokens),
+            json={
+                "items": [
+                    {
+                        "dataset": "cn_a_daily_bars",
+                        "market": "CN_A",
+                        "provider_code": "tushare",
+                    }
+                ],
+            },
+        )
+
+    assert list_response.status_code == 404
+    assert save_response.status_code == 404
+
+
+def test_configure_provider_filters_config_fields(monkeypatch) -> None:
     from app.core.config import Settings
     from app.datahub import registry
 
@@ -710,36 +736,6 @@ def test_configure_provider_and_choose_multiple_sources_for_dataset(monkeypatch)
                 },
             },
         )
-        selection_response = client.put(
-            "/api/v1/data/source-selections",
-            headers=auth_headers(tokens),
-            json={
-                "items": [
-                    {
-                        "dataset": "cn_a_daily_bars",
-                        "market": "CN_A",
-                        "provider_code": "tushare",
-                        "priority": 1,
-                        "is_enabled": True,
-                        "purpose": "primary",
-                    },
-                    {
-                        "dataset": "cn_a_daily_bars",
-                        "market": "CN_A",
-                        "provider_code": "akshare",
-                        "priority": 2,
-                        "is_enabled": True,
-                        "purpose": "fallback",
-                    },
-                ],
-            },
-        )
-        list_response = client.get(
-            "/api/v1/data/source-selections",
-            headers=auth_headers(tokens),
-            params={"dataset": "cn_a_daily_bars", "market": "CN_A"},
-        )
-
         with session_local() as db:
             provider = db.scalar(
                 select(DataProviderRecord).where(DataProviderRecord.code == "tushare")
@@ -760,13 +756,6 @@ def test_configure_provider_and_choose_multiple_sources_for_dataset(monkeypatch)
     assert "python_package" not in provider.config
     assert health is not None
     assert health.last_failure_at is not None
-    assert selection_response.status_code == 200
-    assert [item["provider_code"] for item in selection_response.json()["items"]] == [
-        "tushare",
-        "akshare",
-    ]
-    assert list_response.status_code == 200
-    assert [item["purpose"] for item in list_response.json()] == ["primary", "fallback"]
 
 
 def test_health_check_updates_provider_health(monkeypatch) -> None:
