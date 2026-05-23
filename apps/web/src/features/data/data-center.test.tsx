@@ -437,6 +437,16 @@ const dataOverview = {
           fallback_provider_names: ["AKShare"],
           latest_job: job,
           open_quality_issue_count: 1,
+          quality_summary: {
+            open_issue_count: 1,
+            worst_severity: "warning",
+            issue_types: ["STALE_DATA"],
+            affected_datasets: ["cn_a_daily_bars"],
+            affected_symbols: ["600000.SH"],
+            latest_issue_at: "2026-05-16",
+            suggested_action: "sync",
+            blocking: false,
+          },
           latest_updated_at: "2026-05-17T09:01:00Z",
           update_trigger: "定时任务",
           update_frequency: "日频",
@@ -807,6 +817,7 @@ describe("数据", () => {
     expect(screen.getByRole("combobox", { name: "数据类型" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "可用状态" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "重要级别" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "质量状态" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "数据项工作台" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /价格成交量/ })).toBeTruthy();
@@ -822,6 +833,11 @@ describe("数据", () => {
     expect(screen.getByRole("heading", { name: "下一步动作" })).toBeTruthy();
     expect(screen.getByText("先处理质量问题，再补跑关联同步数据。")).toBeTruthy();
     expect(screen.getByText("建议先查看质量问题线索，确认影响标的和日期。")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "质量诊断" })).toBeTruthy();
+    expect(screen.getByText("推荐处置：补跑同步")).toBeTruthy();
+    expect(screen.getByText("最严重级别：warning")).toBeTruthy();
+    expect(screen.getByText("影响数据集：A 股日 K 数据")).toBeTruthy();
+    expect(screen.getByText("影响标的：600000.SH")).toBeTruthy();
     expect(screen.getByText("主键")).toBeTruthy();
     expect(screen.getByText("instrument_code + trade_date")).toBeTruthy();
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
@@ -890,6 +906,43 @@ describe("数据", () => {
     expect(screen.getByRole("button", { name: /财务指标/ })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
     expect(screen.queryByRole("button", { name: /价格成交量/ })).toBeNull();
+  });
+
+  it("数据项管理工作台将质量问题融合为数据项筛选条件", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "质量状态" })).toBeTruthy();
+    });
+    expect(screen.getByRole("combobox", { name: "问题类型" })).toBeTruthy();
+
+    openSelect("质量状态");
+    fireEvent.click(screen.getByRole("option", { name: "有质量问题" }));
+
+    expect(screen.getByText("当前显示 1 / 5 个数据项")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /价格成交量/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /证券主数据/ })).toBeNull();
+    expect(screen.getByText("先处理质量问题，再补跑关联同步数据。")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "质量问题线索" })).toBeTruthy();
+    expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
+  });
+
+  it("数据项管理工作台支持按质量问题类型筛选", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "问题类型" })).toBeTruthy();
+    });
+
+    openSelect("问题类型");
+    fireEvent.click(screen.getByRole("option", { name: "数据滞后" }));
+
+    expect(screen.getByText("当前显示 1 / 5 个数据项")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
+    expect(screen.getByText("推荐处置：补跑同步")).toBeTruthy();
+    expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /证券主数据/ })).toBeNull();
   });
 
   it("数据项管理工作台空搜索结果可以一键清空筛选", async () => {
@@ -1816,53 +1869,37 @@ describe("数据", () => {
     );
   });
 
-  it("质量监控页面展示待处理质量问题", async () => {
+  it("旧质量监控 workspace 兼容落到数据项管理", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="quality" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "数据质量问题" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "数据项管理" })).toBeTruthy();
     });
 
-    expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
-    expect(screen.getByText("数据滞后")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据项工作台" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "质量状态" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "质量问题线索" })).toBeTruthy();
     expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "按需同步" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "同步任务记录" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "质量监控" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
   });
 
-  it("质量监控页面支持搜索和筛选待处理问题", async () => {
+  it("数据项管理通过质量状态筛选定位待处理问题", async () => {
     apiMocks.fetchDataQualityIssues.mockResolvedValue([qualityIssue, financeQualityIssue]);
 
-    renderWithNotifications(<DataCenter accessToken="access-token" workspace="quality" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "搜索质量问题" })).toBeTruthy();
+      expect(screen.getByRole("combobox", { name: "质量状态" })).toBeTruthy();
     });
 
-    expect(screen.getByRole("combobox", { name: "问题数据集" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "严重级别" })).toBeTruthy();
-    expect(screen.getByText("当前显示 2 / 2 个问题")).toBeTruthy();
+    openSelect("质量状态");
+    fireEvent.click(screen.getByRole("option", { name: "有质量问题" }));
 
-    fireEvent.change(screen.getByRole("textbox", { name: "搜索质量问题" }), {
-      target: { value: "财务" },
-    });
-
-    expect(screen.getByText("当前显示 1 / 2 个问题")).toBeTruthy();
-    expect(screen.getByText("财务指标缺少最新报告期。")).toBeTruthy();
-    expect(screen.queryByText("最近交易日日 K 尚未同步。")).toBeNull();
-
-    openSelect("严重级别");
-    fireEvent.click(screen.getByRole("option", { name: "warning" }));
-
-    expect(screen.getByText("没有匹配的质量问题")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "清空筛选" }));
-
-    expect((screen.getByRole("textbox", { name: "搜索质量问题" }) as HTMLInputElement).value).toBe("");
-    expect(screen.getByText("当前显示 2 / 2 个问题")).toBeTruthy();
-    expect(screen.getByText("财务指标缺少最新报告期。")).toBeTruthy();
+    expect(screen.getByText("当前显示 1 / 5 个数据项")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
     expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
   });
 
   it("各页面没有记录时展示对应真实空态", async () => {
@@ -1893,7 +1930,8 @@ describe("数据", () => {
     rerender(<DataCenter accessToken="access-token" workspace="quality" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无待处理的数据质量问题。")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "数据项管理" })).toBeTruthy();
+      expect(screen.getByText("暂无关联质量问题")).toBeTruthy();
     });
   });
 

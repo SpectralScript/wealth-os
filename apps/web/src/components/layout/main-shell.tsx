@@ -123,7 +123,6 @@ const primaryNavItems = [
     tabs: [
       { value: "overview", label: "数据项管理" },
       { value: "sources", label: "数据源管理" },
-      { value: "quality", label: "质量监控" },
     ],
   },
   {
@@ -194,7 +193,7 @@ const centerContext = {
     tabs: {
       overview: "数据项管理",
       sources: "数据源管理",
-      quality: "质量监控",
+      quality: "数据项管理",
     },
   },
   settings: {

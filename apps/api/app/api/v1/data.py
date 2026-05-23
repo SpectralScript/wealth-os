@@ -48,6 +48,7 @@ from app.schemas.datahub import (
     DataDimensionCategoryRead,
     DataDimensionItemRead,
     DataDimensionProviderMappingRead,
+    DataDimensionQualitySummaryRead,
     DataDimensionSchemaFieldRead,
     DataDimensionSourceRead,
     DataDimensionSourceSelectionUpdate,
@@ -2063,6 +2064,8 @@ def get_data_dimensions(
     category: str | None = None,
     status_filter: str | None = None,
     importance: str | None = None,
+    quality_status: str | None = None,
+    issue_type: str | None = None,
 ) -> DataDimensionCatalogRead:
     providers, provider_by_code, health_by_provider, selections, jobs, open_issues = (
         load_datahub_overview_inputs(db)
@@ -2093,6 +2096,8 @@ def get_data_dimensions(
         category=category,
         status_filter=status_filter,
         importance=importance,
+        quality_status=quality_status,
+        issue_type=issue_type,
     )
 
 
@@ -2103,10 +2108,14 @@ def filter_dimension_catalog(
     category: str | None = None,
     status_filter: str | None = None,
     importance: str | None = None,
+    quality_status: str | None = None,
+    issue_type: str | None = None,
 ) -> DataDimensionCatalogRead:
     normalized_query = q.strip().lower() if q else ""
     normalized_status = status_filter.strip().lower() if status_filter else ""
     normalized_importance = importance.strip() if importance else ""
+    normalized_quality_status = quality_status.strip().lower() if quality_status else ""
+    normalized_issue_type = issue_type.strip() if issue_type else ""
     categories: list[DataDimensionCategoryRead] = []
 
     for dimension_category in catalog.categories:
@@ -2120,6 +2129,8 @@ def filter_dimension_catalog(
                 query=normalized_query,
                 status_filter=normalized_status,
                 importance=normalized_importance,
+                quality_status=normalized_quality_status,
+                issue_type=normalized_issue_type,
             )
         ]
         if items:
@@ -2140,14 +2151,30 @@ def dimension_matches_filters(
     query: str,
     status_filter: str,
     importance: str,
+    quality_status: str,
+    issue_type: str,
 ) -> bool:
     if status_filter and item.status != status_filter:
         return False
     if importance and item.importance != importance:
         return False
+    if quality_status and not dimension_matches_quality_status(item, quality_status):
+        return False
+    if issue_type and issue_type not in item.quality_summary.issue_types:
+        return False
     if not query:
         return True
     return query in dimension_search_text(item)
+
+
+def dimension_matches_quality_status(item: DataDimensionItemRead, quality_status: str) -> bool:
+    if quality_status == "with_issues":
+        return item.quality_summary.open_issue_count > 0
+    if quality_status == "blocking":
+        return item.quality_summary.blocking
+    if quality_status == "clean":
+        return item.quality_summary.open_issue_count == 0
+    return True
 
 
 def dimension_search_text(item: DataDimensionItemRead) -> str:
@@ -2164,6 +2191,11 @@ def dimension_search_text(item: DataDimensionItemRead) -> str:
         item.primary_provider_name or "",
         *item.dataset_codes,
         *item.dataset_names,
+        item.quality_summary.worst_severity or "",
+        item.quality_summary.suggested_action,
+        *item.quality_summary.issue_types,
+        *item.quality_summary.affected_datasets,
+        *item.quality_summary.affected_symbols,
     ]
     for field in item.schema_fields:
         parts.extend([field.key, field.label, field.data_type, field.description or ""])
@@ -2414,6 +2446,9 @@ def build_dimension_item(
         for dataset_code in dimension.dataset_codes
         if dataset_code in dataset_by_code
     ]
+    dimension_issues = [
+        issue for issue in open_issues if issue.dataset in set(dimension.dataset_codes)
+    ]
     status, status_reason = resolve_dimension_status(
         dimension=dimension,
         linked_datasets=linked_datasets,
@@ -2457,8 +2492,11 @@ def build_dimension_item(
             for provider_code in fallback_provider_codes
         ],
         latest_job=DataJobRead.model_validate(latest_job) if latest_job else None,
-        open_quality_issue_count=sum(
-            1 for issue in open_issues if issue.dataset in set(dimension.dataset_codes)
+        open_quality_issue_count=len(dimension_issues),
+        quality_summary=build_dimension_quality_summary(
+            dimension=dimension,
+            issues=dimension_issues,
+            status=status,
         ),
         latest_updated_at=latest_dimension_update_at(dimension, jobs),
         update_trigger=dimension.update_trigger,
@@ -2475,6 +2513,58 @@ def build_dimension_item(
             selections=selections,
         ),
     )
+
+
+def build_dimension_quality_summary(
+    *,
+    dimension: DataDimensionCatalog,
+    issues: list[DataQualityIssue],
+    status: str,
+) -> DataDimensionQualitySummaryRead:
+    worst_severity = worst_quality_severity(issues)
+    return DataDimensionQualitySummaryRead(
+        open_issue_count=len(issues),
+        worst_severity=worst_severity,
+        issue_types=sorted({issue.issue_type for issue in issues}),
+        affected_datasets=sorted({issue.dataset for issue in issues}),
+        affected_symbols=sorted({issue.symbol for issue in issues if issue.symbol}),
+        latest_issue_at=latest_quality_issue_date(issues),
+        suggested_action=suggest_dimension_quality_action(
+            dimension=dimension,
+            issues=issues,
+            status=status,
+        ),
+        blocking=status in {"blocked", "failed"}
+        or worst_severity in {"critical", "error"},
+    )
+
+
+def latest_quality_issue_date(issues: list[DataQualityIssue]) -> date | None:
+    issue_dates = [issue.issue_date for issue in issues if issue.issue_date is not None]
+    if issue_dates:
+        return max(issue_dates)
+    created_dates = [issue.created_at.date() for issue in issues if issue.created_at is not None]
+    return max(created_dates) if created_dates else None
+
+
+def suggest_dimension_quality_action(
+    *,
+    dimension: DataDimensionCatalog,
+    issues: list[DataQualityIssue],
+    status: str,
+) -> str:
+    if not dimension.dataset_codes or status == "not_configured":
+        return "configure_source"
+    if status in {"blocked", "failed"} and not issues:
+        return "check_source"
+    if any(
+        issue.issue_type in {"STALE_DATA", "MISSING_DAILY_BAR", "MISSING_TRADE_DATE"}
+        for issue in issues
+    ):
+        return "sync"
+    if issues:
+        return "resolve_issue"
+    return "none"
 
 
 def unique_codes(codes: Iterable[str]) -> list[str]:

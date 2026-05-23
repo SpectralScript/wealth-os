@@ -112,6 +112,17 @@ export type DataDimensionProviderMappingRead = {
   notes: string | null;
 };
 
+export type DataDimensionQualitySummaryRead = {
+  open_issue_count: number;
+  worst_severity: string | null;
+  issue_types: string[];
+  affected_datasets: string[];
+  affected_symbols: string[];
+  latest_issue_at: string | null;
+  suggested_action: string;
+  blocking: boolean;
+};
+
 export type DataDimensionItemRead = {
   code: string;
   name: string;
@@ -128,6 +139,7 @@ export type DataDimensionItemRead = {
   fallback_provider_names: string[];
   latest_job: DataJobRead | null;
   open_quality_issue_count: number;
+  quality_summary: DataDimensionQualitySummaryRead;
   latest_updated_at: string | null;
   update_trigger: string;
   update_frequency: string;

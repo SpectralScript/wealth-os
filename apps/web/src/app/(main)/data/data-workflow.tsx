@@ -22,11 +22,8 @@ export function DataWorkflow() {
       value: "sources",
       label: "数据源管理",
     },
-    {
-      value: "quality",
-      label: "质量监控",
-    },
   ];
+  const activeTab = searchParams.get("tab") === "quality" ? "overview" : searchParams.get("tab");
 
   const items: WorkflowTabItem[] = workspaces.map((workspace) => ({
     ...workspace,
@@ -41,7 +38,7 @@ export function DataWorkflow() {
 
   return (
     <WorkflowTabs
-      activeTab={searchParams.get("tab")}
+      activeTab={activeTab}
       defaultTab="overview"
       header={{
         description:

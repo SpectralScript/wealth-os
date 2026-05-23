@@ -206,6 +206,12 @@ describe("中心页面", () => {
     expect(screen.getByText("DataHub overview 模块")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "行情维护" })).toBeNull();
     expect(screen.queryByText("行情维护模块")).toBeNull();
+
+    routeMocks.tab = "quality";
+    rerender(<DataPage />);
+
+    expect(screen.getByText("DataHub overview 模块")).toBeTruthy();
+    expect(screen.queryByText("DataHub quality 模块")).toBeNull();
   });
 
   it("设置按概览、账户安全、交易接入和系统运行拆分", () => {

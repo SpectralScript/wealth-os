@@ -74,7 +74,7 @@ const workflowSteps = [
   {
     title: "确认数据",
     description: "行情、基础资料和数据质量先过一遍。",
-    href: "/data?tab=quality",
+    href: "/data?tab=overview",
     icon: Database,
   },
   {
@@ -209,7 +209,7 @@ function buildPriorityItems(snapshot: DashboardSnapshot): PriorityItem[] {
     items.push({
       title: "数据质量存在待处理事项",
       description: `${data?.summary.open_quality_issue_count ?? 0} 个质量问题可能影响研究、交易或复盘口径。`,
-      href: "/data?tab=quality",
+      href: "/data?tab=overview",
       tone: "degraded",
       label: "数据",
       weight: 70,
@@ -390,7 +390,7 @@ export function InternalDashboard() {
           label="数据事项"
           value={`${data?.summary.open_quality_issue_count ?? 0}`}
           description={`${data?.summary.running_job_count ?? 0} 个任务运行中`}
-          href="/data?tab=quality"
+          href="/data?tab=overview"
         />
         <MetricCard
           icon={ClipboardCheck}

@@ -52,6 +52,8 @@ import {
 import {
   allCategoriesValue,
   allImportancesValue,
+  allIssueTypesValue,
+  allQualityStatusesValue,
   allStatusesValue,
   buildDimensionStatusCounts,
   filterDimensionItems,
@@ -89,13 +91,31 @@ export function DataOverviewPanel({
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(allCategoriesValue);
   const [importanceFilter, setImportanceFilter] = useState(allImportancesValue);
+  const [issueTypeFilter, setIssueTypeFilter] = useState(allIssueTypesValue);
+  const [qualityStatusFilter, setQualityStatusFilter] = useState(allQualityStatusesValue);
   const [statusFilter, setStatusFilter] = useState(allStatusesValue);
   const [selectedItemCode, setSelectedItemCode] = useState<string | null>(null);
 
   const allItems = useMemo(() => flattenDimensionItems(overview?.dimensions ?? []), [overview]);
   const filteredItems = useMemo(
-    () => filterDimensionItems(allItems, { query, categoryFilter, statusFilter, importanceFilter }),
-    [allItems, categoryFilter, importanceFilter, query, statusFilter],
+    () =>
+      filterDimensionItems(allItems, {
+        query,
+        categoryFilter,
+        statusFilter,
+        importanceFilter,
+        issueTypeFilter,
+        qualityStatusFilter,
+      }),
+    [
+      allItems,
+      categoryFilter,
+      importanceFilter,
+      issueTypeFilter,
+      qualityStatusFilter,
+      query,
+      statusFilter,
+    ],
   );
 
   useEffect(() => {
@@ -138,10 +158,14 @@ export function DataOverviewPanel({
                 categories={overview.dimensions}
                 categoryFilter={categoryFilter}
                 importanceFilter={importanceFilter}
+                issueTypeFilter={issueTypeFilter}
+                qualityStatusFilter={qualityStatusFilter}
                 query={query}
                 statusFilter={statusFilter}
                 onCategoryFilterChange={setCategoryFilter}
                 onImportanceFilterChange={setImportanceFilter}
+                onIssueTypeFilterChange={setIssueTypeFilter}
+                onQualityStatusFilterChange={setQualityStatusFilter}
                 onQueryChange={setQuery}
                 onStatusFilterChange={setStatusFilter}
               />
@@ -165,12 +189,14 @@ export function DataOverviewPanel({
                 ) : (
                   <EmptyState title="没有匹配的数据项">
                     <div className="flex flex-col items-start gap-3">
-                      <span>请调整搜索关键词、数据类型或可用状态。</span>
+                      <span>请调整搜索关键词、数据类型、可用状态或质量状态。</span>
                       <Button
                         onClick={() => {
                           setQuery("");
                           setCategoryFilter(allCategoriesValue);
                           setImportanceFilter(allImportancesValue);
+                          setIssueTypeFilter(allIssueTypesValue);
+                          setQualityStatusFilter(allQualityStatusesValue);
                           setStatusFilter(allStatusesValue);
                         }}
                         type="button"
@@ -219,25 +245,40 @@ function DataItemFilters({
   categories,
   categoryFilter,
   importanceFilter,
+  issueTypeFilter,
+  qualityStatusFilter,
   query,
   statusFilter,
   onCategoryFilterChange,
   onImportanceFilterChange,
+  onIssueTypeFilterChange,
+  onQualityStatusFilterChange,
   onQueryChange,
   onStatusFilterChange,
 }: {
   categories: DataDimensionCategoryRead[];
   categoryFilter: string;
   importanceFilter: string;
+  issueTypeFilter: string;
+  qualityStatusFilter: string;
   query: string;
   statusFilter: string;
   onCategoryFilterChange: (value: string) => void;
   onImportanceFilterChange: (value: string) => void;
+  onIssueTypeFilterChange: (value: string) => void;
+  onQualityStatusFilterChange: (value: string) => void;
   onQueryChange: (value: string) => void;
   onStatusFilterChange: (value: string) => void;
 }) {
   const importances = Array.from(
     new Set(categories.flatMap((category) => category.items.map((item) => item.importance))),
+  ).filter(Boolean);
+  const issueTypes = Array.from(
+    new Set(
+      categories.flatMap((category) =>
+        category.items.flatMap((item) => qualitySummaryForItem(item).issue_types),
+      ),
+    ),
   ).filter(Boolean);
 
   return (
@@ -256,7 +297,7 @@ function DataItemFilters({
           />
         </div>
       </Field>
-      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 xl:grid-cols-1">
         <Field>
           <FieldLabel htmlFor="data-item-category-filter">数据类型</FieldLabel>
           <Select onValueChange={onCategoryFilterChange} value={categoryFilter}>
@@ -305,6 +346,40 @@ function DataItemFilters({
                 <SelectItem value="ready">可用</SelectItem>
                 <SelectItem value="attention">降级/失败</SelectItem>
                 <SelectItem value="not_configured">未配置</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="data-item-quality-filter">质量状态</FieldLabel>
+          <Select onValueChange={onQualityStatusFilterChange} value={qualityStatusFilter}>
+            <SelectTrigger aria-label="质量状态" id="data-item-quality-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={allQualityStatusesValue}>全部质量</SelectItem>
+                <SelectItem value="with_issues">有质量问题</SelectItem>
+                <SelectItem value="blocking">阻断/失败问题</SelectItem>
+                <SelectItem value="clean">无质量问题</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="data-item-issue-type-filter">问题类型</FieldLabel>
+          <Select onValueChange={onIssueTypeFilterChange} value={issueTypeFilter}>
+            <SelectTrigger aria-label="问题类型" id="data-item-issue-type-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={allIssueTypesValue}>全部问题</SelectItem>
+                {issueTypes.map((issueType) => (
+                  <SelectItem key={issueType} value={issueType}>
+                    {issueTypeText(issueType)}
+                  </SelectItem>
+                ))}
               </SelectGroup>
             </SelectContent>
           </Select>
@@ -458,6 +533,7 @@ function DimensionDetail({
         </Alert>
 
         <DimensionActionGuidance item={item} />
+        <DimensionQualityDiagnosis item={item} />
 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <Evidence label="最新更新" value={formatDateTime(item.latest_updated_at)} />
@@ -551,6 +627,41 @@ function DimensionDetail({
         </section>
       </CardContent>
     </Card>
+  );
+}
+
+function DimensionQualityDiagnosis({ item }: { item: DataDimensionItemRead }) {
+  const summary = qualitySummaryForItem(item);
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby={`quality-diagnosis-${item.code}`}>
+      <SectionTitle icon={ShieldCheck} id={`quality-diagnosis-${item.code}`} title="质量诊断" />
+      <Card className="bg-muted/20 shadow-none">
+        <CardContent className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-4">
+          <DiagnosisValue
+            label="推荐处置"
+            value={qualitySuggestedActionText(summary.suggested_action)}
+          />
+          <DiagnosisValue label="最严重级别" value={summary.worst_severity ?? "暂无"} />
+          <DiagnosisValue
+            label="影响数据集"
+            value={formatAffectedDatasets(summary.affected_datasets)}
+          />
+          <DiagnosisValue
+            label="影响标的"
+            value={summary.affected_symbols.join("、") || "暂无"}
+          />
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
+
+function DiagnosisValue({ label, value }: { label: string; value: string }) {
+  return (
+    <p className="text-sm leading-6 text-foreground">
+      {label}：{value}
+    </p>
   );
 }
 
@@ -929,6 +1040,34 @@ function qualityIssuesForDimension(
 ) {
   const datasetCodes = new Set(item.dataset_codes);
   return qualityIssues.filter((issue) => datasetCodes.has(issue.dataset));
+}
+
+function qualitySummaryForItem(item: DataDimensionItemRead) {
+  return item.quality_summary ?? {
+    open_issue_count: item.open_quality_issue_count,
+    worst_severity: null,
+    issue_types: [],
+    affected_datasets: item.open_quality_issue_count > 0 ? item.dataset_codes : [],
+    affected_symbols: [],
+    latest_issue_at: null,
+    suggested_action: item.open_quality_issue_count > 0 ? "sync" : "none",
+    blocking: ["blocked", "failed"].includes(item.status),
+  };
+}
+
+function formatAffectedDatasets(datasetCodes: string[]) {
+  return datasetCodes.map((datasetCode) => datasetLabel(datasetCode)).join("、") || "暂无";
+}
+
+function qualitySuggestedActionText(action: string) {
+  const labels: Record<string, string> = {
+    check_source: "检查数据源",
+    configure_source: "配置主源",
+    none: "无需处置",
+    resolve_issue: "处理质量问题",
+    sync: "补跑同步",
+  };
+  return labels[action] ?? action;
 }
 
 function buildProviderOptions({

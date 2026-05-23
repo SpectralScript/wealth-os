@@ -54,7 +54,6 @@ import {
 import { DataBootstrapPanel } from "./data-bootstrap-panel";
 import { DataJobPanel } from "./data-job-panel";
 import { DataOverviewPanel } from "./data-overview-panel";
-import { DataQualityPanel } from "./data-quality-panel";
 import { DataSourcePanel } from "./data-source-panel";
 import { DataWorkspaceFrame } from "./data-workspace-frame";
 
@@ -550,6 +549,8 @@ export function DataCenter({
   }
 
   const isReady = state.status === "ready";
+  const activeWorkspace: Exclude<DataHubWorkspace, "quality"> =
+    workspace === "quality" ? "overview" : workspace;
 
   return (
     <section className="flex flex-col gap-6">
@@ -566,7 +567,7 @@ export function DataCenter({
         />
       ) : null}
 
-      {workspace === "overview" ? (
+      {activeWorkspace === "overview" ? (
         <DataWorkspaceFrame
           badge={
             overview ? (
@@ -601,7 +602,7 @@ export function DataCenter({
         </DataWorkspaceFrame>
       ) : null}
 
-      {workspace === "sources" ? (
+      {activeWorkspace === "sources" ? (
         <DataWorkspaceFrame
           badge={
             providerCatalog ? (
@@ -652,19 +653,6 @@ export function DataCenter({
         </Alert>
       ) : null}
 
-      {workspace === "quality" ? (
-        <DataWorkspaceFrame
-          badge={
-            <StatusPill tone={qualityIssues.length > 0 ? "degraded" : "ok"}>
-              {qualityIssues.length} 个待处理问题
-            </StatusPill>
-          }
-          description="统一跟踪数据完整性、时效性和一致性问题。"
-          title="质量监控"
-        >
-          <DataQualityPanel qualityIssues={qualityIssues} isReady={isReady} />
-        </DataWorkspaceFrame>
-      ) : null}
     </section>
   );
 }

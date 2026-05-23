@@ -7,6 +7,8 @@ export type DimensionListItem = {
 
 export const allCategoriesValue = "__all_categories";
 export const allImportancesValue = "__all_importances";
+export const allIssueTypesValue = "__all_issue_types";
+export const allQualityStatusesValue = "__all_quality_statuses";
 export const allStatusesValue = "__all_statuses";
 
 export function flattenDimensionItems(categories: DataDimensionCategoryRead[]): DimensionListItem[] {
@@ -20,6 +22,8 @@ export function filterDimensionItems(
     categoryFilter: string;
     statusFilter: string;
     importanceFilter?: string;
+    issueTypeFilter?: string;
+    qualityStatusFilter?: string;
   },
 ) {
   const normalizedQuery = filters.query.trim().toLowerCase();
@@ -32,6 +36,12 @@ export function filterDimensionItems(
       filters.importanceFilter !== allImportancesValue &&
       item.importance !== filters.importanceFilter
     ) {
+      return false;
+    }
+    if (!matchesQualityStatus(item, filters.qualityStatusFilter)) {
+      return false;
+    }
+    if (!matchesIssueType(item, filters.issueTypeFilter)) {
       return false;
     }
     if (filters.statusFilter === "attention" && !isAttentionStatus(item.status)) {
@@ -61,10 +71,50 @@ function isAttentionStatus(status: string) {
   return ["blocked", "degraded", "failed", "stale"].includes(status);
 }
 
+function matchesQualityStatus(item: DataDimensionItemRead, qualityStatusFilter?: string) {
+  const summary = qualitySummaryForItem(item);
+
+  if (!qualityStatusFilter || qualityStatusFilter === allQualityStatusesValue) {
+    return true;
+  }
+  if (qualityStatusFilter === "with_issues") {
+    return summary.open_issue_count > 0;
+  }
+  if (qualityStatusFilter === "blocking") {
+    return summary.blocking;
+  }
+  if (qualityStatusFilter === "clean") {
+    return summary.open_issue_count === 0;
+  }
+  return true;
+}
+
+function matchesIssueType(item: DataDimensionItemRead, issueTypeFilter?: string) {
+  if (!issueTypeFilter || issueTypeFilter === allIssueTypesValue) {
+    return true;
+  }
+  return qualitySummaryForItem(item).issue_types.includes(issueTypeFilter);
+}
+
+function qualitySummaryForItem(item: DataDimensionItemRead) {
+  return item.quality_summary ?? {
+    open_issue_count: item.open_quality_issue_count,
+    worst_severity: null,
+    issue_types: [],
+    affected_datasets: item.open_quality_issue_count > 0 ? item.dataset_codes : [],
+    affected_symbols: [],
+    latest_issue_at: null,
+    suggested_action: item.open_quality_issue_count > 0 ? "sync" : "none",
+    blocking: ["blocked", "failed"].includes(item.status),
+  };
+}
+
 function buildDimensionSearchText(
   category: DataDimensionCategoryRead,
   item: DataDimensionItemRead,
 ) {
+  const qualitySummary = qualitySummaryForItem(item);
+
   return [
     category.name,
     category.description,
@@ -74,6 +124,11 @@ function buildDimensionSearchText(
     item.importance,
     item.update_frequency,
     item.primary_provider_name,
+    qualitySummary.worst_severity,
+    qualitySummary.suggested_action,
+    ...qualitySummary.issue_types,
+    ...qualitySummary.affected_datasets,
+    ...qualitySummary.affected_symbols,
     ...item.dataset_names,
     ...item.schema_fields.flatMap((field) => [field.key, field.label, field.data_type]),
     ...item.provider_mappings.flatMap((mapping) => [

@@ -121,6 +121,17 @@ class DataDimensionProviderMappingRead(BaseModel):
     notes: str | None = None
 
 
+class DataDimensionQualitySummaryRead(BaseModel):
+    open_issue_count: int = 0
+    worst_severity: str | None = None
+    issue_types: list[str] = Field(default_factory=list)
+    affected_datasets: list[str] = Field(default_factory=list)
+    affected_symbols: list[str] = Field(default_factory=list)
+    latest_issue_at: date | None = None
+    suggested_action: str = "none"
+    blocking: bool = False
+
+
 class DataDimensionItemRead(BaseModel):
     code: str
     name: str
@@ -137,6 +148,9 @@ class DataDimensionItemRead(BaseModel):
     fallback_provider_names: list[str] = Field(default_factory=list)
     latest_job: "DataJobRead | None" = None
     open_quality_issue_count: int = 0
+    quality_summary: DataDimensionQualitySummaryRead = Field(
+        default_factory=DataDimensionQualitySummaryRead
+    )
     latest_updated_at: datetime | None = None
     update_trigger: str
     update_frequency: str

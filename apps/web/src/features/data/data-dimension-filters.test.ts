@@ -4,6 +4,9 @@ import type { DataDimensionCategoryRead, DataDimensionItemRead } from "@/types/d
 
 import {
   allCategoriesValue,
+  allImportancesValue,
+  allIssueTypesValue,
+  allQualityStatusesValue,
   allStatusesValue,
   buildDimensionStatusCounts,
   filterDimensionItems,
@@ -26,6 +29,16 @@ const baseItem: DataDimensionItemRead = {
   fallback_provider_names: ["AKShare"],
   latest_job: null,
   open_quality_issue_count: 1,
+  quality_summary: {
+    open_issue_count: 1,
+    worst_severity: "warning",
+    issue_types: ["STALE_DATA"],
+    affected_datasets: ["cn_a_daily_bars"],
+    affected_symbols: ["600000.SH"],
+    latest_issue_at: "2026-05-16",
+    suggested_action: "sync",
+    blocking: false,
+  },
   latest_updated_at: null,
   update_trigger: "定时任务",
   update_frequency: "日频",
@@ -91,6 +104,16 @@ const categories: DataDimensionCategoryRead[] = [
         fallback_provider_codes: [],
         fallback_provider_names: [],
         open_quality_issue_count: 0,
+        quality_summary: {
+          open_issue_count: 0,
+          worst_severity: null,
+          issue_types: [],
+          affected_datasets: [],
+          affected_symbols: [],
+          latest_issue_at: null,
+          suggested_action: "configure_source",
+          blocking: false,
+        },
         update_frequency: "季频/年频",
       },
       {
@@ -103,6 +126,16 @@ const categories: DataDimensionCategoryRead[] = [
         dataset_codes: ["cn_a_finance_basic"],
         dataset_names: ["A 股基础财务"],
         open_quality_issue_count: 0,
+        quality_summary: {
+          open_issue_count: 0,
+          worst_severity: null,
+          issue_types: [],
+          affected_datasets: [],
+          affected_symbols: [],
+          latest_issue_at: null,
+          suggested_action: "none",
+          blocking: false,
+        },
         update_frequency: "季频/年频",
       },
     ],
@@ -160,6 +193,53 @@ describe("data dimension filters", () => {
         statusFilter: allStatusesValue,
       }).map(({ item }) => item.code),
     ).toEqual(["financial_indicator"]);
+  });
+
+  it("filters by quality status as a dimension health signal", () => {
+    const items = flattenDimensionItems(categories);
+
+    expect(
+      filterDimensionItems(items, {
+        categoryFilter: allCategoriesValue,
+        importanceFilter: "核心",
+        qualityStatusFilter: "with_issues",
+        query: "",
+        statusFilter: allStatusesValue,
+      }).map(({ item }) => item.code),
+    ).toEqual(["price_volume"]);
+
+    expect(
+      filterDimensionItems(items, {
+        categoryFilter: allCategoriesValue,
+        importanceFilter: allImportancesValue,
+        qualityStatusFilter: allQualityStatusesValue,
+        query: "财务",
+        statusFilter: allStatusesValue,
+      }).map(({ item }) => item.code),
+    ).toEqual(["financial_indicator", "income_statement"]);
+  });
+
+  it("filters by quality issue type", () => {
+    const items = flattenDimensionItems(categories);
+
+    expect(
+      filterDimensionItems(items, {
+        categoryFilter: allCategoriesValue,
+        issueTypeFilter: "STALE_DATA",
+        query: "",
+        statusFilter: allStatusesValue,
+      }).map(({ item }) => item.code),
+    ).toEqual(["price_volume"]);
+
+    expect(
+      filterDimensionItems(items, {
+        categoryFilter: allCategoriesValue,
+        issueTypeFilter: allIssueTypesValue,
+        qualityStatusFilter: "clean",
+        query: "",
+        statusFilter: allStatusesValue,
+      }).map(({ item }) => item.code),
+    ).toEqual(["financial_indicator", "income_statement"]);
   });
 
   it("counts ready and attention dimensions", () => {

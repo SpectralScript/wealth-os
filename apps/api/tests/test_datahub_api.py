@@ -319,6 +319,16 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     ]
     assert "A 股日 K 数据" in price_volume["dataset_names"]
     assert price_volume["open_quality_issue_count"] == 1
+    assert price_volume["quality_summary"] == {
+        "open_issue_count": 1,
+        "worst_severity": "warning",
+        "issue_types": ["STALE_DATA"],
+        "affected_datasets": ["cn_a_daily_bars"],
+        "affected_symbols": ["600000.SH"],
+        "latest_issue_at": "2026-05-16",
+        "suggested_action": "sync",
+        "blocking": False,
+    }
     assert price_volume["latest_job"]["status"] == "completed"
     assert price_volume["primary_provider_code"] == "tushare"
     assert price_volume["fallback_provider_names"] == ["AKShare"]
@@ -554,6 +564,16 @@ def test_data_dimensions_api_filters_by_query_category_and_status() -> None:
             headers=auth_headers(tokens),
             params={"status_filter": "degraded"},
         )
+        quality_status_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={"quality_status": "with_issues"},
+        )
+        issue_type_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={"issue_type": "STALE_DATA"},
+        )
 
     assert query_response.status_code == 200
     query_payload = query_response.json()
@@ -589,6 +609,34 @@ def test_data_dimensions_api_filters_by_query_category_and_status() -> None:
     assert all(
         item["status"] == "degraded"
         for category in status_payload["categories"]
+        for item in category["items"]
+    )
+
+    assert quality_status_response.status_code == 200
+    quality_status_payload = quality_status_response.json()
+    quality_status_codes = {
+        item["code"]
+        for category in quality_status_payload["categories"]
+        for item in category["items"]
+    }
+    assert quality_status_codes == {"price_volume"}
+    assert all(
+        item["quality_summary"]["open_issue_count"] > 0
+        for category in quality_status_payload["categories"]
+        for item in category["items"]
+    )
+
+    assert issue_type_response.status_code == 200
+    issue_type_payload = issue_type_response.json()
+    issue_type_codes = {
+        item["code"]
+        for category in issue_type_payload["categories"]
+        for item in category["items"]
+    }
+    assert issue_type_codes == {"price_volume"}
+    assert all(
+        "STALE_DATA" in item["quality_summary"]["issue_types"]
+        for category in issue_type_payload["categories"]
         for item in category["items"]
     )
 

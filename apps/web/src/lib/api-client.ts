@@ -483,6 +483,8 @@ export function fetchDataDimensions(
     category?: string;
     statusFilter?: string;
     importance?: string;
+    qualityStatus?: string;
+    issueType?: string;
   },
 ): Promise<DataDimensionCatalogRead> {
   const params = new URLSearchParams();
@@ -497,6 +499,12 @@ export function fetchDataDimensions(
   }
   if (filters?.importance) {
     params.set("importance", filters.importance);
+  }
+  if (filters?.qualityStatus) {
+    params.set("quality_status", filters.qualityStatus);
+  }
+  if (filters?.issueType) {
+    params.set("issue_type", filters.issueType);
   }
   const query = params.toString();
   return getJson<DataDimensionCatalogRead>(
