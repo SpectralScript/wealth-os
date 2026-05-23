@@ -61,7 +61,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index(op.f("ix_data_source_selections_provider_code"), table_name="data_source_selections")
+    op.drop_index(
+        op.f("ix_data_source_selections_provider_code"),
+        table_name="data_source_selections",
+    )
     op.drop_index(op.f("ix_data_source_selections_market"), table_name="data_source_selections")
     op.drop_index(op.f("ix_data_source_selections_dataset"), table_name="data_source_selections")
     op.drop_table("data_source_selections")

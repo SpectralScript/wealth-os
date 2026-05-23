@@ -1,5 +1,5 @@
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from hashlib import sha256
 from typing import Any
 
@@ -7,6 +7,7 @@ import jwt
 from pwdlib import PasswordHash
 
 from app.core.config import get_settings
+from app.core.time import now_china
 
 password_hasher = PasswordHash.recommended()
 
@@ -29,7 +30,7 @@ def create_refresh_token() -> str:
 
 def create_access_token(user_id: str, email: str) -> str:
     settings = get_settings()
-    expires_at = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
+    expires_at = now_china() + timedelta(minutes=settings.access_token_expire_minutes)
     payload: dict[str, Any] = {
         "sub": user_id,
         "email": email,

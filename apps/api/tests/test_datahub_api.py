@@ -146,17 +146,36 @@ def test_list_data_providers_includes_latest_health() -> None:
         tokens = register_user(client, "data-providers@example.com")
         with session_local() as db:
             seed_datahub_fixture(db)
+            db.add_all(
+                [
+                    DataProviderRecord(
+                        code="legacy_public_source",
+                        name="历史公开源",
+                        provider_type="public",
+                        config={},
+                        is_active=True,
+                    ),
+                    DataProviderRecord(
+                        code="legacy_global_source",
+                        name="历史海外源",
+                        provider_type="global",
+                        config={},
+                        is_active=True,
+                    ),
+                ]
+            )
+            db.commit()
 
         response = client.get("/api/v1/data/providers", headers=auth_headers(tokens))
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload[0]["code"] == "tushare"
+    assert [provider["code"] for provider in payload] == ["tushare"]
     assert payload[0]["health"]["status"] == "OK"
     assert payload[0]["health"]["details"]["quota_remaining"] == 1000
 
 
-def test_provider_catalog_includes_domestic_and_global_sources() -> None:
+def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
     with build_api_client() as (client, _):
         tokens = register_user(client, "data-provider-catalog@example.com")
 
@@ -164,31 +183,31 @@ def test_provider_catalog_includes_domestic_and_global_sources() -> None:
 
     assert response.status_code == 200
     payload = response.json()
+    assert all("region" not in provider for provider in payload["providers"])
     codes = {provider["code"] for provider in payload["providers"]}
-    assert {
-        "tushare",
-        "akshare",
-        "baostock",
-        "eastmoney",
-        "sina_finance",
-        "cninfo",
-        "yahoo_finance",
-        "alpha_vantage",
-        "eodhd",
-        "stooq",
-        "fred",
-    }.issubset(codes)
+    assert codes == {"tushare", "akshare"}
+    catalog_provider_codes = codes
+    for dataset in payload["datasets"]:
+        assert set(dataset["recommended_providers"]).issubset(catalog_provider_codes)
     tushare = next(provider for provider in payload["providers"] if provider["code"] == "tushare")
     tushare_config_keys = {field["key"] for field in tushare["config_schema"]}
     assert "api_token" in tushare_config_keys
     assert "api_token_env" not in tushare_config_keys
-    assert "python_package" in tushare_config_keys
-    assert "base_url" in tushare_config_keys
+    assert "python_package" not in tushare_config_keys
+    assert "base_url" not in tushare_config_keys
+    assert "markets" not in tushare_config_keys
+    akshare = next(provider for provider in payload["providers"] if provider["code"] == "akshare")
+    assert akshare["auth_type"] == "none"
+    assert akshare["config_schema"] == []
     assert "cn_a_daily_bars" in tushare["supported_datasets"]
     daily_bars = next(
         dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
     )
     assert "A 股日 K 数据" == daily_bars["name"]
+    us_daily_bars = next(
+        dataset for dataset in payload["datasets"] if dataset["code"] == "us_daily_bars"
+    )
+    assert us_daily_bars["recommended_providers"] == []
 
 
 def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
@@ -291,7 +310,7 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     )
     price_volume = next(item for item in market_category["items"] if item["code"] == "price_volume")
     assert price_volume["name"] == "价格成交量"
-    assert [source["code"] for source in price_volume["sources"]] == ["tushare"]
+    assert [source["code"] for source in price_volume["sources"]] == ["tushare", "akshare"]
     assert price_volume["sources"][0]["role"] == "primary"
     assert price_volume["sources"][0]["configured"] is True
     assert price_volume["latest_updated_at"].startswith("2026-05-17T09:01:00")
@@ -428,7 +447,24 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
                 "amount": "amount",
             },
             "notes": "当前默认数据源，字段经适配层转换为 WealthQuant 内部 schema。",
-        }
+        },
+        {
+            "provider_code": "akshare",
+            "provider_name": "AKShare",
+            "provider_api": "stock_zh_a_hist",
+            "status": "available",
+            "field_map": {
+                "股票代码": "instrument_code",
+                "日期": "trade_date",
+                "开盘": "open",
+                "最高": "high",
+                "最低": "low",
+                "收盘": "close",
+                "成交量": "volume",
+                "成交额": "amount",
+            },
+            "notes": "公开数据源，适合作为补充、校验和备用执行来源。",
+        },
     ]
     assert price_volume["sources"][0]["code"] == "tushare"
     assert price_volume["sources"][0]["name"] == "TuShare Pro"
@@ -445,14 +481,14 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
     assert announcements["provider_mappings"][0]["provider_api"] == "anns"
 
 
-def test_dimension_source_selection_api_uses_tushare_mapping_for_now() -> None:
+def test_dimension_source_selection_api_saves_akshare_mapping_for_core_ashare_dimensions() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "dimension-source-selection@example.com")
 
         response = client.put(
             "/api/v1/data/dimensions/price_volume/source-selections",
             headers=auth_headers(tokens),
-            json={"provider_codes": ["tushare"]},
+            json={"provider_codes": ["akshare"]},
         )
 
         with session_local() as db:
@@ -471,17 +507,16 @@ def test_dimension_source_selection_api_uses_tushare_mapping_for_now() -> None:
     saved_pairs = {
         (item["dataset"], item["provider_code"], item["purpose"]) for item in payload["items"]
     }
-    assert ("cn_a_daily_bars", "tushare", "primary") in saved_pairs
-    assert ("hk_daily_bars", "tushare", "primary") in saved_pairs
-    assert all(selection.provider_code == "tushare" for selection in selections)
+    assert ("cn_a_daily_bars", "akshare", "primary") in saved_pairs
+    assert all(selection.provider_code == "akshare" for selection in selections)
 
 
-def test_dimension_source_selection_rejects_provider_without_mapping() -> None:
+def test_dimension_source_selection_rejects_provider_without_dimension_mapping() -> None:
     with build_api_client() as (client, _):
         tokens = register_user(client, "dimension-source-selection-reject@example.com")
 
         response = client.put(
-            "/api/v1/data/dimensions/price_volume/source-selections",
+            "/api/v1/data/dimensions/announcements/source-selections",
             headers=auth_headers(tokens),
             json={"provider_codes": ["akshare"]},
         )
@@ -556,9 +591,13 @@ def test_configure_provider_and_choose_multiple_sources_for_dataset(monkeypatch)
     assert configure_response.status_code == 200
     assert "api_token" not in configure_response.json()["config"]
     assert "api_token_env" not in configure_response.json()["config"]
+    assert "markets" not in configure_response.json()["config"]
+    assert "python_package" not in configure_response.json()["config"]
     assert configure_response.json()["health"]["status"] == "DEGRADED"
     assert provider is not None
     assert provider.config["timeout_seconds"] == 30
+    assert "markets" not in provider.config
+    assert "python_package" not in provider.config
     assert health is not None
     assert health.last_failure_at is not None
     assert selection_response.status_code == 200
@@ -599,6 +638,59 @@ def test_health_check_updates_provider_health(monkeypatch) -> None:
     assert "token" in payload["message"].lower()
     assert health is not None
     assert health.last_failure_at is not None
+
+
+def test_health_check_registers_catalog_akshare_provider(monkeypatch) -> None:
+    from app.core.time import now_china
+    from app.datahub import registry
+    from app.datahub.providers.common import ProviderHealth
+
+    def fake_probe(provider: DataProviderRecord) -> ProviderHealth:
+        return ProviderHealth(
+            provider_code=provider.code,
+            status="OK",
+            message="AKShare 小数据探活成功，返回 1 条单标的日 K 记录。",
+            checked_at=now_china(),
+            details={
+                "provider_type": "supplemental",
+                "overwrite_policy": "requires_explicit_fallback",
+                "probe_api": "stock_zh_a_hist",
+                "probe_symbol": "000001",
+                "sample_count": 1,
+            },
+        )
+
+    monkeypatch.setattr(registry, "run_provider_probe", fake_probe)
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-health-akshare@example.com")
+
+        response = client.post(
+            "/api/v1/data/providers/akshare/health-check",
+            headers=auth_headers(tokens),
+        )
+
+        with session_local() as db:
+            provider = db.scalar(
+                select(DataProviderRecord).where(DataProviderRecord.code == "akshare")
+            )
+            health = db.scalar(
+                select(DataProviderHealth).where(DataProviderHealth.provider_code == "akshare")
+            )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["provider_code"] == "akshare"
+    assert payload["status"] == "OK"
+    assert payload["details"]["probe_api"] == "stock_zh_a_hist"
+    assert payload["details"]["probe_symbol"] == "000001"
+    assert payload["details"]["sample_count"] == 1
+    assert provider is not None
+    assert provider.name == "AKShare"
+    assert provider.provider_type == "public"
+    assert provider.config == {}
+    assert health is not None
+    assert health.last_success_at is not None
 
 
 def test_list_data_jobs_and_create_queued_job() -> None:
@@ -1140,6 +1232,72 @@ def test_run_data_job_executes_cn_a_instruments_immediately() -> None:
     assert instrument.market_id == market.id
     assert lineage is not None
     assert lineage.target_ref["symbol"] == "600000.SH"
+
+
+def test_run_data_job_executes_akshare_cn_a_instruments_immediately(monkeypatch) -> None:
+    from app.datahub.providers.akshare_provider import AKShareProvider
+    from app.datahub.providers.common import NormalizedInstrument
+    from app.models import Instrument
+
+    async def fake_fetch_instruments(self: AKShareProvider) -> list[NormalizedInstrument]:
+        return [
+            NormalizedInstrument(
+                market="CN_A",
+                symbol="600000.SH",
+                exchange="SSE",
+                name="浦发银行",
+                instrument_type="stock",
+                listing_status="listed",
+                list_date=date(1999, 11, 10),
+                lot_size=100,
+                tick_size="0.01",
+                lineage={"provider": "akshare", "dataset": "cn_a_instruments"},
+            )
+        ]
+
+    monkeypatch.setattr(AKShareProvider, "fetch_instruments", fake_fetch_instruments)
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-job-akshare-instruments@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="akshare",
+                    name="AKShare",
+                    provider_type="public",
+                    config={},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_akshare_cn_a_instrument_sync",
+                "provider_code": "akshare",
+                "dataset": "cn_a_instruments",
+                "market": "CN_A",
+                "job_type": "manual_sync",
+                "execute_now": True,
+            },
+        )
+
+        with session_local() as db:
+            instrument = db.scalar(select(Instrument).where(Instrument.symbol == "600000.SH"))
+            lineage = db.scalar(
+                select(DataLineageEvent).where(DataLineageEvent.source_provider == "akshare")
+            )
+
+    assert response.status_code == 202
+    payload = response.json()
+    assert payload["status"] == "completed"
+    assert payload["provider_code"] == "akshare"
+    assert payload["records_inserted"] == 1
+    assert instrument is not None
+    assert lineage is not None
+    assert lineage.target_table == "instruments"
 
 
 def test_run_data_job_uses_saved_tushare_config_for_immediate_sync(monkeypatch) -> None:

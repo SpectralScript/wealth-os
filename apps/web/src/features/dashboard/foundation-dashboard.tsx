@@ -19,8 +19,9 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { fetchHealth, fetchPublicMarketOverview } from "@/lib/api-client";
+import { formatChinaDateTime } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import type { HealthResponse, HealthStatus } from "@/types/health";
 import type { PublicMarketItem, PublicMarketOverview } from "@/types/public-market";
 
@@ -105,7 +106,7 @@ function componentSummary(component: HealthResponse["components"][number]) {
 }
 
 function formatCheckedAt(value: string) {
-  return new Date(value).toLocaleString("zh-CN");
+  return formatChinaDateTime(value);
 }
 
 function formatMarketTime(value: string | null | undefined) {
@@ -113,12 +114,7 @@ function formatMarketTime(value: string | null | undefined) {
     return "暂无时间";
   }
 
-  return new Date(value).toLocaleString("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatChinaDateTime(value);
 }
 
 function formatNumber(value: number | null, digits = 2) {

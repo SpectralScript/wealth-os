@@ -2,21 +2,31 @@ from __future__ import annotations
 
 import asyncio
 import importlib
-from datetime import date
+from datetime import date, timedelta
 from typing import Protocol, cast
 
 from app.datahub.providers.common import (
+    NormalizedAdjustmentFactor,
     NormalizedDailyBar,
+    NormalizedFinanceBasic,
+    NormalizedInstrument,
+    NormalizedTradeCalendar,
     ProviderHealth,
     decimal_from,
     format_compact_date,
     normalize_cn_a_symbol,
+    optional_decimal_from,
     parse_compact_date,
+    symbol_exchange,
     utc_now,
 )
 
 
 class AKShareClient(Protocol):
+    def stock_info_a_code_name(self) -> object: ...
+
+    def tool_trade_date_hist_sina(self) -> object: ...
+
     def stock_zh_a_hist(
         self,
         *,
@@ -25,19 +35,49 @@ class AKShareClient(Protocol):
         start_date: str,
         end_date: str,
         adjust: str,
-    ) -> list[dict[str, object]]: ...
+    ) -> object: ...
+
+    def stock_zh_a_daily(
+        self,
+        *,
+        symbol: str,
+        start_date: str,
+        end_date: str,
+        adjust: str,
+    ) -> object: ...
+
+    def stock_financial_analysis_indicator(self, symbol: str) -> object: ...
 
 
 class AKShareProvider:
     provider_code = "akshare"
     provider_type = "supplemental"
+    supported_datasets = {
+        "cn_a_instruments",
+        "cn_a_trade_calendar",
+        "cn_a_daily_bars",
+        "cn_a_adj_factors",
+        "cn_a_finance_basic",
+    }
 
     def __init__(self, *, client: AKShareClient | None = None) -> None:
         self.client = client
 
     async def health_check(self) -> ProviderHealth:
+        probe_symbol = "000001"
+        probe_end = utc_now().date()
+        probe_start = probe_end - timedelta(days=10)
         try:
-            self.client or load_akshare_client()
+            client = self.client or load_akshare_client()
+            payload = await asyncio.to_thread(
+                client.stock_zh_a_hist,
+                symbol=probe_symbol,
+                period="daily",
+                start_date=format_compact_date(probe_start),
+                end_date=format_compact_date(probe_end),
+                adjust="",
+            )
+            sample_count = len(rows_from_payload(payload))
         except Exception as error:
             return ProviderHealth(
                 provider_code=self.provider_code,
@@ -47,16 +87,35 @@ class AKShareProvider:
                 details={
                     "provider_type": self.provider_type,
                     "overwrite_policy": "requires_explicit_fallback",
+                    "probe_api": "stock_zh_a_hist",
+                    "probe_symbol": probe_symbol,
+                },
+            )
+        if sample_count == 0:
+            return ProviderHealth(
+                provider_code=self.provider_code,
+                status="DEGRADED",
+                message="AKShare 已加载，但探活未返回 A 股证券记录。",
+                checked_at=utc_now(),
+                details={
+                    "provider_type": self.provider_type,
+                    "overwrite_policy": "requires_explicit_fallback",
+                    "probe_api": "stock_zh_a_hist",
+                    "probe_symbol": probe_symbol,
+                    "sample_count": 0,
                 },
             )
         return ProviderHealth(
             provider_code=self.provider_code,
             status="OK",
-            message="AKShare 探活请求成功。",
+            message=f"AKShare 小数据探活成功，返回 {sample_count} 条单标的日 K 记录。",
             checked_at=utc_now(),
             details={
                 "provider_type": self.provider_type,
                 "overwrite_policy": "requires_explicit_fallback",
+                "probe_api": "stock_zh_a_hist",
+                "probe_symbol": probe_symbol,
+                "sample_count": sample_count,
             },
         )
 
@@ -103,16 +162,104 @@ class AKShareProvider:
             )
         return bars
 
+    async def fetch_instruments(self) -> list[NormalizedInstrument]:
+        client = self.client or load_akshare_client()
+        payload = await asyncio.to_thread(client.stock_info_a_code_name)
+        return [
+            NormalizedInstrument(
+                market="CN_A",
+                symbol=normalize_cn_a_symbol(str(value_for(row, "code", "代码", "证券代码"))),
+                exchange=symbol_exchange(str(value_for(row, "code", "代码", "证券代码"))),
+                name=str(value_for(row, "name", "名称", "股票简称")).strip(),
+                instrument_type="stock",
+                listing_status="listed",
+                list_date=None,
+                lot_size=100,
+                tick_size="0.01",
+                lineage={
+                    "provider": self.provider_code,
+                    "dataset": "cn_a_instruments",
+                    "client": "akshare",
+                },
+            )
+            for row in rows_from_payload(payload)
+            if str(value_for(row, "code", "代码", "证券代码", default="")).strip()
+        ]
+
+    async def fetch_trade_calendar(
+        self,
+        *,
+        start: date,
+        end: date,
+    ) -> list[NormalizedTradeCalendar]:
+        client = self.client or load_akshare_client()
+        payload = await asyncio.to_thread(client.tool_trade_date_hist_sina)
+        calendars: list[NormalizedTradeCalendar] = []
+        previous_trade_date: date | None = None
+        for row in rows_from_payload(payload):
+            trade_date = parse_compact_date(value_for(row, "trade_date", "日期", "交易日"))
+            if trade_date is None or trade_date < start or trade_date > end:
+                continue
+            calendars.append(
+                NormalizedTradeCalendar(
+                    market="CN_A",
+                    exchange="SSE",
+                    trade_date=trade_date,
+                    is_open=True,
+                    previous_trade_date=previous_trade_date,
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_trade_calendar",
+                        "client": "akshare",
+                    },
+                )
+            )
+            previous_trade_date = trade_date
+        return calendars
+
+    async def fetch_adj_factors(
+        self,
+        *,
+        symbols: list[str],
+        start: date,
+        end: date,
+    ) -> list[NormalizedAdjustmentFactor]:
+        client = self.client or load_akshare_client()
+        factors: list[NormalizedAdjustmentFactor] = []
+        for symbol in symbols:
+            payload = await asyncio.to_thread(
+                client.stock_zh_a_daily,
+                symbol=akshare_prefixed_symbol(symbol),
+                start_date=format_compact_date(start),
+                end_date=format_compact_date(end),
+                adjust="qfq-factor",
+            )
+            factors.extend(self.normalize_adj_factors(payload, fallback_symbol=symbol))
+        return factors
+
+    async def fetch_finance_basic(
+        self,
+        *,
+        symbols: list[str],
+    ) -> list[NormalizedFinanceBasic]:
+        client = self.client or load_akshare_client()
+        records: list[NormalizedFinanceBasic] = []
+        for symbol in symbols:
+            raw_symbol = symbol.split(".", maxsplit=1)[0]
+            payload = await asyncio.to_thread(client.stock_financial_analysis_indicator, raw_symbol)
+            records.extend(self.normalize_finance_basic(payload, fallback_symbol=symbol))
+        return records
+
     def normalize_daily_bars(
         self,
-        payload: list[dict[str, object]],
+        payload: object,
         *,
         exchange_by_symbol: dict[str, str] | None = None,
         fallback_allowed: bool = False,
     ) -> list[NormalizedDailyBar]:
         exchange_by_symbol = exchange_by_symbol or {}
         records = []
-        for row in payload:
+        for row in rows_from_payload(payload):
             raw_symbol = str(row["股票代码"]).strip()
             trade_date = parse_compact_date(row["日期"])
             if trade_date is None:
@@ -140,6 +287,118 @@ class AKShareProvider:
             )
         return records
 
+    def normalize_adj_factors(
+        self,
+        payload: object,
+        *,
+        fallback_symbol: str,
+    ) -> list[NormalizedAdjustmentFactor]:
+        records = []
+        for row in rows_from_payload(payload):
+            trade_date = parse_compact_date(value_for(row, "date", "日期", "trade_date"))
+            if trade_date is None:
+                continue
+            raw_symbol = str(
+                value_for(row, "股票代码", "symbol", "code", default=fallback_symbol)
+            ).strip()
+            records.append(
+                NormalizedAdjustmentFactor(
+                    market="CN_A",
+                    symbol=normalize_cn_a_symbol(raw_symbol),
+                    trade_date=trade_date,
+                    adj_factor=decimal_from(value_for(row, "adjust", "复权因子", "qfq_factor")),
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_adj_factors",
+                        "client": "akshare",
+                    },
+                )
+            )
+        return records
+
+    def normalize_finance_basic(
+        self,
+        payload: object,
+        *,
+        fallback_symbol: str,
+    ) -> list[NormalizedFinanceBasic]:
+        records = []
+        for row in rows_from_payload(payload):
+            period_end = parse_compact_date(
+                value_for(row, "报告期", "日期", "报告日期", "end_date", "period")
+            )
+            if period_end is None:
+                continue
+            raw_symbol = str(value_for(row, "股票代码", "symbol", "code", default=fallback_symbol))
+            records.append(
+                NormalizedFinanceBasic(
+                    market="CN_A",
+                    symbol=normalize_cn_a_symbol(raw_symbol or fallback_symbol),
+                    period_end=period_end,
+                    announcement_date=parse_compact_date(
+                        value_for(row, "公告日期", "ann_date", default="")
+                    ),
+                    eps=optional_decimal_from(
+                        value_for(row, "摊薄每股收益", "摊薄每股收益(元)", "eps", default=None)
+                    ),
+                    bps=optional_decimal_from(
+                        value_for(row, "每股净资产", "每股净资产(元)", "bps", default=None)
+                    ),
+                    roe=optional_decimal_from(
+                        value_for(row, "净资产收益率", "净资产收益率(%)", "roe", default=None)
+                    ),
+                    roa=optional_decimal_from(
+                        value_for(row, "总资产报酬率", "总资产报酬率(%)", "roa", default=None)
+                    ),
+                    gross_profit_margin=optional_decimal_from(
+                        value_for(
+                            row,
+                            "销售毛利率",
+                            "销售毛利率(%)",
+                            "gross_profit_margin",
+                            default=None,
+                        )
+                    ),
+                    net_profit_margin=optional_decimal_from(
+                        value_for(
+                            row,
+                            "销售净利率",
+                            "销售净利率(%)",
+                            "net_profit_margin",
+                            default=None,
+                        )
+                    ),
+                    debt_to_assets=optional_decimal_from(
+                        value_for(
+                            row,
+                            "资产负债率",
+                            "资产负债率(%)",
+                            "debt_to_assets",
+                            default=None,
+                        )
+                    ),
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_finance_basic",
+                        "client": "akshare",
+                    },
+                )
+            )
+        return records
+
+
+def value_for(
+    row: dict[str, object],
+    *keys: str,
+    default: object | None = None,
+) -> object:
+    for key in keys:
+        if key in row and row[key] not in (None, ""):
+            return row[key]
+    if default is not None:
+        return default
+    raise KeyError(keys[0])
+
 
 def load_akshare_client() -> AKShareClient:
     try:
@@ -149,3 +408,20 @@ def load_akshare_client() -> AKShareClient:
             "AKShare is not installed. Install akshare or inject an AKShare-compatible client."
         ) from exc
     return cast(AKShareClient, module)
+
+
+def rows_from_payload(payload: object) -> list[dict[str, object]]:
+    if isinstance(payload, list):
+        return [dict(row) for row in payload if isinstance(row, dict)]
+    to_dict = getattr(payload, "to_dict", None)
+    if callable(to_dict):
+        records = to_dict("records")
+        if isinstance(records, list):
+            return [dict(row) for row in records if isinstance(row, dict)]
+    return []
+
+
+def akshare_prefixed_symbol(symbol: str) -> str:
+    code, suffix = normalize_cn_a_symbol(symbol).split(".", maxsplit=1)
+    prefix = {"SH": "sh", "SZ": "sz", "BJ": "bj"}.get(suffix, suffix.lower())
+    return f"{prefix}{code}"

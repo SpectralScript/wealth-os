@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
+import { formatChinaDateTime } from "@/lib/time";
 import type {
   DataDimensionCategoryRead,
   DataDimensionItemRead,
@@ -297,7 +298,7 @@ function toggleCode(current: Set<string>, code: string) {
 }
 
 function formatDateTime(value: string | null) {
-  return value ? new Date(value).toLocaleString("zh-CN") : "尚无记录";
+  return formatChinaDateTime(value);
 }
 
 function sourceRoleText(role: string) {

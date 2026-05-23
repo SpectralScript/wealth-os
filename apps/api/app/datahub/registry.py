@@ -1,15 +1,20 @@
 import asyncio
 import os
-from datetime import UTC, datetime
 from time import perf_counter
+from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.time import now_china
 from app.datahub.providers import AKShareProvider, TushareProvider
 from app.datahub.providers.common import ProviderHealth
 from app.models import DataProviderHealth, DataProviderRecord
+
+
+class HealthCheckProvider(Protocol):
+    async def health_check(self) -> ProviderHealth: ...
 
 
 def run_provider_health_check(
@@ -17,7 +22,7 @@ def run_provider_health_check(
     *,
     provider: DataProviderRecord,
 ) -> DataProviderHealth:
-    now = datetime.now(UTC)
+    now = now_china()
     started_at = perf_counter()
     probe_result = run_provider_probe(provider)
     latency_ms = int((perf_counter() - started_at) * 1000)
@@ -61,13 +66,13 @@ def run_provider_probe(provider: DataProviderRecord) -> ProviderHealth:
             provider_code=provider.code,
             status="DEGRADED",
             message="该数据源暂无可执行探活适配器。",
-            checked_at=datetime.now(UTC),
+            checked_at=now_china(),
             details={"provider_type": provider.provider_type},
         )
     return asyncio.run(provider_client.health_check())
 
 
-def build_provider_client(provider: DataProviderRecord) -> object | None:
+def build_provider_client(provider: DataProviderRecord) -> HealthCheckProvider | None:
     if provider.code == "tushare":
         settings = get_settings()
         config = initialize_dynamic_provider_config(provider.code, provider.config or {})

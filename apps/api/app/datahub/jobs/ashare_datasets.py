@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.time import now_china
 from app.datahub.providers.common import (
     NormalizedAdjustmentFactor,
     NormalizedFinanceBasic,
@@ -90,7 +91,7 @@ async def run_ashare_dataset_job(
     if not provider_record.is_active:
         raise ValueError(f"Data provider is not active: {request.provider_code}")
 
-    now = datetime.now(UTC)
+    now = now_china()
     job = DataJob(
         job_code=request.job_code,
         provider_code=request.provider_code,
@@ -120,7 +121,7 @@ async def run_ashare_dataset_job(
         )
         fetched = inserted + updated
         job.status = "completed"
-        job.finished_at = datetime.now(UTC)
+        job.finished_at = now_china()
         job.records_fetched = fetched
         job.records_inserted = inserted
         job.records_updated = updated
@@ -133,7 +134,7 @@ async def run_ashare_dataset_job(
         )
     except Exception as exc:
         job.status = "failed"
-        job.finished_at = datetime.now(UTC)
+        job.finished_at = now_china()
         job.error_message = str(exc)
         db.flush()
         raise

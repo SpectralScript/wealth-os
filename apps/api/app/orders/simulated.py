@@ -1,6 +1,6 @@
-from datetime import UTC, datetime
 from decimal import Decimal
 
+from app.core.time import now_china
 from app.models import Order
 from app.orders.broker import BrokerFill
 
@@ -20,5 +20,5 @@ class SimulatedBrokerAdapter:
             amount=amount,
             fee=Decimal("0.0000"),
             currency=order.account.currency,
-            traded_at=datetime.now(UTC),
+            traded_at=now_china(),
         )

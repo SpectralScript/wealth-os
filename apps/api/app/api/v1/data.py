@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.core.config import get_settings
+from app.core.time import now_china
 from app.datahub.jobs.ashare_datasets import (
     AshareDatasetFetcher,
     AshareDatasetJobRequest,
@@ -96,7 +97,7 @@ DATASET_CATALOG = [
         market="CN_A",
         category="基础资料",
         description="A 股股票、上市状态、交易所和交易单位等主数据。",
-        recommended_providers=["tushare", "akshare", "baostock"],
+        recommended_providers=["tushare", "akshare"],
     ),
     DataDatasetCatalogItemRead(
         code="cn_a_trade_calendar",
@@ -112,7 +113,7 @@ DATASET_CATALOG = [
         market="CN_A",
         category="行情",
         description="A 股前复权/不复权日线行情，用于中低频策略和复盘。",
-        recommended_providers=["tushare", "akshare", "baostock", "eastmoney", "sina_finance"],
+        recommended_providers=["tushare", "akshare"],
     ),
     DataDatasetCatalogItemRead(
         code="cn_a_adj_factors",
@@ -136,7 +137,7 @@ DATASET_CATALOG = [
         market="CN",
         category="基金",
         description="公募基金净值、份额和基础信息。",
-        recommended_providers=["akshare", "eastmoney", "tushare"],
+        recommended_providers=[],
     ),
     DataDatasetCatalogItemRead(
         code="cn_bond_rates",
@@ -144,7 +145,7 @@ DATASET_CATALOG = [
         market="CN",
         category="利率",
         description="国债收益率、Shibor、LPR 和债券行情。",
-        recommended_providers=["tushare", "akshare"],
+        recommended_providers=[],
     ),
     DataDatasetCatalogItemRead(
         code="hk_daily_bars",
@@ -152,7 +153,7 @@ DATASET_CATALOG = [
         market="HK",
         category="行情",
         description="港股股票和指数日线行情。",
-        recommended_providers=["tushare", "akshare", "yahoo_finance", "eodhd"],
+        recommended_providers=[],
     ),
     DataDatasetCatalogItemRead(
         code="us_daily_bars",
@@ -160,7 +161,7 @@ DATASET_CATALOG = [
         market="US",
         category="行情",
         description="美股股票、ETF 和指数日线行情。",
-        recommended_providers=["yahoo_finance", "alpha_vantage", "eodhd", "stooq", "polygon"],
+        recommended_providers=[],
     ),
     DataDatasetCatalogItemRead(
         code="global_fx_rates",
@@ -168,7 +169,7 @@ DATASET_CATALOG = [
         market=None,
         category="外汇",
         description="主要汇率和跨市场折算数据。",
-        recommended_providers=["alpha_vantage", "eodhd", "stooq", "yahoo_finance"],
+        recommended_providers=[],
     ),
     DataDatasetCatalogItemRead(
         code="global_macro",
@@ -176,7 +177,7 @@ DATASET_CATALOG = [
         market=None,
         category="宏观",
         description="海外利率、通胀、就业和经济指标。",
-        recommended_providers=["fred", "alpha_vantage", "tushare"],
+        recommended_providers=[],
     ),
     DataDatasetCatalogItemRead(
         code="announcements",
@@ -184,7 +185,7 @@ DATASET_CATALOG = [
         market=None,
         category="资讯",
         description="上市公司公告、定期报告和监管披露。",
-        recommended_providers=["cninfo", "eastmoney", "tushare", "eodhd"],
+        recommended_providers=[],
     ),
 ]
 
@@ -246,6 +247,68 @@ def tushare_mapping(
         field_map=field_map,
         notes="当前默认数据源，字段经适配层转换为 WealthQuant 内部 schema。",
     )
+
+
+def akshare_mapping(
+    provider_api: str,
+    field_map: dict[str, str],
+    *,
+    status: str = "available",
+) -> DataDimensionProviderMappingRead:
+    return DataDimensionProviderMappingRead(
+        provider_code="akshare",
+        provider_name="AKShare",
+        provider_api=provider_api,
+        status=status,
+        field_map=field_map,
+        notes="公开数据源，适合作为补充、校验和备用执行来源。",
+    )
+
+
+AKSHARE_DIMENSION_MAPPINGS: dict[str, DataDimensionProviderMappingRead] = {
+    "cn_a_instruments": akshare_mapping(
+        "stock_info_a_code_name",
+        {
+            "code": "instrument_code",
+            "name": "name",
+        },
+    ),
+    "cn_a_trade_calendar": akshare_mapping(
+        "tool_trade_date_hist_sina",
+        {
+            "trade_date": "trade_date",
+        },
+    ),
+    "cn_a_daily_bars": akshare_mapping(
+        "stock_zh_a_hist",
+        {
+            "股票代码": "instrument_code",
+            "日期": "trade_date",
+            "开盘": "open",
+            "最高": "high",
+            "最低": "low",
+            "收盘": "close",
+            "成交量": "volume",
+            "成交额": "amount",
+        },
+    ),
+    "cn_a_adj_factors": akshare_mapping(
+        "stock_zh_a_daily",
+        {
+            "股票代码": "instrument_code",
+            "date": "trade_date",
+            "adjust": "adjust_factor",
+        },
+    ),
+    "cn_a_finance_basic": akshare_mapping(
+        "stock_financial_analysis_indicator",
+        {
+            "股票代码": "instrument_code",
+            "报告期": "period_end",
+            "公告日期": "announce_date",
+        },
+    ),
+}
 
 
 IDENTITY_FIELD_MAP = {
@@ -340,6 +403,7 @@ def dimension(
     market: str | None = "CN_A",
     field_map: dict[str, str] | None = None,
 ) -> DataDimensionCatalog:
+    resolved_dataset_codes = dataset_codes or (code,)
     return DataDimensionCatalog(
         code=code,
         name=name,
@@ -348,10 +412,17 @@ def dimension(
         cadence=cadence,
         update_trigger=update_trigger or default_update_trigger(cadence),
         update_frequency=update_frequency or cadence,
-        dataset_codes=dataset_codes or (code,),
+        dataset_codes=resolved_dataset_codes,
         schema_fields=schema_fields,
-        provider_mappings=(
-            tushare_mapping(provider_api, field_map or field_map_for(schema_fields)),
+        provider_mappings=tuple(
+            [
+                tushare_mapping(provider_api, field_map or field_map_for(schema_fields)),
+                *[
+                    AKSHARE_DIMENSION_MAPPINGS[dataset_code]
+                    for dataset_code in resolved_dataset_codes
+                    if dataset_code in AKSHARE_DIMENSION_MAPPINGS
+                ],
+            ]
         ),
         primary_key=primary_key,
         time_field=time_field,
@@ -1727,7 +1798,6 @@ PROVIDER_CATALOG = [
         code="tushare",
         name="TuShare Pro",
         provider_type="primary",
-        region="CN",
         homepage="https://tushare.pro",
         auth_type="token",
         description=(
@@ -1739,11 +1809,6 @@ PROVIDER_CATALOG = [
             "cn_a_daily_bars",
             "cn_a_adj_factors",
             "cn_a_finance_basic",
-            "cn_fund_nav",
-            "cn_bond_rates",
-            "hk_daily_bars",
-            "global_macro",
-            "announcements",
         ],
         config_schema=[
             config_field(
@@ -1754,17 +1819,13 @@ PROVIDER_CATALOG = [
                 secret=True,
                 description="优先使用数据源动态配置；首次初始化可从 TUSHARE_TOKEN 读取。",
             ),
-            config_field("python_package", "Python SDK 包名", "text", default="tushare"),
             config_field("timeout_seconds", "请求超时秒数", "number", default=30),
-            config_field("markets", "启用市场", "string_list", default=["CN_A"]),
-            config_field("base_url", "接口地址", "url", default="https://api.tushare.pro"),
         ],
     ),
     DataProviderCatalogItemRead(
         code="akshare",
         name="AKShare",
         provider_type="public",
-        region="CN",
         homepage="https://akshare.akfamily.xyz",
         auth_type="none",
         description="开源财经数据接口库，整合公开数据源，适合作为国内数据补充与交叉校验来源。",
@@ -1774,192 +1835,14 @@ PROVIDER_CATALOG = [
             "cn_a_daily_bars",
             "cn_a_adj_factors",
             "cn_a_finance_basic",
-            "cn_fund_nav",
-            "cn_bond_rates",
-            "hk_daily_bars",
         ],
-        config_schema=[
-            config_field("python_package", "Python 包名", "text", default="akshare"),
-            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
-            config_field("rate_limit_per_minute", "每分钟请求上限", "number", default=60),
-        ],
+        config_schema=[],
         notes="公开源接口可能随上游网页变化，建议作为补充或备用源。",
-    ),
-    DataProviderCatalogItemRead(
-        code="baostock",
-        name="BaoStock",
-        provider_type="public",
-        region="CN",
-        homepage="http://baostock.com",
-        auth_type="none",
-        description="A 股历史行情、指数、财务和复权数据源，适合本地研究和交叉校验。",
-        supported_datasets=["cn_a_instruments", "cn_a_daily_bars"],
-        config_schema=[
-            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
-            config_field("adjust_flag", "复权方式", "text", default="前复权"),
-        ],
-    ),
-    DataProviderCatalogItemRead(
-        code="eastmoney",
-        name="东方财富",
-        provider_type="public",
-        region="CN",
-        homepage="https://www.eastmoney.com",
-        auth_type="none",
-        description="国内主流行情、基金、公告和板块数据来源，适合实时观察和补充校验。",
-        supported_datasets=["cn_a_daily_bars", "cn_fund_nav", "announcements"],
-        config_schema=[
-            config_field("base_url", "接口地址", "url", default="https://push2.eastmoney.com"),
-            config_field("timeout_seconds", "请求超时秒数", "number", default=20),
-        ],
-    ),
-    DataProviderCatalogItemRead(
-        code="sina_finance",
-        name="新浪财经",
-        provider_type="public",
-        region="CN",
-        homepage="https://finance.sina.com.cn",
-        auth_type="none",
-        description="公开行情和分钟数据来源，适合首页公开市场概览和轻量实时观察。",
-        supported_datasets=["cn_a_daily_bars", "global_fx_rates"],
-        config_schema=[
-            config_field("referer", "Referer", "url", default="https://finance.sina.com.cn"),
-            config_field("timeout_seconds", "请求超时秒数", "number", default=15),
-        ],
-    ),
-    DataProviderCatalogItemRead(
-        code="cninfo",
-        name="巨潮资讯",
-        provider_type="announcement",
-        region="CN",
-        homepage="https://www.cninfo.com.cn",
-        auth_type="none",
-        description="A 股公告、定期报告和监管披露来源。",
-        supported_datasets=["announcements"],
-        config_schema=[
-            config_field("base_url", "接口地址", "url", default="https://www.cninfo.com.cn"),
-            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
-        ],
-    ),
-    DataProviderCatalogItemRead(
-        code="yahoo_finance",
-        name="Yahoo Finance",
-        provider_type="global",
-        region="GLOBAL",
-        homepage="https://finance.yahoo.com",
-        auth_type="none",
-        description="国际股票、ETF、指数、外汇和加密行情的常见研究数据源。",
-        supported_datasets=["hk_daily_bars", "us_daily_bars", "global_fx_rates"],
-        config_schema=[
-            config_field("base_url", "接口地址", "url", default="https://query1.finance.yahoo.com"),
-            config_field("timeout_seconds", "请求超时秒数", "number", default=20),
-        ],
-        notes="非正式稳定 API，生产使用需注意限流和服务条款。",
-    ),
-    DataProviderCatalogItemRead(
-        code="alpha_vantage",
-        name="Alpha Vantage",
-        provider_type="global",
-        region="GLOBAL",
-        homepage="https://www.alphavantage.co",
-        auth_type="api_key",
-        description="国际股票、指数、外汇、商品、宏观和技术指标 API。",
-        supported_datasets=["us_daily_bars", "global_fx_rates", "global_macro"],
-        config_schema=[
-            config_field(
-                "api_key_env",
-                "API Key 环境变量",
-                "env",
-                required=True,
-                secret=True,
-                default="ALPHA_VANTAGE_API_KEY",
-            ),
-            config_field(
-                "base_url", "接口地址", "url", default="https://www.alphavantage.co/query"
-            ),
-            config_field("rate_limit_per_minute", "每分钟请求上限", "number", default=5),
-        ],
-    ),
-    DataProviderCatalogItemRead(
-        code="eodhd",
-        name="EODHD",
-        provider_type="global",
-        region="GLOBAL",
-        homepage="https://eodhd.com",
-        auth_type="api_key",
-        description="覆盖全球交易所的历史、实时、基本面、外汇、加密和新闻数据 API。",
-        supported_datasets=["hk_daily_bars", "us_daily_bars", "global_fx_rates", "announcements"],
-        config_schema=[
-            config_field(
-                "api_key_env",
-                "API Key 环境变量",
-                "env",
-                required=True,
-                secret=True,
-                default="EODHD_API_KEY",
-            ),
-            config_field("base_url", "接口地址", "url", default="https://eodhd.com/api"),
-            config_field("timeout_seconds", "请求超时秒数", "number", default=30),
-        ],
-    ),
-    DataProviderCatalogItemRead(
-        code="stooq",
-        name="Stooq",
-        provider_type="global",
-        region="GLOBAL",
-        homepage="https://stooq.com",
-        auth_type="none",
-        description="国际股票、指数、外汇和宏观 CSV 数据源，适合作为轻量备用源。",
-        supported_datasets=["us_daily_bars", "global_fx_rates"],
-        config_schema=[
-            config_field("base_url", "接口地址", "url", default="https://stooq.com/q/d/l/"),
-            config_field("timeout_seconds", "请求超时秒数", "number", default=20),
-        ],
-    ),
-    DataProviderCatalogItemRead(
-        code="fred",
-        name="FRED",
-        provider_type="macro",
-        region="US",
-        homepage="https://fred.stlouisfed.org",
-        auth_type="api_key",
-        description="美联储经济数据库，适合利率、通胀、就业和宏观序列。",
-        supported_datasets=["global_macro"],
-        config_schema=[
-            config_field(
-                "api_key_env",
-                "API Key 环境变量",
-                "env",
-                secret=True,
-                default="FRED_API_KEY",
-            ),
-            config_field("base_url", "接口地址", "url", default="https://api.stlouisfed.org/fred"),
-        ],
-    ),
-    DataProviderCatalogItemRead(
-        code="polygon",
-        name="Polygon.io",
-        provider_type="global",
-        region="US",
-        homepage="https://polygon.io",
-        auth_type="api_key",
-        description="美股、期权、外汇和加密行情 API，适合需要更高实时性的数据链路。",
-        supported_datasets=["us_daily_bars"],
-        config_schema=[
-            config_field(
-                "api_key_env",
-                "API Key 环境变量",
-                "env",
-                required=True,
-                secret=True,
-                default="POLYGON_API_KEY",
-            ),
-            config_field("base_url", "接口地址", "url", default="https://api.polygon.io"),
-        ],
     ),
 ]
 
 PROVIDER_CATALOG_BY_CODE = {provider.code: provider for provider in PROVIDER_CATALOG}
+SUPPORTED_PROVIDER_CODES = tuple(PROVIDER_CATALOG_BY_CODE)
 DATASET_CATALOG_BY_CODE = {dataset.code: dataset for dataset in DATASET_CATALOG}
 
 
@@ -1986,7 +1869,7 @@ def ensure_tushare_provider_record(db: Session) -> DataProviderRecord:
             code="tushare",
             name="TuShare Pro",
             provider_type="primary",
-            config={**default_config_from_catalog("tushare"), "markets": ["CN_A"]},
+            config=default_config_from_catalog("tushare"),
             is_active=True,
         )
         db.add(provider)
@@ -1995,10 +1878,7 @@ def ensure_tushare_provider_record(db: Session) -> DataProviderRecord:
 
     provider.name = "TuShare Pro"
     provider.provider_type = provider.provider_type or "primary"
-    provider.config = initialize_dynamic_provider_config(
-        "tushare",
-        {**(provider.config or {}), "markets": ["CN_A"]},
-    )
+    provider.config = build_provider_config("tushare", provider.config, {})
     provider.is_active = True
     db.flush()
     return provider
@@ -2009,7 +1889,7 @@ def upsert_tushare_health(
     *,
     runtime_config: TushareRuntimeConfig,
 ) -> DataProviderHealth:
-    now = datetime.now(UTC)
+    now = now_china()
     health = db.scalar(
         select(DataProviderHealth).where(DataProviderHealth.provider_code == "tushare")
     )
@@ -2238,11 +2118,11 @@ def put_dimension_source_selections(
             if provider_code not in supported_provider_codes:
                 continue
             ensure_provider_record_from_catalog(db, provider_code)
-            selection = next(
+            existing_selection = next(
                 (item for item in existing_selections if item.provider_code == provider_code),
                 None,
             )
-            if selection is None:
+            if existing_selection is None:
                 selection = DataSourceSelection(
                     dataset=dataset_code,
                     market=market,
@@ -2250,6 +2130,8 @@ def put_dimension_source_selections(
                 )
                 db.add(selection)
                 existing_selections.append(selection)
+            else:
+                selection = existing_selection
             selection.priority = priority
             selection.is_enabled = True
             selection.purpose = "primary" if priority == 1 else "fallback"
@@ -2605,7 +2487,11 @@ def list_data_providers(
     db: DbSession,
     enabled: bool | None = None,
 ) -> list[DataProviderWithHealthRead]:
-    statement = select(DataProviderRecord).order_by(DataProviderRecord.code)
+    statement = (
+        select(DataProviderRecord)
+        .where(DataProviderRecord.code.in_(SUPPORTED_PROVIDER_CODES))
+        .order_by(DataProviderRecord.code)
+    )
     if enabled is not None:
         statement = statement.where(DataProviderRecord.is_active.is_(enabled))
     providers = list(db.scalars(statement))
@@ -2668,8 +2554,11 @@ def build_provider_config(
     current_config: dict[str, object] | None,
     payload_config: dict[str, object],
 ) -> dict[str, object]:
-    base_config = {**default_config_from_catalog(code), **(current_config or {})}
-    incoming_config = dict(payload_config)
+    base_config = {
+        **default_config_from_catalog(code),
+        **filter_provider_config_fields(code, current_config or {}),
+    }
+    incoming_config = filter_provider_config_fields(code, payload_config)
     if (
         code == "tushare"
         and incoming_config.get("api_token") == ""
@@ -2677,6 +2566,17 @@ def build_provider_config(
     ):
         incoming_config.pop("api_token")
     return initialize_dynamic_provider_config(code, {**base_config, **incoming_config})
+
+
+def filter_provider_config_fields(
+    code: str,
+    config: dict[str, object],
+) -> dict[str, object]:
+    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
+    if catalog_item is None:
+        return dict(config)
+    allowed_keys = {field.key for field in catalog_item.config_schema}
+    return {key: value for key, value in config.items() if key in allowed_keys}
 
 
 @router.post(
@@ -2692,7 +2592,9 @@ def post_provider_health_check(
 ) -> DataProviderHealthRead:
     provider = db.scalar(select(DataProviderRecord).where(DataProviderRecord.code == code))
     if provider is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据源。")
+        if code not in PROVIDER_CATALOG_BY_CODE:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据源。")
+        provider = ensure_provider_record_from_catalog(db, code)
 
     health = run_provider_health_check(db, provider=provider)
     db.commit()
@@ -3111,10 +3013,10 @@ def run_data_job(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="数据源未启用。")
 
     if payload.execute_now:
-        if payload.provider_code != "tushare":
+        if payload.provider_code not in {"akshare", "tushare"}:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="当前只支持立即执行 tushare A 股数据任务。",
+                detail="当前只支持立即执行 tushare 或 akshare A 股数据任务。",
             )
         daily_bar_provider, ashare_dataset_provider = resolve_execute_now_providers(
             provider,
@@ -3156,7 +3058,7 @@ def resolve_execute_now_providers(
     daily_bar_provider: DailyBarFetcher,
     ashare_dataset_provider: AshareDatasetFetcher,
 ) -> tuple[DailyBarFetcher, AshareDatasetFetcher]:
-    if not provider_has_saved_tushare_token(provider):
+    if provider.code == "tushare" and not provider_has_saved_tushare_token(provider):
         return daily_bar_provider, ashare_dataset_provider
 
     provider_client = build_provider_client(provider)
@@ -3327,7 +3229,7 @@ def resolve_quality_issue(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据质量问题。")
     issue.status = "RESOLVED"
     issue.resolved_by = current_user.id
-    issue.resolved_at = datetime.now().astimezone()
+    issue.resolved_at = now_china()
     db.commit()
     db.refresh(issue)
     return DataQualityIssueRead.model_validate(issue)

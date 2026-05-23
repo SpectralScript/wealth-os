@@ -1,4 +1,5 @@
 import type { PublicMarketItem, PublicMarketOverview } from "@/types/public-market";
+import { nowChinaIsoString } from "@/lib/time";
 
 type PublicMarketTarget = {
   symbol: string;
@@ -142,7 +143,7 @@ function parseQuote(target: PublicMarketTarget, fields: string[]): Omit<PublicMa
       price: round(toNumber(fields[1])),
       change: round(toNumber(isGlobalIndex ? fields[2] : fields[4])),
       change_percent: round(toNumber(isGlobalIndex ? fields[3] : fields[2])),
-      updated_at: isGlobalIndex ? new Date().toISOString() : normalizeDateTime(fields[3]?.slice(0, 10), fields[3]?.slice(11)),
+      updated_at: isGlobalIndex ? nowChinaIsoString() : normalizeDateTime(fields[3]?.slice(0, 10), fields[3]?.slice(11)),
     };
   }
 
@@ -201,7 +202,7 @@ export async function buildPublicMarketOverview({
 
   return {
     source: SINA_SOURCE,
-    updated_at: new Date().toISOString(),
+    updated_at: nowChinaIsoString(),
     items: availableItems,
   };
 }

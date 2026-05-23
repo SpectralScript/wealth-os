@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
+
+from app.core.time import now_china
 
 
 @dataclass(frozen=True)
@@ -78,13 +80,21 @@ class NormalizedFinanceBasic:
 
 
 def utc_now() -> datetime:
-    return datetime.now(UTC)
+    return now_china()
 
 
 def parse_compact_date(value: object) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
     text = str(value).strip()
     if not text:
         return None
+    if "T" in text:
+        text = text.split("T", maxsplit=1)[0]
+    if " " in text:
+        text = text.split(" ", maxsplit=1)[0]
     if "-" in text:
         return date.fromisoformat(text)
     return date(int(text[0:4]), int(text[4:6]), int(text[6:8]))

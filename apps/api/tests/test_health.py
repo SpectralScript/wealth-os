@@ -39,6 +39,13 @@ def test_health_returns_stable_shape() -> None:
     assert payload["components"][0]["message"] == "FastAPI 应用正在处理请求。"
 
 
+def test_health_checked_at_uses_china_timezone() -> None:
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["checked_at"].endswith("+08:00")
+
+
 def test_versioned_health_matches_unversioned_health() -> None:
     unversioned = client.get("/health").json()
     versioned = client.get("/api/v1/health").json()

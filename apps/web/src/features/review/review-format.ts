@@ -1,18 +1,16 @@
+import { currentChinaMonthRange, todayChinaIsoDate } from "@/lib/time";
 import type { PerformanceDailyRead } from "@/types/review";
 
 export function formatLocalDate(value: Date) {
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, "0");
-  const day = String(value.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return todayChinaIsoDate(value);
 }
 
 export function monthStart(value: Date) {
-  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-01`;
+  return currentChinaMonthRange(value).start;
 }
 
 export function monthEnd(value: Date) {
-  return formatLocalDate(new Date(value.getFullYear(), value.getMonth() + 1, 0));
+  return currentChinaMonthRange(value).end;
 }
 
 export function formatPercent(value: string | number | null | undefined) {

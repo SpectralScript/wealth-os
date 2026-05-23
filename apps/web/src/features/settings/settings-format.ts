@@ -1,4 +1,5 @@
 import type { StatusTone } from "@/components/ui/status-pill";
+import { formatChinaDateTime } from "@/lib/time";
 import type { BrokerConnectionRead, BrokerSafetySwitchRead } from "@/types/broker";
 import type { SystemComponentStatus } from "@/types/system";
 
@@ -6,10 +7,7 @@ export function formatDateTime(value: string | null | undefined) {
   if (!value) {
     return "尚无记录";
   }
-  return new Intl.DateTimeFormat("zh-CN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatChinaDateTime(value);
 }
 
 export function isActiveSession(value: { expires_at: string; revoked_at: string | null }) {

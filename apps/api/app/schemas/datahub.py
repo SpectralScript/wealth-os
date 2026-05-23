@@ -44,7 +44,6 @@ class DataProviderCatalogItemRead(BaseModel):
     code: str
     name: str
     provider_type: str
-    region: str
     homepage: str | None = None
     auth_type: str
     description: str

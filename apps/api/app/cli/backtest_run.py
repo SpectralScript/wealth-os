@@ -1,11 +1,12 @@
 import argparse
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
+from app.core.time import now_china
 from app.db.base import Base
 from app.db.session import engine_kwargs
 from app.models import (
@@ -284,8 +285,8 @@ def ensure_fixture_signal(
         universe={"market": market_code, "symbols": [symbol]},
         start_date=signal_date,
         end_date=signal_date,
-        started_at=datetime.now(UTC),
-        finished_at=datetime.now(UTC),
+        started_at=now_china(),
+        finished_at=now_china(),
         message="fixture signal for CLI backtest",
     )
     db.add(run)

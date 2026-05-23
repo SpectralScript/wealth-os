@@ -31,6 +31,7 @@ import {
   runOrderPlanRiskCheck,
   simulateFillOrder,
 } from "@/lib/api-client";
+import { formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
 import type { OrderPlanRead, OrderRead, OrderSide, OrderType, TradeRead } from "@/types/order";
 import type { PortfolioRead } from "@/types/portfolio";
 
@@ -46,8 +47,6 @@ type OrderCenterProps = {
   initialTrades?: TradeRead[];
   showIntro?: boolean;
 };
-
-const today = "2026-05-17";
 
 type DraftForm = {
   sourceType: string;
@@ -247,7 +246,7 @@ export function OrderCenter({
       return;
     }
     try {
-      const nextPlan = await runOrderPlanRiskCheck(accessToken, plan.id, { trade_date: today });
+      const nextPlan = await runOrderPlanRiskCheck(accessToken, plan.id, { trade_date: todayChinaIsoDate() });
       setPlans((current) => current.map((item) => (item.id === nextPlan.id ? nextPlan : item)));
     } catch (error: unknown) {
       notify({
@@ -396,7 +395,7 @@ export function OrderCenter({
                   <p className="text-sm font-semibold text-foreground">{item.title}</p>
                   <p className="mt-1 text-sm text-muted-foreground">{item.meta}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {new Date(item.at).toLocaleString("zh-CN")}
+                    {formatChinaDateTime(item.at)}
                   </p>
                 </article>
               ))}

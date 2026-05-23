@@ -133,8 +133,8 @@ const article = {
   importance: 7,
   source: {
     id: "source-1",
-    code: "cninfo",
-    name: "巨潮资讯",
+    code: "akshare",
+    name: "AKShare",
     source_type: "announcement",
   },
   source_document: {

@@ -20,6 +20,7 @@ import {
   runDataJob,
   saveDataDimensionSourceSelections,
   saveDataProviderConfig,
+  saveDataSourceSelections,
   testDataProviderConnection,
 } from "@/lib/api-client";
 import type {
@@ -31,10 +32,12 @@ import type {
   DataProviderHealthRead,
   DataProviderWithHealthRead,
   DataQualityIssueRead,
+  DataSourceSelectionRead,
 } from "@/types/datahub";
 
 import {
   buildProviderConfigForm,
+  configurableProviderFields,
   defaultBootstrapForm,
   defaultManualSyncForm,
   defaultProviderCodeForDataset,
@@ -70,7 +73,7 @@ type DataCenterProps = {
 };
 
 async function fetchDataCenterSnapshot(accessToken: string) {
-  const [overview, providers, jobs, qualityIssues, bootstrap, providerCatalog] =
+  const [overview, providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections] =
     await Promise.all([
       fetchDataOverview(accessToken),
       fetchDataProviders(accessToken),
@@ -80,7 +83,7 @@ async function fetchDataCenterSnapshot(accessToken: string) {
       fetchDataProviderCatalog(accessToken),
       fetchDataSourceSelections(accessToken),
     ]);
-  return { overview, providers, jobs, qualityIssues, bootstrap, providerCatalog };
+  return { overview, providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections };
 }
 
 function formatConnectionTestNotification(code: string, health: DataProviderHealthRead) {
@@ -129,11 +132,14 @@ export function DataCenter({
   const [qualityIssues, setQualityIssues] = useState<DataQualityIssueRead[]>([]);
   const [bootstrap, setBootstrap] = useState<AshareBootstrapStatusRead | null>(null);
   const [providerCatalog, setProviderCatalog] = useState<DataProviderCatalogRead | null>(null);
+  const [sourceSelections, setSourceSelections] = useState<DataSourceSelectionRead[]>([]);
   const [selectedProviderCode, setSelectedProviderCode] = useState("tushare");
   const [providerConfigForm, setProviderConfigForm] = useState<ProviderConfigForm>({});
+  const [providerConfigErrors, setProviderConfigErrors] = useState<Record<string, string>>({});
   const [isSavingProvider, setIsSavingProvider] = useState(false);
   const [testingProviderCode, setTestingProviderCode] = useState<string | null>(null);
   const [savingSourceDimensionCode, setSavingSourceDimensionCode] = useState<string | null>(null);
+  const [savingSourceDatasetCode, setSavingSourceDatasetCode] = useState<string | null>(null);
   const [bootstrapForm, setBootstrapForm] = useState<BootstrapForm>(defaultBootstrapForm);
   const [isRunningBootstrap, setIsRunningBootstrap] = useState(false);
   const [manualSyncForm, setManualSyncForm] = useState<ManualSyncForm>(defaultManualSyncForm);
@@ -161,7 +167,11 @@ export function DataCenter({
         setQualityIssues(snapshot.qualityIssues);
         setBootstrap(snapshot.bootstrap);
         setProviderCatalog(snapshot.providerCatalog);
-        const nextProviderCode = "";
+        setSourceSelections(snapshot.sourceSelections);
+        const nextProviderCode =
+          snapshot.providerCatalog.providers.find((provider) => provider.auth_type === "none")?.code ??
+          snapshot.providerCatalog.providers[0]?.code ??
+          "";
         setSelectedProviderCode(nextProviderCode);
         setProviderConfigForm(
           buildProviderConfigForm(snapshot.providerCatalog, snapshot.providers, nextProviderCode),
@@ -203,6 +213,7 @@ export function DataCenter({
     const nextCode = code ?? "";
     setSelectedProviderCode(nextCode);
     setProviderConfigForm(buildProviderConfigForm(providerCatalog, providers, nextCode));
+    setProviderConfigErrors({});
   }
 
   async function handleSaveProviderConfig(event: FormEvent<HTMLFormElement>) {
@@ -216,10 +227,21 @@ export function DataCenter({
       return;
     }
 
+    const missingField = configurableProviderFields(catalogProvider).find(
+      (field) => field.required && !(providerConfigForm[field.key] ?? "").trim(),
+    );
+    if (missingField) {
+      setProviderConfigErrors({
+        [missingField.key]: `请填写 ${catalogProvider.name} ${missingField.label}。`,
+      });
+      notify({ message: "请先补全必填配置。", variant: "error" });
+      return;
+    }
+
     setIsSavingProvider(true);
     try {
       const config = Object.fromEntries(
-        catalogProvider.config_schema.map((field) => [
+        configurableProviderFields(catalogProvider).map((field) => [
           field.key,
           inputToConfigValue(providerConfigForm[field.key] ?? "", field.field_type),
         ]),
@@ -230,6 +252,7 @@ export function DataCenter({
         is_active: true,
         config,
       });
+      setProviderConfigErrors({});
       setProviders((current) => {
         const others = current.filter((item) => item.code !== provider.code);
         return [...others, provider].sort((left, right) => left.code.localeCompare(right.code));
@@ -253,6 +276,8 @@ export function DataCenter({
     setTestingProviderCode(code);
     try {
       const health = await testDataProviderConnection(accessToken, code);
+      const nextProviders = await fetchDataProviders(accessToken);
+      setProviders(nextProviders);
       notify({ message: formatConnectionTestNotification(code, health), variant: "success" });
     } catch (error: unknown) {
       notify({
@@ -291,6 +316,60 @@ export function DataCenter({
       });
     } finally {
       setSavingSourceDimensionCode(null);
+    }
+  }
+
+  async function handleChangeDatasetPrimarySource(datasetCode: string, providerCode: string) {
+    if (!accessToken || !providerCatalog) {
+      return;
+    }
+
+    const dataset = providerCatalog.datasets.find((item) => item.code === datasetCode);
+    if (!dataset) {
+      return;
+    }
+
+    const providerName =
+      providerCatalog.providers.find((provider) => provider.code === providerCode)?.name ?? providerCode;
+    const existingCodes = sourceSelections
+      .filter(
+        (selection) =>
+          selection.dataset === datasetCode &&
+          selection.market === dataset.market &&
+          selection.is_enabled,
+      )
+      .sort((left, right) => left.priority - right.priority)
+      .map((selection) => selection.provider_code);
+    const nextCodes = [providerCode, ...existingCodes.filter((code) => code !== providerCode)];
+
+    setSavingSourceDatasetCode(datasetCode);
+    try {
+      await saveDataSourceSelections(accessToken, {
+        items: nextCodes.map((code, index) => ({
+          dataset: datasetCode,
+          market: dataset.market,
+          provider_code: code,
+          priority: index + 1,
+          is_enabled: true,
+          purpose: index === 0 ? "primary" : "fallback",
+          config: {},
+          notes: null,
+        })),
+      });
+      const [nextSelections, nextOverview] = await Promise.all([
+        fetchDataSourceSelections(accessToken),
+        fetchDataOverview(accessToken),
+      ]);
+      setSourceSelections(nextSelections);
+      setOverview(nextOverview);
+      notify({ message: `${dataset.name}主数据源已切换为 ${providerName}。`, variant: "success" });
+    } catch (error: unknown) {
+      notify({
+        message: error instanceof Error ? error.message : "主数据源切换失败。",
+        variant: "error",
+      });
+    } finally {
+      setSavingSourceDatasetCode(null);
     }
   }
 
@@ -469,13 +548,27 @@ export function DataCenter({
             catalog={providerCatalog}
             providers={providers}
             providerConfigForm={providerConfigForm}
+            providerConfigErrors={providerConfigErrors}
             selectedProviderCode={selectedProviderCode}
+            sourceSelections={sourceSelections}
             isSavingProvider={isSavingProvider}
+            savingSourceDatasetCode={savingSourceDatasetCode}
             testingProviderCode={testingProviderCode}
             onProviderChange={handleProviderChange}
             onProviderConfigChange={(key, value) =>
-              setProviderConfigForm((current) => ({ ...current, [key]: value }))
+              {
+                setProviderConfigForm((current) => ({ ...current, [key]: value }));
+                setProviderConfigErrors((current) => {
+                  if (!current[key]) {
+                    return current;
+                  }
+                  const next = { ...current };
+                  delete next[key];
+                  return next;
+                });
+              }
             }
+            onPrimaryProviderChange={handleChangeDatasetPrimarySource}
             onSaveProvider={handleSaveProviderConfig}
             onTestProvider={handleTestProviderConnection}
           />

@@ -1,6 +1,6 @@
-from datetime import UTC, datetime
 from decimal import Decimal
 
+from app.core.time import now_china
 from app.orders.broker import BrokerAccountSnapshot, BrokerOrderRequest, BrokerOrderResult
 
 
@@ -40,13 +40,13 @@ class PaperBrokerAdapter:
                 "market": request.market,
                 "symbol": request.symbol,
             },
-            submitted_at=datetime.now(UTC),
+            submitted_at=now_china(),
         )
         self._submitted_orders[request.client_order_id] = result
         return result
 
     def get_account_snapshot(self, account_id: str) -> BrokerAccountSnapshot:
-        synced_at = datetime.now(UTC)
+        synced_at = now_china()
         return BrokerAccountSnapshot(
             account_id=account_id,
             cash_balance=self._cash_balance,

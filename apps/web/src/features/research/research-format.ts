@@ -1,4 +1,5 @@
 import type { StatusTone } from "@/components/ui/status-pill";
+import { currentChinaIsoMonth, formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
 import type { BacktestRunRead } from "@/types/backtest";
 import type { InstrumentDataFreshnessRead } from "@/types/market";
 
@@ -19,7 +20,7 @@ export function runStatusText(status: string) {
 }
 
 export function formatDateTime(value: string | null | undefined) {
-  return value ? value.replace("T", " ").slice(0, 16) : "-";
+  return value ? formatChinaDateTime(value) : "-";
 }
 
 export function formatPercent(value: string | number | undefined) {
@@ -71,9 +72,9 @@ export function freshnessText(dataFreshness: InstrumentDataFreshnessRead | null)
 }
 
 export function currentIsoMonth() {
-  return new Date().toISOString().slice(0, 7);
+  return currentChinaIsoMonth();
 }
 
 export function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
+  return todayChinaIsoDate();
 }

@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { fetchBrokerStatus } from "@/lib/api-client";
+import { formatChinaDateTime } from "@/lib/time";
 import type {
   BrokerConnectionRead,
   BrokerSafetySwitchRead,
@@ -45,7 +46,7 @@ function connectionTone(status: string): StatusTone {
 }
 
 function formatDateTime(value: string | null) {
-  return value ? new Date(value).toLocaleString("zh-CN") : "尚未同步";
+  return value ? formatChinaDateTime(value) : "尚未同步";
 }
 
 function environmentLabel(environment: string) {

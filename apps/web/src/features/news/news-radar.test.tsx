@@ -57,7 +57,7 @@ describe("新闻公告雷达", () => {
     expect(screen.getByText("CN / 600000.SS")).toBeTruthy();
     expect(screen.getByText("earnings")).toBeTruthy();
     expect(screen.getByText("重要性 4")).toBeTruthy();
-    expect(screen.getByText("2026-05-15 09:30")).toBeTruthy();
+    expect(screen.getByText("2026/5/15 17:30:00")).toBeTruthy();
   });
 
   it("用户可以按证券代码和事件类型筛选", async () => {

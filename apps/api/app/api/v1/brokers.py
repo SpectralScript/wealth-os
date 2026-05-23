@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -7,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.core.config import get_settings
+from app.core.time import now_china
 from app.db.session import get_db
 from app.models import BrokerConnection, BrokerSafetySwitch, Portfolio, User
 from app.schemas.broker import (
@@ -83,7 +83,7 @@ def post_broker_safety_switch(
             BrokerSafetySwitch.switch_code == payload.switch_code,
         )
     )
-    now = datetime.now(UTC)
+    now = now_china()
     if safety_switch is None:
         safety_switch = BrokerSafetySwitch(
             portfolio=portfolio,

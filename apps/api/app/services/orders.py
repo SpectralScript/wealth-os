@@ -1,10 +1,11 @@
-from datetime import UTC, date, datetime
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.time import now_china
 from app.models import Account, CashMovement, Order, OrderPlan, Position, Trade
 from app.orders.broker import BrokerAdapter, BrokerOrderRequest, SimulatedFillAdapter
 from app.orders.paper import PaperBrokerAdapter
@@ -157,7 +158,7 @@ def approve_order_plan(
 
     order_plan.status = transition_order_plan(order_plan.status, "approved")
     order_plan.warn_reason = warn_reason
-    order_plan.approved_at = datetime.now(UTC)
+    order_plan.approved_at = now_china()
     write_audit(
         db,
         action="orders.plan_approve",
@@ -183,7 +184,7 @@ def reject_order_plan(
     reason: str,
 ) -> OrderPlan:
     order_plan.status = transition_order_plan(order_plan.status, "rejected")
-    order_plan.rejected_at = datetime.now(UTC)
+    order_plan.rejected_at = now_china()
     write_audit(
         db,
         action="orders.plan_reject",
@@ -284,7 +285,7 @@ def submit_order_plan(
             raise OrderApprovalError("券商适配器未接受订单提交。")
 
     order_plan.status = transition_order_plan(order_plan.status, "submitted")
-    order_plan.submitted_at = datetime.now(UTC)
+    order_plan.submitted_at = now_china()
     order = Order(
         user_id=order_plan.user_id,
         portfolio_id=order_plan.portfolio_id,

@@ -1,10 +1,11 @@
 from collections import Counter
-from datetime import UTC, date, datetime
+from datetime import date
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.time import now_china
 from app.models import (
     Account,
     BrokerConnection,
@@ -456,7 +457,7 @@ def _build_timeline(
                 item_type="risk_check",
                 title=f"{check.check_type} {check.status}",
                 description=check.message,
-                occurred_at=check.checked_at or datetime.now(UTC),
+                occurred_at=check.checked_at or now_china(),
                 status=check.status,
                 subject_id=check.id,
             )

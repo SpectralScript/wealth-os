@@ -16,6 +16,7 @@ from app.schemas.settings import (
     SettingsOverviewRead,
     SettingsSummaryRead,
 )
+from app.schemas.system import SystemStatusResponse
 from app.services.auth import user_to_read
 
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -71,7 +72,7 @@ def session_to_read(session: LoginSession) -> SessionRead:
     )
 
 
-def count_system_issues(system_status) -> int:
+def count_system_issues(system_status: SystemStatusResponse) -> int:
     components = [
         system_status.database,
         system_status.backups,

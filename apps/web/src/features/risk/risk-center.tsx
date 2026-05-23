@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchRiskChecks } from "@/lib/api-client";
+import { formatChinaDateTime } from "@/lib/time";
 import type { RiskCheckResultRead } from "@/types/risk";
 
 type LoadState =
@@ -159,7 +160,7 @@ export function RiskCenter({ accessToken, showIntro = true }: RiskCenterProps) {
                   </div>
                   <p className="mt-3 text-sm text-muted-foreground">{check.message}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {check.subject_id ?? check.subject_type} · {new Date(check.checked_at).toLocaleString("zh-CN")}
+                    {check.subject_id ?? check.subject_type} · {formatChinaDateTime(check.checked_at)}
                   </p>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">

@@ -42,6 +42,7 @@ import {
   fetchSettingsOverview,
   fetchTradingOverview,
 } from "@/lib/api-client";
+import { currentChinaMonthRange, formatChinaDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { DataOverviewRead } from "@/types/datahub";
 import type { ReviewOverviewRead } from "@/types/review";
@@ -97,20 +98,7 @@ const workflowSteps = [
 ];
 
 function monthRange() {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  return {
-    start: formatDate(start),
-    end: formatDate(end),
-  };
-}
-
-function formatDate(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return currentChinaMonthRange();
 }
 
 function formatMoney(value: string | number | null | undefined) {
@@ -149,12 +137,7 @@ function formatDateTime(value: string | null | undefined) {
     return "暂无时间";
   }
 
-  return new Date(value).toLocaleString("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatChinaDateTime(value);
 }
 
 function dataStatusTone(status: string | null | undefined): StatusTone {

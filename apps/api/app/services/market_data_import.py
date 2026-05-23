@@ -1,9 +1,10 @@
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.time import now_china
 from app.models import (
     DailyBarRecord,
     DataProviderRecord,
@@ -32,7 +33,7 @@ async def import_daily_bars(
     end: date,
     source_path: str | None = None,
 ) -> MarketDataImportSummary:
-    started_at = datetime.now(UTC)
+    started_at = now_china()
     job = IngestionJob(
         provider=provider_record,
         job_type="daily_bars",
@@ -63,7 +64,7 @@ async def import_daily_bars(
         quality_error_count += 1
 
     job.status = "completed"
-    job.finished_at = datetime.now(UTC)
+    job.finished_at = now_china()
     job.message = f"导入完成：{len(bars)} 条日 K，质量错误 {quality_error_count} 条。"
     db.flush()
 

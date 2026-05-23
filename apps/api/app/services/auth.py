@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from app.core.security import (
     hash_refresh_token,
     verify_password,
 )
+from app.core.time import now_china
 from app.models.auth import AuditLog, LoginSession, Role, User
 from app.schemas.auth import RegisterRequest, TokenResponse, UserRead
 
@@ -124,7 +125,7 @@ def issue_token_pair(
     settings = get_settings()
     refresh_token = create_refresh_token()
     refresh_hash = hash_refresh_token(refresh_token)
-    expires_at = datetime.now(UTC) + timedelta(days=settings.refresh_token_expire_days)
+    expires_at = now_china() + timedelta(days=settings.refresh_token_expire_days)
 
     if session is None:
         session = LoginSession(
@@ -140,7 +141,7 @@ def issue_token_pair(
         session.refresh_token_hash = refresh_hash
         session.refresh_token_hint = refresh_token[-8:]
         session.expires_at = expires_at
-        session.last_used_at = datetime.now(UTC)
+        session.last_used_at = now_china()
 
     db.flush()
     access_token = create_access_token(user.id, user.email)
@@ -181,7 +182,7 @@ def revoke_refresh_session(db: Session, refresh_token: str, user_id: str) -> boo
     session = get_active_session_by_refresh_token(db, refresh_token)
     if session is None or session.user_id != user_id:
         return False
-    session.revoked_at = datetime.now(UTC)
+    session.revoked_at = now_china()
     write_audit(
         db,
         action="auth.logout",
@@ -197,7 +198,7 @@ def revoke_session_by_id(db: Session, session_id: str, user_id: str) -> bool:
     session = db.get(LoginSession, session_id)
     if session is None or session.user_id != user_id:
         return False
-    session.revoked_at = datetime.now(UTC)
+    session.revoked_at = now_china()
     write_audit(
         db,
         action="auth.session_revoke",

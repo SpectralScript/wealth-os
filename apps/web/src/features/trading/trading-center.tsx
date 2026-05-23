@@ -26,6 +26,7 @@ import {
   runOrderPlanRiskCheck,
   simulateFillOrder,
 } from "@/lib/api-client";
+import { todayChinaIsoDate } from "@/lib/time";
 import type { OrderPlanRead, OrderRead } from "@/types/order";
 import type { TradingOverviewFilters, TradingOverviewRead, TradingWorkspace } from "@/types/trading";
 
@@ -60,14 +61,6 @@ const defaultDraftForm: TradingDraftForm = {
   limitPrice: "",
 };
 
-function todayIsoDate() {
-  const value = new Date();
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, "0");
-  const day = String(value.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 export function TradingCenter({
   accessToken,
   showIntro = true,
@@ -77,7 +70,7 @@ export function TradingCenter({
   const [overview, setOverview] = useState<TradingOverviewRead | null>(null);
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<string | undefined>(undefined);
   const [selectedAccountId, setSelectedAccountId] = useState<string | undefined>(undefined);
-  const [tradeDate, setTradeDate] = useState(todayIsoDate());
+  const [tradeDate, setTradeDate] = useState(todayChinaIsoDate());
   const [draftForm, setDraftForm] = useState<TradingDraftForm>(defaultDraftForm);
   const [warnReasons, setWarnReasons] = useState<Record<string, string>>({});
   const [state, setState] = useState<LoadState>({ status: "idle" });

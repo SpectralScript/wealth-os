@@ -11,6 +11,7 @@ import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { fetchNewsArticles } from "@/lib/api-client";
+import { formatChinaDateTime } from "@/lib/time";
 import type { NewsArticleRead } from "@/types/news";
 
 type LoadState =
@@ -35,7 +36,7 @@ const DEFAULT_FILTERS: NewsFilters = {
 };
 
 function formatDateTime(value: string) {
-  return value.replace("T", " ").slice(0, 16);
+  return formatChinaDateTime(value);
 }
 
 function joinInstrumentLinks(article: NewsArticleRead) {

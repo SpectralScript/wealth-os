@@ -1,8 +1,9 @@
 import type { StatusTone } from "@/components/ui/status-pill";
+import { formatChinaDateTime } from "@/lib/time";
 import type { OrderSide } from "@/types/order";
 
 export function formatDateTime(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleString("zh-CN") : "尚无记录";
+  return formatChinaDateTime(value);
 }
 
 export function formatPercent(value: string | number | null | undefined) {

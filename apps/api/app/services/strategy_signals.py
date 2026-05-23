@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.time import CHINA_TZ, now_china
 from app.models import DailyBarRecord, Signal, Strategy, StrategyRun, StrategyVersion
 from app.strategies import MeanReversionStrategy, SimpleMomentumStrategy
 from app.strategies.base import (
@@ -121,7 +122,7 @@ def run_strategy_version(
 
     lookback = parse_int_parameter(strategy_version.parameters, "lookback", default=3)
     expires_days = parse_int_parameter(strategy_version.parameters, "expires_days", default=5)
-    started_at = datetime.now(UTC)
+    started_at = now_china()
     run = StrategyRun(
         strategy_version=strategy_version,
         run_type="manual",
@@ -155,7 +156,7 @@ def run_strategy_version(
                 signal_dates.append(candidate.signal_date)
 
         run.status = "completed"
-        run.finished_at = datetime.now(UTC)
+        run.finished_at = now_china()
         run.message = f"created_or_updated_signals={created_or_updated}"
         if signal_dates:
             run.start_date = min(signal_dates)
@@ -168,7 +169,7 @@ def run_strategy_version(
         )
     except Exception as exc:
         run.status = "failed"
-        run.finished_at = datetime.now(UTC)
+        run.finished_at = now_china()
         run.message = str(exc)
         db.flush()
         raise
@@ -201,7 +202,7 @@ def upsert_signal(
     expires_at = datetime.combine(
         candidate.signal_date + timedelta(days=expires_days),
         time(hour=15),
-        tzinfo=UTC,
+        tzinfo=CHINA_TZ,
     )
     signal = db.scalar(
         select(Signal).where(

@@ -9,15 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchSessions, revokeSession } from "@/lib/api-client";
+import { formatChinaDateTime } from "@/lib/time";
 import type { SessionRead } from "@/types/auth";
 
 import { useSession } from "./session-context";
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("zh-CN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatChinaDateTime(value);
 }
 
 function isActiveSession(session: SessionRead) {

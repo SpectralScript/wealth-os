@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { fetchSystemStatus } from "@/lib/api-client";
+import { formatChinaDateTime } from "@/lib/time";
 import type { SystemComponentStatus, SystemStatusResponse } from "@/types/system";
 
 type LoadState =
@@ -115,7 +116,7 @@ export function SystemStatus({ accessToken, showIntro = true }: SystemStatusProp
             <>
               <p className="font-medium text-foreground">{status.service}</p>
               <p className="mt-1">
-                最近检查 {new Date(status.checked_at).toLocaleString("zh-CN")}
+                最近检查 {formatChinaDateTime(status.checked_at)}
               </p>
             </>
           ) : null}

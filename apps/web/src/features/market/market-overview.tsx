@@ -24,6 +24,7 @@ import {
   fetchMarketSessions,
   fetchMarkets,
 } from "@/lib/api-client";
+import { currentChinaIsoMonth, todayChinaIsoDate } from "@/lib/time";
 import type {
   MarketCalendarRead,
   MarketRead,
@@ -48,27 +49,19 @@ type MarketOverviewProps = {
   showIntro?: boolean;
 };
 
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function currentIsoMonth() {
-  return new Date().toISOString().slice(0, 7);
-}
-
 export function MarketOverview({ accessToken, showIntro = true }: MarketOverviewProps) {
   const [markets, setMarkets] = useState<MarketRead[]>([]);
   const [details, setDetails] = useState<Record<string, MarketDetails>>({});
   const [calendarRows, setCalendarRows] = useState<MarketCalendarRead[]>([]);
   const [filteredRules, setFilteredRules] = useState<MarketRuleRead[]>([]);
   const [selectedMarketCode, setSelectedMarketCode] = useState("");
-  const [calendarMonth, setCalendarMonth] = useState(() => currentIsoMonth());
+  const [calendarMonth, setCalendarMonth] = useState(() => currentChinaIsoMonth());
   const [ruleCode, setRuleCode] = useState("");
   const [ruleExchange, setRuleExchange] = useState("");
-  const [ruleTradeDate, setRuleTradeDate] = useState(() => todayIsoDate());
+  const [ruleTradeDate, setRuleTradeDate] = useState(() => todayChinaIsoDate());
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [detailState, setDetailState] = useState<LoadState>({ status: "loading" });
-  const tradeDate = useMemo(() => todayIsoDate(), []);
+  const tradeDate = useMemo(() => todayChinaIsoDate(), []);
   const selectedMarket = markets.find((market) => market.code === selectedMarketCode) ?? null;
 
   useEffect(() => {

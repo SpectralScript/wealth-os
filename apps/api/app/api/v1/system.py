@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -7,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.core.config import Settings, get_settings
+from app.core.time import now_china
 from app.db.session import get_db
 from app.models import User
 from app.schemas.system import SystemComponentStatus, SystemStatusResponse
@@ -31,7 +31,7 @@ def build_system_status(settings: Settings, db: Session) -> SystemStatusResponse
         service=settings.app_name,
         version=settings.app_version,
         environment=settings.environment,
-        checked_at=datetime.now(UTC),
+        checked_at=now_china(),
         database=check_database(db),
         backups=SystemComponentStatus(
             status="unknown",

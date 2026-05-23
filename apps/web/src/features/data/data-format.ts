@@ -1,7 +1,10 @@
 import type { StatusTone } from "@/components/ui/status-pill";
+import { formatChinaDateTime } from "@/lib/time";
 import type {
   DataDimensionCategoryRead,
   DataOverviewDatasetRead,
+  DataProviderCatalogFieldRead,
+  DataProviderCatalogItemRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
   DataSourceSelectionRead,
@@ -26,6 +29,8 @@ export type BootstrapForm = {
 };
 
 export type ProviderConfigForm = Record<string, string>;
+
+const fixedRuntimeConfigKeys = new Set(["base_url", "markets", "python_package", "timeout_seconds"]);
 
 export const defaultManualSyncForm: ManualSyncForm = {
   dataset: "cn_a_daily_bars",
@@ -90,7 +95,7 @@ export function toneForSeverity(severity: string): StatusTone {
 }
 
 export function formatDateTime(value: string | null) {
-  return value ? new Date(value).toLocaleString("zh-CN") : "尚无记录";
+  return formatChinaDateTime(value);
 }
 
 export function datasetLabel(dataset: string) {
@@ -99,7 +104,7 @@ export function datasetLabel(dataset: string) {
 
 export function isExecuteNowSupported(dataset: string, providerCode: string) {
   return (
-    providerCode === "tushare" &&
+    ["akshare", "tushare"].includes(providerCode) &&
     [
       "cn_a_instruments",
       "cn_a_trade_calendar",
@@ -189,11 +194,17 @@ export function buildProviderConfigForm(
   }
 
   return Object.fromEntries(
-    catalogProvider.config_schema.map((field) => [
+    configurableProviderFields(catalogProvider).map((field) => [
       field.key,
       valueToInput(providerRecord?.config[field.key] ?? field.default),
     ]),
   );
+}
+
+export function configurableProviderFields(
+  provider: DataProviderCatalogItemRead,
+): DataProviderCatalogFieldRead[] {
+  return provider.config_schema.filter((field) => !fixedRuntimeConfigKeys.has(field.key));
 }
 
 export function selectedCodesForDataset(

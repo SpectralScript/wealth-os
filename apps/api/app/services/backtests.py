@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.backtesting.base import BacktestConfig, BacktestResult
 from app.backtesting.engine import run_backtest_engine
+from app.core.time import now_china
 from app.models import (
     BacktestEquityPoint,
     BacktestReport,
@@ -32,7 +33,7 @@ def run_backtest(
     slippage_model: dict[str, object],
 ) -> BacktestRun:
     strategy_version = get_strategy_version(db, strategy_code=strategy_code, version=version)
-    started_at = datetime.now(UTC)
+    started_at = now_china()
     run = BacktestRun(
         strategy_version=strategy_version,
         name=f"{strategy_code}@{version} {market} {start_date.isoformat()}~{end_date.isoformat()}",
@@ -70,14 +71,14 @@ def run_backtest(
         run.status = "completed"
         run.cash = result.final_cash
         run.holdings = result.final_holdings
-        run.finished_at = datetime.now(UTC)
+        run.finished_at = now_china()
         run.message = result.summary
         persist_result(db, run=run, result=result)
         db.flush()
         return run
     except Exception as exc:
         run.status = "failed"
-        run.finished_at = datetime.now(UTC)
+        run.finished_at = now_china()
         run.message = str(exc)
         db.flush()
         raise

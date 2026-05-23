@@ -35,7 +35,6 @@ export type DataProviderCatalogItemRead = {
   code: string;
   name: string;
   provider_type: string;
-  region: string;
   homepage: string | null;
   auth_type: string;
   description: string;

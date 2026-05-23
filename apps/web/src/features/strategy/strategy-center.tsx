@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { fetchSignals, fetchStrategies, fetchStrategyRuns } from "@/lib/api-client";
+import { formatChinaDateTime } from "@/lib/time";
 import type { SignalRead, StrategyRead, StrategyRunRead } from "@/types/strategy";
 
 type LoadState =
@@ -69,7 +70,7 @@ function formatPercent(value: string | number) {
 }
 
 function formatDateTime(value: string | null) {
-  return value ? value.replace("T", " ").slice(0, 16) : "-";
+  return value ? formatChinaDateTime(value) : "-";
 }
 
 function currentVersionLabel(strategy: StrategyRead) {

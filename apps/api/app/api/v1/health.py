@@ -1,8 +1,7 @@
-from datetime import UTC, datetime
-
 from fastapi import APIRouter
 
 from app.core.config import Settings, get_settings
+from app.core.time import now_china
 from app.schemas.health import ComponentHealth, HealthResponse, HealthStatus
 
 router = APIRouter(tags=["health"])
@@ -16,7 +15,7 @@ STATUS_TEXT = {
 
 def build_health_response(settings: Settings) -> HealthResponse:
     """构建稳定的健康检查响应，用于本地检查和后续监控。"""
-    now = datetime.now(UTC)
+    now = now_china()
     components = [
         ComponentHealth(
             name="api",
