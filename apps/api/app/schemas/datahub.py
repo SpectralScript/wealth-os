@@ -26,6 +26,8 @@ class DataProviderWithHealthRead(BaseModel):
     config: dict[str, object]
     configured_secret_keys: list[str] = Field(default_factory=list)
     is_active: bool
+    operational_status: str
+    next_action: str
     health: DataProviderHealthRead | None
 
     model_config = ConfigDict(from_attributes=True)

@@ -65,8 +65,10 @@ class TushareProvider:
                 checked_at=utc_now(),
                 details={
                     "provider_type": self.provider_type,
+                    "failure_kind": "missing_credentials",
                     "probe_api": probe_api,
                     "probe_symbol": probe_symbol,
+                    "suggested_action": "请在数据源管理中保存 TuShare Pro Token 后重新测试连接。",
                 },
             )
         try:
@@ -87,8 +89,10 @@ class TushareProvider:
                 checked_at=utc_now(),
                 details={
                     "provider_type": self.provider_type,
+                    "failure_kind": "provider_probe_failed",
                     "probe_api": probe_api,
                     "probe_symbol": probe_symbol,
+                    "suggested_action": "请检查 TuShare Token、网络和上游服务状态后重新测试连接。",
                 },
             )
         items = payload.get("items")
@@ -103,6 +107,7 @@ class TushareProvider:
                 "probe_api": probe_api,
                 "probe_symbol": probe_symbol,
                 "sample_count": sample_count,
+                "suggested_action": "可作为数据项主源或备用源。",
             },
         )
 

@@ -2199,6 +2199,7 @@ def build_provider_read(
     health: DataProviderHealth | None,
 ) -> DataProviderWithHealthRead:
     config = provider.config or {}
+    operational_status, next_action = provider_operational_state(provider, health)
     return DataProviderWithHealthRead(
         id=provider.id,
         code=provider.code,
@@ -2207,8 +2208,38 @@ def build_provider_read(
         config=safe_provider_config(provider.code, config),
         configured_secret_keys=configured_secret_keys(provider.code, config),
         is_active=provider.is_active,
+        operational_status=operational_status,
+        next_action=next_action,
         health=DataProviderHealthRead.model_validate(health) if health else None,
     )
+
+
+def provider_operational_state(
+    provider: DataProviderRecord,
+    health: DataProviderHealth | None,
+) -> tuple[str, str]:
+    if not provider.is_active:
+        return "inactive", "该数据源已停用，请保存配置重新启用后再测试连接。"
+    if health is None:
+        return "untested", "配置已保存，请执行测试连接。"
+
+    status_value = health.status.upper()
+    suggested_action = health_suggested_action(health)
+    if status_value in {"FAILED", "ERROR", "DOWN"}:
+        return "failed", suggested_action or "查看失败原因，修正配置后重新测试。"
+    if status_value in {"STALE", "DEGRADED", "WARNING"}:
+        return "degraded", suggested_action or "数据源需要关注，建议重新测试或切换备用源。"
+    if status_value in {"OK", "HEALTHY", "READY"}:
+        return "ready", suggested_action or "可作为数据项主源或备用源。"
+    return "unknown", suggested_action or "请查看探活证据后决定下一步处置。"
+
+
+def health_suggested_action(health: DataProviderHealth) -> str | None:
+    details = health.details if isinstance(health.details, dict) else {}
+    action = details.get("suggested_action")
+    if isinstance(action, str) and action.strip():
+        return action.strip()
+    return None
 
 
 @router.get(

@@ -171,8 +171,36 @@ def test_list_data_providers_includes_latest_health() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert [provider["code"] for provider in payload] == ["tushare"]
+    assert payload[0]["operational_status"] == "ready"
+    assert payload[0]["next_action"] == "可作为数据项主源或备用源。"
     assert payload[0]["health"]["status"] == "OK"
     assert payload[0]["health"]["details"]["quota_remaining"] == 1000
+
+
+def test_provider_operational_state_prefers_health_suggested_action() -> None:
+    from app.api.v1.data import provider_operational_state
+
+    provider = DataProviderRecord(
+        code="tushare",
+        name="TuShare Pro",
+        provider_type="market_data",
+        config={},
+        is_active=True,
+    )
+    health = DataProviderHealth(
+        provider_code="tushare",
+        status="DEGRADED",
+        checked_at=datetime(2026, 5, 17, 9, 0, tzinfo=UTC),
+        details={
+            "failure_kind": "missing_credentials",
+            "suggested_action": "请在数据源管理中保存 TuShare Pro Token 后重新测试连接。",
+        },
+    )
+
+    assert provider_operational_state(provider, health) == (
+        "degraded",
+        "请在数据源管理中保存 TuShare Pro Token 后重新测试连接。",
+    )
 
 
 def test_provider_catalog_only_includes_tushare_and_akshare() -> None:

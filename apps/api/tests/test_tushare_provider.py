@@ -74,6 +74,8 @@ def test_tushare_provider_reports_missing_token_as_degraded_health() -> None:
     assert health.status == "DEGRADED"
     assert "token" in health.message.lower()
     assert health.details["provider_type"] == "primary"
+    assert health.details["failure_kind"] == "missing_credentials"
+    assert health.details["suggested_action"] == "请在数据源管理中保存 TuShare Pro Token 后重新测试连接。"
 
 
 def test_tushare_provider_health_check_sends_daily_probe_request() -> None:
@@ -97,6 +99,23 @@ def test_tushare_provider_health_check_sends_daily_probe_request() -> None:
     assert client.queries[0][0] == "daily"
     assert client.queries[0][1]["ts_code"] == "000001.SZ"
     assert client.queries[0][1]["start_date"] == "20200102"
+    assert health.details["suggested_action"] == "可作为数据项主源或备用源。"
+
+
+def test_tushare_provider_health_check_reports_probe_failure_action() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    class FailingProClient:
+        def query(self, api_name: str, **params: object) -> dict[str, object]:
+            raise RuntimeError("network down")
+
+    health = asyncio.run(
+        TushareProvider(token="test-token", pro_client=FailingProClient()).health_check()
+    )
+
+    assert health.status == "FAILED"
+    assert health.details["failure_kind"] == "provider_probe_failed"
+    assert health.details["suggested_action"] == "请检查 TuShare Token、网络和上游服务状态后重新测试连接。"
 
 
 def test_tushare_provider_supports_cn_a_daily_bar_contract() -> None:

@@ -53,6 +53,13 @@ export const datasetOptions = [
   { value: "cn_a_daily_bars", label: "A 股日 K 数据" },
   { value: "cn_a_adj_factors", label: "A 股复权因子" },
   { value: "cn_a_finance_basic", label: "A 股基础财务" },
+  { value: "cn_fund_nav", label: "国内基金净值" },
+  { value: "cn_bond_rates", label: "国内利率与债券" },
+  { value: "hk_daily_bars", label: "港股日 K 数据" },
+  { value: "us_daily_bars", label: "美股日 K 数据" },
+  { value: "global_fx_rates", label: "外汇行情" },
+  { value: "global_macro", label: "国际宏观" },
+  { value: "announcements", label: "公告与披露" },
 ] as const;
 
 export function toneForHealth(status: string | null | undefined): StatusTone {

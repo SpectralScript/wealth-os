@@ -64,6 +64,8 @@ const healthyProvider = {
   config: { markets: ["CN_A"] },
   configured_secret_keys: ["api_token"],
   is_active: true,
+  operational_status: "ready",
+  next_action: "可作为数据项主源或备用源。",
   health: {
     id: "health-1",
     provider_code: "tushare",
@@ -74,7 +76,10 @@ const healthyProvider = {
     last_failure_at: null,
     failure_reason: null,
     latency_ms: 100,
-    details: { quota_remaining: 1000 },
+    details: {
+      quota_remaining: 1000,
+      suggested_action: "可作为数据项主源或备用源。",
+    },
   },
 };
 
@@ -85,6 +90,8 @@ const staleProvider = {
   name: "AKShare",
   provider_type: "public",
   configured_secret_keys: [],
+  operational_status: "degraded",
+  next_action: "数据源需要关注，建议重新测试或切换备用源。",
   health: {
     ...healthyProvider.health,
     id: "health-2",
@@ -115,6 +122,7 @@ const healthyAkshareProvider = {
       probe_api: "stock_zh_a_hist",
       probe_symbol: "000001",
       sample_count: 1,
+      suggested_action: "适合作为公开补充源、校验源和轻量研究源。",
     },
   },
 };
@@ -1230,6 +1238,9 @@ describe("数据", () => {
     expect(screen.queryByRole("heading", { name: "数据源工作台" })).toBeNull();
     expect(screen.queryByText("在一个工作台内完成数据源状态查看、连接测试和配置维护；数据项使用哪个来源仍在数据项管理页选择。")).toBeNull();
     expect(screen.getByRole("heading", { name: "运行摘要" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据源目录" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "影响与处置" })).toBeTruthy();
     expect(screen.getByText("治理状态")).toBeTruthy();
     expect(screen.getByText("可用数据源")).toBeTruthy();
     expect(screen.getByText("需处理项")).toBeTruthy();
@@ -1257,7 +1268,7 @@ describe("数据", () => {
     fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
     expect(screen.getByRole("heading", { name: "TuShare Pro 数据源档案" })).toBeTruthy();
     expect(screen.queryByText("适合作为主数据源，优先用于稳定同步和覆盖优先的数据项。需要维护 Token 配置。")).toBeNull();
-    expect(screen.getByText("可作为数据项主源或备用源。")).toBeTruthy();
+    expect(screen.getAllByText("可作为数据项主源或备用源。").length).toBeGreaterThan(0);
     expect(screen.getByLabelText("TuShare Pro Token")).toBeTruthy();
     expect(screen.queryByLabelText("TuShare Pro Python SDK 包名")).toBeNull();
     expect(screen.queryByLabelText("TuShare Pro 请求超时秒数")).toBeNull();
@@ -1335,6 +1346,7 @@ describe("数据", () => {
     expect(screen.getByText("最近成功")).toBeTruthy();
     expect(screen.getByText("延迟")).toBeTruthy();
     expect(screen.getByText("状态说明")).toBeTruthy();
+    expect(screen.getByText("处置建议")).toBeTruthy();
     expect(screen.queryByText("字段")).toBeNull();
     expect(screen.queryByText("当前值")).toBeNull();
     expect(screen.getByText("最近失败")).toBeTruthy();
@@ -1463,6 +1475,78 @@ describe("数据", () => {
         },
       });
     });
+    await waitFor(() => {
+      expect((screen.getByLabelText("TuShare Pro Token") as HTMLInputElement).value).toBe("");
+    });
+    expect(screen.getByPlaceholderText("留空沿用已保存 Token")).toBeTruthy();
+  });
+
+  it("保存配置后展示服务端探活状态和处置建议", async () => {
+    apiMocks.saveDataProviderConfig.mockResolvedValueOnce({
+      ...healthyProvider,
+      operational_status: "degraded",
+      next_action: "请检查 TuShare Token、网络和上游服务状态后重新测试连接。",
+      health: {
+        ...healthyProvider.health,
+        status: "DEGRADED",
+        message: "TuShare 探活请求失败：network down",
+        failure_reason: "TuShare 探活请求失败：network down",
+        details: {
+          failure_kind: "provider_probe_failed",
+          suggested_action: "请检查 TuShare Token、网络和上游服务状态后重新测试连接。",
+        },
+      },
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /管理 TuShare Pro/ })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
+    fireEvent.change(screen.getByLabelText("TuShare Pro Token"), {
+      target: { value: "dynamic-token" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存配置" }));
+
+    await waitFor(() => {
+      expect(sonnerMock.toast.info).toHaveBeenCalledWith(
+        "TuShare Pro 配置已保存，探活状态：降级。请检查 TuShare Token、网络和上游服务状态后重新测试连接。",
+        { duration: 5000 },
+      );
+    });
+  });
+
+  it("探活证据将失败类型翻译为可读处置线索", async () => {
+    apiMocks.fetchDataProviders.mockResolvedValue([
+      {
+        ...healthyProvider,
+        operational_status: "degraded",
+        next_action: "请在数据源管理中保存 TuShare Pro Token 后重新测试连接。",
+        health: {
+          ...healthyProvider.health,
+          status: "DEGRADED",
+          message: "TuShare Token 未配置。",
+          failure_reason: "TuShare Token 未配置。",
+          details: {
+            failure_kind: "missing_credentials",
+            suggested_action: "请在数据源管理中保存 TuShare Pro Token 后重新测试连接。",
+          },
+        },
+      },
+    ]);
+
+    renderWithNotifications(
+      <DataCenter accessToken="access-token" initialProviderCode="tushare" workspace="sources" />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "探活证据" })).toBeTruthy();
+    });
+
+    expect(screen.getByText("失败类型")).toBeTruthy();
+    expect(screen.getByText("凭证缺失")).toBeTruthy();
   });
 
   it("数据源管理页面只展示依赖数据项并跳转到数据项管理调整主源", async () => {
@@ -2141,9 +2225,56 @@ describe("数据", () => {
       });
       expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
     });
-    expect(sonnerMock.toast.success).toHaveBeenCalledWith("失败任务已重新提交。", {
-      duration: 5000,
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "失败任务重试完成：读取 2 条，新增 1 条，更新 1 条。",
+      { duration: 5000 },
+    );
+  });
+
+  it("重试排队任务时提示等待 worker 执行", async () => {
+    const plannedFailedJob = {
+      ...failedJob,
+      dataset: "cn_fund_nav",
+      job_code: "manual_failed_cn_fund_nav_sync",
+      status: "failed",
+    };
+    apiMocks.fetchDataJobs.mockResolvedValue([plannedFailedJob]);
+    apiMocks.runDataJob.mockResolvedValueOnce({
+      ...plannedFailedJob,
+      id: "job-queued-retry",
+      status: "queued",
+      records_fetched: 0,
+      records_inserted: 0,
+      records_updated: 0,
     });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /管理 TuShare Pro/ })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
+
+    expect(screen.getByRole("button", { name: "重试 国内基金净值" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "重试 国内基金净值" }));
+
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
+        job_code: "retry_manual_failed_cn_fund_nav_sync",
+        provider_code: "tushare",
+        dataset: "cn_fund_nav",
+        market: "CN_A",
+        symbols: ["600000.SH"],
+        job_type: "manual_sync",
+        execute_now: false,
+        params: { trade_date: "2026-05-16" },
+      });
+    });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "失败任务已重新提交：等待 worker 执行。",
+      { duration: 5000 },
+    );
   });
 
   it("数据源详情聚合 SLA 过期数据项和失败原因", async () => {
@@ -2187,8 +2318,12 @@ describe("数据", () => {
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     expect(screen.getByText("最近成功同步已超过 36 小时 SLA。")).toBeTruthy();
     expect(screen.getByText("SLA：36 小时")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "处理 A 股日 K 数据" }).getAttribute("href")).toBe(
+      "/data/items/price_volume",
+    );
     expect(screen.getByRole("heading", { name: "失败原因聚合" })).toBeTruthy();
     expect(screen.getAllByText("上游接口返回空结果。").length).toBeGreaterThan(0);
+    expect(screen.getByText("影响数据项：A 股日 K 数据")).toBeTruthy();
     expect(screen.getByText("1 次")).toBeTruthy();
   });
 

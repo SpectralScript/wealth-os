@@ -86,9 +86,11 @@ class AKShareProvider:
                 checked_at=utc_now(),
                 details={
                     "provider_type": self.provider_type,
+                    "failure_kind": "provider_probe_failed",
                     "overwrite_policy": "requires_explicit_fallback",
                     "probe_api": "stock_zh_a_hist",
                     "probe_symbol": probe_symbol,
+                    "suggested_action": "请稍后重试，或改用 TuShare Pro 主源完成同步。",
                 },
             )
         if sample_count == 0:
@@ -103,6 +105,7 @@ class AKShareProvider:
                     "probe_api": "stock_zh_a_hist",
                     "probe_symbol": probe_symbol,
                     "sample_count": 0,
+                    "suggested_action": "请稍后重试，或改用 TuShare Pro 主源完成同步。",
                 },
             )
         return ProviderHealth(
@@ -116,6 +119,7 @@ class AKShareProvider:
                 "probe_api": "stock_zh_a_hist",
                 "probe_symbol": probe_symbol,
                 "sample_count": sample_count,
+                "suggested_action": "适合作为公开补充源、校验源和轻量研究源。",
             },
         )
 

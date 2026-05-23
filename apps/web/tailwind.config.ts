@@ -2,12 +2,15 @@ import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
 const config = {
-  content: [
-    "./src/app/**/*.{ts,tsx}",
-    "./src/components/**/*.{ts,tsx}",
-    "./src/features/**/*.{ts,tsx}",
-    "./src/lib/**/*.{ts,tsx}",
-  ],
+  content: {
+    relative: true,
+    files: [
+      "./src/app/**/*.{ts,tsx}",
+      "./src/components/**/*.{ts,tsx}",
+      "./src/features/**/*.{ts,tsx}",
+      "./src/lib/**/*.{ts,tsx}",
+    ],
+  },
   theme: {
     extend: {
       colors: {

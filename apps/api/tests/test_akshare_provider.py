@@ -77,6 +77,29 @@ def test_akshare_provider_marks_health_as_supplemental() -> None:
     assert health.details["overwrite_policy"] == "requires_explicit_fallback"
     assert health.details["sample_count"] == 1
     assert health.details["probe_api"] == "stock_zh_a_hist"
+    assert health.details["suggested_action"] == "适合作为公开补充源、校验源和轻量研究源。"
+
+
+def test_akshare_provider_health_check_reports_probe_failure_action() -> None:
+    from app.datahub.providers.akshare_provider import AKShareProvider
+
+    class FailingAKShareClient:
+        def stock_zh_a_hist(
+            self,
+            *,
+            symbol: str,
+            period: str,
+            start_date: str,
+            end_date: str,
+            adjust: str,
+        ) -> FakeDataFrame:
+            raise RuntimeError("network down")
+
+    health = asyncio.run(AKShareProvider(client=FailingAKShareClient()).health_check())
+
+    assert health.status == "FAILED"
+    assert health.details["failure_kind"] == "provider_probe_failed"
+    assert health.details["suggested_action"] == "请稍后重试，或改用 TuShare Pro 主源完成同步。"
 
 
 def test_akshare_provider_accepts_dataframe_like_payloads() -> None:

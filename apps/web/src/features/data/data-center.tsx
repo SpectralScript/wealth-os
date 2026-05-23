@@ -98,6 +98,27 @@ function formatConnectionTestNotification(code: string, health: DataProviderHeal
   return `${code} 连接测试完成：${jobStatusText(health.status.toLowerCase())}。${details}`;
 }
 
+function formatProviderConfigSaveNotification(provider: DataProviderWithHealthRead) {
+  if (!provider.health) {
+    return `${provider.name} 配置已保存，请测试连接。`;
+  }
+  const action =
+    provider.next_action ||
+    provider.health.failure_reason ||
+    provider.health.message ||
+    "请查看探活证据后决定下一步处置。";
+  return `${provider.name} 配置已保存，探活状态：${jobStatusText(provider.health.status.toLowerCase())}。${toSentence(action)}`;
+}
+
+function providerConfigSaveNotificationVariant(provider: DataProviderWithHealthRead) {
+  const status = provider.health?.status.toUpperCase();
+  return status && ["OK", "HEALTHY", "READY"].includes(status) ? "success" : "info";
+}
+
+function toSentence(value: string) {
+  return `${value.trim().replace(/[。.]$/, "")}。`;
+}
+
 function buildManualSyncPayload(form: ManualSyncForm): DataJobRunRequest {
   const params: Record<string, unknown> = {};
   if (datasetRequiresDateRange(form.dataset) && form.start) {
@@ -117,6 +138,12 @@ function buildManualSyncPayload(form: ManualSyncForm): DataJobRunRequest {
     execute_now: form.executionMode === "execute_now",
     params,
   };
+}
+
+function formatDataJobRunNotification(job: DataJobRead, queuedMessage: string, completedPrefix: string) {
+  return job.status === "queued"
+    ? queuedMessage
+    : `${completedPrefix}：读取 ${job.records_fetched} 条，新增 ${job.records_inserted} 条，更新 ${job.records_updated} 条。`;
 }
 
 function buildManualSyncFormForDataset(
@@ -305,7 +332,11 @@ export function DataCenter({
         const others = current.filter((item) => item.code !== provider.code);
         return [...others, provider].sort((left, right) => left.code.localeCompare(right.code));
       });
-      notify({ message: `${provider.name} 连接配置已保存。`, variant: "success" });
+      setProviderConfigForm(buildProviderConfigForm(providerCatalog, [provider], provider.code));
+      notify({
+        message: formatProviderConfigSaveNotification(provider),
+        variant: providerConfigSaveNotificationVariant(provider),
+      });
     } catch (error: unknown) {
       notify({
         message: error instanceof Error ? error.message : "连接配置保存失败。",
@@ -459,10 +490,13 @@ export function DataCenter({
       setQualityIssues(nextQualityIssues);
       setManualSyncForms((current) => buildManualSyncForms(nextOverview, providerCatalog, current));
       notify({
-        message:
-          !payload.execute_now || job.status === "queued"
-            ? "同步任务已排队：等待 worker 执行。"
-            : `同步任务完成：读取 ${job.records_fetched} 条，新增 ${job.records_inserted} 条，更新 ${job.records_updated} 条。`,
+        message: !payload.execute_now
+          ? "同步任务已排队：等待 worker 执行。"
+          : formatDataJobRunNotification(
+              job,
+              "同步任务已排队：等待 worker 执行。",
+              "同步任务完成",
+            ),
         variant: "success",
       });
     } catch (error: unknown) {
@@ -492,7 +526,7 @@ export function DataCenter({
         execute_now: isExecuteNowSupported(job.dataset, job.provider_code),
         params: job.params,
       };
-      await runDataJob(accessToken, payload);
+      const retriedJob = await runDataJob(accessToken, payload);
       const [nextOverview, nextJobs, nextQualityIssues] = await Promise.all([
         fetchDataOverview(accessToken),
         fetchDataJobs(accessToken, { limit: 20 }),
@@ -502,7 +536,14 @@ export function DataCenter({
       setJobs(nextJobs);
       setQualityIssues(nextQualityIssues);
       setManualSyncForms((current) => buildManualSyncForms(nextOverview, providerCatalog, current));
-      notify({ message: "失败任务已重新提交。", variant: "success" });
+      notify({
+        message: formatDataJobRunNotification(
+          retriedJob,
+          "失败任务已重新提交：等待 worker 执行。",
+          "失败任务重试完成",
+        ),
+        variant: "success",
+      });
     } catch (error: unknown) {
       notify({
         message: error instanceof Error ? error.message : "失败任务重试失败。",

@@ -19,6 +19,8 @@ export type DataProviderWithHealthRead = {
   config: Record<string, unknown>;
   configured_secret_keys: string[];
   is_active: boolean;
+  operational_status: string;
+  next_action: string;
   health: DataProviderHealthRead | null;
 };
 
