@@ -195,7 +195,7 @@ export function buildProviderConfigForm(
   return Object.fromEntries(
     configurableProviderFields(catalogProvider).map((field) => [
       field.key,
-      valueToInput(providerRecord?.config[field.key] ?? field.default),
+      field.secret ? "" : valueToInput(providerRecord?.config[field.key] ?? field.default),
     ]),
   );
 }

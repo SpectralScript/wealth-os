@@ -2,281 +2,135 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 将“数据源管理”从状态展示升级为可完成配置、探活、数据项目来源路由和问题处置判断的可用工作台。
+**Goal:** 让“数据源管理”从展示型工作台升级为可真实维护连接配置、可安全保存 Token、可执行探活并能指导处置的数据源治理模块。
 
-**Architecture:** 继续复用现有 DataHub API，不新增后端契约；前端在 `DataCenter` 消费 `fetchDataSourceSelections` 返回值，并把来源策略、保存状态和配置校验下沉到 `DataSourcePanel`。页面仍使用 shadcn-ui 基础组件，保留当前工作区已有改动并做增量增强。
+**Architecture:** 后端继续以 DataHub catalog + provider registry 为中心，补齐配置脱敏、secret 保留、探活证据和非法 provider 防护；前端继续组合 `components/ui` 与 shadcn-ui，围绕“保存配置、测试连接、证据查看、依赖数据项”形成闭环。第一轮先修通 AKShare / TuShare Pro 的真实可用链路，后续再扩展任务重试、批量检查和数据源 SLA。
 
-**Tech Stack:** Next.js、React、TypeScript、Testing Library、Vitest、shadcn-ui、Tailwind semantic tokens、现有 DataHub REST API。
+**Tech Stack:** FastAPI、SQLAlchemy、Pydantic、pytest、Next.js、React、Vitest、Testing Library、shadcn-ui。
 
 ---
 
-### Task 1: 让来源策略进入数据源管理页
+## 完整优化方案
+
+### 后端优化
+
+- 配置安全：`DataProviderWithHealthRead.config` 不返回 secret 原文，新增 `configured_secret_keys` 表示后端已保存哪些 secret 字段。
+- 配置可维护：保存 TuShare Pro 时，如果 `api_token` 留空且数据库已有 Token，则保留旧 Token；如果首次配置没有 Token，则返回降级健康状态并明确提示。
+- Provider 边界：`PUT /api/v1/data/providers/{code}/config` 和健康检查只允许 catalog 中的 `tushare`、`akshare`，避免创建前端不可见的历史/任意数据源。
+- 探活证据：TuShare 与 AKShare 的健康检查详情统一写入 `probe_api`、`probe_symbol`、`provider_type`、`sample_count` 等可展示字段。
+- 响应复用：抽出 provider response builder，保证列表、保存、探活后的刷新逻辑口径一致。
+
+### 前端优化
+
+- Token 交互：密码框不回填真实 Token；已有 Token 时展示“已保存 Token，留空表示沿用”，保存时允许空值沿用。
+- 探活证据：在“探活证据”中展示最近失败、探活 API、探活标的、样本数量，让用户能判断测试是否真实执行。
+- 操作闭环：保存成功后刷新 provider 记录；测试连接后刷新状态，并在 toast 中展示健康状态、说明和延迟。
+- 易用性：AKShare 继续默认可直接测试并自动注册；TuShare Pro 明确“首次需填写 Token，后续留空沿用”。
+- UI 合规：页面层继续使用 `Button`、`Field`、`Input`、`Badge`、`Alert`、`EmptyState`、`Separator`，避免业务页原生控件。
+
+### 测试与验收
+
+- API：新增/更新 `apps/api/tests/test_datahub_api.py`，覆盖 secret 脱敏、已保存 Token 留空沿用、未知 provider 拒绝、TuShare 探活证据。
+- Web：新增/更新 `apps/web/src/features/data/data-center.test.tsx`，覆盖已有 Token 不回填、留空保存、首次未填 Token 阻断、探活证据展示。
+- 验证命令：
+  - `uv run pytest tests/test_datahub_api.py::test_configure_provider_filters_config_fields -q`
+  - `uv run pytest tests/test_datahub_api.py::test_configure_provider_preserves_existing_secret_without_exposing_it -q`
+  - `npm run test --workspace web -- src/features/data/data-center.test.tsx`
+  - `npm run lint --workspace web`
+  - `npm run typecheck --workspace web`
+
+---
+
+## Task 1: 后端配置安全与可维护性
 
 **Files:**
+- Modify: `apps/api/app/schemas/datahub.py`
+- Modify: `apps/api/app/api/v1/data.py`
+- Modify: `apps/api/app/datahub/providers/tushare_provider.py`
+- Test: `apps/api/tests/test_datahub_api.py`
+
+- [ ] **Step 1: Write failing API tests**
+
+```python
+def test_configure_provider_preserves_existing_secret_without_exposing_it(monkeypatch) -> None:
+    ...
+    assert payload["configured_secret_keys"] == ["api_token"]
+    assert "api_token" not in payload["config"]
+    assert provider.config["api_token"] == "persisted-token"
+```
+
+- [ ] **Step 2: Run targeted API tests and verify failure**
+
+Run: `uv run pytest tests/test_datahub_api.py::test_configure_provider_preserves_existing_secret_without_exposing_it -q`
+
+Expected: FAIL because `configured_secret_keys` is not present yet.
+
+- [ ] **Step 3: Implement backend response builder and secret sanitization**
+
+Use helpers equivalent to:
+
+```python
+def provider_secret_keys(code: str) -> set[str]:
+    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
+    if catalog_item is None:
+        return set()
+    return {field.key for field in catalog_item.config_schema if field.secret}
+```
+
+- [ ] **Step 4: Add provider code validation**
+
+Return `404` with `未找到数据源。` when `{code}` is not in `PROVIDER_CATALOG_BY_CODE`.
+
+- [ ] **Step 5: Run API tests**
+
+Run: `uv run pytest tests/test_datahub_api.py -q`
+
+Expected: PASS.
+
+## Task 2: 前端 Token 交互和探活证据
+
+**Files:**
+- Modify: `apps/web/src/types/datahub.ts`
+- Modify: `apps/web/src/features/data/data-format.ts`
 - Modify: `apps/web/src/features/data/data-center.tsx`
 - Modify: `apps/web/src/features/data/data-source-panel.tsx`
-- Modify: `apps/web/src/features/data/data-center.test.tsx`
+- Test: `apps/web/src/features/data/data-center.test.tsx`
 
-- [ ] **Step 1: Write the failing test**
-
-在“数据源管理页面以工作台方式展示摘要、列表和当前数据源详情”用例中增加断言：
+- [ ] **Step 1: Write failing web tests**
 
 ```tsx
-expect(screen.getByRole("heading", { name: "数据项目来源策略" })).toBeTruthy();
-expect(screen.getByText("A 股日 K 数据")).toBeTruthy();
-expect(screen.getByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeTruthy();
-expect(screen.getByText("当前主源：TuShare Pro")).toBeTruthy();
-expect(screen.getByText("备用源：AKShare")).toBeTruthy();
+expect(screen.getByLabelText("TuShare Pro Token")).toHaveValue("");
+expect(screen.getByText("已保存 Token，留空表示沿用。")).toBeTruthy();
 ```
 
-- [ ] **Step 2: Verify RED**
-
-Run: `npm run test --workspace web -- src/features/data/data-center.test.tsx -t "数据源管理页面以工作台方式展示摘要、列表和当前数据源详情"`
-
-Expected: FAIL，当前 `DataSourcePanel` 没有来源策略区，且 `fetchDataSourceSelections` 返回值未进入页面状态。
-
-- [ ] **Step 3: Add source selection state**
-
-在 `DataCenter` 中新增：
-
-```ts
-const [sourceSelections, setSourceSelections] = useState<DataSourceSelectionRead[]>([]);
-```
-
-修改快照返回：
-
-```ts
-const [overview, providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections] =
-  await Promise.all([...]);
-return { overview, providers, jobs, qualityIssues, bootstrap, providerCatalog, sourceSelections };
-```
-
-加载成功后：
-
-```ts
-setSourceSelections(snapshot.sourceSelections);
-```
-
-- [ ] **Step 4: Render source strategy**
-
-给 `DataSourcePanel` 增加 `sourceSelections` prop。右侧档案面板在“支持的数据项目”后渲染 `SourceStrategyPanel`：
-
-```tsx
-<SourceStrategyPanel
-  catalog={catalog}
-  provider={provider}
-  providers={providers}
-  savingDatasetCode={savingSourceDatasetCode}
-  selections={sourceSelections}
-  onPrimaryProviderChange={onPrimaryProviderChange}
-/>
-```
-
-该面板只展示当前数据源支持且目录里推荐了可选 provider 的数据项目，使用 `Select` 修改主数据源。
-
-- [ ] **Step 5: Verify GREEN**
-
-Run: `npm run test --workspace web -- src/features/data/data-center.test.tsx -t "数据源管理页面以工作台方式展示摘要、列表和当前数据源详情"`
-
-Expected: PASS。
-
-### Task 2: 让来源策略保存真实生效
-
-**Files:**
-- Modify: `apps/web/src/features/data/data-center.tsx`
-- Modify: `apps/web/src/features/data/data-source-panel.tsx`
-- Modify: `apps/web/src/features/data/data-center.test.tsx`
-
-- [ ] **Step 1: Write the failing test**
-
-新增用例“可以在数据源管理页面切换数据项目主数据源”：
-
-```tsx
-renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
-await waitFor(() => {
-  expect(screen.getByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeTruthy();
-});
-openSelect("A 股日 K 数据主数据源");
-fireEvent.click(await screen.findByRole("option", { name: "AKShare" }));
-await waitFor(() => {
-  expect(apiMocks.saveDataSourceSelections).toHaveBeenCalledWith("access-token", {
-    items: [
-      {
-        dataset: "cn_a_daily_bars",
-        market: "CN_A",
-        provider_code: "akshare",
-        priority: 1,
-        is_enabled: true,
-        purpose: "primary",
-        config: {},
-        notes: null,
-      },
-      {
-        dataset: "cn_a_daily_bars",
-        market: "CN_A",
-        provider_code: "tushare",
-        priority: 2,
-        is_enabled: true,
-        purpose: "fallback",
-        config: {},
-        notes: null,
-      },
-    ],
-  });
-});
-```
-
-- [ ] **Step 2: Verify RED**
-
-Run: `npm run test --workspace web -- src/features/data/data-center.test.tsx -t "可以在数据源管理页面切换数据项目主数据源"`
-
-Expected: FAIL，因为页面尚未调用 `saveDataSourceSelections`。
-
-- [ ] **Step 3: Implement save handler**
-
-在 `DataCenter` 新增 `handleChangeDatasetPrimarySource(datasetCode, providerCode)`：
-
-```ts
-const dataset = providerCatalog?.datasets.find((item) => item.code === datasetCode);
-const existing = sourceSelections.filter((item) => item.dataset === datasetCode && item.market === dataset?.market && item.is_enabled);
-const fallbackCodes = existing.map((item) => item.provider_code).filter((code) => code !== providerCode);
-await saveDataSourceSelections(accessToken, {
-  items: [providerCode, ...fallbackCodes].map((code, index) => ({
-    dataset: datasetCode,
-    market: dataset?.market ?? null,
-    provider_code: code,
-    priority: index + 1,
-    is_enabled: true,
-    purpose: index === 0 ? "primary" : "fallback",
-    config: {},
-    notes: null,
-  })),
-});
-```
-
-保存成功后重新拉取 `fetchDataSourceSelections` 和 `fetchDataOverview`，更新状态并 toast 提示。
-
-- [ ] **Step 4: Verify GREEN**
-
-Run: `npm run test --workspace web -- src/features/data/data-center.test.tsx -t "可以在数据源管理页面切换数据项目主数据源"`
-
-Expected: PASS。
-
-### Task 3: 增加配置表单校验和操作指引
-
-**Files:**
-- Modify: `apps/web/src/features/data/data-center.tsx`
-- Modify: `apps/web/src/features/data/data-source-panel.tsx`
-- Modify: `apps/web/src/features/data/data-center.test.tsx`
-
-- [ ] **Step 1: Write the failing test**
-
-新增用例“必填配置为空时阻止保存并提示字段”：
-
-```tsx
-renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
-await waitFor(() => {
-  expect(screen.getByRole("button", { name: /管理 TuShare Pro/ })).toBeTruthy();
-});
-fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
-fireEvent.change(screen.getByLabelText("TuShare Pro Token"), { target: { value: "" } });
-fireEvent.click(screen.getByRole("button", { name: "保存配置" }));
-expect(apiMocks.saveDataProviderConfig).not.toHaveBeenCalled();
-expect(screen.getByText("请填写 TuShare Pro Token。")).toBeTruthy();
-```
-
-- [ ] **Step 2: Verify RED**
-
-Run: `npm run test --workspace web -- src/features/data/data-center.test.tsx -t "必填配置为空时阻止保存并提示字段"`
-
-Expected: FAIL，当前表单直接提交空值。
-
-- [ ] **Step 3: Implement validation**
-
-在 `DataCenter` 新增 `providerConfigErrors` state。提交前检查 `configurableProviderFields(catalogProvider).filter((field) => field.required)`，空值时设置错误并 toast：
-
-```ts
-setProviderConfigErrors({ [field.key]: `请填写 ${catalogProvider.name} ${field.label}。` });
-notify({ message: "请先补全必填配置。", variant: "error" });
-return;
-```
-
-在 `DataSourcePanel` 的 `Field` 上设置 `data-invalid`，`Input` 设置 `aria-invalid`，并渲染 `FieldError`。
-
-- [ ] **Step 4: Verify GREEN**
-
-Run: `npm run test --workspace web -- src/features/data/data-center.test.tsx -t "必填配置为空时阻止保存并提示字段"`
-
-Expected: PASS。
-
-### Task 4: 打磨实际运维可用性
-
-**Files:**
-- Modify: `apps/web/src/features/data/data-source-panel.tsx`
-- Modify: `apps/web/src/features/data/data-center.test.tsx`
-
-- [ ] **Step 1: Add next-action guidance**
-
-在右侧档案顶部增加“下一步动作”提示，根据状态给出：
-
-```ts
-未注册 -> "先保存配置，再测试连接。"
-未测试 -> "配置已保存，请执行测试连接。"
-失败/过期 -> "查看失败原因，修正配置后重新测试。"
-可用 -> "可作为数据项目主源或备用源。"
-```
-
-- [ ] **Step 2: Surface health message**
-
-探活证据区补充“状态说明”，展示 `failure_reason ?? message ?? "暂无说明"`，不再让用户只能看到状态标签。
-
-- [ ] **Step 3: Add tests**
-
-断言 AKShare 显示“可作为数据项目主源或备用源。”；失败源显示失败原因并给出重新测试提示。
-
-- [ ] **Step 4: Verify**
+- [ ] **Step 2: Run targeted web test and verify failure**
 
 Run: `npm run test --workspace web -- src/features/data/data-center.test.tsx`
 
-Expected: PASS。
+Expected: FAIL because the current UI does not know `configured_secret_keys`.
 
-### Task 5: 质量检查和图形化验证
+- [ ] **Step 3: Implement form behavior**
 
-**Files:**
-- Modify only if checks reveal issues.
+Secret fields use empty input values, rely on `configured_secret_keys` to skip required validation, and send `api_token: ""` so backend preserves the existing Token.
 
-- [ ] **Step 1: Static checks**
+- [ ] **Step 4: Expand health evidence**
+
+Show latest failure, probe API, probe target and sample count from `health.details`.
+
+- [ ] **Step 5: Run frontend checks**
 
 Run:
 
 ```bash
+npm run test --workspace web -- src/features/data/data-center.test.tsx
 npm run lint --workspace web
 npm run typecheck --workspace web
-npm run test --workspace web
-git diff --check
 ```
 
-Expected: all commands exit 0。
+Expected: PASS.
 
-- [ ] **Step 2: Chrome verification**
+## 后续分阶段增强
 
-按项目规范使用 Chrome 或 Use Computer 插件验证 `/data` 下数据源管理工作流：
-
-```bash
-npm run dev --workspace web -- -p 3002
-```
-
-Chrome flow:
-
-```text
-/data -> 切换到数据源管理 -> 选择 TuShare Pro -> 空 Token 保存校验 -> 填写 Token -> 测试连接 -> 修改 A 股日 K 主数据源
-```
-
-Expected: 页面非空、无框架错误覆盖、无相关 console error、交互状态可见且不发生布局遮挡。
-
-## Self-Review
-
-- Spec coverage: 覆盖配置、探活、来源策略保存、错误反馈、下一步动作和验证闭环。
-- Placeholder scan: 无 TODO/TBD 占位。
-- Type consistency: 使用已有 `DataProviderCatalogRead`、`DataSourceSelectionRead`、`DataSourceSelectionBulkUpdate`、`ProviderConfigForm` 类型。
-- Scope control: 第一阶段不新增后端 API，不改数据库结构，不引入新依赖。
+- 阶段 2：增加批量“检查全部数据源”、按数据源展示最近任务和失败重试入口。已完成：新增 `POST /api/v1/data/providers/health-checks`，前端数据源管理支持一键检查全部候选数据源，数据源详情展示最近任务并可用原参数重试失败任务。
+- 阶段 3：增加 SLA/stale 规则配置，把健康状态和数据项质量阻断关联起来。已完成：后端 `DataOverview` 增加默认数据项 SLA、`freshness_status`、`freshness_reason`、`stale_after_at` 和 `stale_dataset_count`，超过 SLA 的数据项会进入 `stale` 状态并向数据维度传播；前端数据源详情增加 `SLA 治理` 面板，按当前数据源聚合过期、阻断、降级数据项，并在最近任务中聚合失败原因。
+- 阶段 4：为 provider catalog 增加 provider 能力矩阵，支持未来扩展基金、债券、港股、美股和宏观数据源。已完成：后端 `DataProviderCatalogItemRead` 新增 `capabilities`，用结构化字段表达数据项、市场、类别、接入状态、主源/备用源角色、Provider API 和执行方式，并让 `supported_datasets` 从已接入能力自动生成；前端数据源详情新增 `能力矩阵` 表格，区分 `已接入` 与 `规划中`，让未来基金、债券、港股、美股和宏观扩展有可维护入口。

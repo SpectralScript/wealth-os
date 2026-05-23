@@ -17,6 +17,7 @@ export type DataProviderWithHealthRead = {
   name: string;
   provider_type: string;
   config: Record<string, unknown>;
+  configured_secret_keys: string[];
   is_active: boolean;
   health: DataProviderHealthRead | null;
 };
@@ -31,6 +32,17 @@ export type DataProviderCatalogFieldRead = {
   description: string | null;
 };
 
+export type DataProviderCapabilityRead = {
+  dataset: string;
+  market: string | null;
+  category: string;
+  status: string;
+  role: string;
+  provider_api: string | null;
+  execution_mode: string;
+  notes: string | null;
+};
+
 export type DataProviderCatalogItemRead = {
   code: string;
   name: string;
@@ -39,6 +51,7 @@ export type DataProviderCatalogItemRead = {
   auth_type: string;
   description: string;
   supported_datasets: string[];
+  capabilities: DataProviderCapabilityRead[];
   config_schema: DataProviderCatalogFieldRead[];
   notes: string | null;
 };
@@ -63,6 +76,7 @@ export type DataOverviewSummaryRead = {
   data_source_count: number;
   ready_dataset_count: number;
   degraded_dataset_count: number;
+  stale_dataset_count: number;
   failed_dataset_count: number;
   open_quality_issue_count: number;
   running_job_count: number;
@@ -82,6 +96,10 @@ export type DataOverviewDatasetRead = {
   latest_job: DataJobRead | null;
   latest_success_at: string | null;
   latest_data_at: string | null;
+  freshness_status: string;
+  freshness_reason: string;
+  sla_hours: number | null;
+  stale_after_at: string | null;
   open_quality_issue_count: number;
   worst_quality_severity: string | null;
   quality_issue_types: string[];

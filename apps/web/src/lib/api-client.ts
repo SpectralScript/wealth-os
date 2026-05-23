@@ -534,6 +534,16 @@ export function testDataProviderConnection(
   );
 }
 
+export function testAllDataProviderConnections(
+  accessToken: string,
+): Promise<DataProviderHealthRead[]> {
+  return postJson<DataProviderHealthRead[], Record<string, never>>(
+    "/api/v1/data/providers/health-checks",
+    {},
+    accessToken,
+  );
+}
+
 export function saveDataDimensionSourceSelections(
   accessToken: string,
   dimensionCode: string,

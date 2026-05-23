@@ -55,19 +55,25 @@ class TushareProvider:
         return cls(token=settings.tushare_token, base_url=settings.tushare_base_url)
 
     async def health_check(self) -> ProviderHealth:
+        probe_api = "daily"
+        probe_symbol = "000001.SZ"
         if not self.token:
             return ProviderHealth(
                 provider_code=self.provider_code,
                 status="DEGRADED",
-                message="TuShare token is not configured.",
+                message="TuShare Token 未配置。",
                 checked_at=utc_now(),
-                details={"provider_type": self.provider_type},
+                details={
+                    "provider_type": self.provider_type,
+                    "probe_api": probe_api,
+                    "probe_symbol": probe_symbol,
+                },
             )
         try:
-            await self.fetch_api(
-                "daily",
+            payload = await self.fetch_api(
+                probe_api,
                 params={
-                    "ts_code": "000001.SZ",
+                    "ts_code": probe_symbol,
                     "start_date": "20200102",
                     "end_date": "20200102",
                 },
@@ -79,14 +85,25 @@ class TushareProvider:
                 status="FAILED",
                 message=f"TuShare 探活请求失败：{error}",
                 checked_at=utc_now(),
-                details={"provider_type": self.provider_type},
+                details={
+                    "provider_type": self.provider_type,
+                    "probe_api": probe_api,
+                    "probe_symbol": probe_symbol,
+                },
             )
+        items = payload.get("items")
+        sample_count = len(items) if isinstance(items, list) else 0
         return ProviderHealth(
             provider_code=self.provider_code,
             status="OK",
             message="TuShare 探活请求成功。",
             checked_at=utc_now(),
-            details={"provider_type": self.provider_type},
+            details={
+                "provider_type": self.provider_type,
+                "probe_api": probe_api,
+                "probe_symbol": probe_symbol,
+                "sample_count": sample_count,
+            },
         )
 
     async def fetch_api(

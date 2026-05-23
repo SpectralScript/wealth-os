@@ -200,6 +200,38 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
     assert akshare["auth_type"] == "none"
     assert akshare["config_schema"] == []
     assert "cn_a_daily_bars" in tushare["supported_datasets"]
+    assert tushare["supported_datasets"] == [
+        capability["dataset"]
+        for capability in tushare["capabilities"]
+        if capability["status"] == "available"
+    ]
+    tushare_daily_bar = next(
+        capability
+        for capability in tushare["capabilities"]
+        if capability["dataset"] == "cn_a_daily_bars"
+    )
+    assert tushare_daily_bar == {
+        "dataset": "cn_a_daily_bars",
+        "market": "CN_A",
+        "category": "行情",
+        "status": "available",
+        "role": "primary",
+        "provider_api": "daily",
+        "execution_mode": "execute_now",
+        "notes": "已接入标准化同步任务，可立即执行或排队运行。",
+    }
+    tushare_planned = {
+        capability["dataset"]: capability
+        for capability in tushare["capabilities"]
+        if capability["status"] == "planned"
+    }
+    assert {
+        "cn_fund_nav",
+        "cn_bond_rates",
+        "global_macro",
+    }.issubset(tushare_planned)
+    assert tushare_planned["cn_fund_nav"]["role"] == "primary"
+    assert tushare_planned["cn_bond_rates"]["category"] == "利率"
     daily_bars = next(
         dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
     )
@@ -208,6 +240,13 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
         dataset for dataset in payload["datasets"] if dataset["code"] == "us_daily_bars"
     )
     assert us_daily_bars["recommended_providers"] == []
+    akshare_daily_bar = next(
+        capability
+        for capability in akshare["capabilities"]
+        if capability["dataset"] == "cn_a_daily_bars"
+    )
+    assert akshare_daily_bar["role"] == "fallback"
+    assert akshare_daily_bar["provider_api"] == "stock_zh_a_hist"
 
 
 def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
@@ -353,6 +392,77 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     )
     assert tushare_mapping["provider_api"] == "daily"
     assert tushare_mapping["field_map"]["ts_code"] == "instrument_code"
+
+
+def test_data_overview_marks_dataset_stale_when_latest_success_exceeds_sla(monkeypatch) -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-overview-stale@example.com")
+        monkeypatch.setattr(
+            "app.api.v1.data.now_china",
+            lambda: datetime(2026, 5, 23, 9, 0, tzinfo=UTC),
+        )
+        checked_at = datetime(2026, 5, 20, 9, 0, tzinfo=UTC)
+        with session_local() as db:
+            db.add_all(
+                [
+                    DataProviderRecord(
+                        code="tushare",
+                        name="TuShare Pro",
+                        provider_type="primary",
+                        config={"markets": ["CN_A"]},
+                        is_active=True,
+                    ),
+                    DataProviderHealth(
+                        provider_code="tushare",
+                        status="OK",
+                        checked_at=checked_at,
+                        last_success_at=checked_at,
+                        latency_ms=80,
+                        details={"quota_remaining": 800},
+                    ),
+                    DataSourceSelection(
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        provider_code="tushare",
+                        priority=1,
+                        is_enabled=True,
+                        purpose="primary",
+                    ),
+                    DataJob(
+                        job_code="manual_cn_a_daily_bars_sync",
+                        provider_code="tushare",
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        symbols=["600000.SH"],
+                        job_type="manual_sync",
+                        status="completed",
+                        started_at=checked_at,
+                        finished_at=checked_at,
+                        records_fetched=2,
+                        records_inserted=1,
+                        records_updated=1,
+                        records_failed=0,
+                        params={"start": "2026-05-19", "end": "2026-05-19"},
+                        lineage={"source": "tushare.daily"},
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get("/api/v1/data/overview", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["summary"]["stale_dataset_count"] >= 1
+    daily_bars = next(
+        dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
+    )
+    assert daily_bars["status"] == "stale"
+    assert daily_bars["status_reason"] == "最近成功同步已超过 36 小时 SLA。"
+    assert daily_bars["freshness_status"] == "stale"
+    assert daily_bars["freshness_reason"] == "最近成功同步已超过 36 小时 SLA。"
+    assert daily_bars["sla_hours"] == 36
+    assert daily_bars["stale_after_at"].startswith("2026-05-21T21:00:00")
 
 
 def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
@@ -758,6 +868,101 @@ def test_configure_provider_filters_config_fields(monkeypatch) -> None:
     assert health.last_failure_at is not None
 
 
+def test_configure_provider_preserves_existing_secret_without_exposing_it(monkeypatch) -> None:
+    from app.api.v1 import data
+    from app.core.time import now_china
+
+    def fake_health_check(
+        db: Session,
+        *,
+        provider: DataProviderRecord,
+    ) -> DataProviderHealth:
+        health = DataProviderHealth(
+            provider_code=provider.code,
+            status="OK",
+            message="TuShare 探活请求成功。",
+            checked_at=now_china(),
+            last_success_at=now_china(),
+            latency_ms=12,
+            details={
+                "provider_type": "primary",
+                "probe_api": "daily",
+                "probe_symbol": "000001.SZ",
+                "sample_count": 1,
+            },
+        )
+        db.add(health)
+        return health
+
+    monkeypatch.setattr(data, "run_provider_health_check", fake_health_check)
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-provider-secret@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={"api_token": "persisted-token", "timeout_seconds": 30},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.put(
+            "/api/v1/data/providers/tushare/config",
+            headers=auth_headers(tokens),
+            json={
+                "name": "TuShare Pro",
+                "provider_type": "primary",
+                "is_active": True,
+                "config": {"api_token": ""},
+            },
+        )
+
+        list_response = client.get("/api/v1/data/providers", headers=auth_headers(tokens))
+        with session_local() as db:
+            provider = db.scalar(
+                select(DataProviderRecord).where(DataProviderRecord.code == "tushare")
+            )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["configured_secret_keys"] == ["api_token"]
+    assert "api_token" not in payload["config"]
+    assert payload["config"]["timeout_seconds"] == 30
+    assert payload["health"]["details"]["probe_api"] == "daily"
+    assert list_response.status_code == 200
+    assert list_response.json()[0]["configured_secret_keys"] == ["api_token"]
+    assert "api_token" not in list_response.json()[0]["config"]
+    assert provider is not None
+    assert provider.config["api_token"] == "persisted-token"
+
+
+def test_configure_provider_rejects_unknown_catalog_code() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-provider-unknown@example.com")
+
+        response = client.put(
+            "/api/v1/data/providers/unknown-source/config",
+            headers=auth_headers(tokens),
+            json={
+                "name": "未知数据源",
+                "provider_type": "custom",
+                "is_active": True,
+                "config": {},
+            },
+        )
+
+        with session_local() as db:
+            provider_count = len(list(db.scalars(select(DataProviderRecord))))
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "未找到数据源。"
+    assert provider_count == 0
+
+
 def test_health_check_updates_provider_health(monkeypatch) -> None:
     from app.core.config import Settings
     from app.datahub import registry
@@ -840,6 +1045,52 @@ def test_health_check_registers_catalog_akshare_provider(monkeypatch) -> None:
     assert provider.config == {}
     assert health is not None
     assert health.last_success_at is not None
+
+
+def test_batch_health_check_registers_and_checks_all_catalog_providers(monkeypatch) -> None:
+    from app.api.v1 import data
+    from app.core.time import now_china
+
+    checked_codes: list[str] = []
+
+    def fake_health_check(
+        db: Session,
+        *,
+        provider: DataProviderRecord,
+    ) -> DataProviderHealth:
+        checked_codes.append(provider.code)
+        health = DataProviderHealth(
+            provider_code=provider.code,
+            status="OK",
+            message=f"{provider.name} 探活成功。",
+            checked_at=now_china(),
+            last_success_at=now_china(),
+            latency_ms=10,
+            details={"probe_api": "health_check", "probe_symbol": provider.code},
+        )
+        db.add(health)
+        return health
+
+    monkeypatch.setattr(data, "run_provider_health_check", fake_health_check)
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-health-all@example.com")
+
+        response = client.post(
+            "/api/v1/data/providers/health-checks",
+            headers=auth_headers(tokens),
+        )
+
+        with session_local() as db:
+            providers = list(db.scalars(select(DataProviderRecord)))
+            health_records = list(db.scalars(select(DataProviderHealth)))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert [item["provider_code"] for item in payload] == ["tushare", "akshare"]
+    assert checked_codes == ["tushare", "akshare"]
+    assert {provider.code for provider in providers} == {"tushare", "akshare"}
+    assert {health.provider_code for health in health_records} == {"tushare", "akshare"}
 
 
 def test_list_data_jobs_and_create_queued_job() -> None:

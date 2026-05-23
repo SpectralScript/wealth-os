@@ -20,6 +20,7 @@ import {
   runDataJob,
   saveDataDimensionSourceSelections,
   saveDataProviderConfig,
+  testAllDataProviderConnections,
   testDataProviderConnection,
 } from "@/lib/api-client";
 import type {
@@ -193,6 +194,8 @@ export function DataCenter({
   const [providerConfigErrors, setProviderConfigErrors] = useState<Record<string, string>>({});
   const [isSavingProvider, setIsSavingProvider] = useState(false);
   const [testingProviderCode, setTestingProviderCode] = useState<string | null>(null);
+  const [isTestingAllProviders, setIsTestingAllProviders] = useState(false);
+  const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
   const [savingSourceDimensionCode, setSavingSourceDimensionCode] = useState<string | null>(null);
   const [resolvingQualityIssueId, setResolvingQualityIssueId] = useState<string | null>(null);
   const [bootstrapForm, setBootstrapForm] = useState<BootstrapForm>(defaultBootstrapForm);
@@ -268,8 +271,12 @@ export function DataCenter({
       return;
     }
 
+    const providerRecord = providers.find((provider) => provider.code === catalogProvider.code);
     const missingField = configurableProviderFields(catalogProvider).find(
-      (field) => field.required && !(providerConfigForm[field.key] ?? "").trim(),
+      (field) =>
+        field.required &&
+        !(providerConfigForm[field.key] ?? "").trim() &&
+        !(field.secret && providerRecord?.configured_secret_keys.includes(field.key)),
     );
     if (missingField) {
       setProviderConfigErrors({
@@ -327,6 +334,31 @@ export function DataCenter({
       });
     } finally {
       setTestingProviderCode(null);
+    }
+  }
+
+  async function handleTestAllProviderConnections() {
+    if (!accessToken) {
+      return;
+    }
+
+    setIsTestingAllProviders(true);
+    try {
+      const healthChecks = await testAllDataProviderConnections(accessToken);
+      const nextProviders = await fetchDataProviders(accessToken);
+      setProviders(nextProviders);
+      const okCount = healthChecks.filter((health) => health.status.toUpperCase() === "OK").length;
+      notify({
+        message: `全部数据源检查完成：${okCount} 个可用，${healthChecks.length - okCount} 个需处理。`,
+        variant: "success",
+      });
+    } catch (error: unknown) {
+      notify({
+        message: error instanceof Error ? error.message : "批量连接测试失败。",
+        variant: "error",
+      });
+    } finally {
+      setIsTestingAllProviders(false);
     }
   }
 
@@ -440,6 +472,44 @@ export function DataCenter({
       });
     } finally {
       setIsRunningJob(false);
+    }
+  }
+
+  async function handleRetryDataJob(job: DataJobRead) {
+    if (!accessToken) {
+      return;
+    }
+
+    setRetryingJobId(job.id);
+    try {
+      const payload: DataJobRunRequest = {
+        job_code: `retry_${job.job_code}`,
+        provider_code: job.provider_code,
+        dataset: job.dataset,
+        market: job.market,
+        symbols: job.symbols,
+        job_type: job.job_type,
+        execute_now: isExecuteNowSupported(job.dataset, job.provider_code),
+        params: job.params,
+      };
+      await runDataJob(accessToken, payload);
+      const [nextOverview, nextJobs, nextQualityIssues] = await Promise.all([
+        fetchDataOverview(accessToken),
+        fetchDataJobs(accessToken, { limit: 20 }),
+        fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
+      ]);
+      setOverview(nextOverview);
+      setJobs(nextJobs);
+      setQualityIssues(nextQualityIssues);
+      setManualSyncForms((current) => buildManualSyncForms(nextOverview, providerCatalog, current));
+      notify({ message: "失败任务已重新提交。", variant: "success" });
+    } catch (error: unknown) {
+      notify({
+        message: error instanceof Error ? error.message : "失败任务重试失败。",
+        variant: "error",
+      });
+    } finally {
+      setRetryingJobId(null);
     }
   }
 
@@ -587,13 +657,18 @@ export function DataCenter({
         >
           <DataSourcePanel
             catalog={providerCatalog}
+            datasets={overview?.datasets ?? []}
             dimensions={overview?.dimensions ?? []}
+            jobs={jobs}
             providers={providers}
             providerConfigForm={providerConfigForm}
             providerConfigErrors={providerConfigErrors}
             selectedProviderCode={selectedProviderCode}
             isSavingProvider={isSavingProvider}
+            isTestingAllProviders={isTestingAllProviders}
+            retryingJobId={retryingJobId}
             testingProviderCode={testingProviderCode}
+            onRetryJob={handleRetryDataJob}
             onProviderChange={handleProviderChange}
             onProviderConfigChange={(key, value) =>
               {
@@ -609,6 +684,7 @@ export function DataCenter({
               }
             }
             onSaveProvider={handleSaveProviderConfig}
+            onTestAllProviders={handleTestAllProviderConnections}
             onTestProvider={handleTestProviderConnection}
           />
         </DataWorkspaceFrame>

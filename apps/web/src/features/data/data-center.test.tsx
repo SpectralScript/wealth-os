@@ -13,6 +13,7 @@ const apiMocks = vi.hoisted(() => ({
   runDataJob: vi.fn(),
   saveDataDimensionSourceSelections: vi.fn(),
   saveDataProviderConfig: vi.fn(),
+  testAllDataProviderConnections: vi.fn(),
   testDataProviderConnection: vi.fn(),
 }));
 
@@ -61,6 +62,7 @@ const healthyProvider = {
   name: "TuShare Pro",
   provider_type: "market_data",
   config: { markets: ["CN_A"] },
+  configured_secret_keys: ["api_token"],
   is_active: true,
   health: {
     id: "health-1",
@@ -82,6 +84,7 @@ const staleProvider = {
   code: "akshare",
   name: "AKShare",
   provider_type: "public",
+  configured_secret_keys: [],
   health: {
     ...healthyProvider.health,
     id: "health-2",
@@ -100,6 +103,7 @@ const healthyAkshareProvider = {
   name: "AKShare",
   provider_type: "public",
   config: {},
+  configured_secret_keys: [],
   health: {
     ...healthyProvider.health,
     id: "health-akshare",
@@ -134,6 +138,20 @@ const job = {
   params: { trade_date: "2026-05-16" },
   lineage: { source: "tushare.daily" },
   created_at: "2026-05-17T09:00:00Z",
+};
+
+const failedJob = {
+  ...job,
+  id: "job-failed",
+  job_code: "manual_failed_cn_daily_bar_sync",
+  job_type: "manual_sync",
+  status: "failed",
+  records_fetched: 0,
+  records_inserted: 0,
+  records_updated: 0,
+  records_failed: 1,
+  error_message: "上游接口返回空结果。",
+  created_at: "2026-05-17T10:00:00Z",
 };
 
 const qualityIssue = {
@@ -255,6 +273,38 @@ const providerCatalog = {
       auth_type: "token",
       description: "国内量化常用数据平台。",
       supported_datasets: ["cn_a_daily_bars", "cn_a_instruments"],
+      capabilities: [
+        {
+          dataset: "cn_a_daily_bars",
+          market: "CN_A",
+          category: "行情",
+          status: "available",
+          role: "primary",
+          provider_api: "daily",
+          execution_mode: "execute_now",
+          notes: "已接入标准化同步任务，可立即执行或排队运行。",
+        },
+        {
+          dataset: "cn_a_instruments",
+          market: "CN_A",
+          category: "基础资料",
+          status: "available",
+          role: "primary",
+          provider_api: "stock_basic",
+          execution_mode: "execute_now",
+          notes: "已接入标准化同步任务，可立即执行或排队运行。",
+        },
+        {
+          dataset: "cn_fund_nav",
+          market: "CN",
+          category: "基金",
+          status: "planned",
+          role: "primary",
+          provider_api: "fund_nav",
+          execution_mode: "queued",
+          notes: "已纳入数据源能力规划，等待适配器和标准化同步任务接入。",
+        },
+      ],
       config_schema: [
         {
           key: "api_token",
@@ -312,6 +362,38 @@ const providerCatalog = {
       auth_type: "none",
       description: "公开财经数据接口库。",
       supported_datasets: ["cn_a_daily_bars", "cn_a_instruments"],
+      capabilities: [
+        {
+          dataset: "cn_a_daily_bars",
+          market: "CN_A",
+          category: "行情",
+          status: "available",
+          role: "fallback",
+          provider_api: "stock_zh_a_hist",
+          execution_mode: "execute_now",
+          notes: "已接入标准化同步任务，可立即执行或排队运行。",
+        },
+        {
+          dataset: "cn_a_instruments",
+          market: "CN_A",
+          category: "基础资料",
+          status: "available",
+          role: "fallback",
+          provider_api: "stock_info_a_code_name",
+          execution_mode: "execute_now",
+          notes: "已接入标准化同步任务，可立即执行或排队运行。",
+        },
+        {
+          dataset: "us_daily_bars",
+          market: "US",
+          category: "行情",
+          status: "planned",
+          role: "fallback",
+          provider_api: "stock_us_hist",
+          execution_mode: "queued",
+          notes: "已纳入数据源能力规划，等待适配器和标准化同步任务接入。",
+        },
+      ],
       config_schema: [],
       notes: "公开源接口可能随上游变化。",
     },
@@ -331,6 +413,14 @@ const providerCatalog = {
       market: "US",
       category: "行情",
       description: "美股日线行情。",
+      recommended_providers: [],
+    },
+    {
+      code: "cn_fund_nav",
+      name: "国内基金净值",
+      market: "CN",
+      category: "基金",
+      description: "公募基金净值。",
       recommended_providers: [],
     },
   ],
@@ -794,6 +884,10 @@ describe("数据", () => {
     });
     apiMocks.saveDataProviderConfig.mockResolvedValue(healthyProvider);
     apiMocks.saveDataDimensionSourceSelections.mockResolvedValue({ items: sourceSelections });
+    apiMocks.testAllDataProviderConnections.mockResolvedValue([
+      healthyProvider.health,
+      healthyAkshareProvider.health,
+    ]);
     apiMocks.testDataProviderConnection.mockResolvedValue(healthyProvider.health);
   });
 
@@ -1173,16 +1267,16 @@ describe("数据", () => {
     expect(screen.getByText("数据源注册可用。")).toBeTruthy();
     expect(screen.getAllByText("2026/5/17 17:00:00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("100 ms").length).toBeGreaterThan(0);
-    expect(screen.queryByText("最近失败")).toBeNull();
-    expect(screen.queryByText("探活 API")).toBeNull();
-    expect(screen.queryByText("探活标的")).toBeNull();
+    expect(screen.getByText("最近失败")).toBeTruthy();
+    expect(screen.getByText("探活 API")).toBeTruthy();
+    expect(screen.getByText("探活标的")).toBeTruthy();
     expect(screen.queryByText("CN · primary · token")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /管理 AKShare/ }));
     expect(screen.getByRole("heading", { name: "AKShare 数据源档案" })).toBeTruthy();
     expect(screen.getByText("无需填写 Token 或 SDK 包名，系统使用内置 AKShare 运行时。")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "依赖此数据源的数据项" })).toBeTruthy();
     expect(screen.getByText("当前数据源被哪些数据项作为主源或备用源使用；调整主源请进入数据项管理。")).toBeTruthy();
-    expect(screen.getByText(/A 股日 K 数据/)).toBeTruthy();
+    expect(screen.getAllByText(/A 股日 K 数据/).length).toBeGreaterThan(0);
     expect(screen.getByText("作为备用源")).toBeTruthy();
     expect(screen.getByRole("link", { name: "查看价格成交量" }).getAttribute("href")).toBe(
       "/data/items/price_volume",
@@ -1243,9 +1337,33 @@ describe("数据", () => {
     expect(screen.getByText("状态说明")).toBeTruthy();
     expect(screen.queryByText("字段")).toBeNull();
     expect(screen.queryByText("当前值")).toBeNull();
-    expect(screen.queryByText("最近失败")).toBeNull();
-    expect(screen.queryByText("探活 API")).toBeNull();
-    expect(screen.queryByText("探活标的")).toBeNull();
+    expect(screen.getByText("最近失败")).toBeTruthy();
+    expect(screen.getByText("探活 API")).toBeTruthy();
+    expect(screen.getByText("探活标的")).toBeTruthy();
+  });
+
+  it("数据源详情展示能力矩阵和未来接入计划", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "能力矩阵" })).toBeTruthy();
+    });
+
+    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
+    expect(screen.getByText("stock_zh_a_hist")).toBeTruthy();
+    expect(screen.getAllByText("已接入").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("备用源").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("立即执行").length).toBeGreaterThan(0);
+    expect(screen.getByText("美股日 K 数据")).toBeTruthy();
+    expect(screen.getByText("stock_us_hist")).toBeTruthy();
+    expect(screen.getByText("规划中")).toBeTruthy();
+    expect(screen.getByText("排队任务")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
+
+    expect(screen.getByText("fund_nav")).toBeTruthy();
+    expect(screen.getByText("国内基金净值")).toBeTruthy();
+    expect(screen.getAllByText("主源").length).toBeGreaterThan(0);
   });
 
   it("数据源管理页面按分类展示候选数据源", async () => {
@@ -1362,6 +1480,10 @@ describe("数据", () => {
   });
 
   it("必填配置为空时阻止保存并提示字段", async () => {
+    apiMocks.fetchDataProviders.mockResolvedValue([
+      { ...healthyProvider, configured_secret_keys: [] },
+    ]);
+
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
@@ -1507,7 +1629,7 @@ describe("数据", () => {
     });
 
     expect(screen.getByRole("heading", { name: "同步任务记录" })).toBeTruthy();
-    expect(screen.getByText("A 股日 K 数据")).toBeTruthy();
+    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     expect(screen.getByText("tushare · CN_A")).toBeTruthy();
     expect(screen.getByText("定时同步")).toBeTruthy();
     expect(screen.getByText("1 / 0 / 0")).toBeTruthy();
@@ -1897,6 +2019,43 @@ describe("数据", () => {
         execute_now: true,
         params: {},
       });
+      });
+  });
+
+  it("TuShare Pro 已保存 Token 时不回填明文并允许留空沿用", async () => {
+    apiMocks.fetchDataProviders.mockResolvedValue([
+      {
+        ...healthyProvider,
+        config: { timeout_seconds: 30 },
+        configured_secret_keys: ["api_token"],
+      },
+    ]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /管理 TuShare Pro/ })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
+
+    expect((screen.getByLabelText("TuShare Pro Token") as HTMLInputElement).value).toBe("");
+    expect(screen.getByText("已保存 Token，留空表示沿用。")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "保存配置" }));
+
+    await waitFor(() => {
+      expect(apiMocks.saveDataProviderConfig).toHaveBeenCalledWith("access-token", "tushare", {
+        name: "TuShare Pro",
+        provider_type: "primary",
+        is_active: true,
+        config: {
+          api_token: "",
+        },
+      });
+    });
+    expect(sonnerMock.toast.error).not.toHaveBeenCalledWith("请先补全必填配置。", {
+      duration: 5000,
     });
   });
 
@@ -1920,10 +2079,117 @@ describe("数据", () => {
       expect(apiMocks.fetchDataProviders).toHaveBeenCalledTimes(2);
     });
     expect(screen.getAllByText("可用").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("stock_zh_a_hist").length).toBeGreaterThan(0);
+    expect(screen.getByText("000001")).toBeTruthy();
+    expect(screen.getAllByText("1").length).toBeGreaterThan(0);
     expect(sonnerMock.toast.success).toHaveBeenCalledWith(
       "akshare 连接测试完成：可用。AKShare 小数据探活成功，返回 1 条单标的日 K 记录。延迟 100 ms。",
       { duration: 5000 },
     );
+  });
+
+  it("数据源管理支持一键检查全部候选数据源", async () => {
+    apiMocks.fetchDataProviders
+      .mockResolvedValueOnce([healthyProvider])
+      .mockResolvedValue([healthyProvider, healthyAkshareProvider]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "检查全部" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "检查全部" }));
+
+    await waitFor(() => {
+      expect(apiMocks.testAllDataProviderConnections).toHaveBeenCalledWith("access-token");
+      expect(apiMocks.fetchDataProviders).toHaveBeenCalledTimes(2);
+    });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "全部数据源检查完成：2 个可用，0 个需处理。",
+      { duration: 5000 },
+    );
+  });
+
+  it("数据源详情展示最近任务并支持重试失败任务", async () => {
+    apiMocks.fetchDataJobs.mockResolvedValue([failedJob, job]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "最近任务" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
+
+    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
+    expect(screen.getByText("失败")).toBeTruthy();
+    expect(screen.getAllByText("上游接口返回空结果。").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "重试 A 股日 K 数据" }));
+
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
+        job_code: "retry_manual_failed_cn_daily_bar_sync",
+        provider_code: "tushare",
+        dataset: "cn_a_daily_bars",
+        market: "CN_A",
+        symbols: ["600000.SH"],
+        job_type: "manual_sync",
+        execute_now: true,
+        params: { trade_date: "2026-05-16" },
+      });
+      expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
+    });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith("失败任务已重新提交。", {
+      duration: 5000,
+    });
+  });
+
+  it("数据源详情聚合 SLA 过期数据项和失败原因", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValue({
+      ...dataOverview,
+      summary: {
+        ...dataOverview.summary,
+        ready_dataset_count: 0,
+        degraded_dataset_count: 0,
+        stale_dataset_count: 1,
+      },
+      datasets: dataOverview.datasets.map((dataset) =>
+        dataset.code === "cn_a_daily_bars"
+          ? {
+              ...dataset,
+              status: "stale",
+              status_reason: "最近成功同步已超过 36 小时 SLA。",
+              freshness_status: "stale",
+              freshness_reason: "最近成功同步已超过 36 小时 SLA。",
+              sla_hours: 36,
+              stale_after_at: "2026-05-21T21:01:00Z",
+              open_quality_issue_count: 0,
+              worst_quality_severity: null,
+              quality_issue_types: [],
+            }
+          : dataset,
+      ),
+    });
+    apiMocks.fetchDataJobs.mockResolvedValue([failedJob, job]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "SLA 治理" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
+
+    expect(screen.getByText("过期数据项")).toBeTruthy();
+    expect(screen.getByText("阻断数据项")).toBeTruthy();
+    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
+    expect(screen.getByText("最近成功同步已超过 36 小时 SLA。")).toBeTruthy();
+    expect(screen.getByText("SLA：36 小时")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "失败原因聚合" })).toBeTruthy();
+    expect(screen.getAllByText("上游接口返回空结果。").length).toBeGreaterThan(0);
+    expect(screen.getByText("1 次")).toBeTruthy();
   });
 
   it("数据项管理通过质量状态筛选定位待处理问题", async () => {

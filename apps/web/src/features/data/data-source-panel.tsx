@@ -1,11 +1,13 @@
 import { FormEvent } from "react";
 import {
   Activity,
+  AlertTriangle,
   CheckCircle2,
   Database,
   KeyRound,
   type LucideIcon,
   PlayCircle,
+  RotateCcw,
   Settings2,
   ShieldCheck,
 } from "lucide-react";
@@ -18,9 +20,19 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type {
   DataDimensionCategoryRead,
   DataDimensionItemRead,
+  DataJobRead,
+  DataOverviewDatasetRead,
   DataProviderCatalogItemRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
@@ -30,6 +42,8 @@ import {
   configurableProviderFields,
   formatDateTime,
   jobStatusText,
+  jobTypeText,
+  toneForDatasetStatus,
   toneForHealth,
   valueToInput,
   type ProviderConfigForm,
@@ -37,16 +51,22 @@ import {
 
 type DataSourcePanelProps = {
   catalog: DataProviderCatalogRead | null;
+  datasets: DataOverviewDatasetRead[];
   dimensions: DataDimensionCategoryRead[];
+  jobs: DataJobRead[];
   providers: DataProviderWithHealthRead[];
   selectedProviderCode: string;
   providerConfigForm: ProviderConfigForm;
   providerConfigErrors: Record<string, string>;
   isSavingProvider: boolean;
+  isTestingAllProviders: boolean;
+  retryingJobId: string | null;
   testingProviderCode: string | null;
   onProviderChange: (code: string | null) => void;
   onProviderConfigChange: (key: string, value: string) => void;
+  onRetryJob: (job: DataJobRead) => void;
   onSaveProvider: (event: FormEvent<HTMLFormElement>) => void;
+  onTestAllProviders: () => void;
   onTestProvider: (code: string) => void;
 };
 
@@ -66,16 +86,22 @@ type SummaryItem = {
 
 export function DataSourcePanel({
   catalog,
+  datasets,
   dimensions,
+  jobs,
   providers,
   selectedProviderCode,
   providerConfigForm,
   providerConfigErrors,
   isSavingProvider,
+  isTestingAllProviders,
+  retryingJobId,
   testingProviderCode,
+  onRetryJob,
   onProviderChange,
   onProviderConfigChange,
   onSaveProvider,
+  onTestAllProviders,
   onTestProvider,
 }: DataSourcePanelProps) {
   if (!catalog) {
@@ -97,11 +123,23 @@ export function DataSourcePanel({
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-3" aria-labelledby="data-source-summary-heading">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h4 className="text-sm font-semibold text-foreground" id="data-source-summary-heading">
             运行摘要
           </h4>
-          <StatusPill tone="neutral">{formatProviderCount(providerItems.length)}</StatusPill>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              disabled={isTestingAllProviders}
+              onClick={onTestAllProviders}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <PlayCircle data-icon="inline-start" />
+              {isTestingAllProviders ? "检查中..." : "检查全部"}
+            </Button>
+            <StatusPill tone="neutral">{formatProviderCount(providerItems.length)}</StatusPill>
+          </div>
         </div>
         <div className="grid gap-3 md:grid-cols-4">
           {summaryItems.map((item) => (
@@ -130,12 +168,18 @@ export function DataSourcePanel({
             isSavingProvider={isSavingProvider}
             isTestingProvider={testingProviderCode === activeProvider.code}
             onProviderConfigChange={onProviderConfigChange}
+            onRetryJob={onRetryJob}
             onSaveProvider={onSaveProvider}
             onTestProvider={() => onTestProvider(activeProvider.code)}
             provider={activeProvider}
             providerConfigErrors={providerConfigErrors}
             providerConfigForm={providerConfigForm}
+            relatedDatasets={datasets.filter((dataset) =>
+              isDatasetRelatedToProvider(dataset, activeProvider.code),
+            )}
+            recentJobs={jobs.filter((job) => job.provider_code === activeProvider.code).slice(0, 5)}
             providerRecord={activeProviderRecord}
+            retryingJobId={retryingJobId}
           />
         ) : (
           <EmptyState title="暂无可管理数据源">
@@ -245,11 +289,15 @@ function ProviderOperationsPanel({
   providerRecord,
   providerConfigForm,
   providerConfigErrors,
+  relatedDatasets,
   isSavingProvider,
   isTestingProvider,
+  retryingJobId,
   onProviderConfigChange,
+  onRetryJob,
   onSaveProvider,
   onTestProvider,
+  recentJobs,
 }: {
   catalog: DataProviderCatalogRead;
   dimensions: DataDimensionCategoryRead[];
@@ -257,11 +305,15 @@ function ProviderOperationsPanel({
   providerRecord: DataProviderWithHealthRead | undefined;
   providerConfigForm: ProviderConfigForm;
   providerConfigErrors: Record<string, string>;
+  relatedDatasets: DataOverviewDatasetRead[];
   isSavingProvider: boolean;
   isTestingProvider: boolean;
+  retryingJobId: string | null;
   onProviderConfigChange: (key: string, value: string) => void;
+  onRetryJob: (job: DataJobRead) => void;
   onSaveProvider: (event: FormEvent<HTMLFormElement>) => void;
   onTestProvider: () => void;
+  recentJobs: DataJobRead[];
 }) {
   const health = providerRecord?.health;
   const configFields = configurableProviderFields(provider);
@@ -324,13 +376,17 @@ function ProviderOperationsPanel({
                       aria-invalid={Boolean(providerConfigErrors[field.key])}
                       id={inputId}
                       onChange={(event) => onProviderConfigChange(field.key, event.target.value)}
-                      placeholder={valueToInput(field.default)}
+                      placeholder={
+                        field.secret && providerRecord?.configured_secret_keys.includes(field.key)
+                          ? `留空沿用已保存 ${field.label}`
+                          : valueToInput(field.default)
+                      }
                       required={field.required}
                       type={field.secret || field.field_type === "password" ? "password" : "text"}
                       value={providerConfigForm[field.key] ?? ""}
                     />
-                    {field.description ? (
-                      <FieldDescription>{field.description}</FieldDescription>
+                    {providerSecretDescription(field, providerRecord) ? (
+                      <FieldDescription>{providerSecretDescription(field, providerRecord)}</FieldDescription>
                     ) : null}
                     <FieldError>{providerConfigErrors[field.key]}</FieldError>
                   </Field>
@@ -358,10 +414,20 @@ function ProviderOperationsPanel({
           </div>
         </section>
 
+        <ProviderCapabilityMatrix catalog={catalog} provider={provider} />
+
         <ProviderDependencyPanel
           catalog={catalog}
           dimensions={dimensions}
           provider={provider}
+        />
+
+        <ProviderGovernancePanel datasets={relatedDatasets} />
+
+        <ProviderRecentJobsPanel
+          jobs={recentJobs}
+          onRetryJob={onRetryJob}
+          retryingJobId={retryingJobId}
         />
 
         <section className="flex flex-col gap-3" aria-label="探活证据">
@@ -371,13 +437,317 @@ function ProviderOperationsPanel({
             <HealthEvidence label="健康状态" value={providerHealthText(providerRecord)} />
             <HealthEvidence label="检查时间" value={formatDateTime(health?.checked_at ?? null)} />
             <HealthEvidence label="最近成功" value={formatDateTime(health?.last_success_at ?? null)} />
+            <HealthEvidence label="最近失败" value={formatDateTime(health?.last_failure_at ?? null)} />
             <HealthEvidence label="延迟" value={health?.latency_ms == null ? "暂无记录" : `${health.latency_ms} ms`} />
+            <HealthEvidence label="探活 API" value={healthDetailText(health?.details, "probe_api")} />
+            <HealthEvidence label="探活标的" value={healthDetailText(health?.details, "probe_symbol")} />
+            <HealthEvidence label="样本数量" value={healthDetailText(health?.details, "sample_count")} />
             <HealthEvidence label="状态说明" value={healthStatusMessage(providerRecord)} />
           </div>
         </section>
       </div>
     </form>
   );
+}
+
+function providerSecretDescription(
+  field: DataProviderCatalogItemRead["config_schema"][number],
+  providerRecord: DataProviderWithHealthRead | undefined,
+) {
+  if (field.secret && providerRecord?.configured_secret_keys.includes(field.key)) {
+    return `已保存 ${field.label}，留空表示沿用。`;
+  }
+  return field.description;
+}
+
+function ProviderGovernancePanel({ datasets }: { datasets: DataOverviewDatasetRead[] }) {
+  const staleDatasets = datasets.filter((dataset) => dataset.status === "stale");
+  const blockedDatasets = datasets.filter((dataset) =>
+    ["blocked", "failed"].includes(dataset.status),
+  );
+  const degradedDatasets = datasets.filter((dataset) => dataset.status === "degraded");
+  const actionDatasets = [...blockedDatasets, ...staleDatasets, ...degradedDatasets].filter(
+    (dataset, index, list) => list.findIndex((item) => item.code === dataset.code) === index,
+  );
+
+  return (
+    <section className="flex flex-col gap-3" aria-label="SLA 治理">
+      <div className="flex flex-col gap-1">
+        <SectionTitle icon={AlertTriangle} title="SLA 治理" />
+        <p className="text-xs leading-5 text-muted-foreground">
+          按当前数据源关联的数据项聚合过期、阻断和质量风险。
+        </p>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <GovernanceMetric label="关联数据项" value={datasets.length} tone="neutral" />
+        <GovernanceMetric label="过期数据项" value={staleDatasets.length} tone={staleDatasets.length > 0 ? "degraded" : "ok"} />
+        <GovernanceMetric label="阻断数据项" value={blockedDatasets.length} tone={blockedDatasets.length > 0 ? "failed" : "ok"} />
+      </div>
+      {actionDatasets.length > 0 ? (
+        <div className="grid gap-2">
+          {actionDatasets.map((dataset) => (
+            <div className="rounded-md border border-border bg-muted/10 p-3" key={dataset.code}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">{dataset.name}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {dataset.freshness_reason || dataset.status_reason}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <StatusPill tone={toneForDatasetStatus(dataset.status)}>
+                    {jobStatusText(dataset.status)}
+                  </StatusPill>
+                  {dataset.sla_hours ? (
+                    <Badge variant="outline">SLA：{dataset.sla_hours} 小时</Badge>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="暂无治理风险">
+          当前数据源关联的数据项没有过期、阻断或降级风险。
+        </EmptyState>
+      )}
+    </section>
+  );
+}
+
+function ProviderCapabilityMatrix({
+  catalog,
+  provider,
+}: {
+  catalog: DataProviderCatalogRead;
+  provider: DataProviderCatalogItemRead;
+}) {
+  if (provider.capabilities.length === 0) {
+    return (
+      <section className="flex flex-col gap-3" aria-label="能力矩阵">
+        <SectionTitle icon={Database} title="能力矩阵" />
+        <EmptyState title="暂无能力信息">
+          当前数据源还没有维护结构化能力矩阵。
+        </EmptyState>
+      </section>
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-3" aria-label="能力矩阵">
+      <div className="flex flex-col gap-1">
+        <SectionTitle icon={Database} title="能力矩阵" />
+        <p className="text-xs leading-5 text-muted-foreground">
+          展示当前已接入的数据项和后续扩展计划，用于判断主源、备用源和同步执行方式。
+        </p>
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>数据项</TableHead>
+            <TableHead>市场/类别</TableHead>
+            <TableHead>状态</TableHead>
+            <TableHead>角色</TableHead>
+            <TableHead>Provider API</TableHead>
+            <TableHead>执行方式</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {provider.capabilities.map((capability) => (
+            <TableRow key={`${provider.code}-${capability.dataset}`}>
+              <TableCell>
+                <span className="font-medium">
+                  {capabilityDatasetName(catalog, capability.dataset)}
+                </span>
+                {capability.notes ? (
+                  <p className="mt-1 text-xs text-muted-foreground">{capability.notes}</p>
+                ) : null}
+              </TableCell>
+              <TableCell>
+                {capability.market ?? "通用"} / {capability.category}
+              </TableCell>
+              <TableCell>
+                <StatusPill tone={toneForCapabilityStatus(capability.status)}>
+                  {capabilityStatusText(capability.status)}
+                </StatusPill>
+              </TableCell>
+              <TableCell>{capabilityRoleText(capability.role)}</TableCell>
+              <TableCell>{capability.provider_api ?? "待定"}</TableCell>
+              <TableCell>{capabilityExecutionModeText(capability.execution_mode)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </section>
+  );
+}
+
+function capabilityDatasetName(catalog: DataProviderCatalogRead, dataset: string) {
+  return catalog.datasets.find((item) => item.code === dataset)?.name ?? datasetLabel(dataset);
+}
+
+function capabilityStatusText(status: string) {
+  const labels: Record<string, string> = {
+    available: "已接入",
+    planned: "规划中",
+    unavailable: "不可用",
+  };
+  return labels[status] ?? status;
+}
+
+function toneForCapabilityStatus(status: string): StatusTone {
+  if (status === "available") {
+    return "ok";
+  }
+  if (status === "planned") {
+    return "neutral";
+  }
+  return "degraded";
+}
+
+function capabilityRoleText(role: string) {
+  const labels: Record<string, string> = {
+    primary: "主源",
+    fallback: "备用源",
+    candidate: "候选源",
+  };
+  return labels[role] ?? role;
+}
+
+function capabilityExecutionModeText(mode: string) {
+  const labels: Record<string, string> = {
+    execute_now: "立即执行",
+    queued: "排队任务",
+    manual: "手动接入",
+  };
+  return labels[mode] ?? mode;
+}
+
+function GovernanceMetric({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: StatusTone;
+}) {
+  return (
+    <div className="rounded-md border border-border bg-muted/10 px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <StatusPill tone={tone}>{value}</StatusPill>
+      </div>
+    </div>
+  );
+}
+
+function ProviderRecentJobsPanel({
+  jobs,
+  retryingJobId,
+  onRetryJob,
+}: {
+  jobs: DataJobRead[];
+  retryingJobId: string | null;
+  onRetryJob: (job: DataJobRead) => void;
+}) {
+  const failureSummaries = summarizeJobFailures(jobs);
+
+  return (
+    <section className="flex flex-col gap-3" aria-label="最近任务">
+      <div className="flex flex-col gap-1">
+        <SectionTitle icon={RotateCcw} title="最近任务" />
+        <p className="text-xs leading-5 text-muted-foreground">
+          当前数据源最近的同步任务；失败任务可直接用原参数重新提交。
+        </p>
+      </div>
+      {jobs.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>同步数据</TableHead>
+                <TableHead>状态</TableHead>
+                <TableHead>任务类型</TableHead>
+                <TableHead>写入/更新/失败</TableHead>
+                <TableHead>操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {jobs.map((job) => (
+                <TableRow key={job.id}>
+                  <TableCell>
+                    <span className="font-medium">{datasetLabel(job.dataset)}</span>
+                    <p className="mt-1 text-xs text-muted-foreground">{job.market ?? "默认市场"}</p>
+                  </TableCell>
+                  <TableCell>
+                    <StatusPill tone={toneForJobStatus(job.status)}>
+                      {jobStatusText(job.status)}
+                    </StatusPill>
+                  </TableCell>
+                  <TableCell>{jobTypeText(job.job_type)}</TableCell>
+                  <TableCell>
+                    {job.records_inserted} / {job.records_updated} / {job.records_failed}
+                    {job.error_message ? (
+                      <p className="mt-1 text-xs text-danger">{job.error_message}</p>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>
+                    {job.status === "failed" ? (
+                      <Button
+                        disabled={retryingJobId === job.id}
+                        onClick={() => onRetryJob(job)}
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                      >
+                        <RotateCcw data-icon="inline-start" />
+                        {retryingJobId === job.id ? "重试中..." : `重试 ${datasetLabel(job.dataset)}`}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">无需操作</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {failureSummaries.length > 0 ? (
+            <section className="flex flex-col gap-2" aria-label="失败原因聚合">
+              <SectionTitle icon={AlertTriangle} title="失败原因聚合" />
+              <div className="grid gap-2">
+                {failureSummaries.map((summary) => (
+                  <div
+                    className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/10 px-3 py-2"
+                    key={summary.reason}
+                  >
+                    <span className="text-sm text-foreground">{summary.reason}</span>
+                    <Badge variant="outline">{summary.count} 次</Badge>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      ) : (
+        <EmptyState title="暂无任务记录">
+          当前数据源还没有同步任务记录。
+        </EmptyState>
+      )}
+    </section>
+  );
+}
+
+function summarizeJobFailures(jobs: DataJobRead[]) {
+  const counts = new Map<string, number>();
+  for (const job of jobs) {
+    if (job.status !== "failed") {
+      continue;
+    }
+    const reason = job.error_message?.trim() || "未记录失败原因。";
+    counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([reason, count]) => ({ reason, count }));
 }
 
 function ProviderDependencyPanel({
@@ -481,6 +851,13 @@ function providerDependencies(
   );
 }
 
+function isDatasetRelatedToProvider(dataset: DataOverviewDatasetRead, providerCode: string) {
+  return (
+    dataset.primary_provider_code === providerCode ||
+    dataset.fallback_provider_codes.includes(providerCode)
+  );
+}
+
 function providerDependencyRole(
   providerCode: string,
   item: DataDimensionItemRead,
@@ -512,6 +889,19 @@ function providerDependencyRoleText(role: ProviderDependency["role"]) {
     return "作为备用源";
   }
   return "候选来源";
+}
+
+function toneForJobStatus(status: string): StatusTone {
+  if (status === "completed") {
+    return "ok";
+  }
+  if (status === "failed") {
+    return "failed";
+  }
+  if (status === "running" || status === "queued") {
+    return "neutral";
+  }
+  return "degraded";
 }
 
 function HealthEvidence({ label, value }: { label: string; value: string }) {
@@ -578,6 +968,14 @@ function healthStatusMessage(providerRecord: DataProviderWithHealthRead | undefi
     return "暂无探活记录";
   }
   return providerRecord.health?.failure_reason ?? providerRecord.health?.message ?? "暂无说明";
+}
+
+function healthDetailText(details: Record<string, unknown> | undefined, key: string) {
+  const value = details?.[key];
+  if (value === null || value === undefined || value === "") {
+    return "暂无记录";
+  }
+  return String(value);
 }
 
 function buildProviderList(catalog: DataProviderCatalogRead): DataProviderCatalogItemRead[] {
@@ -722,7 +1120,7 @@ function authTypeText(authType: string) {
 function datasetLabel(dataset: string) {
   const labels: Record<string, string> = {
     cn_a_adj_factors: "A 股复权因子",
-    cn_a_daily_bars: "A 股日 K",
+    cn_a_daily_bars: "A 股日 K 数据",
     cn_a_finance_basic: "A 股基础财务",
     cn_a_instruments: "A 股证券信息",
     cn_a_trade_calendar: "A 股交易日历",

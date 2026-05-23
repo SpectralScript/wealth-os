@@ -24,6 +24,7 @@ class DataProviderWithHealthRead(BaseModel):
     name: str
     provider_type: str
     config: dict[str, object]
+    configured_secret_keys: list[str] = Field(default_factory=list)
     is_active: bool
     health: DataProviderHealthRead | None
 
@@ -40,6 +41,17 @@ class DataProviderCatalogFieldRead(BaseModel):
     description: str | None = None
 
 
+class DataProviderCapabilityRead(BaseModel):
+    dataset: str
+    market: str | None = None
+    category: str
+    status: str
+    role: str
+    provider_api: str | None = None
+    execution_mode: str
+    notes: str | None = None
+
+
 class DataProviderCatalogItemRead(BaseModel):
     code: str
     name: str
@@ -48,6 +60,7 @@ class DataProviderCatalogItemRead(BaseModel):
     auth_type: str
     description: str
     supported_datasets: list[str]
+    capabilities: list[DataProviderCapabilityRead] = Field(default_factory=list)
     config_schema: list[DataProviderCatalogFieldRead]
     notes: str | None = None
 
@@ -72,6 +85,7 @@ class DataOverviewSummaryRead(BaseModel):
     data_source_count: int = 0
     ready_dataset_count: int
     degraded_dataset_count: int
+    stale_dataset_count: int = 0
     failed_dataset_count: int
     open_quality_issue_count: int
     running_job_count: int
@@ -91,6 +105,10 @@ class DataOverviewDatasetRead(BaseModel):
     latest_job: "DataJobRead | None"
     latest_success_at: datetime | None
     latest_data_at: str | None
+    freshness_status: str = "unknown"
+    freshness_reason: str = "暂无成功同步记录。"
+    sla_hours: int | None = None
+    stale_after_at: datetime | None = None
     open_quality_issue_count: int
     worst_quality_severity: str | None
     quality_issue_types: list[str]

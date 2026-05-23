@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -58,6 +58,7 @@ from app.schemas.datahub import (
     DataOverviewDatasetRead,
     DataOverviewRead,
     DataOverviewSummaryRead,
+    DataProviderCapabilityRead,
     DataProviderCatalogFieldRead,
     DataProviderCatalogItemRead,
     DataProviderCatalogRead,
@@ -215,6 +216,23 @@ class DataDimensionCategoryCatalog:
     name: str
     description: str
     item_codes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class DatasetFreshness:
+    status: str
+    reason: str
+    sla_hours: int | None
+    stale_after_at: datetime | None
+
+
+DATASET_SLA_HOURS = {
+    "cn_a_instruments": 168,
+    "cn_a_trade_calendar": 168,
+    "cn_a_daily_bars": 36,
+    "cn_a_adj_factors": 36,
+    "cn_a_finance_basic": 720,
+}
 
 
 def schema_field(
@@ -1773,6 +1791,9 @@ DATA_DIMENSION_CATEGORY_CATALOG = [
 ]
 
 
+DATASET_CATALOG_BY_CODE = {dataset.code: dataset for dataset in DATASET_CATALOG}
+
+
 def config_field(
     key: str,
     label: str,
@@ -1794,6 +1815,176 @@ def config_field(
     )
 
 
+def provider_capability(
+    dataset: str,
+    *,
+    status: str,
+    role: str,
+    provider_api: str | None,
+    execution_mode: str,
+    notes: str | None = None,
+) -> DataProviderCapabilityRead:
+    catalog_item = DATASET_CATALOG_BY_CODE[dataset]
+    return DataProviderCapabilityRead(
+        dataset=dataset,
+        market=catalog_item.market,
+        category=catalog_item.category,
+        status=status,
+        role=role,
+        provider_api=provider_api,
+        execution_mode=execution_mode,
+        notes=notes,
+    )
+
+
+AVAILABLE_CAPABILITY_NOTE = "已接入标准化同步任务，可立即执行或排队运行。"
+PLANNED_CAPABILITY_NOTE = "已纳入数据源能力规划，等待适配器和标准化同步任务接入。"
+
+TUSHARE_CAPABILITIES = [
+    provider_capability(
+        "cn_a_instruments",
+        status="available",
+        role="primary",
+        provider_api="stock_basic",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_trade_calendar",
+        status="available",
+        role="primary",
+        provider_api="trade_cal",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_daily_bars",
+        status="available",
+        role="primary",
+        provider_api="daily",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_adj_factors",
+        status="available",
+        role="primary",
+        provider_api="adj_factor",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_finance_basic",
+        status="available",
+        role="primary",
+        provider_api="fina_indicator",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_fund_nav",
+        status="planned",
+        role="primary",
+        provider_api="fund_nav",
+        execution_mode="queued",
+        notes=PLANNED_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_bond_rates",
+        status="planned",
+        role="primary",
+        provider_api="shibor/lpr/yc_cb",
+        execution_mode="queued",
+        notes=PLANNED_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "global_macro",
+        status="planned",
+        role="primary",
+        provider_api="macro_china/global",
+        execution_mode="queued",
+        notes=PLANNED_CAPABILITY_NOTE,
+    ),
+]
+
+AKSHARE_CAPABILITIES = [
+    provider_capability(
+        "cn_a_instruments",
+        status="available",
+        role="fallback",
+        provider_api="stock_info_a_code_name",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_trade_calendar",
+        status="available",
+        role="fallback",
+        provider_api="tool_trade_date_hist_sina",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_daily_bars",
+        status="available",
+        role="fallback",
+        provider_api="stock_zh_a_hist",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_adj_factors",
+        status="available",
+        role="fallback",
+        provider_api="stock_zh_a_daily",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_finance_basic",
+        status="available",
+        role="fallback",
+        provider_api="stock_financial_analysis_indicator",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_fund_nav",
+        status="planned",
+        role="fallback",
+        provider_api="fund_open_fund_info_em",
+        execution_mode="queued",
+        notes=PLANNED_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "hk_daily_bars",
+        status="planned",
+        role="fallback",
+        provider_api="stock_hk_hist",
+        execution_mode="queued",
+        notes=PLANNED_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "us_daily_bars",
+        status="planned",
+        role="fallback",
+        provider_api="stock_us_hist",
+        execution_mode="queued",
+        notes=PLANNED_CAPABILITY_NOTE,
+    ),
+]
+
+
+def available_capability_datasets(
+    capabilities: list[DataProviderCapabilityRead],
+) -> list[str]:
+    return [
+        capability.dataset
+        for capability in capabilities
+        if capability.status == "available"
+    ]
+
+
 PROVIDER_CATALOG = [
     DataProviderCatalogItemRead(
         code="tushare",
@@ -1804,13 +1995,8 @@ PROVIDER_CATALOG = [
         description=(
             "国内量化常用数据平台，通过 tushare Python SDK 接入 A 股、基金、债券和宏观数据。"
         ),
-        supported_datasets=[
-            "cn_a_instruments",
-            "cn_a_trade_calendar",
-            "cn_a_daily_bars",
-            "cn_a_adj_factors",
-            "cn_a_finance_basic",
-        ],
+        supported_datasets=available_capability_datasets(TUSHARE_CAPABILITIES),
+        capabilities=TUSHARE_CAPABILITIES,
         config_schema=[
             config_field(
                 "api_token",
@@ -1830,13 +2016,8 @@ PROVIDER_CATALOG = [
         homepage="https://akshare.akfamily.xyz",
         auth_type="none",
         description="开源财经数据接口库，整合公开数据源，适合作为国内数据补充与交叉校验来源。",
-        supported_datasets=[
-            "cn_a_instruments",
-            "cn_a_trade_calendar",
-            "cn_a_daily_bars",
-            "cn_a_adj_factors",
-            "cn_a_finance_basic",
-        ],
+        supported_datasets=available_capability_datasets(AKSHARE_CAPABILITIES),
+        capabilities=AKSHARE_CAPABILITIES,
         config_schema=[],
         notes="公开源接口可能随上游网页变化，建议作为补充或备用源。",
     ),
@@ -1844,7 +2025,6 @@ PROVIDER_CATALOG = [
 
 PROVIDER_CATALOG_BY_CODE = {provider.code: provider for provider in PROVIDER_CATALOG}
 SUPPORTED_PROVIDER_CODES = tuple(PROVIDER_CATALOG_BY_CODE)
-DATASET_CATALOG_BY_CODE = {dataset.code: dataset for dataset in DATASET_CATALOG}
 
 
 def get_tushare_runtime_config() -> TushareRuntimeConfig:
@@ -1990,6 +2170,47 @@ def build_selection_read(
     )
 
 
+def provider_secret_keys(code: str) -> set[str]:
+    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
+    if catalog_item is None:
+        return set()
+    return {field.key for field in catalog_item.config_schema if field.secret}
+
+
+def secret_configured(value: object | None) -> bool:
+    if isinstance(value, str):
+        return bool(value.strip())
+    return value is not None
+
+
+def configured_secret_keys(code: str, config: dict[str, object]) -> list[str]:
+    secret_keys = provider_secret_keys(code)
+    return sorted(key for key in secret_keys if secret_configured(config.get(key)))
+
+
+def safe_provider_config(code: str, config: dict[str, object]) -> dict[str, object]:
+    secret_keys = provider_secret_keys(code)
+    filtered = filter_provider_config_fields(code, config)
+    return {key: value for key, value in filtered.items() if key not in secret_keys}
+
+
+def build_provider_read(
+    provider: DataProviderRecord,
+    health: DataProviderHealth | None,
+) -> DataProviderWithHealthRead:
+    config = provider.config or {}
+    return DataProviderWithHealthRead(
+        id=provider.id,
+        code=provider.code,
+        name=provider.name,
+        provider_type=provider.provider_type,
+        config=safe_provider_config(provider.code, config),
+        configured_secret_keys=configured_secret_keys(provider.code, config),
+        is_active=provider.is_active,
+        health=DataProviderHealthRead.model_validate(health) if health else None,
+    )
+
+
 @router.get(
     "/provider-catalog",
     response_model=DataProviderCatalogRead,
@@ -2043,6 +2264,7 @@ def get_data_overview(current_user: CurrentUser, db: DbSession) -> DataOverviewR
         ),
         ready_dataset_count=sum(1 for dataset in datasets if dataset.status == "ready"),
         degraded_dataset_count=sum(1 for dataset in datasets if dataset.status == "degraded"),
+        stale_dataset_count=sum(1 for dataset in datasets if dataset.status == "stale"),
         failed_dataset_count=sum(1 for dataset in datasets if dataset.status == "failed"),
         open_quality_issue_count=len(open_issues),
         running_job_count=sum(1 for job in jobs if job.status == "running"),
@@ -2350,6 +2572,7 @@ def build_overview_dataset(
         (job for job in jobs if job.dataset == dataset.code and job.status == "completed"),
         None,
     )
+    freshness = resolve_dataset_freshness(dataset.code, latest_success_job)
     dataset_issues = [issue for issue in open_issues if issue.dataset == dataset.code]
     status, status_reason = resolve_dataset_status(
         primary_selection=primary_selection,
@@ -2364,6 +2587,7 @@ def build_overview_dataset(
             else None
         ),
         latest_job=latest_job,
+        freshness=freshness,
         open_issues=dataset_issues,
     )
 
@@ -2387,6 +2611,10 @@ def build_overview_dataset(
         latest_job=DataJobRead.model_validate(latest_job) if latest_job else None,
         latest_success_at=latest_success_job.finished_at if latest_success_job else None,
         latest_data_at=latest_data_marker(latest_success_job),
+        freshness_status=freshness.status,
+        freshness_reason=freshness.reason,
+        sla_hours=freshness.sla_hours,
+        stale_after_at=freshness.stale_after_at,
         open_quality_issue_count=len(dataset_issues),
         worst_quality_severity=worst_quality_severity(dataset_issues),
         quality_issue_types=sorted({issue.issue_type for issue in dataset_issues}),
@@ -2741,6 +2969,7 @@ def resolve_dataset_status(
     primary_provider: DataProviderRecord | None,
     primary_health: DataProviderHealth | None,
     latest_job: DataJob | None,
+    freshness: DatasetFreshness,
     open_issues: list[DataQualityIssue],
 ) -> tuple[str, str]:
     if primary_selection is None:
@@ -2763,12 +2992,59 @@ def resolve_dataset_status(
         return "failed", "存在待处理严重质量问题。"
     if severities:
         return "degraded", "存在待处理质量问题。"
+    if freshness.status == "stale":
+        return "stale", freshness.reason
     if primary_health and primary_health.status.upper() in {"DEGRADED", "STALE", "WARNING"}:
         return (
             "degraded",
             primary_health.failure_reason or primary_health.message or "数据源需要关注。",
         )
     return "ready", "同步数据已就绪。"
+
+
+def resolve_dataset_freshness(
+    dataset_code: str,
+    latest_success_job: DataJob | None,
+) -> DatasetFreshness:
+    sla_hours = DATASET_SLA_HOURS.get(dataset_code)
+    if sla_hours is None:
+        return DatasetFreshness(
+            status="not_tracked",
+            reason="当前数据项未配置 SLA。",
+            sla_hours=None,
+            stale_after_at=None,
+        )
+    if latest_success_job is None or latest_success_job.finished_at is None:
+        return DatasetFreshness(
+            status="unknown",
+            reason="暂无成功同步记录。",
+            sla_hours=sla_hours,
+            stale_after_at=None,
+    )
+
+    stale_after_at = latest_success_job.finished_at + timedelta(hours=sla_hours)
+    current_time = comparable_datetime(now_china(), stale_after_at)
+    if current_time > stale_after_at:
+        return DatasetFreshness(
+            status="stale",
+            reason=f"最近成功同步已超过 {sla_hours} 小时 SLA。",
+            sla_hours=sla_hours,
+            stale_after_at=stale_after_at,
+        )
+    return DatasetFreshness(
+        status="fresh",
+        reason=f"最近成功同步在 {sla_hours} 小时 SLA 内。",
+        sla_hours=sla_hours,
+        stale_after_at=stale_after_at,
+    )
+
+
+def comparable_datetime(left: datetime, right: datetime) -> datetime:
+    if left.tzinfo is not None and right.tzinfo is None:
+        return left.replace(tzinfo=None)
+    if left.tzinfo is None and right.tzinfo is not None:
+        return left.replace(tzinfo=right.tzinfo)
+    return left
 
 
 def worst_quality_severity(issues: list[DataQualityIssue]) -> str | None:
@@ -2814,19 +3090,7 @@ def list_data_providers(
         health.provider_code: health for health in db.scalars(select(DataProviderHealth)).all()
     }
     return [
-        DataProviderWithHealthRead(
-            id=provider.id,
-            code=provider.code,
-            name=provider.name,
-            provider_type=provider.provider_type,
-            config=provider.config,
-            is_active=provider.is_active,
-            health=(
-                DataProviderHealthRead.model_validate(health_by_provider[provider.code])
-                if provider.code in health_by_provider
-                else None
-            ),
-        )
+        build_provider_read(provider, health_by_provider.get(provider.code))
         for provider in providers
     ]
 
@@ -2843,6 +3107,8 @@ def put_provider_config(
     current_user: CurrentUser,
     db: DbSession,
 ) -> DataProviderWithHealthRead:
+    if code not in PROVIDER_CATALOG_BY_CODE:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据源。")
     provider = ensure_provider_record_from_catalog(db, code)
     default_name, default_type = get_provider_display_defaults(code)
     provider.name = payload.name or provider.name or default_name
@@ -2853,15 +3119,7 @@ def put_provider_config(
     db.commit()
     db.refresh(provider)
     db.refresh(health)
-    return DataProviderWithHealthRead(
-        id=provider.id,
-        code=provider.code,
-        name=provider.name,
-        provider_type=provider.provider_type,
-        config=provider.config,
-        is_active=provider.is_active,
-        health=DataProviderHealthRead.model_validate(health) if health else None,
-    )
+    return build_provider_read(provider, health)
 
 
 def build_provider_config(
@@ -2892,6 +3150,27 @@ def filter_provider_config_fields(
         return dict(config)
     allowed_keys = {field.key for field in catalog_item.config_schema}
     return {key: value for key, value in config.items() if key in allowed_keys}
+
+
+@router.post(
+    "/providers/health-checks",
+    response_model=list[DataProviderHealthRead],
+    summary="批量执行数据源健康检查",
+    description="按数据源目录注册缺失 provider，并依次执行轻量健康检查。",
+)
+def post_all_provider_health_checks(
+    current_user: CurrentUser,
+    db: DbSession,
+) -> list[DataProviderHealthRead]:
+    health_checks: list[DataProviderHealth] = []
+    for catalog_provider in PROVIDER_CATALOG:
+        provider = ensure_provider_record_from_catalog(db, catalog_provider.code)
+        health_checks.append(run_provider_health_check(db, provider=provider))
+
+    db.commit()
+    for health in health_checks:
+        db.refresh(health)
+    return [DataProviderHealthRead.model_validate(health) for health in health_checks]
 
 
 @router.post(
