@@ -9,6 +9,7 @@ const apiMocks = vi.hoisted(() => ({
   fetchDataProviders: vi.fn(),
   fetchDataQualityIssues: vi.fn(),
   fetchDataSourceSelections: vi.fn(),
+  resolveDataQualityIssue: vi.fn(),
   runAshareBootstrap: vi.fn(),
   runDataJob: vi.fn(),
   saveDataDimensionSourceSelections: vi.fn(),
@@ -774,6 +775,12 @@ describe("数据", () => {
     apiMocks.fetchDataJobs.mockResolvedValue([job]);
     apiMocks.fetchDataQualityIssues.mockResolvedValue([qualityIssue]);
     apiMocks.fetchDataSourceSelections.mockResolvedValue(sourceSelections);
+    apiMocks.resolveDataQualityIssue.mockResolvedValue({
+      ...qualityIssue,
+      status: "RESOLVED",
+      resolved_by: "user-1",
+      resolved_at: "2026-05-18T10:00:00Z",
+    });
     apiMocks.runAshareBootstrap.mockResolvedValue({
       ...bootstrapStatus,
       provider_health: healthyProvider.health,
@@ -943,6 +950,34 @@ describe("数据", () => {
     expect(screen.getByText("推荐处置：补跑同步")).toBeTruthy();
     expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /证券主数据/ })).toBeNull();
+  });
+
+  it("数据项管理工作台可以直接标记质量问题已处理", async () => {
+    apiMocks.fetchDataQualityIssues
+      .mockResolvedValueOnce([qualityIssue])
+      .mockResolvedValueOnce([]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "标记已处理" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "标记已处理" }));
+
+    await waitFor(() => {
+      expect(apiMocks.resolveDataQualityIssue).toHaveBeenCalledWith("access-token", "issue-1");
+      expect(apiMocks.fetchDataOverview).toHaveBeenCalledTimes(2);
+      expect(apiMocks.fetchDataQualityIssues).toHaveBeenLastCalledWith("access-token", {
+        statusFilter: "OPEN",
+        limit: 20,
+      });
+    });
+    expect(screen.getByText("暂无关联质量问题")).toBeTruthy();
+    expect(screen.queryByText("最近交易日日 K 尚未同步。")).toBeNull();
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith("质量问题已标记为处理完成。", {
+      duration: 5000,
+    });
   });
 
   it("数据项管理工作台空搜索结果可以一键清空筛选", async () => {

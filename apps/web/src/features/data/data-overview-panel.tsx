@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Database, Search, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Database, Search, ShieldCheck } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -68,9 +68,11 @@ type DataOverviewPanelProps = {
   qualityIssues?: DataQualityIssueRead[];
   manualSyncForms?: Record<string, ManualSyncForm>;
   isRunningJob?: boolean;
+  resolvingQualityIssueId?: string | null;
   savingSourceDimensionCode?: string | null;
   onManualSyncChange?: (datasetCode: string, patch: Partial<ManualSyncForm>) => void;
   onRunDataJob?: (event: FormEvent<HTMLFormElement>, datasetCode: string) => void;
+  onResolveQualityIssue?: (issueId: string) => void;
   onSourceChange?: (dimensionCode: string, providerCode: string) => void;
 };
 
@@ -83,9 +85,11 @@ export function DataOverviewPanel({
   qualityIssues = [],
   manualSyncForms = {},
   isRunningJob = false,
+  resolvingQualityIssueId = null,
   savingSourceDimensionCode = null,
   onManualSyncChange,
   onRunDataJob,
+  onResolveQualityIssue,
   onSourceChange,
 }: DataOverviewPanelProps) {
   const [query, setQuery] = useState("");
@@ -221,9 +225,11 @@ export function DataOverviewPanel({
               providers={providers}
               manualSyncForms={manualSyncForms}
               isRunningJob={isRunningJob}
+              resolvingQualityIssueId={resolvingQualityIssueId}
               isSavingSource={savingSourceDimensionCode === selected.item.code}
               onManualSyncChange={onManualSyncChange}
               onRunDataJob={onRunDataJob}
+              onResolveQualityIssue={onResolveQualityIssue}
               onSourceChange={onSourceChange}
             />
           ) : (
@@ -449,9 +455,11 @@ function DimensionDetail({
   providers,
   manualSyncForms,
   isRunningJob,
+  resolvingQualityIssueId,
   isSavingSource,
   onManualSyncChange,
   onRunDataJob,
+  onResolveQualityIssue,
   onSourceChange,
 }: {
   category: DataDimensionCategoryRead;
@@ -462,9 +470,11 @@ function DimensionDetail({
   providers: DataProviderWithHealthRead[];
   manualSyncForms: Record<string, ManualSyncForm>;
   isRunningJob: boolean;
+  resolvingQualityIssueId: string | null;
   isSavingSource: boolean;
   onManualSyncChange?: (datasetCode: string, patch: Partial<ManualSyncForm>) => void;
   onRunDataJob?: (event: FormEvent<HTMLFormElement>, datasetCode: string) => void;
+  onResolveQualityIssue?: (issueId: string) => void;
   onSourceChange?: (dimensionCode: string, providerCode: string) => void;
 }) {
   const selectedSource = item.sources.find((source) => source.configured);
@@ -558,7 +568,12 @@ function DimensionDetail({
           {qualityIssues.length > 0 ? (
             <div className="grid gap-2">
               {qualityIssues.map((issue) => (
-                <QualityIssueCard issue={issue} key={issue.id} />
+                <QualityIssueCard
+                  issue={issue}
+                  isResolving={resolvingQualityIssueId === issue.id}
+                  key={issue.id}
+                  onResolve={onResolveQualityIssue}
+                />
               ))}
             </div>
           ) : (
@@ -735,7 +750,17 @@ function LatestJobEvidence({ item }: { item: DataDimensionItemRead }) {
   );
 }
 
-function QualityIssueCard({ issue }: { issue: DataQualityIssueRead }) {
+function QualityIssueCard({
+  issue,
+  isResolving,
+  onResolve,
+}: {
+  issue: DataQualityIssueRead;
+  isResolving: boolean;
+  onResolve?: (issueId: string) => void;
+}) {
+  const canResolve = issue.status !== "RESOLVED" && Boolean(onResolve);
+
   return (
     <Card className="bg-muted/20 shadow-none">
       <CardContent className="flex flex-col gap-3 p-3 sm:flex-row sm:items-start sm:justify-between">
@@ -750,7 +775,21 @@ function QualityIssueCard({ issue }: { issue: DataQualityIssueRead }) {
             {issueStatusText(issue.status)} · 发现时间 {formatDateTime(issue.created_at)}
           </p>
         </div>
-        <StatusPill tone={toneForSeverity(issue.severity)}>{issue.severity}</StatusPill>
+        <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+          <StatusPill tone={toneForSeverity(issue.severity)}>{issue.severity}</StatusPill>
+          {canResolve ? (
+            <Button
+              disabled={isResolving}
+              onClick={() => onResolve?.(issue.id)}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <CheckCircle2 className="size-4" />
+              {isResolving ? "处理中..." : "标记已处理"}
+            </Button>
+          ) : null}
+        </div>
       </CardContent>
     </Card>
   );

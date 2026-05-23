@@ -660,6 +660,17 @@ export function fetchDataQualityIssues(
   );
 }
 
+export function resolveDataQualityIssue(
+  accessToken: string,
+  issueId: string,
+): Promise<DataQualityIssueRead> {
+  return postJson<DataQualityIssueRead, Record<string, never>>(
+    `/api/v1/data/quality/issues/${encodeURIComponent(issueId)}/resolve`,
+    {},
+    accessToken,
+  );
+}
+
 export function fetchWatchlists(accessToken: string): Promise<WatchlistRead[]> {
   return getJson<WatchlistRead[]>("/api/v1/watchlists", accessToken);
 }

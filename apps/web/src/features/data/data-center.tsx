@@ -16,6 +16,7 @@ import {
   fetchDataProviders,
   fetchDataQualityIssues,
   fetchDataSourceSelections,
+  resolveDataQualityIssue,
   runAshareBootstrap,
   runDataJob,
   saveDataDimensionSourceSelections,
@@ -195,6 +196,7 @@ export function DataCenter({
   const [testingProviderCode, setTestingProviderCode] = useState<string | null>(null);
   const [savingSourceDimensionCode, setSavingSourceDimensionCode] = useState<string | null>(null);
   const [savingSourceDatasetCode, setSavingSourceDatasetCode] = useState<string | null>(null);
+  const [resolvingQualityIssueId, setResolvingQualityIssueId] = useState<string | null>(null);
   const [bootstrapForm, setBootstrapForm] = useState<BootstrapForm>(defaultBootstrapForm);
   const [isRunningBootstrap, setIsRunningBootstrap] = useState(false);
   const [manualSyncForms, setManualSyncForms] = useState<Record<string, ManualSyncForm>>({});
@@ -497,6 +499,32 @@ export function DataCenter({
     }
   }
 
+  async function handleResolveQualityIssue(issueId: string) {
+    if (!accessToken) {
+      return;
+    }
+
+    setResolvingQualityIssueId(issueId);
+    try {
+      await resolveDataQualityIssue(accessToken, issueId);
+      const [nextOverview, nextQualityIssues] = await Promise.all([
+        fetchDataOverview(accessToken),
+        fetchDataQualityIssues(accessToken, { statusFilter: "OPEN", limit: 20 }),
+      ]);
+      setOverview(nextOverview);
+      setQualityIssues(nextQualityIssues);
+      setManualSyncForms((current) => buildManualSyncForms(nextOverview, providerCatalog, current));
+      notify({ message: "质量问题已标记为处理完成。", variant: "success" });
+    } catch (error: unknown) {
+      notify({
+        message: error instanceof Error ? error.message : "质量问题处理失败。",
+        variant: "error",
+      });
+    } finally {
+      setResolvingQualityIssueId(null);
+    }
+  }
+
   async function handleRunBootstrap(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accessToken) {
@@ -593,10 +621,12 @@ export function DataCenter({
             qualityIssues={qualityIssues}
             manualSyncForms={manualSyncForms}
             isRunningJob={isRunningJob}
+            resolvingQualityIssueId={resolvingQualityIssueId}
             savingSourceDimensionCode={savingSourceDimensionCode}
             onSourceChange={handleSelectDimensionSource}
             onManualSyncChange={handleManualSyncChange}
             onRunDataJob={handleRunDataJob}
+            onResolveQualityIssue={handleResolveQualityIssue}
           />
           <DataJobPanel jobs={jobs} isReady={isReady} />
         </DataWorkspaceFrame>

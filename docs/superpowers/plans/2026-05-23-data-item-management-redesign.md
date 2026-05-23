@@ -237,6 +237,7 @@ git diff --check
 - [x] 删除独立质量面板，质量问题通过数据项状态、列表筛选、详情诊断和下一步动作完成闭环。
 - [x] 后端为每个数据项输出 `quality_summary`，聚合开放问题数、最严重级别、问题类型、影响数据集、影响标的、最新问题日期、建议处置和阻断标记。
 - [x] 数据项详情新增“质量诊断”，直接消费 `quality_summary` 展示推荐处置和影响范围。
+- [x] 数据项详情支持直接将质量问题标记为已处理，处理后刷新数据项健康摘要和待处理问题列表。
 - [x] `/api/v1/data/dimensions` 支持 `quality_status` 和 `issue_type` 查询参数，服务端即可按质量状态和问题类型返回数据项目录。
 - [x] 前端 `fetchDataDimensions` 支持传入 `qualityStatus` 和 `issueType`，为后续按需加载数据项目录保留真实接口能力。
 
