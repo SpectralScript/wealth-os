@@ -127,6 +127,16 @@ class DataDimensionItemRead(BaseModel):
     description: str
     importance: str
     cadence: str
+    status: str = "not_configured"
+    status_reason: str = "尚未选择主数据源。"
+    dataset_codes: list[str] = Field(default_factory=list)
+    dataset_names: list[str] = Field(default_factory=list)
+    primary_provider_code: str | None = None
+    primary_provider_name: str | None = None
+    fallback_provider_codes: list[str] = Field(default_factory=list)
+    fallback_provider_names: list[str] = Field(default_factory=list)
+    latest_job: "DataJobRead | None" = None
+    open_quality_issue_count: int = 0
     latest_updated_at: datetime | None = None
     update_trigger: str
     update_frequency: str

@@ -118,6 +118,16 @@ export type DataDimensionItemRead = {
   description: string;
   importance: string;
   cadence: string;
+  status: string;
+  status_reason: string;
+  dataset_codes: string[];
+  dataset_names: string[];
+  primary_provider_code: string | null;
+  primary_provider_name: string | null;
+  fallback_provider_codes: string[];
+  fallback_provider_names: string[];
+  latest_job: DataJobRead | null;
+  open_quality_issue_count: number;
   latest_updated_at: string | null;
   update_trigger: string;
   update_frequency: string;

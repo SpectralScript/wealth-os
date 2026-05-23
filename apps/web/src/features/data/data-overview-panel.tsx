@@ -1,10 +1,12 @@
-import { FormEvent, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Database, Search, ShieldCheck } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,35 +17,53 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { StatusPill } from "@/components/ui/status-pill";
-import { formatChinaDateTime } from "@/lib/time";
 import type {
   DataDimensionCategoryRead,
   DataDimensionItemRead,
+  DataDimensionProviderMappingRead,
   DataDimensionSchemaFieldRead,
+  DataDimensionSourceRead,
   DataOverviewDatasetRead,
   DataOverviewRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
+  DataQualityIssueRead,
 } from "@/types/datahub";
 
 import {
   canRunManualSync,
+  datasetLabel,
   defaultProviderCodeForDataset,
+  formatDateTime,
   isExecuteNowSupported,
+  issueStatusText,
+  issueTypeText,
   jobStatusText,
+  jobTypeText,
   providerCodesForDataset,
   providerDisplayName,
   toneForDatasetStatus,
+  toneForSeverity,
   type ManualSyncForm,
   type SyncExecutionMode,
 } from "./data-format";
+import {
+  allCategoriesValue,
+  allImportancesValue,
+  allStatusesValue,
+  buildDimensionStatusCounts,
+  filterDimensionItems,
+  flattenDimensionItems,
+} from "./data-dimension-filters";
 import { DataSection } from "./data-workspace-frame";
 
 type DataOverviewPanelProps = {
   overview: DataOverviewRead | null;
   providerCatalog?: DataProviderCatalogRead | null;
   providers?: DataProviderWithHealthRead[];
+  qualityIssues?: DataQualityIssueRead[];
   manualSyncForms?: Record<string, ManualSyncForm>;
   isRunningJob?: boolean;
   savingSourceDimensionCode?: string | null;
@@ -52,10 +72,13 @@ type DataOverviewPanelProps = {
   onSourceChange?: (dimensionCode: string, providerCode: string) => void;
 };
 
+const unconfiguredSourceValue = "__unconfigured_source__";
+
 export function DataOverviewPanel({
   overview,
   providerCatalog = null,
   providers = [],
+  qualityIssues = [],
   manualSyncForms = {},
   isRunningJob = false,
   savingSourceDimensionCode = null,
@@ -63,80 +86,566 @@ export function DataOverviewPanel({
   onRunDataJob,
   onSourceChange,
 }: DataOverviewPanelProps) {
-  const [openCategories, setOpenCategories] = useState<Set<string> | null>(null);
-  const [openItems, setOpenItems] = useState<Set<string> | null>(null);
+  const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState(allCategoriesValue);
+  const [importanceFilter, setImportanceFilter] = useState(allImportancesValue);
+  const [statusFilter, setStatusFilter] = useState(allStatusesValue);
+  const [selectedItemCode, setSelectedItemCode] = useState<string | null>(null);
+
+  const allItems = useMemo(() => flattenDimensionItems(overview?.dimensions ?? []), [overview]);
+  const filteredItems = useMemo(
+    () => filterDimensionItems(allItems, { query, categoryFilter, statusFilter, importanceFilter }),
+    [allItems, categoryFilter, importanceFilter, query, statusFilter],
+  );
+
+  useEffect(() => {
+    if (filteredItems.length === 0) {
+      setSelectedItemCode(null);
+      return;
+    }
+    if (!selectedItemCode || !filteredItems.some(({ item }) => item.code === selectedItemCode)) {
+      setSelectedItemCode(filteredItems[0].item.code);
+    }
+  }, [filteredItems, selectedItemCode]);
 
   if (!overview) {
     return null;
   }
 
-  const expandedCategories =
-    openCategories ??
-    new Set(overview.dimensions.slice(0, 2).map((category) => category.code));
-  const expandedItems =
-    openItems ??
-    new Set(
-      overview.dimensions
-        .slice(0, 1)
-        .flatMap((category) => category.items.slice(0, 1).map((item) => item.code)),
-    );
+  const selected =
+    filteredItems.find(({ item }) => item.code === selectedItemCode) ?? filteredItems[0] ?? null;
+  const statusCounts = buildDimensionStatusCounts(allItems);
 
   return (
     <>
       <DataSection title="指标摘要">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <Metric label="数据项" value={overview.summary.data_dimension_count} />
-          <Metric label="数据源" value={overview.summary.data_source_count} />
+          <Metric label="可用" value={statusCounts.ready} />
+          <Metric label="降级/失败" value={statusCounts.attention} />
           <Metric label="质量问题" value={overview.summary.open_quality_issue_count} />
-          <Metric label="运行中任务" value={overview.summary.running_job_count} />
         </div>
       </DataSection>
 
       <DataSection
-        description="每个数据项直接展示主备源、最近同步、质量阻断和按需同步参数。"
-        title="同步配置与状态"
+        description="围绕单个数据项完成可用性诊断、来源切换、按需同步和字段映射核验。"
+        title="数据项工作台"
       >
-        <div className="grid gap-3 xl:grid-cols-2">
-          {overview.datasets.map((dataset) => (
-            <DatasetSyncCard
-              dataset={dataset}
-              form={manualSyncForms[dataset.code]}
-              isRunningJob={isRunningJob}
-              key={dataset.code}
+        <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
+          <Card className="bg-background shadow-none">
+            <CardContent className="flex flex-col gap-4 p-4">
+              <DataItemFilters
+                categories={overview.dimensions}
+                categoryFilter={categoryFilter}
+                importanceFilter={importanceFilter}
+                query={query}
+                statusFilter={statusFilter}
+                onCategoryFilterChange={setCategoryFilter}
+                onImportanceFilterChange={setImportanceFilter}
+                onQueryChange={setQuery}
+                onStatusFilterChange={setStatusFilter}
+              />
+              <Separator />
+              <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                <span>
+                  当前显示 {filteredItems.length} / {allItems.length} 个数据项
+                </span>
+              </div>
+              <div className="flex flex-col gap-2" aria-label="数据项列表">
+                {filteredItems.length > 0 ? (
+                  filteredItems.map(({ category, item }) => (
+                    <DimensionListButton
+                      category={category}
+                      isActive={selected?.item.code === item.code}
+                      item={item}
+                      key={item.code}
+                      onSelect={() => setSelectedItemCode(item.code)}
+                    />
+                  ))
+                ) : (
+                  <EmptyState title="没有匹配的数据项">
+                    <div className="flex flex-col items-start gap-3">
+                      <span>请调整搜索关键词、数据类型或可用状态。</span>
+                      <Button
+                        onClick={() => {
+                          setQuery("");
+                          setCategoryFilter(allCategoriesValue);
+                          setImportanceFilter(allImportancesValue);
+                          setStatusFilter(allStatusesValue);
+                        }}
+                        type="button"
+                        variant="outline"
+                      >
+                        清空筛选
+                      </Button>
+                    </div>
+                  </EmptyState>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {selected ? (
+            <DimensionDetail
+              category={selected.category}
+              item={selected.item}
+              datasets={datasetsForDimension(selected.item, overview.datasets)}
+              qualityIssues={qualityIssuesForDimension(selected.item, qualityIssues)}
               providerCatalog={providerCatalog}
               providers={providers}
+              manualSyncForms={manualSyncForms}
+              isRunningJob={isRunningJob}
+              isSavingSource={savingSourceDimensionCode === selected.item.code}
               onManualSyncChange={onManualSyncChange}
               onRunDataJob={onRunDataJob}
-            />
-          ))}
-        </div>
-      </DataSection>
-
-      <DataSection title="数据项清单">
-        <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-          <span>{overview.summary.data_dimension_count} 个数据项</span>
-          <span>{overview.dimensions.length} 类数据类型</span>
-        </div>
-        <div className="flex flex-col gap-3">
-          {overview.dimensions.map((category) => (
-            <DimensionCategory
-              category={category}
-              isOpen={expandedCategories.has(category.code)}
-              key={category.code}
-              onToggle={() => setOpenCategories(toggleCode(expandedCategories, category.code))}
-              openItems={expandedItems}
-              onToggleItem={(itemCode) => setOpenItems(toggleCode(expandedItems, itemCode))}
-              savingSourceDimensionCode={savingSourceDimensionCode}
               onSourceChange={onSourceChange}
             />
-          ))}
+          ) : (
+            <Card className="bg-background shadow-none">
+              <CardContent className="p-6">
+                <EmptyState title="请选择数据项">
+                  从左侧清单选择一个数据项后查看来源、同步和字段映射。
+                </EmptyState>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </DataSection>
     </>
   );
 }
 
-function DatasetSyncCard({
+function DataItemFilters({
+  categories,
+  categoryFilter,
+  importanceFilter,
+  query,
+  statusFilter,
+  onCategoryFilterChange,
+  onImportanceFilterChange,
+  onQueryChange,
+  onStatusFilterChange,
+}: {
+  categories: DataDimensionCategoryRead[];
+  categoryFilter: string;
+  importanceFilter: string;
+  query: string;
+  statusFilter: string;
+  onCategoryFilterChange: (value: string) => void;
+  onImportanceFilterChange: (value: string) => void;
+  onQueryChange: (value: string) => void;
+  onStatusFilterChange: (value: string) => void;
+}) {
+  const importances = Array.from(
+    new Set(categories.flatMap((category) => category.items.map((item) => item.importance))),
+  ).filter(Boolean);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field>
+        <FieldLabel htmlFor="data-item-search">搜索数据项</FieldLabel>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            aria-label="搜索数据项"
+            className="pl-9"
+            id="data-item-search"
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder="输入名称、字段、来源或描述"
+            value={query}
+          />
+        </div>
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+        <Field>
+          <FieldLabel htmlFor="data-item-category-filter">数据类型</FieldLabel>
+          <Select onValueChange={onCategoryFilterChange} value={categoryFilter}>
+            <SelectTrigger aria-label="数据类型" id="data-item-category-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={allCategoriesValue}>全部类型</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category.code} value={category.code}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="data-item-importance-filter">重要级别</FieldLabel>
+          <Select onValueChange={onImportanceFilterChange} value={importanceFilter}>
+            <SelectTrigger aria-label="重要级别" id="data-item-importance-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={allImportancesValue}>全部级别</SelectItem>
+                {importances.map((importance) => (
+                  <SelectItem key={importance} value={importance}>
+                    {importance}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="data-item-status-filter">可用状态</FieldLabel>
+          <Select onValueChange={onStatusFilterChange} value={statusFilter}>
+            <SelectTrigger aria-label="可用状态" id="data-item-status-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={allStatusesValue}>全部状态</SelectItem>
+                <SelectItem value="ready">可用</SelectItem>
+                <SelectItem value="attention">降级/失败</SelectItem>
+                <SelectItem value="not_configured">未配置</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+function DimensionListButton({
+  category,
+  item,
+  isActive,
+  onSelect,
+}: {
+  category: DataDimensionCategoryRead;
+  item: DataDimensionItemRead;
+  isActive: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <Button
+      aria-pressed={isActive}
+      className="h-auto min-h-28 w-full justify-start border-border bg-background px-3 py-3 text-left shadow-none data-[state=selected]:border-primary/70 data-[state=selected]:bg-primary/5 data-[state=selected]:ring-1 data-[state=selected]:ring-primary/20 hover:bg-muted/40"
+      data-state={isActive ? "selected" : "idle"}
+      onClick={onSelect}
+      type="button"
+      variant="outline"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-2">
+        <span className="flex items-start justify-between gap-2">
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">{item.name}</span>
+            <span className="mt-1 block truncate text-xs text-muted-foreground">{category.name}</span>
+          </span>
+          <StatusPill tone={toneForDatasetStatus(item.status)}>
+            {jobStatusText(item.status)}
+          </StatusPill>
+        </span>
+        <span className="line-clamp-2 text-xs leading-5 text-muted-foreground">
+          {item.description}
+        </span>
+        <span className="grid gap-1 text-xs leading-5 text-muted-foreground">
+          <span className="truncate">主源：{item.primary_provider_name ?? "未配置"}</span>
+          <span className="truncate">
+            最近同步：{formatDateTime(item.latest_job?.finished_at ?? item.latest_updated_at)}
+          </span>
+        </span>
+        <span className="flex flex-wrap gap-2">
+          <Badge variant="secondary">{item.importance}</Badge>
+          <Badge variant="outline">{item.update_frequency}</Badge>
+          <Badge variant={item.open_quality_issue_count > 0 ? "destructive" : "secondary"}>
+            {item.open_quality_issue_count} 个质量问题
+          </Badge>
+        </span>
+      </span>
+    </Button>
+  );
+}
+
+function DimensionDetail({
+  category,
+  item,
+  datasets,
+  qualityIssues,
+  providerCatalog,
+  providers,
+  manualSyncForms,
+  isRunningJob,
+  isSavingSource,
+  onManualSyncChange,
+  onRunDataJob,
+  onSourceChange,
+}: {
+  category: DataDimensionCategoryRead;
+  item: DataDimensionItemRead;
+  datasets: DataOverviewDatasetRead[];
+  qualityIssues: DataQualityIssueRead[];
+  providerCatalog: DataProviderCatalogRead | null;
+  providers: DataProviderWithHealthRead[];
+  manualSyncForms: Record<string, ManualSyncForm>;
+  isRunningJob: boolean;
+  isSavingSource: boolean;
+  onManualSyncChange?: (datasetCode: string, patch: Partial<ManualSyncForm>) => void;
+  onRunDataJob?: (event: FormEvent<HTMLFormElement>, datasetCode: string) => void;
+  onSourceChange?: (dimensionCode: string, providerCode: string) => void;
+}) {
+  const selectedSource = item.sources.find((source) => source.configured);
+  const sourceSelectValue = selectedSource?.code ?? unconfiguredSourceValue;
+
+  return (
+    <Card className="bg-background shadow-none">
+      <CardContent className="flex flex-col gap-5 p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-lg font-semibold text-foreground">{item.name}</h4>
+              <StatusPill tone={toneForDatasetStatus(item.status)}>
+                {jobStatusText(item.status)}
+              </StatusPill>
+              <Badge variant="outline">{category.name}</Badge>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.description}</p>
+          </div>
+          <div className="w-full lg:w-72">
+            <Field>
+              <FieldLabel htmlFor={`data-source-${item.code}`}>{item.name}数据源</FieldLabel>
+              <Select
+                disabled={isSavingSource || item.sources.length === 0}
+                onValueChange={(providerCode) => {
+                  if (providerCode !== unconfiguredSourceValue) {
+                    onSourceChange?.(item.code, providerCode);
+                  }
+                }}
+                value={sourceSelectValue}
+              >
+                <SelectTrigger aria-label={`${item.name}数据源`} id={`data-source-${item.code}`}>
+                  <SelectValue placeholder="选择数据源" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {selectedSource ? null : (
+                      <SelectItem disabled value={unconfiguredSourceValue}>
+                        选择数据源
+                      </SelectItem>
+                    )}
+                    {item.sources.map((source) => (
+                      <SelectItem key={source.code} value={source.code}>
+                        {source.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FieldDescription>
+                {isSavingSource
+                  ? "正在保存数据源..."
+                  : selectedSource
+                    ? `${selectedSource.name}（${sourceRoleText(selectedSource.role)}）`
+                    : item.sources.length > 0
+                      ? "尚未保存主数据源，请选择一个数据源后保存。"
+                      : "暂无可选数据源"}
+              </FieldDescription>
+            </Field>
+          </div>
+        </div>
+
+        <Alert>
+          <ShieldCheck />
+          <AlertDescription>{item.status_reason}</AlertDescription>
+        </Alert>
+
+        <DimensionActionGuidance item={item} />
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <Evidence label="最新更新" value={formatDateTime(item.latest_updated_at)} />
+          <Evidence label="主键" value={item.primary_key.join(" + ")} />
+          <Evidence label="触发模式" value={item.update_trigger} />
+          <Evidence label="主数据源" value={item.primary_provider_name ?? sourceName(selectedSource)} />
+        </div>
+
+        <section className="flex flex-col gap-3" aria-label="数据源覆盖">
+          <SectionTitle icon={Database} title="数据源覆盖" />
+          <div className="flex flex-wrap gap-2">
+            {item.sources.map((source) => (
+              <Badge key={source.code} variant={source.configured ? "default" : "outline"}>
+                {source.name}（{sourceRoleText(source.role)}）
+              </Badge>
+            ))}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-3" aria-labelledby={`quality-${item.code}`}>
+          <SectionTitle icon={AlertTriangle} id={`quality-${item.code}`} title="质量问题线索" />
+          {qualityIssues.length > 0 ? (
+            <div className="grid gap-2">
+              {qualityIssues.map((issue) => (
+                <QualityIssueCard issue={issue} key={issue.id} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="暂无关联质量问题">
+              当前数据项没有待处理质量问题。
+            </EmptyState>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-3" aria-labelledby={`latest-job-${item.code}`}>
+          <SectionTitle icon={Database} id={`latest-job-${item.code}`} title="最近同步证据" />
+          {item.latest_job ? (
+            <LatestJobEvidence item={item} />
+          ) : (
+            <EmptyState title="暂无同步证据">
+              当前数据项还没有可追溯的同步任务记录。
+            </EmptyState>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-3" aria-labelledby={`datasets-${item.code}`}>
+          <SectionTitle icon={Database} id={`datasets-${item.code}`} title="关联同步数据" />
+          {!item.primary_provider_code ? (
+            <EmptyState title="请先配置主数据源">
+              保存主数据源后，系统会刷新关联同步数据和执行数据源。
+            </EmptyState>
+          ) : datasets.length > 0 ? (
+            <div className="grid gap-3">
+              {datasets.map((dataset) => (
+                <DatasetSyncForm
+                  dataset={dataset}
+                  form={manualSyncForms[dataset.code]}
+                  isRunningJob={isRunningJob}
+                  key={dataset.code}
+                  providerCatalog={providerCatalog}
+                  providers={providers}
+                  onManualSyncChange={onManualSyncChange}
+                  onRunDataJob={onRunDataJob}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="暂无可执行同步数据">
+              当前数据项还没有映射到可执行的数据集。
+            </EmptyState>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-3" aria-labelledby={`schema-${item.code}`}>
+          <SectionTitle icon={Database} id={`schema-${item.code}`} title="字段与来源映射" />
+          <div className="grid gap-4 xl:grid-cols-[1fr_0.9fr]">
+            <div className="grid gap-2 sm:grid-cols-2">
+              {item.schema_fields.map((field) => (
+                <SchemaField key={field.key} field={field} />
+              ))}
+            </div>
+            <div className="flex flex-col gap-2">
+              {item.provider_mappings.map((mapping) => (
+                <ProviderMapping
+                  key={`${mapping.provider_code}-${mapping.provider_api}`}
+                  mapping={mapping}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DimensionActionGuidance({ item }: { item: DataDimensionItemRead }) {
+  const guidance = nextActionForDimension(item);
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby={`next-action-${item.code}`}>
+      <SectionTitle icon={ShieldCheck} id={`next-action-${item.code}`} title="下一步动作" />
+      <Card className="bg-muted/20 shadow-none">
+        <CardContent className="flex flex-col gap-2 p-3">
+          <p className="text-sm font-semibold text-foreground">{guidance.title}</p>
+          <p className="text-sm leading-6 text-muted-foreground">{guidance.description}</p>
+          <div className="flex flex-wrap gap-2">
+            {guidance.tags.map((tag) => (
+              <Badge key={tag} variant="outline">
+                {tag}
+              </Badge>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
+
+function LatestJobEvidence({ item }: { item: DataDimensionItemRead }) {
+  const latestJob = item.latest_job;
+  if (!latestJob) {
+    return null;
+  }
+
+  return (
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="flex flex-col gap-4 p-3">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="break-all font-mono text-xs font-semibold text-foreground">
+                {latestJob.job_code}
+              </p>
+              <StatusPill tone={toneForDatasetStatus(latestJob.status)}>
+                {jobStatusText(latestJob.status)}
+              </StatusPill>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              {jobTypeText(latestJob.job_type)} · {datasetLabel(latestJob.dataset)} ·{" "}
+              {latestJob.provider_code}
+              {latestJob.market ? ` / ${latestJob.market}` : ""}
+            </p>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            完成时间 {formatDateTime(latestJob.finished_at ?? latestJob.started_at)}
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Evidence label="抓取" value={`抓取 ${latestJob.records_fetched}`} />
+          <Evidence
+            label="写入结果"
+            value={`写入 ${latestJob.records_inserted} / 更新 ${latestJob.records_updated} / 失败 ${latestJob.records_failed}`}
+          />
+          <Evidence label="任务标的" value={latestJob.symbols.join("、") || "全量/未指定"} />
+        </div>
+        {latestJob.error_message ? (
+          <Alert variant="destructive">
+            <AlertDescription>{latestJob.error_message}</AlertDescription>
+          </Alert>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function QualityIssueCard({ issue }: { issue: DataQualityIssueRead }) {
+  return (
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="flex flex-col gap-3 p-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-foreground">{issueTypeText(issue.issue_type)}</p>
+            <Badge variant="outline">{datasetLabel(issue.dataset)}</Badge>
+            {issue.symbol ? <Badge variant="secondary">{issue.symbol}</Badge> : null}
+          </div>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{issue.description}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {issueStatusText(issue.status)} · 发现时间 {formatDateTime(issue.created_at)}
+          </p>
+        </div>
+        <StatusPill tone={toneForSeverity(issue.severity)}>{issue.severity}</StatusPill>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DatasetSyncForm({
   dataset,
   form,
   providerCatalog,
@@ -182,33 +691,26 @@ function DatasetSyncCard({
         executionMode,
       }),
   );
-  const latestJob = dataset.latest_job;
 
   return (
-    <Card className="bg-background shadow-none">
+    <Card className="bg-muted/10 shadow-none">
       <CardContent className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h4 className="text-base font-semibold text-foreground">{dataset.name}</h4>
+              <h5 className="text-sm font-semibold text-foreground">{dataset.name}</h5>
               <StatusPill tone={toneForDatasetStatus(dataset.status)}>
                 {jobStatusText(dataset.status)}
               </StatusPill>
             </div>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{dataset.status_reason}</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{dataset.status_reason}</p>
           </div>
-          <StatusPill tone={dataset.open_quality_issue_count > 0 ? "degraded" : "ok"}>
-            {dataset.open_quality_issue_count} 个质量问题
-          </StatusPill>
-        </div>
-
-        <div className="grid gap-2 md:grid-cols-2">
-          <SyncMetric label="主数据源" value={dataset.primary_provider_name ?? "未配置"} />
-          <SyncMetric label="备用源" value={formatFallbackProviders(dataset.fallback_provider_names)} />
-          <SyncMetric label="最近成功" value={formatDateTime(dataset.latest_success_at)} />
-          <SyncMetric label="数据日期" value={dataset.latest_data_at ?? "尚无记录"} />
-          <SyncMetric label="最近任务" value={latestJob ? jobStatusText(latestJob.status) : "尚无记录"} />
-          <SyncMetric label="质量阻断" value={dataset.worst_quality_severity ?? "暂无严重级别"} />
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">数据日期：{dataset.latest_data_at ?? "暂无"}</Badge>
+            <Badge variant={dataset.open_quality_issue_count > 0 ? "destructive" : "secondary"}>
+              {dataset.open_quality_issue_count} 个质量问题
+            </Badge>
+          </div>
         </div>
 
         <form onSubmit={(event) => void onRunDataJob?.(event, dataset.code)}>
@@ -325,7 +827,73 @@ function DatasetSyncCard({
   );
 }
 
-function SyncMetric({ label, value }: { label: string; value: string }) {
+function SectionTitle({
+  icon: Icon,
+  id,
+  title,
+}: {
+  icon: typeof Database;
+  id?: string;
+  title: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Icon className="size-4 text-muted-foreground" />
+      <h5 className="text-sm font-semibold text-foreground" id={id}>
+        {title}
+      </h5>
+    </div>
+  );
+}
+
+function SchemaField({ field }: { field: DataDimensionSchemaFieldRead }) {
+  return (
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-xs font-semibold text-foreground">{field.key}</span>
+          <span className="text-xs text-muted-foreground">{field.data_type}</span>
+        </div>
+        <div className="mt-2 text-sm text-foreground">{field.label}</div>
+        <div className="mt-1 text-xs text-muted-foreground">
+          {field.nullable ? "可为空" : "必填"}
+          {field.description ? ` · ${field.description}` : ""}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProviderMapping({ mapping }: { mapping: DataDimensionProviderMappingRead }) {
+  return (
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium text-foreground">
+            {mapping.provider_name} / {mapping.provider_api}
+          </p>
+          <Badge variant="outline">{mapping.status}</Badge>
+        </div>
+        <div className="mt-3 grid gap-2">
+          {Object.entries(mapping.field_map).slice(0, 8).map(([sourceField, targetField]) => (
+            <div
+              className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-2 py-1.5 text-xs"
+              key={`${mapping.provider_code}-${sourceField}-${targetField}`}
+            >
+              <span className="font-mono text-muted-foreground">{sourceField}</span>
+              <span className="font-mono font-medium text-foreground">{targetField}</span>
+            </div>
+          ))}
+        </div>
+        {mapping.notes ? (
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">{mapping.notes}</p>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Evidence({ label, value }: { label: string; value: string }) {
   return (
     <Card className="bg-muted/20 shadow-none">
       <CardContent className="p-3">
@@ -334,6 +902,33 @@ function SyncMetric({ label, value }: { label: string; value: string }) {
       </CardContent>
     </Card>
   );
+}
+
+function Metric({ label, value }: { label: string; value: number }) {
+  return (
+    <Card className="bg-muted/20 shadow-none">
+      <CardContent className="p-3">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function datasetsForDimension(
+  item: DataDimensionItemRead,
+  datasets: DataOverviewDatasetRead[],
+) {
+  const datasetCodes = new Set(item.dataset_codes);
+  return datasets.filter((dataset) => datasetCodes.has(dataset.code));
+}
+
+function qualityIssuesForDimension(
+  item: DataDimensionItemRead,
+  qualityIssues: DataQualityIssueRead[],
+) {
+  const datasetCodes = new Set(item.dataset_codes);
+  return qualityIssues.filter((issue) => datasetCodes.has(issue.dataset));
 }
 
 function buildProviderOptions({
@@ -383,223 +978,6 @@ function providerRoleText(
   return "手动选择";
 }
 
-function formatFallbackProviders(providerNames: string[]) {
-  return providerNames.length > 0 ? providerNames.join("、") : "暂无";
-}
-
-function DimensionCategory({
-  category,
-  isOpen,
-  onToggle,
-  openItems,
-  onToggleItem,
-  savingSourceDimensionCode,
-  onSourceChange,
-}: {
-  category: DataDimensionCategoryRead;
-  isOpen: boolean;
-  onToggle: () => void;
-  openItems: Set<string>;
-  onToggleItem: (code: string) => void;
-  savingSourceDimensionCode: string | null;
-  onSourceChange?: (dimensionCode: string, providerCode: string) => void;
-}) {
-  return (
-    <Card className="overflow-hidden bg-surface shadow-none">
-      <Button
-        aria-expanded={isOpen}
-        className="flex h-auto w-full justify-between rounded-none px-4 py-3 text-left"
-        onClick={onToggle}
-        type="button"
-        variant="ghost"
-      >
-        <span>
-          <span className="block font-semibold text-foreground">{category.name}</span>
-          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-            {category.description}
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-          {category.items.length} 项
-          {isOpen ? <ChevronDown /> : <ChevronRight />}
-        </span>
-      </Button>
-      {isOpen ? (
-        <CardContent className="flex flex-col gap-3 border-t border-border p-3">
-          {category.items.map((item) => (
-            <DimensionItem
-              isOpen={openItems.has(item.code)}
-              item={item}
-              key={item.code}
-              isSavingSource={savingSourceDimensionCode === item.code}
-              onSourceChange={onSourceChange}
-              onToggle={() => onToggleItem(item.code)}
-            />
-          ))}
-        </CardContent>
-      ) : null}
-    </Card>
-  );
-}
-
-function DimensionItem({
-  item,
-  isOpen,
-  isSavingSource,
-  onSourceChange,
-  onToggle,
-}: {
-  item: DataDimensionItemRead;
-  isOpen: boolean;
-  isSavingSource: boolean;
-  onSourceChange?: (dimensionCode: string, providerCode: string) => void;
-  onToggle: () => void;
-}) {
-  const selectedSource = item.sources.find((source) => source.configured) ?? item.sources[0];
-
-  return (
-    <Card className="overflow-hidden bg-background shadow-none">
-      <Button
-        aria-expanded={isOpen}
-        className="flex h-auto w-full justify-between rounded-none px-4 py-3 text-left"
-        onClick={onToggle}
-        type="button"
-        variant="ghost"
-      >
-        <span className="min-w-0">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-foreground">{item.name}</span>
-            <StatusPill tone={item.importance === "核心" ? "ok" : "neutral"}>
-              {item.importance}
-            </StatusPill>
-            <span className="text-xs text-muted-foreground">{item.update_frequency}</span>
-          </span>
-          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-            {item.description}
-          </span>
-        </span>
-        {isOpen ? <ChevronDown /> : <ChevronRight />}
-      </Button>
-      {isOpen ? (
-        <CardContent className="grid gap-4 border-t border-border p-4 xl:grid-cols-[1.1fr_1.4fr_0.8fr]">
-          <div className="flex flex-col gap-3 text-sm">
-            <MetaLine label="最新更新" value={formatDateTime(item.latest_updated_at)} />
-            <MetaLine label="触发模式" value={item.update_trigger} />
-            <MetaLine label="更新频率" value={item.update_frequency} />
-            <MetaLine label="主键" value={item.primary_key.join(" + ")} />
-            {item.time_field ? <MetaLine label="时间字段" value={item.time_field} /> : null}
-          </div>
-
-          <div>
-            <p className="text-sm font-medium text-foreground">内部 Schema</p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {item.schema_fields.map((field) => (
-                <SchemaField key={field.key} field={field} />
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <Field>
-              <FieldLabel htmlFor={`data-source-${item.code}`}>数据源</FieldLabel>
-              <Select
-                disabled={isSavingSource || item.sources.length === 0}
-                onValueChange={(providerCode) => onSourceChange?.(item.code, providerCode)}
-                value={selectedSource?.code ?? ""}
-              >
-                <SelectTrigger aria-label={`${item.name}数据源`} id={`data-source-${item.code}`}>
-                  <SelectValue placeholder="选择数据源" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {item.sources.map((source) => (
-                      <SelectItem key={source.code} value={source.code}>
-                        {source.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              {selectedSource ? (
-                <FieldDescription>
-                  {isSavingSource
-                    ? "正在保存数据源..."
-                    : `${selectedSource.name}（${sourceRoleText(selectedSource.role)}）`}
-                </FieldDescription>
-              ) : null}
-            </Field>
-            <Alert>
-              <AlertDescription className="text-xs leading-5">
-                {item.provider_mappings.map((mapping) => (
-                  <div key={`${item.code}-${mapping.provider_code}-${mapping.provider_api}`}>
-                    {mapping.provider_name} / {mapping.provider_api}
-                  </div>
-                ))}
-              </AlertDescription>
-            </Alert>
-          </div>
-        </CardContent>
-      ) : null}
-    </Card>
-  );
-}
-
-function SchemaField({ field }: { field: DataDimensionSchemaFieldRead }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs font-semibold text-foreground">{field.key}</span>
-          <span className="text-xs text-muted-foreground">{field.data_type}</span>
-        </div>
-        <div className="mt-2 text-sm text-foreground">{field.label}</div>
-        <div className="mt-1 text-xs text-muted-foreground">
-          {field.nullable ? "可为空" : "必填"}
-          {field.description ? ` · ${field.description}` : ""}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function MetaLine({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3 text-sm">
-        <span className="text-muted-foreground">{label}：</span>{" "}
-        <span className="font-medium text-foreground">{value}</span>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: number }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function toggleCode(current: Set<string>, code: string) {
-  return () => {
-    const next = new Set(current);
-    if (next.has(code)) {
-      next.delete(code);
-    } else {
-      next.add(code);
-    }
-    return next;
-  };
-}
-
-function formatDateTime(value: string | null) {
-  return formatChinaDateTime(value);
-}
-
 function sourceRoleText(role: string) {
   const roleText: Record<string, string> = {
     fallback: "备用",
@@ -607,4 +985,40 @@ function sourceRoleText(role: string) {
     recommended: "推荐",
   };
   return roleText[role] ?? role;
+}
+
+function sourceName(source: DataDimensionSourceRead | undefined) {
+  return source?.name ?? "未配置";
+}
+
+function nextActionForDimension(item: DataDimensionItemRead) {
+  if (!item.primary_provider_code || item.status === "not_configured") {
+    return {
+      title: "先选择主数据源，再执行首次同步。",
+      description: "当前数据项尚未配置主源，保存来源后会刷新可执行同步数据。",
+      tags: ["配置主源", "首次同步", "刷新状态"],
+    };
+  }
+
+  if (item.open_quality_issue_count > 0 || ["degraded", "stale"].includes(item.status)) {
+    return {
+      title: "先处理质量问题，再补跑关联同步数据。",
+      description: "建议先查看质量问题线索，确认影响标的和日期。",
+      tags: ["质量核验", "按需同步", "复查最近任务"],
+    };
+  }
+
+  if (["failed", "blocked"].includes(item.status)) {
+    return {
+      title: "先确认数据源健康和最近失败任务。",
+      description: "检查数据源探活、任务错误信息和字段映射，再重新执行同步。",
+      tags: ["检查数据源", "查看失败任务", "重新同步"],
+    };
+  }
+
+  return {
+    title: "保持当前来源策略并定期复查。",
+    description: "当前数据项可用，可以按需同步抽样数据并关注后续质量问题。",
+    tags: ["可用", "抽样同步", "持续监控"],
+  };
 }

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, datetime
+from collections.abc import Iterable
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -2027,6 +2028,7 @@ def get_data_overview(current_user: CurrentUser, db: DbSession) -> DataOverviewR
         health_by_provider=health_by_provider,
         selections=selections,
         jobs=jobs,
+        open_issues=open_issues,
     ).categories
     summary = DataOverviewSummaryRead(
         dataset_count=len(datasets),
@@ -2054,7 +2056,14 @@ def get_data_overview(current_user: CurrentUser, db: DbSession) -> DataOverviewR
     summary="查看内部数据维度目录",
     description="返回中低频量化可能用到的两级数据维度和可选数据源状态。",
 )
-def get_data_dimensions(current_user: CurrentUser, db: DbSession) -> DataDimensionCatalogRead:
+def get_data_dimensions(
+    current_user: CurrentUser,
+    db: DbSession,
+    q: str | None = None,
+    category: str | None = None,
+    status_filter: str | None = None,
+    importance: str | None = None,
+) -> DataDimensionCatalogRead:
     providers, provider_by_code, health_by_provider, selections, jobs, open_issues = (
         load_datahub_overview_inputs(db)
     )
@@ -2070,13 +2079,107 @@ def get_data_dimensions(current_user: CurrentUser, db: DbSession) -> DataDimensi
         )
         for dataset in DATASET_CATALOG
     ]
-    return build_dimension_catalog(
+    catalog = build_dimension_catalog(
         datasets,
         provider_by_code=provider_by_code,
         health_by_provider=health_by_provider,
         selections=selections,
         jobs=jobs,
+        open_issues=open_issues,
     )
+    return filter_dimension_catalog(
+        catalog,
+        q=q,
+        category=category,
+        status_filter=status_filter,
+        importance=importance,
+    )
+
+
+def filter_dimension_catalog(
+    catalog: DataDimensionCatalogRead,
+    *,
+    q: str | None = None,
+    category: str | None = None,
+    status_filter: str | None = None,
+    importance: str | None = None,
+) -> DataDimensionCatalogRead:
+    normalized_query = q.strip().lower() if q else ""
+    normalized_status = status_filter.strip().lower() if status_filter else ""
+    normalized_importance = importance.strip() if importance else ""
+    categories: list[DataDimensionCategoryRead] = []
+
+    for dimension_category in catalog.categories:
+        if category and dimension_category.code != category:
+            continue
+        items = [
+            item
+            for item in dimension_category.items
+            if dimension_matches_filters(
+                item,
+                query=normalized_query,
+                status_filter=normalized_status,
+                importance=normalized_importance,
+            )
+        ]
+        if items:
+            categories.append(
+                DataDimensionCategoryRead(
+                    code=dimension_category.code,
+                    name=dimension_category.name,
+                    description=dimension_category.description,
+                    items=items,
+                )
+            )
+    return DataDimensionCatalogRead(categories=categories)
+
+
+def dimension_matches_filters(
+    item: DataDimensionItemRead,
+    *,
+    query: str,
+    status_filter: str,
+    importance: str,
+) -> bool:
+    if status_filter and item.status != status_filter:
+        return False
+    if importance and item.importance != importance:
+        return False
+    if not query:
+        return True
+    return query in dimension_search_text(item)
+
+
+def dimension_search_text(item: DataDimensionItemRead) -> str:
+    parts = [
+        item.code,
+        item.name,
+        item.description,
+        item.importance,
+        item.cadence,
+        item.status,
+        item.status_reason,
+        item.update_trigger,
+        item.update_frequency,
+        item.primary_provider_name or "",
+        *item.dataset_codes,
+        *item.dataset_names,
+    ]
+    for field in item.schema_fields:
+        parts.extend([field.key, field.label, field.data_type, field.description or ""])
+    for mapping in item.provider_mappings:
+        parts.extend(
+            [
+                mapping.provider_code,
+                mapping.provider_name,
+                mapping.provider_api,
+                mapping.status,
+                mapping.notes or "",
+                *mapping.field_map.keys(),
+                *mapping.field_map.values(),
+            ]
+        )
+    return " ".join(parts).lower()
 
 
 @router.put(
@@ -2266,8 +2369,9 @@ def build_dimension_catalog(
     health_by_provider: dict[str, DataProviderHealth],
     selections: list[DataSourceSelection],
     jobs: list[DataJob],
+    open_issues: list[DataQualityIssue],
 ) -> DataDimensionCatalogRead:
-    del datasets
+    dataset_by_code = {dataset.code: dataset for dataset in datasets}
     categories = []
     for category in DATA_DIMENSION_CATEGORY_CATALOG:
         items = [
@@ -2277,6 +2381,8 @@ def build_dimension_catalog(
                 health_by_provider=health_by_provider,
                 selections=selections,
                 jobs=jobs,
+                open_issues=open_issues,
+                dataset_by_code=dataset_by_code,
             )
             for item_code in category.item_codes
             if (dimension := DATA_DIMENSION_BY_CODE.get(item_code)) is not None
@@ -2299,13 +2405,61 @@ def build_dimension_item(
     health_by_provider: dict[str, DataProviderHealth],
     selections: list[DataSourceSelection],
     jobs: list[DataJob],
+    open_issues: list[DataQualityIssue],
+    dataset_by_code: dict[str, DataOverviewDatasetRead],
 ) -> DataDimensionItemRead:
+    latest_job = latest_dimension_job(dimension, jobs)
+    linked_datasets = [
+        dataset_by_code[dataset_code]
+        for dataset_code in dimension.dataset_codes
+        if dataset_code in dataset_by_code
+    ]
+    status, status_reason = resolve_dimension_status(
+        dimension=dimension,
+        linked_datasets=linked_datasets,
+        selections=selections,
+        jobs=jobs,
+        open_issues=open_issues,
+    )
+    primary_dataset = next(
+        (dataset for dataset in linked_datasets if dataset.primary_provider_code),
+        None,
+    )
+    fallback_provider_codes = unique_codes(
+        provider_code
+        for dataset in linked_datasets
+        for provider_code in dataset.fallback_provider_codes
+    )
     return DataDimensionItemRead(
         code=dimension.code,
         name=dimension.name,
         description=dimension.description,
         importance=dimension.importance,
         cadence=dimension.cadence,
+        status=status,
+        status_reason=status_reason,
+        dataset_codes=list(dimension.dataset_codes),
+        dataset_names=[
+            DATASET_CATALOG_BY_CODE[dataset_code].name
+            if dataset_code in DATASET_CATALOG_BY_CODE
+            else dataset_code
+            for dataset_code in dimension.dataset_codes
+        ],
+        primary_provider_code=(
+            primary_dataset.primary_provider_code if primary_dataset is not None else None
+        ),
+        primary_provider_name=(
+            primary_dataset.primary_provider_name if primary_dataset is not None else None
+        ),
+        fallback_provider_codes=fallback_provider_codes,
+        fallback_provider_names=[
+            provider_name(provider_by_code, provider_code) or provider_code
+            for provider_code in fallback_provider_codes
+        ],
+        latest_job=DataJobRead.model_validate(latest_job) if latest_job else None,
+        open_quality_issue_count=sum(
+            1 for issue in open_issues if issue.dataset in set(dimension.dataset_codes)
+        ),
         latest_updated_at=latest_dimension_update_at(dimension, jobs),
         update_trigger=dimension.update_trigger,
         update_frequency=dimension.update_frequency,
@@ -2321,6 +2475,78 @@ def build_dimension_item(
             selections=selections,
         ),
     )
+
+
+def unique_codes(codes: Iterable[str]) -> list[str]:
+    result: list[str] = []
+    for code in codes:
+        if code not in result:
+            result.append(code)
+    return result
+
+
+def latest_dimension_job(
+    dimension: DataDimensionCatalog,
+    jobs: list[DataJob],
+) -> DataJob | None:
+    dataset_codes = set(dimension.dataset_codes)
+    return next((job for job in jobs if job.dataset in dataset_codes), None)
+
+
+def resolve_dimension_status(
+    *,
+    dimension: DataDimensionCatalog,
+    linked_datasets: list[DataOverviewDatasetRead],
+    selections: list[DataSourceSelection],
+    jobs: list[DataJob],
+    open_issues: list[DataQualityIssue],
+) -> tuple[str, str]:
+    active_dataset_codes = {
+        selection.dataset
+        for selection in selections
+        if selection.dataset in dimension.dataset_codes and selection.is_enabled
+    }
+    active_dataset_codes.update(
+        job.dataset for job in jobs if job.dataset in dimension.dataset_codes
+    )
+    active_dataset_codes.update(
+        issue.dataset for issue in open_issues if issue.dataset in dimension.dataset_codes
+    )
+    active_dataset_codes.update(
+        dataset.code
+        for dataset in linked_datasets
+        if dataset.primary_provider_code or dataset.fallback_provider_codes
+    )
+    if not active_dataset_codes:
+        active_dataset_codes.update(
+            dataset.code for dataset in linked_datasets if dataset.primary_provider_code
+        )
+
+    active_datasets = [
+        dataset for dataset in linked_datasets if dataset.code in active_dataset_codes
+    ]
+    if not active_datasets:
+        return "not_configured", "尚未选择主数据源。"
+
+    ranked_statuses = [
+        (dimension_status_rank(dataset.status), dataset.status, dataset.status_reason)
+        for dataset in active_datasets
+    ]
+    _rank, status, reason = min(ranked_statuses, key=lambda item: item[0])
+    return status, reason
+
+
+def dimension_status_rank(status: str) -> int:
+    ranks = {
+        "failed": 0,
+        "blocked": 1,
+        "degraded": 2,
+        "stale": 3,
+        "syncing": 4,
+        "not_configured": 5,
+        "ready": 6,
+    }
+    return ranks.get(status, 99)
 
 
 def latest_dimension_update_at(

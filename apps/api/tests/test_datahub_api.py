@@ -310,6 +310,18 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     )
     price_volume = next(item for item in market_category["items"] if item["code"] == "price_volume")
     assert price_volume["name"] == "价格成交量"
+    assert price_volume["status"] == "degraded"
+    assert price_volume["status_reason"] == "存在待处理质量问题。"
+    assert price_volume["dataset_codes"] == [
+        "cn_a_daily_bars",
+        "hk_daily_bars",
+        "us_daily_bars",
+    ]
+    assert "A 股日 K 数据" in price_volume["dataset_names"]
+    assert price_volume["open_quality_issue_count"] == 1
+    assert price_volume["latest_job"]["status"] == "completed"
+    assert price_volume["primary_provider_code"] == "tushare"
+    assert price_volume["fallback_provider_names"] == ["AKShare"]
     assert [source["code"] for source in price_volume["sources"]] == ["tushare", "akshare"]
     assert price_volume["sources"][0]["role"] == "primary"
     assert price_volume["sources"][0]["configured"] is True
@@ -479,6 +491,106 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
     )
     assert announcements["schema_fields"][0]["key"] == "announcement_id"
     assert announcements["provider_mappings"][0]["provider_api"] == "anns"
+
+
+def test_data_dimensions_api_filters_by_query_category_and_status() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-dimensions-filter@example.com")
+        checked_at = datetime(2026, 5, 17, 9, 0, tzinfo=UTC)
+        with session_local() as db:
+            db.add_all(
+                [
+                    DataProviderRecord(
+                        code="tushare",
+                        name="TuShare Pro",
+                        provider_type="primary",
+                        config={"markets": ["CN_A"]},
+                        is_active=True,
+                    ),
+                    DataProviderHealth(
+                        provider_code="tushare",
+                        status="OK",
+                        checked_at=checked_at,
+                        last_success_at=checked_at,
+                        latency_ms=80,
+                        details={"quota_remaining": 800},
+                    ),
+                    DataSourceSelection(
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        provider_code="tushare",
+                        priority=1,
+                        is_enabled=True,
+                        purpose="primary",
+                    ),
+                    DataQualityIssue(
+                        dataset="cn_a_daily_bars",
+                        provider_code="tushare",
+                        market="CN_A",
+                        symbol="600000.SH",
+                        issue_type="STALE_DATA",
+                        severity="warning",
+                        issue_date=date(2026, 5, 16),
+                        description="最近交易日日 K 尚未同步。",
+                        evidence={"latest_trade_date": "2026-05-15"},
+                        status="OPEN",
+                    ),
+                ]
+            )
+            db.commit()
+
+        query_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={"q": "财务指标"},
+        )
+        category_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={"category": "stock_market"},
+        )
+        status_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={"status_filter": "degraded"},
+        )
+
+    assert query_response.status_code == 200
+    query_payload = query_response.json()
+    query_codes = {
+        item["code"]
+        for category in query_payload["categories"]
+        for item in category["items"]
+    }
+    assert "financial_indicator" in query_codes
+    assert all(
+        "财务" in " ".join([item["name"], item["description"], *item["dataset_names"]])
+        or item["code"] == "financial_indicator"
+        for category in query_payload["categories"]
+        for item in category["items"]
+    )
+
+    assert category_response.status_code == 200
+    category_payload = category_response.json()
+    assert [category["code"] for category in category_payload["categories"]] == ["stock_market"]
+    assert {item["code"] for item in category_payload["categories"][0]["items"]} >= {
+        "price_volume",
+        "adjustment",
+    }
+
+    assert status_response.status_code == 200
+    status_payload = status_response.json()
+    status_codes = {
+        item["code"]
+        for category in status_payload["categories"]
+        for item in category["items"]
+    }
+    assert "price_volume" in status_codes
+    assert all(
+        item["status"] == "degraded"
+        for category in status_payload["categories"]
+        for item in category["items"]
+    )
 
 
 def test_dimension_source_selection_api_saves_akshare_mapping_for_core_ashare_dimensions() -> None:

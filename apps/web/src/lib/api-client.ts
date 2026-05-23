@@ -478,8 +478,31 @@ export function fetchDataOverview(
 
 export function fetchDataDimensions(
   accessToken: string | null | undefined,
+  filters?: {
+    q?: string;
+    category?: string;
+    statusFilter?: string;
+    importance?: string;
+  },
 ): Promise<DataDimensionCatalogRead> {
-  return getJson<DataDimensionCatalogRead>("/api/v1/data/dimensions", accessToken);
+  const params = new URLSearchParams();
+  if (filters?.q) {
+    params.set("q", filters.q);
+  }
+  if (filters?.category) {
+    params.set("category", filters.category);
+  }
+  if (filters?.statusFilter) {
+    params.set("status_filter", filters.statusFilter);
+  }
+  if (filters?.importance) {
+    params.set("importance", filters.importance);
+  }
+  const query = params.toString();
+  return getJson<DataDimensionCatalogRead>(
+    `/api/v1/data/dimensions${query ? `?${query}` : ""}`,
+    accessToken,
+  );
 }
 
 export function saveDataProviderConfig(

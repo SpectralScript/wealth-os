@@ -154,6 +154,20 @@ const qualityIssue = {
   created_at: "2026-05-17T09:00:00Z",
 };
 
+const financeQualityIssue = {
+  ...qualityIssue,
+  id: "issue-finance",
+  dataset: "cn_a_finance_basic",
+  provider_code: "tushare",
+  symbol: "000001.SZ",
+  issue_type: "MISSING_TRADE_DATE",
+  severity: "error",
+  issue_date: "2026-05-16",
+  description: "财务指标缺少最新报告期。",
+  evidence: { period_end: "2026-03-31" },
+  created_at: "2026-05-18T09:00:00Z",
+};
+
 const bootstrapStatus = {
   provider_code: "tushare",
   provider_registered: true,
@@ -413,6 +427,16 @@ const dataOverview = {
           description: "日线 OHLCV、成交额和跨市场历史行情，是中低频策略、交易检查和复盘的主时间轴。",
           importance: "核心",
           cadence: "日频",
+          status: "degraded",
+          status_reason: "存在待处理质量问题。",
+          dataset_codes: ["cn_a_daily_bars"],
+          dataset_names: ["A 股日 K 数据"],
+          primary_provider_code: "tushare",
+          primary_provider_name: "TuShare Pro",
+          fallback_provider_codes: ["akshare"],
+          fallback_provider_names: ["AKShare"],
+          latest_job: job,
+          open_quality_issue_count: 1,
           latest_updated_at: "2026-05-17T09:01:00Z",
           update_trigger: "定时任务",
           update_frequency: "日频",
@@ -490,6 +514,165 @@ const dataOverview = {
             },
           ],
         },
+        {
+          code: "security_master",
+          name: "证券主数据",
+          description: "统一标的代码、交易所、上市状态和资产类型。",
+          importance: "核心",
+          cadence: "低频更新",
+          status: "ready",
+          status_reason: "同步数据已就绪。",
+          dataset_codes: ["cn_a_instruments"],
+          dataset_names: ["A 股证券信息"],
+          primary_provider_code: "tushare",
+          primary_provider_name: "TuShare Pro",
+          fallback_provider_codes: [],
+          fallback_provider_names: [],
+          latest_job: null,
+          open_quality_issue_count: 0,
+          latest_updated_at: null,
+          update_trigger: "定时任务",
+          update_frequency: "低频更新",
+          schema_version: "v1",
+          primary_key: ["instrument_code"],
+          time_field: null,
+          schema_fields: [
+            {
+              key: "instrument_code",
+              label: "标的代码",
+              data_type: "string",
+              nullable: false,
+              description: null,
+            },
+          ],
+          provider_mappings: [
+            {
+              provider_code: "tushare",
+              provider_name: "TuShare Pro",
+              provider_api: "stock_basic",
+              status: "available",
+              field_map: {
+                ts_code: "instrument_code",
+              },
+              notes: "当前默认数据源，字段经适配层转换为 WealthQuant 内部 schema。",
+            },
+          ],
+          sources: [
+            {
+              code: "tushare",
+              name: "TuShare Pro",
+              role: "primary",
+              configured: true,
+              health_status: "OK",
+            },
+          ],
+        },
+        {
+          code: "trading_calendar",
+          name: "交易日历",
+          description: "交易日、休市日、前后交易日和市场开放约束。",
+          importance: "核心",
+          cadence: "年度/按需更新",
+          status: "ready",
+          status_reason: "同步数据已就绪。",
+          dataset_codes: ["cn_a_trade_calendar"],
+          dataset_names: ["A 股交易日历"],
+          primary_provider_code: "tushare",
+          primary_provider_name: "TuShare Pro",
+          fallback_provider_codes: [],
+          fallback_provider_names: [],
+          latest_job: null,
+          open_quality_issue_count: 0,
+          latest_updated_at: null,
+          update_trigger: "定时任务",
+          update_frequency: "年度/按需更新",
+          schema_version: "v1",
+          primary_key: ["exchange", "trade_date"],
+          time_field: "trade_date",
+          schema_fields: [
+            {
+              key: "trade_date",
+              label: "交易日期",
+              data_type: "date",
+              nullable: false,
+              description: null,
+            },
+          ],
+          provider_mappings: [
+            {
+              provider_code: "tushare",
+              provider_name: "TuShare Pro",
+              provider_api: "trade_cal",
+              status: "available",
+              field_map: {
+                cal_date: "trade_date",
+              },
+              notes: "当前默认数据源，字段经适配层转换为 WealthQuant 内部 schema。",
+            },
+          ],
+          sources: [
+            {
+              code: "tushare",
+              name: "TuShare Pro",
+              role: "primary",
+              configured: true,
+              health_status: "OK",
+            },
+          ],
+        },
+        {
+          code: "adjustment",
+          name: "复权因子",
+          description: "复权因子和价格校正数据。",
+          importance: "核心",
+          cadence: "日频",
+          status: "ready",
+          status_reason: "同步数据已就绪。",
+          dataset_codes: ["cn_a_adj_factors"],
+          dataset_names: ["A 股复权因子"],
+          primary_provider_code: "tushare",
+          primary_provider_name: "TuShare Pro",
+          fallback_provider_codes: [],
+          fallback_provider_names: [],
+          latest_job: null,
+          open_quality_issue_count: 0,
+          latest_updated_at: null,
+          update_trigger: "定时任务",
+          update_frequency: "日频",
+          schema_version: "v1",
+          primary_key: ["instrument_code", "trade_date"],
+          time_field: "trade_date",
+          schema_fields: [
+            {
+              key: "adjust_factor",
+              label: "复权因子",
+              data_type: "decimal",
+              nullable: false,
+              description: null,
+            },
+          ],
+          provider_mappings: [
+            {
+              provider_code: "tushare",
+              provider_name: "TuShare Pro",
+              provider_api: "adj_factor",
+              status: "available",
+              field_map: {
+                adj_factor: "adjust_factor",
+              },
+              notes: "当前默认数据源，字段经适配层转换为 WealthQuant 内部 schema。",
+            },
+          ],
+          sources: [
+            {
+              code: "tushare",
+              name: "TuShare Pro",
+              role: "primary",
+              configured: true,
+              health_status: "OK",
+            },
+          ],
+        },
       ],
     },
     {
@@ -503,6 +686,16 @@ const dataOverview = {
           description: "盈利、资产负债、净资产收益率和利润率等低频基本面指标。",
           importance: "重要",
           cadence: "季频/年频",
+          status: "not_configured",
+          status_reason: "尚未选择主数据源。",
+          dataset_codes: ["cn_a_finance_basic"],
+          dataset_names: ["A 股基础财务"],
+          primary_provider_code: null,
+          primary_provider_name: null,
+          fallback_provider_codes: [],
+          fallback_provider_names: [],
+          latest_job: null,
+          open_quality_issue_count: 0,
           latest_updated_at: null,
           update_trigger: "定时任务",
           update_frequency: "季频/年频",
@@ -591,7 +784,7 @@ describe("数据", () => {
     apiMocks.testDataProviderConnection.mockResolvedValue(healthyProvider.health);
   });
 
-  it("默认展示按两级数据类型组织的数据项管理页面", async () => {
+  it("默认展示可检索、可操作的数据项管理工作台", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
@@ -610,66 +803,223 @@ describe("数据", () => {
     expect(screen.getByRole("heading", { name: "数据" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "数据项管理" })).toBeTruthy();
     expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
-    expect(screen.getByRole("heading", { name: "数据项清单" })).toBeTruthy();
-    expect(screen.getAllByText("80 个数据项").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("数据源").length).toBeGreaterThan(0);
-    expect(screen.getByText("内部 Schema")).toBeTruthy();
-    expect(screen.getByText("股票行情")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /股票行情/ })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "数据类型" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "可用状态" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "重要级别" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据项工作台" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /价格成交量/ })).toBeTruthy();
-    expect(screen.getByText("TuShare Pro（主源）")).toBeTruthy();
-    expect(screen.getByText("最新更新：")).toBeTruthy();
-    expect(screen.getAllByText("2026/5/17 17:01:00").length).toBeGreaterThan(0);
-    expect(screen.getByText("触发模式：")).toBeTruthy();
-    expect(screen.getByText("定时任务")).toBeTruthy();
-    expect(screen.getByText("更新频率：")).toBeTruthy();
+    expect(screen.getByText("当前显示 5 / 5 个数据项")).toBeTruthy();
+    expect(screen.getAllByText("主源：TuShare Pro").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("最近同步：2026/5/17 17:01:00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("80 个数据项").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "关联同步数据" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "字段与来源映射" })).toBeTruthy();
+    expect(screen.getAllByText("股票行情").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("TuShare Pro（主源）").length).toBeGreaterThan(0);
     expect(screen.getByRole("combobox", { name: "价格成交量数据源" })).toBeTruthy();
-    expect(screen.getAllByText("主键：").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "下一步动作" })).toBeTruthy();
+    expect(screen.getByText("先处理质量问题，再补跑关联同步数据。")).toBeTruthy();
+    expect(screen.getByText("建议先查看质量问题线索，确认影响标的和日期。")).toBeTruthy();
+    expect(screen.getByText("主键")).toBeTruthy();
     expect(screen.getByText("instrument_code + trade_date")).toBeTruthy();
-    expect(screen.getByText("close")).toBeTruthy();
+    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
+    expect(screen.getByRole("combobox", { name: "A 股日 K 数据执行数据源" })).toBeTruthy();
+    expect(screen.getByLabelText("A 股日 K 数据证券代码")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "A 股日 K 数据立即同步" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "质量问题线索" })).toBeTruthy();
+    expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
+    expect(screen.getAllByText("600000.SH").length).toBeGreaterThan(0);
+    expect(screen.getByText("warning")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "最近同步证据" })).toBeTruthy();
+    expect(screen.getByText("cn_daily_bar_sync_20260517")).toBeTruthy();
+    expect(screen.getAllByText("定时同步").length).toBeGreaterThan(0);
+    expect(screen.getByText("抓取 1")).toBeTruthy();
+    expect(screen.getByText("写入 1 / 更新 0 / 失败 0")).toBeTruthy();
+    expect(screen.getAllByText("2026/5/17 17:01:00").length).toBeGreaterThan(0);
+    expect(screen.getByText("定时任务")).toBeTruthy();
+    expect(screen.getAllByText("close").length).toBeGreaterThan(0);
     expect(screen.getByText("收盘价")).toBeTruthy();
     expect(screen.getAllByText("decimal").length).toBeGreaterThan(0);
     expect(screen.getByText("TuShare Pro / daily")).toBeTruthy();
-    expect(screen.getByText("股票基本面")).toBeTruthy();
-    const financialIndicatorButton = screen.getByRole("button", { name: /财务指标/ });
-    expect(financialIndicatorButton).toBeTruthy();
-    expect(financialIndicatorButton.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText("季频/年频")).toBeTruthy();
-
-    const priceVolumeButton = screen.getByRole("button", { name: /价格成交量/ });
-    fireEvent.click(priceVolumeButton);
-    expect(priceVolumeButton.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("收盘价")).toBeNull();
-
-    const stockMarketButton = screen.getByRole("button", { name: /股票行情/ });
-    const stockFundamentalButton = screen.getByRole("button", { name: /股票基本面/ });
-    fireEvent.click(stockMarketButton);
-    fireEvent.click(stockFundamentalButton);
-    expect(stockMarketButton.getAttribute("aria-expanded")).toBe("false");
-    expect(stockFundamentalButton.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("button", { name: /价格成交量/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /财务指标/ })).toBeNull();
 
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
     expect(screen.getByRole("heading", { name: "A 股数据初始化" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "数据质量问题" })).toBeNull();
   });
 
-  it("数据项管理页面直接在每个数据项上展示同步配置和状态", async () => {
+  it("数据项管理工作台支持搜索并切换当前数据项", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "同步配置与状态" })).toBeTruthy();
+      expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
     });
 
-    expect(screen.getByRole("heading", { name: "A 股日 K 数据" })).toBeTruthy();
-    expect(screen.getByText("存在待处理质量问题。")).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "A 股日 K 数据执行数据源" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "A 股日 K 数据执行方式" })).toBeTruthy();
-    expect(screen.getByLabelText("A 股日 K 数据证券代码")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "A 股日 K 数据立即同步" })).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "财务" },
+    });
+
+    expect(screen.getByRole("heading", { name: "财务指标" })).toBeTruthy();
+    expect(screen.getByText("当前显示 1 / 5 个数据项")).toBeTruthy();
+    expect(screen.getAllByText("股票基本面").length).toBeGreaterThan(0);
+    expect(screen.getByRole("combobox", { name: "财务指标数据源" }).textContent).toContain("选择数据源");
+    expect(screen.getByText("尚未保存主数据源，请选择一个数据源后保存。")).toBeTruthy();
+    expect(screen.getByText("先选择主数据源，再执行首次同步。")).toBeTruthy();
+    expect(screen.getByText("当前数据项尚未配置主源，保存来源后会刷新可执行同步数据。")).toBeTruthy();
+    expect(screen.getByText("请先配置主数据源")).toBeTruthy();
+    expect(screen.getByText("保存主数据源后，系统会刷新关联同步数据和执行数据源。")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "A 股基础财务立即同步" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "同步任务编排" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "同步数据" })).toBeNull();
+  });
+
+  it("数据项管理工作台支持按重要级别筛选", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "重要级别" })).toBeTruthy();
+    });
+
+    openSelect("重要级别");
+    fireEvent.click(screen.getByRole("option", { name: "重要" }));
+
+    expect(screen.getByText("当前显示 1 / 5 个数据项")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "财务指标" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /财务指标/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /价格成交量/ })).toBeNull();
+  });
+
+  it("数据项管理工作台空搜索结果可以一键清空筛选", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "不存在的数据项" },
+    });
+
+    expect(screen.getByText("没有匹配的数据项")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "清空筛选" }));
+
+    expect((screen.getByRole("textbox", { name: "搜索数据项" }) as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
+  });
+
+  it("可以在数据项管理工作台保存数据项使用的数据源", async () => {
+    const overviewWithAkshareCandidate = {
+      ...dataOverview,
+      dimensions: dataOverview.dimensions.map((category) =>
+        category.code === "stock_market"
+          ? {
+              ...category,
+              items: category.items.map((item) =>
+                item.code === "price_volume"
+                  ? {
+                      ...item,
+                      provider_mappings: [
+                        ...item.provider_mappings,
+                        {
+                          provider_code: "akshare",
+                          provider_name: "AKShare",
+                          provider_api: "stock_zh_a_hist",
+                          status: "available",
+                          field_map: {
+                            symbol: "instrument_code",
+                            date: "trade_date",
+                            close: "close",
+                          },
+                          notes: "备用数据源映射。",
+                        },
+                      ],
+                      sources: [
+                        ...item.sources,
+                        {
+                          code: "akshare",
+                          name: "AKShare",
+                          role: "fallback",
+                          configured: false,
+                          health_status: "OK",
+                        },
+                      ],
+                    }
+                  : item,
+              ),
+            }
+          : category,
+      ),
+    };
+    const overviewWithAkshareSelected = {
+      ...overviewWithAkshareCandidate,
+      datasets: overviewWithAkshareCandidate.datasets.map((dataset) =>
+        dataset.code === "cn_a_daily_bars"
+          ? {
+              ...dataset,
+              primary_provider_code: "akshare",
+              primary_provider_name: "AKShare",
+              fallback_provider_codes: ["tushare"],
+              fallback_provider_names: ["TuShare Pro"],
+            }
+          : dataset,
+      ),
+      dimensions: overviewWithAkshareCandidate.dimensions.map((category) =>
+        category.code === "stock_market"
+          ? {
+              ...category,
+              items: category.items.map((item) =>
+                item.code === "price_volume"
+                  ? {
+                      ...item,
+                      primary_provider_code: "akshare",
+                      primary_provider_name: "AKShare",
+                      fallback_provider_codes: ["tushare"],
+                      fallback_provider_names: ["TuShare Pro"],
+                      sources: item.sources.map((source) =>
+                        source.code === "akshare"
+                          ? { ...source, role: "primary", configured: true }
+                          : { ...source, role: "fallback", configured: false },
+                      ),
+                    }
+                  : item,
+              ),
+            }
+          : category,
+      ),
+    };
+    apiMocks.fetchDataOverview
+      .mockResolvedValueOnce(overviewWithAkshareCandidate)
+      .mockResolvedValueOnce(overviewWithAkshareSelected);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "价格成交量数据源" })).toBeTruthy();
+    });
+
+    openSelect("价格成交量数据源");
+    fireEvent.click(await screen.findByRole("option", { name: "AKShare" }));
+
+    await waitFor(() => {
+      expect(apiMocks.saveDataDimensionSourceSelections).toHaveBeenCalledWith(
+        "access-token",
+        "price_volume",
+        { provider_codes: ["akshare"] },
+      );
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "价格成交量数据源" }).textContent).toContain(
+        "AKShare",
+      );
+      expect(screen.getByRole("combobox", { name: "A 股日 K 数据执行数据源" }).textContent).toContain(
+        "AKShare",
+      );
+    });
   });
 
   it("数据源管理页面以工作台方式展示摘要、列表和当前数据源详情", async () => {
@@ -1022,7 +1372,8 @@ describe("数据", () => {
       expect(screen.getByRole("heading", { name: "A 股数据初始化" })).toBeTruthy();
     });
 
-    expect(screen.getByRole("heading", { name: "同步配置与状态" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据项工作台" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "关联同步数据" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "同步任务记录" })).toBeTruthy();
     expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
@@ -1223,6 +1574,10 @@ describe("数据", () => {
       expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     });
 
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "证券主数据" },
+    });
+    expect(screen.getByRole("heading", { name: "证券主数据" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "A 股证券信息立即同步" }));
 
     await waitFor(() => {
@@ -1276,6 +1631,29 @@ describe("数据", () => {
     });
     apiMocks.fetchDataOverview.mockResolvedValue({
       ...dataOverview,
+      dimensions: dataOverview.dimensions.map((category) =>
+        category.code === "stock_fundamental"
+          ? {
+              ...category,
+              items: category.items.map((item) =>
+                item.code === "financial_indicator"
+                  ? {
+                      ...item,
+                      status: "ready",
+                      status_reason: "同步数据已就绪。",
+                      primary_provider_code: "tushare",
+                      primary_provider_name: "TuShare Pro",
+                      sources: item.sources.map((source) => ({
+                        ...source,
+                        role: "primary",
+                        configured: source.code === "tushare",
+                      })),
+                    }
+                  : item,
+              ),
+            }
+          : category,
+      ),
       datasets: [
         ...dataOverview.datasets,
         {
@@ -1341,6 +1719,10 @@ describe("数据", () => {
       expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     });
 
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "交易日历" },
+    });
+    expect(screen.getByRole("heading", { name: "交易日历" })).toBeTruthy();
     await pickDate("A 股交易日历开始日期", "2026-05-15");
     await pickDate("A 股交易日历结束日期", "2026-05-16");
     fireEvent.click(screen.getByRole("button", { name: "A 股交易日历立即同步" }));
@@ -1360,6 +1742,10 @@ describe("数据", () => {
       });
     });
 
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "复权因子" },
+    });
+    expect(screen.getByRole("heading", { name: "复权因子" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("A 股复权因子证券代码"), {
       target: { value: "600000.SH" },
     });
@@ -1382,6 +1768,10 @@ describe("数据", () => {
       });
     });
 
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "财务指标" },
+    });
+    expect(screen.getByRole("heading", { name: "财务指标" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("A 股基础财务证券代码"), {
       target: { value: "600000.SH" },
     });
@@ -1439,6 +1829,40 @@ describe("数据", () => {
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "按需同步" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "同步任务记录" })).toBeNull();
+  });
+
+  it("质量监控页面支持搜索和筛选待处理问题", async () => {
+    apiMocks.fetchDataQualityIssues.mockResolvedValue([qualityIssue, financeQualityIssue]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="quality" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "搜索质量问题" })).toBeTruthy();
+    });
+
+    expect(screen.getByRole("combobox", { name: "问题数据集" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "严重级别" })).toBeTruthy();
+    expect(screen.getByText("当前显示 2 / 2 个问题")).toBeTruthy();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索质量问题" }), {
+      target: { value: "财务" },
+    });
+
+    expect(screen.getByText("当前显示 1 / 2 个问题")).toBeTruthy();
+    expect(screen.getByText("财务指标缺少最新报告期。")).toBeTruthy();
+    expect(screen.queryByText("最近交易日日 K 尚未同步。")).toBeNull();
+
+    openSelect("严重级别");
+    fireEvent.click(screen.getByRole("option", { name: "warning" }));
+
+    expect(screen.getByText("没有匹配的质量问题")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "清空筛选" }));
+
+    expect((screen.getByRole("textbox", { name: "搜索质量问题" }) as HTMLInputElement).value).toBe("");
+    expect(screen.getByText("当前显示 2 / 2 个问题")).toBeTruthy();
+    expect(screen.getByText("财务指标缺少最新报告期。")).toBeTruthy();
+    expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
   });
 
   it("各页面没有记录时展示对应真实空态", async () => {

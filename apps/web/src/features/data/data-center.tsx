@@ -156,6 +156,26 @@ function buildManualSyncForms(
   );
 }
 
+function buildManualSyncFormsWithDefaultProviders(
+  overview: DataOverviewRead,
+  providerCatalog: DataProviderCatalogRead | null,
+  current: Record<string, ManualSyncForm> = {},
+) {
+  return Object.fromEntries(
+    overview.datasets.map((dataset) => {
+      const providerCode = defaultProviderCodeForDataset(dataset, providerCatalog);
+      return [
+        dataset.code,
+        buildManualSyncFormForDataset(dataset, providerCatalog, {
+          ...current[dataset.code],
+          providerCode,
+          executionMode: syncExecutionModeForProvider(dataset.code, providerCode),
+        }),
+      ];
+    }),
+  );
+}
+
 export function DataCenter({
   accessToken,
   showIntro = true,
@@ -330,6 +350,9 @@ export function DataCenter({
       });
       const nextOverview = await fetchDataOverview(accessToken);
       setOverview(nextOverview);
+      setManualSyncForms((current) =>
+        buildManualSyncFormsWithDefaultProviders(nextOverview, providerCatalog, current),
+      );
       notify({ message: `${selectedDimension.name} 数据源选择已保存。`, variant: "success" });
     } catch (error: unknown) {
       notify({
@@ -566,6 +589,7 @@ export function DataCenter({
             overview={overview}
             providerCatalog={providerCatalog}
             providers={providers}
+            qualityIssues={qualityIssues}
             manualSyncForms={manualSyncForms}
             isRunningJob={isRunningJob}
             savingSourceDimensionCode={savingSourceDimensionCode}
