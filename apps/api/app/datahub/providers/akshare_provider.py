@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import importlib
-from datetime import date, timedelta
-from typing import Protocol, cast
+import os
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import date
+from typing import Protocol, TypeVar, cast
 
 from app.datahub.providers.common import (
     NormalizedAdjustmentFactor,
@@ -20,6 +24,21 @@ from app.datahub.providers.common import (
     symbol_exchange,
     utc_now,
 )
+
+
+T = TypeVar("T")
+
+AKSHARE_DIRECT_HOSTS = (
+    "push2his.eastmoney.com",
+    "push2.eastmoney.com",
+    "quote.eastmoney.com",
+    "datacenter-web.eastmoney.com",
+    ".eastmoney.com",
+    "eastmoney.com",
+    "finance.sina.com.cn",
+    "vip.stock.finance.sina.com.cn",
+)
+_AKSHARE_PROXY_ENV_LOCK = threading.RLock()
 
 
 class AKShareClient(Protocol):
@@ -64,18 +83,11 @@ class AKShareProvider:
         self.client = client
 
     async def health_check(self) -> ProviderHealth:
-        probe_symbol = "000001"
-        probe_end = utc_now().date()
-        probe_start = probe_end - timedelta(days=10)
+        probe_api = "tool_trade_date_hist_sina"
         try:
             client = self.client or load_akshare_client()
-            payload = await asyncio.to_thread(
-                client.stock_zh_a_hist,
-                symbol=probe_symbol,
-                period="daily",
-                start_date=format_compact_date(probe_start),
-                end_date=format_compact_date(probe_end),
-                adjust="",
+            payload = await call_akshare_client(
+                client.tool_trade_date_hist_sina,
             )
             sample_count = len(rows_from_payload(payload))
         except Exception as error:
@@ -88,8 +100,7 @@ class AKShareProvider:
                     "provider_type": self.provider_type,
                     "failure_kind": "provider_probe_failed",
                     "overwrite_policy": "requires_explicit_fallback",
-                    "probe_api": "stock_zh_a_hist",
-                    "probe_symbol": probe_symbol,
+                    "probe_api": probe_api,
                     "suggested_action": "请稍后重试，或改用 TuShare Pro 主源完成同步。",
                 },
             )
@@ -97,13 +108,12 @@ class AKShareProvider:
             return ProviderHealth(
                 provider_code=self.provider_code,
                 status="DEGRADED",
-                message="AKShare 已加载，但探活未返回 A 股证券记录。",
+                message="AKShare 已加载，但交易日历探活未返回记录。",
                 checked_at=utc_now(),
                 details={
                     "provider_type": self.provider_type,
                     "overwrite_policy": "requires_explicit_fallback",
-                    "probe_api": "stock_zh_a_hist",
-                    "probe_symbol": probe_symbol,
+                    "probe_api": probe_api,
                     "sample_count": 0,
                     "suggested_action": "请稍后重试，或改用 TuShare Pro 主源完成同步。",
                 },
@@ -111,13 +121,12 @@ class AKShareProvider:
         return ProviderHealth(
             provider_code=self.provider_code,
             status="OK",
-            message=f"AKShare 小数据探活成功，返回 {sample_count} 条单标的日 K 记录。",
+            message=f"AKShare 轻量探活成功，返回 {sample_count} 条交易日历记录。",
             checked_at=utc_now(),
             details={
                 "provider_type": self.provider_type,
                 "overwrite_policy": "requires_explicit_fallback",
-                "probe_api": "stock_zh_a_hist",
-                "probe_symbol": probe_symbol,
+                "probe_api": probe_api,
                 "sample_count": sample_count,
                 "suggested_action": "适合作为公开补充源、校验源和轻量研究源。",
             },
@@ -136,7 +145,7 @@ class AKShareProvider:
         bars: list[NormalizedDailyBar] = []
         for symbol in symbols:
             raw_symbol = symbol.split(".", maxsplit=1)[0]
-            payload = await asyncio.to_thread(
+            payload = await call_akshare_client(
                 client.stock_zh_a_hist,
                 symbol=raw_symbol,
                 period="daily",
@@ -168,7 +177,7 @@ class AKShareProvider:
 
     async def fetch_instruments(self) -> list[NormalizedInstrument]:
         client = self.client or load_akshare_client()
-        payload = await asyncio.to_thread(client.stock_info_a_code_name)
+        payload = await call_akshare_client(client.stock_info_a_code_name)
         return [
             NormalizedInstrument(
                 market="CN_A",
@@ -197,7 +206,7 @@ class AKShareProvider:
         end: date,
     ) -> list[NormalizedTradeCalendar]:
         client = self.client or load_akshare_client()
-        payload = await asyncio.to_thread(client.tool_trade_date_hist_sina)
+        payload = await call_akshare_client(client.tool_trade_date_hist_sina)
         calendars: list[NormalizedTradeCalendar] = []
         previous_trade_date: date | None = None
         for row in rows_from_payload(payload):
@@ -231,7 +240,7 @@ class AKShareProvider:
         client = self.client or load_akshare_client()
         factors: list[NormalizedAdjustmentFactor] = []
         for symbol in symbols:
-            payload = await asyncio.to_thread(
+            payload = await call_akshare_client(
                 client.stock_zh_a_daily,
                 symbol=akshare_prefixed_symbol(symbol),
                 start_date=format_compact_date(start),
@@ -250,7 +259,10 @@ class AKShareProvider:
         records: list[NormalizedFinanceBasic] = []
         for symbol in symbols:
             raw_symbol = symbol.split(".", maxsplit=1)[0]
-            payload = await asyncio.to_thread(client.stock_financial_analysis_indicator, raw_symbol)
+            payload = await call_akshare_client(
+                client.stock_financial_analysis_indicator,
+                raw_symbol,
+            )
             records.extend(self.normalize_finance_basic(payload, fallback_symbol=symbol))
         return records
 
@@ -412,6 +424,57 @@ def load_akshare_client() -> AKShareClient:
             "AKShare is not installed. Install akshare or inject an AKShare-compatible client."
         ) from exc
     return cast(AKShareClient, module)
+
+
+async def call_akshare_client(function: Callable[..., T], *args: object, **kwargs: object) -> T:
+    return await asyncio.to_thread(run_akshare_client_call, function, *args, **kwargs)
+
+
+def run_akshare_client_call(
+    function: Callable[..., T],
+    *args: object,
+    **kwargs: object,
+) -> T:
+    with _AKSHARE_PROXY_ENV_LOCK:
+        with akshare_direct_connection_env():
+            return function(*args, **kwargs)
+
+
+@contextmanager
+def akshare_direct_connection_env() -> Iterator[None]:
+    original_upper = os.environ.get("NO_PROXY")
+    original_lower = os.environ.get("no_proxy")
+    direct_hosts = merge_no_proxy_hosts(original_upper, original_lower, AKSHARE_DIRECT_HOSTS)
+    os.environ["NO_PROXY"] = direct_hosts
+    os.environ["no_proxy"] = direct_hosts
+    try:
+        yield
+    finally:
+        restore_optional_env("NO_PROXY", original_upper)
+        restore_optional_env("no_proxy", original_lower)
+
+
+def merge_no_proxy_hosts(*host_groups: str | tuple[str, ...] | None) -> str:
+    hosts: list[str] = []
+    seen: set[str] = set()
+    for group in host_groups:
+        if group is None:
+            continue
+        values = group if isinstance(group, tuple) else tuple(group.split(","))
+        for value in values:
+            host = value.strip()
+            if not host or host in seen:
+                continue
+            hosts.append(host)
+            seen.add(host)
+    return ",".join(hosts)
+
+
+def restore_optional_env(key: str, value: str | None) -> None:
+    if value is None:
+        os.environ.pop(key, None)
+    else:
+        os.environ[key] = value
 
 
 def rows_from_payload(payload: object) -> list[dict[str, object]]:

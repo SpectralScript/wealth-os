@@ -1031,13 +1031,12 @@ def test_health_check_registers_catalog_akshare_provider(monkeypatch) -> None:
         return ProviderHealth(
             provider_code=provider.code,
             status="OK",
-            message="AKShare 小数据探活成功，返回 1 条单标的日 K 记录。",
+            message="AKShare 轻量探活成功，返回 1 条交易日历记录。",
             checked_at=now_china(),
             details={
                 "provider_type": "supplemental",
                 "overwrite_policy": "requires_explicit_fallback",
-                "probe_api": "stock_zh_a_hist",
-                "probe_symbol": "000001",
+                "probe_api": "tool_trade_date_hist_sina",
                 "sample_count": 1,
             },
         )
@@ -1064,8 +1063,7 @@ def test_health_check_registers_catalog_akshare_provider(monkeypatch) -> None:
     payload = response.json()
     assert payload["provider_code"] == "akshare"
     assert payload["status"] == "OK"
-    assert payload["details"]["probe_api"] == "stock_zh_a_hist"
-    assert payload["details"]["probe_symbol"] == "000001"
+    assert payload["details"]["probe_api"] == "tool_trade_date_hist_sina"
     assert payload["details"]["sample_count"] == 1
     assert provider is not None
     assert provider.name == "AKShare"

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -45,23 +46,9 @@ def test_akshare_provider_marks_health_as_supplemental() -> None:
     class FakeAKShareClient:
         captured_call: dict[str, str] | None = None
 
-        def stock_zh_a_hist(
-            self,
-            *,
-            symbol: str,
-            period: str,
-            start_date: str,
-            end_date: str,
-            adjust: str,
-        ) -> FakeDataFrame:
-            self.captured_call = {
-                "symbol": symbol,
-                "period": period,
-                "start_date": start_date,
-                "end_date": end_date,
-                "adjust": adjust,
-            }
-            return FakeDataFrame([{"日期": "2026-05-21", "股票代码": symbol}])
+        def tool_trade_date_hist_sina(self) -> FakeDataFrame:
+            self.captured_call = {"api": "tool_trade_date_hist_sina"}
+            return FakeDataFrame([{"trade_date": "2026-05-21"}])
 
     client = FakeAKShareClient()
 
@@ -69,21 +56,21 @@ def test_akshare_provider_marks_health_as_supplemental() -> None:
 
     assert health.provider_code == "akshare"
     assert health.status == "OK"
-    assert client.captured_call is not None
-    assert client.captured_call["symbol"] == "000001"
-    assert client.captured_call["period"] == "daily"
-    assert client.captured_call["adjust"] == ""
+    assert client.captured_call == {"api": "tool_trade_date_hist_sina"}
     assert health.details["provider_type"] == "supplemental"
     assert health.details["overwrite_policy"] == "requires_explicit_fallback"
     assert health.details["sample_count"] == 1
-    assert health.details["probe_api"] == "stock_zh_a_hist"
+    assert health.details["probe_api"] == "tool_trade_date_hist_sina"
     assert health.details["suggested_action"] == "适合作为公开补充源、校验源和轻量研究源。"
 
 
-def test_akshare_provider_health_check_reports_probe_failure_action() -> None:
+def test_akshare_provider_health_check_uses_lightweight_probe_when_daily_bar_channel_breaks() -> None:
     from app.datahub.providers.akshare_provider import AKShareProvider
 
-    class FailingAKShareClient:
+    class PartiallyAvailableAKShareClient:
+        def tool_trade_date_hist_sina(self) -> FakeDataFrame:
+            return FakeDataFrame([{"trade_date": "2026-05-21"}])
+
         def stock_zh_a_hist(
             self,
             *,
@@ -93,6 +80,20 @@ def test_akshare_provider_health_check_reports_probe_failure_action() -> None:
             end_date: str,
             adjust: str,
         ) -> FakeDataFrame:
+            raise ConnectionError("Remote end closed connection without response")
+
+    health = asyncio.run(AKShareProvider(client=PartiallyAvailableAKShareClient()).health_check())
+
+    assert health.status == "OK"
+    assert "Remote end closed connection" not in health.message
+    assert health.details["probe_api"] == "tool_trade_date_hist_sina"
+
+
+def test_akshare_provider_health_check_reports_probe_failure_action() -> None:
+    from app.datahub.providers.akshare_provider import AKShareProvider
+
+    class FailingAKShareClient:
+        def tool_trade_date_hist_sina(self) -> FakeDataFrame:
             raise RuntimeError("network down")
 
     health = asyncio.run(AKShareProvider(client=FailingAKShareClient()).health_check())
@@ -100,6 +101,34 @@ def test_akshare_provider_health_check_reports_probe_failure_action() -> None:
     assert health.status == "FAILED"
     assert health.details["failure_kind"] == "provider_probe_failed"
     assert health.details["suggested_action"] == "请稍后重试，或改用 TuShare Pro 主源完成同步。"
+
+
+def test_akshare_provider_bypasses_proxy_for_public_probe_hosts(monkeypatch) -> None:
+    from app.datahub.providers.akshare_provider import AKShareProvider
+
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    monkeypatch.setenv("NO_PROXY", "localhost")
+    monkeypatch.delenv("no_proxy", raising=False)
+    observed_no_proxy: str | None = None
+    observed_lower_no_proxy: str | None = None
+
+    class FakeAKShareClient:
+        def tool_trade_date_hist_sina(self) -> FakeDataFrame:
+            nonlocal observed_no_proxy, observed_lower_no_proxy
+            observed_no_proxy = os.environ.get("NO_PROXY")
+            observed_lower_no_proxy = os.environ.get("no_proxy")
+            return FakeDataFrame([{"trade_date": "2026-05-21"}])
+
+    health = asyncio.run(AKShareProvider(client=FakeAKShareClient()).health_check())
+
+    assert health.status == "OK"
+    assert observed_no_proxy is not None
+    assert "localhost" in observed_no_proxy
+    assert "push2his.eastmoney.com" in observed_no_proxy
+    assert ".eastmoney.com" in observed_no_proxy
+    assert observed_lower_no_proxy == observed_no_proxy
+    assert os.environ["NO_PROXY"] == "localhost"
+    assert "no_proxy" not in os.environ
 
 
 def test_akshare_provider_accepts_dataframe_like_payloads() -> None:
