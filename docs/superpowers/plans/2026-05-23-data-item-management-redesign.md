@@ -213,7 +213,7 @@ git diff --check
 
 按项目指令使用 Chrome 或 Use Computer 打开本地 `/data`，检查桌面和窄屏下数据项清单、详情区、表单和状态标签不重叠，核心交互可以点击。
 
-当前状态：已启动本地 dev server 并尝试通过 Use Computer 读取 Google Chrome 窗口，但本机图形自动化返回 `Computer Use server error -10005: cgWindowNotFound`，暂未完成视觉烟测。dev server 已停止。
+当前状态：已启动本地 dev server 并尝试通过 Use Computer 读取 Google Chrome 窗口，但本机图形自动化返回 `Computer Use server error -10005: cgWindowNotFound`。随后按项目要求改用 Chrome 插件验证，本地 `localhost:3000` 和 `localhost:3002` 均被 Chrome 安全策略拒绝访问，暂未完成视觉烟测。本轮未启动新的 dev server，也未停止既有本地进程。
 
 ### 补充增强：数据项详情质量问题联动
 
