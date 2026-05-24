@@ -27,6 +27,8 @@ export type DataItemFilterInput = {
   issueTypeFilter?: string;
 };
 
+export type DataItemQueueFilter = "all" | "attention" | "not_configured" | "with_issues";
+
 export const allCategoriesValue = "__all_categories";
 export const allImportancesValue = "__all_importances";
 export const allIssueTypesValue = "__all_issue_types";
@@ -96,6 +98,31 @@ export function buildDataItemQueueCounts(items: DimensionListItem[]) {
     attention: items.filter(({ item }) => isAttentionStatus(item.status)).length,
     notConfigured: items.filter(({ item }) => item.status === "not_configured").length,
     withIssues: items.filter(({ item }) => qualitySummaryForItem(item).open_issue_count > 0).length,
+  };
+}
+
+export function queueFilterToFilterState(
+  queueFilter: DataItemQueueFilter,
+  current: DataItemFilterState,
+): DataItemFilterState {
+  if (queueFilter === "all") {
+    return {
+      ...current,
+      statusFilter: allStatusesValue,
+      qualityStatusFilter: allQualityStatusesValue,
+    };
+  }
+  if (queueFilter === "with_issues") {
+    return {
+      ...current,
+      statusFilter: allStatusesValue,
+      qualityStatusFilter: "with_issues",
+    };
+  }
+  return {
+    ...current,
+    statusFilter: queueFilter,
+    qualityStatusFilter: allQualityStatusesValue,
   };
 }
 

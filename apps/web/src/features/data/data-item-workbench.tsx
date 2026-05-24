@@ -60,6 +60,8 @@ import {
   firstDatasetCodeForDimension,
   filterDimensionItems,
   flattenDimensionItems,
+  queueFilterToFilterState,
+  type DataItemQueueFilter,
 } from "./data-dimension-filters";
 import { DataSection } from "./data-workspace-frame";
 
@@ -212,18 +214,16 @@ export function DataItemWorkbench({
                   setCategoryFilter(allCategoriesValue);
                   setImportanceFilter(allImportancesValue);
                   setIssueTypeFilter(allIssueTypesValue);
-                  if (filter === "all") {
-                    setStatusFilter(allStatusesValue);
-                    setQualityStatusFilter(allQualityStatusesValue);
-                    return;
-                  }
-                  if (filter === "with_issues") {
-                    setStatusFilter(allStatusesValue);
-                    setQualityStatusFilter("with_issues");
-                    return;
-                  }
-                  setStatusFilter(filter);
-                  setQualityStatusFilter(allQualityStatusesValue);
+                  const nextFilters = queueFilterToFilterState(filter, {
+                    query,
+                    categoryFilter,
+                    statusFilter,
+                    importanceFilter,
+                    qualityStatusFilter,
+                    issueTypeFilter,
+                  });
+                  setStatusFilter(nextFilters.statusFilter);
+                  setQualityStatusFilter(nextFilters.qualityStatusFilter);
                 }}
                 onShowMoreFiltersChange={setShowMoreFilters}
                 onStatusFilterChange={setStatusFilter}
@@ -337,7 +337,7 @@ function DataItemFilters({
   onIssueTypeFilterChange: (value: string) => void;
   onQualityStatusFilterChange: (value: string) => void;
   onQueryChange: (value: string) => void;
-  onQueueFilterChange: (value: "all" | "attention" | "not_configured" | "with_issues") => void;
+  onQueueFilterChange: (value: DataItemQueueFilter) => void;
   onShowMoreFiltersChange: (value: boolean) => void;
   onStatusFilterChange: (value: string) => void;
 }) {
@@ -734,6 +734,8 @@ function DimensionDetail({
                 <DatasetSyncForm
                   dataset={selectedDataset}
                   form={manualSyncForms[selectedDataset.code]}
+                  itemCanSync={item.can_sync}
+                  syncDisabledReason={item.sync_disabled_reason}
                   isRunningJob={isRunningJob}
                   key={selectedDataset.code}
                   providerCatalog={providerCatalog}
@@ -939,6 +941,8 @@ function DatasetSyncForm({
   form,
   providerCatalog,
   providers,
+  itemCanSync = true,
+  syncDisabledReason = null,
   isRunningJob,
   onManualSyncChange,
   onRunDataJob,
@@ -947,6 +951,8 @@ function DatasetSyncForm({
   form: ManualSyncForm | undefined;
   providerCatalog: DataProviderCatalogRead | null;
   providers: DataProviderWithHealthRead[];
+  itemCanSync?: boolean;
+  syncDisabledReason?: string | null;
   isRunningJob: boolean;
   onManualSyncChange?: (datasetCode: string, patch: Partial<ManualSyncForm>) => void;
   onRunDataJob?: (event: FormEvent<HTMLFormElement>, datasetCode: string) => void;
@@ -973,7 +979,8 @@ function DatasetSyncForm({
   const executionMode =
     executeNowSupported && currentForm.executionMode === "execute_now" ? "execute_now" : "queued";
   const canSubmit = Boolean(
-    onRunDataJob &&
+    itemCanSync &&
+      onRunDataJob &&
       canRunManualSync({
         ...currentForm,
         providerCode: selectedProviderCode,
@@ -1001,6 +1008,12 @@ function DatasetSyncForm({
             </Badge>
           </div>
         </div>
+
+        {!itemCanSync && syncDisabledReason ? (
+          <Alert>
+            <AlertDescription>{syncDisabledReason}</AlertDescription>
+          </Alert>
+        ) : null}
 
         <form onSubmit={(event) => void onRunDataJob?.(event, dataset.code)}>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

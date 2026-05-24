@@ -13,6 +13,7 @@ import {
   filterDimensionItems,
   firstDatasetCodeForDimension,
   flattenDimensionItems,
+  queueFilterToFilterState,
   selectedDimensionCodeForItems,
 } from "./data-item-model";
 
@@ -154,5 +155,22 @@ describe("data item model", () => {
 
   it("keeps existing status and filter constants stable", () => {
     expect(allImportancesValue).toBe("__all_importances");
+  });
+
+  it("maps queue summary filters to filter state", () => {
+    const current = defaultDataItemFilterState();
+
+    expect(queueFilterToFilterState("all", current)).toMatchObject({
+      statusFilter: allStatusesValue,
+      qualityStatusFilter: allQualityStatusesValue,
+    });
+    expect(queueFilterToFilterState("with_issues", current)).toMatchObject({
+      statusFilter: allStatusesValue,
+      qualityStatusFilter: "with_issues",
+    });
+    expect(queueFilterToFilterState("not_configured", current)).toMatchObject({
+      statusFilter: "not_configured",
+      qualityStatusFilter: allQualityStatusesValue,
+    });
   });
 });

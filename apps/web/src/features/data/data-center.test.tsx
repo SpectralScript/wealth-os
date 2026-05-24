@@ -1128,6 +1128,57 @@ describe("数据", () => {
     expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
   });
 
+  it("数据项摘要入口可以快速切换队列", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "未配置 1" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "未配置 1" }));
+
+    expect(screen.getByText("当前显示 1 / 5 个数据项")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "财务指标" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
+  });
+
+  it("数据项同步区只展示当前选择的同步数据", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValueOnce({
+      ...dataOverview,
+      dimensions: dataOverview.dimensions.map((category) =>
+        category.code === "stock_market"
+          ? {
+              ...category,
+              items: category.items.map((item) =>
+                item.code === "price_volume"
+                  ? {
+                      ...item,
+                      dataset_codes: ["cn_a_daily_bars", "cn_a_instruments"],
+                      dataset_names: ["A 股日 K 数据", "A 股证券信息"],
+                    }
+                  : item,
+              ),
+            }
+          : category,
+      ),
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "同步数据" })).toBeTruthy();
+    });
+
+    expect(screen.getByRole("button", { name: "A 股日 K 数据立即同步" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /A 股证券信息/ })).toBeNull();
+
+    openSelect("同步数据");
+    fireEvent.click(screen.getByRole("option", { name: "A 股证券信息" }));
+
+    expect(screen.queryByRole("button", { name: "A 股日 K 数据立即同步" })).toBeNull();
+    expect(screen.getByRole("button", { name: "A 股证券信息立即同步" })).toBeTruthy();
+  });
+
   it("可以在数据项管理工作台保存数据项使用的数据源", async () => {
     const overviewWithAkshareCandidate = {
       ...dataOverview,
