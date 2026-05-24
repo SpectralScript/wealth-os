@@ -218,6 +218,7 @@ __marimo__/
 
 # Node / Next.js
 node_modules/
+.superpowers/
 .next/
 out/
 coverage/
