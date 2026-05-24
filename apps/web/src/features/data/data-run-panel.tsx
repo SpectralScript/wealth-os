@@ -62,6 +62,7 @@ export function DataRunPanel({
   onRetryJob,
 }: DataRunPanelProps) {
   const [filters, setFilters] = useState<RunFilters>(defaultFilters);
+  const [searchDraft, setSearchDraft] = useState(defaultFilters.search);
   const [pageOffset, setPageOffset] = useState(0);
   const [workbench, setWorkbench] = useState<DataJobWorkbenchRead | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(jobs[0]?.id ?? null);
@@ -114,11 +115,15 @@ export function DataRunPanel({
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void loadWorkbench(filters, pageOffset);
+    const nextFilters = { ...filters, search: searchDraft };
+    setFilters(nextFilters);
+    setPageOffset(0);
+    void loadWorkbench(nextFilters, 0);
   }
 
   function handleClearFilters() {
     setFilters(defaultFilters);
+    setSearchDraft(defaultFilters.search);
     setPageOffset(0);
     void loadWorkbench(defaultFilters, 0);
   }
@@ -157,7 +162,9 @@ export function DataRunPanel({
               onClearFilters={handleClearFilters}
               onFilterChange={handleFilterChange}
               onRefresh={handleRefresh}
+              onSearchChange={setSearchDraft}
               onSearchSubmit={handleSearchSubmit}
+              searchDraft={searchDraft}
             />
             {workbenchError ? (
               <Alert className="border-danger/25 text-danger">
@@ -322,15 +329,19 @@ function RunAttentionQueue({
 
 function RunJobFilters({
   filters,
+  searchDraft,
   jobs,
   onFilterChange,
+  onSearchChange,
   onSearchSubmit,
   onRefresh,
   onClearFilters,
 }: {
   filters: RunFilters;
+  searchDraft: string;
   jobs: DataJobRead[];
   onFilterChange: (patch: Partial<RunFilters>) => void;
+  onSearchChange: (value: string) => void;
   onSearchSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onRefresh: () => void;
   onClearFilters: () => void;
@@ -346,9 +357,9 @@ function RunJobFilters({
           <FieldLabel htmlFor="run-search">搜索任务</FieldLabel>
           <Input
             id="run-search"
-            onChange={(event) => onFilterChange({ search: event.target.value })}
+            onChange={(event) => onSearchChange(event.target.value)}
             placeholder="任务编码、错误、数据源"
-            value={filters.search}
+            value={searchDraft}
           />
         </Field>
         <RunSelect

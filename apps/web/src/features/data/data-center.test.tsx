@@ -1888,6 +1888,7 @@ describe("数据", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "搜索任务" }), {
       target: { value: "空结果" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "查询" }));
     openSelect("任务状态");
     fireEvent.click(await screen.findByRole("option", { name: "失败" }));
 
@@ -1897,6 +1898,34 @@ describe("数据", () => {
         offset: 0,
         search: "空结果",
         statusFilter: "failed",
+      });
+    });
+  });
+
+  it("运行记录搜索在提交后刷新工作台", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenCalledWith("access-token", {
+        limit: 50,
+        offset: 0,
+      });
+    });
+    const callsBeforeSearch = apiMocks.fetchDataJobWorkbench.mock.calls.length;
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索任务" }), {
+      target: { value: "空结果" },
+    });
+
+    expect(apiMocks.fetchDataJobWorkbench).toHaveBeenCalledTimes(callsBeforeSearch);
+
+    fireEvent.click(screen.getByRole("button", { name: "查询" }));
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenLastCalledWith("access-token", {
+        limit: 50,
+        offset: 0,
+        search: "空结果",
       });
     });
   });
