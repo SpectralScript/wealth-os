@@ -1907,6 +1907,37 @@ describe("数据", () => {
     });
   });
 
+  it("运行记录加载失败后可以在工作台内重新加载", async () => {
+    apiMocks.fetchDataJobWorkbench
+      .mockRejectedValueOnce(new Error("运行记录加载失败。"))
+      .mockResolvedValueOnce({
+        items: [job],
+        total: 1,
+        summary: {
+          running_count: 0,
+          failed_count: 0,
+          queued_count: 0,
+          completed_count: 1,
+          latest_success_at: "2026-05-17T09:01:00Z",
+        },
+        limit: 50,
+        offset: 0,
+      });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("运行记录加载失败。")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "重新加载运行记录" }));
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText("运行记录加载失败。")).toBeNull();
+    });
+  });
+
   it("运行记录筛选会按条件刷新工作台", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
 

@@ -177,7 +177,14 @@ export function DataRunPanel({
             />
             {workbenchError ? (
               <Alert className="border-danger/25 text-danger">
-                <AlertDescription>{workbenchError}</AlertDescription>
+                <AlertDescription>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span>{workbenchError}</span>
+                    <Button onClick={handleRefresh} size="sm" type="button" variant="outline">
+                      重新加载运行记录
+                    </Button>
+                  </div>
+                </AlertDescription>
               </Alert>
             ) : null}
             {isLoadingWorkbench ? <LoadingState>正在刷新运行记录...</LoadingState> : null}
