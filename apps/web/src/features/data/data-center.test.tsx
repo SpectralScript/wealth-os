@@ -1875,6 +1875,38 @@ describe("数据", () => {
     expect(screen.getByText(/tushare.daily/)).toBeTruthy();
   });
 
+  it("处置队列为空但摘要有失败任务时可以切到失败筛选", async () => {
+    apiMocks.fetchDataJobWorkbench.mockResolvedValue({
+      items: [job],
+      total: 75,
+      summary: {
+        running_count: 0,
+        failed_count: 2,
+        queued_count: 0,
+        completed_count: 73,
+        latest_success_at: "2026-05-17T09:01:00Z",
+      },
+      limit: 50,
+      offset: 0,
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("当前范围内有 2 个失败任务，但不在当前页。")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "查看失败任务" }));
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenLastCalledWith("access-token", {
+        limit: 50,
+        offset: 0,
+        statusFilter: "failed",
+      });
+    });
+  });
+
   it("运行记录筛选会按条件刷新工作台", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
 

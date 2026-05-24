@@ -142,6 +142,13 @@ export function DataRunPanel({
     await loadWorkbench(filters, nextOffset);
   }
 
+  function handleShowFailedJobs() {
+    const nextFilters = { ...filters, statusFilter: "failed" };
+    setFilters(nextFilters);
+    setPageOffset(0);
+    void loadWorkbench(nextFilters, 0);
+  }
+
   return (
     <DataSection
       description="查看 DataHub 同步任务的执行状态、来源、参数和写入统计，并对失败任务进行处置。"
@@ -153,7 +160,9 @@ export function DataRunPanel({
           <RunAttentionQueue
             jobs={visibleJobs}
             onSelectJob={setSelectedJobId}
+            onShowFailedJobs={handleShowFailedJobs}
             selectedJobId={selectedJob?.id ?? null}
+            summary={workbench?.summary ?? null}
           />
           <div className="flex min-w-0 flex-col gap-4">
             <RunJobFilters
@@ -278,12 +287,16 @@ function RunMetric({
 
 function RunAttentionQueue({
   jobs,
+  summary,
   selectedJobId,
   onSelectJob,
+  onShowFailedJobs,
 }: {
   jobs: DataJobRead[];
+  summary: DataJobWorkbenchRead["summary"] | null;
   selectedJobId: string | null;
   onSelectJob: (jobId: string) => void;
+  onShowFailedJobs: () => void;
 }) {
   const attentionJobs = [...jobs]
     .filter((job) => ["failed", "running", "syncing", "queued", "pending"].includes(job.status))
@@ -318,6 +331,15 @@ function RunAttentionQueue({
             </Button>
           ))}
         </div>
+      ) : summary?.failed_count ? (
+        <EmptyState title="当前页没有失败任务">
+          <div className="flex flex-col items-center gap-3">
+            <span>当前范围内有 {summary.failed_count} 个失败任务，但不在当前页。</span>
+            <Button onClick={onShowFailedJobs} size="sm" type="button" variant="outline">
+              查看失败任务
+            </Button>
+          </div>
+        </EmptyState>
       ) : (
         <EmptyState title="暂无待处置任务">
           当前筛选范围内没有失败、运行中或排队任务。
