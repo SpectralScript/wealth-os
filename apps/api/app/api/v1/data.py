@@ -2718,10 +2718,32 @@ def build_dimension_item(
         (dataset for dataset in linked_datasets if dataset.primary_provider_code),
         None,
     )
+    primary_provider_name_value = (
+        primary_dataset.primary_provider_name if primary_dataset is not None else None
+    )
     fallback_provider_codes = unique_codes(
         provider_code
         for dataset in linked_datasets
         for provider_code in dataset.fallback_provider_codes
+    )
+    sources = build_dimension_sources(
+        dimension,
+        provider_by_code=provider_by_code,
+        health_by_provider=health_by_provider,
+        selections=selections,
+    )
+    (
+        recommended_action,
+        recommended_action_label,
+        recommended_action_reason,
+        can_sync,
+        sync_disabled_reason,
+    ) = build_dimension_action_summary(
+        item_status=status,
+        primary_provider_name=primary_provider_name_value,
+        open_issue_count=len(dimension_issues),
+        latest_job=latest_job,
+        linked_datasets=linked_datasets,
     )
     return DataDimensionItemRead(
         code=dimension.code,
@@ -2741,9 +2763,7 @@ def build_dimension_item(
         primary_provider_code=(
             primary_dataset.primary_provider_code if primary_dataset is not None else None
         ),
-        primary_provider_name=(
-            primary_dataset.primary_provider_name if primary_dataset is not None else None
-        ),
+        primary_provider_name=primary_provider_name_value,
         fallback_provider_codes=fallback_provider_codes,
         fallback_provider_names=[
             provider_name(provider_by_code, provider_code) or provider_code
@@ -2756,6 +2776,15 @@ def build_dimension_item(
             issues=dimension_issues,
             status=status,
         ),
+        recommended_action=recommended_action,
+        recommended_action_label=recommended_action_label,
+        recommended_action_reason=recommended_action_reason,
+        can_sync=can_sync,
+        sync_disabled_reason=sync_disabled_reason,
+        source_health_summary=build_dimension_source_health_summary(
+            primary_provider_name=primary_provider_name_value,
+            sources=sources,
+        ),
         latest_updated_at=latest_dimension_update_at(dimension, jobs),
         update_trigger=dimension.update_trigger,
         update_frequency=dimension.update_frequency,
@@ -2764,13 +2793,73 @@ def build_dimension_item(
         time_field=dimension.time_field,
         schema_fields=list(dimension.schema_fields),
         provider_mappings=list(dimension.provider_mappings),
-        sources=build_dimension_sources(
-            dimension,
-            provider_by_code=provider_by_code,
-            health_by_provider=health_by_provider,
-            selections=selections,
-        ),
+        sources=sources,
     )
+
+
+def build_dimension_action_summary(
+    *,
+    item_status: str,
+    primary_provider_name: str | None,
+    open_issue_count: int,
+    latest_job: DataJob | None,
+    linked_datasets: list[DataOverviewDatasetRead],
+) -> tuple[str, str, str, bool, str | None]:
+    del linked_datasets
+    if not primary_provider_name or item_status == "not_configured":
+        return (
+            "configure_source",
+            "配置主源",
+            "当前数据项尚未配置主数据源。",
+            False,
+            "请先配置主数据源。",
+        )
+    if item_status in {"blocked", "failed"}:
+        return (
+            "check_source",
+            "检查数据源",
+            "当前数据项存在阻断或失败状态，请先查看数据源健康和最近失败任务。",
+            False,
+            "当前状态不适合直接同步，请先处理失败原因。",
+        )
+    if open_issue_count > 0 or item_status in {"degraded", "stale"}:
+        return (
+            "sync",
+            "补跑同步",
+            "存在待处理质量问题，建议补跑受影响数据集。",
+            True,
+            None,
+        )
+    if latest_job and latest_job.status not in {"completed", "queued", "running"}:
+        return (
+            "review_latest_job",
+            "复查任务",
+            "最近同步任务没有成功完成，请查看任务错误后重试。",
+            True,
+            None,
+        )
+    return ("none", "无需处理", "当前数据项可用。", True, None)
+
+
+def build_dimension_source_health_summary(
+    *,
+    primary_provider_name: str | None,
+    sources: list[DataDimensionSourceRead],
+) -> str:
+    if not primary_provider_name:
+        return "尚未配置主数据源。"
+    source_parts = []
+    for source in sources:
+        role_text = "主源" if source.role == "primary" else "备用源"
+        status_text = (
+            "需检查"
+            if (source.health_status or "").upper() in {"FAILED", "ERROR", "DOWN"}
+            else "可用"
+        )
+        source_parts.append(f"{role_text} {source.name} {status_text}")
+    if source_parts:
+        return "，".join(source_parts) + "。"
+    return f"主源 {primary_provider_name} 已配置。"
 
 
 def build_dimension_quality_summary(

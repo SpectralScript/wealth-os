@@ -171,6 +171,12 @@ class DataDimensionItemRead(BaseModel):
     quality_summary: DataDimensionQualitySummaryRead = Field(
         default_factory=DataDimensionQualitySummaryRead
     )
+    recommended_action: str = "none"
+    recommended_action_label: str = "无需处理"
+    recommended_action_reason: str = "当前数据项可用。"
+    can_sync: bool = False
+    sync_disabled_reason: str | None = "请先配置主数据源。"
+    source_health_summary: str = "尚未配置主数据源。"
     latest_updated_at: datetime | None = None
     update_trigger: str
     update_frequency: str

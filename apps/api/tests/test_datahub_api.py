@@ -356,6 +356,11 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
             db.commit()
 
         response = client.get("/api/v1/data/overview", headers=auth_headers(tokens))
+        financial_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={"q": "财务指标"},
+        )
 
     assert response.status_code == 200
     payload = response.json()
@@ -396,6 +401,12 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
         "suggested_action": "sync",
         "blocking": False,
     }
+    assert price_volume["recommended_action"] == "sync"
+    assert price_volume["recommended_action_label"] == "补跑同步"
+    assert price_volume["recommended_action_reason"] == "存在待处理质量问题，建议补跑受影响数据集。"
+    assert price_volume["can_sync"] is True
+    assert price_volume["sync_disabled_reason"] is None
+    assert price_volume["source_health_summary"] == "主源 TuShare Pro 可用，备用源 AKShare 可用。"
     assert price_volume["latest_job"]["status"] == "completed"
     assert price_volume["primary_provider_code"] == "tushare"
     assert price_volume["fallback_provider_names"] == ["AKShare"]
@@ -420,6 +431,20 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     )
     assert tushare_mapping["provider_api"] == "daily"
     assert tushare_mapping["field_map"]["ts_code"] == "instrument_code"
+
+    assert financial_response.status_code == 200
+    financial_payload = financial_response.json()
+    financial_indicator = next(
+        item
+        for category in financial_payload["categories"]
+        for item in category["items"]
+        if item["code"] == "financial_indicator"
+    )
+    assert financial_indicator["recommended_action"] == "configure_source"
+    assert financial_indicator["recommended_action_label"] == "配置主源"
+    assert financial_indicator["recommended_action_reason"] == "当前数据项尚未配置主数据源。"
+    assert financial_indicator["can_sync"] is False
+    assert financial_indicator["sync_disabled_reason"] == "请先配置主数据源。"
 
 
 def test_data_overview_marks_dataset_stale_when_latest_success_exceeds_sla(monkeypatch) -> None:
