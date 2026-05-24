@@ -742,6 +742,15 @@ def test_data_dimensions_api_filters_by_query_category_and_status() -> None:
             headers=auth_headers(tokens),
             params={"issue_type": "STALE_DATA"},
         )
+        combined_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={
+                "status_filter": "attention",
+                "quality_status": "with_issues",
+                "issue_type": "STALE_DATA",
+            },
+        )
 
     assert query_response.status_code == 200
     query_payload = query_response.json()
@@ -822,6 +831,15 @@ def test_data_dimensions_api_filters_by_query_category_and_status() -> None:
         for category in issue_type_payload["categories"]
         for item in category["items"]
     )
+
+    assert combined_response.status_code == 200
+    combined_payload = combined_response.json()
+    assert combined_payload["filtered_count"] == 1
+    assert [
+        item["code"]
+        for category in combined_payload["categories"]
+        for item in category["items"]
+    ] == ["price_volume"]
 
 
 def test_dimension_source_selection_api_saves_akshare_mapping_for_core_ashare_dimensions() -> None:

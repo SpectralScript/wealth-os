@@ -228,6 +228,14 @@ class DatasetFreshness:
     stale_after_at: datetime | None
 
 
+@dataclass(frozen=True)
+class DataHubAggregationIndexes:
+    dataset_by_code: dict[str, DataOverviewDatasetRead]
+    jobs_by_dataset: dict[str, list[DataJob]]
+    issues_by_dataset: dict[str, list[DataQualityIssue]]
+    selections_by_dataset: dict[tuple[str, str | None], list[DataSourceSelection]]
+
+
 DATASET_SLA_HOURS = {
     "cn_a_instruments": 168,
     "cn_a_trade_calendar": 168,
@@ -2687,7 +2695,12 @@ def build_dimension_catalog(
     jobs: list[DataJob],
     open_issues: list[DataQualityIssue],
 ) -> DataDimensionCatalogRead:
-    dataset_by_code = {dataset.code: dataset for dataset in datasets}
+    indexes = build_datahub_aggregation_indexes(
+        datasets=datasets,
+        jobs=jobs,
+        open_issues=open_issues,
+        selections=selections,
+    )
     categories = []
     for category in DATA_DIMENSION_CATEGORY_CATALOG:
         items = [
@@ -2695,10 +2708,7 @@ def build_dimension_catalog(
                 dimension,
                 provider_by_code=provider_by_code,
                 health_by_provider=health_by_provider,
-                selections=selections,
-                jobs=jobs,
-                open_issues=open_issues,
-                dataset_by_code=dataset_by_code,
+                indexes=indexes,
             )
             for item_code in category.item_codes
             if (dimension := DATA_DIMENSION_BY_CODE.get(item_code)) is not None
@@ -2719,31 +2729,60 @@ def build_dimension_catalog(
     )
 
 
+def build_datahub_aggregation_indexes(
+    *,
+    datasets: list[DataOverviewDatasetRead],
+    jobs: list[DataJob],
+    open_issues: list[DataQualityIssue],
+    selections: list[DataSourceSelection],
+) -> DataHubAggregationIndexes:
+    jobs_by_dataset: dict[str, list[DataJob]] = {}
+    for job in jobs:
+        jobs_by_dataset.setdefault(job.dataset, []).append(job)
+
+    issues_by_dataset: dict[str, list[DataQualityIssue]] = {}
+    for issue in open_issues:
+        issues_by_dataset.setdefault(issue.dataset, []).append(issue)
+
+    selections_by_dataset: dict[tuple[str, str | None], list[DataSourceSelection]] = {}
+    for selection in selections:
+        selections_by_dataset.setdefault((selection.dataset, selection.market), []).append(
+            selection
+        )
+
+    return DataHubAggregationIndexes(
+        dataset_by_code={dataset.code: dataset for dataset in datasets},
+        jobs_by_dataset=jobs_by_dataset,
+        issues_by_dataset=issues_by_dataset,
+        selections_by_dataset=selections_by_dataset,
+    )
+
+
 def build_dimension_item(
     dimension: DataDimensionCatalog,
     *,
     provider_by_code: dict[str, DataProviderRecord],
     health_by_provider: dict[str, DataProviderHealth],
-    selections: list[DataSourceSelection],
-    jobs: list[DataJob],
-    open_issues: list[DataQualityIssue],
-    dataset_by_code: dict[str, DataOverviewDatasetRead],
+    indexes: DataHubAggregationIndexes,
 ) -> DataDimensionItemRead:
-    latest_job = latest_dimension_job(dimension, jobs)
+    latest_job = latest_dimension_job_from_index(dimension, indexes.jobs_by_dataset)
+    dimension_jobs = dimension_jobs_from_index(dimension, indexes.jobs_by_dataset)
     linked_datasets = [
-        dataset_by_code[dataset_code]
+        indexes.dataset_by_code[dataset_code]
         for dataset_code in dimension.dataset_codes
-        if dataset_code in dataset_by_code
+        if dataset_code in indexes.dataset_by_code
     ]
-    dimension_issues = [
-        issue for issue in open_issues if issue.dataset in set(dimension.dataset_codes)
-    ]
+    dimension_issues = dimension_issues_from_index(dimension, indexes.issues_by_dataset)
+    dimension_selections = dimension_selections_from_index(
+        dimension,
+        indexes.selections_by_dataset,
+    )
     status, status_reason = resolve_dimension_status(
         dimension=dimension,
         linked_datasets=linked_datasets,
-        selections=selections,
-        jobs=jobs,
-        open_issues=open_issues,
+        selections=dimension_selections,
+        jobs=dimension_jobs,
+        open_issues=dimension_issues,
     )
     primary_dataset = next(
         (dataset for dataset in linked_datasets if dataset.primary_provider_code),
@@ -2761,7 +2800,7 @@ def build_dimension_item(
         dimension,
         provider_by_code=provider_by_code,
         health_by_provider=health_by_provider,
-        selections=selections,
+        selections=dimension_selections,
     )
     (
         recommended_action,
@@ -2816,7 +2855,10 @@ def build_dimension_item(
             primary_provider_name=primary_provider_name_value,
             sources=sources,
         ),
-        latest_updated_at=latest_dimension_update_at(dimension, jobs),
+        latest_updated_at=latest_dimension_update_at_from_index(
+            dimension,
+            indexes.jobs_by_dataset,
+        ),
         update_trigger=dimension.update_trigger,
         update_frequency=dimension.update_frequency,
         schema_version=dimension.schema_version,
@@ -2953,6 +2995,67 @@ def unique_codes(codes: Iterable[str]) -> list[str]:
     return result
 
 
+def dimension_jobs_from_index(
+    dimension: DataDimensionCatalog,
+    jobs_by_dataset: dict[str, list[DataJob]],
+) -> list[DataJob]:
+    return [
+        job
+        for dataset_code in dimension.dataset_codes
+        for job in jobs_by_dataset.get(dataset_code, [])
+    ]
+
+
+def dimension_issues_from_index(
+    dimension: DataDimensionCatalog,
+    issues_by_dataset: dict[str, list[DataQualityIssue]],
+) -> list[DataQualityIssue]:
+    return [
+        issue
+        for dataset_code in dimension.dataset_codes
+        for issue in issues_by_dataset.get(dataset_code, [])
+    ]
+
+
+def dimension_selections_from_index(
+    dimension: DataDimensionCatalog,
+    selections_by_dataset: dict[tuple[str, str | None], list[DataSourceSelection]],
+) -> list[DataSourceSelection]:
+    selections: list[DataSourceSelection] = []
+    seen_keys: set[tuple[str, str | None]] = set()
+    for dataset_code in dimension.dataset_codes:
+        catalog_dataset = DATASET_CATALOG_BY_CODE.get(dataset_code)
+        market_candidates = unique_codes(
+            market
+            for market in [
+                catalog_dataset.market if catalog_dataset is not None else None,
+                dimension.market,
+                None,
+            ]
+            if market is not None
+        )
+        for market in [*market_candidates, None]:
+            key = (dataset_code, market)
+            if key in seen_keys:
+                continue
+            selections.extend(selections_by_dataset.get(key, []))
+            seen_keys.add(key)
+        for key, indexed_selections in selections_by_dataset.items():
+            if key[0] != dataset_code or key in seen_keys:
+                continue
+            selections.extend(indexed_selections)
+            seen_keys.add(key)
+    return selections
+
+
+def latest_dimension_job_from_index(
+    dimension: DataDimensionCatalog,
+    jobs_by_dataset: dict[str, list[DataJob]],
+) -> DataJob | None:
+    jobs = dimension_jobs_from_index(dimension, jobs_by_dataset)
+    return max(jobs, key=lambda job: job.created_at, default=None)
+
+
 def latest_dimension_job(
     dimension: DataDimensionCatalog,
     jobs: list[DataJob],
@@ -3028,6 +3131,18 @@ def latest_dimension_update_at(
         if job.dataset in dataset_codes
         and job.status == "completed"
         and job.finished_at is not None
+    ]
+    return max(completed_times) if completed_times else None
+
+
+def latest_dimension_update_at_from_index(
+    dimension: DataDimensionCatalog,
+    jobs_by_dataset: dict[str, list[DataJob]],
+) -> datetime | None:
+    completed_times = [
+        job.finished_at
+        for job in dimension_jobs_from_index(dimension, jobs_by_dataset)
+        if job.status == "completed" and job.finished_at is not None
     ]
     return max(completed_times) if completed_times else None
 
