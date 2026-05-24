@@ -727,6 +727,11 @@ def test_data_dimensions_api_filters_by_query_category_and_status() -> None:
             headers=auth_headers(tokens),
             params={"status_filter": "degraded"},
         )
+        attention_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={"status_filter": "attention"},
+        )
         quality_status_response = client.get(
             "/api/v1/data/dimensions",
             headers=auth_headers(tokens),
@@ -772,6 +777,21 @@ def test_data_dimensions_api_filters_by_query_category_and_status() -> None:
     assert all(
         item["status"] == "degraded"
         for category in status_payload["categories"]
+        for item in category["items"]
+    )
+
+    assert attention_response.status_code == 200
+    attention_payload = attention_response.json()
+    assert attention_payload["total_count"] >= attention_payload["filtered_count"] >= 1
+    assert attention_payload["status_counts"]["attention"] >= 1
+    assert {
+        item["code"]
+        for category in attention_payload["categories"]
+        for item in category["items"]
+    } == {"price_volume"}
+    assert all(
+        item["status"] in {"blocked", "degraded", "failed", "stale"}
+        for category in attention_payload["categories"]
         for item in category["items"]
     )
 

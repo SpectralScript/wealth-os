@@ -195,8 +195,20 @@ class DataDimensionCategoryRead(BaseModel):
     items: list[DataDimensionItemRead]
 
 
+class DataDimensionStatusCountsRead(BaseModel):
+    total: int = 0
+    ready: int = 0
+    attention: int = 0
+    not_configured: int = 0
+
+
 class DataDimensionCatalogRead(BaseModel):
     categories: list[DataDimensionCategoryRead]
+    total_count: int = 0
+    filtered_count: int = 0
+    status_counts: DataDimensionStatusCountsRead = Field(
+        default_factory=DataDimensionStatusCountsRead
+    )
 
 
 class DataOverviewRead(BaseModel):

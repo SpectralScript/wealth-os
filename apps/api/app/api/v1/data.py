@@ -52,6 +52,7 @@ from app.schemas.datahub import (
     DataDimensionSchemaFieldRead,
     DataDimensionSourceRead,
     DataDimensionSourceSelectionUpdate,
+    DataDimensionStatusCountsRead,
     DataJobRead,
     DataJobRunRequest,
     DataLineageEventRead,
@@ -75,6 +76,7 @@ router = APIRouter(prefix="/data", tags=["data"])
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Limit = Annotated[int, Query(ge=1, le=500)]
+ATTENTION_DIMENSION_STATUSES = {"blocked", "degraded", "failed", "stale"}
 
 
 @dataclass(frozen=True)
@@ -2394,7 +2396,13 @@ def filter_dimension_catalog(
                     items=items,
                 )
             )
-    return DataDimensionCatalogRead(categories=categories)
+    total_count = catalog.total_count or count_dimension_items(catalog.categories)
+    return DataDimensionCatalogRead(
+        categories=categories,
+        total_count=total_count,
+        filtered_count=count_dimension_items(categories),
+        status_counts=build_dimension_status_counts(categories),
+    )
 
 
 def dimension_matches_filters(
@@ -2406,7 +2414,9 @@ def dimension_matches_filters(
     quality_status: str,
     issue_type: str,
 ) -> bool:
-    if status_filter and item.status != status_filter:
+    if status_filter == "attention" and item.status not in ATTENTION_DIMENSION_STATUSES:
+        return False
+    if status_filter and status_filter != "attention" and item.status != status_filter:
         return False
     if importance and item.importance != importance:
         return False
@@ -2427,6 +2437,22 @@ def dimension_matches_quality_status(item: DataDimensionItemRead, quality_status
     if quality_status == "clean":
         return item.quality_summary.open_issue_count == 0
     return True
+
+
+def count_dimension_items(categories: list[DataDimensionCategoryRead]) -> int:
+    return sum(len(category.items) for category in categories)
+
+
+def build_dimension_status_counts(
+    categories: list[DataDimensionCategoryRead],
+) -> DataDimensionStatusCountsRead:
+    items = [item for category in categories for item in category.items]
+    return DataDimensionStatusCountsRead(
+        total=len(items),
+        ready=sum(1 for item in items if item.status == "ready"),
+        attention=sum(1 for item in items if item.status in ATTENTION_DIMENSION_STATUSES),
+        not_configured=sum(1 for item in items if item.status == "not_configured"),
+    )
 
 
 def dimension_search_text(item: DataDimensionItemRead) -> str:
@@ -2685,7 +2711,12 @@ def build_dimension_catalog(
                 items=items,
             )
         )
-    return DataDimensionCatalogRead(categories=categories)
+    return DataDimensionCatalogRead(
+        categories=categories,
+        total_count=count_dimension_items(categories),
+        filtered_count=count_dimension_items(categories),
+        status_counts=build_dimension_status_counts(categories),
+    )
 
 
 def build_dimension_item(

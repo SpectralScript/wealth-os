@@ -160,6 +160,12 @@ export type DataDimensionItemRead = {
   latest_job: DataJobRead | null;
   open_quality_issue_count: number;
   quality_summary: DataDimensionQualitySummaryRead;
+  recommended_action: string;
+  recommended_action_label: string;
+  recommended_action_reason: string;
+  can_sync: boolean;
+  sync_disabled_reason: string | null;
+  source_health_summary: string;
   latest_updated_at: string | null;
   update_trigger: string;
   update_frequency: string;
@@ -178,8 +184,18 @@ export type DataDimensionCategoryRead = {
   items: DataDimensionItemRead[];
 };
 
+export type DataDimensionStatusCountsRead = {
+  total: number;
+  ready: number;
+  attention: number;
+  not_configured: number;
+};
+
 export type DataDimensionCatalogRead = {
   categories: DataDimensionCategoryRead[];
+  total_count: number;
+  filtered_count: number;
+  status_counts: DataDimensionStatusCountsRead;
 };
 
 export type DataOverviewRead = {
