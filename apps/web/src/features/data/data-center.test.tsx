@@ -1808,6 +1808,37 @@ describe("数据", () => {
     });
   });
 
+  it("同步与运行记录页面可以翻到下一页记录", async () => {
+    apiMocks.fetchDataJobWorkbench.mockResolvedValue({
+      items: [job],
+      total: 75,
+      summary: {
+        running_count: 0,
+        failed_count: 0,
+        queued_count: 0,
+        completed_count: 75,
+        latest_success_at: "2026-05-17T09:01:00Z",
+      },
+      limit: 50,
+      offset: 0,
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("当前显示 1 / 75 条任务")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenLastCalledWith("access-token", {
+        limit: 50,
+        offset: 50,
+      });
+    });
+  });
+
   it("同步与运行记录页面展示运行摘要、处置队列和任务详情", async () => {
     apiMocks.fetchDataJobWorkbench.mockResolvedValue({
       items: [failedJob, { ...job, status: "queued", id: "job-queued" }, job],

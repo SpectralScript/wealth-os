@@ -52,6 +52,7 @@ const defaultFilters: RunFilters = {
   statusFilter: "all",
   jobType: "all",
 };
+const workbenchPageSize = 50;
 
 export function DataRunPanel({
   accessToken,
@@ -61,6 +62,7 @@ export function DataRunPanel({
   onRetryJob,
 }: DataRunPanelProps) {
   const [filters, setFilters] = useState<RunFilters>(defaultFilters);
+  const [pageOffset, setPageOffset] = useState(0);
   const [workbench, setWorkbench] = useState<DataJobWorkbenchRead | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(jobs[0]?.id ?? null);
   const [isLoadingWorkbench, setIsLoadingWorkbench] = useState(false);
@@ -70,7 +72,7 @@ export function DataRunPanel({
     visibleJobs.find((job) => job.id === selectedJobId) ?? visibleJobs[0] ?? null;
 
   const loadWorkbench = useCallback(
-    async (nextFilters: RunFilters) => {
+    async (nextFilters: RunFilters, nextOffset: number) => {
       if (!accessToken) {
         return;
       }
@@ -78,8 +80,8 @@ export function DataRunPanel({
       setWorkbenchError(null);
       try {
         const result = await fetchDataJobWorkbench(accessToken, {
-          limit: 50,
-          offset: 0,
+          limit: workbenchPageSize,
+          offset: nextOffset,
           search: nextFilters.search.trim() || undefined,
           dataset: valueOrUndefined(nextFilters.dataset),
           providerCode: valueOrUndefined(nextFilters.providerCode),
@@ -100,32 +102,39 @@ export function DataRunPanel({
   );
 
   useEffect(() => {
-    void loadWorkbench(defaultFilters);
+    void loadWorkbench(defaultFilters, 0);
   }, [loadWorkbench]);
 
   function handleFilterChange(patch: Partial<RunFilters>) {
     const nextFilters = { ...filters, ...patch };
     setFilters(nextFilters);
-    void loadWorkbench(nextFilters);
+    setPageOffset(0);
+    void loadWorkbench(nextFilters, 0);
   }
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void loadWorkbench(filters);
+    void loadWorkbench(filters, pageOffset);
   }
 
   function handleClearFilters() {
     setFilters(defaultFilters);
-    void loadWorkbench(defaultFilters);
+    setPageOffset(0);
+    void loadWorkbench(defaultFilters, 0);
   }
 
   async function handleRefresh() {
-    await loadWorkbench(filters);
+    await loadWorkbench(filters, pageOffset);
   }
 
   async function handleRetryJob(job: DataJobRead) {
     await onRetryJob(job);
-    await loadWorkbench(filters);
+    await loadWorkbench(filters, pageOffset);
+  }
+
+  async function handlePageChange(nextOffset: number) {
+    setPageOffset(nextOffset);
+    await loadWorkbench(filters, nextOffset);
   }
 
   return (
@@ -158,6 +167,9 @@ export function DataRunPanel({
             {isLoadingWorkbench ? <LoadingState>正在刷新运行记录...</LoadingState> : null}
             <RunJobTable
               jobs={visibleJobs}
+              limit={workbench?.limit ?? workbenchPageSize}
+              offset={workbench?.offset ?? pageOffset}
+              onPageChange={handlePageChange}
               onSelectJob={setSelectedJobId}
               selectedJobId={selectedJob?.id ?? null}
               total={workbench?.total ?? visibleJobs.length}
@@ -427,18 +439,54 @@ function RunSelect({
 function RunJobTable({
   jobs,
   total,
+  limit,
+  offset,
   selectedJobId,
   onSelectJob,
+  onPageChange,
 }: {
   jobs: DataJobRead[];
   total: number;
+  limit: number;
+  offset: number;
   selectedJobId: string | null;
   onSelectJob: (jobId: string) => void;
+  onPageChange: (offset: number) => void;
 }) {
+  const hasPreviousPage = offset > 0;
+  const hasNextPage = offset + limit < total;
+  const pageStart = total === 0 ? 0 : offset + 1;
+  const pageEnd = Math.min(offset + limit, total);
+
   return (
     <div className="overflow-hidden rounded-md border border-border bg-background">
-      <div className="border-b border-border px-4 py-3 text-sm text-muted-foreground">
-        当前显示 {jobs.length} / {total} 条任务
+      <div className="flex flex-col gap-3 border-b border-border px-4 py-3 text-sm text-muted-foreground lg:flex-row lg:items-center lg:justify-between">
+        <span>当前显示 {jobs.length} / {total} 条任务</span>
+        {total > limit ? (
+          <div className="flex items-center gap-2">
+            <span>
+              第 {pageStart}-{pageEnd} 条
+            </span>
+            <Button
+              disabled={!hasPreviousPage}
+              onClick={() => onPageChange(Math.max(offset - limit, 0))}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              上一页
+            </Button>
+            <Button
+              disabled={!hasNextPage}
+              onClick={() => onPageChange(offset + limit)}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              下一页
+            </Button>
+          </div>
+        ) : null}
       </div>
       {jobs.length > 0 ? (
         <div className="overflow-x-auto">
