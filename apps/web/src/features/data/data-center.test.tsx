@@ -920,17 +920,23 @@ describe("数据", () => {
     expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "数据类型" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "可用状态" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "重要级别" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "质量状态" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "需处理 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "未配置 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "有质量问题 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "更多筛选" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "重要级别" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "质量状态" })).toBeNull();
     expect(screen.getByRole("heading", { name: "数据项工作台" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /价格成交量/ })).toBeTruthy();
-    expect(screen.getByText("当前显示 5 / 5 个数据项")).toBeTruthy();
+    expect(screen.getByText("当前显示 1 / 5 个数据项")).toBeTruthy();
     expect(screen.getAllByText("主源：TuShare Pro").length).toBeGreaterThan(0);
     expect(screen.getAllByText("最近同步：2026/5/17 17:01:00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("80 个数据项").length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { name: "关联同步数据" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "字段与来源映射" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "同步操作" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "同步数据" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "字段与来源映射" })).toBeNull();
+    expect(screen.getByRole("button", { name: "查看技术详情" })).toBeTruthy();
     expect(screen.getAllByText("股票行情").length).toBeGreaterThan(0);
     expect(screen.getAllByText("TuShare Pro（主源）").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "查看 TuShare Pro 数据源" }).getAttribute("href")).toBe(
@@ -962,6 +968,8 @@ describe("数据", () => {
     expect(screen.getByText("写入 1 / 更新 0 / 失败 0")).toBeTruthy();
     expect(screen.getAllByText("2026/5/17 17:01:00").length).toBeGreaterThan(0);
     expect(screen.getByText("定时任务")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "查看技术详情" }));
+    expect(screen.getByRole("heading", { name: "字段与来源映射" })).toBeTruthy();
     expect(screen.getAllByText("close").length).toBeGreaterThan(0);
     expect(screen.getByText("收盘价")).toBeTruthy();
     expect(screen.getAllByText("decimal").length).toBeGreaterThan(0);
@@ -1019,9 +1027,10 @@ describe("数据", () => {
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "重要级别" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "更多筛选" })).toBeTruthy();
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "更多筛选" }));
     openSelect("重要级别");
     fireEvent.click(screen.getByRole("option", { name: "重要" }));
 
@@ -1036,8 +1045,9 @@ describe("数据", () => {
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "质量状态" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "更多筛选" })).toBeTruthy();
     });
+    fireEvent.click(screen.getByRole("button", { name: "更多筛选" }));
     expect(screen.getByRole("combobox", { name: "问题类型" })).toBeTruthy();
 
     openSelect("质量状态");
@@ -1056,9 +1066,10 @@ describe("数据", () => {
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "问题类型" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "更多筛选" })).toBeTruthy();
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "更多筛选" }));
     openSelect("问题类型");
     fireEvent.click(screen.getByRole("option", { name: "数据滞后" }));
 
@@ -1671,7 +1682,7 @@ describe("数据", () => {
     });
 
     expect(screen.getByRole("heading", { name: "数据项工作台" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "关联同步数据" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "同步操作" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "同步任务记录" })).toBeNull();
     expect(screen.getAllByTestId("data-workspace-card")).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
@@ -2333,9 +2344,10 @@ describe("数据", () => {
     renderWithNotifications(<DataCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "质量状态" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "更多筛选" })).toBeTruthy();
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "更多筛选" }));
     openSelect("质量状态");
     fireEvent.click(screen.getByRole("option", { name: "有质量问题" }));
 

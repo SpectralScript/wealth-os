@@ -4,7 +4,9 @@ export {
   allIssueTypesValue,
   allQualityStatusesValue,
   allStatusesValue,
+  buildDataItemQueueCounts,
   buildDimensionStatusCounts,
+  firstDatasetCodeForDimension,
   filterDimensionItems,
   flattenDimensionItems,
 } from "./data-item-model";
