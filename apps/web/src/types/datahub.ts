@@ -254,6 +254,22 @@ export type DataJobRead = {
   created_at: string;
 };
 
+export type DataJobSummaryRead = {
+  running_count: number;
+  failed_count: number;
+  queued_count: number;
+  completed_count: number;
+  latest_success_at: string | null;
+};
+
+export type DataJobWorkbenchRead = {
+  items: DataJobRead[];
+  total: number;
+  summary: DataJobSummaryRead;
+  limit: number;
+  offset: number;
+};
+
 export type DataJobRunRequest = {
   job_code: string;
   provider_code: string;

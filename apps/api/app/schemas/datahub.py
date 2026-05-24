@@ -280,6 +280,22 @@ class DataJobRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class DataJobSummaryRead(BaseModel):
+    running_count: int
+    failed_count: int
+    queued_count: int
+    completed_count: int
+    latest_success_at: datetime | None
+
+
+class DataJobWorkbenchRead(BaseModel):
+    items: list[DataJobRead]
+    total: int
+    summary: DataJobSummaryRead
+    limit: int
+    offset: int
+
+
 class AshareBootstrapStepRead(BaseModel):
     step_code: str
     label: str

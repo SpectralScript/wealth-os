@@ -4,8 +4,9 @@ from datetime import date, datetime, timedelta
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.api.v1.auth import get_current_user
 from app.core.config import get_settings
@@ -55,6 +56,8 @@ from app.schemas.datahub import (
     DataDimensionStatusCountsRead,
     DataJobRead,
     DataJobRunRequest,
+    DataJobSummaryRead,
+    DataJobWorkbenchRead,
     DataLineageEventRead,
     DataOverviewDatasetRead,
     DataOverviewRead,
@@ -76,6 +79,8 @@ router = APIRouter(prefix="/data", tags=["data"])
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Limit = Annotated[int, Query(ge=1, le=500)]
+Offset = Annotated[int, Query(ge=0)]
+WorkbenchLimit = Annotated[int, Query(ge=1, le=100)]
 ATTENTION_DIMENSION_STATUSES = {"blocked", "degraded", "failed", "stale"}
 
 
@@ -3484,6 +3489,102 @@ def list_data_jobs(
     if status_filter is not None:
         statement = statement.where(DataJob.status == status_filter)
     return list(db.scalars(statement))
+
+
+def build_data_job_workbench_conditions(
+    *,
+    provider_code: str | None,
+    dataset: str | None,
+    status_filter: str | None,
+    job_type: str | None,
+    search: str | None,
+) -> list[ColumnElement[bool]]:
+    conditions: list[ColumnElement[bool]] = []
+    if provider_code:
+        conditions.append(DataJob.provider_code == provider_code)
+    if dataset:
+        conditions.append(DataJob.dataset == dataset)
+    if status_filter:
+        conditions.append(DataJob.status == status_filter)
+    if job_type:
+        conditions.append(DataJob.job_type == job_type)
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        conditions.append(
+            or_(
+                DataJob.job_code.ilike(pattern),
+                DataJob.dataset.ilike(pattern),
+                DataJob.provider_code.ilike(pattern),
+                DataJob.error_message.ilike(pattern),
+            )
+        )
+    return conditions
+
+
+@router.get(
+    "/jobs/workbench",
+    response_model=DataJobWorkbenchRead,
+    summary="查看数据任务运行工作台",
+    description="返回可分页任务、过滤后总数和当前过滤范围内的运行摘要。",
+)
+def list_data_job_workbench(
+    current_user: CurrentUser,
+    db: DbSession,
+    provider_code: str | None = None,
+    dataset: str | None = None,
+    status_filter: str | None = None,
+    job_type: str | None = None,
+    search: str | None = None,
+    limit: WorkbenchLimit = 50,
+    offset: Offset = 0,
+) -> DataJobWorkbenchRead:
+    conditions = build_data_job_workbench_conditions(
+        provider_code=provider_code,
+        dataset=dataset,
+        status_filter=status_filter,
+        job_type=job_type,
+        search=search,
+    )
+
+    total_statement = select(func.count(DataJob.id))
+    items_statement = (
+        select(DataJob).order_by(DataJob.created_at.desc()).limit(limit).offset(offset)
+    )
+    if conditions:
+        total_statement = total_statement.where(*conditions)
+        items_statement = items_statement.where(*conditions)
+
+    total = db.scalar(total_statement) or 0
+    items = list(db.scalars(items_statement))
+
+    def count_status(*statuses: str) -> int:
+        statement = select(func.count(DataJob.id)).where(DataJob.status.in_(statuses))
+        if conditions:
+            statement = statement.where(*conditions)
+        return db.scalar(statement) or 0
+
+    latest_success_statement = (
+        select(DataJob.finished_at)
+        .where(DataJob.status == "completed", DataJob.finished_at.is_not(None))
+        .order_by(DataJob.finished_at.desc())
+        .limit(1)
+    )
+    if conditions:
+        latest_success_statement = latest_success_statement.where(*conditions)
+
+    return DataJobWorkbenchRead(
+        items=[DataJobRead.model_validate(item) for item in items],
+        total=total,
+        summary=DataJobSummaryRead(
+            running_count=count_status("running", "syncing"),
+            failed_count=count_status("failed"),
+            queued_count=count_status("queued", "pending"),
+            completed_count=count_status("completed"),
+            latest_success_at=db.scalar(latest_success_statement),
+        ),
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(

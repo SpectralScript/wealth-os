@@ -737,7 +737,13 @@ export function DataCenter({
           description="集中查看同步任务执行状态、错误信息和写入统计，用于排障、审计和后续重试。"
           title="同步与运行记录"
         >
-          <DataRunPanel jobs={jobs} isReady={isReady} />
+          <DataRunPanel
+            accessToken={accessToken}
+            jobs={jobs}
+            isReady={isReady}
+            onRetryJob={handleRetryDataJob}
+            retryingJobId={retryingJobId}
+          />
         </DataWorkspaceFrame>
       ) : null}
 

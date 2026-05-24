@@ -1211,6 +1211,166 @@ def test_list_data_jobs_and_create_queued_job() -> None:
     assert created["records_fetched"] == 0
 
 
+def test_list_data_job_workbench_returns_summary_and_total() -> None:
+    checked_at = datetime(2026, 5, 17, 9, 0, tzinfo=UTC)
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-job-workbench@example.com")
+        with session_local() as db:
+            seed_datahub_fixture(db)
+            db.add_all(
+                [
+                    DataJob(
+                        job_code="manual_failed_cn_daily_bar_sync",
+                        provider_code="tushare",
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        symbols=["600000.SH"],
+                        job_type="manual_sync",
+                        status="failed",
+                        started_at=checked_at,
+                        finished_at=datetime(2026, 5, 17, 9, 2, tzinfo=UTC),
+                        records_fetched=0,
+                        records_inserted=0,
+                        records_updated=0,
+                        records_failed=1,
+                        error_message="上游接口返回空结果。",
+                        params={"trade_date": "2026-05-16"},
+                        lineage={"source": "tushare.daily"},
+                    ),
+                    DataJob(
+                        job_code="manual_queued_cn_fund_nav_sync",
+                        provider_code="tushare",
+                        dataset="cn_fund_nav",
+                        market="CN",
+                        symbols=[],
+                        job_type="manual_sync",
+                        status="queued",
+                        records_fetched=0,
+                        records_inserted=0,
+                        records_updated=0,
+                        records_failed=0,
+                        params={},
+                        lineage={"created_by": "user-1"},
+                    ),
+                    DataJob(
+                        job_code="manual_running_cn_trade_calendar_sync",
+                        provider_code="akshare",
+                        dataset="cn_a_trade_calendar",
+                        market="CN_A",
+                        symbols=[],
+                        job_type="manual_sync",
+                        status="running",
+                        started_at=datetime(2026, 5, 17, 9, 3, tzinfo=UTC),
+                        records_fetched=0,
+                        records_inserted=0,
+                        records_updated=0,
+                        records_failed=0,
+                        params={"start": "2026-05-16", "end": "2026-05-17"},
+                        lineage={"source": "akshare.calendar"},
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get(
+            "/api/v1/data/jobs/workbench",
+            headers=auth_headers(tokens),
+            params={"limit": 2, "offset": 0},
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 4
+    assert payload["limit"] == 2
+    assert payload["offset"] == 0
+    assert len(payload["items"]) == 2
+    assert payload["summary"] == {
+        "running_count": 1,
+        "failed_count": 1,
+        "queued_count": 1,
+        "completed_count": 1,
+        "latest_success_at": "2026-05-17T09:01:00",
+    }
+
+
+def test_list_data_job_workbench_applies_filters_and_search() -> None:
+    checked_at = datetime(2026, 5, 17, 9, 0, tzinfo=UTC)
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-job-workbench-filter@example.com")
+        with session_local() as db:
+            seed_datahub_fixture(db)
+            db.add_all(
+                [
+                    DataProviderRecord(
+                        code="akshare",
+                        name="AKShare",
+                        provider_type="public",
+                        config={},
+                        is_active=True,
+                    ),
+                    DataJob(
+                        job_code="manual_failed_cn_daily_bar_sync",
+                        provider_code="tushare",
+                        dataset="cn_a_daily_bars",
+                        market="CN_A",
+                        symbols=["600000.SH"],
+                        job_type="manual_sync",
+                        status="failed",
+                        started_at=checked_at,
+                        finished_at=datetime(2026, 5, 17, 9, 2, tzinfo=UTC),
+                        records_fetched=0,
+                        records_inserted=0,
+                        records_updated=0,
+                        records_failed=1,
+                        error_message="上游接口返回空结果。",
+                        params={"trade_date": "2026-05-16"},
+                        lineage={"source": "tushare.daily"},
+                    ),
+                    DataJob(
+                        job_code="manual_failed_cn_trade_calendar_sync",
+                        provider_code="akshare",
+                        dataset="cn_a_trade_calendar",
+                        market="CN_A",
+                        symbols=[],
+                        job_type="manual_sync",
+                        status="failed",
+                        started_at=checked_at,
+                        finished_at=datetime(2026, 5, 17, 9, 4, tzinfo=UTC),
+                        records_fetched=0,
+                        records_inserted=0,
+                        records_updated=0,
+                        records_failed=1,
+                        error_message="交易日历接口超时。",
+                        params={"start": "2026-05-16", "end": "2026-05-17"},
+                        lineage={"source": "akshare.calendar"},
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get(
+            "/api/v1/data/jobs/workbench",
+            headers=auth_headers(tokens),
+            params={
+                "dataset": "cn_a_daily_bars",
+                "provider_code": "tushare",
+                "status_filter": "failed",
+                "job_type": "manual_sync",
+                "search": "空结果",
+                "limit": 50,
+                "offset": 0,
+            },
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 1
+    assert payload["summary"]["failed_count"] == 1
+    assert payload["summary"]["completed_count"] == 0
+    assert payload["items"][0]["job_code"] == "manual_failed_cn_daily_bar_sync"
+    assert payload["items"][0]["error_message"] == "上游接口返回空结果。"
+
+
 def test_ashare_bootstrap_status_reports_token_and_ordered_steps() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "data-bootstrap-status@example.com")

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   fetchAshareBootstrapStatus: vi.fn(),
+  fetchDataJobWorkbench: vi.fn(),
   fetchDataProviderCatalog: vi.fn(),
   fetchDataJobs: vi.fn(),
   fetchDataOverview: vi.fn(),
@@ -869,6 +870,19 @@ describe("数据", () => {
     apiMocks.fetchDataProviders.mockResolvedValue([healthyProvider]);
     apiMocks.fetchDataOverview.mockResolvedValue(dataOverview);
     apiMocks.fetchDataJobs.mockResolvedValue([job]);
+    apiMocks.fetchDataJobWorkbench.mockResolvedValue({
+      items: [job],
+      total: 1,
+      summary: {
+        running_count: 0,
+        failed_count: 0,
+        queued_count: 0,
+        completed_count: 1,
+        latest_success_at: "2026-05-17T09:01:00Z",
+      },
+      limit: 50,
+      offset: 0,
+    });
     apiMocks.fetchDataQualityIssues.mockResolvedValue([qualityIssue]);
     apiMocks.resolveDataQualityIssue.mockResolvedValue({
       ...qualityIssue,
@@ -1774,13 +1788,126 @@ describe("数据", () => {
       expect(screen.getByRole("heading", { name: "同步与运行记录" })).toBeTruthy();
     });
 
-    expect(screen.getByRole("heading", { name: "同步任务记录" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "运行工作台" })).toBeTruthy();
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
-    expect(screen.getByText("tushare · CN_A")).toBeTruthy();
-    expect(screen.getByText("定时同步")).toBeTruthy();
+    expect(screen.getAllByText("tushare · CN_A").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("定时同步").length).toBeGreaterThan(0);
     expect(screen.getByText("1 / 0 / 0")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "数据项工作台" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
+  });
+
+  it("同步与运行记录页面加载运行工作台数据", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenCalledWith("access-token", {
+        limit: 50,
+        offset: 0,
+      });
+    });
+  });
+
+  it("同步与运行记录页面展示运行摘要、处置队列和任务详情", async () => {
+    apiMocks.fetchDataJobWorkbench.mockResolvedValue({
+      items: [failedJob, { ...job, status: "queued", id: "job-queued" }, job],
+      total: 3,
+      summary: {
+        running_count: 0,
+        failed_count: 1,
+        queued_count: 1,
+        completed_count: 1,
+        latest_success_at: "2026-05-17T09:01:00Z",
+      },
+      limit: 50,
+      offset: 0,
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("待处置失败")).toBeTruthy();
+    });
+
+    expect(screen.getAllByText("运行中").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("排队中").length).toBeGreaterThan(0);
+    expect(screen.getByText("最近成功")).toBeTruthy();
+    expect(screen.getByText("处置队列")).toBeTruthy();
+    expect(screen.getAllByText("上游接口返回空结果。").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /查看 A 股日 K 数据/ })[0]);
+
+    expect(screen.getByRole("heading", { name: "任务详情" })).toBeTruthy();
+    expect(screen.getByText("manual_failed_cn_daily_bar_sync")).toBeTruthy();
+    expect(screen.getByText("600000.SH")).toBeTruthy();
+    expect(screen.getByText(/trade_date/)).toBeTruthy();
+    expect(screen.getByText(/tushare.daily/)).toBeTruthy();
+  });
+
+  it("运行记录筛选会按条件刷新工作台", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenCalledWith("access-token", {
+        limit: 50,
+        offset: 0,
+      });
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索任务" }), {
+      target: { value: "空结果" },
+    });
+    openSelect("任务状态");
+    fireEvent.click(await screen.findByRole("option", { name: "失败" }));
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenLastCalledWith("access-token", {
+        limit: 50,
+        offset: 0,
+        search: "空结果",
+        statusFilter: "failed",
+      });
+    });
+  });
+
+  it("运行记录页面可以重试失败任务并刷新工作台", async () => {
+    apiMocks.fetchDataJobWorkbench.mockResolvedValue({
+      items: [failedJob],
+      total: 1,
+      summary: {
+        running_count: 0,
+        failed_count: 1,
+        queued_count: 0,
+        completed_count: 0,
+        latest_success_at: null,
+      },
+      limit: 50,
+      offset: 0,
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /查看 A 股日 K 数据/ })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /查看 A 股日 K 数据/ }));
+    fireEvent.click(screen.getByRole("button", { name: "重试 A 股日 K 数据" }));
+
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
+        job_code: "retry_manual_failed_cn_daily_bar_sync",
+        provider_code: "tushare",
+        dataset: "cn_a_daily_bars",
+        market: "CN_A",
+        symbols: ["600000.SH"],
+        job_type: "manual_sync",
+        execute_now: true,
+        params: { trade_date: "2026-05-16" },
+      });
+      expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenCalled();
+    });
   });
 
   it("数据源未就绪时禁用数据初始化", async () => {
@@ -2411,6 +2538,19 @@ describe("数据", () => {
   it("各页面没有记录时展示对应真实空态", async () => {
     apiMocks.fetchDataProviders.mockResolvedValue([]);
     apiMocks.fetchDataJobs.mockResolvedValue([]);
+    apiMocks.fetchDataJobWorkbench.mockResolvedValue({
+      items: [],
+      total: 0,
+      summary: {
+        running_count: 0,
+        failed_count: 0,
+        queued_count: 0,
+        completed_count: 0,
+        latest_success_at: null,
+      },
+      limit: 50,
+      offset: 0,
+    });
     apiMocks.fetchDataQualityIssues.mockResolvedValue([]);
 
     const { rerender } = renderWithNotifications(
@@ -2430,7 +2570,8 @@ describe("数据", () => {
     rerender(<DataCenter accessToken="access-token" workspace="runs" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无同步记录。")).toBeTruthy();
+      expect(screen.getByText("暂无同步记录")).toBeTruthy();
+      expect(screen.getByText("完成一次同步后，这里会展示真实运行记录。")).toBeTruthy();
     });
 
     rerender(<DataCenter accessToken="access-token" workspace="items" />);

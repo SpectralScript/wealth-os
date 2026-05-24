@@ -27,6 +27,7 @@ import type {
   AshareBootstrapStatusRead,
   DataJobRead,
   DataJobRunRequest,
+  DataJobWorkbenchRead,
   DataDimensionSourceSelectionUpdate,
   DataOverviewRead,
   DataProviderCatalogRead,
@@ -580,6 +581,47 @@ export function fetchDataJobs(
   }
   const query = params.toString();
   return getJson<DataJobRead[]>(`/api/v1/data/jobs${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function fetchDataJobWorkbench(
+  accessToken: string | null | undefined,
+  filters?: {
+    providerCode?: string;
+    dataset?: string;
+    statusFilter?: string;
+    jobType?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  },
+): Promise<DataJobWorkbenchRead> {
+  const params = new URLSearchParams();
+  if (filters?.providerCode) {
+    params.set("provider_code", filters.providerCode);
+  }
+  if (filters?.dataset) {
+    params.set("dataset", filters.dataset);
+  }
+  if (filters?.statusFilter) {
+    params.set("status_filter", filters.statusFilter);
+  }
+  if (filters?.jobType) {
+    params.set("job_type", filters.jobType);
+  }
+  if (filters?.search) {
+    params.set("search", filters.search);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset != null) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<DataJobWorkbenchRead>(
+    `/api/v1/data/jobs/workbench${query ? `?${query}` : ""}`,
+    accessToken,
+  );
 }
 
 export function runDataJob(
