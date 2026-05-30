@@ -542,7 +542,7 @@ DATA_DIMENSION_CATALOG = [
         time_field="trade_date",
         cadence="日频",
         importance="核心",
-        dataset_codes=("cn_a_daily_bars", "hk_daily_bars", "us_daily_bars"),
+        dataset_codes=("cn_a_daily_bars",),
         field_map={
             "ts_code": "instrument_code",
             "trade_date": "trade_date",
@@ -1755,6 +1755,15 @@ DATA_DIMENSION_CATEGORY_CATALOG = [
 
 
 DATASET_CATALOG_BY_CODE = {dataset.code: dataset for dataset in DATASET_CATALOG}
+STOCK_RESEARCH_DIMENSION_CATEGORY_CODES = {
+    "stock",
+    "stock_market",
+    "stock_fundamental",
+    "capital_behavior",
+    "index_industry",
+    "macro",
+    "text_event",
+}
 
 
 def config_field(
@@ -2657,6 +2666,8 @@ def build_dimension_catalog(
     )
     categories = []
     for category in DATA_DIMENSION_CATEGORY_CATALOG:
+        if category.code not in STOCK_RESEARCH_DIMENSION_CATEGORY_CODES:
+            continue
         items = [
             build_dimension_item(
                 dimension,

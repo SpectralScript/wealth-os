@@ -405,11 +405,7 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     assert price_volume["name"] == "价格成交量"
     assert price_volume["status"] == "degraded"
     assert price_volume["status_reason"] == "存在待处理质量问题。"
-    assert price_volume["dataset_codes"] == [
-        "cn_a_daily_bars",
-        "hk_daily_bars",
-        "us_daily_bars",
-    ]
+    assert price_volume["dataset_codes"] == ["cn_a_daily_bars"]
     assert "A 股日 K 数据" in price_volume["dataset_names"]
     assert price_volume["open_quality_issue_count"] == 1
     assert price_volume["quality_summary"] == {
@@ -583,10 +579,6 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
         "stock_fundamental",
         "capital_behavior",
         "index_industry",
-        "fund_etf",
-        "bond_rate",
-        "derivative_commodity",
-        "cross_market",
         "macro",
         "text_event",
     }
@@ -602,18 +594,21 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
         "balance_sheet",
         "cash_flow_statement",
         "financial_indicator",
-        "fund_nav",
-        "treasury_yield_curve",
-        "fx_rates",
         "macro_indicator",
         "announcements",
         "index_member_weight",
         "money_flow",
         "margin_trading",
+    }.issubset(dimension_codes)
+    non_stock_dimension_codes = {
+        "fund_nav",
+        "treasury_yield_curve",
+        "fx_rates",
         "hk_daily_bar",
         "us_daily_bar",
-    }.issubset(dimension_codes)
-    assert len(dimension_codes) >= 50
+    }
+    assert non_stock_dimension_codes.isdisjoint(dimension_codes)
+    assert len(dimension_codes) >= 40
     market_category = next(
         category for category in payload["categories"] if category["code"] == "stock_market"
     )
@@ -877,9 +872,7 @@ def test_dimension_source_selection_api_saves_akshare_mapping_for_core_ashare_di
             selections = list(
                 db.scalars(
                     select(DataSourceSelection).where(
-                        DataSourceSelection.dataset.in_(
-                            ["cn_a_daily_bars", "hk_daily_bars", "us_daily_bars"]
-                        )
+                        DataSourceSelection.dataset == "cn_a_daily_bars"
                     )
                 )
             )
