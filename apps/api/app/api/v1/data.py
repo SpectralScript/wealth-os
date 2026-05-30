@@ -290,6 +290,87 @@ AKSHARE_DIMENSION_MAPPINGS: dict[str, DataDimensionProviderMappingRead] = {
             "公告日期": "announce_date",
         },
     ),
+    "cn_index_daily_bars": akshare_mapping(
+        "index_zh_a_hist",
+        {
+            "指数代码": "index_code",
+            "日期": "trade_date",
+            "开盘": "open",
+            "最高": "high",
+            "最低": "low",
+            "收盘": "close",
+            "成交量": "volume",
+            "成交额": "amount",
+        },
+    ),
+    "cn_macro_indicators": akshare_mapping(
+        (
+            "macro_china_pmi/macro_china_cpi/macro_china_ppi/"
+            "macro_china_money_supply/macro_china_lpr/macro_china_gdp/"
+            "macro_china_shrzgm"
+        ),
+        {
+            "日期": "period",
+            "月份": "period",
+            "季度": "period",
+            "value": "value",
+        },
+    ),
+    "cn_stock_news": akshare_mapping(
+        "stock_news_em",
+        {
+            "关键词": "instrument_code",
+            "新闻标题": "title",
+            "发布时间": "publish_time",
+            "文章来源": "source",
+            "新闻内容": "content",
+            "新闻链接": "url",
+        },
+    ),
+    "cn_stock_announcements": akshare_mapping(
+        "stock_notice_report",
+        {
+            "代码": "instrument_code",
+            "公告日期": "publish_time",
+            "公告标题": "title",
+            "公告链接": "url",
+        },
+    ),
+    "cn_a_money_flow": akshare_mapping(
+        "stock_fund_flow_individual/stock_individual_fund_flow_rank/stock_hsgt_fund_flow_summary_em",
+        {
+            "股票代码": "instrument_code",
+            "日期": "trade_date",
+            "主力净流入": "net_mf_amount",
+        },
+    ),
+    "cn_a_dragon_tiger": akshare_mapping(
+        "stock_lhb_detail_daily",
+        {
+            "代码": "instrument_code",
+            "日期": "trade_date",
+            "名称": "title",
+            "净买额": "net_amount",
+        },
+    ),
+    "cn_a_block_trades": akshare_mapping(
+        "stock_dzjy_mrmx",
+        {
+            "证券代码": "instrument_code",
+            "交易日期": "trade_date",
+            "成交价": "price",
+            "成交量": "volume",
+        },
+    ),
+    "cn_market_sentiment": akshare_mapping(
+        "stock_news_em",
+        {
+            "发布时间": "period",
+            "新闻标题": "article_count",
+            "关键词": "related_instrument_count",
+            "文章来源": "source_count",
+        },
+    ),
 }
 
 

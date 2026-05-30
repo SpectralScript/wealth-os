@@ -893,12 +893,38 @@ def test_dimension_source_selection_api_saves_akshare_mapping_for_core_ashare_di
     assert all(selection.provider_code == "akshare" for selection in selections)
 
 
+def test_dimension_source_selection_supports_akshare_for_raw_stock_research_dimensions() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "dimension-source-selection-raw@example.com")
+
+        response = client.put(
+            "/api/v1/data/dimensions/announcements/source-selections",
+            headers=auth_headers(tokens),
+            json={"provider_codes": ["akshare"]},
+        )
+
+        with session_local() as db:
+            selection = db.scalar(
+                select(DataSourceSelection).where(
+                    DataSourceSelection.dataset == "cn_stock_announcements",
+                    DataSourceSelection.provider_code == "akshare",
+                )
+            )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["items"][0]["dataset"] == "cn_stock_announcements"
+    assert payload["items"][0]["provider_code"] == "akshare"
+    assert selection is not None
+    assert selection.purpose == "primary"
+
+
 def test_dimension_source_selection_rejects_provider_without_dimension_mapping() -> None:
     with build_api_client() as (client, _):
         tokens = register_user(client, "dimension-source-selection-reject@example.com")
 
         response = client.put(
-            "/api/v1/data/dimensions/announcements/source-selections",
+            "/api/v1/data/dimensions/income_statement/source-selections",
             headers=auth_headers(tokens),
             json={"provider_codes": ["akshare"]},
         )
