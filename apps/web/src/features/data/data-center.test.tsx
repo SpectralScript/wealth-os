@@ -1597,8 +1597,11 @@ describe("数据", () => {
     expect(screen.getAllByText("2026/5/17 17:00:00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("100 ms").length).toBeGreaterThan(0);
     expect(screen.getByText("最近失败")).toBeTruthy();
-    expect(screen.getByText("探活 API")).toBeTruthy();
-    expect(screen.getByText("探活标的")).toBeTruthy();
+    expect(screen.queryByText("注册状态")).toBeNull();
+    expect(screen.queryByText("探活 API")).toBeNull();
+    expect(screen.queryByText("探活标的")).toBeNull();
+    expect(screen.queryByText("样本数量")).toBeNull();
+    expect(screen.queryByText("处置建议")).toBeNull();
     expect(screen.queryByText("CN · primary · token")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /管理 AKShare/ }));
     expect(screen.getByRole("heading", { name: "AKShare 数据源档案" })).toBeTruthy();
@@ -1673,17 +1676,19 @@ describe("数据", () => {
     expect(within(stockHistDetails as HTMLElement).getByText("覆盖数据项")).toBeTruthy();
     fireEvent.click(within(rawApiSection).getByText("stock_zh_a_hist").closest("summary") as HTMLElement);
     expect(stockHistDetails?.open).toBe(false);
-    expect(screen.getByText("注册状态")).toBeTruthy();
+    expect(screen.queryByText("注册状态")).toBeNull();
     expect(screen.getByText("健康状态")).toBeTruthy();
     expect(screen.getByText("最近成功")).toBeTruthy();
     expect(screen.getByText("延迟")).toBeTruthy();
     expect(screen.getByText("状态说明")).toBeTruthy();
-    expect(screen.getByText("处置建议")).toBeTruthy();
+    expect(screen.getByText("失败类型")).toBeTruthy();
+    expect(screen.queryByText("处置建议")).toBeNull();
     expect(screen.queryByText("字段")).toBeNull();
     expect(screen.queryByText("当前值")).toBeNull();
     expect(screen.getByText("最近失败")).toBeTruthy();
-    expect(screen.getByText("探活 API")).toBeTruthy();
-    expect(screen.getByText("探活标的")).toBeTruthy();
+    expect(screen.queryByText("探活 API")).toBeNull();
+    expect(screen.queryByText("探活标的")).toBeNull();
+    expect(screen.queryByText("样本数量")).toBeNull();
   });
 
   it("数据源详情不再展示能力矩阵", async () => {
@@ -2724,8 +2729,8 @@ describe("数据", () => {
     });
     expect(screen.getAllByText("可用").length).toBeGreaterThan(0);
     expect(screen.getAllByText("stock_zh_a_hist").length).toBeGreaterThan(0);
-    expect(screen.getByText("000001")).toBeTruthy();
-    expect(screen.getAllByText("1").length).toBeGreaterThan(0);
+    expect(screen.queryByText("000001")).toBeNull();
+    expect(screen.queryByText("样本数量")).toBeNull();
     expect(sonnerMock.toast.success).toHaveBeenCalledWith(
       "akshare 连接测试完成：可用。AKShare 小数据探活成功，返回 1 条单标的日 K 记录。延迟 100 ms。",
       { duration: 5000 },

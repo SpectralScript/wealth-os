@@ -22,14 +22,12 @@ import {
   type ProviderConfigForm,
 } from "./data-format";
 import {
-  DataSourceEvidenceItem,
   DataSourceSectionTitle,
 } from "./data-source-section";
 import {
   authTypeText,
   DataSourceProviderHealthPill,
   failureKindText,
-  healthDetailText,
   healthStatusMessage,
   nextProviderActionText,
   providerHealthText,
@@ -59,7 +57,6 @@ export function DataSourceWorkbench({
   providerConfigForm,
   providerRecord,
 }: DataSourceWorkbenchProps) {
-  const health = providerRecord?.health;
   const configFields = configurableProviderFields(provider);
 
   return (
@@ -175,24 +172,57 @@ export function DataSourceWorkbench({
 
           <section className="flex flex-col gap-3" aria-label="探活证据">
             <DataSourceSectionTitle icon={Activity} title="探活证据" />
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              <DataSourceEvidenceItem label="注册状态" value={providerRecord ? "已注册" : "未注册"} />
-              <DataSourceEvidenceItem label="健康状态" value={providerHealthText(providerRecord)} />
-              <DataSourceEvidenceItem label="检查时间" value={formatDateTime(health?.checked_at ?? null)} />
-              <DataSourceEvidenceItem label="最近成功" value={formatDateTime(health?.last_success_at ?? null)} />
-              <DataSourceEvidenceItem label="最近失败" value={formatDateTime(health?.last_failure_at ?? null)} />
-              <DataSourceEvidenceItem label="延迟" value={health?.latency_ms == null ? "暂无记录" : `${health.latency_ms} ms`} />
-              <DataSourceEvidenceItem label="探活 API" value={healthDetailText(health?.details, "probe_api")} />
-              <DataSourceEvidenceItem label="探活标的" value={healthDetailText(health?.details, "probe_symbol")} />
-              <DataSourceEvidenceItem label="样本数量" value={healthDetailText(health?.details, "sample_count")} />
-              <DataSourceEvidenceItem label="失败类型" value={failureKindText(health?.details)} />
-              <DataSourceEvidenceItem label="状态说明" value={healthStatusMessage(providerRecord)} />
-              <DataSourceEvidenceItem label="处置建议" value={healthDetailText(health?.details, "suggested_action")} />
-            </div>
+            <ProviderHealthEvidence providerRecord={providerRecord} />
           </section>
         </div>
       </form>
     </section>
+  );
+}
+
+function ProviderHealthEvidence({
+  providerRecord,
+}: {
+  providerRecord: DataProviderWithHealthRead | undefined;
+}) {
+  const health = providerRecord?.health;
+  const latency = health?.latency_ms == null ? "暂无记录" : `${health.latency_ms} ms`;
+  const statusMessage = healthStatusMessage(providerRecord);
+
+  return (
+    <div className="rounded-md border border-border bg-muted/10">
+      <div className="flex flex-col gap-2 border-b border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">健康状态</p>
+          <p className="mt-1 text-base font-semibold text-foreground">
+            {providerHealthText(providerRecord)}
+          </p>
+        </div>
+        <Badge variant="secondary" className="self-start sm:self-auto">
+          {latency}
+        </Badge>
+      </div>
+      <dl className="grid gap-0 sm:grid-cols-2 xl:grid-cols-3">
+        <HealthEvidenceItem label="检查时间" value={formatDateTime(health?.checked_at ?? null)} />
+        <HealthEvidenceItem label="最近成功" value={formatDateTime(health?.last_success_at ?? null)} />
+        <HealthEvidenceItem label="最近失败" value={formatDateTime(health?.last_failure_at ?? null)} />
+        <HealthEvidenceItem label="延迟" value={latency} />
+        <HealthEvidenceItem label="失败类型" value={failureKindText(health?.details)} />
+      </dl>
+      <div className="border-t border-border px-3 py-3">
+        <p className="text-xs text-muted-foreground">状态说明</p>
+        <p className="mt-1 text-sm font-medium leading-6 text-foreground">{statusMessage}</p>
+      </div>
+    </div>
+  );
+}
+
+function HealthEvidenceItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="border-t border-border px-3 py-2 first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0 xl:[&:nth-child(-n+3)]:border-t-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium text-foreground">{value}</dd>
+    </div>
   );
 }
 
