@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   fetchAshareBootstrapStatus: vi.fn(),
+  fetchDataItemRecords: vi.fn(),
   fetchDataJobWorkbench: vi.fn(),
   fetchDataProviderCatalog: vi.fn(),
   fetchDataJobs: vi.fn(),
@@ -1023,6 +1024,12 @@ describe("数据", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     apiMocks.fetchAshareBootstrapStatus.mockResolvedValue(bootstrapStatus);
+    apiMocks.fetchDataItemRecords.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 5,
+      offset: 0,
+    });
     apiMocks.fetchDataProviderCatalog.mockResolvedValue(providerCatalog);
     apiMocks.fetchDataProviders.mockResolvedValue([healthyProvider]);
     apiMocks.fetchDataOverview.mockResolvedValue(dataOverview);
@@ -1179,6 +1186,26 @@ describe("数据", () => {
 
   it("股票投研数据项展示新分组并为 raw-only 数据显示原始抓取入口", async () => {
     apiMocks.fetchDataOverview.mockResolvedValue(stockResearchOverview);
+    apiMocks.fetchDataItemRecords.mockResolvedValue({
+      items: [
+        {
+          id: "record-1",
+          data_item_code: "cn_macro_indicators",
+          provider_code: "akshare",
+          record_key: { indicator_code: "macro_china_pmi", period: "2026-04" },
+          key_hash: "sha256:pmi-key",
+          values: { value: 50.4 },
+          lineage: { provider_api: "macro_china_pmi" },
+          source_hash: "sha256:pmi-source",
+          observed_at: "2026-05-31T10:00:00Z",
+          created_at: "2026-05-31T10:00:00Z",
+          updated_at: "2026-05-31T10:00:00Z",
+        },
+      ],
+      total: 1,
+      limit: 5,
+      offset: 0,
+    });
     apiMocks.fetchDataProviderCatalog.mockResolvedValue(stockResearchProviderCatalog);
     apiMocks.fetchDataProviders.mockResolvedValue([healthyProvider, healthyAkshareProvider]);
 
@@ -1198,6 +1225,15 @@ describe("数据", () => {
     expect(screen.getAllByText("原始抓取").length).toBeGreaterThan(0);
     expect(screen.getByText("原始抓取：保存上游返回和 lineage，等待 adapter/worker 标准化。")).toBeTruthy();
     expect(screen.getByRole("button", { name: "中国宏观指标创建原始抓取任务" })).toBeTruthy();
+    await waitFor(() => {
+      expect(apiMocks.fetchDataItemRecords).toHaveBeenCalledWith("access-token", "cn_macro_indicators", {
+        limit: 5,
+        providerCode: "akshare",
+      });
+    });
+    expect(screen.getByRole("heading", { name: "标准化记录预览" })).toBeTruthy();
+    expect(screen.getByText("macro_china_pmi")).toBeTruthy();
+    expect(screen.getByText("50.4")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "中国宏观指标创建原始抓取任务" }));
 

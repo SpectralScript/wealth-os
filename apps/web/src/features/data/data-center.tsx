@@ -673,6 +673,7 @@ export function DataCenter({
             onRunBootstrap={handleRunBootstrap}
           />
           <DataItemPanel
+            accessToken={accessToken}
             initialItemCode={initialItemCode}
             overview={overview}
             providerCatalog={providerCatalog}

@@ -19,12 +19,15 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { StatusPill } from "@/components/ui/status-pill";
+import { fetchDataItemRecords } from "@/lib/api-client";
 import type {
   DataDimensionCategoryRead,
   DataDimensionItemRead,
   DataDimensionProviderMappingRead,
   DataDimensionSchemaFieldRead,
   DataDimensionSourceRead,
+  DataItemRecordListRead,
+  DataItemRecordRead,
   DataOverviewDatasetRead,
   DataOverviewRead,
   DataProviderCatalogRead,
@@ -67,6 +70,7 @@ import {
 import { DataSection } from "./data-workspace-frame";
 
 export type DataItemPanelProps = {
+  accessToken?: string | null;
   initialItemCode?: string | null;
   overview: DataOverviewRead | null;
   providerCatalog?: DataProviderCatalogRead | null;
@@ -85,6 +89,7 @@ export type DataItemPanelProps = {
 const unconfiguredSourceValue = "__unconfigured_source__";
 
 export function DataItemWorkbench({
+  accessToken = null,
   initialItemCode = null,
   overview,
   providerCatalog = null,
@@ -108,6 +113,9 @@ export function DataItemWorkbench({
   const [statusFilter, setStatusFilter] = useState(initialItemCode ? allStatusesValue : "attention");
   const [selectedItemCode, setSelectedItemCode] = useState<string | null>(initialItemCode);
   const [selectedDatasetCode, setSelectedDatasetCode] = useState<string | null>(null);
+  const [recordPreview, setRecordPreview] = useState<DataItemRecordListRead | null>(null);
+  const [isLoadingRecordPreview, setIsLoadingRecordPreview] = useState(false);
+  const [recordPreviewError, setRecordPreviewError] = useState<string | null>(null);
 
   const allItems = useMemo(() => flattenDimensionItems(overview?.dimensions ?? []), [overview]);
   const filteredItems = useMemo(
@@ -151,6 +159,14 @@ export function DataItemWorkbench({
     filteredItems.find(({ item }) => item.code === selectedItemCode) ?? filteredItems[0] ?? null;
   const statusCounts = buildDimensionStatusCounts(allItems);
   const queueCounts = buildDataItemQueueCounts(allItems);
+  const selectedDatasets = useMemo(
+    () => (selected ? datasetsForDimension(selected.item, overview?.datasets ?? []) : []),
+    [overview?.datasets, selected],
+  );
+  const selectedDataset =
+    selectedDatasets.find((dataset) => dataset.code === selectedDatasetCode) ??
+    selectedDatasets[0] ??
+    null;
 
   useEffect(() => {
     if (!selected?.item) {
@@ -164,6 +180,45 @@ export function DataItemWorkbench({
       return firstDatasetCodeForDimension(selected.item, overview?.datasets ?? []);
     });
   }, [overview?.datasets, selected?.item]);
+
+  useEffect(() => {
+    if (!accessToken || !selectedDataset || !isRawOnlyDataset(selectedDataset.code)) {
+      setRecordPreview(null);
+      setRecordPreviewError(null);
+      setIsLoadingRecordPreview(false);
+      return;
+    }
+
+    let isCancelled = false;
+    setIsLoadingRecordPreview(true);
+    setRecordPreviewError(null);
+
+    void fetchDataItemRecords(accessToken, selectedDataset.code, {
+      limit: 5,
+      providerCode: selectedDataset.primary_provider_code ?? undefined,
+    })
+      .then((result) => {
+        if (!isCancelled) {
+          setRecordPreview(result);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!isCancelled) {
+          setRecordPreviewError(
+            error instanceof Error ? error.message : "标准化记录加载失败。",
+          );
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoadingRecordPreview(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [accessToken, selectedDataset]);
 
   if (!overview) {
     return null;
@@ -275,9 +330,12 @@ export function DataItemWorkbench({
             <DimensionDetail
               category={selected.category}
               item={selected.item}
-              datasets={datasetsForDimension(selected.item, overview.datasets)}
+              datasets={selectedDatasets}
               qualityIssues={qualityIssuesForDimension(selected.item, qualityIssues)}
               selectedDatasetCode={selectedDatasetCode}
+              recordPreview={recordPreview}
+              isLoadingRecordPreview={isLoadingRecordPreview}
+              recordPreviewError={recordPreviewError}
               providerCatalog={providerCatalog}
               providers={providers}
               manualSyncForms={manualSyncForms}
@@ -543,6 +601,9 @@ function DimensionDetail({
   datasets,
   qualityIssues,
   selectedDatasetCode,
+  recordPreview,
+  isLoadingRecordPreview,
+  recordPreviewError,
   providerCatalog,
   providers,
   manualSyncForms,
@@ -560,6 +621,9 @@ function DimensionDetail({
   datasets: DataOverviewDatasetRead[];
   qualityIssues: DataQualityIssueRead[];
   selectedDatasetCode: string | null;
+  recordPreview: DataItemRecordListRead | null;
+  isLoadingRecordPreview: boolean;
+  recordPreviewError: string | null;
   providerCatalog: DataProviderCatalogRead | null;
   providers: DataProviderWithHealthRead[];
   manualSyncForms: Record<string, ManualSyncForm>;
@@ -741,6 +805,9 @@ function DimensionDetail({
                   key={selectedDataset.code}
                   providerCatalog={providerCatalog}
                   providers={providers}
+                  recordPreview={recordPreview}
+                  isLoadingRecordPreview={isLoadingRecordPreview}
+                  recordPreviewError={recordPreviewError}
                   onManualSyncChange={onManualSyncChange}
                   onRunDataJob={onRunDataJob}
                 />
@@ -945,6 +1012,9 @@ function DatasetSyncForm({
   itemCanSync = true,
   syncDisabledReason = null,
   isRunningJob,
+  recordPreview,
+  isLoadingRecordPreview,
+  recordPreviewError,
   onManualSyncChange,
   onRunDataJob,
 }: {
@@ -955,6 +1025,9 @@ function DatasetSyncForm({
   itemCanSync?: boolean;
   syncDisabledReason?: string | null;
   isRunningJob: boolean;
+  recordPreview: DataItemRecordListRead | null;
+  isLoadingRecordPreview: boolean;
+  recordPreviewError: string | null;
   onManualSyncChange?: (datasetCode: string, patch: Partial<ManualSyncForm>) => void;
   onRunDataJob?: (event: FormEvent<HTMLFormElement>, datasetCode: string) => void;
 }) {
@@ -1135,9 +1208,112 @@ function DatasetSyncForm({
             </Button>
           </div>
         </form>
+        {rawOnly ? (
+          <DataItemRecordPreview
+            error={recordPreviewError}
+            isLoading={isLoadingRecordPreview}
+            records={recordPreview?.items ?? []}
+            total={recordPreview?.total ?? 0}
+          />
+        ) : null}
       </CardContent>
     </Card>
   );
+}
+
+function DataItemRecordPreview({
+  records,
+  total,
+  isLoading,
+  error,
+}: {
+  records: DataItemRecordRead[];
+  total: number;
+  isLoading: boolean;
+  error: string | null;
+}) {
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="data-item-record-preview">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <SectionTitle icon={Database} id="data-item-record-preview" title="标准化记录预览" />
+        <p className="text-xs text-muted-foreground">最近 {records.length} / {total} 条</p>
+      </div>
+      {error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : isLoading ? (
+        <EmptyState title="正在加载标准化记录">
+          系统正在读取最近落库的数据项记录。
+        </EmptyState>
+      ) : records.length > 0 ? (
+        <div className="grid gap-2">
+          {records.map((record) => (
+            <DataItemRecordPreviewCard key={record.id} record={record} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="暂无标准化记录">
+          完成原始抓取并等待 worker 标准化后，这里会展示最近记录。
+        </EmptyState>
+      )}
+    </section>
+  );
+}
+
+function DataItemRecordPreviewCard({ record }: { record: DataItemRecordRead }) {
+  return (
+    <Card className="bg-background shadow-none">
+      <CardContent className="flex flex-col gap-3 p-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">{record.provider_code}</Badge>
+            <span className="break-all font-mono text-xs text-muted-foreground">
+              {record.key_hash}
+            </span>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            观测时间 {formatDateTime(record.observed_at)}
+          </span>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <RecordObjectView title="记录主键" value={record.record_key} />
+          <RecordObjectView title="记录值" value={record.values} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function RecordObjectView({ title, value }: { title: string; value: Record<string, unknown> }) {
+  const entries = Object.entries(value);
+  return (
+    <div className="rounded-md border border-border bg-muted/20 p-3">
+      <p className="text-xs font-medium text-muted-foreground">{title}</p>
+      {entries.length > 0 ? (
+        <dl className="mt-2 grid gap-2">
+          {entries.map(([key, item]) => (
+            <div className="grid gap-1 text-xs" key={key}>
+              <dt className="font-mono text-muted-foreground">{key}</dt>
+              <dd className="break-all font-mono text-foreground">{formatRecordValue(item)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">暂无</p>
+      )}
+    </div>
+  );
+}
+
+function formatRecordValue(value: unknown) {
+  if (value === null || value === undefined) {
+    return "暂无";
+  }
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return JSON.stringify(value);
 }
 
 function SectionTitle({
