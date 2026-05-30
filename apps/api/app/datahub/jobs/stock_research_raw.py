@@ -9,6 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.time import now_china
+from app.datahub.adapters.generic import NormalizedDataItemRow
+from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
+from app.datahub.jobs.data_item_records import persist_data_item_rows
 from app.datahub.raw_fetcher import RawDataResult
 from app.models import DataJob, DataProviderRecord, DataRawSnapshot
 
@@ -38,6 +41,9 @@ class StockResearchRawJobResult:
     job_id: str
     snapshot_id: str
     records_fetched: int
+    records_inserted: int = 0
+    records_updated: int = 0
+    records_failed: int = 0
 
 
 async def run_stock_research_raw_job(
@@ -91,15 +97,28 @@ async def run_stock_research_raw_job(
         db.add(snapshot)
         db.flush()
 
+        inserted, updated, failed = persist_adapter_records(
+            db,
+            request=request,
+            job=job,
+            raw_result=raw_result,
+            observed_at=started_at,
+        )
         job.status = "completed"
         job.finished_at = now_factory()
         job.records_fetched = raw_result.row_count
+        job.records_inserted = inserted
+        job.records_updated = updated
+        job.records_failed = failed
         db.flush()
 
         return StockResearchRawJobResult(
             job_id=job.id,
             snapshot_id=snapshot.id,
             records_fetched=raw_result.row_count,
+            records_inserted=inserted,
+            records_updated=updated,
+            records_failed=failed,
         )
     except Exception as exc:
         job.status = "failed"
@@ -107,3 +126,32 @@ async def run_stock_research_raw_job(
         job.error_message = str(exc)
         db.flush()
         raise
+
+
+def persist_adapter_records(
+    db: Session,
+    *,
+    request: StockResearchRawJobRequest,
+    job: DataJob,
+    raw_result: RawDataResult,
+    observed_at: datetime,
+) -> tuple[int, int, int]:
+    adapter = STOCK_RESEARCH_ADAPTER_REGISTRY.get(request.data_item_code)
+    if adapter is None or adapter.target_table != "data_item_records":
+        return 0, 0, 0
+
+    normalized = adapter.normalize(
+        provider_code=request.provider_code,
+        provider_api=request.provider_api,
+        rows=raw_result.rows,
+    )
+    rows = [row for row in normalized if isinstance(row, NormalizedDataItemRow)]
+    persist_result = persist_data_item_rows(
+        db,
+        job=job,
+        rows=rows,
+        transform_version=adapter.transform_version,
+        observed_at=observed_at,
+    )
+    failed = max(raw_result.row_count - len(rows), 0)
+    return persist_result.records_inserted, persist_result.records_updated, failed

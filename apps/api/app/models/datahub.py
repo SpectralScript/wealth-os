@@ -152,6 +152,42 @@ class DataRawSnapshot(Base):
     job: Mapped[DataJob | None] = relationship(back_populates="raw_snapshots")
 
 
+class DataItemRecord(Base):
+    __tablename__ = "data_item_records"
+    __table_args__ = (
+        UniqueConstraint(
+            "data_item_code",
+            "provider_code",
+            "key_hash",
+            name="uq_data_item_record_identity",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    data_item_code: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    provider_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    record_key: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    key_hash: Mapped[str] = mapped_column(String(160), index=True, nullable=False)
+    values: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    lineage: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    source_hash: Mapped[str] = mapped_column(String(160), index=True, nullable=False)
+    observed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+
 class DataQualityIssue(Base):
     __tablename__ = "data_quality_issues"
 

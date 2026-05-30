@@ -2,6 +2,7 @@ from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
 from app.models.backtest import BacktestEquityPoint, BacktestReport, BacktestRun, BacktestTrade
 from app.models.broker import BrokerConnection, BrokerCredential, BrokerSafetySwitch
 from app.models.datahub import (
+    DataItemRecord,
     DataJob,
     DataLineageEvent,
     DataProviderHealth,
@@ -68,6 +69,7 @@ __all__ = [
     "DailyBarRecord",
     "DailyReview",
     "DataJob",
+    "DataItemRecord",
     "DataLineageEvent",
     "DataProviderHealth",
     "DataProviderRecord",

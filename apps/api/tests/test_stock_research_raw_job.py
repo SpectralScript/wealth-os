@@ -9,7 +9,13 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
-from app.models import DataJob, DataProviderRecord, DataRawSnapshot
+from app.models import (
+    DataItemRecord,
+    DataJob,
+    DataLineageEvent,
+    DataProviderRecord,
+    DataRawSnapshot,
+)
 
 
 def build_session() -> sessionmaker[Session]:
@@ -107,3 +113,111 @@ def test_stock_research_raw_job_persists_job_and_snapshot() -> None:
     assert snapshot.job_id == job.id
     assert snapshot.dataset == "cn_stock_news"
     assert snapshot.row_count == 1
+
+
+def test_stock_research_raw_job_persists_adapter_records() -> None:
+    from app.datahub.jobs.stock_research_raw import (
+        StockResearchRawJobRequest,
+        run_stock_research_raw_job,
+    )
+    from app.datahub.raw_fetcher import RawDataResult
+
+    @dataclass
+    class FakeRawFetcher:
+        value: float
+
+        async def fetch(
+            self,
+            provider_code: str,
+            api_name: str,
+            params: dict[str, object],
+        ) -> RawDataResult:
+            return RawDataResult(
+                provider_code=provider_code,
+                api_name=api_name,
+                params=params,
+                fields=["month", "nt_val"],
+                rows=[{"month": "202604", "nt_val": self.value}],
+            )
+
+    session_local = build_session()
+    now = datetime(2026, 5, 31, 9, 0, tzinfo=UTC)
+
+    with session_local() as db:
+        db.add(
+            DataProviderRecord(
+                code="tushare",
+                name="TuShare Pro",
+                provider_type="market_data",
+                config={},
+                is_active=True,
+            )
+        )
+        db.commit()
+
+        first_result = asyncio.run(
+            run_stock_research_raw_job(
+                db,
+                request=StockResearchRawJobRequest(
+                    job_code="raw_macro_cpi_first",
+                    provider_code="tushare",
+                    data_item_code="cn_macro_indicators",
+                    provider_api="cn_cpi",
+                    market="CN",
+                ),
+                raw_fetcher=FakeRawFetcher(value=102.3),
+                now_factory=lambda: now,
+            )
+        )
+        second_result = asyncio.run(
+            run_stock_research_raw_job(
+                db,
+                request=StockResearchRawJobRequest(
+                    job_code="raw_macro_cpi_second",
+                    provider_code="tushare",
+                    data_item_code="cn_macro_indicators",
+                    provider_api="cn_cpi",
+                    market="CN",
+                ),
+                raw_fetcher=FakeRawFetcher(value=102.8),
+                now_factory=lambda: now,
+            )
+        )
+        db.commit()
+
+        records = list(
+            db.scalars(
+                select(DataItemRecord).where(
+                    DataItemRecord.data_item_code == "cn_macro_indicators"
+                )
+            )
+        )
+        first_job = db.scalar(select(DataJob).where(DataJob.job_code == "raw_macro_cpi_first"))
+        second_job = db.scalar(select(DataJob).where(DataJob.job_code == "raw_macro_cpi_second"))
+        lineage_events = list(
+            db.scalars(
+                select(DataLineageEvent).where(
+                    DataLineageEvent.target_table == "data_item_records"
+                )
+            )
+        )
+
+    assert first_result.records_inserted == 1
+    assert first_result.records_updated == 0
+    assert second_result.records_inserted == 0
+    assert second_result.records_updated == 1
+    assert len(records) == 1
+    assert records[0].record_key == {"indicator_code": "cn_cpi", "period": "2026-04"}
+    assert records[0].values["nt_val"] == 102.8
+    assert first_job is not None
+    assert first_job.records_inserted == 1
+    assert first_job.records_updated == 0
+    assert second_job is not None
+    assert second_job.records_inserted == 0
+    assert second_job.records_updated == 1
+    assert {event.job_id for event in lineage_events} == {first_job.id, second_job.id}
+    assert lineage_events[0].target_ref == {
+        "data_item_code": "cn_macro_indicators",
+        "provider_code": "tushare",
+        "key": {"indicator_code": "cn_cpi", "period": "2026-04"},
+    }

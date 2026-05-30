@@ -6,6 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
 from app.models import (
+    DataItemRecord,
     DataJob,
     DataLineageEvent,
     DataProviderHealth,
@@ -158,3 +159,38 @@ def test_data_raw_snapshot_persists_raw_fetch_audit() -> None:
     assert stored_snapshot.row_count == 1
     assert stored_snapshot.payload_hash == "sha256:raw-payload"
     assert stored_snapshot.payload["rows"][0]["标题"] == "浦发银行新闻"
+
+
+def test_data_item_record_persists_normalized_generic_data() -> None:
+    session_local = build_session()
+    observed_at = datetime(2026, 5, 31, 9, 0, tzinfo=UTC)
+
+    with session_local() as db:
+        db.add(
+            DataItemRecord(
+                data_item_code="cn_macro_indicators",
+                provider_code="akshare",
+                record_key={"indicator_code": "macro_china_pmi", "period": "2026-04"},
+                key_hash="sha256:key",
+                values={"value": 50.4, "unit": "%"},
+                lineage={"provider_api": "macro_china_pmi"},
+                source_hash="sha256:source",
+                observed_at=observed_at,
+            )
+        )
+        db.commit()
+
+        record = db.scalar(
+            select(DataItemRecord).where(
+                DataItemRecord.data_item_code == "cn_macro_indicators"
+            )
+        )
+
+    assert record is not None
+    assert record.provider_code == "akshare"
+    assert record.record_key == {"indicator_code": "macro_china_pmi", "period": "2026-04"}
+    assert record.key_hash == "sha256:key"
+    assert record.values["value"] == 50.4
+    assert record.lineage["provider_api"] == "macro_china_pmi"
+    assert record.source_hash == "sha256:source"
+    assert record.observed_at == observed_at.replace(tzinfo=None)
