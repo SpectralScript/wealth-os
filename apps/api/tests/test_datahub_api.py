@@ -249,6 +249,16 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
         "execution_mode": "execute_now",
         "notes": "已接入标准化同步任务，可立即执行或排队运行。",
     }
+    tushare_available = {
+        capability["dataset"]: capability
+        for capability in tushare["capabilities"]
+        if capability["status"] == "available"
+    }
+    akshare_available = {
+        capability["dataset"]: capability
+        for capability in akshare["capabilities"]
+        if capability["status"] == "available"
+    }
     tushare_planned = {
         capability["dataset"]: capability
         for capability in tushare["capabilities"]
@@ -256,8 +266,15 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
     }
     assert "cn_fund_nav" not in tushare_planned
     assert "cn_bond_rates" not in tushare_planned
-    assert "cn_macro_indicators" in tushare_planned or "cn_macro_indicators" in {
-        capability["dataset"] for capability in akshare["capabilities"]
+    assert tushare_available["cn_macro_indicators"]["execution_mode"] == "queued"
+    assert tushare_available["cn_macro_indicators"]["provider_api"] == (
+        "cn_pmi/cn_cpi/cn_ppi/cn_m/sf_month/cn_gdp"
+    )
+    assert akshare_available["cn_macro_indicators"]["execution_mode"] == "queued"
+    assert "cn_market_sentiment" in {
+        capability["dataset"]
+        for capability in akshare["capabilities"]
+        if capability["status"] == "planned"
     }
     dataset_codes = {dataset["code"] for dataset in payload["datasets"]}
     assert "cn_fund_nav" not in dataset_codes

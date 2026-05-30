@@ -11,6 +11,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.api.v1.auth import get_current_user
 from app.core.config import get_settings
 from app.core.time import now_china
+from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
 from app.datahub.catalog.stock_research import (
     STOCK_RESEARCH_DATA_ITEM_SPECS,
     STOCK_RESEARCH_PROVIDER_API_SPECS,
@@ -1800,8 +1801,11 @@ def provider_capability(
 
 
 AVAILABLE_CAPABILITY_NOTE = "已接入标准化同步任务，可立即执行或排队运行。"
+AVAILABLE_RAW_CAPABILITY_NOTE = (
+    "已接入原始抓取、标准化 adapter 和通用数据项落库，由队列 worker 执行。"
+)
 PLANNED_CAPABILITY_NOTE = "已纳入数据源能力规划，等待适配器和标准化同步任务接入。"
-AVAILABLE_STOCK_RESEARCH_DATASETS = {
+EXECUTE_NOW_STOCK_RESEARCH_DATASETS = {
     "cn_a_instruments",
     "cn_a_trade_calendar",
     "cn_a_daily_bars",
@@ -1816,7 +1820,7 @@ def stock_research_planned_capabilities(
 ) -> list[DataProviderCapabilityRead]:
     capabilities: list[DataProviderCapabilityRead] = []
     for item in STOCK_RESEARCH_DATA_ITEM_SPECS:
-        if item.code in AVAILABLE_STOCK_RESEARCH_DATASETS:
+        if item.code in EXECUTE_NOW_STOCK_RESEARCH_DATASETS:
             continue
         provider_apis = [
             STOCK_RESEARCH_API_BY_CODE[api_code].api_name
@@ -1828,17 +1832,23 @@ def stock_research_planned_capabilities(
         ]
         if not provider_apis:
             continue
+        is_available = is_stock_research_provider_dataset_available(item.code, provider_code)
         capabilities.append(
             provider_capability(
                 item.code,
-                status="planned",
+                status="available" if is_available else "planned",
                 role=role,
                 provider_api="/".join(provider_apis),
                 execution_mode="queued",
-                notes=PLANNED_CAPABILITY_NOTE,
+                notes=AVAILABLE_RAW_CAPABILITY_NOTE if is_available else PLANNED_CAPABILITY_NOTE,
             )
         )
     return capabilities
+
+
+def is_stock_research_provider_dataset_available(dataset: str, provider_code: str) -> bool:
+    adapter = STOCK_RESEARCH_ADAPTER_REGISTRY.get(dataset)
+    return adapter is not None and provider_code in adapter.normalizers
 
 TUSHARE_CAPABILITIES = [
     provider_capability(

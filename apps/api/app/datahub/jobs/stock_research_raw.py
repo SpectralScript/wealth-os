@@ -174,56 +174,71 @@ async def run_existing_stock_research_raw_job(
     if not provider.is_active:
         raise ValueError(f"Data provider is not active: {job.provider_code}")
 
-    provider_api = provider_api_for_job(job)
+    provider_apis = provider_apis_for_job(job)
     started_at = now_factory()
     job.status = "running"
     job.started_at = started_at
     job.error_message = None
     job.lineage = {
         **job.lineage,
-        "provider_api": provider_api,
+        "provider_api": provider_apis[0],
+        "provider_apis": provider_apis,
         "provider_type": provider.provider_type,
     }
     db.flush()
 
     try:
-        raw_result = await raw_fetcher.fetch(job.provider_code, provider_api, dict(job.params))
-        snapshot = DataRawSnapshot(
-            job=job,
-            **raw_result.to_snapshot_values(dataset=job.dataset),
-        )
-        db.add(snapshot)
-        db.flush()
+        first_snapshot_id: str | None = None
+        records_fetched = 0
+        records_inserted = 0
+        records_updated = 0
+        records_failed = 0
+        for provider_api in provider_apis:
+            raw_result = await raw_fetcher.fetch(job.provider_code, provider_api, dict(job.params))
+            snapshot = DataRawSnapshot(
+                job=job,
+                **raw_result.to_snapshot_values(dataset=job.dataset),
+            )
+            db.add(snapshot)
+            db.flush()
+            if first_snapshot_id is None:
+                first_snapshot_id = snapshot.id
 
-        inserted, updated, failed = persist_adapter_records(
-            db,
-            request=StockResearchRawJobRequest(
-                job_code=job.job_code,
-                provider_code=job.provider_code,
-                data_item_code=job.dataset,
-                provider_api=provider_api,
-                params=dict(job.params),
-                market=job.market,
-                symbols=list(job.symbols),
-            ),
-            job=job,
-            raw_result=raw_result,
-            observed_at=started_at,
-        )
+            inserted, updated, failed = persist_adapter_records(
+                db,
+                request=StockResearchRawJobRequest(
+                    job_code=job.job_code,
+                    provider_code=job.provider_code,
+                    data_item_code=job.dataset,
+                    provider_api=provider_api,
+                    params=dict(job.params),
+                    market=job.market,
+                    symbols=list(job.symbols),
+                ),
+                job=job,
+                raw_result=raw_result,
+                observed_at=started_at,
+            )
+            records_fetched += raw_result.row_count
+            records_inserted += inserted
+            records_updated += updated
+            records_failed += failed
         job.status = "completed"
         job.finished_at = now_factory()
-        job.records_fetched = raw_result.row_count
-        job.records_inserted = inserted
-        job.records_updated = updated
-        job.records_failed = failed
+        job.records_fetched = records_fetched
+        job.records_inserted = records_inserted
+        job.records_updated = records_updated
+        job.records_failed = records_failed
         db.flush()
+        if first_snapshot_id is None:
+            raise ValueError(f"数据项 {job.dataset} 没有可执行的数据源接口。")
         return StockResearchRawJobResult(
             job_id=job.id,
-            snapshot_id=snapshot.id,
-            records_fetched=raw_result.row_count,
-            records_inserted=inserted,
-            records_updated=updated,
-            records_failed=failed,
+            snapshot_id=first_snapshot_id,
+            records_fetched=records_fetched,
+            records_inserted=records_inserted,
+            records_updated=records_updated,
+            records_failed=records_failed,
         )
     except Exception as exc:
         job.status = "failed"
@@ -233,16 +248,26 @@ async def run_existing_stock_research_raw_job(
         raise
 
 
-def provider_api_for_job(job: DataJob) -> str:
+def provider_apis_for_job(job: DataJob) -> list[str]:
     lineage_api = job.lineage.get("provider_api")
     if isinstance(lineage_api, str) and lineage_api.strip():
-        return lineage_api.strip()
+        return [lineage_api.strip()]
+
+    lineage_apis = job.lineage.get("provider_apis")
+    if isinstance(lineage_apis, list):
+        provider_apis = [
+            api.strip()
+            for api in lineage_apis
+            if isinstance(api, str) and api.strip()
+        ]
+        if provider_apis:
+            return provider_apis
 
     adapter = STOCK_RESEARCH_ADAPTER_REGISTRY.get(job.dataset)
-    provider_apis = adapter.provider_apis.get(job.provider_code) if adapter else None
-    if not provider_apis:
+    provider_api_names = adapter.provider_apis.get(job.provider_code) if adapter else None
+    if not provider_api_names:
         raise ValueError(f"数据项 {job.dataset} 不支持数据源 {job.provider_code}。")
-    return provider_apis.split("/", maxsplit=1)[0]
+    return [api for api in provider_api_names.split("/") if api]
 
 
 def persist_adapter_records(

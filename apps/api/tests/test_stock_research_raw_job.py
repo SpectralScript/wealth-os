@@ -269,7 +269,7 @@ def test_stock_research_raw_job_consumes_queued_raw_fetch_job() -> None:
             records_updated=0,
             records_failed=0,
             params={},
-            lineage={},
+            lineage={"provider_api": "cn_pmi"},
         )
         db.add(queued_job)
         db.commit()
@@ -301,6 +301,92 @@ def test_stock_research_raw_job_consumes_queued_raw_fetch_job() -> None:
     assert snapshot.api_name == "cn_pmi"
     assert record is not None
     assert record.record_key == {"indicator_code": "cn_pmi", "period": "2026-04"}
+
+
+def test_stock_research_raw_job_consumes_all_provider_apis_for_data_item() -> None:
+    from app.datahub.jobs.stock_research_raw import run_next_stock_research_raw_jobs
+    from app.datahub.raw_fetcher import RawDataResult
+
+    @dataclass
+    class FakeRawFetcher:
+        calls: list[str]
+
+        async def fetch(
+            self,
+            provider_code: str,
+            api_name: str,
+            params: dict[str, object],
+        ) -> RawDataResult:
+            self.calls.append(api_name)
+            return RawDataResult(
+                provider_code=provider_code,
+                api_name=api_name,
+                params=params,
+                fields=["month", "value"],
+                rows=[{"month": "202604", "value": api_name}],
+            )
+
+    session_local = build_session()
+    now = datetime(2026, 5, 31, 11, 0, tzinfo=UTC)
+    raw_fetcher = FakeRawFetcher(calls=[])
+
+    with session_local() as db:
+        db.add(
+            DataProviderRecord(
+                code="tushare",
+                name="TuShare Pro",
+                provider_type="market_data",
+                config={},
+                is_active=True,
+            )
+        )
+        queued_job = DataJob(
+            job_code="queued_macro_all_raw",
+            provider_code="tushare",
+            dataset="cn_macro_indicators",
+            market="CN",
+            symbols=[],
+            job_type="raw_fetch",
+            status="queued",
+            records_fetched=0,
+            records_inserted=0,
+            records_updated=0,
+            records_failed=0,
+            params={},
+            lineage={},
+        )
+        db.add(queued_job)
+        db.commit()
+
+        results = asyncio.run(
+            run_next_stock_research_raw_jobs(
+                db,
+                raw_fetcher=raw_fetcher,
+                limit=1,
+                now_factory=lambda: now,
+            )
+        )
+        db.commit()
+
+        snapshots = list(db.scalars(select(DataRawSnapshot).order_by(DataRawSnapshot.api_name)))
+        records = list(
+            db.scalars(
+                select(DataItemRecord).order_by(
+                    DataItemRecord.record_key["indicator_code"].as_string()
+                )
+            )
+        )
+
+    assert raw_fetcher.calls == ["cn_pmi", "cn_cpi", "cn_ppi", "cn_m", "sf_month", "cn_gdp"]
+    assert len(results) == 1
+    assert results[0].records_fetched == 6
+    assert results[0].records_inserted == 6
+    assert len(snapshots) == 6
+    assert {snapshot.api_name for snapshot in snapshots} == set(raw_fetcher.calls)
+    assert len(records) == 6
+    assert {record.record_key["indicator_code"] for record in records} == set(raw_fetcher.calls)
+    assert records[0].lineage["provider_api"] in raw_fetcher.calls
+    assert queued_job.lineage["provider_apis"] == raw_fetcher.calls
 
 
 def test_datahub_raw_worker_cli_parser_defaults_to_one_batch() -> None:
