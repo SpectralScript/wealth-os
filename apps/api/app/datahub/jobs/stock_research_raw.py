@@ -46,6 +46,37 @@ class StockResearchRawJobResult:
     records_failed: int = 0
 
 
+async def run_next_stock_research_raw_jobs(
+    db: Session,
+    *,
+    raw_fetcher: RawFetcher,
+    limit: int = 10,
+    now_factory: Callable[[], datetime] = now_china,
+) -> list[StockResearchRawJobResult]:
+    jobs = list(
+        db.scalars(
+            select(DataJob)
+            .where(
+                DataJob.job_type == "raw_fetch",
+                DataJob.status == "queued",
+            )
+            .order_by(DataJob.created_at)
+            .limit(limit)
+        )
+    )
+    results: list[StockResearchRawJobResult] = []
+    for job in jobs:
+        results.append(
+            await run_existing_stock_research_raw_job(
+                db,
+                job=job,
+                raw_fetcher=raw_fetcher,
+                now_factory=now_factory,
+            )
+        )
+    return results
+
+
 async def run_stock_research_raw_job(
     db: Session,
     *,
@@ -126,6 +157,92 @@ async def run_stock_research_raw_job(
         job.error_message = str(exc)
         db.flush()
         raise
+
+
+async def run_existing_stock_research_raw_job(
+    db: Session,
+    *,
+    job: DataJob,
+    raw_fetcher: RawFetcher,
+    now_factory: Callable[[], datetime] = now_china,
+) -> StockResearchRawJobResult:
+    provider = db.scalar(
+        select(DataProviderRecord).where(DataProviderRecord.code == job.provider_code)
+    )
+    if provider is None:
+        raise ValueError(f"Data provider does not exist: {job.provider_code}")
+    if not provider.is_active:
+        raise ValueError(f"Data provider is not active: {job.provider_code}")
+
+    provider_api = provider_api_for_job(job)
+    started_at = now_factory()
+    job.status = "running"
+    job.started_at = started_at
+    job.error_message = None
+    job.lineage = {
+        **job.lineage,
+        "provider_api": provider_api,
+        "provider_type": provider.provider_type,
+    }
+    db.flush()
+
+    try:
+        raw_result = await raw_fetcher.fetch(job.provider_code, provider_api, dict(job.params))
+        snapshot = DataRawSnapshot(
+            job=job,
+            **raw_result.to_snapshot_values(dataset=job.dataset),
+        )
+        db.add(snapshot)
+        db.flush()
+
+        inserted, updated, failed = persist_adapter_records(
+            db,
+            request=StockResearchRawJobRequest(
+                job_code=job.job_code,
+                provider_code=job.provider_code,
+                data_item_code=job.dataset,
+                provider_api=provider_api,
+                params=dict(job.params),
+                market=job.market,
+                symbols=list(job.symbols),
+            ),
+            job=job,
+            raw_result=raw_result,
+            observed_at=started_at,
+        )
+        job.status = "completed"
+        job.finished_at = now_factory()
+        job.records_fetched = raw_result.row_count
+        job.records_inserted = inserted
+        job.records_updated = updated
+        job.records_failed = failed
+        db.flush()
+        return StockResearchRawJobResult(
+            job_id=job.id,
+            snapshot_id=snapshot.id,
+            records_fetched=raw_result.row_count,
+            records_inserted=inserted,
+            records_updated=updated,
+            records_failed=failed,
+        )
+    except Exception as exc:
+        job.status = "failed"
+        job.finished_at = now_factory()
+        job.error_message = str(exc)
+        db.flush()
+        raise
+
+
+def provider_api_for_job(job: DataJob) -> str:
+    lineage_api = job.lineage.get("provider_api")
+    if isinstance(lineage_api, str) and lineage_api.strip():
+        return lineage_api.strip()
+
+    adapter = STOCK_RESEARCH_ADAPTER_REGISTRY.get(job.dataset)
+    provider_apis = adapter.provider_apis.get(job.provider_code) if adapter else None
+    if not provider_apis:
+        raise ValueError(f"数据项 {job.dataset} 不支持数据源 {job.provider_code}。")
+    return provider_apis.split("/", maxsplit=1)[0]
 
 
 def persist_adapter_records(
