@@ -5,37 +5,27 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type {
-  DataDimensionCategoryRead,
-  DataJobRead,
-  DataOverviewDatasetRead,
   DataProviderCatalogItemRead,
   DataProviderCatalogRead,
   DataProviderWithHealthRead,
 } from "@/types/datahub";
 
 import { type ProviderConfigForm } from "./data-format";
-import { DataSourceCapabilityPanel } from "./data-source-capability-panel";
-import { DataSourceImpactPanel } from "./data-source-impact-panel";
 import { DataSourceProviderHealthPill, authTypeText, providerTypeText } from "./data-source-provider-status";
 import { DataSourceSummary } from "./data-source-summary";
 import { DataSourceWorkbench } from "./data-source-workbench";
 
 type DataSourcePanelProps = {
   catalog: DataProviderCatalogRead | null;
-  datasets: DataOverviewDatasetRead[];
-  dimensions: DataDimensionCategoryRead[];
-  jobs: DataJobRead[];
   providers: DataProviderWithHealthRead[];
   selectedProviderCode: string;
   providerConfigForm: ProviderConfigForm;
   providerConfigErrors: Record<string, string>;
   isSavingProvider: boolean;
   isTestingAllProviders: boolean;
-  retryingJobId: string | null;
   testingProviderCode: string | null;
   onProviderChange: (code: string | null) => void;
   onProviderConfigChange: (key: string, value: string) => void;
-  onRetryJob: (job: DataJobRead) => void;
   onSaveProvider: (event: FormEvent<HTMLFormElement>) => void;
   onTestAllProviders: () => void;
   onTestProvider: (code: string) => void;
@@ -50,18 +40,13 @@ type ProviderGroup = {
 
 export function DataSourcePanel({
   catalog,
-  datasets,
-  dimensions,
-  jobs,
   providers,
   selectedProviderCode,
   providerConfigForm,
   providerConfigErrors,
   isSavingProvider,
   isTestingAllProviders,
-  retryingJobId,
   testingProviderCode,
-  onRetryJob,
   onProviderChange,
   onProviderConfigChange,
   onSaveProvider,
@@ -99,7 +84,7 @@ export function DataSourcePanel({
               数据源目录
             </h4>
             <p className="text-xs leading-5 text-muted-foreground">
-              先选择数据源，再完成配置、探活和影响处置。
+              先选择数据源，再维护连接配置和真实健康状态。
             </p>
           </div>
           {providerGroups.map((group) => (
@@ -115,23 +100,15 @@ export function DataSourcePanel({
 
         {activeProvider ? (
           <ProviderOperationsPanel
-            catalog={catalog}
-            dimensions={dimensions}
             isSavingProvider={isSavingProvider}
             isTestingProvider={testingProviderCode === activeProvider.code}
             onProviderConfigChange={onProviderConfigChange}
-            onRetryJob={onRetryJob}
             onSaveProvider={onSaveProvider}
             onTestProvider={() => onTestProvider(activeProvider.code)}
             provider={activeProvider}
             providerConfigErrors={providerConfigErrors}
             providerConfigForm={providerConfigForm}
-            relatedDatasets={datasets.filter((dataset) =>
-              isDatasetRelatedToProvider(dataset, activeProvider.code),
-            )}
-            recentJobs={jobs.filter((job) => job.provider_code === activeProvider.code).slice(0, 5)}
             providerRecord={activeProviderRecord}
-            retryingJobId={retryingJobId}
           />
         ) : (
           <EmptyState title="暂无可管理数据源">
@@ -219,37 +196,25 @@ function ProviderListButton({
 }
 
 function ProviderOperationsPanel({
-  catalog,
-  dimensions,
   provider,
   providerRecord,
   providerConfigForm,
   providerConfigErrors,
-  relatedDatasets,
   isSavingProvider,
   isTestingProvider,
-  retryingJobId,
   onProviderConfigChange,
-  onRetryJob,
   onSaveProvider,
   onTestProvider,
-  recentJobs,
 }: {
-  catalog: DataProviderCatalogRead;
-  dimensions: DataDimensionCategoryRead[];
   provider: DataProviderCatalogItemRead;
   providerRecord: DataProviderWithHealthRead | undefined;
   providerConfigForm: ProviderConfigForm;
   providerConfigErrors: Record<string, string>;
-  relatedDatasets: DataOverviewDatasetRead[];
   isSavingProvider: boolean;
   isTestingProvider: boolean;
-  retryingJobId: string | null;
   onProviderConfigChange: (key: string, value: string) => void;
-  onRetryJob: (job: DataJobRead) => void;
   onSaveProvider: (event: FormEvent<HTMLFormElement>) => void;
   onTestProvider: () => void;
-  recentJobs: DataJobRead[];
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -264,28 +229,7 @@ function ProviderOperationsPanel({
         providerConfigForm={providerConfigForm}
         providerRecord={providerRecord}
       />
-
-      <DataSourceImpactPanel
-        catalog={catalog}
-        dimensions={dimensions}
-        onRetryJob={onRetryJob}
-        provider={provider}
-        recentJobs={recentJobs}
-        relatedDatasets={relatedDatasets}
-        retryingJobId={retryingJobId}
-      />
-
-      <section className="flex flex-col gap-3 rounded-md border border-border bg-background p-4" aria-label="低频能力信息">
-        <DataSourceCapabilityPanel catalog={catalog} provider={provider} />
-      </section>
     </div>
-  );
-}
-
-function isDatasetRelatedToProvider(dataset: DataOverviewDatasetRead, providerCode: string) {
-  return (
-    dataset.primary_provider_code === providerCode ||
-    dataset.fallback_provider_codes.includes(providerCode)
   );
 }
 

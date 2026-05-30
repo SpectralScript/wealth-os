@@ -703,18 +703,13 @@ export function DataCenter({
         >
           <DataSourcePanel
             catalog={providerCatalog}
-            datasets={overview?.datasets ?? []}
-            dimensions={overview?.dimensions ?? []}
-            jobs={jobs}
             providers={providers}
             providerConfigForm={providerConfigForm}
             providerConfigErrors={providerConfigErrors}
             selectedProviderCode={selectedProviderCode}
             isSavingProvider={isSavingProvider}
             isTestingAllProviders={isTestingAllProviders}
-            retryingJobId={retryingJobId}
             testingProviderCode={testingProviderCode}
-            onRetryJob={handleRetryDataJob}
             onProviderChange={handleProviderChange}
             onProviderConfigChange={(key, value) =>
               {

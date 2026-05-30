@@ -1546,7 +1546,8 @@ describe("数据", () => {
     expect(screen.getByRole("heading", { name: "运行摘要" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "数据源目录" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "影响与处置" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "影响与处置" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "能力矩阵" })).toBeNull();
     expect(screen.queryByText("治理状态")).toBeNull();
     expect(screen.getByText("接入覆盖")).toBeTruthy();
     expect(screen.getByText("当前可用")).toBeTruthy();
@@ -1595,13 +1596,10 @@ describe("数据", () => {
     fireEvent.click(screen.getByRole("button", { name: /管理 AKShare/ }));
     expect(screen.getByRole("heading", { name: "AKShare 数据源档案" })).toBeTruthy();
     expect(screen.getByText("无需填写 Token 或 SDK 包名，系统使用内置 AKShare 运行时。")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "依赖此数据源的数据项" })).toBeTruthy();
-    expect(screen.getByText("当前数据源被哪些数据项作为主源或备用源使用；调整主源请进入数据项管理。")).toBeTruthy();
-    expect(screen.getAllByText(/A 股日 K 数据/).length).toBeGreaterThan(0);
-    expect(screen.getByText("作为备用源")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "查看价格成交量" }).getAttribute("href")).toBe(
-      "/data/items/price_volume",
-    );
+    expect(screen.queryByRole("heading", { name: "依赖此数据源的数据项" })).toBeNull();
+    expect(screen.queryByText("当前数据源被哪些数据项作为主源或备用源使用；调整主源请进入数据项管理。")).toBeNull();
+    expect(screen.queryByText("作为备用源")).toBeNull();
+    expect(screen.queryByRole("link", { name: "查看价格成交量" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeNull();
     expect(screen.queryByLabelText("TuShare Pro Token")).toBeNull();
     expect(screen.queryByRole("button", { name: "保存来源策略" })).toBeNull();
@@ -1664,28 +1662,21 @@ describe("数据", () => {
     expect(screen.getByText("探活标的")).toBeTruthy();
   });
 
-  it("数据源详情展示能力矩阵和未来接入计划", async () => {
+  it("数据源详情不再展示能力矩阵", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "能力矩阵" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
     });
 
-    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
-    expect(screen.getByText("stock_zh_a_hist")).toBeTruthy();
-    expect(screen.getAllByText("已接入").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("备用源").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("立即执行").length).toBeGreaterThan(0);
-    expect(screen.getByText("美股日 K 数据")).toBeTruthy();
-    expect(screen.getByText("stock_us_hist")).toBeTruthy();
-    expect(screen.getByText("规划中")).toBeTruthy();
-    expect(screen.getByText("排队任务")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "能力矩阵" })).toBeNull();
+    expect(screen.queryByText("stock_us_hist")).toBeNull();
+    expect(screen.queryByText("排队任务")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
 
-    expect(screen.getByText("fund_nav")).toBeTruthy();
-    expect(screen.getByText("国内基金净值")).toBeTruthy();
-    expect(screen.getAllByText("主源").length).toBeGreaterThan(0);
+    expect(screen.queryByText("fund_nav")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "能力矩阵" })).toBeNull();
   });
 
   it("数据源管理页面按分类展示候选数据源", async () => {
@@ -1859,18 +1850,17 @@ describe("数据", () => {
     expect(screen.getByText("凭证缺失")).toBeTruthy();
   });
 
-  it("数据源管理页面只展示依赖数据项并跳转到数据项管理调整主源", async () => {
+  it("数据源管理页面不再展示依赖数据项区域", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "依赖此数据源的数据项" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
     });
 
     expect(screen.queryByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeNull();
-    expect(screen.getByText("作为备用源")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "查看价格成交量" }).getAttribute("href")).toBe(
-      "/data/items/price_volume",
-    );
+    expect(screen.queryByRole("heading", { name: "依赖此数据源的数据项" })).toBeNull();
+    expect(screen.queryByText("作为备用源")).toBeNull();
+    expect(screen.queryByRole("link", { name: "查看价格成交量" })).toBeNull();
   });
 
   it("必填配置为空时阻止保存并提示字段", async () => {
@@ -2741,19 +2731,30 @@ describe("数据", () => {
     );
   });
 
-  it("数据源详情展示最近任务并支持重试失败任务", async () => {
+  it("同步与运行记录展示最近任务并支持重试失败任务", async () => {
     apiMocks.fetchDataJobs.mockResolvedValue([failedJob, job]);
-
-    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
-
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "最近任务" })).toBeTruthy();
+    apiMocks.fetchDataJobWorkbench.mockResolvedValue({
+      items: [failedJob, job],
+      total: 2,
+      summary: {
+        running_count: 0,
+        failed_count: 1,
+        queued_count: 0,
+        completed_count: 1,
+        latest_success_at: "2026-05-17T09:01:00Z",
+      },
+      limit: 50,
+      offset: 0,
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "运行工作台" })).toBeTruthy();
+    });
 
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
-    expect(screen.getByText("失败")).toBeTruthy();
+    expect(screen.getAllByText("失败").length).toBeGreaterThan(0);
     expect(screen.getAllByText("上游接口返回空结果。").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "重试 A 股日 K 数据" }));
@@ -2785,6 +2786,19 @@ describe("数据", () => {
       status: "failed",
     };
     apiMocks.fetchDataJobs.mockResolvedValue([plannedFailedJob]);
+    apiMocks.fetchDataJobWorkbench.mockResolvedValue({
+      items: [plannedFailedJob],
+      total: 1,
+      summary: {
+        running_count: 0,
+        failed_count: 1,
+        queued_count: 0,
+        completed_count: 0,
+        latest_success_at: null,
+      },
+      limit: 50,
+      offset: 0,
+    });
     apiMocks.runDataJob.mockResolvedValueOnce({
       ...plannedFailedJob,
       id: "job-queued-retry",
@@ -2794,13 +2808,11 @@ describe("数据", () => {
       records_updated: 0,
     });
 
-    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /管理 TuShare Pro/ })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "运行工作台" })).toBeTruthy();
     });
-
-    fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
 
     expect(screen.getByRole("button", { name: "重试 国内基金净值" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "重试 国内基金净值" }));
@@ -2823,7 +2835,7 @@ describe("数据", () => {
     );
   });
 
-  it("数据源详情聚合 SLA 过期数据项和失败原因", async () => {
+  it("数据源详情不再展示影响处置聚合区域", async () => {
     apiMocks.fetchDataOverview.mockResolvedValue({
       ...dataOverview,
       summary: {
@@ -2854,23 +2866,20 @@ describe("数据", () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "SLA 治理" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
 
-    expect(screen.getByText("过期数据项")).toBeTruthy();
-    expect(screen.getByText("阻断数据项")).toBeTruthy();
-    expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
-    expect(screen.getByText("最近成功同步已超过 36 小时 SLA。")).toBeTruthy();
-    expect(screen.getByText("SLA：36 小时")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "处理 A 股日 K 数据" }).getAttribute("href")).toBe(
-      "/data/items/price_volume",
-    );
-    expect(screen.getByRole("heading", { name: "失败原因聚合" })).toBeTruthy();
-    expect(screen.getAllByText("上游接口返回空结果。").length).toBeGreaterThan(0);
-    expect(screen.getByText("影响数据项：A 股日 K 数据")).toBeTruthy();
-    expect(screen.getByText("1 次")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "影响与处置" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "SLA 治理" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "失败原因聚合" })).toBeNull();
+    expect(screen.queryByText("过期数据项")).toBeNull();
+    expect(screen.queryByText("阻断数据项")).toBeNull();
+    expect(screen.queryByText("最近成功同步已超过 36 小时 SLA。")).toBeNull();
+    expect(screen.queryByText("SLA：36 小时")).toBeNull();
+    expect(screen.queryByRole("link", { name: "处理 A 股日 K 数据" })).toBeNull();
+    expect(screen.queryByText("影响数据项：A 股日 K 数据")).toBeNull();
   });
 
   it("数据项管理通过质量状态筛选定位待处理问题", async () => {
