@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
@@ -1317,10 +1317,14 @@ describe("数据", () => {
     expect(screen.getByRole("heading", { name: "数据源目录" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "影响与处置" })).toBeTruthy();
-    expect(screen.getByText("治理状态")).toBeTruthy();
-    expect(screen.getByText("可用数据源")).toBeTruthy();
-    expect(screen.getByText("需处理项")).toBeTruthy();
+    expect(screen.queryByText("治理状态")).toBeNull();
+    expect(screen.getByText("接入覆盖")).toBeTruthy();
+    expect(screen.getByText("当前可用")).toBeTruthy();
+    expect(screen.getByText("待处置")).toBeTruthy();
     expect(screen.getByText("最近探活")).toBeTruthy();
+    const runSummarySection = screen.getByRole("heading", { name: "运行摘要" }).closest("section");
+    expect(runSummarySection).toBeTruthy();
+    expect(within(runSummarySection as HTMLElement).queryByText("2 个候选数据源")).toBeNull();
     expect(screen.getAllByText("TuShare Pro").length).toBeGreaterThan(0);
     expect(screen.getAllByText("AKShare").length).toBeGreaterThan(0);
     expect(screen.getAllByText("可用").length).toBeGreaterThan(0);

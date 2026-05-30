@@ -1,4 +1,4 @@
-import { Activity, CheckCircle2, Database, PlayCircle, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Activity, CheckCircle2, Database, PlayCircle, PlugZap, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
@@ -48,7 +48,6 @@ export function DataSourceSummary({
             <PlayCircle data-icon="inline-start" />
             {isTestingAllProviders ? "检查中..." : "检查全部"}
           </Button>
-          <StatusPill tone="neutral">{formatProviderCount(providerItems.length)}</StatusPill>
         </div>
       </div>
       <div className="grid gap-3 md:grid-cols-4">
@@ -80,7 +79,12 @@ function buildSummaryItems(
   providerItems: DataProviderCatalogItemRead[],
   providers: DataProviderWithHealthRead[],
 ): SummaryItem[] {
-  const availableCount = providers.filter((provider) => provider.health?.status === "OK").length;
+  const registeredCount = providerItems.filter((provider) =>
+    providers.some((record) => record.code === provider.code),
+  ).length;
+  const availableCount = providerItems.filter((provider) =>
+    providers.some((record) => record.code === provider.code && record.health?.status === "OK"),
+  ).length;
   const treatmentCount = providerItems.filter((provider) => providerNeedsTreatment(provider, providers)).length;
   const latestCheckedAt = providers
     .map((provider) => provider.health?.checked_at ?? null)
@@ -90,20 +94,20 @@ function buildSummaryItems(
 
   return [
     {
-      icon: ShieldCheck,
-      label: "治理状态",
-      value: governanceStatusText(providerItems, providers),
-      tone: governanceStatusTone(providerItems, providers),
+      icon: PlugZap,
+      label: "接入覆盖",
+      value: `${registeredCount}/${providerItems.length}`,
+      tone: providerItems.length === 0 ? "neutral" : registeredCount === providerItems.length ? "ok" : "degraded",
     },
     {
       icon: CheckCircle2,
-      label: "可用数据源",
+      label: "当前可用",
       value: `${availableCount}/${providerItems.length}`,
-      tone: availableCount > 0 ? "ok" : "degraded",
+      tone: providerItems.length === 0 ? "neutral" : availableCount > 0 ? "ok" : "degraded",
     },
     {
       icon: Activity,
-      label: "需处理项",
+      label: "待处置",
       value: `${treatmentCount}`,
       tone: treatmentCount > 0 ? "degraded" : "ok",
     },
@@ -122,33 +126,4 @@ function providerNeedsTreatment(
 ) {
   const record = providers.find((item) => item.code === provider.code);
   return !record || !record.is_active || record.health?.status !== "OK";
-}
-
-function governanceStatusText(
-  providerItems: DataProviderCatalogItemRead[],
-  providers: DataProviderWithHealthRead[],
-) {
-  const treatmentCount = providerItems.filter((provider) => providerNeedsTreatment(provider, providers)).length;
-  if (providerItems.length === 0) {
-    return "暂无数据源";
-  }
-  if (treatmentCount === 0) {
-    return "全部就绪";
-  }
-  return `需处理 ${treatmentCount} 项`;
-}
-
-function governanceStatusTone(
-  providerItems: DataProviderCatalogItemRead[],
-  providers: DataProviderWithHealthRead[],
-): StatusTone {
-  const treatmentCount = providerItems.filter((provider) => providerNeedsTreatment(provider, providers)).length;
-  if (providerItems.length === 0) {
-    return "neutral";
-  }
-  return treatmentCount > 0 ? "degraded" : "ok";
-}
-
-function formatProviderCount(count: number) {
-  return `${count} 个候选数据源`;
 }
