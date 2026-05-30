@@ -271,11 +271,8 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
         "cn_pmi/cn_cpi/cn_ppi/cn_m/sf_month/cn_gdp"
     )
     assert akshare_available["cn_macro_indicators"]["execution_mode"] == "queued"
-    assert "cn_market_sentiment" in {
-        capability["dataset"]
-        for capability in akshare["capabilities"]
-        if capability["status"] == "planned"
-    }
+    assert akshare_available["cn_market_sentiment"]["execution_mode"] == "queued"
+    assert akshare_available["cn_market_sentiment"]["provider_api"] == "stock_news_em"
     dataset_codes = {dataset["code"] for dataset in payload["datasets"]}
     assert "cn_fund_nav" not in dataset_codes
     assert "cn_bond_rates" not in dataset_codes

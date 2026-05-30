@@ -25,6 +25,7 @@ from app.datahub.adapters.stock_research_generic import (
     normalize_akshare_block_trades,
     normalize_akshare_dragon_tiger,
     normalize_akshare_macro_indicators,
+    normalize_akshare_market_sentiment,
     normalize_akshare_money_flow,
     normalize_akshare_stock_announcements,
     normalize_akshare_stock_news,
@@ -303,6 +304,20 @@ STOCK_RESEARCH_ADAPTER_REGISTRY: dict[str, DataItemAdapterSpec] = {
         normalizers={
             "tushare": normalize_tushare_block_trades,
             "akshare": normalize_akshare_block_trades,
+        },
+    ),
+    "cn_market_sentiment": DataItemAdapterSpec(
+        data_item_code="cn_market_sentiment",
+        target_table="data_item_records",
+        provider_apis={
+            "akshare": "stock_news_em",
+        },
+        transform_version="cn_market_sentiment.v1",
+        normalized_record="NormalizedDataItemRow",
+        primary_key=("indicator_code", "period"),
+        notes="将公开新闻流聚合为市场新闻热度代理指标，适配为通用数据项记录。",
+        normalizers={
+            "akshare": normalize_akshare_market_sentiment,
         },
     ),
 }

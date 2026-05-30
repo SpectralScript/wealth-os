@@ -274,6 +274,50 @@ def test_stock_research_adapter_registry_normalizes_announcements() -> None:
     assert record.values["instrument_code"] == "600000.SH"
 
 
+def test_stock_research_adapter_registry_normalizes_market_sentiment() -> None:
+    from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
+
+    adapter = STOCK_RESEARCH_ADAPTER_REGISTRY["cn_market_sentiment"]
+
+    records = adapter.normalize(
+        provider_code="akshare",
+        provider_api="stock_news_em",
+        rows=[
+            {
+                "关键词": "600000",
+                "新闻标题": "浦发银行发布经营动态",
+                "发布时间": "2026-05-30 09:00:00",
+                "文章来源": "东方财富",
+            },
+            {
+                "关键词": "000001",
+                "新闻标题": "平安银行披露业务进展",
+                "发布时间": "2026-05-30 10:30:00",
+                "文章来源": "东方财富",
+            },
+            {
+                "关键词": "600000",
+                "新闻标题": "浦发银行回应市场关注",
+                "发布时间": "2026-05-31 09:00:00",
+                "文章来源": "东方财富",
+            },
+        ],
+    )
+
+    assert len(records) == 2
+    assert records[0].data_item_code == "cn_market_sentiment"
+    assert records[0].provider_code == "akshare"
+    assert records[0].key == {"indicator_code": "stock_news_heat", "period": "2026-05-30"}
+    assert records[0].values == {
+        "article_count": 2,
+        "related_instrument_count": 2,
+        "source_count": 1,
+    }
+    assert records[0].lineage["provider_api"] == "stock_news_em"
+    assert records[1].key == {"indicator_code": "stock_news_heat", "period": "2026-05-31"}
+    assert records[1].values["article_count"] == 1
+
+
 def test_stock_research_adapter_registry_normalizes_money_flow() -> None:
     from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
 

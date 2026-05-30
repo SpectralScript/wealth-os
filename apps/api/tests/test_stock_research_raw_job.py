@@ -389,6 +389,96 @@ def test_stock_research_raw_job_consumes_all_provider_apis_for_data_item() -> No
     assert queued_job.lineage["provider_apis"] == raw_fetcher.calls
 
 
+def test_stock_research_raw_job_persists_market_sentiment_records() -> None:
+    from app.datahub.jobs.stock_research_raw import run_next_stock_research_raw_jobs
+    from app.datahub.raw_fetcher import RawDataResult
+
+    @dataclass
+    class FakeRawFetcher:
+        async def fetch(
+            self,
+            provider_code: str,
+            api_name: str,
+            params: dict[str, object],
+        ) -> RawDataResult:
+            return RawDataResult(
+                provider_code=provider_code,
+                api_name=api_name,
+                params=params,
+                fields=["关键词", "新闻标题", "发布时间", "文章来源"],
+                rows=[
+                    {
+                        "关键词": "600000",
+                        "新闻标题": "浦发银行发布经营动态",
+                        "发布时间": "2026-05-30 09:00:00",
+                        "文章来源": "东方财富",
+                    },
+                    {
+                        "关键词": "000001",
+                        "新闻标题": "平安银行披露业务进展",
+                        "发布时间": "2026-05-30 10:30:00",
+                        "文章来源": "东方财富",
+                    },
+                ],
+            )
+
+    session_local = build_session()
+    now = datetime(2026, 5, 31, 12, 0, tzinfo=UTC)
+
+    with session_local() as db:
+        db.add(
+            DataProviderRecord(
+                code="akshare",
+                name="AKShare",
+                provider_type="public",
+                config={},
+                is_active=True,
+            )
+        )
+        queued_job = DataJob(
+            job_code="queued_market_sentiment_raw",
+            provider_code="akshare",
+            dataset="cn_market_sentiment",
+            market="CN_A",
+            symbols=[],
+            job_type="raw_fetch",
+            status="queued",
+            records_fetched=0,
+            records_inserted=0,
+            records_updated=0,
+            records_failed=0,
+            params={},
+            lineage={},
+        )
+        db.add(queued_job)
+        db.commit()
+
+        results = asyncio.run(
+            run_next_stock_research_raw_jobs(
+                db,
+                raw_fetcher=FakeRawFetcher(),
+                limit=1,
+                now_factory=lambda: now,
+            )
+        )
+        db.commit()
+
+        record = db.scalar(
+            select(DataItemRecord).where(
+                DataItemRecord.data_item_code == "cn_market_sentiment"
+            )
+        )
+
+    assert len(results) == 1
+    assert results[0].records_fetched == 2
+    assert results[0].records_inserted == 1
+    assert record is not None
+    assert record.record_key == {"indicator_code": "stock_news_heat", "period": "2026-05-30"}
+    assert record.values["article_count"] == 2
+    assert record.values["related_instrument_count"] == 2
+    assert record.lineage["method"] == "news_count_proxy"
+
+
 def test_datahub_raw_worker_cli_parser_defaults_to_one_batch() -> None:
     from app.cli.datahub_raw_worker import build_parser
 

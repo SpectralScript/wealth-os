@@ -3,10 +3,18 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from app.datahub.adapters.generic import NormalizedDataItemRow
 from app.datahub.adapters.stock_research_batch1 import without_keys
 from app.datahub.providers.common import normalize_cn_a_symbol, parse_compact_date
+
+
+@dataclass
+class MarketSentimentBucket:
+    article_count: int
+    instruments: set[str]
+    sources: set[str]
 
 
 def normalize_tushare_macro_indicators(
@@ -75,6 +83,59 @@ def normalize_akshare_stock_announcements(
         provider_code="akshare",
         provider_api=provider_api,
     )
+
+
+def normalize_akshare_market_sentiment(
+    rows: list[dict[str, object]],
+    *,
+    provider_api: str | None = None,
+) -> Sequence[NormalizedDataItemRow]:
+    api_name = provider_api or "unknown"
+    grouped: dict[str, MarketSentimentBucket] = {}
+    for row in rows:
+        publish_date = normalize_publish_time(
+            first_text(row, ("publish_time", "datetime", "发布时间", "ann_date", "公告日期"))
+        )
+        period = publish_date[:10] if publish_date else None
+        if not period:
+            continue
+        bucket = grouped.setdefault(
+            period,
+            MarketSentimentBucket(article_count=0, instruments=set(), sources=set()),
+        )
+        bucket.article_count += 1
+        instrument_code = extract_instrument_code(row)
+        if instrument_code is not None:
+            bucket.instruments.add(instrument_code)
+        source = first_text(row, ("source", "文章来源", "来源"))
+        if source is not None:
+            bucket.sources.add(source)
+
+    records: list[NormalizedDataItemRow] = []
+    for period in sorted(grouped):
+        bucket = grouped[period]
+        records.append(
+            NormalizedDataItemRow(
+                data_item_code="cn_market_sentiment",
+                provider_code="akshare",
+                key={
+                    "indicator_code": "stock_news_heat",
+                    "period": period,
+                },
+                values={
+                    "article_count": bucket.article_count,
+                    "related_instrument_count": len(bucket.instruments),
+                    "source_count": len(bucket.sources),
+                },
+                lineage={
+                    "provider": "akshare",
+                    "dataset": "cn_market_sentiment",
+                    "provider_api": api_name,
+                    "method": "news_count_proxy",
+                },
+            )
+        )
+    return records
 
 
 def normalize_tushare_money_flow(
