@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -3557,30 +3557,40 @@ def list_data_job_workbench(
     total = db.scalar(total_statement) or 0
     items = list(db.scalars(items_statement))
 
-    def count_status(*statuses: str) -> int:
-        statement = select(func.count(DataJob.id)).where(DataJob.status.in_(statuses))
-        if conditions:
-            statement = statement.where(*conditions)
-        return db.scalar(statement) or 0
-
-    latest_success_statement = (
-        select(DataJob.finished_at)
-        .where(DataJob.status == "completed", DataJob.finished_at.is_not(None))
-        .order_by(DataJob.finished_at.desc())
-        .limit(1)
+    summary_statement = select(
+        func.coalesce(
+            func.sum(case((DataJob.status.in_(("running", "syncing")), 1), else_=0)),
+            0,
+        ).label("running_count"),
+        func.coalesce(
+            func.sum(case((DataJob.status == "failed", 1), else_=0)),
+            0,
+        ).label("failed_count"),
+        func.coalesce(
+            func.sum(case((DataJob.status.in_(("queued", "pending")), 1), else_=0)),
+            0,
+        ).label("queued_count"),
+        func.coalesce(
+            func.sum(case((DataJob.status == "completed", 1), else_=0)),
+            0,
+        ).label("completed_count"),
+        func.max(
+            case((DataJob.status == "completed", DataJob.finished_at), else_=None)
+        ).label("latest_success_at"),
     )
     if conditions:
-        latest_success_statement = latest_success_statement.where(*conditions)
+        summary_statement = summary_statement.where(*conditions)
+    summary_row = db.execute(summary_statement).one()._mapping
 
     return DataJobWorkbenchRead(
         items=[DataJobRead.model_validate(item) for item in items],
         total=total,
         summary=DataJobSummaryRead(
-            running_count=count_status("running", "syncing"),
-            failed_count=count_status("failed"),
-            queued_count=count_status("queued", "pending"),
-            completed_count=count_status("completed"),
-            latest_success_at=db.scalar(latest_success_statement),
+            running_count=int(summary_row["running_count"] or 0),
+            failed_count=int(summary_row["failed_count"] or 0),
+            queued_count=int(summary_row["queued_count"] or 0),
+            completed_count=int(summary_row["completed_count"] or 0),
+            latest_success_at=cast(datetime | None, summary_row["latest_success_at"]),
         ),
         limit=limit,
         offset=offset,
