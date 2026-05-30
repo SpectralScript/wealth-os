@@ -1563,6 +1563,10 @@ describe("数据", () => {
     expect(screen.queryByRole("heading", { name: "接入建议" })).toBeNull();
     expect(screen.queryByText("适合作为公开补充源、校验源和轻量研究源。无需授权，适合快速探活与补全。")).toBeNull();
     expect(screen.getByRole("heading", { name: "连接配置" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "可用原始数据接口" })).toBeTruthy();
+    expect(screen.getByText("stock_zh_a_hist")).toBeTruthy();
+    expect(screen.getByText("stock_info_a_code_name")).toBeTruthy();
+    expect(screen.queryByText("stock_us_hist")).toBeNull();
     expect(screen.getByRole("heading", { name: "探活证据" })).toBeTruthy();
     expect(screen.getByText("先测试连接，系统会自动注册公开数据源。")).toBeTruthy();
     expect(screen.getByText("检查时间")).toBeTruthy();
@@ -1586,6 +1590,9 @@ describe("数据", () => {
     expect(screen.queryByRole("button", { name: "保存连接配置" })).toBeNull();
     expect(screen.getByRole("button", { name: "保存配置" })).toBeTruthy();
     expect(screen.queryByText("健康状态：可用")).toBeNull();
+    expect(screen.getByText("daily")).toBeTruthy();
+    expect(screen.getByText("stock_basic")).toBeTruthy();
+    expect(screen.queryByText("fund_nav")).toBeNull();
     expect(screen.getByText("数据源注册可用。")).toBeTruthy();
     expect(screen.getAllByText("2026/5/17 17:00:00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("100 ms").length).toBeGreaterThan(0);
@@ -1634,21 +1641,28 @@ describe("数据", () => {
     expect(tushareButton.className).toContain("min-h-");
   });
 
-  it("数据源详情先展示支持的数据项，再展示紧凑探活证据", async () => {
+  it("数据源详情先展示支持的数据项和原始接口，再展示紧凑探活证据", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "连接配置" })).toBeTruthy();
       expect(screen.getByRole("heading", { name: "支持的数据项" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "可用原始数据接口" })).toBeTruthy();
       expect(screen.getByRole("heading", { name: "探活证据" })).toBeTruthy();
     });
 
     const connectionHeading = screen.getByRole("heading", { name: "连接配置" });
     const datasetHeading = screen.getByRole("heading", { name: "支持的数据项" });
+    const rawApiHeading = screen.getByRole("heading", { name: "可用原始数据接口" });
     const healthHeading = screen.getByRole("heading", { name: "探活证据" });
 
     expect(connectionHeading.compareDocumentPosition(datasetHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(datasetHeading.compareDocumentPosition(healthHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(datasetHeading.compareDocumentPosition(rawApiHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rawApiHeading.compareDocumentPosition(healthHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("仅展示当前已接入或可原始抓取的上游接口，规划中的接口不会出现在这里。")).toBeTruthy();
+    expect(screen.getByText("stock_zh_a_hist")).toBeTruthy();
+    expect(screen.getByText("stock_info_a_code_name")).toBeTruthy();
+    expect(screen.queryByText("stock_us_hist")).toBeNull();
     expect(screen.getByText("注册状态")).toBeTruthy();
     expect(screen.getByText("健康状态")).toBeTruthy();
     expect(screen.getByText("最近成功")).toBeTruthy();

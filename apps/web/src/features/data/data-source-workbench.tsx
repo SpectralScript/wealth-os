@@ -1,5 +1,5 @@
 import { FormEvent } from "react";
-import { Activity, Database, KeyRound, PlayCircle, Settings2, ShieldCheck } from "lucide-react";
+import { Activity, Braces, Database, KeyRound, PlayCircle, Settings2, ShieldCheck } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import type {
+  DataProviderCapabilityRead,
   DataProviderCatalogItemRead,
   DataProviderWithHealthRead,
 } from "@/types/datahub";
@@ -170,6 +171,8 @@ export function DataSourceWorkbench({
             </div>
           </section>
 
+          <ProviderRawApiSection provider={provider} />
+
           <section className="flex flex-col gap-3" aria-label="探活证据">
             <DataSourceSectionTitle icon={Activity} title="探活证据" />
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -191,6 +194,137 @@ export function DataSourceWorkbench({
       </form>
     </section>
   );
+}
+
+type ProviderRawApi = {
+  apiName: string;
+  categories: string[];
+  datasets: string[];
+  executionModes: string[];
+  markets: string[];
+  statuses: string[];
+  notes: string[];
+};
+
+function ProviderRawApiSection({ provider }: { provider: DataProviderCatalogItemRead }) {
+  const rawApis = availableRawApis(provider.capabilities);
+
+  return (
+    <section className="flex flex-col gap-3" aria-label="原始数据接口">
+      <div className="flex flex-col gap-1">
+        <DataSourceSectionTitle icon={Braces} title="可用原始数据接口" />
+        <p className="text-xs leading-5 text-muted-foreground">
+          仅展示当前已接入或可原始抓取的上游接口，规划中的接口不会出现在这里。
+        </p>
+      </div>
+      {rawApis.length > 0 ? (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {rawApis.map((rawApi) => (
+            <div className="rounded-md border border-border bg-muted/10 p-3" key={rawApi.apiName}>
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="break-all font-mono text-sm font-semibold text-foreground">
+                      {rawApi.apiName}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {rawApi.datasets.map(datasetLabel).join("、")}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {rawApi.statuses.map((status) => (
+                      <Badge key={status} variant="secondary">
+                        {rawApiStatusText(status)}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="outline">
+                    {rawApi.markets.length > 0 ? rawApi.markets.join("、") : "通用市场"}
+                  </Badge>
+                  <Badge variant="outline">{rawApi.categories.join("、")}</Badge>
+                  {rawApi.executionModes.map((mode) => (
+                    <Badge key={mode} variant="outline">
+                      {rawApiExecutionModeText(mode)}
+                    </Badge>
+                  ))}
+                </div>
+                {rawApi.notes.length > 0 ? (
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {rawApi.notes.join("；")}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="暂无可用原始接口">
+          当前数据源还没有已接入或可原始抓取的上游接口。
+        </EmptyState>
+      )}
+    </section>
+  );
+}
+
+function availableRawApis(capabilities: DataProviderCapabilityRead[]): ProviderRawApi[] {
+  const apiMap = new Map<string, ProviderRawApi>();
+  for (const capability of capabilities) {
+    if (!capability.provider_api || !isRawApiCurrentlyUsable(capability.status)) {
+      continue;
+    }
+    const api =
+      apiMap.get(capability.provider_api) ??
+      {
+        apiName: capability.provider_api,
+        categories: [],
+        datasets: [],
+        executionModes: [],
+        markets: [],
+        statuses: [],
+        notes: [],
+      };
+    addUnique(api.categories, capability.category);
+    addUnique(api.datasets, capability.dataset);
+    addUnique(api.executionModes, capability.execution_mode);
+    if (capability.market) {
+      addUnique(api.markets, capability.market);
+    }
+    addUnique(api.statuses, capability.status);
+    if (capability.notes) {
+      addUnique(api.notes, capability.notes);
+    }
+    apiMap.set(capability.provider_api, api);
+  }
+  return [...apiMap.values()].sort((left, right) => left.apiName.localeCompare(right.apiName));
+}
+
+function addUnique(values: string[], value: string) {
+  if (!values.includes(value)) {
+    values.push(value);
+  }
+}
+
+function isRawApiCurrentlyUsable(status: string) {
+  return ["available", "raw_only"].includes(status);
+}
+
+function rawApiStatusText(status: string) {
+  const labels: Record<string, string> = {
+    available: "可用",
+    raw_only: "原始抓取",
+  };
+  return labels[status] ?? status;
+}
+
+function rawApiExecutionModeText(mode: string) {
+  const labels: Record<string, string> = {
+    execute_now: "立即执行",
+    queued: "排队执行",
+    manual: "手动接入",
+  };
+  return labels[mode] ?? mode;
 }
 
 function providerSecretDescription(
