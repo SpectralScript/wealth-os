@@ -566,6 +566,110 @@ def test_stock_research_raw_job_persists_akshare_index_daily_records() -> None:
     assert record.values["close"] == "3810.4"
 
 
+def test_stock_research_raw_job_filters_params_per_provider_api() -> None:
+    from app.datahub.jobs.stock_research_raw import run_next_stock_research_raw_jobs
+    from app.datahub.raw_fetcher import RawDataResult
+
+    @dataclass
+    class FakeRawFetcher:
+        calls: list[tuple[str, dict[str, object]]]
+
+        async def fetch(
+            self,
+            provider_code: str,
+            api_name: str,
+            params: dict[str, object],
+        ) -> RawDataResult:
+            self.calls.append((api_name, params))
+            return RawDataResult(
+                provider_code=provider_code,
+                api_name=api_name,
+                params=params,
+                fields=["ts_code", "trade_date", "net_mf_amount"],
+                rows=[
+                    {
+                        "ts_code": "600000.SH",
+                        "trade_date": "20260514",
+                        "net_mf_amount": 66.7,
+                    }
+                ],
+            )
+
+    session_local = build_session()
+    raw_fetcher = FakeRawFetcher(calls=[])
+    now = datetime(2026, 5, 31, 14, 0, tzinfo=UTC)
+
+    with session_local() as db:
+        db.add(
+            DataProviderRecord(
+                code="tushare",
+                name="TuShare Pro",
+                provider_type="market_data",
+                config={},
+                is_active=True,
+            )
+        )
+        queued_job = DataJob(
+            job_code="queued_money_flow_raw",
+            provider_code="tushare",
+            dataset="cn_a_money_flow",
+            market="CN_A",
+            symbols=["600000.SH"],
+            job_type="raw_fetch",
+            status="queued",
+            records_fetched=0,
+            records_inserted=0,
+            records_updated=0,
+            records_failed=0,
+            params={
+                "ts_code": "600000.SH",
+                "start": "2026-05-14",
+                "end": "2026-05-15",
+                "unexpected": "ignored",
+            },
+            lineage={},
+        )
+        db.add(queued_job)
+        db.commit()
+
+        results = asyncio.run(
+            run_next_stock_research_raw_jobs(
+                db,
+                raw_fetcher=raw_fetcher,
+                limit=1,
+                now_factory=lambda: now,
+            )
+        )
+        db.commit()
+
+    assert len(results) == 1
+    assert raw_fetcher.calls == [
+        (
+            "moneyflow",
+            {
+                "ts_code": "600000.SH",
+                "start_date": "2026-05-14",
+                "end_date": "2026-05-15",
+            },
+        ),
+        (
+            "moneyflow_hsgt",
+            {
+                "start_date": "2026-05-14",
+                "end_date": "2026-05-15",
+            },
+        ),
+        (
+            "hsgt_top10",
+            {
+                "ts_code": "600000.SH",
+                "start_date": "2026-05-14",
+                "end_date": "2026-05-15",
+            },
+        ),
+    ]
+
+
 def test_datahub_raw_worker_cli_parser_defaults_to_one_batch() -> None:
     from app.cli.datahub_raw_worker import build_parser
 

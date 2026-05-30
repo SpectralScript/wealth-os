@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.time import now_china
 from app.datahub.adapters.generic import NormalizedDataItemRow
 from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
+from app.datahub.catalog.stock_research import STOCK_RESEARCH_PROVIDER_API_SPECS
 from app.datahub.jobs.data_item_records import persist_data_item_rows
 from app.datahub.raw_fetcher import RawDataResult
 from app.models import DataJob, DataProviderRecord, DataRawSnapshot
@@ -44,6 +45,11 @@ class StockResearchRawJobResult:
     records_inserted: int = 0
     records_updated: int = 0
     records_failed: int = 0
+
+
+PROVIDER_API_PARAM_NAMES: dict[tuple[str, str], tuple[str, ...]] = {
+    (api.provider_code, api.api_name): api.params for api in STOCK_RESEARCH_PROVIDER_API_SPECS
+}
 
 
 async def run_next_stock_research_raw_jobs(
@@ -194,7 +200,12 @@ async def run_existing_stock_research_raw_job(
         records_updated = 0
         records_failed = 0
         for provider_api in provider_apis:
-            raw_result = await raw_fetcher.fetch(job.provider_code, provider_api, dict(job.params))
+            request_params = provider_api_params(
+                provider_code=job.provider_code,
+                api_name=provider_api,
+                params=dict(job.params),
+            )
+            raw_result = await raw_fetcher.fetch(job.provider_code, provider_api, request_params)
             snapshot = DataRawSnapshot(
                 job=job,
                 **raw_result.to_snapshot_values(dataset=job.dataset),
@@ -268,6 +279,33 @@ def provider_apis_for_job(job: DataJob) -> list[str]:
     if not provider_api_names:
         raise ValueError(f"数据项 {job.dataset} 不支持数据源 {job.provider_code}。")
     return [api for api in provider_api_names.split("/") if api]
+
+
+def provider_api_params(
+    *,
+    provider_code: str,
+    api_name: str,
+    params: dict[str, object],
+) -> dict[str, object]:
+    accepted_names = PROVIDER_API_PARAM_NAMES.get((provider_code, api_name))
+    if accepted_names is None:
+        return dict(params)
+
+    normalized = normalize_raw_param_aliases(params)
+    return {
+        name: normalized[name]
+        for name in accepted_names
+        if name in normalized and normalized[name] not in (None, "")
+    }
+
+
+def normalize_raw_param_aliases(params: dict[str, object]) -> dict[str, object]:
+    normalized = dict(params)
+    if "start_date" not in normalized and "start" in normalized:
+        normalized["start_date"] = normalized["start"]
+    if "end_date" not in normalized and "end" in normalized:
+        normalized["end_date"] = normalized["end"]
+    return normalized
 
 
 def persist_adapter_records(
