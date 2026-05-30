@@ -615,6 +615,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("instrument_code", "trade_date"),
         time_field="trade_date",
         cadence="日频",
+        dataset_codes=("cn_a_daily_indicators",),
     ),
     dimension(
         "limit_price",
@@ -645,6 +646,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("event_id",),
         time_field="event_date",
         cadence="日频",
+        dataset_codes=("cn_a_dragon_tiger",),
     ),
     dimension(
         "block_trade",
@@ -655,6 +657,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("event_id",),
         time_field="event_date",
         cadence="日频",
+        dataset_codes=("cn_a_block_trades",),
     ),
     dimension(
         "income_statement",
@@ -666,7 +669,7 @@ DATA_DIMENSION_CATALOG = [
         time_field="period_end",
         cadence="季频/年频",
         importance="核心",
-        dataset_codes=("cn_a_finance_basic",),
+        dataset_codes=("cn_a_financial_statements",),
     ),
     dimension(
         "balance_sheet",
@@ -678,6 +681,7 @@ DATA_DIMENSION_CATALOG = [
         time_field="period_end",
         cadence="季频/年频",
         importance="核心",
+        dataset_codes=("cn_a_financial_statements",),
     ),
     dimension(
         "cash_flow_statement",
@@ -689,6 +693,7 @@ DATA_DIMENSION_CATALOG = [
         time_field="period_end",
         cadence="季频/年频",
         importance="核心",
+        dataset_codes=("cn_a_financial_statements",),
     ),
     dimension(
         "financial_indicator",
@@ -700,6 +705,7 @@ DATA_DIMENSION_CATALOG = [
         time_field="period_end",
         cadence="季频/年频",
         importance="核心",
+        dataset_codes=("cn_a_finance_basic",),
     ),
     dimension(
         "forecast",
@@ -770,6 +776,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("instrument_code", "trade_date"),
         time_field="trade_date",
         cadence="日频",
+        dataset_codes=("cn_a_money_flow",),
     ),
     dimension(
         "money_flow_industry",
@@ -800,6 +807,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("instrument_code", "trade_date"),
         time_field="trade_date",
         cadence="日频",
+        dataset_codes=("cn_a_money_flow",),
     ),
     dimension(
         "shareholder_count",
@@ -880,6 +888,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("instrument_code", "trade_date"),
         time_field="trade_date",
         cadence="日频",
+        dataset_codes=("cn_index_daily_bars",),
     ),
     dimension(
         "index_member_weight",
@@ -895,6 +904,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("index_code", "instrument_code", "trade_date"),
         time_field="trade_date",
         cadence="月频/按需更新",
+        dataset_codes=("cn_index_weights",),
     ),
     dimension(
         "index_daily_indicator",
@@ -1412,6 +1422,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("indicator_code", "period"),
         time_field="period",
         cadence="季频",
+        dataset_codes=("cn_macro_indicators",),
         market="CN",
     ),
     dimension(
@@ -1423,6 +1434,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("indicator_code", "period"),
         time_field="period",
         cadence="月频",
+        dataset_codes=("cn_macro_indicators",),
         market="CN",
     ),
     dimension(
@@ -1434,6 +1446,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("indicator_code", "period"),
         time_field="period",
         cadence="月频",
+        dataset_codes=("cn_macro_indicators",),
         market="CN",
     ),
     dimension(
@@ -1445,6 +1458,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("indicator_code", "period"),
         time_field="period",
         cadence="月频",
+        dataset_codes=("cn_macro_indicators",),
         market="CN",
     ),
     dimension(
@@ -1456,6 +1470,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("indicator_code", "period"),
         time_field="period",
         cadence="月频",
+        dataset_codes=("cn_macro_indicators",),
         market="CN",
     ),
     dimension(
@@ -1467,6 +1482,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("indicator_code", "period"),
         time_field="period",
         cadence="月频",
+        dataset_codes=("cn_macro_indicators",),
         market="CN",
     ),
     dimension(
@@ -1509,7 +1525,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("announcement_id",),
         time_field="publish_time",
         cadence="事件触发",
-        dataset_codes=("announcements",),
+        dataset_codes=("cn_stock_announcements",),
         market=None,
     ),
     dimension(
@@ -1521,6 +1537,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("document_id",),
         time_field="publish_time",
         cadence="事件触发",
+        dataset_codes=("cn_stock_news",),
         market=None,
     ),
     dimension(
@@ -1755,6 +1772,7 @@ DATA_DIMENSION_CATEGORY_CATALOG = [
 
 
 DATASET_CATALOG_BY_CODE = {dataset.code: dataset for dataset in DATASET_CATALOG}
+SUPPORTED_DATA_DIMENSION_DATASET_CODES = set(DATASET_CATALOG_BY_CODE)
 STOCK_RESEARCH_DIMENSION_CATEGORY_CODES = {
     "stock",
     "stock_market",
@@ -2677,7 +2695,10 @@ def build_dimension_catalog(
             )
             for item_code in category.item_codes
             if (dimension := DATA_DIMENSION_BY_CODE.get(item_code)) is not None
+            and dimension_has_supported_dataset(dimension)
         ]
+        if not items:
+            continue
         categories.append(
             DataDimensionCategoryRead(
                 code=category.code,
@@ -2691,6 +2712,13 @@ def build_dimension_catalog(
         total_count=count_dimension_items(categories),
         filtered_count=count_dimension_items(categories),
         status_counts=build_dimension_status_counts(categories),
+    )
+
+
+def dimension_has_supported_dataset(dimension: DataDimensionCatalog) -> bool:
+    return any(
+        dataset_code in SUPPORTED_DATA_DIMENSION_DATASET_CODES
+        for dataset_code in dimension.dataset_codes
     )
 
 

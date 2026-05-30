@@ -593,21 +593,29 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
         "balance_sheet",
         "cash_flow_statement",
         "financial_indicator",
-        "macro_indicator",
+        "cn_gdp",
+        "cn_cpi",
+        "cn_pmi",
         "announcements",
+        "news_flash",
+        "index_daily_bar",
         "index_member_weight",
         "money_flow",
-        "margin_trading",
+        "northbound_top10",
     }.issubset(dimension_codes)
-    non_stock_dimension_codes = {
+    unsupported_dimension_codes = {
+        "company_profile",
         "fund_nav",
+        "limit_price",
+        "macro_indicator",
+        "margin_trading",
         "treasury_yield_curve",
         "fx_rates",
         "hk_daily_bar",
         "us_daily_bar",
     }
-    assert non_stock_dimension_codes.isdisjoint(dimension_codes)
-    assert len(dimension_codes) >= 40
+    assert unsupported_dimension_codes.isdisjoint(dimension_codes)
+    assert len(dimension_codes) == 23
     market_category = next(
         category for category in payload["categories"] if category["code"] == "stock_market"
     )
