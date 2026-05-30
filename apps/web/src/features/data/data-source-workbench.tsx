@@ -125,7 +125,21 @@ export function DataSourceWorkbench({
           </AlertDescription>
         </Alert>
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(300px,0.92fr)]">
+        <WorkbenchSection
+          action={<Badge variant="secondary">{provider.supported_datasets.length} 个数据项</Badge>}
+          icon={Database}
+          title="支持的数据项"
+        >
+          <div className="flex flex-wrap gap-2">
+            {provider.supported_datasets.map((dataset) => (
+              <Badge key={dataset} variant="outline">
+                {datasetLabel(dataset)}
+              </Badge>
+            ))}
+          </div>
+        </WorkbenchSection>
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]">
           <WorkbenchSection
             action={
               <Button className="self-start sm:self-auto" disabled={isSavingProvider} type="submit">
@@ -133,7 +147,6 @@ export function DataSourceWorkbench({
                 {isSavingProvider ? "保存中..." : "保存配置"}
               </Button>
             }
-            className="xl:col-start-1 xl:row-start-1"
             icon={KeyRound}
             title="连接配置"
           >
@@ -178,27 +191,12 @@ export function DataSourceWorkbench({
             ) : null}
           </WorkbenchSection>
 
-          <WorkbenchSection
-            action={<Badge variant="secondary">{provider.supported_datasets.length} 个数据项</Badge>}
-            className="xl:col-start-2 xl:row-start-1"
-            icon={Database}
-            title="支持的数据项"
-          >
-            <div className="flex flex-wrap gap-2">
-              {provider.supported_datasets.map((dataset) => (
-                <Badge key={dataset} variant="outline">
-                  {datasetLabel(dataset)}
-                </Badge>
-              ))}
-            </div>
-          </WorkbenchSection>
-
-          <ProviderRawApiSection className="xl:col-start-1 xl:row-start-2" rawApis={rawApis} />
-
-          <WorkbenchSection className="xl:col-start-2 xl:row-start-2" icon={Activity} title="探活证据">
+          <WorkbenchSection icon={Activity} title="探活证据">
             <ProviderHealthEvidence providerRecord={providerRecord} />
           </WorkbenchSection>
         </div>
+
+        <ProviderRawApiSection rawApis={rawApis} />
       </form>
     </section>
   );
@@ -297,35 +295,38 @@ function ProviderRawApiSection({
 }) {
   return (
     <section
-      className={`flex min-w-0 flex-col gap-3 rounded-md border border-border bg-background p-4 ${className ?? ""}`}
+      className={`flex min-w-0 flex-col gap-3 rounded-md border border-border bg-card p-4 ${className ?? ""}`}
       aria-label="原始数据接口"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <DataSourceSectionTitle icon={Braces} title="可用原始数据接口" />
+        <div className="min-w-0">
+          <DataSourceSectionTitle icon={Braces} title="可用原始数据接口" />
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            仅展示当前已接入或可原始抓取的上游接口；展开接口查看覆盖范围、市场和执行方式。
+          </p>
+        </div>
         <Badge className="self-start" variant="secondary">
           {rawApis.length} 个接口
         </Badge>
       </div>
-      <div className="flex flex-col gap-1">
-        <p className="text-xs leading-5 text-muted-foreground">
-          仅展示当前已接入或可原始抓取的上游接口，展开单个接口查看覆盖范围和执行方式。
-        </p>
-      </div>
       {rawApis.length > 0 ? (
-        <ul className="max-h-[360px] divide-y divide-border overflow-y-auto rounded-md border border-border bg-card">
+        <ul className="max-h-[520px] divide-y divide-border overflow-y-auto rounded-md border border-border bg-background">
           {rawApis.map((rawApi) => (
             <li key={rawApi.apiName}>
               <details className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40">
-                  <div className="grid min-w-0 flex-1 gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                    <span className="break-all font-mono text-sm font-semibold text-foreground">
+                <summary className="grid cursor-pointer list-none gap-3 px-3 py-3 transition-colors hover:bg-muted/40 lg:grid-cols-[minmax(320px,1.2fr)_minmax(220px,0.8fr)_auto_auto] lg:items-center">
+                  <div className="min-w-0">
+                    <span className="block break-words font-mono text-sm font-semibold leading-6 text-foreground">
                       {rawApi.apiName}
                     </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {rawApi.datasets.map(datasetLabel).join("、")}
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {rawApi.categories.join("、")}
                     </span>
                   </div>
-                  <div className="hidden shrink-0 flex-wrap gap-2 md:flex">
+                  <div className="min-w-0 text-sm leading-6 text-muted-foreground">
+                    {rawApi.datasets.map(datasetLabel).join("、")}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     {rawApi.statuses.map((status) => (
                       <Badge key={status} variant="secondary">
                         {rawApiStatusText(status)}
@@ -335,10 +336,10 @@ function ProviderRawApiSection({
                       {rawApi.markets.length > 0 ? rawApi.markets.join("、") : "通用市场"}
                     </Badge>
                   </div>
-                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                  <ChevronDown className="size-4 justify-self-start text-muted-foreground transition-transform group-open:rotate-180 lg:justify-self-end" />
                 </summary>
                 <div className="border-t border-border bg-muted/10 px-3 py-3">
-                  <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                  <dl className="grid gap-3 text-sm md:grid-cols-4">
                     <RawApiDetailItem label="覆盖数据项" value={rawApi.datasets.map(datasetLabel).join("、")} />
                     <RawApiDetailItem
                       label="市场"

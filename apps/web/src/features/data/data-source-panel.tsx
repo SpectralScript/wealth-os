@@ -11,7 +11,7 @@ import type {
 } from "@/types/datahub";
 
 import { type ProviderConfigForm } from "./data-format";
-import { DataSourceProviderHealthPill, authTypeText, providerTypeText } from "./data-source-provider-status";
+import { DataSourceProviderHealthPill, providerTypeText } from "./data-source-provider-status";
 import { DataSourceSummary } from "./data-source-summary";
 import { DataSourceWorkbench } from "./data-source-workbench";
 
@@ -77,29 +77,34 @@ export function DataSourcePanel({
         providers={providers}
       />
 
-      <section className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)]" aria-label="数据源操作工作台">
-        <aside
-          className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start"
+      <section className="flex flex-col gap-4" aria-label="数据源操作工作台">
+        <section
+          className="flex flex-col gap-4 rounded-md border border-border bg-background p-4"
           aria-labelledby="data-source-directory-heading"
         >
-          <div className="flex flex-col gap-1 border-b border-border pb-3">
-            <h4 className="text-sm font-semibold text-foreground" id="data-source-directory-heading">
-              数据源目录
-            </h4>
-            <p className="text-xs leading-5 text-muted-foreground">
-              切换数据源后，右侧立即展示配置、接口和探活证据。
-            </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-foreground" id="data-source-directory-heading">
+                数据源目录
+              </h4>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                选择数据源后维护配置、接口和健康状态。
+              </p>
+            </div>
+            <StatusPill tone="neutral">{providerItems.length} 个数据源</StatusPill>
           </div>
-          {providerGroups.map((group) => (
-            <ProviderListGroup
-              activeProviderCode={activeProvider?.code ?? ""}
-              group={group}
-              key={group.key}
-              onProviderChange={onProviderChange}
-              providers={providers}
-            />
-          ))}
-        </aside>
+          <div className="grid gap-4 xl:grid-cols-2">
+            {providerGroups.map((group) => (
+              <ProviderListGroup
+                activeProviderCode={activeProvider?.code ?? ""}
+                group={group}
+                key={group.key}
+                onProviderChange={onProviderChange}
+                providers={providers}
+              />
+            ))}
+          </div>
+        </section>
 
         {activeProvider ? (
           <ProviderOperationsPanel
@@ -151,7 +156,6 @@ function ProviderListGroup({
             </StatusPill>
           </span>
         </div>
-        <p className="text-xs leading-5 text-muted-foreground">{group.description}</p>
       </div>
       <div className="flex flex-col gap-2">
         {group.providers.map((provider) => (
@@ -183,7 +187,7 @@ function ProviderListButton({
     <Button
       aria-pressed={isActive}
       aria-label={`管理 ${provider.name}`}
-      className="min-h-[76px] w-full justify-start border-border bg-background px-3 py-3 text-left shadow-none transition-[background-color,border-color,box-shadow] data-[state=selected]:border-primary/70 data-[state=selected]:bg-primary/5 data-[state=selected]:shadow-sm data-[state=selected]:ring-1 data-[state=selected]:ring-primary/20 hover:bg-muted/40"
+      className="min-h-[68px] w-full justify-start border-border bg-background px-3 py-2.5 text-left shadow-none transition-[background-color,border-color,box-shadow] data-[state=selected]:border-primary/70 data-[state=selected]:bg-primary/5 data-[state=selected]:shadow-sm data-[state=selected]:ring-1 data-[state=selected]:ring-primary/20 hover:bg-muted/40"
       data-state={isActive ? "selected" : "idle"}
       onClick={onSelect}
       type="button"
@@ -205,7 +209,6 @@ function ProviderListButton({
           </span>
           <span className="flex flex-wrap gap-1.5">
             <Badge variant="outline">{providerTypeText(provider.provider_type)}</Badge>
-            <Badge variant="secondary">{authTypeText(provider.auth_type)}</Badge>
             <Badge variant="secondary">{provider.supported_datasets.length} 项</Badge>
           </span>
         </span>

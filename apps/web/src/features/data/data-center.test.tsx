@@ -1644,7 +1644,7 @@ describe("数据", () => {
     expect(tushareButton.className).toContain("min-h-");
   });
 
-  it("数据源详情先展示支持的数据项和原始接口，再展示紧凑探活证据", async () => {
+  it("数据源详情以档案、配置、探活和全宽原始接口组织信息", async () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
@@ -1659,10 +1659,10 @@ describe("数据", () => {
     const rawApiHeading = screen.getByRole("heading", { name: "可用原始数据接口" });
     const healthHeading = screen.getByRole("heading", { name: "探活证据" });
 
-    expect(connectionHeading.compareDocumentPosition(datasetHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(datasetHeading.compareDocumentPosition(rawApiHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(rawApiHeading.compareDocumentPosition(healthHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("仅展示当前已接入或可原始抓取的上游接口，展开单个接口查看覆盖范围和执行方式。")).toBeTruthy();
+    expect(datasetHeading.compareDocumentPosition(connectionHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(connectionHeading.compareDocumentPosition(healthHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(healthHeading.compareDocumentPosition(rawApiHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("仅展示当前已接入或可原始抓取的上游接口；展开接口查看覆盖范围、市场和执行方式。")).toBeTruthy();
     expect(screen.getByText("stock_zh_a_hist")).toBeTruthy();
     expect(screen.getByText("stock_info_a_code_name")).toBeTruthy();
     expect(screen.queryByText("stock_us_hist")).toBeNull();
@@ -1718,8 +1718,8 @@ describe("数据", () => {
 
     expect(screen.getByText("0/1 可用")).toBeTruthy();
     expect(screen.getByText("1/1 可用")).toBeTruthy();
-    expect(screen.getByText("可直接从公开接口或公开网页获取，适合作为补充、校验和轻量研究来源。")).toBeTruthy();
-    expect(screen.getByText("需要 Token、API Key 或账号授权，适合作为主数据源或稳定商业数据入口。")).toBeTruthy();
+    expect(screen.getAllByText("公开来源").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("主要来源").length).toBeGreaterThan(0);
     expect(screen.getAllByText("TuShare Pro").length).toBeGreaterThan(0);
     expect(screen.getAllByText("AKShare").length).toBeGreaterThan(0);
   });

@@ -18,7 +18,6 @@ type DataSourceSummaryProps = {
 
 type SummaryItem = {
   icon: LucideIcon;
-  detail: string;
   label: string;
   value: string;
   tone: StatusTone;
@@ -34,17 +33,15 @@ export function DataSourceSummary({
 
   return (
     <section
-      className="overflow-hidden rounded-md border border-border bg-muted/10"
+      className="flex flex-col gap-3 rounded-md border border-border bg-background px-4 py-3"
       aria-labelledby="data-source-summary-heading"
     >
-      <div className="flex flex-col gap-3 border-b border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-1">
           <h4 className="text-sm font-semibold text-foreground" id="data-source-summary-heading">
             运行摘要
           </h4>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            用最少指标判断数据源是否已接入、可用、需要处置。
-          </p>
+          <p className="text-xs leading-5 text-muted-foreground">只保留可行动的健康、覆盖和最近检查指标。</p>
         </div>
         <Button
           className="self-start sm:self-auto"
@@ -58,7 +55,7 @@ export function DataSourceSummary({
           {isTestingAllProviders ? "检查中..." : "检查全部"}
         </Button>
       </div>
-      <div className="grid divide-y divide-border md:grid-cols-4 md:divide-x md:divide-y-0">
+      <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {summaryItems.map((item) => (
           <SummaryMetric item={item} key={item.label} />
         ))}
@@ -71,14 +68,13 @@ function SummaryMetric({ item }: { item: SummaryItem }) {
   const Icon = item.icon;
 
   return (
-    <div className="flex min-h-[92px] items-start gap-3 bg-card px-4 py-3">
+    <div className="flex min-h-14 items-center gap-2 rounded-md border border-border bg-muted/20 px-3 py-2">
       <StatusPill tone={item.tone}>
         <Icon />
       </StatusPill>
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{item.label}</p>
-        <p className="mt-1 text-xl font-semibold leading-7 text-foreground">{item.value}</p>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.detail}</p>
+        <p className="truncate text-sm font-semibold text-foreground">{item.value}</p>
       </div>
     </div>
   );
@@ -104,28 +100,24 @@ function buildSummaryItems(
   return [
     {
       icon: PlugZap,
-      detail: "已注册 / 候选数据源",
       label: "接入覆盖",
       value: `${registeredCount}/${providerItems.length}`,
       tone: providerItems.length === 0 ? "neutral" : registeredCount === providerItems.length ? "ok" : "degraded",
     },
     {
       icon: CheckCircle2,
-      detail: "健康状态为可用",
       label: "当前可用",
       value: `${availableCount}/${providerItems.length}`,
       tone: providerItems.length === 0 ? "neutral" : availableCount > 0 ? "ok" : "degraded",
     },
     {
       icon: Activity,
-      detail: "未注册、停用或异常",
       label: "待处置",
       value: `${treatmentCount}`,
       tone: treatmentCount > 0 ? "degraded" : "ok",
     },
     {
       icon: Clock3,
-      detail: "最近一次检查时间",
       label: "最近探活",
       value: formatDateTime(latestCheckedAt ?? null),
       tone: "neutral",
