@@ -296,6 +296,29 @@ class DataJobWorkbenchRead(BaseModel):
     offset: int
 
 
+class DataItemRecordRead(BaseModel):
+    id: str
+    data_item_code: str
+    provider_code: str
+    record_key: dict[str, object]
+    key_hash: str
+    values: dict[str, object]
+    lineage: dict[str, object]
+    source_hash: str
+    observed_at: datetime
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DataItemRecordListRead(BaseModel):
+    items: list[DataItemRecordRead]
+    total: int
+    limit: int
+    offset: int
+
+
 class AshareBootstrapStepRead(BaseModel):
     step_code: str
     label: str

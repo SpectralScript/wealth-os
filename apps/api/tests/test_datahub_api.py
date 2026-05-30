@@ -14,6 +14,7 @@ from app.main import app
 from app.models import (
     AdjustmentFactorRecord,
     DailyBarRecord,
+    DataItemRecord,
     DataJob,
     DataLineageEvent,
     DataProviderHealth,
@@ -2233,3 +2234,71 @@ def test_list_data_lineage() -> None:
     payload = response.json()
     assert payload[0]["source_provider"] == "tushare"
     assert payload[0]["target_table"] == "daily_bars"
+
+
+def test_list_data_item_records_filters_by_provider_and_key() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-item-records@example.com")
+        with session_local() as db:
+            db.add_all(
+                [
+                    DataItemRecord(
+                        data_item_code="cn_macro_indicators",
+                        provider_code="tushare",
+                        record_key={"indicator_code": "cn_cpi", "period": "2026-04"},
+                        key_hash="sha256:cpi-key",
+                        values={"nt_yoy": 2.3},
+                        lineage={"provider_api": "cn_cpi"},
+                        source_hash="sha256:cpi-source",
+                        observed_at=datetime(2026, 5, 31, 9, 0, tzinfo=UTC),
+                    ),
+                    DataItemRecord(
+                        data_item_code="cn_macro_indicators",
+                        provider_code="akshare",
+                        record_key={"indicator_code": "macro_china_pmi", "period": "2026-04"},
+                        key_hash="sha256:pmi-key",
+                        values={"value": 50.4},
+                        lineage={"provider_api": "macro_china_pmi"},
+                        source_hash="sha256:pmi-source",
+                        observed_at=datetime(2026, 5, 31, 10, 0, tzinfo=UTC),
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get(
+            "/api/v1/data/items/cn_macro_indicators/records",
+            params={
+                "provider_code": "akshare",
+                "key": "indicator_code=macro_china_pmi",
+            },
+            headers=auth_headers(tokens),
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 1
+    assert payload["limit"] == 100
+    assert payload["offset"] == 0
+    assert payload["items"][0]["data_item_code"] == "cn_macro_indicators"
+    assert payload["items"][0]["provider_code"] == "akshare"
+    assert payload["items"][0]["record_key"] == {
+        "indicator_code": "macro_china_pmi",
+        "period": "2026-04",
+    }
+    assert payload["items"][0]["values"] == {"value": 50.4}
+    assert payload["items"][0]["lineage"]["provider_api"] == "macro_china_pmi"
+
+
+def test_list_data_item_records_rejects_invalid_key_filter() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "data-item-records-key@example.com")
+
+        response = client.get(
+            "/api/v1/data/items/cn_macro_indicators/records",
+            params={"key": "indicator_code"},
+            headers=auth_headers(tokens),
+        )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "key 参数格式应为 field=value。"

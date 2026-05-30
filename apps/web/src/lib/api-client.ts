@@ -25,6 +25,7 @@ import type {
   AshareBootstrapRunRead,
   AshareBootstrapRunRequest,
   AshareBootstrapStatusRead,
+  DataItemRecordListRead,
   DataJobRead,
   DataJobRunRequest,
   DataJobWorkbenchRead,
@@ -620,6 +621,38 @@ export function fetchDataJobWorkbench(
   const query = params.toString();
   return getJson<DataJobWorkbenchRead>(
     `/api/v1/data/jobs/workbench${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchDataItemRecords(
+  accessToken: string | null | undefined,
+  dataItemCode: string,
+  filters?: {
+    providerCode?: string;
+    key?: Record<string, string>;
+    limit?: number;
+    offset?: number;
+  },
+): Promise<DataItemRecordListRead> {
+  const params = new URLSearchParams();
+  if (filters?.providerCode) {
+    params.set("provider_code", filters.providerCode);
+  }
+  if (filters?.key) {
+    for (const [field, value] of Object.entries(filters.key)) {
+      params.append("key", `${field}=${value}`);
+    }
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset != null) {
+    params.set("offset", String(filters.offset));
+  }
+  const query = params.toString();
+  return getJson<DataItemRecordListRead>(
+    `/api/v1/data/items/${encodeURIComponent(dataItemCode)}/records${query ? `?${query}` : ""}`,
     accessToken,
   );
 }

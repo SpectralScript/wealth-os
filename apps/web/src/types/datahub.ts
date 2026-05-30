@@ -281,6 +281,27 @@ export type DataJobRunRequest = {
   params: Record<string, unknown>;
 };
 
+export type DataItemRecordRead = {
+  id: string;
+  data_item_code: string;
+  provider_code: string;
+  record_key: Record<string, unknown>;
+  key_hash: string;
+  values: Record<string, unknown>;
+  lineage: Record<string, unknown>;
+  source_hash: string;
+  observed_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DataItemRecordListRead = {
+  items: DataItemRecordRead[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
 export type AshareBootstrapStepRead = {
   step_code: string;
   label: string;

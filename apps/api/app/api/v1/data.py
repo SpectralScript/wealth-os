@@ -36,6 +36,7 @@ from app.datahub.registry import (
 )
 from app.db.session import get_db
 from app.models import (
+    DataItemRecord,
     DataJob,
     DataLineageEvent,
     DataProviderHealth,
@@ -59,6 +60,8 @@ from app.schemas.datahub import (
     DataDimensionSourceRead,
     DataDimensionSourceSelectionUpdate,
     DataDimensionStatusCountsRead,
+    DataItemRecordListRead,
+    DataItemRecordRead,
     DataJobRead,
     DataJobRunRequest,
     DataJobSummaryRead,
@@ -4063,6 +4066,72 @@ def resolve_quality_issue(
     db.commit()
     db.refresh(issue)
     return DataQualityIssueRead.model_validate(issue)
+
+
+@router.get(
+    "/items/{data_item_code}/records",
+    response_model=DataItemRecordListRead,
+    summary="查询通用数据项记录",
+    description="查询 raw-only 股票投研数据项的标准化记录，支持按数据源和通用 key 过滤。",
+)
+def list_data_item_records(
+    data_item_code: str,
+    current_user: CurrentUser,
+    db: DbSession,
+    provider_code: str | None = None,
+    key: Annotated[list[str] | None, Query()] = None,
+    limit: Limit = 100,
+    offset: Offset = 0,
+) -> DataItemRecordListRead:
+    statement = (
+        select(DataItemRecord)
+        .where(DataItemRecord.data_item_code == data_item_code)
+        .order_by(DataItemRecord.observed_at.desc(), DataItemRecord.created_at.desc())
+    )
+    if provider_code is not None:
+        statement = statement.where(DataItemRecord.provider_code == provider_code)
+
+    key_filters = parse_data_item_key_filters(key or [])
+    matched = [
+        record
+        for record in db.scalars(statement)
+        if data_item_record_matches_key_filters(record, key_filters)
+    ]
+    paged = matched[offset : offset + limit]
+    return DataItemRecordListRead(
+        items=[DataItemRecordRead.model_validate(record) for record in paged],
+        total=len(matched),
+        limit=limit,
+        offset=offset,
+    )
+
+
+def parse_data_item_key_filters(raw_filters: list[str]) -> dict[str, str]:
+    filters: dict[str, str] = {}
+    for raw_filter in raw_filters:
+        if "=" not in raw_filter:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="key 参数格式应为 field=value。",
+            )
+        field, value = raw_filter.split("=", maxsplit=1)
+        field = field.strip()
+        if not field:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="key 参数字段名不能为空。",
+            )
+        filters[field] = value.strip()
+    return filters
+
+
+def data_item_record_matches_key_filters(
+    record: DataItemRecord,
+    key_filters: dict[str, str],
+) -> bool:
+    return all(
+        str(record.record_key.get(field, "")) == value for field, value in key_filters.items()
+    )
 
 
 @router.get(
