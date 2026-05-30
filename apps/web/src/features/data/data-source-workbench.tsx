@@ -1,5 +1,5 @@
 import { FormEvent } from "react";
-import { Activity, Braces, Database, KeyRound, PlayCircle, Settings2, ShieldCheck } from "lucide-react";
+import { Activity, Braces, ChevronDown, Database, KeyRound, PlayCircle, Settings2, ShieldCheck } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -212,59 +212,90 @@ function ProviderRawApiSection({ provider }: { provider: DataProviderCatalogItem
   return (
     <section className="flex flex-col gap-3" aria-label="原始数据接口">
       <div className="flex flex-col gap-1">
-        <DataSourceSectionTitle icon={Braces} title="可用原始数据接口" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <DataSourceSectionTitle icon={Braces} title="可用原始数据接口" />
+          <Badge variant="secondary">{rawApis.length} 个接口</Badge>
+        </div>
         <p className="text-xs leading-5 text-muted-foreground">
-          仅展示当前已接入或可原始抓取的上游接口，规划中的接口不会出现在这里。
+          仅展示当前已接入或可原始抓取的上游接口，展开单个接口查看覆盖范围和执行方式。
         </p>
       </div>
       {rawApis.length > 0 ? (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <ul className="divide-y divide-border rounded-md border border-border bg-background">
           {rawApis.map((rawApi) => (
-            <div className="rounded-md border border-border bg-muted/10 p-3" key={rawApi.apiName}>
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="break-all font-mono text-sm font-semibold text-foreground">
+            <li key={rawApi.apiName}>
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40">
+                  <div className="grid min-w-0 flex-1 gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <span className="break-all font-mono text-sm font-semibold text-foreground">
                       {rawApi.apiName}
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
                       {rawApi.datasets.map(datasetLabel).join("、")}
-                    </p>
+                    </span>
                   </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
+                  <div className="hidden shrink-0 flex-wrap gap-2 md:flex">
                     {rawApi.statuses.map((status) => (
                       <Badge key={status} variant="secondary">
                         {rawApiStatusText(status)}
                       </Badge>
                     ))}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Badge variant="outline">
-                    {rawApi.markets.length > 0 ? rawApi.markets.join("、") : "通用市场"}
-                  </Badge>
-                  <Badge variant="outline">{rawApi.categories.join("、")}</Badge>
-                  {rawApi.executionModes.map((mode) => (
-                    <Badge key={mode} variant="outline">
-                      {rawApiExecutionModeText(mode)}
+                    <Badge variant="outline">
+                      {rawApi.markets.length > 0 ? rawApi.markets.join("、") : "通用市场"}
                     </Badge>
-                  ))}
+                  </div>
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="border-t border-border bg-muted/10 px-3 py-3">
+                  <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                    <RawApiDetailItem label="覆盖数据项" value={rawApi.datasets.map(datasetLabel).join("、")} />
+                    <RawApiDetailItem
+                      label="市场"
+                      value={rawApi.markets.length > 0 ? rawApi.markets.join("、") : "通用市场"}
+                    />
+                    <RawApiDetailItem label="类别" value={rawApi.categories.join("、")} />
+                    <RawApiDetailItem
+                      label="执行方式"
+                      value={rawApi.executionModes.map(rawApiExecutionModeText).join("、")}
+                    />
+                  </dl>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {rawApi.statuses.map((status) => (
+                      <Badge key={status} variant="secondary">
+                        {rawApiStatusText(status)}
+                      </Badge>
+                    ))}
+                    {rawApi.executionModes.map((mode) => (
+                      <Badge key={mode} variant="outline">
+                        {rawApiExecutionModeText(mode)}
+                      </Badge>
+                    ))}
+                  </div>
+                  {rawApi.notes.length > 0 ? (
+                    <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                      {rawApi.notes.join("；")}
+                    </p>
+                  ) : null}
                 </div>
-                {rawApi.notes.length > 0 ? (
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    {rawApi.notes.join("；")}
-                  </p>
-                ) : null}
-              </div>
-            </div>
+              </details>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
         <EmptyState title="暂无可用原始接口">
           当前数据源还没有已接入或可原始抓取的上游接口。
         </EmptyState>
       )}
     </section>
+  );
+}
+
+function RawApiDetailItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium text-foreground">{value}</dd>
+    </div>
   );
 }
 
