@@ -16,6 +16,7 @@ from app.datahub.adapters.ashare_core import (
     normalize_tushare_trade_calendar,
 )
 from app.datahub.adapters.stock_research_batch1 import (
+    normalize_akshare_index_daily_bars,
     normalize_tushare_daily_indicators,
     normalize_tushare_financial_statement,
     normalize_tushare_index_daily_bars,
@@ -180,6 +181,7 @@ STOCK_RESEARCH_ADAPTER_REGISTRY: dict[str, DataItemAdapterSpec] = {
         target_table="data_item_records",
         provider_apis={
             "tushare": "index_daily",
+            "akshare": "index_zh_a_hist",
         },
         transform_version="cn_index_daily_bars.v1",
         normalized_record="NormalizedDataItemRow",
@@ -187,6 +189,7 @@ STOCK_RESEARCH_ADAPTER_REGISTRY: dict[str, DataItemAdapterSpec] = {
         notes="指数日线行情适配为通用数据项记录。",
         normalizers={
             "tushare": normalize_tushare_index_daily_bars,
+            "akshare": normalize_akshare_index_daily_bars,
         },
     ),
     "cn_index_weights": DataItemAdapterSpec(

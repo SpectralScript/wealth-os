@@ -166,6 +166,38 @@ def test_stock_research_adapter_registry_normalizes_tushare_index_daily_bars() -
     assert record.values["amount"] == 234567890.1
 
 
+def test_stock_research_adapter_registry_normalizes_akshare_index_daily_bars() -> None:
+    from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
+
+    adapter = STOCK_RESEARCH_ADAPTER_REGISTRY["cn_index_daily_bars"]
+
+    records = adapter.normalize(
+        provider_code="akshare",
+        provider_api="index_zh_a_hist",
+        rows=[
+            {
+                "指数代码": "000300",
+                "日期": "2026-05-14",
+                "开盘": "3800.1",
+                "最高": "3820.2",
+                "最低": "3790.3",
+                "收盘": "3810.4",
+                "成交量": "120000000",
+                "成交额": "234567890.1",
+            }
+        ],
+    )
+
+    assert len(records) == 1
+    record = records[0]
+    assert record.data_item_code == "cn_index_daily_bars"
+    assert record.provider_code == "akshare"
+    assert record.key == {"index_code": "000300.SH", "trade_date": "2026-05-14"}
+    assert record.values["close"] == "3810.4"
+    assert record.values["amount"] == "234567890.1"
+    assert record.lineage["provider_api"] == "index_zh_a_hist"
+
+
 def test_stock_research_adapter_registry_normalizes_tushare_index_weights() -> None:
     from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
 

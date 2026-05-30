@@ -101,6 +101,48 @@ def normalize_tushare_index_daily_bars(
     return records
 
 
+def normalize_akshare_index_daily_bars(
+    rows: list[dict[str, object]],
+    *,
+    provider_api: str | None = None,
+) -> Sequence[NormalizedDataItemRow]:
+    api_name = provider_api or "index_zh_a_hist"
+    records: list[NormalizedDataItemRow] = []
+    for row in rows:
+        trade_date = parse_compact_date(value_for(row, "trade_date", "date", "日期"))
+        index_code = normalize_cn_index_code(
+            str(value_for(row, "index_code", "symbol", "代码", "指数代码"))
+        )
+        if trade_date is None or not index_code:
+            continue
+        values = {
+            "open": value_for(row, "open", "开盘"),
+            "high": value_for(row, "high", "最高"),
+            "low": value_for(row, "low", "最低"),
+            "close": value_for(row, "close", "收盘"),
+            "volume": value_for(row, "volume", "vol", "成交量"),
+            "amount": value_for(row, "amount", "成交额"),
+        }
+        records.append(
+            NormalizedDataItemRow(
+                data_item_code="cn_index_daily_bars",
+                provider_code="akshare",
+                key={
+                    "index_code": index_code,
+                    "trade_date": trade_date.isoformat(),
+                },
+                values={key: value for key, value in values.items() if value is not None},
+                lineage={
+                    "provider": "akshare",
+                    "dataset": "cn_index_daily_bars",
+                    "provider_api": api_name,
+                    "source_symbol": index_code,
+                },
+            )
+        )
+    return records
+
+
 def normalize_tushare_index_weights(
     rows: list[dict[str, object]],
 ) -> Sequence[NormalizedDataItemRow]:
@@ -133,3 +175,27 @@ def normalize_tushare_index_weights(
 
 def without_keys(row: dict[str, object], ignored_keys: set[str]) -> dict[str, object]:
     return {key: value for key, value in row.items() if key not in ignored_keys}
+
+
+def value_for(row: dict[str, object], *keys: str) -> object | None:
+    for key in keys:
+        value = row.get(key)
+        if value is not None and str(value).strip():
+            return value
+    return None
+
+
+def normalize_cn_index_code(raw_code: str) -> str:
+    code = raw_code.strip().upper()
+    if not code:
+        return ""
+    if "." in code:
+        return normalize_cn_a_symbol(code)
+    if code.startswith(("SH", "SZ", "BJ")) and len(code) > 2:
+        suffix = code[:2]
+        return f"{code[2:]}.{suffix}"
+    if code.startswith("399"):
+        return f"{code}.SZ"
+    if code.startswith("000"):
+        return f"{code}.SH"
+    return normalize_cn_a_symbol(code)
