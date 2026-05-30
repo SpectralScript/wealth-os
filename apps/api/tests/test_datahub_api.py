@@ -1258,6 +1258,91 @@ def test_list_data_jobs_and_create_queued_job() -> None:
     assert created["records_fetched"] == 0
 
 
+def test_create_raw_fetch_job_derives_provider_params_from_symbols_and_dates() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-raw-job-params@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="akshare",
+                    name="AKShare",
+                    provider_type="public",
+                    config={},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_cn_stock_news_raw",
+                "provider_code": "akshare",
+                "dataset": "cn_stock_news",
+                "market": "CN_A",
+                "symbols": ["600000.SH"],
+                "job_type": "raw_fetch",
+                "params": {"start": "2026-05-14", "end": "2026-05-15"},
+            },
+        )
+
+        with session_local() as db:
+            job = db.scalar(select(DataJob).where(DataJob.job_code == "manual_cn_stock_news_raw"))
+
+    assert response.status_code == 202
+    assert job is not None
+    assert job.params == {
+        "start": "2026-05-14",
+        "end": "2026-05-15",
+        "symbol": "600000",
+    }
+    assert job.lineage["provider_api"] == "stock_news_em"
+    assert job.lineage["provider_params_source"] == "derived_from_job_payload"
+
+
+def test_create_raw_fetch_job_derives_index_code_for_tushare_index_weight() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-raw-index-params@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="market_data",
+                    config={},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_cn_index_weight_raw",
+                "provider_code": "tushare",
+                "dataset": "cn_index_weights",
+                "market": "CN_A",
+                "symbols": ["000300.SH"],
+                "job_type": "raw_fetch",
+                "params": {"start": "2026-05-01", "end": "2026-05-31"},
+            },
+        )
+
+        with session_local() as db:
+            job = db.scalar(select(DataJob).where(DataJob.job_code == "manual_cn_index_weight_raw"))
+
+    assert response.status_code == 202
+    assert job is not None
+    assert job.params == {
+        "start": "2026-05-01",
+        "end": "2026-05-31",
+        "index_code": "000300.SH",
+    }
+    assert job.lineage["provider_api"] == "index_weight"
+
+
 def test_list_data_job_workbench_returns_summary_and_total() -> None:
     checked_at = datetime(2026, 5, 17, 9, 0, tzinfo=UTC)
     with build_api_client() as (client, session_local):

@@ -3994,6 +3994,10 @@ def run_data_job(
         )
         return load_executed_job(db, run_result.job_id)
 
+    queued_params, queued_lineage = build_queued_job_params_and_lineage(
+        payload,
+        created_by=current_user.id,
+    )
     job = DataJob(
         job_code=payload.job_code,
         provider_code=payload.provider_code,
@@ -4006,13 +4010,87 @@ def run_data_job(
         records_inserted=0,
         records_updated=0,
         records_failed=0,
-        params=payload.params,
-        lineage={"created_by": current_user.id},
+        params=queued_params,
+        lineage=queued_lineage,
     )
     db.add(job)
     db.commit()
     db.refresh(job)
     return DataJobRead.model_validate(job)
+
+
+def build_queued_job_params_and_lineage(
+    payload: DataJobRunRequest,
+    *,
+    created_by: str,
+) -> tuple[dict[str, object], dict[str, object]]:
+    params = dict(payload.params)
+    lineage: dict[str, object] = {"created_by": created_by}
+    if payload.job_type != "raw_fetch":
+        return params, lineage
+
+    provider_apis = provider_apis_for_raw_payload(payload)
+    if provider_apis:
+        lineage["provider_api"] = provider_apis[0]
+        lineage["provider_apis"] = provider_apis
+    first_symbol = payload.symbols[0] if payload.symbols else None
+    if first_symbol:
+        apply_symbol_params(
+            params,
+            dataset=payload.dataset,
+            provider_code=payload.provider_code,
+            provider_api=provider_apis[0] if provider_apis else None,
+            symbol=first_symbol,
+        )
+    lineage["provider_params_source"] = "derived_from_job_payload"
+    return params, lineage
+
+
+def provider_apis_for_raw_payload(payload: DataJobRunRequest) -> list[str]:
+    adapter = STOCK_RESEARCH_ADAPTER_REGISTRY.get(payload.dataset)
+    provider_api_names = adapter.provider_apis.get(payload.provider_code) if adapter else None
+    if not provider_api_names:
+        return []
+    return [api for api in provider_api_names.split("/") if api]
+
+
+def apply_symbol_params(
+    params: dict[str, object],
+    *,
+    dataset: str,
+    provider_code: str,
+    provider_api: str | None,
+    symbol: str,
+) -> None:
+    if provider_code == "tushare":
+        if dataset in {"cn_index_daily_bars", "cn_index_weights"}:
+            params.setdefault("index_code", normalize_provider_symbol(symbol, keep_suffix=True))
+            return
+        if dataset.startswith("cn_a_") or dataset in {
+            "cn_stock_announcements",
+            "cn_a_money_flow",
+            "cn_a_dragon_tiger",
+            "cn_a_block_trades",
+        }:
+            params.setdefault("ts_code", normalize_provider_symbol(symbol, keep_suffix=True))
+        return
+
+    if provider_code == "akshare" and provider_api in {
+        "index_zh_a_hist",
+        "stock_news_em",
+        "stock_notice_report",
+        "stock_zh_a_hist",
+        "stock_zh_a_daily",
+        "stock_financial_analysis_indicator",
+    }:
+        params.setdefault("symbol", normalize_provider_symbol(symbol, keep_suffix=False))
+
+
+def normalize_provider_symbol(symbol: str, *, keep_suffix: bool) -> str:
+    normalized = symbol.strip().upper()
+    if keep_suffix:
+        return normalized
+    return normalized.split(".", maxsplit=1)[0]
 
 
 def resolve_execute_now_providers(
