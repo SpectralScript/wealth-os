@@ -1,5 +1,15 @@
-import { FormEvent } from "react";
-import { Activity, Braces, ChevronDown, Database, KeyRound, PlayCircle, Settings2, ShieldCheck } from "lucide-react";
+import { type FormEvent, type ReactNode } from "react";
+import {
+  Activity,
+  Braces,
+  ChevronDown,
+  Database,
+  KeyRound,
+  PlayCircle,
+  Settings2,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import type {
   DataProviderCapabilityRead,
   DataProviderCatalogItemRead,
@@ -21,9 +30,7 @@ import {
   valueToInput,
   type ProviderConfigForm,
 } from "./data-format";
-import {
-  DataSourceSectionTitle,
-} from "./data-source-section";
+import { DataSourceSectionTitle } from "./data-source-section";
 import {
   authTypeText,
   DataSourceProviderHealthPill,
@@ -58,64 +65,78 @@ export function DataSourceWorkbench({
   providerRecord,
 }: DataSourceWorkbenchProps) {
   const configFields = configurableProviderFields(provider);
+  const rawApis = availableRawApis(provider.capabilities);
 
   return (
     <section
       aria-labelledby="current-data-source-workbench-heading"
-      className="flex flex-col gap-3 rounded-md border border-border bg-background p-4"
+      className="flex min-w-0 flex-col gap-4"
     >
-      <div className="flex flex-col gap-1">
-        <h4 className="text-sm font-semibold text-foreground" id="current-data-source-workbench-heading">
-          当前数据源操作台
-        </h4>
-        <p className="text-xs leading-5 text-muted-foreground">
-          高频操作只保留配置保存、连接测试和探活证据。
-        </p>
+      <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h4 className="text-sm font-semibold text-foreground" id="current-data-source-workbench-heading">
+            当前数据源操作台
+          </h4>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            在同一视图完成连接测试、配置维护、接口查看和健康判断。
+          </p>
+        </div>
+        <Button disabled={isTestingProvider} onClick={onTestProvider} type="button" variant="outline">
+          <PlayCircle data-icon="inline-start" />
+          {isTestingProvider ? "测试中..." : "测试连接"}
+        </Button>
       </div>
 
       <form
         aria-label={`${provider.name} 配置`}
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4"
         noValidate
         onSubmit={(event) => void onSaveProvider(event)}
       >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h4 className="text-lg font-semibold text-foreground">{provider.name} 数据源档案</h4>
-              <DataSourceProviderHealthPill providerRecord={providerRecord} />
+        <div className="overflow-hidden rounded-md border border-border bg-card">
+          <div className="flex flex-col gap-4 p-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="text-lg font-semibold leading-7 text-foreground">
+                  {provider.name} 数据源档案
+                </h4>
+                <DataSourceProviderHealthPill providerRecord={providerRecord} />
+              </div>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                {provider.description}
+              </p>
             </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">{provider.description}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="flex shrink-0 flex-wrap gap-2">
               <Badge variant="outline">{providerTypeText(provider.provider_type)}</Badge>
               <Badge variant="secondary">{authTypeText(provider.auth_type)}</Badge>
-              <Badge variant="secondary">{provider.supported_datasets.length} 个数据项</Badge>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={isTestingProvider} onClick={onTestProvider} type="button" variant="outline">
-              <PlayCircle data-icon="inline-start" />
-              {isTestingProvider ? "测试中..." : "测试连接"}
-            </Button>
-          </div>
+          <dl className="grid border-t border-border md:grid-cols-3">
+            <ProviderFact label="数据项覆盖" value={`${provider.supported_datasets.length} 个`} />
+            <ProviderFact label="原始接口" value={`${rawApis.length} 个`} />
+            <ProviderFact label="配置方式" value={authTypeText(provider.auth_type)} />
+          </dl>
         </div>
 
-        <Alert>
-          <ShieldCheck />
-          <AlertDescription>{nextProviderActionText(provider, providerRecord)}</AlertDescription>
+        <Alert className="border-primary/20 bg-primary/5">
+          <ShieldCheck className="text-primary" />
+          <AlertDescription className="text-foreground">
+            {nextProviderActionText(provider, providerRecord)}
+          </AlertDescription>
         </Alert>
 
-        <Separator />
-
-        <div className="flex flex-col gap-5">
-          <section className="flex flex-col gap-3" aria-label="连接配置">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <DataSourceSectionTitle icon={KeyRound} title="连接配置" />
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(300px,0.92fr)]">
+          <WorkbenchSection
+            action={
               <Button className="self-start sm:self-auto" disabled={isSavingProvider} type="submit">
                 <Settings2 data-icon="inline-start" />
                 {isSavingProvider ? "保存中..." : "保存配置"}
               </Button>
-            </div>
+            }
+            className="xl:col-start-1 xl:row-start-1"
+            icon={KeyRound}
+            title="连接配置"
+          >
             {configFields.length > 0 ? (
               <FieldGroup className="gap-3">
                 {configFields.map((field) => {
@@ -155,10 +176,14 @@ export function DataSourceWorkbench({
             {provider.notes ? (
               <p className="text-xs leading-5 text-muted-foreground">{provider.notes}</p>
             ) : null}
-          </section>
+          </WorkbenchSection>
 
-          <section className="flex flex-col gap-3" aria-label="数据项覆盖">
-            <DataSourceSectionTitle icon={Database} title="支持的数据项" />
+          <WorkbenchSection
+            action={<Badge variant="secondary">{provider.supported_datasets.length} 个数据项</Badge>}
+            className="xl:col-start-2 xl:row-start-1"
+            icon={Database}
+            title="支持的数据项"
+          >
             <div className="flex flex-wrap gap-2">
               {provider.supported_datasets.map((dataset) => (
                 <Badge key={dataset} variant="outline">
@@ -166,16 +191,48 @@ export function DataSourceWorkbench({
                 </Badge>
               ))}
             </div>
-          </section>
+          </WorkbenchSection>
 
-          <ProviderRawApiSection provider={provider} />
+          <ProviderRawApiSection className="xl:col-start-1 xl:row-start-2" rawApis={rawApis} />
 
-          <section className="flex flex-col gap-3" aria-label="探活证据">
-            <DataSourceSectionTitle icon={Activity} title="探活证据" />
+          <WorkbenchSection className="xl:col-start-2 xl:row-start-2" icon={Activity} title="探活证据">
             <ProviderHealthEvidence providerRecord={providerRecord} />
-          </section>
+          </WorkbenchSection>
         </div>
       </form>
+    </section>
+  );
+}
+
+function ProviderFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="border-t border-border px-4 py-3 first:border-t-0 md:border-l md:border-t-0 md:first:border-l-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-sm font-semibold text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+function WorkbenchSection({
+  action,
+  children,
+  className,
+  icon,
+  title,
+}: {
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  icon: LucideIcon;
+  title: string;
+}) {
+  return (
+    <section className={`flex min-w-0 flex-col gap-3 rounded-md border border-border bg-background p-4 ${className ?? ""}`}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <DataSourceSectionTitle icon={icon} title={title} />
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      {children}
     </section>
   );
 }
@@ -190,17 +247,12 @@ function ProviderHealthEvidence({
   const statusMessage = healthStatusMessage(providerRecord);
 
   return (
-    <div className="rounded-md border border-border bg-muted/10">
-      <div className="flex flex-col gap-2 border-b border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">健康状态</p>
-          <p className="mt-1 text-base font-semibold text-foreground">
-            {providerHealthText(providerRecord)}
-          </p>
-        </div>
-        <Badge variant="secondary" className="self-start sm:self-auto">
-          {latency}
-        </Badge>
+    <div className="overflow-hidden rounded-md border border-border bg-muted/10">
+      <div className="border-b border-border bg-background px-3 py-3">
+        <p className="text-xs text-muted-foreground">健康状态</p>
+        <p className="mt-1 text-base font-semibold text-foreground">
+          {providerHealthText(providerRecord)}
+        </p>
       </div>
       <dl className="grid gap-0 sm:grid-cols-2 xl:grid-cols-3">
         <HealthEvidenceItem label="检查时间" value={formatDateTime(health?.checked_at ?? null)} />
@@ -236,22 +288,31 @@ type ProviderRawApi = {
   notes: string[];
 };
 
-function ProviderRawApiSection({ provider }: { provider: DataProviderCatalogItemRead }) {
-  const rawApis = availableRawApis(provider.capabilities);
-
+function ProviderRawApiSection({
+  className,
+  rawApis,
+}: {
+  className?: string;
+  rawApis: ProviderRawApi[];
+}) {
   return (
-    <section className="flex flex-col gap-3" aria-label="原始数据接口">
+    <section
+      className={`flex min-w-0 flex-col gap-3 rounded-md border border-border bg-background p-4 ${className ?? ""}`}
+      aria-label="原始数据接口"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <DataSourceSectionTitle icon={Braces} title="可用原始数据接口" />
+        <Badge className="self-start" variant="secondary">
+          {rawApis.length} 个接口
+        </Badge>
+      </div>
       <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <DataSourceSectionTitle icon={Braces} title="可用原始数据接口" />
-          <Badge variant="secondary">{rawApis.length} 个接口</Badge>
-        </div>
         <p className="text-xs leading-5 text-muted-foreground">
           仅展示当前已接入或可原始抓取的上游接口，展开单个接口查看覆盖范围和执行方式。
         </p>
       </div>
       {rawApis.length > 0 ? (
-        <ul className="divide-y divide-border rounded-md border border-border bg-background">
+        <ul className="max-h-[360px] divide-y divide-border overflow-y-auto rounded-md border border-border bg-card">
           {rawApis.map((rawApi) => (
             <li key={rawApi.apiName}>
               <details className="group">

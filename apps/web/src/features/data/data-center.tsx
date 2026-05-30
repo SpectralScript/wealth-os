@@ -693,11 +693,6 @@ export function DataCenter({
 
       {activeWorkspace === "sources" ? (
         <DataWorkspaceFrame
-          badge={
-            providerCatalog ? (
-              <StatusPill tone="neutral">{providerCatalog.providers.length} 个候选数据源</StatusPill>
-            ) : null
-          }
           description="统一维护数据源连接配置和真实健康状态。"
           title="数据源管理"
         >

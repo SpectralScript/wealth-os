@@ -1716,7 +1716,8 @@ describe("数据", () => {
       expect(screen.getByRole("heading", { name: "需授权数据源" })).toBeTruthy();
     });
 
-    expect(screen.getAllByText("1 个数据源").length).toBeGreaterThan(0);
+    expect(screen.getByText("0/1 可用")).toBeTruthy();
+    expect(screen.getByText("1/1 可用")).toBeTruthy();
     expect(screen.getByText("可直接从公开接口或公开网页获取，适合作为补充、校验和轻量研究来源。")).toBeTruthy();
     expect(screen.getByText("需要 Token、API Key 或账号授权，适合作为主数据源或稳定商业数据入口。")).toBeTruthy();
     expect(screen.getAllByText("TuShare Pro").length).toBeGreaterThan(0);

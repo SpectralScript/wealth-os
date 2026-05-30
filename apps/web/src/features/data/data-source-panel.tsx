@@ -1,4 +1,4 @@
-import { FormEvent } from "react";
+import { type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,14 +77,17 @@ export function DataSourcePanel({
         providers={providers}
       />
 
-      <section className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]" aria-label="数据源操作工作台">
-        <aside className="flex flex-col gap-4" aria-labelledby="data-source-directory-heading">
-          <div className="flex flex-col gap-1">
+      <section className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)]" aria-label="数据源操作工作台">
+        <aside
+          className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start"
+          aria-labelledby="data-source-directory-heading"
+        >
+          <div className="flex flex-col gap-1 border-b border-border pb-3">
             <h4 className="text-sm font-semibold text-foreground" id="data-source-directory-heading">
               数据源目录
             </h4>
             <p className="text-xs leading-5 text-muted-foreground">
-              先选择数据源，再维护连接配置和真实健康状态。
+              切换数据源后，右侧立即展示配置、接口和探活证据。
             </p>
           </div>
           {providerGroups.map((group) => (
@@ -131,15 +134,21 @@ function ProviderListGroup({
   providers: DataProviderWithHealthRead[];
   onProviderChange: (code: string | null) => void;
 }) {
+  const availableCount = group.providers.filter((provider) =>
+    providers.some((item) => item.code === provider.code && item.health?.status === "OK"),
+  ).length;
+
   return (
     <section className="flex flex-col gap-2" aria-labelledby={`provider-group-${group.key}`}>
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col gap-1 px-1">
+        <div className="flex items-center justify-between gap-3">
           <h4 className="text-sm font-semibold text-foreground" id={`provider-group-${group.key}`}>
             {group.title}
           </h4>
           <span className="shrink-0 whitespace-nowrap">
-            <StatusPill tone="neutral">{formatGroupProviderCount(group.providers.length)}</StatusPill>
+            <StatusPill tone={availableCount > 0 ? "ok" : "neutral"}>
+              {availableCount}/{group.providers.length} 可用
+            </StatusPill>
           </span>
         </div>
         <p className="text-xs leading-5 text-muted-foreground">{group.description}</p>
@@ -174,21 +183,31 @@ function ProviderListButton({
     <Button
       aria-pressed={isActive}
       aria-label={`管理 ${provider.name}`}
-      className="min-h-24 w-full justify-start border-border bg-background px-3 py-3 text-left shadow-none transition-[background-color,border-color,box-shadow] data-[state=selected]:border-primary/70 data-[state=selected]:bg-primary/5 data-[state=selected]:shadow-sm data-[state=selected]:ring-1 data-[state=selected]:ring-primary/20 hover:bg-muted/40"
+      className="min-h-[76px] w-full justify-start border-border bg-background px-3 py-3 text-left shadow-none transition-[background-color,border-color,box-shadow] data-[state=selected]:border-primary/70 data-[state=selected]:bg-primary/5 data-[state=selected]:shadow-sm data-[state=selected]:ring-1 data-[state=selected]:ring-primary/20 hover:bg-muted/40"
       data-state={isActive ? "selected" : "idle"}
       onClick={onSelect}
       type="button"
       variant="outline"
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-semibold">{provider.name}</span>
-          <DataSourceProviderHealthPill providerRecord={providerRecord} />
-        </span>
-        <span className="flex flex-wrap gap-2">
-          <Badge variant="outline">{providerTypeText(provider.provider_type)}</Badge>
-          <Badge variant="secondary">{authTypeText(provider.auth_type)}</Badge>
-          <Badge variant="secondary">{provider.supported_datasets.length} 个数据项</Badge>
+      <span className="flex min-w-0 flex-1 items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="mt-1 size-2 shrink-0 rounded-full bg-muted-foreground data-[state=selected]:bg-primary"
+          data-state={isActive ? "selected" : "idle"}
+        />
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className="flex items-start justify-between gap-2">
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold leading-5">{provider.name}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{provider.code}</span>
+            </span>
+            <DataSourceProviderHealthPill providerRecord={providerRecord} />
+          </span>
+          <span className="flex flex-wrap gap-1.5">
+            <Badge variant="outline">{providerTypeText(provider.provider_type)}</Badge>
+            <Badge variant="secondary">{authTypeText(provider.auth_type)}</Badge>
+            <Badge variant="secondary">{provider.supported_datasets.length} 项</Badge>
+          </span>
         </span>
       </span>
     </Button>
@@ -266,8 +285,4 @@ function buildProviderGroups(providers: DataProviderCatalogItemRead[]): Provider
 
 function isPublicProvider(provider: DataProviderCatalogItemRead) {
   return provider.auth_type === "none";
-}
-
-function formatGroupProviderCount(count: number) {
-  return `${count} 个数据源`;
 }
