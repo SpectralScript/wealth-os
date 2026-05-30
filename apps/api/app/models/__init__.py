@@ -6,6 +6,7 @@ from app.models.datahub import (
     DataLineageEvent,
     DataProviderHealth,
     DataQualityIssue,
+    DataRawSnapshot,
     DataSourceSelection,
 )
 from app.models.market import (
@@ -72,6 +73,7 @@ __all__ = [
     "DataProviderRecord",
     "DataQualityIssue",
     "DataQualityResult",
+    "DataRawSnapshot",
     "DataSourceSelection",
     "DrawdownReview",
     "Exchange",

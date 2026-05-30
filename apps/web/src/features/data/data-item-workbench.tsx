@@ -38,6 +38,7 @@ import {
   defaultProviderCodeForDataset,
   formatDateTime,
   isExecuteNowSupported,
+  isRawOnlyDataset,
   issueStatusText,
   issueTypeText,
   jobStatusText,
@@ -976,8 +977,11 @@ function DatasetSyncForm({
     providers,
   });
   const executeNowSupported = isExecuteNowSupported(dataset.code, selectedProviderCode);
+  const rawOnly = isRawOnlyDataset(dataset.code);
   const executionMode =
-    executeNowSupported && currentForm.executionMode === "execute_now" ? "execute_now" : "queued";
+    executeNowSupported && currentForm.executionMode === "execute_now" && !rawOnly
+      ? "execute_now"
+      : "queued";
   const canSubmit = Boolean(
     itemCanSync &&
       onRunDataJob &&
@@ -998,6 +1002,7 @@ function DatasetSyncForm({
               <StatusPill tone={toneForDatasetStatus(dataset.status)}>
                 {jobStatusText(dataset.status)}
               </StatusPill>
+              {rawOnly ? <Badge variant="outline">原始抓取</Badge> : null}
             </div>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{dataset.status_reason}</p>
           </div>
@@ -1059,7 +1064,7 @@ function DatasetSyncForm({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem disabled={!executeNowSupported} value="execute_now">
+                    <SelectItem disabled={!executeNowSupported || rawOnly} value="execute_now">
                       立即执行
                     </SelectItem>
                     <SelectItem value="queued">排队任务</SelectItem>
@@ -1107,7 +1112,9 @@ function DatasetSyncForm({
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs leading-5 text-muted-foreground">
-              {executionMode === "execute_now"
+              {rawOnly
+                ? "原始抓取：保存上游返回和 lineage，等待 adapter/worker 标准化。"
+                : executionMode === "execute_now"
                 ? "立即执行：可写入当前数据仓库。"
                 : "排队执行：等待后台 worker 消费任务。"}
             </p>
@@ -1117,8 +1124,12 @@ function DatasetSyncForm({
               type="submit"
             >
               {isRunningJob
-                ? `${dataset.name}同步中...`
-                : executionMode === "execute_now"
+                ? rawOnly
+                  ? `${dataset.name}抓取中...`
+                  : `${dataset.name}同步中...`
+                : rawOnly
+                  ? `${dataset.name}创建原始抓取任务`
+                  : executionMode === "execute_now"
                   ? `${dataset.name}立即同步`
                   : `${dataset.name}创建排队任务`}
             </Button>

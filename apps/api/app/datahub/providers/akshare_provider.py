@@ -7,7 +7,7 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import date
-from typing import Protocol, TypeVar, cast
+from typing import Protocol, cast
 
 from app.datahub.providers.common import (
     NormalizedAdjustmentFactor,
@@ -24,9 +24,6 @@ from app.datahub.providers.common import (
     symbol_exchange,
     utc_now,
 )
-
-
-T = TypeVar("T")
 
 AKSHARE_DIRECT_HOSTS = (
     "push2his.eastmoney.com",
@@ -426,11 +423,15 @@ def load_akshare_client() -> AKShareClient:
     return cast(AKShareClient, module)
 
 
-async def call_akshare_client(function: Callable[..., T], *args: object, **kwargs: object) -> T:
-    return await asyncio.to_thread(run_akshare_client_call, function, *args, **kwargs)
+async def call_akshare_client[T](
+    function: Callable[..., T],
+    *args: object,
+    **kwargs: object,
+) -> T:
+    return await asyncio.to_thread(lambda: run_akshare_client_call(function, *args, **kwargs))
 
 
-def run_akshare_client_call(
+def run_akshare_client_call[T](
     function: Callable[..., T],
     *args: object,
     **kwargs: object,

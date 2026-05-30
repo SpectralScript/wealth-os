@@ -121,6 +121,35 @@ class DataJob(Base):
         back_populates="job",
         cascade="all, delete-orphan",
     )
+    raw_snapshots: Mapped[list[DataRawSnapshot]] = relationship(
+        back_populates="job",
+        cascade="all, delete-orphan",
+    )
+
+
+class DataRawSnapshot(Base):
+    __tablename__ = "data_raw_snapshots"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    job_id: Mapped[str | None] = mapped_column(
+        ForeignKey("data_jobs.id", ondelete="SET NULL"),
+        index=True,
+    )
+    provider_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    api_name: Mapped[str] = mapped_column(String(160), index=True, nullable=False)
+    dataset: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    params: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    fields: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    row_count: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    payload_hash: Mapped[str] = mapped_column(String(160), index=True, nullable=False)
+    payload: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+    )
+
+    job: Mapped[DataJob | None] = relationship(back_populates="raw_snapshots")
 
 
 class DataQualityIssue(Base):

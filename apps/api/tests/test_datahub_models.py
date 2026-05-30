@@ -10,6 +10,7 @@ from app.models import (
     DataLineageEvent,
     DataProviderHealth,
     DataQualityIssue,
+    DataRawSnapshot,
 )
 
 
@@ -106,3 +107,54 @@ def test_datahub_models_persist_provider_health_job_quality_and_lineage() -> Non
     assert lineage is not None
     assert lineage.job_id == stored_job.id
     assert lineage.target_table == "daily_bars"
+
+
+def test_data_raw_snapshot_persists_raw_fetch_audit() -> None:
+    session_local = build_session()
+    checked_at = datetime(2026, 5, 30, 9, 0, tzinfo=UTC)
+
+    with session_local() as db:
+        job = DataJob(
+            job_code="raw_cn_stock_news_20260530",
+            provider_code="akshare",
+            dataset="cn_stock_news",
+            market="CN",
+            symbols=["600000.SH"],
+            job_type="raw_fetch",
+            status="completed",
+            started_at=checked_at,
+            finished_at=checked_at,
+            records_fetched=1,
+            records_inserted=0,
+            records_updated=0,
+            records_failed=0,
+            params={"symbol": "600000"},
+            lineage={"source": "akshare.stock_news_em"},
+        )
+        snapshot = DataRawSnapshot(
+            job=job,
+            provider_code="akshare",
+            api_name="stock_news_em",
+            dataset="cn_stock_news",
+            params={"symbol": "600000"},
+            fields=["标题", "发布时间"],
+            row_count=1,
+            payload_hash="sha256:raw-payload",
+            payload={"rows": [{"标题": "浦发银行新闻", "发布时间": "2026-05-30 09:00:00"}]},
+        )
+        db.add(snapshot)
+        db.commit()
+
+        stored_snapshot = db.scalar(
+            select(DataRawSnapshot).where(DataRawSnapshot.api_name == "stock_news_em")
+        )
+
+    assert stored_snapshot is not None
+    assert stored_snapshot.job_id == job.id
+    assert stored_snapshot.provider_code == "akshare"
+    assert stored_snapshot.dataset == "cn_stock_news"
+    assert stored_snapshot.params["symbol"] == "600000"
+    assert stored_snapshot.fields == ["标题", "发布时间"]
+    assert stored_snapshot.row_count == 1
+    assert stored_snapshot.payload_hash == "sha256:raw-payload"
+    assert stored_snapshot.payload["rows"][0]["标题"] == "浦发银行新闻"

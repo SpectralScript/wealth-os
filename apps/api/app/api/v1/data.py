@@ -11,6 +11,11 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.api.v1.auth import get_current_user
 from app.core.config import get_settings
 from app.core.time import now_china
+from app.datahub.catalog.stock_research import (
+    STOCK_RESEARCH_DATA_ITEM_SPECS,
+    STOCK_RESEARCH_PROVIDER_API_SPECS,
+    DataItemSpec,
+)
 from app.datahub.jobs.ashare_datasets import (
     AshareDatasetFetcher,
     AshareDatasetJobRequest,
@@ -99,103 +104,42 @@ BOOTSTRAP_STEPS = [
     ("cn_a_finance_basic", "A 股基础财务", "cn_a_finance_basic"),
 ]
 
+STOCK_RESEARCH_API_BY_CODE = {
+    api.code: api for api in STOCK_RESEARCH_PROVIDER_API_SPECS
+}
+
+
+def dataset_catalog_item(item: DataItemSpec) -> DataDatasetCatalogItemRead:
+    return DataDatasetCatalogItemRead(
+        code=item.code,
+        name=item.name,
+        market=dataset_market(item),
+        category=item.group,
+        description=item.description,
+        recommended_providers=recommended_providers_for_item(item),
+    )
+
+
+def dataset_market(item: DataItemSpec) -> str | None:
+    if item.code.startswith("cn_a_"):
+        return "CN_A"
+    if item.code.startswith("cn_"):
+        return "CN"
+    return None
+
+
+def recommended_providers_for_item(item: DataItemSpec) -> list[str]:
+    providers: list[str] = []
+    for api_code in item.provider_api_codes:
+        api = STOCK_RESEARCH_API_BY_CODE.get(api_code)
+        if api is not None and api.provider_code not in providers:
+            providers.append(api.provider_code)
+    return providers
+
+
 DATASET_CATALOG = [
-    DataDatasetCatalogItemRead(
-        code="cn_a_instruments",
-        name="A 股证券信息",
-        market="CN_A",
-        category="基础资料",
-        description="A 股股票、上市状态、交易所和交易单位等主数据。",
-        recommended_providers=["tushare", "akshare"],
-    ),
-    DataDatasetCatalogItemRead(
-        code="cn_a_trade_calendar",
-        name="A 股交易日历",
-        market="CN_A",
-        category="基础资料",
-        description="沪深北交易日、休市日和前后交易日信息。",
-        recommended_providers=["tushare", "akshare"],
-    ),
-    DataDatasetCatalogItemRead(
-        code="cn_a_daily_bars",
-        name="A 股日 K 数据",
-        market="CN_A",
-        category="行情",
-        description="A 股前复权/不复权日线行情，用于中低频策略和复盘。",
-        recommended_providers=["tushare", "akshare"],
-    ),
-    DataDatasetCatalogItemRead(
-        code="cn_a_adj_factors",
-        name="A 股复权因子",
-        market="CN_A",
-        category="行情",
-        description="A 股复权因子和价格校正数据。",
-        recommended_providers=["tushare", "akshare"],
-    ),
-    DataDatasetCatalogItemRead(
-        code="cn_a_finance_basic",
-        name="A 股基础财务",
-        market="CN_A",
-        category="财务",
-        description="每股收益、净资产收益率、利润率和资产负债率等基础财务指标。",
-        recommended_providers=["tushare", "akshare"],
-    ),
-    DataDatasetCatalogItemRead(
-        code="cn_fund_nav",
-        name="国内基金净值",
-        market="CN",
-        category="基金",
-        description="公募基金净值、份额和基础信息。",
-        recommended_providers=[],
-    ),
-    DataDatasetCatalogItemRead(
-        code="cn_bond_rates",
-        name="国内利率与债券",
-        market="CN",
-        category="利率",
-        description="国债收益率、Shibor、LPR 和债券行情。",
-        recommended_providers=[],
-    ),
-    DataDatasetCatalogItemRead(
-        code="hk_daily_bars",
-        name="港股日 K 数据",
-        market="HK",
-        category="行情",
-        description="港股股票和指数日线行情。",
-        recommended_providers=[],
-    ),
-    DataDatasetCatalogItemRead(
-        code="us_daily_bars",
-        name="美股日 K 数据",
-        market="US",
-        category="行情",
-        description="美股股票、ETF 和指数日线行情。",
-        recommended_providers=[],
-    ),
-    DataDatasetCatalogItemRead(
-        code="global_fx_rates",
-        name="外汇行情",
-        market=None,
-        category="外汇",
-        description="主要汇率和跨市场折算数据。",
-        recommended_providers=[],
-    ),
-    DataDatasetCatalogItemRead(
-        code="global_macro",
-        name="国际宏观",
-        market=None,
-        category="宏观",
-        description="海外利率、通胀、就业和经济指标。",
-        recommended_providers=[],
-    ),
-    DataDatasetCatalogItemRead(
-        code="announcements",
-        name="公告与披露",
-        market=None,
-        category="资讯",
-        description="上市公司公告、定期报告和监管披露。",
-        recommended_providers=[],
-    ),
+    dataset_catalog_item(item)
+    for item in STOCK_RESEARCH_DATA_ITEM_SPECS
 ]
 
 
@@ -1854,6 +1798,44 @@ def provider_capability(
 
 AVAILABLE_CAPABILITY_NOTE = "已接入标准化同步任务，可立即执行或排队运行。"
 PLANNED_CAPABILITY_NOTE = "已纳入数据源能力规划，等待适配器和标准化同步任务接入。"
+AVAILABLE_STOCK_RESEARCH_DATASETS = {
+    "cn_a_instruments",
+    "cn_a_trade_calendar",
+    "cn_a_daily_bars",
+    "cn_a_adj_factors",
+    "cn_a_finance_basic",
+}
+
+
+def stock_research_planned_capabilities(
+    provider_code: str,
+    role: str,
+) -> list[DataProviderCapabilityRead]:
+    capabilities: list[DataProviderCapabilityRead] = []
+    for item in STOCK_RESEARCH_DATA_ITEM_SPECS:
+        if item.code in AVAILABLE_STOCK_RESEARCH_DATASETS:
+            continue
+        provider_apis = [
+            STOCK_RESEARCH_API_BY_CODE[api_code].api_name
+            for api_code in item.provider_api_codes
+            if (
+                api_code in STOCK_RESEARCH_API_BY_CODE
+                and STOCK_RESEARCH_API_BY_CODE[api_code].provider_code == provider_code
+            )
+        ]
+        if not provider_apis:
+            continue
+        capabilities.append(
+            provider_capability(
+                item.code,
+                status="planned",
+                role=role,
+                provider_api="/".join(provider_apis),
+                execution_mode="queued",
+                notes=PLANNED_CAPABILITY_NOTE,
+            )
+        )
+    return capabilities
 
 TUSHARE_CAPABILITIES = [
     provider_capability(
@@ -1896,30 +1878,7 @@ TUSHARE_CAPABILITIES = [
         execution_mode="execute_now",
         notes=AVAILABLE_CAPABILITY_NOTE,
     ),
-    provider_capability(
-        "cn_fund_nav",
-        status="planned",
-        role="primary",
-        provider_api="fund_nav",
-        execution_mode="queued",
-        notes=PLANNED_CAPABILITY_NOTE,
-    ),
-    provider_capability(
-        "cn_bond_rates",
-        status="planned",
-        role="primary",
-        provider_api="shibor/lpr/yc_cb",
-        execution_mode="queued",
-        notes=PLANNED_CAPABILITY_NOTE,
-    ),
-    provider_capability(
-        "global_macro",
-        status="planned",
-        role="primary",
-        provider_api="macro_china/global",
-        execution_mode="queued",
-        notes=PLANNED_CAPABILITY_NOTE,
-    ),
+    *stock_research_planned_capabilities("tushare", "primary"),
 ]
 
 AKSHARE_CAPABILITIES = [
@@ -1963,30 +1922,7 @@ AKSHARE_CAPABILITIES = [
         execution_mode="execute_now",
         notes=AVAILABLE_CAPABILITY_NOTE,
     ),
-    provider_capability(
-        "cn_fund_nav",
-        status="planned",
-        role="fallback",
-        provider_api="fund_open_fund_info_em",
-        execution_mode="queued",
-        notes=PLANNED_CAPABILITY_NOTE,
-    ),
-    provider_capability(
-        "hk_daily_bars",
-        status="planned",
-        role="fallback",
-        provider_api="stock_hk_hist",
-        execution_mode="queued",
-        notes=PLANNED_CAPABILITY_NOTE,
-    ),
-    provider_capability(
-        "us_daily_bars",
-        status="planned",
-        role="fallback",
-        provider_api="stock_us_hist",
-        execution_mode="queued",
-        notes=PLANNED_CAPABILITY_NOTE,
-    ),
+    *stock_research_planned_capabilities("akshare", "fallback"),
 ]
 
 
@@ -2008,7 +1944,7 @@ PROVIDER_CATALOG = [
         homepage="https://tushare.pro",
         auth_type="token",
         description=(
-            "国内量化常用数据平台，通过 tushare Python SDK 接入 A 股、基金、债券和宏观数据。"
+            "国内量化常用数据平台，通过 tushare Python SDK 接入股票投研相关数据。"
         ),
         supported_datasets=available_capability_datasets(TUSHARE_CAPABILITIES),
         capabilities=TUSHARE_CAPABILITIES,

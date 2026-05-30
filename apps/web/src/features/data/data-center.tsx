@@ -43,6 +43,7 @@ import {
   datasetRequiresDateRange,
   inputToConfigValue,
   isExecuteNowSupported,
+  isRawOnlyDataset,
   jobStatusText,
   parseSymbolList,
   syncExecutionModeForProvider,
@@ -120,6 +121,7 @@ function toSentence(value: string) {
 }
 
 function buildManualSyncPayload(form: ManualSyncForm): DataJobRunRequest {
+  const rawOnly = isRawOnlyDataset(form.dataset);
   const params: Record<string, unknown> = {};
   if (datasetRequiresDateRange(form.dataset) && form.start) {
     params.start = form.start;
@@ -129,13 +131,13 @@ function buildManualSyncPayload(form: ManualSyncForm): DataJobRunRequest {
   }
 
   return {
-    job_code: `manual_${form.dataset}_sync`,
+    job_code: rawOnly ? `manual_${form.dataset}_raw_fetch` : `manual_${form.dataset}_sync`,
     provider_code: form.providerCode,
     dataset: form.dataset,
     market: form.market.trim() || "CN_A",
     symbols: parseSymbolList(form.symbols),
-    job_type: "manual_sync",
-    execute_now: form.executionMode === "execute_now",
+    job_type: rawOnly ? "raw_fetch" : "manual_sync",
+    execute_now: rawOnly ? false : form.executionMode === "execute_now",
     params,
   };
 }
@@ -490,7 +492,9 @@ export function DataCenter({
       setQualityIssues(nextQualityIssues);
       setManualSyncForms((current) => buildManualSyncForms(nextOverview, providerCatalog, current));
       notify({
-        message: !payload.execute_now
+        message: payload.job_type === "raw_fetch"
+          ? "原始抓取任务已排队：等待 worker 执行。"
+          : !payload.execute_now
           ? "同步任务已排队：等待 worker 执行。"
           : formatDataJobRunNotification(
               job,

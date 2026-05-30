@@ -862,6 +862,163 @@ const dataOverview = {
   ],
 };
 
+const macroDataset = {
+  code: "cn_macro_indicators",
+  name: "中国宏观指标",
+  market: "CN",
+  category: "宏观经济",
+  status: "ready",
+  status_reason: "原始抓取链路已就绪。",
+  primary_provider_code: "akshare",
+  primary_provider_name: "AKShare",
+  fallback_provider_codes: ["tushare"],
+  fallback_provider_names: ["TuShare Pro"],
+  latest_job: null,
+  latest_success_at: null,
+  latest_data_at: null,
+  open_quality_issue_count: 0,
+  worst_quality_severity: null,
+  quality_issue_types: [],
+};
+
+const macroDimensionCategory = {
+  code: "macro_economy",
+  name: "宏观经济",
+  description: "影响股票估值、流动性和风险偏好的宏观经济数据。",
+  items: [
+    {
+      code: "macro_indicators",
+      name: "中国宏观指标",
+      description: "PMI、CPI、PPI、货币供应量、社融、LPR 和 GDP。",
+      importance: "重要",
+      cadence: "月频/季频",
+      status: "ready",
+      status_reason: "原始抓取链路已就绪。",
+      dataset_codes: ["cn_macro_indicators"],
+      dataset_names: ["中国宏观指标"],
+      primary_provider_code: "akshare",
+      primary_provider_name: "AKShare",
+      fallback_provider_codes: ["tushare"],
+      fallback_provider_names: ["TuShare Pro"],
+      latest_job: null,
+      open_quality_issue_count: 0,
+      quality_summary: {
+        open_issue_count: 0,
+        worst_severity: null,
+        issue_types: [],
+        affected_datasets: [],
+        affected_symbols: [],
+        latest_issue_at: null,
+        suggested_action: "none",
+        blocking: false,
+      },
+      latest_updated_at: null,
+      update_trigger: "原始抓取",
+      update_frequency: "月频/季频",
+      schema_version: "v1",
+      primary_key: ["indicator_code", "period"],
+      time_field: "period",
+      schema_fields: [
+        {
+          key: "indicator_code",
+          label: "指标代码",
+          data_type: "string",
+          nullable: false,
+          description: null,
+        },
+        {
+          key: "period",
+          label: "统计期",
+          data_type: "string",
+          nullable: false,
+          description: null,
+        },
+      ],
+      provider_mappings: [
+        {
+          provider_code: "akshare",
+          provider_name: "AKShare",
+          provider_api: "macro_china_pmi",
+          status: "raw_only",
+          field_map: {
+            月份: "period",
+            value_payload: "value_payload",
+          },
+          notes: "先保存原始快照，再由适配器转换为系统数据项。",
+        },
+      ],
+      sources: [
+        {
+          code: "akshare",
+          name: "AKShare",
+          role: "primary",
+          configured: true,
+          health_status: "OK",
+        },
+        {
+          code: "tushare",
+          name: "TuShare Pro",
+          role: "fallback",
+          configured: true,
+          health_status: "OK",
+        },
+      ],
+      recommended_action: "none",
+      recommended_action_label: "保持观察",
+      recommended_action_reason: "当前数据项可用。",
+      can_sync: true,
+      sync_disabled_reason: null,
+      source_health_summary: "主源 AKShare 可用，备用源 TuShare Pro 可用。",
+    },
+  ],
+};
+
+const stockResearchOverview = {
+  ...dataOverview,
+  summary: {
+    ...dataOverview.summary,
+    data_dimension_count: dataOverview.summary.data_dimension_count + 1,
+    dataset_count: dataOverview.summary.dataset_count + 1,
+  },
+  datasets: [...dataOverview.datasets, macroDataset],
+  dimensions: [...dataOverview.dimensions, macroDimensionCategory],
+};
+
+const stockResearchProviderCatalog = {
+  ...providerCatalog,
+  providers: providerCatalog.providers.map((provider) =>
+    provider.code === "akshare"
+      ? {
+          ...provider,
+          capabilities: [
+            ...provider.capabilities,
+            {
+              dataset: "cn_macro_indicators",
+              market: "CN",
+              category: "宏观经济",
+              status: "available",
+              role: "primary",
+              provider_api: "macro_china_pmi",
+              execution_mode: "queued",
+              notes: "已接入原始抓取和标准化 adapter，等待后台任务落库。",
+            },
+          ],
+        }
+      : provider,
+  ),
+  datasets: [
+    ...providerCatalog.datasets,
+    {
+      code: "cn_macro_indicators",
+      name: "中国宏观指标",
+      market: "CN",
+      category: "宏观经济",
+      description: "股票投研相关宏观数据。",
+      recommended_providers: ["akshare", "tushare"],
+    },
+  ],
+};
+
 describe("数据", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -1018,6 +1175,43 @@ describe("数据", () => {
     expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "同步任务编排" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "同步数据" })).toBeNull();
+  });
+
+  it("股票投研数据项展示新分组并为 raw-only 数据显示原始抓取入口", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValue(stockResearchOverview);
+    apiMocks.fetchDataProviderCatalog.mockResolvedValue(stockResearchProviderCatalog);
+    apiMocks.fetchDataProviders.mockResolvedValue([healthyProvider, healthyAkshareProvider]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "PMI" },
+    });
+
+    expect(screen.getByText("当前显示 1 / 6 个数据项")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "中国宏观指标" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("宏观经济").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("原始抓取").length).toBeGreaterThan(0);
+    expect(screen.getByText("原始抓取：保存上游返回和 lineage，等待 adapter/worker 标准化。")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "中国宏观指标创建原始抓取任务" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "中国宏观指标创建原始抓取任务" }));
+
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenCalledWith(
+        "access-token",
+        expect.objectContaining({
+          dataset: "cn_macro_indicators",
+          execute_now: false,
+          job_type: "raw_fetch",
+          provider_code: "akshare",
+        }),
+      );
+    });
   });
 
   it("数据项管理支持通过初始数据项代码直接定位详情", async () => {

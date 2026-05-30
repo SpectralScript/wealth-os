@@ -52,15 +52,43 @@ export const datasetOptions = [
   { value: "cn_a_trade_calendar", label: "A 股交易日历" },
   { value: "cn_a_daily_bars", label: "A 股日 K 数据" },
   { value: "cn_a_adj_factors", label: "A 股复权因子" },
+  { value: "cn_a_daily_indicators", label: "A 股每日指标" },
   { value: "cn_a_finance_basic", label: "A 股基础财务" },
-  { value: "cn_fund_nav", label: "国内基金净值" },
-  { value: "cn_bond_rates", label: "国内利率与债券" },
-  { value: "hk_daily_bars", label: "港股日 K 数据" },
-  { value: "us_daily_bars", label: "美股日 K 数据" },
-  { value: "global_fx_rates", label: "外汇行情" },
-  { value: "global_macro", label: "国际宏观" },
-  { value: "announcements", label: "公告与披露" },
+  { value: "cn_a_financial_statements", label: "A 股财务三表" },
+  { value: "cn_index_daily_bars", label: "指数行情" },
+  { value: "cn_index_weights", label: "指数成分权重" },
+  { value: "cn_macro_indicators", label: "中国宏观指标" },
+  { value: "cn_stock_news", label: "个股新闻" },
+  { value: "cn_stock_announcements", label: "上市公司公告" },
+  { value: "cn_market_sentiment", label: "市场情绪" },
+  { value: "cn_a_money_flow", label: "A 股资金流" },
+  { value: "cn_a_dragon_tiger", label: "龙虎榜" },
+  { value: "cn_a_block_trades", label: "大宗交易" },
 ] as const;
+
+const rawOnlyDatasets = new Set([
+  "cn_a_daily_indicators",
+  "cn_a_financial_statements",
+  "cn_index_daily_bars",
+  "cn_index_weights",
+  "cn_macro_indicators",
+  "cn_stock_news",
+  "cn_stock_announcements",
+  "cn_market_sentiment",
+  "cn_a_money_flow",
+  "cn_a_dragon_tiger",
+  "cn_a_block_trades",
+]);
+
+const legacyDatasetLabels: Record<string, string> = {
+  announcements: "公告与披露",
+  cn_bond_rates: "国内利率与债券",
+  cn_fund_nav: "国内基金净值",
+  global_fx_rates: "外汇行情",
+  global_macro: "国际宏观",
+  hk_daily_bars: "港股日 K 数据",
+  us_daily_bars: "美股日 K 数据",
+};
 
 export function toneForHealth(status: string | null | undefined): StatusTone {
   const normalized = status?.toUpperCase();
@@ -105,7 +133,7 @@ export function formatDateTime(value: string | null) {
 }
 
 export function datasetLabel(dataset: string) {
-  return datasetOptions.find((option) => option.value === dataset)?.label ?? dataset;
+  return datasetOptions.find((option) => option.value === dataset)?.label ?? legacyDatasetLabels[dataset] ?? dataset;
 }
 
 export function isExecuteNowSupported(dataset: string, providerCode: string) {
@@ -119,6 +147,10 @@ export function isExecuteNowSupported(dataset: string, providerCode: string) {
       "cn_a_finance_basic",
     ].includes(dataset)
   );
+}
+
+export function isRawOnlyDataset(dataset: string) {
+  return rawOnlyDatasets.has(dataset);
 }
 
 export function recommendedProviderCodesForDataset(
@@ -152,6 +184,9 @@ export function defaultProviderCodeForDataset(
 }
 
 export function syncExecutionModeForProvider(dataset: string, providerCode: string): SyncExecutionMode {
+  if (isRawOnlyDataset(dataset)) {
+    return "queued";
+  }
   return isExecuteNowSupported(dataset, providerCode) ? "execute_now" : "queued";
 }
 

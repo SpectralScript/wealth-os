@@ -241,7 +241,7 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
     assert tushare_daily_bar == {
         "dataset": "cn_a_daily_bars",
         "market": "CN_A",
-        "category": "行情",
+        "category": "股票行情",
         "status": "available",
         "role": "primary",
         "provider_api": "daily",
@@ -253,21 +253,24 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
         for capability in tushare["capabilities"]
         if capability["status"] == "planned"
     }
-    assert {
-        "cn_fund_nav",
-        "cn_bond_rates",
-        "global_macro",
-    }.issubset(tushare_planned)
-    assert tushare_planned["cn_fund_nav"]["role"] == "primary"
-    assert tushare_planned["cn_bond_rates"]["category"] == "利率"
+    assert "cn_fund_nav" not in tushare_planned
+    assert "cn_bond_rates" not in tushare_planned
+    assert "cn_macro_indicators" in tushare_planned or "cn_macro_indicators" in {
+        capability["dataset"] for capability in akshare["capabilities"]
+    }
+    dataset_codes = {dataset["code"] for dataset in payload["datasets"]}
+    assert "cn_fund_nav" not in dataset_codes
+    assert "cn_bond_rates" not in dataset_codes
+    assert "global_fx_rates" not in dataset_codes
+    assert "crypto_daily_bars" not in dataset_codes
     daily_bars = next(
         dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
     )
     assert "A 股日 K 数据" == daily_bars["name"]
-    us_daily_bars = next(
-        dataset for dataset in payload["datasets"] if dataset["code"] == "us_daily_bars"
+    stock_news = next(
+        dataset for dataset in payload["datasets"] if dataset["code"] == "cn_stock_news"
     )
-    assert us_daily_bars["recommended_providers"] == []
+    assert stock_news["category"] == "新闻公告"
     akshare_daily_bar = next(
         capability
         for capability in akshare["capabilities"]
