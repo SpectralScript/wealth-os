@@ -15,14 +15,13 @@ import { EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type {
-  DataProviderCapabilityRead,
   DataProviderCatalogItemRead,
+  DataProviderRawApiRead,
   DataProviderWithHealthRead,
 } from "@/types/datahub";
 
 import {
   configurableProviderFields,
-  datasetLabel,
   formatDateTime,
   valueToInput,
   type ProviderConfigForm,
@@ -61,7 +60,7 @@ export function DataSourceWorkbench({
   providerRecord,
 }: DataSourceWorkbenchProps) {
   const configFields = configurableProviderFields(provider);
-  const rawApis = availableRawApis(provider.capabilities);
+  const rawApis = availableRawApis(provider.raw_apis ?? []);
 
   return (
     <section
@@ -253,11 +252,15 @@ function HealthEvidenceItem({ label, value }: { label: string; value: string }) 
 
 type ProviderRawApi = {
   apiName: string;
+  name: string;
   categories: string[];
-  datasets: string[];
   executionModes: string[];
+  fields: string[];
   markets: string[];
+  params: string[];
+  permissionLevels: string[];
   statuses: string[];
+  updateFrequency: string;
   notes: string[];
 };
 
@@ -277,7 +280,7 @@ function ProviderRawApiSection({
         <div className="min-w-0">
           <DataSourceSectionTitle icon={Braces} title="可用原始数据接口" />
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            仅展示当前已接入或可原始抓取的上游接口；展开接口查看覆盖范围、市场和执行方式。
+            仅展示当前已接入或可原始抓取的上游接口；展开接口查看类别、权限、频率和原始参数。
           </p>
         </div>
         <Badge className="self-start" variant="secondary">
@@ -285,23 +288,23 @@ function ProviderRawApiSection({
         </Badge>
       </div>
       {rawApis.length > 0 ? (
-        <ul className="max-h-[520px] divide-y divide-border overflow-y-auto rounded-md border border-border bg-background">
+        <ul className="max-h-[520px] divide-y divide-border overflow-x-hidden overflow-y-auto rounded-md border border-border bg-background">
           {rawApis.map((rawApi) => (
-            <li key={rawApi.apiName}>
-              <details className="group">
-                <summary className="grid cursor-pointer list-none gap-3 px-3 py-3 transition-colors hover:bg-muted/40 lg:grid-cols-[minmax(320px,1.2fr)_minmax(220px,0.8fr)_auto_auto] lg:items-center">
+            <li className="min-w-0" key={rawApi.apiName}>
+              <details className="group min-w-0">
+                <summary className="grid min-w-0 cursor-pointer list-none gap-3 overflow-hidden px-3 py-3 transition-colors hover:bg-muted/40 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,auto)_auto] lg:items-center">
                   <div className="min-w-0">
                     <span className="block break-words font-mono text-sm font-semibold leading-6 text-foreground">
                       {rawApi.apiName}
                     </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {rawApi.categories.join("、")}
+                    <span className="mt-0.5 block break-words text-xs text-muted-foreground">
+                      {rawApi.name}
                     </span>
                   </div>
-                  <div className="min-w-0 text-sm leading-6 text-muted-foreground">
-                    {rawApi.datasets.map(datasetLabel).join("、")}
+                  <div className="min-w-0 break-words text-sm leading-6 text-muted-foreground">
+                    {rawApi.categories.join("、")} · {rawApi.updateFrequency}
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex min-w-0 flex-wrap gap-2">
                     {rawApi.statuses.map((status) => (
                       <Badge key={status} variant="secondary">
                         {rawApiStatusText(status)}
@@ -315,16 +318,20 @@ function ProviderRawApiSection({
                 </summary>
                 <div className="border-t border-border bg-muted/10 px-3 py-3">
                   <dl className="grid gap-3 text-sm md:grid-cols-4">
-                    <RawApiDetailItem label="覆盖数据项" value={rawApi.datasets.map(datasetLabel).join("、")} />
+                    <RawApiDetailItem label="接入状态" value={rawApi.statuses.map(rawApiStatusText).join("、")} />
                     <RawApiDetailItem
                       label="市场"
                       value={rawApi.markets.length > 0 ? rawApi.markets.join("、") : "通用市场"}
                     />
                     <RawApiDetailItem label="类别" value={rawApi.categories.join("、")} />
+                    <RawApiDetailItem label="权限" value={rawApi.permissionLevels.join("、")} />
                     <RawApiDetailItem
                       label="执行方式"
                       value={rawApi.executionModes.map(rawApiExecutionModeText).join("、")}
                     />
+                    <RawApiDetailItem label="更新频率" value={rawApi.updateFrequency} />
+                    <RawApiDetailItem label="输入参数" value={rawApi.params.length > 0 ? rawApi.params.join("、") : "无"} />
+                    <RawApiDetailItem label="输出字段" value={rawApi.fields.length > 0 ? rawApi.fields.join("、") : "按上游返回"} />
                   </dl>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {rawApi.statuses.map((status) => (
@@ -366,34 +373,44 @@ function RawApiDetailItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-function availableRawApis(capabilities: DataProviderCapabilityRead[]): ProviderRawApi[] {
+function availableRawApis(rawApis: DataProviderRawApiRead[]): ProviderRawApi[] {
   const apiMap = new Map<string, ProviderRawApi>();
-  for (const capability of capabilities) {
-    if (!capability.provider_api || !isRawApiCurrentlyUsable(capability.status)) {
+  for (const rawApi of rawApis) {
+    if (!rawApi.provider_api || !isRawApiCurrentlyUsable(rawApi.status)) {
       continue;
     }
     const api =
-      apiMap.get(capability.provider_api) ??
+      apiMap.get(rawApi.provider_api) ??
       {
-        apiName: capability.provider_api,
+        apiName: rawApi.provider_api,
+        name: rawApi.name,
         categories: [],
-        datasets: [],
         executionModes: [],
+        fields: [],
         markets: [],
+        params: [],
+        permissionLevels: [],
         statuses: [],
+        updateFrequency: rawApi.update_frequency,
         notes: [],
       };
-    addUnique(api.categories, capability.category);
-    addUnique(api.datasets, capability.dataset);
-    addUnique(api.executionModes, capability.execution_mode);
-    if (capability.market) {
-      addUnique(api.markets, capability.market);
+    addUnique(api.categories, rawApi.category);
+    addUnique(api.executionModes, rawApi.execution_mode);
+    for (const field of rawApi.fields) {
+      addUnique(api.fields, field);
     }
-    addUnique(api.statuses, capability.status);
-    if (capability.notes) {
-      addUnique(api.notes, capability.notes);
+    if (rawApi.market) {
+      addUnique(api.markets, rawApi.market);
     }
-    apiMap.set(capability.provider_api, api);
+    for (const param of rawApi.params) {
+      addUnique(api.params, param);
+    }
+    addUnique(api.permissionLevels, rawApiPermissionText(rawApi.permission_level));
+    addUnique(api.statuses, rawApi.status);
+    if (rawApi.notes) {
+      addUnique(api.notes, rawApi.notes);
+    }
+    apiMap.set(rawApi.provider_api, api);
   }
   return [...apiMap.values()].sort((left, right) => left.apiName.localeCompare(right.apiName));
 }
@@ -420,9 +437,20 @@ function rawApiExecutionModeText(mode: string) {
   const labels: Record<string, string> = {
     execute_now: "立即执行",
     queued: "排队执行",
+    raw_fetch: "原始抓取",
     manual: "手动接入",
   };
   return labels[mode] ?? mode;
+}
+
+function rawApiPermissionText(permissionLevel: string) {
+  const labels: Record<string, string> = {
+    public: "公开",
+    points: "积分/Token",
+    separate_permission: "独立权限",
+    unknown: "未知",
+  };
+  return labels[permissionLevel] ?? permissionLevel;
 }
 
 function providerSecretDescription(

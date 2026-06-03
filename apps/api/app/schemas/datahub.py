@@ -54,6 +54,20 @@ class DataProviderCapabilityRead(BaseModel):
     notes: str | None = None
 
 
+class DataProviderRawApiRead(BaseModel):
+    provider_api: str
+    name: str
+    category: str
+    market: str | None = None
+    status: str
+    execution_mode: str
+    permission_level: str
+    update_frequency: str
+    fields: list[str] = Field(default_factory=list)
+    params: list[str] = Field(default_factory=list)
+    notes: str | None = None
+
+
 class DataProviderCatalogItemRead(BaseModel):
     code: str
     name: str
@@ -63,6 +77,7 @@ class DataProviderCatalogItemRead(BaseModel):
     description: str
     supported_datasets: list[str]
     capabilities: list[DataProviderCapabilityRead] = Field(default_factory=list)
+    raw_apis: list[DataProviderRawApiRead] = Field(default_factory=list)
     config_schema: list[DataProviderCatalogFieldRead]
     notes: str | None = None
 

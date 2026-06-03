@@ -45,6 +45,20 @@ export type DataProviderCapabilityRead = {
   notes: string | null;
 };
 
+export type DataProviderRawApiRead = {
+  provider_api: string;
+  name: string;
+  category: string;
+  market: string | null;
+  status: string;
+  execution_mode: string;
+  permission_level: string;
+  update_frequency: string;
+  fields: string[];
+  params: string[];
+  notes: string | null;
+};
+
 export type DataProviderCatalogItemRead = {
   code: string;
   name: string;
@@ -54,6 +68,7 @@ export type DataProviderCatalogItemRead = {
   description: string;
   supported_datasets: string[];
   capabilities: DataProviderCapabilityRead[];
+  raw_apis: DataProviderRawApiRead[];
   config_schema: DataProviderCatalogFieldRead[];
   notes: string | null;
 };

@@ -77,6 +77,7 @@ from app.schemas.datahub import (
     DataProviderCatalogRead,
     DataProviderConfigUpdate,
     DataProviderHealthRead,
+    DataProviderRawApiRead,
     DataProviderWithHealthRead,
     DataQualityIssueRead,
     DataSourceSelectionBulkRead,
@@ -112,6 +113,21 @@ STOCK_RESEARCH_API_BY_CODE = {
     api.code: api for api in STOCK_RESEARCH_PROVIDER_API_SPECS
 }
 
+STOCK_INVESTMENT_RAW_API_GROUPS = {
+    "股票基础",
+    "股票行情",
+    "公司与财务",
+    "资金与交易结构",
+    "股东与治理",
+    "新闻公告",
+    "指数与行业",
+    "市场情绪",
+    "宏观经济",
+    "外汇",
+    "债券利率",
+    "债券行情",
+}
+
 
 def dataset_catalog_item(item: DataItemSpec) -> DataDatasetCatalogItemRead:
     return DataDatasetCatalogItemRead(
@@ -139,6 +155,41 @@ def recommended_providers_for_item(item: DataItemSpec) -> list[str]:
         if api is not None and api.provider_code not in providers:
             providers.append(api.provider_code)
     return providers
+
+
+def stock_investment_raw_apis_for_provider(provider_code: str) -> list[DataProviderRawApiRead]:
+    raw_apis: list[DataProviderRawApiRead] = []
+    for api in STOCK_RESEARCH_PROVIDER_API_SPECS:
+        if api.provider_code != provider_code or api.group not in STOCK_INVESTMENT_RAW_API_GROUPS:
+            continue
+        raw_apis.append(
+            DataProviderRawApiRead(
+                provider_api=api.api_name,
+                name=api.name,
+                category=api.group,
+                market=raw_api_market(api.group),
+                status="available",
+                execution_mode="raw_fetch",
+                permission_level=api.permission_level,
+                update_frequency=api.update_frequency,
+                fields=list(api.fields),
+                params=list(api.params),
+                notes=api.notes,
+            )
+        )
+    return sorted(raw_apis, key=lambda raw_api: (raw_api.category, raw_api.provider_api))
+
+
+def raw_api_market(group: str) -> str | None:
+    if group in {"股票基础", "股票行情", "公司与财务", "资金与交易结构", "股东与治理", "市场情绪"}:
+        return "CN_A"
+    if group in {"指数与行业", "新闻公告", "宏观经济"}:
+        return "CN"
+    if group == "外汇":
+        return "FX"
+    if group in {"债券利率", "债券行情"}:
+        return "CN_BOND"
+    return None
 
 
 DATASET_CATALOG = [
@@ -2069,6 +2120,7 @@ PROVIDER_CATALOG = [
         ),
         supported_datasets=available_capability_datasets(TUSHARE_CAPABILITIES),
         capabilities=TUSHARE_CAPABILITIES,
+        raw_apis=stock_investment_raw_apis_for_provider("tushare"),
         config_schema=[
             config_field(
                 "api_token",
@@ -2090,6 +2142,7 @@ PROVIDER_CATALOG = [
         description="开源财经数据接口库，整合公开数据源，适合作为国内数据补充与交叉校验来源。",
         supported_datasets=available_capability_datasets(AKSHARE_CAPABILITIES),
         capabilities=AKSHARE_CAPABILITIES,
+        raw_apis=stock_investment_raw_apis_for_provider("akshare"),
         config_schema=[],
         notes="公开源接口可能随上游网页变化，建议作为补充或备用源。",
     ),

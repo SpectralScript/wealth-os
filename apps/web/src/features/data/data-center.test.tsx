@@ -55,6 +55,16 @@ function openSelect(name: string) {
 
 async function pickDate(name: string, date: string) {
   fireEvent.click(screen.getByRole("button", { name }));
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const target = screen.queryByRole("button", { name: date });
+    if (target) {
+      fireEvent.click(target);
+      return;
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Go to the Previous Month" }));
+  }
+
   fireEvent.click(await screen.findByRole("button", { name: date }));
 }
 
@@ -315,6 +325,34 @@ const providerCatalog = {
           notes: "已纳入数据源能力规划，等待适配器和标准化同步任务接入。",
         },
       ],
+      raw_apis: [
+        {
+          provider_api: "daily",
+          name: "A 股日线行情",
+          category: "股票行情",
+          market: "CN_A",
+          status: "available",
+          execution_mode: "raw_fetch",
+          permission_level: "points",
+          update_frequency: "日频",
+          fields: ["ts_code", "trade_date", "open", "high", "low", "close", "vol", "amount"],
+          params: ["ts_code", "start_date", "end_date", "trade_date"],
+          notes: null,
+        },
+        {
+          provider_api: "stock_basic",
+          name: "A 股证券主数据",
+          category: "股票基础",
+          market: "CN_A",
+          status: "available",
+          execution_mode: "raw_fetch",
+          permission_level: "points",
+          update_frequency: "低频",
+          fields: ["ts_code", "name", "list_status", "list_date"],
+          params: ["list_status"],
+          notes: null,
+        },
+      ],
       config_schema: [
         {
           key: "api_token",
@@ -402,6 +440,34 @@ const providerCatalog = {
           provider_api: "stock_us_hist",
           execution_mode: "queued",
           notes: "已纳入数据源能力规划，等待适配器和标准化同步任务接入。",
+        },
+      ],
+      raw_apis: [
+        {
+          provider_api: "stock_zh_a_hist",
+          name: "A 股历史行情",
+          category: "股票行情",
+          market: "CN_A",
+          status: "available",
+          execution_mode: "raw_fetch",
+          permission_level: "public",
+          update_frequency: "日频",
+          fields: [],
+          params: ["symbol", "period", "start_date", "end_date", "adjust"],
+          notes: null,
+        },
+        {
+          provider_api: "stock_info_a_code_name",
+          name: "A 股证券代码名称",
+          category: "股票基础",
+          market: "CN_A",
+          status: "available",
+          execution_mode: "raw_fetch",
+          permission_level: "public",
+          update_frequency: "低频",
+          fields: [],
+          params: [],
+          notes: null,
         },
       ],
       config_schema: [],
@@ -1564,6 +1630,7 @@ describe("数据", () => {
     expect(screen.queryByRole("heading", { name: "接入建议" })).toBeNull();
     expect(screen.getByRole("heading", { name: "连接配置" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "可用原始数据接口" })).toBeTruthy();
+    expect(screen.getByText("仅展示当前已接入或可原始抓取的上游接口；展开接口查看类别、权限、频率和原始参数。")).toBeTruthy();
     expect(screen.getByText("stock_zh_a_hist")).toBeTruthy();
     expect(screen.getByText("stock_info_a_code_name")).toBeTruthy();
     expect(screen.queryByText("stock_us_hist")).toBeNull();
@@ -1663,19 +1730,35 @@ describe("数据", () => {
 
     expect(connectionHeading.compareDocumentPosition(healthHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(healthHeading.compareDocumentPosition(rawApiHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("仅展示当前已接入或可原始抓取的上游接口；展开接口查看覆盖范围、市场和执行方式。")).toBeTruthy();
+    expect(screen.getByText("仅展示当前已接入或可原始抓取的上游接口；展开接口查看类别、权限、频率和原始参数。")).toBeTruthy();
     expect(screen.getByText("stock_zh_a_hist")).toBeTruthy();
     expect(screen.getByText("stock_info_a_code_name")).toBeTruthy();
     expect(screen.queryByText("stock_us_hist")).toBeNull();
     const rawApiSection = screen.getByRole("region", { name: "原始数据接口" });
     const rawApiListItems = within(rawApiSection).getAllByRole("listitem");
     expect(rawApiListItems).toHaveLength(2);
+    const rawApiList = rawApiListItems[0].closest("ul");
+    expect(rawApiList?.className).toContain("overflow-x-hidden");
     const stockHistDetails = within(rawApiSection).getByText("stock_zh_a_hist").closest("details");
+    const stockHistSummary = within(rawApiSection).getByText("stock_zh_a_hist").closest("summary");
+    expect(stockHistSummary?.className).toContain("min-w-0");
+    expect(stockHistSummary?.className).toContain("overflow-hidden");
+    expect(stockHistSummary?.className).not.toContain("minmax(320px");
     expect(stockHistDetails?.open).toBe(false);
-    fireEvent.click(within(rawApiSection).getByText("stock_zh_a_hist").closest("summary") as HTMLElement);
+    fireEvent.click(stockHistSummary as HTMLElement);
     expect(stockHistDetails?.open).toBe(true);
-    expect(within(stockHistDetails as HTMLElement).getByText("覆盖数据项")).toBeTruthy();
-    fireEvent.click(within(rawApiSection).getByText("stock_zh_a_hist").closest("summary") as HTMLElement);
+    expect(within(rawApiSection).queryByText("覆盖数据项")).toBeNull();
+    expect(within(rawApiSection).queryByText("A 股日 K 数据")).toBeNull();
+    expect(within(stockHistDetails as HTMLElement).getByText("接入状态")).toBeTruthy();
+    expect(within(stockHistDetails as HTMLElement).getByText("市场")).toBeTruthy();
+    expect(within(stockHistDetails as HTMLElement).getByText("类别")).toBeTruthy();
+    expect(within(stockHistDetails as HTMLElement).getByText("权限")).toBeTruthy();
+    expect(within(stockHistDetails as HTMLElement).getByText("执行方式")).toBeTruthy();
+    expect(within(stockHistDetails as HTMLElement).getByText("更新频率")).toBeTruthy();
+    expect(within(stockHistDetails as HTMLElement).getByText("输入参数")).toBeTruthy();
+    expect(within(stockHistDetails as HTMLElement).getByText("输出字段")).toBeTruthy();
+    expect(within(stockHistDetails as HTMLElement).getByText("symbol、period、start_date、end_date、adjust")).toBeTruthy();
+    fireEvent.click(stockHistSummary as HTMLElement);
     expect(stockHistDetails?.open).toBe(false);
     expect(screen.queryByText("注册状态")).toBeNull();
     expect(screen.getByText("健康状态")).toBeTruthy();

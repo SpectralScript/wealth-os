@@ -40,6 +40,138 @@ def test_stock_research_catalog_filters_stock_impact_domain() -> None:
     assert "cn_a_block_trades" in groups["资金与交易结构"]
 
 
+def test_stock_research_catalog_expands_stock_raw_provider_apis() -> None:
+    from app.datahub.catalog.stock_research import STOCK_RESEARCH_PROVIDER_API_SPECS
+
+    apis_by_code = {api.code: api for api in STOCK_RESEARCH_PROVIDER_API_SPECS}
+
+    expected_tushare_stock_apis = {
+        "tushare:stock_company",
+        "tushare:stk_managers",
+        "tushare:stk_premarket",
+        "tushare:suspend_d",
+        "tushare:weekly",
+        "tushare:monthly",
+        "tushare:stk_mins",
+        "tushare:stk_limit",
+        "tushare:limit_list_d",
+        "tushare:stk_auction_o",
+        "tushare:forecast",
+        "tushare:express",
+        "tushare:dividend",
+        "tushare:fina_mainbz",
+        "tushare:disclosure_date",
+        "tushare:fina_audit",
+        "tushare:margin",
+        "tushare:margin_detail",
+        "tushare:stk_holdernumber",
+        "tushare:top10_holders",
+        "tushare:top10_floatholders",
+        "tushare:pledge_stat",
+        "tushare:pledge_detail",
+        "tushare:repurchase",
+        "tushare:share_float",
+        "tushare:stk_holdertrade",
+    }
+    expected_akshare_stock_apis = {
+        "akshare:stock_sse_summary",
+        "akshare:stock_szse_summary",
+        "akshare:stock_individual_info_em",
+        "akshare:stock_zh_a_spot_em",
+        "akshare:stock_bid_ask_em",
+        "akshare:stock_zh_a_hist_min_em",
+        "akshare:stock_zh_a_tick_tx_js",
+        "akshare:stock_zh_a_st_em",
+        "akshare:stock_report_disclosure",
+        "akshare:stock_yjbb_em",
+        "akshare:stock_yjkb_em",
+        "akshare:stock_yjyg_em",
+        "akshare:stock_balance_sheet_by_report_em",
+        "akshare:stock_profit_sheet_by_report_em",
+        "akshare:stock_cash_flow_sheet_by_report_em",
+        "akshare:stock_zygc_em",
+        "akshare:stock_dividend_cninfo",
+        "akshare:stock_hsgt_hold_stock_em",
+        "akshare:stock_margin_sse",
+        "akshare:stock_margin_szse",
+        "akshare:stock_gpzy_profile_em",
+        "akshare:stock_shareholder_num_detail_em",
+        "akshare:stock_board_industry_name_em",
+        "akshare:stock_board_industry_cons_em",
+        "akshare:stock_board_concept_name_em",
+        "akshare:stock_board_concept_cons_em",
+        "akshare:stock_hot_rank_em",
+        "akshare:stock_zt_pool_em",
+    }
+
+    assert expected_tushare_stock_apis.issubset(apis_by_code)
+    assert expected_akshare_stock_apis.issubset(apis_by_code)
+    assert apis_by_code["tushare:stk_limit"].params == (
+        "ts_code",
+        "trade_date",
+        "start_date",
+        "end_date",
+    )
+    assert apis_by_code["akshare:stock_zh_a_hist_min_em"].params == (
+        "symbol",
+        "period",
+        "start_date",
+        "end_date",
+        "adjust",
+    )
+    assert apis_by_code["akshare:stock_profit_sheet_by_report_em"].group == "公司与财务"
+    tushare_api_count = len(
+        [api for api in STOCK_RESEARCH_PROVIDER_API_SPECS if api.provider_code == "tushare"]
+    )
+    akshare_api_count = len(
+        [api for api in STOCK_RESEARCH_PROVIDER_API_SPECS if api.provider_code == "akshare"]
+    )
+    assert tushare_api_count >= 45
+    assert akshare_api_count >= 50
+
+
+def test_stock_research_catalog_includes_selected_stock_impact_cross_domain_apis() -> None:
+    from app.datahub.catalog.stock_research import STOCK_RESEARCH_PROVIDER_API_SPECS
+
+    apis_by_code = {api.code: api for api in STOCK_RESEARCH_PROVIDER_API_SPECS}
+
+    expected_cross_domain_apis = {
+        "tushare:shibor",
+        "tushare:shibor_lpr",
+        "tushare:fx_obasic",
+        "tushare:fx_daily",
+        "tushare:repo_daily",
+        "tushare:cb_basic",
+        "tushare:cb_daily",
+        "akshare:macro_china_foreign_exchange_gold",
+        "akshare:currency_boc_sina",
+        "akshare:currency_boc_safe",
+        "akshare:fx_spot_quote",
+        "akshare:fx_swap_quote",
+        "akshare:bond_spot_quote",
+        "akshare:bond_spot_deal",
+        "akshare:bond_zh_hs_spot",
+        "akshare:bond_zh_hs_daily",
+    }
+
+    assert expected_cross_domain_apis.issubset(apis_by_code)
+    assert apis_by_code["tushare:fx_daily"].group == "外汇"
+    assert apis_by_code["tushare:repo_daily"].params == (
+        "ts_code",
+        "trade_date",
+        "start_date",
+        "end_date",
+    )
+    assert apis_by_code["akshare:currency_boc_sina"].params == (
+        "symbol",
+        "start_date",
+        "end_date",
+    )
+    assert apis_by_code["akshare:bond_spot_quote"].group == "债券利率"
+    assert "akshare:macro_china_postal_telecommunicational" not in apis_by_code
+    assert "akshare:macro_china_passenger_load_factor" not in apis_by_code
+
+
 def test_stock_research_adapter_registry_contains_existing_ashare_items() -> None:
     from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
 

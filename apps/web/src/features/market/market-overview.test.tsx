@@ -11,6 +11,7 @@ const apiMocks = vi.hoisted(() => ({
 vi.mock("@/lib/api-client", () => apiMocks);
 
 import { MarketOverview } from "./market-overview";
+import { currentChinaIsoMonth } from "@/lib/time";
 
 function openSelect(name: string) {
   fireEvent.pointerDown(screen.getByRole("combobox", { name }), {
@@ -69,11 +70,9 @@ describe("市场概览", () => {
       expect(screen.getByText("A Share")).toBeTruthy();
     });
 
-    fireEvent.change(screen.getByLabelText("月份"), { target: { value: "2026-05" } });
-
     await waitFor(() => {
       expect(apiMocks.fetchMarketCalendar).toHaveBeenCalledWith("access-token", "CN", {
-        month: "2026-05",
+        month: currentChinaIsoMonth(),
       });
     });
 

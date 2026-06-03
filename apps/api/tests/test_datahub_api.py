@@ -297,6 +297,49 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
     assert akshare_daily_bar["provider_api"] == "stock_zh_a_hist"
 
 
+def test_provider_catalog_lists_raw_stock_apis_independently_from_data_items() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "data-provider-raw-apis@example.com")
+
+        response = client.get("/api/v1/data/provider-catalog", headers=auth_headers(tokens))
+
+    assert response.status_code == 200
+    payload = response.json()
+    tushare = next(provider for provider in payload["providers"] if provider["code"] == "tushare")
+    akshare = next(provider for provider in payload["providers"] if provider["code"] == "akshare")
+    tushare_raw_apis = {raw_api["provider_api"]: raw_api for raw_api in tushare["raw_apis"]}
+    akshare_raw_apis = {raw_api["provider_api"]: raw_api for raw_api in akshare["raw_apis"]}
+
+    assert "stock_company" in tushare_raw_apis
+    assert "stk_holdernumber" in tushare_raw_apis
+    assert "stock_individual_info_em" in akshare_raw_apis
+    assert "stock_board_concept_name_em" in akshare_raw_apis
+    assert "macro_china_pmi" in akshare_raw_apis
+    assert "macro_china_foreign_exchange_gold" in akshare_raw_apis
+    assert "currency_boc_sina" in akshare_raw_apis
+    assert "bond_spot_quote" in akshare_raw_apis
+    assert "fx_daily" in tushare_raw_apis
+    assert "repo_daily" in tushare_raw_apis
+    assert "shibor_lpr" in tushare_raw_apis
+    assert "macro_china_postal_telecommunicational" not in akshare_raw_apis
+    assert all("/" not in raw_api["provider_api"] for raw_api in tushare["raw_apis"])
+    assert all("dataset" not in raw_api for raw_api in tushare["raw_apis"])
+    assert tushare_raw_apis["stk_limit"]["params"] == [
+        "ts_code",
+        "trade_date",
+        "start_date",
+        "end_date",
+    ]
+    assert akshare_raw_apis["stock_zh_a_hist_min_em"]["permission_level"] == "public"
+    assert akshare_raw_apis["stock_zh_a_hist_min_em"]["category"] == "股票行情"
+    assert akshare_raw_apis["currency_boc_sina"]["category"] == "外汇"
+    assert akshare_raw_apis["bond_spot_quote"]["market"] == "CN_BOND"
+    assert len(tushare["raw_apis"]) >= 70
+    assert len(akshare["raw_apis"]) >= 70
+    assert len(tushare["raw_apis"]) <= 90
+    assert len(akshare["raw_apis"]) <= 90
+
+
 def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "data-overview@example.com")

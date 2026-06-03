@@ -15,6 +15,16 @@ import { BacktestCenter } from "./backtest-center";
 
 async function pickDate(name: string, date: string) {
   fireEvent.click(screen.getByRole("button", { name }));
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const target = screen.queryByRole("button", { name: date });
+    if (target) {
+      fireEvent.click(target);
+      return;
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Go to the Previous Month" }));
+  }
+
   fireEvent.click(await screen.findByRole("button", { name: date }));
 }
 
