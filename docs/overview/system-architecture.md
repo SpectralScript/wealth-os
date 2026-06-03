@@ -1,8 +1,8 @@
-# 架构概览
+# 系统架构
 
 更新时间：2026-06-03
 
-WealthQuant 使用 monorepo 组织前端、后端、基础设施、运维脚本和文档。当前架构已经形成基础交易准备闭环，并在 V1 中围绕 DataHub、研究中心、交易中心和真实数据入口继续扩展。
+WealthQuant 使用 monorepo 组织前端、后端、基础设施、运维脚本和文档。V0 已经形成基础交易准备闭环；V1 是正在进行中的优化计划，在 V0 上围绕 DataHub、研究中心、交易中心和真实数据入口继续扩展。
 
 ## 运行时现状
 
@@ -21,9 +21,14 @@ Next.js Web
 
 开发环境默认使用 PostgreSQL 和 Redis。生产 Compose 已提供 Caddy、Prometheus、Grafana、ClickHouse 和 MinIO 的可选 profile，但 ClickHouse/MinIO 目前仍属于可选分析和对象存储能力。
 
+版本边界：
+
+- V0：提供认证、市场、行情、自选股、新闻、策略、回测、组合、风控、订单、复盘、部署和券商安全门。
+- V1：在 V0 上新增或强化 DataHub、真实数据入口、数据项治理、研究中心、交易中心和设置中心。
+
 ## 领域边界
 
-- `DataHub`：统一管理数据源、数据项、任务、质量、血缘、原始抓取和通用数据项落库。
+- `DataHub`：V1 核心能力，统一管理数据源、数据项、任务、质量、血缘、原始抓取和通用数据项落库。
 - `DataProvider`：行情、公告、宏观和后续外部数据都必须通过数据源适配器或 raw fetcher 进入。
 - `MarketRule`：交易日历、交易时段、手数、tick、价格限制等规则必须版本化，并按交易日期选择。
 - `StrategyVersion`：策略必须保存版本、参数和运行记录，信号必须可追溯。
@@ -47,7 +52,7 @@ src/lib                 API client 和工具函数
 src/types               API 类型
 ```
 
-前端 UI 开发必须遵循 [前端 UI 开发规范](../frontend/ui_guidelines.md)：页面层优先组合 shadcn-ui / `src/components/ui`，常见控件、表单、反馈、状态、弹层、表格和卡片不在业务页面重复手写。
+前端 UI 开发必须遵循 [UI 组件规范](../frontend/ui-components.md)：页面层优先组合 shadcn-ui / `src/components/ui`，常见控件、表单、反馈、状态、弹层、表格和卡片不在业务页面重复手写。
 
 当前主要页面：
 

@@ -1,8 +1,8 @@
-# WealthQuant 技术设计文档
+# 工程设计
 
 状态：当前设计总结
 更新时间：2026-06-03
-范围：A 股、H 股中低频个人交易系统；M0-M12 基础闭环已完成，V1 正在推进实用化
+范围：A 股、H 股中低频个人交易系统；V0 基础框架已完成，V1 优化计划正在推进
 
 ## 1. 目标
 
@@ -52,11 +52,11 @@ DataHub 数据接入与质量治理
 - L3：小资金自动执行，需要凭证加密、sandbox adapter、账户同步、订单状态同步和运营流程。
 - L4：正式自动交易，需要更严格验证和风控。
 
-当前处于 L2 到 L3 的准备阶段，不开放真实自动下单。
+V0 已稳定在 L2 订单草稿 + 人工确认；V1 正在为 L3 小资金自动执行做准备，但当前不开放真实自动下单。
 
 ## 3. 非目标
 
-当前不做：
+V0 和当前 V1 均不做：
 
 - 高频交易。
 - 绕过交易所、券商、数据源或网站规则。
@@ -69,7 +69,7 @@ DataHub 数据接入与质量治理
 
 - 市场规则是配置化数据，不写死在策略、回测、风控或订单逻辑里。
 - 市场规则必须支持生效日期和历史版本。
-- 所有外部数据都通过 DataHub provider、raw fetcher 或 adapter 接入。
+- V0 外部数据通过基础 provider/导入链路接入；V1 外部数据通过 DataHub provider、raw fetcher 或 adapter 接入。
 - 所有券商接口都通过 `BrokerAdapter` 接入。
 - 策略必须版本化，并保存参数快照。
 - 回测必须可由策略版本、数据、市场规则、费用模型和撮合模型复现。
@@ -127,7 +127,7 @@ src/types
 
 组件约定：
 
-- 前端 UI 开发必须遵循 [前端 UI 开发规范](../frontend/ui_guidelines.md)。
+- 前端 UI 开发必须遵循 [UI 组件规范](../frontend/ui-components.md)。
 - `src/components/ui` 是 shadcn-ui 基础组件落点，新增通用 UI 优先通过 `npx shadcn@latest add <component>` 引入。
 - 页面层优先组合已有 shadcn-ui 组件，避免为按钮、表单、提示、状态标签、表格、卡片等常见控件重复手写样式。
 - 业务页面不要直接书写原生 `<button>`、`<input>`、`<select>`、`<textarea>`、`<table>`、`<label>`，这些应封装在 `components/ui` 中。

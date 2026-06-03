@@ -1,8 +1,10 @@
-# API 指南
+# API 参考
 
 更新时间：2026-06-03
 
 API 使用 FastAPI 和 Pydantic 声明契约。公开业务路由统一使用 `/api/v1` 前缀，健康检查保留根路径和无版本路径供基础设施使用。
+
+注意：`/api/v1` 是 API 版本号，覆盖 V0 基础框架接口和 V1 已落地接口；它不等同于产品开发计划里的 V1。
 
 ## 当前端点总览
 
@@ -146,7 +148,7 @@ GET /api/v1/system/status
 
 ## DataHub
 
-DataHub 端点需要认证，用于 V1 数据项、数据源、数据任务、质量问题、原始抓取和血缘管理。
+DataHub 端点需要认证，属于 V1 优化计划已落地能力，用于数据项、数据源、数据任务、质量问题、原始抓取和血缘管理。
 
 核心端点：
 
@@ -196,7 +198,7 @@ DataHub 端点需要认证，用于 V1 数据项、数据源、数据任务、�
 
 当前立即执行支持 `provider_code=tushare` 和 `provider_code=akshare`。不支持立即执行的数据集会创建排队任务，后续由 CLI、worker 或专项执行器消费。
 
-DataHub 运行步骤见 [DataHub 运行手册](../operations/datahub_runbook.md)。
+DataHub 运行步骤见 [DataHub 运行](../operations/datahub.md)。
 
 ## 自选股
 

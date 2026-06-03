@@ -1,17 +1,19 @@
-# 当前开发计划和路线图
+# 路线图
 
 更新时间：2026-06-03
 
-本文件是 WealthQuant 当前开发计划的唯一事实来源。历史逐步实施文档已经合并到这里和 [开发记录](development_records.md)，不再单独维护。
+本文件是 WealthQuant 当前开发计划的唯一事实来源。历史逐步实施文档已经合并到这里和 [开发记录](change-log.md)，不再单独维护。
 
 ## 状态摘要
 
-- 基础版本：M0-M12 已完成，发布语义为 `v0.13.0` 小资金实盘准备态。
-- 当前主线：V1 实用化，围绕真实数据、DataHub 治理、研究中心、交易中心和受控实盘准备推进。
+- V0 基础框架：M0-M12 已完成，发布语义为 `v0.13.0` 小资金实盘准备态。
+- V1 优化计划：进行中，在 V0 上围绕真实数据、DataHub 治理、研究中心、交易中心和受控实盘准备推进。
 - 当前分支：`codex/usability-optimization`。
 - 当前安全等级：L2 订单草稿 + 人工确认；L3 小资金自动执行仍需补齐凭证、真实券商 adapter、账户同步、订单状态同步和运营流程。
 
 ## 版本与里程碑
+
+V0 基础框架：
 
 ```text
 v0.1.0   M0   工程基础
@@ -27,17 +29,22 @@ v0.10.0  M9   订单模拟
 v0.11.0  M10  生产部署基线
 v0.12.0  M11  复盘和收益归因
 v0.13.0  M12  小资金实盘准备
+```
+
+V1 进行中优化计划：
+
+```text
 V1-M1    DataHub 基础和前端生产化清理
 V1-M2    A 股真实数据入口
 V1-M2.5  空库启动、数据项/数据源/运行记录工作台和原始抓取能力
 V1-M3+   公告、宏观、LLM、miniQMT 和多层看板
 ```
 
-`v0.13.0` 代表“实盘准备闭环具备基础安全边界”，不代表真实券商下单已开放。
+`v0.13.0` 代表 V0 “实盘准备闭环具备基础安全边界”，不代表真实券商下单已开放。V1 是在该基础框架上继续优化，不改变 V0 的安全边界。
 
-## 基础闭环 M0-M12
+## V0 基础框架
 
-M0-M12 已形成可运行的个人交易准备闭环：
+V0 已形成可运行的个人交易准备闭环：
 
 ```text
 市场和行情数据
@@ -72,7 +79,7 @@ M0-M12 已形成可运行的个人交易准备闭环：
 
 ## V1 当前进展
 
-V1 的目标是把系统从“功能闭环”推进到“真实可用”。当前已完成：
+V1 是正在进行中的开发计划，目标是把 V0 的“基础功能闭环”推进到“真实可用”。当前已落地或正在收口的切片包括：
 
 - DataHub 基础表：`data_provider_health`、`data_jobs`、`data_quality_issues`、`data_lineage_events`、`data_source_selections`、`data_raw_snapshots`、`data_item_records`。
 - DataHub API：provider catalog、overview、dimensions、source selections、providers、provider config、health checks、jobs、jobs workbench、A 股 bootstrap、quality issues、item records 和 lineage。
@@ -85,7 +92,7 @@ V1 的目标是把系统从“功能闭环”推进到“真实可用”。当�
 
 ## 当前 API 和页面范围
 
-业务 API 以 `/api/v1` 为前缀，覆盖：
+业务 API 以 `/api/v1` 为前缀。这里的 `v1` 是 API 版本号，不等同于产品 V1 计划；当前端点覆盖 V0 基础能力和 V1 已落地能力：
 
 - auth
 - markets / instruments
@@ -161,7 +168,7 @@ npm run build --workspace web
 git diff --check
 ```
 
-最近记录的完整验证结果见 [开发记录](development_records.md)。每次合并或发布前应重新运行完整验证，并把结果写入开发记录。
+最近记录的完整验证结果见 [开发记录](change-log.md)。每次合并或发布前应重新运行完整验证，并把结果写入开发记录。
 
 ## 下一阶段建议
 
@@ -176,7 +183,7 @@ git diff --check
 
 ## 文档维护规则
 
-- 本文件只保留当前计划、状态和下一步，不记录逐步执行细节。
-- 执行记录、验证结果、分支状态写入 [开发记录](development_records.md)。
-- 新增运行方式写入对应 runbook 或 [测试指南](../operations/testing.md)。
+- 本文件只保留 V0/V1 当前计划、状态和下一步，不记录逐步执行细节。
+- 执行记录、验证结果、分支状态写入 [开发记录](change-log.md)。
+- 新增运行方式写入对应 runbook 或 [验证指南](../operations/verification.md)。
 - 架构、API、测试、部署、交接文档必须与本文件状态一致。

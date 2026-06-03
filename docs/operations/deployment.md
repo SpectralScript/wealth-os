@@ -2,7 +2,7 @@
 
 更新时间：2026-06-03
 
-当前仓库已经具备家庭服务器生产部署基线：生产 Dockerfile、生产 Compose、Caddy 反向代理、备份/恢复脚本、健康检查脚本、监控配置和 GitHub Actions 部署 workflow。V1 在该基线上新增 DataHub 真实数据入口、数据源配置和原始抓取能力。
+当前仓库已经具备 V0 家庭服务器生产部署基线：生产 Dockerfile、生产 Compose、Caddy 反向代理、备份/恢复脚本、健康检查脚本、监控配置和 GitHub Actions 部署 workflow。V1 在该基线上新增 DataHub 真实数据入口、数据源配置和原始抓取能力。
 
 ## 开发环境
 
@@ -145,7 +145,7 @@ uv run python -m app.cli.datahub_daily_bars \
 
 当前尚未引入独立 scheduler。批量调度建议作为下一步在 DataHub job template / scheduler 中实现，不要用生产 cron 直接绕过 DataJob 执行器写表。
 
-完整运行手册见 [DataHub 运行手册](datahub_runbook.md)。
+完整运行手册见 [DataHub 运行](datahub.md)。
 
 ## Caddy
 

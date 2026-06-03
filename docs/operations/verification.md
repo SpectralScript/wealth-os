@@ -1,8 +1,8 @@
-# 测试指南
+# 验证指南
 
 更新时间：2026-06-03
 
-测试强度随交易风险增长。当前最低收口标准是 API 全量测试、API lint/typecheck、Web lint/typecheck/test/build、迁移冒烟和 `git diff --check`。
+测试强度随交易风险增长。V0 的最低收口标准是 API 全量测试、API lint/typecheck、Web lint/typecheck/test/build、迁移冒烟和 `git diff --check`；V1 每个切片还需要补充对应 DataHub、真实数据或工作流验证。
 
 ## 当前完整验证
 
@@ -19,11 +19,11 @@ npm run build --workspace web
 git diff --check
 ```
 
-结果记录写入 [开发记录](../planning/development_records.md)。当前最近完整结果早于部分最新 DataHub 可用性提交，发布或合并前必须重新运行完整验证。
+结果记录写入 [开发记录](../planning/change-log.md)。当前最近完整结果早于部分最新 DataHub 可用性提交，发布或合并前必须重新运行完整验证。
 
 ## DataHub 当前切片验收
 
-用于验证 DataHub 数据项、数据源、运行记录、原始抓取和通用落库：
+用于验证 V1 DataHub 数据项、数据源、运行记录、原始抓取和通用落库：
 
 ```bash
 uv run --project apps/api pytest \
@@ -189,7 +189,7 @@ uv run python -m app.cli.datahub_daily_bars \
   --database-url sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db
 ```
 
-详细运行和排障见 [DataHub 运行手册](datahub_runbook.md)。
+详细运行和排障见 [DataHub 运行](datahub.md)。
 
 新闻导入：
 

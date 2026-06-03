@@ -1,12 +1,12 @@
-# WealthQuant V1 实用化设计蓝图
+# V1 实用化蓝图
 
 更新时间：2026-06-03
 
-本文件说明 V1 的设计边界和落地原则；当前进度和下一步以 [当前开发计划和路线图](../planning/implementation_plan.md) 为准。
+本文件说明 V1 的设计边界和落地原则；V0 基础框架见 [V0 基础框架](v0-foundation.md)，当前进度和下一步以 [路线图](../planning/roadmap.md) 为准。
 
 ## 目标
 
-V1 的目标是把 `v0.13.0` 小资金实盘准备态推进到真实可用的个人投资系统：
+V1 是正在进行中的优化计划，不替代 V0，而是在 V0 `v0.13.0` 小资金实盘准备态上继续推进真实可用的个人投资系统：
 
 - 使用真实数据，而不是只依赖 fixture 或手工 CSV。
 - 通过 DataHub 统一管理数据源、数据项、任务、质量、血缘和原始证据。
@@ -15,7 +15,7 @@ V1 的目标是把 `v0.13.0` 小资金实盘准备态推进到真实可用的个
 
 ## 非目标
 
-V1 不做：
+V1 当前不做：
 
 - 高频交易。
 - 绕过交易所、券商、数据源或网站规则。
@@ -40,7 +40,7 @@ PostgreSQL 保存当前业务事实。ClickHouse、MinIO 和监控服务通过�
 
 ## DataHub 设计
 
-DataHub 是 V1 的核心基础设施：
+DataHub 是 V1 的核心基础设施；V0 的基础行情和 CSV 导入能力保留为底座：
 
 ```text
 provider catalog
@@ -69,7 +69,7 @@ provider catalog
 
 ## 前端工作流
 
-V1 前端以工作流为中心，而不是堆叠单点页面：
+V1 前端以工作流为中心，在 V0 单点页面基础上收敛为更可扫描的工作台：
 
 - `/data/items`：数据项治理，负责来源选择、同步、质量和记录。
 - `/data/sources`：数据源治理，负责配置、探活、接口证据和依赖数据项。
@@ -78,7 +78,7 @@ V1 前端以工作流为中心，而不是堆叠单点页面：
 - `/trading`：交易中心，聚合组合、风控、订单、券商状态和成交线索。
 - `/settings`：设置中心，聚合账户、会话、系统状态和安全边界。
 
-前端新增或重构 UI 必须遵循 [前端 UI 开发规范](../frontend/ui_guidelines.md)。
+前端新增或重构 UI 必须遵循 [UI 组件规范](../frontend/ui-components.md)。
 
 ## 交易安全
 
@@ -132,7 +132,7 @@ V1 前端以工作流为中心，而不是堆叠单点页面：
 
 ## 文档维护
 
-- 当前进度写入 [当前开发计划和路线图](../planning/implementation_plan.md)。
-- 分支和验证记录写入 [开发记录](../planning/development_records.md)。
-- DataHub 运行步骤写入 [DataHub 运行手册](../operations/datahub_runbook.md)。
+- 当前进度写入 [路线图](../planning/roadmap.md)。
+- 分支和验证记录写入 [开发记录](../planning/change-log.md)。
+- DataHub 运行步骤写入 [DataHub 运行](../operations/datahub.md)。
 - API、测试、部署分别维护在对应文档中。

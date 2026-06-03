@@ -7,19 +7,19 @@ WealthQuant 是一个面向个人长期使用的交易与投资操作系统，�
 ## 当前状态
 
 - 当前工作分支：`codex/usability-optimization`
-- 当前基础版本：`v0.13.0`，对应 M12 小资金实盘准备态
-- 当前开发主线：V1 实用化，重点是 DataHub、真实数据入口、数据项治理、研究与交易工作流
+- V0 基础框架：已完成，对应 M0-M12 和 `v0.13.0` 小资金实盘准备态
+- V1 优化计划：进行中，基于 V0 推进 DataHub、真实数据入口、数据项治理、研究与交易工作流
 - 当前安全等级：L2 订单草稿 + 人工确认，向 L3 小资金自动执行做准备
 - 明确不包含：真实券商 SDK、真实凭证加密落库、真实账户/持仓同步、生产实盘下单运营流程
 
 真实交易默认关闭。任何非模拟券商提交都必须经过显式配置、人工确认、风控、安全门和紧急停止检查。`BLOCK` 风控结果不允许批准，`WARN` 风控结果必须填写原因。
 
-## 已完成能力
+## 已落地能力
 
-- 基础闭环 M0-M12：工程基础、认证会话、市场主数据、行情数据、自选股、新闻公告、策略信号、回测、组合风控、订单模拟、生产部署基线、复盘归因和券商安全门。
-- DataHub V1：数据源目录、数据项目录、数据源选择、健康检查、任务记录、质量问题、血缘、A 股启动引导、原始抓取快照和通用数据项落库。
-- 前端工作区：驾驶舱、行情研究、研究中心、交易中心、DataHub 数据项/数据源/运行记录、设置中心、系统状态等认证后页面。
-- 部署与运维：开发和生产 Compose、生产 Dockerfile、Caddy、备份/恢复脚本、健康检查、Prometheus/Grafana 配置和 GitHub Actions 部署 workflow。
+- V0 基础闭环：工程基础、认证会话、市场主数据、行情数据、自选股、新闻公告、策略信号、回测、组合风控、订单模拟、生产部署基线、复盘归因和券商安全门。
+- V1 已落地/正在收口的优化切片：DataHub 数据源目录、数据项目录、来源选择、健康检查、任务记录、质量问题、血缘、A 股启动引导、原始抓取快照和通用数据项落库。
+- V1 前端工作流：驾驶舱、行情研究、研究中心、交易中心、DataHub 数据项/数据源/运行记录、设置中心、系统状态等认证后页面。
+- V0/V1 通用运维：开发和生产 Compose、生产 Dockerfile、Caddy、备份/恢复脚本、健康检查、Prometheus/Grafana 配置和 GitHub Actions 部署 workflow。
 
 ## 仓库结构
 
@@ -39,11 +39,13 @@ packages/    后续共享包预留目录
 
 高频入口：
 
-- [当前开发计划和路线图](docs/planning/implementation_plan.md)
-- [开发交接状态](docs/planning/development_handoff.md)
-- [开发记录](docs/planning/development_records.md)
-- [DataHub 运行手册](docs/operations/datahub_runbook.md)
-- [API 指南](docs/reference/api.md)
+- [路线图](docs/planning/roadmap.md)
+- [交接指南](docs/planning/handoff.md)
+- [开发记录](docs/planning/change-log.md)
+- [V0 基础框架](docs/overview/v0-foundation.md)
+- [V1 实用化蓝图](docs/overview/v1-blueprint.md)
+- [DataHub 运行](docs/operations/datahub.md)
+- [API 参考](docs/reference/api.md)
 
 历史逐步实施计划已经合并到计划和记录文档，不再保留为当前事实来源。
 
