@@ -2,15 +2,19 @@ import type { LucideIcon } from "lucide-react";
 
 export function DataSourceSectionTitle({
   icon: Icon,
+  id,
   title,
 }: {
   icon: LucideIcon;
+  id?: string;
   title: string;
 }) {
   return (
     <div className="flex items-center gap-2">
       <Icon className="size-4 text-muted-foreground" />
-      <h5 className="text-sm font-semibold text-foreground">{title}</h5>
+      <h5 className="text-sm font-semibold text-foreground" id={id}>
+        {title}
+      </h5>
     </div>
   );
 }

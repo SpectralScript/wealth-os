@@ -3,15 +3,12 @@ import {
   Activity,
   Braces,
   ChevronDown,
-  Database,
   KeyRound,
   PlayCircle,
   Settings2,
-  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback-state";
@@ -36,7 +33,6 @@ import {
   DataSourceProviderHealthPill,
   failureKindText,
   healthStatusMessage,
-  nextProviderActionText,
   providerHealthText,
   providerTypeText,
 } from "./data-source-provider-status";
@@ -75,10 +71,10 @@ export function DataSourceWorkbench({
       <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h4 className="text-sm font-semibold text-foreground" id="current-data-source-workbench-heading">
-            当前数据源操作台
+            数据源档案
           </h4>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            在同一视图完成连接测试、配置维护、接口查看和健康判断。
+            围绕当前数据源维护配置、验证连接并查看接口证据。
           </p>
         </div>
         <Button disabled={isTestingProvider} onClick={onTestProvider} type="button" variant="outline">
@@ -117,27 +113,6 @@ export function DataSourceWorkbench({
             <ProviderFact label="配置方式" value={authTypeText(provider.auth_type)} />
           </dl>
         </div>
-
-        <Alert className="border-primary/20 bg-primary/5">
-          <ShieldCheck className="text-primary" />
-          <AlertDescription className="text-foreground">
-            {nextProviderActionText(provider, providerRecord)}
-          </AlertDescription>
-        </Alert>
-
-        <WorkbenchSection
-          action={<Badge variant="secondary">{provider.supported_datasets.length} 个数据项</Badge>}
-          icon={Database}
-          title="支持的数据项"
-        >
-          <div className="flex flex-wrap gap-2">
-            {provider.supported_datasets.map((dataset) => (
-              <Badge key={dataset} variant="outline">
-                {datasetLabel(dataset)}
-              </Badge>
-            ))}
-          </div>
-        </WorkbenchSection>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]">
           <WorkbenchSection

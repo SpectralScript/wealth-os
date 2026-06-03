@@ -1543,9 +1543,10 @@ describe("数据", () => {
 
     expect(screen.queryByRole("heading", { name: "数据源工作台" })).toBeNull();
     expect(screen.queryByText("在一个工作台内完成数据源状态查看、连接测试和配置维护；数据项使用哪个来源仍在数据项管理页选择。")).toBeNull();
-    expect(screen.getByRole("heading", { name: "运行摘要" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据源指挥中心" })).toBeTruthy();
+    expect(screen.getByText("先判断整体健康，再选择数据源处理配置、探活和接口证据。")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "数据源目录" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据源档案" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "影响与处置" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "能力矩阵" })).toBeNull();
     expect(screen.queryByText("治理状态")).toBeNull();
@@ -1553,7 +1554,7 @@ describe("数据", () => {
     expect(screen.getByText("当前可用")).toBeTruthy();
     expect(screen.getByText("待处置")).toBeTruthy();
     expect(screen.getByText("最近探活")).toBeTruthy();
-    const runSummarySection = screen.getByRole("heading", { name: "运行摘要" }).closest("section");
+    const runSummarySection = screen.getByRole("heading", { name: "数据源指挥中心" }).closest("section");
     expect(runSummarySection).toBeTruthy();
     expect(within(runSummarySection as HTMLElement).queryByText("2 个候选数据源")).toBeNull();
     expect(screen.getAllByText("TuShare Pro").length).toBeGreaterThan(0);
@@ -1561,14 +1562,13 @@ describe("数据", () => {
     expect(screen.getAllByText("可用").length).toBeGreaterThan(0);
     expect(screen.queryByText("健康状态：可用")).toBeNull();
     expect(screen.queryByRole("heading", { name: "接入建议" })).toBeNull();
-    expect(screen.queryByText("适合作为公开补充源、校验源和轻量研究源。无需授权，适合快速探活与补全。")).toBeNull();
     expect(screen.getByRole("heading", { name: "连接配置" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "可用原始数据接口" })).toBeTruthy();
     expect(screen.getByText("stock_zh_a_hist")).toBeTruthy();
     expect(screen.getByText("stock_info_a_code_name")).toBeTruthy();
     expect(screen.queryByText("stock_us_hist")).toBeNull();
     expect(screen.getByRole("heading", { name: "探活证据" })).toBeTruthy();
-    expect(screen.getByText("先测试连接，系统会自动注册公开数据源。")).toBeTruthy();
+    expect(screen.queryByText("先测试连接，系统会自动注册公开数据源。")).toBeNull();
     expect(screen.getByText("检查时间")).toBeTruthy();
     expect(screen.getByText("最近成功")).toBeTruthy();
     expect(screen.getByText("延迟")).toBeTruthy();
@@ -1583,7 +1583,7 @@ describe("数据", () => {
     fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
     expect(screen.getByRole("heading", { name: "TuShare Pro 数据源档案" })).toBeTruthy();
     expect(screen.queryByText("适合作为主数据源，优先用于稳定同步和覆盖优先的数据项。需要维护 Token 配置。")).toBeNull();
-    expect(screen.getAllByText("可作为数据项主源或备用源。").length).toBeGreaterThan(0);
+    expect(screen.queryByText("可作为数据项主源或备用源。")).toBeNull();
     expect(screen.getByLabelText("TuShare Pro Token")).toBeTruthy();
     expect(screen.queryByLabelText("TuShare Pro Python SDK 包名")).toBeNull();
     expect(screen.queryByLabelText("TuShare Pro 请求超时秒数")).toBeNull();
@@ -1631,6 +1631,9 @@ describe("数据", () => {
     expect(akshareButton.getAttribute("data-state")).toBe("selected");
     expect(tushareButton.getAttribute("data-state")).toBe("idle");
     expect(akshareButton.className).toContain("min-h-");
+    expect(akshareButton.className).toContain("h-auto");
+    expect(akshareButton.className).toContain("items-start");
+    expect(akshareButton.className).toContain("whitespace-normal");
     expect(tushareButton.className).toContain("min-h-");
     expect(akshareButton.className).toContain("border");
     expect(tushareButton.className).toContain("border");
@@ -1649,17 +1652,15 @@ describe("数据", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "连接配置" })).toBeTruthy();
-      expect(screen.getByRole("heading", { name: "支持的数据项" })).toBeTruthy();
+      expect(screen.queryByRole("heading", { name: "支持的数据项" })).toBeNull();
       expect(screen.getByRole("heading", { name: "可用原始数据接口" })).toBeTruthy();
       expect(screen.getByRole("heading", { name: "探活证据" })).toBeTruthy();
     });
 
     const connectionHeading = screen.getByRole("heading", { name: "连接配置" });
-    const datasetHeading = screen.getByRole("heading", { name: "支持的数据项" });
     const rawApiHeading = screen.getByRole("heading", { name: "可用原始数据接口" });
     const healthHeading = screen.getByRole("heading", { name: "探活证据" });
 
-    expect(datasetHeading.compareDocumentPosition(connectionHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(connectionHeading.compareDocumentPosition(healthHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(healthHeading.compareDocumentPosition(rawApiHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("仅展示当前已接入或可原始抓取的上游接口；展开接口查看覆盖范围、市场和执行方式。")).toBeTruthy();
@@ -1695,7 +1696,7 @@ describe("数据", () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "数据源档案" })).toBeTruthy();
     });
 
     expect(screen.queryByRole("heading", { name: "能力矩阵" })).toBeNull();
@@ -1884,7 +1885,7 @@ describe("数据", () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "数据源档案" })).toBeTruthy();
     });
 
     expect(screen.queryByRole("combobox", { name: "A 股日 K 数据主数据源" })).toBeNull();
@@ -2896,7 +2897,7 @@ describe("数据", () => {
     renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "当前数据源操作台" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "数据源档案" })).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole("button", { name: /管理 TuShare Pro/ }));
@@ -2989,7 +2990,7 @@ describe("数据", () => {
       expect(screen.getAllByText("2026/5/17 16:00:00").length).toBeGreaterThan(0);
       expect(screen.getAllByText("2026/5/15 16:00:00").length).toBeGreaterThan(0);
       expect(screen.getAllByText("100 ms").length).toBeGreaterThan(0);
-      expect(screen.getByText("数据源需要关注，建议重新测试或切换备用源。")).toBeTruthy();
+      expect(screen.queryByText("数据源需要关注，建议重新测试或切换备用源。")).toBeNull();
       expect(screen.getByText("最近一次同步超过 SLA。")).toBeTruthy();
     });
   });

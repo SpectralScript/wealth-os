@@ -39,9 +39,11 @@ export function DataSourceSummary({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <h4 className="text-sm font-semibold text-foreground" id="data-source-summary-heading">
-            运行摘要
+            数据源指挥中心
           </h4>
-          <p className="text-xs leading-5 text-muted-foreground">只保留可行动的健康、覆盖和最近检查指标。</p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            先判断整体健康，再选择数据源处理配置、探活和接口证据。
+          </p>
         </div>
         <Button
           className="self-start sm:self-auto"

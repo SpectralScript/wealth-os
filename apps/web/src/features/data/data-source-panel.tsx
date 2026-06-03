@@ -11,7 +11,11 @@ import type {
 } from "@/types/datahub";
 
 import { type ProviderConfigForm } from "./data-format";
-import { DataSourceProviderHealthPill, providerTypeText } from "./data-source-provider-status";
+import {
+  authTypeText,
+  DataSourceProviderHealthPill,
+  providerTypeText,
+} from "./data-source-provider-status";
 import { DataSourceSummary } from "./data-source-summary";
 import { DataSourceWorkbench } from "./data-source-workbench";
 
@@ -77,52 +81,54 @@ export function DataSourcePanel({
         providers={providers}
       />
 
-      <section className="flex flex-col gap-4" aria-label="数据源操作工作台">
-        <section
-          className="flex flex-col gap-4 rounded-md border border-border bg-background p-4"
-          aria-labelledby="data-source-directory-heading"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <h4 className="text-sm font-semibold text-foreground" id="data-source-directory-heading">
-                数据源目录
-              </h4>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                选择数据源后维护配置、接口和健康状态。
-              </p>
+      <section className="flex flex-col gap-4" aria-label="数据源控制台">
+        <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.38fr)_minmax(0,1fr)]">
+          <section
+            className="flex min-w-0 flex-col gap-4 rounded-md border border-border bg-background p-4"
+            aria-labelledby="data-source-directory-heading"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h4 className="text-sm font-semibold text-foreground" id="data-source-directory-heading">
+                  数据源目录
+                </h4>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  选择数据源后维护配置、接口和健康状态。
+                </p>
+              </div>
+              <StatusPill tone="neutral">{providerItems.length} 个数据源</StatusPill>
             </div>
-            <StatusPill tone="neutral">{providerItems.length} 个数据源</StatusPill>
-          </div>
-          <div className="grid gap-4 xl:grid-cols-2">
-            {providerGroups.map((group) => (
-              <ProviderListGroup
-                activeProviderCode={activeProvider?.code ?? ""}
-                group={group}
-                key={group.key}
-                onProviderChange={onProviderChange}
-                providers={providers}
-              />
-            ))}
-          </div>
-        </section>
+            <div className="flex flex-col gap-4">
+              {providerGroups.map((group) => (
+                <ProviderListGroup
+                  activeProviderCode={activeProvider?.code ?? ""}
+                  group={group}
+                  key={group.key}
+                  onProviderChange={onProviderChange}
+                  providers={providers}
+                />
+              ))}
+            </div>
+          </section>
 
-        {activeProvider ? (
-          <ProviderOperationsPanel
-            isSavingProvider={isSavingProvider}
-            isTestingProvider={testingProviderCode === activeProvider.code}
-            onProviderConfigChange={onProviderConfigChange}
-            onSaveProvider={onSaveProvider}
-            onTestProvider={() => onTestProvider(activeProvider.code)}
-            provider={activeProvider}
-            providerConfigErrors={providerConfigErrors}
-            providerConfigForm={providerConfigForm}
-            providerRecord={activeProviderRecord}
-          />
-        ) : (
-          <EmptyState title="暂无可管理数据源">
-            当前目录中没有可管理的数据源。
-          </EmptyState>
-        )}
+          {activeProvider ? (
+            <ProviderOperationsPanel
+              isSavingProvider={isSavingProvider}
+              isTestingProvider={testingProviderCode === activeProvider.code}
+              onProviderConfigChange={onProviderConfigChange}
+              onSaveProvider={onSaveProvider}
+              onTestProvider={() => onTestProvider(activeProvider.code)}
+              provider={activeProvider}
+              providerConfigErrors={providerConfigErrors}
+              providerConfigForm={providerConfigForm}
+              providerRecord={activeProviderRecord}
+            />
+          ) : (
+            <EmptyState title="暂无可管理数据源">
+              当前目录中没有可管理的数据源。
+            </EmptyState>
+          )}
+        </div>
       </section>
     </div>
   );
@@ -187,30 +193,31 @@ function ProviderListButton({
     <Button
       aria-pressed={isActive}
       aria-label={`管理 ${provider.name}`}
-      className="min-h-[68px] w-full justify-start border-border bg-background px-3 py-2.5 text-left shadow-none transition-[background-color,border-color,box-shadow] data-[state=selected]:border-primary/70 data-[state=selected]:bg-primary/5 data-[state=selected]:shadow-sm data-[state=selected]:ring-1 data-[state=selected]:ring-primary/20 hover:bg-muted/40"
+      className="h-auto min-h-[92px] w-full items-start justify-start whitespace-normal border-border bg-background px-3 py-3 text-left leading-normal shadow-none transition-[background-color,border-color,box-shadow] data-[state=selected]:border-primary/70 data-[state=selected]:bg-primary/5 data-[state=selected]:shadow-sm data-[state=selected]:ring-1 data-[state=selected]:ring-primary/20 hover:bg-muted/40"
       data-state={isActive ? "selected" : "idle"}
       onClick={onSelect}
       type="button"
       variant="outline"
     >
-      <span className="flex min-w-0 flex-1 items-start gap-3">
+      <span className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2">
         <span
           aria-hidden="true"
-          className="mt-1 size-2 shrink-0 rounded-full bg-muted-foreground data-[state=selected]:bg-primary"
+          className="col-start-1 row-span-2 mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground data-[state=selected]:bg-primary"
           data-state={isActive ? "selected" : "idle"}
         />
-        <span className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="flex items-start justify-between gap-2">
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold leading-5">{provider.name}</span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">{provider.code}</span>
-            </span>
-            <DataSourceProviderHealthPill providerRecord={providerRecord} />
+        <span className="col-start-2 min-w-0">
+          <span className="block truncate text-sm font-semibold leading-5">{provider.name}</span>
+          <span className="mt-0.5 block truncate text-xs leading-4 text-muted-foreground">
+            {provider.code}
           </span>
-          <span className="flex flex-wrap gap-1.5">
-            <Badge variant="outline">{providerTypeText(provider.provider_type)}</Badge>
-            <Badge variant="secondary">{provider.supported_datasets.length} 项</Badge>
-          </span>
+        </span>
+        <span className="col-start-3 shrink-0 justify-self-end">
+          <DataSourceProviderHealthPill providerRecord={providerRecord} />
+        </span>
+        <span className="col-span-2 col-start-2 flex min-w-0 flex-wrap items-center gap-1.5">
+          <Badge variant="outline">{providerTypeText(provider.provider_type)}</Badge>
+          <Badge variant="secondary">{authTypeText(provider.auth_type)}</Badge>
+          <Badge variant="secondary">{provider.supported_datasets.length} 项</Badge>
         </span>
       </span>
     </Button>
