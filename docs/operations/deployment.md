@@ -1,9 +1,8 @@
 # 部署方向
 
-更新时间：2026-05-17
-当前范围：M10 生产部署基线已完成，M12 小资金实盘准备态沿用该部署基础；V1-M2 已新增 A 股 DataHub 运行入口
+更新时间：2026-06-03
 
-当前仓库已经具备家庭服务器生产部署基线：生产 Dockerfile、生产 Compose、Caddy 反向代理、备份/恢复脚本、健康检查脚本、监控配置和 GitHub Actions 部署 workflow。
+当前仓库已经具备家庭服务器生产部署基线：生产 Dockerfile、生产 Compose、Caddy 反向代理、备份/恢复脚本、健康检查脚本、监控配置和 GitHub Actions 部署 workflow。V1 在该基线上新增 DataHub 真实数据入口、数据源配置和原始抓取能力。
 
 ## 开发环境
 
@@ -97,18 +96,18 @@ docker compose -f compose.prod.yml --env-file .env.production.example --profile 
 安全要求：
 
 - `JWT_SECRET_KEY` 必须是强随机值。
-- 数据库、对象存储、Grafana 和券商凭据不得提交。
+- 数据库、对象存储、Grafana、数据源 token 和券商凭据不得提交。
 - 真实券商写入默认关闭，生产环境也不得默认开启。
 - `TUSHARE_TOKEN` 不得写入日志、提交到 Git 或放入前端环境变量。
 - AKShare 当前是 supplemental provider，生产镜像默认未把 `akshare` 作为强依赖；如要启用真实 AKShare fallback，需要在部署环境显式安装并单独验证。
 
-## V1-M2 DataHub 运行
+## DataHub 运行
 
-V1-M2 的 A 股日 K 同步可以通过三种方式运行：
+DataHub 可以通过三种方式运行：
 
 - 离线 fixture CLI：不需要 TuShare token，用于部署后功能冒烟。
 - TuShare-backed CLI：使用 `TUSHARE_TOKEN` 拉取真实日 K。
-- Web `/data` 手动同步入口：调用 `POST /api/v1/data/jobs/run` 的 `execute_now=true` 路径。
+- Web `/data` 工作台：配置数据源、执行健康检查、启动 A 股数据引导、按数据项同步和查看运行记录。
 
 生产或准生产环境建议先执行 fixture CLI 冒烟：
 
@@ -144,9 +143,9 @@ uv run python -m app.cli.datahub_daily_bars \
   --end 2026-05-16
 ```
 
-当前 V1-M2 尚未引入独立 worker/scheduler。批量调度建议作为下一步在 DataHub job template / scheduler 中实现，不要用生产 cron 直接绕过 DataJob 执行器写表。
+当前尚未引入独立 scheduler。批量调度建议作为下一步在 DataHub job template / scheduler 中实现，不要用生产 cron 直接绕过 DataJob 执行器写表。
 
-完整运行手册见 `docs/datahub_v1_m2_runbook.md`。
+完整运行手册见 [DataHub 运行手册](datahub_runbook.md)。
 
 ## Caddy
 

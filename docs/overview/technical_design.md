@@ -1,8 +1,8 @@
 # WealthQuant 技术设计文档
 
-状态：当前大版本设计总结
-更新时间：2026-05-17
-范围：A 股、H 股中低频个人交易系统；当前完成到 M12 小资金实盘准备态
+状态：当前设计总结
+更新时间：2026-06-03
+范围：A 股、H 股中低频个人交易系统；M0-M12 基础闭环已完成，V1 正在推进实用化
 
 ## 1. 目标
 
@@ -28,9 +28,10 @@ WealthQuant 是面向个人长期使用的投资操作系统，不是策略脚�
 ## 2. 当前业务流
 
 ```text
-市场和行情数据
+DataHub 数据接入与质量治理
+  -> 研究中心
   -> 自选股和股票画像
-  -> 新闻公告雷达
+  -> 新闻公告和后续宏观数据
   -> 策略信号
   -> 回测
   -> 组合和风控
@@ -51,11 +52,11 @@ WealthQuant 是面向个人长期使用的投资操作系统，不是策略脚�
 - L3：小资金自动执行，需要凭证加密、sandbox adapter、账户同步、订单状态同步和运营流程。
 - L4：正式自动交易，需要更严格验证和风控。
 
-当前 M12 处于 L2 到 L3 的准备阶段，不开放真实自动下单。
+当前处于 L2 到 L3 的准备阶段，不开放真实自动下单。
 
 ## 3. 非目标
 
-当前大版本不做：
+当前不做：
 
 - 高频交易。
 - 绕过交易所、券商、数据源或网站规则。
@@ -68,7 +69,7 @@ WealthQuant 是面向个人长期使用的投资操作系统，不是策略脚�
 
 - 市场规则是配置化数据，不写死在策略、回测、风控或订单逻辑里。
 - 市场规则必须支持生效日期和历史版本。
-- 所有数据源都通过 `DataProvider` 接入。
+- 所有外部数据都通过 DataHub provider、raw fetcher 或 adapter 接入。
 - 所有券商接口都通过 `BrokerAdapter` 接入。
 - 策略必须版本化，并保存参数快照。
 - 回测必须可由策略版本、数据、市场规则、费用模型和撮合模型复现。
@@ -89,7 +90,7 @@ WealthQuant 是面向个人长期使用的投资操作系统，不是策略脚�
         -> Redis
         -> optional ClickHouse
         -> optional MinIO
-        -> DataProvider
+        -> DataHub
         -> BrokerAdapter
   -> Caddy / Prometheus / Grafana / Backup
 ```
@@ -97,7 +98,7 @@ WealthQuant 是面向个人长期使用的投资操作系统，不是策略脚�
 当前实现重点：
 
 - 前端负责页面、表单、确认动作和可扫描信息展示。
-- FastAPI 负责认证、业务 API、风控、订单状态机和审计入口。
+- FastAPI 负责认证、业务 API、DataHub、风控、订单状态机和审计入口。
 - PostgreSQL 保存当前业务事实。
 - Redis 作为开发和后续任务状态基础。
 - ClickHouse、MinIO 和监控服务由生产 Compose profile 提供，不是当前业务闭环的硬依赖。
@@ -116,38 +117,29 @@ WealthQuant 是面向个人长期使用的投资操作系统，不是策略脚�
 目录：
 
 ```text
-src/app              路由和页面
-src/components/ui    基础 UI
-src/components/layout 应用外壳和导航
-src/features         业务功能
-src/lib              API client 和工具函数
-src/types            API 类型
+src/app
+src/components/ui
+src/components/layout
+src/features
+src/lib
+src/types
 ```
 
 组件约定：
 
-- 前端 UI 开发必须遵循 [前端 UI 开发规范](frontend_ui_guidelines.md)。
+- 前端 UI 开发必须遵循 [前端 UI 开发规范](../frontend/ui_guidelines.md)。
 - `src/components/ui` 是 shadcn-ui 基础组件落点，新增通用 UI 优先通过 `npx shadcn@latest add <component>` 引入。
 - 页面层优先组合已有 shadcn-ui 组件，避免为按钮、表单、提示、状态标签、表格、卡片等常见控件重复手写样式。
 - 业务页面不要直接书写原生 `<button>`、`<input>`、`<select>`、`<textarea>`、`<table>`、`<label>`，这些应封装在 `components/ui` 中。
 - Tailwind 样式优先使用项目语义 token，保持主题和可维护性一致。
 
-页面：
+页面按工作流组织：
 
-- 认证：登录、注册、设备会话。
-- 驾驶舱：基础状态和信号摘要。
-- 市场：市场、证券、规则、日历。
-- 行情：日 K、导入任务、质量检查。
-- 自选股：列表、条目和股票画像入口。
-- 新闻：公告雷达。
-- 策略：策略、版本、信号和运行记录。
-- 回测：运行、权益、交易和报告。
-- 组合：账户、现金、持仓和摘要。
-- 风控：检查结果和证据。
-- 订单：草稿、风控、人工确认、模拟成交。
+- 数据：数据项、数据源、同步与运行记录。
+- 研究：行情、新闻、策略、回测和股票画像。
+- 交易：组合、风控、订单、券商状态和成交线索。
+- 设置：账户、会话、系统状态和安全边界。
 - 复盘：每日、单笔、收益归因、月报。
-- 券商：连接状态、实盘总开关、安全开关。
-- 系统：数据库、备份和部署状态。
 
 ## 7. 后端设计
 
@@ -172,6 +164,7 @@ app/models/
 app/schemas/
 app/services/
 app/api/v1/
+app/datahub/
 app/strategies/
 app/backtesting/
 app/risk/
@@ -185,6 +178,7 @@ API 模块：
 - `auth`
 - `markets`
 - `market_data`
+- `data`
 - `watchlists`
 - `news`
 - `strategies`
@@ -192,8 +186,10 @@ API 模块：
 - `portfolios`
 - `risk`
 - `orders`
-- `reviews`
+- `trading`
 - `brokers`
+- `reviews`
+- `settings`
 - `system`
 
 ## 8. 数据模型边界
@@ -202,7 +198,8 @@ API 模块：
 
 - 认证：users、roles、user_roles、login_sessions、audit_logs。
 - 市场：markets、exchanges、instruments、market_calendars、market_sessions、market_rules。
-- 行情：data_providers、ingestion_jobs、daily_bars、data_quality_results。
+- 行情：data_providers、ingestion_jobs、daily_bars、data_quality_results、adjustment_factors、finance_basic。
+- DataHub：data_provider_health、data_jobs、data_quality_issues、data_lineage_events、data_source_selections、data_raw_snapshots、data_item_records。
 - 自选股：watchlists、watchlist_items。
 - 新闻：news_sources、news_documents、news_articles、news_instrument_links。
 - 策略：strategies、strategy_versions、factor_definitions、strategy_runs、signals。
@@ -212,7 +209,32 @@ API 模块：
 - 复盘：daily_reviews、weekly_reviews、monthly_reviews、trade_reviews、mistake_reviews、drawdown_reviews、performance_daily。
 - 券商：broker_connections、broker_credentials、broker_safety_switches。
 
-## 9. 交易安全设计
+## 9. DataHub 设计
+
+DataHub 负责把外部数据变成可审计的内部事实：
+
+```text
+provider catalog
+  -> provider config / health
+  -> data item catalog
+  -> source selections
+  -> data jobs
+  -> raw snapshots
+  -> adapters
+  -> target tables / data_item_records
+  -> quality issues
+  -> lineage events
+```
+
+设计要求：
+
+- provider 配置只在后端保存，前端不得展示 token 明文。
+- 原始抓取先写 `data_raw_snapshots`，再按 adapter 转换。
+- 专表数据优先写业务表，探索性数据先写 `data_item_records`。
+- 每次任务必须有 job 状态、写入统计和 lineage 证据。
+- 质量问题必须支持定位、处理和复查。
+
+## 10. 交易安全设计
 
 订单草稿：
 
@@ -239,7 +261,7 @@ API 模块：
 - 安全开关更新写 `broker.safety_switch_upsert` 审计。
 - 安全开关更新需要 `admin` 或 `trader`。
 
-## 10. 部署设计
+## 11. 部署设计
 
 生产基线：
 
@@ -257,10 +279,11 @@ API 模块：
 - 数据库、Redis、ClickHouse、MinIO、Prometheus、Grafana 不直接暴露公网。
 - API `/docs` 不直接公网开放。
 
-## 11. 当前风险和下一阶段
+## 12. 当前风险和下一阶段
 
-当前剩余风险集中在实盘前：
+当前剩余风险集中在真实数据规模化和实盘前：
 
+- 外部数据源额度、限流、字段漂移和合规约束需要持续治理。
 - 凭证加密存储尚未完成。
 - 真实券商 adapter 尚未实现。
 - 账户、现金和持仓同步尚未实现。
@@ -270,9 +293,9 @@ API 模块：
 
 下一阶段推荐顺序：
 
-1. 凭证加密存储和脱敏展示。
-2. mock/sandbox broker adapter 合约测试。
-3. 账户、现金和持仓只读同步。
-4. 订单状态同步。
-5. 实盘权限、开关、审批和演练流程。
+1. DataHub 当前切片完整验证和文档收口。
+2. CNINFO 公告接入和归档。
+3. 宏观、指数、资金流和新闻事件数据项。
+4. LLM Gateway 和分析审核。
+5. 凭证加密、sandbox adapter、账户同步和订单状态同步。
 6. 生产备份 manifest 和恢复演练记录。

@@ -1,9 +1,8 @@
 # 测试指南
 
-更新时间：2026-05-21
-当前范围：M0-M12 + V1-M1 + V1-M2 A 股 DataHub 收口态 + V1-M2.5 可用性/真实数据入口
+更新时间：2026-06-03
 
-测试强度随交易风险增长。当前大版本的最低收口标准是 API 全量测试、API lint/typecheck、Web lint/typecheck/test/build、迁移冒烟和 `git diff --check`。
+测试强度随交易风险增长。当前最低收口标准是 API 全量测试、API lint/typecheck、Web lint/typecheck/test/build、迁移冒烟和 `git diff --check`。
 
 ## 当前完整验证
 
@@ -20,73 +19,43 @@ npm run build --workspace web
 git diff --check
 ```
 
-最近一次结果：
+结果记录写入 [开发记录](../planning/development_records.md)。当前最近完整结果早于部分最新 DataHub 可用性提交，发布或合并前必须重新运行完整验证。
 
-```text
-API pytest：203 passed
-API ruff：All checks passed
-API mypy：97 source files passed
-Web lint：passed
-Web typecheck：passed
-Web Vitest：21 files / 71 tests passed
-Web build：passed
-git diff --check：passed
-```
+## DataHub 当前切片验收
 
-## V1-M2 DataHub A 股收口验收
-
-用于验证当前 `codex/v1-m2-ashare-datahub` 分支是否达到“可运行、可验收、可交接”：
+用于验证 DataHub 数据项、数据源、运行记录、原始抓取和通用落库：
 
 ```bash
-uv run --project apps/api pytest apps/api/tests/test_market_data_models_v1.py apps/api/tests/test_market_data_provider.py apps/api/tests/test_market_data_import.py apps/api/tests/test_datahub_api.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py apps/api/tests/test_market_data_api.py -q
-uv run --project apps/api ruff check .
+uv run --project apps/api pytest \
+  apps/api/tests/test_datahub_api.py \
+  apps/api/tests/test_datahub_ashare_master_job.py \
+  apps/api/tests/test_datahub_daily_bar_job.py \
+  apps/api/tests/test_stock_research_catalog.py \
+  apps/api/tests/test_stock_research_raw_job.py \
+  apps/api/tests/test_stock_research_adapter_job.py \
+  apps/api/tests/test_datahub_models.py \
+  -q
+uv run --project apps/api ruff check apps/api/app/datahub apps/api/app/api/v1/data.py
 cd apps/api && uv run mypy app
-uv run --project apps/web npm test -- data-center.test.tsx instrument-detail.test.tsx watchlist-overview.test.tsx --run
-uv run --project apps/web npm run lint
-uv run --project apps/web npm run typecheck
-uv run --project apps/web npm run build
+npm run test --workspace web -- src/features/data/data-center.test.tsx src/features/data/data-item-model.test.ts src/features/data/data-dimension-filters.test.ts
+npm run build --workspace web
 git diff --check
 ```
 
 预期：
 
-- API targeted pytest 全部通过。
-- API ruff 和 mypy 通过。
-- Web DataCenter、股票画像、自选股 targeted Vitest 全部通过。
-- Web lint、typecheck、build 通过，build 输出包含 `/data` route。
-- `git diff --check` 无输出。
+- A 股主数据、交易日历、日 K、复权因子和基础财务可以通过 DataHub job 服务写入。
+- 数据项 catalog、provider catalog、source selection、job workbench、quality issue 和 lineage API 通过。
+- 股票投研 raw job 可以写入 raw snapshot，并通过 adapter 写入 `data_item_records`。
+- 前端 `/data/items`、`/data/sources`、`/data/runs` 相关测试通过。
+- Web build 输出包含 `/data`、`/data/items`、`/data/sources`、`/data/runs` route。
 
 失败处理方向：
 
-- provider 测试失败：先检查 fixture normalizer、字段名和 symbol 归一化。
-- DataJob 测试失败：检查 provider record、job 状态、lineage 和 quality issue 写入。
-- profile freshness 测试失败：检查 market calendar、latest daily bar 和 open issue 查询。
-- DataCenter 测试失败：检查 `runDataJob` payload 是否仍使用 `params.start/end`。
-
-## V1-M2.5 系统可用性和真实数据入口验收
-
-用于验证当前 `codex/v1-m2-usability-realdata` 分支是否把 DataHub 从“日 K 单点同步”推进到“前端可选择同步真实 A 股基础数据集，并可一键启动 A 股数据引导”：
-
-```bash
-uv run --project apps/api pytest apps/api/tests/test_datahub_ashare_master_job.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_datahub_api.py -q
-uv run --project apps/api ruff check apps/api/app/datahub/jobs/ashare_datasets.py apps/api/app/datahub/providers/tushare_provider.py apps/api/app/api/v1/data.py apps/api/tests/test_datahub_ashare_master_job.py apps/api/tests/test_tushare_provider.py apps/api/tests/test_datahub_api.py
-cd apps/api && uv run mypy app
-uv run --project apps/web npm test -- data-center.test.tsx --run
-uv run --project apps/web npm run lint
-uv run --project apps/web npm run typecheck
-uv run --project apps/web npm run build
-git diff --check
-```
-
-预期：
-
-- `cn_a_instruments`、`cn_a_trade_calendar`、`cn_a_adj_factors`、`cn_a_finance_basic` 可以通过 DataHub job 服务落表并写 lineage。
-- TuShare provider 可通过注入 transport 拉取证券主数据、交易日历、复权因子和基础财务。
-- `POST /api/v1/data/jobs/run` 的 `execute_now=true` 支持 A 股主数据集，不再只支持 `cn_a_daily_bars`。
-- 前端 `/data` 手动同步表单可以选择 A 股数据集，并为不同数据集生成正确 payload。
-- `/api/v1/data/bootstrap/ashare` 返回 `TUSHARE_TOKEN` 是否配置、provider 是否 ready 和六步引导状态。
-- `/api/v1/data/bootstrap/ashare/run` 按 `provider_check -> cn_a_instruments -> cn_a_trade_calendar -> cn_a_daily_bars -> cn_a_adj_factors -> cn_a_finance_basic` 顺序执行。
-- 前端 `/data` 显示 `TUSHARE_TOKEN 已配置/未配置`，token 未配置时禁用“一键启动数据”。
+- provider 测试失败：先检查 provider catalog、配置字段、token 状态和 health check。
+- DataJob 测试失败：检查 provider record、job 状态、写入统计、lineage 和 quality issue。
+- raw job 测试失败：检查 `DataItemSpec`、`ProviderApiSpec`、raw fetcher、adapter registry 和 key_hash。
+- DataCenter 测试失败：检查工作区路由、筛选状态、默认选中和 API client payload。
 
 ## 数据库迁移验证
 
@@ -95,14 +64,14 @@ git diff --check
 ```bash
 cd apps/api
 DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic upgrade head
-DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic downgrade 20260517_0011
+DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic downgrade 20260530_0016
 DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic upgrade head
 ```
 
 预期：
 
 - 空库可以升级到最新 head。
-- 最新 M12 迁移可以回滚到 `20260517_0011`。
+- 最新 DataHub 通用数据项迁移可以回滚到 `20260530_0016`。
 - 回滚后可以重新升级到 head。
 
 ## 关键后端测试
@@ -114,17 +83,19 @@ uv run --project apps/api pytest apps/api/tests/test_auth.py -q
 uv run --project apps/api pytest apps/api/tests/test_market_master_data.py -q
 uv run --project apps/api pytest apps/api/tests/test_market_data_import.py -q
 uv run --project apps/api pytest apps/api/tests/test_datahub_models.py apps/api/tests/test_datahub_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_market_data_models_v1.py -q
-uv run --project apps/api pytest apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py -q
+uv run --project apps/api pytest apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py -q
+uv run --project apps/api pytest apps/api/tests/test_data_quality_rules.py apps/api/tests/test_datahub_daily_bar_job.py apps/api/tests/test_datahub_ashare_master_job.py -q
+uv run --project apps/api pytest apps/api/tests/test_stock_research_catalog.py apps/api/tests/test_stock_research_raw_job.py apps/api/tests/test_stock_research_adapter_job.py -q
 uv run --project apps/api pytest apps/api/tests/test_watchlist_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_news_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_strategy_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_backtest_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_portfolio_api.py apps/api/tests/test_risk_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_order_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_trading_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_review_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_settings_api.py apps/api/tests/test_system_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_broker_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_system_api.py -q
 ```
 
 交易相关重点：
@@ -158,22 +129,26 @@ npm run test --workspace web
 定向：
 
 ```bash
+npm run test --workspace web -- src/features/data/data-center.test.tsx
+npm run test --workspace web -- src/features/research/research-center.test.tsx
+npm run test --workspace web -- src/features/trading/trading-center.test.tsx
+npm run test --workspace web -- src/features/settings/settings-center.test.tsx
 npm run test --workspace web -- src/features/orders/order-center.test.tsx
 npm run test --workspace web -- src/features/review/review-center.test.tsx
 npm run test --workspace web -- src/features/brokers/broker-status.test.tsx
 npm run test --workspace web -- src/features/system/system-status.test.tsx
-npm run test --workspace web -- src/features/data/data-center.test.tsx
 ```
 
 必须覆盖：
 
+- DataHub 拆分为数据项管理、数据源管理、同步与运行记录。
+- 数据项页负责来源选择、质量处理和按需同步。
+- 数据源页负责连接配置、探活证据和原始接口。
+- 运行记录页负责任务状态、过滤、分页和审计。
+- 研究中心、交易中心和设置中心能稳定展示工作区入口。
 - 订单中心展示草稿、风险状态和订单时间线。
-- `BLOCK` 禁用批准按钮。
-- `WARN` 填写说明后才允许批准。
+- `BLOCK` 禁用批准按钮，`WARN` 填写说明后才允许批准。
 - 复盘中心切换组合后按当前组合加载复盘和绩效。
-- 成交列表刷新后会清空已不存在的单笔复盘成交。
-- 券商状态页展示实盘写入开关、紧急停止、连接和安全开关。
-- 数据中心拆分为数据项管理、数据源管理、同步与运行记录；数据项页负责来源选择、质量处理和按需同步，数据源页负责连接配置、探活证据和依赖数据项，运行记录页负责任务状态和审计。
 
 ## 前端图形化测试工具
 
@@ -214,21 +189,7 @@ uv run python -m app.cli.datahub_daily_bars \
   --database-url sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db
 ```
 
-如果使用新的临时 SQLite 文件，先对同一个 URL 执行 Alembic 迁移；否则 CLI 会因缺少 `data_providers` 等表失败。
-
-TuShare-backed DataHub A 股日 K 同步：
-
-```bash
-cd apps/api
-TUSHARE_TOKEN=<your-token> uv run python -m app.cli.datahub_daily_bars \
-  --provider-code tushare \
-  --job-code manual_cn_a_daily_bars \
-  --symbols 600000.SH,000001.SZ \
-  --start 2026-05-14 \
-  --end 2026-05-16
-```
-
-详细运行和排障见 `docs/datahub_v1_m2_runbook.md`。
+详细运行和排障见 [DataHub 运行手册](datahub_runbook.md)。
 
 新闻导入：
 
@@ -295,15 +256,6 @@ DRY_RUN=1 bash scripts/ops/sync_minio.sh
 DRY_RUN=1 bash scripts/ops/deploy_local.sh
 ```
 
-监控配置：
-
-```bash
-docker run --rm --entrypoint promtool \
-  -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
-  prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
-python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
-```
-
 ## 路由冒烟
 
 启动本地 Web 后检查关键页面：
@@ -311,9 +263,12 @@ python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
 ```bash
 npm run dev --workspace web -- --port 3000
 curl --noproxy '*' -I http://127.0.0.1:3000/dashboard
-curl --noproxy '*' -I http://127.0.0.1:3000/orders
-curl --noproxy '*' -I http://127.0.0.1:3000/reviews
-curl --noproxy '*' -I http://127.0.0.1:3000/brokers
+curl --noproxy '*' -I http://127.0.0.1:3000/data/items
+curl --noproxy '*' -I http://127.0.0.1:3000/data/sources
+curl --noproxy '*' -I http://127.0.0.1:3000/data/runs
+curl --noproxy '*' -I http://127.0.0.1:3000/research
+curl --noproxy '*' -I http://127.0.0.1:3000/trading
+curl --noproxy '*' -I http://127.0.0.1:3000/settings
 curl --noproxy '*' -I http://127.0.0.1:3000/system
 ```
 
