@@ -7,6 +7,16 @@ export function directionText(direction: string) {
   return direction === "buy" ? "买入" : direction === "sell" ? "卖出" : direction;
 }
 
+export function eventTypeText(eventType: string) {
+  const labels: Record<string, string> = {
+    announcement: "公告事件",
+    earnings: "财报事件",
+    news: "新闻事件",
+    policy: "政策事件",
+  };
+  return labels[eventType] ?? eventType;
+}
+
 export function runStatusText(status: string) {
   const labels: Record<string, string> = {
     active: "生效中",
@@ -17,6 +27,25 @@ export function runStatusText(status: string) {
     running: "运行中",
   };
   return labels[status] ?? status;
+}
+
+export function runTypeText(runType: string) {
+  const labels: Record<string, string> = {
+    daily_signal: "每日信号生成",
+    manual: "手动运行",
+    scheduled: "定时运行",
+  };
+  return labels[runType] ?? runType;
+}
+
+export function listingStatusText(status: string) {
+  const labels: Record<string, string> = {
+    delisted: "已退市",
+    listed: "上市",
+    paused: "暂停上市",
+    suspended: "停牌",
+  };
+  return labels[status] ?? labels[status.toLowerCase()] ?? status;
 }
 
 export function formatDateTime(value: string | null | undefined) {

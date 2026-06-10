@@ -1,8 +1,9 @@
 import { type FormEvent } from "react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type {
   DataProviderCatalogItemRead,
@@ -71,6 +72,16 @@ export function DataSourcePanel({
     ? providers.find((provider) => provider.code === activeProvider.code)
     : undefined;
   const providerGroups = buildProviderGroups(providerItems);
+  const emptyProviderAction = (
+    <EmptyActionGroup label="数据源目录恢复路径">
+      <Button asChild size="sm">
+        <Link href="/data/items">配置数据项主源</Link>
+      </Button>
+      <Button asChild size="sm" variant="outline">
+        <Link href="/data/runs">查看同步任务</Link>
+      </Button>
+    </EmptyActionGroup>
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -124,8 +135,8 @@ export function DataSourcePanel({
               providerRecord={activeProviderRecord}
             />
           ) : (
-            <EmptyState title="暂无可管理数据源">
-              当前目录中没有可管理的数据源。
+            <EmptyState title="暂无可管理数据源" action={emptyProviderAction}>
+              暂无可管理数据源。先确认数据源目录是否随版本加载，再回到数据项配置主源；如果刚完成同步，查看同步任务确认是否生成上游证据。
             </EmptyState>
           )}
         </div>

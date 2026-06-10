@@ -1192,10 +1192,15 @@ describe("数据", () => {
     expect(screen.getByText("建议先查看质量问题线索，确认影响标的和日期。")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "质量诊断" })).toBeTruthy();
     expect(screen.getByText("推荐处置：补跑同步")).toBeTruthy();
-    expect(screen.getByText("最严重级别：warning")).toBeTruthy();
+    expect(screen.getByText("最严重级别：警告")).toBeTruthy();
     expect(screen.getByText("影响数据集：A 股日 K 数据")).toBeTruthy();
     expect(screen.getByText("影响标的：600000.SH")).toBeTruthy();
     expect(screen.getByText("主键")).toBeTruthy();
+    const itemSummaryFacts = screen.getByText("主键").closest("dl");
+    expect(itemSummaryFacts).toBeTruthy();
+    expect(itemSummaryFacts?.className ?? "").toContain("xl:grid-cols-4");
+    expect(screen.getByText("主数据源").closest("dl")).toBe(itemSummaryFacts);
+    expect(screen.getByText("主键").closest("div")?.className).toContain("bg-background");
     expect(screen.getByText("instrument_code + trade_date")).toBeTruthy();
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     expect(screen.getByRole("combobox", { name: "A 股日 K 数据执行数据源" })).toBeTruthy();
@@ -1204,20 +1209,29 @@ describe("数据", () => {
     expect(screen.getByRole("heading", { name: "质量问题线索" })).toBeTruthy();
     expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
     expect(screen.getAllByText("600000.SH").length).toBeGreaterThan(0);
-    expect(screen.getByText("warning")).toBeTruthy();
+    expect(screen.getByText("警告")).toBeTruthy();
+    expect(screen.queryByText("warning")).toBeNull();
     expect(screen.getByRole("heading", { name: "最近同步证据" })).toBeTruthy();
     expect(screen.getByText("cn_daily_bar_sync_20260517")).toBeTruthy();
     expect(screen.getAllByText(/定时同步/).length).toBeGreaterThan(0);
     expect(screen.getByText("抓取 1")).toBeTruthy();
     expect(screen.getByText("写入 1 / 更新 0 / 失败 0")).toBeTruthy();
+    const latestJobFacts = screen.getByText("写入结果").closest("dl");
+    expect(latestJobFacts).toBeTruthy();
+    expect(latestJobFacts?.className ?? "").toContain("sm:grid-cols-3");
+    expect(screen.getByText("任务标的").closest("dl")).toBe(latestJobFacts);
+    expect(screen.getByText("写入结果").closest("div")?.className).toContain("bg-background");
     expect(screen.getAllByText("2026/5/17 17:01:00").length).toBeGreaterThan(0);
     expect(screen.getByText("定时任务")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "查看技术详情" }));
     expect(screen.getByRole("heading", { name: "字段与来源映射" })).toBeTruthy();
     expect(screen.getAllByText("close").length).toBeGreaterThan(0);
     expect(screen.getByText("收盘价")).toBeTruthy();
-    expect(screen.getAllByText("decimal").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("数值").length).toBeGreaterThan(0);
+    expect(screen.queryByText("decimal")).toBeNull();
     expect(screen.getByText("TuShare Pro / daily")).toBeTruthy();
+    expect(screen.getAllByText("可用").length).toBeGreaterThan(0);
+    expect(screen.queryByText("available")).toBeNull();
 
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
     expect(screen.getByRole("heading", { name: "A 股数据初始化" })).toBeTruthy();
@@ -1244,10 +1258,82 @@ describe("数据", () => {
     expect(screen.getByText("当前数据项尚未配置主源，保存来源后会刷新可执行同步数据。")).toBeTruthy();
     expect(screen.getByText("请先配置主数据源")).toBeTruthy();
     expect(screen.getByText("保存主数据源后，系统会刷新关联同步数据和执行数据源。")).toBeTruthy();
+    const emptyPrimarySourceState = screen
+      .getByRole("heading", { name: "请先配置主数据源" })
+      .closest('[data-slot="empty"]');
+    expect(emptyPrimarySourceState).toBeTruthy();
+    const primarySourceActions = within(emptyPrimarySourceState as HTMLElement).getByRole("group", {
+      name: "主数据源恢复路径",
+    });
+    expect(
+      within(primarySourceActions)
+        .getByRole("link", { name: "选择主数据源" })
+        .getAttribute("href"),
+    ).toBe(`#data-source-financial_indicator`);
+    expect(
+      within(primarySourceActions)
+        .getByRole("link", { name: "管理数据源" })
+        .getAttribute("href"),
+    ).toBe("/data/sources");
     expect(screen.queryByRole("button", { name: "A 股基础财务立即同步" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "同步任务编排" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "同步数据" })).toBeNull();
+  });
+
+  it("数据项已配置主源但没有可执行数据集时引导检查来源覆盖", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValue({
+      ...dataOverview,
+      dimensions: dataOverview.dimensions.map((category) =>
+        category.code === "stock_fundamental"
+          ? {
+              ...category,
+              items: category.items.map((item) =>
+                item.code === "financial_indicator"
+                  ? {
+                      ...item,
+                      status: "ready",
+                      status_reason: "已配置主数据源，等待同步数据集映射。",
+                      primary_provider_code: "tushare",
+                      primary_provider_name: "TuShare Pro",
+                      sources: item.sources.map((source) => ({
+                        ...source,
+                        configured: source.code === "tushare",
+                        role: source.code === "tushare" ? "primary" : source.role,
+                      })),
+                    }
+                  : item,
+              ),
+            }
+          : category,
+      ),
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "财务" },
+    });
+
+    const emptyDatasetState = screen
+      .getByRole("heading", { name: "暂无可执行同步数据" })
+      .closest('[data-slot="empty"]');
+    expect(emptyDatasetState).toBeTruthy();
+    expect(screen.getByText("当前数据项还没有映射到可执行的数据集。")).toBeTruthy();
+    expect(
+      within(emptyDatasetState as HTMLElement)
+        .getByRole("link", { name: "检查数据源覆盖" })
+        .getAttribute("href"),
+    ).toBe("#sources-financial_indicator");
+    expect(
+      within(emptyDatasetState as HTMLElement)
+        .getByRole("link", { name: "管理数据源" })
+        .getAttribute("href"),
+    ).toBe("/data/sources");
   });
 
   it("股票投研数据项展示新分组并为 raw-only 数据显示原始抓取入口", async () => {
@@ -1260,7 +1346,11 @@ describe("数据", () => {
           provider_code: "akshare",
           record_key: { indicator_code: "macro_china_pmi", period: "2026-04" },
           key_hash: "sha256:pmi-key",
-          values: { value: 50.4 },
+          values: {
+            tags: ["PMI", "月度"],
+            trend: { direction: "扩张", sample_count: 1 },
+            value: 50.4,
+          },
           lineage: { provider_api: "macro_china_pmi" },
           source_hash: "sha256:pmi-source",
           observed_at: "2026-05-31T10:00:00Z",
@@ -1300,6 +1390,16 @@ describe("数据", () => {
     expect(screen.getByRole("heading", { name: "标准化记录预览" })).toBeTruthy();
     expect(screen.getByText("macro_china_pmi")).toBeTruthy();
     expect(screen.getByText("50.4")).toBeTruthy();
+    expect(screen.getByText("direction：扩张；sample_count：1")).toBeTruthy();
+    expect(screen.getByText("PMI、月度")).toBeTruthy();
+    expect(screen.queryByText(/"direction"/)).toBeNull();
+    const recordPreview = screen.getByRole("heading", { name: "标准化记录预览" }).closest("section");
+    const keyFacts = within(recordPreview as HTMLElement).getByText("indicator_code").closest("dl");
+    expect(keyFacts?.className).toContain("gap-2");
+    expect(within(recordPreview as HTMLElement).getByText("period").closest("dl")).toBe(keyFacts);
+    expect(
+      within(recordPreview as HTMLElement).getByText("indicator_code").closest("div")?.className,
+    ).toContain("bg-background");
 
     fireEvent.click(screen.getByRole("button", { name: "中国宏观指标创建原始抓取任务" }));
 
@@ -1316,6 +1416,104 @@ describe("数据", () => {
     });
   });
 
+  it("raw-only 数据项缺少标准化记录时引导查看同步任务和数据源", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValue(stockResearchOverview);
+    apiMocks.fetchDataItemRecords.mockResolvedValue({
+      items: [],
+      total: 0,
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "PMI" },
+    });
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataItemRecords).toHaveBeenCalledWith(
+        "access-token",
+        "cn_macro_indicators",
+        {
+          limit: 5,
+          providerCode: "akshare",
+        },
+      );
+    });
+
+    const emptyRecordState = screen
+      .getByRole("heading", { name: "暂无标准化记录" })
+      .closest('[data-slot="empty"]');
+    expect(emptyRecordState).toBeTruthy();
+    expect(screen.getByText("完成原始抓取并等待 worker 标准化后，这里会展示最近记录。")).toBeTruthy();
+    expect(
+      within(emptyRecordState as HTMLElement)
+        .getByRole("link", { name: "查看同步任务" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+    expect(
+      within(emptyRecordState as HTMLElement)
+        .getByRole("link", { name: "检查数据源" })
+        .getAttribute("href"),
+    ).toBe("/data/sources");
+  });
+
+  it("raw-only 数据项加载标准化记录时使用加载状态而不是空态", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValue(stockResearchOverview);
+    apiMocks.fetchDataItemRecords.mockImplementation(
+      () => new Promise(() => {
+        // 保持请求未完成，用于稳定验证加载中状态。
+      }),
+    );
+    apiMocks.fetchDataProviderCatalog.mockResolvedValue(stockResearchProviderCatalog);
+    apiMocks.fetchDataProviders.mockResolvedValue([healthyProvider, healthyAkshareProvider]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "PMI" },
+    });
+
+    const loadingText = await screen.findByText("系统正在读取最近落库的数据项记录。");
+    expect(loadingText.closest('[data-slot="empty"]')).toBeNull();
+  });
+
+  it("数据项没有同步证据时引导执行同步并查看任务记录", async () => {
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "搜索数据项" })).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "证券主数据" },
+    });
+
+    expect(screen.getAllByRole("heading", { name: "证券主数据" }).length).toBeGreaterThan(0);
+    const emptySyncState = screen
+      .getByRole("heading", { name: "暂无同步证据" })
+      .closest('[data-slot="empty"]');
+    expect(emptySyncState).toBeTruthy();
+    expect(screen.getByText("当前数据项还没有可追溯的同步任务记录。")).toBeTruthy();
+    expect(
+      within(emptySyncState as HTMLElement)
+        .getByRole("link", { name: "执行同步" })
+        .getAttribute("href"),
+    ).toBe("#datasets-security_master");
+    expect(
+      within(emptySyncState as HTMLElement)
+        .getByRole("link", { name: "查看同步任务" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+  });
+
   it("数据项管理支持通过初始数据项代码直接定位详情", async () => {
     renderWithNotifications(
       <DataCenter
@@ -1330,6 +1528,27 @@ describe("数据", () => {
     });
 
     expect(screen.getByRole("combobox", { name: "财务指标数据源" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
+  });
+
+  it("数据项管理支持通过初始数据集代码定位受影响数据项", async () => {
+    renderWithNotifications(
+      <DataCenter
+        accessToken="access-token"
+        initialDatasetCode="cn_a_finance_basic"
+        workspace="items"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "财务指标" })).toBeTruthy();
+    });
+
+    expect(screen.getByRole("combobox", { name: "财务指标数据源" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "请先配置主数据源" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "执行同步" }).getAttribute("href")).toBe(
+      "#datasets-financial_indicator",
+    );
     expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
   });
 
@@ -1412,6 +1631,23 @@ describe("数据", () => {
       });
     });
     expect(screen.getByText("暂无关联质量问题")).toBeTruthy();
+    const emptyQualityState = screen
+      .getByRole("heading", { name: "暂无关联质量问题" })
+      .closest('[data-slot="empty"]');
+    expect(emptyQualityState).toBeTruthy();
+    const emptyQualityActions = within(emptyQualityState as HTMLElement).getByRole("group", {
+      name: "质量问题复查路径",
+    });
+    expect(
+      within(emptyQualityActions)
+        .getByRole("link", { name: "检查同步证据" })
+        .getAttribute("href"),
+    ).toBe("#latest-job-price_volume");
+    expect(
+      within(emptyQualityActions)
+        .getByRole("link", { name: "复查主数据源" })
+        .getAttribute("href"),
+    ).toBe("#data-source-price_volume");
     expect(screen.queryByText("最近交易日日 K 尚未同步。")).toBeNull();
     expect(sonnerMock.toast.success).toHaveBeenCalledWith("质量问题已标记为处理完成。", {
       duration: 5000,
@@ -1431,11 +1667,54 @@ describe("数据", () => {
 
     expect(screen.getByText("没有匹配的数据项")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "价格成交量" })).toBeNull();
+    const emptySearchState = screen
+      .getByRole("heading", { name: "没有匹配的数据项" })
+      .closest('[data-slot="empty"]');
+    expect(emptySearchState).toBeTruthy();
+    expect(
+      within(emptySearchState as HTMLElement)
+        .getByRole("button", { name: "清空筛选" })
+        .closest('[data-slot="empty-content"]'),
+    ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "清空筛选" }));
 
     expect((screen.getByRole("textbox", { name: "搜索数据项" }) as HTMLInputElement).value).toBe("");
     expect(screen.getByRole("heading", { name: "价格成交量" })).toBeTruthy();
+  });
+
+  it("数据项目录为空时引导检查数据源和同步任务", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValue({
+      ...dataOverview,
+      summary: {
+        ...dataOverview.summary,
+        data_dimension_count: 0,
+        open_quality_issue_count: 0,
+      },
+      datasets: [],
+      dimensions: [],
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "暂无可选数据项" })).toBeTruthy();
+    });
+
+    const emptySelectionState = screen
+      .getByRole("heading", { name: "暂无可选数据项" })
+      .closest('[data-slot="empty"]');
+    expect(emptySelectionState).toBeTruthy();
+    expect(
+      within(emptySelectionState as HTMLElement)
+        .getByRole("link", { name: "管理数据源" })
+        .getAttribute("href"),
+    ).toBe("/data/sources");
+    expect(
+      within(emptySelectionState as HTMLElement)
+        .getByRole("link", { name: "查看同步任务" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
   });
 
   it("数据项摘要入口可以快速切换队列", async () => {
@@ -1727,7 +2006,19 @@ describe("数据", () => {
     const connectionHeading = screen.getByRole("heading", { name: "连接配置" });
     const rawApiHeading = screen.getByRole("heading", { name: "可用原始数据接口" });
     const healthHeading = screen.getByRole("heading", { name: "探活证据" });
+    const sourceProfileHeading = screen.getByRole("heading", { name: "AKShare 数据源档案" });
 
+    const sourceProfileCard = sourceProfileHeading.closest(".rounded-md");
+    const sourceProfileFacts = within(sourceProfileCard as HTMLElement)
+      .getByText("数据项覆盖")
+      .closest("dl");
+    expect(sourceProfileFacts?.className).toContain("gap-2");
+    expect(within(sourceProfileCard as HTMLElement).getByText("配置方式").closest("dl")).toBe(
+      sourceProfileFacts,
+    );
+    expect(
+      within(sourceProfileCard as HTMLElement).getByText("数据项覆盖").closest("div")?.className,
+    ).toContain("bg-background");
     expect(connectionHeading.compareDocumentPosition(healthHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(healthHeading.compareDocumentPosition(rawApiHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("仅展示当前已接入或可原始抓取的上游接口；展开接口查看类别、权限、频率和原始参数。")).toBeTruthy();
@@ -1750,6 +2041,14 @@ describe("数据", () => {
     expect(within(rawApiSection).queryByText("覆盖数据项")).toBeNull();
     expect(within(rawApiSection).queryByText("A 股日 K 数据")).toBeNull();
     expect(within(stockHistDetails as HTMLElement).getByText("接入状态")).toBeTruthy();
+    const rawApiFacts = within(stockHistDetails as HTMLElement).getByText("接入状态").closest("dl");
+    expect(rawApiFacts?.className).toContain("gap-2");
+    expect(within(stockHistDetails as HTMLElement).getByText("输出字段").closest("dl")).toBe(
+      rawApiFacts,
+    );
+    expect(
+      within(stockHistDetails as HTMLElement).getByText("接入状态").closest("div")?.className,
+    ).toContain("bg-background");
     expect(within(stockHistDetails as HTMLElement).getByText("市场")).toBeTruthy();
     expect(within(stockHistDetails as HTMLElement).getByText("类别")).toBeTruthy();
     expect(within(stockHistDetails as HTMLElement).getByText("权限")).toBeTruthy();
@@ -1763,6 +2062,15 @@ describe("数据", () => {
     expect(screen.queryByText("注册状态")).toBeNull();
     expect(screen.getByText("健康状态")).toBeTruthy();
     expect(screen.getByText("最近成功")).toBeTruthy();
+    const healthSection = healthHeading.closest("section");
+    const healthFacts = within(healthSection as HTMLElement).getByText("检查时间").closest("dl");
+    expect(healthFacts?.className).toContain("gap-2");
+    expect(within(healthSection as HTMLElement).getByText("失败类型").closest("dl")).toBe(
+      healthFacts,
+    );
+    expect(
+      within(healthSection as HTMLElement).getByText("检查时间").closest("div")?.className,
+    ).toContain("bg-background");
     expect(screen.getByText("延迟")).toBeTruthy();
     expect(screen.getByText("状态说明")).toBeTruthy();
     expect(screen.getByText("失败类型")).toBeTruthy();
@@ -1773,6 +2081,45 @@ describe("数据", () => {
     expect(screen.queryByText("探活 API")).toBeNull();
     expect(screen.queryByText("探活标的")).toBeNull();
     expect(screen.queryByText("样本数量")).toBeNull();
+  });
+
+  it("数据源没有可用原始接口时引导配置同步数据和查看任务记录", async () => {
+    apiMocks.fetchDataProviderCatalog.mockResolvedValue({
+      ...providerCatalog,
+      providers: providerCatalog.providers.map((provider) =>
+        provider.code === "akshare"
+          ? {
+              ...provider,
+              raw_apis: provider.raw_apis.map((rawApi) => ({
+                ...rawApi,
+                status: "planned",
+              })),
+            }
+          : provider,
+      ),
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "暂无可用原始接口" })).toBeTruthy();
+    });
+
+    const emptyRawApiState = screen
+      .getByRole("heading", { name: "暂无可用原始接口" })
+      .closest('[data-slot="empty"]');
+    expect(emptyRawApiState).toBeTruthy();
+    expect(screen.getByText("当前数据源还没有已接入或可原始抓取的上游接口。")).toBeTruthy();
+    expect(
+      within(emptyRawApiState as HTMLElement)
+        .getByRole("link", { name: "配置同步数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+    expect(
+      within(emptyRawApiState as HTMLElement)
+        .getByRole("link", { name: "查看同步任务" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
   });
 
   it("数据源详情不再展示能力矩阵", async () => {
@@ -2206,11 +2553,21 @@ describe("数据", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: /查看 A 股日 K 数据/ })[0]);
 
-    expect(screen.getByRole("heading", { name: "任务详情" })).toBeTruthy();
+    const jobDetail = screen.getByRole("heading", { name: "任务详情" }).closest("section");
+    expect(jobDetail).toBeTruthy();
     expect(screen.getByText("manual_failed_cn_daily_bar_sync")).toBeTruthy();
+    const jobFacts = within(jobDetail as HTMLElement).getByText("同步数据").closest("dl");
+    expect(jobFacts?.className).toContain("xl:grid-cols-3");
+    expect(within(jobDetail as HTMLElement).getByText("同步数据").closest("div")?.className).toContain(
+      "bg-background",
+    );
+    expect(within(jobDetail as HTMLElement).getByText("错误信息").closest("dl")).toBe(jobFacts);
     expect(screen.getByText("600000.SH")).toBeTruthy();
-    expect(screen.getByText(/trade_date/)).toBeTruthy();
-    expect(screen.getByText(/tushare.daily/)).toBeTruthy();
+    expect(screen.getByText("交易日期")).toBeTruthy();
+    expect(screen.getByText("2026-05-16")).toBeTruthy();
+    expect(screen.getByText("来源接口")).toBeTruthy();
+    expect(screen.getByText("tushare.daily")).toBeTruthy();
+    expect(screen.queryByText(/"trade_date"/)).toBeNull();
   });
 
   it("处置队列为空但摘要有失败任务时可以切到失败筛选", async () => {
@@ -2234,7 +2591,24 @@ describe("数据", () => {
       expect(screen.getByText("当前范围内有 2 个失败任务，但不在当前页。")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "查看失败任务" }));
+    const emptyFailedPageState = screen
+      .getByRole("heading", { name: "当前页没有失败任务" })
+      .closest('[data-slot="empty"]');
+    expect(emptyFailedPageState).toBeTruthy();
+    expect(
+      within(emptyFailedPageState as HTMLElement)
+        .getByRole("link", { name: "查看运行记录" })
+        .getAttribute("href"),
+    ).toBe("#data-run-records");
+    expect(
+      within(emptyFailedPageState as HTMLElement)
+        .getByRole("link", { name: "配置同步数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+
+    fireEvent.click(
+      within(emptyFailedPageState as HTMLElement).getByRole("button", { name: "查看失败任务" }),
+    );
 
     await waitFor(() => {
       expect(apiMocks.fetchDataJobWorkbench).toHaveBeenLastCalledWith("access-token", {
@@ -2301,6 +2675,73 @@ describe("数据", () => {
         statusFilter: "failed",
       });
     });
+  });
+
+  it("运行记录按同步数据筛选为空时提供该数据集的配置入口", async () => {
+    apiMocks.fetchDataJobWorkbench
+      .mockResolvedValueOnce({
+        items: [job],
+        total: 1,
+        summary: {
+          running_count: 0,
+          failed_count: 0,
+          queued_count: 0,
+          completed_count: 1,
+          latest_success_at: "2026-05-17T09:01:00Z",
+        },
+        limit: 50,
+        offset: 0,
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        total: 0,
+        summary: {
+          running_count: 0,
+          failed_count: 0,
+          queued_count: 0,
+          completed_count: 0,
+          latest_success_at: null,
+        },
+        limit: 50,
+        offset: 0,
+      });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenCalledWith("access-token", {
+        limit: 50,
+        offset: 0,
+      });
+    });
+
+    openSelect("同步数据");
+    fireEvent.click(await screen.findByRole("option", { name: "A 股日 K 数据" }));
+
+    await waitFor(() => {
+      expect(apiMocks.fetchDataJobWorkbench).toHaveBeenLastCalledWith(
+        "access-token",
+        expect.objectContaining({
+          limit: 50,
+          offset: 0,
+          dataset: "cn_a_daily_bars",
+        }),
+      );
+    });
+
+    const emptyRunState = screen
+      .getByRole("heading", { name: "没有符合筛选条件的同步记录" })
+      .closest('[data-slot="empty"]');
+    expect(emptyRunState).toBeTruthy();
+    expect(
+      within(emptyRunState as HTMLElement)
+        .getByRole("link", { name: "配置这个同步数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items?dataset=cn_a_daily_bars");
+    expect(
+      within(emptyRunState as HTMLElement)
+        .getByRole("button", { name: "清空筛选" }),
+    ).toBeTruthy();
   });
 
   it("运行记录搜索在提交后刷新工作台", async () => {
@@ -3053,6 +3494,49 @@ describe("数据", () => {
       expect(screen.getByText("暂无同步记录")).toBeTruthy();
       expect(screen.getByText("完成一次同步后，这里会展示真实运行记录。")).toBeTruthy();
     });
+    const emptyAttentionState = screen
+      .getByRole("heading", { name: "暂无待处置任务" })
+      .closest('[data-slot="empty"]');
+    expect(emptyAttentionState).toBeTruthy();
+    expect(screen.getByText("当前筛选范围内没有失败、运行中或排队任务。")).toBeTruthy();
+    expect(
+      within(emptyAttentionState as HTMLElement)
+        .getByRole("link", { name: "查看运行记录" })
+        .getAttribute("href"),
+    ).toBe("#data-run-records");
+    expect(
+      within(emptyAttentionState as HTMLElement)
+        .getByRole("link", { name: "配置同步数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+    const emptyRunState = screen
+      .getByRole("heading", { name: "暂无同步记录" })
+      .closest('[data-slot="empty"]');
+    expect(emptyRunState).toBeTruthy();
+    expect(
+      within(emptyRunState as HTMLElement)
+        .getByRole("link", { name: "配置同步数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+    expect(
+      within(emptyRunState as HTMLElement)
+        .getByRole("link", { name: "检查数据源" })
+        .getAttribute("href"),
+    ).toBe("/data/sources");
+    const emptyRunDetailState = screen
+      .getByRole("heading", { name: "暂无可查看任务详情" })
+      .closest('[data-slot="empty"]');
+    expect(emptyRunDetailState).toBeTruthy();
+    expect(
+      within(emptyRunDetailState as HTMLElement)
+        .getByRole("link", { name: "配置同步数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+    expect(
+      within(emptyRunDetailState as HTMLElement)
+        .getByRole("link", { name: "检查数据源" })
+        .getAttribute("href"),
+    ).toBe("/data/sources");
 
     rerender(<DataCenter accessToken="access-token" workspace="items" />);
 
@@ -3060,6 +3544,41 @@ describe("数据", () => {
       expect(screen.getByRole("heading", { name: "数据项管理" })).toBeTruthy();
       expect(screen.getByText("暂无关联质量问题")).toBeTruthy();
     });
+  });
+
+  it("数据源目录为空时引导配置同步数据和查看任务记录", async () => {
+    apiMocks.fetchDataProviderCatalog.mockResolvedValue({
+      ...providerCatalog,
+      providers: [],
+    });
+    apiMocks.fetchDataProviders.mockResolvedValue([]);
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="sources" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "暂无可管理数据源" })).toBeTruthy();
+    });
+
+    const emptySourceState = screen
+      .getByRole("heading", { name: "暂无可管理数据源" })
+      .closest('[data-slot="empty"]');
+    expect(emptySourceState).toBeTruthy();
+    expect(
+      within(emptySourceState as HTMLElement).getByText(
+        "暂无可管理数据源。先确认数据源目录是否随版本加载，再回到数据项配置主源；如果刚完成同步，查看同步任务确认是否生成上游证据。",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("当前目录中没有可管理的数据源。")).toBeNull();
+    expect(
+      within(emptySourceState as HTMLElement)
+        .getByRole("link", { name: "配置数据项主源" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+    expect(
+      within(emptySourceState as HTMLElement)
+        .getByRole("link", { name: "查看同步任务" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
   });
 
   it("数据源 stale 时保留摘要并展示处置提示", async () => {

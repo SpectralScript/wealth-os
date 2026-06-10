@@ -1,3 +1,7 @@
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
+import { EmptyActionGroup } from "@/components/ui/feedback-state";
 import {
   Table,
   TableBody,
@@ -8,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import type { SettingsOverviewRead } from "@/types/settings";
 
-import { accountTypeText, formatDateTime } from "./settings-format";
+import { accountTypeText, formatDateTime, formatMoney } from "./settings-format";
 import { SettingsEmptyState, SettingsSection } from "./settings-workspace-frame";
 
 type SettingsAccountPanelProps = {
@@ -45,15 +49,28 @@ export function SettingsAccountPanel({ overview }: SettingsAccountPanelProps) {
                 <TableCell>{account.portfolio_name}</TableCell>
                 <TableCell>{accountTypeText(account.account_type)}</TableCell>
                 <TableCell>{account.currency}</TableCell>
-                <TableCell>{account.cash_balance}</TableCell>
-                <TableCell>{account.available_cash}</TableCell>
+                <TableCell>{formatMoney(account.cash_balance)}</TableCell>
+                <TableCell>{formatMoney(account.available_cash)}</TableCell>
                 <TableCell>{formatDateTime(account.updated_at)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       ) : (
-        <SettingsEmptyState>暂无账本账户。</SettingsEmptyState>
+        <SettingsEmptyState title="暂无账本账户"
+          action={
+            <EmptyActionGroup label="账本账户恢复路径">
+              <Button asChild size="sm">
+                <Link href="/trading/positions">查看账户与持仓</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/trading/plans">查看交易计划</Link>
+              </Button>
+            </EmptyActionGroup>
+          }
+        >
+          暂无账本账户。先确认账户与持仓同步，再回到交易计划决定是否允许下单。
+        </SettingsEmptyState>
       )}
     </SettingsSection>
   );

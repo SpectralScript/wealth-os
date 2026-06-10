@@ -2,6 +2,7 @@ import type {
   DataDimensionCategoryRead,
   DataDimensionItemRead,
   DataOverviewDatasetRead,
+  DataOverviewRead,
 } from "@/types/datahub";
 
 export type DimensionListItem = {
@@ -29,11 +30,36 @@ export type DataItemFilterInput = {
 
 export type DataItemQueueFilter = "all" | "attention" | "not_configured" | "with_issues";
 
+export type DataItemAction = {
+  title: string;
+  description: string;
+  label: string;
+  actionLabel?: string;
+  tone: "ok" | "degraded" | "failed" | "neutral";
+  href?: string;
+};
+
+export type DataQualityActionItem = {
+  title: string;
+  description: string;
+  label: string;
+  actionLabel?: string;
+  tone: "degraded" | "failed" | "neutral";
+  href: string;
+};
+
 export const allCategoriesValue = "__all_categories";
 export const allImportancesValue = "__all_importances";
 export const allIssueTypesValue = "__all_issue_types";
 export const allQualityStatusesValue = "__all_quality_statuses";
 export const allStatusesValue = "__all_statuses";
+
+const severityWeight: Record<string, number> = {
+  critical: 4,
+  high: 3,
+  medium: 2,
+  low: 1,
+};
 
 export function defaultDataItemFilterState(): DataItemFilterState {
   return {
@@ -148,8 +174,108 @@ export function firstDatasetCodeForDimension(
   );
 }
 
+export function buildDataQualityActionItems(overview: DataOverviewRead | null): DataQualityActionItem[] {
+  const issueCount = overview?.summary.open_quality_issue_count ?? 0;
+
+  if (issueCount === 0) {
+    return [];
+  }
+
+  const firstIssueItem = overview?.dimensions
+    .flatMap((category) => category.items)
+    .filter((item) => dataQualityIssueCount(item) > 0)
+    .sort((left, right) => dataQualityIssuePriority(right) - dataQualityIssuePriority(left))[0];
+
+  if (!firstIssueItem) {
+    return [
+      {
+        title: "数据质量存在待处理事项",
+        description: `${issueCount} 个质量问题可能影响研究、交易或复盘口径，先修复后再确认交易计划。`,
+        href: "/data/items",
+        tone: "degraded",
+        label: "数据",
+        actionLabel: "去处理数据质量",
+      },
+    ];
+  }
+
+  const action = buildDimensionActionItem(firstIssueItem);
+
+  return [
+    {
+      title: action.title,
+      description: action.description,
+      href: action.href ?? `/data/items/${firstIssueItem.code}`,
+      tone: action.tone === "failed" ? "failed" : "degraded",
+      label: action.label,
+      actionLabel: action.actionLabel,
+    },
+  ];
+}
+
+export function buildDimensionActionItem(item: DataDimensionItemRead): DataItemAction {
+  if (!item.primary_provider_code || item.status === "not_configured") {
+    return {
+      title: "先选择主数据源，再执行首次同步。",
+      description:
+        item.recommended_action_reason || "当前数据项尚未配置主源，保存来源后会刷新可执行同步数据。",
+      label: item.recommended_action_label || "配置主源",
+      actionLabel: "去配置主源",
+      tone: "degraded",
+      href: "/data/sources",
+    };
+  }
+
+  if (item.open_quality_issue_count > 0 || ["degraded", "stale"].includes(item.status)) {
+    return {
+      title: "先处理质量问题，再补跑关联同步数据。",
+      description:
+        item.recommended_action_reason || "建议先查看质量问题线索，确认影响标的和日期。",
+      label: item.recommended_action_label || "补跑同步",
+      actionLabel: "去补跑同步",
+      tone: "degraded",
+      href: `/data/items/${item.code}`,
+    };
+  }
+
+  if (["failed", "blocked"].includes(item.status)) {
+    return {
+      title: "先确认数据源健康和最近失败任务。",
+      description:
+        item.recommended_action_reason || "检查数据源探活、任务错误信息和字段映射，再重新执行同步。",
+      label: item.recommended_action_label || "检查数据源",
+      actionLabel: "去检查数据源",
+      tone: "failed",
+      href: "/data/sources",
+    };
+  }
+
+  return {
+    title: "保持当前来源配置并定期复查。",
+    description:
+      item.recommended_action_reason || "当前数据项可用，可以按需同步抽样数据并关注后续质量问题。",
+    label: item.recommended_action_label || "无需处理",
+    tone: "ok",
+  };
+}
+
 export function isAttentionStatus(status: string) {
   return ["blocked", "degraded", "failed", "stale"].includes(status);
+}
+
+function dataQualityIssueCount(item: DataDimensionItemRead): number {
+  return qualitySummaryForItem(item).open_issue_count || item.open_quality_issue_count;
+}
+
+function dataQualityIssuePriority(item: DataDimensionItemRead): number {
+  const summary = qualitySummaryForItem(item);
+  const severity = summary.worst_severity ?? "";
+
+  return (
+    (summary.blocking ? 1000 : 0) +
+    (severityWeight[severity] ?? 0) * 100 +
+    dataQualityIssueCount(item)
+  );
 }
 
 function matchesQualityStatus(item: DataDimensionItemRead, qualityStatusFilter: string) {

@@ -282,6 +282,8 @@ def apply_signal_filters(
     stmt: Select[tuple[Signal]],
     filters: dict[str, Any],
 ) -> Select[tuple[Signal]]:
+    if signal_id := filters.get("id"):
+        stmt = stmt.where(Signal.id == str(signal_id))
     if market := filters.get("market"):
         stmt = stmt.where(Signal.market == str(market))
     if symbol := filters.get("symbol"):

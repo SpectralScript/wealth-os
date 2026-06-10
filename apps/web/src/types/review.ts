@@ -45,6 +45,17 @@ export type TradeReviewRead = {
   updated_at: string;
 };
 
+export type MistakeReviewCreate = {
+  portfolio_id: string;
+  trade_review_id?: string | null;
+  mistake_type: string;
+  severity: string;
+  description: string;
+  root_cause?: string | null;
+  prevention?: string | null;
+  occurred_on: string;
+};
+
 export type PerformanceDailyRead = {
   id: string;
   portfolio_id: string;
@@ -81,6 +92,7 @@ export type ReviewOverviewRead = {
   start: string;
   end: string;
   daily_review_count: number;
+  trade_count: number;
   trade_review_count: number;
   mistake_count: number;
   open_action_item_count: number;

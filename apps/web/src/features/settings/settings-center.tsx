@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { LoadingState } from "@/components/ui/feedback-state";
 import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
+import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
 import { fetchSettingsOverview, revokeSession } from "@/lib/api-client";
 import type { SessionRead } from "@/types/auth";
@@ -120,9 +121,7 @@ export function SettingsCenter({
     return (
       <Card>
         <CardContent className="p-6">
-          <EmptyState>
-            请先登录后查看设置。
-          </EmptyState>
+          <LoginRequiredState>请先登录后查看设置。</LoginRequiredState>
         </CardContent>
       </Card>
     );
@@ -132,6 +131,12 @@ export function SettingsCenter({
     <section className="flex flex-col gap-6">
       {showIntro ? (
         <PageIntroCard
+          actionItems={[
+            { href: "/settings/trading-access", label: "进入交易接入" },
+            { href: "/settings/account-security", label: "查看账户安全" },
+            { href: "/settings/system", label: "检查系统运行" },
+          ]}
+          actionsLabel="设置快捷入口"
           aside={overview ? (
             <div className="flex flex-col items-start gap-2 lg:items-end">
               <StatusPill tone={overview.summary.system_issue_count > 0 ? "degraded" : "ok"}>

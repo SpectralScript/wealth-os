@@ -1,10 +1,13 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
-import { StatusPill } from "@/components/ui/status-pill";
+import Link from "next/link";
+
+import { ActionList } from "@/components/layout/action-list";
+import { Button } from "@/components/ui/button";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import type { ReviewOverviewRead } from "@/types/review";
 
+import { buildReviewActionItems } from "./review-action-model";
 import { formatMoney, formatPercent } from "./review-format";
-import { ReviewSection } from "./review-workspace-frame";
+import { ReviewInfoTile, ReviewMetric, ReviewSection, ReviewStatusTile } from "./review-workspace-frame";
 
 type ReviewOverviewPanelProps = {
   overview: ReviewOverviewRead | null;
@@ -13,8 +16,27 @@ type ReviewOverviewPanelProps = {
 
 export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelProps) {
   if (!overview) {
-    return isReady ? <EmptyState>暂无复盘总览。</EmptyState> : null;
+    return isReady ? (
+      <EmptyState title="暂无复盘总览"
+        action={
+          <EmptyActionGroup label="复盘总览恢复路径">
+            <Button asChild size="sm">
+              <Link href="/reviews/journal">填写每日复盘</Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/reviews/trades">查看交易复盘</Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/reviews/performance">查看绩效分析</Link>
+            </Button>
+          </EmptyActionGroup>
+        }
+      >
+        暂无复盘总览。先补齐每日复盘、交易归因和绩效证据，再回到这里检查本月收益、错误沉淀和待闭环动作。
+      </EmptyState>
+    ) : null;
   }
+  const actionItems = buildReviewActionItems(overview);
 
   return (
     <>
@@ -23,50 +45,51 @@ export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelPr
         title="本期复盘总览"
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
-          <Metric label="本期收益率" value={formatPercent(overview.total_return_rate)} />
-          <Metric label="净盈亏" value={formatMoney(overview.net_pnl)} />
-          <Metric label="已实现盈亏" value={formatMoney(overview.total_realized_pnl)} />
-          <Metric label="费用" value={formatMoney(overview.total_fee)} />
-          <Metric label="错误沉淀" value={`${overview.mistake_count} 条`} />
-          <Metric label="待闭环事项" value={`${overview.open_action_item_count} 项`} />
+          <ReviewMetric label="本期收益率" value={formatPercent(overview.total_return_rate)} />
+          <ReviewMetric label="净盈亏" value={formatMoney(overview.net_pnl)} />
+          <ReviewMetric label="已实现盈亏" value={formatMoney(overview.total_realized_pnl)} />
+          <ReviewMetric label="费用" value={formatMoney(overview.total_fee)} />
+          <ReviewMetric label="错误沉淀" value={`${overview.mistake_count} 条`} />
+          <ReviewMetric label="待闭环事项" value={`${overview.open_action_item_count} 项`} />
         </div>
+      </ReviewSection>
+
+      <ReviewSection
+        description="把待闭环改进、复盘覆盖和绩效基准转成下一步处理入口。"
+        title="闭环动作"
+      >
+        <ActionList
+          emptyActionItems={[
+            { href: "/reviews/journal", label: "记录每日复盘" },
+            { href: "/reviews/trades", label: "复查交易归因", variant: "outline" },
+          ]}
+          emptyActionsLabel="复盘待办巡检路径"
+          emptyDescription="本期复盘覆盖和改进动作暂无必须立即处理的事项。"
+          emptyTitle="暂无复盘待办"
+          items={actionItems}
+        />
       </ReviewSection>
 
       <ReviewSection title="复盘覆盖">
         <div className="grid gap-3 md:grid-cols-3">
-          <StatusCard label="每日记录" value={`${overview.daily_review_count} 条`} />
-          <StatusCard label="交易复盘" value={`${overview.trade_review_count} 条`} />
-          <StatusCard
+          <ReviewStatusTile
+            detail={`${overview.daily_review_count} 条`}
+            label="每日记录"
+            status={overview.daily_review_count > 0 ? "已覆盖" : "待补充"}
+            tone={overview.daily_review_count > 0 ? "ok" : "degraded"}
+          />
+          <ReviewStatusTile
+            detail={`${overview.trade_review_count} 条`}
+            label="交易复盘"
+            status={overview.trade_review_count > 0 ? "已覆盖" : "待补充"}
+            tone={overview.trade_review_count > 0 ? "ok" : "degraded"}
+          />
+          <ReviewInfoTile
             label="最近绩效日"
             value={overview.latest_performance_date ?? "暂无绩效"}
           />
         </div>
       </ReviewSection>
     </>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function StatusCard({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="bg-surface shadow-none">
-      <CardContent className="flex items-center justify-between gap-3 p-3">
-        <div>
-          <p className="text-sm font-medium text-foreground">{label}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{value}</p>
-        </div>
-        <StatusPill tone="ok">已覆盖</StatusPill>
-      </CardContent>
-    </Card>
   );
 }

@@ -131,6 +131,14 @@ describe("标的详情", () => {
     ]);
   });
 
+  it("返回入口指向研究工作台标的池", async () => {
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    const backLink = await screen.findByRole("link", { name: "返回标的池" });
+
+    expect(backLink.getAttribute("href")).toBe("/research/instrument-pool");
+  });
+
   it("通过 profile API 展示最近日 K", async () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 
@@ -143,9 +151,17 @@ describe("标的详情", () => {
     });
 
     expect(screen.getByRole("heading", { name: "最近日 K" })).toBeTruthy();
+    expect(screen.getByText("股票")).toBeTruthy();
+    expect(screen.getByText("上市")).toBeTruthy();
+    expect(screen.queryByText("stock")).toBeNull();
+    expect(screen.queryByText("listed")).toBeNull();
     expect(screen.getAllByText("2026-05-15").length).toBeGreaterThan(0);
-    expect(screen.getByText("收盘价：11.2000")).toBeTruthy();
-    expect(screen.getByText("成交量：12345")).toBeTruthy();
+    expect(screen.getByText("开盘：10.50")).toBeTruthy();
+    expect(screen.getByText("收盘价：11.20")).toBeTruthy();
+    expect(screen.getByText("成交量：12,345")).toBeTruthy();
+    expect(screen.getByText("成交额：138,264.00")).toBeTruthy();
+    expect(screen.queryByText("收盘价：11.2000")).toBeNull();
+    expect(screen.queryByText("成交量：12345")).toBeNull();
   });
 
   it("展示行情更新和质量问题摘要", async () => {
@@ -181,8 +197,20 @@ describe("标的详情", () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无日 K 数据。")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "暂无日 K 数据" })).toBeTruthy();
+      expect(
+        screen.getByText(
+          "暂无日 K 数据。先同步行情数据，确认复权、停牌和成交量完整后，再回到标的画像判断近期趋势。",
+        ),
+      ).toBeTruthy();
     });
+    expect(screen.queryByText("暂无日 K 数据。")).toBeNull();
+    expect(screen.getByRole("link", { name: "同步行情数据" }).getAttribute("href")).toBe(
+      "/data/runs",
+    );
+    expect(screen.getByRole("link", { name: "查看标的池" }).getAttribute("href")).toBe(
+      "/research/instrument-pool",
+    );
   });
 
   it("展示关联新闻公告摘要", async () => {
@@ -199,7 +227,8 @@ describe("标的详情", () => {
     expect(screen.getByRole("heading", { name: "关联新闻公告" })).toBeTruthy();
     expect(screen.getByText("浦发银行发布年度报告")).toBeTruthy();
     expect(screen.getByText("年度报告显示资产质量保持稳定。")).toBeTruthy();
-    expect(screen.getByText("earnings")).toBeTruthy();
+    expect(screen.getByText("业绩公告")).toBeTruthy();
+    expect(screen.queryByText("earnings")).toBeNull();
   });
 
   it("没有关联新闻公告时展示空态", async () => {
@@ -208,8 +237,20 @@ describe("标的详情", () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无关联新闻公告。")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "暂无关联新闻公告" })).toBeTruthy();
+      expect(
+        screen.getByText(
+          "暂无关联新闻公告。先同步公告和新闻，再到事件监测核对是否有业绩、监管或行业催化。",
+        ),
+      ).toBeTruthy();
     });
+    expect(screen.queryByText("暂无关联新闻公告。")).toBeNull();
+    expect(screen.getByRole("link", { name: "查看事件监测" }).getAttribute("href")).toBe(
+      "/research/event-radar",
+    );
+    expect(screen.getByRole("link", { name: "同步事件数据" }).getAttribute("href")).toBe(
+      "/data/runs",
+    );
   });
 
   it("调用信号 API 并展示最近策略信号", async () => {
@@ -226,6 +267,8 @@ describe("标的详情", () => {
     expect(screen.getByRole("heading", { name: "策略信号" })).toBeTruthy();
     expect(screen.getByText("simple_momentum")).toBeTruthy();
     expect(screen.getByText("买入")).toBeTruthy();
+    expect(screen.getByText("置信度 100.00%")).toBeTruthy();
+    expect(screen.queryByText("1.0000")).toBeNull();
     expect(screen.getByText("最近 3 个交易日收盘价涨幅超过 0.0300。")).toBeTruthy();
   });
 
@@ -235,7 +278,19 @@ describe("标的详情", () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 
     await waitFor(() => {
-      expect(screen.getByText("暂无策略信号。")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "暂无策略信号" })).toBeTruthy();
+      expect(
+        screen.getByText(
+          "暂无策略信号。先确认标的仍在观察池，再回到策略验证生成可复查的低频交易依据。",
+        ),
+      ).toBeTruthy();
     });
+    expect(screen.queryByText("暂无策略信号。")).toBeNull();
+    expect(screen.getByRole("link", { name: "查看信号台" }).getAttribute("href")).toBe(
+      "/research/signal-desk",
+    );
+    expect(screen.getByRole("link", { name: "管理标的池" }).getAttribute("href")).toBe(
+      "/research/instrument-pool",
+    );
   });
 });

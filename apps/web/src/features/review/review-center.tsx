@@ -5,11 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { LoadingState } from "@/components/ui/feedback-state";
 import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
+import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   createDailyReview,
+  createMistakeReview,
   createTradeReview,
   fetchDailyReviews,
   fetchMistakeReviews,
@@ -51,6 +53,7 @@ type ReviewCenterProps = {
   accessToken: string | null;
   initialDailyReviews?: DailyReviewRead[];
   initialPerformance?: PerformanceDailyRead[];
+  initialTradeId?: string | null;
   showIntro?: boolean;
   workspace?: ReviewWorkspace;
 };
@@ -69,12 +72,26 @@ const initialTradeForm: TradeReviewForm = {
   executionNotes: "",
   outcome: "win",
   lessons: "",
+  mistakeSeverity: "medium",
+  mistakeType: "execution_delay",
 };
+
+function mergeTradesById(trades: TradeRead[], priorityTrades: TradeRead[]): TradeRead[] {
+  const seen = new Set<string>();
+  return [...priorityTrades, ...trades].filter((trade) => {
+    if (seen.has(trade.id)) {
+      return false;
+    }
+    seen.add(trade.id);
+    return true;
+  });
+}
 
 export function ReviewCenter({
   accessToken,
   initialDailyReviews = [],
   initialPerformance = [],
+  initialTradeId = null,
   showIntro = true,
   workspace = "overview",
 }: ReviewCenterProps) {
@@ -100,6 +117,7 @@ export function ReviewCenter({
     () => trades.filter((trade) => trade.portfolio_id === selectedPortfolioId),
     [selectedPortfolioId, trades],
   );
+  const normalizedInitialTradeId = initialTradeId?.trim() ?? "";
 
   useEffect(() => {
     let mounted = true;
@@ -111,18 +129,33 @@ export function ReviewCenter({
       }
       setState({ status: "loading" });
       try {
-        const [nextPortfolios, nextTrades, nextTradeReviews] = await Promise.all([
+        const [nextPortfolios, recentTrades, initialTrades, nextTradeReviews] = await Promise.all([
           fetchPortfolios(accessToken),
           fetchTrades(accessToken, { limit: 20 }),
+          normalizedInitialTradeId
+            ? fetchTrades(accessToken, { id: normalizedInitialTradeId, limit: 1 })
+            : Promise.resolve([]),
           fetchTradeReviews(accessToken, { limit: 10 }),
         ]);
         if (!mounted) {
           return;
         }
+        const nextTrades = mergeTradesById(recentTrades, initialTrades);
         setPortfolios(nextPortfolios);
-        setSelectedPortfolioId((current) => current || nextPortfolios[0]?.id || "");
+        const initialTrade = normalizedInitialTradeId
+          ? nextTrades.find((trade) => trade.id === normalizedInitialTradeId)
+          : undefined;
+        setSelectedPortfolioId(
+          (current) => current || initialTrade?.portfolio_id || nextPortfolios[0]?.id || "",
+        );
         setTrades(nextTrades);
         setTradeReviews(nextTradeReviews);
+        if (initialTrade) {
+          setTradeForm((current) => ({
+            ...current,
+            tradeId: initialTrade.id,
+          }));
+        }
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
@@ -139,7 +172,23 @@ export function ReviewCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken]);
+  }, [accessToken, normalizedInitialTradeId]);
+
+  useEffect(() => {
+    if (!normalizedInitialTradeId || trades.length === 0) {
+      return;
+    }
+
+    const initialTrade = trades.find((trade) => trade.id === normalizedInitialTradeId);
+    if (!initialTrade) {
+      return;
+    }
+
+    setSelectedPortfolioId(initialTrade.portfolio_id);
+    setTradeForm((current) =>
+      current.tradeId === initialTrade.id ? current : { ...current, tradeId: initialTrade.id },
+    );
+  }, [normalizedInitialTradeId, trades]);
 
   useEffect(() => {
     setTradeForm((current) => {
@@ -248,6 +297,24 @@ export function ReviewCenter({
           right.review_date.localeCompare(left.review_date),
         ),
       );
+      if (tradeForm.outcome === "process_error" && selectedPortfolioId) {
+        const lessons = splitLines(tradeForm.lessons);
+        const mistake = await createMistakeReview(accessToken, {
+          portfolio_id: selectedPortfolioId,
+          trade_review_id: review.id,
+          mistake_type: tradeForm.mistakeType,
+          severity: tradeForm.mistakeSeverity,
+          description:
+            tradeForm.executionNotes || tradeForm.thesis || "交易复盘记录了一项流程错误。",
+          root_cause: tradeForm.thesis || null,
+          prevention: lessons.length > 0 ? lessons.join("、") : null,
+          occurred_on: reviewDate,
+        });
+        setMistakeReviews((current) => [
+          mistake,
+          ...current.filter((item) => item.id !== mistake.id),
+        ]);
+      }
       setTradeForm(initialTradeForm);
     } catch (error: unknown) {
       notify({
@@ -285,9 +352,7 @@ export function ReviewCenter({
     return (
       <Card>
         <CardContent className="p-6">
-          <EmptyState>
-            请先登录后查看复盘。
-          </EmptyState>
+          <LoginRequiredState>请先登录后查看复盘。</LoginRequiredState>
         </CardContent>
       </Card>
     );
@@ -299,6 +364,12 @@ export function ReviewCenter({
     <section className="flex flex-col gap-6">
       {showIntro ? (
         <PageIntroCard
+          actionItems={[
+            { href: "/reviews/journal", label: "进入每日复盘" },
+            { href: "/reviews/trades", label: "查看交易复盘" },
+            { href: "/reviews/performance", label: "查看绩效分析" },
+          ]}
+          actionsLabel="复盘快捷入口"
           description="统一管理每日复盘、交易归因、绩效分析和周期总结，让收益结果、行为证据和改进动作能够闭环。"
           title="复盘"
         />
@@ -385,7 +456,7 @@ export function ReviewCenter({
             selectedPortfolioId={selectedPortfolioId}
           />
           <PerformanceAttributionPanel
-            canGenerate={Boolean(selectedPortfolioId)}
+            canGenerate={Boolean(selectedPortfolioId && performanceItems.length > 0)}
             isReady={isReady}
             mistakeReviews={mistakeReviews}
             monthlyReviews={monthlyReviews}

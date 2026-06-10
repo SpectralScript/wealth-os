@@ -3,13 +3,25 @@
 import { usePathname } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
+import { getWorkflowWorkspace } from "@/components/layout/workflow-routing";
 import { useSession } from "@/features/auth/session-context";
 import { SettingsCenter, type SettingsWorkspace } from "@/features/settings/settings-center";
+
+const legacySettingsTabs: Record<string, SettingsWorkspace> = {
+  accounts: "trading-access",
+  brokers: "trading-access",
+  identity: "account-security",
+  sessions: "account-security",
+};
 
 export function SettingsWorkflow() {
   const { accessToken } = useSession();
   const pathname = usePathname();
-  const activeTab = normalizeSettingsTab(workspaceFromPath(pathname, "settings"));
+  const activeTab = getWorkflowWorkspace<SettingsWorkspace>(
+    pathname,
+    "settings",
+    legacySettingsTabs,
+  );
 
   const workspaces: Array<{
     value: SettingsWorkspace;
@@ -60,19 +72,4 @@ export function SettingsWorkflow() {
       items={items}
     />
   );
-}
-
-function normalizeSettingsTab(tab: string | null) {
-  if (tab === "identity" || tab === "sessions") {
-    return "account-security";
-  }
-  if (tab === "accounts" || tab === "brokers") {
-    return "trading-access";
-  }
-  return tab;
-}
-
-function workspaceFromPath(pathname: string, basePath: string) {
-  const segments = pathname.split("/").filter(Boolean);
-  return segments[0] === basePath ? segments[1] ?? null : null;
 }

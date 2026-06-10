@@ -58,14 +58,14 @@ function EmptyMedia({
   );
 }
 
-function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
+function EmptyTitle({ className, ...props }: React.ComponentProps<"h3">) {
   return (
-    <div
+    <h3
       data-slot="empty-title"
-    className={cn("text-lg font-medium tracking-tight", className)}
-    {...props}
-  />
-);
+      className={cn("text-lg font-medium tracking-tight", className)}
+      {...props}
+    />
+  );
 }
 
 function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {

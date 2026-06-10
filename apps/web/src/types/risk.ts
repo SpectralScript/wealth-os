@@ -1,14 +1,3 @@
-export type RiskCheckCreate = {
-  portfolio_id: string;
-  check_type: string;
-  market: string;
-  symbol: string;
-  side: string;
-  quantity: number;
-  price: string;
-  trade_date: string;
-};
-
 export type RiskCheckResultRead = {
   id: string;
   portfolio_id: string;

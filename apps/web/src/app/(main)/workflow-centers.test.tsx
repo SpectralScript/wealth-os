@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeMocks = vi.hoisted(() => ({
   pathname: "/dashboard",
+  searchParams: new URLSearchParams(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -10,6 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: vi.fn(),
   }),
+  useSearchParams: () => routeMocks.searchParams,
 }));
 
 vi.mock("@/components/layout/main-shell", () => ({
@@ -25,16 +27,34 @@ vi.mock("@/features/auth/session-context", () => ({
 vi.mock("@/features/trading/trading-center", () => ({
   TradingCenter: ({
     accessToken,
+    initialDraftSource,
     showIntro = true,
     workspace = "overview",
   }: {
     accessToken: string | null;
+    initialDraftSource?: {
+      limitPrice?: string | null;
+      market?: string | null;
+      quantity?: string | null;
+      side?: string | null;
+      sourceId?: string | null;
+      sourceType?: string | null;
+      symbol?: string | null;
+    };
     showIntro?: boolean;
     workspace?: string;
   }) => (
     <section>
       {showIntro ? <h1>交易</h1> : null}
       交易 {workspace} 模块：{accessToken}
+      {initialDraftSource ? (
+        <span>
+          来源：{initialDraftSource.sourceType ?? "无"} / {initialDraftSource.sourceId ?? "无"} /{" "}
+          {initialDraftSource.market ?? "无"} / {initialDraftSource.symbol ?? "无"} /{" "}
+          {initialDraftSource.side ?? "无"} / {initialDraftSource.quantity ?? "无"} /{" "}
+          {initialDraftSource.limitPrice ?? "无"}
+        </span>
+      ) : null}
     </section>
   ),
 }));
@@ -42,45 +62,36 @@ vi.mock("@/features/trading/trading-center", () => ({
 vi.mock("@/features/research/research-center", () => ({
   ResearchCenter: ({
     accessToken,
+    initialSignalId = null,
     showIntro = true,
     workspace = "overview",
   }: {
     accessToken: string | null;
+    initialSignalId?: string | null;
     showIntro?: boolean;
     workspace?: string;
   }) => (
     <section>
       {showIntro ? <h1>研究</h1> : null}
       研究 {workspace} 模块：{accessToken}
+      {initialSignalId ? <span>信号：{initialSignalId}</span> : null}
     </section>
-  ),
-}));
-vi.mock("@/features/portfolio/portfolio-overview", () => ({
-  PortfolioOverview: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>账户与持仓</h1> : null}组合模块</section>
-  ),
-}));
-vi.mock("@/features/orders/order-center", () => ({
-  OrderCenter: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>交易计划</h1> : null}订单模块</section>
-  ),
-}));
-vi.mock("@/features/risk/risk-center", () => ({
-  RiskCenter: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>风控与安全</h1> : null}风险模块</section>
   ),
 }));
 vi.mock("@/features/review/review-center", () => ({
   ReviewCenter: ({
+    initialTradeId,
     showIntro = true,
     workspace = "overview",
   }: {
+    initialTradeId?: string | null;
     showIntro?: boolean;
     workspace?: string;
   }) => (
     <section>
       {showIntro ? <h1>每日复盘</h1> : null}
       复盘 {workspace} 模块
+      {initialTradeId ? <span>成交：{initialTradeId}</span> : null}
     </section>
   ),
 }));
@@ -101,11 +112,6 @@ vi.mock("@/features/data/data-center", () => ({
       DataHub {workspace} 模块：item={initialItemCode ?? "无"} provider=
       {initialProviderCode ?? "无"}
     </section>
-  ),
-}));
-vi.mock("@/features/market-data/market-data-overview", () => ({
-  MarketDataOverview: ({ showIntro = true }: { showIntro?: boolean }) => (
-    <section>{showIntro ? <h1>行情维护</h1> : null}行情维护模块</section>
   ),
 }));
 vi.mock("@/features/settings/settings-center", () => ({
@@ -132,6 +138,7 @@ import TradingPage from "./trading/page";
 describe("中心页面", () => {
   beforeEach(() => {
     routeMocks.pathname = "/dashboard";
+    routeMocks.searchParams = new URLSearchParams();
   });
 
   it("研究默认展示研究概览，并由外层侧边栏负责切换入口", () => {
@@ -155,9 +162,11 @@ describe("中心页面", () => {
     expect(screen.queryByText("策略版本、运行记录和回测验证")).toBeNull();
 
     routeMocks.pathname = "/research/signal-desk";
+    routeMocks.searchParams = new URLSearchParams("signal_id=signal-1");
     render(<ResearchPage />);
 
     expect(screen.getByText("研究 signal-desk 模块：access-token")).toBeTruthy();
+    expect(screen.getByText("信号：signal-1")).toBeTruthy();
     expect(screen.queryByText("策略信号、处理状态和交易候选")).toBeNull();
   });
 
@@ -174,6 +183,18 @@ describe("中心页面", () => {
     expect(screen.queryByText("组合模块")).toBeNull();
   });
 
+  it("交易计划接收研究信号来源参数用于预填草稿", () => {
+    routeMocks.pathname = "/trading/plans";
+    routeMocks.searchParams = new URLSearchParams(
+      "source_type=signal&source_id=signal-1&market=CN&symbol=600000.SS&side=buy&quantity=1000&limit_price=10.50",
+    );
+
+    render(<TradingPage />);
+
+    expect(screen.getByText("交易 plans 模块：access-token")).toBeTruthy();
+    expect(screen.getByText("来源：signal / signal-1 / CN / 600000.SS / buy / 1000 / 10.50")).toBeTruthy();
+  });
+
   it("复盘拆分为总览、每日复盘、交易归因和绩效分析内容", () => {
     routeMocks.pathname = "/reviews/performance";
 
@@ -186,10 +207,12 @@ describe("中心页面", () => {
     expect(screen.queryByRole("heading", { name: "每日复盘" })).toBeNull();
 
     routeMocks.pathname = "/reviews/trades";
+    routeMocks.searchParams = new URLSearchParams("trade_id=trade-1");
     render(<ReviewsPage />);
 
     expect(screen.queryByText("成交复盘、执行偏差和错误沉淀")).toBeNull();
     expect(screen.getByText("复盘 trades 模块")).toBeTruthy();
+    expect(screen.getByText("成交：trade-1")).toBeTruthy();
   });
 
   it("数据将 DataHub 能力拆为多个内容页", () => {

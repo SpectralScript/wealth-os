@@ -14,3 +14,9 @@ export const legacyRedirectTargets = {
   system: "/settings/system",
   watchlists: "/research/instrument-pool",
 } as const;
+
+export type LegacyRedirectKey = keyof typeof legacyRedirectTargets;
+
+export function getLegacyRedirectTarget(key: LegacyRedirectKey) {
+  return legacyRedirectTargets[key];
+}

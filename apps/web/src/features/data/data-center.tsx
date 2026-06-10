@@ -5,9 +5,10 @@ import { FormEvent, useEffect, useState } from "react";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { LoadingState } from "@/components/ui/feedback-state";
 import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
+import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   fetchAshareBootstrapStatus,
   fetchDataJobs,
@@ -67,6 +68,7 @@ export type DataHubWorkspace = "items" | "sources" | "runs";
 
 type DataCenterProps = {
   accessToken: string | null;
+  initialDatasetCode?: string | null;
   initialItemCode?: string | null;
   initialProviderCode?: string | null;
   showIntro?: boolean;
@@ -206,6 +208,7 @@ function buildManualSyncFormsWithDefaultProviders(
 
 export function DataCenter({
   accessToken,
+  initialDatasetCode = null,
   initialItemCode = null,
   initialProviderCode = null,
   showIntro = true,
@@ -627,9 +630,7 @@ export function DataCenter({
     return (
       <Card>
         <CardContent className="p-6">
-          <EmptyState>
-            请先登录后查看数据。
-          </EmptyState>
+          <LoginRequiredState>请先登录后查看数据。</LoginRequiredState>
         </CardContent>
       </Card>
     );
@@ -642,6 +643,12 @@ export function DataCenter({
     <section className="flex flex-col gap-6">
       {showIntro ? (
         <PageIntroCard
+          actionItems={[
+            { href: "/data/items", label: "配置数据项" },
+            { href: "/data/runs", label: "查看同步任务" },
+            { href: "/data/sources", label: "检查数据源" },
+          ]}
+          actionsLabel="数据快捷入口"
           aside={(
             <>
               <p className="font-medium text-foreground">待处理质量问题</p>
@@ -674,6 +681,7 @@ export function DataCenter({
           />
           <DataItemPanel
             accessToken={accessToken}
+            initialDatasetCode={initialDatasetCode}
             initialItemCode={initialItemCode}
             overview={overview}
             providerCatalog={providerCatalog}

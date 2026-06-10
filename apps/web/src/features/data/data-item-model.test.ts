@@ -9,6 +9,8 @@ import {
   allQualityStatusesValue,
   allStatusesValue,
   buildDataItemQueueCounts,
+  buildDataQualityActionItems,
+  buildDimensionActionItem,
   defaultDataItemFilterState,
   filterDimensionItems,
   firstDatasetCodeForDimension,
@@ -172,5 +174,77 @@ describe("data item model", () => {
       statusFilter: "not_configured",
       qualityStatusFilter: allQualityStatusesValue,
     });
+  });
+
+  it("maps dimension state to an actionable next step", () => {
+    const [priceVolume, financialIndicator] = categories[0].items;
+
+    expect(buildDimensionActionItem(financialIndicator)).toMatchObject({
+      actionLabel: "去配置主源",
+      href: "/data/sources",
+      label: "配置主源",
+      title: "先选择主数据源，再执行首次同步。",
+      tone: "degraded",
+    });
+    expect(buildDimensionActionItem(priceVolume)).toMatchObject({
+      actionLabel: "去补跑同步",
+      href: "/data/items/price_volume",
+      label: "补跑同步",
+      title: "先处理质量问题，再补跑关联同步数据。",
+      tone: "degraded",
+    });
+    const readyAction = buildDimensionActionItem({
+      ...priceVolume,
+      open_quality_issue_count: 0,
+      quality_summary: {
+        open_issue_count: 0,
+        worst_severity: null,
+        issue_types: [],
+        affected_datasets: [],
+        affected_symbols: [],
+        latest_issue_at: null,
+        suggested_action: "none",
+        blocking: false,
+      },
+      recommended_action: "none",
+      recommended_action_label: "无需处理",
+      recommended_action_reason: "当前数据项可用。",
+      status: "ready",
+    });
+    expect(readyAction).toMatchObject({
+      label: "无需处理",
+      title: "保持当前来源配置并定期复查。",
+      tone: "ok",
+    });
+    expect(readyAction.href).toBeUndefined();
+  });
+
+  it("builds overview quality action from the most urgent dimension item", () => {
+    expect(
+      buildDataQualityActionItems({
+        datasets: [],
+        dimensions: categories,
+        summary: {
+          data_dimension_count: 1,
+          data_source_count: 1,
+          dataset_count: 1,
+          degraded_dataset_count: 1,
+          failed_dataset_count: 0,
+          open_quality_issue_count: 1,
+          ready_dataset_count: 0,
+          running_job_count: 0,
+          stale_dataset_count: 0,
+        },
+      }),
+    ).toEqual([
+      {
+        title: "先处理质量问题，再补跑关联同步数据。",
+        description: "存在待处理质量问题，建议补跑受影响数据集。",
+        href: "/data/items/price_volume",
+        label: "补跑同步",
+        actionLabel: "去补跑同步",
+        tone: "degraded",
+      },
+    ]);
   });
 });

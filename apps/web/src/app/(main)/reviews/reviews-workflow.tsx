@@ -1,14 +1,16 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
+import { getWorkflowWorkspace } from "@/components/layout/workflow-routing";
 import { useSession } from "@/features/auth/session-context";
 import { ReviewCenter, type ReviewWorkspace } from "@/features/review/review-center";
 
 export function ReviewsWorkflow() {
   const { accessToken } = useSession();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const workspaces: Array<{
     value: ReviewWorkspace;
@@ -42,6 +44,7 @@ export function ReviewsWorkflow() {
     content: (
       <ReviewCenter
         accessToken={accessToken}
+        initialTradeId={workspace.value === "trades" ? searchParams.get("trade_id") : null}
         showIntro={false}
         workspace={workspace.value}
       />
@@ -50,7 +53,7 @@ export function ReviewsWorkflow() {
 
   return (
     <WorkflowTabs
-      activeTab={workspaceFromPath(pathname, "reviews")}
+      activeTab={getWorkflowWorkspace<ReviewWorkspace>(pathname, "reviews")}
       defaultTab="overview"
       header={{
         description:
@@ -60,9 +63,4 @@ export function ReviewsWorkflow() {
       items={items}
     />
   );
-}
-
-function workspaceFromPath(pathname: string, basePath: string) {
-  const segments = pathname.split("/").filter(Boolean);
-  return segments[0] === basePath ? segments[1] ?? null : null;
 }

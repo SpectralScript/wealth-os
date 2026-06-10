@@ -10,6 +10,17 @@ export function formatDateTime(value: string | null | undefined) {
   return formatChinaDateTime(value);
 }
 
+export function formatMoney(value: string | number | null | undefined) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return "-";
+  }
+  return parsed.toLocaleString("zh-CN", {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  });
+}
+
 export function isActiveSession(value: { expires_at: string; revoked_at: string | null }) {
   return value.revoked_at === null && new Date(value.expires_at).getTime() > Date.now();
 }
@@ -45,6 +56,7 @@ export function connectionStatusText(status: BrokerConnectionRead["status"]) {
 
 export function environmentText(environment: string) {
   const labels: Record<string, string> = {
+    "*": "全部环境",
     live: "实盘",
     paper: "模拟",
     production: "生产",
@@ -52,6 +64,27 @@ export function environmentText(environment: string) {
     test: "测试",
   };
   return labels[environment] ?? environment;
+}
+
+export function systemEnvironmentText(environment: string) {
+  const labels: Record<string, string> = {
+    development: "开发环境",
+    local: "本地环境",
+    production: "生产环境",
+    staging: "预发环境",
+    test: "测试环境",
+  };
+  return labels[environment] ?? environment;
+}
+
+export function brokerTypeText(brokerType: string) {
+  const labels: Record<string, string> = {
+    "*": "全部券商",
+    live: "实盘券商",
+    paper: "模拟券商",
+    simulated: "本地模拟",
+  };
+  return labels[brokerType] ?? brokerType;
 }
 
 export function accountTypeText(accountType: string) {

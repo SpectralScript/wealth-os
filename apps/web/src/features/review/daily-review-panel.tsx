@@ -1,6 +1,8 @@
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -100,7 +102,20 @@ export function DailyReviewPanel({
 
       <ReviewSection title="历史复盘">
         {dailyReviews.length === 0 && isReady ? (
-          <EmptyState>暂无每日复盘记录。</EmptyState>
+          <EmptyState title="暂无每日复盘记录"
+            action={
+              <EmptyActionGroup label="每日复盘恢复路径">
+                <Button asChild size="sm">
+                  <a href="#daily-market-summary">填写每日复盘</a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/reviews/trades">查看交易归因</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无每日复盘记录。先补充当天市场、执行纪律和改进动作，再回到交易归因核对偏差来源。
+          </EmptyState>
         ) : (
           <div className="grid gap-3">
             {dailyReviews.map((review) => (

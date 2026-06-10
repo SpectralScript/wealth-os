@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { ActionList } from "@/components/layout/action-list";
 import { Button } from "@/components/ui/button";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -16,6 +18,7 @@ import type { NewsArticleRead } from "@/types/news";
 import type { SignalRead, StrategyRead } from "@/types/strategy";
 import type { WatchlistRead } from "@/types/watchlist";
 
+import { buildResearchActionItems } from "./research-action-model";
 import { directionText, formatPercent, metricText, runStatusText, symbolsText } from "./research-format";
 import { ResearchMetric, ResearchSection } from "./research-workspace-frame";
 
@@ -42,6 +45,15 @@ export function ResearchOverviewPanel({
     (count, watchlist) => count + watchlist.items.length,
     0,
   );
+  const actionItems = buildResearchActionItems({
+    articles,
+    backtests,
+    instruments,
+    markets,
+    signals,
+    strategies,
+    watchlists,
+  });
 
   return (
     <>
@@ -57,6 +69,22 @@ export function ResearchOverviewPanel({
       </ResearchSection>
 
       <ResearchSection
+        description="把活跃信号、高重要性事件和验证缺口转成下一步研究入口。"
+        title="研究动作"
+      >
+        <ActionList
+          emptyActionItems={[
+            { href: "/research/instrument-pool", label: "复查标的池" },
+            { href: "/research/signal-desk", label: "检查策略信号", variant: "outline" },
+          ]}
+          emptyActionsLabel="研究待办巡检路径"
+          emptyDescription="暂无必须立即处理的研究动作，可以按既定节奏复查标的和策略。"
+          emptyTitle="暂无研究待办"
+          items={actionItems}
+        />
+      </ResearchSection>
+
+      <ResearchSection
         description="按标的、事件和策略统一呈现待处理线索，优先关注活跃信号和高重要性事件。"
         title="待处理线索"
       >
@@ -64,7 +92,7 @@ export function ResearchOverviewPanel({
           <TableHeader>
             <TableRow>
               <TableHead>来源</TableHead>
-                <TableHead>研究对象</TableHead>
+              <TableHead>研究对象</TableHead>
               <TableHead>摘要</TableHead>
               <TableHead>状态</TableHead>
             </TableRow>
@@ -102,8 +130,21 @@ export function ResearchOverviewPanel({
             ))}
             {signals.length === 0 && articles.length === 0 ? (
               <TableRow>
-                <TableCell className="text-muted-foreground" colSpan={4}>
-                  暂无待处理研究线索。
+                <TableCell colSpan={4}>
+                  <EmptyState title="暂无待处理研究线索"
+                    action={
+                      <EmptyActionGroup label="研究线索恢复路径">
+                        <Button asChild size="sm">
+                          <Link href="/data/runs">同步事件数据</Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <Link href="/research/signal-desk">查看信号台</Link>
+                        </Button>
+                      </EmptyActionGroup>
+                    }
+                  >
+                    暂无待处理研究线索。先同步公告新闻并检查信号台，再决定是否补充观察标的或生成交易意图。
+                  </EmptyState>
                 </TableCell>
               </TableRow>
             ) : null}
@@ -151,8 +192,21 @@ export function ResearchOverviewPanel({
             ))}
             {backtests.length === 0 ? (
               <TableRow>
-                <TableCell className="text-muted-foreground" colSpan={4}>
-                  暂无回测记录。
+                <TableCell colSpan={4}>
+                  <EmptyState title="暂无回测记录"
+                    action={
+                      <EmptyActionGroup label="回测记录恢复路径">
+                        <Button asChild size="sm">
+                          <Link href="/research/strategy-validation">查看策略验证</Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <Link href="/data/items">配置研究数据</Link>
+                        </Button>
+                      </EmptyActionGroup>
+                    }
+                  >
+                    暂无回测记录。先补齐行情、市场规则和策略参数，再回到策略验证确认收益、回撤和交易次数。
+                  </EmptyState>
                 </TableCell>
               </TableRow>
             ) : null}

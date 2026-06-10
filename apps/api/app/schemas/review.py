@@ -88,6 +88,7 @@ class ReviewOverviewRead(BaseModel):
     start: date
     end: date
     daily_review_count: int
+    trade_count: int
     trade_review_count: int
     mistake_count: int
     open_action_item_count: int

@@ -75,7 +75,10 @@ def test_tushare_provider_reports_missing_token_as_degraded_health() -> None:
     assert "token" in health.message.lower()
     assert health.details["provider_type"] == "primary"
     assert health.details["failure_kind"] == "missing_credentials"
-    assert health.details["suggested_action"] == "请在数据源管理中保存 TuShare Pro Token 后重新测试连接。"
+    assert (
+        health.details["suggested_action"]
+        == "请在数据源管理中保存 TuShare Pro Token 后重新测试连接。"
+    )
 
 
 def test_tushare_provider_health_check_sends_daily_probe_request() -> None:
@@ -115,7 +118,10 @@ def test_tushare_provider_health_check_reports_probe_failure_action() -> None:
 
     assert health.status == "FAILED"
     assert health.details["failure_kind"] == "provider_probe_failed"
-    assert health.details["suggested_action"] == "请检查 TuShare Token、网络和上游服务状态后重新测试连接。"
+    assert (
+        health.details["suggested_action"]
+        == "请检查 TuShare Token、网络和上游服务状态后重新测试连接。"
+    )
 
 
 def test_tushare_provider_supports_cn_a_daily_bar_contract() -> None:

@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import {
   Activity,
   Braces,
@@ -9,9 +10,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { EvidenceList, type EvidenceListItem } from "@/components/layout/evidence-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type {
@@ -106,11 +108,12 @@ export function DataSourceWorkbench({
               <Badge variant="secondary">{authTypeText(provider.auth_type)}</Badge>
             </div>
           </div>
-          <dl className="grid border-t border-border md:grid-cols-3">
-            <ProviderFact label="数据项覆盖" value={`${provider.supported_datasets.length} 个`} />
-            <ProviderFact label="原始接口" value={`${rawApis.length} 个`} />
-            <ProviderFact label="配置方式" value={authTypeText(provider.auth_type)} />
-          </dl>
+          <EvidenceList
+            className="border-x-0 border-b-0 bg-transparent p-4"
+            emptyTitle="暂无供应商档案"
+            gridClassName="md:grid-cols-3"
+            items={providerProfileEvidenceItems(provider, rawApis)}
+          />
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]">
@@ -176,13 +179,15 @@ export function DataSourceWorkbench({
   );
 }
 
-function ProviderFact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-t border-border px-4 py-3 first:border-t-0 md:border-l md:border-t-0 md:first:border-l-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-sm font-semibold text-foreground">{value}</dd>
-    </div>
-  );
+function providerProfileEvidenceItems(
+  provider: DataProviderCatalogItemRead,
+  rawApis: ProviderRawApi[],
+): EvidenceListItem[] {
+  return [
+    { label: "数据项覆盖", value: `${provider.supported_datasets.length} 个` },
+    { label: "原始接口", value: `${rawApis.length} 个` },
+    { label: "配置方式", value: authTypeText(provider.auth_type) },
+  ];
 }
 
 function WorkbenchSection({
@@ -214,8 +219,6 @@ function ProviderHealthEvidence({
 }: {
   providerRecord: DataProviderWithHealthRead | undefined;
 }) {
-  const health = providerRecord?.health;
-  const latency = health?.latency_ms == null ? "暂无记录" : `${health.latency_ms} ms`;
   const statusMessage = healthStatusMessage(providerRecord);
 
   return (
@@ -226,13 +229,12 @@ function ProviderHealthEvidence({
           {providerHealthText(providerRecord)}
         </p>
       </div>
-      <dl className="grid gap-0 sm:grid-cols-2 xl:grid-cols-3">
-        <HealthEvidenceItem label="检查时间" value={formatDateTime(health?.checked_at ?? null)} />
-        <HealthEvidenceItem label="最近成功" value={formatDateTime(health?.last_success_at ?? null)} />
-        <HealthEvidenceItem label="最近失败" value={formatDateTime(health?.last_failure_at ?? null)} />
-        <HealthEvidenceItem label="延迟" value={latency} />
-        <HealthEvidenceItem label="失败类型" value={failureKindText(health?.details)} />
-      </dl>
+      <EvidenceList
+        className="border-0 bg-transparent p-3"
+        emptyTitle="暂无健康证据"
+        gridClassName="sm:grid-cols-2 xl:grid-cols-3"
+        items={providerHealthEvidenceItems(providerRecord)}
+      />
       <div className="border-t border-border px-3 py-3">
         <p className="text-xs text-muted-foreground">状态说明</p>
         <p className="mt-1 text-sm font-medium leading-6 text-foreground">{statusMessage}</p>
@@ -241,13 +243,19 @@ function ProviderHealthEvidence({
   );
 }
 
-function HealthEvidenceItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-t border-border px-3 py-2 first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0 xl:[&:nth-child(-n+3)]:border-t-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-medium text-foreground">{value}</dd>
-    </div>
-  );
+function providerHealthEvidenceItems(
+  providerRecord: DataProviderWithHealthRead | undefined,
+): EvidenceListItem[] {
+  const health = providerRecord?.health;
+  const latency = health?.latency_ms == null ? "暂无记录" : `${health.latency_ms} ms`;
+
+  return [
+    { label: "检查时间", value: formatDateTime(health?.checked_at ?? null) },
+    { label: "最近成功", value: formatDateTime(health?.last_success_at ?? null) },
+    { label: "最近失败", value: formatDateTime(health?.last_failure_at ?? null) },
+    { label: "延迟", value: latency },
+    { label: "失败类型", value: failureKindText(health?.details) },
+  ];
 }
 
 type ProviderRawApi = {
@@ -317,22 +325,12 @@ function ProviderRawApiSection({
                   <ChevronDown className="size-4 justify-self-start text-muted-foreground transition-transform group-open:rotate-180 lg:justify-self-end" />
                 </summary>
                 <div className="border-t border-border bg-muted/10 px-3 py-3">
-                  <dl className="grid gap-3 text-sm md:grid-cols-4">
-                    <RawApiDetailItem label="接入状态" value={rawApi.statuses.map(rawApiStatusText).join("、")} />
-                    <RawApiDetailItem
-                      label="市场"
-                      value={rawApi.markets.length > 0 ? rawApi.markets.join("、") : "通用市场"}
-                    />
-                    <RawApiDetailItem label="类别" value={rawApi.categories.join("、")} />
-                    <RawApiDetailItem label="权限" value={rawApi.permissionLevels.join("、")} />
-                    <RawApiDetailItem
-                      label="执行方式"
-                      value={rawApi.executionModes.map(rawApiExecutionModeText).join("、")}
-                    />
-                    <RawApiDetailItem label="更新频率" value={rawApi.updateFrequency} />
-                    <RawApiDetailItem label="输入参数" value={rawApi.params.length > 0 ? rawApi.params.join("、") : "无"} />
-                    <RawApiDetailItem label="输出字段" value={rawApi.fields.length > 0 ? rawApi.fields.join("、") : "按上游返回"} />
-                  </dl>
+                  <EvidenceList
+                    className="border-0 bg-transparent p-0"
+                    emptyTitle="暂无接口参数"
+                    gridClassName="md:grid-cols-4"
+                    items={rawApiEvidenceItems(rawApi)}
+                  />
                   <div className="mt-3 flex flex-wrap gap-2">
                     {rawApi.statuses.map((status) => (
                       <Badge key={status} variant="secondary">
@@ -356,7 +354,18 @@ function ProviderRawApiSection({
           ))}
         </ul>
       ) : (
-        <EmptyState title="暂无可用原始接口">
+        <EmptyState title="暂无可用原始接口"
+          action={
+            <EmptyActionGroup label="原始接口恢复路径">
+              <Button asChild size="sm">
+                <Link href="/data/items">配置同步数据</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/data/runs">查看同步任务</Link>
+              </Button>
+            </EmptyActionGroup>
+          }
+        >
           当前数据源还没有已接入或可原始抓取的上游接口。
         </EmptyState>
       )}
@@ -364,13 +373,23 @@ function ProviderRawApiSection({
   );
 }
 
-function RawApiDetailItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-medium text-foreground">{value}</dd>
-    </div>
-  );
+function rawApiEvidenceItems(rawApi: ProviderRawApi): EvidenceListItem[] {
+  return [
+    { label: "接入状态", value: rawApi.statuses.map(rawApiStatusText).join("、") },
+    {
+      label: "市场",
+      value: rawApi.markets.length > 0 ? rawApi.markets.join("、") : "通用市场",
+    },
+    { label: "类别", value: rawApi.categories.join("、") },
+    { label: "权限", value: rawApi.permissionLevels.join("、") },
+    { label: "执行方式", value: rawApi.executionModes.map(rawApiExecutionModeText).join("、") },
+    { label: "更新频率", value: rawApi.updateFrequency },
+    { label: "输入参数", value: rawApi.params.length > 0 ? rawApi.params.join("、") : "无" },
+    {
+      label: "输出字段",
+      value: rawApi.fields.length > 0 ? rawApi.fields.join("、") : "按上游返回",
+    },
+  ];
 }
 
 function availableRawApis(rawApis: DataProviderRawApiRead[]): ProviderRawApi[] {

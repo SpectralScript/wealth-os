@@ -128,6 +128,40 @@ export function toneForSeverity(severity: string): StatusTone {
   return "neutral";
 }
 
+export function severityText(severity: string) {
+  const labels: Record<string, string> = {
+    critical: "严重",
+    error: "错误",
+    info: "提示",
+    warning: "警告",
+  };
+  return labels[severity] ?? labels[severity.toLowerCase()] ?? severity;
+}
+
+export function providerMappingStatusText(status: string) {
+  const labels: Record<string, string> = {
+    active: "启用",
+    available: "可用",
+    deprecated: "已弃用",
+    inactive: "停用",
+    raw_only: "仅原始入库",
+  };
+  return labels[status] ?? labels[status.toLowerCase()] ?? status;
+}
+
+export function dataTypeText(dataType: string) {
+  const labels: Record<string, string> = {
+    boolean: "布尔",
+    date: "日期",
+    datetime: "日期时间",
+    decimal: "数值",
+    integer: "整数",
+    json: "JSON",
+    string: "文本",
+  };
+  return labels[dataType] ?? labels[dataType.toLowerCase()] ?? dataType;
+}
+
 export function formatDateTime(value: string | null) {
   return formatChinaDateTime(value);
 }

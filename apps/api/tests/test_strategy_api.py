@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import DailyBarRecord, DataProviderRecord, Strategy
+from app.models import DailyBarRecord, DataProviderRecord, Signal, Strategy
 from app.services.strategy_signals import run_strategy_version, seed_default_strategies
 
 
@@ -179,6 +179,27 @@ def test_signals_support_filters_limit_and_offset() -> None:
     assert payload[0]["direction"] == "buy"
     assert payload[0]["strategy_code"] == "simple_momentum"
     assert payload[0]["reason"]
+
+
+def test_signals_support_exact_signal_id_filter() -> None:
+    with build_api_client() as (client, session_local):
+        seed_strategy_signal(session_local)
+        with session_local() as db:
+            signal = db.scalar(select(Signal))
+            assert signal is not None
+            signal_id = signal.id
+        tokens = register_user(client, "strategy-signal-id@example.com")
+
+        response = client.get(
+            "/api/v1/signals",
+            headers=auth_headers(tokens),
+            params={"id": signal_id, "limit": 1},
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert [item["id"] for item in payload] == [signal_id]
+    assert payload[0]["symbol"] == "600000.SS"
 
 
 def test_strategy_runs_return_status_and_message() -> None:

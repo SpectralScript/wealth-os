@@ -1,10 +1,13 @@
 import type { ComponentProps } from "react";
+import Link from "next/link";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { EmptyActionGroup } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { SettingsOverviewRead } from "@/types/settings";
 
 import {
+  brokerTypeText,
   connectionStatusText,
   connectionTone,
   environmentText,
@@ -13,7 +16,12 @@ import {
   scopeText,
   switchText,
 } from "./settings-format";
-import { SettingsEmptyState, SettingsList, SettingsSection } from "./settings-workspace-frame";
+import {
+  SettingsEmptyState,
+  SettingsList,
+  SettingsSection,
+  SettingsStatusTile,
+} from "./settings-workspace-frame";
 
 type SettingsBrokerPanelProps = {
   overview: SettingsOverviewRead | null;
@@ -44,7 +52,8 @@ export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {connection.broker_type} · {environmentText(connection.environment)}
+                    {brokerTypeText(connection.broker_type)} ·{" "}
+                    {environmentText(connection.environment)}
                   </p>
                 </div>
                 <div className="text-sm text-muted-foreground">
@@ -61,7 +70,20 @@ export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
             ))}
           </SettingsList>
         ) : (
-          <SettingsEmptyState>暂无券商连接。</SettingsEmptyState>
+          <SettingsEmptyState title="暂无券商连接"
+            action={
+              <EmptyActionGroup label="券商连接恢复路径">
+                <Button asChild size="sm">
+                  <Link href="/trading/execution">查看订单执行</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/trading/risk">检查风控与安全</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无券商连接。先确认执行连接，再用风控与安全检查是否允许提交订单。
+          </SettingsEmptyState>
         )}
       </SettingsSection>
 
@@ -95,7 +117,8 @@ export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {safetySwitch.broker_type} · {environmentText(safetySwitch.environment)}
+                    {brokerTypeText(safetySwitch.broker_type)} ·{" "}
+                    {environmentText(safetySwitch.environment)}
                   </p>
                 </div>
                 <p className="text-sm leading-6 text-muted-foreground">
@@ -109,7 +132,20 @@ export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
             ))}
           </SettingsList>
         ) : (
-          <SettingsEmptyState>暂无交易保护记录。</SettingsEmptyState>
+          <SettingsEmptyState title="暂无交易保护记录"
+            action={
+              <EmptyActionGroup label="交易保护恢复路径">
+                <Button asChild size="sm">
+                  <Link href="/trading/risk">查看风控与安全</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/trading/execution">查看订单执行</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无交易保护记录。实盘前应确认安全开关和订单执行路径，避免缺少阻断证据。
+          </SettingsEmptyState>
         )}
       </SettingsSection>
     </>
@@ -125,14 +161,5 @@ function ProtectionTile({
   tone: ComponentProps<typeof StatusPill>["tone"];
   value: string;
 }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-foreground">{label}</p>
-          <StatusPill tone={tone}>{value}</StatusPill>
-        </div>
-      </CardContent>
-    </Card>
-  );
+  return <SettingsStatusTile label={label} status={value} tone={tone} />;
 }

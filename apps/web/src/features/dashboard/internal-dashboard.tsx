@@ -9,10 +9,15 @@ import {
   RefreshCcw,
   ShieldCheck,
   Wallet,
+  type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { ActionList } from "@/components/layout/action-list";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { buildDataQualityActionItems } from "@/features/data/data-item-model";
+import { jobStatusText } from "@/features/data/data-format";
+import { buildResearchSignalActionItems } from "@/features/research/research-action-model";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,7 +28,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
@@ -36,10 +41,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useSession } from "@/features/auth/session-context";
+import { timelineItemTypeText, timelineStatusText } from "@/features/trading/trading-format";
 import {
   fetchDataOverview,
   fetchReviewOverview,
   fetchSettingsOverview,
+  fetchSignals,
   fetchTradingOverview,
 } from "@/lib/api-client";
 import { currentChinaMonthRange, formatChinaDateTime } from "@/lib/time";
@@ -49,53 +56,27 @@ import type { ReviewOverviewRead } from "@/types/review";
 import type { SettingsOverviewRead } from "@/types/settings";
 import type { TradingOverviewRead } from "@/types/trading";
 
-type DashboardSnapshot = {
-  trading: TradingOverviewRead | null;
-  data: DataOverviewRead | null;
-  settings: SettingsOverviewRead | null;
-  review: ReviewOverviewRead | null;
-  errors: string[];
-};
+import {
+  buildDashboardPriorityItems,
+  buildDashboardVerdict,
+  type DashboardSnapshot,
+} from "./dashboard-action-model";
+import {
+  buildDashboardWorkflowSteps,
+  type DashboardWorkflowIconKey,
+} from "./dashboard-workflow-model";
 
 type DashboardState =
   | { status: "loading"; snapshot?: undefined }
   | { status: "ready"; snapshot: DashboardSnapshot };
 
-type PriorityItem = {
-  title: string;
-  description: string;
-  href: string;
-  tone: StatusTone;
-  label: string;
-  weight: number;
+const workflowIcons: Record<DashboardWorkflowIconKey, LucideIcon> = {
+  data: Database,
+  plan: ListChecks,
+  research: ListChecks,
+  review: ClipboardCheck,
+  risk: ShieldCheck,
 };
-
-const workflowSteps = [
-  {
-    title: "确认数据",
-    description: "行情、基础资料和数据质量先过一遍。",
-    href: "/data/items",
-    icon: Database,
-  },
-  {
-    title: "检查风险",
-    description: "处理预检查、阻断原因和安全开关。",
-    href: "/trading/risk",
-    icon: ShieldCheck,
-  },
-  {
-    title: "处理计划",
-    description: "只推进通过检查且理由完整的交易计划。",
-    href: "/trading/plans",
-    icon: ListChecks,
-  },
-  {
-    title: "完成复盘",
-    description: "把成交、判断和改进动作当天闭环。",
-    href: "/reviews",
-    icon: ClipboardCheck,
-  },
-];
 
 function monthRange() {
   return currentChinaMonthRange();
@@ -168,107 +149,6 @@ function pickSettledError<T>(result: PromiseSettledResult<T>, label: string) {
   return `${label}加载失败：${result.reason instanceof Error ? result.reason.message : "未知错误"}`;
 }
 
-function buildPriorityItems(snapshot: DashboardSnapshot): PriorityItem[] {
-  const items: PriorityItem[] = [];
-  const { trading, data, settings, review } = snapshot;
-
-  if (settings?.summary.emergency_stop_active || trading?.summary.emergency_stop_active) {
-    items.push({
-      title: "交易安全门已阻断",
-      description: "紧急停止处于启用状态，先处理交易保护，再继续任何执行动作。",
-      href: "/settings/trading-access",
-      tone: "failed",
-      label: "必须先处理",
-      weight: 100,
-    });
-  }
-
-  if ((trading?.summary.pending_risk_count ?? 0) > 0) {
-    items.push({
-      title: "有交易计划等待预检查",
-      description: `${trading?.summary.pending_risk_count ?? 0} 个计划需要完成风控检查，检查通过后再进入人工确认。`,
-      href: "/trading/plans",
-      tone: "degraded",
-      label: "交易计划",
-      weight: 80,
-    });
-  }
-
-  if ((trading?.summary.warn_order_plan_count ?? 0) > 0) {
-    items.push({
-      title: "有预警计划需要说明",
-      description: `${trading?.summary.warn_order_plan_count ?? 0} 个计划触发预警，需补充理由或主动拒绝。`,
-      href: "/trading/plans",
-      tone: "degraded",
-      label: "预警",
-      weight: 75,
-    });
-  }
-
-  if ((data?.summary.open_quality_issue_count ?? 0) > 0) {
-    items.push({
-      title: "数据质量存在待处理事项",
-      description: `${data?.summary.open_quality_issue_count ?? 0} 个质量问题可能影响研究、交易或复盘口径。`,
-      href: "/data/items",
-      tone: "degraded",
-      label: "数据",
-      weight: 70,
-    });
-  }
-
-  if ((settings?.summary.system_issue_count ?? 0) > 0) {
-    items.push({
-      title: "系统运行事项需要确认",
-      description: `${settings?.summary.system_issue_count ?? 0} 个运行事项影响数据保存、备份保护或服务可用性。`,
-      href: "/settings/system",
-      tone: "degraded",
-      label: "系统",
-      weight: 65,
-    });
-  }
-
-  if ((review?.open_action_item_count ?? 0) > 0) {
-    items.push({
-      title: "复盘改进动作尚未闭环",
-      description: `${review?.open_action_item_count ?? 0} 个改进动作需要跟进，避免同类问题重复出现。`,
-      href: "/reviews",
-      tone: "degraded",
-      label: "复盘",
-      weight: 55,
-    });
-  }
-
-  return items.sort((left, right) => right.weight - left.weight).slice(0, 5);
-}
-
-function buildDashboardVerdict(snapshot: DashboardSnapshot) {
-  const priorityItems = buildPriorityItems(snapshot);
-  const hasFailed = priorityItems.some((item) => item.tone === "failed");
-  const hasWarnings = priorityItems.length > 0 || snapshot.errors.length > 0;
-
-  if (hasFailed) {
-    return {
-      tone: "failed" as const,
-      label: "先暂停交易动作",
-      description: "存在高优先级安全约束，先处理阻断项，再进入计划确认或订单执行。",
-    };
-  }
-
-  if (hasWarnings) {
-    return {
-      tone: "degraded" as const,
-      label: "先处理待办",
-      description: "今天可以继续推进，但建议按优先级先处理风控、数据和复盘事项。",
-    };
-  }
-
-  return {
-    tone: "ok" as const,
-    label: "可以按流程推进",
-    description: "暂无必须立即处理的阻断项，可按数据、风险、计划、复盘顺序推进。",
-  };
-}
-
 export function InternalDashboard() {
   const { accessToken, user } = useSession();
   const [state, setState] = useState<DashboardState>({ status: "loading" });
@@ -279,20 +159,23 @@ export function InternalDashboard() {
       return;
     }
 
-    const [tradingResult, dataResult, settingsResult] = await Promise.allSettled([
+    const [tradingResult, dataResult, settingsResult, signalsResult] = await Promise.allSettled([
       fetchTradingOverview(accessToken),
       fetchDataOverview(accessToken),
       fetchSettingsOverview(accessToken),
+      fetchSignals(accessToken, { status: "active", limit: 5 }),
     ]);
 
     const trading = pickSettledValue(tradingResult);
     const data = pickSettledValue(dataResult);
     const settings = pickSettledValue(settingsResult);
+    const signals = pickSettledValue(signalsResult);
     let review: ReviewOverviewRead | null = null;
     const errors = [
       pickSettledError(tradingResult, "交易数据"),
       pickSettledError(dataResult, "数据概览"),
       pickSettledError(settingsResult, "设置状态"),
+      pickSettledError(signalsResult, "研究信号"),
     ].filter((error): error is string => Boolean(error));
 
     if (trading?.context.portfolio_id) {
@@ -318,6 +201,7 @@ export function InternalDashboard() {
         data,
         settings,
         review,
+        signals,
         errors,
       },
     });
@@ -342,16 +226,26 @@ export function InternalDashboard() {
 
   const { snapshot } = state;
   const verdict = buildDashboardVerdict(snapshot);
-  const priorityItems = buildPriorityItems(snapshot);
+  const priorityItems = buildDashboardPriorityItems(snapshot);
   const trading = snapshot.trading;
   const data = snapshot.data;
   const settings = snapshot.settings;
   const review = snapshot.review;
+  const activeSignalCount = snapshot.signals?.filter((signal) => signal.status === "active").length ?? 0;
+  const dataActionHref = buildDataQualityActionItems(data)[0]?.href ?? "/data/items";
+  const researchSignalHref = buildResearchSignalActionItems(snapshot.signals ?? [])[0]?.href ?? "/research/signal-desk";
   const latestTimeline = trading?.timeline.slice(0, 5) ?? [];
+  const dailyWorkflowSteps = buildDashboardWorkflowSteps(snapshot);
 
   return (
     <section className="flex flex-col gap-6">
       <PageIntroCard
+        actionItems={[
+          { href: "/trading/plans", label: "查看交易计划" },
+          { href: "/data/runs", label: "同步数据" },
+          { href: "/reviews/journal", label: "打开复盘" },
+        ]}
+        actionsLabel="今日快捷入口"
         aside={(
           <div className="flex flex-col gap-2 lg:items-end">
             <StatusPill tone={verdict.tone}>{verdict.label}</StatusPill>
@@ -360,7 +254,7 @@ export function InternalDashboard() {
             </p>
           </div>
         )}
-        description={`${user?.display_name ?? "交易者"}，这里汇总今日必须先判断的风险、数据、交易计划和复盘事项。`}
+        description={`${user?.display_name ?? "交易者"}，这里汇总今日必须先判断的风险、数据、研究信号、交易计划和复盘事项。`}
         title="今日总览"
       />
 
@@ -370,12 +264,13 @@ export function InternalDashboard() {
         </Alert>
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         <MetricCard
           icon={Wallet}
           label="总权益"
           value={formatMoney(trading?.portfolio_summary?.total_equity)}
           description={`可用现金 ${formatMoney(trading?.portfolio_summary?.available_cash)}`}
+          actionLabel="去查看账户与持仓"
           href="/trading/positions"
         />
         <MetricCard
@@ -383,6 +278,7 @@ export function InternalDashboard() {
           label="待处理计划"
           value={`${trading?.summary.open_order_plan_count ?? 0}`}
           description={`${trading?.summary.pending_risk_count ?? 0} 个待预检查 / ${trading?.summary.warn_order_plan_count ?? 0} 个预警`}
+          actionLabel="去处理交易计划"
           href="/trading/plans"
         />
         <MetricCard
@@ -390,14 +286,24 @@ export function InternalDashboard() {
           label="数据事项"
           value={`${data?.summary.open_quality_issue_count ?? 0}`}
           description={`${data?.summary.running_job_count ?? 0} 个任务运行中`}
-          href="/data/items"
+          actionLabel="去核验数据事项"
+          href={dataActionHref}
+        />
+        <MetricCard
+          icon={ClipboardCheck}
+          label="研究信号"
+          value={`${activeSignalCount}`}
+          description={`${activeSignalCount} 条待确认`}
+          actionLabel="去确认研究信号"
+          href={researchSignalHref}
         />
         <MetricCard
           icon={ClipboardCheck}
           label="本期复盘"
           value={formatPercent(review?.total_return_rate)}
           description={`${review?.open_action_item_count ?? 0} 个待闭环事项`}
-          href="/reviews"
+          actionLabel="去完成本期复盘"
+          href="/reviews/journal"
         />
       </section>
 
@@ -407,7 +313,7 @@ export function InternalDashboard() {
             <div>
               <CardTitle className="text-lg">优先处理队列</CardTitle>
               <CardDescription>
-                按安全、风控、数据和复盘顺序聚合今天最该先处理的事项。
+                按安全、数据、研究、风控和复盘顺序聚合今天最该先处理的事项。
               </CardDescription>
             </div>
             <Button disabled={isRefreshing} onClick={handleRefresh} size="sm" type="button" variant="outline">
@@ -416,17 +322,17 @@ export function InternalDashboard() {
             </Button>
           </CardHeader>
           <CardContent>
-            {priorityItems.length > 0 ? (
-              <div className="flex flex-col gap-3">
-                {priorityItems.map((item) => (
-                  <PriorityRow item={item} key={`${item.href}-${item.title}`} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState title="暂无高优先级事项">
-                风控、数据、系统和复盘均无必须立即处理的事项。
-              </EmptyState>
-            )}
+            <ActionList
+              emptyActionItems={[
+                { href: "/data/items", label: "检查数据" },
+                { href: "/research/signal-desk", label: "复查信号", variant: "outline" },
+                { href: "/reviews/journal", label: "记录复盘", variant: "outline" },
+              ]}
+              emptyActionsLabel="今日待办巡检路径"
+              emptyDescription="风控、数据、系统和复盘均无必须立即处理的事项。"
+              emptyTitle="暂无今日待办"
+              items={priorityItems}
+            />
           </CardContent>
         </Card>
 
@@ -438,8 +344,8 @@ export function InternalDashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {workflowSteps.map((step, index) => {
-              const Icon = step.icon;
+            {dailyWorkflowSteps.map((step, index) => {
+              const Icon = workflowIcons[step.iconKey];
               return (
                 <Link
                   className="group flex items-start gap-3 rounded-md border border-border bg-muted/20 p-3 transition hover:border-primary/40 hover:bg-muted/35"
@@ -501,12 +407,14 @@ function MetricCard({
   label,
   value,
   description,
+  actionLabel,
   href,
 }: {
   icon: typeof Wallet;
   label: string;
   value: string;
   description: string;
+  actionLabel: string;
   href: string;
 }) {
   return (
@@ -522,35 +430,12 @@ function MetricCard({
         <p className="text-sm text-muted-foreground">{description}</p>
         <Button asChild size="sm" variant="ghost">
           <Link href={href}>
-            查看
+            {actionLabel}
             <ArrowRight data-icon="inline-end" />
           </Link>
         </Button>
       </CardContent>
     </Card>
-  );
-}
-
-function PriorityRow({ item }: { item: PriorityItem }) {
-  return (
-    <Link
-      className="flex flex-col gap-3 rounded-md border border-border bg-muted/20 p-4 transition hover:border-primary/40 hover:bg-muted/35 sm:flex-row sm:items-start sm:justify-between"
-      href={item.href}
-    >
-      <span className="min-w-0">
-        <span className="flex flex-wrap items-center gap-2">
-          <StatusPill tone={item.tone}>{item.label}</StatusPill>
-          <span className="font-semibold text-foreground">{item.title}</span>
-        </span>
-        <span className="mt-2 block text-sm leading-6 text-muted-foreground">{item.description}</span>
-      </span>
-      <Button asChild size="sm" variant="ghost">
-        <span>
-          处理
-          <ArrowRight data-icon="inline-end" />
-        </span>
-      </Button>
-    </Link>
   );
 }
 
@@ -605,6 +490,7 @@ function DataReadinessCard({ data }: { data: DataOverviewRead | null }) {
     { label: "失败项目", value: data?.summary.failed_dataset_count ?? 0, tone: "failed" as const },
     { label: "运行任务", value: data?.summary.running_job_count ?? 0, tone: "neutral" as const },
   ];
+  const qualityActionHref = buildDataQualityActionItems(data)[0]?.href ?? "/data/items";
 
   return (
     <Card className="bg-card/90 shadow-panel">
@@ -622,14 +508,38 @@ function DataReadinessCard({ data }: { data: DataOverviewRead | null }) {
           />
         ))}
         <Separator />
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2">
           {data?.datasets.slice(0, 4).map((dataset) => (
-            <StatusPill key={dataset.code} tone={dataStatusTone(dataset.status)}>
-              {dataset.name}
-            </StatusPill>
+            <div
+              className="rounded-md border border-border bg-muted/20 px-3 py-2"
+              key={dataset.code}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-foreground">{dataset.name}</p>
+                <StatusPill tone={dataStatusTone(dataset.status)}>
+                  {jobStatusText(dataset.status)}
+                </StatusPill>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Badge variant="secondary">最新数据：{formatDateTime(dataset.latest_data_at)}</Badge>
+                <Badge variant={dataset.open_quality_issue_count > 0 ? "destructive" : "secondary"}>
+                  质量问题：{dataset.open_quality_issue_count} 个
+                </Badge>
+              </div>
+              {dataset.status_reason ? (
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  {dataset.status_reason}
+                </p>
+              ) : null}
+            </div>
           ))}
           {data && data.datasets.length === 0 ? <Badge variant="secondary">暂无数据项</Badge> : null}
         </div>
+        <Button asChild className="self-start" size="sm" variant="outline">
+          <Link href={qualityActionHref}>
+            {(data?.summary.open_quality_issue_count ?? 0) > 0 ? "处理数据问题" : "查看数据项"}
+          </Link>
+        </Button>
       </CardContent>
     </Card>
   );
@@ -666,7 +576,7 @@ function ReviewCard({
         />
         <Separator />
         <Button asChild variant="outline">
-          <Link href="/reviews">
+          <Link href="/reviews/journal">
             进入复盘
             <ArrowRight data-icon="inline-end" />
           </Link>
@@ -710,7 +620,20 @@ function PositionCard({ trading }: { trading: TradingOverviewRead | null }) {
             </TableBody>
           </Table>
         ) : (
-          <EmptyState>暂无持仓记录，或当前账户尚未同步持仓。</EmptyState>
+          <EmptyState title="暂无主要持仓"
+            action={
+              <EmptyActionGroup label="主要持仓恢复路径">
+                <Button asChild size="sm">
+                  <Link href="/data/runs">同步持仓数据</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/trading/positions">查看账户与持仓</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无主要持仓。先同步账户与持仓，再确认今天是否需要调整交易计划。
+          </EmptyState>
         )}
       </CardContent>
     </Card>
@@ -731,7 +654,9 @@ function TimelineCard({ items }: { items: TradingOverviewRead["timeline"] }) {
               <div className="grid gap-3 border-l border-border pl-4" key={item.id}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="font-medium text-foreground">{item.title}</p>
-                  <Badge variant="outline">{item.status ?? item.item_type}</Badge>
+                  <Badge variant="outline">
+                    {item.status ? timelineStatusText(item.status) : timelineItemTypeText(item.item_type)}
+                  </Badge>
                 </div>
                 <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
                 <p className="text-xs text-muted-foreground">{formatDateTime(item.occurred_at)}</p>
@@ -739,7 +664,20 @@ function TimelineCard({ items }: { items: TradingOverviewRead["timeline"] }) {
             ))}
           </div>
         ) : (
-          <EmptyState>暂无交易事件记录。</EmptyState>
+          <EmptyState title="暂无交易事件记录"
+            action={
+              <EmptyActionGroup label="首页交易事件恢复路径">
+                <Button asChild size="sm">
+                  <Link href="/trading/plans">创建交易计划</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/trading/records">查看成交记录</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无交易事件记录。先创建或检查交易计划，执行后再回到成交记录和复盘闭环。
+          </EmptyState>
         )}
       </CardContent>
     </Card>

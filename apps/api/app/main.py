@@ -84,7 +84,7 @@ def create_app() -> FastAPI:
             },
             {
                 "name": "orders",
-                "description": "需要认证的订单草稿、人工确认和模拟成交端点。",
+                "description": "需要认证的订单草稿、人工确认、订单提交和成交查询端点。",
             },
             {
                 "name": "trading",

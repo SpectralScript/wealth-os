@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { SettingsOverviewRead } from "@/types/settings";
 
-import { SettingsSection } from "./settings-workspace-frame";
+import { SettingsInfoTile, SettingsSection } from "./settings-workspace-frame";
 
 type SettingsIdentityPanelProps = {
   overview: SettingsOverviewRead | null;
@@ -41,11 +40,11 @@ export function SettingsIdentityPanel({ overview }: SettingsIdentityPanelProps) 
         description="后续可在这里补充显示名称修改、密码变更和多因素认证；当前版本先保持只读，避免把高风险写操作混入普通状态页。"
         title="安全边界"
       >
-        <Card className="bg-muted/20 shadow-none">
-          <CardContent className="p-4 text-sm leading-6 text-muted-foreground">
-            敏感操作会继续走认证端点和审计日志。管理员、交易员和只读用户的能力边界由后端角色判断，不依赖前端隐藏按钮。
-          </CardContent>
-        </Card>
+        <SettingsInfoTile
+          detail="管理员、交易员和只读用户的能力边界由后端角色判断，不依赖前端隐藏按钮。"
+          label="敏感操作"
+          value="继续走认证端点和审计日志"
+        />
       </SettingsSection>
     </>
   );
@@ -61,16 +60,6 @@ function InfoBlock({
   value: string;
 }) {
   return (
-    <Card className="bg-surface shadow-none">
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-2 break-words text-sm font-semibold text-foreground">{value}</p>
-          </div>
-          {badge ? <div className="shrink-0">{badge}</div> : null}
-        </div>
-      </CardContent>
-    </Card>
+    <SettingsInfoTile aside={badge} label={label} value={value} />
   );
 }

@@ -654,6 +654,126 @@ CN,SZSE,000001.SZ,Ping An Bank,stock,100,0.01,listed
     assert "exchange_code" in message
 
 
+def test_import_market_master_data_rejects_invalid_calendar_boolean(tmp_path: Path) -> None:
+    from app.services.market_import import MarketImportError, import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+    write_csv(
+        tmp_path / "market_calendars.csv",
+        """
+market_code,trade_date,is_open,note
+CN,2026-05-15,maybe,ambiguous trading day
+""",
+    )
+
+    with build_session() as db:
+        with pytest.raises(MarketImportError) as caught:
+            import_market_master_data(db, tmp_path)
+
+    message = str(caught.value)
+    assert "market_calendars.csv" in message
+    assert "line 2" in message
+    assert "is_open" in message
+    assert "必须是布尔值" in message
+
+
+@pytest.mark.parametrize(
+    ("lot_size", "tick_size", "field_name"),
+    [
+        ("0", "0.01", "lot_size"),
+        ("100", "0", "tick_size"),
+    ],
+)
+def test_import_market_master_data_rejects_non_positive_instrument_trading_units(
+    tmp_path: Path,
+    lot_size: str,
+    tick_size: str,
+    field_name: str,
+) -> None:
+    from app.services.market_import import MarketImportError, import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+    write_csv(
+        tmp_path / "exchanges.csv",
+        """
+market_code,code,name
+CN,SSE,Shanghai Stock Exchange
+""",
+    )
+    write_csv(
+        tmp_path / "instruments.csv",
+        f"""
+market_code,exchange_code,symbol,name,instrument_type,lot_size,tick_size,listing_status
+CN,SSE,600000.SS,Pudong Development Bank,stock,{lot_size},{tick_size},listed
+""",
+    )
+
+    with build_session() as db:
+        with pytest.raises(MarketImportError) as caught:
+            import_market_master_data(db, tmp_path)
+
+    message = str(caught.value)
+    assert "instruments.csv" in message
+    assert "line 2" in message
+    assert field_name in message
+    assert "必须大于 0" in message
+
+
+@pytest.mark.parametrize(
+    ("start_time", "end_time", "order", "field_name", "expected_message"),
+    [
+        ("15:00", "09:30", "1", "start_time", "start_time 必须早于 end_time"),
+        ("09:30", "11:30", "0", "order", "必须大于 0"),
+    ],
+)
+def test_import_market_master_data_rejects_invalid_market_session_fields(
+    tmp_path: Path,
+    start_time: str,
+    end_time: str,
+    order: str,
+    field_name: str,
+    expected_message: str,
+) -> None:
+    from app.services.market_import import MarketImportError, import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+    write_csv(
+        tmp_path / "market_sessions.csv",
+        f"""
+market_code,name,start_time,end_time,order
+CN,continuous_am,{start_time},{end_time},{order}
+""",
+    )
+
+    with build_session() as db:
+        with pytest.raises(MarketImportError) as caught:
+            import_market_master_data(db, tmp_path)
+
+    message = str(caught.value)
+    assert "market_sessions.csv" in message
+    assert "line 2" in message
+    assert field_name in message
+    assert expected_message in message
+
+
 def test_import_market_master_data_dry_run_does_not_persist(tmp_path: Path) -> None:
     from app.services.market_import import import_market_master_data
 
@@ -721,6 +841,93 @@ CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-01-01,,"[""not-object""]"
     assert "market_rules.csv" in str(caught.value)
     assert "rules_json" in str(caught.value)
     assert "JSON object" in str(caught.value)
+
+
+def test_import_market_master_data_rejects_rule_effective_to_before_from(
+    tmp_path: Path,
+) -> None:
+    from app.services.market_import import MarketImportError, import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+    write_csv(
+        tmp_path / "exchanges.csv",
+        """
+market_code,code,name
+CN,SSE,Shanghai Stock Exchange
+""",
+    )
+    write_csv(
+        tmp_path / "market_rules.csv",
+        """
+market_code,exchange_code,rule_code,effective_from,effective_to,rules_json
+CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-05-15,2026-05-14,"{""price_limit_pct"":0.1}"
+""",
+    )
+
+    with build_session() as db:
+        with pytest.raises(MarketImportError) as caught:
+            import_market_master_data(db, tmp_path)
+
+    message = str(caught.value)
+    assert "market_rules.csv" in message
+    assert "line 2" in message
+    assert "effective_to" in message
+    assert "不能早于 effective_from" in message
+
+
+@pytest.mark.parametrize(
+    ("rules_json", "field_name", "expected_message"),
+    [
+        ('{"price_limit_pct":0}', "price_limit_pct", "必须大于 0"),
+        ('{"lot_size":0}', "lot_size", "必须大于 0"),
+        ('{"t_plus":-1}', "t_plus", "不能小于 0"),
+    ],
+)
+def test_import_market_master_data_rejects_invalid_rule_trading_parameters(
+    tmp_path: Path,
+    rules_json: str,
+    field_name: str,
+    expected_message: str,
+) -> None:
+    from app.services.market_import import MarketImportError, import_market_master_data
+
+    write_csv(
+        tmp_path / "markets.csv",
+        """
+code,name,currency,timezone
+CN,A Share,CNY,Asia/Shanghai
+""",
+    )
+    write_csv(
+        tmp_path / "exchanges.csv",
+        """
+market_code,code,name
+CN,SSE,Shanghai Stock Exchange
+""",
+    )
+    write_csv(
+        tmp_path / "market_rules.csv",
+        f'''
+market_code,exchange_code,rule_code,effective_from,effective_to,rules_json
+CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-01-01,,"{rules_json.replace('"', '""')}"
+''',
+    )
+
+    with build_session() as db:
+        with pytest.raises(MarketImportError) as caught:
+            import_market_master_data(db, tmp_path)
+
+    message = str(caught.value)
+    assert "market_rules.csv" in message
+    assert "line 2" in message
+    assert field_name in message
+    assert expected_message in message
 
 
 def test_market_import_cli_imports_csv_directory(tmp_path: Path) -> None:

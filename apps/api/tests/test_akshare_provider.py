@@ -64,7 +64,7 @@ def test_akshare_provider_marks_health_as_supplemental() -> None:
     assert health.details["suggested_action"] == "适合作为公开补充源、校验源和轻量研究源。"
 
 
-def test_akshare_provider_health_check_uses_lightweight_probe_when_daily_bar_channel_breaks() -> None:
+def test_akshare_provider_uses_lightweight_probe_when_daily_bar_channel_breaks() -> None:
     from app.datahub.providers.akshare_provider import AKShareProvider
 
     class PartiallyAvailableAKShareClient:

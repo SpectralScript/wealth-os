@@ -19,6 +19,7 @@ from app.schemas.order import (
 )
 from app.services.orders import (
     OrderApprovalError,
+    OrderPlanValidationError,
     approve_order_plan,
     create_order_plan,
     list_order_plans,
@@ -57,15 +58,16 @@ def get_orders(
     "/trades",
     response_model=list[TradeRead],
     summary="列出成交",
-    description="返回当前用户的模拟成交历史，按成交时间倒序排列。",
+    description="返回当前用户的成交历史，支持按成交 ID 精确筛选，默认按成交时间倒序排列。",
 )
 def get_trades(
     current_user: CurrentUser,
     db: DbSession,
+    trade_id: Annotated[str | None, Query(alias="id")] = None,
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> list[Trade]:
-    return list_trades(db, user_id=current_user.id, limit=limit, offset=offset)
+    return list_trades(db, user_id=current_user.id, trade_id=trade_id, limit=limit, offset=offset)
 
 
 @router.get(
@@ -88,7 +90,7 @@ def get_order_plans(
     response_model=OrderPlanRead,
     status_code=status.HTTP_201_CREATED,
     summary="创建订单草稿",
-    description="创建当前用户组合下的订单草稿，初始状态为待风控。",
+    description="创建当前用户组合下的限价单订单草稿，初始状态为待风控。",
 )
 def post_order_plan(
     payload: OrderPlanCreate,
@@ -109,6 +111,8 @@ def post_order_plan(
             quantity=payload.quantity,
             limit_price=payload.limit_price,
         )
+    except OrderPlanValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     db.commit()
@@ -143,7 +147,7 @@ def post_order_plan_risk_check(
     response_model=OrderRead,
     status_code=status.HTTP_201_CREATED,
     summary="批准订单草稿",
-    description="人工批准订单草稿，并使用幂等键创建模拟券商订单。",
+    description="人工批准订单草稿，并使用幂等键创建 simulated 或 paper 券商订单。",
 )
 def post_order_plan_approve(
     plan_id: str,
@@ -153,7 +157,13 @@ def post_order_plan_approve(
 ) -> OrderRead:
     order_plan = require_order_plan(db, user_id=current_user.id, plan_id=plan_id)
     try:
-        approve_order_plan(db, order_plan=order_plan, warn_reason=payload.warn_reason)
+        approve_order_plan(
+            db,
+            order_plan=order_plan,
+            warn_reason=payload.warn_reason,
+            broker_type=payload.broker_type,
+            environment=payload.environment,
+        )
         order = submit_order_plan(
             db,
             order_plan=order_plan,
@@ -184,7 +194,7 @@ def post_order_plan_reject(
     order_plan = require_order_plan(db, user_id=current_user.id, plan_id=plan_id)
     try:
         reject_order_plan(db, order_plan=order_plan, reason=payload.reason)
-    except InvalidOrderStateTransition as exc:
+    except (InvalidOrderStateTransition, OrderPlanValidationError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     db.commit()
     db.refresh(order_plan)
@@ -196,7 +206,7 @@ def post_order_plan_reject(
     response_model=TradeRead,
     status_code=status.HTTP_201_CREATED,
     summary="模拟成交订单",
-    description="使用模拟券商对已提交订单生成成交，并更新现金和持仓。",
+    description="仅对 simulated 券商的已提交订单生成模拟成交，并更新现金和持仓。",
 )
 def post_order_simulate_fill(
     order_id: str,

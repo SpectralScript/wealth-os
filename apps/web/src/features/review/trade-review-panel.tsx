@@ -1,6 +1,9 @@
+import Link from "next/link";
+
+import { EvidenceList } from "@/components/layout/evidence-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -13,10 +16,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatChinaDateTime } from "@/lib/time";
 import type { TradeRead } from "@/types/order";
 import type { MistakeReviewRead, TradeReviewRead } from "@/types/review";
 
-import { outcomeText } from "./review-format";
+import {
+  brokerTypeText,
+  formatMoney,
+  formatQuantity,
+  mistakeSeverityText,
+  mistakeSeverityTone,
+  mistakeTypeText,
+  outcomeText,
+  tradeSideText,
+  tradeSummaryText,
+} from "./review-format";
 import { ReviewSection } from "./review-workspace-frame";
 
 export type TradeReviewForm = {
@@ -25,6 +39,8 @@ export type TradeReviewForm = {
   executionNotes: string;
   outcome: string;
   lessons: string;
+  mistakeSeverity: string;
+  mistakeType: string;
 };
 
 type TradeReviewPanelProps = {
@@ -46,12 +62,31 @@ export function TradeReviewPanel({
   onTradeFormChange,
   onSaveTradeReview,
 }: TradeReviewPanelProps) {
+  const selectedTrade = trades.find((trade) => trade.id === tradeForm.tradeId);
+
   return (
     <>
       <ReviewSection
         description="从真实成交进入交易归因，记录交易逻辑、执行偏差和可复用经验。"
         title="交易复盘"
       >
+        {trades.length === 0 && isReady ? (
+          <EmptyState title="暂无可复盘成交"
+            action={
+              <EmptyActionGroup label="可复盘成交恢复路径">
+                <Button asChild size="sm">
+                  <Link href="/trading/records">查看成交记录</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/trading/execution">查看订单执行</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            当前组合还没有可用于交易复盘的成交记录。先确认订单是否成交，再补充复盘。
+          </EmptyState>
+        ) : null}
+        {selectedTrade ? <SelectedTradeSummary trade={selectedTrade} /> : null}
         <Card className="bg-muted/20 shadow-none">
           <CardContent className="flex flex-col gap-4 p-4">
             <FieldGroup className="grid gap-4 lg:grid-cols-2">
@@ -68,7 +103,7 @@ export function TradeReviewPanel({
                     <SelectGroup>
                       {trades.map((trade) => (
                         <SelectItem key={trade.id} value={trade.id}>
-                          {trade.market} {trade.symbol} / {trade.side} / {trade.quantity} @ {trade.price}
+                          {tradeSummaryText(trade)}
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -94,6 +129,47 @@ export function TradeReviewPanel({
                   </SelectContent>
                 </Select>
               </Field>
+              {tradeForm.outcome === "process_error" ? (
+                <>
+                  <Field>
+                    <FieldLabel htmlFor="trade-review-mistake-type">错误类型</FieldLabel>
+                    <Select
+                      onValueChange={(value) => onTradeFormChange({ mistakeType: value })}
+                      value={tradeForm.mistakeType}
+                    >
+                      <SelectTrigger aria-label="错误类型" id="trade-review-mistake-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="execution_delay">执行延迟</SelectItem>
+                          <SelectItem value="discipline">纪律偏差</SelectItem>
+                          <SelectItem value="risk_control">风控遗漏</SelectItem>
+                          <SelectItem value="data_quality">数据质量</SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="trade-review-mistake-severity">严重程度</FieldLabel>
+                    <Select
+                      onValueChange={(value) => onTradeFormChange({ mistakeSeverity: value })}
+                      value={tradeForm.mistakeSeverity}
+                    >
+                      <SelectTrigger aria-label="严重程度" id="trade-review-mistake-severity">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="low">低</SelectItem>
+                          <SelectItem value="medium">中</SelectItem>
+                          <SelectItem value="high">高</SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </>
+              ) : null}
               <Field className="lg:col-span-2">
                 <FieldLabel htmlFor="trade-thesis">交易逻辑</FieldLabel>
                 <Textarea
@@ -129,14 +205,29 @@ export function TradeReviewPanel({
 
       <ReviewSection title="最近交易复盘">
         {tradeReviews.length === 0 && isReady ? (
-          <EmptyState>暂无交易复盘。</EmptyState>
+          <EmptyState title="暂无交易复盘"
+            action={
+              <EmptyActionGroup label="交易复盘恢复路径">
+                <Button asChild size="sm">
+                  <a href="#trade-review-trade">选择成交复盘</a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/trading/records">查看成交记录</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无交易复盘。先选择已成交记录，补充交易逻辑、执行偏差和归因结论。
+          </EmptyState>
         ) : (
           <div className="grid gap-3">
             {tradeReviews.map((review) => (
               <Card className="bg-surface shadow-none" key={review.id}>
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h4 className="text-sm font-semibold text-foreground">{review.trade_id}</h4>
+                    <h4 className="text-sm font-semibold text-foreground">
+                      {tradeReviewTitle(review, trades)}
+                    </h4>
                     <span className="text-xs text-muted-foreground">
                       {review.review_date} / {outcomeText(review.outcome)}
                     </span>
@@ -161,16 +252,31 @@ export function TradeReviewPanel({
         title="错误沉淀"
       >
         {mistakeReviews.length === 0 && isReady ? (
-          <EmptyState>暂无错误沉淀。</EmptyState>
+          <EmptyState title="暂无错误沉淀"
+            action={
+              <EmptyActionGroup label="错误沉淀恢复路径">
+                <Button asChild size="sm">
+                  <a href="#trade-review-outcome">标记流程错误</a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <a href="#trade-review-trade">选择成交复盘</a>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无错误沉淀。若交易复盘发现流程错误，先标记结果归类并记录错误类型，后续用于周期总结复查。
+          </EmptyState>
         ) : (
           <div className="grid gap-3">
             {mistakeReviews.map((review) => (
               <Card className="bg-muted/20 shadow-none" key={review.id}>
                 <CardContent className="p-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-foreground">{review.mistake_type}</p>
-                    <StatusPill tone={review.severity === "high" ? "failed" : "degraded"}>
-                      {review.severity}
+                    <p className="text-sm font-semibold text-foreground">
+                      {mistakeTypeText(review.mistake_type)}
+                    </p>
+                    <StatusPill tone={mistakeSeverityTone(review.severity)}>
+                      {mistakeSeverityText(review.severity)}
                     </StatusPill>
                   </div>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{review.description}</p>
@@ -183,4 +289,44 @@ export function TradeReviewPanel({
       </ReviewSection>
     </>
   );
+}
+
+function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
+  const items = [
+    { label: "成交金额", value: `${formatMoney(trade.amount)} ${trade.currency}` },
+    { label: "费用", value: `${formatMoney(trade.fee)} ${trade.currency}` },
+    { label: "成交时间", value: formatChinaDateTime(trade.traded_at) },
+    { label: "账户", value: trade.account_id },
+  ];
+
+  return (
+    <Card className="bg-background shadow-none">
+      <CardContent className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <h4 className="text-sm font-semibold text-foreground">已选成交事实</h4>
+            <p className="mt-2 break-words text-sm text-muted-foreground">
+              {trade.market} {trade.symbol} / {tradeSideText(trade.side)}
+            </p>
+            <p className="mt-1 text-sm font-medium text-foreground">
+              {formatQuantity(trade.quantity)} 股 @ {formatMoney(trade.price)} {trade.currency}
+            </p>
+          </div>
+          <StatusPill tone="neutral">{brokerTypeText(trade.broker_type)}</StatusPill>
+        </div>
+        <EvidenceList
+          className="border-0 bg-transparent p-0"
+          emptyTitle="暂无成交证据"
+          gridClassName="gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          itemClassName="border-0 bg-muted/20 p-3"
+          items={items}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+function tradeReviewTitle(review: TradeReviewRead, trades: TradeRead[]) {
+  const trade = trades.find((item) => item.id === review.trade_id);
+  return trade ? tradeSummaryText(trade) : review.trade_id;
 }

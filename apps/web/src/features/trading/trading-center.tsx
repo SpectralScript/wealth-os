@@ -6,7 +6,7 @@ import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { useNotifications } from "@/components/ui/notification";
 import {
@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
+import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   approveOrderPlan,
   createOrderPlan,
@@ -27,7 +28,7 @@ import {
   simulateFillOrder,
 } from "@/lib/api-client";
 import { todayChinaIsoDate } from "@/lib/time";
-import type { OrderPlanRead, OrderRead } from "@/types/order";
+import type { OrderPlanRead, OrderRead, OrderSide } from "@/types/order";
 import type { TradingOverviewFilters, TradingOverviewRead, TradingWorkspace } from "@/types/trading";
 
 import { TradingExecutionPanel } from "./trading-execution-panel";
@@ -46,8 +47,19 @@ type LoadState =
 
 type TradingCenterProps = {
   accessToken: string | null;
+  initialDraftSource?: TradingInitialDraftSource;
   showIntro?: boolean;
   workspace?: TradingWorkspace;
+};
+
+export type TradingInitialDraftSource = {
+  limitPrice?: string | null;
+  market?: string | null;
+  quantity?: string | null;
+  side?: string | null;
+  sourceId?: string | null;
+  sourceType?: string | null;
+  symbol?: string | null;
 };
 
 const defaultDraftForm: TradingDraftForm = {
@@ -61,18 +73,94 @@ const defaultDraftForm: TradingDraftForm = {
   limitPrice: "",
 };
 
+function normalizeDraftSourceType(sourceType: string | null | undefined) {
+  const normalized = sourceType?.trim();
+  if (!normalized) {
+    return "manual";
+  }
+  if (normalized === "signal") {
+    return "strategy_signal";
+  }
+  return normalized;
+}
+
+function normalizeDraftSide(side: string | null | undefined): OrderSide {
+  return side === "sell" ? "sell" : "buy";
+}
+
+function isPositiveNumber(value: string) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0;
+}
+
+function validateDraftForm(draftForm: TradingDraftForm) {
+  const symbol = draftForm.symbol.trim();
+  const market = draftForm.market.trim();
+  const quantity = draftForm.quantity.trim();
+  const limitPrice = draftForm.limitPrice.trim();
+  const missingSignalTradeParams = [];
+  if (!quantity) {
+    missingSignalTradeParams.push("数量");
+  }
+  if (!limitPrice) {
+    missingSignalTradeParams.push("限价");
+  }
+  if (
+    draftForm.sourceType === "strategy_signal" &&
+    symbol &&
+    market &&
+    missingSignalTradeParams.length > 0
+  ) {
+    return `策略信号缺少${missingSignalTradeParams.join("和")}，请补齐后再创建交易意图。`;
+  }
+  if (!symbol || !market || !quantity) {
+    return "请先填写证券代码、市场、数量和限价。";
+  }
+  if (draftForm.orderType !== "limit") {
+    return "当前交易前检查仅支持限价单，请使用限价单创建交易意图。";
+  }
+  if (!limitPrice) {
+    return "请先填写限价。";
+  }
+  if (!isPositiveNumber(quantity)) {
+    return "交易数量必须大于 0。";
+  }
+  if (!isPositiveNumber(limitPrice)) {
+    return "限价必须大于 0。";
+  }
+  return null;
+}
+
 export function TradingCenter({
   accessToken,
+  initialDraftSource,
   showIntro = true,
   workspace = "overview",
 }: TradingCenterProps) {
+  const initialSourceType = normalizeDraftSourceType(initialDraftSource?.sourceType);
+  const initialSourceId = initialDraftSource?.sourceId?.trim() ?? "";
+  const initialLimitPrice = initialDraftSource?.limitPrice?.trim() ?? "";
+  const initialMarket = initialDraftSource?.market?.trim().toUpperCase() ?? "";
+  const initialQuantity = initialDraftSource?.quantity?.trim() ?? "";
+  const initialSymbol = initialDraftSource?.symbol?.trim().toUpperCase() ?? "";
+  const initialSide = normalizeDraftSide(initialDraftSource?.side);
   const { notify } = useNotifications();
   const [overview, setOverview] = useState<TradingOverviewRead | null>(null);
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<string | undefined>(undefined);
   const [selectedAccountId, setSelectedAccountId] = useState<string | undefined>(undefined);
   const [tradeDate, setTradeDate] = useState(todayChinaIsoDate());
-  const [draftForm, setDraftForm] = useState<TradingDraftForm>(defaultDraftForm);
+  const [draftForm, setDraftForm] = useState<TradingDraftForm>(() => ({
+    ...defaultDraftForm,
+    limitPrice: initialLimitPrice,
+    market: initialMarket,
+    quantity: initialQuantity,
+    side: initialSide,
+    sourceId: initialSourceId,
+    sourceType: initialSourceType,
+    symbol: initialSymbol,
+  }));
   const [warnReasons, setWarnReasons] = useState<Record<string, string>>({});
+  const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [state, setState] = useState<LoadState>({ status: "idle" });
   const [isSubmittingAction, setIsSubmittingAction] = useState(false);
 
@@ -121,6 +209,27 @@ export function TradingCenter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken]);
 
+  useEffect(() => {
+    setDraftForm((current) => ({
+      ...current,
+      limitPrice: initialLimitPrice,
+      market: initialMarket,
+      quantity: initialQuantity,
+      side: initialSide,
+      sourceId: initialSourceId,
+      sourceType: initialSourceType,
+      symbol: initialSymbol,
+    }));
+  }, [
+    initialLimitPrice,
+    initialMarket,
+    initialQuantity,
+    initialSide,
+    initialSourceId,
+    initialSourceType,
+    initialSymbol,
+  ]);
+
   async function refreshAfterAction() {
     await loadTradingOverview({
       accountId: selectedAccountId,
@@ -129,31 +238,43 @@ export function TradingCenter({
     });
   }
 
+  async function handleActionFailure(error: unknown, fallbackMessage: string) {
+    notify({
+      message: error instanceof Error ? error.message : fallbackMessage,
+      variant: "error",
+    });
+    await refreshAfterAction();
+  }
+
   async function handleCreatePlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accessToken || !overview?.context.portfolio_id) {
       return;
     }
+    const validationError = validateDraftForm(draftForm);
+    if (validationError) {
+      notify({ message: validationError, variant: "error" });
+      return;
+    }
+    const sourceId = draftForm.sourceId.trim();
     setIsSubmittingAction(true);
     try {
       await createOrderPlan(accessToken, {
         portfolio_id: overview.context.portfolio_id,
         source_type: draftForm.sourceType,
-        source_id: draftForm.sourceId || null,
-        market: draftForm.market,
-        symbol: draftForm.symbol,
+        source_id: sourceId || null,
+        market: draftForm.market.trim().toUpperCase(),
+        symbol: draftForm.symbol.trim().toUpperCase(),
         side: draftForm.side,
         order_type: draftForm.orderType,
-        quantity: draftForm.quantity,
-        limit_price: draftForm.limitPrice || null,
+        quantity: draftForm.quantity.trim(),
+        limit_price: draftForm.limitPrice.trim(),
       });
       setDraftForm(defaultDraftForm);
       await refreshAfterAction();
+      notify({ message: "交易意图已创建，请先执行预检查。", variant: "success" });
     } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "交易意图创建失败。",
-        variant: "error",
-      });
+      await handleActionFailure(error, "交易意图创建失败。");
     } finally {
       setIsSubmittingAction(false);
     }
@@ -167,11 +288,9 @@ export function TradingCenter({
     try {
       await runOrderPlanRiskCheck(accessToken, plan.id, { trade_date: tradeDate });
       await refreshAfterAction();
+      notify({ message: "交易前检查已完成，请查看检查结果。", variant: "success" });
     } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "交易前检查失败。",
-        variant: "error",
-      });
+      await handleActionFailure(error, "交易前检查失败。");
     } finally {
       setIsSubmittingAction(false);
     }
@@ -190,11 +309,9 @@ export function TradingCenter({
         warn_reason: warnReasons[plan.id] || plan.warn_reason || null,
       });
       await refreshAfterAction();
+      notify({ message: "交易计划已确认并提交，请在订单执行中跟踪。", variant: "success" });
     } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "交易计划确认失败。",
-        variant: "error",
-      });
+      await handleActionFailure(error, "交易计划确认失败。");
     } finally {
       setIsSubmittingAction(false);
     }
@@ -204,15 +321,18 @@ export function TradingCenter({
     if (!accessToken) {
       return;
     }
+    const reason = rejectReasons[plan.id]?.trim() ?? "";
+    if (!reason) {
+      notify({ message: "请先填写拒绝原因，便于复盘追踪。", variant: "error" });
+      return;
+    }
     setIsSubmittingAction(true);
     try {
-      await rejectOrderPlan(accessToken, plan.id, { reason: "人工拒绝。" });
+      await rejectOrderPlan(accessToken, plan.id, { reason });
       await refreshAfterAction();
+      notify({ message: "交易计划已拒绝。", variant: "success" });
     } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "交易计划拒绝失败。",
-        variant: "error",
-      });
+      await handleActionFailure(error, "交易计划拒绝失败。");
     } finally {
       setIsSubmittingAction(false);
     }
@@ -226,11 +346,9 @@ export function TradingCenter({
     try {
       await simulateFillOrder(accessToken, order.id);
       await refreshAfterAction();
+      notify({ message: "模拟成交已生成，持仓和资金已刷新。", variant: "success" });
     } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "模拟成交失败。",
-        variant: "error",
-      });
+      await handleActionFailure(error, "模拟成交失败。");
     } finally {
       setIsSubmittingAction(false);
     }
@@ -240,9 +358,7 @@ export function TradingCenter({
     return (
       <Card>
         <CardContent className="p-6">
-          <EmptyState>
-            请先登录后查看交易。
-          </EmptyState>
+          <LoginRequiredState>请先登录后查看交易。</LoginRequiredState>
         </CardContent>
       </Card>
     );
@@ -252,6 +368,12 @@ export function TradingCenter({
     <section className="flex flex-col gap-6">
       {showIntro ? (
         <PageIntroCard
+          actionItems={[
+            { href: "/trading/plans", label: "进入交易计划" },
+            { href: "/trading/risk", label: "检查风控安全" },
+            { href: "/trading/positions", label: "核对账户持仓" },
+          ]}
+          actionsLabel="交易快捷入口"
           aside={overview ? (
             <div className="flex flex-col items-start gap-2 lg:items-end">
               <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
@@ -319,11 +441,15 @@ export function TradingCenter({
                 setDraftForm((current) => ({ ...current, ...patch }))
               }
               onReject={handleReject}
+              onRejectReasonChange={(planId, reason) =>
+                setRejectReasons((current) => ({ ...current, [planId]: reason }))
+              }
               onRiskCheck={handleRiskCheck}
               onWarnReasonChange={(planId, reason) =>
                 setWarnReasons((current) => ({ ...current, [planId]: reason }))
               }
               overview={overview}
+              rejectReasons={rejectReasons}
               warnReasons={warnReasons}
             />
           ) : null}

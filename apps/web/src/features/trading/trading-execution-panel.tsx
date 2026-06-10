@@ -1,6 +1,8 @@
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -14,10 +16,12 @@ import type { OrderRead } from "@/types/order";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import {
-  environmentText,
+  brokerTypeText,
   formatDateTime,
+  formatQuantity,
   orderStatusText,
   orderTone,
+  safetyEnvironmentText,
   sideText,
 } from "./trading-format";
 import { TradingSection } from "./trading-workspace-frame";
@@ -51,33 +55,60 @@ export function TradingExecutionPanel({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {overview.orders.map((order) => (
-              <TableRow key={order.id}>
-                <TableCell className="font-medium text-foreground">{order.symbol}</TableCell>
-                <TableCell>
-                  <StatusPill tone={orderTone(order.status)}>
-                    {orderStatusText(order.status)}
-                  </StatusPill>
-                </TableCell>
-                <TableCell>{sideText(order.side)}</TableCell>
-                <TableCell>{order.quantity}</TableCell>
-                <TableCell>{order.broker_type}</TableCell>
-                <TableCell>
-                  <Button
-                    disabled={isSubmittingAction || order.status !== "submitted"}
-                    onClick={() => onSimulateFill(order)}
-                    type="button"
-                    variant="outline"
-                  >
-                    模拟成交
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {overview.orders.map((order) => {
+              const canSimulateFill =
+                order.broker_type === "simulated" && order.status === "submitted";
+              const actionLabel =
+                order.status === "filled"
+                  ? "已完成"
+                  : order.broker_type === "simulated"
+                    ? "暂无操作"
+                    : "等待券商回报";
+              return (
+                <TableRow id={`order-${order.id}`} key={order.id}>
+                  <TableCell className="font-medium text-foreground">{order.symbol}</TableCell>
+                  <TableCell>
+                    <StatusPill tone={orderTone(order.status)}>
+                      {orderStatusText(order.status)}
+                    </StatusPill>
+                  </TableCell>
+                  <TableCell>{sideText(order.side)}</TableCell>
+                  <TableCell>{formatQuantity(order.quantity)}</TableCell>
+                  <TableCell>{brokerTypeText(order.broker_type)}</TableCell>
+                  <TableCell>
+                    {canSimulateFill ? (
+                      <Button
+                        disabled={isSubmittingAction}
+                        onClick={() => onSimulateFill(order)}
+                        type="button"
+                        variant="outline"
+                      >
+                        模拟成交
+                      </Button>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{actionLabel}</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
         {overview.orders.length === 0 ? (
-          <EmptyState>暂无执行订单。</EmptyState>
+          <EmptyState title="暂无执行订单"
+            action={
+              <EmptyActionGroup label="执行订单恢复路径">
+                <Button asChild size="sm">
+                  <Link href="/trading/plans">查看交易计划</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/trading/risk">查看风控与安全</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无执行订单。先回到交易计划完成预检查和确认，通过后订单才会进入执行队列。
+          </EmptyState>
         ) : null}
       </TradingSection>
 
@@ -96,7 +127,8 @@ export function TradingExecutionPanel({
                   </StatusPill>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {connection.broker_type} / {environmentText(connection.environment)}
+                  {brokerTypeText(connection.broker_type)} /{" "}
+                  {safetyEnvironmentText(connection.environment)}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
                   最近同步 {formatDateTime(connection.last_synced_at ?? connection.updated_at)}
@@ -105,7 +137,20 @@ export function TradingExecutionPanel({
             </Card>
           ))}
           {overview.broker_status.connections.length === 0 ? (
-            <EmptyState>暂无执行连接。</EmptyState>
+            <EmptyState title="暂无执行连接"
+              action={
+                <EmptyActionGroup label="执行连接恢复路径">
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/settings/trading-access">配置执行连接</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/trading/risk">查看风控与安全</Link>
+                  </Button>
+                </EmptyActionGroup>
+            }
+          >
+              暂无执行连接。先配置模拟或实盘券商连接，并确认风控与安全开关允许提交订单。
+            </EmptyState>
           ) : null}
         </div>
       </TradingSection>

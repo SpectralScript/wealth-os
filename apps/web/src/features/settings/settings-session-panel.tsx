@@ -1,9 +1,13 @@
+import Link from "next/link";
+
+import { EvidenceList } from "@/components/layout/evidence-list";
 import { Button } from "@/components/ui/button";
+import { EmptyActionGroup } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
+import { isActiveSession, sessionEvidenceItems } from "@/features/auth/session-display";
 import type { SessionRead } from "@/types/auth";
 import type { SettingsOverviewRead } from "@/types/settings";
 
-import { formatDateTime, isActiveSession } from "./settings-format";
 import { SettingsEmptyState, SettingsList, SettingsSection } from "./settings-workspace-frame";
 
 type SettingsSessionPanelProps = {
@@ -58,15 +62,13 @@ export function SettingsSessionPanel({
                       </StatusPill>
                       {current ? <StatusPill tone="degraded">当前</StatusPill> : null}
                     </div>
-                    <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
-                      <InfoTerm label="设备" value={session.user_agent ?? "未知浏览器"} />
-                      <InfoTerm label="IP" value={session.ip_address ?? "未知"} />
-                      <InfoTerm label="创建时间" value={formatDateTime(session.created_at)} />
-                    </dl>
-                    <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-                      <InfoTerm label="最近使用" value={formatDateTime(session.last_used_at)} />
-                      <InfoTerm label="过期时间" value={formatDateTime(session.expires_at)} />
-                    </dl>
+                    <EvidenceList
+                      className="border-0 bg-transparent p-0"
+                      emptyTitle="暂无会话证据"
+                      gridClassName="sm:grid-cols-2 xl:grid-cols-5"
+                      itemClassName="border-0 bg-muted/20"
+                      items={sessionEvidenceItems(session)}
+                    />
                   </div>
                   <Button
                     disabled={!active || revokingId === session.id}
@@ -82,17 +84,22 @@ export function SettingsSessionPanel({
           })}
         </SettingsList>
       ) : (
-        <SettingsEmptyState>当前账号暂无登录会话。</SettingsEmptyState>
+        <SettingsEmptyState
+          title="暂无登录会话"
+          action={
+            <EmptyActionGroup label="登录会话恢复路径">
+              <Button disabled={isRefreshing} onClick={onRefresh} size="sm" type="button" variant="outline">
+                {isRefreshing ? "刷新中..." : "重新检查会话"}
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/settings/account-security">查看账户安全</Link>
+              </Button>
+            </EmptyActionGroup>
+          }
+        >
+          当前账号暂无登录会话。
+        </SettingsEmptyState>
       )}
     </SettingsSection>
-  );
-}
-
-function InfoTerm({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="font-medium text-foreground">{label}</dt>
-      <dd className="break-words">{value}</dd>
-    </div>
   );
 }

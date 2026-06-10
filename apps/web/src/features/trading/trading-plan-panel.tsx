@@ -1,8 +1,10 @@
 import { FormEvent } from "react";
+import Link from "next/link";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,6 +21,8 @@ import type { OrderPlanRead, OrderSide, OrderType } from "@/types/order";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import {
+  formatMoney,
+  formatQuantity,
   orderTypeText,
   planStatusText,
   riskStatusText,
@@ -42,12 +46,14 @@ type TradingPlanPanelProps = {
   overview: TradingOverviewRead;
   draftForm: TradingDraftForm;
   warnReasons: Record<string, string>;
+  rejectReasons: Record<string, string>;
   isSubmittingAction: boolean;
   onDraftChange: (patch: Partial<TradingDraftForm>) => void;
   onCreatePlan: (event: FormEvent<HTMLFormElement>) => void;
   onRiskCheck: (plan: OrderPlanRead) => void;
   onApprove: (plan: OrderPlanRead) => void;
   onReject: (plan: OrderPlanRead) => void;
+  onRejectReasonChange: (planId: string, reason: string) => void;
   onWarnReasonChange: (planId: string, reason: string) => void;
 };
 
@@ -55,14 +61,27 @@ export function TradingPlanPanel({
   overview,
   draftForm,
   warnReasons,
+  rejectReasons,
   isSubmittingAction,
   onDraftChange,
   onCreatePlan,
   onRiskCheck,
   onApprove,
   onReject,
+  onRejectReasonChange,
   onWarnReasonChange,
 }: TradingPlanPanelProps) {
+  const openDataQualityIssueCount = overview.summary.open_data_quality_issue_count;
+  const hasOpenDataQualityIssues = openDataQualityIssueCount > 0;
+  const dataQualityIssueHref = buildDataQualityIssueHref(overview);
+  const hasEmergencyStop = overview.summary.emergency_stop_active;
+  const hasAccountContext = Boolean(overview.context.account_id);
+  const draftSourceLabel = draftSourceText(draftForm.sourceType);
+  const hasDraftSource = Boolean(draftSourceLabel && draftForm.sourceId.trim());
+  const draftSourceHint = draftSourceHintText(draftForm.sourceType);
+  const draftMissingHint = draftMissingHintText(draftForm);
+  const draftIntent = draftIntentText(draftForm);
+
   return (
     <>
       <TradingSection
@@ -70,76 +89,88 @@ export function TradingPlanPanel({
         title="新建交易意图"
       >
         <form onSubmit={(event) => void onCreatePlan(event)}>
+          {hasDraftSource ? (
+            <Alert className="mb-3 border-primary/20 bg-primary/5">
+              <AlertTitle>来自{draftSourceLabel}</AlertTitle>
+              <AlertDescription>
+                <span className="block">
+                  来源 ID {draftForm.sourceId.trim()}，创建后会保留来源，便于后续检查和复盘。
+                </span>
+                {draftSourceHint ? <span className="mt-1 block">{draftSourceHint}</span> : null}
+                {draftMissingHint ? <span className="mt-1 block">{draftMissingHint}</span> : null}
+                {draftIntent ? <span className="mt-1 block">{draftIntent}</span> : null}
+              </AlertDescription>
+            </Alert>
+          ) : null}
           <FieldGroup className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_0.8fr_0.7fr_0.7fr_0.7fr_0.7fr_auto] xl:items-end">
-          <Field>
-            <FieldLabel htmlFor="trading-plan-symbol">证券代码</FieldLabel>
-            <Input
-              id="trading-plan-symbol"
-              onChange={(event) => onDraftChange({ symbol: event.target.value })}
-              value={draftForm.symbol}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="trading-plan-market">市场</FieldLabel>
-            <Input
-              id="trading-plan-market"
-              onChange={(event) => onDraftChange({ market: event.target.value })}
-              value={draftForm.market}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="trading-plan-side">方向</FieldLabel>
-            <Select
-              onValueChange={(value) => onDraftChange({ side: value as OrderSide })}
-              value={draftForm.side}
-            >
-              <SelectTrigger aria-label="方向" id="trading-plan-side">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="buy">买入</SelectItem>
-                  <SelectItem value="sell">卖出</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="trading-plan-type">类型</FieldLabel>
-            <Select
-              onValueChange={(value) => onDraftChange({ orderType: value as OrderType })}
-              value={draftForm.orderType}
-            >
-              <SelectTrigger aria-label="类型" id="trading-plan-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="limit">限价</SelectItem>
-                  <SelectItem value="market">市价</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="trading-plan-quantity">数量</FieldLabel>
-            <Input
-              id="trading-plan-quantity"
-              onChange={(event) => onDraftChange({ quantity: event.target.value })}
-              value={draftForm.quantity}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="trading-plan-limit-price">限价</FieldLabel>
-            <Input
-              id="trading-plan-limit-price"
-              onChange={(event) => onDraftChange({ limitPrice: event.target.value })}
-              value={draftForm.limitPrice}
-            />
-          </Field>
-          <Button disabled={isSubmittingAction || !overview.context.portfolio_id} type="submit">
-            新建交易意图
-          </Button>
+            <Field>
+              <FieldLabel htmlFor="trading-plan-symbol">证券代码</FieldLabel>
+              <Input
+                id="trading-plan-symbol"
+                onChange={(event) => onDraftChange({ symbol: event.target.value })}
+                value={draftForm.symbol}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="trading-plan-market">市场</FieldLabel>
+              <Input
+                id="trading-plan-market"
+                onChange={(event) => onDraftChange({ market: event.target.value })}
+                value={draftForm.market}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="trading-plan-side">方向</FieldLabel>
+              <Select
+                onValueChange={(value) => onDraftChange({ side: value as OrderSide })}
+                value={draftForm.side}
+              >
+                <SelectTrigger aria-label="方向" id="trading-plan-side">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="buy">买入</SelectItem>
+                    <SelectItem value="sell">卖出</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="trading-plan-type">类型</FieldLabel>
+              <Select
+                onValueChange={(value) => onDraftChange({ orderType: value as OrderType })}
+                value={draftForm.orderType}
+              >
+                <SelectTrigger aria-label="类型" id="trading-plan-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="limit">限价</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="trading-plan-quantity">数量</FieldLabel>
+              <Input
+                id="trading-plan-quantity"
+                onChange={(event) => onDraftChange({ quantity: event.target.value })}
+                value={draftForm.quantity}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="trading-plan-limit-price">限价</FieldLabel>
+              <Input
+                id="trading-plan-limit-price"
+                onChange={(event) => onDraftChange({ limitPrice: event.target.value })}
+                value={draftForm.limitPrice}
+              />
+            </Field>
+            <Button disabled={isSubmittingAction || !overview.context.portfolio_id} type="submit">
+              新建交易意图
+            </Button>
           </FieldGroup>
         </form>
       </TradingSection>
@@ -149,8 +180,57 @@ export function TradingPlanPanel({
         title="计划审核队列"
       >
         <div className="flex flex-col gap-3">
+          {hasEmergencyStop ? (
+            <Alert variant="destructive">
+              <AlertTitle>交易安全门已阻断</AlertTitle>
+              <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                  紧急停止处于启用状态，先关闭或处理安全开关，再批准交易计划。
+                </span>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/trading/risk">查看安全开关</Link>
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {hasOpenDataQualityIssues ? (
+            <Alert className="border-warning/30 bg-warning/5">
+              <AlertTitle>先处理数据质量问题</AlertTitle>
+              <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                  当前存在 {openDataQualityIssueCount} 个开放数据质量问题，先完成数据修复或确认后再批准交易计划。
+                </span>
+                <span className="flex flex-wrap gap-2">
+                  <Button asChild size="sm">
+                    <Link href={dataQualityIssueHref}>去处理数据质量</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/trading/risk">查看数据质量影响</Link>
+                  </Button>
+                </span>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {!hasAccountContext ? (
+            <Alert className="border-warning/30 bg-warning/5">
+              <AlertTitle>先选择交易账户</AlertTitle>
+              <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                  当前组合没有可用于提交订单的账户，先选择或配置账户，再批准交易计划。
+                </span>
+                <span className="flex flex-wrap gap-2">
+                  <Button asChild size="sm">
+                    <Link href="/settings/trading-access">配置交易接入</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/trading/positions">查看账户与持仓</Link>
+                  </Button>
+                </span>
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {overview.order_plans.map((plan) => (
-            <Card className="bg-surface shadow-none" key={plan.id}>
+            <Card className="bg-surface shadow-none" id={`order-plan-${plan.id}`} key={plan.id}>
               <CardContent className="p-4">
                 <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
                   <div>
@@ -160,11 +240,12 @@ export function TradingPlanPanel({
                       </StatusPill>
                       <span className="text-sm font-semibold text-foreground">{plan.symbol}</span>
                       <span className="text-sm text-muted-foreground">
-                        {sideText(plan.side)} {plan.quantity} · {orderTypeText(plan.order_type)}
+                        {sideText(plan.side)} {formatQuantity(plan.quantity)} ·{" "}
+                        {orderTypeText(plan.order_type)}
                       </span>
                     </div>
                     <p className="mt-2 text-sm text-muted-foreground">
-                      {planStatusText(plan.status)} · 预计金额 {plan.estimated_amount}
+                      {planStatusText(plan.status)} · 预计金额 {formatMoney(plan.estimated_amount)}
                     </p>
                     {plan.risk_status === "WARN" ? (
                       <Textarea
@@ -174,8 +255,22 @@ export function TradingPlanPanel({
                         value={warnReasons[plan.id] ?? plan.warn_reason ?? ""}
                       />
                     ) : null}
+                    <Field className="mt-3">
+                      <FieldLabel htmlFor={`trading-reject-reason-${plan.id}`}>
+                        拒绝原因 {plan.symbol}
+                      </FieldLabel>
+                      <Textarea
+                        id={`trading-reject-reason-${plan.id}`}
+                        onChange={(event) => onRejectReasonChange(plan.id, event.target.value)}
+                        placeholder="记录拒绝原因，例如价格偏离计划、数据质量存疑或风险收益比不足"
+                        value={rejectReasons[plan.id] ?? ""}
+                      />
+                    </Field>
                   </div>
                   <PlanActions
+                    hasAccountContext={hasAccountContext}
+                    hasEmergencyStop={hasEmergencyStop}
+                    hasOpenDataQualityIssues={hasOpenDataQualityIssues}
                     isSubmittingAction={isSubmittingAction}
                     onApprove={onApprove}
                     onReject={onReject}
@@ -188,7 +283,20 @@ export function TradingPlanPanel({
             </Card>
           ))}
           {overview.order_plans.length === 0 ? (
-            <EmptyState>暂无待审核交易计划。</EmptyState>
+            <EmptyState title="暂无待审核交易计划"
+              action={
+                <EmptyActionGroup label="交易计划恢复路径">
+                  <Button asChild size="sm">
+                    <a href="#trading-plan-symbol">填写交易意图</a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/research/signal-desk">查看研究信号</Link>
+                  </Button>
+                </EmptyActionGroup>
+            }
+          >
+              暂无待审核交易计划。先从研究信号或手工意图生成计划，补齐数量和限价后立即执行预检查。
+            </EmptyState>
           ) : null}
         </div>
       </TradingSection>
@@ -196,7 +304,72 @@ export function TradingPlanPanel({
   );
 }
 
+function buildDataQualityIssueHref(overview: TradingOverviewRead) {
+  const firstIssue =
+    overview.data_quality_issues.find((issue) => issue.status === "open") ??
+    overview.data_quality_issues[0];
+
+  return firstIssue?.dataset
+    ? `/data/items?dataset=${encodeURIComponent(firstIssue.dataset)}`
+    : "/data/items";
+}
+
+function draftSourceText(sourceType: string) {
+  if (sourceType === "strategy_signal") {
+    return "策略信号";
+  }
+  if (sourceType === "manual") {
+    return "";
+  }
+  return sourceType;
+}
+
+function draftSourceHintText(sourceType: string) {
+  if (sourceType === "strategy_signal") {
+    return "请先核对数量、限价和交易前约束，创建后立刻执行预检查。";
+  }
+  return "";
+}
+
+function draftMissingHintText(draftForm: TradingDraftForm) {
+  if (draftForm.sourceType !== "strategy_signal") {
+    return "";
+  }
+  const missingFields = [];
+  if (!draftForm.quantity.trim()) {
+    missingFields.push("数量");
+  }
+  if (!draftForm.limitPrice.trim()) {
+    missingFields.push("限价");
+  }
+  if (missingFields.length === 0) {
+    return "";
+  }
+  return `信号缺少${missingFields.join("和")}，请补齐后再创建交易意图。`;
+}
+
+function draftIntentText(draftForm: TradingDraftForm) {
+  const market = draftForm.market.trim().toUpperCase();
+  const symbol = draftForm.symbol.trim().toUpperCase();
+  const quantity = draftForm.quantity.trim();
+  const limitPrice = draftForm.limitPrice.trim();
+  const sideAndSymbol = symbol ? `${sideText(draftForm.side)} ${symbol}` : sideText(draftForm.side);
+  const parts = [
+    sideAndSymbol,
+    market,
+    quantity ? `${formatQuantity(quantity)} 股` : "",
+    draftForm.orderType === "limit" && limitPrice
+      ? `${orderTypeText(draftForm.orderType)} ${formatMoney(limitPrice)}`
+      : orderTypeText(draftForm.orderType),
+  ].filter(Boolean);
+
+  return parts.length > 1 ? `交易意图：${parts.join(" · ")}` : "";
+}
+
 function PlanActions({
+  hasAccountContext,
+  hasEmergencyStop,
+  hasOpenDataQualityIssues,
   isSubmittingAction,
   onApprove,
   onReject,
@@ -204,6 +377,9 @@ function PlanActions({
   plan,
   warnReason,
 }: {
+  hasAccountContext: boolean;
+  hasEmergencyStop: boolean;
+  hasOpenDataQualityIssues: boolean;
   isSubmittingAction: boolean;
   onApprove: (plan: OrderPlanRead) => void;
   onReject: (plan: OrderPlanRead) => void;
@@ -213,6 +389,9 @@ function PlanActions({
 }) {
   const approveDisabled =
     isSubmittingAction ||
+    !hasAccountContext ||
+    hasEmergencyStop ||
+    hasOpenDataQualityIssues ||
     plan.risk_status === "BLOCK" ||
     (plan.risk_status === "WARN" && !warnReason.trim()) ||
     !["risk_checked", "approved"].includes(plan.status);
@@ -236,6 +415,7 @@ function PlanActions({
         批准并提交
       </Button>
       <Button
+        aria-label={`拒绝 ${plan.symbol}`}
         disabled={isSubmittingAction}
         onClick={() => onReject(plan)}
         type="button"

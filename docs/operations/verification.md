@@ -130,13 +130,13 @@ npm run test --workspace web
 
 ```bash
 npm run test --workspace web -- src/features/data/data-center.test.tsx
+npm run test --workspace web -- "src/app/(main)/workflow-centers.test.tsx"
+npm run test --workspace web -- "src/app/(main)/legacy-redirects.test.ts"
+npm run test --workspace web -- src/components/layout/main-shell.test.tsx
 npm run test --workspace web -- src/features/research/research-center.test.tsx
 npm run test --workspace web -- src/features/trading/trading-center.test.tsx
 npm run test --workspace web -- src/features/settings/settings-center.test.tsx
-npm run test --workspace web -- src/features/orders/order-center.test.tsx
 npm run test --workspace web -- src/features/review/review-center.test.tsx
-npm run test --workspace web -- src/features/brokers/broker-status.test.tsx
-npm run test --workspace web -- src/features/system/system-status.test.tsx
 ```
 
 必须覆盖：
@@ -146,7 +146,8 @@ npm run test --workspace web -- src/features/system/system-status.test.tsx
 - 数据源页负责连接配置、探活证据和原始接口。
 - 运行记录页负责任务状态、过滤、分页和审计。
 - 研究中心、交易中心和设置中心能稳定展示工作区入口。
-- 订单中心展示草稿、风险状态和订单时间线。
+- 交易中心拆分账户与持仓、交易计划、订单执行、成交记录、风控与安全，并保留旧 `/orders`、`/portfolio`、`/risk` 入口重定向。
+- 设置中心覆盖交易接入、系统状态、账户安全和旧 `/brokers`、`/system`、`/settings/sessions` 入口重定向。
 - `BLOCK` 禁用批准按钮，`WARN` 填写说明后才允许批准。
 - 复盘中心切换组合后按当前组合加载复盘和绩效。
 
@@ -269,10 +270,21 @@ curl --noproxy '*' -I http://127.0.0.1:3000/data/runs
 curl --noproxy '*' -I http://127.0.0.1:3000/research
 curl --noproxy '*' -I http://127.0.0.1:3000/trading
 curl --noproxy '*' -I http://127.0.0.1:3000/settings
-curl --noproxy '*' -I http://127.0.0.1:3000/system
+curl --noproxy '*' -I http://127.0.0.1:3000/settings/system
 ```
 
 预期均返回 `HTTP/1.1 200 OK` 或等效 200 响应。
+
+旧入口重定向可选检查：
+
+```bash
+curl --noproxy '*' -I http://127.0.0.1:3000/system
+curl --noproxy '*' -I http://127.0.0.1:3000/orders
+curl --noproxy '*' -I http://127.0.0.1:3000/portfolio
+curl --noproxy '*' -I http://127.0.0.1:3000/risk
+```
+
+预期返回 `307`、`308` 或等效重定向响应，并指向对应的新工作流入口。
 
 ## 文档要求
 

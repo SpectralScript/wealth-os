@@ -1,6 +1,12 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  WorkspaceInfoTile,
+  WorkspaceMetric,
+  WorkspacePanel,
+  WorkspaceSection,
+  WorkspaceStatusTile,
+} from "@/components/layout/workspace-panel";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -10,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { StatusTone } from "@/components/ui/status-pill";
 import type { PortfolioRead } from "@/types/portfolio";
 
 type ReviewWorkspaceFrameProps = {
@@ -38,33 +45,63 @@ export function ReviewWorkspaceFrame({
   children,
 }: ReviewWorkspaceFrameProps) {
   return (
-    <Card className="bg-card/90 shadow-panel" data-testid="review-workspace-card">
-      <CardHeader className="border-b border-border">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <CardTitle className="text-xl">{title}</CardTitle>
-            <CardDescription className="mt-2">{description}</CardDescription>
-          </div>
-          {badge ? <div className="shrink-0">{badge}</div> : null}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6 p-6">{children}</CardContent>
-    </Card>
+    <WorkspacePanel
+      badge={badge}
+      description={description}
+      testId="review-workspace-card"
+      title={title}
+    >
+      {children}
+    </WorkspacePanel>
   );
 }
 
 export function ReviewSection({ title, description, children }: ReviewSectionProps) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        {description ? (
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
-      {children}
-    </section>
-  );
+  return <WorkspaceSection description={description} title={title}>{children}</WorkspaceSection>;
+}
+
+export function ReviewMetric({
+  detail,
+  label,
+  status,
+  tone,
+  value,
+}: {
+  detail?: string;
+  label: string;
+  status?: string;
+  tone?: StatusTone;
+  value: string | number;
+}) {
+  return <WorkspaceMetric detail={detail} label={label} status={status} tone={tone} value={value} />;
+}
+
+export function ReviewInfoTile({
+  aside,
+  detail,
+  label,
+  value,
+}: {
+  aside?: ReactNode;
+  detail?: string;
+  label: string;
+  value: string;
+}) {
+  return <WorkspaceInfoTile aside={aside} detail={detail} label={label} value={value} />;
+}
+
+export function ReviewStatusTile({
+  detail,
+  label,
+  status,
+  tone,
+}: {
+  detail?: string;
+  label: string;
+  status: string;
+  tone: StatusTone;
+}) {
+  return <WorkspaceStatusTile detail={detail} label={label} status={status} tone={tone} />;
 }
 
 export function ReviewPortfolioScope({

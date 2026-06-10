@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { ActionList } from "@/components/layout/action-list";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -12,8 +12,16 @@ import {
 } from "@/components/ui/table";
 import type { SettingsOverviewRead } from "@/types/settings";
 
-import { accountTypeText, connectionStatusText, connectionTone, systemTone } from "./settings-format";
-import { SettingsMetric, SettingsSection } from "./settings-workspace-frame";
+import { buildSettingsActionItems } from "./settings-action-model";
+import {
+  accountTypeText,
+  brokerTypeText,
+  connectionStatusText,
+  connectionTone,
+  environmentText,
+  systemTone,
+} from "./settings-format";
+import { SettingsMetric, SettingsSection, SettingsStatusTile } from "./settings-workspace-frame";
 
 type SettingsOverviewPanelProps = {
   overview: SettingsOverviewRead | null;
@@ -27,6 +35,9 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
   const primaryAccount = overview.accounts[0] ?? null;
   const primaryConnection = overview.broker_status.connections[0] ?? null;
   const hasSystemIssues = overview.summary.system_issue_count > 0;
+  const primaryConnectionDescription = primaryConnection
+    ? `${connectionStatusText(primaryConnection.status)} · ${brokerTypeText(primaryConnection.broker_type)} · ${environmentText(primaryConnection.environment)}`
+    : "尚未接入交易连接";
 
   return (
     <>
@@ -45,6 +56,22 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
             value={overview.summary.emergency_stop_active ? "启用" : "关闭"}
           />
         </div>
+      </SettingsSection>
+
+      <SettingsSection
+        description="优先处理会影响真实交易、账户边界和运行可靠性的事项。"
+        title="安全动作"
+      >
+        <ActionList
+          emptyActionItems={[
+            { href: "/settings/trading-access", label: "检查交易接入" },
+            { href: "/settings/account-security", label: "复查账户安全", variant: "outline" },
+          ]}
+          emptyActionsLabel="设置待办巡检路径"
+          emptyDescription="账户安全、交易接入和系统运行暂无必须立即处理的事项。"
+          emptyTitle="暂无设置待办"
+          items={buildSettingsActionItems(overview)}
+        />
       </SettingsSection>
 
       <SettingsSection
@@ -80,11 +107,7 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
               value={primaryAccount?.name ?? "暂无账户"}
             />
             <StatusRow
-              description={
-                primaryConnection
-                  ? `${connectionStatusText(primaryConnection.status)} · ${primaryConnection.broker_type} · ${primaryConnection.environment}`
-                  : "尚未接入交易连接"
-              }
+              description={primaryConnectionDescription}
               domain="交易接入"
               status={primaryConnection ? connectionStatusText(primaryConnection.status) : "未连接"}
               tone={primaryConnection ? connectionTone(primaryConnection.status) : "neutral"}
@@ -167,14 +190,11 @@ function ComponentStatus({
   value: SettingsOverviewRead["system_status"]["database"];
 }) {
   return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-foreground">{label}</p>
-          <StatusPill tone={systemTone(value.status)}>{value.status_text}</StatusPill>
-        </div>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">{value.message}</p>
-      </CardContent>
-    </Card>
+    <SettingsStatusTile
+      detail={value.message}
+      label={label}
+      status={value.status_text}
+      tone={systemTone(value.status)}
+    />
   );
 }

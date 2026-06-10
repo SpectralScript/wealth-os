@@ -1,6 +1,11 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  WorkspaceMetric,
+  WorkspacePanel,
+  WorkspaceSection,
+} from "@/components/layout/workspace-panel";
+import type { StatusTone } from "@/components/ui/status-pill";
 
 type DataWorkspaceFrameProps = {
   title: string;
@@ -15,6 +20,14 @@ type DataSectionProps = {
   children: ReactNode;
 };
 
+type DataMetricProps = {
+  label: string;
+  value: number | string;
+  detail?: string;
+  status?: string;
+  tone?: StatusTone;
+};
+
 export function DataWorkspaceFrame({
   title,
   description,
@@ -22,31 +35,21 @@ export function DataWorkspaceFrame({
   children,
 }: DataWorkspaceFrameProps) {
   return (
-    <Card className="bg-card/90 shadow-panel" data-testid="data-workspace-card">
-      <CardHeader className="border-b border-border">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <CardTitle className="text-xl">{title}</CardTitle>
-            <CardDescription className="mt-2">{description}</CardDescription>
-          </div>
-          {badge ? <div className="shrink-0">{badge}</div> : null}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6 p-6">{children}</CardContent>
-    </Card>
+    <WorkspacePanel
+      badge={badge}
+      description={description}
+      testId="data-workspace-card"
+      title={title}
+    >
+      {children}
+    </WorkspacePanel>
   );
 }
 
 export function DataSection({ title, description, children }: DataSectionProps) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        {description ? (
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
-      {children}
-    </section>
-  );
+  return <WorkspaceSection description={description} title={title}>{children}</WorkspaceSection>;
+}
+
+export function DataMetric({ detail, label, status, tone, value }: DataMetricProps) {
+  return <WorkspaceMetric detail={detail} label={label} status={status} tone={tone} value={value} />;
 }

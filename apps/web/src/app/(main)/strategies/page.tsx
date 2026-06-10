@@ -1,9 +1,7 @@
-import { redirect } from "next/navigation";
-
-import { legacyRedirectTargets } from "../legacy-redirects";
+import { redirectLegacyPage } from "../legacy-redirect-page";
 
 export const dynamic = "force-dynamic";
 
 export default function StrategiesPage() {
-  redirect(legacyRedirectTargets.strategies);
+  redirectLegacyPage("strategies");
 }

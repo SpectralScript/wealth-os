@@ -1,14 +1,24 @@
+import Link from "next/link";
+
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EvidenceList } from "@/components/layout/evidence-list";
+import { Button } from "@/components/ui/button";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import {
+  brokerTypeText,
   checkTypeText,
-  evidenceText,
+  evidenceItems,
   formatDateTime,
+  issueStatusText,
+  issueTypeText,
   riskStatusText,
   riskTone,
+  safetyEnvironmentText,
+  safetyScopeText,
+  severityText,
   severityTone,
   switchText,
 } from "./trading-format";
@@ -52,28 +62,45 @@ export function TradingRiskPanel({ overview }: TradingRiskPanelProps) {
                       <span className="text-sm font-semibold text-foreground">
                         {checkTypeText(check.check_type)}
                       </span>
-                      <StatusPill tone={severityTone(check.severity)}>{check.severity}</StatusPill>
+                      <StatusPill tone={severityTone(check.severity)}>
+                        {severityText(check.severity)}
+                      </StatusPill>
                     </div>
                     <p className="mt-3 text-sm leading-6 text-muted-foreground">{check.message}</p>
                     <p className="mt-2 text-xs text-muted-foreground">
                       {formatDateTime(check.checked_at)}
                     </p>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {evidenceText(check.evidence).map((item) => (
-                      <Card className="bg-muted/30 shadow-none" key={item}>
-                        <CardContent className="px-3 py-2 text-sm text-muted-foreground">
-                          {item}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
+                  <EvidenceList
+                    className="bg-muted/20"
+                    emptyActionItems={[
+                      { href: "/trading/plans", label: "查看交易计划" },
+                      { href: "/data/runs", label: "查看同步任务", variant: "outline" },
+                    ]}
+                    emptyActionsLabel="风控证据恢复路径"
+                    emptyDescription="暂无检查证据"
+                    emptyTitle="暂无风控证据"
+                    items={evidenceItems(check.evidence)}
+                  />
                 </div>
               </CardContent>
             </Card>
           ))}
           {overview.risk_checks.length === 0 ? (
-            <EmptyState>暂无交易前检查记录。</EmptyState>
+            <EmptyState title="暂无交易前检查"
+              action={
+                <EmptyActionGroup label="交易前检查恢复路径">
+                  <Button asChild size="sm">
+                    <Link href="/trading/plans">查看交易计划</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/settings/trading-access">配置交易接入</Link>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
+              暂无交易前检查。先回到待审核交易计划运行预检查，确认通过、警告或阻断原因后再决定是否批准。
+            </EmptyState>
           ) : null}
         </div>
       </TradingSection>
@@ -88,22 +115,49 @@ export function TradingRiskPanel({ overview }: TradingRiskPanelProps) {
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-foreground">{issue.issue_type}</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {issueTypeText(issue.issue_type)}
+                    </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {issue.dataset} / {issue.symbol ?? issue.market ?? "-"}
                     </p>
                   </div>
-                  <StatusPill tone={severityTone(issue.severity)}>{issue.severity}</StatusPill>
+                  <StatusPill tone={severityTone(issue.severity)}>
+                    {severityText(issue.severity)}
+                  </StatusPill>
                 </div>
                 <p className="mt-4 text-sm leading-6 text-foreground">{issue.description}</p>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {issue.status} · 发现时间 {formatDateTime(issue.created_at)}
+                  {issueStatusText(issue.status)} · 发现时间 {formatDateTime(issue.created_at)}
                 </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button asChild size="sm">
+                    <Link href={`/data/items?dataset=${encodeURIComponent(issue.dataset)}`}>
+                      修复这个数据集
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/data/runs">查看同步任务</Link>
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
           {overview.data_quality_issues.length === 0 ? (
-            <EmptyState>暂无影响交易的数据质量问题。</EmptyState>
+            <EmptyState title="暂无交易数据质量问题"
+              action={
+                <EmptyActionGroup label="交易数据质量恢复路径">
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/data/sources">检查数据源</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/data/runs">查看同步任务</Link>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
+              暂无交易数据质量问题。继续核对行情、持仓和成交同步任务，避免用过期数据批准交易计划。
+            </EmptyState>
           ) : null}
         </div>
       </TradingSection>
@@ -128,13 +182,28 @@ export function TradingRiskPanel({ overview }: TradingRiskPanelProps) {
                   {safetySwitch.reason ?? "未填写原因。"}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {safetySwitch.scope_type} · {safetySwitch.broker_type} / {safetySwitch.environment}
+                  {safetyScopeText(safetySwitch.scope_type)} ·{" "}
+                  {brokerTypeText(safetySwitch.broker_type)} /{" "}
+                  {safetyEnvironmentText(safetySwitch.environment)}
                 </p>
               </CardContent>
             </Card>
           ))}
           {overview.broker_status.safety_switches.length === 0 ? (
-            <EmptyState>暂无安全开关记录。</EmptyState>
+            <EmptyState title="暂无安全开关"
+              action={
+                <EmptyActionGroup label="安全开关恢复路径">
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/settings/trading-access">配置交易接入</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/trading/execution">查看订单执行</Link>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
+              暂无安全开关记录。实盘前仍需确认交易接入、紧急停止和风控检查结果，不能把空记录视为自动放行。
+            </EmptyState>
           ) : null}
         </div>
       </TradingSection>

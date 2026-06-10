@@ -1,5 +1,8 @@
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import {
   Table,
   TableBody,
@@ -11,7 +14,14 @@ import {
 import { StatusPill } from "@/components/ui/status-pill";
 import type { TradingOverviewRead } from "@/types/trading";
 
-import { formatDateTime, orderTone, sideText } from "./trading-format";
+import {
+  formatDateTime,
+  formatMoney,
+  formatQuantity,
+  orderTone,
+  sideText,
+  timelineItemTypeText,
+} from "./trading-format";
 import { TradingSection } from "./trading-workspace-frame";
 
 type TradingRecordsPanelProps = {
@@ -35,6 +45,7 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
               <TableHead>金额</TableHead>
               <TableHead>费用</TableHead>
               <TableHead>执行编号</TableHead>
+              <TableHead>复盘</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -42,17 +53,35 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
               <TableRow key={trade.id}>
                 <TableCell className="font-medium text-foreground">{trade.symbol}</TableCell>
                 <TableCell>{sideText(trade.side)}</TableCell>
-                <TableCell>{trade.quantity}</TableCell>
-                <TableCell>{trade.price}</TableCell>
-                <TableCell>{trade.amount}</TableCell>
-                <TableCell>{trade.fee}</TableCell>
+                <TableCell>{formatQuantity(trade.quantity)}</TableCell>
+                <TableCell>{formatMoney(trade.price)}</TableCell>
+                <TableCell>{formatMoney(trade.amount)}</TableCell>
+                <TableCell>{formatMoney(trade.fee)}</TableCell>
                 <TableCell>{trade.execution_id}</TableCell>
+                <TableCell>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/reviews/trades?trade_id=${trade.id}`}>补充复盘</Link>
+                  </Button>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
         {overview.trades.length === 0 ? (
-          <EmptyState>暂无成交记录。</EmptyState>
+          <EmptyState title="暂无成交记录"
+            action={
+              <EmptyActionGroup label="成交记录恢复路径">
+                <Button asChild size="sm">
+                  <Link href="/trading/execution">查看订单执行</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/reviews/performance">查看绩效分析</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            暂无成交记录。先确认订单执行结果，成交后再补充交易复盘并进入绩效归因。
+          </EmptyState>
         ) : null}
       </TradingSection>
 
@@ -70,7 +99,7 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
                     <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
                   </div>
                   <StatusPill tone={orderTone(item.status ?? "neutral")}>
-                    {item.item_type}
+                    {timelineItemTypeText(item.item_type)}
                   </StatusPill>
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
@@ -80,7 +109,20 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
             </Card>
           ))}
           {overview.timeline.length === 0 ? (
-            <EmptyState>暂无交易事件记录。</EmptyState>
+            <EmptyState title="暂无交易事件记录"
+              action={
+                <EmptyActionGroup label="交易事件恢复路径">
+                  <Button asChild size="sm">
+                    <Link href="/trading/plans">查看交易计划</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/trading/execution">查看订单执行</Link>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
+              暂无交易事件记录。先检查交易计划和订单执行链路，形成事件后再用于复盘追踪。
+            </EmptyState>
           ) : null}
         </div>
       </TradingSection>

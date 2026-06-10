@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -154,6 +155,71 @@ def test_record_cash_movement_updates_account_balances() -> None:
         assert movement.account_id == account.id
         assert account.cash_balance == Decimal("15000.00")
         assert account.available_cash == Decimal("14000.00")
+
+
+def test_record_cash_movement_rejects_currency_mismatch() -> None:
+    with build_session() as db:
+        user = create_user(db)
+        portfolio = create_portfolio(
+            db,
+            user_id=user.id,
+            name="现金组合",
+            base_currency="CNY",
+        )
+        account = Account(
+            portfolio=portfolio,
+            name="人民币现金账户",
+            account_type="simulated",
+            currency="CNY",
+            cash_balance=Decimal("10000.00"),
+            available_cash=Decimal("9000.00"),
+        )
+        db.add(account)
+        db.flush()
+
+        with pytest.raises(ValueError, match="现金流水币种必须与账户币种一致"):
+            record_cash_movement(
+                db,
+                account=account,
+                movement_date=date(2026, 5, 16),
+                amount=Decimal("100.00"),
+                currency="USD",
+                movement_type="deposit",
+            )
+
+
+def test_record_cash_movement_rejects_negative_cash_balance() -> None:
+    with build_session() as db:
+        user = create_user(db)
+        portfolio = create_portfolio(
+            db,
+            user_id=user.id,
+            name="现金组合",
+            base_currency="CNY",
+        )
+        account = Account(
+            portfolio=portfolio,
+            name="人民币现金账户",
+            account_type="simulated",
+            currency="CNY",
+            cash_balance=Decimal("10000.00"),
+            available_cash=Decimal("9000.00"),
+        )
+        db.add(account)
+        db.flush()
+
+        with pytest.raises(ValueError, match="现金流水会导致账户现金为负"):
+            record_cash_movement(
+                db,
+                account=account,
+                movement_date=date(2026, 5, 16),
+                amount=Decimal("-11000.00"),
+                currency="CNY",
+                movement_type="withdrawal",
+            )
+
+        assert account.cash_balance == Decimal("10000.00")
+        assert account.available_cash == Decimal("9000.00")
 
 
 def test_list_positions_returns_positions_ordered_by_market_and_symbol() -> None:

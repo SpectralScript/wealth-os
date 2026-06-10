@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
@@ -118,7 +118,10 @@ const signal = {
   status: "active",
   reason: "突破近 20 日高点。",
   expires_at: null,
-  details: {},
+  details: {
+    suggested_limit_price: "10.50",
+    suggested_quantity: "1000",
+  },
   created_at: "2026-05-15T15:00:00Z",
 };
 
@@ -279,9 +282,115 @@ describe("研究", () => {
     expect(screen.getByRole("heading", { name: "研究" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "研究概览" })).toBeTruthy();
     expectUnifiedWorkspaceFrame();
+    expect(screen.getByRole("heading", { name: "研究动作" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /有策略信号等待研究确认/ }).getAttribute("href")).toBe(
+      "/research/signal-desk?signal_id=signal-1",
+    );
+    expect(screen.getByRole("link", { name: /有高重要性事件需要评估/ }).getAttribute("href")).toBe(
+      "/research/event-radar",
+    );
     expect(screen.getAllByText("活跃信号").length).toBeGreaterThan(0);
     expect(screen.getByText("简单动量 CN 回测")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "证券页面" })).toBeNull();
+  });
+
+  it("研究概览缺少线索和验证时给出恢复研究流程的下一步", async () => {
+    apiMocks.fetchNewsArticles.mockResolvedValue([]);
+    apiMocks.fetchSignals.mockResolvedValue([]);
+    apiMocks.fetchBacktests.mockResolvedValue([]);
+
+    render(<ResearchCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "暂无待处理研究线索" })).toBeTruthy();
+    });
+
+    const emptyClueState = screen
+      .getByRole("heading", { name: "暂无待处理研究线索" })
+      .closest('[data-slot="empty"]');
+    expect(emptyClueState).toBeTruthy();
+    expect(
+      within(emptyClueState as HTMLElement).getByText(
+        "暂无待处理研究线索。先同步公告新闻并检查信号台，再决定是否补充观察标的或生成交易意图。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyClueState as HTMLElement)
+        .getByRole("link", { name: "同步事件数据" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+    expect(
+      within(emptyClueState as HTMLElement)
+        .getByRole("link", { name: "查看信号台" })
+        .getAttribute("href"),
+    ).toBe("/research/signal-desk");
+
+    const emptyValidationState = screen
+      .getByRole("heading", { name: "暂无回测记录" })
+      .closest('[data-slot="empty"]');
+    expect(emptyValidationState).toBeTruthy();
+    expect(
+      within(emptyValidationState as HTMLElement).getByText(
+        "暂无回测记录。先补齐行情、市场规则和策略参数，再回到策略验证确认收益、回撤和交易次数。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyValidationState as HTMLElement)
+        .getByRole("link", { name: "查看策略验证" })
+        .getAttribute("href"),
+    ).toBe("/research/strategy-validation");
+    expect(
+      within(emptyValidationState as HTMLElement)
+        .getByRole("link", { name: "配置研究数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+    expect(screen.queryByText("暂无待处理研究线索。")).toBeNull();
+    expect(screen.queryByText("暂无回测记录。")).toBeNull();
+  });
+
+  it("研究概览已有标的但没有策略时提示先配置研究策略", async () => {
+    apiMocks.fetchNewsArticles.mockResolvedValue([]);
+    apiMocks.fetchSignals.mockResolvedValue([]);
+    apiMocks.fetchStrategies.mockResolvedValue([]);
+    apiMocks.fetchStrategyRuns.mockResolvedValue([]);
+    apiMocks.fetchBacktests.mockResolvedValue([]);
+
+    render(<ResearchCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: /尚未配置研究策略/ })).toBeTruthy();
+    });
+
+    expect(
+      screen.getByText(
+        "已有候选标的但缺少可验证策略，先配置策略版本，再运行回测生成可复查的信号依据。",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: /尚未配置研究策略/ }).getAttribute("href")).toBe(
+      "/research/strategy-validation",
+    );
+    expect(screen.queryByRole("heading", { name: "暂无研究待办" })).toBeNull();
+  });
+
+  it("研究概览没有市场规则时提示先补齐基础口径", async () => {
+    apiMocks.fetchMarkets.mockResolvedValue([]);
+    apiMocks.fetchNewsArticles.mockResolvedValue([]);
+    apiMocks.fetchSignals.mockResolvedValue([]);
+
+    render(<ResearchCenter accessToken="access-token" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: /尚未配置市场规则/ })).toBeTruthy();
+    });
+
+    expect(
+      screen.getByText(
+        "缺少市场、交易日历和交易规则口径，先补齐基础规则，再确认回测区间和信号是否可交易。",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: /尚未配置市场规则/ }).getAttribute("href")).toBe(
+      "/research/market-rules",
+    );
   });
 
   it("市场规则页面只展示市场、交易时段、交易日历和规则", async () => {
@@ -292,12 +401,96 @@ describe("研究", () => {
     });
 
     expectUnifiedWorkspaceFrame();
-    expect(screen.getByText("中国 A 股")).toBeTruthy();
+    expect(await screen.findByText("中国 A 股")).toBeTruthy();
     expect(await screen.findByText("09:30-11:30")).toBeTruthy();
     expect(screen.getByText("2026-05-15")).toBeTruthy();
-    expect(screen.getByText("lot_size")).toBeTruthy();
+    expect(screen.getAllByText("每手股数").length).toBeGreaterThan(0);
+    expect(screen.getByText("每手股数: 100")).toBeTruthy();
+    expect(screen.queryByText("lot_size")).toBeNull();
     expect(screen.queryByRole("heading", { name: "标的画像" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "研究概览" })).toBeNull();
+  });
+
+  it("市场规则页面为空时引导补齐市场基础数据", async () => {
+    apiMocks.fetchMarkets.mockResolvedValue([]);
+    apiMocks.fetchMarketCalendar.mockResolvedValue([]);
+    apiMocks.fetchMarketRules.mockResolvedValue([]);
+    apiMocks.fetchMarketSessions.mockResolvedValue([]);
+    apiMocks.fetchInstruments.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 8,
+      offset: 0,
+      has_next: false,
+    });
+
+    render(<ResearchCenter accessToken="access-token" workspace="market-rules" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "尚未配置市场" })).toBeTruthy();
+    });
+
+    const marketState = screen
+      .getByRole("heading", { name: "尚未配置市场" })
+      .closest('[data-slot="empty"]');
+    expect(marketState).toBeTruthy();
+    expect(
+      within(marketState as HTMLElement).getByText(
+        "尚未配置市场。先同步市场、交易所、币种和时区，否则研究筛选、回测区间和下单日历会缺少共同口径。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(marketState as HTMLElement)
+        .getByRole("link", { name: "同步市场基础数据" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+    expect(
+      within(marketState as HTMLElement)
+        .getByRole("link", { name: "查看数据项" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+
+    const scheduleState = screen
+      .getByRole("heading", { name: "暂无交易日程" })
+      .closest('[data-slot="empty"]');
+    expect(scheduleState).toBeTruthy();
+    expect(
+      within(scheduleState as HTMLElement).getByText(
+        "暂无交易日程记录。先同步交易时段和交易日历，再检查候选标的是否能按有效交易日生成信号。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(scheduleState as HTMLElement)
+        .getByRole("link", { name: "同步交易日历" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+    expect(
+      within(scheduleState as HTMLElement)
+        .getByRole("link", { name: "查看标的范围" })
+        .getAttribute("href"),
+    ).toBe("/research/instrument-pool");
+
+    const ruleState = screen
+      .getByRole("heading", { name: "暂无生效市场规则" })
+      .closest('[data-slot="empty"]');
+    expect(ruleState).toBeTruthy();
+    expect(
+      within(ruleState as HTMLElement).getByText(
+        "暂无生效市场规则。先补齐涨跌停、交易单位和价格步长等规则，再回到策略验证确认回测口径。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(ruleState as HTMLElement)
+        .getByRole("link", { name: "同步规则数据" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+    expect(
+      within(ruleState as HTMLElement)
+        .getByRole("link", { name: "查看策略验证" })
+        .getAttribute("href"),
+    ).toBe("/research/strategy-validation");
+
+    expect(screen.queryByText("暂无数据")).toBeNull();
   });
 
   it("标的管理页面只承载标的画像、候选标的和观察清单", async () => {
@@ -311,6 +504,8 @@ describe("研究", () => {
     expect(screen.getAllByText("600000.SS").length).toBeGreaterThan(0);
     expect(screen.getAllByText("浦发银行").length).toBeGreaterThan(0);
     expect(await screen.findAllByText("数据正常：2026-05-15")).toHaveLength(2);
+    expect(screen.getByText("上市")).toBeTruthy();
+    expect(screen.queryByText("listed")).toBeNull();
     expect(screen.getByText("核心观察")).toBeTruthy();
     expect(screen.queryByText("浦发银行发布经营公告")).toBeNull();
     expect(screen.queryByText("突破近 20 日高点。")).toBeNull();
@@ -327,6 +522,113 @@ describe("研究", () => {
     });
   });
 
+  it("标的画像缺少日 K 时使用统一空态提示", async () => {
+    apiMocks.fetchInstrumentProfile.mockResolvedValue({
+      ...profile,
+      daily_bars: [],
+    });
+
+    render(<ResearchCenter accessToken="access-token" workspace="instrument-pool" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "暂无日 K 数据" })).toBeTruthy();
+    });
+
+    expect(
+      screen.getByText(
+        "暂无日 K 数据。先同步行情数据，确认复权、停牌和成交量完整后，再回到标的画像判断近期趋势。",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "同步行情数据" }).getAttribute("href")).toBe(
+      "/data/runs",
+    );
+    expect(screen.getByRole("link", { name: "查看数据项" }).getAttribute("href")).toBe(
+      "/data/items",
+    );
+  });
+
+  it("标的范围为空时引导同步证券主数据并回到候选标的", async () => {
+    apiMocks.fetchInstruments.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 8,
+      offset: 0,
+      has_next: false,
+    });
+    apiMocks.fetchWatchlists.mockResolvedValue([]);
+
+    render(<ResearchCenter accessToken="access-token" workspace="instrument-pool" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "暂无候选标的" })).toBeTruthy();
+    });
+
+    const waitingProfileState = screen
+      .getByRole("heading", { name: "等待选择" })
+      .closest('[data-slot="empty"]');
+    expect(waitingProfileState).toBeTruthy();
+    expect(
+      screen.getByText(
+        "尚未选择研究标的。先输入市场和代码定位标的；如果候选池为空，先同步证券主数据。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(waitingProfileState as HTMLElement)
+        .getByRole("link", { name: "定位标的" })
+        .getAttribute("href"),
+    ).toBe("#research-symbol");
+    expect(
+      within(waitingProfileState as HTMLElement)
+        .getByRole("link", { name: "查看候选标的" })
+        .getAttribute("href"),
+    ).toBe("#research-candidate-instruments");
+    expect(
+      within(waitingProfileState as HTMLElement)
+        .getByRole("link", { name: "同步证券主数据" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+
+    const emptyCandidateState = screen
+      .getByRole("heading", { name: "暂无候选标的" })
+      .closest('[data-slot="empty"]');
+    expect(emptyCandidateState).toBeTruthy();
+    expect(
+      screen.getByText(
+        "暂无候选标的。先同步证券主数据形成研究池，再回到标的范围筛选适合低频跟踪的证券。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyCandidateState as HTMLElement)
+        .getByRole("link", { name: "同步证券主数据" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+    expect(
+      within(emptyCandidateState as HTMLElement)
+        .getByRole("link", { name: "查看数据项" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+
+    const emptyWatchlistState = screen
+      .getByRole("heading", { name: "暂无观察清单" })
+      .closest('[data-slot="empty"]');
+    expect(emptyWatchlistState).toBeTruthy();
+    expect(
+      screen.getByText(
+        "暂无观察清单。先从候选标的挑选需要跟踪的证券，再补充目标价、止损和研究备注，形成可复查的低频观察池。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyWatchlistState as HTMLElement)
+        .getByRole("link", { name: "查看候选标的" })
+        .getAttribute("href"),
+    ).toBe("#research-candidate-instruments");
+    expect(
+      within(emptyWatchlistState as HTMLElement)
+        .getByRole("link", { name: "查看数据项" })
+        .getAttribute("href"),
+    ).toBe("/data/items");
+  });
+
   it("事件监测页面集中展示新闻公告和关联标的，不混入信号操作", async () => {
     render(<ResearchCenter accessToken="access-token" workspace="event-radar" />);
 
@@ -337,12 +639,69 @@ describe("研究", () => {
     expectUnifiedWorkspaceFrame();
     expect(screen.getAllByText("浦发银行发布经营公告").length).toBeGreaterThan(0);
     expect(screen.getByText("资产质量保持稳定。")).toBeTruthy();
+    expect(screen.getAllByText("公告事件").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/announcement/)).toBeNull();
     expect(screen.getByText("CN / 600000.SS")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "生成订单草稿" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "生成交易意图" })).toBeNull();
+  });
+
+  it("事件监测为空时提示同步事件数据", async () => {
+    apiMocks.fetchNewsArticles.mockResolvedValue([]);
+
+    render(<ResearchCenter accessToken="access-token" workspace="event-radar" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "暂无事件线索" })).toBeTruthy();
+    });
+
+    const emptyEventState = screen
+      .getByRole("heading", { name: "暂无事件线索" })
+      .closest('[data-slot="empty"]');
+    expect(emptyEventState).toBeTruthy();
+    expect(
+      within(emptyEventState as HTMLElement).getByText(
+        "暂无事件线索。先同步公告和新闻，再把高重要性事件关联到观察标的，避免研究只看价格不看催化。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyEventState as HTMLElement)
+        .getByRole("link", { name: "同步事件数据" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+    expect(
+      within(emptyEventState as HTMLElement)
+        .getByRole("link", { name: "管理标的范围" })
+        .getAttribute("href"),
+    ).toBe("/research/instrument-pool");
+    const emptyImpactState = screen
+      .getByRole("heading", { name: "暂无事件影响范围" })
+      .closest('[data-slot="empty"]');
+    expect(emptyImpactState).toBeTruthy();
+    expect(
+      within(emptyImpactState as HTMLElement).getByText(
+        "暂无事件影响范围记录。先确认事件是否关联到候选标的，再回到标的管理维护观察池。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyImpactState as HTMLElement)
+        .getByRole("link", { name: "同步事件数据" })
+        .getAttribute("href"),
+    ).toBe("/data/runs");
+    expect(
+      within(emptyImpactState as HTMLElement)
+        .getByRole("link", { name: "管理标的范围" })
+        .getAttribute("href"),
+    ).toBe("/research/instrument-pool");
   });
 
   it("信号管理集中展示可行动信号，并保留进入交易的动作", async () => {
-    render(<ResearchCenter accessToken="access-token" workspace="signal-desk" />);
+    render(
+      <ResearchCenter
+        accessToken="access-token"
+        initialSignalId="signal-1"
+        workspace="signal-desk"
+      />,
+    );
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "信号管理" })).toBeTruthy();
@@ -350,12 +709,188 @@ describe("研究", () => {
 
     expectUnifiedWorkspaceFrame();
     expect(screen.getByText("突破近 20 日高点。")).toBeTruthy();
+    expect(screen.getByText("当前待确认")).toBeTruthy();
     expect(screen.getAllByText("买入").length).toBeGreaterThan(0);
     expect(screen.getByText("72.00%")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "生成订单草稿" }).getAttribute("href")).toBe(
-      "/trading/plans?source_type=signal&source_id=signal-1",
-    );
+    expect(screen.getByText("参数完整：买入 600000.SS · 1,000 股 · 限价 10.50")).toBeTruthy();
+    const draftHref = screen.getByRole("link", { name: "生成交易意图" }).getAttribute("href");
+    expect(draftHref).toContain("/trading/plans?");
+    expect(draftHref).toContain("source_type=signal");
+    expect(draftHref).toContain("source_id=signal-1");
+    expect(draftHref).toContain("market=CN");
+    expect(draftHref).toContain("symbol=600000.SS");
+    expect(draftHref).toContain("side=buy");
+    expect(draftHref).toContain("quantity=1000");
+    expect(draftHref).toContain("limit_price=10.50");
     expect(screen.queryByText("浦发银行发布经营公告")).toBeNull();
+  });
+
+  it("信号深链指向非默认标的时仍展示并标记目标信号", async () => {
+    const targetSignal = {
+      ...signal,
+      id: "signal-target",
+      symbol: "000001.SZ",
+      reason: "交易总览带来的信号需要确认。",
+      details: {
+        suggested_limit_price: "16.20",
+        suggested_quantity: "500",
+      },
+    };
+    const defaultSignal = {
+      ...signal,
+      id: "signal-default",
+      reason: "默认标的信号。",
+    };
+    apiMocks.fetchSignals.mockImplementation((_accessToken: string, params?: { symbol?: string }) =>
+      Promise.resolve(params?.symbol ? [defaultSignal] : [targetSignal, defaultSignal]),
+    );
+
+    render(
+      <ResearchCenter
+        accessToken="access-token"
+        initialSignalId="signal-target"
+        workspace="signal-desk"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "信号管理" })).toBeTruthy();
+    });
+
+    expect(screen.getByText("交易总览带来的信号需要确认。")).toBeTruthy();
+    expect(screen.getAllByText("000001.SZ").length).toBeGreaterThan(0);
+    expect(screen.getByText("当前待确认")).toBeTruthy();
+    expect(screen.getByText("参数完整：买入 000001.SZ · 500 股 · 限价 16.20")).toBeTruthy();
+  });
+
+  it("信号深链目标不在初始快照时按 ID 取回目标信号", async () => {
+    const targetSignal = {
+      ...signal,
+      id: "signal-target",
+      symbol: "000001.SZ",
+      reason: "分页外的交易信号需要确认。",
+      details: {
+        suggested_limit_price: "16.20",
+        suggested_quantity: "500",
+      },
+    };
+    const defaultSignal = {
+      ...signal,
+      id: "signal-default",
+      reason: "默认活跃信号。",
+    };
+    apiMocks.fetchSignals.mockImplementation(
+      (_accessToken: string, params?: { id?: string; symbol?: string }) => {
+        if (params?.id === "signal-target") {
+          return Promise.resolve([targetSignal]);
+        }
+        if (params?.symbol) {
+          return Promise.resolve([defaultSignal]);
+        }
+        return Promise.resolve([defaultSignal]);
+      },
+    );
+
+    render(
+      <ResearchCenter
+        accessToken="access-token"
+        initialSignalId="signal-target"
+        workspace="signal-desk"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(apiMocks.fetchSignals).toHaveBeenCalledWith("access-token", {
+        id: "signal-target",
+        limit: 1,
+      });
+    });
+
+    expect(await screen.findByText("分页外的交易信号需要确认。")).toBeTruthy();
+    expect(screen.getByText("当前待确认")).toBeTruthy();
+    expect(screen.getByText("参数完整：买入 000001.SZ · 500 股 · 限价 16.20")).toBeTruthy();
+  });
+
+  it("信号管理为空时提示回到策略验证补充信号依据", async () => {
+    apiMocks.fetchSignals.mockResolvedValue([]);
+
+    render(<ResearchCenter accessToken="access-token" workspace="signal-desk" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "暂无信号触发依据" })).toBeTruthy();
+    });
+
+    const emptySignalQueueState = screen
+      .getByRole("heading", { name: "暂无待处理策略信号" })
+      .closest('[data-slot="empty"]');
+    expect(emptySignalQueueState).toBeTruthy();
+    expect(
+      within(emptySignalQueueState as HTMLElement).getByText(
+        "暂无待处理策略信号。先回到策略验证确认最近运行与回测结果，再决定是否生成交易意图。",
+      ),
+    ).toBeTruthy();
+    const signalQueueActions = within(emptySignalQueueState as HTMLElement).getByRole("group", {
+      name: "待处理策略信号恢复路径",
+    });
+    expect(
+      within(signalQueueActions)
+        .getByRole("link", { name: "查看策略验证" })
+        .getAttribute("href"),
+    ).toBe("/research/strategy-validation");
+    expect(
+      within(signalQueueActions)
+        .getByRole("link", { name: "管理标的范围" })
+        .getAttribute("href"),
+    ).toBe("/research/instrument-pool");
+
+    const emptySignalEvidenceState = screen
+      .getByRole("heading", { name: "暂无信号触发依据" })
+      .closest('[data-slot="empty"]');
+    expect(emptySignalEvidenceState).toBeTruthy();
+    expect(
+      within(emptySignalEvidenceState as HTMLElement).getByText(
+        "暂无信号触发依据。先补齐策略运行、行情窗口和候选标的，确保每个信号都有可复查的触发原因。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptySignalEvidenceState as HTMLElement)
+        .getByRole("link", { name: "查看策略验证" })
+        .getAttribute("href"),
+    ).toBe("/research/strategy-validation");
+    expect(
+      within(emptySignalEvidenceState as HTMLElement)
+        .getByRole("link", { name: "管理标的范围" })
+        .getAttribute("href"),
+    ).toBe("/research/instrument-pool");
+  });
+
+  it("信号缺少建议数量或限价时提示补充交易参数", async () => {
+    apiMocks.fetchSignals.mockResolvedValue([
+      {
+        ...signal,
+        details: {},
+      },
+    ]);
+
+    render(<ResearchCenter accessToken="access-token" workspace="signal-desk" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "信号管理" })).toBeTruthy();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("缺少数量和限价")).toBeTruthy();
+    });
+    expect(screen.queryByRole("link", { name: "生成交易意图" })).toBeNull();
+    const draftHref = screen.getByRole("link", { name: "补充交易参数" }).getAttribute("href");
+    expect(draftHref).toContain("/trading/plans?");
+    expect(draftHref).toContain("source_type=signal");
+    expect(draftHref).toContain("source_id=signal-1");
+    expect(draftHref).toContain("market=CN");
+    expect(draftHref).toContain("symbol=600000.SS");
+    expect(draftHref).toContain("side=buy");
+    expect(draftHref).not.toContain("quantity=");
+    expect(draftHref).not.toContain("limit_price=");
   });
 
   it("策略验证页面集中展示策略版本、运行和最近回测，不混入信号队列", async () => {
@@ -368,6 +903,10 @@ describe("研究", () => {
     expectUnifiedWorkspaceFrame();
     expect(screen.getAllByText("simple_momentum").length).toBeGreaterThan(0);
     expect(screen.getByText("版本 v1")).toBeTruthy();
+    expect(screen.getByText("版本").closest("div")?.className).toContain("bg-muted/20");
+    expect(screen.getByText("阈值").closest("dl")?.className).toContain("gap-2");
+    expect(screen.getByText(/每日信号生成/)).toBeTruthy();
+    expect(screen.queryByText(/daily_signal/)).toBeNull();
     expect(screen.getByText("生成 1 条信号。")).toBeTruthy();
     expect(screen.getByText("总收益率 10.00%")).toBeTruthy();
     expect(screen.queryByText("突破近 20 日高点。")).toBeNull();
@@ -385,10 +924,83 @@ describe("研究", () => {
     });
   });
 
+  it("策略验证为空时提示先配置策略并补齐验证证据", async () => {
+    apiMocks.fetchStrategies.mockResolvedValue([]);
+    apiMocks.fetchStrategyRuns.mockResolvedValue([]);
+    apiMocks.fetchBacktests.mockResolvedValue([]);
+
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "尚未配置策略" })).toBeTruthy();
+    });
+
+    const emptyStrategyState = screen
+      .getByRole("heading", { name: "尚未配置策略" })
+      .closest('[data-slot="empty"]');
+    expect(emptyStrategyState).toBeTruthy();
+    expect(
+      within(emptyStrategyState as HTMLElement).getByText(
+        "尚未配置策略。先配置研究数据、市场规则和策略版本，再运行验证形成信号依据。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyStrategyState as HTMLElement)
+        .getByRole("link", { name: "配置研究数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items?dataset=cn_a_daily_bars");
+    expect(
+      within(emptyStrategyState as HTMLElement)
+        .getByRole("link", { name: "查看市场规则" })
+        .getAttribute("href"),
+    ).toBe("/research/market-rules");
+    const emptyRunState = screen
+      .getByRole("heading", { name: "暂无策略运行记录" })
+      .closest('[data-slot="empty"]');
+    expect(emptyRunState).toBeTruthy();
+    expect(
+      within(emptyRunState as HTMLElement).getByText(
+        "暂无策略运行记录。先确认策略版本和数据窗口，再触发运行，生成可复查的信号来源。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyRunState as HTMLElement)
+        .getByRole("link", { name: "查看策略验证" })
+        .getAttribute("href"),
+    ).toBe("/research/strategy-validation");
+    expect(
+      within(emptyRunState as HTMLElement)
+        .getByRole("link", { name: "配置研究数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items?dataset=cn_a_daily_bars");
+    const emptyBacktestState = screen
+      .getByRole("heading", { name: "暂无策略回测记录" })
+      .closest('[data-slot="empty"]');
+    expect(emptyBacktestState).toBeTruthy();
+    expect(
+      within(emptyBacktestState as HTMLElement).getByText(
+        "暂无策略回测记录。先补齐行情和市场规则，再通过收益、回撤和交易次数判断策略是否值得进入信号队列。",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(emptyBacktestState as HTMLElement)
+        .getByRole("link", { name: "查看策略验证" })
+        .getAttribute("href"),
+    ).toBe("/research/strategy-validation");
+    expect(
+      within(emptyBacktestState as HTMLElement)
+        .getByRole("link", { name: "配置研究数据" })
+        .getAttribute("href"),
+    ).toBe("/data/items?dataset=cn_a_daily_bars");
+  });
+
   it("未登录时展示登录提示，不拉取研究数据", () => {
     render(<ResearchCenter accessToken={null} />);
 
     expect(screen.getByText("请先登录后查看研究。")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "登录系统" }).getAttribute("href")).toBe(
+      "/login?next=%2Fdashboard",
+    );
     expect(apiMocks.fetchMarkets).not.toHaveBeenCalled();
   });
 });

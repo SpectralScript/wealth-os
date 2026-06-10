@@ -1,6 +1,13 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  WorkspaceInfoTile,
+  WorkspaceMetric,
+  WorkspacePanel,
+  WorkspaceSection,
+  WorkspaceStatusTile,
+} from "@/components/layout/workspace-panel";
+import type { StatusTone } from "@/components/ui/status-pill";
 
 type ResearchWorkspaceFrameProps = {
   title: string;
@@ -22,42 +29,61 @@ export function ResearchWorkspaceFrame({
   children,
 }: ResearchWorkspaceFrameProps) {
   return (
-    <Card className="bg-card/90 shadow-panel" data-testid="research-workspace-card">
-      <CardHeader className="border-b border-border">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <CardTitle className="text-xl">{title}</CardTitle>
-            <CardDescription className="mt-2">{description}</CardDescription>
-          </div>
-          {badge ? <div className="shrink-0">{badge}</div> : null}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6 p-6">{children}</CardContent>
-    </Card>
+    <WorkspacePanel
+      badge={badge}
+      description={description}
+      testId="research-workspace-card"
+      title={title}
+    >
+      {children}
+    </WorkspacePanel>
   );
 }
 
 export function ResearchSection({ title, description, children }: ResearchSectionProps) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        {description ? (
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
-      {children}
-    </section>
-  );
+  return <WorkspaceSection description={description} title={title}>{children}</WorkspaceSection>;
 }
 
-export function ResearchMetric({ label, value }: { label: string; value: string | number }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-      </CardContent>
-    </Card>
-  );
+export function ResearchMetric({
+  detail,
+  label,
+  status,
+  tone,
+  value,
+}: {
+  detail?: string;
+  label: string;
+  status?: string;
+  tone?: StatusTone;
+  value: string | number;
+}) {
+  return <WorkspaceMetric detail={detail} label={label} status={status} tone={tone} value={value} />;
+}
+
+export function ResearchInfoTile({
+  aside,
+  detail,
+  label,
+  value,
+}: {
+  aside?: ReactNode;
+  detail?: string;
+  label: string;
+  value: string;
+}) {
+  return <WorkspaceInfoTile aside={aside} detail={detail} label={label} value={value} />;
+}
+
+export function ResearchStatusTile({
+  detail,
+  label,
+  status,
+  tone,
+}: {
+  detail?: string;
+  label: string;
+  status: string;
+  tone: StatusTone;
+}) {
+  return <WorkspaceStatusTile detail={detail} label={label} status={status} tone={tone} />;
 }

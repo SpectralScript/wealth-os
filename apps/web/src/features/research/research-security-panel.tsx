@@ -1,7 +1,8 @@
+import Link from "next/link";
+
+import { DataRecoveryActionGroup } from "@/components/layout/data-recovery-actions";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
-import { StatusPill } from "@/components/ui/status-pill";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import {
   Table,
   TableBody,
@@ -16,8 +17,14 @@ import type { WatchlistRead } from "@/types/watchlist";
 import {
   freshnessText,
   freshnessTone,
+  listingStatusText,
 } from "./research-format";
-import { ResearchMetric, ResearchSection } from "./research-workspace-frame";
+import {
+  ResearchInfoTile,
+  ResearchMetric,
+  ResearchSection,
+  ResearchStatusTile,
+} from "./research-workspace-frame";
 
 type ResearchSecurityPanelProps = {
   instruments: InstrumentRead[];
@@ -58,39 +65,24 @@ export function ResearchSecurityPanel({
       >
         {profile ? (
           <div className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr]">
-            <Card className="bg-muted/20 shadow-none">
-              <CardContent className="p-4">
-                <StatusPill tone={freshnessTone(dataFreshness?.status)}>
-                  {freshnessText(dataFreshness)}
-                </StatusPill>
-                <h3 className="mt-4 text-2xl font-semibold text-foreground">
-                  {profile.instrument.symbol}
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground">{profile.instrument.name}</p>
-                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-xs text-muted-foreground">市场</dt>
-                    <dd className="mt-1 font-medium text-foreground">
-                      {profile.instrument.market.code} / {profile.instrument.exchange.code}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">状态</dt>
-                    <dd className="mt-1 font-medium text-foreground">
-                      {profile.instrument.listing_status}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">每手</dt>
-                    <dd className="mt-1 font-medium text-foreground">{profile.instrument.lot_size}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">最小报价单位</dt>
-                    <dd className="mt-1 font-medium text-foreground">{profile.instrument.tick_size}</dd>
-                  </div>
-                </dl>
-              </CardContent>
-            </Card>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ResearchStatusTile
+                detail={profile.instrument.name}
+                label={profile.instrument.symbol}
+                status={freshnessText(dataFreshness)}
+                tone={freshnessTone(dataFreshness?.status)}
+              />
+              <ResearchInfoTile
+                label="市场"
+                value={`${profile.instrument.market.code} / ${profile.instrument.exchange.code}`}
+              />
+              <ResearchInfoTile
+                label="状态"
+                value={listingStatusText(profile.instrument.listing_status)}
+              />
+              <ResearchInfoTile label="每手" value={`${profile.instrument.lot_size}`} />
+              <ResearchInfoTile label="最小报价单位" value={profile.instrument.tick_size} />
+            </div>
 
             <Table>
               <TableHeader>
@@ -113,7 +105,16 @@ export function ResearchSecurityPanel({
                 {profile.daily_bars.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4}>
-                      <EmptyState>暂无日 K 数据。</EmptyState>
+                      <EmptyState title="暂无日 K 数据"
+                        action={
+                          <DataRecoveryActionGroup
+                            groupLabel="日 K 数据恢复路径"
+                            primaryLabel="同步行情数据"
+                          />
+                        }
+                      >
+                        暂无日 K 数据。先同步行情数据，确认复权、停牌和成交量完整后，再回到标的画像判断近期趋势。
+                      </EmptyState>
                     </TableCell>
                   </TableRow>
                 ) : null}
@@ -121,7 +122,23 @@ export function ResearchSecurityPanel({
             </Table>
           </div>
         ) : (
-          <EmptyState title="等待选择">请先在顶部选择市场和标的代码。</EmptyState>
+          <EmptyState title="等待选择"
+            action={
+              <EmptyActionGroup label="标的选择恢复路径">
+                <Button asChild size="sm">
+                  <a href="#research-symbol">定位标的</a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <a href="#research-candidate-instruments">查看候选标的</a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/data/runs">同步证券主数据</Link>
+                </Button>
+              </EmptyActionGroup>
+            }
+          >
+            尚未选择研究标的。先输入市场和代码定位标的；如果候选池为空，先同步证券主数据。
+          </EmptyState>
         )}
       </ResearchSection>
 
@@ -130,7 +147,7 @@ export function ResearchSecurityPanel({
         title="标的范围"
       >
         <div className="grid gap-6 xl:grid-cols-2">
-          <Table>
+          <Table id="research-candidate-instruments">
             <TableHeader>
               <TableRow>
                 <TableHead>标的</TableHead>
@@ -164,8 +181,17 @@ export function ResearchSecurityPanel({
               ))}
               {instruments.length === 0 ? (
                 <TableRow>
-                  <TableCell className="text-muted-foreground" colSpan={3}>
-                    暂无候选标的。
+                  <TableCell colSpan={3}>
+                    <EmptyState title="暂无候选标的"
+                      action={
+                        <DataRecoveryActionGroup
+                          groupLabel="候选标的恢复路径"
+                          primaryLabel="同步证券主数据"
+                        />
+                      }
+                    >
+                      暂无候选标的。先同步证券主数据形成研究池，再回到标的范围筛选适合低频跟踪的证券。
+                    </EmptyState>
                   </TableCell>
                 </TableRow>
               ) : null}
@@ -212,10 +238,23 @@ export function ResearchSecurityPanel({
                   </TableRow>
                 )),
               )}
-              {watchlists.length === 0 ? (
+              {watchlistItemCount === 0 ? (
                 <TableRow>
-                  <TableCell className="text-muted-foreground" colSpan={3}>
-                    暂无观察清单。
+                  <TableCell colSpan={3}>
+                    <EmptyState title="暂无观察清单"
+                      action={
+                        <EmptyActionGroup label="观察清单恢复路径">
+                          <Button asChild size="sm">
+                            <a href="#research-candidate-instruments">查看候选标的</a>
+                          </Button>
+                          <Button asChild size="sm" variant="outline">
+                            <Link href="/data/items">查看数据项</Link>
+                          </Button>
+                        </EmptyActionGroup>
+                      }
+                    >
+                      暂无观察清单。先从候选标的挑选需要跟踪的证券，再补充目标价、止损和研究备注，形成可复查的低频观察池。
+                    </EmptyState>
                   </TableCell>
                 </TableRow>
               ) : null}

@@ -1,9 +1,10 @@
 import Link from "next/link";
 
+import { EvidenceList } from "@/components/layout/evidence-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
@@ -21,6 +22,7 @@ import {
   formatPercent,
   metricText,
   runStatusText,
+  runTypeText,
   symbolsText,
 } from "./research-format";
 import { ResearchMetric, ResearchSection } from "./research-workspace-frame";
@@ -31,6 +33,8 @@ type ResearchStrategyPanelProps = {
   runs: StrategyRunRead[];
   backtests: BacktestRunRead[];
 };
+
+const researchDataHref = "/data/items?dataset=cn_a_daily_bars";
 
 export function ResearchStrategyPanel({
   strategies,
@@ -80,31 +84,31 @@ export function ResearchStrategyPanel({
                     {strategy.description}
                   </p>
                 ) : null}
-                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-                <div>
-                  <dt className="text-xs text-muted-foreground">版本</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    版本 {strategy.current_version?.version ?? "未配置"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">回看窗口</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {String(strategy.current_version?.parameters.lookback ?? "-")}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">阈值</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {String(strategy.current_version?.parameters.threshold ?? "-")}
-                  </dd>
-                </div>
-                </dl>
+                <EvidenceList
+                  className="mt-4 border-0 bg-transparent p-0"
+                  emptyTitle="暂无策略参数"
+                  gridClassName="sm:grid-cols-3"
+                  itemClassName="border-0 bg-muted/20"
+                  items={strategyEvidenceItems(strategy)}
+                />
               </CardContent>
             </Card>
           ))}
           {strategies.length === 0 ? (
-            <EmptyState>尚未配置策略。</EmptyState>
+            <EmptyState title="尚未配置策略"
+              action={
+                <EmptyActionGroup label="策略配置恢复路径">
+                  <Button asChild size="sm">
+                    <Link href={researchDataHref}>配置研究数据</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/research/market-rules">查看市场规则</Link>
+                  </Button>
+                </EmptyActionGroup>
+            }
+          >
+              尚未配置策略。先配置研究数据、市场规则和策略版本，再运行验证形成信号依据。
+            </EmptyState>
           ) : null}
         </div>
       </ResearchSection>
@@ -119,7 +123,8 @@ export function ResearchStrategyPanel({
                     <div>
                       <p className="font-medium text-foreground">{run.strategy_code}</p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {run.strategy_version} / {run.run_type} / {formatDateTime(run.started_at)}
+                        {run.strategy_version} / {runTypeText(run.run_type)} /{" "}
+                        {formatDateTime(run.started_at)}
                       </p>
                     </div>
                     <StatusPill tone={run.status === "completed" ? "ok" : "neutral"}>
@@ -131,7 +136,20 @@ export function ResearchStrategyPanel({
               </Card>
             ))}
             {runs.length === 0 ? (
-              <EmptyState>暂无策略运行记录。</EmptyState>
+              <EmptyState title="暂无策略运行记录"
+                action={
+                  <EmptyActionGroup label="策略运行恢复路径">
+                    <Button asChild size="sm" variant="outline">
+                      <Link href="/research/strategy-validation">查看策略验证</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={researchDataHref}>配置研究数据</Link>
+                    </Button>
+                  </EmptyActionGroup>
+                }
+              >
+                暂无策略运行记录。先确认策略版本和数据窗口，再触发运行，生成可复查的信号来源。
+              </EmptyState>
             ) : null}
           </div>
         </ResearchSection>
@@ -180,8 +198,21 @@ export function ResearchStrategyPanel({
             ))}
             {visibleBacktests.length === 0 ? (
               <TableRow>
-                <TableCell className="text-muted-foreground" colSpan={4}>
-                  暂无策略回测记录。
+                <TableCell colSpan={4}>
+                  <EmptyState title="暂无策略回测记录"
+                    action={
+                      <EmptyActionGroup label="策略回测恢复路径">
+                        <Button asChild size="sm">
+                          <Link href="/research/strategy-validation">查看策略验证</Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={researchDataHref}>配置研究数据</Link>
+                        </Button>
+                      </EmptyActionGroup>
+                    }
+                  >
+                    暂无策略回测记录。先补齐行情和市场规则，再通过收益、回撤和交易次数判断策略是否值得进入信号队列。
+                  </EmptyState>
                 </TableCell>
               </TableRow>
             ) : null}
@@ -190,4 +221,18 @@ export function ResearchStrategyPanel({
       </ResearchSection>
     </>
   );
+}
+
+function strategyEvidenceItems(strategy: StrategyRead) {
+  return [
+    { label: "版本", value: `版本 ${strategy.current_version?.version ?? "未配置"}` },
+    {
+      label: "回看窗口",
+      value: String(strategy.current_version?.parameters.lookback ?? "-"),
+    },
+    {
+      label: "阈值",
+      value: String(strategy.current_version?.parameters.threshold ?? "-"),
+    },
+  ];
 }

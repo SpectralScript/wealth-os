@@ -1,8 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
+import { getWorkflowWorkspace } from "@/components/layout/workflow-routing";
 import { useSession } from "@/features/auth/session-context";
 import { ResearchCenter, type ResearchWorkspace } from "@/features/research/research-center";
 
@@ -16,28 +17,42 @@ const legacyResearchTabs: Record<string, ResearchWorkspace> = {
   watchlists: "instrument-pool",
 };
 
-function normalizeResearchTab(tab: string | null): ResearchWorkspace | string | null {
-  return tab ? legacyResearchTabs[tab] ?? tab : tab;
-}
-
 export function ResearchWorkflow() {
   const { accessToken } = useSession();
   const pathname = usePathname();
-  const activeTab = normalizeResearchTab(workspaceFromPath(pathname, "research"));
+  const searchParams = useSearchParams();
+  const initialSignalId = searchParams.get("signal_id");
+  const activeTab = getWorkflowWorkspace<ResearchWorkspace>(
+    pathname,
+    "research",
+    legacyResearchTabs,
+  );
 
   const items: WorkflowTabItem[] = [
     {
       value: "overview",
       label: "研究概览",
       description: "覆盖范围、待处理线索和验证概况",
-      content: <ResearchCenter accessToken={accessToken} showIntro={false} workspace="overview" />,
+      content: (
+        <ResearchCenter
+          accessToken={accessToken}
+          initialSignalId={initialSignalId}
+          showIntro={false}
+          workspace="overview"
+        />
+      ),
     },
     {
       value: "market-rules",
       label: "市场规则",
       description: "交易日历、交易时段和规则版本",
       content: (
-        <ResearchCenter accessToken={accessToken} showIntro={false} workspace="market-rules" />
+        <ResearchCenter
+          accessToken={accessToken}
+          initialSignalId={initialSignalId}
+          showIntro={false}
+          workspace="market-rules"
+        />
       ),
     },
     {
@@ -45,7 +60,12 @@ export function ResearchWorkflow() {
       label: "标的管理",
       description: "标的画像、数据状态和观察清单",
       content: (
-        <ResearchCenter accessToken={accessToken} showIntro={false} workspace="instrument-pool" />
+        <ResearchCenter
+          accessToken={accessToken}
+          initialSignalId={initialSignalId}
+          showIntro={false}
+          workspace="instrument-pool"
+        />
       ),
     },
     {
@@ -53,7 +73,12 @@ export function ResearchWorkflow() {
       label: "事件监测",
       description: "新闻公告、事件重要性和影响范围",
       content: (
-        <ResearchCenter accessToken={accessToken} showIntro={false} workspace="event-radar" />
+        <ResearchCenter
+          accessToken={accessToken}
+          initialSignalId={initialSignalId}
+          showIntro={false}
+          workspace="event-radar"
+        />
       ),
     },
     {
@@ -61,7 +86,12 @@ export function ResearchWorkflow() {
       label: "信号管理",
       description: "策略信号、处理状态和交易候选",
       content: (
-        <ResearchCenter accessToken={accessToken} showIntro={false} workspace="signal-desk" />
+        <ResearchCenter
+          accessToken={accessToken}
+          initialSignalId={initialSignalId}
+          showIntro={false}
+          workspace="signal-desk"
+        />
       ),
     },
     {
@@ -71,6 +101,7 @@ export function ResearchWorkflow() {
       content: (
         <ResearchCenter
           accessToken={accessToken}
+          initialSignalId={initialSignalId}
           showIntro={false}
           workspace="strategy-validation"
         />
@@ -90,9 +121,4 @@ export function ResearchWorkflow() {
       items={items}
     />
   );
-}
-
-function workspaceFromPath(pathname: string, basePath: string) {
-  const segments = pathname.split("/").filter(Boolean);
-  return segments[0] === basePath ? segments[1] ?? null : null;
 }

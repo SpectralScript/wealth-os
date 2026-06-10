@@ -23,6 +23,8 @@ vi.mock("@/features/auth/session-context", () => ({
   }),
 }));
 
+import { Button } from "@/components/ui/button";
+
 import { MainShell } from "./main-shell";
 
 describe("主应用导航", () => {
@@ -120,10 +122,64 @@ describe("主应用导航", () => {
     expect(within(breadcrumb).getByText("策略验证").getAttribute("aria-current")).toBe("page");
   });
 
+  it("上方栏提供适合中低频投资者的每日操作入口", () => {
+    navigationMock.pathname = "/trading/plans";
+
+    render(
+      <MainShell>
+        <div>内容</div>
+      </MainShell>,
+    );
+
+    const contextBar = screen.getByLabelText("上下文操作栏");
+    const dailyActions = within(contextBar).getByLabelText("每日投资操作");
+    expect(within(dailyActions).getByText("今日操作")).toBeTruthy();
+    expect(within(dailyActions).getByText("先检查风控，再确认计划，避免低频交易变成临场冲动。")).toBeTruthy();
+    expect(within(dailyActions).getByRole("link", { name: "数据核验" }).getAttribute("href")).toBe("/data/items");
+    expect(within(dailyActions).getByRole("link", { name: "风险检查" }).getAttribute("href")).toBe("/trading/risk");
+    expect(within(dailyActions).getByRole("link", { name: "交易计划" }).getAttribute("href")).toBe("/trading/plans");
+    expect(within(dailyActions).getByRole("link", { name: "收盘复盘" }).getAttribute("href")).toBe(
+      "/reviews/journal",
+    );
+  });
+
+  it("每日操作入口会根据当前中心优先排列下一步", () => {
+    navigationMock.pathname = "/trading/plans";
+
+    const { rerender } = render(
+      <MainShell>
+        <div>内容</div>
+      </MainShell>,
+    );
+
+    let dailyActions = within(screen.getByLabelText("上下文操作栏")).getByLabelText("每日投资操作");
+    expect(within(dailyActions).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "风险检查",
+      "交易计划",
+      "数据核验",
+      "收盘复盘",
+    ]);
+
+    navigationMock.pathname = "/reviews/journal";
+    rerender(
+      <MainShell>
+        <div>内容</div>
+      </MainShell>,
+    );
+
+    dailyActions = within(screen.getByLabelText("上下文操作栏")).getByLabelText("每日投资操作");
+    expect(within(dailyActions).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "收盘复盘",
+      "交易计划",
+      "风险检查",
+      "数据核验",
+    ]);
+  });
+
   it("页面内容中不会渲染额外的二级菜单交互", () => {
     render(
       <MainShell>
-        <button type="button">页面内容</button>
+        <Button type="button">页面内容</Button>
       </MainShell>,
     );
 

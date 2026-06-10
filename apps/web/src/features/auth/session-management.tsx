@@ -1,26 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { EvidenceList } from "@/components/layout/evidence-list";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchSessions, revokeSession } from "@/lib/api-client";
-import { formatChinaDateTime } from "@/lib/time";
 import type { SessionRead } from "@/types/auth";
 
+import { isActiveSession, sessionEvidenceItems } from "./session-display";
 import { useSession } from "./session-context";
-
-function formatDateTime(value: string) {
-  return formatChinaDateTime(value);
-}
-
-function isActiveSession(session: SessionRead) {
-  return session.revoked_at === null && new Date(session.expires_at).getTime() > Date.now();
-}
 
 export function SessionManagement() {
   const router = useRouter();
@@ -96,7 +90,21 @@ export function SessionManagement() {
           ) : null}
           {isLoading ? <LoadingState>正在加载会话...</LoadingState> : null}
           {!isLoading && sessions.length === 0 ? (
-            <EmptyState>当前账号暂无登录会话。</EmptyState>
+            <EmptyState
+              title="暂无登录会话"
+              action={
+                <EmptyActionGroup label="登录会话恢复路径">
+                  <Button disabled={isLoading} onClick={loadSessions} size="sm" type="button" variant="outline">
+                    重新检查会话
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/settings/account-security">查看账户安全</Link>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
+              当前账号暂无登录会话。
+            </EmptyState>
           ) : null}
           <div className="flex flex-col gap-3">
             {sessions.map((session) => {
@@ -116,30 +124,13 @@ export function SessionManagement() {
                           </StatusPill>
                           {current ? <StatusPill tone="degraded">当前</StatusPill> : null}
                         </div>
-                        <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
-                          <div>
-                            <dt className="font-medium text-foreground">设备</dt>
-                            <dd className="break-words">{session.user_agent ?? "未知浏览器"}</dd>
-                          </div>
-                          <div>
-                            <dt className="font-medium text-foreground">IP</dt>
-                            <dd>{session.ip_address ?? "未知"}</dd>
-                          </div>
-                          <div>
-                            <dt className="font-medium text-foreground">创建时间</dt>
-                            <dd>{formatDateTime(session.created_at)}</dd>
-                          </div>
-                        </dl>
-                        <dl className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-                          <div>
-                            <dt className="font-medium text-foreground">最近使用</dt>
-                            <dd>{formatDateTime(session.last_used_at)}</dd>
-                          </div>
-                          <div>
-                            <dt className="font-medium text-foreground">过期时间</dt>
-                            <dd>{formatDateTime(session.expires_at)}</dd>
-                          </div>
-                        </dl>
+                        <EvidenceList
+                          className="border-0 bg-transparent p-0"
+                          emptyTitle="暂无会话证据"
+                          gridClassName="sm:grid-cols-2 xl:grid-cols-5"
+                          itemClassName="border-0 bg-muted/20"
+                          items={sessionEvidenceItems(session)}
+                        />
                       </div>
                       <Button
                         disabled={!active || revokingId === session.id}

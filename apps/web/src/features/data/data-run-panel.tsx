@@ -1,9 +1,11 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, RotateCcw } from "lucide-react";
+import Link from "next/link";
 
+import { EvidenceList, type EvidenceListItem } from "@/components/layout/evidence-list";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,7 +29,7 @@ import { fetchDataJobWorkbench } from "@/lib/api-client";
 import type { DataJobRead, DataJobWorkbenchRead } from "@/types/datahub";
 
 import { datasetLabel, formatDateTime, jobStatusText, jobTypeText } from "./data-format";
-import { DataSection } from "./data-workspace-frame";
+import { DataMetric, DataSection } from "./data-workspace-frame";
 
 type RunFilters = {
   search: string;
@@ -149,6 +151,37 @@ export function DataRunPanel({
     void loadWorkbench(nextFilters, 0);
   }
 
+  const isEmptyByFilters = hasActiveFilters(filters);
+  const emptyRunTitle = isEmptyByFilters ? "没有符合筛选条件的同步记录" : "暂无同步记录";
+  const emptyRunDescription = isEmptyByFilters
+    ? "请调整任务编码、同步数据、数据源、状态或任务类型。"
+    : "完成一次同步后，这里会展示真实运行记录。";
+  const filteredDatasetHref =
+    filters.dataset !== "all"
+      ? `/data/items?dataset=${encodeURIComponent(filters.dataset)}`
+      : null;
+  const emptyRunAction = isEmptyByFilters ? (
+    <EmptyActionGroup label="筛选同步记录恢复路径">
+      {filteredDatasetHref ? (
+        <Button asChild size="sm">
+          <Link href={filteredDatasetHref}>配置这个同步数据</Link>
+        </Button>
+      ) : null}
+      <Button onClick={handleClearFilters} size="sm" type="button" variant="outline">
+        清空筛选
+      </Button>
+    </EmptyActionGroup>
+  ) : (
+    <EmptyActionGroup label="同步记录恢复路径">
+      <Button asChild size="sm">
+        <Link href="/data/items">配置同步数据</Link>
+      </Button>
+      <Button asChild size="sm" variant="outline">
+        <Link href="/data/sources">检查数据源</Link>
+      </Button>
+    </EmptyActionGroup>
+  );
+
   return (
     <DataSection
       description="查看 DataHub 同步任务的执行状态、来源、参数和写入统计，并对失败任务进行处置。"
@@ -188,29 +221,24 @@ export function DataRunPanel({
               </Alert>
             ) : null}
             {isLoadingWorkbench ? <LoadingState>正在刷新运行记录...</LoadingState> : null}
-            <RunJobTable
-              jobs={visibleJobs}
-              limit={workbench?.limit ?? workbenchPageSize}
-              offset={workbench?.offset ?? pageOffset}
-              onPageChange={handlePageChange}
-              onSelectJob={setSelectedJobId}
-              selectedJobId={selectedJob?.id ?? null}
-              total={workbench?.total ?? visibleJobs.length}
-            />
+            <div id="data-run-records">
+              <RunJobTable
+                jobs={visibleJobs}
+                limit={workbench?.limit ?? workbenchPageSize}
+                offset={workbench?.offset ?? pageOffset}
+                onPageChange={handlePageChange}
+                onSelectJob={setSelectedJobId}
+                selectedJobId={selectedJob?.id ?? null}
+                total={workbench?.total ?? visibleJobs.length}
+              />
+            </div>
             {isReady && visibleJobs.length === 0 ? (
-              <EmptyState
-                title={hasActiveFilters(filters) ? "没有符合筛选条件的同步记录" : "暂无同步记录"}
-              >
-                {hasActiveFilters(filters) ? (
-                  <Button onClick={handleClearFilters} size="sm" type="button" variant="outline">
-                    清空筛选
-                  </Button>
-                ) : (
-                  "完成一次同步后，这里会展示真实运行记录。"
-                )}
+              <EmptyState action={emptyRunAction} title={emptyRunTitle}>
+                {emptyRunDescription}
               </EmptyState>
             ) : null}
             <RunJobDetail
+              hasJobs={visibleJobs.length > 0}
               job={selectedJob}
               onRetryJob={handleRetryJob}
               retryingJobId={retryingJobId}
@@ -248,46 +276,30 @@ function RunSummaryStrip({
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <RunMetric
+      <DataMetric
         label="运行中"
+        status={String(summary.running_count)}
         tone={summary.running_count > 0 ? "degraded" : "ok"}
         value={summary.running_count}
       />
-      <RunMetric
+      <DataMetric
         label="待处置失败"
+        status={String(summary.failed_count)}
         tone={summary.failed_count > 0 ? "failed" : "ok"}
         value={summary.failed_count}
       />
-      <RunMetric
+      <DataMetric
         label="排队中"
+        status={String(summary.queued_count)}
         tone={summary.queued_count > 0 ? "neutral" : "ok"}
         value={summary.queued_count}
       />
-      <RunMetric
+      <DataMetric
         label="最近成功"
+        status="状态"
         tone={summary.latest_success_at ? "ok" : "neutral"}
         value={summary.latest_success_at ? formatDateTime(summary.latest_success_at) : "暂无"}
       />
-    </div>
-  );
-}
-
-function RunMetric({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number | string;
-  tone: StatusTone;
-}) {
-  return (
-    <div className="min-h-24 rounded-md border border-border bg-background p-4">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <StatusPill tone={tone}>{typeof value === "number" ? value : "状态"}</StatusPill>
-      </div>
-      <p className="mt-3 break-words text-xl font-semibold text-foreground">{value}</p>
     </div>
   );
 }
@@ -339,16 +351,36 @@ function RunAttentionQueue({
           ))}
         </div>
       ) : summary?.failed_count ? (
-        <EmptyState title="当前页没有失败任务">
-          <div className="flex flex-col items-center gap-3">
-            <span>当前范围内有 {summary.failed_count} 个失败任务，但不在当前页。</span>
-            <Button onClick={onShowFailedJobs} size="sm" type="button" variant="outline">
-              查看失败任务
-            </Button>
-          </div>
+        <EmptyState title="当前页没有失败任务"
+          action={
+            <EmptyActionGroup label="失败任务恢复路径">
+              <Button onClick={onShowFailedJobs} size="sm" type="button" variant="outline">
+                查看失败任务
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <a href="#data-run-records">查看运行记录</a>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/data/items">配置同步数据</Link>
+              </Button>
+            </EmptyActionGroup>
+          }
+        >
+          当前范围内有 {summary.failed_count} 个失败任务，但不在当前页。
         </EmptyState>
       ) : (
-        <EmptyState title="暂无待处置任务">
+        <EmptyState title="暂无待处置任务"
+          action={
+            <EmptyActionGroup label="待处置任务恢复路径">
+              <Button asChild size="sm">
+                <a href="#data-run-records">查看运行记录</a>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/data/items">配置同步数据</Link>
+              </Button>
+            </EmptyActionGroup>
+          }
+        >
           当前筛选范围内没有失败、运行中或排队任务。
         </EmptyState>
       )}
@@ -581,10 +613,12 @@ function RunJobTable({
 }
 
 function RunJobDetail({
+  hasJobs,
   job,
   retryingJobId,
   onRetryJob,
 }: {
+  hasJobs: boolean;
   job: DataJobRead | null;
   retryingJobId: string | null;
   onRetryJob: (job: DataJobRead) => void;
@@ -592,8 +626,27 @@ function RunJobDetail({
   if (!job) {
     return (
       <div className="rounded-md border border-border bg-background p-4">
-        <EmptyState title="选择一条任务查看参数、错误和血缘信息。">
-          任务详情会展示真实运行参数和写入线索。
+        <EmptyState title={hasJobs ? "选择一条任务查看参数、错误和血缘信息" : "暂无可查看任务详情"}
+          action={
+            hasJobs ? (
+              <Button asChild size="sm" variant="outline">
+                <a href="#data-run-records">查看运行记录</a>
+              </Button>
+            ) : (
+              <EmptyActionGroup label="任务详情恢复路径">
+                <Button asChild size="sm">
+                  <Link href="/data/items">配置同步数据</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/data/sources">检查数据源</Link>
+                </Button>
+              </EmptyActionGroup>
+            )
+          }
+        >
+          {hasJobs
+            ? "选择一条任务后，这里会展示真实运行参数和写入线索。"
+            : "完成同步任务后，这里会展示真实运行参数、错误信息和血缘线索。"}
         </EmptyState>
       </div>
     );
@@ -619,46 +672,91 @@ function RunJobDetail({
           </Button>
         ) : null}
       </div>
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <DetailItem label="同步数据" value={datasetLabel(job.dataset)} />
-        <DetailItem label="数据源" value={`${job.provider_code} · ${job.market ?? "默认市场"}`} />
-        <DetailItem label="任务类型" value={jobTypeText(job.job_type)} />
-        <DetailItem label="开始时间" value={formatDateTime(job.started_at)} />
-        <DetailItem label="结束时间" value={formatDateTime(job.finished_at)} />
-        <DetailItem label="耗时" value={formatJobDuration(job)} />
-        <DetailItem label="证券代码" value={job.symbols.length > 0 ? job.symbols.join("、") : "全部"} />
-        <DetailItem
-          label="读取/新增/更新/失败"
-          value={`${job.records_fetched} / ${job.records_inserted} / ${job.records_updated} / ${job.records_failed}`}
-        />
-        <DetailItem label="错误信息" value={job.error_message ?? "无"} />
-      </dl>
+      <EvidenceList
+        className="mt-4 border-0 bg-transparent p-0"
+        emptyTitle="暂无任务概览"
+        gridClassName="sm:grid-cols-2 xl:grid-cols-3"
+        items={jobDetailItems(job)}
+      />
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        <JsonBlock label="运行参数" value={job.params} />
-        <JsonBlock label="血缘信息" value={job.lineage} />
+        <EvidenceList
+          emptyTitle="暂无运行参数"
+          items={evidenceItems(job.params)}
+          title="运行参数"
+        />
+        <EvidenceList
+          emptyTitle="暂无血缘信息"
+          items={evidenceItems(job.lineage)}
+          title="血缘信息"
+        />
       </div>
     </section>
   );
 }
 
-function DetailItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md border border-border bg-muted/10 px-3 py-2">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-medium text-foreground">{value}</dd>
-    </div>
-  );
+function jobDetailItems(job: DataJobRead): EvidenceListItem[] {
+  return [
+    { label: "同步数据", value: datasetLabel(job.dataset) },
+    { label: "数据源", value: `${job.provider_code} · ${job.market ?? "默认市场"}` },
+    { label: "任务类型", value: jobTypeText(job.job_type) },
+    { label: "开始时间", value: formatDateTime(job.started_at) },
+    { label: "结束时间", value: formatDateTime(job.finished_at) },
+    { label: "耗时", value: formatJobDuration(job) },
+    { label: "证券代码", value: job.symbols.length > 0 ? job.symbols.join("、") : "全部" },
+    {
+      label: "读取/新增/更新/失败",
+      value: `${job.records_fetched} / ${job.records_inserted} / ${job.records_updated} / ${job.records_failed}`,
+    },
+    { label: "错误信息", value: job.error_message ?? "无" },
+  ];
 }
 
-function JsonBlock({ label, value }: { label: string; value: Record<string, unknown> }) {
-  return (
-    <div className="rounded-md border border-border bg-muted/10 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs leading-5 text-foreground">
-        {JSON.stringify(value, null, 2)}
-      </pre>
-    </div>
-  );
+function evidenceItems(value: Record<string, unknown>): EvidenceListItem[] {
+  return Object.entries(value).map(([key, item]) => ({
+    label: evidenceKeyText(key),
+    value: formatEvidenceValue(item),
+  }));
+}
+
+function evidenceKeyText(key: string): string {
+  const labels: Record<string, string> = {
+    adjust: "复权方式",
+    end: "结束日期",
+    end_date: "结束日期",
+    market: "市场",
+    period: "周期",
+    source: "来源接口",
+    start: "开始日期",
+    start_date: "开始日期",
+    symbol: "证券代码",
+    symbols: "证券代码",
+    trade_date: "交易日期",
+    ts_code: "证券代码",
+  };
+
+  return labels[key] ?? key;
+}
+
+function formatEvidenceValue(value: unknown): string {
+  if (value === null || value === undefined || value === "") {
+    return "无";
+  }
+
+  if (Array.isArray(value)) {
+    return value.length > 0 ? value.map(formatEvidenceValue).join("、") : "无";
+  }
+
+  if (typeof value === "boolean") {
+    return value ? "是" : "否";
+  }
+
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([key, item]) => `${evidenceKeyText(key)}：${formatEvidenceValue(item)}`)
+      .join("；") || "无";
+  }
+
+  return String(value);
 }
 
 function valueOrUndefined(value: string) {

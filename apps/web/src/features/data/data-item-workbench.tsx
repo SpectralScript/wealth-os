@@ -1,12 +1,15 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, AlertTriangle, CheckCircle2, Database, Search, ShieldCheck } from "lucide-react";
 
+import { ActionList } from "@/components/layout/action-list";
+import { EvidenceList, type EvidenceListItem } from "@/components/layout/evidence-list";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,6 +40,7 @@ import type {
 
 import {
   canRunManualSync,
+  dataTypeText,
   datasetLabel,
   defaultProviderCodeForDataset,
   formatDateTime,
@@ -48,6 +52,8 @@ import {
   jobTypeText,
   providerCodesForDataset,
   providerDisplayName,
+  providerMappingStatusText,
+  severityText,
   toneForDatasetStatus,
   toneForSeverity,
   type ManualSyncForm,
@@ -60,6 +66,7 @@ import {
   allQualityStatusesValue,
   allStatusesValue,
   buildDataItemQueueCounts,
+  buildDimensionActionItem,
   buildDimensionStatusCounts,
   firstDatasetCodeForDimension,
   filterDimensionItems,
@@ -67,10 +74,11 @@ import {
   queueFilterToFilterState,
   type DataItemQueueFilter,
 } from "./data-dimension-filters";
-import { DataSection } from "./data-workspace-frame";
+import { DataMetric, DataSection } from "./data-workspace-frame";
 
 export type DataItemPanelProps = {
   accessToken?: string | null;
+  initialDatasetCode?: string | null;
   initialItemCode?: string | null;
   overview: DataOverviewRead | null;
   providerCatalog?: DataProviderCatalogRead | null;
@@ -90,6 +98,7 @@ const unconfiguredSourceValue = "__unconfigured_source__";
 
 export function DataItemWorkbench({
   accessToken = null,
+  initialDatasetCode = null,
   initialItemCode = null,
   overview,
   providerCatalog = null,
@@ -110,7 +119,9 @@ export function DataItemWorkbench({
   const [issueTypeFilter, setIssueTypeFilter] = useState(allIssueTypesValue);
   const [qualityStatusFilter, setQualityStatusFilter] = useState(allQualityStatusesValue);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [statusFilter, setStatusFilter] = useState(initialItemCode ? allStatusesValue : "attention");
+  const [statusFilter, setStatusFilter] = useState(
+    initialItemCode || initialDatasetCode ? allStatusesValue : "attention",
+  );
   const [selectedItemCode, setSelectedItemCode] = useState<string | null>(initialItemCode);
   const [selectedDatasetCode, setSelectedDatasetCode] = useState<string | null>(null);
   const [recordPreview, setRecordPreview] = useState<DataItemRecordListRead | null>(null);
@@ -155,8 +166,21 @@ export function DataItemWorkbench({
     }
   }, [allItems, initialItemCode]);
 
+  useEffect(() => {
+    if (!initialDatasetCode || initialItemCode) {
+      return;
+    }
+    const initialDatasetItem = allItems.find(({ item }) =>
+      item.dataset_codes.includes(initialDatasetCode),
+    );
+    if (initialDatasetItem) {
+      setSelectedItemCode(initialDatasetItem.item.code);
+    }
+  }, [allItems, initialDatasetCode, initialItemCode]);
+
   const selected =
     filteredItems.find(({ item }) => item.code === selectedItemCode) ?? filteredItems[0] ?? null;
+  const hasDataItems = allItems.length > 0;
   const statusCounts = buildDimensionStatusCounts(allItems);
   const queueCounts = buildDataItemQueueCounts(allItems);
   const selectedDatasets = useMemo(
@@ -174,12 +198,15 @@ export function DataItemWorkbench({
       return;
     }
     setSelectedDatasetCode((current) => {
+      if (initialDatasetCode && selected.item.dataset_codes.includes(initialDatasetCode)) {
+        return initialDatasetCode;
+      }
       if (current && selected.item.dataset_codes.includes(current)) {
         return current;
       }
       return firstDatasetCodeForDimension(selected.item, overview?.datasets ?? []);
     });
-  }, [overview?.datasets, selected?.item]);
+  }, [initialDatasetCode, overview?.datasets, selected?.item]);
 
   useEffect(() => {
     if (!accessToken || !selectedDataset || !isRawOnlyDataset(selectedDataset.code)) {
@@ -228,10 +255,10 @@ export function DataItemWorkbench({
     <>
       <DataSection title="指标摘要">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Metric label="数据项" value={overview.summary.data_dimension_count} />
-          <Metric label="可用" value={statusCounts.ready} />
-          <Metric label="降级/失败" value={statusCounts.attention} />
-          <Metric label="质量问题" value={overview.summary.open_quality_issue_count} />
+          <DataMetric label="数据项" value={overview.summary.data_dimension_count} />
+          <DataMetric label="可用" value={statusCounts.ready} />
+          <DataMetric label="降级/失败" value={statusCounts.attention} />
+          <DataMetric label="质量问题" value={overview.summary.open_quality_issue_count} />
         </div>
       </DataSection>
 
@@ -290,7 +317,7 @@ export function DataItemWorkbench({
                   当前显示 {filteredItems.length} / {allItems.length} 个数据项
                 </span>
               </div>
-              <div className="flex flex-col gap-2" aria-label="数据项列表">
+              <div className="flex flex-col gap-2" aria-label="数据项列表" id="data-item-list">
                 {filteredItems.length > 0 ? (
                   filteredItems.map(({ category, item }) => (
                     <DimensionListButton
@@ -302,24 +329,27 @@ export function DataItemWorkbench({
                     />
                   ))
                 ) : (
-                  <EmptyState title="没有匹配的数据项">
-                    <div className="flex flex-col items-start gap-3">
-                      <span>请调整搜索关键词、数据类型、可用状态或质量状态。</span>
-                      <Button
-                        onClick={() => {
-                          setQuery("");
-                          setCategoryFilter(allCategoriesValue);
-                          setImportanceFilter(allImportancesValue);
-                          setIssueTypeFilter(allIssueTypesValue);
-                          setQualityStatusFilter(allQualityStatusesValue);
-                          setStatusFilter(allStatusesValue);
-                        }}
-                        type="button"
-                        variant="outline"
-                      >
-                        清空筛选
-                      </Button>
-                    </div>
+                  <EmptyState title="没有匹配的数据项"
+                    action={
+                      <EmptyActionGroup label="数据项筛选恢复路径">
+                        <Button
+                          onClick={() => {
+                            setQuery("");
+                            setCategoryFilter(allCategoriesValue);
+                            setImportanceFilter(allImportancesValue);
+                            setIssueTypeFilter(allIssueTypesValue);
+                            setQualityStatusFilter(allQualityStatusesValue);
+                            setStatusFilter(allStatusesValue);
+                          }}
+                          type="button"
+                          variant="outline"
+                        >
+                          清空筛选
+                        </Button>
+                      </EmptyActionGroup>
+                    }
+                  >
+                    请调整搜索关键词、数据类型、可用状态或质量状态。
                   </EmptyState>
                 )}
               </div>
@@ -351,8 +381,27 @@ export function DataItemWorkbench({
           ) : (
             <Card className="bg-background shadow-none">
               <CardContent className="p-6">
-                <EmptyState title="请选择数据项">
-                  从左侧清单选择一个数据项后查看来源、同步和字段映射。
+                <EmptyState title={hasDataItems ? "请选择数据项" : "暂无可选数据项"}
+                  action={
+                    hasDataItems ? (
+                      <Button asChild size="sm" variant="outline">
+                        <a href="#data-item-list">查看数据项清单</a>
+                      </Button>
+                    ) : (
+                      <EmptyActionGroup label="数据项目录恢复路径">
+                        <Button asChild size="sm">
+                          <Link href="/data/sources">管理数据源</Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <Link href="/data/runs">查看同步任务</Link>
+                        </Button>
+                      </EmptyActionGroup>
+                    )
+                  }
+                >
+                  {hasDataItems
+                    ? "从左侧清单选择一个数据项后查看来源、同步和字段映射。"
+                    : "当前目录还没有可选择的数据项，请先检查数据源目录或同步任务。"}
                 </EmptyState>
               </CardContent>
             </Card>
@@ -707,14 +756,13 @@ function DimensionDetail({
         <DimensionActionGuidance item={item} />
         <DimensionQualityDiagnosis item={item} />
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Evidence label="最新更新" value={formatDateTime(item.latest_updated_at)} />
-          <Evidence label="主键" value={item.primary_key.join(" + ")} />
-          <Evidence label="触发模式" value={item.update_trigger} />
-          <Evidence label="主数据源" value={item.primary_provider_name ?? sourceName(selectedSource)} />
-        </div>
+        <EvidenceList
+          emptyTitle="暂无维度证据"
+          gridClassName="md:grid-cols-2 xl:grid-cols-4"
+          items={dimensionEvidenceItems(item, selectedSource)}
+        />
 
-        <section className="flex flex-col gap-3" aria-label="数据源覆盖">
+        <section className="flex flex-col gap-3" id={`sources-${item.code}`} aria-label="数据源覆盖">
           <SectionTitle icon={Database} title="数据源覆盖" />
           <div className="flex flex-wrap gap-2">
             {item.sources.map((source) => (
@@ -750,8 +798,19 @@ function DimensionDetail({
               ))}
             </div>
           ) : (
-            <EmptyState title="暂无关联质量问题">
-              当前数据项没有待处理质量问题。
+            <EmptyState title="暂无关联质量问题"
+              action={
+                <EmptyActionGroup label="质量问题复查路径">
+                  <Button asChild size="sm">
+                    <a href={`#latest-job-${item.code}`}>检查同步证据</a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <a href={`#data-source-${item.code}`}>复查主数据源</a>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
+              当前数据项没有待处理质量问题。继续核对最近同步和主数据源，确认数据仍可用于交易前判断。
             </EmptyState>
           )}
         </section>
@@ -761,7 +820,18 @@ function DimensionDetail({
           {item.latest_job ? (
             <LatestJobEvidence item={item} />
           ) : (
-            <EmptyState title="暂无同步证据">
+            <EmptyState title="暂无同步证据"
+              action={
+                <EmptyActionGroup label="同步证据恢复路径">
+                  <Button asChild size="sm">
+                    <a href={`#datasets-${item.code}`}>执行同步</a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/data/runs">查看同步任务</Link>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
               当前数据项还没有可追溯的同步任务记录。
             </EmptyState>
           )}
@@ -770,7 +840,18 @@ function DimensionDetail({
         <section className="flex flex-col gap-3" aria-labelledby={`datasets-${item.code}`}>
           <SectionTitle icon={Database} id={`datasets-${item.code}`} title="同步操作" />
           {!item.primary_provider_code ? (
-            <EmptyState title="请先配置主数据源">
+            <EmptyState title="请先配置主数据源"
+              action={
+                <EmptyActionGroup label="主数据源恢复路径">
+                  <Button asChild size="sm">
+                    <a href={`#data-source-${item.code}`}>选择主数据源</a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/data/sources">管理数据源</Link>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
               保存主数据源后，系统会刷新关联同步数据和执行数据源。
             </EmptyState>
           ) : datasets.length > 0 ? (
@@ -814,7 +895,18 @@ function DimensionDetail({
               ) : null}
             </div>
           ) : (
-            <EmptyState title="暂无可执行同步数据">
+            <EmptyState title="暂无可执行同步数据"
+              action={
+                <EmptyActionGroup label="同步数据集恢复路径">
+                  <Button asChild size="sm">
+                    <a href={`#sources-${item.code}`}>检查数据源覆盖</a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/data/sources">管理数据源</Link>
+                  </Button>
+                </EmptyActionGroup>
+              }
+            >
               当前数据项还没有映射到可执行的数据集。
             </EmptyState>
           )}
@@ -866,7 +958,10 @@ function DimensionQualityDiagnosis({ item }: { item: DataDimensionItemRead }) {
             label="推荐处置"
             value={qualitySuggestedActionText(summary.suggested_action)}
           />
-          <DiagnosisValue label="最严重级别" value={summary.worst_severity ?? "暂无"} />
+          <DiagnosisValue
+            label="最严重级别"
+            value={summary.worst_severity ? severityText(summary.worst_severity) : "暂无"}
+          />
           <DiagnosisValue
             label="影响数据集"
             value={formatAffectedDatasets(summary.affected_datasets)}
@@ -890,24 +985,12 @@ function DiagnosisValue({ label, value }: { label: string; value: string }) {
 }
 
 function DimensionActionGuidance({ item }: { item: DataDimensionItemRead }) {
-  const guidance = nextActionForDimension(item);
+  const guidance = buildDimensionActionItem(item);
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby={`next-action-${item.code}`}>
       <SectionTitle icon={ShieldCheck} id={`next-action-${item.code}`} title="下一步动作" />
-      <Card className="bg-muted/20 shadow-none">
-        <CardContent className="flex flex-col gap-2 p-3">
-          <p className="text-sm font-semibold text-foreground">{guidance.title}</p>
-          <p className="text-sm leading-6 text-muted-foreground">{guidance.description}</p>
-          <div className="flex flex-wrap gap-2">
-            {guidance.tags.map((tag) => (
-              <Badge key={tag} variant="outline">
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <ActionList items={[guidance]} />
     </section>
   );
 }
@@ -941,14 +1024,12 @@ function LatestJobEvidence({ item }: { item: DataDimensionItemRead }) {
             完成时间 {formatDateTime(latestJob.finished_at ?? latestJob.started_at)}
           </p>
         </div>
-        <div className="grid gap-2 sm:grid-cols-3">
-          <Evidence label="抓取" value={`抓取 ${latestJob.records_fetched}`} />
-          <Evidence
-            label="写入结果"
-            value={`写入 ${latestJob.records_inserted} / 更新 ${latestJob.records_updated} / 失败 ${latestJob.records_failed}`}
-          />
-          <Evidence label="任务标的" value={latestJob.symbols.join("、") || "全量/未指定"} />
-        </div>
+        <EvidenceList
+          className="border-0 bg-transparent p-0"
+          emptyTitle="暂无最近运行证据"
+          gridClassName="sm:grid-cols-3"
+          items={latestJobEvidenceItems(latestJob)}
+        />
         {latestJob.error_message ? (
           <Alert variant="destructive">
             <AlertDescription>{latestJob.error_message}</AlertDescription>
@@ -957,6 +1038,31 @@ function LatestJobEvidence({ item }: { item: DataDimensionItemRead }) {
       </CardContent>
     </Card>
   );
+}
+
+function dimensionEvidenceItems(
+  item: DataDimensionItemRead,
+  selectedSource: DataDimensionSourceRead | undefined,
+): EvidenceListItem[] {
+  return [
+    { label: "最新更新", value: formatDateTime(item.latest_updated_at) },
+    { label: "主键", value: item.primary_key.join(" + ") },
+    { label: "触发模式", value: item.update_trigger },
+    { label: "主数据源", value: item.primary_provider_name ?? sourceName(selectedSource) },
+  ];
+}
+
+function latestJobEvidenceItems(
+  latestJob: NonNullable<DataDimensionItemRead["latest_job"]>,
+): EvidenceListItem[] {
+  return [
+    { label: "抓取", value: `抓取 ${latestJob.records_fetched}` },
+    {
+      label: "写入结果",
+      value: `写入 ${latestJob.records_inserted} / 更新 ${latestJob.records_updated} / 失败 ${latestJob.records_failed}`,
+    },
+    { label: "任务标的", value: latestJob.symbols.join("、") || "全量/未指定" },
+  ];
 }
 
 function QualityIssueCard({
@@ -985,7 +1091,9 @@ function QualityIssueCard({
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-          <StatusPill tone={toneForSeverity(issue.severity)}>{issue.severity}</StatusPill>
+          <StatusPill tone={toneForSeverity(issue.severity)}>
+            {severityText(issue.severity)}
+          </StatusPill>
           {canResolve ? (
             <Button
               disabled={isResolving}
@@ -1243,9 +1351,7 @@ function DataItemRecordPreview({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : isLoading ? (
-        <EmptyState title="正在加载标准化记录">
-          系统正在读取最近落库的数据项记录。
-        </EmptyState>
+        <LoadingState>系统正在读取最近落库的数据项记录。</LoadingState>
       ) : records.length > 0 ? (
         <div className="grid gap-2">
           {records.map((record) => (
@@ -1253,7 +1359,18 @@ function DataItemRecordPreview({
           ))}
         </div>
       ) : (
-        <EmptyState title="暂无标准化记录">
+        <EmptyState title="暂无标准化记录"
+          action={
+            <EmptyActionGroup label="标准化记录恢复路径">
+              <Button asChild size="sm">
+                <Link href="/data/runs">查看同步任务</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/data/sources">检查数据源</Link>
+              </Button>
+            </EmptyActionGroup>
+          }
+        >
           完成原始抓取并等待 worker 标准化后，这里会展示最近记录。
         </EmptyState>
       )}
@@ -1286,34 +1403,45 @@ function DataItemRecordPreviewCard({ record }: { record: DataItemRecordRead }) {
 }
 
 function RecordObjectView({ title, value }: { title: string; value: Record<string, unknown> }) {
-  const entries = Object.entries(value);
+  const items = recordEvidenceItems(value);
   return (
     <div className="rounded-md border border-border bg-muted/20 p-3">
       <p className="text-xs font-medium text-muted-foreground">{title}</p>
-      {entries.length > 0 ? (
-        <dl className="mt-2 grid gap-2">
-          {entries.map(([key, item]) => (
-            <div className="grid gap-1 text-xs" key={key}>
-              <dt className="font-mono text-muted-foreground">{key}</dt>
-              <dd className="break-all font-mono text-foreground">{formatRecordValue(item)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="mt-2 text-xs text-muted-foreground">暂无</p>
-      )}
+      <EvidenceList
+        className="mt-2 border-0 bg-transparent p-0"
+        emptyDescription="原始记录中暂未返回可展示字段。"
+        emptyTitle={`暂无${title}`}
+        itemClassName="font-mono text-xs"
+        items={items}
+      />
     </div>
   );
 }
 
-function formatRecordValue(value: unknown) {
+function recordEvidenceItems(value: Record<string, unknown>): EvidenceListItem[] {
+  return Object.entries(value).map(([key, item]) => ({
+    label: key,
+    value: formatRecordValue(item),
+  }));
+}
+
+function formatRecordValue(value: unknown): string {
   if (value === null || value === undefined) {
     return "暂无";
   }
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
     return String(value);
   }
-  return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return value.length > 0 ? value.map(formatRecordValue).join("、") : "无";
+  }
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    return entries.length > 0
+      ? entries.map(([key, item]) => `${key}：${formatRecordValue(item)}`).join("；")
+      : "无";
+  }
+  return String(value);
 }
 
 function SectionTitle({
@@ -1341,7 +1469,7 @@ function SchemaField({ field }: { field: DataDimensionSchemaFieldRead }) {
       <CardContent className="p-3">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-xs font-semibold text-foreground">{field.key}</span>
-          <span className="text-xs text-muted-foreground">{field.data_type}</span>
+          <span className="text-xs text-muted-foreground">{dataTypeText(field.data_type)}</span>
         </div>
         <div className="mt-2 text-sm text-foreground">{field.label}</div>
         <div className="mt-1 text-xs text-muted-foreground">
@@ -1361,7 +1489,7 @@ function ProviderMapping({ mapping }: { mapping: DataDimensionProviderMappingRea
           <p className="text-sm font-medium text-foreground">
             {mapping.provider_name} / {mapping.provider_api}
           </p>
-          <Badge variant="outline">{mapping.status}</Badge>
+          <Badge variant="outline">{providerMappingStatusText(mapping.status)}</Badge>
         </div>
         <div className="mt-3 grid gap-2">
           {Object.entries(mapping.field_map).slice(0, 8).map(([sourceField, targetField]) => (
@@ -1377,28 +1505,6 @@ function ProviderMapping({ mapping }: { mapping: DataDimensionProviderMappingRea
         {mapping.notes ? (
           <p className="mt-3 text-xs leading-5 text-muted-foreground">{mapping.notes}</p>
         ) : null}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Evidence({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-1 truncate text-sm font-medium text-foreground">{value}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: number }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
       </CardContent>
     </Card>
   );
@@ -1506,36 +1612,4 @@ function sourceRoleText(role: string) {
 
 function sourceName(source: DataDimensionSourceRead | undefined) {
   return source?.name ?? "未配置";
-}
-
-function nextActionForDimension(item: DataDimensionItemRead) {
-  if (!item.primary_provider_code || item.status === "not_configured") {
-    return {
-      title: "先选择主数据源，再执行首次同步。",
-      description: "当前数据项尚未配置主源，保存来源后会刷新可执行同步数据。",
-      tags: ["配置主源", "首次同步", "刷新状态"],
-    };
-  }
-
-  if (item.open_quality_issue_count > 0 || ["degraded", "stale"].includes(item.status)) {
-    return {
-      title: "先处理质量问题，再补跑关联同步数据。",
-      description: "建议先查看质量问题线索，确认影响标的和日期。",
-      tags: ["质量核验", "按需同步", "复查最近任务"],
-    };
-  }
-
-  if (["failed", "blocked"].includes(item.status)) {
-    return {
-      title: "先确认数据源健康和最近失败任务。",
-      description: "检查数据源探活、任务错误信息和字段映射，再重新执行同步。",
-      tags: ["检查数据源", "查看失败任务", "重新同步"],
-    };
-  }
-
-  return {
-    title: "保持当前来源配置并定期复查。",
-    description: "当前数据项可用，可以按需同步抽样数据并关注后续质量问题。",
-    tags: ["可用", "抽样同步", "持续监控"],
-  };
 }

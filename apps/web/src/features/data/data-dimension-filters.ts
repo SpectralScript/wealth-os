@@ -5,6 +5,7 @@ export {
   allQualityStatusesValue,
   allStatusesValue,
   buildDataItemQueueCounts,
+  buildDimensionActionItem,
   buildDimensionStatusCounts,
   firstDatasetCodeForDimension,
   filterDimensionItems,
@@ -12,4 +13,4 @@ export {
   queueFilterToFilterState,
 } from "./data-item-model";
 
-export type { DataItemQueueFilter, DimensionListItem } from "./data-item-model";
+export type { DataItemAction, DataItemQueueFilter, DimensionListItem } from "./data-item-model";

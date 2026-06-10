@@ -1,14 +1,16 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
+import { getDataWorkflowPathState } from "@/components/layout/workflow-routing";
 import { useSession } from "@/features/auth/session-context";
 import { DataCenter, type DataHubWorkspace } from "@/features/data/data-center";
 
 export function DataWorkflow() {
   const { accessToken } = useSession();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const workspaces: Array<{
     value: DataHubWorkspace;
@@ -27,7 +29,8 @@ export function DataWorkflow() {
       label: "同步与运行记录",
     },
   ];
-  const { initialItemCode, initialProviderCode, workspace } = dataPathState(pathname);
+  const { initialItemCode, initialProviderCode, workspace } = getDataWorkflowPathState(pathname);
+  const initialDatasetCode = workspace === "items" ? searchParams.get("dataset") : null;
   const activeTab = workspace;
 
   const items: WorkflowTabItem[] = workspaces.map((workspace) => ({
@@ -35,6 +38,7 @@ export function DataWorkflow() {
     content: (
       <DataCenter
         accessToken={accessToken}
+        initialDatasetCode={initialDatasetCode}
         initialItemCode={initialItemCode}
         initialProviderCode={initialProviderCode}
         showIntro={false}
@@ -55,14 +59,4 @@ export function DataWorkflow() {
       items={items}
     />
   );
-}
-
-function dataPathState(pathname: string) {
-  const segments = pathname.split("/").filter(Boolean);
-  const workspace = segments[0] === "data" ? segments[1] ?? null : null;
-  return {
-    initialItemCode: workspace === "items" ? segments[2] ?? null : null,
-    initialProviderCode: workspace === "sources" ? segments[2] ?? null : null,
-    workspace,
-  };
 }

@@ -1,6 +1,9 @@
+import Link from "next/link";
+
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback-state";
+import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import {
   Table,
   TableBody,
@@ -11,7 +14,7 @@ import {
 } from "@/components/ui/table";
 import type { NewsArticleRead } from "@/types/news";
 
-import { formatDateTime } from "./research-format";
+import { eventTypeText, formatDateTime } from "./research-format";
 import { ResearchMetric, ResearchSection } from "./research-workspace-frame";
 
 type ResearchEventPanelProps = {
@@ -57,7 +60,7 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{article.source.code}</Badge>
-                      <Badge variant="secondary">{article.event_type}</Badge>
+                      <Badge variant="secondary">{eventTypeText(article.event_type)}</Badge>
                       <Badge variant={article.importance >= 7 ? "destructive" : "outline"}>
                         重要性 {article.importance}
                       </Badge>
@@ -77,7 +80,20 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
             </Card>
           ))}
           {articles.length === 0 ? (
-            <EmptyState>暂无事件线索。</EmptyState>
+            <EmptyState title="暂无事件线索"
+              action={
+                <EmptyActionGroup label="事件线索恢复路径">
+                  <Button asChild size="sm">
+                    <Link href="/data/runs">同步事件数据</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/research/instrument-pool">管理标的范围</Link>
+                  </Button>
+                </EmptyActionGroup>
+            }
+          >
+              暂无事件线索。先同步公告和新闻，再把高重要性事件关联到观察标的，避免研究只看价格不看催化。
+            </EmptyState>
           ) : null}
         </div>
       </ResearchSection>
@@ -101,7 +117,7 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
                 <TableCell>
                   <div className="font-medium text-foreground">{article.title}</div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {article.source_document?.title ?? article.event_type}
+                    {article.source_document?.title ?? eventTypeText(article.event_type)}
                   </div>
                 </TableCell>
                 <TableCell>{linkedInstrumentsText(article)}</TableCell>
@@ -111,8 +127,21 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
             ))}
             {articles.length === 0 ? (
               <TableRow>
-                <TableCell className="text-muted-foreground" colSpan={4}>
-                  暂无事件影响范围记录。
+                <TableCell colSpan={4}>
+                  <EmptyState title="暂无事件影响范围"
+                    action={
+                      <EmptyActionGroup label="事件影响范围恢复路径">
+                        <Button asChild size="sm">
+                          <Link href="/data/runs">同步事件数据</Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <Link href="/research/instrument-pool">管理标的范围</Link>
+                        </Button>
+                      </EmptyActionGroup>
+                    }
+                  >
+                    暂无事件影响范围记录。先确认事件是否关联到候选标的，再回到标的管理维护观察池。
+                  </EmptyState>
                 </TableCell>
               </TableRow>
             ) : null}

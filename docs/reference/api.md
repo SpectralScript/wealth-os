@@ -222,7 +222,7 @@ DataHub 运行步骤见 [DataHub 运行](../operations/datahub.md)。
 
 ## 订单和交易中心
 
-订单端点覆盖订单草稿、风控检查、批准、拒绝、订单查询和模拟成交。
+订单端点覆盖订单草稿、风控检查、批准、拒绝、订单查询和成交查询。订单批准可创建 `simulated` 或 `paper` 券商订单；模拟成交仅适用于 `simulated` 已提交订单。
 
 交易中心端点：
 
@@ -236,6 +236,7 @@ DataHub 运行步骤见 [DataHub 运行](../operations/datahub.md)。
 - `WARN` 风控必须填写说明。
 - `idempotency_key` 不能为空。
 - 非模拟提交必须通过券商安全门。
+- `paper` 订单进入执行后等待券商回报，不允许走模拟成交端点。
 
 ## 券商状态和安全开关
 

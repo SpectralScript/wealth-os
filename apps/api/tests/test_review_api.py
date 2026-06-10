@@ -482,6 +482,26 @@ def test_review_overview_api_returns_reviewhub_snapshot() -> None:
     assert payload["open_action_item_count"] == 1
 
 
+def test_review_overview_counts_trades_in_period() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "review-overview-trades-api@example.com")
+        portfolio_id, _trade_id = seed_trade(
+            session_local,
+            "review-overview-trades-api@example.com",
+        )
+
+        response = client.get(
+            "/api/v1/reviews/overview"
+            f"?portfolio_id={portfolio_id}&start=2026-05-01&end=2026-05-31",
+            headers=auth_headers(tokens),
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["trade_count"] == 1
+    assert payload["trade_review_count"] == 0
+
+
 def test_monthly_reviews_can_be_listed_after_generation() -> None:
     from app.services.reviews import record_daily_performance
 

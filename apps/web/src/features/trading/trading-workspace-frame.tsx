@@ -1,6 +1,13 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  WorkspaceInfoTile,
+  WorkspaceMetric,
+  WorkspacePanel,
+  WorkspaceSection,
+  WorkspaceStatusTile,
+} from "@/components/layout/workspace-panel";
+import type { StatusTone } from "@/components/ui/status-pill";
 
 type TradingWorkspaceFrameProps = {
   title: string;
@@ -24,41 +31,30 @@ export function TradingWorkspaceFrame({
   children,
 }: TradingWorkspaceFrameProps) {
   return (
-    <Card className="bg-card/90 shadow-panel" data-testid="trading-workspace-card">
-      <CardHeader className="border-b border-border">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <CardTitle className="text-xl">{title}</CardTitle>
-            <CardDescription className="mt-2">{description}</CardDescription>
-          </div>
-          {badge ? <div className="shrink-0">{badge}</div> : null}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6 p-6">
-        {controls ? (
-          <Card className="bg-muted/20 shadow-none" data-testid="trading-workspace-controls">
-            <CardContent className="p-4">{controls}</CardContent>
-          </Card>
-        ) : null}
-        {children}
-      </CardContent>
-    </Card>
+    <WorkspacePanel
+      badge={badge}
+      controls={controls}
+      controlsLabel="交易范围筛选"
+      controlsTestId="trading-workspace-controls"
+      description={description}
+      testId="trading-workspace-card"
+      title={title}
+    >
+      {children}
+    </WorkspacePanel>
   );
 }
 
 export function TradingSection({ title, description, children }: TradingSectionProps) {
   return (
-    <section className="flex flex-col gap-4" data-testid="trading-section">
-      <div>
-        <h3 className="text-base font-semibold text-foreground" data-testid="trading-section-title">
-          {title}
-        </h3>
-        {description ? (
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
+    <WorkspaceSection
+      description={description}
+      testId="trading-section"
+      title={title}
+      titleTestId="trading-section-title"
+    >
       {children}
-    </section>
+    </WorkspaceSection>
   );
 }
 
@@ -66,18 +62,42 @@ export function TradingMetric({
   label,
   value,
   detail,
+  status,
+  tone,
 }: {
   label: string;
   value: string | number;
   detail?: string;
+  status?: string;
+  tone?: StatusTone;
 }) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-        {detail ? <p className="mt-1 text-xs text-muted-foreground">{detail}</p> : null}
-      </CardContent>
-    </Card>
-  );
+  return <WorkspaceMetric detail={detail} label={label} status={status} tone={tone} value={value} />;
+}
+
+export function TradingInfoTile({
+  aside,
+  detail,
+  label,
+  value,
+}: {
+  aside?: ReactNode;
+  detail?: string;
+  label: string;
+  value: string;
+}) {
+  return <WorkspaceInfoTile aside={aside} detail={detail} label={label} value={value} />;
+}
+
+export function TradingStatusTile({
+  detail,
+  label,
+  status,
+  tone,
+}: {
+  detail?: string;
+  label: string;
+  status: string;
+  tone: StatusTone;
+}) {
+  return <WorkspaceStatusTile detail={detail} label={label} status={status} tone={tone} />;
 }

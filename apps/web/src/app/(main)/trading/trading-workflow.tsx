@@ -1,8 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
+import { getWorkflowWorkspace } from "@/components/layout/workflow-routing";
 import { useSession } from "@/features/auth/session-context";
 import { TradingCenter } from "@/features/trading/trading-center";
 import type { TradingWorkspace } from "@/types/trading";
@@ -12,14 +13,27 @@ const legacyTradingTabs: Record<string, TradingWorkspace> = {
   portfolio: "positions",
 };
 
-function normalizeTradingTab(tab: string | null): TradingWorkspace | string | null {
-  return tab ? legacyTradingTabs[tab] ?? tab : tab;
-}
-
 export function TradingWorkflow() {
   const { accessToken } = useSession();
   const pathname = usePathname();
-  const activeTab = normalizeTradingTab(workspaceFromPath(pathname, "trading"));
+  const searchParams = useSearchParams();
+  const activeTab = getWorkflowWorkspace<TradingWorkspace>(
+    pathname,
+    "trading",
+    legacyTradingTabs,
+  );
+  const initialDraftSource =
+    activeTab === "plans"
+      ? {
+          limitPrice: searchParams.get("limit_price"),
+          market: searchParams.get("market"),
+          quantity: searchParams.get("quantity"),
+          side: searchParams.get("side"),
+          sourceId: searchParams.get("source_id"),
+          sourceType: searchParams.get("source_type"),
+          symbol: searchParams.get("symbol"),
+        }
+      : undefined;
 
   const items: WorkflowTabItem[] = [
     {
@@ -38,7 +52,14 @@ export function TradingWorkflow() {
       value: "plans",
       label: "交易计划",
       description: "交易意图、预检查和人工确认",
-      content: <TradingCenter accessToken={accessToken} showIntro={false} workspace="plans" />,
+      content: (
+        <TradingCenter
+          accessToken={accessToken}
+          initialDraftSource={initialDraftSource}
+          showIntro={false}
+          workspace="plans"
+        />
+      ),
     },
     {
       value: "execution",
@@ -72,9 +93,4 @@ export function TradingWorkflow() {
       items={items}
     />
   );
-}
-
-function workspaceFromPath(pathname: string, basePath: string) {
-  const segments = pathname.split("/").filter(Boolean);
-  return segments[0] === basePath ? segments[1] ?? null : null;
 }

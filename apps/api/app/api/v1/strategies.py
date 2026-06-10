@@ -57,11 +57,12 @@ def get_strategy_versions(
     "/signals",
     response_model=list[SignalRead],
     summary="列出策略信号",
-    description="返回认证用户可查看的策略信号，支持按证券、状态、方向和策略筛选。",
+    description="返回认证用户可查看的策略信号，支持按信号、证券、状态、方向和策略筛选。",
 )
 def get_signals(
     current_user: CurrentUser,
     db: DbSession,
+    signal_id: Annotated[str | None, Query(alias="id")] = None,
     market: str | None = None,
     symbol: str | None = None,
     status: str | None = None,
@@ -74,6 +75,7 @@ def get_signals(
     signals = list_signals(
         db,
         filters={
+            "id": signal_id,
             "market": market,
             "symbol": symbol,
             "status": status,

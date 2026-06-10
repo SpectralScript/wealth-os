@@ -11,7 +11,17 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import Account, Portfolio, RiskRule, User
+from app.models import (
+    Account,
+    BrokerSafetySwitch,
+    DataQualityIssue,
+    Order,
+    OrderPlan,
+    Portfolio,
+    RiskRule,
+    Trade,
+    User,
+)
 
 
 @contextmanager
@@ -195,6 +205,98 @@ def test_post_order_plan_rejects_unknown_side() -> None:
     assert response.status_code == 422
 
 
+def test_post_order_plan_rejects_market_order_with_clear_message() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-market-create@example.com")
+        portfolio_id, _account_id = seed_order_fixture(
+            session_local,
+            "order-market-create@example.com",
+        )
+
+        response = client.post(
+            "/api/v1/orders/plans",
+            headers=auth_headers(tokens),
+            json={
+                "portfolio_id": portfolio_id,
+                "source_type": "manual",
+                "source_id": None,
+                "market": "CN",
+                "symbol": "600000.SS",
+                "side": "buy",
+                "order_type": "market",
+                "quantity": "1000",
+                "limit_price": None,
+            },
+        )
+        with session_local() as db:
+            order_plan_count = len(db.scalars(select(OrderPlan)).all())
+
+    assert response.status_code == 400
+    assert "限价单" in response.json()["detail"]
+    assert order_plan_count == 0
+
+
+def test_post_order_plan_normalizes_market_and_symbol() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-normalize-create@example.com")
+        portfolio_id, _account_id = seed_order_fixture(
+            session_local,
+            "order-normalize-create@example.com",
+        )
+
+        response = client.post(
+            "/api/v1/orders/plans",
+            headers=auth_headers(tokens),
+            json={
+                "portfolio_id": portfolio_id,
+                "source_type": "manual",
+                "source_id": None,
+                "market": " cn ",
+                "symbol": " 600000.ss ",
+                "side": "buy",
+                "order_type": "limit",
+                "quantity": "1000",
+                "limit_price": "10.5000",
+            },
+        )
+
+    assert response.status_code == 201
+    payload = response.json()
+    assert payload["market"] == "CN"
+    assert payload["symbol"] == "600000.SS"
+
+
+def test_post_order_plan_rejects_blank_symbol_after_normalization() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-blank-symbol-create@example.com")
+        portfolio_id, _account_id = seed_order_fixture(
+            session_local,
+            "order-blank-symbol-create@example.com",
+        )
+
+        response = client.post(
+            "/api/v1/orders/plans",
+            headers=auth_headers(tokens),
+            json={
+                "portfolio_id": portfolio_id,
+                "source_type": "manual",
+                "source_id": None,
+                "market": "CN",
+                "symbol": "   ",
+                "side": "buy",
+                "order_type": "limit",
+                "quantity": "1000",
+                "limit_price": "10.5000",
+            },
+        )
+        with session_local() as db:
+            order_plan_count = len(db.scalars(select(OrderPlan)).all())
+
+    assert response.status_code == 400
+    assert "市场和证券代码" in response.json()["detail"]
+    assert order_plan_count == 0
+
+
 def test_order_plan_risk_check_updates_plan() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "order-risk@example.com")
@@ -260,6 +362,28 @@ def test_approve_order_plan_rejects_blank_idempotency_key() -> None:
     assert response.status_code == 422
 
 
+def test_approve_order_plan_rejects_whitespace_idempotency_key() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-space-idem@example.com")
+        portfolio_id, account_id = seed_order_fixture(session_local, "order-space-idem@example.com")
+        plan = create_order_plan(client, tokens, portfolio_id)
+        risk_response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/risk-check",
+            headers=auth_headers(tokens),
+            json={"trade_date": "2026-05-15"},
+        )
+        assert risk_response.status_code == 200
+
+        response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/approve",
+            headers=auth_headers(tokens),
+            json={"account_id": account_id, "idempotency_key": "   "},
+        )
+
+    assert response.status_code == 400
+    assert "幂等键" in response.json()["detail"]
+
+
 def test_blocked_order_plan_cannot_be_approved() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "order-block@example.com")
@@ -286,6 +410,89 @@ def test_blocked_order_plan_cannot_be_approved() -> None:
     assert "BLOCK" in response.json()["detail"]
 
 
+def test_emergency_stop_blocks_order_plan_approval_api() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-api-stop@example.com")
+        portfolio_id, account_id = seed_order_fixture(session_local, "order-api-stop@example.com")
+        plan = create_order_plan(client, tokens, portfolio_id)
+        risk_response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/risk-check",
+            headers=auth_headers(tokens),
+            json={"trade_date": "2026-05-15"},
+        )
+        assert risk_response.status_code == 200
+        with session_local() as db:
+            portfolio = db.get(Portfolio, portfolio_id)
+            assert portfolio is not None
+            db.add(
+                BrokerSafetySwitch(
+                    portfolio=portfolio,
+                    scope_type="portfolio",
+                    scope_id=portfolio.id,
+                    broker_type="*",
+                    environment="*",
+                    switch_code="emergency_stop",
+                    is_active=True,
+                    reason="API 批准前暂停交易。",
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/approve",
+            headers=auth_headers(tokens),
+            json={"account_id": account_id, "idempotency_key": "api-idem-stop"},
+        )
+        with session_local() as db:
+            order_count = len(db.scalars(select(Order)).all())
+
+    assert response.status_code == 400
+    assert "安全门" in response.json()["detail"]
+    assert order_count == 0
+
+
+def test_open_data_quality_issue_blocks_order_plan_approval_api() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-api-quality@example.com")
+        portfolio_id, account_id = seed_order_fixture(
+            session_local,
+            "order-api-quality@example.com",
+        )
+        plan = create_order_plan(client, tokens, portfolio_id)
+        risk_response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/risk-check",
+            headers=auth_headers(tokens),
+            json={"trade_date": "2026-05-15"},
+        )
+        assert risk_response.status_code == 200
+        with session_local() as db:
+            db.add(
+                DataQualityIssue(
+                    dataset="daily_bars",
+                    provider_code="tushare",
+                    market="CN",
+                    symbol="600000.SS",
+                    issue_type="STALE_DATA",
+                    severity="warning",
+                    description="API 批准前发现未关闭数据质量问题。",
+                    status="OPEN",
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/approve",
+            headers=auth_headers(tokens),
+            json={"account_id": account_id, "idempotency_key": "api-idem-quality"},
+        )
+        with session_local() as db:
+            order_count = len(db.scalars(select(Order)).all())
+
+    assert response.status_code == 400
+    assert "数据质量" in response.json()["detail"]
+    assert order_count == 0
+
+
 def test_reject_order_plan_marks_plan_rejected() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "order-reject@example.com")
@@ -302,6 +509,25 @@ def test_reject_order_plan_marks_plan_rejected() -> None:
     payload = response.json()
     assert payload["status"] == "rejected"
     assert payload["rejected_at"] is not None
+
+
+def test_reject_order_plan_rejects_blank_reason() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-reject-blank@example.com")
+        portfolio_id, _account_id = seed_order_fixture(
+            session_local,
+            "order-reject-blank@example.com",
+        )
+        plan = create_order_plan(client, tokens, portfolio_id)
+
+        response = client.post(
+            f"/api/v1/orders/plans/{plan['id']}/reject",
+            headers=auth_headers(tokens),
+            json={"reason": "   "},
+        )
+
+    assert response.status_code == 400
+    assert "拒绝原因" in response.json()["detail"]
 
 
 def test_simulate_fill_order_creates_trade() -> None:
@@ -394,3 +620,51 @@ def test_get_orders_and_trades_return_current_user_history() -> None:
     trades_payload = trades_response.json()
     assert [item["id"] for item in trades_payload] == [trade["id"]]
     assert trades_payload[0]["order_id"] == order["id"]
+
+
+def test_get_trades_support_exact_trade_id_filter() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "order-trade-id@example.com")
+        other_tokens = register_user(client, "order-trade-id-other@example.com")
+        portfolio_id, account_id = seed_order_fixture(session_local, "order-trade-id@example.com")
+        other_portfolio_id, other_account_id = seed_order_fixture(
+            session_local,
+            "order-trade-id-other@example.com",
+        )
+        _plan, order, trade = create_filled_order(
+            client,
+            tokens,
+            portfolio_id,
+            account_id,
+            idempotency_key="api-idem-trade-id",
+        )
+        create_filled_order(
+            client,
+            tokens,
+            portfolio_id,
+            account_id,
+            idempotency_key="api-idem-trade-id-newer",
+        )
+        create_filled_order(
+            client,
+            other_tokens,
+            other_portfolio_id,
+            other_account_id,
+            idempotency_key="api-idem-trade-id-other",
+        )
+        with session_local() as db:
+            target_trade = db.scalar(select(Trade).where(Trade.id == trade["id"]))
+            assert target_trade is not None
+            target_trade.traded_at = target_trade.traded_at.replace(year=2026, month=4, day=15)
+            db.commit()
+
+        response = client.get(
+            "/api/v1/orders/trades",
+            headers=auth_headers(tokens),
+            params={"id": trade["id"], "limit": 1},
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert [item["id"] for item in payload] == [trade["id"]]
+    assert payload[0]["order_id"] == order["id"]

@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, time
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from sqlalchemy import select
@@ -75,11 +76,76 @@ def parse_time(value: str) -> time:
 
 
 def parse_bool(value: str) -> bool:
-    return value.strip().lower() in {"1", "true", "yes", "y"}
+    normalized_value = value.strip().lower()
+    if normalized_value in {"1", "true", "yes", "y"}:
+        return True
+    if normalized_value in {"0", "false", "no", "n"}:
+        return False
+    raise MarketImportError(f"is_open 必须是布尔值，当前值={value!r}。")
 
 
 def parse_optional_date(value: str) -> date | None:
     return parse_date(value) if value else None
+
+
+def parse_positive_int(value: str, *, field_name: str) -> int:
+    parsed_value = int(value)
+    if parsed_value <= 0:
+        raise MarketImportError(f"{field_name} 必须大于 0，当前值={value!r}。")
+    return parsed_value
+
+
+def validate_positive_decimal_text(value: str, *, field_name: str) -> str:
+    parsed_value = Decimal(value)
+    if parsed_value <= 0:
+        raise MarketImportError(f"{field_name} 必须大于 0，当前值={value!r}。")
+    return value
+
+
+def parse_market_session_values(row: MarketImportRow) -> tuple[time, time, int]:
+    start_time = parse_time(row["start_time"])
+    end_time = parse_time(row["end_time"])
+    if start_time >= end_time:
+        raise MarketImportError("start_time 必须早于 end_time。")
+    return start_time, end_time, parse_positive_int(row["order"], field_name="order")
+
+
+def parse_rule_effective_dates(row: MarketImportRow) -> tuple[date, date | None]:
+    effective_from = parse_date(row["effective_from"])
+    effective_to = parse_optional_date(row["effective_to"])
+    if effective_to is not None and effective_to < effective_from:
+        raise MarketImportError("effective_to 不能早于 effective_from。")
+    return effective_from, effective_to
+
+
+def validate_rule_trading_parameters(rules: dict[str, object]) -> None:
+    if "price_limit_pct" in rules:
+        price_limit_pct = parse_rule_decimal(rules["price_limit_pct"], field_name="price_limit_pct")
+        if price_limit_pct <= 0:
+            raise MarketImportError("price_limit_pct 必须大于 0。")
+    if "lot_size" in rules:
+        parse_rule_int(rules["lot_size"], field_name="lot_size", minimum=1)
+    if "t_plus" in rules:
+        parse_rule_int(rules["t_plus"], field_name="t_plus", minimum=0)
+
+
+def parse_rule_decimal(value: object, *, field_name: str) -> Decimal:
+    try:
+        return Decimal(str(value))
+    except InvalidOperation as exc:
+        raise MarketImportError(f"{field_name} 必须是数字。") from exc
+
+
+def parse_rule_int(value: object, *, field_name: str, minimum: int) -> int:
+    parsed_value = parse_rule_decimal(value, field_name=field_name)
+    if parsed_value != parsed_value.to_integral_value():
+        raise MarketImportError(f"{field_name} 必须是整数。")
+    integer_value = int(parsed_value)
+    if integer_value < minimum:
+        if minimum == 0:
+            raise MarketImportError(f"{field_name} 不能小于 0。")
+        raise MarketImportError(f"{field_name} 必须大于 0。")
+    return integer_value
 
 
 def find_market(db: Session, market_code: str) -> Market:
@@ -140,6 +206,8 @@ def import_instruments(db: Session, rows: list[MarketImportRow]) -> None:
         with row_error_context(row):
             market = find_market(db, row["market_code"])
             exchange = find_exchange(db, market.id, row["exchange_code"])
+            lot_size = parse_positive_int(row["lot_size"], field_name="lot_size")
+            tick_size = validate_positive_decimal_text(row["tick_size"], field_name="tick_size")
             instrument = db.scalar(
                 select(Instrument).where(
                     Instrument.market_id == market.id,
@@ -154,8 +222,8 @@ def import_instruments(db: Session, rows: list[MarketImportRow]) -> None:
                         symbol=row["symbol"],
                         name=row["name"],
                         instrument_type=row["instrument_type"],
-                        lot_size=int(row["lot_size"]),
-                        tick_size=row["tick_size"],
+                        lot_size=lot_size,
+                        tick_size=tick_size,
                         listing_status=row["listing_status"],
                     )
                 )
@@ -163,8 +231,8 @@ def import_instruments(db: Session, rows: list[MarketImportRow]) -> None:
                 instrument.exchange = exchange
                 instrument.name = row["name"]
                 instrument.instrument_type = row["instrument_type"]
-                instrument.lot_size = int(row["lot_size"])
-                instrument.tick_size = row["tick_size"]
+                instrument.lot_size = lot_size
+                instrument.tick_size = tick_size
                 instrument.listing_status = row["listing_status"]
     db.flush()
 
@@ -199,6 +267,7 @@ def import_sessions(db: Session, rows: list[MarketImportRow]) -> None:
     for row in rows:
         with row_error_context(row):
             market = find_market(db, row["market_code"])
+            start_time, end_time, order = parse_market_session_values(row)
             session = db.scalar(
                 select(MarketSession).where(
                     MarketSession.market_id == market.id,
@@ -210,15 +279,15 @@ def import_sessions(db: Session, rows: list[MarketImportRow]) -> None:
                     MarketSession(
                         market=market,
                         name=row["name"],
-                        start_time=parse_time(row["start_time"]),
-                        end_time=parse_time(row["end_time"]),
-                        order=int(row["order"]),
+                        start_time=start_time,
+                        end_time=end_time,
+                        order=order,
                     )
                 )
             else:
-                session.start_time = parse_time(row["start_time"])
-                session.end_time = parse_time(row["end_time"])
-                session.order = int(row["order"])
+                session.start_time = start_time
+                session.end_time = end_time
+                session.order = order
     db.flush()
 
 
@@ -229,7 +298,7 @@ def import_rules(db: Session, rows: list[MarketImportRow]) -> None:
             exchange = (
                 find_exchange(db, market.id, row["exchange_code"]) if row["exchange_code"] else None
             )
-            effective_from = parse_date(row["effective_from"])
+            effective_from, effective_to = parse_rule_effective_dates(row)
             rule = db.scalar(
                 select(MarketRule).where(
                     MarketRule.market_id == market.id,
@@ -241,6 +310,7 @@ def import_rules(db: Session, rows: list[MarketImportRow]) -> None:
             rules = json.loads(row["rules_json"])
             if not isinstance(rules, dict):
                 raise MarketImportError("rules_json 必须是 JSON object。")
+            validate_rule_trading_parameters(rules)
             if rule is None:
                 db.add(
                     MarketRule(
@@ -248,12 +318,12 @@ def import_rules(db: Session, rows: list[MarketImportRow]) -> None:
                         exchange=exchange,
                         rule_code=row["rule_code"],
                         effective_from=effective_from,
-                        effective_to=parse_optional_date(row["effective_to"]),
+                        effective_to=effective_to,
                         rules=rules,
                     )
                 )
             else:
-                rule.effective_to = parse_optional_date(row["effective_to"])
+                rule.effective_to = effective_to
                 rule.rules = rules
     db.flush()
 

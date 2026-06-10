@@ -1,6 +1,6 @@
 from calendar import monthrange
 from collections.abc import Iterable
-from datetime import date
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -512,6 +512,18 @@ def build_review_overview(
             )
         )
     )
+    trade_start = datetime.combine(start, time.min, tzinfo=UTC)
+    trade_end = datetime.combine(end, time.max, tzinfo=UTC)
+    trades = list(
+        db.scalars(
+            select(Trade).where(
+                Trade.user_id == user_id,
+                Trade.portfolio_id == portfolio_id,
+                Trade.traded_at >= trade_start,
+                Trade.traded_at <= trade_end,
+            )
+        )
+    )
     mistakes = list(
         db.scalars(
             select(MistakeReview).where(
@@ -544,6 +556,7 @@ def build_review_overview(
         "start": start.isoformat(),
         "end": end.isoformat(),
         "daily_review_count": len(daily_reviews),
+        "trade_count": len(trades),
         "trade_review_count": len(trade_reviews),
         "mistake_count": len(mistakes),
         "open_action_item_count": sum(len(review.action_items) for review in daily_reviews),

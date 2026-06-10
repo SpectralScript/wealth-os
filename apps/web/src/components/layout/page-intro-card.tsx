@@ -1,9 +1,20 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+export type PageIntroActionItem = {
+  href: string;
+  label: string;
+  variant?: ButtonProps["variant"];
+};
+
 type PageIntroCardProps = {
+  actionItems?: PageIntroActionItem[];
+  actions?: ReactNode;
+  actionsLabel?: string;
   aside?: ReactNode;
   asidePlacement?: "side" | "below";
   className?: string;
@@ -13,6 +24,9 @@ type PageIntroCardProps = {
 };
 
 export function PageIntroCard({
+  actionItems,
+  actions,
+  actionsLabel = "页面快捷入口",
   aside,
   asidePlacement = "side",
   className,
@@ -20,6 +34,8 @@ export function PageIntroCard({
   testId,
   title,
 }: PageIntroCardProps) {
+  const actionContent = actions ?? renderActionItems(actionItems);
+
   return (
     <Card
       className={cn("border-border/70 bg-muted/25 shadow-none", className)}
@@ -38,6 +54,15 @@ export function PageIntroCard({
           <CardDescription className="mt-1 max-w-3xl leading-6">
             {description}
           </CardDescription>
+          {actionContent ? (
+            <div
+              aria-label={actionsLabel}
+              className="mt-4 flex flex-wrap gap-2"
+              role="group"
+            >
+              {actionContent}
+            </div>
+          ) : null}
         </div>
         {aside ? (
           <div
@@ -52,4 +77,21 @@ export function PageIntroCard({
       </CardHeader>
     </Card>
   );
+}
+
+function renderActionItems(actionItems: PageIntroActionItem[] | undefined) {
+  if (!actionItems || actionItems.length === 0) {
+    return null;
+  }
+
+  return actionItems.map((item, index) => (
+    <Button
+      asChild
+      key={`${item.href}-${item.label}`}
+      size="sm"
+      variant={item.variant ?? (index === 0 ? "default" : "outline")}
+    >
+      <Link href={item.href}>{item.label}</Link>
+    </Button>
+  ));
 }

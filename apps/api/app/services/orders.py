@@ -1,24 +1,51 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.time import now_china
-from app.models import Account, CashMovement, Order, OrderPlan, Position, Trade
+from app.models import Account, CashMovement, DataQualityIssue, Order, OrderPlan, Position, Trade
 from app.orders.broker import BrokerAdapter, BrokerOrderRequest, SimulatedFillAdapter
 from app.orders.paper import PaperBrokerAdapter
 from app.orders.simulated import SimulatedBrokerAdapter
 from app.orders.state_machine import transition_order, transition_order_plan
 from app.services.auth import write_audit
 from app.services.broker_safety import check_broker_submit_safety
-from app.services.portfolio import get_portfolio
+from app.services.portfolio import get_portfolio, record_cash_movement, validate_cash_movement
 from app.services.risk import execute_risk_check
 
 
 class OrderApprovalError(ValueError):
     """Raised when an order plan cannot enter manual approval."""
+
+
+class OrderPlanValidationError(ValueError):
+    """Raised when an order plan draft has unsupported or incomplete input."""
+
+
+def _validate_order_plan_input(
+    *,
+    side: str,
+    order_type: str,
+    quantity: Decimal,
+    limit_price: Decimal | None,
+) -> None:
+    if side not in {"buy", "sell"}:
+        raise OrderPlanValidationError("交易方向仅支持买入或卖出。")
+    if order_type != "limit":
+        raise OrderPlanValidationError("当前交易前检查仅支持限价单。")
+    if quantity <= Decimal("0"):
+        raise OrderPlanValidationError("交易数量必须大于 0。")
+    if limit_price is None:
+        raise OrderPlanValidationError("限价单需要填写限价。")
+    if limit_price <= Decimal("0"):
+        raise OrderPlanValidationError("限价必须大于 0。")
+
+
+def _normalize_order_identifier(value: str) -> str:
+    return value.strip().upper()
 
 
 def create_order_plan(
@@ -35,17 +62,28 @@ def create_order_plan(
     quantity: Decimal,
     limit_price: Decimal | None,
 ) -> OrderPlan:
+    _validate_order_plan_input(
+        side=side,
+        order_type=order_type,
+        quantity=quantity,
+        limit_price=limit_price,
+    )
+    assert limit_price is not None
+    normalized_market = _normalize_order_identifier(market)
+    normalized_symbol = _normalize_order_identifier(symbol)
+    if not normalized_market or not normalized_symbol:
+        raise OrderPlanValidationError("市场和证券代码不能为空。")
     portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id)
     if portfolio is None:
         raise ValueError("未找到组合。")
-    estimated_amount = (limit_price or Decimal("0")) * quantity
+    estimated_amount = limit_price * quantity
     order_plan = OrderPlan(
         user_id=user_id,
         portfolio=portfolio,
         source_type=source_type,
         source_id=source_id,
-        market=market,
-        symbol=symbol,
+        market=normalized_market,
+        symbol=normalized_symbol,
         side=side,
         order_type=order_type,
         quantity=quantity,
@@ -100,14 +138,16 @@ def list_trades(
     db: Session,
     *,
     user_id: str,
+    trade_id: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> list[Trade]:
+    stmt = select(Trade).where(Trade.user_id == user_id)
+    if trade_id:
+        stmt = stmt.where(Trade.id == trade_id)
     return list(
         db.scalars(
-            select(Trade)
-            .where(Trade.user_id == user_id)
-            .order_by(Trade.traded_at.desc())
+            stmt.order_by(Trade.traded_at.desc())
             .offset(offset)
             .limit(limit)
         )
@@ -148,16 +188,47 @@ def approve_order_plan(
     *,
     order_plan: OrderPlan,
     warn_reason: str | None = None,
+    broker_type: str = "simulated",
+    environment: str = "sandbox",
+    settings: Settings | None = None,
 ) -> OrderPlan:
+    normalized_warn_reason = warn_reason.strip() if warn_reason is not None else None
     if order_plan.risk_status == "BLOCK":
         raise OrderApprovalError("BLOCK 风控结果不允许批准订单草稿。")
-    if order_plan.risk_status == "WARN" and not warn_reason:
+    if order_plan.risk_status == "WARN" and not normalized_warn_reason:
         raise OrderApprovalError("WARN 风控结果批准前必须填写说明。")
     if order_plan.risk_status not in {"PASS", "WARN"}:
         raise OrderApprovalError("订单草稿必须先通过风控检查。")
 
+    data_quality_issues = _list_open_data_quality_issues_for_plan(db, order_plan=order_plan)
+    if data_quality_issues:
+        _write_data_quality_block_audit(
+            db,
+            order_plan=order_plan,
+            action="orders.plan_approve_blocked",
+            message="交易计划批准被数据质量问题阻断。",
+            data_quality_issues=data_quality_issues,
+        )
+        raise OrderApprovalError("交易计划批准被数据质量问题阻断。")
+
+    decision = check_broker_submit_safety(
+        db,
+        user_id=order_plan.user_id,
+        portfolio_id=order_plan.portfolio_id,
+        broker_type=broker_type,
+        environment=environment,
+        market=order_plan.market,
+        symbol=order_plan.symbol,
+        side=order_plan.side,
+        quantity=order_plan.quantity,
+        price=order_plan.limit_price,
+        settings=settings,
+    )
+    if decision.status == "BLOCK":
+        raise OrderApprovalError("交易计划批准被交易安全门阻断。")
+
     order_plan.status = transition_order_plan(order_plan.status, "approved")
-    order_plan.warn_reason = warn_reason
+    order_plan.warn_reason = normalized_warn_reason
     order_plan.approved_at = now_china()
     write_audit(
         db,
@@ -169,12 +240,64 @@ def approve_order_plan(
         details={
             "portfolio_id": order_plan.portfolio_id,
             "risk_status": order_plan.risk_status,
-            "warn_reason": warn_reason,
+            "warn_reason": normalized_warn_reason,
         },
     )
     db.flush()
     db.refresh(order_plan)
     return order_plan
+
+
+def _list_open_data_quality_issues_for_plan(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+) -> list[DataQualityIssue]:
+    return list(
+        db.scalars(
+            select(DataQualityIssue)
+            .where(
+                DataQualityIssue.status == "OPEN",
+                or_(
+                    DataQualityIssue.market == order_plan.market,
+                    DataQualityIssue.market.is_(None),
+                ),
+                or_(
+                    DataQualityIssue.symbol == order_plan.symbol,
+                    DataQualityIssue.symbol.is_(None),
+                ),
+            )
+            .order_by(DataQualityIssue.created_at.desc(), DataQualityIssue.id.asc())
+            .limit(20)
+        )
+    )
+
+
+def _write_data_quality_block_audit(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+    action: str,
+    message: str,
+    data_quality_issues: list[DataQualityIssue],
+    details: dict[str, object] | None = None,
+) -> None:
+    write_audit(
+        db,
+        action=action,
+        entity_type="order_plan",
+        entity_id=order_plan.id,
+        user_id=order_plan.user_id,
+        message=message,
+        details={
+            "portfolio_id": order_plan.portfolio_id,
+            "reason": "data_quality_issue",
+            "issue_ids": [issue.id for issue in data_quality_issues],
+            "issue_types": sorted({issue.issue_type for issue in data_quality_issues}),
+            **(details or {}),
+        },
+    )
+    db.flush()
 
 
 def reject_order_plan(
@@ -183,6 +306,10 @@ def reject_order_plan(
     order_plan: OrderPlan,
     reason: str,
 ) -> OrderPlan:
+    normalized_reason = reason.strip()
+    if not normalized_reason:
+        raise OrderPlanValidationError("拒绝原因不能为空。")
+
     order_plan.status = transition_order_plan(order_plan.status, "rejected")
     order_plan.rejected_at = now_china()
     write_audit(
@@ -194,7 +321,7 @@ def reject_order_plan(
         message="订单草稿已拒绝。",
         details={
             "portfolio_id": order_plan.portfolio_id,
-            "reason": reason,
+            "reason": normalized_reason,
         },
     )
     db.flush()
@@ -213,10 +340,14 @@ def submit_order_plan(
     adapter: BrokerAdapter | None = None,
     settings: Settings | None = None,
 ) -> Order:
+    normalized_idempotency_key = idempotency_key.strip()
+    if not normalized_idempotency_key:
+        raise OrderApprovalError("订单提交幂等键不能为空。")
+
     existing_order = db.scalar(
         select(Order).where(
             Order.user_id == order_plan.user_id,
-            Order.idempotency_key == idempotency_key,
+            Order.idempotency_key == normalized_idempotency_key,
         )
     )
     if existing_order is not None:
@@ -226,42 +357,58 @@ def submit_order_plan(
     account = db.get(Account, account_id)
     if account is None or account.portfolio_id != order_plan.portfolio_id:
         raise ValueError("未找到组合账户。")
-    client_order_id = f"{broker_type}-{idempotency_key}"
+    client_order_id = f"{broker_type}-{normalized_idempotency_key}"
+
+    data_quality_issues = _list_open_data_quality_issues_for_plan(db, order_plan=order_plan)
+    if data_quality_issues:
+        _write_data_quality_block_audit(
+            db,
+            order_plan=order_plan,
+            action="orders.submit_blocked",
+            message="订单提交被数据质量问题阻断。",
+            data_quality_issues=data_quality_issues,
+            details={
+                "broker_type": broker_type,
+                "environment": environment,
+                "idempotency_key": normalized_idempotency_key,
+            },
+        )
+        raise OrderApprovalError("订单提交被数据质量问题阻断。")
+
+    decision = check_broker_submit_safety(
+        db,
+        user_id=order_plan.user_id,
+        portfolio_id=order_plan.portfolio_id,
+        broker_type=broker_type,
+        environment=environment,
+        market=order_plan.market,
+        symbol=order_plan.symbol,
+        side=order_plan.side,
+        quantity=order_plan.quantity,
+        price=order_plan.limit_price,
+        settings=settings,
+    )
+    if decision.status == "BLOCK":
+        write_audit(
+            db,
+            action="orders.submit_blocked",
+            entity_type="order_plan",
+            entity_id=order_plan.id,
+            user_id=order_plan.user_id,
+            message="订单提交被券商安全门阻断。",
+            details={
+                "portfolio_id": order_plan.portfolio_id,
+                "broker_type": broker_type,
+                "environment": environment,
+                "idempotency_key": normalized_idempotency_key,
+                "rule_codes": decision.rule_codes,
+                "evidence": decision.evidence,
+            },
+        )
+        db.flush()
+        raise OrderApprovalError("订单提交被券商安全门阻断。")
 
     if broker_type != "simulated":
-        decision = check_broker_submit_safety(
-            db,
-            user_id=order_plan.user_id,
-            portfolio_id=order_plan.portfolio_id,
-            broker_type=broker_type,
-            environment=environment,
-            market=order_plan.market,
-            symbol=order_plan.symbol,
-            side=order_plan.side,
-            quantity=order_plan.quantity,
-            price=order_plan.limit_price,
-            settings=settings,
-        )
-        if decision.status == "BLOCK":
-            write_audit(
-                db,
-                action="orders.submit_blocked",
-                entity_type="order_plan",
-                entity_id=order_plan.id,
-                user_id=order_plan.user_id,
-                message="订单提交被券商安全门阻断。",
-                details={
-                    "portfolio_id": order_plan.portfolio_id,
-                    "broker_type": broker_type,
-                    "environment": environment,
-                    "idempotency_key": idempotency_key,
-                    "rule_codes": decision.rule_codes,
-                    "evidence": decision.evidence,
-                },
-            )
-            db.flush()
-            raise OrderApprovalError("订单提交被券商安全门阻断。")
-
         active_adapter = adapter or _default_broker_adapter(broker_type, environment)
         broker_result = active_adapter.submit_order(
             BrokerOrderRequest(
@@ -293,7 +440,7 @@ def submit_order_plan(
         order_plan=order_plan,
         broker_type=broker_type,
         client_order_id=client_order_id,
-        idempotency_key=idempotency_key,
+        idempotency_key=normalized_idempotency_key,
         market=order_plan.market,
         symbol=order_plan.symbol,
         side=order_plan.side,
@@ -318,7 +465,7 @@ def submit_order_plan(
             "portfolio_id": order_plan.portfolio_id,
             "broker_type": broker_type,
             "environment": environment,
-            "idempotency_key": idempotency_key,
+            "idempotency_key": normalized_idempotency_key,
         },
     )
     db.flush()
@@ -340,6 +487,8 @@ def simulate_fill_order(
 ) -> Trade:
     if order.status not in {"submitted", "partially_filled"}:
         raise ValueError("只有已提交订单可以模拟成交。")
+    if order.broker_type != "simulated":
+        raise ValueError("只有模拟券商订单可以使用模拟成交。")
     active_broker = broker or SimulatedBrokerAdapter()
     fill = active_broker.simulate_fill(order)
     trade = Trade(
@@ -359,6 +508,8 @@ def simulate_fill_order(
         currency=fill.currency,
         traded_at=fill.traded_at,
     )
+    validate_trade_position(db, order=order, trade=trade)
+    validate_trade_cash(order=order, trade=trade)
     db.add(trade)
     apply_trade_to_account(db, order=order, trade=trade)
     apply_trade_to_position(db, order=order, trade=trade)
@@ -386,31 +537,54 @@ def simulate_fill_order(
 
 
 def apply_trade_to_account(db: Session, *, order: Order, trade: Trade) -> CashMovement:
-    cash_delta = trade.amount - trade.fee if trade.side == "sell" else -(trade.amount + trade.fee)
-    movement = CashMovement(
+    return record_cash_movement(
+        db,
         account=order.account,
         movement_date=trade.traded_at.date(),
-        amount=cash_delta,
+        amount=calculate_trade_cash_delta(trade),
         currency=trade.currency,
         movement_type="trade",
         reference_type="order",
         reference_id=order.id,
         note="模拟成交入账。",
     )
-    order.account.cash_balance += cash_delta
-    order.account.available_cash += cash_delta
-    db.add(movement)
-    return movement
 
 
-def apply_trade_to_position(db: Session, *, order: Order, trade: Trade) -> Position:
-    position = db.scalar(
+def validate_trade_cash(*, order: Order, trade: Trade) -> None:
+    validate_cash_movement(
+        order.account,
+        amount=calculate_trade_cash_delta(trade),
+        currency=trade.currency,
+    )
+
+
+def calculate_trade_cash_delta(trade: Trade) -> Decimal:
+    return trade.amount - trade.fee if trade.side == "sell" else -(trade.amount + trade.fee)
+
+
+def validate_trade_position(db: Session, *, order: Order, trade: Trade) -> None:
+    if trade.side != "sell":
+        return
+
+    position = find_order_position(db, order=order)
+    if position is None:
+        raise ValueError("未找到可卖持仓。")
+    if trade.quantity > position.quantity:
+        raise ValueError("成交数量超过持仓数量。")
+
+
+def find_order_position(db: Session, *, order: Order) -> Position | None:
+    return db.scalar(
         select(Position).where(
             Position.account_id == order.account_id,
             Position.market == order.market,
             Position.symbol == order.symbol,
         )
     )
+
+
+def apply_trade_to_position(db: Session, *, order: Order, trade: Trade) -> Position:
+    position = find_order_position(db, order=order)
     if position is None:
         if trade.side == "sell":
             raise ValueError("未找到可卖持仓。")

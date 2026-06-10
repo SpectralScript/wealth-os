@@ -24,6 +24,18 @@ class PortfolioSummary:
     industry_exposure: dict[str, Decimal]
 
 
+def validate_cash_movement(account: Account, *, amount: Decimal, currency: str) -> None:
+    if currency != account.currency:
+        raise ValueError("现金流水币种必须与账户币种一致。")
+
+    next_cash_balance = account.cash_balance + amount
+    next_available_cash = account.available_cash + amount
+    if next_cash_balance < ZERO:
+        raise ValueError("现金流水会导致账户现金为负。")
+    if next_available_cash < ZERO:
+        raise ValueError("现金流水会导致账户可用现金为负。")
+
+
 def create_portfolio(
     db: Session,
     *,
@@ -120,6 +132,7 @@ def record_cash_movement(
     reference_id: str | None = None,
     note: str | None = None,
 ) -> CashMovement:
+    validate_cash_movement(account, amount=amount, currency=currency)
     movement = CashMovement(
         account=account,
         movement_date=movement_date,

@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, time
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -16,6 +16,7 @@ from app.models import (
     Portfolio,
     Position,
     RiskCheckResult,
+    Signal,
     Trade,
 )
 from app.schemas.broker import BrokerConnectionRead, BrokerSafetySwitchRead, BrokerStatusRead
@@ -84,6 +85,12 @@ def build_trading_overview(
     )
     risk_checks = _list_risk_checks(db, user_id=user_id, portfolio=selected_portfolio)
     data_quality_issues = _list_data_quality_issues(db, positions=positions)
+    active_signals = _list_active_signals(
+        db,
+        positions=positions,
+        order_plans=order_plans,
+        trade_date=trade_date,
+    )
     broker_status = _build_broker_status(db, user_id=user_id, portfolio=selected_portfolio)
     risk_summary = Counter(check.status for check in risk_checks)
 
@@ -92,6 +99,7 @@ def build_trading_overview(
         order_plans=order_plans,
         orders=orders,
         data_quality_issues=data_quality_issues,
+        active_signals=active_signals,
     )
     timeline = _build_timeline(
         order_plans=order_plans,
@@ -286,6 +294,44 @@ def _list_data_quality_issues(db: Session, *, positions: list[Position]) -> list
     )
 
 
+def _list_active_signals(
+    db: Session,
+    *,
+    positions: list[Position],
+    order_plans: list[OrderPlan],
+    trade_date: date,
+) -> list[Signal]:
+    relevant_pairs = {
+        (position.market, position.symbol)
+        for position in positions
+    } | {
+        (plan.market, plan.symbol)
+        for plan in order_plans
+        if plan.status in OPEN_PLAN_STATUSES
+    }
+    if not relevant_pairs:
+        return []
+
+    trade_day_start = datetime.combine(trade_date, time.min)
+    pair_filters = [
+        (Signal.market == market) & (Signal.symbol == symbol)
+        for market, symbol in sorted(relevant_pairs)
+    ]
+    return list(
+        db.scalars(
+            select(Signal)
+            .where(
+                Signal.status == "active",
+                Signal.signal_date <= trade_date,
+                or_(Signal.expires_at.is_(None), Signal.expires_at >= trade_day_start),
+                or_(*pair_filters),
+            )
+            .order_by(Signal.signal_date.desc(), Signal.created_at.desc(), Signal.id.asc())
+            .limit(20)
+        )
+    )
+
+
 def _build_broker_status(
     db: Session,
     *,
@@ -343,8 +389,14 @@ def _build_pending_actions(
     order_plans: list[OrderPlan],
     orders: list[Order],
     data_quality_issues: list[DataQualityIssue],
+    active_signals: list[Signal],
 ) -> list[TradingPendingActionRead]:
     actions: list[TradingPendingActionRead] = []
+    planned_signal_ids = {
+        plan.source_id
+        for plan in order_plans
+        if plan.source_type in {"strategy_signal", "signal"} and plan.source_id
+    }
     if broker_status.emergency_stop_active:
         actions.append(
             TradingPendingActionRead(
@@ -378,6 +430,22 @@ def _build_pending_actions(
                     subject_id=plan.id,
                 )
             )
+    for signal in active_signals:
+        if signal.id in planned_signal_ids:
+            continue
+        actions.append(
+            TradingPendingActionRead(
+                action_type="signal_confirmation_required",
+                severity="warning",
+                title=f"{signal.symbol} 有活跃研究信号待确认",
+                description=(
+                    f"策略信号 {signal.direction} 置信度 {signal.confidence}，"
+                    "需要确认数据口径、标的画像和交易前约束后再生成或调整交易计划。"
+                ),
+                subject_type="strategy_signal",
+                subject_id=signal.id,
+            )
+        )
     for order in orders:
         if order.status == "submitted":
             actions.append(

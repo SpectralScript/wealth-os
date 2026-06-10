@@ -62,7 +62,7 @@ def provider_api(
     )
 
 
-STOCK_RESEARCH_PROVIDER_API_SPECS = (
+STOCK_RESEARCH_PROVIDER_API_SPECS: tuple[ProviderApiSpec, ...] = (
     provider_api(
         "tushare",
         "stock_basic",

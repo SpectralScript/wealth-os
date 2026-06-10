@@ -1,7 +1,14 @@
 import { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  WorkspaceInfoTile,
+  WorkspaceMetric,
+  WorkspacePanel,
+  WorkspaceSection,
+  WorkspaceStatusTile,
+} from "@/components/layout/workspace-panel";
 import { EmptyState } from "@/components/ui/feedback-state";
+import type { StatusTone } from "@/components/ui/status-pill";
 
 type SettingsWorkspaceFrameProps = {
   title: string;
@@ -19,10 +26,29 @@ type SettingsSectionProps = {
 type SettingsMetricProps = {
   label: string;
   value: number | string;
+  detail?: string;
+  status?: string;
+  tone?: StatusTone;
+};
+
+type SettingsInfoTileProps = {
+  label: string;
+  value: string;
+  detail?: string;
+  aside?: ReactNode;
+};
+
+type SettingsStatusTileProps = {
+  label: string;
+  status: string;
+  tone: StatusTone;
+  detail?: string;
 };
 
 type SettingsEmptyStateProps = {
   children: ReactNode;
+  action?: ReactNode;
+  title?: string;
 };
 
 type SettingsListProps = {
@@ -36,54 +62,55 @@ export function SettingsWorkspaceFrame({
   children,
 }: SettingsWorkspaceFrameProps) {
   return (
-    <Card className="bg-card/90 shadow-panel" data-testid="settings-workspace-card">
-      <CardHeader className="border-b border-border">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <CardTitle className="text-xl">{title}</CardTitle>
-            <CardDescription className="mt-2">{description}</CardDescription>
-          </div>
-          {badge ? <div className="shrink-0">{badge}</div> : null}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6 p-6">{children}</CardContent>
-    </Card>
+    <WorkspacePanel
+      badge={badge}
+      description={description}
+      testId="settings-workspace-card"
+      title={title}
+    >
+      {children}
+    </WorkspacePanel>
   );
 }
 
 export function SettingsSection({ title, description, children }: SettingsSectionProps) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        {description ? (
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
-      {children}
-    </section>
-  );
+  return <WorkspaceSection description={description} title={title}>{children}</WorkspaceSection>;
 }
 
-export function SettingsMetric({ label, value }: SettingsMetricProps) {
-  return (
-    <Card className="bg-muted/20 shadow-none">
-      <CardContent className="p-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-      </CardContent>
-    </Card>
-  );
+export function SettingsMetric({ detail, label, status, tone, value }: SettingsMetricProps) {
+  return <WorkspaceMetric detail={detail} label={label} status={status} tone={tone} value={value} />;
 }
 
-export function SettingsEmptyState({ children }: SettingsEmptyStateProps) {
-  return <EmptyState>{children}</EmptyState>;
+export function SettingsInfoTile({
+  aside,
+  detail,
+  label,
+  value,
+}: SettingsInfoTileProps) {
+  return <WorkspaceInfoTile aside={aside} detail={detail} label={label} value={value} />;
+}
+
+export function SettingsStatusTile({
+  detail,
+  label,
+  status,
+  tone,
+}: SettingsStatusTileProps) {
+  return <WorkspaceStatusTile detail={detail} label={label} status={status} tone={tone} />;
+}
+
+export function SettingsEmptyState({
+  action,
+  children,
+  title = "暂无数据",
+}: SettingsEmptyStateProps) {
+  return <EmptyState action={action} title={title}>{children}</EmptyState>;
 }
 
 export function SettingsList({ children }: SettingsListProps) {
   return (
-    <Card className="overflow-hidden shadow-none">
-      <CardContent className="divide-y divide-border p-0">{children}</CardContent>
-    </Card>
+    <div className="overflow-hidden rounded-md border border-border bg-background">
+      <div className="divide-y divide-border">{children}</div>
+    </div>
   );
 }

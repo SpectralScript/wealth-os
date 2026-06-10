@@ -5,8 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
+import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   fetchBacktests,
   fetchInstrumentProfile,
@@ -66,6 +67,7 @@ export type ResearchWorkspace =
 
 type ResearchCenterProps = {
   accessToken: string | null;
+  initialSignalId?: string | null;
   showIntro?: boolean;
   workspace?: ResearchWorkspace;
 };
@@ -93,7 +95,21 @@ type SecurityContext = {
   signals: SignalRead[];
 };
 
-async function fetchResearchSnapshot(accessToken: string): Promise<ResearchSnapshot> {
+function mergeSignalsById(signals: SignalRead[], prioritySignals: SignalRead[]): SignalRead[] {
+  const seen = new Set<string>();
+  return [...prioritySignals, ...signals].filter((signal) => {
+    if (seen.has(signal.id)) {
+      return false;
+    }
+    seen.add(signal.id);
+    return true;
+  });
+}
+
+async function fetchResearchSnapshot(
+  accessToken: string,
+  initialSignalId: string | null,
+): Promise<ResearchSnapshot> {
   const [
     markets,
     instruments,
@@ -101,6 +117,7 @@ async function fetchResearchSnapshot(accessToken: string): Promise<ResearchSnaps
     newsArticles,
     strategies,
     signals,
+    highlightedSignals,
     strategyRuns,
     backtests,
   ] = await Promise.all([
@@ -110,6 +127,9 @@ async function fetchResearchSnapshot(accessToken: string): Promise<ResearchSnaps
     fetchNewsArticles(accessToken, { limit: 8 }),
     fetchStrategies(accessToken),
     fetchSignals(accessToken, { status: "active", limit: 8 }),
+    initialSignalId
+      ? fetchSignals(accessToken, { id: initialSignalId, limit: 1 })
+      : Promise.resolve([]),
     fetchStrategyRuns(accessToken, { limit: 5 }),
     fetchBacktests(accessToken, { limit: 5 }),
   ]);
@@ -119,7 +139,7 @@ async function fetchResearchSnapshot(accessToken: string): Promise<ResearchSnaps
     instruments,
     markets,
     newsArticles,
-    signals,
+    signals: mergeSignalsById(signals, highlightedSignals),
     strategies,
     strategyRuns,
     watchlists,
@@ -161,6 +181,7 @@ async function fetchSecurityContext(
 
 export function ResearchCenter({
   accessToken,
+  initialSignalId = null,
   showIntro = true,
   workspace = "overview",
 }: ResearchCenterProps) {
@@ -200,7 +221,17 @@ export function ResearchCenter({
   const effectiveStrategyCode = selectedStrategyCode || strategies[0]?.code || "";
   const selectedMarket =
     markets.find((market) => market.code === effectiveMarketCode) ?? markets[0] ?? null;
-  const activeSignals = selectedSignals.length > 0 ? selectedSignals : signals;
+  const highlightedSignal = initialSignalId
+    ? (selectedSignals.find((signal) => signal.id === initialSignalId) ??
+      signals.find((signal) => signal.id === initialSignalId) ??
+      null)
+    : null;
+  const activeSignals =
+    highlightedSignal && !selectedSignals.some((signal) => signal.id === highlightedSignal.id)
+      ? signals
+      : selectedSignals.length > 0
+        ? selectedSignals
+        : signals;
 
   useEffect(() => {
     let mounted = true;
@@ -213,7 +244,7 @@ export function ResearchCenter({
 
       setState({ status: "loading" });
       try {
-        const snapshot = await fetchResearchSnapshot(accessToken);
+        const snapshot = await fetchResearchSnapshot(accessToken, initialSignalId);
         if (!mounted) {
           return;
         }
@@ -226,10 +257,13 @@ export function ResearchCenter({
         setStrategyRuns(snapshot.strategyRuns);
         setBacktests(snapshot.backtests);
 
+        const highlightedSnapshotSignal = initialSignalId
+          ? snapshot.signals.find((signal) => signal.id === initialSignalId) ?? null
+          : null;
         const firstInstrument = snapshot.instruments.items[0] ?? null;
         const nextMarketCode =
-          firstInstrument?.market.code ?? snapshot.markets[0]?.code ?? "";
-        const nextSymbol = firstInstrument?.symbol ?? "";
+          highlightedSnapshotSignal?.market ?? firstInstrument?.market.code ?? snapshot.markets[0]?.code ?? "";
+        const nextSymbol = highlightedSnapshotSignal?.symbol ?? firstInstrument?.symbol ?? "";
         const nextStrategyCode = snapshot.strategies[0]?.code ?? "";
         const [nextMarketDetails, nextSecurityContext] = await Promise.all([
           nextMarketCode
@@ -267,7 +301,7 @@ export function ResearchCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken, researchDate, researchMonth]);
+  }, [accessToken, initialSignalId, researchDate, researchMonth]);
 
   useEffect(() => {
     let mounted = true;
@@ -362,9 +396,7 @@ export function ResearchCenter({
     return (
       <Card>
         <CardContent className="p-6">
-          <EmptyState>
-            请先登录后查看研究。
-          </EmptyState>
+          <LoginRequiredState>请先登录后查看研究。</LoginRequiredState>
         </CardContent>
       </Card>
     );
@@ -389,6 +421,12 @@ export function ResearchCenter({
     <section className="flex flex-col gap-6">
       {showIntro ? (
         <PageIntroCard
+          actionItems={[
+            { href: "/research/signal-desk", label: "查看信号台" },
+            { href: "/research/instrument-pool", label: "管理标的池" },
+            { href: "/research/strategy-validation", label: "验证策略" },
+          ]}
+          actionsLabel="研究快捷入口"
           aside={(
             <>
               <p className="font-medium text-foreground">活跃信号</p>
@@ -507,7 +545,7 @@ export function ResearchCenter({
           title="信号管理"
         >
           {contextControls}
-          <ResearchSignalPanel signals={activeSignals} />
+          <ResearchSignalPanel highlightedSignalId={initialSignalId} signals={activeSignals} />
         </ResearchWorkspaceFrame>
       ) : null}
 

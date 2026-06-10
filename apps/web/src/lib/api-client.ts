@@ -1,10 +1,5 @@
 import type { HealthResponse } from "@/types/health";
 import type {
-  DailyBarRead,
-  DataQualityResultRead,
-  IngestionJobRead,
-} from "@/types/market-data";
-import type {
   LoginRequest,
   LogoutRequest,
   LogoutResponse,
@@ -20,7 +15,6 @@ import type {
   BacktestRunRead,
   BacktestTradeRead,
 } from "@/types/backtest";
-import type { BrokerStatusRead } from "@/types/broker";
 import type {
   AshareBootstrapRunRead,
   AshareBootstrapRunRequest,
@@ -58,12 +52,12 @@ import type {
   OrderRead,
   TradeRead,
 } from "@/types/order";
-import type { PortfolioRead, PortfolioSummaryRead, PositionRead } from "@/types/portfolio";
+import type { PortfolioRead } from "@/types/portfolio";
 import type { PublicMarketOverview } from "@/types/public-market";
-import type { RiskCheckCreate, RiskCheckResultRead } from "@/types/risk";
 import type {
   DailyReviewCreate,
   DailyReviewRead,
+  MistakeReviewCreate,
   MistakeReviewRead,
   MonthlyReviewGenerate,
   MonthlyReviewRead,
@@ -74,7 +68,6 @@ import type {
 } from "@/types/review";
 import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
 import type { SettingsOverviewRead } from "@/types/settings";
-import type { SystemStatusResponse } from "@/types/system";
 import type { TradingOverviewFilters, TradingOverviewRead } from "@/types/trading";
 import type {
   WatchlistCreate,
@@ -123,14 +116,6 @@ export async function fetchPublicMarketOverview(): Promise<PublicMarketOverview>
   }
 
   return response.json() as Promise<PublicMarketOverview>;
-}
-
-export function fetchSystemStatus(accessToken: string): Promise<SystemStatusResponse> {
-  return getJson<SystemStatusResponse>("/api/v1/system/status", accessToken);
-}
-
-export function fetchBrokerStatus(accessToken: string): Promise<BrokerStatusRead> {
-  return getJson<BrokerStatusRead>("/api/v1/brokers/status", accessToken);
 }
 
 export function fetchSettingsOverview(accessToken: string): Promise<SettingsOverviewRead> {
@@ -381,70 +366,6 @@ export function fetchInstrumentProfile(
 ): Promise<InstrumentProfileRead> {
   return getJson<InstrumentProfileRead>(
     `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}/profile`,
-    accessToken,
-  );
-}
-
-export function fetchDailyBars(
-  accessToken: string | null | undefined,
-  filters: {
-    market: string;
-    symbol: string;
-    start?: string;
-    end?: string;
-    limit?: number;
-  },
-): Promise<DailyBarRead[]> {
-  const params = new URLSearchParams();
-  params.set("market", filters.market);
-  params.set("symbol", filters.symbol);
-  if (filters.start) {
-    params.set("start", filters.start);
-  }
-  if (filters.end) {
-    params.set("end", filters.end);
-  }
-  if (filters.limit) {
-    params.set("limit", String(filters.limit));
-  }
-  return getJson<DailyBarRead[]>(`/api/v1/market-data/daily-bars?${params}`, accessToken);
-}
-
-export function fetchIngestionJobs(
-  accessToken: string | null | undefined,
-  filters?: { status?: string; limit?: number },
-): Promise<IngestionJobRead[]> {
-  const params = new URLSearchParams();
-  if (filters?.status) {
-    params.set("status", filters.status);
-  }
-  if (filters?.limit) {
-    params.set("limit", String(filters.limit));
-  }
-  const query = params.toString();
-  return getJson<IngestionJobRead[]>(
-    `/api/v1/market-data/ingestion-jobs${query ? `?${query}` : ""}`,
-    accessToken,
-  );
-}
-
-export function fetchQualityResults(
-  accessToken: string | null | undefined,
-  filters?: { severity?: string; checkCode?: string; limit?: number },
-): Promise<DataQualityResultRead[]> {
-  const params = new URLSearchParams();
-  if (filters?.severity) {
-    params.set("severity", filters.severity);
-  }
-  if (filters?.checkCode) {
-    params.set("check_code", filters.checkCode);
-  }
-  if (filters?.limit) {
-    params.set("limit", String(filters.limit));
-  }
-  const query = params.toString();
-  return getJson<DataQualityResultRead[]>(
-    `/api/v1/market-data/quality-results${query ? `?${query}` : ""}`,
     accessToken,
   );
 }
@@ -780,6 +701,7 @@ export function fetchStrategyVersions(
 export function fetchSignals(
   accessToken: string | null | undefined,
   filters?: {
+    id?: string;
     market?: string;
     symbol?: string;
     status?: string;
@@ -790,6 +712,9 @@ export function fetchSignals(
   },
 ): Promise<SignalRead[]> {
   const params = new URLSearchParams();
+  if (filters?.id) {
+    params.set("id", filters.id);
+  }
   if (filters?.market) {
     params.set("market", filters.market);
   }
@@ -901,54 +826,6 @@ export function fetchPortfolios(accessToken: string | null | undefined): Promise
   return getJson<PortfolioRead[]>("/api/v1/portfolios", accessToken);
 }
 
-export function fetchPortfolioSummary(
-  accessToken: string | null | undefined,
-  portfolioId: string,
-): Promise<PortfolioSummaryRead> {
-  return getJson<PortfolioSummaryRead>(
-    `/api/v1/portfolios/${encodeURIComponent(portfolioId)}/summary`,
-    accessToken,
-  );
-}
-
-export function fetchPortfolioPositions(
-  accessToken: string | null | undefined,
-  portfolioId: string,
-): Promise<PositionRead[]> {
-  return getJson<PositionRead[]>(
-    `/api/v1/portfolios/${encodeURIComponent(portfolioId)}/positions`,
-    accessToken,
-  );
-}
-
-export function createRiskCheck(
-  accessToken: string,
-  payload: RiskCheckCreate,
-): Promise<RiskCheckResultRead> {
-  return postJson<RiskCheckResultRead, RiskCheckCreate>("/api/v1/risk/checks", payload, accessToken);
-}
-
-export function fetchRiskChecks(
-  accessToken: string | null | undefined,
-  filters?: { portfolioId?: string; status?: string; limit?: number; offset?: number },
-): Promise<RiskCheckResultRead[]> {
-  const params = new URLSearchParams();
-  if (filters?.portfolioId) {
-    params.set("portfolio_id", filters.portfolioId);
-  }
-  if (filters?.status) {
-    params.set("status", filters.status);
-  }
-  if (filters?.limit) {
-    params.set("limit", String(filters.limit));
-  }
-  if (filters?.offset) {
-    params.set("offset", String(filters.offset));
-  }
-  const query = params.toString();
-  return getJson<RiskCheckResultRead[]>(`/api/v1/risk/checks${query ? `?${query}` : ""}`, accessToken);
-}
-
 export function createOrderPlan(
   accessToken: string,
   payload: OrderPlanCreate,
@@ -956,41 +833,14 @@ export function createOrderPlan(
   return postJson<OrderPlanRead, OrderPlanCreate>("/api/v1/orders/plans", payload, accessToken);
 }
 
-export function fetchOrderPlans(
-  accessToken: string | null | undefined,
-  filters?: { limit?: number; offset?: number },
-): Promise<OrderPlanRead[]> {
-  const params = new URLSearchParams();
-  if (filters?.limit) {
-    params.set("limit", String(filters.limit));
-  }
-  if (filters?.offset) {
-    params.set("offset", String(filters.offset));
-  }
-  const query = params.toString();
-  return getJson<OrderPlanRead[]>(`/api/v1/orders/plans${query ? `?${query}` : ""}`, accessToken);
-}
-
-export function fetchOrders(
-  accessToken: string | null | undefined,
-  filters?: { limit?: number; offset?: number },
-): Promise<OrderRead[]> {
-  const params = new URLSearchParams();
-  if (filters?.limit) {
-    params.set("limit", String(filters.limit));
-  }
-  if (filters?.offset) {
-    params.set("offset", String(filters.offset));
-  }
-  const query = params.toString();
-  return getJson<OrderRead[]>(`/api/v1/orders${query ? `?${query}` : ""}`, accessToken);
-}
-
 export function fetchTrades(
   accessToken: string | null | undefined,
-  filters?: { limit?: number; offset?: number },
+  filters?: { id?: string; limit?: number; offset?: number },
 ): Promise<TradeRead[]> {
   const params = new URLSearchParams();
+  if (filters?.id) {
+    params.set("id", filters.id);
+  }
   if (filters?.limit) {
     params.set("limit", String(filters.limit));
   }
@@ -1149,6 +999,17 @@ export function fetchMistakeReviews(
   }
   const query = params.toString();
   return getJson<MistakeReviewRead[]>(`/api/v1/reviews/mistakes${query ? `?${query}` : ""}`, accessToken);
+}
+
+export function createMistakeReview(
+  accessToken: string,
+  payload: MistakeReviewCreate,
+): Promise<MistakeReviewRead> {
+  return postJson<MistakeReviewRead, MistakeReviewCreate>(
+    "/api/v1/reviews/mistakes",
+    payload,
+    accessToken,
+  );
 }
 
 export function fetchPerformanceDaily(
