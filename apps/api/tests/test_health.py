@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app.core.config import get_settings
 from app.main import app
 
 client = TestClient(app)
@@ -23,7 +24,7 @@ def test_health_returns_stable_shape() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["service"] == "WealthQuant API"
-    assert payload["environment"] == "development"
+    assert payload["environment"] == get_settings().environment
     assert payload["status"] == "OK"
     assert payload["status_text"] == "正常"
     assert payload["version"] == "0.1.0"

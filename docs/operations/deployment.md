@@ -1,286 +1,222 @@
-# 部署方向
+# Docker Compose 运行与部署
 
-更新时间：2026-06-03
+更新时间：2026-07-14
 
-当前仓库已经具备 V0 家庭服务器生产部署基线：生产 Dockerfile、生产 Compose、Caddy 反向代理、备份/恢复脚本、健康检查脚本、监控配置和 GitHub Actions 部署 workflow。V1 在该基线上新增 DataHub 真实数据入口、数据源配置和原始抓取能力。
+WealthQuant 使用 Docker Compose 统一管理 development、test、staging、production 四套环境。所有 Compose 文件组合、project name、env file、profiles 和发布步骤都由 `scripts/wealth-quant` 管理，不需要手写多组 `docker compose -f` 参数。
 
-## 开发环境
-
-启动 PostgreSQL 和 Redis：
+## 统一命令
 
 ```bash
-docker compose -f compose.dev.yml up postgres redis
+./scripts/wealth-quant <environment> <command> [options]
 ```
 
-开发 Compose 服务：
+环境支持：
 
-- `postgres`
-- `redis`
-- `api`
-- `web`
+- `development` 或 `dev`
+- `test`
+- `staging`
+- `production` 或 `prod`
 
-## 生产镜像
-
-API 镜像：
-
-- 使用 `uv sync --frozen --no-dev` 安装生产依赖。
-- 通过 `uvicorn app.main:app` 启动。
-
-Web 镜像：
-
-- 使用多阶段构建。
-- 构建阶段执行 `npm run build --workspace web`。
-- 运行阶段通过 `npm run start --workspace web` 启动 `next start`。
-
-镜像构建冒烟：
+通用命令：
 
 ```bash
-docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:smoke .
-docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:smoke .
+./scripts/wealth-quant development config
+./scripts/wealth-quant development build
+./scripts/wealth-quant development up
+./scripts/wealth-quant development down
+./scripts/wealth-quant development restart
+./scripts/wealth-quant development ps
+./scripts/wealth-quant development logs [service]
+./scripts/wealth-quant development exec <service> <command...>
+./scripts/wealth-quant development migrate
+./scripts/wealth-quant development health
 ```
 
-## 生产 Compose
-
-生产编排入口：
+Makefile 仅提供常用快捷入口：
 
 ```bash
-docker compose -f compose.prod.yml --env-file .env.production.example config
+make dev-up
+make dev-down
+make test
+make verify
 ```
 
-仓库只提交 `.env.production.example`。真实 `.env.production` 由宿主机或部署平台提供，不能提交到 Git。
+## Compose 分层
 
-默认 profile 启动：
+| 文件 | 职责 |
+| --- | --- |
+| `compose.yml` | PostgreSQL、Redis、API、Web 公共定义 |
+| `compose.development.yml` | 开发镜像、源码挂载、热更新和本地端口 |
+| `compose.test.yml` | 一次性 API/Web 测试容器 |
+| `compose.deploy.yml` | Caddy、监控、ClickHouse、MinIO 部署拓扑 |
+| `compose.staging.yml` | staging 环境覆盖 |
+| `compose.production.yml` | production 环境覆盖 |
 
-- `postgres`
-- `redis`
-- `api`
-- `web`
-- `caddy`
+CLI 使用固定 project name 隔离网络、容器和数据卷：
 
-可选 profile：
+```text
+wealth-quant-development
+wealth-quant-test
+wealth-quant-staging
+wealth-quant-production
+```
+
+## development
+
+development 默认使用 `.env.development`；文件不存在时回退到 `.env.development.example`。
+
+```bash
+./scripts/wealth-quant development build
+./scripts/wealth-quant development up
+./scripts/wealth-quant development logs
+```
+
+运行特性：
+
+- `apps/api` 挂载到 API 容器，Uvicorn 使用 `--reload`。
+- `apps/web` 挂载到 Web 容器，Next.js 使用开发服务器和文件轮询。
+- Python `.venv`、Node.js `node_modules` 和 `.next` 使用容器卷，避免宿主机挂载覆盖依赖。
+- 默认发布 Web `3000`、API `8000`、PostgreSQL `5432`、Redis `6379`。
+- `down` 保留数据卷；如需清空开发数据，显式执行：
+
+```bash
+./scripts/wealth-quant development down --volumes
+```
+
+## test
+
+test 默认使用 `.env.test`；文件不存在时回退到 `.env.test.example`。
+
+```bash
+./scripts/wealth-quant test run api
+./scripts/wealth-quant test run web
+./scripts/wealth-quant test run all
+./scripts/wealth-quant test verify
+```
+
+`run` 启动隔离的 PostgreSQL 和 Redis，执行所选测试容器，然后清理容器、网络和测试数据卷。`verify` 进一步执行：
+
+- API Ruff、Mypy、Pytest。
+- Web ESLint、TypeScript、Vitest、Next.js build。
+- 统一 CLI 测试。
+- 四环境 Compose 配置测试。
+
+测试成功或失败都会清理 test 资源。
+
+## staging 与 production
+
+staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `80/443` 端口。数据库、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 默认只在 Compose 网络内可见。
+
+真实环境文件必须存在，不能回退到 example：
+
+```text
+.env.staging
+.env.production
+```
+
+建议从 example 复制到服务器的安全路径后修改，并设置权限：
+
+```bash
+cp .env.staging.example .env.staging
+chmod 600 .env.staging
+```
+
+CLI 会拒绝缺失必填项、示例 secret、短 JWT secret、错误 `APP_ENV`，以及未显式设置为 `false` 的 `BROKER_LIVE_TRADING_ENABLED`。
+
+## 镜像构建与交付
+
+环境文件完整指定镜像：
+
+```dotenv
+APP_VERSION=1.2.3
+API_IMAGE=ghcr.io/example/wealth-quant-api:1.2.3
+WEB_IMAGE=ghcr.io/example/wealth-quant-web:1.2.3
+```
+
+目标服务器默认拉取已发布镜像：
+
+```bash
+./scripts/wealth-quant staging deploy
+./scripts/wealth-quant production deploy
+```
+
+需要在目标服务器从当前源码构建时使用：
+
+```bash
+./scripts/wealth-quant staging deploy --local-build
+./scripts/wealth-quant production deploy --local-build
+```
+
+本地构建使用环境文件中的相同镜像标签，并在启动时使用 `--pull never`，避免重新拉取覆盖刚构建的镜像。
+
+API 镜像可以在 staging 与 production 之间复用。Web 的 `NEXT_PUBLIC_API_BASE_URL` 会在 Next.js build 时固化；两套环境的公开 API 地址不同时，应分别构建并标记 Web 镜像。
+
+## 部署步骤
+
+`deploy` 自动执行：
+
+1. 检查 Docker Engine、Docker Compose、真实环境文件和必填变量。
+2. 执行最终 Compose 配置校验。
+3. 拉取镜像，或在 `--local-build` 模式构建镜像。
+4. 检测正在运行的 PostgreSQL；存在时完成备份，首次部署则明确跳过。
+5. 启动 PostgreSQL、Redis 并等待健康。
+6. 使用新 API 镜像执行 `alembic upgrade head`。
+7. 启动 API、Web、Caddy 和已启用 profiles，并等待健康。
+8. 从容器内部检查 API、Web 和 Caddy。
+9. 输出版本、镜像与 Compose 状态摘要。
+
+任一步失败会返回非零状态并保留容器、数据卷、日志和镜像，不自动执行 `down` 或回滚。排查命令：
+
+```bash
+./scripts/wealth-quant production ps
+./scripts/wealth-quant production logs
+./scripts/wealth-quant production health
+```
+
+production 的 `down` 和 `restart` 需要额外确认：
+
+```bash
+./scripts/wealth-quant production down --confirm-production
+./scripts/wealth-quant production restart --confirm-production
+```
+
+`deploy` 本身已经是显式发布动作，可供 CI 非交互调用，不要求确认参数。
+
+## profiles
+
+可选服务：
 
 - `analytics`：ClickHouse。
 - `object-storage`：MinIO。
-- `monitoring`：Prometheus 和 Grafana。
+- `monitoring`：Prometheus 与 Grafana。
 
-默认公网入口只发布 Caddy 的 `80` 和 `443`。PostgreSQL、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 不直接发布宿主机端口。
-
-常用配置检查：
+`--profile` 可重复使用，并会透传给配置、构建、拉取、启动和状态命令：
 
 ```bash
-docker compose -f compose.prod.yml --env-file .env.production.example config
-docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
-docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+./scripts/wealth-quant staging up \
+  --profile monitoring \
+  --profile analytics
 ```
 
-## 环境变量
+## 安全要求
 
-关键变量：
+- `.env.staging`、`.env.production` 及其它真实 `.env.*` 不得提交 Git。
+- JWT、数据库、对象存储、Grafana、TuShare 和券商凭据不得写入镜像 build args 或前端变量。
+- `TUSHARE_TOKEN` 不得写入日志。
+- `BROKER_LIVE_TRADING_ENABLED` 默认保持 `false`；生产部署不等于开放实盘。
+- 开启任何非模拟券商提交前，必须完成凭证加密、sandbox adapter、账户同步、订单同步与运营审批。
 
-- `APP_ENV=production`
-- `APP_VERSION=0.13.0`
-- `JWT_SECRET_KEY`
-- `CORS_ORIGINS`
-- `DATABASE_URL`
-- `REDIS_URL`
-- `NEXT_PUBLIC_API_BASE_URL`
-- `BROKER_LIVE_TRADING_ENABLED=false`
-- `TUSHARE_TOKEN`
-- `TUSHARE_BASE_URL=https://api.tushare.pro`
-- `CADDY_EMAIL`
-- `CADDY_WEB_HOST`
-- `CADDY_API_HOST`
-- `BACKUP_ROOT`
-- `GRAFANA_ADMIN_PASSWORD`
+## GitHub Actions
 
-安全要求：
-
-- `JWT_SECRET_KEY` 必须是强随机值。
-- 数据库、对象存储、Grafana、数据源 token 和券商凭据不得提交。
-- 真实券商写入默认关闭，生产环境也不得默认开启。
-- `TUSHARE_TOKEN` 不得写入日志、提交到 Git 或放入前端环境变量。
-- AKShare 当前是 supplemental provider，生产镜像默认未把 `akshare` 作为强依赖；如要启用真实 AKShare fallback，需要在部署环境显式安装并单独验证。
-
-## DataHub 运行
-
-DataHub 可以通过三种方式运行：
-
-- 离线 fixture CLI：不需要 TuShare token，用于部署后功能冒烟。
-- TuShare-backed CLI：使用 `TUSHARE_TOKEN` 拉取真实日 K。
-- Web `/data` 工作台：配置数据源、执行健康检查、启动 A 股数据引导、按数据项同步和查看运行记录。
-
-生产或准生产环境建议先执行 fixture CLI 冒烟：
+CI 与生产部署使用同一 CLI：
 
 ```bash
-cd apps/api
-DATABASE_URL=sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db uv run alembic upgrade head
-uv run python -m app.cli.datahub_daily_bars \
-  --fixture-file tests/fixtures/datahub/tushare/daily.json \
-  --symbols 600000.SH \
-  --start 2026-05-14 \
-  --end 2026-05-14 \
-  --database-url sqlite:////private/tmp/wealth_quant_datahub_daily_bars.db
+./scripts/wealth-quant test verify
+./scripts/wealth-quant production deploy
 ```
 
-如果使用临时 SQLite 冒烟，Alembic 和 CLI 必须指向同一个 URL；生产数据库则使用应用默认 `DATABASE_URL`。
+生产 workflow 从 GitHub Environment secret `WEALTH_QUANT_PRODUCTION_ENV` 写入权限为 `600` 的 `.env.production`，随后在 self-hosted runner 上执行默认拉取部署。镜像发布可以由独立 release workflow 或外部 registry pipeline 完成；目标服务器也可显式选择 `--local-build`。
 
-真实 TuShare 同步需要：
+## 兼容脚本
 
-```bash
-TUSHARE_TOKEN=<your-token>
-TUSHARE_BASE_URL=https://api.tushare.pro
-```
-
-运行方式：
-
-```bash
-cd apps/api
-uv run python -m app.cli.datahub_daily_bars \
-  --provider-code tushare \
-  --job-code manual_cn_a_daily_bars \
-  --symbols 600000.SH,000001.SZ \
-  --start 2026-05-14 \
-  --end 2026-05-16
-```
-
-当前尚未引入独立 scheduler。批量调度建议作为下一步在 DataHub job template / scheduler 中实现，不要用生产 cron 直接绕过 DataJob 执行器写表。
-
-完整运行手册见 [DataHub 运行](datahub.md)。
-
-## Caddy
-
-Caddyfile 位于 `infra/caddy/Caddyfile`。
-
-行为：
-
-- Web 域名反代到 `web:3000`。
-- API 域名公开 `/health` 和 `/api/*`。
-- 公网 `/docs*` 返回 404。
-- OpenAPI 文档应通过 VPN、内网或受保护入口访问。
-
-验证：
-
-```bash
-docker run --rm \
-  -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
-  -e CADDY_EMAIL=admin@example.com \
-  -e CADDY_WEB_HOST=quant.example.com \
-  -e CADDY_API_HOST=api.quant.example.com \
-  caddy:2 caddy validate --config /etc/caddy/Caddyfile
-```
-
-## 备份、恢复和健康检查
-
-运维脚本位于 `scripts/ops/`，备份说明见 `infra/backup/README.md`。
-
-PostgreSQL 备份 dry run：
-
-```bash
-DRY_RUN=1 bash scripts/ops/backup_postgres.sh
-```
-
-PostgreSQL 恢复 dry run：
-
-```bash
-DRY_RUN=1 bash scripts/ops/restore_postgres.sh
-```
-
-ClickHouse 和 MinIO：
-
-```bash
-DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
-DRY_RUN=1 bash scripts/ops/sync_minio.sh
-```
-
-部署后健康检查：
-
-```bash
-API_HEALTH_URL=http://localhost:8000/health \
-WEB_HEALTH_URL=http://localhost:3000 \
-bash scripts/ops/healthcheck.sh
-```
-
-## 监控
-
-启用监控 profile：
-
-```bash
-docker compose -f compose.prod.yml --env-file .env.production --profile monitoring up -d prometheus grafana
-```
-
-当前监控文件：
-
-- `infra/prometheus/prometheus.yml`
-- `infra/grafana/provisioning/datasources/prometheus.yml`
-- `infra/grafana/provisioning/dashboards/dashboards.yml`
-- `infra/grafana/dashboards/wealth-quant-overview.json`
-
-验证：
-
-```bash
-docker run --rm --entrypoint promtool \
-  -v "$PWD/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
-  prom/prometheus:v3.7.3 check config /etc/prometheus/prometheus.yml
-python3 -m json.tool infra/grafana/dashboards/wealth-quant-overview.json
-```
-
-## 系统状态页
-
-认证后 `/system` 调用：
-
-```text
-GET /api/v1/system/status
-```
-
-当前返回：
-
-- 服务名称、版本、环境和检查时间。
-- 数据库状态。
-- 备份状态占位。
-- 部署状态提示。
-
-备份状态尚未接入真实 manifest，当前仍可能显示 `unknown`。下一阶段应由备份脚本写入 manifest，再由系统状态 API 聚合展示。
-
-## GitHub Actions 部署
-
-部署 workflow 位于 `.github/workflows/deploy-production.yml`。
-
-触发方式：
-
-- 手动 `workflow_dispatch`。
-- 推送 `v0.*` 标签。
-
-Job：
-
-- `verify`：API lint/typecheck/test、Web lint/typecheck/test/build、生产 Compose config。
-- `deploy`：依赖 `verify`，在 GitHub `production` environment 和 self-hosted runner 上执行 `scripts/ops/deploy_local.sh`。
-
-生产 runner 需要：
-
-- GitHub Environment：`production`
-- 推荐开启 required reviewers
-- Secret：`WEALTH_QUANT_PRODUCTION_ENV`，内容为完整 `.env.production`
-
-本地部署 dry run：
-
-```bash
-DRY_RUN=1 bash scripts/ops/deploy_local.sh
-```
-
-实际部署流程：
-
-```text
-打印当前 git sha
-执行 PostgreSQL 备份
-docker compose pull
-docker compose up -d
-在 api 容器内执行 alembic upgrade head
-执行 API 和 Web 健康检查
-```
-
-## 实盘安全要求
-
-- 生产部署不等于实盘开放。
-- `BROKER_LIVE_TRADING_ENABLED` 必须默认保持 `false`。
-- 开启任何非模拟券商提交前，必须先完成凭证加密、sandbox adapter、账户同步、订单状态同步和运营审批流程。
-- 紧急停止必须可查询、可审计，并能阻断提交。
+`scripts/ops/deploy_local.sh` 和 `scripts/ops/healthcheck.sh` 在过渡期保留，但只转发到 `scripts/wealth-quant` 并输出迁移提示。新文档、CI 和运维操作应直接使用统一 CLI。

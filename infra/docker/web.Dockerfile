@@ -9,6 +9,20 @@ COPY apps/web/package.json /app/apps/web/package.json
 
 RUN npm ci --workspace web
 
+FROM deps AS development
+
+WORKDIR /app
+
+COPY apps/web /app/apps/web
+
+EXPOSE 3000
+
+CMD ["npm", "run", "dev", "--workspace", "web", "--", "--hostname", "0.0.0.0"]
+
+FROM development AS test
+
+CMD ["npm", "run", "test", "--workspace", "web"]
+
 FROM node:22-slim AS builder
 
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -23,7 +37,7 @@ COPY apps/web /app/apps/web
 
 RUN npm run build --workspace web
 
-FROM node:22-slim AS runner
+FROM node:22-slim AS production
 
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1

@@ -1,9 +1,12 @@
 .git
 .github
 .venv
+apps/api/.venv
 .env
 .env.*
-!.env.example
+!.env.development.example
+!.env.test.example
+!.env.staging.example
 !.env.production.example
 node_modules
 apps/web/.next
@@ -12,6 +15,7 @@ apps/api/.pytest_cache
 apps/api/.mypy_cache
 apps/api/.ruff_cache
 __pycache__
+**/__pycache__
 *.pyc
 *.db
 *.db-journal

@@ -19,7 +19,7 @@ WealthQuant 是一个面向个人长期使用的交易与投资操作系统，�
 - V0 基础闭环：工程基础、认证会话、市场主数据、行情数据、自选股、新闻公告、策略信号、回测、组合风控、订单模拟、生产部署基线、复盘归因和券商安全门。
 - V1 已落地/正在收口的优化切片：DataHub 数据源目录、数据项目录、来源选择、健康检查、任务记录、质量问题、血缘、A 股启动引导、原始抓取快照和通用数据项落库。
 - V1 前端工作流：驾驶舱、行情研究、研究中心、交易中心、DataHub 数据项/数据源/运行记录、设置中心、系统状态等认证后页面。
-- V0/V1 通用运维：开发和生产 Compose、生产 Dockerfile、Caddy、备份/恢复脚本、健康检查、Prometheus/Grafana 配置和 GitHub Actions 部署 workflow。
+- V0/V1 通用运维：development、test、staging、production 四环境 Compose、多阶段 Dockerfile、统一管理 CLI、Caddy、备份/恢复、健康检查、监控和 GitHub Actions 部署 workflow。
 
 ## 仓库结构
 
@@ -51,43 +51,40 @@ packages/    后续共享包预留目录
 
 ## 本地开发
 
-安装依赖：
+复制可选的本地配置；不复制时会使用安全的 development 示例值：
 
 ```bash
-npm install
-uv sync --project apps/api --dev
+cp .env.development.example .env.development
 ```
 
-启动基础设施：
+构建并启动完整开发环境：
 
 ```bash
-docker compose -f compose.dev.yml up postgres redis
+./scripts/wealth-quant development build
+./scripts/wealth-quant development up
 ```
 
-启动 API：
+API 和 Web 源码会挂载到容器内，分别通过 Uvicorn reload 和 Next.js dev 实时反映修改。查看状态和日志：
 
 ```bash
-uv run --project apps/api uvicorn app.main:app --reload
+./scripts/wealth-quant development ps
+./scripts/wealth-quant development logs
 ```
 
-启动 Web：
+停止服务默认保留 development 数据卷：
 
 ```bash
-npm run dev --workspace web
+./scripts/wealth-quant development down
 ```
 
-常用检查：
+一次性测试和完整验证：
 
 ```bash
-uv run --project apps/api pytest -q
-uv run --project apps/api ruff check .
-uv run --project apps/api mypy app
-npm run lint --workspace web
-npm run typecheck --workspace web
-npm run test --workspace web
-npm run build --workspace web
-git diff --check
+./scripts/wealth-quant test run all
+./scripts/wealth-quant test verify
 ```
+
+常用命令也可通过 `make dev-up`、`make dev-down`、`make test` 和 `make verify` 调用。完整四环境说明见[部署与运行](docs/operations/deployment.md)。
 
 ## 健康检查
 

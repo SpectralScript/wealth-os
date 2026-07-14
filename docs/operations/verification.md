@@ -6,18 +6,13 @@
 
 ## 当前完整验证
 
-在仓库根目录执行：
+在仓库根目录通过一次性 test Compose 执行：
 
 ```bash
-uv run --project apps/api pytest -q
-uv run --project apps/api ruff check .
-uv run --project apps/api mypy app
-npm run lint --workspace web
-npm run typecheck --workspace web
-npm run test --workspace web
-npm run build --workspace web
-git diff --check
+./scripts/wealth-quant test verify
 ```
+
+该入口依次执行 API Ruff、Mypy、Pytest，Web ESLint、TypeScript、Vitest、Next.js build，以及统一 CLI 和四环境 Compose 配置测试。成功或失败都会清理 test 容器和数据卷。
 
 结果记录写入 [开发记录](../planning/change-log.md)。当前最近完整结果早于部分最新 DataHub 可用性提交，发布或合并前必须重新运行完整验证。
 
@@ -226,19 +221,20 @@ uv run python -m app.cli.backtest_run \
 
 ## 生产配置验证
 
-生产 Compose：
+四环境 Compose 配置：
 
 ```bash
-docker compose -f compose.prod.yml --env-file .env.production.example config
-docker compose -f compose.prod.yml --env-file .env.production.example --profile monitoring config
-docker compose -f compose.prod.yml --env-file .env.production.example --profile analytics --profile object-storage config
+./scripts/wealth-quant development config
+./scripts/wealth-quant test config
+./scripts/wealth-quant staging config --env-file /secure/path/.env.staging
+./scripts/wealth-quant production config --env-file /secure/path/.env.production
 ```
 
 镜像构建：
 
 ```bash
-docker build -f infra/docker/api.Dockerfile -t wealth-quant-api:smoke .
-docker build -f infra/docker/web.Dockerfile -t wealth-quant-web:smoke .
+./scripts/wealth-quant development build
+./scripts/wealth-quant staging build --env-file /secure/path/.env.staging
 ```
 
 运维脚本语法和 dry run：
@@ -250,11 +246,13 @@ bash -n scripts/ops/backup_clickhouse.sh
 bash -n scripts/ops/sync_minio.sh
 bash -n scripts/ops/healthcheck.sh
 bash -n scripts/ops/deploy_local.sh
+bash -n scripts/wealth-quant
 DRY_RUN=1 bash scripts/ops/backup_postgres.sh
 DRY_RUN=1 bash scripts/ops/restore_postgres.sh
 DRY_RUN=1 bash scripts/ops/backup_clickhouse.sh
 DRY_RUN=1 bash scripts/ops/sync_minio.sh
-DRY_RUN=1 bash scripts/ops/deploy_local.sh
+bash scripts/tests/test_wealth_quant_cli.sh
+bash scripts/tests/test_compose_config.sh
 ```
 
 ## 路由冒烟

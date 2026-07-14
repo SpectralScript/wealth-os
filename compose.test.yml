@@ -1,0 +1,39 @@
+services:
+  api:
+    profiles: ["application"]
+
+  web:
+    profiles: ["application"]
+
+  api-test:
+    image: ${API_TEST_IMAGE:-wealth-quant-api-test:local}
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: test
+    environment:
+      APP_ENV: test
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      DATABASE_URL: ${DATABASE_URL}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      REDIS_URL: ${REDIS_URL}
+      BROKER_LIVE_TRADING_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["uv", "run", "pytest", "-q"]
+
+  web-test:
+    image: ${WEB_TEST_IMAGE:-wealth-quant-web-test:local}
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      target: test
+    environment:
+      NODE_ENV: test
+    command: ["npm", "run", "test", "--workspace", "web"]

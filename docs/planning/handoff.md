@@ -100,22 +100,25 @@ V1 是在 V0 上继续优化的进行中计划，当前已落地或正在收口�
 
 ## 常用命令
 
-启动开发基础设施：
+构建并启动完整开发环境：
 
 ```bash
-docker compose -f compose.dev.yml up postgres redis
+./scripts/wealth-quant development build
+./scripts/wealth-quant development up
 ```
 
-启动 API：
+查看服务状态与日志：
 
 ```bash
-uv run --project apps/api uvicorn app.main:app --reload
+./scripts/wealth-quant development ps
+./scripts/wealth-quant development logs
 ```
 
-启动 Web：
+运行一次性测试与完整验证：
 
 ```bash
-npm run dev --workspace web
+./scripts/wealth-quant test run all
+./scripts/wealth-quant test verify
 ```
 
 完整验证：

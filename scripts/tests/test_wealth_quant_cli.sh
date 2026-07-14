@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+CLI="${ROOT_DIR}/scripts/wealth-quant"
+TMP_DIR="$(mktemp -d)"
+FAKE_BIN="${TMP_DIR}/bin"
+DOCKER_LOG="${TMP_DIR}/docker.log"
+LAST_OUTPUT=""
+LAST_STATUS=0
+FAKE_DOCKER_FAIL_PATTERN=""
+FAKE_POSTGRES_CONTAINER=""
+
+cleanup() {
+  rm -rf "${TMP_DIR}"
+}
+trap cleanup EXIT
+
+mkdir -p "${FAKE_BIN}"
+
+cat >"${FAKE_BIN}/docker" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >>"${FAKE_DOCKER_LOG}"
+if [[ -n "${FAKE_DOCKER_FAIL_PATTERN:-}" && "$*" == *"${FAKE_DOCKER_FAIL_PATTERN}"* ]]; then
+  exit 42
+fi
+if [[ -n "${FAKE_POSTGRES_CONTAINER:-}" && "$*" == *"ps -q postgres"* ]]; then
+  printf '%s\n' "${FAKE_POSTGRES_CONTAINER}"
+fi
+EOF
+chmod +x "${FAKE_BIN}/docker"
+
+fail() {
+  echo "测试失败：$*" >&2
+  exit 1
+}
+
+run_cli() {
+  : >"${DOCKER_LOG}"
+  set +e
+  LAST_OUTPUT="$({
+    PATH="${FAKE_BIN}:${PATH}" \
+      FAKE_DOCKER_LOG="${DOCKER_LOG}" \
+      FAKE_DOCKER_FAIL_PATTERN="${FAKE_DOCKER_FAIL_PATTERN}" \
+      FAKE_POSTGRES_CONTAINER="${FAKE_POSTGRES_CONTAINER}" \
+      DRY_RUN=1 \
+      BACKUP_ROOT="${TMP_DIR}/backups" \
+      "${CLI}" "$@"
+  } 2>&1)"
+  LAST_STATUS=$?
+  set -e
+}
+
+assert_success() {
+  [[ "${LAST_STATUS}" -eq 0 ]] || fail "命令应成功，实际状态为 ${LAST_STATUS}，输出：${LAST_OUTPUT}"
+}
+
+assert_failure_contains() {
+  local expected="$1"
+  [[ "${LAST_STATUS}" -ne 0 ]] || fail "命令应失败，实际成功"
+  [[ "${LAST_OUTPUT}" == *"${expected}"* ]] ||
+    fail "失败输出未包含“${expected}”：${LAST_OUTPUT}"
+}
+
+assert_log_contains() {
+  local expected="$1"
+  grep -F -- "${expected}" "${DOCKER_LOG}" >/dev/null ||
+    fail "Docker 调用未包含“${expected}”：$(cat "${DOCKER_LOG}")"
+}
+
+assert_log_order() {
+  local first="$1"
+  local second="$2"
+  local first_line
+  local second_line
+  first_line="$(grep -nF -- "${first}" "${DOCKER_LOG}" | head -1 | cut -d: -f1 || true)"
+  second_line="$(grep -nF -- "${second}" "${DOCKER_LOG}" | head -1 | cut -d: -f1 || true)"
+  [[ -n "${first_line}" && -n "${second_line}" && "${first_line}" -lt "${second_line}" ]] ||
+    fail "Docker 调用顺序不正确：“${first}”应早于“${second}”：$(cat "${DOCKER_LOG}")"
+}
+
+assert_log_before_regex() {
+  local first="$1"
+  local second_regex="$2"
+  local first_line
+  local second_line
+  first_line="$(grep -nF -- "${first}" "${DOCKER_LOG}" | head -1 | cut -d: -f1 || true)"
+  second_line="$(grep -nE -- "${second_regex}" "${DOCKER_LOG}" | head -1 | cut -d: -f1 || true)"
+  [[ -n "${first_line}" && -n "${second_line}" && "${first_line}" -lt "${second_line}" ]] ||
+    fail "Docker 调用顺序不正确：“${first}”应早于匹配“${second_regex}”的调用：$(cat "${DOCKER_LOG}")"
+}
+
+assert_log_empty() {
+  [[ ! -s "${DOCKER_LOG}" ]] || fail "参数校验失败时不应调用 Docker：$(cat "${DOCKER_LOG}")"
+}
+
+assert_log_absent() {
+  local unexpected="$1"
+  if grep -F -- "${unexpected}" "${DOCKER_LOG}" >/dev/null; then
+    fail "Docker 调用不应包含“${unexpected}”：$(cat "${DOCKER_LOG}")"
+  fi
+}
+
+assert_log_absent_regex() {
+  local unexpected_regex="$1"
+  if grep -E -- "${unexpected_regex}" "${DOCKER_LOG}" >/dev/null; then
+    fail "Docker 调用不应匹配“${unexpected_regex}”：$(cat "${DOCKER_LOG}")"
+  fi
+}
+
+run_cli dev ps
+assert_success
+assert_log_contains "compose --project-name wealth-quant-development"
+assert_log_contains "--env-file ${ROOT_DIR}/.env.development.example"
+assert_log_contains "-f ${ROOT_DIR}/compose.yml -f ${ROOT_DIR}/compose.development.yml"
+assert_log_contains "ps"
+
+run_cli development ps --profile monitoring
+assert_success
+assert_log_contains "--profile monitoring"
+
+run_cli prod down
+assert_failure_contains "production 环境执行 down 必须提供 --confirm-production"
+
+run_cli production down --confirm-production
+assert_success
+assert_log_contains "--project-name wealth-quant-production"
+assert_log_contains "down"
+
+run_cli unknown ps
+assert_failure_contains "不支持的运行环境"
+
+run_cli test run invalid
+assert_failure_contains "test run 仅支持 api、web 或 all"
+assert_log_empty
+
+run_cli staging config
+assert_failure_contains "staging 环境必须提供真实环境文件"
+
+cat >"${TMP_DIR}/weak.env" <<'EOF'
+APP_ENV=production
+APP_VERSION=1.2.3
+API_IMAGE=wealth-quant-api:1.2.3
+WEB_IMAGE=wealth-quant-web:1.2.3
+JWT_SECRET_KEY=replace-with-at-least-32-random-bytes
+POSTGRES_PASSWORD=replace-with-strong-postgres-password
+DATABASE_URL=postgresql+psycopg://wealth_quant:replace-with-strong-postgres-password@postgres:5432/wealth_quant
+CADDY_EMAIL=admin@example.com
+CADDY_WEB_HOST=quant.example.com
+CADDY_API_HOST=api.quant.example.com
+BROKER_LIVE_TRADING_ENABLED=false
+EOF
+run_cli production config --env-file "${TMP_DIR}/weak.env"
+assert_failure_contains "JWT_SECRET_KEY 不能使用示例值"
+
+FAKE_DOCKER_FAIL_PATTERN=""
+run_cli test run all
+assert_success
+assert_log_order "build api-test web-test" "up -d --wait postgres redis"
+assert_log_order "up -d --wait postgres redis" "run --rm api-test"
+assert_log_order "run --rm api-test" "run --rm web-test"
+assert_log_order "run --rm web-test" "down --volumes --remove-orphans"
+
+FAKE_DOCKER_FAIL_PATTERN="run --rm api-test"
+run_cli test run api
+assert_failure_contains ""
+assert_log_contains "down --volumes --remove-orphans"
+FAKE_DOCKER_FAIL_PATTERN=""
+
+cat >"${TMP_DIR}/production.env" <<'EOF'
+APP_ENV=production
+APP_VERSION=1.2.3
+API_IMAGE=registry.internal/wealth-quant-api:1.2.3
+WEB_IMAGE=registry.internal/wealth-quant-web:1.2.3
+JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
+CORS_ORIGINS=https://quant.internal
+POSTGRES_DB=wealth_quant
+POSTGRES_USER=wealth_quant
+POSTGRES_PASSWORD=strong-postgres-password
+DATABASE_URL=postgresql+psycopg://wealth_quant:strong-postgres-password@postgres:5432/wealth_quant
+REDIS_URL=redis://redis:6379/0
+BROKER_LIVE_TRADING_ENABLED=false
+NEXT_PUBLIC_API_BASE_URL=https://api.quant.internal
+CADDY_EMAIL=ops@internal.test
+CADDY_WEB_HOST=quant.internal
+CADDY_API_HOST=api.quant.internal
+EOF
+
+FAKE_POSTGRES_CONTAINER="postgres-container-id"
+run_cli production deploy --env-file "${TMP_DIR}/production.env"
+assert_success
+assert_log_order "config --quiet" "pull"
+assert_log_order "pull" "ps -q postgres"
+assert_log_order "ps -q postgres" "up -d --wait postgres redis"
+assert_log_order "up -d --wait postgres redis" "run --rm api uv run alembic upgrade head"
+assert_log_before_regex "run --rm api uv run alembic upgrade head" ' up -d --wait$'
+assert_log_contains "exec -T api"
+[[ "${LAST_OUTPUT}" == *"postgres backup dry run"* ]] || fail "部署未执行 PostgreSQL 备份"
+
+run_cli staging deploy --env-file "${TMP_DIR}/production.env" --local-build
+assert_failure_contains "APP_ENV 必须为 staging"
+
+sed 's/APP_ENV=production/APP_ENV=staging/' "${TMP_DIR}/production.env" >"${TMP_DIR}/staging.env"
+run_cli staging deploy --env-file "${TMP_DIR}/staging.env" --local-build
+assert_success
+assert_log_contains "build"
+assert_log_absent_regex ' pull$'
+assert_log_contains "--pull never"
+
+FAKE_DOCKER_FAIL_PATTERN="exec -T api"
+run_cli production deploy --env-file "${TMP_DIR}/production.env"
+assert_failure_contains ""
+assert_log_absent "down"
+FAKE_DOCKER_FAIL_PATTERN=""
+FAKE_POSTGRES_CONTAINER=""
+
+echo "CLI 测试通过"

@@ -229,7 +229,9 @@ coverage/
 
 # Local env files
 .env.*
-!.env.example
+!.env.development.example
+!.env.test.example
+!.env.staging.example
 !.env.production.example
 
 # Docker and local runtime data
