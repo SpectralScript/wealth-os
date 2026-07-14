@@ -323,7 +323,18 @@ run_migrations() {
 start_application() {
   local pull_options=()
   [[ "${LOCAL_BUILD}" -eq 1 ]] && pull_options=(--pull never)
-  "${COMPOSE_COMMAND[@]}" up -d --wait "${pull_options[@]}"
+  "${COMPOSE_COMMAND[@]}" up -d --wait "${pull_options[@]}" "$@"
+}
+
+start_environment() {
+  if [[ "${ENVIRONMENT}" != "development" ]]; then
+    "${COMPOSE_COMMAND[@]}" up -d "${COMMAND_ARGS[@]}"
+    return
+  fi
+
+  start_dependencies
+  run_migrations
+  start_application "${COMMAND_ARGS[@]}"
 }
 
 run_healthcheck() {
@@ -362,7 +373,7 @@ dispatch_command() {
     config) "${COMPOSE_COMMAND[@]}" config "${COMMAND_ARGS[@]}" ;;
     build) "${COMPOSE_COMMAND[@]}" build "${COMMAND_ARGS[@]}" ;;
     pull) "${COMPOSE_COMMAND[@]}" pull "${COMMAND_ARGS[@]}" ;;
-    up) "${COMPOSE_COMMAND[@]}" up -d "${COMMAND_ARGS[@]}" ;;
+    up) start_environment ;;
     down)
       require_production_confirmation down
       "${COMPOSE_COMMAND[@]}" down "${COMMAND_ARGS[@]}"

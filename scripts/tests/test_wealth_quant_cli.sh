@@ -109,16 +109,25 @@ assert_log_absent_regex() {
   fi
 }
 
-run_cli dev ps
+run_cli dev ps --env-file .env.development.example
 assert_success
 assert_log_contains "compose --project-name wealth-quant-development"
 assert_log_contains "--env-file ${ROOT_DIR}/.env.development.example"
 assert_log_contains "-f ${ROOT_DIR}/compose.yml -f ${ROOT_DIR}/compose.development.yml"
 assert_log_contains "ps"
 
-run_cli development ps --profile monitoring
+run_cli development ps --env-file .env.development.example --profile monitoring
 assert_success
 assert_log_contains "--profile monitoring"
+
+run_cli development up --env-file .env.development.example
+assert_success
+assert_log_order "up -d --wait postgres redis" "run --rm api uv run alembic upgrade head"
+assert_log_before_regex "run --rm api uv run alembic upgrade head" ' up -d --wait$'
+
+run_cli development up api --env-file .env.development.example
+assert_success
+assert_log_contains "up -d --wait api"
 
 run_cli prod down
 assert_failure_contains "production 环境执行 down 必须提供 --confirm-production"

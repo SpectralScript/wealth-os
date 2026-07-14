@@ -34,6 +34,8 @@ cp .env.development.example .env.development
 
 预期：PostgreSQL、Redis、API 和 Web 处于 running/healthy；Web 可访问 `http://localhost:3000`，API 健康检查可访问 `http://localhost:8000/health`。
 
+`development up` 会先等待 PostgreSQL 和 Redis 就绪，再自动执行 `alembic upgrade head`，迁移成功后才启动 API 和 Web。首次启动和拉取包含新迁移的代码后，无需额外手工执行迁移。
+
 ## 热更新
 
 - `apps/api` 挂载到 API 容器，Uvicorn 使用 reload。
@@ -55,7 +57,7 @@ cp .env.development.example .env.development
 ./scripts/wealth-quant development migrate
 ```
 
-预期：Alembic 升级到当前 head。迁移失败时先查看 API 日志和 `DATABASE_URL`，不要通过手工改表绕过迁移。
+该命令用于需要单独重跑或排查迁移的场景；正常执行 `development up` 时会自动完成。预期：Alembic 升级到当前 head。迁移失败时先查看 API 日志和 `DATABASE_URL`，不要通过手工改表绕过迁移。
 
 ## 常用操作
 
@@ -91,6 +93,6 @@ test 使用独立 project、网络和数据卷，成功或失败后都清理资�
 - 端口占用：使用 `lsof -nP -iTCP:<port> -sTCP:LISTEN` 定位进程，或调整 `.env.development`。
 - 修改未生效：确认文件位于挂载目录；依赖变化后重新 build。
 - API 连错数据库：检查容器内 `DATABASE_URL`，不要混用宿主机临时 SQLite 与 Compose PostgreSQL。
-- 数据库缺表：运行 `development migrate`，再查看 Alembic 日志。
+- 数据库缺表：重新运行 `development up`；若仍失败，再单独运行 `development migrate` 并查看 Alembic 日志。
 - test 残留：运行 `./scripts/wealth-quant test down --volumes` 清理同名 project。
 - 数据源失败：转到[DataHub 运行手册](../operations/datahub.md)。
