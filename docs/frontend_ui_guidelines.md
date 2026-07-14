@@ -3,13 +3,21 @@
 本文件是项目协作指令中引用的稳定入口。完整组件规范维护在
 [`docs/frontend/ui-components.md`](frontend/ui-components.md)，新增或重构前端 UI 时应同时遵循该文档和下面的项目级约束。
 
+## 必须遵守的要点
+
+- 默认直接使用 shadcn/ui 官方原始组件，以及已通过官方 CLI 引入 `apps/web/src/components/ui` 的组件源码。
+- 缺少组件时，必须先使用 `npx shadcn@latest add <component>` 引入官方源码，不得手工复制替代实现或在业务页面重复实现同类基础组件。
+- 可以根据实际使用场景优化组件，但必须保留官方基础结构、交互语义、可访问性和通用 API；优先使用官方 variants、组合模式与项目语义 token。
+- 通用优化放在 `components/ui`，跨页面业务布局放在 `components/layout`，具体业务组合放在对应 `features`；基础组件不得包含具体业务流程和状态判断。
+- 偏离官方组件的实现必须有明确、可验证的业务原因，并在代码或变更说明中记录原因、影响范围和验证结果。
+
 ## 优先使用的公共组件
 
 - 页面与工作台框架：`PageIntroCard`、`WorkspacePanel`、`WorkspaceSection`、`WorkflowTabs`
 - 操作队列：`ActionList`
 - 证据与事实列表：`EvidenceList`
 - 空态、加载态和恢复路径：`EmptyState`、`EmptyActionGroup`、`LoadingState`
-- 基础 shadcn-ui：`Button`、`Card`、`Input`、`Field`、`FieldLabel`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator`
+- 基础 shadcn/ui：`Button`、`Card`、`Input`、`Field`、`FieldLabel`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator`
 
 ## 投资工作流约束
 

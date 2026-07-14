@@ -1,15 +1,18 @@
 # UI 组件规范
 
-本文档是 WealthQuant 前端 UI 的长期开发约束。任何新增页面、重构页面、修复交互或新增通用组件时，都必须优先遵循本文档，避免脱离 shadcn-ui 组件体系。
+本文档是 WealthQuant 前端 UI 的长期开发约束。任何新增页面、重构页面、修复交互或新增通用组件时，都必须优先遵循本文档，避免脱离 shadcn/ui 组件体系。
 
 适用范围：V0 基础页面和 V1 工作流页面通用。
 
-## 核心原则
+## 必须遵守的核心原则
 
-- 前端 UI 默认使用 shadcn-ui 组件体系，项目落点为 `apps/web/src/components/ui`。
-- 页面层优先组合已有 shadcn-ui 组件；只有在 shadcn-ui 或现有 `components/ui` 无法表达业务语义时，才允许补充轻量布局 markup。
+- 前端 UI 默认使用 shadcn/ui 官方原始组件，项目落点为 `apps/web/src/components/ui`；官方组件是基础控件的默认实现，不以自研同类组件作为起点。
+- 页面层必须优先组合已有 shadcn/ui 组件；只有在 shadcn/ui 或现有 `components/ui` 无法表达业务语义时，才允许补充轻量布局 markup。
 - 通用 UI 能力不在业务页面中临时手写；应先检查 `apps/web/src/components/ui`，必要时通过 `npx shadcn@latest add <component>` 引入官方组件源码。
-- 业务页面可以保留 `section`、`form`、`div`、`p`、`dl` 等语义和布局结构，但控件、反馈、弹层、表格、状态、卡片和表单组合应尽量来自 shadcn-ui。
+- 允许根据实际使用场景优化已引入的源码，但必须保留官方组件的基础结构、交互语义、可访问性约束和通用 API；优先使用官方 variants、组合模式与项目语义 token，不做无业务依据的重写。
+- 通用的基础能力优化必须沉淀在 `components/ui`；跨页面布局放在 `components/layout`，业务特定组合放在对应 `features`，不得将具体业务状态或流程逻辑耦合进基础组件。
+- 偏离官方组件实现前，必须确认现有组件和官方 registry 均无法满足需求，并在代码注释或变更说明中记录业务原因、影响范围和验证结果。
+- 业务页面可以保留 `section`、`form`、`div`、`p`、`dl` 等语义和布局结构，但控件、反馈、弹层、表格、状态、卡片和表单组合必须优先来自 shadcn/ui。
 
 ## 组件选择
 
@@ -46,14 +49,15 @@
 
 1. 先搜索 `apps/web/src/components/ui` 是否已有组件。
 2. 已有组件可满足时，页面层只做组合，不新增手写基础控件。
-3. 缺少通用组件时，优先运行：
+3. 缺少通用组件时，必须运行官方 CLI 引入源码：
 
    ```bash
    npx shadcn@latest add <component>
    ```
 
-4. 引入后检查生成文件是否符合项目别名、主题 token、中文文案和现有组合方式。
-5. 业务特定组合可以沉淀为 `features/*/*-workspace-frame.tsx` 或局部组件，但底层仍应组合 `components/ui`。
+4. 引入后检查生成文件是否符合项目别名、主题 token、中文文案、可访问性和现有组合方式。
+5. 优化官方组件时先使用 `npx shadcn@latest add <component> --dry-run` 和 `--diff <file>` 对比上游；保留现有有效适配，未经明确确认不得使用 `--overwrite` 覆盖本地修改。
+6. 业务特定组合可以沉淀为 `features/*/*-workspace-frame.tsx` 或局部组件，但底层仍应组合 `components/ui`。
 
 ## 提交前检查
 
