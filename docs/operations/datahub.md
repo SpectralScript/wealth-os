@@ -1,8 +1,11 @@
-# DataHub 运行
+# DataHub 运行手册
 
-更新时间：2026-06-03
+类型：运行手册
+状态：维护中
+最后核验：2026-07-14
+适用范围：DataHub 配置、A 股启动、任务执行、数据项落库与排障
 
-本手册用于把 V1 DataHub 从空库或新环境推进到可运行、可验收、可排障的状态。V0 的基础 CSV/行情导入能力仍然保留；本文聚焦 V1 的真实数据入口、数据项工作台、数据源工作台、运行记录、原始抓取和通用数据项落库。
+本手册用于把 DataHub 从空库或新环境推进到可运行、可验收、可排障的状态。基础 CSV/行情导入能力仍然保留；本文聚焦真实数据入口、数据项工作台、数据源工作台、运行记录、原始抓取和通用数据项落库。
 
 ## 范围
 
@@ -19,10 +22,9 @@
 
 - 独立 scheduler / worker。
 - 大规模生产批量调度策略。
-- 真实券商账户或订单同步。
 - 数据源付费额度、限流和合规策略的自动治理。
 
-## 环境变量
+## 前置条件与环境变量
 
 ```bash
 TUSHARE_TOKEN=<your-token>
@@ -35,6 +37,7 @@ DATABASE_URL=<database-url>
 - `TUSHARE_TOKEN` 不得提交到 Git，不得写入前端环境变量。
 - `TUSHARE_TOKEN` 未配置时，A 股启动引导只会完成 provider record 注册/检查，并将后续真实同步步骤标记为 `blocked`。
 - AKShare 是 supplemental provider，生产镜像默认不强制安装；如需真实 AKShare fallback，需要在运行环境单独安装并验证。
+- 数据库必须已迁移到当前 Alembic head；Compose 环境优先使用 `./scripts/wealth-quant <environment> migrate`。
 
 ## 数据库准备
 
@@ -199,23 +202,14 @@ Authorization: Bearer <access_token>
 
 可通过重复 `key=field=value` 参数按通用 key 过滤。
 
-## 最小验收命令
+## 验收标准
 
-```bash
-uv run --project apps/api pytest \
-  apps/api/tests/test_datahub_api.py \
-  apps/api/tests/test_datahub_ashare_master_job.py \
-  apps/api/tests/test_datahub_daily_bar_job.py \
-  apps/api/tests/test_stock_research_catalog.py \
-  apps/api/tests/test_stock_research_raw_job.py \
-  apps/api/tests/test_stock_research_adapter_job.py \
-  -q
-uv run --project apps/api ruff check apps/api/app/datahub apps/api/app/api/v1/data.py
-cd apps/api && uv run mypy app
-npm run test --workspace web -- src/features/data/data-center.test.tsx src/features/data/data-item-model.test.ts
-npm run build --workspace web
-git diff --check
-```
+- provider、job、质量、原始抓取、adapter 和 lineage 的受影响测试通过。
+- 写入结果能通过 job、snapshot/record 和 lineage 追溯。
+- token 缺失、数据源失败和质量异常不会静默变成成功。
+- 数据项、数据源和运行记录的前端流程通过测试与必要的 Chrome 验证。
+
+具体测试集合统一维护在[测试指南](../development/testing.md)，发布前检查见[发布验收](release-validation.md)。
 
 ## 排障
 

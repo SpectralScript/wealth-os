@@ -1,6 +1,9 @@
 # API 参考
 
-更新时间：2026-06-03
+类型：契约参考
+状态：维护中
+最后核验：2026-07-14
+权威范围：HTTP 路由、认证、主要请求响应语义和跨领域约束
 
 API 使用 FastAPI 和 Pydantic 声明契约。公开业务路由统一使用 `/api/v1` 前缀，健康检查保留根路径和无版本路径供基础设施使用。
 
@@ -63,11 +66,14 @@ GET /api/v1/news/articles
 GET /api/v1/news/articles/{article_id}
 
 GET /api/v1/strategies
+POST /api/v1/strategies/python
 GET /api/v1/strategies/{strategy_id}/versions
 GET /api/v1/signals
 GET /api/v1/strategy-runs
 
 POST /api/v1/backtests
+POST /api/v1/backtests/python
+POST /api/v1/backtests/python/parameter-scan
 GET  /api/v1/backtests
 GET  /api/v1/backtests/{backtest_id}
 GET  /api/v1/backtests/{backtest_id}/equity
@@ -212,9 +218,23 @@ DataHub 运行步骤见 [DataHub 运行](../operations/datahub.md)。
 
 策略端点提供策略、版本、信号和运行记录查询。`GET /api/v1/signals` 支持 `market`、`symbol`、`status`、`direction`、`strategy_code`、`limit` 和 `offset`。
 
+实验性 Python 策略接口：
+
+- `POST /api/v1/strategies/python` 保存策略 code、name、version、source_code、parameters 和依赖 `data_items`。
+- 策略版本响应增加 `language`、`source_code`、`runtime` 和 `data_items`。
+
+这些字段和端点只用于研究，不构成生产可信插件接口。实验能力的当前成熟度见[当前状态](../project/status.md)。
+
 ## 回测
 
 回测端点使用策略版本、日 K、市场规则、费用模型和滑点模型生成研究回测。回测报告包含 `total_return`、`annualized_return`、`max_drawdown`、`trade_count`、`win_rate` 和 `final_equity`。
+
+实验性 Python 回测接口：
+
+- `POST /api/v1/backtests/python`：输入源码、市场、symbol、日期、初始资金、依赖数据项和参数，返回即时回测的 metrics、equity、trades、records 与数据依赖状态。
+- `POST /api/v1/backtests/python/parameter-scan`：在相同输入上展开 `parameter_grid`，按 `sort_metric` 排序并返回候选结果。
+
+日期范围、初始资金、symbol、依赖数据和参数由 schema 校验；执行错误返回 400。接口只面向研究执行，不得直接连接订单流程。资源限制和安全隔离的当前成熟度见[当前状态](../project/status.md)。
 
 ## 组合和风控
 

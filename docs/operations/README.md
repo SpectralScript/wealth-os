@@ -1,15 +1,36 @@
-# 运行、验证与部署
+# 运维手册
 
-本分区保存可执行手册，用来回答“怎么跑、怎么验、怎么部署、怎么排障”。V0 验证和部署是基线，V1 切片在此基础上补充专项验证。
+类型：运维导航
+状态：维护中
+最后核验：2026-07-14
+
+本分区面向数据运行、staging/production 发布、备份恢复和发布验收。本地开发与代码测试已独立到[开发指南](../development/README.md)。
 
 ## 文档
 
-- [DataHub 运行](datahub.md)：V1 DataHub 空库启动、同步任务、CLI、原始抓取和排障。
-- [验证指南](verification.md)：V0 完整验证、V1 DataHub 切片、迁移、前后端测试和路由冒烟。
-- [部署指南](deployment.md)：V0 部署基线、V1 DataHub 运行要求、环境变量、Caddy、备份和监控。
+- [DataHub 运行手册](datahub.md)：数据源配置、A 股启动、任务执行、数据落库和排障。
+- [部署手册](deployment.md)：Compose 部署拓扑、镜像、staging/production 发布和故障处理。
+- [发布验收](release-validation.md)：迁移、配置、健康检查、路由冒烟和发布准入。
+- [备份与恢复](backup-recovery.md)：PostgreSQL、ClickHouse、MinIO 与恢复演练。
 
-## 维护规则
+## 运维闭环
 
-- 命令必须可复制执行。
-- 每个验证项应说明目的、命令、预期和失败处理方向。
-- 设计背景和长期路线不写在本分区。
+```text
+验证候选版本
+  -> 生成不可变镜像
+  -> 备份现有数据
+  -> 启动依赖并迁移
+  -> 发布应用
+  -> 健康检查和路由冒烟
+  -> 记录版本、备份与残余风险
+```
+
+## 通用安全规则
+
+- 默认使用 `./scripts/wealth-quant`，不手工拼接 Compose 文件。
+- staging/production 必须使用真实、权限受限的 env file。
+- production 迁移前必须有适用备份；恢复默认进入隔离数据库。
+- 真实交易开关保持关闭；部署成功不代表允许实盘。
+- 失败时保留容器、日志、卷和镜像现场，不盲目执行 `down` 或数据库回滚。
+
+环境变量和契约见[配置参考](../reference/configuration.md)，当前运维缺口见[当前状态](../project/status.md)。

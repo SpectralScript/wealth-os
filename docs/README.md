@@ -1,66 +1,84 @@
-# 文档中心
+# WealthQuant 文档中心
 
-更新时间：2026-06-03
+文档按读者任务和信息生命周期组织。稳定设计、开发方法、生产运维、技术契约、动态项目状态和历史档案彼此分离；同一主题只保留一个权威来源。
 
-本目录按文档用途分区维护。新增文档应先选择所属分区，再补充本页入口，避免重新形成平铺散放的文档堆。
+## 目录结构
 
-## 版本口径
+```text
+docs/
+  overview/      产品边界、系统架构、领域模型
+  development/   本地开发、测试、前端 UI 规范
+  operations/    DataHub、部署、发布验收、备份恢复
+  reference/     API、配置、导入格式、市场规则
+  project/       当前状态、路线图、变更记录
+  archive/       已完成且不再维护的历史设计与里程碑
+```
 
-- V0：已完成的基础框架，对应 M0-M12 和 `v0.13.0`。
-- V1：基于 V0 的进行中优化计划，当前围绕 DataHub、真实数据入口、数据项治理、研究中心和交易中心推进。
-- `/api/v1`：API 版本号，覆盖 V0 基础接口和 V1 已落地接口，不等同于产品 V1 计划。
+`docs/` 根目录只保留本导航，不放某个模块的专项文档。
 
-## 阅读路径
+## 按角色阅读
 
-新接手项目时建议按以下顺序阅读：
+### 新接手项目
 
-1. [路线图](planning/roadmap.md)
-2. [V0 基础框架](overview/v0-foundation.md)
-3. [V1 实用化蓝图](overview/v1-blueprint.md)
-4. [交接指南](planning/handoff.md)
-5. [开发记录](planning/change-log.md)
-6. [系统架构](overview/system-architecture.md)
-7. [API 参考](reference/api.md)
-8. [验证指南](operations/verification.md)
-9. [部署方向](operations/deployment.md)
+1. [产品边界](overview/product-boundaries.md)
+2. [系统架构](overview/system-architecture.md)
+3. [领域模型](overview/domain-model.md)
+4. [当前状态](project/status.md)
+5. [路线图](project/roadmap.md)
 
-## 分区
+### 开发功能
 
-### [总览与设计](overview/README.md)
+1. [本地开发](development/local-development.md)
+2. [测试指南](development/testing.md)
+3. [API 参考](reference/api.md)
+4. 前端任务再读[前端 UI 开发规范](development/frontend-ui.md)
 
-- [V0 基础框架](overview/v0-foundation.md)
-- [系统架构](overview/system-architecture.md)
-- [工程设计](overview/engineering-design.md)
-- [V1 实用化蓝图](overview/v1-blueprint.md)
+### 运行和发布
 
-### [计划与交接](planning/README.md)
+1. [部署手册](operations/deployment.md)
+2. [发布验收](operations/release-validation.md)
+3. [备份与恢复](operations/backup-recovery.md)
+4. 数据任务再读[DataHub 运行手册](operations/datahub.md)
 
-- [路线图](planning/roadmap.md)
-- [交接指南](planning/handoff.md)
-- [开发记录](planning/change-log.md)
+## 分区职责
 
-### [参考资料](reference/README.md)
+| 分区 | 回答的问题 | 不应包含 |
+| --- | --- | --- |
+| [总览与设计](overview/README.md) | 系统是什么，为什么这样设计 | 当前分支、临时结果、操作命令大全 |
+| [开发指南](development/README.md) | 如何实现、调试和测试代码 | production 发布流程、产品路线图 |
+| [运维手册](operations/README.md) | 如何运行数据、发布、验收和恢复 | UI 编码规范、未来计划 |
+| [参考资料](reference/README.md) | 路由、字段、变量和格式是什么 | 阶段状态、操作叙事 |
+| [项目状态与计划](project/README.md) | 做到哪里，下一步是什么，发生过什么 | 稳定设计和完整命令手册 |
+| [历史档案](archive/README.md) | 过去为何做出某项决策 | 当前操作依据和当前完成度 |
 
-- [API 参考](reference/api.md)
-- [市场主数据导入](reference/market-data-import.md)
-- [市场规则](reference/market-rules.md)
+## 权威来源
 
-### [运行、验证与部署](operations/README.md)
+| 主题 | 权威文档 |
+| --- | --- |
+| 产品目标、非目标和自动化等级 | [产品边界](overview/product-boundaries.md) |
+| 运行时、代码和部署结构 | [系统架构](overview/system-architecture.md) |
+| 领域对象、关系和不变量 | [领域模型](overview/domain-model.md) |
+| 本地环境与测试方法 | [开发指南](development/README.md) |
+| 前端组件与交互约束 | [前端 UI 开发规范](development/frontend-ui.md) |
+| 发布和恢复操作 | [运维手册](operations/README.md) |
+| API、配置和数据格式 | [参考资料](reference/README.md) |
+| 当前完成度与缺口 | [当前状态](project/status.md) |
+| 未来优先级 | [路线图](project/roadmap.md) |
+| 已完成的重要变化 | [变更记录](project/change-log.md) |
 
-- [DataHub 运行](operations/datahub.md)
-- [验证指南](operations/verification.md)
-- [部署方向](operations/deployment.md)
+## 文档粒度
 
-### [前端规范](frontend/README.md)
+- 一份文档只服务一种主要任务和一种生命周期。
+- 导航页只提供入口和边界，不复制正文规则。
+- 超过约 250 行时检查是否混合了概念、操作、参考或历史内容；按职责拆分，而不是按篇幅机械拆分。
+- 两份文档若需要同步修改同一事实，应指定一个权威来源，另一份改为链接。
+- 模块内 README 可以指向中央手册，但不复制操作步骤，例如 `infra/backup/README.md`。
 
-- [UI 组件规范](frontend/ui-components.md)
+## 维护检查
 
-## 维护规则
-
-- 所有文档必须能判断自己属于 `V0 基础框架`、`V1 进行中优化` 或 `V0/V1 通用`。
-- `planning/` 是当前计划、交接和执行记录的唯一落点。
-- `overview/` 只写稳定设计边界，不写每日进度。
-- `reference/` 只写接口、字段、规则和格式，避免夹带实施计划。
-- `operations/` 只写可执行命令、运行手册、测试和部署。
-- `frontend/` 只写前端 UI、组件和视觉交互规范。
-- 过时的阶段性草稿应合并到计划或记录后删除，不另开“历史计划”目录。
+- 标题下标注类型、状态、最后核验日期和必要的权威范围。
+- 移动文件时同步 `AGENTS.md`、根 README、分区导航、测试和交叉链接。
+- API、环境变量、脚本与页面从实现核对，不从路线图推断。
+- 动态事实只写入 `project/`；完成的阶段方案合并后移入 `archive/`。
+- 命令说明执行目录、前置条件、预期结果和失败处理。
+- 提交前检查相对链接、旧路径引用和 `git diff --check`。

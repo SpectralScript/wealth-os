@@ -1,8 +1,11 @@
-# UI 组件规范
+# 前端 UI 开发规范
 
-本文档是 WealthQuant 前端 UI 的长期开发约束。任何新增页面、重构页面、修复交互或新增通用组件时，都必须优先遵循本文档，避免脱离 shadcn/ui 组件体系。
+类型：开发规范
+状态：维护中
+最后核验：2026-07-14
+权威范围：前端组件选择、目录边界、表单、样式、可访问性和验证
 
-适用范围：V0 基础页面和 V1 工作流页面通用。
+本文档是 WealthQuant 前端 UI 的唯一权威规范。`AGENTS.md` 直接引用本文件，不再维护额外的兼容入口或重复摘要。
 
 ## 必须遵守的核心原则
 
@@ -13,6 +16,13 @@
 - 通用的基础能力优化必须沉淀在 `components/ui`；跨页面布局放在 `components/layout`，业务特定组合放在对应 `features`，不得将具体业务状态或流程逻辑耦合进基础组件。
 - 偏离官方组件实现前，必须确认现有组件和官方 registry 均无法满足需求，并在代码注释或变更说明中记录业务原因、影响范围和验证结果。
 - 业务页面可以保留 `section`、`form`、`div`、`p`、`dl` 等语义和布局结构，但控件、反馈、弹层、表格、状态、卡片和表单组合必须优先来自 shadcn/ui。
+
+## 投资工作流体验
+
+- 页面优先回答“现在先看什么、下一步做什么、从哪里恢复”，避免只堆叠数据卡片。
+- 总览页中的待办、风险、数据、研究、交易和复盘模块必须提供明确跳转入口。
+- 可恢复的空态使用 `EmptyState` 的 action 或 `EmptyActionGroup`，并给出数据检查、信号复查、交易前风控或复盘等真实动作。
+- 空队列只表示当前没有队列项，不表示用户没有日常巡检任务。
 
 ## 组件选择
 
@@ -59,29 +69,13 @@
 5. 优化官方组件时先使用 `npx shadcn@latest add <component> --dry-run` 和 `--diff <file>` 对比上游；保留现有有效适配，未经明确确认不得使用 `--overwrite` 覆盖本地修改。
 6. 业务特定组合可以沉淀为 `features/*/*-workspace-frame.tsx` 或局部组件，但底层仍应组合 `components/ui`。
 
-## 提交前检查
+## UI 专项检查
 
-涉及前端 UI 的变更，至少运行：
-
-```bash
-npm run lint --workspace web
-npm run typecheck --workspace web
-npm run test --workspace web
-```
-
-如果变更影响路由、布局、服务端组件或构建输出，还应运行：
-
-```bash
-npm run build --workspace web
-```
-
-如果变更需要图形化测试、浏览器交互检查、截图核验或视觉回归排查，统一使用 Use Computer 或 Chrome 插件，并通过 Chrome 完成测试；不要随机采用其他浏览器自动化或图形化测试方式。
-
-建议额外扫描常见脱离 shadcn-ui 的遗留模式：
+通用 lint、typecheck、Vitest、build 和 Chrome 验证统一按[测试指南](testing.md)执行。本规范只补充 UI 结构扫描：
 
 ```bash
 rg -n "<FieldLabel(?![^>]*htmlFor)|<Label|from \"@/components/ui/label\"|<button|<input|<select|<textarea|<table|<thead|<tbody|<label" apps/web/src --pcre2 --glob '!**/*.test.tsx' --glob '!**/components/ui/**'
 rg -n "space-y-|space-x-|animate-pulse|<hr" apps/web/src --glob '!**/*.test.tsx'
 ```
 
-这些扫描不代表所有 UI 问题，但能及时发现最常见的偏离。
+扫描结果需要人工判断；它们用于发现最常见的偏离，不替代组件测试、可访问性检查或真实浏览器验证。

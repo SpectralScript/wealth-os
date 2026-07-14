@@ -137,7 +137,7 @@ assert_file_contains .dockerignore "apps/api/.venv"
 assert_files_absent_regex 'compose\.dev\.yml|compose\.prod\.yml' \
   "${ROOT_DIR}/README.md" \
   "${ROOT_DIR}/docs/operations" \
-  "${ROOT_DIR}/docs/planning/handoff.md" \
+  "${ROOT_DIR}/docs/project" \
   "${ROOT_DIR}/.github/workflows"
 
 echo "Compose 配置测试通过"

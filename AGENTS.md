@@ -16,15 +16,9 @@
 
 ## 前端组件规范
 
-- 前端新增或重构 UI 时，必须优先遵循 `docs/frontend_ui_guidelines.md`，默认使用 shadcn/ui 官方原始组件和 `apps/web/src/components/ui` 中已安装的组件。
-- 缺少通用 UI 能力时，必须先通过 `npx shadcn@latest add <component>` 引入官方组件源码；不得手工复制非官方实现，也不得在业务页面重新实现 shadcn/ui 已提供的基础能力。
-- 允许根据真实业务场景优化已引入的组件，但必须保留官方组件的基础结构、交互语义、可访问性约束和通用 API；优先使用官方 variants、组合方式和项目语义 token，避免无业务依据的重写。
-- 可复用的基础组件优化应沉淀在 `apps/web/src/components/ui`，业务组合应放在 `components/layout` 或对应 `features`；不得把具体业务状态和流程逻辑耦合进基础组件。
-- 页面层应优先组合 `Button`、`Card`、`Input`、`Field`、`FieldLabel`、`Alert`、`Badge`、`Select`、`Table`、`Textarea`、`Separator` 等基础组件；避免为常见按钮、表单、提示、状态标签和表格重复手写样式。
-- 业务页面不要直接书写原生 `<button>`、`<input>`、`<select>`、`<textarea>`、`<table>`、`<label>`；这些只应存在于 `apps/web/src/components/ui` 的基础组件内部。
-- Tailwind 样式优先使用语义 token，例如 `bg-background`、`text-muted-foreground`、`border-border`、`bg-primary`；避免直接使用临时色值破坏主题一致性。
+- 前端新增、重构或评审 UI 前，必须完整阅读并遵循 `docs/development/frontend-ui.md`；该文件是组件选择、目录边界、表单、样式、可访问性和投资工作流交互的唯一权威规范。
+- 规范要求默认复用 shadcn/ui 与 `apps/web/src/components/ui`，缺少通用能力时通过官方 CLI 引入；具体组件清单和检查命令不在本文件重复维护。
 
 ## 前端图形化测试
 
-- 需要进行前端图形化测试、浏览器交互检查、截图核验或视觉回归排查时，统一使用 Use Computer 或 Chrome 插件，并通过 Chrome 完成测试。
-- 不要随机采用其他浏览器自动化或图形化测试方式；如 Use Computer 和 Chrome 插件不可用，应先说明限制并征得用户确认后再选择替代方案。
+- 图形化测试执行方式以 `docs/development/testing.md` 的“前端图形化测试”为准：统一使用 Use Computer 或 Chrome 插件并通过 Chrome 完成；工具不可用时先说明限制并征得确认。

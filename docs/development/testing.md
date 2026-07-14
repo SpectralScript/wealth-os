@@ -1,0 +1,149 @@
+# 测试指南
+
+类型：开发指南
+状态：维护中
+最后核验：2026-07-14
+权威范围：测试分层、开发期验证、领域定向测试和前端图形化测试
+
+本文件回答“代码改动应该怎样验证”。数据库发布迁移、生产配置和部署后冒烟见[发布验收](../operations/release-validation.md)。
+
+## 测试分层
+
+| 层级 | 目的 | 触发时机 |
+| --- | --- | --- |
+| 单元测试 | 验证纯函数、规则、状态机和组件行为 | 开发过程中持续运行 |
+| 领域/API 测试 | 验证数据库、权限、事务和 HTTP 契约 | 修改对应领域时 |
+| 静态检查 | 发现格式、类型和依赖边界问题 | 提交前 |
+| 构建验证 | 验证生产编译、路由和依赖完整性 | 影响 Web、依赖或发布时 |
+| 图形化验证 | 验证真实浏览器交互、布局和视觉状态 | 影响用户流程或视觉时 |
+| 完整验证 | 防止跨领域回归 | 合并或发布前 |
+
+交易、安全、认证和迁移相关变化不能只依赖组件测试或人工点击。
+
+## 完整验证
+
+首选从仓库根目录运行隔离 test Compose：
+
+```bash
+./scripts/wealth-quant test verify
+```
+
+它执行 API Ruff、mypy、pytest，Web ESLint、TypeScript、Vitest、Next.js build，以及统一 CLI 和四环境 Compose 配置测试。test 环境成功或失败后都会清理容器和数据卷。
+
+需要直接使用宿主机依赖时，等价的核心检查为：
+
+```bash
+uv run --project apps/api ruff check .
+uv run --project apps/api mypy app
+uv run --project apps/api pytest -q
+npm run lint --workspace web
+npm run typecheck --workspace web
+npm run test --workspace web
+npm run build --workspace web
+git diff --check
+```
+
+历史验证结果不能替代当前工作树验证。完成重要切片后将日期、命令类别、结果和残余风险写入[变更记录](../project/change-log.md)。
+
+## 后端定向测试
+
+按改动领域选择最小集合，再根据依赖关系扩大范围：
+
+```bash
+uv run --project apps/api pytest apps/api/tests/test_auth.py -q
+uv run --project apps/api pytest apps/api/tests/test_market_master_data.py apps/api/tests/test_market_data_import.py -q
+uv run --project apps/api pytest apps/api/tests/test_datahub_models.py apps/api/tests/test_datahub_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py -q
+uv run --project apps/api pytest apps/api/tests/test_watchlist_api.py apps/api/tests/test_news_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_strategy_api.py apps/api/tests/test_backtest_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_portfolio_api.py apps/api/tests/test_risk_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_order_api.py apps/api/tests/test_trading_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_review_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_settings_api.py apps/api/tests/test_system_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_broker_api.py -q
+```
+
+### DataHub
+
+DataHub 变化至少覆盖 catalog、provider、job、质量、原始抓取、adapter 和 lineage 中受影响的链路：
+
+```bash
+uv run --project apps/api pytest \
+  apps/api/tests/test_datahub_api.py \
+  apps/api/tests/test_datahub_ashare_master_job.py \
+  apps/api/tests/test_datahub_daily_bar_job.py \
+  apps/api/tests/test_stock_research_catalog.py \
+  apps/api/tests/test_stock_research_raw_job.py \
+  apps/api/tests/test_stock_research_adapter_job.py \
+  -q
+```
+
+验收重点是写入结果能通过 job、snapshot/record 和 lineage 追溯，质量失败不会静默变成成功。运行和排障见[DataHub 手册](../operations/datahub.md)。
+
+### 风控与订单
+
+```bash
+uv run --project apps/api pytest \
+  apps/api/tests/test_risk_engine.py \
+  apps/api/tests/test_order_state_machine.py \
+  apps/api/tests/test_order_service.py \
+  apps/api/tests/test_broker_safety.py \
+  apps/api/tests/test_broker_adapter.py \
+  -q
+```
+
+必须覆盖：`BLOCK` 不可批准、`WARN` 需要原因、幂等提交、输入枚举、安全总开关、作用域紧急停止和角色权限。
+
+### Python 策略与回测
+
+源码执行、即时回测或参数扫描变化必须覆盖：
+
+- 策略源码、版本、参数和依赖数据项持久化。
+- 数据缺失、语法错误、运行错误和非法参数网格。
+- 参数组合排序与返回结果一致性。
+- 权限、执行超时、资源限制和隔离边界。
+- 研究执行结果不会绕过风控直接进入订单流程。
+
+## 前端定向测试
+
+全量 Vitest：
+
+```bash
+npm run test --workspace web
+```
+
+常用定向集合：
+
+```bash
+npm run test --workspace web -- src/features/data/data-center.test.tsx
+npm run test --workspace web -- src/features/research/research-center.test.tsx
+npm run test --workspace web -- src/features/trading/trading-center.test.tsx
+npm run test --workspace web -- src/features/settings/settings-center.test.tsx
+npm run test --workspace web -- src/features/review/review-center.test.tsx
+npm run test --workspace web -- "src/app/(main)/workflow-centers.test.tsx"
+npm run test --workspace web -- src/components/layout/main-shell.test.tsx
+```
+
+改动 API schema 时同时核对 `src/types`、API client、错误映射和组件测试；改动路由、服务端组件或依赖时追加 `npm run build --workspace web`。
+
+## 前端图形化测试
+
+需要真实浏览器交互、截图核验或视觉回归时，统一使用 Use Computer 或 Chrome 插件，并通过 Chrome 完成：
+
+1. 启动真实 development 环境。
+2. 覆盖主要成功路径、空态、加载态、错误态和恢复动作。
+3. 检查键盘操作、焦点、表单标签、禁用态和响应式布局。
+4. 记录访问路径、操作步骤、预期与实际结果；必要时保留截图。
+
+如 Use Computer 和 Chrome 插件不可用，先说明限制并征得用户确认，再选择替代方式。
+
+## 文档与结构验证
+
+文档调整至少执行：
+
+```bash
+git diff --check
+rg -n "<旧文件名或旧路径>" README.md AGENTS.md docs scripts
+```
+
+还应检查 Markdown 相对链接、入口可达性和唯一权威来源。新增测试说明必须写明目的、命令、预期结果和失败处理。
