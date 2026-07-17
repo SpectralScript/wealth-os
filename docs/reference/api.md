@@ -2,7 +2,7 @@
 
 类型：契约参考
 状态：维护中
-最后核验：2026-07-14
+最后核验：2026-07-15
 权威范围：HTTP 路由、认证、主要请求响应语义和跨领域约束
 
 API 使用 FastAPI 和 Pydantic 声明契约。公开业务路由统一使用 `/api/v1` 前缀，健康检查保留根路径和无版本路径供基础设施使用。
@@ -80,7 +80,8 @@ GET  /api/v1/backtests/{backtest_id}/equity
 GET  /api/v1/backtests/{backtest_id}/trades
 GET  /api/v1/backtests/{backtest_id}/report
 
-GET /api/v1/portfolios
+GET  /api/v1/portfolios
+POST /api/v1/portfolios
 GET /api/v1/portfolios/{portfolio_id}/summary
 GET /api/v1/portfolios/{portfolio_id}/positions
 
@@ -238,11 +239,13 @@ DataHub 运行步骤见 [DataHub 运行](../operations/datahub.md)。
 
 ## 组合和风控
 
-组合端点提供组合列表、组合摘要和持仓查询。风控端点提供风险检查创建和查询，交易相关检查会写入审计证据。
+组合端点提供组合初始化、组合列表、组合摘要和持仓查询。`POST /api/v1/portfolios` 会原子创建一个投资组合和一个 `simulated` 现金账户；请求包含 `name`、`account_name`、`base_currency` 和 `initial_cash`。该接口只初始化模拟投资账本，不创建券商连接，也不开放实盘交易。风控端点提供风险检查创建和查询，交易相关检查会写入审计证据。
 
 ## 订单和交易中心
 
 订单端点覆盖订单草稿、风控检查、批准、拒绝、订单查询和成交查询。订单批准可创建 `simulated` 或 `paper` 券商订单；模拟成交仅适用于 `simulated` 已提交订单。
+
+`TradeRead` 除成交事实外返回 `order_plan_id`、`source_type` 和 `source_id`，用于从成交追溯订单计划及研究信号。来源字段通过订单计划派生，不允许客户端在成交阶段重新声明。
 
 交易中心端点：
 

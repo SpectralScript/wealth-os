@@ -5,10 +5,9 @@ import { useEffect, useState } from "react";
 
 import { DataRecoveryActionGroup } from "@/components/layout/data-recovery-actions";
 import { WorkspaceInfoTile, WorkspaceStatusTile } from "@/components/layout/workspace-panel";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -109,6 +108,10 @@ function qualityIssueTypeText(issueType: string) {
   return labels[issueType] ?? issueType;
 }
 
+function errorSummary(message: string) {
+  return message.trim().replace(/[。.!！?？]+$/, "");
+}
+
 export function InstrumentDetail({ accessToken, marketCode, symbol }: InstrumentDetailProps) {
   const [instrument, setInstrument] = useState<InstrumentRead | null>(null);
   const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
@@ -159,27 +162,40 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
 
   return (
     <section className="flex flex-col gap-6">
-      <Card className="bg-card/90 shadow-panel">
-        <CardContent className="p-6">
-          <Button asChild size="sm" variant="link">
+      <Card className="overflow-hidden bg-card/95 shadow-panel">
+        <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-border/80 bg-muted/10 p-5 sm:p-6">
+          <div className="min-w-0">
+            <CardTitle className="text-xl">标的详情</CardTitle>
+            <CardDescription className="mt-2 break-words leading-6">
+              {marketCode} / {symbol} · 核对证券档案、行情质量、研究信号与关联事件。
+            </CardDescription>
+          </div>
+          <Button asChild className="shrink-0" size="sm" variant="outline">
             <Link href="/research/instrument-pool">返回标的池</Link>
           </Button>
+        </CardHeader>
+        <CardContent className="p-5 sm:p-6">
 
           {state.status === "loading" ? (
-            <div className="mt-6">
-              <LoadingState>正在加载标的详情...</LoadingState>
-            </div>
+            <LoadingState>正在加载标的详情...</LoadingState>
           ) : null}
 
           {state.status === "error" ? (
-            <Alert className="mt-6" variant="destructive">
-              <AlertDescription>{state.error}</AlertDescription>
-            </Alert>
+            <EmptyState
+              actionItems={[
+                { href: "/research/instrument-pool", label: "检查标的目录" },
+                { href: "/data/runs", label: "查看数据同步", variant: "outline" },
+              ]}
+              actionsLabel="标的详情恢复路径"
+              title="无法加载标的详情"
+            >
+              {errorSummary(state.error)}。请核对市场代码和证券代码；若标的应当存在，再检查主数据同步记录。
+            </EmptyState>
           ) : null}
 
           {state.status === "ready" && instrument ? (
             <>
-              <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <StatusPill tone="ok">{instrument.market.code}</StatusPill>
                   <h1 className="mt-4 text-3xl font-semibold text-foreground">

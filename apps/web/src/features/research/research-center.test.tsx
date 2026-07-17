@@ -14,6 +14,10 @@ const apiMocks = vi.hoisted(() => ({
   fetchStrategies: vi.fn(),
   fetchStrategyRuns: vi.fn(),
   fetchWatchlists: vi.fn(),
+  createPythonBacktest: vi.fn(),
+  createPythonParameterScan: vi.fn(),
+  createPythonStrategy: vi.fn(),
+  runDataJob: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client", () => apiMocks);
@@ -204,6 +208,186 @@ const backtest = {
   },
 };
 
+const pythonBacktest = {
+  id: "python-backtest-1",
+  name: "Python 动量验证",
+  status: "completed",
+  engine: "python_research_v1",
+  market: "CN",
+  symbols: ["600000.SS"],
+  start_date: "2026-01-01",
+  end_date: "2026-05-15",
+  initial_cash: "100000",
+  final_cash: "1200",
+  final_equity: "110000",
+  parameters: { lookback: 2, target_weight: 1 },
+  data_items: ["cn_a_daily_bars", "llm_announcement_factors"],
+  data_dependencies: [
+    {
+      data_item_code: "cn_a_daily_bars",
+      status: "ready",
+      record_count: 120,
+      latest_observed_at: "2026-05-15",
+      coverage: { by_symbol: { "600000.SS": 120 }, missing_symbols: [] },
+      message: "A 股日 K 数据覆盖当前回测标的。",
+    },
+    {
+      data_item_code: "llm_announcement_factors",
+      status: "missing",
+      record_count: 0,
+      latest_observed_at: null,
+      coverage: { by_symbol: { "600000.SS": 0 }, missing_symbols: ["600000.SS"] },
+      message: "请先同步或导入 llm_announcement_factors，再运行依赖该数据项的 Python 策略。",
+    },
+  ],
+  metrics: {
+    alpha: 0.18,
+    annualized_return: 0.36,
+    annualized_volatility: 0.08,
+    benchmark_annualized_return: 0.08,
+    benchmark_observation_count: 4,
+    benchmark_return: "0.0050",
+    benchmark_symbol: "000300.SH",
+    beta: 0.72,
+    average_daily_turnover: 0.41,
+    calmar_ratio: 7.2,
+    daily_cvar_95: 0.018,
+    daily_var_95: 0.012,
+    excess_return: "0.0950",
+    final_equity: "110000",
+    information_ratio: 1.88,
+    max_drawdown: "0.05",
+    max_market_exposure: 0.98,
+    profit_factor: 2.5,
+    return_drawdown_ratio: 2,
+    sharpe_ratio: 1.42,
+    trade_count: 1,
+    total_commission: "1.0050",
+    total_return: "0.10",
+    win_rate: 0.67,
+  },
+  summary: "Python 回测完成，交易 1 笔，最终权益 110000。",
+  equity: [],
+  trades: [
+    {
+      trade_date: "2026-05-12",
+      market: "CN",
+      symbol: "600000.SS",
+      side: "buy",
+      price: "10.20",
+      quantity: 100,
+      gross_amount: "1020.00",
+      commission: "1.0050",
+      slippage_bps: "50",
+      reason: "python_order_target_percent",
+    },
+  ],
+  records: [
+    {
+      trade_date: "2026-05-12",
+      values: { history_count: 2, llm_score: 0.91 },
+    },
+  ],
+};
+
+const pythonParameterScan = {
+  id: "python-parameter-scan-1",
+  name: "Python 参数扫描",
+  status: "completed",
+  sort_metric: "total_return",
+  candidate_count: 2,
+  best_parameters: { lookback: 2, target_weight: 1 },
+  data_items: ["cn_a_daily_bars", "llm_announcement_factors"],
+  summary: "参数扫描完成，共验证 2 组参数。",
+  results: [
+    {
+      rank: 1,
+      parameters: { lookback: 2, target_weight: 1 },
+      metrics: {
+        alpha: 0.18,
+        annualized_return: 0.36,
+        annualized_volatility: 0.08,
+        benchmark_annualized_return: 0.08,
+        benchmark_observation_count: 4,
+        benchmark_return: "0.0050",
+    benchmark_symbol: "000300.SH",
+    beta: 0.72,
+        average_daily_turnover: 0.41,
+        calmar_ratio: 7.2,
+        daily_cvar_95: 0.018,
+        daily_var_95: 0.012,
+        excess_return: "0.0950",
+        final_equity: "110000",
+        information_ratio: 1.88,
+        max_drawdown: "0.05",
+        max_market_exposure: 0.98,
+        profit_factor: 2.5,
+        return_drawdown_ratio: 2,
+        sharpe_ratio: 1.42,
+        trade_count: 1,
+        total_commission: "1.0050",
+        total_return: "0.10",
+        win_rate: 0.67,
+      },
+      summary: "Python 回测完成，交易 1 笔，最终权益 110000。",
+      run: pythonBacktest,
+    },
+    {
+      rank: 2,
+      parameters: { lookback: 2, target_weight: 0.3 },
+      metrics: {
+        alpha: 0.06,
+        annualized_return: 0.12,
+        annualized_volatility: 0.04,
+        benchmark_annualized_return: 0.08,
+        benchmark_observation_count: 4,
+        benchmark_return: "0.0050",
+        benchmark_symbol: "000300.SH",
+        beta: 0.4,
+        excess_return: "0.0250",
+        final_equity: "103000",
+        information_ratio: 0.8,
+        max_drawdown: "0.02",
+        profit_factor: 1.5,
+        sharpe_ratio: 0.9,
+        trade_count: 1,
+        total_commission: "0.3050",
+        total_return: "0.03",
+        win_rate: 0.5,
+      },
+      summary: "Python 回测完成，交易 1 笔，最终权益 103000。",
+      run: {
+        ...pythonBacktest,
+        id: "python-backtest-2",
+        final_equity: "103000",
+        parameters: { lookback: 2, target_weight: 0.3 },
+      },
+    },
+  ],
+};
+
+const savedPythonStrategy = {
+  id: "strategy-python-1",
+  code: "llm_factor_momentum",
+  name: "LLM 因子动量",
+  description: "融合公告情绪与价格动量的 Python 策略。",
+  is_active: true,
+  created_at: "2026-06-11T09:00:00Z",
+  current_version: {
+    id: "version-python-1",
+    strategy_id: "strategy-python-1",
+    version: "v1",
+    parameters: { lookback: 2 },
+    description: "LLM 因子动量 Python 源码版本。",
+    language: "python",
+    source_code: "from wealthquant import history",
+    runtime: "python_research_v1",
+    data_items: ["cn_a_daily_bars", "llm_announcement_factors"],
+    is_active: true,
+    created_at: "2026-06-11T09:00:00Z",
+  },
+};
+
 describe("研究", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -259,6 +443,29 @@ describe("研究", () => {
     apiMocks.fetchSignals.mockResolvedValue([signal]);
     apiMocks.fetchStrategyRuns.mockResolvedValue([strategyRun]);
     apiMocks.fetchBacktests.mockResolvedValue([backtest]);
+    apiMocks.createPythonBacktest.mockResolvedValue(pythonBacktest);
+    apiMocks.createPythonParameterScan.mockResolvedValue(pythonParameterScan);
+    apiMocks.createPythonStrategy.mockResolvedValue(savedPythonStrategy);
+    apiMocks.runDataJob.mockResolvedValue({
+      id: "data-job-1",
+      job_code: "manual_cn_a_daily_bars_sync",
+      provider_code: "tushare",
+      dataset: "cn_a_daily_bars",
+      market: "CN_A",
+      symbols: ["600000.SH"],
+      job_type: "manual_sync",
+      status: "completed",
+      started_at: "2026-05-15T09:30:00Z",
+      finished_at: "2026-05-15T09:30:01Z",
+      records_fetched: 2,
+      records_inserted: 1,
+      records_updated: 1,
+      records_failed: 0,
+      error_message: null,
+      params: { start: "2026-01-01", end: "2026-05-15" },
+      lineage: {},
+      created_at: "2026-05-15T09:30:00Z",
+    });
   });
 
   it("默认展示研究概览，并一次性加载研究快照", async () => {
@@ -903,7 +1110,10 @@ describe("研究", () => {
     expectUnifiedWorkspaceFrame();
     expect(screen.getAllByText("simple_momentum").length).toBeGreaterThan(0);
     expect(screen.getByText("版本 v1")).toBeTruthy();
-    expect(screen.getByText("版本").closest("div")?.className).toContain("bg-muted/20");
+    const strategyVersionEvidence = screen
+      .getAllByText("版本")
+      .find((element) => element.tagName === "DT");
+    expect(strategyVersionEvidence?.closest("div")?.className).toContain("bg-muted/20");
     expect(screen.getByText("阈值").closest("dl")?.className).toContain("gap-2");
     expect(screen.getByText(/每日信号生成/)).toBeTruthy();
     expect(screen.queryByText(/daily_signal/)).toBeNull();
@@ -921,6 +1131,421 @@ describe("研究", () => {
         strategyCode: "simple_momentum",
         limit: 5,
       });
+    });
+  });
+
+  it("策略验证页面提供 Python 量化研发工作台并可使用数据项发起即时回测", async () => {
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Python 量化研发工作台" })).toBeTruthy();
+    });
+
+    expect(screen.getByLabelText("Python 策略代码")).toBeTruthy();
+    expect(screen.getByText("数据项导入")).toBeTruthy();
+    expect(screen.getAllByText(/from wealthquant import history/).length).toBeGreaterThan(0);
+    expect(screen.getByText("llm_announcement_factors")).toBeTruthy();
+    expect(screen.getAllByText(/sentiment_score/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/import pandas as pd/)).toBeTruthy();
+    expect(screen.getByText(/import numpy as np/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "检查 LLM 因子数据项" }).getAttribute("href"),
+    ).toBe("/data/items?dataset=llm_announcement_factors");
+    expect(screen.getByDisplayValue("CN")).toBeTruthy();
+    expect((screen.getByLabelText("标的") as HTMLInputElement).value).toBe("600000.SS");
+
+    fireEvent.click(screen.getByRole("button", { name: "运行 Python 回测" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createPythonBacktest).toHaveBeenCalledWith(
+        "access-token",
+        expect.objectContaining({
+          data_items: ["cn_a_daily_bars", "llm_announcement_factors"],
+          initial_cash: "100000",
+          market: "CN",
+          symbols: ["600000.SS"],
+        }),
+      );
+    });
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain(
+      "order_target_value",
+    );
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain(
+      "attribute_history",
+    );
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain(
+      "get_current_data",
+    );
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain("llm_factor");
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain("llm_sentiment");
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain("llm_risk");
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain("run_weekly");
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain("run_monthly");
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain(
+      "after_trading_end",
+    );
+    expect(apiMocks.createPythonBacktest.mock.calls[0][1].code).toContain(
+      "context.portfolio.total_value",
+    );
+    expect(screen.getByText("Python 回测完成，交易 1 笔，最终权益 110000。")).toBeTruthy();
+    expect(screen.getByText("总收益率 10.00%")).toBeTruthy();
+    expect(screen.getByText("年化收益")).toBeTruthy();
+    expect(screen.getByText("36.00%")).toBeTruthy();
+    expect(screen.getByText("Sharpe")).toBeTruthy();
+    expect(screen.getByText("1.42")).toBeTruthy();
+    expect(screen.getByText("胜率")).toBeTruthy();
+    expect(screen.getByText("67.00%")).toBeTruthy();
+    expect(screen.getByText("Calmar")).toBeTruthy();
+    expect(screen.getByText("7.2")).toBeTruthy();
+    expect(screen.getByText("收益回撤比")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(screen.getByText("日 VaR 95%")).toBeTruthy();
+    expect(screen.getByText("1.20%")).toBeTruthy();
+    expect(screen.getByText("日 CVaR 95%")).toBeTruthy();
+    expect(screen.getByText("1.80%")).toBeTruthy();
+    expect(screen.getByText("最大暴露")).toBeTruthy();
+    expect(screen.getByText("98.00%")).toBeTruthy();
+    expect(screen.getByText("日均换手")).toBeTruthy();
+    expect(screen.getByText("41.00%")).toBeTruthy();
+    expect(screen.getByText("总手续费")).toBeTruthy();
+    expect(screen.getAllByText("1.0050").length).toBeGreaterThan(0);
+    expect(screen.getByText("基准")).toBeTruthy();
+    expect(screen.getByText("000300.SH")).toBeTruthy();
+    expect(screen.getByText("基准收益")).toBeTruthy();
+    expect(screen.getByText("0.50%")).toBeTruthy();
+    expect(screen.getByText("超额收益")).toBeTruthy();
+    expect(screen.getByText("9.50%")).toBeTruthy();
+    expect(screen.getByText("信息比率")).toBeTruthy();
+    expect(screen.getByText("1.88")).toBeTruthy();
+    expect(screen.getByText("Beta")).toBeTruthy();
+    expect(screen.getByText("0.72")).toBeTruthy();
+    expect(screen.getByText("数据依赖核验")).toBeTruthy();
+    expect(screen.getAllByText("cn_a_daily_bars").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("llm_announcement_factors").length).toBeGreaterThan(0);
+    expect(screen.getByText("可用")).toBeTruthy();
+    expect(screen.getByText("缺失")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "查看 LLM 因子记录" }).getAttribute("href")).toBe(
+      "/data/items?dataset=llm_announcement_factors",
+    );
+    expect(screen.getByText("交易明细")).toBeTruthy();
+    expect(screen.getByText("买入")).toBeTruthy();
+    expect(screen.getByText("100")).toBeTruthy();
+    expect(screen.getByText("1020.00")).toBeTruthy();
+    expect(screen.getByText("滑点 bps")).toBeTruthy();
+    expect(screen.getByText("50")).toBeTruthy();
+    expect(screen.getByText("python_order_target_percent")).toBeTruthy();
+    expect(screen.getByText("策略记录")).toBeTruthy();
+    expect(screen.getByText("history_count: 2, llm_score: 0.91")).toBeTruthy();
+  });
+
+  it("研究任务运行期间展示统一状态并暂停其它提交", async () => {
+    let finishBacktest: ((value: typeof pythonBacktest) => void) | undefined;
+    apiMocks.createPythonBacktest.mockImplementationOnce(
+      () =>
+        new Promise<typeof pythonBacktest>((resolve) => {
+          finishBacktest = resolve;
+        }),
+    );
+
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Python 量化研发工作台" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "运行 Python 回测" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("处理中")).toBeTruthy();
+    });
+    expect(
+      screen.getByText(
+        "Python 回测正在运行。任务完成前已暂停其它研究提交，避免重复运行和结果覆盖。",
+      ),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "正在运行..." }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "保存策略版本" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "扫描参数" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    finishBacktest?.(pythonBacktest);
+
+    await waitFor(() => {
+      expect(screen.queryByText("处理中")).toBeNull();
+    });
+    expect(
+      (screen.getByRole("button", { name: "运行 Python 回测" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  it("Python 回测缺少行情依赖时直接提供同步数据的恢复入口", async () => {
+    apiMocks.createPythonBacktest.mockResolvedValueOnce({
+      ...pythonBacktest,
+      data_dependencies: [
+        {
+          data_item_code: "cn_a_daily_bars",
+          status: "missing",
+          record_count: 0,
+          latest_observed_at: null,
+          coverage: { by_symbol: { "600000.SS": 0 }, missing_symbols: ["600000.SS"] },
+          message: "请先同步或导入 cn_a_daily_bars，再运行依赖该数据项的 Python 策略。",
+        },
+        {
+          data_item_code: "llm_announcement_factors",
+          status: "missing",
+          record_count: 0,
+          latest_observed_at: null,
+          coverage: { by_symbol: { "600000.SS": 0 }, missing_symbols: ["600000.SS"] },
+          message: "请先同步或导入 llm_announcement_factors，再运行依赖该数据项的 Python 策略。",
+        },
+      ],
+    });
+
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Python 量化研发工作台" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "运行 Python 回测" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("数据依赖核验")).toBeTruthy();
+    });
+
+    expect(screen.getByRole("button", { name: "同步行情数据" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "查看 LLM 因子记录" }).getAttribute("href")).toBe(
+      "/data/items?dataset=llm_announcement_factors",
+    );
+    expect(screen.queryByRole("link", { name: "检查数据项" })).toBeNull();
+  });
+
+  it("Python 回测缺少行情依赖时可以在研究页直接触发行情同步任务", async () => {
+    apiMocks.createPythonBacktest.mockResolvedValueOnce({
+      ...pythonBacktest,
+      data_dependencies: [
+        {
+          data_item_code: "cn_a_daily_bars",
+          status: "missing",
+          record_count: 0,
+          latest_observed_at: null,
+          coverage: { by_symbol: { "600000.SS": 0 }, missing_symbols: ["600000.SS"] },
+          message: "请先同步或导入 cn_a_daily_bars，再运行依赖该数据项的 Python 策略。",
+        },
+      ],
+    });
+
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Python 量化研发工作台" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "运行 Python 回测" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "同步行情数据" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "同步行情数据" }));
+
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
+        job_code: "manual_cn_a_daily_bars_sync",
+        provider_code: "tushare",
+        dataset: "cn_a_daily_bars",
+        market: "CN_A",
+        symbols: ["600000.SH"],
+        job_type: "manual_sync",
+        execute_now: true,
+        params: {
+          start: "2026-01-01",
+          end: "2026-05-15",
+        },
+      });
+    });
+    expect(
+      screen.getByText(
+        "行情同步任务完成：读取 2 条，新增 1 条，更新 1 条。请重新运行 Python 回测刷新数据依赖核验。",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("行情同步完成后可以就地重新运行 Python 回测刷新依赖核验", async () => {
+    apiMocks.createPythonBacktest
+      .mockResolvedValueOnce({
+        ...pythonBacktest,
+        data_dependencies: [
+          {
+            data_item_code: "cn_a_daily_bars",
+            status: "missing",
+            record_count: 0,
+            latest_observed_at: null,
+            coverage: { by_symbol: { "600000.SS": 0 }, missing_symbols: ["600000.SS"] },
+            message: "请先同步或导入 cn_a_daily_bars，再运行依赖该数据项的 Python 策略。",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        ...pythonBacktest,
+        summary: "Python 回测完成，交易 1 笔，最终权益 100500.0000。",
+        data_dependencies: [
+          {
+            data_item_code: "cn_a_daily_bars",
+            status: "ready",
+            record_count: 85,
+            latest_observed_at: "2026-05-15",
+            coverage: { by_symbol: { "600000.SS": 85 }, missing_symbols: [] },
+            message: "A 股日 K 数据覆盖当前回测标的。",
+          },
+        ],
+      });
+
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Python 量化研发工作台" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "运行 Python 回测" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "同步行情数据" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "同步行情数据" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "重新运行回测" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "重新运行回测" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createPythonBacktest).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText("Python 回测完成，交易 1 笔，最终权益 100500.0000。")).toBeTruthy();
+    expect(screen.getByText("可用")).toBeTruthy();
+    expect(screen.queryByText(/请重新运行 Python 回测刷新数据依赖核验/)).toBeNull();
+  });
+
+  it("Python 量化研发工作台可以编辑策略参数并扫描候选组合", async () => {
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Python 量化研发工作台" })).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByLabelText("策略参数"), {
+      target: { value: '{"lookback":2,"target_weight":0.3}' },
+    });
+    fireEvent.change(screen.getByLabelText("参数扫描网格"), {
+      target: { value: '{"target_weight":[0.3,1.0]}' },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "运行 Python 回测" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createPythonBacktest).toHaveBeenCalledWith(
+        "access-token",
+        expect.objectContaining({
+          parameters: { lookback: 2, target_weight: 0.3 },
+        }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "扫描参数" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createPythonParameterScan).toHaveBeenCalledWith(
+        "access-token",
+        expect.objectContaining({
+          parameter_grid: { target_weight: [0.3, 1.0] },
+          parameters: { lookback: 2, target_weight: 0.3 },
+          sort_metric: "total_return",
+        }),
+      );
+    });
+    expect(screen.getByText("参数扫描结果")).toBeTruthy();
+    expect(screen.getByText("参数扫描完成，共验证 2 组参数。")).toBeTruthy();
+    expect(screen.getByText("最优参数")).toBeTruthy();
+    expect(screen.getAllByText(/target_weight: 1/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Rank 1")).toBeTruthy();
+    expect(screen.getByText("Rank 2")).toBeTruthy();
+  });
+
+  it("Python 量化研发工作台可以保存策略源码版本，便于后续复用和审计", async () => {
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Python 量化研发工作台" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "保存策略版本" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createPythonStrategy).toHaveBeenCalledWith(
+        "access-token",
+        expect.objectContaining({
+          code: "python_research_strategy",
+          name: "Python 研究策略",
+          version: "v1",
+          data_items: ["cn_a_daily_bars", "llm_announcement_factors"],
+          parameters: { lookback: 2, target_weight: 1 },
+        }),
+      );
+    });
+    expect(apiMocks.createPythonStrategy.mock.calls[0][1].source_code).toContain(
+      "order_target_value",
+    );
+    expect(apiMocks.createPythonStrategy.mock.calls[0][1].source_code).toContain(
+      "run_weekly",
+    );
+    expect(apiMocks.createPythonStrategy.mock.calls[0][1].source_code).toContain(
+      "run_monthly",
+    );
+    expect(screen.getByText("已保存策略版本：llm_factor_momentum@v1")).toBeTruthy();
+    expect(screen.getByText("运行器 python_research_v1")).toBeTruthy();
+  });
+
+  it("Python 量化研发工作台可以编辑依赖数据项并随回测和保存提交", async () => {
+    render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Python 量化研发工作台" })).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByLabelText("依赖数据项"), {
+      target: {
+        value: "cn_a_daily_bars, llm_announcement_factors\ncustom_llm_alpha\ncustom_llm_alpha",
+      },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "运行 Python 回测" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createPythonBacktest).toHaveBeenCalledWith(
+        "access-token",
+        expect.objectContaining({
+          data_items: ["cn_a_daily_bars", "llm_announcement_factors", "custom_llm_alpha"],
+        }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "保存策略版本" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createPythonStrategy).toHaveBeenCalledWith(
+        "access-token",
+        expect.objectContaining({
+          data_items: ["cn_a_daily_bars", "llm_announcement_factors", "custom_llm_alpha"],
+        }),
+      );
     });
   });
 

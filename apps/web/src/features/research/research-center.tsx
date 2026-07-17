@@ -561,9 +561,12 @@ export function ResearchCenter({
         >
           {contextControls}
           <ResearchStrategyPanel
+            accessToken={accessToken}
             backtests={backtests}
             runs={strategyRuns}
+            selectedMarketCode={effectiveMarketCode}
             selectedStrategyCode={effectiveStrategyCode}
+            selectedSymbol={effectiveSymbol}
             strategies={strategies}
           />
         </ResearchWorkspaceFrame>

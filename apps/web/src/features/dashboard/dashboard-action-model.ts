@@ -18,7 +18,16 @@ export type DashboardSnapshot = {
   settings: SettingsOverviewRead | null;
   review: ReviewOverviewRead | null;
   signals: SignalRead[] | null;
+  research?: DashboardResearchSnapshot | null;
   errors: string[];
+};
+
+export type DashboardResearchSnapshot = {
+  marketCount: number;
+  instrumentCount: number;
+  watchlistItemCount: number;
+  strategyCount: number;
+  backtestCount: number;
 };
 
 type PriorityItem = ActionListItem & {
@@ -111,7 +120,23 @@ export function buildDashboardPriorityItems(snapshot: DashboardSnapshot): Action
   const { trading, data, settings, review } = snapshot;
 
   if (settings) {
-    items.push(...buildSettingsActionItems(settings).map(dashboardSettingsPriority));
+    items.push(
+      ...buildSettingsActionItems(settings)
+        .filter(
+          (item) =>
+            item.title !== "尚未配置交易连接" || settings.summary.live_trading_enabled,
+        )
+        .map((item) => {
+          if (item.title === "尚未建立账本账户") {
+            return dashboardSettingsPriority({
+              ...item,
+              actionLabel: "去创建模拟账本",
+              href: "/dashboard#investment-workflow",
+            });
+          }
+          return dashboardSettingsPriority(item);
+        }),
+    );
   }
 
   if (!settings && trading?.summary.emergency_stop_active) {

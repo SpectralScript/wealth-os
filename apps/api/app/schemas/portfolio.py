@@ -1,7 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class PortfolioSetupCreate(BaseModel):
+    name: str = Field(default="我的投资组合", min_length=1, max_length=120)
+    description: str | None = Field(default="用于研究、模拟交易和复盘的默认组合。", max_length=1000)
+    account_name: str = Field(default="模拟现金账户", min_length=1, max_length=120)
+    base_currency: str = Field(default="CNY", pattern="^[A-Z]{3,8}$")
+    initial_cash: Decimal = Field(default=Decimal("100000"), ge=0, le=Decimal("1000000000000"))
 
 
 class PortfolioRead(BaseModel):
@@ -15,6 +23,25 @@ class PortfolioRead(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PortfolioAccountRead(BaseModel):
+    id: str
+    portfolio_id: str
+    name: str
+    account_type: str
+    currency: str
+    cash_balance: Decimal
+    available_cash: Decimal
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PortfolioSetupRead(BaseModel):
+    portfolio: PortfolioRead
+    account: PortfolioAccountRead
 
 
 class PositionRead(BaseModel):

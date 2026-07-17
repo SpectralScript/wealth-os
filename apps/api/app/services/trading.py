@@ -2,7 +2,7 @@ from collections import Counter
 from datetime import date, datetime, time
 
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
 from app.core.time import now_china
@@ -248,7 +248,11 @@ def _list_trades(
     portfolio: Portfolio | None,
     account_id: str | None,
 ) -> list[Trade]:
-    statement = select(Trade).where(Trade.user_id == user_id)
+    statement = (
+        select(Trade)
+        .options(selectinload(Trade.order).selectinload(Order.order_plan))
+        .where(Trade.user_id == user_id)
+    )
     if portfolio is not None:
         statement = statement.where(Trade.portfolio_id == portfolio.id)
     if account_id is not None:

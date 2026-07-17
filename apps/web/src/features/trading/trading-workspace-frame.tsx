@@ -7,6 +7,7 @@ import {
   WorkspaceSection,
   WorkspaceStatusTile,
 } from "@/components/layout/workspace-panel";
+import { WorkflowReturnLink } from "@/components/layout/workflow-return-link";
 import type { StatusTone } from "@/components/ui/status-pill";
 
 type TradingWorkspaceFrameProps = {
@@ -37,6 +38,7 @@ export function TradingWorkspaceFrame({
       controlsLabel="交易范围筛选"
       controlsTestId="trading-workspace-controls"
       description={description}
+      headerActions={<WorkflowReturnLink />}
       testId="trading-workspace-card"
       title={title}
     >

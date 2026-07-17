@@ -5,6 +5,7 @@ import {
   WorkspacePanel,
   WorkspaceSection,
 } from "@/components/layout/workspace-panel";
+import { WorkflowReturnLink } from "@/components/layout/workflow-return-link";
 import type { StatusTone } from "@/components/ui/status-pill";
 
 type DataWorkspaceFrameProps = {
@@ -38,6 +39,7 @@ export function DataWorkspaceFrame({
     <WorkspacePanel
       badge={badge}
       description={description}
+      headerActions={<WorkflowReturnLink />}
       testId="data-workspace-card"
       title={title}
     >

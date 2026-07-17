@@ -63,6 +63,14 @@ class StrategyVersion(Base):
     )
     version: Mapped[str] = mapped_column(String(40), nullable=False)
     parameters: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    language: Mapped[str] = mapped_column(String(40), default="builtin", nullable=False)
+    source_code: Mapped[str | None] = mapped_column(Text)
+    runtime: Mapped[str] = mapped_column(String(80), default="signal_engine_v1", nullable=False)
+    data_items: Mapped[list[str]] = mapped_column(
+        JSON,
+        default=lambda: ["cn_a_daily_bars"],
+        nullable=False,
+    )
     description: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

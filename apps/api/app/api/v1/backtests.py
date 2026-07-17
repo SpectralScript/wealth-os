@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
+from app.backtesting.python_runner import run_python_backtest, run_python_parameter_scan
 from app.db.session import get_db
 from app.models import BacktestReport, BacktestRun, User
 from app.schemas.backtest import (
@@ -13,6 +14,10 @@ from app.schemas.backtest import (
     BacktestReportRead,
     BacktestRunRead,
     BacktestTradeRead,
+    PythonBacktestCreateRequest,
+    PythonBacktestParameterScanRead,
+    PythonBacktestParameterScanRequest,
+    PythonBacktestRunRead,
 )
 from app.services.backtests import (
     get_backtest,
@@ -58,6 +63,76 @@ def create_backtest(
     )
     db.commit()
     return backtest_run_to_read(run, get_backtest_report(db, run.id))
+
+
+@router.post(
+    "/backtests/python",
+    response_model=PythonBacktestRunRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="运行 Python 量化回测",
+    description=(
+        "执行类似 JoinQuant 的 Python 策略代码，并直接使用 WealthQuant "
+        "数据项中的日 K 数据完成即时回测。"
+    ),
+)
+def create_python_backtest(
+    payload: PythonBacktestCreateRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> PythonBacktestRunRead:
+    _ = current_user
+    try:
+        result = run_python_backtest(
+            db,
+            name=payload.name,
+            code=payload.code,
+            market=payload.market,
+            symbols=payload.symbols,
+            start_date=payload.start_date,
+            end_date=payload.end_date,
+            initial_cash=payload.initial_cash,
+            data_items=payload.data_items,
+            parameters=payload.parameters,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return PythonBacktestRunRead.model_validate(result)
+
+
+@router.post(
+    "/backtests/python/parameter-scan",
+    response_model=PythonBacktestParameterScanRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="扫描 Python 策略参数",
+    description=(
+        "基于同一段 Python 策略代码批量展开参数组合，按目标指标排序，"
+        "用于研究工作台快速比较候选策略参数。"
+    ),
+)
+def create_python_parameter_scan(
+    payload: PythonBacktestParameterScanRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> PythonBacktestParameterScanRead:
+    _ = current_user
+    try:
+        result = run_python_parameter_scan(
+            db,
+            name=payload.name,
+            code=payload.code,
+            market=payload.market,
+            symbols=payload.symbols,
+            start_date=payload.start_date,
+            end_date=payload.end_date,
+            initial_cash=payload.initial_cash,
+            data_items=payload.data_items,
+            parameters=payload.parameters,
+            parameter_grid=payload.parameter_grid,
+            sort_metric=payload.sort_metric,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return PythonBacktestParameterScanRead.model_validate(result)
 
 
 @router.get(

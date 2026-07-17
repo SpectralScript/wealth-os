@@ -7,6 +7,7 @@ from app.api.v1.auth import get_current_user
 from app.db.session import get_db
 from app.models import Signal, Strategy, StrategyRun, StrategyVersion, User
 from app.schemas.strategy import (
+    PythonStrategyCreateRequest,
     SignalRead,
     StrategyRead,
     StrategyRunRead,
@@ -17,6 +18,7 @@ from app.services.strategy_signals import (
     list_strategies,
     list_strategy_runs,
     list_strategy_versions,
+    save_python_strategy_version,
 )
 
 router = APIRouter(tags=["strategies"])
@@ -36,6 +38,33 @@ Offset = Annotated[int, Query(ge=0)]
 def get_strategies(current_user: CurrentUser, db: DbSession) -> list[StrategyRead]:
     _ = current_user
     return [strategy_to_read(strategy) for strategy in list_strategies(db)]
+
+
+@router.post(
+    "/strategies/python",
+    response_model=StrategyRead,
+    status_code=201,
+    summary="保存 Python 策略版本",
+    description="保存或更新可在研发工作台运行的 Python 策略源码、参数和依赖数据项。",
+)
+def create_python_strategy(
+    payload: PythonStrategyCreateRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> StrategyRead:
+    _ = current_user
+    strategy = save_python_strategy_version(
+        db,
+        code=payload.code,
+        name=payload.name,
+        description=payload.description,
+        version=payload.version,
+        source_code=payload.source_code,
+        parameters=payload.parameters,
+        data_items=payload.data_items,
+    )
+    db.commit()
+    return strategy_to_read(strategy)
 
 
 @router.get(

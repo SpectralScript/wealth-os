@@ -7,6 +7,7 @@ import {
   WorkspaceSection,
   WorkspaceStatusTile,
 } from "@/components/layout/workspace-panel";
+import { WorkflowReturnLink } from "@/components/layout/workflow-return-link";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -48,6 +49,7 @@ export function ReviewWorkspaceFrame({
     <WorkspacePanel
       badge={badge}
       description={description}
+      headerActions={<WorkflowReturnLink />}
       testId="review-workspace-card"
       title={title}
     >

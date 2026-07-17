@@ -315,7 +315,8 @@ export function ReviewCenter({
           ...current.filter((item) => item.id !== mistake.id),
         ]);
       }
-      setTradeForm(initialTradeForm);
+      setTradeForm({ ...initialTradeForm, tradeId: review.trade_id });
+      notify({ message: "交易复盘已保存，决策链已完成闭环。", variant: "success" });
     } catch (error: unknown) {
       notify({
         message: error instanceof Error ? error.message : "交易复盘保存失败。",

@@ -135,6 +135,58 @@ def test_get_portfolios_returns_current_user_portfolios() -> None:
     assert payload[0]["status"] == "active"
 
 
+def test_create_portfolio_initializes_simulated_account() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "portfolio-create@example.com")
+
+        response = client.post(
+            "/api/v1/portfolios",
+            headers=auth_headers(tokens),
+            json={
+                "name": "长期模拟组合",
+                "description": "用于验证研究到复盘闭环。",
+                "account_name": "模拟资金账户",
+                "base_currency": "CNY",
+                "initial_cash": "200000",
+            },
+        )
+
+        assert response.status_code == 201
+        payload = response.json()
+        assert payload["portfolio"]["name"] == "长期模拟组合"
+        assert payload["account"]["account_type"] == "simulated"
+        assert payload["account"]["cash_balance"] == "200000.0000"
+        assert payload["account"]["available_cash"] == "200000.0000"
+
+        with session_local() as db:
+            portfolio = db.scalar(select(Portfolio).where(Portfolio.name == "长期模拟组合"))
+            assert portfolio is not None
+            account = db.scalar(select(Account).where(Account.portfolio_id == portfolio.id))
+            assert account is not None
+            assert account.currency == "CNY"
+
+
+def test_create_portfolio_rejects_duplicate_name() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "portfolio-duplicate@example.com")
+        payload = {"name": "重复组合", "initial_cash": "100000"}
+
+        first_response = client.post(
+            "/api/v1/portfolios",
+            headers=auth_headers(tokens),
+            json=payload,
+        )
+        duplicate_response = client.post(
+            "/api/v1/portfolios",
+            headers=auth_headers(tokens),
+            json=payload,
+        )
+
+    assert first_response.status_code == 201
+    assert duplicate_response.status_code == 409
+    assert duplicate_response.json()["detail"] == "该投资组合名称已存在。"
+
+
 def test_get_portfolio_summary_returns_cash_market_value_and_exposure() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "portfolio-summary@example.com")

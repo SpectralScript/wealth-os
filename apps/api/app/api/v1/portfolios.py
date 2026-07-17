@@ -6,11 +6,20 @@ from sqlalchemy.orm import Session
 from app.api.v1.auth import get_current_user
 from app.db.session import get_db
 from app.models import Portfolio, User
-from app.schemas.portfolio import PortfolioRead, PortfolioSummaryRead, PositionRead
+from app.schemas.portfolio import (
+    PortfolioAccountRead,
+    PortfolioRead,
+    PortfolioSetupCreate,
+    PortfolioSetupRead,
+    PortfolioSummaryRead,
+    PositionRead,
+)
 from app.services.portfolio import (
+    create_simulated_portfolio,
     get_portfolio,
     list_portfolios,
     list_positions,
+    portfolio_name_exists,
     summarize_portfolio,
 )
 
@@ -28,6 +37,39 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 )
 def get_portfolios(current_user: CurrentUser, db: DbSession) -> list[Portfolio]:
     return list_portfolios(db, current_user.id)
+
+
+@router.post(
+    "",
+    response_model=PortfolioSetupRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="初始化模拟投资账本",
+    description="创建一个投资组合和模拟现金账户，用于研究、风控、订单计划与复盘闭环。",
+)
+def post_portfolio_setup(
+    payload: PortfolioSetupCreate,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> PortfolioSetupRead:
+    if portfolio_name_exists(db, user_id=current_user.id, name=payload.name):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="该投资组合名称已存在。")
+
+    portfolio, account = create_simulated_portfolio(
+        db,
+        user_id=current_user.id,
+        name=payload.name,
+        description=payload.description,
+        account_name=payload.account_name,
+        base_currency=payload.base_currency,
+        initial_cash=payload.initial_cash,
+    )
+    db.commit()
+    db.refresh(portfolio)
+    db.refresh(account)
+    return PortfolioSetupRead(
+        portfolio=PortfolioRead.model_validate(portfolio),
+        account=PortfolioAccountRead.model_validate(account),
+    )
 
 
 @router.get(

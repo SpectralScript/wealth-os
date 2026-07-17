@@ -7,6 +7,7 @@ type WorkspacePanelProps = {
   title: string;
   description: string;
   badge?: ReactNode;
+  headerActions?: ReactNode;
   controls?: ReactNode;
   controlsLabel?: string;
   children: ReactNode;
@@ -48,6 +49,7 @@ export function WorkspacePanel({
   title,
   description,
   badge,
+  headerActions,
   controls,
   controlsLabel = "工作台筛选与操作",
   children,
@@ -55,21 +57,26 @@ export function WorkspacePanel({
   controlsTestId,
 }: WorkspacePanelProps) {
   return (
-    <Card className="bg-card/90 shadow-panel" data-testid={testId}>
-      <CardHeader className="border-b border-border">
+    <Card className="min-w-0 overflow-hidden bg-card/95 shadow-panel" data-testid={testId}>
+      <CardHeader className="border-b border-border/80 bg-muted/10 p-5 sm:p-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
+          <div className="min-w-0">
             <CardTitle className="text-xl">{title}</CardTitle>
-            <CardDescription className="mt-2">{description}</CardDescription>
+            <CardDescription className="mt-2 max-w-4xl leading-6">{description}</CardDescription>
           </div>
-          {badge ? <div className="shrink-0">{badge}</div> : null}
+          {badge || headerActions ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {badge}
+              {headerActions}
+            </div>
+          ) : null}
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6 p-6">
+      <CardContent className="flex min-w-0 flex-col gap-5 p-5 sm:p-6">
         {controls ? (
           <div
             aria-label={controlsLabel}
-            className="rounded-md bg-muted/30 p-4"
+            className="rounded-lg border border-border/70 bg-muted/20 p-4"
             data-testid={controlsTestId}
             role="group"
           >
@@ -90,13 +97,13 @@ export function WorkspaceSection({
   titleTestId,
 }: WorkspaceSectionProps) {
   return (
-    <section className="flex flex-col gap-4" data-testid={testId}>
+    <section className="flex min-w-0 scroll-mt-24 flex-col gap-4" data-testid={testId}>
       <div>
-        <h3 className="text-base font-semibold text-foreground" data-testid={titleTestId}>
+        <h3 className="text-base font-semibold tracking-tight text-foreground" data-testid={titleTestId}>
           {title}
         </h3>
         {description ? (
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+          <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">{description}</p>
         ) : null}
       </div>
       {children}
@@ -106,14 +113,16 @@ export function WorkspaceSection({
 
 export function WorkspaceMetric({ label, value, detail, status, tone }: WorkspaceMetricProps) {
   return (
-    <div className="rounded-md bg-muted/20 p-3">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        {status && tone ? <StatusPill tone={tone}>{status}</StatusPill> : null}
+    <dl className="min-w-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded-lg border border-border/60 bg-muted/20 p-3.5">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        {status && tone ? <dd><StatusPill tone={tone}>{status}</StatusPill></dd> : null}
+        <dd className="col-span-full mt-2 break-words text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          {value}
+        </dd>
+        {detail ? <dd className="col-span-full mt-1 text-xs leading-5 text-muted-foreground">{detail}</dd> : null}
       </div>
-      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-      {detail ? <p className="mt-1 text-xs text-muted-foreground">{detail}</p> : null}
-    </div>
+    </dl>
   );
 }
 
@@ -124,16 +133,14 @@ export function WorkspaceInfoTile({
   value,
 }: WorkspaceInfoTileProps) {
   return (
-    <div className="rounded-md bg-muted/20 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="mt-2 break-words text-sm font-semibold text-foreground">{value}</p>
-        </div>
-        {aside ? <div className="shrink-0">{aside}</div> : null}
+    <dl className="min-w-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded-lg border border-border/60 bg-muted/20 p-4">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        {aside ? <dd className="row-span-2 shrink-0">{aside}</dd> : null}
+        <dd className="mt-2 break-words text-sm font-semibold text-foreground">{value}</dd>
+        {detail ? <dd className="col-span-full mt-3 text-sm leading-6 text-muted-foreground">{detail}</dd> : null}
       </div>
-      {detail ? <p className="mt-3 text-sm leading-6 text-muted-foreground">{detail}</p> : null}
-    </div>
+    </dl>
   );
 }
 
@@ -144,12 +151,12 @@ export function WorkspaceStatusTile({
   detail,
 }: WorkspaceStatusTileProps) {
   return (
-    <div className="rounded-md bg-muted/20 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-foreground">{label}</p>
-        <StatusPill tone={tone}>{status}</StatusPill>
+    <dl className="min-w-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg border border-border/60 bg-muted/20 p-4">
+        <dt className="text-sm font-semibold text-foreground">{label}</dt>
+        <dd><StatusPill tone={tone}>{status}</StatusPill></dd>
+        {detail ? <dd className="col-span-full mt-3 text-sm leading-6 text-muted-foreground">{detail}</dd> : null}
       </div>
-      {detail ? <p className="mt-3 text-sm leading-6 text-muted-foreground">{detail}</p> : null}
-    </div>
+    </dl>
   );
 }

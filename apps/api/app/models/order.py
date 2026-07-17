@@ -166,3 +166,15 @@ class Trade(Base):
         back_populates="trade",
         cascade="all, delete-orphan",
     )
+
+    @property
+    def order_plan_id(self) -> str:
+        return self.order.order_plan_id
+
+    @property
+    def source_type(self) -> str:
+        return self.order.order_plan.source_type
+
+    @property
+    def source_id(self) -> str | None:
+        return self.order.order_plan.source_id

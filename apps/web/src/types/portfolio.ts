@@ -9,6 +9,31 @@ export type PortfolioRead = {
   updated_at: string;
 };
 
+export type PortfolioSetupCreate = {
+  name: string;
+  description?: string | null;
+  account_name: string;
+  base_currency: string;
+  initial_cash: string;
+};
+
+export type PortfolioAccountRead = {
+  id: string;
+  portfolio_id: string;
+  name: string;
+  account_type: string;
+  currency: string;
+  cash_balance: string;
+  available_cash: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PortfolioSetupRead = {
+  portfolio: PortfolioRead;
+  account: PortfolioAccountRead;
+};
+
 export type PortfolioSummaryRead = {
   portfolio_id: string;
   cash_balance: string;

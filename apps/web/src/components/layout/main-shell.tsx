@@ -78,18 +78,18 @@ function DailyInvestmentActions({ activeItemKey }: { activeItemKey: PrimaryNavKe
   return (
     <div
       aria-label="每日投资操作"
-      className="flex min-w-0 flex-1 flex-col gap-2 rounded-md border border-border bg-card px-3 py-2 lg:max-w-3xl xl:flex-row xl:items-center xl:justify-between"
+      className="flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-border/80 bg-card/90 px-3 py-2 shadow-sm lg:max-w-3xl 2xl:flex-row 2xl:items-center 2xl:justify-between"
     >
       <div className="flex min-w-0 items-center gap-2">
         <Badge className="shrink-0 rounded-md" variant="secondary">
           <CalendarCheck className="mr-1 size-3.5" />
           今日操作
         </Badge>
-        <p className="min-w-0 truncate text-xs text-muted-foreground">
+        <p className="hidden min-w-0 truncate text-xs text-muted-foreground sm:block lg:hidden 2xl:block">
           {dailyActionGuidance[activeItemKey]}
         </p>
       </div>
-      <nav aria-label="每日关键入口" className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <nav aria-label="每日关键入口" className="flex min-w-0 shrink-0 flex-wrap items-center gap-1">
         {dailyActions.map((item) => {
           const Icon = item.icon;
 
@@ -305,12 +305,12 @@ export function MainShell({ children }: MainShellProps) {
         <SidebarRail />
       </Sidebar>
 
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header
           aria-label="上下文操作栏"
           className="sticky top-0 z-10 border-b border-border bg-background/86 backdrop-blur"
         >
-          <div className="flex min-h-16 flex-col gap-3 px-5 py-3 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+          <div className="flex min-h-16 flex-col gap-2 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <SidebarTrigger aria-label="切换侧边栏" />
               <Breadcrumb aria-label="所在页面" className="min-w-0 flex-1">
@@ -330,7 +330,7 @@ export function MainShell({ children }: MainShellProps) {
             <DailyInvestmentActions activeItemKey={activeItemKey} />
           </div>
         </header>
-        <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-6 lg:px-8">{children}</div>
+        <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

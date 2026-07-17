@@ -85,6 +85,9 @@ export type TradeRead = {
   portfolio_id: string;
   account_id: string;
   order_id: string;
+  order_plan_id?: string;
+  source_type?: string;
+  source_id?: string | null;
   broker_type: string;
   execution_id: string;
   market: string;

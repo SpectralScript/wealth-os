@@ -76,12 +76,74 @@ def ensure_strategy(db: Session, *, code: str, name: str, description: str) -> S
                 strategy=strategy,
                 version="v1",
                 parameters=dict(DEFAULT_PARAMETERS),
+                language="builtin",
+                runtime="signal_engine_v1",
+                data_items=["cn_a_daily_bars"],
                 description="默认参数快照。",
                 is_active=True,
             )
         )
     else:
+        strategy_version.language = strategy_version.language or "builtin"
+        strategy_version.runtime = strategy_version.runtime or "signal_engine_v1"
+        strategy_version.data_items = strategy_version.data_items or ["cn_a_daily_bars"]
         strategy_version.is_active = True
+    db.flush()
+    return strategy
+
+
+def save_python_strategy_version(
+    db: Session,
+    *,
+    code: str,
+    name: str,
+    description: str | None,
+    version: str,
+    source_code: str,
+    parameters: dict[str, Any],
+    data_items: list[str],
+) -> Strategy:
+    strategy = db.scalar(select(Strategy).where(Strategy.code == code))
+    if strategy is None:
+        strategy = Strategy(
+            code=code,
+            name=name,
+            description=description,
+            is_active=True,
+        )
+        db.add(strategy)
+        db.flush()
+    else:
+        strategy.name = name
+        strategy.description = description
+        strategy.is_active = True
+
+    for existing_version in strategy.versions:
+        existing_version.is_active = False
+
+    strategy_version = db.scalar(
+        select(StrategyVersion).where(
+            StrategyVersion.strategy_id == strategy.id,
+            StrategyVersion.version == version,
+        )
+    )
+    if strategy_version is None:
+        strategy_version = StrategyVersion(
+            strategy=strategy,
+            version=version,
+            parameters=parameters,
+            description=f"{name} Python 源码版本。",
+            is_active=True,
+        )
+        db.add(strategy_version)
+
+    strategy_version.parameters = parameters
+    strategy_version.language = "python"
+    strategy_version.source_code = source_code
+    strategy_version.runtime = "python_research_v1"
+    strategy_version.data_items = data_items
+    strategy_version.description = f"{name} Python 源码版本。"
+    strategy_version.is_active = True
     db.flush()
     return strategy
 

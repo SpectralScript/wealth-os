@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { StatusPill } from "@/components/ui/status-pill";
+import { buildDecisionSource } from "@/lib/decision-trace";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import {
@@ -45,26 +46,40 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
               <TableHead>金额</TableHead>
               <TableHead>费用</TableHead>
               <TableHead>执行编号</TableHead>
+              <TableHead>决策来源</TableHead>
               <TableHead>复盘</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {overview.trades.map((trade) => (
-              <TableRow key={trade.id}>
-                <TableCell className="font-medium text-foreground">{trade.symbol}</TableCell>
-                <TableCell>{sideText(trade.side)}</TableCell>
-                <TableCell>{formatQuantity(trade.quantity)}</TableCell>
-                <TableCell>{formatMoney(trade.price)}</TableCell>
-                <TableCell>{formatMoney(trade.amount)}</TableCell>
-                <TableCell>{formatMoney(trade.fee)}</TableCell>
-                <TableCell>{trade.execution_id}</TableCell>
-                <TableCell>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={`/reviews/trades?trade_id=${trade.id}`}>补充复盘</Link>
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {overview.trades.map((trade) => {
+              const source = buildDecisionSource(trade.source_type, trade.source_id);
+
+              return (
+                <TableRow key={trade.id}>
+                  <TableCell className="font-medium text-foreground">{trade.symbol}</TableCell>
+                  <TableCell>{sideText(trade.side)}</TableCell>
+                  <TableCell>{formatQuantity(trade.quantity)}</TableCell>
+                  <TableCell>{formatMoney(trade.price)}</TableCell>
+                  <TableCell>{formatMoney(trade.amount)}</TableCell>
+                  <TableCell>{formatMoney(trade.fee)}</TableCell>
+                  <TableCell>{trade.execution_id}</TableCell>
+                  <TableCell>
+                    {source.href ? (
+                      <Button asChild size="sm" variant="ghost">
+                        <Link href={source.href}>{source.label}</Link>
+                      </Button>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{source.label}</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/reviews/trades?trade_id=${trade.id}`}>补充复盘</Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
         {overview.trades.length === 0 ? (

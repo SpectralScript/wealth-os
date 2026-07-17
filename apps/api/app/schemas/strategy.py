@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class StrategyVersionRead(BaseModel):
@@ -11,10 +11,24 @@ class StrategyVersionRead(BaseModel):
     version: str
     parameters: dict[str, Any]
     description: str | None
+    language: str
+    source_code: str | None
+    runtime: str
+    data_items: list[str]
     is_active: bool
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PythonStrategyCreateRequest(BaseModel):
+    code: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    description: str | None = None
+    version: str = Field(default="v1", min_length=1)
+    source_code: str = Field(min_length=1)
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    data_items: list[str] = Field(default_factory=lambda: ["cn_a_daily_bars"], min_length=1)
 
 
 class StrategyRead(BaseModel):

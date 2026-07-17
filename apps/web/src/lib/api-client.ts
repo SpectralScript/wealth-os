@@ -14,6 +14,10 @@ import type {
   BacktestEquityPointRead,
   BacktestRunRead,
   BacktestTradeRead,
+  PythonBacktestCreate,
+  PythonBacktestParameterScanCreate,
+  PythonBacktestParameterScanRead,
+  PythonBacktestRunRead,
 } from "@/types/backtest";
 import type {
   AshareBootstrapRunRead,
@@ -52,7 +56,11 @@ import type {
   OrderRead,
   TradeRead,
 } from "@/types/order";
-import type { PortfolioRead } from "@/types/portfolio";
+import type {
+  PortfolioRead,
+  PortfolioSetupCreate,
+  PortfolioSetupRead,
+} from "@/types/portfolio";
 import type { PublicMarketOverview } from "@/types/public-market";
 import type {
   DailyReviewCreate,
@@ -66,7 +74,13 @@ import type {
   TradeReviewCreate,
   TradeReviewRead,
 } from "@/types/review";
-import type { SignalRead, StrategyRead, StrategyRunRead, StrategyVersionRead } from "@/types/strategy";
+import type {
+  PythonStrategyCreate,
+  SignalRead,
+  StrategyRead,
+  StrategyRunRead,
+  StrategyVersionRead,
+} from "@/types/strategy";
 import type { SettingsOverviewRead } from "@/types/settings";
 import type { TradingOverviewFilters, TradingOverviewRead } from "@/types/trading";
 import type {
@@ -123,9 +137,51 @@ export function fetchSettingsOverview(accessToken: string): Promise<SettingsOver
 }
 
 async function parseError(response: Response) {
-  const payload = (await response.json().catch(() => null)) as { detail?: string } | null;
-  const detail = payload?.detail;
-  return detail ? (errorMessages[detail] ?? detail) : `请求失败，状态码 ${response.status}`;
+  const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  const detail = formatApiErrorDetail(payload?.detail);
+  if (detail) {
+    return errorMessages[detail] ?? detail;
+  }
+  const message = typeof payload?.message === "string" ? payload.message : null;
+  return message ? (errorMessages[message] ?? message) : `请求失败，状态码 ${response.status}`;
+}
+
+function formatApiErrorDetail(detail: unknown): string | null {
+  if (typeof detail === "string") {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    const messages = detail.map(formatValidationIssue).filter(Boolean);
+    return messages.length ? messages.join("；") : null;
+  }
+  const issue = formatValidationIssue(detail);
+  return issue || null;
+}
+
+function formatValidationIssue(issue: unknown): string {
+  if (!isRecord(issue)) {
+    return "";
+  }
+  const message = typeof issue.msg === "string" ? issue.msg : null;
+  if (!message) {
+    return "";
+  }
+  const field = formatValidationLocation(issue.loc);
+  return field ? `${field}：${message}` : message;
+}
+
+function formatValidationLocation(location: unknown): string {
+  if (!Array.isArray(location)) {
+    return "";
+  }
+  return location
+    .filter((part) => part !== "body" && part !== "query" && part !== "path")
+    .map((part) => String(part))
+    .join(".");
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function authHeaders(accessToken?: string | null): HeadersInit {
@@ -688,6 +744,17 @@ export function fetchStrategies(accessToken: string | null | undefined): Promise
   return getJson<StrategyRead[]>("/api/v1/strategies", accessToken);
 }
 
+export function createPythonStrategy(
+  accessToken: string,
+  payload: PythonStrategyCreate,
+): Promise<StrategyRead> {
+  return postJson<StrategyRead, PythonStrategyCreate>(
+    "/api/v1/strategies/python",
+    payload,
+    accessToken,
+  );
+}
+
 export function fetchStrategyVersions(
   accessToken: string | null | undefined,
   strategyId: string,
@@ -792,6 +859,28 @@ export function createBacktest(
   return postJson<BacktestRunRead, BacktestCreate>("/api/v1/backtests", payload, accessToken);
 }
 
+export function createPythonBacktest(
+  accessToken: string,
+  payload: PythonBacktestCreate,
+): Promise<PythonBacktestRunRead> {
+  return postJson<PythonBacktestRunRead, PythonBacktestCreate>(
+    "/api/v1/backtests/python",
+    payload,
+    accessToken,
+  );
+}
+
+export function createPythonParameterScan(
+  accessToken: string,
+  payload: PythonBacktestParameterScanCreate,
+): Promise<PythonBacktestParameterScanRead> {
+  return postJson<PythonBacktestParameterScanRead, PythonBacktestParameterScanCreate>(
+    "/api/v1/backtests/python/parameter-scan",
+    payload,
+    accessToken,
+  );
+}
+
 export function fetchBacktestDetail(
   accessToken: string | null | undefined,
   backtestId: string,
@@ -824,6 +913,17 @@ export function fetchBacktestTrades(
 
 export function fetchPortfolios(accessToken: string | null | undefined): Promise<PortfolioRead[]> {
   return getJson<PortfolioRead[]>("/api/v1/portfolios", accessToken);
+}
+
+export function createPortfolioSetup(
+  accessToken: string,
+  payload: PortfolioSetupCreate,
+): Promise<PortfolioSetupRead> {
+  return postJson<PortfolioSetupRead, PortfolioSetupCreate>(
+    "/api/v1/portfolios",
+    payload,
+    accessToken,
+  );
 }
 
 export function createOrderPlan(

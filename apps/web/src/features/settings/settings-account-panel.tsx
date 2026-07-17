@@ -11,15 +11,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { SettingsOverviewRead } from "@/types/settings";
+import { PortfolioSetupDialog } from "@/features/trading/portfolio-setup-dialog";
 
 import { accountTypeText, formatDateTime, formatMoney } from "./settings-format";
 import { SettingsEmptyState, SettingsSection } from "./settings-workspace-frame";
 
 type SettingsAccountPanelProps = {
+  accessToken: string;
+  onCreated: () => Promise<void> | void;
   overview: SettingsOverviewRead | null;
 };
 
-export function SettingsAccountPanel({ overview }: SettingsAccountPanelProps) {
+export function SettingsAccountPanel({ accessToken, onCreated, overview }: SettingsAccountPanelProps) {
   if (!overview) {
     return null;
   }
@@ -60,7 +63,8 @@ export function SettingsAccountPanel({ overview }: SettingsAccountPanelProps) {
         <SettingsEmptyState title="暂无账本账户"
           action={
             <EmptyActionGroup label="账本账户恢复路径">
-              <Button asChild size="sm">
+              <PortfolioSetupDialog accessToken={accessToken} compact onCreated={onCreated} />
+              <Button asChild size="sm" variant="outline">
                 <Link href="/trading/positions">查看账户与持仓</Link>
               </Button>
               <Button asChild size="sm" variant="outline">
@@ -69,7 +73,7 @@ export function SettingsAccountPanel({ overview }: SettingsAccountPanelProps) {
             </EmptyActionGroup>
           }
         >
-          暂无账本账户。先确认账户与持仓同步，再回到交易计划决定是否允许下单。
+          暂无账本账户。先创建模拟组合和现金账户，再进入持仓、计划、风控与复盘闭环。
         </SettingsEmptyState>
       )}
     </SettingsSection>

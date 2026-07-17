@@ -220,13 +220,13 @@ describe("dashboard action model", () => {
     ]);
   });
 
-  it("把紧急停止和缺少交易连接列为最高优先级安全事项", () => {
+  it("紧急停止启用时只保留真正阻断模拟流程的安全事项", () => {
     const items = buildDashboardPriorityItems({
       ...baseSnapshot,
       settings: settingsSummary({ broker_connection_count: 0, emergency_stop_active: true }),
     });
 
-    expect(items.slice(0, 2)).toEqual([
+    expect(items).toEqual([
       {
         title: "交易安全门已启用",
         description: "紧急停止正在阻断下单路径，先确认触发原因、影响范围和恢复条件。",
@@ -234,14 +234,6 @@ describe("dashboard action model", () => {
         tone: "failed",
         label: "安全门",
         actionLabel: "去处理安全门",
-      },
-      {
-        title: "尚未配置交易连接",
-        description: "先建立模拟或实盘券商连接，再把研究信号、风控检查和交易执行串起来。",
-        href: "/settings/trading-access",
-        tone: "neutral",
-        label: "交易接入",
-        actionLabel: "去配置交易连接",
       },
     ]);
   });
@@ -275,10 +267,10 @@ describe("dashboard action model", () => {
       {
         title: "尚未建立账本账户",
         description: "缺少可用于下单前核对现金、持仓和账户边界的账本账户，先补齐账户与持仓证据。",
-        href: "/settings/trading-access",
+        href: "/dashboard#investment-workflow",
         tone: "neutral",
         label: "账本账户",
-        actionLabel: "去核对账户边界",
+        actionLabel: "去创建模拟账本",
       },
     ]);
   });

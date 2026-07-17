@@ -58,6 +58,43 @@ def create_portfolio(
     return portfolio
 
 
+def create_simulated_portfolio(
+    db: Session,
+    *,
+    user_id: str,
+    name: str,
+    account_name: str,
+    base_currency: str,
+    initial_cash: Decimal,
+    description: str | None = None,
+) -> tuple[Portfolio, Account]:
+    portfolio = create_portfolio(
+        db,
+        user_id=user_id,
+        name=name,
+        description=description,
+        base_currency=base_currency,
+    )
+    account = Account(
+        portfolio=portfolio,
+        name=account_name,
+        account_type="simulated",
+        currency=base_currency,
+        cash_balance=initial_cash,
+        available_cash=initial_cash,
+    )
+    db.add(account)
+    db.flush()
+    db.refresh(account)
+    return portfolio, account
+
+
+def portfolio_name_exists(db: Session, *, user_id: str, name: str) -> bool:
+    return db.scalar(
+        select(Portfolio.id).where(Portfolio.user_id == user_id, Portfolio.name == name)
+    ) is not None
+
+
 def list_portfolios(db: Session, user_id: str) -> list[Portfolio]:
     return list(
         db.scalars(

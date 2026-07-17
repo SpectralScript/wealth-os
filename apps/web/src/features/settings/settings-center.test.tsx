@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
+  createPortfolioSetup: vi.fn(),
   fetchSettingsOverview: vi.fn(),
   revokeSession: vi.fn(),
 }));
@@ -130,6 +131,10 @@ const settingsOverview = {
 describe("SettingsCenter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    apiMocks.createPortfolioSetup.mockResolvedValue({
+      account: { id: "account-new", name: "模拟现金账户" },
+      portfolio: { id: "portfolio-new", name: "我的投资组合" },
+    });
     apiMocks.fetchSettingsOverview.mockResolvedValue(settingsOverview);
   });
 
@@ -265,8 +270,11 @@ describe("SettingsCenter", () => {
     expect(emptyAccountState).toBeTruthy();
     expect(
       within(emptyAccountState as HTMLElement).getByText(
-        "暂无账本账户。先确认账户与持仓同步，再回到交易计划决定是否允许下单。",
+        "暂无账本账户。先创建模拟组合和现金账户，再进入持仓、计划、风控与复盘闭环。",
       ),
+    ).toBeTruthy();
+    expect(
+      within(emptyAccountState as HTMLElement).getByRole("button", { name: "创建模拟账本" }),
     ).toBeTruthy();
     expect(
       within(emptyAccountState as HTMLElement)

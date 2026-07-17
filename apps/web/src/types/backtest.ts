@@ -43,6 +43,101 @@ export type BacktestCreate = {
   slippage_model: Record<string, string>;
 };
 
+export type PythonBacktestCreate = {
+  name: string;
+  code: string;
+  market: string;
+  symbols: string[];
+  start_date: string;
+  end_date: string;
+  initial_cash: string;
+  data_items: string[];
+  parameters: Record<string, unknown>;
+};
+
+export type PythonBacktestParameterScanCreate = PythonBacktestCreate & {
+  parameter_grid: Record<string, unknown[]>;
+  sort_metric: string;
+};
+
+export type PythonBacktestEquityPointRead = {
+  trade_date: string;
+  cash: string | number;
+  market_value: string | number;
+  total_equity: string | number;
+  daily_return: string | number;
+  positions: Record<string, unknown>;
+};
+
+export type PythonBacktestTradeRead = {
+  trade_date: string;
+  market: string;
+  symbol: string;
+  side: "buy" | "sell" | string;
+  price: string | number;
+  quantity: number;
+  gross_amount: string | number;
+  commission: string | number;
+  slippage_bps: string | number;
+  reason: string;
+};
+
+export type PythonBacktestRecordRead = {
+  trade_date: string;
+  values: Record<string, unknown>;
+};
+
+export type PythonBacktestDataDependencyRead = {
+  data_item_code: string;
+  status: string;
+  record_count: number;
+  latest_observed_at: string | null;
+  coverage: Record<string, unknown>;
+  message: string;
+};
+
+export type PythonBacktestRunRead = {
+  id: string;
+  name: string;
+  status: string;
+  engine: string;
+  market: string;
+  symbols: string[];
+  start_date: string;
+  end_date: string;
+  initial_cash: string | number;
+  final_cash: string | number;
+  final_equity: string | number;
+  parameters: Record<string, unknown>;
+  data_items: string[];
+  data_dependencies: PythonBacktestDataDependencyRead[];
+  metrics: Record<string, string | number>;
+  summary: string;
+  equity: PythonBacktestEquityPointRead[];
+  trades: PythonBacktestTradeRead[];
+  records: PythonBacktestRecordRead[];
+};
+
+export type PythonBacktestParameterScanCandidateRead = {
+  rank: number;
+  parameters: Record<string, unknown>;
+  metrics: Record<string, string | number>;
+  summary: string;
+  run: PythonBacktestRunRead;
+};
+
+export type PythonBacktestParameterScanRead = {
+  id: string;
+  name: string;
+  status: string;
+  sort_metric: string;
+  candidate_count: number;
+  best_parameters: Record<string, unknown>;
+  data_items: string[];
+  summary: string;
+  results: PythonBacktestParameterScanCandidateRead[];
+};
+
 export type BacktestEquityPointRead = {
   id: string;
   backtest_run_id: string;

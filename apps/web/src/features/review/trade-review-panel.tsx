@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatChinaDateTime } from "@/lib/time";
+import { buildDecisionSource } from "@/lib/decision-trace";
 import type { TradeRead } from "@/types/order";
 import type { MistakeReviewRead, TradeReviewRead } from "@/types/review";
 
@@ -292,11 +293,28 @@ export function TradeReviewPanel({
 }
 
 function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
+  const source = buildDecisionSource(trade.source_type, trade.source_id);
   const items = [
     { label: "成交金额", value: `${formatMoney(trade.amount)} ${trade.currency}` },
     { label: "费用", value: `${formatMoney(trade.fee)} ${trade.currency}` },
     { label: "成交时间", value: formatChinaDateTime(trade.traded_at) },
     { label: "账户", value: trade.account_id },
+    {
+      label: "研究来源",
+      value: source.href ? <Link href={source.href}>{source.label}</Link> : source.label,
+    },
+    {
+      label: "交易计划",
+      value: trade.order_plan_id ? (
+        <Link href={`/trading/plans#order-plan-${trade.order_plan_id}`}>查看原始计划</Link>
+      ) : (
+        "计划信息待补齐"
+      ),
+    },
+    {
+      label: "执行订单",
+      value: <Link href={`/trading/execution#order-${trade.order_id}`}>查看执行记录</Link>,
+    },
   ];
 
   return (
@@ -317,7 +335,7 @@ function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
         <EvidenceList
           className="border-0 bg-transparent p-0"
           emptyTitle="暂无成交证据"
-          gridClassName="gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          gridClassName="gap-3 sm:grid-cols-2 xl:grid-cols-4"
           itemClassName="border-0 bg-muted/20 p-3"
           items={items}
         />

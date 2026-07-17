@@ -7,9 +7,7 @@ import {
   Database,
   ListChecks,
   RefreshCcw,
-  ShieldCheck,
   Wallet,
-  type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -44,10 +42,15 @@ import { useSession } from "@/features/auth/session-context";
 import { timelineItemTypeText, timelineStatusText } from "@/features/trading/trading-format";
 import {
   fetchDataOverview,
+  fetchBacktests,
+  fetchInstruments,
+  fetchMarkets,
   fetchReviewOverview,
   fetchSettingsOverview,
   fetchSignals,
+  fetchStrategies,
   fetchTradingOverview,
+  fetchWatchlists,
 } from "@/lib/api-client";
 import { currentChinaMonthRange, formatChinaDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -62,21 +65,13 @@ import {
   type DashboardSnapshot,
 } from "./dashboard-action-model";
 import {
-  buildDashboardWorkflowSteps,
-  type DashboardWorkflowIconKey,
+  buildDashboardWorkflow,
 } from "./dashboard-workflow-model";
+import { InvestmentWorkflowCard } from "./investment-workflow-card";
 
 type DashboardState =
   | { status: "loading"; snapshot?: undefined }
   | { status: "ready"; snapshot: DashboardSnapshot };
-
-const workflowIcons: Record<DashboardWorkflowIconKey, LucideIcon> = {
-  data: Database,
-  plan: ListChecks,
-  research: ListChecks,
-  review: ClipboardCheck,
-  risk: ShieldCheck,
-};
 
 function monthRange() {
   return currentChinaMonthRange();
@@ -159,23 +154,59 @@ export function InternalDashboard() {
       return;
     }
 
-    const [tradingResult, dataResult, settingsResult, signalsResult] = await Promise.allSettled([
+    const [
+      tradingResult,
+      dataResult,
+      settingsResult,
+      signalsResult,
+      marketsResult,
+      instrumentsResult,
+      watchlistsResult,
+      strategiesResult,
+      backtestsResult,
+    ] = await Promise.allSettled([
       fetchTradingOverview(accessToken),
       fetchDataOverview(accessToken),
       fetchSettingsOverview(accessToken),
       fetchSignals(accessToken, { status: "active", limit: 5 }),
+      fetchMarkets(accessToken),
+      fetchInstruments(accessToken, { limit: 1, offset: 0, sort: "market" }),
+      fetchWatchlists(accessToken),
+      fetchStrategies(accessToken),
+      fetchBacktests(accessToken, { limit: 1 }),
     ]);
 
     const trading = pickSettledValue(tradingResult);
     const data = pickSettledValue(dataResult);
     const settings = pickSettledValue(settingsResult);
     const signals = pickSettledValue(signalsResult);
+    const markets = pickSettledValue(marketsResult);
+    const instruments = pickSettledValue(instrumentsResult);
+    const watchlists = pickSettledValue(watchlistsResult);
+    const strategies = pickSettledValue(strategiesResult);
+    const backtests = pickSettledValue(backtestsResult);
+    const researchInputs = [markets, instruments, watchlists, strategies, backtests];
+    const research = researchInputs.every((value) => value !== null)
+      ? {
+          marketCount: markets?.length ?? 0,
+          instrumentCount: instruments?.total ?? 0,
+          watchlistItemCount:
+            watchlists?.reduce((count, watchlist) => count + watchlist.items.length, 0) ?? 0,
+          strategyCount: strategies?.length ?? 0,
+          backtestCount: backtests?.length ?? 0,
+        }
+      : null;
     let review: ReviewOverviewRead | null = null;
     const errors = [
       pickSettledError(tradingResult, "交易数据"),
       pickSettledError(dataResult, "数据概览"),
       pickSettledError(settingsResult, "设置状态"),
       pickSettledError(signalsResult, "研究信号"),
+      pickSettledError(marketsResult, "市场规则"),
+      pickSettledError(instrumentsResult, "基础标的"),
+      pickSettledError(watchlistsResult, "候选标的池"),
+      pickSettledError(strategiesResult, "研究策略"),
+      pickSettledError(backtestsResult, "回测证据"),
     ].filter((error): error is string => Boolean(error));
 
     if (trading?.context.portfolio_id) {
@@ -202,6 +233,7 @@ export function InternalDashboard() {
         settings,
         review,
         signals,
+        research,
         errors,
       },
     });
@@ -235,7 +267,7 @@ export function InternalDashboard() {
   const dataActionHref = buildDataQualityActionItems(data)[0]?.href ?? "/data/items";
   const researchSignalHref = buildResearchSignalActionItems(snapshot.signals ?? [])[0]?.href ?? "/research/signal-desk";
   const latestTimeline = trading?.timeline.slice(0, 5) ?? [];
-  const dailyWorkflowSteps = buildDashboardWorkflowSteps(snapshot);
+  const workflow = buildDashboardWorkflow(snapshot);
 
   return (
     <section className="flex flex-col gap-6">
@@ -264,7 +296,13 @@ export function InternalDashboard() {
         </Alert>
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <InvestmentWorkflowCard
+        accessToken={accessToken ?? ""}
+        onPortfolioCreated={loadDashboard}
+        workflow={workflow}
+      />
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         <MetricCard
           icon={Wallet}
           label="总权益"
@@ -307,7 +345,7 @@ export function InternalDashboard() {
         />
       </section>
 
-      <section className="grid items-start gap-6 xl:grid-cols-[1.25fr_0.75fr]">
+      <section>
         <Card className="bg-card/90 shadow-panel">
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -335,40 +373,6 @@ export function InternalDashboard() {
             />
           </CardContent>
         </Card>
-
-        <Card className="bg-card/90 shadow-panel">
-          <CardHeader>
-            <CardTitle className="text-lg">今日流程</CardTitle>
-            <CardDescription>
-              用固定顺序减少遗漏，先确认依据，再推进交易动作。
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {dailyWorkflowSteps.map((step, index) => {
-              const Icon = workflowIcons[step.iconKey];
-              return (
-                <Link
-                  className="group flex items-start gap-3 rounded-md border border-border bg-muted/20 p-3 transition hover:border-primary/40 hover:bg-muted/35"
-                  href={step.href}
-                  key={step.title}
-                >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground">
-                    <Icon />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                      {index + 1}. {step.title}
-                      <ArrowRight className="opacity-0 transition group-hover:opacity-100" />
-                    </span>
-                    <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-                      {step.description}
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </CardContent>
-        </Card>
       </section>
 
       <section className="grid items-start gap-6 xl:grid-cols-3">
@@ -389,8 +393,8 @@ function DashboardSkeleton() {
   return (
     <section className="flex flex-col gap-6">
       <LoadingState>正在汇总今日总览...</LoadingState>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((item) => (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((item) => (
           <Skeleton className="h-32 rounded-lg" key={item} />
         ))}
       </div>
@@ -418,17 +422,17 @@ function MetricCard({
   href: string;
 }) {
   return (
-    <Card className="bg-card/90 shadow-panel transition hover:-translate-y-0.5 hover:border-primary/40">
-      <CardHeader className="pb-3">
+    <Card className="min-w-0 bg-card/90 shadow-panel transition hover:-translate-y-0.5 hover:border-primary/40">
+      <CardHeader className="p-5 pb-3">
         <div className="flex items-center justify-between gap-3">
           <CardDescription>{label}</CardDescription>
           <Icon className="text-muted-foreground" />
         </div>
-        <CardTitle className="text-3xl">{value}</CardTitle>
+        <CardTitle className="break-words text-3xl tabular-nums tracking-tight">{value}</CardTitle>
       </CardHeader>
-      <CardContent className="flex items-center justify-between gap-3 pt-0">
-        <p className="text-sm text-muted-foreground">{description}</p>
-        <Button asChild size="sm" variant="ghost">
+      <CardContent className="flex flex-col items-start gap-3 px-5 pb-5 pt-0">
+        <p className="min-h-5 text-sm leading-5 text-muted-foreground">{description}</p>
+        <Button asChild className="w-full justify-between" size="sm" variant="ghost">
           <Link href={href}>
             {actionLabel}
             <ArrowRight data-icon="inline-end" />

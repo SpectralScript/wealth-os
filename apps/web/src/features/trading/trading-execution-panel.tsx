@@ -56,6 +56,7 @@ export function TradingExecutionPanel({
           </TableHeader>
           <TableBody>
             {overview.orders.map((order) => {
+              const filledTrade = overview.trades.find((trade) => trade.order_id === order.id);
               const canSimulateFill =
                 order.broker_type === "simulated" && order.status === "submitted";
               const actionLabel =
@@ -84,6 +85,10 @@ export function TradingExecutionPanel({
                         variant="outline"
                       >
                         模拟成交
+                      </Button>
+                    ) : filledTrade ? (
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/reviews/trades?trade_id=${filledTrade.id}`}>进入交易复盘</Link>
                       </Button>
                     ) : (
                       <span className="text-sm text-muted-foreground">{actionLabel}</span>

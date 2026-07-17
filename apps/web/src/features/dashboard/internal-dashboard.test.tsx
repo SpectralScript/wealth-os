@@ -4,14 +4,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataDimensionItemRead } from "@/types/datahub";
 
 const apiMocks = vi.hoisted(() => ({
+  createPortfolioSetup: vi.fn(),
+  fetchBacktests: vi.fn(),
   fetchDataOverview: vi.fn(),
+  fetchInstruments: vi.fn(),
+  fetchMarkets: vi.fn(),
   fetchReviewOverview: vi.fn(),
   fetchSettingsOverview: vi.fn(),
   fetchSignals: vi.fn(),
+  fetchStrategies: vi.fn(),
   fetchTradingOverview: vi.fn(),
+  fetchWatchlists: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/components/ui/notification", () => ({
+  useNotifications: () => ({ notify: vi.fn() }),
+}));
 vi.mock("@/features/auth/session-context", () => ({
   useSession: () => ({
     accessToken: "access-token",
@@ -261,6 +270,21 @@ describe("今日总览", () => {
     apiMocks.fetchSettingsOverview.mockResolvedValue(settingsOverview);
     apiMocks.fetchReviewOverview.mockResolvedValue(reviewOverview);
     apiMocks.fetchSignals.mockResolvedValue([]);
+    apiMocks.fetchMarkets.mockResolvedValue([{ code: "CN" }]);
+    apiMocks.fetchInstruments.mockResolvedValue({
+      has_next: false,
+      items: [{}],
+      limit: 1,
+      offset: 0,
+      total: 1,
+    });
+    apiMocks.fetchWatchlists.mockResolvedValue([{ id: "watchlist-1", items: [{ id: "item-1" }] }]);
+    apiMocks.fetchStrategies.mockResolvedValue([{ id: "strategy-1" }]);
+    apiMocks.fetchBacktests.mockResolvedValue([{ id: "backtest-1" }]);
+    apiMocks.createPortfolioSetup.mockResolvedValue({
+      account: { id: "account-new", name: "模拟现金账户" },
+      portfolio: { id: "portfolio-new", name: "我的投资组合" },
+    });
   });
 
   it("汇总交易、数据、设置和复盘形成可操作仪表盘", async () => {
@@ -313,17 +337,11 @@ describe("今日总览", () => {
     expect(screen.getByRole("link", { name: /本期复盘/ }).getAttribute("href")).toBe(
       "/reviews/journal",
     );
-    expect(screen.getByRole("heading", { name: "今日流程" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /确认数据/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("heading", { name: "投资决策闭环" })).toBeTruthy();
+    expect(screen.getAllByText("2 个数据质量问题阻止新计划推进。").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /先修复数据/ })[0]?.getAttribute("href")).toBe(
       "/data/items",
     );
-    expect(screen.getByRole("link", { name: /暂缓交易计划/ }).getAttribute("href")).toBe(
-      "/data/items",
-    );
-    expect(screen.getByRole("link", { name: /完成复盘/ }).getAttribute("href")).toBe(
-      "/reviews/journal",
-    );
-    expect(screen.getByText("先处理 2 个数据质量问题，再推进计划。")).toBeTruthy();
     expect(
       screen.getByRole("link", { name: /数据质量存在待处理事项/ }).getAttribute("href"),
     ).toBe("/data/items");
@@ -382,7 +400,7 @@ describe("今日总览", () => {
     expect(screen.getByRole("link", { name: "去核验数据事项" }).getAttribute("href")).toBe(
       "/data/items/financial_indicator",
     );
-    expect(screen.getByRole("link", { name: /暂缓交易计划/ }).getAttribute("href")).toBe(
+    expect(screen.getAllByRole("link", { name: /先修复数据/ })[0]?.getAttribute("href")).toBe(
       "/data/items/financial_indicator",
     );
     expect(screen.getByRole("link", { name: "处理数据问题" }).getAttribute("href")).toBe(
@@ -456,8 +474,23 @@ describe("今日总览", () => {
 
     expect(screen.getByText("缺少可用于下单前核对现金、持仓和账户边界的账本账户，先补齐账户与持仓证据。")).toBeTruthy();
     expect(screen.getByRole("link", { name: /尚未建立账本账户/ }).getAttribute("href")).toBe(
-      "/settings/trading-access",
+      "/dashboard#investment-workflow",
     );
+    expect(screen.getAllByRole("button", { name: /创建模拟账本/ }).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "创建模拟账本" })[0] as HTMLElement);
+    expect(screen.getByRole("heading", { name: "建立模拟投资账本" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "确认建立模拟账本" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createPortfolioSetup).toHaveBeenCalledWith("access-token", {
+        account_name: "模拟现金账户",
+        base_currency: "CNY",
+        description: "用于研究、模拟交易和复盘的默认组合。",
+        initial_cash: "100000",
+        name: "我的投资组合",
+      });
+    });
   });
 
   it("紧急停止启用时今日流程先处理交易安全门", async () => {
@@ -472,14 +505,13 @@ describe("今日总览", () => {
     render(<InternalDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: /处理交易安全门/ })).toBeTruthy();
+      expect(screen.getAllByRole("link", { name: /处理交易安全门/ }).length).toBeGreaterThan(0);
     });
 
-    expect(screen.getByRole("link", { name: /处理交易安全门/ }).getAttribute("href")).toBe(
+    expect(screen.getAllByRole("link", { name: /处理交易安全门/ })[0]?.getAttribute("href")).toBe(
       "/settings/trading-access",
     );
-    expect(screen.getByText("紧急停止处于启用状态，先处理交易保护，再恢复后续交易动作。")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /3\. 处理计划/ })).toBeNull();
+    expect(screen.getAllByText("交易安全门处于阻断状态。").length).toBeGreaterThan(0);
   });
 
   it("没有持仓和交易事件时提供可执行的下一步入口", async () => {
@@ -567,9 +599,7 @@ describe("今日总览", () => {
     expect(screen.getByRole("link", { name: "去确认研究信号" }).getAttribute("href")).toBe(
       "/research/signal-desk?signal_id=signal-1",
     );
-    expect(screen.getByRole("link", { name: /2\. 确认研究信号/ }).getAttribute("href")).toBe(
-      "/research/signal-desk",
-    );
+    expect(screen.getByText("1 条活跃信号等待研究确认。")).toBeTruthy();
   });
 
   it("局部接口失败时保留可用信息并展示错误说明", async () => {

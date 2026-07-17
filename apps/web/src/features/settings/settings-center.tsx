@@ -204,7 +204,13 @@ export function SettingsCenter({
           description="统一查看账本账户、券商连接、交易能力和安全门状态。"
           title="交易接入"
         >
-          <SettingsAccountPanel overview={overview} />
+          <SettingsAccountPanel
+            accessToken={accessToken}
+            onCreated={async () => {
+              await loadOverview();
+            }}
+            overview={overview}
+          />
           <SettingsBrokerPanel overview={overview} />
         </SettingsWorkspaceFrame>
       ) : null}

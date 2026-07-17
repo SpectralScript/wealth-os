@@ -58,6 +58,9 @@ const filledTrade = {
   portfolio_id: "portfolio-1",
   account_id: "account-1",
   order_id: "order-1",
+  order_plan_id: "plan-1",
+  source_type: "strategy_signal",
+  source_id: "signal-1",
   broker_type: "simulated",
   execution_id: "exec-1",
   market: "CN",
@@ -463,6 +466,15 @@ describe("复盘", () => {
     expect(screen.queryByText("1000.0000 CNY")).toBeNull();
     expect(screen.getByText("成交时间")).toBeTruthy();
     expect(screen.getByText("2026/5/17 17:35:00")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "策略信号" }).getAttribute("href")).toBe(
+      "/research/signal-desk?signal_id=signal-1",
+    );
+    expect(screen.getByRole("link", { name: "查看原始计划" }).getAttribute("href")).toBe(
+      "/trading/plans#order-plan-plan-1",
+    );
+    expect(screen.getByRole("link", { name: "查看执行记录" }).getAttribute("href")).toBe(
+      "/trading/execution#order-order-1",
+    );
 
     fireEvent.change(screen.getByLabelText("执行偏差"), {
       target: { value: "从成交记录进入后补充归因。" },
@@ -478,6 +490,9 @@ describe("复盘", () => {
         }),
       );
     });
+    expect(
+      (screen.getByRole("button", { name: "保存交易复盘" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 
   it("成交深链目标不在最近成交列表时按 ID 取回并预选", async () => {

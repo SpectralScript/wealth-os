@@ -139,6 +139,25 @@ describe("标的详情", () => {
     expect(backLink.getAttribute("href")).toBe("/research/instrument-pool");
   });
 
+  it("标的不存在时展示带恢复路径的错误状态", async () => {
+    apiMocks.fetchInstrumentProfile.mockRejectedValue(new Error("未找到该证券。"));
+
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    expect(await screen.findByRole("heading", { name: "无法加载标的详情" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "未找到该证券。请核对市场代码和证券代码；若标的应当存在，再检查主数据同步记录。",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "检查标的目录" }).getAttribute("href")).toBe(
+      "/research/instrument-pool",
+    );
+    expect(screen.getByRole("link", { name: "查看数据同步" }).getAttribute("href")).toBe(
+      "/data/runs",
+    );
+  });
+
   it("通过 profile API 展示最近日 K", async () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 

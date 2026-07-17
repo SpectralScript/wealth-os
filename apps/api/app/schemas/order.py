@@ -96,6 +96,9 @@ class TradeRead(BaseModel):
     portfolio_id: str
     account_id: str
     order_id: str
+    order_plan_id: str
+    source_type: str
+    source_id: str | None
     broker_type: str
     execution_id: str
     market: str

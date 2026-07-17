@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
 from app.core.time import now_china
@@ -142,7 +142,11 @@ def list_trades(
     limit: int = 50,
     offset: int = 0,
 ) -> list[Trade]:
-    stmt = select(Trade).where(Trade.user_id == user_id)
+    stmt = (
+        select(Trade)
+        .options(selectinload(Trade.order).selectinload(Order.order_plan))
+        .where(Trade.user_id == user_id)
+    )
     if trade_id:
         stmt = stmt.where(Trade.id == trade_id)
     return list(

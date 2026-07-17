@@ -201,6 +201,9 @@ const overview = {
       portfolio_id: "portfolio-1",
       account_id: "account-1",
       order_id: "order-1",
+      order_plan_id: "plan-pending",
+      source_type: "strategy_signal",
+      source_id: "signal-1",
       broker_type: "simulated",
       execution_id: "exec-1",
       market: "CN",
@@ -912,7 +915,7 @@ describe("交易", () => {
           ...overview.orders[0],
           broker_type: "simulated",
           filled_at: "2026-05-17T09:36:00Z",
-          id: "order-filled-1",
+          id: "order-1",
           status: "filled",
           symbol: "600000.SS",
         },
@@ -926,7 +929,9 @@ describe("交易", () => {
     });
 
     expect(screen.queryByRole("button", { name: "模拟成交" })).toBeNull();
-    expect(screen.getByText("已完成")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "进入交易复盘" }).getAttribute("href")).toBe(
+      "/reviews/trades?trade_id=trade-1",
+    );
     expect(screen.queryByText("等待券商回报")).toBeNull();
   });
 
@@ -948,6 +953,9 @@ describe("交易", () => {
     expect(screen.queryByText("12000.0000")).toBeNull();
     expect(screen.getByRole("link", { name: "补充复盘" }).getAttribute("href")).toBe(
       "/reviews/trades?trade_id=trade-1",
+    );
+    expect(screen.getByRole("link", { name: "策略信号" }).getAttribute("href")).toBe(
+      "/research/signal-desk?signal_id=signal-1",
     );
     expect(screen.getByText("600000.SS 成交")).toBeTruthy();
     expect(screen.getByText("成交事件")).toBeTruthy();

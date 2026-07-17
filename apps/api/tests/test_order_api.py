@@ -557,6 +557,9 @@ def test_simulate_fill_order_creates_trade() -> None:
     assert response.status_code == 201
     payload = response.json()
     assert payload["order_id"] == order["id"]
+    assert payload["order_plan_id"] == plan["id"]
+    assert payload["source_type"] == "manual"
+    assert payload["source_id"] is None
     assert payload["quantity"] == "1000.0000"
     assert payload["amount"] == "10500.0000"
 
@@ -620,6 +623,9 @@ def test_get_orders_and_trades_return_current_user_history() -> None:
     trades_payload = trades_response.json()
     assert [item["id"] for item in trades_payload] == [trade["id"]]
     assert trades_payload[0]["order_id"] == order["id"]
+    assert trades_payload[0]["order_plan_id"] == _plan["id"]
+    assert trades_payload[0]["source_type"] == "manual"
+    assert trades_payload[0]["source_id"] is None
 
 
 def test_get_trades_support_exact_trade_id_filter() -> None:

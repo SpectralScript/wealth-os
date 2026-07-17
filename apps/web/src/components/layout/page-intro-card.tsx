@@ -38,12 +38,15 @@ export function PageIntroCard({
 
   return (
     <Card
-      className={cn("border-border/70 bg-muted/25 shadow-none", className)}
+      className={cn(
+        "overflow-hidden border-border/80 border-l-2 border-l-primary/60 bg-card/85 shadow-sm",
+        className,
+      )}
       data-testid={testId}
     >
       <CardHeader
         className={cn(
-          "flex flex-col gap-3 px-5 py-4 sm:px-6",
+          "flex flex-col gap-3 px-5 py-4 sm:px-6 sm:py-5",
           asidePlacement === "side" && "lg:flex-row lg:items-center lg:justify-between",
         )}
       >
@@ -51,7 +54,7 @@ export function PageIntroCard({
           <CardTitle className="text-xl font-semibold tracking-tight sm:text-2xl">
             {title}
           </CardTitle>
-          <CardDescription className="mt-1 max-w-3xl leading-6">
+          <CardDescription className="mt-1 max-w-4xl leading-6">
             {description}
           </CardDescription>
           {actionContent ? (

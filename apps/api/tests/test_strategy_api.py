@@ -126,6 +126,50 @@ def test_strategies_return_current_version_summary() -> None:
     assert simple_momentum["current_version"]["parameters"]["threshold"] == "0.03"
 
 
+def test_post_python_strategy_persists_source_code_runtime_and_data_items() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-strategy-create@example.com")
+
+        response = client.post(
+            "/api/v1/strategies/python",
+            headers=auth_headers(tokens),
+            json={
+                "code": "llm_factor_momentum",
+                "name": "LLM 因子动量",
+                "description": "融合公告情绪与价格动量的 Python 策略。",
+                "version": "v1",
+                "source_code": "\n".join(
+                    [
+                        "from wealthquant import data_items, record",
+                        "",
+                        "def handle_data(context, data):",
+                        "    rows = data_items('cn_a_daily_bars', symbol='600000.SS', count=3)",
+                        "    record(rows=len(rows))",
+                    ]
+                ),
+                "parameters": {"lookback": 3, "llm_factor": "announcement_sentiment"},
+                "data_items": ["cn_a_daily_bars", "llm_announcement_factors"],
+            },
+        )
+
+        list_response = client.get("/api/v1/strategies", headers=auth_headers(tokens))
+
+    assert response.status_code == 201
+    payload = response.json()
+    assert payload["code"] == "llm_factor_momentum"
+    assert payload["current_version"]["version"] == "v1"
+    assert payload["current_version"]["language"] == "python"
+    assert payload["current_version"]["runtime"] == "python_research_v1"
+    assert payload["current_version"]["data_items"] == [
+        "cn_a_daily_bars",
+        "llm_announcement_factors",
+    ]
+    assert "data_items('cn_a_daily_bars'" in payload["current_version"]["source_code"]
+    assert list_response.status_code == 200
+    listed = next(item for item in list_response.json() if item["code"] == "llm_factor_momentum")
+    assert listed["current_version"]["source_code"] == payload["current_version"]["source_code"]
+
+
 def test_strategy_versions_return_parameter_snapshots() -> None:
     with build_api_client() as (client, session_local):
         strategy_id = seed_strategy_signal(session_local)
@@ -145,6 +189,10 @@ def test_strategy_versions_return_parameter_snapshots() -> None:
             "version": "v1",
             "parameters": {"lookback": 3, "threshold": "0.03", "expires_days": 5},
             "description": "默认参数快照。",
+            "language": "builtin",
+            "source_code": None,
+            "runtime": "signal_engine_v1",
+            "data_items": ["cn_a_daily_bars"],
             "is_active": True,
             "created_at": payload[0]["created_at"],
         }

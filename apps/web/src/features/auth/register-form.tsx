@@ -72,6 +72,7 @@ export function RegisterForm() {
             <Field>
               <FieldLabel htmlFor="register-password">密码</FieldLabel>
               <Input
+                aria-describedby="register-password-help"
                 autoComplete="new-password"
                 id="register-password"
                 minLength={10}
@@ -81,6 +82,9 @@ export function RegisterForm() {
                 type="password"
                 value={password}
               />
+              <p className="text-xs leading-5 text-muted-foreground" id="register-password-help">
+                至少 10 位，建议同时包含大小写字母、数字和符号。
+              </p>
             </Field>
           </FieldGroup>
           {error ? (

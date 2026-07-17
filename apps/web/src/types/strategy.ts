@@ -4,8 +4,22 @@ export type StrategyVersionRead = {
   version: string;
   parameters: Record<string, unknown>;
   description: string | null;
+  language: string;
+  source_code: string | null;
+  runtime: string;
+  data_items: string[];
   is_active: boolean;
   created_at: string;
+};
+
+export type PythonStrategyCreate = {
+  code: string;
+  name: string;
+  description: string | null;
+  version: string;
+  source_code: string;
+  parameters: Record<string, unknown>;
+  data_items: string[];
 };
 
 export type StrategyRead = {
