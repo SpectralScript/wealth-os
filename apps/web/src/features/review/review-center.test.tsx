@@ -20,7 +20,9 @@ const apiMocks = vi.hoisted(() => ({
   rebuildPerformanceDaily: vi.fn(),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/portfolio", () => apiMocks);
+vi.mock("@/lib/api/review", () => apiMocks);
+vi.mock("@/lib/api/trading", () => apiMocks);
 
 import { NotificationProvider } from "@/components/ui/notification";
 

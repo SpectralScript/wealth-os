@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/auth", () => apiMocks);
 
 vi.mock("./session-context", () => ({
   useSession: () => ({

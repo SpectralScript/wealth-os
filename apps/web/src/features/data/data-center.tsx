@@ -23,7 +23,7 @@ import {
   saveDataProviderConfig,
   testAllDataProviderConnections,
   testDataProviderConnection,
-} from "@/lib/api-client";
+} from "@/lib/api/data";
 import type {
   AshareBootstrapStatusRead,
   DataJobRead,

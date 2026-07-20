@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useNotifications } from "@/components/ui/notification";
-import { createCorporateActionSymbolChange } from "@/lib/api-client";
+import { createCorporateActionSymbolChange } from "@/lib/api/corporate-actions";
 import { todayChinaIsoDate } from "@/lib/time";
 import type {
   CorporateActionSymbolChangeCreate,

@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 
-import { fetchMe, logout, refreshSession } from "@/lib/api-client";
+import { fetchMe, logout, refreshSession } from "@/lib/api/auth";
 import type { TokenResponse, UserRead } from "@/types/auth";
 
 import {

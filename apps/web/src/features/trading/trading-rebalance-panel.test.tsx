@@ -31,7 +31,11 @@ const apiMocks = vi.hoisted(() => ({
   submitBrokerFxConversionPlan: vi.fn(),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/fx-conversion", () => apiMocks);
+vi.mock("@/lib/api/optimization", () => apiMocks);
+vi.mock("@/lib/api/rebalance", () => apiMocks);
+vi.mock("@/lib/api/research", () => apiMocks);
+vi.mock("@/lib/api/risk", () => apiMocks);
 
 const sonnerMock = vi.hoisted(() => {
   const toast = Object.assign(vi.fn(), {

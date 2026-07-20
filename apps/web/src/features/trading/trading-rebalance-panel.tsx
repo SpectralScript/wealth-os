@@ -39,29 +39,30 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   adjustRebalanceProposal,
-  approveFxConversionPlan,
   approveRebalanceProposal,
   batchApproveRebalanceProposals,
   calculateRebalanceProposal,
-  confirmBrokerFxConversionSubmission,
   convertRebalanceProposal,
-  createRebalanceFxConversionPlan,
   createInvestmentPolicy,
   createMultiStrategyTarget,
   createRiskBudget,
-  createRiskSnapshot,
   createTargetPortfolio,
   fetchInvestmentPolicies,
-  fetchFactorModelReleases,
-  fetchFxConversionPlans,
   fetchRebalanceProposals,
   fetchRiskBudgets,
-  fetchStrategies,
   fetchTargetPortfolios,
-  executeFxConversionPlan,
   rejectRebalanceProposal,
+} from "@/lib/api/rebalance";
+import {
+  approveFxConversionPlan,
+  confirmBrokerFxConversionSubmission,
+  createRebalanceFxConversionPlan,
+  executeFxConversionPlan,
+  fetchFxConversionPlans,
   submitBrokerFxConversionPlan,
-} from "@/lib/api-client";
+} from "@/lib/api/fx-conversion";
+import { fetchFactorModelReleases, fetchStrategies } from "@/lib/api/research";
+import { createRiskSnapshot } from "@/lib/api/risk";
 import type { FxConversionPlanRead } from "@/types/fx-conversion";
 import type { FactorModelReleaseRead } from "@/types/research";
 import type { RiskSnapshotRead } from "@/types/risk";

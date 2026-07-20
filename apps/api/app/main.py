@@ -6,6 +6,7 @@ from app.api.v1.backtests import router as backtests_router
 from app.api.v1.broker_statement_imports import router as broker_statement_imports_router
 from app.api.v1.brokers import router as brokers_router
 from app.api.v1.corporate_actions import router as corporate_actions_router
+from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.data import router as data_router
 from app.api.v1.dev_seed import router as dev_seed_router
 from app.api.v1.fx_conversions import router as fx_conversions_router
@@ -19,6 +20,7 @@ from app.api.v1.policies import router as policies_router
 from app.api.v1.portfolio_optimizations import router as portfolio_optimizations_router
 from app.api.v1.portfolios import router as portfolios_router
 from app.api.v1.rebalance import router as rebalance_router
+from app.api.v1.research_overview import router as research_overview_router
 from app.api.v1.research_runs import router as research_runs_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
@@ -85,7 +87,11 @@ def create_app() -> FastAPI:
             },
             {
                 "name": "research",
-                "description": "正式研究运行、复现哈希和研究验收状态端点。",
+                "description": "研究中心聚合读模型、正式研究运行、复现哈希和研究验收状态端点。",
+            },
+            {
+                "name": "dashboard",
+                "description": "今日决策工作流、优先事项和跨域状态的权威只读投影。",
             },
             {
                 "name": "portfolios",
@@ -173,6 +179,8 @@ def create_app() -> FastAPI:
     app.include_router(backtests_router, prefix=settings.api_v1_prefix)
     app.include_router(jobs_router, prefix=settings.api_v1_prefix)
     app.include_router(research_runs_router, prefix=settings.api_v1_prefix)
+    app.include_router(research_overview_router, prefix=settings.api_v1_prefix)
+    app.include_router(dashboard_router, prefix=settings.api_v1_prefix)
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
     app.include_router(corporate_actions_router, prefix=settings.api_v1_prefix)
     app.include_router(fx_conversions_router, prefix=settings.api_v1_prefix)

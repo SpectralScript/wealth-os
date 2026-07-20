@@ -13,9 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ActionList } from "@/components/layout/action-list";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
-import { buildDataQualityActionItems } from "@/features/data/data-item-model";
 import { jobStatusText } from "@/features/data/data-format";
-import { buildResearchSignalActionItems } from "@/features/research/research-action-model";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,42 +38,25 @@ import {
 } from "@/components/ui/table";
 import { useSession } from "@/features/auth/session-context";
 import { timelineItemTypeText, timelineStatusText } from "@/features/trading/trading-format";
-import {
-  fetchDataOverview,
-  fetchBacktests,
-  fetchInstruments,
-  fetchMarkets,
-  fetchReviewOverview,
-  fetchSettingsOverview,
-  fetchSignals,
-  fetchStrategies,
-  fetchTradingOverview,
-  fetchWatchlists,
-} from "@/lib/api-client";
-import { currentChinaMonthRange, formatChinaDateTime } from "@/lib/time";
+import { fetchDashboardOverview } from "@/lib/api/dashboard";
+import { formatChinaDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import type { DataOverviewRead } from "@/types/datahub";
-import type { ReviewOverviewRead } from "@/types/review";
-import type { SettingsOverviewRead } from "@/types/settings";
-import type { TradingOverviewRead } from "@/types/trading";
+import type {
+  DashboardDataSummaryRead,
+  DashboardProjectionRead,
+  DashboardReviewSummaryRead,
+  DashboardSettingsSummaryRead,
+  DashboardTradingSummaryRead,
+  DashboardWorkflowRead,
+} from "@/types/dashboard";
 
-import {
-  buildDashboardPriorityItems,
-  buildDashboardVerdict,
-  type DashboardSnapshot,
-} from "./dashboard-action-model";
-import {
-  buildDashboardWorkflow,
-} from "./dashboard-workflow-model";
+import type { DashboardWorkflow } from "./dashboard-workflow-model";
 import { InvestmentWorkflowCard } from "./investment-workflow-card";
 
 type DashboardState =
-  | { status: "loading"; snapshot?: undefined }
-  | { status: "ready"; snapshot: DashboardSnapshot };
-
-function monthRange() {
-  return currentChinaMonthRange();
-}
+  | { status: "loading" }
+  | { status: "ready"; projection: DashboardProjectionRead }
+  | { status: "error"; message: string };
 
 function formatMoney(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === "") {
@@ -132,16 +113,27 @@ function dataStatusTone(status: string | null | undefined): StatusTone {
   return "neutral";
 }
 
-function pickSettledValue<T>(result: PromiseSettledResult<T>) {
-  return result.status === "fulfilled" ? result.value : null;
-}
+function toDashboardWorkflow(read: DashboardWorkflowRead): DashboardWorkflow {
+  const steps = read.steps.map((step) => ({
+    key: step.key,
+    title: step.title,
+    description: step.description,
+    evidence: step.evidence,
+    href: step.href,
+    iconKey: step.icon_key,
+    status: step.status,
+    statusLabel: step.status_label,
+    actionLabel: step.action_label ?? undefined,
+    actionType: step.action_type,
+    isCurrent: step.is_current,
+  }));
 
-function pickSettledError<T>(result: PromiseSettledResult<T>, label: string) {
-  if (result.status === "fulfilled") {
-    return null;
-  }
-
-  return `${label}加载失败：${result.reason instanceof Error ? result.reason.message : "未知错误"}`;
+  return {
+    completedCount: read.completed_count,
+    totalCount: read.total_count,
+    currentStep: steps.find((step) => step.isCurrent) ?? null,
+    steps,
+  };
 }
 
 export function InternalDashboard() {
@@ -154,89 +146,15 @@ export function InternalDashboard() {
       return;
     }
 
-    const [
-      tradingResult,
-      dataResult,
-      settingsResult,
-      signalsResult,
-      marketsResult,
-      instrumentsResult,
-      watchlistsResult,
-      strategiesResult,
-      backtestsResult,
-    ] = await Promise.allSettled([
-      fetchTradingOverview(accessToken),
-      fetchDataOverview(accessToken),
-      fetchSettingsOverview(accessToken),
-      fetchSignals(accessToken, { status: "active", limit: 5 }),
-      fetchMarkets(accessToken),
-      fetchInstruments(accessToken, { limit: 1, offset: 0, sort: "market" }),
-      fetchWatchlists(accessToken),
-      fetchStrategies(accessToken),
-      fetchBacktests(accessToken, { limit: 1 }),
-    ]);
-
-    const trading = pickSettledValue(tradingResult);
-    const data = pickSettledValue(dataResult);
-    const settings = pickSettledValue(settingsResult);
-    const signals = pickSettledValue(signalsResult);
-    const markets = pickSettledValue(marketsResult);
-    const instruments = pickSettledValue(instrumentsResult);
-    const watchlists = pickSettledValue(watchlistsResult);
-    const strategies = pickSettledValue(strategiesResult);
-    const backtests = pickSettledValue(backtestsResult);
-    const researchInputs = [markets, instruments, watchlists, strategies, backtests];
-    const research = researchInputs.every((value) => value !== null)
-      ? {
-          marketCount: markets?.length ?? 0,
-          instrumentCount: instruments?.total ?? 0,
-          watchlistItemCount:
-            watchlists?.reduce((count, watchlist) => count + watchlist.items.length, 0) ?? 0,
-          strategyCount: strategies?.length ?? 0,
-          backtestCount: backtests?.length ?? 0,
-        }
-      : null;
-    let review: ReviewOverviewRead | null = null;
-    const errors = [
-      pickSettledError(tradingResult, "交易数据"),
-      pickSettledError(dataResult, "数据概览"),
-      pickSettledError(settingsResult, "设置状态"),
-      pickSettledError(signalsResult, "研究信号"),
-      pickSettledError(marketsResult, "市场规则"),
-      pickSettledError(instrumentsResult, "基础标的"),
-      pickSettledError(watchlistsResult, "候选标的池"),
-      pickSettledError(strategiesResult, "研究策略"),
-      pickSettledError(backtestsResult, "回测证据"),
-    ].filter((error): error is string => Boolean(error));
-
-    if (trading?.context.portfolio_id) {
-      const range = monthRange();
-      const reviewResult = await Promise.allSettled([
-        fetchReviewOverview(accessToken, {
-          portfolioId: trading.context.portfolio_id,
-          start: range.start,
-          end: range.end,
-        }),
-      ]);
-      review = pickSettledValue(reviewResult[0]);
-      const reviewError = pickSettledError(reviewResult[0], "复盘概览");
-      if (reviewError) {
-        errors.push(reviewError);
-      }
+    try {
+      const projection = await fetchDashboardOverview(accessToken);
+      setState({ status: "ready", projection });
+    } catch (error) {
+      setState({
+        status: "error",
+        message: error instanceof Error ? error.message : "今日总览加载失败。",
+      });
     }
-
-    setState({
-      status: "ready",
-      snapshot: {
-        trading,
-        data,
-        settings,
-        review,
-        signals,
-        research,
-        errors,
-      },
-    });
   }, [accessToken]);
 
   useEffect(() => {
@@ -256,18 +174,35 @@ export function InternalDashboard() {
     return <DashboardSkeleton />;
   }
 
-  const { snapshot } = state;
-  const verdict = buildDashboardVerdict(snapshot);
-  const priorityItems = buildDashboardPriorityItems(snapshot);
-  const trading = snapshot.trading;
-  const data = snapshot.data;
-  const settings = snapshot.settings;
-  const review = snapshot.review;
-  const activeSignalCount = snapshot.signals?.filter((signal) => signal.status === "active").length ?? 0;
-  const dataActionHref = buildDataQualityActionItems(data)[0]?.href ?? "/data/items";
-  const researchSignalHref = buildResearchSignalActionItems(snapshot.signals ?? [])[0]?.href ?? "/research/signal-desk";
-  const latestTimeline = trading?.timeline.slice(0, 5) ?? [];
-  const workflow = buildDashboardWorkflow(snapshot);
+  if (state.status === "error") {
+    return (
+      <section className="flex flex-col gap-6">
+        <PageIntroCard
+          description="今日决策工作流暂时无法读取，请恢复后端投影后再继续处理交易任务。"
+          title="今日总览"
+        />
+        <Alert variant="destructive">
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+        <Button className="self-start" onClick={handleRefresh} type="button" variant="outline">
+          <RefreshCcw data-icon="inline-start" />
+          重新加载
+        </Button>
+      </section>
+    );
+  }
+
+  const { projection } = state;
+  const { data, research, review, settings, trading, verdict } = projection;
+  const priorityItems = projection.priority_items.map((item) => ({
+    ...item,
+    actionLabel: item.action_label,
+  }));
+  const activeSignalCount = research.active_signal_count;
+  const dataActionHref = data.action_href;
+  const researchSignalHref = research.signal_action_href;
+  const latestTimeline = trading.timeline.slice(0, 5);
+  const workflow = toDashboardWorkflow(projection.workflow);
 
   return (
     <section className="flex flex-col gap-6">
@@ -290,9 +225,9 @@ export function InternalDashboard() {
         title="今日总览"
       />
 
-      {snapshot.errors.length > 0 ? (
+      {projection.findings.length > 0 ? (
         <Alert variant="destructive">
-          <AlertDescription>{snapshot.errors.join("；")}</AlertDescription>
+          <AlertDescription>{projection.findings.join("；")}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -306,24 +241,24 @@ export function InternalDashboard() {
         <MetricCard
           icon={Wallet}
           label="总权益"
-          value={formatMoney(trading?.portfolio_summary?.total_equity)}
-          description={`可用现金 ${formatMoney(trading?.portfolio_summary?.available_cash)}`}
+          value={formatMoney(trading.portfolio_summary?.total_equity)}
+          description={`可用现金 ${formatMoney(trading.portfolio_summary?.available_cash)}`}
           actionLabel="去查看账户与持仓"
           href="/trading/positions"
         />
         <MetricCard
           icon={ListChecks}
           label="待处理计划"
-          value={`${trading?.summary.open_order_plan_count ?? 0}`}
-          description={`${trading?.summary.pending_risk_count ?? 0} 个待预检查 / ${trading?.summary.warn_order_plan_count ?? 0} 个预警`}
+          value={`${trading.summary.open_order_plan_count}`}
+          description={`${trading.summary.pending_risk_count} 个待预检查 / ${trading.summary.warn_order_plan_count} 个预警`}
           actionLabel="去处理交易计划"
           href="/trading/plans"
         />
         <MetricCard
           icon={Database}
           label="数据事项"
-          value={`${data?.summary.open_quality_issue_count ?? 0}`}
-          description={`${data?.summary.running_job_count ?? 0} 个任务运行中`}
+          value={`${data.open_quality_issue_count}`}
+          description={`${data.running_job_count} 个任务运行中`}
           actionLabel="去核验数据事项"
           href={dataActionHref}
         />
@@ -447,12 +382,12 @@ function TradingRiskCard({
   trading,
   settings,
 }: {
-  trading: TradingOverviewRead | null;
-  settings: SettingsOverviewRead | null;
+  trading: DashboardTradingSummaryRead;
+  settings: DashboardSettingsSummaryRead;
 }) {
-  const emergencyStop = trading?.summary.emergency_stop_active || settings?.summary.emergency_stop_active;
-  const liveTrading = trading?.summary.live_trading_enabled || settings?.summary.live_trading_enabled;
-  const brokerCount = settings?.summary.broker_connection_count ?? trading?.broker_status.connections.length ?? 0;
+  const emergencyStop = trading.summary.emergency_stop_active || settings.emergency_stop_active;
+  const liveTrading = trading.summary.live_trading_enabled || settings.live_trading_enabled;
+  const brokerCount = settings.broker_connection_count;
 
   return (
     <Card className="bg-card/90 shadow-panel">
@@ -478,23 +413,23 @@ function TradingRiskCard({
         />
         <Separator />
         <div className="grid grid-cols-3 gap-2 text-center">
-          <RiskCount label="通过" tone="ok" value={trading?.risk_summary.PASS ?? 0} />
-          <RiskCount label="预警" tone="degraded" value={trading?.risk_summary.WARN ?? 0} />
-          <RiskCount label="阻断" tone="failed" value={trading?.risk_summary.BLOCK ?? 0} />
+          <RiskCount label="通过" tone="ok" value={trading.risk_summary.PASS ?? 0} />
+          <RiskCount label="预警" tone="degraded" value={trading.risk_summary.WARN ?? 0} />
+          <RiskCount label="阻断" tone="failed" value={trading.risk_summary.BLOCK ?? 0} />
         </div>
       </CardContent>
     </Card>
   );
 }
 
-function DataReadinessCard({ data }: { data: DataOverviewRead | null }) {
+function DataReadinessCard({ data }: { data: DashboardDataSummaryRead }) {
   const rows = [
-    { label: "可用项目", value: data?.summary.ready_dataset_count ?? 0, tone: "ok" as const },
-    { label: "降级项目", value: data?.summary.degraded_dataset_count ?? 0, tone: "degraded" as const },
-    { label: "失败项目", value: data?.summary.failed_dataset_count ?? 0, tone: "failed" as const },
-    { label: "运行任务", value: data?.summary.running_job_count ?? 0, tone: "neutral" as const },
+    { label: "可用项目", value: data.ready_dataset_count, tone: "ok" as const },
+    { label: "降级项目", value: data.degraded_dataset_count, tone: "degraded" as const },
+    { label: "失败项目", value: data.failed_dataset_count, tone: "failed" as const },
+    { label: "运行任务", value: data.running_job_count, tone: "neutral" as const },
   ];
-  const qualityActionHref = buildDataQualityActionItems(data)[0]?.href ?? "/data/items";
+  const qualityActionHref = data.action_href;
 
   return (
     <Card className="bg-card/90 shadow-panel">
@@ -513,7 +448,7 @@ function DataReadinessCard({ data }: { data: DataOverviewRead | null }) {
         ))}
         <Separator />
         <div className="grid gap-2">
-          {data?.datasets.slice(0, 4).map((dataset) => (
+          {data.datasets.map((dataset) => (
             <div
               className="rounded-md border border-border bg-muted/20 px-3 py-2"
               key={dataset.code}
@@ -537,11 +472,11 @@ function DataReadinessCard({ data }: { data: DataOverviewRead | null }) {
               ) : null}
             </div>
           ))}
-          {data && data.datasets.length === 0 ? <Badge variant="secondary">暂无数据项</Badge> : null}
+          {data.datasets.length === 0 ? <Badge variant="secondary">暂无数据项</Badge> : null}
         </div>
         <Button asChild className="self-start" size="sm" variant="outline">
           <Link href={qualityActionHref}>
-            {(data?.summary.open_quality_issue_count ?? 0) > 0 ? "处理数据问题" : "查看数据项"}
+            {data.open_quality_issue_count > 0 ? "处理数据问题" : "查看数据项"}
           </Link>
         </Button>
       </CardContent>
@@ -553,8 +488,8 @@ function ReviewCard({
   review,
   trading,
 }: {
-  review: ReviewOverviewRead | null;
-  trading: TradingOverviewRead | null;
+  review: DashboardReviewSummaryRead | null;
+  trading: DashboardTradingSummaryRead;
 }) {
   return (
     <Card className="bg-card/90 shadow-panel">
@@ -575,8 +510,8 @@ function ReviewCard({
         />
         <StatusLine
           label="今日成交"
-          value={`${trading?.summary.trade_count ?? 0} 条`}
-          tone={(trading?.summary.trade_count ?? 0) > 0 ? "degraded" : "neutral"}
+          value={`${trading.summary.trade_count} 条`}
+          tone={trading.summary.trade_count > 0 ? "degraded" : "neutral"}
         />
         <Separator />
         <Button asChild variant="outline">
@@ -590,8 +525,8 @@ function ReviewCard({
   );
 }
 
-function PositionCard({ trading }: { trading: TradingOverviewRead | null }) {
-  const positions = trading?.positions.slice(0, 5) ?? [];
+function PositionCard({ trading }: { trading: DashboardTradingSummaryRead }) {
+  const positions = trading.positions.slice(0, 5);
 
   return (
     <Card className="bg-card/90 shadow-panel">
@@ -644,7 +579,7 @@ function PositionCard({ trading }: { trading: TradingOverviewRead | null }) {
   );
 }
 
-function TimelineCard({ items }: { items: TradingOverviewRead["timeline"] }) {
+function TimelineCard({ items }: { items: DashboardTradingSummaryRead["timeline"] }) {
   return (
     <Card className="bg-card/90 shadow-panel">
       <CardHeader>

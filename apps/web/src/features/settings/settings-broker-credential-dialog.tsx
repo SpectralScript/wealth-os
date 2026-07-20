@@ -36,7 +36,7 @@ import {
   rewrapBrokerCredentials,
   revokeBrokerCredential,
   saveBrokerCredential,
-} from "@/lib/api-client";
+} from "@/lib/api/broker";
 import type {
   BrokerConnectionRead,
   BrokerCredentialRead,

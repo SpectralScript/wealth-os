@@ -4,13 +4,9 @@ from datetime import date, datetime, time
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.config import get_settings
 from app.core.time import now_china
 from app.models import (
     Account,
-    BrokerAccountBinding,
-    BrokerConnection,
-    BrokerSafetySwitch,
     CorporateActionEntitlement,
     DataQualityIssue,
     Order,
@@ -24,9 +20,6 @@ from app.models import (
     Trade,
 )
 from app.schemas.broker import (
-    BrokerAccountBindingRead,
-    BrokerConnectionRead,
-    BrokerSafetySwitchRead,
     BrokerStatusRead,
     ReconciliationRunRead,
 )
@@ -48,6 +41,7 @@ from app.schemas.trading import (
     TradingPendingActionRead,
     TradingTimelineItemRead,
 )
+from app.services.broker_status import build_broker_status
 from app.services.corporate_actions import list_corporate_action_entitlements
 from app.services.portfolio import summarize_portfolio
 from app.services.reconciliation import list_reconciliation_runs
@@ -137,7 +131,11 @@ def build_trading_overview(
         order_plans=order_plans,
         trade_date=trade_date,
     )
-    broker_status = _build_broker_status(db, user_id=user_id, portfolio=selected_portfolio)
+    broker_status = build_broker_status(
+        db,
+        user_id=user_id,
+        portfolio_id=selected_portfolio.id if selected_portfolio is not None else None,
+    )
     reconciliation_runs = list_reconciliation_runs(
         db,
         user_id=user_id,
@@ -429,71 +427,6 @@ def _list_active_signals(
             )
             .order_by(Signal.signal_date.desc(), Signal.created_at.desc(), Signal.id.asc())
             .limit(20)
-        )
-    )
-
-
-def _build_broker_status(
-    db: Session,
-    *,
-    user_id: str,
-    portfolio: Portfolio | None,
-) -> BrokerStatusRead:
-    switches = _list_visible_safety_switches(db, user_id=user_id, portfolio=portfolio)
-    connections = list(
-        db.scalars(
-            select(BrokerConnection)
-            .where(BrokerConnection.user_id == user_id)
-            .order_by(BrokerConnection.created_at.desc(), BrokerConnection.id.asc())
-        )
-    )
-    binding_statement = select(BrokerAccountBinding).where(BrokerAccountBinding.user_id == user_id)
-    if portfolio is not None:
-        binding_statement = binding_statement.where(
-            BrokerAccountBinding.portfolio_id == portfolio.id
-        )
-    bindings = list(
-        db.scalars(
-            binding_statement.order_by(
-                BrokerAccountBinding.created_at.asc(),
-                BrokerAccountBinding.id.asc(),
-            )
-        )
-    )
-    return BrokerStatusRead(
-        live_trading_enabled=get_settings().broker_live_trading_enabled,
-        emergency_stop_active=any(
-            switch.switch_code == "emergency_stop" and switch.is_active for switch in switches
-        ),
-        connections=[BrokerConnectionRead.model_validate(connection) for connection in connections],
-        safety_switches=[BrokerSafetySwitchRead.model_validate(switch) for switch in switches],
-        account_bindings=[BrokerAccountBindingRead.model_validate(binding) for binding in bindings],
-    )
-
-
-def _list_visible_safety_switches(
-    db: Session,
-    *,
-    user_id: str,
-    portfolio: Portfolio | None,
-) -> list[BrokerSafetySwitch]:
-    portfolio_ids = select(Portfolio.id).where(Portfolio.user_id == user_id)
-    statement = select(BrokerSafetySwitch).where(
-        or_(
-            BrokerSafetySwitch.scope_type.in_(["global", "adapter"]),
-            BrokerSafetySwitch.portfolio_id.in_(portfolio_ids),
-        )
-    )
-    if portfolio is not None:
-        statement = statement.where(
-            or_(
-                BrokerSafetySwitch.scope_type.in_(["global", "adapter"]),
-                BrokerSafetySwitch.portfolio_id == portfolio.id,
-            )
-        )
-    return list(
-        db.scalars(
-            statement.order_by(BrokerSafetySwitch.created_at.desc(), BrokerSafetySwitch.id.asc())
         )
     )
 

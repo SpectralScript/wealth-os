@@ -19,7 +19,7 @@ import {
   publishFactorModelRelease,
   promoteStrategyVersion,
   reviewResearchRun,
-} from "@/lib/api-client";
+} from "@/lib/api/research";
 import type {
   PythonBacktestCreate,
   PythonBacktestParameterScanCreate,

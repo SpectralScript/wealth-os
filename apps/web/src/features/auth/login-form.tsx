@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { login } from "@/lib/api-client";
+import { login } from "@/lib/api/auth";
 
 import { useSession } from "./session-context";
 import { getPostLoginPath } from "./session-navigation";

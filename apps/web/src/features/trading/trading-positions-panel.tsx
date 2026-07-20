@@ -27,7 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { resolveCorporateActionBrokerSettlement } from "@/lib/api-client";
+import { resolveCorporateActionBrokerSettlement } from "@/lib/api/corporate-actions";
 import type { CorporateActionBrokerSettlementRead } from "@/types/corporate-action";
 import type { TradingOverviewRead } from "@/types/trading";
 

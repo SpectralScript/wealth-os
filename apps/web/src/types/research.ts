@@ -1,3 +1,22 @@
+import type { BacktestRunRead } from "./backtest";
+import type { InstrumentListResponse, MarketRead } from "./market";
+import type { NewsArticleRead } from "./news";
+import type { SignalRead, StrategyRead, StrategyRunRead } from "./strategy";
+import type { WatchlistRead } from "./watchlist";
+
+export type ResearchOverviewRead = {
+  as_of: string;
+  markets: MarketRead[];
+  instruments: InstrumentListResponse;
+  watchlists: WatchlistRead[];
+  news_articles: NewsArticleRead[];
+  strategies: StrategyRead[];
+  signals: SignalRead[];
+  strategy_runs: StrategyRunRead[];
+  backtests: BacktestRunRead[];
+  findings: string[];
+};
+
 export type RunArtifactRead = {
   id: string;
   research_run_id: string;

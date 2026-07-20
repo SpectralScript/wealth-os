@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createFxRate } from "@/lib/api-client";
+import { createFxRate } from "@/lib/api/market-data";
 
 type SettingsFxRateDialogProps = {
   accessToken: string;

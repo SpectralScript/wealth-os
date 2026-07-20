@@ -26,7 +26,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   fetchEtfHoldingSnapshots,
   importEtfHoldingSnapshot,
-} from "@/lib/api-client";
+} from "@/lib/api/data";
 import { nowChinaIsoString, todayChinaIsoDate } from "@/lib/time";
 import type {
   DataProviderWithHealthRead,

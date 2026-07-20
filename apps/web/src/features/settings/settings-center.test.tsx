@@ -57,7 +57,14 @@ vi.mock("@/features/auth/session-context", () => ({
   }),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/auth", () => apiMocks);
+vi.mock("@/lib/api/broker", () => apiMocks);
+vi.mock("@/lib/api/broker-statements", () => apiMocks);
+vi.mock("@/lib/api/corporate-actions", () => apiMocks);
+vi.mock("@/lib/api/market-data", () => apiMocks);
+vi.mock("@/lib/api/portfolio", () => apiMocks);
+vi.mock("@/lib/api/research", () => apiMocks);
+vi.mock("@/lib/api/settings", () => apiMocks);
 
 import { NotificationProvider } from "@/components/ui/notification";
 

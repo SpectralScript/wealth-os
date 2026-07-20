@@ -17,7 +17,7 @@ import {
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useNotifications } from "@/components/ui/notification";
-import { createPortfolioSetup } from "@/lib/api-client";
+import { createPortfolioSetup } from "@/lib/api/portfolio";
 import { cn } from "@/lib/utils";
 
 type PortfolioSetupDialogProps = {

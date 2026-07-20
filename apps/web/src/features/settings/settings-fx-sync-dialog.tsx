@@ -23,7 +23,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { useNotifications } from "@/components/ui/notification";
-import { syncFxRates } from "@/lib/api-client";
+import { syncFxRates } from "@/lib/api/market-data";
 import type { FxRateSyncRead } from "@/types/market-data";
 
 type SettingsFxSyncDialogProps = {

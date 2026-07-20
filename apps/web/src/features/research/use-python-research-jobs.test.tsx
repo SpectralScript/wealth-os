@@ -20,7 +20,7 @@ const apiMocks = vi.hoisted(() => ({
   promoteStrategyVersion: vi.fn(),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/research", () => apiMocks);
 
 import { usePythonResearchJobs } from "./use-python-research-jobs";
 

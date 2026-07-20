@@ -7,6 +7,97 @@
 
 本文记录可复用的阶段事实，不替代 Git 提交历史，也不维护未来计划。详细代码变化以 Git 为准，当前能力以[当前状态](status.md)为准。
 
+## 2026-07-20：DataHub source selection 与概览输入边界收敛
+
+- 新增 Data Source application use case，统一承接数据维度主备源选择、优先级重排、旧源禁用、provider 注册和返回装配；不支持维度的数据源继续返回相同 400 语义。
+- 新增具名 `DataHubOverviewInputs`，将 overview 与 dimensions 共用的 provider、健康状态、source selection、任务和开放质量问题查询移出 route；较大的状态投影暂不在本轮改写。
+- 新增主备源重排行为测试；架构守卫扩展到 source selection、overview 和 dimensions，共保护 17 个已迁移 DataHub route 不直接查询、提交或刷新数据库。
+
+验证结果：后端 766 项用例中 765 项通过、1 项可选 Qlib smoke 跳过，267 个 Python 源文件严格 Mypy 与全量 Ruff 通过。本轮未修改前端界面或交互，未重复执行前端和图形化验收。
+
+## 2026-07-20：DataHub provider 管理应用边界收敛
+
+- 新增 Data Provider application use case，统一承接受支持数据源列表、配置创建与更新、单个及批量健康检查的查询和事务。
+- provider 配置白名单、已有 secret 保留、响应脱敏、运行状态与下一动作判定一并迁出 route；内置 catalog 作为显式依赖注入，健康检查适配器继续可替换。
+- provider 的 4 个 route 只保留鉴权、参数、目录注入和 404 映射；DataHub 架构守卫现已覆盖 14 个已迁移 route，防止 ORM 查询和事务职责回流。
+
+验证结果：后端 765 项用例中 764 项通过、1 项可选 Qlib smoke 跳过，265 个 Python 源文件严格 Mypy 与全量 Ruff 通过。本轮未修改前端界面或交互，未重复执行前端和图形化验收。
+
+## 2026-07-20：DataHub 任务与正式导入应用边界收敛
+
+- 新增 Data Job application query，统一承接任务资源列表筛选和工作台分页、搜索、过滤范围汇总；route 不再直接构造任务 SQL 或汇总表达式。
+- 新增 Data Import application use case，统一承接 GICS 与 ETF 正式导入的事务、read model 装配和列表查询；权限与 HTTP 错误映射继续保留在协议层。
+- 架构守卫扩展到 10 个已迁移 DataHub route，禁止其重新执行 ORM 查询、提交或刷新；新增任务资源筛选行为测试，既有 GICS 幂等、拒绝批次和 ETF 穿透测试继续覆盖迁移后的完整契约。
+
+验证结果：后端 765 项用例中 764 项通过、1 项可选 Qlib smoke 跳过，264 个 Python 源文件严格 Mypy 与全量 Ruff 通过。本轮未修改前端界面或交互，未重复执行前端和图形化验收。
+
+## 2026-07-20：前端领域 client 全面收敛
+
+- 将订单与交易概览、再平衡、FX 换汇、风险快照、组合优化和公司行动分别迁入 Trading、Rebalance、FX Conversion、Risk、Optimization 与 Corporate Action client，组合初始化和券商对账沿用各自领域入口。
+- Trading 与 Market 生产组件完成直接领域导入；健康检查和公开行情迁入 Platform client。当前所有生产 feature 均不再依赖统一 `api-client.ts`。
+- 统一 `api-client.ts` 从约 2,300 行降至约 180 行纯 re-export，不再保存请求实现。新增 Trading 与全局 feature 架构守卫，禁止任何生产功能重新依赖兼容 facade。
+
+验证结果：后端 764 项用例中 763 项通过、1 项可选 Qlib smoke 跳过，262 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 365 项用例、ESLint、TypeScript 和 Next.js production build 通过。本轮没有视觉或交互变化，未重复执行图形化验收。
+
+## 2026-07-20：Settings 与 Auth 前端能力边界收敛
+
+- Settings 工作区改为按事实所有者直接使用 Settings、Auth、Portfolio、Market Data、Broker、Broker Statement、Corporate Action 与 Research client，不再形成新的 Settings 大 client。
+- Auth 生产组件完整迁入 Auth client；券商凭证、影子证据、实盘准入、历史账单、FX 和组合账户实现分别迁入对应领域模块。
+- 统一 `api-client.ts` 删除上述重复实现并保留兼容 re-export；新增 Settings 与 Auth 架构守卫，禁止生产代码重新依赖统一入口。
+
+验证结果：后端 762 项用例中 761 项通过、1 项可选 Qlib smoke 跳过，262 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 365 项用例、ESLint、TypeScript 和 Next.js production build 通过。本轮没有视觉或交互变化，未重复执行图形化验收。
+
+## 2026-07-20：Review 前端能力边界收敛
+
+- 将日常记录、交易复盘、错误沉淀、复盘概览、绩效日序列与分析、绩效重建、账本快照和月度总结迁入 `lib/api/review.ts`。
+- 新增轻量 Portfolio 和 Trading 领域查询入口，复盘工作区分别读取组合列表与成交列表，不把跨域事实错误归入 Review 模块。
+- Review 工作区不再依赖统一 `api-client.ts`；旧入口删除重复实现并保留 re-export，架构测试禁止复盘生产代码依赖回流。
+
+验证结果：后端 760 项用例中 759 项通过、1 项可选 Qlib smoke 跳过，262 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 365 项用例、ESLint、TypeScript 和 Next.js production build 通过。本轮没有视觉或交互变化，未重复执行图形化验收。
+
+## 2026-07-20：Data 前端能力边界收敛
+
+- 将数据概览、数据维度、provider 配置与健康检查、A 股启动引导、同步任务、质量问题、通用记录、GICS 分类和 ETF 持仓受控导入统一迁入 `lib/api/data.ts`。
+- Data 工作区的 5 个生产组件改为直接依赖 Data 领域 client；统一 `api-client.ts` 删除重复实现并以 re-export 保持既有调用兼容。
+- 新增 Data 工作区架构守卫，禁止生产代码重新导入统一 client；兼容入口测试同步约束概览、provider、质量问题和任务能力只从领域模块转发。
+
+验证结果：后端 759 项用例中 758 项通过、1 项可选 Qlib smoke 跳过，262 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 365 项用例、ESLint、TypeScript 和 Next.js production build 通过。本轮没有视觉或交互变化，未重复执行图形化验收。
+
+## 2026-07-20：Research 前端能力边界收敛
+
+- 将研究、策略版本、回测、研究任务、研究制品、自选股写操作迁入 `lib/api/research.ts`，将市场与证券查询迁入 `lib/api/market.ts`，将研究触发的数据任务入口迁入 `lib/api/data.ts`。
+- Research 工作区和异步研究 hook 改为直接依赖领域 client，不再通过统一 `api-client.ts` 获取能力；旧入口对迁移函数保留 re-export，现有调用方和 HTTP 契约无需同步迁移。
+- 新增架构依赖守卫，禁止 Research 生产代码重新导入统一 client，并断言迁移后的统一入口只做领域兼容转发。
+
+验证结果：后端 758 项用例中 757 项通过、1 项可选 Qlib smoke 跳过，262 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 365 项用例、ESLint、TypeScript 和 Next.js production build 通过。本轮没有视觉或交互变化，未重复执行图形化验收。
+
+## 2026-07-20：研究中心有界投影与策略可见性收敛
+
+- 新增 `GET /api/v1/research/overview` 和应用层查询装配器，在同一 `as_of` 下返回市场、8 个候选标的、当前用户观察清单、8 条事件、策略、8 条活跃信号、5 条策略运行、5 条回测和局部 `findings`。
+- `highlighted_signal_id` 可把分页窗口外的深链目标信号去重补入首位；市场规则、标的画像、关联事件和信号继续在用户选择上下文后按需读取，聚合接口不膨胀为详情全集。
+- 研究中心首屏由最多 9 次资源请求收敛为一次领域请求；保留资源 API 供详情、写后刷新和兼容调用。新增独立 Research client 与 OpenAPI/TypeScript 字段契约测试。
+- 将策略、版本、信号、运行和回测的读模型映射从 route 下沉到共享 projection；新增薄 route、应用层禁止依赖 HTTP、前端初始请求预算等架构守卫。
+- 信号和策略运行补齐当前用户私有策略隔离，并保留系统内置策略可见；普通列表、精确信号 ID 和研究 overview 使用相同授权口径，跨用户深链不能读取私有研究事实。
+
+验证结果：后端 756 项用例中 755 项通过、1 项可选 Qlib smoke 跳过，262 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 365 项用例、ESLint、TypeScript 和 Next.js production build 通过。研究概览测试同时断言不预取市场详情、标的画像、关联事件或信号，专业工作区只在实际需要时读取对应详情。
+
+## 2026-07-20：今日总览权威投影与首组架构边界落地
+
+- 新增 `GET /api/v1/dashboard/overview` 和后端应用层投影，一次装配按首页裁剪的数据、研究、交易、复盘、设置摘要，由服务端统一生成六阶段工作流、当前步骤、证据、优先队列、恢复动作、结论和 `as_of`；不向首页传输订单、成交、券商连接等未使用明细。
+- 今日总览改为只读取该投影；删除前端跨域优先级和工作流状态机，保留纯字段映射与展示。加载失败明确显示投影不可用并从同一端点重试，不再把局部空响应解释为业务完成。
+- 将券商状态和系统状态装配从多个 route/service 副本收敛到共享服务；交易、设置、券商与系统端点复用同一事实读取。
+- DataHub 首组质量问题、通用记录和血缘查询下沉到应用层，保留 `/api/v1/data/*` URL、schema 和错误语义；route 只负责鉴权、参数和 HTTP 错误映射。
+- 新增架构依赖守卫和 Dashboard OpenAPI/TypeScript 字段契约测试，阻止首页重新依赖统一 client 或浏览器端业务状态机，并限制已迁移 route 回流 ORM 查询。
+
+验证结果：后端全量 749 项通过、1 项可选 Qlib smoke 跳过，257 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 365 项用例、ESLint、TypeScript 和 Next.js production build 通过。Chrome development 空账本/质量阻断状态已验证权威当前步骤、六阶段证据、优先队列、刷新与恢复入口，临时验收账号和会话已清理。
+
+## 2026-07-20：建立系统功能架构与前后端收敛基线
+
+- 基于 Next.js 工作区、typed client、FastAPI route、service、model 和 Worker 的逐层核验，形成[当前前后端功能架构评估](function-architecture-assessment.md)，明确现有用户入口、领域覆盖、查询装配、责任聚集点和契约治理缺口。
+- 新增[系统功能架构](../overview/system-function-architecture.md)，把长期功能体系统一为一个决策入口、五个专业工作区、七个业务能力域和三个平台能力，并明确功能归属、事实所有者、主价值链、前后端职责和架构验收规则。
+- 路线图新增 F1-F3 横向收敛计划：先完成无行为边界拆分，再建立权威决策投影和工作区 read model，最后推进核心用例、OpenAPI 契约和全域任务体验治理。该计划保持模块化单体，不引入独立 BFF 或提前微服务化。
+- 根 README、文档中心、总览导航和项目导航已增加入口；相对链接、Markdown 表格、尾随空格、Unicode 破折号和 `git diff --check` 均通过。本次仅调整文档，不涉及运行时代码和图形化测试。
+
 ## 2026-07-20：权威证券代码变更生命周期
 
 - 新增迁移 `20260720_0082` 和 `InstrumentLifecycleEventApplication`，把权威代码变更拆为不可变来源事件与 `scheduled / blocked / applied` 应用状态，保存输入哈希、尝试次数、阻断原因、受影响当前持仓、失效订单计划和新 ticker identifier 证据。

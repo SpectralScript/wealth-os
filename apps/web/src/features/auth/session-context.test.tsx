@@ -11,7 +11,7 @@ const apiMocks = vi.hoisted(() => ({
   refreshSession: vi.fn(),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/auth", () => apiMocks);
 
 const user: UserRead = {
   id: "user-1",

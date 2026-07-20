@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { StatusPill } from "@/components/ui/status-pill";
-import { fetchDataItemRecords } from "@/lib/api-client";
+import { fetchDataItemRecords } from "@/lib/api/data";
 import type {
   DataDimensionCategoryRead,
   DataDimensionItemRead,

@@ -21,13 +21,13 @@ import {
   fetchMonthlyReviews,
   fetchPerformanceAnalytics,
   fetchPerformanceDaily,
-  fetchPortfolios,
   fetchReviewOverview,
-  fetchTrades,
   fetchTradeReviews,
   generateMonthlyReview,
   rebuildPerformanceDaily,
-} from "@/lib/api-client";
+} from "@/lib/api/review";
+import { fetchPortfolios } from "@/lib/api/portfolio";
+import { fetchTrades } from "@/lib/api/trading";
 import type { TradeRead } from "@/types/order";
 import type { PortfolioRead } from "@/types/portfolio";
 import type {

@@ -27,7 +27,9 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/corporate-actions", () => apiMocks);
+vi.mock("@/lib/api/market", () => apiMocks);
+vi.mock("@/lib/api/research", () => apiMocks);
 
 import { InstrumentDetail } from "./instrument-detail";
 

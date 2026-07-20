@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createPortfolioAccount } from "@/lib/api-client";
+import { createPortfolioAccount } from "@/lib/api/portfolio";
 import type { SettingsAccountRead } from "@/types/settings";
 
 type SettingsAccountCreateDialogProps = {

@@ -14,7 +14,7 @@
 | 研究流程 | 可用并持续增强 | 自选股、新闻、策略、信号、回测、Qlib 原生因子研究、研究工作台和持久化异步任务 |
 | 交易流程 | L2 可用 | 组合、风控、订单草稿、人工批准、simulated/paper 安全路径 |
 | 复盘流程 | 可用并持续增强 | 日度、单笔、错误、月度、FIFO/币种归因、TWR、政策基准和回撤 |
-| 用户任务编排 | P0 已完成，P1 持续增强 | 今日总览推导当前任务；研究、交易和复盘已建立决策来源与返回主流程入口 |
+| 用户任务编排 | P0 已完成，P1 持续增强 | 服务端权威投影生成今日任务、阻断和恢复动作；研究、交易和复盘已建立返回主流程入口 |
 | 生产运行 | 基线已建立 | 四环境 Compose、独立 Data/Research/Broker Worker、可选强隔离 Sandbox Gateway、Caddy、监控与备份恢复 |
 | 真实自动交易 | 未开放 | IBKR 换汇写入与对账 adapter 已实现；证券订单写入仍未开放，且缺少实际账户 20 日证据与运营批准 |
 
@@ -38,7 +38,7 @@
 - 公司行动账户权益与事件账本：精确登记日快照、现金应收/到账、有符号证券数量变化、FIFO 批次守恒、模拟账户幂等入账，以及券商实际股息/预扣税/现金替代/拆并股唯一匹配与人工处置。权威文件驱动的现金并购、强制赎回和退市现金结算可全量注销模拟持仓并保存批次释放成本/处置价款；权威代码变更以 `scheduled / blocked / applied` 状态维护永久证券身份、ticker 有效期、当前持仓和未提交计划，活动订单时失败关闭。主数据退市不会猜测清算价。IBKR Flex XML/分段 CSV 可按 `ActionID` 原生转换；富途 OpenD 纯现金股息可按用户明确选择的 `cashflow_id` 转换，两者都保留原始哈希和券商 ID。富途两阶段导入已通过 development 桌面与 `390×844` Chrome 真实闭环。
 - 显式价格口径：交易与事件回测固定使用 `raw`；研究 API 提供带因子血缘的 `qfq/hfq`，缺失因子失败关闭。
 - TuShare `suspend_d` 停复牌状态：完整日覆盖、日内状态边界、不可变修订、质量问题、血缘、手动同步与工作日三次自动刷新。
-- DataHub provider catalog、配置、健康检查、data item、source selection、job、raw snapshot、adapter、quality issue 与 lineage；正式 GICS Direct / History 受控导入会整批校验永久标识、有效期和四级分类，并按实际交付时间保存 point-in-time 版本。
+- DataHub provider catalog、配置、健康检查、data item、source selection、job、raw snapshot、adapter、quality issue 与 lineage；provider 管理、维度主备源选择、overview/dimensions 输入查询、任务列表/工作台、质量问题、通用记录、血缘查询以及 GICS/ETF 正式导入已由 application 用例承接。正式 GICS Direct / History 受控导入会整批校验永久标识、有效期和四级分类，并按实际交付时间保存 point-in-time 版本。
 - 自选股、新闻、策略版本、信号、研究回测和结果报告。
 - `JobRun`、`JobStep`、`ResearchRun`、用户级查询、幂等创建、取消、正式结果关联、质量门禁、人工复核和 Celery Research Worker。
 - 双路径参数探索：纯目标权重契约驱动 vectorbt 快速初筛，事件引擎按正式整数手与费用语义精确复排，并对选中候选执行逐日点时前缀、事件信号和订单重放三重审计；探索结果明确不能单独晋级。
@@ -53,7 +53,13 @@
 - 目标因子暴露门禁：`WEALTHQUANT_STYLE_RISK_V2` 使用正式日 K 与点时复权因子计算 60 日实现波动率、12-1 动量和相对政策基准的 252 日市场 Beta；逐仓位绑定不可变载荷记录，组合上下限与最大陈旧天数在保存目标和计算建议时双重复核。
 - 研究因子风险：批准前的历史载荷由系统生成下一交易日收益、过去 20 个可见交易日成交额平方根权重，以及 point-in-time 行业、正式市场国家和点时财务分组证据；正式发布以通用多组分类控制 WLS 估计因子/类别收益，用 Ledoit–Wolf 形成因子协方差，并从残差历史形成收缩后的逐证券特异风险。目标风险快照展示各控制组状态、组合因子暴露、因子/特异/完整建模波动、建模覆盖比例和两类贡献；单一类别明确不适用，缺失或稀疏证据独立降级。
 - 空库用户可从今日总览初始化模拟投资账本；该动作不会连接券商或开放实盘。
-- 今日总览以六阶段状态机串联数据、账本、研究、计划与风控、执行和复盘。
+- 今日总览由 `GET /api/v1/dashboard/overview` 单次返回权威六阶段投影；数据、账本、研究、计划与风控、执行和复盘状态只在后端推导，前端不维护第二套跨域状态机。
+- 研究中心由 `GET /api/v1/research/overview` 单次返回首屏有界投影：市场、8 个候选标的、观察清单、8 条事件、策略、8 条活跃或深链目标信号、5 条运行和 5 条回测共享同一响应；市场规则、标的画像和关联上下文在选中后按需加载。信号和策略运行按当前用户私有策略与系统内置策略隔离。
+- Research 工作区已直接依赖 Research、Market 和 Data 领域 client；统一 `api-client.ts` 对这些能力仅保留兼容转发，自动化架构测试阻止工作区重新耦合统一入口。
+- Data 工作区已直接依赖 Data 领域 client，概览、provider、任务、质量、记录及 GICS/ETF 受控导入不再通过统一 `api-client.ts`；旧入口继续提供兼容转发。
+- Review 工作区已直接依赖 Review、Portfolio 和 Trading 领域 client，日常记录、交易复盘、错误沉淀、绩效分析、账本快照和月度总结不再通过统一 `api-client.ts`。
+- Settings 工作区已按事实所有者直接依赖 Settings、Auth、Portfolio、Market Data、Broker、Broker Statement、Corporate Action 与 Research client；Auth 生产组件也已脱离统一 `api-client.ts`。
+- Trading 工作区已直接依赖 Trading、Rebalance、FX Conversion、Risk、Optimization、Corporate Action、Broker、Portfolio 与 Research client；`api-client.ts` 仅保留兼容 re-export，所有生产 feature 均不再依赖它。
 - 研究信号可携带来源进入交易计划，成交可深链进入复盘；交易记录和单笔复盘展示来源信号、计划与执行证据。
 - 数据、研究、交易和复盘工作区均可返回今日任务；研究长操作具有统一运行态、互斥保护和数据依赖恢复入口。
 - `BrokerAdapter`、paper 路径、安全开关、紧急停止和真实交易总开关。

@@ -193,7 +193,7 @@ def list_broker_account_bindings(
                 selectinload(BrokerAccountBinding.portfolio),
             )
             .where(BrokerAccountBinding.user_id == user_id)
-            .order_by(BrokerAccountBinding.created_at.asc())
+            .order_by(BrokerAccountBinding.created_at.asc(), BrokerAccountBinding.id.asc())
         )
     )
 

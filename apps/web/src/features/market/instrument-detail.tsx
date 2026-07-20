@@ -14,11 +14,10 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   fetchInstrumentLifecycleEvents,
-  fetchInstrumentProfile,
-  fetchNewsArticles,
-  fetchSignals,
   processInstrumentLifecycleEvents,
-} from "@/lib/api-client";
+} from "@/lib/api/corporate-actions";
+import { fetchInstrumentProfile } from "@/lib/api/market";
+import { fetchNewsArticles, fetchSignals } from "@/lib/api/research";
 import { formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
 import type { InstrumentLifecycleEventApplicationRead } from "@/types/corporate-action";
 import type { DailyBarRead } from "@/types/market-data";

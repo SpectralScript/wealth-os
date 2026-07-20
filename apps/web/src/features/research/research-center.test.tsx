@@ -37,8 +37,16 @@ const apiMocks = vi.hoisted(() => ({
   runDataJob: vi.fn(),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+const researchApiMocks = vi.hoisted(() => ({
+  fetchResearchOverview: vi.fn(),
+}));
 
+vi.mock("@/lib/api/data", () => apiMocks);
+vi.mock("@/lib/api/market", () => apiMocks);
+vi.mock("@/lib/api/research", () => ({ ...apiMocks, ...researchApiMocks }));
+
+import type { ResearchOverviewRead } from "@/types/research";
+import type { StrategyRead } from "@/types/strategy";
 import { ResearchCenter } from "./research-center";
 
 function openSelect(name: string) {
@@ -62,6 +70,7 @@ const market = {
   id: "market-cn",
   code: "CN",
   name: "中国 A 股",
+  country_code: "CN",
   currency: "CNY",
   timezone: "Asia/Shanghai",
   exchanges: [{ id: "exchange-sse", code: "SSE", name: "上海证券交易所" }],
@@ -79,6 +88,27 @@ const instrument = {
   delisted_on: null,
   market,
   exchange: market.exchanges[0],
+};
+
+const watchlist = {
+  id: "watchlist-1",
+  name: "核心观察",
+  description: "优先跟踪。",
+  items: [
+    {
+      id: "watchlist-item-1",
+      market: "CN",
+      symbol: "600000.SS",
+      note: "银行样本。",
+      priority: 8,
+      target_price: "11.00",
+      stop_loss_price: "9.20",
+      created_at: "2026-05-15T00:00:00Z",
+      updated_at: "2026-05-15T00:00:00Z",
+    },
+  ],
+  created_at: "2026-05-15T00:00:00Z",
+  updated_at: "2026-05-15T00:00:00Z",
 };
 
 const profile = {
@@ -108,7 +138,7 @@ const profile = {
   },
 };
 
-const strategy = {
+const strategy: StrategyRead = {
   id: "strategy-1",
   code: "simple_momentum",
   name: "简单动量",
@@ -121,7 +151,25 @@ const strategy = {
     version: "v1",
     parameters: { lookback: 20, threshold: 0.03 },
     description: "默认参数。",
+    language: "builtin",
+    source_code: null,
+    runtime: "signal_engine_v1",
+    data_items: ["cn_a_daily_bars"],
     is_active: true,
+    lifecycle_status: "active",
+    lifecycle_version: 0,
+    lifecycle_reason: null,
+    lifecycle_updated_at: null,
+    health_status: "healthy",
+    health_policy_version: "personal-strategy-health-v1",
+    health_findings: [],
+    health_checked_at: "2026-05-17T09:00:00Z",
+    promotion_status: "not_promoted",
+    promotion_id: null,
+    exploration_research_run_id: null,
+    validation_research_run_id: null,
+    promotion_policy_version: null,
+    promoted_at: null,
     created_at: "2026-05-17T09:00:00Z",
   },
 };
@@ -702,7 +750,7 @@ function completedResearchJob(
   };
 }
 
-const savedPythonStrategy = {
+const savedPythonStrategy: StrategyRead = {
   id: "strategy-python-1",
   code: "llm_factor_momentum",
   name: "LLM 因子动量",
@@ -744,6 +792,12 @@ const savedPythonStrategy = {
   },
 };
 
+let researchOverview: ResearchOverviewRead;
+
+function updateResearchOverview(overrides: Partial<ResearchOverviewRead>) {
+  researchOverview = { ...researchOverview, ...overrides };
+}
+
 describe("研究", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -772,34 +826,34 @@ describe("研究", () => {
       has_next: false,
     });
     apiMocks.fetchInstrumentProfile.mockResolvedValue(profile);
-    apiMocks.fetchWatchlists.mockResolvedValue([
-      {
-        id: "watchlist-1",
-        name: "核心观察",
-        description: "优先跟踪。",
-        items: [
-          {
-            id: "watchlist-item-1",
-            market: "CN",
-            symbol: "600000.SS",
-            note: "银行样本。",
-            priority: 8,
-            target_price: "11.00",
-            stop_loss_price: "9.20",
-            created_at: "2026-05-15T00:00:00Z",
-            updated_at: "2026-05-15T00:00:00Z",
-          },
-        ],
-        created_at: "2026-05-15T00:00:00Z",
-        updated_at: "2026-05-15T00:00:00Z",
-      },
-    ]);
+    apiMocks.fetchWatchlists.mockResolvedValue([watchlist]);
     apiMocks.fetchNewsArticles.mockResolvedValue([article]);
     apiMocks.fetchStrategies.mockResolvedValue([strategy]);
     apiMocks.fetchSignals.mockResolvedValue([signal]);
     apiMocks.fetchStrategyRuns.mockResolvedValue([strategyRun]);
     apiMocks.fetchStrategyVersionHealthChecks.mockResolvedValue([]);
     apiMocks.fetchBacktests.mockResolvedValue([backtest]);
+    researchOverview = {
+      as_of: "2026-07-20T09:00:00+08:00",
+      markets: [market],
+      instruments: {
+        items: [instrument],
+        total: 1,
+        limit: 8,
+        offset: 0,
+        has_next: false,
+      },
+      watchlists: [watchlist],
+      news_articles: [article],
+      strategies: [strategy],
+      signals: [signal],
+      strategy_runs: [strategyRun],
+      backtests: [backtest],
+      findings: [],
+    };
+    researchApiMocks.fetchResearchOverview.mockImplementation(
+      async () => researchOverview,
+    );
     apiMocks.fetchJobs.mockResolvedValue([]);
     apiMocks.fetchFactorModelReleases.mockResolvedValue([]);
     apiMocks.fetchResearchHistory.mockResolvedValue([]);
@@ -1009,19 +1063,17 @@ describe("研究", () => {
     render(<ResearchCenter accessToken="access-token" />);
 
     await waitFor(() => {
-      expect(apiMocks.fetchMarkets).toHaveBeenCalledWith("access-token");
-      expect(apiMocks.fetchInstruments).toHaveBeenCalledWith("access-token", {
-        limit: 8,
-        offset: 0,
-        sort: "market",
+      expect(researchApiMocks.fetchResearchOverview).toHaveBeenCalledWith("access-token", {
+        highlightedSignalId: null,
       });
-      expect(apiMocks.fetchStrategies).toHaveBeenCalledWith("access-token");
-      expect(apiMocks.fetchSignals).toHaveBeenCalledWith("access-token", {
-        status: "active",
-        limit: 8,
-      });
-      expect(apiMocks.fetchBacktests).toHaveBeenCalledWith("access-token", { limit: 5 });
     });
+    expect(apiMocks.fetchMarkets).not.toHaveBeenCalled();
+    expect(apiMocks.fetchInstruments).not.toHaveBeenCalled();
+    expect(apiMocks.fetchBacktests).not.toHaveBeenCalled();
+    expect(apiMocks.fetchMarketCalendar).not.toHaveBeenCalled();
+    expect(apiMocks.fetchInstrumentProfile).not.toHaveBeenCalled();
+    expect(apiMocks.fetchNewsArticles).not.toHaveBeenCalled();
+    expect(apiMocks.fetchSignals).not.toHaveBeenCalled();
 
     expect(screen.getByRole("heading", { name: "研究" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "研究概览" })).toBeTruthy();
@@ -1041,7 +1093,11 @@ describe("研究", () => {
   it("研究概览缺少线索和验证时给出恢复研究流程的下一步", async () => {
     apiMocks.fetchNewsArticles.mockResolvedValue([]);
     apiMocks.fetchSignals.mockResolvedValue([]);
-    apiMocks.fetchBacktests.mockResolvedValue([]);
+    updateResearchOverview({
+      news_articles: [],
+      signals: [],
+      backtests: [],
+    });
 
     render(<ResearchCenter accessToken="access-token" />);
 
@@ -1095,9 +1151,13 @@ describe("研究", () => {
   it("研究概览已有标的但没有策略时提示先配置研究策略", async () => {
     apiMocks.fetchNewsArticles.mockResolvedValue([]);
     apiMocks.fetchSignals.mockResolvedValue([]);
-    apiMocks.fetchStrategies.mockResolvedValue([]);
-    apiMocks.fetchStrategyRuns.mockResolvedValue([]);
-    apiMocks.fetchBacktests.mockResolvedValue([]);
+    updateResearchOverview({
+      news_articles: [],
+      strategies: [],
+      signals: [],
+      strategy_runs: [],
+      backtests: [],
+    });
 
     render(<ResearchCenter accessToken="access-token" />);
 
@@ -1117,9 +1177,13 @@ describe("研究", () => {
   });
 
   it("研究概览没有市场规则时提示先补齐基础口径", async () => {
-    apiMocks.fetchMarkets.mockResolvedValue([]);
     apiMocks.fetchNewsArticles.mockResolvedValue([]);
     apiMocks.fetchSignals.mockResolvedValue([]);
+    updateResearchOverview({
+      markets: [],
+      news_articles: [],
+      signals: [],
+    });
 
     render(<ResearchCenter accessToken="access-token" />);
 
@@ -1156,16 +1220,18 @@ describe("研究", () => {
   });
 
   it("市场规则页面为空时引导补齐市场基础数据", async () => {
-    apiMocks.fetchMarkets.mockResolvedValue([]);
     apiMocks.fetchMarketCalendar.mockResolvedValue([]);
     apiMocks.fetchMarketRules.mockResolvedValue([]);
     apiMocks.fetchMarketSessions.mockResolvedValue([]);
-    apiMocks.fetchInstruments.mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 8,
-      offset: 0,
-      has_next: false,
+    updateResearchOverview({
+      markets: [],
+      instruments: {
+        items: [],
+        total: 0,
+        limit: 8,
+        offset: 0,
+        has_next: false,
+      },
     });
 
     render(<ResearchCenter accessToken="access-token" workspace="market-rules" />);
@@ -1292,14 +1358,16 @@ describe("研究", () => {
   });
 
   it("标的范围为空时引导同步证券主数据并回到候选标的", async () => {
-    apiMocks.fetchInstruments.mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 8,
-      offset: 0,
-      has_next: false,
+    updateResearchOverview({
+      instruments: {
+        items: [],
+        total: 0,
+        limit: 8,
+        offset: 0,
+        has_next: false,
+      },
+      watchlists: [],
     });
-    apiMocks.fetchWatchlists.mockResolvedValue([]);
 
     render(<ResearchCenter accessToken="access-token" workspace="instrument-pool" />);
 
@@ -1391,6 +1459,7 @@ describe("研究", () => {
 
   it("事件监测为空时提示同步事件数据", async () => {
     apiMocks.fetchNewsArticles.mockResolvedValue([]);
+    updateResearchOverview({ news_articles: [] });
 
     render(<ResearchCenter accessToken="access-token" workspace="event-radar" />);
 
@@ -1488,6 +1557,7 @@ describe("研究", () => {
     apiMocks.fetchSignals.mockImplementation((_accessToken: string, params?: { symbol?: string }) =>
       Promise.resolve(params?.symbol ? [defaultSignal] : [targetSignal, defaultSignal]),
     );
+    updateResearchOverview({ signals: [targetSignal, defaultSignal] });
 
     render(
       <ResearchCenter
@@ -1507,7 +1577,7 @@ describe("研究", () => {
     expect(screen.getByText("参数完整：买入 000001.SZ · 500 股 · 限价 16.20")).toBeTruthy();
   });
 
-  it("信号深链目标不在初始快照时按 ID 取回目标信号", async () => {
+  it("信号深链目标不在活跃信号窗口时由聚合接口补入目标信号", async () => {
     const targetSignal = {
       ...signal,
       id: "signal-target",
@@ -1523,16 +1593,15 @@ describe("研究", () => {
       id: "signal-default",
       reason: "默认活跃信号。",
     };
-    apiMocks.fetchSignals.mockImplementation(
-      (_accessToken: string, params?: { id?: string; symbol?: string }) => {
-        if (params?.id === "signal-target") {
-          return Promise.resolve([targetSignal]);
-        }
-        if (params?.symbol) {
-          return Promise.resolve([defaultSignal]);
-        }
-        return Promise.resolve([defaultSignal]);
-      },
+    apiMocks.fetchSignals.mockResolvedValue([defaultSignal]);
+    researchApiMocks.fetchResearchOverview.mockImplementation(
+      async (_accessToken: string, params?: { highlightedSignalId?: string | null }) => ({
+        ...researchOverview,
+        signals:
+          params?.highlightedSignalId === "signal-target"
+            ? [targetSignal, defaultSignal]
+            : [defaultSignal],
+      }),
     );
 
     render(
@@ -1544,9 +1613,8 @@ describe("研究", () => {
     );
 
     await waitFor(() => {
-      expect(apiMocks.fetchSignals).toHaveBeenCalledWith("access-token", {
-        id: "signal-target",
-        limit: 1,
+      expect(researchApiMocks.fetchResearchOverview).toHaveBeenCalledWith("access-token", {
+        highlightedSignalId: "signal-target",
       });
     });
 
@@ -1557,6 +1625,7 @@ describe("研究", () => {
 
   it("信号管理为空时提示回到策略验证补充信号依据", async () => {
     apiMocks.fetchSignals.mockResolvedValue([]);
+    updateResearchOverview({ signals: [] });
 
     render(<ResearchCenter accessToken="access-token" workspace="signal-desk" />);
 
@@ -1661,14 +1730,9 @@ describe("研究", () => {
     openSelect("策略");
     fireEvent.click(await screen.findByRole("option", { name: "simple_momentum · 简单动量" }));
 
-    await waitFor(() => {
-      expect(apiMocks.fetchSignals).toHaveBeenLastCalledWith("access-token", {
-        market: "CN",
-        symbol: "600000.SS",
-        strategyCode: "simple_momentum",
-        limit: 5,
-      });
-    });
+    expect(apiMocks.fetchSignals).not.toHaveBeenCalled();
+    expect(apiMocks.fetchInstrumentProfile).not.toHaveBeenCalled();
+    expect(apiMocks.fetchNewsArticles).not.toHaveBeenCalled();
   });
 
   it("策略验证页面提供 Python 量化研发工作台并可使用数据项发起即时回测", async () => {
@@ -2322,10 +2386,8 @@ describe("研究", () => {
   });
 
   it("策略版本卡片可以检查健康度并通过乐观锁暂停版本", async () => {
-    apiMocks.fetchStrategies.mockResolvedValue([
-      strategy,
-      savedPythonStrategy,
-    ]);
+    updateResearchOverview({ strategies: [strategy, savedPythonStrategy] });
+    apiMocks.fetchStrategies.mockResolvedValue([strategy, savedPythonStrategy]);
     apiMocks.checkStrategyVersionHealth.mockResolvedValue(
       savedPythonStrategy.current_version,
     );
@@ -2452,9 +2514,11 @@ describe("研究", () => {
   });
 
   it("策略验证为空时提示先配置策略并补齐验证证据", async () => {
-    apiMocks.fetchStrategies.mockResolvedValue([]);
-    apiMocks.fetchStrategyRuns.mockResolvedValue([]);
-    apiMocks.fetchBacktests.mockResolvedValue([]);
+    updateResearchOverview({
+      strategies: [],
+      strategy_runs: [],
+      backtests: [],
+    });
 
     render(<ResearchCenter accessToken="access-token" workspace="strategy-validation" />);
 
@@ -2528,6 +2592,6 @@ describe("研究", () => {
     expect(screen.getByRole("link", { name: "登录系统" }).getAttribute("href")).toBe(
       "/login?next=%2Fdashboard",
     );
-    expect(apiMocks.fetchMarkets).not.toHaveBeenCalled();
+    expect(researchApiMocks.fetchResearchOverview).not.toHaveBeenCalled();
   });
 });

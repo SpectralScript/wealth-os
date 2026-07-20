@@ -5,8 +5,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
-from app.api.v1.brokers import get_broker_status
-from app.api.v1.system import build_system_status
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import Account, LoginSession, Portfolio, User
@@ -18,6 +16,8 @@ from app.schemas.settings import (
 )
 from app.schemas.system import SystemStatusResponse
 from app.services.auth import user_to_read
+from app.services.broker_status import build_broker_status
+from app.services.system_status import build_system_status
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -90,7 +90,7 @@ def count_system_issues(system_status: SystemStatusResponse) -> int:
 )
 def get_settings_overview(current_user: CurrentUser, db: DbSession) -> SettingsOverviewRead:
     accounts = list_settings_accounts(db, current_user.id)
-    broker_status = get_broker_status(current_user, db)
+    broker_status = build_broker_status(db, user_id=current_user.id)
     sessions = list_login_sessions(db, current_user.id)
     system_status = build_system_status(get_settings(), db)
     return SettingsOverviewRead(

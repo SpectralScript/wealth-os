@@ -1,14 +1,50 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Annotated, Literal, cast
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from sqlalchemy.sql.elements import ColumnElement
 
 from app.api.v1.auth import get_current_user
+from app.application.data_imports import (
+    EtfHoldingImportError,
+    EtfHoldingSnapshotInstrumentNotFoundError,
+    GicsClassificationImportError,
+    import_etf_holding_snapshot_use_case,
+    import_gics_classifications_use_case,
+    query_etf_holding_snapshots,
+    query_gics_imports,
+)
+from app.application.data_jobs import query_data_job_workbench, query_data_jobs
+from app.application.data_overview import load_datahub_overview_inputs
+from app.application.data_providers import (
+    DataProviderNotFoundError,
+    check_all_data_provider_health,
+    check_data_provider_health,
+    provider_operational_state,
+    query_data_providers,
+    save_data_provider_config,
+)
+from app.application.data_providers import (
+    build_provider_config as build_catalog_provider_config,
+)
+from app.application.data_providers import (
+    default_config_from_catalog as build_default_provider_config,
+)
+from app.application.data_records import (
+    DataQualityIssueNotFoundError,
+    InvalidDataItemKeyFilterError,
+    query_data_item_records,
+    query_lineage_events,
+    query_quality_issues,
+    resolve_quality_issue_by_id,
+)
+from app.application.data_sources import (
+    UnsupportedDataSourceSelectionError,
+    save_dimension_source_selections,
+)
 from app.core.config import get_settings
 from app.core.time import now_china
 from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
@@ -40,21 +76,15 @@ from app.datahub.jobs.trading_statuses import (
 from app.datahub.providers.tushare_provider import TushareProvider
 from app.datahub.registry import (
     build_provider_client,
-    initialize_dynamic_provider_config,
     run_provider_health_check,
 )
 from app.db.session import get_db
 from app.models import (
-    DataItemRecord,
     DataJob,
-    DataLineageEvent,
     DataProviderHealth,
     DataProviderRecord,
     DataQualityIssue,
     DataSourceSelection,
-    EtfHoldingSnapshot,
-    GicsClassificationImport,
-    Instrument,
     User,
 )
 from app.schemas.datahub import (
@@ -73,10 +103,8 @@ from app.schemas.datahub import (
     DataDimensionSourceSelectionUpdate,
     DataDimensionStatusCountsRead,
     DataItemRecordListRead,
-    DataItemRecordRead,
     DataJobRead,
     DataJobRunRequest,
-    DataJobSummaryRead,
     DataJobWorkbenchRead,
     DataLineageEventRead,
     DataOverviewDatasetRead,
@@ -92,20 +120,13 @@ from app.schemas.datahub import (
     DataProviderWithHealthRead,
     DataQualityIssueRead,
     DataSourceSelectionBulkRead,
-    DataSourceSelectionRead,
     EtfHoldingSnapshotImportRequest,
     EtfHoldingSnapshotRead,
     GicsClassificationImportRead,
     GicsClassificationImportRequest,
 )
-from app.services.etf_holdings import (
-    EtfHoldingImportError,
-    import_etf_holding_snapshot,
-)
-from app.services.gics_classifications import (
-    GicsClassificationImportError,
-    import_gics_classifications,
-)
+
+__all__ = ["provider_operational_state"]
 
 router = APIRouter(prefix="/data", tags=["data"])
 
@@ -2471,132 +2492,7 @@ def upsert_tushare_health(
 
 
 def default_config_from_catalog(code: str) -> dict[str, object]:
-    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
-    if catalog_item is None:
-        return {}
-    default_config = {
-        field.key: field.default
-        for field in catalog_item.config_schema
-        if field.default is not None
-    }
-    return initialize_dynamic_provider_config(code, default_config)
-
-
-def get_provider_display_defaults(code: str) -> tuple[str, str]:
-    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
-    if catalog_item is None:
-        return code, "custom"
-    return catalog_item.name, catalog_item.provider_type
-
-
-def ensure_provider_record_from_catalog(db: Session, code: str) -> DataProviderRecord:
-    provider = db.scalar(select(DataProviderRecord).where(DataProviderRecord.code == code))
-    if provider is not None:
-        return provider
-
-    name, provider_type = get_provider_display_defaults(code)
-    provider = DataProviderRecord(
-        code=code,
-        name=name,
-        provider_type=provider_type,
-        config=default_config_from_catalog(code),
-        is_active=True,
-    )
-    db.add(provider)
-    db.flush()
-    return provider
-
-
-def build_selection_read(
-    selection: DataSourceSelection,
-    provider_by_code: dict[str, DataProviderRecord],
-) -> DataSourceSelectionRead:
-    provider = provider_by_code.get(selection.provider_code)
-    return DataSourceSelectionRead(
-        id=selection.id,
-        dataset=selection.dataset,
-        market=selection.market,
-        provider_code=selection.provider_code,
-        provider_name=provider.name if provider else selection.provider_code,
-        priority=selection.priority,
-        is_enabled=selection.is_enabled,
-        purpose=selection.purpose,
-        config=selection.config,
-        notes=selection.notes,
-        updated_at=selection.updated_at,
-    )
-
-
-def provider_secret_keys(code: str) -> set[str]:
-    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
-    if catalog_item is None:
-        return set()
-    return {field.key for field in catalog_item.config_schema if field.secret}
-
-
-def secret_configured(value: object | None) -> bool:
-    if isinstance(value, str):
-        return bool(value.strip())
-    return value is not None
-
-
-def configured_secret_keys(code: str, config: dict[str, object]) -> list[str]:
-    secret_keys = provider_secret_keys(code)
-    return sorted(key for key in secret_keys if secret_configured(config.get(key)))
-
-
-def safe_provider_config(code: str, config: dict[str, object]) -> dict[str, object]:
-    secret_keys = provider_secret_keys(code)
-    filtered = filter_provider_config_fields(code, config)
-    return {key: value for key, value in filtered.items() if key not in secret_keys}
-
-
-def build_provider_read(
-    provider: DataProviderRecord,
-    health: DataProviderHealth | None,
-) -> DataProviderWithHealthRead:
-    config = provider.config or {}
-    operational_status, next_action = provider_operational_state(provider, health)
-    return DataProviderWithHealthRead(
-        id=provider.id,
-        code=provider.code,
-        name=provider.name,
-        provider_type=provider.provider_type,
-        config=safe_provider_config(provider.code, config),
-        configured_secret_keys=configured_secret_keys(provider.code, config),
-        is_active=provider.is_active,
-        operational_status=operational_status,
-        next_action=next_action,
-        health=DataProviderHealthRead.model_validate(health) if health else None,
-    )
-
-
-def provider_operational_state(
-    provider: DataProviderRecord,
-    health: DataProviderHealth | None,
-) -> tuple[str, str]:
-    if not provider.is_active:
-        return "inactive", "该数据源已停用，请保存配置重新启用后再测试连接。"
-    if health is None:
-        return "untested", "配置已保存，请执行测试连接。"
-
-    status_value = health.status.upper()
-    suggested_action = health_suggested_action(health)
-    if status_value in {"FAILED", "ERROR", "DOWN"}:
-        return "failed", suggested_action or "查看失败原因，修正配置后重新测试。"
-    if status_value in {"STALE", "DEGRADED", "WARNING"}:
-        return "degraded", suggested_action or "数据源需要关注，建议重新测试或切换备用源。"
-    if status_value in {"OK", "HEALTHY", "READY"}:
-        return "ready", suggested_action or "可作为数据项主源或备用源。"
-    return "unknown", suggested_action or "请查看探活证据后决定下一步处置。"
-
-
-def health_suggested_action(health: DataProviderHealth) -> str | None:
-    details = health.details if isinstance(health.details, dict) else {}
-    action = details.get("suggested_action")
-    if isinstance(action, str) and action.strip():
-        return action.strip()
-    return None
+    return build_default_provider_config(code, catalog_by_code=PROVIDER_CATALOG_BY_CODE)
 
 
 @router.get(
@@ -2620,14 +2516,13 @@ def get_etf_holding_snapshots(
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[EtfHoldingSnapshotRead]:
-    snapshots = list(
-        db.scalars(
-            select(EtfHoldingSnapshot)
-            .order_by(EtfHoldingSnapshot.created_at.desc())
-            .limit(limit)
-        )
-    )
-    return [_etf_holding_snapshot_read(db, item) for item in snapshots]
+    try:
+        return query_etf_holding_snapshots(db, limit=limit)
+    except EtfHoldingSnapshotInstrumentNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="ETF 持仓快照引用的证券主数据不存在。",
+        ) from error
 
 
 @router.post(
@@ -2651,7 +2546,7 @@ def post_etf_holding_snapshot(
             detail="仅管理员或交易员可以导入 ETF 正式披露文件。",
         )
     try:
-        result = import_etf_holding_snapshot(
+        return import_etf_holding_snapshot_use_case(
             db,
             imported_by_user_id=current_user.id,
             payload=payload,
@@ -2661,52 +2556,11 @@ def post_etf_holding_snapshot(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(error),
         ) from error
-    db.commit()
-    db.refresh(result)
-    return _etf_holding_snapshot_read(db, result)
-
-
-def _etf_holding_snapshot_read(
-    db: Session,
-    snapshot: EtfHoldingSnapshot,
-) -> EtfHoldingSnapshotRead:
-    instrument = db.get(Instrument, snapshot.etf_instrument_id)
-    if instrument is None:
+    except EtfHoldingSnapshotInstrumentNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="ETF 持仓快照引用的证券主数据不存在。",
-        )
-    return EtfHoldingSnapshotRead(
-        id=snapshot.id,
-        imported_by_user_id=snapshot.imported_by_user_id,
-        etf_instrument_id=snapshot.etf_instrument_id,
-        etf_market=instrument.market.code,
-        etf_symbol=instrument.symbol,
-        etf_name=instrument.name,
-        provider_code=snapshot.provider_code,
-        source_type=cast(
-            Literal[
-                "daily_portfolio_holdings",
-                "periodic_portfolio_report",
-                "creation_redemption_basket",
-            ],
-            snapshot.source_type,
-        ),
-        source_reference=snapshot.source_reference,
-        source_document_id=snapshot.source_document_id,
-        source_file_name=snapshot.source_file_name,
-        file_hash=snapshot.file_hash,
-        as_of=snapshot.as_of,
-        published_at=snapshot.published_at,
-        status=cast(Literal["completed", "rejected"], snapshot.status),
-        row_count=snapshot.row_count,
-        resolved_component_count=snapshot.resolved_component_count,
-        total_weight=snapshot.total_weight,
-        resolved_weight_coverage=snapshot.resolved_weight_coverage,
-        lookthrough_eligible=snapshot.lookthrough_eligible,
-        findings=snapshot.findings,
-        created_at=snapshot.created_at,
-    )
+        ) from error
 
 
 @router.get(
@@ -2720,14 +2574,7 @@ def get_gics_imports(
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[GicsClassificationImportRead]:
-    imports = list(
-        db.scalars(
-            select(GicsClassificationImport)
-            .order_by(GicsClassificationImport.created_at.desc())
-            .limit(limit)
-        )
-    )
-    return [GicsClassificationImportRead.model_validate(item) for item in imports]
+    return query_gics_imports(db, limit=limit)
 
 
 @router.post(
@@ -2751,7 +2598,7 @@ def post_gics_import(
             detail="仅管理员或交易员可以导入 GICS 授权分类文件。",
         )
     try:
-        result = import_gics_classifications(
+        return import_gics_classifications_use_case(
             db,
             imported_by_user_id=current_user.id,
             payload=payload,
@@ -2761,9 +2608,6 @@ def post_gics_import(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(error),
         ) from error
-    db.commit()
-    db.refresh(result)
-    return GicsClassificationImportRead.model_validate(result)
 
 
 @router.get(
@@ -2773,28 +2617,25 @@ def post_gics_import(
     description="按两级数据维度聚合数据源选择、最近任务、质量问题和当前状态。",
 )
 def get_data_overview(current_user: CurrentUser, db: DbSession) -> DataOverviewRead:
-    providers, provider_by_code, health_by_provider, selections, jobs, open_issues = (
-        load_datahub_overview_inputs(db)
-    )
-    del providers
+    inputs = load_datahub_overview_inputs(db)
     datasets = [
         build_overview_dataset(
             dataset,
-            provider_by_code=provider_by_code,
-            health_by_provider=health_by_provider,
-            selections=selections,
-            jobs=jobs,
-            open_issues=open_issues,
+            provider_by_code=inputs.provider_by_code,
+            health_by_provider=inputs.health_by_provider,
+            selections=inputs.selections,
+            jobs=inputs.jobs,
+            open_issues=inputs.open_issues,
         )
         for dataset in DATASET_CATALOG
     ]
     dimensions = build_dimension_catalog(
         datasets,
-        provider_by_code=provider_by_code,
-        health_by_provider=health_by_provider,
-        selections=selections,
-        jobs=jobs,
-        open_issues=open_issues,
+        provider_by_code=inputs.provider_by_code,
+        health_by_provider=inputs.health_by_provider,
+        selections=inputs.selections,
+        jobs=inputs.jobs,
+        open_issues=inputs.open_issues,
     ).categories
     summary = DataOverviewSummaryRead(
         dataset_count=len(datasets),
@@ -2811,8 +2652,8 @@ def get_data_overview(current_user: CurrentUser, db: DbSession) -> DataOverviewR
         degraded_dataset_count=sum(1 for dataset in datasets if dataset.status == "degraded"),
         stale_dataset_count=sum(1 for dataset in datasets if dataset.status == "stale"),
         failed_dataset_count=sum(1 for dataset in datasets if dataset.status == "failed"),
-        open_quality_issue_count=len(open_issues),
-        running_job_count=sum(1 for job in jobs if job.status == "running"),
+        open_quality_issue_count=len(inputs.open_issues),
+        running_job_count=sum(1 for job in inputs.jobs if job.status == "running"),
     )
     return DataOverviewRead(summary=summary, datasets=datasets, dimensions=dimensions)
 
@@ -2833,28 +2674,25 @@ def get_data_dimensions(
     quality_status: str | None = None,
     issue_type: str | None = None,
 ) -> DataDimensionCatalogRead:
-    providers, provider_by_code, health_by_provider, selections, jobs, open_issues = (
-        load_datahub_overview_inputs(db)
-    )
-    del providers
+    inputs = load_datahub_overview_inputs(db)
     datasets = [
         build_overview_dataset(
             dataset,
-            provider_by_code=provider_by_code,
-            health_by_provider=health_by_provider,
-            selections=selections,
-            jobs=jobs,
-            open_issues=open_issues,
+            provider_by_code=inputs.provider_by_code,
+            health_by_provider=inputs.health_by_provider,
+            selections=inputs.selections,
+            jobs=inputs.jobs,
+            open_issues=inputs.open_issues,
         )
         for dataset in DATASET_CATALOG
     ]
     catalog = build_dimension_catalog(
         datasets,
-        provider_by_code=provider_by_code,
-        health_by_provider=health_by_provider,
-        selections=selections,
-        jobs=jobs,
-        open_issues=open_issues,
+        provider_by_code=inputs.provider_by_code,
+        health_by_provider=inputs.health_by_provider,
+        selections=inputs.selections,
+        jobs=inputs.jobs,
+        open_issues=inputs.open_issues,
     )
     return filter_dimension_catalog(
         catalog,
@@ -3021,100 +2859,21 @@ def put_dimension_source_selections(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据维度。")
 
     supported_provider_codes = {mapping.provider_code for mapping in dimension.provider_mappings}
-    saved: list[DataSourceSelection] = []
-    for dataset_code in dimension.dataset_codes:
-        catalog_dataset = DATASET_CATALOG_BY_CODE.get(dataset_code)
-        market = catalog_dataset.market if catalog_dataset is not None else dimension.market
-
-        existing_selections = list(
-            db.scalars(
-                select(DataSourceSelection).where(
-                    DataSourceSelection.dataset == dataset_code,
-                    DataSourceSelection.market == market,
-                )
-            )
+    try:
+        return save_dimension_source_selections(
+            db,
+            dataset_codes=dimension.dataset_codes,
+            dimension_market=dimension.market,
+            requested_provider_codes=payload.provider_codes,
+            supported_provider_codes=supported_provider_codes,
+            dataset_catalog_by_code=DATASET_CATALOG_BY_CODE,
+            provider_catalog_by_code=PROVIDER_CATALOG_BY_CODE,
         )
-        for selection in existing_selections:
-            if selection.provider_code not in payload.provider_codes:
-                selection.is_enabled = False
-
-        priority = 1
-        for provider_code in payload.provider_codes:
-            if provider_code not in supported_provider_codes:
-                continue
-            ensure_provider_record_from_catalog(db, provider_code)
-            existing_selection = next(
-                (item for item in existing_selections if item.provider_code == provider_code),
-                None,
-            )
-            if existing_selection is None:
-                selection = DataSourceSelection(
-                    dataset=dataset_code,
-                    market=market,
-                    provider_code=provider_code,
-                )
-                db.add(selection)
-                existing_selections.append(selection)
-            else:
-                selection = existing_selection
-            selection.priority = priority
-            selection.is_enabled = True
-            selection.purpose = "primary" if priority == 1 else "fallback"
-            selection.config = selection.config or {}
-            saved.append(selection)
-            priority += 1
-
-    if not saved:
+    except UnsupportedDataSourceSelectionError as error:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="所选数据源不支持该数据维度。",
-        )
-
-    db.commit()
-    for selection in saved:
-        db.refresh(selection)
-
-    provider_by_code = {
-        provider.code: provider for provider in db.scalars(select(DataProviderRecord)).all()
-    }
-    return DataSourceSelectionBulkRead(
-        items=[build_selection_read(selection, provider_by_code) for selection in saved]
-    )
-
-
-def load_datahub_overview_inputs(
-    db: Session,
-) -> tuple[
-    list[DataProviderRecord],
-    dict[str, DataProviderRecord],
-    dict[str, DataProviderHealth],
-    list[DataSourceSelection],
-    list[DataJob],
-    list[DataQualityIssue],
-]:
-    providers = list(db.scalars(select(DataProviderRecord)).all())
-    provider_by_code = {provider.code: provider for provider in providers}
-    health_by_provider = {
-        health.provider_code: health for health in db.scalars(select(DataProviderHealth)).all()
-    }
-    selections = list(
-        db.scalars(
-            select(DataSourceSelection).order_by(
-                DataSourceSelection.dataset,
-                DataSourceSelection.market,
-                DataSourceSelection.priority,
-            )
-        )
-    )
-    jobs = list(db.scalars(select(DataJob).order_by(DataJob.created_at.desc())).all())
-    open_issues = list(
-        db.scalars(
-            select(DataQualityIssue)
-            .where(DataQualityIssue.status == "OPEN")
-            .order_by(DataQualityIssue.created_at.desc())
-        )
-    )
-    return providers, provider_by_code, health_by_provider, selections, jobs, open_issues
+        ) from error
 
 
 def build_overview_dataset(
@@ -3882,21 +3641,12 @@ def list_data_providers(
     db: DbSession,
     enabled: bool | None = None,
 ) -> list[DataProviderWithHealthRead]:
-    statement = (
-        select(DataProviderRecord)
-        .where(DataProviderRecord.code.in_(SUPPORTED_PROVIDER_CODES))
-        .order_by(DataProviderRecord.code)
+    return query_data_providers(
+        db,
+        supported_provider_codes=SUPPORTED_PROVIDER_CODES,
+        catalog_by_code=PROVIDER_CATALOG_BY_CODE,
+        enabled=enabled,
     )
-    if enabled is not None:
-        statement = statement.where(DataProviderRecord.is_active.is_(enabled))
-    providers = list(db.scalars(statement))
-    health_by_provider = {
-        health.provider_code: health for health in db.scalars(select(DataProviderHealth)).all()
-    }
-    return [
-        build_provider_read(provider, health_by_provider.get(provider.code))
-        for provider in providers
-    ]
 
 
 @router.put(
@@ -3911,19 +3661,19 @@ def put_provider_config(
     current_user: CurrentUser,
     db: DbSession,
 ) -> DataProviderWithHealthRead:
-    if code not in PROVIDER_CATALOG_BY_CODE:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据源。")
-    provider = ensure_provider_record_from_catalog(db, code)
-    default_name, default_type = get_provider_display_defaults(code)
-    provider.name = payload.name or provider.name or default_name
-    provider.provider_type = payload.provider_type or provider.provider_type or default_type
-    provider.is_active = payload.is_active
-    provider.config = build_provider_config(code, provider.config, payload.config)
-    health = run_provider_health_check(db, provider=provider)
-    db.commit()
-    db.refresh(provider)
-    db.refresh(health)
-    return build_provider_read(provider, health)
+    try:
+        return save_data_provider_config(
+            db,
+            code=code,
+            payload=payload,
+            catalog_by_code=PROVIDER_CATALOG_BY_CODE,
+            health_checker=run_provider_health_check,
+        )
+    except DataProviderNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到数据源。",
+        ) from error
 
 
 def build_provider_config(
@@ -3931,29 +3681,12 @@ def build_provider_config(
     current_config: dict[str, object] | None,
     payload_config: dict[str, object],
 ) -> dict[str, object]:
-    base_config = {
-        **default_config_from_catalog(code),
-        **filter_provider_config_fields(code, current_config or {}),
-    }
-    incoming_config = filter_provider_config_fields(code, payload_config)
-    if (
-        code == "tushare"
-        and incoming_config.get("api_token") == ""
-        and base_config.get("api_token")
-    ):
-        incoming_config.pop("api_token")
-    return initialize_dynamic_provider_config(code, {**base_config, **incoming_config})
-
-
-def filter_provider_config_fields(
-    code: str,
-    config: dict[str, object],
-) -> dict[str, object]:
-    catalog_item = PROVIDER_CATALOG_BY_CODE.get(code)
-    if catalog_item is None:
-        return dict(config)
-    allowed_keys = {field.key for field in catalog_item.config_schema}
-    return {key: value for key, value in config.items() if key in allowed_keys}
+    return build_catalog_provider_config(
+        code,
+        current_config,
+        payload_config,
+        catalog_by_code=PROVIDER_CATALOG_BY_CODE,
+    )
 
 
 @router.post(
@@ -3966,15 +3699,12 @@ def post_all_provider_health_checks(
     current_user: CurrentUser,
     db: DbSession,
 ) -> list[DataProviderHealthRead]:
-    health_checks: list[DataProviderHealth] = []
-    for catalog_provider in PROVIDER_CATALOG:
-        provider = ensure_provider_record_from_catalog(db, catalog_provider.code)
-        health_checks.append(run_provider_health_check(db, provider=provider))
-
-    db.commit()
-    for health in health_checks:
-        db.refresh(health)
-    return [DataProviderHealthRead.model_validate(health) for health in health_checks]
+    return check_all_data_provider_health(
+        db,
+        provider_catalog=PROVIDER_CATALOG,
+        catalog_by_code=PROVIDER_CATALOG_BY_CODE,
+        health_checker=run_provider_health_check,
+    )
 
 
 @router.post(
@@ -3988,16 +3718,18 @@ def post_provider_health_check(
     current_user: CurrentUser,
     db: DbSession,
 ) -> DataProviderHealthRead:
-    provider = db.scalar(select(DataProviderRecord).where(DataProviderRecord.code == code))
-    if provider is None:
-        if code not in PROVIDER_CATALOG_BY_CODE:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据源。")
-        provider = ensure_provider_record_from_catalog(db, code)
-
-    health = run_provider_health_check(db, provider=provider)
-    db.commit()
-    db.refresh(health)
-    return DataProviderHealthRead.model_validate(health)
+    try:
+        return check_data_provider_health(
+            db,
+            code=code,
+            catalog_by_code=PROVIDER_CATALOG_BY_CODE,
+            health_checker=run_provider_health_check,
+        )
+    except DataProviderNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到数据源。",
+        ) from error
 
 
 @router.get(
@@ -4013,45 +3745,14 @@ def list_data_jobs(
     dataset: str | None = None,
     status_filter: str | None = None,
     limit: Limit = 100,
-) -> list[DataJob]:
-    statement = select(DataJob).order_by(DataJob.created_at.desc()).limit(limit)
-    if provider_code is not None:
-        statement = statement.where(DataJob.provider_code == provider_code)
-    if dataset is not None:
-        statement = statement.where(DataJob.dataset == dataset)
-    if status_filter is not None:
-        statement = statement.where(DataJob.status == status_filter)
-    return list(db.scalars(statement))
-
-
-def build_data_job_workbench_conditions(
-    *,
-    provider_code: str | None,
-    dataset: str | None,
-    status_filter: str | None,
-    job_type: str | None,
-    search: str | None,
-) -> list[ColumnElement[bool]]:
-    conditions: list[ColumnElement[bool]] = []
-    if provider_code:
-        conditions.append(DataJob.provider_code == provider_code)
-    if dataset:
-        conditions.append(DataJob.dataset == dataset)
-    if status_filter:
-        conditions.append(DataJob.status == status_filter)
-    if job_type:
-        conditions.append(DataJob.job_type == job_type)
-    if search and search.strip():
-        pattern = f"%{search.strip()}%"
-        conditions.append(
-            or_(
-                DataJob.job_code.ilike(pattern),
-                DataJob.dataset.ilike(pattern),
-                DataJob.provider_code.ilike(pattern),
-                DataJob.error_message.ilike(pattern),
-            )
-        )
-    return conditions
+) -> list[DataJobRead]:
+    return query_data_jobs(
+        db,
+        provider_code=provider_code,
+        dataset=dataset,
+        status_filter=status_filter,
+        limit=limit,
+    )
 
 
 @router.get(
@@ -4071,60 +3772,13 @@ def list_data_job_workbench(
     limit: WorkbenchLimit = 50,
     offset: Offset = 0,
 ) -> DataJobWorkbenchRead:
-    conditions = build_data_job_workbench_conditions(
+    return query_data_job_workbench(
+        db,
         provider_code=provider_code,
         dataset=dataset,
         status_filter=status_filter,
         job_type=job_type,
         search=search,
-    )
-
-    total_statement = select(func.count(DataJob.id))
-    items_statement = (
-        select(DataJob).order_by(DataJob.created_at.desc()).limit(limit).offset(offset)
-    )
-    if conditions:
-        total_statement = total_statement.where(*conditions)
-        items_statement = items_statement.where(*conditions)
-
-    total = db.scalar(total_statement) or 0
-    items = list(db.scalars(items_statement))
-
-    summary_statement = select(
-        func.coalesce(
-            func.sum(case((DataJob.status.in_(("running", "syncing")), 1), else_=0)),
-            0,
-        ).label("running_count"),
-        func.coalesce(
-            func.sum(case((DataJob.status == "failed", 1), else_=0)),
-            0,
-        ).label("failed_count"),
-        func.coalesce(
-            func.sum(case((DataJob.status.in_(("queued", "pending")), 1), else_=0)),
-            0,
-        ).label("queued_count"),
-        func.coalesce(
-            func.sum(case((DataJob.status == "completed", 1), else_=0)),
-            0,
-        ).label("completed_count"),
-        func.max(case((DataJob.status == "completed", DataJob.finished_at), else_=None)).label(
-            "latest_success_at"
-        ),
-    )
-    if conditions:
-        summary_statement = summary_statement.where(*conditions)
-    summary_row = db.execute(summary_statement).one()._mapping
-
-    return DataJobWorkbenchRead(
-        items=[DataJobRead.model_validate(item) for item in items],
-        total=total,
-        summary=DataJobSummaryRead(
-            running_count=int(summary_row["running_count"] or 0),
-            failed_count=int(summary_row["failed_count"] or 0),
-            queued_count=int(summary_row["queued_count"] or 0),
-            completed_count=int(summary_row["completed_count"] or 0),
-            latest_success_at=cast(datetime | None, summary_row["latest_success_at"]),
-        ),
         limit=limit,
         offset=offset,
     )
@@ -4785,17 +4439,15 @@ def list_quality_issues(
     dataset: str | None = None,
     symbol: str | None = None,
     limit: Limit = 100,
-) -> list[DataQualityIssue]:
-    statement = select(DataQualityIssue).order_by(DataQualityIssue.created_at.desc()).limit(limit)
-    if status_filter is not None:
-        statement = statement.where(DataQualityIssue.status == status_filter)
-    if severity is not None:
-        statement = statement.where(DataQualityIssue.severity == severity)
-    if dataset is not None:
-        statement = statement.where(DataQualityIssue.dataset == dataset)
-    if symbol is not None:
-        statement = statement.where(DataQualityIssue.symbol == symbol)
-    return list(db.scalars(statement))
+) -> list[DataQualityIssueRead]:
+    return query_quality_issues(
+        db,
+        status_filter=status_filter,
+        severity=severity,
+        dataset=dataset,
+        symbol=symbol,
+        limit=limit,
+    )
 
 
 @router.post(
@@ -4809,15 +4461,17 @@ def resolve_quality_issue(
     current_user: CurrentUser,
     db: DbSession,
 ) -> DataQualityIssueRead:
-    issue = db.get(DataQualityIssue, issue_id)
-    if issue is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到数据质量问题。")
-    issue.status = "RESOLVED"
-    issue.resolved_by = current_user.id
-    issue.resolved_at = now_china()
-    db.commit()
-    db.refresh(issue)
-    return DataQualityIssueRead.model_validate(issue)
+    try:
+        return resolve_quality_issue_by_id(
+            db,
+            issue_id=issue_id,
+            resolved_by=current_user.id,
+        )
+    except DataQualityIssueNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到数据质量问题。",
+        ) from exc
 
 
 @router.get(
@@ -4838,59 +4492,20 @@ def list_data_item_records(
     limit: Limit = 100,
     offset: Offset = 0,
 ) -> DataItemRecordListRead:
-    statement = (
-        select(DataItemRecord)
-        .where(DataItemRecord.data_item_code == data_item_code)
-        .order_by(
-            DataItemRecord.known_at.desc(),
-            DataItemRecord.ingested_at.desc(),
-            DataItemRecord.created_at.desc(),
+    try:
+        return query_data_item_records(
+            db,
+            data_item_code=data_item_code,
+            provider_code=provider_code,
+            raw_key_filters=key or [],
+            limit=limit,
+            offset=offset,
         )
-    )
-    if provider_code is not None:
-        statement = statement.where(DataItemRecord.provider_code == provider_code)
-
-    key_filters = parse_data_item_key_filters(key or [])
-    matched = [
-        record
-        for record in db.scalars(statement)
-        if data_item_record_matches_key_filters(record, key_filters)
-    ]
-    paged = matched[offset : offset + limit]
-    return DataItemRecordListRead(
-        items=[DataItemRecordRead.model_validate(record) for record in paged],
-        total=len(matched),
-        limit=limit,
-        offset=offset,
-    )
-
-
-def parse_data_item_key_filters(raw_filters: list[str]) -> dict[str, str]:
-    filters: dict[str, str] = {}
-    for raw_filter in raw_filters:
-        if "=" not in raw_filter:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="key 参数格式应为 field=value。",
-            )
-        field, value = raw_filter.split("=", maxsplit=1)
-        field = field.strip()
-        if not field:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="key 参数字段名不能为空。",
-            )
-        filters[field] = value.strip()
-    return filters
-
-
-def data_item_record_matches_key_filters(
-    record: DataItemRecord,
-    key_filters: dict[str, str],
-) -> bool:
-    return all(
-        str(record.record_key.get(field, "")) == value for field, value in key_filters.items()
-    )
+    except InvalidDataItemKeyFilterError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
 
 
 @router.get(
@@ -4906,12 +4521,11 @@ def list_lineage_events(
     source_provider: str | None = None,
     target_table: str | None = None,
     limit: Limit = 100,
-) -> list[DataLineageEvent]:
-    statement = select(DataLineageEvent).order_by(DataLineageEvent.created_at.desc()).limit(limit)
-    if dataset is not None:
-        statement = statement.where(DataLineageEvent.dataset == dataset)
-    if source_provider is not None:
-        statement = statement.where(DataLineageEvent.source_provider == source_provider)
-    if target_table is not None:
-        statement = statement.where(DataLineageEvent.target_table == target_table)
-    return list(db.scalars(statement))
+) -> list[DataLineageEventRead]:
+    return query_lineage_events(
+        db,
+        dataset=dataset,
+        source_provider=source_provider,
+        target_table=target_table,
+        limit=limit,
+    )

@@ -10,6 +10,7 @@ WealthQuant 面向个人长期、中低频证券投资，当前聚焦 A 股与 H
 | --- | --- |
 | 了解长期产品定位和安全边界 | [产品边界](docs/overview/product-boundaries.md) |
 | 理解每日、每周和周期投资闭环 | [投资决策工作流](docs/overview/investment-workflow.md) |
+| 理解功能分层和前后端职责 | [系统功能架构](docs/overview/system-function-architecture.md) |
 | 理解目标运行时与技术架构 | [系统架构](docs/overview/system-architecture.md) |
 | 查看目标架构的渐进实施顺序 | [路线图](docs/project/roadmap.md) |
 | 首次启动开发环境 | [本地开发](docs/development/local-development.md) |

@@ -34,7 +34,7 @@ import {
 import {
   createTerminalCashSettlement,
   processCorporateActions,
-} from "@/lib/api-client";
+} from "@/lib/api/corporate-actions";
 import { todayChinaIsoDate } from "@/lib/time";
 import type { CorporateActionTerminalSettlementCreate } from "@/types/corporate-action";
 import type { TradingOverviewRead } from "@/types/trading";

@@ -11,7 +11,8 @@ import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
-import { fetchSettingsOverview, revokeSession } from "@/lib/api-client";
+import { revokeSession } from "@/lib/api/auth";
+import { fetchSettingsOverview } from "@/lib/api/settings";
 import type { SessionRead } from "@/types/auth";
 import type { SettingsOverviewRead } from "@/types/settings";
 

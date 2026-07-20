@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fetchFxRates } from "@/lib/api-client";
+import { fetchFxRates } from "@/lib/api/market-data";
 import type { FxRateRead, FxRateSyncRead } from "@/types/market-data";
 
 import { formatDateTime } from "./settings-format";

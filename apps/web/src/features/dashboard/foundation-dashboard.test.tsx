@@ -6,7 +6,7 @@ const apiMocks = vi.hoisted(() => ({
   fetchPublicMarketOverview: vi.fn(),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/platform", () => apiMocks);
 vi.mock("@/features/auth/session-context", () => ({
   useSession: () => ({
     accessToken: "session-token",

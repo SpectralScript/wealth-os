@@ -984,6 +984,50 @@ def test_dimension_source_selection_api_saves_akshare_mapping_for_core_ashare_di
     assert all(selection.provider_code == "akshare" for selection in selections)
 
 
+def test_dimension_source_selection_reorders_and_disables_previous_sources() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "dimension-source-selection-reorder@example.com")
+
+        initial_response = client.put(
+            "/api/v1/data/dimensions/price_volume/source-selections",
+            headers=auth_headers(tokens),
+            json={"provider_codes": ["tushare", "akshare"]},
+        )
+        updated_response = client.put(
+            "/api/v1/data/dimensions/price_volume/source-selections",
+            headers=auth_headers(tokens),
+            json={"provider_codes": ["akshare"]},
+        )
+
+        with session_local() as db:
+            selections = {
+                selection.provider_code: selection
+                for selection in db.scalars(
+                    select(DataSourceSelection).where(
+                        DataSourceSelection.dataset == "cn_a_daily_bars"
+                    )
+                )
+            }
+
+    assert initial_response.status_code == 200
+    assert [
+        (item["provider_code"], item["priority"], item["purpose"])
+        for item in initial_response.json()["items"]
+    ] == [
+        ("tushare", 1, "primary"),
+        ("akshare", 2, "fallback"),
+    ]
+    assert updated_response.status_code == 200
+    assert [
+        (item["provider_code"], item["priority"], item["purpose"])
+        for item in updated_response.json()["items"]
+    ] == [("akshare", 1, "primary")]
+    assert selections["tushare"].is_enabled is False
+    assert selections["akshare"].is_enabled is True
+    assert selections["akshare"].priority == 1
+    assert selections["akshare"].purpose == "primary"
+
+
 def test_trading_status_dimension_never_claims_ready_without_token_or_data() -> None:
     with build_api_client() as (client, _):
         tokens = register_user(client, "trading-status-readiness@example.com")
@@ -1397,6 +1441,56 @@ def test_list_data_jobs_and_create_queued_job() -> None:
     created = create_response.json()
     assert created["status"] == "queued"
     assert created["records_fetched"] == 0
+
+
+def test_list_data_jobs_applies_resource_filters() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-jobs-filter@example.com")
+        with session_local() as db:
+            seed_datahub_fixture(db)
+            db.add_all(
+                [
+                    DataProviderRecord(
+                        code="akshare",
+                        name="AKShare",
+                        provider_type="public",
+                        config={},
+                        is_active=True,
+                    ),
+                    DataJob(
+                        job_code="cn_trade_calendar_sync_20260517",
+                        provider_code="akshare",
+                        dataset="cn_a_trade_calendar",
+                        market="CN_A",
+                        symbols=[],
+                        job_type="manual_sync",
+                        status="failed",
+                        records_fetched=0,
+                        records_inserted=0,
+                        records_updated=0,
+                        records_failed=1,
+                        error_message="上游接口超时。",
+                        params={},
+                        lineage={"source": "akshare.calendar"},
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.get(
+            "/api/v1/data/jobs",
+            headers=auth_headers(tokens),
+            params={
+                "provider_code": "akshare",
+                "dataset": "cn_a_trade_calendar",
+                "status_filter": "failed",
+            },
+        )
+
+    assert response.status_code == 200
+    assert [job["job_code"] for job in response.json()] == [
+        "cn_trade_calendar_sync_20260517"
+    ]
 
 
 def test_create_raw_fetch_job_derives_provider_params_from_symbols_and_dates() -> None:

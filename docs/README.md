@@ -22,10 +22,12 @@ docs/
 
 1. [产品边界](overview/product-boundaries.md)
 2. [投资决策工作流](overview/investment-workflow.md)
-3. [系统架构](overview/system-architecture.md)
-4. [领域模型](overview/domain-model.md)
-5. [当前状态](project/status.md)
-6. [路线图](project/roadmap.md)
+3. [系统功能架构](overview/system-function-architecture.md)
+4. [系统架构](overview/system-architecture.md)
+5. [领域模型](overview/domain-model.md)
+6. [当前状态](project/status.md)
+7. [当前前后端功能架构评估](project/function-architecture-assessment.md)
+8. [路线图](project/roadmap.md)
 
 ### 开发功能
 
@@ -62,6 +64,7 @@ docs/
 | --- | --- |
 | 产品目标、非目标和自动化等级 | [产品边界](overview/product-boundaries.md) |
 | 日常、每周和周期投资工作流 | [投资决策工作流](overview/investment-workflow.md) |
+| 功能分层、能力域与前后端职责 | [系统功能架构](overview/system-function-architecture.md) |
 | 运行时、代码和部署结构 | [系统架构](overview/system-architecture.md) |
 | 领域对象、关系和不变量 | [领域模型](overview/domain-model.md) |
 | 量化框架借鉴、依赖选择和集成边界 | [量化框架与技术选型](reference/quant-frameworks.md) |
@@ -70,6 +73,7 @@ docs/
 | 发布和恢复操作 | [运维手册](operations/README.md) |
 | API、配置和数据格式 | [参考资料](reference/README.md) |
 | 当前完成度与缺口 | [当前状态](project/status.md) |
+| 当前功能分布与结构诊断 | [当前前后端功能架构评估](project/function-architecture-assessment.md) |
 | 未来优先级 | [路线图](project/roadmap.md) |
 | 已完成的重要变化 | [变更记录](project/change-log.md) |
 

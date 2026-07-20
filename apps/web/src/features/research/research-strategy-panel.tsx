@@ -41,9 +41,9 @@ import {
   createPythonStrategy,
   fetchResearchArtifactJson,
   fetchStrategyVersionHealthChecks,
-  runDataJob,
   updateStrategyVersionLifecycle,
-} from "@/lib/api-client";
+} from "@/lib/api/research";
+import { runDataJob } from "@/lib/api/data";
 import type { BacktestRunRead } from "@/types/backtest";
 import type { JobStatus } from "@/types/job";
 import type {

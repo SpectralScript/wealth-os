@@ -19,7 +19,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fetchHealth, fetchPublicMarketOverview } from "@/lib/api-client";
+import { fetchHealth, fetchPublicMarketOverview } from "@/lib/api/platform";
 import { formatChinaDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { HealthResponse, HealthStatus } from "@/types/health";

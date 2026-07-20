@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationProvider } from "@/components/ui/notification";
-import { createCorporateActionSymbolChange } from "@/lib/api-client";
+import { createCorporateActionSymbolChange } from "@/lib/api/corporate-actions";
 
 import { SymbolChangeDialog } from "./symbol-change-dialog";
 
-vi.mock("@/lib/api-client", () => ({
+vi.mock("@/lib/api/corporate-actions", () => ({
   createCorporateActionSymbolChange: vi.fn(),
 }));
 

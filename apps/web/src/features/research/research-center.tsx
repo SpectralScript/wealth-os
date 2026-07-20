@@ -9,19 +9,17 @@ import { LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
-  fetchBacktests,
   fetchInstrumentProfile,
-  fetchInstruments,
   fetchMarketCalendar,
   fetchMarketRules,
   fetchMarketSessions,
-  fetchMarkets,
+} from "@/lib/api/market";
+import {
   fetchNewsArticles,
+  fetchResearchOverview,
   fetchSignals,
   fetchStrategies,
-  fetchStrategyRuns,
-  fetchWatchlists,
-} from "@/lib/api-client";
+} from "@/lib/api/research";
 import type { BacktestRunRead } from "@/types/backtest";
 import type {
   InstrumentListResponse,
@@ -72,79 +70,11 @@ type ResearchCenterProps = {
   workspace?: ResearchWorkspace;
 };
 
-type ResearchSnapshot = {
-  backtests: BacktestRunRead[];
-  instruments: InstrumentListResponse;
-  markets: MarketRead[];
-  newsArticles: NewsArticleRead[];
-  signals: SignalRead[];
-  strategies: StrategyRead[];
-  strategyRuns: StrategyRunRead[];
-  watchlists: WatchlistRead[];
-};
-
 type MarketDetails = {
   calendarRows: MarketCalendarRead[];
   rules: MarketRuleRead[];
   sessions: MarketSessionRead[];
 };
-
-type SecurityContext = {
-  articles: NewsArticleRead[];
-  profile: InstrumentProfileRead;
-  signals: SignalRead[];
-};
-
-function mergeSignalsById(signals: SignalRead[], prioritySignals: SignalRead[]): SignalRead[] {
-  const seen = new Set<string>();
-  return [...prioritySignals, ...signals].filter((signal) => {
-    if (seen.has(signal.id)) {
-      return false;
-    }
-    seen.add(signal.id);
-    return true;
-  });
-}
-
-async function fetchResearchSnapshot(
-  accessToken: string,
-  initialSignalId: string | null,
-): Promise<ResearchSnapshot> {
-  const [
-    markets,
-    instruments,
-    watchlists,
-    newsArticles,
-    strategies,
-    signals,
-    highlightedSignals,
-    strategyRuns,
-    backtests,
-  ] = await Promise.all([
-    fetchMarkets(accessToken),
-    fetchInstruments(accessToken, { limit: 8, offset: 0, sort: "market" }),
-    fetchWatchlists(accessToken),
-    fetchNewsArticles(accessToken, { limit: 8 }),
-    fetchStrategies(accessToken),
-    fetchSignals(accessToken, { status: "active", limit: 8 }),
-    initialSignalId
-      ? fetchSignals(accessToken, { id: initialSignalId, limit: 1 })
-      : Promise.resolve([]),
-    fetchStrategyRuns(accessToken, { limit: 5 }),
-    fetchBacktests(accessToken, { limit: 5 }),
-  ]);
-
-  return {
-    backtests,
-    instruments,
-    markets,
-    newsArticles,
-    signals: mergeSignalsById(signals, highlightedSignals),
-    strategies,
-    strategyRuns,
-    watchlists,
-  };
-}
 
 async function fetchSelectedMarketDetails(
   accessToken: string,
@@ -158,25 +88,6 @@ async function fetchSelectedMarketDetails(
     fetchMarketSessions(accessToken, marketCode),
   ]);
   return { calendarRows, rules, sessions };
-}
-
-async function fetchSecurityContext(
-  accessToken: string,
-  marketCode: string,
-  symbol: string,
-  strategyCode: string,
-): Promise<SecurityContext> {
-  const [profile, articles, signals] = await Promise.all([
-    fetchInstrumentProfile(accessToken, marketCode, symbol),
-    fetchNewsArticles(accessToken, { market: marketCode, symbol, limit: 5 }),
-    fetchSignals(accessToken, {
-      market: marketCode,
-      symbol,
-      ...(strategyCode ? { strategyCode } : {}),
-      limit: 5,
-    }),
-  ]);
-  return { articles, profile, signals };
 }
 
 export function ResearchCenter({
@@ -244,17 +155,19 @@ export function ResearchCenter({
 
       setState({ status: "loading" });
       try {
-        const snapshot = await fetchResearchSnapshot(accessToken, initialSignalId);
+        const snapshot = await fetchResearchOverview(accessToken, {
+          highlightedSignalId: initialSignalId,
+        });
         if (!mounted) {
           return;
         }
         setMarkets(snapshot.markets);
         setInstruments(snapshot.instruments);
         setWatchlists(snapshot.watchlists);
-        setNewsArticles(snapshot.newsArticles);
+        setNewsArticles(snapshot.news_articles);
         setStrategies(snapshot.strategies);
         setSignals(snapshot.signals);
-        setStrategyRuns(snapshot.strategyRuns);
+        setStrategyRuns(snapshot.strategy_runs);
         setBacktests(snapshot.backtests);
 
         const highlightedSnapshotSignal = initialSignalId
@@ -265,26 +178,10 @@ export function ResearchCenter({
           highlightedSnapshotSignal?.market ?? firstInstrument?.market.code ?? snapshot.markets[0]?.code ?? "";
         const nextSymbol = highlightedSnapshotSignal?.symbol ?? firstInstrument?.symbol ?? "";
         const nextStrategyCode = snapshot.strategies[0]?.code ?? "";
-        const [nextMarketDetails, nextSecurityContext] = await Promise.all([
-          nextMarketCode
-            ? fetchSelectedMarketDetails(accessToken, nextMarketCode, researchMonth, researchDate)
-            : Promise.resolve({ calendarRows: [], rules: [], sessions: [] }),
-          nextMarketCode && nextSymbol
-            ? fetchSecurityContext(accessToken, nextMarketCode, nextSymbol, nextStrategyCode)
-            : Promise.resolve(null),
-        ]);
-
         setSelectedMarketCode((current) => current || nextMarketCode);
         setSelectedSymbol((current) => current || nextSymbol);
         setSymbolInput((current) => current || nextSymbol);
         setSelectedStrategyCode((current) => current || nextStrategyCode);
-        setMarketDetails(nextMarketDetails);
-        if (nextSecurityContext) {
-          setSelectedProfile(nextSecurityContext.profile);
-          setSelectedNewsArticles(nextSecurityContext.articles);
-          setSelectedSignals(nextSecurityContext.signals);
-          setProfileState({ status: "ready" });
-        }
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
@@ -301,13 +198,13 @@ export function ResearchCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken, initialSignalId, researchDate, researchMonth]);
+  }, [accessToken, initialSignalId]);
 
   useEffect(() => {
     let mounted = true;
 
     async function loadMarketDetails() {
-      if (!accessToken || !effectiveMarketCode) {
+      if (workspace !== "market-rules" || !accessToken || !effectiveMarketCode) {
         return;
       }
 
@@ -333,29 +230,49 @@ export function ResearchCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken, effectiveMarketCode, researchDate, researchMonth]);
+  }, [accessToken, effectiveMarketCode, researchDate, researchMonth, workspace]);
 
   useEffect(() => {
     let mounted = true;
 
     async function loadSelectedSecurity() {
-      if (!accessToken || !effectiveMarketCode || !effectiveSymbol) {
+      if (
+        !accessToken ||
+        !effectiveMarketCode ||
+        !effectiveSymbol ||
+        !["instrument-pool", "event-radar", "signal-desk"].includes(workspace)
+      ) {
         setProfileState({ status: "idle" });
         return;
       }
 
       setProfileState({ status: "loading" });
       try {
-        const securityContext = await fetchSecurityContext(
-          accessToken,
-          effectiveMarketCode,
-          effectiveSymbol,
-          effectiveStrategyCode,
-        );
+        const profile =
+          workspace === "instrument-pool"
+            ? await fetchInstrumentProfile(accessToken, effectiveMarketCode, effectiveSymbol)
+            : null;
+        const articles =
+          workspace === "event-radar"
+            ? await fetchNewsArticles(accessToken, {
+                market: effectiveMarketCode,
+                symbol: effectiveSymbol,
+                limit: 5,
+              })
+            : [];
+        const workspaceSignals =
+          workspace === "signal-desk"
+            ? await fetchSignals(accessToken, {
+                market: effectiveMarketCode,
+                symbol: effectiveSymbol,
+                ...(effectiveStrategyCode ? { strategyCode: effectiveStrategyCode } : {}),
+                limit: 5,
+              })
+            : [];
         if (mounted) {
-          setSelectedProfile(securityContext.profile);
-          setSelectedNewsArticles(securityContext.articles);
-          setSelectedSignals(securityContext.signals);
+          setSelectedProfile(profile);
+          setSelectedNewsArticles(articles);
+          setSelectedSignals(workspaceSignals);
           setProfileState({ status: "ready" });
         }
       } catch (error: unknown) {
@@ -376,7 +293,7 @@ export function ResearchCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken, effectiveMarketCode, effectiveStrategyCode, effectiveSymbol]);
+  }, [accessToken, effectiveMarketCode, effectiveStrategyCode, effectiveSymbol, workspace]);
 
   function handleMarketChange(marketCode: string) {
     setSelectedMarketCode(marketCode);

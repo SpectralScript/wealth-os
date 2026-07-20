@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
-import { fetchSessions, revokeSession } from "@/lib/api-client";
+import { fetchSessions, revokeSession } from "@/lib/api/auth";
 import type { SessionRead } from "@/types/auth";
 
 import { isActiveSession, sessionEvidenceItems } from "./session-display";

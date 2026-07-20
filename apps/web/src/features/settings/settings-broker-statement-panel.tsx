@@ -46,13 +46,13 @@ import {
   createBrokerStatementImport,
   createFutuOpenDCashDividendImport,
   createIbkrFlexCorporateActionImport,
-  fetchCorporateActionEntitlements,
   fetchBrokerStatementImport,
   fetchBrokerStatementImports,
   fetchBrokerStatementTemplate,
   previewFutuOpenDCashFlow,
   rejectBrokerStatementImport,
-} from "@/lib/api-client";
+} from "@/lib/api/broker-statements";
+import { fetchCorporateActionEntitlements } from "@/lib/api/corporate-actions";
 import type {
   BrokerStatementEntryRead,
   BrokerStatementImportDetailRead,

@@ -25,7 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fetchDataJobWorkbench } from "@/lib/api-client";
+import { fetchDataJobWorkbench } from "@/lib/api/data";
 import type { DataJobRead, DataJobWorkbenchRead } from "@/types/datahub";
 
 import { datasetLabel, formatDateTime, jobStatusText, jobTypeText } from "./data-format";

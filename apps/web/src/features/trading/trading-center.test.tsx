@@ -13,7 +13,15 @@ const apiMocks = vi.hoisted(() => ({
   simulateFillOrder: vi.fn(),
 }));
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/broker", () => apiMocks);
+vi.mock("@/lib/api/corporate-actions", () => apiMocks);
+vi.mock("@/lib/api/fx-conversion", () => apiMocks);
+vi.mock("@/lib/api/optimization", () => apiMocks);
+vi.mock("@/lib/api/portfolio", () => apiMocks);
+vi.mock("@/lib/api/rebalance", () => apiMocks);
+vi.mock("@/lib/api/research", () => apiMocks);
+vi.mock("@/lib/api/risk", () => apiMocks);
+vi.mock("@/lib/api/trading", () => apiMocks);
 
 const sonnerMock = vi.hoisted(() => {
   const toast = Object.assign(vi.fn(), {

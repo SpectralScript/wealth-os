@@ -39,9 +39,9 @@ import {
   approveBrokerLiveAdmission,
   fetchBrokerLiveAdmissions,
   fetchBrokerShadowReadiness,
-  fetchStrategies,
   revokeBrokerLiveAdmission,
-} from "@/lib/api-client";
+} from "@/lib/api/broker";
+import { fetchStrategies } from "@/lib/api/research";
 import type {
   BrokerAccountBindingRead,
   BrokerConnectionRead,

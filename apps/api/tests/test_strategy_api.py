@@ -1,6 +1,6 @@
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import DailyBarRecord, DataProviderRecord, Signal, Strategy
+from app.models import DailyBarRecord, DataProviderRecord, Signal, Strategy, StrategyRun
 from app.services.strategy_signals import run_strategy_version, seed_default_strategies
 
 
@@ -262,6 +262,99 @@ def test_python_strategy_versions_are_user_owned_and_immutable() -> None:
     assert "新的版本号" in conflict.json()["detail"]
     assert second_create.status_code == 201
     assert second_create.json()["id"] != first_create.json()["id"]
+
+
+def test_private_strategy_signals_and_runs_are_not_visible_to_other_users() -> None:
+    with build_api_client() as (client, session_local):
+        owner = register_user(client, "private-signal-owner@example.com")
+        observer = register_user(client, "private-signal-observer@example.com")
+        created = client.post(
+            "/api/v1/strategies/python",
+            headers=auth_headers(owner),
+            json={
+                "code": "private_signal_strategy",
+                "name": "私有信号策略",
+                "version": "v1",
+                "source_code": "def handle_data(context, data):\n    pass",
+                "parameters": {},
+                "data_items": ["cn_a_daily_bars"],
+            },
+        )
+        assert created.status_code == 201
+        with session_local() as db:
+            strategy = db.scalar(
+                select(Strategy).where(Strategy.id == created.json()["id"])
+            )
+            assert strategy is not None
+            version = strategy.versions[0]
+            started_at = datetime.now(UTC)
+            run = StrategyRun(
+                strategy_version=version,
+                run_type="manual",
+                status="completed",
+                universe={"market": "CN", "symbols": ["600000.SS"]},
+                start_date=date(2026, 5, 15),
+                end_date=date(2026, 5, 15),
+                started_at=started_at,
+                finished_at=started_at,
+                message="私有运行。",
+            )
+            db.add(run)
+            db.flush()
+            db.add(
+                Signal(
+                    strategy_version=version,
+                    strategy_run=run,
+                    market="CN",
+                    symbol="600000.SS",
+                    signal_date=date(2026, 5, 15),
+                    signal_type="strategy_signal",
+                    direction="buy",
+                    confidence=Decimal("0.8"),
+                    status="reviewed",
+                    reason="私有信号。",
+                    details={},
+                )
+            )
+            db.commit()
+
+        owner_signals = client.get(
+            "/api/v1/signals",
+            headers=auth_headers(owner),
+        )
+        observer_signals = client.get(
+            "/api/v1/signals",
+            headers=auth_headers(observer),
+        )
+        observer_runs = client.get(
+            "/api/v1/strategy-runs",
+            headers=auth_headers(observer),
+        )
+        owner_overview = client.get(
+            "/api/v1/research/overview",
+            headers=auth_headers(owner),
+        )
+        highlighted_overview = client.get(
+            "/api/v1/research/overview",
+            params={"highlighted_signal_id": owner_signals.json()[0]["id"]},
+            headers=auth_headers(owner),
+        )
+        observer_overview = client.get(
+            "/api/v1/research/overview",
+            headers=auth_headers(observer),
+        )
+
+    assert [item["strategy_code"] for item in owner_signals.json()] == [
+        "private_signal_strategy"
+    ]
+    assert observer_signals.json() == []
+    assert observer_runs.json() == []
+    assert owner_overview.json()["signals"] == []
+    assert [
+        item["strategy_code"] for item in highlighted_overview.json()["signals"]
+    ] == ["private_signal_strategy"]
+    assert observer_overview.json()["signals"] == []
+    assert observer_overview.json()["strategy_runs"] == []
 
 
 def test_python_strategy_lifecycle_requires_health_and_retirement_is_terminal() -> None:

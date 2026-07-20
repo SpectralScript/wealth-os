@@ -22,7 +22,6 @@ from app.schemas.broker import (
     BrokerAccountBindingRead,
     BrokerAccountBindingUpdate,
     BrokerAccountSnapshotCreate,
-    BrokerConnectionRead,
     BrokerCredentialRead,
     BrokerCredentialRewrapRead,
     BrokerCredentialWrite,
@@ -68,6 +67,7 @@ from app.services.broker_credentials import (
     upsert_broker_credential,
 )
 from app.services.broker_events import BrokerEventError, ingest_broker_order_event
+from app.services.broker_status import build_broker_status
 from app.services.broker_webhooks import (
     BrokerWebhookError,
     verify_broker_webhook_signature,
@@ -347,24 +347,7 @@ def _connection_webhook_secrets(
     description="返回当前用户的券商连接、安全开关摘要和实盘写入开关状态。",
 )
 def get_broker_status(current_user: CurrentUser, db: DbSession) -> BrokerStatusRead:
-    switches = _list_visible_safety_switches(db, user_id=current_user.id)
-    connections = list(
-        db.scalars(
-            select(BrokerConnection)
-            .where(BrokerConnection.user_id == current_user.id)
-            .order_by(BrokerConnection.created_at.desc())
-        )
-    )
-    bindings = list_broker_account_bindings(db, user_id=current_user.id)
-    return BrokerStatusRead(
-        live_trading_enabled=get_settings().broker_live_trading_enabled,
-        emergency_stop_active=any(
-            switch.switch_code == "emergency_stop" and switch.is_active for switch in switches
-        ),
-        connections=[BrokerConnectionRead.model_validate(connection) for connection in connections],
-        safety_switches=[BrokerSafetySwitchRead.model_validate(switch) for switch in switches],
-        account_bindings=[BrokerAccountBindingRead.model_validate(binding) for binding in bindings],
-    )
+    return build_broker_status(db, user_id=current_user.id)
 
 
 @router.get(

@@ -5,12 +5,12 @@ import { NotificationProvider } from "@/components/ui/notification";
 import {
   createTerminalCashSettlement,
   processCorporateActions,
-} from "@/lib/api-client";
+} from "@/lib/api/corporate-actions";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import { TerminalCashSettlementDialog } from "./terminal-cash-settlement-dialog";
 
-vi.mock("@/lib/api-client", () => ({
+vi.mock("@/lib/api/corporate-actions", () => ({
   createTerminalCashSettlement: vi.fn(),
   processCorporateActions: vi.fn(),
 }));

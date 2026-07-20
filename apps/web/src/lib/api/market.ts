@@ -1,0 +1,122 @@
+import type {
+  InstrumentListResponse,
+  InstrumentProfileRead,
+  InstrumentRead,
+  MarketCalendarRead,
+  MarketRead,
+  MarketRuleRead,
+  MarketSessionRead,
+} from "@/types/market";
+
+import { getJson } from "./core";
+
+export function fetchMarkets(accessToken?: string | null): Promise<MarketRead[]> {
+  return getJson<MarketRead[]>("/api/v1/markets", accessToken);
+}
+
+export function fetchMarketCalendar(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  range?: { start?: string; end?: string; month?: string },
+): Promise<MarketCalendarRead[]> {
+  const params = new URLSearchParams();
+  if (range?.month) {
+    params.set("month", range.month);
+  }
+  if (range?.start) {
+    params.set("start", range.start);
+  }
+  if (range?.end) {
+    params.set("end", range.end);
+  }
+  const query = params.toString();
+  return getJson<MarketCalendarRead[]>(
+    `/api/v1/markets/${marketCode}/calendar${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchMarketRules(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  filters?: string | { tradeDate?: string; ruleCode?: string; exchange?: string },
+): Promise<MarketRuleRead[]> {
+  const normalizedFilters = typeof filters === "string" ? { tradeDate: filters } : filters;
+  const params = new URLSearchParams();
+  if (normalizedFilters?.tradeDate) {
+    params.set("trade_date", normalizedFilters.tradeDate);
+  }
+  if (normalizedFilters?.ruleCode) {
+    params.set("rule_code", normalizedFilters.ruleCode);
+  }
+  if (normalizedFilters?.exchange) {
+    params.set("exchange", normalizedFilters.exchange);
+  }
+  const query = params.toString();
+  return getJson<MarketRuleRead[]>(
+    `/api/v1/markets/${marketCode}/rules${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchMarketSessions(
+  accessToken: string | null | undefined,
+  marketCode: string,
+): Promise<MarketSessionRead[]> {
+  return getJson<MarketSessionRead[]>(`/api/v1/markets/${marketCode}/sessions`, accessToken);
+}
+
+export function fetchInstruments(
+  accessToken?: string | null,
+  filters?: {
+    market?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+    sort?: "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
+  },
+): Promise<InstrumentListResponse> {
+  const params = new URLSearchParams();
+  if (filters?.market) {
+    params.set("market", filters.market);
+  }
+  if (filters?.q) {
+    params.set("q", filters.q);
+  }
+  if (filters?.limit) {
+    params.set("limit", String(filters.limit));
+  }
+  if (filters?.offset) {
+    params.set("offset", String(filters.offset));
+  }
+  if (filters?.sort) {
+    params.set("sort", filters.sort);
+  }
+  const query = params.toString();
+  return getJson<InstrumentListResponse>(
+    `/api/v1/instruments${query ? `?${query}` : ""}`,
+    accessToken,
+  );
+}
+
+export function fetchInstrument(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  symbol: string,
+): Promise<InstrumentRead> {
+  return getJson<InstrumentRead>(
+    `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}`,
+    accessToken,
+  );
+}
+
+export function fetchInstrumentProfile(
+  accessToken: string | null | undefined,
+  marketCode: string,
+  symbol: string,
+): Promise<InstrumentProfileRead> {
+  return getJson<InstrumentProfileRead>(
+    `/api/v1/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(symbol)}/profile`,
+    accessToken,
+  );
+}

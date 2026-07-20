@@ -24,6 +24,9 @@ GET    /api/v1/auth/me
 GET    /api/v1/auth/sessions
 DELETE /api/v1/auth/sessions/{session_id}
 
+GET /api/v1/dashboard/overview
+GET /api/v1/research/overview
+
 GET  /api/v1/markets
 GET  /api/v1/markets/{market_code}
 GET  /api/v1/markets/{market_code}/calendar
@@ -168,6 +171,29 @@ GET /api/v1/system/status
 - 列表端点通常支持 `limit` 和 `offset`。
 - 认证、风控、订单和券商安全动作写审计日志。
 - 交易相关输入使用受限枚举，不接受随意字符串。
+
+## 今日总览投影
+
+`GET /api/v1/dashboard/overview` 是今日决策入口的权威只读模型。它在同一 `as_of` 下返回：
+
+- 裁剪后的数据、研究、交易、复盘、设置摘要。
+- 六阶段工作流的 `completed / action / waiting / blocked`、当前步骤、状态证据和恢复动作。
+- 已排序的优先处理队列、整体结论和局部 `findings`。
+
+该端点不创建新的业务事实；交易、数据、研究和复盘的写操作仍通过各自能力域 API 完成。Web 不得重新推导跨域阻断、任务终态或交易准入。
+
+## 研究中心投影
+
+`GET /api/v1/research/overview` 是研究中心首屏的认证只读模型。可选查询参数 `highlighted_signal_id` 用于把深链目标信号补入首屏信号窗口；目标信号仍受当前用户私有策略与系统内置策略的可见性约束。
+
+响应在同一 `as_of` 下返回：
+
+- 市场、最多 8 个候选标的及其 `total / limit / offset / has_next` 分页信息。
+- 当前用户观察清单、最多 8 条新闻事件和当前可见策略。
+- 最多 8 条活跃信号；若合法的深链目标不在窗口内，则去重后置于窗口首位。
+- 最多 5 条策略运行和 5 条回测摘要，以及局部 `findings`。
+
+该端点只装配首屏，不替代资源 API。市场日历、交易规则、交易时段、标的画像、标的关联新闻和信号在用户选中上下文后按需读取；策略保存、回测运行、复核和晋级仍使用原写命令。
 
 ## 健康检查
 

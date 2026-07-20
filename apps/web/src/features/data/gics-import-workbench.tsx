@@ -26,7 +26,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   fetchGicsClassificationImports,
   importGicsClassifications,
-} from "@/lib/api-client";
+} from "@/lib/api/data";
 import type {
   DataProviderWithHealthRead,
   GicsClassificationImportRead,

@@ -15,7 +15,7 @@ const sonnerMock = vi.hoisted(() => {
   return { toast };
 });
 
-vi.mock("@/lib/api-client", () => apiMocks);
+vi.mock("@/lib/api/data", () => apiMocks);
 vi.mock("sonner", () => ({
   Toaster: () => <div data-testid="sonner-toaster" />,
   toast: sonnerMock.toast,

@@ -427,9 +427,19 @@ def apply_signal_filters(
         stmt = stmt.where(Signal.status == str(status))
     if direction := filters.get("direction"):
         stmt = stmt.where(Signal.direction == str(direction))
-    if strategy_code := filters.get("strategy_code"):
+    strategy_code = filters.get("strategy_code")
+    owner_user_id = filters.get("owner_user_id")
+    if strategy_code or owner_user_id:
         stmt = stmt.join(Signal.strategy_version).join(StrategyVersion.strategy)
+    if strategy_code:
         stmt = stmt.where(Strategy.code == str(strategy_code))
+    if owner_user_id:
+        stmt = stmt.where(
+            or_(
+                Strategy.owner_user_id == str(owner_user_id),
+                Strategy.owner_user_id.is_(None),
+            )
+        )
     return stmt
 
 
@@ -483,9 +493,19 @@ def list_strategy_runs(
     )
     if status := filters.get("status"):
         stmt = stmt.where(StrategyRun.status == str(status))
-    if strategy_code := filters.get("strategy_code"):
+    strategy_code = filters.get("strategy_code")
+    owner_user_id = filters.get("owner_user_id")
+    if strategy_code or owner_user_id:
         stmt = stmt.join(StrategyRun.strategy_version).join(StrategyVersion.strategy)
+    if strategy_code:
         stmt = stmt.where(Strategy.code == str(strategy_code))
+    if owner_user_id:
+        stmt = stmt.where(
+            or_(
+                Strategy.owner_user_id == str(owner_user_id),
+                Strategy.owner_user_id.is_(None),
+            )
+        )
     limit = parse_int_filter(filters, "limit", default=50)
     offset = parse_int_filter(filters, "offset", default=0)
     return list(

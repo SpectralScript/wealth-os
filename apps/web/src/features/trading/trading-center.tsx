@@ -23,13 +23,13 @@ import {
   approveOrderPlan,
   cancelOrder,
   createOrderPlan,
-  createRiskSnapshot,
   fetchTradingOverview,
   rejectOrderPlan,
-  resolveReconciliationIssue,
   runOrderPlanRiskCheck,
   simulateFillOrder,
-} from "@/lib/api-client";
+} from "@/lib/api/trading";
+import { resolveReconciliationIssue } from "@/lib/api/broker";
+import { createRiskSnapshot } from "@/lib/api/risk";
 import { todayChinaIsoDate } from "@/lib/time";
 import type { ReconciliationIssueResolve } from "@/types/broker";
 import type { OrderPlanRead, OrderRead, OrderSide } from "@/types/order";

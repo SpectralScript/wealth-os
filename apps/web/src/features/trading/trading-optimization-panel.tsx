@@ -41,7 +41,7 @@ import {
   createPortfolioOptimization,
   fetchPortfolioOptimizations,
   rejectPortfolioOptimization,
-} from "@/lib/api-client";
+} from "@/lib/api/optimization";
 import type {
   PortfolioOptimizationConstraintEvidence,
   PortfolioOptimizationRunRead,
