@@ -1,14 +1,24 @@
 from calendar import monthrange
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.models import Instrument, Market, MarketCalendar, MarketRule, MarketSession
+from app.models import (
+    CorporateAction,
+    Instrument,
+    InstrumentIdentifier,
+    Market,
+    MarketCalendar,
+    MarketRule,
+    MarketSession,
+)
 from app.schemas.market import (
+    CorporateActionRead,
     InstrumentDataFreshnessRead,
+    InstrumentIdentifierRead,
     InstrumentListResponse,
     InstrumentProfileRead,
     InstrumentRead,
@@ -23,6 +33,8 @@ from app.services.market import (
     get_instrument_by_market_symbol,
     get_instrument_profile,
     get_market_by_code,
+    list_corporate_actions,
+    list_instrument_identifiers,
     list_instruments,
     list_market_calendar,
     list_market_rules,
@@ -38,9 +50,7 @@ InstrumentLimit = Annotated[int, Query(ge=1, le=200)]
 InstrumentOffset = Annotated[int, Query(ge=0)]
 InstrumentSort = Annotated[
     Literal["market", "-market", "symbol", "-symbol", "name", "-name"],
-    Query(
-        description="按市场、代码或名称排序；前缀 '-' 表示降序。"
-    ),
+    Query(description="按市场、代码或名称排序；前缀 '-' 表示降序。"),
 ]
 CalendarMonth = Annotated[
     str | None,
@@ -191,8 +201,20 @@ def get_instruments(
     summary="获取证券",
     description="按市场代码和证券代码返回单个证券。",
 )
-def get_instrument(market_code: str, symbol: str, db: DbSession) -> Instrument:
-    instrument = get_instrument_by_market_symbol(db, market_code=market_code, symbol=symbol)
+def get_instrument(
+    market_code: str,
+    symbol: str,
+    db: DbSession,
+    as_of: date | None = None,
+    known_at_lte: datetime | None = None,
+) -> Instrument:
+    instrument = get_instrument_by_market_symbol(
+        db,
+        market_code=market_code,
+        symbol=symbol,
+        as_of=as_of,
+        known_at_lte=known_at_lte,
+    )
     if instrument is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
     return instrument
@@ -205,13 +227,91 @@ def get_instrument(market_code: str, symbol: str, db: DbSession) -> Instrument:
     summary="获取证券画像",
     description="返回证券主数据和最近日 K 数据。",
 )
-def get_profile(market_code: str, symbol: str, db: DbSession) -> InstrumentProfileRead:
-    profile = get_instrument_profile(db, market_code=market_code, symbol=symbol)
+def get_profile(
+    market_code: str,
+    symbol: str,
+    db: DbSession,
+    as_of: date | None = None,
+    known_at_lte: datetime | None = None,
+) -> InstrumentProfileRead:
+    profile = get_instrument_profile(
+        db,
+        market_code=market_code,
+        symbol=symbol,
+        as_of=as_of,
+        known_at_lte=known_at_lte,
+    )
     if profile is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
-    instrument, daily_bars, data_freshness = profile
+    instrument, daily_bars, data_freshness, identifiers, corporate_actions = profile
     return InstrumentProfileRead(
         instrument=InstrumentRead.model_validate(instrument),
         daily_bars=[DailyBarRead.model_validate(bar) for bar in daily_bars],
         data_freshness=InstrumentDataFreshnessRead.model_validate(data_freshness),
+        identifiers=[
+            InstrumentIdentifierRead.model_validate(identifier) for identifier in identifiers
+        ],
+        corporate_actions=[
+            CorporateActionRead.model_validate(action) for action in corporate_actions
+        ],
+    )
+
+
+@router.get(
+    "/instruments/{market_code}/{symbol}/identifiers",
+    response_model=list[InstrumentIdentifierRead],
+    tags=["instruments"],
+    summary="列出证券标识历史",
+    description="按永久 instrument_id 返回 ticker、provider symbol 和全球标识的有效期历史。",
+)
+def get_instrument_identifiers(
+    market_code: str,
+    symbol: str,
+    db: DbSession,
+    as_of: date | None = None,
+    known_at_lte: datetime | None = None,
+) -> list[InstrumentIdentifier]:
+    instrument = get_instrument_by_market_symbol(
+        db,
+        market_code=market_code,
+        symbol=symbol,
+        as_of=as_of,
+        known_at_lte=known_at_lte,
+    )
+    if instrument is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
+    return list_instrument_identifiers(db, instrument_id=instrument.id)
+
+
+@router.get(
+    "/instruments/{market_code}/{symbol}/corporate-actions",
+    response_model=list[CorporateActionRead],
+    tags=["instruments"],
+    summary="列出证券公司行动",
+    description="返回在指定已知时点可见的公司行动最新修订版本。",
+)
+def get_instrument_corporate_actions(
+    market_code: str,
+    symbol: str,
+    db: DbSession,
+    as_of: date | None = None,
+    known_at_lte: datetime | None = None,
+    ex_date_from: date | None = None,
+    ex_date_to: date | None = None,
+) -> list[CorporateAction]:
+    instrument = get_instrument_by_market_symbol(
+        db,
+        market_code=market_code,
+        symbol=symbol,
+        as_of=as_of,
+        known_at_lte=known_at_lte,
+    )
+    if instrument is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
+    return list_corporate_actions(
+        db,
+        instrument_id=instrument.id,
+        known_at_lte=known_at_lte,
+        ex_date_from=ex_date_from,
+        ex_date_to=ex_date_to,
     )

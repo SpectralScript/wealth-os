@@ -1,6 +1,6 @@
-from typing import Annotated
+from typing import Annotated, Literal, cast
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
@@ -9,11 +9,22 @@ from app.models import Signal, Strategy, StrategyRun, StrategyVersion, User
 from app.schemas.strategy import (
     PythonStrategyCreateRequest,
     SignalRead,
+    StrategyHealthCheckRead,
     StrategyRead,
     StrategyRunRead,
+    StrategyVersionLifecycleUpdate,
     StrategyVersionRead,
 )
+from app.services.strategy_lifecycle import (
+    StrategyLifecycleConflictError,
+    StrategyLifecycleError,
+    evaluate_strategy_version_health,
+    get_owned_strategy_version,
+    list_strategy_version_health_checks,
+    transition_strategy_version,
+)
 from app.services.strategy_signals import (
+    StrategyVersionConflictError,
     list_signals,
     list_strategies,
     list_strategy_runs,
@@ -36,8 +47,10 @@ Offset = Annotated[int, Query(ge=0)]
     description="返回认证用户可查看的策略，以及当前启用版本的参数快照。",
 )
 def get_strategies(current_user: CurrentUser, db: DbSession) -> list[StrategyRead]:
-    _ = current_user
-    return [strategy_to_read(strategy) for strategy in list_strategies(db)]
+    return [
+        strategy_to_read(strategy, owner_user_id=current_user.id)
+        for strategy in list_strategies(db, owner_user_id=current_user.id)
+    ]
 
 
 @router.post(
@@ -52,19 +65,26 @@ def create_python_strategy(
     current_user: CurrentUser,
     db: DbSession,
 ) -> StrategyRead:
-    _ = current_user
-    strategy = save_python_strategy_version(
-        db,
-        code=payload.code,
-        name=payload.name,
-        description=payload.description,
-        version=payload.version,
-        source_code=payload.source_code,
-        parameters=payload.parameters,
-        data_items=payload.data_items,
-    )
+    try:
+        strategy = save_python_strategy_version(
+            db,
+            owner_user_id=current_user.id,
+            code=payload.code,
+            name=payload.name,
+            description=payload.description,
+            version=payload.version,
+            source_code=payload.source_code,
+            parameters=payload.parameters,
+            data_items=payload.data_items,
+        )
+    except StrategyVersionConflictError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from None
     db.commit()
-    return strategy_to_read(strategy)
+    return strategy_to_read(strategy, owner_user_id=current_user.id)
 
 
 @router.get(
@@ -77,9 +97,120 @@ def get_strategy_versions(
     strategy_id: str,
     current_user: CurrentUser,
     db: DbSession,
-) -> list[StrategyVersion]:
-    _ = current_user
-    return list_strategy_versions(db, strategy_id=strategy_id)
+) -> list[StrategyVersionRead]:
+    return [
+        strategy_version_to_read(version, owner_user_id=current_user.id)
+        for version in list_strategy_versions(
+            db,
+            strategy_id=strategy_id,
+            owner_user_id=current_user.id,
+        )
+    ]
+
+
+@router.post(
+    "/strategies/{strategy_id}/versions/{strategy_version_id}/health-check",
+    response_model=StrategyVersionRead,
+    summary="检查策略版本健康状态",
+    description="重新核验生命周期、晋级证据、验证时效和数据依赖。",
+)
+def check_strategy_version_health(
+    strategy_id: str,
+    strategy_version_id: str,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> StrategyVersionRead:
+    try:
+        version = get_owned_strategy_version(
+            db,
+            owner_user_id=current_user.id,
+            strategy_id=strategy_id,
+            strategy_version_id=strategy_version_id,
+        )
+        evaluate_strategy_version_health(
+            db,
+            owner_user_id=current_user.id,
+            strategy_version=version,
+            trigger="manual",
+        )
+    except StrategyLifecycleError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    db.commit()
+    return strategy_version_to_read(version, owner_user_id=current_user.id)
+
+
+@router.get(
+    "/strategies/{strategy_id}/versions/{strategy_version_id}/health-checks",
+    response_model=list[StrategyHealthCheckRead],
+    summary="列出策略版本健康检查历史",
+    description="返回当前用户策略版本的不可变健康检查、触发来源与自动处置记录。",
+)
+def get_strategy_version_health_checks(
+    strategy_id: str,
+    strategy_version_id: str,
+    current_user: CurrentUser,
+    db: DbSession,
+    limit: Limit = 20,
+    offset: Offset = 0,
+) -> list[StrategyHealthCheckRead]:
+    try:
+        get_owned_strategy_version(
+            db,
+            owner_user_id=current_user.id,
+            strategy_id=strategy_id,
+            strategy_version_id=strategy_version_id,
+        )
+    except StrategyLifecycleError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    return [
+        StrategyHealthCheckRead.model_validate(check)
+        for check in list_strategy_version_health_checks(
+            db,
+            owner_user_id=current_user.id,
+            strategy_version_id=strategy_version_id,
+            limit=limit,
+            offset=offset,
+        )
+    ]
+
+
+@router.post(
+    "/strategies/{strategy_id}/versions/{strategy_version_id}/lifecycle",
+    response_model=StrategyVersionRead,
+    summary="更新策略版本生命周期",
+    description="按乐观锁暂停、恢复或永久退役当前用户的策略版本。",
+)
+def update_strategy_version_lifecycle(
+    strategy_id: str,
+    strategy_version_id: str,
+    payload: StrategyVersionLifecycleUpdate,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> StrategyVersionRead:
+    try:
+        version = get_owned_strategy_version(
+            db,
+            owner_user_id=current_user.id,
+            strategy_id=strategy_id,
+            strategy_version_id=strategy_version_id,
+        )
+        transition_strategy_version(
+            db,
+            owner_user_id=current_user.id,
+            strategy_version=version,
+            target_status=payload.target_status,
+            reason=payload.reason,
+            expected_version=payload.expected_version,
+        )
+    except StrategyLifecycleConflictError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from None
+    except StrategyLifecycleError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    db.commit()
+    return strategy_version_to_read(version, owner_user_id=current_user.id)
 
 
 @router.get(
@@ -144,9 +275,12 @@ def get_strategy_runs(
     return [strategy_run_to_read(run) for run in runs]
 
 
-def strategy_to_read(strategy: Strategy) -> StrategyRead:
-    active_versions = [version for version in strategy.versions if version.is_active]
-    current_version = max(active_versions, key=lambda version: version.created_at, default=None)
+def strategy_to_read(strategy: Strategy, *, owner_user_id: str) -> StrategyRead:
+    current_version = max(
+        strategy.versions,
+        key=lambda version: version.created_at,
+        default=None,
+    )
     return StrategyRead(
         id=strategy.id,
         code=strategy.code,
@@ -155,10 +289,73 @@ def strategy_to_read(strategy: Strategy) -> StrategyRead:
         is_active=strategy.is_active,
         created_at=strategy.created_at,
         current_version=(
-            StrategyVersionRead.model_validate(current_version)
+            strategy_version_to_read(current_version, owner_user_id=owner_user_id)
             if current_version is not None
             else None
         ),
+    )
+
+
+def strategy_version_to_read(
+    version: StrategyVersion,
+    *,
+    owner_user_id: str,
+) -> StrategyVersionRead:
+    owned_promotions = [
+        promotion for promotion in version.promotions if promotion.owner_user_id == owner_user_id
+    ]
+    latest = max(
+        owned_promotions,
+        key=lambda promotion: promotion.created_at,
+        default=None,
+    )
+    active = next(
+        (promotion for promotion in owned_promotions if promotion.status == "promoted"),
+        None,
+    )
+    visible = active or latest
+    return StrategyVersionRead(
+        id=version.id,
+        strategy_id=version.strategy_id,
+        version=version.version,
+        parameters=version.parameters,
+        description=version.description,
+        language=version.language,
+        source_code=version.source_code,
+        runtime=version.runtime,
+        data_items=version.data_items,
+        is_active=version.is_active,
+        lifecycle_status=cast(
+            Literal["active", "paused", "retired"],
+            version.lifecycle_status,
+        ),
+        lifecycle_version=version.lifecycle_version,
+        lifecycle_reason=version.lifecycle_reason,
+        lifecycle_updated_at=version.lifecycle_updated_at,
+        health_status=cast(
+            Literal["unknown", "healthy", "attention", "blocked"],
+            version.health_status,
+        ),
+        health_policy_version=version.health_policy_version,
+        health_findings=version.health_findings,
+        health_checked_at=version.health_checked_at,
+        promotion_status=(
+            "promoted"
+            if active is not None
+            else "revoked"
+            if latest is not None
+            else "not_promoted"
+        ),
+        promotion_id=visible.id if visible is not None else None,
+        exploration_research_run_id=(
+            visible.exploration_research_run_id if visible is not None else None
+        ),
+        validation_research_run_id=(
+            visible.validation_research_run_id if visible is not None else None
+        ),
+        promotion_policy_version=(visible.policy_version if visible is not None else None),
+        promoted_at=visible.promoted_at if visible is not None else None,
+        created_at=version.created_at,
     )
 
 

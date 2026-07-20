@@ -29,10 +29,14 @@ export function SettingsSystemPanel({ overview }: SettingsSystemPanelProps) {
       </SettingsSection>
 
       <SettingsSection title="运行组件">
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <ComponentBlock label="数据保存" value={overview.system_status.database} />
           <ComponentBlock label="备份保护" value={overview.system_status.backups} />
           <ComponentBlock label="服务可用性" value={overview.system_status.deployment} />
+          <ComponentBlock
+            label="策略健康告警"
+            value={overview.system_status.strategy_health_alerting}
+          />
         </div>
       </SettingsSection>
     </>

@@ -129,10 +129,17 @@ validate_environment_file() {
     POSTGRES_PASSWORD
     DATABASE_URL
     API_IMAGE
+    SANDBOX_GATEWAY_IMAGE
+    QLIB_SANDBOX_IMAGE
     WEB_IMAGE
     CADDY_EMAIL
     CADDY_WEB_HOST
     CADDY_API_HOST
+    RESEARCH_SANDBOX_GATEWAY_TOKEN
+    ARTIFACT_S3_ENDPOINT_URL
+    ARTIFACT_S3_BUCKET
+    ARTIFACT_S3_ACCESS_KEY
+    ARTIFACT_S3_SECRET_KEY
   )
   local key
   local value
@@ -150,6 +157,25 @@ validate_environment_file() {
   value="$(read_env_value BROKER_LIVE_TRADING_ENABLED)"
   [[ "${value}" == "false" ]] ||
     fail "BROKER_LIVE_TRADING_ENABLED 必须显式保持为 false"
+
+  value="$(read_env_value ARTIFACT_STORAGE_BACKEND)"
+  [[ "${value}" == "s3" ]] ||
+    fail "ARTIFACT_STORAGE_BACKEND 在部署环境必须为 s3"
+
+  value="$(read_env_value STRATEGY_HEALTH_ALERT_ENABLED)"
+  value="${value:-false}"
+  [[ "${value}" == "true" || "${value}" == "false" ]] ||
+    fail "STRATEGY_HEALTH_ALERT_ENABLED 必须为 true 或 false"
+  if [[ "${value}" == "true" ]]; then
+    local alert_url
+    local alert_secret
+    alert_url="$(read_env_value STRATEGY_HEALTH_ALERT_WEBHOOK_URL)"
+    alert_secret="$(read_env_value STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET)"
+    [[ "${alert_url}" == https://* ]] ||
+      fail "启用策略健康外部告警时 webhook 必须使用 HTTPS"
+    ((${#alert_secret} >= 32)) ||
+      fail "STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET 长度必须至少为 32 个字符"
+  fi
 }
 
 command_requires_environment_file() {
@@ -340,6 +366,14 @@ start_environment() {
 run_healthcheck() {
   "${COMPOSE_COMMAND[@]}" exec -T api python -c \
     "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=10).read()"
+  if [[ "${ENVIRONMENT}" == "development" ]]; then
+    "${COMPOSE_COMMAND[@]}" exec -T api uv run celery \
+      -A app.workers.celery_app:celery_app inspect ping --timeout=10
+  fi
+  "${COMPOSE_COMMAND[@]}" exec -T data-worker sh -c \
+    'uv run celery -A app.workers.data_celery_app:data_celery_app inspect ping --timeout=10 --destination="data@$(hostname)"'
+  "${COMPOSE_COMMAND[@]}" exec -T broker-worker sh -c \
+    'uv run celery -A app.workers.broker_celery_app:broker_celery_app inspect ping --timeout=10 --destination="broker@$(hostname)"'
   "${COMPOSE_COMMAND[@]}" exec -T web node -e \
     "fetch('http://127.0.0.1:3000').then((r)=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
   if [[ "${ENVIRONMENT}" == "staging" || "${ENVIRONMENT}" == "production" ]]; then

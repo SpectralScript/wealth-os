@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-ProviderCode = Literal["tushare", "akshare"]
+ProviderCode = Literal["tushare", "akshare", "sp_global_gics"]
 PermissionLevel = Literal["public", "points", "separate_permission", "unknown"]
 
 
@@ -64,13 +64,33 @@ def provider_api(
 
 STOCK_RESEARCH_PROVIDER_API_SPECS: tuple[ProviderApiSpec, ...] = (
     provider_api(
+        "sp_global_gics",
+        "licensed_file_import",
+        "GICS Direct / GICS History 授权文件",
+        "指数与行业",
+        permission_level="separate_permission",
+        update_frequency="随授权交付更新",
+        fields=(
+            "identifier_type",
+            "identifier_value",
+            "gics_code",
+            "sector_name",
+            "industry_group_name",
+            "industry_name",
+            "sub_industry_name",
+            "effective_from",
+            "effective_to",
+        ),
+        notes="仅接收 S&P Global 授权交付，原始文件不在系统中长期保存。",
+    ),
+    provider_api(
         "tushare",
         "stock_basic",
         "A 股证券主数据",
         "股票基础",
         permission_level="points",
         update_frequency="低频",
-        fields=("ts_code", "name", "list_status", "list_date"),
+        fields=("ts_code", "name", "list_status", "list_date", "delist_date"),
         params=("list_status",),
     ),
     provider_api(
@@ -208,6 +228,38 @@ STOCK_RESEARCH_PROVIDER_API_SPECS: tuple[ProviderApiSpec, ...] = (
         permission_level="points",
         update_frequency="月频/按需",
         params=("index_code", "trade_date", "start_date", "end_date"),
+    ),
+    provider_api(
+        "tushare",
+        "fund_basic",
+        "ETF 基础与跟踪指数",
+        "基金与 ETF",
+        permission_level="points",
+        update_frequency="低频/按需",
+        fields=("ts_code", "name", "index_code", "benchmark"),
+        params=("market", "status"),
+        notes="仅将供应商明确返回的 index_code 用作 ETF 跟踪指数标识。",
+    ),
+    provider_api(
+        "tushare",
+        "index_member",
+        "申万行业成员",
+        "指数与行业",
+        permission_level="points",
+        update_frequency="日频/按需",
+        fields=(
+            "ts_code",
+            "l1_code",
+            "l1_name",
+            "l2_code",
+            "l2_name",
+            "l3_code",
+            "l3_name",
+            "in_date",
+            "out_date",
+            "is_new",
+        ),
+        params=("index_code", "ts_code", "is_new"),
     ),
     provider_api(
         "akshare",
@@ -509,8 +561,8 @@ STOCK_RESEARCH_PROVIDER_API_SPECS = STOCK_RESEARCH_PROVIDER_API_SPECS + (
         "每日停复牌信息",
         "股票基础",
         permission_level="points",
-        update_frequency="日频",
-        params=("ts_code", "suspend_date", "resume_date", "start_date", "end_date"),
+        update_frequency="不定期/日内",
+        params=("ts_code", "trade_date", "start_date", "end_date", "suspend_type"),
     ),
     provider_api(
         "tushare",
@@ -1392,6 +1444,21 @@ STOCK_RESEARCH_PROVIDER_API_SPECS = STOCK_RESEARCH_PROVIDER_API_SPECS + (
 
 STOCK_RESEARCH_DATA_ITEM_SPECS = (
     DataItemSpec(
+        code="global_gics_classifications",
+        name="全球 GICS 公司分类",
+        group="指数与行业",
+        description=(
+            "S&P Global 授权 GICS Direct / History 四级公司分类；按生效区间与"
+            "实际交付时间保存 point-in-time 版本，不用公开近似行业替代。"
+        ),
+        primary_key=("instrument_id", "level", "effective_from", "source_hash"),
+        time_field="effective_from",
+        provider_api_codes=("sp_global_gics:licensed_file_import",),
+        target_table="instrument_classifications",
+        priority=10,
+        tags=("industry", "gics", "licensed", "point-in-time"),
+    ),
+    DataItemSpec(
         code="cn_a_instruments",
         name="A 股证券信息",
         group="股票基础",
@@ -1414,6 +1481,25 @@ STOCK_RESEARCH_DATA_ITEM_SPECS = (
         target_table="market_calendars",
         priority=10,
         tags=("stock", "calendar"),
+    ),
+    DataItemSpec(
+        code="cn_a_trading_statuses",
+        name="A 股停复牌状态",
+        group="股票基础",
+        description=(
+            "逐交易日正常交易、全天/日内停牌与复牌的 point-in-time 事实，用于订单提交安全门禁。"
+        ),
+        primary_key=(
+            "instrument_code",
+            "provider_code",
+            "effective_at",
+            "known_at",
+        ),
+        time_field="effective_at",
+        provider_api_codes=("tushare:suspend_d",),
+        target_table="instrument_trading_statuses",
+        priority=10,
+        tags=("stock", "trading-status", "point-in-time", "execution-safety"),
     ),
     DataItemSpec(
         code="cn_a_daily_bars",
@@ -1440,6 +1526,18 @@ STOCK_RESEARCH_DATA_ITEM_SPECS = (
         tags=("stock", "adjustment"),
     ),
     DataItemSpec(
+        code="cn_a_corporate_actions",
+        name="A 股公司行动",
+        group="公司与财务",
+        description="分红、送股、转增及其公告、除权除息和派付日期的不可变来源版本。",
+        primary_key=("instrument_code", "source_event_id", "source_hash"),
+        time_field="ex_date",
+        provider_api_codes=("tushare:dividend",),
+        target_table="corporate_actions",
+        priority=10,
+        tags=("stock", "corporate-action", "point-in-time"),
+    ),
+    DataItemSpec(
         code="cn_a_daily_indicators",
         name="A 股每日指标",
         group="资金与交易结构",
@@ -1455,12 +1553,12 @@ STOCK_RESEARCH_DATA_ITEM_SPECS = (
         name="A 股基础财务",
         group="公司与财务",
         description="每股收益、净资产收益率、利润率和资产负债率等基础财务指标。",
-        primary_key=("instrument_code", "period_end"),
+        primary_key=("instrument_code", "period_end", "source_hash"),
         time_field="period_end",
         provider_api_codes=("tushare:fina_indicator", "akshare:stock_financial_analysis_indicator"),
-        target_table="finance_basic",
+        target_table="data_item_records",
         priority=10,
-        tags=("stock", "finance"),
+        tags=("stock", "finance", "point-in-time"),
     ),
     DataItemSpec(
         code="cn_a_financial_statements",
@@ -1494,6 +1592,35 @@ STOCK_RESEARCH_DATA_ITEM_SPECS = (
         provider_api_codes=("tushare:index_weight",),
         priority=30,
         tags=("index", "constituent"),
+    ),
+    DataItemSpec(
+        code="cn_etf_tracking_index",
+        name="ETF 跟踪指数",
+        group="基金与 ETF",
+        description=(
+            "ETF 与稳定跟踪指数代码的时点版本，用于指数代理穿透；该结果不等同于基金实际持仓。"
+        ),
+        primary_key=("instrument_code",),
+        time_field=None,
+        provider_api_codes=("tushare:fund_basic",),
+        target_table="data_item_records",
+        priority=20,
+        tags=("etf", "index", "point-in-time", "lookthrough"),
+    ),
+    DataItemSpec(
+        code="cn_sw_industry_membership",
+        name="申万行业成员关系",
+        group="指数与行业",
+        description=(
+            "申万一至三级行业成员及纳入、移出日期；已摄取版本按 known_at 截止，"
+            "不会把后续获知记录回填到历史决策。"
+        ),
+        primary_key=("instrument_code", "in_date"),
+        time_field="in_date",
+        provider_api_codes=("tushare:index_member",),
+        target_table="data_item_records",
+        priority=20,
+        tags=("industry", "sw", "point-in-time"),
     ),
     DataItemSpec(
         code="cn_macro_indicators",

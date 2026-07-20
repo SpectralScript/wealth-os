@@ -27,6 +27,9 @@ class NormalizedInstrument:
     list_date: date | None
     lot_size: int
     tick_size: str
+    delist_date: date | None = None
+    industry_name: str | None = None
+    industry_scheme: str | None = None
     lineage: dict[str, object] = field(default_factory=dict)
 
 
@@ -60,6 +63,45 @@ class NormalizedAdjustmentFactor:
     symbol: str
     trade_date: date
     adj_factor: Decimal
+    source_hash: str | None = None
+    lineage: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class NormalizedFxRate:
+    base_currency: str
+    quote_currency: str
+    rate_date: date
+    rate: Decimal
+    source_reference: str
+    source_hash: str
+    lineage: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class NormalizedTradingStatusEvent:
+    market: str
+    symbol: str
+    trade_date: date
+    event_type: str
+    suspend_timing: str | None
+    source_hash: str
+    lineage: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class NormalizedCorporateAction:
+    market: str
+    symbol: str
+    action_type: str
+    source_event_id: str
+    source_hash: str
+    ex_date: date
+    record_date: date | None
+    payable_date: date | None
+    known_date: date
+    status: str
+    terms: dict[str, object] = field(default_factory=dict)
     lineage: dict[str, object] = field(default_factory=dict)
 
 

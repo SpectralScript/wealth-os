@@ -204,17 +204,21 @@ def test_stock_research_raw_job_persists_adapter_records() -> None:
 
     assert first_result.records_inserted == 1
     assert first_result.records_updated == 0
-    assert second_result.records_inserted == 0
-    assert second_result.records_updated == 1
-    assert len(records) == 1
-    assert records[0].record_key == {"indicator_code": "cn_cpi", "period": "2026-04"}
-    assert records[0].values["nt_val"] == 102.8
+    assert second_result.records_inserted == 1
+    assert second_result.records_updated == 0
+    assert len(records) == 2
+    assert all(
+        record.record_key == {"indicator_code": "cn_cpi", "period": "2026-04"}
+        for record in records
+    )
+    assert {record.values["nt_val"] for record in records} == {102.3, 102.8}
+    assert len({record.source_hash for record in records}) == 2
     assert first_job is not None
     assert first_job.records_inserted == 1
     assert first_job.records_updated == 0
     assert second_job is not None
-    assert second_job.records_inserted == 0
-    assert second_job.records_updated == 1
+    assert second_job.records_inserted == 1
+    assert second_job.records_updated == 0
     assert {event.job_id for event in lineage_events} == {first_job.id, second_job.id}
     assert lineage_events[0].target_ref == {
         "data_item_code": "cn_macro_indicators",

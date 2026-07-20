@@ -10,6 +10,7 @@ from app.models import Exchange, Market, MarketRule, MarketSession
 class ReferenceMarket(TypedDict):
     code: str
     name: str
+    country_code: str
     currency: str
     timezone: str
 
@@ -37,8 +38,20 @@ class ReferenceRule(TypedDict):
 
 
 REFERENCE_MARKETS: list[ReferenceMarket] = [
-    {"code": "CN", "name": "A Share", "currency": "CNY", "timezone": "Asia/Shanghai"},
-    {"code": "HK", "name": "Hong Kong", "currency": "HKD", "timezone": "Asia/Hong_Kong"},
+    {
+        "code": "CN",
+        "name": "A Share",
+        "country_code": "CN",
+        "currency": "CNY",
+        "timezone": "Asia/Shanghai",
+    },
+    {
+        "code": "HK",
+        "name": "Hong Kong",
+        "country_code": "HK",
+        "currency": "HKD",
+        "timezone": "Asia/Hong_Kong",
+    },
 ]
 
 REFERENCE_EXCHANGES: list[ReferenceExchange] = [
@@ -122,6 +135,7 @@ def seed_reference_markets(db: Session) -> None:
             db.add(market)
         else:
             market.name = market_payload["name"]
+            market.country_code = market_payload["country_code"]
             market.currency = market_payload["currency"]
             market.timezone = market_payload["timezone"]
         markets[market.code] = market

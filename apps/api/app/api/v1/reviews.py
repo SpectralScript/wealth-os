@@ -11,23 +11,35 @@ from app.models import (
     MistakeReview,
     MonthlyReview,
     PerformanceDaily,
+    PortfolioLedgerSnapshot,
     TradeReview,
     User,
 )
 from app.schemas.review import (
     DailyReviewCreate,
     DailyReviewRead,
+    LedgerSnapshotCapture,
+    LedgerSnapshotRead,
     MistakeReviewCreate,
     MistakeReviewRead,
     MonthlyReviewGenerate,
     MonthlyReviewRead,
+    PerformanceAnalyticsRead,
     PerformanceDailyRead,
+    PerformanceDailyRebuild,
     ReviewOverviewRead,
     TradeReviewCreate,
     TradeReviewRead,
 )
+from app.services.ledger_snapshots import (
+    LedgerSnapshotError,
+    capture_portfolio_ledger_snapshot,
+    list_portfolio_ledger_snapshots,
+)
 from app.services.reviews import (
+    PerformanceRebuildError,
     aggregate_monthly_review,
+    build_performance_analytics,
     build_review_overview,
     create_mistake_review,
     create_or_update_daily_review,
@@ -37,6 +49,7 @@ from app.services.reviews import (
     list_monthly_reviews,
     list_performance_daily,
     list_trade_reviews,
+    rebuild_daily_performance,
 )
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
@@ -229,6 +242,92 @@ def get_mistake_reviews(
 
 
 @router.get(
+    "/performance/ledger-snapshots",
+    response_model=list[LedgerSnapshotRead],
+    summary="列出每日组合账本快照",
+    description="按日期和代次返回不可变的账户、持仓和批次快照摘要。",
+)
+def get_performance_ledger_snapshots(
+    portfolio_id: str,
+    current_user: CurrentUser,
+    db: DbSession,
+    limit: Limit = 100,
+    offset: Offset = 0,
+) -> list[PortfolioLedgerSnapshot]:
+    try:
+        return list_portfolio_ledger_snapshots(
+            db,
+            user_id=current_user.id,
+            portfolio_id=portfolio_id,
+            limit=limit,
+            offset=offset,
+        )
+    except LedgerSnapshotError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post(
+    "/performance/ledger-snapshots/capture",
+    response_model=LedgerSnapshotRead,
+    summary="生成当日组合账本快照",
+    description=("从当前账户、持仓和 FIFO 批次生成不可变快照；禁止把当前状态写成历史日期。"),
+)
+def post_performance_ledger_snapshot(
+    payload: LedgerSnapshotCapture,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> PortfolioLedgerSnapshot:
+    try:
+        snapshot = capture_portfolio_ledger_snapshot(
+            db,
+            user_id=current_user.id,
+            portfolio_id=payload.portfolio_id,
+            snapshot_date=payload.snapshot_date,
+        )
+    except LedgerSnapshotError as exc:
+        error_status = (
+            status.HTTP_404_NOT_FOUND if str(exc) == "未找到组合。" else status.HTTP_400_BAD_REQUEST
+        )
+        raise HTTPException(
+            status_code=error_status,
+            detail=str(exc),
+        ) from exc
+    db.commit()
+    db.refresh(snapshot)
+    return snapshot
+
+
+@router.get(
+    "/performance/analytics",
+    response_model=PerformanceAnalyticsRead,
+    summary="分析组合绩效时间序列",
+    description=(
+        "从已对账日度绩效计算现金流调整 TWR、年化波动率、回撤，以及投资政策基准的超额收益。"
+    ),
+)
+def get_performance_analytics(
+    portfolio_id: str,
+    start: date,
+    end: date,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> dict[str, object]:
+    try:
+        return build_performance_analytics(
+            db,
+            user_id=current_user.id,
+            portfolio_id=portfolio_id,
+            start=start,
+            end=end,
+        )
+    except ValueError as exc:
+        error_status = (
+            status.HTTP_404_NOT_FOUND if str(exc) == "未找到组合。" else status.HTTP_400_BAD_REQUEST
+        )
+        raise HTTPException(status_code=error_status, detail=str(exc)) from exc
+
+
+@router.get(
     "/performance",
     response_model=list[PerformanceDailyRead],
     summary="列出日度绩效",
@@ -257,6 +356,37 @@ def get_performance_daily(
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post(
+    "/performance/rebuild",
+    response_model=PerformanceDailyRead,
+    summary="从收盘行情和账本重建日度绩效",
+    description=(
+        "当日会先冻结账本快照；历史日期必须已有对应快照。"
+        "成交现金、资金流水、持仓和正式收盘价必须完整对账。"
+    ),
+)
+def post_performance_daily_rebuild(
+    payload: PerformanceDailyRebuild,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> PerformanceDaily:
+    try:
+        performance = rebuild_daily_performance(
+            db,
+            user_id=current_user.id,
+            portfolio_id=payload.portfolio_id,
+            performance_date=payload.performance_date,
+        )
+    except PerformanceRebuildError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    db.commit()
+    db.refresh(performance)
+    return performance
 
 
 @router.get(

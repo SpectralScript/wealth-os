@@ -1,7 +1,13 @@
 from decimal import Decimal
 
 from app.core.time import now_china
-from app.orders.broker import BrokerAccountSnapshot, BrokerOrderRequest, BrokerOrderResult
+from app.orders.broker import (
+    BrokerAccountSnapshot,
+    BrokerCancelRequest,
+    BrokerCancelResult,
+    BrokerOrderRequest,
+    BrokerOrderResult,
+)
 
 
 class PaperBrokerAdapter:
@@ -57,4 +63,20 @@ class PaperBrokerAdapter:
                 "synced_at": synced_at.isoformat(),
             },
             synced_at=synced_at,
+        )
+
+    def cancel_order(self, request: BrokerCancelRequest) -> BrokerCancelResult:
+        requested_at = now_china()
+        return BrokerCancelResult(
+            broker_type=self.broker_type,
+            environment=self.environment,
+            broker_order_id=request.broker_order_id,
+            cancel_request_id=f"cancel-{request.broker_order_id}",
+            status="accepted",
+            raw_response={
+                "simulated": True,
+                "broker_order_id": request.broker_order_id,
+                "reason": request.reason,
+            },
+            requested_at=requested_at,
         )

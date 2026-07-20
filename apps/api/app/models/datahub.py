@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
@@ -12,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -127,6 +129,170 @@ class DataJob(Base):
     )
 
 
+class GicsClassificationImport(Base):
+    __tablename__ = "gics_classification_imports"
+    __table_args__ = (
+        UniqueConstraint(
+            "source_package",
+            "scheme_version",
+            "file_hash",
+            name="uq_gics_classification_imports_source",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    imported_by_user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    provider_code: Mapped[str] = mapped_column(
+        String(80),
+        nullable=False,
+        default="sp_global_gics",
+        index=True,
+    )
+    source_package: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    scheme_version: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    source_reference: Mapped[str] = mapped_column(String(500), nullable=False)
+    source_file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    as_of: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    delivery_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    resolved_instrument_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    inserted_record_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    reused_record_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    findings: Mapped[list[dict[str, object]]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+
+class EtfHoldingSnapshot(Base):
+    __tablename__ = "etf_holding_snapshots"
+    __table_args__ = (
+        UniqueConstraint(
+            "etf_instrument_id",
+            "source_type",
+            "as_of",
+            "file_hash",
+            name="uq_etf_holding_snapshots_source",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    imported_by_user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    etf_instrument_id: Mapped[str] = mapped_column(
+        ForeignKey("instruments.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    provider_code: Mapped[str] = mapped_column(
+        String(80),
+        nullable=False,
+        default="official_etf_disclosure",
+        index=True,
+    )
+    source_type: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    source_reference: Mapped[str] = mapped_column(String(500), nullable=False)
+    source_document_id: Mapped[str] = mapped_column(String(160), nullable=False)
+    source_file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    as_of: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    published_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    resolved_component_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+    total_weight: Mapped[Decimal | None] = mapped_column(Numeric(20, 10))
+    resolved_weight_coverage: Mapped[Decimal | None] = mapped_column(
+        Numeric(20, 10)
+    )
+    lookthrough_eligible: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+    )
+    findings: Mapped[list[dict[str, object]]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    components: Mapped[list[EtfHoldingComponent]] = relationship(
+        back_populates="snapshot",
+        cascade="all, delete-orphan",
+        order_by="EtfHoldingComponent.row_number",
+    )
+
+
+class EtfHoldingComponent(Base):
+    __tablename__ = "etf_holding_components"
+    __table_args__ = (
+        UniqueConstraint(
+            "snapshot_id",
+            "source_record_id",
+            name="uq_etf_holding_components_source_record",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    snapshot_id: Mapped[str] = mapped_column(
+        ForeignKey("etf_holding_snapshots.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    instrument_id: Mapped[str | None] = mapped_column(
+        ForeignKey("instruments.id", ondelete="RESTRICT"),
+        index=True,
+    )
+    row_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    component_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    identifier_type: Mapped[str | None] = mapped_column(String(40), index=True)
+    identifier_value: Mapped[str | None] = mapped_column(String(120), index=True)
+    holding_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(30, 10))
+    weight: Mapped[Decimal | None] = mapped_column(Numeric(20, 10))
+    market_value: Mapped[Decimal | None] = mapped_column(Numeric(30, 10))
+    currency: Mapped[str | None] = mapped_column(String(12))
+    source_record_id: Mapped[str] = mapped_column(String(160), nullable=False)
+    cash_substitution_flag: Mapped[str | None] = mapped_column(String(40))
+    creation_cash_amount: Mapped[Decimal | None] = mapped_column(Numeric(30, 10))
+    redemption_cash_amount: Mapped[Decimal | None] = mapped_column(Numeric(30, 10))
+    source_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    snapshot: Mapped[EtfHoldingSnapshot] = relationship(back_populates="components")
+
+
 class DataRawSnapshot(Base):
     __tablename__ = "data_raw_snapshots"
 
@@ -159,7 +325,8 @@ class DataItemRecord(Base):
             "data_item_code",
             "provider_code",
             "key_hash",
-            name="uq_data_item_record_identity",
+            "source_hash",
+            name="uq_data_item_record_version",
         ),
     )
 
@@ -172,6 +339,21 @@ class DataItemRecord(Base):
     lineage: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
     source_hash: Mapped[str] = mapped_column(String(160), index=True, nullable=False)
     observed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+    )
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+    )
+    known_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+    )
+    ingested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         index=True,
         nullable=False,

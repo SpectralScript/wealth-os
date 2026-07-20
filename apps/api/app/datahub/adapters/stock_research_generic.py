@@ -379,8 +379,7 @@ def normalize_event_rows(
                     "instrument_code": instrument_code,
                     "trade_date": trade_date,
                     "event_id": (
-                        f"{provider_code}:{api_name}:{instrument_code}:"
-                        f"{trade_date}:{index}"
+                        f"{provider_code}:{api_name}:{instrument_code}:{trade_date}:{index}"
                     ),
                 },
                 values=without_keys(

@@ -3,17 +3,26 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.backtests import router as backtests_router
+from app.api.v1.broker_statement_imports import router as broker_statement_imports_router
 from app.api.v1.brokers import router as brokers_router
+from app.api.v1.corporate_actions import router as corporate_actions_router
 from app.api.v1.data import router as data_router
 from app.api.v1.dev_seed import router as dev_seed_router
+from app.api.v1.fx_conversions import router as fx_conversions_router
 from app.api.v1.health import router as health_router
+from app.api.v1.jobs import router as jobs_router
 from app.api.v1.market_data import router as market_data_router
 from app.api.v1.markets import router as markets_router
 from app.api.v1.news import router as news_router
 from app.api.v1.orders import router as orders_router
+from app.api.v1.policies import router as policies_router
+from app.api.v1.portfolio_optimizations import router as portfolio_optimizations_router
 from app.api.v1.portfolios import router as portfolios_router
+from app.api.v1.rebalance import router as rebalance_router
+from app.api.v1.research_runs import router as research_runs_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
+from app.api.v1.risk_budgets import router as risk_budgets_router
 from app.api.v1.settings import router as settings_router
 from app.api.v1.strategies import router as strategies_router
 from app.api.v1.system import router as system_router
@@ -36,15 +45,11 @@ def create_app() -> FastAPI:
         openapi_tags=[
             {
                 "name": "health",
-                "description": (
-                    "服务健康检查端点，用于本地开发、部署检查和监控。"
-                ),
+                "description": ("服务健康检查端点，用于本地开发、部署检查和监控。"),
             },
             {
                 "name": "auth",
-                "description": (
-                    "用户注册、登录、令牌刷新、退出登录和设备会话端点。"
-                ),
+                "description": ("用户注册、登录、令牌刷新、退出登录和设备会话端点。"),
             },
             {
                 "name": "markets",
@@ -75,12 +80,40 @@ def create_app() -> FastAPI:
                 "description": "需要认证的回测创建、运行记录、权益曲线、交易明细和报告端点。",
             },
             {
+                "name": "jobs",
+                "description": "需要认证的异步任务状态、进度、结果和取消端点。",
+            },
+            {
+                "name": "research",
+                "description": "正式研究运行、复现哈希和研究验收状态端点。",
+            },
+            {
                 "name": "portfolios",
                 "description": "需要认证的组合、账户、持仓和汇总查询端点。",
             },
             {
+                "name": "fx-conversions",
+                "description": "需要认证的显式换汇计划、审批和模拟账户原子结算端点。",
+            },
+            {
+                "name": "corporate-actions",
+                "description": "需要认证的公司行动权益、应收、派付和持仓调整端点。",
+            },
+            {
+                "name": "investment-policies",
+                "description": "需要认证的版本化投资政策和组合级约束端点。",
+            },
+            {
                 "name": "risk",
-                "description": "需要认证的风控检查执行和结果查询端点。",
+                "description": "需要认证的风控检查与组合风险快照端点。",
+            },
+            {
+                "name": "rebalance",
+                "description": "需要认证的目标组合、再平衡建议、审批和订单草稿转换端点。",
+            },
+            {
+                "name": "portfolio-optimizations",
+                "description": "需要认证的受约束组合优化候选、解释证据和人工采纳端点。",
             },
             {
                 "name": "orders",
@@ -93,6 +126,10 @@ def create_app() -> FastAPI:
             {
                 "name": "brokers",
                 "description": "需要认证的券商连接状态、安全开关和实盘准备端点。",
+            },
+            {
+                "name": "broker-statement-imports",
+                "description": "需要认证的历史券商账单解析、审查和不可变账本导入端点。",
             },
             {
                 "name": "reviews",
@@ -134,11 +171,20 @@ def create_app() -> FastAPI:
     app.include_router(news_router, prefix=settings.api_v1_prefix)
     app.include_router(strategies_router, prefix=settings.api_v1_prefix)
     app.include_router(backtests_router, prefix=settings.api_v1_prefix)
+    app.include_router(jobs_router, prefix=settings.api_v1_prefix)
+    app.include_router(research_runs_router, prefix=settings.api_v1_prefix)
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
+    app.include_router(corporate_actions_router, prefix=settings.api_v1_prefix)
+    app.include_router(fx_conversions_router, prefix=settings.api_v1_prefix)
+    app.include_router(policies_router, prefix=settings.api_v1_prefix)
     app.include_router(risk_router, prefix=settings.api_v1_prefix)
+    app.include_router(risk_budgets_router, prefix=settings.api_v1_prefix)
+    app.include_router(rebalance_router, prefix=settings.api_v1_prefix)
+    app.include_router(portfolio_optimizations_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(trading_router, prefix=settings.api_v1_prefix)
     app.include_router(brokers_router, prefix=settings.api_v1_prefix)
+    app.include_router(broker_statement_imports_router, prefix=settings.api_v1_prefix)
     app.include_router(data_router, prefix=settings.api_v1_prefix)
     app.include_router(reviews_router, prefix=settings.api_v1_prefix)
     app.include_router(settings_router, prefix=settings.api_v1_prefix)

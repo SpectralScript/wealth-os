@@ -129,6 +129,13 @@ run_cli development up api --env-file .env.development.example
 assert_success
 assert_log_contains "up -d --wait api"
 
+run_cli development health --env-file .env.development.example
+assert_success
+assert_log_contains "app.workers.data_celery_app:data_celery_app inspect ping"
+assert_log_contains 'destination="data@$(hostname)"'
+assert_log_contains "app.workers.broker_celery_app:broker_celery_app inspect ping"
+assert_log_contains 'destination="broker@$(hostname)"'
+
 run_cli prod down
 assert_failure_contains "production 环境执行 down 必须提供 --confirm-production"
 
@@ -152,6 +159,7 @@ APP_ENV=production
 APP_VERSION=1.2.3
 API_IMAGE=wealth-quant-api:1.2.3
 WEB_IMAGE=wealth-quant-web:1.2.3
+QLIB_SANDBOX_IMAGE=wealth-quant-qlib-sandbox:1.2.3
 JWT_SECRET_KEY=replace-with-at-least-32-random-bytes
 POSTGRES_PASSWORD=replace-with-strong-postgres-password
 DATABASE_URL=postgresql+psycopg://wealth_quant:replace-with-strong-postgres-password@postgres:5432/wealth_quant
@@ -181,6 +189,8 @@ cat >"${TMP_DIR}/production.env" <<'EOF'
 APP_ENV=production
 APP_VERSION=1.2.3
 API_IMAGE=registry.internal/wealth-quant-api:1.2.3
+SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-quant-sandbox-gateway:1.2.3
+QLIB_SANDBOX_IMAGE=registry.internal/wealth-quant-qlib-sandbox:1.2.3
 WEB_IMAGE=registry.internal/wealth-quant-web:1.2.3
 JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
 CORS_ORIGINS=https://quant.internal
@@ -189,12 +199,23 @@ POSTGRES_USER=wealth_quant
 POSTGRES_PASSWORD=strong-postgres-password
 DATABASE_URL=postgresql+psycopg://wealth_quant:strong-postgres-password@postgres:5432/wealth_quant
 REDIS_URL=redis://redis:6379/0
+RESEARCH_SANDBOX_GATEWAY_TOKEN=0123456789abcdef0123456789abcdef
+ARTIFACT_STORAGE_BACKEND=s3
+ARTIFACT_S3_ENDPOINT_URL=http://minio:9000
+ARTIFACT_S3_BUCKET=wealthquant-artifacts
+ARTIFACT_S3_ACCESS_KEY=artifact-access
+ARTIFACT_S3_SECRET_KEY=artifact-secret
 BROKER_LIVE_TRADING_ENABLED=false
 NEXT_PUBLIC_API_BASE_URL=https://api.quant.internal
 CADDY_EMAIL=ops@internal.test
 CADDY_WEB_HOST=quant.internal
 CADDY_API_HOST=api.quant.internal
 EOF
+
+cp "${TMP_DIR}/production.env" "${TMP_DIR}/missing-alert.env"
+printf '\nSTRATEGY_HEALTH_ALERT_ENABLED=true\n' >>"${TMP_DIR}/missing-alert.env"
+run_cli production config --env-file "${TMP_DIR}/missing-alert.env"
+assert_failure_contains "启用策略健康外部告警时 webhook 必须使用 HTTPS"
 
 FAKE_POSTGRES_CONTAINER="postgres-container-id"
 run_cli production deploy --env-file "${TMP_DIR}/production.env"

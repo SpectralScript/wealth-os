@@ -1,3 +1,5 @@
+import type { DataJobRead } from "./datahub";
+
 export type DataProviderRead = {
   id: string;
   code: string;
@@ -19,6 +21,7 @@ export type IngestionJobRead = {
 
 export type DailyBarRead = {
   id: string;
+  instrument_id?: string | null;
   market: string;
   symbol: string;
   trade_date: string;
@@ -28,6 +31,45 @@ export type DailyBarRead = {
   close: string;
   volume: number;
   amount: string;
+};
+
+export type FxRateCreate = {
+  provider_code: string;
+  base_currency: string;
+  quote_currency: string;
+  rate_date: string;
+  rate: string;
+  known_at: string;
+  source_reference: string;
+};
+
+export type FxRateRead = {
+  id: string;
+  provider_id: string;
+  base_currency: string;
+  quote_currency: string;
+  rate_date: string;
+  rate: string;
+  source_reference: string | null;
+  source_hash: string;
+  known_at: string;
+  ingested_at: string;
+  created_at: string;
+  provider: DataProviderRead;
+};
+
+export type FxRateSyncRequest = {
+  start: string;
+  end: string;
+  pairs: string[];
+};
+
+export type FxRateSyncRead = {
+  job: DataJobRead;
+  records_fetched: number;
+  records_inserted: number;
+  records_reused: number;
+  quality_issue_count: number;
 };
 
 export type DataQualityResultRead = {

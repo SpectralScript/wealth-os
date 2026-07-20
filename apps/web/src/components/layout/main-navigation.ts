@@ -58,6 +58,7 @@ export const primaryNavItems = [
     tabs: [
       { value: "overview", label: "交易概览" },
       { value: "positions", label: "账户与持仓", aliases: ["portfolio"] },
+      { value: "rebalance", label: "目标与再平衡" },
       { value: "plans", label: "交易计划", aliases: ["orders"] },
       { value: "execution", label: "订单执行" },
       { value: "records", label: "成交记录" },
@@ -172,6 +173,7 @@ export const centerContext = {
       overview: "交易概览",
       positions: "账户与持仓",
       portfolio: "账户与持仓",
+      rebalance: "目标与再平衡",
       plans: "交易计划",
       orders: "交易计划",
       execution: "订单执行",

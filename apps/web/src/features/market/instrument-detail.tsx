@@ -9,11 +9,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fetchInstrumentProfile, fetchNewsArticles, fetchSignals } from "@/lib/api-client";
+import {
+  fetchInstrumentLifecycleEvents,
+  fetchInstrumentProfile,
+  fetchNewsArticles,
+  fetchSignals,
+  processInstrumentLifecycleEvents,
+} from "@/lib/api-client";
+import { formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
+import type { InstrumentLifecycleEventApplicationRead } from "@/types/corporate-action";
 import type { DailyBarRead } from "@/types/market-data";
-import type { InstrumentDataFreshnessRead, InstrumentRead } from "@/types/market";
+import type {
+  CorporateActionRead,
+  InstrumentDataFreshnessRead,
+  InstrumentIdentifierRead,
+  InstrumentRead,
+} from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
 import type { SignalRead } from "@/types/strategy";
 
@@ -24,6 +38,7 @@ import {
   formatMarketVolume,
   newsEventTypeText,
 } from "./market-format";
+import { SymbolChangeDialog } from "./symbol-change-dialog";
 
 type LoadState =
   | { status: "loading"; error?: undefined }
@@ -32,7 +47,9 @@ type LoadState =
 
 type InstrumentDetailProps = {
   accessToken: string | null;
+  isAdmin?: boolean;
   marketCode: string;
+  onSymbolApplied?: (newSymbol: string) => void;
   symbol: string;
 };
 
@@ -62,6 +79,7 @@ function listingStatusText(status: string) {
   const labels: Record<string, string> = {
     delisted: "已退市",
     listed: "上市",
+    pending: "已过会/待上市",
     paused: "暂停上市",
     suspended: "停牌",
   };
@@ -108,17 +126,225 @@ function qualityIssueTypeText(issueType: string) {
   return labels[issueType] ?? issueType;
 }
 
+function identifierTypeText(identifierType: string) {
+  const labels: Record<string, string> = {
+    ticker: "交易代码",
+    provider_symbol: "数据源代码",
+    isin: "ISIN",
+    cusip: "CUSIP",
+    sedol: "SEDOL",
+    figi: "FIGI",
+  };
+  return labels[identifierType] ?? identifierType.toUpperCase();
+}
+
+function corporateActionTypeText(actionType: string) {
+  const labels: Record<string, string> = {
+    cash_dividend: "现金分红",
+    stock_dividend: "送股",
+    split: "拆股",
+    reverse_split: "并股",
+    rights_issue: "配股",
+    symbol_change: "代码变更",
+    delisting: "退市",
+  };
+  return labels[actionType] ?? actionType;
+}
+
+function corporateActionStatusText(status: string) {
+  const labels: Record<string, string> = {
+    announced: "已公告",
+    confirmed: "已确认",
+    cancelled: "已取消",
+    completed: "已实施",
+  };
+  return labels[status] ?? status;
+}
+
+function corporateActionTermsText(terms: Record<string, unknown>) {
+  const entries = Object.entries(terms);
+  if (entries.length === 0) {
+    return "暂无条款";
+  }
+  return entries
+    .map(([key, value]) => `${key}：${typeof value === "object" ? JSON.stringify(value) : String(value)}`)
+    .join("；");
+}
+
+function lifecycleStatusText(status: string) {
+  const labels: Record<string, string> = {
+    applied: "已应用",
+    blocked: "已阻断",
+    scheduled: "已排程",
+  };
+  return labels[status] ?? status;
+}
+
+function lifecycleStatusTone(status: string) {
+  if (status === "applied") {
+    return "ok";
+  }
+  if (status === "blocked") {
+    return "failed";
+  }
+  return "neutral";
+}
+
 function errorSummary(message: string) {
   return message.trim().replace(/[。.!！?？]+$/, "");
 }
 
-export function InstrumentDetail({ accessToken, marketCode, symbol }: InstrumentDetailProps) {
+type InstrumentLifecyclePanelProps = {
+  accessToken: string;
+  events: InstrumentLifecycleEventApplicationRead[];
+  instrument: InstrumentRead;
+  lifecycleError: string | null;
+  onReload: () => void;
+  onSymbolApplied?: (newSymbol: string) => void;
+};
+
+function InstrumentLifecyclePanel({
+  accessToken,
+  events,
+  instrument,
+  lifecycleError,
+  onReload,
+  onSymbolApplied,
+}: InstrumentLifecyclePanelProps) {
+  const { notify } = useNotifications();
+  const [processing, setProcessing] = useState(false);
+
+  async function retryLifecycleEvents() {
+    setProcessing(true);
+    try {
+      const rows = await processInstrumentLifecycleEvents(
+        accessToken,
+        todayChinaIsoDate(),
+      );
+      const current = rows.find(
+        (row) => row.instrument_id === instrument.id,
+      );
+      if (current?.status === "applied") {
+        const newSymbol = current.corporate_action.terms.new_symbol;
+        notify({
+          message: "证券代码变更已应用，正在打开新代码对应的同一永久证券。",
+          variant: "success",
+        });
+        if (typeof newSymbol === "string") {
+          onSymbolApplied?.(newSymbol);
+          return;
+        }
+      }
+      notify({
+        message:
+          current?.status === "blocked"
+            ? current.last_error ?? "身份事件仍被活动订单或数据冲突阻断。"
+            : "到期证券身份事件已完成重试。",
+        variant: current?.status === "blocked" ? "info" : "success",
+      });
+      onReload();
+    } catch (error: unknown) {
+      notify({
+        message:
+          error instanceof Error ? error.message : "证券身份事件重试失败。",
+        variant: "error",
+      });
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">
+            身份生命周期事件
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            查看权威代码变更的排程、阻断与应用证据。
+          </p>
+        </div>
+        {events.some((event) => event.status === "blocked") ? (
+          <Button
+            disabled={processing}
+            onClick={() => void retryLifecycleEvents()}
+            size="sm"
+            variant="outline"
+          >
+            {processing ? "正在重试..." : "重试到期事件"}
+          </Button>
+        ) : null}
+      </div>
+      {lifecycleError ? (
+        <EmptyState title="身份事件加载失败">
+          {errorSummary(lifecycleError)}。主档仍可查看，但请先恢复身份事件接口再登记或重试。
+        </EmptyState>
+      ) : events.length > 0 ? (
+        <Table>
+          <TableHeader className="bg-muted/45">
+            <TableRow>
+              <TableHead>状态</TableHead>
+              <TableHead>代码变化</TableHead>
+              <TableHead>生效日</TableHead>
+              <TableHead>尝试与处置</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {events.map((event) => (
+              <TableRow key={event.id}>
+                <TableCell>
+                  <StatusPill tone={lifecycleStatusTone(event.status)}>
+                    {lifecycleStatusText(event.status)}
+                  </StatusPill>
+                </TableCell>
+                <TableCell className="font-mono">
+                  {String(event.corporate_action.terms.old_symbol ?? "-")} →{" "}
+                  {String(event.corporate_action.terms.new_symbol ?? "-")}
+                </TableCell>
+                <TableCell>{event.effective_date}</TableCell>
+                <TableCell className="max-w-md whitespace-normal">
+                  <p>{event.attempt_count} 次尝试</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {event.last_error ??
+                      (event.applied_at
+                        ? `应用于 ${formatChinaDateTime(event.applied_at)}`
+                        : "等待系统按生效日处理")}
+                  </p>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <EmptyState title="暂无身份生命周期事件">
+          当前证券没有已登记的权威代码变更。
+        </EmptyState>
+      )}
+    </div>
+  );
+}
+
+export function InstrumentDetail({
+  accessToken,
+  isAdmin = false,
+  marketCode,
+  onSymbolApplied,
+  symbol,
+}: InstrumentDetailProps) {
   const [instrument, setInstrument] = useState<InstrumentRead | null>(null);
   const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
   const [dataFreshness, setDataFreshness] = useState<InstrumentDataFreshnessRead | null>(null);
+  const [identifiers, setIdentifiers] = useState<InstrumentIdentifierRead[]>([]);
+  const [corporateActions, setCorporateActions] = useState<CorporateActionRead[]>([]);
+  const [lifecycleEvents, setLifecycleEvents] = useState<
+    InstrumentLifecycleEventApplicationRead[]
+  >([]);
+  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const [newsArticles, setNewsArticles] = useState<NewsArticleRead[]>([]);
   const [signals, setSignals] = useState<SignalRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [reloadVersion, setReloadVersion] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -139,6 +365,8 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
           setInstrument(profile.instrument);
           setDailyBars(profile.daily_bars);
           setDataFreshness(profile.data_freshness);
+          setIdentifiers(profile.identifiers ?? []);
+          setCorporateActions(profile.corporate_actions ?? []);
           setNewsArticles(nextNewsArticles);
           setSignals(nextSignals);
           setState({ status: "ready" });
@@ -158,7 +386,37 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
     return () => {
       mounted = false;
     };
-  }, [accessToken, marketCode, symbol]);
+  }, [accessToken, marketCode, reloadVersion, symbol]);
+
+  useEffect(() => {
+    let mounted = true;
+    if (!accessToken || !isAdmin || !instrument?.id) {
+      setLifecycleEvents([]);
+      setLifecycleError(null);
+      return;
+    }
+    void fetchInstrumentLifecycleEvents(accessToken, { limit: 500 })
+      .then((rows) => {
+        if (mounted) {
+          setLifecycleEvents(
+            rows.filter((row) => row.instrument_id === instrument.id),
+          );
+          setLifecycleError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (mounted) {
+          setLifecycleError(
+            error instanceof Error
+              ? error.message
+              : "证券身份事件加载失败。",
+          );
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken, instrument?.id, isAdmin, reloadVersion]);
 
   return (
     <section className="flex flex-col gap-6">
@@ -245,6 +503,172 @@ export function InstrumentDetail({ accessToken, marketCode, symbol }: Instrument
               label="交易所"
               value={instrument.exchange.name}
             />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {instrument ? (
+        <Card id="instrument-identity">
+          <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">证券身份与代码历史</h2>
+              <CardDescription className="mt-2">
+                永久 instrument_id 不随交易代码变化；历史代码按有效期追溯。
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Badge variant="secondary">{identifiers.length} 个标识版本</Badge>
+              {isAdmin && accessToken ? (
+                <SymbolChangeDialog
+                  accessToken={accessToken}
+                  currentSymbol={instrument.symbol}
+                  market={instrument.market.code}
+                  onCreated={async (application) => {
+                    if (application.status === "applied") {
+                      const newSymbol =
+                        application.corporate_action.terms.new_symbol;
+                      if (typeof newSymbol === "string") {
+                        onSymbolApplied?.(newSymbol);
+                        return;
+                      }
+                    }
+                    setReloadVersion((version) => version + 1);
+                  }}
+                />
+              ) : null}
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 p-5">
+            <div className="grid gap-4 md:grid-cols-3">
+              <WorkspaceInfoTile
+                detail="跨行情、研究、组合和公司行动保持不变"
+                label="永久 instrument_id"
+                value={instrument.id}
+              />
+              <WorkspaceInfoTile
+                label="上市日期"
+                value={instrument.listed_on ?? "尚未同步"}
+              />
+              <WorkspaceInfoTile
+                label="退市日期"
+                value={instrument.delisted_on ?? "未退市/尚未同步"}
+              />
+            </div>
+            {identifiers.length > 0 ? (
+              <Table>
+                <TableHeader className="bg-muted/45">
+                  <TableRow>
+                    <TableHead>标识</TableHead>
+                    <TableHead>来源</TableHead>
+                    <TableHead>有效期</TableHead>
+                    <TableHead>系统已知</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {identifiers.map((identifier) => (
+                    <TableRow key={identifier.id}>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-medium text-foreground">
+                            {identifier.value}
+                          </span>
+                          <Badge variant="outline">
+                            {identifierTypeText(identifier.identifier_type)}
+                          </Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell>{identifier.provider_code}</TableCell>
+                      <TableCell>
+                        {identifier.valid_from} 至 {identifier.valid_to ?? "当前"}
+                      </TableCell>
+                      <TableCell>{formatChinaDateTime(identifier.known_at)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState title="暂无代码历史">
+                当前证券只有主档代码，等待下一次证券主数据同步补充版本化标识。
+              </EmptyState>
+            )}
+            {isAdmin ? (
+              accessToken ? (
+                <InstrumentLifecyclePanel
+                  accessToken={accessToken}
+                  events={lifecycleEvents}
+                  instrument={instrument}
+                  lifecycleError={lifecycleError}
+                  onReload={() =>
+                    setReloadVersion((version) => version + 1)
+                  }
+                  onSymbolApplied={onSymbolApplied}
+                />
+              ) : null
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {instrument ? (
+        <Card id="corporate-actions">
+          <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">公司行动</h2>
+              <CardDescription className="mt-2">
+                仅展示当前已知的最新修订，分红、拆并股、配股、代码变更和退市均保留来源版本。
+              </CardDescription>
+            </div>
+            <Badge variant="secondary">{corporateActions.length} 项</Badge>
+          </CardHeader>
+          <CardContent className="p-5">
+            {corporateActions.length > 0 ? (
+              <Table>
+                <TableHeader className="bg-muted/45">
+                  <TableRow>
+                    <TableHead>公司行动</TableHead>
+                    <TableHead>除权/生效日</TableHead>
+                    <TableHead>条款</TableHead>
+                    <TableHead>已知时间与来源</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {corporateActions.map((action) => (
+                    <TableRow key={action.id}>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-foreground">
+                            {corporateActionTypeText(action.action_type)}
+                          </span>
+                          <Badge variant="outline">
+                            {corporateActionStatusText(action.status)}
+                          </Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell>{action.ex_date}</TableCell>
+                      <TableCell className="max-w-md whitespace-normal leading-6">
+                        {corporateActionTermsText(action.terms)}
+                      </TableCell>
+                      <TableCell>
+                        <p>{formatChinaDateTime(action.known_at)}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {action.provider_code} · {action.source_event_id}
+                        </p>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState title="暂无公司行动"
+                action={
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/data/runs">同步公司行动</Link>
+                  </Button>
+                }
+              >
+                当前没有已接入的分红、拆并股、配股、代码变更或退市事件。
+              </EmptyState>
+            )}
           </CardContent>
         </Card>
       ) : null}

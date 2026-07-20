@@ -1,4 +1,6 @@
 from datetime import date, datetime
+from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -321,6 +323,9 @@ class DataItemRecordRead(BaseModel):
     lineage: dict[str, object]
     source_hash: str
     observed_at: datetime
+    effective_at: datetime
+    known_at: datetime
+    ingested_at: datetime
     created_at: datetime
     updated_at: datetime
 
@@ -403,3 +408,90 @@ class DataLineageEventRead(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class GicsClassificationImportRequest(BaseModel):
+    source_package: Literal["gics_direct", "gics_history"]
+    scheme_version: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    source_reference: str = Field(min_length=3, max_length=500)
+    source_file_name: str = Field(min_length=1, max_length=255)
+    as_of: date
+    delivery_at: datetime
+    license_attested: Literal[True]
+    csv_content: str = Field(min_length=1, max_length=10 * 1024 * 1024)
+
+
+class GicsClassificationImportRead(BaseModel):
+    id: str
+    imported_by_user_id: str
+    provider_code: str
+    source_package: Literal["gics_direct", "gics_history"]
+    scheme_version: str
+    source_reference: str
+    source_file_name: str
+    file_hash: str
+    as_of: date
+    delivery_at: datetime
+    status: Literal["completed", "rejected"]
+    row_count: int
+    resolved_instrument_count: int
+    inserted_record_count: int
+    reused_record_count: int
+    findings: list[dict[str, object]]
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EtfHoldingSnapshotImportRequest(BaseModel):
+    etf_identifier_type: Literal[
+        "instrument_id",
+        "ticker",
+        "isin",
+        "cusip",
+        "sedol",
+        "figi",
+    ]
+    etf_identifier_value: str = Field(min_length=1, max_length=120)
+    etf_market_code: str | None = Field(default=None, min_length=1, max_length=40)
+    source_type: Literal[
+        "daily_portfolio_holdings",
+        "periodic_portfolio_report",
+        "creation_redemption_basket",
+    ]
+    source_reference: str = Field(min_length=8, max_length=500)
+    source_document_id: str = Field(min_length=1, max_length=160)
+    source_file_name: str = Field(min_length=1, max_length=255)
+    as_of: date
+    published_at: datetime
+    official_source_attested: Literal[True]
+    csv_content: str = Field(min_length=1, max_length=10 * 1024 * 1024)
+
+
+class EtfHoldingSnapshotRead(BaseModel):
+    id: str
+    imported_by_user_id: str
+    etf_instrument_id: str
+    etf_market: str
+    etf_symbol: str
+    etf_name: str
+    provider_code: str
+    source_type: Literal[
+        "daily_portfolio_holdings",
+        "periodic_portfolio_report",
+        "creation_redemption_basket",
+    ]
+    source_reference: str
+    source_document_id: str
+    source_file_name: str
+    file_hash: str
+    as_of: date
+    published_at: datetime
+    status: Literal["completed", "rejected"]
+    row_count: int
+    resolved_component_count: int
+    total_weight: Decimal | None
+    resolved_weight_coverage: Decimal | None
+    lookthrough_eligible: bool
+    findings: list[dict[str, object]]
+    created_at: datetime

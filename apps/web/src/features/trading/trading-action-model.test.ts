@@ -183,6 +183,30 @@ describe("trading action model", () => {
     ]);
   });
 
+  it("公司行动核对待办进入持仓工作区", () => {
+    expect(
+      buildTradingActionItems([
+        {
+          action_type: "corporate_action_reconciliation_required",
+          severity: "critical",
+          title: "公司行动权益需要人工核对",
+          description: "1 笔权益存在公告修订或实际到账差异。",
+          subject_type: "corporate_action",
+          subject_id: "entitlement-1",
+        },
+      ]),
+    ).toEqual([
+      {
+        title: "公司行动权益需要人工核对",
+        description: "1 笔权益存在公告修订或实际到账差异。",
+        label: "高优先级",
+        actionLabel: "去核对公司行动",
+        tone: "failed",
+        href: "/trading/positions",
+      },
+    ]);
+  });
+
   it("待办队列为空但摘要仍有交易事项时生成兜底入口", () => {
     expect(
       buildTradingOverviewActionItems([], {

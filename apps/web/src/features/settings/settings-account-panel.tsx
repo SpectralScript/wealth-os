@@ -13,6 +13,7 @@ import {
 import type { SettingsOverviewRead } from "@/types/settings";
 import { PortfolioSetupDialog } from "@/features/trading/portfolio-setup-dialog";
 
+import { SettingsAccountCreateDialog } from "./settings-account-create-dialog";
 import { accountTypeText, formatDateTime, formatMoney } from "./settings-format";
 import { SettingsEmptyState, SettingsSection } from "./settings-workspace-frame";
 
@@ -26,6 +27,7 @@ export function SettingsAccountPanel({ accessToken, onCreated, overview }: Setti
   if (!overview) {
     return null;
   }
+  const canManage = overview.user.roles.some((role) => role === "admin" || role === "trader");
 
   return (
     <SettingsSection
@@ -33,32 +35,42 @@ export function SettingsAccountPanel({ accessToken, onCreated, overview }: Setti
       title="账本账户"
     >
       {overview.accounts.length > 0 ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>账户</TableHead>
-              <TableHead>账户分组</TableHead>
-              <TableHead>类型</TableHead>
-              <TableHead>币种</TableHead>
-              <TableHead>现金余额</TableHead>
-              <TableHead>可用现金</TableHead>
-              <TableHead>最近更新</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {overview.accounts.map((account) => (
-              <TableRow key={account.id}>
-                <TableCell className="font-medium text-foreground">{account.name}</TableCell>
-                <TableCell>{account.portfolio_name}</TableCell>
-                <TableCell>{accountTypeText(account.account_type)}</TableCell>
-                <TableCell>{account.currency}</TableCell>
-                <TableCell>{formatMoney(account.cash_balance)}</TableCell>
-                <TableCell>{formatMoney(account.available_cash)}</TableCell>
-                <TableCell>{formatDateTime(account.updated_at)}</TableCell>
+        <div className="flex flex-col gap-3">
+          <div className="flex justify-end">
+            <SettingsAccountCreateDialog
+              accessToken={accessToken}
+              accounts={overview.accounts}
+              canManage={canManage}
+              onCreated={onCreated}
+            />
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>账户</TableHead>
+                <TableHead>账户分组</TableHead>
+                <TableHead>类型</TableHead>
+                <TableHead>币种</TableHead>
+                <TableHead>现金余额</TableHead>
+                <TableHead>可用现金</TableHead>
+                <TableHead>最近更新</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {overview.accounts.map((account) => (
+                <TableRow key={account.id}>
+                  <TableCell className="font-medium text-foreground">{account.name}</TableCell>
+                  <TableCell>{account.portfolio_name}</TableCell>
+                  <TableCell>{accountTypeText(account.account_type)}</TableCell>
+                  <TableCell>{account.currency}</TableCell>
+                  <TableCell>{formatMoney(account.cash_balance)}</TableCell>
+                  <TableCell>{formatMoney(account.available_cash)}</TableCell>
+                  <TableCell>{formatDateTime(account.updated_at)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       ) : (
         <SettingsEmptyState title="暂无账本账户"
           action={

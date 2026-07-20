@@ -10,6 +10,7 @@ export type MarketReferenceRead = {
   id: string;
   code: string;
   name: string;
+  country_code: string | null;
   currency: string;
   timezone: string;
 };
@@ -26,6 +27,8 @@ export type InstrumentRead = {
   lot_size: number;
   tick_size: string;
   listing_status: string;
+  listed_on: string | null;
+  delisted_on: string | null;
   market: MarketReferenceRead;
   exchange: ExchangeRead;
 };
@@ -52,6 +55,39 @@ export type InstrumentProfileRead = {
   instrument: InstrumentRead;
   daily_bars: DailyBarRead[];
   data_freshness: InstrumentDataFreshnessRead;
+  identifiers: InstrumentIdentifierRead[];
+  corporate_actions: CorporateActionRead[];
+};
+
+export type InstrumentIdentifierRead = {
+  id: string;
+  instrument_id: string;
+  identifier_type: string;
+  value: string;
+  provider_code: string;
+  valid_from: string;
+  valid_to: string | null;
+  known_at: string;
+  ingested_at: string;
+  is_primary: boolean;
+  metadata: Record<string, unknown>;
+};
+
+export type CorporateActionRead = {
+  id: string;
+  instrument_id: string;
+  action_type: string;
+  provider_code: string;
+  source_event_id: string;
+  source_hash: string;
+  ex_date: string;
+  record_date: string | null;
+  payable_date: string | null;
+  effective_at: string;
+  known_at: string;
+  ingested_at: string;
+  status: string;
+  terms: Record<string, unknown>;
 };
 
 export type MarketCalendarRead = {

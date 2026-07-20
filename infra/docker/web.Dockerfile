@@ -53,6 +53,10 @@ COPY --from=builder /app/apps/web/.next /app/apps/web/.next
 COPY --from=builder /app/apps/web/public /app/apps/web/public
 COPY --from=builder /app/apps/web/next.config.ts /app/apps/web/next.config.ts
 
+RUN chown -R node:node /app/apps/web
+
 EXPOSE 3000
+
+USER node
 
 CMD ["npm", "run", "start", "--workspace", "web", "--", "--hostname", "0.0.0.0"]

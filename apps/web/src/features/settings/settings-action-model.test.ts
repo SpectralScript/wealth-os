@@ -85,6 +85,11 @@ const overview = {
       status_text: "正常",
       message: "生产部署配置已加载。",
     },
+    strategy_health_alerting: {
+      status: "ok",
+      status_text: "已就绪",
+      message: "签名 webhook 已配置。",
+    },
   },
 } satisfies SettingsOverviewRead;
 
@@ -124,7 +129,8 @@ describe("settings action model", () => {
       },
       {
         title: "系统运行事项需要确认",
-        description: "2 个运行组件存在待处理状态，先检查数据保存、备份保护和服务可用性。",
+        description:
+          "2 个运行组件存在待处理状态，先检查数据保存、备份保护、服务可用性和策略健康告警。",
         href: "/settings/system",
         label: "系统运行",
         actionLabel: "去检查系统运行",

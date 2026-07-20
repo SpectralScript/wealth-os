@@ -35,11 +35,7 @@ class CsvDailyBarProvider:
         self.csv_path = csv_path
 
     async def get_symbols(self, market: str) -> list[str]:
-        symbols = {
-            row.symbol
-            for row in self._read_bars()
-            if row.market == market
-        }
+        symbols = {row.symbol for row in self._read_bars() if row.market == market}
         return sorted(symbols)
 
     async def get_daily_bars(

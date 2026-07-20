@@ -6,21 +6,23 @@ from dataclasses import dataclass
 from app.datahub.adapters.ashare_core import (
     normalize_akshare_adj_factors,
     normalize_akshare_daily_bars,
-    normalize_akshare_finance_basic,
     normalize_akshare_instruments,
     normalize_akshare_trade_calendar,
     normalize_tushare_adj_factors,
     normalize_tushare_daily_bars,
-    normalize_tushare_finance_basic,
     normalize_tushare_instruments,
     normalize_tushare_trade_calendar,
 )
 from app.datahub.adapters.stock_research_batch1 import (
+    normalize_akshare_fundamental_indicators,
     normalize_akshare_index_daily_bars,
     normalize_tushare_daily_indicators,
+    normalize_tushare_etf_tracking_index,
     normalize_tushare_financial_statement,
+    normalize_tushare_fundamental_indicators,
     normalize_tushare_index_daily_bars,
     normalize_tushare_index_weights,
+    normalize_tushare_sw_industry_membership,
 )
 from app.datahub.adapters.stock_research_generic import (
     normalize_akshare_block_trades,
@@ -134,18 +136,21 @@ STOCK_RESEARCH_ADAPTER_REGISTRY: dict[str, DataItemAdapterSpec] = {
     ),
     "cn_a_finance_basic": DataItemAdapterSpec(
         data_item_code="cn_a_finance_basic",
-        target_table="finance_basic",
+        target_table="data_item_records",
         provider_apis={
             "tushare": "fina_indicator",
             "akshare": "stock_financial_analysis_indicator",
         },
-        transform_version="cn_a_finance_basic.v1",
-        normalized_record="NormalizedFinanceBasic",
+        transform_version="cn_a_finance_basic.point-in-time-v2",
+        normalized_record="NormalizedDataItemRow",
         primary_key=("market", "symbol", "period_end"),
-        notes="基础财务指标适配为内部 FinanceBasicRecord。",
+        notes=(
+            "基础财务指标按公告时点保存为不可变通用数据项记录；"
+            "FinanceBasicRecord 仅保留为兼容读模型。"
+        ),
         normalizers={
-            "tushare": normalize_tushare_finance_basic,
-            "akshare": normalize_akshare_finance_basic,
+            "tushare": normalize_tushare_fundamental_indicators,
+            "akshare": normalize_akshare_fundamental_indicators,
         },
     ),
     "cn_a_daily_indicators": DataItemAdapterSpec(
@@ -204,6 +209,34 @@ STOCK_RESEARCH_ADAPTER_REGISTRY: dict[str, DataItemAdapterSpec] = {
         notes="指数成分权重适配为通用数据项记录。",
         normalizers={
             "tushare": normalize_tushare_index_weights,
+        },
+    ),
+    "cn_etf_tracking_index": DataItemAdapterSpec(
+        data_item_code="cn_etf_tracking_index",
+        target_table="data_item_records",
+        provider_apis={
+            "tushare": "fund_basic",
+        },
+        transform_version="cn_etf_tracking_index.v1",
+        normalized_record="NormalizedDataItemRow",
+        primary_key=("instrument_code",),
+        notes=("ETF 与稳定跟踪指数代码适配为通用数据项记录；不根据自由文本业绩基准猜测指数。"),
+        normalizers={
+            "tushare": normalize_tushare_etf_tracking_index,
+        },
+    ),
+    "cn_sw_industry_membership": DataItemAdapterSpec(
+        data_item_code="cn_sw_industry_membership",
+        target_table="data_item_records",
+        provider_apis={
+            "tushare": "index_member",
+        },
+        transform_version="cn_sw_industry_membership.v1",
+        normalized_record="NormalizedDataItemRow",
+        primary_key=("instrument_code", "in_date"),
+        notes="申万一至三级行业成员关系适配为 point-in-time 通用数据项记录。",
+        normalizers={
+            "tushare": normalize_tushare_sw_industry_membership,
         },
     ),
     "cn_macro_indicators": DataItemAdapterSpec(

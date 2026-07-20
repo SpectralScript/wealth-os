@@ -1,8 +1,9 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
 
 from app.core.config import Settings, get_settings
 from app.core.time import now_china
 from app.schemas.health import ComponentHealth, HealthResponse, HealthStatus
+from app.services.health import probe_runtime_components
 
 router = APIRouter(tags=["health"])
 
@@ -13,8 +14,11 @@ STATUS_TEXT = {
 }
 
 
-def build_health_response(settings: Settings) -> HealthResponse:
-    """构建稳定的健康检查响应，用于本地检查和后续监控。"""
+def build_health_response(
+    settings: Settings,
+    runtime_components: list[ComponentHealth] | None = None,
+) -> HealthResponse:
+    """构建健康检查响应。"""
     now = now_china()
     components = [
         ComponentHealth(
@@ -24,34 +28,19 @@ def build_health_response(settings: Settings) -> HealthResponse:
             status_text=STATUS_TEXT[HealthStatus.OK],
             message="FastAPI 应用正在处理请求。",
         ),
-        ComponentHealth(
-            name="database",
-            display_name="数据库",
-            status=HealthStatus.DEGRADED,
-            status_text=STATUS_TEXT[HealthStatus.DEGRADED],
-            message="PostgreSQL 连通性检查将在数据里程碑接入。",
-        ),
-        ComponentHealth(
-            name="cache",
-            display_name="缓存",
-            status=HealthStatus.DEGRADED,
-            status_text=STATUS_TEXT[HealthStatus.DEGRADED],
-            message="Redis 连通性检查将在任务状态里程碑接入。",
-        ),
-        ComponentHealth(
-            name="object_storage",
-            display_name="对象存储",
-            status=HealthStatus.DEGRADED,
-            status_text=STATUS_TEXT[HealthStatus.DEGRADED],
-            message="MinIO 连通性检查将在对象存储里程碑接入。",
+        *(
+            runtime_components
+            if runtime_components is not None
+            else probe_runtime_components(settings)
         ),
     ]
+    overall_status = health_status_from_components(components)
 
     return HealthResponse(
         service=settings.app_name,
         environment=settings.environment,
-        status=HealthStatus.OK,
-        status_text=STATUS_TEXT[HealthStatus.OK],
+        status=overall_status,
+        status_text=STATUS_TEXT[overall_status],
         version=settings.app_version,
         checked_at=now,
         components=components,
@@ -61,8 +50,27 @@ def build_health_response(settings: Settings) -> HealthResponse:
 @router.get(
     "/health",
     response_model=HealthResponse,
+    responses={
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "description": "数据库等核心组件不可用。",
+            "model": HealthResponse,
+        }
+    },
     summary="获取健康状态",
     description="返回 API、数据库、缓存和对象存储组件的当前健康状态。",
 )
-async def health() -> HealthResponse:
-    return build_health_response(get_settings())
+def health(response: Response) -> HealthResponse:
+    health_response = build_health_response(get_settings())
+    if health_response.status == HealthStatus.FAILED:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return health_response
+
+
+def health_status_from_components(
+    components: list[ComponentHealth],
+) -> HealthStatus:
+    if any(component.status == HealthStatus.FAILED for component in components):
+        return HealthStatus.FAILED
+    if any(component.status == HealthStatus.DEGRADED for component in components):
+        return HealthStatus.DEGRADED
+    return HealthStatus.OK

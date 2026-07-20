@@ -6,6 +6,112 @@ from app.datahub.adapters.generic import NormalizedDataItemRow
 from app.datahub.providers.common import normalize_cn_a_symbol, parse_compact_date
 
 
+def normalize_tushare_fundamental_indicators(
+    rows: list[dict[str, object]],
+    *,
+    provider_api: str | None = None,
+) -> Sequence[NormalizedDataItemRow]:
+    return _normalize_fundamental_indicators(
+        rows,
+        provider_code="tushare",
+        provider_api=provider_api or "fina_indicator",
+    )
+
+
+def normalize_akshare_fundamental_indicators(
+    rows: list[dict[str, object]],
+    *,
+    provider_api: str | None = None,
+) -> Sequence[NormalizedDataItemRow]:
+    return _normalize_fundamental_indicators(
+        rows,
+        provider_code="akshare",
+        provider_api=provider_api or "stock_financial_analysis_indicator",
+    )
+
+
+def _normalize_fundamental_indicators(
+    rows: list[dict[str, object]],
+    *,
+    provider_code: str,
+    provider_api: str,
+) -> Sequence[NormalizedDataItemRow]:
+    records: list[NormalizedDataItemRow] = []
+    for row in rows:
+        period_end = parse_compact_date(
+            value_for(row, "end_date", "period", "报告期", "日期", "报告日期")
+        )
+        raw_symbol = value_for(row, "ts_code", "symbol", "code", "股票代码")
+        if period_end is None or raw_symbol is None:
+            continue
+        announcement_date = parse_compact_date(
+            value_for(row, "ann_date", "announcement_date", "公告日期")
+        )
+        instrument_code = normalize_cn_a_symbol(str(raw_symbol))
+        metrics = {
+            "eps": value_for(row, "eps", "摊薄每股收益", "摊薄每股收益(元)"),
+            "bps": value_for(row, "bps", "每股净资产", "每股净资产(元)"),
+            "roe_percent": value_for(
+                row,
+                "roe",
+                "净资产收益率",
+                "净资产收益率(%)",
+            ),
+            "roa_percent": value_for(
+                row,
+                "roa",
+                "总资产报酬率",
+                "总资产报酬率(%)",
+            ),
+            "gross_profit_margin_percent": value_for(
+                row,
+                "grossprofit_margin",
+                "gross_profit_margin",
+                "销售毛利率",
+                "销售毛利率(%)",
+            ),
+            "net_profit_margin_percent": value_for(
+                row,
+                "netprofit_margin",
+                "net_profit_margin",
+                "销售净利率",
+                "销售净利率(%)",
+            ),
+            "debt_to_assets_percent": value_for(
+                row,
+                "debt_to_assets",
+                "资产负债率",
+                "资产负债率(%)",
+            ),
+        }
+        records.append(
+            NormalizedDataItemRow(
+                data_item_code="cn_a_finance_basic",
+                provider_code=provider_code,
+                key={
+                    "instrument_code": instrument_code,
+                    "period_end": period_end.isoformat(),
+                },
+                values={
+                    "announcement_date": (
+                        announcement_date.isoformat() if announcement_date is not None else None
+                    ),
+                    **{metric: value for metric, value in metrics.items() if value is not None},
+                },
+                lineage={
+                    "provider": provider_code,
+                    "dataset": "cn_a_finance_basic",
+                    "provider_api": provider_api,
+                    "source_symbol": str(raw_symbol),
+                    "normalization": "percent-fields-explicit-v1",
+                },
+                effective_at=period_end,
+                known_at=announcement_date,
+            )
+        )
+    return records
+
+
 def normalize_tushare_daily_indicators(
     rows: list[dict[str, object]],
 ) -> Sequence[NormalizedDataItemRow]:
@@ -168,6 +274,93 @@ def normalize_tushare_index_weights(
                     "source_index": row["index_code"],
                     "source_symbol": row["con_code"],
                 },
+            )
+        )
+    return records
+
+
+def normalize_tushare_etf_tracking_index(
+    rows: list[dict[str, object]],
+    *,
+    provider_api: str | None = None,
+) -> Sequence[NormalizedDataItemRow]:
+    api_name = provider_api or "fund_basic"
+    records: list[NormalizedDataItemRow] = []
+    for row in rows:
+        instrument_code = normalize_cn_a_symbol(str(row.get("ts_code", "")))
+        index_code = str(row.get("index_code", "")).strip().upper()
+        # 只接受供应商给出的稳定标识；benchmark 文本不可用于猜测指数代码。
+        if not instrument_code or not index_code:
+            continue
+        records.append(
+            NormalizedDataItemRow(
+                data_item_code="cn_etf_tracking_index",
+                provider_code="tushare",
+                key={"instrument_code": instrument_code},
+                values={
+                    "index_code": index_code,
+                    "index_name": row.get("index_name"),
+                    "fund_name": row.get("name"),
+                    "benchmark": row.get("benchmark"),
+                    "management": row.get("management"),
+                    "custodian": row.get("custodian"),
+                },
+                lineage={
+                    "provider": "tushare",
+                    "dataset": "cn_etf_tracking_index",
+                    "provider_api": api_name,
+                    "source_symbol": row.get("ts_code"),
+                    "identifier_policy": "explicit_index_code_only",
+                },
+            )
+        )
+    return records
+
+
+def normalize_tushare_sw_industry_membership(
+    rows: list[dict[str, object]],
+    *,
+    provider_api: str | None = None,
+) -> Sequence[NormalizedDataItemRow]:
+    api_name = provider_api or "index_member"
+    records: list[NormalizedDataItemRow] = []
+    for row in rows:
+        instrument_code = normalize_cn_a_symbol(str(row.get("ts_code", "")))
+        in_date = parse_compact_date(row.get("in_date"))
+        level_1_name = str(row.get("l1_name", "")).strip()
+        if not instrument_code or in_date is None or not level_1_name:
+            continue
+        out_date = (
+            parse_compact_date(row.get("out_date"))
+            if row.get("out_date") not in (None, "")
+            else None
+        )
+        records.append(
+            NormalizedDataItemRow(
+                data_item_code="cn_sw_industry_membership",
+                provider_code="tushare",
+                key={
+                    "instrument_code": instrument_code,
+                    "in_date": in_date.isoformat(),
+                },
+                values={
+                    "out_date": out_date.isoformat() if out_date is not None else None,
+                    "level_1_code": row.get("l1_code"),
+                    "level_1_name": level_1_name,
+                    "level_2_code": row.get("l2_code"),
+                    "level_2_name": row.get("l2_name"),
+                    "level_3_code": row.get("l3_code"),
+                    "level_3_name": row.get("l3_name"),
+                    "is_new": row.get("is_new"),
+                },
+                lineage={
+                    "provider": "tushare",
+                    "dataset": "cn_sw_industry_membership",
+                    "provider_api": api_name,
+                    "source_symbol": row.get("ts_code"),
+                    "classification_scheme": "SW",
+                },
+                effective_at=in_date,
             )
         )
     return records

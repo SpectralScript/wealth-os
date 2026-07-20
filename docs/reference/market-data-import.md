@@ -64,16 +64,21 @@ uv run python -m app.cli.market_import \
 字段：
 
 ```text
-code,name,currency,timezone
+code,name,country_code,currency,timezone
 ```
 
 示例：
 
 ```csv
-code,name,currency,timezone
-CN,A Share,CNY,Asia/Shanghai
-HK,Hong Kong,HKD,Asia/Hong_Kong
+code,name,country_code,currency,timezone
+CN,A Share,CN,CNY,Asia/Shanghai
+HK,Hong Kong,HK,HKD,Asia/Hong_Kong
+US,United States,US,USD,America/New_York
 ```
+
+`country_code` 使用 ISO 3166-1 alpha-2。兼容旧文件时，`CN`、`CN_A`、
+`HK`、`US` 市场代码会映射到对应国家；其他市场应显式提供该字段。该值会进入
+正式市场主数据，并作为跨市场因子模型的国家分类控制证据。
 
 ## exchanges.csv
 

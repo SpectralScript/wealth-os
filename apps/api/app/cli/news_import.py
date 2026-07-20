@@ -43,10 +43,7 @@ def main() -> int:
             parser.exit(status=1, message=f"导入失败：{exc}\n")
 
     print(
-        "导入完成："
-        f"created={summary.created} "
-        f"updated={summary.updated} "
-        f"skipped={summary.skipped}"
+        f"导入完成：created={summary.created} updated={summary.updated} skipped={summary.skipped}"
     )
     return 0
 

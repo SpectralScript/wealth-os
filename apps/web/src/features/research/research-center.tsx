@@ -392,6 +392,14 @@ export function ResearchCenter({
     setSymbolInput(symbol);
   }
 
+  async function handleStrategiesChanged(strategyCode: string) {
+    const nextStrategies = await fetchStrategies(accessToken);
+    setStrategies(nextStrategies);
+    if (nextStrategies.some((strategy) => strategy.code === strategyCode)) {
+      setSelectedStrategyCode(strategyCode);
+    }
+  }
+
   if (!accessToken) {
     return (
       <Card>
@@ -563,6 +571,7 @@ export function ResearchCenter({
           <ResearchStrategyPanel
             accessToken={accessToken}
             backtests={backtests}
+            onStrategiesChanged={handleStrategiesChanged}
             runs={strategyRuns}
             selectedMarketCode={effectiveMarketCode}
             selectedStrategyCode={effectiveStrategyCode}

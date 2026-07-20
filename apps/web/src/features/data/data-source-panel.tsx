@@ -15,12 +15,14 @@ import { type ProviderConfigForm } from "./data-format";
 import {
   authTypeText,
   DataSourceProviderHealthPill,
+  isPublicProvider,
   providerTypeText,
 } from "./data-source-provider-status";
 import { DataSourceSummary } from "./data-source-summary";
 import { DataSourceWorkbench } from "./data-source-workbench";
 
 type DataSourcePanelProps = {
+  accessToken: string | null;
   catalog: DataProviderCatalogRead | null;
   providers: DataProviderWithHealthRead[];
   selectedProviderCode: string;
@@ -44,6 +46,7 @@ type ProviderGroup = {
 };
 
 export function DataSourcePanel({
+  accessToken,
   catalog,
   providers,
   selectedProviderCode,
@@ -124,6 +127,7 @@ export function DataSourcePanel({
 
           {activeProvider ? (
             <ProviderOperationsPanel
+              accessToken={accessToken}
               isSavingProvider={isSavingProvider}
               isTestingProvider={testingProviderCode === activeProvider.code}
               onProviderConfigChange={onProviderConfigChange}
@@ -236,6 +240,7 @@ function ProviderListButton({
 }
 
 function ProviderOperationsPanel({
+  accessToken,
   provider,
   providerRecord,
   providerConfigForm,
@@ -246,6 +251,7 @@ function ProviderOperationsPanel({
   onSaveProvider,
   onTestProvider,
 }: {
+  accessToken: string | null;
   provider: DataProviderCatalogItemRead;
   providerRecord: DataProviderWithHealthRead | undefined;
   providerConfigForm: ProviderConfigForm;
@@ -259,6 +265,7 @@ function ProviderOperationsPanel({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <DataSourceWorkbench
+        accessToken={accessToken}
         isSavingProvider={isSavingProvider}
         isTestingProvider={isTestingProvider}
         onProviderConfigChange={onProviderConfigChange}
@@ -302,8 +309,4 @@ function buildProviderGroups(providers: DataProviderCatalogItemRead[]): Provider
   ];
 
   return groups.filter((group) => group.providers.length > 0);
-}
-
-function isPublicProvider(provider: DataProviderCatalogItemRead) {
-  return provider.auth_type === "none";
 }

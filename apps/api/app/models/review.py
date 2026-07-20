@@ -197,6 +197,24 @@ class PerformanceDaily(Base):
     )
     performance_date: Mapped[date] = mapped_column(Date, index=True, nullable=False)
     attribution_type: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(40),
+        index=True,
+        default="legacy",
+        nullable=False,
+    )
+    model_version: Mapped[str] = mapped_column(
+        String(80),
+        default="manual-v0",
+        nullable=False,
+    )
+    input_hash: Mapped[str] = mapped_column(
+        String(64),
+        index=True,
+        default="",
+        nullable=False,
+    )
+    generation: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     beginning_equity: Mapped[Decimal] = mapped_column(Numeric(24, 4), nullable=False)
     ending_equity: Mapped[Decimal] = mapped_column(Numeric(24, 4), nullable=False)
     cash_flow: Mapped[Decimal] = mapped_column(Numeric(24, 4), nullable=False)
@@ -205,7 +223,17 @@ class PerformanceDaily(Base):
     fee: Mapped[Decimal] = mapped_column(Numeric(24, 4), nullable=False)
     return_rate: Mapped[Decimal] = mapped_column(Numeric(18, 8), nullable=False)
     attribution: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    data_lineage: Mapped[dict[str, object]] = mapped_column(
+        JSON,
+        default=dict,
+        nullable=False,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+    )
 
     portfolio: Mapped[Portfolio] = relationship(back_populates="performance_daily")
 

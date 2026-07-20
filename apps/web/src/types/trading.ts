@@ -1,12 +1,19 @@
-import type { BrokerStatusRead } from "./broker";
+import type { BrokerStatusRead, ReconciliationRunRead } from "./broker";
+import type { CorporateActionEntitlementRead } from "./corporate-action";
 import type { DataQualityIssueRead } from "./datahub";
 import type { OrderPlanRead, OrderRead, TradeRead } from "./order";
-import type { PortfolioRead, PortfolioSummaryRead, PositionRead } from "./portfolio";
-import type { RiskCheckResultRead } from "./risk";
+import type {
+  PortfolioRead,
+  PortfolioSummaryRead,
+  PositionLotRead,
+  PositionRead,
+} from "./portfolio";
+import type { RiskCheckResultRead, RiskSnapshotRead } from "./risk";
 
 export type TradingWorkspace =
   | "overview"
   | "positions"
+  | "rebalance"
   | "plans"
   | "execution"
   | "records"
@@ -76,12 +83,16 @@ export type TradingOverviewRead = {
   accounts: TradingAccountRead[];
   portfolio_summary: PortfolioSummaryRead | null;
   positions: PositionRead[];
+  position_lots?: PositionLotRead[];
+  corporate_action_entitlements?: CorporateActionEntitlementRead[];
   order_plans: OrderPlanRead[];
   orders: OrderRead[];
   trades: TradeRead[];
   risk_checks: RiskCheckResultRead[];
+  risk_snapshots?: RiskSnapshotRead[];
   risk_summary: Record<string, number>;
   broker_status: BrokerStatusRead;
+  reconciliation_runs?: ReconciliationRunRead[];
   data_quality_issues: DataQualityIssueRead[];
   pending_actions: TradingPendingActionRead[];
   timeline: TradingTimelineItemRead[];

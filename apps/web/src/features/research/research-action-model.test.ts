@@ -12,6 +12,7 @@ const market = {
   id: "market-cn",
   code: "CN",
   name: "中国 A 股",
+  country_code: "CN",
   currency: "CNY",
   timezone: "Asia/Shanghai",
   exchanges: [{ id: "exchange-sse", code: "SSE", name: "上海证券交易所" }],
@@ -25,6 +26,8 @@ const instrument = {
   lot_size: 100,
   tick_size: "0.01",
   listing_status: "listed",
+  listed_on: null,
+  delisted_on: null,
   market,
   exchange: market.exchanges[0],
 } satisfies InstrumentRead;

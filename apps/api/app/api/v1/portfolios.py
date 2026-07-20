@@ -7,14 +7,18 @@ from app.api.v1.auth import get_current_user
 from app.db.session import get_db
 from app.models import Portfolio, User
 from app.schemas.portfolio import (
+    PortfolioAccountCreate,
     PortfolioAccountRead,
     PortfolioRead,
     PortfolioSetupCreate,
     PortfolioSetupRead,
     PortfolioSummaryRead,
+    PositionLotRead,
     PositionRead,
 )
+from app.services.fx_rates import FxRateError
 from app.services.portfolio import (
+    create_simulated_account,
     create_simulated_portfolio,
     get_portfolio,
     list_portfolios,
@@ -22,6 +26,7 @@ from app.services.portfolio import (
     portfolio_name_exists,
     summarize_portfolio,
 )
+from app.services.position_lots import list_position_lots
 
 router = APIRouter(prefix="/portfolios", tags=["portfolios"])
 
@@ -44,7 +49,7 @@ def get_portfolios(current_user: CurrentUser, db: DbSession) -> list[Portfolio]:
     response_model=PortfolioSetupRead,
     status_code=status.HTTP_201_CREATED,
     summary="初始化模拟投资账本",
-    description="创建一个投资组合和模拟现金账户，用于研究、风控、订单计划与复盘闭环。",
+    description="创建投资组合、模拟现金账户和默认现金风控规则，用于研究、订单计划与复盘闭环。",
 )
 def post_portfolio_setup(
     payload: PortfolioSetupCreate,
@@ -70,6 +75,45 @@ def post_portfolio_setup(
         portfolio=PortfolioRead.model_validate(portfolio),
         account=PortfolioAccountRead.model_validate(account),
     )
+
+
+@router.post(
+    "/{portfolio_id}/accounts",
+    response_model=PortfolioAccountRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="新增模拟账本账户",
+    description=(
+        "在既有组合下新增 CNY、HKD 或 USD 模拟账户；外币账户创建前必须已有两期可用的正式 FX 汇率。"
+    ),
+)
+def post_portfolio_account(
+    portfolio_id: str,
+    payload: PortfolioAccountCreate,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> PortfolioAccountRead:
+    if {role.code for role in current_user.roles}.isdisjoint({"admin", "trader"}):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="当前角色没有新增账本账户的权限。",
+        )
+    try:
+        account = create_simulated_account(
+            db,
+            user_id=current_user.id,
+            portfolio_id=portfolio_id,
+            name=payload.name,
+            currency=payload.currency,
+            initial_cash=payload.initial_cash,
+        )
+    except (FxRateError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    db.commit()
+    db.refresh(account)
+    return PortfolioAccountRead.model_validate(account)
 
 
 @router.get(
@@ -100,6 +144,31 @@ def get_portfolio_positions(
 ) -> list[PositionRead]:
     portfolio = require_portfolio(db, user_id=current_user.id, portfolio_id=portfolio_id)
     return [PositionRead.model_validate(position) for position in list_positions(db, portfolio)]
+
+
+@router.get(
+    "/{portfolio_id}/position-lots",
+    response_model=list[PositionLotRead],
+    summary="列出持仓批次",
+    description="返回组合持仓的 FIFO 成本批次、剩余成本基础和策略归属证据。",
+)
+def get_portfolio_position_lots(
+    portfolio_id: str,
+    current_user: CurrentUser,
+    db: DbSession,
+    account_id: str | None = None,
+    instrument_id: str | None = None,
+    lot_status: str | None = "open",
+) -> list[PositionLotRead]:
+    portfolio = require_portfolio(db, user_id=current_user.id, portfolio_id=portfolio_id)
+    lots = list_position_lots(
+        db,
+        portfolio_id=portfolio.id,
+        account_id=account_id,
+        instrument_id=instrument_id,
+        status=lot_status,
+    )
+    return [PositionLotRead.model_validate(lot) for lot in lots]
 
 
 def require_portfolio(db: Session, *, user_id: str, portfolio_id: str) -> Portfolio:

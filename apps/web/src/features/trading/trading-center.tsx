@@ -21,21 +21,27 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   approveOrderPlan,
+  cancelOrder,
   createOrderPlan,
+  createRiskSnapshot,
   fetchTradingOverview,
   rejectOrderPlan,
+  resolveReconciliationIssue,
   runOrderPlanRiskCheck,
   simulateFillOrder,
 } from "@/lib/api-client";
 import { todayChinaIsoDate } from "@/lib/time";
+import type { ReconciliationIssueResolve } from "@/types/broker";
 import type { OrderPlanRead, OrderRead, OrderSide } from "@/types/order";
 import type { TradingOverviewFilters, TradingOverviewRead, TradingWorkspace } from "@/types/trading";
 
 import { TradingExecutionPanel } from "./trading-execution-panel";
+import { activeBrokerSafetySwitch } from "./trading-format";
 import { TradingOverviewPanel } from "./trading-overview-panel";
 import { TradingPlanPanel, type TradingDraftForm } from "./trading-plan-panel";
 import { TradingPositionsPanel } from "./trading-positions-panel";
 import { TradingRecordsPanel } from "./trading-records-panel";
+import { TradingRebalancePanel } from "./trading-rebalance-panel";
 import { TradingRiskPanel } from "./trading-risk-panel";
 import { TradingWorkspaceFrame } from "./trading-workspace-frame";
 
@@ -47,6 +53,7 @@ type LoadState =
 
 type TradingCenterProps = {
   accessToken: string | null;
+  canManageCorporateActions?: boolean;
   initialDraftSource?: TradingInitialDraftSource;
   showIntro?: boolean;
   workspace?: TradingWorkspace;
@@ -133,6 +140,7 @@ function validateDraftForm(draftForm: TradingDraftForm) {
 
 export function TradingCenter({
   accessToken,
+  canManageCorporateActions = true,
   initialDraftSource,
   showIntro = true,
   workspace = "overview",
@@ -163,6 +171,9 @@ export function TradingCenter({
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [state, setState] = useState<LoadState>({ status: "idle" });
   const [isSubmittingAction, setIsSubmittingAction] = useState(false);
+  const activeSafetySwitch = overview
+    ? activeBrokerSafetySwitch(overview.broker_status)
+    : undefined;
 
   async function loadTradingOverview(next?: {
     portfolioId?: string;
@@ -246,6 +257,55 @@ export function TradingCenter({
     await refreshAfterAction();
   }
 
+  async function handleResolveReconciliationIssue(
+    issueId: string,
+    payload: ReconciliationIssueResolve,
+  ) {
+    if (!accessToken) {
+      return;
+    }
+    setIsSubmittingAction(true);
+    try {
+      await resolveReconciliationIssue(accessToken, issueId, payload);
+      notify({
+        message: "差异处置说明已保存；安全门仍需完整账户对账通过后恢复。",
+        variant: "success",
+      });
+      await refreshAfterAction();
+    } catch (error: unknown) {
+      await handleActionFailure(error, "券商对账差异处置失败。");
+    } finally {
+      setIsSubmittingAction(false);
+    }
+  }
+
+  async function handleGenerateRiskSnapshot() {
+    if (!accessToken || !overview?.context.portfolio_id) {
+      return;
+    }
+    setIsSubmittingAction(true);
+    try {
+      const snapshot = await createRiskSnapshot(accessToken, {
+        portfolio_id: overview.context.portfolio_id,
+        as_of: todayChinaIsoDate(),
+        lookback_days: 252,
+        minimum_observations: 120,
+      });
+      notify({
+        message:
+          snapshot.status === "ready"
+            ? "当日组合风险快照已更新。"
+            : "风险快照已生成，但存在数据警告，仅可人工审阅。",
+        variant: snapshot.status === "ready" ? "success" : "info",
+      });
+      await refreshAfterAction();
+    } catch (error: unknown) {
+      await handleActionFailure(error, "组合风险快照生成失败。");
+    } finally {
+      setIsSubmittingAction(false);
+    }
+  }
+
   async function handleCreatePlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accessToken || !overview?.context.portfolio_id) {
@@ -297,19 +357,27 @@ export function TradingCenter({
   }
 
   async function handleApprove(plan: OrderPlanRead) {
-    if (!accessToken || !overview?.context.account_id) {
+    const submissionAccountId =
+      plan.planned_account_id ?? overview?.context.account_id ?? null;
+    if (!accessToken || !submissionAccountId) {
       notify({ message: "确认交易计划前需要选择账户。", variant: "error" });
       return;
     }
     setIsSubmittingAction(true);
     try {
       await approveOrderPlan(accessToken, plan.id, {
-        account_id: overview.context.account_id,
+        account_id: submissionAccountId,
         idempotency_key: `manual-${plan.id}`,
         warn_reason: warnReasons[plan.id] || plan.warn_reason || null,
       });
       await refreshAfterAction();
-      notify({ message: "交易计划已确认并提交，请在订单执行中跟踪。", variant: "success" });
+      const accountName =
+        overview?.accounts.find((account) => account.id === submissionAccountId)?.name ??
+        submissionAccountId.slice(0, 8);
+      notify({
+        message: `交易计划已提交至 ${accountName}，请在订单执行中跟踪。`,
+        variant: "success",
+      });
     } catch (error: unknown) {
       await handleActionFailure(error, "交易计划确认失败。");
     } finally {
@@ -338,17 +406,45 @@ export function TradingCenter({
     }
   }
 
-  async function handleSimulateFill(order: OrderRead) {
+  async function handleSimulateFill(order: OrderRead, quantity: string) {
     if (!accessToken) {
       return;
     }
     setIsSubmittingAction(true);
     try {
-      await simulateFillOrder(accessToken, order.id);
+      await simulateFillOrder(accessToken, order.id, { quantity });
       await refreshAfterAction();
-      notify({ message: "模拟成交已生成，持仓和资金已刷新。", variant: "success" });
+      notify({
+        message:
+          Number(quantity) < Number(order.remaining_quantity)
+            ? "部分模拟成交已生成，剩余资源继续预占。"
+            : "模拟成交已完成，持仓和资金已刷新。",
+        variant: "success",
+      });
     } catch (error: unknown) {
       await handleActionFailure(error, "模拟成交失败。");
+    } finally {
+      setIsSubmittingAction(false);
+    }
+  }
+
+  async function handleCancelOrder(order: OrderRead, reason: string) {
+    if (!accessToken) {
+      return;
+    }
+    setIsSubmittingAction(true);
+    try {
+      await cancelOrder(accessToken, order.id, { reason });
+      await refreshAfterAction();
+      notify({
+        message:
+          order.broker_type === "simulated"
+            ? "订单已撤销，资金或可卖数量预占已释放。"
+            : "撤单请求已发送，等待券商确认期间资源继续预占。",
+        variant: "success",
+      });
+    } catch (error: unknown) {
+      await handleActionFailure(error, "订单撤销失败。");
     } finally {
       setIsSubmittingAction(false);
     }
@@ -376,8 +472,8 @@ export function TradingCenter({
           actionsLabel="交易快捷入口"
           aside={overview ? (
             <div className="flex flex-col items-start gap-2 lg:items-end">
-              <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
-                {overview.summary.emergency_stop_active ? "紧急停止已启用" : "紧急停止未启用"}
+              <StatusPill tone={activeSafetySwitch ? "failed" : "ok"}>
+                {activeSafetySwitch ? "交易安全开关已启用" : "交易安全开关未启用"}
               </StatusPill>
               <StatusPill tone={overview.summary.pending_risk_count > 0 ? "degraded" : "ok"}>
                 {overview.summary.pending_risk_count} 个计划待预检查
@@ -430,7 +526,27 @@ export function TradingCenter({
           workspace={workspace}
         >
           {workspace === "overview" ? <TradingOverviewPanel overview={overview} /> : null}
-          {workspace === "positions" ? <TradingPositionsPanel overview={overview} /> : null}
+          {workspace === "positions" ? (
+            <TradingPositionsPanel
+              accessToken={accessToken ?? undefined}
+              canManageCorporateActions={canManageCorporateActions}
+              onUpdated={refreshAfterAction}
+              overview={overview}
+            />
+          ) : null}
+          {workspace === "rebalance" ? (
+            <TradingRebalancePanel
+              accessToken={accessToken}
+              onOverviewRefresh={() =>
+                loadTradingOverview({
+                  accountId: selectedAccountId,
+                  portfolioId: selectedPortfolioId,
+                  tradeDate,
+                })
+              }
+              overview={overview}
+            />
+          ) : null}
           {workspace === "plans" ? (
             <TradingPlanPanel
               draftForm={draftForm}
@@ -456,12 +572,20 @@ export function TradingCenter({
           {workspace === "execution" ? (
             <TradingExecutionPanel
               isSubmittingAction={isSubmittingAction}
+              onCancel={handleCancelOrder}
               onSimulateFill={handleSimulateFill}
               overview={overview}
             />
           ) : null}
           {workspace === "records" ? <TradingRecordsPanel overview={overview} /> : null}
-          {workspace === "risk" ? <TradingRiskPanel overview={overview} /> : null}
+          {workspace === "risk" ? (
+            <TradingRiskPanel
+              isSubmittingAction={isSubmittingAction}
+              onGenerateRiskSnapshot={handleGenerateRiskSnapshot}
+              onResolveReconciliationIssue={handleResolveReconciliationIssue}
+              overview={overview}
+            />
+          ) : null}
         </TradingWorkspaceShell>
       ) : null}
     </section>
@@ -548,6 +672,7 @@ function TradingWorkspaceShell({
   overview: TradingOverviewRead;
   workspace: TradingWorkspace;
 }) {
+  const activeSafetySwitch = activeBrokerSafetySwitch(overview.broker_status);
   if (workspace === "positions") {
     return (
       <TradingWorkspaceFrame
@@ -571,6 +696,18 @@ function TradingWorkspaceShell({
         controls={controls}
         description="聚合交易意图、预检查和人工确认，不混入提交后的执行状态。"
         title="交易计划"
+      >
+        {children}
+      </TradingWorkspaceFrame>
+    );
+  }
+  if (workspace === "rebalance") {
+    return (
+      <TradingWorkspaceFrame
+        badge={<StatusPill tone="neutral">目标驱动</StatusPill>}
+        controls={controls}
+        description="维护目标权重版本，基于账户真实持仓生成可审查、可追溯的再平衡建议。"
+        title="目标与再平衡"
       >
         {children}
       </TradingWorkspaceFrame>
@@ -608,8 +745,8 @@ function TradingWorkspaceShell({
     return (
       <TradingWorkspaceFrame
         badge={
-          <StatusPill tone={overview.summary.emergency_stop_active ? "failed" : "ok"}>
-            {overview.summary.emergency_stop_active ? "安全门阻断" : "安全门正常"}
+          <StatusPill tone={activeSafetySwitch ? "failed" : "ok"}>
+            {activeSafetySwitch ? "安全门阻断" : "安全门正常"}
           </StatusPill>
         }
         controls={controls}

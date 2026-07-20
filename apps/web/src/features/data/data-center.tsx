@@ -705,6 +705,7 @@ export function DataCenter({
           title="数据源管理"
         >
           <DataSourcePanel
+            accessToken={accessToken}
             catalog={providerCatalog}
             providers={providers}
             providerConfigForm={providerConfigForm}

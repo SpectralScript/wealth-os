@@ -66,9 +66,7 @@ def get_current_user(
     response_model=TokenResponse,
     status_code=status.HTTP_201_CREATED,
     summary="注册用户",
-    description=(
-        "创建本地用户账号，为首个用户分配管理员角色，并签发访问令牌。"
-    ),
+    description=("创建本地用户账号，为首个用户分配管理员角色，并签发访问令牌。"),
 )
 def register(
     payload: RegisterRequest,

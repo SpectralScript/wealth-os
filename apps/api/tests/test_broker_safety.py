@@ -179,6 +179,35 @@ def test_adapter_emergency_stop_only_blocks_matching_adapter() -> None:
         assert allowed.status == "PASS"
 
 
+def test_broker_event_block_stops_matching_portfolio_submit() -> None:
+    from app.models import BrokerSafetySwitch
+
+    with build_session() as db:
+        user, portfolio = create_portfolio_fixture(db)
+        db.add(
+            BrokerSafetySwitch(
+                portfolio_id=portfolio.id,
+                scope_type="portfolio",
+                scope_id=portfolio.id,
+                broker_type="paper",
+                environment="sandbox",
+                switch_code="broker_event_block",
+                is_active=True,
+                reason="券商终态回报冲突。",
+            )
+        )
+        db.flush()
+
+        decision = check_safety(
+            db,
+            user_id=user.id,
+            portfolio_id=portfolio.id,
+        )
+
+        assert decision.status == "BLOCK"
+        assert decision.rule_codes == ["portfolio_broker_event_block"]
+
+
 def test_order_amount_over_limit_is_blocked() -> None:
     with build_session() as db:
         user, portfolio = create_portfolio_fixture(db)

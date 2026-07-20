@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { startOfYear, subMonths, subYears } from "date-fns";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -10,32 +11,41 @@ import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
+  captureLedgerSnapshot,
   createDailyReview,
   createMistakeReview,
   createTradeReview,
   fetchDailyReviews,
+  fetchLedgerSnapshots,
   fetchMistakeReviews,
   fetchMonthlyReviews,
+  fetchPerformanceAnalytics,
   fetchPerformanceDaily,
   fetchPortfolios,
   fetchReviewOverview,
   fetchTrades,
   fetchTradeReviews,
   generateMonthlyReview,
+  rebuildPerformanceDaily,
 } from "@/lib/api-client";
 import type { TradeRead } from "@/types/order";
 import type { PortfolioRead } from "@/types/portfolio";
 import type {
   DailyReviewRead,
+  LedgerSnapshotRead,
   MistakeReviewRead,
   MonthlyReviewRead,
+  PerformanceAnalyticsRead,
   PerformanceDailyRead,
   ReviewOverviewRead,
   TradeReviewRead,
 } from "@/types/review";
 
 import { DailyReviewPanel, type DailyReviewForm } from "./daily-review-panel";
-import { PerformanceAttributionPanel } from "./performance-attribution-panel";
+import {
+  PerformanceAttributionPanel,
+  type PerformanceRange,
+} from "./performance-attribution-panel";
 import { formatLocalDate, monthEnd, monthStart, splitLines } from "./review-format";
 import { ReviewOverviewPanel } from "./review-overview-panel";
 import { ReviewPortfolioScope, ReviewWorkspaceFrame } from "./review-workspace-frame";
@@ -100,6 +110,12 @@ export function ReviewCenter({
   const reviewDate = useMemo(() => formatLocalDate(currentDate), [currentDate]);
   const periodStart = useMemo(() => monthStart(currentDate), [currentDate]);
   const periodEnd = useMemo(() => monthEnd(currentDate), [currentDate]);
+  const [analyticsRange, setAnalyticsRange] = useState<PerformanceRange>("1Y");
+  const analyticsStart = useMemo(
+    () => performanceRangeStart(currentDate, analyticsRange),
+    [analyticsRange, currentDate],
+  );
+  const analyticsEnd = useMemo(() => formatLocalDate(currentDate), [currentDate]);
   const [portfolios, setPortfolios] = useState<PortfolioRead[]>([]);
   const [selectedPortfolioId, setSelectedPortfolioId] = useState("");
   const [overview, setOverview] = useState<ReviewOverviewRead | null>(null);
@@ -109,9 +125,16 @@ export function ReviewCenter({
   const [mistakeReviews, setMistakeReviews] = useState<MistakeReviewRead[]>([]);
   const [monthlyReviews, setMonthlyReviews] = useState<MonthlyReviewRead[]>([]);
   const [performanceItems, setPerformanceItems] = useState<PerformanceDailyRead[]>(initialPerformance);
+  const [performanceAnalytics, setPerformanceAnalytics] =
+    useState<PerformanceAnalyticsRead | null>(null);
+  const [ledgerSnapshots, setLedgerSnapshots] = useState<LedgerSnapshotRead[]>([]);
+  const [performanceRebuildDate, setPerformanceRebuildDate] = useState(reviewDate);
   const [dailyForm, setDailyForm] = useState<DailyReviewForm>(initialDailyForm);
   const [tradeForm, setTradeForm] = useState<TradeReviewForm>(initialTradeForm);
   const [state, setState] = useState<LoadState>({ status: "idle" });
+  const [isRebuildingPerformance, setIsRebuildingPerformance] = useState(false);
+  const [isCapturingLedgerSnapshot, setIsCapturingLedgerSnapshot] = useState(false);
+  const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(false);
 
   const filteredTrades = useMemo(
     () => trades.filter((trade) => trade.portfolio_id === selectedPortfolioId),
@@ -210,8 +233,17 @@ export function ReviewCenter({
       if (!accessToken || !selectedPortfolioId) {
         return;
       }
+      setIsAnalyticsLoading(workspace === "performance");
       try {
-        const [nextOverview, nextReviews, nextPerformance, nextMonthly, nextMistakes] =
+        const [
+          nextOverview,
+          nextReviews,
+          nextPerformance,
+          nextMonthly,
+          nextMistakes,
+          nextAnalytics,
+          nextLedgerSnapshots,
+        ] =
           await Promise.all([
             fetchReviewOverview(accessToken, {
               portfolioId: selectedPortfolioId,
@@ -226,6 +258,19 @@ export function ReviewCenter({
             }),
             fetchMonthlyReviews(accessToken, { portfolioId: selectedPortfolioId, limit: 12 }),
             fetchMistakeReviews(accessToken, { portfolioId: selectedPortfolioId, limit: 20 }),
+            workspace === "performance"
+              ? fetchPerformanceAnalytics(accessToken, {
+                  portfolioId: selectedPortfolioId,
+                  start: analyticsStart,
+                  end: analyticsEnd,
+                })
+              : Promise.resolve(null),
+            workspace === "performance"
+              ? fetchLedgerSnapshots(accessToken, {
+                  portfolioId: selectedPortfolioId,
+                  limit: 100,
+                })
+              : Promise.resolve([]),
           ]);
         if (!mounted) {
           return;
@@ -235,12 +280,18 @@ export function ReviewCenter({
         setPerformanceItems(nextPerformance);
         setMonthlyReviews(nextMonthly);
         setMistakeReviews(nextMistakes);
+        setPerformanceAnalytics(nextAnalytics);
+        setLedgerSnapshots(nextLedgerSnapshots);
       } catch (error: unknown) {
         if (mounted) {
           setState({
             status: "error",
             error: error instanceof Error ? error.message : "复盘数据加载失败。",
           });
+        }
+      } finally {
+        if (mounted) {
+          setIsAnalyticsLoading(false);
         }
       }
     }
@@ -250,7 +301,15 @@ export function ReviewCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken, periodEnd, periodStart, selectedPortfolioId]);
+  }, [
+    accessToken,
+    analyticsEnd,
+    analyticsStart,
+    periodEnd,
+    periodStart,
+    selectedPortfolioId,
+    workspace,
+  ]);
 
   async function handleSaveDailyReview() {
     if (!accessToken || !selectedPortfolioId) {
@@ -346,6 +405,86 @@ export function ReviewCenter({
         message: error instanceof Error ? error.message : "周期总结生成失败。",
         variant: "error",
       });
+    }
+  }
+
+  async function handleRebuildPerformance() {
+    if (!accessToken || !selectedPortfolioId) {
+      return;
+    }
+    setIsRebuildingPerformance(true);
+    try {
+      const performance = await rebuildPerformanceDaily(accessToken, {
+        portfolio_id: selectedPortfolioId,
+        performance_date: performanceRebuildDate,
+      });
+      setPerformanceItems((current) =>
+        [performance, ...current.filter((item) => item.id !== performance.id)].sort(
+          (left, right) =>
+            right.performance_date.localeCompare(left.performance_date),
+        ),
+      );
+      const [nextOverview, nextAnalytics, nextLedgerSnapshots] = await Promise.all([
+        fetchReviewOverview(accessToken, {
+          portfolioId: selectedPortfolioId,
+          start: periodStart,
+          end: periodEnd,
+        }),
+        fetchPerformanceAnalytics(accessToken, {
+          portfolioId: selectedPortfolioId,
+          start: analyticsStart,
+          end: analyticsEnd,
+        }),
+        fetchLedgerSnapshots(accessToken, {
+          portfolioId: selectedPortfolioId,
+          limit: 100,
+        }),
+      ]);
+      setOverview(nextOverview);
+      setPerformanceAnalytics(nextAnalytics);
+      setLedgerSnapshots(nextLedgerSnapshots);
+      notify({
+        message:
+          performanceRebuildDate === reviewDate
+            ? "今日绩效已从收盘行情和账本快照重建。"
+            : `${performanceRebuildDate} 绩效已从历史账本快照重建。`,
+        variant: "success",
+      });
+    } catch (error: unknown) {
+      notify({
+        message: error instanceof Error ? error.message : "所选日期绩效重建失败。",
+        variant: "error",
+      });
+    } finally {
+      setIsRebuildingPerformance(false);
+    }
+  }
+
+  async function handleCaptureLedgerSnapshot() {
+    if (!accessToken || !selectedPortfolioId) {
+      return;
+    }
+    setIsCapturingLedgerSnapshot(true);
+    try {
+      const snapshot = await captureLedgerSnapshot(accessToken, {
+        portfolio_id: selectedPortfolioId,
+        snapshot_date: reviewDate,
+      });
+      setLedgerSnapshots((current) =>
+        [snapshot, ...current.filter((item) => item.id !== snapshot.id)].sort((left, right) =>
+          right.snapshot_date === left.snapshot_date
+            ? right.generation - left.generation
+            : right.snapshot_date.localeCompare(left.snapshot_date),
+        ),
+      );
+      notify({ message: "今日账户、持仓和批次账本已冻结。", variant: "success" });
+    } catch (error: unknown) {
+      notify({
+        message: error instanceof Error ? error.message : "今日账本快照生成失败。",
+        variant: "error",
+      });
+    } finally {
+      setIsCapturingLedgerSnapshot(false);
     }
   }
 
@@ -457,15 +596,42 @@ export function ReviewCenter({
             selectedPortfolioId={selectedPortfolioId}
           />
           <PerformanceAttributionPanel
+            analytics={performanceAnalytics}
+            analyticsRange={analyticsRange}
             canGenerate={Boolean(selectedPortfolioId && performanceItems.length > 0)}
+            isAnalyticsLoading={isAnalyticsLoading}
+            isCapturingLedgerSnapshot={isCapturingLedgerSnapshot}
             isReady={isReady}
+            ledgerSnapshots={ledgerSnapshots}
             mistakeReviews={mistakeReviews}
             monthlyReviews={monthlyReviews}
             performanceItems={performanceItems}
+            performanceRebuildDate={performanceRebuildDate}
+            isRebuilding={isRebuildingPerformance}
+            onCaptureLedgerSnapshot={handleCaptureLedgerSnapshot}
+            onPerformanceRebuildDateChange={setPerformanceRebuildDate}
+            onRebuildDaily={handleRebuildPerformance}
             onGenerateMonthly={handleGenerateMonthly}
+            onAnalyticsRangeChange={setAnalyticsRange}
           />
         </ReviewWorkspaceFrame>
       ) : null}
     </section>
   );
+}
+
+function performanceRangeStart(currentDate: Date, range: PerformanceRange) {
+  if (range === "ALL") {
+    return "1900-01-01";
+  }
+  if (range === "YTD") {
+    return formatLocalDate(startOfYear(currentDate));
+  }
+  if (range === "1M") {
+    return formatLocalDate(subMonths(currentDate, 1));
+  }
+  if (range === "3M") {
+    return formatLocalDate(subMonths(currentDate, 3));
+  }
+  return formatLocalDate(subYears(currentDate, 1));
 }

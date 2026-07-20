@@ -1,0 +1,4 @@
+cashflow_id,clearing_date,settlement_date,currency,cashflow_type,cashflow_direction,cashflow_amount,cashflow_remark
+910001,2026-06-15,2026-06-15,USD,Dividend,IN,100.00,Cash Dividend#AAPL
+910002,2026-06-15,2026-06-15,USD,Withholding Tax,OUT,-20.00,US Withholding Tax#AAPL
+910003,2026-06-15,2026-06-15,USD,Interest,IN,1.25,Margin Interest Adjustment

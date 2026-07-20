@@ -2,7 +2,8 @@ import subprocess
 import sys
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import date, time
+from datetime import UTC, date, datetime, time
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -11,10 +12,26 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.backtesting.python_runner import load_daily_bars
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import Exchange, Instrument, Market, MarketCalendar, MarketRule, MarketSession
+from app.models import (
+    CorporateAction,
+    DailyBarRecord,
+    DataProviderRecord,
+    Exchange,
+    Instrument,
+    InstrumentIdentifier,
+    Market,
+    MarketCalendar,
+    MarketRule,
+    MarketSession,
+)
+from app.services.instrument_identity import (
+    change_instrument_ticker,
+    ensure_ticker_identifier,
+)
 
 
 def write_csv(path: Path, content: str) -> None:
@@ -136,6 +153,289 @@ def seed_market_api_fixture(db: Session) -> None:
         ]
     )
     db.commit()
+
+
+def test_instrument_identity_resolves_historical_ticker_and_action_revision() -> None:
+    with build_api_client() as (client, session_local):
+        with session_local() as db:
+            market = Market(
+                code="CN",
+                name="A Share",
+                currency="CNY",
+                timezone="Asia/Shanghai",
+            )
+            exchange = Exchange(
+                code="SSE",
+                market=market,
+                name="Shanghai Stock Exchange",
+            )
+            instrument = Instrument(
+                market=market,
+                exchange=exchange,
+                symbol="600001.SS",
+                name="历史代码测试证券",
+                instrument_type="stock",
+                lot_size=100,
+                tick_size="0.01",
+                listing_status="listed",
+                listed_on=date(2020, 1, 1),
+            )
+            db.add(instrument)
+            db.flush()
+            ensure_ticker_identifier(
+                db,
+                instrument=instrument,
+                provider_code="canonical",
+                known_at=datetime(2020, 1, 1, tzinfo=UTC),
+            )
+            change_instrument_ticker(
+                db,
+                instrument=instrument,
+                new_symbol="600099.SS",
+                effective_from=date(2025, 1, 1),
+                provider_code="canonical",
+                known_at=datetime(2024, 12, 1, tzinfo=UTC),
+            )
+            db.add_all(
+                [
+                    CorporateAction(
+                        instrument=instrument,
+                        action_type="cash_dividend",
+                        provider_code="tushare",
+                        source_event_id="dividend-2024",
+                        source_hash="a" * 64,
+                        ex_date=date(2024, 6, 20),
+                        record_date=date(2024, 6, 21),
+                        payable_date=date(2024, 6, 28),
+                        effective_at=datetime(2024, 6, 20, tzinfo=UTC),
+                        known_at=datetime(2024, 3, 1, tzinfo=UTC),
+                        ingested_at=datetime(2024, 3, 1, tzinfo=UTC),
+                        status="announced",
+                        terms={"cash_per_share": "0.10"},
+                    ),
+                    CorporateAction(
+                        instrument=instrument,
+                        action_type="cash_dividend",
+                        provider_code="tushare",
+                        source_event_id="dividend-2024",
+                        source_hash="b" * 64,
+                        ex_date=date(2024, 6, 20),
+                        record_date=date(2024, 6, 21),
+                        payable_date=date(2024, 6, 28),
+                        effective_at=datetime(2024, 6, 20, tzinfo=UTC),
+                        known_at=datetime(2024, 4, 1, tzinfo=UTC),
+                        ingested_at=datetime(2024, 4, 1, tzinfo=UTC),
+                        status="confirmed",
+                        terms={"cash_per_share": "0.12"},
+                    ),
+                ]
+            )
+            db.commit()
+            instrument_id = instrument.id
+
+        historical = client.get(
+            "/api/v1/instruments/CN/600001.SS",
+            params={"as_of": "2024-06-01"},
+        )
+        expired_without_as_of = client.get(
+            "/api/v1/instruments/CN/600001.SS",
+        )
+        search = client.get("/api/v1/instruments", params={"q": "600001.SS"})
+        identifiers = client.get(
+            "/api/v1/instruments/CN/600001.SS/identifiers",
+            params={"as_of": "2024-06-01"},
+        )
+        first_revision = client.get(
+            "/api/v1/instruments/CN/600001.SS/corporate-actions",
+            params={
+                "as_of": "2024-06-01",
+                "known_at_lte": "2024-03-15T00:00:00Z",
+            },
+        )
+        latest_revision = client.get(
+            "/api/v1/instruments/CN/600001.SS/corporate-actions",
+            params={
+                "as_of": "2024-06-01",
+                "known_at_lte": "2024-05-01T00:00:00Z",
+            },
+        )
+
+    assert historical.status_code == 200
+    assert historical.json()["id"] == instrument_id
+    assert historical.json()["symbol"] == "600099.SS"
+    assert expired_without_as_of.status_code == 404
+    assert search.status_code == 200
+    assert search.json()["items"][0]["id"] == instrument_id
+    assert identifiers.status_code == 200
+    assert [row["value"] for row in identifiers.json()] == [
+        "600001.SS",
+        "600099.SS",
+    ]
+    assert first_revision.status_code == 200
+    assert first_revision.json()[0]["status"] == "announced"
+    assert first_revision.json()[0]["terms"]["cash_per_share"] == "0.10"
+    assert latest_revision.status_code == 200
+    assert latest_revision.json()[0]["status"] == "confirmed"
+    assert latest_revision.json()[0]["terms"]["cash_per_share"] == "0.12"
+
+
+def test_delisting_closes_changed_ticker_without_creating_overlapping_identifier() -> None:
+    with build_session() as db:
+        market = Market(
+            code="CN",
+            name="A Share",
+            currency="CNY",
+            timezone="Asia/Shanghai",
+        )
+        exchange = Exchange(
+            code="SSE",
+            market=market,
+            name="Shanghai Stock Exchange",
+        )
+        instrument = Instrument(
+            market=market,
+            exchange=exchange,
+            symbol="600001.SH",
+            name="代码变更后退市样本",
+            instrument_type="stock",
+            lot_size=100,
+            tick_size="0.01",
+            listing_status="listed",
+            listed_on=date(2020, 1, 1),
+        )
+        db.add(instrument)
+        db.flush()
+        ensure_ticker_identifier(
+            db,
+            instrument=instrument,
+            provider_code="tushare",
+            known_at=datetime(2020, 1, 1, tzinfo=UTC),
+        )
+        change_instrument_ticker(
+            db,
+            instrument=instrument,
+            new_symbol="600099.SH",
+            effective_from=date(2025, 1, 1),
+            provider_code="tushare",
+            known_at=datetime(2024, 12, 1, tzinfo=UTC),
+        )
+        instrument.listing_status = "delisted"
+        instrument.delisted_on = date(2026, 7, 18)
+        ensure_ticker_identifier(
+            db,
+            instrument=instrument,
+            provider_code="tushare",
+            known_at=datetime(2026, 7, 19, tzinfo=UTC),
+        )
+        db.flush()
+
+        identifiers = list(
+            db.scalars(
+                select(InstrumentIdentifier)
+                .where(InstrumentIdentifier.instrument_id == instrument.id)
+                .order_by(InstrumentIdentifier.valid_from)
+            )
+        )
+
+        assert [(item.value, item.valid_from, item.valid_to) for item in identifiers] == [
+            ("600001.SH", date(2020, 1, 1), date(2024, 12, 31)),
+            ("600099.SH", date(2025, 1, 1), date(2026, 7, 18)),
+        ]
+        assert all(item.is_primary is False for item in identifiers)
+
+
+def test_research_daily_bars_follow_permanent_identity_across_ticker_change() -> None:
+    with build_session() as db:
+        market = Market(
+            code="CN",
+            name="A Share",
+            currency="CNY",
+            timezone="Asia/Shanghai",
+        )
+        exchange = Exchange(
+            code="SSE",
+            market=market,
+            name="Shanghai Stock Exchange",
+        )
+        provider = DataProviderRecord(
+            code="identity-fixture",
+            name="证券身份测试数据",
+            provider_type="fixture",
+            config={},
+            is_active=True,
+        )
+        instrument = Instrument(
+            market=market,
+            exchange=exchange,
+            symbol="600001.SS",
+            name="代码变更测试证券",
+            instrument_type="stock",
+            lot_size=100,
+            tick_size="0.01",
+            listing_status="listed",
+            listed_on=date(2020, 1, 1),
+        )
+        db.add_all([instrument, provider])
+        db.flush()
+        ensure_ticker_identifier(
+            db,
+            instrument=instrument,
+            provider_code=provider.code,
+            known_at=datetime(2020, 1, 1, tzinfo=UTC),
+        )
+        change_instrument_ticker(
+            db,
+            instrument=instrument,
+            new_symbol="600099.SS",
+            effective_from=date(2025, 1, 1),
+            provider_code=provider.code,
+            known_at=datetime(2024, 12, 1, tzinfo=UTC),
+        )
+        db.add_all(
+            [
+                DailyBarRecord(
+                    provider=provider,
+                    instrument=instrument,
+                    market="CN",
+                    symbol="600001.SS",
+                    trade_date=date(2024, 12, 31),
+                    open=Decimal("10"),
+                    high=Decimal("10"),
+                    low=Decimal("10"),
+                    close=Decimal("10"),
+                    volume=1000,
+                    amount=Decimal("10000"),
+                ),
+                DailyBarRecord(
+                    provider=provider,
+                    instrument=instrument,
+                    market="CN",
+                    symbol="600099.SS",
+                    trade_date=date(2025, 1, 2),
+                    open=Decimal("11"),
+                    high=Decimal("11"),
+                    low=Decimal("11"),
+                    close=Decimal("11"),
+                    volume=1000,
+                    amount=Decimal("11000"),
+                ),
+            ]
+        )
+        db.commit()
+
+        bars = load_daily_bars(
+            db,
+            market="CN",
+            symbols=["600099.SS"],
+            start_date=date(2024, 12, 31),
+            end_date=date(2025, 1, 2),
+        )
+
+    assert [row.trade_date for row in bars["600099.SS"]] == [
+        date(2024, 12, 31),
+        date(2025, 1, 2),
+    ]
+    assert {row.instrument_id for row in bars["600099.SS"]} == {instrument.id}
 
 
 def test_market_master_data_models_persist() -> None:
@@ -516,9 +816,9 @@ def test_import_market_master_data_from_csv_is_idempotent(tmp_path: Path) -> Non
     write_csv(
         tmp_path / "markets.csv",
         """
-code,name,currency,timezone
-CN,A Share,CNY,Asia/Shanghai
-HK,Hong Kong,HKD,Asia/Hong_Kong
+code,name,country_code,currency,timezone
+CN,A Share,CN,CNY,Asia/Shanghai
+HK,Hong Kong,HK,HKD,Asia/Hong_Kong
 """,
     )
     write_csv(
@@ -574,6 +874,7 @@ CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-01-01,,"{""price_limit_pct"":0.1,""lot_size"":
         tencent = db.scalar(select(Instrument).where(Instrument.symbol == "00700.HK"))
         rule = db.scalar(select(MarketRule).where(MarketRule.rule_code == "CN_A_MAIN_PRICE_LIMIT"))
         tencent_market_code = tencent.market.code if tencent else None
+        tencent_country_code = tencent.market.country_code if tencent else None
 
     assert first_summary.total_rows == 11
     assert second_summary.total_rows == 11
@@ -585,6 +886,7 @@ CN,SSE,CN_A_MAIN_PRICE_LIMIT,2026-01-01,,"{""price_limit_pct"":0.1,""lot_size"":
     assert rule_count == 1
     assert tencent is not None
     assert tencent_market_code == "HK"
+    assert tencent_country_code == "HK"
     assert rule is not None
     assert rule.rules == {"price_limit_pct": 0.1, "lot_size": 100}
 

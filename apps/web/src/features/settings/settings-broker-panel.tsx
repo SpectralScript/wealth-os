@@ -16,6 +16,9 @@ import {
   scopeText,
   switchText,
 } from "./settings-format";
+import { SettingsBrokerAdmissionDialog } from "./settings-broker-admission-dialog";
+import { SettingsBrokerCredentialDialog } from "./settings-broker-credential-dialog";
+import { SettingsBrokerStatementPanel } from "./settings-broker-statement-panel";
 import {
   SettingsEmptyState,
   SettingsList,
@@ -24,10 +27,14 @@ import {
 } from "./settings-workspace-frame";
 
 type SettingsBrokerPanelProps = {
+  accessToken: string;
   overview: SettingsOverviewRead | null;
 };
 
-export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
+export function SettingsBrokerPanel({
+  accessToken,
+  overview,
+}: SettingsBrokerPanelProps) {
   if (!overview) {
     return null;
   }
@@ -41,7 +48,10 @@ export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
         {overview.broker_status.connections.length > 0 ? (
           <SettingsList>
             {overview.broker_status.connections.map((connection) => (
-              <article className="grid gap-4 p-4 lg:grid-cols-[1fr_0.9fr_1fr]" key={connection.id}>
+              <article
+                className="grid gap-4 p-4 lg:grid-cols-[1fr_0.9fr_1fr_auto] lg:items-center"
+                key={connection.id}
+              >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusPill tone={connectionTone(connection.status)}>
@@ -65,6 +75,24 @@ export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
                   <p className="mt-2">
                     {formatDateTime(connection.last_synced_at ?? connection.updated_at)}
                   </p>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {connection.environment === "production" &&
+                  connection.capabilities.shadow_mode === true ? (
+                    <SettingsBrokerAdmissionDialog
+                      accessToken={accessToken}
+                      bindings={overview.broker_status.account_bindings ?? []}
+                      canApprove={overview.user.roles.includes("admin")}
+                      connection={connection}
+                    />
+                  ) : null}
+                  <SettingsBrokerCredentialDialog
+                    accessToken={accessToken}
+                    canManage={overview.user.roles.some((role) =>
+                      ["admin", "trader"].includes(role)
+                    )}
+                    connection={connection}
+                  />
                 </div>
               </article>
             ))}
@@ -147,6 +175,19 @@ export function SettingsBrokerPanel({ overview }: SettingsBrokerPanelProps) {
             暂无交易保护记录。实盘前应确认安全开关和订单执行路径，避免缺少阻断证据。
           </SettingsEmptyState>
         )}
+      </SettingsSection>
+
+      <SettingsSection
+        description="导入经审查的历史日终事实；IBKR Flex 可核销现金/股份公司行动，富途 OpenD 可核销有独立税前与预扣税流水的纯现金股息。"
+        title="券商账单与公司行动"
+      >
+        <SettingsBrokerStatementPanel
+          accessToken={accessToken}
+          accounts={overview.accounts}
+          canManage={overview.user.roles.some((role) =>
+            ["admin", "trader"].includes(role)
+          )}
+        />
       </SettingsSection>
     </>
   );

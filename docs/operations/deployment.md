@@ -2,7 +2,7 @@
 
 类型：运行手册
 状态：维护中
-最后核验：2026-07-14
+最后核验：2026-07-19
 权威范围：部署拓扑、镜像交付、staging/production 发布与故障处理
 
 本手册只描述部署环境。development/test 的启动和验证见[本地开发](../development/local-development.md)与[测试指南](../development/testing.md)。
@@ -31,12 +31,57 @@ Makefile 的 `staging-deploy` 和 `production-deploy` 只是快捷转发；高�
 
 | 文件 | 职责 |
 | --- | --- |
-| `compose.yml` | PostgreSQL、Redis、API、Web 公共核心服务 |
+| `compose.yml` | PostgreSQL、Redis、API、Data Worker/Scheduler、Research Worker/Scheduler、Broker Worker/Scheduler、Web 公共核心服务 |
 | `compose.deploy.yml` | Caddy 和可选 ClickHouse、MinIO、监控拓扑 |
 | `compose.staging.yml` | staging 环境覆盖 |
 | `compose.production.yml` | production 环境覆盖 |
 
-staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `80/443` 入口。数据库、Redis、ClickHouse、MinIO、Prometheus 和 Grafana 默认只在 Compose 网络中可见。
+staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `80/443` 入口。数据库、Redis、Data Worker/Scheduler、Broker Worker/Scheduler、ClickHouse、MinIO、Prometheus 和 Grafana 默认只在 Compose 网络中可见；Research Worker/Scheduler 仅在启用研究执行 profile 时运行。
+
+`research-worker` 使用与 API 相同的不可变镜像，但以固定非 root 用户运行独立 Celery 进程，默认只消费 `research` 队列、并发数为 1。Worker 先从数据库准备经筛选的行情和 Data Hub JSON 快照，再启动一次性子进程；子进程不继承数据库、Redis、JWT、数据源或券商凭证，并限制墙钟时间、CPU、进程数、文件描述符、输入/输出体积以及 Linux 下的地址空间。策略运行期不能回查数据库，字面量 `set_benchmark(...)` 会在执行前通过 AST 提取并预加载。
+
+production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系统只读，只通过受控 tmpfs 写运行缓存。Sandbox Gateway 单独安装 `docker-cli` 并因访问 Docker socket 显式以 root 运行，但保持只读根、内部网络、固定协议和独立 profile。任何把 Docker socket 挂入 API、Worker 或 Web 的改动都应阻断发布。
+
+`research-scheduler` 负责每日绩效重建和每分钟检查陈旧研究 heartbeat：未达到最大尝试次数的任务回到 `queued` 并重新投递，耗尽尝试次数的任务进入 `timed_out`。它不负责正式数据维护，因此停用 `research-execution` profile 不会中断官方汇率更新。
+
+`data-worker` 只消费 `data` 核心队列；`data-scheduler` 默认每周二 08:30（Asia/Shanghai）投递 Federal Reserve H.10 FX 增量同步，在工作日 08:45、09:20、12:50 投递 A 股停复牌同步，在每日 07:30 投递策略健康扫描，并每 5 分钟唤醒一次到期告警重试。FX 回看 45 天，停复牌回看 7 天；对应开关和窗口为 `FX_AUTO_SYNC_*`、`TRADING_STATUS_AUTO_SYNC_*` 与 `STRATEGY_HEALTH_SCAN_*`。两者是始终运行的核心服务，不依赖 `research-execution` profile。Data Worker 仅接收数据库、Redis、数据源凭证、策略健康 webhook secret 和核心任务配置，不接收 JWT、券商密钥或研究沙箱凭证；Data Scheduler 不接收 TuShare token 或 webhook secret。任务、不可变数据、质量问题、血缘、策略健康批次和告警投递以 PostgreSQL 为事实来源，发布健康检查会定向 ping `data-worker`。
+
+策略健康任务按 `policy_version + scheduled_for` 日级幂等。每个活动用户 Python 版本只保存一条批次检查：`attention` 仅要求人工复核，`blocked` 会保留原始 findings、写入系统审计并自动暂停新的研究/交易准入，但不会自动恢复。异常批次保存为 `failed` 并让 Celery 任务失败；同日人工重试会复用该批次并继续未完成版本。排障时检查 `data-scheduler` 是否投递 `wealth_quant.strategy_health.scan`、`data-worker` 是否注册并执行任务，以及 `strategy_health_scan_runs.error_message`；修复原因后重试任务，不能直接改数据库状态或跳过人工恢复。
+
+连续失败告警默认关闭。目标环境启用前必须从 secret manager 注入 `STRATEGY_HEALTH_ALERT_WEBHOOK_URL` 和至少 32 位的 `STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET`，将阈值保持为 2 或按运维窗口显式调整。达到阈值时只为该失败周期创建一次 `failure_threshold_reached`，扫描恢复后创建一次 `recovered`；原始异常、用户邮箱、策略源码和 findings 不会发送到外部。接收端使用 `X-WealthQuant-Timestamp + "." + 原始 JSON body` 和 `X-WealthQuant-Signature: sha256=<hex>` 验签，并以 `X-WealthQuant-Event-Id` 去重。非 2xx 或网络失败按 5 分钟起始的指数退避重试，耗尽次数后系统状态显示“投递失败”，不得通过修改数据库伪造成功。
+
+上线演练应依次验证：第一次失败不告警；第二个不同计划日失败只生成一个 incident；接收端重复 event ID 不重复通知；503 后投递记录进入等待重试；恢复扫描产生 recovery；关闭接收端直到耗尽重试后，设置中心显示失败且数据库保留响应状态、尝试次数、端点指纹和载荷哈希。演练期间只使用专用测试路由，完成后轮换 webhook secret。
+
+`broker-worker` 只消费 `broker` 队列，负责检查到期 `BrokerAccountBinding` 并创建正式对账运行；`broker-scheduler` 默认每 900 秒投递一次扫描。两者不持有 Celery result backend，快照、调度时间、运行、差异和 `reconciliation_block` 均以 PostgreSQL 为事实来源。生产环境必须同时运行这两个服务，发布健康检查会定向 ping `broker-worker`。
+
+券商 adapter 只向 API 的 connection-scoped Webhook 推送订单事件和账户快照。API 容器必须从 secret manager 接收 `BROKER_CONNECTION_WEBHOOK_SECRETS` 与 `BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS`；Compose 已显式透传这两个变量。轮换流程为“新增 current、旧值降为 previous → 切换 adapter → 确认旧签名流量归零 → 删除 previous”，任何阶段都不把密钥写入数据库、镜像、日志或前端。
+
+需要主动补拉的连接在 capabilities 中声明 `account_snapshot_pull=true`，Broker Worker 通过 `BROKER_CONNECTOR_ENDPOINTS` 和 `BROKER_CONNECTOR_TOKENS` 调用独立 connector；这组配置只注入 Broker Worker，不注入 API、Web、Research Worker 或 Scheduler。production endpoint 必须是 HTTPS 根地址，token 至少 32 位且只具备只读快照权限；Broker Worker 不持有供应商 SDK 或下单凭证。发布前必须演练正常快照、超时、非 JSON、超限和 schema 错误均产生 `broker_snapshot_pull_failed` 并阻断提交。
+
+development 可用 `./scripts/wealth-quant development up --profile ibkr ibkr-connector` 启动只读 IBKR agent；该 profile 将端口只绑定到 `127.0.0.1`，使用只读根、非 root、受限 tmpfs/pids，且不注入数据库、JWT 或券商主密钥。Gateway 登录、2FA、paper/production 切换、完整覆盖和 20 日准入按[IBKR Connector 与有限实盘准入手册](ibkr-connector.md)执行。目标生产部署应通过受控 HTTPS 反向代理访问 connector，不能把 8091 直接暴露到公网。
+
+券商登录/交易凭证由 API 写入 AES-256-GCM 信封加密 envelope，Broker Worker 仅在未来具体 connector 调用边界按需解密；`BROKER_CREDENTIAL_MASTER_KEYS` 和 `BROKER_CREDENTIAL_CURRENT_KEY_ID` 只注入这两个服务，不进入 Research Worker、Scheduler 或 Web。production 实盘缺少主密钥环时应用配置直接拒绝启动。密钥生成、双版本重包裹、旧 key 移除、吊销和泄露处置必须按[券商凭证运行手册](broker-credentials.md)执行。
+
+development/test 默认使用无凭证子进程沙箱。staging/production 的 `research-execution` profile 会同时启动 Research Worker、Scheduler 和独立 Sandbox Gateway：Worker 不持有 Docker socket，Gateway 是唯一容器控制面；每次研究运行使用无网络、只读、非 root、无挂载且限资源的独立容器。
+
+部署环境默认 `RESEARCH_EXECUTION_ENABLED=false`。只有在独立 Gateway 镜像已推送、`/ready` 通过，并完成断网、超时、取消和残留容器清理演练后，才可将其改为 `true` 并启用 profile：
+
+```bash
+./scripts/wealth-quant staging up --profile research-execution
+```
+
+Gateway 挂载 Docker socket，因此只能运行固定命令和固定研究镜像，不接收镜像名、命令、挂载或网络参数。不得把 Gateway 端口发布到宿主机或公网。
+
+Qlib 原生研究使用与普通研究镜像分离的 `QLIB_SANDBOX_IMAGE`。该镜像必须由 `infra/docker/api.Dockerfile` 的 `qlib-sandbox` target 构建，固定 `pyqlib==0.9.7`，并与 API、Gateway 一起推送为同一发布版本：
+
+```bash
+docker build --target qlib-sandbox \
+  -t "${QLIB_SANDBOX_IMAGE}" \
+  -f infra/docker/api.Dockerfile .
+docker push "${QLIB_SANDBOX_IMAGE}"
+```
+
+启用 `research-execution` profile 前必须确认最终 Compose 中 `SANDBOX_QLIB_CONTAINER_IMAGE` 等于审核过的镜像 tag/digest，并单独演练 Qlib 成功、版本不匹配、超时、内存超限和取消。Gateway 只在任务类型为 `qlib_workflow` 时选择该镜像；普通 Python 研究继续使用 `API_IMAGE`。Qlib 容器同样无网络、只读、非 root、无挂载且不接触应用 secret，临时 Recorder 不挂载到宿主机。
 
 固定 project name：
 
@@ -102,9 +147,12 @@ API 镜像可跨环境复用。`NEXT_PUBLIC_API_BASE_URL` 在 Next.js build 时�
 
 ```bash
 ./scripts/wealth-quant staging deploy \
+  --profile object-storage \
   --profile monitoring \
   --profile analytics
 ```
+
+使用内置 MinIO 时，先创建环境文件中 `ARTIFACT_S3_BUCKET` 指定的 bucket，再开启研究执行。外部 S3 则将 `ARTIFACT_S3_ENDPOINT_URL` 指向已完成 bucket、生命周期、备份和最小权限策略配置的端点。部署 CLI 会拒绝 staging/production 使用本地制品目录。
 
 ## 发布流程
 
@@ -116,7 +164,7 @@ API 镜像可跨环境复用。`NEXT_PUBLIC_API_BASE_URL` 在 Next.js build 时�
 4. 已存在 PostgreSQL 时执行备份；首次部署明确记录跳过。
 5. 启动 PostgreSQL、Redis 并等待健康。
 6. 使用新 API 镜像执行 `alembic upgrade head`。
-7. 启动 API、Web、Caddy 和选定 profiles。
+7. 启动 API、Web、Caddy 和已批准 profiles；当前部署环境不启用 `research-execution`。
 8. 从容器网络检查 API、Web、Caddy 与服务健康。
 9. 输出环境、版本、镜像和容器摘要。
 
@@ -143,7 +191,25 @@ production 的 `down` 和 `restart` 要求显式确认：
 ./scripts/wealth-quant <environment> health
 ```
 
+API 健康检查会实时验证 PostgreSQL、Redis 和制品存储。数据库失败时 `/health` 返回 HTTP 503，Compose 和部署命令应视为发布阻断；Redis 或制品存储异常时返回 HTTP 200、整体状态 `DEGRADED`，应先暂停新的研究任务或制品操作并排查对应组件，不要通过反复重启 API 掩盖依赖故障。
+
 处置顺序：确认失败阶段，保存日志和版本信息，判断数据迁移是否发生，再决定重试、修复前进或按演练方案恢复。不得在未知数据库状态下直接切换旧镜像。
+
+异步任务故障时分别检查：
+
+```bash
+./scripts/wealth-quant <environment> logs data-worker
+./scripts/wealth-quant <environment> logs data-scheduler
+./scripts/wealth-quant <environment> logs research-worker
+./scripts/wealth-quant <environment> logs research-scheduler
+./scripts/wealth-quant <environment> logs broker-worker
+./scripts/wealth-quant <environment> logs broker-scheduler
+./scripts/wealth-quant <environment> logs sandbox-gateway
+./scripts/wealth-quant <environment> logs api
+./scripts/wealth-quant <environment> ps
+```
+
+development 中 Redis 或 Worker 暂时不可用时，新异步请求返回 `503` 并保留失败 `JobRun`；Worker 异常退出后，Scheduler 默认在 heartbeat 超过 300 秒时回收，最多执行 2 次。部署环境若未显式开启强隔离执行开关则返回 `403`。同步 Python 研究端点已经移除，不能绕过队列降级为 API 进程内执行。
 
 ## GitHub Actions 与兼容入口
 

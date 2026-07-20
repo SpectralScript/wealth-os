@@ -6,8 +6,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.models import BrokerSafetySwitch
+from app.models import BrokerSafetySwitch, OrderPlan
 from app.services.auth import write_audit
+from app.services.broker_admissions import check_live_admission
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,10 @@ def check_broker_submit_safety(
     settings: Settings | None = None,
     max_order_amount: Decimal | None = None,
     allowed_symbols: Iterable[str] | None = None,
+    account_id: str | None = None,
+    order_plan: OrderPlan | None = None,
+    manual_confirmation: bool = False,
+    enforce_live_admission: bool = False,
 ) -> BrokerSafetyDecision:
     active_settings = settings or get_settings()
     order_amount = (price or Decimal("0")) * quantity
@@ -51,19 +56,36 @@ def check_broker_submit_safety(
 
     if broker_type != "simulated" and not active_settings.broker_live_trading_enabled:
         blockers.append("live_trading_disabled")
+    elif broker_type != "simulated" and environment == "production" and enforce_live_admission:
+        if account_id is None or order_plan is None:
+            blockers.append("live_admission_context_missing")
+        else:
+            admission_decision = check_live_admission(
+                db,
+                user_id=user_id,
+                portfolio_id=portfolio_id,
+                account_id=account_id,
+                broker_type=broker_type,
+                environment=environment,
+                order_plan=order_plan,
+                manual_confirmation=manual_confirmation,
+            )
+            blockers.extend(admission_decision.rule_codes)
+            evidence["live_admission"] = admission_decision.evidence
 
-    emergency_stop = _find_emergency_stop(
+    blocking_switch = _find_blocking_switch(
         db,
         portfolio_id=portfolio_id,
         broker_type=broker_type,
         environment=environment,
     )
-    if emergency_stop is not None:
-        blockers.append(_emergency_stop_rule_code(emergency_stop.scope_type))
-        evidence["scope_type"] = emergency_stop.scope_type
-        evidence["scope_id"] = emergency_stop.scope_id
-        evidence["switch_id"] = emergency_stop.id
-        evidence["switch_reason"] = emergency_stop.reason
+    if blocking_switch is not None:
+        blockers.append(_blocking_switch_rule_code(blocking_switch))
+        evidence["scope_type"] = blocking_switch.scope_type
+        evidence["scope_id"] = blocking_switch.scope_id
+        evidence["switch_id"] = blocking_switch.id
+        evidence["switch_code"] = blocking_switch.switch_code
+        evidence["switch_reason"] = blocking_switch.reason
 
     if max_order_amount is not None and order_amount > max_order_amount:
         blockers.append("max_order_amount")
@@ -96,7 +118,7 @@ def check_broker_submit_safety(
     return decision
 
 
-def _find_emergency_stop(
+def _find_blocking_switch(
     db: Session,
     *,
     portfolio_id: str,
@@ -107,7 +129,13 @@ def _find_emergency_stop(
         db.scalars(
             select(BrokerSafetySwitch)
             .where(
-                BrokerSafetySwitch.switch_code == "emergency_stop",
+                BrokerSafetySwitch.switch_code.in_(
+                    [
+                        "emergency_stop",
+                        "reconciliation_block",
+                        "broker_event_block",
+                    ]
+                ),
                 BrokerSafetySwitch.is_active.is_(True),
             )
             .order_by(BrokerSafetySwitch.created_at.asc())
@@ -119,7 +147,12 @@ def _find_emergency_stop(
                 continue
             if scope_type == "global":
                 return safety_switch
-            if scope_type == "portfolio" and safety_switch.scope_id == portfolio_id:
+            if (
+                scope_type == "portfolio"
+                and safety_switch.scope_id == portfolio_id
+                and safety_switch.broker_type in {"*", broker_type}
+                and safety_switch.environment in {"*", environment}
+            ):
                 return safety_switch
             if (
                 scope_type == "adapter"
@@ -130,5 +163,5 @@ def _find_emergency_stop(
     return None
 
 
-def _emergency_stop_rule_code(scope_type: str) -> str:
-    return f"{scope_type}_emergency_stop"
+def _blocking_switch_rule_code(safety_switch: BrokerSafetySwitch) -> str:
+    return f"{safety_switch.scope_type}_{safety_switch.switch_code}"

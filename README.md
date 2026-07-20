@@ -8,8 +8,10 @@ WealthQuant 面向个人长期、中低频证券投资，当前聚焦 A 股与 H
 
 | 目标 | 入口 |
 | --- | --- |
-| 了解系统定位、边界和成熟度 | [产品边界](docs/overview/product-boundaries.md) |
-| 理解整体运行方式 | [系统架构](docs/overview/system-architecture.md) |
+| 了解长期产品定位和安全边界 | [产品边界](docs/overview/product-boundaries.md) |
+| 理解每日、每周和周期投资闭环 | [投资决策工作流](docs/overview/investment-workflow.md) |
+| 理解目标运行时与技术架构 | [系统架构](docs/overview/system-architecture.md) |
+| 查看目标架构的渐进实施顺序 | [路线图](docs/project/roadmap.md) |
 | 首次启动开发环境 | [本地开发](docs/development/local-development.md) |
 | 查看当前完成情况和工作重点 | [当前状态](docs/project/status.md) |
 | 运行测试或准备发布 | [测试指南](docs/development/testing.md) |
@@ -19,17 +21,16 @@ WealthQuant 面向个人长期、中低频证券投资，当前聚焦 A 股与 H
 
 ```text
 DataHub 数据接入与治理
-  -> 研究与证券画像
-  -> 策略与信号
-  -> 回测与参数评估
-  -> 组合与风控
-  -> 订单草稿
-  -> 人工确认
+  -> 可复现研究与策略验收
+  -> 信号与目标组合
+  -> 再平衡建议
+  -> 组合与订单风控
+  -> 人工审批
   -> simulated / paper 执行
-  -> 绩效归因与复盘
+  -> 对账、绩效归因与复盘
 ```
 
-已落地的主要能力包括认证与审计、市场主数据、行情、DataHub、自选股、新闻、策略、回测、组合风控、模拟订单、复盘，以及 development/test/staging/production 四环境运行基线。准确范围与未完成能力见[当前状态](docs/project/status.md)。
+以上闭环已经具备可日常演练的 simulated/paper 主链，包括目标组合、正式再平衡、隔离研究 Worker、订单预占、部分成交、两阶段撤单和自动账户对账。真实券商 SDK、凭证治理、生产演练和有限自动化仍按[路线图](docs/project/roadmap.md)渐进建设；准确边界见[当前状态](docs/project/status.md)。
 
 ## 仓库结构
 
@@ -76,7 +77,7 @@ cp .env.development.example .env.development
 - `BLOCK` 风控结果不可批准；`WARN` 必须填写原因。
 - 非模拟提交必须经过券商适配器、安全门和紧急停止检查。
 - 真实密钥、数据库密码、数据源 token 与券商凭证不得进入 Git、前端变量或日志。
-- 当前未完成真实券商 SDK、凭证加密、账户同步、订单状态同步和生产实盘运营流程。
+- 当前已完成 paper 订单事件、连接级回调验签、账户同步对账和安全阻断；尚未完成真实券商 SDK、交易凭证加密、adapter 主动补拉、券商账单核销和生产实盘运营流程。
 
 ## 文档与语言
 

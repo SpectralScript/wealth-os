@@ -1,0 +1,6 @@
+Corporate Actions,Header,Account ID,Currency,Asset Class,Symbol,Conid,Report Date,Date/Time,Action ID,Type,Transaction ID,Amount,Proceeds,Quantity,Description
+Corporate Actions,Data,U1234567,USD,STK,AAPL,265598,20260720,20260720;120000,AAPL-20260720-01,CD,9000001,100,100,0,AAPL CASH DIVIDEND
+Corporate Actions,Data,U1234567,USD,STK,AAPL,265598,20260720,20260720;120000,AAPL-20260720-01,SD,9000002,0,0,20,AAPL STOCK DIVIDEND
+Cash Transactions,Header,Account ID,Currency,Asset Class,Symbol,Conid,Date/Time,Action ID,Type,Amount,Trade ID,Description
+Cash Transactions,Data,U1234567,USD,STK,AAPL,265598,20260720;120000,AAPL-20260720-01,Dividends,100,9000001,AAPL CASH DIVIDEND
+Cash Transactions,Data,U1234567,USD,STK,AAPL,265598,20260720;120000,AAPL-20260720-01,Withholding Tax,-20,9000001-TAX,AAPL DIVIDEND WITHHOLDING TAX

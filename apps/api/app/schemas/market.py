@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date, datetime, time
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,6 +17,7 @@ class MarketReferenceRead(BaseModel):
     id: str
     code: str
     name: str
+    country_code: str | None
     currency: str
     timezone: str
 
@@ -35,6 +36,8 @@ class InstrumentRead(BaseModel):
     lot_size: int
     tick_size: str
     listing_status: str
+    listed_on: date | None
+    delisted_on: date | None
     market: MarketReferenceRead
     exchange: ExchangeRead
 
@@ -61,10 +64,47 @@ class InstrumentDataFreshnessRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class InstrumentIdentifierRead(BaseModel):
+    id: str
+    instrument_id: str
+    identifier_type: str
+    value: str
+    provider_code: str
+    valid_from: date
+    valid_to: date | None
+    known_at: datetime
+    ingested_at: datetime
+    is_primary: bool
+    metadata: dict[str, object] = Field(validation_alias="identifier_metadata")
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CorporateActionRead(BaseModel):
+    id: str
+    instrument_id: str
+    action_type: str
+    provider_code: str
+    source_event_id: str
+    source_hash: str
+    ex_date: date
+    record_date: date | None
+    payable_date: date | None
+    effective_at: datetime
+    known_at: datetime
+    ingested_at: datetime
+    status: str
+    terms: dict[str, object]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class InstrumentProfileRead(BaseModel):
     instrument: InstrumentRead
     daily_bars: list[DailyBarRead]
     data_freshness: InstrumentDataFreshnessRead
+    identifiers: list[InstrumentIdentifierRead] = Field(default_factory=list)
+    corporate_actions: list[CorporateActionRead] = Field(default_factory=list)
 
 
 class MarketCalendarRead(BaseModel):

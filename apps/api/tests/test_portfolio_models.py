@@ -81,15 +81,28 @@ def test_portfolio_name_is_unique_per_user() -> None:
             db.commit()
 
 
-def test_position_is_unique_by_account_market_symbol() -> None:
-    from app.models import Position
+def test_position_is_unique_by_account_and_permanent_instrument() -> None:
+    from app.models import Exchange, Instrument, Market, Position
 
     with build_session() as db:
         portfolio, account = create_portfolio_fixture(db)
+        market = Market(code="CN", name="A 股", currency="CNY", timezone="Asia/Shanghai")
+        exchange = Exchange(market=market, code="SSE", name="上海证券交易所")
+        instrument = Instrument(
+            market=market,
+            exchange=exchange,
+            symbol="600000.SS",
+            name="浦发银行",
+            instrument_type="stock",
+            lot_size=100,
+            tick_size="0.01",
+            listing_status="listed",
+        )
         db.add(
             Position(
                 portfolio=portfolio,
                 account=account,
+                instrument=instrument,
                 market="CN",
                 symbol="600000.SS",
                 quantity=Decimal("1000"),
@@ -106,6 +119,7 @@ def test_position_is_unique_by_account_market_symbol() -> None:
             Position(
                 portfolio=portfolio,
                 account=account,
+                instrument=instrument,
                 market="CN",
                 symbol="600000.SS",
                 quantity=Decimal("500"),

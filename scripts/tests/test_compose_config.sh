@@ -22,6 +22,8 @@ write_env_file() {
 APP_ENV=${environment}
 APP_VERSION=1.2.3
 API_IMAGE=registry.internal/wealth-quant-api:1.2.3
+SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-quant-sandbox-gateway:1.2.3
+QLIB_SANDBOX_IMAGE=registry.internal/wealth-quant-qlib-sandbox:1.2.3
 WEB_IMAGE=registry.internal/wealth-quant-web:1.2.3
 JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
 CORS_ORIGINS=https://quant.internal
@@ -32,7 +34,27 @@ POSTGRES_HOST=postgres
 POSTGRES_PORT=5432
 DATABASE_URL=postgresql+psycopg://wealth_quant:strong-postgres-password@postgres:5432/wealth_quant
 REDIS_URL=redis://redis:6379/0
+RESEARCH_SANDBOX_BACKEND=gateway
+RESEARCH_EXECUTION_ENABLED=false
+RESEARCH_ENVIRONMENT_ID=wealthquant-python-research-test-v1
+RESEARCH_SANDBOX_GATEWAY_URL=http://sandbox-gateway:8090
+RESEARCH_SANDBOX_GATEWAY_TOKEN=0123456789abcdef0123456789abcdef
+ARTIFACT_STORAGE_BACKEND=s3
+ARTIFACT_LOCAL_ROOT=/var/lib/wealthquant/artifacts
+ARTIFACT_S3_ENDPOINT_URL=http://minio:9000
+ARTIFACT_S3_BUCKET=wealthquant-artifacts
+ARTIFACT_S3_ACCESS_KEY=artifact-access
+ARTIFACT_S3_SECRET_KEY=artifact-secret
 BROKER_LIVE_TRADING_ENABLED=false
+BROKER_EVENT_WEBHOOK_SECRET=
+BROKER_CONNECTION_WEBHOOK_SECRETS={}
+BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS=300
+BROKER_CONNECTOR_ENDPOINTS={}
+BROKER_CONNECTOR_TOKENS={}
+BROKER_CONNECTOR_TIMEOUT_SECONDS=15
+BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES=4194304
+BROKER_CREDENTIAL_MASTER_KEYS={}
+BROKER_CREDENTIAL_CURRENT_KEY_ID=
 TUSHARE_TOKEN=
 TUSHARE_BASE_URL=https://api.tushare.pro
 NEXT_PUBLIC_API_BASE_URL=https://api.quant.internal
@@ -59,6 +81,16 @@ render_config() {
   "${CLI}" "${environment}" config --env-file "${env_file}" >"${output}"
 }
 
+render_profile_config() {
+  local environment="$1"
+  local profile="$2"
+  local output="$3"
+  local env_file="${TMP_DIR}/.${environment}.env"
+  "${CLI}" "${environment}" config \
+    --env-file "${env_file}" \
+    --profile "${profile}" >"${output}"
+}
+
 assert_contains() {
   local file="$1"
   local expected="$2"
@@ -72,6 +104,23 @@ assert_absent() {
   if grep -F -- "${unexpected}" "${file}" >/dev/null; then
     fail "${file} 不应包含“${unexpected}”"
   fi
+}
+
+extract_service_block() {
+  local file="$1"
+  local service="$2"
+  local output="$3"
+  awk -v header="  ${service}:" '
+    $0 == header {
+      capture = 1
+    }
+    capture && $0 ~ /^  [A-Za-z0-9_-]+:$/ && $0 != header {
+      exit
+    }
+    capture {
+      print
+    }
+  ' "${file}" >"${output}"
 }
 
 assert_file_contains() {
@@ -103,17 +152,126 @@ done
 assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS development"
 assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS test"
 assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS production"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS sandbox-gateway"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS qlib-sandbox"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS ibkr-connector"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "--extra qlib-native"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "useradd --uid 10001"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "USER 10001:10001"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "USER 0:0"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "docker-cli"
 assert_contains "${ROOT_DIR}/infra/docker/web.Dockerfile" "AS development"
 assert_contains "${ROOT_DIR}/infra/docker/web.Dockerfile" "AS test"
 assert_contains "${ROOT_DIR}/infra/docker/web.Dockerfile" "AS production"
+assert_contains "${ROOT_DIR}/infra/docker/web.Dockerfile" "USER node"
 
 render_config development "${TMP_DIR}/development.yml"
 render_config test "${TMP_DIR}/test.yml"
 render_config staging "${TMP_DIR}/staging.yml"
 render_config production "${TMP_DIR}/production.yml"
+render_profile_config staging research-execution \
+  "${TMP_DIR}/staging-research.yml"
+render_profile_config production research-execution \
+  "${TMP_DIR}/production-research.yml"
+render_profile_config development ibkr \
+  "${TMP_DIR}/development-ibkr.yml"
+extract_service_block "${TMP_DIR}/development.yml" "api" "${TMP_DIR}/development-api.yml"
+extract_service_block \
+  "${TMP_DIR}/development.yml" \
+  "broker-worker" \
+  "${TMP_DIR}/development-broker-worker.yml"
+extract_service_block \
+  "${TMP_DIR}/development.yml" \
+  "broker-scheduler" \
+  "${TMP_DIR}/development-broker-scheduler.yml"
+extract_service_block \
+  "${TMP_DIR}/development.yml" \
+  "research-worker" \
+  "${TMP_DIR}/development-research-worker.yml"
+extract_service_block \
+  "${TMP_DIR}/development.yml" \
+  "data-worker" \
+  "${TMP_DIR}/development-data-worker.yml"
+extract_service_block \
+  "${TMP_DIR}/development.yml" \
+  "data-scheduler" \
+  "${TMP_DIR}/development-data-scheduler.yml"
+extract_service_block \
+  "${TMP_DIR}/development-ibkr.yml" \
+  "ibkr-connector" \
+  "${TMP_DIR}/development-ibkr-connector.yml"
 
 assert_contains "${TMP_DIR}/development.yml" "target: development"
 assert_contains "${TMP_DIR}/development.yml" "source: ${ROOT_DIR}/apps/api"
+assert_contains "${TMP_DIR}/development.yml" "research-worker:"
+assert_contains "${TMP_DIR}/development.yml" "research-scheduler:"
+assert_contains "${TMP_DIR}/development.yml" "data-worker:"
+assert_contains "${TMP_DIR}/development.yml" "data-scheduler:"
+assert_contains "${TMP_DIR}/development.yml" "broker-worker:"
+assert_contains "${TMP_DIR}/development.yml" "broker-scheduler:"
+assert_contains "${TMP_DIR}/development.yml" "CELERY_RESEARCH_QUEUE: research"
+assert_contains "${TMP_DIR}/development.yml" "CELERY_DATA_QUEUE: data"
+assert_contains "${TMP_DIR}/development.yml" "CELERY_BROKER_QUEUE: broker"
+assert_contains "${TMP_DIR}/development.yml" "BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS: \"900\""
+assert_contains "${TMP_DIR}/development.yml" "RESEARCH_SANDBOX_MEMORY_MB: \"1024\""
+assert_contains "${TMP_DIR}/development.yml" "UV_CACHE_DIR: /tmp/uv-cache"
+assert_contains "${TMP_DIR}/development.yml" "schedule=/tmp/celerybeat-schedule"
+assert_contains "${TMP_DIR}/development.yml" "schedule=/tmp/data-celerybeat-schedule"
+assert_contains "${TMP_DIR}/development.yml" "user: 10001:10001"
+assert_contains "${TMP_DIR}/development.yml" "artifact_data:"
+assert_contains "${TMP_DIR}/development.yml" "artifact-init:"
+assert_contains "${TMP_DIR}/development.yml" "chown -R 10001:10001"
+assert_contains "${TMP_DIR}/staging-research.yml" "qlib-sandbox-image:"
+assert_contains "${TMP_DIR}/staging-research.yml" "registry.internal/wealth-quant-qlib-sandbox:1.2.3"
+assert_contains "${TMP_DIR}/staging-research.yml" "SANDBOX_QLIB_CONTAINER_IMAGE: registry.internal/wealth-quant-qlib-sandbox:1.2.3"
+assert_contains "${TMP_DIR}/development-api.yml" "BROKER_CREDENTIAL_MASTER_KEYS: '{}'"
+assert_contains \
+  "${TMP_DIR}/development-broker-worker.yml" \
+  "BROKER_CREDENTIAL_MASTER_KEYS: '{}'"
+assert_absent \
+  "${TMP_DIR}/development-broker-scheduler.yml" \
+  "BROKER_CREDENTIAL_MASTER_KEYS"
+assert_absent \
+  "${TMP_DIR}/development-research-worker.yml" \
+  "BROKER_CREDENTIAL_MASTER_KEYS"
+assert_absent "${TMP_DIR}/development-data-worker.yml" "JWT_SECRET_KEY"
+assert_absent \
+  "${TMP_DIR}/development-data-worker.yml" \
+  "BROKER_CREDENTIAL_MASTER_KEYS"
+assert_absent \
+  "${TMP_DIR}/development-data-worker.yml" \
+  "RESEARCH_SANDBOX_GATEWAY_TOKEN"
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  'STRATEGY_HEALTH_ALERT_ENABLED: "false"'
+assert_contains \
+  "${TMP_DIR}/development-api.yml" \
+  'STRATEGY_HEALTH_ALERT_ENABLED: "false"'
+assert_absent \
+  "${TMP_DIR}/development-data-scheduler.yml" \
+  "STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET"
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  "FX_AUTO_SYNC_LOOKBACK_DAYS: \"45\""
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  "TRADING_STATUS_AUTO_SYNC_LOOKBACK_DAYS: \"7\""
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  'TUSHARE_TOKEN: ""'
+assert_contains \
+  "${TMP_DIR}/development-data-scheduler.yml" \
+  "FX_AUTO_SYNC_ENABLED: \"true\""
+assert_contains \
+  "${TMP_DIR}/development-data-scheduler.yml" \
+  "TRADING_STATUS_AUTO_SYNC_ENABLED: \"true\""
+assert_contains "${TMP_DIR}/development-ibkr-connector.yml" "target: ibkr-connector"
+assert_contains "${TMP_DIR}/development-ibkr-connector.yml" "host.docker.internal=host-gateway"
+assert_contains "${TMP_DIR}/development-ibkr-connector.yml" "read_only: true"
+assert_contains "${TMP_DIR}/development-ibkr-connector.yml" "no-new-privileges:true"
+assert_absent "${TMP_DIR}/development-ibkr-connector.yml" "DATABASE_URL"
+assert_absent "${TMP_DIR}/development-ibkr-connector.yml" "JWT_SECRET_KEY"
+assert_absent "${TMP_DIR}/development-ibkr-connector.yml" "BROKER_CREDENTIAL_MASTER_KEYS"
 assert_contains "${TMP_DIR}/development.yml" 'published: "8000"'
 assert_contains "${TMP_DIR}/development.yml" 'published: "3000"'
 assert_contains "${TMP_DIR}/test.yml" "api-test:"
@@ -124,7 +282,43 @@ assert_contains "${TMP_DIR}/staging.yml" "caddy:"
 assert_contains "${TMP_DIR}/production.yml" "caddy:"
 assert_contains "${TMP_DIR}/staging.yml" "APP_ENV: staging"
 assert_contains "${TMP_DIR}/production.yml" "APP_ENV: production"
+assert_absent "${TMP_DIR}/staging.yml" "target: sandbox-gateway"
+assert_contains "${TMP_DIR}/staging-research.yml" "sandbox-gateway:"
+assert_contains "${TMP_DIR}/production-research.yml" "sandbox-gateway:"
+assert_contains "${TMP_DIR}/production-research.yml" "target: sandbox-gateway"
+assert_contains "${TMP_DIR}/production.yml" "RESEARCH_SANDBOX_BACKEND: gateway"
 assert_contains "${TMP_DIR}/production.yml" 'BROKER_LIVE_TRADING_ENABLED: "false"'
+assert_contains "${TMP_DIR}/production.yml" "BROKER_CONNECTION_WEBHOOK_SECRETS: '{}'"
+assert_contains "${TMP_DIR}/production.yml" \
+  'BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS: "300"'
+assert_contains "${TMP_DIR}/production.yml" "BROKER_CONNECTOR_ENDPOINTS: '{}'"
+assert_contains "${TMP_DIR}/production.yml" "BROKER_CONNECTOR_TOKENS: '{}'"
+assert_contains "${TMP_DIR}/production.yml" \
+  'BROKER_CONNECTOR_TIMEOUT_SECONDS: "15"'
+assert_contains "${TMP_DIR}/production.yml" "BROKER_CREDENTIAL_MASTER_KEYS: '{}'"
+assert_contains "${TMP_DIR}/production.yml" 'BROKER_CREDENTIAL_CURRENT_KEY_ID: ""'
+assert_contains "${TMP_DIR}/production.yml" "broker-worker:"
+assert_contains "${TMP_DIR}/production.yml" "broker-scheduler:"
+assert_contains "${TMP_DIR}/production.yml" "data-worker:"
+assert_contains "${TMP_DIR}/production.yml" "data-scheduler:"
+assert_contains "${TMP_DIR}/production.yml" "CELERY_DATA_QUEUE: data"
+assert_contains "${TMP_DIR}/production.yml" "FX_AUTO_SYNC_ENABLED: \"true\""
+assert_contains "${TMP_DIR}/production.yml" "TRADING_STATUS_AUTO_SYNC_ENABLED: \"true\""
+assert_contains "${TMP_DIR}/production.yml" "STRATEGY_HEALTH_ALERT_ENABLED: \"false\""
+assert_contains "${TMP_DIR}/production.yml" "schedule=/tmp/data-celerybeat-schedule"
+assert_contains "${TMP_DIR}/production.yml" "CELERY_BROKER_QUEUE: broker"
+assert_contains "${TMP_DIR}/production.yml" "user: 10001:10001"
+assert_contains "${TMP_DIR}/production.yml" "user: 1000:1000"
+assert_contains "${TMP_DIR}/production.yml" "read_only: true"
+assert_contains "${TMP_DIR}/production.yml" "UV_CACHE_DIR: /tmp/uv-cache"
+assert_contains "${TMP_DIR}/production.yml" "/app/apps/web/.next/cache"
+assert_absent "${TMP_DIR}/production.yml" "research-worker:"
+assert_absent "${TMP_DIR}/production.yml" "research-scheduler:"
+assert_file_contains apps/api/app/sandbox/gateway.py '"--network=none"'
+assert_file_contains apps/api/app/sandbox/gateway.py '"--interactive"'
+assert_file_contains compose.deploy.yml "/var/run/docker.sock:/var/run/docker.sock"
+assert_file_contains compose.staging.yml 'profiles: ["research-execution"]'
+assert_file_contains compose.production.yml 'profiles: ["research-execution"]'
 
 assert_file_contains Makefile "./scripts/wealth-quant development up"
 assert_file_contains Makefile "./scripts/wealth-quant test verify"

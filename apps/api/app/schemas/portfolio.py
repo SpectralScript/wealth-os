@@ -39,6 +39,12 @@ class PortfolioAccountRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PortfolioAccountCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    currency: str = Field(pattern="^[A-Z]{3,8}$")
+    initial_cash: Decimal = Field(ge=0, le=Decimal("1000000000000"))
+
+
 class PortfolioSetupRead(BaseModel):
     portfolio: PortfolioRead
     account: PortfolioAccountRead
@@ -48,6 +54,7 @@ class PositionRead(BaseModel):
     id: str
     portfolio_id: str
     account_id: str
+    instrument_id: str | None
     market: str
     symbol: str
     quantity: Decimal
@@ -62,8 +69,37 @@ class PositionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PositionLotRead(BaseModel):
+    id: str
+    portfolio_id: str
+    account_id: str
+    instrument_id: str
+    opened_by_trade_id: str | None
+    source_type: str
+    source_id: str | None
+    strategy_id: str | None
+    strategy_version_id: str | None
+    strategy_run_id: str | None
+    strategy_code: str | None
+    strategy_version: str | None
+    opened_at: datetime
+    original_quantity: Decimal
+    remaining_quantity: Decimal
+    unit_cost: Decimal
+    original_cost_basis: Decimal
+    remaining_cost_basis: Decimal
+    currency: str
+    status: str
+    provenance: dict[str, object]
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class PortfolioSummaryRead(BaseModel):
     portfolio_id: str
+    base_currency: str
     cash_balance: Decimal
     available_cash: Decimal
     market_value: Decimal

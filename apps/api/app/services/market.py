@@ -1,15 +1,17 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
+    CorporateAction,
     DailyBarRecord,
     DataQualityIssue,
     Exchange,
     Instrument,
+    InstrumentIdentifier,
     Market,
     MarketCalendar,
     MarketRule,
@@ -155,7 +157,11 @@ def list_instruments(
     if query:
         pattern = f"%{query}%"
         statement = statement.where(
-            or_(Instrument.symbol.ilike(pattern), Instrument.name.ilike(pattern))
+            or_(
+                Instrument.symbol.ilike(pattern),
+                Instrument.name.ilike(pattern),
+                Instrument.identifiers.any(InstrumentIdentifier.value.ilike(pattern)),
+            )
         )
     match sort:
         case "market":
@@ -184,7 +190,11 @@ def count_instruments(
     if query:
         pattern = f"%{query}%"
         statement = statement.where(
-            or_(Instrument.symbol.ilike(pattern), Instrument.name.ilike(pattern))
+            or_(
+                Instrument.symbol.ilike(pattern),
+                Instrument.name.ilike(pattern),
+                Instrument.identifiers.any(InstrumentIdentifier.value.ilike(pattern)),
+            )
         )
     return db.scalar(statement) or 0
 
@@ -193,12 +203,101 @@ def get_instrument_by_market_symbol(
     db: Session,
     market_code: str,
     symbol: str,
+    *,
+    as_of: date | None = None,
+    known_at_lte: datetime | None = None,
 ) -> Instrument | None:
-    return db.scalar(
-        select(Instrument)
-        .join(Instrument.market)
-        .options(selectinload(Instrument.market), selectinload(Instrument.exchange))
-        .where(Market.code == market_code, Instrument.symbol == symbol)
+    market_candidates = [market_code]
+    market_alias = {"CN": "CN_A", "CN_A": "CN"}.get(market_code)
+    if market_alias is not None:
+        market_candidates.append(market_alias)
+    lookup_date = as_of or date.today()
+    for candidate in market_candidates:
+        base_statement = (
+            select(Instrument)
+            .join(Instrument.market)
+            .options(selectinload(Instrument.market), selectinload(Instrument.exchange))
+            .where(Market.code == candidate)
+        )
+        if as_of is None:
+            current = db.scalar(base_statement.where(Instrument.symbol == symbol))
+            if current is not None:
+                return current
+
+        identifier_statement = (
+            base_statement.join(Instrument.identifiers)
+            .where(
+                InstrumentIdentifier.identifier_type == "ticker",
+                func.upper(InstrumentIdentifier.value) == symbol.upper(),
+                InstrumentIdentifier.valid_from <= lookup_date,
+                or_(
+                    InstrumentIdentifier.valid_to.is_(None),
+                    InstrumentIdentifier.valid_to >= lookup_date,
+                ),
+            )
+            .order_by(
+                InstrumentIdentifier.known_at.desc(),
+                InstrumentIdentifier.ingested_at.desc(),
+            )
+        )
+        if known_at_lte is not None:
+            identifier_statement = identifier_statement.where(
+                InstrumentIdentifier.known_at <= known_at_lte
+            )
+        historical = db.scalar(identifier_statement.limit(1))
+        if historical is not None:
+            return historical
+    return None
+
+
+def list_instrument_identifiers(
+    db: Session,
+    *,
+    instrument_id: str,
+) -> list[InstrumentIdentifier]:
+    return list(
+        db.scalars(
+            select(InstrumentIdentifier)
+            .where(InstrumentIdentifier.instrument_id == instrument_id)
+            .order_by(
+                InstrumentIdentifier.identifier_type,
+                InstrumentIdentifier.valid_from,
+                InstrumentIdentifier.known_at,
+            )
+        )
+    )
+
+
+def list_corporate_actions(
+    db: Session,
+    *,
+    instrument_id: str,
+    known_at_lte: datetime | None = None,
+    ex_date_from: date | None = None,
+    ex_date_to: date | None = None,
+) -> list[CorporateAction]:
+    statement = select(CorporateAction).where(CorporateAction.instrument_id == instrument_id)
+    if known_at_lte is not None:
+        statement = statement.where(CorporateAction.known_at <= known_at_lte)
+    if ex_date_from is not None:
+        statement = statement.where(CorporateAction.ex_date >= ex_date_from)
+    if ex_date_to is not None:
+        statement = statement.where(CorporateAction.ex_date <= ex_date_to)
+    rows = list(
+        db.scalars(
+            statement.order_by(
+                CorporateAction.known_at,
+                CorporateAction.ingested_at,
+                CorporateAction.created_at,
+            )
+        )
+    )
+    latest_versions: dict[tuple[str, str], CorporateAction] = {}
+    for action in rows:
+        latest_versions[(action.provider_code, action.source_event_id)] = action
+    return sorted(
+        latest_versions.values(),
+        key=lambda action: (action.ex_date, action.action_type, action.provider_code),
     )
 
 
@@ -207,25 +306,61 @@ def get_instrument_profile(
     market_code: str,
     symbol: str,
     daily_bar_limit: int = 30,
-) -> tuple[Instrument, list[DailyBarRecord], InstrumentDataFreshness] | None:
-    instrument = get_instrument_by_market_symbol(db, market_code=market_code, symbol=symbol)
+    *,
+    as_of: date | None = None,
+    known_at_lte: datetime | None = None,
+) -> (
+    tuple[
+        Instrument,
+        list[DailyBarRecord],
+        InstrumentDataFreshness,
+        list[InstrumentIdentifier],
+        list[CorporateAction],
+    ]
+    | None
+):
+    instrument = get_instrument_by_market_symbol(
+        db,
+        market_code=market_code,
+        symbol=symbol,
+        as_of=as_of,
+        known_at_lte=known_at_lte,
+    )
     if instrument is None:
         return None
 
+    identifiers = list_instrument_identifiers(db, instrument_id=instrument.id)
+    ticker_symbols = {
+        identifier.value for identifier in identifiers if identifier.identifier_type == "ticker"
+    }
+    ticker_symbols.add(instrument.symbol)
     daily_bars = list(
         db.scalars(
             select(DailyBarRecord)
             .options(selectinload(DailyBarRecord.provider))
-            .where(DailyBarRecord.market == market_code, DailyBarRecord.symbol == symbol)
+            .where(
+                DailyBarRecord.market == market_code,
+                DailyBarRecord.symbol.in_(ticker_symbols),
+            )
             .order_by(DailyBarRecord.trade_date.desc())
             .limit(daily_bar_limit)
         )
     )
-    return instrument, daily_bars, build_instrument_data_freshness(
-        db,
-        market_code=market_code,
-        symbol=symbol,
-        daily_bars=daily_bars,
+    return (
+        instrument,
+        daily_bars,
+        build_instrument_data_freshness(
+            db,
+            market_code=market_code,
+            symbols=ticker_symbols,
+            daily_bars=daily_bars,
+        ),
+        identifiers,
+        list_corporate_actions(
+            db,
+            instrument_id=instrument.id,
+            known_at_lte=known_at_lte,
+        ),
     )
 
 
@@ -233,7 +368,7 @@ def build_instrument_data_freshness(
     db: Session,
     *,
     market_code: str,
-    symbol: str,
+    symbols: set[str],
     daily_bars: list[DailyBarRecord],
 ) -> InstrumentDataFreshness:
     latest_bar = daily_bars[0] if daily_bars else None
@@ -250,7 +385,7 @@ def build_instrument_data_freshness(
         db.scalars(
             select(DataQualityIssue).where(
                 DataQualityIssue.market == market_code,
-                DataQualityIssue.symbol == symbol,
+                DataQualityIssue.symbol.in_(symbols),
                 DataQualityIssue.dataset == "cn_a_daily_bars",
                 DataQualityIssue.status == "OPEN",
             )

@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,7 @@ class BacktestConfig:
     fee_model: dict[str, object] = field(default_factory=dict)
     slippage_model: dict[str, object] = field(default_factory=dict)
     execution: dict[str, object] = field(default_factory=lambda: {"price": "next_open"})
+    price_adjustment_mode: Literal["raw"] = "raw"
 
 
 @dataclass(frozen=True)

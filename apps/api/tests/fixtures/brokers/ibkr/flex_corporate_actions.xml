@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FlexQueryResponse queryName="WealthQuant Corporate Actions" type="AF">
+  <FlexStatements count="1">
+    <FlexStatement accountId="U1234567" fromDate="20260720" toDate="20260720">
+      <CorporateActions>
+        <CorporateAction accountId="U1234567" currency="USD" assetCategory="STK" symbol="AAPL" conid="265598" reportDate="20260720" dateTime="20260720;120000" actionID="AAPL-20260720-01" type="CD" transactionID="9000001" amount="100" proceeds="100" quantity="0" description="AAPL CASH DIVIDEND" />
+        <CorporateAction accountId="U1234567" currency="USD" assetCategory="STK" symbol="AAPL" conid="265598" reportDate="20260720" dateTime="20260720;120000" actionID="AAPL-20260720-01" type="SD" transactionID="9000002" amount="0" proceeds="0" quantity="20" description="AAPL STOCK DIVIDEND" />
+      </CorporateActions>
+      <CashTransactions>
+        <CashTransaction accountId="U1234567" currency="USD" assetCategory="STK" symbol="AAPL" conid="265598" dateTime="20260720;120000" actionID="AAPL-20260720-01" type="Dividends" amount="100" tradeID="9000001" description="AAPL CASH DIVIDEND" />
+        <CashTransaction accountId="U1234567" currency="USD" assetCategory="STK" symbol="AAPL" conid="265598" dateTime="20260720;120000" actionID="AAPL-20260720-01" type="Withholding Tax" amount="-20" tradeID="9000001-TAX" description="AAPL DIVIDEND WITHHOLDING TAX" />
+      </CashTransactions>
+    </FlexStatement>
+  </FlexStatements>
+</FlexQueryResponse>

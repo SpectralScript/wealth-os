@@ -1,14 +1,16 @@
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.backtesting.base import BacktestConfig
 from app.backtesting.engine import run_backtest_engine
+from app.backtesting.execution import calculate_fee
 from app.db.base import Base
 from app.models import (
+    CorporateAction,
     DailyBarRecord,
     DataProviderRecord,
     Exchange,
@@ -20,6 +22,10 @@ from app.models import (
     Strategy,
     StrategyRun,
     StrategyVersion,
+)
+from app.services.transaction_costs import (
+    DEFAULT_TRANSACTION_COSTS,
+    transaction_cost_profile_by_market,
 )
 
 
@@ -191,6 +197,19 @@ def make_config(*, initial_cash: str = "100000.00") -> BacktestConfig:
         fee_model={"commission_bps": "2.5", "min_fee": "5.00"},
         slippage_model={"slippage_bps": "5.0"},
     )
+
+
+def test_backtest_fee_calculation_accepts_same_v2_profile_as_order_engine() -> None:
+    profile = transaction_cost_profile_by_market(DEFAULT_TRANSACTION_COSTS)["US"]
+
+    fee = calculate_fee(
+        Decimal("2000000"),
+        profile,
+        side="sell",
+        quantity=Decimal("100000"),
+    )
+
+    assert fee == Decimal("50.9900")
 
 
 def test_buy_signal_executes_at_next_trade_day_open_with_fee_and_slippage() -> None:
@@ -440,3 +459,88 @@ def test_equity_curve_values_positions_at_daily_close() -> None:
     assert by_date[date(2026, 5, 13)].total_equity == Decimal("2044.5000")
     assert result.metrics["final_equity"] == "2044.5000"
     assert result.metrics["trade_count"] == 1
+
+
+def test_raw_price_backtest_posts_corporate_action_cash_and_shares() -> None:
+    with build_session() as db:
+        seed_market(db)
+        provider = seed_provider(db)
+        add_bar(
+            db,
+            provider=provider,
+            trade_date=date(2026, 5, 11),
+            open_price="10.00",
+            close_price="10.00",
+        )
+        add_bar(
+            db,
+            provider=provider,
+            trade_date=date(2026, 5, 12),
+            open_price="10.00",
+            close_price="10.00",
+        )
+        add_bar(
+            db,
+            provider=provider,
+            trade_date=date(2026, 5, 13),
+            open_price="8.00",
+            close_price="8.00",
+        )
+        add_bar(
+            db,
+            provider=provider,
+            trade_date=date(2026, 5, 14),
+            open_price="8.00",
+            close_price="8.00",
+        )
+        instrument = db.scalar(select(Instrument))
+        assert instrument is not None
+        db.flush()
+        for bar in db.scalars(select(DailyBarRecord)):
+            bar.instrument = instrument
+        db.add(
+            CorporateAction(
+                instrument=instrument,
+                action_type="dividend_and_stock",
+                provider_code="tushare",
+                source_event_id="600000.SS-2026",
+                source_hash="e" * 64,
+                ex_date=date(2026, 5, 13),
+                record_date=date(2026, 5, 12),
+                payable_date=date(2026, 5, 14),
+                effective_at=datetime(2026, 5, 13, tzinfo=UTC),
+                known_at=datetime(2026, 5, 11, tzinfo=UTC),
+                ingested_at=datetime(2026, 5, 11, tzinfo=UTC),
+                status="implemented",
+                terms={
+                    "cash_dividend_before_tax_per_share": "0.10",
+                    "cash_dividend_after_tax_per_share": "0.08",
+                    "stock_dividend_per_share": "0.20",
+                    "listing_date": "2026-05-14",
+                },
+            )
+        )
+        strategy_version = seed_strategy_version(db)
+        run = seed_strategy_run(db, strategy_version)
+        add_signal(
+            db,
+            strategy_version=strategy_version,
+            strategy_run=run,
+            signal_date=date(2026, 5, 11),
+            direction="buy",
+        )
+
+        result = run_backtest_engine(
+            db,
+            strategy_version,
+            make_config(initial_cash="2000.00"),
+        )
+
+    assert result.final_cash == Decimal("1002.5000")
+    assert result.final_holdings["600000.SS"]["quantity"] == 120
+    assert result.metrics["final_equity"] == "1962.5000"
+    assert result.metrics["price_adjustment_mode"] == "raw"
+    assert result.metrics["corporate_action_policy"] == (
+        "raw-corporate-action-ledger-v1"
+    )
+    assert result.metrics["ending_corporate_action_receivable"] == "0.0000"

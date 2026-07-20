@@ -4,6 +4,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 FIXTURE_ROOT = Path(__file__).resolve().parent / "fixtures" / "datahub" / "tushare"
 
 
@@ -25,8 +27,12 @@ def test_tushare_provider_normalizes_instruments_calendar_bars_and_adj_factors()
     assert instruments[0].market == "CN_A"
     assert instruments[0].exchange == "SSE"
     assert instruments[0].name == "浦发银行"
+    assert instruments[0].industry_name == "银行"
+    assert instruments[0].industry_scheme == "TUSHARE_INDUSTRY"
     assert instruments[0].listing_status == "listed"
+    assert instruments[0].delist_date is None
     assert instruments[0].lineage["provider"] == "tushare"
+    assert instruments[0].lineage["source_list_status"] == "L"
 
     assert calendars[0].market == "CN_A"
     assert calendars[0].trade_date == date(2026, 5, 14)
@@ -46,6 +52,37 @@ def test_tushare_provider_normalizes_instruments_calendar_bars_and_adj_factors()
     assert factors[0].lineage["dataset"] == "cn_a_adj_factors"
 
 
+def test_tushare_provider_normalizes_full_security_lifecycle() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    provider = TushareProvider(token="test-token")
+    records = provider.normalize_instruments(
+        {
+            "fields": [
+                "ts_code",
+                "name",
+                "industry",
+                "list_status",
+                "list_date",
+                "delist_date",
+            ],
+            "items": [
+                ["600001.SH", "退市样本", "制造业", "D", "20000101", "20260718"],
+                ["600002.SH", "过会样本", "制造业", "G", "", ""],
+                ["600003.SH", "暂停样本", "制造业", "P", "20010101", ""],
+            ],
+        }
+    )
+
+    assert [(record.symbol, record.listing_status) for record in records] == [
+        ("600001.SH", "delisted"),
+        ("600002.SH", "pending"),
+        ("600003.SH", "paused"),
+    ]
+    assert records[0].delist_date == date(2026, 7, 18)
+    assert records[1].delist_date is None
+
+
 def test_tushare_provider_normalizes_finance_basic() -> None:
     from app.datahub.providers.tushare_provider import TushareProvider
 
@@ -63,6 +100,26 @@ def test_tushare_provider_normalizes_finance_basic() -> None:
     assert records[0].gross_profit_margin == Decimal("35.10")
     assert records[0].debt_to_assets == Decimal("64.50")
     assert records[0].lineage["dataset"] == "cn_a_finance_basic"
+
+
+def test_tushare_provider_normalizes_versioned_corporate_action() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    provider = TushareProvider(token="test-token")
+
+    records = provider.normalize_corporate_actions(load_payload("dividend.json"))
+
+    assert len(records) == 1
+    action = records[0]
+    assert action.symbol == "600000.SH"
+    assert action.source_event_id == "dividend:600000.SH:2025-12-31"
+    assert len(action.source_hash) == 64
+    assert action.ex_date == date(2026, 6, 20)
+    assert action.known_date == date(2026, 3, 15)
+    assert action.status == "implemented"
+    assert action.terms["cash_dividend_before_tax_per_share"] == "0.12"
+    assert action.terms["stock_dividend_per_share"] == "0.10"
+    assert action.lineage["dataset"] == "cn_a_corporate_actions"
 
 
 def test_tushare_provider_reports_missing_token_as_degraded_health() -> None:
@@ -136,7 +193,9 @@ def test_tushare_provider_supports_cn_a_daily_bar_contract() -> None:
         "cn_a_trade_calendar",
         "cn_a_daily_bars",
         "cn_a_adj_factors",
+        "cn_a_corporate_actions",
         "cn_a_finance_basic",
+        "cn_a_trading_statuses",
     }
 
 
@@ -176,6 +235,54 @@ def test_tushare_provider_fetches_daily_bars_through_tushare_sdk_client() -> Non
     ]
     assert bars[0].symbol == "600000.SH"
     assert bars[0].lineage["sdk"] == "tushare"
+
+
+def test_tushare_provider_fetches_and_normalizes_trading_status_events() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    captured_queries: list[tuple[str, dict[str, object]]] = []
+
+    class FakeProClient:
+        def query(self, api_name: str, **params: object) -> dict[str, object]:
+            captured_queries.append((api_name, params))
+            return load_payload("suspend_d.json")
+
+    provider = TushareProvider(
+        token="secret-token",
+        pro_client=FakeProClient(),
+    )
+    events = asyncio.run(
+        provider.fetch_trading_status_events(
+            start=date(2026, 5, 14),
+            end=date(2026, 5, 15),
+        )
+    )
+
+    assert captured_queries == [
+        (
+            "suspend_d",
+            {
+                "fields": "ts_code,trade_date,suspend_timing,suspend_type",
+                "start_date": "20260514",
+                "end_date": "20260515",
+            },
+        )
+    ]
+    assert [
+        (
+            event.symbol,
+            event.trade_date,
+            event.event_type,
+            event.suspend_timing,
+        )
+        for event in events
+    ] == [
+        ("600000.SH", date(2026, 5, 14), "suspend", None),
+        ("000001.SZ", date(2026, 5, 14), "suspend", "09:30-10:00"),
+        ("000001.SZ", date(2026, 5, 15), "resume", None),
+    ]
+    assert all(len(event.source_hash) == 64 for event in events)
+    assert all(event.lineage["sdk"] == "tushare" for event in events)
 
 
 def test_tushare_provider_accepts_tushare_sdk_dataframe_payload() -> None:
@@ -223,10 +330,17 @@ def test_tushare_provider_fetches_ashare_master_datasets_through_tushare_sdk_cli
     class FakeProClient:
         def query(self, api_name: str, **params: object) -> dict[str, object]:
             captured_api_names.append(api_name)
+            if api_name == "stock_basic":
+                if params["list_status"] == "L":
+                    return load_payload("stock_basic.json")
+                return {
+                    "fields": str(params["fields"]).split(","),
+                    "items": [],
+                }
             payload_by_api = {
-                "stock_basic": load_payload("stock_basic.json"),
                 "trade_cal": load_payload("trade_cal.json"),
                 "adj_factor": load_payload("adj_factor.json"),
+                "dividend": load_payload("dividend.json"),
                 "fina_indicator": load_payload("finance_basic.json"),
             }
             return payload_by_api[api_name]
@@ -248,13 +362,65 @@ def test_tushare_provider_fetches_ashare_master_datasets_through_tushare_sdk_cli
         )
     )
     finance = asyncio.run(provider.fetch_finance_basic(symbols=["600000.SH"]))
+    actions = asyncio.run(
+        provider.fetch_corporate_actions(symbols=["600000.SH"])
+    )
 
-    assert captured_api_names == ["stock_basic", "trade_cal", "adj_factor", "fina_indicator"]
+    assert captured_api_names == [
+        "stock_basic",
+        "stock_basic",
+        "stock_basic",
+        "stock_basic",
+        "trade_cal",
+        "adj_factor",
+        "fina_indicator",
+        "dividend",
+    ]
     assert instruments[0].symbol == "600000.SH"
     assert instruments[0].lineage["sdk"] == "tushare"
     assert calendars[0].trade_date == date(2026, 5, 14)
     assert factors[0].adj_factor == Decimal("1.2345")
     assert finance[0].eps == Decimal("0.42")
+    assert actions[0].status == "implemented"
+
+
+def test_tushare_provider_rejects_conflicting_lifecycle_statuses() -> None:
+    from app.datahub.providers.tushare_provider import TushareProvider
+
+    class ConflictingProClient:
+        def query(self, api_name: str, **params: object) -> dict[str, object]:
+            assert api_name == "stock_basic"
+            status = str(params["list_status"])
+            if status not in {"L", "D"}:
+                return {"fields": str(params["fields"]).split(","), "items": []}
+            return {
+                "fields": [
+                    "ts_code",
+                    "name",
+                    "industry",
+                    "list_status",
+                    "list_date",
+                    "delist_date",
+                ],
+                "items": [
+                    [
+                        "600001.SH",
+                        "冲突样本",
+                        "制造业",
+                        status,
+                        "20000101",
+                        "20260718" if status == "D" else "",
+                    ]
+                ],
+            }
+
+    provider = TushareProvider(
+        token="secret-token",
+        pro_client=ConflictingProClient(),
+    )
+
+    with pytest.raises(ValueError, match="互相冲突"):
+        asyncio.run(provider.fetch_instruments())
 
 
 def test_tushare_provider_builds_from_env_settings(monkeypatch) -> None:

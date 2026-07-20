@@ -1,17 +1,26 @@
+import gzip
+import json
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.api.v1 import backtests as backtests_api
+from app.core.config import Settings
+from app.core.time import now_china
 from app.db.base import Base
 from app.db.session import get_db
+from app.jobs.types import JobType
 from app.main import app
 from app.models import (
+    AuditLog,
+    BacktestRun,
     DailyBarRecord,
     DataItemRecord,
     DataProviderRecord,
@@ -20,12 +29,69 @@ from app.models import (
     Market,
     MarketCalendar,
     MarketRule,
+    ResearchRun,
     Signal,
     Strategy,
     StrategyRun,
     StrategyVersion,
 )
+from app.models.job import JobRun
 from app.services.backtests import run_backtest
+from app.services.instrument_identity import ensure_ticker_identifier
+from app.services.jobs import claim_job, recover_stale_jobs
+from app.services.research_jobs import execute_research_job
+from app.workers.dispatcher import get_job_dispatcher
+
+
+class FakeJobDispatcher:
+    def __init__(self) -> None:
+        self.dispatched: list[tuple[str, JobType]] = []
+        self.cancelled: list[str] = []
+
+    def dispatch(self, job_id: str, job_type: JobType) -> str:
+        self.dispatched.append((job_id, job_type))
+        return f"task-{job_id}"
+
+    def cancel(self, celery_task_id: str) -> None:
+        self.cancelled.append(celery_task_id)
+
+
+class FailingJobDispatcher(FakeJobDispatcher):
+    def dispatch(self, job_id: str, job_type: JobType) -> str:
+        raise RuntimeError("fixture queue unavailable")
+
+
+def execute_python_research_request(
+    client: TestClient,
+    session_local: sessionmaker[Session],
+    *,
+    headers: dict[str, str],
+    json: dict[str, object],
+    job_type: JobType = JobType.PYTHON_BACKTEST,
+) -> Response:
+    dispatcher = FakeJobDispatcher()
+    app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+    path = (
+        "/api/v1/backtests/python/runs"
+        if job_type == JobType.PYTHON_BACKTEST
+        else (
+            "/api/v1/backtests/python/vectorized-scans"
+            if job_type == JobType.PYTHON_VECTORIZED_SCAN
+            else "/api/v1/backtests/python/parameter-scans"
+        )
+    )
+    created = client.post(path, headers=headers, json=json)
+    if created.status_code != 202:
+        return created
+    job_id = created.json()["id"]
+    with session_local() as db:
+        job = execute_research_job(db, job_id)
+    if job is None or job.status != "succeeded" or job.result is None:
+        return Response(
+            status_code=400,
+            json={"detail": (job.error_message if job is not None else "研究任务未能领取执行。")},
+        )
+    return Response(status_code=201, json=job.result)
 
 
 @contextmanager
@@ -97,22 +163,24 @@ def seed_backtest_fixture(session_local: sessionmaker[Session], *, create_run: b
             parameters={"lookback": 3, "threshold": "0.03"},
             description="固定参数快照。",
         )
+        instrument = Instrument(
+            market=market,
+            exchange=exchange,
+            symbol="600000.SS",
+            name="浦发银行",
+            instrument_type="stock",
+            lot_size=100,
+            tick_size="0.01",
+            listing_status="listed",
+            listed_on=date(1999, 11, 10),
+        )
         db.add_all(
             [
                 market,
                 exchange,
                 provider,
                 strategy,
-                Instrument(
-                    market=market,
-                    exchange=exchange,
-                    symbol="600000.SS",
-                    name="浦发银行",
-                    instrument_type="stock",
-                    lot_size=100,
-                    tick_size="0.01",
-                    listing_status="listed",
-                ),
+                instrument,
                 MarketRule(
                     market=market,
                     exchange=exchange,
@@ -123,6 +191,12 @@ def seed_backtest_fixture(session_local: sessionmaker[Session], *, create_run: b
                 ),
             ]
         )
+        db.flush()
+        ensure_ticker_identifier(
+            db,
+            instrument=instrument,
+            provider_code=provider.code,
+        )
         for index, close in enumerate(["10.00", "10.20", "10.50", "10.60"]):
             trade_date = date(2026, 5, 11) + timedelta(days=index)
             close_price = Decimal(close)
@@ -130,6 +204,7 @@ def seed_backtest_fixture(session_local: sessionmaker[Session], *, create_run: b
             db.add(
                 DailyBarRecord(
                     provider=provider,
+                    instrument=instrument,
                     market="CN",
                     symbol="600000.SS",
                     trade_date=trade_date,
@@ -225,13 +300,76 @@ def test_post_backtest_creates_run_from_strategy_market_symbol_dates_and_cash() 
     assert payload["report"]["metrics"]["trade_count"] == 1
 
 
+def test_backtest_runs_are_scoped_to_owner_while_legacy_runs_remain_read_only() -> None:
+    with build_api_client() as (client, session_local):
+        seed_backtest_fixture(session_local, create_run=False)
+        owner_tokens = register_user(client, "backtest-owner@example.com")
+        other_tokens = register_user(client, "backtest-other@example.com")
+        created = client.post(
+            "/api/v1/backtests",
+            headers=auth_headers(owner_tokens),
+            json={
+                "strategy_code": "simple_momentum",
+                "version": "v1",
+                "market": "CN",
+                "symbols": ["600000.SS"],
+                "start_date": "2026-05-11",
+                "end_date": "2026-05-14",
+                "initial_cash": "2000.00",
+                "fee_model": {"commission_bps": "2.5", "min_fee": "5.00"},
+                "slippage_model": {"slippage_bps": "5.0"},
+            },
+        )
+        backtest_id = created.json()["id"]
+
+        owner_detail = client.get(
+            f"/api/v1/backtests/{backtest_id}",
+            headers=auth_headers(owner_tokens),
+        )
+        other_detail = client.get(
+            f"/api/v1/backtests/{backtest_id}",
+            headers=auth_headers(other_tokens),
+        )
+        other_equity = client.get(
+            f"/api/v1/backtests/{backtest_id}/equity",
+            headers=auth_headers(other_tokens),
+        )
+        other_trades = client.get(
+            f"/api/v1/backtests/{backtest_id}/trades",
+            headers=auth_headers(other_tokens),
+        )
+        other_report = client.get(
+            f"/api/v1/backtests/{backtest_id}/report",
+            headers=auth_headers(other_tokens),
+        )
+        other_list = client.get(
+            "/api/v1/backtests",
+            headers=auth_headers(other_tokens),
+        )
+
+        with session_local() as db:
+            persisted_run = db.get(BacktestRun, backtest_id)
+
+    assert created.status_code == 201
+    assert owner_detail.status_code == 200
+    assert other_detail.status_code == 404
+    assert other_equity.status_code == 404
+    assert other_trades.status_code == 404
+    assert other_report.status_code == 404
+    assert other_list.status_code == 200
+    assert backtest_id not in {run["id"] for run in other_list.json()}
+    assert persisted_run is not None
+    assert persisted_run.owner_user_id == owner_tokens["user"]["id"]
+
+
 def test_post_python_backtest_runs_joinquant_style_code_against_daily_bar_data() -> None:
     with build_api_client() as (client, session_local):
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-backtest@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 动量验证",
@@ -270,8 +408,9 @@ def test_post_python_backtest_reports_data_dependency_health() -> None:
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-backtest-data-dependencies@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 数据依赖核验",
@@ -294,9 +433,7 @@ def test_post_python_backtest_reports_data_dependency_health() -> None:
 
     assert response.status_code == 201
     payload = response.json()
-    dependencies = {
-        item["data_item_code"]: item for item in payload["data_dependencies"]
-    }
+    dependencies = {item["data_item_code"]: item for item in payload["data_dependencies"]}
     assert dependencies["cn_a_daily_bars"]["status"] == "ready"
     assert dependencies["cn_a_daily_bars"]["record_count"] == 4
     assert dependencies["cn_a_daily_bars"]["latest_observed_at"] == "2026-05-14"
@@ -317,8 +454,9 @@ def test_post_python_backtest_uses_tushare_cn_a_sh_daily_bars_for_cn_ss_symbol()
             db.commit()
         tokens = register_user(client, "python-backtest-symbol-alias@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 行情代码口径兼容",
@@ -355,8 +493,9 @@ def test_post_python_backtest_reports_missing_dependency_when_data_item_table_is
             DataItemRecord.__table__.drop(bind=db.get_bind())
         tokens = register_user(client, "python-backtest-missing-data-item-table@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 数据表缺失核验",
@@ -378,9 +517,7 @@ def test_post_python_backtest_reports_missing_dependency_when_data_item_table_is
         )
 
     assert response.status_code == 201
-    dependencies = {
-        item["data_item_code"]: item for item in response.json()["data_dependencies"]
-    }
+    dependencies = {item["data_item_code"]: item for item in response.json()["data_dependencies"]}
     assert dependencies["llm_announcement_factors"]["status"] == "missing"
     assert dependencies["llm_announcement_factors"]["record_count"] == 0
     assert "数据项记录表尚未初始化" in dependencies["llm_announcement_factors"]["message"]
@@ -393,8 +530,9 @@ def test_post_python_backtest_uses_llm_factor_default_when_data_item_table_is_ab
             DataItemRecord.__table__.drop(bind=db.get_bind())
         tokens = register_user(client, "python-backtest-missing-llm-factor-table@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python LLM 因子默认值核验",
@@ -419,9 +557,7 @@ def test_post_python_backtest_uses_llm_factor_default_when_data_item_table_is_ab
     assert response.status_code == 201
     payload = response.json()
     assert payload["records"][-1]["values"]["llm_score"] == 0
-    dependencies = {
-        item["data_item_code"]: item for item in payload["data_dependencies"]
-    }
+    dependencies = {item["data_item_code"]: item for item in payload["data_dependencies"]}
     assert dependencies["llm_announcement_factors"]["status"] == "missing"
 
 
@@ -447,13 +583,17 @@ def test_post_python_backtest_can_read_generic_data_item_records_as_llm_factors(
                     lineage={"model": "fixture-llm"},
                     source_hash="llm-factor-source-hash",
                     observed_at=datetime(2026, 5, 12, 10, 0, tzinfo=UTC),
+                    effective_at=datetime(2026, 5, 12, 0, 0, tzinfo=UTC),
+                    known_at=datetime(2026, 5, 11, 10, 0, tzinfo=UTC),
+                    ingested_at=datetime(2026, 5, 12, 10, 0, tzinfo=UTC),
                 )
             )
             db.commit()
         tokens = register_user(client, "python-backtest-llm-factor@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "LLM 因子动量验证",
@@ -519,13 +659,17 @@ def test_post_python_backtest_reads_llm_factor_with_strategy_helper() -> None:
                     lineage={"model": "fixture-llm"},
                     source_hash="llm-factor-helper-source-hash",
                     observed_at=datetime(2026, 5, 12, 10, 0, tzinfo=UTC),
+                    effective_at=datetime(2026, 5, 12, 0, 0, tzinfo=UTC),
+                    known_at=datetime(2026, 5, 11, 10, 0, tzinfo=UTC),
+                    ingested_at=datetime(2026, 5, 12, 10, 0, tzinfo=UTC),
                 )
             )
             db.commit()
         tokens = register_user(client, "python-backtest-llm-factor-helper@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "LLM 因子快捷接口验证",
@@ -572,8 +716,9 @@ def test_post_python_backtest_allows_pandas_and_numpy_for_factor_research() -> N
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-backtest-pandas-numpy@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python pandas 因子验证",
@@ -618,17 +763,15 @@ def test_post_python_backtest_supports_joinquant_attribute_history_dataframe() -
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-backtest-attribute-history@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python attribute_history 验证",
                 "code": "\n".join(
                     [
-                        (
-                            "from wealthquant import attribute_history, "
-                            "order_target_percent, record"
-                        ),
+                        ("from wealthquant import attribute_history, order_target_percent, record"),
                         "",
                         "def handle_data(context, data):",
                         "    bars = attribute_history(",
@@ -666,9 +809,9 @@ def test_post_python_backtest_supports_joinquant_attribute_history_dataframe() -
     assert payload["trades"][0]["reason"] == "attribute_history_factor"
     last_record = payload["records"][-1]["values"]
     assert last_record["rows"] == 3
-    assert last_record["last_close"] == 10.6
+    assert last_record["last_close"] == 10.5
     assert last_record["momentum"] > 0
-    assert last_record["volume_sum"] == 3006
+    assert last_record["volume_sum"] == 3003
 
 
 def test_post_python_backtest_reports_institutional_risk_metrics() -> None:
@@ -676,8 +819,9 @@ def test_post_python_backtest_reports_institutional_risk_metrics() -> None:
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-backtest-risk-metrics@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 风险指标验证",
@@ -754,8 +898,9 @@ def test_post_python_backtest_reports_benchmark_relative_metrics() -> None:
             db.commit()
         tokens = register_user(client, "python-benchmark-metrics@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 基准指标验证",
@@ -793,6 +938,11 @@ def test_post_python_backtest_reports_benchmark_relative_metrics() -> None:
     assert metrics["excess_return"] == "0.0550"
     assert metrics["information_ratio"] > 0
     assert metrics["beta"] > 0
+    equity = response.json()["equity"]
+    assert equity[0]["benchmark_cumulative_return"] == "0.0000"
+    assert equity[-1]["benchmark_cumulative_return"] == "0.0050"
+    assert equity[-1]["cumulative_return"] == "0.0600"
+    assert all(Decimal(point["drawdown"]) <= 0 for point in equity)
 
 
 def test_post_python_backtest_applies_commission_and_slippage_costs() -> None:
@@ -800,8 +950,9 @@ def test_post_python_backtest_applies_commission_and_slippage_costs() -> None:
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-cost-model@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 交易成本验证",
@@ -851,17 +1002,15 @@ def test_post_python_backtest_supports_joinquant_style_order_helpers() -> None:
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-order-helpers@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 下单函数验证",
                 "code": "\n".join(
                     [
-                        (
-                            "from wealthquant import order_shares, order_target_value, "
-                            "order_value"
-                        ),
+                        ("from wealthquant import order_shares, order_target_value, order_value"),
                         "",
                         "def handle_data(context, data):",
                         "    if str(context.current_date) == '2026-05-11':",
@@ -903,8 +1052,9 @@ def test_post_python_backtest_supports_current_data_and_order_target() -> None:
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-current-data@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 当前行情与目标股数验证",
@@ -953,7 +1103,7 @@ def test_post_python_backtest_supports_current_data_and_order_target() -> None:
         "day_open": "10.0000",
         "paused": False,
         "is_st": False,
-        "volume": 1000,
+        "volume": 0,
     }
 
 
@@ -962,8 +1112,9 @@ def test_post_python_backtest_exposes_joinquant_style_portfolio_snapshot() -> No
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-portfolio@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 组合快照验证",
@@ -1018,8 +1169,9 @@ def test_post_python_backtest_runs_joinquant_style_lifecycle_hooks() -> None:
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-lifecycle@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 生命周期验证",
@@ -1081,8 +1233,9 @@ def test_post_python_backtest_runs_weekly_and_monthly_rebalance_schedules() -> N
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-periodic-schedules@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 周度月度调度验证",
@@ -1118,14 +1271,10 @@ def test_post_python_backtest_runs_weekly_and_monthly_rebalance_schedules() -> N
     assert response.status_code == 201
     payload = response.json()
     weekly_records = [
-        record["values"]
-        for record in payload["records"]
-        if record["values"]["phase"] == "weekly"
+        record["values"] for record in payload["records"] if record["values"]["phase"] == "weekly"
     ]
     monthly_records = [
-        record["values"]
-        for record in payload["records"]
-        if record["values"]["phase"] == "monthly"
+        record["values"] for record in payload["records"] if record["values"]["phase"] == "monthly"
     ]
     assert [record["day"] for record in weekly_records] == ["2026-05-11"]
     assert [record["day"] for record in monthly_records] == ["2026-05-11"]
@@ -1138,8 +1287,9 @@ def test_post_python_backtest_injects_strategy_parameters() -> None:
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-parameters@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python",
+        response = execute_python_research_request(
+            client,
+            session_local,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 参数化验证",
@@ -1180,8 +1330,10 @@ def test_post_python_backtest_parameter_scan_ranks_candidate_parameters() -> Non
         seed_backtest_fixture(session_local, create_run=False)
         tokens = register_user(client, "python-parameter-scan@example.com")
 
-        response = client.post(
-            "/api/v1/backtests/python/parameter-scan",
+        response = execute_python_research_request(
+            client,
+            session_local,
+            job_type=JobType.PYTHON_PARAMETER_SCAN,
             headers=auth_headers(tokens),
             json={
                 "name": "Python 参数扫描",
@@ -1215,10 +1367,858 @@ def test_post_python_backtest_parameter_scan_ranks_candidate_parameters() -> Non
     assert payload["best_parameters"] == {"lookback": 3, "target_weight": 1.0}
     assert [result["rank"] for result in payload["results"]] == [1, 2]
     assert [result["parameters"]["target_weight"] for result in payload["results"]] == [1.0, 0.3]
-    assert (
-        Decimal(str(payload["results"][0]["metrics"]["total_return"]))
-        > Decimal(str(payload["results"][1]["metrics"]["total_return"]))
+    assert Decimal(str(payload["results"][0]["metrics"]["total_return"])) > Decimal(
+        str(payload["results"][1]["metrics"]["total_return"])
     )
+
+
+def test_legacy_synchronous_python_research_routes_are_removed() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-sync-route-removed@example.com")
+        headers = auth_headers(tokens)
+
+        backtest_response = client.post(
+            "/api/v1/backtests/python",
+            headers=headers,
+            json=python_job_payload(),
+        )
+        scan_response = client.post(
+            "/api/v1/backtests/python/parameter-scan",
+            headers=headers,
+            json={
+                **python_job_payload(),
+                "parameter_grid": {"target_weight": [0.5, 1]},
+                "sort_metric": "total_return",
+            },
+        )
+
+    assert backtest_response.status_code == 405
+    assert scan_response.status_code == 404
+    paths = app.openapi()["paths"]
+    assert "/api/v1/backtests/python" not in paths
+    assert "/api/v1/backtests/python/parameter-scan" not in paths
+
+
+def test_post_python_backtest_job_persists_and_dispatches_async_run() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-async-job@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+
+        response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers={
+                **auth_headers(tokens),
+                "Idempotency-Key": "python-async-job-001",
+            },
+            json=python_job_payload(),
+        )
+
+        duplicate_response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers={
+                **auth_headers(tokens),
+                "Idempotency-Key": "python-async-job-001",
+            },
+            json=python_job_payload(),
+        )
+
+    assert response.status_code == 202
+    payload = response.json()
+    assert payload["job_type"] == "python_backtest"
+    assert payload["status"] == "queued"
+    assert payload["progress"] == 0
+    assert payload["steps"] == []
+    assert response.headers["location"] == f"/api/v1/jobs/{payload['id']}"
+    assert duplicate_response.status_code == 202
+    assert duplicate_response.json()["id"] == payload["id"]
+    assert dispatcher.dispatched == [(payload["id"], JobType.PYTHON_BACKTEST)]
+
+
+def test_post_strategy_validation_job_persists_strict_walk_forward_contract() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-validation-job@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        payload = {
+            **python_job_payload(),
+            "parameter_grid": {"target_weight": [0.5, 1]},
+            "sort_metric": "total_return",
+            "training_days": 252,
+            "test_days": 63,
+            "step_days": 63,
+            "minimum_folds": 3,
+            "anchored_training": False,
+            "cost_multipliers": [1, 1.5, 2],
+        }
+
+        response = client.post(
+            "/api/v1/backtests/python/strategy-validations",
+            headers={
+                **auth_headers(tokens),
+                "Idempotency-Key": "python-validation-job-001",
+            },
+            json=payload,
+        )
+        weak_cost_response = client.post(
+            "/api/v1/backtests/python/strategy-validations",
+            headers=auth_headers(tokens),
+            json={
+                **payload,
+                "cost_multipliers": [1, 1.25, 1.5],
+            },
+        )
+
+    assert response.status_code == 202
+    assert response.json()["job_type"] == "python_strategy_validation"
+    assert response.headers["location"] == f"/api/v1/jobs/{response.json()['id']}"
+    assert dispatcher.dispatched == [(response.json()["id"], JobType.PYTHON_STRATEGY_VALIDATION)]
+    assert weak_cost_response.status_code == 422
+    assert "至少覆盖 2 倍成本" in str(weak_cost_response.json())
+
+
+def test_post_vectorized_scan_job_persists_explicit_dual_path_contract() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-vectorized-scan-job@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        payload = {
+            **python_job_payload(),
+            "code": "\n".join(
+                [
+                    "import pandas as pd",
+                    "",
+                    "def handle_data(context, data):",
+                    "    pass",
+                    "",
+                    "def build_target_weights(data, parameters):",
+                    "    close = data['600000.SS']['close']",
+                    "    return pd.DataFrame(",
+                    "        {'600000.SS': 0.5}, index=close.index",
+                    "    )",
+                ]
+            ),
+            "parameter_grid": {"lookback": [20, 60]},
+            "sort_metric": "total_return",
+            "shortlist_size": 2,
+        }
+
+        response = client.post(
+            "/api/v1/backtests/python/vectorized-scans",
+            headers={
+                **auth_headers(tokens),
+                "Idempotency-Key": "python-vectorized-scan-job-001",
+            },
+            json=payload,
+        )
+        oversized_response = client.post(
+            "/api/v1/backtests/python/vectorized-scans",
+            headers=auth_headers(tokens),
+            json={
+                **payload,
+                "parameter_grid": {
+                    "lookback": list(range(11)),
+                    "threshold": list(range(10)),
+                },
+            },
+        )
+
+    assert response.status_code == 202
+    assert response.json()["job_type"] == "python_vectorized_scan"
+    assert response.headers["location"] == f"/api/v1/jobs/{response.json()['id']}"
+    assert dispatcher.dispatched == [(response.json()["id"], JobType.PYTHON_VECTORIZED_SCAN)]
+    assert oversized_response.status_code == 422
+    assert "最多允许 100 组" in str(oversized_response.json())
+
+
+def test_post_qlib_workflow_job_persists_allowlisted_native_contract() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "qlib-native-job@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        payload = {
+            "name": "Qlib Ridge 因子研究",
+            "market": "CN",
+            "symbols": ["600000.SS", "000001.SZ", "600036.SS"],
+            "start_date": "2024-01-01",
+            "end_date": "2025-12-31",
+            "train": {
+                "start_date": "2024-01-01",
+                "end_date": "2024-12-31",
+            },
+            "valid": {
+                "start_date": "2025-01-06",
+                "end_date": "2025-06-30",
+            },
+            "test": {
+                "start_date": "2025-07-07",
+                "end_date": "2025-12-31",
+            },
+            "model": "linear_ridge",
+            "model_parameters": {"alpha": 2.0},
+            "feature_set": "wealthquant_price_volume_v1",
+            "label_horizon_sessions": 1,
+            "purge_sessions": 3,
+            "seed": 42,
+            "data_items": ["cn_a_daily_bars"],
+        }
+
+        response = client.post(
+            "/api/v1/research/qlib/workflows",
+            headers={
+                **auth_headers(tokens),
+                "Idempotency-Key": "qlib-native-job-001",
+            },
+            json=payload,
+        )
+        unsafe_response = client.post(
+            "/api/v1/research/qlib/workflows",
+            headers=auth_headers(tokens),
+            json={
+                **payload,
+                "model_parameters": {
+                    "module_path": "custom.model",
+                },
+            },
+        )
+
+    assert response.status_code == 202
+    assert response.json()["job_type"] == "qlib_workflow"
+    assert response.headers["location"] == (f"/api/v1/jobs/{response.json()['id']}")
+    assert dispatcher.dispatched == [(response.json()["id"], JobType.QLIB_WORKFLOW)]
+    assert unsafe_response.status_code == 422
+    assert "不支持参数" in str(unsafe_response.json())
+
+
+def test_completed_python_job_persists_one_formal_research_run() -> None:
+    with build_api_client() as (client, session_local):
+        seed_backtest_fixture(session_local, create_run=False)
+        tokens = register_user(client, "python-research-run@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        created = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(tokens),
+            json={
+                **python_job_payload(),
+                "data_items": ["cn_a_daily_bars", "missing_research_factor"],
+            },
+        )
+        job_id = created.json()["id"]
+
+        with session_local() as db:
+            completed_job = execute_research_job(db, job_id)
+            duplicate_delivery = execute_research_job(db, job_id)
+            research_runs = list(
+                db.scalars(select(ResearchRun).where(ResearchRun.job_run_id == job_id))
+            )
+
+        assert completed_job is not None
+        assert duplicate_delivery is None
+        assert len(research_runs) == 1
+        research_run_id = research_runs[0].id
+
+        job_response = client.get(
+            f"/api/v1/jobs/{job_id}",
+            headers=auth_headers(tokens),
+        )
+        run_response = client.get(
+            f"/api/v1/research/runs/{research_run_id}",
+            headers=auth_headers(tokens),
+        )
+        run_payload = run_response.json()
+        result_artifact = next(
+            artifact for artifact in run_payload["artifacts"] if artifact["kind"] == "result"
+        )
+        manifest_artifact = next(
+            artifact
+            for artifact in run_payload["artifacts"]
+            if artifact["kind"] == "dataset_manifest"
+        )
+        snapshot_artifact = next(
+            artifact
+            for artifact in run_payload["artifacts"]
+            if artifact["kind"] == "dataset_snapshot"
+        )
+        execution_log_artifact = next(
+            artifact for artifact in run_payload["artifacts"] if artifact["kind"] == "execution_log"
+        )
+        artifact_response = client.get(
+            f"/api/v1/research/artifacts/{result_artifact['id']}/content",
+            headers=auth_headers(tokens),
+        )
+        manifest_response = client.get(
+            f"/api/v1/research/artifacts/{manifest_artifact['id']}/content",
+            headers=auth_headers(tokens),
+        )
+        snapshot_response = client.get(
+            f"/api/v1/research/artifacts/{snapshot_artifact['id']}/content",
+            headers=auth_headers(tokens),
+        )
+        execution_log_response = client.get(
+            f"/api/v1/research/artifacts/{execution_log_artifact['id']}/content",
+            headers=auth_headers(tokens),
+        )
+        other_tokens = register_user(client, "python-research-run-other@example.com")
+        forbidden_response = client.get(
+            f"/api/v1/research/runs/{research_run_id}",
+            headers=auth_headers(other_tokens),
+        )
+        forbidden_artifact_response = client.get(
+            f"/api/v1/research/artifacts/{result_artifact['id']}/content",
+            headers=auth_headers(other_tokens),
+        )
+        blocked_approval_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(tokens),
+            json={
+                "review_status": "approved",
+                "expected_review_version": 0,
+            },
+        )
+
+    assert created.status_code == 202
+    assert job_response.status_code == 200
+    assert job_response.json()["domain_run_id"] == research_run_id
+    assert run_response.status_code == 200
+    assert forbidden_response.status_code == 404
+    assert forbidden_artifact_response.status_code == 404
+    assert blocked_approval_response.status_code == 400
+    assert "质量门禁存在阻断项" in blocked_approval_response.json()["detail"]
+    assert artifact_response.status_code == 200
+    assert artifact_response.headers["etag"] == f'"{result_artifact["sha256"]}"'
+    assert json.loads(gzip.decompress(artifact_response.content))["status"] == "completed"
+    assert {artifact["kind"] for artifact in run_payload["artifacts"]} == {
+        "dataset_manifest",
+        "dataset_snapshot",
+        "equity",
+        "execution_log",
+        "records",
+        "result",
+        "trades",
+    }
+    manifest = json.loads(gzip.decompress(manifest_response.content))
+    snapshot = json.loads(gzip.decompress(snapshot_response.content))
+    execution_log = json.loads(gzip.decompress(execution_log_response.content))
+    assert manifest["hashes"]["dataset_snapshot_sha256"] == run_payload["dataset_snapshot_hash"]
+    assert manifest["quality_gate"]["policy_version"] == ("personal-medium-low-frequency-v1")
+    assert manifest["execution_semantics"]["version"] == "daily-open-decision-v1"
+    assert manifest["protocol_version"] == 3
+    assert manifest["execution_semantics"]["close_and_after_orders"].startswith(
+        "下一交易日开盘成交"
+    )
+    assert manifest["symbol_coverage"]["600000.SS"]["row_count"] == len(
+        snapshot["bars_by_symbol"]["600000.SS"]
+    )
+    instrument_id = snapshot["instrument_ids_by_symbol"]["600000.SS"]
+    assert instrument_id is not None
+    assert manifest["instrument_ids_by_symbol"] == {"600000.SS": instrument_id}
+    assert manifest["symbol_coverage"]["600000.SS"]["instrument_id"] == instrument_id
+    assert run_payload["universe"]["instrument_ids_by_symbol"] == {"600000.SS": instrument_id}
+    assert {row["instrument_id"] for row in snapshot["bars_by_symbol"]["600000.SS"]} == {
+        instrument_id
+    }
+    assert set(snapshot) == {
+        "bars_by_symbol",
+        "data_dependencies",
+        "data_item_records",
+        "instrument_ids_by_symbol",
+    }
+    assert execution_log["status"] == "succeeded"
+    assert execution_log["sandbox_backend"] == "subprocess"
+    assert execution_log["phases"][-1] == "persist_artifacts"
+    assert run_payload["job_run_id"] == job_id
+    assert run_payload["review_status"] == "pending"
+    assert run_payload["review_version"] == 0
+    assert run_payload["quality_status"] == "blocked"
+    assert any(finding["status"] == "missing" for finding in run_payload["quality_findings"])
+    assert run_payload["quality_policy_version"] == ("personal-medium-low-frequency-v1")
+    assert run_payload["quality_policy_snapshot"]["profile"] == ("personal_medium_low_frequency")
+    assert run_payload["status"] == "completed"
+    assert len(run_payload["code_hash"]) == 64
+    assert len(run_payload["dataset_snapshot_hash"]) == 64
+    assert len(run_payload["environment_hash"]) == 64
+    assert len(run_payload["result_hash"]) == 64
+
+
+def test_unified_research_history_merges_formal_owned_and_shared_legacy_runs() -> None:
+    with build_api_client() as (client, session_local):
+        shared_legacy_id = seed_backtest_fixture(session_local, create_run=True)
+        owner_tokens = register_user(client, "research-history-owner@example.com")
+        other_tokens = register_user(client, "research-history-other@example.com")
+        owned_legacy = client.post(
+            "/api/v1/backtests",
+            headers=auth_headers(owner_tokens),
+            json={
+                "strategy_code": "simple_momentum",
+                "version": "v1",
+                "market": "CN",
+                "symbols": ["600000.SS"],
+                "start_date": "2026-05-11",
+                "end_date": "2026-05-14",
+                "initial_cash": "2000.00",
+                "fee_model": {"commission_bps": "2.5", "min_fee": "5.00"},
+                "slippage_model": {"slippage_bps": "5.0"},
+            },
+        )
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        created_job = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(owner_tokens),
+            json=python_job_payload(),
+        )
+        with session_local() as db:
+            execute_research_job(db, created_job.json()["id"])
+
+        owner_history = client.get(
+            "/api/v1/research/history",
+            headers=auth_headers(owner_tokens),
+        )
+        formal_history = client.get(
+            "/api/v1/research/history",
+            headers=auth_headers(owner_tokens),
+            params={"source_type": "formal"},
+        )
+        other_history = client.get(
+            "/api/v1/research/history",
+            headers=auth_headers(other_tokens),
+        )
+
+    assert owner_history.status_code == 200
+    owner_items = owner_history.json()
+    assert {item["id"] for item in owner_items} == {
+        shared_legacy_id,
+        owned_legacy.json()["id"],
+        formal_history.json()[0]["id"],
+    }
+    formal_item = formal_history.json()[0]
+    assert formal_item["source_type"] == "formal"
+    assert formal_item["artifact_count"] == 7
+    assert formal_item["review_supported"] is True
+    owned_legacy_item = next(
+        item for item in owner_items if item["id"] == owned_legacy.json()["id"]
+    )
+    assert owned_legacy_item["source_type"] == "legacy"
+    assert owned_legacy_item["is_shared_legacy"] is False
+    assert owned_legacy_item["review_supported"] is False
+    assert {item["id"] for item in other_history.json()} == {shared_legacy_id}
+    assert other_history.json()[0]["is_shared_legacy"] is True
+
+
+def test_research_review_uses_quality_gate_versioning_and_audit_log() -> None:
+    with build_api_client() as (client, session_local):
+        seed_backtest_fixture(session_local, create_run=False)
+        owner_tokens = register_user(client, "research-review-owner@example.com")
+        other_tokens = register_user(client, "research-review-other@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        created = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(owner_tokens),
+            json=python_job_payload(),
+        )
+        job_id = created.json()["id"]
+        with session_local() as db:
+            completed_job = execute_research_job(db, job_id)
+            assert completed_job is not None
+            research_run_id = completed_job.domain_run_id
+        assert research_run_id is not None
+
+        run_response = client.get(
+            f"/api/v1/research/runs/{research_run_id}",
+            headers=auth_headers(owner_tokens),
+        )
+        other_review_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(other_tokens),
+            json={
+                "review_status": "approved",
+                "expected_review_version": 0,
+            },
+        )
+        short_rejection_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(owner_tokens),
+            json={
+                "review_status": "rejected",
+                "note": "不足",
+                "expected_review_version": 0,
+            },
+        )
+        approval_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(owner_tokens),
+            json={
+                "review_status": "approved",
+                "expected_review_version": 0,
+            },
+        )
+        idempotent_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(owner_tokens),
+            json={
+                "review_status": "approved",
+                "expected_review_version": 1,
+            },
+        )
+        stale_reopen_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(owner_tokens),
+            json={
+                "review_status": "pending",
+                "note": "重新检查数据",
+                "expected_review_version": 0,
+            },
+        )
+        direct_rejection_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(owner_tokens),
+            json={
+                "review_status": "rejected",
+                "note": "发现策略问题",
+                "expected_review_version": 1,
+            },
+        )
+        reopen_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(owner_tokens),
+            json={
+                "review_status": "pending",
+                "note": "补充检查回测假设",
+                "expected_review_version": 1,
+            },
+        )
+        rejection_response = client.patch(
+            f"/api/v1/research/runs/{research_run_id}/review",
+            headers=auth_headers(owner_tokens),
+            json={
+                "review_status": "rejected",
+                "note": "样本外表现仍需验证",
+                "expected_review_version": 2,
+            },
+        )
+
+        with session_local() as db:
+            audit_logs = list(
+                db.scalars(
+                    select(AuditLog)
+                    .where(
+                        AuditLog.action == "research.run_review",
+                        AuditLog.entity_id == research_run_id,
+                    )
+                    .order_by(AuditLog.created_at)
+                )
+            )
+
+    assert created.status_code == 202
+    assert run_response.status_code == 200
+    assert run_response.json()["quality_status"] == "review"
+    assert run_response.json()["quality_findings"][0]["record_count"] == 4
+    observation_finding = next(
+        finding
+        for finding in run_response.json()["quality_findings"]
+        if finding["rule_code"] == "minimum_observations"
+    )
+    assert observation_finding["status"] == "warning"
+    assert observation_finding["actual"] == 4
+    assert run_response.json()["quality_policy_version"] == ("personal-medium-low-frequency-v1")
+    assert other_review_response.status_code == 404
+    assert short_rejection_response.status_code == 400
+    assert approval_response.status_code == 200
+    assert approval_response.json()["review_status"] == "approved"
+    assert approval_response.json()["review_version"] == 1
+    assert approval_response.json()["reviewed_at"] is not None
+    assert idempotent_response.status_code == 200
+    assert idempotent_response.json()["review_version"] == 1
+    assert stale_reopen_response.status_code == 409
+    assert direct_rejection_response.status_code == 400
+    assert reopen_response.status_code == 200
+    assert reopen_response.json()["review_status"] == "pending"
+    assert reopen_response.json()["review_version"] == 2
+    assert rejection_response.status_code == 200
+    assert rejection_response.json()["review_status"] == "rejected"
+    assert rejection_response.json()["review_note"] == "样本外表现仍需验证"
+    assert rejection_response.json()["review_version"] == 3
+    assert len(audit_logs) == 3
+    assert [log.details["to_status"] for log in audit_logs] == [
+        "approved",
+        "pending",
+        "rejected",
+    ]
+
+
+def test_python_research_execution_is_blocked_outside_development_and_test(
+    monkeypatch,
+) -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-production-block@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        monkeypatch.setattr(
+            backtests_api,
+            "get_settings",
+            lambda: Settings.model_construct(environment="production"),
+        )
+
+        response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(tokens),
+            json=python_job_payload(),
+        )
+
+    assert response.status_code == 403
+    assert "Sandbox Gateway" in response.json()["detail"]
+    assert dispatcher.dispatched == []
+
+
+def test_python_research_execution_allows_gateway_in_production(
+    monkeypatch,
+) -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-production-gateway@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        monkeypatch.setattr(
+            backtests_api,
+            "get_settings",
+            lambda: Settings.model_construct(
+                environment="production",
+                research_sandbox_backend="gateway",
+                research_execution_enabled=True,
+                research_sandbox_gateway_url="http://sandbox-gateway:8090",
+                research_sandbox_gateway_token="a" * 32,
+            ),
+        )
+
+        response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(tokens),
+            json=python_job_payload(),
+        )
+
+    assert response.status_code == 202
+    assert dispatcher.dispatched == [(response.json()["id"], JobType.PYTHON_BACKTEST)]
+
+
+def test_post_python_backtest_job_rejects_idempotency_key_with_different_input() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-async-conflict@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        headers = {
+            **auth_headers(tokens),
+            "Idempotency-Key": "python-async-conflict-001",
+        }
+
+        first_response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=headers,
+            json=python_job_payload(),
+        )
+        changed_payload = python_job_payload()
+        changed_payload["name"] = "不同的研究输入"
+        conflict_response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=headers,
+            json=changed_payload,
+        )
+
+    assert first_response.status_code == 202
+    assert conflict_response.status_code == 409
+    assert "相同 Idempotency-Key" in conflict_response.json()["detail"]
+
+
+def test_post_python_backtest_job_preserves_failed_run_when_queue_is_unavailable() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-async-queue-failure@example.com")
+        app.dependency_overrides[get_job_dispatcher] = lambda: FailingJobDispatcher()
+
+        create_response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(tokens),
+            json=python_job_payload(),
+        )
+        job_id = create_response.json()["detail"]["job_id"]
+        detail_response = client.get(
+            f"/api/v1/jobs/{job_id}",
+            headers=auth_headers(tokens),
+        )
+
+    assert create_response.status_code == 503
+    assert detail_response.status_code == 200
+    assert detail_response.json()["status"] == "failed"
+    assert detail_response.json()["error_code"] == "research_queue_unavailable"
+
+
+def test_python_backtest_job_executes_and_exposes_persisted_result() -> None:
+    with build_api_client() as (client, session_local):
+        seed_backtest_fixture(session_local, create_run=False)
+        tokens = register_user(client, "python-async-execute@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+
+        create_response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(tokens),
+            json=python_job_payload(),
+        )
+        job_id = create_response.json()["id"]
+        with session_local() as db:
+            executed_job = execute_research_job(db, job_id)
+
+        detail_response = client.get(
+            f"/api/v1/jobs/{job_id}",
+            headers=auth_headers(tokens),
+        )
+
+    assert create_response.status_code == 202
+    assert executed_job is not None
+    assert executed_job.status == "succeeded"
+    assert detail_response.status_code == 200
+    payload = detail_response.json()
+    assert payload["status"] == "succeeded"
+    assert payload["progress"] == 100
+    assert payload["result"]["engine"] == "python_research_v1"
+    assert payload["result"]["metrics"]["trade_count"] >= 1
+    assert payload["steps"][0]["status"] == "succeeded"
+    assert payload["steps"][0]["progress"] == 100
+
+
+def test_python_backtest_job_persists_validation_failure() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "python-async-validation-failure@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        invalid_payload = python_job_payload()
+        invalid_payload["code"] = "def broken(:\n    pass"
+
+        create_response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(tokens),
+            json=invalid_payload,
+        )
+        job_id = create_response.json()["id"]
+        with session_local() as db:
+            failed_job = execute_research_job(db, job_id)
+
+    assert create_response.status_code == 202
+    assert failed_job is not None
+    assert failed_job.status == "failed"
+    assert failed_job.error_code == "invalid_research_input"
+    assert failed_job.finished_at is not None
+    assert failed_job.steps[0].status == "failed"
+
+
+def test_stale_research_job_retries_once_then_times_out() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "python-stale-recovery@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+        create_response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(tokens),
+            json=python_job_payload(),
+        )
+        job_id = create_response.json()["id"]
+
+        with session_local() as db:
+            first_attempt = claim_job(db, job_id)
+            assert first_attempt is not None
+            first_attempt.heartbeat_at = now_china() - timedelta(minutes=10)
+            db.commit()
+            recovery = recover_stale_jobs(
+                db,
+                stale_before=now_china() - timedelta(minutes=5),
+            )
+            db.commit()
+            assert [job.id for job in recovery.requeued] == [job_id]
+
+            retried_job = db.get(JobRun, job_id)
+            assert retried_job is not None
+            assert retried_job.status == "queued"
+            assert retried_job.celery_task_id is None
+            assert retried_job.steps[0].status == "timed_out"
+
+            second_attempt = claim_job(db, job_id)
+            assert second_attempt is not None
+            second_attempt.heartbeat_at = now_china() - timedelta(minutes=10)
+            db.commit()
+            final_recovery = recover_stale_jobs(
+                db,
+                stale_before=now_china() - timedelta(minutes=5),
+            )
+            db.commit()
+
+            timed_out_job = db.get(JobRun, job_id)
+
+    assert create_response.status_code == 202
+    assert final_recovery.requeued == []
+    assert [job.id for job in final_recovery.timed_out] == [job_id]
+    assert timed_out_job is not None
+    assert timed_out_job.status == "timed_out"
+    assert timed_out_job.error_code == "stale_worker_timeout"
+    assert len(timed_out_job.steps) == 2
+    assert all(step.status == "timed_out" for step in timed_out_job.steps)
+
+
+def test_job_list_and_cancel_are_scoped_to_current_user() -> None:
+    with build_api_client() as (client, _):
+        owner_tokens = register_user(client, "python-job-owner@example.com")
+        other_tokens = register_user(client, "python-job-other@example.com")
+        dispatcher = FakeJobDispatcher()
+        app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
+
+        create_response = client.post(
+            "/api/v1/backtests/python/runs",
+            headers=auth_headers(owner_tokens),
+            json=python_job_payload(),
+        )
+        job_id = create_response.json()["id"]
+        other_detail_response = client.get(
+            f"/api/v1/jobs/{job_id}",
+            headers=auth_headers(other_tokens),
+        )
+        list_response = client.get(
+            "/api/v1/jobs",
+            headers=auth_headers(owner_tokens),
+            params={"status": "queued"},
+        )
+        cancel_response = client.post(
+            f"/api/v1/jobs/{job_id}/cancel",
+            headers=auth_headers(owner_tokens),
+        )
+
+    assert create_response.status_code == 202
+    assert other_detail_response.status_code == 404
+    assert list_response.status_code == 200
+    assert [item["id"] for item in list_response.json()] == [job_id]
+    assert cancel_response.status_code == 200
+    assert cancel_response.json()["status"] == "cancelled"
+    assert dispatcher.cancelled == [f"task-{job_id}"]
+
+
+def python_job_payload() -> dict[str, object]:
+    return {
+        "name": "Python 异步动量验证",
+        "code": "\n".join(
+            [
+                "from wealthquant import history, order_target_percent, record",
+                "",
+                "def handle_data(context, data):",
+                "    closes = history('600000.SS', 2, 'close')",
+                "    record(history_count=len(closes))",
+                "    if len(closes) == 2 and closes[-1] > closes[0]:",
+                "        order_target_percent('600000.SS', 1.0)",
+            ]
+        ),
+        "market": "CN",
+        "symbols": ["600000.SS"],
+        "start_date": "2026-05-11",
+        "end_date": "2026-05-14",
+        "initial_cash": "2000.00",
+        "data_items": ["cn_a_daily_bars"],
+    }
 
 
 def test_get_backtests_supports_strategy_status_limit_and_offset() -> None:

@@ -52,9 +52,7 @@ class LogoutResponse(BaseModel):
 
 class SessionRead(BaseModel):
     id: str = Field(description="登录会话 ID。")
-    refresh_token_hint: str = Field(
-        description="用于识别会话的刷新令牌后缀。"
-    )
+    refresh_token_hint: str = Field(description="用于识别会话的刷新令牌后缀。")
     user_agent: str | None = Field(description="登录设备的 User-Agent。")
     ip_address: str | None = Field(description="来源 IP 地址。")
     created_at: datetime = Field(description="会话创建时间。")

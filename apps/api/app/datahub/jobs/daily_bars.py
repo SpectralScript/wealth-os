@@ -17,6 +17,7 @@ from app.models import (
     DataProviderRecord,
     DataQualityIssue,
 )
+from app.services.market import get_instrument_by_market_symbol
 
 
 class DailyBarFetcher(Protocol):
@@ -149,6 +150,12 @@ def upsert_daily_bar(
     provider_record: DataProviderRecord,
     bar: NormalizedDailyBar,
 ) -> bool:
+    instrument = get_instrument_by_market_symbol(
+        db,
+        market_code=bar.market,
+        symbol=bar.symbol,
+        as_of=bar.trade_date,
+    )
     record = db.scalar(
         select(DailyBarRecord).where(
             DailyBarRecord.market == bar.market,
@@ -161,6 +168,7 @@ def upsert_daily_bar(
             DailyBarRecord(
                 provider=provider_record,
                 source_job=None,
+                instrument=instrument,
                 market=bar.market,
                 symbol=bar.symbol,
                 trade_date=bar.trade_date,
@@ -175,6 +183,7 @@ def upsert_daily_bar(
         return True
 
     record.provider = provider_record
+    record.instrument = instrument
     record.open = bar.open
     record.high = bar.high
     record.low = bar.low

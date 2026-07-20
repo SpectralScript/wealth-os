@@ -41,7 +41,7 @@ def create_provider_record(db: Session):
     return provider
 
 
-def test_adjustment_factor_records_are_unique_by_market_symbol_trade_date() -> None:
+def test_adjustment_factor_records_are_unique_by_source_version() -> None:
     from app.models import AdjustmentFactorRecord
 
     with build_session() as db:
@@ -52,6 +52,7 @@ def test_adjustment_factor_records_are_unique_by_market_symbol_trade_date() -> N
             symbol="600000.SH",
             trade_date=date(2026, 5, 14),
             adj_factor=Decimal("1.2345"),
+            source_hash="a" * 64,
         )
         duplicate = AdjustmentFactorRecord(
             provider=provider,
@@ -59,6 +60,7 @@ def test_adjustment_factor_records_are_unique_by_market_symbol_trade_date() -> N
             symbol="600000.SH",
             trade_date=date(2026, 5, 14),
             adj_factor=Decimal("1.2346"),
+            source_hash="a" * 64,
         )
         db.add_all([first, duplicate])
 

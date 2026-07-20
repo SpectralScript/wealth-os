@@ -29,7 +29,7 @@ export function buildSettingsActionItems(overview: SettingsOverviewRead): Action
   if (overview.summary.system_issue_count > 0) {
     items.push({
       title: "系统运行事项需要确认",
-      description: `${overview.summary.system_issue_count} 个运行组件存在待处理状态，先检查数据保存、备份保护和服务可用性。`,
+      description: `${overview.summary.system_issue_count} 个运行组件存在待处理状态，先检查数据保存、备份保护、服务可用性和策略健康告警。`,
       href: "/settings/system",
       label: "系统运行",
       actionLabel: "去检查系统运行",

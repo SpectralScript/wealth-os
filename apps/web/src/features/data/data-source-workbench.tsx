@@ -37,8 +37,11 @@ import {
   providerHealthText,
   providerTypeText,
 } from "./data-source-provider-status";
+import { EtfHoldingsImportWorkbench } from "./etf-holdings-import-workbench";
+import { GicsImportWorkbench } from "./gics-import-workbench";
 
 type DataSourceWorkbenchProps = {
+  accessToken: string | null;
   isSavingProvider: boolean;
   isTestingProvider: boolean;
   onProviderConfigChange: (key: string, value: string) => void;
@@ -51,6 +54,7 @@ type DataSourceWorkbenchProps = {
 };
 
 export function DataSourceWorkbench({
+  accessToken,
   isSavingProvider,
   isTestingProvider,
   onProviderConfigChange,
@@ -175,6 +179,12 @@ export function DataSourceWorkbench({
 
         <ProviderRawApiSection rawApis={rawApis} />
       </form>
+      {provider.code === "sp_global_gics" ? (
+        <GicsImportWorkbench accessToken={accessToken} providerRecord={providerRecord} />
+      ) : null}
+      {provider.code === "official_etf_disclosure" ? (
+        <EtfHoldingsImportWorkbench accessToken={accessToken} providerRecord={providerRecord} />
+      ) : null}
     </section>
   );
 }

@@ -3,11 +3,14 @@ from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.api.v1 import trading as trading_api
+from app.core.time import CHINA_TZ
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -284,6 +287,26 @@ def test_trading_overview_requires_authentication() -> None:
         response = client.get("/api/v1/trading/overview")
 
     assert response.status_code in {401, 403}
+
+
+def test_trading_overview_defaults_to_china_calendar_date(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        trading_api,
+        "now_china",
+        lambda: datetime(2026, 7, 19, 0, 30, tzinfo=CHINA_TZ),
+    )
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "trading-china-date@example.com")
+
+        response = client.get(
+            "/api/v1/trading/overview",
+            headers=auth_headers(tokens),
+        )
+
+    assert response.status_code == 200
+    assert response.json()["context"]["trade_date"] == "2026-07-19"
 
 
 def test_trading_overview_returns_trading_center_snapshot() -> None:

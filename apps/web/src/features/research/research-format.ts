@@ -42,6 +42,7 @@ export function listingStatusText(status: string) {
   const labels: Record<string, string> = {
     delisted: "已退市",
     listed: "上市",
+    pending: "已过会/待上市",
     paused: "暂停上市",
     suspended: "停牌",
   };

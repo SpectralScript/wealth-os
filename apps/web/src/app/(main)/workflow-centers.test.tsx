@@ -195,6 +195,14 @@ describe("中心页面", () => {
     expect(screen.getByText("来源：signal / signal-1 / CN / 600000.SS / buy / 1000 / 10.50")).toBeTruthy();
   });
 
+  it("交易支持目标组合与再平衡独立入口", () => {
+    routeMocks.pathname = "/trading/rebalance";
+
+    render(<TradingPage />);
+
+    expect(screen.getByText("交易 rebalance 模块：access-token")).toBeTruthy();
+  });
+
   it("复盘拆分为总览、每日复盘、交易归因和绩效分析内容", () => {
     routeMocks.pathname = "/reviews/performance";
 

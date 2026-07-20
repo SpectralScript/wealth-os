@@ -42,6 +42,7 @@ import {
   canRunManualSync,
   dataTypeText,
   datasetLabel,
+  datasetRequiresDateRange,
   defaultProviderCodeForDataset,
   formatDateTime,
   isExecuteNowSupported,
@@ -886,9 +887,6 @@ function DimensionDetail({
                   key={selectedDataset.code}
                   providerCatalog={providerCatalog}
                   providers={providers}
-                  recordPreview={recordPreview}
-                  isLoadingRecordPreview={isLoadingRecordPreview}
-                  recordPreviewError={recordPreviewError}
                   onManualSyncChange={onManualSyncChange}
                   onRunDataJob={onRunDataJob}
                 />
@@ -910,6 +908,14 @@ function DimensionDetail({
               当前数据项还没有映射到可执行的数据集。
             </EmptyState>
           )}
+          {selectedDataset && isRawOnlyDataset(selectedDataset.code) ? (
+            <DataItemRecordPreview
+              error={recordPreviewError}
+              isLoading={isLoadingRecordPreview}
+              records={recordPreview?.items ?? []}
+              total={recordPreview?.total ?? 0}
+            />
+          ) : null}
         </section>
 
         <section className="flex flex-col gap-3">
@@ -1120,9 +1126,6 @@ function DatasetSyncForm({
   itemCanSync = true,
   syncDisabledReason = null,
   isRunningJob,
-  recordPreview,
-  isLoadingRecordPreview,
-  recordPreviewError,
   onManualSyncChange,
   onRunDataJob,
 }: {
@@ -1133,9 +1136,6 @@ function DatasetSyncForm({
   itemCanSync?: boolean;
   syncDisabledReason?: string | null;
   isRunningJob: boolean;
-  recordPreview: DataItemRecordListRead | null;
-  isLoadingRecordPreview: boolean;
-  recordPreviewError: string | null;
   onManualSyncChange?: (datasetCode: string, patch: Partial<ManualSyncForm>) => void;
   onRunDataJob?: (event: FormEvent<HTMLFormElement>, datasetCode: string) => void;
 }) {
@@ -1158,6 +1158,7 @@ function DatasetSyncForm({
     providers,
   });
   const executeNowSupported = isExecuteNowSupported(dataset.code, selectedProviderCode);
+  const requiresDateRange = datasetRequiresDateRange(dataset.code);
   const rawOnly = isRawOnlyDataset(dataset.code);
   const executionMode =
     executeNowSupported && currentForm.executionMode === "execute_now" && !rawOnly
@@ -1272,24 +1273,28 @@ function DatasetSyncForm({
                 value={currentForm.symbols}
               />
             </Field>
-            <Field>
-              <FieldLabel htmlFor={`manual-sync-start-${dataset.code}`}>开始日期</FieldLabel>
-              <DatePicker
-                aria-label={`${dataset.name}开始日期`}
-                id={`manual-sync-start-${dataset.code}`}
-                onChange={(value) => onManualSyncChange?.(dataset.code, { start: value })}
-                value={currentForm.start}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`manual-sync-end-${dataset.code}`}>结束日期</FieldLabel>
-              <DatePicker
-                aria-label={`${dataset.name}结束日期`}
-                id={`manual-sync-end-${dataset.code}`}
-                onChange={(value) => onManualSyncChange?.(dataset.code, { end: value })}
-                value={currentForm.end}
-              />
-            </Field>
+            {requiresDateRange ? (
+              <>
+                <Field>
+                  <FieldLabel htmlFor={`manual-sync-start-${dataset.code}`}>开始日期</FieldLabel>
+                  <DatePicker
+                    aria-label={`${dataset.name}开始日期`}
+                    id={`manual-sync-start-${dataset.code}`}
+                    onChange={(value) => onManualSyncChange?.(dataset.code, { start: value })}
+                    value={currentForm.start}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`manual-sync-end-${dataset.code}`}>结束日期</FieldLabel>
+                  <DatePicker
+                    aria-label={`${dataset.name}结束日期`}
+                    id={`manual-sync-end-${dataset.code}`}
+                    onChange={(value) => onManualSyncChange?.(dataset.code, { end: value })}
+                    value={currentForm.end}
+                  />
+                </Field>
+              </>
+            ) : null}
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs leading-5 text-muted-foreground">
@@ -1316,14 +1321,6 @@ function DatasetSyncForm({
             </Button>
           </div>
         </form>
-        {rawOnly ? (
-          <DataItemRecordPreview
-            error={recordPreviewError}
-            isLoading={isLoadingRecordPreview}
-            records={recordPreview?.items ?? []}
-            total={recordPreview?.total ?? 0}
-          />
-        ) : null}
       </CardContent>
     </Card>
   );
@@ -1389,9 +1386,14 @@ function DataItemRecordPreviewCard({ record }: { record: DataItemRecordRead }) {
               {record.key_hash}
             </span>
           </div>
-          <span className="text-xs text-muted-foreground">
-            观测时间 {formatDateTime(record.observed_at)}
-          </span>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <dt>生效</dt>
+            <dd>{formatDateTime(record.effective_at)}</dd>
+            <dt>市场已知</dt>
+            <dd>{formatDateTime(record.known_at)}</dd>
+            <dt>系统入库</dt>
+            <dd>{formatDateTime(record.ingested_at)}</dd>
+          </dl>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <RecordObjectView title="记录主键" value={record.record_key} />

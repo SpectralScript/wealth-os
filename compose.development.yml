@@ -28,6 +28,158 @@ services:
       - ./apps/api:/app/apps/api
       - api_venv:/app/apps/api/.venv
 
+  research-worker:
+    build:
+      target: development
+    command:
+      [
+        "uv",
+        "run",
+        "celery",
+        "-A",
+        "app.workers.celery_app:celery_app",
+        "worker",
+        "--loglevel=INFO",
+        "--queues=${CELERY_RESEARCH_QUEUE:-research}",
+        "--concurrency=1",
+        "--hostname=research@%h",
+      ]
+    volumes:
+      - ./apps/api:/app/apps/api
+      - api_venv:/app/apps/api/.venv
+
+  research-scheduler:
+    build:
+      target: development
+    command:
+      [
+        "uv",
+        "run",
+        "celery",
+        "-A",
+        "app.workers.celery_app:celery_app",
+        "beat",
+        "--loglevel=INFO",
+        "--schedule=/tmp/celerybeat-schedule",
+      ]
+    volumes:
+      - ./apps/api:/app/apps/api
+      - api_venv:/app/apps/api/.venv
+
+  data-worker:
+    build:
+      target: development
+    command:
+      [
+        "uv",
+        "run",
+        "celery",
+        "-A",
+        "app.workers.data_celery_app:data_celery_app",
+        "worker",
+        "--loglevel=INFO",
+        "--queues=${CELERY_DATA_QUEUE:-data}",
+        "--concurrency=1",
+        "--hostname=data@%h",
+      ]
+    volumes:
+      - ./apps/api:/app/apps/api
+      - api_venv:/app/apps/api/.venv
+
+  data-scheduler:
+    build:
+      target: development
+    command:
+      [
+        "uv",
+        "run",
+        "celery",
+        "-A",
+        "app.workers.data_celery_app:data_celery_app",
+        "beat",
+        "--loglevel=INFO",
+        "--schedule=/tmp/data-celerybeat-schedule",
+      ]
+    volumes:
+      - ./apps/api:/app/apps/api
+      - api_venv:/app/apps/api/.venv
+
+  broker-worker:
+    build:
+      target: development
+    command:
+      [
+        "uv",
+        "run",
+        "celery",
+        "-A",
+        "app.workers.broker_celery_app:broker_celery_app",
+        "worker",
+        "--loglevel=INFO",
+        "--queues=${CELERY_BROKER_QUEUE:-broker}",
+        "--concurrency=1",
+        "--hostname=broker@%h",
+      ]
+    volumes:
+      - ./apps/api:/app/apps/api
+      - api_venv:/app/apps/api/.venv
+
+  broker-scheduler:
+    build:
+      target: development
+    command:
+      [
+        "uv",
+        "run",
+        "celery",
+        "-A",
+        "app.workers.broker_celery_app:broker_celery_app",
+        "beat",
+        "--loglevel=INFO",
+        "--schedule=/tmp/broker-celerybeat-schedule",
+      ]
+    volumes:
+      - ./apps/api:/app/apps/api
+      - api_venv:/app/apps/api/.venv
+
+  ibkr-connector:
+    image: ${IBKR_CONNECTOR_IMAGE:-wealth-quant-ibkr-connector:development}
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: ibkr-connector
+    profiles: ["ibkr"]
+    restart: unless-stopped
+    environment:
+      IBKR_CONNECTOR_INTERNAL_TOKEN: ${IBKR_CONNECTOR_INTERNAL_TOKEN:-}
+      IBKR_CONNECTOR_ALLOWED_ACCOUNTS: ${IBKR_CONNECTOR_ALLOWED_ACCOUNTS:-[]}
+      IBKR_CONNECTOR_UPSTREAM_BASE_URL: ${IBKR_CONNECTOR_UPSTREAM_BASE_URL:-https://host.docker.internal:5000/v1/api}
+      IBKR_CONNECTOR_UPSTREAM_TIMEOUT_SECONDS: ${IBKR_CONNECTOR_UPSTREAM_TIMEOUT_SECONDS:-15}
+      IBKR_CONNECTOR_RESPONSE_LIMIT_BYTES: ${IBKR_CONNECTOR_RESPONSE_LIMIT_BYTES:-4194304}
+      IBKR_CONNECTOR_VERIFY_UPSTREAM_TLS: ${IBKR_CONNECTOR_VERIFY_UPSTREAM_TLS:-false}
+      IBKR_CONNECTOR_INCLUDE_BROKERAGE_DATA: ${IBKR_CONNECTOR_INCLUDE_BROKERAGE_DATA:-false}
+      IBKR_CONNECTOR_TRADE_HISTORY_DAYS: ${IBKR_CONNECTOR_TRADE_HISTORY_DAYS:-7}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${IBKR_CONNECTOR_PORT:-8091}:8091"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health', timeout=5).read()\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+
   web:
     build:
       target: development

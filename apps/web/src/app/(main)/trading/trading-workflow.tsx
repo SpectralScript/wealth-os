@@ -14,7 +14,9 @@ const legacyTradingTabs: Record<string, TradingWorkspace> = {
 };
 
 export function TradingWorkflow() {
-  const { accessToken } = useSession();
+  const { accessToken, user } = useSession();
+  const canManageCorporateActions =
+    user?.roles.some((role) => role === "admin" || role === "trader") ?? false;
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const activeTab = getWorkflowWorkspace<TradingWorkspace>(
@@ -46,7 +48,20 @@ export function TradingWorkflow() {
       value: "positions",
       label: "账户与持仓",
       description: "账户资金、可用持仓和暴露结构",
-      content: <TradingCenter accessToken={accessToken} showIntro={false} workspace="positions" />,
+      content: (
+        <TradingCenter
+          accessToken={accessToken}
+          canManageCorporateActions={canManageCorporateActions}
+          showIntro={false}
+          workspace="positions"
+        />
+      ),
+    },
+    {
+      value: "rebalance",
+      label: "目标与再平衡",
+      description: "目标权重版本、调仓建议和订单草稿",
+      content: <TradingCenter accessToken={accessToken} showIntro={false} workspace="rebalance" />,
     },
     {
       value: "plans",

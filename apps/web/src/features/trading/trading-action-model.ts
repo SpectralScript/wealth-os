@@ -60,6 +60,10 @@ function actionHref(subjectType: string, subjectId: string | null) {
     return `/research/signal-desk?${params.toString()}`;
   }
 
+  if (subjectType === "corporate_action") {
+    return "/trading/positions";
+  }
+
   return "/trading/risk";
 }
 
@@ -82,6 +86,10 @@ function actionCtaLabel(subjectType: string) {
 
   if (subjectType === "strategy_signal" || subjectType === "signal") {
     return "去确认研究信号";
+  }
+
+  if (subjectType === "corporate_action") {
+    return "去核对公司行动";
   }
 
   return "去检查风控";

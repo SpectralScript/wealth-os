@@ -296,7 +296,14 @@ function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
   const source = buildDecisionSource(trade.source_type, trade.source_id);
   const items = [
     { label: "成交金额", value: `${formatMoney(trade.amount)} ${trade.currency}` },
-    { label: "费用", value: `${formatMoney(trade.fee)} ${trade.currency}` },
+    {
+      label: "成本",
+      value: `佣金 ${formatMoney(trade.commission)} · 税费 ${formatMoney(trade.tax)} · 滑点 ${formatMoney(trade.slippage)}`,
+    },
+    {
+      label: "净现金",
+      value: `${formatMoney(trade.net_cash_effect)} ${trade.currency}`,
+    },
     { label: "成交时间", value: formatChinaDateTime(trade.traded_at) },
     { label: "账户", value: trade.account_id },
     {

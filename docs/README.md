@@ -6,10 +6,10 @@
 
 ```text
 docs/
-  overview/      产品边界、系统架构、领域模型
+  overview/      产品边界、投资工作流、目标系统架构、领域模型
   development/   本地开发、测试、前端 UI 规范
   operations/    DataHub、部署、发布验收、备份恢复
-  reference/     API、配置、导入格式、市场规则
+  reference/     API、配置、数据格式、市场规则、外部框架选型
   project/       当前状态、路线图、变更记录
   archive/       已完成且不再维护的历史设计与里程碑
 ```
@@ -21,10 +21,11 @@ docs/
 ### 新接手项目
 
 1. [产品边界](overview/product-boundaries.md)
-2. [系统架构](overview/system-architecture.md)
-3. [领域模型](overview/domain-model.md)
-4. [当前状态](project/status.md)
-5. [路线图](project/roadmap.md)
+2. [投资决策工作流](overview/investment-workflow.md)
+3. [系统架构](overview/system-architecture.md)
+4. [领域模型](overview/domain-model.md)
+5. [当前状态](project/status.md)
+6. [路线图](project/roadmap.md)
 
 ### 开发功能
 
@@ -38,7 +39,11 @@ docs/
 1. [部署手册](operations/deployment.md)
 2. [发布验收](operations/release-validation.md)
 3. [备份与恢复](operations/backup-recovery.md)
-4. 数据任务再读[DataHub 运行手册](operations/datahub.md)
+4. 券商接入先读[券商凭证运行手册](operations/broker-credentials.md)，IBKR 再读[Connector 与有限实盘准入](operations/ibkr-connector.md)
+5. 数据任务再读[DataHub 运行手册](operations/datahub.md)
+6. 公司行动、派息或复权异常再读[公司行动与复权运行手册](operations/corporate-actions.md)
+7. 从 IBKR 核销公司行动再读[IBKR Flex 公司行动导入](operations/ibkr-flex-corporate-actions.md)
+8. 从富途 OpenD 核销现金股息再读[富途 OpenD 现金股息导入](operations/futu-opend-cash-dividends.md)
 
 ## 分区职责
 
@@ -47,7 +52,7 @@ docs/
 | [总览与设计](overview/README.md) | 系统是什么，为什么这样设计 | 当前分支、临时结果、操作命令大全 |
 | [开发指南](development/README.md) | 如何实现、调试和测试代码 | production 发布流程、产品路线图 |
 | [运维手册](operations/README.md) | 如何运行数据、发布、验收和恢复 | UI 编码规范、未来计划 |
-| [参考资料](reference/README.md) | 路由、字段、变量和格式是什么 | 阶段状态、操作叙事 |
+| [参考资料](reference/README.md) | 路由、字段、变量、格式和外部集成边界是什么 | 阶段状态、操作叙事 |
 | [项目状态与计划](project/README.md) | 做到哪里，下一步是什么，发生过什么 | 稳定设计和完整命令手册 |
 | [历史档案](archive/README.md) | 过去为何做出某项决策 | 当前操作依据和当前完成度 |
 
@@ -56,8 +61,10 @@ docs/
 | 主题 | 权威文档 |
 | --- | --- |
 | 产品目标、非目标和自动化等级 | [产品边界](overview/product-boundaries.md) |
+| 日常、每周和周期投资工作流 | [投资决策工作流](overview/investment-workflow.md) |
 | 运行时、代码和部署结构 | [系统架构](overview/system-architecture.md) |
 | 领域对象、关系和不变量 | [领域模型](overview/domain-model.md) |
+| 量化框架借鉴、依赖选择和集成边界 | [量化框架与技术选型](reference/quant-frameworks.md) |
 | 本地环境与测试方法 | [开发指南](development/README.md) |
 | 前端组件与交互约束 | [前端 UI 开发规范](development/frontend-ui.md) |
 | 发布和恢复操作 | [运维手册](operations/README.md) |

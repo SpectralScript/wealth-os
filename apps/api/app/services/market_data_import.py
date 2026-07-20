@@ -14,6 +14,7 @@ from app.models import (
     MarketCalendar,
 )
 from app.providers.market_data import DailyBar, DataProvider
+from app.services.market import get_instrument_by_market_symbol
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,12 @@ def upsert_daily_bar(
     job: IngestionJob,
     bar: DailyBar,
 ) -> None:
+    instrument = get_instrument_by_market_symbol(
+        db,
+        market_code=bar.market,
+        symbol=bar.symbol,
+        as_of=bar.trade_date,
+    )
     record = db.scalar(
         select(DailyBarRecord).where(
             DailyBarRecord.market == bar.market,
@@ -94,6 +101,7 @@ def upsert_daily_bar(
             DailyBarRecord(
                 provider=provider_record,
                 source_job=job,
+                instrument=instrument,
                 market=bar.market,
                 symbol=bar.symbol,
                 trade_date=bar.trade_date,
@@ -109,6 +117,7 @@ def upsert_daily_bar(
 
     record.provider = provider_record
     record.source_job = job
+    record.instrument = instrument
     record.open = bar.open
     record.high = bar.high
     record.low = bar.low

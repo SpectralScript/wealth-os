@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
+from app.core.time import now_china
 from app.db.session import get_db
 from app.models import User
 from app.schemas.trading import TradingOverviewRead
@@ -36,7 +37,7 @@ def get_trading_overview(
         user_id=current_user.id,
         portfolio_id=portfolio_id,
         account_id=account_id,
-        trade_date=trade_date or date.today(),
+        trade_date=trade_date or now_china().date(),
         broker_type=broker_type,
         environment=environment,
     )

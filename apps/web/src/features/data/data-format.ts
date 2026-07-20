@@ -50,8 +50,10 @@ export const defaultBootstrapForm: BootstrapForm = {
 export const datasetOptions = [
   { value: "cn_a_instruments", label: "A 股证券信息" },
   { value: "cn_a_trade_calendar", label: "A 股交易日历" },
+  { value: "cn_a_trading_statuses", label: "A 股停复牌状态" },
   { value: "cn_a_daily_bars", label: "A 股日 K 数据" },
   { value: "cn_a_adj_factors", label: "A 股复权因子" },
+  { value: "cn_a_corporate_actions", label: "A 股公司行动" },
   { value: "cn_a_daily_indicators", label: "A 股每日指标" },
   { value: "cn_a_finance_basic", label: "A 股基础财务" },
   { value: "cn_a_financial_statements", label: "A 股财务三表" },
@@ -171,6 +173,11 @@ export function datasetLabel(dataset: string) {
 }
 
 export function isExecuteNowSupported(dataset: string, providerCode: string) {
+  if (
+    ["cn_a_corporate_actions", "cn_a_trading_statuses"].includes(dataset)
+  ) {
+    return providerCode === "tushare";
+  }
   return (
     ["akshare", "tushare"].includes(providerCode) &&
     [
@@ -335,9 +342,14 @@ export function issueStatusText(status: string) {
 
 export function issueTypeText(issueType: string) {
   const labels: Record<string, string> = {
+    CORPORATE_ACTION_DATE_ORDER: "公司行动日期顺序异常",
+    CORPORATE_ACTION_TERMS_MISSING: "公司行动条款缺失",
+    CORPORATE_ACTION_TERMS_NEGATIVE: "公司行动条款为负",
+    DUPLICATE_CORPORATE_ACTION_VERSION: "公司行动版本重复",
     MISSING_DAILY_BAR: "缺少日 K",
     MISSING_TRADE_DATE: "缺少开市日行情",
     STALE_DATA: "数据滞后",
+    TRADING_STATUS_SYNC_FAILED: "停复牌状态同步失败",
   };
   return labels[issueType] ?? issueType;
 }
@@ -349,6 +361,7 @@ export function jobTypeText(jobType: string) {
     manual_sync: "按需同步",
     scheduled_sync: "定时同步",
     sync_dataset: "数据同步",
+    sync_trading_statuses: "停复牌状态同步",
   };
   return labels[jobType] ?? jobType;
 }
@@ -356,10 +369,12 @@ export function jobTypeText(jobType: string) {
 export function bootstrapStepLabel(stepCode: string, fallback: string) {
   const labels: Record<string, string> = {
     cn_a_adj_factors: "A 股复权因子",
+    cn_a_corporate_actions: "A 股公司行动",
     cn_a_daily_bars: "A 股日 K",
     cn_a_finance_basic: "A 股基础财务",
     cn_a_instruments: "A 股证券信息",
     cn_a_trade_calendar: "A 股交易日历",
+    cn_a_trading_statuses: "A 股停复牌状态",
     provider_check: "数据源可用性检查",
   };
   return labels[stepCode] ?? fallback;
@@ -380,11 +395,21 @@ export function parseSymbolList(value: string) {
 }
 
 export function datasetRequiresDateRange(dataset: string) {
-  return ["cn_a_trade_calendar", "cn_a_daily_bars", "cn_a_adj_factors"].includes(dataset);
+  return [
+    "cn_a_trade_calendar",
+    "cn_a_trading_statuses",
+    "cn_a_daily_bars",
+    "cn_a_adj_factors",
+  ].includes(dataset);
 }
 
 export function datasetRequiresSymbols(dataset: string) {
-  return ["cn_a_daily_bars", "cn_a_adj_factors", "cn_a_finance_basic"].includes(dataset);
+  return [
+    "cn_a_daily_bars",
+    "cn_a_adj_factors",
+    "cn_a_corporate_actions",
+    "cn_a_finance_basic",
+  ].includes(dataset);
 }
 
 export function canRunManualSync(form: ManualSyncForm) {

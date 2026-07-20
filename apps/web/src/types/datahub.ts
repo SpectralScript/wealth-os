@@ -87,6 +87,81 @@ export type DataProviderCatalogRead = {
   datasets: DataDatasetCatalogItemRead[];
 };
 
+export type GicsClassificationImportRequest = {
+  source_package: "gics_direct" | "gics_history";
+  scheme_version: string;
+  source_reference: string;
+  source_file_name: string;
+  as_of: string;
+  delivery_at: string;
+  license_attested: true;
+  csv_content: string;
+};
+
+export type GicsClassificationImportRead = {
+  id: string;
+  imported_by_user_id: string;
+  provider_code: string;
+  source_package: "gics_direct" | "gics_history";
+  scheme_version: string;
+  source_reference: string;
+  source_file_name: string;
+  file_hash: string;
+  as_of: string;
+  delivery_at: string;
+  status: "completed" | "rejected";
+  row_count: number;
+  resolved_instrument_count: number;
+  inserted_record_count: number;
+  reused_record_count: number;
+  findings: Array<Record<string, unknown>>;
+  created_at: string;
+};
+
+export type EtfHoldingSourceType =
+  | "daily_portfolio_holdings"
+  | "periodic_portfolio_report"
+  | "creation_redemption_basket";
+
+export type EtfHoldingSnapshotImportRequest = {
+  etf_identifier_type: "instrument_id" | "ticker" | "isin" | "cusip" | "sedol" | "figi";
+  etf_identifier_value: string;
+  etf_market_code: string | null;
+  source_type: EtfHoldingSourceType;
+  source_reference: string;
+  source_document_id: string;
+  source_file_name: string;
+  as_of: string;
+  published_at: string;
+  official_source_attested: true;
+  csv_content: string;
+};
+
+export type EtfHoldingSnapshotRead = {
+  id: string;
+  imported_by_user_id: string;
+  etf_instrument_id: string;
+  etf_market: string;
+  etf_symbol: string;
+  etf_name: string;
+  provider_code: string;
+  source_type: EtfHoldingSourceType;
+  source_reference: string;
+  source_document_id: string;
+  source_file_name: string;
+  file_hash: string;
+  as_of: string;
+  published_at: string;
+  status: "completed" | "rejected";
+  row_count: number;
+  resolved_component_count: number;
+  total_weight: string | null;
+  resolved_weight_coverage: string | null;
+  lookthrough_eligible: boolean;
+  findings: Array<Record<string, unknown>>;
+  created_at: string;
+};
+
 export type DataOverviewSummaryRead = {
   dataset_count: number;
   data_dimension_count: number;
@@ -306,6 +381,9 @@ export type DataItemRecordRead = {
   lineage: Record<string, unknown>;
   source_hash: string;
   observed_at: string;
+  effective_at: string;
+  known_at: string;
+  ingested_at: string;
   created_at: string;
   updated_at: string;
 };

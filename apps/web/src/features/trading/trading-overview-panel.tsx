@@ -2,7 +2,7 @@ import { ActionList } from "@/components/layout/action-list";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import { buildTradingOverviewActionItems } from "./trading-action-model";
-import { formatDateTime } from "./trading-format";
+import { activeBrokerSafetySwitch, formatDateTime } from "./trading-format";
 import {
   TradingInfoTile,
   TradingMetric,
@@ -21,6 +21,7 @@ export function TradingOverviewPanel({ overview }: TradingOverviewPanelProps) {
   const selectedAccount = overview.accounts.find(
     (account) => account.id === overview.context.account_id,
   );
+  const activeSafetySwitch = activeBrokerSafetySwitch(overview.broker_status);
 
   return (
     <>
@@ -76,14 +77,16 @@ export function TradingOverviewPanel({ overview }: TradingOverviewPanelProps) {
             detail={overview.broker_status.connections[0]?.display_name ?? "暂无执行连接"}
             label={overview.summary.live_trading_enabled ? "实盘交易" : "模拟交易"}
             status={
-              overview.summary.emergency_stop_active
-                ? "紧急停止已启用"
+              activeSafetySwitch
+                ? activeSafetySwitch.switch_code === "emergency_stop"
+                  ? "紧急停止已启用"
+                  : "交易安全门已阻断"
                 : overview.summary.live_trading_enabled
                   ? "实盘已开启"
                   : "交易保护正常"
             }
             tone={
-              overview.summary.emergency_stop_active
+              activeSafetySwitch
                 ? "failed"
                 : overview.summary.live_trading_enabled
                   ? "degraded"

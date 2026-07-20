@@ -36,11 +36,15 @@ export function nextProviderActionText(
   providerRecord: DataProviderWithHealthRead | undefined,
 ) {
   if (!providerRecord) {
-    return provider.auth_type === "none"
+    return isPublicProvider(provider)
       ? "先测试连接，系统会自动注册公开数据源。"
       : "先保存配置，再测试连接。";
   }
   return providerRecord.next_action;
+}
+
+export function isPublicProvider(provider: DataProviderCatalogItemRead) {
+  return provider.auth_type === "none" || provider.auth_type === "official_publication";
 }
 
 export function healthStatusMessage(providerRecord: DataProviderWithHealthRead | undefined) {
@@ -74,7 +78,9 @@ export function providerTypeText(providerType: string) {
   const labels: Record<string, string> = {
     announcement: "公告资讯",
     global: "全球补充",
+    licensed: "授权数据",
     market_data: "行情数据",
+    official_disclosure: "正式披露",
     primary: "主要来源",
     public: "公开来源",
   };
@@ -86,7 +92,9 @@ export function authTypeText(authType: string) {
   const labels: Record<string, string> = {
     api_key: "API Key",
     custom: "自定义认证",
+    licensed_subscription: "商业订阅",
     none: "无需认证",
+    official_publication: "官方公开文件",
     token: "Token",
   };
 

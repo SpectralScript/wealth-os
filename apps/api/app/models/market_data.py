@@ -1,14 +1,17 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
+    Integer,
     Numeric,
     String,
     Text,
@@ -18,6 +21,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import now_china
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.market import Instrument
+    from app.models.research import FactorModelRelease
 
 
 def new_id() -> str:
@@ -41,6 +48,58 @@ class DataProviderRecord(Base):
 
     ingestion_jobs: Mapped[list["IngestionJob"]] = relationship(back_populates="provider")
     daily_bars: Mapped[list["DailyBarRecord"]] = relationship(back_populates="provider")
+    fx_rates: Mapped[list["FxRateRecord"]] = relationship(back_populates="provider")
+    factor_exposures: Mapped[list["FactorExposureRecord"]] = relationship(back_populates="provider")
+
+
+class FxRateRecord(Base):
+    __tablename__ = "fx_rate_records"
+    __table_args__ = (
+        UniqueConstraint(
+            "provider_id",
+            "base_currency",
+            "quote_currency",
+            "rate_date",
+            "source_hash",
+            name="uq_fx_rate_records_version",
+        ),
+        CheckConstraint("rate > 0", name="ck_fx_rate_records_positive_rate"),
+        CheckConstraint(
+            "base_currency <> quote_currency",
+            name="ck_fx_rate_records_distinct_pair",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    provider_id: Mapped[str] = mapped_column(
+        ForeignKey("data_providers.id"),
+        index=True,
+        nullable=False,
+    )
+    base_currency: Mapped[str] = mapped_column(String(8), index=True, nullable=False)
+    quote_currency: Mapped[str] = mapped_column(String(8), index=True, nullable=False)
+    rate_date: Mapped[date] = mapped_column(Date, index=True, nullable=False)
+    rate: Mapped[Decimal] = mapped_column(Numeric(24, 10), nullable=False)
+    source_reference: Mapped[str | None] = mapped_column(String(500))
+    source_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    known_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+    )
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+        default=utc_now,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    provider: Mapped[DataProviderRecord] = relationship(back_populates="fx_rates")
 
 
 class IngestionJob(Base):
@@ -78,6 +137,10 @@ class DailyBarRecord(Base):
         nullable=False,
     )
     source_job_id: Mapped[str | None] = mapped_column(ForeignKey("ingestion_jobs.id"), index=True)
+    instrument_id: Mapped[str | None] = mapped_column(
+        ForeignKey("instruments.id", ondelete="SET NULL"),
+        index=True,
+    )
     market: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
     symbol: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
     trade_date: Mapped[date] = mapped_column(Date, index=True, nullable=False)
@@ -91,16 +154,19 @@ class DailyBarRecord(Base):
 
     provider: Mapped[DataProviderRecord] = relationship(back_populates="daily_bars")
     source_job: Mapped[IngestionJob | None] = relationship(back_populates="daily_bars")
+    instrument: Mapped["Instrument | None"] = relationship()
 
 
 class AdjustmentFactorRecord(Base):
     __tablename__ = "adjustment_factors"
     __table_args__ = (
         UniqueConstraint(
+            "provider_id",
             "market",
             "symbol",
             "trade_date",
-            name="uq_adjustment_factors_identity",
+            "source_hash",
+            name="uq_adjustment_factor_version",
         ),
     )
 
@@ -110,13 +176,31 @@ class AdjustmentFactorRecord(Base):
         index=True,
         nullable=False,
     )
+    instrument_id: Mapped[str | None] = mapped_column(
+        ForeignKey("instruments.id", ondelete="SET NULL"),
+        index=True,
+    )
     market: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
     symbol: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
     trade_date: Mapped[date] = mapped_column(Date, index=True, nullable=False)
     adj_factor: Mapped[Decimal] = mapped_column(Numeric(18, 8), nullable=False)
+    source_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    known_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+        default=utc_now,
+    )
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+        default=utc_now,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     provider: Mapped[DataProviderRecord] = relationship()
+    instrument: Mapped["Instrument | None"] = relationship()
 
 
 class FinanceBasicRecord(Base):
@@ -136,6 +220,10 @@ class FinanceBasicRecord(Base):
         index=True,
         nullable=False,
     )
+    instrument_id: Mapped[str | None] = mapped_column(
+        ForeignKey("instruments.id", ondelete="SET NULL"),
+        index=True,
+    )
     market: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
     symbol: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, index=True, nullable=False)
@@ -150,6 +238,67 @@ class FinanceBasicRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     provider: Mapped[DataProviderRecord] = relationship()
+    instrument: Mapped["Instrument | None"] = relationship()
+
+
+class FactorExposureRecord(Base):
+    __tablename__ = "factor_exposure_records"
+    __table_args__ = (
+        UniqueConstraint(
+            "instrument_id",
+            "factor_code",
+            "model_code",
+            "as_of",
+            "source_hash",
+            name="uq_factor_exposure_records_version",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    provider_id: Mapped[str] = mapped_column(
+        ForeignKey("data_providers.id"),
+        index=True,
+        nullable=False,
+    )
+    factor_model_release_id: Mapped[str | None] = mapped_column(
+        ForeignKey("factor_model_releases.id", ondelete="CASCADE"),
+        index=True,
+    )
+    instrument_id: Mapped[str] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    factor_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    model_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    as_of: Mapped[date] = mapped_column(Date, index=True, nullable=False)
+    exposure: Mapped[Decimal] = mapped_column(Numeric(18, 8), nullable=False)
+    observation_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    known_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+    )
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+        default=utc_now,
+    )
+    data_lineage: Mapped[dict[str, object]] = mapped_column(
+        JSON,
+        default=dict,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+    )
+
+    provider: Mapped[DataProviderRecord] = relationship(back_populates="factor_exposures")
+    factor_model_release: Mapped["FactorModelRelease | None"] = relationship()
+    instrument: Mapped["Instrument"] = relationship()
 
 
 class DataQualityResult(Base):

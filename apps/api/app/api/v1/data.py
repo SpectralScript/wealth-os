@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import case, func, or_, select
@@ -29,6 +29,14 @@ from app.datahub.jobs.daily_bars import (
     DailyBarFetcher,
     run_daily_bar_data_job,
 )
+from app.datahub.jobs.trading_statuses import (
+    TRADING_STATUS_DATASET_CODE,
+    TradingStatusDataJobError,
+    TradingStatusDataJobRequest,
+    TradingStatusDataJobResult,
+    TradingStatusFetcher,
+    run_trading_status_data_job,
+)
 from app.datahub.providers.tushare_provider import TushareProvider
 from app.datahub.registry import (
     build_provider_client,
@@ -44,6 +52,9 @@ from app.models import (
     DataProviderRecord,
     DataQualityIssue,
     DataSourceSelection,
+    EtfHoldingSnapshot,
+    GicsClassificationImport,
+    Instrument,
     User,
 )
 from app.schemas.datahub import (
@@ -82,6 +93,18 @@ from app.schemas.datahub import (
     DataQualityIssueRead,
     DataSourceSelectionBulkRead,
     DataSourceSelectionRead,
+    EtfHoldingSnapshotImportRequest,
+    EtfHoldingSnapshotRead,
+    GicsClassificationImportRead,
+    GicsClassificationImportRequest,
+)
+from app.services.etf_holdings import (
+    EtfHoldingImportError,
+    import_etf_holding_snapshot,
+)
+from app.services.gics_classifications import (
+    GicsClassificationImportError,
+    import_gics_classifications,
 )
 
 router = APIRouter(prefix="/data", tags=["data"])
@@ -104,14 +127,14 @@ BOOTSTRAP_STEPS = [
     ("provider_check", "Provider 检查", None),
     ("cn_a_instruments", "A 股证券主数据", "cn_a_instruments"),
     ("cn_a_trade_calendar", "A 股交易日历", "cn_a_trade_calendar"),
+    ("cn_a_trading_statuses", "A 股停复牌状态", "cn_a_trading_statuses"),
     ("cn_a_daily_bars", "A 股日 K", "cn_a_daily_bars"),
     ("cn_a_adj_factors", "A 股复权因子", "cn_a_adj_factors"),
+    ("cn_a_corporate_actions", "A 股公司行动", "cn_a_corporate_actions"),
     ("cn_a_finance_basic", "A 股基础财务", "cn_a_finance_basic"),
 ]
 
-STOCK_RESEARCH_API_BY_CODE = {
-    api.code: api for api in STOCK_RESEARCH_PROVIDER_API_SPECS
-}
+STOCK_RESEARCH_API_BY_CODE = {api.code: api for api in STOCK_RESEARCH_PROVIDER_API_SPECS}
 
 STOCK_INVESTMENT_RAW_API_GROUPS = {
     "股票基础",
@@ -193,8 +216,18 @@ def raw_api_market(group: str) -> str | None:
 
 
 DATASET_CATALOG = [
-    dataset_catalog_item(item)
-    for item in STOCK_RESEARCH_DATA_ITEM_SPECS
+    *[dataset_catalog_item(item) for item in STOCK_RESEARCH_DATA_ITEM_SPECS],
+    DataDatasetCatalogItemRead(
+        code="global_etf_holding_snapshots",
+        name="ETF 正式持仓与申赎篮子",
+        market="GLOBAL",
+        category="基金与 ETF",
+        description=(
+            "保存发行人、交易所或监管披露中的 ETF 组合持仓与 PCF 申赎篮子证据；"
+            "两种口径严格分离。"
+        ),
+        recommended_providers=["official_etf_disclosure"],
+    ),
 ]
 
 
@@ -243,8 +276,10 @@ class DataHubAggregationIndexes:
 DATASET_SLA_HOURS = {
     "cn_a_instruments": 168,
     "cn_a_trade_calendar": 168,
+    "cn_a_trading_statuses": 4,
     "cn_a_daily_bars": 36,
     "cn_a_adj_factors": 36,
+    "cn_a_corporate_actions": 720,
     "cn_a_finance_basic": 720,
 }
 
@@ -295,6 +330,30 @@ def akshare_mapping(
         status=status,
         field_map=field_map,
         notes="公开数据源，适合作为补充、校验和备用执行来源。",
+    )
+
+
+def gics_mapping() -> DataDimensionProviderMappingRead:
+    return DataDimensionProviderMappingRead(
+        provider_code="sp_global_gics",
+        provider_name="S&P Global GICS",
+        provider_api="licensed_file_import",
+        status="available",
+        field_map={
+            "identifier_type": "identifier_type",
+            "identifier_value": "identifier_value",
+            "gics_code": "code",
+            "sector_name": "level_1_name",
+            "industry_group_name": "level_2_name",
+            "industry_name": "level_3_name",
+            "sub_industry_name": "level_4_name",
+            "effective_from": "valid_from",
+            "effective_to": "valid_to",
+        },
+        notes=(
+            "正式授权文件整批校验后写入；known_at 使用实际交付时间，"
+            "不把晚到的历史分类回填到当时未知的投资决策。"
+        ),
     )
 
 
@@ -454,6 +513,17 @@ BAR_SCHEMA = (
     schema_field("amount", "成交额", "decimal", nullable=True),
 )
 
+FX_RATE_SCHEMA = (
+    schema_field("provider_code", "数据源代码", "string"),
+    schema_field("base_currency", "基础币种", "string"),
+    schema_field("quote_currency", "计价币种", "string"),
+    schema_field("rate_date", "汇率日期", "date"),
+    schema_field("rate", "汇率", "decimal"),
+    schema_field("source_reference", "来源说明", "string", nullable=True),
+    schema_field("source_hash", "来源哈希", "string"),
+    schema_field("known_at", "知识时间", "datetime"),
+)
+
 PERIOD_REPORT_SCHEMA = (
     schema_field("instrument_code", "标的代码", "string"),
     schema_field("period_end", "报告期", "date"),
@@ -516,6 +586,7 @@ def dimension(
     dataset_codes: tuple[str, ...] | None = None,
     market: str | None = "CN_A",
     field_map: dict[str, str] | None = None,
+    provider_mappings: tuple[DataDimensionProviderMappingRead, ...] | None = None,
 ) -> DataDimensionCatalog:
     resolved_dataset_codes = dataset_codes or (code,)
     return DataDimensionCatalog(
@@ -528,7 +599,8 @@ def dimension(
         update_frequency=update_frequency or cadence,
         dataset_codes=resolved_dataset_codes,
         schema_fields=schema_fields,
-        provider_mappings=tuple(
+        provider_mappings=provider_mappings
+        or tuple(
             [
                 tushare_mapping(provider_api, field_map or field_map_for(schema_fields)),
                 *[
@@ -627,12 +699,21 @@ DATA_DIMENSION_CATALOG = [
     dimension(
         "suspension",
         "停复牌",
-        "停牌、复牌日期和停牌原因。",
+        "逐交易日正常交易、全天/日内停牌与复牌状态；严格订单提交要求同一当地交易日证据。",
         provider_api="suspend_d",
-        schema_fields=EVENT_SCHEMA,
-        primary_key=("event_id",),
-        time_field="event_date",
-        cadence="日频",
+        schema_fields=(
+            schema_field("instrument_code", "证券代码", "string"),
+            schema_field("effective_at", "状态生效时间", "datetime"),
+            schema_field("known_at", "系统知晓时间", "datetime"),
+            schema_field("status", "交易状态", "string"),
+            schema_field("reason", "状态依据", "string", nullable=True),
+            schema_field("provider_code", "数据源", "string"),
+        ),
+        primary_key=("instrument_code", "provider_code", "effective_at", "known_at"),
+        time_field="effective_at",
+        cadence="日频/盘前与午间刷新",
+        importance="核心",
+        dataset_codes=("cn_a_trading_statuses",),
     ),
     dimension(
         "stock_connect_member",
@@ -868,6 +949,8 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("event_id",),
         time_field="event_date",
         cadence="事件触发",
+        importance="核心",
+        dataset_codes=("cn_a_corporate_actions",),
     ),
     dimension(
         "business_composition",
@@ -1002,6 +1085,30 @@ DATA_DIMENSION_CATALOG = [
         cadence="事件触发",
     ),
     dimension(
+        "gics_classification",
+        "GICS 公司分类",
+        "全球公司 GICS 四级行业分类及历史生效区间，用于行业暴露、约束和归因。",
+        provider_api="licensed_file_import",
+        schema_fields=(
+            schema_field("instrument_id", "永久证券 ID", "string"),
+            schema_field("level", "分类层级", "integer"),
+            schema_field("code", "GICS 代码", "string"),
+            schema_field("name", "GICS 名称", "string"),
+            schema_field("valid_from", "生效日期", "date"),
+            schema_field("valid_to", "失效日期", "date", nullable=True),
+            schema_field("known_at", "系统可知时间", "datetime"),
+            schema_field("scheme_version", "分类版本", "string"),
+        ),
+        primary_key=("instrument_id", "level", "valid_from", "source_hash"),
+        time_field="valid_from",
+        cadence="随授权交付更新",
+        update_trigger="授权文件到达后人工复核导入",
+        importance="核心",
+        dataset_codes=("global_gics_classifications",),
+        market=None,
+        provider_mappings=(gics_mapping(),),
+    ),
+    dimension(
         "index_master",
         "指数主数据",
         "指数代码、名称、发布方和市场属性。",
@@ -1067,6 +1174,7 @@ DATA_DIMENSION_CATALOG = [
         primary_key=("event_id",),
         time_field="event_date",
         cadence="低频更新",
+        dataset_codes=("cn_sw_industry_membership",),
     ),
     dimension(
         "sw_industry_daily_bar",
@@ -1219,6 +1327,7 @@ DATA_DIMENSION_CATALOG = [
         time_field="event_date",
         cadence="低频更新",
         market="CN",
+        dataset_codes=("cn_etf_tracking_index",),
     ),
     dimension(
         "convertible_bond_master",
@@ -1525,14 +1634,40 @@ DATA_DIMENSION_CATALOG = [
     dimension(
         "fx_rates",
         "外汇行情",
-        "主要汇率和跨币种折算数据。",
-        provider_api="fx_daily",
-        schema_fields=BAR_SCHEMA,
-        primary_key=("instrument_code", "trade_date"),
-        time_field="trade_date",
-        cadence="日频",
+        "用于多币种估值、收益归因和风险矩阵的不可变 point-in-time 汇率版本。",
+        provider_api="fredgraph.csv",
+        schema_fields=FX_RATE_SCHEMA,
+        primary_key=(
+            "provider_code",
+            "base_currency",
+            "quote_currency",
+            "rate_date",
+            "source_hash",
+        ),
+        time_field="rate_date",
+        cadence="工作日数据/每周发布",
+        update_trigger="每周一发布后自动或按需同步",
+        update_frequency="每周一次；首次使用回补两年",
         dataset_codes=("global_fx_rates",),
         market=None,
+        provider_mappings=(
+            DataDimensionProviderMappingRead(
+                provider_code="fred_h10",
+                provider_name="Federal Reserve H.10（FRED）",
+                provider_api="fredgraph.csv?id=DEXCHUS/DEXHKUS",
+                status="available",
+                field_map={
+                    "observation_date": "rate_date",
+                    "DEXCHUS": "rate",
+                    "DEXHKUS": "rate",
+                    "DEXCHUS/DEXHKUS": "rate",
+                },
+                notes=(
+                    "USD/CNY、USD/HKD 为官方直接值；HKD/CNY 由同日两条官方值派生，"
+                    "保留 source_hash 与逐条血缘。"
+                ),
+            ),
+        ),
     ),
     dimension(
         "macro_calendar",
@@ -1794,6 +1929,7 @@ DATA_DIMENSION_CATEGORY_CATALOG = [
         name="指数与行业",
         description="用于构建基准、行业暴露、风格归因和市场统计的数据。",
         item_codes=(
+            "gics_classification",
             "index_master",
             "index_daily_bar",
             "index_member_weight",
@@ -1967,8 +2103,10 @@ PLANNED_CAPABILITY_NOTE = "已纳入数据源能力规划，等待适配器和�
 EXECUTE_NOW_STOCK_RESEARCH_DATASETS = {
     "cn_a_instruments",
     "cn_a_trade_calendar",
+    "cn_a_trading_statuses",
     "cn_a_daily_bars",
     "cn_a_adj_factors",
+    "cn_a_corporate_actions",
     "cn_a_finance_basic",
 }
 
@@ -2009,6 +2147,7 @@ def is_stock_research_provider_dataset_available(dataset: str, provider_code: st
     adapter = STOCK_RESEARCH_ADAPTER_REGISTRY.get(dataset)
     return adapter is not None and provider_code in adapter.normalizers
 
+
 TUSHARE_CAPABILITIES = [
     provider_capability(
         "cn_a_instruments",
@@ -2027,6 +2166,14 @@ TUSHARE_CAPABILITIES = [
         notes=AVAILABLE_CAPABILITY_NOTE,
     ),
     provider_capability(
+        "cn_a_trading_statuses",
+        status="available",
+        role="primary",
+        provider_api="suspend_d",
+        execution_mode="execute_now",
+        notes=("按成功返回的每日完整停复牌清单生成显式交易状态；订单严格路径要求同交易日证据。"),
+    ),
+    provider_capability(
         "cn_a_daily_bars",
         status="available",
         role="primary",
@@ -2039,6 +2186,14 @@ TUSHARE_CAPABILITIES = [
         status="available",
         role="primary",
         provider_api="adj_factor",
+        execution_mode="execute_now",
+        notes=AVAILABLE_CAPABILITY_NOTE,
+    ),
+    provider_capability(
+        "cn_a_corporate_actions",
+        status="available",
+        role="primary",
+        provider_api="dividend",
         execution_mode="execute_now",
         notes=AVAILABLE_CAPABILITY_NOTE,
     ),
@@ -2097,27 +2252,104 @@ AKSHARE_CAPABILITIES = [
     *stock_research_planned_capabilities("akshare", "fallback"),
 ]
 
+GICS_CAPABILITIES = [
+    provider_capability(
+        "global_gics_classifications",
+        status="available",
+        role="primary",
+        provider_api="licensed_file_import",
+        execution_mode="reviewed_import",
+        notes=(
+            "接收 GICS Direct / History 正式授权导出，执行永久标识解析、"
+            "有效区间和整批原子校验；系统不保存原始授权文件。"
+        ),
+    ),
+]
+
+ETF_DISCLOSURE_CAPABILITIES = [
+    provider_capability(
+        "global_etf_holding_snapshots",
+        status="available",
+        role="primary",
+        provider_api="official_file_import",
+        execution_mode="reviewed_import",
+        notes=(
+            "接收发行人每日组合持仓、监管定期报告或交易所/管理人 PCF；"
+            "只有通过权重与永久身份质量门禁的实际组合持仓可进入行业穿透。"
+        ),
+    ),
+]
+
 
 def available_capability_datasets(
     capabilities: list[DataProviderCapabilityRead],
 ) -> list[str]:
-    return [
-        capability.dataset
-        for capability in capabilities
-        if capability.status == "available"
-    ]
+    return [capability.dataset for capability in capabilities if capability.status == "available"]
 
 
 PROVIDER_CATALOG = [
+    DataProviderCatalogItemRead(
+        code="official_etf_disclosure",
+        name="ETF 正式披露",
+        provider_type="official_disclosure",
+        homepage="https://www.sec.gov/investment/exchange-traded-funds-small-entity-compliance-guide",
+        auth_type="official_publication",
+        description=(
+            "面向交易所、基金管理人、发行人网站和监管报表的受控导入入口，"
+            "用于 ETF 实际组合穿透与申赎篮子核验。"
+        ),
+        supported_datasets=available_capability_datasets(
+            ETF_DISCLOSURE_CAPABILITIES
+        ),
+        capabilities=ETF_DISCLOSURE_CAPABILITIES,
+        raw_apis=[],
+        config_schema=[],
+        notes=(
+            "PCF 是申购赎回对价，不等同于基金实际组合；美国透明 ETF 的发行人"
+            "每日组合持仓和基金定期报告也必须按各自披露日期保存。"
+        ),
+    ),
+    DataProviderCatalogItemRead(
+        code="sp_global_gics",
+        name="S&P Global GICS",
+        provider_type="licensed",
+        homepage="https://www.marketplace.spglobal.com/en/datasets/gics-%2890%29",
+        auth_type="licensed_subscription",
+        description=(
+            "面向正式 GICS Direct / History 交付的受控导入入口，"
+            "用于全球股票行业暴露、风险预算与绩效归因。"
+        ),
+        supported_datasets=available_capability_datasets(GICS_CAPABILITIES),
+        capabilities=GICS_CAPABILITIES,
+        raw_apis=[],
+        config_schema=[
+            config_field(
+                "license_reference",
+                "授权参考",
+                "text",
+                required=True,
+                description="填写合同号、订阅号或供应商交付单参考；导入时必须完全匹配。",
+            ),
+            config_field(
+                "delivery_channel",
+                "交付渠道",
+                "text",
+                default="manual_export",
+                description="例如 manual_export、SFTP 或 cloud_delivery，仅作为来源证据。",
+            ),
+        ],
+        notes=(
+            "GICS 是 S&P Global 与 MSCI 的授权分类体系；不要上传无权使用、"
+            "转授权或再分发的数据。"
+        ),
+    ),
     DataProviderCatalogItemRead(
         code="tushare",
         name="TuShare Pro",
         provider_type="primary",
         homepage="https://tushare.pro",
         auth_type="token",
-        description=(
-            "国内量化常用数据平台，通过 tushare Python SDK 接入股票投研相关数据。"
-        ),
+        description=("国内量化常用数据平台，通过 tushare Python SDK 接入股票投研相关数据。"),
         supported_datasets=available_capability_datasets(TUSHARE_CAPABILITIES),
         capabilities=TUSHARE_CAPABILITIES,
         raw_apis=stock_investment_raw_apis_for_provider("tushare"),
@@ -2375,6 +2607,163 @@ def health_suggested_action(health: DataProviderHealth) -> str | None:
 )
 def get_provider_catalog(current_user: CurrentUser) -> DataProviderCatalogRead:
     return DataProviderCatalogRead(providers=PROVIDER_CATALOG, datasets=DATASET_CATALOG)
+
+
+@router.get(
+    "/etf-holdings/snapshots",
+    response_model=list[EtfHoldingSnapshotRead],
+    summary="查看 ETF 正式持仓与申赎篮子导入记录",
+    description="返回来源证据、质量覆盖和穿透准入结论，不返回原始披露文件。",
+)
+def get_etf_holding_snapshots(
+    current_user: CurrentUser,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[EtfHoldingSnapshotRead]:
+    snapshots = list(
+        db.scalars(
+            select(EtfHoldingSnapshot)
+            .order_by(EtfHoldingSnapshot.created_at.desc())
+            .limit(limit)
+        )
+    )
+    return [_etf_holding_snapshot_read(db, item) for item in snapshots]
+
+
+@router.post(
+    "/etf-holdings/snapshots",
+    response_model=EtfHoldingSnapshotRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="导入 ETF 正式披露持仓或 PCF",
+    description=(
+        "整批校验证券身份、披露时间、权重、数量和来源记录；实际组合与 PCF "
+        "使用不同口径，PCF 永远不会冒充实际持仓进入风险穿透。"
+    ),
+)
+def post_etf_holding_snapshot(
+    payload: EtfHoldingSnapshotImportRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> EtfHoldingSnapshotRead:
+    if {role.code for role in current_user.roles}.isdisjoint({"admin", "trader"}):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="仅管理员或交易员可以导入 ETF 正式披露文件。",
+        )
+    try:
+        result = import_etf_holding_snapshot(
+            db,
+            imported_by_user_id=current_user.id,
+            payload=payload,
+        )
+    except EtfHoldingImportError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(error),
+        ) from error
+    db.commit()
+    db.refresh(result)
+    return _etf_holding_snapshot_read(db, result)
+
+
+def _etf_holding_snapshot_read(
+    db: Session,
+    snapshot: EtfHoldingSnapshot,
+) -> EtfHoldingSnapshotRead:
+    instrument = db.get(Instrument, snapshot.etf_instrument_id)
+    if instrument is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="ETF 持仓快照引用的证券主数据不存在。",
+        )
+    return EtfHoldingSnapshotRead(
+        id=snapshot.id,
+        imported_by_user_id=snapshot.imported_by_user_id,
+        etf_instrument_id=snapshot.etf_instrument_id,
+        etf_market=instrument.market.code,
+        etf_symbol=instrument.symbol,
+        etf_name=instrument.name,
+        provider_code=snapshot.provider_code,
+        source_type=cast(
+            Literal[
+                "daily_portfolio_holdings",
+                "periodic_portfolio_report",
+                "creation_redemption_basket",
+            ],
+            snapshot.source_type,
+        ),
+        source_reference=snapshot.source_reference,
+        source_document_id=snapshot.source_document_id,
+        source_file_name=snapshot.source_file_name,
+        file_hash=snapshot.file_hash,
+        as_of=snapshot.as_of,
+        published_at=snapshot.published_at,
+        status=cast(Literal["completed", "rejected"], snapshot.status),
+        row_count=snapshot.row_count,
+        resolved_component_count=snapshot.resolved_component_count,
+        total_weight=snapshot.total_weight,
+        resolved_weight_coverage=snapshot.resolved_weight_coverage,
+        lookthrough_eligible=snapshot.lookthrough_eligible,
+        findings=snapshot.findings,
+        created_at=snapshot.created_at,
+    )
+
+
+@router.get(
+    "/gics/imports",
+    response_model=list[GicsClassificationImportRead],
+    summary="查看 GICS 授权文件导入记录",
+    description="仅返回批次摘要、来源证据和质量发现，不返回原始授权文件内容。",
+)
+def get_gics_imports(
+    current_user: CurrentUser,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[GicsClassificationImportRead]:
+    imports = list(
+        db.scalars(
+            select(GicsClassificationImport)
+            .order_by(GicsClassificationImport.created_at.desc())
+            .limit(limit)
+        )
+    )
+    return [GicsClassificationImportRead.model_validate(item) for item in imports]
+
+
+@router.post(
+    "/gics/imports",
+    response_model=GicsClassificationImportRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="导入 GICS 正式授权分类文件",
+    description=(
+        "校验授权参考、永久证券标识、四级代码和有效区间；任一行失败时整批拒绝，"
+        "且原始 CSV 不会持久化。"
+    ),
+)
+def post_gics_import(
+    payload: GicsClassificationImportRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> GicsClassificationImportRead:
+    if {role.code for role in current_user.roles}.isdisjoint({"admin", "trader"}):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="仅管理员或交易员可以导入 GICS 授权分类文件。",
+        )
+    try:
+        result = import_gics_classifications(
+            db,
+            imported_by_user_id=current_user.id,
+            payload=payload,
+        )
+    except GicsClassificationImportError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(error),
+        ) from error
+    db.commit()
+    db.refresh(result)
+    return GicsClassificationImportRead.model_validate(result)
 
 
 @router.get(
@@ -2942,6 +3331,16 @@ def build_dimension_item(
         latest_job=latest_job,
         linked_datasets=linked_datasets,
     )
+    if dimension.code == "gics_classification":
+        recommended_action = "reviewed_import"
+        recommended_action_label = "前往 GICS 授权导入"
+        recommended_action_reason = (
+            "GICS 必须通过数据源管理中的授权文件工作台导入，不能创建通用抓取任务。"
+        )
+        can_sync = False
+        sync_disabled_reason = (
+            "该数据项采用授权文件整批复核导入。请前往“数据源管理 → S&P Global GICS”。"
+        )
     return DataDimensionItemRead(
         code=dimension.code,
         name=dimension.name,
@@ -3051,11 +3450,12 @@ def build_dimension_source_health_summary(
     source_parts = []
     for source in sources:
         role_text = "主源" if source.role == "primary" else "备用源"
-        status_text = (
-            "需检查"
-            if (source.health_status or "").upper() in {"FAILED", "ERROR", "DOWN"}
-            else "可用"
-        )
+        if source.health_status is None:
+            status_text = "未探测"
+        elif source.health_status.upper() in {"FAILED", "ERROR", "DOWN"}:
+            status_text = "需检查"
+        else:
+            status_text = "可用"
         source_parts.append(f"{role_text} {source.name} {status_text}")
     if source_parts:
         return "，".join(source_parts) + "。"
@@ -3081,8 +3481,7 @@ def build_dimension_quality_summary(
             issues=issues,
             status=status,
         ),
-        blocking=status in {"blocked", "failed"}
-        or worst_severity in {"critical", "error"},
+        blocking=status in {"blocked", "failed"} or worst_severity in {"critical", "error"},
     )
 
 
@@ -3371,6 +3770,13 @@ def resolve_dataset_status(
         return "blocked", "主数据源尚未注册。"
     if not primary_provider.is_active:
         return "blocked", "主数据源已停用。"
+    if (
+        primary_provider.code == "tushare"
+        and primary_health is None
+        and not provider_has_saved_tushare_token(primary_provider)
+        and not get_settings().tushare_token
+    ):
+        return "blocked", "TuShare Token 未配置，请先在数据源管理中保存。"
     if primary_health and primary_health.status.upper() in {"FAILED", "ERROR", "DOWN"}:
         return (
             "failed",
@@ -3391,6 +3797,11 @@ def resolve_dataset_status(
         return (
             "degraded",
             primary_health.failure_reason or primary_health.message or "数据源需要关注。",
+        )
+    if freshness.status == "unknown":
+        return (
+            "degraded",
+            "主数据源已配置，但暂无成功同步记录，请先执行首次同步。",
         )
     return "ready", "同步数据已就绪。"
 
@@ -3413,7 +3824,7 @@ def resolve_dataset_freshness(
             reason="暂无成功同步记录。",
             sla_hours=sla_hours,
             stale_after_at=None,
-    )
+        )
 
     stale_after_at = latest_success_job.finished_at + timedelta(hours=sla_hours)
     current_time = comparable_datetime(now_china(), stale_after_at)
@@ -3696,9 +4107,9 @@ def list_data_job_workbench(
             func.sum(case((DataJob.status == "completed", 1), else_=0)),
             0,
         ).label("completed_count"),
-        func.max(
-            case((DataJob.status == "completed", DataJob.finished_at), else_=None)
-        ).label("latest_success_at"),
+        func.max(case((DataJob.status == "completed", DataJob.finished_at), else_=None)).label(
+            "latest_success_at"
+        ),
     )
     if conditions:
         summary_statement = summary_statement.where(*conditions)
@@ -3747,7 +4158,10 @@ def get_ashare_bootstrap_status(
     "/bootstrap/ashare/run",
     response_model=AshareBootstrapRunRead,
     summary="一键执行 A 股启动数据引导",
-    description="按 provider 检查、证券主数据、交易日历、日 K、复权因子、基础财务顺序执行同步。",
+    description=(
+        "按 provider 检查、证券主数据、交易日历、停复牌状态、日 K、"
+        "复权因子、公司行动和基础财务顺序执行同步。"
+    ),
 )
 def run_ashare_bootstrap(
     payload: AshareBootstrapRunRequest,
@@ -3789,6 +4203,7 @@ def run_ashare_bootstrap(
         result = run_execute_now_job(
             db,
             payload=run_payload,
+            user_id=current_user.id,
             daily_bar_provider=daily_bar_provider,
             ashare_dataset_provider=ashare_dataset_provider,
         )
@@ -3942,6 +4357,14 @@ def build_bootstrap_job_payloads(
         "start": payload.start.isoformat(),
         "end": payload.end.isoformat(),
     }
+    trading_status_start = max(
+        payload.start,
+        payload.end - timedelta(days=6),
+    )
+    trading_status_date_params: dict[str, object] = {
+        "start": trading_status_start.isoformat(),
+        "end": payload.end.isoformat(),
+    }
     return [
         DataJobRunRequest(
             job_code="bootstrap_cn_a_instruments_sync",
@@ -3964,6 +4387,16 @@ def build_bootstrap_job_payloads(
             params=date_params,
         ),
         DataJobRunRequest(
+            job_code="bootstrap_cn_a_trading_statuses_sync",
+            provider_code="tushare",
+            dataset="cn_a_trading_statuses",
+            market="CN_A",
+            symbols=[],
+            job_type="bootstrap_sync",
+            execute_now=True,
+            params=trading_status_date_params,
+        ),
+        DataJobRunRequest(
             job_code="bootstrap_cn_a_daily_bars_sync",
             provider_code="tushare",
             dataset="cn_a_daily_bars",
@@ -3982,6 +4415,16 @@ def build_bootstrap_job_payloads(
             job_type="bootstrap_sync",
             execute_now=True,
             params=date_params,
+        ),
+        DataJobRunRequest(
+            job_code="bootstrap_cn_a_corporate_actions_sync",
+            provider_code="tushare",
+            dataset="cn_a_corporate_actions",
+            market="CN_A",
+            symbols=symbols,
+            job_type="bootstrap_sync",
+            execute_now=True,
+            params={},
         ),
         DataJobRunRequest(
             job_code="bootstrap_cn_a_finance_basic_sync",
@@ -4042,6 +4485,7 @@ def run_data_job(
         run_result = run_execute_now_job(
             db,
             payload=payload,
+            user_id=current_user.id,
             daily_bar_provider=daily_bar_provider,
             ashare_dataset_provider=ashare_dataset_provider,
         )
@@ -4118,6 +4562,12 @@ def apply_symbol_params(
     if provider_code == "tushare":
         if dataset in {"cn_index_daily_bars", "cn_index_weights"}:
             params.setdefault("index_code", normalize_provider_symbol(symbol, keep_suffix=True))
+            return
+        if dataset == "cn_etf_tracking_index":
+            params.setdefault("ts_code", normalize_provider_symbol(symbol, keep_suffix=True))
+            return
+        if dataset == "cn_sw_industry_membership":
+            params.setdefault("ts_code", normalize_provider_symbol(symbol, keep_suffix=True))
             return
         if dataset.startswith("cn_a_") or dataset in {
             "cn_stock_announcements",
@@ -4202,9 +4652,19 @@ def run_execute_now_job(
     db: Session,
     *,
     payload: DataJobRunRequest,
+    user_id: str | None,
     daily_bar_provider: DailyBarFetcher,
     ashare_dataset_provider: AshareDatasetFetcher,
-) -> DailyBarDataJobResult | AshareDatasetJobResult:
+) -> DailyBarDataJobResult | AshareDatasetJobResult | TradingStatusDataJobResult:
+    tushare_only_datasets = {
+        "cn_a_corporate_actions",
+        "cn_a_trading_statuses",
+    }
+    if payload.dataset in tushare_only_datasets and payload.provider_code != "tushare":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A 股公司行动与停复牌状态当前仅支持通过 TuShare Pro 立即同步。",
+        )
     if payload.dataset == "cn_a_daily_bars":
         start = parse_data_job_date_param(payload.params, "start")
         end = parse_data_job_date_param(payload.params, "end")
@@ -4223,10 +4683,41 @@ def run_execute_now_job(
         db.commit()
         return run_result
 
+    if payload.dataset == TRADING_STATUS_DATASET_CODE:
+        start = parse_data_job_date_param(payload.params, "start")
+        end = parse_data_job_date_param(payload.params, "end")
+        try:
+            import asyncio
+
+            trading_status_result = asyncio.run(
+                run_trading_status_data_job(
+                    db,
+                    request=TradingStatusDataJobRequest(
+                        user_id=user_id,
+                        job_code=payload.job_code,
+                        start=start,
+                        end=end,
+                    ),
+                    provider=cast(TradingStatusFetcher, ashare_dataset_provider),
+                )
+            )
+        except TradingStatusDataJobError as exc:
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={
+                    "message": str(exc),
+                    "job_id": exc.job_id,
+                },
+            ) from exc
+        db.commit()
+        return trading_status_result
+
     supported_datasets = {
         "cn_a_instruments",
         "cn_a_trade_calendar",
         "cn_a_adj_factors",
+        "cn_a_corporate_actions",
         "cn_a_finance_basic",
     }
     if payload.dataset not in supported_datasets:
@@ -4333,7 +4824,10 @@ def resolve_quality_issue(
     "/items/{data_item_code}/records",
     response_model=DataItemRecordListRead,
     summary="查询通用数据项记录",
-    description="查询 raw-only 股票投研数据项的标准化记录，支持按数据源和通用 key 过滤。",
+    description=(
+        "查询通用数据项的不可变标准化版本，返回生效、市场已知和系统入库时间，"
+        "支持按数据源和通用 key 过滤。"
+    ),
 )
 def list_data_item_records(
     data_item_code: str,
@@ -4347,7 +4841,11 @@ def list_data_item_records(
     statement = (
         select(DataItemRecord)
         .where(DataItemRecord.data_item_code == data_item_code)
-        .order_by(DataItemRecord.observed_at.desc(), DataItemRecord.created_at.desc())
+        .order_by(
+            DataItemRecord.known_at.desc(),
+            DataItemRecord.ingested_at.desc(),
+            DataItemRecord.created_at.desc(),
+        )
     )
     if provider_code is not None:
         statement = statement.where(DataItemRecord.provider_code == provider_code)

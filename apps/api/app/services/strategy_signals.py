@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.time import CHINA_TZ, now_china
@@ -33,6 +33,10 @@ STRATEGY_REGISTRY: dict[str, StrategyEngine] = {
 }
 
 
+class StrategyVersionConflictError(ValueError):
+    """同名策略版本已经冻结为不同内容。"""
+
+
 def seed_default_strategies(db: Session) -> None:
     ensure_strategy(
         db,
@@ -49,7 +53,12 @@ def seed_default_strategies(db: Session) -> None:
 
 
 def ensure_strategy(db: Session, *, code: str, name: str, description: str) -> Strategy:
-    strategy = db.scalar(select(Strategy).where(Strategy.code == code))
+    strategy = db.scalar(
+        select(Strategy).where(
+            Strategy.owner_user_id.is_(None),
+            Strategy.code == code,
+        )
+    )
     if strategy is None:
         strategy = Strategy(
             code=code,
@@ -62,7 +71,6 @@ def ensure_strategy(db: Session, *, code: str, name: str, description: str) -> S
     else:
         strategy.name = name
         strategy.description = description
-        strategy.is_active = True
 
     strategy_version = db.scalar(
         select(StrategyVersion).where(
@@ -81,6 +89,11 @@ def ensure_strategy(db: Session, *, code: str, name: str, description: str) -> S
                 data_items=["cn_a_daily_bars"],
                 description="默认参数快照。",
                 is_active=True,
+                lifecycle_status="active",
+                health_status="healthy",
+                health_policy_version="personal-strategy-health-v1",
+                health_findings=[],
+                health_checked_at=now_china(),
             )
         )
     else:
@@ -88,6 +101,11 @@ def ensure_strategy(db: Session, *, code: str, name: str, description: str) -> S
         strategy_version.runtime = strategy_version.runtime or "signal_engine_v1"
         strategy_version.data_items = strategy_version.data_items or ["cn_a_daily_bars"]
         strategy_version.is_active = True
+        strategy_version.lifecycle_status = "active"
+        strategy_version.health_status = "healthy"
+        strategy_version.health_policy_version = "personal-strategy-health-v1"
+        strategy_version.health_findings = []
+        strategy_version.health_checked_at = now_china()
     db.flush()
     return strategy
 
@@ -95,6 +113,7 @@ def ensure_strategy(db: Session, *, code: str, name: str, description: str) -> S
 def save_python_strategy_version(
     db: Session,
     *,
+    owner_user_id: str,
     code: str,
     name: str,
     description: str | None,
@@ -103,9 +122,15 @@ def save_python_strategy_version(
     parameters: dict[str, Any],
     data_items: list[str],
 ) -> Strategy:
-    strategy = db.scalar(select(Strategy).where(Strategy.code == code))
+    strategy = db.scalar(
+        select(Strategy).where(
+            Strategy.owner_user_id == owner_user_id,
+            Strategy.code == code,
+        )
+    )
     if strategy is None:
         strategy = Strategy(
+            owner_user_id=owner_user_id,
             code=code,
             name=name,
             description=description,
@@ -118,32 +143,79 @@ def save_python_strategy_version(
         strategy.description = description
         strategy.is_active = True
 
-    for existing_version in strategy.versions:
-        existing_version.is_active = False
-
     strategy_version = db.scalar(
         select(StrategyVersion).where(
             StrategyVersion.strategy_id == strategy.id,
             StrategyVersion.version == version,
         )
     )
-    if strategy_version is None:
+    normalized_data_items = sorted(set(data_items))
+    created_version = strategy_version is None
+    if strategy_version is not None:
+        same_content = (
+            strategy_version.language == "python"
+            and strategy_version.source_code == source_code
+            and strategy_version.parameters == parameters
+            and sorted(strategy_version.data_items) == normalized_data_items
+        )
+        if not same_content:
+            raise StrategyVersionConflictError(
+                "该策略版本已经冻结为不同源码、参数或数据依赖，请使用新的版本号。"
+            )
+    else:
         strategy_version = StrategyVersion(
             strategy=strategy,
             version=version,
             parameters=parameters,
+            language="python",
+            source_code=source_code,
+            runtime="python_research_v1",
+            data_items=normalized_data_items,
             description=f"{name} Python 源码版本。",
             is_active=True,
+            lifecycle_status="active",
+            health_status="blocked",
+            health_policy_version="personal-strategy-health-v1",
+            health_findings=[
+                {
+                    "code": "strategy_promotion_missing",
+                    "severity": "blocking",
+                    "message": "Python 策略版本尚未绑定正式晋级证据。",
+                    "actual": "not_promoted",
+                    "threshold": "promoted",
+                }
+            ],
+            health_checked_at=now_china(),
         )
         db.add(strategy_version)
 
-    strategy_version.parameters = parameters
-    strategy_version.language = "python"
-    strategy_version.source_code = source_code
-    strategy_version.runtime = "python_research_v1"
-    strategy_version.data_items = data_items
-    strategy_version.description = f"{name} Python 源码版本。"
-    strategy_version.is_active = True
+    if created_version:
+        strategy.is_active = True
+        changed_at = now_china()
+        for existing_version in strategy.versions:
+            if existing_version is strategy_version:
+                continue
+            existing_version.is_active = False
+            if existing_version.lifecycle_status == "active":
+                existing_version.lifecycle_status = "paused"
+                existing_version.lifecycle_version += 1
+                existing_version.lifecycle_reason = (
+                    f"策略版本 {strategy_version.version} 已保存为当前研究版本。"
+                )
+                existing_version.lifecycle_updated_at = changed_at
+                existing_version.lifecycle_updated_by_user_id = owner_user_id
+                existing_version.health_status = "blocked"
+                existing_version.health_policy_version = "personal-strategy-health-v1"
+                existing_version.health_findings = [
+                    {
+                        "code": "strategy_superseded",
+                        "severity": "blocking",
+                        "message": existing_version.lifecycle_reason,
+                        "actual": "paused",
+                        "threshold": "active",
+                    }
+                ]
+                existing_version.health_checked_at = changed_at
     db.flush()
     return strategy
 
@@ -243,6 +315,7 @@ def get_strategy_version(db: Session, *, strategy_code: str, version: str) -> St
         .join(StrategyVersion.strategy)
         .where(
             Strategy.code == strategy_code,
+            Strategy.owner_user_id.is_(None),
             StrategyVersion.version == version,
             Strategy.is_active.is_(True),
             StrategyVersion.is_active.is_(True),
@@ -360,21 +433,40 @@ def apply_signal_filters(
     return stmt
 
 
-def list_strategies(db: Session) -> list[Strategy]:
+def list_strategies(db: Session, *, owner_user_id: str) -> list[Strategy]:
     return list(
         db.scalars(
             select(Strategy)
-            .options(selectinload(Strategy.versions))
+            .where(
+                or_(
+                    Strategy.owner_user_id == owner_user_id,
+                    Strategy.owner_user_id.is_(None),
+                )
+            )
+            .options(selectinload(Strategy.versions).selectinload(StrategyVersion.promotions))
             .order_by(Strategy.code)
         )
     )
 
 
-def list_strategy_versions(db: Session, *, strategy_id: str) -> list[StrategyVersion]:
+def list_strategy_versions(
+    db: Session,
+    *,
+    strategy_id: str,
+    owner_user_id: str,
+) -> list[StrategyVersion]:
     return list(
         db.scalars(
             select(StrategyVersion)
+            .join(StrategyVersion.strategy)
+            .options(selectinload(StrategyVersion.promotions))
             .where(StrategyVersion.strategy_id == strategy_id)
+            .where(
+                or_(
+                    Strategy.owner_user_id == owner_user_id,
+                    Strategy.owner_user_id.is_(None),
+                )
+            )
             .order_by(StrategyVersion.created_at.desc())
         )
     )

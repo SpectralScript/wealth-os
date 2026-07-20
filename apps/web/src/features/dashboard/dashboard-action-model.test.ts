@@ -211,7 +211,8 @@ describe("dashboard action model", () => {
       },
       {
         title: "系统运行事项需要确认",
-        description: "1 个运行组件存在待处理状态，先检查数据保存、备份保护和服务可用性。",
+        description:
+          "1 个运行组件存在待处理状态，先检查数据保存、备份保护、服务可用性和策略健康告警。",
         href: "/settings/system",
         tone: "degraded",
         label: "系统运行",

@@ -176,6 +176,9 @@ def test_data_item_record_persists_normalized_generic_data() -> None:
                 lineage={"provider_api": "macro_china_pmi"},
                 source_hash="sha256:source",
                 observed_at=observed_at,
+                effective_at=observed_at,
+                known_at=observed_at,
+                ingested_at=observed_at,
             )
         )
         db.commit()

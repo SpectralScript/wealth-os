@@ -29,6 +29,12 @@ export type PortfolioAccountRead = {
   updated_at: string;
 };
 
+export type PortfolioAccountCreate = {
+  name: string;
+  currency: "CNY" | "HKD" | "USD";
+  initial_cash: string;
+};
+
 export type PortfolioSetupRead = {
   portfolio: PortfolioRead;
   account: PortfolioAccountRead;
@@ -36,6 +42,7 @@ export type PortfolioSetupRead = {
 
 export type PortfolioSummaryRead = {
   portfolio_id: string;
+  base_currency: string;
   cash_balance: string;
   available_cash: string;
   market_value: string;
@@ -49,6 +56,7 @@ export type PositionRead = {
   id: string;
   portfolio_id: string;
   account_id: string;
+  instrument_id: string | null;
   market: string;
   symbol: string;
   quantity: string;
@@ -59,4 +67,30 @@ export type PositionRead = {
   industry: string | null;
   updated_at: string;
   created_at: string;
+};
+
+export type PositionLotRead = {
+  id: string;
+  portfolio_id: string;
+  account_id: string;
+  instrument_id: string;
+  opened_by_trade_id: string | null;
+  source_type: string;
+  source_id: string | null;
+  strategy_id: string | null;
+  strategy_version_id: string | null;
+  strategy_run_id: string | null;
+  strategy_code: string | null;
+  strategy_version: string | null;
+  opened_at: string;
+  original_quantity: string;
+  remaining_quantity: string;
+  unit_cost: string;
+  original_cost_basis: string;
+  remaining_cost_basis: string;
+  currency: string;
+  status: string;
+  provenance: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
 };

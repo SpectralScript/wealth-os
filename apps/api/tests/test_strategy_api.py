@@ -160,6 +160,11 @@ def test_post_python_strategy_persists_source_code_runtime_and_data_items() -> N
     assert payload["current_version"]["version"] == "v1"
     assert payload["current_version"]["language"] == "python"
     assert payload["current_version"]["runtime"] == "python_research_v1"
+    assert payload["current_version"]["lifecycle_status"] == "active"
+    assert payload["current_version"]["health_status"] == "blocked"
+    assert payload["current_version"]["health_findings"][0]["code"] == (
+        "strategy_promotion_missing"
+    )
     assert payload["current_version"]["data_items"] == [
         "cn_a_daily_bars",
         "llm_announcement_factors",
@@ -194,9 +199,185 @@ def test_strategy_versions_return_parameter_snapshots() -> None:
             "runtime": "signal_engine_v1",
             "data_items": ["cn_a_daily_bars"],
             "is_active": True,
+            "lifecycle_status": "active",
+            "lifecycle_version": 0,
+            "lifecycle_reason": None,
+            "lifecycle_updated_at": None,
+            "health_status": "healthy",
+            "health_policy_version": "personal-strategy-health-v1",
+            "health_findings": [],
+            "health_checked_at": payload[0]["health_checked_at"],
+            "promotion_status": "not_promoted",
+            "promotion_id": None,
+            "exploration_research_run_id": None,
+            "validation_research_run_id": None,
+            "promotion_policy_version": None,
+            "promoted_at": None,
             "created_at": payload[0]["created_at"],
         }
     ]
+
+
+def test_python_strategy_versions_are_user_owned_and_immutable() -> None:
+    with build_api_client() as (client, _):
+        first = register_user(client, "python-owner-first@example.com")
+        second = register_user(client, "python-owner-second@example.com")
+        payload = {
+            "code": "owned_python_strategy",
+            "name": "用户隔离策略",
+            "version": "v1",
+            "source_code": "def handle_data(context, data):\n    pass",
+            "parameters": {"lookback": 20},
+            "data_items": ["cn_a_daily_bars"],
+        }
+
+        first_create = client.post(
+            "/api/v1/strategies/python",
+            headers=auth_headers(first),
+            json=payload,
+        )
+        first_retry = client.post(
+            "/api/v1/strategies/python",
+            headers=auth_headers(first),
+            json=payload,
+        )
+        conflict = client.post(
+            "/api/v1/strategies/python",
+            headers=auth_headers(first),
+            json={**payload, "parameters": {"lookback": 60}},
+        )
+        second_create = client.post(
+            "/api/v1/strategies/python",
+            headers=auth_headers(second),
+            json=payload,
+        )
+
+    assert first_create.status_code == 201
+    assert first_retry.status_code == 201
+    assert (
+        first_retry.json()["current_version"]["id"]
+        == first_create.json()["current_version"]["id"]
+    )
+    assert conflict.status_code == 409
+    assert "新的版本号" in conflict.json()["detail"]
+    assert second_create.status_code == 201
+    assert second_create.json()["id"] != first_create.json()["id"]
+
+
+def test_python_strategy_lifecycle_requires_health_and_retirement_is_terminal() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "python-lifecycle@example.com")
+        created = client.post(
+            "/api/v1/strategies/python",
+            headers=auth_headers(tokens),
+            json={
+                "code": "lifecycle_strategy",
+                "name": "生命周期策略",
+                "version": "v1",
+                "source_code": "def handle_data(context, data):\n    pass",
+                "parameters": {"lookback": 20},
+                "data_items": ["cn_a_daily_bars"],
+            },
+        )
+        strategy = created.json()
+        version = strategy["current_version"]
+        health = client.post(
+            f"/api/v1/strategies/{strategy['id']}/versions/{version['id']}/health-check",
+            headers=auth_headers(tokens),
+        )
+        health_history = client.get(
+            f"/api/v1/strategies/{strategy['id']}/versions/{version['id']}/health-checks",
+            headers=auth_headers(tokens),
+        )
+        paused = client.post(
+            f"/api/v1/strategies/{strategy['id']}/versions/{version['id']}/lifecycle",
+            headers=auth_headers(tokens),
+            json={
+                "target_status": "paused",
+                "reason": "等待完成最新样本外验收。",
+                "expected_version": 0,
+            },
+        )
+        stale_update = client.post(
+            f"/api/v1/strategies/{strategy['id']}/versions/{version['id']}/lifecycle",
+            headers=auth_headers(tokens),
+            json={
+                "target_status": "retired",
+                "reason": "使用旧版本号验证乐观锁。",
+                "expected_version": 0,
+            },
+        )
+        resume = client.post(
+            f"/api/v1/strategies/{strategy['id']}/versions/{version['id']}/lifecycle",
+            headers=auth_headers(tokens),
+            json={
+                "target_status": "active",
+                "reason": "尝试恢复未经晋级的策略。",
+                "expected_version": 1,
+            },
+        )
+        retired = client.post(
+            f"/api/v1/strategies/{strategy['id']}/versions/{version['id']}/lifecycle",
+            headers=auth_headers(tokens),
+            json={
+                "target_status": "retired",
+                "reason": "研究假设已经失效，永久停止使用。",
+                "expected_version": 1,
+            },
+        )
+        restore_retired = client.post(
+            f"/api/v1/strategies/{strategy['id']}/versions/{version['id']}/lifecycle",
+            headers=auth_headers(tokens),
+            json={
+                "target_status": "active",
+                "reason": "退役版本不应允许重新启用。",
+                "expected_version": 2,
+            },
+        )
+
+    assert created.status_code == 201
+    assert health.status_code == 200
+    assert health.json()["health_status"] == "blocked"
+    assert health_history.status_code == 200
+    assert len(health_history.json()) == 1
+    assert health_history.json()[0]["trigger"] == "manual"
+    assert health_history.json()[0]["status"] == "blocked"
+    assert health_history.json()[0]["auto_action"] == "none"
+    assert paused.status_code == 200
+    assert paused.json()["lifecycle_status"] == "paused"
+    assert paused.json()["lifecycle_version"] == 1
+    assert paused.json()["is_active"] is False
+    assert stale_update.status_code == 409
+    assert resume.status_code == 400
+    assert "healthy" in resume.json()["detail"]
+    assert retired.status_code == 200
+    assert retired.json()["lifecycle_status"] == "retired"
+    assert retired.json()["lifecycle_version"] == 2
+    assert restore_retired.status_code == 400
+    assert "不能恢复" in restore_retired.json()["detail"]
+
+
+def test_builtin_strategy_lifecycle_cannot_be_changed_by_user() -> None:
+    with build_api_client() as (client, session_local):
+        strategy_id = seed_strategy_signal(session_local)
+        tokens = register_user(client, "builtin-lifecycle@example.com")
+        listed = client.get(
+            f"/api/v1/strategies/{strategy_id}/versions",
+            headers=auth_headers(tokens),
+        ).json()
+
+        response = client.post(
+            f"/api/v1/strategies/{strategy_id}/versions/{listed[0]['id']}/lifecycle",
+            headers=auth_headers(tokens),
+            json={
+                "target_status": "paused",
+                "reason": "共享内置策略不能由个人修改。",
+                "expected_version": 0,
+            },
+        )
+
+    assert response.status_code == 400
+    assert "当前用户" in response.json()["detail"]
 
 
 def test_signals_support_filters_limit_and_offset() -> None:

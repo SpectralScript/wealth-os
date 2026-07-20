@@ -37,6 +37,10 @@ class BacktestRun(Base):
     __tablename__ = "backtest_runs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        index=True,
+    )
     strategy_version_id: Mapped[str] = mapped_column(
         ForeignKey("strategy_versions.id"),
         index=True,

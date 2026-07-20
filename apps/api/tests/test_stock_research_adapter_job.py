@@ -137,6 +137,40 @@ def test_stock_research_adapter_registry_normalizes_tushare_financial_statement(
     assert record.values["total_revenue"] == 123456.78
 
 
+def test_stock_research_adapter_normalizes_point_in_time_fundamentals() -> None:
+    from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
+
+    adapter = STOCK_RESEARCH_ADAPTER_REGISTRY["cn_a_finance_basic"]
+
+    records = adapter.normalize(
+        provider_code="tushare",
+        provider_api="fina_indicator",
+        rows=[
+            {
+                "ts_code": "600000.SH",
+                "ann_date": "20260430",
+                "end_date": "20260331",
+                "roe": 18.2,
+                "debt_to_assets": 64.5,
+            }
+        ],
+    )
+
+    assert adapter.target_table == "data_item_records"
+    assert len(records) == 1
+    record = records[0]
+    assert record.data_item_code == "cn_a_finance_basic"
+    assert record.key == {
+        "instrument_code": "600000.SH",
+        "period_end": "2026-03-31",
+    }
+    assert record.values["announcement_date"] == "2026-04-30"
+    assert record.values["roe_percent"] == 18.2
+    assert record.values["debt_to_assets_percent"] == 64.5
+    assert record.effective_at == date(2026, 3, 31)
+    assert record.known_at == date(2026, 4, 30)
+
+
 def test_stock_research_adapter_registry_normalizes_tushare_index_daily_bars() -> None:
     from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
 

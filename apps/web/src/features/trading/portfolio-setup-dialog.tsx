@@ -91,7 +91,7 @@ export function PortfolioSetupDialog({
           <DialogHeader>
             <DialogTitle>建立模拟投资账本</DialogTitle>
             <DialogDescription>
-              创建一个组合和模拟现金账户，用于研究、计划、风控和复盘。此操作不会连接券商，也不会开启实盘交易。
+              创建组合、模拟现金账户和默认现金风控规则，用于研究、计划、风控和复盘。此操作不会连接券商，也不会开启实盘交易。
             </DialogDescription>
           </DialogHeader>
 

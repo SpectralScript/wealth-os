@@ -20,3 +20,6 @@ class SystemStatusResponse(BaseModel):
     database: SystemComponentStatus = Field(description="数据库状态。")
     backups: SystemComponentStatus = Field(description="备份状态。")
     deployment: SystemComponentStatus = Field(description="部署状态。")
+    strategy_health_alerting: SystemComponentStatus = Field(
+        description="策略健康外部告警状态。"
+    )

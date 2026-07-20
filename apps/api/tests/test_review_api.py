@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.time import now_china
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -336,6 +337,118 @@ def test_performance_api_filters_by_portfolio_and_date_range() -> None:
     assert [item["id"] for item in payload] == [expected.id]
     assert payload[0]["return_rate"] == "0.01000000"
     assert payload[0]["attribution"] == {"trading": "1010.0000"}
+    assert other_response.status_code == 404
+
+
+def test_ledger_snapshot_api_captures_idempotently_and_lists_generations() -> None:
+    snapshot_date = now_china().date()
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "ledger-snapshot-api@example.com")
+        portfolio_id = seed_portfolio(session_local, "ledger-snapshot-api@example.com")
+        with session_local() as db:
+            account = Account(
+                portfolio_id=portfolio_id,
+                name="模拟账户",
+                account_type="simulated",
+                currency="CNY",
+                cash_balance=Decimal("100000"),
+                available_cash=Decimal("100000"),
+            )
+            db.add(account)
+            db.commit()
+
+        first_response = client.post(
+            "/api/v1/reviews/performance/ledger-snapshots/capture",
+            headers=auth_headers(tokens),
+            json={
+                "portfolio_id": portfolio_id,
+                "snapshot_date": snapshot_date.isoformat(),
+            },
+        )
+        repeated_response = client.post(
+            "/api/v1/reviews/performance/ledger-snapshots/capture",
+            headers=auth_headers(tokens),
+            json={
+                "portfolio_id": portfolio_id,
+                "snapshot_date": snapshot_date.isoformat(),
+            },
+        )
+        list_response = client.get(
+            "/api/v1/reviews/performance/ledger-snapshots"
+            f"?portfolio_id={portfolio_id}",
+            headers=auth_headers(tokens),
+        )
+
+    assert first_response.status_code == 200
+    assert repeated_response.status_code == 200
+    first_payload = first_response.json()
+    assert repeated_response.json()["id"] == first_payload["id"]
+    assert first_payload["generation"] == 1
+    assert first_payload["account_count"] == 1
+    assert first_payload["position_count"] == 0
+    assert first_payload["lot_count"] == 0
+    assert list_response.status_code == 200
+    assert [item["id"] for item in list_response.json()] == [first_payload["id"]]
+
+
+def test_performance_analytics_api_returns_cash_flow_adjusted_series() -> None:
+    from app.services.reviews import record_daily_performance
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "performance-analytics-api@example.com")
+        other_tokens = register_user(client, "performance-analytics-api-other@example.com")
+        portfolio_id = seed_portfolio(session_local, "performance-analytics-api@example.com")
+        with session_local() as db:
+            first = record_daily_performance(
+                db,
+                portfolio_id=portfolio_id,
+                performance_date=date(2026, 5, 16),
+                attribution_type="total",
+                beginning_equity=Decimal("100000"),
+                ending_equity=Decimal("102000"),
+                cash_flow=Decimal("0"),
+                realized_pnl=Decimal("0"),
+                unrealized_pnl=Decimal("2000"),
+                fee=Decimal("0"),
+                attribution={},
+            )
+            second = record_daily_performance(
+                db,
+                portfolio_id=portfolio_id,
+                performance_date=date(2026, 5, 17),
+                attribution_type="total",
+                beginning_equity=Decimal("102000"),
+                ending_equity=Decimal("100980"),
+                cash_flow=Decimal("0"),
+                realized_pnl=Decimal("0"),
+                unrealized_pnl=Decimal("-1020"),
+                fee=Decimal("0"),
+                attribution={},
+            )
+            for item in (first, second):
+                item.status = "ready"
+                item.model_version = "close-to-close-lot-ledger-v2"
+            db.commit()
+
+        response = client.get(
+            "/api/v1/reviews/performance/analytics"
+            f"?portfolio_id={portfolio_id}&start=2026-05-01&end=2026-05-31",
+            headers=auth_headers(tokens),
+        )
+        other_response = client.get(
+            "/api/v1/reviews/performance/analytics"
+            f"?portfolio_id={portfolio_id}&start=2026-05-01&end=2026-05-31",
+            headers=auth_headers(other_tokens),
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "partial"
+    assert payload["observation_count"] == 2
+    assert payload["twr_return"] == "0.00980000"
+    assert payload["maximum_drawdown"] == "0.01000000"
+    assert payload["benchmark_return"] is None
+    assert len(payload["points"]) == 2
     assert other_response.status_code == 404
 
 

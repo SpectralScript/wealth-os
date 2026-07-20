@@ -26,8 +26,7 @@ class StrategyEngine(Protocol):
         *,
         bars: list[DailyBarRecord],
         parameters: dict[str, object],
-    ) -> list[SignalCandidate]:
-        ...
+    ) -> list[SignalCandidate]: ...
 
 
 def parse_lookback(parameters: dict[str, object]) -> int:

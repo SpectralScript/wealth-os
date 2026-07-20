@@ -2,10 +2,721 @@
 
 类型：项目历史
 状态：追加维护
-最后核验：2026-07-15
+最后核验：2026-07-20
 权威范围：已完成的重要阶段、验证基线和文档决策
 
 本文记录可复用的阶段事实，不替代 Git 提交历史，也不维护未来计划。详细代码变化以 Git 为准，当前能力以[当前状态](status.md)为准。
+
+## 2026-07-20：权威证券代码变更生命周期
+
+- 新增迁移 `20260720_0082` 和 `InstrumentLifecycleEventApplication`，把权威代码变更拆为不可变来源事件与 `scheduled / blocked / applied` 应用状态，保存输入哈希、尝试次数、阻断原因、受影响当前持仓、失效订单计划和新 ticker identifier 证据。
+- 管理员 API 要求新旧代码、生效日、权威机构、唯一文件编号、HTTPS 原文、带时区发布时间和显式确认。完全相同来源幂等；文件复用、同日重复事件、身份/有效期冲突和来源哈希改写失败关闭。
+- 应用保持永久 `instrument_id`，关闭所有旧 ticker 主标识并建立新有效期，同步当前持仓；没有执行订单的未提交计划因行情/风控证据过期而拒绝，历史订单、成交和已提交计划保持当时代码快照。
+- 待提交、已提交、部分成交和撤单中的订单硬阻断代码切换，创建关键质量问题并每日重试；只有券商终态后才能应用。Data Worker 工作日 06:35 自动处理，日终绩效任务提供兜底。
+- `corporate-action-state-v2` 新增当前/目标证券的身份事件状态，权威公告在生效前即使旧风险快照和再平衡建议失效。API、权限/幂等、计划失效、持仓同步、活动订单阻断/恢复、迁移往返和调度测试已补齐。
+- 证券详情为管理员新增基于现有 shadcn/ui 的登记对话框、身份事件状态表和受控重试入口；表单明确展示活动订单硬阻断和历史快照边界，成功应用后自动进入新代码路由。
+- 本轮通过全量 Ruff、250 个 Python 源文件严格 Mypy、后端全量测试（1 项可选 Qlib smoke 跳过）、前端 55 个测试文件 / 388 项用例、ESLint、TypeScript、Next.js production build 与 `git diff --check`。development PostgreSQL 已升级到 `0082`；Chrome 真实验收覆盖桌面和 `390×844`，确认当日应用后的路由切换、永久身份不变、两段 ticker 有效期、应用证据、管理员/只读角色边界、弹窗纵向滚动和零页面横向溢出，控制台无应用错误，临时用户与证券数据已清理。
+
+## 2026-07-20：现金替代与结算后公告修订绩效回归
+
+- 新增券商零股现金替代端到端绩效回归：券商实际现金进入非外部本金现金流水和 `broker_cash_settlement` 一次，未到账零股不进入持仓；当日权益增量、逐证券净损益和事件血缘严格对账。
+- 新增已结算公告修订回归：相同 provider/event 的新来源哈希不会创建第二份权益或重复修改现金/持仓；原权益转 `reconciliation_required` 并生成 `CORPORATE_ACTION_REVISION_AFTER_SETTLEMENT`，重建绩效继续使用原事件 ID 和原结果。
+- 该切片验证了现有不可变账本设计，不新增推断或自动覆盖逻辑；公司行动运行手册与路线图验收项同步更新。
+
+## 2026-07-20：公司行动证据进入风险快照与再平衡竞态门禁
+
+- 新增 `corporate-action-state-v1` 冻结器，按组合、账户集合和目标日稳定保存公司行动 ID、权益输入哈希/状态、已应用账本事件 ID、FIFO 批次分配 ID、券商结算审查状态、待处理和人工核对权益，并生成确定性状态哈希。
+- `RiskSnapshot.data_lineage` 把该状态纳入不可变输入哈希；仅新增应收、账本事件或券商结算而现金/持仓暂未变化时，也会形成新的风险输入版本。
+- 再平衡建议复制同一公司行动状态，在计算阶段比较目标专属风险快照；批准和转单阶段重新查询当前事实。任何差异均失败关闭并要求重新生成风险快照和建议，不能通过人工说明绕过。
+- 新增风险 API 血缘断言、再平衡冻结断言和“建议形成后新增公司行动事件必须拒绝批准”回归测试；领域模型、API 参考、运行验收和路线图已同步。
+- 本轮后端全量测试通过（1 项可选 Qlib smoke 跳过），248 个 Python 源文件严格 Mypy、全量 Ruff 与 `git diff --check` 通过。
+
+## 2026-07-20：权威条款驱动的证券终止现金结算
+
+- 新增 `terminal_cash_settlement` 公司行动与迁移 `20260720_0081`。权威条款登记要求 `admin` / `trader`、永久证券身份、发布机构、文件编号、HTTPS 原文、带时区发布时间、登记/生效/结算日、币种和税前/税后每股现金；相同来源版本幂等，缺证据或日期/币种矛盾失败关闭。
+- simulated 账户只在当前持仓、可用数量和全部 FIFO 批次仍与登记日完全一致时全量注销证券并入账。批次保留原始数量/单位成本历史，新增释放成本、现金处置价款和批次实现盈亏；证券处置款使用独立非外部本金现金类型，重放不会重复影响余额。
+- paper/券商账户仍只记录预期，实际负股份和现金由原始账单核销，终止结算禁用零股现金替代宽容。日终账本升级为 `portfolio-ledger-eod-v3`，会保留当日公司行动关闭批次；绩效升级为 `close-to-close-lot-ledger-v7`，可在终止日无行情时使用终止前最后官方收盘价，并冻结公司行动事件与批次分配 ID。
+- 交易持仓页新增基于现有 shadcn/ui 的权威条款登记对话框、显式不可逆提示、原文链接和登记后组合处理；API、typed client、权限、幂等、守恒、券商匹配、迁移往返、绩效与组件测试已补齐。运行边界见[公司行动与复权运行手册](../operations/corporate-actions.md)。
+- 前端通过 54 个测试文件 / 385 项用例、ESLint、TypeScript 和 Next.js production build。Chrome 真实验收覆盖桌面与 `390×844`：权威证据表单、HTTPS 失败关闭提示、长表单底部操作区和纵向滚动均可用，窄屏 `scrollWidth = clientWidth`，控制台无应用错误；临时账号与账本已清理。隔离容器 `verify` 仍被本机 Docker Desktop Keychain `-25293` 的公共镜像凭据故障阻断，本机等价门禁与 Compose/CLI 配置测试均已通过。
+
+## 2026-07-20：A 股证券生命周期与退市边界
+
+- TuShare `stock_basic` 从只抓在市证券升级为分别抓取 `L`、`D`、`P`、`G` 四类状态，并正式读取 `delist_date`。同一证券在同批次出现冲突状态时整批失败，避免按请求顺序静默覆盖。
+- A 股主数据同步校验状态与日期组合：退市缺少日期、非退市携带退市日期、退市早于上市和未知状态全部失败关闭；普通同步不能把已退市证券重新标记为上市。
+- A 股数据集持久化使用数据库保存点：任一记录失败会回滚该批全部业务事实，同时在外层保留失败 `DataJob` 和错误信息，避免“可排障”与“整批原子性”互相冲突。
+- 退市继续沿用同一永久 `Instrument.id`，并把来源 ticker 的 `valid_to` 关闭到退市日、撤销当前主标识。过会后补上市日期会修正同一 identifier 的占位起点，代码变更后退市会关闭当前代码而不生成重叠版本；退市日历史查询仍可解析，次日起代码失效。证券详情和研究画像补齐“已过会/待上市”中文状态。
+- Data Scheduler 新增工作日 06:30 的证券主数据刷新，可由 `INSTRUMENT_MASTER_AUTO_SYNC_ENABLED` 控制；四环境示例和 Compose worker/scheduler 均已接线。
+- 主数据退市不推断最后成交价、不自动卖出、不删除持仓，也不伪造账户现金。退市账户终止结算继续要求权威条款或券商实际记录，并沿用公司行动账本与对账安全门。运行和恢复边界见 [DataHub 运行手册](../operations/datahub.md)。
+- development 真实 Chrome 已验证证券详情展示“已过会/待上市”、永久身份和代码有效期；`390×844` 窄屏下 `scrollWidth = clientWidth = 390`，关键状态均可见且无浏览器 warning/error。临时证券与验收脚本已清理。
+
+## 2026-07-20：富途 OpenD 纯现金股息原生导入
+
+- 新增 `futu-opend-cash-flow-v1` 受限 adapter，严格读取官方 `get_acc_cash_flow` DataFrame CSV 的 `cashflow_id`、清算/交收日、币种、类型、方向、金额和备注字段；原始正文不持久化，批次冻结逐字 SHA-256、所选源行和 adapter 版本。
+- 设置页采用两阶段工作流：先预览原始流水，再由用户把每个 cashflow ID 显式标记为税前股息、预扣税或忽略。系统不解析 `cashflow_type` / `cashflow_remark` 猜证券或税务语义，证券身份来自用户明确选择的唯一待券商结算 entitlement。
+- 所选税前股息必须为正向 `IN`，预扣税必须为负向 `OUT`，且全部同币种、同交收日。只有净额、模拟账户、送股/拆并股、重复 ID 和账户/权益不一致均失败关闭；富途官方返回不携带 `acc_id`，因此调用 OpenD 时使用的账户 ID 作为显式请求上下文证据保存。
+- 新增预览/导入 API、typed client、官方字段 fixture、解析失败、角色选择、幂等应用和实际结算集成测试；运行方式和恢复边界见[富途 OpenD 现金股息导入](../operations/futu-opend-cash-dividends.md)。
+- development 真实 Chrome 已完成桌面与 `390×844` 窄屏闭环：绑定冻结权益、读取三条流水、显式选择税前股息与预扣税、生成净额 80 USD 的结算证据并应用，当前账户现金保持 10,000 USD。验收发现并修复长表单超出视口后角色操作会关闭 Dialog 的问题，导入框现为有界滚动容器，角色改用同行单选按钮；窄屏 `scrollWidth = clientWidth = 390`，浏览器无应用 warning/error，临时数据和临时角色均已清理。
+- 修复长时间保持工作台打开时 access token 到期后的首次操作失败：前端按 JWT `exp` 提前一分钟轮换 refresh token，并在窗口重新聚焦或恢复可见时复核到期状态；刷新失败采用固定间隔重试，不用延长 access token 生命周期规避问题。
+
+## 2026-07-20：IBKR Flex 公司行动原生导入
+
+- 新增 `ibkr-flex-corporate-actions-v1` 受限 adapter 和专用 API，解析官方 Activity Flex XML/分段 CSV 的 Corporate Actions 与 Cash Transactions。适配器要求单账户和 `ActionID`，以正式关联键聚合股息、预扣税、股份与现金结算；不读取 `Description` 猜测事件。
+- 支持 `CD`、`SD`、`CS`、`FS`、`FI`、`RS` 和 `CA`。Dividends 正数金额作为税前股息，Withholding Tax 负数金额单列为税，净现金由两者相减；合并、代码变更、退市等未建模类型失败关闭。
+- 原始文件正文不持久化；批次冻结原文 SHA-256、格式、账户、市场、行数、ActionID、transaction/trade ID、conid、完整受限源行和 adapter 版本。通用 CSV 端点不能自行声明 IBKR 来源，相同原文件重放只形成一个批次。
+- 设置页新增标准 CSV、IBKR Flex XML 和 IBKR Flex 分段 CSV 三种明确路径，以及市场、paper/live/历史环境、账户严格核对和原始证据说明。解析后继续复用既有公司行动实际结算、人工审查和完整账户对账安全门。
+- 新增 XML/CSV 等价样例、金额口径、缺失 ActionID、危险 XML、不支持类型、账户不一致、幂等、权限和实际结算集成测试；运行方式见[IBKR Flex 公司行动导入](../operations/ibkr-flex-corporate-actions.md)。
+
+## 2026-07-20：券商公司行动实际结算闭环
+
+- 新增迁移 `20260720_0080` 和不可变 `CorporateActionBrokerSettlement`。每笔事实冻结券商 transaction ID、账单/源行哈希、实际税前现金、预扣税、现金替代、股份变化、匹配依据和逐字段差异；同一券商事件、源行或 entitlement 不能重复结算。
+- 券商账单契约升级为 `broker-statement-import-v2`，支持独立 `corporate_action` 文件，不要求重复导入或覆盖已经存在的日终快照。匹配优先使用显式 entitlement ID，其次按账户、永久证券身份、金额/股份和计划日期唯一选择；多候选失败关闭。
+- 券商零股结果允许以“实际整股 + 小于一股的现金替代”无差异结算；系统不推断现金替代价格。预期税前/税额/税后现金或股份超容差时保存实际事实并启用全环境 `reconciliation_block`。
+- 交易持仓工作区同时展示预期与券商实际现金、税额、现金替代和股份，支持乐观版本的“接受实际结果 / 等待券商更正”。接受实际值不会绕过完整账户对账；安全门只能由后续完整对账恢复。
+- 日度绩效识别券商实际现金/股份事件，股息和现金替代继续归入证券损益而非外部本金。迁移往返、通用导入、差异阻断、人工接受、零股现金替代、typed client 和组件测试已补齐。
+
+## 2026-07-20：公司行动账户账本与显式复权口径
+
+- 新增迁移 `20260720_0079`，以不可变 `CorporateActionEntitlement`、`CorporateActionLedgerEvent` 和 `CorporateActionLotAllocation` 冻结账户登记日权益、应收/派付事件及 FIFO 批次数量分配。相同事件重放幂等，已结算公告修订、缺登记日快照和持仓批次变化均失败关闭。
+- simulated 账户按实际处理日写股息现金流水并调整送转/整股并股数量；税前、估算税额和税后金额分别保留，批次总成本基础守恒。A 股/港股非整股结果等待现金替代；paper/真实券商账户只生成 `awaiting_broker` 预期，不提前修改真实余额。
+- 标准事件回测固定 `raw` 成交价格，并按当时已知公告处理应收现金、派付和整股数量变化。日度绩效升级为 `close-to-close-lot-ledger-v6`，公司行动现金归入证券收益而非外部本金，证券交付反推期初数量并沿 FIFO 来源归因。
+- 新增统一 `explicit-raw-qfq-hfq-v1` 转换和 `/market-data/adjusted-bars`：`qfq` 以查询区间末日因子锚定，`hfq` 使用累计因子，响应保留原始价、因子 record/provider/known_at 和政策；复权因子缺口整体返回 409。风险、因子和 Brinson 消费者复用同一转换语义。
+- 交易持仓工作区新增公司行动权益表、状态标签和人工核对告警；高优先级异常进入交易待办并直达持仓。新增 typed client、API/账本/回测/迁移/组件测试和[公司行动与复权运行手册](../operations/corporate-actions.md)。
+
+## 2026-07-20：IBKR 真实换汇与 settled cash 对账
+
+- 新增迁移 `20260720_0078`、`FxConversionSubmission` 和不可变 `FxConversionBrokerEvent`。同一 IBKR external account 可映射同一组合中的多个币种子账户；计划和执行显式区分 `simulated` / `broker`，提交冻结请求哈希、稳定 client order ID、资金预占、券商状态、ledger 基线和逐次事件。
+- IBKR Client Portal connector 增加固定 schema 的 currency conversion 提交、当前 reply ID 人工确认和状态查询。adapter 在提交前核对双币种 `settledcash`，通过官方 currency pair/conid 发送 `MKT BUY + isCcyConv + fxQty + cOID`，只接受订单引用和货币对匹配的 CASH 成交；API 不持有 connector token。
+- 独立 Broker Worker 处理提交结果未知、券商警告、成交和延迟结算。券商接受订单不会修改现金；只有 CASH 成交、来源/目标 settled cash 差额和内部基线同时通过 `ibkr-fx-settled-cash-v1` 对账，才释放预占并写 `fx_debit` / `fx_credit`。不一致会保留预占并启用 `reconciliation_block`。
+- 再平衡工作台复用现有 shadcn/ui 组件展示模拟/券商执行模式、预占金额、提交状态、IBKR 警告显式确认和人工对账阻断。两种模式结算后都要求重新计算建议，旧建议不会直接转成证券订单。
+- 新增[真实换汇运行手册](../operations/broker-fx-conversions.md)，记录多币种账户建模、Gateway/session、状态处置、故障恢复和真实 paper/live 演练边界。自动测试只验证官方契约和故障状态机；仓库没有 IBKR 用户凭证，未把真实 Gateway 成交宣称为已验收。
+- development PostgreSQL 已无损升级到 `0078`，Broker Worker 已注册换汇任务，Broker Scheduler 每 15 秒触发一次待处理扫描。当前源码通过 685 项 API 全量测试（1 项可选 Qlib smoke 因未安装 extra 跳过）、238 个 Python 源文件严格 Mypy 和全量 Ruff；前端通过 51 个测试文件 / 375 项用例、ESLint、TypeScript 和 Next.js production build，CLI、Compose 配置、服务健康检查与 `git diff --check` 均通过。Chrome 图形验收覆盖 1440×900 与 390×844，人工确认、模拟/真实环境标识和资金预占均可读，两种视口无页面级横向溢出，控制台无 warning/error；验收数据和临时脚本已清理。尚未使用真实 IBKR Gateway 凭证执行 paper/live 成交，因此该外部联调仍按运行手册列为上线前门禁。
+
+## 2026-07-20：ETF 正式持仓与 PCF 证据链
+
+- 新增迁移 `20260720_0077`，以不可变 `EtfHoldingSnapshot` 和逐成分 `EtfHoldingComponent` 分离发行人每日组合、基金定期报告与 PCF 申赎篮子；保存正式 HTTPS 来源、来源文档 ID、公开时间、文件哈希和操作审计，原始 CSV 不持久化。
+- 新增 `official_etf_disclosure` DataHub provider、受控 CSV 导入 API 与工作台。证券/基金成分必须解析到永久证券身份，实际组合权重合计需处于 99.5% 至 100.5%，正权重股票身份覆盖需达到 99.5%；结构错误整批拒绝，质量不足的有效文件保留证据但不可用于穿透。
+- ETF 行业暴露升级为 `etf-industry-lookthrough-v2`：七日内发行人每日实际组合优先，其次为不超过 45 天的正式指数代理，再以 130 日内基金定期报告作为最后依据。风险、目标、优化和归因沿用冻结证据；PCF 永远不进入实际组合穿透。
+- 新增 API/时点穿透、PCF 不越权、迁移和前端导入工作流测试；专门参考文档记录 SEC Rule 6c-11、中国基金定期披露与上交所/深交所 PCF 的口径边界。
+- development PostgreSQL 已无损升级到 `0077`。当前源码通过 676 项 API 全量测试（1 项可选 Qlib 原生 smoke 因本地未安装 extra 而跳过）、235 个 Python 源文件严格 Mypy 和全量 Ruff；前端通过 51 个测试文件 / 373 项用例、ESLint、TypeScript 和 Next.js production build，`git diff --check` 通过。Chrome 真实验收覆盖 1440px 与 390×844，正式披露归入公开数据源、PCF 边界和表单语义清晰，两种视口均无页面级横向溢出且控制台无应用错误；Chrome 当前文件选择能力不能注入本地二进制文件，因此导入提交由组件测试和 API 集成测试覆盖，未把未执行的浏览器上传记为通过。临时证券、分类、provider 健康记录和 CSV 均已清理。
+
+## 2026-07-19：S&P Global GICS 正式授权分类接入
+
+- 新增迁移 `20260719_0076`、`GicsClassificationImport` 批次证据和
+  `InstrumentClassification` 的 `scheme_version`、`source_reference`、
+  `source_record_id`。系统不内置或伪造专有公司分类，只接收使用者已获授权的 GICS Direct /
+  History 交付。
+- `sp_global_gics` provider 以授权参考和交付渠道建立本地就绪检查；`OK` 明确不表示已经登录或
+  探测供应商网络。Provider catalog、数据项和数据维度新增
+  `global_gics_classifications`，通用同步任务被禁用，统一引导到受控导入工作台。
+- CSV 导入只接受永久证券 ID、ticker+market、ISIN、CUSIP、SEDOL 或 FIGI 的唯一解析，不做名称
+  或模糊匹配。8 位代码展开为四级分类；History 要求逐行生效日期，同一证券区间不能重叠。
+  任一异常整批拒绝，不产生部分分类；相同来源包、版本和文件哈希幂等复用。
+- `valid_from/valid_to` 保存业务有效区间，实际收到时间保存为 `known_at`，晚到历史文件不会形成
+  前视数据。原始 CSV 仅在请求事务中解析，数据库只保留 SHA-256、来源批次、质量 finding、
+  标准化分类和审计日志。
+- 数据源管理新增授权文件工作台：可配置数据包、版本、来源、数据包日期和收到时间，上传 CSV 并
+  显式确认授权，随后查看最近批次的解析、写入/复用、拒绝和文件哈希证据。正式契约、运行和
+  投资工作流已写入 [GICS 授权分类导入](../reference/gics-classification-import.md)。
+- development PostgreSQL 已无损升级到 `0076`。当前源码通过 676 项 API 全量测试、233 个
+  Python 源文件严格 Mypy 和全量 Ruff；前端通过 50 个测试文件 / 372 项用例、ESLint、
+  TypeScript 和 Next.js production build，CLI、四环境 Compose 配置、UI 结构扫描与
+  `git diff --check` 通过。Chrome 真实验收覆盖 1440×1100 桌面和 390×844 窄屏，均无页面级
+  横向溢出，未配置授权时导入动作明确禁用且给出恢复路径，控制台无应用级 error。隔离 test
+  image 重建仍被本机 Docker Keychain `-25293` 阻断，因此后端复用 development Linux
+  依赖环境、显式 test 配置和 `/tmp` 制品根执行；未把失败的镜像重建记为通过。
+
+## 2026-07-19：策略健康连续失败外部告警
+
+- 新增迁移 `20260719_0075` 与不可变 `StrategyHealthAlertDelivery`。系统按不同计划日统计同一健康政策的连续失败，默认第二次失败创建唯一 `failure_threshold_reached` incident；后续同一失败周期不重复建 incident，首个成功批次创建 `recovered`。同日任务重试不会错误增加连续次数。
+- 告警载荷只包含环境、批次 ID、政策、计划日、状态、连续次数和阈值，不外发原始异常、用户邮箱、策略源码或 findings。每条投递冻结规范 JSON、SHA-256、端点指纹、尝试次数、下一次重试、HTTP 状态和最终结果；请求以 event ID 幂等，并使用覆盖时间戳和原始 body 的 HMAC-SHA256 签名。
+- Data Worker 在事件创建后即时尝试投递，Data Scheduler 每 5 分钟唤醒到期重试；非 2xx 和网络错误按 5 分钟起始指数退避，成功或耗尽重试写系统审计，告警故障不会覆盖原始健康扫描事实。API 和设置中心展示未启用、已就绪、等待重试、投递正常或耗尽失败状态，不返回 endpoint 或 secret。
+- staging / production 默认保持关闭；启用时 CLI 和应用配置共同要求 HTTPS endpoint 与至少 32 位 secret，配置不完整会在部署前失败关闭。Compose 只向 API/Data Worker 透传告警配置，Data Scheduler 不持有 webhook secret；目标环境仍需从 secret manager 注入真实值并按运维手册完成 incident、去重、503 重试、recovery 和耗尽重试演练。
+- development PostgreSQL 已无损升级到 `0075`。当前源码在全新 PostgreSQL / Redis 上通过 674 项 API 全量测试（包含真实 Qlib smoke）、231 个 Python 源文件严格 Mypy 和全量 Ruff；前端通过 49 个测试文件 / 371 项用例、ESLint、TypeScript 和 Next.js production build，CLI、四环境 Compose 配置与 `git diff --check` 通过。Chrome 真实验收覆盖 1440px 桌面与 390×844 窄屏，两种视口均无横向溢出且控制台无应用级 warning/error。
+
+## 2026-07-19：Qlib 原生 DatasetH/Recorder 因子研究工作流
+
+- 新增受控的 `microsoft_qlib_native_v0.9.7` 工作流。系统从不可变 `cn_a_daily_bars` 快照构造 9 个日频价量特征，经逐日 MAD 去极值和标准化后交给 Qlib `DataHandlerLP`、`DatasetH`、受控 `LinearModel` / `LGBModel`、`Recorder` 与 `SignalRecord`；训练、验证和测试区间显式隔离，并按实际交易日核验 purge，禁止 Qlib 自行访问外部 `provider_uri`。
+- 预测结果会标准化为永久证券身份下的因子暴露，并进入统一研究运行、质量 finding、人工复核和不可变制品链。模型制品只保存 Ridge 参数或 LightGBM `dump_model` 的安全 JSON，不把 pickle 作为产品制品；系统重算下一交易日收益、IC / Rank IC 和横截面控制证据，Qlib 原生结果始终 `promotion_eligible=false`，不能直接晋级策略或生成订单。
+- API 新增异步 Qlib workflow 任务类型和创建端点，Research Worker、恢复、取消、Gateway 路由与独立容器镜像均已接通。development 默认安装 `qlib-native` extra；staging / production 必须显式提供 `QLIB_SANDBOX_IMAGE`，部署配置与 CLI 测试会失败关闭，Qlib 任务不会复用普通 Python sandbox 镜像。
+- 策略验证中心新增三段式“冻结数据 → 原生建模 → 系统验收”工作区，支持研究标的、模型、训练/验证/测试窗口、预测期限、交易日隔离和受控模型参数，并展示 Recorder 组件、预测与模型制品、质量 finding、IC 指标和不能直接晋级的边界。刷新页面后可恢复异步任务与结果，统一研究历史可识别 Qlib 运行。
+- 当前源码在全新 PostgreSQL / Redis 上通过 669 项 API 全量测试（包含真实 pyqlib 0.9.7 `DatasetH`、模型训练、Recorder 与 `SignalRecord` smoke）、230 个 Python 源文件严格 Mypy 和全量 Ruff；前端通过 49 个测试文件 / 371 项用例、ESLint、TypeScript 和 Next.js production build，CLI、四环境 Compose 配置与 `git diff --check` 通过。Chrome 真实验收覆盖 1440px 桌面与 390×844 窄屏，两种视口均无页面级横向溢出，单标的错误被明确阻止，控制台无应用级 warning/error。Docker test image 重建在拉取 `python:3.12-slim` 元数据前仍被本机 Docker Desktop Keychain `-25293` 阻断，因此未把镜像重建记为通过。
+
+## 2026-07-19：国家与点时基本面多组分类控制因子模型
+
+- 因子收益模型升级为 `categorical-controlled-wls-next-session-v3`。同一横截面可同时加入行业、国家/地区、盈利能力和杠杆等任意数量分类组；每组独立选择参考类别并执行成交额加权零和约束，逐期冻结类别收益、参考类别、有效样本量、回归诊断和输入哈希。
+- 分类组独立准入：要求全截面覆盖、同一体系、至少两个类别且每类至少两只证券。单一市场截面的国家组标记为 `not_applicable`；缺失、混合体系或稀疏证据标记为 `not_available` 并产生质量 finding，不会伪装为已控制，也不会迫使其他合格组退出模型。
+- 正式国家证据来自 `Market.country_code` 的 ISO 3166-1 alpha-2 主数据。市场 CSV 导入新增可选 `country_code`，并只对 `CN`、`CN_A`、`HK`、`US` 提供受控兼容映射；迁移 `20260719_0074` 不从币种、证券名称或历史结果猜测其他市场。
+- `cn_a_finance_basic` 标准化任务在保留旧读模型的同时写入不可变三时态 `DataItemRecord`。因子标签只读取启用的 primary provider、在载荷日已知且报告期不晚于载荷日的版本；ROE 按亏损/低/中/高固定分组，资产负债率按低/中/高固定分组，超过 550 天或字段缺失时失败关闭。
+- `FactorModelRelease`、`RiskSnapshot`、API 和前端类型冻结每组状态与体系；持有期归因升级为 `carino-linked-factor-attribution-v2`，把国家/基本面类别贡献与风格因子、行业、截距、未解释项共同严格对账到 TWR。研究发布、目标风险和复盘工作台均可直接核验控制组状态和贡献。
+- Qlib CSV/Parquet 受审转换器新增 `--control-config`，允许显式映射任意外部分类列和体系；证据保持 `external_review`，不能冒充系统主数据或绕过研究批准。
+- development PostgreSQL 已升级到 `20260719_0074 (head)`。当前源码在隔离 PostgreSQL/Redis 上通过 660 项 API 全量测试、229 个源码文件 Mypy 和全量 Ruff 检查；前端通过 48 个测试文件/367 项用例、ESLint、TypeScript 和 production build。Chrome 真实验收覆盖研究与绩效页面，2545px 桌面和 390×844 窄屏均无页面级横向溢出，控制台无 warning/error；临时用户和隔离测试容器/网络已清理。
+
+## 2026-07-19：申万行业数据与 ETF 指数代理穿透
+
+- 新增迁移 `20260719_0073`，目标持仓以 `industry_exposures` 和 `industry_lookthrough` 冻结分数型行业暴露及完整来源证据。普通证券继续兼容正式 `InstrumentClassification`；申万成员关系可通过 `cn_sw_industry_membership` 按纳入/移出日期和 `known_at` 解析。
+- 新增 `cn_etf_tracking_index` 正式数据项，只接受供应商明确提供的稳定 `index_code`，不会从基金名称或业绩基准文本猜测。ETF 以同 provider、截至目标日可知且不超过 45 天的 `cn_index_weights` 作为代理组合，再按成分证券的目标日正式一级行业分类计算穿透暴露。
+- `etf-index-industry-lookthrough-v1` 要求成分行业权重覆盖至少 99.5%；跟踪指数、成分权重、分类或时效不满足时失败关闭。结果明确标注为“跟踪指数代理穿透”，不冒充基金实际持仓或每日 PCF 申赎清单。
+- 目标暴露证据升级为 `target-exposure-gates-v3`，保存穿透方法、跟踪记录、指数权重、分类记录和覆盖率。PyPortfolioOpt 行业中性、风险预算行业上限及自定义行业约束改用逐资产分数型系数，ETF 不再被压成单一行业。
+- 再平衡工作台可选择 TuShare 行业、申万或已接入正式数据的 GICS 体系；目标摘要与优化候选显示 ETF 跟踪指数、行业数量和主要穿透行业。
+- development PostgreSQL 已升级到 `20260719_0073 (head)`。当前源码在 Linux 完整依赖环境和全新 PostgreSQL/Redis 上通过 659 项 API 测试、229 个源码文件 Mypy 与 Ruff；前端通过 48 个测试文件/367 项用例、TypeScript、ESLint 和 production build，CLI、四环境 Compose 配置与 `git diff --check` 通过。Chrome 真实验收可选择申万/GICS，桌面 2560px 无页面级横向溢出且控制台无 warning/error；临时账户、组合、会话和隔离测试容器/卷均已清理。
+
+## 2026-07-19：双引擎前瞻情景风险与目标 ES 门禁
+
+- 新增迁移 `20260719_0072` 和 `student-t-and-block-bootstrap-forward-scenarios-v1`。风险快照复用已经审查的 point-in-time 本位币收益矩阵、Ledoit–Wolf 年化协方差和当前/目标固定权重，分别生成 10,000 条方差校准 Student-t 厚尾路径与 10,000 条 5 日移动区块 Bootstrap 路径，默认期限为 20 个交易日。
+- 两个引擎都使用零日漂移、现金日收益为 0 和固定权重每日再平衡，随机种子由价格、权重和模型参数确定，因此相同输入可精确重放。结果分别保存期限亏损及超过 5%/10% 的路径占比、收益分位、95%/99% VaR 与 ES、最大回撤分位和最差终值/最差回撤代表路径。
+- 日常风险工作区展示两个引擎的并列结果和逐指标保守包络，不把路径占比包装成收益预测。Student-t 覆盖历史窗口未出现过的厚尾冲击，移动区块 Bootstrap 保留历史连续波动；当前实现是组合级风险，不提供逐证券模拟路径归因，也不覆盖盘中流动性、政策事件或真实税费。
+- 目标 `ready` 快照的前瞻保守 ES 95% / 总权益会冻结到再平衡建议，并复用版本化 `RiskBudget.max_portfolio_stress_loss` 执行硬门禁。旧快照没有前瞻字段时保持兼容，不从正态或历史 VaR 反推模拟结果。
+- development PostgreSQL 已无损升级到 `0072`。Chrome 真实展示 20,000 条路径的保守包络和双引擎对比，桌面与 390×844 页面无横向溢出，窄屏表格只在自身容器滚动，控制台无 warning/error，临时账户和快照已清理。
+- 最终质量门已通过连接全新 PostgreSQL/Redis 的 654 项 API 全量测试、Ruff、228 个 Python 源文件严格 Mypy、48 个前端测试文件/367 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置和 `git diff --check`。隔离 test image 重建仍被本机 Docker Keychain `-25293` 阻断，因此复用 development Linux 依赖环境挂载当前源码执行，临时数据库、Redis 和容器已清理，未把镜像重建记为通过。
+
+## 2026-07-19：Brinson-Fachler 主动收益归因
+
+- 日度绩效升级为 `close-to-close-lot-ledger-v5`，逐证券证据新增期初/期末本位币市值，以及绩效日当时可知的 `TUSHARE_INDUSTRY` 一级分类 record、scheme 和来源哈希。旧日度记录继续可用于 TWR，但缺少正式分类或期初权重时不会生成伪精确 Brinson 结果。
+- 区间分析升级为 `performance-review-v7`，新增 `brinson-fachler-carino-linked-v1`。模型读取投资政策的正式基准、TuShare `cn_index_weights` 不可变权重、同源日线与复权因子，逐日计算行业配置、选择和交互效应，再以 Carino 主动收益链接严格对账区间组合收益与基准收益之差。
+- 指数权重按每个绩效日的知识截止时间选择当时版本，后续修订不回填历史；基准成分收益、复权因子和正式行业分类也执行逐日时点截止。基准权重/收益/分类覆盖或组合正式分类覆盖低于 99.5%、权重陈旧超过 45 天时，该日归入未解释主动收益并显式降级，不用当前数据补洞。
+- 复盘工作台新增 Brinson 主动收益卡片，展示主动收益、配置/选择/交互/未解释项、交易日覆盖率和逐行业贡献，并提供投资政策、指数权重、行情与分类的恢复入口。金额归因、因子归因和 Brinson 归因保持三个独立口径。
+- Chrome 真实验收使用 3 个绩效日和 2 个行业的正式证据链，页面显示 3/3 覆盖、主动收益 1.54%、选择效应 1.47%、交互效应 0.08% 且 residual 为 0；桌面与 390×844 均无页面级横向溢出，窄屏行业表在自身容器滚动，应用控制台无 warning/error，验收数据已清理。
+- 最终质量门已通过连接全新 PostgreSQL/Redis 的 651 项 API 全量测试、Ruff、227 个 Python 源文件严格 Mypy、48 个前端测试文件/367 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置、UI 结构扫描和 `git diff --check`。Docker test image 重建仍被本机 Keychain `-25293` 阻断，因此后端复用 development Linux 依赖环境挂载当前源码执行，未把镜像重建记为通过；隔离服务与数据卷已清理。
+
+## 2026-07-19：真实日内现金流 XIRR 与逐笔证据
+
+- 新增迁移 `20260719_0071`，`CashMovement.occurred_at` 可保存真实发生时间。新的模拟账户入金、成交现金、换汇结算和历史成交会写入实际时间；历史账单的外部本金流可在 `traded_at` 提供带时区时间。旧流水保持 `null`，不以导入时间冒充发生时间。
+- 区间分析升级为 `performance-review-v6`，新增 `xirr-intraday-cash-flow-v1`。模型以期初估值为投资者现金流出、外部入金为流出/出金为流入、期末估值为流入，按实际秒级间隔求年化 XIRR；同时复核底层非成交现金流水与日度绩效现金流一致，并保存估值边界、逐笔本位币金额、时间来源、冻结 FX 和 record ID。
+- 求解器在 `log(1 + rate)` 空间扫描和二分，不依赖电子表格库；没有正负现金流、证据不完整或没有根时不返回结果，检测到多个数学根时明确返回 `multiple_solutions`，绝不按“更好看”选择一个。旧流水缺少时间时按账本日 12:00 估计并标记 `estimated`；外币流水使用当日冻结收盘 FX，也单独披露未使用盘中成交汇率。
+- 复盘工作台在 Modified Dietz 兼容指标之外新增年化 XIRR、时间覆盖状态和最近 12 条现金流证据表。Chrome 真实验证一年区间与 10:18 精确入金，展示期初 -100,000、入金 -50,000、期末 165,000 和年化 XIRR 12.68%；390×844 页面无横向溢出，证据表在自身容器内滚动，控制台无 warning/error，临时账号和账本已清理。
+- development PostgreSQL 已无损升级到 `0071`。最终质量门已通过隔离 test image 挂载当前源码与 Linux 依赖、连接全新 PostgreSQL/Redis 的 API 全量回归，Ruff、226 个 Python 源文件严格 Mypy、48 个前端测试文件/367 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置、UI 结构扫描和 `git diff --check`；隔离服务已清理。
+
+## 2026-07-19：固定权重历史模拟与保守尾部风险门禁
+
+- 新增迁移 `20260719_0070` 和 `fixed-weight-historical-simulation-95-v1`。风险快照在同一 point-in-time 复权、本位币共同价格矩阵上，分别以当前权重和目标权重重放历史日收益，输出经验 95% VaR / ES、最差日、偏度、超额峰度、当前权重历史最大回撤，以及最差 5 个场景的逐证券收益和损失贡献。
+- 经验尾部按最差 `ceil(5% × 共同收益观测数)` 个真实观测计算，不对收益分布作正态假设；每个组合路径采用固定目标权重日频再平衡，现金日收益按 0 处理。结果用于比较历史冲击下当前与目标组合，不冒充未来事件预测、盘中路径、蒙特卡洛压力测试或极端损失上限。
+- 再平衡的单日 VaR/权益预算现在采用“正态 95% VaR 与目标历史模拟 95% VaR 取较大值”的保守口径，并在不可变建议证据中冻结两类数值、有效门禁值、模型版本和计算方法。旧快照没有历史结果时保持原正态门禁兼容，不静默伪造历史风险。
+- 风险与再平衡工作台新增历史尾部卡片，展示 VaR / ES、最差日、历史回撤、主要拖累场景、偏度与超额峰度，并明确固定权重、日频再平衡和现金零收益边界。Chrome 真实生成 252 个收益观测的目标快照，经验尾部使用 13 个最差观测；桌面与 390×844 视口均可读、无页面级横向溢出，控制台无 warning/error，验收数据已清理。
+- development PostgreSQL 已无损升级到 `0070`。最终质量门已通过隔离 test image 挂载当前源码与 Linux 依赖、连接全新 PostgreSQL/Redis 的 API 全量回归，Ruff、225 个 Python 源文件严格 Mypy、48 个前端测试文件/367 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置、UI 结构扫描和 `git diff --check`；隔离服务已在验证后清理。
+
+## 2026-07-19：历史券商账单受审导入与账本隔离
+
+- 新增迁移 `20260719_0069`、`BrokerStatementImport` 与逐行 `BrokerStatementEntry`。批次冻结来源文件 SHA-256、幂等键、期间、统计、findings、审查版本和决定；逐行保存原始/标准化数据、行哈希和物化对象引用。
+- 建立 `wealthquant-broker-history-csv-v1`：支持日终余额、完整持仓、实际成交及 deposit/withdrawal 外部本金流，按记录日历史 ticker 解析永久证券身份，并从第二个快照起验证现金与证券数量逐日守恒。重复行、币种不一致、未知证券和不守恒均失败关闭。
+- 只有 `admin` / `trader` 可创建、应用或驳回。应用需要乐观版本与人工理由，原子生成历史订单/成交、现金流水和不可变组合/账户/持仓/FX 快照；不修改当前账户现金或持仓，不覆盖已有正式快照，不为迁移持仓伪造策略来源或税务 lot。
+- 设置中心新增模板下载、文件上传或 CSV 粘贴、批次列表、响应式移动卡片、逐行证据和应用/驳回工作流。Chrome 真实完成两日账单预检、应用、历史绩效重建和当前账户余额隔离；390×844 视口无横向溢出、控制台无 warning/error，验收数据与临时权限均已清理。
+- development PostgreSQL 已无损升级到 `0069`。最终质量门已通过后端定向回归、隔离 test image 挂载当前源码和当前 Linux 依赖并连接全新 PostgreSQL/Redis 的 API 全量测试、Ruff、224 个 Python 源文件严格 Mypy、48 个前端测试文件/367 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置、UI 结构扫描和 `git diff --check`。本机 test image 重建仍受 Docker Desktop Keychain `-25293` 阻断，因此复用既有镜像而未把镜像重建记为通过。
+
+## 2026-07-19：可解释组合优化候选与人工采纳
+
+- 新增迁移 `20260719_0068` 和不可变 `PortfolioOptimizationRun`。运行冻结源目标、目标专属 `ready` 风险快照、投资政策、风险预算、账户集合、行业/因子载荷、协方差、参数、求解器状态、候选权重、约束证据、输入哈希和幂等键；不可行解同样持久化诊断，不丢弃失败事实。
+- 新增 PyPortfolioOpt `EfficientFrontier` 受约束最低方差适配器，使用 CLARABEL 求解，并支持固定现金、单票上下限、L2 正则、最大换手、行业/因子相对中性、风险预算行业/币种/因子上下限和组合压力损失上限。优化器只输出候选，不预测短期收益，也不拥有业务政策。
+- 再平衡工作台可配置换手、单票、分散强度和行业/因子中性容忍度，核对优化前后波动率、换手、HHI、逐证券权重和每一项约束的来源、范围、实际值及通过状态。采纳需要人工理由和乐观版本，且只创建新的不可变目标版本；不会直接计算建议或生成订单，新目标必须重新生成风险快照。
+- Chrome 使用临时三只 A 股 ETF 组合完成“v1 风险快照 → 生成候选 → 核对 8 项约束 → 人工采纳 v2 → 重新生成风险快照 → 再次优化”闭环。真实验收发现并修复了前端幂等键超过 API 120 字符上限的问题；390×844 视口无页面级横向溢出，控制台无 warning/error，临时组合、行情、分类、载荷和脚本均已清理。
+- 后端适配器、服务、API、迁移与所有者隔离测试，前端生成/采纳交互测试，以及宿主机 Ruff、220 个 Python 源文件严格 Mypy、后端全量回归、48 个前端测试文件/366 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置和 `git diff --check` 均通过；development PostgreSQL 已无损升级到 `0068`。隔离 Compose 首选命令在读取 `node:22-slim` 元数据时仍被 Docker Desktop Keychain `-25293` 阻断，未形成代码失败。
+
+## 2026-07-19：跨币种再平衡与显式模拟换汇结算
+
+- 新增迁移 `20260719_0066` / `0067`、`FxConversionPlan`、`FxConversionExecution` 和 `RebalanceFxRequirement`。换汇计划冻结正式 FX 记录、汇率证据、15 bps 保守点差、费用、30 分钟报价有效期、来源/目标账户、理由、乐观版本和创建幂等键；结算记录冻结一次性执行幂等键与双边现金流水。
+- 再平衡从“账户必须同币种”升级为组合本位币统一计量：现金、持仓、目标差额、换手、费用和压力指标按 `RebalanceProposal.base_currency` 汇总，逐证券腿继续保存本地 `currency`、参考价和 `fx_rate`。缺少目标结算币种现金时，建议明确阻断并生成资金需求，不把估值能力冒充执行能力。
+- 用户在同一工作台依次生成换汇计划、核对点差/费用并批准、执行 simulated 原子结算，再重新计算建议。执行会按固定顺序锁定两个账户，在单事务中扣减来源现金、增加目标现金并写入 `fx_debit` / `fx_credit`；重复请求只返回原结算。真实账户继续失败关闭，必须由后续券商 adapter 和回报对账实现。
+- 服务、API、迁移和前端回归覆盖成本、报价/乐观锁、创建与执行幂等冲突、双边账本不重复、真实账户边界，以及 CNY 资金补足 USD 后重新计算并进入无换汇缺口状态。development PostgreSQL 已无损升级到 `0067`。
+- Chrome 使用临时 CNY/USD simulated 验收组合完成“阻断建议 → 核对批准 → 原子结算 → 重算待审建议”真实链路；结算后交易总览会同步刷新两边可用现金，不再显示旧账户余额。1280px 与 390×844 均无横向溢出，移动端工作流层级正常，控制台无 warning/error；验收组合、汇率、证券、临时角色和脚本已清理。
+- 宿主机等价质量门已通过 657 项后端测试、Ruff、215 个 Python 源文件严格 Mypy、48 个前端测试文件/365 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置测试和 `git diff --check`。隔离 Compose 首选命令在读取 `python:3.12-slim` 元数据前被 Docker Desktop Keychain `-25293` 阻断，未形成代码失败；development API/Web、Data/Research/Broker Worker 与 Scheduler 健康。
+
+## 2026-07-19：策略健康每日扫描、自动暂停与检查历史
+
+- 新增迁移 `20260719_0065`、`StrategyHealthScanRun` 与 `StrategyHealthCheck`。扫描批次按健康政策与计划日期唯一，版本检查按批次与版本唯一，冻结触发来源、结构化 findings、检查前后生命周期、自动动作和时间；当前状态摘要仍保留在 `StrategyVersion` 供准入快速判断。
+- 常驻 Data Scheduler 默认每日 07:30（Asia/Shanghai）投递轻量健康任务，不依赖可选 Research Sandbox。验证证据超过 90 天进入 `attention/review_required` 而保持活动；超过 180 天、晋级失效或数据依赖阻断时保留根因、写入系统审计并自动暂停。系统不会自动恢复，同日重试复用批次并跳过已完成版本。
+- 新增所有者隔离的版本检查历史 API 与 typed client；研发工作台通过 shadcn/ui Dialog/Table 展示检查时间、人工/定时/准入来源、状态、自动处置和主要发现。调度时间与开关已进入四环境样例、Compose 和配置校验。
+- 626 项后端测试、Ruff、211 个 Python 源文件严格 Mypy、48 个前端测试文件/364 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置测试和 `git diff --check` 全部通过。development PostgreSQL 已无损升级到 `0065`；真实 Celery 扫描完成 2 个活动版本，1 个健康、1 个因晋级证据失效自动暂停。Chrome 真实保存并人工检查 Python 策略，历史弹窗正确展示来源、阻断、处置和根因；1280px 无横向溢出，控制台无 warning/error。
+
+## 2026-07-19：研究图表、CodeMirror 与策略生命周期治理
+
+- Python 研究源码输入切换为 CodeMirror 6，使用 Python 语法扩展、行号、换行和系统主题变量；新增 ECharts SVG 研究图表，覆盖策略/正式基准累计收益、买卖点、水下回撤、市场暴露、月度热力图、参数候选以及 walk-forward Fold/成本压力。
+- Python 权益结果契约新增累计收益、负值水下回撤、正式基准权益和基准累计收益；旧制品字段保持可选兼容，月度收益继续由逐日收益几何链接，不从汇总指标反推时间序列。
+- 新增迁移 `20260719_0064` 和 `personal-strategy-health-v1`。版本保存活动/暂停/退役状态、乐观版本、操作原因/人员/时间、健康状态、结构化 findings、政策和检查时间；恢复必须通过晋级、验证时效和数据依赖检查，退役不可恢复。
+- 关联研究被重新打开或驳回时会自动撤销晋级并暂停策略。production 准入要求健康版本，每次提交继续重验并冻结健康证据；研究契约常量移入轻量模块，避免 Broker Worker 为证据复核加载 vectorbt/Numba 运行时。
+- Chrome 真实保存未晋级版本并看到健康阻断，已晋级 `weekly_trend_promotion@1.0.0` 完成暂停与健康复核恢复；CodeMirror 实际编辑成功，两张回测 ECharts 均生成 SVG，2560px 无横向溢出，修复 HSL 兼容后控制台无新增 warning/error。
+- 621 项后端测试、Ruff、210 个 Python 源文件严格 Mypy、48 个前端测试文件/364 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置测试和 `git diff --check` 全部通过。development PostgreSQL 已无损升级到 `0064`，API/Web 及 Research/Data/Broker Worker 全部健康并收到定向 pong。
+
+## 2026-07-19：双路径研究证据与不可变策略版本晋级
+
+- 新增 `StrategyVersionPromotion` 与迁移 `20260719_0062` / `0063`，形成 `wealthquant-strategy-version-promotion-v1`；后续部分唯一索引同时保持共享内置策略 code 全局唯一。晋级只接受同一用户、同一源码、市场、证券范围和数据依赖的已批准双路径扫描与 v2 walk-forward 验收，并冻结稳定参数、两条运行、复核代次、政策、环境/数据/结果哈希、代码哈希和人工说明。
+- Python 策略改为用户私有命名空间：同一 code 可由不同用户独立使用；同一用户同一 code/version 的完全相同内容幂等复用，源码、参数或数据依赖不同则返回 409，要求显式新版本，避免静默覆盖正式策略。
+- 研究运行被重新打开或驳回时，关联晋级自动撤销。Broker production 准入创建与每次真实提交都重新解析完整研究结果，并核对当前契约、质量政策、复核代次、冻结源码、稳定参数和数据依赖；未晋级、已撤销或证据漂移的 Python 版本失败关闭。内置策略保留显式兼容语义。
+- 研究工作台可自动匹配同源码探索运行、展示晋级前置条件、提交人工说明并显示晋级证据；策略列表在刷新后展示用户版本。真实 Chrome 验收发现月度模板无法保证 20 交易日 Fold 有成交，默认模板因此改为周频纯目标权重策略。
+- development 真实链路完成 135/135 个点时前缀、14/14 个目标信号、双路径订单重放、3/3 个样本外 Fold 和 3/3 笔订单核对；样本外收益 20.03%、正式基准超额 17.28%，2× 成本仍通过。两条运行人工批准后成功生成 `weekly_trend_promotion@1.0.0` 与晋级证据，刷新后第三个用户策略正常恢复，浏览器控制台无 warning/error。
+- 619 项后端测试、Ruff、208 个 Python 源文件 Mypy、48 个前端测试文件/362 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置、UI 结构扫描和 `git diff --check` 均通过；development PostgreSQL 已无损升级到迁移 `0063`，API/Web 和 research/data/broker Worker 健康检查通过。
+
+## 2026-07-19：纯目标权重、vectorbt 快速扫描与三重一致性审计
+
+- 新增 `python_vectorized_scan` 持久化任务、异步 API 和 `wealthquant-vectorized-target-weights-v1` 契约。策略通过 `build_target_weights(data, parameters)` 输出无副作用的稀疏目标权重矩阵；列、日历、有限值、单证券及组合权重均严格校验，`NaN` 与明确清仓 `0` 保持不同语义。
+- `vectorbt-target-weight-scan-v1` 支持最多 100 个候选，按次日开盘目标百分比、fractional units、比例佣金和滑点快速初筛；最多 20 个短名单候选再由 WealthQuant 事件引擎按 A 股整数手、最低佣金和正式执行语义精确复排。最终候选以 exact 指标选择，界面并列披露 fast / exact 排名、收益和成本模型，避免把近似扫描包装为可成交回测。
+- 选中候选执行三重审计：逐交易日截断数据并重建代码命名空间的 `wealthquant-point-in-time-prefix-audit-v1`，纯权重与事件 `order_target_percent` 的 `wealthquant-target-weight-signal-comparison-v1`，以及精确事件订单带的 `wealthquant-engine-comparison-v1`。未来数据泄露、执行日漂移、权重差异或组合记账超差任一项都会阻断。
+- 新质量政策 `personal-medium-low-frequency-vectorized-scan-v1` 明确全样本参数搜索只属于探索：即使三重审计通过，运行也保持 `review` 且 `promotion_eligible=false`，必须继续执行 v2 walk-forward。正式运行保存目标权重、双路径验证、候选、结果、冻结快照、manifest 和日志等 7 类制品，前端支持提交、取消、刷新恢复和证据查看。
+- 616 项后端测试、Ruff 与 207 个 Python 源文件 Mypy，48 个前端测试文件/360 项用例、ESLint、TypeScript、Next.js production build、CLI、四环境 Compose 配置测试、UI 结构扫描和 `git diff --check` 均通过。Chrome 在 development 真实扫描 6 个候选并精确复排 5 个，完成 135/135 个点时前缀、3/3 个目标信号和 2/2 笔订单重放；正式运行、需关注质量状态、7 个制品与非晋级披露在刷新后完整恢复。390px 与 1440px 均无横向溢出，控制台无 warning/error。
+
+## 2026-07-19：vectorbt 订单重放与双引擎一致性门禁
+
+- 正式策略验收契约升级为 `wealthquant-walk-forward-validation-v2`，质量政策升级为 `personal-medium-low-frequency-validation-v2`。历史 v1 结果保持不可变；Web 恢复 v1 时会明确补充“缺少双引擎证据”的阻断状态，不把旧通过状态冒充 v2 准入。
+- 接入官方 `vectorbt 1.1.0`，新增 `wealthquant-engine-comparison-v1` / `vectorbt-order-replay-v1`。每个样本外 Fold 把事件引擎已成交订单带交给 vectorbt 独立重放组合现金、持仓和逐日估值，并核对最终权益相对差、总收益 bps 差、最大逐日权益相对差和订单数量。
+- 默认容忍度为最终/逐日权益相对差不超过 1 bp、总收益差不超过 1 bp、订单数完全一致。任何 Fold 超差、无成交、无权益或同日同证券多笔成交等当前契约不支持的形态都会形成 `dual_engine_consistency` blocking finding，不回退为单引擎通过。
+- 双引擎版本、重放模式、逐 Fold 差异、阈值、检查结果和不支持原因进入 `strategy_validation` 制品、`ResearchRun` 指标和质量政策快照。研究工作台展示引擎版本、通过窗口、订单核对和最大差异，并在历史 v1 或不支持场景提供可执行的重跑说明。
+- vectorbt/Numba 运行时在只读研究镜像和沙箱内统一把编译缓存写入 `/tmp/numba-cache`，并把 OpenBLAS、BLIS、MKL、OMP、Numba、NumExpr 和 Accelerate 线程固定为 1。该约束同时进入普通子进程、强隔离 Gateway 容器、镜像和 Compose，避免数值库默认线程池触碰研究进程上限或让单任务抢占个人服务器；凭证仍只按原沙箱白名单传递。
+- 该阶段适配器只验证同一规范成交带在两套组合记账引擎中的一致性，不宣称 vectorbt 独立生成了相同信号；当时纯信号向量化契约和快速参数扫描仍属 P4 后续，现已由上节所述切片补齐。验证运行与不可变策略版本的晋级绑定完成前仍不开放 PaperBroker。
+- 最终质量门已通过 609 项后端测试、206 个 Python 源文件 Mypy、Ruff、48 个前端测试文件/357 项用例、ESLint、TypeScript、Next.js production build、CLI 和四环境 Compose 配置测试。Chrome 在 development 真实提交 v2 任务并经历一次 OpenBLAS 线程上限失败，修复后同一流程在 13.05 秒内完成：3/3 个样本外 Fold、3/3 笔订单核对、vectorbt 1.1.0 最大收益差 `0.00000000 bps`、最大日权益差 `0.00%`，同时保存 5 个制品；刷新后结果、质量政策、快照清单和空 stdout/stderr 执行日志均可恢复。2560px 页面无横向溢出，控制台只有 React development info、没有 warning/error。Docker Desktop Keychain `-25293` 仍阻断新镜像构建，因此本轮运行验收复用既有 development 镜像、源码挂载和共享 venv；依赖锁与 Dockerfile 已就绪，但不能把未完成的新镜像构建记为通过。
+
+## 2026-07-19：样本外 walk-forward 与成本压力验收
+
+- 新增 `python_strategy_validation` 异步任务和 `wealthquant-walk-forward-validation-v1` 契约。服务按交易日构造滚动或锚定训练窗口，在每个训练窗口内独立执行参数扫描，并用选中参数运行完全后置的样本外窗口；训练期收益不会进入样本外汇总。
+- 回测运行器开始严格按请求日期选择实际交易日，同时保留训练历史供样本外首日因子预热；策略在 `initialize()` 声明的佣金基点、最低费用和滑点可由 1×、1.5×、2× 压力倍数一致放大。零成本策略会明确阻断，不允许以无成本结果通过验收。
+- 样本外日收益跨 Fold 几何链接，正式基准和超额收益、回撤、交易次数、参数选择众数稳定度及最高成本收益进入版本化质量政策。Fold/交易不足、样本外或超额收益不为正、基准缺失、回撤超过 35%、稳定度低于 50% 或 2 倍成本收益不为正均形成 blocking finding。
+- 正式 `ResearchRun` 保存验证配置和汇总指标；完整结果与独立 `strategy_validation` 制品保存逐 Fold 日期、参数、训练/样本外指标和成本压力。研究工作台可配置窗口并查看验收状态、样本外指标、成本表、滚动证据和恢复建议。
+- 完整质量门已通过隔离 test image 挂载当前源码的 API 全量测试、205 个 Python 源文件 Mypy、Ruff、48 个前端测试文件/356 项用例、ESLint、TypeScript、Next.js production build 和 `git diff --check`。Chrome 在 development 真实提交 60/20/20 窗口、两组候选参数及 1×/1.5×/2× 成本压力，生成 3 个样本外 Fold、22.60% 样本外收益、19.84% 超额收益和 100% 参数稳定度；2× 成本收益 22.33%，刷新后正式结果、质量门禁和 5 个制品均可恢复。1280px 结果区无横向溢出，控制台无 warning/error；图形化验收发现的窄栏逐字换行已通过更晚的双栏断点和两列指标布局修正。
+- 当前切片尚不宣称完成 PaperBroker 准入：vectorbt 快速适配、事件引擎对照、数值容忍度和策略版本绑定仍在 P4 后续范围。
+
+## 2026-07-19：Carino 链接的持有期因子绩效归因
+
+- 区间绩效升级为 `performance-review-v5`，新增 `carino-linked-factor-attribution-v1`。服务按每个已对账交易日选择当时有效的版本化风险预算，只处理已启用的 `WQ_RESEARCH_*` 发布模型，并将发布 ID、模型代码、版本、知识时间、来源哈希和回归模型版本返回给客户端。
+- 每日归因使用账本冻结的期初证券本位币市值占组合期初权益的权重，读取因子收益对应 `exposure_date` 的不可变证券载荷，分别计算因子、行业和截距贡献。实际组合日收益与模型项差额保留为未解释收益，明确涵盖特异收益、交易时点、费用、汇兑和未覆盖证券，不把对账残差包装为 alpha。
+- 区间贡献使用 Carino 几何链接，因子、行业、截距和未解释贡献在 8 位收益精度下严格等于区间 TWR；API 同时返回交易日覆盖率、平均期初风险资产覆盖率、逐日对账点和降级 findings。模型或载荷不完整时返回 `partial` / `insufficient`，没有研究模型时返回 `not_configured`。
+- 复盘工作台新增持有期因子归因卡片，展示归因状态、TWR 对账收益、交易日/资产覆盖率、主要因子与行业贡献、截距和未解释项，并提供研究模型发布和风险预算配置恢复入口。界面明确标注结果属于基于冻结发布版本的事后解释，发布日可能晚于被解释区间。
+- 最终质量门已通过：后端定向回归 15 项、隔离 test image 挂载当前源码的 API 全量测试、204 个 Python 源文件 Mypy、Ruff、48 个前端测试文件/355 项用例、ESLint、TypeScript、Next.js production build 和 `git diff --check`。Docker Desktop Keychain `-25293` 仍会阻断 test image 的重复构建，但既有 test image 已挂载当前源码并使用全新 PostgreSQL 数据库完成全量测试，不把凭证阻断误记为代码失败。Chrome 在 development 真实加载 3 个已对账交易日，桌面与 400px 移动视口均正确展示 1.70% 对账收益、100% 日/资产覆盖率、质量因子、银行行业、截距与未解释收益；移动端无横向溢出，控制台无 warning/error。
+
+## 2026-07-19：行业控制加权因子模型与特异风险
+
+- 历史因子研究标签扩展为系统可信横截面证据：除下一交易日收益外，系统从载荷日前 20 个可见交易日成交额生成平方根回归权重，并按当时可知的正式分类解析行业；策略输出中的同名字段不会覆盖生产证据。外部 Qlib CSV/Parquet 可显式映射权重和行业列，但行业固定标记为 `external_review` 并继续要求人工审阅。
+- 因子收益模型升级为 `industry-controlled-wls-next-session-v2`：以成交额权重执行带截距和行业虚拟变量的加权最小二乘，参考行业编码与加权零和行业收益消除共线性；逐期冻结截面大小、有效样本量、参考行业、行业收益、R²、残差波动和完整输入血缘。缺少完整权重/行业证据时明确降级，不静默伪装为高级模型。
+- 新增 `bayesian-shrunk-residual-volatility-v1` 特异风险：按证券累计回归残差，以 20 个观测的先验强度向发布横截面中位数收缩，形成逐证券年化特异波动率和观测数。目标风险投影把 `bᵀFb` 与 `Σwᵢ²σ²εᵢ` 合并为完整建模方差，并分别保存因子和逐证券特异风险贡献。
+- `FactorModelRelease`、`RiskSnapshot`、API 和前端类型同步冻结回归权重口径、行业控制/分类状态、特异模型/状态、因子/特异/完整建模波动和建模/资产方差比例。再平衡工作台以状态标签、六项核心指标和三列贡献卡展示结果；重新进入页面或切回目标时自动恢复最近的持久化风险快照。
+- 迁移 `20260719_0061` 增加发布和风险快照高级因子字段，旧记录使用明确的 `insufficient` / `not_applicable` 默认值，不伪造历史结果。development PostgreSQL 已实际从 `0060` 升级到 `0061`，API、Web、Data/Research/Broker Worker 与 Scheduler 健康。
+- 高级因子风险主体完成后，完整 `test verify` 已通过 Ruff、203 个 Python 源文件 Mypy、API 全量测试、48 个前端测试文件/354 项用例、ESLint、TypeScript、Next.js production build、CLI 与四环境 Compose 配置测试。随后新增快照自动恢复兼容回归，最终前端全量为 48 个文件/355 项用例，TypeScript、ESLint 与 production build 再次通过；最终隔离套件重复构建在执行测试前被本机 Docker Desktop Keychain `-25293` 凭证错误阻断，未出现代码门禁失败。Chrome 在 development 真实生成并恢复目标风险快照，桌面与 400px 自适应移动视口均可读，无横向溢出；高级状态、指标、因子贡献和特异风险贡献均正确呈现。
+
+## 2026-07-19：历史因子收益、收缩协方差与 Qlib 受审导入
+
+- Python 研究运行的因子记录由系统补充下一交易日收盘到收盘收益标签。标签只读取冻结研究行情和正式复权因子，覆盖策略自行写入的同名字段，并保存当前/下一日价格、复权记录 ID/哈希和标签状态；缺少正式复权证据时不生成可用标签。
+- `FactorModelRelease` 从单日载荷发布扩展为完整历史发布：每个日期继续独立验证永久身份、共同因子目录和横截面 zscore；至少 20 个合格日期、每期至少 10 只证券时，按“截面岭回归 + Ledoit–Wolf 收缩”估计日频因子收益和年化因子协方差/相关系数。历史不足仍可发布并执行暴露硬门禁，但明确标记 `insufficient`，不会伪造因子风险。
+- 发布哈希现在覆盖原始历史载荷、收益标签、模型版本、逐期因子收益和协方差结果；模型版本变化或任一历史输入变化都会形成新的不可变 `model_code`。逐日载荷继续写入 `factor_exposure_records`，不再只保留最后一个横截面。
+- 目标风险快照会在动态研究模型启用时读取目标冻结载荷，计算组合因子暴露、因子年化波动、因子/资产方差比例和逐因子方差贡献，并冻结发布版本、模型版本、载荷记录及矩阵血缘。资产协方差与因子历史成熟度相互独立，因子历史不足不会把可用的资产风险结果伪降级或伪升级。
+- 新增 `wealthquant-qlib-factor-converter-v1`：接收 Qlib DataFrame 导出的 CSV/Parquet，校验列、永久身份、重复项和有限值，按日期执行 MAD 去极值与横截面 zscore，并转换成同一正式制品契约。导入只能附加到当前用户尚未审批的已完成研究运行；同哈希幂等复用，不同制品禁止覆盖，并自动把研究质量状态置为人工审阅。
+- 再平衡工作台在生成目标风险快照后展示因子风险成熟度、目标资产/因子波动、方差解释比例、组合暴露和贡献；研究发布列表显示历史覆盖日期数与因子风险状态。迁移 `20260719_0060` 增加发布历史、因子风险结果和快照归因字段。
+- 统一隔离 `test verify` 已通过 Ruff、203 个 Python 源文件严格 Mypy、API 全量测试、48 个前端测试文件/354 项用例、ESLint、TypeScript、Next.js production build、CLI 与四环境 Compose 配置测试；额外边界测试确认关闭因子门禁时不会要求动态载荷。development PostgreSQL 已从 `0058` 实际升级到 `0060`，API、Web、Data/Research/Broker Worker 与 Scheduler 健康。Chrome 真实注册并初始化模拟账本，验收研究策略验证和目标与再平衡空态；`record_factor`、因子门禁可见，1280px 与 390×844 无横向溢出，控制台无应用 warning/error。临时账号、组合、会话和审计已清理。
+
+## 2026-07-19：经研究审批的横截面因子模型发布
+
+- Python 研究 API 新增 `record_factor()`，按永久 `instrument_id` 输出因子代码、名称、公式、zscore 载荷、观测数和日期；普通策略记录与正式因子记录保持分离。研究运行完成后，系统把规范记录拆成独立 `wealthquant.factor-exposures.v1` 制品，继续复用既有对象存储、压缩、SHA-256 和用户隔离边界。
+- 新增不可变 `FactorModelRelease`。只有质量状态为 `ready` / `review` 且人工复核为 `approved` 的研究运行可以发布；发布校验制品哈希、永久身份、市场/代码、重复项、共同覆盖、至少 3 个横截面证券，以及每个因子的 zscore 均值和标准差。相同输入幂等复用，同一运行/日期不能改名、覆盖或伪造新版本。
+- 发布动作生成带日期和内容哈希的全局唯一 `model_code`，并将逐证券载荷写入既有 `factor_exposure_records`，血缘冻结研究运行、复核版本、结果哈希、制品 ID/SHA、发布 ID/哈希和公式。动态模型由用户隔离，不能读取其他用户发布的载荷。
+- 风险预算可选择内置 V2 或当前用户发布的研究模型；研究因子目录、名称和 σ 单位从正式发布版本驱动，目标保存与再平衡继续使用同一陈旧期、组合上下限、逐仓位绑定和二次证据复核。
+- 研究工作台可在批准后发布模型并显示不可变代码；再平衡工作台可直接选择版本并维护动态 zscore 门禁。迁移 `20260719_0059` 新增发布表和载荷发布关联，不改写既有内置因子记录。
+- 本地质量门已通过 Ruff、197 个 Python 源文件 Mypy、API 全量测试、SQLite `0059` 升降级、48 个前端测试文件/354 项用例、ESLint、TypeScript、Next.js production build 和 UI 结构扫描。development PostgreSQL 实际升级及 Chrome 图形化验收仍需在执行授权恢复后完成，当前不把静态验证冒充运行时验收。
+
+## 2026-07-19：基准相对市场 Beta 与可扩展因子限制
+
+- 默认因子模型升级为 `WEALTHQUANT_STYLE_RISK_V2`，新增 `market_beta_252d`。Beta 使用投资政策绑定的正式基准，在证券与基准至少 253 个共同价格点上计算 252 日简单收益协方差/基准方差；基准未绑定、共同样本不足、基准方差为零或任一侧点时复权缺失均失败关闭。
+- Beta 载荷同时冻结证券与基准的永久身份、市场/代码、日线值与记录 ID、复权记录/哈希、共同日期、模型公式和知识时间。V1 继续支持既有波动率/动量目标重放，但明确拒绝 Beta，避免无版本升级改变历史解释。
+- 新风险预算默认包含 60 日波动率上限、12-1 动量下限和 252 日市场 Beta 上限 1.30。迁移 `20260719_0058` 只升级新记录的数据库默认模型与限制，不改写既有预算版本。
+- 工作台因子限制改为基于支持目录的可增删列表，分别维护每个因子的上下限和正确单位；Beta 没有正式政策基准时显示恢复动作。预算摘要与目标持仓对 Beta 使用倍数而非百分比展示。
+- 同步修正本页既有协方差、流动性和批量审批复选框，统一使用 `FieldLabel`、稳定 `id` 与 `flex + gap`，保持 shadcn/ui 可访问性边界。
+- 完整 `test verify` 已通过 Ruff、196 个 Python 源文件 Mypy、API 全量测试、48 个前端测试文件/353 项用例、ESLint、TypeScript、Next.js production build、CLI 与 Compose 配置测试；Beta 领域另通过 40 项定向回归。development PostgreSQL 已升级到 `20260719_0058 (head)`，API、Web、Data/Research/Broker Worker 与 Scheduler 健康。Chrome 真实启用并保存三类因子门禁，确认缺基准恢复提示、Beta 动态增删与 `1.30倍` 摘要，1280px 页面无横向溢出或运行时遮罩；临时账号、账本、会话和审计数据已清理。
+
+## 2026-07-19：点时价格风格因子与目标因子风险门禁
+
+- 新增 `WEALTHQUANT_PRICE_STYLE_V1`：只使用目标日截止前已知的正式日 K 与逐日复权因子，计算 60 日年化实现波动率和 12-1 动量。每条载荷保存模型、公式、观测数、输入日线 ID、复权因子版本/哈希、`as_of`、`known_at` 与 SHA-256；缺少复权、历史长度不足或不支持的模型/因子失败关闭，不回退到未复权价格。
+- 风险预算新增因子模型、载荷最大陈旧天数与通用上下限列表，默认门禁关闭。启用后，目标保存自动生成或复用不可变载荷，按目标权重聚合组合因子暴露并检查上下限；现金因子暴露按零处理。
+- 目标逐仓位通过 `target_position_factor_exposures` 绑定原始载荷记录，`target-exposure-gates-v2` 同时冻结组合因子暴露、记录 ID 和日期。再平衡计算从绑定记录重建证据并与目标快照逐字段比较，避免后续数据或字段漂移绕过预算。
+- 工作台新增因子门禁卡片，可维护波动率上限、动量下限和陈旧天数；当前预算摘要与目标证券标签展示实际因子边界和冻结载荷。迁移 `20260719_0057` 不伪造历史目标因子证据，既有预算默认关闭门禁。
+- 完整 `test verify` 已通过 Ruff、196 个 Python 源文件 Mypy、API 全量测试、48 个前端测试文件/352 项用例、ESLint、TypeScript、Next.js production build、CLI 与 Compose 配置测试；最终日线修订哈希增强另通过 35 项领域定向回归。development PostgreSQL 已升级到 `20260719_0057 (head)`。Chrome 真实保存 42% 波动率上限、-15% 动量下限和 5 天陈旧期，预算摘要正确回显；1280px 页面无横向溢出或运行时错误，临时验收数据已清理。
+
+## 2026-07-19：正式行业分类与目标行业/币种暴露硬门禁
+
+- A 股 `cn_a_instruments` 同步开始读取 TuShare `industry`，并追加为 `InstrumentClassification` point-in-time 记录；分类保存体系、层级、provider、内容哈希、有效期、`known_at` 和 `ingested_at`，同内容重放幂等复用，AKShare 无法提供正式分类时不猜测补值。
+- 版本化 `RiskBudget` 新增 `enforce_exposure_limits`、单一行业/币种权重上限和行业分类体系。目标保存按目标日知识截止选择正式分类，逐仓位冻结币种、行业、分类体系和记录 ID；`target-exposure-gates-v1` 证据保存行业/币种权重、现金本位币假设、分类记录 ID 与缺失项。
+- 启用门禁后，分类或市场币种缺失、行业超限、含现金的币种超限均失败关闭。再平衡计算从不可变目标仓位重建暴露并与目标快照比较，防止分类或冻结字段漂移后继续生成建议。
+- 工作台可显式启用门禁并维护两个上限，当前预算摘要显示限制，目标快照逐证券显示冻结行业与币种。迁移 `20260719_0056` 仅回填旧目标可证明的市场币种，旧行业与分类记录保持空值，门禁默认关闭。
+- Chrome 验收还定位并修正交易总览默认日期使用容器 UTC `date.today()` 的问题；现在统一使用北京时间日期，避免北京时间凌晨新政策生效日在今天、目标日却落到昨天。分类同内容重放保持幂等，“银行→金融→银行”回归则追加第三个正式版本。
+- 隔离 `test verify` 已通过完整 API 测试、195 个源码文件 Mypy、Ruff、48 个前端测试文件/352 项用例、ESLint、TypeScript、Next.js production build、CLI 与四环境 Compose 配置测试；后续分类回归和北京时间修复另通过领域定向回归与静态检查。development PostgreSQL 已升级到 `20260719_0056 (head)`。Chrome 真实保存 55% 行业/100% 币种预算和三行业目标，数据库确认分类记录 ID 与暴露权重完整冻结；把行业上限降至 25% 后旧目标立即失效，新目标被明确阻断。1280px 页面无横向溢出和 Next.js 运行时错误遮罩，验收同时发现并修正 55% 回显为浮点长尾的问题；临时用户、组合、目标、分类和证券已清理。
+
+## 2026-07-19：同币种多账户再平衡与订单账户冻结
+
+- 再平衡请求新增最多 20 个 `account_ids`，组合层聚合所选账户现金、持仓和可靠活动订单后只计算一次目标差额，不让每个账户独立追目标权重。账户层先按可卖数量拆分卖出，再优先已有持仓并按可用现金拆分买入；跨币种账户集合和证券币种不匹配继续失败关闭。
+- 风险快照可使用相同 `account_ids`，建议审批和转单会复核账户集合、聚合现金与持仓仍和冻结快照一致。输入快照保存逐账户现金、持仓、活动订单与分配证据。
+- 迁移 `20260719_0055` 新增 `RebalanceProposal.account_ids`、`RebalanceLeg.account_id` 和 `OrderPlan.planned_account_id`。旧建议回填为原单账户集合，旧调仓腿关联原建议账户；新转单逐腿继承账户，订单提交到其他账户会被服务端拒绝。
+- 工作台默认选择当前账户同币种的全部组合账户，风险快照与建议共享选择；不同币种账户显式提示分开计算。建议表显示逐腿执行账户，订单计划显示冻结账户并自动按该账户提交。
+- 已通过 573 项后端测试、194 个源码文件 Mypy、Ruff、352 项前端测试、ESLint、TypeScript、Next.js production build、SQLite 迁移往返和 `git diff --check`。development PostgreSQL 已升级到 `20260719_0055 (head)`；Chrome 图形化验收确认两个同币种账户默认选择、独立切换、计算结果逐腿账户展示和桌面无横向溢出，控制台无应用 warning/error；混合币种提示和请求隔离由 Vitest 自动化测试覆盖。
+
+## 2026-07-19：可版本化交易费用组件与统一成本证据
+
+- 新增 `transaction-cost-v2`：券商佣金可组合成交额基点、每股费率、最低/最高费用和取整单位；监管组件分别声明买卖方向、成交额/数量基础、费率、上下限以及四舍五入/向上取整。没有 v2 标识的冻结快照继续按 v1 解释，历史订单不会因默认费率更新而改变。
+- 2026-07-19 按官方来源核验默认模板：A 股过户费和卖出印花税；港股印花税、SFC/AFRC 征费、交易费与交收费；美股 2026 Section 31 和 FINRA TAF。港股印花税逐笔向上取整至 1 港元，FINRA TAF 按股且每笔最高 9.79 美元。
+- 新增 `20260719_0054` 迁移，在再平衡腿、订单计划和成交保存逐项费用明细。订单预占使用 v2 总支出；simulated 分笔成交按订单累计费用分配本笔差额，最低费、取整和单笔封顶不会因拆单重复；券商成交保留回报费用事实。
+- 回测费用入口可直接消费同一 v2 profile；交易工作台把佣金/每股费率/上下限作为账户合同参数，把监管费用显示为只读组件，并在建议、计划和成交处解释具体费用名称与金额。
+- 已通过 570 项后端测试、194 个源码文件 Mypy、Ruff、351 项前端测试、ESLint、TypeScript、Next.js production build、Compose/CLI 配置测试和 `git diff --check`。development PostgreSQL 已升级到 `20260719_0054`；Chrome 真实保存 v2 政策并以 1,000 股、10.50 元创建 A 股计划，页面与数据库一致显示佣金 5.00 元、过户费 0.11 元、预计支出 10,510.41 元，1280 宽度无横向溢出且控制台无 warning/error；临时账号、会话、账本、计划和审计已清理。
+
+## 2026-07-19：A 股停复牌正式数据与同交易日订单门禁
+
+- 新增 TuShare `suspend_d` provider 契约与 `cn_a_trading_statuses` DataHub 数据集。成功完整日清单为全部当日有效股票/ETF 生成显式 `trading` / `suspended` / `resumed`，日内停牌保存起止边界，不以成交量为零猜测状态。
+- `InstrumentTradingStatus` 继续使用 `effective_at` / `known_at` / `ingested_at` point-in-time 语义；重复同步幂等复用，上游删除或修改日内边界时追加较晚可知的校正版，不覆盖历史决策证据。
+- 数据任务要求请求区间的自然日历完整，未知证券、休市日事件、无效时间段和上游失败均失败关闭；失败 `DataJob` 与 `TRADING_STATUS_SYNC_FAILED` 质量问题会保留，逐条新增状态写入 lineage。
+- A 股启动引导、通用数据项工作台和立即执行 API 已接入该数据集。独立 Data Scheduler 在工作日 08:45、09:20、12:50 投递，Data Worker 默认回看 7 天；Worker 可读取 TuShare 凭证，Scheduler、Research、Broker 和 Web 不接收该凭证。
+- DataHub 可用性判定不再把“只选主源、无 Token/无成功任务”冒充为可用；未探测 provider、等待首次同步、失败和超过 4 小时 SLA 均提供不同状态与恢复动作。
+- production 的 paper/实盘订单除缺失状态外，还会把前一交易日状态判定为 `instrument_trading_status_stale`；提交快照冻结状态生效日期、是否同日和新鲜度。
+- 同时消除全量回归发现的券商对账证据格式波动：成交数量、价格、佣金和税费统一按四位小数序列化，不因 ORM 刷新时机产生 `2` / `2.0000` 差异。
+- 已通过 565 项后端测试、194 个源码文件 Mypy、Ruff、351 项前端测试、ESLint、TypeScript、Next.js production build、Compose/CLI 配置测试和 `git diff --check`。真实容器确认 Data Worker 只监听 `data` 并注册 FX/停复牌两个任务，Data beat 使用 Asia/Shanghai 且三次停复牌计划均进入 `data` 队列。Chrome 真实验收完成“筛选停复牌 → 选择 TuShare 主源 → 检查立即同步日期表单”，由此发现并修正无 Token/无同步证据的假可用状态；390 × 844 视口 `scrollWidth = clientWidth = 390`，控制台无应用 warning/error。临时用户、会话、审计和主源选择已清理。
+
+## 2026-07-19：Federal Reserve H.10 官方 FX 自动同步
+
+- 新增固定官方域名的 FRED CSV provider：`DEXCHUS` 形成 USD/CNY，`DEXHKUS` 形成 USD/HKD；HKD/CNY 由同日 `DEXCHUS ÷ DEXHKUS` 派生并作为带双源证据的直接记录落库，运行时估值不临时做三角换算。
+- 官方值内容、币种对、日期和转换版本共同生成 `source_hash`；重复同步幂等复用，官方修订追加不可变版本。单次任务保存获取/新增/复用/失败计数、逐条 `DataLineageEvent`、来源 URL、原值和派生公式。
+- `global_fx_rates` 新增 `fred_h10` 正式选择，优先级高于人工 fallback。最大陈旧期改为 provider policy：人工 7 天，H.10 因周一发布上一营业周而为 10 天；选择结果和风险血缘冻结实际 policy。
+- 设置页新增“同步官方历史”，默认回补两年并展示任务结果；独立 Data Scheduler 每周二 08:30 自动投递，Data Worker 默认回看 45 天吸收发布和修订。两者不依赖可选的研究执行 profile，且按最小权限不接收 JWT、券商密钥或研究沙箱凭证。间隔或新鲜度越界生成可操作质量问题，失败任务保留。
+- API 新增 `POST /api/v1/market-data/fx-rates/sync`；DataHub 外汇目录改用真实 FX schema 和 FRED 映射。运行参数、权限、恢复方式和官方来源已写入 DataHub、部署、配置、API、领域与投资工作流文档。
+- 已通过 556 项后端测试、192 个源码文件 Mypy、Ruff、349 项前端测试、ESLint、TypeScript、Next.js production build、Compose/CLI 配置测试和 `git diff --check`。真实容器确认 Data beat 使用 Asia/Shanghai 每周二 08:30、Data Worker 只注册 FX 任务、Research Worker 不再注册 FX，统一健康命令收到两个专用 Worker 的定向 pong。Chrome 真实回补两年得到 1,482 条正式 FX 与 2,964 条逐任务血缘；第二次同步新增 0、复用 1,482，桌面与 390 × 844 移动端无横向溢出且控制台零应用 warning/error。临时用户、任务、血缘、汇率、选择和 provider 已清理。
+
+## 2026-07-19：跨币种本位币协方差风险
+
+- 风险快照升级为 `pypfopt-ledoit-wolf-base-currency-v2`。证券仍先形成点时复权价格序列，再按每个共同估值日可知的正式 FX 换算到 `Portfolio.base_currency`；外币现金和当日持仓估值使用同一 provider 与换算方向。
+- 新增回看窗口 FX 选择器：按数据源优先级选择单一 provider，支持直接/倒数币种对和同日不可变修订，最多沿用 7 个自然日；任一目标日缺失、陈旧或 provider 停用即失败关闭，不用当前汇率回填历史。
+- `RiskSnapshot.data_lineage` 冻结币种对、provider、换算方法、目标估值日数量、实际汇率日期及全部 record ID；持仓证据同时保存本币价格/市值、当日 FX 与本位币价格/市值。
+- 风险工作台明确显示“本位币收益矩阵”，列出每组 FX 的数据源、直接/倒数方法和覆盖估值日数量；空态也提示跨币种组合必须先补齐完整回看窗口 FX。
+- 已通过 543 项后端测试、348 项前端测试、Ruff、Mypy、ESLint、TypeScript 和 production build。Chrome 以 CNY 本位币、中美两只证券和 USD 现金真实生成 180 个共同收益观测的 `ready` 快照：总权益 359,143 CNY，181 条 FX record 完整冻结，桌面与 390 × 844 移动端均可读，浏览器无应用错误或警告；临时用户、组合、证券、行情、FX 和风险快照已清理。
+
+## 2026-07-19：正式 FX、分币种账户与币种归因
+
+- 迁移 `0053` 新增不可变 `FxRateRecord` 与 `FxRateLedgerSnapshot`，冻结当期/前期汇率、原始 record、日期和直接/倒数换算方式；旧本位币快照只补汇率 1，不伪造外币事实。
+- 正式 FX 使用 `global_fx_rates` 数据源选择，要求两个不同汇率日期、最新值不超过 7 天，仅支持直接或倒数币种对；人工录入必须保存可核验来源、知识时间和内容哈希。
+- 每日账本升级为 `portfolio-ledger-eod-v2`，绩效升级为 `close-to-close-lot-ledger-v4`，区间分析升级为 `performance-review-v4`。外币现金和证券按前期/当期冻结汇率换算，现金汇兑损益单独归因，逐币种合计与本位币总盈亏对账。
+- 组合摘要按本位币换算各账户与持仓；设置页新增 FX 版本表、正式汇率录入和 CNY/HKD/USD 模拟账户创建。外币账户要求先有两期 FX，初始资金写入 `deposit` 现金流水。
+- 已通过 PostgreSQL `0052 -> 0053`、本地 SQLite `0049 -> 0053`、迁移往返、539 项后端测试、348 项前端测试、Ruff、Mypy、ESLint、TypeScript 和 production build。Chrome 真实验收覆盖桌面与 390 × 844 移动端，并完成“创建组合 → 录入两期 USD/CNY → 创建 USD 子账户 → 冻结 1 组 FX → 重建日度绩效 → 查看 CNY/USD 币种归因”闭环；数据库核对期末权益 135,600 CNY、外部现金流 35,600 CNY、TWR 0%，浏览器无应用错误或警告，临时用户、组合、汇率、账户和绩效记录已清理。
+
+## 2026-07-18：市场与行业区间盈亏归因
+
+- 日度绩效升级为 `close-to-close-lot-ledger-v3`，逐证券归因额外冻结绩效当日持仓记录中的行业分类；缺少分类时保留“未分类”，不使用当前行业信息回写历史。
+- 区间分析升级为 `performance-review-v3`，按市场和行业聚合每个 `ready` 日度记录中的逐证券净盈亏、费用、覆盖交易日和标的数量。
+- 归因条形使用逐证券日净盈亏绝对值之和计算“盈亏活动占比”，即使正负贡献在区间净额中相互抵消，也能暴露主要风险来源；同时保留可加总的净盈亏金额。
+- 前端在月度收益矩阵后增加区间盈亏归因，明确该结果是账本金额归因，不冒充需要正式基准权重的 Brinson 归因或因子收益归因。
+- 全量回归发现并修复风险预算测试的固定日期泄漏：用例改用当前中国日期，避免跨午夜后默认政策与待建预算错开。
+- 已通过 536 项后端测试、346 项前端测试、Ruff、Mypy、ESLint、TypeScript 和 production build。Chrome 真实验收覆盖桌面与 390 × 844 移动端，确认正负贡献、费用、覆盖范围和活动占比条清晰可读、无横向溢出，应用无错误或警告；临时用户、组合和绩效记录已清理。
+
+## 2026-07-18：资金加权收益、月度矩阵与回撤恢复
+
+- 区间分析升级为 `performance-review-v2`：在 TWR、政策基准和水下回撤之外，增加 Modified Dietz 资金加权收益、外部净现金流、最大回撤恢复日期/天数和当前水下持续天数。
+- 资金流水当前只有日期粒度，模型 `modified-dietz-date-midpoint-v1` 明确按当日中点加权；不把估算结果包装成具有日内时间戳的 XIRR。
+- 新增月度几何收益矩阵、最佳/最差单日、上涨日占比和前 5 上涨日集中度，帮助识别收益是否依赖少数交易日。
+- 年化收益、年化波动、跟踪误差和信息比率增加至少 20 个有效交易日的展示门槛，避免把极短样本机械年化成误导性数字。
+- 前端把资金加权、恢复期、现金流与收益集中度纳入指标层，并用年度 × 月份矩阵表达月度节奏；无观测月份保持空白，不补零。
+- 已通过 536 项后端测试、346 项前端测试、Ruff、Mypy、ESLint、TypeScript 和 production build。Chrome 真实验收覆盖桌面与 390 × 844 移动端：短样本年化指标保持空白，TWR/MWR、双层绩效曲线、月度矩阵和账本操作区均可读，窄屏矩阵可横向浏览，应用无错误或警告；临时用户、组合和绩效记录已清理。
+
+## 2026-07-18：每日账本快照与历史绩效恢复
+
+- 迁移 `0052` 新增不可变 `PortfolioLedgerSnapshot` 及账户、持仓、FIFO 批次明细；同一日期按输入哈希幂等复用，账本变化追加新代次，不覆盖旧快照。
+- 快照只允许从当日当前账本生成，冻结来源账户、持仓、批次和永久证券身份；禁止把今天的状态写成过去，历史日期也不做近邻快照替代。
+- 日度绩效重建统一读取日期精确匹配的最新 `ready` 快照；收盘任务先独立提交快照，再尝试估值，即使行情暂缺导致绩效失败，历史账本证据仍会保留。
+- 复盘工作台新增“冻结今日账本”、绩效日期选择、快照代次和账户/持仓/批次数量，支持在补齐历史行情或账本后安全重建指定日期。
+- 已通过 PostgreSQL `0051 -> 0052` 迁移、空库往返、全量后端、346 项前端测试、mypy、Ruff、TypeScript、ESLint 和生产构建。Chrome 真实验收确认重复冻结保持第 1 代、快照覆盖摘要正确、桌面和 390px 移动端无横向溢出、应用无错误或警告；临时用户、组合和快照均已清理。旧数据不伪造历史快照，需从上线日起连续积累。
+
+## 2026-07-18：组合 TWR、政策基准与水下回撤
+
+- 投资政策经迁移 `0051` 增加可选绩效基准，冻结永久 `instrument_id` 及当时的市场/代码快照；新政策必须同时填写市场和代码、命中当前有效证券主数据，并且基准市场属于政策允许市场。
+- 新增 `twr-benchmark-drawdown-v1` 区间分析：只纳入 `ready` 日度绩效，用日现金流调整收益几何链接 TWR，计算年化收益、年化波动、最大/当前回撤、基准收益、相对净值超额收益、跟踪误差和信息比率。
+- 基准日收益使用正式日线相邻收盘，不跨缺失日期拼接；未配置基准、行情缺失、旧绩效被排除或相邻权益不连续都会形成 `partial` 和明确 findings，不做前值填充或静默降级。
+- 复盘绩效工作台新增近 1 月、3 月、今年、1 年和全部区间切换，以及 ECharts 组合/基准曲线和独立水下回撤；指标、图形、日度账本和归因保持同一组合范围。
+- 已通过 PostgreSQL `0050 -> 0051` 迁移、服务/API/前端回归及 Chrome 真实纵向验收。桌面和 390px 移动端均可阅读，区间切换有效，新标签页应用日志为零错误/零警告；临时用户、组合、政策、绩效、基准行情和证券主数据已清理。
+
+## 2026-07-18：持仓批次、FIFO 成本基础与跨日策略归因
+
+- 新增 `PositionLot` 与 `TradeLotAllocation` 单一事实账本：买入成交按订单冻结的归属权重建立含费用成本批次，卖出成交按 `position-lot-fifo-v1` 核销数量、成本、卖出费用和实现盈亏；汇总 `Position.average_cost` 从剩余批次成本重新计算。
+- 策略信号会冻结策略版本与运行来源；多策略再平衡会把每个目标持仓的袖套贡献比例冻结到 `OrderPlan.ownership_allocation`，成交后拆成独立策略批次。手工或无法证明来源的持仓保持明确的未分配来源，不猜测策略身份。
+- 迁移 `0050` 为已有永久身份持仓按当前数量和平均成本建立 `unassigned_import` 批次；运行时遇到迁移前无永久身份的旧持仓，会在首笔卖出前原子补齐身份和未分配批次。
+- 日度绩效升级为 `close-to-close-lot-ledger-v2`：用当日开/平批次现金和期初/期末数量，把存量持仓收益跨日归属到策略版本或明确来源；输入血缘新增批次与分配记录 ID。该 FIFO 投资归因口径不冒充券商或税务成本法。
+- 交易“账户与持仓”工作区新增持仓归属与成本批次表，绩效页新增策略与持仓来源归因表；后端提供组合批次查询 API。
+- 已通过真实 PostgreSQL 迁移、模拟成交、自动绩效重建和 Chrome 桌面/移动端完整链路验收：费用计入批次成本，来源归因与账本一致，窄屏表格可横向阅读；验收产生的临时用户、交易、绩效和行情数据已清理。
+
+## 2026-07-18：可对账的自动日度绩效
+
+- 新增 `close-to-close-ledger-v1` 日度绩效重建：从当日账户现金、当前持仓、成交现金流水、外部资金流水、前收盘和当日正式收盘反推期初/期末权益，并强制核对成交净现金、现金流水和逐证券盈亏恒等式。
+- `PerformanceDaily` 经 `20260718_0049` 增加状态、模型版本、输入哈希、重建代次、更新时间和数据血缘；相同输入幂等复用，修订行情或账本后递增代次，不再无证据覆盖。
+- 归因保存逐证券期初/期末数量、价格、成交、费用和净盈亏，并把当日成交贡献归到订单计划来源；存量持仓尚无策略 lot 归属时明确保留为 `unassigned_holdings`，不伪造策略收益。
+- 新增当日重建 API、复盘中心操作入口、标的归因表和账本就绪状态。Celery Beat 每日 20:30 尝试为活动组合重建；行情、现金、成交或持仓不完整时跳过并记录原因，不生成降级绩效。
+
+## 2026-07-18：目标风险与流动性硬门禁
+
+- 新增 `20260718_0048` 迁移：风险预算加入协方差门禁、年化波动率、单日 VaR 比例、HHI、流动性回看窗口、成交量参与率和最大退出天数；历史预算默认不自动开启，新建预算默认开启，避免升级时无证据地锁死旧流程。
+- `RiskSnapshot` 可绑定 `target_portfolio_id`。模型价格矩阵覆盖当前持仓与目标证券全集，因此现金组合首次建仓和新增证券也能用同一冻结协方差投影当前/目标风险。
+- 再平衡建议只接受与目标版本、账户现金、持仓和当日状态一致的 `ready` 快照；冻结快照 ID、输入哈希、模型版本和当前/目标风险指标，批准与转单时再次检查最新快照和账户状态。
+- 每条调仓腿冻结预算窗口内日线 ID、平均日成交量、参与率、日容量和持仓退出天数。样本不足、零成交量或退出天数越界会直接阻断建议。
+- 再平衡工作台新增目标风险快照入口、风险预算参数和风险/流动性证据展示，使“保存目标 → 生成风险证据 → 计算建议 → 审批”的日常链路可在同一页面完成。
+
+## 2026-07-18：IBKR 只读 connector、影子运行与有限实盘准入门
+
+- 新增具体的 IBKR Client Portal connector agent，以账户白名单和独立 Bearer token 读取 ledger、近实时持仓与证券定义；可选在已认证 brokerage session 中读取活动订单和最近 1–7 日成交。股票范围、市场、币种、空头、响应类型、大小和 schema 均 fail-closed。
+- 快照新增现金、持仓、订单、成交四领域 `coverage`；对账不会把未读取的订单/成交误当作空，但部分覆盖不能形成真实准入证据。
+- 新增 `BrokerShadowObservation`、`BrokerLiveAdmission` 与 `20260718_0047` 迁移。具备 `shadow_mode` 的非模拟绑定在对账后自动记录观察，正式市场日历按每个交易日最后观察检查至少 20 日。
+- 管理员可批准和吊销版本化 L2 账户准入，冻结 production 账户、策略版本、标的、市场、单笔/单日金额、IANA 时区时段、批准依据和到期时间；订单真实提交每次重验全部边界及最新完整快照。
+- 设置中心新增“影子运行与有限实盘准入”工作流，只在证据完备且没有活动准入时显示批准表单；只读角色可查看证据，吊销需要显式原因。
+- 新增非 root/只读的 `ibkr-connector` 镜像目标和 development `ibkr` profile，端口仅绑定本机且不注入数据库、JWT 或主密钥；运行手册覆盖 Gateway/2FA、paper 先行、20 日证据和故障处置。当前 agent 不包含下单 endpoint，真实 IBKR 写入 adapter 仍需独立评审和现场证据。
+
+## 2026-07-18：券商凭证信封加密与轮换
+
+- 引入 `cryptography` AESGCM，并新增每凭证随机 256-bit 数据密钥的 `envelope-aes256-gcm-v1`。payload 与数据密钥使用独立 96-bit nonce，`connection_id + key_name` 作为附加认证数据，交换连接、字段或篡改密文都会失败。
+- 新增 `20260718_0046` 迁移，为 `BrokerCredential` 增加加密版本、主密钥版本、凭证版本、值轮换、主密钥重包裹和最近使用时间；既有外部 vault 引用显式保留为 `external-ref-v0`。
+- 新增按用户连接隔离的凭证元数据、加密保存/同名轮换、主密钥重包裹和吊销 API。响应与审计不包含明文或 envelope；吊销会清除密文与末四位掩码，admin/trader 才能执行写动作。
+- 配置支持 1–3 个互不重复的 URL-safe Base64 主密钥和 current key ID。production 实盘缺少密钥环时启动校验失败；Compose 只向 API 与 Broker Worker 注入密钥，Research Worker/Scheduler、Broker Scheduler 与 Web 均不持有。
+- “设置 → 交易接入”增加凭证管理对话框，支持掩码/版本查看、加密保存、轮换、应用当前主密钥和二次确认吊销；秘密输入在请求结束后立即清空，只读角色不显示写操作。
+- 新增密码学完整性、AAD 隔离、重包裹、配置、迁移、生命周期、用户/角色隔离、API client 和 UI 交互测试，并新增完整密钥轮换与失钥处置运行手册。
+
+## 2026-07-18：组合协方差风险快照
+
+- 引入 PyPortfolioOpt 1.6，并以窄适配器固定 `pypfopt-ledoit-wolf-v1`：使用 Ledoit–Wolf 收缩协方差，计算年化波动率、单日 95% VaR / ES、风险资产 HHI、单资产波动率、方差贡献以及协方差/相关系数矩阵。
+- 新增 `RiskSnapshot` 与 `20260718_0045` 迁移。快照不可变保存窗口、最小/实际观测数、模型版本、输入哈希、持仓估值、指标、贡献、矩阵、质量发现和数据血缘；同输入幂等复用，并以唯一约束和 savepoint 处理并发重复生成。
+- 应用服务只允许生成当日当前持仓快照，按永久 `instrument_id` 聚合账户持仓，拒绝跨币种、缺失身份、非正权益、杠杆权重和观测不足。日线按 `created_at`、复权因子按 `known_at` 截止到当日，避免把事后数据带入风险输入。
+- 复权因子缺失或非正时保留原始价格审阅结果，共同窗口超过 7 个自然日或存在相关开放质量问题时同样进入 `review`；所有降级都保存可读发现项，不能用于自动风险门禁。跨市场样本先在完整候选窗口求共同交易日，再截取回看长度，避免不同节假日无谓损失观测。
+- 新增 `POST/GET /api/v1/risk/snapshots`，交易 overview 聚合最近快照；风险工作区可生成当日快照并查看权益、波动率、VaR、ES、HHI、主要方差贡献、模型边界、哈希和数据警告。
+- 数值适配器、服务/API、用户隔离、审计、幂等、降级和迁移往返均新增自动化覆盖；前端组件测试、ESLint 和 TypeScript 检查通过。development 数据库已升级到 0045，Chrome 验证空态、生成动作和错误恢复；行情缺失提示由内部 UUID 修正为可操作的 `市场/代码 + 同步动作`。
+
+## 2026-07-18：目标组合与再平衡首条可用主链
+
+- 新增版本化 `TargetPortfolio` / `TargetPosition`，目标证券在保存时解析为永久 `instrument_id`；证券权重与现金权重必须合计 100%，同名目标每次保存形成不可变新版本。
+- 新增 `RebalanceProposal` / `RebalanceLeg`，按账户真实现金、当前持仓、目标权重、目标日价格、最小调仓阈值和最小交易单位计算买卖建议，并处理可卖数量、现金储备、缺失价格与建议过期。
+- 相同输入在有效期内幂等复用；建议过期后允许以递增 `generation` 重新计算。批准使用 `review_version` 数据库条件更新防止并发覆盖，需关注项必须填写说明。
+- 已批准建议可批量转换为现有 `OrderPlan` 草稿，继续沿用逐笔预检查、人工确认与模拟执行；建议腿和订单草稿保持同一永久证券身份，批准和转单写入审计日志。
+- 交易中心新增“目标与再平衡”工作区，可从当前账户一键载入持仓与现金权重，保存目标版本，查看调仓前后权重、建议数量、预计金额、换手、阻断原因和有效期，并批准后进入交易计划。
+- 新增 `20260718_0030` 迁移、服务/API/前端回归测试，并完成 development PostgreSQL 与真实浏览器纵向验收：10 万元账户将 `600000.SS` 从 1.05% 调至 5%，生成买入 300 股、预计 3,150 元的订单草稿；数据库确认建议腿与草稿使用同一 `instrument_id`，浏览器刷新无运行告警。
+
+## 2026-07-18：版本化投资政策与未完成计划门禁
+
+- 新增版本化 `InvestmentPolicy`，明确允许市场、现金上下限、单一证券上限、单次换手上限和最小调仓权重；新建模拟账本自带适合个人中低频使用的默认政策，后续修改形成新版本并保留旧版本。
+- 目标组合保存时绑定当时生效的政策版本，服务端和前端共同检查市场、现金与单票权重；再平衡输入快照冻结政策证据，建议计算继续检查最小调仓和换手上限。
+- 建议计算把组合全部未完成交易计划纳入输入快照并保守阻断，避免重复草稿或未决买卖占用现金时继续生成第二套建议；批准到转单之间若出现新计划，转换阶段再次检查并拒绝过时建议。
+- 政策新版本生效后，绑定旧政策的活动目标标记为 `policy_outdated`，未转换建议标记为 `superseded`；同名目标新版本会取代旧目标及其未转换建议，批准和转单阶段再次核对目标/政策状态。
+- 交易中心“目标与再平衡”新增政策卡片和版本编辑，显示允许市场、现金范围、单票、换手与最小调仓边界；旧目标明确提示未绑定政策。
+- 新增 `20260718_0031` 迁移、政策 API、审计和约束回归测试。development 真实浏览器验证政策 v1 生效、目标 v2 绑定政策，并因已有 300 股待预检查计划正确阻断重复建议；政策 v2 生效后页面即时禁用旧目标计算并把旧建议标为已失效，数据库证据与页面一致，刷新无运行告警。
+- 再平衡工作台支持对 `calculated`、`review`、`blocked` 和尚未转单的 `approved` 建议明确拒绝；拒绝必须填写审查说明，服务端用 `review_version` 条件更新防止并发覆盖，并保存拒绝原因、时间和审计日志。新增 `20260718_0032` 迁移及服务/API/前端回归测试；development 浏览器与 PostgreSQL 已验证阻断建议可拒绝、版本递增且刷新后证据完整。
+- 投资政策新增分市场交易成本参数，覆盖佣金基点、最低佣金、买卖税费和保守滑点；再平衡逐腿保存参考价、估算成交价、费用、滑点和净现金影响，建议现金门禁改为使用买入总支出与卖出净回款。
+- 新增 `20260718_0033` 迁移；为避免历史政策语义被静默改写，旧政策回填零成本，用户可在工作台一键恢复经 2026-07-18 一手市场资料核验的 CN/HK/US 启动估算并保存新政策版本。development 浏览器验证政策 v3、目标 v4 和 3,150 元建议：费用 5.0315 元、滑点 1.5750 元、估算成交价 10.5053 元、净现金变化 -3,156.6065 元，PostgreSQL 证据一致且无运行告警。
+- 再平衡估值优先使用目标日及以前的正式日线收盘事实，仅在缺少日线时回退到持仓最新价并强制进入 `review`；每条建议腿冻结估值来源、交易日历、适用 `MarketRule` 版本和涨跌停边界证据。缺少日历、目标日休市、价格来源无日期或参考价位于当前方向涨跌停边界均要求人工说明，规则明确 `trading_enabled=false` 时直接阻断。
+- 新增 `20260718_0034` 迁移和交易日历/涨跌停回归测试。development 浏览器验证目标 v4 因仅有无日期持仓价及缺少 2026-07-18 交易日历进入“需关注”，页面展示 `CN_A_T_PLUS_1` 规则证据；PostgreSQL 保存的 `execution_constraints` 与页面一致且无运行告警。
+- 新增版本化 `RiskBudget`，按市场定义确定性压力冲击，并设置组合压力损失和单票压力贡献上限。新建组合自动获得默认预算；预算新版本生效会使旧活动目标进入 `risk_outdated`、未转单建议进入 `superseded`，避免旧风险边界继续执行。
+- 目标组合保存时绑定风险预算版本并在服务端检查各市场冲击、组合压力损失和逐票压力贡献；再平衡建议同时冻结当前/目标压力损失与最大单票贡献，批准和转单阶段再次确认预算仍然生效。工作台支持查看、恢复默认情景和保存预算新版本。
+- 新增 `20260718_0035` 迁移、预算 API、审计与风险门禁回归测试。development 浏览器与 PostgreSQL 纵向验收确认预算 v1 生效后目标 v4 自动失效，目标 v5 绑定预算并生成当前压力 0.21%、目标压力 1.00%、最大单票贡献 1.00% 的建议，页面与数据库证据一致。
+- 新增订单级现金/可卖数量预占：订单提交时在账户/持仓行锁内扣减 `available_cash` 或 `available_quantity`，订单保存预占金额、数量、状态与时间；成交前先释放预占再按真实成交入账，避免重复扣减。第二笔订单不能使用第一笔活动订单已经占用的资源。
+- 新增 simulated 撤单服务与 `POST /api/v1/orders/{order_id}/cancel`；撤单要求原因，原子释放预占并同步订单/计划状态与审计日志。执行页展示活动预占，并通过确认对话框完成撤单。
+- 再平衡从“所有未完成计划一律阻断”升级为可证明净额：已提交且预占活动的订单会计入预计持仓，建议快照冻结订单和预占状态；未提交草稿或旧版无预占订单继续阻断，批准到转单之间任何订单状态变化都会要求重算。
+- 新增 `20260718_0036` 迁移和订单/再平衡/前端回归测试。development 浏览器验证 300 股买单提交后预占 3,150 元、撤单后可用现金从 95,800 元恢复到 98,950 元；另以 100 股活动买单验证再平衡从 300 股降为 200 股，并展示“活动订单净额：待买 100 / 待卖 0”，数据库和审计证据一致且浏览器无告警。
+- 新增批准前建议调整：逐腿永久保存算法原始数量、状态和原因，用户只能按整手下调或以 0 跳过；每次调整生成不可变 `RebalanceAdjustment` 版本并递增 `review_version`，记录操作者、原因和前后证据。
+- 调整后使用建议生成时冻结的政策成本重新计算毛金额、费用、滑点、净现金变化和换手，并重跑现金容量门禁；恢复算法原值也保留新版本。工作台提供逐腿数量输入、快捷跳过、独立调整原因和历史记录，批准说明继续作为独立治理证据。
+- 新增 `20260718_0037` 迁移及服务/API/前端回归测试，覆盖越权放大、非整手、现金不足、恢复原值、版本审计和订单草稿使用调整后数量。development 浏览器以 300 股算法建议下调至 200 股，确认预计买入从 3,150 元降至 2,100 元、费用/滑点/净现金/换手同步重算，页面保留 v1 调整历史；PostgreSQL 原始数量、当前数量、汇总、调整事件和审计日志一致，本轮浏览器无告警。
+- 新增多策略资金袖套目标：现金与各袖套资金合计为 100%，每个袖套内部证券权重独立归一；组合层按 `sleeve_weight × instrument_weight` 合并永久证券身份，重叠证券形成单一目标持仓但保留逐策略贡献。
+- 新增 `TargetStrategyContribution` 与 `20260718_0038` 迁移，保存策略、版本、可选来源运行、袖套资金、袖套内权重和最终贡献；组合快照冻结全部 sleeves 与 overlap，合并结果继续执行投资政策、集中度和压力预算门禁。
+- 工作台新增“多策略资金袖套”目标来源、动态策略版本选择、袖套/证券编辑、双层 100% 校验和目标贡献展示。development 浏览器用均值反转与简单动量各 15% 合并同一证券为 30% 目标；PostgreSQL 保存两条 15% 贡献、一个 overlap 与组合审计，页面无应用告警。
+- 新增 `POST /api/v1/rebalance/proposals/batch-approve` 原子批量审批：1–20 条建议逐项携带 `review_version` 和批准说明，固定顺序加锁并复用单条审批门禁；任一版本冲突或失效会回滚整批，成功项仍分别保存批准审计。
+- 工作台在同一组合存在两条以上待审建议时显示批量审批队列，支持逐项勾选和独立说明。API 回归测试先用错误版本确认两条建议均未变化，再正确批准两条；development 浏览器真实批准两条 `review` 建议，PostgreSQL 确认两条均为 v1 且说明/审计独立，页面无应用告警。
+- 新增 `20260718_0039` 迁移，把成本模型从再平衡建议贯通至 `OrderPlan` 和 `Trade`。订单计划冻结模型版本、分市场参数、预计成交价/毛金额、佣金、税费、汇总费用、滑点和净现金影响；再平衡转单继承原建议快照，手工计划使用创建时活动政策。
+- 买单资源预占改为预计总现金支出，避免只预占参考价本金而遗漏执行偏差和费用。simulated 成交按冻结模型形成不利成交价，佣金/税费按成交毛金额计提，分别保存参考价、成交价、毛金额、成本拆分和净现金影响；现金流水直接使用净现金事实，滑点不重复扣减。
+- 交易计划、成交记录和单笔复盘已展示成本估算或实际拆分；服务、API、再平衡转换、迁移和前端回归测试覆盖成本冻结、全额预占、买卖成交与账本一致性。
+- development 浏览器以 100 股、参考价 10.50 元完成真实纵向验收：计划预计成交价 10.5053 元、佣金 5 元、税费 0.0105 元、滑点 0.53 元、总现金预占 1,055.5405 元；模拟成交后 PostgreSQL 的成交毛金额 1,050.53 元、净现金 -1,055.5405 元与现金流水、审计日志完全一致，页面显示成本拆分且浏览器无 warning/error。
+- 新增 `20260718_0040` 迁移和 simulated 部分成交协议。`Order` 保存累计成交数量、剩余数量和成交量加权均价；订单与计划新增 `partially_filled` 主链状态，模拟成交请求可指定本次数量并拒绝超出剩余数量。
+- 部分买单只释放并消耗本次成交对应的现金，部分卖单只消耗本次数量对应的可卖预占；未成交资源保持活动，最后一笔成交或撤销余量时才释放。多笔成交执行号按累计数量唯一，佣金/税费按订单累计成本差额分配，避免最低佣金因拆单重复计提。
+- 执行页新增成交进度、剩余数量和部分成交确认对话框。development 浏览器用 100 股订单完成 40/60 两段成交：首笔后显示 `40 / 100`、剩余 60、现金预占 630.3243 元；第二笔后订单和计划完成、预占归零。PostgreSQL 两笔净现金合计 -1,055.5405 元，等于计划总支出和现金流水合计，两条审计分别保存剩余 60/0，浏览器无 warning/error。
+- 新增 `20260718_0041` 迁移与 `InstrumentTradingStatus` point-in-time 事实。订单批准在预占和券商调用前重新检查证券上市期、当日交易日历、当前交易时段、适用市场规则和最新可知停复牌状态；production 非 simulated 路径缺失日历或停复牌证据时 fail-closed。
+- `Order` 新增不可变 `submission_market_snapshot` 和 `submission_checked_at`；执行页展示“已复核 · 正常交易/已复牌/状态未知”及复核时间，历史订单明确标识未复核。停牌阻断会回滚计划批准、订单创建和资源预占，并在回滚后独立持久化市场检查与提交阻断审计，避免失败证据被业务事务吞掉。
+- development 浏览器以 `600000.SS` 完成“预检查 -> 注入停牌事实 -> 批准被阻断”验收：页面保留 `risk_checked`，订单数和预占均为 0，PostgreSQL 同时存在 `orders.market_state_check` 与 `orders.submit_blocked`；随后写入复牌事实并清理验收计划。执行页对滚动升级期间缺少新快照字段的旧响应增加容错，最终刷新无新的 warning/error。
+- 新增 `20260718_0042` 迁移，paper 订单保存 `environment`、`broker_order_id`、`broker_status` 和最后事件时间；`BrokerOrderEvent` 以外部 event ID 和 payload hash 防止同 ID 篡改，以 execution ID 防止重复成交，并要求累计成交量连续后才推进账本。
+- 券商部分/全部成交使用回报里的实际成交价、佣金和税费，原子更新 `Trade`、现金流水、持仓、订单进度和剩余预占；撤单或拒单只以券商回报释放 paper 资源。服务/API 测试覆盖 40/60 分笔成交、重复事件重放不重复入账和实际费用现金一致性。
+- 新增 `ReconciliationRun` / `ReconciliationIssue` 和券商快照对账 API，覆盖现金、可用现金、持仓、可卖数量及活动订单。重大差异自动创建组合级 `reconciliation_block` 并进入提交安全门，下一次完整快照通过后自动解除；API 回归验证对账记录、差异和安全开关均可追溯。
+- development PostgreSQL 升级到 0042，真实风险页验证“对账差异阻断”的中文名称、原因和启用状态可见，验收后恢复为关闭；页面刷新没有新的 warning/error。
+- 新增 `20260718_0043` 迁移和 `cancel_pending` 状态。simulated 撤单保持立即完成；paper/实盘只保存撤单请求时间、原因和券商请求号，不提前释放资源。券商回报服务允许撤单在途期间继续部分/全部成交，最终 `canceled` 或适用拒单回报才释放剩余预占。
+- Paper adapter 增加标准撤单请求/结果合约；执行页为外部订单提供“请求撤单”，明确提示撤单在途仍可能成交，进入确认中后不再重复显示按钮。服务回归覆盖“请求撤单 -> 又成交 40 股 -> 券商撤销剩余 60 股”的竞态。
+- 新增无用户登录态的券商回调入口，使用时间戳、完整路径和原始 body 的 HMAC-SHA256 验签，默认 300 秒重放时间窗；验签后继续执行订单归属、event ID/payload hash 和 execution ID 幂等。无效签名返回 401，生产实盘缺少至少 32 位密钥时配置启动失败。
+- development PostgreSQL 升级到 0043，真实执行页显示 `撤单确认中`、券商订单号、`cancel_pending` 和 1,055.54 元活动预占；注入最终券商撤单回报后状态变为已撤销、预占释放，浏览器无新增 warning/error。
+- 新增 `20260718_0044` 迁移与 `BrokerAccountBinding`，显式保存券商连接、内部组合账户和外部账户号映射，以及快照最大年龄、对账间隔、最近结果和下次调度时间。账户快照采用与订单事件相同的 HMAC-SHA256 传输认证，接收后立即执行现金、持仓和活动订单对账。
+- Compose 新增独立 `broker-worker`、`broker-scheduler` 和 `broker` 队列；到期绑定缺少或持有过期快照时生成正式失败运行并自动阻断订单提交。多账户安全开关按组合、券商和环境聚合，必须全部启用绑定通过后才能解除，单账户通过不会覆盖其它账户异常。
+- 交易执行页新增“账户同步与对账”运行表，展示脱敏外部账户、快照时点、最近/下次对账和可操作错误；迁移、服务、API、HMAC、Compose、类型和组件测试覆盖账户绑定闭环。
+- development PostgreSQL 升级到 0044，Broker Worker/Scheduler 启动健康并收到定向 ping。真实 Chrome 依次验证“缺少快照 → 对账差异阻断 → 一致快照通过 → 安全开关自动恢复”，同时修复了明细已阻断但顶部仍显示“安全门正常”的误导状态；最终交易台显示脱敏账户、运行中、最近对账与下次检查，浏览器仅有 development 信息日志，无 warning/error。
+- 风险页新增券商对账差异处置工作流：admin/trader 可记录 `resolved` / `ignored` 结论、说明和审计；处置后安全门仍保持阻断，只有后续完整快照通过才恢复。真实 Chrome 验证了 viewer 权限拒绝、trader 成功处置、说明留存以及完整快照恢复闭环。
+- 券商订单和账户快照新增 connection-scoped Webhook 密钥选择，支持当前/上一把密钥的无中断轮换；production 拒绝旧全局订单回调。Compose API 补齐密钥 JSON、兼容 secret 和时间窗透传，配置、HMAC、订单回调、账户快照与 Compose 回归覆盖上一把密钥仍可用、无关密钥拒绝和生产准入失败关闭。
+- 券商回报新增订单行锁、乱序持久化和自动重放：累计成交领先的事件进入 `pending`，缺失前序到达后按累计量顺序应用；补齐后仍与终态冲突的事件进入 `failed`，自动启用 `broker_event_block` 并阻断相同执行范围的新提交。完整账户对账通过后才解除该开关，风险页显示“券商回报异常阻断”而不是内部枚举。
+- 新增独立券商 connector 主动补拉边界。声明 `account_snapshot_pull` 的连接由 Broker Worker 使用 connection-scoped HTTPS endpoint 和脱敏 Bearer token 请求标准化账户快照；URL 编码外部账户号，只接受 JSON、受控超时和 4 MiB 上限。地址/token 缺失、不可达或 schema 错误形成 `broker_snapshot_pull_failed` 并阻断，不回退陈旧推送快照；配置、协议客户端、Worker 服务和 Compose 回归均已覆盖。
+- 账户快照新增 `execution_window_start` 与完整 `executions` 账单窗口，按 execution ID 对内部 `Trade` 核对缺失/未知成交、外部订单号、数量、成交价、佣金、税费和币种；不允许有成交而无窗口、反向窗口或重复 execution ID。回归先用 3 元券商佣金对比内部 2 元触发 `execution_commission_mismatch` 与安全阻断，再以完整一致账单验证恢复。
+- 新增 test/staging 专用 `FaultInjectingBrokerAdapter`，可确定性注入 submit/cancel/snapshot 的 side effect 前后故障，production 构造直接拒绝。回归验证请求前失败不产生券商订单，请求后响应丢失再用相同 client order ID 恢复仍只有一单；kill switch 在调用 PaperBroker 和扣减可用现金前阻断。
+
+## 2026-07-18：交易主链固化永久证券身份
+
+- `OrderPlan`、`Order`、`Trade` 和 `Position` 新增 `instrument_id`；创建交易意图必须解析当前有效证券主数据，未知或过期代码在进入风控前即被拒绝。
+- 订单提交和成交沿用草稿解析出的同一永久标识，券商 adapter 同时接收 `instrument_id` 与当时的 market/symbol 边界代码；成交不再重新猜测证券身份。
+- 持仓唯一键改为 `account_id + instrument_id`。证券代码变更后，新成交会更新同一持仓并刷新展示代码，不会因 ticker 变化创建第二笔持仓；兼容期旧空身份持仓会在首次成交时安全补绑。
+- 新增 `20260718_0029` 迁移，按 ticker 有效期并沿计划、订单、成交关系回填交易主链；SQLite 往返与 development PostgreSQL 升级通过。
+- 新建模拟账本现在原子创建默认 `cash_check` 风控规则，首次使用即可完成“交易意图 -> 预检查 -> 人工批准 -> 模拟成交 -> 持仓”的闭环。
+- Chrome 真实完成 100 股 `600000.SS` 模拟交易；数据库核对草稿、订单、成交和持仓均指向 `e29ea360-…`，页面显示现金、持仓和暴露同步更新，浏览器控制台无 warning/error。
+- 完整验证通过：后端 Ruff、mypy（153 个源码文件）和全量 pytest；前端 ESLint、TypeScript、47 个文件共 324 项 Vitest、production build 与 `git diff --check`。
+
+## 2026-07-18：公司行动同步与复权因子版本化
+
+- 新增 `cn_a_corporate_actions` 核心数据集，TuShare `dividend` adapter 标准化分红、送股、转增、公告日、除权除息日、登记日和派付日；A 股初始化和数据工作台可按证券立即同步。
+- 公司行动以稳定 `source_event_id + source_hash` 追加不可变修订，写入前按事件日期解析永久 `instrument_id`；同一来源版本重放保持幂等，不覆盖旧公告。
+- 新增公司行动质量检查：重复来源版本、派付日早于除权除息日、缺失经济条款和负数条款写入可操作的 `DataQualityIssue`。
+- 复权因子从按 `market + symbol + trade_date` 覆盖更新改为按 provider 和 `source_hash` 追加版本，保存 `known_at` / `ingested_at`；上游未给出可知时间时使用实际入库时间，避免事后修订回灌历史。
+- 新增 point-in-time `GET /api/v1/market-data/adjustment-factors`，可按 `known_at_lte` 和 provider 查询每个交易日当时最新版本。
+- 新增 `20260718_0028` 迁移，历史复权因子回填来源 hash 和时间字段；SQLite 往返与 development PostgreSQL 升级均通过。
+- 数据工作台仅为公司行动展示 TuShare 和必填证券代码，不再展示不会传入任务的日期区间；Chrome 复验主源、执行数据源和参数表单一致，浏览器控制台无 warning/error。前端 ESLint、TypeScript、47 个文件共 324 项 Vitest、production build 与 `git diff --check` 通过。
+
+## 2026-07-18：研究快照固化永久证券身份
+
+- Python 研究沙箱协议升级到 v3；冻结 snapshot 新增 `instrument_ids_by_symbol`，每条日 K 同时保存 `instrument_id`，正式 `ResearchRun.universe` 与 dataset manifest 也保存同一映射。
+- 研究行情加载先按回测起止日解析 ticker 对应的永久证券，再以 `instrument_id` 聚合区间行情；证券在区间内变更代码时，策略使用一个请求代码即可连续读取变更前后的日 K。
+- 同一研究标的在冻结区间出现多个永久标识时直接拒绝运行并要求修复主数据，不静默拼接不同证券。
+- dataset manifest schema 升级到 v3，标的覆盖信息逐项显示永久标识；身份映射参与 `dataset_snapshot_hash`，代码映射变化会形成不同的可复现输入。
+- 新增跨 ticker 变更行情连续性和真实研究制品回归，验证 snapshot、manifest、正式 universe 和逐行行情使用同一 `instrument_id`。
+- development PostgreSQL 已升级到 `20260718_0027`；真实异步运行 `f51cc805` 生成 7 个制品，Chrome 核验 protocol/schema v3、`600000.SS -> e29ea360-…` 身份映射、覆盖信息和正式 universe 一致，浏览器控制台无 warning/error。
+
+## 2026-07-18：核心市场数据关联永久证券标识
+
+- 日 K、复权因子和基础财务记录新增可索引、可回填的 `instrument_id` 外键；写入时先按交易日或报告期解析当时有效 ticker，再同时保留来源 `market + symbol` 作为边界证据。
+- A 股证券同步把 `list_date` 写入 `Instrument.listed_on`，ticker identifier 从真实上市日生效；`CN` 作为系统主数据规范编码，provider 使用的 `CN_A` 继续作为解析别名，不再因此创建重复证券。
+- 历史证券解析对 `CN` / `CN_A` 执行“精确市场优先、兼容别名后备”，并继续遵守 identifier 有效期与 `known_at` 截止时间。
+- 新增 `20260718_0027` 迁移，为三张核心事实表补列、外键和索引，并按证券代码有效期无歧义回填；无法可靠解析的旧记录保持 `NULL`，不做猜测性绑定。
+- A 股主数据、复权和财务同步以及 CSV 日 K 导入均增加真实关联回归；迁移链、Ruff、mypy 和定向 pytest 通过。
+
+## 2026-07-18：永久证券标识与公司行动版本骨架
+
+- 明确现有 `Instrument.id` 为不随 ticker 变化的永久内部标识；`Instrument` 新增上市/退市日期，新增 `InstrumentIdentifier` 保存 ticker、provider symbol、ISIN、CUSIP、SEDOL、FIGI 等标识的有效期、已知时间和入库时间。
+- 新增 `change_instrument_ticker` 领域服务：代码变更时关闭旧 ticker 有效期、追加新版本并保留同一 instrument_id；A 股证券主数据同步会为当前代码幂等补建来源 identifier。
+- 新增不可变 `CorporateAction` 来源版本，按 instrument、provider、source event 和 source hash 保存分红、送配、拆并股、代码变更与退市事件；查询按 `known_at` 折叠为历史时点最新修订。
+- 证券查询新增 `as_of` / `known_at_lte` 历史代码解析，证券搜索可命中旧代码，画像会跨代码历史聚合行情，并提供 identifier 与 corporate action 端点。
+- 新增 `20260718_0026` 迁移，现有证券自动回填 canonical ticker；迁移往返、历史代码、别名搜索、公司行动两次修订和 A 股同步回归通过。
+- 证券画像新增“证券身份与代码历史”和“公司行动”证据区。development 真实创建 `600000.SS` 身份与现金分红版本，Chrome 验证永久 ID、有效期、条款和来源可见，控制台无 warning/error。
+
+## 2026-07-18：日线决策与成交时序防未来函数
+
+- Python 日线研究引擎新增 `daily-open-decision-v1` 执行语义。`before_trading_start` 只能看到上一交易日收盘状态；`open`、`every_bar` 和 `handle_data` 的 `history` 不包含当日日线，`current_data` 只暴露当日开盘已知状态。
+- 开盘阶段的 `high/low/close/last_price` 映射为当日 `open`，`volume/amount` 为 0，策略无法从日 K 快照读取尚未发生的当日最高、最低、收盘和成交量。
+- 盘前委托在当日开盘成交；开盘与 `handle_data` 委托按当日开盘成交；`close` 和 `after_trading_end` 委托排队到下一交易日开盘，回测末日没有下一交易日时不伪造成交。
+- 收盘阶段才把当日完整 OHLCV 纳入 `history` 和净值计算。执行语义版本参与 `environment_hash`，并写入 dataset manifest，防止不同时序模型的结果被当作同一运行环境。
+- 新增三项失败先行测试，以开收盘显著不同的行情验证无当日收盘泄漏、收盘信号次日成交和盘前信号当日开盘成交；既有 JoinQuant 风格生命周期、调度、成本、指标与沙箱契约回归通过。
+- 后端全量 pytest、Ruff、mypy（151 个源码文件）和 `git diff --check` 通过；development 真实异步运行 `46ebf3d7` 生成 7 个制品，快照清单包含 `daily-open-decision-v1`、开盘历史边界和次日开盘成交规则，浏览器无 warning/error。
+
+## 2026-07-18：通用数据项三时态与不可变修订
+
+- `DataItemRecord` 新增 `effective_at`、`known_at`、`ingested_at`，分别表示业务生效、市场可知和系统入库；保留 `observed_at` 作为兼容字段，不再把采集时间冒充市场可知时间。
+- 通用 adapter 集中解析 `period_end`、`trade_date`、`announcement_date`、`published_at` 等常见字段；仅有日期的公告按 Asia/Shanghai 当日收盘后处理，无法确定披露时间时采用保守回退。
+- 唯一约束升级为 `data_item_code + provider_code + key_hash + source_hash`。相同主键的不同来源版本追加保存，同一来源版本幂等重放不产生重复记录。
+- Python 研究协议和 dataset snapshot/manifest 升级到 v2；运行时只暴露决策时点前已经生效且已经可知的数据，并按 provider 与业务主键折叠为当时最新修订。manifest 记录原始版本数、逻辑记录数、时间覆盖和三时态查询规则。
+- 新增 `20260718_0025` 迁移和时间点回归测试，覆盖首次披露、事后修订、幂等重放，以及不同决策日只能读取当时已知版本。
+- 数据中心将标准化版本证据与主数据源配置解耦；即使当前主源未配置，也能查看历史修订及三类时间。development 真实写入两次利润表修订，Chrome 验证两个版本、三类时间、数据项切换恢复和零控制台错误。
+- 完整验证通过：后端 Ruff、mypy（151 个源码文件）和全量 pytest；前端 ESLint、TypeScript、46 个文件共 321 项 Vitest 与 Next.js production build；CLI、Compose 配置、UI 结构扫描和 `git diff --check` 均通过。
+
+## 2026-07-18：生产镜像与强隔离现场演练
+
+- production API 镜像切换到 UID 10001，Web 镜像切换到 node 用户；部署层为二者启用只读根文件系统和仅限运行缓存的 tmpfs。
+- 本机构建并实际启动 production API/Web 镜像：API 在非 root、只读根和只读制品卷下连接真实 PostgreSQL、Redis，四项健康探针均为 `OK`；Web 在非 root、只读根下正常响应。
+- Sandbox Gateway 镜像改为明确安装轻量 `docker-cli`，修复 Debian `docker.io` 未包含 CLI 导致 `/ready` 返回 503 的现场问题。
+- Gateway 创建研究容器时补充 `--interactive`，修复 stdin 快照未传入研究容器导致协议收到空输入的问题，并新增单元与 Compose 契约检查。
+- 本机真实 Gateway 成功返回 `python_research_v1` 结果和受限日志；运行态 inspect 确认 `network=none`、UID 10001、只读根、无挂载、`cap-drop=ALL`、`no-new-privileges`、512 MiB、1 CPU 和 32 PIDs。超时与取消后均无残留研究容器。
+- `0022/0023` 涉及外键的变更统一改用 Alembic batch 模式；空 SQLite 数据库已完成全链升级、两次最新迁移回退和重新升级，并新增自动化迁移往返测试，避免新环境初始化被 SQLite 的 ALTER 限制阻断。
+
+## 2026-07-18：版本化个人中低频研究门禁
+
+- 新增 `personal-medium-low-frequency-v1` 研究验收策略，除数据依赖外，正式检查有效观测数、交易次数、最大回撤和日均换手。
+- 数据缺失、无候选结果或零交易属于阻断项，不允许批准；少于 252 个观测、最大回撤超过 35% 或日均换手超过 50% 标记为“需关注”，允许用户结合策略语义人工批准并保留复核审计。
+- `ResearchRun` 新增策略版本和完整策略快照，dataset manifest 同步冻结本次门禁状态、规则、阈值与 findings；已有运行通过 `dependency-readiness-v0` 明确保留原始语义，不做伪回填。
+- 新增 `20260718_0024` 迁移、三态策略单元测试、迁移往返检查、API/前端类型和研究历史展示；development 真实运行 `139b0630` 生成 7 个制品并显示新版策略与四类检查结果。
+
+## 2026-07-18：统一研究历史查询
+
+- 新增 `GET /api/v1/research/history`，按时间统一合并当前用户正式 `ResearchRun`、用户拥有的旧 `BacktestRun` 和迁移前无所有者公共记录，支持来源筛选与全局分页。
+- 统一响应提供来源类型、运行类型、状态、质量、复核、引擎、指标、摘要、环境哈希和制品数量；不强行合并底层领域模型。
+- 正式运行保留复核和制品操作；旧引擎记录统一标为未执行正式质量门禁且不可复核，公共兼容记录额外标记只读来源。
+- 策略验证页切换到统一研究历史，同时保留 manifest、日志查看和人工复核；Chrome 验证新运行仍显示 7 个制品及两类制品入口。
+
+## 2026-07-18：冻结研究快照与执行日志
+
+- 成功研究运行新增 `dataset_snapshot`、`dataset_manifest` 和 `execution_log` 三类权威 gzip JSON 制品；manifest 记录标的与数据项覆盖、依赖状态，以及输入、代码、快照、环境和结果哈希。
+- 冻结快照只包含传入沙箱的行情、Data Hub 记录和依赖状态，不包含数据库、Redis、JWT、数据源或券商凭证；写入前再次计算 canonical SHA-256 并与 `ResearchRun.dataset_snapshot_hash` 核对。
+- 策略可使用 `print()` 输出诊断信息；标准输出和错误输出由沙箱捕获，每个流最多保留 256 KiB，不能通过 `file` 参数写向外部资源。
+- 正式研究历史新增“快照清单”和“执行日志”入口，浏览器读取前继续核对 ETag 并解压制品，原始大快照不会随页面自动加载。
+- development 通过 Chrome 发起真实异步回测，运行 `4eb3b6b8` 生成 7 类制品；页面可查看真实 manifest 和执行日志，浏览器无应用错误或警告。
+
+## 2026-07-18：运行时健康探针
+
+- 将 API 健康检查从静态占位信息升级为 PostgreSQL、Redis 和本地/S3 制品存储实时探针，并设置短连接超时与受控重试。
+- PostgreSQL 属于核心依赖，失败时整体状态为 `FAILED` 且 HTTP 返回 503，Docker 与部署脚本可正确阻断流量；Redis 或制品存储不可用时整体状态为 `DEGRADED` 且保留 HTTP 200，避免非核心路径故障触发重启风暴。
+- 探针错误默认只公开异常类型，避免连接信息泄露；受控的制品存储诊断保留可操作中文提示。
+- development 真实验证 API、PostgreSQL、Redis 和本地制品目录全部为 `OK`，API、Web、数据库和 Redis 容器健康，Research Worker ping 成功。
+
+## 2026-07-18：研究客户端切换到权威制品
+
+- Web API client 新增研究制品读取：核对响应 ETag，使用浏览器 `DecompressionStream` 解压 gzip JSON，并按当前回测或参数扫描契约校验结果。
+- 有 `domain_run_id` 的成功任务不再从 `JobRun.result` 回填页面；研究中心依次读取 `ResearchRun` 和 `result` 制品。无正式运行关联的旧任务保留兼容回退。
+- Chrome 硬刷新后确认真实请求链为 `JobRun -> ResearchRun -> artifact/content`，完整回测结果可恢复且控制台无应用错误或警告。
+- 策略验证页新增用户级正式研究历史，按时间集中展示质量、复核、指标、环境与制品，并允许直接复核任意历史运行。
+- 新增 `20260718_0023` 迁移，旧引擎 `BacktestRun` 新记录保存用户归属；列表、详情、权益、交易和报告拒绝跨用户访问，迁移前无所有者记录保留只读公共兼容语义。
+
+## 2026-07-18：研究质量门禁与人工复核
+
+- 新增 `20260718_0022` 迁移，正式研究运行保存质量状态、结构化问题、复核版本、说明、时间和复核用户。
+- Python 回测和参数扫描从实际 `data_dependencies` 计算质量门禁；缺失依赖会阻止批准，不再仅靠页面提示。
+- 新增用户隔离的复核 PATCH API；批准、驳回和重新打开遵守显式状态机，使用 `expected_review_version` 原子防止并发覆盖。
+- 驳回与重新打开强制记录说明；每次有效状态变化写入 `research.run_review` 审计日志。
+- 研究中心新增质量状态、批准/驳回和重新打开入口，统一使用 shadcn/ui Dialog 与表单组件；修复 Portal 表单提交冒泡导致意外重复运行回测的问题。
+- development 已通过 Chrome 真实完成“运行 -> 门禁阻断批准 -> 驳回 -> 重新打开”，数据库确认复核版本为 2 且存在两条审计记录；浏览器无应用错误或警告。
+
+## 2026-07-18：强隔离研究执行面
+
+- 新增独立 Sandbox Gateway；Research Worker 通过带内部 token 的协议提交无凭证快照，不挂载 Docker socket。
+- Gateway 使用固定版本研究镜像创建逐次运行容器，强制 `network=none`、只读根文件系统、非 root、空挂载、capability 全移除、`no-new-privileges`，并限制 CPU、内存、进程、文件描述符、输出和墙钟时间。
+- 研究 runner 新增标准输入/标准输出协议，输入不落共享宿主目录；超时或取消会按 `JobRun.id` 强制清理容器。
+- staging/production 增加 `sandbox-gateway` 服务并纳入 `research-execution` profile；源码执行仍由 `RESEARCH_EXECUTION_ENABLED=false` 默认失败关闭。
+- 增加 Gateway 配置验证、认证、协议身份和容器命令安全测试；Compose 检查覆盖独立镜像、profile 和 Docker socket 边界。
+
+本切片完成 P0 的容器级强隔离实现。目标环境仍需构建并推送独立 Gateway 镜像，完成 Docker runtime 权限、断网、取消与残留容器现场演练；大制品存储仍是后续工作。
+
+## 2026-07-18：正式研究运行持久化
+
+- 新增 `ResearchRun` 领域模型和迁移；异步 Python 回测、参数扫描成功时，在与 `JobRun` 完成状态相同的数据库事务中持久化正式研究记录。
+- `JobRun.domain_run_id` 提供稳定关联；重复投递已经完成的 Celery task 直接返回，不重复创建研究结果。
+- 正式记录保存运行类型、引擎、市场、标的、参数、数据项、指标、摘要，以及输入、代码、数据快照、环境和结果五类 SHA-256 复现哈希。
+- 研究结果默认进入 `pending` 复核状态，任务成功不再等同于研究结论已获批准。
+- 新增当前用户隔离的 `GET /research/runs` 与详情 API；研究中心显示正式记录、复核状态和环境哈希。
+- development 数据库已升级到 `20260718_0020`，并通过 Chrome 真实异步运行确认任务与正式记录关联；当前浏览器错误与警告为零。
+
+## 2026-07-18：研究大制品存储
+
+- 新增 `RunArtifact` 与 `20260718_0021` 迁移，按研究运行和制品类型唯一保存对象位置、媒体类型、压缩编码、大小、行数、SHA-256 和业务元数据。
+- 新增本地目录与 S3 兼容存储适配器；staging/production 强制使用 S3，可连接 MinIO，开发环境使用共享命名卷。
+- 回测结果自动生成压缩的完整结果、权益曲线、交易和 `record()` 制品；参数扫描额外生成候选结果制品。对象 key 由用户、任务和类型确定，重试不会漂移路径。
+- 下载 API 先执行用户归属检查，再限制响应大小并核对对象 SHA-256；对象缺失、过大或完整性错误不会静默返回。
+- Compose 新增一次性 `artifact-init`，只负责把本地卷交给 UID 10001；API 只读挂载，Research Worker 可写挂载。
+- development 已通过真实异步回测生成 4 个压缩对象，数据库元数据共 771 字节且文件 SHA-256 可复核；研究中心显示正式记录拥有 4 个制品。
+
+## 2026-07-18：研究中心迁移到持久化异步任务
+
+- Web API client 改用 `/backtests/python/runs`、`/parameter-scans` 和统一 `/jobs` 查询/取消端点，并为创建请求携带 `Idempotency-Key`。
+- 研究中心以服务端 `JobRun` 为状态事实：进入页面恢复最近任务，递归轮询活动任务，展示进度、步骤和尝试次数，支持取消并在终态回填回测或参数扫描结果。
+- 删除同步 Python 回测和参数扫描 HTTP 路由，API 进程不再直接 `exec` 用户策略；Python 引擎集成测试统一经异步创建、Worker 沙箱和持久化结果链路执行。
+- 新增任务恢复、轮询、取消和 API client 契约测试；浏览器关闭不再决定研究任务生命周期。
+
+本切片完成 P0 的前端异步迁移和 API 去执行化；容器强隔离于同日后续切片实现，大制品存储仍是 P0/P1 后续工作。
+
+## 2026-07-17：P0 持久化异步研究任务基础
+
+- 新增通用 `JobRun`、`JobStep`、状态机、进度、heartbeat、错误、取消、结果和用户归属模型及 Alembic 迁移。
+- 新增 Python 回测和参数扫描异步创建端点，使用 `202 Accepted`、`Location` 和可选 `Idempotency-Key`。
+- 新增任务列表、详情和取消 API；同一幂等键与相同输入返回原任务，不同输入返回冲突。
+- 引入 Redis + Celery Research Worker，数据库作为任务状态和结果事实来源，不依赖 Celery result backend。
+- Compose 新增独立 `research-worker`，采用只读根文件系统、临时目录、进程限制和 `no-new-privileges`。
+- 将策略运行期数据库访问改为预先生成的行情/Data Hub JSON 快照；一次性子进程不继承数据库、Redis、JWT、数据源或券商凭证，并受时间、CPU、进程、文件和输出限制。
+- 新增 `research-scheduler`，每分钟回收陈旧 heartbeat；默认最多执行 2 次，保留每次 `JobStep` 并在耗尽次数后进入 `timed_out`。
+- 在容器级沙箱完成前，Python 源码执行仅允许 development/test；staging/production API 明确阻断且 Worker profile 默认关闭。
+
+本阶段完成 API 与研究进程隔离、无凭证子进程、持久化任务和陈旧任务恢复基础；后续于 2026-07-18 完成前端迁移与同步路由移除。
+
+## 2026-07-17：生产级个人中低频量化目标设计
+
+- 将产品定位从现有功能集合提升为以目标组合为核心的个人量化投资操作系统，明确 A 股、港股、美股和全球 ETF 的长期扩展边界。
+- 确立 `Signal -> TargetPortfolio -> RebalanceProposal -> RiskCheck -> OrderPlan` 决策主链，策略不再直接产生可提交订单。
+- 将目标运行时定义为“模块化单体控制面 + 隔离 Worker”，确定 PostgreSQL、Redis + Celery、Parquet + DuckDB、对象存储和独立 Broker Gateway 的职责。
+- 补充研究代码隔离、持久化任务、point-in-time 数据、双回测引擎、投资政策、三层风险、订单幂等和券商对账不变量。
+- 重写日常投资工作流，明确盘前、收盘后、每周和每月使用节奏，以及今日工作台、研究实验室、再平衡、风险、交易对账和复盘页面职责。
+- 新增[量化框架与技术选型](../reference/quant-frameworks.md)，记录 QuantConnect LEAN、Qlib、vn.py、RQAlpha、聚宽、vectorbt、PyPortfolioOpt 和 Riskfolio-Lib 的借鉴与复用边界。
+- 将路线图重构为安全执行底座、数据可信、目标组合、PaperBroker、研究验收、风险复盘、券商接入和有限自动化八个阶段，并指定“收盘后再平衡建议单”为第一条正式纵向切片。
+
+本次只更新设计和计划文档，不把目标能力标记为已实现；当前完成度仍以[当前状态](status.md)为准。
 
 ## 2026-07-15：投资决策闭环、跨页面连续性与模拟账本初始化
 

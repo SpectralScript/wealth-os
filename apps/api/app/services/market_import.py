@@ -38,6 +38,13 @@ class MarketImportSummary:
 
 Importer = Callable[[Session, list[MarketImportRow]], None]
 
+KNOWN_MARKET_COUNTRY_CODES = {
+    "CN": "CN",
+    "CN_A": "CN",
+    "HK": "HK",
+    "US": "US",
+}
+
 
 def read_rows(input_dir: Path, file_name: str) -> list[MarketImportRow]:
     path = input_dir / file_name
@@ -100,6 +107,17 @@ def validate_positive_decimal_text(value: str, *, field_name: str) -> str:
     if parsed_value <= 0:
         raise MarketImportError(f"{field_name} 必须大于 0，当前值={value!r}。")
     return value
+
+
+def normalize_country_code(value: str, *, market_code: str) -> str | None:
+    country_code = value.strip().upper() or KNOWN_MARKET_COUNTRY_CODES.get(
+        market_code.strip().upper()
+    )
+    if country_code is None:
+        return None
+    if len(country_code) != 2 or not country_code.isalpha():
+        raise MarketImportError(f"country_code 必须是两个英文字母，当前值={value!r}。")
+    return country_code
 
 
 def parse_market_session_values(row: MarketImportRow) -> tuple[time, time, int]:
@@ -168,17 +186,23 @@ def import_markets(db: Session, rows: list[MarketImportRow]) -> None:
     for row in rows:
         with row_error_context(row):
             market = db.scalar(select(Market).where(Market.code == row["code"]))
+            country_code = normalize_country_code(
+                row.values.get("country_code", ""),
+                market_code=row["code"],
+            )
             if market is None:
                 db.add(
                     Market(
                         code=row["code"],
                         name=row["name"],
+                        country_code=country_code,
                         currency=row["currency"],
                         timezone=row["timezone"],
                     )
                 )
             else:
                 market.name = row["name"]
+                market.country_code = country_code
                 market.currency = row["currency"]
                 market.timezone = row["timezone"]
     db.flush()

@@ -21,9 +21,11 @@ import type { OrderPlanRead, OrderSide, OrderType } from "@/types/order";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import {
+  activeBrokerSafetySwitch,
   formatMoney,
   formatQuantity,
   orderTypeText,
+  orderTone,
   planStatusText,
   riskStatusText,
   riskTone,
@@ -74,7 +76,8 @@ export function TradingPlanPanel({
   const openDataQualityIssueCount = overview.summary.open_data_quality_issue_count;
   const hasOpenDataQualityIssues = openDataQualityIssueCount > 0;
   const dataQualityIssueHref = buildDataQualityIssueHref(overview);
-  const hasEmergencyStop = overview.summary.emergency_stop_active;
+  const activeSafetySwitch = activeBrokerSafetySwitch(overview.broker_status);
+  const hasSafetyBlock = Boolean(activeSafetySwitch);
   const hasAccountContext = Boolean(overview.context.account_id);
   const draftSourceLabel = draftSourceText(draftForm.sourceType);
   const hasDraftSource = Boolean(draftSourceLabel && draftForm.sourceId.trim());
@@ -180,12 +183,15 @@ export function TradingPlanPanel({
         title="计划审核队列"
       >
         <div className="flex flex-col gap-3">
-          {hasEmergencyStop ? (
+          {hasSafetyBlock ? (
             <Alert variant="destructive">
               <AlertTitle>交易安全门已阻断</AlertTitle>
               <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <span>
-                  紧急停止处于启用状态，先关闭或处理安全开关，再批准交易计划。
+                  {activeSafetySwitch?.switch_code === "emergency_stop"
+                    ? "紧急停止处于启用状态，先关闭或处理安全开关，再批准交易计划。"
+                    : activeSafetySwitch?.reason ??
+                      "存在启用中的交易安全开关，处理后才能批准交易计划。"}
                 </span>
                 <Button asChild size="sm" variant="outline">
                   <Link href="/trading/risk">查看安全开关</Link>
@@ -235,8 +241,12 @@ export function TradingPlanPanel({
                 <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill tone={riskTone(plan.risk_status)}>
-                        {riskStatusText(plan.risk_status)}
+                      <StatusPill
+                        tone={isPlanTerminal(plan.status) ? orderTone(plan.status) : riskTone(plan.risk_status)}
+                      >
+                        {isPlanTerminal(plan.status)
+                          ? planStatusText(plan.status)
+                          : riskStatusText(plan.risk_status)}
                       </StatusPill>
                       <span className="text-sm font-semibold text-foreground">{plan.symbol}</span>
                       <span className="text-sm text-muted-foreground">
@@ -245,8 +255,38 @@ export function TradingPlanPanel({
                       </span>
                     </div>
                     <p className="mt-2 text-sm text-muted-foreground">
-                      {planStatusText(plan.status)} · 预计金额 {formatMoney(plan.estimated_amount)}
+                      {planStatusText(plan.status)} · 参考金额 {formatMoney(plan.estimated_amount)} ·
+                      预计成交价 {formatMoney(plan.estimated_execution_price)}
                     </p>
+                    {plan.planned_account_id ? (
+                      <p className="mt-1 text-xs font-medium text-foreground">
+                        计划账户：
+                        {overview.accounts.find(
+                          (account) => account.id === plan.planned_account_id,
+                        )?.name ?? plan.planned_account_id.slice(0, 8)}
+                        （已冻结）
+                      </p>
+                    ) : null}
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      佣金 {formatMoney(plan.estimated_commission)} · 税费{" "}
+                      {formatMoney(plan.estimated_tax)} · 滑点{" "}
+                      {formatMoney(plan.estimated_slippage)} · 预计
+                      {plan.side === "buy" ? "现金支出" : "现金回款"}{" "}
+                      {formatMoney(
+                        plan.side === "buy"
+                          ? plan.estimated_net_cash_effect.replace(/^-/, "")
+                          : plan.estimated_net_cash_effect,
+                      )}
+                    </p>
+                    {(plan.estimated_fee_breakdown ?? []).length > 0 ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        费用明细：
+                        {(plan.estimated_fee_breakdown ?? [])
+                          .filter((item) => Number(item.amount) !== 0)
+                          .map((item) => `${item.name} ${formatMoney(item.amount)}`)
+                          .join(" · ")}
+                      </p>
+                    ) : null}
                     {plan.risk_status === "WARN" ? (
                       <Textarea
                         className="mt-3"
@@ -255,21 +295,25 @@ export function TradingPlanPanel({
                         value={warnReasons[plan.id] ?? plan.warn_reason ?? ""}
                       />
                     ) : null}
-                    <Field className="mt-3">
-                      <FieldLabel htmlFor={`trading-reject-reason-${plan.id}`}>
-                        拒绝原因 {plan.symbol}
-                      </FieldLabel>
-                      <Textarea
-                        id={`trading-reject-reason-${plan.id}`}
-                        onChange={(event) => onRejectReasonChange(plan.id, event.target.value)}
-                        placeholder="记录拒绝原因，例如价格偏离计划、数据质量存疑或风险收益比不足"
-                        value={rejectReasons[plan.id] ?? ""}
-                      />
-                    </Field>
+                    {isPlanRejectable(plan.status) ? (
+                      <Field className="mt-3">
+                        <FieldLabel htmlFor={`trading-reject-reason-${plan.id}`}>
+                          拒绝原因 {plan.symbol}
+                        </FieldLabel>
+                        <Textarea
+                          id={`trading-reject-reason-${plan.id}`}
+                          onChange={(event) => onRejectReasonChange(plan.id, event.target.value)}
+                          placeholder="记录拒绝原因，例如价格偏离计划、数据质量存疑或风险收益比不足"
+                          value={rejectReasons[plan.id] ?? ""}
+                        />
+                      </Field>
+                    ) : null}
                   </div>
                   <PlanActions
-                    hasAccountContext={hasAccountContext}
-                    hasEmergencyStop={hasEmergencyStop}
+                    hasAccountContext={
+                      hasAccountContext || Boolean(plan.planned_account_id)
+                    }
+                    hasSafetyBlock={hasSafetyBlock}
                     hasOpenDataQualityIssues={hasOpenDataQualityIssues}
                     isSubmittingAction={isSubmittingAction}
                     onApprove={onApprove}
@@ -368,7 +412,7 @@ function draftIntentText(draftForm: TradingDraftForm) {
 
 function PlanActions({
   hasAccountContext,
-  hasEmergencyStop,
+  hasSafetyBlock,
   hasOpenDataQualityIssues,
   isSubmittingAction,
   onApprove,
@@ -378,7 +422,7 @@ function PlanActions({
   warnReason,
 }: {
   hasAccountContext: boolean;
-  hasEmergencyStop: boolean;
+  hasSafetyBlock: boolean;
   hasOpenDataQualityIssues: boolean;
   isSubmittingAction: boolean;
   onApprove: (plan: OrderPlanRead) => void;
@@ -390,16 +434,18 @@ function PlanActions({
   const approveDisabled =
     isSubmittingAction ||
     !hasAccountContext ||
-    hasEmergencyStop ||
+    hasSafetyBlock ||
     hasOpenDataQualityIssues ||
     plan.risk_status === "BLOCK" ||
     (plan.risk_status === "WARN" && !warnReason.trim()) ||
     !["risk_checked", "approved"].includes(plan.status);
+  const riskCheckDisabled = isSubmittingAction || plan.status !== "draft";
+  const rejectDisabled = isSubmittingAction || !isPlanRejectable(plan.status);
 
   return (
     <div className="flex flex-wrap items-start gap-2 lg:justify-end">
       <Button
-        disabled={isSubmittingAction}
+        disabled={riskCheckDisabled}
         onClick={() => onRiskCheck(plan)}
         type="button"
         variant="outline"
@@ -416,7 +462,7 @@ function PlanActions({
       </Button>
       <Button
         aria-label={`拒绝 ${plan.symbol}`}
-        disabled={isSubmittingAction}
+        disabled={rejectDisabled}
         onClick={() => onReject(plan)}
         type="button"
         variant="secondary"
@@ -425,4 +471,12 @@ function PlanActions({
       </Button>
     </div>
   );
+}
+
+function isPlanRejectable(status: string) {
+  return ["draft", "risk_checked", "approved"].includes(status);
+}
+
+function isPlanTerminal(status: string) {
+  return ["canceled", "filled", "rejected", "submitted"].includes(status);
 }

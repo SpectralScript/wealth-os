@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.time import now_china
-from app.datahub.providers import AKShareProvider, TushareProvider
+from app.datahub.providers import (
+    AKShareProvider,
+    LicensedGicsProvider,
+    OfficialEtfDisclosureProvider,
+    TushareProvider,
+)
 from app.datahub.providers.common import ProviderHealth
 from app.models import DataProviderHealth, DataProviderRecord
 
@@ -84,6 +89,14 @@ def build_provider_client(provider: DataProviderRecord) -> HealthCheckProvider |
         )
     if provider.code == "akshare":
         return AKShareProvider()
+    if provider.code == "sp_global_gics":
+        config = provider.config or {}
+        return LicensedGicsProvider(
+            license_reference=config_text(config.get("license_reference")),
+            delivery_channel=config_text(config.get("delivery_channel")),
+        )
+    if provider.code == "official_etf_disclosure":
+        return OfficialEtfDisclosureProvider()
     return None
 
 

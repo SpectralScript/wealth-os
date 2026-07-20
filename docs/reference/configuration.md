@@ -2,7 +2,7 @@
 
 类型：契约参考
 状态：维护中
-最后核验：2026-07-14
+最后核验：2026-07-19
 权威范围：环境文件加载、核心变量、安全级别和 Compose 配置入口
 
 ## 环境文件
@@ -23,22 +23,102 @@
 | `APP_ENV` | 全部 | 必须与 CLI 选择的环境一致 |
 | `APP_VERSION` | 全部 | 应用/镜像版本标识 |
 | `API_IMAGE` | Compose | API 镜像完整名称和 tag |
+| `SANDBOX_GATEWAY_IMAGE` | Compose | 独立 Sandbox Gateway 镜像完整名称和 tag |
+| `QLIB_SANDBOX_IMAGE` | Compose/Gateway | 固定 pyqlib 0.9.7 的独立研究镜像；部署环境必须使用不可变 tag 或 digest |
 | `WEB_IMAGE` | Compose | Web 镜像完整名称和 tag |
 | `DATABASE_URL` | API | SQLAlchemy 数据库连接 |
 | `POSTGRES_DB` | PostgreSQL | 数据库名 |
 | `POSTGRES_USER` | PostgreSQL | 数据库用户 |
 | `POSTGRES_PASSWORD` | PostgreSQL | secret，不得提交 |
-| `REDIS_URL` | API | Redis 连接 |
+| `REDIS_URL` | API/Worker | Redis 与 Celery broker 连接 |
+| `CELERY_RESEARCH_QUEUE` | API/Worker | 研究任务队列名，默认 `research` |
+| `CELERY_DATA_QUEUE` | Data Worker/Scheduler | 自动数据维护任务队列名，默认 `data` |
+| `CELERY_BROKER_QUEUE` | Broker Worker/Scheduler | 券商账户对账队列名，默认 `broker` |
+| `BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS` | Broker Scheduler | 到期账户绑定扫描间隔，默认 900 秒，不能小于 60 秒 |
+| `BROKER_FX_SCAN_INTERVAL_SECONDS` | Broker Scheduler | 活动券商换汇提交与结算轮询间隔，默认 15 秒，不能小于 5 秒 |
+| `FX_AUTO_SYNC_ENABLED` | Data Scheduler | 是否在每周二 08:30（Asia/Shanghai）自动同步 Federal Reserve H.10 FX，默认 `true` |
+| `FX_AUTO_SYNC_LOOKBACK_DAYS` | Data Worker | 每次官方 FX 自动同步的回看天数，默认 45，允许 14–365 |
+| `TRADING_STATUS_AUTO_SYNC_ENABLED` | Data Scheduler | 是否在工作日 08:45、09:20、12:50（Asia/Shanghai）自动同步 A 股停复牌状态，默认 `true` |
+| `TRADING_STATUS_AUTO_SYNC_LOOKBACK_DAYS` | Data Worker | 每次停复牌自动同步的回看天数，默认 7，允许 1–31 |
+| `STRATEGY_HEALTH_SCAN_ENABLED` | Data Scheduler | 是否每日扫描活动用户 Python 策略并执行健康政策，默认 `true` |
+| `STRATEGY_HEALTH_SCAN_HOUR` | Data Scheduler | 策略健康扫描小时，Asia/Shanghai 口径，默认 `7`，允许 0–23 |
+| `STRATEGY_HEALTH_SCAN_MINUTE` | Data Scheduler | 策略健康扫描分钟，默认 `30`，允许 0–59 |
+| `STRATEGY_HEALTH_ALERT_ENABLED` | API/Data Worker | 是否启用连续策略健康扫描失败的外部签名 webhook，默认 `false` |
+| `STRATEGY_HEALTH_ALERT_WEBHOOK_URL` | API/Data Worker | 外部告警 HTTPS 地址，不能包含用户信息、query 或 fragment；属于 secret 配置 |
+| `STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET` | API/Data Worker | webhook HMAC-SHA256 验签密钥，至少 32 位，不进入数据库、前端或告警载荷 |
+| `STRATEGY_HEALTH_ALERT_FAILURE_THRESHOLD` | API/Data Worker | 连续失败触发阈值，默认 `2`，允许 2–30；同一失败周期只创建一次 incident |
+| `STRATEGY_HEALTH_ALERT_MAX_ATTEMPTS` | API/Data Worker | 单个告警最大投递次数，默认 `5`，允许 1–10 |
+| `STRATEGY_HEALTH_ALERT_TIMEOUT_SECONDS` | Data Worker | 单次 webhook 超时，默认 `5` 秒，允许 1–30 |
+| `CELERY_TASK_SOFT_TIME_LIMIT_SECONDS` | Worker | 软超时，默认 840 秒 |
+| `CELERY_TASK_TIME_LIMIT_SECONDS` | Worker | 强制终止超时，默认 900 秒，必须大于软超时 |
+| `RESEARCH_SANDBOX_BACKEND` | API/Worker | `subprocess` 或 `gateway`；部署环境使用 `gateway` |
+| `RESEARCH_EXECUTION_ENABLED` | API | 部署环境源码执行总开关，默认 `false` |
+| `RESEARCH_ENVIRONMENT_ID` | Worker | 不可变研究镜像 digest 或版本标识，参与 `environment_hash` |
+| `RESEARCH_SANDBOX_GATEWAY_URL` | API/Worker | Gateway 内网地址 |
+| `RESEARCH_SANDBOX_GATEWAY_TOKEN` | API/Worker/Gateway | 至少 32 字符的内部认证 secret |
+| `RESEARCH_SANDBOX_TIMEOUT_SECONDS` | Worker | 单次沙箱墙钟时间上限，默认 120 秒 |
+| `RESEARCH_SANDBOX_CPU_SECONDS` | Worker | 单次沙箱 CPU 时间上限，默认 120 秒 |
+| `RESEARCH_SANDBOX_MEMORY_MB` | Worker | Linux 子进程地址空间上限，默认 1024 MB |
+| `RESEARCH_SANDBOX_INPUT_LIMIT_BYTES` | Worker | 单次输入快照上限，默认 64 MiB |
+| `RESEARCH_SANDBOX_OUTPUT_LIMIT_BYTES` | Worker | 单次沙箱结果文件上限，默认 16 MiB |
+| `RESEARCH_JOB_MAX_ATTEMPTS` | API | 研究任务最大执行次数，默认 2 |
+| `RESEARCH_JOB_STALE_AFTER_SECONDS` | Scheduler | heartbeat 陈旧阈值，默认 300 秒 |
+| `SANDBOX_GATEWAY_CONCURRENCY` | Gateway | 同时运行的研究容器数，个人部署默认 1 |
+| `SANDBOX_CONTAINER_CPUS` | Gateway | 单个研究容器 CPU 配额，默认 1 |
+| `SANDBOX_CONTAINER_PIDS_LIMIT` | Gateway | 单个研究容器进程数上限，默认 64 |
+| `ARTIFACT_STORAGE_BACKEND` | API/Worker | `local` 或 `s3`；部署环境强制为 `s3` |
+| `ARTIFACT_LOCAL_ROOT` | API/Worker | development 本地制品根目录 |
+| `ARTIFACT_S3_ENDPOINT_URL` | API/Worker | MinIO 或 S3 兼容端点 |
+| `ARTIFACT_S3_REGION` | API/Worker | S3 region，MinIO 默认 `us-east-1` |
+| `ARTIFACT_S3_BUCKET` | API/Worker | 研究制品 bucket |
+| `ARTIFACT_S3_ACCESS_KEY` | API/Worker | S3 访问 key，属于 secret |
+| `ARTIFACT_S3_SECRET_KEY` | API/Worker | S3 secret key，属于 secret |
+| `ARTIFACT_DOWNLOAD_LIMIT_BYTES` | API | 单次制品代理下载上限，默认 128 MiB |
 | `JWT_SECRET_KEY` | API | secret；部署环境至少 32 字符 |
-| `TUSHARE_TOKEN` | API/DataHub | secret；不得进入前端或日志 |
-| `TUSHARE_BASE_URL` | API/DataHub | TuShare API 地址 |
+| `TUSHARE_TOKEN` | API/Data Worker | secret；不得进入前端、Scheduler 或日志 |
+| `TUSHARE_BASE_URL` | API/Data Worker | TuShare API 地址 |
+
+S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管理员在 DataHub provider
+`sp_global_gics` 中配置非秘密的 `license_reference` 与 `delivery_channel`，原始授权文件通过
+受控导入请求短暂解析且不持久化。供应商下载凭证、SFTP/cloud delivery 密钥和原始交付文件仍由
+目标环境的 secret manager 与受限文件落地区管理，不得写入 provider config；完整契约见
+[GICS 授权分类导入](gics-classification-import.md)。
 | `BROKER_LIVE_TRADING_ENABLED` | API | 所有示例与当前部署必须为 `false` |
+| `BROKER_EVENT_WEBHOOK_SECRET` | API | 仅供 development/test 兼容旧回调地址的全局 HMAC-SHA256 密钥；production 不接受该配置作为实盘准入 |
+| `BROKER_CONNECTION_WEBHOOK_SECRETS` | API | connection ID 到 1–2 把 HMAC-SHA256 密钥的 JSON 映射；第一把为当前密钥，第二把仅用于无中断轮换窗口，每把至少 32 位 |
+| `BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS` | API | 券商回调时间戳允许偏差，默认 300 秒，不能小于 30 秒 |
+| `BROKER_CONNECTOR_ENDPOINTS` | Broker Worker | connection ID 到独立 connector HTTPS 根地址的 JSON 映射；地址不得含用户信息、query 或 fragment |
+| `BROKER_CONNECTOR_TOKENS` | Broker Worker | 与 endpoint 完全同键的 Bearer token JSON 映射；每个 token 至少 32 位并自动脱敏 |
+| `BROKER_CONNECTOR_TIMEOUT_SECONDS` | Broker Worker | 只读账户补拉超时，默认 15 秒 |
+| `BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES` | Broker Worker | 标准化账户快照响应上限，默认 4 MiB |
+| `IBKR_CONNECTOR_INTERNAL_TOKEN` | IBKR Connector | connector 独立 Bearer token，至少 32 位，必须与对应 connection 的 Worker token 一致 |
+| `IBKR_CONNECTOR_ALLOWED_ACCOUNTS` | IBKR Connector | 可读取的 IBKR 外部账户号 JSON 数组；空数组表示未配置而非允许全部 |
+| `IBKR_CONNECTOR_UPSTREAM_BASE_URL` | IBKR Connector | Client Portal Gateway HTTPS 根地址，开发容器默认 `https://host.docker.internal:5000/v1/api` |
+| `IBKR_CONNECTOR_UPSTREAM_TIMEOUT_SECONDS` | IBKR Connector | 单次 Gateway 请求超时，默认 15 秒 |
+| `IBKR_CONNECTOR_RESPONSE_LIMIT_BYTES` | IBKR Connector | 单次 Gateway JSON 响应上限，默认 4 MiB |
+| `IBKR_CONNECTOR_VERIFY_UPSTREAM_TLS` | IBKR Connector | 是否验证 Gateway TLS；仅本机和 Docker Desktop host bridge 可设为 `false` |
+| `IBKR_CONNECTOR_INCLUDE_BROKERAGE_DATA` | IBKR Connector | 是否额外读取认证状态、活动订单和最近成交；默认 `false` |
+| `IBKR_CONNECTOR_TRADE_HISTORY_DAYS` | IBKR Connector | 成交完整窗口，范围 1–7 日，默认 7 |
+| `BROKER_CREDENTIAL_MASTER_KEYS` | API/Broker Worker | 1–3 个版本化 AES-256 主密钥的 JSON 映射；值为 32 字节 URL-safe Base64，只从 secret manager 注入 |
+| `BROKER_CREDENTIAL_CURRENT_KEY_ID` | API/Broker Worker | 新凭证与数据密钥重包裹使用的当前主密钥版本，必须存在于主密钥映射 |
 | `NEXT_PUBLIC_API_BASE_URL` | Web build | 浏览器可见 API 地址，构建时固化 |
 | `CADDY_WEB_HOST` | deploy | Web 对外 host |
 | `CADDY_API_HOST` | deploy | API 对外 host |
 | `CADDY_EMAIL` | deploy | TLS 联系邮箱 |
 
 完整变量集合以四份 `.env.*.example`、`compose*.yml` 和 `app/core/config.py` 为准。本表只承担跨组件核心变量导航。
+
+## 研究数值运行时固定项
+
+以下变量是研究镜像和沙箱的资源隔离不变量，不是面向策略作者的调优开关：
+
+| 变量 | 固定值 | 作用 |
+| --- | --- | --- |
+| `NUMBA_CACHE_DIR` | `/tmp/numba-cache` | 让 vectorbt/Numba 在只读镜像中使用任务级可写临时缓存；缓存不作为研究制品持久化 |
+| `OPENBLAS_NUM_THREADS`、`BLIS_NUM_THREADS`、`MKL_NUM_THREADS`、`OMP_NUM_THREADS` | `1` | 禁止 BLAS/OMP 根据宿主 CPU 数量创建隐式线程池 |
+| `NUMBA_NUM_THREADS`、`NUMEXPR_NUM_THREADS`、`VECLIB_MAXIMUM_THREADS` | `1` | 限制 JIT、表达式执行和 Apple Accelerate 的内部并行 |
+
+这些值同时由镜像、Compose、普通研究子进程和 Sandbox Gateway 强隔离容器设置。扩容应增加经过容量评估的 Research Worker 并发，不能在单个受限沙箱内提高这些值；强行覆盖可能触发进程上限、内存争用或不可复现的运行时差异。
 
 ## 安全分级
 
@@ -51,6 +131,41 @@
 - 不作为 Docker build arg。
 - 不完整输出到日志或错误信息。
 - staging/production 文件权限建议为 `600`。
+
+连接级券商回调密钥只能由 secret manager 生成并注入 API 容器，示例结构如下：
+
+```dotenv
+BROKER_CONNECTION_WEBHOOK_SECRETS='{"39f481f9-dba8-4f4b-a95d-f06d9f37c908":["current-secret-at-least-32-characters","previous-secret-at-least-32-characters"]}'
+```
+
+轮换时先把新密钥置于数组首位、旧密钥保留在第二位；adapter 切换并确认旧签名流量归零后删除旧密钥。不得长期保留两把密钥，也不得在连接之间复用密钥。
+
+独立 connector 配置同样以 connection ID 隔离：
+
+```dotenv
+BROKER_CONNECTOR_ENDPOINTS='{"39f481f9-dba8-4f4b-a95d-f06d9f37c908":"https://broker-agent.internal"}'
+BROKER_CONNECTOR_TOKENS='{"39f481f9-dba8-4f4b-a95d-f06d9f37c908":"connector-token-at-least-32-characters"}'
+```
+
+production 强制使用 HTTPS。connector token 只授予标准化只读快照接口；交易命令需要单独的最小权限协议和准入，不能复用该 token。
+
+IBKR connector 的账户白名单、Gateway、paper 验证和影子运行配置见
+[IBKR Connector 与有限实盘准入手册](../operations/ibkr-connector.md)。该进程不接收数据库、JWT、券商凭证主密钥或研究环境变量。
+
+券商登录或交易凭证采用应用层信封加密。每条凭证使用随机 256-bit 数据密钥和独立 nonce，数据密钥再由版本化主密钥包裹；`connection_id + key_name` 作为附加认证数据，密文不能在连接或字段之间互换。主密钥示例生成方式：
+
+```bash
+python -c 'import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("="))'
+```
+
+生成结果只写入 secret manager，不写入仓库、数据库迁移、命令历史共享记录或工单。配置结构如下，key ID 应使用可审计的版本名：
+
+```dotenv
+BROKER_CREDENTIAL_MASTER_KEYS='{"2026-07":"<secret-manager-injected-url-safe-base64>"}'
+BROKER_CREDENTIAL_CURRENT_KEY_ID=2026-07
+```
+
+密钥映射与 current ID 必须同时配置；不同 key ID 不得复用同一密钥。生产实盘除连接级 Webhook 密钥外，还必须配置该密钥环。Compose 只向 API 和 Broker Worker 注入这两个变量；Research Worker、Research Scheduler、Broker Scheduler 与 Web 不持有主密钥。完整轮换与失钥处置见[券商凭证运行手册](../operations/broker-credentials.md)。
 
 ### 公开构建变量
 

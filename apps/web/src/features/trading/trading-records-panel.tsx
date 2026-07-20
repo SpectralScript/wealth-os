@@ -42,9 +42,10 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
               <TableHead>证券</TableHead>
               <TableHead>方向</TableHead>
               <TableHead>数量</TableHead>
-              <TableHead>价格</TableHead>
-              <TableHead>金额</TableHead>
-              <TableHead>费用</TableHead>
+              <TableHead>成交 / 参考价</TableHead>
+              <TableHead>成交金额</TableHead>
+              <TableHead>成本拆分</TableHead>
+              <TableHead>净现金</TableHead>
               <TableHead>执行编号</TableHead>
               <TableHead>决策来源</TableHead>
               <TableHead>复盘</TableHead>
@@ -59,9 +60,30 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
                   <TableCell className="font-medium text-foreground">{trade.symbol}</TableCell>
                   <TableCell>{sideText(trade.side)}</TableCell>
                   <TableCell>{formatQuantity(trade.quantity)}</TableCell>
-                  <TableCell>{formatMoney(trade.price)}</TableCell>
-                  <TableCell>{formatMoney(trade.amount)}</TableCell>
-                  <TableCell>{formatMoney(trade.fee)}</TableCell>
+                  <TableCell>
+                    <span className="block">{formatMoney(trade.price)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      参考 {formatMoney(trade.reference_price)}
+                    </span>
+                  </TableCell>
+                  <TableCell>{formatMoney(trade.gross_amount)}</TableCell>
+                  <TableCell>
+                    <span className="block">佣金 {formatMoney(trade.commission)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      税费 {formatMoney(trade.tax)} · 滑点 {formatMoney(trade.slippage)}
+                    </span>
+                    {(trade.fee_breakdown ?? []).some(
+                      (item) => Number(item.amount) !== 0,
+                    ) ? (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {(trade.fee_breakdown ?? [])
+                          .filter((item) => Number(item.amount) !== 0)
+                          .map((item) => `${item.name} ${formatMoney(item.amount)}`)
+                          .join(" · ")}
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>{formatMoney(trade.net_cash_effect)}</TableCell>
                   <TableCell>{trade.execution_id}</TableCell>
                   <TableCell>
                     {source.href ? (

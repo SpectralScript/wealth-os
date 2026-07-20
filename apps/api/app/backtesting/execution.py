@@ -1,5 +1,10 @@
 from decimal import ROUND_DOWN, Decimal
 
+from app.services.transaction_costs import (
+    TRANSACTION_COST_MODEL_VERSION,
+    estimate_transaction_cost,
+)
+
 MONEY_QUANT = Decimal("0.0001")
 
 
@@ -13,7 +18,24 @@ def quantize_money(value: Decimal) -> Decimal:
     return value.quantize(MONEY_QUANT)
 
 
-def calculate_fee(gross_amount: Decimal, fee_model: dict[str, object]) -> Decimal:
+def calculate_fee(
+    gross_amount: Decimal,
+    fee_model: dict[str, object],
+    *,
+    side: str = "buy",
+    quantity: Decimal | int | None = None,
+) -> Decimal:
+    if fee_model.get("model_version") == TRANSACTION_COST_MODEL_VERSION:
+        normalized_quantity = Decimal(str(quantity or 0))
+        if normalized_quantity <= 0:
+            return Decimal("0").quantize(MONEY_QUANT)
+        estimate = estimate_transaction_cost(
+            side=side,
+            quantity=normalized_quantity,
+            reference_price=gross_amount / normalized_quantity,
+            profile={**fee_model, "slippage_bps": "0"},
+        )
+        return estimate.fee
     commission_bps = to_decimal(fee_model.get("commission_bps"), "0")
     min_fee = to_decimal(fee_model.get("min_fee"), "0")
     fee = gross_amount * commission_bps / Decimal("10000")
@@ -50,7 +72,12 @@ def quantity_for_cash(
     quantity = max_quantity - (max_quantity % lot_size)
     while quantity >= lot_size:
         gross_amount = quantize_money(price * quantity)
-        fee = calculate_fee(gross_amount, fee_model)
+        fee = calculate_fee(
+            gross_amount,
+            fee_model,
+            side="buy",
+            quantity=quantity,
+        )
         slippage = calculate_slippage(gross_amount, slippage_model)
         if gross_amount + fee + slippage <= cash:
             return quantity

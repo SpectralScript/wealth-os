@@ -267,9 +267,7 @@ def provider_apis_for_job(job: DataJob) -> list[str]:
     lineage_apis = job.lineage.get("provider_apis")
     if isinstance(lineage_apis, list):
         provider_apis = [
-            api.strip()
-            for api in lineage_apis
-            if isinstance(api, str) and api.strip()
+            api.strip() for api in lineage_apis if isinstance(api, str) and api.strip()
         ]
         if provider_apis:
             return provider_apis
@@ -331,7 +329,7 @@ def persist_adapter_records(
         job=job,
         rows=rows,
         transform_version=adapter.transform_version,
-        observed_at=observed_at,
+        ingested_at=observed_at,
     )
     failed = max(raw_result.row_count - len(rows), 0)
     return persist_result.records_inserted, persist_result.records_updated, failed

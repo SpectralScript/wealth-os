@@ -171,14 +171,40 @@ def test_daily_bar_record_is_unique_by_market_symbol_trade_date() -> None:
 
 
 def test_import_daily_bars_creates_job_and_records() -> None:
-    from app.models import DailyBarRecord, IngestionJob
+    from app.models import DailyBarRecord, Exchange, IngestionJob, Instrument, Market
     from app.providers.market_data import CsvDailyBarProvider
+    from app.services.instrument_identity import ensure_ticker_identifier
     from app.services.market_data_import import import_daily_bars
 
     csv_path = Path(__file__).resolve().parent / "fixtures" / "daily_bars_csv" / "daily_bars.csv"
 
     with build_session() as db:
         provider_record = create_provider_record(db)
+        market = Market(
+            code="CN",
+            name="中国",
+            currency="CNY",
+            timezone="Asia/Shanghai",
+        )
+        exchange = Exchange(market=market, code="SSE", name="上海证券交易所")
+        instrument = Instrument(
+            market=market,
+            exchange=exchange,
+            symbol="600000.SS",
+            name="浦发银行",
+            instrument_type="stock",
+            lot_size=100,
+            tick_size="0.01",
+            listing_status="listed",
+            listed_on=date(1999, 11, 10),
+        )
+        db.add(instrument)
+        db.flush()
+        ensure_ticker_identifier(
+            db,
+            instrument=instrument,
+            provider_code=provider_record.code,
+        )
         summary = asyncio.run(
             import_daily_bars(
                 db,
@@ -202,6 +228,7 @@ def test_import_daily_bars_creates_job_and_records() -> None:
     assert job.source_path == str(csv_path)
     assert [bar.close for bar in bars] == [Decimal("10.5000"), Decimal("10.3000")]
     assert {bar.source_job_id for bar in bars} == {job.id}
+    assert {bar.instrument_id for bar in bars} == {instrument.id}
 
 
 def test_import_daily_bars_is_idempotent_and_updates_existing_rows() -> None:

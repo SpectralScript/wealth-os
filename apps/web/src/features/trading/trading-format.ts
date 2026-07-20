@@ -1,6 +1,8 @@
 import type { StatusTone } from "@/components/ui/status-pill";
 import { formatChinaDateTime } from "@/lib/time";
+import type { BrokerStatusRead } from "@/types/broker";
 import type { OrderSide } from "@/types/order";
+import type { TargetPositionRead } from "@/types/rebalance";
 
 export function formatDateTime(value: string | null | undefined) {
   return formatChinaDateTime(value);
@@ -35,6 +37,50 @@ export function formatQuantity(value: string | number | null | undefined) {
   });
 }
 
+export function hasIndustryEvidence(position: TargetPositionRead) {
+  return (
+    Boolean(position.industry_classification_record_id) ||
+    Object.keys(position.industry_exposures).length > 0
+  );
+}
+
+export function formatIndustryExposure(position: TargetPositionRead) {
+  const exposures = Object.entries(position.industry_exposures)
+    .map(([industry, exposure]) => [industry, Number(exposure)] as const)
+    .filter(([, exposure]) => Number.isFinite(exposure) && exposure > 0)
+    .sort((left, right) => right[1] - left[1]);
+  if (exposures.length === 0) {
+    return position.industry ?? "未分类";
+  }
+  const method = String(position.industry_lookthrough.method ?? "");
+  if (
+    method === "actual_portfolio_holdings" ||
+    method === "periodic_portfolio_holdings"
+  ) {
+    const holdingDate = String(position.industry_lookthrough.holding_date ?? "未知日期");
+    const top = exposures
+      .slice(0, 2)
+      .map(([industry, exposure]) => `${industry} ${(exposure * 100).toFixed(1)}%`)
+      .join("、");
+    const prefix =
+      method === "actual_portfolio_holdings" ? "实际持仓穿透" : "定期报告穿透";
+    return `${prefix} ${holdingDate} · ${exposures.length} 个行业 · ${top}`;
+  }
+  if (method !== "tracking_index_proxy") {
+    return exposures[0]?.[0] ?? position.industry ?? "未分类";
+  }
+  const indexCode = String(position.industry_lookthrough.index_code ?? "跟踪指数");
+  const top = exposures
+    .slice(0, 2)
+    .map(([industry, exposure]) => `${industry} ${(exposure * 100).toFixed(1)}%`)
+    .join("、");
+  return `指数穿透 ${indexCode} · ${exposures.length} 个行业 · ${top}`;
+}
+
+export function activeBrokerSafetySwitch(status: BrokerStatusRead) {
+  return status.safety_switches.find((safetySwitch) => safetySwitch.is_active);
+}
+
 export function sideText(side: OrderSide | string) {
   return side === "buy" ? "买入" : side === "sell" ? "卖出" : side;
 }
@@ -61,6 +107,7 @@ export function timelineItemTypeText(itemType: string) {
 export function timelineStatusText(status: string) {
   const labels: Record<string, string> = {
     canceled: "已撤销",
+    cancel_pending: "撤单确认中",
     completed: "已完成",
     failed: "失败",
     pending: "待处理",
@@ -73,8 +120,11 @@ export function timelineStatusText(status: string) {
 export function planStatusText(status: string) {
   const labels: Record<string, string> = {
     approved: "已确认",
+    canceled: "已撤销",
+    cancel_pending: "撤单确认中",
     draft: "待预检查",
     filled: "已成交",
+    partially_filled: "部分成交",
     rejected: "已拒绝",
     risk_checked: "已预检查",
     submitted: "已提交",
@@ -85,6 +135,7 @@ export function planStatusText(status: string) {
 export function orderStatusText(status: string) {
   const labels: Record<string, string> = {
     canceled: "已撤销",
+    cancel_pending: "撤单确认中",
     filled: "已成交",
     partially_filled: "部分成交",
     pending_submit: "待提交",
@@ -121,7 +172,11 @@ export function orderTone(status: string): StatusTone {
   if (status === "filled") {
     return "ok";
   }
-  if (status === "submitted" || status === "partially_filled") {
+  if (
+    status === "submitted" ||
+    status === "partially_filled" ||
+    status === "cancel_pending"
+  ) {
     return "degraded";
   }
   if (status === "rejected" || status === "canceled") {
@@ -224,6 +279,28 @@ export function issueTypeText(issueType: string) {
     MISSING_DAILY_BAR: "缺少日 K",
     MISSING_TRADE_DATE: "缺少开市日行情",
     STALE_DATA: "数据滞后",
+    available_cash_mismatch: "可用现金不一致",
+    available_quantity_mismatch: "可卖数量不一致",
+    broker_snapshot_missing: "券商账户快照缺失",
+    broker_snapshot_pull_failed: "券商账户主动补拉失败",
+    broker_snapshot_stale: "券商账户快照过期",
+    cash_balance_mismatch: "现金余额不一致",
+    execution_commission_mismatch: "成交佣金不一致",
+    execution_currency_mismatch: "成交币种不一致",
+    execution_order_mismatch: "成交关联订单不一致",
+    execution_price_mismatch: "成交价格不一致",
+    execution_quantity_mismatch: "成交数量不一致",
+    execution_tax_mismatch: "成交税费不一致",
+    missing_broker_execution: "券商账单成交缺失",
+    missing_broker_order: "券商活动订单缺失",
+    missing_broker_position: "券商持仓缺失",
+    order_filled_quantity_mismatch: "订单累计成交不一致",
+    order_remaining_quantity_mismatch: "订单剩余数量不一致",
+    order_status_mismatch: "订单状态不一致",
+    position_quantity_mismatch: "持仓数量不一致",
+    unexpected_broker_order: "券商存在未知活动订单",
+    unexpected_broker_position: "券商存在未知持仓",
+    unexpected_broker_execution: "券商存在未知成交",
   };
   return labels[issueType] ?? labels[issueType.toUpperCase()] ?? issueType;
 }
@@ -233,6 +310,7 @@ export function issueStatusText(status: string) {
     OPEN: "待处理",
     RESOLVED: "已处理",
     open: "待处理",
+    ignored: "已忽略",
     resolved: "已处理",
   };
   return labels[status] ?? status;
@@ -282,6 +360,8 @@ export function safetyEnvironmentText(environment: string) {
 export function switchText(switchCode: string) {
   const labels: Record<string, string> = {
     emergency_stop: "紧急停止",
+    reconciliation_block: "对账差异阻断",
+    broker_event_block: "券商回报异常阻断",
   };
   return labels[switchCode] ?? switchCode;
 }

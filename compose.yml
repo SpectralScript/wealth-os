@@ -26,6 +26,21 @@ services:
       timeout: 5s
       retries: 5
 
+  artifact-init:
+    image: ${API_IMAGE}
+    user: "0:0"
+    command:
+      [
+        "sh",
+        "-c",
+        "mkdir -p /var/lib/wealthquant/artifacts && chown -R 10001:10001 /var/lib/wealthquant/artifacts",
+      ]
+    restart: "no"
+    volumes:
+      - artifact_data:/var/lib/wealthquant/artifacts
+    security_opt:
+      - no-new-privileges:true
+
   api:
     image: ${API_IMAGE}
     build:
@@ -44,14 +59,60 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       REDIS_URL: ${REDIS_URL}
+      BLIS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMBA_CACHE_DIR: /tmp/numba-cache
+      NUMBA_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
+      CELERY_RESEARCH_QUEUE: ${CELERY_RESEARCH_QUEUE:-research}
+      CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: ${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-840}
+      CELERY_TASK_TIME_LIMIT_SECONDS: ${CELERY_TASK_TIME_LIMIT_SECONDS:-900}
+      RESEARCH_SANDBOX_BACKEND: ${RESEARCH_SANDBOX_BACKEND:-subprocess}
+      RESEARCH_EXECUTION_ENABLED: ${RESEARCH_EXECUTION_ENABLED:-false}
+      RESEARCH_ENVIRONMENT_ID: ${RESEARCH_ENVIRONMENT_ID:-wealthquant-python-research-v1}
+      RESEARCH_SANDBOX_GATEWAY_URL: ${RESEARCH_SANDBOX_GATEWAY_URL:-}
+      RESEARCH_SANDBOX_GATEWAY_TOKEN: ${RESEARCH_SANDBOX_GATEWAY_TOKEN:-}
+      RESEARCH_SANDBOX_TIMEOUT_SECONDS: ${RESEARCH_SANDBOX_TIMEOUT_SECONDS:-120}
+      RESEARCH_SANDBOX_CPU_SECONDS: ${RESEARCH_SANDBOX_CPU_SECONDS:-120}
+      RESEARCH_SANDBOX_MEMORY_MB: ${RESEARCH_SANDBOX_MEMORY_MB:-1024}
+      RESEARCH_SANDBOX_INPUT_LIMIT_BYTES: ${RESEARCH_SANDBOX_INPUT_LIMIT_BYTES:-67108864}
+      RESEARCH_SANDBOX_OUTPUT_LIMIT_BYTES: ${RESEARCH_SANDBOX_OUTPUT_LIMIT_BYTES:-16777216}
+      RESEARCH_JOB_MAX_ATTEMPTS: ${RESEARCH_JOB_MAX_ATTEMPTS:-2}
+      RESEARCH_JOB_STALE_AFTER_SECONDS: ${RESEARCH_JOB_STALE_AFTER_SECONDS:-300}
+      STRATEGY_HEALTH_ALERT_ENABLED: ${STRATEGY_HEALTH_ALERT_ENABLED:-false}
+      STRATEGY_HEALTH_ALERT_WEBHOOK_URL: ${STRATEGY_HEALTH_ALERT_WEBHOOK_URL:-}
+      STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET: ${STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET:-}
+      STRATEGY_HEALTH_ALERT_FAILURE_THRESHOLD: ${STRATEGY_HEALTH_ALERT_FAILURE_THRESHOLD:-2}
+      STRATEGY_HEALTH_ALERT_MAX_ATTEMPTS: ${STRATEGY_HEALTH_ALERT_MAX_ATTEMPTS:-5}
+      STRATEGY_HEALTH_ALERT_TIMEOUT_SECONDS: ${STRATEGY_HEALTH_ALERT_TIMEOUT_SECONDS:-5}
+      ARTIFACT_STORAGE_BACKEND: ${ARTIFACT_STORAGE_BACKEND:-local}
+      ARTIFACT_LOCAL_ROOT: ${ARTIFACT_LOCAL_ROOT:-/var/lib/wealthquant/artifacts}
+      ARTIFACT_S3_ENDPOINT_URL: ${ARTIFACT_S3_ENDPOINT_URL:-}
+      ARTIFACT_S3_REGION: ${ARTIFACT_S3_REGION:-us-east-1}
+      ARTIFACT_S3_BUCKET: ${ARTIFACT_S3_BUCKET:-wealthquant-artifacts}
+      ARTIFACT_S3_ACCESS_KEY: ${ARTIFACT_S3_ACCESS_KEY:-}
+      ARTIFACT_S3_SECRET_KEY: ${ARTIFACT_S3_SECRET_KEY:-}
+      ARTIFACT_DOWNLOAD_LIMIT_BYTES: ${ARTIFACT_DOWNLOAD_LIMIT_BYTES:-134217728}
       BROKER_LIVE_TRADING_ENABLED: ${BROKER_LIVE_TRADING_ENABLED:-false}
+      BROKER_EVENT_WEBHOOK_SECRET: ${BROKER_EVENT_WEBHOOK_SECRET:-}
+      BROKER_CONNECTION_WEBHOOK_SECRETS: ${BROKER_CONNECTION_WEBHOOK_SECRETS:-{}}
+      BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS: ${BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS:-300}
+      BROKER_CREDENTIAL_MASTER_KEYS: ${BROKER_CREDENTIAL_MASTER_KEYS:-{}}
+      BROKER_CREDENTIAL_CURRENT_KEY_ID: ${BROKER_CREDENTIAL_CURRENT_KEY_ID:-}
       TUSHARE_TOKEN: ${TUSHARE_TOKEN:-}
       TUSHARE_BASE_URL: ${TUSHARE_BASE_URL:-https://api.tushare.pro}
     depends_on:
+      artifact-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+    volumes:
+      - artifact_data:/var/lib/wealthquant/artifacts:ro
     healthcheck:
       test:
         [
@@ -62,6 +123,342 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  research-worker:
+    image: ${API_IMAGE}
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: production
+    restart: unless-stopped
+    user: "10001:10001"
+    command:
+      [
+        "uv",
+        "run",
+        "--no-dev",
+        "celery",
+        "-A",
+        "app.workers.celery_app:celery_app",
+        "worker",
+        "--loglevel=INFO",
+        "--queues=${CELERY_RESEARCH_QUEUE:-research}",
+        "--concurrency=1",
+        "--hostname=research@%h",
+      ]
+    environment:
+      APP_ENV: ${APP_ENV}
+      APP_VERSION: ${APP_VERSION}
+      DATABASE_URL: ${DATABASE_URL}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_RESEARCH_QUEUE: ${CELERY_RESEARCH_QUEUE:-research}
+      CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: ${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-840}
+      CELERY_TASK_TIME_LIMIT_SECONDS: ${CELERY_TASK_TIME_LIMIT_SECONDS:-900}
+      RESEARCH_SANDBOX_BACKEND: ${RESEARCH_SANDBOX_BACKEND:-subprocess}
+      RESEARCH_EXECUTION_ENABLED: ${RESEARCH_EXECUTION_ENABLED:-false}
+      RESEARCH_ENVIRONMENT_ID: ${RESEARCH_ENVIRONMENT_ID:-wealthquant-python-research-v1}
+      RESEARCH_SANDBOX_GATEWAY_URL: ${RESEARCH_SANDBOX_GATEWAY_URL:-}
+      RESEARCH_SANDBOX_GATEWAY_TOKEN: ${RESEARCH_SANDBOX_GATEWAY_TOKEN:-}
+      RESEARCH_SANDBOX_TIMEOUT_SECONDS: ${RESEARCH_SANDBOX_TIMEOUT_SECONDS:-120}
+      RESEARCH_SANDBOX_CPU_SECONDS: ${RESEARCH_SANDBOX_CPU_SECONDS:-120}
+      RESEARCH_SANDBOX_MEMORY_MB: ${RESEARCH_SANDBOX_MEMORY_MB:-1024}
+      RESEARCH_SANDBOX_INPUT_LIMIT_BYTES: ${RESEARCH_SANDBOX_INPUT_LIMIT_BYTES:-67108864}
+      RESEARCH_SANDBOX_OUTPUT_LIMIT_BYTES: ${RESEARCH_SANDBOX_OUTPUT_LIMIT_BYTES:-16777216}
+      RESEARCH_JOB_MAX_ATTEMPTS: ${RESEARCH_JOB_MAX_ATTEMPTS:-2}
+      RESEARCH_JOB_STALE_AFTER_SECONDS: ${RESEARCH_JOB_STALE_AFTER_SECONDS:-300}
+      ARTIFACT_STORAGE_BACKEND: ${ARTIFACT_STORAGE_BACKEND:-local}
+      ARTIFACT_LOCAL_ROOT: ${ARTIFACT_LOCAL_ROOT:-/var/lib/wealthquant/artifacts}
+      ARTIFACT_S3_ENDPOINT_URL: ${ARTIFACT_S3_ENDPOINT_URL:-}
+      ARTIFACT_S3_REGION: ${ARTIFACT_S3_REGION:-us-east-1}
+      ARTIFACT_S3_BUCKET: ${ARTIFACT_S3_BUCKET:-wealthquant-artifacts}
+      ARTIFACT_S3_ACCESS_KEY: ${ARTIFACT_S3_ACCESS_KEY:-}
+      ARTIFACT_S3_SECRET_KEY: ${ARTIFACT_S3_SECRET_KEY:-}
+      BROKER_LIVE_TRADING_ENABLED: "false"
+      BLIS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMBA_CACHE_DIR: /tmp/numba-cache
+      NUMBA_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
+      UV_CACHE_DIR: /tmp/uv-cache
+    depends_on:
+      artifact-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - artifact_data:/var/lib/wealthquant/artifacts
+
+  research-scheduler:
+    image: ${API_IMAGE}
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: production
+    restart: unless-stopped
+    user: "10001:10001"
+    command:
+      [
+        "uv",
+        "run",
+        "--no-dev",
+        "celery",
+        "-A",
+        "app.workers.celery_app:celery_app",
+        "beat",
+        "--loglevel=INFO",
+        "--schedule=/tmp/celerybeat-schedule",
+      ]
+    environment:
+      APP_ENV: ${APP_ENV}
+      APP_VERSION: ${APP_VERSION}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_RESEARCH_QUEUE: ${CELERY_RESEARCH_QUEUE:-research}
+      CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: ${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-840}
+      CELERY_TASK_TIME_LIMIT_SECONDS: ${CELERY_TASK_TIME_LIMIT_SECONDS:-900}
+      RESEARCH_JOB_STALE_AFTER_SECONDS: ${RESEARCH_JOB_STALE_AFTER_SECONDS:-300}
+      BROKER_LIVE_TRADING_ENABLED: "false"
+      BLIS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMBA_CACHE_DIR: /tmp/numba-cache
+      NUMBA_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
+      UV_CACHE_DIR: /tmp/uv-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+
+  data-worker:
+    image: ${API_IMAGE}
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: production
+    restart: unless-stopped
+    user: "10001:10001"
+    command:
+      [
+        "uv",
+        "run",
+        "--no-dev",
+        "celery",
+        "-A",
+        "app.workers.data_celery_app:data_celery_app",
+        "worker",
+        "--loglevel=INFO",
+        "--queues=${CELERY_DATA_QUEUE:-data}",
+        "--concurrency=1",
+        "--hostname=data@%h",
+      ]
+    environment:
+      APP_ENV: ${APP_ENV}
+      APP_VERSION: ${APP_VERSION}
+      DATABASE_URL: ${DATABASE_URL}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_DATA_QUEUE: ${CELERY_DATA_QUEUE:-data}
+      FX_AUTO_SYNC_ENABLED: ${FX_AUTO_SYNC_ENABLED:-true}
+      FX_AUTO_SYNC_LOOKBACK_DAYS: ${FX_AUTO_SYNC_LOOKBACK_DAYS:-45}
+      INSTRUMENT_MASTER_AUTO_SYNC_ENABLED: ${INSTRUMENT_MASTER_AUTO_SYNC_ENABLED:-true}
+      TRADING_STATUS_AUTO_SYNC_ENABLED: ${TRADING_STATUS_AUTO_SYNC_ENABLED:-true}
+      TRADING_STATUS_AUTO_SYNC_LOOKBACK_DAYS: ${TRADING_STATUS_AUTO_SYNC_LOOKBACK_DAYS:-7}
+      STRATEGY_HEALTH_SCAN_ENABLED: ${STRATEGY_HEALTH_SCAN_ENABLED:-true}
+      STRATEGY_HEALTH_SCAN_HOUR: ${STRATEGY_HEALTH_SCAN_HOUR:-7}
+      STRATEGY_HEALTH_SCAN_MINUTE: ${STRATEGY_HEALTH_SCAN_MINUTE:-30}
+      STRATEGY_HEALTH_ALERT_ENABLED: ${STRATEGY_HEALTH_ALERT_ENABLED:-false}
+      STRATEGY_HEALTH_ALERT_WEBHOOK_URL: ${STRATEGY_HEALTH_ALERT_WEBHOOK_URL:-}
+      STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET: ${STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET:-}
+      STRATEGY_HEALTH_ALERT_FAILURE_THRESHOLD: ${STRATEGY_HEALTH_ALERT_FAILURE_THRESHOLD:-2}
+      STRATEGY_HEALTH_ALERT_MAX_ATTEMPTS: ${STRATEGY_HEALTH_ALERT_MAX_ATTEMPTS:-5}
+      STRATEGY_HEALTH_ALERT_TIMEOUT_SECONDS: ${STRATEGY_HEALTH_ALERT_TIMEOUT_SECONDS:-5}
+      TUSHARE_TOKEN: ${TUSHARE_TOKEN:-}
+      TUSHARE_BASE_URL: ${TUSHARE_BASE_URL:-https://api.tushare.pro}
+      CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: ${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-840}
+      CELERY_TASK_TIME_LIMIT_SECONDS: ${CELERY_TASK_TIME_LIMIT_SECONDS:-900}
+      BROKER_LIVE_TRADING_ENABLED: "false"
+      UV_CACHE_DIR: /tmp/uv-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+
+  data-scheduler:
+    image: ${API_IMAGE}
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: production
+    restart: unless-stopped
+    user: "10001:10001"
+    command:
+      [
+        "uv",
+        "run",
+        "--no-dev",
+        "celery",
+        "-A",
+        "app.workers.data_celery_app:data_celery_app",
+        "beat",
+        "--loglevel=INFO",
+        "--schedule=/tmp/data-celerybeat-schedule",
+      ]
+    environment:
+      APP_ENV: ${APP_ENV}
+      APP_VERSION: ${APP_VERSION}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_DATA_QUEUE: ${CELERY_DATA_QUEUE:-data}
+      FX_AUTO_SYNC_ENABLED: ${FX_AUTO_SYNC_ENABLED:-true}
+      FX_AUTO_SYNC_LOOKBACK_DAYS: ${FX_AUTO_SYNC_LOOKBACK_DAYS:-45}
+      INSTRUMENT_MASTER_AUTO_SYNC_ENABLED: ${INSTRUMENT_MASTER_AUTO_SYNC_ENABLED:-true}
+      TRADING_STATUS_AUTO_SYNC_ENABLED: ${TRADING_STATUS_AUTO_SYNC_ENABLED:-true}
+      TRADING_STATUS_AUTO_SYNC_LOOKBACK_DAYS: ${TRADING_STATUS_AUTO_SYNC_LOOKBACK_DAYS:-7}
+      STRATEGY_HEALTH_SCAN_ENABLED: ${STRATEGY_HEALTH_SCAN_ENABLED:-true}
+      STRATEGY_HEALTH_SCAN_HOUR: ${STRATEGY_HEALTH_SCAN_HOUR:-7}
+      STRATEGY_HEALTH_SCAN_MINUTE: ${STRATEGY_HEALTH_SCAN_MINUTE:-30}
+      CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: ${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-840}
+      CELERY_TASK_TIME_LIMIT_SECONDS: ${CELERY_TASK_TIME_LIMIT_SECONDS:-900}
+      BROKER_LIVE_TRADING_ENABLED: "false"
+      UV_CACHE_DIR: /tmp/uv-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+
+  broker-worker:
+    image: ${API_IMAGE}
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: production
+    restart: unless-stopped
+    user: "10001:10001"
+    command:
+      [
+        "uv",
+        "run",
+        "--no-dev",
+        "celery",
+        "-A",
+        "app.workers.broker_celery_app:broker_celery_app",
+        "worker",
+        "--loglevel=INFO",
+        "--queues=${CELERY_BROKER_QUEUE:-broker}",
+        "--concurrency=1",
+        "--hostname=broker@%h",
+      ]
+    environment:
+      APP_ENV: ${APP_ENV}
+      APP_VERSION: ${APP_VERSION}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_QUEUE: ${CELERY_BROKER_QUEUE:-broker}
+      BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS: ${BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS:-900}
+      BROKER_FX_SCAN_INTERVAL_SECONDS: ${BROKER_FX_SCAN_INTERVAL_SECONDS:-15}
+      BROKER_CONNECTOR_ENDPOINTS: ${BROKER_CONNECTOR_ENDPOINTS:-{}}
+      BROKER_CONNECTOR_TOKENS: ${BROKER_CONNECTOR_TOKENS:-{}}
+      BROKER_CONNECTOR_TIMEOUT_SECONDS: ${BROKER_CONNECTOR_TIMEOUT_SECONDS:-15}
+      BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES: ${BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES:-4194304}
+      BROKER_CREDENTIAL_MASTER_KEYS: ${BROKER_CREDENTIAL_MASTER_KEYS:-{}}
+      BROKER_CREDENTIAL_CURRENT_KEY_ID: ${BROKER_CREDENTIAL_CURRENT_KEY_ID:-}
+      BROKER_LIVE_TRADING_ENABLED: "false"
+      UV_CACHE_DIR: /tmp/uv-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+
+  broker-scheduler:
+    image: ${API_IMAGE}
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: production
+    restart: unless-stopped
+    user: "10001:10001"
+    command:
+      [
+        "uv",
+        "run",
+        "--no-dev",
+        "celery",
+        "-A",
+        "app.workers.broker_celery_app:broker_celery_app",
+        "beat",
+        "--loglevel=INFO",
+        "--schedule=/tmp/broker-celerybeat-schedule",
+      ]
+    environment:
+      APP_ENV: ${APP_ENV}
+      APP_VERSION: ${APP_VERSION}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_QUEUE: ${CELERY_BROKER_QUEUE:-broker}
+      BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS: ${BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS:-900}
+      BROKER_FX_SCAN_INTERVAL_SECONDS: ${BROKER_FX_SCAN_INTERVAL_SECONDS:-15}
+      BROKER_LIVE_TRADING_ENABLED: "false"
+      UV_CACHE_DIR: /tmp/uv-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
 
   web:
     image: ${WEB_IMAGE}
@@ -89,5 +486,6 @@ services:
       start_period: 20s
 
 volumes:
+  artifact_data:
   postgres_data:
   redis_data:

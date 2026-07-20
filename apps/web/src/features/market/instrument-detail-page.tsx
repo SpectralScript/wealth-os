@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { useSession } from "@/features/auth/session-context";
 
 import { InstrumentDetail } from "./instrument-detail";
@@ -10,7 +12,22 @@ type InstrumentDetailPageProps = {
 };
 
 export function InstrumentDetailPage({ marketCode, symbol }: InstrumentDetailPageProps) {
-  const { accessToken } = useSession();
+  const router = useRouter();
+  const { accessToken, user } = useSession();
 
-  return <InstrumentDetail accessToken={accessToken} marketCode={marketCode} symbol={symbol} />;
+  return (
+    <InstrumentDetail
+      accessToken={accessToken}
+      isAdmin={user?.roles.includes("admin") ?? false}
+      marketCode={marketCode}
+      onSymbolApplied={(newSymbol) => {
+        router.replace(
+          `/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(
+            newSymbol,
+          )}#instrument-identity`,
+        );
+      }}
+      symbol={symbol}
+    />
+  );
 }

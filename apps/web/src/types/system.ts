@@ -14,4 +14,5 @@ export type SystemStatusResponse = {
   database: SystemComponentStatus;
   backups: SystemComponentStatus;
   deployment: SystemComponentStatus;
+  strategy_health_alerting: SystemComponentStatus;
 };

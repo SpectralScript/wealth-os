@@ -125,7 +125,11 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
               value={`${overview.summary.active_session_count} 个活跃会话`}
             />
             <StatusRow
-              description={overview.system_status.backups.message}
+              description={
+                overview.system_status.strategy_health_alerting.status !== "ok"
+                  ? overview.system_status.strategy_health_alerting.message
+                  : overview.system_status.backups.message
+              }
               domain="系统运行"
               status={hasSystemIssues ? "需要关注" : "正常"}
               tone={hasSystemIssues ? "degraded" : "ok"}
@@ -147,10 +151,14 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
       </SettingsSection>
 
       <SettingsSection title="系统组件">
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <ComponentStatus label="数据保存" value={overview.system_status.database} />
           <ComponentStatus label="备份保护" value={overview.system_status.backups} />
           <ComponentStatus label="服务可用性" value={overview.system_status.deployment} />
+          <ComponentStatus
+            label="策略健康告警"
+            value={overview.system_status.strategy_health_alerting}
+          />
         </div>
       </SettingsSection>
     </>

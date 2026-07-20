@@ -1,9 +1,49 @@
+import pytest
 from fastapi.testclient import TestClient
 
+from app.api.v1 import health as health_api
+from app.artifacts import ObjectStorageError
 from app.core.config import get_settings
 from app.main import app
+from app.schemas.health import ComponentHealth, HealthStatus
+from app.services.health import run_probe, safe_probe_error
 
 client = TestClient(app)
+
+
+def healthy_runtime_components() -> list[ComponentHealth]:
+    return [
+        ComponentHealth(
+            name="database",
+            display_name="数据库",
+            status=HealthStatus.OK,
+            status_text="正常",
+            message="PostgreSQL 连接正常。",
+        ),
+        ComponentHealth(
+            name="cache",
+            display_name="缓存与任务队列",
+            status=HealthStatus.OK,
+            status_text="正常",
+            message="Redis 连接正常。",
+        ),
+        ComponentHealth(
+            name="object_storage",
+            display_name="对象存储",
+            status=HealthStatus.OK,
+            status_text="正常",
+            message="本地制品目录可用。",
+        ),
+    ]
+
+
+@pytest.fixture(autouse=True)
+def stub_runtime_health(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        health_api,
+        "probe_runtime_components",
+        lambda settings: healthy_runtime_components(),
+    )
 
 
 def test_root_identifies_service() -> None:
@@ -54,6 +94,115 @@ def test_versioned_health_matches_unversioned_health() -> None:
     assert versioned["service"] == unversioned["service"]
     assert versioned["status"] == unversioned["status"]
     assert versioned["version"] == unversioned["version"]
+
+
+def test_health_status_is_degraded_for_optional_component_failure() -> None:
+    components = healthy_runtime_components()
+    components[1] = components[1].model_copy(
+        update={
+            "status": HealthStatus.DEGRADED,
+            "status_text": "降级",
+            "message": "Redis 连接失败：ConnectionError",
+        }
+    )
+
+    response = health_api.build_health_response(
+        get_settings(),
+        runtime_components=components,
+    )
+
+    assert response.status == HealthStatus.DEGRADED
+    assert response.status_text == "降级"
+
+
+def test_health_status_is_failed_for_database_failure() -> None:
+    components = healthy_runtime_components()
+    components[0] = components[0].model_copy(
+        update={
+            "status": HealthStatus.FAILED,
+            "status_text": "失败",
+            "message": "PostgreSQL 连接失败：OperationalError",
+        }
+    )
+
+    response = health_api.build_health_response(
+        get_settings(),
+        runtime_components=components,
+    )
+
+    assert response.status == HealthStatus.FAILED
+    assert response.status_text == "失败"
+
+
+def test_health_endpoint_returns_503_only_for_failed_runtime(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    failed_components = healthy_runtime_components()
+    failed_components[0] = failed_components[0].model_copy(
+        update={
+            "status": HealthStatus.FAILED,
+            "status_text": "失败",
+            "message": "PostgreSQL 连接失败：OperationalError",
+        }
+    )
+    monkeypatch.setattr(
+        health_api,
+        "probe_runtime_components",
+        lambda settings: failed_components,
+    )
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+    assert response.json()["status"] == "FAILED"
+
+
+def test_health_endpoint_keeps_200_for_degraded_runtime(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    degraded_components = healthy_runtime_components()
+    degraded_components[1] = degraded_components[1].model_copy(
+        update={
+            "status": HealthStatus.DEGRADED,
+            "status_text": "降级",
+            "message": "Redis 连接失败：ConnectionError",
+        }
+    )
+    monkeypatch.setattr(
+        health_api,
+        "probe_runtime_components",
+        lambda settings: degraded_components,
+    )
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "DEGRADED"
+
+
+def test_runtime_probe_uses_requested_failure_level() -> None:
+    def fail() -> None:
+        raise ConnectionError("redis://user:secret@example.invalid")
+
+    component = run_probe(
+        name="cache",
+        display_name="缓存与任务队列",
+        ok_message="Redis 连接正常。",
+        failure_status=HealthStatus.DEGRADED,
+        failure_prefix="Redis 连接失败",
+        operation=fail,
+    )
+
+    assert component.status == HealthStatus.DEGRADED
+    assert component.message == "Redis 连接失败：ConnectionError"
+
+
+def test_probe_error_hides_generic_details_but_keeps_storage_diagnostics() -> None:
+    assert safe_probe_error(ValueError("不应暴露的连接信息")) == "ValueError"
+    assert (
+        safe_probe_error(ObjectStorageError("本地制品根目录不存在。"))
+        == "本地制品根目录不存在。"
+    )
 
 
 def test_openapi_uses_chinese_developer_metadata() -> None:

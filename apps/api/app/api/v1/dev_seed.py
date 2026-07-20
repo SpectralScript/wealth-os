@@ -20,9 +20,7 @@ class SeedMarketReferenceResponse(BaseModel):
     "/seed-market-reference",
     response_model=SeedMarketReferenceResponse,
     summary="写入市场参考数据",
-    description=(
-        "在非生产环境写入基础市场、交易所、交易时段和规则参考数据。"
-    ),
+    description=("在非生产环境写入基础市场、交易所、交易时段和规则参考数据。"),
 )
 def seed_market_reference(
     db: Annotated[Session, Depends(get_db)],

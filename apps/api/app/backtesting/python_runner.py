@@ -1,19 +1,23 @@
+import ast
 import importlib
 import math
+import re
 import statistics
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal
 from itertools import product
 from types import ModuleType
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.backtesting.execution import apply_slippage, calculate_fee, quantize_money, to_decimal
 from app.models import DailyBarRecord, DataItemRecord
@@ -27,6 +31,10 @@ class PythonEquityPoint:
     total_equity: Decimal
     daily_return: Decimal
     positions: dict[str, int]
+    cumulative_return: Decimal = Decimal("0")
+    drawdown: Decimal = Decimal("0")
+    benchmark_equity: Decimal | None = None
+    benchmark_cumulative_return: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -40,6 +48,17 @@ class PythonTrade:
     gross_amount: Decimal
     commission: Decimal
     slippage_bps: Decimal
+    reason: str
+
+
+@dataclass(frozen=True)
+class PythonTargetWeightSignal:
+    decision_date: date
+    execution_date: date | None
+    market: str
+    symbol: str
+    target_weight: Decimal
+    phase: str
     reason: str
 
 
@@ -96,6 +115,21 @@ class PythonScheduledFunction:
 
 
 @dataclass(frozen=True)
+class PythonPendingOrder:
+    kind: Literal[
+        "target_percent",
+        "target_quantity",
+        "cash_amount",
+        "target_value",
+        "share_delta",
+    ]
+    symbol: str
+    value: float | int | str | Decimal
+    reason: str
+    submitted_date: date
+
+
+@dataclass(frozen=True)
 class PythonDataDependency:
     data_item_code: str
     status: str
@@ -103,6 +137,41 @@ class PythonDataDependency:
     latest_observed_at: str | None
     coverage: dict[str, Any]
     message: str
+
+
+@dataclass(frozen=True)
+class PythonDailyBar:
+    trade_date: date
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    close: Decimal
+    volume: int
+    amount: Decimal
+    instrument_id: str | None = None
+
+
+@dataclass(frozen=True)
+class PythonDataItemSnapshot:
+    data_item_code: str
+    provider_code: str
+    record_key: dict[str, object]
+    values: dict[str, object]
+    key_hash: str
+    source_hash: str
+    observed_at: datetime
+    effective_at: datetime
+    known_at: datetime
+    ingested_at: datetime
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class PythonResearchSnapshot:
+    bars_by_symbol: dict[str, list[PythonDailyBar]]
+    data_item_records: dict[str, list[PythonDataItemSnapshot]]
+    data_dependencies: list[PythonDataDependency]
+    instrument_ids_by_symbol: dict[str, str | None] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -126,6 +195,7 @@ class PythonBacktestResult:
     equity: list[PythonEquityPoint]
     trades: list[PythonTrade]
     records: list[PythonRecord]
+    target_weight_signals: list[PythonTargetWeightSignal] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -158,8 +228,9 @@ class PythonBacktestContext:
     end_date: date
     initial_cash: Decimal
     parameters: dict[str, Any]
-    db: Session
-    bars_by_symbol: dict[str, list[DailyBarRecord]]
+    bars_by_symbol: dict[str, list[PythonDailyBar]]
+    data_item_records: dict[str, list[PythonDataItemSnapshot]]
+    instrument_ids_by_symbol: dict[str, str | None] = field(default_factory=dict)
     current_date: date | None = None
     current_data: dict[str, dict[str, Any]] = field(default_factory=dict)
     cash: Decimal = Decimal("0")
@@ -171,6 +242,11 @@ class PythonBacktestContext:
     slippage_bps: Decimal = Decimal("0")
     benchmark_symbol: str | None = None
     daily_schedules: list[PythonScheduledFunction] = field(default_factory=list)
+    current_phase: Literal["initialize", "before", "open", "handle", "close", "after"] = (
+        "initialize"
+    )
+    pending_orders: list[PythonPendingOrder] = field(default_factory=list)
+    target_weight_signals: list[PythonTargetWeightSignal] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.cash = quantize_money(self.initial_cash)
@@ -282,18 +358,12 @@ class PythonBacktestContext:
         del skip_paused
         selected_fields = [fields] if isinstance(fields, str) else list(fields)
         rows = [
-            {
-                field_name: value_from_bar(row, field_name)
-                for field_name in selected_fields
-            }
+            {field_name: value_from_bar(row, field_name) for field_name in selected_fields}
             for row in self._history_rows(symbol, count)
         ]
         if not df:
             return [
-                {
-                    field_name: serializable_value(value)
-                    for field_name, value in row.items()
-                }
+                {field_name: serializable_value(value) for field_name, value in row.items()}
                 for row in rows
             ]
         pandas = importlib.import_module("pandas")
@@ -396,29 +466,28 @@ class PythonBacktestContext:
         key_filters = dict(key or {})
         if symbol:
             key_filters["symbol"] = symbol
-        try:
-            records = list(
-                self.db.scalars(
-                    select(DataItemRecord)
-                    .where(DataItemRecord.data_item_code == data_item_code)
-                    .order_by(DataItemRecord.observed_at, DataItemRecord.created_at)
-                )
-            )
-        except OperationalError:
-            self.db.rollback()
-            return []
-        filtered_records = [
-            record
-            for record in records
-            if data_item_record_matches(
+        records = self.data_item_records.get(data_item_code, [])
+        latest_versions: dict[tuple[str, str], PythonDataItemSnapshot] = {}
+        for record in records:
+            if not data_item_snapshot_matches(
                 record,
                 current_date=self.current_date,
                 market=self.market,
                 key_filters=key_filters,
-            )
-        ]
-        selected_records = filtered_records[-max(count, 0):]
-        rows = [data_item_record_to_row(record) for record in selected_records]
+            ):
+                continue
+            identity = (record.provider_code, record.key_hash)
+            current = latest_versions.get(identity)
+            if current is None or data_item_version_order(record) > (
+                data_item_version_order(current)
+            ):
+                latest_versions[identity] = record
+        filtered_records = sorted(
+            latest_versions.values(),
+            key=data_item_version_order,
+        )
+        selected_records = filtered_records[-max(count, 0) :]
+        rows = [data_item_snapshot_to_row(record) for record in selected_records]
         if not fields:
             return rows
         return [
@@ -432,8 +501,70 @@ class PythonBacktestContext:
         target_percent: float,
         reason: str = "python_order_target_percent",
     ) -> None:
+        self.record_target_weight_signal(
+            symbol,
+            target_percent=target_percent,
+            reason=reason,
+        )
+        if self.defer_order("target_percent", symbol, target_percent, reason):
+            return
+        self.execute_target_percent(symbol, target_percent, reason=reason)
+
+    def execute_target_percent(
+        self,
+        symbol: str,
+        target_percent: float,
+        *,
+        reason: str,
+    ) -> None:
         target_value = quantize_money(self.total_equity() * Decimal(str(target_percent)))
         self.order_target_value(symbol, target_value, reason=reason)
+
+    def record_target_weight_signal(
+        self,
+        symbol: str,
+        *,
+        target_percent: float,
+        reason: str,
+    ) -> None:
+        if self.current_date is None:
+            raise ValueError("策略尚未进入交易日。")
+        if symbol not in self.symbols:
+            raise ValueError(f"目标权重证券不在本次研究范围：{symbol}。")
+        target_weight = Decimal(str(target_percent))
+        if not target_weight.is_finite():
+            raise ValueError("目标权重必须是有限数值。")
+        self.target_weight_signals.append(
+            PythonTargetWeightSignal(
+                decision_date=self.current_date,
+                execution_date=self.target_weight_execution_date(),
+                market=self.market,
+                symbol=symbol,
+                target_weight=target_weight,
+                phase=self.current_phase,
+                reason=reason,
+            )
+        )
+
+    def target_weight_execution_date(self) -> date | None:
+        if self.current_date is None:
+            return None
+        if self.current_phase in {"before", "open", "handle"}:
+            return self.current_date
+        future_dates = [
+            candidate
+            for candidate in trading_dates(
+                {
+                    symbol: [
+                        row for row in rows if self.start_date <= row.trade_date <= self.end_date
+                    ]
+                    for symbol, rows in self.bars_by_symbol.items()
+                    if symbol in self.symbols
+                }
+            )
+            if candidate > self.current_date
+        ]
+        return future_dates[0] if future_dates else None
 
     def order_target(
         self,
@@ -441,6 +572,8 @@ class PythonBacktestContext:
         quantity: int,
         reason: str = "python_order_target",
     ) -> None:
+        if self.defer_order("target_quantity", symbol, quantity, reason):
+            return
         current_quantity = self.positions.get(symbol, 0)
         self.order_shares(symbol, quantity - current_quantity, reason=reason)
 
@@ -450,6 +583,8 @@ class PythonBacktestContext:
         cash_amount: float | int | str | Decimal,
         reason: str = "python_order_value",
     ) -> None:
+        if self.defer_order("cash_amount", symbol, cash_amount, reason):
+            return
         price = self.close_price(symbol)
         target_delta_value = to_decimal(cash_amount)
         if abs(target_delta_value) < price:
@@ -472,6 +607,8 @@ class PythonBacktestContext:
         target_value: float | int | str | Decimal,
         reason: str = "python_order_target_value",
     ) -> None:
+        if self.defer_order("target_value", symbol, target_value, reason):
+            return
         if symbol not in self.current_data:
             raise ValueError(f"当前交易日缺少 {symbol} 行情。")
         close_price = self.close_price(symbol)
@@ -493,6 +630,8 @@ class PythonBacktestContext:
         quantity: int,
         reason: str = "python_order_shares",
     ) -> None:
+        if self.defer_order("share_delta", symbol, quantity, reason):
+            return
         if quantity == 0:
             return
         close_price = self.close_price(symbol)
@@ -505,6 +644,55 @@ class PythonBacktestContext:
             price=execution_price,
             reason=reason,
         )
+
+    def defer_order(
+        self,
+        kind: Literal[
+            "target_percent",
+            "target_quantity",
+            "cash_amount",
+            "target_value",
+            "share_delta",
+        ],
+        symbol: str,
+        value: float | int | str | Decimal,
+        reason: str,
+    ) -> bool:
+        if self.current_phase == "initialize":
+            raise ValueError("initialize 阶段不能下单，请在盘前或交易时段提交。")
+        if self.current_phase not in {"before", "close", "after"}:
+            return False
+        if self.current_date is None:
+            raise ValueError("策略尚未进入交易日。")
+        self.pending_orders.append(
+            PythonPendingOrder(
+                kind=kind,
+                symbol=symbol,
+                value=value,
+                reason=reason,
+                submitted_date=self.current_date,
+            )
+        )
+        return True
+
+    def execute_pending_orders(self) -> None:
+        pending_orders = self.pending_orders
+        self.pending_orders = []
+        for order in pending_orders:
+            if order.kind == "target_percent":
+                self.execute_target_percent(
+                    order.symbol,
+                    float(order.value),
+                    reason=order.reason,
+                )
+            elif order.kind == "target_quantity":
+                self.order_target(order.symbol, int(order.value), reason=order.reason)
+            elif order.kind == "cash_amount":
+                self.order_value(order.symbol, order.value, reason=order.reason)
+            elif order.kind == "target_value":
+                self.order_target_value(order.symbol, order.value, reason=order.reason)
+            else:
+                self.order_shares(order.symbol, int(order.value), reason=order.reason)
 
     def close_price(self, symbol: str) -> Decimal:
         if symbol not in self.current_data:
@@ -591,6 +779,57 @@ class PythonBacktestContext:
             )
         )
 
+    def record_factor(
+        self,
+        symbol: str,
+        factor_code: str,
+        exposure: float | int | str | Decimal,
+        *,
+        name: str,
+        formula: str,
+        observation_count: int,
+        normalization: str = "zscore",
+    ) -> None:
+        if self.current_date is None:
+            return
+        normalized_symbol = symbol.strip()
+        if normalized_symbol not in self.symbols:
+            raise ValueError(f"因子证券不在本次研究范围：{normalized_symbol}。")
+        instrument_id = self.instrument_ids_by_symbol.get(normalized_symbol)
+        if instrument_id is None:
+            raise ValueError(
+                f"因子证券 {normalized_symbol} 缺少永久 instrument_id，不能发布正式载荷。"
+            )
+        normalized_code = factor_code.strip().lower()
+        if re.fullmatch(r"[a-z][a-z0-9_]{1,63}", normalized_code) is None:
+            raise ValueError("因子代码必须使用 2-64 位小写字母、数字或下划线。")
+        normalized_name = name.strip()
+        normalized_formula = formula.strip()
+        if not normalized_name or len(normalized_name) > 160:
+            raise ValueError("因子名称不能为空且不能超过 160 个字符。")
+        if not normalized_formula or len(normalized_formula) > 2000:
+            raise ValueError("因子公式不能为空且不能超过 2000 个字符。")
+        if normalization != "zscore":
+            raise ValueError("正式横截面因子当前只接受 normalization='zscore'。")
+        if observation_count < 1:
+            raise ValueError("因子观测数必须大于 0。")
+        normalized_exposure = float(exposure)
+        if not math.isfinite(normalized_exposure):
+            raise ValueError("因子载荷必须是有限数值。")
+        self.record(
+            record_type="factor_exposure",
+            contract="wealthquant.factor-exposure-record.v1",
+            instrument_id=instrument_id,
+            market=self.market,
+            symbol=normalized_symbol,
+            factor_code=normalized_code,
+            factor_name=normalized_name,
+            factor_formula=normalized_formula,
+            exposure=normalized_exposure,
+            observation_count=observation_count,
+            normalization=normalization,
+        )
+
     @property
     def portfolio(self) -> PythonPortfolio:
         market_value = self.market_value()
@@ -663,15 +902,17 @@ class PythonBacktestContext:
                 total += Decimal(str(price_value)) * quantity
         return quantize_money(total)
 
-    def _history_rows(self, symbol: str, count: int) -> list[DailyBarRecord]:
+    def _history_rows(self, symbol: str, count: int) -> list[PythonDailyBar]:
         if self.current_date is None:
             return []
+        include_current_session = self.current_phase in {"close", "after"}
         rows = [
             row
             for row in self.bars_by_symbol.get(symbol, [])
-            if row.trade_date <= self.current_date
+            if row.trade_date < self.current_date
+            or (include_current_session and row.trade_date == self.current_date)
         ]
-        return rows[-max(count, 0):]
+        return rows[-max(count, 0) :]
 
 
 def run_python_backtest(
@@ -687,13 +928,53 @@ def run_python_backtest(
     data_items: list[str],
     parameters: dict[str, Any] | None = None,
 ) -> PythonBacktestResult:
-    universe_bars_by_symbol = load_daily_bars(
+    snapshot = prepare_python_research_snapshot(
         db,
+        code=code,
         market=market,
         symbols=symbols,
         start_date=start_date,
         end_date=end_date,
+        data_items=data_items,
     )
+    return run_python_backtest_from_snapshot(
+        name=name,
+        code=code,
+        market=market,
+        symbols=symbols,
+        start_date=start_date,
+        end_date=end_date,
+        initial_cash=initial_cash,
+        data_items=data_items,
+        parameters=parameters,
+        snapshot=snapshot,
+    )
+
+
+def run_python_backtest_from_snapshot(
+    *,
+    name: str,
+    code: str,
+    market: str,
+    symbols: list[str],
+    start_date: date,
+    end_date: date,
+    initial_cash: Decimal,
+    data_items: list[str],
+    snapshot: PythonResearchSnapshot,
+    parameters: dict[str, Any] | None = None,
+    cost_multiplier: Decimal = Decimal("1"),
+) -> PythonBacktestResult:
+    if cost_multiplier < Decimal("1"):
+        raise ValueError("成本压力倍数不能小于 1。")
+    universe_bars_by_symbol = {
+        symbol: [
+            row
+            for row in snapshot.bars_by_symbol.get(symbol, [])
+            if start_date <= row.trade_date <= end_date
+        ]
+        for symbol in symbols
+    }
     context = PythonBacktestContext(
         market=market,
         symbols=symbols,
@@ -701,13 +982,17 @@ def run_python_backtest(
         end_date=end_date,
         initial_cash=initial_cash,
         parameters=dict(parameters or {}),
-        db=db,
-        bars_by_symbol=dict(universe_bars_by_symbol),
+        bars_by_symbol={symbol: list(rows) for symbol, rows in snapshot.bars_by_symbol.items()},
+        data_item_records=snapshot.data_item_records,
+        instrument_ids_by_symbol=dict(snapshot.instrument_ids_by_symbol),
     )
     namespace = execute_strategy_code(code, context)
     initialize = callable_from_namespace(namespace, "initialize")
     if initialize is not None:
         initialize(context)
+    context.commission_bps *= cost_multiplier
+    context.min_commission *= cost_multiplier
+    context.slippage_bps *= cost_multiplier
     handle_data = callable_from_namespace(namespace, "handle_data")
     before_trading_start = callable_from_namespace(namespace, "before_trading_start")
     after_trading_end = callable_from_namespace(namespace, "after_trading_end")
@@ -717,28 +1002,38 @@ def run_python_backtest(
         context.benchmark_symbol is not None
         and context.benchmark_symbol not in context.bars_by_symbol
     ):
-        context.bars_by_symbol.update(
-            load_daily_bars(
-                db,
-                market=market,
-                symbols=[context.benchmark_symbol],
-                start_date=start_date,
-                end_date=end_date,
-            )
+        raise ValueError(
+            "沙箱无法在运行期访问数据库。请使用字面量调用 "
+            "set_benchmark('000300.SH')，以便任务入队前预加载基准行情。"
         )
 
     equity_points: list[PythonEquityPoint] = []
     previous_equity = quantize_money(initial_cash)
     for trade_date in trading_dates(universe_bars_by_symbol):
         context.current_date = trade_date
-        context.current_data = build_current_data(context.bars_by_symbol, trade_date)
+        context.current_phase = "before"
+        context.current_data = build_previous_close_data(
+            context.bars_by_symbol,
+            trade_date,
+        )
         if before_trading_start is not None:
             before_trading_start(context)
+
+        context.current_phase = "open"
+        context.current_data = build_open_data(context.bars_by_symbol, trade_date)
+        context.execute_pending_orders()
         context.run_scheduled("open")
+
+        context.current_phase = "handle"
         context.run_scheduled("every_bar")
         if handle_data is not None:
             handle_data(context, context.current_data)
+
+        context.current_phase = "close"
+        context.current_data = build_current_data(context.bars_by_symbol, trade_date)
         context.run_scheduled("close")
+
+        context.current_phase = "after"
         if after_trading_end is not None:
             after_trading_end(context)
         total_equity = context.total_equity()
@@ -759,6 +1054,15 @@ def run_python_backtest(
         )
         previous_equity = total_equity
 
+    equity_points = enrich_equity_points(
+        equity_points,
+        initial_cash=initial_cash,
+        benchmark_bars=(
+            context.bars_by_symbol.get(context.benchmark_symbol, [])
+            if context.benchmark_symbol is not None
+            else []
+        ),
+    )
     final_equity = equity_points[-1].total_equity if equity_points else context.cash
     metrics = build_python_metrics(
         initial_cash=initial_cash,
@@ -772,12 +1076,13 @@ def run_python_backtest(
             else []
         ),
     )
-    data_dependencies = build_data_dependencies(
-        db,
-        market=market,
-        symbols=symbols,
-        data_items=data_items,
-        bars_by_symbol=universe_bars_by_symbol,
+    metrics.update(
+        {
+            "commission_bps": str(context.commission_bps),
+            "minimum_commission": str(context.min_commission),
+            "slippage_bps": str(context.slippage_bps),
+            "cost_multiplier": str(cost_multiplier),
+        }
     )
     return PythonBacktestResult(
         id=str(uuid4()),
@@ -793,12 +1098,57 @@ def run_python_backtest(
         final_equity=final_equity,
         parameters=dict(context.parameters),
         data_items=data_items,
-        data_dependencies=data_dependencies,
+        data_dependencies=snapshot.data_dependencies,
         metrics=metrics,
         summary=f"Python 回测完成，交易 {len(context.trades)} 笔，最终权益 {final_equity}。",
         equity=equity_points,
         trades=context.trades,
         records=context.records,
+        target_weight_signals=context.target_weight_signals,
+    )
+
+
+def prepare_python_research_snapshot(
+    db: Session,
+    *,
+    code: str,
+    market: str,
+    symbols: list[str],
+    start_date: date,
+    end_date: date,
+    data_items: list[str],
+) -> PythonResearchSnapshot:
+    benchmark_symbols = extract_literal_benchmark_symbols(code)
+    load_symbols = list(dict.fromkeys([*symbols, *benchmark_symbols]))
+    bars_by_symbol = load_daily_bars(
+        db,
+        market=market,
+        symbols=load_symbols,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    instrument_ids_by_symbol = resolve_snapshot_instrument_ids(
+        db,
+        market=market,
+        symbols=load_symbols,
+        start_date=start_date,
+        end_date=end_date,
+        bars_by_symbol=bars_by_symbol,
+    )
+    data_item_records = load_data_item_snapshots(db, data_items=data_items)
+    data_dependencies = build_data_dependencies_from_snapshot(
+        market=market,
+        symbols=symbols,
+        data_items=data_items,
+        bars_by_symbol=bars_by_symbol,
+        data_item_records=data_item_records,
+        as_of_date=end_date,
+    )
+    return PythonResearchSnapshot(
+        bars_by_symbol=bars_by_symbol,
+        data_item_records=data_item_records,
+        data_dependencies=data_dependencies,
+        instrument_ids_by_symbol=instrument_ids_by_symbol,
     )
 
 
@@ -810,23 +1160,69 @@ def build_data_dependencies(
     data_items: list[str],
     bars_by_symbol: dict[str, list[DailyBarRecord]],
 ) -> list[PythonDataDependency]:
-    return [
-        build_daily_bar_dependency(symbols=symbols, bars_by_symbol=bars_by_symbol)
-        if data_item == "cn_a_daily_bars"
-        else build_generic_data_dependency(
-            db,
-            market=market,
-            symbols=symbols,
-            data_item_code=data_item,
-        )
-        for data_item in data_items
-    ]
+    snapshots = load_data_item_snapshots(db, data_items=data_items)
+    return build_data_dependencies_from_snapshot(
+        market=market,
+        symbols=symbols,
+        data_items=data_items,
+        bars_by_symbol={
+            symbol: [daily_bar_to_snapshot(row) for row in rows]
+            for symbol, rows in bars_by_symbol.items()
+        },
+        data_item_records=snapshots,
+        as_of_date=max(
+            (row.trade_date for rows in bars_by_symbol.values() for row in rows),
+            default=None,
+        ),
+    )
+
+
+def build_data_dependencies_from_snapshot(
+    *,
+    market: str,
+    symbols: list[str],
+    data_items: list[str],
+    bars_by_symbol: dict[str, list[PythonDailyBar]],
+    data_item_records: dict[str, list[PythonDataItemSnapshot]],
+    as_of_date: date | None = None,
+) -> list[PythonDataDependency]:
+    dependencies: list[PythonDataDependency] = []
+    for data_item in data_items:
+        if data_item == "cn_a_daily_bars":
+            dependencies.append(
+                build_daily_bar_dependency(
+                    symbols=symbols,
+                    bars_by_symbol=bars_by_symbol,
+                )
+            )
+        elif data_item not in data_item_records:
+            dependencies.append(
+                missing_generic_data_dependency(
+                    data_item_code=data_item,
+                    symbols=symbols,
+                    message=(
+                        "数据项记录表尚未初始化。请先运行数据库迁移并同步或导入 "
+                        f"{data_item}，再运行依赖该数据项的 Python 策略。"
+                    ),
+                )
+            )
+        else:
+            dependencies.append(
+                build_generic_data_dependency_from_snapshot(
+                    market=market,
+                    symbols=symbols,
+                    data_item_code=data_item,
+                    records=data_item_records[data_item],
+                    as_of_date=as_of_date,
+                )
+            )
+    return dependencies
 
 
 def build_daily_bar_dependency(
     *,
     symbols: list[str],
-    bars_by_symbol: dict[str, list[DailyBarRecord]],
+    bars_by_symbol: dict[str, list[PythonDailyBar]],
 ) -> PythonDataDependency:
     by_symbol = {symbol: len(bars_by_symbol.get(symbol, [])) for symbol in symbols}
     missing_symbols = [symbol for symbol, count in by_symbol.items() if count == 0]
@@ -859,15 +1255,8 @@ def build_generic_data_dependency(
     symbols: list[str],
     data_item_code: str,
 ) -> PythonDataDependency:
-    try:
-        records = list(
-            db.scalars(
-                select(DataItemRecord)
-                .where(DataItemRecord.data_item_code == data_item_code)
-                .order_by(DataItemRecord.observed_at, DataItemRecord.created_at)
-            )
-        )
-    except OperationalError:
+    snapshots = load_data_item_snapshots(db, data_items=[data_item_code])
+    if data_item_code not in snapshots:
         return missing_generic_data_dependency(
             data_item_code=data_item_code,
             symbols=symbols,
@@ -876,22 +1265,44 @@ def build_generic_data_dependency(
                 f"{data_item_code}，再运行依赖该数据项的 Python 策略。"
             ),
         )
-    matching_records = [
-        record
-        for record in records
-        if generic_dependency_record_matches(record, market=market)
-    ]
+    return build_generic_data_dependency_from_snapshot(
+        market=market,
+        symbols=symbols,
+        data_item_code=data_item_code,
+        records=snapshots[data_item_code],
+    )
+
+
+def build_generic_data_dependency_from_snapshot(
+    *,
+    market: str,
+    symbols: list[str],
+    data_item_code: str,
+    records: list[PythonDataItemSnapshot],
+    as_of_date: date | None = None,
+) -> PythonDataDependency:
+    matching_records = latest_data_item_versions(
+        [
+            record
+            for record in records
+            if generic_dependency_snapshot_matches(record, market=market)
+            and (
+                as_of_date is None
+                or normalize_snapshot_datetime(record.known_at).date() <= as_of_date
+            )
+        ]
+    )
     by_symbol = {
         symbol: sum(
             1
             for record in matching_records
-            if str(data_item_record_to_row(record).get("symbol", "")) == symbol
+            if str(data_item_snapshot_to_row(record).get("symbol", "")) == symbol
         )
         for symbol in symbols
     }
     missing_symbols = [symbol for symbol, count in by_symbol.items() if count == 0]
     latest_observed_at = max(
-        (record.observed_at for record in matching_records),
+        (record.known_at for record in matching_records),
         default=None,
     )
     status = "missing" if missing_symbols else "ready"
@@ -910,6 +1321,7 @@ def build_generic_data_dependency(
         coverage={
             "by_symbol": by_symbol,
             "missing_symbols": missing_symbols,
+            "temporal_semantics": "known_at_lte_backtest_end",
         },
         message=f"{data_item_code} 已覆盖当前回测标的。",
     )
@@ -938,9 +1350,25 @@ def missing_generic_data_dependency(
     )
 
 
-def generic_dependency_record_matches(record: DataItemRecord, *, market: str) -> bool:
+def generic_dependency_snapshot_matches(
+    record: PythonDataItemSnapshot,
+    *,
+    market: str,
+) -> bool:
     record_market = record.record_key.get("market") or record.values.get("market")
     return record_market is None or str(record_market) == market
+
+
+def latest_data_item_versions(
+    records: list[PythonDataItemSnapshot],
+) -> list[PythonDataItemSnapshot]:
+    latest_versions: dict[tuple[str, str], PythonDataItemSnapshot] = {}
+    for record in records:
+        identity = (record.provider_code, record.key_hash)
+        current = latest_versions.get(identity)
+        if current is None or data_item_version_order(record) > (data_item_version_order(current)):
+            latest_versions[identity] = record
+    return sorted(latest_versions.values(), key=data_item_version_order)
 
 
 def run_python_parameter_scan(
@@ -958,10 +1386,49 @@ def run_python_parameter_scan(
     parameter_grid: dict[str, list[Any]],
     sort_metric: str,
 ) -> PythonParameterScanResult:
+    snapshot = prepare_python_research_snapshot(
+        db,
+        code=code,
+        market=market,
+        symbols=symbols,
+        start_date=start_date,
+        end_date=end_date,
+        data_items=data_items,
+    )
+    return run_python_parameter_scan_from_snapshot(
+        name=name,
+        code=code,
+        market=market,
+        symbols=symbols,
+        start_date=start_date,
+        end_date=end_date,
+        initial_cash=initial_cash,
+        data_items=data_items,
+        parameters=parameters,
+        parameter_grid=parameter_grid,
+        sort_metric=sort_metric,
+        snapshot=snapshot,
+    )
+
+
+def run_python_parameter_scan_from_snapshot(
+    *,
+    name: str,
+    code: str,
+    market: str,
+    symbols: list[str],
+    start_date: date,
+    end_date: date,
+    initial_cash: Decimal,
+    data_items: list[str],
+    parameters: dict[str, Any],
+    parameter_grid: dict[str, list[Any]],
+    sort_metric: str,
+    snapshot: PythonResearchSnapshot,
+) -> PythonParameterScanResult:
     candidates: list[tuple[dict[str, Any], PythonBacktestResult]] = []
     for candidate_parameters in expand_parameter_grid(parameters, parameter_grid):
-        result = run_python_backtest(
-            db,
+        result = run_python_backtest_from_snapshot(
             name=name,
             code=code,
             market=market,
@@ -971,6 +1438,7 @@ def run_python_parameter_scan(
             initial_cash=initial_cash,
             data_items=data_items,
             parameters=candidate_parameters,
+            snapshot=snapshot,
         )
         candidates.append((candidate_parameters, result))
 
@@ -1034,30 +1502,197 @@ def load_daily_bars(
     symbols: list[str],
     start_date: date,
     end_date: date,
-) -> dict[str, list[DailyBarRecord]]:
+) -> dict[str, list[PythonDailyBar]]:
+    from app.services.market import get_instrument_by_market_symbol
+
     market_aliases = daily_bar_market_aliases(market)
     symbol_aliases = {symbol: daily_bar_symbol_aliases(symbol) for symbol in symbols}
     query_symbols = sorted({alias for aliases in symbol_aliases.values() for alias in aliases})
+    instruments_by_symbol = {
+        symbol: (
+            get_instrument_by_market_symbol(
+                db,
+                market_code=market,
+                symbol=symbol,
+                as_of=start_date,
+            )
+            or get_instrument_by_market_symbol(
+                db,
+                market_code=market,
+                symbol=symbol,
+                as_of=end_date,
+            )
+        )
+        for symbol in symbols
+    }
+    instrument_ids = {
+        instrument.id for instrument in instruments_by_symbol.values() if instrument is not None
+    }
+    identity_filter: ColumnElement[bool] = DailyBarRecord.symbol.in_(query_symbols)
+    if instrument_ids:
+        identity_filter = or_(
+            identity_filter,
+            DailyBarRecord.instrument_id.in_(instrument_ids),
+        )
     rows = list(
         db.scalars(
             select(DailyBarRecord)
             .where(
                 DailyBarRecord.market.in_(market_aliases),
-                DailyBarRecord.symbol.in_(query_symbols),
+                identity_filter,
                 DailyBarRecord.trade_date >= start_date,
                 DailyBarRecord.trade_date <= end_date,
             )
             .order_by(DailyBarRecord.symbol, DailyBarRecord.trade_date)
         )
     )
-    result: dict[str, list[DailyBarRecord]] = {symbol: [] for symbol in symbols}
+    result: dict[str, list[PythonDailyBar]] = {symbol: [] for symbol in symbols}
     rows_by_symbol: dict[str, list[DailyBarRecord]] = {}
     for row in rows:
         rows_by_symbol.setdefault(row.symbol, []).append(row)
     for symbol, aliases in symbol_aliases.items():
+        instrument = instruments_by_symbol[symbol]
+        selected_rows: dict[str, DailyBarRecord] = {}
         for alias in aliases:
-            result[symbol].extend(rows_by_symbol.get(alias, []))
+            for row in rows_by_symbol.get(alias, []):
+                selected_rows[row.id] = row
+        if instrument is not None:
+            for row in rows:
+                if row.instrument_id == instrument.id:
+                    selected_rows[row.id] = row
+        result[symbol] = [
+            daily_bar_to_snapshot(row)
+            for row in sorted(
+                selected_rows.values(),
+                key=lambda item: (item.trade_date, item.symbol),
+            )
+        ]
     return result
+
+
+def daily_bar_to_snapshot(row: DailyBarRecord) -> PythonDailyBar:
+    return PythonDailyBar(
+        instrument_id=row.instrument_id,
+        trade_date=row.trade_date,
+        open=row.open,
+        high=row.high,
+        low=row.low,
+        close=row.close,
+        volume=row.volume,
+        amount=row.amount,
+    )
+
+
+def resolve_snapshot_instrument_ids(
+    db: Session,
+    *,
+    market: str,
+    symbols: list[str],
+    start_date: date,
+    end_date: date,
+    bars_by_symbol: dict[str, list[PythonDailyBar]],
+) -> dict[str, str | None]:
+    from app.services.market import get_instrument_by_market_symbol
+
+    resolved: dict[str, str | None] = {}
+    for symbol in symbols:
+        bar_instrument_ids = {
+            row.instrument_id
+            for row in bars_by_symbol.get(symbol, [])
+            if row.instrument_id is not None
+        }
+        if len(bar_instrument_ids) > 1:
+            raise ValueError(
+                f"研究标的 {symbol} 在回测区间关联到多个 instrument_id，请先修复证券身份数据。"
+            )
+        if bar_instrument_ids:
+            resolved[symbol] = next(iter(bar_instrument_ids))
+            continue
+        instrument = get_instrument_by_market_symbol(
+            db,
+            market_code=market,
+            symbol=symbol,
+            as_of=start_date,
+        ) or get_instrument_by_market_symbol(
+            db,
+            market_code=market,
+            symbol=symbol,
+            as_of=end_date,
+        )
+        resolved[symbol] = instrument.id if instrument is not None else None
+    return resolved
+
+
+def load_data_item_snapshots(
+    db: Session,
+    *,
+    data_items: list[str],
+) -> dict[str, list[PythonDataItemSnapshot]]:
+    requested_items = sorted(set(data_items) - {"cn_a_daily_bars"})
+    if not requested_items:
+        return {}
+    try:
+        records = list(
+            db.scalars(
+                select(DataItemRecord)
+                .where(DataItemRecord.data_item_code.in_(requested_items))
+                .order_by(
+                    DataItemRecord.data_item_code,
+                    DataItemRecord.effective_at,
+                    DataItemRecord.known_at,
+                    DataItemRecord.ingested_at,
+                )
+            )
+        )
+    except OperationalError:
+        db.rollback()
+        return {}
+    snapshots: dict[str, list[PythonDataItemSnapshot]] = {
+        data_item_code: [] for data_item_code in requested_items
+    }
+    for record in records:
+        snapshots[record.data_item_code].append(data_item_record_to_snapshot(record))
+    return snapshots
+
+
+def data_item_record_to_snapshot(record: DataItemRecord) -> PythonDataItemSnapshot:
+    return PythonDataItemSnapshot(
+        data_item_code=record.data_item_code,
+        provider_code=record.provider_code,
+        record_key=dict(record.record_key),
+        values=dict(record.values),
+        key_hash=record.key_hash,
+        source_hash=record.source_hash,
+        observed_at=record.observed_at,
+        effective_at=record.effective_at,
+        known_at=record.known_at,
+        ingested_at=record.ingested_at,
+        created_at=record.created_at,
+    )
+
+
+def extract_literal_benchmark_symbols(code: str) -> list[str]:
+    tree = ast.parse(code, filename="<wealthquant-python-strategy>", mode="exec")
+    symbols: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not node.args:
+            continue
+        function_name = (
+            node.func.id
+            if isinstance(node.func, ast.Name)
+            else node.func.attr
+            if isinstance(node.func, ast.Attribute)
+            else None
+        )
+        argument = node.args[0]
+        if (
+            function_name == "set_benchmark"
+            and isinstance(argument, ast.Constant)
+            and isinstance(argument.value, str)
+            and argument.value.strip()
+        ):
+            symbols.append(argument.value.strip())
+    return list(dict.fromkeys(symbols))
 
 
 def daily_bar_market_aliases(market: str) -> list[str]:
@@ -1118,6 +1753,7 @@ def build_wealthquant_module(context: PythonBacktestContext) -> ModuleType:
     module.order_target_percent = context.order_target_percent  # type: ignore[attr-defined]
     module.order_value = context.order_value  # type: ignore[attr-defined]
     module.record = context.record  # type: ignore[attr-defined]
+    module.record_factor = context.record_factor  # type: ignore[attr-defined]
     module.run_daily = context.run_daily  # type: ignore[attr-defined]
     module.run_weekly = context.run_weekly  # type: ignore[attr-defined]
     module.run_monthly = context.run_monthly  # type: ignore[attr-defined]
@@ -1145,6 +1781,15 @@ def safe_builtins() -> dict[str, Any]:
             return sys.modules[name]
         return importlib.import_module(name)
 
+    def safe_print(
+        *values: object,
+        sep: str = " ",
+        end: str = "\n",
+        flush: bool = False,
+    ) -> None:
+        # 不接受 file 参数，确保策略日志只能进入沙箱受限输出缓冲区。
+        print(*values, sep=sep, end=end, flush=flush)
+
     return {
         "__import__": safe_import,
         "abs": abs,
@@ -1157,6 +1802,7 @@ def safe_builtins() -> dict[str, Any]:
         "list": list,
         "max": max,
         "min": min,
+        "print": safe_print,
         "range": range,
         "round": round,
         "set": set,
@@ -1175,12 +1821,12 @@ def callable_from_namespace(
     return value if callable(value) else None
 
 
-def trading_dates(bars_by_symbol: dict[str, list[DailyBarRecord]]) -> list[date]:
+def trading_dates(bars_by_symbol: dict[str, list[PythonDailyBar]]) -> list[date]:
     return sorted({row.trade_date for rows in bars_by_symbol.values() for row in rows})
 
 
 def build_current_data(
-    bars_by_symbol: dict[str, list[DailyBarRecord]],
+    bars_by_symbol: dict[str, list[PythonDailyBar]],
     trade_date: date,
 ) -> dict[str, dict[str, Any]]:
     data: dict[str, dict[str, Any]] = {}
@@ -1191,7 +1837,49 @@ def build_current_data(
     return data
 
 
-def bar_to_dict(row: DailyBarRecord) -> dict[str, Any]:
+def build_open_data(
+    bars_by_symbol: dict[str, list[PythonDailyBar]],
+    trade_date: date,
+) -> dict[str, dict[str, Any]]:
+    data: dict[str, dict[str, Any]] = {}
+    for symbol, rows in bars_by_symbol.items():
+        row = next((candidate for candidate in rows if candidate.trade_date == trade_date), None)
+        if row is not None:
+            data[symbol] = {
+                "trade_date": row.trade_date,
+                "open": row.open,
+                "high": row.open,
+                "low": row.open,
+                "close": row.open,
+                "volume": 0,
+                "amount": Decimal("0"),
+            }
+    return data
+
+
+def build_previous_close_data(
+    bars_by_symbol: dict[str, list[PythonDailyBar]],
+    trade_date: date,
+) -> dict[str, dict[str, Any]]:
+    data: dict[str, dict[str, Any]] = {}
+    for symbol, rows in bars_by_symbol.items():
+        previous_rows = [row for row in rows if row.trade_date < trade_date]
+        if not previous_rows:
+            continue
+        row = previous_rows[-1]
+        data[symbol] = {
+            "trade_date": row.trade_date,
+            "open": row.close,
+            "high": row.close,
+            "low": row.close,
+            "close": row.close,
+            "volume": 0,
+            "amount": Decimal("0"),
+        }
+    return data
+
+
+def bar_to_dict(row: PythonDailyBar) -> dict[str, Any]:
     return {
         "trade_date": row.trade_date,
         "open": row.open,
@@ -1224,7 +1912,7 @@ def current_data_from_bar(symbol: str, values: dict[str, Any]) -> PythonCurrentD
     )
 
 
-def value_from_bar(row: DailyBarRecord, field_name: str) -> Any:
+def value_from_bar(row: PythonDailyBar, field_name: str) -> Any:
     if field_name == "trade_date":
         return row.trade_date
     if field_name in {"open", "high", "low", "close", "volume", "amount"}:
@@ -1240,31 +1928,67 @@ def serializable_value(value: Any) -> Any:
     return value
 
 
-def data_item_record_matches(
-    record: DataItemRecord,
+def data_item_snapshot_matches(
+    record: PythonDataItemSnapshot,
     *,
     current_date: date,
     market: str,
     key_filters: dict[str, object],
 ) -> bool:
-    if record.observed_at.date() > current_date:
+    decision_at = datetime.combine(
+        current_date,
+        time(hour=9, minute=15),
+        tzinfo=ZoneInfo("Asia/Shanghai"),
+    )
+    if (
+        normalize_snapshot_datetime(record.effective_at) > decision_at
+        or normalize_snapshot_datetime(record.known_at) > decision_at
+    ):
         return False
     record_market = record.record_key.get("market") or record.values.get("market")
     if record_market is not None and str(record_market) != market:
         return False
-    row = data_item_record_to_row(record)
+    row = data_item_snapshot_to_row(record)
     return all(str(row.get(field, "")) == str(value) for field, value in key_filters.items())
 
 
-def data_item_record_to_row(record: DataItemRecord) -> dict[str, Any]:
+def data_item_version_order(
+    record: PythonDataItemSnapshot,
+) -> tuple[datetime, datetime, datetime, str]:
+    return (
+        normalize_snapshot_datetime(record.effective_at),
+        normalize_snapshot_datetime(record.known_at),
+        normalize_snapshot_datetime(record.ingested_at),
+        record.source_hash,
+    )
+
+
+def normalize_snapshot_datetime(value: datetime) -> datetime:
+    china_timezone = ZoneInfo("Asia/Shanghai")
+    return (
+        value.replace(tzinfo=china_timezone)
+        if value.tzinfo is None
+        else value.astimezone(china_timezone)
+    )
+
+
+def data_item_snapshot_to_row(record: PythonDataItemSnapshot) -> dict[str, Any]:
     row: dict[str, Any] = {
         "data_item_code": record.data_item_code,
         "provider_code": record.provider_code,
         "observed_at": record.observed_at.isoformat(),
+        "effective_at": record.effective_at.isoformat(),
+        "known_at": record.known_at.isoformat(),
+        "ingested_at": record.ingested_at.isoformat(),
+        "source_hash": record.source_hash,
     }
     row.update({key: serializable_value(value) for key, value in record.record_key.items()})
     row.update({key: serializable_value(value) for key, value in record.values.items()})
     return row
+
+
+def data_item_record_to_row(record: DataItemRecord) -> dict[str, Any]:
+    return data_item_snapshot_to_row(data_item_record_to_snapshot(record))
 
 
 def build_python_metrics(
@@ -1274,7 +1998,7 @@ def build_python_metrics(
     equity_points: list[PythonEquityPoint],
     trades: list[PythonTrade],
     benchmark_symbol: str | None = None,
-    benchmark_bars: list[DailyBarRecord] | None = None,
+    benchmark_bars: list[PythonDailyBar] | None = None,
 ) -> dict[str, Any]:
     total_return = (
         Decimal("0")
@@ -1350,10 +2074,69 @@ def build_python_metrics(
     return metrics
 
 
+def enrich_equity_points(
+    equity_points: list[PythonEquityPoint],
+    *,
+    initial_cash: Decimal,
+    benchmark_bars: list[PythonDailyBar],
+) -> list[PythonEquityPoint]:
+    if not equity_points:
+        return []
+    benchmark_closes = align_benchmark_closes(
+        dates=[point.trade_date for point in equity_points],
+        benchmark_bars=benchmark_bars,
+    )
+    benchmark_start = next(
+        (close for close in benchmark_closes if close is not None and close > 0),
+        None,
+    )
+    peak = initial_cash
+    enriched: list[PythonEquityPoint] = []
+    for point, benchmark_close in zip(
+        equity_points,
+        benchmark_closes,
+        strict=True,
+    ):
+        peak = max(peak, point.total_equity)
+        cumulative_return = (
+            Decimal("0")
+            if initial_cash <= 0
+            else quantize_money(point.total_equity / initial_cash - Decimal("1"))
+        )
+        drawdown = (
+            Decimal("0") if peak <= 0 else quantize_money(point.total_equity / peak - Decimal("1"))
+        )
+        benchmark_cumulative_return = (
+            None
+            if benchmark_start is None or benchmark_close is None or benchmark_close <= 0
+            else quantize_money(benchmark_close / benchmark_start - Decimal("1"))
+        )
+        benchmark_equity = (
+            None
+            if benchmark_cumulative_return is None
+            else quantize_money(initial_cash * (Decimal("1") + benchmark_cumulative_return))
+        )
+        enriched.append(
+            PythonEquityPoint(
+                trade_date=point.trade_date,
+                cash=point.cash,
+                market_value=point.market_value,
+                total_equity=point.total_equity,
+                daily_return=point.daily_return,
+                positions=point.positions,
+                cumulative_return=cumulative_return,
+                drawdown=drawdown,
+                benchmark_equity=benchmark_equity,
+                benchmark_cumulative_return=benchmark_cumulative_return,
+            )
+        )
+    return enriched
+
+
 def build_benchmark_metrics(
     *,
     benchmark_symbol: str,
-    benchmark_bars: list[DailyBarRecord],
+    benchmark_bars: list[PythonDailyBar],
     equity_points: list[PythonEquityPoint],
     total_return: Decimal,
     annualized_return: float,
@@ -1405,7 +2188,7 @@ def build_benchmark_metrics(
 def align_benchmark_closes(
     *,
     dates: list[date],
-    benchmark_bars: list[DailyBarRecord],
+    benchmark_bars: list[PythonDailyBar],
 ) -> list[Decimal | None]:
     sorted_bars = sorted(benchmark_bars, key=lambda row: row.trade_date)
     closes: list[Decimal | None] = []
@@ -1554,8 +2337,7 @@ def calculate_beta(strategy_returns: list[float], benchmark_returns: list[float]
         for strategy_return, benchmark_return in paired_returns
     )
     benchmark_variance = sum(
-        (benchmark_return - benchmark_mean) ** 2
-        for _, benchmark_return in paired_returns
+        (benchmark_return - benchmark_mean) ** 2 for _, benchmark_return in paired_returns
     )
     if benchmark_variance == 0:
         return 0.0

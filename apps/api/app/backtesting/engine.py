@@ -1,5 +1,5 @@
-from datetime import date, timedelta
-from decimal import Decimal
+from datetime import date, datetime, time, timedelta
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,7 +17,8 @@ from app.backtesting.rules import (
     get_open_trade_dates,
     is_price_limited,
 )
-from app.models import DailyBarRecord, Signal, StrategyVersion
+from app.core.time import CHINA_TZ
+from app.models import CorporateAction, DailyBarRecord, Signal, StrategyVersion
 
 
 def run_backtest_engine(
@@ -27,6 +28,7 @@ def run_backtest_engine(
 ) -> BacktestResult:
     trade_dates = get_open_trade_dates(db, config.market, config.start_date, config.end_date)
     bars = load_bars(db, config=config)
+    corporate_actions = load_corporate_actions(db, config=config, bars=bars)
     signals = load_signals(db, strategy_version=strategy_version, config=config)
     intents = build_signal_intents(signals, trade_dates)
 
@@ -37,8 +39,37 @@ def run_backtest_engine(
     equity_points: list[EquitySnapshot] = []
     high_water_mark = cash
     previous_equity = cash
+    entitlement_basis: dict[str, int] = {}
+    cash_receivables: dict[str, Decimal] = {}
+    share_receivables: dict[str, tuple[str, int]] = {}
+    accrued_action_ids: set[str] = set()
+    paid_action_ids: set[str] = set()
+    delivered_action_ids: set[str] = set()
 
     for trade_date in trade_dates:
+        accrue_corporate_actions(
+            trade_date=trade_date,
+            actions=corporate_actions,
+            entitlement_basis=entitlement_basis,
+            cash_receivables=cash_receivables,
+            share_receivables=share_receivables,
+            accrued_action_ids=accrued_action_ids,
+            skipped_orders=skipped_orders,
+        )
+        cash = settle_corporate_action_cash(
+            trade_date=trade_date,
+            cash=cash,
+            actions=corporate_actions,
+            cash_receivables=cash_receivables,
+            paid_action_ids=paid_action_ids,
+        )
+        deliver_corporate_action_shares(
+            trade_date=trade_date,
+            actions=corporate_actions,
+            lots=lots,
+            share_receivables=share_receivables,
+            delivered_action_ids=delivered_action_ids,
+        )
         for intent in intents.get(trade_date, []):
             symbol_bars = bars.get(intent.symbol, {})
             today_bar = symbol_bars.get(trade_date)
@@ -72,7 +103,12 @@ def run_backtest_engine(
                     continue
 
                 gross_amount = quantize_money(today_bar.open * quantity)
-                fee = calculate_fee(gross_amount, config.fee_model)
+                fee = calculate_fee(
+                    gross_amount,
+                    config.fee_model,
+                    side="buy",
+                    quantity=quantity,
+                )
                 slippage = calculate_slippage(gross_amount, config.slippage_model)
                 net_amount = quantize_money(gross_amount + fee + slippage)
                 cash = quantize_money(cash - net_amount)
@@ -108,7 +144,12 @@ def run_backtest_engine(
                     continue
 
                 gross_amount = quantize_money(today_bar.open * available_quantity)
-                fee = calculate_fee(gross_amount, config.fee_model)
+                fee = calculate_fee(
+                    gross_amount,
+                    config.fee_model,
+                    side="sell",
+                    quantity=available_quantity,
+                )
                 slippage = calculate_slippage(gross_amount, config.slippage_model)
                 net_amount = quantize_money(gross_amount - fee - slippage)
                 cash = quantize_money(cash + net_amount)
@@ -130,6 +171,12 @@ def run_backtest_engine(
                     )
                 )
 
+        capture_corporate_action_entitlements(
+            trade_date=trade_date,
+            actions=corporate_actions,
+            lots=lots,
+            entitlement_basis=entitlement_basis,
+        )
         snapshot = build_equity_snapshot(
             trade_date=trade_date,
             cash=cash,
@@ -137,6 +184,8 @@ def run_backtest_engine(
             bars=bars,
             previous_equity=previous_equity,
             high_water_mark=high_water_mark,
+            cash_receivable=sum(cash_receivables.values(), Decimal("0")),
+            pending_share_quantities=_pending_share_quantities(share_receivables),
         )
         equity_points.append(snapshot)
         previous_equity = snapshot.total_equity
@@ -149,6 +198,11 @@ def run_backtest_engine(
         equity_points=equity_points,
         trades=trades,
     )
+    metrics["ending_corporate_action_receivable"] = str(
+        quantize_money(sum(cash_receivables.values(), Decimal("0")))
+    )
+    metrics["price_adjustment_mode"] = "raw"
+    metrics["corporate_action_policy"] = "raw-corporate-action-ledger-v1"
     return BacktestResult(
         equity_points=equity_points,
         trades=trades,
@@ -196,6 +250,279 @@ def load_bars(db: Session, *, config: BacktestConfig) -> dict[str, dict[date, Da
     for row in rows:
         bars.setdefault(row.symbol, {})[row.trade_date] = row
     return bars
+
+
+def load_corporate_actions(
+    db: Session,
+    *,
+    config: BacktestConfig,
+    bars: dict[str, dict[date, DailyBarRecord]],
+) -> dict[str, list[CorporateAction]]:
+    instrument_to_symbol = {
+        row.instrument_id: symbol
+        for symbol, symbol_rows in bars.items()
+        for row in symbol_rows.values()
+        if row.instrument_id is not None
+    }
+    if not instrument_to_symbol:
+        return {}
+    knowledge_cutoff = datetime.combine(
+        config.end_date,
+        time.max,
+        tzinfo=CHINA_TZ,
+    )
+    rows = list(
+        db.scalars(
+            select(CorporateAction)
+            .where(
+                CorporateAction.instrument_id.in_(list(instrument_to_symbol)),
+                CorporateAction.ex_date >= config.start_date,
+                CorporateAction.ex_date <= config.end_date,
+                CorporateAction.known_at <= knowledge_cutoff,
+                CorporateAction.status == "implemented",
+            )
+            .order_by(
+                CorporateAction.known_at,
+                CorporateAction.ingested_at,
+                CorporateAction.created_at,
+            )
+        )
+    )
+    latest_before_ex_date: dict[tuple[str, str], CorporateAction] = {}
+    for action in rows:
+        if action.known_at.date() <= action.ex_date:
+            latest_before_ex_date[(action.provider_code, action.source_event_id)] = (
+                action
+            )
+    result: dict[str, list[CorporateAction]] = {}
+    for action in latest_before_ex_date.values():
+        symbol = instrument_to_symbol.get(action.instrument_id)
+        if symbol is not None:
+            result.setdefault(symbol, []).append(action)
+    for actions in result.values():
+        actions.sort(key=lambda item: (item.ex_date, item.source_event_id))
+    return result
+
+
+def capture_corporate_action_entitlements(
+    *,
+    trade_date: date,
+    actions: dict[str, list[CorporateAction]],
+    lots: dict[str, list[dict[str, object]]],
+    entitlement_basis: dict[str, int],
+) -> None:
+    for symbol, symbol_actions in actions.items():
+        quantity = sum(
+            parse_int(lot.get("quantity"), default=0)
+            for lot in lots.get(symbol, [])
+        )
+        for action in symbol_actions:
+            if action.record_date == trade_date:
+                entitlement_basis.setdefault(action.id, quantity)
+
+
+def accrue_corporate_actions(
+    *,
+    trade_date: date,
+    actions: dict[str, list[CorporateAction]],
+    entitlement_basis: dict[str, int],
+    cash_receivables: dict[str, Decimal],
+    share_receivables: dict[str, tuple[str, int]],
+    accrued_action_ids: set[str],
+    skipped_orders: list[dict[str, object]],
+) -> None:
+    for symbol, symbol_actions in actions.items():
+        for action in symbol_actions:
+            if action.id in accrued_action_ids or action.ex_date > trade_date:
+                continue
+            quantity_basis = entitlement_basis.get(action.id)
+            if quantity_basis is None or quantity_basis <= 0:
+                accrued_action_ids.add(action.id)
+                continue
+            cash_rate = _corporate_action_cash_rate(action)
+            if cash_rate > 0:
+                cash_receivables[action.id] = quantize_money(
+                    Decimal(quantity_basis) * cash_rate
+                )
+            share_rate = _corporate_action_share_rate(action)
+            if share_rate != 0:
+                exact_quantity = Decimal(quantity_basis) * share_rate
+                delivered_quantity = int(
+                    exact_quantity.to_integral_value(rounding=ROUND_HALF_UP)
+                )
+                if Decimal(delivered_quantity) != exact_quantity:
+                    skipped_orders.append(
+                        {
+                            "market": "corporate_action",
+                            "symbol": symbol,
+                            "side": "entitlement",
+                            "trade_date": trade_date.isoformat(),
+                            "reason": "fractional_share_entitlement_requires_cash_in_lieu",
+                            "corporate_action_id": action.id,
+                            "exact_share_quantity": str(exact_quantity),
+                        }
+                    )
+                elif delivered_quantity != 0:
+                    share_receivables[action.id] = (symbol, delivered_quantity)
+            accrued_action_ids.add(action.id)
+
+
+def settle_corporate_action_cash(
+    *,
+    trade_date: date,
+    cash: Decimal,
+    actions: dict[str, list[CorporateAction]],
+    cash_receivables: dict[str, Decimal],
+    paid_action_ids: set[str],
+) -> Decimal:
+    next_cash = cash
+    for symbol_actions in actions.values():
+        for action in symbol_actions:
+            if (
+                action.id in paid_action_ids
+                or action.id not in cash_receivables
+                or action.payable_date is None
+                or action.payable_date > trade_date
+            ):
+                continue
+            next_cash = quantize_money(next_cash + cash_receivables.pop(action.id))
+            paid_action_ids.add(action.id)
+    return next_cash
+
+
+def deliver_corporate_action_shares(
+    *,
+    trade_date: date,
+    actions: dict[str, list[CorporateAction]],
+    lots: dict[str, list[dict[str, object]]],
+    share_receivables: dict[str, tuple[str, int]],
+    delivered_action_ids: set[str],
+) -> None:
+    for symbol_actions in actions.values():
+        for action in symbol_actions:
+            if action.id in delivered_action_ids:
+                continue
+            receivable = share_receivables.get(action.id)
+            if receivable is None:
+                continue
+            delivery_date = _corporate_action_delivery_date(action)
+            if delivery_date > trade_date:
+                continue
+            symbol, quantity = share_receivables.pop(action.id)
+            if quantity > 0:
+                lots.setdefault(symbol, []).append(
+                    {
+                        "quantity": quantity,
+                        "available_from": trade_date,
+                        "source": "corporate_action",
+                        "corporate_action_id": action.id,
+                    }
+                )
+            else:
+                _apply_negative_corporate_action_quantity(
+                    lots=lots.setdefault(symbol, []),
+                    quantity_delta=quantity,
+                )
+            delivered_action_ids.add(action.id)
+
+
+def _pending_share_quantities(
+    share_receivables: dict[str, tuple[str, int]],
+) -> dict[str, int]:
+    pending: dict[str, int] = {}
+    for symbol, quantity in share_receivables.values():
+        pending[symbol] = pending.get(symbol, 0) + quantity
+    return pending
+
+
+def _corporate_action_cash_rate(action: CorporateAction) -> Decimal:
+    gross = _term_decimal(
+        action.terms,
+        "cash_dividend_before_tax_per_share",
+    )
+    return _term_decimal(
+        action.terms,
+        "cash_dividend_after_tax_per_share",
+        fallback=gross,
+    )
+
+
+def _corporate_action_share_rate(action: CorporateAction) -> Decimal:
+    split_ratio_value = action.terms.get("split_ratio")
+    if split_ratio_value not in (None, ""):
+        split_ratio = _term_decimal(action.terms, "split_ratio")
+        return split_ratio - Decimal("1") if split_ratio > 0 else Decimal("0")
+    total = _term_decimal(action.terms, "stock_dividend_per_share")
+    if total > 0:
+        return total
+    return _term_decimal(
+        action.terms,
+        "bonus_share_per_share",
+    ) + _term_decimal(
+        action.terms,
+        "capitalization_share_per_share",
+    )
+
+
+def _corporate_action_delivery_date(action: CorporateAction) -> date:
+    value = action.terms.get("listing_date")
+    if value not in (None, ""):
+        try:
+            return date.fromisoformat(str(value))
+        except ValueError:
+            pass
+    return action.ex_date
+
+
+def _apply_negative_corporate_action_quantity(
+    *,
+    lots: list[dict[str, object]],
+    quantity_delta: int,
+) -> None:
+    current_quantity = sum(
+        parse_int(lot.get("quantity"), default=0)
+        for lot in lots
+    )
+    target_quantity = current_quantity + quantity_delta
+    if quantity_delta >= 0 or target_quantity < 0:
+        return
+    remaining_target = target_quantity
+    active_lots = [
+        lot
+        for lot in lots
+        if parse_int(lot.get("quantity"), default=0) > 0
+    ]
+    for index, lot in enumerate(active_lots):
+        before = parse_int(lot.get("quantity"), default=0)
+        after = (
+            remaining_target
+            if index == len(active_lots) - 1
+            else int(
+                (
+                    Decimal(target_quantity)
+                    * Decimal(before)
+                    / Decimal(current_quantity)
+                ).to_integral_value(rounding=ROUND_HALF_UP)
+            )
+        )
+        lot["quantity"] = after
+        remaining_target -= after
+
+
+def _term_decimal(
+    terms: dict[str, object],
+    key: str,
+    *,
+    fallback: Decimal = Decimal("0"),
+) -> Decimal:
+    value = terms.get(key)
+    if value in (None, ""):
+        return fallback
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return fallback
+    return max(result, Decimal("0"))
 
 
 def load_signals(
@@ -304,11 +631,18 @@ def build_equity_snapshot(
     bars: dict[str, dict[date, DailyBarRecord]],
     previous_equity: Decimal,
     high_water_mark: Decimal,
+    cash_receivable: Decimal = Decimal("0"),
+    pending_share_quantities: dict[str, int] | None = None,
 ) -> EquitySnapshot:
+    pending_share_quantities = pending_share_quantities or {}
     market_value = Decimal("0")
     positions: dict[str, object] = {}
     for symbol, symbol_lots in lots.items():
-        quantity = sum(parse_int(lot.get("quantity"), default=0) for lot in symbol_lots)
+        settled_quantity = sum(
+            parse_int(lot.get("quantity"), default=0) for lot in symbol_lots
+        )
+        pending_quantity = pending_share_quantities.get(symbol, 0)
+        quantity = settled_quantity + pending_quantity
         if quantity <= 0:
             continue
         close = close_bar_for(bars.get(symbol, {}), trade_date)
@@ -316,13 +650,16 @@ def build_equity_snapshot(
             continue
         value = quantize_money(close.close * quantity)
         market_value += value
-        positions[symbol] = {
-            "quantity": quantity,
+        position_snapshot: dict[str, object] = {
+            "quantity": settled_quantity,
             "close": str(quantize_money(close.close)),
             "market_value": str(value),
         }
+        if pending_quantity != 0:
+            position_snapshot["pending_corporate_action_quantity"] = pending_quantity
+        positions[symbol] = position_snapshot
     market_value = quantize_money(market_value)
-    total_equity = quantize_money(cash + market_value)
+    total_equity = quantize_money(cash + cash_receivable + market_value)
     daily_return = Decimal("0")
     if previous_equity > 0:
         daily_return = ((total_equity / previous_equity) - Decimal("1")).quantize(

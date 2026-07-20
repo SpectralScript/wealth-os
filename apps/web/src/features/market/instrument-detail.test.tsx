@@ -1,11 +1,15 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NotificationProvider } from "@/components/ui/notification";
+
 const apiMocks = vi.hoisted(() => ({
+  fetchInstrumentLifecycleEvents: vi.fn(),
   fetchInstrument: vi.fn(),
   fetchInstrumentProfile: vi.fn(),
   fetchNewsArticles: vi.fn(),
   fetchSignals: vi.fn(),
+  processInstrumentLifecycleEvents: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
@@ -35,6 +39,8 @@ const instrument = {
   lot_size: 100,
   tick_size: "0.01",
   listing_status: "listed",
+  listed_on: "1999-11-10",
+  delisted_on: null,
   market: {
     id: "market-cn",
     code: "CN",
@@ -63,6 +69,7 @@ describe("标的详情", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchInstrument.mockResolvedValue(instrument);
+    apiMocks.fetchInstrumentLifecycleEvents.mockResolvedValue([]);
     apiMocks.fetchInstrumentProfile.mockResolvedValue({
       instrument,
       data_freshness: staleDataFreshness,
@@ -78,6 +85,39 @@ describe("标的详情", () => {
           close: "11.2000",
           volume: 12345,
           amount: "138264.0000",
+        },
+      ],
+      identifiers: [
+        {
+          id: "identifier-1",
+          instrument_id: "instrument-1",
+          identifier_type: "ticker",
+          value: "600000.SS",
+          provider_code: "tushare",
+          valid_from: "1999-11-10",
+          valid_to: null,
+          known_at: "2026-05-15T09:00:00Z",
+          ingested_at: "2026-05-15T09:01:00Z",
+          is_primary: true,
+          metadata: {},
+        },
+      ],
+      corporate_actions: [
+        {
+          id: "action-1",
+          instrument_id: "instrument-1",
+          action_type: "cash_dividend",
+          provider_code: "tushare",
+          source_event_id: "dividend-2026",
+          source_hash: "sha256:action-1",
+          ex_date: "2026-06-20",
+          record_date: "2026-06-21",
+          payable_date: "2026-06-28",
+          effective_at: "2026-06-20T00:00:00Z",
+          known_at: "2026-05-15T09:00:00Z",
+          ingested_at: "2026-05-15T09:01:00Z",
+          status: "confirmed",
+          terms: { cash_per_share: "0.12" },
         },
       ],
     });
@@ -181,6 +221,88 @@ describe("标的详情", () => {
     expect(screen.getByText("成交额：138,264.00")).toBeTruthy();
     expect(screen.queryByText("收盘价：11.2000")).toBeNull();
     expect(screen.queryByText("成交量：12345")).toBeNull();
+  });
+
+  it("展示永久证券标识、代码有效期和公司行动修订", async () => {
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    expect(
+      await screen.findByRole("heading", { name: "证券身份与代码历史" }),
+    ).toBeTruthy();
+    expect(screen.getByText("instrument-1")).toBeTruthy();
+    expect(screen.getByText("1999-11-10 至 当前")).toBeTruthy();
+    expect(screen.getByText("交易代码")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "公司行动" })).toBeTruthy();
+    expect(screen.getByText("现金分红")).toBeTruthy();
+    expect(screen.getByText("已确认")).toBeTruthy();
+    expect(screen.getByText("cash_per_share：0.12")).toBeTruthy();
+    expect(screen.getByText("tushare · dividend-2026")).toBeTruthy();
+  });
+
+  it("管理员可查看被阻断的代码变更并重试", async () => {
+    const lifecycleEvent = {
+      id: "application-1",
+      corporate_action_id: "action-symbol",
+      instrument_id: "instrument-1",
+      event_type: "symbol_change",
+      effective_date: "2026-07-20",
+      status: "blocked",
+      input_hash: "a".repeat(64),
+      attempt_count: 1,
+      last_error: "存在已提交活动订单，必须先等待券商终态回报。",
+      evidence: {},
+      applied_at: null,
+      created_at: "2026-07-20T08:00:00+08:00",
+      updated_at: "2026-07-20T08:00:00+08:00",
+      corporate_action: {
+        id: "action-symbol",
+        instrument_id: "instrument-1",
+        action_type: "symbol_change",
+        provider_code: "official_document_import",
+        source_event_id: "symbol-change:fixture",
+        source_hash: "a".repeat(64),
+        ex_date: "2026-07-20",
+        record_date: null,
+        payable_date: null,
+        effective_at: "2026-07-20T00:00:00+08:00",
+        known_at: "2026-07-19T18:00:00+08:00",
+        ingested_at: "2026-07-19T18:00:00+08:00",
+        status: "confirmed",
+        terms: {
+          old_symbol: "600000.SS",
+          new_symbol: "600001.SS",
+        },
+      },
+    };
+    apiMocks.fetchInstrumentLifecycleEvents.mockResolvedValue([
+      lifecycleEvent,
+    ]);
+    apiMocks.processInstrumentLifecycleEvents.mockResolvedValue([
+      lifecycleEvent,
+    ]);
+
+    render(
+      <NotificationProvider>
+        <InstrumentDetail
+          accessToken="access-token"
+          isAdmin
+          marketCode="CN"
+          symbol="600000.SS"
+        />
+      </NotificationProvider>,
+    );
+
+    expect(await screen.findByText("身份生命周期事件")).toBeTruthy();
+    expect(screen.getByText("已阻断")).toBeTruthy();
+    expect(screen.getByText("600000.SS → 600001.SS")).toBeTruthy();
+    expect(screen.getByText(/存在已提交活动订单/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "重试到期事件" }));
+
+    await waitFor(() => {
+      expect(
+        apiMocks.processInstrumentLifecycleEvents,
+      ).toHaveBeenCalledWith("access-token", expect.any(String));
+    });
   });
 
   it("展示行情更新和质量问题摘要", async () => {

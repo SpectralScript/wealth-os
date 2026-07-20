@@ -1,8 +1,8 @@
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session
 
 from app.backtesting.base import BacktestConfig, BacktestResult
@@ -31,10 +31,13 @@ def run_backtest(
     initial_cash: Decimal,
     fee_model: dict[str, object],
     slippage_model: dict[str, object],
+    price_adjustment_mode: Literal["raw"] = "raw",
+    owner_user_id: str | None = None,
 ) -> BacktestRun:
     strategy_version = get_strategy_version(db, strategy_code=strategy_code, version=version)
     started_at = now_china()
     run = BacktestRun(
+        owner_user_id=owner_user_id,
         strategy_version=strategy_version,
         name=f"{strategy_code}@{version} {market} {start_date.isoformat()}~{end_date.isoformat()}",
         status="running",
@@ -48,7 +51,11 @@ def run_backtest(
         parameters=dict(strategy_version.parameters),
         fee_model=fee_model,
         slippage_model=slippage_model,
-        rule_snapshot={"engine": "deterministic_v1"},
+        rule_snapshot={
+            "engine": "deterministic_v1",
+            "price_adjustment_mode": price_adjustment_mode,
+            "corporate_action_policy": "raw-corporate-action-ledger-v1",
+        },
         started_at=started_at,
     )
     db.add(run)
@@ -66,6 +73,7 @@ def run_backtest(
                 initial_cash=initial_cash,
                 fee_model=fee_model,
                 slippage_model=slippage_model,
+                price_adjustment_mode=price_adjustment_mode,
             ),
         )
         run.status = "completed"
@@ -131,17 +139,36 @@ def list_backtests(db: Session, filters: dict[str, Any] | None = None) -> list[B
         select(BacktestRun).join(BacktestRun.strategy_version).join(StrategyVersion.strategy)
     )
     statement = apply_backtest_filters(statement, filters)
+    owner_user_id = filters.get("owner_user_id")
+    if isinstance(owner_user_id, str) and owner_user_id:
+        statement = statement.where(
+            or_(
+                BacktestRun.owner_user_id == owner_user_id,
+                BacktestRun.owner_user_id.is_(None),
+            )
+        )
     limit = parse_int_filter(filters, "limit", default=50)
     offset = parse_int_filter(filters, "offset", default=0)
     return list(
-        db.scalars(
-            statement.order_by(BacktestRun.created_at.desc()).offset(offset).limit(limit)
-        )
+        db.scalars(statement.order_by(BacktestRun.created_at.desc()).offset(offset).limit(limit))
     )
 
 
-def get_backtest(db: Session, backtest_id: str) -> BacktestRun | None:
-    return db.get(BacktestRun, backtest_id)
+def get_backtest(
+    db: Session,
+    backtest_id: str,
+    *,
+    owner_user_id: str | None = None,
+) -> BacktestRun | None:
+    statement = select(BacktestRun).where(BacktestRun.id == backtest_id)
+    if owner_user_id is not None:
+        statement = statement.where(
+            or_(
+                BacktestRun.owner_user_id == owner_user_id,
+                BacktestRun.owner_user_id.is_(None),
+            )
+        )
+    return db.scalar(statement)
 
 
 def list_backtest_equity(db: Session, backtest_id: str) -> list[BacktestEquityPoint]:

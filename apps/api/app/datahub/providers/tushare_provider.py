@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from datetime import date
@@ -9,10 +11,12 @@ from typing import Any, Protocol, cast
 from app.core.config import Settings
 from app.datahub.providers.common import (
     NormalizedAdjustmentFactor,
+    NormalizedCorporateAction,
     NormalizedDailyBar,
     NormalizedFinanceBasic,
     NormalizedInstrument,
     NormalizedTradeCalendar,
+    NormalizedTradingStatusEvent,
     ProviderHealth,
     decimal_from,
     format_compact_date,
@@ -36,7 +40,9 @@ class TushareProvider:
         "cn_a_trade_calendar",
         "cn_a_daily_bars",
         "cn_a_adj_factors",
+        "cn_a_corporate_actions",
         "cn_a_finance_basic",
+        "cn_a_trading_statuses",
     }
 
     def __init__(
@@ -174,16 +180,34 @@ class TushareProvider:
         return bars
 
     async def fetch_instruments(self) -> list[NormalizedInstrument]:
-        fields = ["ts_code", "name", "list_status", "list_date"]
-        payload = await self.fetch_api(
-            "stock_basic",
-            params={"list_status": "L"},
-            fields=fields,
-        )
-        return [
-            replace(record, lineage={**record.lineage, "sdk": "tushare"})
-            for record in self.normalize_instruments(payload)
+        fields = [
+            "ts_code",
+            "name",
+            "industry",
+            "list_status",
+            "list_date",
+            "delist_date",
         ]
+        records_by_symbol: dict[str, NormalizedInstrument] = {}
+        for list_status in ("L", "D", "P", "G"):
+            payload = await self.fetch_api(
+                "stock_basic",
+                params={"list_status": list_status},
+                fields=fields,
+            )
+            for record in self.normalize_instruments(payload):
+                existing = records_by_symbol.get(record.symbol)
+                if existing is not None and existing.listing_status != record.listing_status:
+                    raise ValueError(
+                        "TuShare stock_basic 返回互相冲突的证券状态："
+                        f"{record.symbol} 同时为 {existing.listing_status} "
+                        f"和 {record.listing_status}。"
+                    )
+                records_by_symbol[record.symbol] = replace(
+                    record,
+                    lineage={**record.lineage, "sdk": "tushare"},
+                )
+        return list(records_by_symbol.values())
 
     async def fetch_trade_calendar(
         self,
@@ -262,6 +286,63 @@ class TushareProvider:
             )
         return records
 
+    async def fetch_corporate_actions(
+        self,
+        *,
+        symbols: list[str],
+    ) -> list[NormalizedCorporateAction]:
+        fields = [
+            "ts_code",
+            "end_date",
+            "ann_date",
+            "div_proc",
+            "stk_div",
+            "stk_bo_rate",
+            "stk_co_rate",
+            "cash_div",
+            "cash_div_tax",
+            "record_date",
+            "ex_date",
+            "pay_date",
+            "div_listdate",
+            "imp_ann_date",
+            "base_date",
+            "base_share",
+        ]
+        records: list[NormalizedCorporateAction] = []
+        for symbol in symbols:
+            normalized_symbol = normalize_cn_a_symbol(symbol)
+            payload = await self.fetch_api(
+                "dividend",
+                params={"ts_code": normalized_symbol},
+                fields=fields,
+            )
+            records.extend(
+                replace(record, lineage={**record.lineage, "sdk": "tushare"})
+                for record in self.normalize_corporate_actions(payload)
+            )
+        return records
+
+    async def fetch_trading_status_events(
+        self,
+        *,
+        start: date,
+        end: date,
+    ) -> list[NormalizedTradingStatusEvent]:
+        fields = ["ts_code", "trade_date", "suspend_timing", "suspend_type"]
+        payload = await self.fetch_api(
+            "suspend_d",
+            params={
+                "start_date": format_compact_date(start),
+                "end_date": format_compact_date(end),
+            },
+            fields=fields,
+        )
+        return [
+            replace(record, lineage={**record.lineage, "sdk": "tushare"})
+            for record in self.normalize_trading_status_events(payload)
+        ]
+
     def normalize_instruments(self, payload: dict[str, object]) -> list[NormalizedInstrument]:
         records = []
         for row in iter_tushare_rows(payload):
@@ -277,10 +358,18 @@ class TushareProvider:
                     list_date=parse_compact_date(row.get("list_date")),
                     lot_size=100,
                     tick_size="0.01",
+                    delist_date=parse_compact_date(row.get("delist_date")),
+                    industry_name=(
+                        str(row["industry"]).strip()
+                        if row.get("industry") is not None and str(row["industry"]).strip()
+                        else None
+                    ),
+                    industry_scheme="TUSHARE_INDUSTRY",
                     lineage={
                         "provider": self.provider_code,
                         "dataset": "cn_a_instruments",
                         "source_symbol": row["ts_code"],
+                        "source_list_status": row.get("list_status"),
                     },
                 )
             )
@@ -354,9 +443,128 @@ class TushareProvider:
                     symbol=normalize_cn_a_symbol(str(row["ts_code"])),
                     trade_date=trade_date,
                     adj_factor=decimal_from(row["adj_factor"]),
+                    source_hash=stable_source_hash(
+                        {
+                            "ts_code": str(row["ts_code"]),
+                            "trade_date": trade_date.isoformat(),
+                            "adj_factor": str(row["adj_factor"]),
+                        }
+                    ),
                     lineage={
                         "provider": self.provider_code,
                         "dataset": "cn_a_adj_factors",
+                        "source_symbol": row["ts_code"],
+                    },
+                )
+            )
+        return records
+
+    def normalize_corporate_actions(
+        self,
+        payload: dict[str, object],
+    ) -> list[NormalizedCorporateAction]:
+        records: list[NormalizedCorporateAction] = []
+        for row in iter_tushare_rows(payload):
+            symbol = normalize_cn_a_symbol(str(row["ts_code"]))
+            ex_date = parse_compact_date(row.get("ex_date"))
+            period_end = parse_compact_date(row.get("end_date"))
+            known_date = (
+                parse_compact_date(row.get("ann_date"))
+                or parse_compact_date(row.get("imp_ann_date"))
+                or ex_date
+            )
+            if ex_date is None or known_date is None:
+                continue
+            terms = {
+                "cash_dividend_before_tax_per_share": decimal_text(row.get("cash_div")),
+                "cash_dividend_after_tax_per_share": decimal_text(row.get("cash_div_tax")),
+                "stock_dividend_per_share": decimal_text(row.get("stk_div")),
+                "bonus_share_per_share": decimal_text(row.get("stk_bo_rate")),
+                "capitalization_share_per_share": decimal_text(row.get("stk_co_rate")),
+                "base_share": decimal_text(row.get("base_share")),
+                "base_date": optional_date_text(row.get("base_date")),
+                "listing_date": optional_date_text(row.get("div_listdate")),
+                "unit": "per_share",
+            }
+            normalized_terms: dict[str, object] = {
+                key: value for key, value in terms.items() if value is not None
+            }
+            source_event_id = (
+                f"dividend:{symbol}:"
+                f"{period_end.isoformat() if period_end is not None else ex_date.isoformat()}"
+            )
+            source_payload: dict[str, object] = {
+                "source_event_id": source_event_id,
+                "ex_date": ex_date.isoformat(),
+                "record_date": optional_date_text(row.get("record_date")),
+                "payable_date": optional_date_text(row.get("pay_date")),
+                "known_date": known_date.isoformat(),
+                "status": normalize_dividend_status(row.get("div_proc")),
+                "terms": normalized_terms,
+            }
+            records.append(
+                NormalizedCorporateAction(
+                    market="CN_A",
+                    symbol=symbol,
+                    action_type="dividend",
+                    source_event_id=source_event_id,
+                    source_hash=stable_source_hash(source_payload),
+                    ex_date=ex_date,
+                    record_date=parse_compact_date(row.get("record_date")),
+                    payable_date=parse_compact_date(row.get("pay_date")),
+                    known_date=known_date,
+                    status=str(source_payload["status"]),
+                    terms=normalized_terms,
+                    lineage={
+                        "provider": self.provider_code,
+                        "dataset": "cn_a_corporate_actions",
+                        "source_symbol": row["ts_code"],
+                        "period_end": (period_end.isoformat() if period_end is not None else None),
+                    },
+                )
+            )
+        return records
+
+    def normalize_trading_status_events(
+        self,
+        payload: dict[str, object],
+    ) -> list[NormalizedTradingStatusEvent]:
+        records: list[NormalizedTradingStatusEvent] = []
+        seen: set[tuple[str, date, str, str | None]] = set()
+        for row in iter_tushare_rows(payload):
+            symbol = normalize_cn_a_symbol(str(row["ts_code"]))
+            trade_date = parse_compact_date(row.get("trade_date"))
+            source_type = str(row.get("suspend_type") or "").strip().upper()
+            if trade_date is None:
+                raise ValueError("TuShare suspend_d 返回了无效交易日期。")
+            if source_type not in {"S", "R"}:
+                raise ValueError(
+                    f"TuShare suspend_d 返回了未知停复牌类型：{source_type or '<empty>'}。"
+                )
+            timing_text = str(row.get("suspend_timing") or "").strip() or None
+            identity = (symbol, trade_date, source_type, timing_text)
+            if identity in seen:
+                continue
+            seen.add(identity)
+            source_payload: dict[str, object] = {
+                "provider": self.provider_code,
+                "dataset": "cn_a_trading_statuses",
+                "transform_version": "cn_a_trading_statuses.tushare-events.v1",
+                "ts_code": str(row["ts_code"]),
+                "trade_date": trade_date.isoformat(),
+                "suspend_type": source_type,
+                "suspend_timing": timing_text,
+            }
+            records.append(
+                NormalizedTradingStatusEvent(
+                    market="CN_A",
+                    symbol=symbol,
+                    trade_date=trade_date,
+                    event_type="suspend" if source_type == "S" else "resume",
+                    suspend_timing=timing_text,
+                    source_hash=stable_source_hash(source_payload),
+                    lineage={
+                        **source_payload,
                         "source_symbol": row["ts_code"],
                     },
                 )
@@ -412,7 +620,41 @@ def normalize_listing_status(value: object) -> str:
         "L": "listed",
         "D": "delisted",
         "P": "paused",
+        "G": "pending",
     }.get(str(value).strip().upper(), "unknown")
+
+
+def normalize_dividend_status(value: object) -> str:
+    text = str(value or "").strip()
+    if "取消" in text or "终止" in text:
+        return "cancelled"
+    if "实施" in text:
+        return "implemented"
+    if "股东大会" in text or "通过" in text:
+        return "approved"
+    if "预案" in text:
+        return "announced"
+    return "unknown"
+
+
+def decimal_text(value: object) -> str | None:
+    parsed = optional_decimal_from(value)
+    return str(parsed) if parsed is not None else None
+
+
+def optional_date_text(value: object) -> str | None:
+    parsed = parse_compact_date(value)
+    return parsed.isoformat() if parsed is not None else None
+
+
+def stable_source_hash(value: dict[str, object]) -> str:
+    encoded = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def normalize_tushare_sdk_payload(

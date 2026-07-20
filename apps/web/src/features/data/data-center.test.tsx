@@ -1354,6 +1354,9 @@ describe("数据", () => {
           lineage: { provider_api: "macro_china_pmi" },
           source_hash: "sha256:pmi-source",
           observed_at: "2026-05-31T10:00:00Z",
+          effective_at: "2026-04-30T00:00:00Z",
+          known_at: "2026-05-10T00:00:00Z",
+          ingested_at: "2026-05-31T10:00:00Z",
           created_at: "2026-05-31T10:00:00Z",
           updated_at: "2026-05-31T10:00:00Z",
         },
@@ -1392,6 +1395,9 @@ describe("数据", () => {
     expect(screen.getByText("50.4")).toBeTruthy();
     expect(screen.getByText("direction：扩张；sample_count：1")).toBeTruthy();
     expect(screen.getByText("PMI、月度")).toBeTruthy();
+    expect(screen.getByText("生效")).toBeTruthy();
+    expect(screen.getByText("市场已知")).toBeTruthy();
+    expect(screen.getByText("系统入库")).toBeTruthy();
     expect(screen.queryByText(/"direction"/)).toBeNull();
     const recordPreview = screen.getByRole("heading", { name: "标准化记录预览" }).closest("section");
     const keyFacts = within(recordPreview as HTMLElement).getByText("indicator_code").closest("dl");
@@ -1414,6 +1420,63 @@ describe("数据", () => {
         }),
       );
     });
+  });
+
+  it("raw-only 数据项未配置主数据源时仍展示不可变版本记录", async () => {
+    apiMocks.fetchDataOverview.mockResolvedValue({
+      ...stockResearchOverview,
+      datasets: stockResearchOverview.datasets.map((dataset) =>
+        dataset.code === "cn_macro_indicators"
+          ? {
+              ...dataset,
+              primary_provider_code: null,
+              primary_provider_name: null,
+            }
+          : dataset,
+      ),
+      dimensions: stockResearchOverview.dimensions.map((category) =>
+        category.code === "macro_economy"
+          ? {
+              ...category,
+              items: category.items.map((item) => ({
+                ...item,
+                primary_provider_code: null,
+                primary_provider_name: null,
+                sources: item.sources.map((source) => ({
+                  ...source,
+                  configured: false,
+                  role: "recommended",
+                })),
+              })),
+            }
+          : category,
+      ),
+    });
+
+    renderWithNotifications(
+      <DataCenter
+        accessToken="access-token"
+        initialDatasetCode="cn_macro_indicators"
+        workspace="items"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "标准化记录预览" })).toBeTruthy();
+    });
+
+    expect(screen.getByRole("heading", { name: "请先配置主数据源" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "暂无标准化记录" }),
+    ).toBeTruthy();
+    expect(apiMocks.fetchDataItemRecords).toHaveBeenCalledWith(
+      "access-token",
+      "cn_macro_indicators",
+      {
+        limit: 5,
+        providerCode: undefined,
+      },
+    );
   });
 
   it("raw-only 数据项缺少标准化记录时引导查看同步任务和数据源", async () => {
@@ -3005,7 +3068,7 @@ describe("数据", () => {
     );
   });
 
-  it("可以按 TuShare 数据集规则立即执行交易日历、复权因子和基础财务同步", async () => {
+  it("可以按 TuShare 数据集规则立即执行交易日历、复权因子、公司行动和基础财务同步", async () => {
     apiMocks.fetchDataProviderCatalog.mockResolvedValue({
       ...providerCatalog,
       datasets: [
@@ -3034,6 +3097,14 @@ describe("数据", () => {
           description: "A 股基础财务指标。",
           recommended_providers: ["tushare"],
         },
+        {
+          code: "cn_a_corporate_actions",
+          name: "A 股公司行动",
+          market: "CN_A",
+          category: "财务",
+          description: "A 股分红、送股、转增和除权除息安排。",
+          recommended_providers: ["tushare"],
+        },
       ],
     });
     apiMocks.fetchDataOverview.mockResolvedValue({
@@ -3042,22 +3113,42 @@ describe("数据", () => {
         category.code === "stock_fundamental"
           ? {
               ...category,
-              items: category.items.map((item) =>
-                item.code === "financial_indicator"
-                  ? {
-                      ...item,
-                      status: "ready",
-                      status_reason: "同步数据已就绪。",
-                      primary_provider_code: "tushare",
-                      primary_provider_name: "TuShare Pro",
-                      sources: item.sources.map((source) => ({
-                        ...source,
-                        role: "primary",
-                        configured: source.code === "tushare",
-                      })),
-                    }
-                  : item,
-              ),
+              items: [
+                ...category.items.map((item) =>
+                  item.code === "financial_indicator"
+                    ? {
+                        ...item,
+                        status: "ready",
+                        status_reason: "同步数据已就绪。",
+                        primary_provider_code: "tushare",
+                        primary_provider_name: "TuShare Pro",
+                        sources: item.sources.map((source) => ({
+                          ...source,
+                          role: "primary",
+                          configured: source.code === "tushare",
+                        })),
+                      }
+                    : item,
+                ),
+                {
+                  ...category.items[0],
+                  code: "dividend",
+                  name: "分红送转",
+                  description: "分红、送股、转增和除权除息安排。",
+                  cadence: "事件触发",
+                  status: "ready",
+                  status_reason: "同步数据已就绪。",
+                  dataset_codes: ["cn_a_corporate_actions"],
+                  dataset_names: ["A 股公司行动"],
+                  primary_provider_code: "tushare",
+                  primary_provider_name: "TuShare Pro",
+                  sources: category.items[0].sources.map((source) => ({
+                    ...source,
+                    role: "primary",
+                    configured: source.code === "tushare",
+                  })),
+                },
+              ],
             }
           : category,
       ),
@@ -3117,6 +3208,24 @@ describe("数据", () => {
           worst_quality_severity: null,
           quality_issue_types: [],
         },
+        {
+          code: "cn_a_corporate_actions",
+          name: "A 股公司行动",
+          market: "CN_A",
+          category: "财务",
+          status: "ready",
+          status_reason: "同步数据已就绪。",
+          primary_provider_code: "tushare",
+          primary_provider_name: "TuShare Pro",
+          fallback_provider_codes: [],
+          fallback_provider_names: [],
+          latest_job: null,
+          latest_success_at: null,
+          latest_data_at: null,
+          open_quality_issue_count: 0,
+          worst_quality_severity: null,
+          quality_issue_types: [],
+        },
       ],
     });
 
@@ -3146,6 +3255,29 @@ describe("数据", () => {
           start: "2026-05-15",
           end: "2026-05-16",
         },
+      });
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索数据项" }), {
+      target: { value: "分红送转" },
+    });
+    expect(screen.getByRole("heading", { name: "分红送转" })).toBeTruthy();
+    expect(screen.queryByLabelText("A 股公司行动开始日期")).toBeNull();
+    expect(screen.queryByLabelText("A 股公司行动结束日期")).toBeNull();
+    fireEvent.change(screen.getByLabelText("A 股公司行动证券代码"), {
+      target: { value: "600000.SH" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "A 股公司行动立即同步" }));
+    await waitFor(() => {
+      expect(apiMocks.runDataJob).toHaveBeenLastCalledWith("access-token", {
+        job_code: "manual_cn_a_corporate_actions_sync",
+        provider_code: "tushare",
+        dataset: "cn_a_corporate_actions",
+        market: "CN_A",
+        symbols: ["600000.SH"],
+        job_type: "manual_sync",
+        execute_now: true,
+        params: {},
       });
     });
 

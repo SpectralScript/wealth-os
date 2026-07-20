@@ -5,6 +5,8 @@ description = "FastAPI backend for WealthQuant Personal Trading System."
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.14.0",
+  "celery[redis]>=5.5.0",
+  "cryptography>=49.0.0,<50.0.0",
   "email-validator>=2.2.0",
   "fastapi>=0.115.0",
   "psycopg[binary]>=3.2.3",
@@ -17,6 +19,19 @@ dependencies = [
   "akshare>=1.17.0",
   "numpy>=2.4.0",
   "pandas>=3.0.0",
+  "pyportfolioopt>=1.6.0,<2.0.0",
+  "vectorbt>=1.1.0,<2.0.0",
+  "boto3>=1.43.51",
+]
+
+[project.optional-dependencies]
+qlib-import = [
+  "pyarrow>=21.0.0",
+]
+qlib-native = [
+  "protobuf>=3.20.3,<4.0.0",
+  "pyqlib==0.9.7",
+  "setuptools>=70.0.0,<81.0.0",
 ]
 
 [dependency-groups]
@@ -40,6 +55,34 @@ plugins = []
 strict = true
 warn_unused_ignores = true
 warn_return_any = true
+
+[[tool.mypy.overrides]]
+module = [
+  "billiard.*",
+  "boto3",
+  "boto3.*",
+  "botocore",
+  "botocore.*",
+  "celery",
+  "celery.*",
+  "cvxpy",
+  "cvxpy.*",
+  "cryptography",
+  "cryptography.*",
+  "redis",
+  "redis.*",
+  "pypfopt",
+  "pypfopt.*",
+  "sklearn",
+  "sklearn.*",
+  "pandas",
+  "pandas.*",
+  "qlib",
+  "qlib.*",
+  "vectorbt",
+  "vectorbt.*",
+]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

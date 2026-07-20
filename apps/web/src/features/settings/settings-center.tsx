@@ -17,6 +17,7 @@ import type { SettingsOverviewRead } from "@/types/settings";
 
 import { SettingsAccountPanel } from "./settings-account-panel";
 import { SettingsBrokerPanel } from "./settings-broker-panel";
+import { SettingsFxPanel } from "./settings-fx-panel";
 import { SettingsIdentityPanel } from "./settings-identity-panel";
 import { SettingsOverviewPanel } from "./settings-overview-panel";
 import { SettingsSessionPanel } from "./settings-session-panel";
@@ -204,6 +205,14 @@ export function SettingsCenter({
           description="统一查看账本账户、券商连接、交易能力和安全门状态。"
           title="交易接入"
         >
+          <SettingsFxPanel
+            accessToken={accessToken}
+            canManage={
+              overview?.user.roles.some(
+                (role) => role === "admin" || role === "trader",
+              ) ?? false
+            }
+          />
           <SettingsAccountPanel
             accessToken={accessToken}
             onCreated={async () => {
@@ -211,7 +220,7 @@ export function SettingsCenter({
             }}
             overview={overview}
           />
-          <SettingsBrokerPanel overview={overview} />
+          <SettingsBrokerPanel accessToken={accessToken} overview={overview} />
         </SettingsWorkspaceFrame>
       ) : null}
 

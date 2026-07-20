@@ -3,9 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   approveOrderPlan: vi.fn(),
+  cancelOrder: vi.fn(),
   createOrderPlan: vi.fn(),
+  createRiskSnapshot: vi.fn(),
   fetchTradingOverview: vi.fn(),
   rejectOrderPlan: vi.fn(),
+  resolveReconciliationIssue: vi.fn(),
   runOrderPlanRiskCheck: vi.fn(),
   simulateFillOrder: vi.fn(),
 }));
@@ -28,6 +31,7 @@ vi.mock("sonner", () => ({
 }));
 
 import { NotificationProvider } from "@/components/ui/notification";
+import { todayChinaIsoDate } from "@/lib/time";
 
 import { TradingCenter } from "./trading-center";
 
@@ -109,6 +113,7 @@ const overview = {
       id: "position-1",
       portfolio_id: "portfolio-1",
       account_id: "account-1",
+      instrument_id: "instrument-1",
       market: "CN",
       symbol: "600000.SS",
       quantity: "1000.0000",
@@ -121,6 +126,33 @@ const overview = {
       created_at: "2026-05-17T08:00:00Z",
     },
   ],
+  position_lots: [
+    {
+      id: "lot-1",
+      portfolio_id: "portfolio-1",
+      account_id: "account-1",
+      instrument_id: "instrument-1",
+      opened_by_trade_id: "trade-1",
+      source_type: "target_strategy_sleeve",
+      source_id: "sleeve-1",
+      strategy_id: "strategy-1",
+      strategy_version_id: "strategy-version-1",
+      strategy_run_id: null,
+      strategy_code: "core_momentum",
+      strategy_version: "v2",
+      opened_at: "2026-05-16T14:30:00+08:00",
+      original_quantity: "1000.0000",
+      remaining_quantity: "1000.0000",
+      unit_cost: "10.00500000",
+      original_cost_basis: "10005.0000",
+      remaining_cost_basis: "10005.0000",
+      currency: "CNY",
+      status: "open",
+      provenance: { model_version: "position-lot-fifo-v1" },
+      created_at: "2026-05-16T14:30:00+08:00",
+      updated_at: "2026-05-16T14:30:00+08:00",
+    },
+  ],
   order_plans: [
     {
       id: "plan-pending",
@@ -128,6 +160,7 @@ const overview = {
       portfolio_id: "portfolio-1",
       source_type: "strategy_signal",
       source_id: "signal-1",
+      instrument_id: "instrument-2",
       market: "CN",
       symbol: "000001.SZ",
       side: "buy",
@@ -135,6 +168,15 @@ const overview = {
       quantity: "500.0000",
       limit_price: "16.0000",
       estimated_amount: "8000.0000",
+      cost_model_version: "transaction-cost-v1",
+      cost_profile: { market: "CN" },
+      estimated_execution_price: "16.0080",
+      estimated_gross_amount: "8004.0000",
+      estimated_commission: "5.0000",
+      estimated_tax: "0.0800",
+      estimated_fee: "5.0800",
+      estimated_slippage: "4.0000",
+      estimated_net_cash_effect: "-8009.0800",
       status: "draft",
       risk_status: "PENDING",
       risk_result_id: null,
@@ -151,6 +193,7 @@ const overview = {
       portfolio_id: "portfolio-1",
       source_type: "manual",
       source_id: null,
+      instrument_id: "instrument-1",
       market: "CN",
       symbol: "600000.SS",
       side: "buy",
@@ -158,6 +201,15 @@ const overview = {
       quantity: "1000.0000",
       limit_price: "12.0000",
       estimated_amount: "12000.0000",
+      cost_model_version: "transaction-cost-v1",
+      cost_profile: { market: "CN" },
+      estimated_execution_price: "12.0060",
+      estimated_gross_amount: "12006.0000",
+      estimated_commission: "5.0000",
+      estimated_tax: "0.1201",
+      estimated_fee: "5.1201",
+      estimated_slippage: "6.0000",
+      estimated_net_cash_effect: "-12011.1201",
       status: "risk_checked",
       risk_status: "WARN",
       risk_result_id: "risk-1",
@@ -179,17 +231,31 @@ const overview = {
       broker_type: "simulated",
       client_order_id: "simulated-001",
       idempotency_key: "overview-001",
+      instrument_id: "instrument-1",
       market: "CN",
       symbol: "600000.SS",
       side: "buy",
       order_type: "limit",
       quantity: "1000.0000",
+      filled_quantity: "0.0000",
+      remaining_quantity: "1000.0000",
+      average_fill_price: "0.0000",
       limit_price: "12.0000",
       status: "submitted",
+      reserved_cash: "12000.0000",
+      reserved_quantity: "1000.0000",
+      reservation_status: "active",
+      reserved_at: "2026-05-17T09:35:00Z",
+      reservation_released_at: null,
       submitted_at: "2026-05-17T09:35:00Z",
       filled_at: null,
       canceled_at: null,
       rejection_reason: null,
+      submission_market_snapshot: {
+        status: "PASS",
+        instrument_trading_status: { status: "resumed" },
+      },
+      submission_checked_at: "2026-05-17T09:34:59Z",
       created_at: "2026-05-17T09:35:00Z",
       updated_at: "2026-05-17T09:35:00Z",
     },
@@ -206,13 +272,21 @@ const overview = {
       source_id: "signal-1",
       broker_type: "simulated",
       execution_id: "exec-1",
+      instrument_id: "instrument-1",
       market: "CN",
       symbol: "600000.SS",
       side: "buy",
       quantity: "1000.0000",
+      reference_price: "12.0000",
       price: "12.0000",
       amount: "12000.0000",
+      gross_amount: "12000.0000",
+      commission: "5.0000",
+      tax: "0.0000",
       fee: "5.0000",
+      slippage: "0.0000",
+      net_cash_effect: "-12005.0000",
+      cost_model_version: "transaction-cost-v1",
       currency: "CNY",
       traded_at: "2026-05-17T09:36:00Z",
       created_at: "2026-05-17T09:36:00Z",
@@ -268,6 +342,27 @@ const overview = {
         updated_at: "2026-05-17T09:01:00Z",
       },
     ],
+    account_bindings: [
+      {
+        id: "binding-1",
+        user_id: "user-1",
+        connection_id: "connection-1",
+        portfolio_id: "portfolio-1",
+        account_id: "account-1",
+        external_account_id: "PAPER-ACCOUNT-8899",
+        status: "active",
+        reconciliation_interval_minutes: 1440,
+        snapshot_max_age_minutes: 2160,
+        snapshot_as_of: "2026-05-17T09:00:00Z",
+        snapshot_received_at: "2026-05-17T09:00:03Z",
+        last_reconciled_at: "2026-05-17T09:00:03Z",
+        next_reconcile_at: "2026-05-18T09:00:03Z",
+        last_reconciliation_run_id: "reconciliation-1",
+        last_error: null,
+        created_at: "2026-05-17T08:30:00Z",
+        updated_at: "2026-05-17T09:00:03Z",
+      },
+    ],
   },
   data_quality_issues: [],
   pending_actions: [
@@ -306,8 +401,17 @@ describe("交易", () => {
     vi.clearAllMocks();
     apiMocks.fetchTradingOverview.mockResolvedValue(overview);
     apiMocks.approveOrderPlan.mockResolvedValue(overview.orders[0]);
+    apiMocks.cancelOrder.mockResolvedValue(overview.orders[0]);
     apiMocks.createOrderPlan.mockResolvedValue(overview.order_plans[0]);
+    apiMocks.createRiskSnapshot.mockResolvedValue({
+      id: "risk-snapshot-created",
+      status: "ready",
+    });
     apiMocks.rejectOrderPlan.mockResolvedValue(overview.order_plans[0]);
+    apiMocks.resolveReconciliationIssue.mockResolvedValue({
+      id: "reconciliation-issue-1",
+      status: "resolved",
+    });
     apiMocks.runOrderPlanRiskCheck.mockResolvedValue(overview.order_plans[0]);
     apiMocks.simulateFillOrder.mockResolvedValue(overview.trades[0]);
     sonnerMock.toast.error.mockClear();
@@ -380,7 +484,7 @@ describe("交易", () => {
     expect(screen.getByText("100,000.00")).toBeTruthy();
     expect(screen.getByText("88,000.00")).toBeTruthy();
     expect(screen.queryByText("100000.0000")).toBeNull();
-    expect(screen.getByText("1,000")).toBeTruthy();
+    expect(screen.getAllByText("1,000").length).toBeGreaterThan(0);
     expect(screen.getByText("800")).toBeTruthy();
     expect(screen.getByText("10.00")).toBeTruthy();
     expect(screen.getByText("12.00")).toBeTruthy();
@@ -389,6 +493,9 @@ describe("交易", () => {
     expect(screen.queryByText("12000.0000")).toBeNull();
     expect(screen.getByText("资金概况")).toBeTruthy();
     expect(screen.getByText("持仓明细")).toBeTruthy();
+    expect(screen.getByText("持仓归属与成本批次")).toBeTruthy();
+    expect(screen.getByText("core_momentum · v2")).toBeTruthy();
+    expect(screen.getByText("10,005.00 CNY")).toBeTruthy();
     expect(screen.getByText("暴露结构")).toBeTruthy();
     expect(screen.getAllByText("600000.SS").length).toBeGreaterThan(0);
     expect(screen.getAllByText("银行").length).toBeGreaterThan(0);
@@ -409,7 +516,9 @@ describe("交易", () => {
     expect(document.getElementById("order-plan-plan-warn")).toBeTruthy();
     expect(screen.getByText("000001.SZ")).toBeTruthy();
     expect(screen.getByText("买入 500 · 限价")).toBeTruthy();
-    expect(screen.getByText("已预检查 · 预计金额 12,000.00")).toBeTruthy();
+    expect(
+      screen.getByText("已预检查 · 参考金额 12,000.00 · 预计成交价 12.01"),
+    ).toBeTruthy();
     expect(screen.queryByText("买入 500.0000 · 限价")).toBeNull();
     expect(screen.queryByText("已预检查 · 预计金额 12000.0000")).toBeNull();
     expect(screen.getByText("待预检查")).toBeTruthy();
@@ -629,6 +738,57 @@ describe("交易", () => {
     ).toBe(true);
   });
 
+  it("对账阻断会统一更新安全门摘要并禁止批准计划", async () => {
+    const reconciliationOverview = {
+      ...overview,
+      broker_status: {
+        ...overview.broker_status,
+        emergency_stop_active: false,
+        safety_switches: [
+          {
+            ...overview.broker_status.safety_switches[0],
+            broker_type: "paper",
+            environment: "sandbox",
+            switch_code: "reconciliation_block",
+            reason: "券商账户快照已过期，已阻断后续提交。",
+          },
+        ],
+      },
+      order_plans: [
+        {
+          ...overview.order_plans[0],
+          id: "plan-reconciliation-blocked",
+          risk_status: "PASS",
+          status: "risk_checked",
+          symbol: "000003.SZ",
+          warn_reason: null,
+        },
+      ],
+      summary: {
+        ...overview.summary,
+        emergency_stop_active: false,
+        open_data_quality_issue_count: 0,
+        pending_risk_count: 0,
+      },
+    };
+    apiMocks.fetchTradingOverview.mockResolvedValue(reconciliationOverview);
+
+    const { rerender } = renderWithNotifications(
+      <TradingCenter accessToken="access-token" workspace="plans" />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("券商账户快照已过期，已阻断后续提交。")).toBeTruthy();
+    });
+    expect(
+      (screen.getByRole("button", { name: "批准 000003.SZ" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    rerender(<TradingCenter accessToken="access-token" workspace="risk" />);
+    expect(screen.getByText("安全门阻断")).toBeTruthy();
+    expect(screen.getByText("安全阻断")).toBeTruthy();
+  });
+
   it("没有账户上下文时提示先选择账户并禁止批准计划", async () => {
     apiMocks.fetchTradingOverview.mockResolvedValue({
       ...overview,
@@ -739,7 +899,7 @@ describe("交易", () => {
     fireEvent.click(screen.getByRole("button", { name: "批准 600000.SS" }));
 
     await waitFor(() => {
-      expect(sonnerMock.toast.success).toHaveBeenCalledWith("交易计划已确认并提交，请在订单执行中跟踪。", {
+      expect(sonnerMock.toast.success).toHaveBeenCalledWith("交易计划已提交至 模拟现金账户，请在订单执行中跟踪。", {
         duration: 5000,
       });
     });
@@ -869,27 +1029,94 @@ describe("交易", () => {
 
     expect(screen.getByText("执行订单")).toBeTruthy();
     expect(screen.getByText("执行连接")).toBeTruthy();
+    expect(screen.getByText("账户同步与对账")).toBeTruthy();
     expect(screen.getByText("已提交")).toBeTruthy();
     expect(screen.getByText("Paper Sandbox")).toBeTruthy();
+    expect(screen.getByText("账户 •••• 8899")).toBeTruthy();
+    expect(screen.getByText("运行中")).toBeTruthy();
+    expect(screen.getByText("最近一次对账已完成")).toBeTruthy();
     expect(screen.getByText("本地模拟")).toBeTruthy();
     expect(screen.getByText("模拟券商 / 沙箱")).toBeTruthy();
-    expect(screen.getByText("1,000")).toBeTruthy();
+    expect(screen.getByText("0 / 1,000")).toBeTruthy();
+    expect(screen.getByText("剩余 1,000")).toBeTruthy();
     expect(document.getElementById("order-order-1")).toBeTruthy();
     expect(screen.queryByText("1000.0000")).toBeNull();
+    expect(screen.getByText("12,000.00 现金")).toBeTruthy();
+    expect(screen.getByText("已复核 · 已复牌")).toBeTruthy();
     expect(screen.getByText("模拟成交")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "撤销订单" })).toBeTruthy();
     expect(screen.queryByText("simulated")).toBeNull();
     expect(screen.queryByText("paper / 模拟")).toBeNull();
     expect(screen.queryByText("新建交易意图")).toBeNull();
     expect(screen.queryByText("交易前检查记录")).toBeNull();
   });
 
-  it("非模拟券商订单不提供模拟成交动作，避免误导真实执行流程", async () => {
+  it("模拟订单可登记部分成交并保留剩余执行进度", async () => {
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="execution" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "模拟成交" })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "模拟成交" }));
+    expect(screen.getByRole("heading", { name: "登记模拟成交数量" })).toBeTruthy();
+    expect(screen.getByLabelText("本次成交数量（剩余 1,000）")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("本次成交数量（剩余 1,000）"), {
+      target: { value: "400" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "确认模拟成交" }));
+
+    await waitFor(() => {
+      expect(apiMocks.simulateFillOrder).toHaveBeenCalledWith(
+        "access-token",
+        "order-1",
+        { quantity: "400" },
+      );
+    });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "部分模拟成交已生成，剩余资源继续预占。",
+      { duration: 5000 },
+    );
+  });
+
+  it("撤销模拟订单要求填写原因并释放活动预占", async () => {
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="execution" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "撤销订单" })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "撤销订单" }));
+    expect(screen.getByRole("heading", { name: "确认撤销模拟订单" })).toBeTruthy();
+    const confirmButton = screen.getByRole("button", { name: "确认撤销并释放预占" });
+    expect(confirmButton.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("撤单原因"), {
+      target: { value: "价格条件已经变化。" },
+    });
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => {
+      expect(apiMocks.cancelOrder).toHaveBeenCalledWith("access-token", "order-1", {
+        reason: "价格条件已经变化。",
+      });
+    });
+    expect(apiMocks.fetchTradingOverview).toHaveBeenCalledTimes(2);
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "订单已撤销，资金或可卖数量预占已释放。",
+      { duration: 5000 },
+    );
+  });
+
+  it("非模拟券商订单只发送撤单请求并提示等待券商确认", async () => {
     apiMocks.fetchTradingOverview.mockResolvedValue({
       ...overview,
       orders: [
         {
           ...overview.orders[0],
           broker_type: "paper",
+          broker_order_id: "paper-order-20260718-1",
+          broker_status: "accepted",
+          broker_last_event_at: "2026-07-18T18:00:00+08:00",
+          environment: "sandbox",
           id: "order-paper-1",
           status: "submitted",
           symbol: "000002.SZ",
@@ -904,7 +1131,57 @@ describe("交易", () => {
     });
 
     expect(screen.queryByRole("button", { name: "模拟成交" })).toBeNull();
-    expect(screen.getByText("等待券商回报")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "请求撤单" }));
+    expect(screen.getByRole("heading", { name: "确认向券商请求撤单" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "系统只发送撤单请求。在券商返回最终撤单回报前，订单仍可能成交，现金或可卖数量继续保持预占。",
+      ),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("撤单原因"), {
+      target: { value: "价格条件变化，停止追价。" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "发送撤单请求" }));
+
+    await waitFor(() => {
+      expect(apiMocks.cancelOrder).toHaveBeenCalledWith("access-token", "order-paper-1", {
+        reason: "价格条件变化，停止追价。",
+      });
+    });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "撤单请求已发送，等待券商确认期间资源继续预占。",
+      { duration: 5000 },
+    );
+    expect(screen.getByText("accepted · paper-order-20260718-1")).toBeTruthy();
+  });
+
+  it("撤单确认中的券商订单保留预占且不再重复发送请求", async () => {
+    apiMocks.fetchTradingOverview.mockResolvedValue({
+      ...overview,
+      orders: [
+        {
+          ...overview.orders[0],
+          broker_type: "paper",
+          broker_order_id: "paper-order-cancel-pending",
+          broker_status: "cancel_pending",
+          cancel_requested_at: "2026-07-18T18:00:00+08:00",
+          cancel_request_reason: "价格条件变化。",
+          environment: "sandbox",
+          id: "order-paper-cancel-pending",
+          status: "cancel_pending",
+        },
+      ],
+    });
+
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="execution" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("撤单确认中")).toBeTruthy();
+    });
+    expect(screen.getByText("等待券商撤单确认")).toBeTruthy();
+    expect(screen.getByText("12,000.00 现金")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "请求撤单" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "模拟成交" })).toBeNull();
   });
 
   it("已成交模拟订单在执行页显示已完成而不是等待券商回报", async () => {
@@ -948,7 +1225,9 @@ describe("交易", () => {
     expect(screen.getByText("1,000")).toBeTruthy();
     expect(screen.getByText("12.00")).toBeTruthy();
     expect(screen.getByText("12,000.00")).toBeTruthy();
-    expect(screen.getByText("5.00")).toBeTruthy();
+    expect(screen.getByText("佣金 5.00")).toBeTruthy();
+    expect(screen.getByText("税费 0.00 · 滑点 0.00")).toBeTruthy();
+    expect(screen.getByText("-12,005.00")).toBeTruthy();
     expect(screen.queryByText("1000.0000")).toBeNull();
     expect(screen.queryByText("12000.0000")).toBeNull();
     expect(screen.getByRole("link", { name: "补充复盘" }).getAttribute("href")).toBe(
@@ -1001,6 +1280,7 @@ describe("交易", () => {
       },
       broker_status: {
         ...overview.broker_status,
+        account_bindings: [],
         connections: [],
         emergency_stop_active: false,
         safety_switches: [],
@@ -1197,6 +1477,41 @@ describe("交易", () => {
           resolved_at: null,
         },
       ],
+      reconciliation_runs: [
+        {
+          id: "reconciliation-run-1",
+          portfolio_id: "portfolio-1",
+          account_id: "account-1",
+          binding_id: "binding-1",
+          broker_type: "paper",
+          environment: "sandbox",
+          as_of: "2026-05-17T09:30:00Z",
+          status: "failed",
+          expected_snapshot: {},
+          broker_snapshot: {},
+          summary: { blocking_issue_count: 1 },
+          started_at: "2026-05-17T09:30:00Z",
+          completed_at: "2026-05-17T09:30:01Z",
+          created_at: "2026-05-17T09:30:00Z",
+          issues: [
+            {
+              id: "reconciliation-issue-1",
+              run_id: "reconciliation-run-1",
+              order_id: null,
+              issue_type: "cash_balance_mismatch",
+              severity: "critical",
+              status: "open",
+              message: "内部现金余额与券商快照不一致。",
+              expected: { value: "88000.00" },
+              actual: { value: "87900.00" },
+              blocks_submission: true,
+              resolved_at: null,
+              resolution_note: null,
+              created_at: "2026-05-17T09:30:00Z",
+            },
+          ],
+        },
+      ],
     });
 
     renderWithNotifications(<TradingCenter accessToken="access-token" workspace="risk" />);
@@ -1213,7 +1528,7 @@ describe("交易", () => {
     expect(screen.getByText("预计需要现金")).toBeTruthy();
     expect(screen.getByText("88,000.00")).toBeTruthy();
     expect(screen.getByText("12,000.00")).toBeTruthy();
-    expect(screen.queryByText("88000.00")).toBeNull();
+    expect(screen.getAllByText("88000.00")).toHaveLength(1);
     expect(screen.getByText("数据质量影响")).toBeTruthy();
     expect(screen.getByText("数据滞后")).toBeTruthy();
     expect(screen.getByText("待处理 · 发现时间 2026/5/17 17:20:00")).toBeTruthy();
@@ -1221,6 +1536,31 @@ describe("交易", () => {
       "/data/items?dataset=daily_bar",
     );
     expect(screen.getByText("安全开关状态")).toBeTruthy();
+    expect(screen.getByText("券商对账差异")).toBeTruthy();
+    expect(screen.getByText("现金余额不一致")).toBeTruthy();
+    expect(screen.getByText("内部现金余额与券商快照不一致。")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "记录处置" }));
+    expect(
+      screen.getByRole("heading", { name: "记录券商对账差异处置" }),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("调查与处置说明"), {
+      target: { value: "已核对券商流水并补录缺失现金事件。" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存处置说明" }));
+    await waitFor(() => {
+      expect(apiMocks.resolveReconciliationIssue).toHaveBeenCalledWith(
+        "access-token",
+        "reconciliation-issue-1",
+        {
+          status: "resolved",
+          resolution_note: "已核对券商流水并补录缺失现金事件。",
+        },
+      );
+    });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "差异处置说明已保存；安全门仍需完整账户对账通过后恢复。",
+      { duration: 5000 },
+    );
     expect(screen.getByText("测试组合紧急停止。")).toBeTruthy();
     expect(screen.getByText("组合 · 全部券商 / 全部环境")).toBeTruthy();
     expect(screen.queryByText("warning")).toBeNull();
@@ -1228,6 +1568,236 @@ describe("交易", () => {
     expect(screen.queryByText("OPEN")).toBeNull();
     expect(screen.queryByText("portfolio · * / *")).toBeNull();
     expect(screen.queryByText("Paper Sandbox")).toBeNull();
+  });
+
+  it("展示组合协方差风险并可更新当日快照", async () => {
+    apiMocks.fetchTradingOverview.mockResolvedValue({
+      ...overview,
+      risk_snapshots: [
+        {
+          id: "risk-snapshot-1",
+          user_id: "user-1",
+          portfolio_id: "portfolio-1",
+          target_portfolio_id: null,
+          as_of: "2026-05-17",
+          window_start: "2025-10-01",
+          window_end: "2026-05-17",
+          lookback_days: 252,
+          minimum_observations: 120,
+          observation_count: 160,
+          model_version: "pypfopt-ledoit-wolf-base-currency-v2",
+          status: "ready",
+          input_hash: "a".repeat(64),
+          total_equity: "112000.0000",
+          annualized_volatility: "0.128",
+          daily_var_95: "1484.25",
+          daily_expected_shortfall_95: "1861.76",
+          concentration_hhi: "0.34",
+          factor_model_release_id: null,
+          factor_model_code: null,
+          factor_risk_status: "not_applicable",
+          factor_regression_weight_scheme: null,
+          factor_industry_control_status: "not_applicable",
+          factor_industry_classification_scheme: null,
+          factor_return_observation_count: 0,
+          factor_annualized_volatility: null,
+          factor_reference_annualized_volatility: null,
+          factor_explained_variance_ratio: null,
+          specific_risk_model_version: null,
+          specific_risk_status: "not_applicable",
+          specific_annualized_volatility: null,
+          modeled_annualized_volatility: null,
+          modeled_explained_variance_ratio: null,
+          portfolio_factor_exposures: {},
+          factor_contributions: [],
+          specific_contributions: [],
+          factor_covariance: {},
+          factor_correlation: {},
+          holdings: [
+            {
+              instrument_id: "instrument-1",
+              symbol: "600000.SS",
+            },
+          ],
+          contributions: [
+            {
+              instrument_id: "instrument-1",
+              weight: "0.62",
+              annualized_volatility: "0.21",
+              variance_contribution: "0.74",
+            },
+          ],
+          covariance: {},
+          correlation: {},
+          historical_tail_risk: {
+            model_version: "fixed-weight-historical-simulation-95-v1",
+            current: {
+              model_version: "fixed-weight-historical-simulation-95-v1",
+              confidence_level: 0.95,
+              return_semantics: "fixed_weights_daily_rebalanced",
+              observation_count: 160,
+              tail_observation_count: 8,
+              historical_var_95: 1620.5,
+              historical_expected_shortfall_95: 2150.25,
+              worst_daily_return: -0.041,
+              worst_daily_loss: 4592,
+              worst_date: "2026-04-07",
+              skewness: -0.82,
+              excess_kurtosis: 3.12,
+              maximum_drawdown: 0.145,
+              maximum_drawdown_loss: 16240,
+              drawdown_peak_date: "2026-02-10",
+              drawdown_trough_date: "2026-04-08",
+              scenarios: [
+                {
+                  trade_date: "2026-04-07",
+                  portfolio_return: -0.041,
+                  loss_amount: 4592,
+                  asset_contributions: [
+                    {
+                      instrument_id: "instrument-1",
+                      asset_return: -0.066,
+                      portfolio_return_contribution: -0.041,
+                      loss_contribution: 4592,
+                    },
+                  ],
+                },
+              ],
+            },
+            target: null,
+          },
+          forward_scenario_risk: {
+            model_version: "student-t-and-block-bootstrap-forward-scenarios-v1",
+            current: {
+              model_version: "student-t-and-block-bootstrap-forward-scenarios-v1",
+              horizon_days: 20,
+              paths_per_engine: 10000,
+              total_path_count: 20000,
+              block_length: 5,
+              student_t_degrees_of_freedom: 7,
+              drift_assumption: "zero_daily_drift",
+              return_semantics: "fixed_weights_daily_rebalanced",
+              seed: 20260719,
+              engines: [
+                {
+                  engine: "student_t",
+                  path_count: 10000,
+                  probability_of_loss: 0.493,
+                  probability_of_loss_over_5_percent: 0.112,
+                  probability_of_loss_over_10_percent: 0.021,
+                  median_return: 0.001,
+                  return_5_percentile: -0.071,
+                  return_1_percentile: -0.112,
+                  var_95: 2650.25,
+                  expected_shortfall_95: 3375.5,
+                  var_99: 4210.75,
+                  expected_shortfall_99: 5180.25,
+                  maximum_drawdown_95: 0.089,
+                  maximum_drawdown_99: 0.133,
+                  scenarios: [],
+                },
+                {
+                  engine: "moving_block_bootstrap",
+                  path_count: 10000,
+                  probability_of_loss: 0.508,
+                  probability_of_loss_over_5_percent: 0.126,
+                  probability_of_loss_over_10_percent: 0.018,
+                  median_return: -0.001,
+                  return_5_percentile: -0.076,
+                  return_1_percentile: -0.108,
+                  var_95: 2810.4,
+                  expected_shortfall_95: 3260.2,
+                  var_99: 4045.5,
+                  expected_shortfall_99: 4820.75,
+                  maximum_drawdown_95: 0.096,
+                  maximum_drawdown_99: 0.128,
+                  scenarios: [],
+                },
+              ],
+              conservative: {
+                var_95: 2810.4,
+                expected_shortfall_95: 3375.5,
+                var_99: 4210.75,
+                expected_shortfall_99: 5180.25,
+                var_95_ratio: 0.0251,
+                expected_shortfall_95_ratio: 0.0301,
+                var_99_ratio: 0.0376,
+                expected_shortfall_99_ratio: 0.0463,
+                probability_of_loss: 0.508,
+                probability_of_loss_over_5_percent: 0.126,
+                probability_of_loss_over_10_percent: 0.021,
+                maximum_drawdown_95: 0.096,
+                maximum_drawdown_99: 0.133,
+                selected_engine_95: "student_t",
+                selected_engine_99: "student_t",
+              },
+            },
+            target: null,
+          },
+          findings: [],
+          data_lineage: {
+            price_matrix_currency: "CNY",
+            fx_histories: [
+              {
+                currency: "USD",
+                base_currency: "CNY",
+                provider_code: "official-fx",
+                conversion_method: "direct",
+                target_date_count: 161,
+              },
+            ],
+          },
+          created_at: "2026-05-17T09:40:00Z",
+        },
+      ],
+    });
+
+    renderWithNotifications(<TradingCenter accessToken="access-token" workspace="risk" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("组合协方差风险")).toBeTruthy();
+    });
+    expect(screen.getByText("数据就绪")).toBeTruthy();
+    expect(screen.getByText("12.80%")).toBeTruthy();
+    expect(screen.getByText("1,484.25")).toBeTruthy();
+    expect(screen.getByText("1,861.76")).toBeTruthy();
+    expect(screen.getByText("600000.SS")).toBeTruthy();
+    expect(screen.getByText("74.00%")).toBeTruthy();
+    expect(screen.getByText("当前权重历史尾部与压力窗口")).toBeTruthy();
+    expect(screen.getByText("1,620.50")).toBeTruthy();
+    expect(screen.getByText("2,150.25")).toBeTruthy();
+    expect(screen.getByText(/偏度 -0.82 · 超额峰度 3.12/)).toBeTruthy();
+    expect(screen.getByText(/2026-04-07 · 组合 -4.10%/)).toBeTruthy();
+    expect(screen.getByText("20 交易日前瞻情景风险")).toBeTruthy();
+    expect(screen.getByText("双引擎保守包络")).toBeTruthy();
+    expect(screen.getByText("Student-t 厚尾")).toBeTruthy();
+    expect(screen.getByText("事件簇 Bootstrap")).toBeTruthy();
+    expect(screen.getAllByText("3,375.50").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("12.60%")).toBeTruthy();
+    expect(screen.getAllByText("9.60%").length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText(/pypfopt-ledoit-wolf-base-currency-v2/),
+    ).toBeTruthy();
+    expect(screen.getByText("本位币收益矩阵")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "USD/CNY · official-fx · 直接换算 · 161 个估值日",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "更新当日快照" }));
+    await waitFor(() => {
+      expect(apiMocks.createRiskSnapshot).toHaveBeenCalledWith("access-token", {
+        portfolio_id: "portfolio-1",
+        as_of: todayChinaIsoDate(),
+        lookback_days: 252,
+        minimum_observations: 120,
+      });
+    });
+    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
+      "当日组合风险快照已更新。",
+      { duration: 5000 },
+    );
   });
 
   it("交易前检查记录缺少证据时给出补齐依据的恢复入口", async () => {

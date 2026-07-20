@@ -21,9 +21,14 @@ from app.models import (
     DataProviderRecord,
     DataQualityIssue,
     DataSourceSelection,
+    Exchange,
     FinanceBasicRecord,
+    Instrument,
+    InstrumentClassification,
+    Market,
     MarketCalendar,
 )
+from app.services.industry_lookthrough import resolve_industry_exposure_as_of
 
 
 @contextmanager
@@ -204,7 +209,7 @@ def test_provider_operational_state_prefers_health_suggested_action() -> None:
     )
 
 
-def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
+def test_provider_catalog_includes_supported_public_and_licensed_sources() -> None:
     with build_api_client() as (client, _):
         tokens = register_user(client, "data-provider-catalog@example.com")
 
@@ -214,7 +219,12 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
     payload = response.json()
     assert all("region" not in provider for provider in payload["providers"])
     codes = {provider["code"] for provider in payload["providers"]}
-    assert codes == {"tushare", "akshare"}
+    assert codes == {
+        "tushare",
+        "akshare",
+        "sp_global_gics",
+        "official_etf_disclosure",
+    }
     catalog_provider_codes = codes
     for dataset in payload["datasets"]:
         assert set(dataset["recommended_providers"]).issubset(catalog_provider_codes)
@@ -226,8 +236,29 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
     assert "base_url" not in tushare_config_keys
     assert "markets" not in tushare_config_keys
     akshare = next(provider for provider in payload["providers"] if provider["code"] == "akshare")
+    gics = next(
+        provider for provider in payload["providers"] if provider["code"] == "sp_global_gics"
+    )
+    etf_disclosure = next(
+        provider
+        for provider in payload["providers"]
+        if provider["code"] == "official_etf_disclosure"
+    )
     assert akshare["auth_type"] == "none"
     assert akshare["config_schema"] == []
+    assert gics["auth_type"] == "licensed_subscription"
+    assert gics["supported_datasets"] == ["global_gics_classifications"]
+    assert gics["capabilities"][0]["execution_mode"] == "reviewed_import"
+    assert {field["key"] for field in gics["config_schema"]} == {
+        "license_reference",
+        "delivery_channel",
+    }
+    assert etf_disclosure["auth_type"] == "official_publication"
+    assert etf_disclosure["config_schema"] == []
+    assert etf_disclosure["supported_datasets"] == [
+        "global_etf_holding_snapshots"
+    ]
+    assert etf_disclosure["capabilities"][0]["execution_mode"] == "reviewed_import"
     assert "cn_a_daily_bars" in tushare["supported_datasets"]
     assert tushare["supported_datasets"] == [
         capability["dataset"]
@@ -280,6 +311,7 @@ def test_provider_catalog_only_includes_tushare_and_akshare() -> None:
     assert "cn_bond_rates" not in dataset_codes
     assert "global_fx_rates" not in dataset_codes
     assert "crypto_daily_bars" not in dataset_codes
+    assert "global_gics_classifications" in dataset_codes
     daily_bars = next(
         dataset for dataset in payload["datasets"] if dataset["code"] == "cn_a_daily_bars"
     )
@@ -465,7 +497,10 @@ def test_data_overview_groups_dataset_status_sources_jobs_and_quality() -> None:
     assert price_volume["recommended_action_reason"] == "存在待处理质量问题，建议补跑受影响数据集。"
     assert price_volume["can_sync"] is True
     assert price_volume["sync_disabled_reason"] is None
-    assert price_volume["source_health_summary"] == "主源 TuShare Pro 可用，备用源 AKShare 可用。"
+    assert (
+        price_volume["source_health_summary"]
+        == "主源 TuShare Pro 可用，备用源 AKShare 未探测。"
+    )
     assert price_volume["latest_job"]["status"] == "completed"
     assert price_volume["primary_provider_code"] == "tushare"
     assert price_volume["fallback_provider_names"] == ["AKShare"]
@@ -627,9 +662,10 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
     dimension_codes = {
         item["code"] for category in payload["categories"] for item in category["items"]
     }
-    assert {
+    expected_dimension_codes = {
         "security_master",
         "trading_calendar",
+        "suspension",
         "price_volume",
         "adjustment",
         "income_statement",
@@ -643,9 +679,13 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
         "news_flash",
         "index_daily_bar",
         "index_member_weight",
+        "sw_industry_member",
         "money_flow",
         "northbound_top10",
-    }.issubset(dimension_codes)
+    }
+    assert expected_dimension_codes.issubset(
+        dimension_codes
+    ), expected_dimension_codes - dimension_codes
     unsupported_dimension_codes = {
         "company_profile",
         "fund_nav",
@@ -658,11 +698,19 @@ def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
         "us_daily_bar",
     }
     assert unsupported_dimension_codes.isdisjoint(dimension_codes)
-    assert len(dimension_codes) == 23
+    assert len(dimension_codes) == 27
+    assert "gics_classification" in dimension_codes
     market_category = next(
         category for category in payload["categories"] if category["code"] == "stock_market"
     )
     price_volume = next(item for item in market_category["items"] if item["code"] == "price_volume")
+    assert price_volume["status"] == "degraded"
+    assert (
+        price_volume["status_reason"]
+        == "主数据源已配置，但暂无成功同步记录，请先执行首次同步。"
+    )
+    assert price_volume["recommended_action"] == "sync"
+    assert price_volume["can_sync"] is True
     assert price_volume["cadence"] == "日频"
     assert price_volume["latest_updated_at"] is None
     assert price_volume["update_trigger"] == "定时任务"
@@ -934,6 +982,36 @@ def test_dimension_source_selection_api_saves_akshare_mapping_for_core_ashare_di
     }
     assert ("cn_a_daily_bars", "akshare", "primary") in saved_pairs
     assert all(selection.provider_code == "akshare" for selection in selections)
+
+
+def test_trading_status_dimension_never_claims_ready_without_token_or_data() -> None:
+    with build_api_client() as (client, _):
+        tokens = register_user(client, "trading-status-readiness@example.com")
+
+        selection_response = client.put(
+            "/api/v1/data/dimensions/suspension/source-selections",
+            headers=auth_headers(tokens),
+            json={"provider_codes": ["tushare"]},
+        )
+        dimension_response = client.get(
+            "/api/v1/data/dimensions",
+            headers=auth_headers(tokens),
+            params={"q": "停复牌"},
+        )
+
+    assert selection_response.status_code == 200
+    assert dimension_response.status_code == 200
+    item = next(
+        item
+        for category in dimension_response.json()["categories"]
+        for item in category["items"]
+        if item["code"] == "suspension"
+    )
+    assert item["status"] == "blocked"
+    assert item["status_reason"] == "TuShare Token 未配置，请先在数据源管理中保存。"
+    assert item["recommended_action"] == "check_source"
+    assert item["can_sync"] is False
+    assert item["source_health_summary"] == "主源 TuShare Pro 未探测。"
 
 
 def test_dimension_source_selection_supports_akshare_for_raw_stock_research_dimensions() -> None:
@@ -1266,10 +1344,30 @@ def test_batch_health_check_registers_and_checks_all_catalog_providers(monkeypat
 
     assert response.status_code == 200
     payload = response.json()
-    assert [item["provider_code"] for item in payload] == ["tushare", "akshare"]
-    assert checked_codes == ["tushare", "akshare"]
-    assert {provider.code for provider in providers} == {"tushare", "akshare"}
-    assert {health.provider_code for health in health_records} == {"tushare", "akshare"}
+    assert [item["provider_code"] for item in payload] == [
+        "official_etf_disclosure",
+        "sp_global_gics",
+        "tushare",
+        "akshare",
+    ]
+    assert checked_codes == [
+        "official_etf_disclosure",
+        "sp_global_gics",
+        "tushare",
+        "akshare",
+    ]
+    assert {provider.code for provider in providers} == {
+        "official_etf_disclosure",
+        "sp_global_gics",
+        "tushare",
+        "akshare",
+    }
+    assert {health.provider_code for health in health_records} == {
+        "official_etf_disclosure",
+        "sp_global_gics",
+        "tushare",
+        "akshare",
+    }
 
 
 def test_list_data_jobs_and_create_queued_job() -> None:
@@ -1577,8 +1675,10 @@ def test_ashare_bootstrap_status_reports_token_and_ordered_steps() -> None:
         "provider_check",
         "cn_a_instruments",
         "cn_a_trade_calendar",
+        "cn_a_trading_statuses",
         "cn_a_daily_bars",
         "cn_a_adj_factors",
+        "cn_a_corporate_actions",
         "cn_a_finance_basic",
     ]
 
@@ -1592,10 +1692,12 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
     )
     from app.datahub.providers.common import (
         NormalizedAdjustmentFactor,
+        NormalizedCorporateAction,
         NormalizedDailyBar,
         NormalizedFinanceBasic,
         NormalizedInstrument,
         NormalizedTradeCalendar,
+        NormalizedTradingStatusEvent,
     )
 
     calls: list[str] = []
@@ -1659,6 +1761,16 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
                 )
             ]
 
+        async def fetch_trading_status_events(
+            self,
+            *,
+            start: date,
+            end: date,
+        ) -> list[NormalizedTradingStatusEvent]:
+            _ = start, end
+            calls.append("cn_a_trading_statuses")
+            return []
+
         async def fetch_adj_factors(
             self,
             *,
@@ -1700,6 +1812,32 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
                 )
             ]
 
+        async def fetch_corporate_actions(
+            self,
+            *,
+            symbols: list[str],
+        ) -> list[NormalizedCorporateAction]:
+            calls.append("cn_a_corporate_actions")
+            return [
+                NormalizedCorporateAction(
+                    market="CN_A",
+                    symbol=symbols[0],
+                    action_type="dividend",
+                    source_event_id="dividend:600000.SH:2025-12-31",
+                    source_hash="a" * 64,
+                    ex_date=date(2026, 6, 20),
+                    record_date=date(2026, 6, 19),
+                    payable_date=date(2026, 6, 28),
+                    known_date=date(2026, 3, 15),
+                    status="implemented",
+                    terms={"cash_dividend_before_tax_per_share": "0.12"},
+                    lineage={
+                        "provider": "tushare",
+                        "dataset": "cn_a_corporate_actions",
+                    },
+                )
+            ]
+
     fake_provider = FakeBootstrapProvider()
     with build_api_client() as (client, session_local):
         app.dependency_overrides[get_daily_bar_provider] = lambda: fake_provider
@@ -1733,19 +1871,25 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
         "completed",
         "completed",
         "completed",
+        "completed",
+        "completed",
     ]
     assert calls == [
         "cn_a_instruments",
         "cn_a_trade_calendar",
+        "cn_a_trading_statuses",
         "cn_a_daily_bars",
         "cn_a_adj_factors",
+        "cn_a_corporate_actions",
         "cn_a_finance_basic",
     ]
     assert [job.dataset for job in jobs] == [
         "cn_a_instruments",
         "cn_a_trade_calendar",
+        "cn_a_trading_statuses",
         "cn_a_daily_bars",
         "cn_a_adj_factors",
+        "cn_a_corporate_actions",
         "cn_a_finance_basic",
     ]
 
@@ -1756,10 +1900,12 @@ def test_run_ashare_bootstrap_uses_saved_tushare_config(monkeypatch) -> None:
     from app.datahub import registry
     from app.datahub.providers.common import (
         NormalizedAdjustmentFactor,
+        NormalizedCorporateAction,
         NormalizedDailyBar,
         NormalizedFinanceBasic,
         NormalizedInstrument,
         NormalizedTradeCalendar,
+        NormalizedTradingStatusEvent,
     )
     from app.datahub.providers.tushare_provider import TushareProvider
 
@@ -1825,6 +1971,16 @@ def test_run_ashare_bootstrap_uses_saved_tushare_config(monkeypatch) -> None:
             )
         ]
 
+    async def fake_fetch_trading_status_events(
+        self: TushareProvider,
+        *,
+        start: date,
+        end: date,
+    ) -> list[NormalizedTradingStatusEvent]:
+        assert self.token == "dynamic-token"
+        _ = start, end
+        return []
+
     async def fake_fetch_adj_factors(
         self: TushareProvider,
         *,
@@ -1866,10 +2022,46 @@ def test_run_ashare_bootstrap_uses_saved_tushare_config(monkeypatch) -> None:
             )
         ]
 
+    async def fake_fetch_corporate_actions(
+        self: TushareProvider,
+        *,
+        symbols: list[str],
+    ) -> list[NormalizedCorporateAction]:
+        assert self.token == "dynamic-token"
+        return [
+            NormalizedCorporateAction(
+                market="CN_A",
+                symbol=symbols[0],
+                action_type="dividend",
+                source_event_id="dividend:600000.SH:2025-12-31",
+                source_hash="a" * 64,
+                ex_date=date(2026, 6, 20),
+                record_date=date(2026, 6, 19),
+                payable_date=date(2026, 6, 28),
+                known_date=date(2026, 3, 15),
+                status="implemented",
+                terms={"cash_dividend_before_tax_per_share": "0.12"},
+                lineage={
+                    "provider": "tushare",
+                    "dataset": "cn_a_corporate_actions",
+                },
+            )
+        ]
+
     monkeypatch.setattr(TushareProvider, "fetch_instruments", fake_fetch_instruments)
     monkeypatch.setattr(TushareProvider, "fetch_trade_calendar", fake_fetch_trade_calendar)
+    monkeypatch.setattr(
+        TushareProvider,
+        "fetch_trading_status_events",
+        fake_fetch_trading_status_events,
+    )
     monkeypatch.setattr(TushareProvider, "fetch_daily_bars", fake_fetch_daily_bars)
     monkeypatch.setattr(TushareProvider, "fetch_adj_factors", fake_fetch_adj_factors)
+    monkeypatch.setattr(
+        TushareProvider,
+        "fetch_corporate_actions",
+        fake_fetch_corporate_actions,
+    )
     monkeypatch.setattr(TushareProvider, "fetch_finance_basic", fake_fetch_finance_basic)
 
     with build_api_client() as (client, session_local):
@@ -1902,6 +2094,8 @@ def test_run_ashare_bootstrap_uses_saved_tushare_config(monkeypatch) -> None:
     assert status_response.json()["provider_ready"] is True
     assert run_response.status_code == 200
     assert [step["status"] for step in run_response.json()["steps"]] == [
+        "completed",
+        "completed",
         "completed",
         "completed",
         "completed",
@@ -1989,6 +2183,128 @@ def test_run_data_job_executes_cn_a_daily_bars_immediately() -> None:
     assert lineage.target_table == "daily_bars"
 
 
+def test_run_data_job_executes_cn_a_trading_statuses_immediately() -> None:
+    from app.api.v1.data import get_ashare_dataset_provider
+    from app.datahub.providers.common import NormalizedTradingStatusEvent
+    from app.models import (
+        Exchange,
+        Instrument,
+        InstrumentTradingStatus,
+        Market,
+        MarketCalendar,
+    )
+
+    class FakeTradingStatusProvider:
+        async def fetch_trading_status_events(
+            self,
+            *,
+            start: date,
+            end: date,
+        ) -> list[NormalizedTradingStatusEvent]:
+            assert start == date(2026, 5, 14)
+            assert end == date(2026, 5, 14)
+            return [
+                NormalizedTradingStatusEvent(
+                    market="CN_A",
+                    symbol="600000.SH",
+                    trade_date=start,
+                    event_type="suspend",
+                    suspend_timing=None,
+                    source_hash="a" * 64,
+                    lineage={"provider": "tushare", "provider_api": "suspend_d"},
+                )
+            ]
+
+    with build_api_client() as (client, session_local):
+        app.dependency_overrides[get_ashare_dataset_provider] = (
+            lambda: FakeTradingStatusProvider()
+        )
+        tokens = register_user(client, "data-job-trading-status@example.com")
+        with session_local() as db:
+            market = Market(
+                code="CN",
+                name="中国 A 股",
+                currency="CNY",
+                timezone="Asia/Shanghai",
+            )
+            exchange = Exchange(
+                market=market,
+                code="SSE",
+                name="上海证券交易所",
+            )
+            db.add_all(
+                [
+                    market,
+                    exchange,
+                    DataProviderRecord(
+                        code="tushare",
+                        name="TuShare Pro",
+                        provider_type="primary",
+                        config={"markets": ["CN_A"]},
+                        is_active=True,
+                    ),
+                ]
+            )
+            db.flush()
+            db.add_all(
+                [
+                    Instrument(
+                        market=market,
+                        exchange=exchange,
+                        symbol="600000.SH",
+                        name="浦发银行",
+                        instrument_type="stock",
+                        lot_size=100,
+                        tick_size="0.01",
+                        listing_status="listed",
+                    ),
+                    MarketCalendar(
+                        market=market,
+                        trade_date=date(2026, 5, 14),
+                        is_open=True,
+                    ),
+                ]
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_cn_a_trading_status_sync",
+                "provider_code": "tushare",
+                "dataset": "cn_a_trading_statuses",
+                "market": "CN_A",
+                "symbols": [],
+                "job_type": "manual_sync",
+                "execute_now": True,
+                "params": {
+                    "start": "2026-05-14",
+                    "end": "2026-05-14",
+                },
+            },
+        )
+
+        with session_local() as db:
+            trading_status = db.scalar(select(InstrumentTradingStatus))
+            lineage = db.scalar(
+                select(DataLineageEvent).where(
+                    DataLineageEvent.target_table
+                    == "instrument_trading_statuses"
+                )
+            )
+
+    assert response.status_code == 202
+    payload = response.json()
+    assert payload["status"] == "completed"
+    assert payload["dataset"] == "cn_a_trading_statuses"
+    assert payload["records_fetched"] == 1
+    assert payload["records_inserted"] == 1
+    assert trading_status is not None
+    assert trading_status.status == "suspended"
+    assert lineage is not None
+
+
 def test_run_data_job_executes_cn_a_instruments_immediately() -> None:
     from app.api.v1.data import get_ashare_dataset_provider
     from app.datahub.providers.common import NormalizedInstrument
@@ -2040,7 +2356,7 @@ def test_run_data_job_executes_cn_a_instruments_immediately() -> None:
         )
 
         with session_local() as db:
-            market = db.scalar(select(Market).where(Market.code == "CN_A"))
+            market = db.scalar(select(Market).where(Market.code == "CN"))
             instrument = db.scalar(select(Instrument).where(Instrument.symbol == "600000.SH"))
             lineage = db.scalar(
                 select(DataLineageEvent).where(DataLineageEvent.target_table == "instruments")
@@ -2351,6 +2667,116 @@ def test_run_data_job_executes_remaining_tushare_ashare_datasets_immediately() -
     }
 
 
+def test_run_data_job_executes_versioned_corporate_actions_immediately() -> None:
+    from app.api.v1.data import get_ashare_dataset_provider
+    from app.datahub.providers.common import NormalizedCorporateAction
+    from app.models import CorporateAction, Exchange, Instrument, Market
+    from app.services.instrument_identity import ensure_ticker_identifier
+
+    class FakeCorporateActionProvider:
+        async def fetch_corporate_actions(
+            self,
+            *,
+            symbols: list[str],
+        ) -> list[NormalizedCorporateAction]:
+            assert symbols == ["600000.SH"]
+            return [
+                NormalizedCorporateAction(
+                    market="CN_A",
+                    symbol="600000.SH",
+                    action_type="dividend",
+                    source_event_id="dividend:600000.SH:2025-12-31",
+                    source_hash="a" * 64,
+                    ex_date=date(2026, 6, 20),
+                    record_date=date(2026, 6, 19),
+                    payable_date=date(2026, 6, 28),
+                    known_date=date(2026, 3, 15),
+                    status="implemented",
+                    terms={"cash_dividend_before_tax_per_share": "0.12"},
+                    lineage={
+                        "provider": "tushare",
+                        "dataset": "cn_a_corporate_actions",
+                    },
+                )
+            ]
+
+    with build_api_client() as (client, session_local):
+        app.dependency_overrides[get_ashare_dataset_provider] = (
+            lambda: FakeCorporateActionProvider()
+        )
+        tokens = register_user(client, "data-job-corporate-action@example.com")
+        with session_local() as db:
+            provider = DataProviderRecord(
+                code="tushare",
+                name="TuShare Pro",
+                provider_type="primary",
+                config={"markets": ["CN_A"]},
+                is_active=True,
+            )
+            market = Market(
+                code="CN",
+                name="A Share",
+                currency="CNY",
+                timezone="Asia/Shanghai",
+            )
+            exchange = Exchange(
+                market=market,
+                code="SSE",
+                name="上海证券交易所",
+            )
+            instrument = Instrument(
+                market=market,
+                exchange=exchange,
+                symbol="600000.SH",
+                name="浦发银行",
+                instrument_type="stock",
+                lot_size=100,
+                tick_size="0.01",
+                listing_status="listed",
+                listed_on=date(1999, 11, 10),
+            )
+            db.add_all([provider, instrument])
+            db.flush()
+            ensure_ticker_identifier(
+                db,
+                instrument=instrument,
+                provider_code=provider.code,
+            )
+            db.commit()
+            instrument_id = instrument.id
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_cn_a_corporate_actions_sync",
+                "provider_code": "tushare",
+                "dataset": "cn_a_corporate_actions",
+                "market": "CN_A",
+                "symbols": ["600000.SH"],
+                "job_type": "manual_sync",
+                "execute_now": True,
+                "params": {},
+            },
+        )
+
+        with session_local() as db:
+            action = db.scalar(select(CorporateAction))
+            lineage = db.scalar(
+                select(DataLineageEvent).where(
+                    DataLineageEvent.target_table == "corporate_actions"
+                )
+            )
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "completed"
+    assert response.json()["records_inserted"] == 1
+    assert action is not None
+    assert action.instrument_id == instrument_id
+    assert action.source_hash == "a" * 64
+    assert lineage is not None
+
+
 def test_create_data_job_rejects_unknown_provider() -> None:
     with build_api_client() as (client, _):
         tokens = register_user(client, "data-job-invalid@example.com")
@@ -2422,6 +2848,9 @@ def test_list_data_item_records_filters_by_provider_and_key() -> None:
                         lineage={"provider_api": "cn_cpi"},
                         source_hash="sha256:cpi-source",
                         observed_at=datetime(2026, 5, 31, 9, 0, tzinfo=UTC),
+                        effective_at=datetime(2026, 4, 30, 0, 0, tzinfo=UTC),
+                        known_at=datetime(2026, 5, 10, 0, 0, tzinfo=UTC),
+                        ingested_at=datetime(2026, 5, 31, 9, 0, tzinfo=UTC),
                     ),
                     DataItemRecord(
                         data_item_code="cn_macro_indicators",
@@ -2432,6 +2861,9 @@ def test_list_data_item_records_filters_by_provider_and_key() -> None:
                         lineage={"provider_api": "macro_china_pmi"},
                         source_hash="sha256:pmi-source",
                         observed_at=datetime(2026, 5, 31, 10, 0, tzinfo=UTC),
+                        effective_at=datetime(2026, 4, 30, 0, 0, tzinfo=UTC),
+                        known_at=datetime(2026, 5, 11, 0, 0, tzinfo=UTC),
+                        ingested_at=datetime(2026, 5, 31, 10, 0, tzinfo=UTC),
                     ),
                 ]
             )
@@ -2459,6 +2891,10 @@ def test_list_data_item_records_filters_by_provider_and_key() -> None:
     }
     assert payload["items"][0]["values"] == {"value": 50.4}
     assert payload["items"][0]["lineage"]["provider_api"] == "macro_china_pmi"
+    assert payload["items"][0]["source_hash"] == "sha256:pmi-source"
+    assert payload["items"][0]["effective_at"] == "2026-04-30T00:00:00"
+    assert payload["items"][0]["known_at"] == "2026-05-11T00:00:00"
+    assert payload["items"][0]["ingested_at"] == "2026-05-31T10:00:00"
 
 
 def test_list_data_item_records_rejects_invalid_key_filter() -> None:
@@ -2473,3 +2909,327 @@ def test_list_data_item_records_rejects_invalid_key_filter() -> None:
 
     assert response.status_code == 422
     assert response.json()["detail"] == "key 参数格式应为 field=value。"
+
+
+def test_gics_import_persists_four_levels_and_is_idempotent() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "gics-import@example.com")
+        config_response = client.put(
+            "/api/v1/data/providers/sp_global_gics/config",
+            headers=auth_headers(tokens),
+            json={
+                "name": "S&P Global GICS",
+                "provider_type": "licensed",
+                "is_active": True,
+                "config": {
+                    "license_reference": "WQ-GICS-SUBSCRIPTION-001",
+                    "delivery_channel": "manual_export",
+                },
+            },
+        )
+        assert config_response.status_code == 200
+        assert config_response.json()["health"]["status"] == "OK"
+
+        with session_local() as db:
+            market = Market(
+                code="US",
+                name="美国股票",
+                country_code="US",
+                currency="USD",
+                timezone="America/New_York",
+            )
+            exchange = Exchange(code="NASDAQ", name="纳斯达克", market=market)
+            instrument = Instrument(
+                market=market,
+                exchange=exchange,
+                symbol="ACME",
+                name="测试公司",
+                instrument_type="stock",
+                lot_size=1,
+                tick_size="0.01",
+                listing_status="listed",
+            )
+            db.add(instrument)
+            db.commit()
+            instrument_id = instrument.id
+
+        csv_content = (
+            "identifier_type,identifier_value,market_code,gics_code,sector_name,"
+            "industry_group_name,industry_name,sub_industry_name,effective_from,"
+            "effective_to,source_record_id\n"
+            "ticker,ACME,US,10102030,能源,能源行业组,石油天然气与消费燃料,"
+            "石油天然气勘探与生产,2025-01-01,,row-001\n"
+        )
+        request_body = {
+            "source_package": "gics_direct",
+            "scheme_version": "2025-02",
+            "source_reference": "WQ-GICS-SUBSCRIPTION-001",
+            "source_file_name": "gics-direct-20250701.csv",
+            "as_of": "2025-07-01",
+            "delivery_at": "2025-07-02T09:30:00+08:00",
+            "license_attested": True,
+            "csv_content": csv_content,
+        }
+        first = client.post(
+            "/api/v1/data/gics/imports",
+            headers=auth_headers(tokens),
+            json=request_body,
+        )
+        second = client.post(
+            "/api/v1/data/gics/imports",
+            headers=auth_headers(tokens),
+            json=request_body,
+        )
+        listing = client.get(
+            "/api/v1/data/gics/imports",
+            headers=auth_headers(tokens),
+        )
+
+        assert first.status_code == 201
+        assert second.status_code == 201
+        assert listing.status_code == 200
+        assert first.json()["id"] == second.json()["id"]
+        assert first.json()["status"] == "completed"
+        assert first.json()["inserted_record_count"] == 4
+        assert first.json()["resolved_instrument_count"] == 1
+        assert "csv_content" not in listing.text
+        with session_local() as db:
+            classifications = list(
+                db.scalars(
+                    select(InstrumentClassification)
+                    .where(InstrumentClassification.instrument_id == instrument_id)
+                    .order_by(InstrumentClassification.level)
+                )
+            )
+        assert [item.code for item in classifications] == [
+            "10000000",
+            "10100000",
+            "10102000",
+            "10102030",
+        ]
+        assert {item.scheme_version for item in classifications} == {"2025-02"}
+        assert {item.source_reference for item in classifications} == {
+            "WQ-GICS-SUBSCRIPTION-001"
+        }
+        assert {item.source_record_id for item in classifications} == {"row-001"}
+
+
+def test_etf_daily_holdings_import_is_idempotent_and_enables_actual_lookthrough() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "etf-holdings-import@example.com")
+        config_response = client.put(
+            "/api/v1/data/providers/official_etf_disclosure/config",
+            headers=auth_headers(tokens),
+            json={
+                "name": "ETF 正式披露",
+                "provider_type": "official_disclosure",
+                "is_active": True,
+                "config": {},
+            },
+        )
+        assert config_response.status_code == 200
+        assert config_response.json()["health"]["status"] == "OK"
+
+        with session_local() as db:
+            market = Market(
+                code="CN",
+                name="中国内地",
+                country_code="CN",
+                currency="CNY",
+                timezone="Asia/Shanghai",
+            )
+            exchange = Exchange(code="SSE", name="上海证券交易所", market=market)
+            etf = Instrument(
+                market=market,
+                exchange=exchange,
+                symbol="510300.SH",
+                name="沪深300ETF",
+                instrument_type="etf",
+                lot_size=100,
+                tick_size="0.001",
+                listing_status="listed",
+            )
+            bank = Instrument(
+                market=market,
+                exchange=exchange,
+                symbol="600000.SH",
+                name="银行股",
+                instrument_type="stock",
+                lot_size=100,
+                tick_size="0.01",
+                listing_status="listed",
+            )
+            technology = Instrument(
+                market=market,
+                exchange=exchange,
+                symbol="600001.SH",
+                name="科技股",
+                instrument_type="stock",
+                lot_size=100,
+                tick_size="0.01",
+                listing_status="listed",
+            )
+            known_at = datetime(2026, 7, 18, 20, tzinfo=UTC)
+            db.add_all([etf, bank, technology])
+            db.flush()
+            db.add_all(
+                [
+                    InstrumentClassification(
+                        instrument_id=bank.id,
+                        scheme="SW",
+                        level=1,
+                        code="801780",
+                        name="银行",
+                        provider_code="tushare",
+                        source_hash="bank".ljust(64, "0"),
+                        valid_from=date(2026, 7, 1),
+                        known_at=known_at,
+                        ingested_at=known_at,
+                    ),
+                    InstrumentClassification(
+                        instrument_id=technology.id,
+                        scheme="SW",
+                        level=1,
+                        code="801080",
+                        name="电子",
+                        provider_code="tushare",
+                        source_hash="technology".ljust(64, "0"),
+                        valid_from=date(2026, 7, 1),
+                        known_at=known_at,
+                        ingested_at=known_at,
+                    ),
+                ]
+            )
+            db.commit()
+            etf_id = etf.id
+
+        csv_content = (
+            "component_type,identifier_type,identifier_value,market_code,holding_name,"
+            "quantity,weight,market_value,currency,source_record_id,"
+            "cash_substitution_flag,creation_cash_amount,redemption_cash_amount\n"
+            "security,ticker,600000.SH,CN,银行股,600,0.6,600000,CNY,row-001,,,\n"
+            "security,ticker,600001.SH,CN,科技股,400,0.4,400000,CNY,row-002,,,\n"
+        )
+        request_body = {
+            "etf_identifier_type": "ticker",
+            "etf_identifier_value": "510300.SH",
+            "etf_market_code": "CN",
+            "source_type": "daily_portfolio_holdings",
+            "source_reference": "https://www.example-fund.example/etf/510300/holdings",
+            "source_document_id": "issuer-510300-20260718",
+            "source_file_name": "510300-holdings-20260718.csv",
+            "as_of": "2026-07-18",
+            "published_at": "2026-07-19T08:00:00+08:00",
+            "official_source_attested": True,
+            "csv_content": csv_content,
+        }
+        first = client.post(
+            "/api/v1/data/etf-holdings/snapshots",
+            headers=auth_headers(tokens),
+            json=request_body,
+        )
+        second = client.post(
+            "/api/v1/data/etf-holdings/snapshots",
+            headers=auth_headers(tokens),
+            json=request_body,
+        )
+        listing = client.get(
+            "/api/v1/data/etf-holdings/snapshots",
+            headers=auth_headers(tokens),
+        )
+
+        assert first.status_code == 201
+        assert second.status_code == 201
+        assert listing.status_code == 200
+        assert first.json()["id"] == second.json()["id"]
+        assert first.json()["etf_instrument_id"] == etf_id
+        assert first.json()["status"] == "completed"
+        assert first.json()["lookthrough_eligible"] is True
+        assert first.json()["resolved_weight_coverage"] == "1.0000000000"
+        assert "csv_content" not in listing.text
+
+        with session_local() as db:
+            etf = db.get(Instrument, etf_id)
+            assert etf is not None
+            result = resolve_industry_exposure_as_of(
+                db,
+                instrument=etf,
+                scheme="SW",
+                level=1,
+                as_of=date(2026, 7, 19),
+            )
+
+        assert result is not None
+        assert result.lookthrough["method"] == "actual_portfolio_holdings"
+        assert result.exposures == {
+            "银行": Decimal("0.6"),
+            "电子": Decimal("0.4"),
+        }
+
+
+def test_gics_import_rejects_invalid_date_without_partial_classifications() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "gics-rejected@example.com")
+        config_response = client.put(
+            "/api/v1/data/providers/sp_global_gics/config",
+            headers=auth_headers(tokens),
+            json={
+                "name": "S&P Global GICS",
+                "provider_type": "licensed",
+                "is_active": True,
+                "config": {
+                    "license_reference": "WQ-GICS-SUBSCRIPTION-002",
+                    "delivery_channel": "SFTP",
+                },
+            },
+        )
+        assert config_response.status_code == 200
+        with session_local() as db:
+            market = Market(
+                code="US",
+                name="美国股票",
+                country_code="US",
+                currency="USD",
+                timezone="America/New_York",
+            )
+            exchange = Exchange(code="NYSE", name="纽约证券交易所", market=market)
+            db.add(
+                Instrument(
+                    market=market,
+                    exchange=exchange,
+                    symbol="BADDATE",
+                    name="日期校验测试公司",
+                    instrument_type="stock",
+                    lot_size=1,
+                    tick_size="0.01",
+                    listing_status="listed",
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/gics/imports",
+            headers=auth_headers(tokens),
+            json={
+                "source_package": "gics_history",
+                "scheme_version": "2025-02",
+                "source_reference": "WQ-GICS-SUBSCRIPTION-002",
+                "source_file_name": "gics-history-invalid.csv",
+                "as_of": "2025-07-01",
+                "delivery_at": "2025-07-02T09:30:00+08:00",
+                "license_attested": True,
+                "csv_content": (
+                    "identifier_type,identifier_value,market_code,gics_code,sector_name,"
+                    "industry_group_name,industry_name,sub_industry_name,effective_from,"
+                    "effective_to,source_record_id\n"
+                    "ticker,BADDATE,US,10102030,能源,能源行业组,石油天然气与消费燃料,"
+                    "石油天然气勘探与生产,2025-99-01,,row-invalid\n"
+                ),
+            },
+        )
+
+        assert response.status_code == 201
+        assert response.json()["status"] == "rejected"
+        assert response.json()["findings"][0]["code"] == "effective_from_invalid"
+        with session_local() as db:
+            assert db.scalar(select(InstrumentClassification)) is None

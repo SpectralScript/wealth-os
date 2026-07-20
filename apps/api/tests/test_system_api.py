@@ -78,4 +78,10 @@ def test_system_status_returns_runtime_metadata() -> None:
     assert payload["database"]["status"] == "ok"
     assert payload["backups"]["status"] in {"unknown", "ok", "warning"}
     assert payload["deployment"]["status"] in {"ok", "unknown"}
+    assert payload["strategy_health_alerting"]["status"] in {
+        "ok",
+        "warning",
+        "failed",
+        "unknown",
+    }
     assert payload["checked_at"].endswith("+08:00")
