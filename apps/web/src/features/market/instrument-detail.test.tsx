@@ -147,6 +147,11 @@ describe("标的详情", () => {
           canonical_url: "https://example.test/notices/001",
           content_hash: "hash-notice-001",
           document_url: "https://example.test/notices/001.pdf",
+          evidence_record_id: "data-record-1",
+          evidence_data_item_code: "cn_stock_announcements",
+          evidence_known_at: "2026-05-15T09:30:00Z",
+          evidence_ingested_at: "2026-05-15T09:35:00Z",
+          content_excerpt: "年度报告显示资产质量保持稳定。",
         },
         instrument_links: [{ market: "CN", symbol: "600000.SS" }],
       },
@@ -371,6 +376,11 @@ describe("标的详情", () => {
     expect(screen.getByText("浦发银行发布年度报告")).toBeTruthy();
     expect(screen.getByText("年度报告显示资产质量保持稳定。")).toBeTruthy();
     expect(screen.getByText("业绩公告")).toBeTruthy();
+    expect(screen.getByText("DataHub 证据")).toBeTruthy();
+    expect(screen.getByText("仅外部原文")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "查看原文" }).getAttribute("href")).toBe(
+      "https://example.test/notices/001.pdf",
+    );
     expect(screen.queryByText("earnings")).toBeNull();
   });
 

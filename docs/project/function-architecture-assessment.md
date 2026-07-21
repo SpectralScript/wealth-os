@@ -2,7 +2,7 @@
 
 类型：专项评估
 状态：已完成，结论持续复核
-核验日期：2026-07-20
+核验日期：2026-07-21
 核验范围：`apps/web/src/app`、`apps/web/src/features`、`apps/web/src/lib`、`apps/api/app/api/v1`、`apps/api/app/application`、`apps/api/app/services`、`apps/api/app/models`、`apps/api/app/workers` 与现有设计文档
 
 > 本文是本次代码核验快照，不替代[当前状态](status.md)和[路线图](roadmap.md)。长期功能边界以[系统功能架构](../overview/system-function-architecture.md)为准。
@@ -66,6 +66,10 @@
 ### 高风险和长任务开始隔离
 
 Research Worker、Data Worker、Broker Worker、Scheduler、Sandbox Gateway 和 `JobRun` 已形成任务平面。API 主要负责接受命令和查询状态，研究代码与券商连接的隔离方向正确。
+
+公告 PDF 归档进一步验证了该边界：DataHub/Research 同步事务只形成轻量研究投影，独立 Data Worker 承担外部网络与对象存储副作用，`DataJob` 记录任务面，`SourceDocumentArchive` 记录按 evidence version 的领域证据。Worker 仅调度应用服务，不直接拼装 ORM 或 HTTP 规则。
+
+正文提取延续同一职责划分：`SourceDocumentExtraction` 按归档与解析器版本拥有派生证据，Data Worker 只编排归档、提取和重试，`pdf_text_runner` 在无业务 secret 的受限子进程中处理不可信 PDF；新闻查询只读取当前完成版本。基础检索显式限制 500 条候选，避免把数据库包含匹配误认为可扩展搜索架构，后续 OCR、索引和相关性排序应作为独立能力演进。
 
 ## 主要结构问题
 
@@ -172,6 +176,9 @@ Dashboard 与 Research 已有 OpenAPI/TypeScript 顶层字段差异测试；所�
 - Trading 前端完整迁入 Trading、Rebalance、FX Conversion、Risk、Optimization、Corporate Action、Broker、Portfolio 与 Research client；公开健康和行情入口迁入 Platform client。全局架构测试禁止任何生产 feature 依赖兼容 facade。
 - DataHub 的 provider 列表、配置保存与健康检查，任务列表/工作台聚合、GICS 和 ETF 正式导入已下沉到 application 层，应用用例持有查询、事务、脱敏和 read model 装配；连同此前的 quality、record/lineage，共 14 个 route 受无 ORM 查询、提交或刷新守卫保护。
 - 数据维度 source selection 的主备源重排、旧源禁用、provider 注册和返回装配已下沉到 application；overview 与 dimensions 的共用 ORM 输入查询使用具名 `DataHubOverviewInputs`，避免协议层继续维护匿名查询元组。当前无 ORM/事务回流守卫覆盖 17 个 DataHub route。
+- 公告/新闻研究投影已由独立 application 用例承接：DataHub job 只传递已持久化 record ID，研究用例负责 `SourceDocument`、`NewsArticle` 与证券关联的幂等装配；DataHub 继续拥有原始三时态事实，Research 只保存可追溯投影。架构守卫禁止 job 重新直接构造研究 ORM。
+- 宏观与资金流研究证据由独立 application read model 承接；HTTP route 只处理认证和查询参数，前端领域 client 只在“数据证据”工作区按需请求。DataHub 保持三时态事实所有权，Research 不复制或改写原始记录，也不在字段口径未统一时跨 provider 推导结论。
+- 归档 PDF 正文由版本化 extraction 派生实体承接，解析子进程与应用凭证隔离；新闻 route 只增加有界 `q` 参数，研究事件工作区通过 Research 领域 client 展示检索结果和提取证据。
 - Research 初始加载不再调用市场、证券、自选股、新闻、策略、信号、运行和回测资源端点。
 - 策略与回测的 ORM 到 schema 映射从 route 下沉为共享 projection，资源接口与聚合接口复用同一字段口径。
 - 信号和策略运行补齐当前用户私有策略隔离，同时保留系统内置策略可见；深链参数不能读取其它用户的私有信号。

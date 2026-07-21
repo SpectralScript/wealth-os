@@ -112,6 +112,7 @@ Signal -> TargetPortfolio -> RebalanceProposal -> RiskCheck -> OrderPlan
 ## 安全不变量
 
 - 真实交易默认关闭，且必须按账户、策略和环境分别授权。
+- 真实交易供应商采用显式白名单，当前只允许 QMT（miniQMT）和 PTrade；IBKR、富途及其它未列名 Gateway 不进入 production 准入。
 - 所有交易动作必须经过风险检查；`BLOCK` 不可绕过，`WARN` 必须记录原因。
 - 未形成 `TargetPortfolio` 和 `RebalanceProposal` 的策略结果不能直接进入订单提交。
 - 重复 `idempotency_key` 不得产生重复订单。
@@ -132,5 +133,7 @@ Signal -> TargetPortfolio -> RebalanceProposal -> RiskCheck -> OrderPlan
 - 完成 kill switch、备份恢复和券商状态不确定场景演练。
 - 目标策略连续至少 20 个交易日影子运行，无未解释的重大差异。
 - 系统故障时能够退化为建议单、导出文件和手工下单。
+
+QMT（miniQMT）与 PTrade 的具体接入和验收边界见[真实交易接入边界](../operations/qmt-ptrade-connectors.md)。
 
 开发测试见[测试指南](../development/testing.md)，正式发布与恢复要求见[运维手册](../operations/README.md)。

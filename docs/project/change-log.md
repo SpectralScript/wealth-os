@@ -2,10 +2,50 @@
 
 类型：项目历史
 状态：追加维护
-最后核验：2026-07-20
+最后核验：2026-07-21
 权威范围：已完成的重要阶段、验证基线和文档决策
 
-本文记录可复用的阶段事实，不替代 Git 提交历史，也不维护未来计划。详细代码变化以 Git 为准，当前能力以[当前状态](status.md)为准。
+本文记录可复用的阶段事实，不替代 Git 提交历史，也不维护未来计划。详细代码变化以 Git 为准，当前能力以[当前状态](status.md)为准。较早条目记录当时事实；能力后续退役时，以时间更晚的边界决策为准，不得把旧条目当作当前运维手册。
+
+## 2026-07-21：真实交易供应商范围收敛为 QMT 与 PTrade
+
+- 真实交易供应商白名单仅保留 QMT（miniQMT）和 PTrade；IBKR、富途及其它 Gateway 不再进入 production 发布、部署、影子运行或 L2 准入范围。
+- 现存 IBKR connector、broker 换汇、环境变量和 profile 统一标记为待清理遗留实现，不再作为可用能力或兼容承诺。QMT 与 PTrade connector 尚未完成，真实交易继续关闭，后续必须分别完成受控 Windows agent、账户白名单、完整对账、20 个正式交易日影子运行和 L2 人工确认。
+- IBKR Flex 与富途 OpenD 文件 adapter 仅保留受审离线历史事实迁移，不提供实时账户同步、订单提交或成交回报；新增统一接入边界、停用说明，并同步更新产品边界、系统架构、部署、发布验证、API、配置、路线图和状态文档。
+
+验证结果：完成当前文档口径检索、相对链接检查和 `git diff --check`；本次范围只修改文档，未改动代码、配置或运行时行为。
+
+## 2026-07-21：归档 PDF 进入版本化正文提取与基础检索
+
+- 新增 `SourceDocumentExtraction` 与迁移 `20260721_0084`，按归档版本和 `parser_code / parser_version` 幂等保存解析状态、页数、字符数、正文哈希、截断及 OCR 需求；解析器升级会创建新版本，不覆盖旧提取证据。
+- Data Worker 在归档后自动排队并消费正文提取任务。`pypdf` 在无应用 secret 的受限子进程中运行，受执行时限、内存、输出、页数和字符数约束；损坏、加密和超限文件失败关闭，纯扫描件显式标记 `requires_ocr`，不会伪装为已获得正文。
+- 新闻 API 增加 `q` 条件，按既有市场、标的和事件过滤后最多扫描 500 条候选，并在标题、摘要和当前解析版本正文中执行大小写无关包含匹配；研究事件工作区提供检索、正文摘录和提取状态。该能力是有界基础检索，不替代搜索索引，也不包含 OCR、语义检索或 HTML 解析。
+
+验证结果：后端 792 项用例中 791 项通过、1 项可选 Qlib smoke 跳过，274 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 366 项用例、ESLint、TypeScript 和 Next.js production build 通过；实际渲染 PDF 样本的可见文本与受限子进程提取结果一致，空白无文本层 PDF 正确标记 `requires_ocr`；四环境 Compose 配置测试与 diff whitespace 检查通过。development Chrome 真实验收覆盖桌面与 `390×844`：已确认三种正文提取状态、单字符检索禁用、Enter 提交、空结果恢复入口，以及 `600000.SS` 正文唯一命中和摘录展示。后续优化为“事件影响范围”表格增加 720px 最小宽度和局部滚动，为研究上下文及正文检索字段补齐稳定 `id/name`；复验确认页面 `scrollWidth = clientWidth = 390`、表格 `scrollWidth / clientWidth = 720 / 316`、长标题保持横向可读，Chrome Issues 为 0，刷新后控制台无应用级错误。临时公告、任务、账号和验收脚本均已清理。
+
+## 2026-07-21：研究公告 PDF 进入独立归档任务平面
+
+- 新增 `SourceDocumentArchive` 与迁移 `20260721_0083`，按不可变 DataHub evidence record 保存归档版本、任务、状态、对象引用、SHA-256、大小、抓取时间、尝试次数和失败恢复时间；研究投影更新不会覆盖旧证据版本。
+- 新增默认关闭的 Data Worker 任务与 5 分钟 Scheduler 路由。外部抓取限制精确小写主机白名单、标准 HTTPS、无凭证 URL、公网 DNS、最多 3 次逐跳重校验的重定向、`application/pdf`、PDF 文件头和有界流式读取；成功对象写入既有本地/S3 存储，失败按配置重试并在 `DataJob` 保留任务证据。
+- 新闻 API 增加当前证据版本的归档状态与完整性元数据，不暴露对象 key；研究事件和证券详情明确区分“仅外部原文 / 原文归档中 / 原文已归档 / 原文归档失败”。Compose 仅向 Data Worker 注入对象存储凭证，Scheduler 不持有该 secret。
+
+验证结果：后端 784 项用例中 783 项通过、1 项可选 Qlib smoke 跳过，272 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 366 项用例、ESLint、TypeScript 和 Next.js production build 通过；四环境 Compose 配置测试与 diff whitespace 检查通过。Chrome 图形化验收因本机锁屏未执行，需解锁后补验两处归档状态标签及响应式布局。
+
+## 2026-07-21：宏观与资金流进入研究 point-in-time 证据面
+
+- 新增认证只读 `GET /api/v1/research/data-context`：按显式 `as_of` 有界读取宏观和资金流 `DataItemRecord`，宏观按 provider+指标、资金流按 provider+范围+标的保持独立。
+- 选择规则先比较业务期间，再比较同期间 `known_at / ingested_at` 修订，避免旧月份晚修订覆盖更新月份；响应保留 record ID、有界原始标量 values、来源哈希、可见版本数及开放质量问题，不跨异构 provider 自动合并或生成结论。单条证据限制 20 个标量字段和 1,000 字符文本，并显式返回截断标识。
+- 研究新增“数据证据”工作区，进入时才按当前标的加载第二个请求，展示宏观、资金流、修订和恢复入口；组件继续复用 shadcn/ui，并由 OpenAPI/TypeScript 契约、薄 route 和请求边界测试保护。
+
+验证结果：后端 774 项用例中 773 项通过、1 项可选 Qlib smoke 跳过，270 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 366 项用例、ESLint、TypeScript 和 Next.js production build 通过。Chrome 图形化验收因本机锁屏未执行，需解锁后补验“数据证据”工作区的桌面/窄屏布局、标的切换、空态和质量提示。
+
+## 2026-07-20：DataHub 公告与新闻进入研究证据链
+
+- TuShare/AKShare 的公告与新闻原始任务在保存三时态 `DataItemRecord` 后，自动调用独立 application 用例，幂等形成 `SourceDocument`、`NewsArticle` 和证券关联；DataHub 继续拥有原始事实，Research 只保存可追溯投影。
+- 研究文档证据保存 DataHub record ID、data item、provider lineage、来源哈希、`known_at`、`ingested_at`、规范化内容摘要和 HTTPS 原文入口。重复同步更新既有研究文档，不制造重复事件；历史 CSV 文档保持兼容并返回空证据字段。
+- 研究事件雷达和证券详情新增 DataHub 证据标识及原文入口；OpenAPI/TypeScript 字段契约、应用边界、幂等更新、证券关联和旧数据兼容均由自动化测试保护。
+
+验证结果：后端 769 项用例中 768 项通过、1 项可选 Qlib smoke 跳过，268 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 53 个测试文件 / 365 项用例、ESLint、TypeScript 和 Next.js production build 通过。Chrome 图形化验收因本机锁屏未执行，需解锁后补验研究事件和证券详情的证据标识、原文新窗口及响应式布局。
 
 ## 2026-07-20：DataHub source selection 与概览输入边界收敛
 

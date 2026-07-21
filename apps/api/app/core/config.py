@@ -69,6 +69,16 @@ class Settings(BaseSettings):
     artifact_s3_access_key: str | None = None
     artifact_s3_secret_key: str | None = None
     artifact_download_limit_bytes: int = 128 * 1024 * 1024
+    document_archive_enabled: bool = False
+    document_archive_allowed_hosts: str = ""
+    document_archive_max_bytes: int = 16 * 1024 * 1024
+    document_archive_timeout_seconds: int = 10
+    document_archive_max_attempts: int = 3
+    document_archive_retry_minutes: int = 30
+    document_extraction_timeout_seconds: int = 20
+    document_extraction_max_pages: int = 300
+    document_extraction_max_chars: int = 1_000_000
+    document_extraction_max_attempts: int = 2
 
     broker_live_trading_enabled: bool = False
     broker_event_webhook_secret: SecretStr | None = None
@@ -93,6 +103,12 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def allowed_document_archive_hosts(self) -> frozenset[str]:
+        return frozenset(
+            host.strip() for host in self.document_archive_allowed_hosts.split(",") if host.strip()
+        )
 
     @model_validator(mode="after")
     def validate_celery_time_limits(self) -> Self:
@@ -172,6 +188,33 @@ class Settings(BaseSettings):
             raise ValueError("策略健康告警 webhook 验签密钥长度必须至少为 32 个字符。")
         if self.artifact_download_limit_bytes < 1024:
             raise ValueError("ARTIFACT_DOWNLOAD_LIMIT_BYTES 不能小于 1024。")
+        archive_hosts = self.allowed_document_archive_hosts
+        if self.document_archive_enabled and not archive_hosts:
+            raise ValueError("启用原文归档时必须配置 DOCUMENT_ARCHIVE_ALLOWED_HOSTS。")
+        for host in archive_hosts:
+            parsed_archive_host = urlparse(f"https://{host}")
+            if (
+                parsed_archive_host.hostname != host
+                or parsed_archive_host.port is not None
+                or host != host.lower()
+            ):
+                raise ValueError("DOCUMENT_ARCHIVE_ALLOWED_HOSTS 只能包含小写纯主机名。")
+        if not 1024 <= self.document_archive_max_bytes <= 64 * 1024 * 1024:
+            raise ValueError("DOCUMENT_ARCHIVE_MAX_BYTES 必须位于 1 KiB 到 64 MiB 之间。")
+        if not 1 <= self.document_archive_timeout_seconds <= 60:
+            raise ValueError("DOCUMENT_ARCHIVE_TIMEOUT_SECONDS 必须位于 1 到 60 秒之间。")
+        if not 1 <= self.document_archive_max_attempts <= 10:
+            raise ValueError("DOCUMENT_ARCHIVE_MAX_ATTEMPTS 必须位于 1 到 10 之间。")
+        if not 1 <= self.document_archive_retry_minutes <= 1440:
+            raise ValueError("DOCUMENT_ARCHIVE_RETRY_MINUTES 必须位于 1 到 1440 分钟之间。")
+        if not 1 <= self.document_extraction_timeout_seconds <= 120:
+            raise ValueError("DOCUMENT_EXTRACTION_TIMEOUT_SECONDS 必须位于 1 到 120 秒之间。")
+        if not 1 <= self.document_extraction_max_pages <= 1000:
+            raise ValueError("DOCUMENT_EXTRACTION_MAX_PAGES 必须位于 1 到 1000 之间。")
+        if not 1000 <= self.document_extraction_max_chars <= 5_000_000:
+            raise ValueError("DOCUMENT_EXTRACTION_MAX_CHARS 必须位于 1000 到 5000000 之间。")
+        if not 1 <= self.document_extraction_max_attempts <= 5:
+            raise ValueError("DOCUMENT_EXTRACTION_MAX_ATTEMPTS 必须位于 1 到 5 之间。")
         if self.broker_event_webhook_tolerance_seconds < 30:
             raise ValueError("BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS 不能小于 30。")
         for connection_id, secrets in self.broker_connection_webhook_secrets.items():

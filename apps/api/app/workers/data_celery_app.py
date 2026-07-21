@@ -15,6 +15,7 @@ def build_data_beat_schedule(
     strategy_health_scan_enabled: bool = True,
     strategy_health_scan_hour: int = 7,
     strategy_health_scan_minute: int = 30,
+    document_archive_enabled: bool = False,
 ) -> dict[str, dict[str, object]]:
     schedule: dict[str, dict[str, object]] = {
         "apply-instrument-lifecycle-events": {
@@ -72,6 +73,12 @@ def build_data_beat_schedule(
             "schedule": crontab(minute="*/5"),
             "options": {"queue": queue},
         }
+    if document_archive_enabled:
+        schedule["archive-research-source-documents"] = {
+            "task": "wealth_quant.research.archive_source_documents",
+            "schedule": crontab(minute="*/5"),
+            "options": {"queue": queue},
+        }
     return schedule
 
 
@@ -79,6 +86,7 @@ data_celery_app = Celery(
     "wealth_quant_data",
     broker=settings.redis_url,
     include=[
+        "app.workers.document_archive_tasks",
         "app.workers.fx_tasks",
         "app.workers.instrument_lifecycle_tasks",
         "app.workers.instrument_master_tasks",
@@ -109,4 +117,5 @@ data_celery_app.conf.beat_schedule = build_data_beat_schedule(
     strategy_health_scan_enabled=settings.strategy_health_scan_enabled,
     strategy_health_scan_hour=settings.strategy_health_scan_hour,
     strategy_health_scan_minute=settings.strategy_health_scan_minute,
+    document_archive_enabled=settings.document_archive_enabled,
 )

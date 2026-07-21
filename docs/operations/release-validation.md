@@ -26,7 +26,8 @@
 - [ ] 人工处置对账差异不会解除 `reconciliation_block`，只有后续完整快照通过才恢复提交。
 - [ ] 乱序券商回报可在前序补齐后自动重放；终态冲突会启用 `broker_event_block`，且只有完整账户对账通过才解除。
 - [ ] 主动补拉 connector 使用 connection-scoped HTTPS/token；超时、非 JSON、超限和 schema 无效均产生 `broker_snapshot_pull_failed` 并阻断提交。
-- [ ] IBKR connector 账户白名单生效，进程不含数据库/JWT/主密钥，未认证 brokerage session 不会声明订单和成交完整覆盖。
+- [ ] 所有 production connection 的 broker type 仅为 QMT（miniQMT）或 PTrade；遗留 IBKR/Futu/其它 Gateway、profile、endpoint 和交易凭证均不存在。
+- [ ] QMT（miniQMT）/PTrade connector 账户白名单生效，进程不含数据库/JWT/研究变量，SDK 未登录或覆盖不完整时不会声明订单和成交完整覆盖。
 - [ ] production 账户至少 20 个正式交易日的最后观察均完整通过；缺失、失败或部分覆盖不会显示/创建 L2 准入。
 - [ ] L2 准入按账户、策略版本、标的、市场、单笔/单日金额、当地时段和到期时间重验；吊销后即使全局实盘开关开启也阻断。
 - [ ] 券商账单窗口能识别缺失/未知 execution 及成交价、佣金、税费差异，且下一次完整一致窗口才能恢复提交。

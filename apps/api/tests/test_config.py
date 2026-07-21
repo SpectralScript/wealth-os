@@ -137,6 +137,41 @@ def test_settings_requires_complete_s3_artifact_configuration() -> None:
         Settings(artifact_storage_backend="s3")
 
 
+def test_document_archive_requires_explicit_valid_host_allowlist() -> None:
+    with pytest.raises(ValidationError, match="DOCUMENT_ARCHIVE_ALLOWED_HOSTS"):
+        Settings(document_archive_enabled=True)
+    with pytest.raises(ValidationError, match="小写纯主机名"):
+        Settings(document_archive_allowed_hosts="Disclosure.Example.com")
+    with pytest.raises(ValidationError, match="小写纯主机名"):
+        Settings(document_archive_allowed_hosts="disclosure.example.com:443")
+
+    settings = Settings(
+        document_archive_enabled=True,
+        document_archive_allowed_hosts="disclosure.example.com,notice.example.cn",
+    )
+
+    assert settings.allowed_document_archive_hosts == frozenset(
+        {"disclosure.example.com", "notice.example.cn"}
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("document_extraction_timeout_seconds", 0),
+        ("document_extraction_max_pages", 0),
+        ("document_extraction_max_chars", 999),
+        ("document_extraction_max_attempts", 0),
+    ],
+)
+def test_settings_rejects_invalid_document_extraction_limits(
+    field: str,
+    value: int,
+) -> None:
+    with pytest.raises(ValidationError, match="DOCUMENT_EXTRACTION"):
+        Settings(**{field: value})
+
+
 def test_settings_validates_connection_webhook_secret_rotation() -> None:
     connection_id = "connection-1"
     settings = Settings(broker_connection_webhook_secrets={connection_id: ["a" * 32, "b" * 32]})

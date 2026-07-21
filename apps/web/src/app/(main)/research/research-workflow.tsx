@@ -56,6 +56,19 @@ export function ResearchWorkflow() {
       ),
     },
     {
+      value: "data-context",
+      label: "数据证据",
+      description: "宏观、资金流、来源修订和质量问题",
+      content: (
+        <ResearchCenter
+          accessToken={accessToken}
+          initialSignalId={initialSignalId}
+          showIntro={false}
+          workspace="data-context"
+        />
+      ),
+    },
+    {
       value: "instrument-pool",
       label: "标的管理",
       description: "标的画像、数据状态和观察清单",

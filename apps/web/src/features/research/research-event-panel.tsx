@@ -1,9 +1,13 @@
 import Link from "next/link";
+import { useState } from "react";
+import type { FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -19,6 +23,8 @@ import { ResearchMetric, ResearchSection } from "./research-workspace-frame";
 
 type ResearchEventPanelProps = {
   articles: NewsArticleRead[];
+  onSearch?: (query: string) => Promise<void>;
+  searching?: boolean;
 };
 
 function linkedInstrumentsText(article: NewsArticleRead) {
@@ -28,7 +34,22 @@ function linkedInstrumentsText(article: NewsArticleRead) {
   );
 }
 
-export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
+function originalDocumentUrl(article: NewsArticleRead) {
+  return article.source_document.document_url ?? article.canonical_url;
+}
+
+function archiveStatusText(article: NewsArticleRead) {
+  const status = article.source_document.archive_status;
+  if (status === "completed") return "原文已归档";
+  if (status === "queued" || status === "running") return "原文归档中";
+  if (status === "failed") return "原文归档失败";
+  return article.source_document.evidence_record_id && originalDocumentUrl(article)
+    ? "仅外部原文"
+    : null;
+}
+
+export function ResearchEventPanel({ articles, onSearch, searching = false }: ResearchEventPanelProps) {
+  const [query, setQuery] = useState("");
   const highImportanceCount = articles.filter((article) => article.importance >= 7).length;
   const sourceCount = new Set(articles.map((article) => article.source.code)).size;
   const linkedInstrumentCount = new Set(
@@ -36,6 +57,11 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
       article.instrument_links.map((link) => `${link.market}:${link.symbol}`),
     ),
   ).size;
+
+  async function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (onSearch) await onSearch(query.trim());
+  }
 
   return (
     <>
@@ -52,6 +78,31 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
         description="集中呈现新闻公告、事件类型和重要性，先判断事件本身，再进入标的或信号分析。"
         title="事件线索"
       >
+        {onSearch ? (
+          <form className="mb-3" onSubmit={handleSearch}>
+            <FieldGroup className="flex gap-2 sm:flex-row sm:items-end">
+              <Field>
+                <FieldLabel className="sr-only" htmlFor="research-event-search">
+                  检索公告正文
+                </FieldLabel>
+                <Input
+                  id="research-event-search"
+                  minLength={2}
+                  name="research_event_search"
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="检索标题、摘要或已提取 PDF 正文"
+                  value={query}
+                />
+              </Field>
+              <Button
+                disabled={searching || (query.length > 0 && query.trim().length < 2)}
+                type="submit"
+              >
+                {searching ? "检索中" : "检索证据"}
+              </Button>
+            </FieldGroup>
+          </form>
+        ) : null}
         <div className="flex flex-col gap-3">
           {articles.map((article) => (
             <Card className="shadow-none" key={article.id}>
@@ -71,9 +122,49 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
                         {article.summary}
                       </p>
                     ) : null}
+                    {article.source_document.extraction_excerpt ? (
+                      <p className="mt-2 line-clamp-3 text-xs leading-5 text-muted-foreground">
+                        提取正文：{article.source_document.extraction_excerpt}
+                      </p>
+                    ) : null}
                   </div>
-                  <div className="text-sm text-muted-foreground">
-                    {formatDateTime(article.published_at)}
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <span>{formatDateTime(article.published_at)}</span>
+                    {article.source_document.evidence_record_id ? (
+                      <Badge variant="outline">DataHub 证据</Badge>
+                    ) : null}
+                    {archiveStatusText(article) ? (
+                      <Badge
+                        variant={
+                          article.source_document.archive_status === "completed"
+                            ? "secondary"
+                            : "outline"
+                        }
+                      >
+                        {archiveStatusText(article)}
+                      </Badge>
+                    ) : null}
+                    {article.source_document.extraction_requires_ocr ? (
+                      <Badge variant="outline">正文需 OCR</Badge>
+                    ) : article.source_document.extraction_status === "completed" ? (
+                      <Badge variant="secondary">正文已提取</Badge>
+                    ) : article.source_document.extraction_status === "queued" ||
+                      article.source_document.extraction_status === "running" ? (
+                      <Badge variant="outline">正文提取中</Badge>
+                    ) : article.source_document.extraction_status === "failed" ? (
+                      <Badge variant="outline">正文提取失败</Badge>
+                    ) : null}
+                    {originalDocumentUrl(article) ? (
+                      <Button asChild size="sm" variant="outline">
+                        <a
+                          href={originalDocumentUrl(article) ?? undefined}
+                          rel="noreferrer noopener"
+                          target="_blank"
+                        >
+                          查看原文
+                        </a>
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               </CardContent>
@@ -102,7 +193,7 @@ export function ResearchEventPanel({ articles }: ResearchEventPanelProps) {
         description="将事件与标的显式关联，明确影响范围和后续研究对象。"
         title="事件影响范围"
       >
-        <Table>
+        <Table aria-label="事件影响范围" className="min-w-[720px]">
           <TableHeader>
             <TableRow>
               <TableHead>事件</TableHead>

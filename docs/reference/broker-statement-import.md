@@ -2,10 +2,14 @@
 
 类型：数据契约参考
 状态：维护中
-最后核验：2026-07-20
-权威范围：迁移前历史账单及当前公司行动实际结果的 CSV 契约、校验、审查与落账边界
+最后核验：2026-07-21
+权威范围：迁移前历史账单及公司行动实际结果的离线文件契约、校验、审查与落账边界
 
 完整历史账单用于补建 WealthQuant 启用前的日终账本和成交证据，使历史绩效可以从不可变快照安全重建。独立 `corporate_action` 文件可补录当前券商已发生的股息、预扣税、现金替代和拆并股结果。两种模式都不会用历史记录覆盖今天的现金或持仓。
+
+本能力是离线事实迁移，不是实时券商接入。IBKR Flex 与富途 OpenD adapter 仅为遗留
+历史文件保留，不能读取实时账户、提交订单或作为真实交易准入证据；真实交易供应商
+白名单仅包含 QMT（miniQMT）和 PTrade。
 
 ## 使用流程
 
@@ -28,14 +32,14 @@
 - 同一用户、账户和标准化文件 SHA-256 只形成一个批次；调用方还必须提供 8–120 字符的幂等键。
 - 文件名只保留末级名称；每一原始行、标准化行、finding 和行哈希都会持久化。
 
-上述约束属于通用 CSV 端点。IBKR 原始报表必须走专用
+上述约束属于通用 CSV 端点。遗留 IBKR 原始报表必须走专用离线
 `/ibkr-flex-corporate-actions` 端点，客户端不能在通用端点自行声明
 `ibkr-flex-corporate-actions-v1`。专用 adapter 接收 XML 或 IBKR 分段 CSV，
 以 `ActionID` 关联 Corporate Actions、Dividends 和 Withholding Tax，转换后再复用
 本契约的 `corporate_action` 审查和落账。配置、字段和金额口径见
 [IBKR Flex 公司行动导入](../operations/ibkr-flex-corporate-actions.md)。
 
-富途 OpenD 原始资金流水必须先走
+遗留富途 OpenD 原始资金流水必须先离线导出，再走
 `/futu-opend-cash-flow/preview`，再由操作人逐条把稳定 `cashflow_id` 标记为
 税前股息、预扣税或忽略，并通过 `/futu-opend-cash-dividends` 绑定唯一
 `awaiting_broker` 纯现金 entitlement。adapter 只核对方向、金额、币种和交收日，
@@ -136,11 +140,11 @@ corporate_action,2026-01-06,CNY,ca-transaction-001,CN,510300.SH,dividend_and_sto
 
 - `GET /api/v1/broker-statement-imports/template`：下载标准模板和当前说明。
 - `POST /api/v1/broker-statement-imports`：解析、校验并持久化待审证据。
-- `POST /api/v1/broker-statement-imports/ibkr-flex-corporate-actions`：把 IBKR
-  Flex XML/分段 CSV 转换为待审公司行动实际结算；原始正文不持久化。
-- `POST /api/v1/broker-statement-imports/futu-opend-cash-flow/preview`：受限读取
-  富途 OpenD 官方资金流水字段，返回可由操作人标记的 `cashflow_id`。
-- `POST /api/v1/broker-statement-imports/futu-opend-cash-dividends`：把显式选择的
+- `POST /api/v1/broker-statement-imports/ibkr-flex-corporate-actions`：遗留离线入口，
+  把 IBKR Flex 历史 XML/分段 CSV 转换为待审公司行动实际结算；原始正文不持久化。
+- `POST /api/v1/broker-statement-imports/futu-opend-cash-flow/preview`：遗留离线入口，
+  受限读取富途 OpenD 历史资金流水文件，返回可由操作人标记的 `cashflow_id`。
+- `POST /api/v1/broker-statement-imports/futu-opend-cash-dividends`：遗留离线入口，把显式选择的
   税前股息/预扣税流水绑定到唯一待结算纯现金 entitlement。
 - `GET /api/v1/broker-statement-imports`：列出当前用户批次，可按 `portfolio_id` 过滤。
 - `GET /api/v1/broker-statement-imports/{id}`：读取批次和逐行证据。

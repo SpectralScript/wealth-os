@@ -31,7 +31,7 @@ DataHub 数据接入与治理
   -> 对账、绩效归因与复盘
 ```
 
-以上闭环已经具备可日常演练的 simulated/paper 主链，包括目标组合、正式再平衡、隔离研究 Worker、订单预占、部分成交、两阶段撤单和自动账户对账。真实券商 SDK、凭证治理、生产演练和有限自动化仍按[路线图](docs/project/roadmap.md)渐进建设；准确边界见[当前状态](docs/project/status.md)。
+以上闭环已经具备可日常演练的 simulated/paper 主链，包括目标组合、正式再平衡、隔离研究 Worker、订单预占、部分成交、两阶段撤单和自动账户对账。真实交易的供应商白名单仅包含 QMT（miniQMT）和 PTrade，两条路径尚未完成生产接入；IBKR、富途及其它 Gateway 不属于真实交易支持范围。建设顺序见[路线图](docs/project/roadmap.md)，准确边界见[当前状态](docs/project/status.md)。
 
 ## 仓库结构
 
@@ -78,7 +78,7 @@ cp .env.development.example .env.development
 - `BLOCK` 风控结果不可批准；`WARN` 必须填写原因。
 - 非模拟提交必须经过券商适配器、安全门和紧急停止检查。
 - 真实密钥、数据库密码、数据源 token 与券商凭证不得进入 Git、前端变量或日志。
-- 当前已完成 paper 订单事件、连接级回调验签、账户同步对账和安全阻断；尚未完成真实券商 SDK、交易凭证加密、adapter 主动补拉、券商账单核销和生产实盘运营流程。
+- 当前已完成 paper 订单事件、连接级回调验签、账户同步对账和安全阻断；QMT（miniQMT）与 PTrade connector、生产主机演练和实盘运营流程尚未完成，任何遗留 IBKR/Futu 路径都不得用于 production。
 
 ## 文档与语言
 

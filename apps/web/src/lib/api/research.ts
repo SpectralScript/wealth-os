@@ -14,6 +14,7 @@ import type { NewsArticleRead } from "@/types/news";
 import type {
   FactorModelReleaseCreate,
   FactorModelReleaseRead,
+  ResearchDataContextRead,
   ResearchHistoryItemRead,
   ResearchOverviewRead,
   ResearchRunRead,
@@ -65,6 +66,27 @@ export function fetchResearchOverview(
   return getJson<ResearchOverviewRead>(`/api/v1/research/overview${query}`, accessToken);
 }
 
+export function fetchResearchDataContext(
+  accessToken: string,
+  params: {
+    symbol?: string | null;
+    asOf?: string | null;
+  } = {},
+): Promise<ResearchDataContextRead> {
+  const searchParams = new URLSearchParams();
+  if (params.symbol) {
+    searchParams.set("symbol", params.symbol);
+  }
+  if (params.asOf) {
+    searchParams.set("as_of", params.asOf);
+  }
+  const query = searchParams.size > 0 ? `?${searchParams.toString()}` : "";
+  return getJson<ResearchDataContextRead>(
+    `/api/v1/research/data-context${query}`,
+    accessToken,
+  );
+}
+
 export function fetchWatchlists(accessToken: string): Promise<WatchlistRead[]> {
   return getJson<WatchlistRead[]>("/api/v1/watchlists", accessToken);
 }
@@ -78,6 +100,7 @@ export function fetchNewsArticles(
     importanceMin?: number;
     limit?: number;
     offset?: number;
+    q?: string;
   },
 ): Promise<NewsArticleRead[]> {
   const params = new URLSearchParams();
@@ -98,6 +121,9 @@ export function fetchNewsArticles(
   }
   if (filters?.offset) {
     params.set("offset", String(filters.offset));
+  }
+  if (filters?.q) {
+    params.set("q", filters.q);
   }
   const query = params.toString();
   return getJson<NewsArticleRead[]>(`/api/v1/news/articles${query ? `?${query}` : ""}`, accessToken);

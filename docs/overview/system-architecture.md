@@ -271,9 +271,9 @@ TargetPortfolio
 
 `PaperBroker` 与真实券商共享 `BrokerGateway` 合约。实盘和模拟只替换最后一段适配器，不能替换前面的组合、风控和审批链路。前端永远不直接调用券商。
 
-账户只读同步另有独立 connector 边界：Broker Worker 按 connection ID 使用最小权限 token 调用固定的 `/v1/accounts/{external_account_id}/snapshot`，connector 把 QMT/PTrade/IBKR 等供应商对象归一为内部快照 schema。核心系统不加载供应商 SDK，也不把数据库、JWT 或下单凭证交给 connector；网络、协议或 schema 失败进入正式对账差异和安全门。
+账户只读同步另有独立 connector 边界：Broker Worker 按 connection ID 使用最小权限 token 调用固定的 `/v1/accounts/{external_account_id}/snapshot`，connector 只把 QMT（miniQMT）或 PTrade 供应商对象归一为内部快照 schema。核心系统不加载供应商 SDK，也不把数据库、JWT 或下单凭证交给 connector；网络、协议或 schema 失败进入正式对账差异和安全门。
 
-首个具体 connector 是 IBKR Client Portal agent。它部署为只读、非 root、无数据库/JWT/主密钥的独立进程，仅代理白名单账户的标准化快照；Gateway 登录与 2FA 留在用户本机。组合只读模式明确标记订单/成交未覆盖，完整影子模式必须先验证 brokerage session 才能声明四领域完整。connector 不包含下单 endpoint，真实写入 adapter 必须经过独立准入。
+目标 connector 仅包括 QMT（miniQMT）agent 和 PTrade agent，通常运行在受控 Windows 主机并通过受限内部网络与 Broker Worker 通信。两者必须以账户白名单、独立 token、连接级回调密钥和固定协议隔离；只读覆盖不完整时不得形成影子运行证据，真实写入 endpoint 必须经过独立准入。现存 IBKR connector 属于遗留实验实现，不再是部署拓扑或支持路径。
 
 生产提交除全局开关、安全开关和最新完整对账外，还要求活动的版本化 `BrokerLiveAdmission`。准入以 `BrokerShadowObservation` 和正式市场日历证明至少 20 个交易日，固定 production 账户、L2 人工确认、策略版本、标的、市场、单笔/单日金额、时区时段和到期时间；提交路径每次重验，任何缺失都 fail-closed。
 

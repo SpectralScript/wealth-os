@@ -69,6 +69,37 @@ def test_research_overview_requires_authentication() -> None:
     assert response.status_code == 401
 
 
+def test_research_data_context_requires_authentication() -> None:
+    with build_api_client() as client:
+        response = client.get("/api/v1/research/data-context")
+
+    assert response.status_code == 401
+
+
+def test_research_data_context_returns_bounded_empty_evidence() -> None:
+    with build_api_client() as client:
+        tokens = register_user(client)
+        response = client.get(
+            "/api/v1/research/data-context",
+            headers=auth_headers(tokens),
+            params={
+                "symbol": "600000.SH",
+                "as_of": "2026-06-15T12:00:00+08:00",
+            },
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["symbol"] == "600000.SH"
+    assert payload["macro_records"] == []
+    assert payload["money_flow_records"] == []
+    assert payload["open_quality_issue_count"] == 0
+    assert payload["findings"] == [
+        "截至查询时点暂无可用宏观指标证据。",
+        "截至查询时点暂无 600000.SH 的资金流证据。",
+    ]
+
+
 def test_research_overview_returns_one_bounded_initial_projection() -> None:
     with build_api_client() as client:
         tokens = register_user(client)
@@ -103,24 +134,28 @@ def test_research_overview_returns_one_bounded_initial_projection() -> None:
 
 def test_research_overview_types_match_openapi_response_fields() -> None:
     schema = app.openapi()
-    openapi_fields = set(
-        schema["components"]["schemas"]["ResearchOverviewRead"]["properties"]
-    )
+    schemas = schema["components"]["schemas"]
     type_source = (
         REPO_ROOT / "apps" / "web" / "src" / "types" / "research.ts"
     ).read_text(encoding="utf-8")
-    match = re.search(
-        r"export type ResearchOverviewRead = \{(?P<body>.*?)^\};",
-        type_source,
-        flags=re.MULTILINE | re.DOTALL,
-    )
-    assert match is not None
-    frontend_fields = {
-        field.group("name")
-        for field in re.finditer(
-            r"^\s+(?P<name>[a-z][a-z0-9_]*)\??:",
-            match.group("body"),
-            flags=re.MULTILINE,
+    for type_name in (
+        "ResearchOverviewRead",
+        "ResearchEvidenceRecordRead",
+        "ResearchDataContextRead",
+    ):
+        match = re.search(
+            rf"export type {type_name} = \{{(?P<body>.*?)^\}};",
+            type_source,
+            flags=re.MULTILINE | re.DOTALL,
         )
-    }
-    assert frontend_fields == openapi_fields
+        assert match is not None, f"前端缺少 {type_name}"
+        frontend_fields = {
+            field.group("name")
+            for field in re.finditer(
+                r"^\s+(?P<name>[a-z][a-z0-9_]*)\??:",
+                match.group("body"),
+                flags=re.MULTILINE,
+            )
+        }
+        openapi_fields = set(schemas[type_name]["properties"])
+        assert frontend_fields == openapi_fields

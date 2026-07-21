@@ -53,7 +53,11 @@ export function ResearchContextBar({
         <FieldGroup className="grid gap-3 md:grid-cols-[0.9fr_1fr_1fr_auto] md:items-end">
         <Field>
           <FieldLabel htmlFor="research-market">市场</FieldLabel>
-          <Select onValueChange={onMarketChange} value={selectedMarketCode}>
+          <Select
+            name="research_market"
+            onValueChange={onMarketChange}
+            value={selectedMarketCode}
+          >
             <SelectTrigger aria-label="市场" id="research-market">
               <SelectValue placeholder="选择市场" />
             </SelectTrigger>
@@ -73,6 +77,7 @@ export function ResearchContextBar({
           <FieldLabel htmlFor="research-symbol">标的代码</FieldLabel>
           <Input
             id="research-symbol"
+            name="research_symbol"
             onChange={(event) => onSymbolInputChange(event.target.value)}
             placeholder="例如：600000.SS"
             value={symbolInput}
@@ -81,7 +86,11 @@ export function ResearchContextBar({
 
         <Field>
           <FieldLabel htmlFor="research-strategy">策略</FieldLabel>
-          <Select onValueChange={onStrategyChange} value={selectedStrategyCode}>
+          <Select
+            name="research_strategy"
+            onValueChange={onStrategyChange}
+            value={selectedStrategyCode}
+          >
             <SelectTrigger aria-label="策略" id="research-strategy">
               <SelectValue placeholder="选择策略" />
             </SelectTrigger>

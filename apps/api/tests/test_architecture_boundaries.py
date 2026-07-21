@@ -41,6 +41,7 @@ def test_research_overview_route_is_only_an_http_adapter() -> None:
     assert "db.execute(" not in source
     assert "db.scalars(" not in source
     assert "build_research_overview" in source
+    assert "build_research_data_context" in source
 
 
 def test_application_layer_does_not_depend_on_http_routes() -> None:
@@ -51,6 +52,30 @@ def test_application_layer_does_not_depend_on_http_routes() -> None:
     ]
 
     assert violations == []
+
+
+def test_stock_research_raw_job_delegates_research_document_projection() -> None:
+    source = (
+        API_APP_ROOT / "datahub" / "jobs" / "stock_research_raw.py"
+    ).read_text(encoding="utf-8")
+
+    assert "materialize_research_documents(" in source
+    assert "NewsSource(" not in source
+    assert "SourceDocument(" not in source
+    assert "NewsArticle(" not in source
+    assert "NewsInstrumentLink(" not in source
+
+
+def test_document_archive_worker_delegates_domain_service() -> None:
+    source = (
+        API_APP_ROOT / "workers" / "document_archive_tasks.py"
+    ).read_text(encoding="utf-8")
+
+    assert "enqueue_eligible_document_archives(" in source
+    assert "process_due_document_archives(" in source
+    assert "SourceDocumentArchive(" not in source
+    assert "DataJob(" not in source
+    assert "httpx" not in source
 
 
 def test_migrated_data_routes_delegate_to_application_queries() -> None:
@@ -121,6 +146,8 @@ def test_research_initial_load_uses_one_bounded_projection() -> None:
     assert "fetchBacktests" not in source
     assert "fetchStrategyRuns" not in source
     assert source.count("fetchResearchOverview(") == 1
+    assert source.count("fetchResearchDataContext(") == 1
+    assert 'workspace !== "data-context"' in source
 
 
 def test_research_workspace_uses_domain_clients() -> None:

@@ -260,8 +260,50 @@ def test_empty_database_upgrade_and_recent_migrations_round_trip(
                 "PRAGMA table_info(instrument_lifecycle_event_applications)"
             )
         }
+        source_document_archive_columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(source_document_archives)")
+        }
+        source_document_extraction_columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(source_document_extractions)")
+        }
 
-    assert revision == ("20260720_0082",)
+    assert revision == ("20260721_0084",)
+    assert {
+        "source_document_id",
+        "evidence_record_id",
+        "job_id",
+        "status",
+        "source_url",
+        "storage_backend",
+        "bucket",
+        "object_key",
+        "media_type",
+        "size_bytes",
+        "sha256",
+        "fetched_at",
+        "attempt_count",
+        "next_attempt_at",
+        "last_error",
+    } <= source_document_archive_columns
+    assert {
+        "archive_id",
+        "job_id",
+        "parser_code",
+        "parser_version",
+        "status",
+        "page_count",
+        "char_count",
+        "text_sha256",
+        "text_content",
+        "truncated",
+        "requires_ocr",
+        "extracted_at",
+        "attempt_count",
+        "next_attempt_at",
+        "last_error",
+    } <= source_document_extraction_columns
     assert "country_code" in market_columns
     assert "occurred_at" in cash_movement_columns
     assert {

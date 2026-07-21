@@ -17,6 +17,31 @@ export type ResearchOverviewRead = {
   findings: string[];
 };
 
+export type ResearchEvidenceRecordRead = {
+  record_id: string;
+  data_item_code: string;
+  provider_code: string;
+  subject: string;
+  period: string;
+  values: Record<string, unknown>;
+  value_field_count: number;
+  values_truncated: boolean;
+  effective_at: string;
+  known_at: string;
+  ingested_at: string;
+  source_hash: string;
+  revision_count: number;
+};
+
+export type ResearchDataContextRead = {
+  as_of: string;
+  symbol: string | null;
+  macro_records: ResearchEvidenceRecordRead[];
+  money_flow_records: ResearchEvidenceRecordRead[];
+  open_quality_issue_count: number;
+  findings: string[];
+};
+
 export type RunArtifactRead = {
   id: string;
   research_run_id: string;

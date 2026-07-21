@@ -41,11 +41,10 @@ docs/
 1. [部署手册](operations/deployment.md)
 2. [发布验收](operations/release-validation.md)
 3. [备份与恢复](operations/backup-recovery.md)
-4. 券商接入先读[券商凭证运行手册](operations/broker-credentials.md)，IBKR 再读[Connector 与有限实盘准入](operations/ibkr-connector.md)
+4. 真实交易接入先读[QMT（miniQMT）与 PTrade 接入边界](operations/qmt-ptrade-connectors.md)，凭证操作再读[券商凭证运行手册](operations/broker-credentials.md)
 5. 数据任务再读[DataHub 运行手册](operations/datahub.md)
 6. 公司行动、派息或复权异常再读[公司行动与复权运行手册](operations/corporate-actions.md)
-7. 从 IBKR 核销公司行动再读[IBKR Flex 公司行动导入](operations/ibkr-flex-corporate-actions.md)
-8. 从富途 OpenD 核销现金股息再读[富途 OpenD 现金股息导入](operations/futu-opend-cash-dividends.md)
+7. 迁移遗留 IBKR/Futu 历史事实时，只能使用明确标记为离线导入的 [IBKR Flex](operations/ibkr-flex-corporate-actions.md) 或[富途 OpenD](operations/futu-opend-cash-dividends.md)手册；这类入口不属于真实交易支持
 
 ## 分区职责
 
@@ -71,6 +70,7 @@ docs/
 | 本地环境与测试方法 | [开发指南](development/README.md) |
 | 前端组件与交互约束 | [前端 UI 开发规范](development/frontend-ui.md) |
 | 发布和恢复操作 | [运维手册](operations/README.md) |
+| 真实交易供应商白名单与接入准入 | [QMT（miniQMT）与 PTrade 接入边界](operations/qmt-ptrade-connectors.md) |
 | API、配置和数据格式 | [参考资料](reference/README.md) |
 | 当前完成度与缺口 | [当前状态](project/status.md) |
 | 当前功能分布与结构诊断 | [当前前后端功能架构评估](project/function-architecture-assessment.md) |

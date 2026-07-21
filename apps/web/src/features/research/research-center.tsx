@@ -16,6 +16,7 @@ import {
 } from "@/lib/api/market";
 import {
   fetchNewsArticles,
+  fetchResearchDataContext,
   fetchResearchOverview,
   fetchSignals,
   fetchStrategies,
@@ -30,10 +31,12 @@ import type {
   MarketSessionRead,
 } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
+import type { ResearchDataContextRead } from "@/types/research";
 import type { SignalRead, StrategyRead, StrategyRunRead } from "@/types/strategy";
 import type { WatchlistRead } from "@/types/watchlist";
 
 import { ResearchContextBar } from "./research-context-bar";
+import { ResearchDataContextPanel } from "./research-data-context-panel";
 import { ResearchEventPanel } from "./research-event-panel";
 import { currentIsoMonth, freshnessText, freshnessTone, todayIsoDate } from "./research-format";
 import { ResearchMarketPanel } from "./research-market-panel";
@@ -58,6 +61,7 @@ type ProfileState =
 export type ResearchWorkspace =
   | "overview"
   | "market-rules"
+  | "data-context"
   | "instrument-pool"
   | "event-radar"
   | "signal-desk"
@@ -116,6 +120,7 @@ export function ResearchCenter({
     sessions: [],
   });
   const [selectedProfile, setSelectedProfile] = useState<InstrumentProfileRead | null>(null);
+  const [dataContext, setDataContext] = useState<ResearchDataContextRead | null>(null);
   const [selectedNewsArticles, setSelectedNewsArticles] = useState<NewsArticleRead[]>([]);
   const [selectedSignals, setSelectedSignals] = useState<SignalRead[]>([]);
   const [selectedMarketCode, setSelectedMarketCode] = useState("");
@@ -123,7 +128,10 @@ export function ResearchCenter({
   const [symbolInput, setSymbolInput] = useState("");
   const [selectedStrategyCode, setSelectedStrategyCode] = useState("");
   const [state, setState] = useState<LoadState>({ status: "idle" });
+  const [dataContextState, setDataContextState] = useState<LoadState>({ status: "idle" });
   const [profileState, setProfileState] = useState<ProfileState>({ status: "idle" });
+  const [eventSearchPending, setEventSearchPending] = useState(false);
+  const [eventSearchApplied, setEventSearchApplied] = useState(false);
   const researchMonth = useMemo(() => currentIsoMonth(), []);
   const researchDate = useMemo(() => todayIsoDate(), []);
   const effectiveMarketCode =
@@ -143,6 +151,29 @@ export function ResearchCenter({
       : selectedSignals.length > 0
         ? selectedSignals
         : signals;
+
+  async function handleEventSearch(query: string) {
+    if (!accessToken) return;
+    setEventSearchPending(true);
+    try {
+      const articles = await fetchNewsArticles(accessToken, {
+        market: effectiveMarketCode,
+        symbol: effectiveSymbol,
+        limit: 20,
+        ...(query ? { q: query } : {}),
+      });
+      setSelectedNewsArticles(articles);
+      setEventSearchApplied(true);
+      setProfileState({ status: "ready" });
+    } catch (error: unknown) {
+      setProfileState({
+        status: "error",
+        error: error instanceof Error ? error.message : "事件证据检索失败。",
+      });
+    } finally {
+      setEventSearchPending(false);
+    }
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -235,6 +266,43 @@ export function ResearchCenter({
   useEffect(() => {
     let mounted = true;
 
+    async function loadDataContext() {
+      if (workspace !== "data-context" || !accessToken || state.status !== "ready") {
+        setDataContextState({ status: "idle" });
+        return;
+      }
+
+      setDataContextState({ status: "loading" });
+      setDataContext(null);
+      try {
+        const context = await fetchResearchDataContext(accessToken, {
+          symbol: effectiveSymbol || null,
+        });
+        if (mounted) {
+          setDataContext(context);
+          setDataContextState({ status: "ready" });
+        }
+      } catch (error: unknown) {
+        if (mounted) {
+          setDataContext(null);
+          setDataContextState({
+            status: "error",
+            error: error instanceof Error ? error.message : "研究数据证据加载失败。",
+          });
+        }
+      }
+    }
+
+    void loadDataContext();
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken, effectiveSymbol, state.status, workspace]);
+
+  useEffect(() => {
+    let mounted = true;
+
     async function loadSelectedSecurity() {
       if (
         !accessToken ||
@@ -272,6 +340,7 @@ export function ResearchCenter({
         if (mounted) {
           setSelectedProfile(profile);
           setSelectedNewsArticles(articles);
+          if (workspace === "event-radar") setEventSearchApplied(false);
           setSelectedSignals(workspaceSignals);
           setProfileState({ status: "ready" });
         }
@@ -379,6 +448,16 @@ export function ResearchCenter({
         </Alert>
       ) : null}
 
+      {dataContextState.status === "loading" ? (
+        <LoadingState>正在加载宏观与资金流证据...</LoadingState>
+      ) : null}
+
+      {dataContextState.status === "error" ? (
+        <Alert className="border-danger/25 text-danger">
+          <AlertDescription>{dataContextState.error}</AlertDescription>
+        </Alert>
+      ) : null}
+
       {workspace === "overview" ? (
         <ResearchWorkspaceFrame
           badge={<StatusPill tone={signals.length > 0 ? "degraded" : "ok"}>{signals.length} 条活跃信号</StatusPill>}
@@ -412,6 +491,31 @@ export function ResearchCenter({
             selectedMarket={selectedMarket}
             sessions={marketDetails.sessions}
           />
+        </ResearchWorkspaceFrame>
+      ) : null}
+
+      {workspace === "data-context" ? (
+        <ResearchWorkspaceFrame
+          badge={
+            <StatusPill
+              tone={
+                (dataContext?.open_quality_issue_count ?? 0) > 0
+                  ? "degraded"
+                  : dataContext
+                    ? "ok"
+                    : "neutral"
+              }
+            >
+              {(dataContext?.macro_records.length ?? 0) +
+                (dataContext?.money_flow_records.length ?? 0)}{" "}
+              条证据
+            </StatusPill>
+          }
+          description="按决策时点核对宏观和资金流原始证据、来源修订与质量问题，不把异构数据自动包装成结论。"
+          title="数据证据"
+        >
+          {contextControls}
+          <ResearchDataContextPanel context={dataContext} />
         </ResearchWorkspaceFrame>
       ) : null}
 
@@ -454,7 +558,15 @@ export function ResearchCenter({
         >
           {contextControls}
           <ResearchEventPanel
-            articles={selectedNewsArticles.length > 0 ? selectedNewsArticles : newsArticles}
+            articles={
+              eventSearchApplied
+                ? selectedNewsArticles
+                : selectedNewsArticles.length > 0
+                  ? selectedNewsArticles
+                  : newsArticles
+            }
+            onSearch={handleEventSearch}
+            searching={eventSearchPending}
           />
         </ResearchWorkspaceFrame>
       ) : null}

@@ -37,8 +37,6 @@ WealthQuant 复用成熟框架的算法、接口思想和局部组件，但保�
 - [QuantConnect 数据归一化模式](https://www.quantconnect.com/docs/v2/writing-algorithms/universes/settings)
 - [TuShare 复权行情](https://www.tushare.pro/document/2?doc_id=146)
 - [TuShare 分红送股数据](https://tushare.pro/document/1?doc_id=108)
-- [IBKR Flex Corporate Actions](https://www.ibkrguides.com/reportingreference/reportguide/corporate%20actionsfq.htm)
-- [IBKR Flex Cash Transactions](https://www.ibkrguides.com/reportingreference/reportguide/cash%20transactionsfq.htm)
 - [vn.py 项目架构](https://www.vnpy.com/docs/cn/community/info/introduction.html)
 - [RQAlpha](https://github.com/ricequant/rqalpha)
 - [聚宽 API 指南](https://www.joinquant.com/help/api/guide)
@@ -59,8 +57,7 @@ WealthQuant 复用成熟框架的算法、接口思想和局部组件，但保�
 | 均值方差与有效前沿 | PyPortfolioOpt | 适配 | 避免自研基础优化算法 |
 | 风险平价、HRP、CVaR | Riskfolio-Lib | 按需 | 复杂组合阶段引入 |
 | 机器学习研究 | Qlib | 受控适配 | 原生 DatasetH/Model/Recorder/SignalRecord 已接入；组合与订单仍由 WealthQuant 验收 |
-| 国内交易连接 | 自有 Gateway / vn.py connector | 按券商 | 核心订单只依赖内部合约 |
-| 美股交易连接 | IBKR / 其它 Broker Gateway | 按账户 | 先只读和 paper，再半自动 |
+| 国内交易连接 | QMT（miniQMT）/ PTrade 独立 connector | 受控适配 | 真实交易供应商白名单仅包含这两类；核心订单只依赖内部合约 |
 | 前端组件 | Next.js + shadcn/ui | 核心 | 保留现有设计系统 |
 | 研究编辑器 | CodeMirror 6 | 核心 | 已用于 Python 策略源码编辑 |
 | 金融图表 | ECharts | 核心 | 已用于权益、基准、回撤、交易点位、暴露、热力图和参数比较 |
@@ -73,8 +70,6 @@ WealthQuant 复用成熟框架的算法、接口思想和局部组件，但保�
 - [PyPortfolioOpt 官方仓库](https://github.com/PyPortfolio/PyPortfolioOpt)
 - [PyPortfolioOpt User Guide](https://pyportfolioopt.readthedocs.io/en/latest/UserGuide.html)
 - [Riskfolio-Lib](https://github.com/dcajasn/Riskfolio-Lib)
-- [IBKR API](https://ibkrcampus.com/campus/ibkr-api-page/cpapi-v1/)
-- [IBKR Buying Power](https://www.interactivebrokers.com/campus/glossary-terms/buying-power/)
 - [QuantConnect Buying Power](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/buying-power)
 - [QuantConnect Position Sizing 与现金缓冲](https://www.quantconnect.com/docs/v2/writing-algorithms/trading-and-orders/position-sizing)
 
@@ -132,7 +127,7 @@ WealthQuant 采用与 LEAN Raw 模式相同的核心边界：事件引擎在原�
 - 账户权益按 record date 的精确不可变账本计算，不用当前持仓倒推；
 - simulated 可自动入账，真实券商余额只由券商事实改变；
 - 退市沿用 LEAN 的独立稀疏事件边界，但真实账户不按最后行情强制伪造成交；现金并购、强制赎回或退市现金结算必须由权威文件给出每股现金和日期，使用独立终止事件全量注销证券；
-- 券商事实以唯一 transaction ID 保留公司行动数量/金额，并把股息与预扣税、现金替代分开标准化；IBKR Flex 使用官方 `ActionID` 关联 Corporate Actions 与 Cash Transactions，通用结算层不依赖券商描述文本或同日同证券猜事件；
+- 券商事实以唯一 transaction ID 保留公司行动数量/金额，并把股息与预扣税、现金替代分开标准化；遗留离线 adapter 可保留来源方稳定事件 ID，但通用结算层不依赖券商描述文本或同日同证券猜事件，也不因此扩大真实交易支持范围；
 - 缺因子、缺登记日快照、非整股现金替代或修订冲突时失败关闭。
 
 ## 组合优化边界

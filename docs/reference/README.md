@@ -12,7 +12,7 @@
 - [配置参考](configuration.md)：环境文件、核心环境变量、secret 和 Compose 加载规则。
 - [市场主数据导入](market-data-import.md)：CSV 文件、字段、示例与验证。
 - [市场规则](market-rules.md)：历史生效规则的分类与消费约束。
-- [券商账单与公司行动实际结果导入](broker-statement-import.md)：通用 CSV、IBKR Flex 原生入口、逐日守恒、审查和账本隔离。
+- [券商账单与公司行动实际结果导入](broker-statement-import.md)：通用 CSV、遗留 IBKR/Futu 离线文件入口、逐日守恒、审查和账本隔离；不代表真实交易支持。
 - [量化框架与技术选型](quant-frameworks.md)：主流平台借鉴、框架复用深度、依赖矩阵和明确不采用项。
 - [GICS 授权分类导入](gics-classification-import.md)：正式授权来源、CSV 契约、point-in-time 语义和质量门禁。
 - [ETF 正式持仓与 PCF 导入](etf-holdings-import.md)：实际组合、定期报告、申赎篮子、质量门禁和穿透优先级。

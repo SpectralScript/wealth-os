@@ -42,6 +42,24 @@ def test_data_scheduler_can_disable_official_fx_sync() -> None:
     assert timing.day_of_week == {1, 2, 3, 4, 5}
 
 
+def test_data_scheduler_routes_document_archive_to_data_queue() -> None:
+    schedule = build_data_beat_schedule(
+        fx_auto_sync_enabled=False,
+        instrument_master_auto_sync_enabled=False,
+        trading_status_auto_sync_enabled=False,
+        queue="research-data",
+        strategy_health_scan_enabled=False,
+        document_archive_enabled=True,
+    )
+
+    task = schedule["archive-research-source-documents"]
+    assert task["task"] == "wealth_quant.research.archive_source_documents"
+    assert task["options"] == {"queue": "research-data"}
+    timing = task["schedule"]
+    assert isinstance(timing, crontab)
+    assert timing.minute == {0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}
+
+
 def test_data_scheduler_runs_trading_status_refreshes_before_and_during_session() -> None:
     schedule = build_data_beat_schedule(
         fx_auto_sync_enabled=False,

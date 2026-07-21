@@ -260,6 +260,36 @@ assert_contains \
   "${TMP_DIR}/development-data-worker.yml" \
   'TUSHARE_TOKEN: ""'
 assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  'DOCUMENT_ARCHIVE_ENABLED: "false"'
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  'DOCUMENT_EXTRACTION_TIMEOUT_SECONDS: "20"'
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  'DOCUMENT_EXTRACTION_MAX_PAGES: "300"'
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  'DOCUMENT_EXTRACTION_MAX_CHARS: "1000000"'
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  'DOCUMENT_EXTRACTION_MAX_ATTEMPTS: "2"'
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  "ARTIFACT_STORAGE_BACKEND: s3"
+assert_contains \
+  "${TMP_DIR}/development-data-worker.yml" \
+  "ARTIFACT_S3_SECRET_KEY: artifact-secret"
+assert_contains \
+  "${TMP_DIR}/development-data-scheduler.yml" \
+  'DOCUMENT_ARCHIVE_ENABLED: "false"'
+assert_absent \
+  "${TMP_DIR}/development-data-scheduler.yml" \
+  "DOCUMENT_EXTRACTION_"
+assert_absent \
+  "${TMP_DIR}/development-data-scheduler.yml" \
+  "ARTIFACT_S3_SECRET_KEY"
+assert_contains \
   "${TMP_DIR}/development-data-scheduler.yml" \
   "FX_AUTO_SYNC_ENABLED: \"true\""
 assert_contains \

@@ -307,6 +307,31 @@ GICS 不走通用 raw fetch 或排队抓取。收到供应商交付后：
 定期报告和 PCF 的 CSV 契约、优先级与 99.5% 门禁见
 [ETF 正式持仓与 PCF 导入](../reference/etf-holdings-import.md)。
 
+### 研究公告 PDF 独立归档
+
+公告同步只保存 DataHub 原始记录和轻量研究投影，不在同步事务中访问外部文件。需要保留 PDF 时，由运维人员先核对目标站点授权、稳定 URL 与出口策略，再在 Data Worker/Scheduler 配置：
+
+```dotenv
+DOCUMENT_ARCHIVE_ENABLED=true
+DOCUMENT_ARCHIVE_ALLOWED_HOSTS=notice.example.cn,disclosure.example.com
+DOCUMENT_ARCHIVE_MAX_BYTES=16777216
+DOCUMENT_ARCHIVE_TIMEOUT_SECONDS=10
+DOCUMENT_ARCHIVE_MAX_ATTEMPTS=3
+DOCUMENT_ARCHIVE_RETRY_MINUTES=30
+DOCUMENT_EXTRACTION_TIMEOUT_SECONDS=20
+DOCUMENT_EXTRACTION_MAX_PAGES=300
+DOCUMENT_EXTRACTION_MAX_CHARS=1000000
+DOCUMENT_EXTRACTION_MAX_ATTEMPTS=2
+```
+
+白名单只接受逗号分隔的小写精确主机名，不接受通配符、端口或完整 URL。任务每 5 分钟扫描 `cn_stock_announcements` 当前 evidence version；仅处理白名单内的标准 HTTPS `.pdf`，每次请求和重定向都会重新校验主机及 DNS 公网地址，并同时检查响应大小、`application/pdf` 和 `%PDF-` 文件头。成功对象沿用 `ARTIFACT_STORAGE_*` 配置，数据库保存 SHA-256、大小、抓取时间和对象引用；对象 key 不返回前端。
+
+排障时先在 DataHub 任务列表查找 `job_type=document_archive`，再按 `source_document_archives.status` 查看 `queued / running / completed / failed`、尝试次数和截断错误。失败会在配置间隔后重试，达到上限后停止；修正网络、白名单或上游响应后，应通过受控运维流程创建新的 evidence version 或重置任务，不得把失败记录直接改成成功。对象写入使用 evidence ID 与内容哈希组成的确定性 key，数据库提交失败后的安全重试不会制造不同文件名。
+
+归档成功后，同一 Data Worker 会为当前 `parser_code / parser_version` 创建 `job_type=document_text_extraction`，读取时再次核对对象 SHA-256，并在无数据库、对象存储、JWT、provider 或券商凭证的受限子进程中运行 `pypdf`。结果按解析器版本保存正文哈希、页数、字符数、截断和 OCR 需求；失败沿用归档重试间隔，任务历史保留最后错误。解析器版本升级会产生新记录，不能原地重写旧证据。排障时同时检查 `source_document_extractions` 与对应 `DataJob`。
+
+启用前必须确认对象 bucket、数据库正文的访问控制和保留期符合原站点许可。当前能力只提取 PDF 内嵌文本层；纯扫描件只标记 `requires_ocr`，不自动 OCR，不绕过登录或反爬限制，也不提供内部下载 API。新闻 `q` 查询最多扫描过滤后的 500 条候选，适合基础证据定位，不承担大规模全文索引。
+
 ## 验收标准
 
 - provider、job、质量、原始抓取、adapter 和 lineage 的受影响测试通过。

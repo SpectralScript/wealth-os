@@ -20,6 +20,24 @@ class SourceDocumentRead(BaseModel):
     canonical_url: str | None
     content_hash: str
     document_url: str | None
+    evidence_record_id: str | None = None
+    evidence_data_item_code: str | None = None
+    evidence_known_at: datetime | None = None
+    evidence_ingested_at: datetime | None = None
+    content_excerpt: str | None = None
+    archive_status: str | None = None
+    archive_sha256: str | None = None
+    archive_media_type: str | None = None
+    archive_size_bytes: int | None = None
+    archive_fetched_at: datetime | None = None
+    extraction_status: str | None = None
+    extraction_excerpt: str | None = None
+    extraction_page_count: int | None = None
+    extraction_char_count: int | None = None
+    extraction_text_sha256: str | None = None
+    extraction_requires_ocr: bool | None = None
+    extraction_truncated: bool | None = None
+    extraction_parser: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

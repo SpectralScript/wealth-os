@@ -67,7 +67,14 @@ from app.models.market_data import (
     FxRateRecord,
     IngestionJob,
 )
-from app.models.news import NewsArticle, NewsInstrumentLink, NewsSource, SourceDocument
+from app.models.news import (
+    NewsArticle,
+    NewsInstrumentLink,
+    NewsSource,
+    SourceDocument,
+    SourceDocumentArchive,
+    SourceDocumentExtraction,
+)
 from app.models.optimization import PortfolioOptimizationRun
 from app.models.order import Order, OrderPlan, Trade
 from app.models.policy import InvestmentPolicy, RiskBudget, RiskSnapshot
@@ -208,6 +215,8 @@ __all__ = [
     "Role",
     "Signal",
     "SourceDocument",
+    "SourceDocumentArchive",
+    "SourceDocumentExtraction",
     "Strategy",
     "StrategyHealthAlertDelivery",
     "StrategyHealthCheck",

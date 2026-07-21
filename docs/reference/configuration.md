@@ -74,6 +74,16 @@
 | `ARTIFACT_S3_ACCESS_KEY` | API/Worker | S3 访问 key，属于 secret |
 | `ARTIFACT_S3_SECRET_KEY` | API/Worker | S3 secret key，属于 secret |
 | `ARTIFACT_DOWNLOAD_LIMIT_BYTES` | API | 单次制品代理下载上限，默认 128 MiB |
+| `DOCUMENT_ARCHIVE_ENABLED` | Data Worker/Scheduler | 是否每 5 分钟扫描并归档研究 PDF，默认 `false`；启用时必须同时配置主机白名单 |
+| `DOCUMENT_ARCHIVE_ALLOWED_HOSTS` | Data Worker/Scheduler | 逗号分隔的小写精确主机名白名单，不接受端口、通配符或 URL |
+| `DOCUMENT_ARCHIVE_MAX_BYTES` | Data Worker | 单个 PDF 最大字节数，默认 16 MiB，允许 1 KiB–64 MiB |
+| `DOCUMENT_ARCHIVE_TIMEOUT_SECONDS` | Data Worker | 单次 HTTP 请求超时，默认 10 秒，允许 1–60 秒 |
+| `DOCUMENT_ARCHIVE_MAX_ATTEMPTS` | Data Worker | 单个证据版本最大归档尝试次数，默认 3，允许 1–10 |
+| `DOCUMENT_ARCHIVE_RETRY_MINUTES` | Data Worker | 失败后的固定重试间隔，默认 30 分钟，允许 1–1440 分钟 |
+| `DOCUMENT_EXTRACTION_TIMEOUT_SECONDS` | Data Worker | 单个 PDF 正文提取子进程时限，默认 20 秒，允许 1–120 秒 |
+| `DOCUMENT_EXTRACTION_MAX_PAGES` | Data Worker | 单个 PDF 最多解析页数，默认 300，允许 1–1000 |
+| `DOCUMENT_EXTRACTION_MAX_CHARS` | Data Worker | 单个解析版本最多保存字符数，默认 1,000,000，允许 1,000–5,000,000；达到上限显式标记截断 |
+| `DOCUMENT_EXTRACTION_MAX_ATTEMPTS` | Data Worker | 单个归档与解析器版本组合最大尝试次数，默认 2，允许 1–5；重试间隔沿用归档配置 |
 | `JWT_SECRET_KEY` | API | secret；部署环境至少 32 字符 |
 | `TUSHARE_TOKEN` | API/Data Worker | secret；不得进入前端、Scheduler 或日志 |
 | `TUSHARE_BASE_URL` | API/Data Worker | TuShare API 地址 |
@@ -91,14 +101,7 @@ S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管�
 | `BROKER_CONNECTOR_TOKENS` | Broker Worker | 与 endpoint 完全同键的 Bearer token JSON 映射；每个 token 至少 32 位并自动脱敏 |
 | `BROKER_CONNECTOR_TIMEOUT_SECONDS` | Broker Worker | 只读账户补拉超时，默认 15 秒 |
 | `BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES` | Broker Worker | 标准化账户快照响应上限，默认 4 MiB |
-| `IBKR_CONNECTOR_INTERNAL_TOKEN` | IBKR Connector | connector 独立 Bearer token，至少 32 位，必须与对应 connection 的 Worker token 一致 |
-| `IBKR_CONNECTOR_ALLOWED_ACCOUNTS` | IBKR Connector | 可读取的 IBKR 外部账户号 JSON 数组；空数组表示未配置而非允许全部 |
-| `IBKR_CONNECTOR_UPSTREAM_BASE_URL` | IBKR Connector | Client Portal Gateway HTTPS 根地址，开发容器默认 `https://host.docker.internal:5000/v1/api` |
-| `IBKR_CONNECTOR_UPSTREAM_TIMEOUT_SECONDS` | IBKR Connector | 单次 Gateway 请求超时，默认 15 秒 |
-| `IBKR_CONNECTOR_RESPONSE_LIMIT_BYTES` | IBKR Connector | 单次 Gateway JSON 响应上限，默认 4 MiB |
-| `IBKR_CONNECTOR_VERIFY_UPSTREAM_TLS` | IBKR Connector | 是否验证 Gateway TLS；仅本机和 Docker Desktop host bridge 可设为 `false` |
-| `IBKR_CONNECTOR_INCLUDE_BROKERAGE_DATA` | IBKR Connector | 是否额外读取认证状态、活动订单和最近成交；默认 `false` |
-| `IBKR_CONNECTOR_TRADE_HISTORY_DAYS` | IBKR Connector | 成交完整窗口，范围 1–7 日，默认 7 |
+| `IBKR_CONNECTOR_*` | 遗留兼容代码 | 已退出真实交易支持范围；所有环境均不得为 production 配置，待代码清理后删除 |
 | `BROKER_CREDENTIAL_MASTER_KEYS` | API/Broker Worker | 1–3 个版本化 AES-256 主密钥的 JSON 映射；值为 32 字节 URL-safe Base64，只从 secret manager 注入 |
 | `BROKER_CREDENTIAL_CURRENT_KEY_ID` | API/Broker Worker | 新凭证与数据密钥重包裹使用的当前主密钥版本，必须存在于主密钥映射 |
 | `NEXT_PUBLIC_API_BASE_URL` | Web build | 浏览器可见 API 地址，构建时固化 |
@@ -149,8 +152,7 @@ BROKER_CONNECTOR_TOKENS='{"39f481f9-dba8-4f4b-a95d-f06d9f37c908":"connector-toke
 
 production 强制使用 HTTPS。connector token 只授予标准化只读快照接口；交易命令需要单独的最小权限协议和准入，不能复用该 token。
 
-IBKR connector 的账户白名单、Gateway、paper 验证和影子运行配置见
-[IBKR Connector 与有限实盘准入手册](../operations/ibkr-connector.md)。该进程不接收数据库、JWT、券商凭证主密钥或研究环境变量。
+真实交易 connector 只允许 QMT（miniQMT）和 PTrade。两类 connector 必须继续使用 connection ID 隔离的 endpoint/token，不接收数据库、JWT、券商凭证主密钥或研究环境变量；变量命名和注入方式应在实现时按[真实交易接入边界](../operations/qmt-ptrade-connectors.md)评审。遗留 `IBKR_CONNECTOR_*` 即使仍出现在示例或代码中，也不代表可配置或受支持。
 
 券商登录或交易凭证采用应用层信封加密。每条凭证使用随机 256-bit 数据密钥和独立 nonce，数据密钥再由版本化主密钥包裹；`connection_id + key_name` 作为附加认证数据，密文不能在连接或字段之间互换。主密钥示例生成方式：
 

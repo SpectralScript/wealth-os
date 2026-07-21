@@ -164,6 +164,10 @@ GET /api/v1/settings/overview
 GET /api/v1/system/status
 ```
 
+其中带 `ibkr-flex` 或 `futu-opend` 的端点是遗留离线文件导入接口，仅用于历史
+事实迁移；它们不提供实时连接、账户同步、订单提交或真实交易支持。真实交易供应商
+白名单仅包含 QMT（miniQMT）和 PTrade。
+
 ## 通用约定
 
 - 业务 API 默认要求 `Authorization: Bearer <access_token>`，除健康检查、注册、登录和刷新外。
@@ -194,6 +198,17 @@ GET /api/v1/system/status
 - 最多 5 条策略运行和 5 条回测摘要，以及局部 `findings`。
 
 该端点只装配首屏，不替代资源 API。市场日历、交易规则、交易时段、标的画像、标的关联新闻和信号在用户选中上下文后按需读取；策略保存、回测运行、复核和晋级仍使用原写命令。
+
+## 研究数据证据
+
+`GET /api/v1/research/data-context` 是认证只读模型，仅在进入研究“数据证据”工作区时按需调用。查询参数：
+
+- `symbol`：可选证券代码；提供后只返回该标的的资金流证据，不提供时只返回市场级资金流证据。
+- `as_of`：可选 ISO 8601 决策时点，默认当前中国时区时间；只读取 `known_at <= as_of` 的版本。
+
+响应固定最多返回 12 个宏观序列和 8 个资金流序列。宏观按 `provider_code + indicator_code` 分组，资金流按 `provider_code + flow_scope + instrument_code` 分组；每组先选择最新业务期间，再在该期间内选择最新 `known_at / ingested_at` 修订。每条证据包含 DataHub record ID、data item、provider、业务对象、期间、有界原始标量 `values`、原始字段数、截断标识、`effective_at / known_at / ingested_at`、来源哈希和同 key 可见版本数。单条最多返回 20 个标量字段，字符串最多 1,000 字符；嵌套值不进入研究 read model。
+
+接口同时返回相关 data item 的开放质量问题总数和结构化前的 `findings`。不同 provider 的原始字段可能尚未统一，服务不会自动合并、排名、换算或生成交易信号；调用方必须保留 provider 口径并先处理质量问题。为避免研究首屏载荷膨胀，该能力不并入 `/research/overview`。
 
 ## 健康检查
 
@@ -323,7 +338,24 @@ SHA-256 和质量发现，不返回原始 CSV。`POST /api/v1/data/gics/imports`
 
 ## 新闻公告
 
-`GET /api/v1/news/articles` 支持 `market`、`symbol`、`event_type`、`importance_min`、`limit` 和 `offset`。列表按 `published_at` 倒序返回。
+`GET /api/v1/news/articles` 支持 `market`、`symbol`、`event_type`、`importance_min`、`limit`、`offset` 和可选 `q`。不带 `q` 时按 `published_at` 倒序在数据库分页；带 `q` 时先应用其它条件并最多读取 500 条候选，再对标题、摘要和当前 PDF 正文提取版本执行大小写无关包含匹配，最后应用 `offset / limit`。`q` 长度为 2–100；这是个人部署的有界证据检索，不保证命中候选窗口外记录，也不是搜索引擎或语义检索。
+
+TuShare/AKShare 的 `cn_stock_announcements` 与 `cn_stock_news` 原始同步完成后，会在同一任务事务中把已保存的 `DataItemRecord` 幂等投影为 `SourceDocument`、`NewsArticle` 和证券关联。研究投影不成为新的原始事实所有者；其证据字段始终回指 DataHub：
+
+- `evidence_record_id`：不可变 `DataItemRecord.id`。
+- `evidence_data_item_code`：来源 data item code。
+- `evidence_known_at` / `evidence_ingested_at`：来源对外可知时间和系统入库时间。
+- `content_excerpt`：provider 返回正文的规范化摘要，最多 1,000 字符。
+- `document_url`：仅接受 provider 返回的 HTTPS 原文地址；缺失或非 HTTPS 时为 `null`。
+- `archive_status`：当前证据版本的独立归档状态，取值为 `queued / running / completed / failed`；未建立归档时为 `null`。
+- `archive_sha256`、`archive_media_type`、`archive_size_bytes`、`archive_fetched_at`：仅在归档成功后返回对象完整性与抓取时间证据；对象 key 和存储凭证不进入客户端响应。
+- `extraction_status`：当前归档对应当前解析器版本的状态，取值为 `queued / running / completed / failed`；未建立提取任务时为 `null`。
+- `extraction_excerpt`：已提取正文的前 1,000 字符；没有文本层或尚未成功时为 `null`。
+- `extraction_page_count`、`extraction_char_count`、`extraction_text_sha256`：成功版本的页数、字符数和规范化正文 SHA-256。
+- `extraction_requires_ocr`、`extraction_truncated`：分别表示 PDF 没有可用文本层，以及正文达到配置上限后被截断。
+- `extraction_parser`：当前解析器的稳定 `code:version` 标识，用于解释和重放提取结果。
+
+旧 CSV 导入的研究文档继续返回相同主体字段，以上证据字段为 `null`。同一来源记录重复同步时，系统优先按 provider 外部 ID 匹配，再按规范 URL 或内容哈希匹配并更新现有投影，不重复创建研究事件。原文归档按不可变 `evidence_record_id` 建立独立版本，不因研究投影更新覆盖旧文件；当前只归档通过安全校验的 PDF，并仅提取其内嵌文本层，不执行 OCR、HTML 解析，也不提供未经授权的内部下载入口。
 
 ## 策略和信号
 
@@ -571,7 +603,7 @@ Broker Scheduler 按 `next_reconcile_at` 扫描启用绑定。没有快照、快
 - `POST /api/v1/brokers/live-admissions`：仅管理员可批准 production 账户的 L2 人工确认准入，冻结策略版本、标的、市场、金额、时段、证据和到期时间。
 - `POST /api/v1/brokers/live-admissions/{admission_id}/revoke`：仅管理员可立即吊销；吊销后全局开关不能恢复该账户的真实提交。
 
-真实提交时服务端重新检查活动准入、手工确认、目标策略 lineage、标的、市场、单笔/单日金额、当地时段、到期时间和最新完整快照。当前 IBKR connector 只实现快照读取，不提供真实下单 API。
+真实提交时服务端重新检查活动准入、手工确认、目标策略 lineage、标的、市场、单笔/单日金额、当地时段、到期时间和最新完整快照。真实交易供应商白名单仅包含 QMT（miniQMT）与 PTrade；两类具体写入 adapter 尚未完成。遗留 IBKR connector 不受支持，不得进入发布、部署或准入。
 
 交易中心端点：
 
@@ -595,15 +627,15 @@ Broker Scheduler 按 `next_reconcile_at` 扫描启用绑定。没有快照、快
 
 换汇端点：
 
-- `POST /api/v1/portfolios/{portfolio_id}/fx-conversions`：在两个不同币种的 simulated 账户或同一券商多币种账户的两个内部子账户之间创建独立换汇计划，请求包含来源/目标账户、卖出金额、定价日期、理由和创建幂等键。
+- `POST /api/v1/portfolios/{portfolio_id}/fx-conversions`：在两个不同币种的 simulated 账户之间创建独立换汇计划，请求包含来源/目标账户、卖出金额、定价日期、理由和创建幂等键；遗留 broker 计划输入不属于受支持用法。
 - `GET /api/v1/portfolios/{portfolio_id}/fx-conversions`：倒序列出计划、模拟结算结果或券商提交/事件/结算状态。
 - `POST /api/v1/portfolios/{portfolio_id}/fx-conversions/{plan_id}/approve`：使用 `expected_version` 与人工理由批准未过期报价；批准不预占或扣减现金。
 - `POST /api/v1/portfolios/{portfolio_id}/fx-conversions/{plan_id}/execute`：使用乐观版本和独立执行幂等键原子写入双边现金流水；重复请求返回原结果。
-- `POST /api/v1/portfolios/{portfolio_id}/fx-conversions/{plan_id}/broker-submissions`：为已批准的 broker 计划预占预计来源现金并创建异步券商提交；响应为 `202`，券商接受不代表已结算。
-- `POST /api/v1/portfolios/{portfolio_id}/fx-conversions/broker-submissions/{submission_id}/confirm`：使用当前乐观版本和 IBKR reply ID 显式确认一次券商警告；只接受 `confirmed=true`，新 reply ID 必须重新确认。
+- `POST /api/v1/portfolios/{portfolio_id}/fx-conversions/{plan_id}/broker-submissions`：遗留 IBKR broker 换汇提交端点；不得在 production 调用，也不得用于 QMT（miniQMT）或 PTrade。
+- `POST /api/v1/portfolios/{portfolio_id}/fx-conversions/broker-submissions/{submission_id}/confirm`：遗留 IBKR broker 换汇确认端点；仅为兼容既有数据保留，不属于受支持 API，production 禁止调用。
 - `POST /api/v1/portfolios/{portfolio_id}/fx-conversions/{plan_id}/cancel`：使用乐观版本和理由取消未结算计划；已结算计划不可撤销。
 
-`FxConversionPlan` 使用 `personal-simulated-fx-v1` 冻结正式 FX 记录、15 bps 保守点差、费用、来源支出、目标入账、30 分钟报价有效期和完整汇率证据。simulated 计划由 `/execute` 原子结算；broker 计划只能走独立 IBKR adapter。Broker Worker 使用稳定 `client_order_id` 提交 currency conversion，显式处理 reply 警告，并只在同一 CASH 成交与来源/目标 `settledcash` 变化均通过 `ibkr-fx-settled-cash-v1` 对账后写入双边现金流水。不确定或不一致状态保留预占并失败关闭。完整运行方式见[IBKR 真实换汇与结算对账](../operations/broker-fx-conversions.md)。
+`FxConversionPlan` 使用 `personal-simulated-fx-v1` 冻结正式 FX 记录、15 bps 保守点差、费用、来源支出、目标入账、30 分钟报价有效期和完整汇率证据；当前受支持路径仅为 simulated 计划通过 `/execute` 原子结算。现存 broker 提交与确认端点属于遗留 IBKR 兼容代码，不得在 production 调用。QMT（miniQMT）或 PTrade 的真实换汇必须在各自 connector 内重新设计、实现和验收，不能复用遗留 IBKR 协议。退役边界见[IBKR 真实换汇（已停止支持）](../operations/broker-fx-conversions.md)。
 
 投资政策端点：
 
@@ -645,7 +677,7 @@ Broker Scheduler 按 `next_reconcile_at` 扫描启用绑定。没有快照、快
 
 ## 券商账单与公司行动实际结果
 
-账单端点把迁移前的完整券商 CSV 解析为待审证据，并在逐日现金、持仓、成交和公司行动守恒后补建不可变历史账本；也接受只包含 `corporate_action` 的实际结算文件，此模式不创建或覆盖日终快照。`POST /broker-statement-imports/ibkr-flex-corporate-actions` 以受限 adapter 解析 IBKR Flex XML/分段 CSV 的 Corporate Actions 与 Cash Transactions，使用 `ActionID` 关联事件并保存原文 SHA-256、transaction ID 和标准化源行。富途入口先通过 `/futu-opend-cash-flow/preview` 读取官方 OpenD 字段，再由 `/futu-opend-cash-dividends` 把用户明确选择的税前股息/预扣税 `cashflow_id` 绑定唯一待结算权益；不解析类型或备注猜语义。两种原始正文都不持久化，通用端点不能自行声明原生 adapter 来源。应用不会改写当前账户余额或当前持仓。创建、应用、驳回和差异处置要求 `admin` 或 `trader`；读取按当前用户隔离。字段、状态、幂等和恢复契约见[券商账单与公司行动实际结果导入](broker-statement-import.md)，查询配置分别见[IBKR Flex 公司行动导入](../operations/ibkr-flex-corporate-actions.md)与[富途 OpenD 现金股息导入](../operations/futu-opend-cash-dividends.md)。
+账单端点把迁移前的完整券商 CSV 解析为待审证据，并在逐日现金、持仓、成交和公司行动守恒后补建不可变历史账本；也接受只包含 `corporate_action` 的实际结算文件，此模式不创建或覆盖日终快照。遗留 `POST /broker-statement-imports/ibkr-flex-corporate-actions` 以受限 adapter 解析离线 IBKR Flex XML/分段 CSV；遗留富途入口读取已离线导出的 OpenD 文件，再把用户明确选择的 `cashflow_id` 绑定唯一待结算权益。两类入口仅用于历史事实迁移，不提供实时连接、账户同步、订单提交或真实交易准入。原始正文不持久化，通用端点不能自行声明原生 adapter 来源，应用不会改写当前账户余额或当前持仓。创建、应用、驳回和差异处置要求 `admin` 或 `trader`；读取按当前用户隔离。字段、状态、幂等和恢复契约见[券商账单与公司行动实际结果导入](broker-statement-import.md)，遗留文件格式分别见[IBKR Flex 公司行动导入](../operations/ibkr-flex-corporate-actions.md)与[富途 OpenD 现金股息导入](../operations/futu-opend-cash-dividends.md)。
 
 ## 复盘和收益归因
 

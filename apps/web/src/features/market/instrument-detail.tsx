@@ -830,6 +830,35 @@ export function InstrumentDetail({
                     <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground">
                       <Badge variant="secondary">{article.source.code}</Badge>
                       <Badge variant="secondary">{newsEventTypeText(article.event_type)}</Badge>
+                      {article.source_document.evidence_record_id ? (
+                        <Badge variant="outline">DataHub 证据</Badge>
+                      ) : null}
+                      {article.source_document.archive_status === "completed" ? (
+                        <Badge variant="secondary">原文已归档</Badge>
+                      ) : article.source_document.archive_status === "queued" ||
+                        article.source_document.archive_status === "running" ? (
+                        <Badge variant="outline">原文归档中</Badge>
+                      ) : article.source_document.archive_status === "failed" ? (
+                        <Badge variant="outline">原文归档失败</Badge>
+                      ) : article.source_document.evidence_record_id &&
+                        (article.source_document.document_url ?? article.canonical_url) ? (
+                        <Badge variant="outline">仅外部原文</Badge>
+                      ) : null}
+                      {article.source_document.document_url ?? article.canonical_url ? (
+                        <Button asChild size="sm" variant="outline">
+                          <a
+                            href={
+                              article.source_document.document_url ??
+                              article.canonical_url ??
+                              undefined
+                            }
+                            rel="noreferrer noopener"
+                            target="_blank"
+                          >
+                            查看原文
+                          </a>
+                        </Button>
+                      ) : null}
                     </div>
                   </CardContent>
                 </Card>

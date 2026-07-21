@@ -15,7 +15,15 @@ from app.models import (
     DataLineageEvent,
     DataProviderRecord,
     DataRawSnapshot,
+    Exchange,
+    Instrument,
+    Market,
+    NewsArticle,
+    NewsInstrumentLink,
+    NewsSource,
+    SourceDocument,
 )
+from app.schemas.news import SourceDocumentRead
 
 
 def build_session() -> sessionmaker[Session]:
@@ -224,6 +232,140 @@ def test_stock_research_raw_job_persists_adapter_records() -> None:
         "data_item_code": "cn_macro_indicators",
         "provider_code": "tushare",
         "key": {"indicator_code": "cn_cpi", "period": "2026-04"},
+    }
+
+
+def test_stock_research_raw_job_materializes_announcement_evidence_for_research() -> None:
+    from app.datahub.jobs.stock_research_raw import (
+        StockResearchRawJobRequest,
+        run_stock_research_raw_job,
+    )
+    from app.datahub.raw_fetcher import RawDataResult
+
+    @dataclass
+    class FakeRawFetcher:
+        async def fetch(
+            self,
+            provider_code: str,
+            api_name: str,
+            params: dict[str, object],
+        ) -> RawDataResult:
+            return RawDataResult(
+                provider_code=provider_code,
+                api_name=api_name,
+                params=params,
+                fields=["ts_code", "ann_date", "title", "url", "content"],
+                rows=[
+                    {
+                        "ts_code": "600000.SH",
+                        "ann_date": "20260530",
+                        "title": "浦发银行一季度报告",
+                        "url": "https://example.com/announcements/600000-2026-q1.pdf",
+                        "content": "一季度经营保持稳健，资产质量保持稳定。",
+                    }
+                ],
+            )
+
+    session_local = build_session()
+    now = datetime(2026, 5, 31, 9, 0, tzinfo=UTC)
+
+    with session_local() as db:
+        market = Market(
+            code="CN",
+            name="中国内地",
+            country_code="CN",
+            currency="CNY",
+            timezone="Asia/Shanghai",
+        )
+        exchange = Exchange(code="SSE", name="上海证券交易所", market=market)
+        db.add_all(
+            [
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="market_data",
+                    config={},
+                    is_active=True,
+                ),
+                Instrument(
+                    market=market,
+                    exchange=exchange,
+                    symbol="600000.SH",
+                    name="浦发银行",
+                    instrument_type="stock",
+                    lot_size=100,
+                    tick_size="0.01",
+                    listing_status="listed",
+                ),
+            ]
+        )
+        db.commit()
+
+        results = [
+            asyncio.run(
+                run_stock_research_raw_job(
+                    db,
+                    request=StockResearchRawJobRequest(
+                        job_code=job_code,
+                        provider_code="tushare",
+                        data_item_code="cn_stock_announcements",
+                        provider_api="anns",
+                        params={"ts_code": "600000.SH"},
+                        market="CN",
+                        symbols=["600000.SH"],
+                    ),
+                    raw_fetcher=FakeRawFetcher(),
+                    now_factory=lambda: now,
+                )
+            )
+            for job_code in ("raw_announcements_first", "raw_announcements_second")
+        ]
+        db.commit()
+
+        sources = list(db.scalars(select(NewsSource)))
+        documents = list(db.scalars(select(SourceDocument)))
+        articles = list(db.scalars(select(NewsArticle)))
+        links = list(db.scalars(select(NewsInstrumentLink)))
+        jobs = list(
+            db.scalars(
+                select(DataJob)
+                .where(DataJob.dataset == "cn_stock_announcements")
+                .order_by(DataJob.job_code)
+            )
+        )
+        document_read = SourceDocumentRead.model_validate(documents[0])
+
+    assert results[0].records_inserted == 1
+    assert results[1].records_updated == 1
+    assert len(sources) == 1
+    assert sources[0].code == "datahub:tushare"
+    assert len(documents) == 1
+    assert len(articles) == 1
+    assert len(links) == 1
+    assert articles[0].title == "浦发银行一季度报告"
+    assert articles[0].summary == "一季度经营保持稳健，资产质量保持稳定。"
+    assert articles[0].event_type == "announcement"
+    assert links[0].market == "CN"
+    assert links[0].symbol == "600000.SH"
+    assert document_read.document_url == (
+        "https://example.com/announcements/600000-2026-q1.pdf"
+    )
+    assert document_read.evidence_record_id is not None
+    assert document_read.evidence_data_item_code == "cn_stock_announcements"
+    assert document_read.evidence_known_at is not None
+    assert document_read.evidence_ingested_at == now.replace(tzinfo=None)
+    assert document_read.content_excerpt == "一季度经营保持稳健，资产质量保持稳定。"
+    assert jobs[0].lineage["research_documents"] == {
+        "created": 1,
+        "updated": 0,
+        "skipped": 0,
+        "linked_instruments": 1,
+    }
+    assert jobs[1].lineage["research_documents"] == {
+        "created": 0,
+        "updated": 1,
+        "skipped": 0,
+        "linked_instruments": 0,
     }
 
 

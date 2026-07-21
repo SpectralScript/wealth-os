@@ -16,6 +16,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
 ImportanceMin = Annotated[int | None, Query(ge=0, le=10)]
+SearchQuery = Annotated[str | None, Query(min_length=2, max_length=100)]
 
 
 @router.get(
@@ -31,6 +32,7 @@ def get_news_articles(
     symbol: str | None = None,
     event_type: str | None = None,
     importance_min: ImportanceMin = None,
+    q: SearchQuery = None,
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> list[NewsArticle]:
@@ -41,6 +43,7 @@ def get_news_articles(
         symbol=symbol,
         event_type=event_type,
         importance_min=importance_min,
+        query=q,
         limit=limit,
         offset=offset,
     )

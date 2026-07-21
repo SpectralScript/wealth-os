@@ -44,7 +44,9 @@ production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系�
 
 `research-scheduler` 负责每日绩效重建和每分钟检查陈旧研究 heartbeat：未达到最大尝试次数的任务回到 `queued` 并重新投递，耗尽尝试次数的任务进入 `timed_out`。它不负责正式数据维护，因此停用 `research-execution` profile 不会中断官方汇率更新。
 
-`data-worker` 只消费 `data` 核心队列；`data-scheduler` 默认每周二 08:30（Asia/Shanghai）投递 Federal Reserve H.10 FX 增量同步，在工作日 08:45、09:20、12:50 投递 A 股停复牌同步，在每日 07:30 投递策略健康扫描，并每 5 分钟唤醒一次到期告警重试。FX 回看 45 天，停复牌回看 7 天；对应开关和窗口为 `FX_AUTO_SYNC_*`、`TRADING_STATUS_AUTO_SYNC_*` 与 `STRATEGY_HEALTH_SCAN_*`。两者是始终运行的核心服务，不依赖 `research-execution` profile。Data Worker 仅接收数据库、Redis、数据源凭证、策略健康 webhook secret 和核心任务配置，不接收 JWT、券商密钥或研究沙箱凭证；Data Scheduler 不接收 TuShare token 或 webhook secret。任务、不可变数据、质量问题、血缘、策略健康批次和告警投递以 PostgreSQL 为事实来源，发布健康检查会定向 ping `data-worker`。
+`data-worker` 只消费 `data` 核心队列；`data-scheduler` 默认每周二 08:30（Asia/Shanghai）投递 Federal Reserve H.10 FX 增量同步，在工作日 08:45、09:20、12:50 投递 A 股停复牌同步，在每日 07:30 投递策略健康扫描，并每 5 分钟唤醒一次到期告警重试。原文归档默认关闭；启用 `DOCUMENT_ARCHIVE_ENABLED` 后同样每 5 分钟投递一次公告 PDF 扫描。FX 回看 45 天，停复牌回看 7 天；对应开关和窗口为 `FX_AUTO_SYNC_*`、`TRADING_STATUS_AUTO_SYNC_*`、`STRATEGY_HEALTH_SCAN_*` 与 `DOCUMENT_ARCHIVE_*`。两者是始终运行的核心服务，不依赖 `research-execution` profile。Data Worker 仅接收数据库、Redis、数据源凭证、策略健康 webhook secret、归档对象存储凭证和核心任务配置，不接收 JWT、券商密钥或研究沙箱凭证；Data Scheduler 不接收 TuShare token、webhook secret 或对象存储凭证，只接收归档开关和主机白名单以完成配置校验。任务、不可变数据、质量问题、血缘、策略健康批次、告警投递和原文归档状态以 PostgreSQL 为事实来源，发布健康检查会定向 ping `data-worker`。
+
+公告 PDF 归档使用与研究制品相同的本地/S3 存储配置。production/staging 启用前必须注入 S3 凭证和精确小写主机白名单，确认 Data Worker 到白名单站点的受控 HTTPS 出口，并完成正常 PDF、超限文件、伪造媒体类型、跨主机重定向、私网 DNS 和上游超时演练。归档后正文提取在无应用 secret 的受限 `pypdf` 子进程中执行；还应演练损坏 PDF、加密 PDF、页数/字符截断、超时、纯扫描件 `requires_ocr` 和重试恢复。不要将 `DOCUMENT_ARCHIVE_ALLOWED_HOSTS` 配置为通配符，也不要为了通过抓取而关闭 TLS 或扩大到 CDN 全域。
 
 策略健康任务按 `policy_version + scheduled_for` 日级幂等。每个活动用户 Python 版本只保存一条批次检查：`attention` 仅要求人工复核，`blocked` 会保留原始 findings、写入系统审计并自动暂停新的研究/交易准入，但不会自动恢复。异常批次保存为 `failed` 并让 Celery 任务失败；同日人工重试会复用该批次并继续未完成版本。排障时检查 `data-scheduler` 是否投递 `wealth_quant.strategy_health.scan`、`data-worker` 是否注册并执行任务，以及 `strategy_health_scan_runs.error_message`；修复原因后重试任务，不能直接改数据库状态或跳过人工恢复。
 
@@ -58,7 +60,7 @@ production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系�
 
 需要主动补拉的连接在 capabilities 中声明 `account_snapshot_pull=true`，Broker Worker 通过 `BROKER_CONNECTOR_ENDPOINTS` 和 `BROKER_CONNECTOR_TOKENS` 调用独立 connector；这组配置只注入 Broker Worker，不注入 API、Web、Research Worker 或 Scheduler。production endpoint 必须是 HTTPS 根地址，token 至少 32 位且只具备只读快照权限；Broker Worker 不持有供应商 SDK 或下单凭证。发布前必须演练正常快照、超时、非 JSON、超限和 schema 错误均产生 `broker_snapshot_pull_failed` 并阻断提交。
 
-development 可用 `./scripts/wealth-quant development up --profile ibkr ibkr-connector` 启动只读 IBKR agent；该 profile 将端口只绑定到 `127.0.0.1`，使用只读根、非 root、受限 tmpfs/pids，且不注入数据库、JWT 或券商主密钥。Gateway 登录、2FA、paper/production 切换、完整覆盖和 20 日准入按[IBKR Connector 与有限实盘准入手册](ibkr-connector.md)执行。目标生产部署应通过受控 HTTPS 反向代理访问 connector，不能把 8091 直接暴露到公网。
+真实交易 connector 只允许 QMT（miniQMT）和 PTrade，并应部署在受控 Windows 主机。当前仓库尚未提供可通过 production 验收的两类 connector profile，因此不得启用真实交易。遗留 `ibkr` profile 和 `ibkr-connector` 服务不再受支持，不得出现在 staging/production Compose 选择、发布清单或准入证据中；完整边界见[QMT（miniQMT）与 PTrade 真实交易接入边界](qmt-ptrade-connectors.md)。
 
 券商登录/交易凭证由 API 写入 AES-256-GCM 信封加密 envelope，Broker Worker 仅在未来具体 connector 调用边界按需解密；`BROKER_CREDENTIAL_MASTER_KEYS` 和 `BROKER_CREDENTIAL_CURRENT_KEY_ID` 只注入这两个服务，不进入 Research Worker、Scheduler 或 Web。production 实盘缺少主密钥环时应用配置直接拒绝启动。密钥生成、双版本重包裹、旧 key 移除、吊销和泄露处置必须按[券商凭证运行手册](broker-credentials.md)执行。
 

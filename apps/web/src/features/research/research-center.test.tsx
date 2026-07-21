@@ -38,6 +38,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 const researchApiMocks = vi.hoisted(() => ({
+  fetchResearchDataContext: vi.fn(),
   fetchResearchOverview: vi.fn(),
 }));
 
@@ -45,7 +46,7 @@ vi.mock("@/lib/api/data", () => apiMocks);
 vi.mock("@/lib/api/market", () => apiMocks);
 vi.mock("@/lib/api/research", () => ({ ...apiMocks, ...researchApiMocks }));
 
-import type { ResearchOverviewRead } from "@/types/research";
+import type { ResearchDataContextRead, ResearchOverviewRead } from "@/types/research";
 import type { StrategyRead } from "@/types/strategy";
 import { ResearchCenter } from "./research-center";
 
@@ -60,10 +61,18 @@ function openSelect(name: string) {
 
 function expectUnifiedWorkspaceFrame() {
   const workspaceCard = screen.getByTestId("research-workspace-card");
+  const marketSelect = screen.getByRole("combobox", { name: "市场" });
+  const symbolInput = screen.getByLabelText("标的代码");
+  const strategySelect = screen.getByRole("combobox", { name: "策略" });
 
   expect(screen.getAllByTestId("research-workspace-card")).toHaveLength(1);
   expect(workspaceCard.contains(screen.getByRole("heading", { name: "研究上下文" }))).toBe(true);
-  expect(workspaceCard.contains(screen.getByLabelText("标的代码"))).toBe(true);
+  expect(workspaceCard.contains(symbolInput)).toBe(true);
+  expect(marketSelect.getAttribute("id")).toBe("research-market");
+  expect(symbolInput.getAttribute("name")).toBe("research_symbol");
+  expect(strategySelect.getAttribute("id")).toBe("research-strategy");
+  expect(workspaceCard.querySelector('select[name="research_market"]')).toBeTruthy();
+  expect(workspaceCard.querySelector('select[name="research_strategy"]')).toBeTruthy();
 }
 
 const market = {
@@ -216,9 +225,27 @@ const article = {
     external_id: "doc-1",
     title: "公告原文",
     published_at: "2026-05-15T08:00:00Z",
-    canonical_url: null,
+    canonical_url: "https://example.test/announcements/doc-1",
     content_hash: "doc-hash",
-    document_url: null,
+    document_url: "https://example.test/announcements/doc-1.pdf",
+    evidence_record_id: "data-record-1",
+    evidence_data_item_code: "cn_stock_announcements",
+    evidence_known_at: "2026-05-15T08:00:00Z",
+    evidence_ingested_at: "2026-05-15T08:05:00Z",
+    content_excerpt: "资产质量保持稳定。",
+    archive_status: "completed",
+    archive_sha256: "a".repeat(64),
+    archive_media_type: "application/pdf",
+    archive_size_bytes: 2048,
+    archive_fetched_at: "2026-05-15T08:06:00Z",
+    extraction_status: "completed",
+    extraction_excerpt: "年度报告显示资产质量保持稳定。",
+    extraction_page_count: 12,
+    extraction_char_count: 2000,
+    extraction_text_sha256: "b".repeat(64),
+    extraction_requires_ocr: false,
+    extraction_truncated: false,
+    extraction_parser: "pypdf:5-text-v1",
   },
   instrument_links: [{ market: "CN", symbol: "600000.SS" }],
 };
@@ -793,6 +820,7 @@ const savedPythonStrategy: StrategyRead = {
 };
 
 let researchOverview: ResearchOverviewRead;
+let researchDataContext: ResearchDataContextRead;
 
 function updateResearchOverview(overrides: Partial<ResearchOverviewRead>) {
   researchOverview = { ...researchOverview, ...overrides };
@@ -853,6 +881,49 @@ describe("研究", () => {
     };
     researchApiMocks.fetchResearchOverview.mockImplementation(
       async () => researchOverview,
+    );
+    researchDataContext = {
+      as_of: "2026-07-20T09:00:00+08:00",
+      symbol: "600000.SS",
+      macro_records: [
+        {
+          record_id: "macro-record-1",
+          data_item_code: "cn_macro_indicators",
+          provider_code: "tushare",
+          subject: "cn_cpi",
+          period: "2026-05",
+          values: { nt_val: 102.3, yoy: 0.6 },
+          value_field_count: 2,
+          values_truncated: false,
+          effective_at: "2026-06-10T00:00:00+08:00",
+          known_at: "2026-06-10T23:59:59+08:00",
+          ingested_at: "2026-06-11T08:00:00+08:00",
+          source_hash: "sha256:macro-record-1",
+          revision_count: 2,
+        },
+      ],
+      money_flow_records: [
+        {
+          record_id: "flow-record-1",
+          data_item_code: "cn_a_money_flow",
+          provider_code: "akshare",
+          subject: "600000.SS",
+          period: "2026-07-18",
+          values: { net_mf_amount: 1200.5 },
+          value_field_count: 1,
+          values_truncated: false,
+          effective_at: "2026-07-18T00:00:00+08:00",
+          known_at: "2026-07-18T23:59:59+08:00",
+          ingested_at: "2026-07-19T08:00:00+08:00",
+          source_hash: "sha256:flow-record-1",
+          revision_count: 1,
+        },
+      ],
+      open_quality_issue_count: 1,
+      findings: ["宏观与资金流数据存在 1 个开放质量问题，研究判断前应先核对 DataHub。"],
+    };
+    researchApiMocks.fetchResearchDataContext.mockImplementation(
+      async () => researchDataContext,
     );
     apiMocks.fetchJobs.mockResolvedValue([]);
     apiMocks.fetchFactorModelReleases.mockResolvedValue([]);
@@ -1454,7 +1525,59 @@ describe("研究", () => {
     expect(screen.getAllByText("公告事件").length).toBeGreaterThan(0);
     expect(screen.queryByText(/announcement/)).toBeNull();
     expect(screen.getByText("CN / 600000.SS")).toBeTruthy();
+    expect(screen.getByText("DataHub 证据")).toBeTruthy();
+    expect(screen.getByText("原文已归档")).toBeTruthy();
+    expect(screen.getByText("正文已提取")).toBeTruthy();
+    expect(screen.getByText(/提取正文：年度报告显示资产质量保持稳定/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "查看原文" }).getAttribute("href")).toBe(
+      "https://example.test/announcements/doc-1.pdf",
+    );
     expect(screen.queryByRole("link", { name: "生成交易意图" })).toBeNull();
+
+    const eventSearchInput = screen.getByRole("textbox", { name: "检索公告正文" });
+    expect(eventSearchInput.getAttribute("id")).toBe("research-event-search");
+    expect(eventSearchInput.getAttribute("name")).toBe("research_event_search");
+    expect(screen.getByRole("table", { name: "事件影响范围" }).className).toContain(
+      "min-w-[720px]",
+    );
+
+    fireEvent.change(eventSearchInput, {
+      target: { value: "风险管理" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "检索证据" }));
+    await waitFor(() => {
+      expect(apiMocks.fetchNewsArticles).toHaveBeenCalledWith("access-token", {
+        market: "CN",
+        symbol: "600000.SS",
+        limit: 20,
+        q: "风险管理",
+      });
+    });
+  });
+
+  it("数据证据页面按标的加载宏观与资金流点时证据", async () => {
+    render(<ResearchCenter accessToken="access-token" workspace="data-context" />);
+
+    await waitFor(() => {
+      expect(researchApiMocks.fetchResearchDataContext).toHaveBeenCalledWith(
+        "access-token",
+        { symbol: "600000.SS" },
+      );
+    });
+
+    expectUnifiedWorkspaceFrame();
+    expect(screen.getByRole("heading", { name: "数据证据" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "宏观指标证据" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "资金流证据" })).toBeTruthy();
+    expect(screen.getByText("cn_cpi")).toBeTruthy();
+    expect(screen.getByText("nt_val: 102.3；yoy: 0.6")).toBeTruthy();
+    expect(screen.getByText("2 个版本")).toBeTruthy();
+    expect(screen.getByText("net_mf_amount: 1200.5")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "宏观与资金流数据存在 1 个开放质量问题，研究判断前应先核对 DataHub。",
+      ),
+    ).toBeTruthy();
   });
 
   it("事件监测为空时提示同步事件数据", async () => {

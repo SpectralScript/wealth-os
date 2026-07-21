@@ -7,7 +7,13 @@ from typing import TypedDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import NewsArticle, NewsInstrumentLink, NewsSource, SourceDocument
+from app.models import (
+    NewsArticle,
+    NewsInstrumentLink,
+    NewsSource,
+    SourceDocument,
+    SourceDocumentArchive,
+)
 
 
 @dataclass(frozen=True)
@@ -88,11 +94,15 @@ def list_news_articles(
     symbol: str | None = None,
     event_type: str | None = None,
     importance_min: int | None = None,
+    query: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> list[NewsArticle]:
     statement = select(NewsArticle).options(
         selectinload(NewsArticle.source_document).selectinload(SourceDocument.source),
+        selectinload(NewsArticle.source_document)
+        .selectinload(SourceDocument.archives)
+        .selectinload(SourceDocumentArchive.extractions),
         selectinload(NewsArticle.instrument_links),
     )
     if market is not None or symbol is not None:
@@ -106,8 +116,15 @@ def list_news_articles(
     if importance_min is not None:
         statement = statement.where(NewsArticle.importance >= importance_min)
 
-    statement = statement.order_by(NewsArticle.published_at.desc()).limit(limit).offset(offset)
-    return list(db.scalars(statement))
+    statement = statement.order_by(NewsArticle.published_at.desc())
+    if query is None:
+        return list(db.scalars(statement.limit(limit).offset(offset)))
+    candidates = list(db.scalars(statement.limit(500)))
+    normalized_query = query.casefold()
+    matched = [
+        article for article in candidates if article_matches_query(article, normalized_query)
+    ]
+    return matched[offset : offset + limit]
 
 
 def get_news_article(db: Session, article_id: str) -> NewsArticle | None:
@@ -115,10 +132,19 @@ def get_news_article(db: Session, article_id: str) -> NewsArticle | None:
         select(NewsArticle)
         .options(
             selectinload(NewsArticle.source_document).selectinload(SourceDocument.source),
+            selectinload(NewsArticle.source_document)
+            .selectinload(SourceDocument.archives)
+            .selectinload(SourceDocumentArchive.extractions),
             selectinload(NewsArticle.instrument_links),
         )
         .where(NewsArticle.id == article_id)
     )
+
+
+def article_matches_query(article: NewsArticle, query: str) -> bool:
+    extraction = article.source_document.current_extraction
+    values = (article.title, article.summary, extraction.text_content if extraction else None)
+    return any(query in value.casefold() for value in values if value)
 
 
 def get_or_create_source(db: Session, source_code: str) -> NewsSource:

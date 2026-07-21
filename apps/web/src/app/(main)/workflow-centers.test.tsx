@@ -161,6 +161,12 @@ describe("中心页面", () => {
     expect(screen.getByText("研究 strategy-validation 模块：access-token")).toBeTruthy();
     expect(screen.queryByText("策略版本、运行记录和回测验证")).toBeNull();
 
+    routeMocks.pathname = "/research/data-context";
+    render(<ResearchPage />);
+
+    expect(screen.getByText("研究 data-context 模块：access-token")).toBeTruthy();
+    expect(screen.queryByText("宏观、资金流、来源修订和质量问题")).toBeNull();
+
     routeMocks.pathname = "/research/signal-desk";
     routeMocks.searchParams = new URLSearchParams("signal_id=signal-1");
     render(<ResearchPage />);

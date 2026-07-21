@@ -8,13 +8,14 @@ from typing import Protocol
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.application.research_documents import materialize_research_documents
 from app.core.time import now_china
 from app.datahub.adapters.generic import NormalizedDataItemRow
 from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
 from app.datahub.catalog.stock_research import STOCK_RESEARCH_PROVIDER_API_SPECS
 from app.datahub.jobs.data_item_records import persist_data_item_rows
 from app.datahub.raw_fetcher import RawDataResult
-from app.models import DataJob, DataProviderRecord, DataRawSnapshot
+from app.models import DataItemRecord, DataJob, DataProviderRecord, DataRawSnapshot
 
 
 class RawFetcher(Protocol):
@@ -331,5 +332,31 @@ def persist_adapter_records(
         transform_version=adapter.transform_version,
         ingested_at=observed_at,
     )
+    materialized_records = list(
+        db.scalars(
+            select(DataItemRecord).where(DataItemRecord.id.in_(persist_result.record_ids))
+        )
+    )
+    materialization = materialize_research_documents(db, records=materialized_records)
+    if (
+        materialization.created
+        or materialization.updated
+        or materialization.skipped
+        or materialization.linked_instruments
+    ):
+        previous_materialization = job.lineage.get("research_documents")
+        previous_counts = (
+            previous_materialization if isinstance(previous_materialization, dict) else {}
+        )
+        job.lineage = {
+            **job.lineage,
+            "research_documents": {
+                "created": int(previous_counts.get("created", 0)) + materialization.created,
+                "updated": int(previous_counts.get("updated", 0)) + materialization.updated,
+                "skipped": int(previous_counts.get("skipped", 0)) + materialization.skipped,
+                "linked_instruments": int(previous_counts.get("linked_instruments", 0))
+                + materialization.linked_instruments,
+            },
+        }
     failed = max(raw_result.row_count - len(rows), 0)
     return persist_result.records_inserted, persist_result.records_updated, failed

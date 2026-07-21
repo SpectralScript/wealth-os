@@ -185,12 +185,13 @@ GET /api/v1/portfolios/{portfolio_id}/corporate-actions/entitlements
 
 券商实际结果从“设置 → 交易接入 → 导入券商账单”进入。通用 CSV
 只补公司行动时可以只有 `corporate_action` 行，不要求重复导入已有日终快照；
-多候选时必须填写系统 `entitlement_id`。IBKR 可直接选择 Flex 原生 XML/分段 CSV，
-以官方 `ActionID` 关联股息和预扣税。富途可选择 OpenD 资金流水 CSV，把用户明确标记的
+多候选时必须填写系统 `entitlement_id`。遗留 IBKR 历史文件可离线选择 Flex XML/分段 CSV，
+以官方 `ActionID` 关联股息和预扣税。遗留富途历史文件可选择 OpenD 资金流水 CSV，把用户明确标记的
 税前股息/预扣税 `cashflow_id` 绑定到唯一纯现金 entitlement，不解析备注猜证券。通用字段见
-[券商账单导入](../reference/broker-statement-import.md)，IBKR 查询配置和恢复操作见
+[券商账单导入](../reference/broker-statement-import.md)，IBKR 历史文件和恢复操作见
 [IBKR Flex 公司行动导入](ibkr-flex-corporate-actions.md)，富途导出和选择规则见
-[富途 OpenD 现金股息导入](futu-opend-cash-dividends.md)。
+[富途 OpenD 现金股息导入](futu-opend-cash-dividends.md)。两类入口都仅用于受审离线
+事实迁移，不代表 IBKR 或富途的实时账户、订单或真实交易支持。
 
 ## 状态处置
 
@@ -253,7 +254,7 @@ Content-Type: application/json
 15. 活动订单使代码变更失败关闭；订单终态后重试成功，并关闭对应质量问题。
 16. 代码变更公告登记、阻断和应用任一状态变化都会改变风险/再平衡公司行动状态哈希，使旧决策失效。
 
-当前 IBKR Flex XML/分段 CSV 和富途 OpenD 纯现金股息 adapter 已可核销受支持事件；
-权威终止现金结算可通过通用公司行动实际结果核销。仍需扩展 QMT 原生报表、富途证券数量事件、
-跨市场税费和 AKShare 跨源校验。相关优先级以
+遗留 IBKR Flex XML/分段 CSV 和富途 OpenD 纯现金股息 adapter 仅可离线核销历史事件；
+权威终止现金结算可通过通用公司行动实际结果核销。真实交易侧仍需分别实现 QMT（miniQMT）
+和 PTrade 原生报表与实时证据 adapter，并补齐跨市场税费和 AKShare 跨源校验。相关优先级以
 [路线图](../project/roadmap.md)为准。

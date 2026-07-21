@@ -18,6 +18,7 @@ from app.models import DataItemRecord, DataJob, DataLineageEvent
 class DataItemPersistResult:
     records_inserted: int
     records_updated: int
+    record_ids: tuple[str, ...]
 
 
 def persist_data_item_rows(
@@ -32,7 +33,7 @@ def persist_data_item_rows(
     db.flush()
     inserted = 0
     updated = 0
-    pending_versions: set[tuple[str, str, str, str]] = set()
+    records_by_version: dict[tuple[str, str, str, str], DataItemRecord] = {}
     for row in rows:
         key_hash = stable_json_hash(
             {
@@ -65,7 +66,9 @@ def persist_data_item_rows(
                 DataItemRecord.source_hash == source_hash,
             )
         )
-        if stored is None and version_identity not in pending_versions:
+        if stored is None:
+            stored = records_by_version.get(version_identity)
+        if stored is None:
             stored = DataItemRecord(
                 data_item_code=row.data_item_code,
                 provider_code=row.provider_code,
@@ -80,9 +83,10 @@ def persist_data_item_rows(
                 ingested_at=ingested_at,
             )
             db.add(stored)
-            pending_versions.add(version_identity)
+            records_by_version[version_identity] = stored
             inserted += 1
         else:
+            records_by_version.setdefault(version_identity, stored)
             updated += 1
 
         db.add(
@@ -102,7 +106,12 @@ def persist_data_item_rows(
                 output_hash=source_hash,
             )
         )
-    return DataItemPersistResult(records_inserted=inserted, records_updated=updated)
+    db.flush()
+    return DataItemPersistResult(
+        records_inserted=inserted,
+        records_updated=updated,
+        record_ids=tuple(record.id for record in records_by_version.values()),
+    )
 
 
 CHINA_TIMEZONE = ZoneInfo("Asia/Shanghai")
