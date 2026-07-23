@@ -68,7 +68,7 @@ export function TradeReviewPanel({
   return (
     <>
       <ReviewSection
-        description="从真实成交进入交易归因，记录交易逻辑、执行偏差和可复用经验。"
+        description="从真实成交进入交易复盘，记录交易逻辑、执行偏差和可复用经验。"
         title="交易复盘"
       >
         {trades.length === 0 && isReady ? (

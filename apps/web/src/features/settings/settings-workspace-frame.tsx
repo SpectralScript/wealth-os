@@ -7,6 +7,7 @@ import {
   WorkspaceSection,
   WorkspaceStatusTile,
 } from "@/components/layout/workspace-panel";
+import { WorkflowReturnLink } from "@/components/layout/workflow-return-link";
 import { EmptyState } from "@/components/ui/feedback-state";
 import type { StatusTone } from "@/components/ui/status-pill";
 
@@ -65,6 +66,7 @@ export function SettingsWorkspaceFrame({
     <WorkspacePanel
       badge={badge}
       description={description}
+      headerActions={<WorkflowReturnLink />}
       testId="settings-workspace-card"
       title={title}
     >

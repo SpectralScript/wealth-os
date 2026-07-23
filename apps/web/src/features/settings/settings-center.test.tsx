@@ -913,7 +913,7 @@ describe("SettingsCenter", () => {
     expect(emptyAccountState).toBeTruthy();
     expect(
       within(emptyAccountState as HTMLElement).getByText(
-        "暂无账本账户。先创建模拟组合和现金账户，再进入持仓、计划、风控与复盘闭环。",
+        "暂无账本账户。先创建模拟组合和现金账户，再进入持仓、计划、风控与复盘流程。",
       ),
     ).toBeTruthy();
     expect(

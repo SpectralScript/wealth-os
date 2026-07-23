@@ -190,7 +190,7 @@ export function RebalanceFxRequirementPanel({
         </div>
       </CardHeader>
       <CardContent className="pt-0">
-        <div className="mb-3 space-y-3">
+        <div className="mb-3 flex flex-col gap-3">
           {fxPlans
             .filter(
               (plan) =>

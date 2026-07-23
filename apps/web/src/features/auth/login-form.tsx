@@ -39,7 +39,7 @@ export function LoginForm() {
   }
 
   return (
-    <Card>
+    <Card className="bg-card/95 shadow-panel">
       <CardContent className="p-6">
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           <FieldGroup>

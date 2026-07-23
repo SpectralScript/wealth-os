@@ -1,6 +1,7 @@
 "use client";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageStack } from "@/components/layout/page-layout";
 
 export type WorkflowTabItem = {
   value: string;
@@ -24,14 +25,13 @@ export function WorkflowTabs({ activeTab, defaultTab, header, items }: WorkflowT
   const selectedItem = items.find((item) => item.value === selectedValue) ?? items[0];
 
   return (
-    <>
+    <PageStack>
       <PageIntroCard
-        className="mb-5"
         description={header.description}
         testId="workflow-intro"
         title={header.title}
       />
-      <div>{selectedItem.content}</div>
-    </>
+      {selectedItem.content}
+    </PageStack>
   );
 }

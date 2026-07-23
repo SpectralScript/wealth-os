@@ -10,6 +10,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import {
+  getWorkflowTabLabels,
+  workflowDefinitions,
+} from "@/components/layout/workflow-definitions";
+
 export type NavTabItem = {
   value: string;
   label: string;
@@ -40,14 +45,7 @@ export const primaryNavItems = [
     label: "研究",
     icon: Search,
     paths: ["/research", "/markets", "/instruments", "/watchlists", "/news", "/strategies", "/backtests"],
-    tabs: [
-      { value: "overview", label: "研究概览" },
-      { value: "market-rules", label: "市场规则" },
-      { value: "instrument-pool", label: "标的管理" },
-      { value: "event-radar", label: "事件监测" },
-      { value: "signal-desk", label: "信号管理" },
-      { value: "strategy-validation", label: "策略验证" },
-    ],
+    tabs: workflowDefinitions.research.workspaces,
   },
   {
     key: "trading",
@@ -55,15 +53,7 @@ export const primaryNavItems = [
     label: "交易",
     icon: Wallet,
     paths: ["/trading", "/portfolio", "/orders", "/risk"],
-    tabs: [
-      { value: "overview", label: "交易概览" },
-      { value: "positions", label: "账户与持仓", aliases: ["portfolio"] },
-      { value: "rebalance", label: "目标与再平衡" },
-      { value: "plans", label: "交易计划", aliases: ["orders"] },
-      { value: "execution", label: "订单执行" },
-      { value: "records", label: "成交记录" },
-      { value: "risk", label: "风控与安全" },
-    ],
+    tabs: workflowDefinitions.trading.workspaces,
   },
   {
     key: "reviews",
@@ -71,12 +61,7 @@ export const primaryNavItems = [
     label: "复盘",
     icon: ClipboardCheck,
     paths: ["/reviews", "/performance"],
-    tabs: [
-      { value: "overview", label: "复盘总览" },
-      { value: "journal", label: "每日复盘" },
-      { value: "trades", label: "交易归因" },
-      { value: "performance", label: "绩效分析" },
-    ],
+    tabs: workflowDefinitions.reviews.workspaces,
   },
   {
     key: "data",
@@ -84,11 +69,7 @@ export const primaryNavItems = [
     label: "数据",
     icon: Database,
     paths: ["/data", "/market-data"],
-    tabs: [
-      { value: "items", label: "数据项管理" },
-      { value: "sources", label: "数据源管理" },
-      { value: "runs", label: "同步与运行记录" },
-    ],
+    tabs: workflowDefinitions.data.workspaces,
   },
   {
     key: "settings",
@@ -96,12 +77,7 @@ export const primaryNavItems = [
     label: "设置",
     icon: Settings,
     paths: ["/settings", "/brokers", "/system"],
-    tabs: [
-      { value: "overview", label: "设置概览" },
-      { value: "account-security", label: "账户安全", aliases: ["identity", "sessions"] },
-      { value: "trading-access", label: "交易接入", aliases: ["accounts", "brokers"] },
-      { value: "system", label: "系统运行" },
-    ],
+    tabs: workflowDefinitions.settings.workspaces,
   },
 ] as const satisfies readonly PrimaryNavItem[];
 
@@ -118,12 +94,12 @@ type DailyActionHref = ConfiguredDailyActionItem["href"];
 export type PrimaryNavKey = (typeof primaryNavItems)[number]["key"];
 
 export const dailyActionGuidance: Record<PrimaryNavKey, string> = {
-  dashboard: "先看总览，再决定今天是否需要研究、交易或复盘。",
-  research: "先确认数据口径，再把候选标的推进到可验证信号。",
-  trading: "先检查风控，再确认计划，避免低频交易变成临场冲动。",
-  reviews: "先记录事实，再归因偏差，把改进动作留到下一次执行前。",
-  data: "先保证数据可信，再让研究、交易和复盘口径保持一致。",
-  settings: "先确认账户、安全开关和系统状态，再开放交易动作。",
+  dashboard: "按阻断优先级查看数据、风险、计划和复盘事项。",
+  research: "先核对数据与规则，再复核标的、事件、信号和策略证据。",
+  trading: "按账户、目标、计划、风控、执行和成交顺序处理交易。",
+  reviews: "先记录事实，再核对执行偏差、收益归因和改进动作。",
+  data: "先处理阻断级质量问题，再运行依赖这些数据的研究或交易。",
+  settings: "先核对账户权限、交易接入和系统可用性，再处理高影响配置。",
 };
 
 const dailyActionOrder: Record<PrimaryNavKey, readonly DailyActionHref[]> = {
@@ -155,64 +131,29 @@ export const centerContext = {
     tabs: {},
   },
   research: {
-    title: "研究",
-    defaultDetail: "研究概览",
-    tabs: {
-      overview: "研究概览",
-      "market-rules": "市场规则",
-      "instrument-pool": "标的管理",
-      "event-radar": "事件监测",
-      "signal-desk": "信号管理",
-      "strategy-validation": "策略验证",
-    },
+    title: workflowDefinitions.research.title,
+    defaultDetail: workflowDefinitions.research.workspaces[0].label,
+    tabs: getWorkflowTabLabels("research"),
   },
   trading: {
-    title: "交易",
-    defaultDetail: "交易概览",
-    tabs: {
-      overview: "交易概览",
-      positions: "账户与持仓",
-      portfolio: "账户与持仓",
-      rebalance: "目标与再平衡",
-      plans: "交易计划",
-      orders: "交易计划",
-      execution: "订单执行",
-      records: "成交记录",
-      risk: "风控与安全",
-    },
+    title: workflowDefinitions.trading.title,
+    defaultDetail: workflowDefinitions.trading.workspaces[0].label,
+    tabs: getWorkflowTabLabels("trading"),
   },
   reviews: {
-    title: "复盘",
-    defaultDetail: "复盘总览",
-    tabs: {
-      overview: "复盘总览",
-      journal: "每日复盘",
-      trades: "交易归因",
-      performance: "绩效分析",
-    },
+    title: workflowDefinitions.reviews.title,
+    defaultDetail: workflowDefinitions.reviews.workspaces[0].label,
+    tabs: getWorkflowTabLabels("reviews"),
   },
   data: {
-    title: "数据",
-    defaultDetail: "数据项管理",
-    tabs: {
-      items: "数据项管理",
-      sources: "数据源管理",
-      runs: "同步与运行记录",
-    },
+    title: workflowDefinitions.data.title,
+    defaultDetail: workflowDefinitions.data.workspaces[0].label,
+    tabs: getWorkflowTabLabels("data"),
   },
   settings: {
-    title: "设置",
-    defaultDetail: "设置概览",
-    tabs: {
-      overview: "设置概览",
-      "account-security": "账户安全",
-      identity: "账户安全",
-      sessions: "账户安全",
-      "trading-access": "交易接入",
-      accounts: "交易接入",
-      brokers: "交易接入",
-      system: "系统运行",
-    },
+    title: workflowDefinitions.settings.title,
+    defaultDetail: workflowDefinitions.settings.workspaces[0].label,
+    tabs: getWorkflowTabLabels("settings"),
   },
 } as const;
 

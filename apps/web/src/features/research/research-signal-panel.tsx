@@ -156,7 +156,7 @@ export function ResearchSignalPanel({
                 </EmptyActionGroup>
             }
           >
-              暂无信号触发依据。先补齐策略运行、行情窗口和候选标的，确保每个信号都有可复查的触发原因。
+              暂无信号触发依据。先补齐策略运行、行情窗口和候选标的，使每个信号都有可复查的触发原因。
             </EmptyState>
           ) : null}
         </div>

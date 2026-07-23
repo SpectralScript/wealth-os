@@ -32,7 +32,7 @@ export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelPr
           </EmptyActionGroup>
         }
       >
-        暂无复盘总览。先补齐每日复盘、交易归因和绩效证据，再回到这里检查本月收益、错误沉淀和待闭环动作。
+        暂无复盘总览。先补齐每日复盘、交易复盘和绩效数据，再回到这里检查本月收益、错误记录和待完成事项。
       </EmptyState>
     ) : null;
   }
@@ -41,7 +41,7 @@ export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelPr
   return (
     <>
       <ReviewSection
-        description="集中查看本期复盘覆盖、绩效结果、错误数量和待闭环事项。"
+        description="查看本期复盘覆盖、绩效结果、错误数量和待完成事项。"
         title="本期复盘总览"
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
@@ -50,18 +50,18 @@ export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelPr
           <ReviewMetric label="已实现盈亏" value={formatMoney(overview.total_realized_pnl)} />
           <ReviewMetric label="费用" value={formatMoney(overview.total_fee)} />
           <ReviewMetric label="错误沉淀" value={`${overview.mistake_count} 条`} />
-          <ReviewMetric label="待闭环事项" value={`${overview.open_action_item_count} 项`} />
+          <ReviewMetric label="待完成事项" value={`${overview.open_action_item_count} 项`} />
         </div>
       </ReviewSection>
 
       <ReviewSection
-        description="把待闭环改进、复盘覆盖和绩效基准转成下一步处理入口。"
-        title="闭环动作"
+        description="按优先级列出待处理改进、复盘覆盖和绩效基准事项。"
+        title="待办事项"
       >
         <ActionList
           emptyActionItems={[
             { href: "/reviews/journal", label: "记录每日复盘" },
-            { href: "/reviews/trades", label: "复查交易归因", variant: "outline" },
+            { href: "/reviews/trades", label: "复查交易复盘", variant: "outline" },
           ]}
           emptyActionsLabel="复盘待办巡检路径"
           emptyDescription="本期复盘覆盖和改进动作暂无必须立即处理的事项。"

@@ -100,7 +100,7 @@ export function PerformanceAttributionPanel({
         { href: "/reviews/trades", label: "查看交易复盘", variant: "outline" as const },
       ];
   const monthlyEmptyDescription = canGenerate
-    ? "暂无周期总结。先确保日度绩效、交易复盘和错误沉淀完整，再生成可回看的月度结论。"
+    ? "暂无周期总结。先确认日度绩效、交易复盘和错误记录完整，再生成月度总结。"
     : "暂无周期总结。先同步成交与资金并补齐交易复盘，形成日度绩效后再生成可回看的月度结论。";
   const benchmarkLabel = analytics?.benchmark_symbol
     ? `${analytics.benchmark_market ?? ""}:${analytics.benchmark_symbol}`

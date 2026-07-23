@@ -651,13 +651,13 @@ describe("复盘", () => {
     expect(screen.getByRole("heading", { name: "复盘" })).toBeTruthy();
     expect(
       screen.getByText(
-        "暂无每日复盘记录。先补充当天市场、执行纪律和改进动作，再回到交易归因核对偏差来源。",
+        "暂无每日复盘记录。先补充当天市场、执行纪律和改进动作，再到交易复盘核对偏差来源。",
       ),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "填写每日复盘" }).getAttribute("href")).toBe(
       "#daily-market-summary",
     );
-    expect(screen.getByRole("link", { name: "查看交易归因" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "复盘成交记录" }).getAttribute("href")).toBe(
       "/reviews/trades",
     );
   });
@@ -877,7 +877,7 @@ describe("复盘", () => {
     expect(screen.queryByRole("heading", { name: "trade-1" })).toBeNull();
   });
 
-  it("从成交记录进入交易归因时预选对应成交", async () => {
+  it("从成交记录进入交易复盘时预选对应成交", async () => {
     renderWithNotifications(
       <ReviewCenter
         accessToken="access-token"
@@ -1275,8 +1275,8 @@ describe("复盘", () => {
     expect(await screen.findByText("本期复盘总览")).toBeTruthy();
     expect(screen.getByText("2.00%")).toBeTruthy();
     expect(screen.getByText("2 项")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "闭环动作" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /复盘改进动作尚未闭环/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("heading", { name: "待办事项" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /复盘改进动作尚未完成/ }).getAttribute("href")).toBe(
       "/reviews/journal",
     );
     expect(screen.queryByRole("button", { name: "保存复盘记录" })).toBeNull();
@@ -1298,7 +1298,7 @@ describe("复盘", () => {
     expect(emptyOverviewState).toBeTruthy();
     expect(
       within(emptyOverviewState as HTMLElement).getByText(
-        "暂无复盘总览。先补齐每日复盘、交易归因和绩效证据，再回到这里检查本月收益、错误沉淀和待闭环动作。",
+        "暂无复盘总览。先补齐每日复盘、交易复盘和绩效数据，再回到这里检查本月收益、错误记录和待完成事项。",
       ),
     ).toBeTruthy();
     expect(screen.queryByText("暂无复盘总览。")).toBeNull();

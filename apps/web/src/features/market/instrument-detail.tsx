@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { DataRecoveryActionGroup } from "@/components/layout/data-recovery-actions";
+import { PageStack } from "@/components/layout/page-layout";
 import { WorkspaceInfoTile, WorkspaceStatusTile } from "@/components/layout/workspace-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -418,11 +419,13 @@ export function InstrumentDetail({
   }, [accessToken, instrument?.id, isAdmin, reloadVersion]);
 
   return (
-    <section className="flex flex-col gap-6">
+    <PageStack>
       <Card className="overflow-hidden bg-card/95 shadow-panel">
         <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-border/80 bg-muted/10 p-5 sm:p-6">
           <div className="min-w-0">
-            <CardTitle className="text-xl">标的详情</CardTitle>
+            <CardTitle asChild className="text-xl">
+              <h1>标的详情</h1>
+            </CardTitle>
             <CardDescription className="mt-2 break-words leading-6">
               {marketCode} / {symbol} · 核对证券档案、行情质量、研究信号与关联事件。
             </CardDescription>
@@ -432,7 +435,6 @@ export function InstrumentDetail({
           </Button>
         </CardHeader>
         <CardContent className="p-5 sm:p-6">
-
           {state.status === "loading" ? (
             <LoadingState>正在加载标的详情...</LoadingState>
           ) : null}
@@ -455,9 +457,9 @@ export function InstrumentDetail({
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <StatusPill tone="ok">{instrument.market.code}</StatusPill>
-                  <h1 className="mt-4 text-3xl font-semibold text-foreground">
+                  <h2 className="mt-4 text-3xl font-semibold text-foreground">
                     {instrument.symbol}
-                  </h1>
+                  </h2>
                   <p className="mt-2 text-lg text-muted-foreground">{instrument.name}</p>
                 </div>
                 <div className="text-right text-sm text-muted-foreground">
@@ -928,6 +930,6 @@ export function InstrumentDetail({
           </CardContent>
         </Card>
       ) : null}
-    </section>
+    </PageStack>
   );
 }

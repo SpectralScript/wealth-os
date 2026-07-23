@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 
 import { ActionList } from "@/components/layout/action-list";
+import { CardGrid, PageStack } from "@/components/layout/page-layout";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { jobStatusText } from "@/features/data/data-format";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -176,7 +177,7 @@ export function InternalDashboard() {
 
   if (state.status === "error") {
     return (
-      <section className="flex flex-col gap-6">
+      <PageStack>
         <PageIntroCard
           description="今日决策工作流暂时无法读取，请恢复后端投影后再继续处理交易任务。"
           title="今日总览"
@@ -188,7 +189,7 @@ export function InternalDashboard() {
           <RefreshCcw data-icon="inline-start" />
           重新加载
         </Button>
-      </section>
+      </PageStack>
     );
   }
 
@@ -205,7 +206,7 @@ export function InternalDashboard() {
   const workflow = toDashboardWorkflow(projection.workflow);
 
   return (
-    <section className="flex flex-col gap-6">
+    <PageStack>
       <PageIntroCard
         actionItems={[
           { href: "/trading/plans", label: "查看交易计划" },
@@ -237,7 +238,7 @@ export function InternalDashboard() {
         workflow={workflow}
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+      <CardGrid className="sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         <MetricCard
           icon={Wallet}
           label="总权益"
@@ -274,11 +275,11 @@ export function InternalDashboard() {
           icon={ClipboardCheck}
           label="本期复盘"
           value={formatPercent(review?.total_return_rate)}
-          description={`${review?.open_action_item_count ?? 0} 个待闭环事项`}
+          description={`${review?.open_action_item_count ?? 0} 个待完成事项`}
           actionLabel="去完成本期复盘"
           href="/reviews/journal"
         />
-      </section>
+      </CardGrid>
 
       <section>
         <Card className="bg-card/90 shadow-panel">
@@ -310,34 +311,34 @@ export function InternalDashboard() {
         </Card>
       </section>
 
-      <section className="grid items-start gap-6 xl:grid-cols-3">
+      <CardGrid className="gap-6 xl:grid-cols-3">
         <TradingRiskCard trading={trading} settings={settings} />
         <DataReadinessCard data={data} />
         <ReviewCard review={review} trading={trading} />
-      </section>
+      </CardGrid>
 
-      <section className="grid items-start gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+      <CardGrid className="gap-6 xl:grid-cols-[0.9fr_1.1fr]">
         <PositionCard trading={trading} />
         <TimelineCard items={latestTimeline} />
-      </section>
-    </section>
+      </CardGrid>
+    </PageStack>
   );
 }
 
 function DashboardSkeleton() {
   return (
-    <section className="flex flex-col gap-6">
+    <PageStack>
       <LoadingState>正在汇总今日总览...</LoadingState>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+      <CardGrid className="sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         {[0, 1, 2, 3, 4].map((item) => (
           <Skeleton className="h-32 rounded-lg" key={item} />
         ))}
-      </div>
-      <div className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
+      </CardGrid>
+      <CardGrid className="gap-6 xl:grid-cols-[1.25fr_0.75fr]">
         <Skeleton className="h-80 rounded-lg" />
         <Skeleton className="h-80 rounded-lg" />
-      </div>
-    </section>
+      </CardGrid>
+    </PageStack>
   );
 }
 
@@ -494,7 +495,7 @@ function ReviewCard({
   return (
     <Card className="bg-card/90 shadow-panel">
       <CardHeader>
-        <CardTitle className="text-lg">复盘闭环</CardTitle>
+        <CardTitle className="text-lg">复盘进度</CardTitle>
         <CardDescription>把结果、行为和改进动作放回流程。</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -504,7 +505,7 @@ function ReviewCard({
           tone={(Number(review?.total_return_rate ?? 0) >= 0 ? "ok" : "failed")}
         />
         <StatusLine
-          label="待闭环事项"
+          label="待完成事项"
           value={`${review?.open_action_item_count ?? 0} 项`}
           tone={(review?.open_action_item_count ?? 0) > 0 ? "degraded" : "ok"}
         />
@@ -615,7 +616,7 @@ function TimelineCard({ items }: { items: DashboardTradingSummaryRead["timeline"
               </EmptyActionGroup>
             }
           >
-            暂无交易事件记录。先创建或检查交易计划，执行后再回到成交记录和复盘闭环。
+            暂无交易事件记录。先创建或检查交易计划，执行后再到成交记录和复盘查看结果。
           </EmptyState>
         )}
       </CardContent>

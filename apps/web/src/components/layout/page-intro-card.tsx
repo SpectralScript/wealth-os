@@ -51,8 +51,8 @@ export function PageIntroCard({
         )}
       >
         <div className="min-w-0">
-          <CardTitle className="text-xl font-semibold tracking-tight sm:text-2xl">
-            {title}
+          <CardTitle asChild className="text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1>{title}</h1>
           </CardTitle>
           <CardDescription className="mt-1 max-w-4xl leading-6">
             {description}

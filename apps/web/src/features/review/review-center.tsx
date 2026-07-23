@@ -4,6 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { startOfYear, subMonths, subYears } from "date-fns";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageStack } from "@/components/layout/page-layout";
+import {
+  getWorkflowWorkspaceDefinition,
+  workflowDefinitions,
+} from "@/components/layout/workflow-definitions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -427,7 +432,7 @@ export function ReviewCenter({
         ]);
       }
       setTradeForm({ ...initialTradeForm, tradeId: review.trade_id });
-      notify({ message: "交易复盘已保存，决策链已完成闭环。", variant: "success" });
+      notify({ message: "交易复盘已保存。", variant: "success" });
     } catch (error: unknown) {
       notify({
         message: error instanceof Error ? error.message : "交易复盘保存失败。",
@@ -553,7 +558,7 @@ export function ReviewCenter({
   const isReady = state.status === "ready";
 
   return (
-    <section className="flex flex-col gap-6">
+    <PageStack>
       {showIntro ? (
         <PageIntroCard
           actionItems={[
@@ -562,8 +567,8 @@ export function ReviewCenter({
             { href: "/reviews/performance", label: "查看绩效分析" },
           ]}
           actionsLabel="复盘快捷入口"
-          description="统一管理每日复盘、交易归因、绩效分析和周期总结，让收益结果、行为证据和改进动作能够闭环。"
-          title="复盘"
+          description={workflowDefinitions.reviews.description}
+          title={workflowDefinitions.reviews.title}
         />
       ) : null}
 
@@ -578,9 +583,9 @@ export function ReviewCenter({
 
       {workspace === "overview" ? (
         <ReviewWorkspaceFrame
-          badge={<StatusPill tone={overview?.open_action_item_count ? "degraded" : "ok"}>{overview?.open_action_item_count ?? 0} 个待闭环事项</StatusPill>}
-          description="集中呈现本期复盘覆盖、绩效摘要、错误数量和待闭环事项。"
-          title="复盘总览"
+          badge={<StatusPill tone={overview?.open_action_item_count ? "degraded" : "ok"}>{overview?.open_action_item_count ?? 0} 个待完成事项</StatusPill>}
+          description={getWorkflowWorkspaceDefinition("reviews", workspace).description}
+          title={getWorkflowWorkspaceDefinition("reviews", workspace).label}
         >
           <ReviewPortfolioScope
             onPortfolioChange={setSelectedPortfolioId}
@@ -594,8 +599,8 @@ export function ReviewCenter({
       {workspace === "journal" ? (
         <ReviewWorkspaceFrame
           badge={<StatusPill tone="neutral">{dailyReviews.length} 条记录</StatusPill>}
-          description="记录市场判断、执行纪律、情绪状态和改进动作。"
-          title="每日复盘"
+          description={getWorkflowWorkspaceDefinition("reviews", workspace).description}
+          title={getWorkflowWorkspaceDefinition("reviews", workspace).label}
         >
           <ReviewPortfolioScope
             onPortfolioChange={setSelectedPortfolioId}
@@ -616,8 +621,8 @@ export function ReviewCenter({
       {workspace === "trades" ? (
         <ReviewWorkspaceFrame
           badge={<StatusPill tone="neutral">{tradeReviews.length} 条交易复盘</StatusPill>}
-          description="从成交事实进入行为归因，统一管理交易逻辑、执行偏差和错误沉淀。"
-          title="交易归因"
+          description={getWorkflowWorkspaceDefinition("reviews", workspace).description}
+          title={getWorkflowWorkspaceDefinition("reviews", workspace).label}
         >
           <ReviewPortfolioScope
             onPortfolioChange={setSelectedPortfolioId}
@@ -639,8 +644,8 @@ export function ReviewCenter({
       {workspace === "performance" ? (
         <ReviewWorkspaceFrame
           badge={<StatusPill tone={performanceItems.length > 0 ? "ok" : "neutral"}>{performanceItems.length} 个交易日</StatusPill>}
-          description="拆解收益率、盈亏、费用和周期总结，保持绩效结果可解释、可对账。"
-          title="绩效分析"
+          description={getWorkflowWorkspaceDefinition("reviews", workspace).description}
+          title={getWorkflowWorkspaceDefinition("reviews", workspace).label}
         >
           <ReviewPortfolioScope
             onPortfolioChange={setSelectedPortfolioId}
@@ -668,7 +673,7 @@ export function ReviewCenter({
           />
         </ReviewWorkspaceFrame>
       ) : null}
-    </section>
+    </PageStack>
   );
 }
 

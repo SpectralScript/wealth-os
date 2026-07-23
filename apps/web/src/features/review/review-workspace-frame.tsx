@@ -117,7 +117,7 @@ export function ReviewPortfolioScope({
 
   return (
     <ReviewSection
-      description="所有复盘记录、交易归因和绩效分析均按当前组合过滤。"
+      description="每日复盘、交易复盘和绩效分析均按当前组合过滤。"
       title="分析范围"
     >
       <Field className="max-w-sm">

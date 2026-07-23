@@ -4,6 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageStack } from "@/components/layout/page-layout";
+import {
+  getWorkflowWorkspaceDefinition,
+  workflowDefinitions,
+} from "@/components/layout/workflow-definitions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -130,7 +135,7 @@ export function SettingsCenter({
   }
 
   return (
-    <section className="flex flex-col gap-6">
+    <PageStack>
       {showIntro ? (
         <PageIntroCard
           actionItems={[
@@ -149,8 +154,8 @@ export function SettingsCenter({
               </StatusPill>
             </div>
           ) : null}
-          description="统一管理账户安全、交易接入和系统运行等高影响配置，让身份、连接和可用性状态清晰可审计。"
-          title="设置"
+          description={workflowDefinitions.settings.description}
+          title={workflowDefinitions.settings.title}
         />
       ) : null}
 
@@ -163,8 +168,8 @@ export function SettingsCenter({
               </StatusPill>
             ) : null
           }
-          description="按管理域统一呈现账户安全、交易接入和系统运行状态。"
-          title="设置概览"
+          description={getWorkflowWorkspaceDefinition("settings", workspace).description}
+          title={getWorkflowWorkspaceDefinition("settings", workspace).label}
         >
           <SettingsOverviewPanel overview={overview} />
         </SettingsWorkspaceFrame>
@@ -179,8 +184,8 @@ export function SettingsCenter({
               </StatusPill>
             ) : null
           }
-          description="统一管理当前用户身份、角色权限和登录会话，确保账号访问边界清晰。"
-          title="账户安全"
+          description={getWorkflowWorkspaceDefinition("settings", workspace).description}
+          title={getWorkflowWorkspaceDefinition("settings", workspace).label}
         >
           <SettingsIdentityPanel overview={overview} />
           <SettingsSessionPanel
@@ -203,8 +208,8 @@ export function SettingsCenter({
               </StatusPill>
             ) : null
           }
-          description="统一查看账本账户、券商连接、交易能力和安全门状态。"
-          title="交易接入"
+          description={getWorkflowWorkspaceDefinition("settings", workspace).description}
+          title={getWorkflowWorkspaceDefinition("settings", workspace).label}
         >
           <SettingsFxPanel
             accessToken={accessToken}
@@ -234,8 +239,8 @@ export function SettingsCenter({
               </StatusPill>
             ) : null
           }
-          description="查看数据保存、备份保护和部署可用性，后续承接 worker、scheduler 和 qmt-bridge 心跳。"
-          title="系统运行"
+          description={getWorkflowWorkspaceDefinition("settings", workspace).description}
+          title={getWorkflowWorkspaceDefinition("settings", workspace).label}
         >
           <SettingsSystemPanel overview={overview} />
         </SettingsWorkspaceFrame>
@@ -250,6 +255,6 @@ export function SettingsCenter({
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       ) : null}
-    </section>
+    </PageStack>
   );
 }

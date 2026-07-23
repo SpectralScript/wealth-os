@@ -879,7 +879,7 @@ export function SettingsBrokerStatementPanel({
                         系统不会根据 cashflow_type 或 remark 猜测含义。只把你明确标记的
                         cashflow_id 作为这笔股息的券商事实，其余行保持忽略。
                       </FieldDescription>
-                      <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border p-2">
+                      <div className="flex max-h-72 flex-col gap-2 overflow-y-auto rounded-lg border p-2">
                         {futuPreviewRows.map((row) => (
                           <article
                             className="grid gap-3 rounded-md border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_12rem]"

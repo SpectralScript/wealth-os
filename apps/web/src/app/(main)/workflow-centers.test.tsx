@@ -209,7 +209,7 @@ describe("中心页面", () => {
     expect(screen.getByText("交易 rebalance 模块：access-token")).toBeTruthy();
   });
 
-  it("复盘拆分为总览、每日复盘、交易归因和绩效分析内容", () => {
+  it("复盘拆分为总览、每日复盘、交易复盘和绩效分析内容", () => {
     routeMocks.pathname = "/reviews/performance";
 
     render(<ReviewsPage />);

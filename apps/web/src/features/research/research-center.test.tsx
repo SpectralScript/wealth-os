@@ -1785,7 +1785,7 @@ describe("研究", () => {
     expect(emptySignalEvidenceState).toBeTruthy();
     expect(
       within(emptySignalEvidenceState as HTMLElement).getByText(
-        "暂无信号触发依据。先补齐策略运行、行情窗口和候选标的，确保每个信号都有可复查的触发原因。",
+        "暂无信号触发依据。先补齐策略运行、行情窗口和候选标的，使每个信号都有可复查的触发原因。",
       ),
     ).toBeTruthy();
     expect(

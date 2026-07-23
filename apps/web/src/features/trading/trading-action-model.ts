@@ -77,7 +77,7 @@ function actionCtaLabel(subjectType: string) {
   }
 
   if (subjectType === "trade") {
-    return "去补充交易归因";
+    return "去补充交易复盘";
   }
 
   if (subjectType === "data_quality_issue" || subjectType === "data_quality") {

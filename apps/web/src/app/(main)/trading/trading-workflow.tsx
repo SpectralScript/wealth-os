@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { getWorkflowWorkspace } from "@/components/layout/workflow-routing";
+import { workflowDefinitions } from "@/components/layout/workflow-definitions";
 import { useSession } from "@/features/auth/session-context";
 import { TradingCenter } from "@/features/trading/trading-center";
 import type { TradingWorkspace } from "@/types/trading";
@@ -37,73 +38,28 @@ export function TradingWorkflow() {
         }
       : undefined;
 
-  const items: WorkflowTabItem[] = [
-    {
-      value: "overview",
-      label: "交易概览",
-      description: "资产、计划、执行和风险概况",
-      content: <TradingCenter accessToken={accessToken} showIntro={false} workspace="overview" />,
-    },
-    {
-      value: "positions",
-      label: "账户与持仓",
-      description: "账户资金、可用持仓和暴露结构",
+  const items: WorkflowTabItem[] = workflowDefinitions.trading.workspaces.map(
+    (workspace) => ({
+      ...workspace,
       content: (
         <TradingCenter
           accessToken={accessToken}
           canManageCorporateActions={canManageCorporateActions}
+          initialDraftSource={workspace.value === "plans" ? initialDraftSource : undefined}
           showIntro={false}
-          workspace="positions"
+          workspace={workspace.value as TradingWorkspace}
         />
       ),
-    },
-    {
-      value: "rebalance",
-      label: "目标与再平衡",
-      description: "目标权重版本、调仓建议和订单草稿",
-      content: <TradingCenter accessToken={accessToken} showIntro={false} workspace="rebalance" />,
-    },
-    {
-      value: "plans",
-      label: "交易计划",
-      description: "交易意图、预检查和人工确认",
-      content: (
-        <TradingCenter
-          accessToken={accessToken}
-          initialDraftSource={initialDraftSource}
-          showIntro={false}
-          workspace="plans"
-        />
-      ),
-    },
-    {
-      value: "execution",
-      label: "订单执行",
-      description: "执行订单、执行连接和成交处理",
-      content: <TradingCenter accessToken={accessToken} showIntro={false} workspace="execution" />,
-    },
-    {
-      value: "records",
-      label: "成交记录",
-      description: "成交明细、事件时间线和复盘线索",
-      content: <TradingCenter accessToken={accessToken} showIntro={false} workspace="records" />,
-    },
-    {
-      value: "risk",
-      label: "风控与安全",
-      description: "检查记录、数据影响和安全状态",
-      content: <TradingCenter accessToken={accessToken} showIntro={false} workspace="risk" />,
-    },
-  ];
+    }),
+  );
 
   return (
     <WorkflowTabs
       activeTab={activeTab}
-      defaultTab="overview"
+      defaultTab={workflowDefinitions.trading.defaultWorkspace}
       header={{
-        description:
-          "统一管理账户与持仓、交易计划、订单执行、成交记录和风险约束，让交易动作先检查、再确认、可追溯。",
-        title: "交易",
+        description: workflowDefinitions.trading.description,
+        title: workflowDefinitions.trading.title,
       }}
       items={items}
     />

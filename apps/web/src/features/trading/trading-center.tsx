@@ -3,6 +3,11 @@
 import { FormEvent, useEffect, useState } from "react";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageStack } from "@/components/layout/page-layout";
+import {
+  getWorkflowWorkspaceDefinition,
+  workflowDefinitions,
+} from "@/components/layout/workflow-definitions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -461,7 +466,7 @@ export function TradingCenter({
   }
 
   return (
-    <section className="flex flex-col gap-6">
+    <PageStack>
       {showIntro ? (
         <PageIntroCard
           actionItems={[
@@ -480,8 +485,8 @@ export function TradingCenter({
               </StatusPill>
             </div>
           ) : null}
-          description="统一管理账户与持仓、交易计划、订单执行、成交记录和风险约束，让交易动作先检查、再确认、可追溯。"
-          title="交易"
+          description={workflowDefinitions.trading.description}
+          title={workflowDefinitions.trading.title}
         />
       ) : null}
 
@@ -588,7 +593,7 @@ export function TradingCenter({
           ) : null}
         </TradingWorkspaceShell>
       ) : null}
-    </section>
+    </PageStack>
   );
 }
 
@@ -673,13 +678,14 @@ function TradingWorkspaceShell({
   workspace: TradingWorkspace;
 }) {
   const activeSafetySwitch = activeBrokerSafetySwitch(overview.broker_status);
+  const workspaceDefinition = getWorkflowWorkspaceDefinition("trading", workspace);
   if (workspace === "positions") {
     return (
       <TradingWorkspaceFrame
         badge={<StatusPill tone="neutral">{overview.summary.position_count} 个持仓</StatusPill>}
         controls={controls}
-        description="统一呈现账户资金、可用持仓和暴露结构，作为下单前的容量视图。"
-        title="账户与持仓"
+        description={workspaceDefinition.description}
+        title={workspaceDefinition.label}
       >
         {children}
       </TradingWorkspaceFrame>
@@ -694,8 +700,8 @@ function TradingWorkspaceShell({
           </StatusPill>
         }
         controls={controls}
-        description="聚合交易意图、预检查和人工确认，不混入提交后的执行状态。"
-        title="交易计划"
+        description={workspaceDefinition.description}
+        title={workspaceDefinition.label}
       >
         {children}
       </TradingWorkspaceFrame>
@@ -706,8 +712,8 @@ function TradingWorkspaceShell({
       <TradingWorkspaceFrame
         badge={<StatusPill tone="neutral">目标驱动</StatusPill>}
         controls={controls}
-        description="维护目标权重版本，基于账户真实持仓生成可审查、可追溯的再平衡建议。"
-        title="目标与再平衡"
+        description={workspaceDefinition.description}
+        title={workspaceDefinition.label}
       >
         {children}
       </TradingWorkspaceFrame>
@@ -722,8 +728,8 @@ function TradingWorkspaceShell({
           </StatusPill>
         }
         controls={controls}
-        description="跟踪执行订单、执行连接和成交处理，把提交后的执行态从计划态中分离出来。"
-        title="订单执行"
+        description={workspaceDefinition.description}
+        title={workspaceDefinition.label}
       >
         {children}
       </TradingWorkspaceFrame>
@@ -734,8 +740,8 @@ function TradingWorkspaceShell({
       <TradingWorkspaceFrame
         badge={<StatusPill tone="neutral">{overview.summary.trade_count} 条成交</StatusPill>}
         controls={controls}
-        description="集中查看成交明细、事件时间线和复盘线索。"
-        title="成交记录"
+        description={workspaceDefinition.description}
+        title={workspaceDefinition.label}
       >
         {children}
       </TradingWorkspaceFrame>
@@ -750,8 +756,8 @@ function TradingWorkspaceShell({
           </StatusPill>
         }
         controls={controls}
-        description="集中查看交易前检查记录、影响交易的数据问题和安全开关。"
-        title="风控与安全"
+        description={workspaceDefinition.description}
+        title={workspaceDefinition.label}
       >
         {children}
       </TradingWorkspaceFrame>
@@ -765,8 +771,8 @@ function TradingWorkspaceShell({
         </StatusPill>
       }
       controls={controls}
-      description="按账户与持仓统一呈现资产、计划、执行、成交和风控状态。"
-      title="交易概览"
+      description={workspaceDefinition.description}
+      title={workspaceDefinition.label}
     >
       {children}
     </TradingWorkspaceFrame>

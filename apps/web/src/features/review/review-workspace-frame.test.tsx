@@ -8,7 +8,7 @@ describe("ReviewWorkspaceFrame", () => {
     render(
       <div>
         <ReviewMetric label="本期收益率" value="2.00%" />
-        <ReviewMetric label="待闭环改进" status="2" tone="degraded" value={2} />
+        <ReviewMetric label="待处理改进" status="2" tone="degraded" value={2} />
         <ReviewInfoTile detail="最近绩效日 2026-06-03" label="绩效覆盖" value="已生成" />
         <ReviewStatusTile
           detail="还有 2 个改进动作需要跟进"
@@ -21,7 +21,7 @@ describe("ReviewWorkspaceFrame", () => {
 
     expect(screen.getByText("本期收益率")).toBeTruthy();
     expect(screen.getByText("2.00%")).toBeTruthy();
-    expect(screen.getByText("待闭环改进")).toBeTruthy();
+    expect(screen.getByText("待处理改进")).toBeTruthy();
     expect(screen.getAllByText("2")).toHaveLength(2);
     expect(screen.getByText("绩效覆盖")).toBeTruthy();
     expect(screen.getByText("最近绩效日 2026-06-03")).toBeTruthy();

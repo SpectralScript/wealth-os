@@ -23,14 +23,14 @@ const overview = {
 } satisfies ReviewOverviewRead;
 
 describe("review action model", () => {
-  it("把复盘总览聚合指标映射为闭环动作", () => {
+  it("把复盘总览聚合指标映射为待办事项", () => {
     expect(buildReviewActionItems(overview)).toEqual([
       {
-        title: "复盘改进动作尚未闭环",
+        title: "复盘改进动作尚未完成",
         description: "2 个改进动作需要跟进，避免同类问题在下一次交易中重复出现。",
         href: "/reviews/journal",
-        label: "待闭环",
-        actionLabel: "去闭环改进",
+        label: "待处理",
+        actionLabel: "处理改进动作",
         tone: "degraded",
       },
     ]);
@@ -56,11 +56,11 @@ describe("review action model", () => {
         tone: "degraded",
       },
       {
-        title: "本期交易归因尚未覆盖",
+        title: "本期交易复盘尚未覆盖",
         description: "把最近成交补充交易逻辑、执行偏差和归因结论，避免只看盈亏。",
         href: "/reviews/trades",
-        label: "交易归因",
-        actionLabel: "去补交易归因",
+        label: "交易复盘",
+        actionLabel: "去补交易复盘",
         tone: "degraded",
       },
       {
@@ -74,7 +74,7 @@ describe("review action model", () => {
     ]);
   });
 
-  it("本期没有成交时不提示补交易归因", () => {
+  it("本期没有成交时不提示补交易复盘", () => {
     expect(
       buildReviewActionItems({
         ...overview,

@@ -208,7 +208,7 @@ export function StrategyLifecycleControls({
         ) : null}
       </div>
       {(version.health_findings ?? []).length > 0 ? (
-        <ul className="mt-3 space-y-1 text-xs leading-5 text-muted-foreground">
+        <ul className="mt-3 flex flex-col gap-1 text-xs leading-5 text-muted-foreground">
           {(version.health_findings ?? []).map((finding) => (
             <li key={`${finding.code}-${finding.message}`}>• {finding.message}</li>
           ))}

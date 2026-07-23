@@ -90,6 +90,7 @@ describe("主应用导航", () => {
     expect(within(contextBar).queryByText("交易者")).toBeNull();
     expect(within(contextBar).queryByRole("button", { name: "退出登录" })).toBeNull();
     expect(within(contextBar).queryByRole("button", { name: "刷新当前页面" })).toBeNull();
+    expect(within(contextBar).queryByLabelText("每日投资操作")).toBeNull();
   });
 
   it("根路径在上下文中明确展示为首页", () => {
@@ -134,7 +135,11 @@ describe("主应用导航", () => {
     const contextBar = screen.getByLabelText("上下文操作栏");
     const dailyActions = within(contextBar).getByLabelText("每日投资操作");
     expect(within(dailyActions).getByText("今日操作")).toBeTruthy();
-    expect(within(dailyActions).getByText("先检查风控，再确认计划，避免低频交易变成临场冲动。")).toBeTruthy();
+    expect(
+      within(dailyActions).getByText(
+        "按账户、目标、计划、风控、执行和成交顺序处理交易。",
+      ),
+    ).toBeTruthy();
     expect(within(dailyActions).getByRole("link", { name: "数据核验" }).getAttribute("href")).toBe("/data/items");
     expect(within(dailyActions).getByRole("link", { name: "风险检查" }).getAttribute("href")).toBe("/trading/risk");
     expect(within(dailyActions).getByRole("link", { name: "交易计划" }).getAttribute("href")).toBe("/trading/plans");
@@ -224,8 +229,9 @@ describe("主应用导航", () => {
     );
 
     const researchSubNav = screen.getByLabelText("研究二级导航");
-    expect(within(researchSubNav).getAllByRole("link")).toHaveLength(6);
+    expect(within(researchSubNav).getAllByRole("link")).toHaveLength(7);
     expect(within(researchSubNav).getByRole("link", { name: "研究概览" }).getAttribute("href")).toBe("/research/overview");
+    expect(within(researchSubNav).getByRole("link", { name: "数据证据" }).getAttribute("href")).toBe("/research/data-context");
     expect(within(researchSubNav).getByRole("link", { name: "策略验证" }).getAttribute("href")).toBe("/research/strategy-validation");
     expect(within(researchSubNav).getByRole("link", { name: "策略验证" }).getAttribute("data-active")).toBe("true");
 
@@ -235,6 +241,33 @@ describe("主应用导航", () => {
     expect(screen.queryByText(oldFlowTerm)).toBeNull();
     expect(screen.queryByText(`当前${oldAreaTerm}`)).toBeNull();
     expect(screen.queryByRole("combobox", { name: `选择${oldAreaTerm}` })).toBeNull();
+  });
+
+  it("数据证据页面在面包屑中使用当前页面名称", () => {
+    navigationMock.pathname = "/research/data-context";
+
+    render(
+      <MainShell>
+        <div>内容</div>
+      </MainShell>,
+    );
+
+    const breadcrumb = within(screen.getByLabelText("上下文操作栏")).getByLabelText("所在页面");
+    expect(within(breadcrumb).getByText("数据证据").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("复盘导航使用交易复盘，避免与绩效归因混淆", () => {
+    navigationMock.pathname = "/reviews/trades";
+
+    render(
+      <MainShell>
+        <div>内容</div>
+      </MainShell>,
+    );
+
+    const reviewsSubNav = screen.getByLabelText("复盘二级导航");
+    expect(within(reviewsSubNav).getByRole("link", { name: "交易复盘" })).toBeTruthy();
+    expect(within(reviewsSubNav).queryByText("交易归因")).toBeNull();
   });
 
   it("一级菜单支持折叠和展开二级入口", () => {
@@ -287,7 +320,7 @@ describe("主应用导航", () => {
       </MainShell>,
     );
 
-    expect(screen.getByLabelText("研究包含 6 个入口")).toBeTruthy();
+    expect(screen.getByLabelText("研究包含 7 个入口")).toBeTruthy();
     expect(screen.getByLabelText("数据包含 3 个入口")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "质量监控" })).toBeNull();
     expect(screen.getByRole("button", { name: "收起侧边栏" })).toBeTruthy();

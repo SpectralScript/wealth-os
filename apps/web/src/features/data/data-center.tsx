@@ -3,6 +3,11 @@
 import { FormEvent, useEffect, useState } from "react";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageStack } from "@/components/layout/page-layout";
+import {
+  getWorkflowWorkspaceDefinition,
+  workflowDefinitions,
+} from "@/components/layout/workflow-definitions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -671,7 +676,7 @@ export function DataCenter({
   const activeWorkspace = workspace;
 
   return (
-    <section className="flex flex-col gap-6">
+    <PageStack>
       {showIntro ? (
         <PageIntroCard
           actionItems={[
@@ -686,8 +691,8 @@ export function DataCenter({
               <p className="mt-1 text-xl font-semibold text-foreground">{qualityIssues.length}</p>
             </>
           )}
-          description="统一管理数据项、数据源、同步任务和质量问题，确保研究、交易和复盘基于同一套可信数据。"
-          title="数据"
+          description={workflowDefinitions.data.description}
+          title={workflowDefinitions.data.title}
         />
       ) : null}
 
@@ -700,8 +705,8 @@ export function DataCenter({
               </StatusPill>
             ) : null
           }
-          description="管理研究、交易和复盘依赖的数据项，直接查看来源、同步状态和质量线索。"
-          title="数据项管理"
+          description={getWorkflowWorkspaceDefinition("data", activeWorkspace).description}
+          title={getWorkflowWorkspaceDefinition("data", activeWorkspace).label}
         >
           <DataBootstrapPanel
             bootstrap={bootstrap}
@@ -732,8 +737,8 @@ export function DataCenter({
 
       {activeWorkspace === "sources" ? (
         <DataWorkspaceFrame
-          description="统一维护数据源连接配置和真实健康状态。"
-          title="数据源管理"
+          description={getWorkflowWorkspaceDefinition("data", activeWorkspace).description}
+          title={getWorkflowWorkspaceDefinition("data", activeWorkspace).label}
         >
           <DataSourcePanel
             accessToken={accessToken}
@@ -769,8 +774,8 @@ export function DataCenter({
       {activeWorkspace === "runs" ? (
         <DataWorkspaceFrame
           badge={<StatusPill tone="neutral">{jobs.length} 条任务记录</StatusPill>}
-          description="集中查看同步任务执行状态、错误信息和写入统计，用于排障、审计和后续重试。"
-          title="同步与运行记录"
+          description={getWorkflowWorkspaceDefinition("data", activeWorkspace).description}
+          title={getWorkflowWorkspaceDefinition("data", activeWorkspace).label}
         >
           <DataRunPanel
             accessToken={accessToken}
@@ -792,6 +797,6 @@ export function DataCenter({
         </Alert>
       ) : null}
 
-    </section>
+    </PageStack>
   );
 }

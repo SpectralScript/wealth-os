@@ -109,12 +109,12 @@ export function DailyReviewPanel({
                   <a href="#daily-market-summary">填写每日复盘</a>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/reviews/trades">查看交易归因</Link>
+                  <Link href="/reviews/trades">复盘成交记录</Link>
                 </Button>
               </EmptyActionGroup>
             }
           >
-            暂无每日复盘记录。先补充当天市场、执行纪律和改进动作，再回到交易归因核对偏差来源。
+            暂无每日复盘记录。先补充当天市场、执行纪律和改进动作，再到交易复盘核对偏差来源。
           </EmptyState>
         ) : (
           <div className="grid gap-3">

@@ -61,7 +61,9 @@ export function WorkspacePanel({
       <CardHeader className="border-b border-border/80 bg-muted/10 p-5 sm:p-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <CardTitle className="text-xl">{title}</CardTitle>
+            <CardTitle asChild className="text-xl">
+              <h2>{title}</h2>
+            </CardTitle>
             <CardDescription className="mt-2 max-w-4xl leading-6">{description}</CardDescription>
           </div>
           {badge || headerActions ? (
@@ -74,14 +76,14 @@ export function WorkspacePanel({
       </CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-5 p-5 sm:p-6">
         {controls ? (
-          <div
+          <Card
             aria-label={controlsLabel}
-            className="rounded-lg border border-border/70 bg-muted/20 p-4"
+            className="bg-muted/20 p-4 shadow-none"
             data-testid={controlsTestId}
             role="group"
           >
             {controls}
-          </div>
+          </Card>
         ) : null}
         {children}
       </CardContent>

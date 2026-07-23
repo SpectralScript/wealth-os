@@ -13,6 +13,9 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -287,7 +290,7 @@ export function QlibWorkflowPanel({
               </Field>
             ) : (
               <Field>
-                <FieldLabel>LightGBM 参数</FieldLabel>
+                <FieldTitle>LightGBM 参数</FieldTitle>
                 <div className="flex h-10 items-center rounded-md border border-input bg-background px-3 text-sm text-muted-foreground">
                   使用可复现的审计默认值
                 </div>
@@ -391,8 +394,8 @@ function SegmentDateFields({
   start: string;
 }) {
   return (
-    <Field className="gap-2">
-      <FieldLabel>{label}</FieldLabel>
+    <FieldSet className="gap-2">
+      <FieldLegend className="mb-0" variant="label">{label}</FieldLegend>
       <div className="grid gap-2">
         <DatePicker
           aria-label={`选择 Qlib ${label}开始日期`}
@@ -407,7 +410,7 @@ function SegmentDateFields({
           value={end}
         />
       </div>
-    </Field>
+    </FieldSet>
   );
 }
 

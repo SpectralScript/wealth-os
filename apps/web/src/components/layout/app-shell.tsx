@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { BrandMark } from "@/components/layout/brand-mark";
+import { PageContainer } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 
 type AppShellProps = {
@@ -11,7 +12,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-border bg-background/86 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 sm:px-6 lg:px-8">
+        <PageContainer className="flex h-14 items-center justify-between gap-4">
           <Link className="flex min-w-0 items-center gap-3" href="/">
             <BrandMark className="size-9" />
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -30,9 +31,9 @@ export function AppShell({ children }: AppShellProps) {
               <Link href="/register">创建账号</Link>
             </Button>
           </nav>
-        </div>
+        </PageContainer>
       </header>
-      <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 lg:px-8">{children}</main>
+      <PageContainer className="py-6 sm:py-8">{children}</PageContainer>
     </div>
   );
 }

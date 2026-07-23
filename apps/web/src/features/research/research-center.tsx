@@ -4,6 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageStack } from "@/components/layout/page-layout";
+import {
+  getWorkflowWorkspaceDefinition,
+  workflowDefinitions,
+} from "@/components/layout/workflow-definitions";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -412,7 +417,7 @@ export function ResearchCenter({
   );
 
   return (
-    <section className="flex flex-col gap-6">
+    <PageStack>
       {showIntro ? (
         <PageIntroCard
           actionItems={[
@@ -427,8 +432,8 @@ export function ResearchCenter({
               <p className="mt-1 text-xl font-semibold text-foreground">{signals.length}</p>
             </>
           )}
-          description="统一管理市场规则、标的范围、事件线索、策略信号和验证结果，让研究判断有依据、可追溯。"
-          title="研究"
+          description={workflowDefinitions.research.description}
+          title={workflowDefinitions.research.title}
         />
       ) : null}
 
@@ -461,8 +466,8 @@ export function ResearchCenter({
       {workspace === "overview" ? (
         <ResearchWorkspaceFrame
           badge={<StatusPill tone={signals.length > 0 ? "degraded" : "ok"}>{signals.length} 条活跃信号</StatusPill>}
-          description="按研究对象统一呈现市场覆盖、标的范围、事件线索、策略信号和最近验证结果。"
-          title="研究概览"
+          description={getWorkflowWorkspaceDefinition("research", workspace).description}
+          title={getWorkflowWorkspaceDefinition("research", workspace).label}
         >
           {contextControls}
           <ResearchOverviewPanel
@@ -480,8 +485,8 @@ export function ResearchCenter({
       {workspace === "market-rules" ? (
         <ResearchWorkspaceFrame
           badge={<StatusPill tone={marketDetails.rules.length > 0 ? "ok" : "neutral"}>{marketDetails.rules.length} 条规则</StatusPill>}
-          description="统一维护交易日历、交易时段和规则版本，作为标的研究和策略验证的基础约束。"
-          title="市场规则"
+          description={getWorkflowWorkspaceDefinition("research", workspace).description}
+          title={getWorkflowWorkspaceDefinition("research", workspace).label}
         >
           {contextControls}
           <ResearchMarketPanel
@@ -511,8 +516,8 @@ export function ResearchCenter({
               条证据
             </StatusPill>
           }
-          description="按决策时点核对宏观和资金流原始证据、来源修订与质量问题，不把异构数据自动包装成结论。"
-          title="数据证据"
+          description={getWorkflowWorkspaceDefinition("research", workspace).description}
+          title={getWorkflowWorkspaceDefinition("research", workspace).label}
         >
           {contextControls}
           <ResearchDataContextPanel context={dataContext} />
@@ -526,8 +531,8 @@ export function ResearchCenter({
               {freshnessText(selectedProfile?.data_freshness ?? null)}
             </StatusPill>
           }
-          description="维护标的画像、行情新鲜度、候选标的和观察清单，明确研究对象范围。"
-          title="标的管理"
+          description={getWorkflowWorkspaceDefinition("research", workspace).description}
+          title={getWorkflowWorkspaceDefinition("research", workspace).label}
         >
           {contextControls}
           <ResearchSecurityPanel
@@ -553,8 +558,8 @@ export function ResearchCenter({
               {newsArticles.length} 条事件
             </StatusPill>
           }
-          description="集中跟踪新闻公告、事件重要性和影响范围，形成可复核的事件线索。"
-          title="事件监测"
+          description={getWorkflowWorkspaceDefinition("research", workspace).description}
+          title={getWorkflowWorkspaceDefinition("research", workspace).label}
         >
           {contextControls}
           <ResearchEventPanel
@@ -578,8 +583,8 @@ export function ResearchCenter({
               {activeSignals.length} 条信号
             </StatusPill>
           }
-          description="集中管理策略信号、置信度、处理状态和进入交易前的候选动作。"
-          title="信号管理"
+          description={getWorkflowWorkspaceDefinition("research", workspace).description}
+          title={getWorkflowWorkspaceDefinition("research", workspace).label}
         >
           {contextControls}
           <ResearchSignalPanel highlightedSignalId={initialSignalId} signals={activeSignals} />
@@ -593,8 +598,8 @@ export function ResearchCenter({
               {strategies.length} 个策略
             </StatusPill>
           }
-          description="集中管理策略版本、运行记录和回测验证，形成信号进入交易前的研究证据。"
-          title="策略验证"
+          description={getWorkflowWorkspaceDefinition("research", workspace).description}
+          title={getWorkflowWorkspaceDefinition("research", workspace).label}
         >
           {contextControls}
           <ResearchStrategyPanel
@@ -610,6 +615,6 @@ export function ResearchCenter({
         </ResearchWorkspaceFrame>
       ) : null}
 
-    </section>
+    </PageStack>
   );
 }

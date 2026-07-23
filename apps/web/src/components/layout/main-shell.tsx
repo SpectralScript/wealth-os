@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { BrandMark } from "@/components/layout/brand-mark";
+import { PageContainer } from "@/components/layout/page-layout";
 import {
   dailyActionGuidance,
   getActiveItem,
@@ -30,6 +31,7 @@ import {
 } from "@/components/layout/main-navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -76,7 +78,7 @@ function DailyInvestmentActions({ activeItemKey }: { activeItemKey: PrimaryNavKe
   const dailyActions = getDailyActionItems(activeItemKey);
 
   return (
-    <div
+    <Card
       aria-label="每日投资操作"
       className="flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-border/80 bg-card/90 px-3 py-2 shadow-sm lg:max-w-3xl 2xl:flex-row 2xl:items-center 2xl:justify-between"
     >
@@ -103,7 +105,7 @@ function DailyInvestmentActions({ activeItemKey }: { activeItemKey: PrimaryNavKe
           );
         })}
       </nav>
-    </div>
+    </Card>
   );
 }
 
@@ -327,10 +329,12 @@ export function MainShell({ children }: MainShellProps) {
                 </BreadcrumbList>
               </Breadcrumb>
             </div>
-            <DailyInvestmentActions activeItemKey={activeItemKey} />
+            {activeItemKey === "dashboard" ? null : (
+              <DailyInvestmentActions activeItemKey={activeItemKey} />
+            )}
           </div>
         </header>
-        <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+        <PageContainer className="py-6 lg:py-8">{children}</PageContainer>
       </SidebarInset>
     </SidebarProvider>
   );

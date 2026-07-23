@@ -76,7 +76,7 @@ export function InvestmentWorkflowCard({
       <CardHeader className="border-b border-border bg-muted/20">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-1.5">
-            <CardTitle className="text-xl">投资决策闭环</CardTitle>
+            <CardTitle className="text-xl">投资决策流程</CardTitle>
             <CardDescription>
               系统根据真实数据、账户、研究、风控、执行和复盘状态，自动决定下一步。
             </CardDescription>
@@ -115,7 +115,7 @@ export function InvestmentWorkflowCard({
             </>
           ) : (
             <div className="flex flex-col gap-3">
-              <StatusPill tone="ok">本期闭环完成</StatusPill>
+              <StatusPill tone="ok">本期流程完成</StatusPill>
               <h2 className="text-2xl font-semibold tracking-tight" id="current-mission-title">
                 当前没有必须推进的步骤
               </h2>
