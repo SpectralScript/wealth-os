@@ -185,7 +185,7 @@ export function TradingCenter({
       return;
     }
 
-    const filters: TradingOverviewFilters = {};
+    const filters: TradingOverviewFilters = { workspace };
     const portfolioId = next?.portfolioId ?? selectedPortfolioId;
     const accountId = next?.accountId ?? selectedAccountId;
     const nextTradeDate = next?.tradeDate ?? (selectedPortfolioId ? tradeDate : undefined);

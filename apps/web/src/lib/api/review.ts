@@ -11,6 +11,7 @@ import type {
   PerformanceDailyRead,
   PerformanceDailyRebuild,
   ReviewOverviewRead,
+  ReviewWorkspaceOverviewRead,
   TradeReviewCreate,
   TradeReviewRead,
 } from "@/types/review";
@@ -51,6 +52,37 @@ export function fetchReviewOverview(
   params.set("start", filters.start);
   params.set("end", filters.end);
   return getJson<ReviewOverviewRead>(`/api/v1/reviews/overview?${params}`, accessToken);
+}
+
+export function fetchReviewWorkspaceOverview(
+  accessToken: string | null | undefined,
+  filters: {
+    workspace: "overview" | "journal" | "trades" | "performance";
+    portfolioId?: string;
+    initialTradeId?: string;
+    start: string;
+    end: string;
+    analyticsStart: string;
+    analyticsEnd: string;
+  },
+): Promise<ReviewWorkspaceOverviewRead> {
+  const params = new URLSearchParams({
+    workspace: filters.workspace,
+    start: filters.start,
+    end: filters.end,
+    analytics_start: filters.analyticsStart,
+    analytics_end: filters.analyticsEnd,
+  });
+  if (filters.portfolioId) {
+    params.set("portfolio_id", filters.portfolioId);
+  }
+  if (filters.initialTradeId) {
+    params.set("initial_trade_id", filters.initialTradeId);
+  }
+  return getJson<ReviewWorkspaceOverviewRead>(
+    `/api/v1/reviews/workspace-overview?${params.toString()}`,
+    accessToken,
+  );
 }
 
 export function fetchTradeReviews(

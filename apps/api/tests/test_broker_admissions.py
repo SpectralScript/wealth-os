@@ -68,13 +68,13 @@ def seed_admission_fixture(db: Session):
     )
     portfolio = Portfolio(
         user=user,
-        name="IBKR 有限实盘组合",
+        name="QMT 有限实盘组合",
         base_currency="USD",
         status="active",
     )
     account = Account(
         portfolio=portfolio,
-        name="IBKR 现金账户",
+        name="QMT 现金账户",
         account_type="brokerage",
         currency="USD",
         cash_balance=Decimal("10000"),
@@ -82,9 +82,9 @@ def seed_admission_fixture(db: Session):
     )
     connection = BrokerConnection(
         user=user,
-        broker_type="ibkr",
+        broker_type="qmt",
         environment="production",
-        display_name="IBKR Client Portal",
+        display_name="QMT Windows Agent",
         status="connected",
         capabilities={
             "account_snapshot": True,
@@ -178,7 +178,7 @@ def complete_snapshot(as_of) -> BrokerAccountSnapshotCreate:
             orders=True,
             executions=True,
         ),
-        raw_payload={"provider": "ibkr-client-portal-v1"},
+        raw_payload={"provider": "qmt-agent-v1"},
     )
 
 
@@ -214,6 +214,25 @@ def test_live_admission_rejects_unpromoted_python_strategy_version() -> None:
         db.flush()
 
         with pytest.raises(BrokerAdmissionError, match="正式晋级"):
+            approve_live_admission(
+                db,
+                user_id=user.id,
+                payload=admission_payload(
+                    binding_id=binding.id,
+                    strategy_version_id=version.id,
+                ),
+            )
+
+
+def test_live_admission_rejects_provider_outside_qmt_ptrade_allowlist() -> None:
+    with build_session() as db:
+        user, _market, _portfolio, _account, connection, binding, version = (
+            seed_admission_fixture(db)
+        )
+        connection.broker_type = "ibkr"
+        db.flush()
+
+        with pytest.raises(BrokerAdmissionError, match="QMT/PTrade 白名单"):
             approve_live_admission(
                 db,
                 user_id=user.id,
@@ -322,7 +341,7 @@ def test_live_admission_limits_submission_and_revoke_fails_closed() -> None:
                 user_id=user.id,
                 portfolio_id=portfolio.id,
                 account_id=account.id,
-                broker_type="ibkr",
+                broker_type="qmt",
                 environment="production",
                 order_plan=plan,
                 manual_confirmation=True,
@@ -340,7 +359,7 @@ def test_live_admission_limits_submission_and_revoke_fails_closed() -> None:
                 user_id=user.id,
                 portfolio_id=portfolio.id,
                 account_id=account.id,
-                broker_type="ibkr",
+                broker_type="qmt",
                 environment="production",
                 order_plan=plan,
                 manual_confirmation=True,
@@ -359,7 +378,7 @@ def test_live_admission_limits_submission_and_revoke_fails_closed() -> None:
             user_id=user.id,
             portfolio_id=portfolio.id,
             account_id=account.id,
-            broker_type="ibkr",
+            broker_type="qmt",
             environment="production",
             order_plan=plan,
             manual_confirmation=True,

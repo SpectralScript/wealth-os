@@ -18,6 +18,7 @@ from app.orders.connector import (
     BrokerConnectorError,
     BrokerConnectorSnapshotPuller,
 )
+from app.orders.provider_policy import is_supported_live_broker
 from app.schemas.broker import (
     BrokerAccountBindingCreate,
     BrokerAccountBindingUpdate,
@@ -69,6 +70,11 @@ def upsert_broker_account_binding(
         raise BrokerAccountBindingError("未找到券商连接。")
     if connection.status != "connected":
         raise BrokerAccountBindingError("券商连接当前不可用，不能绑定账户。")
+    if not is_supported_live_broker(
+        broker_type=connection.broker_type,
+        environment=connection.environment,
+    ):
+        raise BrokerAccountBindingError("真实交易供应商不在 QMT/PTrade 白名单内。")
     if not connection.capabilities.get("account_snapshot"):
         raise BrokerAccountBindingError("券商连接不支持账户快照，不能启用自动对账。")
     if portfolio is None or account is None or account.portfolio_id != portfolio.id:

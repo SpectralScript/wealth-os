@@ -16,6 +16,7 @@ import {
   fetchDataProviderCatalog,
   fetchDataProviders,
   fetchDataQualityIssues,
+  fetchDataWorkspaceOverview,
   resolveDataQualityIssue,
   runAshareBootstrap,
   runDataJob,
@@ -75,7 +76,23 @@ type DataCenterProps = {
   workspace?: DataHubWorkspace;
 };
 
-async function fetchDataCenterSnapshot(accessToken: string) {
+async function fetchDataCenterSnapshot(
+  accessToken: string,
+  workspace: DataHubWorkspace,
+) {
+  try {
+    const projection = await fetchDataWorkspaceOverview(accessToken, workspace);
+    return {
+      overview: projection.overview,
+      providers: projection.providers,
+      jobs: projection.jobs,
+      qualityIssues: projection.quality_issues,
+      bootstrap: projection.bootstrap,
+      providerCatalog: projection.provider_catalog,
+    };
+  } catch {
+    // 兼容尚未部署 workspace projection 的旧 API，升级完成后仍保持可恢复。
+  }
   const [overview, providers, jobs, qualityIssues, bootstrap, providerCatalog] =
     await Promise.all([
       fetchDataOverview(accessToken),
@@ -247,7 +264,7 @@ export function DataCenter({
 
       setState({ status: "loading" });
       try {
-        const snapshot = await fetchDataCenterSnapshot(accessToken);
+        const snapshot = await fetchDataCenterSnapshot(accessToken, workspace);
         if (!mounted) {
           return;
         }
@@ -257,16 +274,30 @@ export function DataCenter({
         setQualityIssues(snapshot.qualityIssues);
         setBootstrap(snapshot.bootstrap);
         setProviderCatalog(snapshot.providerCatalog);
-        const nextProviderCode =
-          snapshot.providerCatalog.providers.find((provider) => provider.code === initialProviderCode)?.code ??
-          snapshot.providerCatalog.providers.find((provider) => provider.auth_type === "none")?.code ??
-          snapshot.providerCatalog.providers[0]?.code ??
-          "";
-        setSelectedProviderCode(nextProviderCode);
-        setProviderConfigForm(
-          buildProviderConfigForm(snapshot.providerCatalog, snapshot.providers, nextProviderCode),
-        );
-        setManualSyncForms(buildManualSyncForms(snapshot.overview, snapshot.providerCatalog));
+        if (snapshot.providerCatalog) {
+          const nextProviderCode =
+            snapshot.providerCatalog.providers.find(
+              (provider) => provider.code === initialProviderCode,
+            )?.code ??
+            snapshot.providerCatalog.providers.find(
+              (provider) => provider.auth_type === "none",
+            )?.code ??
+            snapshot.providerCatalog.providers[0]?.code ??
+            "";
+          setSelectedProviderCode(nextProviderCode);
+          setProviderConfigForm(
+            buildProviderConfigForm(
+              snapshot.providerCatalog,
+              snapshot.providers,
+              nextProviderCode,
+            ),
+          );
+        }
+        if (snapshot.overview) {
+          setManualSyncForms(
+            buildManualSyncForms(snapshot.overview, snapshot.providerCatalog),
+          );
+        }
         setState({ status: "ready" });
       } catch (error: unknown) {
         if (mounted) {
@@ -283,7 +314,7 @@ export function DataCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken, initialProviderCode]);
+  }, [accessToken, initialProviderCode, workspace]);
 
   function handleProviderChange(code: string | null) {
     const nextCode = code ?? "";

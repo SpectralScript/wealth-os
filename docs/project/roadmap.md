@@ -2,7 +2,7 @@
 
 类型：项目计划
 状态：维护中
-最后核验：2026-07-21
+最后核验：2026-07-23
 权威范围：目标架构的渐进迁移顺序、阶段依赖、交付物和完成标准
 
 路线图只描述尚未完成的目标。当前事实见[当前状态](status.md)，长期边界见[产品边界](../overview/product-boundaries.md)，运行时目标见[系统架构](../overview/system-architecture.md)。
@@ -53,8 +53,8 @@
 当前进度：
 
 - 全部生产 feature 已直接使用领域 client；统一 `api-client.ts` 已成为约 180 行纯兼容 facade，不再包含请求实现。全局架构测试禁止生产功能依赖回流。
-- DataHub 的 provider 列表/配置/健康检查、维度 source selection、overview/dimensions 输入查询、quality、record/lineage、任务列表/工作台，以及 GICS、ETF 正式导入已迁入 application 层；查询、事务、敏感配置脱敏和 read model 装配不再留在对应 route，既有 URL、schema 和错误语义保持不变。
-- Dashboard 与 Research 大型首屏已完成 read model 纵向拆分；F1 剩余重点是大型工作区组件和 DataHub 剩余 route/application 职责。
+- DataHub 的 provider/dataset/维度静态目录已迁入 `datahub/catalog`；overview/dimensions 状态投影、provider 管理、维度 source selection、quality、record/lineage、任务列表/工作台、任务创建/立即执行、A 股 bootstrap，以及 GICS、ETF 正式导入已迁入 application 层。`api/v1/data.py` 由约 3,900 行降至约 670 行，保留 URL、schema 和错误语义。
+- Dashboard 与 Research 大型首屏已完成 read model 纵向拆分；再平衡工作区已把默认政策与表单模型、目标风险证据、建议审批和换汇复核拆为独立模块，主面板由约 4,550 行降至约 2,950 行；研究策略工作区已把模板/校验、研究复核/因子发布和生命周期治理拆为独立模块，主面板由约 3,690 行降至约 2,450 行。F1 的无行为拆分与归属门禁已完成，后续命令 handler、生成类型和任务体验统一纳入 F3。
 
 完成标准：
 
@@ -83,7 +83,8 @@
 
 - 今日总览已完成单一权威投影，前端跨域状态机已移除。
 - 研究中心已完成单一有界投影，深链信号、资源详情和写后刷新边界已保留。
-- 交易、复盘、数据和设置已有 overview，下一步按实际消费字段复核载荷、缓存键和局部 findings。
+- 交易 overview 已增加显式 `workspace` 查询键，只返回当前子工作区消费的明细集合；Data 新增按 items、sources、runs 裁剪的单查询工作区投影，Review 以一次范围查询和一次当前组合查询把首屏稳定限制为最多两个聚合请求。旧客户端保留兼容回退。
+- Dashboard、Research、Trading、Data、Review 和 Settings 聚合投影统一提供版本、稳定缓存键、`as_of` 与局部 findings；每个专业工作区已达到首屏最多两个聚合查询的 F2 基线。
 
 ### F3：核心用例和契约治理
 
@@ -95,6 +96,17 @@
 - 为 OpenAPI 建立 schema diff、前端类型生成和兼容性检查；手写 client 只保留友好参数与错误映射。
 - 数据、风险、执行和报告长任务接入一致的 `JobRun` 进度、取消、重试和恢复体验。
 - 建立跨域工作流契约测试，覆盖正常、等待、阻断、局部失败和恢复。
+
+当前进度：
+
+- DataHub 任务创建、排队事务、立即执行、provider 选择和 A 股 bootstrap 已形成 application command/use case；HTTP route 只保留鉴权、依赖注入与错误映射，并由架构测试防止 ORM、事务和执行逻辑回流。
+- 再平衡目标组合、建议计算、换汇计划、调整、批准/拒绝、批量批准和订单草稿转换已形成 application command/use case；HTTP route 不再提交事务、装配 service 输入或执行 schema 投影，架构测试阻止职责回流。
+- 订单创建、风控、批准/拒绝、提交、模拟成交、券商事件摄取与撤单，绩效/复盘查询和写入，以及公司行动登记、处理和差异处置已迁入 application command/query；对应 route 只保留鉴权、参数和领域错误到 HTTP 的映射。
+- `JobRun` 列表、详情与取消编排也已迁入 application 层，数据库终态、Gateway 取消与队列撤销由同一用例持有，HTTP route 不再直接执行副作用。
+- 已建立全量 OpenAPI 路径、参数、请求体、响应、鉴权和 component schema 清单，任何契约变化都会形成约 300 KB 的可审查 diff；OpenAPI 自动生成约 100 KB TypeScript schema，集中式兼容门禁覆盖 54 个领域友好投影对象。
+- Data、Research、Risk/策略健康、Execution/Broker 与 Report/绩效 Celery task 已禁止直接导入 model/service 或提交事务，统一委托 application 用例；通用 `JobRun` 控制面同样由 application 持有。
+- 用户创建的 DataHub 排队、立即执行和 A 股 bootstrap 任务已通过 `domain_run_id` 关联 `DataJob` 与 `JobRun`；执行进度、失败原因、运行历史和排队取消统一进入任务控制面，领域状态仍由 `DataJob` 保存。跨用户只能读取公共数据任务事实，不能读取他人的私有执行记录。
+- F1/F2/F3 当前收敛基线已完成，下一阶段转入 production 发布清单、真实依赖和目标主机验收；新增长任务必须从创建时接入统一执行控制面，不能再引入平行的用户任务状态协议。
 
 完成标准：
 
@@ -432,7 +444,7 @@
 
 真实交易仅建设 QMT（miniQMT）和 PTrade 两类独立 Windows connector agent。核心系统不直接依赖具体 SDK 类型，也不为美股、IBKR、富途或其它 Gateway 保留 production 扩展承诺。
 
-截至 2026-07-21，第 1–4 步的通用软件边界已完成：凭证使用 AES-256-GCM envelope，Paper/sandbox 故障注入和账户/订单/成交/费用对账契约已具备。第 5–6 步的系统门也已实现：对账可生成逐日观察，并要求至少 20 个正式交易日完整通过；管理员只能批准账户、策略版本、标的、金额、时段和有效期受限的 L2 人工确认准入。QMT（miniQMT）与 PTrade 的具体 connector、证券写入 endpoint 和真实账户证据均未完成，在此之前不得开放 production。
+截至 2026-07-23，第 1–4 步的通用软件边界已完成：凭证使用 AES-256-GCM envelope，Paper/sandbox 故障注入和账户/订单/成交/费用对账契约已具备。QMT/PTrade 独立 agent 的 token、账户白名单、SDK 登录/覆盖门和标准快照控制面已建立，production 账户绑定、准入和提交安全检查也已强制供应商白名单。第 5–6 步的系统门已实现：对账可生成逐日观察，并要求至少 20 个正式交易日完整通过；管理员只能批准账户、策略版本、标的、金额、时段和有效期受限的 L2 人工确认准入。两家原生 SDK bridge、证券写入 endpoint 和真实账户证据仍未完成，在此之前不得开放 production。
 
 完成标准：
 

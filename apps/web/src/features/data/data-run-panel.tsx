@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, RotateCcw } from "lucide-react";
+import { CircleX, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
 
 import { EvidenceList, type EvidenceListItem } from "@/components/layout/evidence-list";
@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { fetchDataJobWorkbench } from "@/lib/api/data";
+import { cancelJobRun } from "@/lib/api/jobs";
 import type { DataJobRead, DataJobWorkbenchRead } from "@/types/datahub";
 
 import { datasetLabel, formatDateTime, jobStatusText, jobTypeText } from "./data-format";
@@ -69,6 +70,7 @@ export function DataRunPanel({
   const [workbench, setWorkbench] = useState<DataJobWorkbenchRead | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(jobs[0]?.id ?? null);
   const [isLoadingWorkbench, setIsLoadingWorkbench] = useState(false);
+  const [cancellingExecutionId, setCancellingExecutionId] = useState<string | null>(null);
   const [workbenchError, setWorkbenchError] = useState<string | null>(null);
   const visibleJobs = workbench?.items ?? jobs;
   const selectedJob =
@@ -137,6 +139,22 @@ export function DataRunPanel({
   async function handleRetryJob(job: DataJobRead) {
     await onRetryJob(job);
     await loadWorkbench(filters, pageOffset);
+  }
+
+  async function handleCancelJob(job: DataJobRead) {
+    if (!accessToken || !job.execution) {
+      return;
+    }
+    setCancellingExecutionId(job.execution.id);
+    setWorkbenchError(null);
+    try {
+      await cancelJobRun(accessToken, job.execution.id);
+      await loadWorkbench(filters, pageOffset);
+    } catch (error: unknown) {
+      setWorkbenchError(error instanceof Error ? error.message : "任务取消失败。")
+    } finally {
+      setCancellingExecutionId(null);
+    }
   }
 
   async function handlePageChange(nextOffset: number) {
@@ -240,6 +258,8 @@ export function DataRunPanel({
             <RunJobDetail
               hasJobs={visibleJobs.length > 0}
               job={selectedJob}
+              cancellingExecutionId={cancellingExecutionId}
+              onCancelJob={handleCancelJob}
               onRetryJob={handleRetryJob}
               retryingJobId={retryingJobId}
             />
@@ -489,7 +509,7 @@ function RunSelect({
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select onValueChange={onValueChange} value={value}>
+      <Select name={id} onValueChange={onValueChange} value={value}>
         <SelectTrigger aria-label={label} id={id}>
           <SelectValue placeholder={`选择${label}`} />
         </SelectTrigger>
@@ -582,9 +602,16 @@ function RunJobTable({
                 >
                   <TableCell>{datasetLabel(job.dataset)}</TableCell>
                   <TableCell>
-                    <StatusPill tone={toneForJob(job.status)}>
-                      {jobStatusText(job.status)}
-                    </StatusPill>
+                    <div className="flex flex-col items-start gap-1">
+                      <StatusPill tone={toneForJob(job.status)}>
+                        {jobStatusText(job.status)}
+                      </StatusPill>
+                      {job.execution ? (
+                        <span className="text-xs text-muted-foreground">
+                          执行 {job.execution.progress}% · {jobStatusText(job.execution.status)}
+                        </span>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell>{job.provider_code} · {job.market ?? "默认市场"}</TableCell>
                   <TableCell>{jobTypeText(job.job_type)}</TableCell>
@@ -615,11 +642,15 @@ function RunJobTable({
 function RunJobDetail({
   hasJobs,
   job,
+  cancellingExecutionId,
+  onCancelJob,
   retryingJobId,
   onRetryJob,
 }: {
   hasJobs: boolean;
   job: DataJobRead | null;
+  cancellingExecutionId: string | null;
+  onCancelJob: (job: DataJobRead) => void;
   retryingJobId: string | null;
   onRetryJob: (job: DataJobRead) => void;
 }) {
@@ -659,18 +690,32 @@ function RunJobDetail({
           <h4 className="text-base font-semibold text-foreground">任务详情</h4>
           <p className="mt-1 text-sm text-muted-foreground">{job.job_code}</p>
         </div>
-        {job.status === "failed" ? (
-          <Button
-            disabled={retryingJobId === job.id}
-            onClick={() => onRetryJob(job)}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <RotateCcw />
-            重试 {datasetLabel(job.dataset)}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {job.execution?.status === "queued" && ["pending", "queued"].includes(job.status) ? (
+            <Button
+              disabled={cancellingExecutionId === job.execution.id}
+              onClick={() => onCancelJob(job)}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <CircleX />
+              取消排队
+            </Button>
+          ) : null}
+          {job.status === "failed" || job.status === "cancelled" ? (
+            <Button
+              disabled={retryingJobId === job.id}
+              onClick={() => onRetryJob(job)}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <RotateCcw />
+              重试 {datasetLabel(job.dataset)}
+            </Button>
+          ) : null}
+        </div>
       </div>
       <EvidenceList
         className="mt-4 border-0 bg-transparent p-0"
@@ -699,6 +744,13 @@ function jobDetailItems(job: DataJobRead): EvidenceListItem[] {
     { label: "同步数据", value: datasetLabel(job.dataset) },
     { label: "数据源", value: `${job.provider_code} · ${job.market ?? "默认市场"}` },
     { label: "任务类型", value: jobTypeText(job.job_type) },
+    { label: "执行状态", value: job.execution ? jobStatusText(job.execution.status) : "旧任务未关联" },
+    { label: "执行进度", value: job.execution ? `${job.execution.progress}%` : "—" },
+    { label: "当前步骤", value: job.execution?.current_step ?? "—" },
+    {
+      label: "执行尝试",
+      value: job.execution ? `${job.execution.attempt} / ${job.execution.max_attempts}` : "—",
+    },
     { label: "开始时间", value: formatDateTime(job.started_at) },
     { label: "结束时间", value: formatDateTime(job.finished_at) },
     { label: "耗时", value: formatJobDuration(job) },

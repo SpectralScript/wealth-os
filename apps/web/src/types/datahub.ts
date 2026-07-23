@@ -1,3 +1,5 @@
+import type { JobRunRead } from "./job";
+
 export type DataProviderHealthRead = {
   id: string;
   provider_code: string;
@@ -294,6 +296,20 @@ export type DataOverviewRead = {
   dimensions: DataDimensionCategoryRead[];
 };
 
+export type DataWorkspaceOverviewRead = {
+  projection_version: "v1";
+  cache_key: string;
+  as_of: string;
+  workspace: "items" | "sources" | "runs";
+  findings: string[];
+  overview: DataOverviewRead | null;
+  providers: DataProviderWithHealthRead[];
+  jobs: DataJobRead[];
+  quality_issues: DataQualityIssueRead[];
+  bootstrap: AshareBootstrapStatusRead | null;
+  provider_catalog: DataProviderCatalogRead | null;
+};
+
 export type DataProviderConfigUpdate = {
   name: string;
   provider_type: string;
@@ -342,6 +358,7 @@ export type DataJobRead = {
   params: Record<string, unknown>;
   lineage: Record<string, unknown>;
   created_at: string;
+  execution?: JobRunRead | null;
 };
 
 export type DataJobSummaryRead = {

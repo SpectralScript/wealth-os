@@ -1,8 +1,11 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.order import TradeRead
+from app.schemas.portfolio import PortfolioRead
 
 
 class DailyReviewCreate(BaseModel):
@@ -398,3 +401,22 @@ class PerformanceAnalyticsRead(BaseModel):
     brinson_attribution: PerformanceBrinsonAttribution
     factor_attribution: PerformanceFactorAttribution
     points: list[PerformanceAnalyticsPoint]
+
+
+class ReviewWorkspaceOverviewRead(BaseModel):
+    projection_version: Literal["v1"] = "v1"
+    cache_key: str
+    as_of: datetime
+    workspace: Literal["overview", "journal", "trades", "performance"]
+    findings: list[str] = Field(default_factory=list)
+    selected_portfolio_id: str | None = None
+    portfolios: list[PortfolioRead] = Field(default_factory=list)
+    overview: ReviewOverviewRead | None = None
+    daily_reviews: list[DailyReviewRead] = Field(default_factory=list)
+    trades: list[TradeRead] = Field(default_factory=list)
+    trade_reviews: list[TradeReviewRead] = Field(default_factory=list)
+    mistake_reviews: list[MistakeReviewRead] = Field(default_factory=list)
+    performance_items: list[PerformanceDailyRead] = Field(default_factory=list)
+    monthly_reviews: list[MonthlyReviewRead] = Field(default_factory=list)
+    performance_analytics: PerformanceAnalyticsRead | None = None
+    ledger_snapshots: list[LedgerSnapshotRead] = Field(default_factory=list)

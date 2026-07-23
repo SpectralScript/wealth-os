@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -10,6 +11,8 @@ from app.schemas.watchlist import WatchlistRead
 
 
 class ResearchOverviewRead(BaseModel):
+    projection_version: Literal["v1"] = "v1"
+    cache_key: str
     as_of: datetime
     markets: list[MarketRead] = Field(default_factory=list)
     instruments: InstrumentListResponse

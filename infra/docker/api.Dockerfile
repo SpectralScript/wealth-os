@@ -23,7 +23,13 @@ WORKDIR /app/apps/api
 
 FROM base AS development
 
-RUN uv sync --frozen --dev --extra qlib-native
+ARG TARGETARCH
+
+RUN case "${TARGETARCH:-amd64}" in \
+      amd64) uv sync --frozen --dev --extra qlib-native ;; \
+      *) echo "目标 Linux 架构 ${TARGETARCH} 没有 pyqlib 0.9.7 wheel，安装核心开发依赖并跳过可选 Qlib 冒烟。" \
+        && uv sync --frozen --dev ;; \
+    esac
 
 COPY apps/api /app/apps/api
 
@@ -32,6 +38,8 @@ EXPOSE 8000
 CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
 FROM development AS test
+
+COPY apps/web /app/apps/web
 
 CMD ["uv", "run", "pytest", "-q"]
 
@@ -45,7 +53,7 @@ EXPOSE 8000
 
 USER 10001:10001
 
-CMD ["uv", "run", "--no-dev", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/app/apps/api/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM production AS sandbox-gateway
 
@@ -59,7 +67,12 @@ CMD ["/app/apps/api/.venv/bin/uvicorn", "app.sandbox.gateway:app", "--host", "0.
 
 FROM base AS qlib-sandbox
 
-RUN uv sync --frozen --no-dev --extra qlib-native
+ARG TARGETARCH
+
+RUN case "${TARGETARCH:-amd64}" in \
+      amd64) uv sync --frozen --no-dev --extra qlib-native ;; \
+      *) echo "Qlib sandbox 仅支持具有 pyqlib 0.9.7 wheel 的 linux/amd64。" >&2; exit 1 ;; \
+    esac
 
 COPY apps/api /app/apps/api
 
@@ -71,4 +84,4 @@ FROM production AS ibkr-connector
 
 EXPOSE 8091
 
-CMD ["uv", "run", "--no-dev", "uvicorn", "app.connectors.ibkr_agent:app", "--host", "0.0.0.0", "--port", "8091"]
+CMD ["/app/apps/api/.venv/bin/uvicorn", "app.connectors.ibkr_agent:app", "--host", "0.0.0.0", "--port", "8091"]

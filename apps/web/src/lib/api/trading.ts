@@ -118,6 +118,9 @@ export function fetchTradingOverview(
   if (filters.environment) {
     params.set("environment", filters.environment);
   }
+  if (filters.workspace) {
+    params.set("workspace", filters.workspace);
+  }
   const query = params.toString();
   return getJson<TradingOverviewRead>(
     `/api/v1/trading/overview${query ? `?${query}` : ""}`,

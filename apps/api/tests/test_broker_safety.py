@@ -89,7 +89,33 @@ def test_live_broker_submit_is_blocked_when_live_trading_is_disabled() -> None:
         )
 
         assert decision.status == "BLOCK"
-        assert decision.rule_codes == ["live_trading_disabled"]
+        assert decision.rule_codes == [
+            "unsupported_live_broker",
+            "live_trading_disabled",
+        ]
+
+
+def test_production_live_broker_allowlist_rejects_legacy_provider() -> None:
+    with build_session() as db:
+        user, portfolio = create_portfolio_fixture(db)
+
+        legacy = check_safety(
+            db,
+            user_id=user.id,
+            portfolio_id=portfolio.id,
+            broker_type="ibkr",
+            environment="production",
+        )
+        qmt = check_safety(
+            db,
+            user_id=user.id,
+            portfolio_id=portfolio.id,
+            broker_type="qmt",
+            environment="production",
+        )
+
+        assert legacy.rule_codes == ["unsupported_live_broker"]
+        assert qmt.status == "PASS"
 
 
 def test_global_emergency_stop_blocks_all_broker_submit() -> None:

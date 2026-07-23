@@ -1,22 +1,21 @@
 import logging
 
-from sqlalchemy import select
-
+from app.application.corporate_actions import (
+    CorporateActionProcessingError,
+    process_corporate_actions_use_case,
+    process_due_lifecycle_events_use_case,
+)
+from app.application.reviews import (
+    LedgerSnapshotError,
+    PerformanceRebuildError,
+    capture_ledger_snapshot_use_case,
+    query_active_portfolio_owners,
+    rebuild_performance_daily_use_case,
+)
 from app.core.time import now_china
 from app.db.session import SessionLocal
-from app.models import Portfolio
-from app.services.corporate_actions import (
-    CorporateActionProcessingError,
-    process_portfolio_corporate_actions,
-)
-from app.services.instrument_lifecycle import (
-    process_due_instrument_lifecycle_events,
-)
-from app.services.ledger_snapshots import (
-    LedgerSnapshotError,
-    capture_portfolio_ledger_snapshot,
-)
-from app.services.reviews import PerformanceRebuildError, rebuild_daily_performance
+from app.schemas.corporate_action import CorporateActionProcessRequest
+from app.schemas.review import LedgerSnapshotCapture, PerformanceDailyRebuild
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -30,45 +29,37 @@ def rebuild_daily_performance_task() -> None:
     performance_date = now_china().date()
     with SessionLocal() as db:
         try:
-            process_due_instrument_lifecycle_events(
-                db,
-                as_of=performance_date,
-            )
-            db.commit()
+            process_due_lifecycle_events_use_case(db, as_of=performance_date)
         except Exception:
             db.rollback()
             logger.exception("日终兜底处理证券身份事件失败。")
-        portfolio_rows = list(
-            db.execute(
-                select(Portfolio.id, Portfolio.user_id)
-                .where(Portfolio.status == "active")
-                .order_by(Portfolio.id)
-            )
-        )
+        portfolio_rows = query_active_portfolio_owners(db)
+
     for portfolio_id, user_id in portfolio_rows:
         with SessionLocal() as db:
             try:
-                process_portfolio_corporate_actions(
+                process_corporate_actions_use_case(
                     db,
                     user_id=user_id,
                     portfolio_id=portfolio_id,
-                    as_of=performance_date,
+                    payload=CorporateActionProcessRequest(as_of=performance_date),
                 )
-                db.commit()
-                capture_portfolio_ledger_snapshot(
+                capture_ledger_snapshot_use_case(
                     db,
                     user_id=user_id,
-                    portfolio_id=portfolio_id,
-                    snapshot_date=performance_date,
+                    payload=LedgerSnapshotCapture(
+                        portfolio_id=portfolio_id,
+                        snapshot_date=performance_date,
+                    ),
                 )
-                db.commit()
-                rebuild_daily_performance(
+                rebuild_performance_daily_use_case(
                     db,
                     user_id=user_id,
-                    portfolio_id=portfolio_id,
-                    performance_date=performance_date,
+                    payload=PerformanceDailyRebuild(
+                        portfolio_id=portfolio_id,
+                        performance_date=performance_date,
+                    ),
                 )
-                db.commit()
             except (
                 CorporateActionProcessingError,
                 LedgerSnapshotError,
@@ -83,7 +74,4 @@ def rebuild_daily_performance_task() -> None:
                 )
             except Exception:
                 db.rollback()
-                logger.exception(
-                    "组合 %s 自动日度绩效重建失败。",
-                    portfolio_id,
-                )
+                logger.exception("组合 %s 自动日度绩效重建失败。", portfolio_id)

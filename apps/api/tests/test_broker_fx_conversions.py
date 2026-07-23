@@ -1,6 +1,6 @@
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import time, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -13,9 +13,7 @@ from app.core.time import now_china
 from app.db.base import Base
 from app.models import (
     Account,
-    BrokerAccountBinding,
     BrokerConnection,
-    BrokerLiveAdmission,
     BrokerSafetySwitch,
     CashMovement,
     DataProviderRecord,
@@ -34,7 +32,10 @@ from app.schemas.broker_fx import (
     BrokerFxStatusRead,
     BrokerFxSubmissionRead,
 )
-from app.services.broker_accounts import upsert_broker_account_binding
+from app.services.broker_accounts import (
+    BrokerAccountBindingError,
+    upsert_broker_account_binding,
+)
 from app.services.broker_fx_conversions import (
     create_broker_fx_submission,
     process_broker_fx_submission,
@@ -462,67 +463,10 @@ def test_broker_fx_mismatch_blocks_without_mutating_cash_ledger() -> None:
         assert safety_switch.is_active is True
 
 
-def test_production_broker_fx_enforces_source_admission_notional_limit() -> None:
+def test_production_legacy_broker_fx_is_blocked_by_provider_allowlist() -> None:
     with build_session() as db:
-        user, portfolio, source, destination, _connection = seed_broker_fx_fixture(
-            db,
-            environment="production",
-        )
-        plan = create_approved_plan(
-            db,
-            user=user,
-            portfolio=portfolio,
-            source=source,
-            destination=destination,
-        )
-        bindings = list(
-            db.scalars(
-                select(BrokerAccountBinding).where(
-                    BrokerAccountBinding.portfolio_id == portfolio.id
-                )
-            )
-        )
-        current_time = now_china()
-        for binding in bindings:
-            db.add(
-                BrokerLiveAdmission(
-                    user_id=user.id,
-                    portfolio_id=portfolio.id,
-                    account_id=binding.account_id,
-                    binding_id=binding.id,
-                    version=1,
-                    status="active",
-                    automation_level="L2",
-                    market="FX",
-                    allowed_symbols=[],
-                    allowed_strategy_version_ids=[],
-                    max_order_notional=(
-                        Decimal("5000")
-                        if binding.account_id == source.id
-                        else Decimal("100000")
-                    ),
-                    max_daily_notional=Decimal("200000"),
-                    window_timezone="Asia/Shanghai",
-                    window_start=time(0, 0),
-                    window_end=time(23, 59, 59),
-                    requires_manual_confirmation=True,
-                    minimum_shadow_days=20,
-                    shadow_days_at_approval=20,
-                    approval_reason="允许在受控金额和时段内演练 production 换汇。",
-                    approved_by_user_id=user.id,
-                    approved_at=current_time,
-                    expires_at=current_time + timedelta(days=1),
-                )
-            )
-        db.flush()
-
-        with pytest.raises(ValueError, match="超过单笔准入上限"):
-            create_broker_fx_submission(
+        with pytest.raises(BrokerAccountBindingError, match="QMT/PTrade 白名单"):
+            seed_broker_fx_fixture(
                 db,
-                user_id=user.id,
-                portfolio_id=portfolio.id,
-                plan_id=plan.id,
-                expected_version=plan.review_version,
-                idempotency_key="production-broker-fx-001",
-                settings=Settings(broker_live_trading_enabled=True),
+                environment="production",
             )

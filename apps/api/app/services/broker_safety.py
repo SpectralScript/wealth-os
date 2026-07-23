@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.models import BrokerSafetySwitch, OrderPlan
+from app.orders.provider_policy import is_supported_live_broker
 from app.services.auth import write_audit
 from app.services.broker_admissions import check_live_admission
 
@@ -54,6 +55,11 @@ def check_broker_submit_safety(
     }
     blockers: list[str] = []
 
+    if not is_supported_live_broker(
+        broker_type=broker_type,
+        environment=environment,
+    ):
+        blockers.append("unsupported_live_broker")
     if broker_type != "simulated" and not active_settings.broker_live_trading_enabled:
         blockers.append("live_trading_disabled")
     elif broker_type != "simulated" and environment == "production" and enforce_live_admission:
@@ -95,6 +101,7 @@ def check_broker_submit_safety(
         blockers.append("symbol_allowlist")
         evidence["allowed_symbols"] = sorted(allowed_symbols)
 
+    blockers = list(dict.fromkeys(blockers))
     decision = BrokerSafetyDecision(
         status="BLOCK" if blockers else "PASS",
         rule_codes=blockers,

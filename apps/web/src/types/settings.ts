@@ -25,6 +25,10 @@ export type SettingsAccountRead = {
 };
 
 export type SettingsOverviewRead = {
+  projection_version?: "v1";
+  cache_key?: string;
+  as_of?: string;
+  findings?: string[];
   user: UserRead;
   summary: SettingsSummaryRead;
   accounts: SettingsAccountRead[];

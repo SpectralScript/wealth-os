@@ -84,6 +84,7 @@ def build_trading_overview(
     trade_date: date,
     broker_type: str = "simulated",
     environment: str = "sandbox",
+    workspace: str | None = None,
 ) -> TradingOverviewRead:
     portfolios = _list_portfolios(db, user_id=user_id)
     selected_portfolio = _select_portfolio(portfolios, portfolio_id)
@@ -165,7 +166,16 @@ def build_trading_overview(
         else None
     )
 
-    return TradingOverviewRead(
+    overview = TradingOverviewRead(
+        cache_key=(
+            f"trading-overview:v1:{user_id}:{workspace or 'full'}:"
+            f"{selected_portfolio.id if selected_portfolio is not None else 'none'}:"
+            f"{selected_account_id or 'none'}:{trade_date.isoformat()}:"
+            f"{broker_type}:{environment}"
+        ),
+        as_of=now_china(),
+        workspace=workspace,
+        findings=[action.description for action in pending_actions],
         context=TradingContextRead(
             portfolio_id=selected_portfolio.id if selected_portfolio is not None else None,
             account_id=selected_account_id,
@@ -216,6 +226,67 @@ def build_trading_overview(
         ],
         pending_actions=pending_actions,
         timeline=timeline,
+    )
+    return project_trading_workspace(overview, workspace=workspace)
+
+
+def project_trading_workspace(
+    overview: TradingOverviewRead,
+    *,
+    workspace: str | None,
+) -> TradingOverviewRead:
+    """保留共享上下文和汇总，仅传输当前工作区实际消费的明细。"""
+
+    if workspace is None:
+        return overview
+
+    fields_by_workspace = {
+        "overview": {"portfolio_summary", "pending_actions"},
+        "positions": {
+            "portfolio_summary",
+            "positions",
+            "position_lots",
+            "corporate_action_entitlements",
+        },
+        "rebalance": {"positions", "risk_snapshots"},
+        "plans": {"order_plans", "data_quality_issues"},
+        "execution": {"orders", "trades"},
+        "records": {"trades", "timeline"},
+        "risk": {
+            "positions",
+            "risk_checks",
+            "risk_snapshots",
+            "risk_summary",
+            "reconciliation_runs",
+            "data_quality_issues",
+        },
+    }
+    retained_fields = fields_by_workspace.get(workspace)
+    if retained_fields is None:
+        return overview
+
+    detail_defaults: dict[str, object] = {
+        "portfolio_summary": None,
+        "positions": [],
+        "position_lots": [],
+        "corporate_action_entitlements": [],
+        "order_plans": [],
+        "orders": [],
+        "trades": [],
+        "risk_checks": [],
+        "risk_snapshots": [],
+        "risk_summary": {},
+        "reconciliation_runs": [],
+        "data_quality_issues": [],
+        "pending_actions": [],
+        "timeline": [],
+    }
+    return overview.model_copy(
+        update={
+            field: default
+            for field, default in detail_defaults.items()
+            if field not in retained_fields
+        }
     )
 
 

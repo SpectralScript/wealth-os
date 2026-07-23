@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -76,6 +77,11 @@ class TradingTimelineItemRead(BaseModel):
 
 
 class TradingOverviewRead(BaseModel):
+    projection_version: Literal["v1"] = "v1"
+    cache_key: str
+    as_of: datetime
+    workspace: str | None = None
+    findings: list[str] = Field(default_factory=list)
     context: TradingContextRead
     summary: TradingOverviewSummaryRead
     portfolios: list[PortfolioRead]

@@ -1,17 +1,482 @@
-from datetime import datetime
+import asyncio
+from datetime import date, datetime
 from typing import cast
 
 from sqlalchemy import case, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.models import DataJob
-from app.schemas.datahub import DataJobRead, DataJobSummaryRead, DataJobWorkbenchRead
+from app.core.config import get_settings
+from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
+from app.datahub.jobs.ashare_datasets import (
+    AshareDatasetFetcher,
+    AshareDatasetJobRequest,
+    AshareDatasetJobResult,
+    run_ashare_dataset_job,
+)
+from app.datahub.jobs.daily_bars import (
+    DailyBarDataJobRequest,
+    DailyBarDataJobResult,
+    DailyBarFetcher,
+    run_daily_bar_data_job,
+)
+from app.datahub.jobs.trading_statuses import (
+    TRADING_STATUS_DATASET_CODE,
+    TradingStatusDataJobError,
+    TradingStatusDataJobRequest,
+    TradingStatusDataJobResult,
+    TradingStatusFetcher,
+    run_trading_status_data_job,
+)
+from app.datahub.registry import build_provider_client
+from app.jobs.types import JobStatus, JobType
+from app.models import DataJob, DataProviderRecord, JobRun
+from app.schemas.datahub import (
+    DataJobRead,
+    DataJobRunRequest,
+    DataJobSummaryRead,
+    DataJobWorkbenchRead,
+)
+from app.schemas.job import JobRunRead
+from app.services.jobs import claim_job, complete_job, create_job, fail_job
+
+
+class DataJobCommandError(Exception):
+    """数据任务命令不满足应用层约束。"""
+
+    def __init__(
+        self,
+        detail: str | dict[str, str],
+        *,
+        error_code: str,
+    ) -> None:
+        super().__init__(detail if isinstance(detail, str) else detail.get("message", ""))
+        self.detail = detail
+        self.error_code = error_code
+
+
+def run_data_job_use_case(
+    db: Session,
+    *,
+    payload: DataJobRunRequest,
+    user_id: str,
+    daily_bar_provider: DailyBarFetcher,
+    ashare_dataset_provider: AshareDatasetFetcher,
+) -> DataJobRead:
+    provider = db.scalar(
+        select(DataProviderRecord).where(DataProviderRecord.code == payload.provider_code)
+    )
+    if provider is None:
+        raise DataJobCommandError("未找到数据源。", error_code="provider_not_found")
+    if not provider.is_active:
+        raise DataJobCommandError("数据源未启用。", error_code="provider_inactive")
+
+    if payload.execute_now:
+        if payload.provider_code not in {"akshare", "tushare"}:
+            raise DataJobCommandError(
+                "当前只支持立即执行 tushare 或 akshare A 股数据任务。",
+                error_code="unsupported_provider",
+            )
+        daily_bar_provider, ashare_dataset_provider = resolve_execute_now_providers(
+            provider,
+            daily_bar_provider=daily_bar_provider,
+            ashare_dataset_provider=ashare_dataset_provider,
+        )
+        execution = start_data_job_execution(db, user_id=user_id, payload=payload)
+        try:
+            run_result = run_execute_now_job(
+                db,
+                payload=payload,
+                user_id=user_id,
+                daily_bar_provider=daily_bar_provider,
+                ashare_dataset_provider=ashare_dataset_provider,
+            )
+            data_job = load_executed_job(db, run_result.job_id)
+            execution = complete_data_job_execution(db, execution=execution, data_job=data_job)
+            return project_data_job(data_job, execution=execution)
+        except Exception as exc:
+            fail_data_job_execution(db, execution_id=execution.id, error=exc)
+            raise
+
+    queued_params, queued_lineage = build_queued_job_params_and_lineage(
+        payload,
+        created_by=user_id,
+    )
+    job = DataJob(
+        job_code=payload.job_code,
+        provider_code=payload.provider_code,
+        dataset=payload.dataset,
+        market=payload.market,
+        symbols=payload.symbols,
+        job_type=payload.job_type,
+        status="queued",
+        records_fetched=0,
+        records_inserted=0,
+        records_updated=0,
+        records_failed=0,
+        params=queued_params,
+        lineage=queued_lineage,
+    )
+    db.add(job)
+    db.flush()
+    execution = create_job(
+        db,
+        owner_user_id=user_id,
+        job_type=JobType.DATA_SYNC,
+        payload=payload.model_dump(mode="json"),
+        queue=get_settings().celery_data_queue,
+    ).job
+    execution.domain_run_id = job.id
+    db.commit()
+    db.refresh(job)
+    db.refresh(execution)
+    return project_data_job(job, execution=execution)
+
+
+def start_data_job_execution(
+    db: Session,
+    *,
+    user_id: str,
+    payload: DataJobRunRequest,
+) -> JobRun:
+    execution = create_job(
+        db,
+        owner_user_id=user_id,
+        job_type=JobType.DATA_SYNC,
+        payload=payload.model_dump(mode="json"),
+        queue=get_settings().celery_data_queue,
+    ).job
+    claimed = claim_job(db, execution.id, step_name="sync_data")
+    if claimed is None:
+        raise DataJobCommandError(
+            "数据任务执行状态创建失败。",
+            error_code="execution_state_invalid",
+        )
+    db.commit()
+    db.refresh(claimed)
+    return claimed
+
+
+def complete_data_job_execution(
+    db: Session,
+    *,
+    execution: JobRun,
+    data_job: DataJob,
+) -> JobRun:
+    result = DataJobRead.model_validate(data_job).model_dump(mode="json")
+    complete_job(
+        db,
+        execution,
+        result=result,
+        domain_run_id=data_job.id,
+    )
+    db.commit()
+    db.refresh(execution)
+    return execution
+
+
+def fail_data_job_execution(
+    db: Session,
+    *,
+    execution_id: str,
+    error: Exception,
+) -> None:
+    db.rollback()
+    execution = db.get(JobRun, execution_id)
+    if execution is None or JobStatus(execution.status) in {
+        JobStatus.CANCELLED,
+        JobStatus.FAILED,
+        JobStatus.SUCCEEDED,
+        JobStatus.TIMED_OUT,
+    }:
+        return
+    error_code = error.error_code if isinstance(error, DataJobCommandError) else "data_sync_failed"
+    fail_job(
+        db,
+        execution,
+        error_code=error_code,
+        error_message=str(error) or "数据同步任务执行失败。",
+    )
+    db.commit()
+
+
+def project_data_job(
+    data_job: DataJob,
+    *,
+    execution: JobRun | None,
+) -> DataJobRead:
+    return DataJobRead.model_validate(data_job).model_copy(
+        update={
+            "execution": JobRunRead.model_validate(execution) if execution is not None else None
+        }
+    )
+
+
+def project_data_jobs_with_executions(
+    db: Session,
+    data_jobs: list[DataJob],
+    *,
+    user_id: str,
+) -> list[DataJobRead]:
+    data_job_ids = [job.id for job in data_jobs]
+    if not data_job_ids:
+        return []
+    executions = db.scalars(
+        select(JobRun)
+        .options(selectinload(JobRun.steps))
+        .where(
+            JobRun.job_type == JobType.DATA_SYNC.value,
+            JobRun.owner_user_id == user_id,
+            JobRun.domain_run_id.in_(data_job_ids),
+        )
+        .order_by(JobRun.created_at.desc())
+    )
+    execution_by_domain_id: dict[str, JobRun] = {}
+    for execution in executions:
+        if execution.domain_run_id is not None:
+            execution_by_domain_id.setdefault(execution.domain_run_id, execution)
+    return [
+        project_data_job(job, execution=execution_by_domain_id.get(job.id))
+        for job in data_jobs
+    ]
+
+
+def build_queued_job_params_and_lineage(
+    payload: DataJobRunRequest,
+    *,
+    created_by: str,
+) -> tuple[dict[str, object], dict[str, object]]:
+    params = dict(payload.params)
+    lineage: dict[str, object] = {"created_by": created_by}
+    if payload.job_type != "raw_fetch":
+        return params, lineage
+
+    provider_apis = provider_apis_for_raw_payload(payload)
+    if provider_apis:
+        lineage["provider_api"] = provider_apis[0]
+        lineage["provider_apis"] = provider_apis
+    first_symbol = payload.symbols[0] if payload.symbols else None
+    if first_symbol:
+        apply_symbol_params(
+            params,
+            dataset=payload.dataset,
+            provider_code=payload.provider_code,
+            provider_api=provider_apis[0] if provider_apis else None,
+            symbol=first_symbol,
+        )
+    lineage["provider_params_source"] = "derived_from_job_payload"
+    return params, lineage
+
+
+def provider_apis_for_raw_payload(payload: DataJobRunRequest) -> list[str]:
+    adapter = STOCK_RESEARCH_ADAPTER_REGISTRY.get(payload.dataset)
+    provider_api_names = adapter.provider_apis.get(payload.provider_code) if adapter else None
+    if not provider_api_names:
+        return []
+    return [api for api in provider_api_names.split("/") if api]
+
+
+def apply_symbol_params(
+    params: dict[str, object],
+    *,
+    dataset: str,
+    provider_code: str,
+    provider_api: str | None,
+    symbol: str,
+) -> None:
+    if provider_code == "tushare":
+        if dataset in {"cn_index_daily_bars", "cn_index_weights"}:
+            params.setdefault("index_code", normalize_provider_symbol(symbol, keep_suffix=True))
+            return
+        if dataset in {"cn_etf_tracking_index", "cn_sw_industry_membership"}:
+            params.setdefault("ts_code", normalize_provider_symbol(symbol, keep_suffix=True))
+            return
+        if dataset.startswith("cn_a_") or dataset in {
+            "cn_stock_announcements",
+            "cn_a_money_flow",
+            "cn_a_dragon_tiger",
+            "cn_a_block_trades",
+        }:
+            params.setdefault("ts_code", normalize_provider_symbol(symbol, keep_suffix=True))
+        return
+
+    if provider_code == "akshare" and provider_api in {
+        "index_zh_a_hist",
+        "stock_news_em",
+        "stock_notice_report",
+        "stock_zh_a_hist",
+        "stock_zh_a_daily",
+        "stock_financial_analysis_indicator",
+    }:
+        params.setdefault("symbol", normalize_provider_symbol(symbol, keep_suffix=False))
+
+
+def normalize_provider_symbol(symbol: str, *, keep_suffix: bool) -> str:
+    normalized = symbol.strip().upper()
+    if keep_suffix:
+        return normalized
+    return normalized.split(".", maxsplit=1)[0]
+
+
+def resolve_execute_now_providers(
+    provider: DataProviderRecord,
+    *,
+    daily_bar_provider: DailyBarFetcher,
+    ashare_dataset_provider: AshareDatasetFetcher,
+) -> tuple[DailyBarFetcher, AshareDatasetFetcher]:
+    if provider.code == "tushare" and not provider_has_saved_tushare_token(provider):
+        return daily_bar_provider, ashare_dataset_provider
+
+    provider_client = build_provider_client(provider)
+    if provider_client is None:
+        raise DataJobCommandError(
+            "当前数据源暂无可执行适配器。",
+            error_code="adapter_unavailable",
+        )
+    return cast(DailyBarFetcher, provider_client), cast(AshareDatasetFetcher, provider_client)
+
+
+def provider_has_saved_tushare_token(provider: DataProviderRecord) -> bool:
+    if provider.code != "tushare":
+        return False
+    token = (provider.config or {}).get("api_token")
+    return isinstance(token, str) and bool(token.strip())
+
+
+def parse_data_job_date_param(params: dict[str, object], key: str) -> date:
+    value = params.get(key)
+    if not isinstance(value, str):
+        raise DataJobCommandError(
+            f"params.{key} 必须是 YYYY-MM-DD 日期字符串。",
+            error_code="invalid_payload",
+        )
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise DataJobCommandError(
+            f"params.{key} 必须是 YYYY-MM-DD 日期字符串。",
+            error_code="invalid_payload",
+        ) from exc
+
+
+def run_execute_now_job(
+    db: Session,
+    *,
+    payload: DataJobRunRequest,
+    user_id: str | None,
+    daily_bar_provider: DailyBarFetcher,
+    ashare_dataset_provider: AshareDatasetFetcher,
+) -> DailyBarDataJobResult | AshareDatasetJobResult | TradingStatusDataJobResult:
+    tushare_only_datasets = {
+        "cn_a_corporate_actions",
+        "cn_a_trading_statuses",
+    }
+    if payload.dataset in tushare_only_datasets and payload.provider_code != "tushare":
+        raise DataJobCommandError(
+            "A 股公司行动与停复牌状态当前仅支持通过 TuShare Pro 立即同步。",
+            error_code="unsupported_provider",
+        )
+    if payload.dataset == "cn_a_daily_bars":
+        run_result = asyncio.run(
+            run_daily_bar_data_job(
+                db,
+                request=DailyBarDataJobRequest(
+                    job_code=payload.job_code,
+                    provider_code=payload.provider_code,
+                    market=payload.market or "CN_A",
+                    symbols=payload.symbols,
+                    start=parse_data_job_date_param(payload.params, "start"),
+                    end=parse_data_job_date_param(payload.params, "end"),
+                ),
+                provider=daily_bar_provider,
+            )
+        )
+        db.commit()
+        return run_result
+
+    if payload.dataset == TRADING_STATUS_DATASET_CODE:
+        try:
+            trading_status_result = asyncio.run(
+                run_trading_status_data_job(
+                    db,
+                    request=TradingStatusDataJobRequest(
+                        user_id=user_id,
+                        job_code=payload.job_code,
+                        start=parse_data_job_date_param(payload.params, "start"),
+                        end=parse_data_job_date_param(payload.params, "end"),
+                    ),
+                    provider=cast(TradingStatusFetcher, ashare_dataset_provider),
+                )
+            )
+        except TradingStatusDataJobError as exc:
+            db.commit()
+            raise DataJobCommandError(
+                {"message": str(exc), "job_id": exc.job_id},
+                error_code="invalid_payload",
+            ) from exc
+        db.commit()
+        return trading_status_result
+
+    supported_datasets = {
+        "cn_a_instruments",
+        "cn_a_trade_calendar",
+        "cn_a_adj_factors",
+        "cn_a_corporate_actions",
+        "cn_a_finance_basic",
+    }
+    if payload.dataset not in supported_datasets:
+        raise DataJobCommandError(
+            "当前只支持立即执行 A 股 DataHub 数据任务。",
+            error_code="unsupported_dataset",
+        )
+
+    request = AshareDatasetJobRequest(
+        job_code=payload.job_code,
+        provider_code=payload.provider_code,
+        dataset=payload.dataset,
+        market=payload.market or "CN_A",
+        symbols=payload.symbols,
+        start=parse_optional_data_job_date_param(payload.params, "start"),
+        end=parse_optional_data_job_date_param(payload.params, "end"),
+    )
+    try:
+        ashare_run_result = asyncio.run(
+            run_ashare_dataset_job(
+                db,
+                request=request,
+                provider=ashare_dataset_provider,
+            )
+        )
+    except ValueError as exc:
+        raise DataJobCommandError(str(exc), error_code="invalid_payload") from exc
+    db.commit()
+    return ashare_run_result
+
+
+def parse_optional_data_job_date_param(
+    params: dict[str, object],
+    key: str,
+) -> date | None:
+    if key not in params:
+        return None
+    return parse_data_job_date_param(params, key)
+
+
+def load_executed_job(db: Session, job_id: str) -> DataJob:
+    job = db.get(DataJob, job_id)
+    if job is None:
+        raise DataJobCommandError(
+            "数据任务执行后未找到任务记录。",
+            error_code="result_not_found",
+        )
+    db.refresh(job)
+    return job
 
 
 def query_data_jobs(
     db: Session,
     *,
+    user_id: str,
     provider_code: str | None,
     dataset: str | None,
     status_filter: str | None,
@@ -24,12 +489,17 @@ def query_data_jobs(
         statement = statement.where(DataJob.dataset == dataset)
     if status_filter is not None:
         statement = statement.where(DataJob.status == status_filter)
-    return [DataJobRead.model_validate(job) for job in db.scalars(statement)]
+    return project_data_jobs_with_executions(
+        db,
+        list(db.scalars(statement)),
+        user_id=user_id,
+    )
 
 
 def query_data_job_workbench(
     db: Session,
     *,
+    user_id: str,
     provider_code: str | None,
     dataset: str | None,
     status_filter: str | None,
@@ -83,7 +553,7 @@ def query_data_job_workbench(
     summary_row = db.execute(summary_statement).one()._mapping
 
     return DataJobWorkbenchRead(
-        items=[DataJobRead.model_validate(item) for item in items],
+        items=project_data_jobs_with_executions(db, items, user_id=user_id),
         total=total,
         summary=DataJobSummaryRead(
             running_count=int(summary_row["running_count"] or 0),

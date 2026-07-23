@@ -5,6 +5,8 @@ import type { SignalRead, StrategyRead, StrategyRunRead } from "./strategy";
 import type { WatchlistRead } from "./watchlist";
 
 export type ResearchOverviewRead = {
+  projection_version?: "v1";
+  cache_key?: string;
   as_of: string;
   markets: MarketRead[];
   instruments: InstrumentListResponse;

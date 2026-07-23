@@ -543,6 +543,7 @@ def test_ibkr_flex_endpoint_normalizes_and_applies_actual_settlement() -> None:
             / "ibkr"
             / "flex_corporate_actions.xml"
         ).read_text(encoding="utf-8")
+        content = content.replace("20260720", second_date.strftime("%Y%m%d"))
         request_payload = {
             "portfolio_id": portfolio_id,
             "account_id": account_id,
@@ -573,7 +574,7 @@ def test_ibkr_flex_endpoint_normalizes_and_applies_actual_settlement() -> None:
         assert created.json()["external_account_id"] == "U1234567"
         assert created.json()["corporate_action_count"] == 1
         assert created.json()["snapshot_count"] == 0
-        assert created.json()["status"] == "review"
+        assert created.json()["status"] == "review", created.json()["findings"]
         source_adapter = created.json()["summary"]["source_adapter"]
         assert source_adapter["adapter"] == "ibkr-flex-corporate-actions-v1"
         assert source_adapter["content_format"] == "xml"

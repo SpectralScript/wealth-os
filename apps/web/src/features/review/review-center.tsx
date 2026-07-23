@@ -22,6 +22,7 @@ import {
   fetchPerformanceAnalytics,
   fetchPerformanceDaily,
   fetchReviewOverview,
+  fetchReviewWorkspaceOverview,
   fetchTradeReviews,
   generateMonthlyReview,
   rebuildPerformanceDaily,
@@ -152,6 +153,26 @@ export function ReviewCenter({
       }
       setState({ status: "loading" });
       try {
+        try {
+          const projection = await fetchReviewWorkspaceOverview(accessToken, {
+            workspace,
+            initialTradeId: normalizedInitialTradeId || undefined,
+            start: periodStart,
+            end: periodEnd,
+            analyticsStart: periodStart,
+            analyticsEnd: periodEnd,
+          });
+          if (!mounted) {
+            return;
+          }
+          setPortfolios(projection.portfolios);
+          setSelectedPortfolioId(projection.selected_portfolio_id ?? "");
+          setTrades(projection.trades);
+          setState({ status: "ready" });
+          return;
+        } catch {
+          // 兼容尚未部署 workspace projection 的旧 API。
+        }
         const [nextPortfolios, recentTrades, initialTrades, nextTradeReviews] = await Promise.all([
           fetchPortfolios(accessToken),
           fetchTrades(accessToken, { limit: 20 }),
@@ -195,7 +216,13 @@ export function ReviewCenter({
     return () => {
       mounted = false;
     };
-  }, [accessToken, normalizedInitialTradeId]);
+  }, [
+    accessToken,
+    normalizedInitialTradeId,
+    periodEnd,
+    periodStart,
+    workspace,
+  ]);
 
   useEffect(() => {
     if (!normalizedInitialTradeId || trades.length === 0) {
@@ -235,6 +262,31 @@ export function ReviewCenter({
       }
       setIsAnalyticsLoading(workspace === "performance");
       try {
+        try {
+          const projection = await fetchReviewWorkspaceOverview(accessToken, {
+            workspace,
+            portfolioId: selectedPortfolioId,
+            start: periodStart,
+            end: periodEnd,
+            analyticsStart,
+            analyticsEnd,
+          });
+          if (!mounted) {
+            return;
+          }
+          setOverview(projection.overview);
+          setDailyReviews(projection.daily_reviews);
+          setTrades((current) => mergeTradesById(projection.trades, current));
+          setTradeReviews(projection.trade_reviews);
+          setMistakeReviews(projection.mistake_reviews);
+          setPerformanceItems(projection.performance_items);
+          setMonthlyReviews(projection.monthly_reviews);
+          setPerformanceAnalytics(projection.performance_analytics);
+          setLedgerSnapshots(projection.ledger_snapshots);
+          return;
+        } catch {
+          // 旧 API 回退到原有资源查询，避免部署窗口内阻断复盘。
+        }
         const [
           nextOverview,
           nextReviews,

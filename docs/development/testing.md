@@ -30,6 +30,11 @@
 
 它执行 API Ruff、mypy、pytest，Web ESLint、TypeScript、Vitest、Next.js build，以及统一 CLI 和四环境 Compose 配置测试。test 环境成功或失败后都会清理容器和数据卷。
 
+`pyqlib==0.9.7` 没有 Linux arm64 wheel。隔离 test 镜像因此仅在 `linux/amd64` 安装
+`qlib-native` 并执行原生 Qlib 冒烟；在 Linux arm64 上执行同一完整验证时，核心测试集仍必须全部通过，
+原生 Qlib 用例会明确标记为可选跳过。Qlib 发布镜像仍须在受支持的 `linux/amd64` 构建机单独构建和验收，
+不能把 arm64 上的跳过记录当作 Qlib production 准入。
+
 需要直接使用宿主机依赖时，等价的核心检查为：
 
 ```bash

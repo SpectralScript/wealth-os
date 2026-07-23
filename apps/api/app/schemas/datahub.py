@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.job import JobRunRead
+
 
 class DataProviderHealthRead(BaseModel):
     id: str
@@ -293,6 +295,7 @@ class DataJobRead(BaseModel):
     params: dict[str, object]
     lineage: dict[str, object]
     created_at: datetime
+    execution: JobRunRead | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -495,3 +498,17 @@ class EtfHoldingSnapshotRead(BaseModel):
     lookthrough_eligible: bool
     findings: list[dict[str, object]]
     created_at: datetime
+
+
+class DataWorkspaceOverviewRead(BaseModel):
+    projection_version: Literal["v1"] = "v1"
+    cache_key: str
+    as_of: datetime
+    workspace: Literal["items", "sources", "runs"]
+    findings: list[str] = Field(default_factory=list)
+    overview: DataOverviewRead | None = None
+    providers: list[DataProviderWithHealthRead] = Field(default_factory=list)
+    jobs: list[DataJobRead] = Field(default_factory=list)
+    quality_issues: list[DataQualityIssueRead] = Field(default_factory=list)
+    bootstrap: AshareBootstrapStatusRead | None = None
+    provider_catalog: DataProviderCatalogRead | None = None

@@ -314,6 +314,7 @@ export function jobStatusText(status: string) {
   const labels: Record<string, string> = {
     blocked: "已阻断",
     completed: "已完成",
+    cancelled: "已取消",
     degraded: "降级",
     failed: "失败",
     healthy: "可用",

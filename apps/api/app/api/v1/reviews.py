@@ -1,20 +1,34 @@
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
-from app.db.session import get_db
-from app.models import (
-    DailyReview,
-    MistakeReview,
-    MonthlyReview,
-    PerformanceDaily,
-    PortfolioLedgerSnapshot,
-    TradeReview,
-    User,
+from app.application.review_workspace import (
+    ReviewWorkspacePortfolioNotFoundError,
+    query_review_workspace_overview,
 )
+from app.application.reviews import (
+    LedgerSnapshotError,
+    PerformanceRebuildError,
+    capture_ledger_snapshot_use_case,
+    create_mistake_review_use_case,
+    generate_monthly_review_use_case,
+    query_daily_reviews,
+    query_ledger_snapshots,
+    query_mistake_reviews,
+    query_monthly_reviews,
+    query_performance_analytics,
+    query_performance_daily,
+    query_review_overview,
+    query_trade_reviews,
+    rebuild_performance_daily_use_case,
+    save_daily_review_use_case,
+    save_trade_review_use_case,
+)
+from app.db.session import get_db
+from app.models import User
 from app.schemas.review import (
     DailyReviewCreate,
     DailyReviewRead,
@@ -28,28 +42,9 @@ from app.schemas.review import (
     PerformanceDailyRead,
     PerformanceDailyRebuild,
     ReviewOverviewRead,
+    ReviewWorkspaceOverviewRead,
     TradeReviewCreate,
     TradeReviewRead,
-)
-from app.services.ledger_snapshots import (
-    LedgerSnapshotError,
-    capture_portfolio_ledger_snapshot,
-    list_portfolio_ledger_snapshots,
-)
-from app.services.reviews import (
-    PerformanceRebuildError,
-    aggregate_monthly_review,
-    build_performance_analytics,
-    build_review_overview,
-    create_mistake_review,
-    create_or_update_daily_review,
-    create_or_update_trade_review,
-    list_daily_reviews,
-    list_mistake_reviews,
-    list_monthly_reviews,
-    list_performance_daily,
-    list_trade_reviews,
-    rebuild_daily_performance,
 )
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
@@ -72,9 +67,9 @@ def get_review_overview(
     end: date,
     current_user: CurrentUser,
     db: DbSession,
-) -> dict[str, object]:
+) -> ReviewOverviewRead:
     try:
-        return build_review_overview(
+        return query_review_overview(
             db,
             user_id=current_user.id,
             portfolio_id=portfolio_id,
@@ -83,6 +78,39 @@ def get_review_overview(
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get(
+    "/workspace-overview",
+    response_model=ReviewWorkspaceOverviewRead,
+    summary="查看复盘工作区投影",
+    description="按总览、每日复盘、交易归因或绩效工作区返回有界首屏 read model。",
+)
+def get_review_workspace_overview(
+    start: date,
+    end: date,
+    analytics_start: date,
+    analytics_end: date,
+    current_user: CurrentUser,
+    db: DbSession,
+    workspace: Literal["overview", "journal", "trades", "performance"] = "overview",
+    portfolio_id: str | None = None,
+    initial_trade_id: str | None = None,
+) -> ReviewWorkspaceOverviewRead:
+    try:
+        return query_review_workspace_overview(
+            db,
+            user_id=current_user.id,
+            workspace=workspace,
+            portfolio_id=portfolio_id,
+            initial_trade_id=initial_trade_id,
+            start=start,
+            end=end,
+            analytics_start=analytics_start,
+            analytics_end=analytics_end,
+        )
+    except ReviewWorkspacePortfolioNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到组合。") from exc
 
 
 @router.get(
@@ -97,8 +125,8 @@ def get_daily_reviews(
     portfolio_id: str | None = None,
     limit: Limit = 50,
     offset: Offset = 0,
-) -> list[DailyReview]:
-    return list_daily_reviews(
+) -> list[DailyReviewRead]:
+    return query_daily_reviews(
         db,
         user_id=current_user.id,
         portfolio_id=portfolio_id,
@@ -118,21 +146,8 @@ def post_daily_review(
     payload: DailyReviewCreate,
     current_user: CurrentUser,
     db: DbSession,
-) -> DailyReview:
-    review = create_or_update_daily_review(
-        db,
-        user_id=current_user.id,
-        portfolio_id=payload.portfolio_id,
-        review_date=payload.review_date,
-        market_summary=payload.market_summary,
-        discipline_score=payload.discipline_score,
-        mood_score=payload.mood_score,
-        key_decisions=payload.key_decisions,
-        action_items=payload.action_items,
-    )
-    db.commit()
-    db.refresh(review)
-    return review
+) -> DailyReviewRead:
+    return save_daily_review_use_case(db, user_id=current_user.id, payload=payload)
 
 
 @router.get(
@@ -147,8 +162,8 @@ def get_trade_reviews(
     trade_id: str | None = None,
     limit: Limit = 50,
     offset: Offset = 0,
-) -> list[TradeReview]:
-    return list_trade_reviews(
+) -> list[TradeReviewRead]:
+    return query_trade_reviews(
         db,
         user_id=current_user.id,
         trade_id=trade_id,
@@ -168,23 +183,11 @@ def post_trade_review(
     payload: TradeReviewCreate,
     current_user: CurrentUser,
     db: DbSession,
-) -> TradeReview:
+) -> TradeReviewRead:
     try:
-        review = create_or_update_trade_review(
-            db,
-            user_id=current_user.id,
-            trade_id=payload.trade_id,
-            review_date=payload.review_date,
-            thesis=payload.thesis,
-            execution_notes=payload.execution_notes,
-            outcome=payload.outcome,
-            lessons=payload.lessons,
-        )
+        return save_trade_review_use_case(db, user_id=current_user.id, payload=payload)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    db.commit()
-    db.refresh(review)
-    return review
 
 
 @router.post(
@@ -198,25 +201,11 @@ def post_mistake_review(
     payload: MistakeReviewCreate,
     current_user: CurrentUser,
     db: DbSession,
-) -> MistakeReview:
+) -> MistakeReviewRead:
     try:
-        review = create_mistake_review(
-            db,
-            user_id=current_user.id,
-            portfolio_id=payload.portfolio_id,
-            trade_review_id=payload.trade_review_id,
-            mistake_type=payload.mistake_type,
-            severity=payload.severity,
-            description=payload.description,
-            root_cause=payload.root_cause,
-            prevention=payload.prevention,
-            occurred_on=payload.occurred_on,
-        )
+        return create_mistake_review_use_case(db, user_id=current_user.id, payload=payload)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    db.commit()
-    db.refresh(review)
-    return review
 
 
 @router.get(
@@ -231,8 +220,8 @@ def get_mistake_reviews(
     portfolio_id: str | None = None,
     limit: Limit = 50,
     offset: Offset = 0,
-) -> list[MistakeReview]:
-    return list_mistake_reviews(
+) -> list[MistakeReviewRead]:
+    return query_mistake_reviews(
         db,
         user_id=current_user.id,
         portfolio_id=portfolio_id,
@@ -253,9 +242,9 @@ def get_performance_ledger_snapshots(
     db: DbSession,
     limit: Limit = 100,
     offset: Offset = 0,
-) -> list[PortfolioLedgerSnapshot]:
+) -> list[LedgerSnapshotRead]:
     try:
-        return list_portfolio_ledger_snapshots(
+        return query_ledger_snapshots(
             db,
             user_id=current_user.id,
             portfolio_id=portfolio_id,
@@ -270,31 +259,20 @@ def get_performance_ledger_snapshots(
     "/performance/ledger-snapshots/capture",
     response_model=LedgerSnapshotRead,
     summary="生成当日组合账本快照",
-    description=("从当前账户、持仓和 FIFO 批次生成不可变快照；禁止把当前状态写成历史日期。"),
+    description="从当前账户、持仓和 FIFO 批次生成不可变快照；禁止把当前状态写成历史日期。",
 )
 def post_performance_ledger_snapshot(
     payload: LedgerSnapshotCapture,
     current_user: CurrentUser,
     db: DbSession,
-) -> PortfolioLedgerSnapshot:
+) -> LedgerSnapshotRead:
     try:
-        snapshot = capture_portfolio_ledger_snapshot(
-            db,
-            user_id=current_user.id,
-            portfolio_id=payload.portfolio_id,
-            snapshot_date=payload.snapshot_date,
-        )
+        return capture_ledger_snapshot_use_case(db, user_id=current_user.id, payload=payload)
     except LedgerSnapshotError as exc:
         error_status = (
             status.HTTP_404_NOT_FOUND if str(exc) == "未找到组合。" else status.HTTP_400_BAD_REQUEST
         )
-        raise HTTPException(
-            status_code=error_status,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    db.refresh(snapshot)
-    return snapshot
+        raise HTTPException(status_code=error_status, detail=str(exc)) from exc
 
 
 @router.get(
@@ -311,9 +289,9 @@ def get_performance_analytics(
     end: date,
     current_user: CurrentUser,
     db: DbSession,
-) -> dict[str, object]:
+) -> PerformanceAnalyticsRead:
     try:
-        return build_performance_analytics(
+        return query_performance_analytics(
             db,
             user_id=current_user.id,
             portfolio_id=portfolio_id,
@@ -342,9 +320,9 @@ def get_performance_daily(
     attribution_type: str | None = None,
     limit: Limit = 100,
     offset: Offset = 0,
-) -> list[PerformanceDaily]:
+) -> list[PerformanceDailyRead]:
     try:
-        return list_performance_daily(
+        return query_performance_daily(
             db,
             user_id=current_user.id,
             portfolio_id=portfolio_id,
@@ -371,22 +349,11 @@ def post_performance_daily_rebuild(
     payload: PerformanceDailyRebuild,
     current_user: CurrentUser,
     db: DbSession,
-) -> PerformanceDaily:
+) -> PerformanceDailyRead:
     try:
-        performance = rebuild_daily_performance(
-            db,
-            user_id=current_user.id,
-            portfolio_id=payload.portfolio_id,
-            performance_date=payload.performance_date,
-        )
+        return rebuild_performance_daily_use_case(db, user_id=current_user.id, payload=payload)
     except PerformanceRebuildError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    db.refresh(performance)
-    return performance
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.get(
@@ -401,8 +368,8 @@ def get_monthly_reviews(
     portfolio_id: str | None = None,
     limit: Limit = 50,
     offset: Offset = 0,
-) -> list[MonthlyReview]:
-    return list_monthly_reviews(
+) -> list[MonthlyReviewRead]:
+    return query_monthly_reviews(
         db,
         user_id=current_user.id,
         portfolio_id=portfolio_id,
@@ -422,17 +389,8 @@ def post_monthly_review(
     payload: MonthlyReviewGenerate,
     current_user: CurrentUser,
     db: DbSession,
-) -> MonthlyReview:
+) -> MonthlyReviewRead:
     try:
-        review = aggregate_monthly_review(
-            db,
-            user_id=current_user.id,
-            portfolio_id=payload.portfolio_id,
-            year=payload.year,
-            month=payload.month,
-        )
+        return generate_monthly_review_use_case(db, user_id=current_user.id, payload=payload)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    db.commit()
-    db.refresh(review)
-    return review

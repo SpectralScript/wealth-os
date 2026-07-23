@@ -1,6 +1,8 @@
+from app.application.broker_operations import (
+    process_due_broker_fx_submissions_use_case,
+    reconcile_due_broker_accounts_use_case,
+)
 from app.db.session import SessionLocal
-from app.services.broker_accounts import reconcile_due_broker_accounts
-from app.services.broker_fx_conversions import process_due_broker_fx_submissions
 from app.workers.broker_celery_app import broker_celery_app
 
 
@@ -10,8 +12,7 @@ from app.workers.broker_celery_app import broker_celery_app
 )  # type: ignore[untyped-decorator]
 def reconcile_due_broker_accounts_task() -> None:
     with SessionLocal() as db:
-        reconcile_due_broker_accounts(db)
-        db.commit()
+        reconcile_due_broker_accounts_use_case(db)
 
 
 @broker_celery_app.task(
@@ -20,5 +21,4 @@ def reconcile_due_broker_accounts_task() -> None:
 )  # type: ignore[untyped-decorator]
 def process_due_broker_fx_submissions_task() -> None:
     with SessionLocal() as db:
-        process_due_broker_fx_submissions(db)
-        db.commit()
+        process_due_broker_fx_submissions_use_case(db)

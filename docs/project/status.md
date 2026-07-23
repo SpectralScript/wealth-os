@@ -2,7 +2,7 @@
 
 类型：项目状态
 状态：维护中
-最后核验：2026-07-21
+最后核验：2026-07-23
 权威范围：当前实现成熟度、进行中工作、已知缺口与接手信息
 
 ## 状态摘要
@@ -15,8 +15,8 @@
 | 交易流程 | L2 可用 | 组合、风控、订单草稿、人工批准、simulated/paper 安全路径 |
 | 复盘流程 | 可用并持续增强 | 日度、单笔、错误、月度、FIFO/币种归因、TWR、政策基准和回撤 |
 | 用户任务编排 | P0 已完成，P1 持续增强 | 服务端权威投影生成今日任务、阻断和恢复动作；研究、交易和复盘已建立返回主流程入口 |
-| 生产运行 | 基线已建立 | 四环境 Compose、独立 Data/Research/Broker Worker、可选强隔离 Sandbox Gateway、Caddy、监控与备份恢复 |
-| 真实自动交易 | 未开放 | 支持白名单仅为 QMT（miniQMT）和 PTrade；两类 connector/交易 adapter 尚未完成，遗留 IBKR/Futu 路径不再受支持 |
+| 生产运行 | 本地基线已验收 | 四环境 Compose、独立 Data/Research/Broker Worker、可选强隔离 Sandbox Gateway、Caddy、监控与备份恢复；目标环境现场验收待完成 |
+| 真实自动交易 | 未开放 | QMT/PTrade 只读 agent 安全控制面已建立；原生 SDK bridge、真实账户证据和交易 adapter 尚未完成，遗留 IBKR/Futu 路径不再受支持 |
 
 ## 当前用户路径
 
@@ -32,6 +32,7 @@
 
 ## 已稳定的关键能力
 
+- 本地生产发布预验收已通过隔离全量测试、空库迁移往返、生产镜像非 root/只读检查、服务与 Worker 健康检查以及备份恢复 dry-run。目标 staging/production 的真实 secret manager、镜像仓库、数据库、对象存储、入口路由、恢复介质和 Sandbox Gateway 尚未提供，不能把本地结果记作现场上线验收。
 - 用户、角色、JWT、到期前主动轮换的 refresh session 与审计日志。
 - 市场、交易所、证券、交易日历、交易时段和历史生效规则。
 - 日 K、数据导入、质量检查、证券画像和数据新鲜度。
@@ -82,7 +83,7 @@
 - Python 回测与参数扫描成功后会原子生成正式 `ResearchRun`，保存代码、数据快照、环境与结果哈希并进入待复核状态；重复任务投递不会产生重复领域结果。
 - 正式运行使用版本化 `personal-medium-low-frequency-v1` 门禁检查实际数据依赖、有效观测数、交易次数、最大回撤和日均换手，生成 `ready` / `review` / `blocked`；阻断项禁止批准，需关注项允许人工判断。批准、驳回和重新打开使用乐观版本号防止覆盖，并写入 `research.run_review` 审计日志。
 - `python_vectorized_scan` 使用 `personal-medium-low-frequency-vectorized-scan-v1`：最多 100 个参数候选先由 vectorbt 近似成本初筛，最多 20 个候选由事件引擎按正式手数与最低费用精确复排；选中候选同时检查逐日 point-in-time 前缀不变性、纯目标权重与事件信号一致性及订单带重放。全样本选择始终保持 `review` / `promotion_eligible=false`，只能进入后续 walk-forward。
-- `qlib_workflow` 使用 `personal-medium-low-frequency-qlib-native-v1`：显式校验三段样本、实际交易日 purge、预测覆盖与永久身份，把 Qlib 临时 Recorder 规范化为统一制品；development/test 运行时包含固定依赖，staging/production 由 Gateway 仅为该任务选择独立 `QLIB_SANDBOX_IMAGE`。
+- `qlib_workflow` 使用 `personal-medium-low-frequency-qlib-native-v1`：显式校验三段样本、实际交易日 purge、预测覆盖与永久身份，把 Qlib 临时 Recorder 规范化为统一制品；支持 pyqlib wheel 的 development/test 运行时包含固定依赖，Linux arm64 核心 test 镜像明确跳过可选原生冒烟，staging/production 由 Gateway 仅为该任务选择在 `linux/amd64` 构建并验收的独立 `QLIB_SANDBOX_IMAGE`。
 - 策略验证页加载当前用户最近 20 条统一研究历史，按时间合并正式 `ResearchRun`、当前用户旧引擎回测和迁移前公共只读回测；正式运行可复核，旧记录明确保持只读。
 - 每次成功运行额外保存冻结数据快照、快照 manifest 和执行日志；策略 `print()` 输出在沙箱内最多保留 256 KiB，正式研究历史可直接校验并查看 manifest 与日志。
 - 通用 `DataItemRecord` 已支持 `effective_at`、`known_at`、`ingested_at` 和按 `source_hash` 追加修订；Python 研究协议 v3 在每日决策时点执行 point-in-time 过滤，并冻结数据版本和 `instrument_ids_by_symbol` 证券身份映射。
@@ -128,7 +129,7 @@
 ### 数据与研究
 
 - Research Worker、Research Scheduler、Broker Worker、Broker Scheduler、无凭证子进程沙箱、强隔离容器 Gateway 和陈旧任务恢复已建立；Data Worker/Scheduler 已承接官方 FX、工作日 A 股证券主数据、A 股停复牌、轻量策略健康维护及连续失败告警重试，其他数据集以及组合风险和报告领域的独立 Worker 尚未完成。策略健康告警已具备失败周期去重、恢复事件、HMAC 签名、不可变投递证据和退避重试；目标环境仍需从 secret manager 注入真实 endpoint/secret 并完成接收端演练。
-- 数据同步、风控和订单等跨页面长任务尚未迁移到统一 `JobRun` 进度与恢复机制。
+- 用户创建的 DataHub 排队、立即执行和 A 股 bootstrap 已用 `domain_run_id` 关联 `DataJob` 与统一 `JobRun`，数据运行工作台可显示进度、失败原因并取消排队任务；执行详情按用户隔离。风控、订单和部分报告当前仍是同步领域命令或内部维护任务，后续异步化时必须直接接入同一控制面。
 - TuShare/AKShare 公告 PDF 的通用独立归档、文件哈希、内嵌文本提取和有界条件检索已落地，但仍需为真实发行人、交易所和 SEC 建立经现场验证的 host/provider adapter；HTML 原文、扫描件 OCR、正式搜索索引/相关性排序、内部授权下载和内容级质量检查尚未实现。现有中国宏观与 A 股资金流记录已进入研究 point-in-time 证据面，但 provider 字段标准化、更多指标/范围和海外数据覆盖仍需扩展。TuShare A 股一级行业、申万成员关系和正式授权 GICS 文件入口已进入主数据链路；目标环境仍需配置真实 GICS 订阅并导入获授权交付，代码仓库不内置专有公司分类。
 - LLM Gateway、prompt 版本、成本控制和结果审核尚未实现。
 - 强隔离镜像已在本机完成 production 构建、Docker socket readiness、成功执行、超时、取消和残留容器演练；目标 registry、staging/production 主机及其告警链路仍需按同一清单现场验收。
@@ -147,12 +148,12 @@
 ### 交易与安全
 
 - 目标组合、再平衡、`InvestmentPolicy` 和版本化 `RiskBudget` 的 simulated 纵向链路已可用，逐项费用与滑点已贯通订单预占、部分成交、现金账本和回测，活动订单净额、版本化建议调整、多策略目标贡献、原子批量审批、同币种多账户资金分配、目标协方差风险、流动性退出天数、行业/币种与价格风格因子暴露，以及带正式停复牌数据的提交时市场状态复核均已进入主链。
-- 当前已对 submitted / `partially_filled` / `cancel_pending` 活动订单执行可证明的 pending-order netting；draft、`risk_checked`、`approved` 或迁移前没有预占证据的旧订单仍保守阻断。paper 逐笔成交、撤单/拒单回报、两阶段撤单、乱序持久化与自动重放、冲突安全阻断、连接级回调验签、密钥轮换和幂等事件摄取已具备通用领域边界；QMT（miniQMT）与 PTrade 的具体主动补拉和交易 connector 尚未实现。
+- 当前已对 submitted / `partially_filled` / `cancel_pending` 活动订单执行可证明的 pending-order netting；draft、`risk_checked`、`approved` 或迁移前没有预占证据的旧订单仍保守阻断。paper 逐笔成交、撤单/拒单回报、两阶段撤单、乱序持久化与自动重放、冲突安全阻断、连接级回调验签、密钥轮换和幂等事件摄取已具备通用领域边界；QMT（miniQMT）与 PTrade 已有只读 agent 安全控制面，但原生 SDK bridge 和交易写入仍未实现。
 - 当前再平衡优先使用目标日及以前的正式日线收盘价，缺失时才回退持仓最新价并进入需关注；订单提交复核已具备 TuShare point-in-time 状态和同交易日 fail-closed 门禁。生产使用前仍需补齐实时/收盘估值时点、跨源停复牌校验和针对连续调度失败的外部告警。
 - 公司行动对 simulated 账户可自动入账；paper/真实券商账户先记录 `awaiting_broker` 预期，再由受审账单实际值结算。通用 CSV 与遗留 IBKR/Futu 文件入口仅用于历史事实迁移；QMT（miniQMT）和 PTrade 的实时公司行动证据仍需独立 adapter，任何内部预期都不能冒充真实到账。
 - 真实交易供应商白名单仅包含 QMT（miniQMT）与 PTrade。仓库现存 IBKR connector 和换汇代码属于待清理遗留实现，不进入发布、部署、准入或后续扩展。
 - 真实券商登录/交易凭证已实现每凭证数据密钥的 AES-256-GCM 信封加密、掩码、凭证版本、主密钥双版本重包裹和吊销清密文；API 不提供明文/密文读取，Research Worker/Scheduler 不持有主密钥。目标 secret manager、生产 key ceremony 和具体 connector 消费仍需现场接入。
-- 真实账户映射、已验签快照接入、立即对账、定时新鲜度复核、成交/费用账单核销和差异人工处置的通用领域边界已实现；QMT（miniQMT）和 PTrade 的 SDK 主机、账户白名单、快照主动补拉、订单写入与回报接入仍未完成。
+- 真实账户映射、已验签快照接入、立即对账、定时新鲜度复核、成交/费用账单核销和差异人工处置的通用领域边界已实现；QMT（miniQMT）和 PTrade agent 已实现独立 token、账户白名单、SDK 登录与覆盖证据门禁并可对接现有主动补拉协议。原生 SDK bridge、受控 Windows 主机、真实账户快照、订单写入与回报接入仍未完成，默认 provider 会返回不可用。
 - 影子观察、正式市场日历 20 日证据、账户级 L2 准入、策略/标的/金额/时段/到期门禁和立即吊销的系统门已实现。两类白名单 connector 均未积累现场证据，production 必须保持关闭。
 
 ### 绩效与复盘

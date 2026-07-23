@@ -25,6 +25,7 @@ from app.models import (
     FinanceBasicRecord,
     Instrument,
     InstrumentClassification,
+    JobRun,
     Market,
     MarketCalendar,
 )
@@ -545,7 +546,7 @@ def test_data_overview_marks_dataset_stale_when_latest_success_exceeds_sla(monke
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "data-overview-stale@example.com")
         monkeypatch.setattr(
-            "app.api.v1.data.now_china",
+            "app.application.data_overview.now_china",
             lambda: datetime(2026, 5, 23, 9, 0, tzinfo=UTC),
         )
         checked_at = datetime(2026, 5, 20, 9, 0, tzinfo=UTC)
@@ -610,6 +611,53 @@ def test_data_overview_marks_dataset_stale_when_latest_success_exceeds_sla(monke
     assert daily_bars["freshness_reason"] == "最近成功同步已超过 36 小时 SLA。"
     assert daily_bars["sla_hours"] == 36
     assert daily_bars["stale_after_at"].startswith("2026-05-21T21:00:00")
+
+
+def test_data_workspace_overview_returns_bounded_versioned_read_models() -> None:
+    with build_api_client() as (client, _session_local):
+        tokens = register_user(client, "data-workspace-overview@example.com")
+        headers = auth_headers(tokens)
+        items_response = client.get(
+            "/api/v1/data/workspace-overview",
+            headers=headers,
+            params={"workspace": "items"},
+        )
+        sources_response = client.get(
+            "/api/v1/data/workspace-overview",
+            headers=headers,
+            params={"workspace": "sources"},
+        )
+        runs_response = client.get(
+            "/api/v1/data/workspace-overview",
+            headers=headers,
+            params={"workspace": "runs"},
+        )
+
+    assert items_response.status_code == 200
+    items = items_response.json()
+    assert items["projection_version"] == "v1"
+    assert items["cache_key"] == "data-workspace:v1:items"
+    assert items["workspace"] == "items"
+    assert items["overview"] is not None
+    assert items["provider_catalog"] is not None
+    assert items["bootstrap"] is not None
+    assert items["jobs"] == []
+
+    assert sources_response.status_code == 200
+    sources = sources_response.json()
+    assert sources["cache_key"] == "data-workspace:v1:sources"
+    assert sources["overview"] is None
+    assert sources["provider_catalog"] is not None
+    assert sources["bootstrap"] is None
+    assert sources["jobs"] == []
+
+    assert runs_response.status_code == 200
+    runs = runs_response.json()
+    assert runs["cache_key"] == "data-workspace:v1:runs"
+    assert runs["overview"] is None
+    assert runs["providers"] == []
+    assert runs["provider_catalog"] is None
+    assert runs["bootstrap"] is None
 
 
 def test_data_dimensions_api_returns_dimension_source_catalog() -> None:
@@ -1434,6 +1482,26 @@ def test_list_data_jobs_and_create_queued_job() -> None:
                 "params": {"trade_date": "2026-05-16"},
             },
         )
+        execution_id = create_response.json()["execution"]["id"]
+        execution_list_response = client.get(
+            "/api/v1/jobs",
+            headers=auth_headers(tokens),
+            params={"job_type": "data_sync"},
+        )
+        cancel_response = client.post(
+            f"/api/v1/jobs/{execution_id}/cancel",
+            headers=auth_headers(tokens),
+        )
+        cancelled_jobs_response = client.get(
+            "/api/v1/data/jobs",
+            headers=auth_headers(tokens),
+            params={"status_filter": "cancelled"},
+        )
+        other_tokens = register_user(client, "data-jobs-other@example.com")
+        other_jobs_response = client.get(
+            "/api/v1/data/jobs",
+            headers=auth_headers(other_tokens),
+        )
 
     assert list_response.status_code == 200
     assert list_response.json()[0]["job_code"] == "cn_daily_bar_sync_20260517"
@@ -1441,6 +1509,14 @@ def test_list_data_jobs_and_create_queued_job() -> None:
     created = create_response.json()
     assert created["status"] == "queued"
     assert created["records_fetched"] == 0
+    assert created["execution"]["job_type"] == "data_sync"
+    assert created["execution"]["status"] == "queued"
+    assert created["execution"]["domain_run_id"] == created["id"]
+    assert [item["id"] for item in execution_list_response.json()] == [execution_id]
+    assert cancel_response.json()["status"] == "cancelled"
+    assert [item["id"] for item in cancelled_jobs_response.json()] == [created["id"]]
+    other_job = next(item for item in other_jobs_response.json() if item["id"] == created["id"])
+    assert other_job["execution"] is None
 
 
 def test_list_data_jobs_applies_resource_filters() -> None:
@@ -1954,6 +2030,7 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
 
         with session_local() as db:
             jobs = list(db.scalars(select(DataJob).order_by(DataJob.created_at)))
+            executions = list(db.scalars(select(JobRun).order_by(JobRun.created_at)))
 
     assert response.status_code == 200
     payload = response.json()
@@ -1986,6 +2063,10 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
         "cn_a_corporate_actions",
         "cn_a_finance_basic",
     ]
+    assert len(executions) == len(jobs)
+    assert [execution.job_type for execution in executions] == ["data_sync"] * len(jobs)
+    assert [execution.status for execution in executions] == ["succeeded"] * len(jobs)
+    assert [execution.domain_run_id for execution in executions] == [job.id for job in jobs]
 
 
 def test_run_ashare_bootstrap_uses_saved_tushare_config(monkeypatch) -> None:
@@ -2271,6 +2352,10 @@ def test_run_data_job_executes_cn_a_daily_bars_immediately() -> None:
     assert payload["status"] == "completed"
     assert payload["records_fetched"] == 1
     assert payload["records_inserted"] == 1
+    assert payload["execution"]["job_type"] == "data_sync"
+    assert payload["execution"]["status"] == "succeeded"
+    assert payload["execution"]["progress"] == 100
+    assert payload["execution"]["domain_run_id"] == payload["id"]
     assert bar is not None
     assert bar.close == Decimal("10.5000")
     assert lineage is not None
@@ -2887,6 +2972,49 @@ def test_create_data_job_rejects_unknown_provider() -> None:
         )
 
     assert response.status_code == 404
+
+
+def test_immediate_data_job_failure_is_recorded_in_job_run() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-job-execution-failure@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={"markets": ["CN_A"]},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_invalid_cn_daily_bar_sync",
+                "provider_code": "tushare",
+                "dataset": "cn_a_daily_bars",
+                "market": "CN_A",
+                "symbols": ["600000.SH"],
+                "job_type": "manual_sync",
+                "execute_now": True,
+                "params": {},
+            },
+        )
+        executions_response = client.get(
+            "/api/v1/jobs",
+            headers=auth_headers(tokens),
+            params={"job_type": "data_sync"},
+        )
+
+    assert response.status_code == 422
+    executions = executions_response.json()
+    assert len(executions) == 1
+    assert executions[0]["status"] == "failed"
+    assert executions[0]["error_code"] == "invalid_payload"
+    assert executions[0]["current_step"] == "sync_data"
 
 
 def test_list_quality_issues_and_resolve_issue() -> None:

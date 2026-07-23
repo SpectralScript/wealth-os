@@ -4,7 +4,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
-from app.core.time import now_china
+from app.application.corporate_actions import (
+    CorporateActionProcessingError,
+    InstrumentLifecycleError,
+    create_symbol_change_use_case,
+    create_terminal_cash_settlement_use_case,
+    process_corporate_actions_use_case,
+    process_instrument_lifecycle_events_use_case,
+    query_corporate_action_entitlements,
+    query_instrument_lifecycle_events,
+    resolve_broker_settlement_use_case,
+)
 from app.db.session import get_db
 from app.models import User
 from app.schemas.corporate_action import (
@@ -18,20 +28,6 @@ from app.schemas.corporate_action import (
     InstrumentLifecycleProcessRequest,
 )
 from app.schemas.market import CorporateActionRead
-from app.services.corporate_actions import (
-    CorporateActionProcessingError,
-    list_corporate_action_entitlements,
-    process_portfolio_corporate_actions,
-    register_terminal_cash_settlement,
-    resolve_broker_corporate_action_settlement,
-)
-from app.services.instrument_lifecycle import (
-    InstrumentLifecycleError,
-    list_instrument_lifecycle_applications,
-    process_due_instrument_lifecycle_events,
-    process_instrument_lifecycle_application,
-    register_symbol_change,
-)
 
 router = APIRouter(tags=["corporate-actions"])
 
@@ -41,10 +37,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 def _require_admin(current_user: User, *, message: str) -> None:
     if "admin" not in {role.code for role in current_user.roles}:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=message,
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=message)
 
 
 @router.post(
@@ -61,32 +54,11 @@ def create_symbol_change(
     current_user: CurrentUser,
     db: DbSession,
 ) -> InstrumentLifecycleEventApplicationRead:
-    _require_admin(
-        current_user,
-        message="只有管理员可以登记影响全局证券主数据的代码变更。",
-    )
+    _require_admin(current_user, message="只有管理员可以登记影响全局证券主数据的代码变更。")
     try:
-        application = register_symbol_change(
-            db,
-            user_id=current_user.id,
-            payload=payload,
-        )
-        today = now_china().date()
-        if application.effective_date <= today:
-            application = process_instrument_lifecycle_application(
-                db,
-                application_id=application.id,
-                as_of=today,
-                actor_user_id=current_user.id,
-            )
+        return create_symbol_change_use_case(db, user_id=current_user.id, payload=payload)
     except InstrumentLifecycleError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    db.refresh(application)
-    return InstrumentLifecycleEventApplicationRead.model_validate(application)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.get(
@@ -103,19 +75,12 @@ def get_instrument_lifecycle_events(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[InstrumentLifecycleEventApplicationRead]:
-    _require_admin(
-        current_user,
-        message="只有管理员可以查看全局证券身份事件。",
-    )
-    rows = list_instrument_lifecycle_applications(
+    _require_admin(current_user, message="只有管理员可以查看全局证券身份事件。")
+    return query_instrument_lifecycle_events(
         db,
-        status=lifecycle_status,
+        lifecycle_status=lifecycle_status,
         limit=limit,
     )
-    return [
-        InstrumentLifecycleEventApplicationRead.model_validate(row)
-        for row in rows
-    ]
 
 
 @router.post(
@@ -128,20 +93,12 @@ def process_instrument_lifecycle_events(
     current_user: CurrentUser,
     db: DbSession,
 ) -> list[InstrumentLifecycleEventApplicationRead]:
-    _require_admin(
-        current_user,
-        message="只有管理员可以重试全局证券身份事件。",
-    )
-    rows = process_due_instrument_lifecycle_events(
+    _require_admin(current_user, message="只有管理员可以重试全局证券身份事件。")
+    return process_instrument_lifecycle_events_use_case(
         db,
-        as_of=payload.as_of,
-        actor_user_id=current_user.id,
+        user_id=current_user.id,
+        payload=payload,
     )
-    db.commit()
-    return [
-        InstrumentLifecycleEventApplicationRead.model_validate(row)
-        for row in rows
-    ]
 
 
 @router.post(
@@ -158,27 +115,19 @@ def create_terminal_cash_settlement(
     current_user: CurrentUser,
     db: DbSession,
 ) -> CorporateActionRead:
-    if {role.code for role in current_user.roles}.isdisjoint(
-        {"admin", "trader"}
-    ):
+    if {role.code for role in current_user.roles}.isdisjoint({"admin", "trader"}):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="当前角色没有登记证券终止结算条款的权限。",
         )
     try:
-        action = register_terminal_cash_settlement(
+        return create_terminal_cash_settlement_use_case(
             db,
             user_id=current_user.id,
             payload=payload,
         )
     except CorporateActionProcessingError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    db.refresh(action)
-    return CorporateActionRead.model_validate(action)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.get(
@@ -195,7 +144,7 @@ def get_corporate_action_entitlements(
     status: Annotated[str | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[CorporateActionEntitlementRead]:
-    rows = list_corporate_action_entitlements(
+    return query_corporate_action_entitlements(
         db,
         user_id=current_user.id,
         portfolio_id=portfolio_id,
@@ -203,16 +152,13 @@ def get_corporate_action_entitlements(
         status=status,
         limit=limit,
     )
-    return [CorporateActionEntitlementRead.model_validate(row) for row in rows]
 
 
 @router.post(
     "/portfolios/{portfolio_id}/corporate-actions/process",
     response_model=list[CorporateActionEntitlementRead],
     summary="处理组合公司行动",
-    description=(
-        "按登记日账本生成权益；模拟账户可幂等结算，券商账户只生成预期并等待外部对账。"
-    ),
+    description="按登记日账本生成权益；模拟账户可幂等结算，券商账户只生成预期并等待外部对账。",
 )
 def process_corporate_actions(
     portfolio_id: str,
@@ -220,14 +166,12 @@ def process_corporate_actions(
     current_user: CurrentUser,
     db: DbSession,
 ) -> list[CorporateActionEntitlementRead]:
-    rows = process_portfolio_corporate_actions(
+    return process_corporate_actions_use_case(
         db,
         user_id=current_user.id,
         portfolio_id=portfolio_id,
-        as_of=payload.as_of,
+        payload=payload,
     )
-    db.commit()
-    return [CorporateActionEntitlementRead.model_validate(row) for row in rows]
 
 
 @router.post(
@@ -251,19 +195,11 @@ def resolve_corporate_action_broker_settlement(
             detail="当前角色没有处置券商公司行动差异的权限。",
         )
     try:
-        settlement = resolve_broker_corporate_action_settlement(
+        return resolve_broker_settlement_use_case(
             db,
             user_id=current_user.id,
             settlement_id=settlement_id,
-            expected_review_version=payload.expected_review_version,
-            resolution=payload.resolution,
-            reason=payload.reason,
+            payload=payload,
         )
     except CorporateActionProcessingError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    db.refresh(settlement)
-    return CorporateActionBrokerSettlementRead.model_validate(settlement)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc

@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -31,6 +31,16 @@ def get_trading_overview(
     trade_date: Annotated[date | None, Query()] = None,
     broker_type: str = "simulated",
     environment: str = "sandbox",
+    workspace: Literal[
+        "overview",
+        "positions",
+        "rebalance",
+        "plans",
+        "execution",
+        "records",
+        "risk",
+    ]
+    | None = None,
 ) -> TradingOverviewRead:
     return build_trading_overview(
         db,
@@ -40,4 +50,5 @@ def get_trading_overview(
         trade_date=trade_date or now_china().date(),
         broker_type=broker_type,
         environment=environment,
+        workspace=workspace,
     )

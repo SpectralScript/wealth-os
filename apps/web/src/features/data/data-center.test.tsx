@@ -10,6 +10,7 @@ const apiMocks = vi.hoisted(() => ({
   fetchDataOverview: vi.fn(),
   fetchDataProviders: vi.fn(),
   fetchDataQualityIssues: vi.fn(),
+  fetchDataWorkspaceOverview: vi.fn(),
   resolveDataQualityIssue: vi.fn(),
   runAshareBootstrap: vi.fn(),
   runDataJob: vi.fn(),
@@ -17,6 +18,10 @@ const apiMocks = vi.hoisted(() => ({
   saveDataProviderConfig: vi.fn(),
   testAllDataProviderConnections: vi.fn(),
   testDataProviderConnection: vi.fn(),
+}));
+
+const jobsApiMocks = vi.hoisted(() => ({
+  cancelJobRun: vi.fn(),
 }));
 
 const sonnerMock = vi.hoisted(() => {
@@ -30,6 +35,7 @@ const sonnerMock = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/api/data", () => apiMocks);
+vi.mock("@/lib/api/jobs", () => jobsApiMocks);
 
 vi.mock("sonner", () => ({
   Toaster: () => <div data-testid="sonner-toaster" />,
@@ -1089,6 +1095,9 @@ const stockResearchProviderCatalog = {
 describe("数据", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    apiMocks.fetchDataWorkspaceOverview.mockRejectedValue(
+      new Error("旧 API 不支持 workspace projection。"),
+    );
     apiMocks.fetchAshareBootstrapStatus.mockResolvedValue(bootstrapStatus);
     apiMocks.fetchDataItemRecords.mockResolvedValue({
       items: [],
@@ -1134,6 +1143,7 @@ describe("数据", () => {
       records_inserted: 1,
       records_updated: 1,
     });
+    jobsApiMocks.cancelJobRun.mockResolvedValue({});
     apiMocks.saveDataProviderConfig.mockResolvedValue(healthyProvider);
     apiMocks.saveDataDimensionSourceSelections.mockResolvedValue({ items: sourceSelections });
     apiMocks.testAllDataProviderConnections.mockResolvedValue([
@@ -1141,6 +1151,35 @@ describe("数据", () => {
       healthyAkshareProvider.health,
     ]);
     apiMocks.testDataProviderConnection.mockResolvedValue(healthyProvider.health);
+  });
+
+  it("优先使用按工作区裁剪的单一首屏投影", async () => {
+    apiMocks.fetchDataWorkspaceOverview.mockResolvedValue({
+      projection_version: "v1",
+      cache_key: "data-workspace:v1:sources",
+      as_of: "2026-07-21T09:00:00+08:00",
+      workspace: "sources",
+      findings: [],
+      overview: null,
+      providers: [healthyProvider],
+      jobs: [],
+      quality_issues: [],
+      bootstrap: null,
+      provider_catalog: providerCatalog,
+    });
+
+    renderWithNotifications(
+      <DataCenter accessToken="access-token" showIntro={false} workspace="sources" />,
+    );
+
+    expect(await screen.findByRole("heading", { name: "数据源管理" })).toBeTruthy();
+    expect(apiMocks.fetchDataWorkspaceOverview).toHaveBeenCalledWith(
+      "access-token",
+      "sources",
+    );
+    expect(apiMocks.fetchDataOverview).not.toHaveBeenCalled();
+    expect(apiMocks.fetchDataJobs).not.toHaveBeenCalled();
+    expect(apiMocks.fetchDataQualityIssues).not.toHaveBeenCalled();
   });
 
   it("默认展示可检索、可操作的数据项管理工作台", async () => {
@@ -2541,6 +2580,10 @@ describe("数据", () => {
     expect(screen.getAllByText("tushare · CN_A").length).toBeGreaterThan(0);
     expect(screen.getAllByText("定时同步").length).toBeGreaterThan(0);
     expect(screen.getByText("1 / 0 / 0")).toBeTruthy();
+    expect(document.querySelector('select[name="run-filter-同步数据"]')).toBeTruthy();
+    expect(document.querySelector('select[name="run-filter-数据源"]')).toBeTruthy();
+    expect(document.querySelector('select[name="run-filter-任务状态"]')).toBeTruthy();
+    expect(document.querySelector('select[name="run-filter-任务类型"]')).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "数据项工作台" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "数据源管理" })).toBeNull();
   });
@@ -2553,6 +2596,98 @@ describe("数据", () => {
         limit: 50,
         offset: 0,
       });
+    });
+  });
+
+  it("排队数据任务展示统一执行状态并可通过 JobRun 取消", async () => {
+    const execution = {
+      id: "execution-data-1",
+      job_type: "data_sync" as const,
+      queue: "data",
+      status: "queued" as const,
+      progress: 0,
+      current_step: null,
+      attempt: 0,
+      max_attempts: 1,
+      error_code: null,
+      error_message: null,
+      domain_run_id: "job-queued",
+      result: null,
+      queued_at: "2026-05-17T11:00:00Z",
+      started_at: null,
+      heartbeat_at: null,
+      finished_at: null,
+      cancel_requested_at: null,
+      created_at: "2026-05-17T11:00:00Z",
+      updated_at: "2026-05-17T11:00:00Z",
+      steps: [],
+    };
+    const queuedJob = {
+      ...job,
+      id: "job-queued",
+      job_code: "manual_queued_cn_daily_bar_sync",
+      status: "queued",
+      started_at: null,
+      finished_at: null,
+      execution,
+    };
+    apiMocks.fetchDataJobWorkbench
+      .mockResolvedValueOnce({
+        items: [queuedJob],
+        total: 1,
+        summary: {
+          running_count: 0,
+          failed_count: 0,
+          queued_count: 1,
+          completed_count: 0,
+          latest_success_at: null,
+        },
+        limit: 50,
+        offset: 0,
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            ...queuedJob,
+            status: "cancelled",
+            execution: {
+              ...execution,
+              status: "cancelled",
+              finished_at: "2026-05-17T11:01:00Z",
+              cancel_requested_at: "2026-05-17T11:01:00Z",
+            },
+          },
+        ],
+        total: 1,
+        summary: {
+          running_count: 0,
+          failed_count: 0,
+          queued_count: 0,
+          completed_count: 0,
+          latest_success_at: null,
+        },
+        limit: 50,
+        offset: 0,
+      });
+    jobsApiMocks.cancelJobRun.mockResolvedValue({
+      ...execution,
+      status: "cancelled",
+    });
+
+    renderWithNotifications(<DataCenter accessToken="access-token" workspace="runs" />);
+
+    expect(await screen.findByText("执行 0% · 排队中")).toBeTruthy();
+    expect(screen.getByText("执行状态")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "取消排队" }));
+
+    await waitFor(() => {
+      expect(jobsApiMocks.cancelJobRun).toHaveBeenCalledWith(
+        "access-token",
+        "execution-data-1",
+      );
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText("已取消").length).toBeGreaterThan(0);
     });
   });
 

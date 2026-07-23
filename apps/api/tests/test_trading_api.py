@@ -344,6 +344,54 @@ def test_trading_overview_returns_trading_center_snapshot() -> None:
     assert any(item["item_type"] == "trade" for item in payload["timeline"])
 
 
+def test_trading_overview_projects_details_for_requested_workspace() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "trading-workspace-projection@example.com")
+        portfolio_id = seed_trading_fixture(
+            session_local,
+            "trading-workspace-projection@example.com",
+        )
+
+        positions_response = client.get(
+            "/api/v1/trading/overview",
+            headers=auth_headers(tokens),
+            params={
+                "portfolio_id": portfolio_id,
+                "trade_date": "2026-05-17",
+                "workspace": "positions",
+            },
+        )
+        plans_response = client.get(
+            "/api/v1/trading/overview",
+            headers=auth_headers(tokens),
+            params={
+                "portfolio_id": portfolio_id,
+                "trade_date": "2026-05-17",
+                "workspace": "plans",
+            },
+        )
+
+    assert positions_response.status_code == 200
+    positions_payload = positions_response.json()
+    assert positions_payload["summary"]["open_order_plan_count"] == 2
+    assert positions_payload["positions"][0]["symbol"] == "600000.SS"
+    assert positions_payload["portfolio_summary"] is not None
+    assert positions_payload["order_plans"] == []
+    assert positions_payload["orders"] == []
+    assert positions_payload["trades"] == []
+    assert positions_payload["timeline"] == []
+
+    assert plans_response.status_code == 200
+    plans_payload = plans_response.json()
+    assert [item["symbol"] for item in plans_payload["order_plans"]] == [
+        "000001.SZ",
+        "600000.SS",
+    ]
+    assert plans_payload["positions"] == []
+    assert plans_payload["trades"] == []
+    assert plans_payload["timeline"] == []
+
+
 def test_trading_overview_includes_active_signal_pending_action_for_related_position() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "trading-signal-action@example.com")

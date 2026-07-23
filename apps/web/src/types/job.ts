@@ -7,6 +7,7 @@ export type JobStatus =
   | "timed_out";
 
 export type JobType =
+  | "data_sync"
   | "python_backtest"
   | "python_parameter_scan"
   | "python_vectorized_scan"

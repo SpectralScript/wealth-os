@@ -2,10 +2,45 @@
 
 类型：项目历史
 状态：追加维护
-最后核验：2026-07-21
+最后核验：2026-07-23
 权威范围：已完成的重要阶段、验证基线和文档决策
 
 本文记录可复用的阶段事实，不替代 Git 提交历史，也不维护未来计划。详细代码变化以 Git 为准，当前能力以[当前状态](status.md)为准。较早条目记录当时事实；能力后续退役时，以时间更晚的边界决策为准，不得把旧条目当作当前运维手册。
+
+## 2026-07-23：QMT/PTrade 只读 agent 安全控制面
+
+- 新增 QMT 与 PTrade 两个独立 ASGI agent 入口，复用固定 `/health` 和标准账户快照协议；按供应商隔离至少 32 字符的内部 token、非空账户白名单、SDK 可见账户、登录状态和现金/持仓/订单/成交覆盖证据。
+- agent 拒绝数据库、PostgreSQL、Redis、JWT、Celery、Research、制品存储、券商凭证主密钥及核心回调密钥环境变量；不导入核心 DB、ORM、service、worker 或研究模块。健康响应只暴露账户数量，快照账户身份、时区或覆盖声明无法证明时返回 502。
+- production 的账户绑定、L2 准入和提交安全检查新增 QMT/PTrade 运行时白名单；遗留 IBKR/Futu 或其它 broker type 即使误开全局交易开关也不能重新进入真实写入路径。
+- 当前默认 SDK provider 明确返回不可用；两家原生 SDK bridge、真实账户样本、订单写入和现场影子运行仍未完成，真实交易继续关闭。
+
+验证结果：新增 agent、主动补拉、账户绑定、影子准入和提交安全门定向回归 31 项通过；后端全量 871 项中 870 项通过、1 项可选 Qlib smoke 跳过，293 个 Python 源文件 Ruff 与严格 Mypy 通过；`git diff --check` 通过。
+
+## 2026-07-23：本地生产发布基线预验收
+
+- 使用隔离 PostgreSQL 与 Redis 执行 `./scripts/wealth-quant test verify`，Ruff、289 个 Python 源文件严格 Mypy、后端全量 pytest、前端 ESLint、TypeScript、53 个测试文件 / 369 项用例、Next.js production build、CLI 与 Compose 配置测试全部通过；Linux arm64 仅显式跳过没有上游 wheel 的可选 Qlib smoke，Qlib production sandbox 继续限定 `linux/amd64` 并失败关闭。
+- API 测试镜像补齐跨端契约测试需要的 Web 源码；IBKR 历史账单 fixture 改为按 entitlement 日期生成，避免固定日期随时间漂移导致安全匹配测试失真，未放宽账单匹配或对账门禁。
+- 当前源码成功构建 `wealth-quant-api:production-20260723-verify` 与 `wealth-quant-web:production-20260723-verify`；API 镜像固定 `10001:10001`，Web 镜像固定 `node`（uid 1000），两者均通过只读根文件系统启动身份检查。
+- 进一步用只读根文件系统真实启动 API 时发现 production `CMD` 仍通过 `uv run` 创建 home 缓存；现已改为直接执行冻结的 `.venv/bin/uvicorn`。包含 connector 控制面后的镜像 `wealth-quant-api:production-20260723-connector`（`sha256:3c6aea21ced92f653c1520405282a3308f94bd2ac2db409e497423e13bd131fa`）以 uid/gid `10001:10001` 在只读根文件系统和独立 `/tmp` 下成功启动并返回健康投影。
+- 空库迁移完成升级至 `20260721_0084`、回退一版并再次升级；开发栈 API、Web 与 Data/Research/Broker Worker 健康；发布脚本语法、CLI、Compose 配置及 PostgreSQL、ClickHouse、MinIO 备份恢复 dry-run 均通过。
+
+本轮结论仅为本地发布基线通过，不等同于目标环境上线验收。仓库没有真实 `.env.staging` / `.env.production`、目标 secret manager、镜像仓库、PostgreSQL、Redis、S3、Caddy、备份恢复介质、Sandbox Gateway 或 QMT/PTrade Windows agent，因此 staging/production 现场迁移、路由、权限、可观测性、恢复和券商联调仍未完成；真实交易开关继续关闭。
+
+## 2026-07-21：F1/F2/F3 首批架构收敛切片
+
+- DataHub 数据任务创建、原始参数派生、provider 选择、立即执行和 A 股 bootstrap 从 `api/v1/data.py` 下沉到 application command/use case；HTTP route 不再直接执行 SQL、提交事务或调用数据任务引擎。既有 `/api/v1/data/*` 路径、状态码、错误正文、任务哈希和执行结果保持兼容，架构测试新增回流门禁。
+- DataHub 的 provider/dataset/维度静态目录迁入 `datahub/catalog`，overview 与 dimensions 的状态、SLA、质量和主备源投影迁入 application query；两个 route 现在只注入会话并返回 use case 结果，`api/v1/data.py` 由约 3,900 行收敛到约 670 行。
+- 再平衡工作区按稳定业务对象拆出默认交易成本/风险表单模型、目标风险证据视图、批量审批、换汇需求和建议复核，主面板由约 4,550 行降至约 2,950 行，不改变导航、表单语义、金额口径或审批状态机。
+- 研究策略工作区拆出 Python 模板与输入校验模型、研究运行复核/因子发布、策略生命周期治理，主面板由约 3,690 行降至约 2,450 行；研究任务、复核和生命周期状态机保持不变。
+- 交易 overview 增加显式 `workspace` 查询键，按七个子工作区裁剪明细载荷；共享组合/账户上下文、汇总和安全状态保持稳定，未传参数的旧客户端继续获得完整响应。
+- Settings overview 的账户、会话、Broker 与系统状态查询装配迁入 application query；再平衡的目标组合、建议计算、换汇、调整、批准、拒绝、批量批准和订单草稿转换迁入 application command/use case，事务提交和 schema 投影不再留在 route。
+- Data 新增按数据项、数据源和运行记录裁剪的单查询工作区投影；Review 通过范围与当前组合两个有界投影稳定首屏预算。Dashboard、Research、Trading、Data、Review 和 Settings 统一携带版本、缓存键、`as_of` 与局部 findings。
+- 订单、绩效/复盘、公司行动和 `JobRun` 的 query/command/取消副作用迁入 application 用例；route 不再直接提交事务、执行 schema 投影或控制 Gateway/队列，架构测试阻止职责回流。
+- Data、Research、策略健康、Broker 和绩效 Celery task 全部改为调用 application 用例；Worker 不再直接导入 ORM model、领域 service 或提交事务，定时任务的失败保留、重试与日志语义保持不变。
+- 集中式 OpenAPI/TypeScript 字段契约清单已扩展到 Dashboard、News、Research、Trading、Data、Review、Settings、Rebalance 和 Order 的 54 个核心对象；另新增全量 OpenAPI 路径、参数、请求体、响应、鉴权与 schema 规范化清单，并从同一 schema 自动生成约 100 KB TypeScript 类型，任一契约变化都会在 CI 形成可审查 diff。
+- DataHub 排队、立即执行和 A 股 bootstrap 任务现以 `domain_run_id` 关联领域 `DataJob` 与通用 `JobRun`；成功、失败、进度、当前步骤、运行历史和排队取消进入统一控制面。数据工作台新增执行状态与取消入口，失败或取消任务沿用领域重试流程；公共任务列表不会暴露其他用户的私有执行记录。
+
+验证结果：后端全量 Ruff、289 个 Python 源文件严格 Mypy、862 项 pytest 通过，1 项可选 Qlib smoke 跳过；前端 53 个测试文件 / 369 项用例、ESLint、TypeScript 和 Next.js production build 通过；`git diff --check` 通过。2026-07-23 使用临时 development 账号完成 Chrome 真实图形化验收：排队任务显示 `0% / 0/1` 执行证据，取消后立即切换为“已取消”和重试入口，刷新后状态保持；`1280×900` 与 `390px` 视口分别满足 `scrollWidth = clientWidth`。验收发现并修复 4 个筛选控件缺少稳定 `name` 的问题，复验 Chrome Issues 为 0、控制台无应用错误；临时账号、会话、审计、`DataJob` 与 `JobRun` 已全部清理。
 
 ## 2026-07-21：真实交易供应商范围收敛为 QMT 与 PTrade
 

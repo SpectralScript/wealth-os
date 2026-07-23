@@ -381,3 +381,24 @@ export type MonthlyReviewRead = {
   created_at: string;
   updated_at: string;
 };
+
+export type ReviewWorkspaceOverviewRead = {
+  projection_version: "v1";
+  cache_key: string;
+  as_of: string;
+  workspace: "overview" | "journal" | "trades" | "performance";
+  findings: string[];
+  selected_portfolio_id: string | null;
+  portfolios: PortfolioRead[];
+  overview: ReviewOverviewRead | null;
+  daily_reviews: DailyReviewRead[];
+  trades: TradeRead[];
+  trade_reviews: TradeReviewRead[];
+  mistake_reviews: MistakeReviewRead[];
+  performance_items: PerformanceDailyRead[];
+  monthly_reviews: MonthlyReviewRead[];
+  performance_analytics: PerformanceAnalyticsRead | null;
+  ledger_snapshots: LedgerSnapshotRead[];
+};
+import type { TradeRead } from "./order";
+import type { PortfolioRead } from "./portfolio";

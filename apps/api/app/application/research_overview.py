@@ -83,6 +83,10 @@ def build_research_overview(
     reports = {report.backtest_run_id: report for report in load_reports_for_runs(db, backtests)}
     signals = merge_signals_by_id(active_signals, highlighted_signals)
     return ResearchOverviewRead(
+        cache_key=(
+            f"research-overview:v1:{user_id}:"
+            f"{highlighted_signal_id or 'none'}"
+        ),
         as_of=now_china(),
         markets=[MarketRead.model_validate(market) for market in list_markets(db)],
         instruments=InstrumentListResponse(

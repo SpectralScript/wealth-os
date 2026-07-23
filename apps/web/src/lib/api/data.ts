@@ -15,6 +15,7 @@ import type {
   DataProviderWithHealthRead,
   DataQualityIssueRead,
   DataSourceSelectionBulkRead,
+  DataWorkspaceOverviewRead,
   EtfHoldingSnapshotImportRequest,
   EtfHoldingSnapshotRead,
   GicsClassificationImportRead,
@@ -48,6 +49,17 @@ export function fetchDataOverview(
   accessToken: string | null | undefined,
 ): Promise<DataOverviewRead> {
   return getJson<DataOverviewRead>("/api/v1/data/overview", accessToken);
+}
+
+export function fetchDataWorkspaceOverview(
+  accessToken: string | null | undefined,
+  workspace: "items" | "sources" | "runs",
+): Promise<DataWorkspaceOverviewRead> {
+  const params = new URLSearchParams({ workspace });
+  return getJson<DataWorkspaceOverviewRead>(
+    `/api/v1/data/workspace-overview?${params.toString()}`,
+    accessToken,
+  );
 }
 
 export function fetchDataDimensions(

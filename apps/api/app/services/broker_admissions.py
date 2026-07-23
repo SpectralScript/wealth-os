@@ -21,6 +21,7 @@ from app.models import (
     RebalanceProposal,
     StrategyVersion,
 )
+from app.orders.provider_policy import is_supported_live_broker
 from app.schemas.broker import (
     BrokerAccountSnapshotCreate,
     BrokerLiveAdmissionCreate,
@@ -214,6 +215,11 @@ def approve_live_admission(
         raise BrokerAdmissionError("券商账户绑定或连接当前未启用。")
     if binding.connection.environment != "production":
         raise BrokerAdmissionError("有限实盘准入只能绑定 production 券商连接。")
+    if not is_supported_live_broker(
+        broker_type=binding.connection.broker_type,
+        environment=binding.connection.environment,
+    ):
+        raise BrokerAdmissionError("真实交易供应商不在 QMT/PTrade 白名单内。")
     if binding.connection.capabilities.get("shadow_mode") is not True:
         raise BrokerAdmissionError("券商连接尚未声明影子运行能力。")
     if binding.connection.capabilities.get("submit_order") is not True:
@@ -439,6 +445,15 @@ def check_live_admission(
 ) -> BrokerAdmissionDecision:
     if broker_type == "simulated" or environment != "production":
         return BrokerAdmissionDecision(status="PASS", rule_codes=[], evidence={})
+    if not is_supported_live_broker(
+        broker_type=broker_type,
+        environment=environment,
+    ):
+        return BrokerAdmissionDecision(
+            status="BLOCK",
+            rule_codes=["unsupported_live_broker"],
+            evidence={"broker_type": broker_type, "environment": environment},
+        )
     now = checked_at or now_china()
     binding = db.scalar(
         select(BrokerAccountBinding)

@@ -111,6 +111,8 @@ def test_research_overview_returns_one_bounded_initial_projection() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert set(payload) == {
+        "projection_version",
+        "cache_key",
         "as_of",
         "markets",
         "instruments",
@@ -122,6 +124,8 @@ def test_research_overview_returns_one_bounded_initial_projection() -> None:
         "backtests",
         "findings",
     }
+    assert payload["projection_version"] == "v1"
+    assert payload["cache_key"].startswith("research-overview:v1:")
     assert payload["instruments"] == {
         "items": [],
         "total": 0,

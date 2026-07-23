@@ -1,7 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.auth import SessionRead, UserRead
 from app.schemas.broker import BrokerStatusRead
@@ -31,6 +32,10 @@ class SettingsAccountRead(BaseModel):
 
 
 class SettingsOverviewRead(BaseModel):
+    projection_version: Literal["v1"] = "v1"
+    cache_key: str
+    as_of: datetime
+    findings: list[str] = Field(default_factory=list)
     user: UserRead
     summary: SettingsSummaryRead
     accounts: list[SettingsAccountRead]

@@ -42,6 +42,8 @@ staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `
 
 production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系统只读，只通过受控 tmpfs 写运行缓存。Sandbox Gateway 单独安装 `docker-cli` 并因访问 Docker socket 显式以 root 运行，但保持只读根、内部网络、固定协议和独立 profile。任何把 Docker socket 挂入 API、Worker 或 Web 的改动都应阻断发布。
 
+API production 镜像直接执行冻结环境中的 `.venv/bin/uvicorn`；不要改回 `uv run`，否则 `uv` 会尝试在只读 home 创建缓存，导致 `read_only: true` 容器启动失败。
+
 `research-scheduler` 负责每日绩效重建和每分钟检查陈旧研究 heartbeat：未达到最大尝试次数的任务回到 `queued` 并重新投递，耗尽尝试次数的任务进入 `timed_out`。它不负责正式数据维护，因此停用 `research-execution` profile 不会中断官方汇率更新。
 
 `data-worker` 只消费 `data` 核心队列；`data-scheduler` 默认每周二 08:30（Asia/Shanghai）投递 Federal Reserve H.10 FX 增量同步，在工作日 08:45、09:20、12:50 投递 A 股停复牌同步，在每日 07:30 投递策略健康扫描，并每 5 分钟唤醒一次到期告警重试。原文归档默认关闭；启用 `DOCUMENT_ARCHIVE_ENABLED` 后同样每 5 分钟投递一次公告 PDF 扫描。FX 回看 45 天，停复牌回看 7 天；对应开关和窗口为 `FX_AUTO_SYNC_*`、`TRADING_STATUS_AUTO_SYNC_*`、`STRATEGY_HEALTH_SCAN_*` 与 `DOCUMENT_ARCHIVE_*`。两者是始终运行的核心服务，不依赖 `research-execution` profile。Data Worker 仅接收数据库、Redis、数据源凭证、策略健康 webhook secret、归档对象存储凭证和核心任务配置，不接收 JWT、券商密钥或研究沙箱凭证；Data Scheduler 不接收 TuShare token、webhook secret 或对象存储凭证，只接收归档开关和主机白名单以完成配置校验。任务、不可变数据、质量问题、血缘、策略健康批次、告警投递和原文归档状态以 PostgreSQL 为事实来源，发布健康检查会定向 ping `data-worker`。
@@ -60,7 +62,7 @@ production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系�
 
 需要主动补拉的连接在 capabilities 中声明 `account_snapshot_pull=true`，Broker Worker 通过 `BROKER_CONNECTOR_ENDPOINTS` 和 `BROKER_CONNECTOR_TOKENS` 调用独立 connector；这组配置只注入 Broker Worker，不注入 API、Web、Research Worker 或 Scheduler。production endpoint 必须是 HTTPS 根地址，token 至少 32 位且只具备只读快照权限；Broker Worker 不持有供应商 SDK 或下单凭证。发布前必须演练正常快照、超时、非 JSON、超限和 schema 错误均产生 `broker_snapshot_pull_failed` 并阻断提交。
 
-真实交易 connector 只允许 QMT（miniQMT）和 PTrade，并应部署在受控 Windows 主机。当前仓库尚未提供可通过 production 验收的两类 connector profile，因此不得启用真实交易。遗留 `ibkr` profile 和 `ibkr-connector` 服务不再受支持，不得出现在 staging/production Compose 选择、发布清单或准入证据中；完整边界见[QMT（miniQMT）与 PTrade 真实交易接入边界](qmt-ptrade-connectors.md)。
+真实交易 connector 只允许 QMT（miniQMT）和 PTrade，并应部署在受控 Windows 主机。仓库已提供两类只读 agent 的安全控制面和固定快照协议，但原生 SDK bridge、真实账户证据和订单写入尚未完成，因此仍不得启用真实交易，也不得把 agent 加入 production Compose 冒充已验收能力。遗留 `ibkr` profile 和 `ibkr-connector` 服务不再受支持，不得出现在 staging/production Compose 选择、发布清单或准入证据中；完整边界见[QMT（miniQMT）与 PTrade 真实交易接入边界](qmt-ptrade-connectors.md)。
 
 券商登录/交易凭证由 API 写入 AES-256-GCM 信封加密 envelope，Broker Worker 仅在未来具体 connector 调用边界按需解密；`BROKER_CREDENTIAL_MASTER_KEYS` 和 `BROKER_CREDENTIAL_CURRENT_KEY_ID` 只注入这两个服务，不进入 Research Worker、Scheduler 或 Web。production 实盘缺少主密钥环时应用配置直接拒绝启动。密钥生成、双版本重包裹、旧 key 移除、吊销和泄露处置必须按[券商凭证运行手册](broker-credentials.md)执行。
 
@@ -82,6 +84,11 @@ docker build --target qlib-sandbox \
   -f infra/docker/api.Dockerfile .
 docker push "${QLIB_SANDBOX_IMAGE}"
 ```
+
+`pyqlib==0.9.7` 当前只提供 Linux x86_64 wheel，不提供 Linux arm64 wheel。因此
+`qlib-sandbox` target 会在非 `linux/amd64` 目标上失败关闭；Qlib production 镜像必须在
+受控的 `linux/amd64` 构建机生成并按 digest 部署。普通 API/Web 和不含 Qlib 原生冒烟的核心
+test 镜像仍可在 arm64 构建，不能通过架构模拟或跳过记录伪造 Qlib 准入。
 
 启用 `research-execution` profile 前必须确认最终 Compose 中 `SANDBOX_QLIB_CONTAINER_IMAGE` 等于审核过的镜像 tag/digest，并单独演练 Qlib 成功、版本不匹配、超时、内存超限和取消。Gateway 只在任务类型为 `qlib_workflow` 时选择该镜像；普通 Python 研究继续使用 `API_IMAGE`。Qlib 容器同样无网络、只读、非 root、无挂载且不接触应用 secret，临时 Recorder 不挂载到宿主机。
 

@@ -14,6 +14,7 @@ const apiMocks = vi.hoisted(() => ({
   fetchPerformanceDaily: vi.fn(),
   fetchPortfolios: vi.fn(),
   fetchReviewOverview: vi.fn(),
+  fetchReviewWorkspaceOverview: vi.fn(),
   fetchTrades: vi.fn(),
   fetchTradeReviews: vi.fn(),
   generateMonthlyReview: vi.fn(),
@@ -575,6 +576,9 @@ describe("复盘", () => {
     vi.clearAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date("2026-06-03T10:00:00+08:00"));
+    apiMocks.fetchReviewWorkspaceOverview.mockRejectedValue(
+      new Error("旧 API 不支持 workspace projection。"),
+    );
     apiMocks.fetchPortfolios.mockResolvedValue([portfolio]);
     apiMocks.fetchDailyReviews.mockResolvedValue([]);
     apiMocks.fetchLedgerSnapshots.mockResolvedValue([ledgerSnapshot]);
@@ -598,6 +602,40 @@ describe("复盘", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("首屏最多使用两个按工作区裁剪的复盘投影", async () => {
+    apiMocks.fetchReviewWorkspaceOverview.mockImplementation(
+      (_accessToken: string, filters: { portfolioId?: string }) =>
+        Promise.resolve({
+          projection_version: "v1",
+          cache_key: filters.portfolioId
+            ? "review-workspace:v1:user-1:journal:portfolio-1"
+            : "review-workspace:v1:user-1:journal:scope",
+          as_of: "2026-06-03T10:00:00+08:00",
+          workspace: "journal",
+          findings: [],
+          selected_portfolio_id: "portfolio-1",
+          portfolios: [portfolio],
+          overview: null,
+          daily_reviews: filters.portfolioId ? [dailyReview] : [],
+          trades: [],
+          trade_reviews: [],
+          mistake_reviews: [],
+          performance_items: [],
+          monthly_reviews: [],
+          performance_analytics: null,
+          ledger_snapshots: [],
+        }),
+    );
+
+    renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="journal" />);
+
+    expect(await screen.findByText("严格执行仓位纪律。")).toBeTruthy();
+    expect(apiMocks.fetchReviewWorkspaceOverview).toHaveBeenCalledTimes(2);
+    expect(apiMocks.fetchPortfolios).not.toHaveBeenCalled();
+    expect(apiMocks.fetchDailyReviews).not.toHaveBeenCalled();
+    expect(apiMocks.fetchReviewOverview).not.toHaveBeenCalled();
   });
 
   it("加载每日复盘列表和空态", async () => {

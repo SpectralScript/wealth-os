@@ -431,7 +431,9 @@ describe("交易", () => {
     renderWithNotifications(<TradingCenter accessToken="access-token" workspace="overview" />);
 
     await waitFor(() => {
-      expect(apiMocks.fetchTradingOverview).toHaveBeenCalledWith("access-token", {});
+      expect(apiMocks.fetchTradingOverview).toHaveBeenCalledWith("access-token", {
+        workspace: "overview",
+      });
     });
 
     expect(screen.getByText("交易概览")).toBeTruthy();

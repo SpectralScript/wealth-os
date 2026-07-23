@@ -2207,7 +2207,7 @@ def test_production_submission_requires_live_admission_after_market_facts_pass()
         assert market_audit is not None
         assert market_audit.details["status"] == "PASS"
         assert safety_audit is not None
-        assert safety_audit.details["rule_codes"] == ["live_account_binding_missing"]
+        assert safety_audit.details["rule_codes"] == ["unsupported_live_broker"]
 
 
 def test_paper_order_cannot_be_simulated_filled() -> None:

@@ -4,8 +4,24 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
+from app.application.rebalance import (
+    RebalanceProposalNotFoundError,
+    RebalanceValidationError,
+    TargetPortfolioValidationError,
+    adjust_rebalance_use_case,
+    approve_rebalance_use_case,
+    batch_approve_rebalance_use_case,
+    calculate_rebalance_proposal_use_case,
+    compose_target_portfolio_use_case,
+    convert_rebalance_use_case,
+    create_rebalance_fx_plan_use_case,
+    create_target_portfolio_use_case,
+    query_rebalance_proposals,
+    query_target_portfolios,
+    reject_rebalance_use_case,
+)
 from app.db.session import get_db
-from app.models import RebalanceProposal, TargetPortfolio, User
+from app.models import User
 from app.schemas.fx_conversion import FxConversionPlanRead
 from app.schemas.rebalance import (
     MultiStrategyTargetCreate,
@@ -18,25 +34,6 @@ from app.schemas.rebalance import (
     RebalanceRejectRequest,
     TargetPortfolioCreate,
     TargetPortfolioRead,
-)
-from app.services.rebalance import (
-    RebalanceValidationError,
-    StrategySleeve,
-    StrategySleevePosition,
-    TargetAllocation,
-    TargetPortfolioValidationError,
-    adjust_rebalance_proposal,
-    approve_rebalance_proposal,
-    batch_approve_rebalance_proposals,
-    calculate_rebalance_proposal,
-    convert_rebalance_to_order_plans,
-    create_multi_strategy_target,
-    create_rebalance_fx_conversion_plan,
-    create_target_portfolio,
-    get_rebalance_proposal,
-    list_rebalance_proposals,
-    list_target_portfolios,
-    reject_rebalance_proposal,
 )
 
 router = APIRouter(prefix="/rebalance", tags=["rebalance"])
@@ -59,36 +56,13 @@ def post_multi_strategy_target(
     db: DbSession,
 ) -> TargetPortfolioRead:
     try:
-        target = create_multi_strategy_target(
+        return compose_target_portfolio_use_case(
             db,
             user_id=current_user.id,
-            portfolio_id=payload.portfolio_id,
-            name=payload.name,
-            as_of=payload.as_of,
-            cash_target_weight=payload.cash_target_weight,
-            rationale=payload.rationale,
-            sleeves=[
-                StrategySleeve(
-                    strategy_version_id=sleeve.strategy_version_id,
-                    strategy_run_id=sleeve.strategy_run_id,
-                    allocation_weight=sleeve.allocation_weight,
-                    positions=[
-                        StrategySleevePosition(
-                            market=position.market,
-                            symbol=position.symbol,
-                            instrument_weight=position.instrument_weight,
-                            rationale=position.rationale,
-                        )
-                        for position in sleeve.positions
-                    ],
-                )
-                for sleeve in payload.sleeves
-            ],
+            payload=payload,
         )
     except TargetPortfolioValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    return TargetPortfolioRead.model_validate(target)
 
 
 @router.post(
@@ -104,30 +78,13 @@ def post_target_portfolio(
     db: DbSession,
 ) -> TargetPortfolioRead:
     try:
-        target = create_target_portfolio(
+        return create_target_portfolio_use_case(
             db,
             user_id=current_user.id,
-            portfolio_id=payload.portfolio_id,
-            name=payload.name,
-            as_of=payload.as_of,
-            source_type=payload.source_type,
-            source_id=payload.source_id,
-            cash_target_weight=payload.cash_target_weight,
-            rationale=payload.rationale,
-            allocations=[
-                TargetAllocation(
-                    market=position.market,
-                    symbol=position.symbol,
-                    target_weight=position.target_weight,
-                    rationale=position.rationale,
-                )
-                for position in payload.positions
-            ],
+            payload=payload,
         )
     except TargetPortfolioValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    return TargetPortfolioRead.model_validate(target)
 
 
 @router.get(
@@ -140,8 +97,8 @@ def get_target_portfolios(
     db: DbSession,
     portfolio_id: str | None = None,
     limit: Limit = 50,
-) -> list[TargetPortfolio]:
-    return list_target_portfolios(
+) -> list[TargetPortfolioRead]:
+    return query_target_portfolios(
         db,
         user_id=current_user.id,
         portfolio_id=portfolio_id,
@@ -163,19 +120,14 @@ def post_rebalance_proposal(
     db: DbSession,
 ) -> RebalanceProposalRead:
     try:
-        proposal = calculate_rebalance_proposal(
+        return calculate_rebalance_proposal_use_case(
             db,
             user_id=current_user.id,
             target_portfolio_id=target_portfolio_id,
-            account_id=payload.account_id,
-            account_ids=payload.account_ids,
-            min_trade_weight=payload.min_trade_weight,
-            expires_in_days=payload.expires_in_days,
+            payload=payload,
         )
     except RebalanceValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    return RebalanceProposalRead.model_validate(proposal)
 
 
 @router.get(
@@ -188,8 +140,8 @@ def get_rebalance_proposals(
     db: DbSession,
     portfolio_id: str | None = None,
     limit: Limit = 50,
-) -> list[RebalanceProposal]:
-    return list_rebalance_proposals(
+) -> list[RebalanceProposalRead]:
+    return query_rebalance_proposals(
         db,
         user_id=current_user.id,
         portfolio_id=portfolio_id,
@@ -214,27 +166,24 @@ def post_rebalance_fx_conversion_plan(
     current_user: CurrentUser,
     db: DbSession,
 ) -> FxConversionPlanRead:
-    proposal = require_rebalance_proposal(
-        db,
-        user_id=current_user.id,
-        proposal_id=proposal_id,
-    )
     try:
-        creation = create_rebalance_fx_conversion_plan(
+        return create_rebalance_fx_plan_use_case(
             db,
             user_id=current_user.id,
-            proposal=proposal,
+            proposal_id=proposal_id,
             requirement_id=requirement_id,
-            reason=payload.reason,
-            idempotency_key=payload.idempotency_key,
+            payload=payload,
         )
+    except RebalanceProposalNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到再平衡建议。",
+        ) from exc
     except RebalanceValidationError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
-    db.commit()
-    return FxConversionPlanRead.model_validate(creation.plan)
 
 
 @router.post(
@@ -249,22 +198,13 @@ def post_rebalance_batch_approve(
     db: DbSession,
 ) -> list[RebalanceProposalRead]:
     try:
-        proposals = batch_approve_rebalance_proposals(
+        return batch_approve_rebalance_use_case(
             db,
             user_id=current_user.id,
-            approvals=[
-                (
-                    item.proposal_id,
-                    item.expected_review_version,
-                    item.note,
-                )
-                for item in payload.items
-            ],
+            payload=payload,
         )
     except RebalanceValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    return [RebalanceProposalRead.model_validate(proposal) for proposal in proposals]
 
 
 @router.post(
@@ -279,23 +219,20 @@ def post_rebalance_adjust(
     current_user: CurrentUser,
     db: DbSession,
 ) -> RebalanceProposalRead:
-    proposal = require_rebalance_proposal(
-        db,
-        user_id=current_user.id,
-        proposal_id=proposal_id,
-    )
     try:
-        proposal = adjust_rebalance_proposal(
+        return adjust_rebalance_use_case(
             db,
-            proposal=proposal,
-            expected_review_version=payload.expected_review_version,
-            reason=payload.reason,
-            quantity_updates=[(leg.leg_id, leg.suggested_quantity) for leg in payload.legs],
+            user_id=current_user.id,
+            proposal_id=proposal_id,
+            payload=payload,
         )
+    except RebalanceProposalNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到再平衡建议。",
+        ) from exc
     except RebalanceValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    return RebalanceProposalRead.model_validate(proposal)
 
 
 @router.post(
@@ -310,22 +247,20 @@ def post_rebalance_approve(
     current_user: CurrentUser,
     db: DbSession,
 ) -> RebalanceProposalRead:
-    proposal = require_rebalance_proposal(
-        db,
-        user_id=current_user.id,
-        proposal_id=proposal_id,
-    )
     try:
-        approve_rebalance_proposal(
+        return approve_rebalance_use_case(
             db,
-            proposal=proposal,
-            expected_review_version=payload.expected_review_version,
-            note=payload.note,
+            user_id=current_user.id,
+            proposal_id=proposal_id,
+            payload=payload,
         )
+    except RebalanceProposalNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到再平衡建议。",
+        ) from exc
     except RebalanceValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    return RebalanceProposalRead.model_validate(proposal)
 
 
 @router.post(
@@ -340,22 +275,20 @@ def post_rebalance_reject(
     current_user: CurrentUser,
     db: DbSession,
 ) -> RebalanceProposalRead:
-    proposal = require_rebalance_proposal(
-        db,
-        user_id=current_user.id,
-        proposal_id=proposal_id,
-    )
     try:
-        reject_rebalance_proposal(
+        return reject_rebalance_use_case(
             db,
-            proposal=proposal,
-            expected_review_version=payload.expected_review_version,
-            reason=payload.reason,
+            user_id=current_user.id,
+            proposal_id=proposal_id,
+            payload=payload,
         )
+    except RebalanceProposalNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到再平衡建议。",
+        ) from exc
     except RebalanceValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    return RebalanceProposalRead.model_validate(proposal)
 
 
 @router.post(
@@ -369,30 +302,16 @@ def post_rebalance_convert(
     current_user: CurrentUser,
     db: DbSession,
 ) -> RebalanceProposalRead:
-    proposal = require_rebalance_proposal(
-        db,
-        user_id=current_user.id,
-        proposal_id=proposal_id,
-    )
     try:
-        convert_rebalance_to_order_plans(db, proposal=proposal)
+        return convert_rebalance_use_case(
+            db,
+            user_id=current_user.id,
+            proposal_id=proposal_id,
+        )
+    except RebalanceProposalNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到再平衡建议。",
+        ) from exc
     except (RebalanceValidationError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    return RebalanceProposalRead.model_validate(proposal)
-
-
-def require_rebalance_proposal(
-    db: Session,
-    *,
-    user_id: str,
-    proposal_id: str,
-) -> RebalanceProposal:
-    proposal = get_rebalance_proposal(
-        db,
-        user_id=user_id,
-        proposal_id=proposal_id,
-    )
-    if proposal is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到再平衡建议。")
-    return proposal

@@ -11,6 +11,7 @@ class JobStatus(StrEnum):
 
 
 class JobType(StrEnum):
+    DATA_SYNC = "data_sync"
     PYTHON_BACKTEST = "python_backtest"
     PYTHON_PARAMETER_SCAN = "python_parameter_scan"
     PYTHON_VECTORIZED_SCAN = "python_vectorized_scan"

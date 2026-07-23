@@ -615,6 +615,42 @@ def test_review_overview_counts_trades_in_period() -> None:
     assert payload["trade_review_count"] == 0
 
 
+def test_review_workspace_overview_returns_scope_then_bounded_workspace_data() -> None:
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "review-workspace-api@example.com")
+        portfolio_id = seed_portfolio(session_local, "review-workspace-api@example.com")
+        headers = auth_headers(tokens)
+        query = (
+            "workspace=journal&start=2026-05-01&end=2026-05-31&"
+            "analytics_start=2025-06-01&analytics_end=2026-05-31"
+        )
+        scope_response = client.get(
+            f"/api/v1/reviews/workspace-overview?{query}",
+            headers=headers,
+        )
+        workspace_response = client.get(
+            f"/api/v1/reviews/workspace-overview?{query}&portfolio_id={portfolio_id}",
+            headers=headers,
+        )
+
+    assert scope_response.status_code == 200
+    scope = scope_response.json()
+    assert scope["projection_version"] == "v1"
+    assert scope["workspace"] == "journal"
+    assert scope["selected_portfolio_id"] == portfolio_id
+    assert len(scope["portfolios"]) == 1
+    assert scope["daily_reviews"] == []
+    assert scope["cache_key"].startswith("review-workspace:v1:")
+
+    assert workspace_response.status_code == 200
+    workspace = workspace_response.json()
+    assert workspace["selected_portfolio_id"] == portfolio_id
+    assert workspace["overview"] is None
+    assert workspace["trades"] == []
+    assert workspace["performance_items"] == []
+    assert workspace["performance_analytics"] is None
+
+
 def test_monthly_reviews_can_be_listed_after_generation() -> None:
     from app.services.reviews import record_daily_performance
 

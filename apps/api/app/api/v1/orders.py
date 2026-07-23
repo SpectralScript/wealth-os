@@ -1,13 +1,31 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
+from app.application.orders import (
+    BrokerEventError,
+    InvalidOrderStateTransition,
+    MarketSubmissionBlocked,
+    OrderApprovalError,
+    OrderNotFoundError,
+    OrderPlanNotFoundError,
+    OrderPlanValidationError,
+    approve_order_plan_use_case,
+    cancel_order_use_case,
+    check_order_plan_risk_use_case,
+    create_order_plan_use_case,
+    ingest_order_broker_event_use_case,
+    query_order_broker_events,
+    query_order_plans,
+    query_orders,
+    query_trades,
+    reject_order_plan_use_case,
+    simulate_order_fill_use_case,
+)
 from app.db.session import get_db
-from app.models import BrokerOrderEvent, Order, OrderPlan, Portfolio, Trade, User
-from app.orders.state_machine import InvalidOrderStateTransition
+from app.models import User
 from app.schemas.broker import BrokerOrderEventCreate, BrokerOrderEventRead
 from app.schemas.order import (
     OrderCancelRequest,
@@ -19,23 +37,6 @@ from app.schemas.order import (
     OrderRead,
     SimulatedFillRequest,
     TradeRead,
-)
-from app.services.broker_events import BrokerEventError, ingest_broker_order_event
-from app.services.orders import (
-    MarketSubmissionBlocked,
-    OrderApprovalError,
-    OrderPlanValidationError,
-    approve_order_plan,
-    cancel_order,
-    create_order_plan,
-    list_order_plans,
-    list_orders,
-    list_trades,
-    reject_order_plan,
-    run_order_plan_risk_check,
-    simulate_fill_order,
-    submit_order_plan,
-    write_market_submission_block_audits,
 )
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -57,8 +58,8 @@ def get_orders(
     db: DbSession,
     limit: Limit = 50,
     offset: Offset = 0,
-) -> list[Order]:
-    return list_orders(db, user_id=current_user.id, limit=limit, offset=offset)
+) -> list[OrderRead]:
+    return query_orders(db, user_id=current_user.id, limit=limit, offset=offset)
 
 
 @router.get(
@@ -73,8 +74,14 @@ def get_trades(
     trade_id: Annotated[str | None, Query(alias="id")] = None,
     limit: Limit = 50,
     offset: Offset = 0,
-) -> list[Trade]:
-    return list_trades(db, user_id=current_user.id, trade_id=trade_id, limit=limit, offset=offset)
+) -> list[TradeRead]:
+    return query_trades(
+        db,
+        user_id=current_user.id,
+        trade_id=trade_id,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(
@@ -88,8 +95,8 @@ def get_order_plans(
     db: DbSession,
     limit: Limit = 50,
     offset: Offset = 0,
-) -> list[OrderPlan]:
-    return list_order_plans(db, user_id=current_user.id, limit=limit, offset=offset)
+) -> list[OrderPlanRead]:
+    return query_order_plans(db, user_id=current_user.id, limit=limit, offset=offset)
 
 
 @router.post(
@@ -105,26 +112,15 @@ def post_order_plan(
     db: DbSession,
 ) -> OrderPlanRead:
     try:
-        order_plan = create_order_plan(
+        return create_order_plan_use_case(
             db,
             user_id=current_user.id,
-            portfolio_id=payload.portfolio_id,
-            source_type=payload.source_type,
-            source_id=payload.source_id,
-            market=payload.market,
-            symbol=payload.symbol,
-            side=payload.side,
-            order_type=payload.order_type,
-            quantity=payload.quantity,
-            limit_price=payload.limit_price,
+            payload=payload,
         )
     except OrderPlanValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    db.commit()
-    db.refresh(order_plan)
-    return OrderPlanRead.model_validate(order_plan)
 
 
 @router.post(
@@ -139,14 +135,20 @@ def post_order_plan_risk_check(
     current_user: CurrentUser,
     db: DbSession,
 ) -> OrderPlanRead:
-    order_plan = require_order_plan(db, user_id=current_user.id, plan_id=plan_id)
     try:
-        run_order_plan_risk_check(db, order_plan=order_plan, trade_date=payload.trade_date)
+        return check_order_plan_risk_use_case(
+            db,
+            user_id=current_user.id,
+            plan_id=plan_id,
+            payload=payload,
+        )
+    except OrderPlanNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到订单草稿。",
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    db.refresh(order_plan)
-    return OrderPlanRead.model_validate(order_plan)
 
 
 @router.post(
@@ -162,42 +164,22 @@ def post_order_plan_approve(
     current_user: CurrentUser,
     db: DbSession,
 ) -> OrderRead:
-    order_plan = require_order_plan(db, user_id=current_user.id, plan_id=plan_id)
     try:
-        approve_order_plan(
-            db,
-            order_plan=order_plan,
-            warn_reason=payload.warn_reason,
-            broker_type=payload.broker_type,
-            environment=payload.environment,
-        )
-        order = submit_order_plan(
-            db,
-            order_plan=order_plan,
-            account_id=payload.account_id,
-            idempotency_key=payload.idempotency_key,
-            broker_type=payload.broker_type,
-            environment=payload.environment,
-        )
-    except MarketSubmissionBlocked as exc:
-        db.rollback()
-        order_plan = require_order_plan(
+        return approve_order_plan_use_case(
             db,
             user_id=current_user.id,
             plan_id=plan_id,
+            payload=payload,
         )
-        write_market_submission_block_audits(
-            db,
-            order_plan=order_plan,
-            decision=exc.decision,
-        )
-        db.commit()
+    except OrderPlanNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到订单草稿。",
+        ) from exc
+    except MarketSubmissionBlocked as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except (OrderApprovalError, InvalidOrderStateTransition, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    db.refresh(order)
-    return OrderRead.model_validate(order)
 
 
 @router.post(
@@ -212,14 +194,20 @@ def post_order_plan_reject(
     current_user: CurrentUser,
     db: DbSession,
 ) -> OrderPlanRead:
-    order_plan = require_order_plan(db, user_id=current_user.id, plan_id=plan_id)
     try:
-        reject_order_plan(db, order_plan=order_plan, reason=payload.reason)
+        return reject_order_plan_use_case(
+            db,
+            user_id=current_user.id,
+            plan_id=plan_id,
+            payload=payload,
+        )
+    except OrderPlanNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="未找到订单草稿。",
+        ) from exc
     except (InvalidOrderStateTransition, OrderPlanValidationError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    db.refresh(order_plan)
-    return OrderPlanRead.model_validate(order_plan)
 
 
 @router.post(
@@ -235,18 +223,17 @@ def post_order_simulate_fill(
     db: DbSession,
     payload: SimulatedFillRequest | None = None,
 ) -> TradeRead:
-    order = require_order(db, user_id=current_user.id, order_id=order_id)
     try:
-        trade = simulate_fill_order(
+        return simulate_order_fill_use_case(
             db,
-            order=order,
-            fill_quantity=payload.quantity if payload is not None else None,
+            user_id=current_user.id,
+            order_id=order_id,
+            payload=payload,
         )
+    except OrderNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到订单。") from exc
     except (InvalidOrderStateTransition, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.commit()
-    db.refresh(trade)
-    return TradeRead.model_validate(trade)
 
 
 @router.get(
@@ -259,18 +246,11 @@ def get_order_broker_events(
     order_id: str,
     current_user: CurrentUser,
     db: DbSession,
-) -> list[BrokerOrderEvent]:
-    order = require_order(db, user_id=current_user.id, order_id=order_id)
-    return list(
-        db.scalars(
-            select(BrokerOrderEvent)
-            .where(BrokerOrderEvent.order_id == order.id)
-            .order_by(
-                BrokerOrderEvent.occurred_at.asc(),
-                BrokerOrderEvent.created_at.asc(),
-            )
-        )
-    )
+) -> list[BrokerOrderEventRead]:
+    try:
+        return query_order_broker_events(db, user_id=current_user.id, order_id=order_id)
+    except OrderNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到订单。") from exc
 
 
 @router.post(
@@ -294,17 +274,17 @@ def post_order_broker_event(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="当前用户无权摄取券商执行回报。",
         )
-    order = require_order(db, user_id=current_user.id, order_id=order_id)
     try:
-        event = ingest_broker_order_event(db, order=order, payload=payload)
+        return ingest_order_broker_event_use_case(
+            db,
+            user_id=current_user.id,
+            order_id=order_id,
+            payload=payload,
+        )
+    except OrderNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到订单。") from exc
     except (BrokerEventError, InvalidOrderStateTransition, ValueError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    db.refresh(event)
-    return BrokerOrderEventRead.model_validate(event)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.post(
@@ -322,36 +302,14 @@ def post_order_cancel(
     current_user: CurrentUser,
     db: DbSession,
 ) -> OrderRead:
-    order = require_order(db, user_id=current_user.id, order_id=order_id)
     try:
-        cancel_order(db, order=order, reason=payload.reason)
+        return cancel_order_use_case(
+            db,
+            user_id=current_user.id,
+            order_id=order_id,
+            payload=payload,
+        )
+    except OrderNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到订单。") from exc
     except (InvalidOrderStateTransition, OrderPlanValidationError, ValueError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    db.refresh(order)
-    return OrderRead.model_validate(order)
-
-
-def require_order_plan(db: Session, *, user_id: str, plan_id: str) -> OrderPlan:
-    order_plan = db.scalar(
-        select(OrderPlan)
-        .join(Portfolio, Portfolio.id == OrderPlan.portfolio_id)
-        .where(OrderPlan.id == plan_id, Portfolio.user_id == user_id)
-    )
-    if order_plan is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到订单草稿。")
-    return order_plan
-
-
-def require_order(db: Session, *, user_id: str, order_id: str) -> Order:
-    order = db.scalar(
-        select(Order)
-        .join(Portfolio, Portfolio.id == Order.portfolio_id)
-        .where(Order.id == order_id, Portfolio.user_id == user_id)
-    )
-    if order is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到订单。")
-    return order
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

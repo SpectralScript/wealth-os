@@ -152,7 +152,7 @@ BROKER_CONNECTOR_TOKENS='{"39f481f9-dba8-4f4b-a95d-f06d9f37c908":"connector-toke
 
 production 强制使用 HTTPS。connector token 只授予标准化只读快照接口；交易命令需要单独的最小权限协议和准入，不能复用该 token。
 
-真实交易 connector 只允许 QMT（miniQMT）和 PTrade。两类 connector 必须继续使用 connection ID 隔离的 endpoint/token，不接收数据库、JWT、券商凭证主密钥或研究环境变量；变量命名和注入方式应在实现时按[真实交易接入边界](../operations/qmt-ptrade-connectors.md)评审。遗留 `IBKR_CONNECTOR_*` 即使仍出现在示例或代码中，也不代表可配置或受支持。
+真实交易 connector 只允许 QMT（miniQMT）和 PTrade。核心系统继续使用 connection ID 隔离的 `BROKER_CONNECTOR_ENDPOINTS` / `BROKER_CONNECTOR_TOKENS` 主动补拉；独立 Windows agent 只接收 `QMT_CONNECTOR_INTERNAL_TOKEN` / `QMT_CONNECTOR_ALLOWED_ACCOUNTS` 或对应的 `PTRADE_*` 变量，不接收数据库、PostgreSQL、Redis、JWT、Celery、券商凭证主密钥、核心回调密钥或研究环境变量。当前原生 SDK bridge 尚未完成，这些变量只配置安全控制面，不能作为生产支持证明；完整规则见[真实交易接入边界](../operations/qmt-ptrade-connectors.md)。遗留 `IBKR_CONNECTOR_*` 即使仍出现在示例或代码中，也不代表可配置或受支持。
 
 券商登录或交易凭证采用应用层信封加密。每条凭证使用随机 256-bit 数据密钥和独立 nonce，数据密钥再由版本化主密钥包裹；`connection_id + key_name` 作为附加认证数据，密文不能在连接或字段之间互换。主密钥示例生成方式：
 

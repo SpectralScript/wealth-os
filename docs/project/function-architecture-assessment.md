@@ -27,7 +27,7 @@
 | 用户信息架构 | 今日总览 + 研究、交易、复盘、数据、设置，共 25 个工作区 | 一级划分符合个人投资工作流 |
 | Next.js 主路由 | `app/(main)` 下 30 个 `page.tsx`，其中多个为兼容重定向或工作区复用 | 新旧路径并存但用户入口已基本收敛 |
 | 后端协议 | 29 个 V1 route 模块、191 个 HTTP 操作 | 领域覆盖完整，资源命名较分散 |
-| 后端业务实现 | 62 个 service 文件、21 个 model 文件、首批 5 个 application 模块 | 已有较强领域积累，应用层开始按查询投影和用例建立 |
+| 后端业务实现 | 62 个 service 文件、21 个 model 文件、25 个 application 模块 | 主要工作区查询、核心交易写用例与 Worker 编排已具备应用边界 |
 | 前端契约 | `api-client.ts` 已收敛为纯兼容 facade，全部生产 feature 直接依赖领域 client | 前端 client 按能力域拆分已完成，后续重点转向大型工作区和契约生成 |
 | 异步执行 | Data、Research、Broker、绩效和策略健康任务已有独立入口 | 高风险和长任务已开始从 API 进程分离 |
 
@@ -38,9 +38,9 @@
 | 产品功能完整性 | 良好 | 数据、研究、目标、再平衡、风控、执行、对账、绩效和复盘形成 L2 闭环 |
 | 用户侧功能划分 | 合理 | 导航按日常决策任务组织，旧资源页已转向兼容入口 |
 | 后端领域完整性 | 良好 | 关键事实具备独立 model、service、状态和审计证据 |
-| 前后端职责分配 | 部分完成 | 今日工作流和研究首屏已由后端投影装配，部分 route 仍直接查询 ORM 或运行 provider |
-| 查询装配 | 良好并持续收敛 | dashboard、research、trading、settings、reviews、data 已有 overview；交易载荷裁剪和其它工作区边界仍需复核 |
-| 代码可演进性 | 需要收敛 | 多个 route、service、panel 和统一 client 聚集过多职责 |
+| 前后端职责分配 | 良好并持续收敛 | 六类工作区由后端投影装配，再平衡、订单、绩效、公司行动和任务控制由 application 用例持有事务 |
+| 查询装配 | 良好 | dashboard、research、trading、settings、reviews、data 均有带版本、缓存键、时点和 findings 的有界投影 |
+| 代码可演进性 | 持续改善 | 大型 route、工作区和统一 client 已拆分，重型领域 service 与全域任务体验仍需继续收敛 |
 | 安全与失败语义 | 良好 | `BLOCK`、人工理由、幂等、对账、凭证隔离和真实交易默认关闭较完整 |
 
 ## 已经合理的设计
@@ -96,7 +96,7 @@ Research Worker、Data Worker、Broker Worker、Scheduler、Sandbox Gateway 和 
 
 ### A3：API 协议层包含较多应用和领域职责
 
-`apps/api/app/api/v1/data.py` 仍约 4,530 行，在 route 文件内维护数据项目录、provider 能力、聚合投影、启动引导和任务执行。provider 管理、数据维度 source selection、overview/dimensions 输入查询、质量问题、通用记录与血缘查询，以及任务列表/工作台、GICS 和 ETF 正式导入已迁入六个 application 模块；对应写 route 只保留鉴权、参数、目录依赖注入和 HTTP 错误映射。
+`apps/api/app/api/v1/data.py` 已由约 4,530 行降至约 3,890 行，仍在 route 文件内维护数据项目录、provider 能力和聚合投影。provider 管理、数据维度 source selection、overview/dimensions 输入查询、质量问题、通用记录与血缘查询、任务列表/工作台、任务创建/立即执行、A 股 bootstrap、GICS 和 ETF 正式导入已迁入 application 模块；对应写 route 只保留鉴权、参数、目录依赖注入和 HTTP 错误映射。
 
 影响：
 
@@ -112,7 +112,7 @@ Research Worker、Data Worker、Broker Worker、Scheduler、Sandbox Gateway 和 
 
 - `services/rebalance.py` 约 3,600 行，覆盖目标、建议、FX、审批、订单转换、成本、分配和多类风险证据。
 - `services/reviews.py` 约 2,300 行，覆盖日常记录、绩效分析、XIRR、日度重建和复盘概览。
-- `trading-rebalance-panel.tsx` 约 4,500 行。
+- `trading-rebalance-panel.tsx` 已由约 4,550 行降至约 2,950 行；默认政策与表单模型、目标风险证据、建议审批和换汇复核已拆为独立模块，剩余主体仍聚集目标/政策/风险预算命令编排和大型表单。
 - `research-strategy-panel.tsx` 约 3,700 行。
 - `lib/api-client.ts` 已从约 2,300 行降至约 180 行纯 re-export；所有请求实现均已迁入领域 client。
 
@@ -120,20 +120,24 @@ Research Worker、Data Worker、Broker Worker、Scheduler、Sandbox Gateway 和 
 
 优化：按用例和稳定业务对象拆分，不按视觉小组件机械拆分。优先抽离纯规则、命令 handler、查询装配器、领域 client、表单模型和独立工作区。
 
-### A5：关键投影已有契约门禁，通用契约仍依靠手工同步
+### A5：Schema diff 已建立，生成类型兼容层仍待完成
 
-Dashboard 与 Research 已有 OpenAPI/TypeScript 顶层字段差异测试；所有生产 feature 已直接依赖领域 client，旧统一入口成为无实现的纯兼容 facade。其它 FastAPI Pydantic schema 与前端 `src/types` 仍未接入通用 OpenAPI 生成或兼容性 diff。
+全量 OpenAPI 路径、参数、请求体、响应、鉴权和 component schema 已生成规范化基线，变化会在 CI 形成可审查 diff；同一 schema 自动生成 `openapi.generated.ts`，Dashboard、News、Research、Trading、Data、Review、Settings、Rebalance 和 Order 共 54 个领域友好投影对象由字段兼容门禁约束。所有生产 feature 已直接依赖领域 client，旧统一入口成为无实现的纯兼容 facade。领域 client 继续保留友好参数、错误映射与部署兼容回退。
 
 影响：
 
-- 字段新增、nullable、枚举和错误响应可能局部漂移。
-- 大型统一 client 增加跨域合并冲突。
+- 生成 schema 已消除底层类型手工复制，领域 facade 仍需谨慎处理部署期间 optional 字段和兼容回退。
+- 新类型必须先进入生成层与字段兼容门禁，不能只修改单个 feature 的本地声明。
 
 优化：先将 client 按能力域拆分并保留兼容导出，再引入 OpenAPI schema diff 和生成类型；手写层只保留业务友好的参数、错误映射和制品解压。
 
-### A6：异步任务体验尚未全域统一
+### A6：异步任务控制面已形成统一基线
 
-研究任务已经使用 `JobRun` 恢复、进度、取消和制品，但数据同步、风控、订单和部分报告任务仍有各自状态与交互方式。
+研究任务已使用 `JobRun` 恢复、进度、取消和制品；用户创建的 DataHub 排队、立即执行及 A 股 bootstrap 任务也已将 `DataJob` 领域状态关联到统一执行记录，并在数据运行工作台复用进度、失败原因、取消和重试入口。
+
+`JobRun` 的列表、详情和取消副作用已收敛到 application 用例；HTTP route 不再直接控制数据库、Gateway 和队列。数据任务投影按执行所有者过滤，公共 `DataJob` 不会泄露其他用户的执行详情。
+
+所有 Celery `*tasks.py` 已禁止直接导入 model/service 或提交事务，Data、Research、策略健康、Broker 和绩效任务都只调 application 用例。当前风控、订单和部分报告操作是同步领域命令或内部维护任务，不伪装成可取消的用户长任务；后续一旦异步化，必须直接接入 `JobRun`，不得新增平行控制面。
 
 优化：领域运行对象继续保存业务状态，`JobRun` 统一承接执行状态。前端复用任务进度、取消、失败恢复和运行历史组件，不把 `JobRun` 当成领域事实。
 
@@ -175,14 +179,18 @@ Dashboard 与 Research 已有 OpenAPI/TypeScript 顶层字段差异测试；所�
 - Settings 前端按事实所有者使用 Settings、Auth、Portfolio、Market Data、Broker、Broker Statement、Corporate Action 与 Research client；Auth 生产组件也已完整迁移，架构测试同时阻止两个功能区回流统一入口。
 - Trading 前端完整迁入 Trading、Rebalance、FX Conversion、Risk、Optimization、Corporate Action、Broker、Portfolio 与 Research client；公开健康和行情入口迁入 Platform client。全局架构测试禁止任何生产 feature 依赖兼容 facade。
 - DataHub 的 provider 列表、配置保存与健康检查，任务列表/工作台聚合、GICS 和 ETF 正式导入已下沉到 application 层，应用用例持有查询、事务、脱敏和 read model 装配；连同此前的 quality、record/lineage，共 14 个 route 受无 ORM 查询、提交或刷新守卫保护。
-- 数据维度 source selection 的主备源重排、旧源禁用、provider 注册和返回装配已下沉到 application；overview 与 dimensions 的共用 ORM 输入查询使用具名 `DataHubOverviewInputs`，避免协议层继续维护匿名查询元组。当前无 ORM/事务回流守卫覆盖 17 个 DataHub route。
+- 数据维度 source selection 的主备源重排、旧源禁用、provider 注册和返回装配已下沉到 application；provider/dataset/维度静态目录由 `datahub/catalog/control_plane.py` 持有，overview 与 dimensions 的 ORM 查询、状态/SLA/质量聚合和 read model 投影由 application query 持有。HTTP route 不再引用投影 helper，当前无 ORM/事务回流守卫覆盖 17 个 DataHub route。
 - 公告/新闻研究投影已由独立 application 用例承接：DataHub job 只传递已持久化 record ID，研究用例负责 `SourceDocument`、`NewsArticle` 与证券关联的幂等装配；DataHub 继续拥有原始三时态事实，Research 只保存可追溯投影。架构守卫禁止 job 重新直接构造研究 ORM。
 - 宏观与资金流研究证据由独立 application read model 承接；HTTP route 只处理认证和查询参数，前端领域 client 只在“数据证据”工作区按需请求。DataHub 保持三时态事实所有权，Research 不复制或改写原始记录，也不在字段口径未统一时跨 provider 推导结论。
 - 归档 PDF 正文由版本化 extraction 派生实体承接，解析子进程与应用凭证隔离；新闻 route 只增加有界 `q` 参数，研究事件工作区通过 Research 领域 client 展示检索结果和提取证据。
+- Settings overview 已由 application query 统一装配账户、会话、Broker 和系统状态；Rebalance route 已统一委托 application command/query，事务提交、service 输入转换和 schema 投影由用例层持有。
+- Data 与 Review 新增按当前子工作区裁剪的首屏投影；六类工作区聚合响应统一携带版本、稳定缓存键、`as_of` 和局部 findings，首屏聚合请求预算均不超过两个。
+- Order、Review/Performance、Corporate Action 和 `JobRun` route 已统一委托 application command/query；事务、schema 投影、取消副作用和底层 service 输入不再留在 HTTP 层，并由 AST 架构测试防止回流。
+- Data、Research、策略健康、Broker 和绩效 Celery task 已全部通过 application 用例执行，Worker 不再直接导入 ORM model、领域 service 或提交事务。
 - Research 初始加载不再调用市场、证券、自选股、新闻、策略、信号、运行和回测资源端点。
 - 策略与回测的 ORM 到 schema 映射从 route 下沉为共享 projection，资源接口与聚合接口复用同一字段口径。
 - 信号和策略运行补齐当前用户私有策略隔离，同时保留系统内置策略可见；深链参数不能读取其它用户的私有信号。
-- Dashboard 与 Research 均有 OpenAPI/TypeScript 字段一致性测试，架构依赖测试覆盖 HTTP 层、应用层和前端初始请求预算。
+- 全量 OpenAPI schema diff、自动生成 TypeScript schema 与 54 个核心领域字段兼容测试已建立，架构依赖测试覆盖 HTTP 层、应用层、Worker 和前端初始请求预算。
 
 ## 可量化验收指标
 

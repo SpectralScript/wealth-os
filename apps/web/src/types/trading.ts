@@ -77,6 +77,11 @@ export type TradingTimelineItemRead = {
 };
 
 export type TradingOverviewRead = {
+  projection_version?: "v1";
+  cache_key?: string;
+  as_of?: string;
+  workspace?: string | null;
+  findings?: string[];
   context: TradingContextRead;
   summary: TradingOverviewSummaryRead;
   portfolios: PortfolioRead[];
@@ -104,4 +109,5 @@ export type TradingOverviewFilters = {
   tradeDate?: string;
   brokerType?: string;
   environment?: string;
+  workspace?: TradingWorkspace;
 };
