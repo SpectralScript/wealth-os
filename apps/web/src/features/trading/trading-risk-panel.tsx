@@ -208,6 +208,17 @@ export function TradingRiskPanel({
                           ? "数据就绪"
                           : "仅供审阅"}
                       </StatusPill>
+                      <StatusPill
+                        tone={
+                          latestRiskSnapshot.dataset_snapshot_id
+                            ? "ok"
+                            : "degraded"
+                        }
+                      >
+                        {latestRiskSnapshot.dataset_snapshot_id
+                          ? `数据 Snapshot ${latestRiskSnapshot.dataset_snapshot_id.slice(0, 8)}`
+                          : "兼容热投影（迁移中）"}
+                      </StatusPill>
                       <span className="text-sm font-semibold text-foreground">
                         {latestRiskSnapshot.as_of} 风险快照
                       </span>

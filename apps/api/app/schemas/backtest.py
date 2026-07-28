@@ -16,6 +16,11 @@ class BacktestCreateRequest(BaseModel):
     fee_model: dict[str, object] = Field(default_factory=dict)
     slippage_model: dict[str, object] = Field(default_factory=dict)
     price_adjustment_mode: Literal["raw"] = "raw"
+    corporate_action_dataset_snapshot_id: str | None = Field(
+        default=None,
+        max_length=36,
+    )
+    corporate_action_dataset_release_alias: Literal["research"] = "research"
 
 
 class PythonBacktestCreateRequest(BaseModel):
@@ -27,6 +32,8 @@ class PythonBacktestCreateRequest(BaseModel):
     end_date: date
     initial_cash: Decimal
     data_items: list[str] = Field(default_factory=lambda: ["cn_a_daily_bars"])
+    dataset_snapshot_id: str | None = Field(default=None, max_length=36)
+    dataset_release_alias: Literal["research"] | None = "research"
     parameters: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -114,6 +121,8 @@ class QlibWorkflowCreateRequest(BaseModel):
     purge_sessions: int = Field(default=1, ge=1, le=60)
     seed: int = Field(default=42, ge=0, le=2_147_483_647)
     data_items: list[str] = Field(default_factory=lambda: ["cn_a_daily_bars"])
+    dataset_snapshot_id: str | None = Field(default=None, max_length=36)
+    dataset_release_alias: Literal["research"] | None = "research"
 
     model_config = ConfigDict(extra="forbid")
 

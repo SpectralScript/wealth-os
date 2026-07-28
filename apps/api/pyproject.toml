@@ -7,6 +7,7 @@ dependencies = [
   "alembic>=1.14.0",
   "celery[redis]>=5.5.0",
   "cryptography>=49.0.0,<50.0.0",
+  "duckdb>=1.4.0,<2.0.0",
   "email-validator>=2.2.0",
   "fastapi>=0.115.0",
   "psycopg[binary]>=3.2.3",
@@ -19,6 +20,7 @@ dependencies = [
   "akshare>=1.17.0",
   "numpy>=2.4.0",
   "pandas>=3.0.0",
+  "pyarrow>=21.0.0",
   "pyportfolioopt>=1.6.0,<2.0.0",
   "vectorbt>=1.1.0,<2.0.0",
   "boto3>=1.43.51",
@@ -26,9 +28,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-qlib-import = [
-  "pyarrow>=21.0.0",
-]
+qlib-import = []
 qlib-native = [
   "protobuf>=3.20.3,<4.0.0",
   "pyqlib==0.9.7",
@@ -70,10 +70,14 @@ module = [
   "cvxpy.*",
   "cryptography",
   "cryptography.*",
+  "duckdb",
+  "duckdb.*",
   "redis",
   "redis.*",
   "pypfopt",
   "pypfopt.*",
+  "pyarrow",
+  "pyarrow.*",
   "sklearn",
   "sklearn.*",
   "pandas",

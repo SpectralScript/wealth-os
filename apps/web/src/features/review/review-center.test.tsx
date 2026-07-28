@@ -123,6 +123,13 @@ const performance = {
   status: "ready",
   model_version: "close-to-close-lot-ledger-v2",
   input_hash: "a".repeat(64),
+  dataset_snapshot_id: "snapshot-performance-20260517",
+  dataset_release_id: "release-performance-20260517",
+  dataset_read_mode: "dataset_snapshot",
+  dataset_query_summary: {
+    release_alias: "production",
+    dual_read_status: "matched",
+  },
   generation: 1,
   beginning_equity: "100000.0000",
   ending_equity: "102000.0000",
@@ -1088,6 +1095,7 @@ describe("复盘", () => {
     expect(screen.queryByText("1200.0000")).toBeNull();
     expect(screen.queryByRole("heading", { name: "每日复盘记录" })).toBeNull();
     expect(screen.getByText("账本已对账")).toBeTruthy();
+    expect(screen.getByText("数据 Snapshot snapshot")).toBeTruthy();
     expect(screen.getByText("600000.SS")).toBeTruthy();
     expect(screen.getByText("策略与持仓来源")).toBeTruthy();
     expect(screen.getByText("core_momentum · v2")).toBeTruthy();

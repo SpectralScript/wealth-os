@@ -1,10 +1,18 @@
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.application.data_products import (
+    create_pipeline_run_use_case,
+    execute_pipeline_run_use_case,
+    query_pipeline_lineage,
+)
+from app.artifacts.storage import LocalObjectStorage
+from app.core.config import Settings
 from app.core.time import CHINA_TZ, now_china
 from app.db.base import Base
 from app.models import (
@@ -25,6 +33,7 @@ from app.models import (
     TradeLotAllocation,
     User,
 )
+from app.schemas.data_products import DataPipelineRunCreate
 from app.services.reviews import rebuild_daily_performance
 
 
@@ -44,7 +53,9 @@ def build_session() -> Session:
     return session_local()
 
 
-def test_rebuild_daily_performance_reconciles_ledger_and_strategy_source() -> None:
+def test_rebuild_daily_performance_reconciles_ledger_and_strategy_source(
+    tmp_path,
+) -> None:
     performance_date = now_china().date()
     with build_session() as db:
         user = User(
@@ -244,24 +255,52 @@ def test_rebuild_daily_performance_reconciles_ledger_and_strategy_source() -> No
             ]
         )
         db.flush()
+        settings = Settings(artifact_local_root=str(tmp_path))
+        run = create_pipeline_run_use_case(
+            db,
+            product_code="cn_a_daily_bars",
+            payload=DataPipelineRunCreate(
+                start=performance_date - timedelta(days=1),
+                end=performance_date,
+                symbols=[instrument.symbol],
+                release_alias="production",
+            ),
+            user_id=user.id,
+            idempotency_key="performance-consumer-snapshot",
+        )
+        dataset_snapshot = execute_pipeline_run_use_case(
+            db,
+            pipeline_run_id=run.id,
+            settings=settings,
+            storage=LocalObjectStorage(str(tmp_path)),
+        )
+        assert dataset_snapshot is not None
 
         performance = rebuild_daily_performance(
             db,
             user_id=user.id,
             portfolio_id=portfolio.id,
             performance_date=performance_date,
+            settings=settings,
         )
+        db.commit()
+        db.expire_all()
         repeated = rebuild_daily_performance(
             db,
             user_id=user.id,
             portfolio_id=portfolio.id,
             performance_date=performance_date,
+            settings=settings,
         )
 
         assert repeated.id == performance.id
         assert performance.status == "ready"
-        assert performance.model_version == "close-to-close-lot-ledger-v7"
+        assert performance.model_version == "close-to-close-lot-ledger-v8"
         assert performance.generation == 1
+        assert performance.dataset_snapshot_id == dataset_snapshot.id
+        assert performance.dataset_release_id is not None
+        assert performance.dataset_read_mode == "dataset_snapshot"
+        assert performance.dataset_query_summary["dual_read_status"] == "matched"
         assert performance.beginning_equity == Decimal("100000")
         assert performance.ending_equity == Decimal("100098")
         assert performance.return_rate == Decimal("0.00098000")
@@ -269,6 +308,24 @@ def test_rebuild_daily_performance_reconciles_ledger_and_strategy_source() -> No
         assert performance.unrealized_pnl == Decimal("100")
         assert performance.fee == Decimal("2")
         assert performance.data_lineage["position_lot_ids"] == [position_lot.id]
+        assert performance.data_lineage["dataset_snapshot_id"] == dataset_snapshot.id
+        assert (
+            performance.data_lineage["price_adjustment_policy"]
+            == "raw_close_plus_corporate_action_ledger"
+        )
+        assert (
+            performance.data_lineage["adjustment_factor_dataset"]["dual_read_status"]
+            == "not_applicable"
+        )
+        assert (
+            performance.data_lineage["corporate_action_dataset"]["dual_read_status"]
+            == "not_applicable"
+        )
+        lineage = query_pipeline_lineage(db, pipeline_run_id=run.id)
+        assert any(
+            consumer.consumer_type == "performance_daily" and consumer.consumer_id == performance.id
+            for consumer in lineage.consumers
+        )
         by_strategy = performance.attribution["by_strategy"]
         assert isinstance(by_strategy, list)
         by_instrument = performance.attribution["by_instrument"]
@@ -295,3 +352,17 @@ def test_rebuild_daily_performance_reconciles_ledger_and_strategy_source() -> No
             )
         )
         assert audit is not None
+
+        bars[-1].close = Decimal("111")
+        db.flush()
+        with pytest.raises(
+            ValueError,
+            match="production Snapshot 与兼容日线热投影不一致",
+        ):
+            rebuild_daily_performance(
+                db,
+                user_id=user.id,
+                portfolio_id=portfolio.id,
+                performance_date=performance_date,
+                settings=settings,
+            )

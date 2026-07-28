@@ -97,6 +97,11 @@ class DataJob(Base):
     __tablename__ = "data_jobs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    pipeline_run_id: Mapped[str | None] = mapped_column(
+        ForeignKey("data_pipeline_runs.id", ondelete="SET NULL"),
+        unique=True,
+        index=True,
+    )
     job_code: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
     provider_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
     dataset: Mapped[str] = mapped_column(String(120), index=True, nullable=False)

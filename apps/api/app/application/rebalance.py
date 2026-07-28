@@ -142,6 +142,7 @@ def calculate_rebalance_proposal_use_case(
         target_portfolio_id=target_portfolio_id,
         account_id=payload.account_id,
         account_ids=payload.account_ids,
+        dataset_snapshot_id=payload.dataset_snapshot_id,
         min_trade_weight=payload.min_trade_weight,
         expires_in_days=payload.expires_in_days,
     )

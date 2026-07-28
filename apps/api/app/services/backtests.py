@@ -1,13 +1,19 @@
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any, Literal
 
 from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session
 
+from app.application.research_data import (
+    load_research_corporate_actions,
+    resolve_research_corporate_action_dataset_reference,
+)
+from app.application.risk_data import RiskInstrumentReference
 from app.backtesting.base import BacktestConfig, BacktestResult
 from app.backtesting.engine import run_backtest_engine
-from app.core.time import now_china
+from app.core.config import Settings, get_settings
+from app.core.time import CHINA_TZ, now_china
 from app.models import (
     BacktestEquityPoint,
     BacktestReport,
@@ -16,6 +22,7 @@ from app.models import (
     Strategy,
     StrategyVersion,
 )
+from app.services.market import get_instrument_by_market_symbol
 from app.services.strategy_signals import get_strategy_version
 
 
@@ -33,16 +40,63 @@ def run_backtest(
     slippage_model: dict[str, object],
     price_adjustment_mode: Literal["raw"] = "raw",
     owner_user_id: str | None = None,
+    settings: Settings | None = None,
+    corporate_action_dataset_snapshot_id: str | None = None,
+    corporate_action_dataset_release_alias: str = "research",
 ) -> BacktestRun:
     strategy_version = get_strategy_version(db, strategy_code=strategy_code, version=version)
     started_at = now_china()
+    normalized_symbols = [symbol.strip().upper() for symbol in symbols]
+    corporate_action_reference = resolve_research_corporate_action_dataset_reference(
+        db,
+        snapshot_id=corporate_action_dataset_snapshot_id,
+        release_alias=corporate_action_dataset_release_alias,
+        start_date=start_date,
+        end_date=end_date,
+        symbols=normalized_symbols,
+    )
+    instruments = []
+    for symbol in normalized_symbols:
+        instrument = get_instrument_by_market_symbol(
+            db,
+            market,
+            symbol,
+            as_of=end_date,
+        )
+        if instrument is None and corporate_action_reference.snapshot_id is None:
+            instrument = get_instrument_by_market_symbol(db, market, symbol)
+        if instrument is None:
+            raise ValueError(f"研究事件回测无法解析永久证券身份：{market}/{symbol}")
+        instruments.append(instrument)
+    known_at_lte = datetime.combine(end_date, time.max, tzinfo=CHINA_TZ)
+    corporate_action_rows, corporate_action_evidence = load_research_corporate_actions(
+        db,
+        snapshot_id=corporate_action_reference.snapshot_id,
+        instruments=[
+            RiskInstrumentReference(
+                instrument_id=instrument.id,
+                market=instrument.market.code,
+                symbol=instrument.symbol,
+            )
+            for instrument in instruments
+        ],
+        start_date=start_date,
+        end_date=end_date,
+        known_at_lte=known_at_lte,
+        settings=settings or get_settings(),
+    )
+    frozen_corporate_action_evidence = {
+        **corporate_action_reference.query_summary,
+        **corporate_action_evidence,
+        "usage_role": "raw_event_backtest_ledger",
+    }
     run = BacktestRun(
         owner_user_id=owner_user_id,
         strategy_version=strategy_version,
         name=f"{strategy_code}@{version} {market} {start_date.isoformat()}~{end_date.isoformat()}",
         status="running",
         market=market,
-        universe={"symbols": symbols},
+        universe={"symbols": normalized_symbols},
         start_date=start_date,
         end_date=end_date,
         initial_cash=initial_cash,
@@ -55,6 +109,7 @@ def run_backtest(
             "engine": "deterministic_v1",
             "price_adjustment_mode": price_adjustment_mode,
             "corporate_action_policy": "raw-corporate-action-ledger-v1",
+            "corporate_action_dataset": frozen_corporate_action_evidence,
         },
         started_at=started_at,
     )
@@ -67,7 +122,7 @@ def run_backtest(
             strategy_version,
             BacktestConfig(
                 market=market,
-                symbols=symbols,
+                symbols=normalized_symbols,
                 start_date=start_date,
                 end_date=end_date,
                 initial_cash=initial_cash,
@@ -75,6 +130,7 @@ def run_backtest(
                 slippage_model=slippage_model,
                 price_adjustment_mode=price_adjustment_mode,
             ),
+            corporate_action_rows=corporate_action_rows,
         )
         run.status = "completed"
         run.cash = result.final_cash

@@ -342,6 +342,7 @@ def get_performance_daily(
     summary="从收盘行情和账本重建日度绩效",
     description=(
         "当日会先冻结账本快照；历史日期必须已有对应快照。"
+        "行情默认冻结当前 production Release，也可显式指定其 Snapshot。"
         "成交现金、资金流水、持仓和正式收盘价必须完整对账。"
     ),
 )

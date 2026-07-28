@@ -2,10 +2,65 @@
 
 类型：项目历史
 状态：追加维护
-最后核验：2026-07-23
+最后核验：2026-07-25
 权威范围：已完成的重要阶段、验证基线和文档决策
 
 本文记录可复用的阶段事实，不替代 Git 提交历史，也不维护未来计划。详细代码变化以 Git 为准，当前能力以[当前状态](status.md)为准。较早条目记录当时事实；能力后续退役时，以时间更晚的边界决策为准，不得把旧条目当作当前运维手册。
+
+## 2026-07-25：标准事件回测冻结公司行动 research Snapshot
+
+- 标准 deterministic 回测在执行前解析公司行动 `research` Release，并支持请求显式选择已发布的历史 Snapshot。公司行动属于稀疏产品，Snapshot 必须证明完整回测区间，即使区间内只有一天发生事件也不能只发布事件当天；质量或覆盖不满足时 API 返回 `409`。
+- 服务按永久证券身份、回测区间和区间结束知识截止经 DuckDB 读取具体公司行动行，并与兼容热投影做规范化 hash 双读；任一漂移停止回测。首个 research Release 尚未建立时明确记录 `legacy_hot_projection`，保留迁移期兼容。
+- 事件引擎不再自行查询另一组公司行动事实，而是只消费已冻结行；价格继续固定为 `raw`，现金应收/到账和整股证券变化只由 `raw-corporate-action-ledger-v1` 处理一次。`BacktestRun.rule_snapshot` 保存 Snapshot/Release、manifest、查询范围、知识截止、双读 hash 和使用角色。
+- 公司行动 Pipeline 血缘新增 `backtest_run` 消费者，数据工作区显示“事件回测”中文类型。显式 Snapshot、真实事件会计、热投影漂移和区间覆盖失败关闭均进入自动化回归。本阶段复用 `rule_snapshot` JSON，不新增数据库迁移。
+
+验证结果：后端 886 项中 885 项通过、1 项可选 Qlib 环境用例跳过，306 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 54 个测试文件 / 378 项用例、ESLint、TypeScript 和 Next.js production build 通过；OpenAPI manifest、生成 TypeScript 类型和 `git diff --check` 均已同步通过。Chrome 图形化验收确认公司行动 Pipeline 血缘显示 Snapshot/Release、1 个下游消费者及“事件回测 · BacktestRun 短 ID”，控制台为 0 error、0 warning；隔离的临时账号、SQLite、API/Web 服务已清理。
+
+## 2026-07-25：再平衡与订单冻结复权及公司行动数据产品证据
+
+- 新增通用参考事件数据应用能力，统一解析复权因子与公司行动最新 `production` Release、通过 DuckDB 读取 Snapshot、按永久证券/决策窗口/知识截止与兼容热投影做规范化 hash 双读，并可在后续审批阶段重放冻结查询。绩效原有冻结逻辑改为复用该能力，保留既有估值角色和错误边界。
+- 再平衡按实际流动性样本窗口冻结两类参考事件证据；`RebalanceProposal.dataset_query_summary` 保存 Snapshot/Release、manifest、窗口、知识截止、证券集合、双读 hash 和 `raw_price_plus_corporate_action_ledger` 口径。批准与转单时若数据内容漂移或当前 Release 已换代，旧建议失败关闭。
+- 订单草稿从建议原样继承证据；手工或继承订单执行风控时按单证券最近两根实际价格证据重新冻结。订单批准和提交会重放同一查询，真实 production 还要求两类引用均为 Snapshot 模式。复权因子仅证明原始交易价口径，公司行动产品只证明来源事实，实际账户变化仍只来自公司行动账本。
+- 复权因子与公司行动 Pipeline 的反向血缘新增再平衡建议和订单草稿消费者；血缘消费者时间排序统一按时间戳，避免 SQLite/驱动返回有时区与无时区时间混排时报错。本阶段复用既有 JSON 证据字段，不新增迁移。
+
+验证结果：定向回归覆盖订单冻结口径、再平衡到订单的精确继承、两类 Pipeline 的建议/订单消费者反查、Snapshot/热投影双读和 Release 换代失败关闭；后端 885 项中 884 项通过、1 项可选 Qlib 环境用例跳过，306 个 Python 源文件严格 Mypy 与全量 Ruff 通过，`git diff --check` 通过。本阶段未修改前端界面，无需重复执行前端构建与图形化验收。
+
+## 2026-07-25：绩效冻结复权因子与公司行动数据产品证据
+
+- 日度绩效模型升级为 `close-to-close-lot-ledger-v8`。重建在冻结最近两条原始收盘价后，按相同证券、日期范围和绩效日知识截止，解析复权因子与公司行动最新 `production` Release，经 DuckDB 读取具体 Snapshot，并分别与兼容热投影做规范化 hash 双读；任一漂移均失败关闭。
+- 绩效计算口径继续保持 `raw_close_plus_corporate_action_ledger`：复权因子只证明原始价格口径，不参与二次调价；公司行动 Snapshot 证明来源事实，不替代不可变 entitlement、账本事件和 FIFO 批次分配，避免重复派息、送转或复权。
+- `PerformanceDaily.data_lineage` 新增 `adjustment_factor_dataset`、`corporate_action_dataset`、读取模式、Release 代次、manifest hash、查询范围、双读 hash 和估值角色。两个数据产品的 Pipeline 血缘现可反查实际日度绩效消费者；审计日志同时保存两类 Snapshot ID。首个 Release 尚未建立时显式记录兼容模式，不伪造 Snapshot。
+- 修正数据产品点时测试夹具，显式冻结 2026-07-24 的知识时间，避免测试执行日变化后把后来摄取数据错误视为历史已知；生产 PIT 截止没有放宽。
+
+Chrome 补验已覆盖 `cn_a_adj_factors` 与 `cn_a_corporate_actions` 产品页：桌面端确认产品专属来源、证券范围、日期范围和空数据状态；iPhone 12 Pro `390×844` 下两页均为 `scrollWidth = clientWidth = 390`，控制台最终为 0 error、0 warning。临时 SQLite、API/Web 服务和验收账号已随临时数据库清理。
+
+验证结果：后端 885 项中 884 项通过、1 项可选 Qlib 环境用例跳过，305 个 Python 源文件严格 Mypy 与全量 Ruff 通过；新增定向回归覆盖绩效复权/公司行动 Snapshot 双读、兼容模式、估值角色和两个 Pipeline 的绩效消费者反查。`git diff --check` 通过。本阶段未修改前端代码，沿用上述 Chrome 补验，不重复执行前端单测与 production build。
+
+## 2026-07-24：数据产品与不可变 Snapshot 首条纵向切片
+
+- 新增 `DataProductSpec`、`DataSourcePolicyVersion`、`DataPipelineRun/StepRun`、`DataRawObject`、`CanonicalPartition`、`DataQualityCheckResult`、`DatasetSnapshot/Partition`、`DatasetRelease` 和 `DataOutboxEvent` 持久化模型及迁移 `20260724_0085`。
+- 数据产品命令在同一事务创建通用 `JobRun`、领域 Pipeline 和 outbox；Data Scheduler 每分钟发布待处理事件，Data Worker 复用现有任务状态机和对象存储执行。重复 `Idempotency-Key` 复用同一运行，不重复创建领域结果。
+- `cn_a_daily_bars` 的 `snapshot` 模式从现有 canonical 热表生成 Zstandard Parquet、分区 hash、质量证据和 manifest；非空、主键唯一与 OHLC 一致性全部通过后才追加不可变 Snapshot 和 release generation。
+- 新增产品工作区、产品详情、Pipeline、Snapshot、Release 和有界 Parquet 预览 API；前端数据中心调整为产品、来源、Pipeline 运行、质量、Snapshot 与发布五个工作区，并保留旧 `/data/items` 深链兼容。
+- 增加 `incremental`、`backfill` 与 `replay`：Data Worker 按受控范围调用 TuShare/AKShare raw adapter，先提交对象存储 `DataRawObject`，再标准化并更新兼容热投影；replay 只引用既有 raw。迁移 `20260724_0086` 以 `CanonicalPartitionInput` 固定 raw 到 Parquet 的多对多输入血缘。
+- `SnapshotQueryPort` 改由 DuckDB 对 Parquet 执行证券、日期与行数条件下推；新增生产 Release 覆盖门禁、Pipeline 血缘和条件查询 API。前端增加获取 Pipeline 表单与 RawObject、Parquet、Snapshot、Release 血缘对话框。
+- 迁移 `20260724_0087` 为旧 `DataJob` 增加唯一 `pipeline_run_id`。旧日 K API 无论 `execute_now` 取值都只创建统一异步 Pipeline；Worker 回写兼容任务的运行、完成、失败、计数和血缘，统一取消同时终止 JobRun、Pipeline、兼容 DataJob 和待发布 outbox。
+- A 股 bootstrap 的日 K 步骤改为异步入队并返回 `queued`；前端旧数据项入口和 TuShare/AKShare 能力目录不再宣称日 K“立即执行”，统一显示“数据产品 Pipeline”，旧失败任务仍可按 `trade_date` 兼容重试。
+- 迁移 `20260724_0088` 为 `ResearchRun` 增加实际数据产品 Snapshot/Release、读取模式和查询摘要。Python 回测、参数扫描、向量化扫描、滚动验收及 Qlib 在入队前冻结 `research` Release，Worker 经 DuckDB 读取具体 Snapshot 并与兼容热投影逐值双读；不一致时失败关闭。研究 manifest、研究运行和 Pipeline 血缘现在可互相追溯，前端显示实际 Snapshot 或明确的兼容模式。
+- 迁移 `20260724_0089` 为 `RiskSnapshot` 增加实际数据产品 Snapshot/Release、读取模式和查询摘要。组合风险默认冻结 `production` Release，DuckDB 行情与兼容热投影逐字段一致后才计算；显式 Snapshot 必须属于 production。Pipeline 血缘现在可反查研究与风险消费者，风险页和目标风险证据显示实际 Snapshot 或明确的兼容模式。
+- 迁移 `20260724_0090` 为 `PerformanceDaily` 增加实际数据产品 Snapshot/Release、读取模式和查询摘要。日度绩效重建把账本快照与行情 production Snapshot 同时冻结，经 DuckDB 按永久证券选择最近两条有效收盘价，并与兼容热投影做数值规范化 hash 对账；漂移时失败关闭。复盘页显示实际 Snapshot，Pipeline 血缘可反查“日度绩效”消费者。
+- 迁移 `20260724_0091` 为 `RebalanceProposal` 和 `OrderPlan` 增加实际数据产品 Snapshot/Release、读取模式和查询摘要。再平衡估值与流动性窗口经 DuckDB 读取 production Snapshot，并与兼容热投影按规范化 OHLCV hash 对账；订单草稿继承同一版本，预检查禁止切换，真实 production 批准和提交缺少当日 Snapshot 时失败关闭。交易页显示实际 Snapshot，Pipeline 血缘可反查“再平衡建议”和“订单草稿”消费者。
+- `cn_a_trade_calendar` 与 `cn_a_trading_statuses` 进入相同产品契约：TuShare 原始响应先写不可变 RawObject，再生成完整日历或逐证券点时基线、兼容热投影、Parquet、产品专属质量结果、manifest、Snapshot 和追加式 Release；两类产品支持 incremental/backfill/replay/snapshot，DuckDB 查询按 `trade_date` 或 `effective_at` 下推。
+- 迁移 `20260724_0092` 为 `RebalanceProposal` 和 `OrderPlan` 增加 `market_state_dataset_refs`。再平衡同时冻结日 K、交易日历和停复牌 production Snapshot，订单草稿继承同一组证据；手工订单风控也会绑定两类市场状态产品。真实 production 批准/提交在引用缺失、质量失败、双读漂移或当前 Release 换代时失败关闭。
+- 数据产品前端按产品契约决定是否要求证券代码及可选 provider；再平衡和交易计划页分别展示日 K、交易日历和交易状态三个 Snapshot 短 ID，市场状态 Pipeline 血缘可反查建议和订单消费者。
+- `cn_a_adj_factors` 与 `cn_a_corporate_actions` 进入相同产品契约。复权因子支持 TuShare/AKShare，检查正数、版本唯一与永久证券身份；公司行动使用 TuShare，保存来源事件修订和点时时间，并以请求边界发布可证明的零事件区间。两者均支持 raw 获取/重放、Parquet、Snapshot/Release、DuckDB 条件查询和兼容热投影写入。
+- 组合风险新增复权因子与公司行动 production Release 解析、DuckDB Snapshot 读取和热投影规范化 hash 双读；漂移时失败关闭，引用及双读证据进入 `RiskSnapshot.data_lineage`，Pipeline 血缘可反查风险消费者。尚无首个 Release 的迁移环境分别保留显式兼容模式。
+- 研究任务入队时除日 K 外，新增复权因子 `research` Release 冻结。系统生成下一交易日收益标签时按研究截止知识时间通过 DuckDB 读取具体复权 Snapshot，并与热投影逐版本 hash 双读；漂移时任务停止。复权引用进入 `ResearchRun.dataset_query_summary` 和研究 manifest，对应 Pipeline 可反查研究消费者。
+- `/market-data/adjusted-bars` 的 `qfq/hfq` 新增 `factor_snapshot_id` 与 `factor_release_alias` 选择；存在 Release 时使用相同复权 Snapshot 双读门禁，响应显式返回 Snapshot、Release、读取模式和匹配状态。`raw` 不绑定复权因子，未建立 Release 时明确标记兼容热投影。
+
+验证结果：第二阶段新增 backfill/raw/血缘/DuckDB/replay/production gate 后端用例及前端获取/血缘用例；第三阶段新增旧日 K API、bootstrap 入队、状态回写、取消和前端异步语义回归；第四阶段新增研究引用冻结、DuckDB Snapshot 读取、双读失败关闭及反向消费者影响分析回归；第五阶段新增风险 production 引用冻结、永久证券映射、双读失败关闭和风险消费者反查回归；第六阶段新增绩效 production 引用冻结、最近收盘价选择、Decimal 规范化双读、漂移失败关闭和绩效消费者反查回归；第七阶段新增交易 production 引用冻结、估值/流动性双读、订单继承、真实提交门禁及交易消费者反查回归；第八阶段新增交易日历/停复牌获取、完整基线、产品质量门、DuckDB 双读、Release 换代门禁及三 Snapshot 前端展示回归；第九阶段已新增复权因子/公司行动获取、事件型零记录覆盖、产品质量、DuckDB 查询和风险双读回归。OpenAPI manifest 与生成类型已同步，迁移 head 仍为 `20260724_0092`，因为本阶段复用既有产品元数据和风险血缘 JSON，不新增表或列。
+
+第十阶段接入研究复权消费与复权行情 Snapshot 契约后重新执行全量基线：后端 885 项中 884 项通过、1 项可选 Qlib 环境用例跳过，305 个 Python 源文件严格 Mypy 与全量 Ruff 通过；前端 54 个测试文件 / 378 项用例、ESLint、TypeScript 和 Next.js production build 通过；OpenAPI manifest、生成 TypeScript 类型和 `git diff --check` 均已同步通过。该阶段遗留的产品页图形验收、绩效以及交易侧复权/公司行动消费绑定已于 2026-07-25 完成；旧 bootstrap/任务入口、跨运行 raw 去重和研究公司行动仍是后续工作。
 
 ## 2026-07-23：前端功能职责、入口与产品文案收敛
 

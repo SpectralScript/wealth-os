@@ -31,7 +31,13 @@ def test_data_scheduler_can_disable_official_fx_sync() -> None:
         queue="data",
         strategy_health_scan_enabled=False,
     )
-    assert set(schedule) == {"apply-instrument-lifecycle-events"}
+    assert set(schedule) == {
+        "apply-instrument-lifecycle-events",
+        "dispatch-data-pipeline-outbox",
+    }
+    outbox_task = schedule["dispatch-data-pipeline-outbox"]
+    assert outbox_task["task"] == "wealth_quant.data.dispatch_outbox"
+    assert outbox_task["options"] == {"queue": "data"}
     task = schedule["apply-instrument-lifecycle-events"]
     assert task["task"] == "wealth_quant.market.apply_instrument_lifecycle_events"
     assert task["options"] == {"queue": "data"}
@@ -71,6 +77,7 @@ def test_data_scheduler_runs_trading_status_refreshes_before_and_during_session(
 
     assert set(schedule) == {
         "apply-instrument-lifecycle-events",
+        "dispatch-data-pipeline-outbox",
         "sync-cn-a-trading-statuses-preopen-0845",
         "sync-cn-a-trading-statuses-preopen-0920",
         "sync-cn-a-trading-statuses-midday-1250",

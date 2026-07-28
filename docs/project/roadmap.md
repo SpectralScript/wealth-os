@@ -2,7 +2,7 @@
 
 类型：项目计划
 状态：维护中
-最后核验：2026-07-23
+最后核验：2026-07-25
 权威范围：目标架构的渐进迁移顺序、阶段依赖、交付物和完成标准
 
 路线图只描述尚未完成的目标。当前事实见[当前状态](status.md)，长期边界见[产品边界](../overview/product-boundaries.md)，运行时目标见[系统架构](../overview/system-architecture.md)。
@@ -158,6 +158,8 @@
 预计周期：4-6 周
 依赖：P0 任务底座
 
+目标设计、数据产品契约、前后端用例和迁移原则以[数据模块架构与用例](../overview/data-module-architecture.md)为准。
+
 交付：
 
 - 完善 `InstrumentMaster`、代码映射、退市和跨市场标识。
@@ -168,10 +170,40 @@
 - 建立缺口、重复、异常跳变、跨源差异和新鲜度检查。
 - 优先完成 A 股日频闭环，再按相同准入扩展港股、美股和全球 ETF。
 
-截至 2026-07-20 的进展：
+实施顺序：
+
+1. 建立 `DataProductSpec`、`SourcePolicyVersion`、`PipelineRun`、`DatasetSnapshot`、`DatasetRelease` 和 transactional outbox。
+2. 移除 API 内真实 `execute_now`；“立即执行”与排队任务统一进入 Data Worker，只改变优先级。
+3. 以 `cn_a_daily_bars` 完成 raw object、canonical Parquet、质量门禁、snapshot、DuckDB 查询和产品详情页纵向切片。
+4. 按证券主数据/日历、复权、公司行动/停复牌、财务、FX、行业/ETF、新闻公告和因子顺序迁移。
+5. 每个数据产品通过双读一致性验收后删除旧双写、通用 JSON 热查询和旧前端工作区路径。
+
+完成标准补充：
+
+- PostgreSQL 不再新增大型 provider payload 或大规模 canonical 时间序列。
+- 任一研究、风险和生产准入使用的 snapshot 均有可校验 manifest 和 hash。
+- point-in-time 查询不会读取决策时点之后才可知的修订。
+- provider 字段不会进入研究、风险和交易领域接口。
+- incremental、backfill、replay、file import 和 derived 数据使用同一 pipeline 步骤契约，watermark 只在 snapshot 发布后推进。
+- 研究、回测和风险统一通过 `SnapshotQueryPort` 使用显式 snapshot；交易只通过 `ProductionDataGate` 使用 production release。
+- PostgreSQL 热投影可由 snapshot 确定性重建，并能追溯到 partition、source hash 和 `as_of`。
+- 数据工作区按产品、来源、运行、质量和快照分离用例，前端不维护第二套 readiness 状态机。
+
+截至 2026-07-25 的进展：
 
 - 已完成通用 `DataItemRecord` 三时态、不可变来源修订、幂等重放和查询 API。
 - 已完成公告/新闻到研究证据、PDF 归档和内嵌文本提取纵向切片：TuShare/AKShare 原始任务在保存 `DataItemRecord` 后，由 application 用例幂等形成研究投影；独立 Data Worker 按 evidence record 版本归档白名单 HTTPS PDF，再由无 secret 的受限子进程按解析器版本提取文本层。新闻 API 与事件雷达提供最多 500 条候选的基础条件检索。下一步接入经验证的发行人/交易所/SEC adapter，并补 HTML、扫描件 OCR、正式搜索索引及内容质量检查。
+- 已完成实施顺序第 1 步和第 3 步的首个可运行切片：新增数据产品、来源政策、Pipeline/步骤、raw/partition 输入血缘、质量结果、Snapshot、Release 与 outbox 表；`cn_a_daily_bars` 的 incremental/backfill 由异步 Worker 获取 TuShare/AKShare raw 响应并先落不可变对象，replay 复用指定 raw，snapshot 可冻结兼容热投影。所有模式形成 Parquet、manifest 和 research/production 发布代次；DuckDB 查询端口支持证券/日期条件下推，ProductionDataGate 按 production release 覆盖失败关闭。前端已切换为产品、来源、运行、质量、Snapshot 五个工作区，并提供获取表单与血缘查看。
+- 实施顺序第 2 步已完成日 K 纵向切片：旧 `/data/jobs/run` 和 bootstrap 日 K 步骤已映射到统一异步 Pipeline，`DataJob.pipeline_run_id` 保留旧查询、状态回写与取消；前端和 provider 能力目录不再宣称日 K 请求内立即完成。
+- Python 回测、参数扫描、滚动验收和 Qlib 已完成日 K 与复权因子研究消费者双读验收：提交时分别解析并冻结两个 `research` Release，Worker 通过 DuckDB 读取具体日 K Snapshot；系统生成下一交易日收益标签时按研究截止知识时间读取具体复权因子 Snapshot。两者分别与兼容热投影做规范化 hash 对账，`ResearchRun` 查询摘要、manifest 和两个 Pipeline 血缘保留实际消费引用；任一产品无 Release 时独立记录迁移兼容模式。
+- 组合风险已完成日 K、复权因子和公司行动生产消费者双读验收：分别解析并冻结 `production` Release，通过 DuckDB 读取具体 Snapshot，与兼容点时热投影做规范化 hash 对账，Pipeline 血缘可反查风险消费者。FX、行业和因子模型仍沿用原有点时版本证据。
+- 日度绩效重建已完成日 K、复权因子和公司行动生产消费者双读验收：账本快照与三类 `production` Snapshot 在一次重建中共同冻结，DuckDB 结果和点时热投影按永久证券、最近两条有效收盘价窗口对账；`PerformanceDaily` 保存主行情引用和两类嵌套引用、查询摘要、双读 hash 及“原始价格 + 公司行动账本”口径，三个 Pipeline 均可反查绩效消费者。
+- 再平衡与订单已完成复权因子、公司行动生产消费者双读验收：建议按流动性实际回看范围冻结，订单草稿原样继承，手工/继承订单风控再收敛到单证券最近两根价格窗口。建议批准与转单、订单批准与 production 提交均重放查询并校验当前 Release；价格口径保持“原始可执行价格 + 公司行动账本”。两个参考事件 Pipeline 可反查建议和订单消费者。
+- 标准事件回测已完成公司行动研究消费者双读验收：执行前自动解析或显式选择 `research` Snapshot，强制完整覆盖回测区间和永久证券身份，通过 DuckDB/热投影 hash 一致性后才把具体事件行交给 `raw-corporate-action-ledger-v1`。回测规则快照保存 Release、manifest、查询窗口、知识截止和双读证据，公司行动 Pipeline 可反查事件回测消费者。
+- 交易 `ProductionDataGate` 的日 K 切片已完成：再平衡计算冻结 production Snapshot，通过 DuckDB 获取估值与流动性窗口并双读失败关闭；订单草稿继承相同引用，预检查不能切换版本，真实 production 批准与提交缺少当日 Snapshot 时阻断。Pipeline 血缘可反查再平衡建议和订单草稿。
+- 交易日历与停复牌的产品化切片已完成：`cn_a_trade_calendar` 和 `cn_a_trading_statuses` 具备 TuShare raw 获取、重放、Parquet、质量门、Snapshot/Release、DuckDB 查询和热投影双读；再平衡与订单冻结两类 production 引用，真实 production 批准/提交在缺失、漂移或 Release 换代时失败关闭，血缘可反查建议和订单。
+- 复权因子与公司行动产品化切片已完成：两者具备 provider raw 获取、重放、Parquet、产品质量门、Snapshot/Release、DuckDB 查询和兼容热投影写入；公司行动支持零事件区间证明。组合风险已冻结两类 production 引用并双读失败关闭，血缘可反查风险消费者。
+- 尚未完成实施顺序第 2 步的兼容入口和其它消费者迁移：复权、公司行动和财务等旧 `execute_now` / bootstrap 步骤仍存在，交易日历与停复牌旧入口也尚未改为统一 Pipeline。研究收益标签已绑定复权因子，标准事件回测、风险、绩效、再平衡和订单已绑定公司行动；下一切片优先迁移旧命令入口。跨运行 raw 内容寻址去重、分页检查点、watermark 和 provider 配额治理也仍待补齐。
 - 已完成宏观与资金流研究证据 read model：认证接口按显式 `as_of` 有界扫描三时态记录，先选择最新业务期间，再选择该期间最新可知修订；宏观按 provider+指标、资金流按 provider+范围+标的保持独立口径，并把开放质量问题带入研究工作区。后续继续规范 provider 字段语义并扩展海外覆盖。
 - 已完成 Python 研究协议 v3 的决策时点过滤、修订折叠，以及冻结 snapshot/manifest 的时间语义和永久证券身份映射。
 - 已完成 `daily-open-decision-v1` 日线字段可见性、盘前/开盘/收盘生命周期和次日开盘成交语义。

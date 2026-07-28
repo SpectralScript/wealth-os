@@ -19,6 +19,7 @@ export type OrderPlanCreate = {
 
 export type OrderPlanRiskCheckRequest = {
   trade_date: string;
+  dataset_snapshot_id?: string | null;
 };
 
 export type OrderPlanApproveRequest = {
@@ -49,6 +50,11 @@ export type OrderPlanRead = {
   source_type: string;
   source_id: string | null;
   instrument_id: string | null;
+  dataset_snapshot_id?: string | null;
+  dataset_release_id?: string | null;
+  dataset_read_mode?: string;
+  dataset_query_summary?: Record<string, unknown>;
+  market_state_dataset_refs?: Record<string, unknown>;
   market: string;
   symbol: string;
   side: OrderSide;

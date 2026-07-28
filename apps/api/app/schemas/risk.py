@@ -37,6 +37,7 @@ class RiskSnapshotCreate(BaseModel):
     portfolio_id: str
     target_portfolio_id: str | None = None
     account_ids: list[str] = Field(default_factory=list, max_length=20)
+    dataset_snapshot_id: str | None = None
     as_of: date
     lookback_days: int = Field(default=252, ge=60, le=756)
     minimum_observations: int = Field(default=120, ge=60, le=756)
@@ -62,6 +63,10 @@ class RiskSnapshotRead(BaseModel):
     model_version: str
     status: str
     input_hash: str
+    dataset_snapshot_id: str | None
+    dataset_release_id: str | None
+    dataset_read_mode: str
+    dataset_query_summary: dict[str, Any]
     total_equity: Decimal
     annualized_volatility: Decimal
     daily_var_95: Decimal

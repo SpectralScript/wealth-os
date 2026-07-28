@@ -1,13 +1,17 @@
-# WealthQuant 个人投资与交易系统
+# WealthQuant：WealthAtlas 量化事实、验证与风险引擎
 
-WealthQuant 面向个人长期、中低频证券投资，当前聚焦 A 股与 H 股。系统把数据治理、研究、策略、回测、组合、风控、订单、复盘和运维组织成可审计、可迭代的工作闭环。
+WealthQuant 是 WealthAtlas 的核心量化计算与控制平面，面向个人长期、中低频证券投资，当前聚焦 A 股与 H 股。系统把数据治理、科学验证、策略、回测、目标组合、再平衡、组合风险、执行控制、对账、绩效归因和模型治理组织成可审计、可迭代的工作闭环。
 
-系统不承诺收益，也不以无人值守实盘交易为当前目标。真实交易默认关闭；当前稳定边界是 L2“订单草稿 + 风控检查 + 人工确认”。
+它不替代 WealthAtlas 的公开来源、人工投资假设、证据和最终判断，也不承诺收益。真实交易默认关闭；当前稳定边界是 L2“订单草稿 + 风控检查 + 人工确认”。
+
+在 WealthAtlas 中，所有新增风险动作都应经过客观决策门禁：量化 Alpha 模型可以明确标记为未覆盖，但证券身份、数据时点、价格与流动性、仓位和组合风险、规则版本及审计证据不能缺失。WealthQuant 是量化运行及已接入账户、持仓、订单、成交、对账和绩效事实的权威源；人工假设、证据、学习任务与决策理由仍由 WealthAtlas 主体系管理。详细边界见[产品边界](docs/overview/product-boundaries.md)。
 
 ## 从这里开始
 
 | 目标 | 入口 |
 | --- | --- |
+| 理解 WealthAtlas ↔ WealthQuant 权威集成契约 | [父级量化系统总览](../0.%20量化系统总览.md) |
+| 理解 WealthQuant 在 WealthAtlas 中的地位和客观门禁 | [产品边界](docs/overview/product-boundaries.md#与-wealthatlas-主体系的集成边界) |
 | 了解长期产品定位和安全边界 | [产品边界](docs/overview/product-boundaries.md) |
 | 理解每日、每周和周期投资闭环 | [投资决策工作流](docs/overview/investment-workflow.md) |
 | 理解功能分层和前后端职责 | [系统功能架构](docs/overview/system-function-architecture.md) |

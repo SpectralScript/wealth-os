@@ -34,7 +34,7 @@ const fixedRuntimeConfigKeys = new Set(["base_url", "markets", "python_package",
 export const defaultManualSyncForm: ManualSyncForm = {
   dataset: "cn_a_daily_bars",
   providerCode: "",
-  executionMode: "execute_now",
+  executionMode: "queued",
   market: "CN_A",
   symbols: "",
   start: "",
@@ -173,6 +173,9 @@ export function datasetLabel(dataset: string) {
 }
 
 export function isExecuteNowSupported(dataset: string, providerCode: string) {
+  if (usesDataProductPipeline(dataset)) {
+    return false;
+  }
   if (
     ["cn_a_corporate_actions", "cn_a_trading_statuses"].includes(dataset)
   ) {
@@ -188,6 +191,10 @@ export function isExecuteNowSupported(dataset: string, providerCode: string) {
       "cn_a_finance_basic",
     ].includes(dataset)
   );
+}
+
+export function usesDataProductPipeline(dataset: string) {
+  return dataset === "cn_a_daily_bars";
 }
 
 export function isRawOnlyDataset(dataset: string) {

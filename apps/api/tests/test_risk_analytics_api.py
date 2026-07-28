@@ -11,6 +11,13 @@ from sqlalchemy import create_engine, delete, select, update
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.application.data_products import (
+    create_pipeline_run_use_case,
+    execute_pipeline_run_use_case,
+    query_pipeline_lineage,
+)
+from app.artifacts.storage import LocalObjectStorage
+from app.core.config import Settings
 from app.core.time import CHINA_TZ, now_china
 from app.db.base import Base
 from app.db.session import get_db
@@ -35,6 +42,7 @@ from app.models import (
     TargetPosition,
     User,
 )
+from app.schemas.data_products import DataPipelineRunCreate
 
 
 @contextmanager
@@ -362,6 +370,13 @@ def test_risk_snapshot_is_reproducible_private_and_audited() -> None:
         assert result["id"] == repeated.json()["id"]
         assert result["status"] == "ready"
         assert result["target_portfolio_id"] == target_id
+        assert result["dataset_snapshot_id"] is None
+        assert result["dataset_release_id"] is None
+        assert result["dataset_read_mode"] == "legacy_hot_projection"
+        assert (
+            result["data_lineage"]["daily_bar_dataset"]["read_mode"]
+            == "legacy_hot_projection"
+        )
         assert result["data_lineage"]["target_portfolio_id"] == target_id
         assert result["model_version"] == "pypfopt-ledoit-wolf-base-currency-v2"
         assert result["observation_count"] == 140
@@ -424,6 +439,110 @@ def test_risk_snapshot_is_reproducible_private_and_audited() -> None:
                 )
             )
             assert audit is not None
+
+
+def test_risk_snapshot_reads_production_dataset_and_registers_consumer(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    with build_api_client() as (client, session_local):
+        email = "risk-production-snapshot@example.com"
+        owner = register(client, email)
+        portfolio_id = seed_risk_portfolio(
+            client,
+            session_local,
+            owner,
+            email=email,
+        )
+        as_of = now_china().date()
+        settings = Settings(artifact_local_root=str(tmp_path))
+        monkeypatch.setattr(
+            "app.services.risk_analytics.get_settings",
+            lambda: settings,
+        )
+        with session_local() as db:
+            user_id = db.scalar(select(User.id).where(User.email == email))
+            assert user_id is not None
+            run = create_pipeline_run_use_case(
+                db,
+                product_code="cn_a_daily_bars",
+                payload=DataPipelineRunCreate(
+                    start=as_of - timedelta(days=180),
+                    end=as_of,
+                    release_alias="production",
+                ),
+                user_id=user_id,
+                idempotency_key="risk-production-snapshot",
+            )
+            snapshot = execute_pipeline_run_use_case(
+                db,
+                pipeline_run_id=run.id,
+                settings=settings,
+                storage=LocalObjectStorage(str(tmp_path)),
+            )
+            assert snapshot is not None
+            db.commit()
+            pipeline_run_id = run.id
+            snapshot_id = snapshot.id
+
+        response = client.post(
+            "/api/v1/risk/snapshots",
+            headers=headers(owner),
+            json={
+                "portfolio_id": portfolio_id,
+                "dataset_snapshot_id": snapshot_id,
+                "as_of": as_of.isoformat(),
+                "lookback_days": 60,
+                "minimum_observations": 60,
+            },
+        )
+
+        assert response.status_code == 201, response.json()
+        result = response.json()
+        assert result["dataset_snapshot_id"] == snapshot_id
+        assert result["dataset_release_id"] is not None
+        assert result["dataset_read_mode"] == "dataset_snapshot"
+        dataset_lineage = result["data_lineage"]["daily_bar_dataset"]
+        assert dataset_lineage["dual_read_status"] == "matched"
+        assert dataset_lineage["query_engines"] == ["duckdb-parquet"]
+        assert dataset_lineage["snapshot_rows_sha256"] == dataset_lineage[
+            "legacy_rows_sha256"
+        ]
+
+        with session_local() as db:
+            lineage = query_pipeline_lineage(db, pipeline_run_id=pipeline_run_id)
+        risk_consumers = [
+            consumer
+            for consumer in lineage.consumers
+            if consumer.consumer_type == "risk_snapshot"
+        ]
+        assert len(risk_consumers) == 1
+        assert risk_consumers[0].consumer_id == result["id"]
+        assert risk_consumers[0].status == result["status"]
+
+        with session_local() as db:
+            hot_bar = db.scalar(
+                select(DailyBarRecord).where(
+                    DailyBarRecord.instrument_id.is_not(None),
+                    DailyBarRecord.trade_date == as_of,
+                )
+            )
+            assert hot_bar is not None
+            hot_bar.close += Decimal("1")
+            db.commit()
+        mismatch = client.post(
+            "/api/v1/risk/snapshots",
+            headers=headers(owner),
+            json={
+                "portfolio_id": portfolio_id,
+                "dataset_snapshot_id": snapshot_id,
+                "as_of": as_of.isoformat(),
+                "lookback_days": 60,
+                "minimum_observations": 60,
+            },
+        )
+        assert mismatch.status_code == 400
+        assert "失败关闭" in mismatch.json()["detail"]
 
 
 def test_incomplete_adjustment_factors_create_review_only_snapshot() -> None:

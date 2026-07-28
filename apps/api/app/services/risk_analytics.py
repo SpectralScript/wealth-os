@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -13,10 +14,27 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from app.application.risk_data import (
+    RiskAdjustmentFactorLike,
+    RiskDailyBarLike,
+    RiskDatasetReferenceError,
+    RiskInstrumentReference,
+    load_risk_adjustment_factors_from_snapshot,
+    load_risk_corporate_actions_from_snapshot,
+    load_risk_daily_bars_from_snapshot,
+    resolve_risk_adjustment_dataset_reference,
+    resolve_risk_corporate_action_dataset_reference,
+    resolve_risk_dataset_reference,
+    risk_adjustment_factors_hash,
+    risk_corporate_actions_hash,
+    risk_daily_bars_hash,
+)
+from app.core.config import Settings, get_settings
 from app.core.time import CHINA_TZ, now_china
 from app.models import (
     Account,
     AdjustmentFactorRecord,
+    CorporateAction,
     DailyBarRecord,
     DataQualityIssue,
     Instrument,
@@ -91,6 +109,8 @@ def create_portfolio_risk_snapshot(
     minimum_observations: int = 120,
     target_portfolio_id: str | None = None,
     account_ids: list[str] | None = None,
+    dataset_snapshot_id: str | None = None,
+    settings: Settings | None = None,
 ) -> RiskSnapshot:
     portfolio = db.scalar(
         select(Portfolio).where(
@@ -188,7 +208,7 @@ def create_portfolio_risk_snapshot(
     symbols = sorted({position.symbol for position in aggregated.values()})
     earliest_date = as_of - timedelta(days=lookback_days * 3)
     known_at_cutoff = datetime.combine(as_of, time.max, tzinfo=CHINA_TZ)
-    bars = list(
+    legacy_bars = list(
         db.scalars(
             select(DailyBarRecord)
             .where(
@@ -203,7 +223,59 @@ def create_portfolio_risk_snapshot(
             )
         )
     )
-    factors = list(
+    try:
+        dataset_reference = resolve_risk_dataset_reference(
+            db,
+            snapshot_id=dataset_snapshot_id,
+            start_date=earliest_date,
+            end_date=as_of,
+            symbols=symbols,
+        )
+        dataset_evidence = dict(dataset_reference.query_summary)
+        bars: Sequence[RiskDailyBarLike] = legacy_bars
+        if dataset_reference.snapshot_id is not None:
+            snapshot_bars, snapshot_query_evidence = load_risk_daily_bars_from_snapshot(
+                db,
+                snapshot_id=dataset_reference.snapshot_id,
+                instruments=[
+                    RiskInstrumentReference(
+                        instrument_id=instrument.id,
+                        market=instrument.market.code,
+                        symbol=instrument.symbol,
+                    )
+                    for instrument in instruments
+                ],
+                start_date=earliest_date,
+                end_date=as_of,
+                settings=settings or get_settings(),
+            )
+            snapshot_hash = risk_daily_bars_hash(snapshot_bars)
+            legacy_hash = risk_daily_bars_hash(legacy_bars)
+            if snapshot_hash != legacy_hash:
+                raise RiskDatasetReferenceError(
+                    "production Snapshot 与兼容日线热投影不一致，风险计算已失败关闭。"
+                )
+            bars = snapshot_bars
+            dataset_evidence.update(snapshot_query_evidence)
+            dataset_evidence.update(
+                {
+                    "read_mode": "dataset_snapshot",
+                    "dual_read_status": "matched",
+                    "snapshot_rows_sha256": snapshot_hash,
+                    "legacy_rows_sha256": legacy_hash,
+                }
+            )
+        else:
+            dataset_evidence.update(
+                {
+                    "read_mode": "legacy_hot_projection",
+                    "dual_read_status": "not_applicable",
+                    "legacy_rows_sha256": risk_daily_bars_hash(legacy_bars),
+                }
+            )
+    except RiskDatasetReferenceError as exc:
+        raise RiskAnalyticsError(str(exc)) from exc
+    legacy_factors = list(
         db.scalars(
             select(AdjustmentFactorRecord)
             .where(
@@ -220,7 +292,138 @@ def create_portfolio_risk_snapshot(
             )
         )
     )
-    bars_by_instrument: dict[str, list[DailyBarRecord]] = defaultdict(list)
+    factors: Sequence[RiskAdjustmentFactorLike] = legacy_factors
+    try:
+        adjustment_reference = resolve_risk_adjustment_dataset_reference(
+            db,
+            start_date=earliest_date,
+            end_date=as_of,
+            symbols=symbols,
+        )
+        adjustment_evidence = dict(adjustment_reference.query_summary)
+        if adjustment_reference.snapshot_id is not None:
+            snapshot_factors, snapshot_factor_evidence = (
+                load_risk_adjustment_factors_from_snapshot(
+                    db,
+                    snapshot_id=adjustment_reference.snapshot_id,
+                    instruments=[
+                        RiskInstrumentReference(
+                            instrument_id=instrument.id,
+                            market=instrument.market.code,
+                            symbol=instrument.symbol,
+                        )
+                        for instrument in instruments
+                    ],
+                    start_date=earliest_date,
+                    end_date=as_of,
+                    known_at_lte=known_at_cutoff,
+                    settings=settings or get_settings(),
+                )
+            )
+            snapshot_hash = risk_adjustment_factors_hash(snapshot_factors)
+            legacy_hash = risk_adjustment_factors_hash(legacy_factors)
+            if snapshot_hash != legacy_hash:
+                raise RiskDatasetReferenceError(
+                    "复权因子 production Snapshot 与兼容热投影不一致，"
+                    "风险计算已失败关闭。"
+                )
+            factors = snapshot_factors
+            adjustment_evidence.update(snapshot_factor_evidence)
+            adjustment_evidence.update(
+                {
+                    "read_mode": "dataset_snapshot",
+                    "dual_read_status": "matched",
+                    "snapshot_rows_sha256": snapshot_hash,
+                    "legacy_rows_sha256": legacy_hash,
+                }
+            )
+        else:
+            adjustment_evidence.update(
+                {
+                    "read_mode": "legacy_hot_projection",
+                    "dual_read_status": "not_applicable",
+                    "legacy_rows_sha256": risk_adjustment_factors_hash(
+                        legacy_factors
+                    ),
+                }
+            )
+    except RiskDatasetReferenceError as exc:
+        raise RiskAnalyticsError(str(exc)) from exc
+    legacy_corporate_actions = list(
+        db.scalars(
+            select(CorporateAction)
+            .where(
+                CorporateAction.instrument_id.in_(instrument_ids),
+                CorporateAction.ex_date >= earliest_date,
+                CorporateAction.ex_date <= as_of,
+                CorporateAction.known_at <= known_at_cutoff,
+            )
+            .order_by(
+                CorporateAction.instrument_id,
+                CorporateAction.ex_date,
+                CorporateAction.provider_code,
+                CorporateAction.source_event_id,
+                CorporateAction.known_at,
+                CorporateAction.source_hash,
+            )
+        )
+    )
+    try:
+        action_reference = resolve_risk_corporate_action_dataset_reference(
+            db,
+            start_date=earliest_date,
+            end_date=as_of,
+            symbols=symbols,
+        )
+        corporate_action_product_evidence = dict(action_reference.query_summary)
+        if action_reference.snapshot_id is not None:
+            snapshot_actions, snapshot_action_evidence = (
+                load_risk_corporate_actions_from_snapshot(
+                    db,
+                    snapshot_id=action_reference.snapshot_id,
+                    instruments=[
+                        RiskInstrumentReference(
+                            instrument_id=instrument.id,
+                            market=instrument.market.code,
+                            symbol=instrument.symbol,
+                        )
+                        for instrument in instruments
+                    ],
+                    start_date=earliest_date,
+                    end_date=as_of,
+                    known_at_lte=known_at_cutoff,
+                    settings=settings or get_settings(),
+                )
+            )
+            snapshot_hash = risk_corporate_actions_hash(snapshot_actions)
+            legacy_hash = risk_corporate_actions_hash(legacy_corporate_actions)
+            if snapshot_hash != legacy_hash:
+                raise RiskDatasetReferenceError(
+                    "公司行动 production Snapshot 与兼容热投影不一致，"
+                    "风险计算已失败关闭。"
+                )
+            corporate_action_product_evidence.update(snapshot_action_evidence)
+            corporate_action_product_evidence.update(
+                {
+                    "read_mode": "dataset_snapshot",
+                    "dual_read_status": "matched",
+                    "snapshot_rows_sha256": snapshot_hash,
+                    "legacy_rows_sha256": legacy_hash,
+                }
+            )
+        else:
+            corporate_action_product_evidence.update(
+                {
+                    "read_mode": "legacy_hot_projection",
+                    "dual_read_status": "not_applicable",
+                    "legacy_rows_sha256": risk_corporate_actions_hash(
+                        legacy_corporate_actions
+                    ),
+                }
+            )
+    except RiskDatasetReferenceError as exc:
+        raise RiskAnalyticsError(str(exc)) from exc
+    bars_by_instrument: dict[str, list[RiskDailyBarLike]] = defaultdict(list)
     for bar in bars:
         if bar.instrument_id is not None:
             bars_by_instrument[bar.instrument_id].append(bar)
@@ -533,6 +736,9 @@ def create_portfolio_risk_snapshot(
         "fx_rate_record_ids": fx_rate_record_ids,
         "target_portfolio_id": target.id if target is not None else None,
         "covered_instrument_ids": instrument_ids,
+        "daily_bar_dataset": dataset_evidence,
+        "adjustment_factor_dataset": adjustment_evidence,
+        "corporate_action_dataset": corporate_action_product_evidence,
         "corporate_action_state": corporate_action_state,
         "factor_risk": factor_analysis["lineage"],
         "historical_tail_risk": {
@@ -595,6 +801,10 @@ def create_portfolio_risk_snapshot(
         model_version=result.model_version,
         status="review" if findings else "ready",
         input_hash=input_hash,
+        dataset_snapshot_id=dataset_reference.snapshot_id,
+        dataset_release_id=dataset_reference.release_id,
+        dataset_read_mode=dataset_reference.read_mode,
+        dataset_query_summary=dataset_evidence,
         total_equity=total_equity,
         annualized_volatility=Decimal(str(result.annualized_volatility)),
         daily_var_95=Decimal(str(result.daily_var_95)),
@@ -694,6 +904,9 @@ def create_portfolio_risk_snapshot(
             "status": snapshot.status,
             "observation_count": snapshot.observation_count,
             "input_hash": snapshot.input_hash,
+            "dataset_snapshot_id": snapshot.dataset_snapshot_id,
+            "dataset_release_id": snapshot.dataset_release_id,
+            "dataset_read_mode": snapshot.dataset_read_mode,
         },
     )
     db.flush()
@@ -988,20 +1201,20 @@ def _build_adjusted_price_series(
     *,
     instrument_ids: list[str],
     selected_dates: set[date],
-    bars: list[DailyBarRecord],
-    factors: list[AdjustmentFactorRecord],
+    bars: Sequence[RiskDailyBarLike],
+    factors: Sequence[RiskAdjustmentFactorLike],
 ) -> tuple[
     dict[str, dict[date, float]],
     list[dict[str, object]],
     dict[str, object],
 ]:
-    bars_by_instrument: dict[str, list[DailyBarRecord]] = defaultdict(list)
+    bars_by_instrument: dict[str, list[RiskDailyBarLike]] = defaultdict(list)
     for bar in bars:
         if bar.instrument_id is not None:
             bars_by_instrument[bar.instrument_id].append(bar)
     latest_factors: dict[
         tuple[str, str, date],
-        AdjustmentFactorRecord,
+        RiskAdjustmentFactorLike,
     ] = {}
     for factor in factors:
         if factor.instrument_id is not None:

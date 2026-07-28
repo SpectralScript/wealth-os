@@ -963,7 +963,11 @@ export function ResearchStrategyPanel({
                           <span className="text-xs text-muted-foreground">
                             正式研究记录 {activeJob.domain_run_id.slice(0, 8)}
                             {researchRun
-                              ? ` · ${researchReviewStatusText(researchRun.review_status)} · ${researchRun.artifacts.length} 个制品 · 环境 ${researchRun.environment_hash.slice(0, 8)}`
+                              ? ` · ${researchReviewStatusText(researchRun.review_status)} · ${researchRun.artifacts.length} 个制品 · 环境 ${researchRun.environment_hash.slice(0, 8)} · ${
+                                  researchRun.dataset_snapshot_id
+                                    ? `数据 Snapshot ${researchRun.dataset_snapshot_id.slice(0, 8)}`
+                                    : "兼容热投影"
+                                }`
                               : " · 已持久化"}
                           </span>
                           {researchRun?.review_note ? (
@@ -2141,6 +2145,13 @@ export function ResearchStrategyPanel({
                         ? `环境 ${run.environment_hash.slice(0, 8)}`
                         : `引擎 ${run.engine}`}
                     </span>
+                    {run.source_type === "formal" ? (
+                      <span>
+                        {run.dataset_snapshot_id
+                          ? `数据 Snapshot ${run.dataset_snapshot_id.slice(0, 8)}`
+                          : "兼容热投影（迁移中）"}
+                      </span>
+                    ) : null}
                     <span>{run.artifact_count} 个制品</span>
                     {manifestArtifact || executionLogArtifact ? (
                       <div className="flex flex-wrap gap-1 pt-1">

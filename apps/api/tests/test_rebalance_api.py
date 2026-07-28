@@ -1,6 +1,6 @@
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -8,6 +8,14 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.application.data_products import (
+    create_pipeline_run_use_case,
+    execute_pipeline_run_use_case,
+    query_pipeline_lineage,
+)
+from app.artifacts.storage import LocalObjectStorage
+from app.core.config import Settings
+from app.core.time import CHINA_TZ
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -17,6 +25,7 @@ from app.models import (
     DataProviderRecord,
     Exchange,
     Instrument,
+    InstrumentTradingStatus,
     InvestmentPolicy,
     Market,
     MarketCalendar,
@@ -28,6 +37,7 @@ from app.models import (
     StrategyVersion,
     User,
 )
+from app.schemas.data_products import DataPipelineRunCreate
 
 
 @contextmanager
@@ -179,6 +189,24 @@ def seed_api_fixture(
                     close=Decimal("50"),
                     volume=10000,
                     amount=Decimal("500000"),
+                ),
+                InstrumentTradingStatus(
+                    instrument=first,
+                    provider_code=provider.code,
+                    status="trading",
+                    reason="测试完整日覆盖。",
+                    effective_at=datetime(2026, 7, 18, tzinfo=CHINA_TZ),
+                    known_at=datetime(2026, 7, 18, tzinfo=CHINA_TZ),
+                    ingested_at=datetime(2026, 7, 18, tzinfo=CHINA_TZ),
+                ),
+                InstrumentTradingStatus(
+                    instrument=second,
+                    provider_code=provider.code,
+                    status="trading",
+                    reason="测试完整日覆盖。",
+                    effective_at=datetime(2026, 7, 18, tzinfo=CHINA_TZ),
+                    known_at=datetime(2026, 7, 18, tzinfo=CHINA_TZ),
+                    ingested_at=datetime(2026, 7, 18, tzinfo=CHINA_TZ),
                 ),
             ]
         )
@@ -383,13 +411,65 @@ def test_rebalance_api_batch_approval_is_atomic() -> None:
         assert {item["review_version"] for item in succeeded.json()} == {1}
 
 
-def test_rebalance_api_runs_target_to_order_plan_workflow() -> None:
+def test_rebalance_api_runs_target_to_order_plan_workflow(tmp_path, monkeypatch) -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "rebalance-api@example.com")
         portfolio_id, account_id = seed_api_fixture(
             session_local,
             user_email="rebalance-api@example.com",
         )
+        settings = Settings(artifact_local_root=str(tmp_path))
+        monkeypatch.setattr("app.services.rebalance.get_settings", lambda: settings)
+        monkeypatch.setattr("app.services.orders.get_settings", lambda: settings)
+        with session_local() as db:
+            user_id = db.scalar(select(User.id).where(User.email == "rebalance-api@example.com"))
+            assert user_id is not None
+            pipeline_run = create_pipeline_run_use_case(
+                db,
+                product_code="cn_a_daily_bars",
+                payload=DataPipelineRunCreate(
+                    start=date(2026, 7, 18),
+                    end=date(2026, 7, 18),
+                    symbols=["600000.SS", "600001.SS"],
+                    release_alias="production",
+                ),
+                user_id=user_id,
+                idempotency_key="rebalance-production-snapshot",
+            )
+            dataset_snapshot = execute_pipeline_run_use_case(
+                db,
+                pipeline_run_id=pipeline_run.id,
+                settings=settings,
+                storage=LocalObjectStorage(str(tmp_path)),
+            )
+            assert dataset_snapshot is not None
+            market_state_snapshots: dict[str, str] = {}
+            market_state_pipeline_ids: dict[str, str] = {}
+            for product_code in ("cn_a_trade_calendar", "cn_a_trading_statuses"):
+                market_state_run = create_pipeline_run_use_case(
+                    db,
+                    product_code=product_code,
+                    payload=DataPipelineRunCreate(
+                        mode="snapshot",
+                        start=date(2026, 7, 18),
+                        end=date(2026, 7, 18),
+                        release_alias="production",
+                    ),
+                    user_id=user_id,
+                    idempotency_key=f"{product_code}-production-snapshot",
+                )
+                market_state_snapshot = execute_pipeline_run_use_case(
+                    db,
+                    pipeline_run_id=market_state_run.id,
+                    settings=settings,
+                    storage=LocalObjectStorage(str(tmp_path)),
+                )
+                assert market_state_snapshot is not None
+                market_state_snapshots[product_code] = market_state_snapshot.id
+                market_state_pipeline_ids[product_code] = market_state_run.id
+            db.commit()
+            dataset_snapshot_id = dataset_snapshot.id
+            pipeline_run_id = pipeline_run.id
         target_response = client.post(
             "/api/v1/rebalance/targets",
             headers=auth_headers(tokens),
@@ -422,6 +502,7 @@ def test_rebalance_api_runs_target_to_order_plan_workflow() -> None:
             headers=auth_headers(tokens),
             json={
                 "account_id": account_id,
+                "dataset_snapshot_id": dataset_snapshot_id,
                 "min_trade_weight": "0.01",
                 "expires_in_days": 7,
             },
@@ -429,6 +510,14 @@ def test_rebalance_api_runs_target_to_order_plan_workflow() -> None:
         assert calculate_response.status_code == 201
         proposal = calculate_response.json()
         assert proposal["status"] == "calculated"
+        assert proposal["dataset_snapshot_id"] == dataset_snapshot_id
+        assert proposal["dataset_release_id"] is not None
+        assert proposal["dataset_read_mode"] == "dataset_snapshot"
+        assert proposal["dataset_query_summary"]["dual_read_status"] == "matched"
+        assert {
+            product_code: reference["snapshot_id"]
+            for product_code, reference in proposal["market_state_dataset_refs"].items()
+        } == market_state_snapshots
         assert proposal["gross_buy_amount"] == "50000.0000"
         assert proposal["gross_sell_amount"] == "10000.0000"
         buy_leg = next(leg for leg in proposal["legs"] if leg["side"] == "buy")
@@ -487,10 +576,94 @@ def test_rebalance_api_runs_target_to_order_plan_workflow() -> None:
             )
             assert len(plans) == 2
             assert all(plan.instrument_id for plan in plans)
+            assert all(plan.dataset_snapshot_id == dataset_snapshot_id for plan in plans)
+            assert all(plan.dataset_read_mode == "dataset_snapshot" for plan in plans)
+            assert all(
+                plan.market_state_dataset_refs["cn_a_trade_calendar"]["snapshot_id"]
+                == market_state_snapshots["cn_a_trade_calendar"]
+                for plan in plans
+            )
+            assert all(
+                plan.market_state_dataset_refs["cn_a_trading_statuses"]["snapshot_id"]
+                == market_state_snapshots["cn_a_trading_statuses"]
+                for plan in plans
+            )
             assert {plan.quantity for plan in plans} == {
                 Decimal("100"),
                 Decimal("800"),
             }
+            lineage = query_pipeline_lineage(db, pipeline_run_id=pipeline_run_id)
+            assert any(
+                consumer.consumer_type == "rebalance_proposal"
+                and consumer.consumer_id == proposal["id"]
+                for consumer in lineage.consumers
+            )
+            assert sum(
+                consumer.consumer_type == "order_plan"
+                for consumer in lineage.consumers
+            ) == 2
+            for market_pipeline_id in market_state_pipeline_ids.values():
+                market_lineage = query_pipeline_lineage(
+                    db,
+                    pipeline_run_id=market_pipeline_id,
+                )
+                assert any(
+                    consumer.consumer_type == "rebalance_proposal"
+                    and consumer.consumer_id == proposal["id"]
+                    for consumer in market_lineage.consumers
+                )
+                assert sum(
+                    consumer.consumer_type == "order_plan"
+                    for consumer in market_lineage.consumers
+                ) == 2
+
+        with session_local() as db:
+            hot_bar = db.scalar(
+                select(DailyBarRecord).where(
+                    DailyBarRecord.symbol == "600001.SS",
+                    DailyBarRecord.trade_date == date(2026, 7, 18),
+                )
+            )
+            assert hot_bar is not None
+            hot_bar.close += Decimal("1")
+            db.commit()
+        drift_target_response = client.post(
+            "/api/v1/rebalance/targets",
+            headers=auth_headers(tokens),
+            json={
+                "portfolio_id": portfolio_id,
+                "name": "漂移检查目标",
+                "as_of": "2026-07-18",
+                "cash_target_weight": "0.10",
+                "positions": [
+                    {
+                        "market": "CN",
+                        "symbol": "600000.SS",
+                        "target_weight": "0.40",
+                    },
+                    {
+                        "market": "CN",
+                        "symbol": "600001.SS",
+                        "target_weight": "0.50",
+                    },
+                ],
+            },
+        )
+        assert drift_target_response.status_code == 201
+        mismatch_response = client.post(
+            f"/api/v1/rebalance/targets/{drift_target_response.json()['id']}/proposals",
+            headers=auth_headers(tokens),
+            json={
+                "account_id": account_id,
+                "dataset_snapshot_id": dataset_snapshot_id,
+                "min_trade_weight": "0.01",
+                "expires_in_days": 7,
+            },
+        )
+        assert mismatch_response.status_code == 400
+        assert "production Snapshot 与兼容日线热投影不一致" in mismatch_response.json()[
+            "detail"
+        ]
 
 
 def test_rebalance_api_isolates_user_records() -> None:

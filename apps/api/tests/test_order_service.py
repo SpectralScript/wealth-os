@@ -14,6 +14,8 @@ from app.models import (
     BrokerSafetySwitch,
     CashMovement,
     DataQualityIssue,
+    DatasetRelease,
+    DatasetSnapshot,
     Exchange,
     Instrument,
     InstrumentTradingStatus,
@@ -342,6 +344,19 @@ def test_run_risk_check_moves_passed_plan_to_risk_checked() -> None:
         assert plan.risk_status == "PASS"
         assert plan.status == "risk_checked"
         assert plan.risk_result_id == result.id
+        assert (
+            plan.dataset_query_summary["price_adjustment_policy"]
+            == "raw_price_plus_corporate_action_ledger"
+        )
+        assert plan.dataset_query_summary["adjustment_factor_dataset"]["read_mode"] == (
+            "legacy_hot_projection"
+        )
+        assert plan.dataset_query_summary["adjustment_factor_dataset"]["usage_role"] == (
+            "evidence_only_raw_trading_policy"
+        )
+        assert plan.dataset_query_summary["corporate_action_dataset"]["usage_role"] == (
+            "source_evidence_for_execution_ledger"
+        )
 
 
 def test_blocked_order_plan_cannot_be_approved() -> None:
@@ -2130,9 +2145,7 @@ def test_production_submission_rejects_previous_trade_date_status_as_stale() -> 
             )
         )
         assert check is not None
-        assert check.details["rule_codes"] == [
-            "instrument_trading_status_stale"
-        ]
+        assert check.details["rule_codes"] == ["instrument_trading_status_stale"]
         evidence = check.details["evidence"]["instrument_trading_status"]
         assert evidence["freshness_status"] == "stale"
         assert evidence["same_trade_date"] is False
@@ -2208,6 +2221,94 @@ def test_production_submission_requires_live_admission_after_market_facts_pass()
         assert market_audit.details["status"] == "PASS"
         assert safety_audit is not None
         assert safety_audit.details["rule_codes"] == ["unsupported_live_broker"]
+
+
+def test_production_market_state_snapshot_gate_accepts_frozen_refs_and_rejects_release_roll(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core.config import Settings
+    from app.services import orders as order_service
+
+    with build_session() as db:
+        _user, _portfolio, _account, plan = create_approved_plan(db)
+        checked_at = now_china()
+        references: dict[str, object] = {}
+        for index, product_code in enumerate(
+            ("cn_a_trade_calendar", "cn_a_trading_statuses"),
+            start=1,
+        ):
+            snapshot = DatasetSnapshot(
+                id=f"market-snapshot-{index}",
+                product_code=product_code,
+                product_spec_id=f"product-spec-{index}",
+                pipeline_run_id=f"pipeline-run-{index}",
+                status="ready",
+                as_of=checked_at,
+                quality_status="passed",
+                manifest_object_key=f"market-state/{index}/manifest.json",
+                manifest_sha256=str(index) * 64,
+                schema_hash=str(index) * 64,
+                row_count=1,
+                effective_start=checked_at.date(),
+                effective_end=checked_at.date(),
+                findings=[],
+                created_by_user_id=plan.user_id,
+            )
+            release = DatasetRelease(
+                id=f"market-release-{index}",
+                product_code=product_code,
+                alias="production",
+                generation=1,
+                snapshot_id=snapshot.id,
+                released_by_user_id=plan.user_id,
+                reason="生产市场状态门禁测试。",
+            )
+            db.add_all([snapshot, release])
+            references[product_code] = {
+                "snapshot_id": snapshot.id,
+                "release_id": release.id,
+                "read_mode": "dataset_snapshot",
+                "query_summary": {
+                    "trade_date": checked_at.date().isoformat(),
+                },
+            }
+        db.flush()
+        plan.market_state_dataset_refs = references
+
+        monkeypatch.setattr(
+            order_service,
+            "freeze_market_state_dataset_evidence",
+            lambda *args, **kwargs: (references, {}),
+        )
+        order_service._validate_order_plan_production_market_state(
+            db,
+            order_plan=plan,
+            strict_execution=True,
+            checked_at=checked_at,
+            settings=Settings(),
+        )
+
+        moved_references = {
+            **references,
+            "cn_a_trade_calendar": {
+                **dict(references["cn_a_trade_calendar"]),
+                "snapshot_id": "new-calendar-snapshot",
+                "release_id": "new-calendar-release",
+            },
+        }
+        monkeypatch.setattr(
+            order_service,
+            "freeze_market_state_dataset_evidence",
+            lambda *args, **kwargs: (moved_references, {}),
+        )
+        with pytest.raises(order_service.OrderApprovalError, match="Release 已更新"):
+            order_service._validate_order_plan_production_market_state(
+                db,
+                order_plan=plan,
+                strict_execution=True,
+                checked_at=checked_at,
+                settings=Settings(),
+            )
 
 
 def test_paper_order_cannot_be_simulated_filled() -> None:

@@ -292,6 +292,7 @@ def rebuild_performance_daily_use_case(
         user_id=user_id,
         portfolio_id=payload.portfolio_id,
         performance_date=payload.performance_date,
+        dataset_snapshot_id=payload.dataset_snapshot_id,
     )
     db.commit()
     db.refresh(performance)

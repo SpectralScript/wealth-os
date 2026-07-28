@@ -156,6 +156,13 @@ export function TargetRiskSnapshotCard({
               >
                 {factorStatusText}
               </StatusPill>
+              <StatusPill
+                tone={snapshot.dataset_snapshot_id ? "ok" : "degraded"}
+              >
+                {snapshot.dataset_snapshot_id
+                  ? `数据 Snapshot ${snapshot.dataset_snapshot_id.slice(0, 8)}`
+                  : "兼容热投影（迁移中）"}
+              </StatusPill>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               {snapshot.as_of} · {snapshot.model_version} · 输入哈希{" "}

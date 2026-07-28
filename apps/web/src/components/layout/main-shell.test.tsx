@@ -321,7 +321,7 @@ describe("主应用导航", () => {
     );
 
     expect(screen.getByLabelText("研究包含 7 个入口")).toBeTruthy();
-    expect(screen.getByLabelText("数据包含 3 个入口")).toBeTruthy();
+    expect(screen.getByLabelText("数据包含 5 个入口")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "质量监控" })).toBeNull();
     expect(screen.getByRole("button", { name: "收起侧边栏" })).toBeTruthy();
   });

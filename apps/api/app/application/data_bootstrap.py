@@ -120,11 +120,17 @@ def run_ashare_bootstrap_use_case(
                 step_code=run_payload.dataset,
                 label=label_for_bootstrap_step(run_payload.dataset),
                 dataset=run_payload.dataset,
-                status="completed",
+                status=result.status,
                 job_id=result.id,
                 records_fetched=result.records_fetched,
                 records_inserted=result.records_inserted,
                 records_updated=result.records_updated,
+                message=(
+                    "已进入统一数据产品 Pipeline 队列，后台将完成 Raw、标准化、"
+                    "质量门与 Snapshot 发布。"
+                    if result.status == "queued"
+                    else None
+                ),
             )
         )
     db.commit()

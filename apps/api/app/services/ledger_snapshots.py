@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select
@@ -432,13 +432,16 @@ def _snapshot_payload(
                 "name": account.name,
                 "account_type": account.account_type,
                 "currency": account.currency,
-                "cash_balance": str(account.cash_balance),
-                "available_cash": str(account.available_cash),
-                "fx_rate": str(current_rate),
-                "previous_fx_rate": str(previous_rate),
-                "cash_balance_base": str(account.cash_balance * current_rate),
-                "available_cash_base": str(account.available_cash * current_rate),
-                "updated_at": account.updated_at.isoformat(),
+                "cash_balance": _decimal_text(account.cash_balance),
+                "available_cash": _decimal_text(account.available_cash),
+                "fx_rate": _decimal_text(current_rate),
+                "previous_fx_rate": _decimal_text(previous_rate),
+                "cash_balance_base": _decimal_text(
+                    account.cash_balance * current_rate
+                ),
+                "available_cash_base": _decimal_text(
+                    account.available_cash * current_rate
+                ),
             }
         )
     position_rows: list[dict[str, object]] = []
@@ -456,16 +459,17 @@ def _snapshot_payload(
                 "market": position.market,
                 "symbol": position.symbol,
                 "currency": currency,
-                "quantity": str(position.quantity),
-                "available_quantity": str(position.available_quantity),
-                "average_cost": str(position.average_cost),
-                "last_price": str(position.last_price),
-                "market_value": str(position.market_value),
-                "fx_rate": str(current_rate),
-                "previous_fx_rate": str(previous_rate),
-                "market_value_base": str(position.market_value * current_rate),
+                "quantity": _decimal_text(position.quantity),
+                "available_quantity": _decimal_text(position.available_quantity),
+                "average_cost": _decimal_text(position.average_cost),
+                "last_price": _decimal_text(position.last_price),
+                "market_value": _decimal_text(position.market_value),
+                "fx_rate": _decimal_text(current_rate),
+                "previous_fx_rate": _decimal_text(previous_rate),
+                "market_value_base": _decimal_text(
+                    position.market_value * current_rate
+                ),
                 "industry": position.industry,
-                "updated_at": position.updated_at.isoformat(),
             }
         )
     return {
@@ -477,8 +481,8 @@ def _snapshot_payload(
             {
                 "currency": selection.currency,
                 "base_currency": selection.base_currency,
-                "current_rate": str(selection.current_rate),
-                "previous_rate": str(selection.previous_rate),
+                "current_rate": _decimal_text(selection.current_rate),
+                "previous_rate": _decimal_text(selection.previous_rate),
                 "current_record_id": selection.current_record.id,
                 "previous_record_id": selection.previous_record.id,
                 "current_rate_date": selection.current_rate_date.isoformat(),
@@ -509,17 +513,25 @@ def _snapshot_payload(
                 "strategy_run_id": lot.strategy_run_id,
                 "strategy_code": lot.strategy_code,
                 "strategy_version": lot.strategy_version,
-                "opened_at": lot.opened_at.isoformat(),
-                "original_quantity": str(lot.original_quantity),
-                "remaining_quantity": str(lot.remaining_quantity),
-                "unit_cost": str(lot.unit_cost),
-                "original_cost_basis": str(lot.original_cost_basis),
-                "remaining_cost_basis": str(lot.remaining_cost_basis),
+                "opened_at": _datetime_text(lot.opened_at),
+                "original_quantity": _decimal_text(lot.original_quantity),
+                "remaining_quantity": _decimal_text(lot.remaining_quantity),
+                "unit_cost": _decimal_text(lot.unit_cost),
+                "original_cost_basis": _decimal_text(lot.original_cost_basis),
+                "remaining_cost_basis": _decimal_text(lot.remaining_cost_basis),
                 "currency": lot.currency,
                 "status": lot.status,
                 "provenance": lot.provenance,
-                "updated_at": lot.updated_at.isoformat(),
             }
             for lot in position_lots
         ],
     }
+
+
+def _decimal_text(value: Decimal) -> str:
+    return format(value.normalize(), "f")
+
+
+def _datetime_text(value: datetime) -> str:
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=CHINA_TZ)
+    return aware.astimezone(UTC).isoformat()

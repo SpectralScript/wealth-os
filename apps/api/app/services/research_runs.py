@@ -125,6 +125,24 @@ def persist_research_run(
         input_hash=job.input_hash,
         code_hash=research_definition_hash(job),
         dataset_snapshot_hash=snapshot_hash,
+        dataset_snapshot_id=(
+            str(job.payload["dataset_snapshot_id"])
+            if job.payload.get("dataset_snapshot_id")
+            else None
+        ),
+        dataset_release_id=(
+            str(job.payload["dataset_release_id"])
+            if job.payload.get("dataset_release_id")
+            else None
+        ),
+        dataset_read_mode=str(
+            job.payload.get("dataset_read_mode", "legacy_hot_projection")
+        ),
+        dataset_query_summary=(
+            dict(job.payload["dataset_query_summary"])
+            if isinstance(job.payload.get("dataset_query_summary"), dict)
+            else {}
+        ),
         environment_hash=environment_hash,
         result_hash=result_hash,
         started_at=job.started_at or finished_at,

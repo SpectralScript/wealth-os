@@ -17,6 +17,7 @@ export type RiskSnapshotCreate = {
   portfolio_id: string;
   target_portfolio_id?: string | null;
   account_ids?: string[];
+  dataset_snapshot_id?: string | null;
   as_of: string;
   lookback_days?: number;
   minimum_observations?: number;
@@ -176,6 +177,10 @@ export type RiskSnapshotRead = {
   model_version: string;
   status: string;
   input_hash: string;
+  dataset_snapshot_id?: string | null;
+  dataset_release_id?: string | null;
+  dataset_read_mode?: "dataset_snapshot" | "legacy_hot_projection";
+  dataset_query_summary?: Record<string, unknown>;
   total_equity: string;
   annualized_volatility: string;
   daily_var_95: string;

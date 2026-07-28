@@ -1965,6 +1965,9 @@ AVAILABLE_CAPABILITY_NOTE = "已接入标准化同步任务，可立即执行或
 AVAILABLE_RAW_CAPABILITY_NOTE = (
     "已接入原始抓取、标准化 adapter 和通用数据项落库，由队列 worker 执行。"
 )
+DATA_PRODUCT_PIPELINE_CAPABILITY_NOTE = (
+    "通过统一数据产品 Pipeline 异步执行 Raw 留存、标准化、质量门与 Snapshot 发布。"
+)
 PLANNED_CAPABILITY_NOTE = "已纳入数据源能力规划，等待适配器和标准化同步任务接入。"
 EXECUTE_NOW_STOCK_RESEARCH_DATASETS = {
     "cn_a_instruments",
@@ -2044,8 +2047,8 @@ TUSHARE_CAPABILITIES = [
         status="available",
         role="primary",
         provider_api="daily",
-        execution_mode="execute_now",
-        notes=AVAILABLE_CAPABILITY_NOTE,
+        execution_mode="queued",
+        notes=DATA_PRODUCT_PIPELINE_CAPABILITY_NOTE,
     ),
     provider_capability(
         "cn_a_adj_factors",
@@ -2096,8 +2099,8 @@ AKSHARE_CAPABILITIES = [
         status="available",
         role="fallback",
         provider_api="stock_zh_a_hist",
-        execution_mode="execute_now",
-        notes=AVAILABLE_CAPABILITY_NOTE,
+        execution_mode="queued",
+        notes=DATA_PRODUCT_PIPELINE_CAPABILITY_NOTE,
     ),
     provider_capability(
         "cn_a_adj_factors",

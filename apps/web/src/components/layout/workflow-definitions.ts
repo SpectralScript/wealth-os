@@ -125,13 +125,14 @@ export const workflowDefinitions = {
   data: {
     title: "数据",
     description:
-      "涵盖数据项、数据源和同步任务；展示可用性、质量问题与数据血缘。",
-    defaultWorkspace: "items",
+      "以数据产品组织获取、存储、质量、Snapshot 与发布；研究和交易只消费可追溯版本。",
+    defaultWorkspace: "products",
     workspaces: [
       {
-        value: "items",
-        label: "数据项管理",
-        description: "查看数据口径、可用状态、质量问题、来源和版本。",
+        value: "products",
+        label: "数据产品",
+        description: "查看产品契约、获取方式、存储格式、消费方式与就绪状态。",
+        aliases: ["items"],
       },
       {
         value: "sources",
@@ -140,8 +141,18 @@ export const workflowDefinitions = {
       },
       {
         value: "runs",
-        label: "同步与运行记录",
-        description: "跟踪同步任务、失败原因、重试和写入结果。",
+        label: "Pipeline 运行",
+        description: "跟踪异步 Pipeline、执行步骤、失败原因、重试和产出。",
+      },
+      {
+        value: "quality",
+        label: "数据质量",
+        description: "查看随 Snapshot 固化的质量门结果与证据。",
+      },
+      {
+        value: "snapshots",
+        label: "Snapshot 与发布",
+        description: "管理不可变 Snapshot 和 research/production 发布代次。",
       },
     ],
   },

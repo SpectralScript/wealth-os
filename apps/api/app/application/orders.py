@@ -130,7 +130,12 @@ def check_order_plan_risk_use_case(
     payload: OrderPlanRiskCheckRequest,
 ) -> OrderPlanRead:
     order_plan = require_order_plan(db, user_id=user_id, plan_id=plan_id)
-    run_order_plan_risk_check(db, order_plan=order_plan, trade_date=payload.trade_date)
+    run_order_plan_risk_check(
+        db,
+        order_plan=order_plan,
+        trade_date=payload.trade_date,
+        dataset_snapshot_id=payload.dataset_snapshot_id,
+    )
     db.commit()
     db.refresh(order_plan)
     return OrderPlanRead.model_validate(order_plan)

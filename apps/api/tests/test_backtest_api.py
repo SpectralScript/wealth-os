@@ -24,6 +24,8 @@ from app.models import (
     DailyBarRecord,
     DataItemRecord,
     DataProviderRecord,
+    DatasetRelease,
+    DatasetSnapshot,
     Exchange,
     Instrument,
     Market,
@@ -298,6 +300,60 @@ def test_post_backtest_creates_run_from_strategy_market_symbol_dates_and_cash() 
     assert payload["market"] == "CN"
     assert payload["universe"] == {"symbols": ["600000.SS"]}
     assert payload["report"]["metrics"]["trade_count"] == 1
+
+
+def test_post_backtest_rejects_incomplete_corporate_action_research_snapshot() -> None:
+    with build_api_client() as (client, session_local):
+        seed_backtest_fixture(session_local, create_run=False)
+        tokens = register_user(client, "backtest-action-snapshot@example.com")
+        with session_local() as db:
+            snapshot = DatasetSnapshot(
+                product_code="cn_a_corporate_actions",
+                product_spec_id="corporate-action-product-spec",
+                pipeline_run_id="corporate-action-pipeline",
+                status="ready",
+                as_of=datetime(2026, 5, 14, 12, tzinfo=UTC),
+                quality_status="passed",
+                manifest_object_key="corporate-actions/manifest.json",
+                manifest_sha256="a" * 64,
+                schema_hash="b" * 64,
+                row_count=0,
+                effective_start=date(2026, 5, 14),
+                effective_end=date(2026, 5, 14),
+                findings=[],
+                created_by_user_id=tokens["user"]["id"],
+            )
+            db.add(snapshot)
+            db.flush()
+            db.add(
+                DatasetRelease(
+                    product_code="cn_a_corporate_actions",
+                    alias="research",
+                    generation=1,
+                    snapshot_id=snapshot.id,
+                    released_by_user_id=tokens["user"]["id"],
+                    reason="验证研究事件回测区间覆盖失败关闭。",
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/backtests",
+            headers=auth_headers(tokens),
+            json={
+                "strategy_code": "simple_momentum",
+                "version": "v1",
+                "market": "CN",
+                "symbols": ["600000.SS"],
+                "start_date": "2026-05-11",
+                "end_date": "2026-05-14",
+                "initial_cash": "2000.00",
+                "corporate_action_dataset_snapshot_id": snapshot.id,
+            },
+        )
+
+    assert response.status_code == 409
+    assert "未完整覆盖研究日期范围" in response.json()["detail"]
 
 
 def test_backtest_runs_are_scoped_to_owner_while_legacy_runs_remain_read_only() -> None:
@@ -1400,7 +1456,7 @@ def test_legacy_synchronous_python_research_routes_are_removed() -> None:
 
 
 def test_post_python_backtest_job_persists_and_dispatches_async_run() -> None:
-    with build_api_client() as (client, _):
+    with build_api_client() as (client, session_local):
         tokens = register_user(client, "python-async-job@example.com")
         dispatcher = FakeJobDispatcher()
         app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
@@ -1422,8 +1478,13 @@ def test_post_python_backtest_job_persists_and_dispatches_async_run() -> None:
             },
             json=python_job_payload(),
         )
+        with session_local() as db:
+            persisted_job = db.get(JobRun, response.json()["id"])
 
     assert response.status_code == 202
+    assert persisted_job is not None
+    assert persisted_job.payload["dataset_read_mode"] == "legacy_hot_projection"
+    assert persisted_job.payload["dataset_snapshot_id"] is None
     payload = response.json()
     assert payload["job_type"] == "python_backtest"
     assert payload["status"] == "queued"
@@ -1701,6 +1762,8 @@ def test_completed_python_job_persists_one_formal_research_run() -> None:
     snapshot = json.loads(gzip.decompress(snapshot_response.content))
     execution_log = json.loads(gzip.decompress(execution_log_response.content))
     assert manifest["hashes"]["dataset_snapshot_sha256"] == run_payload["dataset_snapshot_hash"]
+    assert manifest["data_product_reference"]["read_mode"] == "legacy_hot_projection"
+    assert manifest["data_product_reference"]["snapshot_id"] is None
     assert manifest["quality_gate"]["policy_version"] == ("personal-medium-low-frequency-v1")
     assert manifest["execution_semantics"]["version"] == "daily-open-decision-v1"
     assert manifest["protocol_version"] == 3
@@ -1737,6 +1800,8 @@ def test_completed_python_job_persists_one_formal_research_run() -> None:
     assert run_payload["status"] == "completed"
     assert len(run_payload["code_hash"]) == 64
     assert len(run_payload["dataset_snapshot_hash"]) == 64
+    assert run_payload["dataset_snapshot_id"] is None
+    assert run_payload["dataset_read_mode"] == "legacy_hot_projection"
     assert len(run_payload["environment_hash"]) == 64
     assert len(run_payload["result_hash"]) == 64
 

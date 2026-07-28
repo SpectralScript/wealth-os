@@ -344,6 +344,13 @@ export function PerformanceAttributionPanel({
                 {latestPerformance.generation || 1} 代 · 输入哈希{" "}
                 {String(latestPerformance.input_hash ?? "").slice(0, 12) || "未记录"}…
               </span>
+              <StatusPill
+                tone={latestPerformance.dataset_snapshot_id ? "ok" : "degraded"}
+              >
+                {latestPerformance.dataset_snapshot_id
+                  ? `数据 Snapshot ${latestPerformance.dataset_snapshot_id.slice(0, 8)}`
+                  : "兼容热投影（迁移中）"}
+              </StatusPill>
             </div>
             {latestInstrumentAttribution.length > 0 ? (
               <div className="overflow-x-auto">

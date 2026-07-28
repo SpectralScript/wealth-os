@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.v1.auth import get_current_user
+from app.core.config import get_settings
 from app.core.time import now_china
 from app.datahub.jobs.fx_rates import (
     FxRateDataJobError,
@@ -106,6 +107,8 @@ def list_adjusted_bars(
     end: date | None = None,
     known_at_lte: datetime | None = None,
     provider_code: str | None = None,
+    factor_snapshot_id: str | None = None,
+    factor_release_alias: Literal["research", "production"] = "research",
     limit: Limit = 200,
 ) -> list[dict[str, object]]:
     try:
@@ -119,6 +122,9 @@ def list_adjusted_bars(
             known_at_lte=known_at_lte,
             provider_code=provider_code,
             limit=limit,
+            settings=get_settings(),
+            factor_snapshot_id=factor_snapshot_id,
+            factor_release_alias=factor_release_alias,
         )
     except PriceAdjustmentError as exc:
         raise HTTPException(

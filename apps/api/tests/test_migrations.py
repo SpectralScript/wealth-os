@@ -268,8 +268,22 @@ def test_empty_database_upgrade_and_recent_migrations_round_trip(
             row[1]
             for row in connection.execute("PRAGMA table_info(source_document_extractions)")
         }
+        canonical_partition_input_columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(canonical_partition_inputs)")
+        }
+        data_job_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(data_jobs)")
+        }
 
-    assert revision == ("20260721_0084",)
+    assert revision == ("20260724_0092",)
+    assert "pipeline_run_id" in data_job_columns
+    assert {
+        "id",
+        "partition_id",
+        "raw_object_id",
+        "sequence",
+    } <= canonical_partition_input_columns
     assert {
         "source_document_id",
         "evidence_record_id",
@@ -653,7 +667,12 @@ def test_empty_database_upgrade_and_recent_migrations_round_trip(
         "quality_findings",
         "quality_policy_version",
         "quality_policy_snapshot",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
     } <= research_columns
+    assert {"dataset_snapshot_id", "dataset_release_id"} <= research_foreign_keys
     assert "owner_user_id" in backtest_columns
     assert {"listed_on", "delisted_on"} <= instrument_columns
     assert {
@@ -866,6 +885,11 @@ def test_empty_database_upgrade_and_recent_migrations_round_trip(
         "estimated_slippage_amount",
         "estimated_net_cash_change",
         "account_ids",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
+        "market_state_dataset_refs",
     } <= proposal_policy_columns
     assert {
         "estimated_execution_price",
@@ -961,6 +985,10 @@ def test_empty_database_upgrade_and_recent_migrations_round_trip(
         "model_version",
         "status",
         "input_hash",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
         "total_equity",
         "annualized_volatility",
         "daily_var_95",
@@ -999,6 +1027,10 @@ def test_empty_database_upgrade_and_recent_migrations_round_trip(
         "status",
         "model_version",
         "input_hash",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
         "generation",
         "data_lineage",
         "updated_at",
@@ -1055,6 +1087,11 @@ def test_empty_database_upgrade_and_recent_migrations_round_trip(
         "estimated_net_cash_effect",
         "ownership_allocation",
         "planned_account_id",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
+        "market_state_dataset_refs",
     } <= order_plan_columns
     assert {
         "reference_price",

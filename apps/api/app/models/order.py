@@ -51,6 +51,28 @@ class OrderPlan(Base):
         ForeignKey("instruments.id", ondelete="RESTRICT"),
         index=True,
     )
+    dataset_snapshot_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dataset_snapshots.id", ondelete="RESTRICT"),
+        index=True,
+    )
+    dataset_release_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dataset_releases.id", ondelete="RESTRICT"),
+    )
+    dataset_read_mode: Mapped[str] = mapped_column(
+        String(40),
+        default="legacy_hot_projection",
+        nullable=False,
+    )
+    dataset_query_summary: Mapped[dict[str, object]] = mapped_column(
+        JSON,
+        default=dict,
+        nullable=False,
+    )
+    market_state_dataset_refs: Mapped[dict[str, object]] = mapped_column(
+        JSON,
+        default=dict,
+        nullable=False,
+    )
     market: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
     symbol: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
     side: Mapped[str] = mapped_column(String(20), index=True, nullable=False)

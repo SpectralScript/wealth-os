@@ -305,6 +305,12 @@ const factorRiskSnapshot: RiskSnapshotRead = {
   model_version: "pypfopt-ledoit-wolf-base-currency-v2",
   status: "ready",
   input_hash: "a".repeat(64),
+  dataset_snapshot_id: "snapshot-target-risk",
+  dataset_release_id: "release-production-1",
+  dataset_read_mode: "dataset_snapshot",
+  dataset_query_summary: {
+    release_alias: "production",
+  },
   total_equity: "100000",
   annualized_volatility: "0.18",
   daily_var_95: "1865",
@@ -491,6 +497,18 @@ const proposal: RebalanceProposalRead = {
   target_portfolio_id: "target-1",
   investment_policy_id: "policy-1",
   risk_budget_id: "risk-budget-1",
+  dataset_snapshot_id: "snapshot-production-12345678",
+  dataset_release_id: "release-production-1",
+  dataset_read_mode: "dataset_snapshot",
+  dataset_query_summary: { release_alias: "production" },
+  market_state_dataset_refs: {
+    cn_a_trade_calendar: {
+      snapshot_id: "calendar-production-12345678",
+    },
+    cn_a_trading_statuses: {
+      snapshot_id: "status-production-12345678",
+    },
+  },
   as_of: "2026-07-18",
   status: "calculated",
   review_version: 0,
@@ -1141,6 +1159,7 @@ describe("目标组合与再平衡", () => {
     );
     expect(await screen.findByText("目标风险快照")).toBeTruthy();
     expect(screen.getByText("因子风险就绪")).toBeTruthy();
+    expect(screen.getByText("数据 Snapshot snapshot")).toBeTruthy();
     expect(screen.getByText("29 期")).toBeTruthy();
     expect(screen.getByText("因子方差贡献")).toBeTruthy();
     expect(screen.getByText("特异风险贡献前五")).toBeTruthy();
@@ -1542,6 +1561,10 @@ describe("目标组合与再平衡", () => {
     renderPanel();
 
     expect(await screen.findByText("预计换手")).toBeTruthy();
+    expect(screen.getByText("交易 Snapshot snapshot")).toBeTruthy();
+    expect(screen.getByText("交易日历 calendar")).toBeTruthy();
+    expect(screen.getByText("交易状态 status-p")).toBeTruthy();
+    expect(screen.getByText("production Release")).toBeTruthy();
     expect(
       screen.getByText(/活动订单净额：待买 100 \/ 待卖 0/),
     ).toBeTruthy();

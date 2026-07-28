@@ -33,19 +33,19 @@ describe("workflow-routing", () => {
     expect(getWorkflowWorkspace("/reviews/performance", "reviews")).toBe("performance");
   });
 
-  it("解析数据中心深链并保留数据项和数据源参数", () => {
+  it("解析数据中心深链并把旧数据项入口归并到数据产品", () => {
     expect(getDataWorkflowPathState("/data/items/cn-a-daily-bars")).toEqual({
-      initialItemCode: "cn-a-daily-bars",
+      initialProductCode: "cn-a-daily-bars",
       initialProviderCode: null,
-      workspace: "items",
+      workspace: "products",
     });
     expect(getDataWorkflowPathState("/data/sources/tushare")).toEqual({
-      initialItemCode: null,
+      initialProductCode: null,
       initialProviderCode: "tushare",
       workspace: "sources",
     });
     expect(getDataWorkflowPathState("/data/invalid")).toEqual({
-      initialItemCode: null,
+      initialProductCode: null,
       initialProviderCode: null,
       workspace: null,
     });

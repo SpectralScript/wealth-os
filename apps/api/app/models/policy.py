@@ -260,6 +260,23 @@ class RiskSnapshot(Base):
     model_version: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
     status: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
     input_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    dataset_snapshot_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dataset_snapshots.id", ondelete="RESTRICT"),
+        index=True,
+    )
+    dataset_release_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dataset_releases.id", ondelete="RESTRICT"),
+    )
+    dataset_read_mode: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+        default="legacy_hot_projection",
+    )
+    dataset_query_summary: Mapped[dict[str, object]] = mapped_column(
+        JSON,
+        default=dict,
+        nullable=False,
+    )
     total_equity: Mapped[Decimal] = mapped_column(Numeric(24, 4), nullable=False)
     annualized_volatility: Mapped[Decimal] = mapped_column(
         Numeric(18, 10),

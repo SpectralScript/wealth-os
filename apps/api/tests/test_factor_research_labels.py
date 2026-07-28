@@ -172,6 +172,8 @@ def test_engine_attaches_adjusted_forward_return_and_overwrites_spoofed_label() 
                 trade_date=date(2026, 7, 17),
                 adj_factor=Decimal("1"),
                 source_hash="1" * 64,
+                known_at=datetime(2026, 7, 17, 18, tzinfo=CHINA_TZ),
+                ingested_at=datetime(2026, 7, 17, 18, 5, tzinfo=CHINA_TZ),
             ),
             AdjustmentFactorRecord(
                 provider_id=provider.id,
@@ -181,6 +183,8 @@ def test_engine_attaches_adjusted_forward_return_and_overwrites_spoofed_label() 
                 trade_date=date(2026, 7, 18),
                 adj_factor=Decimal("0.5"),
                 source_hash="2" * 64,
+                known_at=datetime(2026, 7, 18, 18, tzinfo=CHINA_TZ),
+                ingested_at=datetime(2026, 7, 18, 18, 5, tzinfo=CHINA_TZ),
             ),
         ]
     )
@@ -225,6 +229,12 @@ def test_engine_attaches_adjusted_forward_return_and_overwrites_spoofed_label() 
     assert values["forward_return"] == pytest.approx(0.10)
     assert values["forward_return_date"] == "2026-07-18"
     assert values["forward_return_lineage"]["next_adjustment_factor_source_hash"] == "2" * 64
+    assert (
+        values["forward_return_lineage"]["adjustment_factor_dataset"][
+            "read_mode"
+        ]
+        == "legacy_hot_projection"
+    )
     assert values["regression_weight_status"] == "ready"
     assert values["regression_weight_scheme"].endswith("-v1")
     assert values["regression_weight"] == pytest.approx(100)

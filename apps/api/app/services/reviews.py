@@ -5,11 +5,22 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.application.performance_data import (
+    PerformanceDailyBarLike,
+    PerformanceDatasetReferenceError,
+    PerformanceInstrumentReference,
+    freeze_performance_reference_data_evidence,
+    load_performance_daily_bars_from_snapshot,
+    performance_price_bars_hash,
+    resolve_performance_dataset_reference,
+    select_performance_price_bars,
+)
+from app.core.config import Settings, get_settings
 from app.core.time import CHINA_TZ, now_china
 from app.models import (
     AccountLedgerSnapshot,
@@ -20,6 +31,7 @@ from app.models import (
     DailyBarRecord,
     DailyReview,
     FxRateLedgerSnapshot,
+    Instrument,
     InvestmentPolicy,
     MistakeReview,
     MonthlyReview,
@@ -328,7 +340,7 @@ def create_mistake_review(
 
 RETURN_RATE_QUANT = Decimal("0.00000001")
 ZERO = Decimal("0")
-PERFORMANCE_MODEL_VERSION = "close-to-close-lot-ledger-v7"
+PERFORMANCE_MODEL_VERSION = "close-to-close-lot-ledger-v8"
 PERFORMANCE_ANALYTICS_MODEL_VERSION = "performance-review-v7"
 MONEY_WEIGHTED_METHOD = "modified-dietz-date-midpoint-v1"
 XIRR_MODEL_VERSION = "xirr-intraday-cash-flow-v1"
@@ -1350,6 +1362,8 @@ def rebuild_daily_performance(
     user_id: str,
     portfolio_id: str,
     performance_date: date,
+    dataset_snapshot_id: str | None = None,
+    settings: Settings | None = None,
 ) -> PerformanceDaily:
     portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id)
     if portfolio is None:
@@ -1475,22 +1489,14 @@ def rebuild_daily_performance(
             entitlement.instrument_id,
             entitlement.account_id,
         )
-        corporate_currency_by_instrument[entitlement.instrument_id].add(
-            entitlement.currency
-        )
+        corporate_currency_by_instrument[entitlement.instrument_id].add(entitlement.currency)
         if event.cash_delta != ZERO:
             corporate_cash_by_instrument[entitlement.instrument_id] += event.cash_delta
         if event.quantity_delta != ZERO:
-            corporate_share_by_instrument[entitlement.instrument_id] += (
-                event.quantity_delta
-            )
+            corporate_share_by_instrument[entitlement.instrument_id] += event.quantity_delta
         if entitlement.action_type == "terminal_cash_settlement":
-            terminal_cash_by_instrument[entitlement.instrument_id] += (
-                event.cash_delta
-            )
-            terminal_share_by_instrument[entitlement.instrument_id] += (
-                event.quantity_delta
-            )
+            terminal_cash_by_instrument[entitlement.instrument_id] += event.cash_delta
+            terminal_share_by_instrument[entitlement.instrument_id] += event.quantity_delta
     corporate_lot_allocations = list(
         db.scalars(
             select(CorporateActionLotAllocation)
@@ -1605,6 +1611,119 @@ def rebuild_daily_performance(
     ):
         raise PerformanceRebuildError("组合当日没有持仓、成交或资金变化，无需生成绩效。")
 
+    instruments = list(
+        db.scalars(
+            select(Instrument)
+            .options(selectinload(Instrument.market))
+            .where(Instrument.id.in_(instrument_ids))
+            .order_by(Instrument.id)
+        )
+    )
+    if len(instruments) != len(instrument_ids):
+        raise PerformanceRebuildError("绩效重建引用了不存在的证券主数据。")
+    legacy_price_rows = list(
+        db.scalars(
+            select(DailyBarRecord)
+            .where(
+                DailyBarRecord.instrument_id.in_(instrument_ids),
+                DailyBarRecord.trade_date <= performance_date,
+            )
+            .order_by(
+                DailyBarRecord.instrument_id,
+                DailyBarRecord.trade_date.desc(),
+                DailyBarRecord.created_at.desc(),
+            )
+        )
+    )
+    legacy_bars_by_instrument = select_performance_price_bars(
+        legacy_price_rows,
+        instrument_ids=instrument_ids,
+        performance_date=performance_date,
+    )
+    symbols = sorted({instrument.symbol for instrument in instruments})
+    try:
+        dataset_reference = resolve_performance_dataset_reference(
+            db,
+            snapshot_id=dataset_snapshot_id,
+            performance_date=performance_date,
+            symbols=symbols,
+        )
+        dataset_evidence = dict(dataset_reference.query_summary)
+        price_bars_by_instrument: dict[str, list[PerformanceDailyBarLike]] = (
+            legacy_bars_by_instrument
+        )
+        if dataset_reference.snapshot_id is not None:
+            assert dataset_reference.query_start is not None
+            snapshot_rows, snapshot_query_evidence = load_performance_daily_bars_from_snapshot(
+                db,
+                snapshot_id=dataset_reference.snapshot_id,
+                instruments=[
+                    PerformanceInstrumentReference(
+                        instrument_id=instrument.id,
+                        market=instrument.market.code,
+                        symbol=instrument.symbol,
+                    )
+                    for instrument in instruments
+                ],
+                start_date=dataset_reference.query_start,
+                end_date=performance_date,
+                settings=settings or get_settings(),
+            )
+            snapshot_bars_by_instrument = select_performance_price_bars(
+                snapshot_rows,
+                instrument_ids=instrument_ids,
+                performance_date=performance_date,
+            )
+            snapshot_hash = performance_price_bars_hash(snapshot_bars_by_instrument)
+            legacy_hash = performance_price_bars_hash(legacy_bars_by_instrument)
+            if snapshot_hash != legacy_hash:
+                raise PerformanceDatasetReferenceError(
+                    "production Snapshot 与兼容日线热投影不一致，绩效重建已失败关闭。"
+                )
+            price_bars_by_instrument = snapshot_bars_by_instrument
+            dataset_evidence.update(snapshot_query_evidence)
+            dataset_evidence.update(
+                {
+                    "read_mode": "dataset_snapshot",
+                    "dual_read_status": "matched",
+                    "snapshot_rows_sha256": snapshot_hash,
+                    "legacy_rows_sha256": legacy_hash,
+                }
+            )
+        else:
+            dataset_evidence.update(
+                {
+                    "read_mode": "legacy_hot_projection",
+                    "dual_read_status": "not_applicable",
+                    "legacy_rows_sha256": performance_price_bars_hash(legacy_bars_by_instrument),
+                }
+            )
+    except PerformanceDatasetReferenceError as exc:
+        raise PerformanceRebuildError(str(exc)) from exc
+
+    selected_bar_dates = [
+        bar.trade_date for bars in price_bars_by_instrument.values() for bar in bars
+    ]
+    reference_start_date = min(selected_bar_dates) if selected_bar_dates else performance_date
+    try:
+        reference_data_evidence = freeze_performance_reference_data_evidence(
+            db,
+            instruments=[
+                PerformanceInstrumentReference(
+                    instrument_id=instrument.id,
+                    market=instrument.market.code,
+                    symbol=instrument.symbol,
+                )
+                for instrument in instruments
+            ],
+            start_date=reference_start_date,
+            end_date=performance_date,
+            known_at_lte=day_end,
+            settings=settings or get_settings(),
+        )
+    except PerformanceDatasetReferenceError as exc:
+        raise PerformanceRebuildError(str(exc)) from exc
+
     instrument_attribution: list[dict[str, object]] = []
     strategy_pnl: dict[str, Decimal] = defaultdict(lambda: ZERO)
     strategy_trade_ids: dict[str, list[str]] = defaultdict(list)
@@ -1642,9 +1761,7 @@ def rebuild_daily_performance(
         }
         trade_currencies = {trade.currency for trade in instrument_trades}
         currencies = (
-            position_currencies
-            | trade_currencies
-            | corporate_currency_by_instrument[instrument_id]
+            position_currencies | trade_currencies | corporate_currency_by_instrument[instrument_id]
         )
         if len(currencies) != 1:
             raise PerformanceRebuildError("同一证券存在不一致的冻结币种。")
@@ -1685,27 +1802,11 @@ def rebuild_daily_performance(
         corporate_share_quantity = corporate_share_by_instrument[instrument_id]
         terminal_share_quantity = terminal_share_by_instrument[instrument_id]
         beginning_quantity = (
-            ending_quantity
-            - buy_quantity
-            + sell_quantity
-            - corporate_share_quantity
+            ending_quantity - buy_quantity + sell_quantity - corporate_share_quantity
         )
         if beginning_quantity < ZERO:
             raise PerformanceRebuildError("账本反推得到负的期初持仓，请先完成持仓对账。")
-        bars = list(
-            db.scalars(
-                select(DailyBarRecord)
-                .where(
-                    DailyBarRecord.instrument_id == instrument_id,
-                    DailyBarRecord.trade_date <= performance_date,
-                )
-                .order_by(
-                    DailyBarRecord.trade_date.desc(),
-                    DailyBarRecord.created_at.desc(),
-                )
-                .limit(2)
-            )
-        )
+        bars = price_bars_by_instrument[instrument_id]
         ending_bar = bars[0] if bars and bars[0].trade_date == performance_date else None
         previous_bar = next(
             (bar for bar in bars if bar.trade_date < performance_date),
@@ -1714,11 +1815,7 @@ def rebuild_daily_performance(
         label = (
             position_rows[instrument_id][0].symbol
             if position_rows.get(instrument_id)
-            else (
-                instrument_trades[0].symbol
-                if instrument_trades
-                else instrument_id
-            )
+            else (instrument_trades[0].symbol if instrument_trades else instrument_id)
         )
         is_terminal_close = (
             ending_quantity == ZERO
@@ -1730,17 +1827,13 @@ def rebuild_daily_performance(
         if previous_bar is None and (beginning_quantity > ZERO or sell_quantity > ZERO):
             raise PerformanceRebuildError(f"{label} 缺少前一交易日收盘价。")
         if ending_bar is None and previous_bar is None:
-            raise PerformanceRebuildError(
-                f"{label} 缺少终止结算前的权威收盘价。"
-            )
+            raise PerformanceRebuildError(f"{label} 缺少终止结算前的权威收盘价。")
         if previous_bar is not None:
             previous_close = previous_bar.close
         else:
             assert ending_bar is not None
             previous_close = ending_bar.close
-        ending_close = (
-            ending_bar.close if ending_bar is not None else previous_close
-        )
+        ending_close = ending_bar.close if ending_bar is not None else previous_close
         beginning_value_local = beginning_quantity * previous_close
         ending_value_local = ending_quantity * ending_close
         beginning_value = beginning_value_local * previous_fx_rate
@@ -1754,10 +1847,7 @@ def rebuild_daily_performance(
         instrument_trade_cash = instrument_trade_cash_local * current_fx_rate
         corporate_cash_income = corporate_cash_income_local * current_fx_rate
         instrument_pnl = (
-            ending_value
-            - beginning_value
-            + instrument_trade_cash
-            + corporate_cash_income
+            ending_value - beginning_value + instrument_trade_cash + corporate_cash_income
         )
         instrument_fee_local = sum(
             (trade.fee for trade in instrument_trades),
@@ -1774,8 +1864,7 @@ def rebuild_daily_performance(
         )
         if terminal_share_quantity < ZERO:
             instrument_realized_local += (
-                terminal_cash_income_local
-                - previous_close * -terminal_share_quantity
+                terminal_cash_income_local - previous_close * -terminal_share_quantity
             )
         instrument_realized = instrument_realized_local * current_fx_rate
         beginning_market_value += beginning_value
@@ -1799,9 +1888,7 @@ def rebuild_daily_performance(
             ),
             ZERO,
         )
-        residual_corporate_cash = (
-            corporate_cash_income_local - allocated_terminal_cash
-        )
+        residual_corporate_cash = corporate_cash_income_local - allocated_terminal_cash
         for lot in lots_by_instrument.get(instrument_id, []):
             if lot.currency != currency:
                 raise PerformanceRebuildError("持仓批次币种与证券币种不一致。")
@@ -1823,9 +1910,7 @@ def rebuild_daily_performance(
                 ZERO,
             )
             beginning_lot_quantity = lot.remaining_quantity + closed_quantity - opened_quantity
-            beginning_lot_quantity -= corporate_quantity_by_lot[
-                lot.source_position_lot_id
-            ]
+            beginning_lot_quantity -= corporate_quantity_by_lot[lot.source_position_lot_id]
             if beginning_lot_quantity < ZERO:
                 raise PerformanceRebuildError("持仓批次反推得到负的期初数量。")
             lot_cash = sum(
@@ -1840,12 +1925,7 @@ def rebuild_daily_performance(
             lot_pnl = (
                 lot.remaining_quantity * ending_close * current_fx_rate
                 - beginning_lot_quantity * previous_close * previous_fx_rate
-                + (
-                    lot_cash
-                    + corporate_proceeds_by_lot[
-                        lot.source_position_lot_id
-                    ]
-                )
+                + (lot_cash + corporate_proceeds_by_lot[lot.source_position_lot_id])
                 * current_fx_rate
             )
             if beginning_quantity > ZERO and residual_corporate_cash > ZERO:
@@ -1875,11 +1955,7 @@ def rebuild_daily_performance(
                 "market": (
                     position_rows[instrument_id][0].market
                     if position_rows.get(instrument_id)
-                    else (
-                        instrument_trades[0].market
-                        if instrument_trades
-                        else "UNKNOWN"
-                    )
+                    else (instrument_trades[0].market if instrument_trades else "UNKNOWN")
                 ),
                 "industry": (
                     formal_industry.name
@@ -1916,18 +1992,12 @@ def rebuild_daily_performance(
                 "trade_net_cash_local": str(instrument_trade_cash_local),
                 "corporate_action_share_quantity": str(corporate_share_quantity),
                 "corporate_action_cash_income": str(corporate_cash_income),
-                "corporate_action_cash_income_local": str(
-                    corporate_cash_income_local
-                ),
-                "terminal_cash_settlement_quantity": str(
-                    terminal_share_quantity
-                ),
+                "corporate_action_cash_income_local": str(corporate_cash_income_local),
+                "terminal_cash_settlement_quantity": str(terminal_share_quantity),
                 "terminal_cash_settlement_income": str(
                     terminal_cash_income_local * current_fx_rate
                 ),
-                "terminal_cash_settlement_income_local": str(
-                    terminal_cash_income_local
-                ),
+                "terminal_cash_settlement_income_local": str(terminal_cash_income_local),
                 "fee": str(instrument_fee),
                 "fee_local": str(instrument_fee_local),
                 "realized_vs_previous_close": str(instrument_realized),
@@ -1978,17 +2048,21 @@ def rebuild_daily_performance(
         "fx_rate_ledger_snapshot_ids": sorted(fx_snapshot.id for fx_snapshot in fx_rate_snapshots),
         "fx_rate_record_ids": fx_rate_record_ids,
         "trade_lot_allocation_ids": sorted(allocation.id for allocation in lot_allocations),
-        "corporate_action_event_ids": sorted(
-            event.id for event in corporate_action_events
-        ),
+        "corporate_action_event_ids": sorted(event.id for event in corporate_action_events),
         "corporate_action_lot_allocation_ids": sorted(
             allocation.id for allocation in corporate_lot_allocations
         ),
         "trade_ids": [trade.id for trade in trades],
         "cash_movement_ids": [movement.id for movement in movements],
         "daily_bar_ids": sorted(set(bar_ids)),
+        "dataset_snapshot_id": dataset_reference.snapshot_id,
+        "dataset_release_id": dataset_reference.release_id,
+        "dataset_read_mode": dataset_reference.read_mode,
+        "dataset_reference": dataset_evidence,
+        **reference_data_evidence,
         "base_currency": portfolio.base_currency,
         "valuation": "official_daily_close_and_frozen_fx",
+        "price_adjustment_policy": "raw_close_plus_corporate_action_ledger",
         "cash_flow_policy": "external_capital_movements_only",
     }
     attribution: dict[str, object] = {
@@ -2031,7 +2105,7 @@ def rebuild_daily_performance(
     }
     input_hash = hashlib.sha256(
         json.dumps(
-            input_payload,
+            _normalize_performance_hash_payload(input_payload),
             ensure_ascii=False,
             separators=(",", ":"),
             sort_keys=True,
@@ -2063,6 +2137,10 @@ def rebuild_daily_performance(
     performance.status = "ready"
     performance.model_version = PERFORMANCE_MODEL_VERSION
     performance.input_hash = input_hash
+    performance.dataset_snapshot_id = dataset_reference.snapshot_id
+    performance.dataset_release_id = dataset_reference.release_id
+    performance.dataset_read_mode = dataset_reference.read_mode
+    performance.dataset_query_summary = dataset_evidence
     performance.generation = next_generation
     performance.data_lineage = lineage
     write_audit(
@@ -2078,6 +2156,15 @@ def rebuild_daily_performance(
             "generation": next_generation,
             "model_version": PERFORMANCE_MODEL_VERSION,
             "input_hash": input_hash,
+            "dataset_snapshot_id": dataset_reference.snapshot_id,
+            "dataset_release_id": dataset_reference.release_id,
+            "dataset_read_mode": dataset_reference.read_mode,
+            "adjustment_factor_dataset_snapshot_id": (
+                reference_data_evidence["adjustment_factor_dataset"].get("snapshot_id")
+            ),
+            "corporate_action_dataset_snapshot_id": (
+                reference_data_evidence["corporate_action_dataset"].get("snapshot_id")
+            ),
             "return_rate": str(performance.return_rate),
             "net_pnl": str(ledger_pnl),
         },
@@ -2085,6 +2172,21 @@ def rebuild_daily_performance(
     db.flush()
     db.refresh(performance)
     return performance
+
+
+def _normalize_performance_hash_payload(value: object) -> object:
+    if isinstance(value, dict):
+        return {str(key): _normalize_performance_hash_payload(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_normalize_performance_hash_payload(item) for item in value]
+    if isinstance(value, str):
+        try:
+            numeric = Decimal(value)
+        except InvalidOperation:
+            return value
+        if numeric.is_finite():
+            return format(numeric.normalize(), "f")
+    return value
 
 
 def _position_lot_source_key(lot: PositionLotLedgerSnapshot) -> str:

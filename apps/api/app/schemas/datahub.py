@@ -278,6 +278,7 @@ class DataJobRunRequest(BaseModel):
 
 class DataJobRead(BaseModel):
     id: str
+    pipeline_run_id: str | None
     job_code: str
     provider_code: str
     dataset: str

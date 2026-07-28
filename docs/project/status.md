@@ -2,7 +2,7 @@
 
 类型：项目状态
 状态：维护中
-最后核验：2026-07-23
+最后核验：2026-07-25
 权威范围：当前实现成熟度、进行中工作、已知缺口与接手信息
 
 ## 状态摘要
@@ -10,7 +10,7 @@
 | 维度 | 状态 | 说明 |
 | --- | --- | --- |
 | 工程基础 | 已建立 | monorepo、API、Web、迁移、测试、Compose、CI 与运维脚本 |
-| 数据基础 | 可用并持续增强 | 市场主数据、行情、DataHub、三时态不可变数据项、TuShare/AKShare、质量与血缘 |
+| 数据基础 | 五条核心产品切片可用 | A 股日频行情、交易日历、停复牌、复权因子和公司行动已具备 raw 获取/重放、异步 Pipeline、DuckDB Parquet 查询、质量门与 Snapshot/Release；既有 DataHub 继续兼容运行 |
 | 研究流程 | 可用并持续增强 | 自选股、新闻、宏观/资金流 point-in-time 证据、策略、信号、回测、Qlib 原生因子研究、研究工作台和持久化异步任务 |
 | 交易流程 | L2 可用 | 组合、风控、订单草稿、人工批准、simulated/paper 安全路径 |
 | 复盘流程 | 可用并持续增强 | 日度、单笔、错误、月度、FIFO/币种归因、TWR、政策基准和回撤 |
@@ -22,7 +22,7 @@
 
 认证后主要工作区：
 
-- 数据：`/data`、`/data/items`、`/data/items/[itemCode]`、`/data/sources`、`/data/sources/[providerCode]`、`/data/runs`。
+- 数据：`/data`、`/data/products`、`/data/products/[productCode]`、`/data/sources`、`/data/sources/[providerCode]`、`/data/runs`、`/data/quality`、`/data/snapshots`；`/data/items` 保留兼容。
 - 研究：`/research`、`/research/[workspace]`，以及行情、证券、自选股、新闻、策略、回测页面。
 - 交易：`/trading`、`/trading/[workspace]`，以及组合、风控、订单与券商页面。
 - 复盘：`/reviews`、`/reviews/[workspace]`、`/performance`。
@@ -37,9 +37,10 @@
 - 市场、交易所、证券、交易日历、交易时段和历史生效规则。
 - 日 K、数据导入、质量检查、证券画像和数据新鲜度。
 - 公司行动账户权益与事件账本：精确登记日快照、现金应收/到账、有符号证券数量变化、FIFO 批次守恒、模拟账户幂等入账，以及券商实际股息/预扣税/现金替代/拆并股唯一匹配与人工处置。权威文件驱动的现金并购、强制赎回和退市现金结算可全量注销模拟持仓并保存批次释放成本/处置价款；权威代码变更以 `scheduled / blocked / applied` 状态维护永久证券身份、ticker 有效期、当前持仓和未提交计划，活动订单时失败关闭。主数据退市不会猜测清算价。遗留 IBKR Flex 与富途 OpenD adapter 仅保留迁移前历史事实的受审离线导入能力，不代表实时连接或真实交易支持。
-- 显式价格口径：交易与事件回测固定使用 `raw`；研究 API 提供带因子血缘的 `qfq/hfq`，缺失因子失败关闭。
+- 显式价格口径：交易与事件回测固定使用 `raw`；标准事件回测冻结公司行动 research Snapshot 并由事件账本处理现金和证券变化。研究 API 提供带因子血缘的 `qfq/hfq`，缺失因子失败关闭。
 - TuShare `suspend_d` 停复牌状态：完整日覆盖、日内状态边界、不可变修订、质量问题、血缘、手动同步与工作日三次自动刷新。
 - DataHub provider catalog、配置、健康检查、data item、source selection、job、raw snapshot、adapter、quality issue 与 lineage；provider 管理、维度主备源选择、overview/dimensions 输入查询、任务列表/工作台、质量问题、通用记录、血缘查询以及 GICS/ETF 正式导入已由 application 用例承接。正式 GICS Direct / History 受控导入会整批校验永久标识、有效期和四级分类，并按实际交付时间保存 point-in-time 版本。
+- 数据产品五条纵向切片：`cn_a_daily_bars`、`cn_a_trade_calendar`、`cn_a_trading_statuses`、`cn_a_adj_factors` 和 `cn_a_corporate_actions` 已建立版本化产品/来源契约、`PipelineRun` 与 `JobRun` 显式关联、transactional outbox，以及 `incremental`、`backfill`、`replay`、`snapshot` 四种运行。Data Worker 将 provider 原始响应先保存为不可变 `DataRawObject`，再标准化、写兼容热投影与 Parquet，以输入血缘、SHA-256 manifest、产品专属质量结果、不可变 Snapshot 和追加式 Release 固定版本。研究任务冻结日 K与复权因子，组合风险和绩效冻结日 K、复权因子与公司行动；再平衡与订单进一步同时冻结交易日历和停复牌。各消费者均做 Snapshot/热投影双读并可由 Pipeline 反查；交易批准、转单或 production 提交遇到缺失、漂移或 Release 换代时失败关闭。前端按产品契约创建获取 Pipeline。旧入口、其它消费者和跨运行 raw 去重仍未迁完，不得把该切片视为 DataHub 全量替换。
 - TuShare/AKShare 公告与新闻同步会在保存三时态 `DataItemRecord` 后自动形成研究文档、事件和证券关联；研究侧保留 DataHub record ID、数据项、provider 血缘、已知/入库时间、内容摘要和 HTTPS 原文入口，重复同步按来源外部 ID、规范 URL 或内容哈希幂等更新。
 - 公告 PDF 已具备默认关闭的独立 Data Worker 归档与正文提取任务：按不可变 evidence record 建立归档版本，限制精确 HTTPS 主机白名单、公网 DNS、重定向、媒体类型、PDF 文件头和 16 MiB 默认上限，写入本地/S3 对象存储并保存 SHA-256、大小、状态和重试证据；随后由无 secret 的受限 `pypdf` 子进程按解析器版本提取内嵌文本层。研究界面可查看归档/提取状态、正文摘录，并在最多 500 条候选内检索标题、摘要和正文。
 - 研究“数据证据”工作区按显式 `as_of` 提供宏观和资金流 point-in-time read model：宏观按 provider+指标选择最新业务期间及该期间最新可知修订，资金流按 provider+范围+标的使用相同规则；响应保留 record ID、来源哈希、版本数、已知/入库时间和开放质量问题，不跨异构 provider 自动合并或推导交易结论。
@@ -50,7 +51,7 @@
 - 组合、账户、持仓、现金、风险检查、订单计划、模拟成交和复盘。
 - 可对账日度绩效：收盘到收盘收益、成交/资金恒等式、逐标的归因、FIFO 持仓批次的跨日策略来源归因、输入哈希与自动收盘后重建；已对账记录可形成现金流调整 TWR、政策基准、超额收益、波动和水下回撤时间序列。券商零股现金替代只计一次证券收益；已结算公告修订不会静默重写历史事件或绩效。
 - 持仓批次账本：买入按冻结策略/袖套来源拆分含费用成本基础，卖出按 FIFO 核销并保存实现盈亏；旧持仓明确迁移为未分配批次。
-- 当日不可变组合风险快照：本位币 PyPortfolioOpt Ledoit–Wolf 协方差、正式 FX 历史、正态与固定权重历史模拟 95% VaR / ES、Student-t 加事件簇 Bootstrap 的 20 日前瞻 95%/99% VaR / ES 和回撤分位、历史最差日、风险贡献、质量状态与输入血缘；同时冻结所选账户的公司行动、权益、账本事件、批次分配和券商结算状态。
+- 当日不可变组合风险快照：日 K、复权因子和公司行动默认分别冻结具体 `production` Snapshot/Release，经 DuckDB 读取并与兼容点时热投影双读；随后以本位币 PyPortfolioOpt Ledoit–Wolf 协方差、正式 FX 历史、正态与固定权重历史模拟 95% VaR / ES、Student-t 加事件簇 Bootstrap 的 20 日前瞻 95%/99% VaR / ES 和回撤分位形成结果，并保存历史最差日、风险贡献、质量状态与输入血缘；同时冻结所选账户的公司行动权益、账本事件、批次分配和券商结算状态。
 - 可解释组合优化候选：PyPortfolioOpt 受约束最低方差、固定现金、单票/换手/L2、行业/因子相对中性和风险预算约束；运行、不可行诊断和逐项证据不可变，人工采纳只创建新目标版本。
 - 目标专属组合风险门禁：当前/目标权重投影、波动率/VaR/HHI 预算、账户证据复核，以及基于历史成交量参与率的持仓退出天数阻断；风险快照或建议形成后出现新的公司行动事实时，批准和转单要求重新计算。
 - 目标行业/币种暴露门禁：正式 point-in-time TuShare/申万行业证据、ETF 跟踪指数代理穿透、逐仓位分数型行业暴露与来源冻结、组合币种权重和建议前证据复核；启用后缺失分类或 ETF 穿透覆盖不足不会继续下单。
@@ -129,7 +130,7 @@
 ### 数据与研究
 
 - Research Worker、Research Scheduler、Broker Worker、Broker Scheduler、无凭证子进程沙箱、强隔离容器 Gateway 和陈旧任务恢复已建立；Data Worker/Scheduler 已承接官方 FX、工作日 A 股证券主数据、A 股停复牌、轻量策略健康维护及连续失败告警重试，其他数据集以及组合风险和报告领域的独立 Worker 尚未完成。策略健康告警已具备失败周期去重、恢复事件、HMAC 签名、不可变投递证据和退避重试；目标环境仍需从 secret manager 注入真实 endpoint/secret 并完成接收端演练。
-- 用户创建的 DataHub 排队、立即执行和 A 股 bootstrap 已用 `domain_run_id` 关联 `DataJob` 与统一 `JobRun`，数据运行工作台可显示进度、失败原因并取消排队任务；执行详情按用户隔离。风控、订单和部分报告当前仍是同步领域命令或内部维护任务，后续异步化时必须直接接入同一控制面。
+- 用户创建的 DataHub 排队、立即执行和 A 股 bootstrap 已用 `domain_run_id` 关联 `DataJob` 与统一 `JobRun`，数据运行工作台可显示进度、失败原因并取消排队任务；日 K 兼容任务的 `domain_run_id` 指向 `DataPipelineRun`，再由 `DataJob.pipeline_run_id` 映射旧任务读模型。执行详情按用户隔离。风控、订单和部分报告当前仍是同步领域命令或内部维护任务，后续异步化时必须直接接入同一控制面。
 - TuShare/AKShare 公告 PDF 的通用独立归档、文件哈希、内嵌文本提取和有界条件检索已落地，但仍需为真实发行人、交易所和 SEC 建立经现场验证的 host/provider adapter；HTML 原文、扫描件 OCR、正式搜索索引/相关性排序、内部授权下载和内容级质量检查尚未实现。现有中国宏观与 A 股资金流记录已进入研究 point-in-time 证据面，但 provider 字段标准化、更多指标/范围和海外数据覆盖仍需扩展。TuShare A 股一级行业、申万成员关系和正式授权 GICS 文件入口已进入主数据链路；目标环境仍需配置真实 GICS 订阅并导入获授权交付，代码仓库不内置专有公司分类。
 - LLM Gateway、prompt 版本、成本控制和结果审核尚未实现。
 - 强隔离镜像已在本机完成 production 构建、Docker socket readiness、成功执行、超时、取消和残留容器演练；目标 registry、staging/production 主机及其告警链路仍需按同一清单现场验收。
@@ -142,7 +143,7 @@
 - 新创建的旧引擎 `BacktestRun` 已记录用户归属，列表、详情、权益、交易和报告按当前用户隔离；迁移前无所有者记录仅作为只读公共兼容数据。`GET /research/history` 已提供旧引擎与 `ResearchRun` 的统一查询视图，底层模型仍保持显式类型边界。
 - 永久证券标识已贯穿市场核心事实、正式研究快照、订单草稿、执行订单、成交和持仓；信号、自选股、新闻关联等次级领域仍主要保留裸 `market + symbol`，尚未完成所有外围表迁移。
 - A 股证券主数据已通过 TuShare `stock_basic` 覆盖上市、退市、暂停上市和过会状态，保存明确退市日期并关闭 ticker 有效期；冲突或不完整生命周期事实失败关闭，已退市证券不能被普通同步复活。工作日 06:30 自动刷新已进入 Data Scheduler，证券详情和研究画像显示中文生命周期状态；桌面与 `390×844` Chrome 已完成无横向溢出验收。
-- 公司行动已有 TuShare provider、不可变版本、查询 API、基础质量检查、账户 entitlement、模拟现金/送转/整股并股账本、券商实际结算匹配、权威代码变更/现金终止结算和 raw 事件回测；`raw/qfq/hfq` 转换契约及前端核对视图已落地。遗留 IBKR Flex/富途 OpenD adapter 只作为离线历史迁移入口；QMT（miniQMT）和 PTrade 原生公司行动 adapter、AKShare 交叉校验及跨市场税费仍待接入。
+- 公司行动已有 TuShare provider、不可变版本、查询 API、基础质量检查、账户 entitlement、模拟现金/送转/整股并股账本、券商实际结算匹配、权威代码变更/现金终止结算和 raw 事件回测；标准事件回测可自动或显式冻结完整区间的 research Snapshot，经 DuckDB/热投影双读后把具体事件行交给账本，Pipeline 可反查回测消费者。`raw/qfq/hfq` 转换契约及前端核对视图已落地。遗留 IBKR Flex/富途 OpenD adapter 只作为离线历史迁移入口；QMT（miniQMT）和 PTrade 原生公司行动 adapter、AKShare 交叉校验及跨市场税费仍待接入。
 - 日线引擎目前以“开盘决策/开盘成交”和“收盘信号/次日开盘成交”为固定个人中低频模型，尚未模拟盘中分钟路径、集合竞价成交不确定性、涨跌停排队、停牌和部分成交；需要更细粒度策略时必须进入后续事件引擎，不得用日 K 猜测盘中路径。
 
 ### 交易与安全
@@ -150,6 +151,7 @@
 - 目标组合、再平衡、`InvestmentPolicy` 和版本化 `RiskBudget` 的 simulated 纵向链路已可用，逐项费用与滑点已贯通订单预占、部分成交、现金账本和回测，活动订单净额、版本化建议调整、多策略目标贡献、原子批量审批、同币种多账户资金分配、目标协方差风险、流动性退出天数、行业/币种与价格风格因子暴露，以及带正式停复牌数据的提交时市场状态复核均已进入主链。
 - 当前已对 submitted / `partially_filled` / `cancel_pending` 活动订单执行可证明的 pending-order netting；draft、`risk_checked`、`approved` 或迁移前没有预占证据的旧订单仍保守阻断。paper 逐笔成交、撤单/拒单回报、两阶段撤单、乱序持久化与自动重放、冲突安全阻断、连接级回调验签、密钥轮换和幂等事件摄取已具备通用领域边界；QMT（miniQMT）与 PTrade 已有只读 agent 安全控制面，但原生 SDK bridge 和交易写入仍未实现。
 - 当前再平衡优先使用目标日及以前的正式日线收盘价，缺失时才回退持仓最新价并进入需关注；订单提交复核已具备 TuShare point-in-time 状态和同交易日 fail-closed 门禁。生产使用前仍需补齐实时/收盘估值时点、跨源停复牌校验和针对连续调度失败的外部告警。
+- 再平衡估值、流动性、交易日历、停复牌、复权因子和公司行动均冻结 production Snapshot，订单草稿继承同一组版本；手工订单在预检查时按实际两根价格证据窗口绑定参考事件产品。交易价格始终使用原始可执行价格，公司行动只通过正式账本生效。建议批准/转单与订单批准/production 提交会重放冻结查询；任一双读漂移或 Release 换代都会要求重新计算或重新风控。
 - 公司行动对 simulated 账户可自动入账；paper/真实券商账户先记录 `awaiting_broker` 预期，再由受审账单实际值结算。通用 CSV 与遗留 IBKR/Futu 文件入口仅用于历史事实迁移；QMT（miniQMT）和 PTrade 的实时公司行动证据仍需独立 adapter，任何内部预期都不能冒充真实到账。
 - 真实交易供应商白名单仅包含 QMT（miniQMT）与 PTrade。仓库现存 IBKR connector 和换汇代码属于待清理遗留实现，不进入发布、部署、准入或后续扩展。
 - 真实券商登录/交易凭证已实现每凭证数据密钥的 AES-256-GCM 信封加密、掩码、凭证版本、主密钥双版本重包裹和吊销清密文；API 不提供明文/密文读取，Research Worker/Scheduler 不持有主密钥。目标 secret manager、生产 key ceremony 和具体 connector 消费仍需现场接入。
@@ -159,6 +161,7 @@
 ### 绩效与复盘
 
 - 日度总收益已可从正式收盘价、每日不可变账户/持仓/批次快照、成交和资金流水自动重建，相同输入幂等复用，账本或行情修订后形成递增代次。
+- 日度重建默认冻结当时最新的日 K、复权因子和公司行动 `production` Snapshot/Release。DuckDB 读取的每证券最近两条原始收盘价，以及同窗口点时复权/公司行动版本，分别与兼容热投影做规范化 hash 双读；任一不一致时失败关闭。绩效记录、输入哈希、复盘界面和 Pipeline 反向血缘保留三类实际引用；历史日 K可显式复用当时的 production Snapshot。
 - 逐标的净盈亏和 FIFO 持仓批次的跨日策略来源贡献已进入复盘界面；卖出实现（日度前收盘基准）与批次实现盈亏均不等同于券商或税务报表。
 - 投资政策可版本化冻结绩效基准；复盘工作台已支持 1 月、3 月、今年、1 年和全部区间的 TWR、年化收益/波动、最大/当前回撤、基准/超额收益、跟踪误差和信息比率，并用组合/基准曲线及水下回撤表达关键时间序列。
 - 区间分析已增加 Modified Dietz、真实日内现金流 XIRR、最大回撤恢复期、当前水下持续时间、月度收益矩阵、最佳/最差单日、上涨日占比和前 5 上涨日集中度。XIRR 逐笔冻结本位币金额、实际/估计时间和 FX 证据；旧日期级流水按中点估计并降级，多解时不返回任选结果。
@@ -168,7 +171,7 @@
 - 新成交和多策略目标可持续保留 lot 身份；迁移/外部同步的历史持仓缺少可证明来源时仍归入 `unassigned_import` / `unassigned_position`。行业/市场结果是金额归因，因子结果解释组合收益，Brinson 结果解释相对基准的主动收益，三者不会混用口径。
 - 迁移前券商历史账单可通过统一 CSV 受审导入：系统保存文件和逐行哈希，按历史 ticker 解析永久身份，核对逐日现金、完整持仓、成交与外部本金流守恒，再原子生成历史成交/现金证据和不可变账本快照。应用不改写当前账户或持仓；缺少策略来源的持仓继续明确归入 `unassigned_import`。
 - `0052` 起收盘任务会先保存每日账户、持仓和批次快照；`0053` 起快照同时冻结外币的当期/前期 FX record、汇率日期与换算方式。已有精确日期快照的历史绩效可安全重建，没有快照则明确拒绝。迁移前日期不能从当前持仓或当前汇率回填，只能使用经审查的外部历史事实。
-- 日度绩效 `close-to-close-lot-ledger-v7` 已把公司行动现金、证券和终止结算事件纳入逐标的/FIFO 归因，股息及证券处置款不再作为 deposit/withdrawal 污染外部本金流；终止日无行情时只允许使用终止前最后一笔官方收盘价。本位币核算继续单独识别现金汇兑损益。区间分析 `v4` 提供币种归因，并保留市场/行业只解释证券盈亏的边界。
+- 日度绩效 `close-to-close-lot-ledger-v8` 已把公司行动现金、证券和终止结算事件纳入逐标的/FIFO 归因，并冻结复权因子和公司行动数据产品证据。估值严格保持“原始收盘价 + 不可变公司行动账本”，复权因子不二次调价、公司行动源事实不二次入账；股息及证券处置款不再作为 deposit/withdrawal 污染外部本金流。终止日无行情时只允许使用终止前最后一笔官方收盘价，本位币核算继续单独识别现金汇兑损益。区间分析 `v4` 提供币种归因，并保留市场/行业只解释证券盈亏的边界。
 - 当前加权多因子模型已覆盖 TuShare A 股行业、正式市场国家、点时 ROE 盈利能力和资产负债率杠杆控制、对角特异风险、持有期因子/分类贡献归因、Brinson-Fachler 主动收益归因和优化器行业/因子相对中性约束；申万时点行业、正式授权 GICS provider/导入、ETF 指数代理穿透、ETF 正式组合/定期报告/PCF 受控导入与实际持仓优先穿透、Qlib 原生 DatasetH/Recorder 研究、跨币种 simulated、历史券商账单受审导入、固定权重历史尾部风险、双引擎前瞻情景、真实日内现金流 XIRR、策略健康周期处置和外部告警也已落地。ETF 发行人/交易所/SEC 自动下载解析、券商特定税务 lot 和 QMT（miniQMT）/PTrade 真实换汇尚未完成；目标环境也需提供真实 GICS 订阅交付和告警 endpoint/secret。
 
 ### 运维

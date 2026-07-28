@@ -84,6 +84,14 @@ class AdjustedDailyBarRead(BaseModel):
     factor_record_id: str | None
     factor_provider_code: str | None
     factor_known_at: datetime | None
+    factor_snapshot_id: str | None
+    factor_release_id: str | None
+    factor_read_mode: Literal[
+        "not_applicable",
+        "legacy_hot_projection",
+        "dataset_snapshot",
+    ]
+    factor_dual_read_status: Literal["not_applicable", "matched"]
     policy_version: str
 
 

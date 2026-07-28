@@ -2,7 +2,9 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -278,8 +280,11 @@ def test_provider_catalog_includes_supported_public_and_licensed_sources() -> No
         "status": "available",
         "role": "primary",
         "provider_api": "daily",
-        "execution_mode": "execute_now",
-        "notes": "已接入标准化同步任务，可立即执行或排队运行。",
+        "execution_mode": "queued",
+        "notes": (
+            "通过统一数据产品 Pipeline 异步执行 Raw 留存、标准化、"
+            "质量门与 Snapshot 发布。"
+        ),
     }
     tushare_available = {
         capability["dataset"]: capability
@@ -328,6 +333,7 @@ def test_provider_catalog_includes_supported_public_and_licensed_sources() -> No
     )
     assert akshare_daily_bar["role"] == "fallback"
     assert akshare_daily_bar["provider_api"] == "stock_zh_a_hist"
+    assert akshare_daily_bar["execution_mode"] == "queued"
 
 
 def test_provider_catalog_lists_raw_stock_apis_independently_from_data_items() -> None:
@@ -1463,6 +1469,8 @@ def test_batch_health_check_registers_and_checks_all_catalog_providers(monkeypat
 
 
 def test_list_data_jobs_and_create_queued_job() -> None:
+    from app.models import DataOutboxEvent, DataPipelineRun
+
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "data-jobs@example.com")
         with session_local() as db:
@@ -1479,7 +1487,10 @@ def test_list_data_jobs_and_create_queued_job() -> None:
                 "market": "CN_A",
                 "symbols": ["600000.SH"],
                 "job_type": "manual_sync",
-                "params": {"trade_date": "2026-05-16"},
+                "params": {
+                    "start": "2026-05-16",
+                    "end": "2026-05-16",
+                },
             },
         )
         execution_id = create_response.json()["execution"]["id"]
@@ -1502,6 +1513,13 @@ def test_list_data_jobs_and_create_queued_job() -> None:
             "/api/v1/data/jobs",
             headers=auth_headers(other_tokens),
         )
+        with session_local() as db:
+            pipeline = db.get(DataPipelineRun, create_response.json()["pipeline_run_id"])
+            outbox_event = db.scalar(
+                select(DataOutboxEvent).where(
+                    DataOutboxEvent.aggregate_id == create_response.json()["pipeline_run_id"]
+                )
+            )
 
     assert list_response.status_code == 200
     assert list_response.json()[0]["job_code"] == "cn_daily_bar_sync_20260517"
@@ -1511,9 +1529,13 @@ def test_list_data_jobs_and_create_queued_job() -> None:
     assert created["records_fetched"] == 0
     assert created["execution"]["job_type"] == "data_sync"
     assert created["execution"]["status"] == "queued"
-    assert created["execution"]["domain_run_id"] == created["id"]
+    assert created["execution"]["domain_run_id"] == created["pipeline_run_id"]
     assert [item["id"] for item in execution_list_response.json()] == [execution_id]
     assert cancel_response.json()["status"] == "cancelled"
+    assert pipeline is not None
+    assert pipeline.status == "cancelled"
+    assert outbox_event is not None
+    assert outbox_event.status == "cancelled"
     assert [item["id"] for item in cancelled_jobs_response.json()] == [created["id"]]
     other_job = next(item for item in other_jobs_response.json() if item["id"] == created["id"])
     assert other_job["execution"] is None
@@ -2040,7 +2062,7 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
         "completed",
         "completed",
         "completed",
-        "completed",
+        "queued",
         "completed",
         "completed",
         "completed",
@@ -2049,7 +2071,6 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
         "cn_a_instruments",
         "cn_a_trade_calendar",
         "cn_a_trading_statuses",
-        "cn_a_daily_bars",
         "cn_a_adj_factors",
         "cn_a_corporate_actions",
         "cn_a_finance_basic",
@@ -2065,8 +2086,17 @@ def test_run_ashare_bootstrap_executes_ordered_steps() -> None:
     ]
     assert len(executions) == len(jobs)
     assert [execution.job_type for execution in executions] == ["data_sync"] * len(jobs)
-    assert [execution.status for execution in executions] == ["succeeded"] * len(jobs)
-    assert [execution.domain_run_id for execution in executions] == [job.id for job in jobs]
+    assert [execution.status for execution in executions] == [
+        "succeeded",
+        "succeeded",
+        "succeeded",
+        "queued",
+        "succeeded",
+        "succeeded",
+        "succeeded",
+    ]
+    for execution, job in zip(executions, jobs, strict=True):
+        assert execution.domain_run_id == (job.pipeline_run_id or job.id)
 
 
 def test_run_ashare_bootstrap_uses_saved_tushare_config(monkeypatch) -> None:
@@ -2273,45 +2303,50 @@ def test_run_ashare_bootstrap_uses_saved_tushare_config(monkeypatch) -> None:
         "completed",
         "completed",
         "completed",
-        "completed",
+        "queued",
         "completed",
         "completed",
         "completed",
     ]
 
 
-def test_run_data_job_executes_cn_a_daily_bars_immediately() -> None:
-    from app.api.v1.data import get_daily_bar_provider
-    from app.datahub.providers.common import NormalizedDailyBar
+def test_run_data_job_routes_cn_a_daily_bars_to_product_pipeline(tmp_path: Path) -> None:
+    from app.application.data_products import execute_pipeline_run_use_case
+    from app.artifacts.storage import LocalObjectStorage
+    from app.core.config import Settings
+    from app.datahub.raw_fetcher import RawDataResult
+    from app.models import DataPipelineRun, DataRawObject, DatasetSnapshot
 
-    class FakeDailyBarProvider:
-        async def fetch_daily_bars(
+    class FakeProductRawFetcher:
+        async def fetch(
             self,
+            provider_code: str,
+            api_name: str,
+            params: dict[str, object],
             *,
-            symbols: list[str],
-            start: date,
-            end: date,
-        ) -> list[NormalizedDailyBar]:
-            assert symbols == ["600000.SH"]
-            assert start == date(2026, 5, 14)
-            assert end == date(2026, 5, 14)
-            return [
-                NormalizedDailyBar(
-                    market="CN_A",
-                    symbol="600000.SH",
-                    trade_date=date(2026, 5, 14),
-                    open=Decimal("10.00"),
-                    high=Decimal("10.60"),
-                    low=Decimal("9.90"),
-                    close=Decimal("10.50"),
-                    volume=1_200_000,
-                    amount=Decimal("12345678.90"),
-                    lineage={"provider": "tushare", "dataset": "cn_a_daily_bars"},
-                )
-            ]
+            fields: list[str] | None = None,
+        ) -> RawDataResult:
+            assert provider_code == "tushare"
+            return RawDataResult(
+                provider_code=provider_code,
+                api_name=api_name,
+                params=params,
+                fields=fields or [],
+                rows=[
+                    {
+                        "ts_code": "600000.SH",
+                        "trade_date": "20260514",
+                        "open": "10.00",
+                        "high": "10.60",
+                        "low": "9.90",
+                        "close": "10.50",
+                        "vol": "1200000",
+                        "amount": "12345678.90",
+                    }
+                ],
+            )
 
     with build_api_client() as (client, session_local):
-        app.dependency_overrides[get_daily_bar_provider] = lambda: FakeDailyBarProvider()
         tokens = register_user(client, "data-job-execute@example.com")
         with session_local() as db:
             db.add(
@@ -2344,22 +2379,134 @@ def test_run_data_job_executes_cn_a_daily_bars_immediately() -> None:
         )
 
         with session_local() as db:
+            queued_job = db.get(DataJob, response.json()["id"])
+            assert queued_job is not None
+            assert queued_job.pipeline_run_id is not None
+            pipeline = db.get(DataPipelineRun, queued_job.pipeline_run_id)
+            assert pipeline is not None
+            assert db.scalar(select(DailyBarRecord)) is None
+
+            snapshot = execute_pipeline_run_use_case(
+                db,
+                pipeline_run_id=pipeline.id,
+                settings=Settings(artifact_local_root=str(tmp_path)),
+                storage=LocalObjectStorage(str(tmp_path)),
+                raw_fetcher=FakeProductRawFetcher(),
+            )
+            db.refresh(queued_job)
             bar = db.scalar(select(DailyBarRecord).where(DailyBarRecord.symbol == "600000.SH"))
-            lineage = db.scalar(select(DataLineageEvent))
+            raw_object = db.scalar(select(DataRawObject))
+            stored_snapshot = db.scalar(select(DatasetSnapshot))
+            execution = db.get(JobRun, pipeline.job_run_id)
 
     assert response.status_code == 202
     payload = response.json()
-    assert payload["status"] == "completed"
-    assert payload["records_fetched"] == 1
-    assert payload["records_inserted"] == 1
+    assert payload["status"] == "queued"
+    assert payload["pipeline_run_id"] is not None
+    assert payload["records_fetched"] == 0
     assert payload["execution"]["job_type"] == "data_sync"
-    assert payload["execution"]["status"] == "succeeded"
-    assert payload["execution"]["progress"] == 100
-    assert payload["execution"]["domain_run_id"] == payload["id"]
+    assert payload["execution"]["status"] == "queued"
+    assert payload["execution"]["domain_run_id"] == payload["pipeline_run_id"]
+    assert snapshot is not None
+    assert queued_job.status == "completed"
+    assert queued_job.records_fetched == 1
+    assert queued_job.records_inserted == 1
+    assert execution is not None
+    assert execution.status == "succeeded"
     assert bar is not None
     assert bar.close == Decimal("10.5000")
-    assert lineage is not None
-    assert lineage.target_table == "daily_bars"
+    assert raw_object is not None
+    assert stored_snapshot is not None
+    assert queued_job.lineage["snapshot_id"] == stored_snapshot.id
+
+
+def test_daily_bar_pipeline_failure_is_written_back_to_compatibility_job(
+    tmp_path: Path,
+) -> None:
+    from app.application.data_products import (
+        DataProductError,
+        execute_pipeline_run_use_case,
+    )
+    from app.artifacts.storage import LocalObjectStorage
+    from app.core.config import Settings
+    from app.datahub.raw_fetcher import RawDataResult
+    from app.models import DataPipelineRun
+
+    class EmptyProductRawFetcher:
+        async def fetch(
+            self,
+            provider_code: str,
+            api_name: str,
+            params: dict[str, object],
+            *,
+            fields: list[str] | None = None,
+        ) -> RawDataResult:
+            return RawDataResult(
+                provider_code=provider_code,
+                api_name=api_name,
+                params=params,
+                fields=fields or [],
+                rows=[],
+            )
+
+    with build_api_client() as (client, session_local):
+        tokens = register_user(client, "data-job-pipeline-failure@example.com")
+        with session_local() as db:
+            db.add(
+                DataProviderRecord(
+                    code="tushare",
+                    name="TuShare Pro",
+                    provider_type="primary",
+                    config={},
+                    is_active=True,
+                )
+            )
+            db.commit()
+
+        response = client.post(
+            "/api/v1/data/jobs/run",
+            headers=auth_headers(tokens),
+            json={
+                "job_code": "manual_empty_cn_daily_bar_sync",
+                "provider_code": "tushare",
+                "dataset": "cn_a_daily_bars",
+                "market": "CN_A",
+                "symbols": ["600000.SH"],
+                "job_type": "manual_sync",
+                "execute_now": True,
+                "params": {
+                    "start": "2026-05-14",
+                    "end": "2026-05-14",
+                },
+            },
+        )
+
+        with session_local() as db:
+            data_job = db.get(DataJob, response.json()["id"])
+            assert data_job is not None
+            assert data_job.pipeline_run_id is not None
+            pipeline = db.get(DataPipelineRun, data_job.pipeline_run_id)
+            assert pipeline is not None
+
+            with pytest.raises(DataProductError, match="数据质量门未通过"):
+                execute_pipeline_run_use_case(
+                    db,
+                    pipeline_run_id=pipeline.id,
+                    settings=Settings(artifact_local_root=str(tmp_path)),
+                    storage=LocalObjectStorage(str(tmp_path)),
+                    raw_fetcher=EmptyProductRawFetcher(),
+                )
+
+            db.refresh(data_job)
+            db.refresh(pipeline)
+            execution = db.get(JobRun, pipeline.job_run_id)
+
+    assert response.status_code == 202
+    assert data_job.status == "failed"
+    assert "数据质量门未通过" in (data_job.error_message or "")
+    assert pipeline.status == "failed"
+    assert execution is not None
+    assert execution.status == "failed"
 
 
 def test_run_data_job_executes_cn_a_trading_statuses_immediately() -> None:
@@ -2619,7 +2766,7 @@ def test_run_data_job_executes_akshare_cn_a_instruments_immediately(monkeypatch)
     assert lineage.target_table == "instruments"
 
 
-def test_run_data_job_uses_saved_tushare_config_for_immediate_sync(monkeypatch) -> None:
+def test_run_data_job_with_saved_tushare_config_still_queues_pipeline(monkeypatch) -> None:
     from app.core.config import Settings
     from app.datahub import registry
     from app.datahub.providers.common import NormalizedDailyBar
@@ -2688,8 +2835,10 @@ def test_run_data_job_uses_saved_tushare_config_for_immediate_sync(monkeypatch) 
 
     assert response.status_code == 202
     payload = response.json()
-    assert payload["status"] == "completed"
-    assert payload["records_fetched"] == 1
+    assert payload["status"] == "queued"
+    assert payload["records_fetched"] == 0
+    assert payload["pipeline_run_id"] is not None
+    assert payload["execution"]["domain_run_id"] == payload["pipeline_run_id"]
 
 
 def test_run_data_job_executes_remaining_tushare_ashare_datasets_immediately() -> None:
@@ -2974,7 +3123,7 @@ def test_create_data_job_rejects_unknown_provider() -> None:
     assert response.status_code == 404
 
 
-def test_immediate_data_job_failure_is_recorded_in_job_run() -> None:
+def test_invalid_daily_bar_pipeline_command_does_not_create_job_run() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "data-job-execution-failure@example.com")
         with session_local() as db:
@@ -3011,10 +3160,7 @@ def test_immediate_data_job_failure_is_recorded_in_job_run() -> None:
 
     assert response.status_code == 422
     executions = executions_response.json()
-    assert len(executions) == 1
-    assert executions[0]["status"] == "failed"
-    assert executions[0]["error_code"] == "invalid_payload"
-    assert executions[0]["current_step"] == "sync_data"
+    assert executions == []
 
 
 def test_list_quality_issues_and_resolve_issue() -> None:

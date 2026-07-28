@@ -1244,7 +1244,7 @@ describe("数据", () => {
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     expect(screen.getByRole("combobox", { name: "A 股日 K 数据执行数据源" })).toBeTruthy();
     expect(screen.getByLabelText("A 股日 K 数据证券代码")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "A 股日 K 数据立即同步" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "A 股日 K 数据提交 Pipeline" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "质量问题线索" })).toBeTruthy();
     expect(screen.getByText("最近交易日日 K 尚未同步。")).toBeTruthy();
     expect(screen.getAllByText("600000.SH").length).toBeGreaterThan(0);
@@ -1860,13 +1860,13 @@ describe("数据", () => {
       expect(screen.getByRole("combobox", { name: "同步数据" })).toBeTruthy();
     });
 
-    expect(screen.getByRole("button", { name: "A 股日 K 数据立即同步" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "A 股日 K 数据提交 Pipeline" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /A 股证券信息/ })).toBeNull();
 
     openSelect("同步数据");
     fireEvent.click(screen.getByRole("option", { name: "A 股证券信息" }));
 
-    expect(screen.queryByRole("button", { name: "A 股日 K 数据立即同步" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "A 股日 K 数据提交 Pipeline" })).toBeNull();
     expect(screen.getByRole("button", { name: "A 股证券信息立即同步" })).toBeTruthy();
   });
 
@@ -3002,7 +3002,7 @@ describe("数据", () => {
         market: "CN_A",
         symbols: ["600000.SH"],
         job_type: "manual_sync",
-        execute_now: true,
+        execute_now: false,
         params: { trade_date: "2026-05-16" },
       });
       expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
@@ -3038,7 +3038,7 @@ describe("数据", () => {
     expect(screen.getByText("正在加载数据...")).toBeTruthy();
   });
 
-  it("可以立即执行 A 股日 K 同步并刷新任务列表", async () => {
+  it("可以提交 A 股日 K 数据产品 Pipeline 并刷新任务列表", async () => {
     apiMocks.fetchDataJobs
       .mockResolvedValueOnce([job])
       .mockResolvedValueOnce([
@@ -3066,8 +3066,11 @@ describe("数据", () => {
     await pickDate("A 股日 K 数据开始日期", "2026-05-15");
     await pickDate("A 股日 K 数据结束日期", "2026-05-16");
     expect(screen.getAllByText("TuShare Pro（主源 · 可用）").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("立即执行：可写入当前数据仓库。").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "A 股日 K 数据立即同步" }));
+    expect(
+      screen.getAllByText("异步 Pipeline：依次保存 Raw、标准化分区、质量检查和可复现 Snapshot。")
+        .length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "A 股日 K 数据提交 Pipeline" }));
 
     await waitFor(() => {
       expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
@@ -3077,7 +3080,7 @@ describe("数据", () => {
         market: "CN_A",
         symbols: ["600000.SH", "000001.SZ"],
         job_type: "manual_sync",
-        execute_now: true,
+        execute_now: false,
         params: {
           start: "2026-05-15",
           end: "2026-05-16",
@@ -3087,12 +3090,12 @@ describe("数据", () => {
     expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
     expect(screen.getAllByText("A 股日 K 数据").length).toBeGreaterThan(0);
     expect(sonnerMock.toast.success).toHaveBeenCalledWith(
-      "同步任务完成：读取 2 条，新增 1 条，更新 1 条。",
+      "数据产品 Pipeline 已提交：可在运行记录或数据产品工作区跟踪。",
       { duration: 5000 },
     );
   });
 
-  it("按所选数据项的数据源立即执行 AKShare 同步", async () => {
+  it("按所选数据项的数据源提交 AKShare 数据产品 Pipeline", async () => {
     const akshareProvider = {
       ...healthyProvider,
       id: "provider-akshare",
@@ -3128,7 +3131,7 @@ describe("数据", () => {
       expect(screen.getAllByText("AKShare（主源 · 可用）").length).toBeGreaterThan(0);
     });
     openSelect("A 股日 K 数据执行方式");
-    fireEvent.click(await screen.findByRole("option", { name: "立即执行" }));
+    fireEvent.click(await screen.findByRole("option", { name: "数据产品 Pipeline" }));
 
     fireEvent.change(screen.getByLabelText("A 股日 K 数据市场代码"), { target: { value: "CN_A" } });
     fireEvent.change(screen.getByLabelText("A 股日 K 数据证券代码"), {
@@ -3136,7 +3139,7 @@ describe("数据", () => {
     });
     await pickDate("A 股日 K 数据开始日期", "2026-05-15");
     await pickDate("A 股日 K 数据结束日期", "2026-05-16");
-    fireEvent.click(screen.getByRole("button", { name: "A 股日 K 数据立即同步" }));
+    fireEvent.click(screen.getByRole("button", { name: "A 股日 K 数据提交 Pipeline" }));
 
     await waitFor(() => {
       expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
@@ -3146,7 +3149,7 @@ describe("数据", () => {
         market: "CN_A",
         symbols: ["600000.SH"],
         job_type: "manual_sync",
-        execute_now: true,
+        execute_now: false,
         params: {
           start: "2026-05-15",
           end: "2026-05-16",
@@ -3154,7 +3157,7 @@ describe("数据", () => {
       });
     });
     expect(sonnerMock.toast.success).toHaveBeenCalledWith(
-      "同步任务完成：读取 2 条，新增 1 条，更新 1 条。",
+      "数据产品 Pipeline 已提交：可在运行记录或数据产品工作区跟踪。",
       { duration: 5000 },
     );
   });
@@ -3589,13 +3592,13 @@ describe("数据", () => {
         market: "CN_A",
         symbols: ["600000.SH"],
         job_type: "manual_sync",
-        execute_now: true,
+        execute_now: false,
         params: { trade_date: "2026-05-16" },
       });
       expect(apiMocks.fetchDataJobs).toHaveBeenLastCalledWith("access-token", { limit: 20 });
     });
     expect(sonnerMock.toast.success).toHaveBeenCalledWith(
-      "失败任务重试完成：读取 2 条，新增 1 条，更新 1 条。",
+      "失败任务已重新提交为数据产品 Pipeline，可在运行记录中继续跟踪。",
       { duration: 5000 },
     );
   });

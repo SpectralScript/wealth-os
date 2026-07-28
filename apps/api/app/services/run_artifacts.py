@@ -412,6 +412,13 @@ def build_provenance_artifact_payloads(
         "data_dependencies": [
             dependency.model_dump(mode="json") for dependency in request.data_dependencies
         ],
+        "data_product_reference": {
+            "product_code": "cn_a_daily_bars",
+            "snapshot_id": research_run.dataset_snapshot_id,
+            "release_id": research_run.dataset_release_id,
+            "read_mode": research_run.dataset_read_mode,
+            "query": research_run.dataset_query_summary,
+        },
         "quality_gate": {
             "status": research_run.quality_status,
             "policy_version": research_run.quality_policy_version,
@@ -458,6 +465,7 @@ def build_provenance_artifact_payloads(
                 "contract": "wealthquant.dataset-manifest.v2",
                 "schema_version": 2,
                 "dataset_snapshot_hash": research_run.dataset_snapshot_hash,
+                "data_product_snapshot_id": research_run.dataset_snapshot_id,
             },
         ),
         ArtifactPayload(

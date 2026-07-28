@@ -1,35 +1,44 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow-tabs";
 import { getDataWorkflowPathState } from "@/components/layout/workflow-routing";
 import { workflowDefinitions } from "@/components/layout/workflow-definitions";
 import { useSession } from "@/features/auth/session-context";
 import { DataCenter, type DataHubWorkspace } from "@/features/data/data-center";
+import {
+  DataProductCenter,
+  type DataProductWorkspace,
+} from "@/features/data/data-product-center";
 
 export function DataWorkflow() {
   const { accessToken } = useSession();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const { initialItemCode, initialProviderCode, workspace } = getDataWorkflowPathState(pathname);
-  const initialDatasetCode = workspace === "items" ? searchParams.get("dataset") : null;
+  const { initialProductCode, initialProviderCode, workspace } =
+    getDataWorkflowPathState(pathname);
   const activeTab = workspace;
 
-  const items: WorkflowTabItem[] = workflowDefinitions.data.workspaces.map((workspace) => ({
-    ...workspace,
-    content: (
-      <DataCenter
-        accessToken={accessToken}
-        initialDatasetCode={initialDatasetCode}
-        initialItemCode={initialItemCode}
-        initialProviderCode={initialProviderCode}
-        showIntro={false}
-        workspace={workspace.value as DataHubWorkspace}
-      />
-    ),
-  }));
+  const items: WorkflowTabItem[] = workflowDefinitions.data.workspaces.map(
+    (workspaceDefinition) => ({
+      ...workspaceDefinition,
+      content:
+        workspaceDefinition.value === "sources" ? (
+          <DataCenter
+            accessToken={accessToken}
+            initialProviderCode={initialProviderCode}
+            showIntro={false}
+            workspace={workspaceDefinition.value as DataHubWorkspace}
+          />
+        ) : (
+          <DataProductCenter
+            accessToken={accessToken}
+            initialProductCode={initialProductCode}
+            workspace={workspaceDefinition.value as DataProductWorkspace}
+          />
+        ),
+    }),
+  );
 
   return (
     <WorkflowTabs

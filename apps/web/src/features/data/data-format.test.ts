@@ -6,6 +6,7 @@ import {
   datasetRequiresSymbols,
   isExecuteNowSupported,
   issueTypeText,
+  usesDataProductPipeline,
 } from "./data-format";
 
 describe("公司行动数据集格式规则", () => {
@@ -40,5 +41,13 @@ describe("停复牌状态数据集格式规则", () => {
     expect(issueTypeText("TRADING_STATUS_SYNC_FAILED")).toBe(
       "停复牌状态同步失败",
     );
+  });
+});
+
+describe("数据产品 Pipeline 格式规则", () => {
+  it("A 股日 K 统一使用后台 Pipeline，不再声明请求内立即执行", () => {
+    expect(usesDataProductPipeline("cn_a_daily_bars")).toBe(true);
+    expect(isExecuteNowSupported("cn_a_daily_bars", "tushare")).toBe(false);
+    expect(isExecuteNowSupported("cn_a_daily_bars", "akshare")).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,14 +22,38 @@ from app.core.time import CHINA_TZ
 from app.models import CorporateAction, DailyBarRecord, Signal, StrategyVersion
 
 
+class CorporateActionLike(Protocol):
+    id: str
+    instrument_id: str
+    action_type: str
+    provider_code: str
+    source_event_id: str
+    source_hash: str
+    ex_date: date
+    record_date: date | None
+    payable_date: date | None
+    effective_at: datetime
+    known_at: datetime
+    ingested_at: datetime
+    status: str
+    terms: dict[str, object]
+
+
 def run_backtest_engine(
     db: Session,
     strategy_version: StrategyVersion,
     config: BacktestConfig,
+    *,
+    corporate_action_rows: list[CorporateActionLike] | None = None,
 ) -> BacktestResult:
     trade_dates = get_open_trade_dates(db, config.market, config.start_date, config.end_date)
     bars = load_bars(db, config=config)
-    corporate_actions = load_corporate_actions(db, config=config, bars=bars)
+    corporate_actions = load_corporate_actions(
+        db,
+        config=config,
+        bars=bars,
+        frozen_rows=corporate_action_rows,
+    )
     signals = load_signals(db, strategy_version=strategy_version, config=config)
     intents = build_signal_intents(signals, trade_dates)
 
@@ -257,7 +282,8 @@ def load_corporate_actions(
     *,
     config: BacktestConfig,
     bars: dict[str, dict[date, DailyBarRecord]],
-) -> dict[str, list[CorporateAction]]:
+    frozen_rows: list[CorporateActionLike] | None = None,
+) -> dict[str, list[CorporateActionLike]]:
     instrument_to_symbol = {
         row.instrument_id: symbol
         for symbol, symbol_rows in bars.items()
@@ -271,30 +297,45 @@ def load_corporate_actions(
         time.max,
         tzinfo=CHINA_TZ,
     )
-    rows = list(
-        db.scalars(
-            select(CorporateAction)
-            .where(
-                CorporateAction.instrument_id.in_(list(instrument_to_symbol)),
-                CorporateAction.ex_date >= config.start_date,
-                CorporateAction.ex_date <= config.end_date,
-                CorporateAction.known_at <= knowledge_cutoff,
-                CorporateAction.status == "implemented",
-            )
-            .order_by(
-                CorporateAction.known_at,
-                CorporateAction.ingested_at,
-                CorporateAction.created_at,
+    if frozen_rows is None:
+        rows: list[CorporateActionLike] = list(
+            db.scalars(
+                select(CorporateAction)
+                .where(
+                    CorporateAction.instrument_id.in_(list(instrument_to_symbol)),
+                    CorporateAction.ex_date >= config.start_date,
+                    CorporateAction.ex_date <= config.end_date,
+                    CorporateAction.known_at <= knowledge_cutoff,
+                    CorporateAction.status == "implemented",
+                )
+                .order_by(
+                    CorporateAction.known_at,
+                    CorporateAction.ingested_at,
+                    CorporateAction.created_at,
+                )
             )
         )
-    )
-    latest_before_ex_date: dict[tuple[str, str], CorporateAction] = {}
+    else:
+        rows = sorted(
+            (
+                action
+                for action in frozen_rows
+                if action.instrument_id in instrument_to_symbol
+                and config.start_date <= action.ex_date <= config.end_date
+                and action.known_at.replace(tzinfo=None) <= knowledge_cutoff.replace(tzinfo=None)
+                and action.status == "implemented"
+            ),
+            key=lambda action: (
+                action.known_at,
+                action.ingested_at,
+                action.source_hash,
+            ),
+        )
+    latest_before_ex_date: dict[tuple[str, str], CorporateActionLike] = {}
     for action in rows:
         if action.known_at.date() <= action.ex_date:
-            latest_before_ex_date[(action.provider_code, action.source_event_id)] = (
-                action
-            )
-    result: dict[str, list[CorporateAction]] = {}
+            latest_before_ex_date[(action.provider_code, action.source_event_id)] = action
+    result: dict[str, list[CorporateActionLike]] = {}
     for action in latest_before_ex_date.values():
         symbol = instrument_to_symbol.get(action.instrument_id)
         if symbol is not None:
@@ -307,15 +348,12 @@ def load_corporate_actions(
 def capture_corporate_action_entitlements(
     *,
     trade_date: date,
-    actions: dict[str, list[CorporateAction]],
+    actions: dict[str, list[CorporateActionLike]],
     lots: dict[str, list[dict[str, object]]],
     entitlement_basis: dict[str, int],
 ) -> None:
     for symbol, symbol_actions in actions.items():
-        quantity = sum(
-            parse_int(lot.get("quantity"), default=0)
-            for lot in lots.get(symbol, [])
-        )
+        quantity = sum(parse_int(lot.get("quantity"), default=0) for lot in lots.get(symbol, []))
         for action in symbol_actions:
             if action.record_date == trade_date:
                 entitlement_basis.setdefault(action.id, quantity)
@@ -324,7 +362,7 @@ def capture_corporate_action_entitlements(
 def accrue_corporate_actions(
     *,
     trade_date: date,
-    actions: dict[str, list[CorporateAction]],
+    actions: dict[str, list[CorporateActionLike]],
     entitlement_basis: dict[str, int],
     cash_receivables: dict[str, Decimal],
     share_receivables: dict[str, tuple[str, int]],
@@ -341,15 +379,11 @@ def accrue_corporate_actions(
                 continue
             cash_rate = _corporate_action_cash_rate(action)
             if cash_rate > 0:
-                cash_receivables[action.id] = quantize_money(
-                    Decimal(quantity_basis) * cash_rate
-                )
+                cash_receivables[action.id] = quantize_money(Decimal(quantity_basis) * cash_rate)
             share_rate = _corporate_action_share_rate(action)
             if share_rate != 0:
                 exact_quantity = Decimal(quantity_basis) * share_rate
-                delivered_quantity = int(
-                    exact_quantity.to_integral_value(rounding=ROUND_HALF_UP)
-                )
+                delivered_quantity = int(exact_quantity.to_integral_value(rounding=ROUND_HALF_UP))
                 if Decimal(delivered_quantity) != exact_quantity:
                     skipped_orders.append(
                         {
@@ -371,7 +405,7 @@ def settle_corporate_action_cash(
     *,
     trade_date: date,
     cash: Decimal,
-    actions: dict[str, list[CorporateAction]],
+    actions: dict[str, list[CorporateActionLike]],
     cash_receivables: dict[str, Decimal],
     paid_action_ids: set[str],
 ) -> Decimal:
@@ -393,7 +427,7 @@ def settle_corporate_action_cash(
 def deliver_corporate_action_shares(
     *,
     trade_date: date,
-    actions: dict[str, list[CorporateAction]],
+    actions: dict[str, list[CorporateActionLike]],
     lots: dict[str, list[dict[str, object]]],
     share_receivables: dict[str, tuple[str, int]],
     delivered_action_ids: set[str],
@@ -435,7 +469,7 @@ def _pending_share_quantities(
     return pending
 
 
-def _corporate_action_cash_rate(action: CorporateAction) -> Decimal:
+def _corporate_action_cash_rate(action: CorporateActionLike) -> Decimal:
     gross = _term_decimal(
         action.terms,
         "cash_dividend_before_tax_per_share",
@@ -447,7 +481,7 @@ def _corporate_action_cash_rate(action: CorporateAction) -> Decimal:
     )
 
 
-def _corporate_action_share_rate(action: CorporateAction) -> Decimal:
+def _corporate_action_share_rate(action: CorporateActionLike) -> Decimal:
     split_ratio_value = action.terms.get("split_ratio")
     if split_ratio_value not in (None, ""):
         split_ratio = _term_decimal(action.terms, "split_ratio")
@@ -464,7 +498,7 @@ def _corporate_action_share_rate(action: CorporateAction) -> Decimal:
     )
 
 
-def _corporate_action_delivery_date(action: CorporateAction) -> date:
+def _corporate_action_delivery_date(action: CorporateActionLike) -> date:
     value = action.terms.get("listing_date")
     if value not in (None, ""):
         try:
@@ -479,19 +513,12 @@ def _apply_negative_corporate_action_quantity(
     lots: list[dict[str, object]],
     quantity_delta: int,
 ) -> None:
-    current_quantity = sum(
-        parse_int(lot.get("quantity"), default=0)
-        for lot in lots
-    )
+    current_quantity = sum(parse_int(lot.get("quantity"), default=0) for lot in lots)
     target_quantity = current_quantity + quantity_delta
     if quantity_delta >= 0 or target_quantity < 0:
         return
     remaining_target = target_quantity
-    active_lots = [
-        lot
-        for lot in lots
-        if parse_int(lot.get("quantity"), default=0) > 0
-    ]
+    active_lots = [lot for lot in lots if parse_int(lot.get("quantity"), default=0) > 0]
     for index, lot in enumerate(active_lots):
         before = parse_int(lot.get("quantity"), default=0)
         after = (
@@ -499,9 +526,7 @@ def _apply_negative_corporate_action_quantity(
             if index == len(active_lots) - 1
             else int(
                 (
-                    Decimal(target_quantity)
-                    * Decimal(before)
-                    / Decimal(current_quantity)
+                    Decimal(target_quantity) * Decimal(before) / Decimal(current_quantity)
                 ).to_integral_value(rounding=ROUND_HALF_UP)
             )
         )
@@ -638,9 +663,7 @@ def build_equity_snapshot(
     market_value = Decimal("0")
     positions: dict[str, object] = {}
     for symbol, symbol_lots in lots.items():
-        settled_quantity = sum(
-            parse_int(lot.get("quantity"), default=0) for lot in symbol_lots
-        )
+        settled_quantity = sum(parse_int(lot.get("quantity"), default=0) for lot in symbol_lots)
         pending_quantity = pending_share_quantities.get(symbol, 0)
         quantity = settled_quantity + pending_quantity
         if quantity <= 0:

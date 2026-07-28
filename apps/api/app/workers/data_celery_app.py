@@ -18,6 +18,11 @@ def build_data_beat_schedule(
     document_archive_enabled: bool = False,
 ) -> dict[str, dict[str, object]]:
     schedule: dict[str, dict[str, object]] = {
+        "dispatch-data-pipeline-outbox": {
+            "task": "wealth_quant.data.dispatch_outbox",
+            "schedule": crontab(minute="*"),
+            "options": {"queue": queue},
+        },
         "apply-instrument-lifecycle-events": {
             "task": "wealth_quant.market.apply_instrument_lifecycle_events",
             "schedule": crontab(
@@ -87,6 +92,7 @@ data_celery_app = Celery(
     broker=settings.redis_url,
     include=[
         "app.workers.document_archive_tasks",
+        "app.workers.data_product_tasks",
         "app.workers.fx_tasks",
         "app.workers.instrument_lifecycle_tasks",
         "app.workers.instrument_master_tasks",

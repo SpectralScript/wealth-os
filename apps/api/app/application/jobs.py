@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.jobs.types import TERMINAL_JOB_STATUSES, JobStatus, JobType
-from app.models import DataJob
+from app.models import DataJob, DataOutboxEvent, DataPipelineRun
 from app.models.job import JobRun
 from app.sandbox.executor import SandboxExecutionError, cancel_gateway_execution
 from app.schemas.job import JobRunRead
@@ -78,10 +78,27 @@ def cancel_job_run_use_case(
     celery_task_id = job.celery_task_id
     cancel_job(db, job)
     if job.job_type == JobType.DATA_SYNC.value and job.domain_run_id is not None:
-        data_job = db.get(DataJob, job.domain_run_id)
-        if data_job is not None and data_job.status in {"pending", "queued"}:
+        pipeline_run = db.get(DataPipelineRun, job.domain_run_id)
+        data_job = db.scalar(
+            select(DataJob).where(DataJob.pipeline_run_id == job.domain_run_id)
+        )
+        if data_job is None:
+            data_job = db.get(DataJob, job.domain_run_id)
+        if data_job is not None and data_job.status in {"pending", "queued", "running"}:
             data_job.status = "cancelled"
             data_job.finished_at = job.finished_at
+        if pipeline_run is not None and pipeline_run.status in {"queued", "running"}:
+            pipeline_run.status = JobStatus.CANCELLED.value
+            pipeline_run.finished_at = job.finished_at
+            outbox_event = db.scalar(
+                select(DataOutboxEvent).where(
+                    DataOutboxEvent.aggregate_id == pipeline_run.id,
+                    DataOutboxEvent.event_type == "data.pipeline.requested",
+                    DataOutboxEvent.status == "pending",
+                )
+            )
+            if outbox_event is not None:
+                outbox_event.status = "cancelled"
     db.commit()
     db.refresh(job)
 

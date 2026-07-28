@@ -2,7 +2,7 @@
 
 类型：稳定设计
 状态：维护中
-最后核验：2026-07-19
+最后核验：2026-07-23
 权威范围：目标运行时拓扑、组件边界、数据存储、任务执行、安全隔离与部署演进
 
 > 本文描述目标架构和必须保持的边界，不表示所有组件已经落地。当前实现与目标之间的差距见[当前状态](../project/status.md)，实施顺序见[路线图](../project/roadmap.md)。
@@ -211,18 +211,17 @@ ClickHouse 不作为目标架构的默认核心依赖。只有在 Parquet + Duck
 
 ## 外部数据边界
 
-所有数据经 DataHub 接入：
+所有数据经 DataHub 接入。数据产品契约、来源政策、管线步骤、快照发布、质量门禁、前端用例和迁移原则以[数据模块架构与用例](data-module-architecture.md)为权威来源；本文只保留运行时边界。
 
 ```text
-provider catalog
-  -> provider config / health
-  -> data item / source policy
-  -> DataJob
-  -> RawSnapshot
-  -> canonical adapter
-  -> quality checks
+DataProductSpec
+  -> SourcePolicyVersion
+  -> PipelineRun / JobRun
+  -> RawObject
+  -> CanonicalPartition
+  -> QualityCheckResult
   -> DatasetSnapshot
-  -> lineage
+  -> DatasetRelease
 ```
 
 DataHub 必须支持：
@@ -235,6 +234,10 @@ DataHub 必须支持：
 - 主源、备源、差异比较和新鲜度。
 
 业务服务不能直接依赖 TuShare、AKShare 或其它供应商字段。
+
+目标架构中 API 不在 HTTP 请求内执行真实同步，“立即执行”只改变队列优先级，仍由 Data Worker 通过统一步骤运行。`cn_a_daily_bars` 的产品 API、旧任务兼容入口和 bootstrap 日 K 步骤已满足该边界；其它尚未迁移的旧数据集仍是受控兼容例外。大型 provider payload 写入对象存储，行情、财务、因子和其它规模化时间序列写入 canonical Parquet，PostgreSQL 只保存元数据、清单、小型业务事实和有界读模型。
+
+研究、回测和风险通过冻结 `DatasetSnapshot` 的查询端口读取 Arrow/Parquet 数据；交易只读取通过 `ProductionDataGate` 验证的 production release 或其可重建热投影。获取模式、对象布局、查询契约和各业务域使用规则见[数据模块架构与用例](data-module-architecture.md)。
 
 证券身份解析先把用户输入或 provider symbol 映射到永久 `instrument_id`，再进入行情、研究和交易链。`InstrumentIdentifier` 负责有效期与已知时点，`CorporateAction` 负责不可变事件修订；裸 ticker 只保留在边界兼容层。当前身份查询、画像、日 K、复权因子、基础财务和正式研究快照已使用该层，持仓与订单表的 instrument_id 迁移按 P1 后续切片完成。研究行情会按永久身份跨 ticker 聚合，并把映射写入 protocol v3 snapshot/manifest 和 `ResearchRun.universe`。系统以 `CN` 为 A 股主数据编码，并在 provider 边界兼容 `CN_A`。
 

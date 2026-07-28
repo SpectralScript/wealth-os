@@ -468,8 +468,36 @@ export function ProposalReview({
       : null);
   const formatProposalMoney = (value: string) =>
     `${formatMoney(value)}${proposalCurrency ? ` ${proposalCurrency}` : ""}`;
+  const calendarSnapshotId = marketStateSnapshotId(
+    proposal.market_state_dataset_refs,
+    "cn_a_trade_calendar",
+  );
+  const tradingStatusSnapshotId = marketStateSnapshotId(
+    proposal.market_state_dataset_refs,
+    "cn_a_trading_statuses",
+  );
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
+        <StatusPill tone={proposal.dataset_snapshot_id ? "ok" : "degraded"}>
+          {proposal.dataset_snapshot_id
+            ? `交易 Snapshot ${proposal.dataset_snapshot_id.slice(0, 8)}`
+            : "兼容热投影（迁移中）"}
+        </StatusPill>
+        {proposal.dataset_read_mode === "dataset_snapshot" ? (
+          <StatusPill tone="neutral">production Release</StatusPill>
+        ) : null}
+        <StatusPill tone={calendarSnapshotId ? "ok" : "degraded"}>
+          {calendarSnapshotId
+            ? `交易日历 ${calendarSnapshotId.slice(0, 8)}`
+            : "交易日历热投影（迁移中）"}
+        </StatusPill>
+        <StatusPill tone={tradingStatusSnapshotId ? "ok" : "degraded"}>
+          {tradingStatusSnapshotId
+            ? `交易状态 ${tradingStatusSnapshotId.slice(0, 8)}`
+            : "交易状态热投影（迁移中）"}
+        </StatusPill>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric
           label="组合账户权益"
@@ -880,4 +908,15 @@ function executionConstraintSummary(constraints: Record<string, unknown>) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function marketStateSnapshotId(
+  references: Record<string, unknown> | undefined,
+  productCode: string,
+) {
+  if (!references || !isRecord(references[productCode])) {
+    return null;
+  }
+  const snapshotId = references[productCode].snapshot_id;
+  return typeof snapshotId === "string" ? snapshotId : null;
 }

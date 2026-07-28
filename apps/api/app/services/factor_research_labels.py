@@ -10,10 +10,15 @@ from math import sqrt
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.application.research_data import load_research_adjustment_factors
+from app.application.risk_data import (
+    RiskAdjustmentFactorLike,
+    RiskInstrumentReference,
+)
+from app.core.config import Settings, get_settings
 from app.core.time import CHINA_TZ, ensure_china_timezone
 from app.datahub.providers.common import normalize_cn_a_symbol
 from app.models import (
-    AdjustmentFactorRecord,
     DataItemRecord,
     DataProviderRecord,
     DataSourceSelection,
@@ -43,6 +48,7 @@ def attach_factor_forward_returns(
     *,
     request: SandboxResearchInput,
     result: dict[str, object],
+    settings: Settings | None = None,
 ) -> dict[str, object]:
     enriched = deepcopy(result)
     records = enriched.get("records")
@@ -66,27 +72,6 @@ def attach_factor_forward_returns(
     if not instrument_ids or not exposure_dates:
         return enriched
     end_date = date.fromisoformat(str(request.payload["end_date"]))
-    factors = list(
-        db.scalars(
-            select(AdjustmentFactorRecord)
-            .where(
-                AdjustmentFactorRecord.instrument_id.in_(instrument_ids),
-                AdjustmentFactorRecord.trade_date >= min(exposure_dates),
-                AdjustmentFactorRecord.trade_date <= end_date,
-            )
-            .order_by(
-                AdjustmentFactorRecord.instrument_id.asc(),
-                AdjustmentFactorRecord.trade_date.asc(),
-                AdjustmentFactorRecord.known_at.asc(),
-                AdjustmentFactorRecord.ingested_at.asc(),
-                AdjustmentFactorRecord.id.asc(),
-            )
-        )
-    )
-    latest_factor: dict[tuple[str, date], AdjustmentFactorRecord] = {}
-    for factor in factors:
-        if factor.instrument_id is not None:
-            latest_factor[(factor.instrument_id, factor.trade_date)] = factor
     classifications = list(
         db.scalars(
             select(InstrumentClassification)
@@ -124,6 +109,42 @@ def attach_factor_forward_returns(
             .where(Instrument.id.in_(instrument_ids))
         )
     }
+    known_at_lte = datetime.combine(end_date, time.max, tzinfo=CHINA_TZ)
+    snapshot_id_value = request.payload.get(
+        "adjustment_factor_dataset_snapshot_id"
+    )
+    snapshot_id = (
+        snapshot_id_value.strip()
+        if isinstance(snapshot_id_value, str) and snapshot_id_value.strip()
+        else None
+    )
+    factors, factor_query_evidence = load_research_adjustment_factors(
+        db,
+        snapshot_id=snapshot_id,
+        instruments=[
+            RiskInstrumentReference(
+                instrument_id=instrument.id,
+                market=instrument.market.code,
+                symbol=instrument.symbol,
+            )
+            for instrument in instruments.values()
+        ],
+        start_date=min(exposure_dates),
+        end_date=end_date,
+        known_at_lte=known_at_lte,
+        settings=settings or get_settings(),
+    )
+    factor_reference = request.payload.get(
+        "adjustment_factor_dataset_query_summary"
+    )
+    factor_reference_evidence = (
+        dict(factor_reference) if isinstance(factor_reference, dict) else {}
+    )
+    factor_reference_evidence.update(factor_query_evidence)
+    latest_factor: dict[tuple[str, date], RiskAdjustmentFactorLike] = {}
+    for factor in factors:
+        if factor.instrument_id is not None:
+            latest_factor[(factor.instrument_id, factor.trade_date)] = factor
     fundamental_provider = _selected_fundamental_provider(db)
     normalized_symbols = {
         normalize_cn_a_symbol(str(values.get("symbol", "")))
@@ -387,6 +408,7 @@ def attach_factor_forward_returns(
                     "next_close": str(next_bar.close),
                     "next_adjustment_factor_record_id": next_factor.id,
                     "next_adjustment_factor_source_hash": next_factor.source_hash,
+                    "adjustment_factor_dataset": factor_reference_evidence,
                 },
             }
         )

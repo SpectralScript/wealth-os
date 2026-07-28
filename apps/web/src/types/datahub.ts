@@ -341,6 +341,7 @@ export type DataDimensionSourceSelectionUpdate = {
 
 export type DataJobRead = {
   id: string;
+  pipeline_run_id: string | null;
   job_code: string;
   provider_code: string;
   dataset: string;

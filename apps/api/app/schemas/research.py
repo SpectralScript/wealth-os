@@ -47,6 +47,10 @@ class ResearchRunRead(BaseModel):
     input_hash: str
     code_hash: str
     dataset_snapshot_hash: str
+    dataset_snapshot_id: str | None
+    dataset_release_id: str | None
+    dataset_read_mode: str
+    dataset_query_summary: dict[str, Any]
     environment_hash: str
     result_hash: str
     started_at: datetime
@@ -129,6 +133,8 @@ class ResearchHistoryItemRead(BaseModel):
     metrics: dict[str, Any]
     summary: str
     environment_hash: str | None
+    dataset_snapshot_id: str | None
+    dataset_read_mode: str | None
     artifact_count: int
     review_supported: bool
     is_shared_legacy: bool

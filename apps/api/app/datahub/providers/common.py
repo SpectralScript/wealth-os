@@ -126,6 +126,8 @@ def utc_now() -> datetime:
 
 
 def parse_compact_date(value: object) -> date | None:
+    if value is None:
+        return None
     if isinstance(value, datetime):
         return value.date()
     if isinstance(value, date):

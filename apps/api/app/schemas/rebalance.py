@@ -122,6 +122,7 @@ class TargetPortfolioRead(BaseModel):
 class RebalanceCalculateRequest(BaseModel):
     account_id: str | None = None
     account_ids: list[str] = Field(default_factory=list, max_length=20)
+    dataset_snapshot_id: str | None = Field(default=None, max_length=36)
     min_trade_weight: Decimal = Field(default=Decimal("0.01"), ge=0, le=1)
     expires_in_days: int = Field(default=7, ge=1, le=30)
 
@@ -242,6 +243,11 @@ class RebalanceProposalRead(BaseModel):
     target_portfolio_id: str
     investment_policy_id: str | None
     risk_budget_id: str | None
+    dataset_snapshot_id: str | None
+    dataset_release_id: str | None
+    dataset_read_mode: str
+    dataset_query_summary: dict[str, object]
+    market_state_dataset_refs: dict[str, object]
     as_of: date
     base_currency: str
     status: str

@@ -9,6 +9,27 @@ from decimal import ROUND_FLOOR, ROUND_UP, Decimal
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, selectinload
 
+from app.application.market_state_data import (
+    MarketStateDatasetReferenceError,
+    end_of_trade_date,
+    freeze_market_state_dataset_evidence,
+)
+from app.application.reference_event_data import (
+    ReferenceEventDatasetError,
+    ReferenceEventInstrument,
+    freeze_reference_event_dataset_evidence,
+    validate_reference_event_dataset_evidence,
+)
+from app.application.trading_data import (
+    TradingDailyBarLike,
+    TradingDatasetReferenceError,
+    TradingInstrumentReference,
+    load_trading_daily_bars_from_snapshot,
+    resolve_trading_dataset_reference,
+    select_trading_price_bars,
+    trading_price_bars_hash,
+)
+from app.core.config import Settings, get_settings
 from app.core.time import ensure_china_timezone, now_china
 from app.models import (
     Account,
@@ -17,7 +38,6 @@ from app.models import (
     Instrument,
     InstrumentClassification,
     InvestmentPolicy,
-    MarketCalendar,
     MarketRule,
     Order,
     OrderPlan,
@@ -803,8 +823,10 @@ def calculate_rebalance_proposal(
     target_portfolio_id: str,
     account_id: str | None,
     account_ids: list[str] | None = None,
+    dataset_snapshot_id: str | None = None,
     min_trade_weight: Decimal,
     expires_in_days: int,
+    settings: Settings | None = None,
 ) -> RebalanceProposal:
     target = get_target_portfolio(
         db,
@@ -995,17 +1017,10 @@ def calculate_rebalance_proposal(
         )
 
     price_by_instrument: dict[str, Decimal] = {}
-    liquidity_bars_by_instrument: dict[str, list[DailyBarRecord]] = {}
-    execution_constraints_by_instrument: dict[str, dict[str, object]] = {}
-    execution_warnings_by_instrument: dict[str, list[str]] = {}
-    execution_blocks_by_instrument: dict[str, list[str]] = {}
+    liquidity_lookback_days = risk_budget.liquidity_lookback_days if risk_budget is not None else 20
+    legacy_bars: list[DailyBarRecord] = []
     for instrument_id in instrument_ids:
-        instrument = instruments[instrument_id]
-        aggregate_position = current_by_instrument.get(instrument_id)
-        liquidity_lookback_days = (
-            risk_budget.liquidity_lookback_days if risk_budget is not None else 20
-        )
-        bars = list(
+        legacy_bars.extend(
             db.scalars(
                 select(DailyBarRecord)
                 .where(
@@ -1019,6 +1034,119 @@ def calculate_rebalance_proposal(
                 .limit(max(2, liquidity_lookback_days))
             )
         )
+    legacy_bars_by_instrument = select_trading_price_bars(
+        legacy_bars,
+        instrument_ids=instrument_ids,
+        as_of=target.as_of,
+        limit=max(2, liquidity_lookback_days),
+    )
+    try:
+        dataset_reference = resolve_trading_dataset_reference(
+            db,
+            snapshot_id=dataset_snapshot_id,
+            as_of=target.as_of,
+            symbols=sorted(instrument.symbol for instrument in instruments.values()),
+        )
+        if dataset_reference.snapshot_id is not None:
+            assert dataset_reference.query_start is not None
+            snapshot_bars, snapshot_query_evidence = load_trading_daily_bars_from_snapshot(
+                db,
+                snapshot_id=dataset_reference.snapshot_id,
+                instruments=[
+                    TradingInstrumentReference(
+                        instrument_id=instrument.id,
+                        market=instrument.market.code,
+                        symbol=instrument.symbol,
+                    )
+                    for instrument in instruments.values()
+                ],
+                start_date=dataset_reference.query_start,
+                end_date=target.as_of,
+                settings=settings or get_settings(),
+            )
+            snapshot_bars_by_instrument = select_trading_price_bars(
+                snapshot_bars,
+                instrument_ids=instrument_ids,
+                as_of=target.as_of,
+                limit=max(2, liquidity_lookback_days),
+            )
+            snapshot_hash = trading_price_bars_hash(snapshot_bars_by_instrument)
+            legacy_hash = trading_price_bars_hash(legacy_bars_by_instrument)
+            if snapshot_hash != legacy_hash:
+                raise RebalanceValidationError(
+                    "交易 production Snapshot 与兼容日线热投影不一致，已阻断再平衡计算。"
+                )
+            dataset_query_summary = {
+                **dataset_reference.query_summary,
+                **snapshot_query_evidence,
+                "dual_read_status": "matched",
+                "snapshot_rows_sha256": snapshot_hash,
+                "legacy_rows_sha256": legacy_hash,
+                "lookback_days": liquidity_lookback_days,
+            }
+            liquidity_bars_by_instrument: dict[str, list[TradingDailyBarLike]] = (
+                snapshot_bars_by_instrument
+            )
+        else:
+            dataset_query_summary = {
+                **dataset_reference.query_summary,
+                "dual_read_status": "legacy_only",
+                "lookback_days": liquidity_lookback_days,
+            }
+            liquidity_bars_by_instrument = legacy_bars_by_instrument
+    except TradingDatasetReferenceError as exc:
+        raise RebalanceValidationError(str(exc)) from exc
+    reference_event_dates = [
+        bar.trade_date
+        for bars in liquidity_bars_by_instrument.values()
+        for bar in bars[:liquidity_lookback_days]
+    ]
+    reference_event_start = min(reference_event_dates) if reference_event_dates else target.as_of
+    try:
+        reference_event_evidence = freeze_reference_event_dataset_evidence(
+            db,
+            instruments=[
+                ReferenceEventInstrument(
+                    instrument_id=instrument.id,
+                    market=instrument.market.code,
+                    symbol=instrument.symbol,
+                )
+                for instrument in instruments.values()
+            ],
+            start_date=reference_event_start,
+            end_date=target.as_of,
+            known_at_lte=end_of_trade_date(target.as_of),
+            settings=settings or get_settings(),
+            adjustment_role="evidence_only_raw_trading_policy",
+            corporate_action_role="source_evidence_for_execution_ledger",
+            failure_context="已阻断再平衡计算",
+        )
+    except ReferenceEventDatasetError as exc:
+        raise RebalanceValidationError(str(exc)) from exc
+    dataset_query_summary = {
+        **dataset_query_summary,
+        **reference_event_evidence,
+        "price_adjustment_policy": "raw_price_plus_corporate_action_ledger",
+    }
+    try:
+        market_state_dataset_refs, market_state_evidence_by_instrument = (
+            freeze_market_state_dataset_evidence(
+                db,
+                instruments=list(instruments.values()),
+                trade_date=target.as_of,
+                checked_at=end_of_trade_date(target.as_of),
+                settings=settings or get_settings(),
+            )
+        )
+    except MarketStateDatasetReferenceError as exc:
+        raise RebalanceValidationError(str(exc)) from exc
+    execution_constraints_by_instrument: dict[str, dict[str, object]] = {}
+    execution_warnings_by_instrument: dict[str, list[str]] = {}
+    execution_blocks_by_instrument: dict[str, list[str]] = {}
+    for instrument_id in instrument_ids:
+        instrument = instruments[instrument_id]
+        aggregate_position = current_by_instrument.get(instrument_id)
+        bars = liquidity_bars_by_instrument[instrument_id]
         liquidity_bars_by_instrument[instrument_id] = bars[:liquidity_lookback_days]
         latest_bar = bars[0] if bars else None
         previous_bar = bars[1] if len(bars) > 1 else None
@@ -1052,13 +1180,11 @@ def calculate_rebalance_proposal(
                 "reference_price": str(ZERO.quantize(MONEY_QUANT)),
             }
 
-        calendar = db.scalar(
-            select(MarketCalendar).where(
-                MarketCalendar.market_id == instrument.market_id,
-                MarketCalendar.trade_date == target.as_of,
-            )
-        )
-        if calendar is None:
+        market_state_evidence = market_state_evidence_by_instrument[instrument_id]
+        frozen_calendar = market_state_evidence["calendar"]
+        assert isinstance(frozen_calendar, dict)
+        calendar_is_open = frozen_calendar.get("is_open")
+        if calendar_is_open is None:
             calendar_evidence: dict[str, object] = {
                 "status": "missing",
                 "trade_date": target.as_of.isoformat(),
@@ -1066,13 +1192,15 @@ def calculate_rebalance_proposal(
             warnings.append("缺少目标日交易日历证据，执行前必须确认市场是否开市。")
         else:
             calendar_evidence = {
-                "id": calendar.id,
-                "status": "open" if calendar.is_open else "closed",
-                "trade_date": calendar.trade_date.isoformat(),
-                "note": calendar.note,
+                **frozen_calendar,
+                "status": "open" if bool(calendar_is_open) else "closed",
             }
-            if not calendar.is_open:
+            if not bool(calendar_is_open):
                 warnings.append("目标日市场休市，建议只能作为下一开市日计划。")
+        frozen_trading_status = market_state_evidence["instrument_trading_status"]
+        assert isinstance(frozen_trading_status, dict)
+        if frozen_trading_status.get("status") in {"halted", "suspended"}:
+            warnings.append("目标日证券处于停牌状态，只能保留为后续复牌候选。")
 
         applicable_rules = list(
             db.scalars(
@@ -1119,6 +1247,7 @@ def calculate_rebalance_proposal(
         execution_constraints_by_instrument[instrument_id] = {
             "valuation": valuation_evidence,
             "calendar": calendar_evidence,
+            "instrument_trading_status": frozen_trading_status,
             "market_rules": [
                 {
                     "id": rule.id,
@@ -1350,9 +1479,7 @@ def calculate_rebalance_proposal(
                         "status": risk_snapshot.status,
                         "as_of": risk_snapshot.as_of.isoformat(),
                         "covered_instrument_ids": sorted(covered_instrument_ids),
-                        "corporate_action_state_hash": corporate_action_state[
-                            "state_hash"
-                        ],
+                        "corporate_action_state_hash": corporate_action_state["state_hash"],
                         "corporate_action_ledger_event_ids": corporate_action_state[
                             "ledger_event_ids"
                         ],
@@ -1512,6 +1639,8 @@ def calculate_rebalance_proposal(
         "target_exposures": target_exposure_evidence
         or target.input_snapshot.get("target_exposures"),
         "risk_model": risk_model_evidence,
+        "daily_bar_dataset": dataset_query_summary,
+        "market_state_datasets": market_state_dataset_refs,
         "corporate_action_state": corporate_action_state,
         "portfolio_gate_blocks": portfolio_gate_blocks,
         "stress": {
@@ -1944,6 +2073,11 @@ def calculate_rebalance_proposal(
         target_portfolio=target,
         investment_policy=policy,
         risk_budget=risk_budget,
+        dataset_snapshot_id=dataset_reference.snapshot_id,
+        dataset_release_id=dataset_reference.release_id,
+        dataset_read_mode=dataset_reference.read_mode,
+        dataset_query_summary=dataset_query_summary,
+        market_state_dataset_refs=market_state_dataset_refs,
         as_of=target.as_of,
         base_currency=base_currency,
         status=status,
@@ -2384,6 +2518,7 @@ def approve_rebalance_proposal(
         proposal.status = "superseded"
         raise RebalanceValidationError("风险预算版本已失效，请重新计算再平衡建议。")
     _validate_corporate_action_state(db, proposal=proposal)
+    _validate_proposal_reference_event_evidence(db, proposal=proposal)
     _validate_bound_risk_evidence(db, proposal=proposal)
     if proposal.review_version != expected_review_version:
         raise RebalanceValidationError("再平衡建议已被其他操作更新，请刷新后重试。")
@@ -2549,6 +2684,7 @@ def convert_rebalance_to_order_plans(
         proposal.status = "superseded"
         raise RebalanceValidationError("风险预算版本已失效，请重新计算再平衡建议。")
     _validate_corporate_action_state(db, proposal=proposal)
+    _validate_proposal_reference_event_evidence(db, proposal=proposal)
     _validate_bound_risk_evidence(db, proposal=proposal)
     if _is_expired(proposal):
         proposal.status = "expired"
@@ -2590,6 +2726,11 @@ def convert_rebalance_to_order_plans(
                 proposal,
                 instrument_id=leg.instrument_id,
             ),
+            dataset_snapshot_id=proposal.dataset_snapshot_id,
+            dataset_release_id=proposal.dataset_release_id,
+            dataset_read_mode=proposal.dataset_read_mode,
+            dataset_query_summary=proposal.dataset_query_summary,
+            market_state_dataset_refs=proposal.market_state_dataset_refs,
         )
         if plan.instrument_id != leg.instrument_id:
             raise RebalanceValidationError(
@@ -3473,9 +3614,7 @@ def _validate_corporate_action_state(
     selected_account_ids = sorted(proposal.account_ids or [proposal.account_id])
     frozen_state = proposal.input_snapshot.get("corporate_action_state")
     covered_instrument_ids = (
-        frozen_state.get("covered_instrument_ids", [])
-        if isinstance(frozen_state, dict)
-        else []
+        frozen_state.get("covered_instrument_ids", []) if isinstance(frozen_state, dict) else []
     )
     current_state = freeze_corporate_action_state(
         db,
@@ -3492,6 +3631,51 @@ def _validate_corporate_action_state(
         raise RebalanceValidationError(
             "公司行动权益、账本事件或券商结算状态已变化，请重新生成风险快照和再平衡建议。"
         )
+
+
+def _validate_proposal_reference_event_evidence(
+    db: Session,
+    *,
+    proposal: RebalanceProposal,
+) -> None:
+    evidence = proposal.dataset_query_summary
+    if "adjustment_factor_dataset" not in evidence and "corporate_action_dataset" not in evidence:
+        return
+    factor_evidence = evidence.get("adjustment_factor_dataset")
+    frozen_instrument_ids = (
+        factor_evidence.get("instrument_ids", []) if isinstance(factor_evidence, dict) else []
+    )
+    instruments = list(
+        db.scalars(
+            select(Instrument).where(
+                Instrument.id.in_(
+                    [
+                        str(instrument_id)
+                        for instrument_id in frozen_instrument_ids
+                        if isinstance(instrument_id, str)
+                    ]
+                )
+            )
+        )
+    )
+    try:
+        validate_reference_event_dataset_evidence(
+            db,
+            instruments=[
+                ReferenceEventInstrument(
+                    instrument_id=instrument.id,
+                    market=instrument.market.code,
+                    symbol=instrument.symbol,
+                )
+                for instrument in instruments
+            ],
+            evidence=evidence,
+            settings=get_settings(),
+            require_production=False,
+            failure_context="请重新计算再平衡建议",
+        )
+    except ReferenceEventDatasetError as exc:
+        raise RebalanceValidationError(str(exc)) from exc
 
 
 def _validate_bound_risk_evidence(
@@ -3521,13 +3705,10 @@ def _validate_bound_risk_evidence(
     )
     if latest_snapshot is None or latest_snapshot.id != snapshot_id:
         raise RebalanceValidationError("目标组合的最新可执行风险快照已变化，请重新计算再平衡建议。")
-    if (
-        latest_snapshot.data_lineage.get("corporate_action_state")
-        != proposal.input_snapshot.get("corporate_action_state")
+    if latest_snapshot.data_lineage.get("corporate_action_state") != proposal.input_snapshot.get(
+        "corporate_action_state"
     ):
-        raise RebalanceValidationError(
-            "风险快照与再平衡建议冻结的公司行动事件不一致，请重新计算。"
-        )
+        raise RebalanceValidationError("风险快照与再平衡建议冻结的公司行动事件不一致，请重新计算。")
     selected_account_ids = sorted(proposal.account_ids or [proposal.account_id])
     account_ids = latest_snapshot.data_lineage.get("account_ids")
     snapshot_cash = latest_snapshot.data_lineage.get("cash")

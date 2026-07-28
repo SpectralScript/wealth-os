@@ -136,6 +136,10 @@ class PerformanceDailyRead(BaseModel):
     status: str
     model_version: str
     input_hash: str
+    dataset_snapshot_id: str | None
+    dataset_release_id: str | None
+    dataset_read_mode: str
+    dataset_query_summary: dict[str, object]
     generation: int
     beginning_equity: Decimal
     ending_equity: Decimal
@@ -155,6 +159,7 @@ class PerformanceDailyRead(BaseModel):
 class PerformanceDailyRebuild(BaseModel):
     portfolio_id: str
     performance_date: date
+    dataset_snapshot_id: str | None = None
 
 
 class LedgerSnapshotCapture(BaseModel):

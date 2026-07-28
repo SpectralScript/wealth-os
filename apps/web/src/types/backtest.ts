@@ -41,6 +41,8 @@ export type BacktestCreate = {
   initial_cash: string;
   fee_model: Record<string, string>;
   slippage_model: Record<string, string>;
+  corporate_action_dataset_snapshot_id?: string | null;
+  corporate_action_dataset_release_alias?: "research";
 };
 
 export type PythonBacktestCreate = {
@@ -52,6 +54,8 @@ export type PythonBacktestCreate = {
   end_date: string;
   initial_cash: string;
   data_items: string[];
+  dataset_snapshot_id?: string | null;
+  dataset_release_alias?: "research" | null;
   parameters: Record<string, unknown>;
 };
 
@@ -96,6 +100,8 @@ export type QlibWorkflowCreate = {
   purge_sessions: number;
   seed: number;
   data_items: ["cn_a_daily_bars"];
+  dataset_snapshot_id?: string | null;
+  dataset_release_alias?: "research" | null;
 };
 
 export type QlibWorkflowSegmentRead = {

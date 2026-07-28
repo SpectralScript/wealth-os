@@ -79,6 +79,14 @@ def test_capture_ledger_snapshot_is_idempotent_and_appends_changed_generation() 
             portfolio_id=portfolio.id,
             snapshot_date=snapshot_date,
         )
+        db.commit()
+        db.expire_all()
+        repeated_after_reload = capture_portfolio_ledger_snapshot(
+            db,
+            user_id=user.id,
+            portfolio_id=portfolio.id,
+            snapshot_date=snapshot_date,
+        )
         account.cash_balance = Decimal("1200")
         account.available_cash = Decimal("1200")
         db.flush()
@@ -90,6 +98,7 @@ def test_capture_ledger_snapshot_is_idempotent_and_appends_changed_generation() 
         )
 
         assert repeated.id == first.id
+        assert repeated_after_reload.id == first.id
         assert first.generation == 1
         assert first.account_count == 1
         assert first.position_count == 0

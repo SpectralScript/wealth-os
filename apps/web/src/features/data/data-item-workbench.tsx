@@ -57,6 +57,7 @@ import {
   severityText,
   toneForDatasetStatus,
   toneForSeverity,
+  usesDataProductPipeline,
   type ManualSyncForm,
   type SyncExecutionMode,
 } from "./data-format";
@@ -1160,6 +1161,7 @@ function DatasetSyncForm({
   const executeNowSupported = isExecuteNowSupported(dataset.code, selectedProviderCode);
   const requiresDateRange = datasetRequiresDateRange(dataset.code);
   const rawOnly = isRawOnlyDataset(dataset.code);
+  const dataProductPipeline = usesDataProductPipeline(dataset.code);
   const executionMode =
     executeNowSupported && currentForm.executionMode === "execute_now" && !rawOnly
       ? "execute_now"
@@ -1249,7 +1251,9 @@ function DatasetSyncForm({
                     <SelectItem disabled={!executeNowSupported || rawOnly} value="execute_now">
                       立即执行
                     </SelectItem>
-                    <SelectItem value="queued">排队任务</SelectItem>
+                    <SelectItem value="queued">
+                      {dataProductPipeline ? "数据产品 Pipeline" : "排队任务"}
+                    </SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -1300,6 +1304,8 @@ function DatasetSyncForm({
             <p className="text-xs leading-5 text-muted-foreground">
               {rawOnly
                 ? "原始抓取：保存上游返回和 lineage，等待 adapter/worker 标准化。"
+                : dataProductPipeline
+                ? "异步 Pipeline：依次保存 Raw、标准化分区、质量检查和可复现 Snapshot。"
                 : executionMode === "execute_now"
                 ? "立即执行：可写入当前数据仓库。"
                 : "排队执行：等待后台 worker 消费任务。"}
@@ -1312,9 +1318,13 @@ function DatasetSyncForm({
               {isRunningJob
                 ? rawOnly
                   ? `${dataset.name}抓取中...`
+                  : dataProductPipeline
+                  ? `${dataset.name}提交中...`
                   : `${dataset.name}同步中...`
                 : rawOnly
                   ? `${dataset.name}创建原始抓取任务`
+                  : dataProductPipeline
+                  ? `${dataset.name}提交 Pipeline`
                   : executionMode === "execute_now"
                   ? `${dataset.name}立即同步`
                   : `${dataset.name}创建排队任务`}

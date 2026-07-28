@@ -96,6 +96,10 @@ export type ResearchRunRead = {
   input_hash: string;
   code_hash: string;
   dataset_snapshot_hash: string;
+  dataset_snapshot_id?: string | null;
+  dataset_release_id?: string | null;
+  dataset_read_mode?: string;
+  dataset_query_summary?: Record<string, unknown>;
   environment_hash: string;
   result_hash: string;
   started_at: string;
@@ -185,6 +189,8 @@ export type ResearchHistoryItemRead = {
   metrics: Record<string, unknown>;
   summary: string;
   environment_hash: string | null;
+  dataset_snapshot_id?: string | null;
+  dataset_read_mode?: string | null;
   artifact_count: number;
   review_supported: boolean;
   is_shared_legacy: boolean;

@@ -2,7 +2,7 @@
 
 类型：运维手册
 状态：维护中
-最后核验：2026-07-20
+最后核验：2026-07-25
 权威范围：公司行动权益生成、模拟账本入账、券商预期核对、价格复权口径和异常处置
 
 ## 目标与边界
@@ -27,7 +27,9 @@
 | `qfq` | `raw_price × factor / end_date_factor` | 区间研究、可比走势图 | 不得再次处理 |
 | `hfq` | `raw_price × factor` | 长历史累计收益研究 | 不得再次处理 |
 
-`qfq` 的锚点是本次查询区间最后一个交易日的因子，因此改变 `end` 会改变历史前复权价格。`qfq/hfq` 缺少任一返回交易日的正复权因子时，接口返回 `409`，不会把缺失日静默降为原始价格。
+`qfq` 的锚点是本次查询区间最后一个交易日的因子，因此改变 `end` 会改变历史前复权价格。`qfq/hfq` 默认解析 `cn_a_adj_factors/research` Release，也可显式选择 production alias 或该 alias 下的具体 Snapshot；存在 Release 时经 DuckDB 读取并与点时热投影双读，响应保留 Snapshot/Release 和匹配状态。尚无 Release 的迁移环境显式标记 `legacy_hot_projection`。缺少任一返回交易日的正复权因子、Snapshot 覆盖不足或双读漂移时接口返回 `409`，不会把缺失日静默降为原始价格。
+
+日度绩效使用 `raw_close_plus_corporate_action_ledger`，不会直接用 `qfq/hfq` 计算账户收益。重建时仍会冻结 `cn_a_adj_factors/production` 与 `cn_a_corporate_actions/production`：前者证明原始价格未被隐式复权，后者证明 entitlement 的上游来源版本；实际现金、股份和成本基础只来自不可变公司行动账本。两类 Snapshot 均与点时热投影双读，漂移时绩效失败关闭，引用与 hash 写入 `PerformanceDaily.data_lineage`。
 
 ## 权益与事件
 
@@ -253,6 +255,8 @@ Content-Type: application/json
 14. 代码变更保持永久证券 ID；旧/new ticker 有效期不重叠，当前持仓同步，历史订单/成交代码不变。
 15. 活动订单使代码变更失败关闭；订单终态后重试成功，并关闭对应质量问题。
 16. 代码变更公告登记、阻断和应用任一状态变化都会改变风险/再平衡公司行动状态哈希，使旧决策失效。
+17. 再平衡建议与订单计划同时保存公司行动数据产品 Snapshot/Release 和账户公司行动状态；前者证明来源事实，后者证明实际入账/结算状态。任一来源 Release 换代或双读漂移都必须阻断批准、转单或 production 提交，且不得把来源事件再次计入价格或账本。
+18. 标准事件回测只能使用覆盖完整回测区间的公司行动 research Snapshot；显式历史 Snapshot 必须属于指定 research Release。Snapshot 与热投影不一致时停止回测，`raw` 事件账本只消费冻结行一次，`qfq/hfq` 研究价格不得再叠加公司行动。
 
 遗留 IBKR Flex XML/分段 CSV 和富途 OpenD 纯现金股息 adapter 仅可离线核销历史事件；
 权威终止现金结算可通过通用公司行动实际结果核销。真实交易侧仍需分别实现 QMT（miniQMT）

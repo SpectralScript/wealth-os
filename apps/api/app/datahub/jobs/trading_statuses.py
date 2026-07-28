@@ -53,6 +53,20 @@ class TradingStatusFetcher(Protocol):
     ) -> list[NormalizedTradingStatusEvent]: ...
 
 
+class TradingStatusTimelineLike(Protocol):
+    @property
+    def instrument_id(self) -> str: ...
+
+    @property
+    def effective_at(self) -> datetime: ...
+
+    @property
+    def status(self) -> str: ...
+
+    @property
+    def reason(self) -> str | None: ...
+
+
 class TradingStatusDataJobError(ValueError):
     def __init__(self, message: str, *, job_id: str) -> None:
         super().__init__(message)
@@ -334,6 +348,95 @@ def _load_candidate_instruments(
             .order_by(Instrument.symbol.asc())
         )
     )
+
+
+def build_trading_status_timeline_entries(
+    db: Session,
+    *,
+    start: date,
+    end: date,
+    raw_events: Sequence[NormalizedTradingStatusEvent],
+) -> list[_TimelineEntry]:
+    """将完整 suspend_d 事件清单标准化为逐证券、逐日点时状态。"""
+    market, calendars = _load_calendar_coverage(db, start=start, end=end)
+    open_dates = [item.trade_date for item in calendars if item.is_open]
+    instruments = _load_candidate_instruments(db, market=market)
+    if not instruments:
+        raise ValueError("A 股证券主数据为空，请先同步 cn_a_instruments。")
+    _validate_raw_events(
+        raw_events,
+        start=start,
+        end=end,
+        open_dates=set(open_dates),
+    )
+    return _build_timelines(
+        db,
+        instruments=instruments,
+        open_dates=open_dates,
+        raw_events=raw_events,
+    )
+
+
+def persist_trading_status_timeline_entries(
+    db: Session,
+    *,
+    entries: Sequence[TradingStatusTimelineLike],
+    provider_code: str,
+    known_at: datetime,
+) -> tuple[int, int]:
+    """写入兼容点时热投影；RawObject 到 Parquet 的正式血缘由数据产品维护。"""
+    provider = db.scalar(
+        select(DataProviderRecord).where(DataProviderRecord.code == provider_code)
+    )
+    if provider is None or not provider.is_active:
+        raise ValueError("停复牌 RawObject 对应的数据源不存在或未启用。")
+    if not entries:
+        return 0, 0
+    instrument_ids = {entry.instrument_id for entry in entries}
+    lower = min(entry.effective_at for entry in entries)
+    upper = max(entry.effective_at for entry in entries)
+    existing = list(
+        db.scalars(
+            select(InstrumentTradingStatus).where(
+                InstrumentTradingStatus.instrument_id.in_(instrument_ids),
+                InstrumentTradingStatus.provider_code == provider_code,
+                InstrumentTradingStatus.effective_at >= lower,
+                InstrumentTradingStatus.effective_at <= upper,
+            )
+        )
+    )
+    latest_by_boundary: dict[tuple[str, datetime], InstrumentTradingStatus] = {}
+    for record in existing:
+        boundary = (record.instrument_id, _as_china(record.effective_at))
+        current = latest_by_boundary.get(boundary)
+        if current is None or (_as_china(record.known_at), record.id) > (
+            _as_china(current.known_at),
+            current.id,
+        ):
+            latest_by_boundary[boundary] = record
+
+    inserted = 0
+    reused = 0
+    for entry in entries:
+        boundary = (entry.instrument_id, entry.effective_at)
+        latest = latest_by_boundary.get(boundary)
+        if latest is not None and latest.status == entry.status and latest.reason == entry.reason:
+            reused += 1
+            continue
+        record = InstrumentTradingStatus(
+            instrument_id=entry.instrument_id,
+            provider_code=provider_code,
+            status=entry.status,
+            reason=entry.reason,
+            effective_at=entry.effective_at,
+            known_at=known_at,
+            ingested_at=known_at,
+        )
+        db.add(record)
+        latest_by_boundary[boundary] = record
+        inserted += 1
+    db.flush()
+    return inserted, reused
 
 
 def _validate_raw_events(

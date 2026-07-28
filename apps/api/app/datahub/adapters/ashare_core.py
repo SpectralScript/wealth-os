@@ -5,10 +5,12 @@ from collections.abc import Sequence
 from app.datahub.providers.akshare_provider import AKShareProvider
 from app.datahub.providers.common import (
     NormalizedAdjustmentFactor,
+    NormalizedCorporateAction,
     NormalizedDailyBar,
     NormalizedFinanceBasic,
     NormalizedInstrument,
     NormalizedTradeCalendar,
+    NormalizedTradingStatusEvent,
     normalize_cn_a_symbol,
     parse_compact_date,
     symbol_exchange,
@@ -20,7 +22,9 @@ NormalizedAshareRecord = (
     | NormalizedTradeCalendar
     | NormalizedDailyBar
     | NormalizedAdjustmentFactor
+    | NormalizedCorporateAction
     | NormalizedFinanceBasic
+    | NormalizedTradingStatusEvent
 )
 
 
@@ -95,6 +99,14 @@ def normalize_akshare_trade_calendar(
     return calendars
 
 
+def normalize_tushare_trading_status_events(
+    rows: list[dict[str, object]],
+) -> Sequence[NormalizedAshareRecord]:
+    return TushareProvider(token="adapter").normalize_trading_status_events(
+        tushare_payload(rows)
+    )
+
+
 def normalize_tushare_daily_bars(
     rows: list[dict[str, object]],
 ) -> Sequence[NormalizedAshareRecord]:
@@ -117,6 +129,14 @@ def normalize_akshare_adj_factors(
     rows: list[dict[str, object]],
 ) -> Sequence[NormalizedAshareRecord]:
     return AKShareProvider().normalize_adj_factors(rows, fallback_symbol="")
+
+
+def normalize_tushare_corporate_actions(
+    rows: list[dict[str, object]],
+) -> Sequence[NormalizedAshareRecord]:
+    return TushareProvider(token="adapter").normalize_corporate_actions(
+        tushare_payload(rows)
+    )
 
 
 def normalize_tushare_finance_basic(

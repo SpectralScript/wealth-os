@@ -2664,6 +2664,265 @@
         ]
       }
     },
+    "/api/v1/data/pipeline-runs": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_data_pipeline_runs_api_v1_data_pipeline_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "product_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/DataPipelineRunRead"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/pipeline-runs/{pipeline_run_id}/lineage": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_data_pipeline_lineage_api_v1_data_pipeline_runs__pipeline_run_id__lineage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pipeline_run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPipelineLineageRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/product-workspace": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_data_product_workspace_api_v1_data_product_workspace_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataProductWorkspaceRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/products": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_data_products_api_v1_data_products_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/DataProductRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/products/{product_code}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_data_product_api_v1_data_products__product_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataProductRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/products/{product_code}/production-gate": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_production_data_gate_api_v1_data_products__product_code__production_gate_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "required_through",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ProductionDataGateRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/products/{product_code}/runs": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "create_data_product_run_api_v1_data_products__product_code__runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPipelineRunCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPipelineRunRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/data/provider-catalog": {
       "get": {
         "deprecated": false,
@@ -2939,6 +3198,252 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/DataQualityIssueRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/releases": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_dataset_releases_api_v1_data_releases_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "product_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/DatasetReleaseRead"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/snapshots": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_dataset_snapshots_api_v1_data_snapshots_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "product_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/DatasetSnapshotRead"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/snapshots/{snapshot_id}/preview": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "preview_dataset_snapshot_api_v1_data_snapshots__snapshot_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataSnapshotPreviewRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/snapshots/{snapshot_id}/query": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "query_dataset_snapshot_api_v1_data_snapshots__snapshot_id__query_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "symbols",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataSnapshotQueryRead"
             }
           },
           "422": {
@@ -3756,6 +4261,34 @@
                   "type": "null"
                 }
               ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "factor_snapshot_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "factor_release_alias",
+            "required": false,
+            "schema": {
+              "default": "research",
+              "enum": [
+                "research",
+                "production"
+              ],
+              "type": "string"
             }
           },
           {
@@ -8922,6 +9455,13 @@
           "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
           "type": "string"
         },
+        "factor_dual_read_status": {
+          "enum": [
+            "not_applicable",
+            "matched"
+          ],
+          "type": "string"
+        },
         "factor_known_at": {
           "anyOf": [
             {
@@ -8943,7 +9483,35 @@
             }
           ]
         },
+        "factor_read_mode": {
+          "enum": [
+            "not_applicable",
+            "legacy_hot_projection",
+            "dataset_snapshot"
+          ],
+          "type": "string"
+        },
         "factor_record_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "factor_release_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "factor_snapshot_id": {
           "anyOf": [
             {
               "type": "string"
@@ -9041,6 +9609,10 @@
         "factor_record_id",
         "factor_provider_code",
         "factor_known_at",
+        "factor_snapshot_id",
+        "factor_release_id",
+        "factor_read_mode",
+        "factor_dual_read_status",
         "policy_version"
       ],
       "type": "object"
@@ -9267,6 +9839,22 @@
     },
     "BacktestCreateRequest": {
       "properties": {
+        "corporate_action_dataset_release_alias": {
+          "const": "research",
+          "default": "research",
+          "type": "string"
+        },
+        "corporate_action_dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "end_date": {
           "format": "date",
           "type": "string"
@@ -11624,6 +12212,72 @@
       ],
       "type": "object"
     },
+    "CanonicalPartitionRead": {
+      "properties": {
+        "effective_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "object_key": {
+          "type": "string"
+        },
+        "partition_key": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "raw_object_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "schema_hash": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "object_key",
+        "sha256",
+        "schema_hash",
+        "row_count",
+        "partition_key",
+        "effective_start",
+        "effective_end",
+        "status"
+      ],
+      "type": "object"
+    },
     "ComponentHealth": {
       "properties": {
         "display_name": {
@@ -13648,6 +14302,16 @@
           "additionalProperties": true,
           "type": "object"
         },
+        "pipeline_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "provider_code": {
           "type": "string"
         },
@@ -13686,6 +14350,7 @@
       },
       "required": [
         "id",
+        "pipeline_run_id",
         "job_code",
         "provider_code",
         "dataset",
@@ -14125,6 +14790,444 @@
         "failed_dataset_count",
         "open_quality_issue_count",
         "running_job_count"
+      ],
+      "type": "object"
+    },
+    "DataPipelineLineageRead": {
+      "properties": {
+        "consumers": {
+          "items": {
+            "$ref": "#/components/schemas/DataSnapshotConsumerRead"
+          },
+          "type": "array"
+        },
+        "partitions": {
+          "items": {
+            "$ref": "#/components/schemas/CanonicalPartitionRead"
+          },
+          "type": "array"
+        },
+        "pipeline_run_id": {
+          "type": "string"
+        },
+        "product_code": {
+          "type": "string"
+        },
+        "raw_objects": {
+          "items": {
+            "$ref": "#/components/schemas/DataRawObjectRead"
+          },
+          "type": "array"
+        },
+        "release_aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "pipeline_run_id",
+        "product_code",
+        "raw_objects",
+        "partitions",
+        "snapshot_id"
+      ],
+      "type": "object"
+    },
+    "DataPipelineRunCreate": {
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "default": "snapshot",
+          "enum": [
+            "incremental",
+            "backfill",
+            "replay",
+            "snapshot"
+          ],
+          "type": "string"
+        },
+        "provider_code": {
+          "anyOf": [
+            {
+              "enum": [
+                "tushare",
+                "akshare"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_object_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500,
+          "type": "array"
+        },
+        "release_alias": {
+          "anyOf": [
+            {
+              "enum": [
+                "research",
+                "production"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "research"
+        },
+        "release_reason": {
+          "default": "生成可复现的数据快照",
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "DataPipelineRunRead": {
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "job_run_id": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "product_code": {
+          "type": "string"
+        },
+        "release_alias": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stats": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "job_run_id",
+        "product_code",
+        "mode",
+        "status",
+        "scope",
+        "release_alias",
+        "stats",
+        "error_code",
+        "error_message",
+        "started_at",
+        "finished_at",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "DataProductRead": {
+      "properties": {
+        "acquisition_modes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "category": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "entity_keys": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "frequency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latest_release_alias": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latest_run_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latest_snapshot_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latest_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "primary_key": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "provider_order": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "quality_status": {
+          "type": "string"
+        },
+        "readiness": {
+          "type": "string"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "schema_definition": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "status": {
+          "type": "string"
+        },
+        "storage_kind": {
+          "type": "string"
+        },
+        "time_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "version",
+        "name",
+        "description",
+        "category",
+        "owner",
+        "status",
+        "market",
+        "frequency",
+        "timezone",
+        "storage_kind",
+        "schema_definition",
+        "primary_key",
+        "entity_keys",
+        "time_fields",
+        "acquisition_modes",
+        "provider_order",
+        "latest_run_status",
+        "latest_snapshot_id",
+        "latest_snapshot_at",
+        "latest_release_alias",
+        "quality_status",
+        "readiness",
+        "row_count"
+      ],
+      "type": "object"
+    },
+    "DataProductWorkspaceRead": {
+      "properties": {
+        "products": {
+          "items": {
+            "$ref": "#/components/schemas/DataProductRead"
+          },
+          "type": "array"
+        },
+        "releases": {
+          "items": {
+            "$ref": "#/components/schemas/DatasetReleaseRead"
+          },
+          "type": "array"
+        },
+        "runs": {
+          "items": {
+            "$ref": "#/components/schemas/DataPipelineRunRead"
+          },
+          "type": "array"
+        },
+        "snapshots": {
+          "items": {
+            "$ref": "#/components/schemas/DatasetSnapshotRead"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "products",
+        "runs",
+        "snapshots",
+        "releases",
+        "summary"
       ],
       "type": "object"
     },
@@ -14757,6 +15860,161 @@
       ],
       "type": "object"
     },
+    "DataRawObjectRead": {
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "object_key": {
+          "type": "string"
+        },
+        "provider_code": {
+          "type": "string"
+        },
+        "request_summary": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "row_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "provider_code",
+        "object_key",
+        "media_type",
+        "size_bytes",
+        "sha256",
+        "row_count",
+        "request_summary",
+        "complete",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "DataSnapshotConsumerRead": {
+      "properties": {
+        "consumer_id": {
+          "type": "string"
+        },
+        "consumer_type": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "consumer_type",
+        "consumer_id",
+        "name",
+        "status",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "DataSnapshotPreviewRead": {
+      "properties": {
+        "limit": {
+          "type": "integer"
+        },
+        "product_code": {
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "total_rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "product_code",
+        "total_rows",
+        "limit",
+        "rows"
+      ],
+      "type": "object"
+    },
+    "DataSnapshotQueryRead": {
+      "properties": {
+        "filters": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "product_code": {
+          "type": "string"
+        },
+        "query_engine": {
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "total_rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "product_code",
+        "total_rows",
+        "limit",
+        "rows",
+        "query_engine",
+        "filters"
+      ],
+      "type": "object"
+    },
     "DataSourceSelectionBulkRead": {
       "properties": {
         "items": {
@@ -14919,6 +16177,125 @@
         "cache_key",
         "as_of",
         "workspace"
+      ],
+      "type": "object"
+    },
+    "DatasetReleaseRead": {
+      "properties": {
+        "alias": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "product_code": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "product_code",
+        "alias",
+        "generation",
+        "snapshot_id",
+        "reason",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "DatasetSnapshotRead": {
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "effective_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "findings": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "pipeline_run_id": {
+          "type": "string"
+        },
+        "product_code": {
+          "type": "string"
+        },
+        "quality_status": {
+          "type": "string"
+        },
+        "release_aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "schema_hash": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "product_code",
+        "pipeline_run_id",
+        "status",
+        "as_of",
+        "quality_status",
+        "row_count",
+        "effective_start",
+        "effective_end",
+        "schema_hash",
+        "findings",
+        "created_at"
       ],
       "type": "object"
     },
@@ -18721,6 +20098,33 @@
           "format": "date-time",
           "type": "string"
         },
+        "dataset_query_summary": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "dataset_read_mode": {
+          "type": "string"
+        },
+        "dataset_release_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "estimated_amount": {
           "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
           "type": "string"
@@ -18786,6 +20190,10 @@
         },
         "market": {
           "type": "string"
+        },
+        "market_state_dataset_refs": {
+          "additionalProperties": true,
+          "type": "object"
         },
         "order_type": {
           "type": "string"
@@ -18897,6 +20305,11 @@
         "source_type",
         "source_id",
         "instrument_id",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
+        "market_state_dataset_refs",
         "market",
         "symbol",
         "side",
@@ -18941,6 +20354,17 @@
     },
     "OrderPlanRiskCheckRequest": {
       "properties": {
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "trade_date": {
           "format": "date",
           "type": "string"
@@ -20063,6 +21487,33 @@
           "additionalProperties": true,
           "type": "object"
         },
+        "dataset_query_summary": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "dataset_read_mode": {
+          "type": "string"
+        },
+        "dataset_release_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "ending_equity": {
           "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
           "type": "string"
@@ -20118,6 +21569,10 @@
         "status",
         "model_version",
         "input_hash",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
         "generation",
         "beginning_equity",
         "ending_equity",
@@ -20135,6 +21590,16 @@
     },
     "PerformanceDailyRebuild": {
       "properties": {
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "performance_date": {
           "format": "date",
           "type": "string"
@@ -21524,6 +22989,86 @@
       ],
       "type": "object"
     },
+    "ProductionDataGateRead": {
+      "properties": {
+        "allowed": {
+          "type": "boolean"
+        },
+        "effective_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "product_code": {
+          "type": "string"
+        },
+        "quality_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "release_generation": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "release_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "required_through": {
+          "format": "date",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "product_code",
+        "allowed",
+        "reason",
+        "release_id",
+        "release_generation",
+        "snapshot_id",
+        "quality_status",
+        "effective_end",
+        "required_through"
+      ],
+      "type": "object"
+    },
     "PythonBacktestCreateRequest": {
       "properties": {
         "code": {
@@ -21534,6 +23079,29 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "dataset_release_alias": {
+          "anyOf": [
+            {
+              "const": "research",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "research"
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "end_date": {
           "format": "date",
@@ -21593,6 +23161,29 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "dataset_release_alias": {
+          "anyOf": [
+            {
+              "const": "research",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "research"
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "end_date": {
           "format": "date",
@@ -21724,6 +23315,29 @@
           },
           "type": "array"
         },
+        "dataset_release_alias": {
+          "anyOf": [
+            {
+              "const": "research",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "research"
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "end_date": {
           "format": "date",
           "type": "string"
@@ -21820,6 +23434,29 @@
           },
           "type": "array"
         },
+        "dataset_release_alias": {
+          "anyOf": [
+            {
+              "const": "research",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "research"
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "end_date": {
           "format": "date",
           "type": "string"
@@ -21895,6 +23532,29 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "dataset_release_alias": {
+          "anyOf": [
+            {
+              "const": "research",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "research"
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "end_date": {
           "format": "date",
@@ -22148,6 +23808,17 @@
           },
           "maxItems": 20,
           "type": "array"
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "expires_in_days": {
           "default": 7,
@@ -22560,6 +24231,33 @@
           "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
           "type": "string"
         },
+        "dataset_query_summary": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "dataset_read_mode": {
+          "type": "string"
+        },
+        "dataset_release_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "estimated_fee_amount": {
           "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
           "type": "string"
@@ -22622,6 +24320,10 @@
             "$ref": "#/components/schemas/RebalanceLegRead"
           },
           "type": "array"
+        },
+        "market_state_dataset_refs": {
+          "additionalProperties": true,
+          "type": "object"
         },
         "max_position_stress_contribution": {
           "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -22699,6 +24401,11 @@
         "target_portfolio_id",
         "investment_policy_id",
         "risk_budget_id",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
+        "market_state_dataset_refs",
         "as_of",
         "base_currency",
         "status",
@@ -23190,6 +24897,26 @@
           "format": "date-time",
           "type": "string"
         },
+        "dataset_read_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "end_date": {
           "format": "date",
           "type": "string"
@@ -23302,6 +25029,8 @@
         "metrics",
         "summary",
         "environment_hash",
+        "dataset_snapshot_id",
+        "dataset_read_mode",
         "artifact_count",
         "review_supported",
         "is_shared_legacy",
@@ -23403,8 +25132,35 @@
           },
           "type": "array"
         },
+        "dataset_query_summary": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "dataset_read_mode": {
+          "type": "string"
+        },
+        "dataset_release_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "dataset_snapshot_hash": {
           "type": "string"
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "end_date": {
           "format": "date",
@@ -23549,6 +25305,10 @@
         "input_hash",
         "code_hash",
         "dataset_snapshot_hash",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
         "environment_hash",
         "result_hash",
         "started_at",
@@ -24287,6 +26047,16 @@
           "format": "date",
           "type": "string"
         },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "lookback_days": {
           "default": 252,
           "maximum": 756.0,
@@ -24363,6 +26133,33 @@
         "data_lineage": {
           "additionalProperties": true,
           "type": "object"
+        },
+        "dataset_query_summary": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "dataset_read_mode": {
+          "type": "string"
+        },
+        "dataset_release_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset_snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "factor_annualized_volatility": {
           "anyOf": [
@@ -24612,6 +26409,10 @@
         "model_version",
         "status",
         "input_hash",
+        "dataset_snapshot_id",
+        "dataset_release_id",
+        "dataset_read_mode",
+        "dataset_query_summary",
         "total_equity",
         "annualized_volatility",
         "daily_var_95",

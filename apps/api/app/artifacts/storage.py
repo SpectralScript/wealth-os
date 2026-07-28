@@ -110,6 +110,20 @@ class LocalObjectStorage:
         verify_checksum(content, expected_sha256)
         return content
 
+    def resolve_path_for_query(
+        self,
+        *,
+        object_key: str,
+        max_bytes: int,
+        expected_sha256: str,
+    ) -> str:
+        self.get_bytes(
+            object_key=object_key,
+            max_bytes=max_bytes,
+            expected_sha256=expected_sha256,
+        )
+        return str(self._resolve_key(object_key))
+
     def _resolve_key(self, object_key: str) -> Path:
         key = PurePosixPath(object_key)
         if key.is_absolute() or not key.parts or any(part in {"", ".", ".."} for part in key.parts):

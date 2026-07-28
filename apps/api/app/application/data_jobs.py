@@ -1,11 +1,15 @@
 import asyncio
 from datetime import date, datetime
-from typing import cast
+from typing import Literal, cast
 
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.application.data_products import (
+    DataProductError,
+    create_pipeline_run_record,
+)
 from app.core.config import get_settings
 from app.datahub.adapters.registry import STOCK_RESEARCH_ADAPTER_REGISTRY
 from app.datahub.jobs.ashare_datasets import (
@@ -14,12 +18,7 @@ from app.datahub.jobs.ashare_datasets import (
     AshareDatasetJobResult,
     run_ashare_dataset_job,
 )
-from app.datahub.jobs.daily_bars import (
-    DailyBarDataJobRequest,
-    DailyBarDataJobResult,
-    DailyBarFetcher,
-    run_daily_bar_data_job,
-)
+from app.datahub.jobs.daily_bars import DailyBarFetcher
 from app.datahub.jobs.trading_statuses import (
     TRADING_STATUS_DATASET_CODE,
     TradingStatusDataJobError,
@@ -31,6 +30,7 @@ from app.datahub.jobs.trading_statuses import (
 from app.datahub.registry import build_provider_client
 from app.jobs.types import JobStatus, JobType
 from app.models import DataJob, DataProviderRecord, JobRun
+from app.schemas.data_products import DataPipelineRunCreate
 from app.schemas.datahub import (
     DataJobRead,
     DataJobRunRequest,
@@ -70,6 +70,13 @@ def run_data_job_use_case(
         raise DataJobCommandError("未找到数据源。", error_code="provider_not_found")
     if not provider.is_active:
         raise DataJobCommandError("数据源未启用。", error_code="provider_inactive")
+
+    if payload.dataset == "cn_a_daily_bars":
+        return run_daily_bar_pipeline_compatibility(
+            db,
+            payload=payload,
+            user_id=user_id,
+        )
 
     if payload.execute_now:
         if payload.provider_code not in {"akshare", "tushare"}:
@@ -218,8 +225,8 @@ def project_data_jobs_with_executions(
     *,
     user_id: str,
 ) -> list[DataJobRead]:
-    data_job_ids = [job.id for job in data_jobs]
-    if not data_job_ids:
+    execution_domain_ids = [job.pipeline_run_id or job.id for job in data_jobs]
+    if not execution_domain_ids:
         return []
     executions = db.scalars(
         select(JobRun)
@@ -227,7 +234,7 @@ def project_data_jobs_with_executions(
         .where(
             JobRun.job_type == JobType.DATA_SYNC.value,
             JobRun.owner_user_id == user_id,
-            JobRun.domain_run_id.in_(data_job_ids),
+            JobRun.domain_run_id.in_(execution_domain_ids),
         )
         .order_by(JobRun.created_at.desc())
     )
@@ -236,9 +243,80 @@ def project_data_jobs_with_executions(
         if execution.domain_run_id is not None:
             execution_by_domain_id.setdefault(execution.domain_run_id, execution)
     return [
-        project_data_job(job, execution=execution_by_domain_id.get(job.id))
+        project_data_job(
+            job,
+            execution=execution_by_domain_id.get(job.pipeline_run_id or job.id),
+        )
         for job in data_jobs
     ]
+
+
+def run_daily_bar_pipeline_compatibility(
+    db: Session,
+    *,
+    payload: DataJobRunRequest,
+    user_id: str,
+) -> DataJobRead:
+    """将旧日线任务命令映射到统一异步数据产品 Pipeline。"""
+
+    if payload.provider_code not in {"tushare", "akshare"}:
+        raise DataJobCommandError(
+            "A 股日线数据产品当前只支持 tushare 或 akshare。",
+            error_code="unsupported_provider",
+        )
+    provider_code = cast(Literal["tushare", "akshare"], payload.provider_code)
+    try:
+        pipeline_payload = DataPipelineRunCreate(
+            mode="backfill",
+            provider_code=provider_code,
+            start=parse_daily_bar_compatibility_date(payload.params, "start"),
+            end=parse_daily_bar_compatibility_date(payload.params, "end"),
+            symbols=payload.symbols,
+            release_alias="research",
+            release_reason=f"兼容旧数据任务 {payload.job_code} 的日线同步",
+        )
+        creation = create_pipeline_run_record(
+            db,
+            product_code=payload.dataset,
+            payload=pipeline_payload,
+            user_id=user_id,
+            idempotency_key=None,
+        )
+    except DataProductError as exc:
+        raise DataJobCommandError(str(exc), error_code="invalid_payload") from exc
+
+    params = {
+        **payload.params,
+        "execution_mode": "data_product_pipeline",
+        "legacy_execute_now_requested": payload.execute_now,
+    }
+    data_job = DataJob(
+        pipeline_run_id=creation.run.id,
+        job_code=payload.job_code,
+        provider_code=payload.provider_code,
+        dataset=payload.dataset,
+        market=payload.market or "CN_A",
+        symbols=payload.symbols,
+        job_type=payload.job_type,
+        status="queued",
+        records_fetched=0,
+        records_inserted=0,
+        records_updated=0,
+        records_failed=0,
+        params=params,
+        lineage={
+            "created_by": user_id,
+            "pipeline_run_id": creation.run.id,
+            "job_run_id": creation.job.id,
+            "release_alias": creation.run.release_alias,
+            "compatibility_adapter": "data_job.cn_a_daily_bars.v1",
+        },
+    )
+    db.add(data_job)
+    db.commit()
+    db.refresh(data_job)
+    db.refresh(creation.job)
+    return project_data_job(data_job, execution=creation.job)
 
 
 def build_queued_job_params_and_lineage(
@@ -359,6 +437,15 @@ def parse_data_job_date_param(params: dict[str, object], key: str) -> date:
         ) from exc
 
 
+def parse_daily_bar_compatibility_date(
+    params: dict[str, object],
+    key: Literal["start", "end"],
+) -> date:
+    if key not in params and "trade_date" in params:
+        return parse_data_job_date_param(params, "trade_date")
+    return parse_data_job_date_param(params, key)
+
+
 def run_execute_now_job(
     db: Session,
     *,
@@ -366,7 +453,7 @@ def run_execute_now_job(
     user_id: str | None,
     daily_bar_provider: DailyBarFetcher,
     ashare_dataset_provider: AshareDatasetFetcher,
-) -> DailyBarDataJobResult | AshareDatasetJobResult | TradingStatusDataJobResult:
+) -> AshareDatasetJobResult | TradingStatusDataJobResult:
     tushare_only_datasets = {
         "cn_a_corporate_actions",
         "cn_a_trading_statuses",
@@ -376,24 +463,6 @@ def run_execute_now_job(
             "A 股公司行动与停复牌状态当前仅支持通过 TuShare Pro 立即同步。",
             error_code="unsupported_provider",
         )
-    if payload.dataset == "cn_a_daily_bars":
-        run_result = asyncio.run(
-            run_daily_bar_data_job(
-                db,
-                request=DailyBarDataJobRequest(
-                    job_code=payload.job_code,
-                    provider_code=payload.provider_code,
-                    market=payload.market or "CN_A",
-                    symbols=payload.symbols,
-                    start=parse_data_job_date_param(payload.params, "start"),
-                    end=parse_data_job_date_param(payload.params, "end"),
-                ),
-                provider=daily_bar_provider,
-            )
-        )
-        db.commit()
-        return run_result
-
     if payload.dataset == TRADING_STATUS_DATASET_CODE:
         try:
             trading_status_result = asyncio.run(

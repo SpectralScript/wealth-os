@@ -104,6 +104,7 @@ export type MultiStrategyTargetCreate = {
 export type RebalanceCalculateRequest = {
   account_id?: string | null;
   account_ids: string[];
+  dataset_snapshot_id?: string | null;
   min_trade_weight: string;
   expires_in_days: number;
 };
@@ -209,6 +210,11 @@ export type RebalanceProposalRead = {
   target_portfolio_id: string;
   investment_policy_id: string | null;
   risk_budget_id: string | null;
+  dataset_snapshot_id?: string | null;
+  dataset_release_id?: string | null;
+  dataset_read_mode?: string;
+  dataset_query_summary?: Record<string, unknown>;
+  market_state_dataset_refs?: Record<string, unknown>;
   as_of: string;
   base_currency?: string;
   status: string;

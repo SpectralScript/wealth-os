@@ -89,6 +89,23 @@ class ResearchRun(Base):
     input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     dataset_snapshot_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    dataset_snapshot_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dataset_snapshots.id", ondelete="RESTRICT"),
+        index=True,
+    )
+    dataset_release_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dataset_releases.id", ondelete="RESTRICT"),
+    )
+    dataset_read_mode: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+        default="legacy_hot_projection",
+    )
+    dataset_query_summary: Mapped[dict[str, Any]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+    )
     environment_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     result_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     started_at: Mapped[datetime] = mapped_column(

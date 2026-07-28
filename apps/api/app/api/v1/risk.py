@@ -110,6 +110,7 @@ def post_risk_snapshot(
             minimum_observations=payload.minimum_observations,
             target_portfolio_id=payload.target_portfolio_id,
             account_ids=payload.account_ids,
+            dataset_snapshot_id=payload.dataset_snapshot_id,
         )
     except RiskAnalyticsError as exc:
         raise HTTPException(

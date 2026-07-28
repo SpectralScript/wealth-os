@@ -202,6 +202,18 @@ const overview = {
       source_type: "manual",
       source_id: null,
       instrument_id: "instrument-1",
+      dataset_snapshot_id: "snapshot-production-12345678",
+      dataset_release_id: "release-production-1",
+      dataset_read_mode: "dataset_snapshot",
+      dataset_query_summary: { release_alias: "production" },
+      market_state_dataset_refs: {
+        cn_a_trade_calendar: {
+          snapshot_id: "calendar-production-12345678",
+        },
+        cn_a_trading_statuses: {
+          snapshot_id: "status-production-12345678",
+        },
+      },
       market: "CN",
       symbol: "600000.SS",
       side: "buy",
@@ -532,6 +544,9 @@ describe("交易", () => {
     expect(screen.queryByText("买入 500.0000 · 限价")).toBeNull();
     expect(screen.queryByText("已预检查 · 预计金额 12000.0000")).toBeNull();
     expect(screen.getByText("待预检查")).toBeTruthy();
+    expect(screen.getByText("交易 Snapshot snapshot")).toBeTruthy();
+    expect(screen.getByText("交易日历 calendar")).toBeTruthy();
+    expect(screen.getByText("交易状态 status-p")).toBeTruthy();
     expect(screen.getAllByText("600000.SS").length).toBeGreaterThan(0);
     expect(screen.queryByText("执行订单")).toBeNull();
   });
@@ -1598,6 +1613,12 @@ describe("交易", () => {
           model_version: "pypfopt-ledoit-wolf-base-currency-v2",
           status: "ready",
           input_hash: "a".repeat(64),
+          dataset_snapshot_id: "snapshot-risk-20260517",
+          dataset_release_id: "release-production-1",
+          dataset_read_mode: "dataset_snapshot",
+          dataset_query_summary: {
+            release_alias: "production",
+          },
           total_equity: "112000.0000",
           annualized_volatility: "0.128",
           daily_var_95: "1484.25",
@@ -1768,6 +1789,7 @@ describe("交易", () => {
       expect(screen.getByText("组合协方差风险")).toBeTruthy();
     });
     expect(screen.getByText("数据就绪")).toBeTruthy();
+    expect(screen.getByText("数据 Snapshot snapshot")).toBeTruthy();
     expect(screen.getByText("12.80%")).toBeTruthy();
     expect(screen.getByText("1,484.25")).toBeTruthy();
     expect(screen.getByText("1,861.76")).toBeTruthy();

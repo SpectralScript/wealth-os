@@ -1,6 +1,7 @@
 type WorkspaceAliases = Record<string, string>;
 
-const dataWorkspaces = new Set(["items", "sources", "runs"]);
+const dataWorkspaceAliases: WorkspaceAliases = { items: "products" };
+const dataWorkspaces = new Set(["products", "sources", "runs", "quality", "snapshots"]);
 
 export function workspaceFromPath(pathname: string, basePath: string) {
   const segments = pathname.split("/").filter(Boolean);
@@ -25,10 +26,12 @@ export function getWorkflowWorkspace<T extends string>(
 export function getDataWorkflowPathState(pathname: string) {
   const segments = pathname.split("/").filter(Boolean);
   const workspace = segments[0] === "data" ? segments[1] ?? null : null;
-  const activeWorkspace = workspace && dataWorkspaces.has(workspace) ? workspace : null;
+  const normalizedWorkspace = normalizeWorkspace(workspace, dataWorkspaceAliases);
+  const activeWorkspace =
+    normalizedWorkspace && dataWorkspaces.has(normalizedWorkspace) ? normalizedWorkspace : null;
 
   return {
-    initialItemCode: activeWorkspace === "items" ? segments[2] ?? null : null,
+    initialProductCode: activeWorkspace === "products" ? segments[2] ?? null : null,
     initialProviderCode: activeWorkspace === "sources" ? segments[2] ?? null : null,
     workspace: activeWorkspace,
   };

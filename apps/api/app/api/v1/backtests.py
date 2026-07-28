@@ -5,6 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.application.backtest_projections import backtest_run_to_read, load_reports_for_runs
+from app.application.research_data import (
+    ResearchDatasetReferenceError,
+    freeze_research_job_dataset_reference,
+)
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.jobs.types import JobType
@@ -65,20 +69,28 @@ def create_backtest(
     db: DbSession,
 ) -> BacktestRunRead:
     _ = current_user
-    run = run_backtest(
-        db,
-        owner_user_id=current_user.id,
-        strategy_code=payload.strategy_code,
-        version=payload.version,
-        market=payload.market,
-        symbols=payload.symbols,
-        start_date=payload.start_date,
-        end_date=payload.end_date,
-        initial_cash=payload.initial_cash,
-        fee_model=payload.fee_model,
-        slippage_model=payload.slippage_model,
-        price_adjustment_mode=payload.price_adjustment_mode,
-    )
+    try:
+        run = run_backtest(
+            db,
+            owner_user_id=current_user.id,
+            strategy_code=payload.strategy_code,
+            version=payload.version,
+            market=payload.market,
+            symbols=payload.symbols,
+            start_date=payload.start_date,
+            end_date=payload.end_date,
+            initial_cash=payload.initial_cash,
+            fee_model=payload.fee_model,
+            slippage_model=payload.slippage_model,
+            price_adjustment_mode=payload.price_adjustment_mode,
+            corporate_action_dataset_snapshot_id=(payload.corporate_action_dataset_snapshot_id),
+            corporate_action_dataset_release_alias=(payload.corporate_action_dataset_release_alias),
+        )
+    except ResearchDatasetReferenceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
     db.commit()
     return backtest_run_to_read(run, get_backtest_report(db, run.id))
 
@@ -347,6 +359,13 @@ def submit_python_job(
     idempotency_key: str | None,
 ) -> JobRunRead:
     settings = get_settings()
+    try:
+        payload = freeze_research_job_dataset_reference(db, payload=payload)
+    except ResearchDatasetReferenceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
     try:
         creation = create_job(
             db,

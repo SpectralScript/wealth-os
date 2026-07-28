@@ -24,6 +24,7 @@ class OrderPlanCreate(BaseModel):
 
 class OrderPlanRiskCheckRequest(BaseModel):
     trade_date: date
+    dataset_snapshot_id: str | None = Field(default=None, max_length=36)
 
 
 class OrderPlanApproveRequest(BaseModel):
@@ -54,6 +55,11 @@ class OrderPlanRead(BaseModel):
     source_type: str
     source_id: str | None
     instrument_id: str | None
+    dataset_snapshot_id: str | None
+    dataset_release_id: str | None
+    dataset_read_mode: str
+    dataset_query_summary: dict[str, object]
+    market_state_dataset_refs: dict[str, object]
     market: str
     symbol: str
     side: str

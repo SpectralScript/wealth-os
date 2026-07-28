@@ -130,6 +130,8 @@ describe("usePythonResearchJobs", () => {
       reviewed_by_user_id: null,
       quality_status: "ready",
       quality_findings: [],
+      dataset_snapshot_id: "snapshot-1",
+      dataset_read_mode: "dataset_snapshot",
       environment_hash: "a".repeat(64),
       artifacts: [resultArtifact],
     });
@@ -153,6 +155,9 @@ describe("usePythonResearchJobs", () => {
     expect(apiMocks.fetchJobs).toHaveBeenCalledWith("access-token", { limit: 20 });
     expect(result.current.activeJob?.status).toBe("succeeded");
     expect(result.current.backtestResult?.summary).toBe("异步回测完成。");
+    expect(result.current.researchHistory[0]?.dataset_snapshot_id).toBe(
+      "snapshot-1",
+    );
     expect(apiMocks.fetchResearchRun).toHaveBeenCalledWith(
       "access-token",
       "research-run-1",

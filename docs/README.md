@@ -6,7 +6,7 @@
 
 ```text
 docs/
-  overview/      产品边界、投资工作流、目标系统架构、领域模型
+  overview/      产品边界、投资工作流、目标系统架构、数据模块架构、领域模型
   development/   本地开发、测试、前端 UI 规范
   operations/    DataHub、部署、发布验收、备份恢复
   reference/     API、配置、数据格式、市场规则、外部框架选型
@@ -24,10 +24,11 @@ docs/
 2. [投资决策工作流](overview/investment-workflow.md)
 3. [系统功能架构](overview/system-function-architecture.md)
 4. [系统架构](overview/system-architecture.md)
-5. [领域模型](overview/domain-model.md)
-6. [当前状态](project/status.md)
-7. [当前前后端功能架构评估](project/function-architecture-assessment.md)
-8. [路线图](project/roadmap.md)
+5. [数据模块架构与用例](overview/data-module-architecture.md)
+6. [领域模型](overview/domain-model.md)
+7. [当前状态](project/status.md)
+8. [当前前后端功能架构评估](project/function-architecture-assessment.md)
+9. [路线图](project/roadmap.md)
 
 ### 开发功能
 
@@ -65,6 +66,7 @@ docs/
 | 日常、每周和周期投资工作流 | [投资决策工作流](overview/investment-workflow.md) |
 | 功能分层、能力域与前后端职责 | [系统功能架构](overview/system-function-architecture.md) |
 | 运行时、代码和部署结构 | [系统架构](overview/system-architecture.md) |
+| 数据产品、获取、存储、使用、快照、质量与数据工作区 | [数据模块架构与用例](overview/data-module-architecture.md) |
 | 领域对象、关系和不变量 | [领域模型](overview/domain-model.md) |
 | 量化框架借鉴、依赖选择和集成边界 | [量化框架与技术选型](reference/quant-frameworks.md) |
 | 本地环境与测试方法 | [开发指南](development/README.md) |

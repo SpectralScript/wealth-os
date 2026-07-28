@@ -6,7 +6,23 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import AdjustmentFactorRecord, DailyBarRecord, DataProviderRecord
+from app.application.research_data import (
+    ResearchDatasetReferenceError,
+    load_research_adjustment_factors,
+    resolve_research_adjustment_dataset_reference,
+)
+from app.application.risk_data import (
+    RiskAdjustmentFactorLike,
+    RiskInstrumentReference,
+)
+from app.core.config import Settings
+from app.core.time import now_china
+from app.models import (
+    AdjustmentFactorRecord,
+    DailyBarRecord,
+    DataProviderRecord,
+    Instrument,
+)
 from app.services.price_adjustments import (
     PRICE_ADJUSTMENT_POLICY_VERSION,
     PriceAdjustmentError,
@@ -28,6 +44,9 @@ def list_adjusted_daily_bars(
     known_at_lte: datetime | None,
     provider_code: str | None,
     limit: int,
+    settings: Settings,
+    factor_snapshot_id: str | None = None,
+    factor_release_alias: str = "research",
 ) -> list[dict[str, object]]:
     """按单一明确口径返回 K 线；复权模式缺因子时整体失败。"""
 
@@ -48,33 +67,114 @@ def list_adjusted_daily_bars(
     if not bars:
         return []
 
-    factors_by_date: dict[date, AdjustmentFactorRecord] = {}
+    factors_by_date: dict[date, RiskAdjustmentFactorLike] = {}
+    factor_provider_codes: dict[str, str] = {}
+    factor_snapshot_reference: str | None = None
+    factor_release_reference: str | None = None
+    factor_read_mode = "not_applicable"
+    factor_dual_read_status = "not_applicable"
     if mode != "raw":
-        factor_statement = (
-            select(AdjustmentFactorRecord)
-            .options(selectinload(AdjustmentFactorRecord.provider))
-            .where(
-                AdjustmentFactorRecord.market == market,
-                AdjustmentFactorRecord.symbol == symbol,
-                AdjustmentFactorRecord.trade_date >= bars[0].trade_date,
-                AdjustmentFactorRecord.trade_date <= bars[-1].trade_date,
+        try:
+            reference = resolve_research_adjustment_dataset_reference(
+                db,
+                snapshot_id=factor_snapshot_id,
+                release_alias=factor_release_alias,
+                start_date=bars[0].trade_date,
+                end_date=bars[-1].trade_date,
+                symbols=[symbol.upper()],
             )
-            .order_by(
-                AdjustmentFactorRecord.trade_date,
-                AdjustmentFactorRecord.known_at,
-                AdjustmentFactorRecord.ingested_at,
-                AdjustmentFactorRecord.created_at,
+        except ResearchDatasetReferenceError as exc:
+            raise PriceAdjustmentError(str(exc)) from exc
+        factor_snapshot_reference = reference.snapshot_id
+        factor_release_reference = reference.release_id
+        factor_read_mode = reference.read_mode
+        factor_rows: list[RiskAdjustmentFactorLike]
+        if reference.snapshot_id is None:
+            factor_statement = (
+                select(AdjustmentFactorRecord)
+                .options(selectinload(AdjustmentFactorRecord.provider))
+                .where(
+                    AdjustmentFactorRecord.market == market,
+                    AdjustmentFactorRecord.symbol == symbol,
+                    AdjustmentFactorRecord.trade_date >= bars[0].trade_date,
+                    AdjustmentFactorRecord.trade_date <= bars[-1].trade_date,
+                )
+                .order_by(
+                    AdjustmentFactorRecord.trade_date,
+                    AdjustmentFactorRecord.known_at,
+                    AdjustmentFactorRecord.ingested_at,
+                    AdjustmentFactorRecord.created_at,
+                )
             )
-        )
-        if known_at_lte is not None:
-            factor_statement = factor_statement.where(
-                AdjustmentFactorRecord.known_at <= known_at_lte
+            if known_at_lte is not None:
+                factor_statement = factor_statement.where(
+                    AdjustmentFactorRecord.known_at <= known_at_lte
+                )
+            if provider_code is not None:
+                factor_statement = factor_statement.join(
+                    AdjustmentFactorRecord.provider
+                ).where(DataProviderRecord.code == provider_code)
+            legacy_factor_rows = list(db.scalars(factor_statement))
+            factor_rows = list(legacy_factor_rows)
+            factor_provider_codes = {
+                factor.provider_id: factor.provider.code
+                for factor in legacy_factor_rows
+            }
+        else:
+            instrument_ids = {
+                bar.instrument_id for bar in bars if bar.instrument_id is not None
+            }
+            if len(instrument_ids) != 1 or any(
+                bar.instrument_id is None for bar in bars
+            ):
+                raise PriceAdjustmentError(
+                    "正式复权 Snapshot 要求区间内日 K 解析到同一永久证券标识。"
+                )
+            instrument = db.get(Instrument, next(iter(instrument_ids)))
+            if instrument is None:
+                raise PriceAdjustmentError(
+                    "正式复权 Snapshot 对应的永久证券不存在。"
+                )
+            loaded_factors, factor_evidence = (
+                load_research_adjustment_factors(
+                    db,
+                    snapshot_id=reference.snapshot_id,
+                    instruments=[
+                        RiskInstrumentReference(
+                            instrument_id=instrument.id,
+                            market=market,
+                            symbol=symbol,
+                        )
+                    ],
+                    start_date=bars[0].trade_date,
+                    end_date=bars[-1].trade_date,
+                    known_at_lte=known_at_lte or now_china(),
+                    settings=settings,
+                )
             )
-        if provider_code is not None:
-            factor_statement = factor_statement.join(
-                AdjustmentFactorRecord.provider
-            ).where(DataProviderRecord.code == provider_code)
-        for factor_row in db.scalars(factor_statement):
+            factor_rows = loaded_factors
+            factor_dual_read_status = str(
+                factor_evidence["dual_read_status"]
+            )
+            provider_ids = sorted(
+                {factor.provider_id for factor in factor_rows}
+            )
+            factor_provider_codes = {
+                provider.id: provider.code
+                for provider in db.scalars(
+                    select(DataProviderRecord).where(
+                        DataProviderRecord.id.in_(provider_ids)
+                    )
+                )
+            }
+            if provider_code is not None:
+                factor_rows = [
+                    factor
+                    for factor in factor_rows
+                    if factor_provider_codes.get(factor.provider_id)
+                    == provider_code
+                ]
+        for factor_row in factor_rows:
             factors_by_date[factor_row.trade_date] = factor_row
 
         missing_dates = [
@@ -125,7 +225,7 @@ def list_adjusted_daily_bars(
                     factor_record.id if factor_record is not None else None
                 ),
                 "factor_provider_code": (
-                    factor_record.provider.code
+                    factor_provider_codes.get(factor_record.provider_id)
                     if factor_record is not None
                     else None
                 ),
@@ -134,6 +234,10 @@ def list_adjusted_daily_bars(
                     if factor_record is not None
                     else None
                 ),
+                "factor_snapshot_id": factor_snapshot_reference,
+                "factor_release_id": factor_release_reference,
+                "factor_read_mode": factor_read_mode,
+                "factor_dual_read_status": factor_dual_read_status,
                 "policy_version": PRICE_ADJUSTMENT_POLICY_VERSION,
             }
         )

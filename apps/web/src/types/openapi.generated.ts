@@ -7,9 +7,13 @@ export type OpenApiSchemas = {
     amount: string;
     anchor_factor: string | null;
     close: string;
+    factor_dual_read_status: "not_applicable" | "matched";
     factor_known_at: string | null;
     factor_provider_code: string | null;
+    factor_read_mode: "not_applicable" | "legacy_hot_projection" | "dataset_snapshot";
     factor_record_id: string | null;
+    factor_release_id: string | null;
+    factor_snapshot_id: string | null;
     high: string;
     id: string;
     instrument_id: string | null;
@@ -71,6 +75,8 @@ export type OpenApiSchemas = {
     step_code: string;
   };
   "BacktestCreateRequest": {
+    corporate_action_dataset_release_alias?: "research";
+    corporate_action_dataset_snapshot_id?: string | null;
     end_date: string;
     fee_model?: Record<string, unknown>;
     initial_cash: number | string;
@@ -481,6 +487,18 @@ export type OpenApiSchemas = {
     live_trading_enabled: boolean;
     safety_switches: Array<OpenApiSchemas["BrokerSafetySwitchRead"]>;
   };
+  "CanonicalPartitionRead": {
+    effective_end: string | null;
+    effective_start: string | null;
+    id: string;
+    object_key: string;
+    partition_key: Record<string, unknown>;
+    raw_object_ids?: Array<string>;
+    row_count: number;
+    schema_hash: string;
+    sha256: string;
+    status: string;
+  };
   "ComponentHealth": {
     display_name: string;
     message: string;
@@ -879,6 +897,7 @@ export type OpenApiSchemas = {
     lineage: Record<string, unknown>;
     market: string | null;
     params: Record<string, unknown>;
+    pipeline_run_id: string | null;
     provider_code: string;
     records_failed: number;
     records_fetched: number;
@@ -962,6 +981,73 @@ export type OpenApiSchemas = {
     ready_dataset_count: number;
     running_job_count: number;
     stale_dataset_count?: number;
+  };
+  "DataPipelineLineageRead": {
+    consumers?: Array<OpenApiSchemas["DataSnapshotConsumerRead"]>;
+    partitions: Array<OpenApiSchemas["CanonicalPartitionRead"]>;
+    pipeline_run_id: string;
+    product_code: string;
+    raw_objects: Array<OpenApiSchemas["DataRawObjectRead"]>;
+    release_aliases?: Array<string>;
+    snapshot_id: string | null;
+  };
+  "DataPipelineRunCreate": {
+    end?: string | null;
+    mode?: "incremental" | "backfill" | "replay" | "snapshot";
+    provider_code?: "tushare" | "akshare" | null;
+    raw_object_ids?: Array<string>;
+    release_alias?: "research" | "production" | null;
+    release_reason?: string;
+    start?: string | null;
+    symbols?: Array<string>;
+  };
+  "DataPipelineRunRead": {
+    created_at: string;
+    error_code: string | null;
+    error_message: string | null;
+    finished_at: string | null;
+    id: string;
+    job_run_id: string;
+    mode: string;
+    product_code: string;
+    release_alias: string | null;
+    scope: Record<string, unknown>;
+    started_at: string | null;
+    stats: Record<string, unknown>;
+    status: string;
+  };
+  "DataProductRead": {
+    acquisition_modes: Array<string>;
+    category: string;
+    code: string;
+    description: string;
+    entity_keys: Array<string>;
+    frequency: string | null;
+    latest_release_alias: string | null;
+    latest_run_status: string | null;
+    latest_snapshot_at: string | null;
+    latest_snapshot_id: string | null;
+    market: string | null;
+    name: string;
+    owner: string;
+    primary_key: Array<string>;
+    provider_order: Array<string>;
+    quality_status: string;
+    readiness: string;
+    row_count: number;
+    schema_definition: Record<string, unknown>;
+    status: string;
+    storage_kind: string;
+    time_fields: Array<string>;
+    timezone: string;
+    version: number;
+  };
+  "DataProductWorkspaceRead": {
+    products: Array<OpenApiSchemas["DataProductRead"]>;
+    releases: Array<OpenApiSchemas["DatasetReleaseRead"]>;
+    runs: Array<OpenApiSchemas["DataPipelineRunRead"]>;
+    snapshots: Array<OpenApiSchemas["DatasetSnapshotRead"]>;
+    summary: Record<string, number>;
   };
   "DataProviderCapabilityRead": {
     category: string;
@@ -1076,6 +1162,41 @@ export type OpenApiSchemas = {
     symbol: string | null;
     trade_date: string | null;
   };
+  "DataRawObjectRead": {
+    complete: boolean;
+    created_at: string;
+    id: string;
+    media_type: string;
+    object_key: string;
+    provider_code: string;
+    request_summary: Record<string, unknown>;
+    row_count: number | null;
+    sha256: string;
+    size_bytes: number;
+  };
+  "DataSnapshotConsumerRead": {
+    consumer_id: string;
+    consumer_type: string;
+    created_at: string;
+    name: string;
+    status: string;
+  };
+  "DataSnapshotPreviewRead": {
+    limit: number;
+    product_code: string;
+    rows: Array<Record<string, unknown>>;
+    snapshot_id: string;
+    total_rows: number;
+  };
+  "DataSnapshotQueryRead": {
+    filters: Record<string, unknown>;
+    limit: number;
+    product_code: string;
+    query_engine: string;
+    rows: Array<Record<string, unknown>>;
+    snapshot_id: string;
+    total_rows: number;
+  };
   "DataSourceSelectionBulkRead": {
     items: Array<OpenApiSchemas["DataSourceSelectionRead"]>;
   };
@@ -1104,6 +1225,30 @@ export type OpenApiSchemas = {
     providers?: Array<OpenApiSchemas["DataProviderWithHealthRead"]>;
     quality_issues?: Array<OpenApiSchemas["DataQualityIssueRead"]>;
     workspace: "items" | "sources" | "runs";
+  };
+  "DatasetReleaseRead": {
+    alias: string;
+    created_at: string;
+    generation: number;
+    id: string;
+    product_code: string;
+    reason: string;
+    snapshot_id: string;
+  };
+  "DatasetSnapshotRead": {
+    as_of: string;
+    created_at: string;
+    effective_end: string | null;
+    effective_start: string | null;
+    findings: Array<Record<string, unknown>>;
+    id: string;
+    pipeline_run_id: string;
+    product_code: string;
+    quality_status: string;
+    release_aliases?: Array<string>;
+    row_count: number;
+    schema_hash: string;
+    status: string;
   };
   "EtfHoldingSnapshotImportRequest": {
     as_of: string;
@@ -1783,6 +1928,10 @@ export type OpenApiSchemas = {
     cost_model_version: string;
     cost_profile: Record<string, unknown>;
     created_at: string;
+    dataset_query_summary: Record<string, unknown>;
+    dataset_read_mode: string;
+    dataset_release_id: string | null;
+    dataset_snapshot_id: string | null;
     estimated_amount: string;
     estimated_commission: string;
     estimated_execution_price: string;
@@ -1796,6 +1945,7 @@ export type OpenApiSchemas = {
     instrument_id: string | null;
     limit_price: string | null;
     market: string;
+    market_state_dataset_refs: Record<string, unknown>;
     order_type: string;
     ownership_allocation: Array<Record<string, unknown>>;
     planned_account_id: string | null;
@@ -1818,6 +1968,7 @@ export type OpenApiSchemas = {
     reason: string;
   };
   "OrderPlanRiskCheckRequest": {
+    dataset_snapshot_id?: string | null;
     trade_date: string;
   };
   "OrderRead": {
@@ -1982,6 +2133,10 @@ export type OpenApiSchemas = {
     cash_flow: string;
     created_at: string;
     data_lineage: Record<string, unknown>;
+    dataset_query_summary: Record<string, unknown>;
+    dataset_read_mode: string;
+    dataset_release_id: string | null;
+    dataset_snapshot_id: string | null;
     ending_equity: string;
     fee: string;
     generation: number;
@@ -1997,6 +2152,7 @@ export type OpenApiSchemas = {
     updated_at: string;
   };
   "PerformanceDailyRebuild": {
+    dataset_snapshot_id?: string | null;
     performance_date: string;
     portfolio_id: string;
   };
@@ -2246,9 +2402,22 @@ export type OpenApiSchemas = {
     symbol: string;
     updated_at: string;
   };
+  "ProductionDataGateRead": {
+    allowed: boolean;
+    effective_end: string | null;
+    product_code: string;
+    quality_status: string | null;
+    reason: string;
+    release_generation: number | null;
+    release_id: string | null;
+    required_through: string;
+    snapshot_id: string | null;
+  };
   "PythonBacktestCreateRequest": {
     code: string;
     data_items?: Array<string>;
+    dataset_release_alias?: "research" | null;
+    dataset_snapshot_id?: string | null;
     end_date: string;
     initial_cash: number | string;
     market: string;
@@ -2260,6 +2429,8 @@ export type OpenApiSchemas = {
   "PythonBacktestParameterScanRequest": {
     code: string;
     data_items?: Array<string>;
+    dataset_release_alias?: "research" | null;
+    dataset_snapshot_id?: string | null;
     end_date: string;
     initial_cash: number | string;
     market: string;
@@ -2284,6 +2455,8 @@ export type OpenApiSchemas = {
     code: string;
     cost_multipliers?: Array<number | string>;
     data_items?: Array<string>;
+    dataset_release_alias?: "research" | null;
+    dataset_snapshot_id?: string | null;
     end_date: string;
     initial_cash: number | string;
     market: string;
@@ -2301,6 +2474,8 @@ export type OpenApiSchemas = {
   "PythonVectorizedParameterScanRequest": {
     code: string;
     data_items?: Array<string>;
+    dataset_release_alias?: "research" | null;
+    dataset_snapshot_id?: string | null;
     end_date: string;
     initial_cash: number | string;
     market: string;
@@ -2314,6 +2489,8 @@ export type OpenApiSchemas = {
   };
   "QlibWorkflowCreateRequest": {
     data_items?: Array<string>;
+    dataset_release_alias?: "research" | null;
+    dataset_snapshot_id?: string | null;
     end_date: string;
     feature_set?: "wealthquant_price_volume_v1";
     label_horizon_sessions?: number;
@@ -2362,6 +2539,7 @@ export type OpenApiSchemas = {
   "RebalanceCalculateRequest": {
     account_id?: string | null;
     account_ids?: Array<string>;
+    dataset_snapshot_id?: string | null;
     expires_in_days?: number;
     min_trade_weight?: number | string;
   };
@@ -2439,6 +2617,10 @@ export type OpenApiSchemas = {
     converted_at: string | null;
     created_at: string;
     current_stress_loss: string;
+    dataset_query_summary: Record<string, unknown>;
+    dataset_read_mode: string;
+    dataset_release_id: string | null;
+    dataset_snapshot_id: string | null;
     estimated_fee_amount: string;
     estimated_net_cash_change: string;
     estimated_slippage_amount: string;
@@ -2453,6 +2635,7 @@ export type OpenApiSchemas = {
     input_snapshot: Record<string, unknown>;
     investment_policy_id: string | null;
     legs: Array<OpenApiSchemas["RebalanceLegRead"]>;
+    market_state_dataset_refs: Record<string, unknown>;
     max_position_stress_contribution: string;
     min_trade_weight: string;
     portfolio_id: string;
@@ -2557,6 +2740,8 @@ export type OpenApiSchemas = {
   "ResearchHistoryItemRead": {
     artifact_count: number;
     created_at: string;
+    dataset_read_mode: string | null;
+    dataset_snapshot_id: string | null;
     end_date: string;
     engine: string;
     environment_hash: string | null;
@@ -2596,7 +2781,11 @@ export type OpenApiSchemas = {
     code_hash: string;
     created_at: string;
     data_items: Array<string>;
+    dataset_query_summary: Record<string, unknown>;
+    dataset_read_mode: string;
+    dataset_release_id: string | null;
     dataset_snapshot_hash: string;
+    dataset_snapshot_id: string | null;
     end_date: string;
     engine: string;
     environment_hash: string;
@@ -2748,6 +2937,7 @@ export type OpenApiSchemas = {
   "RiskSnapshotCreate": {
     account_ids?: Array<string>;
     as_of: string;
+    dataset_snapshot_id?: string | null;
     lookback_days?: number;
     minimum_observations?: number;
     portfolio_id: string;
@@ -2764,6 +2954,10 @@ export type OpenApiSchemas = {
     daily_expected_shortfall_95: string;
     daily_var_95: string;
     data_lineage: Record<string, unknown>;
+    dataset_query_summary: Record<string, unknown>;
+    dataset_read_mode: string;
+    dataset_release_id: string | null;
+    dataset_snapshot_id: string | null;
     factor_annualized_volatility: string | null;
     factor_categorical_control_schemes: Record<string, unknown>;
     factor_categorical_control_statuses: Record<string, unknown>;

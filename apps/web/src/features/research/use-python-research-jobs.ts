@@ -592,6 +592,8 @@ function researchRunToHistoryItem(
     metrics: run.metrics,
     summary: run.summary,
     environment_hash: run.environment_hash,
+    dataset_snapshot_id: run.dataset_snapshot_id,
+    dataset_read_mode: run.dataset_read_mode,
     artifact_count: run.artifacts.length,
     review_supported: true,
     is_shared_legacy: false,

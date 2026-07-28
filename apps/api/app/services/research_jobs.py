@@ -172,6 +172,17 @@ def _run_job(db: Session, job: JobRun) -> ResearchExecutionResult:
         start_date=payload.start_date,
         end_date=payload.end_date,
         data_items=payload.data_items,
+        dataset_snapshot_id=(
+            str(job.payload["dataset_snapshot_id"])
+            if job.payload.get("dataset_snapshot_id")
+            else None
+        ),
+        dataset_reference=(
+            dict(job.payload["dataset_query_summary"])
+            if isinstance(job.payload.get("dataset_query_summary"), dict)
+            else None
+        ),
+        settings=get_settings(),
     )
     request = SandboxResearchInput.from_snapshot(
         job_type=JobType(job.job_type),

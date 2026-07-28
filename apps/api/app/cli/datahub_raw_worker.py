@@ -1,7 +1,7 @@
 import argparse
 import asyncio
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -9,17 +9,8 @@ from app.datahub.jobs.stock_research_raw import (
     RawFetcher,
     run_next_stock_research_raw_jobs,
 )
-from app.datahub.providers.akshare_provider import load_akshare_client
-from app.datahub.providers.tushare_provider import TushareProvider
-from app.datahub.raw_fetcher import (
-    RawDataRequest,
-    RawDataResult,
-    TushareQueryClient,
-    fetch_raw_data,
-)
-from app.datahub.registry import config_text, initialize_dynamic_provider_config
+from app.datahub.provider_raw_fetcher import ProviderRawFetcher
 from app.db.session import engine_kwargs
-from app.models import DataProviderRecord
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,43 +18,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--database-url", default=None, help="覆盖数据库 URL。")
     parser.add_argument("--limit", default=10, type=int, help="本次最多消费的排队任务数。")
     return parser
-
-
-class ProviderRawFetcher:
-    def __init__(self, db: Session) -> None:
-        self.db = db
-
-    async def fetch(
-        self,
-        provider_code: str,
-        api_name: str,
-        params: dict[str, object],
-    ) -> RawDataResult:
-        provider = self.db.scalar(
-            select(DataProviderRecord).where(DataProviderRecord.code == provider_code)
-        )
-        if provider is None:
-            raise ValueError(f"Data provider does not exist: {provider_code}")
-        if provider_code == "tushare":
-            return await fetch_raw_data(
-                RawDataRequest(provider_code=provider_code, api_name=api_name, params=params),
-                tushare_client=build_tushare_query_client(provider),
-            )
-        if provider_code == "akshare":
-            return await fetch_raw_data(
-                RawDataRequest(provider_code=provider_code, api_name=api_name, params=params),
-                akshare_client=load_akshare_client(),
-            )
-        raise ValueError(f"Unsupported raw data provider: {provider_code}")
-
-
-def build_tushare_query_client(provider: DataProviderRecord) -> TushareQueryClient:
-    settings = get_settings()
-    config = initialize_dynamic_provider_config(provider.code, provider.config or {})
-    provider.config = config
-    token = config_text(config.get("api_token")) or settings.tushare_token
-    base_url = str(config.get("base_url") or settings.tushare_base_url)
-    return TushareProvider(token=token, base_url=base_url).get_pro_client()
 
 
 async def run_cli_worker(db: Session, *, limit: int) -> int:

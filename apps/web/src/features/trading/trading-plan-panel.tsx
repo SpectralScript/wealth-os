@@ -248,6 +248,21 @@ export function TradingPlanPanel({
                           ? planStatusText(plan.status)
                           : riskStatusText(plan.risk_status)}
                       </StatusPill>
+                      <StatusPill tone={plan.dataset_snapshot_id ? "ok" : "degraded"}>
+                        {plan.dataset_snapshot_id
+                          ? `交易 Snapshot ${plan.dataset_snapshot_id.slice(0, 8)}`
+                          : "兼容热投影（迁移中）"}
+                      </StatusPill>
+                      <MarketStateSnapshotPill
+                        label="交易日历"
+                        productCode="cn_a_trade_calendar"
+                        references={plan.market_state_dataset_refs}
+                      />
+                      <MarketStateSnapshotPill
+                        label="交易状态"
+                        productCode="cn_a_trading_statuses"
+                        references={plan.market_state_dataset_refs}
+                      />
                       <span className="text-sm font-semibold text-foreground">{plan.symbol}</span>
                       <span className="text-sm text-muted-foreground">
                         {sideText(plan.side)} {formatQuantity(plan.quantity)} ·{" "}
@@ -345,6 +360,30 @@ export function TradingPlanPanel({
         </div>
       </TradingSection>
     </>
+  );
+}
+
+function MarketStateSnapshotPill({
+  label,
+  productCode,
+  references,
+}: {
+  label: string;
+  productCode: string;
+  references: Record<string, unknown> | undefined;
+}) {
+  const reference = references?.[productCode];
+  const snapshotId =
+    typeof reference === "object" &&
+    reference !== null &&
+    !Array.isArray(reference) &&
+    typeof (reference as Record<string, unknown>).snapshot_id === "string"
+      ? ((reference as Record<string, unknown>).snapshot_id as string)
+      : null;
+  return (
+    <StatusPill tone={snapshotId ? "ok" : "degraded"}>
+      {snapshotId ? `${label} ${snapshotId.slice(0, 8)}` : `${label}热投影（迁移中）`}
+    </StatusPill>
   );
 }
 

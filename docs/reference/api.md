@@ -245,7 +245,7 @@ GET /api/v1/system/status
 - `GET /api/v1/market-data/daily-bars` 要求 `market` 和 `symbol`，可选 `start`、`end`、`limit`。
 - 日 K 响应包含解析后的 `instrument_id`；无法由历史 ticker 有效期可靠定位的兼容数据返回 `null`，不会猜测绑定。
 - `GET /api/v1/market-data/adjustment-factors` 要求 `market` 和 `symbol`，可选 `start`、`end`、`provider_code`、`known_at_lte` 与 `limit`；按 provider 和交易日折叠为截止时点最新 `source_hash` 版本。
-- `GET /api/v1/market-data/adjusted-bars` 要求 `market`、`symbol`，可选 `mode=raw|qfq|hfq`、日期、provider、知识截止和 limit。`raw` 原样返回；`qfq` 使用返回区间末日因子锚定；`hfq` 使用累计因子。响应同时返回原始 OHLC、转换后 OHLC、因子 record/provider/known_at、锚点和政策版本。复权模式缺任一交易日因子返回 409。
+- `GET /api/v1/market-data/adjusted-bars` 要求 `market`、`symbol`，可选 `mode=raw|qfq|hfq`、日期、provider、知识截止、`factor_snapshot_id`、`factor_release_alias=research|production` 和 limit。`raw` 原样返回且不绑定复权数据；`qfq` 使用返回区间末日因子锚定；`hfq` 使用累计因子。存在对应 Release 时，服务读取具体 `cn_a_adj_factors` Snapshot 并与热投影双读，响应返回原始/转换后 OHLC、因子 record/provider/known_at、Snapshot/Release、读取模式、双读状态、锚点和政策版本；尚无 Release 时显式返回 `legacy_hot_projection`。复权模式缺任一交易日因子、Snapshot 覆盖不足或双读漂移均返回 409。
 - `GET /api/v1/market-data/ingestion-jobs` 支持 `status`、`limit`。
 - `GET /api/v1/market-data/quality-results` 支持 `severity`、`check_code`、`limit`。
 
@@ -374,7 +374,7 @@ TuShare/AKShare 的 `cn_stock_announcements` 与 `cn_stock_news` 原始同步完
 
 ## 回测
 
-回测端点使用策略版本、日 K、市场规则、费用模型和滑点模型生成研究回测。标准事件引擎的 `price_adjustment_mode` 固定只接受 `raw`，并按当时已知公司行动处理应收现金、派付现金和整股证券数量变化，避免与供应商复权重复计收益。报告除 `total_return`、`annualized_return`、`max_drawdown`、`trade_count`、`win_rate` 和 `final_equity` 外，还披露价格口径、公司行动政策和期末未收现金。
+回测端点使用策略版本、日 K、市场规则、费用模型和滑点模型生成研究回测。标准事件引擎的 `price_adjustment_mode` 固定只接受 `raw`，并按当时已知公司行动处理应收现金、派付现金和整股证券数量变化，避免与供应商复权重复计收益。请求可通过 `corporate_action_dataset_snapshot_id` 显式重放已发布到 `research` 的历史公司行动 Snapshot；不传时解析当前 research Release。Snapshot 必须覆盖完整回测区间并与兼容热投影双读一致，否则返回 `409`。报告除 `total_return`、`annualized_return`、`max_drawdown`、`trade_count`、`win_rate` 和 `final_equity` 外，还披露价格口径、公司行动政策和期末未收现金，实际 Snapshot/Release 与双读 hash 保存于 `rule_snapshot.corporate_action_dataset`。
 
 Python 研究只提供持久化异步端点；同步源码执行路由已经移除，API 进程不再直接执行用户策略：
 

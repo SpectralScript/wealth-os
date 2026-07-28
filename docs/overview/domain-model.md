@@ -2,7 +2,7 @@
 
 类型：稳定设计
 状态：维护中
-最后核验：2026-07-19
+最后核验：2026-07-23
 权威范围：目标领域划分、核心对象、状态机、对象关系与业务不变量
 
 > 本文描述目标模型。对象是否已经实现、字段是否已迁移，以代码、迁移和[当前状态](../project/status.md)为准。
@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | 身份与审计 | `User`、`Role`、`LoginSession`、`AuditLog` | 身份、权限、会话和受保护动作 |
 | 市场与证券 | `Market`、`Exchange`、`Instrument`、`TradingCalendar`、`MarketRule`、`CorporateAction` | 可交易对象、日历、规则和公司行动 |
-| 数据治理 | `DataProvider`、`DataItem`、`DataJob`、`RawSnapshot`、`DatasetSnapshot`、`QualityIssue`、`LineageEvent` | 数据来源、时间点正确性、质量和复现 |
+| 数据治理 | `DataProductSpec`、`DataProvider`、`SourcePolicyVersion`、`PipelineRun`、`RawObject`、`CanonicalPartition`、`DatasetSnapshot`、`DatasetRelease`、`QualityCheckResult`、`DataQualityIssue`、`DataLineageEvent` | 数据契约、来源、时间点正确性、发布、质量和复现 |
 | 研究实验 | `ResearchExperiment`、`ResearchRun`、`RunArtifact`、`ParameterStudy`、`WalkForwardStudy` | 研究版本、运行、制品和验证 |
 | 策略 | `Strategy`、`StrategyVersion`、`Signal`、`Forecast` | 策略定义、版本化逻辑和可解释输出 |
 | 投资政策 | `InvestmentPolicy`、`RiskBudget`、`ApprovalPolicy` | 组合目标、限制、风险预算和审批规则 |
@@ -84,7 +84,9 @@ flowchart LR
 
 ### `DatasetSnapshot`
 
-不是简单复制全部数据，而是可解析的冻结清单，至少包含：
+不是简单复制全部数据，而是可解析的冻结清单。数据治理对象、字段要求、发布状态和完整不变量以[数据模块架构与用例](data-module-architecture.md)为权威来源；本文保留它与投资领域的关系。
+
+快照至少包含：
 
 - 数据项与分区；
 - 时间范围和 as-of 时间；
@@ -95,6 +97,10 @@ flowchart LR
 - 创建时间和创建原因。
 
 不变量：相同 `DatasetSnapshot` 的内容不可原地修改；修复数据必须生成新快照。
+
+`DatasetRelease` 通过 `current`、`research`、`production` 等受控别名指向不可变快照。别名切换必须使用乐观并发并写审计，不能修改快照内容；阻断快照不能进入 `production`。
+
+`PipelineRun` 表达数据领域运行及其产出，`JobRun` 表达 Worker 执行、租约、进度、取消和重试。两者必须显式关联和映射状态，不得让执行状态替代数据发布事实。
 
 ### 时间语义
 

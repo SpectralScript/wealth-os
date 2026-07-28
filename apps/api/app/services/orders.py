@@ -1,15 +1,37 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.config import Settings
+from app.application.market_state_data import (
+    MarketStateDatasetReferenceError,
+    end_of_trade_date,
+    freeze_market_state_dataset_evidence,
+)
+from app.application.reference_event_data import (
+    ReferenceEventDatasetError,
+    ReferenceEventInstrument,
+    freeze_reference_event_dataset_evidence,
+    validate_reference_event_dataset_evidence,
+)
+from app.application.trading_data import (
+    TradingDatasetReferenceError,
+    TradingInstrumentReference,
+    load_trading_daily_bars_from_snapshot,
+    resolve_trading_dataset_reference,
+    select_trading_price_bars,
+    trading_price_bars_hash,
+)
+from app.core.config import Settings, get_settings
 from app.core.time import now_china
 from app.models import (
     Account,
     CashMovement,
+    DailyBarRecord,
     DataQualityIssue,
+    DatasetRelease,
+    DatasetSnapshot,
     Instrument,
     InvestmentPolicy,
     Order,
@@ -299,6 +321,11 @@ def create_order_plan(
     limit_price: Decimal | None,
     transaction_cost_profile: dict[str, object] | None = None,
     ownership_allocation: list[dict[str, object]] | None = None,
+    dataset_snapshot_id: str | None = None,
+    dataset_release_id: str | None = None,
+    dataset_read_mode: str = "legacy_hot_projection",
+    dataset_query_summary: dict[str, object] | None = None,
+    market_state_dataset_refs: dict[str, object] | None = None,
 ) -> OrderPlan:
     _validate_order_plan_input(
         side=side,
@@ -363,6 +390,11 @@ def create_order_plan(
         source_type=source_type,
         source_id=source_id,
         instrument=instrument,
+        dataset_snapshot_id=dataset_snapshot_id,
+        dataset_release_id=dataset_release_id,
+        dataset_read_mode=dataset_read_mode,
+        dataset_query_summary=dict(dataset_query_summary or {}),
+        market_state_dataset_refs=dict(market_state_dataset_refs or {}),
         market=instrument.market.code,
         symbol=instrument.symbol,
         side=side,
@@ -475,9 +507,31 @@ def run_order_plan_risk_check(
     order_plan: OrderPlan,
     trade_date: date,
     check_type: str = "cash_check",
+    dataset_snapshot_id: str | None = None,
+    settings: Settings | None = None,
 ) -> object:
     if order_plan.limit_price is None:
         raise ValueError("限价单需要价格才能执行风控。")
+    reference_event_start = _bind_order_plan_trading_dataset(
+        db,
+        order_plan=order_plan,
+        trade_date=trade_date,
+        dataset_snapshot_id=dataset_snapshot_id,
+        settings=settings or get_settings(),
+    )
+    _bind_order_plan_reference_event_datasets(
+        db,
+        order_plan=order_plan,
+        start_date=reference_event_start,
+        trade_date=trade_date,
+        settings=settings or get_settings(),
+    )
+    _bind_order_plan_market_state_datasets(
+        db,
+        order_plan=order_plan,
+        trade_date=trade_date,
+        settings=settings or get_settings(),
+    )
     result = execute_risk_check(
         db,
         portfolio=order_plan.portfolio,
@@ -498,6 +552,178 @@ def run_order_plan_risk_check(
     return result
 
 
+def _bind_order_plan_trading_dataset(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+    trade_date: date,
+    dataset_snapshot_id: str | None,
+    settings: Settings,
+) -> date:
+    if (
+        order_plan.dataset_snapshot_id is not None
+        and dataset_snapshot_id is not None
+        and order_plan.dataset_snapshot_id != dataset_snapshot_id
+    ):
+        raise OrderPlanValidationError(
+            "订单草稿已冻结交易 Snapshot，不能在风控检查时切换数据版本。"
+        )
+    instrument = order_plan.instrument
+    if instrument is None or order_plan.instrument_id is None:
+        raise OrderPlanValidationError("订单草稿缺少永久证券标识，无法冻结交易数据。")
+    selected_snapshot_id = order_plan.dataset_snapshot_id or dataset_snapshot_id
+    try:
+        reference = resolve_trading_dataset_reference(
+            db,
+            snapshot_id=selected_snapshot_id,
+            as_of=trade_date,
+            symbols=[instrument.symbol],
+        )
+        legacy_bars = list(
+            db.scalars(
+                select(DailyBarRecord)
+                .where(
+                    DailyBarRecord.instrument_id == instrument.id,
+                    DailyBarRecord.trade_date <= trade_date,
+                )
+                .order_by(
+                    DailyBarRecord.trade_date.desc(),
+                    DailyBarRecord.created_at.desc(),
+                )
+                .limit(2)
+            )
+        )
+        legacy_selected = select_trading_price_bars(
+            legacy_bars,
+            instrument_ids=[instrument.id],
+            as_of=trade_date,
+            limit=2,
+        )
+        if reference.snapshot_id is not None:
+            assert reference.query_start is not None
+            snapshot_bars, query_evidence = load_trading_daily_bars_from_snapshot(
+                db,
+                snapshot_id=reference.snapshot_id,
+                instruments=[
+                    TradingInstrumentReference(
+                        instrument_id=instrument.id,
+                        market=instrument.market.code,
+                        symbol=instrument.symbol,
+                    )
+                ],
+                start_date=reference.query_start,
+                end_date=trade_date,
+                settings=settings,
+            )
+            snapshot_selected = select_trading_price_bars(
+                snapshot_bars,
+                instrument_ids=[instrument.id],
+                as_of=trade_date,
+                limit=2,
+            )
+            snapshot_hash = trading_price_bars_hash(snapshot_selected)
+            legacy_hash = trading_price_bars_hash(legacy_selected)
+            if snapshot_hash != legacy_hash:
+                raise OrderPlanValidationError(
+                    "交易 production Snapshot 与兼容日线热投影不一致，已阻断订单风控。"
+                )
+            query_summary: dict[str, object] = {
+                **reference.query_summary,
+                **query_evidence,
+                "dual_read_status": "matched",
+                "snapshot_rows_sha256": snapshot_hash,
+                "legacy_rows_sha256": legacy_hash,
+                "lookback_days": 2,
+            }
+            selected_for_window = snapshot_selected
+        else:
+            query_summary = {
+                **reference.query_summary,
+                "dual_read_status": "legacy_only",
+                "lookback_days": 2,
+            }
+            selected_for_window = legacy_selected
+    except TradingDatasetReferenceError as exc:
+        raise OrderPlanValidationError(str(exc)) from exc
+    order_plan.dataset_snapshot_id = reference.snapshot_id
+    order_plan.dataset_release_id = reference.release_id
+    order_plan.dataset_read_mode = reference.read_mode
+    order_plan.dataset_query_summary = query_summary
+    selected_dates = [bar.trade_date for bars in selected_for_window.values() for bar in bars]
+    return min(selected_dates) if selected_dates else trade_date
+
+
+def _bind_order_plan_reference_event_datasets(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+    start_date: date,
+    trade_date: date,
+    settings: Settings,
+) -> None:
+    instrument = order_plan.instrument
+    if instrument is None:
+        raise OrderPlanValidationError("订单草稿缺少证券主数据，无法冻结参考事件数据。")
+    current_time = now_china()
+    known_at_lte = (
+        current_time if current_time.date() == trade_date else end_of_trade_date(trade_date)
+    )
+    try:
+        evidence = freeze_reference_event_dataset_evidence(
+            db,
+            instruments=[
+                ReferenceEventInstrument(
+                    instrument_id=instrument.id,
+                    market=instrument.market.code,
+                    symbol=instrument.symbol,
+                )
+            ],
+            start_date=start_date,
+            end_date=trade_date,
+            known_at_lte=known_at_lte,
+            settings=settings,
+            adjustment_role="evidence_only_raw_trading_policy",
+            corporate_action_role="source_evidence_for_execution_ledger",
+            failure_context="已阻断订单风控",
+        )
+    except ReferenceEventDatasetError as exc:
+        raise OrderPlanValidationError(str(exc)) from exc
+    order_plan.dataset_query_summary = {
+        **order_plan.dataset_query_summary,
+        **evidence,
+        "price_adjustment_policy": "raw_price_plus_corporate_action_ledger",
+    }
+
+
+def _bind_order_plan_market_state_datasets(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+    trade_date: date,
+    settings: Settings,
+) -> None:
+    instrument = order_plan.instrument
+    if instrument is None:
+        raise OrderPlanValidationError("订单草稿缺少证券主数据，无法冻结市场状态数据。")
+    current_time = now_china()
+    try:
+        references, evidence_by_instrument = freeze_market_state_dataset_evidence(
+            db,
+            instruments=[instrument],
+            trade_date=trade_date,
+            checked_at=(
+                current_time if current_time.date() == trade_date else end_of_trade_date(trade_date)
+            ),
+            settings=settings,
+        )
+    except MarketStateDatasetReferenceError as exc:
+        raise OrderPlanValidationError(str(exc)) from exc
+    order_plan.market_state_dataset_refs = {
+        **references,
+        "evidence": evidence_by_instrument[instrument.id],
+    }
+
+
 def approve_order_plan(
     db: Session,
     *,
@@ -515,7 +741,6 @@ def approve_order_plan(
         raise OrderApprovalError("WARN 风控结果批准前必须填写说明。")
     if order_plan.risk_status not in {"PASS", "WARN"}:
         raise OrderApprovalError("订单草稿必须先通过风控检查。")
-
     data_quality_issues = _list_open_data_quality_issues_for_plan(db, order_plan=order_plan)
     if data_quality_issues:
         _write_data_quality_block_audit(
@@ -542,6 +767,25 @@ def approve_order_plan(
     )
     if decision.status == "BLOCK":
         raise OrderApprovalError("交易计划批准被交易安全门阻断。")
+    _validate_order_plan_production_dataset(
+        db,
+        order_plan=order_plan,
+        strict_execution=environment == "production" and broker_type != "simulated",
+        checked_on=now_china().date(),
+    )
+    _validate_order_plan_production_market_state(
+        db,
+        order_plan=order_plan,
+        strict_execution=environment == "production" and broker_type != "simulated",
+        checked_at=now_china(),
+        settings=settings or get_settings(),
+    )
+    _validate_order_plan_reference_event_datasets(
+        db,
+        order_plan=order_plan,
+        strict_execution=environment == "production" and broker_type != "simulated",
+        settings=settings or get_settings(),
+    )
 
     order_plan.status = transition_order_plan(order_plan.status, "approved")
     order_plan.warn_reason = normalized_warn_reason
@@ -765,6 +1009,25 @@ def submit_order_plan(
         )
         db.flush()
         raise OrderApprovalError("订单提交被券商安全门阻断。")
+    _validate_order_plan_production_dataset(
+        db,
+        order_plan=order_plan,
+        strict_execution=environment == "production" and broker_type != "simulated",
+        checked_on=checked_at.date(),
+    )
+    _validate_order_plan_production_market_state(
+        db,
+        order_plan=order_plan,
+        strict_execution=environment == "production" and broker_type != "simulated",
+        checked_at=checked_at,
+        settings=settings or get_settings(),
+    )
+    _validate_order_plan_reference_event_datasets(
+        db,
+        order_plan=order_plan,
+        strict_execution=environment == "production" and broker_type != "simulated",
+        settings=settings or get_settings(),
+    )
 
     reserved_cash, reserved_quantity = reserve_order_resources(
         db,
@@ -828,6 +1091,11 @@ def submit_order_plan(
         submission_market_snapshot={
             "status": market_decision.status,
             "rule_codes": market_decision.rule_codes,
+            "dataset_snapshot_id": order_plan.dataset_snapshot_id,
+            "dataset_release_id": order_plan.dataset_release_id,
+            "dataset_read_mode": order_plan.dataset_read_mode,
+            "dataset_query_summary": order_plan.dataset_query_summary,
+            "market_state_dataset_refs": order_plan.market_state_dataset_refs,
             **market_decision.evidence,
         },
         submission_checked_at=checked_at,
@@ -859,6 +1127,143 @@ def submit_order_plan(
     db.flush()
     db.refresh(order)
     return order
+
+
+def _validate_order_plan_production_dataset(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+    strict_execution: bool,
+    checked_on: date,
+) -> None:
+    if not strict_execution:
+        return
+    if (
+        order_plan.dataset_read_mode != "dataset_snapshot"
+        or order_plan.dataset_snapshot_id is None
+        or order_plan.dataset_release_id is None
+    ):
+        raise OrderApprovalError("production 订单必须先通过绑定 production Snapshot 的风控检查。")
+    snapshot = db.get(DatasetSnapshot, order_plan.dataset_snapshot_id)
+    release = db.get(DatasetRelease, order_plan.dataset_release_id)
+    if (
+        snapshot is None
+        or release is None
+        or release.alias != "production"
+        or release.product_code != "cn_a_daily_bars"
+        or release.snapshot_id != snapshot.id
+        or snapshot.status != "ready"
+        or snapshot.quality_status != "passed"
+    ):
+        raise OrderApprovalError("订单冻结的 production Snapshot 引用已失效。")
+    as_of = order_plan.dataset_query_summary.get("as_of")
+    if as_of != checked_on.isoformat():
+        raise OrderApprovalError(
+            "订单冻结的 production Snapshot 不属于当前提交日期，请重新执行风控检查。"
+        )
+
+
+def _validate_order_plan_production_market_state(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+    strict_execution: bool,
+    checked_at: datetime,
+    settings: Settings,
+) -> None:
+    if not strict_execution:
+        return
+    instrument = order_plan.instrument
+    if instrument is None:
+        raise OrderApprovalError("订单缺少证券主数据，无法验证市场状态 Snapshot。")
+    refs = order_plan.market_state_dataset_refs
+    expected_ids: dict[str, tuple[str, str]] = {}
+    checked_on = checked_at.date()
+    for product_code in ("cn_a_trade_calendar", "cn_a_trading_statuses"):
+        raw_reference = refs.get(product_code)
+        if not isinstance(raw_reference, dict):
+            raise OrderApprovalError(
+                "production 订单必须先通过绑定市场状态 production Snapshot 的风控检查。"
+            )
+        snapshot_id = raw_reference.get("snapshot_id")
+        release_id = raw_reference.get("release_id")
+        read_mode = raw_reference.get("read_mode")
+        query_summary = raw_reference.get("query_summary")
+        if (
+            not isinstance(snapshot_id, str)
+            or not isinstance(release_id, str)
+            or read_mode != "dataset_snapshot"
+            or not isinstance(query_summary, dict)
+            or query_summary.get("trade_date") != checked_on.isoformat()
+        ):
+            raise OrderApprovalError("订单冻结的市场状态 production Snapshot 引用不完整。")
+        snapshot = db.get(DatasetSnapshot, snapshot_id)
+        release = db.get(DatasetRelease, release_id)
+        if (
+            snapshot is None
+            or release is None
+            or release.alias != "production"
+            or release.product_code != product_code
+            or release.snapshot_id != snapshot.id
+            or snapshot.status != "ready"
+            or snapshot.quality_status != "passed"
+        ):
+            raise OrderApprovalError("订单冻结的市场状态 production Snapshot 引用已失效。")
+        expected_ids[product_code] = (snapshot_id, release_id)
+    try:
+        current_refs, _ = freeze_market_state_dataset_evidence(
+            db,
+            instruments=[instrument],
+            trade_date=checked_on,
+            checked_at=checked_at,
+            settings=settings,
+        )
+    except MarketStateDatasetReferenceError as exc:
+        raise OrderApprovalError(str(exc)) from exc
+    for product_code, expected in expected_ids.items():
+        current = current_refs.get(product_code)
+        if (
+            not isinstance(current, dict)
+            or (
+                current.get("snapshot_id"),
+                current.get("release_id"),
+            )
+            != expected
+        ):
+            raise OrderApprovalError("市场状态 production Release 已更新，请重新执行订单风控检查。")
+
+
+def _validate_order_plan_reference_event_datasets(
+    db: Session,
+    *,
+    order_plan: OrderPlan,
+    strict_execution: bool,
+    settings: Settings,
+) -> None:
+    evidence = order_plan.dataset_query_summary
+    has_evidence = "adjustment_factor_dataset" in evidence or "corporate_action_dataset" in evidence
+    if not has_evidence and not strict_execution:
+        return
+    instrument = order_plan.instrument
+    if instrument is None:
+        raise OrderApprovalError("订单缺少证券主数据，无法验证参考事件 Snapshot。")
+    try:
+        validate_reference_event_dataset_evidence(
+            db,
+            instruments=[
+                ReferenceEventInstrument(
+                    instrument_id=instrument.id,
+                    market=instrument.market.code,
+                    symbol=instrument.symbol,
+                )
+            ],
+            evidence=evidence,
+            settings=settings,
+            require_production=strict_execution,
+            failure_context="请重新执行订单风控检查",
+        )
+    except ReferenceEventDatasetError as exc:
+        raise OrderApprovalError(str(exc)) from exc
 
 
 def _default_broker_adapter(broker_type: str, environment: str) -> BrokerAdapter:

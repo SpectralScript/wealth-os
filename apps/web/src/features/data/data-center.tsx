@@ -4,10 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { PageStack } from "@/components/layout/page-layout";
-import {
-  getWorkflowWorkspaceDefinition,
-  workflowDefinitions,
-} from "@/components/layout/workflow-definitions";
+import { workflowDefinitions } from "@/components/layout/workflow-definitions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -54,6 +51,7 @@ import {
   jobStatusText,
   parseSymbolList,
   syncExecutionModeForProvider,
+  usesDataProductPipeline,
   type BootstrapForm,
   type ManualSyncForm,
   type ProviderConfigForm,
@@ -71,6 +69,24 @@ type LoadState =
   | { status: "error"; error: string };
 
 export type DataHubWorkspace = "items" | "sources" | "runs";
+
+const legacyWorkspaceDefinitions: Record<
+  DataHubWorkspace,
+  { label: string; description: string }
+> = {
+  items: {
+    label: "数据项管理",
+    description: "查看数据口径、可用状态、质量问题、来源和版本。",
+  },
+  sources: {
+    label: "数据源管理",
+    description: "配置数据源，核对覆盖能力、健康状态和主备关系。",
+  },
+  runs: {
+    label: "同步与运行记录",
+    description: "跟踪同步任务、失败原因、重试和写入结果。",
+  },
+};
 
 type DataCenterProps = {
   accessToken: string | null;
@@ -533,6 +549,8 @@ export function DataCenter({
       notify({
         message: payload.job_type === "raw_fetch"
           ? "原始抓取任务已排队：等待 worker 执行。"
+          : usesDataProductPipeline(payload.dataset)
+          ? "数据产品 Pipeline 已提交：可在运行记录或数据产品工作区跟踪。"
           : !payload.execute_now
           ? "同步任务已排队：等待 worker 执行。"
           : formatDataJobRunNotification(
@@ -580,11 +598,13 @@ export function DataCenter({
       setQualityIssues(nextQualityIssues);
       setManualSyncForms((current) => buildManualSyncForms(nextOverview, providerCatalog, current));
       notify({
-        message: formatDataJobRunNotification(
-          retriedJob,
-          "失败任务已重新提交：等待 worker 执行。",
-          "失败任务重试完成",
-        ),
+        message: usesDataProductPipeline(job.dataset)
+          ? "失败任务已重新提交为数据产品 Pipeline，可在运行记录中继续跟踪。"
+          : formatDataJobRunNotification(
+              retriedJob,
+              "失败任务已重新提交：等待 worker 执行。",
+              "失败任务重试完成",
+            ),
         variant: "success",
       });
     } catch (error: unknown) {
@@ -705,8 +725,8 @@ export function DataCenter({
               </StatusPill>
             ) : null
           }
-          description={getWorkflowWorkspaceDefinition("data", activeWorkspace).description}
-          title={getWorkflowWorkspaceDefinition("data", activeWorkspace).label}
+          description={legacyWorkspaceDefinitions[activeWorkspace].description}
+          title={legacyWorkspaceDefinitions[activeWorkspace].label}
         >
           <DataBootstrapPanel
             bootstrap={bootstrap}
@@ -737,8 +757,8 @@ export function DataCenter({
 
       {activeWorkspace === "sources" ? (
         <DataWorkspaceFrame
-          description={getWorkflowWorkspaceDefinition("data", activeWorkspace).description}
-          title={getWorkflowWorkspaceDefinition("data", activeWorkspace).label}
+          description={legacyWorkspaceDefinitions[activeWorkspace].description}
+          title={legacyWorkspaceDefinitions[activeWorkspace].label}
         >
           <DataSourcePanel
             accessToken={accessToken}
@@ -774,8 +794,8 @@ export function DataCenter({
       {activeWorkspace === "runs" ? (
         <DataWorkspaceFrame
           badge={<StatusPill tone="neutral">{jobs.length} 条任务记录</StatusPill>}
-          description={getWorkflowWorkspaceDefinition("data", activeWorkspace).description}
-          title={getWorkflowWorkspaceDefinition("data", activeWorkspace).label}
+          description={legacyWorkspaceDefinitions[activeWorkspace].description}
+          title={legacyWorkspaceDefinitions[activeWorkspace].label}
         >
           <DataRunPanel
             accessToken={accessToken}

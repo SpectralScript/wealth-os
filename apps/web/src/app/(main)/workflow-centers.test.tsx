@@ -114,6 +114,19 @@ vi.mock("@/features/data/data-center", () => ({
     </section>
   ),
 }));
+vi.mock("@/features/data/data-product-center", () => ({
+  DataProductCenter: ({
+    initialProductCode = null,
+    workspace = "products",
+  }: {
+    initialProductCode?: string | null;
+    workspace?: string;
+  }) => (
+    <section>
+      数据产品 {workspace} 模块：product={initialProductCode ?? "无"}
+    </section>
+  ),
+}));
 vi.mock("@/features/settings/settings-center", () => ({
   SettingsCenter: ({
     showIntro = true,
@@ -243,15 +256,15 @@ describe("中心页面", () => {
     rerender(<DataPage />);
 
     expect(screen.queryByText("数据初始化、按需同步和任务记录")).toBeNull();
-    expect(screen.getByText(/DataHub runs 模块/)).toBeTruthy();
+    expect(screen.getByText(/数据产品 runs 模块/)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "行情维护" })).toBeNull();
     expect(screen.queryByText("行情维护模块")).toBeNull();
 
     routeMocks.pathname = "/data/invalid";
     rerender(<DataPage />);
 
-    expect(screen.getByText(/DataHub items 模块/)).toBeTruthy();
-    expect(screen.queryByText(/DataHub invalid 模块/)).toBeNull();
+    expect(screen.getByText(/数据产品 products 模块/)).toBeTruthy();
+    expect(screen.queryByText(/数据产品 invalid 模块/)).toBeNull();
   });
 
   it("数据页面把数据项和数据源深链参数传给 DataHub", () => {

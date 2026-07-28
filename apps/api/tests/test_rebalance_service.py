@@ -331,9 +331,9 @@ def add_industry_classification(
         code=None,
         name=name,
         provider_code="test-provider",
-        source_hash=(
-            instrument.id.replace("-", "") + name.encode("utf-8").hex()
-        ).ljust(64, "0")[:64],
+        source_hash=(instrument.id.replace("-", "") + name.encode("utf-8").hex()).ljust(64, "0")[
+            :64
+        ],
         valid_from=date(2026, 7, 18),
         valid_to=None,
         known_at=datetime(2026, 7, 18, 8, tzinfo=CHINA_TZ),
@@ -357,26 +357,18 @@ def add_factor_price_history(
     existing_bars = list(
         db.scalars(
             select(DailyBarRecord).where(
-                DailyBarRecord.instrument_id.in_(
-                    [instrument.id for instrument in instruments]
-                )
+                DailyBarRecord.instrument_id.in_([instrument.id for instrument in instruments])
             )
         )
     )
-    bar_by_instrument_date = {
-        (bar.instrument_id, bar.trade_date): bar for bar in existing_bars
-    }
+    bar_by_instrument_date = {(bar.instrument_id, bar.trade_date): bar for bar in existing_bars}
     for instrument in instruments:
         reference_bar = bar_by_instrument_date[(instrument.id, as_of)]
         reference_price = reference_bar.close
         for offset in range(252, -1, -1):
             trade_date = as_of - timedelta(days=offset)
-            price = reference_price * (
-                Decimal("1.001") if offset % 2 else Decimal("1")
-            )
-            known_at = datetime(2026, 7, 18, 8, tzinfo=CHINA_TZ) - timedelta(
-                days=offset
-            )
+            price = reference_price * (Decimal("1.001") if offset % 2 else Decimal("1"))
+            known_at = datetime(2026, 7, 18, 8, tzinfo=CHINA_TZ) - timedelta(days=offset)
             bar = bar_by_instrument_date.get((instrument.id, trade_date))
             if bar is None:
                 db.add(
@@ -405,9 +397,9 @@ def add_factor_price_history(
                     symbol=instrument.symbol,
                     trade_date=trade_date,
                     adj_factor=Decimal("1"),
-                    source_hash=(
-                        f"{instrument.id}:{trade_date.isoformat()}".encode().hex()
-                    ).ljust(64, "0")[:64],
+                    source_hash=(f"{instrument.id}:{trade_date.isoformat()}".encode().hex()).ljust(
+                        64, "0"
+                    )[:64],
                     known_at=known_at,
                     ingested_at=known_at,
                     created_at=known_at,
@@ -499,10 +491,7 @@ def test_multi_strategy_target_merges_overlap_and_preserves_contributions() -> N
             for item in target.strategy_contributions
             if item.target_position.symbol == "600000.SS"
         ]
-        assert {
-            item.strategy_code: item.contribution_weight
-            for item in first_contributions
-        } == {
+        assert {item.strategy_code: item.contribution_weight for item in first_contributions} == {
             "value_sleeve": Decimal("0.30"),
             "momentum_sleeve": Decimal("0.20"),
         }
@@ -575,9 +564,10 @@ def test_target_portfolio_resolves_permanent_identity_and_versions() -> None:
         assert second_version.version == 2
         assert first_version.status == "superseded"
         assert second_version.status == "active"
-        assert {
-            position.instrument_id for position in first_version.positions
-        } == {first.id, second.id}
+        assert {position.instrument_id for position in first_version.positions} == {
+            first.id,
+            second.id,
+        }
         assert first_version.cash_target_weight == Decimal("0.10")
 
 
@@ -594,9 +584,7 @@ def test_target_portfolio_freezes_and_rechecks_industry_currency_exposures() -> 
             instrument=second,
             name="信息技术",
         )
-        budget = db.scalar(
-            select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id)
-        )
+        budget = db.scalar(select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id))
         assert budget is not None
         budget.enforce_exposure_limits = True
         budget.max_industry_weight = Decimal("0.60")
@@ -656,13 +644,9 @@ def test_target_portfolio_freezes_and_rechecks_factor_exposures() -> None:
     with build_session() as db:
         user, portfolio, account, first, second, _position = seed_rebalance_fixture(db)
         add_factor_price_history(db, instruments=[first, second])
-        budget = db.scalar(
-            select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id)
-        )
+        budget = db.scalar(select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id))
         policy = db.scalar(
-            select(InvestmentPolicy).where(
-                InvestmentPolicy.portfolio_id == portfolio.id
-            )
+            select(InvestmentPolicy).where(InvestmentPolicy.portfolio_id == portfolio.id)
         )
         assert budget is not None
         assert policy is not None
@@ -701,10 +685,7 @@ def test_target_portfolio_freezes_and_rechecks_factor_exposures() -> None:
             "momentum_12_1",
             "realized_volatility_60d",
         }
-        assert all(
-            len(record_ids) == 2
-            for record_ids in exposure["factor_record_ids"].values()
-        )
+        assert all(len(record_ids) == 2 for record_ids in exposure["factor_record_ids"].values())
 
         proposal = calculate_rebalance_proposal(
             db,
@@ -722,9 +703,7 @@ def test_target_portfolio_exposure_gates_fail_closed() -> None:
     with build_session() as db:
         user, portfolio, _account, first, second, _position = seed_rebalance_fixture(db)
         add_industry_classification(db, instrument=first, name="银行")
-        budget = db.scalar(
-            select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id)
-        )
+        budget = db.scalar(select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id))
         assert budget is not None
         budget.enforce_exposure_limits = True
         budget.max_industry_weight = Decimal("0.45")
@@ -917,15 +896,24 @@ def test_rebalance_allocates_portfolio_delta_across_selected_accounts() -> None:
             account.id,
             secondary_account.id,
         }
-        assert sum((leg.suggested_quantity for leg in sell_legs), Decimal("0")) == Decimal(
-            "200"
-        )
+        assert sum((leg.suggested_quantity for leg in sell_legs), Decimal("0")) == Decimal("200")
         assert {leg.account_id for leg in buy_legs} == {
             account.id,
             secondary_account.id,
         }
-        assert sum((leg.suggested_quantity for leg in buy_legs), Decimal("0")) == Decimal(
-            "2100"
+        assert sum((leg.suggested_quantity for leg in buy_legs), Decimal("0")) == Decimal("2100")
+        frozen_reference_events = {
+            "adjustment_factor_dataset": proposal.dataset_query_summary[
+                "adjustment_factor_dataset"
+            ],
+            "corporate_action_dataset": proposal.dataset_query_summary["corporate_action_dataset"],
+        }
+        assert (
+            proposal.dataset_query_summary["price_adjustment_policy"]
+            == "raw_price_plus_corporate_action_ledger"
+        )
+        assert frozen_reference_events["adjustment_factor_dataset"]["usage_role"] == (
+            "evidence_only_raw_trading_policy"
         )
 
         approve_rebalance_proposal(
@@ -938,8 +926,20 @@ def test_rebalance_allocates_portfolio_delta_across_selected_accounts() -> None:
 
         assert all(leg.order_plan is not None for leg in proposal.legs)
         assert all(
+            leg.order_plan is not None and leg.order_plan.planned_account_id == leg.account_id
+            for leg in proposal.legs
+        )
+        assert all(
             leg.order_plan is not None
-            and leg.order_plan.planned_account_id == leg.account_id
+            and {
+                "adjustment_factor_dataset": leg.order_plan.dataset_query_summary[
+                    "adjustment_factor_dataset"
+                ],
+                "corporate_action_dataset": leg.order_plan.dataset_query_summary[
+                    "corporate_action_dataset"
+                ],
+            }
+            == frozen_reference_events
             for leg in proposal.legs
         )
 
@@ -973,9 +973,7 @@ def test_rebalance_requires_formal_fx_evidence_for_mixed_account_currencies() ->
 
 def test_rebalance_builds_fx_requirement_and_recalculates_after_settlement() -> None:
     with build_session() as db:
-        user, portfolio, cny_account, first, _second, _position = (
-            seed_rebalance_fixture(db)
-        )
+        user, portfolio, cny_account, first, _second, _position = seed_rebalance_fixture(db)
         usd_account = Account(
             portfolio=portfolio,
             name="美元账户",
@@ -1006,21 +1004,15 @@ def test_rebalance_builds_fx_requirement_and_recalculates_after_settlement() -> 
             listing_status="listed",
         )
         provider = db.scalar(
-            select(DataProviderRecord).where(
-                DataProviderRecord.code == "test-provider"
-            )
+            select(DataProviderRecord).where(DataProviderRecord.code == "test-provider")
         )
         policy = db.scalar(
-            select(InvestmentPolicy).where(
-                InvestmentPolicy.portfolio_id == portfolio.id
-            )
+            select(InvestmentPolicy).where(InvestmentPolicy.portfolio_id == portfolio.id)
         )
         assert provider is not None
         assert policy is not None
         policy.allowed_markets = ["CN", "US"]
-        risk_budget = db.scalar(
-            select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id)
-        )
+        risk_budget = db.scalar(select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id))
         assert risk_budget is not None
         risk_budget.market_shocks = [
             {"market": "CN", "shock": "-0.20"},
@@ -1129,9 +1121,7 @@ def test_rebalance_builds_fx_requirement_and_recalculates_after_settlement() -> 
         assert requirement.source_currency == "CNY"
         assert requirement.destination_currency == "USD"
         assert requirement.required_destination_amount == Decimal("5600.0000")
-        us_leg = next(
-            leg for leg in proposal.legs if leg.instrument_id == us_instrument.id
-        )
+        us_leg = next(leg for leg in proposal.legs if leg.instrument_id == us_instrument.id)
         assert us_leg.account_id == usd_account.id
         assert us_leg.currency == "USD"
         assert us_leg.fx_rate == Decimal("7.1428571429")
@@ -1185,9 +1175,7 @@ def test_rebalance_builds_fx_requirement_and_recalculates_after_settlement() -> 
 def test_rebalance_requires_target_risk_snapshot_and_freezes_liquidity_evidence() -> None:
     with build_session() as db:
         user, portfolio, account, first, second, _position = seed_rebalance_fixture(db)
-        budget = db.scalar(
-            select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id)
-        )
+        budget = db.scalar(select(RiskBudget).where(RiskBudget.portfolio_id == portfolio.id))
         provider = db.scalar(select(DataProviderRecord))
         assert budget is not None
         assert provider is not None
@@ -1294,9 +1282,7 @@ def test_rebalance_requires_target_risk_snapshot_and_freezes_liquidity_evidence(
                 "model_version": "student-t-and-block-bootstrap-forward-scenarios-v1",
                 "current": {},
                 "target": {
-                    "model_version": (
-                        "student-t-and-block-bootstrap-forward-scenarios-v1"
-                    ),
+                    "model_version": ("student-t-and-block-bootstrap-forward-scenarios-v1"),
                     "horizon_days": 20,
                     "total_path_count": 20000,
                     "drift_assumption": "zero_daily_drift",
@@ -1345,16 +1331,12 @@ def test_rebalance_requires_target_risk_snapshot_and_freezes_liquidity_evidence(
         risk_model = proposal.input_snapshot["risk_model"]
         assert isinstance(risk_model, dict)
         assert risk_model["risk_snapshot_id"] == snapshot.id
-        assert risk_model["corporate_action_state_hash"] == corporate_action_state[
-            "state_hash"
-        ]
+        assert risk_model["corporate_action_state_hash"] == corporate_action_state["state_hash"]
         assert proposal.input_snapshot["corporate_action_state"] == corporate_action_state
         target_risk = risk_model["target"]
         assert isinstance(target_risk, dict)
         assert target_risk["effective_daily_var_95"] == "2000"
-        assert target_risk["var_gate_method"] == (
-            "max_normal_and_historical_95"
-        )
+        assert target_risk["var_gate_method"] == ("max_normal_and_historical_95")
         forward_scenarios = risk_model["target_forward_scenarios"]
         assert isinstance(forward_scenarios, dict)
         assert forward_scenarios["horizon_days"] == 20
@@ -1416,10 +1398,9 @@ def test_rebalance_requires_review_when_calendar_evidence_is_missing() -> None:
         )
 
         assert proposal.status == "review"
-        assert {
-            leg.execution_constraints["calendar"]["status"]
-            for leg in proposal.legs
-        } == {"missing"}
+        assert {leg.execution_constraints["calendar"]["status"] for leg in proposal.legs} == {
+            "missing"
+        }
         assert all(
             leg.reason is not None and "交易日历证据" in leg.reason
             for leg in proposal.legs
@@ -1477,16 +1458,16 @@ def test_rebalance_flags_price_limit_execution_uncertainty() -> None:
             cash_target_weight=Decimal("0.10"),
             rationale="验证价格限制证据。",
             allocations=[
-                    TargetAllocation(
-                        market="CN",
-                        symbol="600000.SS",
-                        target_weight=Decimal("0.70"),
-                    ),
-                    TargetAllocation(
-                        market="CN",
-                        symbol="600001.SS",
-                        target_weight=Decimal("0.20"),
-                    ),
+                TargetAllocation(
+                    market="CN",
+                    symbol="600000.SS",
+                    target_weight=Decimal("0.70"),
+                ),
+                TargetAllocation(
+                    market="CN",
+                    symbol="600001.SS",
+                    target_weight=Decimal("0.20"),
+                ),
             ],
         )
 
@@ -1499,9 +1480,7 @@ def test_rebalance_flags_price_limit_execution_uncertainty() -> None:
             expires_in_days=7,
         )
 
-        first_leg = next(
-            leg for leg in proposal.legs if leg.instrument_id == first.id
-        )
+        first_leg = next(leg for leg in proposal.legs if leg.instrument_id == first.id)
         assert proposal.status == "review"
         assert first_leg.side == "buy"
         assert first_leg.reason is not None
@@ -1611,9 +1590,7 @@ def test_rebalance_blocks_turnover_above_investment_policy() -> None:
         assert proposal.investment_policy_id == policy.id
         assert proposal.blocking_reason is not None
         assert "投资政策上限" in proposal.blocking_reason
-        assert {
-            leg.status for leg in proposal.legs if leg.suggested_quantity > 0
-        } == {"blocked"}
+        assert {leg.status for leg in proposal.legs if leg.suggested_quantity > 0} == {"blocked"}
 
 
 def test_rebalance_blocks_when_portfolio_has_open_order_plan() -> None:
@@ -1721,9 +1698,7 @@ def test_rebalance_nets_submitted_buy_with_active_cash_reservation() -> None:
         assert netting["book_quantity"] == "500.0000"
         assert netting["pending_buy_quantity"] == "100.0000"
         assert netting["projected_quantity"] == "600.0000"
-        assert proposal.input_snapshot["order_state"]["reservations"][0][
-            "order_id"
-        ] == order.id
+        assert proposal.input_snapshot["order_state"]["reservations"][0]["order_id"] == order.id
         assert account.available_cash == Decimal("40000.0000")
 
 
@@ -1781,9 +1756,7 @@ def test_rebalance_approval_rejects_new_corporate_action_event() -> None:
             min_trade_weight=Decimal("0.01"),
             expires_in_days=7,
         )
-        assert proposal.input_snapshot["corporate_action_state"][
-            "ledger_event_ids"
-        ] == []
+        assert proposal.input_snapshot["corporate_action_state"]["ledger_event_ids"] == []
 
         event = seed_applied_corporate_action_event(
             db,
@@ -1800,9 +1773,7 @@ def test_rebalance_approval_rejects_new_corporate_action_event() -> None:
                 expected_review_version=0,
                 note="公司行动发生前形成的旧建议。",
             )
-        assert event.id not in proposal.input_snapshot["corporate_action_state"][
-            "ledger_event_ids"
-        ]
+        assert event.id not in proposal.input_snapshot["corporate_action_state"]["ledger_event_ids"]
 
 
 def test_new_target_version_supersedes_unconverted_proposal() -> None:
@@ -1986,9 +1957,7 @@ def test_rebalance_approval_converts_to_identity_bound_order_plans() -> None:
         assert {plan.instrument_id for plan in plans} == {first.id, second.id}
         assert {plan.status for plan in plans} == {"draft"}
         legs_by_plan_id = {
-            leg.order_plan_id: leg
-            for leg in proposal.legs
-            if leg.order_plan_id is not None
+            leg.order_plan_id: leg for leg in proposal.legs if leg.order_plan_id is not None
         }
         frozen_cost_profiles = transaction_cost_profile_by_market(
             proposal.input_snapshot["investment_policy"]["transaction_costs"]
@@ -2001,17 +1970,13 @@ def test_rebalance_approval_converts_to_identity_bound_order_plans() -> None:
             assert plan.estimated_slippage == leg.estimated_slippage
             assert plan.estimated_net_cash_effect == leg.estimated_net_cash_effect
         audit_actions = set(
-            db.scalars(
-                select(AuditLog.action).where(AuditLog.entity_id == proposal.id)
-            )
+            db.scalars(select(AuditLog.action).where(AuditLog.entity_id == proposal.id))
         )
         assert audit_actions == {
             "rebalance.proposal_approve",
             "rebalance.proposal_convert",
         }
-        assert {leg.order_plan_id for leg in proposal.legs} == {
-            plan.id for plan in plans
-        }
+        assert {leg.order_plan_id for leg in proposal.legs} == {plan.id for plan in plans}
 
 
 def test_rebalance_adjustment_preserves_recommendation_and_versions_changes() -> None:
@@ -2026,9 +1991,7 @@ def test_rebalance_adjustment_preserves_recommendation_and_versions_changes() ->
             min_trade_weight=Decimal("0.01"),
             expires_in_days=7,
         )
-        buy_leg = next(
-            leg for leg in proposal.legs if leg.instrument_id == second.id
-        )
+        buy_leg = next(leg for leg in proposal.legs if leg.instrument_id == second.id)
 
         adjusted = adjust_rebalance_proposal(
             db,
@@ -2053,12 +2016,10 @@ def test_rebalance_adjustment_preserves_recommendation_and_versions_changes() ->
         assert adjusted.estimated_turnover == Decimal("0.25000000")
         assert len(adjusted.adjustments) == 1
         assert adjusted.adjustments[0].version == 1
-        assert Decimal(
-            str(adjusted.adjustments[0].changes[0]["before_quantity"])
-        ) == Decimal("1000")
-        assert Decimal(
-            str(adjusted.adjustments[0].changes[0]["after_quantity"])
-        ) == Decimal("800")
+        assert Decimal(str(adjusted.adjustments[0].changes[0]["before_quantity"])) == Decimal(
+            "1000"
+        )
+        assert Decimal(str(adjusted.adjustments[0].changes[0]["after_quantity"])) == Decimal("800")
 
         restored = adjust_rebalance_proposal(
             db,
@@ -2095,9 +2056,7 @@ def test_rebalance_adjustment_enforces_original_quantity_lot_and_cash_capacity()
             min_trade_weight=Decimal("0.01"),
             expires_in_days=7,
         )
-        buy_leg = next(
-            leg for leg in proposal.legs if leg.instrument_id == second.id
-        )
+        buy_leg = next(leg for leg in proposal.legs if leg.instrument_id == second.id)
         sell_leg = next(leg for leg in proposal.legs if leg.side == "sell")
 
         with pytest.raises(RebalanceValidationError, match="只能下调"):
@@ -2164,6 +2123,8 @@ def test_rebalance_rejection_records_reason_version_and_audit() -> None:
                 expected_review_version=1,
                 note=None,
             )
+
+
 def test_rebalance_blocks_when_sellable_quantity_is_zero() -> None:
     with build_session() as db:
         user, portfolio, account, _first, _second, position = seed_rebalance_fixture(db)
