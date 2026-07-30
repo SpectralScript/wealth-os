@@ -3,8 +3,11 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 from app.cli.data_platform import build_parser
 from app.main import create_app
+from app.workers.data import composition
 from app.workers.data_celery_app import build_data_beat_schedule, data_celery_app
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -47,6 +50,25 @@ def test_celery_and_beat_only_register_data_platform_entrypoints() -> None:
         "wealth_quant.data_platform.reclaim_expired_attempts",
     }
     assert all("data_product" not in task and "datahub" not in task for task in tasks)
+
+
+def test_data_worker_defers_production_runtime_until_a_data_plane_task(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    composition.task_dispatcher.cache_clear()
+
+    def fail_if_built(**_kwargs: object) -> None:
+        raise AssertionError("空轮询不得装配 production 数据面")
+
+    monkeypatch.setattr(
+        composition,
+        "build_production_data_plane_executor",
+        fail_if_built,
+    )
+    try:
+        composition.task_dispatcher()
+    finally:
+        composition.task_dispatcher.cache_clear()
 
 
 def test_data_platform_cli_has_no_legacy_commands() -> None:

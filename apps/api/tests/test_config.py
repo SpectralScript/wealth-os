@@ -20,6 +20,18 @@ def test_settings_accept_valid_celery_time_limits() -> None:
     assert settings.celery_task_time_limit_seconds == 90
 
 
+def test_settings_treats_empty_optional_environment_values_as_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATA_VAULT_URL", "")
+    monkeypatch.setenv("DATA_VAULT_TOKEN", "")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.data_vault_url is None
+    assert settings.data_vault_token is None
+
+
 @pytest.mark.parametrize(
     ("soft_limit", "hard_limit"),
     [

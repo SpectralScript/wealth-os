@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import os
 import socket
+from collections.abc import Callable
 from functools import lru_cache
 from typing import cast
 
 from app.application.data import (
     AutomationPolicyEvaluator,
     DataOutboxPublisher,
+    DataPlaneTaskExecutor,
     DataPlatformUnitOfWorkFactory,
     DataTaskDispatcher,
     RunPartitionPlanner,
@@ -17,16 +19,36 @@ from app.application.data import (
     RunTaskGraphBuilder,
     StaticTaskQueueRouter,
     TaskExecutionCoordinator,
+    TaskOperationContext,
+    TaskOperationResult,
     build_task_operation_registry,
 )
 from app.core.config import get_settings
 from app.db.session import engine
+from app.domain.data import DataTaskKind
 from app.infrastructure.data import (
     ObservedDataTaskDispatcher,
     SqlAlchemyDataPlatformUnitOfWork,
     build_production_data_plane_executor,
     create_data_platform_session_factory,
 )
+
+
+class _DeferredDataPlaneTaskExecutor:
+    """仅在领取到数据面任务后装配 production 运行时。"""
+
+    def __init__(self, factory: Callable[[], DataPlaneTaskExecutor]) -> None:
+        self._factory = factory
+        self._executor: DataPlaneTaskExecutor | None = None
+
+    def execute(
+        self,
+        task_kind: DataTaskKind,
+        context: TaskOperationContext,
+    ) -> TaskOperationResult:
+        if self._executor is None:
+            self._executor = self._factory()
+        return self._executor.execute(task_kind, context)
 
 
 @lru_cache
@@ -79,9 +101,11 @@ def task_dispatcher() -> DataTaskDispatcher:
             RunPartitionPlanner(factory),
             RunTaskGraphBuilder(factory),
         ),
-        data_plane_executor=build_production_data_plane_executor(
-            settings=settings,
-            unit_of_work_factory=factory,
+        data_plane_executor=_DeferredDataPlaneTaskExecutor(
+            lambda: build_production_data_plane_executor(
+                settings=settings,
+                unit_of_work_factory=factory,
+            )
         ),
     )
     return ObservedDataTaskDispatcher(
