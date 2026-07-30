@@ -326,7 +326,6 @@ def load_target_weight_builder(
         initial_cash=initial_cash,
         parameters=dict(parameters),
         bars_by_symbol={symbol: list(rows) for symbol, rows in snapshot.bars_by_symbol.items()},
-        data_item_records=snapshot.data_item_records,
         instrument_ids_by_symbol=dict(snapshot.instrument_ids_by_symbol),
     )
     namespace = execute_strategy_code(code, context)

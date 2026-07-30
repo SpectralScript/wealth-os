@@ -343,7 +343,6 @@ def build_provenance_artifact_payloads(
         include={
             "bars_by_symbol",
             "instrument_ids_by_symbol",
-            "data_item_records",
             "data_dependencies",
         },
     )
@@ -360,24 +359,7 @@ def build_provenance_artifact_payloads(
         }
         for symbol, rows in sorted(request.bars_by_symbol.items())
     }
-    data_item_coverage = {
-        code: {
-            "row_count": len(rows),
-            "logical_record_count": len({(row.provider_code, row.key_hash) for row in rows}),
-            "providers": sorted({row.provider_code for row in rows}),
-            "first_effective_at": (
-                min(row.effective_at for row in rows).isoformat() if rows else None
-            ),
-            "last_known_at": (max(row.known_at for row in rows).isoformat() if rows else None),
-            "last_ingested_at": (
-                max(row.ingested_at for row in rows).isoformat() if rows else None
-            ),
-        }
-        for code, rows in sorted(request.data_item_records.items())
-    }
-    total_snapshot_rows = sum(len(rows) for rows in request.bars_by_symbol.values()) + sum(
-        len(rows) for rows in request.data_item_records.values()
-    )
+    total_snapshot_rows = sum(len(rows) for rows in request.bars_by_symbol.values())
     manifest = {
         "schema_version": 3,
         "protocol_version": SANDBOX_PROTOCOL_VERSION,
@@ -408,7 +390,6 @@ def build_provenance_artifact_payloads(
         "end_date": research_run.end_date.isoformat(),
         "data_items": research_run.data_items,
         "symbol_coverage": symbol_coverage,
-        "data_item_coverage": data_item_coverage,
         "data_dependencies": [
             dependency.model_dump(mode="json") for dependency in request.data_dependencies
         ],

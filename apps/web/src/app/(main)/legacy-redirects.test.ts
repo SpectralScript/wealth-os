@@ -14,7 +14,6 @@ describe("旧页面重定向目标", () => {
     expect(legacyRedirectTargets.orders).toBe("/trading/plans");
     expect(legacyRedirectTargets.risk).toBe("/trading/risk");
     expect(legacyRedirectTargets.performance).toBe("/reviews/performance");
-    expect(legacyRedirectTargets.marketData).toBe("/data/items");
     expect(legacyRedirectTargets.brokers).toBe("/settings/trading-access");
     expect(legacyRedirectTargets.system).toBe("/settings/system");
     expect(legacyRedirectTargets.sessions).toBe("/settings/account-security");
@@ -22,7 +21,6 @@ describe("旧页面重定向目标", () => {
 
   it("通过旧入口 key 查询统一的目标页面", () => {
     expect(getLegacyRedirectTarget("markets")).toBe("/research/market-rules");
-    expect(getLegacyRedirectTarget("marketData")).toBe("/data/items");
     expect(getLegacyRedirectTarget("sessions")).toBe("/settings/account-security");
   });
 });

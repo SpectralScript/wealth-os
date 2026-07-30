@@ -2,7 +2,7 @@
 
 类型：项目计划
 状态：维护中
-最后核验：2026-07-25
+最后核验：2026-07-31
 权威范围：目标架构的渐进迁移顺序、阶段依赖、交付物和完成标准
 
 路线图只描述尚未完成的目标。当前事实见[当前状态](status.md)，长期边界见[产品边界](../overview/product-boundaries.md)，运行时目标见[系统架构](../overview/system-architecture.md)。
@@ -45,15 +45,18 @@
 交付：
 
 - 以七个业务能力域和三个平台能力维护功能、事实和代码所有权。
-- 将前端统一 `api-client.ts` 按能力域拆分，保留兼容导出。
+- 将前端统一 `api-client.ts` 按能力域拆分，并在 G8 删除兼容导出。
 - 将大型工作区按独立用例、表单模型和证据视图拆分，不改变导航和业务语义。
-- 保持 `/api/v1/data/*` 契约，内部把 catalog、provider、job、quality、record/lineage 拆入应用服务。
+- 以目标 `/api/v1/data/*` 契约替换旧协议，把 catalog、Source、Run、quality、
+  Snapshot/Release、query/lineage 拆入应用服务。
 - 增加模块依赖测试，禁止已迁移 route 直接依赖 ORM model、provider 或数值引擎。
 
 当前进度：
 
-- 全部生产 feature 已直接使用领域 client；统一 `api-client.ts` 已成为约 180 行纯兼容 facade，不再包含请求实现。全局架构测试禁止生产功能依赖回流。
-- DataHub 的 provider/dataset/维度静态目录已迁入 `datahub/catalog`；overview/dimensions 状态投影、provider 管理、维度 source selection、quality、record/lineage、任务列表/工作台、任务创建/立即执行、A 股 bootstrap，以及 GICS、ETF 正式导入已迁入 application 层。`api/v1/data.py` 由约 3,900 行降至约 670 行，保留 URL、schema 和错误语义。
+- 全部生产 feature 直接使用领域 client；统一 `api-client.ts` 及其兼容导出已在 G8
+  删除。全局架构测试禁止生产功能依赖回流。
+- 旧 DataHub、旧 route 和 catalog 已在 G8 删除；目标 DataAsset、Source、Run、
+  Quality、Snapshot/Release 与 Query application service 是唯一数据协议边界。
 - Dashboard 与 Research 大型首屏已完成 read model 纵向拆分；再平衡工作区已把默认政策与表单模型、目标风险证据、建议审批和换汇复核拆为独立模块，主面板由约 4,550 行降至约 2,950 行；研究策略工作区已把模板/校验、研究复核/因子发布和生命周期治理拆为独立模块，主面板由约 3,690 行降至约 2,450 行。F1 的无行为拆分与归属门禁已完成，后续命令 handler、生成类型和任务体验统一纳入 F3。
 
 完成标准：
@@ -83,7 +86,9 @@
 
 - 今日总览已完成单一权威投影，前端跨域状态机已移除。
 - 研究中心已完成单一有界投影，深链信号、资源详情和写后刷新边界已保留。
-- 交易 overview 已增加显式 `workspace` 查询键，只返回当前子工作区消费的明细集合；Data 新增按 items、sources、runs 裁剪的单查询工作区投影，Review 以一次范围查询和一次当前组合查询把首屏稳定限制为最多两个聚合请求。旧客户端保留兼容回退。
+- 交易 overview 已增加显式 `workspace` 查询键，只返回当前子工作区消费的明细集合；
+  Data 按 assets、sources、runs 裁剪投影，Review 以一次范围查询和一次当前组合查询把
+  首屏稳定限制为最多两个聚合请求；不存在旧客户端回退。
 - Dashboard、Research、Trading、Data、Review 和 Settings 聚合投影统一提供版本、稳定缓存键、`as_of` 与局部 findings；每个专业工作区已达到首屏最多两个聚合查询的 F2 基线。
 
 ### F3：核心用例和契约治理
@@ -99,13 +104,17 @@
 
 当前进度：
 
-- DataHub 任务创建、排队事务、立即执行、provider 选择和 A 股 bootstrap 已形成 application command/use case；HTTP route 只保留鉴权、依赖注入与错误映射，并由架构测试防止 ORM、事务和执行逻辑回流。
+- 目标数据平台的 AutomationPolicy、DataRun、Source 选择、质量、发布和查询已形成
+  application command/query；HTTP route 只保留鉴权、依赖注入与错误映射，并由
+  架构测试防止 ORM、事务和执行逻辑回流。
 - 再平衡目标组合、建议计算、换汇计划、调整、批准/拒绝、批量批准和订单草稿转换已形成 application command/use case；HTTP route 不再提交事务、装配 service 输入或执行 schema 投影，架构测试阻止职责回流。
 - 订单创建、风控、批准/拒绝、提交、模拟成交、券商事件摄取与撤单，绩效/复盘查询和写入，以及公司行动登记、处理和差异处置已迁入 application command/query；对应 route 只保留鉴权、参数和领域错误到 HTTP 的映射。
 - `JobRun` 列表、详情与取消编排也已迁入 application 层，数据库终态、Gateway 取消与队列撤销由同一用例持有，HTTP route 不再直接执行副作用。
 - 已建立全量 OpenAPI 路径、参数、请求体、响应、鉴权和 component schema 清单，任何契约变化都会形成约 300 KB 的可审查 diff；OpenAPI 自动生成约 100 KB TypeScript schema，集中式兼容门禁覆盖 54 个领域友好投影对象。
 - Data、Research、Risk/策略健康、Execution/Broker 与 Report/绩效 Celery task 已禁止直接导入 model/service 或提交事务，统一委托 application 用例；通用 `JobRun` 控制面同样由 application 持有。
-- 用户创建的 DataHub 排队、立即执行和 A 股 bootstrap 任务已通过 `domain_run_id` 关联 `DataJob` 与 `JobRun`；执行进度、失败原因、运行历史和排队取消统一进入任务控制面，领域状态仍由 `DataJob` 保存。跨用户只能读取公共数据任务事实，不能读取他人的私有执行记录。
+- 手工、立即、定时、周期和发布触发统一进入 DataRun/TaskRun/Attempt 控制面；执行
+  进度、失败、取消、重跑、lease 与 checkpoint 使用同一目标状态机，不保留 DataJob
+  兼容读模型。
 - F1/F2/F3 当前收敛基线已完成，下一阶段转入 production 发布清单、真实依赖和目标主机验收；新增长任务必须从创建时接入统一执行控制面，不能再引入平行的用户任务状态协议。
 
 完成标准：
@@ -155,10 +164,10 @@
 
 ## P1：数据可信与时间点正确
 
-预计周期：4-6 周
+原始估算：4-6 周；彻底替换改按实施蓝图分阶段建设、离线验收并一次性切换，不再把原始估算视为完整重构承诺
 依赖：P0 任务底座
 
-目标设计、数据产品契约、前后端用例和迁移原则以[数据模块架构与用例](../overview/data-module-architecture.md)为准。
+目标设计、数据资产契约、前后端用例和迁移原则以[数据模块架构与用例](../overview/data-module-architecture.md)为准；彻底重构的目标代码与表模型、API/SDK/UI 契约、离线迁移、一次性切换和旧代码清除门禁见[数据模块彻底重构实施蓝图](data-module-refactoring-plan.md)；实际开发按[数据模块分轮开发计划](data-module-development-plan.md)从当前检查点逐阶段推进，每轮对话只完成一个 `DM-*` 阶段。
 
 交付：
 
@@ -172,25 +181,40 @@
 
 实施顺序：
 
-1. 建立 `DataProductSpec`、`SourcePolicyVersion`、`PipelineRun`、`DatasetSnapshot`、`DatasetRelease` 和 transactional outbox。
-2. 移除 API 内真实 `execute_now`；“立即执行”与排队任务统一进入 Data Worker，只改变优先级。
-3. 以 `cn_a_daily_bars` 完成 raw object、canonical Parquet、质量门禁、snapshot、DuckDB 查询和产品详情页纵向切片。
-4. 按证券主数据/日历、复权、公司行动/停复牌、财务、FX、行业/ETF、新闻公告和因子顺序迁移。
-5. 每个数据产品通过双读一致性验收后删除旧双写、通用 JSON 热查询和旧前端工作区路径。
+1. 在隔离 package、数据库表和对象前缀中直接建立 `DataAsset`、`DataContract`、`MaterializationDefinition`、`SourceSelectionPolicy`、Run、TaskRun、`DatasetSnapshot`、`AssetRelease` 和 transactional outbox，不依赖旧模型。
+2. 手工与自动化触发统一进入 Data Worker，只改变触发原因、时间和优先级；新 API 不实现 `execute_now` 兼容字段。
+3. 以 `cn_a_daily_bars` 完成 RawObject、canonical Parquet、AssetCheck、Snapshot、DuckDB 查询和资产详情页纵向切片。
+4. 按证券主数据/日历、复权、公司行动/停复牌、财务、FX、行业/ETF、新闻公告和因子顺序，在隔离环境重建资产并使用冻结基线离线验收。
+5. 在维护窗口停止旧系统，执行一次性数据迁移并同时切换全部消费者；新旧系统不双读、不双写。
+6. 同一切换版本强制删除旧 route、service、ORM、table、task、catalog、前端页面和环境配置；恢复只通过旧制品与数据库备份整体回滚。
 
 完成标准补充：
 
-- PostgreSQL 不再新增大型 provider payload 或大规模 canonical 时间序列。
+- PostgreSQL 不再新增大型 source payload 或大规模 canonical 时间序列。
 - 任一研究、风险和生产准入使用的 snapshot 均有可校验 manifest 和 hash。
 - point-in-time 查询不会读取决策时点之后才可知的修订。
-- provider 字段不会进入研究、风险和交易领域接口。
-- incremental、backfill、replay、file import 和 derived 数据使用同一 pipeline 步骤契约，watermark 只在 snapshot 发布后推进。
+- source 原始字段不会进入研究、风险和交易领域接口。
+- incremental、backfill、replay、file import 和 derived 使用同一 Run/Task 契约，watermark 只在 Snapshot 发布后推进。
 - 研究、回测和风险统一通过 `SnapshotQueryPort` 使用显式 snapshot；交易只通过 `ProductionDataGate` 使用 production release。
 - PostgreSQL 热投影可由 snapshot 确定性重建，并能追溯到 partition、source hash 和 `as_of`。
-- 数据工作区按产品、来源、运行、质量和快照分离用例，前端不维护第二套 readiness 状态机。
+- 数据工作区按资产、来源、自动化、运行、质量和快照分离用例，前端不维护第二套 fitness 状态机。
+- 新代码对旧数据模块的依赖为零；生产 OpenAPI、route、Celery task、前端 bundle 和数据库 schema 均不包含旧入口或旧表。
 
-截至 2026-07-25 的进展：
+截至 2026-07-31 的当前结论：
 
+- `DM-00A..DM-57` 的目标模型、内核、资产、API/SDK/Agent、工作区、消费者、离线迁移
+  和旧代码清除成果保留；13 个正式 DataAsset 已定义，旧页面、表、任务、配置和兼容
+  路径已删除。
+- `DM-61..DM-64` 已闭合正式 Worker/outbox、production 数据存储与访问、Source
+  health、可观测性和第三次全链路验收，工程制品恢复发布准入。
+- `DM-59` 是唯一剩余的数据模块发布步骤，但尚未获得授权；只有用户明确指定
+  production 环境、制品版本、维护窗口和操作范围后才可执行。
+- 后续扩展只增加目标 DataAsset、Connector/Stream、受控 Definition/Policy 和目标
+  消费者，不得恢复旧 DataHub、DataItemRecord、DataProduct、热投影或双读。
+
+以下为 G8 前的历史执行记录，只用于解释迁移来源，不再描述当前运行时：
+
+- 新数据平台已完成 G6 资产迁入：13 个正式资产覆盖证券身份、市场规则、行情、交易状态、复权、公司行动、财务、FX/利率、GICS、ETF、文档与派生特征；目录 DAG、active 定义、严格质量政策、真实 research Snapshot/Release、point-in-time query 和全资产 frozen baseline 均通过。派生资产只读取冻结上游 Snapshot，新增资产与 Connector 不导入旧 DataHub。现有生产页面仍隔离到 `/data/products` 和 `/data/legacy/*`，生产存储与 Worker 尚未接入；下一阶段为 `DM-46A` 研究与 Qlib 消费者。
 - 已完成通用 `DataItemRecord` 三时态、不可变来源修订、幂等重放和查询 API。
 - 已完成公告/新闻到研究证据、PDF 归档和内嵌文本提取纵向切片：TuShare/AKShare 原始任务在保存 `DataItemRecord` 后，由 application 用例幂等形成研究投影；独立 Data Worker 按 evidence record 版本归档白名单 HTTPS PDF，再由无 secret 的受限子进程按解析器版本提取文本层。新闻 API 与事件雷达提供最多 500 条候选的基础条件检索。下一步接入经验证的发行人/交易所/SEC adapter，并补 HTML、扫描件 OCR、正式搜索索引及内容质量检查。
 - 已完成实施顺序第 1 步和第 3 步的首个可运行切片：新增数据产品、来源政策、Pipeline/步骤、raw/partition 输入血缘、质量结果、Snapshot、Release 与 outbox 表；`cn_a_daily_bars` 的 incremental/backfill 由异步 Worker 获取 TuShare/AKShare raw 响应并先落不可变对象，replay 复用指定 raw，snapshot 可冻结兼容热投影。所有模式形成 Parquet、manifest 和 research/production 发布代次；DuckDB 查询端口支持证券/日期条件下推，ProductionDataGate 按 production release 覆盖失败关闭。前端已切换为产品、来源、运行、质量、Snapshot 五个工作区，并提供获取表单与血缘查看。

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
@@ -5,10 +6,17 @@ from typing import Literal
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.application.trading_data import (
+    SnapshotTradingDailyBar,
+    TradingDailyBarLike,
+    TradingInstrumentReference,
+    load_trading_daily_bars_from_snapshot,
+    resolve_trading_dataset_reference,
+)
+from app.core.config import get_settings
+from app.infrastructure.data import DataAssetModel, QualityIssueModel
 from app.models import (
     CorporateAction,
-    DailyBarRecord,
-    DataQualityIssue,
     Exchange,
     Instrument,
     InstrumentIdentifier,
@@ -312,7 +320,7 @@ def get_instrument_profile(
 ) -> (
     tuple[
         Instrument,
-        list[DailyBarRecord],
+        list[SnapshotTradingDailyBar],
         InstrumentDataFreshness,
         list[InstrumentIdentifier],
         list[CorporateAction],
@@ -331,21 +339,37 @@ def get_instrument_profile(
 
     identifiers = list_instrument_identifiers(db, instrument_id=instrument.id)
     ticker_symbols = {
-        identifier.value for identifier in identifiers if identifier.identifier_type == "ticker"
+        identifier.value
+        for identifier in identifiers
+        if identifier.identifier_type == "ticker"
     }
     ticker_symbols.add(instrument.symbol)
-    daily_bars = list(
-        db.scalars(
-            select(DailyBarRecord)
-            .options(selectinload(DailyBarRecord.provider))
-            .where(
-                DailyBarRecord.market == market_code,
-                DailyBarRecord.symbol.in_(ticker_symbols),
-            )
-            .order_by(DailyBarRecord.trade_date.desc())
-            .limit(daily_bar_limit)
-        )
+    requested_as_of = as_of or date.today()
+    reference = resolve_trading_dataset_reference(
+        db,
+        snapshot_id=None,
+        as_of=requested_as_of,
+        symbols=sorted(ticker_symbols),
     )
+    if reference.snapshot_id is None or reference.query_start is None:
+        raise ValueError("证券详情必须使用 production 日线 Release。")
+    loaded_bars, _evidence = load_trading_daily_bars_from_snapshot(
+        db,
+        snapshot_id=reference.snapshot_id,
+        instruments=[
+            TradingInstrumentReference(
+                instrument_id=instrument.id,
+                market=market_code,
+                symbol=instrument.symbol,
+            )
+        ],
+        start_date=reference.query_start,
+        end_date=requested_as_of,
+        settings=get_settings(),
+    )
+    daily_bars = sorted(
+        loaded_bars, key=lambda row: row.trade_date, reverse=True
+    )[:daily_bar_limit]
     return (
         instrument,
         daily_bars,
@@ -369,7 +393,7 @@ def build_instrument_data_freshness(
     *,
     market_code: str,
     symbols: set[str],
-    daily_bars: list[DailyBarRecord],
+    daily_bars: Sequence[TradingDailyBarLike],
 ) -> InstrumentDataFreshness:
     latest_bar = daily_bars[0] if daily_bars else None
     expected_latest_trade_date = db.scalar(
@@ -383,27 +407,30 @@ def build_instrument_data_freshness(
     )
     issues = list(
         db.scalars(
-            select(DataQualityIssue).where(
-                DataQualityIssue.market == market_code,
-                DataQualityIssue.symbol.in_(symbols),
-                DataQualityIssue.dataset == "cn_a_daily_bars",
-                DataQualityIssue.status == "OPEN",
+            select(QualityIssueModel)
+            .join(
+                DataAssetModel,
+                DataAssetModel.id == QualityIssueModel.data_asset_id,
+            )
+            .where(
+                DataAssetModel.asset_key == "cn_a_daily_bars",
+                QualityIssueModel.status == "open",
             )
         )
     )
     return InstrumentDataFreshness(
         latest_trade_date=latest_bar.trade_date if latest_bar is not None else None,
-        latest_provider_code=latest_bar.provider.code if latest_bar is not None else None,
+        latest_provider_code=latest_bar.provider_id if latest_bar is not None else None,
         expected_latest_trade_date=expected_latest_trade_date,
         status=resolve_data_freshness_status(latest_bar, expected_latest_trade_date),
         open_quality_issue_count=len(issues),
-        worst_quality_severity=resolve_worst_quality_severity([issue.severity for issue in issues]),
-        quality_issue_types=sorted({issue.issue_type for issue in issues}),
+        worst_quality_severity="warning" if issues else None,
+        quality_issue_types=sorted({issue.title for issue in issues}),
     )
 
 
 def resolve_data_freshness_status(
-    latest_bar: DailyBarRecord | None,
+    latest_bar: TradingDailyBarLike | None,
     expected_latest_trade_date: date | None,
 ) -> str:
     if latest_bar is None:

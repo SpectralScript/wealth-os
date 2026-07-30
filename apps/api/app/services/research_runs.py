@@ -89,7 +89,6 @@ def persist_research_run(
             include={
                 "bars_by_symbol",
                 "instrument_ids_by_symbol",
-                "data_item_records",
                 "data_dependencies",
             },
         )
@@ -136,7 +135,7 @@ def persist_research_run(
             else None
         ),
         dataset_read_mode=str(
-            job.payload.get("dataset_read_mode", "legacy_hot_projection")
+            job.payload.get("dataset_read_mode", "data_platform_release")
         ),
         dataset_query_summary=(
             dict(job.payload["dataset_query_summary"])

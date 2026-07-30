@@ -1,0 +1,7 @@
+{
+  "definition_hash": "sha256:09ce80aa95b8d32d02750deef96f8b0c3c6afce4dbfeb7817d8fa0a5f00ffedb",
+  "contract_schema_hash": "sha256:f8a7f8c54d8c284fa1818c0f7627e8d809fda585be75ba209071eb95799076d7",
+  "materialization_definition_hash": "sha256:92483a31311da08ca1214e1dc14d1629b0ad202553429576ce79ca4c746823ec",
+  "fixture_row_count": 4,
+  "fixture_result_hash": "sha256:8b1f5411cce91f32625bd3f95a4942153645d8d79e49562c9a976de9a06f78d6"
+}

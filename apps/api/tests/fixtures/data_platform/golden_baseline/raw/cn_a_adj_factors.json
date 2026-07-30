@@ -1,0 +1,21 @@
+{
+  "provider_code": "tushare",
+  "api_name": "adj_factor",
+  "params": {
+    "ts_code": "600000.SH",
+    "start_date": "20260724",
+    "end_date": "20260724"
+  },
+  "fields": [
+    "ts_code",
+    "trade_date",
+    "adj_factor"
+  ],
+  "rows": [
+    {
+      "ts_code": "600000.SH",
+      "trade_date": "20260724",
+      "adj_factor": "1.23450000"
+    }
+  ]
+}

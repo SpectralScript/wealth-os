@@ -39,7 +39,6 @@ from app.models import (
     CorporateActionBrokerSettlement,
     CorporateActionEntitlement,
     FxRateLedgerSnapshot,
-    FxRateRecord,
     Instrument,
     Market,
     Order,
@@ -1702,10 +1701,6 @@ def _materialize_snapshot(
     previous_rate = Decimal(str(fx["previous_rate"]))
     current_record_id = _optional_string(fx.get("current_record_id"))
     previous_record_id = _optional_string(fx.get("previous_record_id"))
-    if current_record_id is not None and db.get(FxRateRecord, current_record_id) is None:
-        raise BrokerStatementImportError(f"{snapshot_date} 的当前 FX 记录已不存在。")
-    if previous_record_id is not None and db.get(FxRateRecord, previous_record_id) is None:
-        raise BrokerStatementImportError(f"{snapshot_date} 的前期 FX 记录已不存在。")
     position_entries = [item for item in entries if item.record_type == "position"]
     input_payload = {
         "statement_import_id": statement_import.id,

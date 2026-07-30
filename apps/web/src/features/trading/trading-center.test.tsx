@@ -56,6 +56,29 @@ function openSelect(name: string) {
   });
 }
 
+const targetQualityIssue = {
+  acknowledged_at: null,
+  allowed_actions: ["acknowledge", "resolve"],
+  applicable_purposes: ["research", "production"],
+  approved_by: null,
+  created_at: "2026-05-17T08:30:00Z",
+  created_by: "data-platform",
+  data_asset_id: "daily-bar-asset",
+  data_contract_id: "daily-bar-contract",
+  description: "日 K 行情滞后。",
+  id: "quality-1",
+  lock_version: 1,
+  owner: null,
+  resolution: null,
+  resolved_at: null,
+  result_ids: ["check-result-1"],
+  status: "open",
+  title: "日 K 数据滞后",
+  updated_at: "2026-05-17T08:30:00Z",
+  waived_at: null,
+  waiver_expires_at: null,
+};
+
 const overview = {
   context: {
     portfolio_id: "portfolio-1",
@@ -693,17 +716,7 @@ describe("交易", () => {
         open_data_quality_issue_count: 2,
       },
       data_quality_issues: [
-        {
-          id: "quality-1",
-          dataset: "daily_bar",
-          market: "CN",
-          symbol: "600000.SS",
-          issue_type: "STALE_DATA",
-          severity: "warning",
-          status: "open",
-          description: "日 K 行情滞后。",
-          created_at: "2026-05-17T08:30:00Z",
-        },
+        targetQualityIssue,
       ],
     });
 
@@ -718,7 +731,7 @@ describe("交易", () => {
       "/trading/risk",
     );
     expect(screen.getByRole("link", { name: /去处理数据质量/ }).getAttribute("href")).toBe(
-      "/data/items?dataset=daily_bar",
+      "/data/quality/quality-1",
     );
     expect(
       (screen.getByRole("button", { name: "批准 600000.SS" }) as HTMLButtonElement).disabled,
@@ -966,17 +979,7 @@ describe("交易", () => {
         open_data_quality_issue_count: 1,
       },
       data_quality_issues: [
-        {
-          id: "quality-1",
-          dataset: "daily_bar",
-          market: "CN",
-          symbol: "600000.SS",
-          issue_type: "STALE_DATA",
-          severity: "warning",
-          status: "OPEN",
-          description: "日 K 行情滞后。",
-          created_at: "2026-05-17T08:30:00Z",
-        },
+        targetQualityIssue,
       ],
     };
     apiMocks.fetchTradingOverview
@@ -1490,16 +1493,10 @@ describe("交易", () => {
       },
       data_quality_issues: [
         {
-          id: "quality-1",
-          dataset: "daily_bar",
-          market: "CN",
-          symbol: "600000.SS",
-          issue_type: "STALE_DATA",
-          severity: "warning",
-          status: "OPEN",
+          ...targetQualityIssue,
           description: "日 K 数据滞后。",
           created_at: "2026-05-17T09:20:00Z",
-          resolved_at: null,
+          updated_at: "2026-05-17T09:20:00Z",
         },
       ],
       reconciliation_runs: [
@@ -1555,10 +1552,10 @@ describe("交易", () => {
     expect(screen.getByText("12,000.00")).toBeTruthy();
     expect(screen.getAllByText("88000.00")).toHaveLength(1);
     expect(screen.getByText("数据质量影响")).toBeTruthy();
-    expect(screen.getByText("数据滞后")).toBeTruthy();
+    expect(screen.getByText("日 K 数据滞后")).toBeTruthy();
     expect(screen.getByText("待处理 · 发现时间 2026/5/17 17:20:00")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "修复这个数据集" }).getAttribute("href")).toBe(
-      "/data/items?dataset=daily_bar",
+    expect(screen.getByRole("link", { name: "处理这个质量问题" }).getAttribute("href")).toBe(
+      "/data/quality/quality-1",
     );
     expect(screen.getByText("安全开关状态")).toBeTruthy();
     expect(screen.getByText("券商对账差异")).toBeTruthy();

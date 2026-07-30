@@ -17,6 +17,7 @@ from app.models import (
 )
 from app.schemas.market import (
     CorporateActionRead,
+    DailyBarRead,
     InstrumentDataFreshnessRead,
     InstrumentIdentifierRead,
     InstrumentListResponse,
@@ -27,7 +28,6 @@ from app.schemas.market import (
     MarketRuleRead,
     MarketSessionRead,
 )
-from app.schemas.market_data import DailyBarRead
 from app.services.market import (
     count_instruments,
     get_instrument_by_market_symbol,

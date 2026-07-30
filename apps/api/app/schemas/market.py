@@ -1,8 +1,7 @@
 from datetime import date, datetime, time
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
-
-from app.schemas.market_data import DailyBarRead
 
 
 class ExchangeRead(BaseModel):
@@ -50,6 +49,24 @@ class InstrumentListResponse(BaseModel):
     limit: int
     offset: int
     has_next: bool
+
+
+class DailyBarRead(BaseModel):
+    """市场工作流使用的标准日 K 只读模型。"""
+
+    id: str
+    instrument_id: str | None
+    market: str
+    symbol: str
+    trade_date: date
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    close: Decimal
+    volume: int
+    amount: Decimal
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class InstrumentDataFreshnessRead(BaseModel):

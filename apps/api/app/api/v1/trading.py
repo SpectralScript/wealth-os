@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.data_platform import DataDashboardReaderDependency
 from app.api.v1.auth import get_current_user
 from app.core.time import now_china
 from app.db.session import get_db
@@ -26,6 +27,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 def get_trading_overview(
     current_user: CurrentUser,
     db: DbSession,
+    data_reader: DataDashboardReaderDependency,
     portfolio_id: str | None = None,
     account_id: str | None = None,
     trade_date: Annotated[date | None, Query()] = None,
@@ -51,4 +53,5 @@ def get_trading_overview(
         broker_type=broker_type,
         environment=environment,
         workspace=workspace,
+        data_quality_issues=data_reader.read().open_issues,
     )

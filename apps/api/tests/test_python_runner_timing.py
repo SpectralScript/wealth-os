@@ -42,7 +42,6 @@ def build_timing_snapshot() -> PythonResearchSnapshot:
                 ),
             ]
         },
-        data_item_records={},
         instrument_ids_by_symbol={"600000.SS": "instrument-600000"},
         data_dependencies=[
             PythonDataDependency(

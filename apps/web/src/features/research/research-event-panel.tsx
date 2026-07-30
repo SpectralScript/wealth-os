@@ -38,16 +38,6 @@ function originalDocumentUrl(article: NewsArticleRead) {
   return article.source_document.document_url ?? article.canonical_url;
 }
 
-function archiveStatusText(article: NewsArticleRead) {
-  const status = article.source_document.archive_status;
-  if (status === "completed") return "原文已归档";
-  if (status === "queued" || status === "running") return "原文归档中";
-  if (status === "failed") return "原文归档失败";
-  return article.source_document.evidence_record_id && originalDocumentUrl(article)
-    ? "仅外部原文"
-    : null;
-}
-
 export function ResearchEventPanel({ articles, onSearch, searching = false }: ResearchEventPanelProps) {
   const [query, setQuery] = useState("");
   const highImportanceCount = articles.filter((article) => article.importance >= 7).length;
@@ -122,38 +112,14 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
                         {article.summary}
                       </p>
                     ) : null}
-                    {article.source_document.extraction_excerpt ? (
+                    {article.source_document.content_excerpt ? (
                       <p className="mt-2 line-clamp-3 text-xs leading-5 text-muted-foreground">
-                        提取正文：{article.source_document.extraction_excerpt}
+                        正文摘要：{article.source_document.content_excerpt}
                       </p>
                     ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     <span>{formatDateTime(article.published_at)}</span>
-                    {article.source_document.evidence_record_id ? (
-                      <Badge variant="outline">DataHub 证据</Badge>
-                    ) : null}
-                    {archiveStatusText(article) ? (
-                      <Badge
-                        variant={
-                          article.source_document.archive_status === "completed"
-                            ? "secondary"
-                            : "outline"
-                        }
-                      >
-                        {archiveStatusText(article)}
-                      </Badge>
-                    ) : null}
-                    {article.source_document.extraction_requires_ocr ? (
-                      <Badge variant="outline">正文需 OCR</Badge>
-                    ) : article.source_document.extraction_status === "completed" ? (
-                      <Badge variant="secondary">正文已提取</Badge>
-                    ) : article.source_document.extraction_status === "queued" ||
-                      article.source_document.extraction_status === "running" ? (
-                      <Badge variant="outline">正文提取中</Badge>
-                    ) : article.source_document.extraction_status === "failed" ? (
-                      <Badge variant="outline">正文提取失败</Badge>
-                    ) : null}
                     {originalDocumentUrl(article) ? (
                       <Button asChild size="sm" variant="outline">
                         <a

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.application.market_state_data import (
@@ -25,13 +25,15 @@ from app.application.trading_data import (
 )
 from app.core.config import Settings, get_settings
 from app.core.time import now_china
+from app.infrastructure.data import (
+    AssetReleaseModel,
+    DataAssetModel,
+    DatasetSnapshotModel,
+    QualityIssueModel,
+)
 from app.models import (
     Account,
     CashMovement,
-    DailyBarRecord,
-    DataQualityIssue,
-    DatasetRelease,
-    DatasetSnapshot,
     Instrument,
     InvestmentPolicy,
     Order,
@@ -323,7 +325,7 @@ def create_order_plan(
     ownership_allocation: list[dict[str, object]] | None = None,
     dataset_snapshot_id: str | None = None,
     dataset_release_id: str | None = None,
-    dataset_read_mode: str = "legacy_hot_projection",
+    dataset_read_mode: str = "data_platform_release",
     dataset_query_summary: dict[str, object] | None = None,
     market_state_dataset_refs: dict[str, object] | None = None,
 ) -> OrderPlan:
@@ -579,70 +581,34 @@ def _bind_order_plan_trading_dataset(
             as_of=trade_date,
             symbols=[instrument.symbol],
         )
-        legacy_bars = list(
-            db.scalars(
-                select(DailyBarRecord)
-                .where(
-                    DailyBarRecord.instrument_id == instrument.id,
-                    DailyBarRecord.trade_date <= trade_date,
+        if reference.snapshot_id is None or reference.query_start is None:
+            raise OrderPlanValidationError("订单风控必须使用 production 日线 Release。")
+        snapshot_bars, query_evidence = load_trading_daily_bars_from_snapshot(
+            db,
+            snapshot_id=reference.snapshot_id,
+            instruments=[
+                TradingInstrumentReference(
+                    instrument_id=instrument.id,
+                    market=instrument.market.code,
+                    symbol=instrument.symbol,
                 )
-                .order_by(
-                    DailyBarRecord.trade_date.desc(),
-                    DailyBarRecord.created_at.desc(),
-                )
-                .limit(2)
-            )
+            ],
+            start_date=reference.query_start,
+            end_date=trade_date,
+            settings=settings,
         )
-        legacy_selected = select_trading_price_bars(
-            legacy_bars,
+        selected_for_window = select_trading_price_bars(
+            snapshot_bars,
             instrument_ids=[instrument.id],
             as_of=trade_date,
             limit=2,
         )
-        if reference.snapshot_id is not None:
-            assert reference.query_start is not None
-            snapshot_bars, query_evidence = load_trading_daily_bars_from_snapshot(
-                db,
-                snapshot_id=reference.snapshot_id,
-                instruments=[
-                    TradingInstrumentReference(
-                        instrument_id=instrument.id,
-                        market=instrument.market.code,
-                        symbol=instrument.symbol,
-                    )
-                ],
-                start_date=reference.query_start,
-                end_date=trade_date,
-                settings=settings,
-            )
-            snapshot_selected = select_trading_price_bars(
-                snapshot_bars,
-                instrument_ids=[instrument.id],
-                as_of=trade_date,
-                limit=2,
-            )
-            snapshot_hash = trading_price_bars_hash(snapshot_selected)
-            legacy_hash = trading_price_bars_hash(legacy_selected)
-            if snapshot_hash != legacy_hash:
-                raise OrderPlanValidationError(
-                    "交易 production Snapshot 与兼容日线热投影不一致，已阻断订单风控。"
-                )
-            query_summary: dict[str, object] = {
-                **reference.query_summary,
-                **query_evidence,
-                "dual_read_status": "matched",
-                "snapshot_rows_sha256": snapshot_hash,
-                "legacy_rows_sha256": legacy_hash,
-                "lookback_days": 2,
-            }
-            selected_for_window = snapshot_selected
-        else:
-            query_summary = {
-                **reference.query_summary,
-                "dual_read_status": "legacy_only",
-                "lookback_days": 2,
-            }
-            selected_for_window = legacy_selected
+        query_summary: dict[str, object] = {
+            **reference.query_summary,
+            **query_evidence,
+            "rows_sha256": trading_price_bars_hash(selected_for_window),
+            "lookback_days": 2,
+        }
     except TradingDatasetReferenceError as exc:
         raise OrderPlanValidationError(str(exc)) from exc
     order_plan.dataset_snapshot_id = reference.snapshot_id
@@ -813,22 +779,14 @@ def _list_open_data_quality_issues_for_plan(
     db: Session,
     *,
     order_plan: OrderPlan,
-) -> list[DataQualityIssue]:
+) -> list[QualityIssueModel]:
     return list(
         db.scalars(
-            select(DataQualityIssue)
+            select(QualityIssueModel)
             .where(
-                DataQualityIssue.status == "OPEN",
-                or_(
-                    DataQualityIssue.market == order_plan.market,
-                    DataQualityIssue.market.is_(None),
-                ),
-                or_(
-                    DataQualityIssue.symbol == order_plan.symbol,
-                    DataQualityIssue.symbol.is_(None),
-                ),
+                QualityIssueModel.status == "open",
             )
-            .order_by(DataQualityIssue.created_at.desc(), DataQualityIssue.id.asc())
+            .order_by(QualityIssueModel.created_at.desc(), QualityIssueModel.id.asc())
             .limit(20)
         )
     )
@@ -840,7 +798,7 @@ def _write_data_quality_block_audit(
     order_plan: OrderPlan,
     action: str,
     message: str,
-    data_quality_issues: list[DataQualityIssue],
+    data_quality_issues: list[QualityIssueModel],
     details: dict[str, object] | None = None,
 ) -> None:
     write_audit(
@@ -854,7 +812,7 @@ def _write_data_quality_block_audit(
             "portfolio_id": order_plan.portfolio_id,
             "reason": "data_quality_issue",
             "issue_ids": [issue.id for issue in data_quality_issues],
-            "issue_types": sorted({issue.issue_type for issue in data_quality_issues}),
+            "issue_types": sorted({issue.title for issue in data_quality_issues}),
             **(details or {}),
         },
     )
@@ -1139,21 +1097,26 @@ def _validate_order_plan_production_dataset(
     if not strict_execution:
         return
     if (
-        order_plan.dataset_read_mode != "dataset_snapshot"
+        order_plan.dataset_read_mode != "data_platform_release"
         or order_plan.dataset_snapshot_id is None
         or order_plan.dataset_release_id is None
     ):
         raise OrderApprovalError("production 订单必须先通过绑定 production Snapshot 的风控检查。")
-    snapshot = db.get(DatasetSnapshot, order_plan.dataset_snapshot_id)
-    release = db.get(DatasetRelease, order_plan.dataset_release_id)
+    snapshot = db.get(DatasetSnapshotModel, order_plan.dataset_snapshot_id)
+    release = db.get(AssetReleaseModel, order_plan.dataset_release_id)
+    asset = (
+        None
+        if snapshot is None
+        else db.get(DataAssetModel, snapshot.data_asset_id)
+    )
     if (
         snapshot is None
         or release is None
-        or release.alias != "production"
-        or release.product_code != "cn_a_daily_bars"
+        or asset is None
+        or release.channel != "production"
+        or asset.asset_key != "cn_a_daily_bars"
         or release.snapshot_id != snapshot.id
-        or snapshot.status != "ready"
-        or snapshot.quality_status != "passed"
+        or snapshot.degraded
     ):
         raise OrderApprovalError("订单冻结的 production Snapshot 引用已失效。")
     as_of = order_plan.dataset_query_summary.get("as_of")
@@ -1179,8 +1142,8 @@ def _validate_order_plan_production_market_state(
     refs = order_plan.market_state_dataset_refs
     expected_ids: dict[str, tuple[str, str]] = {}
     checked_on = checked_at.date()
-    for product_code in ("cn_a_trade_calendar", "cn_a_trading_statuses"):
-        raw_reference = refs.get(product_code)
+    for asset_key in ("cn_a_trade_calendar", "cn_a_trading_status"):
+        raw_reference = refs.get(asset_key)
         if not isinstance(raw_reference, dict):
             raise OrderApprovalError(
                 "production 订单必须先通过绑定市场状态 production Snapshot 的风控检查。"
@@ -1192,24 +1155,25 @@ def _validate_order_plan_production_market_state(
         if (
             not isinstance(snapshot_id, str)
             or not isinstance(release_id, str)
-            or read_mode != "dataset_snapshot"
+            or read_mode != "data_platform_release"
             or not isinstance(query_summary, dict)
             or query_summary.get("trade_date") != checked_on.isoformat()
         ):
             raise OrderApprovalError("订单冻结的市场状态 production Snapshot 引用不完整。")
-        snapshot = db.get(DatasetSnapshot, snapshot_id)
-        release = db.get(DatasetRelease, release_id)
+        snapshot = db.get(DatasetSnapshotModel, snapshot_id)
+        release = db.get(AssetReleaseModel, release_id)
+        asset = None if snapshot is None else db.get(DataAssetModel, snapshot.data_asset_id)
         if (
             snapshot is None
             or release is None
-            or release.alias != "production"
-            or release.product_code != product_code
+            or asset is None
+            or release.channel != "production"
+            or asset.asset_key != asset_key
             or release.snapshot_id != snapshot.id
-            or snapshot.status != "ready"
-            or snapshot.quality_status != "passed"
+            or snapshot.degraded
         ):
             raise OrderApprovalError("订单冻结的市场状态 production Snapshot 引用已失效。")
-        expected_ids[product_code] = (snapshot_id, release_id)
+        expected_ids[asset_key] = (snapshot_id, release_id)
     try:
         current_refs, _ = freeze_market_state_dataset_evidence(
             db,
@@ -1220,8 +1184,8 @@ def _validate_order_plan_production_market_state(
         )
     except MarketStateDatasetReferenceError as exc:
         raise OrderApprovalError(str(exc)) from exc
-    for product_code, expected in expected_ids.items():
-        current = current_refs.get(product_code)
+    for asset_key, expected in expected_ids.items():
+        current = current_refs.get(asset_key)
         if (
             not isinstance(current, dict)
             or (

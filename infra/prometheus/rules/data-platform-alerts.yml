@@ -1,0 +1,76 @@
+groups:
+  - name: wealth_quant_data_platform
+    interval: 30s
+    rules:
+      - alert: DataAssetFreshnessSlaBreached
+        expr: max(data_asset_freshness_seconds) > 86400
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: production 数据超过新鲜度 SLA
+
+      - alert: DataAutomationFireDelayed
+        expr: histogram_quantile(0.99, sum by (le) (rate(data_plan_fire_delay_seconds_bucket[15m]))) > 300
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: AutomationPolicy 连续延迟触发
+
+      - alert: DataSourceAuthenticationFailure
+        expr: increase(data_source_request_total{result=~"authentication_failed|permission_denied"}[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: Source 认证或权限失败
+
+      - alert: DataSourceSchemaChanged
+        expr: increase(data_source_request_total{result="source_schema_changed"}[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: Source schema fingerprint 变化
+
+      - alert: DataQualityBlocked
+        expr: increase(data_quality_check_total{status=~"failed|error",severity=~"error|critical"}[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: 数据质量门阻断
+
+      - alert: DataOutboxStalled
+        expr: increase(data_projection_drift_total{projection="outbox"}[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: transactional outbox 长时间未发布
+
+      - alert: DataWorkerHeartbeatLost
+        expr: up{job="data-worker"} == 0 or increase(data_projection_drift_total{projection="worker_lease"}[10m]) > 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Data Worker heartbeat 或 lease 丢失
+
+      - alert: DataObjectHashMismatch
+        expr: increase(data_projection_drift_total{projection="object_hash"}[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: 对象存储与数据库 hash 对账失败
+
+      - alert: DataWatermarkStalled
+        expr: increase(data_projection_drift_total{projection="watermark"}[30m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: watermark 长时间不推进
+
+      - alert: DataReleaseConflict
+        expr: increase(data_projection_drift_total{projection="release_head"}[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: release channel 发生并发冲突

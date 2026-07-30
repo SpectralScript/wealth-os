@@ -17,14 +17,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.artifacts import ObjectStorage, ObjectStorageError, build_object_storage
 from app.core.config import Settings
 from app.core.time import now_china
-from app.models import (
-    DataProviderRecord,
-    FactorExposureRecord,
-    FactorModelRelease,
-    Instrument,
-    ResearchRun,
-    RunArtifact,
-)
+from app.models import FactorModelRelease, Instrument, ResearchRun, RunArtifact
 from app.risk.factor_model import (
     FACTOR_COVARIANCE_MODEL_VERSION,
     FACTOR_RETURN_MODEL_VERSION,
@@ -378,72 +371,6 @@ def publish_factor_model_release(
     )
     db.add(release)
     db.flush()
-    provider = _ensure_provider(db)
-    for item in all_records:
-        row_payload = {
-            "release_source_hash": source_hash,
-            "instrument_id": item.instrument_id,
-            "exposure_date": item.exposure_date.isoformat(),
-            "factor_code": item.factor_code,
-            "exposure": str(item.exposure),
-            "observation_count": item.observation_count,
-        }
-        db.add(
-            FactorExposureRecord(
-                provider=provider,
-                factor_model_release=release,
-                instrument=instruments[item.instrument_id],
-                factor_code=item.factor_code,
-                model_code=model_code,
-                as_of=item.exposure_date,
-                exposure=item.exposure,
-                observation_count=item.observation_count,
-                source_hash=_canonical_hash(row_payload),
-                known_at=published_at,
-                ingested_at=published_at,
-                data_lineage={
-                    "contract": ARTIFACT_CONTRACT,
-                    "normalization": "zscore",
-                    "research_run_id": research_run.id,
-                    "research_review_version": research_run.review_version,
-                    "research_result_hash": research_run.result_hash,
-                    "artifact_id": artifact.id,
-                    "artifact_sha256": artifact.sha256,
-                    "factor_model_release_id": release.id,
-                    "factor_model_release_hash": source_hash,
-                    "factor_name": item.factor_name,
-                    "factor_formula": item.factor_formula,
-                    "forward_return": (
-                        str(item.forward_return) if item.forward_return is not None else None
-                    ),
-                    "forward_return_date": (
-                        item.forward_return_date.isoformat()
-                        if item.forward_return_date is not None
-                        else None
-                    ),
-                    "forward_return_status": item.forward_return_status,
-                    "forward_return_lineage": item.forward_return_lineage,
-                    "regression_weight": (
-                        str(item.regression_weight) if item.regression_weight is not None else None
-                    ),
-                    "regression_weight_scheme": item.regression_weight_scheme,
-                    "regression_weight_status": item.regression_weight_status,
-                    "regression_weight_lineage": (item.regression_weight_lineage),
-                    "industry_code": item.industry_code,
-                    "industry_name": item.industry_name,
-                    "industry_classification_scheme": (item.industry_classification_scheme),
-                    "industry_classification_level": (item.industry_classification_level),
-                    "industry_classification_record_id": (item.industry_classification_record_id),
-                    "industry_classification_source_hash": (
-                        item.industry_classification_source_hash
-                    ),
-                    "industry_classification_status": (item.industry_classification_status),
-                    "categorical_controls": item.categorical_controls,
-                    "market": item.market,
-                    "symbol": item.symbol,
-                },
-            )
-        )
     write_audit(
         db,
         action="research.factor_model_publish",
@@ -1116,26 +1043,6 @@ def _factor_definitions(
         }
         for code, item in sorted(definitions.items())
     ]
-
-
-def _ensure_provider(db: Session) -> DataProviderRecord:
-    provider = db.scalar(select(DataProviderRecord).where(DataProviderRecord.code == PROVIDER_CODE))
-    if provider is not None:
-        return provider
-    provider = DataProviderRecord(
-        code=PROVIDER_CODE,
-        name="WealthQuant 已批准研究因子制品",
-        provider_type="research_artifact",
-        config={
-            "contract": ARTIFACT_CONTRACT,
-            "normalization": "zscore",
-            "minimum_cross_section_size": MINIMUM_CROSS_SECTION_SIZE,
-        },
-        is_active=True,
-    )
-    db.add(provider)
-    db.flush()
-    return provider
 
 
 def _canonical_hash(value: object) -> str:

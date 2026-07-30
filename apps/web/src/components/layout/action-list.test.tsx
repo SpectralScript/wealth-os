@@ -64,7 +64,7 @@ describe("ActionList", () => {
     render(
       <ActionList
         emptyActionItems={[
-          { href: "/data/items", label: "检查数据" },
+          { href: "/data/quality", label: "检查数据" },
           { href: "/research/signal-desk", label: "复查信号", variant: "outline" },
         ]}
         emptyActionsLabel="待办空态巡检路径"
@@ -75,7 +75,7 @@ describe("ActionList", () => {
 
     const recoveryActions = screen.getByRole("group", { name: "待办空态巡检路径" });
     expect(within(recoveryActions).getByRole("link", { name: "检查数据" }).getAttribute("href")).toBe(
-      "/data/items",
+      "/data/quality",
     );
     expect(
       within(recoveryActions).getByRole("link", { name: "复查信号" }).getAttribute("href"),

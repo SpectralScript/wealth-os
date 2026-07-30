@@ -248,7 +248,7 @@ export function ResearchSecurityPanel({
                             <a href="#research-candidate-instruments">查看候选标的</a>
                           </Button>
                           <Button asChild size="sm" variant="outline">
-                            <Link href="/data/items">查看数据项</Link>
+                            <Link href="/data/assets">查看数据资产</Link>
                           </Button>
                         </EmptyActionGroup>
                       }

@@ -1,5 +1,4 @@
 from calendar import monthrange
-from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from typing import cast
@@ -7,14 +6,12 @@ from typing import cast
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.application.data import DataDashboardInputs
 from app.core.config import get_settings
 from app.core.time import now_china
-from app.datahub.catalog.stock_research import STOCK_RESEARCH_DATA_ITEM_SPECS
+from app.domain.data import DataAsset, DataRun, QualityIssue
 from app.models import (
     BacktestRun,
-    DataJob,
-    DataQualityIssue,
-    DataSourceSelection,
     Instrument,
     Market,
     Signal,
@@ -43,11 +40,6 @@ from app.services.reviews import build_review_overview
 from app.services.system_status import build_system_status
 from app.services.trading import build_trading_overview
 
-DATASET_NAMES = {
-    item.code: item.name
-    for item in STOCK_RESEARCH_DATA_ITEM_SPECS
-}
-DATASET_NAMES["global_etf_holding_snapshots"] = "ETF 正式持仓与申赎篮子"
 DATASET_STATUS_RANK = {
     "failed": 0,
     "degraded": 1,
@@ -58,14 +50,20 @@ DATASET_STATUS_RANK = {
 }
 
 
-def build_dashboard_projection(db: Session, *, user_id: str) -> DashboardProjectionRead:
+def build_dashboard_projection(
+    db: Session,
+    *,
+    user_id: str,
+    data_inputs: DataDashboardInputs,
+) -> DashboardProjectionRead:
     as_of = now_china()
     trading = build_trading_overview(
         db,
         user_id=user_id,
         trade_date=as_of.date(),
+        data_quality_issues=data_inputs.open_issues,
     )
-    data = build_dashboard_data_summary(db)
+    data = build_dashboard_data_summary(data_inputs)
     research = build_dashboard_research_summary(db, user_id=user_id)
     system_status = build_system_status(get_settings(), db)
     settings = DashboardSettingsSummaryRead(
@@ -127,93 +125,82 @@ def build_dashboard_trading_summary(
     )
 
 
-def build_dashboard_data_summary(db: Session) -> DashboardDataSummaryRead:
-    jobs = list(db.scalars(select(DataJob).order_by(DataJob.created_at.desc(), DataJob.id.asc())))
-    issues = list(
-        db.scalars(
-            select(DataQualityIssue)
-            .where(DataQualityIssue.status == "OPEN")
-            .order_by(DataQualityIssue.created_at.desc(), DataQualityIssue.id.asc())
-        )
-    )
-    selections = list(
-        db.scalars(
-            select(DataSourceSelection).where(
-                DataSourceSelection.is_enabled.is_(True),
-                DataSourceSelection.purpose == "primary",
-            )
-        )
-    )
-
-    latest_jobs: dict[str, DataJob] = {}
-    issues_by_dataset: dict[str, list[DataQualityIssue]] = defaultdict(list)
-    for job in jobs:
-        latest_jobs.setdefault(job.dataset, job)
+def build_dashboard_data_summary(inputs: DataDashboardInputs) -> DashboardDataSummaryRead:
+    assets = inputs.assets
+    runs = inputs.runs
+    issues = inputs.open_issues
+    latest_runs: dict[str, DataRun] = {}
+    issues_by_asset: dict[str, list[QualityIssue]] = {}
+    for run in runs:
+        latest_runs.setdefault(run.data_asset_id, run)
     for issue in issues:
-        issues_by_dataset[issue.dataset].append(issue)
+        issues_by_asset.setdefault(issue.data_asset_id, []).append(issue)
 
-    configured_codes = {selection.dataset for selection in selections}
-    observed_codes = set(latest_jobs) | set(issues_by_dataset) | configured_codes
-    catalog_codes = set(DATASET_NAMES)
-    dataset_codes = catalog_codes | observed_codes
+    configured_asset_ids = inputs.configured_asset_ids
     datasets = [
         build_dashboard_dataset(
-            code=code,
-            configured=code in configured_codes,
-            latest_job=latest_jobs.get(code),
-            issues=issues_by_dataset.get(code, []),
+            asset=asset,
+            configured=asset.id in configured_asset_ids,
+            latest_run=latest_runs.get(asset.id),
+            issues=issues_by_asset.get(asset.id, []),
         )
-        for code in sorted(dataset_codes)
+        for asset in assets
     ]
+    observed_asset_ids = set(latest_runs) | set(issues_by_asset) | set(configured_asset_ids)
     visible_datasets = sorted(
         (
             dataset
-            for dataset in datasets
-            if dataset.code in observed_codes or dataset.status != "not_configured"
+            for asset, dataset in zip(assets, datasets, strict=True)
+            if asset.id in observed_asset_ids
+            or dataset.status != "not_configured"
         ),
         key=lambda item: (DATASET_STATUS_RANK.get(item.status, 9), item.code),
     )[:4]
     failed_count = sum(dataset.status == "failed" for dataset in datasets)
     degraded_count = sum(dataset.status == "degraded" for dataset in datasets)
     return DashboardDataSummaryRead(
-        data_item_count=len(dataset_codes),
-        configured_item_count=len(configured_codes),
+        data_item_count=len(assets),
+        configured_item_count=len(configured_asset_ids),
         ready_dataset_count=sum(dataset.status == "ready" for dataset in datasets),
         degraded_dataset_count=degraded_count,
         failed_dataset_count=failed_count,
         open_quality_issue_count=len(issues),
-        running_job_count=sum(job.status in {"queued", "running"} for job in jobs),
-        action_href="/data/items" if issues else "/data/runs",
+        running_job_count=sum(
+            run.status
+            in {"queued", "planning", "waiting_quota", "running", "validating", "publishing"}
+            for run in runs
+        ),
+        action_href="/data/quality" if issues else "/data/runs",
         datasets=visible_datasets,
     )
 
 
 def build_dashboard_dataset(
     *,
-    code: str,
+    asset: DataAsset,
     configured: bool,
-    latest_job: DataJob | None,
-    issues: list[DataQualityIssue],
+    latest_run: DataRun | None,
+    issues: list[QualityIssue],
 ) -> DashboardDatasetRead:
-    worst_severity = {
-        issue.severity.lower()
-        for issue in issues
-    }
-    if worst_severity & {"critical", "error"}:
-        status = "failed"
-        reason = "存在阻断级数据质量问题。"
-    elif issues:
+    if issues:
         status = "degraded"
         reason = "存在待处理的数据质量问题。"
-    elif latest_job is not None and latest_job.status == "failed":
+    elif latest_run is not None and latest_run.status in {"failed", "quality_blocked"}:
         status = "failed"
-        reason = latest_job.error_message or "最近一次同步失败。"
-    elif latest_job is not None and latest_job.status in {"queued", "running"}:
+        reason = latest_run.error_message or "最近一次数据运行失败。"
+    elif latest_run is not None and latest_run.status in {
+        "queued",
+        "planning",
+        "waiting_quota",
+        "running",
+        "validating",
+        "publishing",
+    }:
         status = "running"
-        reason = "数据同步任务正在运行。"
-    elif latest_job is not None and latest_job.status == "completed":
+        reason = "数据运行正在执行。"
+    elif latest_run is not None and latest_run.status == "succeeded":
         status = "ready"
-        reason = "最近一次同步已经完成。"
+        reason = "最近一次数据运行已经完成。"
     elif configured:
         status = "configured"
         reason = "主数据源已配置，等待首次同步。"
@@ -221,11 +208,11 @@ def build_dashboard_dataset(
         status = "not_configured"
         reason = "尚未配置主数据源。"
     return DashboardDatasetRead(
-        code=code,
-        name=DATASET_NAMES.get(code, code),
+        code=asset.asset_key.value,
+        name=asset.name,
         status=status,
         status_reason=reason,
-        latest_data_at=latest_job.finished_at if latest_job is not None else None,
+        latest_data_at=latest_run.finished_at if latest_run is not None else None,
         open_quality_issue_count=len(issues),
     )
 
@@ -402,7 +389,7 @@ def build_data_step(data: DashboardDataSummaryRead) -> DashboardWorkflowStepRead
         title="建立可信数据基础",
         description="数据来源、同步和质量证据已经具备，可继续研究判断。",
         evidence=f"{data.ready_dataset_count} 个数据集可用，当前无开放质量问题。",
-        href="/data/items",
+        href="/data/assets",
         icon_key="data",
         status="completed",
         status_label="已就绪",

@@ -49,7 +49,7 @@ function actionHref(subjectType: string, subjectId: string | null) {
   }
 
   if (subjectType === "data_quality_issue" || subjectType === "data_quality") {
-    return "/data/items";
+    return "/data/quality";
   }
 
   if (subjectType === "strategy_signal" || subjectType === "signal") {
@@ -159,7 +159,7 @@ export function buildTradingOverviewActionItems(
       label: "数据质量",
       actionLabel: "去处理数据质量",
       tone: "degraded",
-      href: "/data/items",
+      href: "/data/quality",
     });
   }
 

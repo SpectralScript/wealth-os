@@ -142,6 +142,8 @@ def test_s3_object_storage_uses_compatible_put_and_verified_get() -> None:
         artifact_s3_secret_key="secret",
     )
     storage = S3ObjectStorage(settings)
+    assert "artifact_s3_secret_key='secret'" not in repr(settings)
+    assert "artifact_s3_secret_key=SecretStr('**********')" in repr(settings)
     content = b"compressed-artifact"
     with Stubber(storage.client) as stubber:
         stubber.add_response(

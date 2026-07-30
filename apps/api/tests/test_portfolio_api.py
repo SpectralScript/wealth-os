@@ -1,6 +1,5 @@
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -14,7 +13,6 @@ from app.db.session import get_db
 from app.main import app
 from app.models import (
     Account,
-    CashMovement,
     Exchange,
     Instrument,
     InvestmentPolicy,
@@ -34,6 +32,7 @@ def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], No
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
     testing_session_local = sessionmaker(
         bind=engine,
@@ -219,7 +218,7 @@ def test_create_portfolio_rejects_duplicate_name() -> None:
     assert duplicate_response.json()["detail"] == "该投资组合名称已存在。"
 
 
-def test_create_foreign_currency_account_requires_fx_and_records_initial_cash() -> None:
+def test_create_foreign_currency_account_requires_target_fx_release() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "portfolio-fx-account@example.com")
         headers = auth_headers(tokens)
@@ -242,50 +241,14 @@ def test_create_foreign_currency_account_requires_fx_and_records_initial_cash() 
             json=account_payload,
         )
         assert missing_fx.status_code == 400
-        assert "尚未为外汇行情选择正式数据源" in missing_fx.json()["detail"]
+        assert "active SourceSelectionPolicy" in missing_fx.json()["detail"]
 
-        current_time = now_china()
-        for offset, rate in ((1, "7.10"), (0, "7.12")):
-            response = client.post(
-                "/api/v1/market-data/fx-rates",
-                headers=headers,
-                json={
-                    "provider_code": "manual_fx",
-                    "base_currency": "USD",
-                    "quote_currency": "CNY",
-                    "rate_date": (
-                        current_time.date() - timedelta(days=offset)
-                    ).isoformat(),
-                    "rate": rate,
-                    "known_at": current_time.isoformat(),
-                    "source_reference": "中国外汇交易中心公开收盘价",
-                },
-            )
-            assert response.status_code == 201
-
-        created = client.post(
-            f"/api/v1/portfolios/{portfolio_id}/accounts",
+        old_fx_route = client.post(
+            "/api/v1/market-data/fx-rates",
             headers=headers,
-            json=account_payload,
+            json={},
         )
-
-        assert created.status_code == 201
-        assert created.json()["currency"] == "USD"
-        assert created.json()["cash_balance"] == "1000.0000"
-        with session_local() as db:
-            account = db.scalar(
-                select(Account).where(
-                    Account.portfolio_id == portfolio_id,
-                    Account.currency == "USD",
-                )
-            )
-            assert account is not None
-            movement = db.scalar(
-                select(CashMovement).where(CashMovement.account_id == account.id)
-            )
-            assert movement is not None
-            assert movement.movement_type == "deposit"
-            assert movement.amount == Decimal("1000")
+        assert old_fx_route.status_code == 404
 
 
 def test_get_portfolio_summary_returns_cash_market_value_and_exposure() -> None:

@@ -142,7 +142,11 @@ class S3ObjectStorage:
             endpoint_url=settings.artifact_s3_endpoint_url,
             region_name=settings.artifact_s3_region,
             aws_access_key_id=settings.artifact_s3_access_key,
-            aws_secret_access_key=settings.artifact_s3_secret_key,
+            aws_secret_access_key=(
+                None
+                if settings.artifact_s3_secret_key is None
+                else settings.artifact_s3_secret_key.get_secret_value()
+            ),
             config=Config(
                 signature_version="s3v4",
                 s3={"addressing_style": "path"},

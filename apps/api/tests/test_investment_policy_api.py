@@ -25,6 +25,7 @@ def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], No
         autocommit=False,
         expire_on_commit=False,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
 
     def override_get_db() -> Generator[Session]:

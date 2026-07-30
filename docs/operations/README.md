@@ -2,13 +2,13 @@
 
 类型：运维导航
 状态：维护中
-最后核验：2026-07-21
+最后核验：2026-07-30
 
 本分区面向数据运行、staging/production 发布、备份恢复和发布验收。本地开发与代码测试已独立到[开发指南](../development/README.md)。
 
 ## 文档
 
-- [DataHub 运行手册](datahub.md)：数据源配置、A 股启动、任务执行、数据落库和排障。
+- [数据平台运行手册](data-platform.md)：资产、来源、自动化、运行、质量、Snapshot/Release、查询和排障。
 - [部署手册](deployment.md)：Compose 部署拓扑、镜像、staging/production 发布和故障处理。
 - [发布验收](release-validation.md)：迁移、配置、健康检查、路由冒烟和发布准入。
 - [备份与恢复](backup-recovery.md)：PostgreSQL、ClickHouse、MinIO 与恢复演练。

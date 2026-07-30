@@ -693,7 +693,7 @@ function BrinsonAttribution({
         actionItems={[
           { href: "/trading/rebalance", label: "配置正式绩效基准" },
           {
-            href: "/data/items",
+            href: "/data/assets",
             label: "检查指数权重",
             variant: "outline",
           },
@@ -709,7 +709,7 @@ function BrinsonAttribution({
       <EmptyState
         actionsLabel="Brinson 归因恢复路径"
         actionItems={[
-          { href: "/data/items", label: "检查指数权重与分类" },
+          { href: "/data/assets", label: "检查指数权重与分类" },
           {
             href: "/data/runs",
             label: "检查行情任务",

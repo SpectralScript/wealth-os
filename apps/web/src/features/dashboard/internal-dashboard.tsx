@@ -14,7 +14,6 @@ import { useCallback, useEffect, useState } from "react";
 import { ActionList } from "@/components/layout/action-list";
 import { CardGrid, PageStack } from "@/components/layout/page-layout";
 import { PageIntroCard } from "@/components/layout/page-intro-card";
-import { jobStatusText } from "@/features/data/data-format";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -298,7 +297,7 @@ export function InternalDashboard() {
           <CardContent>
             <ActionList
               emptyActionItems={[
-                { href: "/data/items", label: "检查数据" },
+                { href: "/data/quality", label: "检查数据" },
                 { href: "/research/signal-desk", label: "复查信号", variant: "outline" },
                 { href: "/reviews/journal", label: "记录复盘", variant: "outline" },
               ]}
@@ -457,7 +456,7 @@ function DataReadinessCard({ data }: { data: DashboardDataSummaryRead }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium text-foreground">{dataset.name}</p>
                 <StatusPill tone={dataStatusTone(dataset.status)}>
-                  {jobStatusText(dataset.status)}
+                  {dataset.status}
                 </StatusPill>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">

@@ -179,7 +179,7 @@ export type RiskSnapshotRead = {
   input_hash: string;
   dataset_snapshot_id?: string | null;
   dataset_release_id?: string | null;
-  dataset_read_mode?: "dataset_snapshot" | "legacy_hot_projection";
+  dataset_read_mode?: "dataset_snapshot" | "data_platform_release";
   dataset_query_summary?: Record<string, unknown>;
   total_equity: string;
   annualized_volatility: string;

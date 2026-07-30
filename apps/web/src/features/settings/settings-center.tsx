@@ -23,7 +23,6 @@ import type { SettingsOverviewRead } from "@/types/settings";
 
 import { SettingsAccountPanel } from "./settings-account-panel";
 import { SettingsBrokerPanel } from "./settings-broker-panel";
-import { SettingsFxPanel } from "./settings-fx-panel";
 import { SettingsIdentityPanel } from "./settings-identity-panel";
 import { SettingsOverviewPanel } from "./settings-overview-panel";
 import { SettingsSessionPanel } from "./settings-session-panel";
@@ -211,14 +210,6 @@ export function SettingsCenter({
           description={getWorkflowWorkspaceDefinition("settings", workspace).description}
           title={getWorkflowWorkspaceDefinition("settings", workspace).label}
         >
-          <SettingsFxPanel
-            accessToken={accessToken}
-            canManage={
-              overview?.user.roles.some(
-                (role) => role === "admin" || role === "trader",
-              ) ?? false
-            }
-          />
           <SettingsAccountPanel
             accessToken={accessToken}
             onCreated={async () => {

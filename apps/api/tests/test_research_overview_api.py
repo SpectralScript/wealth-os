@@ -22,6 +22,7 @@ def build_api_client() -> Generator[TestClient, None, None]:
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
     testing_session_local = sessionmaker(
         bind=engine,
@@ -95,8 +96,8 @@ def test_research_data_context_returns_bounded_empty_evidence() -> None:
     assert payload["money_flow_records"] == []
     assert payload["open_quality_issue_count"] == 0
     assert payload["findings"] == [
-        "截至查询时点暂无可用宏观指标证据。",
-        "截至查询时点暂无 600000.SH 的资金流证据。",
+        "宏观指标与资金流尚未注册为目标数据平台的正式 DataAsset；"
+        "为避免读取旧通用记录，本接口不会返回兼容数据。",
     ]
 
 

@@ -77,7 +77,6 @@ def research_snapshot(observation_count: int = 120) -> PythonResearchSnapshot:
             "600000.SS": "stock-1",
             "000300.SH": "benchmark-1",
         },
-        data_item_records={},
         data_dependencies=[
             PythonDataDependency(
                 data_item_code="cn_a_daily_bars",
@@ -353,7 +352,6 @@ def test_vectorbt_replay_blocks_missing_daily_valuation_instead_of_failing_job()
             ]
         },
         instrument_ids_by_symbol={"600000.SS": "stock-1"},
-        data_item_records={},
         data_dependencies=[],
     )
 

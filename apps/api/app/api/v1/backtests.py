@@ -83,6 +83,7 @@ def create_backtest(
             fee_model=payload.fee_model,
             slippage_model=payload.slippage_model,
             price_adjustment_mode=payload.price_adjustment_mode,
+            daily_bar_dataset_snapshot_id=payload.daily_bar_dataset_snapshot_id,
             corporate_action_dataset_snapshot_id=(payload.corporate_action_dataset_snapshot_id),
             corporate_action_dataset_release_alias=(payload.corporate_action_dataset_release_alias),
         )

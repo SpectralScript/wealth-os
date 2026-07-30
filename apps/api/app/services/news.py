@@ -12,7 +12,6 @@ from app.models import (
     NewsInstrumentLink,
     NewsSource,
     SourceDocument,
-    SourceDocumentArchive,
 )
 
 
@@ -100,9 +99,6 @@ def list_news_articles(
 ) -> list[NewsArticle]:
     statement = select(NewsArticle).options(
         selectinload(NewsArticle.source_document).selectinload(SourceDocument.source),
-        selectinload(NewsArticle.source_document)
-        .selectinload(SourceDocument.archives)
-        .selectinload(SourceDocumentArchive.extractions),
         selectinload(NewsArticle.instrument_links),
     )
     if market is not None or symbol is not None:
@@ -132,9 +128,6 @@ def get_news_article(db: Session, article_id: str) -> NewsArticle | None:
         select(NewsArticle)
         .options(
             selectinload(NewsArticle.source_document).selectinload(SourceDocument.source),
-            selectinload(NewsArticle.source_document)
-            .selectinload(SourceDocument.archives)
-            .selectinload(SourceDocumentArchive.extractions),
             selectinload(NewsArticle.instrument_links),
         )
         .where(NewsArticle.id == article_id)
@@ -142,8 +135,11 @@ def get_news_article(db: Session, article_id: str) -> NewsArticle | None:
 
 
 def article_matches_query(article: NewsArticle, query: str) -> bool:
-    extraction = article.source_document.current_extraction
-    values = (article.title, article.summary, extraction.text_content if extraction else None)
+    values = (
+        article.title,
+        article.summary,
+        article.source_document.content_excerpt,
+    )
     return any(query in value.casefold() for value in values if value)
 
 

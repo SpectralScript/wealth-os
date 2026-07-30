@@ -5,8 +5,22 @@ from typing import Any
 from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.application.trading_data import (
+    SnapshotTradingDailyBar,
+    TradingInstrumentReference,
+    load_trading_daily_bars_from_snapshot,
+    resolve_trading_dataset_reference,
+)
+from app.core.config import get_settings
 from app.core.time import CHINA_TZ, now_china
-from app.models import DailyBarRecord, Signal, Strategy, StrategyRun, StrategyVersion
+from app.models import (
+    Instrument,
+    Market,
+    Signal,
+    Strategy,
+    StrategyRun,
+    StrategyVersion,
+)
 from app.strategies import MeanReversionStrategy, SimpleMomentumStrategy
 from app.strategies.base import (
     SignalCandidate,
@@ -226,19 +240,39 @@ def list_daily_bars_for_strategy(
     market: str,
     symbol: str,
     limit: int,
-) -> list[DailyBarRecord]:
-    bars = list(
-        db.scalars(
-            select(DailyBarRecord)
-            .where(
-                DailyBarRecord.market == market,
-                DailyBarRecord.symbol == symbol,
-            )
-            .order_by(DailyBarRecord.trade_date.desc())
-            .limit(limit)
-        )
+) -> list[SnapshotTradingDailyBar]:
+    instrument = db.scalar(
+        select(Instrument)
+        .join(Market, Market.id == Instrument.market_id)
+        .options(selectinload(Instrument.market))
+        .where(Market.code == market, Instrument.symbol == symbol)
     )
-    return list(reversed(bars))
+    if instrument is None:
+        raise ValueError(f"策略标的缺少永久证券身份：{market}/{symbol}")
+    as_of = now_china().date()
+    reference = resolve_trading_dataset_reference(
+        db,
+        snapshot_id=None,
+        as_of=as_of,
+        symbols=[symbol],
+    )
+    if reference.snapshot_id is None or reference.query_start is None:
+        raise ValueError("策略运行必须使用 production 日线 Release。")
+    rows, _evidence = load_trading_daily_bars_from_snapshot(
+        db,
+        snapshot_id=reference.snapshot_id,
+        instruments=[
+            TradingInstrumentReference(
+                instrument_id=instrument.id,
+                market=market,
+                symbol=symbol,
+            )
+        ],
+        start_date=reference.query_start,
+        end_date=as_of,
+        settings=get_settings(),
+    )
+    return sorted(rows, key=lambda row: row.trade_date)[-limit:]
 
 
 def run_strategy_version(

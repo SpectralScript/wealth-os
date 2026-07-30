@@ -145,17 +145,6 @@ export function parseSymbolInput(sourceText: string) {
     .filter(Boolean);
 }
 
-export function syncMarketCode(marketCode: string) {
-  return marketCode.trim() === "CN" ? "CN_A" : marketCode.trim() || "CN_A";
-}
-
-export function toAshareSyncSymbol(symbol: string) {
-  if (symbol.endsWith(".SS")) {
-    return `${symbol.slice(0, -3)}.SH`;
-  }
-  return symbol;
-}
-
 type ParseObjectResult =
   | { ok: true; value: Record<string, unknown> }
   | { ok: false; message: string };
@@ -372,7 +361,11 @@ export function researchQualityFindingSummary(
 }
 
 export function dataItemHref(dataItemCode: string) {
-  return `/data/items?dataset=${encodeURIComponent(dataItemCode)}`;
+  const assetKey =
+    dataItemCode === "llm_announcement_factors"
+      ? "derived_market_features"
+      : dataItemCode;
+  return `/data/assets/${encodeURIComponent(assetKey)}`;
 }
 
 export function dataDependencyActionText(dataItemCode: string) {
@@ -431,4 +424,3 @@ export function strategyEvidenceItems(strategy: StrategyRead) {
     },
   ];
 }
-

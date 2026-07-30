@@ -128,7 +128,7 @@ const performance = {
   dataset_read_mode: "dataset_snapshot",
   dataset_query_summary: {
     release_alias: "production",
-    dual_read_status: "matched",
+    query_receipt_id: "receipt-performance-20260517",
   },
   generation: 1,
   beginning_equity: "100000.0000",

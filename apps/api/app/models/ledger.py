@@ -24,7 +24,6 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.market import Instrument
-    from app.models.market_data import FxRateRecord
     from app.models.portfolio import Portfolio
 
 
@@ -126,12 +125,12 @@ class FxRateLedgerSnapshot(Base):
     current_rate: Mapped[Decimal] = mapped_column(Numeric(24, 10), nullable=False)
     previous_rate: Mapped[Decimal] = mapped_column(Numeric(24, 10), nullable=False)
     current_record_id: Mapped[str] = mapped_column(
-        ForeignKey("fx_rate_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
         nullable=False,
     )
     previous_record_id: Mapped[str] = mapped_column(
-        ForeignKey("fx_rate_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
         nullable=False,
     )
@@ -140,8 +139,6 @@ class FxRateLedgerSnapshot(Base):
     conversion_method: Mapped[str] = mapped_column(String(40), nullable=False)
 
     ledger_snapshot: Mapped[PortfolioLedgerSnapshot] = relationship(back_populates="fx_rates")
-    current_record: Mapped[FxRateRecord] = relationship(foreign_keys=[current_record_id])
-    previous_record: Mapped[FxRateRecord] = relationship(foreign_keys=[previous_record_id])
 
 
 class AccountLedgerSnapshot(Base):
@@ -172,11 +169,11 @@ class AccountLedgerSnapshot(Base):
         nullable=False,
     )
     fx_rate_record_id: Mapped[str | None] = mapped_column(
-        ForeignKey("fx_rate_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
     )
     previous_fx_rate_record_id: Mapped[str | None] = mapped_column(
-        ForeignKey("fx_rate_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
     )
     cash_balance_base: Mapped[Decimal] = mapped_column(
@@ -243,11 +240,11 @@ class PositionLedgerSnapshot(Base):
         nullable=False,
     )
     fx_rate_record_id: Mapped[str | None] = mapped_column(
-        ForeignKey("fx_rate_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
     )
     previous_fx_rate_record_id: Mapped[str | None] = mapped_column(
-        ForeignKey("fx_rate_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
     )
     market_value_base: Mapped[Decimal] = mapped_column(

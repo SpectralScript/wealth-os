@@ -1,7 +1,7 @@
 import type { BrokerStatusRead, ReconciliationRunRead } from "./broker";
 import type { CorporateActionEntitlementRead } from "./corporate-action";
-import type { DataQualityIssueRead } from "./datahub";
 import type { OrderPlanRead, OrderRead, TradeRead } from "./order";
+import type { OpenApiSchemas } from "./openapi.generated";
 import type {
   PortfolioRead,
   PortfolioSummaryRead,
@@ -9,6 +9,8 @@ import type {
   PositionRead,
 } from "./portfolio";
 import type { RiskCheckResultRead, RiskSnapshotRead } from "./risk";
+
+type DataQualityIssueRead = OpenApiSchemas["QualityIssueRead"];
 
 export type TradingWorkspace =
   | "overview"

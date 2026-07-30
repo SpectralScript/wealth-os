@@ -8,7 +8,7 @@
 docs/
   overview/      产品边界、投资工作流、目标系统架构、数据模块架构、领域模型
   development/   本地开发、测试、前端 UI 规范
-  operations/    DataHub、部署、发布验收、备份恢复
+  operations/    数据平台、部署、发布验收、备份恢复
   reference/     API、配置、数据格式、市场规则、外部框架选型
   project/       当前状态、路线图、变更记录
   archive/       已完成且不再维护的历史设计与里程碑
@@ -43,7 +43,7 @@ docs/
 2. [发布验收](operations/release-validation.md)
 3. [备份与恢复](operations/backup-recovery.md)
 4. 真实交易接入先读[QMT（miniQMT）与 PTrade 接入边界](operations/qmt-ptrade-connectors.md)，凭证操作再读[券商凭证运行手册](operations/broker-credentials.md)
-5. 数据任务再读[DataHub 运行手册](operations/datahub.md)
+5. 数据任务再读[数据平台运行手册](operations/data-platform.md)
 6. 公司行动、派息或复权异常再读[公司行动与复权运行手册](operations/corporate-actions.md)
 7. 迁移遗留 IBKR/Futu 历史事实时，只能使用明确标记为离线导入的 [IBKR Flex](operations/ibkr-flex-corporate-actions.md) 或[富途 OpenD](operations/futu-opend-cash-dividends.md)手册；这类入口不属于真实交易支持
 

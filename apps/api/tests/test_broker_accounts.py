@@ -35,6 +35,7 @@ def build_session() -> Session:
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
     return sessionmaker(
         bind=engine,

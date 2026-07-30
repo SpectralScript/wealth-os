@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-
-import { DataWorkflow } from "./data-workflow";
+import { redirect } from "next/navigation";
 
 export default function DataPage() {
-  return (
-    <Suspense fallback={null}>
-      <DataWorkflow />
-    </Suspense>
-  );
+  redirect("/data/assets");
 }

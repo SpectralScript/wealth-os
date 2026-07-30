@@ -16,6 +16,7 @@ class BacktestCreateRequest(BaseModel):
     fee_model: dict[str, object] = Field(default_factory=dict)
     slippage_model: dict[str, object] = Field(default_factory=dict)
     price_adjustment_mode: Literal["raw"] = "raw"
+    daily_bar_dataset_snapshot_id: str | None = Field(default=None, max_length=36)
     corporate_action_dataset_snapshot_id: str | None = Field(
         default=None,
         max_length=36,

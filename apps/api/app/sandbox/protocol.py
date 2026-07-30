@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -9,7 +9,6 @@ from pydantic import BaseModel, Field
 from app.backtesting.python_runner import (
     PythonDailyBar,
     PythonDataDependency,
-    PythonDataItemSnapshot,
     PythonResearchSnapshot,
 )
 from app.jobs.types import JobType
@@ -29,20 +28,6 @@ class SandboxDailyBar(BaseModel):
     amount: Decimal
 
 
-class SandboxDataItemRecord(BaseModel):
-    data_item_code: str
-    provider_code: str
-    record_key: dict[str, object] = Field(default_factory=dict)
-    values: dict[str, object] = Field(default_factory=dict)
-    key_hash: str
-    source_hash: str
-    observed_at: datetime
-    effective_at: datetime
-    known_at: datetime
-    ingested_at: datetime
-    created_at: datetime
-
-
 class SandboxDataDependency(BaseModel):
     data_item_code: str
     status: str
@@ -58,7 +43,6 @@ class SandboxResearchInput(BaseModel):
     payload: dict[str, Any]
     bars_by_symbol: dict[str, list[SandboxDailyBar]]
     instrument_ids_by_symbol: dict[str, str | None] = Field(default_factory=dict)
-    data_item_records: dict[str, list[SandboxDataItemRecord]]
     data_dependencies: list[SandboxDataDependency]
 
     @classmethod
@@ -77,12 +61,6 @@ class SandboxResearchInput(BaseModel):
                 for symbol, rows in snapshot.bars_by_symbol.items()
             },
             instrument_ids_by_symbol=dict(snapshot.instrument_ids_by_symbol),
-            data_item_records={
-                code: [
-                    SandboxDataItemRecord.model_validate(row, from_attributes=True) for row in rows
-                ]
-                for code, rows in snapshot.data_item_records.items()
-            },
             data_dependencies=[
                 SandboxDataDependency.model_validate(item, from_attributes=True)
                 for item in snapshot.data_dependencies
@@ -96,10 +74,6 @@ class SandboxResearchInput(BaseModel):
                 for symbol, rows in self.bars_by_symbol.items()
             },
             instrument_ids_by_symbol=dict(self.instrument_ids_by_symbol),
-            data_item_records={
-                code: [PythonDataItemSnapshot(**row.model_dump()) for row in rows]
-                for code, rows in self.data_item_records.items()
-            },
             data_dependencies=[
                 PythonDataDependency(**item.model_dump()) for item in self.data_dependencies
             ],

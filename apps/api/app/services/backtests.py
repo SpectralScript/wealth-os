@@ -6,12 +6,15 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session
 
 from app.application.research_data import (
+    ResearchDatasetReferenceError,
     load_research_corporate_actions,
     resolve_research_corporate_action_dataset_reference,
+    resolve_research_dataset_reference,
 )
 from app.application.risk_data import RiskInstrumentReference
 from app.backtesting.base import BacktestConfig, BacktestResult
 from app.backtesting.engine import run_backtest_engine
+from app.backtesting.python_runner import load_daily_bars_from_dataset_snapshot
 from app.core.config import Settings, get_settings
 from app.core.time import CHINA_TZ, now_china
 from app.models import (
@@ -39,6 +42,7 @@ def run_backtest(
     fee_model: dict[str, object],
     slippage_model: dict[str, object],
     price_adjustment_mode: Literal["raw"] = "raw",
+    daily_bar_dataset_snapshot_id: str | None = None,
     owner_user_id: str | None = None,
     settings: Settings | None = None,
     corporate_action_dataset_snapshot_id: str | None = None,
@@ -47,6 +51,25 @@ def run_backtest(
     strategy_version = get_strategy_version(db, strategy_code=strategy_code, version=version)
     started_at = now_china()
     normalized_symbols = [symbol.strip().upper() for symbol in symbols]
+    daily_bar_reference = resolve_research_dataset_reference(
+        db,
+        snapshot_id=daily_bar_dataset_snapshot_id,
+        release_alias="research",
+        start_date=start_date,
+        end_date=end_date,
+        symbols=normalized_symbols,
+    )
+    if daily_bar_reference.snapshot_id is None:
+        raise ResearchDatasetReferenceError("事件回测必须固定日线 Snapshot。")
+    daily_bar_rows, daily_bar_evidence = load_daily_bars_from_dataset_snapshot(
+        db,
+        snapshot_id=daily_bar_reference.snapshot_id,
+        market=market,
+        symbols=normalized_symbols,
+        start_date=start_date,
+        end_date=end_date,
+        settings=settings or get_settings(),
+    )
     corporate_action_reference = resolve_research_corporate_action_dataset_reference(
         db,
         snapshot_id=corporate_action_dataset_snapshot_id,
@@ -110,6 +133,10 @@ def run_backtest(
             "price_adjustment_mode": price_adjustment_mode,
             "corporate_action_policy": "raw-corporate-action-ledger-v1",
             "corporate_action_dataset": frozen_corporate_action_evidence,
+            "daily_bar_dataset": {
+                **daily_bar_reference.query_summary,
+                **daily_bar_evidence,
+            },
         },
         started_at=started_at,
     )
@@ -131,6 +158,7 @@ def run_backtest(
                 price_adjustment_mode=price_adjustment_mode,
             ),
             corporate_action_rows=corporate_action_rows,
+            daily_bar_rows=daily_bar_rows,
         )
         run.status = "completed"
         run.cash = result.final_cash

@@ -169,7 +169,7 @@ export function ResearchDataContextPanel({ context }: ResearchDataContextPanelPr
           emptyDescription="暂无宏观指标证据。先同步 CPI、PMI、GDP、货币供应或社会融资等数据，再回到研究页核对来源版本。"
           emptyTitle="暂无宏观指标证据"
           records={macroRecords}
-          recoveryHref="/data/items/cn_macro_indicators"
+          recoveryHref="/data/assets/market_documents"
           recoveryLabel="检查宏观数据项"
         />
       </ResearchSection>
@@ -190,7 +190,7 @@ export function ResearchDataContextPanel({ context }: ResearchDataContextPanelPr
           }
           emptyTitle="暂无资金流证据"
           records={moneyFlowRecords}
-          recoveryHref="/data/items/cn_a_money_flow"
+          recoveryHref="/data/assets/market_documents"
           recoveryLabel="检查资金流数据项"
         />
       </ResearchSection>

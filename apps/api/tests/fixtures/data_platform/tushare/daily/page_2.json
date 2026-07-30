@@ -1,0 +1,1 @@
+{"request_id":"tushare-page-2","code":0,"msg":null,"data":{"fields":["ts_code","trade_date","open","high","low","close","pre_close","change","pct_chg","vol","amount"],"items":[["430001.BJ","20260728",12.1,12.5,12.0,12.4,12.0,0.4,3.3333,320000.0,323456.7]]}}

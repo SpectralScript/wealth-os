@@ -270,13 +270,21 @@ verify_test_environment() {
   fi
 
   if [[ "${status}" -eq 0 ]]; then
-    "${COMPOSE_COMMAND[@]}" run --rm api-test uv run ruff check . || status=$?
+    "${COMPOSE_COMMAND[@]}" run --rm api-test \
+      uv run ruff check . ../../packages/wealth_quant_data/src \
+      ../../packages/wealth_quant_data/tests || status=$?
   fi
   if [[ "${status}" -eq 0 ]]; then
     "${COMPOSE_COMMAND[@]}" run --rm api-test uv run mypy app || status=$?
   fi
   if [[ "${status}" -eq 0 ]]; then
-    "${COMPOSE_COMMAND[@]}" run --rm api-test uv run pytest -q || status=$?
+    "${COMPOSE_COMMAND[@]}" run --rm api-test \
+      uv run mypy ../../packages/wealth_quant_data/src/wealth_quant_data || status=$?
+  fi
+  if [[ "${status}" -eq 0 ]]; then
+    "${COMPOSE_COMMAND[@]}" run --rm api-test \
+      uv run python -m pytest -q tests \
+      ../../packages/wealth_quant_data/tests || status=$?
   fi
   if [[ "${status}" -eq 0 ]]; then
     "${COMPOSE_COMMAND[@]}" run --rm web-test npm run lint --workspace web || status=$?

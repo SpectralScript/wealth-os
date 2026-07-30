@@ -1,0 +1,31 @@
+{
+  "provider_code": "tushare",
+  "api_name": "daily",
+  "params": {
+    "ts_code": "600000.SH",
+    "start_date": "20260724",
+    "end_date": "20260724"
+  },
+  "fields": [
+    "ts_code",
+    "trade_date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "vol",
+    "amount"
+  ],
+  "rows": [
+    {
+      "ts_code": "600000.SH",
+      "trade_date": "20260724",
+      "open": "10.90",
+      "high": "11.20",
+      "low": "10.80",
+      "close": "11.10",
+      "vol": "1300",
+      "amount": "14300.00"
+    }
+  ]
+}

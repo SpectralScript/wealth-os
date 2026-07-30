@@ -99,7 +99,7 @@ export function SettingsAccountCreateDialog({
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : "账本账户创建失败，请检查正式 FX 汇率后重试。",
+          : "账本账户创建失败，请检查生产 FX 数据资产后重试。",
       );
     } finally {
       setSubmitting(false);
@@ -119,8 +119,8 @@ export function SettingsAccountCreateDialog({
           <DialogHeader>
             <DialogTitle>新增模拟账本账户</DialogTitle>
             <DialogDescription>
-              为既有组合建立独立币种子账户。外币账户必须先维护至少两个不同日期的正式 FX
-              汇率，初始资金会作为当日外部现金流入账。
+              为既有组合建立独立币种子账户。外币账户要求生产 FX 数据资产至少覆盖两个不同
+              日期，初始资金会作为当日外部现金流入账。
             </DialogDescription>
           </DialogHeader>
 

@@ -2,10 +2,349 @@
 
 类型：项目历史
 状态：追加维护
-最后核验：2026-07-25
+最后核验：2026-07-31
 权威范围：已完成的重要阶段、验证基线和文档决策
 
 本文记录可复用的阶段事实，不替代 Git 提交历史，也不维护未来计划。详细代码变化以 Git 为准，当前能力以[当前状态](status.md)为准。较早条目记录当时事实；能力后续退役时，以时间更晚的边界决策为准，不得把旧条目当作当前运维手册。
+
+## 2026-07-31：G9 执行、生产数据面、可观测性与第三次全链路验收
+
+- `DM-61` 建立 transactional outbox publisher、五种 `RunTarget` 的幂等 TaskRun
+  DAG、依赖推进、dispatcher、production task executor 和 Celery Worker。Run、
+  Partition 与 Materialization 从 durable facts 汇总终态；重试复用原运行，并覆盖
+  所有目标首次失败后的恢复。
+- `DM-62` 为目标端口建立 S3 兼容 raw/canonical/manifest/export store、
+  canonical locator 与有界缓存，加入 Vault KV v2 resolver、production
+  Connector/transform/check registry、Source probe 和 query/export 组合根。
+  production 不回退本地路径，secret 不进入 DTO、日志或审计。
+- `DM-63` 接入 14 项低基数 Prometheus 指标、统一 JSON 执行日志、API `/metrics`、
+  Worker metrics server、Grafana Data Platform Dashboard 和十类告警；配置检查与
+  rules 故障注入通过。
+- `DM-64` 在隔离 PostgreSQL 和真实 MinIO 上完成第三次验收。实际 HTTP 创建 Run
+  经 outbox/Worker 完成；13 个资产具有正式 research Release 基线并可固定 Snapshot
+  查询，API/SDK/Agent receipt 与四类消费者证据闭合。验收期间修正终局迁移的
+  PostgreSQL schema 歧义和删除顺序，并将 PostgreSQL 合约测试改为每例独立数据库。
+- 权威 `./scripts/wealth-quant test verify` 全部通过，包括容器内完整后端/SDK、
+  Ruff、strict mypy、Web ESLint/TypeScript/Vitest/production build、CLI 与 Compose；
+  另行通过 18 项 PostgreSQL 合约、真实 MinIO、Prometheus 和 headed Google Chrome
+  桌面/移动端验收。开发验收账号已停用，会话已撤销，审计事实保留。
+
+G9 结论为工程制品恢复发布准入。`DM-59` 真实 production 原子切换没有获得授权、
+没有执行；必须由用户对目标环境、制品版本、维护窗口和操作范围另行明确授权。完整
+证据见[数据模块最终验收报告](data-module-final-acceptance.md)。
+
+## 2026-07-30：G8 离线迁移、切换与强制清除发布准入
+
+- `DM-50..DM-53` 建立只读确定性 export bundle、控制面幂等导入、RawObject/canonical/
+  Snapshot/Release/lineage 重建，以及十步切换状态机。secret 只保留 vault 引用，
+  旧对象逐条具有 disposition，journal 不可覆盖；故障注入可整体恢复旧制品与数据库
+  备份，不让新系统回读旧表。
+- `DM-54..DM-56` 将 main router、Worker、Scheduler、CLI、研究、风险、绩效、交易和
+  正式前端导航装配到目标数据平台；删除旧 route/application、DataHub catalog/
+  provider/adapter/job、ORM、task、CLI、DataItemRecord Python 访问、旧页面、
+  feature/client/type/test 和统一兼容 client。旧 API 返回 404，不存在 fallback、
+  dual-read、dual-write 或 compatibility facade。
+- `DM-57` 新增不可逆 Alembic `20260730_0112`，显式解除引用并删除旧表、权限及旧
+  归档/提取表。空库直升和旧 head 副本升级均得到纯目标 schema。对象清理只接受带
+  SHA-256、大小、`reference_count=0` 和核验证据的精确 key，完整预检后删除，拒绝
+  glob、目录和宽前缀。
+- `DM-58` 在两个独立 production-equivalent 副本身份执行同一正式 runbook，步骤与
+  状态一致；第二次演练清理 manifest 已冻结并校验 hash。发布运行手册明确批准角色、
+  120 分钟维护窗口、40 分钟 RTO、旧写入停止后的零损失恢复点、80 分钟停止线和
+  整体回滚条件。
+- Dashboard 与 Trading 的目标质量事实通过独立 Repository/UoW 端口读取，业务
+  Session 不直接查询数据平台 ORM；隔离 SQLite 浏览器回归确认 Dashboard 投影为
+  200，跨 schema 会话边界保持闭合。
+
+验证结果：完整 API pytest、cutover/对象清理/迁移定向测试、API Ruff、348 个应用
+源文件 strict mypy、独立 SDK pytest、Web Vitest/ESLint/TypeScript/Next.js
+production build、OpenAPI/route/task/bundle 负向扫描及浏览器数据工作区验收通过。
+G8 结论是“可发布”；`DM-59` 真实 production 切换未授权、未执行。详细证据见
+[G8 发布准入记录](data-module-g8-acceptance.md)。
+
+## 2026-07-30：G6 资产逐项迁入里程碑门禁
+
+- `DM-37..38` 建立永久证券身份与市场日历/时段/规则。证券代码变更、退市和跨市场
+  标识不改变 UUID；日 K 直接消费正式身份契约。交易日历覆盖半日市、休市修订、
+  结算日和历史决策时钟，并驱动日 K market-calendar 自动化。
+- `DM-39..43` 建立交易状态、复权因子、公司行动、三表 required-input 财务事实、
+  FX 与独立利率曲线。production tradable gate、raw/qfq/hfq、零事件分区、
+  entitlement、published_at 防未来泄漏、BASE/QUOTE 和 day-count 均为契约规则。
+- `DM-44A..45A` 建立授权 GICS 文件、ETF 持仓和市场文档。文件 hash/license、
+  整批原子性、永久成分身份、权重合计、白名单 HTTPS、内容寻址原文和正文权限均
+  失败关闭。
+- `DM-45B` 建立 `derived_market_features`。定义中没有 Source Stream，只接受日 K、
+  复权因子、财务事实和交易状态四个冻结 Snapshot，逐产物保存上游 manifest 聚合
+  hash、计算代码 hash 与参数 hash。
+- 统一的 G6 资产规格骨架只消除 Definition/Policy 机械重复；各资产仍拥有独立永久
+  身份、DataContract、Stream、物化、专用语义和冻结基线。完整目录包含 13 个资产、
+  11 个受控 Stream 与 9 个受控 Connector，DAG 无环。
+- 隔离数据库完成真实 catalog deploy/activate，逐资产核对 active contract、
+  materialization、checks 和 quality policy；每个资产都生成真实 Parquet research
+  Snapshot/Release 并通过 DuckDB point-in-time query。静态扫描确认新增资产与
+  Connector 不导入旧 DataHub、旧 market/datahub model 或旧任务服务。
+
+验证结果：G6 定向 47 tests 与完整 API pytest 全绿；全量 Ruff、401 个应用源文件
+strict mypy、全资产 frozen baseline 和 `git diff --check` 通过。完整回归曾发现
+DM28 日 K 端到端身份 fixture 未跟随正式证券身份契约，已补齐市场、交易所、币种、
+证券类型、identifier type 和状态后重跑全绿。下一阶段为 `DM-46A`。
+
+## 2026-07-30：G5 新数据工作台里程碑门禁
+
+- `DM-32` 建立目标 OpenAPI 生成类型之上的单一 `DataPlatformClient`、稳定 query
+  keys、结构化错误、Query Provider 和隔离工作区 frame；七个新入口不调用旧
+  products/items API，也不导入旧 data feature、client 或 type。
+- `DM-33A..33B` 完成资产与 Source 目录/详情：资产 lifecycle、catalog health 和
+  contextual fitness 分开呈现；契约、物化、来源政策、Stream、健康、额度和依赖
+  资产均有独立证据，凭证只写不回显，Source 角色不被全局化。
+- `DM-34` 完成 AutomationPolicy 与 DataRun 页面；触发、范围、执行目标分开建模，
+  Task、Partition、Attempt、取消、重跑和恢复动作全部消费服务端状态与
+  `allowed_actions`，前端不维护第二套运行状态机。
+- `DM-35A..35C` 完成质量问题处置、Snapshot/Release 发布与数据接入页面；waive
+  收集用途、批准人、期限和原因并保留原检查证据；Snapshot 与 Release 不混用，
+  production 发布必须具有实时 allowed Fitness、原因和独立危险确认；有界查询显式
+  冻结 selector、scope、decision time、semantics 和 fields，并展示完整
+  QueryReceipt、lineage 与无 secret 的 API/Python 示例。
+- `DM-36` 使用 Google Chrome 完成 1490×768 桌面与 390×844 窄屏、键盘焦点、
+  表单标签、成功/空/加载/错误/恢复、下游影响和 production 危险确认验收。成功态
+  使用仅存在于页面内存的临时响应夹具，未写数据库、对象存储或实际执行发布。
+  现有生产页面只暂时隔离到 `/data/products` 与 `/data/legacy/*`，没有兼容 facade
+  或新旧双读，并将在 G8 直接删除。详细记录见
+  [G5 图形化验收](data-module-g5-acceptance.md)。
+- 最终全量回归发现 Source 依赖资产查询已进入
+  `MaterializationDefinitionRepository`，而旧的精确方法集合测试未同步登记；
+  已补齐 Repository 契约断言并通过定向及完整回归。
+
+验证结果：G5 定向 8 files/26 tests 与 Web 全量 62 files/404 tests 通过；
+ESLint 零 warning、TypeScript 和 Next.js production build 通过；目标 Catalog、
+Operations、Quality/Release、Access API 20 tests 通过；API Ruff、395 files
+strict mypy、OpenAPI manifest/TypeScript 生成一致性通过；隔离 PostgreSQL/Redis
+完整 API+SDK 套件通过（arm64 按既有约定跳过 1 项可选 Qlib 原生冒烟）；
+`git diff --check` 通过。下一阶段为 `DM-37`。
+
+## 2026-07-30：G4 日 K 隔离链路里程碑门禁
+
+- 新增 G4 聚合验收，以真实 FastAPI 应用、`DataAccessService`、
+  `RepositorySnapshotResolver` 与 DuckDB 查询内核贯通正式
+  `cn_a_daily_bars` 的 API、独立 Python SDK 和受限 Agent 三种入口。三者解析到
+  同一 Snapshot/Release，并具有一致的 manifest/query/result hash、scope、
+  semantics、fields 与 rows 证据；独立消费事件保留各自 receipt ID、签名和时间，
+  不把审计身份错误合并。
+- 新增目标运行时静态隔离门禁，覆盖 route、composition、
+  domain/application/infrastructure、Worker 和 SDK，拒绝旧 DataHub 模块、旧表或
+  旧服务导入；路由聚合测试确认旧 products/workspace route 仍未切换，而目标
+  `/api/v1/data/*` 路径使用新 handler。
+- 统一验证脚本现在在隔离 test image 中同时执行 API 与 SDK 的 Ruff、strict mypy
+  和 pytest，避免 SDK 只在宿主机通过。
+
+验证结果：3 个 G4 聚合用例与 DM-27..31 组合回归通过；宿主机及隔离
+PostgreSQL/Redis 完整 API+SDK 共 1383 tests 通过；API 395 files 与 SDK 7 files
+strict mypy、全量 Ruff、Web ESLint/TypeScript/378 Vitest/Next.js production build、
+OpenAPI 清单/TypeScript 生成、Alembic head `0111`、CLI、四环境 Compose 和
+`git diff --check` 全部通过。下一阶段为 `DM-32`。
+
+## 2026-07-30：DM-31 Python SDK 与 Agent 工具
+
+- 建立独立 `packages/wealth_quant_data` 薄包，提供 typed selector/request、同步与异步
+  `DataClient`、资产资源接口、结构化错误和 DataRun 终态轮询；SDK 只调用目标
+  OpenAPI 路径，不导入服务端 application/domain/infrastructure、provider 或旧
+  DataHub。
+- Query/Export 结果提供常用版本字段并无损保留完整 `QueryReceipt`，包括未知的前向
+  兼容证据；Arrow IPC stream/file 按服务端相同 canonical 算法校验行数与结果
+  SHA-256，导出 bytes 独立核对 artifact hash。
+- JSON preview 可单向投影为 Arrow、Pandas 或可选 Polars，但不会拿 JSON 推断 schema
+  冒充服务端原始 Arrow hash。
+- 首批 `RestrictedDataTools` 只包含资产列表/详情、contextual fitness、research
+  preview、typed lineage、受确认 Run 创建和 Run 状态。preview 限制 100 行、
+  16 字段和 64 MiB，lineage 固定不返回 consumer；Run 写入要求宿主注入与请求原因
+  绑定的 opaque confirmation ID，并由构造时注入的 verifier 核验；缺少 verifier
+  或确认未登记时失败关闭。Agent 不提供 export、发布、waive、任意 SQL、来源或
+  质量写入。
+- API test image 会复制 SDK 源码并执行独立测试，SDK 路径/方法由目标 OpenAPI 契约
+  测试持续核对。
+
+验证结果：11 个 SDK/Agent/OpenAPI 专属用例及目标 API、查询、血缘、运行、质量、
+目录、架构和旧清单组合回归通过；完整 API+SDK 共 1380 tests 通过；API 395 files
+与 SDK 7 files strict mypy、全量 Ruff、Web TypeScript、OpenAPI 清单/生成类型、
+Alembic `0111`、Compose 配置、独立 wheel/sdist 构建和 `git diff --check` 通过。
+下一阶段为 `G4` 日 K 隔离链路里程碑门禁。
+
+## 2026-07-30：DM-30C 查询、导出与 lineage API
+
+- 新增 HTTP 无关 `DataAccessService`，开放 `POST /api/v1/data/query`、
+  `POST /api/v1/data/exports` 和 `GET /api/v1/data/lineage` 三个目标路径；
+  route 仅映射认证、DTO 和稳定错误。
+- query 使用 typed Release/Snapshot selector、显式 scope/decision time/semantics/
+  fields 和硬预算；consumer identity 由认证主体派生，复用 DuckDB Snapshot/PIT
+  内核并返回完整 Ed25519 QueryReceipt，不接受任意 SQL 或对象路径。
+- export 必须由服务端重新查询，并核对 QueryReceipt 签名、版本、行数与结果 hash；
+  Arrow/Parquet 不可变写入后只返回 opaque artifact ref、hash、大小和时效，不公开
+  object/manifest URI 或本地路径。
+- lineage 从已闭合 Snapshot/Run/OpenLineage/QueryReceipt 事实生成 typed
+  nodes/edges，事件、回执与节点数均有上限；消费者影响面仅 operator/admin 可见。
+- 旧 DataHub 同名 lineage route、查询函数和 DTO 已直接删除，不保留兼容响应。
+  OpenAPI manifest 与 TypeScript 类型已同步。
+
+验证结果：4 个 DM-30C 专属 API 用例及 Query/Fitness、Lineage/Receipt、质量发布、
+运行、目录、G3、旧清单和 OpenAPI 组合回归通过；完整 API pytest、全量 Ruff、
+strict mypy、OpenAPI manifest/TypeScript 生成、Alembic head `0111` 和
+`git diff --check` 通过。下一阶段为 `DM-31`。
+
+## 2026-07-30：DM-30B 质量、Snapshot 与 Release API
+
+- 开放只读 AssetCheckResult、QualityIssue 列表/详情/处置、DatasetSnapshot 列表/详情、候选 Snapshot FitnessEvaluation、AssetRelease 列表与发布目标 API；所有列表使用服务端过滤和筛选绑定 keyset cursor。
+- QualityIssue 以 `lock_version` 乐观锁推进，处置不改写关联 AssetCheckResult；豁免只允许 admin，且批准人不能是异常创建人。
+- FitnessEvaluation 可明确表达尚未发布的候选 Snapshot。服务端按 DataContract 用途、范围、语义、质量与 degraded 证据计算结果；production 发布要求 admin、固定确认短语、15 分钟内的 allowed 评估，并在发布事务前按原时点重算 hash。
+- Release publisher 继续以 generation+lock_version CAS 推进 Head，production 统一经过 `StrictProductionDataGate`；权限、输入、Fitness 阻断和并发冲突映射为稳定错误结构。
+- Snapshot DTO 不公开对象存储 URI；目标 route 不依赖 ORM、infrastructure、domain 或旧 DataHub，OpenAPI manifest 与 TypeScript 类型已同步。
+
+验证结果：6 个 DM-30B 专属用例及 Snapshot/Release/G3/全部数据平台/旧清单/OpenAPI 组合回归通过；完整 API pytest、全量 Ruff、394 个 Python 源文件 strict mypy、OpenAPI manifest/TypeScript 生成、Alembic head `0111` 和 `git diff --check` 通过。下一阶段为 `DM-30C`。
+
+## 2026-07-30：DM-30A 自动化与运行 API
+
+- 开放 AutomationPolicy 创建、列表、详情、PATCH 和立即触发，以及 DataRun 手工创建、列表、详情、取消和重跑；创建型命令返回 `202` 并使用 `Idempotency-Key`。
+- application 统一角色、研究员所有权、allowed actions、过滤游标和状态机；立即触发形成独立 firing，不推进正常调度游标。
+- Run 详情批量聚合 TaskRun、RunPartition 和 ExecutionAttempt，目标 DTO 不暴露 lease token/hash。
+- 新增追加式 `ControlAuditEvent`、第 36 个 Repository/UoW 端口、ORM/数据库不可变守卫及 `0111` 迁移；政策与 Run 写操作和审计事实原子提交。
+- 同步 OpenAPI manifest 与 TypeScript 类型；目标 route 保持不依赖 ORM、infrastructure 和旧 DataHub。
+
+验证结果：5 个 DM-30A 专属用例及 Run/Automation/Repository/目录 API 组合回归通过；完整 API pytest、全量 Ruff、393 个 Python 源文件 strict mypy、OpenAPI manifest/TypeScript 生成和 Alembic head `0111` 通过。下一阶段为 `DM-30B`。
+
+## 2026-07-30：DM-29 资产与来源 HTTP API
+
+- 新增 HTTP 无关 `DataCatalogService`，统一处理目录读取、Source 控制、权限、allowed actions、过滤、keyset cursor 和稳定错误；route 只映射认证、参数、状态码和目标 DTO。
+- 开放资产列表/详情、契约修订、物化定义、Connector、Source 列表/创建/详情/更新、Stream 和健康探测 9 个目标路径。
+- Source 的 vault reference 只作为 write-only 输入，响应只返回 `credential_configured`；Connector 只公开 credential field name。operator 可更新非敏感配置和探活，只有 admin 可创建 Source 或轮换凭证。
+- 资产详情把 lifecycle、七维 catalog health 和 contextual fitness 分开；没有 release channel/scope 时 fitness 明确为空，不生成虚假默认绿灯。
+- Repository 增加目录批量查询：资产列表固定一条 SQL，Connector 与 Stream 固定两条 SQL。新 route 静态禁止 ORM、domain、infrastructure、旧 DataHub 和旧 DTO。
+- 同步 OpenAPI manifest、前端生成类型、operator 角色和 G2/G3 边界门禁；目标 schema 使用独立 package，不扩充旧集中 schema 清单。
+
+验证结果：5 个 DM-29 专属用例及 G2/G3/旧清单/OpenAPI 组合回归通过；完整 API pytest、全量 Ruff、390 个 Python 源文件 strict mypy 通过；Alembic head 保持 `0110`。下一阶段为 `DM-30A`。
+
+## 2026-07-30：DM-28 日 K 隔离端到端与 frozen baseline 对账
+
+- 新增 `SourceSelectionDecisionEngine`，来源候选执行结果必须与冻结 policy priority 完整对应。primary 成功优先；fallback 只在 primary 明确 failed 后生效并强制 degraded；cross-check 不替换值，canonical output/schema/row count 不一致会在发布前质量阻断。
+- fallback 和不可用 cross-check 形成不含密钥的确定性证据及 decision hash，同一 fallback 详情贯穿 Run summary、Snapshot manifest、research Release fitness evidence 和 QueryReceipt。production 通道仍拒绝 degraded Snapshot。
+- `DailyRangePartitionPlanner` 增加受控分区字段与 IANA 时区，正式日 K 使用 Asia/Shanghai `trade_date`，修复 UTC 自然日与交易日边界不一致。
+- 新增 DM-00B 日 K 离线对账器：旧 symbol/provider、TuShare 手/千元、缺失 ingested time 与旧精度经过永久 UUID、股/CNY、UTC 三时态和正式 Decimal contract 的显式投影后，difference count 与 approved difference count 均为零。投影规则不是差异豁免，也没有形成旧运行时兼容层。
+- 隔离夹具贯通 range、incremental、RawObject replay、primary、fallback、cross-check、DataContract preflight 与正式质量检查；重复逻辑 Run 不重复来源请求或发布，cross-check 差异时发布计数保持为零。
+- Release 服务端 fitness evidence 现在显式冻结 `degradation_reasons` 与 `fallback_details`；既有 Snapshot/Release 幂等与查询凭据规则保持成立。
+
+验证结果：10 个 DM-28 来源选择/端到端专属用例及规划、frozen baseline、Run 创建、Snapshot/Release、查询和 G3 组合回归通过；完整 API pytest、全量 Ruff、385 个 Python 源文件 strict mypy、DM-00B 原始 bundle 校验、单 Alembic head `0110` 与 `git diff --check` 通过。下一阶段为 `DM-29`。
+
+## 2026-07-30：DM-27 `cn_a_daily_bars` AssetDefinition
+
+- 新增首个正式目标资产定义，冻结 `instrument_id + trade_date` 主键、`trade_date/known_at/ingested_at` 三时态、未复权价格、人民币和股数口径，以及 Parquet/Zstandard、预览、访问、新鲜度和保留政策。
+- TuShare `daily` 与 AKShare `stock_zh_a_hist` 分别保留来源 wire schema 和转换函数；TuShare 的手与千元转换为股和元，两条 transform 输出同一 Decimal Arrow schema 与同一 canonical 值。
+- 两条 MaterializationDefinition 都强制冻结 `cn_a_instruments` Snapshot 作为 lookup，按来源标识有效期及 known/ingested decision time 解析永久 `instrument_id`；不从可变证券代码生成所谓永久 UUID。
+- 新增可执行的分区非空、必填身份、主键唯一、OHLC 一致性和 scope coverage 检查，建立 research/production QualityPolicy；失败用例确认重复键、非法 OHLC 和范围外记录被阻断。
+- 新增部署参数化 SourceSelectionPolicy：TuShare primary、AKShare fallback/cross-check，禁止字段级混源，fallback 必须 degraded 并保存差异证据；新增 production market-calendar 收市后自动化模板。
+- 正式定义、transform、evaluator 与测试不导入旧 DataHub、旧 provider、热表或兼容服务；未接 HTTP、Worker/Celery 或生产写入。
+
+验证结果：7 个 DM-27 专属用例及定义编译器、物化、质量、来源、自动化、Connector 和架构组合回归通过；完整 API pytest、全量 Ruff、383 个 Python 源文件 strict mypy 通过；Alembic head 保持 `0110`。下一阶段为 `DM-28`。
+
+## 2026-07-29：G3 数据面里程碑门禁
+
+- 新增可重复执行的 G3 聚合门禁，精确审计 `0109..0110` 四张表、35 个 Repository 端口、G3 应用与基础设施导出面、route/旧 Worker 隔离和未完成标记。
+- 用无网络 SourceConnector fixture 贯通 extract → RawObject/ExtractionEvent → 冻结输入 Arrow transform → DataContract preflight/AssetCheck → canonical Parquet → DatasetSnapshot → production AssetRelease → 有界 DuckDB query/签名 QueryReceipt。
+- 枚举 11 个 durable commit 边界：Raw intent DB、Raw object store、Raw object-committed DB、Raw finalize DB、canonical Parquet store、canonical manifest store、canonical DB、Snapshot manifest store、Snapshot DB、Release DB、QueryReceipt DB。每一处都实际注入 Worker 退出并从持久状态重启，最终事实精确一次且 staging 清空。
+- 聚合流程发现并修复两个跨阶段缺口：Raw intent 已提交后重试不再另建并遗留 staging；AssetMaterialization 与 CanonicalPartition 统一冻结实际 Arrow schema hash，使 SnapshotResolver 不会把真实 canonical 产物误判为 schema 漂移。
+- 为兼容宿主机与容器 cryptography 类型信息差异，Ed25519 公钥导出使用显式局部 `bytes` 类型；稳定既有研究中心异步回测断言，避免容器调度速度影响完整验证。
+- 仍未接 HTTP、旧 Celery Worker、生产对象/导出存储或生产写入；G3 完成不代表生产切换许可。
+
+验证结果：15 项 G3 聚合用例、全部数据平台与旧模块隔离测试、宿主机和隔离 PostgreSQL/Redis 完整 API pytest、API Ruff、381 个源文件 strict mypy、Web ESLint/TypeScript/378 个 Vitest/Next.js production build、CLI、四环境 Compose 配置、SQLite `head → 0108 → head`、单 Alembic head `0110` 与 `git diff --check` 全部通过。下一阶段为 `DM-27`。
+
+## 2026-07-29：DM-26C 查询、导出、健康与适用性内核
+
+- 新增 `RepositorySnapshotResolver`：支持固定 Release、固定 Snapshot+channel 和 channel 选择器；按 decision time 解析当时可见的最高 generation，长查询只使用这一次解析结果，不重新读取可变 head。
+- 解析时重新闭合 DataAsset、精确 DataContract revision/hash、Release 前驱、Run、committed AssetMaterialization、完整 CanonicalPartition 清单、行/字节/文件统计和 Arrow schema，任何缺失或漂移均失败关闭。
+- 新增 DuckDB `SnapshotQueryPort` 与 `PointInTimeQueryPort`。字段必须来自 DataContract，scope 必须被 Snapshot 覆盖，purpose/access/normalization、preview、行数和扫描字节均有硬上限；本地 locator 限定存储根，读取前复核 Parquet byte size 与 SHA-256。
+- PIT 查询同时执行 effective range、`known_at <= decision_time`、`ingested_at <= decision_time`，再按不含 known/ingested 的事实版本键选择最新修订。结果使用规范化 Arrow IPC 计算稳定 hash，并由统一服务写入同一固定版本的签名 QueryReceipt。
+- 新增受审 Arrow/Parquet 导出：只接受公钥验签成功且版本、行数、结果 hash 与内存表一致的 QueryReceipt，artifact 与审计 manifest 均不可覆盖；本地 store 仅用于开发测试。
+- 新增 contract/source/freshness/coverage/quality/release/pipeline 七维 AssetHealth；`ContextualFitnessEvaluator` 每次要求 purpose、scope、decision time 和 semantics，`StrictProductionDataGate` 只接受 production、非降级且明确 allowed 的风险/绩效/交易评估。
+- 本阶段不接 HTTP、Worker/Celery、旧 DataHub、生产对象/导出存储或生产写入。
+
+验证结果：11 个 DM-26C 专属用例及查询/血缘/发布/Repository/架构组合回归通过；宿主机和隔离 PostgreSQL/Redis 完整 API pytest、全量 Ruff、381 个 Python 源文件 strict mypy、单 Alembic head `0110` 与 `git diff --check` 全部通过。下一阶段为 `G3` 数据面里程碑门禁。
+
+## 2026-07-29：DM-26B LineageEvent 与 QueryReceipt 内核
+
+- 新增 `SnapshotLineageRecorder`，从目标 Snapshot 递归解析上游 Snapshot，核对 Run、committed 物化、canonical 分区、Source/SourceStream revision、成功 ExtractionEvent 与 RawObject 内容哈希，形成 OpenLineage 对齐的 COMPLETE 事件；任一证据缺失或漂移均失败关闭。
+- LineageEvent 使用由 Snapshot 稳定派生的事件 ID 和确定性内容哈希；数据库失败不留下事实，同一 Snapshot 重试可精确复用，既有同 ID 异内容被识别为冲突。
+- 新增 `QueryConsumptionRecorder`，由服务端解析实际 Release/Snapshot，冻结用途、范围、决策时点、语义、字段、generation、manifest/query/result hash、消费者和质量证据。风险、绩效、交易只接受 production Release，范围越界或 production degraded 均拒绝。
+- QueryReceipt 持久化策略把正式消费与受控 research 预览明确分离：正式消费必须追加持久化，`data_preview`/`agent_preview` 只签名并短暂返回，不伪装成正式审计事实。
+- 新增 Ed25519 签名与独立公钥验签适配器；签名绑定 receipt hash、算法、稳定 `key_id` 和签名时间，私钥只驻留写进程内且不会进入 repr、回执或日志。
+- 本阶段不实现 DM-26C 的 SnapshotResolver、查询端口、DuckDB、导出、健康/适用性，不接 HTTP、Worker/Celery、旧 DataHub 或生产对象存储。
+
+验证结果：10 个 DM-26B 专属用例及 51 个 Lineage/Receipt/Snapshot/Release/架构专项回归通过；宿主机和隔离 PostgreSQL/Redis 完整 API pytest、全量 Ruff、375 个 Python 源文件 strict mypy、单 Alembic head `0110` 与 `git diff --check` 全部通过。下一阶段为 `DM-26C`。
+
+## 2026-07-29：DM-26A Snapshot 与 Release 内核
+
+- 新增 `DatasetSnapshotCreator`：逐项闭合 Run、committed AssetMaterialization、CanonicalPartition 与上游 Snapshot 内容引用；契约、定义、coverage、三时态、计数、schema、来源、质量和降级信息均从持久事实派生，调用方不能自行伪造。
+- Snapshot manifest 使用 canonical JSON，领域 `manifest_hash` 与物理 SHA-256 强制一致；本地 store 通过 staging + hard-link 向 `snapshots/manifests/sha256` 提交不可覆盖对象。数据库提交失败后同 snapshot_id 可复用内容，ID、URI 和 created_at 不进入逻辑 hash。
+- 新增 `AssetReleasePublisher`：服务端构造绑定 Snapshot hash 的质量门证据，非明确 `blocked=false` 不得发布，production 额外拒绝 degraded；research 可保存完整 fallback 证据后发布降级 Snapshot。
+- Release 只追加严格相邻 generation；首次发布依赖唯一 Head，后续以 expected generation 与 lock version 双重 CAS 推进。并发占用与 stale head 收敛为稳定冲突，相同 release_id 精确幂等重放。
+- 本阶段不实现 DM-26B 的 LineageEvent/QueryReceipt，不接 HTTP、Worker/Celery、旧 DataHub 或生产对象存储。
+
+验证结果：6 个 DM-26A 专属用例及 41 个 Snapshot/Release/Canonical/架构组合回归通过；宿主机和隔离 PostgreSQL/Redis 完整 API pytest、全量 Ruff、373 个 Python 源文件 strict mypy 与单 Alembic head `0110` 全部通过。下一阶段为 `DM-26B`。
+
+## 2026-07-29：DM-25 Contract/AssetCheck、canonical commit 与 quarantine
+
+- 新增 `ArrowContractPreflight`，严格映射 DataContract 到 Arrow schema；字段数量/顺序、类型、nullable、实际 null、UTC 三时态或动态 metadata 不符时，在任何对象存储写入前失败。
+- 新增封存的 `AssetCheckEvaluatorRegistry`、四个通用 evaluator、代码评审式专属 evaluator 扩展点及用途质量门禁；检查异常形成脱敏 error 事实，typed findings、metrics 和 evidence 均不可变。
+- 新增命令层 `CanonicalCommitService`，逐项核对 contract definition/schema hash、policy hash、materialization definition hash、check revision 与 target；检查通过写 `canonical`，阻断或 required evaluator error 写物理隔离 `quarantine`。
+- 新增本地内容寻址 canonical store，以 staging + hard-link 原子提交不可覆盖的 Parquet 和 partition manifest；Parquet 固定写 contract metadata，重复内容安全复用。
+- AssetCheckResult、CanonicalPartition 与 AssetMaterialization 两段 CAS 在同一 UoW 提交；数据库失败不产生可见事实，同 partition_id 可恢复。quarantined 物化不能进入 Snapshot；修复使用新输入、新物化和新 partition，旧文件不覆盖。
+- 本阶段没有实现生产对象存储、Snapshot/Release、查询、HTTP 或 Worker/Celery 接线，也不导入或兼容旧 DataHub/provider/adapter。
+
+验证结果：8 个 DM-25 专属用例及 Contract/Quality/Materialization/Snapshot/Repository/架构组合回归通过；宿主机和隔离 PostgreSQL 完整 API pytest、全量 Ruff、371 个 Python 源文件 strict mypy、单 Alembic head `0110` 与 `git diff --check` 全部通过。下一阶段为 `DM-26A`。
+
+## 2026-07-29：DM-24 Materialization runner
+
+- 新增显式注册并封存的 `TransformRegistry`；执行时同时核对 `transform_ref`、version 与 code hash，禁止 import path、用户代码和按 asset key 分支。
+- `MaterializationRunner` 精确解析 Run 冻结的 definition/hash、DataContract、scope、RawObject/Snapshot 引用、关闭参数与固定时钟；RawObject 加载后重算 byte size/content hash，Snapshot 校验 schema/row count，transform 只收到只读内存 payload/Arrow batch，不收到 Session、Connector、对象存储、repository 或 release head。
+- 输出只接受同 schema 的 `pyarrow.RecordBatch`，coverage 与 lineage 必须完整匹配冻结上下文；max rows、max output bytes、memory 和 timeout 超限失败关闭，并形成 Arrow schema hash、output hash、parameter hash 与资源指标。
+- deterministic definition 可使用相同冻结输入、参数和时钟双跑，比较 Arrow 内容、coverage、lineage、metrics 和 findings；TuShare 与 AKShare fixture 通过不同字段映射生成同一日 K Arrow contract。
+- 本阶段没有实现 schema preflight、AssetCheck、canonical commit、quarantine、Snapshot/Release、HTTP 或 Worker/Celery 接线，也不导入或兼容旧 DataHub/provider/adapter。
+
+验证结果：14 个 DM-24 专属用例及 Materialization/Connector/架构组合回归通过；宿主机和隔离 PostgreSQL 完整 API pytest、全量 Ruff、367 个 Python 源文件 strict mypy、单 Alembic head `0110` 与 `git diff --check` 全部通过。下一阶段为 `DM-25`。
+
+## 2026-07-29：DM-23 AKShare SourceConnector
+
+- 用新协议发布 `akshare` 与 `stock_zh_a_hist` revision 1；和 TuShare 共享 `equity_daily_bar` capability 与统一错误语义，但保留单证券日期范围、无服务端分页、中文源字段及 pandas split JSON 原始正文。
+- 请求被限制为一个 6 位 symbol、完整有效日期和最多 366 天范围，禁止 cursor、凭证、复权及未知配置；1 request/second 明确是平台安全限流政策。
+- 新增可注入 `AkshareTransport` 和生产 `AkshareSdkTransport`，冻结已锁定 SDK `1.18.63`、官方函数参数、DataFrame 确定性序列化、timeout 与 16 MiB 上限；空 DataFrame 作为合法 empty 交付。
+- HTTP 403/429、retry-after、timeout、未知异常、SDK/API/版本、split envelope、字段、行类型、证券和日期范围漂移均形成统一 failed `RawEnvelope`；上游异常正文不泄漏。
+- 新实现不导入旧 `AKShareProvider`/DataHub、数据库、对象存储或业务资产，也不在 Connector 内提前把 AKShare raw 转成 TuShare/canonical 结构；同时补齐 TuShare 对未声明 transport 异常的安全收敛。
+
+验证结果：12 个 DM-23 专属无网络用例及 DM-21/22、Source、架构组合回归通过；宿主机和隔离 PostgreSQL 完整 API pytest、全量 Ruff、366 个 Python 源文件 strict mypy、单 Alembic head `0110` 与 `git diff --check` 全部通过。下一阶段为 `DM-24`。
+
+## 2026-07-29：DM-22 TuShare SourceConnector
+
+- 用全新 provider-neutral 协议发布 `tushare` Connector 与 `daily` Stream revision 1；冻结官方 HTTPS endpoint、基础日 K 字段、6000 行页上限、offset 分页、超时、重试、限流、许可和保留政策。
+- 新增可注入 `TushareTransport` 与受控 `HttpxTushareTransport`；token 只进入瞬时 JSON body，禁止出现在 URL、header、repr 或稳定错误中，同时拒绝重定向、非官方地址和超过 16 MiB 的响应。
+- Connector 规范化单日/日期范围和 TuShare 股票代码，完整保留原始响应，输出请求指纹、分页、配额、限流、source request/event time 与 schema fingerprint；权限、429、超时、无效响应和 schema drift 均映射为统一 failed `RawEnvelope`。
+- 新增冻结离线响应 fixture，复用 DM-21 契约 runner 验证两页分页、empty、2002 权限、429/retry-after、timeout、schema drift 和 token 脱敏；静态检查确认不导入旧 provider/DataHub、TuShare SDK、数据库、对象存储或业务资产。
+
+验证结果：9 个 DM-22 专属用例及 Connector/Source/架构组合回归通过；宿主机和隔离 PostgreSQL 完整 API pytest、全量 Ruff、365 个 Python 源文件 strict mypy、单 Alembic head `0110` 与无真实网络测试全部通过。下一阶段为 `DM-23`。
+
+## 2026-07-29：DM-19 分区规划、watermark 与配额
+
+- 新增受控 `PartitionPlannerRegistry` 和 UTC 日规划器，覆盖 `incremental/range/partitions/replay`；规划重新校验冻结 definition hash 与 Source/Stream 版本，范围同时受 1000 分区上限、政策配额预算和 Run execution budget 约束。
+- 新增 Source/Stream 当前窗口配额账户与只追加账本，记录预留、拒绝、provider remaining/reset、backoff 和 circuit 证据；硬限制将 Run 置为 `WAITING_QUOTA`，手工运行不能绕过，重试不重复预留。
+- 新增安全 checkpoint 提交器，只有 Task、RunPartition、live Attempt lease 与持久 RawObject/ExtractionEvent 证据一致时才同步推进；同一页重试复用已提交 checkpoint。
+- 新增发布后 watermark 推进器，必须存在上下文一致的 `AssetRelease → DatasetSnapshot → DataRun`；位置只前进，回补不倒退，replay 永不改写历史。
+- `0109` 新增 `data_watermarks`、`source_quota_accounts`、`source_quota_ledger_entries` 及 CAS/不可变 trigger，Repository/UoW 契约增至 34 个；未接旧 DataHub、provider、HTTP、Celery 或生产写入。
+
+验证结果：DM-19 8 个专属行为/迁移用例、迁移/G1/G2/Run/Task 组合回归与宿主机、隔离 PostgreSQL 完整 API pytest 通过；Ruff、357 个 Python 源文件 strict mypy、单 Alembic head、SQLite `head → 0108 → head` 和 `git diff --check` 通过。下一阶段为 `DM-20`。
+
+## 2026-07-29：G2 数据控制面里程碑门禁
+
+- 新增 G2 聚合验收，精确核对 `0104..0108` 的五张控制面表、DM-18 三个索引及其列、空值、主键、唯一约束、外键、索引和 PostgreSQL partial unique predicate；SQLite 与 PostgreSQL 均验证 `head → 0103 → head`。
+- Repository 契约矩阵覆盖 31 个端口及其 SQLAlchemy 实现；架构检查继续禁止 HTTP route 和旧 Celery Worker 导入新 application/infrastructure，也禁止薄 Worker runtime 直接依赖 ORM、SQLAlchemy 或 Celery。
+- 无网络聚合流程贯通 CreateRun、outbox CAS 领取/发布、Task lease 失效、retry、接管和成功；PostgreSQL 真实并发验证双 Automation evaluator 只创建一个 Run/AutomationFiring，双 Worker 只有一个领取者，故障后仍复用同一 Run/Task 并追加第二个 Attempt。
+- 门禁发现并修正 DM-16 三个索引名、G2 两个唯一约束名及遗漏的 Outbox Repository 契约登记。该阶段没有接入旧 DataHub、HTTP、消息队列/Celery 生产执行、Connector 数据面或生产写入，下一阶段为 `DM-19`。
+
+验证结果：G2 SQLite/PostgreSQL 聚合门禁、全部数据平台与旧模块清单回归、完整 API pytest、Ruff、严格 Mypy、单 Alembic head、`git diff --check` 和仓库级 `./scripts/wealth-quant test verify` 全部通过。
 
 ## 2026-07-25：标准事件回测冻结公司行动 research Snapshot
 
@@ -285,7 +624,7 @@ Chrome 补验已覆盖 `cn_a_adj_factors` 与 `cn_a_corporate_actions` 产品页
 - A 股数据集持久化使用数据库保存点：任一记录失败会回滚该批全部业务事实，同时在外层保留失败 `DataJob` 和错误信息，避免“可排障”与“整批原子性”互相冲突。
 - 退市继续沿用同一永久 `Instrument.id`，并把来源 ticker 的 `valid_to` 关闭到退市日、撤销当前主标识。过会后补上市日期会修正同一 identifier 的占位起点，代码变更后退市会关闭当前代码而不生成重叠版本；退市日历史查询仍可解析，次日起代码失效。证券详情和研究画像补齐“已过会/待上市”中文状态。
 - Data Scheduler 新增工作日 06:30 的证券主数据刷新，可由 `INSTRUMENT_MASTER_AUTO_SYNC_ENABLED` 控制；四环境示例和 Compose worker/scheduler 均已接线。
-- 主数据退市不推断最后成交价、不自动卖出、不删除持仓，也不伪造账户现金。退市账户终止结算继续要求权威条款或券商实际记录，并沿用公司行动账本与对账安全门。运行和恢复边界见 [DataHub 运行手册](../operations/datahub.md)。
+- 主数据退市不推断最后成交价、不自动卖出、不删除持仓，也不伪造账户现金。退市账户终止结算继续要求权威条款或券商实际记录，并沿用公司行动账本与对账安全门。当前运行和恢复边界见[数据平台运行手册](../operations/data-platform.md)。
 - development 真实 Chrome 已验证证券详情展示“已过会/待上市”、永久身份和代码有效期；`390×844` 窄屏下 `scrollWidth = clientWidth = 390`，关键状态均可见且无浏览器 warning/error。临时证券与验收脚本已清理。
 
 ## 2026-07-20：富途 OpenD 纯现金股息原生导入

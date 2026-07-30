@@ -1,8 +1,9 @@
+from collections.abc import Sequence
 from decimal import Decimal
 
-from app.models import DailyBarRecord
 from app.strategies.base import (
     SignalCandidate,
+    StrategyBar,
     confidence_from_distance,
     parse_lookback,
     parse_threshold,
@@ -16,7 +17,7 @@ class MeanReversionStrategy:
     def generate(
         self,
         *,
-        bars: list[DailyBarRecord],
+        bars: Sequence[StrategyBar],
         parameters: dict[str, object],
     ) -> list[SignalCandidate]:
         lookback = parse_lookback(parameters)

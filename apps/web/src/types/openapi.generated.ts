@@ -2,81 +2,177 @@
 // 在 apps/api 目录运行：uv run python -m app.openapi_typescript --write
 
 export type OpenApiSchemas = {
-  "AdjustedDailyBarRead": {
-    adjustment_factor: string | null;
-    amount: string;
-    anchor_factor: string | null;
-    close: string;
-    factor_dual_read_status: "not_applicable" | "matched";
-    factor_known_at: string | null;
-    factor_provider_code: string | null;
-    factor_read_mode: "not_applicable" | "legacy_hot_projection" | "dataset_snapshot";
-    factor_record_id: string | null;
-    factor_release_id: string | null;
-    factor_snapshot_id: string | null;
-    high: string;
+  "AcceptedDataRunRead": {
+    firing?: OpenApiSchemas["AutomationFiringRead"] | null;
+    reused: boolean;
+    run: OpenApiSchemas["DataRunRead"] | null;
+  };
+  "AssetCheckResultPageRead": {
+    items: Array<OpenApiSchemas["AssetCheckResultRead"]>;
+    next_cursor: string | null;
+    total: number;
+  };
+  "AssetCheckResultRead": {
+    asset_check_definition_id: string;
+    asset_materialization_id: string;
+    completed_at: string;
+    data_asset_id: string;
+    data_contract_id: string;
+    evidence_refs: Array<Record<string, unknown>>;
+    findings: Array<Record<string, unknown>>;
     id: string;
-    instrument_id: string | null;
-    low: string;
-    market: string;
-    mode: "raw" | "qfq" | "hfq";
-    open: string;
-    policy_version: string;
-    raw_close: string;
-    raw_high: string;
-    raw_low: string;
-    raw_open: string;
-    symbol: string;
-    trade_date: string;
-    volume: number;
-  };
-  "AdjustmentFactorRead": {
-    adj_factor: string;
-    id: string;
-    ingested_at: string;
-    instrument_id: string | null;
-    known_at: string;
-    market: string;
-    provider: OpenApiSchemas["DataProviderRead"];
-    source_hash: string;
-    symbol: string;
-    trade_date: string;
-  };
-  "AshareBootstrapRunRead": {
-    provider_code: string;
-    provider_health: OpenApiSchemas["DataProviderHealthRead"];
-    steps: Array<OpenApiSchemas["AshareBootstrapStepRead"]>;
-    tushare_token_configured: boolean;
-  };
-  "AshareBootstrapRunRequest": {
-    end: string;
-    start: string;
-    symbols: Array<string>;
-  };
-  "AshareBootstrapStatusRead": {
-    provider_active: boolean;
-    provider_code: string;
-    provider_health: OpenApiSchemas["DataProviderHealthRead"] | null;
-    provider_ready: boolean;
-    provider_registered: boolean;
-    steps: Array<OpenApiSchemas["AshareBootstrapStepRead"]>;
-    tushare_base_url: string;
-    tushare_token_configured: boolean;
-  };
-  "AshareBootstrapStepRead": {
-    dataset: string | null;
-    job_id?: string | null;
-    label: string;
-    message?: string | null;
-    records_fetched?: number;
-    records_inserted?: number;
-    records_updated?: number;
+    metrics: Record<string, unknown>;
+    partition_key: Record<string, string> | null;
+    quality_policy_version_id: string;
+    result_hash: string;
+    result_message: string | null;
+    run_id: string;
+    severity: string;
+    started_at: string;
     status: string;
-    step_code: string;
+  };
+  "AssetMaterializationPageRead": {
+    items: Array<OpenApiSchemas["AssetMaterializationRead"]>;
+    next_cursor: string | null;
+    total: number;
+  };
+  "AssetMaterializationRead": {
+    byte_count: number;
+    coverage: Record<string, unknown> | null;
+    created_at: string;
+    data_asset_id: string;
+    data_contract_id: string;
+    file_count: number;
+    final_check_summary: Record<string, unknown>;
+    finalized_at: string | null;
+    id: string;
+    input_hash: string | null;
+    lock_version: number;
+    materialization_definition_id: string;
+    partition_manifest_hash: string | null;
+    quality_policy_version_id: string;
+    row_count: number;
+    run_id: string;
+    schema_hash: string | null;
+    status: string;
+  };
+  "AssetReleaseCreate": {
+    channel: string;
+    confirmation?: "publish_production" | null;
+    expected_fitness_evaluation_hash?: string | null;
+    expected_generation: number;
+    expected_lock_version: number;
+    fitness?: OpenApiSchemas["FitnessEvaluationCreate"] | null;
+    fitness_evaluated_at?: string | null;
+    publication_reason: string;
+    release_id?: string | null;
+  };
+  "AssetReleasePageRead": {
+    items: Array<OpenApiSchemas["AssetReleaseRead"]>;
+    next_cursor: string | null;
+    total: number;
+  };
+  "AssetReleaseRead": {
+    approved_by: string;
+    channel: string;
+    data_asset_id: string;
+    fitness_evidence: Record<string, unknown>;
+    generation: number;
+    id: string;
+    previous_generation: number | null;
+    previous_release_id: string | null;
+    publication_reason: string;
+    published_at: string;
+    published_by: string;
+    requested_by: string;
+    snapshot_id: string;
+  };
+  "AutomationFiringRead": {
+    evaluated_at: string;
+    firing_key: string;
+    id: string;
+    outcome: string;
+    reason_code: string;
+    run_id: string | null;
+    scheduled_for: string;
+  };
+  "AutomationPolicyCreate": {
+    asset_key: string;
+    catchup_mode?: string;
+    max_catchup_runs?: number;
+    max_concurrent_runs?: number;
+    max_lookback_seconds?: number;
+    name: string;
+    overlap_policy?: string;
+    policy_key: string;
+    priority?: number;
+    reason: string;
+    release_channel?: string | null;
+    run_target: string;
+    scope_template: Record<string, unknown>;
+    selection_mode: string;
+    trigger_config: Record<string, unknown>;
+    trigger_type: string;
+  };
+  "AutomationPolicyPageRead": {
+    items: Array<OpenApiSchemas["AutomationPolicyRead"]>;
+    next_cursor: string | null;
+    total: number;
+  };
+  "AutomationPolicyRead": {
+    allowed_actions: Array<string>;
+    asset_key: string;
+    catchup_mode: string;
+    created_at: string;
+    created_by: string;
+    id: string;
+    last_fire_at: string | null;
+    lock_version: number;
+    max_catchup_runs: number;
+    max_concurrent_runs: number;
+    max_lookback_seconds: number;
+    name: string;
+    next_fire_at: string | null;
+    overlap_policy: string;
+    policy_key: string;
+    priority: number;
+    recent_audits?: Array<OpenApiSchemas["ControlAuditRead"]>;
+    recent_firings?: Array<OpenApiSchemas["AutomationFiringRead"]>;
+    release_channel: string | null;
+    revision: number;
+    run_target: string;
+    scope_template: Record<string, unknown>;
+    selection_mode: string;
+    status: string;
+    trigger_config: Record<string, unknown>;
+    trigger_type: string;
+    updated_at: string;
+  };
+  "AutomationPolicyTrigger": {
+    reason: string;
+  };
+  "AutomationPolicyUpdate": {
+    catchup_mode?: string | null;
+    expected_lock_version: number;
+    max_catchup_runs?: number | null;
+    max_concurrent_runs?: number | null;
+    max_lookback_seconds?: number | null;
+    name?: string | null;
+    overlap_policy?: string | null;
+    priority?: number | null;
+    reason: string;
+    release_channel?: string | null;
+    run_target?: string | null;
+    scope_template?: Record<string, unknown> | null;
+    selection_mode?: string | null;
+    status?: string | null;
+    trigger_config?: Record<string, unknown> | null;
+    trigger_type?: string | null;
   };
   "BacktestCreateRequest": {
     corporate_action_dataset_release_alias?: "research";
     corporate_action_dataset_snapshot_id?: string | null;
+    daily_bar_dataset_snapshot_id?: string | null;
     end_date: string;
     fee_model?: Record<string, unknown>;
     initial_cash: number | string;
@@ -487,24 +583,20 @@ export type OpenApiSchemas = {
     live_trading_enabled: boolean;
     safety_switches: Array<OpenApiSchemas["BrokerSafetySwitchRead"]>;
   };
-  "CanonicalPartitionRead": {
-    effective_end: string | null;
-    effective_start: string | null;
-    id: string;
-    object_key: string;
-    partition_key: Record<string, unknown>;
-    raw_object_ids?: Array<string>;
-    row_count: number;
-    schema_hash: string;
-    sha256: string;
-    status: string;
-  };
   "ComponentHealth": {
     display_name: string;
     message: string;
     name: string;
     status: OpenApiSchemas["HealthStatus"];
     status_text: string;
+  };
+  "ControlAuditRead": {
+    action: string;
+    actor: string;
+    changes: Record<string, unknown>;
+    id: string;
+    occurred_at: string;
+    reason: string;
   };
   "CorporateActionBrokerSettlementRead": {
     actual_cash_in_lieu: string;
@@ -769,528 +861,347 @@ export type OpenApiSchemas = {
     status_label: string;
     title: string;
   };
-  "DataDatasetCatalogItemRead": {
-    category: string;
+  "DataAccessSelectorCreate": {
+    asset_key: string;
+    release_channel?: "research" | "production" | null;
+    release_id?: string | null;
+    snapshot_id?: string | null;
+  };
+  "DataAssetDetailRead": {
+    active_contract: OpenApiSchemas["DataContractRead"] | null;
+    active_materialization_definitions: Array<OpenApiSchemas["MaterializationDefinitionRead"]>;
+    asset: OpenApiSchemas["DataAssetRead"];
+    default_fitness?: null;
+    default_fitness_context?: null;
+    health: OpenApiSchemas["DataAssetHealthRead"];
+  };
+  "DataAssetHealthFacetRead": {
     code: string;
-    description: string;
-    market?: string | null;
-    name: string;
-    recommended_providers: Array<string>;
+    status: string;
+    summary: string;
   };
-  "DataDimensionCatalogRead": {
-    categories: Array<OpenApiSchemas["DataDimensionCategoryRead"]>;
-    filtered_count?: number;
-    status_counts?: OpenApiSchemas["DataDimensionStatusCountsRead"];
-    total_count?: number;
-  };
-  "DataDimensionCategoryRead": {
-    code: string;
-    description: string;
-    items: Array<OpenApiSchemas["DataDimensionItemRead"]>;
-    name: string;
-  };
-  "DataDimensionItemRead": {
-    cadence: string;
-    can_sync?: boolean;
-    code: string;
-    dataset_codes?: Array<string>;
-    dataset_names?: Array<string>;
-    description: string;
-    fallback_provider_codes?: Array<string>;
-    fallback_provider_names?: Array<string>;
-    importance: string;
-    latest_job?: OpenApiSchemas["DataJobRead"] | null;
-    latest_updated_at?: string | null;
-    name: string;
-    open_quality_issue_count?: number;
-    primary_key: Array<string>;
-    primary_provider_code?: string | null;
-    primary_provider_name?: string | null;
-    provider_mappings: Array<OpenApiSchemas["DataDimensionProviderMappingRead"]>;
-    quality_summary?: OpenApiSchemas["DataDimensionQualitySummaryRead"];
-    recommended_action?: string;
-    recommended_action_label?: string;
-    recommended_action_reason?: string;
-    schema_fields: Array<OpenApiSchemas["DataDimensionSchemaFieldRead"]>;
-    schema_version: string;
-    source_health_summary?: string;
-    sources: Array<OpenApiSchemas["DataDimensionSourceRead"]>;
-    status?: string;
-    status_reason?: string;
-    sync_disabled_reason?: string | null;
-    time_field: string | null;
-    update_frequency: string;
-    update_trigger: string;
-  };
-  "DataDimensionProviderMappingRead": {
-    field_map: Record<string, string>;
-    notes?: string | null;
-    provider_api: string;
-    provider_code: string;
-    provider_name: string;
+  "DataAssetHealthRead": {
+    evaluated_context?: null;
+    facets: Array<OpenApiSchemas["DataAssetHealthFacetRead"]>;
     status: string;
   };
-  "DataDimensionQualitySummaryRead": {
-    affected_datasets?: Array<string>;
-    affected_symbols?: Array<string>;
-    blocking?: boolean;
-    issue_types?: Array<string>;
-    latest_issue_at?: string | null;
-    open_issue_count?: number;
-    suggested_action?: string;
-    worst_severity?: string | null;
-  };
-  "DataDimensionSchemaFieldRead": {
-    data_type: string;
-    description?: string | null;
-    key: string;
-    label: string;
-    nullable?: boolean;
-  };
-  "DataDimensionSourceRead": {
-    code: string;
-    configured: boolean;
-    health_status?: string | null;
-    name: string;
-    role: string;
-  };
-  "DataDimensionSourceSelectionUpdate": {
-    provider_codes: Array<string>;
-  };
-  "DataDimensionStatusCountsRead": {
-    attention?: number;
-    not_configured?: number;
-    ready?: number;
-    total?: number;
-  };
-  "DataItemRecordListRead": {
-    items: Array<OpenApiSchemas["DataItemRecordRead"]>;
-    limit: number;
-    offset: number;
+  "DataAssetPageRead": {
+    items: Array<OpenApiSchemas["DataAssetRead"]>;
+    next_cursor: string | null;
     total: number;
   };
-  "DataItemRecordRead": {
+  "DataAssetRead": {
+    allowed_actions: Array<string>;
+    asset_key: string;
+    asset_kind: string;
+    classification: string;
     created_at: string;
-    data_item_code: string;
-    effective_at: string;
+    description: string;
+    domain: string;
     id: string;
-    ingested_at: string;
-    key_hash: string;
-    known_at: string;
-    lineage: Record<string, unknown>;
-    observed_at: string;
-    provider_code: string;
-    record_key: Record<string, unknown>;
-    source_hash: string;
-    updated_at: string;
-    values: Record<string, unknown>;
+    lifecycle_status: string;
+    name: string;
+    owner: string;
+    visibility: string;
   };
-  "DataJobRead": {
+  "DataContractPageRead": {
+    items: Array<OpenApiSchemas["DataContractRead"]>;
+    next_cursor: string | null;
+    total: number;
+  };
+  "DataContractRead": {
+    access_policy: Record<string, unknown>;
+    compatibility: string | null;
+    contract_constraints: Record<string, unknown>;
     created_at: string;
-    dataset: string;
+    created_by: string;
+    currency_semantics: Record<string, unknown>;
+    data_asset_id: string;
+    default_quality_policy_version_id: string | null;
+    definition_hash: string | null;
+    effective_time_field: string;
+    entity_keys: Array<string>;
+    frequency: string;
+    freshness_policy: Record<string, unknown>;
+    grain: Record<string, unknown>;
+    id: string;
+    ingested_time_field: string;
+    known_time_field: string;
+    lifecycle_status: string;
+    normalization_semantics: Record<string, unknown>;
+    partition_spec: Record<string, unknown>;
+    preview_policy: Record<string, unknown>;
+    primary_key: Array<string>;
+    published_at: string | null;
+    retention_policy: Record<string, unknown>;
+    schema_definition: Record<string, unknown>;
+    schema_hash: string | null;
+    sort_spec: Record<string, unknown>;
+    storage_policy: Record<string, unknown>;
+    timezone: string;
+    version: number;
+  };
+  "DataExportCreate": {
+    format?: "arrow_ipc" | "parquet";
+    max_bytes?: number;
+    query: OpenApiSchemas["DataExportQueryCreate"];
+    reason: string;
+    ttl_seconds?: number;
+  };
+  "DataExportQueryCreate": {
+    decision_time: string;
+    limit?: number;
+    max_scan_bytes?: number;
+    mode?: "snapshot" | "point_in_time";
+    purpose: "research" | "backtest" | "risk" | "performance" | "trading";
+    scope: OpenApiSchemas["DataScopeCreate"];
+    selected_fields: Array<string>;
+    selector: OpenApiSchemas["DataAccessSelectorCreate"];
+    semantics: Record<string, unknown>;
+  };
+  "DataExportRead": {
+    artifact_hash: string;
+    artifact_ref: string;
+    byte_size: number;
+    created_at: string;
+    expires_at: string;
+    export_id: string;
+    export_manifest_hash: string;
+    format: "arrow_ipc" | "parquet";
+    receipt: OpenApiSchemas["QueryReceiptRead"];
+    reused: boolean;
+    row_count: number;
+  };
+  "DataPlatformErrorDetail": {
+    code: string;
+    message: string;
+  };
+  "DataPlatformErrorResponse": {
+    detail: OpenApiSchemas["DataPlatformErrorDetail"];
+  };
+  "DataQueryCreate": {
+    decision_time: string;
+    limit?: number;
+    max_scan_bytes?: number;
+    mode?: "snapshot" | "point_in_time";
+    purpose: "research" | "backtest" | "risk" | "performance" | "trading";
+    scope: OpenApiSchemas["DataScopeCreate"];
+    selected_fields: Array<string>;
+    selector: OpenApiSchemas["DataAccessSelectorCreate"];
+    semantics: Record<string, unknown>;
+  };
+  "DataQueryRead": {
+    columns: Array<string>;
+    data_asset_id: string;
+    data_contract_id: string;
+    data_contract_version: number;
+    delivery_format: "json_records";
+    manifest_hash: string;
+    partition_count: number;
+    receipt: OpenApiSchemas["QueryReceiptRead"];
+    release_channel: string;
+    release_generation: number;
+    release_id: string;
+    row_count: number;
+    rows: Array<Record<string, unknown>>;
+    scanned_bytes: number;
+    snapshot_id: string;
+    truncated: boolean;
+  };
+  "DataRunCancel": {
+    reason: string;
+  };
+  "DataRunCreate": {
+    execution_budget?: Record<string, unknown>;
+    frozen_input_refs?: Array<string>;
+    reason: string;
+    release_channel?: string | null;
+    run_target: string;
+    scope: OpenApiSchemas["DataRunScopeCreate"];
+    selection_mode: string;
+    source_id?: string | null;
+  };
+  "DataRunDetailRead": {
+    partitions: Array<OpenApiSchemas["RunPartitionRead"]>;
+    recent_audits: Array<OpenApiSchemas["ControlAuditRead"]>;
+    run: OpenApiSchemas["DataRunRead"];
+    tasks: Array<OpenApiSchemas["DataTaskRunRead"]>;
+  };
+  "DataRunPageRead": {
+    items: Array<OpenApiSchemas["DataRunRead"]>;
+    next_cursor: string | null;
+    total: number;
+  };
+  "DataRunRead": {
+    allowed_actions: Array<string>;
+    asset_key: string;
+    automation_policy_id: string | null;
+    automation_policy_revision: number | null;
+    created_at: string;
+    degradation_reasons: Array<string>;
+    degraded: boolean;
+    error_code: string | null;
     error_message: string | null;
-    execution?: OpenApiSchemas["JobRunRead"] | null;
     finished_at: string | null;
     id: string;
-    job_code: string;
-    job_type: string;
-    lineage: Record<string, unknown>;
-    market: string | null;
-    params: Record<string, unknown>;
-    pipeline_run_id: string | null;
-    provider_code: string;
-    records_failed: number;
-    records_fetched: number;
-    records_inserted: number;
-    records_updated: number;
+    lock_version: number;
+    parent_run_id: string | null;
+    requested_by: string;
+    run_target: string;
+    scope: Record<string, unknown>;
+    selection_mode: string;
     started_at: string | null;
     status: string;
-    symbols: Array<string>;
+    summary: Record<string, unknown>;
+    trigger_origin: string;
   };
-  "DataJobRunRequest": {
-    dataset: string;
-    execute_now?: boolean;
-    job_code: string;
-    job_type: string;
-    market?: string | null;
-    params?: Record<string, unknown>;
-    provider_code: string;
-    symbols?: Array<string>;
+  "DataRunRetry": {
+    reason: string;
   };
-  "DataJobSummaryRead": {
-    completed_count: number;
-    failed_count: number;
-    latest_success_at: string | null;
-    queued_count: number;
-    running_count: number;
+  "DataRunScopeCreate": {
+    end: string;
+    entity_ids?: Array<string>;
+    partitions?: Array<Record<string, string>>;
+    start: string;
   };
-  "DataJobWorkbenchRead": {
-    items: Array<OpenApiSchemas["DataJobRead"]>;
-    limit: number;
-    offset: number;
-    summary: OpenApiSchemas["DataJobSummaryRead"];
+  "DataScopeCreate": {
+    end: string;
+    entity_ids?: Array<string>;
+    partitions?: Array<Record<string, string>>;
+    start: string;
+  };
+  "DataSourceCatalogRead": {
+    allowed_actions: Array<string>;
+    source: OpenApiSchemas["DataSourceRead"];
+  };
+  "DataSourceCreate": {
+    compliance_policy?: Record<string, unknown>;
+    config?: Record<string, unknown>;
+    connector_code: string;
+    connector_revision: number;
+    credential_ref: string;
+    enabled?: boolean;
+    environment: string;
+    name: string;
+    quota_policy?: Record<string, unknown>;
+    source_key: string;
+  };
+  "DataSourcePageRead": {
+    items: Array<OpenApiSchemas["DataSourceCatalogRead"]>;
+    next_cursor: string | null;
     total: number;
   };
-  "DataLineageEventRead": {
-    created_at: string;
-    dataset: string;
+  "DataSourceRead": {
+    compliance_policy: Record<string, unknown>;
+    config: Record<string, unknown>;
+    connector_code: string;
+    connector_revision: number;
+    created_by: string;
+    credential_configured: boolean;
+    enabled: boolean;
+    environment: string;
+    health_status: string;
     id: string;
-    input_hash: string | null;
-    job_id: string | null;
-    output_hash: string | null;
-    source_provider: string;
-    source_ref: Record<string, unknown>;
-    target_ref: Record<string, unknown>;
-    target_table: string;
-    transform_version: string;
-  };
-  "DataOverviewDatasetRead": {
-    category: string;
-    code: string;
-    fallback_provider_codes: Array<string>;
-    fallback_provider_names: Array<string>;
-    freshness_reason?: string;
-    freshness_status?: string;
-    latest_data_at: string | null;
-    latest_job: OpenApiSchemas["DataJobRead"] | null;
-    latest_success_at: string | null;
-    market: string | null;
+    last_checked_at: string | null;
+    lock_version: number;
     name: string;
-    open_quality_issue_count: number;
-    primary_provider_code: string | null;
-    primary_provider_name: string | null;
-    quality_issue_types: Array<string>;
-    sla_hours?: number | null;
-    stale_after_at?: string | null;
-    status: string;
-    status_reason: string;
-    worst_quality_severity: string | null;
+    quota_policy: Record<string, unknown>;
+    source_key: string;
+    updated_by: string;
   };
-  "DataOverviewRead": {
-    datasets: Array<OpenApiSchemas["DataOverviewDatasetRead"]>;
-    dimensions?: Array<OpenApiSchemas["DataDimensionCategoryRead"]>;
-    summary: OpenApiSchemas["DataOverviewSummaryRead"];
+  "DataSourceStreamCatalogRead": {
+    allowed_actions: Array<string>;
+    dependent_asset_keys: Array<string>;
+    source_stream: OpenApiSchemas["DataSourceStreamRead"];
   };
-  "DataOverviewSummaryRead": {
-    data_dimension_count?: number;
-    data_source_count?: number;
-    dataset_count: number;
-    degraded_dataset_count: number;
-    failed_dataset_count: number;
-    open_quality_issue_count: number;
-    ready_dataset_count: number;
-    running_job_count: number;
-    stale_dataset_count?: number;
+  "DataSourceStreamRead": {
+    coverage_constraints: Record<string, unknown>;
+    enabled: boolean;
+    health_status: string;
+    id: string;
+    last_schema_probe_at: string | null;
+    lock_version: number;
+    permission_evidence: Record<string, unknown>;
+    rate_limit_override: Record<string, unknown>;
+    source_id: string;
+    stream_definition_id: string;
+    stream_key: string;
+    stream_revision: number;
+    timeout_override: Record<string, unknown>;
   };
-  "DataPipelineLineageRead": {
-    consumers?: Array<OpenApiSchemas["DataSnapshotConsumerRead"]>;
-    partitions: Array<OpenApiSchemas["CanonicalPartitionRead"]>;
-    pipeline_run_id: string;
-    product_code: string;
-    raw_objects: Array<OpenApiSchemas["DataRawObjectRead"]>;
-    release_aliases?: Array<string>;
-    snapshot_id: string | null;
+  "DataSourceUpdate": {
+    compliance_policy?: Record<string, unknown> | null;
+    config?: Record<string, unknown> | null;
+    credential_ref?: string | null;
+    enabled?: boolean | null;
+    environment?: string | null;
+    expected_lock_version: number;
+    name?: string | null;
+    quota_policy?: Record<string, unknown> | null;
   };
-  "DataPipelineRunCreate": {
-    end?: string | null;
-    mode?: "incremental" | "backfill" | "replay" | "snapshot";
-    provider_code?: "tushare" | "akshare" | null;
-    raw_object_ids?: Array<string>;
-    release_alias?: "research" | "production" | null;
-    release_reason?: string;
-    start?: string | null;
-    symbols?: Array<string>;
-  };
-  "DataPipelineRunRead": {
+  "DataTaskRunRead": {
+    attempts?: Array<OpenApiSchemas["ExecutionAttemptRead"]>;
     created_at: string;
     error_code: string | null;
     error_message: string | null;
     finished_at: string | null;
     id: string;
-    job_run_id: string;
-    mode: string;
-    product_code: string;
-    release_alias: string | null;
-    scope: Record<string, unknown>;
+    next_retry_at: string | null;
+    run_partition_id: string | null;
+    sequence: number;
     started_at: string | null;
-    stats: Record<string, unknown>;
     status: string;
+    task_key: string;
+    task_kind: string;
   };
-  "DataProductRead": {
-    acquisition_modes: Array<string>;
-    category: string;
-    code: string;
-    description: string;
-    entity_keys: Array<string>;
-    frequency: string | null;
-    latest_release_alias: string | null;
-    latest_run_status: string | null;
-    latest_snapshot_at: string | null;
-    latest_snapshot_id: string | null;
-    market: string | null;
-    name: string;
-    owner: string;
-    primary_key: Array<string>;
-    provider_order: Array<string>;
-    quality_status: string;
-    readiness: string;
-    row_count: number;
-    schema_definition: Record<string, unknown>;
-    status: string;
-    storage_kind: string;
-    time_fields: Array<string>;
-    timezone: string;
-    version: number;
-  };
-  "DataProductWorkspaceRead": {
-    products: Array<OpenApiSchemas["DataProductRead"]>;
-    releases: Array<OpenApiSchemas["DatasetReleaseRead"]>;
-    runs: Array<OpenApiSchemas["DataPipelineRunRead"]>;
-    snapshots: Array<OpenApiSchemas["DatasetSnapshotRead"]>;
-    summary: Record<string, number>;
-  };
-  "DataProviderCapabilityRead": {
-    category: string;
-    dataset: string;
-    execution_mode: string;
-    market?: string | null;
-    notes?: string | null;
-    provider_api?: string | null;
-    role: string;
-    status: string;
-  };
-  "DataProviderCatalogFieldRead": {
-    default?: unknown | null;
-    description?: string | null;
-    field_type: string;
-    key: string;
-    label: string;
-    required?: boolean;
-    secret?: boolean;
-  };
-  "DataProviderCatalogItemRead": {
-    auth_type: string;
-    capabilities?: Array<OpenApiSchemas["DataProviderCapabilityRead"]>;
-    code: string;
-    config_schema: Array<OpenApiSchemas["DataProviderCatalogFieldRead"]>;
-    description: string;
-    homepage?: string | null;
-    name: string;
-    notes?: string | null;
-    provider_type: string;
-    raw_apis?: Array<OpenApiSchemas["DataProviderRawApiRead"]>;
-    supported_datasets: Array<string>;
-  };
-  "DataProviderCatalogRead": {
-    datasets: Array<OpenApiSchemas["DataDatasetCatalogItemRead"]>;
-    providers: Array<OpenApiSchemas["DataProviderCatalogItemRead"]>;
-  };
-  "DataProviderConfigUpdate": {
-    config?: Record<string, unknown>;
-    is_active?: boolean;
-    name?: string | null;
-    provider_type?: string | null;
-  };
-  "DataProviderHealthRead": {
-    checked_at: string;
-    details: Record<string, unknown>;
-    failure_reason: string | null;
-    id: string;
-    last_failure_at: string | null;
-    last_success_at: string | null;
-    latency_ms: number | null;
-    message: string | null;
-    provider_code: string;
-    status: string;
-  };
-  "DataProviderRawApiRead": {
-    category: string;
-    execution_mode: string;
-    fields?: Array<string>;
-    market?: string | null;
-    name: string;
-    notes?: string | null;
-    params?: Array<string>;
-    permission_level: string;
-    provider_api: string;
-    status: string;
-    update_frequency: string;
-  };
-  "DataProviderRead": {
-    code: string;
-    id: string;
-    is_active: boolean;
-    name: string;
-    provider_type: string;
-  };
-  "DataProviderWithHealthRead": {
-    code: string;
-    config: Record<string, unknown>;
-    configured_secret_keys?: Array<string>;
-    health: OpenApiSchemas["DataProviderHealthRead"] | null;
-    id: string;
-    is_active: boolean;
-    name: string;
-    next_action: string;
-    operational_status: string;
-    provider_type: string;
-  };
-  "DataQualityIssueRead": {
-    created_at: string;
-    dataset: string;
-    description: string;
-    evidence: Record<string, unknown>;
-    id: string;
-    issue_date: string | null;
-    issue_type: string;
-    market: string | null;
-    provider_code: string | null;
-    resolved_at: string | null;
-    resolved_by: string | null;
-    severity: string;
-    status: string;
-    symbol: string | null;
-  };
-  "DataQualityResultRead": {
-    check_code: string;
-    details: Record<string, unknown>;
-    id: string;
-    job: OpenApiSchemas["IngestionJobRead"];
-    market: string | null;
-    message: string;
-    severity: string;
-    symbol: string | null;
-    trade_date: string | null;
-  };
-  "DataRawObjectRead": {
-    complete: boolean;
-    created_at: string;
-    id: string;
-    media_type: string;
-    object_key: string;
-    provider_code: string;
-    request_summary: Record<string, unknown>;
-    row_count: number | null;
-    sha256: string;
-    size_bytes: number;
-  };
-  "DataSnapshotConsumerRead": {
-    consumer_id: string;
-    consumer_type: string;
-    created_at: string;
-    name: string;
-    status: string;
-  };
-  "DataSnapshotPreviewRead": {
-    limit: number;
-    product_code: string;
-    rows: Array<Record<string, unknown>>;
-    snapshot_id: string;
-    total_rows: number;
-  };
-  "DataSnapshotQueryRead": {
-    filters: Record<string, unknown>;
-    limit: number;
-    product_code: string;
-    query_engine: string;
-    rows: Array<Record<string, unknown>>;
-    snapshot_id: string;
-    total_rows: number;
-  };
-  "DataSourceSelectionBulkRead": {
-    items: Array<OpenApiSchemas["DataSourceSelectionRead"]>;
-  };
-  "DataSourceSelectionRead": {
-    config: Record<string, unknown>;
-    dataset: string;
-    id: string;
-    is_enabled: boolean;
-    market: string | null;
-    notes: string | null;
-    priority: number;
-    provider_code: string;
-    provider_name: string;
-    purpose: string;
-    updated_at: string;
-  };
-  "DataWorkspaceOverviewRead": {
-    as_of: string;
-    bootstrap?: OpenApiSchemas["AshareBootstrapStatusRead"] | null;
-    cache_key: string;
-    findings?: Array<string>;
-    jobs?: Array<OpenApiSchemas["DataJobRead"]>;
-    overview?: OpenApiSchemas["DataOverviewRead"] | null;
-    projection_version?: "v1";
-    provider_catalog?: OpenApiSchemas["DataProviderCatalogRead"] | null;
-    providers?: Array<OpenApiSchemas["DataProviderWithHealthRead"]>;
-    quality_issues?: Array<OpenApiSchemas["DataQualityIssueRead"]>;
-    workspace: "items" | "sources" | "runs";
-  };
-  "DatasetReleaseRead": {
-    alias: string;
-    created_at: string;
-    generation: number;
-    id: string;
-    product_code: string;
-    reason: string;
-    snapshot_id: string;
+  "DatasetSnapshotPageRead": {
+    items: Array<OpenApiSchemas["DatasetSnapshotRead"]>;
+    next_cursor: string | null;
+    total: number;
   };
   "DatasetSnapshotRead": {
+    allowed_actions: Array<string>;
     as_of: string;
+    asset_materialization_id: string;
+    byte_count: number;
+    coverage: Record<string, unknown>;
     created_at: string;
-    effective_end: string | null;
-    effective_start: string | null;
-    findings: Array<Record<string, unknown>>;
+    created_by_run_id: string;
+    data_asset_id: string;
+    data_contract_id: string;
+    data_contract_version: number;
+    degradation_reasons: Array<string>;
+    degraded: boolean;
+    file_count: number;
     id: string;
-    pipeline_run_id: string;
-    product_code: string;
-    quality_status: string;
-    release_aliases?: Array<string>;
+    manifest_hash: string;
+    materialization_definition_id: string;
+    quality_summary: Record<string, unknown>;
     row_count: number;
     schema_hash: string;
-    status: string;
-  };
-  "EtfHoldingSnapshotImportRequest": {
-    as_of: string;
-    csv_content: string;
-    etf_identifier_type: "instrument_id" | "ticker" | "isin" | "cusip" | "sedol" | "figi";
-    etf_identifier_value: string;
-    etf_market_code?: string | null;
-    official_source_attested: true;
-    published_at: string;
-    source_document_id: string;
-    source_file_name: string;
-    source_reference: string;
-    source_type: "daily_portfolio_holdings" | "periodic_portfolio_report" | "creation_redemption_basket";
-  };
-  "EtfHoldingSnapshotRead": {
-    as_of: string;
-    created_at: string;
-    etf_instrument_id: string;
-    etf_market: string;
-    etf_name: string;
-    etf_symbol: string;
-    file_hash: string;
-    findings: Array<Record<string, unknown>>;
-    id: string;
-    imported_by_user_id: string;
-    lookthrough_eligible: boolean;
-    provider_code: string;
-    published_at: string;
-    resolved_component_count: number;
-    resolved_weight_coverage: string | null;
-    row_count: number;
-    source_document_id: string;
-    source_file_name: string;
-    source_reference: string;
-    source_type: "daily_portfolio_holdings" | "periodic_portfolio_report" | "creation_redemption_basket";
-    status: "completed" | "rejected";
-    total_weight: string | null;
   };
   "ExchangeRead": {
     code: string;
     id: string;
     name: string;
+  };
+  "ExecutionAttemptRead": {
+    attempt_number: number;
+    error_code: string | null;
+    error_message: string | null;
+    exit_code: number | null;
+    exit_reason: string | null;
+    finished_at: string | null;
+    heartbeat_at: string;
+    id: string;
+    lease_acquired_at: string;
+    lease_expires_at: string;
+    queue_name: string;
+    resource_usage: Record<string, unknown>;
+    started_at: string | null;
+    status: string;
+    task_run_id: string;
+    worker_id: string;
   };
   "FactorLimit-Input": {
     factor_code: string;
@@ -1345,6 +1256,36 @@ export type OpenApiSchemas = {
     status: string;
     universe_size: number;
     version: string;
+  };
+  "FitnessEvaluationCreate": {
+    decision_time: string;
+    purpose: string;
+    requested_semantics: Record<string, unknown>;
+    scope: OpenApiSchemas["DataScopeCreate"];
+    snapshot_id: string;
+  };
+  "FitnessEvaluationRead": {
+    data_asset_id: string;
+    decision: string;
+    decision_time: string;
+    degraded: boolean;
+    evaluated_at: string;
+    evaluation_hash: string;
+    findings: Array<OpenApiSchemas["FitnessFindingRead"]>;
+    manifest_hash: string;
+    purpose: string;
+    release_channel: string;
+    release_generation: number | null;
+    release_id: string | null;
+    requested_semantics: Record<string, unknown>;
+    required_scope: Record<string, unknown>;
+    snapshot_id: string;
+  };
+  "FitnessFindingRead": {
+    code: string;
+    evidence: Record<string, unknown>;
+    message: string;
+    severity: string;
   };
   "FutuOpenDCashDividendImportCreate": {
     account_id: string;
@@ -1505,70 +1446,6 @@ export type OpenApiSchemas = {
     submitted_at: string | null;
     updated_at: string;
   };
-  "FxRateCreate": {
-    base_currency: string;
-    known_at: string;
-    provider_code?: string;
-    quote_currency: string;
-    rate: number | string;
-    rate_date: string;
-    source_reference?: string | null;
-  };
-  "FxRateRead": {
-    base_currency: string;
-    created_at: string;
-    id: string;
-    ingested_at: string;
-    known_at: string;
-    provider: OpenApiSchemas["DataProviderRead"];
-    provider_id: string;
-    quote_currency: string;
-    rate: string;
-    rate_date: string;
-    source_hash: string;
-    source_reference: string | null;
-  };
-  "FxRateSyncRead": {
-    job: OpenApiSchemas["DataJobRead"];
-    quality_issue_count: number;
-    records_fetched: number;
-    records_inserted: number;
-    records_reused: number;
-  };
-  "FxRateSyncRequest": {
-    end: string;
-    pairs?: Array<string>;
-    start: string;
-  };
-  "GicsClassificationImportRead": {
-    as_of: string;
-    created_at: string;
-    delivery_at: string;
-    file_hash: string;
-    findings: Array<Record<string, unknown>>;
-    id: string;
-    imported_by_user_id: string;
-    inserted_record_count: number;
-    provider_code: string;
-    resolved_instrument_count: number;
-    reused_record_count: number;
-    row_count: number;
-    scheme_version: string;
-    source_file_name: string;
-    source_package: "gics_direct" | "gics_history";
-    source_reference: string;
-    status: "completed" | "rejected";
-  };
-  "GicsClassificationImportRequest": {
-    as_of: string;
-    csv_content: string;
-    delivery_at: string;
-    license_attested: true;
-    scheme_version: string;
-    source_file_name: string;
-    source_package: "gics_direct" | "gics_history";
-    source_reference: string;
-  };
   "HTTPValidationError": {
     detail?: Array<OpenApiSchemas["ValidationError"]>;
   };
@@ -1593,16 +1470,6 @@ export type OpenApiSchemas = {
     market: string;
     portfolio_id: string;
     source_file_name: string;
-  };
-  "IngestionJobRead": {
-    finished_at: string | null;
-    id: string;
-    job_type: string;
-    message: string | null;
-    provider: OpenApiSchemas["DataProviderRead"];
-    source_path: string | null;
-    started_at: string;
-    status: string;
   };
   "InstrumentDataFreshnessRead": {
     expected_latest_trade_date: string | null;
@@ -1766,6 +1633,26 @@ export type OpenApiSchemas = {
     snapshot_date: string;
     status: string;
   };
+  "LineageEdgeRead": {
+    edge_type: "contains_stream" | "extracts" | "produces_raw" | "input_to" | "executes" | "produces" | "materialized_as" | "contributes_to" | "upstream_run" | "queried_as" | "consumed_by";
+    id: string;
+    source_node_id: string;
+    target_node_id: string;
+  };
+  "LineageGraphRead": {
+    edges: Array<OpenApiSchemas["LineageEdgeRead"]>;
+    generated_at: string;
+    include_consumers: boolean;
+    nodes: Array<OpenApiSchemas["LineageNodeRead"]>;
+    root_node_id: string;
+    truncated: boolean;
+  };
+  "LineageNodeRead": {
+    attributes: Record<string, unknown>;
+    id: string;
+    label: string;
+    node_type: "source" | "source_stream" | "extraction_event" | "raw_object" | "canonical_partition" | "dataset_snapshot" | "data_run" | "lineage_job" | "query_receipt" | "consumer";
+  };
   "LoginRequest": {
     email: string;
     password: string;
@@ -1822,6 +1709,48 @@ export type OpenApiSchemas = {
   "MarketShock-Output": {
     market: string;
     shock: string;
+  };
+  "MaterializationDefinitionPageRead": {
+    items: Array<OpenApiSchemas["MaterializationDefinitionRead"]>;
+    next_cursor: string | null;
+    total: number;
+  };
+  "MaterializationDefinitionRead": {
+    activated_at: string | null;
+    asset_check_codes: Array<string>;
+    code: string;
+    code_hash: string;
+    created_at: string;
+    created_by: string;
+    data_contract_id: string;
+    default_parameters: Record<string, unknown>;
+    definition_hash: string | null;
+    deterministic: boolean;
+    id: string;
+    inputs: Array<OpenApiSchemas["MaterializationInputRead"]>;
+    lifecycle_status: string;
+    materialization_kind: string;
+    output_schema_hash: string;
+    parameter_schema: Record<string, unknown>;
+    partition_planner_ref: string;
+    resource_policy: Record<string, unknown>;
+    transform_ref: string;
+    transform_version: number;
+    version: number;
+  };
+  "MaterializationInputRead": {
+    allow_empty: boolean;
+    completeness_rule: Record<string, unknown>;
+    input_kind: string;
+    input_name: string;
+    join_role: string;
+    request_mapping: Record<string, unknown>;
+    required: boolean;
+    required_schema_hash: string;
+    selection_policy: Record<string, unknown>;
+    sequence: number;
+    stream_capability_code: string | null;
+    upstream_asset_key: string | null;
   };
   "MistakeReviewCreate": {
     description: string;
@@ -2402,16 +2331,11 @@ export type OpenApiSchemas = {
     symbol: string;
     updated_at: string;
   };
-  "ProductionDataGateRead": {
-    allowed: boolean;
-    effective_end: string | null;
-    product_code: string;
-    quality_status: string | null;
-    reason: string;
-    release_generation: number | null;
-    release_id: string | null;
-    required_through: string;
-    snapshot_id: string | null;
+  "PublishedAssetReleaseRead": {
+    head_generation: number;
+    head_lock_version: number;
+    idempotent_replay: boolean;
+    release: OpenApiSchemas["AssetReleaseRead"];
   };
   "PythonBacktestCreateRequest": {
     code: string;
@@ -2509,6 +2433,77 @@ export type OpenApiSchemas = {
   "QlibWorkflowSegmentRequest": {
     end_date: string;
     start_date: string;
+  };
+  "QualityIssueDisposition": {
+    action: "acknowledge" | "resolve" | "waive" | "reopen";
+    applicable_purposes?: Array<string>;
+    expected_lock_version: number;
+    resolution?: string | null;
+    waiver_expires_at?: string | null;
+  };
+  "QualityIssuePageRead": {
+    items: Array<OpenApiSchemas["QualityIssueRead"]>;
+    next_cursor: string | null;
+    total: number;
+  };
+  "QualityIssueRead": {
+    acknowledged_at: string | null;
+    allowed_actions: Array<string>;
+    applicable_purposes: Array<string>;
+    approved_by: string | null;
+    created_at: string;
+    created_by: string;
+    data_asset_id: string;
+    data_contract_id: string;
+    description: string;
+    id: string;
+    lock_version: number;
+    owner: string | null;
+    resolution: string | null;
+    resolved_at: string | null;
+    result_ids: Array<string>;
+    status: string;
+    title: string;
+    updated_at: string;
+    waived_at: string | null;
+    waiver_expires_at: string | null;
+  };
+  "QueryReceiptRead": {
+    consumer_id: string;
+    consumer_type: string;
+    created_at: string;
+    data_asset_id: string;
+    data_contract_id: string;
+    data_contract_version: number;
+    decision_time: string;
+    degraded: boolean;
+    fallback_details: Record<string, unknown>;
+    id: string;
+    manifest_hash: string;
+    persistence: "persisted" | "ephemeral_preview";
+    purpose: string;
+    quality_findings: Array<Record<string, unknown>>;
+    query_hash: string;
+    receipt_hash: string;
+    release_channel: string;
+    release_generation: number;
+    release_hash: string;
+    release_id: string;
+    result_hash: string;
+    result_row_count: number;
+    result_truncated: boolean;
+    scope: Record<string, unknown>;
+    selected_fields: Array<string>;
+    semantics: Record<string, unknown>;
+    signature: OpenApiSchemas["QueryReceiptSignatureRead"];
+    snapshot_id: string;
+  };
+  "QueryReceiptSignatureRead": {
+    algorithm: string;
+    key_id: string;
+    signature: string;
+    signed_at: string;
+    signed_payload_hash: string;
   };
   "RebalanceAdjustRequest": {
     expected_review_version: number;
@@ -3011,6 +3006,20 @@ export type OpenApiSchemas = {
     size_bytes: number;
     storage_backend: string;
   };
+  "RunPartitionRead": {
+    attempt_count: number;
+    byte_count: number;
+    error_code: string | null;
+    error_message: string | null;
+    id: string;
+    logical_partition_key: string;
+    partition_key: Record<string, string>;
+    raw_count: number;
+    row_count: number;
+    source_id: string | null;
+    source_stream_id: string | null;
+    status: string;
+  };
   "SeedMarketReferenceResponse": {
     message: string;
     seeded: boolean;
@@ -3078,32 +3087,46 @@ export type OpenApiSchemas = {
   "SimulatedFillRequest": {
     quantity?: number | string | null;
   };
+  "SourceConnectorRead": {
+    allowed_actions: Array<string>;
+    capability_schema: Record<string, unknown>;
+    code: string;
+    config_schema: Record<string, unknown>;
+    connector_version: string;
+    credential_field_names: Array<string>;
+    lifecycle_status: string;
+    revision: number;
+    streams: Array<OpenApiSchemas["StreamDefinitionRead"]>;
+  };
   "SourceDocumentRead": {
-    archive_fetched_at?: string | null;
-    archive_media_type?: string | null;
-    archive_sha256?: string | null;
-    archive_size_bytes?: number | null;
-    archive_status?: string | null;
     canonical_url: string | null;
     content_excerpt?: string | null;
     content_hash: string;
     document_url: string | null;
-    evidence_data_item_code?: string | null;
-    evidence_ingested_at?: string | null;
-    evidence_known_at?: string | null;
-    evidence_record_id?: string | null;
     external_id: string;
-    extraction_char_count?: number | null;
-    extraction_excerpt?: string | null;
-    extraction_page_count?: number | null;
-    extraction_parser?: string | null;
-    extraction_requires_ocr?: boolean | null;
-    extraction_status?: string | null;
-    extraction_text_sha256?: string | null;
-    extraction_truncated?: boolean | null;
     id: string;
     published_at: string;
     title: string;
+  };
+  "SourceHealthCheckBatchRead": {
+    results: Array<OpenApiSchemas["SourceHealthCheckRead"]>;
+    source_id: string;
+  };
+  "SourceHealthCheckCreate": {
+    source_stream_id?: string | null;
+  };
+  "SourceHealthCheckRead": {
+    checked_at: string;
+    error_category: string | null;
+    error_code: string | null;
+    id: string;
+    kind: string;
+    latency_ms: number;
+    observed_schema_hash: string | null;
+    quota_summary: Record<string, unknown>;
+    source_id: string;
+    source_stream_id: string;
+    status: string;
   };
   "StrategyHealthCheckRead": {
     auto_action: "none" | "review_required" | "paused";
@@ -3212,6 +3235,18 @@ export type OpenApiSchemas = {
     strategy_id: string;
     validation_research_run_id?: string | null;
     version: string;
+  };
+  "StreamDefinitionRead": {
+    capability_code: string;
+    id: string;
+    lifecycle_status: string;
+    page_limit: number | null;
+    pagination_mode: string;
+    response_schema_hash: string;
+    revision: number;
+    stream_key: string;
+    supports_backfill: boolean;
+    supports_incremental: boolean;
   };
   "SystemComponentStatus": {
     message: string;
@@ -3389,7 +3424,7 @@ export type OpenApiSchemas = {
     cache_key: string;
     context: OpenApiSchemas["TradingContextRead"];
     corporate_action_entitlements?: Array<OpenApiSchemas["CorporateActionEntitlementRead"]>;
-    data_quality_issues: Array<OpenApiSchemas["DataQualityIssueRead"]>;
+    data_quality_issues: Array<OpenApiSchemas["QualityIssueRead"]>;
     findings?: Array<string>;
     order_plans: Array<OpenApiSchemas["OrderPlanRead"]>;
     orders: Array<OpenApiSchemas["OrderRead"]>;

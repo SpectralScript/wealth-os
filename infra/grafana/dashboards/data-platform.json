@@ -1,0 +1,84 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Data Worker",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 0},
+      "targets": [{"refId": "A", "expr": "up{job=\"data-worker\"}"}]
+    },
+    {
+      "id": 2,
+      "title": "资产最大新鲜度（秒）",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 5, "x": 4, "y": 0},
+      "targets": [{"refId": "A", "expr": "max(data_asset_freshness_seconds)"}]
+    },
+    {
+      "id": 3,
+      "title": "质量阻断（15 分钟）",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 5, "x": 9, "y": 0},
+      "targets": [{"refId": "A", "expr": "sum(increase(data_quality_check_total{status=~\"failed|error\"}[15m]))"}]
+    },
+    {
+      "id": 4,
+      "title": "运行成功率",
+      "type": "gauge",
+      "gridPos": {"h": 5, "w": 5, "x": 14, "y": 0},
+      "targets": [{"refId": "A", "expr": "sum(rate(data_run_duration_seconds_count{status=\"succeeded\"}[1h])) / clamp_min(sum(rate(data_run_duration_seconds_count[1h])), 1)"}]
+    },
+    {
+      "id": 5,
+      "title": "运维漂移（1 小时）",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 5, "x": 19, "y": 0},
+      "targets": [{"refId": "A", "expr": "sum(increase(data_projection_drift_total[1h]))"}]
+    },
+    {
+      "id": 6,
+      "title": "Source 请求与结果",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+      "targets": [{"refId": "A", "expr": "sum by (source, stream, result) (rate(data_source_request_total[5m]))", "legendFormat": "{{source}} / {{stream}} / {{result}}"}]
+    },
+    {
+      "id": 7,
+      "title": "Snapshot 查询 P95",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+      "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by (le, mode) (rate(data_snapshot_query_duration_seconds_bucket[5m])))", "legendFormat": "{{mode}}"}]
+    },
+    {
+      "id": 8,
+      "title": "Raw 与 Transform 吞吐",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 13},
+      "targets": [
+        {"refId": "A", "expr": "rate(data_raw_bytes_total[5m])", "legendFormat": "raw bytes/s"},
+        {"refId": "B", "expr": "sum by (asset) (rate(data_transform_rows_total[5m]))", "legendFormat": "{{asset}} rows/s"}
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Release 延迟",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 13},
+      "targets": [{"refId": "A", "expr": "max by (asset, channel) (data_release_lag_seconds)", "legendFormat": "{{asset}} / {{channel}}"}]
+    }
+  ],
+  "preload": false,
+  "refresh": "30s",
+  "schemaVersion": 42,
+  "tags": ["wealth-quant", "data-platform", "production"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timezone": "browser",
+  "title": "WealthQuant 数据平台",
+  "uid": "wealth-quant-data-platform",
+  "version": 1
+}

@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.data_platform import DataDashboardReaderDependency
 from app.api.v1.auth import get_current_user
 from app.application.dashboard_projection import build_dashboard_projection
 from app.db.session import get_db
@@ -27,5 +28,10 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 def get_dashboard_overview(
     current_user: CurrentUser,
     db: DbSession,
+    data_reader: DataDashboardReaderDependency,
 ) -> DashboardProjectionRead:
-    return build_dashboard_projection(db, user_id=current_user.id)
+    return build_dashboard_projection(
+        db,
+        user_id=current_user.id,
+        data_inputs=data_reader.read(),
+    )

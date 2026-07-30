@@ -23,6 +23,7 @@ def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], No
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
     testing_session_local = sessionmaker(
         bind=engine,
@@ -126,24 +127,10 @@ def test_news_article_detail_returns_source_document_and_links() -> None:
     assert payload["source"]["name"] == "exchange_notice"
     assert payload["source_document"]["external_id"] in {"notice-001", "notice-002"}
     assert payload["source_document"]["document_url"].endswith(".pdf")
-    assert payload["source_document"]["evidence_record_id"] is None
-    assert payload["source_document"]["evidence_data_item_code"] is None
-    assert payload["source_document"]["evidence_known_at"] is None
-    assert payload["source_document"]["evidence_ingested_at"] is None
     assert payload["source_document"]["content_excerpt"] is None
-    assert payload["source_document"]["archive_status"] is None
-    assert payload["source_document"]["archive_sha256"] is None
-    assert payload["source_document"]["archive_media_type"] is None
-    assert payload["source_document"]["archive_size_bytes"] is None
-    assert payload["source_document"]["archive_fetched_at"] is None
-    assert payload["source_document"]["extraction_status"] is None
-    assert payload["source_document"]["extraction_excerpt"] is None
-    assert payload["source_document"]["extraction_page_count"] is None
-    assert payload["source_document"]["extraction_char_count"] is None
-    assert payload["source_document"]["extraction_text_sha256"] is None
-    assert payload["source_document"]["extraction_requires_ocr"] is None
-    assert payload["source_document"]["extraction_truncated"] is None
-    assert payload["source_document"]["extraction_parser"] is None
+    assert "evidence_record_id" not in payload["source_document"]
+    assert "archive_status" not in payload["source_document"]
+    assert "extraction_status" not in payload["source_document"]
     assert payload["instrument_links"]
 
 

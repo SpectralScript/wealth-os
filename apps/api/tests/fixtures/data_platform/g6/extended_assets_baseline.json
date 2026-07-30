@@ -1,0 +1,72 @@
+{
+  "cn_a_trading_status": {
+    "definition_hash": "sha256:0326faacca7df04a080e1ef8a3c362060be3e0fbe3068af4b7429a7e541a6ba5",
+    "contract_schema_hash": "sha256:3eebe5cc3e919ed2ca02003991bee97d301d78c78eab3895ff38b6a95bdaa534",
+    "materialization_definition_hash": "sha256:75343349771b5ff00c8bcb4be128d73e5c3f115d26a2e49b5063b11040e72a16",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:fae65af160be336682c8b857f2b743a3915f09a18f8506f414a65b14885cb999"
+  },
+  "cn_a_adjustment_factors": {
+    "definition_hash": "sha256:446b9abdc2ecb5b5d2a41ad09e2837f5dfc262d50a5af6304afe5f7ad52a02b2",
+    "contract_schema_hash": "sha256:6ca9234dfac337ae37c230faf8e62e7e3ce63d7fa7635e8b69ebc140b82a6dc5",
+    "materialization_definition_hash": "sha256:19fbc2a03b39ccdb69ac7f01936dbfced0f9d5588e313ffac9040f432d81f375",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:c8faaed1d140e9b06ce842853e7baeef9d26ff78ce35829c30795e638c6575bb"
+  },
+  "cn_a_corporate_actions": {
+    "definition_hash": "sha256:580ef504fbb5157d961c344f89fe9afeb8b2f412e0900cf7d00949858490062a",
+    "contract_schema_hash": "sha256:aab703b14a090785393dc977031df9e13faa1ff95e27366161d6317794bcaa1b",
+    "materialization_definition_hash": "sha256:e7508e4547fd38c6516235684179cf1853bb5c229c20aad6960e961a23025b7e",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:b75cdb9b3b3cd9981f84b63d418e2168ab1162571620655ccaeb342ce0d21698"
+  },
+  "cn_a_financial_facts": {
+    "definition_hash": "sha256:5cf4e376921aa705c0bb036452a8a8cb79a5dbf474b201f8730624a150e4b62b",
+    "contract_schema_hash": "sha256:9dcf54c67125a035216fbe5996299aaa06af0219ff3b80c11943aeb032e788a6",
+    "materialization_definition_hash": "sha256:3364816add570e480cb16ece80facfb53cbbf3f79724770f9d50db4d09bb6268",
+    "fixture_row_count": 3,
+    "fixture_result_hash": "sha256:6199f2d96ba01cc0b731b29ea12fd286ca913ad3cc85791744267dc15f7551f8"
+  },
+  "fx_rates": {
+    "definition_hash": "sha256:c954d69190a37ca7fcbc5c7ce5b7ae126cd37e698bc900085a72df5f38571c02",
+    "contract_schema_hash": "sha256:520f8af8e87a54c594526210823265a484e6657f879a709e811e386b44c7954d",
+    "materialization_definition_hash": "sha256:58ffb9120d34f53a00b90fb4757e856e4cfc9b957b096acf8d574ee51a77c3dd",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:11c54843f70e62b4213204c743f97dbdf14272fef5ac79ddb3fd6230df886fe8"
+  },
+  "interest_rates": {
+    "definition_hash": "sha256:0f37da529568c1e39b021679e3f9d9d080fb34efd189b7f0aefb05f10631a968",
+    "contract_schema_hash": "sha256:76760225d6291a2b382b095de03db12947cbf1eac74c4fd81cf0776ba6cdc605",
+    "materialization_definition_hash": "sha256:4c9794bc4e669320978e58e7fcbdc9347a2553a02bf7429309821b16fee27a61",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:727fc9a3b72aebb082f89f903c9cee95b301ddec3625f78a6c6cdb342adfed4c"
+  },
+  "gics_classifications": {
+    "definition_hash": "sha256:a2e6041e2e989dc20f9729391b9175fcf9e649f8d99e751ad95980a3c2aa32e9",
+    "contract_schema_hash": "sha256:80dff0d43ab9cfc1487181d81e1daec0689bcfb4837502b933dcef911ca24f67",
+    "materialization_definition_hash": "sha256:f1610b1836eab940c069bf2b62baab0718d7b7416f4013d61eb2374334510223",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:a7e408642af30babb01f10cb6e83434eb4c881cf2c1524eaf1049a185aae6fff"
+  },
+  "etf_holdings": {
+    "definition_hash": "sha256:d1383b90954afa432a552ef68a85b780cc7feef4d429f419be46769a97db0966",
+    "contract_schema_hash": "sha256:b16b43f58a15f5de95b7e34d803c743af2edd877712db9ec4ccccf024dafa32f",
+    "materialization_definition_hash": "sha256:5241bb459cf4e18043b0d95220dc5284c5c6cf0584d47744241190a4f8450d7f",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:05720b65cde1846e8e34fd1ac44a13a767b36884c10f181e5614ccde442077d9"
+  },
+  "market_documents": {
+    "definition_hash": "sha256:2556095310278ec8ec5525c34a51570ce36699f5ab6e66de86790bc050506b4c",
+    "contract_schema_hash": "sha256:3cd7cab9b3dead766417950e5e4e293b724d71f1bd6f667cacd4431aed873985",
+    "materialization_definition_hash": "sha256:177fc5b55980f7c76d7a8882de6dd53b18cf580c8ee57868594d240c3fda0156",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:f3bf3dde63a70227dc6cfa4ce7d72f224808729c6ed51924d4fb0343b65d34cd"
+  },
+  "derived_market_features": {
+    "definition_hash": "sha256:9b6bae295cf526e4448b2bf502ffb0d8032b96881eb4cb8d14d085f2d0bca886",
+    "contract_schema_hash": "sha256:c0c7af341e345ee2ef0ffbdec515297413ce324f2aae0289898b5368968697f9",
+    "materialization_definition_hash": "sha256:18d612736a65f4c4ae6c5f79611ba5701c3f25351a9f8e76ad4b742802d7a416",
+    "fixture_row_count": 1,
+    "fixture_result_hash": "sha256:5d89e8f255633095e8626ec236d9b7fd170599a65fc3533978f4f1557aebf01a"
+  }
+}

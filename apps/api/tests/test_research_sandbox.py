@@ -98,7 +98,6 @@ def test_sandbox_captures_strategy_standard_output() -> None:
             "data_items": [],
         },
         bars_by_symbol={"600000.SS": []},
-        data_item_records={},
         data_dependencies=[],
     )
 
@@ -123,7 +122,6 @@ def test_sandbox_terminates_strategy_after_wall_clock_timeout() -> None:
             "data_items": [],
         },
         bars_by_symbol={"600000.SS": []},
-        data_item_records={},
         data_dependencies=[],
     )
 
@@ -206,7 +204,6 @@ def test_gateway_routes_qlib_workflow_to_dedicated_image() -> None:
         job_type=JobType.QLIB_WORKFLOW,
         payload={},
         bars_by_symbol={},
-        data_item_records={},
         data_dependencies=[],
     )
 
@@ -257,7 +254,6 @@ def test_gateway_executor_validates_execution_identity(
             "data_items": [],
         },
         bars_by_symbol={"600000.SS": []},
-        data_item_records={},
         data_dependencies=[],
     )
 

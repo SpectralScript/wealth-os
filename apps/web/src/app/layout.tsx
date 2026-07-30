@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { NotificationProvider } from "@/components/ui/notification";
 import { AuthProvider } from "@/features/auth/session-context";
+import { DataPlatformQueryProvider } from "@/features/data-platform/data-platform-query-provider";
 
 import "./globals.css";
 
@@ -22,7 +23,9 @@ export default function RootLayout({
     <html lang="zh-CN">
       <body className="font-sans">
         <NotificationProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <DataPlatformQueryProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </DataPlatformQueryProvider>
         </NotificationProvider>
       </body>
     </html>

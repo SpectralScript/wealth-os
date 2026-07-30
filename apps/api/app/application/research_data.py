@@ -1,28 +1,29 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.application.data_consumers import ConsumerDataRequest, FrozenConsumerDataset
 from app.application.risk_data import (
     RiskAdjustmentFactorLike,
     RiskCorporateActionLike,
     RiskInstrumentReference,
-    load_risk_adjustment_factors_from_snapshot,
-    load_risk_corporate_actions_from_snapshot,
-    risk_adjustment_factors_hash,
-    risk_corporate_actions_hash,
+    SnapshotRiskAdjustmentFactor,
+    SnapshotRiskCorporateAction,
 )
 from app.core.config import Settings
-from app.models import (
-    AdjustmentFactorRecord,
-    CorporateAction,
-    DatasetRelease,
-    DatasetSnapshot,
+from app.domain.data import AssetKey, DataScope, Purpose, TimeRange, stable_hash
+from app.infrastructure.data import (
+    AssetReleaseModel,
+    DataAssetModel,
+    DatasetSnapshotModel,
 )
+from app.infrastructure.data.consumer_query_port import build_consumer_query_port
 
 
 class ResearchDatasetReferenceError(ValueError):
@@ -89,70 +90,34 @@ def resolve_research_dataset_reference(
     end_date: date,
     symbols: list[str],
 ) -> FrozenResearchDatasetReference:
-    release: DatasetRelease | None = None
-    snapshot: DatasetSnapshot | None = None
     selection_mode = "explicit_snapshot" if snapshot_id else "release_alias"
-
-    if snapshot_id:
-        snapshot = db.get(DatasetSnapshot, snapshot_id)
-        if snapshot is None:
-            raise ResearchDatasetReferenceError("指定的数据 Snapshot 不存在。")
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_daily_bars",
-                DatasetRelease.alias == release_alias,
-                DatasetRelease.snapshot_id == snapshot.id,
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-    else:
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_daily_bars",
-                DatasetRelease.alias == release_alias,
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-        if release is not None:
-            snapshot = db.get(DatasetSnapshot, release.snapshot_id)
-
-    if snapshot is None:
-        return FrozenResearchDatasetReference(
-            snapshot_id=None,
-            release_id=None,
-            release_alias=release_alias,
-            read_mode="legacy_hot_projection",
-            query_summary={
-                "product_code": "cn_a_daily_bars",
-                "selection_mode": "legacy_fallback",
-                "release_alias": release_alias,
-                "start": start_date.isoformat(),
-                "end": end_date.isoformat(),
-                "symbols": symbols,
-            },
-        )
-
-    _validate_research_snapshot(
+    asset, snapshot, release = _resolve_research_asset(
+        db,
+        asset_key="cn_a_daily_bars",
+        snapshot_id=snapshot_id,
+        channel=release_alias,
+        label="研究日线",
+    )
+    _validate_research_snapshot_coverage(
         snapshot,
         start_date=start_date,
         end_date=end_date,
+        label="研究日线",
     )
     return FrozenResearchDatasetReference(
         snapshot_id=snapshot.id,
-        release_id=release.id if release is not None else None,
-        release_alias=release.alias if release is not None else None,
-        read_mode="dataset_snapshot",
+        release_id=release.id,
+        release_alias=release.channel,
+        read_mode="data_platform_release",
         query_summary={
-            "product_code": snapshot.product_code,
+            "asset_key": asset.asset_key,
             "selection_mode": selection_mode,
             "snapshot_id": snapshot.id,
-            "release_id": release.id if release is not None else None,
-            "release_alias": release.alias if release is not None else None,
-            "release_generation": release.generation if release is not None else None,
-            "snapshot_manifest_sha256": snapshot.manifest_sha256,
-            "snapshot_quality_status": snapshot.quality_status,
+            "release_id": release.id,
+            "release_channel": release.channel,
+            "release_generation": release.generation,
+            "manifest_hash": snapshot.manifest_hash,
+            "degraded": snapshot.degraded,
             "start": start_date.isoformat(),
             "end": end_date.isoformat(),
             "symbols": symbols,
@@ -169,77 +134,34 @@ def resolve_research_adjustment_dataset_reference(
     end_date: date,
     symbols: list[str],
 ) -> FrozenResearchDatasetReference:
-    release: DatasetRelease | None = None
-    snapshot: DatasetSnapshot | None = None
     selection_mode = "explicit_snapshot" if snapshot_id else "release_alias"
-
-    if snapshot_id:
-        snapshot = db.get(DatasetSnapshot, snapshot_id)
-        if snapshot is None:
-            raise ResearchDatasetReferenceError("指定的研究复权因子 Snapshot 不存在。")
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_adj_factors",
-                DatasetRelease.alias == release_alias,
-                DatasetRelease.snapshot_id == snapshot.id,
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-        if release is None:
-            raise ResearchDatasetReferenceError(
-                "研究复权因子只能显式绑定已发布到指定 research Release 的 Snapshot。"
-            )
-    else:
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_adj_factors",
-                DatasetRelease.alias == release_alias,
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-        if release is not None:
-            snapshot = db.get(DatasetSnapshot, release.snapshot_id)
-
-    if snapshot is None:
-        return FrozenResearchDatasetReference(
-            snapshot_id=None,
-            release_id=None,
-            release_alias=release_alias,
-            read_mode="legacy_hot_projection",
-            query_summary={
-                "product_code": "cn_a_adj_factors",
-                "selection_mode": "legacy_fallback",
-                "release_alias": release_alias,
-                "start": start_date.isoformat(),
-                "end": end_date.isoformat(),
-                "symbols": symbols,
-            },
-        )
-
-    _validate_research_product_snapshot(
+    asset, snapshot, release = _resolve_research_asset(
+        db,
+        asset_key="cn_a_adjustment_factors",
+        snapshot_id=snapshot_id,
+        channel=release_alias,
+        label="研究复权因子",
+    )
+    _validate_research_snapshot_coverage(
         snapshot,
-        product_code="cn_a_adj_factors",
         start_date=start_date,
         end_date=end_date,
         label="研究复权因子",
     )
-    assert release is not None
     return FrozenResearchDatasetReference(
         snapshot_id=snapshot.id,
         release_id=release.id,
-        release_alias=release.alias,
-        read_mode="dataset_snapshot",
+        release_alias=release.channel,
+        read_mode="data_platform_release",
         query_summary={
-            "product_code": snapshot.product_code,
+            "asset_key": asset.asset_key,
             "selection_mode": selection_mode,
             "snapshot_id": snapshot.id,
             "release_id": release.id,
-            "release_alias": release.alias,
+            "release_channel": release.channel,
             "release_generation": release.generation,
-            "snapshot_manifest_sha256": snapshot.manifest_sha256,
-            "snapshot_quality_status": snapshot.quality_status,
+            "manifest_hash": snapshot.manifest_hash,
+            "degraded": snapshot.degraded,
             "start": start_date.isoformat(),
             "end": end_date.isoformat(),
             "symbols": symbols,
@@ -256,77 +178,34 @@ def resolve_research_corporate_action_dataset_reference(
     end_date: date,
     symbols: list[str],
 ) -> FrozenResearchDatasetReference:
-    release: DatasetRelease | None = None
-    snapshot: DatasetSnapshot | None = None
     selection_mode = "explicit_snapshot" if snapshot_id else "release_alias"
-
-    if snapshot_id:
-        snapshot = db.get(DatasetSnapshot, snapshot_id)
-        if snapshot is None:
-            raise ResearchDatasetReferenceError("指定的研究公司行动 Snapshot 不存在。")
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_corporate_actions",
-                DatasetRelease.alias == release_alias,
-                DatasetRelease.snapshot_id == snapshot.id,
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-        if release is None:
-            raise ResearchDatasetReferenceError(
-                "研究公司行动只能显式绑定已发布到指定 research Release 的 Snapshot。"
-            )
-    else:
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_corporate_actions",
-                DatasetRelease.alias == release_alias,
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-        if release is not None:
-            snapshot = db.get(DatasetSnapshot, release.snapshot_id)
-
-    if snapshot is None:
-        return FrozenResearchDatasetReference(
-            snapshot_id=None,
-            release_id=None,
-            release_alias=release_alias,
-            read_mode="legacy_hot_projection",
-            query_summary={
-                "product_code": "cn_a_corporate_actions",
-                "selection_mode": "legacy_fallback",
-                "release_alias": release_alias,
-                "start": start_date.isoformat(),
-                "end": end_date.isoformat(),
-                "symbols": symbols,
-            },
-        )
-
-    _validate_research_product_snapshot(
+    asset, snapshot, release = _resolve_research_asset(
+        db,
+        asset_key="cn_a_corporate_actions",
+        snapshot_id=snapshot_id,
+        channel=release_alias,
+        label="研究公司行动",
+    )
+    _validate_research_snapshot_coverage(
         snapshot,
-        product_code="cn_a_corporate_actions",
         start_date=start_date,
         end_date=end_date,
         label="研究公司行动",
     )
-    assert release is not None
     return FrozenResearchDatasetReference(
         snapshot_id=snapshot.id,
         release_id=release.id,
-        release_alias=release.alias,
-        read_mode="dataset_snapshot",
+        release_alias=release.channel,
+        read_mode="data_platform_release",
         query_summary={
-            "product_code": snapshot.product_code,
+            "asset_key": asset.asset_key,
             "selection_mode": selection_mode,
             "snapshot_id": snapshot.id,
             "release_id": release.id,
-            "release_alias": release.alias,
+            "release_channel": release.channel,
             "release_generation": release.generation,
-            "snapshot_manifest_sha256": snapshot.manifest_sha256,
-            "snapshot_quality_status": snapshot.quality_status,
+            "manifest_hash": snapshot.manifest_hash,
+            "degraded": snapshot.degraded,
             "start": start_date.isoformat(),
             "end": end_date.isoformat(),
             "symbols": symbols,
@@ -344,58 +223,78 @@ def load_research_adjustment_factors(
     known_at_lte: datetime,
     settings: Settings,
 ) -> tuple[list[RiskAdjustmentFactorLike], dict[str, Any]]:
-    instrument_ids = [instrument.instrument_id for instrument in instruments]
-    hot_factors = list(
-        db.scalars(
-            select(AdjustmentFactorRecord)
-            .where(
-                AdjustmentFactorRecord.instrument_id.in_(instrument_ids),
-                AdjustmentFactorRecord.trade_date >= start_date,
-                AdjustmentFactorRecord.trade_date <= end_date,
-                AdjustmentFactorRecord.known_at <= known_at_lte,
-            )
-            .order_by(
-                AdjustmentFactorRecord.instrument_id.asc(),
-                AdjustmentFactorRecord.trade_date.asc(),
-                AdjustmentFactorRecord.known_at.asc(),
-                AdjustmentFactorRecord.ingested_at.asc(),
-                AdjustmentFactorRecord.id.asc(),
-            )
-        )
-    )
-    hot_hash = risk_adjustment_factors_hash(hot_factors)
     if snapshot_id is None:
-        return list(hot_factors), {
-            "read_mode": "legacy_hot_projection",
-            "dual_read_status": "not_applicable",
-            "legacy_rows_sha256": hot_hash,
-            "loaded_row_count": len(hot_factors),
-            "start": start_date.isoformat(),
-            "end": end_date.isoformat(),
-            "known_at_lte": known_at_lte.isoformat(),
-        }
-
-    snapshot_factors, snapshot_evidence = load_risk_adjustment_factors_from_snapshot(
+        raise ResearchDatasetReferenceError("研究复权因子必须固定 Snapshot。")
+    _, snapshot, release = _resolve_research_asset(
         db,
+        asset_key="cn_a_adjustment_factors",
         snapshot_id=snapshot_id,
+        channel="research",
+        label="研究复权因子",
+    )
+    dataset = _query_research_dataset(
+        db,
+        settings=settings,
+        input_name="adjustment_factors",
+        asset_key="cn_a_adjustment_factors",
+        snapshot=snapshot,
+        release=release,
         instruments=instruments,
         start_date=start_date,
         end_date=end_date,
-        known_at_lte=known_at_lte,
-        settings=settings,
+        decision_time=known_at_lte,
+        selected_fields=(
+            "instrument_id",
+            "effective_date",
+            "qfq_factor",
+            "known_at",
+            "ingested_at",
+        ),
     )
-    snapshot_hash = risk_adjustment_factors_hash(snapshot_factors)
-    if snapshot_hash != hot_hash:
-        raise ResearchDatasetReferenceError(
-            "复权因子 Snapshot 与兼容热投影双读不一致，研究任务已停止；"
-            "请重建热投影或重新发布 research Snapshot 后重试。"
+    instruments_by_id = {item.instrument_id: item for item in instruments}
+    provider_id = dataset.source_ids[0] if dataset.source_ids else "data-platform"
+    factors: list[RiskAdjustmentFactorLike] = []
+    for row in dataset.table.to_pylist():
+        instrument_id = str(row["instrument_id"])
+        instrument = instruments_by_id.get(instrument_id)
+        if instrument is None:
+            raise ResearchDatasetReferenceError(
+                f"研究复权因子返回未请求的永久证券标识：{instrument_id}。"
+            )
+        effective_date = _as_date(row["effective_date"])
+        source_hash = stable_hash(
+            {
+                "snapshot_id": snapshot.id,
+                "instrument_id": instrument_id,
+                "effective_date": effective_date,
+                "qfq_factor": row["qfq_factor"],
+                "known_at": row["known_at"],
+            }
+        ).value
+        factors.append(
+            SnapshotRiskAdjustmentFactor(
+                id=f"snapshot:{snapshot.id}:{instrument_id}:{effective_date.isoformat()}",
+                provider_id=provider_id,
+                instrument_id=instrument_id,
+                symbol=instrument.symbol,
+                trade_date=effective_date,
+                adj_factor=Decimal(str(row["qfq_factor"])),
+                source_hash=source_hash,
+                known_at=_as_datetime(row["known_at"]),
+            )
         )
-    return list(snapshot_factors), {
-        **snapshot_evidence,
-        "read_mode": "dataset_snapshot",
-        "dual_read_status": "matched",
-        "snapshot_rows_sha256": snapshot_hash,
-        "legacy_rows_sha256": hot_hash,
+    return factors, {
+        "read_mode": "data_platform_release",
+        "snapshot_id": snapshot.id,
+        "release_id": release.id,
+        "manifest_hash": snapshot.manifest_hash,
+        "query_receipt_id": dataset.receipt.id,
+        "query_receipt_hash": dataset.receipt.receipt_hash,
+        "result_hash": dataset.receipt.result_hash,
+        "loaded_row_count": len(factors),
+        "start": start_date.isoformat(),
+        "end": end_date.isoformat(),
+        "known_at_lte": known_at_lte.isoformat(),
     }
 
 
@@ -409,105 +308,204 @@ def load_research_corporate_actions(
     known_at_lte: datetime,
     settings: Settings,
 ) -> tuple[list[RiskCorporateActionLike], dict[str, Any]]:
-    instrument_ids = [instrument.instrument_id for instrument in instruments]
-    hot_actions = list(
-        db.scalars(
-            select(CorporateAction)
-            .where(
-                CorporateAction.instrument_id.in_(instrument_ids),
-                CorporateAction.ex_date >= start_date,
-                CorporateAction.ex_date <= end_date,
-                CorporateAction.known_at <= known_at_lte,
-            )
-            .order_by(
-                CorporateAction.instrument_id.asc(),
-                CorporateAction.ex_date.asc(),
-                CorporateAction.provider_code.asc(),
-                CorporateAction.source_event_id.asc(),
-                CorporateAction.known_at.asc(),
-                CorporateAction.ingested_at.asc(),
-                CorporateAction.source_hash.asc(),
-            )
-        )
-    )
-    hot_hash = risk_corporate_actions_hash(hot_actions)
     if snapshot_id is None:
-        return list(hot_actions), {
-            "read_mode": "legacy_hot_projection",
-            "dual_read_status": "not_applicable",
-            "legacy_rows_sha256": hot_hash,
-            "loaded_row_count": len(hot_actions),
-            "start": start_date.isoformat(),
-            "end": end_date.isoformat(),
-            "known_at_lte": known_at_lte.isoformat(),
-        }
-
-    snapshot_actions, snapshot_evidence = load_risk_corporate_actions_from_snapshot(
+        raise ResearchDatasetReferenceError("研究公司行动必须固定 Snapshot。")
+    _, snapshot, release = _resolve_research_asset(
         db,
+        asset_key="cn_a_corporate_actions",
         snapshot_id=snapshot_id,
+        channel="research",
+        label="研究公司行动",
+    )
+    dataset = _query_research_dataset(
+        db,
+        settings=settings,
+        input_name="corporate_actions",
+        asset_key="cn_a_corporate_actions",
+        snapshot=snapshot,
+        release=release,
         instruments=instruments,
         start_date=start_date,
         end_date=end_date,
-        known_at_lte=known_at_lte,
-        settings=settings,
+        decision_time=known_at_lte,
+        selected_fields=(
+            "action_id",
+            "instrument_id",
+            "event_type",
+            "ex_date",
+            "record_date",
+            "pay_date",
+            "cash_amount",
+            "ratio",
+            "known_at",
+            "ingested_at",
+        ),
     )
-    snapshot_hash = risk_corporate_actions_hash(snapshot_actions)
-    if snapshot_hash != hot_hash:
-        raise ResearchDatasetReferenceError(
-            "公司行动 Snapshot 与兼容热投影双读不一致，研究事件回测已停止；"
-            "请重建热投影或重新发布 research Snapshot 后重试。"
+    requested_ids = {item.instrument_id for item in instruments}
+    actions: list[RiskCorporateActionLike] = []
+    for row in dataset.table.to_pylist():
+        instrument_id = str(row["instrument_id"])
+        if instrument_id not in requested_ids:
+            raise ResearchDatasetReferenceError(
+                f"研究公司行动返回未请求的永久证券标识：{instrument_id}。"
+            )
+        action_id = str(row["action_id"])
+        ex_date = _as_date(row["ex_date"])
+        known_at = _as_datetime(row["known_at"])
+        actions.append(
+            SnapshotRiskCorporateAction(
+                id=action_id,
+                instrument_id=instrument_id,
+                action_type=str(row["event_type"]),
+                provider_code="data_platform",
+                source_event_id=action_id,
+                source_hash=stable_hash(
+                    {
+                        "snapshot_id": snapshot.id,
+                        "action_id": action_id,
+                        "known_at": known_at,
+                    }
+                ).value,
+                ex_date=ex_date,
+                record_date=_as_optional_date(row.get("record_date")),
+                payable_date=_as_optional_date(row.get("pay_date")),
+                effective_at=datetime.combine(ex_date, time.min, tzinfo=UTC),
+                known_at=known_at,
+                ingested_at=_as_datetime(row["ingested_at"]),
+                status="confirmed",
+                terms={
+                    "cash_amount": row["cash_amount"],
+                    "ratio": row["ratio"],
+                },
+            )
         )
-    return list(snapshot_actions), {
-        **snapshot_evidence,
-        "read_mode": "dataset_snapshot",
-        "dual_read_status": "matched",
-        "snapshot_rows_sha256": snapshot_hash,
-        "legacy_rows_sha256": hot_hash,
+    return actions, {
+        "read_mode": "data_platform_release",
+        "snapshot_id": snapshot.id,
+        "release_id": release.id,
+        "manifest_hash": snapshot.manifest_hash,
+        "query_receipt_id": dataset.receipt.id,
+        "query_receipt_hash": dataset.receipt.receipt_hash,
+        "result_hash": dataset.receipt.result_hash,
+        "loaded_row_count": len(actions),
+        "start": start_date.isoformat(),
+        "end": end_date.isoformat(),
+        "known_at_lte": known_at_lte.isoformat(),
     }
 
 
-def _validate_research_snapshot(
-    snapshot: DatasetSnapshot,
+def _resolve_research_asset(
+    db: Session,
     *,
-    start_date: date,
-    end_date: date,
-) -> None:
-    if snapshot.product_code != "cn_a_daily_bars":
-        raise ResearchDatasetReferenceError("研究日线只能绑定 cn_a_daily_bars Snapshot。")
-    if snapshot.status != "ready" or snapshot.quality_status != "passed":
-        raise ResearchDatasetReferenceError("研究只能绑定已就绪且通过质量门的数据 Snapshot。")
-    if (
-        snapshot.effective_start is None
-        or snapshot.effective_end is None
-        or snapshot.effective_start > start_date
-        or snapshot.effective_end < end_date
-    ):
-        raise ResearchDatasetReferenceError(
-            "所选数据 Snapshot 未完整覆盖研究日期范围，请先生成覆盖完整区间的 research Release。"
+    asset_key: str,
+    snapshot_id: str | None,
+    channel: str,
+    label: str,
+) -> tuple[DataAssetModel, DatasetSnapshotModel, AssetReleaseModel]:
+    if channel != "research":
+        raise ResearchDatasetReferenceError("研究消费者只能读取 research Release。")
+    asset = db.scalar(select(DataAssetModel).where(DataAssetModel.asset_key == asset_key))
+    if asset is None:
+        raise ResearchDatasetReferenceError(f"{label}资产不存在。")
+    statement = select(AssetReleaseModel).where(
+        AssetReleaseModel.data_asset_id == asset.id,
+        AssetReleaseModel.channel == channel,
+    )
+    if snapshot_id is not None:
+        statement = statement.where(AssetReleaseModel.snapshot_id == snapshot_id)
+    release = db.scalar(
+        statement.order_by(
+            AssetReleaseModel.generation.desc(),
+            AssetReleaseModel.published_at.desc(),
         )
+    )
+    if release is None:
+        raise ResearchDatasetReferenceError(f"{label}没有可用的 research Release。")
+    snapshot = db.get(DatasetSnapshotModel, release.snapshot_id)
+    if snapshot is None or snapshot.data_asset_id != asset.id:
+        raise ResearchDatasetReferenceError(f"{label} Release 引用的 Snapshot 不存在。")
+    if snapshot_id is not None and snapshot.id != snapshot_id:
+        raise ResearchDatasetReferenceError(f"{label}没有发布指定 Snapshot。")
+    return asset, snapshot, release
 
 
-def _validate_research_product_snapshot(
-    snapshot: DatasetSnapshot,
+def _validate_research_snapshot_coverage(
+    snapshot: DatasetSnapshotModel,
     *,
-    product_code: str,
     start_date: date,
     end_date: date,
     label: str,
 ) -> None:
-    if snapshot.product_code != product_code:
-        raise ResearchDatasetReferenceError(f"{label}绑定了错误的数据产品。")
-    if snapshot.status != "ready" or snapshot.quality_status != "passed":
-        raise ResearchDatasetReferenceError(f"{label}只能绑定已就绪且通过质量门的数据 Snapshot。")
-    if (
-        snapshot.effective_start is None
-        or snapshot.effective_end is None
-        or snapshot.effective_start > start_date
-        or snapshot.effective_end < end_date
-    ):
-        raise ResearchDatasetReferenceError(
-            f"{label} Snapshot 未完整覆盖研究日期范围，请先完成历史回补并重新发布。"
-        )
+    required_start = datetime.combine(start_date, time.min, tzinfo=UTC)
+    required_end = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=UTC)
+    effective_start = _aware_utc(snapshot.effective_start)
+    effective_end = _aware_utc(snapshot.effective_end)
+    if effective_start > required_start or effective_end < required_end:
+        raise ResearchDatasetReferenceError(f"{label} Snapshot 未完整覆盖研究范围。")
+
+
+def _query_research_dataset(
+    db: Session,
+    *,
+    settings: Settings,
+    input_name: str,
+    asset_key: str,
+    snapshot: DatasetSnapshotModel,
+    release: AssetReleaseModel,
+    instruments: list[RiskInstrumentReference],
+    start_date: date,
+    end_date: date,
+    decision_time: datetime,
+    selected_fields: tuple[str, ...],
+    purpose: Purpose = Purpose.RESEARCH,
+) -> FrozenConsumerDataset:
+    request = ConsumerDataRequest(
+        input_name=input_name,
+        asset_key=AssetKey(asset_key),
+        snapshot_id=snapshot.id,
+        release_id=release.id,
+        purpose=purpose,
+        scope=DataScope(
+            time_range=TimeRange(
+                start=datetime.combine(start_date, time.min, tzinfo=UTC),
+                end=datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=UTC),
+            ),
+            entity_ids=tuple(sorted(item.instrument_id for item in instruments)),
+        ),
+        decision_time=_aware_utc(decision_time),
+        semantics={"query_mode": "point_in_time"},
+        selected_fields=selected_fields,
+    )
+    try:
+        return build_consumer_query_port(db, settings=settings).query(request)
+    except Exception as exc:
+        raise ResearchDatasetReferenceError(f"{input_name} 统一查询失败：{exc}") from exc
+
+
+def _aware_utc(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def _as_date(value: object) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value))
+
+
+def _as_optional_date(value: object) -> date | None:
+    if value in (None, ""):
+        return None
+    return _as_date(value)
+
+
+def _as_datetime(value: object) -> datetime:
+    if isinstance(value, datetime):
+        return value
+    return datetime.fromisoformat(str(value))
 
 
 def _optional_string(value: object) -> str | None:

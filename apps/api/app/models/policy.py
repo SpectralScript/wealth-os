@@ -261,16 +261,16 @@ class RiskSnapshot(Base):
     status: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
     input_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     dataset_snapshot_id: Mapped[str | None] = mapped_column(
-        ForeignKey("dataset_snapshots.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
     )
     dataset_release_id: Mapped[str | None] = mapped_column(
-        ForeignKey("dataset_releases.id", ondelete="RESTRICT"),
+        String(36),
     )
     dataset_read_mode: Mapped[str] = mapped_column(
         String(40),
         nullable=False,
-        default="legacy_hot_projection",
+        default="data_platform_release",
     )
     dataset_query_summary: Mapped[dict[str, object]] = mapped_column(
         JSON,

@@ -95,38 +95,6 @@ vi.mock("@/features/review/review-center", () => ({
     </section>
   ),
 }));
-vi.mock("@/features/data/data-center", () => ({
-  DataCenter: ({
-    initialItemCode = null,
-    initialProviderCode = null,
-    showIntro = true,
-    workspace = "items",
-  }: {
-    initialItemCode?: string | null;
-    initialProviderCode?: string | null;
-    showIntro?: boolean;
-    workspace?: string;
-  }) => (
-    <section>
-      {showIntro ? <h1>数据</h1> : null}
-      DataHub {workspace} 模块：item={initialItemCode ?? "无"} provider=
-      {initialProviderCode ?? "无"}
-    </section>
-  ),
-}));
-vi.mock("@/features/data/data-product-center", () => ({
-  DataProductCenter: ({
-    initialProductCode = null,
-    workspace = "products",
-  }: {
-    initialProductCode?: string | null;
-    workspace?: string;
-  }) => (
-    <section>
-      数据产品 {workspace} 模块：product={initialProductCode ?? "无"}
-    </section>
-  ),
-}));
 vi.mock("@/features/settings/settings-center", () => ({
   SettingsCenter: ({
     showIntro = true,
@@ -142,7 +110,6 @@ vi.mock("@/features/settings/settings-center", () => ({
   ),
 }));
 
-import DataPage from "./data/page";
 import ResearchPage from "./research/page";
 import ReviewsPage from "./reviews/page";
 import SettingsPage from "./settings/page";
@@ -240,41 +207,6 @@ describe("中心页面", () => {
     expect(screen.queryByText("成交复盘、执行偏差和错误沉淀")).toBeNull();
     expect(screen.getByText("复盘 trades 模块")).toBeTruthy();
     expect(screen.getByText("成交：trade-1")).toBeTruthy();
-  });
-
-  it("数据将 DataHub 能力拆为多个内容页", () => {
-    routeMocks.pathname = "/data/sources";
-
-    const { rerender } = render(<DataPage />);
-
-    expect(screen.getByRole("heading", { name: "数据" })).toBeTruthy();
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByText("连接配置、主备来源和健康状态")).toBeNull();
-    expect(screen.getByText(/DataHub sources 模块/)).toBeTruthy();
-
-    routeMocks.pathname = "/data/runs";
-    rerender(<DataPage />);
-
-    expect(screen.queryByText("数据初始化、按需同步和任务记录")).toBeNull();
-    expect(screen.getByText(/数据产品 runs 模块/)).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "行情维护" })).toBeNull();
-    expect(screen.queryByText("行情维护模块")).toBeNull();
-
-    routeMocks.pathname = "/data/invalid";
-    rerender(<DataPage />);
-
-    expect(screen.getByText(/数据产品 products 模块/)).toBeTruthy();
-    expect(screen.queryByText(/数据产品 invalid 模块/)).toBeNull();
-  });
-
-  it("数据页面把数据项和数据源深链参数传给 DataHub", () => {
-    routeMocks.pathname = "/data/sources/tushare";
-
-    render(<DataPage />);
-
-    expect(
-      screen.getByText("DataHub sources 模块：item=无 provider=tushare"),
-    ).toBeTruthy();
   });
 
   it("设置按概览、账户安全、交易接入和系统运行拆分", () => {

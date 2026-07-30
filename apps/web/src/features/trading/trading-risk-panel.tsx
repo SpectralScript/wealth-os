@@ -772,14 +772,14 @@ export function TradingRiskPanel({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      {issueTypeText(issue.issue_type)}
+                      {issue.title}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {issue.dataset} / {issue.symbol ?? issue.market ?? "-"}
+                      Asset {issue.data_asset_id} / Contract {issue.data_contract_id}
                     </p>
                   </div>
-                  <StatusPill tone={severityTone(issue.severity)}>
-                    {severityText(issue.severity)}
+                  <StatusPill tone={issue.status === "open" ? "degraded" : "neutral"}>
+                    {issueStatusText(issue.status)}
                   </StatusPill>
                 </div>
                 <p className="mt-4 text-sm leading-6 text-foreground">{issue.description}</p>
@@ -788,8 +788,8 @@ export function TradingRiskPanel({
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button asChild size="sm">
-                    <Link href={`/data/items?dataset=${encodeURIComponent(issue.dataset)}`}>
-                      修复这个数据集
+                    <Link href={`/data/quality/${encodeURIComponent(issue.id)}`}>
+                      处理这个质量问题
                     </Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">

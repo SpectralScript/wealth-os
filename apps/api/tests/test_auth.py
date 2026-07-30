@@ -29,6 +29,7 @@ def isolated_database() -> Generator[None]:
         autocommit=False,
         expire_on_commit=False,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
 
     def override_get_db() -> Generator[Session]:

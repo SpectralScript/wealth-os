@@ -9,12 +9,8 @@ import type {
 const dashboardApiMocks = vi.hoisted(() => ({
   fetchDashboardOverview: vi.fn(),
 }));
-const legacyApiMocks = vi.hoisted(() => ({
-  createPortfolioSetup: vi.fn(),
-}));
 
 vi.mock("@/lib/api/dashboard", () => dashboardApiMocks);
-vi.mock("@/lib/api-client", () => legacyApiMocks);
 vi.mock("@/components/ui/notification", () => ({
   useNotifications: () => ({ notify: vi.fn() }),
 }));
@@ -102,7 +98,7 @@ function buildProjection(
       failed_dataset_count: 0,
       open_quality_issue_count: 2,
       running_job_count: 1,
-      action_href: "/data/items",
+      action_href: "/data/quality",
       datasets: [
         {
           code: "daily_bar",
@@ -174,7 +170,7 @@ function buildProjection(
           title: "建立可信数据基础",
           description: "核心数据可用。",
           evidence: "2 个数据集可用。",
-          href: "/data/items",
+          href: "/data/quality",
           icon_key: "data",
           status: "completed",
           status_label: "数据可信",

@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     celery_research_queue: str = "research"
     celery_data_queue: str = "data"
+    data_metrics_port: int = 9101
     celery_broker_queue: str = "broker"
     broker_reconciliation_scan_interval_seconds: int = 900
     broker_fx_scan_interval_seconds: int = 15
@@ -67,8 +68,14 @@ class Settings(BaseSettings):
     artifact_s3_region: str = "us-east-1"
     artifact_s3_bucket: str = "wealthquant-artifacts"
     artifact_s3_access_key: str | None = None
-    artifact_s3_secret_key: str | None = None
+    artifact_s3_secret_key: SecretStr | None = None
     artifact_download_limit_bytes: int = 128 * 1024 * 1024
+    data_object_public_uri_prefix: str = "https://data-objects.local"
+    data_query_cache_root: str = "/tmp/wealthquant-data-query-cache"
+    data_vault_url: str | None = None
+    data_vault_token: SecretStr | None = None
+    data_vault_timeout_seconds: int = 5
+    data_query_receipt_signing_secret: SecretStr | None = None
     document_archive_enabled: bool = False
     document_archive_allowed_hosts: str = ""
     document_archive_max_bytes: int = 16 * 1024 * 1024
@@ -116,6 +123,8 @@ class Settings(BaseSettings):
             raise ValueError("CELERY_TASK_SOFT_TIME_LIMIT_SECONDS 必须大于 0。")
         if self.celery_task_time_limit_seconds <= self.celery_task_soft_time_limit_seconds:
             raise ValueError("CELERY_TASK_TIME_LIMIT_SECONDS 必须大于软超时。")
+        if not 1024 <= self.data_metrics_port <= 65535:
+            raise ValueError("DATA_METRICS_PORT 必须在 1024 到 65535 之间。")
         if self.broker_reconciliation_scan_interval_seconds < 60:
             raise ValueError("BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS 不能小于 60。")
         if self.broker_fx_scan_interval_seconds < 5:
@@ -188,6 +197,38 @@ class Settings(BaseSettings):
             raise ValueError("策略健康告警 webhook 验签密钥长度必须至少为 32 个字符。")
         if self.artifact_download_limit_bytes < 1024:
             raise ValueError("ARTIFACT_DOWNLOAD_LIMIT_BYTES 不能小于 1024。")
+        data_object_uri = urlparse(self.data_object_public_uri_prefix)
+        if (
+            data_object_uri.scheme != "https"
+            or not data_object_uri.netloc
+            or data_object_uri.username is not None
+            or data_object_uri.password is not None
+            or data_object_uri.query
+            or data_object_uri.fragment
+        ):
+            raise ValueError("DATA_OBJECT_PUBLIC_URI_PREFIX 必须是无凭证的 HTTPS 地址。")
+        if not 1 <= self.data_vault_timeout_seconds <= 30:
+            raise ValueError("DATA_VAULT_TIMEOUT_SECONDS 必须在 1 到 30 之间。")
+        if self.data_vault_url is not None:
+            vault_url = urlparse(self.data_vault_url)
+            if (
+                vault_url.scheme != "https"
+                or not vault_url.netloc
+                or vault_url.username is not None
+                or vault_url.password is not None
+                or vault_url.query
+                or vault_url.fragment
+            ):
+                raise ValueError("DATA_VAULT_URL 必须是无凭证的 HTTPS 根地址。")
+        if bool(self.data_vault_url) != bool(self.data_vault_token):
+            raise ValueError("DATA_VAULT_URL 与 DATA_VAULT_TOKEN 必须成对配置。")
+        signing_secret = (
+            self.data_query_receipt_signing_secret.get_secret_value()
+            if self.data_query_receipt_signing_secret
+            else None
+        )
+        if signing_secret is not None and len(signing_secret) < 32:
+            raise ValueError("DATA_QUERY_RECEIPT_SIGNING_SECRET 长度必须至少为 32。")
         archive_hosts = self.allowed_document_archive_hosts
         if self.document_archive_enabled and not archive_hosts:
             raise ValueError("启用原文归档时必须配置 DOCUMENT_ARCHIVE_ALLOWED_HOSTS。")

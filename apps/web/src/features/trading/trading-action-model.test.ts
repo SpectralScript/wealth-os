@@ -106,7 +106,7 @@ describe("trading action model", () => {
         label: "待处理",
         actionLabel: "去处理数据质量",
         tone: "degraded",
-        href: "/data/items",
+        href: "/data/quality",
       },
     ]);
   });
@@ -178,7 +178,7 @@ describe("trading action model", () => {
         label: "待处理",
         actionLabel: "去处理数据质量",
         tone: "degraded",
-        href: "/data/items",
+        href: "/data/quality",
       },
     ]);
   });
@@ -247,7 +247,7 @@ describe("trading action model", () => {
         label: "数据质量",
         actionLabel: "去处理数据质量",
         tone: "degraded",
-        href: "/data/items",
+        href: "/data/quality",
       },
     ]);
   });

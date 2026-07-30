@@ -28,7 +28,6 @@ from app.models import (
     CorporateActionEntitlement,
     CorporateActionLedgerEvent,
     CorporateActionLotAllocation,
-    DailyBarRecord,
     DailyReview,
     FxRateLedgerSnapshot,
     Instrument,
@@ -1230,38 +1229,37 @@ def _load_benchmark_closes(
 ) -> dict[date, Decimal]:
     if instrument_id is None:
         return {}
-    previous = db.scalar(
-        select(DailyBarRecord)
-        .where(
-            DailyBarRecord.instrument_id == instrument_id,
-            DailyBarRecord.trade_date < start,
-        )
-        .order_by(
-            DailyBarRecord.trade_date.desc(),
-            DailyBarRecord.created_at.desc(),
-        )
-        .limit(1)
+    instrument = db.get(Instrument, instrument_id)
+    if instrument is None:
+        return {}
+    reference = resolve_performance_dataset_reference(
+        db,
+        snapshot_id=None,
+        performance_date=end,
+        symbols=[instrument.symbol],
     )
-    rows = list(
-        db.scalars(
-            select(DailyBarRecord)
-            .where(
-                DailyBarRecord.instrument_id == instrument_id,
-                DailyBarRecord.trade_date >= start,
-                DailyBarRecord.trade_date <= end,
-            )
-            .order_by(
-                DailyBarRecord.trade_date.asc(),
-                DailyBarRecord.created_at.asc(),
-            )
+    if reference.snapshot_id is None or reference.query_start is None:
+        raise PerformanceDatasetReferenceError(
+            "基准收益必须使用 production 日线 Release。"
         )
+    rows, _evidence = load_performance_daily_bars_from_snapshot(
+        db,
+        snapshot_id=reference.snapshot_id,
+        instruments=[
+            PerformanceInstrumentReference(
+                instrument_id=instrument.id,
+                market=instrument.market.code,
+                symbol=instrument.symbol,
+            )
+        ],
+        start_date=min(reference.query_start, start),
+        end_date=end,
+        settings=get_settings(),
     )
-    closes: dict[date, Decimal] = {}
-    if previous is not None:
-        closes[previous.trade_date] = previous.close
-    for row in rows:
-        closes[row.trade_date] = row.close
-    return closes
+    ordered = sorted(rows, key=lambda row: row.trade_date)
+    previous = [row for row in ordered if row.trade_date < start]
+    selected = [*previous[-1:], *(row for row in ordered if row.trade_date >= start)]
+    return {row.trade_date: row.close for row in selected}
 
 
 def _quantize_rate(value: Decimal) -> Decimal:
@@ -1621,25 +1619,6 @@ def rebuild_daily_performance(
     )
     if len(instruments) != len(instrument_ids):
         raise PerformanceRebuildError("绩效重建引用了不存在的证券主数据。")
-    legacy_price_rows = list(
-        db.scalars(
-            select(DailyBarRecord)
-            .where(
-                DailyBarRecord.instrument_id.in_(instrument_ids),
-                DailyBarRecord.trade_date <= performance_date,
-            )
-            .order_by(
-                DailyBarRecord.instrument_id,
-                DailyBarRecord.trade_date.desc(),
-                DailyBarRecord.created_at.desc(),
-            )
-        )
-    )
-    legacy_bars_by_instrument = select_performance_price_bars(
-        legacy_price_rows,
-        instrument_ids=instrument_ids,
-        performance_date=performance_date,
-    )
     symbols = sorted({instrument.symbol for instrument in instruments})
     try:
         dataset_reference = resolve_performance_dataset_reference(
@@ -1649,55 +1628,39 @@ def rebuild_daily_performance(
             symbols=symbols,
         )
         dataset_evidence = dict(dataset_reference.query_summary)
-        price_bars_by_instrument: dict[str, list[PerformanceDailyBarLike]] = (
-            legacy_bars_by_instrument
-        )
-        if dataset_reference.snapshot_id is not None:
-            assert dataset_reference.query_start is not None
-            snapshot_rows, snapshot_query_evidence = load_performance_daily_bars_from_snapshot(
-                db,
-                snapshot_id=dataset_reference.snapshot_id,
-                instruments=[
-                    PerformanceInstrumentReference(
-                        instrument_id=instrument.id,
-                        market=instrument.market.code,
-                        symbol=instrument.symbol,
-                    )
-                    for instrument in instruments
-                ],
-                start_date=dataset_reference.query_start,
-                end_date=performance_date,
-                settings=settings or get_settings(),
+        if (
+            dataset_reference.snapshot_id is None
+            or dataset_reference.query_start is None
+        ):
+            raise PerformanceDatasetReferenceError(
+                "绩效重建必须使用 production 日线 Release。"
             )
-            snapshot_bars_by_instrument = select_performance_price_bars(
+        snapshot_rows, snapshot_query_evidence = load_performance_daily_bars_from_snapshot(
+            db,
+            snapshot_id=dataset_reference.snapshot_id,
+            instruments=[
+                PerformanceInstrumentReference(
+                    instrument_id=instrument.id,
+                    market=instrument.market.code,
+                    symbol=instrument.symbol,
+                )
+                for instrument in instruments
+            ],
+            start_date=dataset_reference.query_start,
+            end_date=performance_date,
+            settings=settings or get_settings(),
+        )
+        price_bars_by_instrument: dict[str, list[PerformanceDailyBarLike]] = (
+            select_performance_price_bars(
                 snapshot_rows,
                 instrument_ids=instrument_ids,
                 performance_date=performance_date,
             )
-            snapshot_hash = performance_price_bars_hash(snapshot_bars_by_instrument)
-            legacy_hash = performance_price_bars_hash(legacy_bars_by_instrument)
-            if snapshot_hash != legacy_hash:
-                raise PerformanceDatasetReferenceError(
-                    "production Snapshot 与兼容日线热投影不一致，绩效重建已失败关闭。"
-                )
-            price_bars_by_instrument = snapshot_bars_by_instrument
-            dataset_evidence.update(snapshot_query_evidence)
-            dataset_evidence.update(
-                {
-                    "read_mode": "dataset_snapshot",
-                    "dual_read_status": "matched",
-                    "snapshot_rows_sha256": snapshot_hash,
-                    "legacy_rows_sha256": legacy_hash,
-                }
-            )
-        else:
-            dataset_evidence.update(
-                {
-                    "read_mode": "legacy_hot_projection",
-                    "dual_read_status": "not_applicable",
-                    "legacy_rows_sha256": performance_price_bars_hash(legacy_bars_by_instrument),
-                }
-            )
+        )
+        dataset_evidence.update(snapshot_query_evidence)
+        dataset_evidence.update(
+            {"rows_sha256": performance_price_bars_hash(price_bars_by_instrument)}
+        )
     except PerformanceDatasetReferenceError as exc:
         raise PerformanceRebuildError(str(exc)) from exc
 

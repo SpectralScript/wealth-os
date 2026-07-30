@@ -200,7 +200,7 @@ export function ResearchOverviewPanel({
                           <Link href="/research/strategy-validation">查看策略验证</Link>
                         </Button>
                         <Button asChild size="sm" variant="outline">
-                          <Link href="/data/items">配置研究数据</Link>
+                          <Link href="/data/assets">配置研究数据</Link>
                         </Button>
                       </EmptyActionGroup>
                     }

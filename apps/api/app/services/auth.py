@@ -17,6 +17,7 @@ from app.schemas.auth import RegisterRequest, TokenResponse, UserRead
 
 DEFAULT_ROLES = {
     "admin": "Administrator",
+    "operator": "Data Operator",
     "trader": "Trader",
     "researcher": "Researcher",
     "viewer": "Viewer",
@@ -24,6 +25,7 @@ DEFAULT_ROLES = {
 
 ROLE_DISPLAY_NAMES = {
     "admin": "管理员",
+    "operator": "数据运维人员",
     "trader": "交易员",
     "researcher": "研究员",
     "viewer": "只读用户",

@@ -9,21 +9,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 WEB_TYPES_ROOT = REPO_ROOT / "apps" / "web" / "src" / "types"
 
 TYPE_CONTRACTS = {
-    "datahub.ts": (
-        "DataProviderHealthRead",
-        "DataProviderWithHealthRead",
-        "DataProviderCatalogRead",
-        "DataOverviewSummaryRead",
-        "DataOverviewDatasetRead",
-        "DataDimensionItemRead",
-        "DataDimensionCatalogRead",
-        "DataOverviewRead",
-        "DataWorkspaceOverviewRead",
-        "DataJobRead",
-        "DataJobWorkbenchRead",
-        "AshareBootstrapStatusRead",
-        "DataQualityIssueRead",
-    ),
     "dashboard.ts": (
         "DashboardDatasetRead",
         "DashboardDataSummaryRead",

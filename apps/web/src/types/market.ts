@@ -1,4 +1,16 @@
-import type { DailyBarRead } from "./market-data";
+export type DailyBarRead = {
+  id: string;
+  instrument_id?: string | null;
+  market: string;
+  symbol: string;
+  trade_date: string;
+  open: string;
+  high: string;
+  low: string;
+  close: string;
+  volume: number;
+  amount: string;
+};
 
 export type ExchangeRead = {
   id: string;

@@ -38,7 +38,7 @@ import {
   createPythonStrategy,
   fetchResearchArtifactJson,
 } from "@/lib/api/research";
-import { runDataJob } from "@/lib/api/data";
+import { createDataPlatformClient } from "@/lib/api/data-platform";
 import type { BacktestRunRead } from "@/types/backtest";
 import type { RunArtifactRead } from "@/types/research";
 import type {
@@ -97,8 +97,6 @@ import {
   researchReviewStatusText,
   researchRunTypeText,
   strategyEvidenceItems,
-  syncMarketCode,
-  toAshareSyncSymbol,
   tradeSideText,
   vectorizedTargetWeightStrategyCode,
 } from "./research-strategy-model";
@@ -124,7 +122,7 @@ type ArtifactPreviewState = {
   loading: boolean;
 };
 
-const researchDataHref = "/data/items?dataset=cn_a_daily_bars";
+const researchDataHref = "/data/assets/cn_a_daily_bars";
 const defaultPythonStrategyDataItems = ["cn_a_daily_bars", "llm_announcement_factors"];
 const defaultPythonParameters = { lookback: 2, target_weight: 1 };
 const defaultPythonParameterGrid = { target_weight: [0.3, 0.6, 1] };
@@ -586,23 +584,24 @@ export function ResearchStrategyPanel({
     setDataDependencySyncMessage(null);
     setDataDependencySyncError(null);
     try {
-      const job = await runDataJob(accessToken, {
-        job_code: "manual_cn_a_daily_bars_sync",
-        provider_code: "tushare",
-        dataset: "cn_a_daily_bars",
-        market: syncMarketCode(market),
-        symbols: parsedSymbols.map(toAshareSyncSymbol),
-        job_type: "manual_sync",
-        execute_now: true,
-        params: {
-          start: startDate,
-          end: endDate,
+      const accepted = await createDataPlatformClient(accessToken).createRun(
+        "cn_a_daily_bars",
+        {
+          reason: "研究工作区补齐日 K 数据依赖",
+          run_target: "end_to_end",
+          scope: {
+            start: startDate,
+            end: endDate,
+            entity_ids: parsedSymbols,
+          },
+          selection_mode: "range",
         },
-      });
+      );
+      const run = accepted.run;
       setDataDependencySyncMessage(
-        job.status === "queued"
-          ? "行情同步任务已排队：等待 worker 执行。请在任务完成后重新运行 Python 回测刷新数据依赖核验。"
-          : `行情同步任务完成：读取 ${job.records_fetched} 条，新增 ${job.records_inserted} 条，更新 ${job.records_updated} 条。请重新运行 Python 回测刷新数据依赖核验。`,
+        run
+          ? `数据平台 Run ${run.id} 已${accepted.reused ? "复用" : "创建"}。请在运行完成后重新执行 Python 回测。`
+          : "数据平台已接受同步请求。请在运行完成后重新执行 Python 回测。",
       );
     } catch (error: unknown) {
       setDataDependencySyncError(error instanceof Error ? error.message : "行情同步任务执行失败。");
@@ -1081,8 +1080,8 @@ export function ResearchStrategyPanel({
                   ))}
                 </div>
                 <Button asChild className="mt-3" size="sm" variant="outline">
-                  <Link href="/data/items?dataset=llm_announcement_factors">
-                    检查 LLM 因子数据项
+                  <Link href="/data/assets/derived_market_features">
+                    检查派生特征数据资产
                   </Link>
                 </Button>
               </CardContent>

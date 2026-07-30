@@ -40,8 +40,14 @@ CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "800
 FROM development AS test
 
 COPY apps/web /app/apps/web
+COPY packages/wealth_quant_data /app/packages/wealth_quant_data
+COPY docs/project/data-module-legacy-inventory.json /app/docs/project/data-module-legacy-inventory.json
+COPY infra/prometheus /app/infra/prometheus
+COPY infra/grafana /app/infra/grafana
 
-CMD ["uv", "run", "pytest", "-q"]
+ENV PYTHONPATH=/app/packages/wealth_quant_data/src
+
+CMD ["uv", "run", "python", "-m", "pytest", "-q", "tests", "../../packages/wealth_quant_data/tests"]
 
 FROM base AS production
 

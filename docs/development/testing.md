@@ -2,7 +2,7 @@
 
 类型：开发指南
 状态：维护中
-最后核验：2026-07-14
+最后核验：2026-07-30
 权威范围：测试分层、开发期验证、领域定向测试和前端图形化测试
 
 本文件回答“代码改动应该怎样验证”。数据库发布迁移、生产配置和部署后冒烟见[发布验收](../operations/release-validation.md)。
@@ -56,34 +56,35 @@ git diff --check
 
 ```bash
 uv run --project apps/api pytest apps/api/tests/test_auth.py -q
-uv run --project apps/api pytest apps/api/tests/test_market_master_data.py apps/api/tests/test_market_data_import.py -q
-uv run --project apps/api pytest apps/api/tests/test_datahub_models.py apps/api/tests/test_datahub_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_tushare_provider.py apps/api/tests/test_akshare_provider.py -q
+uv run --project apps/api pytest apps/api/tests/test_data_platform_catalog_api.py apps/api/tests/test_data_platform_operations_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_data_platform_quality_release_api.py apps/api/tests/test_data_platform_access_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_data_platform_tushare_connector.py apps/api/tests/test_data_platform_akshare_connector.py -q
 uv run --project apps/api pytest apps/api/tests/test_watchlist_api.py apps/api/tests/test_news_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_strategy_api.py apps/api/tests/test_backtest_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_portfolio_api.py apps/api/tests/test_risk_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_order_api.py apps/api/tests/test_trading_api.py -q
+uv run --project apps/api pytest apps/api/tests/test_order_state_machine.py apps/api/tests/test_trading_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_review_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_settings_api.py apps/api/tests/test_system_api.py -q
 uv run --project apps/api pytest apps/api/tests/test_broker_api.py -q
 ```
 
-### DataHub
+### 数据平台与 G8
 
-DataHub 变化至少覆盖 catalog、provider、job、质量、原始抓取、adapter 和 lineage 中受影响的链路：
+数据平台变化至少覆盖目录、来源、运行、质量、物化、Snapshot/Release、查询、SDK
+和 G8 零兼容边界中受影响的链路：
 
 ```bash
 uv run --project apps/api pytest \
-  apps/api/tests/test_datahub_api.py \
-  apps/api/tests/test_datahub_ashare_master_job.py \
-  apps/api/tests/test_datahub_daily_bar_job.py \
-  apps/api/tests/test_stock_research_catalog.py \
-  apps/api/tests/test_stock_research_raw_job.py \
-  apps/api/tests/test_stock_research_adapter_job.py \
+  apps/api/tests/test_data_platform_catalog_api.py \
+  apps/api/tests/test_data_platform_operations_api.py \
+  apps/api/tests/test_data_platform_quality_release_api.py \
+  apps/api/tests/test_data_platform_access_api.py \
+  apps/api/tests/test_data_platform_g7_milestone.py \
+  apps/api/tests/test_data_cutover_backend_switch.py \
+  apps/api/tests/test_data_module_legacy_inventory.py \
   -q
 ```
 
-验收重点是写入结果能通过 job、snapshot/record 和 lineage 追溯，质量失败不会静默变成成功。运行和排障见[DataHub 手册](../operations/datahub.md)。
+验收重点是写入结果能通过 Run、Snapshot/Release、QueryReceipt 和 lineage 追溯，质量失败不会静默变成成功。运行和排障见[数据平台手册](../operations/data-platform.md)。
 
 ### 风控与订单
 
@@ -91,7 +92,6 @@ uv run --project apps/api pytest \
 uv run --project apps/api pytest \
   apps/api/tests/test_risk_engine.py \
   apps/api/tests/test_order_state_machine.py \
-  apps/api/tests/test_order_service.py \
   apps/api/tests/test_broker_safety.py \
   apps/api/tests/test_broker_adapter.py \
   -q
@@ -103,7 +103,7 @@ uv run --project apps/api pytest \
 
 源码执行、即时回测或参数扫描变化必须覆盖：
 
-- 策略源码、版本、参数和依赖数据项持久化。
+- 策略源码、版本、参数和固定 Snapshot/Release/QueryReceipt 依赖持久化。
 - 数据缺失、语法错误、运行错误和非法参数网格。
 - 参数组合排序与返回结果一致性。
 - 权限、执行超时、资源限制和隔离边界。
@@ -120,7 +120,9 @@ npm run test --workspace web
 常用定向集合：
 
 ```bash
-npm run test --workspace web -- src/features/data/data-center.test.tsx
+npm run test --workspace web -- src/features/data-platform/data-platform-g5-milestone.test.ts
+npm run test --workspace web -- src/features/data-platform/data-assets-workspace.test.tsx
+npm run test --workspace web -- src/features/data-platform/data-operations-workspace.test.tsx
 npm run test --workspace web -- src/features/research/research-center.test.tsx
 npm run test --workspace web -- src/features/trading/trading-center.test.tsx
 npm run test --workspace web -- src/features/settings/settings-center.test.tsx

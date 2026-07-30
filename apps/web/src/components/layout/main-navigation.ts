@@ -68,7 +68,7 @@ export const primaryNavItems = [
     href: "/data",
     label: "数据",
     icon: Database,
-    paths: ["/data", "/market-data"],
+    paths: ["/data"],
     tabs: workflowDefinitions.data.workspaces,
   },
   {
@@ -82,7 +82,7 @@ export const primaryNavItems = [
 ] as const satisfies readonly PrimaryNavItem[];
 
 export const dailyActionItems = [
-  { href: "/data/items", label: "数据核验", icon: Database },
+  { href: "/data/quality", label: "数据核验", icon: Database },
   { href: "/trading/risk", label: "风险检查", icon: ShieldCheck },
   { href: "/trading/plans", label: "交易计划", icon: ListChecks },
   { href: "/reviews/journal", label: "收盘复盘", icon: ClipboardCheck },
@@ -103,12 +103,12 @@ export const dailyActionGuidance: Record<PrimaryNavKey, string> = {
 };
 
 const dailyActionOrder: Record<PrimaryNavKey, readonly DailyActionHref[]> = {
-  dashboard: ["/data/items", "/trading/risk", "/trading/plans", "/reviews/journal"],
-  research: ["/data/items", "/trading/plans", "/trading/risk", "/reviews/journal"],
-  trading: ["/trading/risk", "/trading/plans", "/data/items", "/reviews/journal"],
-  reviews: ["/reviews/journal", "/trading/plans", "/trading/risk", "/data/items"],
-  data: ["/data/items", "/trading/risk", "/trading/plans", "/reviews/journal"],
-  settings: ["/trading/risk", "/data/items", "/trading/plans", "/reviews/journal"],
+  dashboard: ["/data/quality", "/trading/risk", "/trading/plans", "/reviews/journal"],
+  research: ["/data/quality", "/trading/plans", "/trading/risk", "/reviews/journal"],
+  trading: ["/trading/risk", "/trading/plans", "/data/quality", "/reviews/journal"],
+  reviews: ["/reviews/journal", "/trading/plans", "/trading/risk", "/data/quality"],
+  data: ["/data/quality", "/trading/risk", "/trading/plans", "/reviews/journal"],
+  settings: ["/trading/risk", "/data/quality", "/trading/plans", "/reviews/journal"],
 };
 
 export function getDailyActionItems(activeItemKey: PrimaryNavKey): ConfiguredDailyActionItem[] {
@@ -179,7 +179,7 @@ export function getMainContext(pathname: string) {
   if (pathname.startsWith("/reviews") || pathname.startsWith("/performance")) {
     return centerContext.reviews;
   }
-  if (pathname.startsWith("/data") || pathname.startsWith("/market-data")) {
+  if (pathname.startsWith("/data")) {
     return centerContext.data;
   }
   if (pathname.startsWith("/settings") || pathname.startsWith("/brokers") || pathname.startsWith("/system")) {
@@ -236,7 +236,11 @@ export function getActiveTabFromPath(item: PrimaryNavItem, pathname: string) {
   if (!item.href || pathname === item.href || !pathname.startsWith(`${item.href}/`)) {
     return null;
   }
-  return pathname.slice(item.href.length + 1).split("/")[0] ?? null;
+  const segments = pathname.slice(item.href.length + 1).split("/");
+  if (item.key === "data" && segments[0] === "legacy") {
+    return segments[1] ?? null;
+  }
+  return segments[0] ?? null;
 }
 
 function getLegacyTabFromPath(pathname: string) {
@@ -263,9 +267,6 @@ function getLegacyTabFromPath(pathname: string) {
   }
   if (pathname.startsWith("/performance")) {
     return "performance";
-  }
-  if (pathname.startsWith("/market-data")) {
-    return "items";
   }
   if (pathname.startsWith("/brokers")) {
     return "trading-access";

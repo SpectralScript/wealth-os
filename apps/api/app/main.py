@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
@@ -7,13 +7,11 @@ from app.api.v1.broker_statement_imports import router as broker_statement_impor
 from app.api.v1.brokers import router as brokers_router
 from app.api.v1.corporate_actions import router as corporate_actions_router
 from app.api.v1.dashboard import router as dashboard_router
-from app.api.v1.data import router as data_router
-from app.api.v1.data_products import router as data_products_router
+from app.api.v1.data_platform import router as data_platform_router
 from app.api.v1.dev_seed import router as dev_seed_router
 from app.api.v1.fx_conversions import router as fx_conversions_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
-from app.api.v1.market_data import router as market_data_router
 from app.api.v1.markets import router as markets_router
 from app.api.v1.news import router as news_router
 from app.api.v1.orders import router as orders_router
@@ -32,9 +30,11 @@ from app.api.v1.system import router as system_router
 from app.api.v1.trading import router as trading_router
 from app.api.v1.watchlists import router as watchlists_router
 from app.core.config import get_settings
+from app.observability import configure_structured_logging, metrics_payload
 
 
 def create_app() -> FastAPI:
+    configure_structured_logging()
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
@@ -61,10 +61,6 @@ def create_app() -> FastAPI:
             {
                 "name": "instruments",
                 "description": "证券主数据查询端点。",
-            },
-            {
-                "name": "market-data",
-                "description": "行情数据导入任务、日 K 数据和质量检查结果。",
             },
             {
                 "name": "watchlists",
@@ -152,7 +148,9 @@ def create_app() -> FastAPI:
             },
             {
                 "name": "data",
-                "description": "需要认证的数据源、任务、质量问题和数据血缘端点。",
+                "description": (
+                    "需要认证的数据资产目录、契约、物化定义、来源连接器与来源控制面端点。"
+                ),
             },
             {
                 "name": "dev",
@@ -173,7 +171,6 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix=settings.api_v1_prefix)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(markets_router, prefix=settings.api_v1_prefix)
-    app.include_router(market_data_router, prefix=settings.api_v1_prefix)
     app.include_router(watchlists_router, prefix=settings.api_v1_prefix)
     app.include_router(news_router, prefix=settings.api_v1_prefix)
     app.include_router(strategies_router, prefix=settings.api_v1_prefix)
@@ -194,12 +191,18 @@ def create_app() -> FastAPI:
     app.include_router(trading_router, prefix=settings.api_v1_prefix)
     app.include_router(brokers_router, prefix=settings.api_v1_prefix)
     app.include_router(broker_statement_imports_router, prefix=settings.api_v1_prefix)
-    app.include_router(data_router, prefix=settings.api_v1_prefix)
-    app.include_router(data_products_router, prefix=settings.api_v1_prefix)
+    app.include_router(data_platform_router, prefix=settings.api_v1_prefix)
     app.include_router(reviews_router, prefix=settings.api_v1_prefix)
     app.include_router(settings_router, prefix=settings.api_v1_prefix)
     app.include_router(system_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics() -> Response:
+        return Response(
+            content=metrics_payload(),
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
 
     @app.get(
         "/",

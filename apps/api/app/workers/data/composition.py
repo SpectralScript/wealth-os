@@ -1,0 +1,103 @@
+"""数据平台 Worker/Scheduler 的唯一基础设施组合根。"""
+
+from __future__ import annotations
+
+import os
+import socket
+from functools import lru_cache
+from typing import cast
+
+from app.application.data import (
+    AutomationPolicyEvaluator,
+    DataOutboxPublisher,
+    DataPlatformUnitOfWorkFactory,
+    DataTaskDispatcher,
+    RunPartitionPlanner,
+    RunPlanningTaskHandler,
+    RunTaskGraphBuilder,
+    StaticTaskQueueRouter,
+    TaskExecutionCoordinator,
+    build_task_operation_registry,
+)
+from app.core.config import get_settings
+from app.db.session import engine
+from app.infrastructure.data import (
+    ObservedDataTaskDispatcher,
+    SqlAlchemyDataPlatformUnitOfWork,
+    build_production_data_plane_executor,
+    create_data_platform_session_factory,
+)
+
+
+@lru_cache
+def data_platform_unit_of_work_factory() -> DataPlatformUnitOfWorkFactory:
+    session_factory = create_data_platform_session_factory(
+        engine,
+        test_mode=engine.dialect.name == "sqlite",
+    )
+    return cast(
+        DataPlatformUnitOfWorkFactory,
+        lambda: SqlAlchemyDataPlatformUnitOfWork(session_factory),
+    )
+
+
+def automation_evaluator() -> AutomationPolicyEvaluator:
+    return AutomationPolicyEvaluator(data_platform_unit_of_work_factory())
+
+
+def task_execution_coordinator() -> TaskExecutionCoordinator:
+    return TaskExecutionCoordinator(
+        data_platform_unit_of_work_factory(),
+        queue_router=StaticTaskQueueRouter(
+            default_queue=get_settings().celery_data_queue,
+        ),
+    )
+
+
+def outbox_publisher() -> DataOutboxPublisher:
+    from app.workers.data.delivery import CeleryDataRunQueuedDelivery
+    from app.workers.data_celery_app import data_celery_app
+
+    settings = get_settings()
+    return DataOutboxPublisher(
+        data_platform_unit_of_work_factory(),
+        CeleryDataRunQueuedDelivery(
+            data_celery_app,
+            queue_name=settings.celery_data_queue,
+        ),
+        publisher_id="worker:data-outbox",
+    )
+
+
+@lru_cache
+def task_dispatcher() -> DataTaskDispatcher:
+    settings = get_settings()
+    factory = data_platform_unit_of_work_factory()
+    coordinator = task_execution_coordinator()
+    registry = build_task_operation_registry(
+        planning_handler=RunPlanningTaskHandler(
+            RunPartitionPlanner(factory),
+            RunTaskGraphBuilder(factory),
+        ),
+        data_plane_executor=build_production_data_plane_executor(
+            settings=settings,
+            unit_of_work_factory=factory,
+        ),
+    )
+    return ObservedDataTaskDispatcher(
+        coordinator,
+        registry,
+        unit_of_work_factory=factory,
+        queue_name=settings.celery_data_queue,
+        worker_id=f"data-worker:{socket.gethostname()}:{os.getpid()}",
+        lease_seconds=min(settings.celery_task_time_limit_seconds + 60, 3600),
+    )
+
+
+__all__ = (
+    "automation_evaluator",
+    "data_platform_unit_of_work_factory",
+    "outbox_publisher",
+    "task_dispatcher",
+    "task_execution_coordinator",
+)

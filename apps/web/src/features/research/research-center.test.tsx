@@ -34,7 +34,7 @@ const apiMocks = vi.hoisted(() => ({
   checkStrategyVersionHealth: vi.fn(),
   fetchStrategyVersionHealthChecks: vi.fn(),
   updateStrategyVersionLifecycle: vi.fn(),
-  runDataJob: vi.fn(),
+  createDataRun: vi.fn(),
 }));
 
 const researchApiMocks = vi.hoisted(() => ({
@@ -42,7 +42,9 @@ const researchApiMocks = vi.hoisted(() => ({
   fetchResearchOverview: vi.fn(),
 }));
 
-vi.mock("@/lib/api/data", () => apiMocks);
+vi.mock("@/lib/api/data-platform", () => ({
+  createDataPlatformClient: () => ({ createRun: apiMocks.createDataRun }),
+}));
 vi.mock("@/lib/api/market", () => apiMocks);
 vi.mock("@/lib/api/research", () => ({ ...apiMocks, ...researchApiMocks }));
 
@@ -228,24 +230,7 @@ const article = {
     canonical_url: "https://example.test/announcements/doc-1",
     content_hash: "doc-hash",
     document_url: "https://example.test/announcements/doc-1.pdf",
-    evidence_record_id: "data-record-1",
-    evidence_data_item_code: "cn_stock_announcements",
-    evidence_known_at: "2026-05-15T08:00:00Z",
-    evidence_ingested_at: "2026-05-15T08:05:00Z",
     content_excerpt: "资产质量保持稳定。",
-    archive_status: "completed",
-    archive_sha256: "a".repeat(64),
-    archive_media_type: "application/pdf",
-    archive_size_bytes: 2048,
-    archive_fetched_at: "2026-05-15T08:06:00Z",
-    extraction_status: "completed",
-    extraction_excerpt: "年度报告显示资产质量保持稳定。",
-    extraction_page_count: 12,
-    extraction_char_count: 2000,
-    extraction_text_sha256: "b".repeat(64),
-    extraction_requires_ocr: false,
-    extraction_truncated: false,
-    extraction_parser: "pypdf:5-text-v1",
   },
   instrument_links: [{ market: "CN", symbol: "600000.SS" }],
 };
@@ -920,7 +905,7 @@ describe("研究", () => {
         },
       ],
       open_quality_issue_count: 1,
-      findings: ["宏观与资金流数据存在 1 个开放质量问题，研究判断前应先核对 DataHub。"],
+      findings: ["宏观与资金流数据存在 1 个开放质量问题，研究判断前应先核对数据平台。"],
     };
     researchApiMocks.fetchResearchDataContext.mockImplementation(
       async () => researchDataContext,
@@ -1108,21 +1093,11 @@ describe("研究", () => {
       ),
     );
     apiMocks.createPythonStrategy.mockResolvedValue(savedPythonStrategy);
-    apiMocks.runDataJob.mockResolvedValue({
-      id: "data-job-1",
-      job_code: "manual_cn_a_daily_bars_sync",
-      provider_code: "tushare",
-      dataset: "cn_a_daily_bars",
-      market: "CN_A",
-      symbols: ["600000.SH"],
-      job_type: "manual_sync",
-      status: "completed",
-      started_at: "2026-05-15T09:30:00Z",
-      finished_at: "2026-05-15T09:30:01Z",
-      records_fetched: 2,
-      records_inserted: 1,
-      records_updated: 1,
-      records_failed: 0,
+    apiMocks.createDataRun.mockResolvedValue({
+      reused: false,
+      run: {
+        id: "data-run-1",
+      },
       error_message: null,
       params: { start: "2026-01-01", end: "2026-05-15" },
       lineage: {},
@@ -1214,7 +1189,7 @@ describe("研究", () => {
       within(emptyValidationState as HTMLElement)
         .getByRole("link", { name: "配置研究数据" })
         .getAttribute("href"),
-    ).toBe("/data/items");
+    ).toBe("/data/assets");
     expect(screen.queryByText("暂无待处理研究线索。")).toBeNull();
     expect(screen.queryByText("暂无回测记录。")).toBeNull();
   });
@@ -1327,9 +1302,9 @@ describe("研究", () => {
     ).toBe("/data/runs");
     expect(
       within(marketState as HTMLElement)
-        .getByRole("link", { name: "查看数据项" })
+        .getByRole("link", { name: "查看数据资产" })
         .getAttribute("href"),
-    ).toBe("/data/items");
+    ).toBe("/data/assets");
 
     const scheduleState = screen
       .getByRole("heading", { name: "暂无交易日程" })
@@ -1423,8 +1398,8 @@ describe("研究", () => {
     expect(screen.getByRole("link", { name: "同步行情数据" }).getAttribute("href")).toBe(
       "/data/runs",
     );
-    expect(screen.getByRole("link", { name: "查看数据项" }).getAttribute("href")).toBe(
-      "/data/items",
+    expect(screen.getByRole("link", { name: "查看数据资产" }).getAttribute("href")).toBe(
+      "/data/assets",
     );
   });
 
@@ -1487,9 +1462,9 @@ describe("研究", () => {
     ).toBe("/data/runs");
     expect(
       within(emptyCandidateState as HTMLElement)
-        .getByRole("link", { name: "查看数据项" })
+        .getByRole("link", { name: "查看数据资产" })
         .getAttribute("href"),
-    ).toBe("/data/items");
+    ).toBe("/data/assets");
 
     const emptyWatchlistState = screen
       .getByRole("heading", { name: "暂无观察清单" })
@@ -1507,9 +1482,9 @@ describe("研究", () => {
     ).toBe("#research-candidate-instruments");
     expect(
       within(emptyWatchlistState as HTMLElement)
-        .getByRole("link", { name: "查看数据项" })
+        .getByRole("link", { name: "查看数据资产" })
         .getAttribute("href"),
-    ).toBe("/data/items");
+    ).toBe("/data/assets");
   });
 
   it("事件监测页面集中展示新闻公告和关联标的，不混入信号操作", async () => {
@@ -1525,10 +1500,7 @@ describe("研究", () => {
     expect(screen.getAllByText("公告事件").length).toBeGreaterThan(0);
     expect(screen.queryByText(/announcement/)).toBeNull();
     expect(screen.getByText("CN / 600000.SS")).toBeTruthy();
-    expect(screen.getByText("DataHub 证据")).toBeTruthy();
-    expect(screen.getByText("原文已归档")).toBeTruthy();
-    expect(screen.getByText("正文已提取")).toBeTruthy();
-    expect(screen.getByText(/提取正文：年度报告显示资产质量保持稳定/)).toBeTruthy();
+    expect(screen.getByText(/正文摘要：资产质量保持稳定/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "查看原文" }).getAttribute("href")).toBe(
       "https://example.test/announcements/doc-1.pdf",
     );
@@ -1575,7 +1547,7 @@ describe("研究", () => {
     expect(screen.getByText("net_mf_amount: 1200.5")).toBeTruthy();
     expect(
       screen.getByText(
-        "宏观与资金流数据存在 1 个开放质量问题，研究判断前应先核对 DataHub。",
+        "宏观与资金流数据存在 1 个开放质量问题，研究判断前应先核对数据平台。",
       ),
     ).toBeTruthy();
   });
@@ -1873,8 +1845,8 @@ describe("研究", () => {
     expect(screen.getByText(/import pandas as pd/)).toBeTruthy();
     expect(screen.getByText(/import numpy as np/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "检查 LLM 因子数据项" }).getAttribute("href"),
-    ).toBe("/data/items?dataset=llm_announcement_factors");
+      screen.getByRole("link", { name: "检查派生特征数据资产" }).getAttribute("href"),
+    ).toBe("/data/assets/derived_market_features");
     expect(
       (screen.getByRole("textbox", { name: "市场" }) as HTMLInputElement).value,
     ).toBe("CN");
@@ -1922,7 +1894,9 @@ describe("研究", () => {
     expect(apiMocks.createPythonBacktestJob.mock.calls[0][1].code).toContain(
       "context.portfolio.total_value",
     );
-    expect(screen.getByText("Python 回测完成，交易 1 笔，最终权益 110000。")).toBeTruthy();
+    expect(
+      await screen.findByText("Python 回测完成，交易 1 笔，最终权益 110000。"),
+    ).toBeTruthy();
     expect(screen.getByText("总收益率 10.00%")).toBeTruthy();
     expect(screen.getByText("年化收益")).toBeTruthy();
     expect(screen.getByText("36.00%")).toBeTruthy();
@@ -1968,7 +1942,7 @@ describe("研究", () => {
     expect(screen.getByText("可用")).toBeTruthy();
     expect(screen.getByText("缺失")).toBeTruthy();
     expect(screen.getByRole("link", { name: "查看 LLM 因子记录" }).getAttribute("href")).toBe(
-      "/data/items?dataset=llm_announcement_factors",
+      "/data/assets/derived_market_features",
     );
     expect(screen.getByText("交易明细")).toBeTruthy();
     expect(screen.getByText("买入")).toBeTruthy();
@@ -2211,7 +2185,7 @@ describe("研究", () => {
 
     expect(screen.getByRole("button", { name: "同步行情数据" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "查看 LLM 因子记录" }).getAttribute("href")).toBe(
-      "/data/items?dataset=llm_announcement_factors",
+      "/data/assets/derived_market_features",
     );
     expect(screen.queryByRole("link", { name: "检查数据项" })).toBeNull();
   });
@@ -2248,23 +2222,23 @@ describe("研究", () => {
     fireEvent.click(screen.getByRole("button", { name: "同步行情数据" }));
 
     await waitFor(() => {
-      expect(apiMocks.runDataJob).toHaveBeenCalledWith("access-token", {
-        job_code: "manual_cn_a_daily_bars_sync",
-        provider_code: "tushare",
-        dataset: "cn_a_daily_bars",
-        market: "CN_A",
-        symbols: ["600000.SH"],
-        job_type: "manual_sync",
-        execute_now: true,
-        params: {
-          start: "2026-01-01",
-          end: "2026-05-15",
+      expect(apiMocks.createDataRun).toHaveBeenCalledWith(
+        "cn_a_daily_bars",
+        {
+          reason: "研究工作区补齐日 K 数据依赖",
+          run_target: "end_to_end",
+          scope: {
+            start: "2026-01-01",
+            end: "2026-05-15",
+            entity_ids: ["600000.SS"],
+          },
+          selection_mode: "range",
         },
-      });
+      );
     });
     expect(
       screen.getByText(
-        "行情同步任务完成：读取 2 条，新增 1 条，更新 1 条。请重新运行 Python 回测刷新数据依赖核验。",
+        "数据平台 Run data-run-1 已创建。请在运行完成后重新执行 Python 回测。",
       ),
     ).toBeTruthy();
   });
@@ -2662,7 +2636,7 @@ describe("研究", () => {
       within(emptyStrategyState as HTMLElement)
         .getByRole("link", { name: "配置研究数据" })
         .getAttribute("href"),
-    ).toBe("/data/items?dataset=cn_a_daily_bars");
+    ).toBe("/data/assets/cn_a_daily_bars");
     expect(
       within(emptyStrategyState as HTMLElement)
         .getByRole("link", { name: "查看市场规则" })
@@ -2686,7 +2660,7 @@ describe("研究", () => {
       within(emptyRunState as HTMLElement)
         .getByRole("link", { name: "配置研究数据" })
         .getAttribute("href"),
-    ).toBe("/data/items?dataset=cn_a_daily_bars");
+    ).toBe("/data/assets/cn_a_daily_bars");
     const emptyBacktestState = screen
       .getByRole("heading", { name: "暂无策略回测记录" })
       .closest('[data-slot="empty"]');
@@ -2705,7 +2679,7 @@ describe("研究", () => {
       within(emptyBacktestState as HTMLElement)
         .getByRole("link", { name: "配置研究数据" })
         .getAttribute("href"),
-    ).toBe("/data/items?dataset=cn_a_daily_bars");
+    ).toBe("/data/assets/cn_a_daily_bars");
   });
 
   it("未登录时展示登录提示，不拉取研究数据", () => {

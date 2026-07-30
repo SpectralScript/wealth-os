@@ -1,0 +1,22 @@
+{
+  "provider_code": "tushare",
+  "api_name": "suspend_d",
+  "params": {
+    "start_date": "20260724",
+    "end_date": "20260725"
+  },
+  "fields": [
+    "ts_code",
+    "trade_date",
+    "suspend_timing",
+    "suspend_type"
+  ],
+  "rows": [
+    {
+      "ts_code": "600000.SH",
+      "trade_date": "20260724",
+      "suspend_timing": null,
+      "suspend_type": "S"
+    }
+  ]
+}

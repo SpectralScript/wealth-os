@@ -2,7 +2,6 @@ export const legacyRedirectTargets = {
   backtests: "/research/strategy-validation",
   brokers: "/settings/trading-access",
   instruments: "/research/instrument-pool",
-  marketData: "/data/items",
   markets: "/research/market-rules",
   news: "/research/event-radar",
   orders: "/trading/plans",

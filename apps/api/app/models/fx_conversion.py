@@ -101,7 +101,7 @@ class FxConversionPlan(Base):
         nullable=False,
     )
     fx_rate_record_id: Mapped[str] = mapped_column(
-        ForeignKey("fx_rate_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
         nullable=False,
     )

@@ -8,7 +8,7 @@ import statistics
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime
 from decimal import Decimal
 from itertools import product
 from types import ModuleType
@@ -16,15 +16,16 @@ from typing import Any, Literal
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import or_, select
-from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
-from sqlalchemy.sql.elements import ColumnElement
 
-from app.application.data_products import query_snapshot_data
+from app.application.research_data import (
+    _query_research_dataset,
+    _resolve_research_asset,
+)
+from app.application.risk_data import RiskInstrumentReference
 from app.backtesting.execution import apply_slippage, calculate_fee, quantize_money, to_decimal
 from app.core.config import Settings, get_settings
-from app.models import DailyBarRecord, DataItemRecord, DatasetSnapshot
+from app.domain.data import Purpose
 
 
 @dataclass(frozen=True)
@@ -156,24 +157,8 @@ class PythonDailyBar:
 
 
 @dataclass(frozen=True)
-class PythonDataItemSnapshot:
-    data_item_code: str
-    provider_code: str
-    record_key: dict[str, object]
-    values: dict[str, object]
-    key_hash: str
-    source_hash: str
-    observed_at: datetime
-    effective_at: datetime
-    known_at: datetime
-    ingested_at: datetime
-    created_at: datetime
-
-
-@dataclass(frozen=True)
 class PythonResearchSnapshot:
     bars_by_symbol: dict[str, list[PythonDailyBar]]
-    data_item_records: dict[str, list[PythonDataItemSnapshot]]
     data_dependencies: list[PythonDataDependency]
     instrument_ids_by_symbol: dict[str, str | None] = field(default_factory=dict)
 
@@ -233,7 +218,6 @@ class PythonBacktestContext:
     initial_cash: Decimal
     parameters: dict[str, Any]
     bars_by_symbol: dict[str, list[PythonDailyBar]]
-    data_item_records: dict[str, list[PythonDataItemSnapshot]]
     instrument_ids_by_symbol: dict[str, str | None] = field(default_factory=dict)
     current_date: date | None = None
     current_data: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -402,33 +386,11 @@ class PythonBacktestContext:
                 count=count,
                 fields=fields,
             )
-        return self.generic_data_item(
-            data_item_code,
-            symbol=symbol,
-            key=key,
-            count=count,
-            fields=fields,
+        del key
+        raise ValueError(
+            "策略沙箱不提供旧通用数据项接口；请在任务编排阶段通过 "
+            f"wealth_quant_data 固定并传入资产 {data_item_code} 的 Release。"
         )
-
-    def llm_factor(
-        self,
-        symbol: str,
-        field_name: str,
-        *,
-        data_item_code: str = "llm_announcement_factors",
-        default: Any = None,
-        key: dict[str, object] | None = None,
-    ) -> Any:
-        rows = self.generic_data_item(
-            data_item_code,
-            symbol=symbol,
-            key=key,
-            count=1,
-            fields=[field_name],
-        )
-        if not rows:
-            return default
-        return rows[-1].get(field_name, default)
 
     def daily_bar_data_item(
         self,
@@ -456,48 +418,6 @@ class PythonBacktestContext:
             for row in rows
         ]
 
-    def generic_data_item(
-        self,
-        data_item_code: str,
-        *,
-        symbol: str | None,
-        key: dict[str, object] | None,
-        count: int,
-        fields: list[str] | None,
-    ) -> list[dict[str, Any]]:
-        if self.current_date is None:
-            return []
-        key_filters = dict(key or {})
-        if symbol:
-            key_filters["symbol"] = symbol
-        records = self.data_item_records.get(data_item_code, [])
-        latest_versions: dict[tuple[str, str], PythonDataItemSnapshot] = {}
-        for record in records:
-            if not data_item_snapshot_matches(
-                record,
-                current_date=self.current_date,
-                market=self.market,
-                key_filters=key_filters,
-            ):
-                continue
-            identity = (record.provider_code, record.key_hash)
-            current = latest_versions.get(identity)
-            if current is None or data_item_version_order(record) > (
-                data_item_version_order(current)
-            ):
-                latest_versions[identity] = record
-        filtered_records = sorted(
-            latest_versions.values(),
-            key=data_item_version_order,
-        )
-        selected_records = filtered_records[-max(count, 0) :]
-        rows = [data_item_snapshot_to_row(record) for record in selected_records]
-        if not fields:
-            return rows
-        return [
-            {field_name: row[field_name] for field_name in fields if field_name in row}
-            for row in rows
-        ]
 
     def order_target_percent(
         self,
@@ -987,7 +907,6 @@ def run_python_backtest_from_snapshot(
         initial_cash=initial_cash,
         parameters=dict(parameters or {}),
         bars_by_symbol={symbol: list(rows) for symbol, rows in snapshot.bars_by_symbol.items()},
-        data_item_records=snapshot.data_item_records,
         instrument_ids_by_symbol=dict(snapshot.instrument_ids_by_symbol),
     )
     namespace = execute_strategy_code(code, context)
@@ -1127,49 +1046,25 @@ def prepare_python_research_snapshot(
 ) -> PythonResearchSnapshot:
     benchmark_symbols = extract_literal_benchmark_symbols(code)
     load_symbols = list(dict.fromkeys([*symbols, *benchmark_symbols]))
-    legacy_bars_by_symbol = load_daily_bars(
+    reference_evidence = dict(dataset_reference or {})
+    if dataset_snapshot_id is None:
+        raise ValueError("Python 研究任务必须固定 cn_a_daily_bars Snapshot。")
+    bars_by_symbol, snapshot_query_evidence = load_daily_bars_from_dataset_snapshot(
         db,
+        snapshot_id=dataset_snapshot_id,
         market=market,
         symbols=load_symbols,
         start_date=start_date,
         end_date=end_date,
+        settings=settings or get_settings(),
     )
-    reference_evidence = dict(dataset_reference or {})
-    if dataset_snapshot_id is not None:
-        bars_by_symbol, snapshot_query_evidence = load_daily_bars_from_dataset_snapshot(
-            db,
-            snapshot_id=dataset_snapshot_id,
-            market=market,
-            symbols=load_symbols,
-            start_date=start_date,
-            end_date=end_date,
-            settings=settings or get_settings(),
-        )
-        snapshot_hash = research_daily_bars_hash(bars_by_symbol)
-        legacy_hash = research_daily_bars_hash(legacy_bars_by_symbol)
-        if snapshot_hash != legacy_hash:
-            raise ValueError(
-                "数据 Snapshot 与兼容热投影双读不一致，研究任务已停止；"
-                "请重建热投影或重新发布 Snapshot 后重试。"
-            )
-        reference_evidence.update(snapshot_query_evidence)
-        reference_evidence.update(
-            {
-                "read_mode": "dataset_snapshot",
-                "dual_read_status": "matched",
-                "snapshot_rows_sha256": snapshot_hash,
-                "legacy_rows_sha256": legacy_hash,
-            }
-        )
-    else:
-        bars_by_symbol = legacy_bars_by_symbol
-        reference_evidence.update(
-            {
-                "read_mode": "legacy_hot_projection",
-                "dual_read_status": "not_applicable",
-                "legacy_rows_sha256": research_daily_bars_hash(legacy_bars_by_symbol),
-            }
-        )
+    reference_evidence.update(snapshot_query_evidence)
+    reference_evidence.update(
+        {
+            "read_mode": "data_platform_release",
+            "rows_sha256": research_daily_bars_hash(bars_by_symbol),
+        }
+    )
     instrument_ids_by_symbol = resolve_snapshot_instrument_ids(
         db,
         market=market,
@@ -1182,46 +1077,19 @@ def prepare_python_research_snapshot(
         bars_by_symbol,
         instrument_ids_by_symbol=instrument_ids_by_symbol,
     )
-    data_item_records = load_data_item_snapshots(db, data_items=data_items)
+    _reject_unbound_assets(data_items)
     data_dependencies = build_data_dependencies_from_snapshot(
         market=market,
         symbols=symbols,
         data_items=data_items,
         bars_by_symbol=bars_by_symbol,
-        data_item_records=data_item_records,
         as_of_date=end_date,
         daily_bar_reference=reference_evidence,
     )
     return PythonResearchSnapshot(
         bars_by_symbol=bars_by_symbol,
-        data_item_records=data_item_records,
         data_dependencies=data_dependencies,
         instrument_ids_by_symbol=instrument_ids_by_symbol,
-    )
-
-
-def build_data_dependencies(
-    db: Session,
-    *,
-    market: str,
-    symbols: list[str],
-    data_items: list[str],
-    bars_by_symbol: dict[str, list[DailyBarRecord]],
-) -> list[PythonDataDependency]:
-    snapshots = load_data_item_snapshots(db, data_items=data_items)
-    return build_data_dependencies_from_snapshot(
-        market=market,
-        symbols=symbols,
-        data_items=data_items,
-        bars_by_symbol={
-            symbol: [daily_bar_to_snapshot(row) for row in rows]
-            for symbol, rows in bars_by_symbol.items()
-        },
-        data_item_records=snapshots,
-        as_of_date=max(
-            (row.trade_date for rows in bars_by_symbol.values() for row in rows),
-            default=None,
-        ),
     )
 
 
@@ -1231,10 +1099,10 @@ def build_data_dependencies_from_snapshot(
     symbols: list[str],
     data_items: list[str],
     bars_by_symbol: dict[str, list[PythonDailyBar]],
-    data_item_records: dict[str, list[PythonDataItemSnapshot]],
     as_of_date: date | None = None,
     daily_bar_reference: dict[str, Any] | None = None,
 ) -> list[PythonDataDependency]:
+    del market, as_of_date
     dependencies: list[PythonDataDependency] = []
     for data_item in data_items:
         if data_item == "cn_a_daily_bars":
@@ -1245,26 +1113,10 @@ def build_data_dependencies_from_snapshot(
                     reference=daily_bar_reference,
                 )
             )
-        elif data_item not in data_item_records:
-            dependencies.append(
-                missing_generic_data_dependency(
-                    data_item_code=data_item,
-                    symbols=symbols,
-                    message=(
-                        "数据项记录表尚未初始化。请先运行数据库迁移并同步或导入 "
-                        f"{data_item}，再运行依赖该数据项的 Python 策略。"
-                    ),
-                )
-            )
         else:
-            dependencies.append(
-                build_generic_data_dependency_from_snapshot(
-                    market=market,
-                    symbols=symbols,
-                    data_item_code=data_item,
-                    records=data_item_records[data_item],
-                    as_of_date=as_of_date,
-                )
+            raise ValueError(
+                "研究任务不能读取未固定的旧通用数据项；请通过 wealth_quant_data "
+                f"解析资产 {data_item} 的 Release 后再提交任务。"
             )
     return dependencies
 
@@ -1281,12 +1133,12 @@ def build_daily_bar_dependency(
     latest_trade_date = max((row.trade_date for row in all_rows), default=None)
     record_count = sum(by_symbol.values())
     status = "missing" if missing_symbols else "ready"
-    read_mode = str((reference or {}).get("read_mode", "legacy_hot_projection"))
+    read_mode = str((reference or {}).get("read_mode", "unresolved"))
     message = (
         (
-            "A 股日 K 已从不可变 Snapshot 读取，并通过兼容热投影双读一致性检查。"
-            if read_mode == "dataset_snapshot"
-            else "A 股日 K 数据覆盖当前回测标的；当前仍使用兼容热投影。"
+            "A 股日 K 已从固定 Snapshot/Release 读取并生成 QueryReceipt。"
+            if read_mode == "data_platform_release"
+            else "A 股日 K 缺少可审计的固定版本证据。"
         )
         if status == "ready"
         else "请先同步并发布 cn_a_daily_bars research Snapshot，再运行 Python 回测。"
@@ -1305,129 +1157,6 @@ def build_daily_bar_dependency(
         coverage=coverage,
         message=message,
     )
-
-
-def build_generic_data_dependency(
-    db: Session,
-    *,
-    market: str,
-    symbols: list[str],
-    data_item_code: str,
-) -> PythonDataDependency:
-    snapshots = load_data_item_snapshots(db, data_items=[data_item_code])
-    if data_item_code not in snapshots:
-        return missing_generic_data_dependency(
-            data_item_code=data_item_code,
-            symbols=symbols,
-            message=(
-                "数据项记录表尚未初始化。请先运行数据库迁移并同步或导入 "
-                f"{data_item_code}，再运行依赖该数据项的 Python 策略。"
-            ),
-        )
-    return build_generic_data_dependency_from_snapshot(
-        market=market,
-        symbols=symbols,
-        data_item_code=data_item_code,
-        records=snapshots[data_item_code],
-    )
-
-
-def build_generic_data_dependency_from_snapshot(
-    *,
-    market: str,
-    symbols: list[str],
-    data_item_code: str,
-    records: list[PythonDataItemSnapshot],
-    as_of_date: date | None = None,
-) -> PythonDataDependency:
-    matching_records = latest_data_item_versions(
-        [
-            record
-            for record in records
-            if generic_dependency_snapshot_matches(record, market=market)
-            and (
-                as_of_date is None
-                or normalize_snapshot_datetime(record.known_at).date() <= as_of_date
-            )
-        ]
-    )
-    by_symbol = {
-        symbol: sum(
-            1
-            for record in matching_records
-            if str(data_item_snapshot_to_row(record).get("symbol", "")) == symbol
-        )
-        for symbol in symbols
-    }
-    missing_symbols = [symbol for symbol, count in by_symbol.items() if count == 0]
-    latest_observed_at = max(
-        (record.known_at for record in matching_records),
-        default=None,
-    )
-    status = "missing" if missing_symbols else "ready"
-    if status == "missing":
-        return missing_generic_data_dependency(
-            data_item_code=data_item_code,
-            symbols=symbols,
-            by_symbol=by_symbol,
-            message=f"请先同步或导入 {data_item_code}，再运行依赖该数据项的 Python 策略。",
-        )
-    return PythonDataDependency(
-        data_item_code=data_item_code,
-        status="ready",
-        record_count=len(matching_records),
-        latest_observed_at=latest_observed_at.isoformat() if latest_observed_at else None,
-        coverage={
-            "by_symbol": by_symbol,
-            "missing_symbols": missing_symbols,
-            "temporal_semantics": "known_at_lte_backtest_end",
-        },
-        message=f"{data_item_code} 已覆盖当前回测标的。",
-    )
-
-
-def missing_generic_data_dependency(
-    *,
-    data_item_code: str,
-    symbols: list[str],
-    message: str,
-    by_symbol: dict[str, int] | None = None,
-) -> PythonDataDependency:
-    coverage_by_symbol = by_symbol or {symbol: 0 for symbol in symbols}
-    return PythonDataDependency(
-        data_item_code=data_item_code,
-        status="missing",
-        record_count=sum(coverage_by_symbol.values()),
-        latest_observed_at=None,
-        coverage={
-            "by_symbol": coverage_by_symbol,
-            "missing_symbols": [
-                symbol for symbol, count in coverage_by_symbol.items() if count == 0
-            ],
-        },
-        message=message,
-    )
-
-
-def generic_dependency_snapshot_matches(
-    record: PythonDataItemSnapshot,
-    *,
-    market: str,
-) -> bool:
-    record_market = record.record_key.get("market") or record.values.get("market")
-    return record_market is None or str(record_market) == market
-
-
-def latest_data_item_versions(
-    records: list[PythonDataItemSnapshot],
-) -> list[PythonDataItemSnapshot]:
-    latest_versions: dict[tuple[str, str], PythonDataItemSnapshot] = {}
-    for record in records:
-        identity = (record.provider_code, record.key_hash)
-        current = latest_versions.get(identity)
-        if current is None or data_item_version_order(record) > (data_item_version_order(current)):
-            latest_versions[identity] = record
-    return sorted(latest_versions.values(), key=data_item_version_order)
 
 
 def run_python_parameter_scan(
@@ -1554,20 +1283,27 @@ def metric_sort_value(metrics: dict[str, Any], sort_metric: str) -> Decimal:
         return Decimal("0")
 
 
-def load_daily_bars(
+def load_daily_bars_from_dataset_snapshot(
     db: Session,
     *,
+    snapshot_id: str,
     market: str,
     symbols: list[str],
     start_date: date,
     end_date: date,
-) -> dict[str, list[PythonDailyBar]]:
+    settings: Settings,
+) -> tuple[dict[str, list[PythonDailyBar]], dict[str, Any]]:
     from app.services.market import get_instrument_by_market_symbol
 
-    market_aliases = daily_bar_market_aliases(market)
-    symbol_aliases = {symbol: daily_bar_symbol_aliases(symbol) for symbol in symbols}
-    query_symbols = sorted({alias for aliases in symbol_aliases.values() for alias in aliases})
-    instruments_by_symbol = {
+    asset, snapshot, release = _resolve_research_asset(
+        db,
+        asset_key="cn_a_daily_bars",
+        snapshot_id=snapshot_id,
+        channel="research",
+        label="研究日线",
+    )
+    del asset
+    instruments = {
         symbol: (
             get_instrument_by_market_symbol(
                 db,
@@ -1584,94 +1320,57 @@ def load_daily_bars(
         )
         for symbol in symbols
     }
-    instrument_ids = {
-        instrument.id for instrument in instruments_by_symbol.values() if instrument is not None
-    }
-    identity_filter: ColumnElement[bool] = DailyBarRecord.symbol.in_(query_symbols)
-    if instrument_ids:
-        identity_filter = or_(
-            identity_filter,
-            DailyBarRecord.instrument_id.in_(instrument_ids),
+    missing = [symbol for symbol, instrument in instruments.items() if instrument is None]
+    if missing:
+        raise ValueError(f"研究标的缺少永久证券身份：{', '.join(missing)}。")
+    references = [
+        RiskInstrumentReference(
+            instrument_id=instrument.id,
+            market=market,
+            symbol=symbol,
         )
-    rows = list(
-        db.scalars(
-            select(DailyBarRecord)
-            .where(
-                DailyBarRecord.market.in_(market_aliases),
-                identity_filter,
-                DailyBarRecord.trade_date >= start_date,
-                DailyBarRecord.trade_date <= end_date,
-            )
-            .order_by(DailyBarRecord.symbol, DailyBarRecord.trade_date)
-        )
-    )
-    result: dict[str, list[PythonDailyBar]] = {symbol: [] for symbol in symbols}
-    rows_by_symbol: dict[str, list[DailyBarRecord]] = {}
-    for row in rows:
-        rows_by_symbol.setdefault(row.symbol, []).append(row)
-    for symbol, aliases in symbol_aliases.items():
-        instrument = instruments_by_symbol[symbol]
-        selected_rows: dict[str, DailyBarRecord] = {}
-        for alias in aliases:
-            for row in rows_by_symbol.get(alias, []):
-                selected_rows[row.id] = row
-        if instrument is not None:
-            for row in rows:
-                if row.instrument_id == instrument.id:
-                    selected_rows[row.id] = row
-        result[symbol] = [
-            daily_bar_to_snapshot(row)
-            for row in sorted(
-                selected_rows.values(),
-                key=lambda item: (item.trade_date, item.symbol),
-            )
-        ]
-    return result
-
-
-def load_daily_bars_from_dataset_snapshot(
-    db: Session,
-    *,
-    snapshot_id: str,
-    market: str,
-    symbols: list[str],
-    start_date: date,
-    end_date: date,
-    settings: Settings,
-) -> tuple[dict[str, list[PythonDailyBar]], dict[str, Any]]:
-    snapshot = db.get(DatasetSnapshot, snapshot_id)
-    if snapshot is None:
-        raise ValueError("研究任务绑定的数据 Snapshot 不存在。")
-    if snapshot.product_code != "cn_a_daily_bars":
-        raise ValueError("研究日线只能从 cn_a_daily_bars Snapshot 读取。")
-
-    symbol_aliases = {symbol: daily_bar_symbol_aliases(symbol) for symbol in symbols}
-    query_symbols = sorted({alias for aliases in symbol_aliases.values() for alias in aliases})
-    result = query_snapshot_data(
-        db,
-        snapshot_id=snapshot.id,
-        settings=settings,
-        symbols=query_symbols,
-        start=start_date,
-        end=end_date,
-        limit=max(snapshot.row_count, 1),
-    )
-    market_aliases = set(daily_bar_market_aliases(market))
-    rows = [
-        row
-        for row in result.rows
-        if str(row.get("market", "")) in market_aliases
+        for symbol, instrument in instruments.items()
+        if instrument is not None
     ]
-    bars_by_symbol: dict[str, list[PythonDailyBar]] = {}
-    for symbol, aliases in symbol_aliases.items():
-        alias_set = set(aliases)
-        selected_rows = [
-            row
-            for row in rows
-            if str(row.get("symbol", "")) in alias_set
-        ]
-        bars_by_symbol[symbol] = [
+    dataset = _query_research_dataset(
+        db,
+        settings=settings,
+        input_name="daily_bars",
+        asset_key="cn_a_daily_bars",
+        snapshot=snapshot,
+        release=release,
+        instruments=references,
+        start_date=start_date,
+        end_date=end_date,
+        decision_time=datetime.now(ZoneInfo("Asia/Shanghai")),
+        purpose=Purpose.BACKTEST,
+        selected_fields=(
+            "instrument_id",
+            "trade_date",
+            "known_at",
+            "ingested_at",
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume",
+            "amount",
+        ),
+    )
+    symbol_by_instrument_id = {
+        instrument.id: symbol
+        for symbol, instrument in instruments.items()
+        if instrument is not None
+    }
+    bars_by_symbol: dict[str, list[PythonDailyBar]] = {symbol: [] for symbol in symbols}
+    for row in dataset.table.to_pylist():
+        instrument_id = str(row["instrument_id"])
+        symbol = symbol_by_instrument_id.get(instrument_id)
+        if symbol is None:
+            raise ValueError(f"研究日线返回未请求的永久证券标识：{instrument_id}。")
+        bars_by_symbol[symbol].append(
             PythonDailyBar(
+                instrument_id=instrument_id,
                 trade_date=_snapshot_trade_date(row["trade_date"]),
                 open=Decimal(str(row["open"])),
                 high=Decimal(str(row["high"])),
@@ -1680,13 +1379,19 @@ def load_daily_bars_from_dataset_snapshot(
                 volume=int(row["volume"]),
                 amount=Decimal(str(row["amount"])),
             )
-            for row in selected_rows
-        ]
+        )
+    for symbol in bars_by_symbol:
+        bars_by_symbol[symbol] = sorted(
+            bars_by_symbol[symbol],
+            key=lambda item: item.trade_date,
+        )
     return bars_by_symbol, {
         "snapshot_id": snapshot.id,
-        "snapshot_manifest_sha256": snapshot.manifest_sha256,
-        "query_engine": result.query_engine,
-        "query_total_rows": result.total_rows,
+        "release_id": release.id,
+        "manifest_hash": snapshot.manifest_hash,
+        "query_receipt_id": dataset.receipt.id,
+        "query_receipt_hash": dataset.receipt.receipt_hash,
+        "result_hash": dataset.receipt.result_hash,
         "loaded_symbols": symbols,
         "start": start_date.isoformat(),
         "end": end_date.isoformat(),
@@ -1748,19 +1453,6 @@ def _snapshot_trade_date(value: object) -> date:
     return date.fromisoformat(str(value))
 
 
-def daily_bar_to_snapshot(row: DailyBarRecord) -> PythonDailyBar:
-    return PythonDailyBar(
-        instrument_id=row.instrument_id,
-        trade_date=row.trade_date,
-        open=row.open,
-        high=row.high,
-        low=row.low,
-        close=row.close,
-        volume=row.volume,
-        amount=row.amount,
-    )
-
-
 def resolve_snapshot_instrument_ids(
     db: Session,
     *,
@@ -1801,52 +1493,13 @@ def resolve_snapshot_instrument_ids(
     return resolved
 
 
-def load_data_item_snapshots(
-    db: Session,
-    *,
-    data_items: list[str],
-) -> dict[str, list[PythonDataItemSnapshot]]:
+def _reject_unbound_assets(data_items: list[str]) -> None:
     requested_items = sorted(set(data_items) - {"cn_a_daily_bars"})
-    if not requested_items:
-        return {}
-    try:
-        records = list(
-            db.scalars(
-                select(DataItemRecord)
-                .where(DataItemRecord.data_item_code.in_(requested_items))
-                .order_by(
-                    DataItemRecord.data_item_code,
-                    DataItemRecord.effective_at,
-                    DataItemRecord.known_at,
-                    DataItemRecord.ingested_at,
-                )
-            )
+    if requested_items:
+        raise ValueError(
+            "Python runner 不读取未固定资产；请通过 wealth_quant_data SDK "
+            f"解析并固定 Release：{', '.join(requested_items)}。"
         )
-    except OperationalError:
-        db.rollback()
-        return {}
-    snapshots: dict[str, list[PythonDataItemSnapshot]] = {
-        data_item_code: [] for data_item_code in requested_items
-    }
-    for record in records:
-        snapshots[record.data_item_code].append(data_item_record_to_snapshot(record))
-    return snapshots
-
-
-def data_item_record_to_snapshot(record: DataItemRecord) -> PythonDataItemSnapshot:
-    return PythonDataItemSnapshot(
-        data_item_code=record.data_item_code,
-        provider_code=record.provider_code,
-        record_key=dict(record.record_key),
-        values=dict(record.values),
-        key_hash=record.key_hash,
-        source_hash=record.source_hash,
-        observed_at=record.observed_at,
-        effective_at=record.effective_at,
-        known_at=record.known_at,
-        ingested_at=record.ingested_at,
-        created_at=record.created_at,
-    )
 
 
 def extract_literal_benchmark_symbols(code: str) -> list[str]:
@@ -1871,24 +1524,6 @@ def extract_literal_benchmark_symbols(code: str) -> list[str]:
         ):
             symbols.append(argument.value.strip())
     return list(dict.fromkeys(symbols))
-
-
-def daily_bar_market_aliases(market: str) -> list[str]:
-    normalized_market = market.strip()
-    if normalized_market == "CN":
-        return ["CN", "CN_A"]
-    if normalized_market == "CN_A":
-        return ["CN_A", "CN"]
-    return [normalized_market]
-
-
-def daily_bar_symbol_aliases(symbol: str) -> list[str]:
-    normalized_symbol = symbol.strip()
-    if normalized_symbol.endswith(".SS"):
-        return [normalized_symbol, f"{normalized_symbol[:-3]}.SH"]
-    if normalized_symbol.endswith(".SH"):
-        return [normalized_symbol, f"{normalized_symbol[:-3]}.SS"]
-    return [normalized_symbol]
 
 
 def execute_strategy_code(
@@ -1920,7 +1555,6 @@ def build_wealthquant_module(context: PythonBacktestContext) -> ModuleType:
     module.get_price = context.get_price  # type: ignore[attr-defined]
     module.data_item = context.data_item  # type: ignore[attr-defined]
     module.data_items = context.data_item  # type: ignore[attr-defined]
-    module.llm_factor = context.llm_factor  # type: ignore[attr-defined]
     module.parameter = context.parameter  # type: ignore[attr-defined]
     module.set_benchmark = context.set_benchmark  # type: ignore[attr-defined]
     module.set_commission = context.set_commission  # type: ignore[attr-defined]
@@ -2104,69 +1738,6 @@ def serializable_value(value: Any) -> Any:
     if isinstance(value, date):
         return value.isoformat()
     return value
-
-
-def data_item_snapshot_matches(
-    record: PythonDataItemSnapshot,
-    *,
-    current_date: date,
-    market: str,
-    key_filters: dict[str, object],
-) -> bool:
-    decision_at = datetime.combine(
-        current_date,
-        time(hour=9, minute=15),
-        tzinfo=ZoneInfo("Asia/Shanghai"),
-    )
-    if (
-        normalize_snapshot_datetime(record.effective_at) > decision_at
-        or normalize_snapshot_datetime(record.known_at) > decision_at
-    ):
-        return False
-    record_market = record.record_key.get("market") or record.values.get("market")
-    if record_market is not None and str(record_market) != market:
-        return False
-    row = data_item_snapshot_to_row(record)
-    return all(str(row.get(field, "")) == str(value) for field, value in key_filters.items())
-
-
-def data_item_version_order(
-    record: PythonDataItemSnapshot,
-) -> tuple[datetime, datetime, datetime, str]:
-    return (
-        normalize_snapshot_datetime(record.effective_at),
-        normalize_snapshot_datetime(record.known_at),
-        normalize_snapshot_datetime(record.ingested_at),
-        record.source_hash,
-    )
-
-
-def normalize_snapshot_datetime(value: datetime) -> datetime:
-    china_timezone = ZoneInfo("Asia/Shanghai")
-    return (
-        value.replace(tzinfo=china_timezone)
-        if value.tzinfo is None
-        else value.astimezone(china_timezone)
-    )
-
-
-def data_item_snapshot_to_row(record: PythonDataItemSnapshot) -> dict[str, Any]:
-    row: dict[str, Any] = {
-        "data_item_code": record.data_item_code,
-        "provider_code": record.provider_code,
-        "observed_at": record.observed_at.isoformat(),
-        "effective_at": record.effective_at.isoformat(),
-        "known_at": record.known_at.isoformat(),
-        "ingested_at": record.ingested_at.isoformat(),
-        "source_hash": record.source_hash,
-    }
-    row.update({key: serializable_value(value) for key, value in record.record_key.items()})
-    row.update({key: serializable_value(value) for key, value in record.values.items()})
-    return row
-
-
-def data_item_record_to_row(record: DataItemRecord) -> dict[str, Any]:
-    return data_item_snapshot_to_row(data_item_record_to_snapshot(record))
 
 
 def build_python_metrics(

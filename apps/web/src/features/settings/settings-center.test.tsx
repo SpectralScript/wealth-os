@@ -7,7 +7,6 @@ const apiMocks = vi.hoisted(() => ({
   createBrokerStatementImport: vi.fn(),
   createFutuOpenDCashDividendImport: vi.fn(),
   createIbkrFlexCorporateActionImport: vi.fn(),
-  createFxRate: vi.fn(),
   createPortfolioAccount: vi.fn(),
   createPortfolioSetup: vi.fn(),
   fetchBrokerCredentials: vi.fn(),
@@ -17,7 +16,6 @@ const apiMocks = vi.hoisted(() => ({
   fetchBrokerStatementTemplate: vi.fn(),
   fetchBrokerLiveAdmissions: vi.fn(),
   fetchBrokerShadowReadiness: vi.fn(),
-  fetchFxRates: vi.fn(),
   fetchSettingsOverview: vi.fn(),
   fetchStrategies: vi.fn(),
   previewFutuOpenDCashFlow: vi.fn(),
@@ -27,7 +25,6 @@ const apiMocks = vi.hoisted(() => ({
   revokeBrokerLiveAdmission: vi.fn(),
   revokeSession: vi.fn(),
   saveBrokerCredential: vi.fn(),
-  syncFxRates: vi.fn(),
 }));
 
 const sessionMocks = vi.hoisted(() => ({
@@ -61,7 +58,6 @@ vi.mock("@/lib/api/auth", () => apiMocks);
 vi.mock("@/lib/api/broker", () => apiMocks);
 vi.mock("@/lib/api/broker-statements", () => apiMocks);
 vi.mock("@/lib/api/corporate-actions", () => apiMocks);
-vi.mock("@/lib/api/market-data", () => apiMocks);
 vi.mock("@/lib/api/portfolio", () => apiMocks);
 vi.mock("@/lib/api/research", () => apiMocks);
 vi.mock("@/lib/api/settings", () => apiMocks);
@@ -182,81 +178,6 @@ describe("SettingsCenter", () => {
       name: "美元模拟账户",
       currency: "USD",
     });
-    apiMocks.createFxRate.mockResolvedValue({
-      id: "fx-new",
-      base_currency: "USD",
-      quote_currency: "CNY",
-      rate_date: "2026-07-19",
-      rate: "7.1200000000",
-    });
-    apiMocks.syncFxRates.mockResolvedValue({
-      job: {
-        id: "data-job-fx-1",
-        job_code: "fred-h10-fx-20260719120000",
-        provider_code: "fred_h10",
-        dataset: "global_fx_rates",
-        market: "FX",
-        symbols: ["USD/CNY", "USD/HKD", "HKD/CNY"],
-        job_type: "sync_fx_rates",
-        status: "completed",
-        started_at: "2026-07-19T12:00:00+08:00",
-        finished_at: "2026-07-19T12:00:01+08:00",
-        records_fetched: 1500,
-        records_inserted: 1490,
-        records_updated: 0,
-        records_failed: 0,
-        error_message: null,
-        params: {},
-        lineage: {},
-        created_at: "2026-07-19T12:00:00+08:00",
-      },
-      records_fetched: 1500,
-      records_inserted: 1490,
-      records_reused: 10,
-      quality_issue_count: 0,
-    });
-    apiMocks.fetchFxRates.mockResolvedValue([
-      {
-        id: "fx-2",
-        provider_id: "provider-fx",
-        base_currency: "USD",
-        quote_currency: "CNY",
-        rate_date: "2026-07-19",
-        rate: "7.1200000000",
-        source_reference: "中国外汇交易中心公开收盘价",
-        source_hash: "b".repeat(64),
-        known_at: "2026-07-19T16:00:00+08:00",
-        ingested_at: "2026-07-19T16:01:00+08:00",
-        created_at: "2026-07-19T16:01:00+08:00",
-        provider: {
-          id: "provider-fx",
-          code: "manual_fx",
-          name: "人工录入 FX 汇率",
-          provider_type: "manual",
-          is_active: true,
-        },
-      },
-      {
-        id: "fx-1",
-        provider_id: "provider-fx",
-        base_currency: "USD",
-        quote_currency: "CNY",
-        rate_date: "2026-07-18",
-        rate: "7.1000000000",
-        source_reference: "中国外汇交易中心公开收盘价",
-        source_hash: "a".repeat(64),
-        known_at: "2026-07-18T16:00:00+08:00",
-        ingested_at: "2026-07-18T16:01:00+08:00",
-        created_at: "2026-07-18T16:01:00+08:00",
-        provider: {
-          id: "provider-fx",
-          code: "manual_fx",
-          name: "人工录入 FX 汇率",
-          provider_type: "manual",
-          is_active: true,
-        },
-      },
-    ]);
     apiMocks.fetchSettingsOverview.mockResolvedValue(settingsOverview);
     apiMocks.fetchBrokerCredentials.mockResolvedValue([]);
     apiMocks.fetchCorporateActionEntitlements.mockResolvedValue([]);
@@ -451,34 +372,12 @@ describe("SettingsCenter", () => {
     expect(screen.queryByText("* · *")).toBeNull();
   });
 
-  it("交易接入页面可录入正式 FX 并新增外币账本账户", async () => {
+  it("交易接入页面可新增外币账本账户", async () => {
     renderWithNotifications(
       <SettingsCenter accessToken="access-token" workspace="trading-access" />,
     );
 
-    expect((await screen.findAllByText("USD/CNY")).length).toBe(2);
-    fireEvent.click(screen.getByRole("button", { name: "录入正式汇率" }));
-    fireEvent.change(screen.getByLabelText("汇率"), {
-      target: { value: "7.13" },
-    });
-    fireEvent.change(screen.getByLabelText("来源说明"), {
-      target: { value: "中国外汇交易中心公开收盘价" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "保存不可变版本" }));
-
-    await waitFor(() => {
-      expect(apiMocks.createFxRate).toHaveBeenCalledWith(
-        "access-token",
-        expect.objectContaining({
-          provider_code: "manual_fx",
-          base_currency: "USD",
-          quote_currency: "CNY",
-          rate: "7.13",
-          source_reference: "中国外汇交易中心公开收盘价",
-        }),
-      );
-    });
-
+    await screen.findByRole("button", { name: "新增币种账户" });
     fireEvent.click(screen.getByRole("button", { name: "新增币种账户" }));
     fireEvent.change(screen.getByLabelText("账户名称"), {
       target: { value: "美元长期账户" },
@@ -856,34 +755,6 @@ describe("SettingsCenter", () => {
       );
     });
     expect(await screen.findByText("公司行动结算校验通过")).toBeTruthy();
-  });
-
-  it("交易接入页面可一键同步官方 FX 历史并展示任务结果", async () => {
-    renderWithNotifications(
-      <SettingsCenter accessToken="access-token" workspace="trading-access" />,
-    );
-
-    expect(await screen.findByRole("button", { name: "同步官方历史" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "同步官方历史" }));
-
-    expect(
-      screen.getByRole("heading", { name: "同步 Federal Reserve H.10 汇率" }),
-    ).toBeTruthy();
-    expect(screen.getByText("USD/HKD")).toBeTruthy();
-    expect(screen.getByText("HKD/CNY")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "开始同步" }));
-
-    await waitFor(() => {
-      expect(apiMocks.syncFxRates).toHaveBeenCalledWith("access-token", {
-        start: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        end: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        pairs: ["USD/CNY", "USD/HKD", "HKD/CNY"],
-      });
-    });
-    expect(await screen.findByText("最近一次官方同步已完成")).toBeTruthy();
-    expect(
-      screen.getByText(/新增 1490 条，复用 10 条，未发现新的数据质量问题/),
-    ).toBeTruthy();
   });
 
   it("交易接入页面没有记录时提供配置和交易回路入口", async () => {

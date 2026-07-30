@@ -32,7 +32,6 @@ def build_vectorized_snapshot() -> PythonResearchSnapshot:
     ]
     return PythonResearchSnapshot(
         bars_by_symbol={"600000.SS": bars},
-        data_item_records={},
         data_dependencies=[
             PythonDataDependency(
                 data_item_code="cn_a_daily_bars",

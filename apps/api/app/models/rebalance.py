@@ -24,7 +24,6 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.fx_conversion import FxConversionPlan
     from app.models.market import Instrument
-    from app.models.market_data import FactorExposureRecord
     from app.models.order import OrderPlan
     from app.models.policy import InvestmentPolicy, RiskBudget
     from app.models.portfolio import Account, Portfolio
@@ -175,17 +174,23 @@ class TargetPositionFactorExposure(Base):
         nullable=False,
     )
     factor_exposure_record_id: Mapped[str] = mapped_column(
-        ForeignKey("factor_exposure_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
         nullable=False,
     )
     factor_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
     model_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    # G8 切换前生成的历史记录没有可验证的新平台 Release/Receipt，迁移只回填
+    # 能由旧证据证明的字段并保留 NULL；切换后的生产写入必须提供完整证据。
+    as_of: Mapped[date | None] = mapped_column(Date, index=True)
     exposure: Mapped[Decimal] = mapped_column(Numeric(18, 8), nullable=False)
+    source_hash: Mapped[str | None] = mapped_column(String(64))
+    snapshot_id: Mapped[str | None] = mapped_column(String(36))
+    release_id: Mapped[str | None] = mapped_column(String(36))
+    query_receipt_id: Mapped[str | None] = mapped_column(String(36))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     target_position: Mapped[TargetPosition] = relationship(back_populates="factor_exposures")
-    factor_exposure_record: Mapped[FactorExposureRecord] = relationship()
 
 
 class TargetStrategyContribution(Base):
@@ -279,15 +284,15 @@ class RebalanceProposal(Base):
         index=True,
     )
     dataset_snapshot_id: Mapped[str | None] = mapped_column(
-        ForeignKey("dataset_snapshots.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
     )
     dataset_release_id: Mapped[str | None] = mapped_column(
-        ForeignKey("dataset_releases.id", ondelete="RESTRICT"),
+        String(36),
     )
     dataset_read_mode: Mapped[str] = mapped_column(
         String(40),
-        default="legacy_hot_projection",
+        default="data_platform_release",
         nullable=False,
     )
     dataset_query_summary: Mapped[dict[str, object]] = mapped_column(
@@ -526,7 +531,7 @@ class RebalanceFxRequirement(Base):
     )
     reference_rate: Mapped[Decimal] = mapped_column(Numeric(24, 10), nullable=False)
     fx_rate_record_id: Mapped[str] = mapped_column(
-        ForeignKey("fx_rate_records.id", ondelete="RESTRICT"),
+        String(36),
         index=True,
         nullable=False,
     )

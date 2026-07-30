@@ -286,7 +286,6 @@ def qlib_snapshot() -> PythonResearchSnapshot:
         bars_by_symbol[symbol] = rows
     return PythonResearchSnapshot(
         bars_by_symbol=bars_by_symbol,
-        data_item_records={},
         data_dependencies=[
             PythonDataDependency(
                 data_item_code="cn_a_daily_bars",

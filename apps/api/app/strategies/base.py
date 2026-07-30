@@ -1,9 +1,8 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Protocol
-
-from app.models import DailyBarRecord
 
 
 @dataclass(frozen=True)
@@ -18,13 +17,27 @@ class SignalCandidate:
     details: dict[str, object]
 
 
+class StrategyBar(Protocol):
+    @property
+    def market(self) -> str: ...
+
+    @property
+    def symbol(self) -> str: ...
+
+    @property
+    def trade_date(self) -> date: ...
+
+    @property
+    def close(self) -> Decimal: ...
+
+
 class StrategyEngine(Protocol):
     code: str
 
     def generate(
         self,
         *,
-        bars: list[DailyBarRecord],
+        bars: Sequence[StrategyBar],
         parameters: dict[str, object],
     ) -> list[SignalCandidate]: ...
 

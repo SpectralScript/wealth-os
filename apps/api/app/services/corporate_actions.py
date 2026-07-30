@@ -21,7 +21,6 @@ from app.models import (
     CorporateActionEntitlement,
     CorporateActionLedgerEvent,
     CorporateActionLotAllocation,
-    DataQualityIssue,
     Instrument,
     Market,
     PortfolioLedgerSnapshot,
@@ -33,6 +32,7 @@ from app.models import (
 from app.models.portfolio import CashMovement
 from app.schemas.corporate_action import CorporateActionTerminalSettlementCreate
 from app.services.auth import write_audit
+from app.services.data_platform_quality import find_open_quality_issue, open_quality_issue
 from app.services.market import get_instrument_by_market_symbol
 from app.services.portfolio import get_portfolio
 
@@ -1712,46 +1712,26 @@ def _record_processing_issue(
     issue_type: str,
     description: str,
 ) -> None:
-    matches = list(
-        db.scalars(
-            select(DataQualityIssue).where(
-                DataQualityIssue.dataset == "cn_a_corporate_actions",
-                DataQualityIssue.provider_code == action.provider_code,
-                DataQualityIssue.market == market,
-                DataQualityIssue.symbol == symbol,
-                DataQualityIssue.issue_type == issue_type,
-                DataQualityIssue.issue_date == action.ex_date,
-                DataQualityIssue.status == "OPEN",
-            )
+    title = f"{issue_type}:{portfolio_id}:{action.id}"
+    if (
+        find_open_quality_issue(
+            db,
+            asset_key="cn_a_corporate_actions",
+            title=title,
         )
-    )
-    if any(
-        issue.evidence.get("portfolio_id") == portfolio_id
-        and issue.evidence.get("source_hash") == action.source_hash
-        for issue in matches
+        is not None
     ):
         return
-    db.add(
-        DataQualityIssue(
-            dataset="cn_a_corporate_actions",
-            provider_code=action.provider_code,
-            market=market,
-            symbol=symbol,
-            issue_type=issue_type,
-            severity="error",
-            issue_date=action.ex_date,
-            description=description,
-            evidence={
-                "portfolio_id": portfolio_id,
-                "corporate_action_id": action.id,
-                "source_event_id": action.source_event_id,
-                "source_hash": action.source_hash,
-                "record_date": (
-                    action.record_date.isoformat()
-                    if action.record_date is not None
-                    else None
-                ),
-            },
-            status="OPEN",
-        )
+    open_quality_issue(
+        db,
+        asset_key="cn_a_corporate_actions",
+        title=title,
+        description=(
+            f"{description}\n"
+            f"portfolio_id={portfolio_id}; market={market}; symbol={symbol}; "
+            f"provider={action.provider_code}; source_event_id={action.source_event_id}; "
+            f"source_hash={action.source_hash}; ex_date={action.ex_date.isoformat()}"
+        ),
+        actor="corporate_action_processor",
+        occurred_at=now_china(),
     )

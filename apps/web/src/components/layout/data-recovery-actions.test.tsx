@@ -18,7 +18,7 @@ describe("DataRecoveryActionGroup", () => {
       "/data/runs",
     );
     expect(within(group).getByRole("link", { name: "查看数据项" }).getAttribute("href")).toBe(
-      "/data/items",
+      "/data/assets",
     );
   });
 
@@ -33,8 +33,8 @@ describe("DataRecoveryActionGroup", () => {
     expect(screen.getByRole("link", { name: "同步证券主数据" }).getAttribute("href")).toBe(
       "/data/runs",
     );
-    expect(screen.getByRole("link", { name: "查看数据项" }).getAttribute("href")).toBe(
-      "/data/items",
+    expect(screen.getByRole("link", { name: "查看数据资产" }).getAttribute("href")).toBe(
+      "/data/assets",
     );
   });
 });

@@ -4,21 +4,25 @@ import hashlib
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Protocol
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.application.data_products import query_snapshot_data
 from app.application.reference_event_data import (
     ReferenceEventDatasetError,
     ReferenceEventInstrument,
     freeze_reference_event_dataset_evidence,
 )
+from app.application.risk_data import (
+    RiskInstrumentReference,
+    load_risk_daily_bars_from_snapshot,
+    resolve_risk_dataset_reference,
+)
 from app.core.config import Settings
-from app.models import DatasetRelease, DatasetSnapshot
+from app.domain.data import Purpose
+from app.infrastructure.data import DatasetSnapshotModel
 
 
 class PerformanceDatasetReferenceError(ValueError):
@@ -111,74 +115,32 @@ def resolve_performance_dataset_reference(
     performance_date: date,
     symbols: list[str],
 ) -> FrozenPerformanceDatasetReference:
-    release: DatasetRelease | None = None
-    snapshot: DatasetSnapshot | None = None
     selection_mode = "explicit_snapshot" if snapshot_id else "production_release"
-
-    if snapshot_id:
-        snapshot = db.get(DatasetSnapshot, snapshot_id)
-        if snapshot is None:
-            raise PerformanceDatasetReferenceError("指定的绩效数据 Snapshot 不存在。")
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_daily_bars",
-                DatasetRelease.alias == "production",
-                DatasetRelease.snapshot_id == snapshot.id,
-            )
-            .order_by(DatasetRelease.generation.desc())
+    try:
+        reference = resolve_risk_dataset_reference(
+            db,
+            snapshot_id=snapshot_id,
+            start_date=performance_date,
+            end_date=performance_date,
+            symbols=symbols,
         )
-        if release is None:
-            raise PerformanceDatasetReferenceError(
-                "绩效重建只能显式绑定已发布为 production 的数据 Snapshot。"
-            )
-    else:
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_daily_bars",
-                DatasetRelease.alias == "production",
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-        if release is not None:
-            snapshot = db.get(DatasetSnapshot, release.snapshot_id)
-
+    except ValueError as exc:
+        raise PerformanceDatasetReferenceError(str(exc)) from exc
+    assert reference.snapshot_id is not None
+    snapshot = db.get(DatasetSnapshotModel, reference.snapshot_id)
     if snapshot is None:
-        return FrozenPerformanceDatasetReference(
-            snapshot_id=None,
-            release_id=None,
-            read_mode="legacy_hot_projection",
-            query_start=None,
-            query_summary={
-                "product_code": "cn_a_daily_bars",
-                "selection_mode": "legacy_fallback",
-                "release_alias": "production",
-                "performance_date": performance_date.isoformat(),
-                "symbols": symbols,
-            },
-        )
-
-    _validate_performance_snapshot(snapshot, performance_date=performance_date)
-    assert snapshot.effective_start is not None
+        raise PerformanceDatasetReferenceError("绩效 Snapshot 不存在。")
     return FrozenPerformanceDatasetReference(
         snapshot_id=snapshot.id,
-        release_id=release.id if release is not None else None,
-        read_mode="dataset_snapshot",
-        query_start=snapshot.effective_start,
+        release_id=reference.release_id,
+        read_mode="data_platform_release",
+        query_start=_as_date(snapshot.effective_start),
         query_summary={
-            "product_code": snapshot.product_code,
+            **reference.query_summary,
             "selection_mode": selection_mode,
-            "snapshot_id": snapshot.id,
-            "release_id": release.id if release is not None else None,
-            "release_alias": "production",
-            "release_generation": release.generation if release is not None else None,
-            "snapshot_manifest_sha256": snapshot.manifest_sha256,
-            "snapshot_quality_status": snapshot.quality_status,
-            "start": snapshot.effective_start.isoformat(),
+            "start": _as_date(snapshot.effective_start).isoformat(),
             "end": performance_date.isoformat(),
             "performance_date": performance_date.isoformat(),
-            "symbols": symbols,
         },
     )
 
@@ -192,75 +154,38 @@ def load_performance_daily_bars_from_snapshot(
     end_date: date,
     settings: Settings,
 ) -> tuple[list[SnapshotPerformanceDailyBar], dict[str, Any]]:
-    snapshot = db.get(DatasetSnapshot, snapshot_id)
-    if snapshot is None:
-        raise PerformanceDatasetReferenceError("绩效重建绑定的数据 Snapshot 不存在。")
-    if snapshot.product_code != "cn_a_daily_bars":
-        raise PerformanceDatasetReferenceError("绩效收盘价只能从 cn_a_daily_bars Snapshot 读取。")
-
-    instruments_by_alias: dict[str, list[PerformanceInstrumentReference]] = {}
-    for instrument in instruments:
-        for alias in _symbol_aliases(instrument.symbol):
-            instruments_by_alias.setdefault(alias, []).append(instrument)
-    query_symbols = sorted(instruments_by_alias)
-    rows: list[dict[str, Any]] = []
-    query_engines: set[str] = set()
-    query_total_rows = 0
-    for offset in range(0, len(query_symbols), 100):
-        result = query_snapshot_data(
+    try:
+        rows, evidence = load_risk_daily_bars_from_snapshot(
             db,
-            snapshot_id=snapshot.id,
+            snapshot_id=snapshot_id,
+            instruments=[
+                RiskInstrumentReference(
+                    instrument_id=item.instrument_id,
+                    market=item.market,
+                    symbol=item.symbol,
+                )
+                for item in instruments
+            ],
+            start_date=start_date,
+            end_date=end_date,
             settings=settings,
-            symbols=query_symbols[offset : offset + 100],
-            start=start_date,
-            end=end_date,
-            limit=max(snapshot.row_count, 1),
+            purpose=Purpose.PERFORMANCE,
         )
-        rows.extend(result.rows)
-        query_engines.add(result.query_engine)
-        query_total_rows += result.total_rows
-
-    bars_by_identity: dict[tuple[str, date], SnapshotPerformanceDailyBar] = {}
-    for row in rows:
-        symbol = str(row.get("symbol", "")).strip().upper()
-        market = str(row.get("market", "")).strip().upper()
-        candidates = [
-            candidate
-            for candidate in instruments_by_alias.get(symbol, [])
-            if market in _market_aliases(candidate.market)
-        ]
-        if len(candidates) != 1:
-            raise PerformanceDatasetReferenceError(
-                f"绩效 Snapshot 行 {market}/{symbol} 无法唯一映射到永久证券标识。"
-            )
-        instrument = candidates[0]
-        trade_date = _as_date(row["trade_date"])
-        identity = (instrument.instrument_id, trade_date)
-        if identity in bars_by_identity:
-            raise PerformanceDatasetReferenceError("绩效 Snapshot 存在重复的证券交易日记录。")
-        bars_by_identity[identity] = SnapshotPerformanceDailyBar(
-            id=f"dataset:{snapshot.id}:{instrument.instrument_id}:{trade_date.isoformat()}",
-            instrument_id=instrument.instrument_id,
-            trade_date=trade_date,
-            close=Decimal(str(row["close"])),
-        )
-
+    except ValueError as exc:
+        raise PerformanceDatasetReferenceError(str(exc)) from exc
     bars = sorted(
-        bars_by_identity.values(),
+        (
+            SnapshotPerformanceDailyBar(
+                id=row.id,
+                instrument_id=row.instrument_id,
+                trade_date=row.trade_date,
+                close=row.close,
+            )
+            for row in rows
+        ),
         key=lambda item: (item.instrument_id or "", item.trade_date),
     )
-    return bars, {
-        "snapshot_id": snapshot.id,
-        "snapshot_manifest_sha256": snapshot.manifest_sha256,
-        "query_engines": sorted(query_engines),
-        "query_total_rows": query_total_rows,
-        "loaded_row_count": len(bars),
-        "loaded_instrument_ids": sorted(
-            {bar.instrument_id for bar in bars if bar.instrument_id is not None}
-        ),
-        "start": start_date.isoformat(),
-        "end": end_date.isoformat(),
-    }
+    return bars, evidence
 
 
 def select_performance_price_bars(
@@ -308,45 +233,9 @@ def performance_price_bars_hash(
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _validate_performance_snapshot(
-    snapshot: DatasetSnapshot,
-    *,
-    performance_date: date,
-) -> None:
-    if snapshot.product_code != "cn_a_daily_bars":
-        raise PerformanceDatasetReferenceError("绩效日线只能绑定 cn_a_daily_bars Snapshot。")
-    if snapshot.status != "ready" or snapshot.quality_status != "passed":
-        raise PerformanceDatasetReferenceError(
-            "绩效重建只能绑定已就绪且通过质量门的数据 Snapshot。"
-        )
-    if (
-        snapshot.effective_start is None
-        or snapshot.effective_end is None
-        or snapshot.effective_end < performance_date
-        or snapshot.effective_start > performance_date
-    ):
-        raise PerformanceDatasetReferenceError(
-            "production Snapshot 未覆盖绩效日期，请先完成历史回补并重新发布。"
-        )
-
-
-def _symbol_aliases(symbol: str) -> list[str]:
-    normalized = symbol.strip().upper()
-    if normalized.endswith(".SS"):
-        return [normalized, f"{normalized[:-3]}.SH"]
-    if normalized.endswith(".SH"):
-        return [normalized, f"{normalized[:-3]}.SS"]
-    return [normalized]
-
-
-def _market_aliases(market: str) -> set[str]:
-    normalized = market.strip().upper()
-    if normalized in {"CN", "CN_A"}:
-        return {"CN", "CN_A"}
-    return {normalized}
-
-
 def _as_date(value: object) -> date:
+    if isinstance(value, datetime):
+        return value.astimezone(UTC).date() if value.tzinfo else value.date()
     if isinstance(value, date):
         return value
     return date.fromisoformat(str(value))

@@ -176,4 +176,4 @@ test 使用独立 project、网络和数据卷，成功或失败后都清理资�
 - API 连错数据库：检查容器内 `DATABASE_URL`，不要混用宿主机临时 SQLite 与 Compose PostgreSQL。
 - 数据库缺表：重新运行 `development up`；若仍失败，再单独运行 `development migrate` 并查看 Alembic 日志。
 - test 残留：运行 `./scripts/wealth-quant test down --volumes` 清理同名 project。
-- 数据源失败：转到[DataHub 运行手册](../operations/datahub.md)。
+- 数据源失败：转到[数据平台运行手册](../operations/data-platform.md)。

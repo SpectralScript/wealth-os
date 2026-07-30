@@ -392,9 +392,9 @@ function buildDataQualityIssueHref(overview: TradingOverviewRead) {
     overview.data_quality_issues.find((issue) => issue.status === "open") ??
     overview.data_quality_issues[0];
 
-  return firstIssue?.dataset
-    ? `/data/items?dataset=${encodeURIComponent(firstIssue.dataset)}`
-    : "/data/items";
+  return firstIssue
+    ? `/data/quality/${encodeURIComponent(firstIssue.id)}`
+    : "/data/quality";
 }
 
 function draftSourceText(sourceType: string) {

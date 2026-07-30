@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.broker import BrokerStatusRead, ReconciliationRunRead
 from app.schemas.corporate_action import CorporateActionEntitlementRead
-from app.schemas.datahub import DataQualityIssueRead
+from app.schemas.data_platform import QualityIssueRead
 from app.schemas.order import OrderPlanRead, OrderRead, TradeRead
 from app.schemas.portfolio import (
     PortfolioRead,
@@ -100,6 +100,6 @@ class TradingOverviewRead(BaseModel):
     risk_summary: dict[str, int]
     broker_status: BrokerStatusRead
     reconciliation_runs: list[ReconciliationRunRead] = Field(default_factory=list)
-    data_quality_issues: list[DataQualityIssueRead]
+    data_quality_issues: list[QualityIssueRead]
     pending_actions: list[TradingPendingActionRead]
     timeline: list[TradingTimelineItemRead]

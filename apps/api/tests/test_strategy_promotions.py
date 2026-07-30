@@ -81,6 +81,7 @@ def build_session() -> Session:
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
     return sessionmaker(
         bind=engine,
@@ -111,7 +112,6 @@ def build_snapshot() -> PythonResearchSnapshot:
             "600000.SS": "stock-1",
             "000300.SH": "benchmark-1",
         },
-        data_item_records={},
         data_dependencies=[
             PythonDataDependency(
                 data_item_code="cn_a_daily_bars",

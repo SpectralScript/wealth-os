@@ -1,0 +1,114 @@
+rule_files:
+  - /etc/prometheus/rules/data-platform-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: data_asset_freshness_seconds{asset="fixture_asset"}
+        values: 90001x21
+      - series: data_plan_fire_delay_seconds_bucket{le="600"}
+        values: 0+1x20
+      - series: data_plan_fire_delay_seconds_bucket{le="+Inf"}
+        values: 0+1x20
+      - series: data_source_request_total{source="fixture_source",stream="fixture_stream",result="authentication_failed"}
+        values: 0+1x20
+      - series: data_source_request_total{source="fixture_source",stream="fixture_stream",result="source_schema_changed"}
+        values: 0+1x20
+      - series: data_quality_check_total{check="fixture_check",status="failed",severity="critical"}
+        values: 0+1x20
+      - series: data_projection_drift_total{projection="outbox"}
+        values: 0+1x20
+      - series: up{job="data-worker"}
+        values: 0x21
+      - series: data_projection_drift_total{projection="object_hash"}
+        values: 0+1x20
+      - series: data_projection_drift_total{projection="watermark"}
+        values: 0+1x20
+      - series: data_projection_drift_total{projection="release_head"}
+        values: 0+1x20
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DataAssetFreshnessSlaBreached
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: production 数据超过新鲜度 SLA
+      - eval_time: 20m
+        alertname: DataAutomationFireDelayed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: AutomationPolicy 连续延迟触发
+      - eval_time: 20m
+        alertname: DataSourceAuthenticationFailure
+        exp_alerts:
+          - exp_labels:
+              result: authentication_failed
+              severity: critical
+              source: fixture_source
+              stream: fixture_stream
+            exp_annotations:
+              summary: Source 认证或权限失败
+      - eval_time: 20m
+        alertname: DataSourceSchemaChanged
+        exp_alerts:
+          - exp_labels:
+              result: source_schema_changed
+              severity: critical
+              source: fixture_source
+              stream: fixture_stream
+            exp_annotations:
+              summary: Source schema fingerprint 变化
+      - eval_time: 20m
+        alertname: DataQualityBlocked
+        exp_alerts:
+          - exp_labels:
+              check: fixture_check
+              severity: critical
+              status: failed
+            exp_annotations:
+              summary: 数据质量门阻断
+      - eval_time: 20m
+        alertname: DataOutboxStalled
+        exp_alerts:
+          - exp_labels:
+              projection: outbox
+              severity: critical
+            exp_annotations:
+              summary: transactional outbox 长时间未发布
+      - eval_time: 20m
+        alertname: DataWorkerHeartbeatLost
+        exp_alerts:
+          - exp_labels:
+              job: data-worker
+              severity: critical
+            exp_annotations:
+              summary: Data Worker heartbeat 或 lease 丢失
+      - eval_time: 20m
+        alertname: DataObjectHashMismatch
+        exp_alerts:
+          - exp_labels:
+              projection: object_hash
+              severity: critical
+            exp_annotations:
+              summary: 对象存储与数据库 hash 对账失败
+      - eval_time: 20m
+        alertname: DataWatermarkStalled
+        exp_alerts:
+          - exp_labels:
+              projection: watermark
+              severity: warning
+            exp_annotations:
+              summary: watermark 长时间不推进
+      - eval_time: 20m
+        alertname: DataReleaseConflict
+        exp_alerts:
+          - exp_labels:
+              projection: release_head
+              severity: critical
+            exp_annotations:
+              summary: release channel 发生并发冲突

@@ -1,0 +1,405 @@
+{
+  "format_version": 1,
+  "baseline_id": "data-platform-five-assets-2026-07-24-v1",
+  "frozen_at": "2026-07-28T00:00:00+08:00",
+  "purpose": "为数据模块彻底重构提供不依赖旧运行代码的离线正确性判据。",
+  "identity_semantics": "instrument_id 使用固定 fixture 身份 instrument:CN:SSE:600000.SH，避免旧数据库随机主键破坏确定性。",
+  "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+  "assets": {
+    "cn_a_daily_bars": {
+      "source": "apps/api/tests/test_data_products.py::FakeProductRawFetcher",
+      "scope": {
+        "market": "CN_A",
+        "symbols": [
+          "600000.SH"
+        ],
+        "start": "2026-07-24",
+        "end": "2026-07-24",
+        "provider_code": "tushare"
+      },
+      "raw_file": "raw/cn_a_daily_bars.json",
+      "canonical_file": "canonical/cn_a_daily_bars.jsonl",
+      "schema": [
+        {"name": "market", "type": "string", "nullable": false},
+        {"name": "symbol", "type": "string", "nullable": false},
+        {"name": "trade_date", "type": "date", "nullable": false},
+        {"name": "open", "type": "decimal(18,4)", "nullable": false},
+        {"name": "high", "type": "decimal(18,4)", "nullable": false},
+        {"name": "low", "type": "decimal(18,4)", "nullable": false},
+        {"name": "close", "type": "decimal(18,4)", "nullable": false},
+        {"name": "volume", "type": "int64", "nullable": false},
+        {"name": "amount", "type": "decimal(24,4)", "nullable": false},
+        {"name": "provider_code", "type": "string", "nullable": false},
+        {"name": "known_at", "type": "datetime", "nullable": false}
+      ],
+      "primary_key": ["market", "symbol", "trade_date"],
+      "temporal_semantics": {
+        "effective": "trade_date",
+        "known": "known_at",
+        "ingested": null,
+        "legacy_gap": "旧日线 canonical contract 未提供 ingested_at；基线明确冻结该缺口。"
+      },
+      "snapshot_manifest": {
+        "snapshot_id": "golden:cn_a_daily_bars:2026-07-24:v1",
+        "contract_version": 1,
+        "row_count": 1,
+        "canonical_hash": "sha256:0e7ebd82613d47907a60095e9874de5c837778fd3f9a2360327a8163e396a430",
+        "schema_hash": "sha256:aa99d25ba188d96dde6c9c09f43d7b0f48a4db8712162759b3406cb83a249cf8",
+        "primary_key_hash": "sha256:44d59c7611adae3a78cc3b9a294c6536870a22d3705bd73718508cab229b7af0",
+        "temporal_ranges": {
+          "effective": {"field": "trade_date", "min": "2026-07-24", "max": "2026-07-24"},
+          "known": {"field": "known_at", "min": "2026-07-24T12:00:00+08:00", "max": "2026-07-24T12:00:00+08:00"},
+          "ingested": null
+        },
+        "coverage": {
+          "markets": ["CN_A"],
+          "symbols": ["600000.SH"],
+          "instrument_ids": [],
+          "effective_dates": ["2026-07-24"]
+        },
+        "quality_results": [
+          {"check_code": "non_empty", "status": "passed", "evidence": {"row_count": 1}},
+          {"check_code": "primary_key_unique", "status": "passed", "evidence": {"duplicate_count": 0}},
+          {"check_code": "ohlc_consistency", "status": "passed", "evidence": {"invalid_count": 0}}
+        ],
+        "quality_status": "passed"
+      },
+      "release_manifest": {
+        "channel": "production",
+        "generation": 1,
+        "snapshot_id": "golden:cn_a_daily_bars:2026-07-24:v1",
+        "eligible": true,
+        "released_at": "2026-07-28T00:00:00+08:00"
+      }
+    },
+    "cn_a_trade_calendar": {
+      "source": "apps/api/tests/test_data_products.py::FakeMarketStateRawFetcher",
+      "scope": {
+        "market": "CN_A",
+        "start": "2026-07-24",
+        "end": "2026-07-25",
+        "provider_code": "tushare"
+      },
+      "raw_file": "raw/cn_a_trade_calendar.json",
+      "canonical_file": "canonical/cn_a_trade_calendar.jsonl",
+      "schema": [
+        {"name": "market", "type": "string", "nullable": false},
+        {"name": "trade_date", "type": "date", "nullable": false},
+        {"name": "is_open", "type": "boolean", "nullable": false},
+        {"name": "provider_code", "type": "string", "nullable": false},
+        {"name": "known_at", "type": "datetime", "nullable": false}
+      ],
+      "primary_key": ["market", "trade_date"],
+      "temporal_semantics": {
+        "effective": "trade_date",
+        "known": "known_at",
+        "ingested": null,
+        "legacy_gap": "旧交易日历 canonical contract 未提供 ingested_at；基线明确冻结该缺口。"
+      },
+      "snapshot_manifest": {
+        "snapshot_id": "golden:cn_a_trade_calendar:2026-07-24_2026-07-25:v1",
+        "contract_version": 1,
+        "row_count": 2,
+        "canonical_hash": "sha256:2f602d5cf5afe5f0b9a67f92db098a3ef3cb31aa7bc60a4fda0b71935e4ae136",
+        "schema_hash": "sha256:dfd5a309b10749c0ee45be41c02139b87f944e6dd8242dccb2f7e47af8c9a647",
+        "primary_key_hash": "sha256:5e193c9c2fe46914bd24939d6c8a2c98bae3109872cfb795b3f446bc743f4161",
+        "temporal_ranges": {
+          "effective": {"field": "trade_date", "min": "2026-07-24", "max": "2026-07-25"},
+          "known": {"field": "known_at", "min": "2026-07-24T12:00:00+08:00", "max": "2026-07-24T12:00:00+08:00"},
+          "ingested": null
+        },
+        "coverage": {
+          "markets": ["CN_A"],
+          "symbols": [],
+          "instrument_ids": [],
+          "effective_dates": ["2026-07-24", "2026-07-25"]
+        },
+        "quality_results": [
+          {"check_code": "non_empty", "status": "passed", "evidence": {"row_count": 2}},
+          {"check_code": "primary_key_unique", "status": "passed", "evidence": {"duplicate_count": 0}},
+          {"check_code": "natural_date_coverage", "status": "passed", "evidence": {"missing_count": 0, "missing_dates": []}}
+        ],
+        "quality_status": "passed"
+      },
+      "release_manifest": {
+        "channel": "production",
+        "generation": 1,
+        "snapshot_id": "golden:cn_a_trade_calendar:2026-07-24_2026-07-25:v1",
+        "eligible": true,
+        "released_at": "2026-07-28T00:00:00+08:00"
+      }
+    },
+    "cn_a_trading_statuses": {
+      "source": "apps/api/tests/test_data_products.py::FakeMarketStateRawFetcher",
+      "scope": {
+        "market": "CN_A",
+        "symbols": [
+          "600000.SH"
+        ],
+        "start": "2026-07-24",
+        "end": "2026-07-24",
+        "provider_code": "tushare",
+        "coverage_semantics": "完整交易日证券清单"
+      },
+      "raw_file": "raw/cn_a_trading_statuses.json",
+      "canonical_file": "canonical/cn_a_trading_statuses.jsonl",
+      "schema": [
+        {"name": "market", "type": "string", "nullable": false},
+        {"name": "instrument_id", "type": "string", "nullable": false},
+        {"name": "symbol", "type": "string", "nullable": false},
+        {"name": "status", "type": "string", "nullable": false},
+        {"name": "reason", "type": "string", "nullable": true},
+        {"name": "effective_at", "type": "datetime", "nullable": false},
+        {"name": "known_at", "type": "datetime", "nullable": false},
+        {"name": "ingested_at", "type": "datetime", "nullable": false},
+        {"name": "provider_code", "type": "string", "nullable": false}
+      ],
+      "primary_key": ["instrument_id", "effective_at", "known_at"],
+      "temporal_semantics": {
+        "effective": "effective_at",
+        "known": "known_at",
+        "ingested": "ingested_at"
+      },
+      "snapshot_manifest": {
+        "snapshot_id": "golden:cn_a_trading_statuses:2026-07-24:v1",
+        "contract_version": 1,
+        "row_count": 1,
+        "canonical_hash": "sha256:ebce01107638a35ac03c394e00a54048bbbe1ac036393c463b4102cba2a570b2",
+        "schema_hash": "sha256:b2f2470eaf9fb0b50fe304e71526ea87c8a698679e27a37f4da80ecf67815d52",
+        "primary_key_hash": "sha256:a42bb5d68ec983f8354a56c3241f65c11f99e398b0ea04a4afc7e41000541e5e",
+        "temporal_ranges": {
+          "effective": {"field": "effective_at", "min": "2026-07-24T00:00:00+08:00", "max": "2026-07-24T00:00:00+08:00"},
+          "known": {"field": "known_at", "min": "2026-07-24T12:00:00+08:00", "max": "2026-07-24T12:00:00+08:00"},
+          "ingested": {"field": "ingested_at", "min": "2026-07-24T12:00:00+08:00", "max": "2026-07-24T12:00:00+08:00"}
+        },
+        "coverage": {
+          "markets": ["CN_A"],
+          "symbols": ["600000.SH"],
+          "instrument_ids": ["instrument:CN:SSE:600000.SH"],
+          "effective_dates": ["2026-07-24"]
+        },
+        "quality_results": [
+          {"check_code": "non_empty", "status": "passed", "evidence": {"row_count": 1}},
+          {"check_code": "point_in_time_unique", "status": "passed", "evidence": {"duplicate_count": 0}},
+          {"check_code": "allowed_status", "status": "passed", "evidence": {"invalid_statuses": []}},
+          {"check_code": "open_day_instrument_coverage", "status": "passed", "evidence": {"missing_count": 0, "missing": []}}
+        ],
+        "quality_status": "passed"
+      },
+      "release_manifest": {
+        "channel": "production",
+        "generation": 1,
+        "snapshot_id": "golden:cn_a_trading_statuses:2026-07-24:v1",
+        "eligible": true,
+        "released_at": "2026-07-28T00:00:00+08:00"
+      }
+    },
+    "cn_a_adj_factors": {
+      "source": "apps/api/tests/test_data_products.py::FakeReferenceEventRawFetcher",
+      "scope": {
+        "market": "CN_A",
+        "symbols": [
+          "600000.SH"
+        ],
+        "start": "2026-07-24",
+        "end": "2026-07-24",
+        "provider_code": "tushare"
+      },
+      "raw_file": "raw/cn_a_adj_factors.json",
+      "canonical_file": "canonical/cn_a_adj_factors.jsonl",
+      "schema": [
+        {"name": "market", "type": "string", "nullable": false},
+        {"name": "instrument_id", "type": "string", "nullable": false},
+        {"name": "symbol", "type": "string", "nullable": false},
+        {"name": "trade_date", "type": "date", "nullable": false},
+        {"name": "adj_factor", "type": "decimal(18,8)", "nullable": false},
+        {"name": "source_hash", "type": "string", "nullable": false},
+        {"name": "known_at", "type": "datetime", "nullable": false},
+        {"name": "ingested_at", "type": "datetime", "nullable": false},
+        {"name": "provider_code", "type": "string", "nullable": false}
+      ],
+      "primary_key": ["instrument_id", "trade_date", "source_hash"],
+      "temporal_semantics": {
+        "effective": "trade_date",
+        "known": "known_at",
+        "ingested": "ingested_at"
+      },
+      "snapshot_manifest": {
+        "snapshot_id": "golden:cn_a_adj_factors:2026-07-24:v1",
+        "contract_version": 1,
+        "row_count": 1,
+        "canonical_hash": "sha256:30c86b261e3b19dd43ce9c72fa4478075400b45741d90e23f8438c8ae0abc18b",
+        "schema_hash": "sha256:a3ecea8b1009ade232b21a35daa8f0b364036cb163af211333f578b95e7e6853",
+        "primary_key_hash": "sha256:e57c5b5748a94dd94a4487200b46606bfd2d571a5e33dc0037cf2ad5ede47ce3",
+        "temporal_ranges": {
+          "effective": {"field": "trade_date", "min": "2026-07-24", "max": "2026-07-24"},
+          "known": {"field": "known_at", "min": "2026-07-24T12:00:00+08:00", "max": "2026-07-24T12:00:00+08:00"},
+          "ingested": {"field": "ingested_at", "min": "2026-07-24T12:00:00+08:00", "max": "2026-07-24T12:00:00+08:00"}
+        },
+        "coverage": {
+          "markets": ["CN_A"],
+          "symbols": ["600000.SH"],
+          "instrument_ids": ["instrument:CN:SSE:600000.SH"],
+          "effective_dates": ["2026-07-24"]
+        },
+        "quality_results": [
+          {"check_code": "non_empty", "status": "passed", "evidence": {"row_count": 1}},
+          {"check_code": "primary_key_unique", "status": "passed", "evidence": {"duplicate_count": 0}},
+          {"check_code": "positive_factor", "status": "passed", "evidence": {"invalid_count": 0, "invalid": []}},
+          {"check_code": "permanent_identity_coverage", "status": "passed", "evidence": {"missing_count": 0}}
+        ],
+        "quality_status": "passed"
+      },
+      "release_manifest": {
+        "channel": "production",
+        "generation": 1,
+        "snapshot_id": "golden:cn_a_adj_factors:2026-07-24:v1",
+        "eligible": true,
+        "released_at": "2026-07-28T00:00:00+08:00"
+      }
+    },
+    "cn_a_corporate_actions": {
+      "source": "apps/api/tests/test_data_products.py::FakeReferenceEventRawFetcher",
+      "scope": {
+        "market": "CN_A",
+        "symbols": [
+          "600000.SH"
+        ],
+        "start": "2026-07-24",
+        "end": "2026-07-24",
+        "provider_code": "tushare",
+        "event_scope": "ex_date"
+      },
+      "raw_file": "raw/cn_a_corporate_actions.json",
+      "canonical_file": "canonical/cn_a_corporate_actions.jsonl",
+      "schema": [
+        {"name": "market", "type": "string", "nullable": false},
+        {"name": "instrument_id", "type": "string", "nullable": false},
+        {"name": "symbol", "type": "string", "nullable": false},
+        {"name": "action_type", "type": "string", "nullable": false},
+        {"name": "source_event_id", "type": "string", "nullable": false},
+        {"name": "source_hash", "type": "string", "nullable": false},
+        {"name": "ex_date", "type": "date", "nullable": false},
+        {"name": "record_date", "type": "date", "nullable": true},
+        {"name": "payable_date", "type": "date", "nullable": true},
+        {"name": "effective_at", "type": "datetime", "nullable": false},
+        {"name": "known_at", "type": "datetime", "nullable": false},
+        {"name": "ingested_at", "type": "datetime", "nullable": false},
+        {"name": "status", "type": "string", "nullable": false},
+        {"name": "terms_json", "type": "string", "nullable": false},
+        {"name": "provider_code", "type": "string", "nullable": false}
+      ],
+      "primary_key": ["instrument_id", "provider_code", "source_event_id", "source_hash"],
+      "temporal_semantics": {
+        "effective": "effective_at",
+        "known": "known_at",
+        "ingested": "ingested_at"
+      },
+      "snapshot_manifest": {
+        "snapshot_id": "golden:cn_a_corporate_actions:2026-07-24:v1",
+        "contract_version": 1,
+        "row_count": 1,
+        "canonical_hash": "sha256:6fd1206493ea158308df359ad9c2e4a6538c0ca4229cacf343cd8d8e132ef0c5",
+        "schema_hash": "sha256:84c0055f1a1549e7d52aa1c45eec0164032875a4bf989e39a2fdd9374c6f9512",
+        "primary_key_hash": "sha256:c91f518f45f03816fae440468f25e48288fdca4c3ddb85875d7f054ca3a4e001",
+        "temporal_ranges": {
+          "effective": {"field": "effective_at", "min": "2026-07-24T00:00:00+08:00", "max": "2026-07-24T00:00:00+08:00"},
+          "known": {"field": "known_at", "min": "2026-07-20T23:59:59.999999+08:00", "max": "2026-07-20T23:59:59.999999+08:00"},
+          "ingested": {"field": "ingested_at", "min": "2026-07-24T12:00:00+08:00", "max": "2026-07-24T12:00:00+08:00"}
+        },
+        "coverage": {
+          "markets": ["CN_A"],
+          "symbols": ["600000.SH"],
+          "instrument_ids": ["instrument:CN:SSE:600000.SH"],
+          "effective_dates": ["2026-07-24"]
+        },
+        "quality_results": [
+          {"check_code": "complete_event_scope", "status": "passed", "evidence": {"row_count": 1}},
+          {"check_code": "version_identity_unique", "status": "passed", "evidence": {"duplicate_count": 0}},
+          {"check_code": "permanent_identity_coverage", "status": "passed", "evidence": {"missing_count": 0}},
+          {"check_code": "point_in_time_fields", "status": "passed", "evidence": {"invalid_count": 0}}
+        ],
+        "quality_status": "passed"
+      },
+      "release_manifest": {
+        "channel": "production",
+        "generation": 1,
+        "snapshot_id": "golden:cn_a_corporate_actions:2026-07-24:v1",
+        "eligible": true,
+        "released_at": "2026-07-28T00:00:00+08:00"
+      }
+    }
+  },
+  "files": {
+    "raw/cn_a_daily_bars.json": {
+      "sha256": "sha256:6d59f9732a721be2f0d97dc02eab437179696cfc075a235ccb37e6b7ca39e8ae",
+      "source": "apps/api/tests/test_data_products.py::FakeProductRawFetcher 的 TuShare daily 完整响应",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "trade_date 是来源业务日期；获取时点由固定基准上下文 2026-07-24T12:00:00+08:00 定义。",
+      "scope": "CN_A/600000.SH，2026-07-24。"
+    },
+    "canonical/cn_a_daily_bars.jsonl": {
+      "sha256": "sha256:091f1e74c74c30e0013e5cd8e4e772822ffe82b25735307a5296bdbb70826e3f",
+      "source": "raw/cn_a_daily_bars.json 经旧 cn_a_daily_bars v1 contract 一次性离线冻结",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "effective=trade_date，known=known_at，ingested 缺失并明确为 legacy gap。",
+      "scope": "CN_A/600000.SH，2026-07-24。"
+    },
+    "raw/cn_a_trade_calendar.json": {
+      "sha256": "sha256:59a11bb843645329f5e82f79df705e9755c965e3c31e3f81befa964b66e85576",
+      "source": "apps/api/tests/test_data_products.py::FakeMarketStateRawFetcher 的 TuShare trade_cal 完整响应",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "cal_date 是来源业务日期；获取时点由固定基准上下文 2026-07-24T12:00:00+08:00 定义。",
+      "scope": "CN_A，2026-07-24 至 2026-07-25 的连续自然日。"
+    },
+    "canonical/cn_a_trade_calendar.jsonl": {
+      "sha256": "sha256:3c995e9c2a4751ba09a75f101fabc76fe5335cbb34704a1b1ba8d8c9097c9d7b",
+      "source": "raw/cn_a_trade_calendar.json 经旧 cn_a_trade_calendar v1 contract 一次性离线冻结",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "effective=trade_date，known=known_at，ingested 缺失并明确为 legacy gap。",
+      "scope": "CN_A，2026-07-24 至 2026-07-25 的连续自然日。"
+    },
+    "raw/cn_a_trading_statuses.json": {
+      "sha256": "sha256:0709b8e37bc7e34c15bf227ee523fc45f7a6ce5f6c811c46d18f24c84b9471cb",
+      "source": "apps/api/tests/test_data_products.py::FakeMarketStateRawFetcher 的 TuShare suspend_d 完整响应",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "trade_date 与 suspend_timing 描述来源事件生效边界；获取时点固定。",
+      "scope": "CN_A/600000.SH，2026-07-24 的完整交易日证券清单。"
+    },
+    "canonical/cn_a_trading_statuses.jsonl": {
+      "sha256": "sha256:256b4890dd88279887c29df8706f2b9981a0903ffddceec4421828fdb51e3fa2",
+      "source": "raw/cn_a_trading_statuses.json 经旧 cn_a_trading_statuses v1 contract 一次性离线冻结",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "effective=effective_at，known=known_at，ingested=ingested_at。",
+      "scope": "CN_A/600000.SH，2026-07-24。"
+    },
+    "raw/cn_a_adj_factors.json": {
+      "sha256": "sha256:b3ed88c0e92839d513c97fdff8937454c09593370600027f424f93f22f398a85",
+      "source": "apps/api/tests/test_data_products.py::FakeReferenceEventRawFetcher 的 TuShare adj_factor 完整响应",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "trade_date 是因子业务日期；获取时点固定。",
+      "scope": "CN_A/600000.SH，2026-07-24。"
+    },
+    "canonical/cn_a_adj_factors.jsonl": {
+      "sha256": "sha256:9aa8e53b07a50930e9f07ce8460788842bcbe66f578ca28257084cef89a8815e",
+      "source": "raw/cn_a_adj_factors.json 经旧 cn_a_adj_factors v1 contract 一次性离线冻结",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "effective=trade_date，known=known_at，ingested=ingested_at。",
+      "scope": "CN_A/600000.SH，2026-07-24。"
+    },
+    "raw/cn_a_corporate_actions.json": {
+      "sha256": "sha256:afaaefbf77d1f0fb09b307f012a349be80480d39bc21d5d85e48f65f6e4d092a",
+      "source": "apps/api/tests/test_data_products.py::FakeReferenceEventRawFetcher 的 TuShare dividend 完整响应",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "ex_date 为生效日，ann_date 为来源可知日；固定获取时点为入库时点。",
+      "scope": "CN_A/600000.SH，ex_date=2026-07-24。"
+    },
+    "canonical/cn_a_corporate_actions.jsonl": {
+      "sha256": "sha256:a4bfdbe26578c4f9a3eeb0613cca5d3a5a3b1566cc2a758f39d6a5328b97d857",
+      "source": "raw/cn_a_corporate_actions.json 经旧 cn_a_corporate_actions v1 contract 一次性离线冻结",
+      "generation_command": "uv run --project apps/api python apps/api/scripts/verify_data_platform_golden_baseline.py --bundle apps/api/tests/fixtures/data_platform/golden_baseline --emit-hashes",
+      "temporal_semantics": "effective=effective_at，known=known_at，ingested=ingested_at。",
+      "scope": "CN_A/600000.SH，ex_date=2026-07-24。"
+    }
+  }
+}

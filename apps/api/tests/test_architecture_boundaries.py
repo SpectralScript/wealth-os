@@ -54,70 +54,24 @@ def test_application_layer_does_not_depend_on_http_routes() -> None:
     assert violations == []
 
 
-def test_stock_research_raw_job_delegates_research_document_projection() -> None:
-    source = (
-        API_APP_ROOT / "datahub" / "jobs" / "stock_research_raw.py"
-    ).read_text(encoding="utf-8")
-
-    assert "materialize_research_documents(" in source
-    assert "NewsSource(" not in source
-    assert "SourceDocument(" not in source
-    assert "NewsArticle(" not in source
-    assert "NewsInstrumentLink(" not in source
+def test_legacy_datahub_runtime_is_removed() -> None:
+    assert not list((API_APP_ROOT / "datahub").rglob("*.py"))
 
 
-def test_document_archive_worker_delegates_application_use_case() -> None:
-    source = (
-        API_APP_ROOT / "workers" / "document_archive_tasks.py"
-    ).read_text(encoding="utf-8")
-
-    assert "archive_source_documents_use_case(" in source
-    assert "from app.services" not in source
-    assert "db.commit" not in source
-    assert "SourceDocumentArchive(" not in source
-    assert "DataJob(" not in source
-    assert "httpx" not in source
+def test_legacy_data_workers_are_removed() -> None:
+    for file_name in (
+        "document_archive_tasks.py",
+        "fx_tasks.py",
+        "instrument_master_tasks.py",
+        "instrument_lifecycle_tasks.py",
+        "trading_status_tasks.py",
+    ):
+        assert not (API_APP_ROOT / "workers" / file_name).exists()
 
 
-def test_migrated_data_routes_delegate_to_application_queries() -> None:
-    source = (API_APP_ROOT / "api" / "v1" / "data.py").read_text(encoding="utf-8")
-    expectations = {
-        "get_etf_holding_snapshots": "query_etf_holding_snapshots(",
-        "post_etf_holding_snapshot": "import_etf_holding_snapshot_use_case(",
-        "get_gics_imports": "query_gics_imports(",
-        "post_gics_import": "import_gics_classifications_use_case(",
-        "get_data_overview": "query_data_overview(",
-        "get_data_workspace_overview": "query_data_workspace_overview(",
-        "get_data_dimensions": "query_data_dimensions(",
-        "list_data_providers": "query_data_providers(",
-        "put_provider_config": "save_data_provider_config(",
-        "post_all_provider_health_checks": "check_all_data_provider_health(",
-        "post_provider_health_check": "check_data_provider_health(",
-        "put_dimension_source_selections": "save_dimension_source_selections(",
-        "list_data_jobs": "query_data_jobs(",
-        "list_data_job_workbench": "query_data_job_workbench(",
-        "get_ashare_bootstrap_status": "query_ashare_bootstrap_status(",
-        "run_ashare_bootstrap": "run_ashare_bootstrap_use_case(",
-        "run_data_job": "run_data_job_use_case(",
-        "list_quality_issues": "query_quality_issues(",
-        "resolve_quality_issue": "resolve_quality_issue_by_id(",
-        "list_data_item_records": "query_data_item_records(",
-        "list_lineage_events": "query_lineage_events(",
-    }
-
-    for function_name, application_call in expectations.items():
-        route_source = function_source(source, function_name)
-        assert application_call in route_source
-        assert "select(" not in route_source
-        assert "db.scalar" not in route_source
-        assert "db.execute" not in route_source
-        assert "db.commit" not in route_source
-        assert "db.refresh" not in route_source
-
-    assert "DATA_DIMENSION_CATALOG =" not in source
-    assert "PROVIDER_CATALOG =" not in source
-    assert "def build_overview_dataset(" not in source
-    assert "def build_dimension_catalog(" not in source
+def test_legacy_data_route_modules_are_removed() -> None:
+    for file_name in ("data.py", "data_products.py", "market_data.py"):
+        assert not (API_APP_ROOT / "api" / "v1" / file_name).exists()
 
 
 def test_status_projection_is_not_rebuilt_in_routes() -> None:
@@ -290,32 +244,8 @@ def test_execution_and_report_workers_delegate_to_application_use_cases() -> Non
             assert application_call in source
 
 
-def test_data_workers_delegate_transactions_to_application_use_cases() -> None:
-    expectations = {
-        "document_archive_tasks.py": "archive_source_documents_use_case(",
-        "fx_tasks.py": "sync_fred_h10_fx_use_case(",
-        "instrument_master_tasks.py": "sync_cn_a_instrument_master_use_case(",
-        "instrument_lifecycle_tasks.py": "process_due_lifecycle_events_use_case(",
-        "trading_status_tasks.py": "sync_cn_a_trading_statuses_use_case(",
-    }
-
-    for file_name, application_call in expectations.items():
-        source = (API_APP_ROOT / "workers" / file_name).read_text(encoding="utf-8")
-        assert application_call in source
-        assert "from app.services" not in source
-        assert "db.commit" not in source
-
-
 def test_strategy_health_worker_delegates_to_application_use_cases() -> None:
-    source = (API_APP_ROOT / "workers" / "strategy_health_tasks.py").read_text(
-        encoding="utf-8"
-    )
-
-    assert "run_strategy_health_scan_use_case(" in source
-    assert "deliver_strategy_health_alerts_use_case(" in source
-    assert "from app.services" not in source
-    assert "from app.models" not in source
-    assert "db.commit" not in source
+    assert not (API_APP_ROOT / "workers" / "strategy_health_tasks.py").exists()
 
 
 def test_research_worker_delegates_task_control_to_application_use_cases() -> None:
@@ -459,42 +389,5 @@ def test_frontend_features_do_not_depend_on_compatibility_client() -> None:
     assert violations == []
 
 
-def test_compatibility_client_reexports_migrated_domains() -> None:
-    source = (WEB_ROOT / "lib" / "api-client.ts").read_text(encoding="utf-8")
-
-    assert 'from "@/lib/api/auth"' in source
-    assert 'from "@/lib/api/broker"' in source
-    assert 'from "@/lib/api/broker-statements"' in source
-    assert 'from "@/lib/api/corporate-actions"' in source
-    assert 'from "@/lib/api/data"' in source
-    assert 'from "@/lib/api/fx-conversion"' in source
-    assert 'from "@/lib/api/market"' in source
-    assert 'from "@/lib/api/market-data"' in source
-    assert 'from "@/lib/api/optimization"' in source
-    assert 'from "@/lib/api/platform"' in source
-    assert 'from "@/lib/api/portfolio"' in source
-    assert 'from "@/lib/api/research"' in source
-    assert 'from "@/lib/api/review"' in source
-    assert 'from "@/lib/api/rebalance"' in source
-    assert 'from "@/lib/api/risk"' in source
-    assert 'from "@/lib/api/settings"' in source
-    assert 'from "@/lib/api/trading"' in source
-    assert "\nimport " not in source
-    assert "export function " not in source
-    assert "export async function " not in source
-    assert "export function fetchSettingsOverview(" not in source
-    assert "export function fetchBrokerCredentials(" not in source
-    assert "export function fetchBrokerStatementImports(" not in source
-    assert "export function revokeSession(" not in source
-    assert "export function fetchFxRates(" not in source
-    assert "export function createPortfolioAccount(" not in source
-    assert "export function fetchCorporateActionEntitlements(" not in source
-    assert "export function runDataJob(" not in source
-    assert "export function fetchDataOverview(" not in source
-    assert "export function fetchDataProviders(" not in source
-    assert "export function fetchDataQualityIssues(" not in source
-    assert "export function fetchMarkets(" not in source
-    assert "export function fetchPortfolios(" not in source
-    assert "export function fetchResearchRuns(" not in source
-    assert "export function fetchReviewOverview(" not in source
-    assert "export function fetchTrades(" not in source
+def test_compatibility_client_is_removed() -> None:
+    assert not (WEB_ROOT / "lib" / "api-client.ts").exists()

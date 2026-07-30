@@ -33,6 +33,7 @@ def build_api_client() -> Generator[
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
     session_local = sessionmaker(
         bind=engine,

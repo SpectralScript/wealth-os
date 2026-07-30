@@ -317,7 +317,7 @@ DataHub 端点需要认证，属于 V1 优化计划已落地能力，用于数�
 
 `cn_a_instruments` 使用 TuShare 时会分别读取 `L/D/P/G` 四类 `stock_basic` 记录，并校验 `delist_date`。退市会关闭来源 ticker 的有效期但保留永久 `instrument_id`；接口不会推断或执行账户现金清算。
 
-DataHub 运行步骤见 [DataHub 运行](../operations/datahub.md)。
+数据平台运行步骤见[数据平台运行手册](../operations/data-platform.md)。
 
 ### GICS 授权分类
 

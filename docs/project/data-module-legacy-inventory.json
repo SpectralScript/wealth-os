@@ -1,0 +1,576 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-07-28",
+  "policy": {
+    "description": "旧数据模块对象只能减少，不能新增、改名复制或扩散到新的文件。",
+    "next_stage": "DM-00B",
+    "cutover_removal_stage": "DM-54..DM-57"
+  },
+  "source_scan": {
+    "roots": [
+      "apps/api/app",
+      "apps/web/src"
+    ],
+    "extensions": [
+      ".py",
+      ".ts",
+      ".tsx"
+    ]
+  },
+  "legacy_file_sets": [
+    {
+      "name": "旧 DataHub package",
+      "root": "apps/api/app/datahub",
+      "recursive": true,
+      "patterns": [
+        "*.py"
+      ],
+      "baseline_files": [
+        "apps/api/app/datahub/__init__.py",
+        "apps/api/app/datahub/adapters/__init__.py",
+        "apps/api/app/datahub/adapters/ashare_core.py",
+        "apps/api/app/datahub/adapters/generic.py",
+        "apps/api/app/datahub/adapters/registry.py",
+        "apps/api/app/datahub/adapters/stock_research_batch1.py",
+        "apps/api/app/datahub/adapters/stock_research_generic.py",
+        "apps/api/app/datahub/catalog/__init__.py",
+        "apps/api/app/datahub/catalog/control_plane.py",
+        "apps/api/app/datahub/catalog/stock_research.py",
+        "apps/api/app/datahub/jobs/__init__.py",
+        "apps/api/app/datahub/jobs/ashare_datasets.py",
+        "apps/api/app/datahub/jobs/daily_bars.py",
+        "apps/api/app/datahub/jobs/data_item_records.py",
+        "apps/api/app/datahub/jobs/fx_rates.py",
+        "apps/api/app/datahub/jobs/stock_research_raw.py",
+        "apps/api/app/datahub/jobs/trading_statuses.py",
+        "apps/api/app/datahub/product_acquisition.py",
+        "apps/api/app/datahub/provider_raw_fetcher.py",
+        "apps/api/app/datahub/providers/__init__.py",
+        "apps/api/app/datahub/providers/akshare_provider.py",
+        "apps/api/app/datahub/providers/common.py",
+        "apps/api/app/datahub/providers/etf_disclosure_provider.py",
+        "apps/api/app/datahub/providers/fred_fx_provider.py",
+        "apps/api/app/datahub/providers/gics_provider.py",
+        "apps/api/app/datahub/providers/tushare_provider.py",
+        "apps/api/app/datahub/raw_fetcher.py",
+        "apps/api/app/datahub/registry.py",
+        "apps/api/app/datahub/validators/__init__.py",
+        "apps/api/app/datahub/validators/corporate_actions.py",
+        "apps/api/app/datahub/validators/daily_bars.py"
+      ]
+    },
+    {
+      "name": "旧 application 顶层数据服务",
+      "root": "apps/api/app/application",
+      "recursive": false,
+      "patterns": [
+        "data_*.py"
+      ],
+      "baseline_files": [
+        "apps/api/app/application/data_background.py",
+        "apps/api/app/application/data_bootstrap.py",
+        "apps/api/app/application/data_imports.py",
+        "apps/api/app/application/data_jobs.py",
+        "apps/api/app/application/data_overview.py",
+        "apps/api/app/application/data_products.py",
+        "apps/api/app/application/data_providers.py",
+        "apps/api/app/application/data_records.py",
+        "apps/api/app/application/data_sources.py",
+        "apps/api/app/application/data_workspace.py"
+      ]
+    },
+    {
+      "name": "旧集中 ORM",
+      "root": "apps/api/app/models",
+      "recursive": false,
+      "patterns": [
+        "data*.py"
+      ],
+      "baseline_files": [
+        "apps/api/app/models/data_product.py",
+        "apps/api/app/models/datahub.py"
+      ]
+    },
+    {
+      "name": "旧集中 API schema",
+      "root": "apps/api/app/schemas",
+      "recursive": false,
+      "patterns": [
+        "data*.py"
+      ],
+      "baseline_files": [
+        "apps/api/app/schemas/data_products.py",
+        "apps/api/app/schemas/datahub.py"
+      ]
+    }
+  ],
+  "consumer_guards": [
+    {
+      "name": "旧 DataHub package import",
+      "pattern": "app.datahub",
+      "baseline_total": 86,
+      "allowed_roots": [
+        "apps/api/app/datahub"
+      ],
+      "allowed_files": [
+        "apps/api/app/api/v1/data.py",
+        "apps/api/app/api/v1/market_data.py",
+        "apps/api/app/application/dashboard_projection.py",
+        "apps/api/app/application/data_background.py",
+        "apps/api/app/application/data_bootstrap.py",
+        "apps/api/app/application/data_jobs.py",
+        "apps/api/app/application/data_overview.py",
+        "apps/api/app/application/data_products.py",
+        "apps/api/app/application/data_providers.py",
+        "apps/api/app/application/data_workspace.py",
+        "apps/api/app/cli/datahub_daily_bars.py",
+        "apps/api/app/cli/datahub_raw_worker.py",
+        "apps/api/app/services/factor_research_labels.py"
+      ],
+      "baseline_file_counts": {
+        "apps/api/app/api/v1/data.py": 5,
+        "apps/api/app/api/v1/market_data.py": 2,
+        "apps/api/app/application/dashboard_projection.py": 1,
+        "apps/api/app/application/data_background.py": 6,
+        "apps/api/app/application/data_bootstrap.py": 2,
+        "apps/api/app/application/data_jobs.py": 5,
+        "apps/api/app/application/data_overview.py": 1,
+        "apps/api/app/application/data_products.py": 7,
+        "apps/api/app/application/data_providers.py": 1,
+        "apps/api/app/application/data_workspace.py": 1,
+        "apps/api/app/cli/datahub_daily_bars.py": 3,
+        "apps/api/app/cli/datahub_raw_worker.py": 2,
+        "apps/api/app/datahub/adapters/ashare_core.py": 3,
+        "apps/api/app/datahub/adapters/registry.py": 3,
+        "apps/api/app/datahub/adapters/stock_research_batch1.py": 2,
+        "apps/api/app/datahub/adapters/stock_research_generic.py": 3,
+        "apps/api/app/datahub/catalog/control_plane.py": 2,
+        "apps/api/app/datahub/jobs/__init__.py": 1,
+        "apps/api/app/datahub/jobs/ashare_datasets.py": 2,
+        "apps/api/app/datahub/jobs/daily_bars.py": 2,
+        "apps/api/app/datahub/jobs/data_item_records.py": 1,
+        "apps/api/app/datahub/jobs/fx_rates.py": 2,
+        "apps/api/app/datahub/jobs/stock_research_raw.py": 5,
+        "apps/api/app/datahub/jobs/trading_statuses.py": 1,
+        "apps/api/app/datahub/product_acquisition.py": 4,
+        "apps/api/app/datahub/provider_raw_fetcher.py": 4,
+        "apps/api/app/datahub/providers/__init__.py": 4,
+        "apps/api/app/datahub/providers/akshare_provider.py": 1,
+        "apps/api/app/datahub/providers/etf_disclosure_provider.py": 1,
+        "apps/api/app/datahub/providers/fred_fx_provider.py": 1,
+        "apps/api/app/datahub/providers/gics_provider.py": 1,
+        "apps/api/app/datahub/providers/tushare_provider.py": 1,
+        "apps/api/app/datahub/registry.py": 2,
+        "apps/api/app/datahub/validators/__init__.py": 1,
+        "apps/api/app/datahub/validators/corporate_actions.py": 1,
+        "apps/api/app/datahub/validators/daily_bars.py": 1,
+        "apps/api/app/services/factor_research_labels.py": 1
+      },
+      "replacement": "SourceConnector、MaterializationDefinition、AssetCheckDefinition 或对应 application port",
+      "owner_stages": [
+        "DM-21..DM-25",
+        "DM-37..DM-49"
+      ]
+    },
+    {
+      "name": "旧 DataProduct application import",
+      "pattern": "app.application.data_products",
+      "baseline_total": 7,
+      "allowed_roots": [],
+      "allowed_files": [
+        "apps/api/app/api/v1/data_products.py",
+        "apps/api/app/application/data_jobs.py",
+        "apps/api/app/application/performance_data.py",
+        "apps/api/app/application/risk_data.py",
+        "apps/api/app/application/trading_data.py",
+        "apps/api/app/backtesting/python_runner.py",
+        "apps/api/app/workers/data_product_tasks.py"
+      ],
+      "baseline_file_counts": {
+        "apps/api/app/api/v1/data_products.py": 1,
+        "apps/api/app/application/data_jobs.py": 1,
+        "apps/api/app/application/performance_data.py": 1,
+        "apps/api/app/application/risk_data.py": 1,
+        "apps/api/app/application/trading_data.py": 1,
+        "apps/api/app/backtesting/python_runner.py": 1,
+        "apps/api/app/workers/data_product_tasks.py": 1
+      },
+      "replacement": "SnapshotQueryPort、PointInTimeQueryPort、CreateRun 或新 Worker application command",
+      "owner_stages": [
+        "DM-26C",
+        "DM-46A..DM-49",
+        "DM-54"
+      ]
+    },
+    {
+      "name": "旧 DataProduct ORM import",
+      "pattern": "app.models.data_product",
+      "baseline_total": 3,
+      "allowed_roots": [],
+      "allowed_files": [
+        "apps/api/app/application/data_products.py",
+        "apps/api/app/application/market_state_data.py",
+        "apps/api/app/models/__init__.py"
+      ],
+      "baseline_file_counts": {
+        "apps/api/app/application/data_products.py": 1,
+        "apps/api/app/application/market_state_data.py": 1,
+        "apps/api/app/models/__init__.py": 1
+      },
+      "replacement": "data_platform schema repository 或领域查询端口",
+      "owner_stages": [
+        "DM-12",
+        "DM-48",
+        "DM-56"
+      ]
+    },
+    {
+      "name": "旧 DataHub ORM import",
+      "pattern": "app.models.datahub",
+      "baseline_total": 2,
+      "allowed_roots": [],
+      "allowed_files": [
+        "apps/api/app/application/data_products.py",
+        "apps/api/app/models/__init__.py"
+      ],
+      "baseline_file_counts": {
+        "apps/api/app/application/data_products.py": 1,
+        "apps/api/app/models/__init__.py": 1
+      },
+      "replacement": "data_platform schema repository",
+      "owner_stages": [
+        "DM-12",
+        "DM-56"
+      ]
+    },
+    {
+      "name": "旧 DataProduct DTO import",
+      "pattern": "app.schemas.data_products",
+      "baseline_total": 3,
+      "allowed_roots": [],
+      "allowed_files": [
+        "apps/api/app/api/v1/data_products.py",
+        "apps/api/app/application/data_jobs.py",
+        "apps/api/app/application/data_products.py"
+      ],
+      "baseline_file_counts": {
+        "apps/api/app/api/v1/data_products.py": 1,
+        "apps/api/app/application/data_jobs.py": 1,
+        "apps/api/app/application/data_products.py": 1
+      },
+      "replacement": "新 application DTO 与目标 OpenAPI schema",
+      "owner_stages": [
+        "DM-29..DM-30C",
+        "DM-56"
+      ]
+    },
+    {
+      "name": "旧数据项页面入口",
+      "pattern": "/data/items",
+      "baseline_total": 74,
+      "allowed_roots": [],
+      "allowed_files": [
+        "apps/api/app/application/dashboard_projection.py",
+        "apps/web/src/app/(main)/legacy-redirects.test.ts",
+        "apps/web/src/app/(main)/legacy-redirects.ts",
+        "apps/web/src/components/layout/action-list.test.tsx",
+        "apps/web/src/components/layout/data-recovery-actions.test.tsx",
+        "apps/web/src/components/layout/data-recovery-actions.tsx",
+        "apps/web/src/components/layout/main-navigation.ts",
+        "apps/web/src/components/layout/main-shell.test.tsx",
+        "apps/web/src/components/layout/workflow-routing.test.ts",
+        "apps/web/src/features/dashboard/internal-dashboard.test.tsx",
+        "apps/web/src/features/dashboard/internal-dashboard.tsx",
+        "apps/web/src/features/data/data-center.test.tsx",
+        "apps/web/src/features/data/data-center.tsx",
+        "apps/web/src/features/data/data-item-model.test.ts",
+        "apps/web/src/features/data/data-item-model.ts",
+        "apps/web/src/features/data/data-run-panel.tsx",
+        "apps/web/src/features/data/data-source-panel.tsx",
+        "apps/web/src/features/data/data-source-workbench.tsx",
+        "apps/web/src/features/research/research-center.test.tsx",
+        "apps/web/src/features/research/research-data-context-panel.tsx",
+        "apps/web/src/features/research/research-market-panel.tsx",
+        "apps/web/src/features/research/research-overview-panel.tsx",
+        "apps/web/src/features/research/research-security-panel.tsx",
+        "apps/web/src/features/research/research-strategy-model.ts",
+        "apps/web/src/features/research/research-strategy-panel.tsx",
+        "apps/web/src/features/review/performance-attribution-panel.tsx",
+        "apps/web/src/features/trading/trading-action-model.test.ts",
+        "apps/web/src/features/trading/trading-action-model.ts",
+        "apps/web/src/features/trading/trading-center.test.tsx",
+        "apps/web/src/features/trading/trading-plan-panel.tsx",
+        "apps/web/src/features/trading/trading-risk-panel.tsx",
+        "apps/web/src/lib/api/data.ts"
+      ],
+      "baseline_file_counts": {
+        "apps/api/app/application/dashboard_projection.py": 2,
+        "apps/web/src/app/(main)/legacy-redirects.test.ts": 2,
+        "apps/web/src/app/(main)/legacy-redirects.ts": 1,
+        "apps/web/src/components/layout/action-list.test.tsx": 2,
+        "apps/web/src/components/layout/data-recovery-actions.test.tsx": 2,
+        "apps/web/src/components/layout/data-recovery-actions.tsx": 1,
+        "apps/web/src/components/layout/main-navigation.ts": 7,
+        "apps/web/src/components/layout/main-shell.test.tsx": 1,
+        "apps/web/src/components/layout/workflow-routing.test.ts": 1,
+        "apps/web/src/features/dashboard/internal-dashboard.test.tsx": 2,
+        "apps/web/src/features/dashboard/internal-dashboard.tsx": 1,
+        "apps/web/src/features/data/data-center.test.tsx": 7,
+        "apps/web/src/features/data/data-center.tsx": 1,
+        "apps/web/src/features/data/data-item-model.test.ts": 2,
+        "apps/web/src/features/data/data-item-model.ts": 3,
+        "apps/web/src/features/data/data-run-panel.tsx": 5,
+        "apps/web/src/features/data/data-source-panel.tsx": 1,
+        "apps/web/src/features/data/data-source-workbench.tsx": 1,
+        "apps/web/src/features/research/research-center.test.tsx": 11,
+        "apps/web/src/features/research/research-data-context-panel.tsx": 2,
+        "apps/web/src/features/research/research-market-panel.tsx": 1,
+        "apps/web/src/features/research/research-overview-panel.tsx": 1,
+        "apps/web/src/features/research/research-security-panel.tsx": 1,
+        "apps/web/src/features/research/research-strategy-model.ts": 1,
+        "apps/web/src/features/research/research-strategy-panel.tsx": 2,
+        "apps/web/src/features/review/performance-attribution-panel.tsx": 2,
+        "apps/web/src/features/trading/trading-action-model.test.ts": 3,
+        "apps/web/src/features/trading/trading-action-model.ts": 2,
+        "apps/web/src/features/trading/trading-center.test.tsx": 2,
+        "apps/web/src/features/trading/trading-plan-panel.tsx": 2,
+        "apps/web/src/features/trading/trading-risk-panel.tsx": 1,
+        "apps/web/src/lib/api/data.ts": 1
+      },
+      "replacement": "/data/assets 或对应资产详情",
+      "owner_stages": [
+        "DM-33A",
+        "DM-46A..DM-49",
+        "DM-55"
+      ]
+    },
+    {
+      "name": "旧数据产品页面入口",
+      "pattern": "/data/products",
+      "baseline_total": 3,
+      "allowed_roots": [],
+      "allowed_files": [
+        "apps/web/src/features/data/data-product-center.test.tsx",
+        "apps/web/src/features/data/data-product-center.tsx",
+        "apps/web/src/lib/api/data-products.ts"
+      ],
+      "baseline_file_counts": {
+        "apps/web/src/features/data/data-product-center.test.tsx": 1,
+        "apps/web/src/features/data/data-product-center.tsx": 1,
+        "apps/web/src/lib/api/data-products.ts": 1
+      },
+      "replacement": "/data/assets",
+      "owner_stages": [
+        "DM-33A",
+        "DM-55"
+      ]
+    },
+    {
+      "name": "旧数据产品工作区 API",
+      "pattern": "/data/product-workspace",
+      "baseline_total": 1,
+      "allowed_roots": [],
+      "allowed_files": [
+        "apps/web/src/lib/api/data-products.ts"
+      ],
+      "baseline_file_counts": {
+        "apps/web/src/lib/api/data-products.ts": 1
+      },
+      "replacement": "目标资产工作区 read model",
+      "owner_stages": [
+        "DM-29",
+        "DM-32",
+        "DM-55"
+      ]
+    }
+  ],
+  "forbidden_in_new_code": [
+    "DataItemSpec",
+    "DataItemRecord",
+    "DataJob",
+    "DataRawSnapshot",
+    "DataSourceSelection",
+    "DataProductSpec",
+    "DataPipelineRun",
+    "DataPipelineStepRun",
+    "DataRawObject",
+    "DataSourcePolicyVersion",
+    "DataQualityCheckResult",
+    "DatasetRelease",
+    "execute_now",
+    "legacy_hot_projection",
+    "/data/items",
+    "/data/products",
+    "/data/product-workspace"
+  ],
+  "reserved_new_code_roots": [
+    "apps/api/app/domain/data",
+    "apps/api/app/application/data",
+    "apps/api/app/infrastructure/data",
+    "apps/api/app/workers/data",
+    "packages/wealth_quant_data"
+  ],
+  "legacy_route_modules": [
+    {
+      "file": "apps/api/app/api/v1/data.py",
+      "prefix": "/api/v1/data",
+      "removal_stage": "DM-54..DM-56",
+      "routes": [
+        ["GET", "/provider-catalog"],
+        ["GET", "/etf-holdings/snapshots"],
+        ["POST", "/etf-holdings/snapshots"],
+        ["GET", "/gics/imports"],
+        ["POST", "/gics/imports"],
+        ["GET", "/overview"],
+        ["GET", "/workspace-overview"],
+        ["GET", "/dimensions"],
+        ["PUT", "/dimensions/{dimension_code}/source-selections"],
+        ["GET", "/providers"],
+        ["PUT", "/providers/{code}/config"],
+        ["POST", "/providers/health-checks"],
+        ["POST", "/providers/{code}/health-check"],
+        ["GET", "/jobs"],
+        ["GET", "/jobs/workbench"],
+        ["GET", "/bootstrap/ashare"],
+        ["POST", "/bootstrap/ashare/run"],
+        ["POST", "/jobs/run"],
+        ["GET", "/quality/issues"],
+        ["POST", "/quality/issues/{issue_id}/resolve"],
+        ["GET", "/items/{data_item_code}/records"]
+      ]
+    },
+    {
+      "file": "apps/api/app/api/v1/data_products.py",
+      "prefix": "/api/v1/data",
+      "removal_stage": "DM-54..DM-56",
+      "routes": [
+        ["GET", "/product-workspace"],
+        ["GET", "/products"],
+        ["GET", "/products/{product_code}"],
+        ["GET", "/products/{product_code}/production-gate"],
+        ["POST", "/products/{product_code}/runs"],
+        ["GET", "/pipeline-runs"],
+        ["GET", "/pipeline-runs/{pipeline_run_id}/lineage"],
+        ["GET", "/snapshots"],
+        ["GET", "/snapshots/{snapshot_id}/preview"],
+        ["GET", "/snapshots/{snapshot_id}/query"],
+        ["GET", "/releases"]
+      ]
+    }
+  ],
+  "legacy_celery_tasks": [
+    {
+      "name": "wealth_quant.data.dispatch_outbox",
+      "file": "apps/api/app/workers/data_product_tasks.py",
+      "replacement": "新 data outbox publisher",
+      "removal_stage": "DM-54..DM-56"
+    },
+    {
+      "name": "wealth_quant.data.execute_pipeline",
+      "file": "apps/api/app/workers/data_product_tasks.py",
+      "replacement": "TaskRun runner",
+      "removal_stage": "DM-54..DM-56"
+    },
+    {
+      "name": "wealth_quant.fx.sync_fred_h10",
+      "file": "apps/api/app/workers/fx_tasks.py",
+      "replacement": "FX Asset AutomationPolicy",
+      "removal_stage": "DM-43,DM-54..DM-56"
+    },
+    {
+      "name": "wealth_quant.market.sync_cn_a_instrument_master",
+      "file": "apps/api/app/workers/instrument_master_tasks.py",
+      "replacement": "证券身份 Asset AutomationPolicy",
+      "removal_stage": "DM-37,DM-54..DM-56"
+    },
+    {
+      "name": "wealth_quant.market.sync_cn_a_trading_statuses",
+      "file": "apps/api/app/workers/trading_status_tasks.py",
+      "replacement": "停复牌 Asset AutomationPolicy",
+      "removal_stage": "DM-39,DM-54..DM-56"
+    },
+    {
+      "name": "wealth_quant.market.apply_instrument_lifecycle_events",
+      "file": "apps/api/app/workers/instrument_lifecycle_tasks.py",
+      "replacement": "证券身份/公司行动派生 AutomationPolicy",
+      "removal_stage": "DM-37,DM-41,DM-54..DM-56"
+    },
+    {
+      "name": "wealth_quant.research.archive_source_documents",
+      "file": "apps/api/app/workers/document_archive_tasks.py",
+      "replacement": "文档 Asset AutomationPolicy",
+      "removal_stage": "DM-45A,DM-54..DM-56"
+    }
+  ],
+  "legacy_database_groups": [
+    {
+      "model_file": "apps/api/app/models/data_product.py",
+      "schema": "public",
+      "disposition": "DM-57 删除，由 data_platform schema 目标表替代",
+      "tables": [
+        "data_product_specs",
+        "data_source_policy_versions",
+        "data_pipeline_runs",
+        "data_pipeline_step_runs",
+        "data_raw_objects",
+        "canonical_partitions",
+        "canonical_partition_inputs",
+        "data_quality_check_results",
+        "dataset_snapshots",
+        "dataset_snapshot_partitions",
+        "dataset_releases",
+        "data_outbox_events"
+      ]
+    },
+    {
+      "model_file": "apps/api/app/models/datahub.py",
+      "schema": "public",
+      "disposition": "DM-57 删除或由明确的新资产事实替代",
+      "tables": [
+        "data_provider_health",
+        "data_source_selections",
+        "data_jobs",
+        "gics_classification_imports",
+        "etf_holding_snapshots",
+        "etf_holding_components",
+        "data_raw_snapshots",
+        "data_item_records",
+        "data_quality_issues",
+        "data_lineage_events"
+      ]
+    },
+    {
+      "model_file": "apps/api/app/models/market_data.py",
+      "schema": "public",
+      "disposition": "G6 逐资产决定重建为可再生热投影或在 DM-57 删除；不得作为新系统兼容读取来源",
+      "tables": [
+        "data_providers",
+        "fx_rate_records",
+        "ingestion_jobs",
+        "daily_bars",
+        "adjustment_factors",
+        "finance_basic",
+        "factor_exposure_records",
+        "data_quality_results"
+      ]
+    }
+  ],
+  "legacy_frontend_removal_targets": [
+    "apps/web/src/app/(main)/data/items/[itemCode]/page.tsx",
+    "apps/web/src/app/(main)/data/items/page.tsx",
+    "apps/web/src/app/(main)/data/products/[productCode]/page.tsx",
+    "apps/web/src/app/(main)/data/products/page.tsx",
+    "apps/web/src/features/data/data-center.test.tsx",
+    "apps/web/src/features/data/data-center.tsx",
+    "apps/web/src/features/data/data-item-model.test.ts",
+    "apps/web/src/features/data/data-item-model.ts",
+    "apps/web/src/features/data/data-item-panel.tsx",
+    "apps/web/src/features/data/data-item-workbench.tsx",
+    "apps/web/src/features/data/data-product-center.test.tsx",
+    "apps/web/src/features/data/data-product-center.tsx",
+    "apps/web/src/features/data/data-product-pipeline-controls.tsx",
+    "apps/web/src/lib/api/data-products.ts",
+    "apps/web/src/types/data-products.ts",
+    "apps/web/src/types/datahub.ts"
+  ]
+}

@@ -1,3 +1,4 @@
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Protocol
@@ -19,7 +20,33 @@ from app.backtesting.rules import (
     is_price_limited,
 )
 from app.core.time import CHINA_TZ
-from app.models import CorporateAction, DailyBarRecord, Signal, StrategyVersion
+from app.models import CorporateAction, Signal, StrategyVersion
+
+
+class DailyBarLike(Protocol):
+    @property
+    def instrument_id(self) -> str | None: ...
+
+    @property
+    def trade_date(self) -> date: ...
+
+    @property
+    def open(self) -> Decimal: ...
+
+    @property
+    def high(self) -> Decimal: ...
+
+    @property
+    def low(self) -> Decimal: ...
+
+    @property
+    def close(self) -> Decimal: ...
+
+    @property
+    def volume(self) -> int: ...
+
+    @property
+    def amount(self) -> Decimal: ...
 
 
 class CorporateActionLike(Protocol):
@@ -45,9 +72,10 @@ def run_backtest_engine(
     config: BacktestConfig,
     *,
     corporate_action_rows: list[CorporateActionLike] | None = None,
+    daily_bar_rows: Mapping[str, Sequence[DailyBarLike]],
 ) -> BacktestResult:
     trade_dates = get_open_trade_dates(db, config.market, config.start_date, config.end_date)
-    bars = load_bars(db, config=config)
+    bars = load_bars(config=config, frozen_rows=daily_bar_rows)
     corporate_actions = load_corporate_actions(
         db,
         config=config,
@@ -258,22 +286,20 @@ class SignalIntent:
         self.signal_id = signal_id
 
 
-def load_bars(db: Session, *, config: BacktestConfig) -> dict[str, dict[date, DailyBarRecord]]:
-    rows = list(
-        db.scalars(
-            select(DailyBarRecord)
-            .where(
-                DailyBarRecord.market == config.market,
-                DailyBarRecord.symbol.in_(config.symbols),
-                DailyBarRecord.trade_date >= config.start_date,
-                DailyBarRecord.trade_date <= config.end_date,
-            )
-            .order_by(DailyBarRecord.symbol, DailyBarRecord.trade_date)
-        )
-    )
-    bars: dict[str, dict[date, DailyBarRecord]] = {symbol: {} for symbol in config.symbols}
-    for row in rows:
-        bars.setdefault(row.symbol, {})[row.trade_date] = row
+def load_bars(
+    *,
+    config: BacktestConfig,
+    frozen_rows: Mapping[str, Sequence[DailyBarLike]],
+) -> dict[str, dict[date, DailyBarLike]]:
+    bars: dict[str, dict[date, DailyBarLike]] = {
+        symbol: {} for symbol in config.symbols
+    }
+    for symbol, rows in frozen_rows.items():
+        if symbol not in bars:
+            raise ValueError(f"日线 Snapshot 返回未请求标的：{symbol}")
+        for row in rows:
+            if config.start_date <= row.trade_date <= config.end_date:
+                bars[symbol][row.trade_date] = row
     return bars
 
 
@@ -281,7 +307,7 @@ def load_corporate_actions(
     db: Session,
     *,
     config: BacktestConfig,
-    bars: dict[str, dict[date, DailyBarRecord]],
+    bars: dict[str, dict[date, DailyBarLike]],
     frozen_rows: list[CorporateActionLike] | None = None,
 ) -> dict[str, list[CorporateActionLike]]:
     instrument_to_symbol = {
@@ -605,9 +631,9 @@ def next_trade_date(trade_dates: list[date], signal_date: date) -> date | None:
 
 
 def previous_bar_for(
-    symbol_bars: dict[date, DailyBarRecord],
+    symbol_bars: dict[date, DailyBarLike],
     trade_date: date,
-) -> DailyBarRecord | None:
+) -> DailyBarLike | None:
     previous_dates = [bar_date for bar_date in symbol_bars if bar_date < trade_date]
     if not previous_dates:
         return None
@@ -653,7 +679,7 @@ def build_equity_snapshot(
     trade_date: date,
     cash: Decimal,
     lots: dict[str, list[dict[str, object]]],
-    bars: dict[str, dict[date, DailyBarRecord]],
+    bars: dict[str, dict[date, DailyBarLike]],
     previous_equity: Decimal,
     high_water_mark: Decimal,
     cash_receivable: Decimal = Decimal("0"),
@@ -704,9 +730,9 @@ def build_equity_snapshot(
 
 
 def close_bar_for(
-    symbol_bars: dict[date, DailyBarRecord],
+    symbol_bars: dict[date, DailyBarLike],
     trade_date: date,
-) -> DailyBarRecord | None:
+) -> DailyBarLike | None:
     close_dates = [bar_date for bar_date in symbol_bars if bar_date <= trade_date]
     if not close_dates:
         return None

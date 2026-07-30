@@ -1,14 +1,15 @@
 from collections import Counter
+from collections.abc import Sequence
 from datetime import date, datetime, time
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.time import now_china
+from app.domain.data import QualityIssue
 from app.models import (
     Account,
     CorporateActionEntitlement,
-    DataQualityIssue,
     Order,
     OrderPlan,
     Portfolio,
@@ -24,7 +25,7 @@ from app.schemas.broker import (
     ReconciliationRunRead,
 )
 from app.schemas.corporate_action import CorporateActionEntitlementRead
-from app.schemas.datahub import DataQualityIssueRead
+from app.schemas.data_platform import QualityIssueRead
 from app.schemas.order import OrderPlanRead, OrderRead, TradeRead
 from app.schemas.portfolio import (
     PortfolioRead,
@@ -85,6 +86,7 @@ def build_trading_overview(
     broker_type: str = "simulated",
     environment: str = "sandbox",
     workspace: str | None = None,
+    data_quality_issues: Sequence[QualityIssue],
 ) -> TradingOverviewRead:
     portfolios = _list_portfolios(db, user_id=user_id)
     selected_portfolio = _select_portfolio(portfolios, portfolio_id)
@@ -125,7 +127,7 @@ def build_trading_overview(
         user_id=user_id,
         portfolio=selected_portfolio,
     )
-    data_quality_issues = _list_data_quality_issues(db, positions=positions)
+    open_data_quality_issues = list(data_quality_issues)[:20]
     active_signals = _list_active_signals(
         db,
         positions=positions,
@@ -149,7 +151,7 @@ def build_trading_overview(
         broker_status=broker_status,
         order_plans=order_plans,
         orders=orders,
-        data_quality_issues=data_quality_issues,
+        data_quality_issues=open_data_quality_issues,
         active_signals=active_signals,
         corporate_action_entitlements=corporate_action_entitlements,
     )
@@ -196,7 +198,7 @@ def build_trading_overview(
             filled_order_count=sum(order.status == "filled" for order in orders),
             trade_count=len(trades),
             risk_check_count=len(risk_checks),
-            open_data_quality_issue_count=len(data_quality_issues),
+            open_data_quality_issue_count=len(open_data_quality_issues),
             emergency_stop_active=broker_status.emergency_stop_active,
             live_trading_enabled=broker_status.live_trading_enabled,
         ),
@@ -222,7 +224,7 @@ def build_trading_overview(
             ReconciliationRunRead.model_validate(run) for run in reconciliation_runs
         ],
         data_quality_issues=[
-            DataQualityIssueRead.model_validate(issue) for issue in data_quality_issues
+            _quality_issue_to_read(issue) for issue in open_data_quality_issues
         ],
         pending_actions=pending_actions,
         timeline=timeline,
@@ -452,20 +454,34 @@ def _list_risk_snapshots(
     )
 
 
-def _list_data_quality_issues(db: Session, *, positions: list[Position]) -> list[DataQualityIssue]:
-    symbols = {position.symbol for position in positions}
-    statement = select(DataQualityIssue).where(DataQualityIssue.status == "OPEN")
-    if symbols:
-        statement = statement.where(
-            or_(DataQualityIssue.symbol.in_(symbols), DataQualityIssue.symbol.is_(None))
-        )
-    return list(
-        db.scalars(
-            statement.order_by(
-                DataQualityIssue.created_at.desc(),
-                DataQualityIssue.id.asc(),
-            ).limit(20)
-        )
+def _quality_issue_to_read(issue: QualityIssue) -> QualityIssueRead:
+    actions_by_status = {
+        "open": ("acknowledge", "waive"),
+        "acknowledged": ("resolve", "waive", "reopen"),
+        "resolved": ("reopen",),
+        "waived": ("reopen",),
+    }
+    return QualityIssueRead(
+        id=issue.id,
+        data_asset_id=issue.data_asset_id,
+        data_contract_id=issue.data_contract_id,
+        result_ids=issue.result_ids,
+        status=issue.status.value,
+        title=issue.title,
+        description=issue.description,
+        owner=issue.owner,
+        resolution=issue.resolution,
+        approved_by=issue.approved_by,
+        applicable_purposes=tuple(item.value for item in issue.applicable_purposes),
+        waiver_expires_at=issue.waiver_expires_at,
+        created_by=issue.created_by,
+        created_at=issue.created_at,
+        updated_at=issue.updated_at,
+        acknowledged_at=issue.acknowledged_at,
+        resolved_at=issue.resolved_at,
+        waived_at=issue.waived_at,
+        lock_version=issue.lock_version,
+        allowed_actions=actions_by_status.get(issue.status.value, ()),
     )
 
 
@@ -507,7 +523,7 @@ def _build_pending_actions(
     broker_status: BrokerStatusRead,
     order_plans: list[OrderPlan],
     orders: list[Order],
-    data_quality_issues: list[DataQualityIssue],
+    data_quality_issues: list[QualityIssue],
     active_signals: list[Signal],
     corporate_action_entitlements: list[CorporateActionEntitlement],
 ) -> list[TradingPendingActionRead]:

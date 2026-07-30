@@ -4,16 +4,23 @@ import hashlib
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.application.data_products import query_snapshot_data
+from app.application.data_consumers import ConsumerDataRequest, FrozenConsumerDataset
 from app.core.config import Settings
-from app.models import DataProviderRecord, DatasetRelease, DatasetSnapshot
+from app.core.time import now_china
+from app.domain.data import AssetKey, DataScope, Purpose, TimeRange, stable_hash
+from app.infrastructure.data import (
+    AssetReleaseModel,
+    DataAssetModel,
+    DatasetSnapshotModel,
+)
+from app.infrastructure.data.consumer_query_port import build_consumer_query_port
 
 
 class RiskDatasetReferenceError(ValueError):
@@ -132,72 +139,32 @@ def resolve_risk_dataset_reference(
     end_date: date,
     symbols: list[str],
 ) -> FrozenRiskDatasetReference:
-    release: DatasetRelease | None = None
-    snapshot: DatasetSnapshot | None = None
     selection_mode = "explicit_snapshot" if snapshot_id else "production_release"
-
-    if snapshot_id:
-        snapshot = db.get(DatasetSnapshot, snapshot_id)
-        if snapshot is None:
-            raise RiskDatasetReferenceError("指定的风险数据 Snapshot 不存在。")
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_daily_bars",
-                DatasetRelease.alias == "production",
-                DatasetRelease.snapshot_id == snapshot.id,
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-        if release is None:
-            raise RiskDatasetReferenceError(
-                "风险计算只能显式绑定已发布为 production 的数据 Snapshot。"
-            )
-    else:
-        release = db.scalar(
-            select(DatasetRelease)
-            .where(
-                DatasetRelease.product_code == "cn_a_daily_bars",
-                DatasetRelease.alias == "production",
-            )
-            .order_by(DatasetRelease.generation.desc())
-        )
-        if release is not None:
-            snapshot = db.get(DatasetSnapshot, release.snapshot_id)
-
-    if snapshot is None:
-        return FrozenRiskDatasetReference(
-            snapshot_id=None,
-            release_id=None,
-            read_mode="legacy_hot_projection",
-            query_summary={
-                "product_code": "cn_a_daily_bars",
-                "selection_mode": "legacy_fallback",
-                "release_alias": "production",
-                "start": start_date.isoformat(),
-                "end": end_date.isoformat(),
-                "symbols": symbols,
-            },
-        )
-
-    _validate_risk_snapshot(
+    asset, snapshot, release = _resolve_asset_version(
+        db,
+        asset_key="cn_a_daily_bars",
+        snapshot_id=snapshot_id,
+        label="风险日线",
+    )
+    _validate_snapshot_coverage(
         snapshot,
         start_date=start_date,
         end_date=end_date,
+        label="风险日线",
     )
     return FrozenRiskDatasetReference(
         snapshot_id=snapshot.id,
-        release_id=release.id if release is not None else None,
-        read_mode="dataset_snapshot",
+        release_id=release.id,
+        read_mode="data_platform_release",
         query_summary={
-            "product_code": snapshot.product_code,
+            "asset_key": asset.asset_key,
             "selection_mode": selection_mode,
             "snapshot_id": snapshot.id,
-            "release_id": release.id if release is not None else None,
-            "release_alias": "production",
-            "release_generation": release.generation if release is not None else None,
-            "snapshot_manifest_sha256": snapshot.manifest_sha256,
-            "snapshot_quality_status": snapshot.quality_status,
+            "release_id": release.id,
+            "release_channel": release.channel,
+            "release_generation": release.generation,
+            "manifest_hash": snapshot.manifest_hash,
+            "degraded": snapshot.degraded,
             "start": start_date.isoformat(),
             "end": end_date.isoformat(),
             "symbols": symbols,
@@ -212,33 +179,14 @@ def resolve_risk_adjustment_dataset_reference(
     end_date: date,
     symbols: list[str],
 ) -> FrozenRiskDatasetReference:
-    release = db.scalar(
-        select(DatasetRelease)
-        .where(
-            DatasetRelease.product_code == "cn_a_adj_factors",
-            DatasetRelease.alias == "production",
-        )
-        .order_by(DatasetRelease.generation.desc())
+    asset, snapshot, release = _resolve_asset_version(
+        db,
+        asset_key="cn_a_adjustment_factors",
+        snapshot_id=None,
+        label="风险复权因子",
     )
-    snapshot = db.get(DatasetSnapshot, release.snapshot_id) if release is not None else None
-    if snapshot is None:
-        return FrozenRiskDatasetReference(
-            snapshot_id=None,
-            release_id=None,
-            read_mode="legacy_hot_projection",
-            query_summary={
-                "product_code": "cn_a_adj_factors",
-                "selection_mode": "legacy_fallback",
-                "release_alias": "production",
-                "start": start_date.isoformat(),
-                "end": end_date.isoformat(),
-                "symbols": symbols,
-            },
-        )
-    assert release is not None
-    _validate_product_snapshot(
+    _validate_snapshot_coverage(
         snapshot,
-        product_code="cn_a_adj_factors",
         start_date=start_date,
         end_date=end_date,
         label="风险复权因子",
@@ -246,16 +194,16 @@ def resolve_risk_adjustment_dataset_reference(
     return FrozenRiskDatasetReference(
         snapshot_id=snapshot.id,
         release_id=release.id,
-        read_mode="dataset_snapshot",
+        read_mode="data_platform_release",
         query_summary={
-            "product_code": snapshot.product_code,
+            "asset_key": asset.asset_key,
             "selection_mode": "production_release",
             "snapshot_id": snapshot.id,
             "release_id": release.id,
-            "release_alias": release.alias,
+            "release_channel": release.channel,
             "release_generation": release.generation,
-            "snapshot_manifest_sha256": snapshot.manifest_sha256,
-            "snapshot_quality_status": snapshot.quality_status,
+            "manifest_hash": snapshot.manifest_hash,
+            "degraded": snapshot.degraded,
             "start": start_date.isoformat(),
             "end": end_date.isoformat(),
             "symbols": symbols,
@@ -270,33 +218,14 @@ def resolve_risk_corporate_action_dataset_reference(
     end_date: date,
     symbols: list[str],
 ) -> FrozenRiskDatasetReference:
-    release = db.scalar(
-        select(DatasetRelease)
-        .where(
-            DatasetRelease.product_code == "cn_a_corporate_actions",
-            DatasetRelease.alias == "production",
-        )
-        .order_by(DatasetRelease.generation.desc())
+    asset, snapshot, release = _resolve_asset_version(
+        db,
+        asset_key="cn_a_corporate_actions",
+        snapshot_id=None,
+        label="风险公司行动",
     )
-    snapshot = db.get(DatasetSnapshot, release.snapshot_id) if release is not None else None
-    if snapshot is None:
-        return FrozenRiskDatasetReference(
-            snapshot_id=None,
-            release_id=None,
-            read_mode="legacy_hot_projection",
-            query_summary={
-                "product_code": "cn_a_corporate_actions",
-                "selection_mode": "legacy_fallback",
-                "release_alias": "production",
-                "start": start_date.isoformat(),
-                "end": end_date.isoformat(),
-                "symbols": symbols,
-            },
-        )
-    assert release is not None
-    _validate_product_snapshot(
+    _validate_snapshot_coverage(
         snapshot,
-        product_code="cn_a_corporate_actions",
         start_date=start_date,
         end_date=end_date,
         label="风险公司行动",
@@ -304,16 +233,16 @@ def resolve_risk_corporate_action_dataset_reference(
     return FrozenRiskDatasetReference(
         snapshot_id=snapshot.id,
         release_id=release.id,
-        read_mode="dataset_snapshot",
+        read_mode="data_platform_release",
         query_summary={
-            "product_code": snapshot.product_code,
+            "asset_key": asset.asset_key,
             "selection_mode": "production_release",
             "snapshot_id": snapshot.id,
             "release_id": release.id,
-            "release_alias": release.alias,
+            "release_channel": release.channel,
             "release_generation": release.generation,
-            "snapshot_manifest_sha256": snapshot.manifest_sha256,
-            "snapshot_quality_status": snapshot.quality_status,
+            "manifest_hash": snapshot.manifest_hash,
+            "degraded": snapshot.degraded,
             "start": start_date.isoformat(),
             "end": end_date.isoformat(),
             "symbols": symbols,
@@ -329,70 +258,57 @@ def load_risk_daily_bars_from_snapshot(
     start_date: date,
     end_date: date,
     settings: Settings,
+    purpose: Purpose = Purpose.RISK,
 ) -> tuple[list[SnapshotRiskDailyBar], dict[str, Any]]:
-    snapshot = db.get(DatasetSnapshot, snapshot_id)
-    if snapshot is None:
-        raise RiskDatasetReferenceError("风险任务绑定的数据 Snapshot 不存在。")
-    if snapshot.product_code != "cn_a_daily_bars":
-        raise RiskDatasetReferenceError("风险日线只能从 cn_a_daily_bars Snapshot 读取。")
-
-    instruments_by_alias: dict[str, list[RiskInstrumentReference]] = {}
-    for instrument in instruments:
-        for alias in _symbol_aliases(instrument.symbol):
-            instruments_by_alias.setdefault(alias, []).append(instrument)
-    query_symbols = sorted(instruments_by_alias)
-    rows: list[dict[str, Any]] = []
-    query_engines: set[str] = set()
-    query_total_rows = 0
-    for offset in range(0, len(query_symbols), 100):
-        result = query_snapshot_data(
-            db,
-            snapshot_id=snapshot.id,
-            settings=settings,
-            symbols=query_symbols[offset : offset + 100],
-            start=start_date,
-            end=end_date,
-            limit=max(snapshot.row_count, 1),
-        )
-        rows.extend(result.rows)
-        query_engines.add(result.query_engine)
-        query_total_rows += result.total_rows
-
-    provider_codes = sorted({str(row.get("provider_code", "")).strip() for row in rows} - {""})
-    provider_ids = {
-        provider.code: provider.id
-        for provider in db.scalars(
-            select(DataProviderRecord).where(DataProviderRecord.code.in_(provider_codes))
-        )
-    }
-    missing_provider_codes = sorted(set(provider_codes) - set(provider_ids))
-    if missing_provider_codes:
-        raise RiskDatasetReferenceError(
-            "风险 Snapshot 引用了未登记的数据源：" + "、".join(missing_provider_codes) + "。"
-        )
-
+    _, snapshot, release = _resolve_asset_version(
+        db,
+        asset_key="cn_a_daily_bars",
+        snapshot_id=snapshot_id,
+        label="风险日线",
+    )
+    dataset = _query_dataset(
+        db,
+        settings=settings,
+        input_name="daily_bars",
+        asset_key="cn_a_daily_bars",
+        snapshot=snapshot,
+        release=release,
+        instruments=instruments,
+        start_date=start_date,
+        end_date=end_date,
+        decision_time=now_china(),
+        purpose=purpose,
+        selected_fields=(
+            "instrument_id",
+            "trade_date",
+            "known_at",
+            "ingested_at",
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume",
+            "amount",
+        ),
+    )
+    rows = dataset.table.to_pylist()
+    instruments_by_id = {item.instrument_id: item for item in instruments}
+    provider_id = dataset.source_ids[0] if dataset.source_ids else "data-platform"
     bars_by_identity: dict[tuple[str, date], SnapshotRiskDailyBar] = {}
     for row in rows:
-        symbol = str(row.get("symbol", "")).strip().upper()
-        market = str(row.get("market", "")).strip().upper()
-        candidates = [
-            candidate
-            for candidate in instruments_by_alias.get(symbol, [])
-            if market in _market_aliases(candidate.market)
-        ]
-        if len(candidates) != 1:
+        instrument_id = str(row["instrument_id"])
+        instrument = instruments_by_id.get(instrument_id)
+        if instrument is None:
             raise RiskDatasetReferenceError(
-                f"风险 Snapshot 行 {market}/{symbol} 无法唯一映射到永久证券标识。"
+                f"风险日线返回未请求的永久证券标识：{instrument_id}。"
             )
-        instrument = candidates[0]
         trade_date = _as_date(row["trade_date"])
-        provider_code = str(row["provider_code"])
         bar = SnapshotRiskDailyBar(
-            id=f"dataset:{snapshot.id}:{instrument.instrument_id}:{trade_date.isoformat()}",
-            provider_id=provider_ids[provider_code],
+            id=f"snapshot:{snapshot.id}:{instrument.instrument_id}:{trade_date.isoformat()}",
+            provider_id=provider_id,
             instrument_id=instrument.instrument_id,
-            market=market,
-            symbol=symbol,
+            market=instrument.market,
+            symbol=instrument.symbol,
             trade_date=trade_date,
             open=Decimal(str(row["open"])),
             high=Decimal(str(row["high"])),
@@ -412,9 +328,11 @@ def load_risk_daily_bars_from_snapshot(
     )
     return bars, {
         "snapshot_id": snapshot.id,
-        "snapshot_manifest_sha256": snapshot.manifest_sha256,
-        "query_engines": sorted(query_engines),
-        "query_total_rows": query_total_rows,
+        "release_id": release.id,
+        "manifest_hash": snapshot.manifest_hash,
+        "query_receipt_id": dataset.receipt.id,
+        "query_receipt_hash": dataset.receipt.receipt_hash,
+        "result_hash": dataset.receipt.result_hash,
         "loaded_row_count": len(bars),
         "loaded_instrument_ids": sorted(
             {bar.instrument_id for bar in bars if bar.instrument_id is not None}
@@ -433,73 +351,64 @@ def load_risk_adjustment_factors_from_snapshot(
     end_date: date,
     known_at_lte: datetime,
     settings: Settings,
+    purpose: Purpose = Purpose.RISK,
 ) -> tuple[list[SnapshotRiskAdjustmentFactor], dict[str, Any]]:
-    snapshot = db.get(DatasetSnapshot, snapshot_id)
-    if snapshot is None:
-        raise RiskDatasetReferenceError("风险任务绑定的复权因子 Snapshot 不存在。")
-    if snapshot.product_code != "cn_a_adj_factors":
-        raise RiskDatasetReferenceError("风险复权因子只能从 cn_a_adj_factors Snapshot 读取。")
-
-    instruments_by_alias: dict[str, list[RiskInstrumentReference]] = {}
-    for instrument in instruments:
-        for alias in _symbol_aliases(instrument.symbol):
-            instruments_by_alias.setdefault(alias, []).append(instrument)
-    query_symbols = sorted(instruments_by_alias)
-    rows: list[dict[str, Any]] = []
-    query_engines: set[str] = set()
-    query_total_rows = 0
-    for offset in range(0, len(query_symbols), 100):
-        result = query_snapshot_data(
-            db,
-            snapshot_id=snapshot.id,
-            settings=settings,
-            symbols=query_symbols[offset : offset + 100],
-            start=start_date,
-            end=end_date,
-            limit=max(snapshot.row_count, 1),
-        )
-        rows.extend(result.rows)
-        query_engines.add(result.query_engine)
-        query_total_rows += result.total_rows
-
-    provider_codes = sorted({str(row.get("provider_code", "")).strip() for row in rows} - {""})
-    provider_ids = {
-        provider.code: provider.id
-        for provider in db.scalars(
-            select(DataProviderRecord).where(DataProviderRecord.code.in_(provider_codes))
-        )
-    }
+    _, snapshot, release = _resolve_asset_version(
+        db,
+        asset_key="cn_a_adjustment_factors",
+        snapshot_id=snapshot_id,
+        label="风险复权因子",
+    )
+    dataset = _query_dataset(
+        db,
+        settings=settings,
+        input_name="adjustment_factors",
+        asset_key="cn_a_adjustment_factors",
+        snapshot=snapshot,
+        release=release,
+        instruments=instruments,
+        start_date=start_date,
+        end_date=end_date,
+        decision_time=known_at_lte,
+        purpose=purpose,
+        selected_fields=(
+            "instrument_id",
+            "effective_date",
+            "qfq_factor",
+            "known_at",
+            "ingested_at",
+        ),
+    )
+    rows = dataset.table.to_pylist()
+    instruments_by_id = {item.instrument_id: item for item in instruments}
+    provider_id = dataset.source_ids[0] if dataset.source_ids else "data-platform"
     factors: list[SnapshotRiskAdjustmentFactor] = []
-    cutoff = known_at_lte.replace(tzinfo=None)
     for row in rows:
-        if _as_datetime(row["known_at"]).replace(tzinfo=None) > cutoff:
-            continue
-        symbol = str(row.get("symbol", "")).strip().upper()
-        candidates = instruments_by_alias.get(symbol, [])
-        parquet_instrument_id = str(row.get("instrument_id") or "")
-        matched_instrument = next(
-            (
-                candidate
-                for candidate in candidates
-                if not parquet_instrument_id or candidate.instrument_id == parquet_instrument_id
-            ),
-            None,
-        )
-        provider_code = str(row.get("provider_code") or "")
-        provider_id = provider_ids.get(provider_code)
-        if matched_instrument is None or provider_id is None:
+        instrument_id = str(row["instrument_id"])
+        instrument = instruments_by_id.get(instrument_id)
+        if instrument is None:
             raise RiskDatasetReferenceError(
-                f"复权因子 Snapshot 无法映射证券或 provider：{provider_code}/{symbol}"
+                f"复权因子返回未请求的永久证券标识：{instrument_id}。"
             )
+        effective_date = _as_date(row["effective_date"])
+        source_hash = stable_hash(
+            {
+                "snapshot_id": snapshot.id,
+                "instrument_id": instrument_id,
+                "effective_date": effective_date,
+                "qfq_factor": row["qfq_factor"],
+                "known_at": row["known_at"],
+            }
+        ).value
         factors.append(
             SnapshotRiskAdjustmentFactor(
-                id=f"dataset:{snapshot.id}:{row['source_hash']}",
+                id=f"snapshot:{snapshot.id}:{instrument_id}:{effective_date.isoformat()}",
                 provider_id=provider_id,
-                instrument_id=matched_instrument.instrument_id,
-                symbol=symbol,
-                trade_date=_as_date(row["trade_date"]),
-                adj_factor=Decimal(str(row["adj_factor"])),
-                source_hash=str(row["source_hash"]),
+                instrument_id=instrument_id,
+                symbol=instrument.symbol,
+                trade_date=effective_date,
+                adj_factor=Decimal(str(row["qfq_factor"])),
+                source_hash=source_hash,
                 known_at=_as_datetime(row["known_at"]),
             )
         )
@@ -514,9 +423,11 @@ def load_risk_adjustment_factors_from_snapshot(
     )
     return factors, {
         "snapshot_id": snapshot.id,
-        "snapshot_manifest_sha256": snapshot.manifest_sha256,
-        "query_engines": sorted(query_engines),
-        "query_total_rows": query_total_rows,
+        "release_id": release.id,
+        "manifest_hash": snapshot.manifest_hash,
+        "query_receipt_id": dataset.receipt.id,
+        "query_receipt_hash": dataset.receipt.receipt_hash,
+        "result_hash": dataset.receipt.result_hash,
         "loaded_row_count": len(factors),
         "start": start_date.isoformat(),
         "end": end_date.isoformat(),
@@ -533,71 +444,78 @@ def load_risk_corporate_actions_from_snapshot(
     end_date: date,
     known_at_lte: datetime,
     settings: Settings,
+    purpose: Purpose = Purpose.RISK,
 ) -> tuple[list[SnapshotRiskCorporateAction], dict[str, Any]]:
-    snapshot = db.get(DatasetSnapshot, snapshot_id)
-    if snapshot is None:
-        raise RiskDatasetReferenceError("风险任务绑定的公司行动 Snapshot 不存在。")
-    if snapshot.product_code != "cn_a_corporate_actions":
-        raise RiskDatasetReferenceError("风险公司行动只能从 cn_a_corporate_actions Snapshot 读取。")
-    instruments_by_alias: dict[str, list[RiskInstrumentReference]] = {}
-    for instrument in instruments:
-        for alias in _symbol_aliases(instrument.symbol):
-            instruments_by_alias.setdefault(alias, []).append(instrument)
-    query_symbols = sorted(instruments_by_alias)
-    rows: list[dict[str, Any]] = []
-    query_engines: set[str] = set()
-    query_total_rows = 0
-    for offset in range(0, len(query_symbols), 100):
-        result = query_snapshot_data(
-            db,
-            snapshot_id=snapshot.id,
-            settings=settings,
-            symbols=query_symbols[offset : offset + 100],
-            start=start_date,
-            end=end_date,
-            limit=max(snapshot.row_count, 1),
-        )
-        rows.extend(result.rows)
-        query_engines.add(result.query_engine)
-        query_total_rows += result.total_rows
-
-    cutoff = known_at_lte.replace(tzinfo=None)
+    _, snapshot, release = _resolve_asset_version(
+        db,
+        asset_key="cn_a_corporate_actions",
+        snapshot_id=snapshot_id,
+        label="风险公司行动",
+    )
+    dataset = _query_dataset(
+        db,
+        settings=settings,
+        input_name="corporate_actions",
+        asset_key="cn_a_corporate_actions",
+        snapshot=snapshot,
+        release=release,
+        instruments=instruments,
+        start_date=start_date,
+        end_date=end_date,
+        decision_time=known_at_lte,
+        purpose=purpose,
+        selected_fields=(
+            "action_id",
+            "instrument_id",
+            "event_type",
+            "ex_date",
+            "record_date",
+            "pay_date",
+            "cash_amount",
+            "ratio",
+            "known_at",
+            "ingested_at",
+        ),
+    )
+    rows = dataset.table.to_pylist()
+    instruments_by_id = {item.instrument_id: item for item in instruments}
     actions: list[SnapshotRiskCorporateAction] = []
     for row in rows:
-        if _as_datetime(row["known_at"]).replace(tzinfo=None) > cutoff:
-            continue
-        symbol = str(row.get("symbol", "")).strip().upper()
-        candidates = instruments_by_alias.get(symbol, [])
-        parquet_instrument_id = str(row.get("instrument_id") or "")
-        matched_instrument = next(
-            (
-                candidate
-                for candidate in candidates
-                if candidate.instrument_id == parquet_instrument_id
-            ),
-            None,
-        )
-        if matched_instrument is None:
-            raise RiskDatasetReferenceError(f"公司行动 Snapshot 无法映射永久证券身份：{symbol}")
-        terms = json.loads(str(row.get("terms_json") or "{}"))
-        if not isinstance(terms, dict):
-            raise RiskDatasetReferenceError("公司行动 Snapshot terms_json 格式无效。")
+        instrument_id = str(row["instrument_id"])
+        if instrument_id not in instruments_by_id:
+            raise RiskDatasetReferenceError(
+                f"公司行动返回未请求的永久证券标识：{instrument_id}。"
+            )
+        action_id = str(row["action_id"])
+        known_at = _as_datetime(row["known_at"])
+        ingested_at = _as_datetime(row["ingested_at"])
+        ex_date = _as_date(row["ex_date"])
+        source_hash = stable_hash(
+            {
+                "snapshot_id": snapshot.id,
+                "action_id": action_id,
+                "known_at": known_at,
+            }
+        ).value
         actions.append(
             SnapshotRiskCorporateAction(
-                id=f"dataset:{snapshot.id}:{row['source_hash']}",
-                instrument_id=matched_instrument.instrument_id,
-                action_type=str(row["action_type"]),
-                provider_code=str(row["provider_code"]),
-                source_event_id=str(row["source_event_id"]),
-                source_hash=str(row["source_hash"]),
-                ex_date=_as_date(row["ex_date"]),
+                id=action_id,
+                instrument_id=instrument_id,
+                action_type=str(row["event_type"]),
+                provider_code="data_platform",
+                source_event_id=action_id,
+                source_hash=source_hash,
+                ex_date=ex_date,
                 record_date=_as_optional_date(row.get("record_date")),
-                payable_date=_as_optional_date(row.get("payable_date")),
-                effective_at=_as_datetime(row["effective_at"]),
-                known_at=_as_datetime(row["known_at"]),
-                ingested_at=_as_datetime(row["ingested_at"]),
-                status=str(row["status"]),
-                terms={str(key): value for key, value in terms.items()},
+                payable_date=_as_optional_date(row.get("pay_date")),
+                effective_at=datetime.combine(ex_date, time.min, tzinfo=UTC),
+                known_at=known_at,
+                ingested_at=ingested_at,
+                status="confirmed",
+                terms={
+                    "cash_amount": row["cash_amount"],
+                    "ratio": row["ratio"],
+                },
             )
         )
     actions.sort(
@@ -612,9 +530,11 @@ def load_risk_corporate_actions_from_snapshot(
     )
     return actions, {
         "snapshot_id": snapshot.id,
-        "snapshot_manifest_sha256": snapshot.manifest_sha256,
-        "query_engines": sorted(query_engines),
-        "query_total_rows": query_total_rows,
+        "release_id": release.id,
+        "manifest_hash": snapshot.manifest_hash,
+        "query_receipt_id": dataset.receipt.id,
+        "query_receipt_hash": dataset.receipt.receipt_hash,
+        "result_hash": dataset.receipt.result_hash,
         "loaded_row_count": len(actions),
         "start": start_date.isoformat(),
         "end": end_date.isoformat(),
@@ -722,46 +642,108 @@ def risk_corporate_actions_hash(
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _validate_risk_snapshot(
-    snapshot: DatasetSnapshot,
+def _resolve_asset_version(
+    db: Session,
     *,
-    start_date: date,
-    end_date: date,
-) -> None:
-    if snapshot.product_code != "cn_a_daily_bars":
-        raise RiskDatasetReferenceError("风险日线只能绑定 cn_a_daily_bars Snapshot。")
-    if snapshot.status != "ready" or snapshot.quality_status != "passed":
-        raise RiskDatasetReferenceError("风险只能绑定已就绪且通过质量门的数据 Snapshot。")
-    if (
-        snapshot.effective_start is None
-        or snapshot.effective_end is None
-        or snapshot.effective_start > start_date
-        or snapshot.effective_end < end_date
-    ):
-        raise RiskDatasetReferenceError(
-            "production Snapshot 未完整覆盖风险回看范围，请先完成历史回补并重新发布。"
+    asset_key: str,
+    snapshot_id: str | None,
+    label: str,
+) -> tuple[DataAssetModel, DatasetSnapshotModel, AssetReleaseModel]:
+    asset = db.scalar(select(DataAssetModel).where(DataAssetModel.asset_key == asset_key))
+    if asset is None:
+        raise RiskDatasetReferenceError(f"{label}资产不存在。")
+    if snapshot_id is None:
+        release = db.scalar(
+            select(AssetReleaseModel)
+            .where(
+                AssetReleaseModel.data_asset_id == asset.id,
+                AssetReleaseModel.channel == "production",
+            )
+            .order_by(
+                AssetReleaseModel.generation.desc(),
+                AssetReleaseModel.published_at.desc(),
+            )
         )
+    else:
+        release = db.scalar(
+            select(AssetReleaseModel)
+            .where(
+                AssetReleaseModel.data_asset_id == asset.id,
+                AssetReleaseModel.snapshot_id == snapshot_id,
+                AssetReleaseModel.channel == "production",
+            )
+            .order_by(AssetReleaseModel.generation.desc())
+        )
+    if release is None:
+        raise RiskDatasetReferenceError(f"{label}没有可用的 production Release。")
+    snapshot = db.get(DatasetSnapshotModel, release.snapshot_id)
+    if snapshot is None or snapshot.data_asset_id != asset.id:
+        raise RiskDatasetReferenceError(f"{label} Release 引用的 Snapshot 不存在。")
+    if snapshot_id is not None and snapshot.id != snapshot_id:
+        raise RiskDatasetReferenceError(f"{label}没有发布指定 Snapshot。")
+    if snapshot.degraded:
+        raise RiskDatasetReferenceError(f"{label}禁止使用 degraded Snapshot。")
+    return asset, snapshot, release
 
 
-def _validate_product_snapshot(
-    snapshot: DatasetSnapshot,
+def _validate_snapshot_coverage(
+    snapshot: DatasetSnapshotModel,
     *,
-    product_code: str,
     start_date: date,
     end_date: date,
     label: str,
 ) -> None:
-    if snapshot.product_code != product_code:
-        raise RiskDatasetReferenceError(f"{label}绑定了错误的数据产品。")
-    if snapshot.status != "ready" or snapshot.quality_status != "passed":
-        raise RiskDatasetReferenceError(f"{label}只能绑定已就绪且通过质量门的 Snapshot。")
-    if (
-        snapshot.effective_start is None
-        or snapshot.effective_end is None
-        or snapshot.effective_start > start_date
-        or snapshot.effective_end < end_date
-    ):
-        raise RiskDatasetReferenceError(f"{label} production Snapshot 未完整覆盖风险回看范围。")
+    required_start = datetime.combine(start_date, time.min, tzinfo=UTC)
+    required_end = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=UTC)
+    effective_start = _aware_utc(snapshot.effective_start)
+    effective_end = _aware_utc(snapshot.effective_end)
+    if effective_start > required_start or effective_end < required_end:
+        raise RiskDatasetReferenceError(f"{label} Snapshot 未完整覆盖请求范围。")
+
+
+def _query_dataset(
+    db: Session,
+    *,
+    settings: Settings,
+    input_name: str,
+    asset_key: str,
+    snapshot: DatasetSnapshotModel,
+    release: AssetReleaseModel,
+    instruments: list[RiskInstrumentReference],
+    start_date: date,
+    end_date: date,
+    decision_time: datetime,
+    purpose: Purpose,
+    selected_fields: tuple[str, ...],
+) -> FrozenConsumerDataset:
+    aware_decision_time = _aware_utc(decision_time)
+    request = ConsumerDataRequest(
+        input_name=input_name,
+        asset_key=AssetKey(asset_key),
+        snapshot_id=snapshot.id,
+        release_id=release.id,
+        purpose=purpose,
+        scope=DataScope(
+            time_range=TimeRange(
+                start=datetime.combine(start_date, time.min, tzinfo=UTC),
+                end=datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=UTC),
+            ),
+            entity_ids=tuple(sorted(item.instrument_id for item in instruments)),
+        ),
+        decision_time=aware_decision_time,
+        semantics={"query_mode": "point_in_time"},
+        selected_fields=selected_fields,
+    )
+    try:
+        return build_consumer_query_port(db, settings=settings).query(request)
+    except Exception as exc:
+        raise RiskDatasetReferenceError(f"{input_name} 统一查询失败：{exc}") from exc
+
+
+def _aware_utc(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 def _symbol_aliases(symbol: str) -> list[str]:

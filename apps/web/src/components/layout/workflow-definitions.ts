@@ -3,6 +3,7 @@ export type WorkflowWorkspaceDefinition = {
   label: string;
   description: string;
   aliases?: readonly string[];
+  href?: string;
 };
 
 export const workflowDefinitions = {
@@ -125,34 +126,50 @@ export const workflowDefinitions = {
   data: {
     title: "数据",
     description:
-      "以数据产品组织获取、存储、质量、Snapshot 与发布；研究和交易只消费可追溯版本。",
-    defaultWorkspace: "products",
+      "以数据资产组织契约、来源、自动化、运行、质量、Snapshot、Release 与受控访问。",
+    defaultWorkspace: "assets",
     workspaces: [
       {
-        value: "products",
-        label: "数据产品",
-        description: "查看产品契约、获取方式、存储格式、消费方式与就绪状态。",
-        aliases: ["items"],
+        value: "assets",
+        label: "数据资产",
+        description: "查看资产目录、契约、物化定义与目录健康。",
+        href: "/data/assets",
       },
       {
         value: "sources",
-        label: "数据源管理",
-        description: "配置数据源，核对覆盖能力、健康状态和主备关系。",
+        label: "数据来源",
+        description: "管理 Connector、Source、Stream、凭证引用与健康状态。",
+        href: "/data/sources",
+      },
+      {
+        value: "automations",
+        label: "自动化",
+        description: "管理立即、定时、周期和事件触发的 AutomationPolicy。",
+        href: "/data/automations",
       },
       {
         value: "runs",
-        label: "Pipeline 运行",
-        description: "跟踪异步 Pipeline、执行步骤、失败原因、重试和产出。",
+        label: "运行",
+        description: "跟踪 Run、Task、Attempt、分区、重试和执行证据。",
+        href: "/data/runs",
       },
       {
         value: "quality",
         label: "数据质量",
-        description: "查看随 Snapshot 固化的质量门结果与证据。",
+        description: "查看质量检查、问题、处置与适用性证据。",
+        href: "/data/quality",
       },
       {
         value: "snapshots",
-        label: "Snapshot 与发布",
-        description: "管理不可变 Snapshot 和 research/production 发布代次。",
+        label: "版本发布",
+        description: "管理不可变 Snapshot、Release 与发布代次。",
+        href: "/data/snapshots",
+      },
+      {
+        value: "access",
+        label: "查询与接入",
+        description: "通过统一查询、导出、Receipt 与 Lineage 访问数据。",
+        href: "/data/access",
       },
     ],
   },

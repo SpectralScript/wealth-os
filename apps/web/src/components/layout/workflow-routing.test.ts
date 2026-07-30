@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  getDataWorkflowPathState,
   getWorkflowWorkspace,
   normalizeWorkspace,
   workspaceFromPath,
@@ -33,21 +32,4 @@ describe("workflow-routing", () => {
     expect(getWorkflowWorkspace("/reviews/performance", "reviews")).toBe("performance");
   });
 
-  it("解析数据中心深链并把旧数据项入口归并到数据产品", () => {
-    expect(getDataWorkflowPathState("/data/items/cn-a-daily-bars")).toEqual({
-      initialProductCode: "cn-a-daily-bars",
-      initialProviderCode: null,
-      workspace: "products",
-    });
-    expect(getDataWorkflowPathState("/data/sources/tushare")).toEqual({
-      initialProductCode: null,
-      initialProviderCode: "tushare",
-      workspace: "sources",
-    });
-    expect(getDataWorkflowPathState("/data/invalid")).toEqual({
-      initialProductCode: null,
-      initialProviderCode: null,
-      workspace: null,
-    });
-  });
 });

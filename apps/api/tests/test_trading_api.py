@@ -9,10 +9,15 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.api.dependencies.data_platform import get_data_platform_unit_of_work_factory
 from app.api.v1 import trading as trading_api
 from app.core.time import CHINA_TZ
 from app.db.base import Base
 from app.db.session import get_db
+from app.infrastructure.data import (
+    SqlAlchemyDataPlatformUnitOfWork,
+    create_data_platform_session_factory,
+)
 from app.main import app
 from app.models import (
     Account,
@@ -40,6 +45,7 @@ def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], No
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
     testing_session_local = sessionmaker(
         bind=engine,
@@ -47,6 +53,13 @@ def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], No
         autocommit=False,
         expire_on_commit=False,
     )
+    data_platform_session_local = create_data_platform_session_factory(
+        engine,
+        test_mode=True,
+    )
+
+    def data_platform_uow_factory() -> SqlAlchemyDataPlatformUnitOfWork:
+        return SqlAlchemyDataPlatformUnitOfWork(data_platform_session_local)
 
     def override_get_db() -> Generator[Session]:
         db = testing_session_local()
@@ -56,6 +69,9 @@ def build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], No
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_data_platform_unit_of_work_factory] = (
+        lambda: data_platform_uow_factory
+    )
     try:
         yield TestClient(app), testing_session_local
     finally:

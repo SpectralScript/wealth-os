@@ -1,104 +1,54 @@
 from celery import Celery
 from celery.schedules import crontab
+from celery.signals import worker_ready
 
 from app.core.config import get_settings
+from app.observability import (
+    configure_structured_logging,
+    start_data_metrics_server,
+)
 
 settings = get_settings()
+configure_structured_logging()
 
 
 def build_data_beat_schedule(
     *,
-    fx_auto_sync_enabled: bool,
-    instrument_master_auto_sync_enabled: bool,
-    trading_status_auto_sync_enabled: bool,
     queue: str,
-    strategy_health_scan_enabled: bool = True,
-    strategy_health_scan_hour: int = 7,
-    strategy_health_scan_minute: int = 30,
-    document_archive_enabled: bool = False,
 ) -> dict[str, dict[str, object]]:
-    schedule: dict[str, dict[str, object]] = {
-        "dispatch-data-pipeline-outbox": {
-            "task": "wealth_quant.data.dispatch_outbox",
+    return {
+        "drain-data-platform-tasks": {
+            "task": "wealth_quant.data_platform.execute_tasks",
+            "schedule": 5.0,
+            "options": {"queue": queue},
+        },
+        "publish-data-platform-outbox": {
+            "task": "wealth_quant.data_platform.publish_outbox",
+            "schedule": 5.0,
+            "options": {"queue": queue},
+        },
+        "evaluate-data-platform-automations": {
+            "task": "wealth_quant.data_platform.evaluate_automations",
             "schedule": crontab(minute="*"),
             "options": {"queue": queue},
         },
-        "apply-instrument-lifecycle-events": {
-            "task": "wealth_quant.market.apply_instrument_lifecycle_events",
-            "schedule": crontab(
-                day_of_week="monday-friday",
-                hour=6,
-                minute=35,
-            ),
+        "release-data-platform-retries": {
+            "task": "wealth_quant.data_platform.release_retries",
+            "schedule": crontab(minute="*"),
             "options": {"queue": queue},
-        }
+        },
+        "reclaim-data-platform-expired-attempts": {
+            "task": "wealth_quant.data_platform.reclaim_expired_attempts",
+            "schedule": crontab(minute="*/5"),
+            "options": {"queue": queue},
+        },
     }
-    if fx_auto_sync_enabled:
-        schedule["sync-federal-reserve-h10-fx"] = {
-            "task": "wealth_quant.fx.sync_fred_h10",
-            "schedule": crontab(day_of_week="tuesday", hour=8, minute=30),
-            "options": {"queue": queue},
-        }
-    if instrument_master_auto_sync_enabled:
-        schedule["sync-cn-a-instrument-master"] = {
-            "task": "wealth_quant.market.sync_cn_a_instrument_master",
-            "schedule": crontab(
-                day_of_week="monday-friday",
-                hour=6,
-                minute=30,
-            ),
-            "options": {"queue": queue},
-        }
-    if trading_status_auto_sync_enabled:
-        for code, hour, minute in (
-            ("preopen-0845", 8, 45),
-            ("preopen-0920", 9, 20),
-            ("midday-1250", 12, 50),
-        ):
-            schedule[f"sync-cn-a-trading-statuses-{code}"] = {
-                "task": "wealth_quant.market.sync_cn_a_trading_statuses",
-                "schedule": crontab(
-                    day_of_week="monday-friday",
-                    hour=hour,
-                    minute=minute,
-                ),
-                "options": {"queue": queue},
-            }
-    if strategy_health_scan_enabled:
-        schedule["scan-strategy-version-health"] = {
-            "task": "wealth_quant.strategy_health.scan",
-            "schedule": crontab(
-                hour=strategy_health_scan_hour,
-                minute=strategy_health_scan_minute,
-            ),
-            "options": {"queue": queue},
-        }
-        schedule["retry-strategy-health-alerts"] = {
-            "task": "wealth_quant.strategy_health.alert_retry",
-            "schedule": crontab(minute="*/5"),
-            "options": {"queue": queue},
-        }
-    if document_archive_enabled:
-        schedule["archive-research-source-documents"] = {
-            "task": "wealth_quant.research.archive_source_documents",
-            "schedule": crontab(minute="*/5"),
-            "options": {"queue": queue},
-        }
-    return schedule
 
 
 data_celery_app = Celery(
     "wealth_quant_data",
     broker=settings.redis_url,
-    include=[
-        "app.workers.document_archive_tasks",
-        "app.workers.data_product_tasks",
-        "app.workers.fx_tasks",
-        "app.workers.instrument_lifecycle_tasks",
-        "app.workers.instrument_master_tasks",
-        "app.workers.strategy_health_tasks",
-        "app.workers.trading_status_tasks",
-    ],
+    include=["app.workers.data_platform_tasks"],
 )
 data_celery_app.conf.update(
     accept_content=["json"],
@@ -116,12 +66,10 @@ data_celery_app.conf.update(
     worker_prefetch_multiplier=1,
 )
 data_celery_app.conf.beat_schedule = build_data_beat_schedule(
-    fx_auto_sync_enabled=settings.fx_auto_sync_enabled,
-    instrument_master_auto_sync_enabled=settings.instrument_master_auto_sync_enabled,
-    trading_status_auto_sync_enabled=settings.trading_status_auto_sync_enabled,
     queue=settings.celery_data_queue,
-    strategy_health_scan_enabled=settings.strategy_health_scan_enabled,
-    strategy_health_scan_hour=settings.strategy_health_scan_hour,
-    strategy_health_scan_minute=settings.strategy_health_scan_minute,
-    document_archive_enabled=settings.document_archive_enabled,
 )
+
+
+@worker_ready.connect  # type: ignore[untyped-decorator]
+def start_worker_metrics(**_kwargs: object) -> None:
+    start_data_metrics_server(settings.data_metrics_port)

@@ -33,8 +33,6 @@ from app.core.config import Settings, get_settings
 from app.core.time import ensure_china_timezone, now_china
 from app.models import (
     Account,
-    DailyBarRecord,
-    FactorExposureRecord,
     Instrument,
     InstrumentClassification,
     InvestmentPolicy,
@@ -60,7 +58,11 @@ from app.risk.budget import calculate_stress_loss, shock_by_market
 from app.risk.covariance import CovarianceRiskError, project_covariance_risk
 from app.services.auth import write_audit
 from app.services.corporate_action_lineage import freeze_corporate_action_state
-from app.services.factor_exposures import FactorExposureError, ensure_factor_exposures
+from app.services.factor_exposures import (
+    FactorExposureError,
+    FactorExposureEvidence,
+    ensure_factor_exposures,
+)
 from app.services.fx_conversions import (
     FxConversionCreation,
     create_fx_conversion_plan,
@@ -202,7 +204,7 @@ class ResolvedTargetAllocation:
     allocation: TargetAllocation
     industry_classification: InstrumentClassification | None
     industry_resolution: IndustryExposureResolution | None
-    factor_exposures: dict[str, FactorExposureRecord]
+    factor_exposures: dict[str, FactorExposureEvidence]
 
 
 @dataclass(frozen=True)
@@ -336,7 +338,7 @@ def create_target_portfolio(
                 "股票需同步正式分类，ETF 需导入合格实际组合持仓或同步稳定跟踪指数与指数成分，"
                 "或关闭行业/币种暴露硬门禁。"
             )
-        factor_exposures: dict[str, FactorExposureRecord] = {}
+        factor_exposures: dict[str, FactorExposureEvidence] = {}
         if risk_budget.enforce_factor_limits:
             try:
                 factor_exposures = ensure_factor_exposures(
@@ -536,10 +538,15 @@ def create_target_portfolio(
             ),
             factor_exposures=[
                 TargetPositionFactorExposure(
-                    factor_exposure_record=record,
+                    factor_exposure_record_id=record.id,
                     factor_code=code,
                     model_code=record.model_code,
+                    as_of=record.as_of,
                     exposure=record.exposure,
+                    source_hash=record.source_hash,
+                    snapshot_id=record.snapshot_id,
+                    release_id=record.release_id,
+                    query_receipt_id=record.query_receipt_id,
                 )
                 for code, record in sorted(resolved.factor_exposures.items())
             ],
@@ -1018,28 +1025,6 @@ def calculate_rebalance_proposal(
 
     price_by_instrument: dict[str, Decimal] = {}
     liquidity_lookback_days = risk_budget.liquidity_lookback_days if risk_budget is not None else 20
-    legacy_bars: list[DailyBarRecord] = []
-    for instrument_id in instrument_ids:
-        legacy_bars.extend(
-            db.scalars(
-                select(DailyBarRecord)
-                .where(
-                    DailyBarRecord.instrument_id == instrument_id,
-                    DailyBarRecord.trade_date <= target.as_of,
-                )
-                .order_by(
-                    DailyBarRecord.trade_date.desc(),
-                    DailyBarRecord.created_at.desc(),
-                )
-                .limit(max(2, liquidity_lookback_days))
-            )
-        )
-    legacy_bars_by_instrument = select_trading_price_bars(
-        legacy_bars,
-        instrument_ids=instrument_ids,
-        as_of=target.as_of,
-        limit=max(2, liquidity_lookback_days),
-    )
     try:
         dataset_reference = resolve_trading_dataset_reference(
             db,
@@ -1047,53 +1032,37 @@ def calculate_rebalance_proposal(
             as_of=target.as_of,
             symbols=sorted(instrument.symbol for instrument in instruments.values()),
         )
-        if dataset_reference.snapshot_id is not None:
-            assert dataset_reference.query_start is not None
-            snapshot_bars, snapshot_query_evidence = load_trading_daily_bars_from_snapshot(
-                db,
-                snapshot_id=dataset_reference.snapshot_id,
-                instruments=[
-                    TradingInstrumentReference(
-                        instrument_id=instrument.id,
-                        market=instrument.market.code,
-                        symbol=instrument.symbol,
-                    )
-                    for instrument in instruments.values()
-                ],
-                start_date=dataset_reference.query_start,
-                end_date=target.as_of,
-                settings=settings or get_settings(),
-            )
-            snapshot_bars_by_instrument = select_trading_price_bars(
+        if dataset_reference.snapshot_id is None or dataset_reference.query_start is None:
+            raise RebalanceValidationError("再平衡必须使用 production 日线 Release。")
+        snapshot_bars, snapshot_query_evidence = load_trading_daily_bars_from_snapshot(
+            db,
+            snapshot_id=dataset_reference.snapshot_id,
+            instruments=[
+                TradingInstrumentReference(
+                    instrument_id=instrument.id,
+                    market=instrument.market.code,
+                    symbol=instrument.symbol,
+                )
+                for instrument in instruments.values()
+            ],
+            start_date=dataset_reference.query_start,
+            end_date=target.as_of,
+            settings=settings or get_settings(),
+        )
+        liquidity_bars_by_instrument: dict[str, list[TradingDailyBarLike]] = (
+            select_trading_price_bars(
                 snapshot_bars,
                 instrument_ids=instrument_ids,
                 as_of=target.as_of,
                 limit=max(2, liquidity_lookback_days),
             )
-            snapshot_hash = trading_price_bars_hash(snapshot_bars_by_instrument)
-            legacy_hash = trading_price_bars_hash(legacy_bars_by_instrument)
-            if snapshot_hash != legacy_hash:
-                raise RebalanceValidationError(
-                    "交易 production Snapshot 与兼容日线热投影不一致，已阻断再平衡计算。"
-                )
-            dataset_query_summary = {
-                **dataset_reference.query_summary,
-                **snapshot_query_evidence,
-                "dual_read_status": "matched",
-                "snapshot_rows_sha256": snapshot_hash,
-                "legacy_rows_sha256": legacy_hash,
-                "lookback_days": liquidity_lookback_days,
-            }
-            liquidity_bars_by_instrument: dict[str, list[TradingDailyBarLike]] = (
-                snapshot_bars_by_instrument
-            )
-        else:
-            dataset_query_summary = {
-                **dataset_reference.query_summary,
-                "dual_read_status": "legacy_only",
-                "lookback_days": liquidity_lookback_days,
-            }
-            liquidity_bars_by_instrument = legacy_bars_by_instrument
+        )
+        dataset_query_summary = {
+            **dataset_reference.query_summary,
+            **snapshot_query_evidence,
+            "rows_sha256": trading_price_bars_hash(liquidity_bars_by_instrument),
+            "lookback_days": liquidity_lookback_days,
+        }
     except TradingDatasetReferenceError as exc:
         raise RebalanceValidationError(str(exc)) from exc
     reference_event_dates = [
@@ -3403,7 +3372,10 @@ def _build_frozen_target_exposure_evidence(
                 position.target_weight,
                 _frozen_classification_record_ids(position),
                 {
-                    item.factor_code: item.factor_exposure_record
+                    item.factor_code: _frozen_factor_exposure(
+                        item,
+                        instrument_id=position.instrument_id,
+                    )
                     for item in position.factor_exposures
                 },
                 position.industry_lookthrough,
@@ -3413,6 +3385,36 @@ def _build_frozen_target_exposure_evidence(
         cash_target_weight=target.cash_target_weight,
         cash_currency=target.portfolio.base_currency,
         risk_budget=risk_budget,
+    )
+
+
+def _frozen_factor_exposure(
+    item: TargetPositionFactorExposure,
+    *,
+    instrument_id: str,
+) -> FactorExposureEvidence:
+    if (
+        item.as_of is None
+        or item.source_hash is None
+        or item.snapshot_id is None
+        or item.release_id is None
+        or item.query_receipt_id is None
+    ):
+        raise TargetPortfolioValidationError(
+            "该目标组合的历史因子证据未绑定新数据平台 Release；"
+            "请基于生产 Release 重新生成目标组合。"
+        )
+    return FactorExposureEvidence(
+        id=item.factor_exposure_record_id,
+        instrument_id=instrument_id,
+        factor_code=item.factor_code,
+        model_code=item.model_code,
+        as_of=item.as_of,
+        exposure=item.exposure,
+        source_hash=item.source_hash,
+        snapshot_id=item.snapshot_id,
+        release_id=item.release_id,
+        query_receipt_id=item.query_receipt_id,
     )
 
 
@@ -3438,7 +3440,7 @@ def _build_exposure_evidence(
             str | None,
             Decimal,
             tuple[str, ...],
-            dict[str, FactorExposureRecord],
+            dict[str, FactorExposureEvidence],
             dict[str, object],
         ]
     ],

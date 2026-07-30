@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.time import CHINA_TZ, now_china
 from app.models import (
     CorporateAction,
-    DataQualityIssue,
     Instrument,
     InstrumentIdentifier,
     InstrumentLifecycleEventApplication,
@@ -23,6 +22,11 @@ from app.models import (
 from app.orders.state_machine import transition_order_plan
 from app.schemas.corporate_action import CorporateActionSymbolChangeCreate
 from app.services.auth import write_audit
+from app.services.data_platform_quality import (
+    find_open_quality_issue,
+    open_quality_issue,
+    resolve_quality_issue,
+)
 from app.services.instrument_identity import (
     change_instrument_ticker,
     ensure_ticker_identifier,
@@ -628,20 +632,18 @@ def _mark_applied(
         "rejected_order_plan_ids": rejected_plan_ids,
         "recovered_from_materialized_identity": recovered,
     }
-    issues = list(
-        db.scalars(
-            select(DataQualityIssue).where(
-                DataQualityIssue.dataset == "instrument_master",
-                DataQualityIssue.issue_type
-                == "symbol_change_application_blocked",
-                DataQualityIssue.status == "OPEN",
-            )
-        )
+    issue = find_open_quality_issue(
+        db,
+        asset_key="cn_a_instruments",
+        title=f"symbol_change_application_blocked:{application.id}",
     )
-    for issue in issues:
-        if issue.evidence.get("application_id") == application.id:
-            issue.status = "RESOLVED"
-            issue.resolved_at = applied_at
+    if issue is not None:
+        resolve_quality_issue(
+            issue,
+            actor=actor_user_id or "instrument_lifecycle_processor",
+            resolution="证券代码变更已成功应用。",
+            resolved_at=applied_at,
+        )
     write_audit(
         db,
         action="instrument_lifecycle.symbol_change_applied",
@@ -671,50 +673,26 @@ def _record_blocking_issue(
     application: InstrumentLifecycleEventApplication,
     reason: str,
 ) -> None:
-    existing = list(
-        db.scalars(
-            select(DataQualityIssue).where(
-                DataQualityIssue.dataset == "instrument_master",
-                DataQualityIssue.issue_type
-                == "symbol_change_application_blocked",
-                DataQualityIssue.status == "OPEN",
-            )
-        )
+    title = f"symbol_change_application_blocked:{application.id}"
+    existing = find_open_quality_issue(
+        db,
+        asset_key="cn_a_instruments",
+        title=title,
     )
-    for issue in existing:
-        if issue.evidence.get("application_id") == application.id:
-            issue.description = reason
-            issue.evidence = {
-                **issue.evidence,
-                "attempt_count": application.attempt_count,
-                "last_attempt_at": now_china().isoformat(),
-            }
-            return
+    if existing is not None:
+        return
     action = application.corporate_action
-    db.add(
-        DataQualityIssue(
-            dataset="instrument_master",
-            provider_code=action.provider_code,
-            market=(
-                str(application.evidence.get("market"))
-                if application.evidence.get("market")
-                else None
-            ),
-            symbol=str(action.terms.get("old_symbol") or ""),
-            issue_type="symbol_change_application_blocked",
-            severity="critical",
-            issue_date=application.effective_date,
-            description=reason,
-            evidence={
-                "application_id": application.id,
-                "corporate_action_id": action.id,
-                "instrument_id": application.instrument_id,
-                "source_hash": action.source_hash,
-                "attempt_count": application.attempt_count,
-                "last_attempt_at": now_china().isoformat(),
-            },
-            status="OPEN",
-        )
+    open_quality_issue(
+        db,
+        asset_key="cn_a_instruments",
+        title=title,
+        description=(
+            f"{reason}\napplication_id={application.id}; corporate_action_id={action.id}; "
+            f"instrument_id={application.instrument_id}; source_hash={action.source_hash}; "
+            f"attempt_count={application.attempt_count}"
+        ),
+        actor="instrument_lifecycle_processor",
+        occurred_at=now_china(),
     )
 
 

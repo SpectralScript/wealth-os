@@ -49,6 +49,7 @@ def _build_api_client() -> Generator[tuple[TestClient, sessionmaker[Session]], N
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    engine = engine.execution_options(schema_translate_map={"data_platform": None})
     Base.metadata.create_all(engine)
     testing_session_local = sessionmaker(
         bind=engine,

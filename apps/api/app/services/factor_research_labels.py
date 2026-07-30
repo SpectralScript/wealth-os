@@ -17,11 +17,7 @@ from app.application.risk_data import (
 )
 from app.core.config import Settings, get_settings
 from app.core.time import CHINA_TZ, ensure_china_timezone
-from app.datahub.providers.common import normalize_cn_a_symbol
 from app.models import (
-    DataItemRecord,
-    DataProviderRecord,
-    DataSourceSelection,
     Instrument,
     InstrumentClassification,
 )
@@ -36,10 +32,6 @@ REGRESSION_WEIGHT_SCHEME = "sqrt-trailing-20-session-amount-v1"
 INDUSTRY_CLASSIFICATION_SCHEME = "TUSHARE_INDUSTRY"
 INDUSTRY_CLASSIFICATION_LEVEL = 1
 COUNTRY_CONTROL_SCHEME = "ISO_3166_1_ALPHA2_MARKET_MASTER_V1"
-FUNDAMENTAL_DATA_ITEM_CODE = "cn_a_finance_basic"
-FUNDAMENTAL_PROFITABILITY_SCHEME = "POINT_IN_TIME_ROE_BUCKETS_V1"
-FUNDAMENTAL_LEVERAGE_SCHEME = "POINT_IN_TIME_DEBT_TO_ASSETS_BUCKETS_V1"
-FUNDAMENTAL_MAX_AGE_DAYS = 550
 MINIMUM_WEIGHT_OBSERVATIONS = 5
 
 
@@ -145,46 +137,6 @@ def attach_factor_forward_returns(
     for factor in factors:
         if factor.instrument_id is not None:
             latest_factor[(factor.instrument_id, factor.trade_date)] = factor
-    fundamental_provider = _selected_fundamental_provider(db)
-    normalized_symbols = {
-        normalize_cn_a_symbol(str(values.get("symbol", "")))
-        for item in factor_rows
-        if isinstance((values := item.get("values")), dict) and values.get("symbol")
-    }
-    fundamental_records = (
-        list(
-            db.scalars(
-                select(DataItemRecord)
-                .where(
-                    DataItemRecord.data_item_code == FUNDAMENTAL_DATA_ITEM_CODE,
-                    DataItemRecord.provider_code == fundamental_provider,
-                    DataItemRecord.record_key["instrument_code"]
-                    .as_string()
-                    .in_(normalized_symbols),
-                    DataItemRecord.known_at
-                    <= datetime.combine(
-                        max(exposure_dates),
-                        time.max,
-                        tzinfo=CHINA_TZ,
-                    ),
-                )
-                .order_by(
-                    DataItemRecord.known_at.asc(),
-                    DataItemRecord.effective_at.asc(),
-                    DataItemRecord.ingested_at.asc(),
-                    DataItemRecord.id.asc(),
-                )
-            )
-        )
-        if fundamental_provider is not None and normalized_symbols
-        else []
-    )
-    fundamental_by_symbol: dict[str, list[DataItemRecord]] = {}
-    for record in fundamental_records:
-        instrument_code = str(record.record_key.get("instrument_code", "")).strip()
-        if instrument_code:
-            fundamental_by_symbol.setdefault(instrument_code, []).append(record)
-
     bars_by_symbol = {
         symbol: sorted(rows, key=lambda row: row.trade_date)
         for symbol, rows in request.bars_by_symbol.items()
@@ -289,78 +241,14 @@ def attach_factor_forward_returns(
                 "status": "unavailable",
                 "reason": "market_country_code_missing",
             }
-        fundamental_record = _fundamental_record_as_of(
-            fundamental_by_symbol.get(normalize_cn_a_symbol(symbol), []),
-            exposure_date=exposure_date,
-        )
-        if fundamental_record is None:
-            for control_code in (
-                "fundamental_profitability",
-                "fundamental_leverage",
-            ):
-                categorical_controls[control_code] = {
-                    "status": "unavailable",
-                    "reason": (
-                        "primary_provider_not_configured"
-                        if fundamental_provider is None
-                        else "point_in_time_record_missing_or_stale"
-                    ),
-                }
-        else:
-            roe = _decimal_metric(fundamental_record.values.get("roe_percent"))
-            debt_to_assets = _decimal_metric(
-                fundamental_record.values.get("debt_to_assets_percent")
-            )
-            fundamental_lineage = {
-                "source": "data-item-record",
-                "data_item_code": FUNDAMENTAL_DATA_ITEM_CODE,
-                "provider_code": fundamental_record.provider_code,
-                "record_id": fundamental_record.id,
-                "source_hash": fundamental_record.source_hash,
-                "period_end": fundamental_record.effective_at.date().isoformat(),
-                "known_at": fundamental_record.known_at.isoformat(),
-                "age_days": (exposure_date - fundamental_record.effective_at.date()).days,
+        for control_code in (
+            "fundamental_profitability",
+            "fundamental_leverage",
+        ):
+            categorical_controls[control_code] = {
+                "status": "unavailable",
+                "reason": "financial_facts_snapshot_not_declared",
             }
-            if roe is None:
-                categorical_controls["fundamental_profitability"] = {
-                    "status": "unavailable",
-                    "reason": "roe_missing_or_invalid",
-                    "lineage": fundamental_lineage,
-                }
-            else:
-                profitability_label = _profitability_bucket(roe)
-                categorical_controls["fundamental_profitability"] = {
-                    "label": profitability_label,
-                    "name": profitability_label,
-                    "scheme": FUNDAMENTAL_PROFITABILITY_SCHEME,
-                    "status": "ready",
-                    "evidence_id": fundamental_record.id,
-                    "evidence_hash": fundamental_record.source_hash,
-                    "lineage": {
-                        **fundamental_lineage,
-                        "roe_percent": str(roe),
-                    },
-                }
-            if debt_to_assets is None:
-                categorical_controls["fundamental_leverage"] = {
-                    "status": "unavailable",
-                    "reason": "debt_to_assets_missing_or_invalid",
-                    "lineage": fundamental_lineage,
-                }
-            else:
-                leverage_label = _leverage_bucket(debt_to_assets)
-                categorical_controls["fundamental_leverage"] = {
-                    "label": leverage_label,
-                    "name": leverage_label,
-                    "scheme": FUNDAMENTAL_LEVERAGE_SCHEME,
-                    "status": "ready",
-                    "evidence_id": fundamental_record.id,
-                    "evidence_hash": fundamental_record.source_hash,
-                    "lineage": {
-                        **fundamental_lineage,
-                        "debt_to_assets_percent": str(debt_to_assets),
-                    },
-                }
         values["categorical_controls"] = categorical_controls
         current_index = next(
             (index for index, bar in enumerate(bars) if bar.trade_date == exposure_date),
@@ -435,80 +323,6 @@ def _classification_as_of(
             continue
         selected = record
     return selected
-
-
-def _selected_fundamental_provider(db: Session) -> str | None:
-    selection = db.scalar(
-        select(DataSourceSelection)
-        .join(
-            DataProviderRecord,
-            DataProviderRecord.code == DataSourceSelection.provider_code,
-        )
-        .where(
-            DataSourceSelection.dataset == FUNDAMENTAL_DATA_ITEM_CODE,
-            DataSourceSelection.is_enabled.is_(True),
-            DataSourceSelection.purpose == "primary",
-            DataProviderRecord.is_active.is_(True),
-            (DataSourceSelection.market.is_(None) | DataSourceSelection.market.in_(("CN", "CN_A"))),
-        )
-        .order_by(
-            DataSourceSelection.priority.asc(),
-            DataSourceSelection.created_at.asc(),
-            DataSourceSelection.id.asc(),
-        )
-    )
-    return selection.provider_code if selection is not None else None
-
-
-def _fundamental_record_as_of(
-    records: list[DataItemRecord],
-    *,
-    exposure_date: date,
-) -> DataItemRecord | None:
-    knowledge_cutoff = datetime.combine(
-        exposure_date,
-        time.max,
-        tzinfo=CHINA_TZ,
-    )
-    selected: DataItemRecord | None = None
-    for record in records:
-        period_end = ensure_china_timezone(record.effective_at).date()
-        if (
-            period_end >= exposure_date
-            or (exposure_date - period_end).days > FUNDAMENTAL_MAX_AGE_DAYS
-            or ensure_china_timezone(record.known_at) > knowledge_cutoff
-        ):
-            continue
-        selected = record
-    return selected
-
-
-def _decimal_metric(value: object) -> Decimal | None:
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        parsed = Decimal(str(value))
-    except (ArithmeticError, ValueError):
-        return None
-    return parsed if parsed.is_finite() else None
-
-
-def _profitability_bucket(roe_percent: Decimal) -> str:
-    if roe_percent < Decimal("0"):
-        return "loss"
-    if roe_percent < Decimal("8"):
-        return "low"
-    if roe_percent < Decimal("15"):
-        return "medium"
-    return "high"
-
-
-def _leverage_bucket(debt_to_assets_percent: Decimal) -> str:
-    if debt_to_assets_percent < Decimal("40"):
-        return "low"
-    if debt_to_assets_percent <= Decimal("70"):
-        return "medium"
-    return "high"
 
 
 def _canonical_hash(value: object) -> str:
