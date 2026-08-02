@@ -1,0 +1,498 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight, ExternalLink, Search } from "lucide-react";
+import { useDeferredValue, useMemo, useState } from "react";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { LoadingState } from "@/components/ui/feedback-state";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
+import { sourceConnectorName } from "@/features/data-platform/data-source-create-dialog";
+import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
+import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
+import { cn } from "@/lib/utils";
+import type {
+  SourceConnectorApiCatalogRead,
+  SourceConnectorRead,
+} from "@/types/data-platform";
+
+type ApiGroup = SourceConnectorApiCatalogRead["groups"][number];
+type ApiItem = ApiGroup["apis"][number] & {
+  groupCode: string;
+  groupTitle: string;
+};
+
+type CategoryNode = {
+  children: CategoryNode[];
+  count: number;
+  groupCode: string;
+  key: string;
+  label: string;
+  path: string[];
+};
+
+const EMPTY_API_GROUPS: ApiGroup[] = [];
+const API_LIST_PAGE_SIZE = 200;
+
+export function SourceApiCatalogDialog({
+  connector,
+  onOpenChange,
+  open,
+}: {
+  connector: SourceConnectorRead;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}) {
+  const { client } = useDataPlatformClient();
+  const [categoryKey, setCategoryKey] = useState("all");
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [query, setQuery] = useState("");
+  const [selectedApiName, setSelectedApiName] = useState<string | null>(null);
+  const [visibleApiLimit, setVisibleApiLimit] = useState(API_LIST_PAGE_SIZE);
+  const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase("zh-CN"));
+  const catalogQuery = useQuery({
+    enabled: Boolean(client && open),
+    queryFn: ({ signal }) =>
+      client!.getSourceConnectorApis(connector.code, connector.revision, signal),
+    queryKey: dataPlatformQueryKeys.sources.connectorApis(
+      connector.code,
+      connector.revision,
+    ),
+  });
+  const groups = catalogQuery.data?.groups ?? EMPTY_API_GROUPS;
+  const categories = useMemo(() => buildCategoryTree(groups), [groups]);
+  const categoryByKey = useMemo(() => indexCategories(categories), [categories]);
+  const allApis = useMemo(() => flattenApis(groups), [groups]);
+  const filteredApis = useMemo(() => {
+    const category = categoryByKey.get(categoryKey);
+    return allApis.filter((api) => {
+      if (category && !apiMatchesCategory(api, category)) {
+        return false;
+      }
+      if (!deferredQuery) {
+        return true;
+      }
+      return apiSearchText(api).includes(deferredQuery);
+    });
+  }, [allApis, categoryByKey, categoryKey, deferredQuery]);
+  const selectedApi =
+    filteredApis.find((api) => api.api_name === selectedApiName) ?? filteredApis[0] ?? null;
+  const visibleApis = filteredApis.slice(0, visibleApiLimit);
+  function selectCategory(node: CategoryNode) {
+    setCategoryKey(node.key);
+    setVisibleApiLimit(API_LIST_PAGE_SIZE);
+    if (node.children.length > 0) {
+      setExpanded((current) => toggleSetItem(current, node.key));
+    }
+  }
+
+  return (
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent className="h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-none overflow-hidden p-0 sm:h-[min(860px,calc(100dvh-3rem))] sm:max-w-[min(1180px,calc(100vw-3rem))]">
+        <div className="flex min-h-0 flex-1 flex-col">
+          <DialogHeader className="gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 pr-8">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <DialogTitle>
+                  {sourceConnectorName(connector.code)} 原始 API 目录
+                </DialogTitle>
+                <DialogDescription>
+                  按官方文档浏览当前来源包提供的接口。外部数据源不会改写原始返回值；标准数据转换器会直接调用所需接口并完成字段、类型和单位转换。
+                </DialogDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary">{connector.version_label}</Badge>
+                <Badge variant="secondary">共 {connector.api_count} 个接口</Badge>
+              </div>
+            </div>
+            <div className="relative max-w-xl">
+              <Search
+                aria-hidden="true"
+                className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                aria-label="搜索原始 API"
+                className="pl-9"
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setCategoryKey("all");
+                  setVisibleApiLimit(API_LIST_PAGE_SIZE);
+                }}
+                placeholder="搜索接口名、用途或目录名称"
+                value={query}
+              />
+            </div>
+          </DialogHeader>
+
+          {catalogQuery.isPending ? (
+            <div className="flex flex-1 items-center justify-center border-y p-6">
+              <LoadingState>正在加载原始 API 目录…</LoadingState>
+            </div>
+          ) : null}
+          {catalogQuery.isError ? (
+            <div className="flex-1 border-y p-6">
+              <DataPlatformErrorState
+                error={catalogQuery.error}
+                onRetry={() => void catalogQuery.refetch()}
+              />
+            </div>
+          ) : null}
+          {catalogQuery.isSuccess ? (
+            <div className="grid min-h-0 flex-1 overflow-y-auto border-y md:grid-cols-[260px_320px_minmax(0,1fr)] md:overflow-hidden">
+              <nav
+                aria-label="原始 API 分类"
+                className="max-h-64 overflow-y-auto border-b p-3 md:max-h-none md:border-b-0 md:border-r"
+              >
+                <Button
+                  className="h-auto w-full justify-between px-2 py-2"
+                  onClick={() => {
+                    setCategoryKey("all");
+                    setVisibleApiLimit(API_LIST_PAGE_SIZE);
+                  }}
+                  size="sm"
+                  type="button"
+                  variant={categoryKey === "all" ? "secondary" : "ghost"}
+                >
+                  <span>全部接口</span>
+                  <span className="text-xs text-muted-foreground">{allApis.length}</span>
+                </Button>
+                <div className="mt-1 flex flex-col gap-0.5">
+                  {categories.map((node) => (
+                    <CategoryTreeItem
+                      expanded={expanded}
+                      key={node.key}
+                      node={node}
+                      onSelect={selectCategory}
+                      selectedKey={categoryKey}
+                    />
+                  ))}
+                </div>
+              </nav>
+
+              <section
+                aria-label="原始 API 列表"
+                className="max-h-80 overflow-y-auto border-b md:max-h-none md:border-b-0 md:border-r"
+              >
+                <div className="sticky top-0 z-10 border-b bg-background px-4 py-3 text-sm text-muted-foreground">
+                  找到 {filteredApis.length} 个接口
+                  {visibleApis.length < filteredApis.length
+                    ? ` · 已显示 ${visibleApis.length} 个`
+                    : null}
+                </div>
+                {filteredApis.length > 0 ? (
+                  <div className="flex flex-col p-2">
+                    {visibleApis.map((api) => (
+                      <Button
+                        className="h-auto min-w-0 justify-start whitespace-normal px-3 py-2.5 text-left [content-visibility:auto]"
+                        key={`${api.groupCode}:${api.api_name}`}
+                        onClick={() => setSelectedApiName(api.api_name)}
+                        type="button"
+                        variant={
+                          selectedApi?.api_name === api.api_name ? "secondary" : "ghost"
+                        }
+                      >
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="line-clamp-2 break-words">{api.display_name}</span>
+                          <span className="break-all font-mono text-xs font-normal text-muted-foreground">
+                            {api.api_name}
+                          </span>
+                        </span>
+                      </Button>
+                    ))}
+                    {visibleApis.length < filteredApis.length ? (
+                      <Button
+                        className="mt-2"
+                        onClick={() =>
+                          setVisibleApiLimit((current) => current + API_LIST_PAGE_SIZE)
+                        }
+                        type="button"
+                        variant="outline"
+                      >
+                        继续显示更多接口
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="p-6 text-center text-sm text-muted-foreground">
+                    当前分类中没有匹配的接口，请调整搜索词或选择其他分类。
+                  </p>
+                )}
+              </section>
+
+              <section aria-label="原始 API 详情" className="min-w-0 overflow-y-auto p-5">
+                {selectedApi ? (
+                  <ApiDetails api={selectedApi} />
+                ) : (
+                  <Alert>
+                    <AlertTitle>请选择原始 API</AlertTitle>
+                    <AlertDescription>从左侧目录或中间列表选择接口后查看详情。</AlertDescription>
+                  </Alert>
+                )}
+              </section>
+            </div>
+          ) : null}
+
+          <DialogFooter className="px-5 py-4 sm:px-6">
+            {catalogQuery.data?.package_documentation_url ? (
+              <Button asChild type="button" variant="outline">
+                <a
+                  href={catalogQuery.data.package_documentation_url}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  查看包官方文档
+                  <ExternalLink aria-hidden="true" />
+                </a>
+              </Button>
+            ) : null}
+            <Button onClick={() => onOpenChange(false)} type="button" variant="outline">
+              关闭
+            </Button>
+          </DialogFooter>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CategoryTreeItem({
+  expanded,
+  node,
+  onSelect,
+  selectedKey,
+}: {
+  expanded: Set<string>;
+  node: CategoryNode;
+  onSelect: (node: CategoryNode) => void;
+  selectedKey: string;
+}) {
+  const isExpanded = expanded.has(node.key);
+  return (
+    <div>
+      <Button
+        aria-expanded={node.children.length > 0 ? isExpanded : undefined}
+        className={cn(
+          "h-auto w-full justify-start whitespace-normal py-1.5 pr-2 text-left",
+          selectedKey === node.key && "font-semibold",
+        )}
+        onClick={() => onSelect(node)}
+        size="sm"
+        style={{ paddingLeft: `${8 + node.path.length * 14}px` }}
+        type="button"
+        variant={selectedKey === node.key ? "secondary" : "ghost"}
+      >
+        {node.children.length > 0 ? (
+          isExpanded ? (
+            <ChevronDown aria-hidden="true" />
+          ) : (
+            <ChevronRight aria-hidden="true" />
+          )
+        ) : (
+          <span aria-hidden="true" className="size-4 shrink-0" />
+        )}
+        <span className="min-w-0 flex-1 break-words">{node.label}</span>
+        <span className="text-xs font-normal text-muted-foreground">{node.count}</span>
+      </Button>
+      {isExpanded && node.children.length > 0 ? (
+        <div>
+          {node.children.map((child) => (
+            <CategoryTreeItem
+              expanded={expanded}
+              key={child.key}
+              node={child}
+              onSelect={onSelect}
+              selectedKey={selectedKey}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ApiDetails({ api }: { api: ApiItem }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <p className="break-words text-xs text-muted-foreground">
+          {[api.groupTitle, ...api.category_path].join(" / ")}
+        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="break-words text-lg font-semibold">{api.display_name}</h3>
+            <p className="mt-1 break-all font-mono text-sm text-muted-foreground">
+              {api.api_name}
+            </p>
+          </div>
+          <Badge variant="secondary">原始 API</Badge>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h4 className="text-sm font-medium">接口用途</h4>
+        <p className="break-words text-sm leading-6 text-muted-foreground">
+          {api.description}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h4 className="text-sm font-medium">输入参数</h4>
+        {api.parameters.length > 0 ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>参数</TableHead>
+                <TableHead>类型</TableHead>
+                <TableHead>说明</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {api.parameters.map((parameter) => (
+                <TableRow key={`${api.api_name}:${parameter.name}`}>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">
+                    {parameter.name}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">
+                    {parameter.type}
+                  </TableCell>
+                  <TableCell className="min-w-48 text-sm text-muted-foreground">
+                    {parameter.description}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="text-sm text-muted-foreground">这个接口无需输入参数。</p>
+        )}
+      </div>
+
+      {api.documentation_url ? (
+        <div>
+          <Button asChild variant="outline">
+            <a href={api.documentation_url} rel="noreferrer" target="_blank">
+              查看原始 API 文档
+              <ExternalLink aria-hidden="true" />
+            </a>
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function buildCategoryTree(groups: ApiGroup[]): CategoryNode[] {
+  return groups.map((group) => {
+    const root: MutableCategoryNode = {
+      children: new Map(),
+      count: 0,
+      groupCode: group.code,
+      key: `group:${group.code}`,
+      label: group.title,
+      path: [],
+    };
+    for (const api of group.apis) {
+      root.count += 1;
+      let current = root;
+      const path: string[] = [];
+      for (const segment of api.category_path) {
+        path.push(segment);
+        const key = `group:${group.code}/${path.join("/")}`;
+        let child = current.children.get(segment);
+        if (!child) {
+          child = {
+            children: new Map(),
+            count: 0,
+            groupCode: group.code,
+            key,
+            label: segment,
+            path: [...path],
+          };
+          current.children.set(segment, child);
+        }
+        child.count += 1;
+        current = child;
+      }
+    }
+    return freezeCategoryNode(root);
+  });
+}
+
+type MutableCategoryNode = Omit<CategoryNode, "children"> & {
+  children: Map<string, MutableCategoryNode>;
+};
+
+function freezeCategoryNode(node: MutableCategoryNode): CategoryNode {
+  return {
+    ...node,
+    children: Array.from(node.children.values(), freezeCategoryNode),
+  };
+}
+
+function indexCategories(nodes: CategoryNode[]) {
+  const result = new Map<string, CategoryNode>();
+  const visit = (node: CategoryNode) => {
+    result.set(node.key, node);
+    node.children.forEach(visit);
+  };
+  nodes.forEach(visit);
+  return result;
+}
+
+function flattenApis(groups: ApiGroup[]): ApiItem[] {
+  return groups.flatMap((group) =>
+    group.apis.map((api) => ({
+      ...api,
+      groupCode: group.code,
+      groupTitle: group.title,
+    })),
+  );
+}
+
+function apiMatchesCategory(api: ApiItem, category: CategoryNode) {
+  return (
+    api.groupCode === category.groupCode &&
+    category.path.every((segment, index) => api.category_path[index] === segment)
+  );
+}
+
+function apiSearchText(api: ApiItem) {
+  return [
+    api.api_name,
+    api.display_name,
+    api.description,
+    api.groupTitle,
+    ...api.category_path,
+  ]
+    .join(" ")
+    .toLocaleLowerCase("zh-CN");
+}
+
+function toggleSetItem(current: Set<string>, value: string) {
+  const next = new Set(current);
+  if (next.has(value)) {
+    next.delete(value);
+  } else {
+    next.add(value);
+  }
+  return next;
+}

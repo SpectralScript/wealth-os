@@ -297,7 +297,7 @@ export function InternalDashboard() {
           <CardContent>
             <ActionList
               emptyActionItems={[
-                { href: "/data/quality", label: "检查数据" },
+                { href: "/data/assets", label: "检查数据" },
                 { href: "/research/signal-desk", label: "复查信号", variant: "outline" },
                 { href: "/reviews/journal", label: "记录复盘", variant: "outline" },
               ]}

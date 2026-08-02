@@ -35,14 +35,14 @@ describe("DM-35C 查询预览、QueryReceipt 与消费者影响", () => {
 
     renderWithQuery(<DataAccessWorkspace />);
 
-    expect(screen.getByText(/最多 100 行、16 个字段、64 MiB/)).toBeTruthy();
-    expect((screen.getByRole("button", { name: "执行有界预览" }) as HTMLButtonElement).disabled).toBe(
+    expect(screen.getByText(/最多预览 100 行、16 个字段并扫描 64 MiB/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "开始安全预览" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
-    fireEvent.change(screen.getByLabelText("固定 Snapshot ID"), {
+    fireEvent.change(screen.getByLabelText("固定快照 ID"), {
       target: { value: queryResult.snapshot_id },
     });
-    fireEvent.click(screen.getByRole("button", { name: "执行有界预览" }));
+    fireEvent.click(screen.getByRole("button", { name: "开始安全预览" }));
 
     await waitFor(() => expect(query).toHaveBeenCalledOnce());
     expect(query.mock.calls[0][0]).toMatchObject({
@@ -78,7 +78,7 @@ describe("DM-35C 查询预览、QueryReceipt 与消费者影响", () => {
     });
 
     renderWithQuery(<DataAccessWorkspace />);
-    fireEvent.change(screen.getByLabelText("固定 Snapshot ID"), {
+    fireEvent.change(screen.getByLabelText("固定快照 ID"), {
       target: { value: queryResult.snapshot_id },
     });
 
@@ -87,7 +87,7 @@ describe("DM-35C 查询预览、QueryReceipt 与消费者影响", () => {
     expect(document.body.textContent).toContain("WEALTH_QUANT_ACCESS_TOKEN");
     expect(document.body.textContent).not.toContain("Bearer sk-");
 
-    fireEvent.click(screen.getByRole("button", { name: "执行有界预览" }));
+    fireEvent.click(screen.getByRole("button", { name: "开始安全预览" }));
     expect(await screen.findByText("研究策略 A")).toBeTruthy();
     expect(document.body.textContent).toContain(queryResult.receipt.receipt_hash);
     expect(document.body.textContent).toContain(queryResult.receipt.signature.key_id);

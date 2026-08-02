@@ -140,7 +140,7 @@ describe("主应用导航", () => {
         "按账户、目标、计划、风控、执行和成交顺序处理交易。",
       ),
     ).toBeTruthy();
-    expect(within(dailyActions).getByRole("link", { name: "数据核验" }).getAttribute("href")).toBe("/data/quality");
+    expect(within(dailyActions).getByRole("link", { name: "数据核验" }).getAttribute("href")).toBe("/data/assets");
     expect(within(dailyActions).getByRole("link", { name: "风险检查" }).getAttribute("href")).toBe("/trading/risk");
     expect(within(dailyActions).getByRole("link", { name: "交易计划" }).getAttribute("href")).toBe("/trading/plans");
     expect(within(dailyActions).getByRole("link", { name: "收盘复盘" }).getAttribute("href")).toBe(
@@ -321,7 +321,7 @@ describe("主应用导航", () => {
     );
 
     expect(screen.getByLabelText("研究包含 7 个入口")).toBeTruthy();
-    expect(screen.getByLabelText("数据包含 7 个入口")).toBeTruthy();
+    expect(screen.getByLabelText("数据包含 2 个入口")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "质量监控" })).toBeNull();
     expect(screen.getByRole("button", { name: "收起侧边栏" })).toBeTruthy();
   });
@@ -343,6 +343,10 @@ describe("主应用导航", () => {
       </MainShell>,
     );
 
-    expect(screen.getByLabelText("数据二级导航")).toBeTruthy();
+    const dataSubNav = screen.getByLabelText("数据二级导航");
+    expect(within(dataSubNav).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "外部数据源",
+      "标准数据",
+    ]);
   });
 });

@@ -53,9 +53,9 @@ describe("DM-35B Snapshot、Release 与发布", () => {
     renderWithQuery(<DataSnapshotsWorkspace />);
 
     expect((await screen.findAllByText(snapshot.id)).length).toBeGreaterThan(0);
-    expect(screen.getByText("generation 1")).toBeTruthy();
-    expect(screen.getByText(/Release 只表示某个 channel/)).toBeTruthy();
-    expect(screen.getByText(/degraded 是版本证据/)).toBeTruthy();
+    expect(screen.getByText("第 1 代")).toBeTruthy();
+    expect(screen.getByText(/发布（Release）只决定某个使用渠道/)).toBeTruthy();
+    expect(screen.getByText(/“降级”表示快照存在已知问题/)).toBeTruthy();
   });
 
   it("支持固定 Snapshot 比较，并展示覆盖、质量与消费者影响", async () => {
@@ -68,7 +68,7 @@ describe("DM-35B Snapshot、Release 与发布", () => {
 
     expect(await screen.findByText("研究策略 A")).toBeTruthy();
     expect(document.body.textContent).toContain(snapshot.manifest_hash);
-    fireEvent.change(screen.getByLabelText("对比 Snapshot ID"), {
+    fireEvent.change(screen.getByLabelText("对比快照 ID"), {
       target: { value: comparedSnapshot.id },
     });
     fireEvent.click(screen.getByRole("button", { name: "加载对比" }));
@@ -91,24 +91,24 @@ describe("DM-35B Snapshot、Release 与发布", () => {
 
     renderWithQuery(<DataSnapshotDetailWorkspace snapshotId={snapshot.id} />);
 
-    const channel = await screen.findByRole("combobox", { name: "Release channel" });
+    const channel = await screen.findByRole("combobox", { name: "发布渠道" });
     fireEvent.pointerDown(channel, {
       button: 0,
       ctrlKey: false,
       pointerId: 1,
       pointerType: "mouse",
     });
-    fireEvent.click(await screen.findByRole("option", { name: "production" }));
-    fireEvent.change(screen.getByLabelText("发布原因 key"), {
+    fireEvent.click(await screen.findByRole("option", { name: "生产版" }));
+    fireEvent.change(screen.getByLabelText("发布原因标识"), {
       target: { value: "daily_close_verified" },
     });
-    const publishButton = screen.getByRole("button", { name: "确认发布到 production" });
+    const publishButton = screen.getByRole("button", { name: "确认发布为生产版" });
     expect((publishButton as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "评估 Fitness" }));
-    expect(await screen.findByText("Fitness：allowed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "评估是否适用" }));
+    expect(await screen.findByText("适用性结论：适用")).toBeTruthy();
     fireEvent.click(
-      screen.getByText(/我确认将此固定 Snapshot 发布到 production/).closest("label")!,
+      screen.getByText(/我确认将这份标准数据快照发布为生产版/).closest("label")!,
     );
     expect((publishButton as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(publishButton);
@@ -130,14 +130,14 @@ describe("DM-35B Snapshot、Release 与发布", () => {
 
     renderWithQuery(<DataSnapshotDetailWorkspace snapshotId={snapshot.id} />);
 
-    await screen.findByRole("button", { name: "评估 Fitness" });
-    fireEvent.change(screen.getByLabelText("请求口径 JSON"), {
+    await screen.findByRole("button", { name: "评估是否适用" });
+    fireEvent.change(screen.getByLabelText("数据口径 JSON"), {
       target: { value: "not-json" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "评估 Fitness" }));
+    fireEvent.click(screen.getByRole("button", { name: "评估是否适用" }));
 
     expect(await screen.findByText("发布表单无效")).toBeTruthy();
-    expect(screen.getByText("请求口径必须是有效的 JSON object。")).toBeTruthy();
+    expect(screen.getByText("数据口径必须是有效的 JSON 对象。")).toBeTruthy();
     expect(evaluateFitness).not.toHaveBeenCalled();
   });
 });

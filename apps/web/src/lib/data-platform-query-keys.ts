@@ -23,6 +23,15 @@ export const dataPlatformQueryKeys = {
     checks: (assetKey: string) =>
       [...dataPlatformQueryKeys.assets.detail(assetKey), "checks"] as const,
   },
+  standardData: {
+    all: () => [...dataPlatformQueryKeys.all, "standard-data"] as const,
+    cache: (itemCode: string, status: "all" | "expired" | "fresh" = "all") =>
+      [...dataPlatformQueryKeys.standardData.detail(itemCode), "cache", status] as const,
+    detail: (itemCode: string) =>
+      [...dataPlatformQueryKeys.standardData.all(), "detail", itemCode] as const,
+    list: (search: string) =>
+      [...dataPlatformQueryKeys.standardData.all(), "list", search] as const,
+  },
   automations: {
     all: () => [...dataPlatformQueryKeys.all, "automations"] as const,
     detail: (policyKey: string) =>
@@ -60,6 +69,13 @@ export const dataPlatformQueryKeys = {
   },
   sources: {
     all: () => [...dataPlatformQueryKeys.all, "sources"] as const,
+    connectorApis: (connectorCode: string, connectorRevision: number) =>
+      [
+        ...dataPlatformQueryKeys.sources.all(),
+        "connector-apis",
+        connectorCode,
+        connectorRevision,
+      ] as const,
     connectors: () => [...dataPlatformQueryKeys.sources.all(), "connectors"] as const,
     detail: (sourceId: string) =>
       [...dataPlatformQueryKeys.sources.all(), "detail", sourceId] as const,

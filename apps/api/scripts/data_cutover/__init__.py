@@ -9,12 +9,6 @@ from scripts.data_cutover.bundle import (
     ExportManifest,
     LegacyBundleExporter,
 )
-from scripts.data_cutover.control_plane import (
-    ControlPlaneImporter,
-    ControlPlaneImportError,
-    ControlPlaneImportReceipt,
-    ImportDisposition,
-)
 from scripts.data_cutover.data_facts import (
     DataFactRebuilder,
     DataFactRebuildError,
@@ -49,9 +43,6 @@ __all__ = (
     "CutoverPort",
     "CutoverReceipt",
     "CutoverStep",
-    "ControlPlaneImporter",
-    "ControlPlaneImportError",
-    "ControlPlaneImportReceipt",
     "DataFactRebuildError",
     "DataFactRebuildReceipt",
     "DataFactRebuilder",
@@ -60,7 +51,6 @@ __all__ = (
     "ExportedTable",
     "ExplicitObjectCleaner",
     "LegacyBundleExporter",
-    "ImportDisposition",
     "ObjectCleanupEntry",
     "ObjectCleanupError",
     "ObjectCleanupManifest",

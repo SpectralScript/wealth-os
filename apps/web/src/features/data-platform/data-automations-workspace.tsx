@@ -33,6 +33,7 @@ import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
   DataPlatformStatus,
+  dataPlatformValueLabel,
   formatDataPlatformDateTime,
   JsonEvidence,
 } from "@/features/data-platform/data-platform-presenters";
@@ -95,12 +96,12 @@ export function DataAutomationsWorkspace() {
         queryKey: dataPlatformQueryKeys.automations.all(),
       });
       setForm(initialForm);
-      notify({ message: "AutomationPolicy 草稿已创建。", variant: "success" });
+      notify({ message: "标准数据拉取计划草稿已创建。", variant: "success" });
     },
   });
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能管理自动化政策。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能管理标准数据拉取计划。</LoginRequiredState>;
   }
 
   function submitCreate(event: FormEvent<HTMLFormElement>) {
@@ -125,23 +126,31 @@ export function DataAutomationsWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      actions={
-        <Button asChild size="sm" variant="outline">
-          <Link href="/data/runs">查看运行</Link>
-        </Button>
-      }
-      description="管理版本化 AutomationPolicy；触发、输入范围和执行目标保持正交。"
-      title="自动化"
+      description="这里为标准数据设置拉取方式。系统按标准数据的生成规则读取外部响应，在内存中完成转换和检查，只保存符合平台口径的标准数据。"
+      title="标准数据拉取"
     >
       <Card>
         <CardHeader>
-          <CardTitle>AutomationPolicy 目录</CardTitle>
+          <CardTitle>拉取方式</CardTitle>
           <CardDescription>
-            状态和可执行动作由服务端返回；前端不推导自动化状态机。
+            外部响应只用于本次转换，不会单独保存；每次拉取的来源、时间、响应哈希和处理结果仍会记录，便于排查。
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-3">
+          <PullMode title="实时拉取">在计划详情中点击“立即拉取”，马上生成最新标准数据。</PullMode>
+          <PullMode title="定时拉取">在指定时间或交易日开收盘后执行，适合日频数据。</PullMode>
+          <PullMode title="周期拉取">按固定间隔重复执行，适合需要持续更新的数据。</PullMode>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>标准数据拉取计划</CardTitle>
+          <CardDescription>
+            在这里查看计划是否启用、何时拉取和处理哪些标准数据；可用操作以系统当前状态为准。
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {automationsQuery.isPending ? <LoadingState>正在加载自动化政策…</LoadingState> : null}
+          {automationsQuery.isPending ? <LoadingState>正在加载标准数据拉取计划…</LoadingState> : null}
           {automationsQuery.isError ? (
             <DataPlatformErrorState
               error={automationsQuery.error}
@@ -149,17 +158,17 @@ export function DataAutomationsWorkspace() {
             />
           ) : null}
           {automationsQuery.data?.items.length === 0 ? (
-            <DataPlatformEmptyState title="尚无自动化政策">
-              可在下方创建草稿，完成校验后再启用。
+            <DataPlatformEmptyState title="尚无标准数据拉取计划">
+              可在下方创建草稿，检查配置无误后再启用。
             </DataPlatformEmptyState>
           ) : null}
           {automationsQuery.data && automationsQuery.data.items.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>政策</TableHead>
+                  <TableHead>计划</TableHead>
                   <TableHead>状态</TableHead>
-                  <TableHead>触发</TableHead>
+                  <TableHead>拉取方式</TableHead>
                   <TableHead>选择范围</TableHead>
                   <TableHead>执行目标</TableHead>
                   <TableHead>下次触发</TableHead>
@@ -182,14 +191,14 @@ export function DataAutomationsWorkspace() {
                       <DataPlatformStatus status={policy.status} />
                     </TableCell>
                     <TableCell>
-                      <p>{policy.trigger_type}</p>
+                      <p>{dataPlatformValueLabel(policy.trigger_type)}</p>
                       <JsonEvidence value={policy.trigger_config} />
                     </TableCell>
                     <TableCell>
-                      <p>{policy.selection_mode}</p>
+                      <p>{dataPlatformValueLabel(policy.selection_mode)}</p>
                       <JsonEvidence value={policy.scope_template} />
                     </TableCell>
-                    <TableCell>{policy.run_target}</TableCell>
+                    <TableCell>{dataPlatformValueLabel(policy.run_target)}</TableCell>
                     <TableCell>{formatDataPlatformDateTime(policy.next_fire_at)}</TableCell>
                   </TableRow>
                 ))}
@@ -200,9 +209,9 @@ export function DataAutomationsWorkspace() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>创建 AutomationPolicy 草稿</CardTitle>
+          <CardTitle>创建标准数据拉取计划</CardTitle>
           <CardDescription>
-            JSON 字段只描述受控 trigger config 与 scope template，不包含代码或凭证。
+            计划由目标标准数据发起。高级 JSON 只描述时间和数据范围，不应填写代码或凭证。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -220,7 +229,7 @@ export function DataAutomationsWorkspace() {
               <div className="grid gap-4 md:grid-cols-2">
                 <TextField
                   id="automation-key"
-                  label="Policy key"
+                  label="计划标识"
                   onChange={(policyKey) => setForm((current) => ({ ...current, policyKey }))}
                   value={form.policyKey}
                 />
@@ -232,7 +241,7 @@ export function DataAutomationsWorkspace() {
                 />
                 <TextField
                   id="automation-asset"
-                  label="Asset key"
+                  label="目标标准数据标识"
                   onChange={(assetKey) => setForm((current) => ({ ...current, assetKey }))}
                   value={form.assetKey}
                 />
@@ -246,7 +255,7 @@ export function DataAutomationsWorkspace() {
               <div className="grid gap-4 lg:grid-cols-3">
                 <PolicySelect
                   id="automation-trigger"
-                  label="触发方式"
+                  label="拉取方式"
                   onChange={(triggerType) =>
                     setForm((current) => ({ ...current, triggerType }))
                   }
@@ -270,7 +279,6 @@ export function DataAutomationsWorkspace() {
                   }
                   options={[
                     "end_to_end",
-                    "extract_only",
                     "materialize_only",
                     "check_only",
                     "publish_existing",
@@ -279,8 +287,8 @@ export function DataAutomationsWorkspace() {
                 />
               </div>
               <Field>
-                <FieldLabel htmlFor="automation-trigger-config">触发配置 JSON</FieldLabel>
-                <FieldDescription>结构随所选触发方式变化，由服务端契约做最终校验。</FieldDescription>
+                <FieldLabel htmlFor="automation-trigger-config">拉取时间配置 JSON</FieldLabel>
+                <FieldDescription>内容随拉取方式变化，提交时由系统做最终校验。</FieldDescription>
                 <Textarea
                   id="automation-trigger-config"
                   onChange={(event) =>
@@ -294,9 +302,9 @@ export function DataAutomationsWorkspace() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="automation-scope">范围模板 JSON</FieldLabel>
+                <FieldLabel htmlFor="automation-scope">数据范围 JSON</FieldLabel>
                 <FieldDescription>
-                  与 selection mode 对应，不在此字段混入 trigger 或 run target。
+                  只填写要处理的数据范围，不要混入触发方式或执行目标。
                 </FieldDescription>
                 <Textarea
                   id="automation-scope"
@@ -318,6 +326,15 @@ export function DataAutomationsWorkspace() {
         </CardContent>
       </Card>
     </DataPlatformWorkspaceFrame>
+  );
+}
+
+function PullMode({ children, title }: { children: string; title: string }) {
+  return (
+    <div className="rounded-lg border bg-muted/20 p-4">
+      <p className="font-medium">{title}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{children}</p>
+    </div>
   );
 }
 
@@ -364,7 +381,7 @@ function PolicySelect({
           <SelectGroup>
             {options.map((option) => (
               <SelectItem key={option} value={option}>
-                {option}
+                {dataPlatformValueLabel(option)}
               </SelectItem>
             ))}
           </SelectGroup>
@@ -377,7 +394,7 @@ function PolicySelect({
 function parseJsonObject(value: string, label: string): Record<string, unknown> {
   const parsed = JSON.parse(value) as unknown;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error(`${label}必须是 JSON object。`);
+    throw new Error(`${label}必须是 JSON 对象。`);
   }
   return parsed as Record<string, unknown>;
 }

@@ -1,10 +1,5 @@
-import { DataSourceDetailWorkspace } from "@/features/data-platform/data-source-detail-workspace";
+import { redirect } from "next/navigation";
 
-export default async function DataSourceDetailPage({
-  params,
-}: {
-  params: Promise<{ sourceId: string }>;
-}) {
-  const { sourceId } = await params;
-  return <DataSourceDetailWorkspace sourceId={decodeURIComponent(sourceId)} />;
+export default function DataSourceDetailPage() {
+  redirect("/data/sources");
 }

@@ -19,6 +19,7 @@ from app.application.data import (
     RepositorySnapshotResolver,
     UnifiedDataQueryService,
 )
+from app.application.data.credential_resolution import SourceCredentialResolver
 from app.core.config import Settings
 from app.infrastructure.data.duckdb_query_port import (
     DuckDBPointInTimeQueryPort,
@@ -27,13 +28,23 @@ from app.infrastructure.data.duckdb_query_port import (
 from app.infrastructure.data.execution import (
     ProductionDataPlaneTaskExecutor,
 )
+from app.infrastructure.data.local_immutable_object_backend import (
+    LocalImmutableObjectBackend,
+)
+from app.infrastructure.data.local_source_credentials import (
+    EncryptedSourceCredentialStore,
+    LocalSettingsCredentialResolver,
+    RoutedSourceCredentialResolver,
+)
 from app.infrastructure.data.production_registries import (
     build_production_check_registry,
     build_production_connector_registry,
     build_production_transform_registry,
+    build_source_probe_connector_registry,
 )
 from app.infrastructure.data.query_receipt_signer import Ed25519QueryReceiptSigner
 from app.infrastructure.data.s3_object_stores import (
+    ImmutableObjectBackend,
     S3AssetExportStore,
     S3CanonicalObjectLocator,
     S3Client,
@@ -47,6 +58,52 @@ from app.infrastructure.data.vault_credentials import (
 
 class DataPlatformRuntimeConfigurationError(RuntimeError):
     """production 数据面缺少强制安全配置。"""
+
+
+def build_source_credential_store(
+    settings: Settings,
+) -> EncryptedSourceCredentialStore | None:
+    secret = settings.data_source_credential_secret
+    if secret is not None:
+        return EncryptedSourceCredentialStore(secret.get_secret_value())
+    if settings.environment != "production":
+        return EncryptedSourceCredentialStore(settings.jwt_secret_key)
+    return None
+
+
+def build_source_credential_resolver(settings: Settings) -> SourceCredentialResolver:
+    """构建 API、健康检查和 Worker 共用的凭证解析器。"""
+
+    vault_resolver = (
+        HashiCorpVaultCredentialResolver(
+            base_url=settings.data_vault_url,
+            token=settings.data_vault_token.get_secret_value(),
+            timeout_seconds=settings.data_vault_timeout_seconds,
+        )
+        if settings.data_vault_url is not None and settings.data_vault_token is not None
+        else None
+    )
+    return RoutedSourceCredentialResolver(
+        encrypted=build_source_credential_store(settings),
+        vault=vault_resolver,
+        legacy_local=LocalSettingsCredentialResolver(
+            tushare_token=settings.tushare_token,
+        ),
+    )
+
+
+def build_local_source_probe_gateway(
+    *,
+    settings: Settings,
+    unit_of_work_factory: DataPlatformUnitOfWorkFactory,
+) -> ConnectorSourceProbeGateway:
+    """开发和测试环境直接装配可联网的 AKShare/TuShare 连接探测。"""
+
+    return ConnectorSourceProbeGateway(
+        unit_of_work_factory=unit_of_work_factory,
+        connector_registry=build_source_probe_connector_registry(),
+        credential_resolver=build_source_credential_resolver(settings),
+    )
 
 
 def build_s3_data_object_backend(
@@ -85,6 +142,21 @@ def build_s3_data_object_backend(
         bucket=settings.artifact_s3_bucket,
         public_uri_prefix=settings.data_object_public_uri_prefix,
     )
+
+
+def build_data_object_backend(settings: Settings) -> ImmutableObjectBackend:
+    """按环境配置构建 Worker 可读写的不可变对象后端。"""
+
+    if settings.artifact_storage_backend == "local":
+        if settings.environment == "production":
+            raise DataPlatformRuntimeConfigurationError(
+                "production 数据面要求 ARTIFACT_STORAGE_BACKEND=s3。"
+            )
+        return LocalImmutableObjectBackend(
+            Path(settings.artifact_local_root).resolve() / "data-platform" / "objects",
+            public_uri_prefix=settings.data_object_public_uri_prefix,
+        )
+    return build_s3_data_object_backend(settings)
 
 
 def build_production_data_access_service(
@@ -136,18 +208,28 @@ def build_production_source_probe_gateway(
     unit_of_work_factory: DataPlatformUnitOfWorkFactory,
     backend: S3ImmutableObjectBackend | None = None,
 ) -> ConnectorSourceProbeGateway:
-    if settings.data_vault_url is None or settings.data_vault_token is None:
+    credential_store = build_source_credential_store(settings)
+    if credential_store is None and (
+        settings.data_vault_url is None or settings.data_vault_token is None
+    ):
         raise DataPlatformRuntimeConfigurationError(
-            "production Source 探测必须配置 DATA_VAULT_URL 与 DATA_VAULT_TOKEN。"
+            "production Source 探测必须配置数据源 Token 加密密钥或 Vault。"
         )
     selected_backend = backend or build_s3_data_object_backend(settings)
     return ConnectorSourceProbeGateway(
         unit_of_work_factory=unit_of_work_factory,
         connector_registry=build_production_connector_registry(selected_backend),
-        credential_resolver=HashiCorpVaultCredentialResolver(
-            base_url=settings.data_vault_url,
-            token=settings.data_vault_token.get_secret_value(),
-            timeout_seconds=settings.data_vault_timeout_seconds,
+        credential_resolver=RoutedSourceCredentialResolver(
+            encrypted=credential_store,
+            vault=(
+                None
+                if settings.data_vault_url is None or settings.data_vault_token is None
+                else HashiCorpVaultCredentialResolver(
+                    base_url=settings.data_vault_url,
+                    token=settings.data_vault_token.get_secret_value(),
+                    timeout_seconds=settings.data_vault_timeout_seconds,
+                )
+            ),
         ),
     )
 
@@ -156,23 +238,33 @@ def build_production_data_plane_executor(
     *,
     settings: Settings,
     unit_of_work_factory: DataPlatformUnitOfWorkFactory,
-    backend: S3ImmutableObjectBackend | None = None,
+    backend: ImmutableObjectBackend | None = None,
 ) -> DataPlaneTaskExecutor:
-    if settings.data_vault_url is None or settings.data_vault_token is None:
+    credential_store = build_source_credential_store(settings)
+    if credential_store is None and (
+        settings.data_vault_url is None or settings.data_vault_token is None
+    ):
         raise DataPlatformRuntimeConfigurationError(
-            "production Data Worker 必须配置 DATA_VAULT_URL 与 DATA_VAULT_TOKEN。"
+            "production Data Worker 必须配置数据源 Token 加密密钥或 Vault。"
         )
-    selected_backend = backend or build_s3_data_object_backend(settings)
+    selected_backend = backend or build_data_object_backend(settings)
     return ProductionDataPlaneTaskExecutor(
         unit_of_work_factory=unit_of_work_factory,
         backend=selected_backend,
         connector_registry=build_production_connector_registry(selected_backend),
         transform_registry=build_production_transform_registry(),
         check_runner=AssetCheckRunner(build_production_check_registry()),
-        credential_resolver=HashiCorpVaultCredentialResolver(
-            base_url=settings.data_vault_url,
-            token=settings.data_vault_token.get_secret_value(),
-            timeout_seconds=settings.data_vault_timeout_seconds,
+        credential_resolver=RoutedSourceCredentialResolver(
+            encrypted=credential_store,
+            vault=(
+                None
+                if settings.data_vault_url is None or settings.data_vault_token is None
+                else HashiCorpVaultCredentialResolver(
+                    base_url=settings.data_vault_url,
+                    token=settings.data_vault_token.get_secret_value(),
+                    timeout_seconds=settings.data_vault_timeout_seconds,
+                )
+            ),
         ),
         max_object_bytes=settings.artifact_download_limit_bytes,
     )
@@ -180,8 +272,12 @@ def build_production_data_plane_executor(
 
 __all__ = (
     "DataPlatformRuntimeConfigurationError",
+    "build_data_object_backend",
+    "build_local_source_probe_gateway",
     "build_production_data_access_service",
     "build_production_data_plane_executor",
     "build_production_source_probe_gateway",
     "build_s3_data_object_backend",
+    "build_source_credential_resolver",
+    "build_source_credential_store",
 )

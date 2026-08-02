@@ -20,6 +20,7 @@ import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
   DataPlatformStatus,
+  dataPlatformValueLabel,
   formatDataPlatformDateTime,
 } from "@/features/data-platform/data-platform-presenters";
 import { DataPlatformWorkspaceFrame } from "@/features/data-platform/data-platform-workspace-frame";
@@ -48,19 +49,14 @@ export function DataRunsWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      actions={
-        <Button asChild size="sm" variant="outline">
-          <Link href="/data/automations">管理自动化</Link>
-        </Button>
-      }
-      description="查看服务端 Run 事实；触发来源、选择范围和执行目标分别呈现。"
-      title="运行"
+      description="这里跟踪每次标准数据拉取、转换、检查和发布的进度。外部响应仅在单次任务中处理，运行记录保存步骤、来源和结果，不保存响应正文。"
+      title="运行记录"
     >
       <Card>
         <CardHeader>
-          <CardTitle>Run 目录</CardTitle>
+          <CardTitle>数据任务记录</CardTitle>
           <CardDescription>
-            本页不根据任务数量推导 Run 状态，只显示服务端返回的正式状态与降级证据。
+            状态以系统记录为准；任务即使完成，也可能因部分数据异常被标记为降级。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -75,19 +71,19 @@ export function DataRunsWorkspace() {
             <DataPlatformEmptyState
               action={
                 <Button asChild size="sm">
-                  <Link href="/data/automations">检查自动化政策</Link>
+                  <Link href="/data/automations">检查标准数据拉取计划</Link>
                 </Button>
               }
-              title="没有匹配的 Run"
+              title="没有匹配的运行记录"
             >
-              可调整筛选，或从允许触发的 AutomationPolicy 创建运行。
+              可调整筛选条件，或前往“标准数据拉取”检查并执行计划。
             </DataPlatformEmptyState>
           ) : null}
           {runsQuery.data && runsQuery.data.items.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Run</TableHead>
+                  <TableHead>目标标准数据 / 任务</TableHead>
                   <TableHead>状态</TableHead>
                   <TableHead>触发来源</TableHead>
                   <TableHead>范围选择</TableHead>
@@ -109,12 +105,12 @@ export function DataRunsWorkspace() {
                     <TableCell>
                       <DataPlatformStatus status={run.status} />
                       {run.degraded ? (
-                        <p className="mt-1 text-xs text-amber-700">degraded</p>
+                        <p className="mt-1 text-xs text-amber-700">存在降级项</p>
                       ) : null}
                     </TableCell>
-                    <TableCell>{run.trigger_origin}</TableCell>
-                    <TableCell>{run.selection_mode}</TableCell>
-                    <TableCell>{run.run_target}</TableCell>
+                    <TableCell>{dataPlatformValueLabel(run.trigger_origin)}</TableCell>
+                    <TableCell>{dataPlatformValueLabel(run.selection_mode)}</TableCell>
+                    <TableCell>{dataPlatformValueLabel(run.run_target)}</TableCell>
                     <TableCell className="text-xs">
                       <p>{formatDataPlatformDateTime(run.started_at)}</p>
                       <p>{formatDataPlatformDateTime(run.finished_at)}</p>

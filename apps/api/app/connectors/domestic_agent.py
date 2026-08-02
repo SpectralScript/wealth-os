@@ -9,6 +9,7 @@ from typing import Annotated, Literal, Protocol
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field, SecretStr
 
+from app.api.error_handlers import register_api_error_handlers
 from app.schemas.broker import BrokerAccountSnapshotCreate, BrokerSnapshotCoverage
 
 DomesticProviderCode = Literal["qmt", "ptrade"]
@@ -75,9 +76,7 @@ class DomesticConnectorSettings:
         )
         if forbidden:
             raise DomesticConnectorError(
-                "connector 进程禁止注入核心系统密钥或数据访问变量："
-                + "、".join(forbidden)
-                + "。"
+                "connector 进程禁止注入核心系统密钥或数据访问变量：" + "、".join(forbidden) + "。"
             )
         prefix = provider_code.upper()
         token = source.get(f"{prefix}_CONNECTOR_INTERNAL_TOKEN", "")
@@ -171,6 +170,7 @@ def create_domestic_connector_app(
         redoc_url=None,
         openapi_url=None,
     )
+    register_api_error_handlers(app)
 
     def require_internal_token(
         authorization: Annotated[str | None, Header()] = None,

@@ -341,6 +341,10 @@ class SourceModel(DataPlatformBase):
             "health_status IN ('healthy', 'degraded', 'unhealthy', 'unknown')",
             name="health_status",
         ),
+        CheckConstraint(
+            "health_check_interval_seconds BETWEEN 300 AND 604800",
+            name="health_check_interval_seconds_range",
+        ),
         CheckConstraint("lock_version >= 1", name="lock_version_positive"),
         Index("ix_data_sources_source_connector_id", "source_connector_id"),
     )
@@ -370,6 +374,12 @@ class SourceModel(DataPlatformBase):
         server_default=text("'unknown'"),
     )
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    health_check_interval_seconds: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=3600,
+        server_default=text("3600"),
+    )
     quota_policy: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
     compliance_policy: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
     created_by: Mapped[str] = mapped_column(String(160), nullable=False)

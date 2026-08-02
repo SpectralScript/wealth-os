@@ -55,6 +55,8 @@ class ExtractionCompleteness(StrEnum):
 
 
 class CanonicalInputKind(StrEnum):
+    SOURCE_RESPONSE = "source_response"
+    # 仅用于读取历史标准分区；新拉取不再写入 RawObject。
     RAW_OBJECT = "raw_object"
     DATASET_SNAPSHOT = "dataset_snapshot"
 

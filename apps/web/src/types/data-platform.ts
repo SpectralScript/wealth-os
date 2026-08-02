@@ -45,5 +45,25 @@ export type QualityIssuePageRead = OpenApiSchemas["QualityIssuePageRead"];
 export type QualityIssueRead = OpenApiSchemas["QualityIssueRead"];
 export type QueryReceiptRead = OpenApiSchemas["QueryReceiptRead"];
 export type SourceConnectorRead = OpenApiSchemas["SourceConnectorRead"];
+export type SourceConnectionTestCreate = OpenApiSchemas["SourceConnectionTestCreate"];
+export type SourceConnectionTestRead = OpenApiSchemas["SourceConnectionTestRead"];
+export type SourceConnectorApiCatalogRead =
+  OpenApiSchemas["SourceConnectorApiCatalogRead"];
 export type SourceHealthCheckBatchRead = OpenApiSchemas["SourceHealthCheckBatchRead"];
 export type SourceHealthCheckCreate = OpenApiSchemas["SourceHealthCheckCreate"];
+export type LiveStandardDataQueryCreate = OpenApiSchemas["LiveStandardDataQueryCreate"];
+export type LiveStandardDataRead = OpenApiSchemas["LiveStandardDataRead"];
+export type CachedStandardDataQueryCreate =
+  OpenApiSchemas["CachedStandardDataQueryCreate"];
+export type CachedStandardDataRead = OpenApiSchemas["CachedStandardDataRead"];
+export type StandardDataCacheDeleteRead = OpenApiSchemas["StandardDataCacheDeleteRead"];
+export type StandardDataCacheEntryRead = OpenApiSchemas["StandardDataCacheEntryRead"];
+export type StandardDataCacheOverviewRead = OpenApiSchemas["StandardDataCacheOverviewRead"];
+export type StandardDataFieldRead = OpenApiSchemas["StandardDataFieldRead"];
+export type StandardDataFilterCreate = OpenApiSchemas["StandardDataFilterCreate"];
+export type StandardDataItemPageRead = OpenApiSchemas["StandardDataItemPageRead"];
+export type StandardDataItemRead = OpenApiSchemas["StandardDataItemRead"];
+export type StandardDataSourceBindingRead =
+  OpenApiSchemas["StandardDataSourceBindingRead"];
+export type StandardDataUpdatePolicyRead =
+  OpenApiSchemas["StandardDataUpdatePolicyRead"];

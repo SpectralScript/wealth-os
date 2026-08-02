@@ -95,7 +95,7 @@ class SourceConfigurationAction(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class CredentialRef:
-    """只定位 vault 条目，不承载或展示凭证值。"""
+    """只定位安全凭证条目，不承载或展示凭证值。"""
 
     value: str = field(repr=False)
 
@@ -141,6 +141,7 @@ class Source:
     created_by: str
     updated_by: str
     lock_version: int
+    health_check_interval_seconds: int = 3600
 
     def __post_init__(self) -> None:
         _validate_id(self.id, field_name="source.id")
@@ -163,6 +164,14 @@ class Source:
         _validate_actor_ref(self.created_by, field_name="source.created_by")
         _validate_actor_ref(self.updated_by, field_name="source.updated_by")
         _validate_revision(self.lock_version, field_name="source.lock_version")
+        if (
+            not isinstance(self.health_check_interval_seconds, int)
+            or isinstance(self.health_check_interval_seconds, bool)
+            or not 300 <= self.health_check_interval_seconds <= 604800
+        ):
+            raise ValueError(
+                "source.health_check_interval_seconds 必须是 300 到 604800 之间的整数。"
+            )
         object.__setattr__(
             self,
             "config",
@@ -191,8 +200,18 @@ class Source:
             "environment": self.environment.value,
             "enabled": self.enabled,
             "health_status": self.health_status.value,
+            "health_check_interval_seconds": self.health_check_interval_seconds,
             "lock_version": self.lock_version,
         }
+
+    @property
+    def is_retired(self) -> bool:
+        marker = self.compliance_policy.get("_platform_retirement")
+        return (
+            isinstance(marker, Mapping)
+            and marker.get("status") == "deleted"
+            and isinstance(marker.get("retired_at"), str)
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -338,6 +357,7 @@ _SOURCE_CHANGE_FIELDS = frozenset(
         "connector_revision",
         "enabled",
         "environment",
+        "health_check_interval_seconds",
         "name",
         "quota_policy",
         "source_key",

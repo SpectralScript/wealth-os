@@ -8,7 +8,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Input } from "@/components/ui/input";
@@ -33,6 +32,7 @@ import { useNotifications } from "@/components/ui/notification";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   DataPlatformEmptyState,
+  dataPlatformEnvironmentLabel,
   DataPlatformErrorState,
   DataPlatformStatus,
   formatDataPlatformDateTime,
@@ -45,11 +45,11 @@ import type { DataSourceCatalogRead, DataSourceUpdate } from "@/types/data-platf
 
 type SourceFormState = {
   config: string;
-  credentialRef: string;
-  enabled: boolean;
   environment: string;
+  healthCheckIntervalMinutes: string;
   name: string;
   quotaPolicy: string;
+  token: string;
 };
 
 export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
@@ -73,7 +73,7 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
     onSuccess: (updated) => {
       queryClient.setQueryData(dataPlatformQueryKeys.sources.detail(sourceId), updated);
       void queryClient.invalidateQueries({ queryKey: dataPlatformQueryKeys.sources.all() });
-      notify({ message: "Source 配置已保存。请执行健康检查确认运行状态。", variant: "success" });
+      notify({ message: "外部数据源配置已保存。请执行健康检查确认连接状态。", variant: "success" });
     },
   });
   const healthMutation = useMutation({
@@ -99,7 +99,7 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
   }, [form, sourceQuery.data]);
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能查看目标 Source 详情。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能查看外部数据源详情。</LoginRequiredState>;
   }
 
   function submitUpdate(event: FormEvent<HTMLFormElement>) {
@@ -110,14 +110,15 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
     try {
       const payload: DataSourceUpdate = {
         config: parseJsonObject(form.config, "非敏感配置"),
-        enabled: form.enabled,
         environment: form.environment,
         expected_lock_version: sourceQuery.data.source.lock_version,
+        health_check_interval_seconds:
+          parseIntervalMinutes(form.healthCheckIntervalMinutes) * 60,
         name: form.name.trim(),
         quota_policy: parseJsonObject(form.quotaPolicy, "额度政策"),
       };
-      if (form.credentialRef.trim()) {
-        payload.credential_ref = form.credentialRef.trim();
+      if (form.token.trim()) {
+        payload.credentials = { access_token: form.token.trim() };
       }
       setFormError(null);
       updateMutation.mutate(payload);
@@ -130,13 +131,13 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
     <DataPlatformWorkspaceFrame
       actions={
         <Button asChild size="sm" variant="outline">
-          <Link href="/data/sources">返回来源目录</Link>
+          <Link href="/data/sources">返回外部数据源</Link>
         </Button>
       }
-      description="查看 Stream、健康、额度、依赖资产和可恢复配置动作。"
+      description="这里查看外部系统提供哪些接口、连接是否健康，以及哪些标准数据会按规则读取这些接口。接口响应只在转换时短暂使用，不会单独保存。"
       title={sourceQuery.data?.source.name ?? sourceId}
     >
-      {sourceQuery.isPending ? <LoadingState>正在加载 Source 详情…</LoadingState> : null}
+      {sourceQuery.isPending ? <LoadingState>正在加载外部数据源详情…</LoadingState> : null}
       {sourceQuery.isError ? (
         <DataPlatformErrorState
           error={sourceQuery.error}
@@ -148,14 +149,13 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
           <SourceOverview source={sourceQuery.data} />
           <Card>
             <CardHeader>
-              <CardTitle>Stream、健康与依赖资产</CardTitle>
+              <CardTitle>外部接口与标准数据</CardTitle>
               <CardDescription>
-                依赖资产按 Stream capability 与 active MaterializationDefinition 计算；不把 Source
-                全局标为主源或备源。
+                “外部数据接口”表示可以临时读取什么；“生成的标准数据”是平台转换、校验后真正保存和使用的结果。
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {streamsQuery.isPending ? <LoadingState>正在加载 Stream…</LoadingState> : null}
+              {streamsQuery.isPending ? <LoadingState>正在加载外部数据接口…</LoadingState> : null}
               {streamsQuery.isError ? (
                 <DataPlatformErrorState
                   error={streamsQuery.error}
@@ -163,19 +163,19 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
                 />
               ) : null}
               {streamsQuery.data?.length === 0 ? (
-                <DataPlatformEmptyState title="尚无 SourceStream">
-                  当前 Source 尚未绑定可执行 Stream。
+                <DataPlatformEmptyState title="尚无外部数据接口">
+                  当前外部数据源尚未绑定可读取的数据接口。
                 </DataPlatformEmptyState>
               ) : null}
               {streamsQuery.data && streamsQuery.data.length > 0 ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Stream</TableHead>
+                      <TableHead>外部数据接口</TableHead>
                       <TableHead>健康</TableHead>
                       <TableHead>限额覆盖</TableHead>
-                      <TableHead>依赖资产</TableHead>
-                      <TableHead>最近 schema 检查</TableHead>
+                      <TableHead>生成的标准数据</TableHead>
+                      <TableHead>最近字段结构检查</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -202,7 +202,7 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
                                 </Badge>
                               ))
                             ) : (
-                              <Badge variant="secondary">无 active 依赖</Badge>
+                              <Badge variant="secondary">暂未生成标准数据</Badge>
                             )}
                           </div>
                         </TableCell>
@@ -269,10 +269,10 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectGroup>
-                              <SelectItem value="development">development</SelectItem>
-                              <SelectItem value="test">test</SelectItem>
-                              <SelectItem value="staging">staging</SelectItem>
-                              <SelectItem value="production">production</SelectItem>
+                              <SelectItem value="development">开发环境</SelectItem>
+                              <SelectItem value="test">测试环境</SelectItem>
+                              <SelectItem value="staging">预发布环境</SelectItem>
+                              <SelectItem value="production">生产环境</SelectItem>
                             </SelectGroup>
                           </SelectContent>
                         </Select>
@@ -293,7 +293,7 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor="source-quota">额度政策 JSON</FieldLabel>
+                      <FieldLabel htmlFor="source-quota">访问限额规则 JSON</FieldLabel>
                       <Textarea
                         disabled={!sourceQuery.data.allowed_actions.includes("update")}
                         id="source-quota"
@@ -306,38 +306,50 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
                         value={form.quotaPolicy}
                       />
                     </Field>
+                    {sourceQuery.data.source.connector_code === "akshare" ? null : (
+                      <Field>
+                        <FieldLabel htmlFor="source-token">新的 TuShare Token</FieldLabel>
+                        <Input
+                          autoComplete="new-password"
+                          disabled={!sourceQuery.data.allowed_actions.includes("update_credentials")}
+                          id="source-token"
+                          onChange={(event) =>
+                            setForm((current) =>
+                              current ? { ...current, token: event.target.value } : current,
+                            )
+                          }
+                          placeholder={
+                            sourceQuery.data.source.credential_configured
+                              ? "已配置；留空保持不变"
+                              : "请输入 TuShare Token"
+                          }
+                          type="password"
+                          value={form.token}
+                        />
+                      </Field>
+                    )}
                     <Field>
-                      <FieldLabel htmlFor="source-credential">新的 vault 凭证引用</FieldLabel>
+                      <FieldLabel htmlFor="source-health-interval">
+                        定期健康检查间隔（分钟）
+                      </FieldLabel>
                       <Input
-                        autoComplete="new-password"
-                        disabled={!sourceQuery.data.allowed_actions.includes("update_credentials")}
-                        id="source-credential"
+                        disabled={!sourceQuery.data.allowed_actions.includes("update")}
+                        id="source-health-interval"
+                        max={10080}
+                        min={5}
                         onChange={(event) =>
                           setForm((current) =>
-                            current ? { ...current, credentialRef: event.target.value } : current,
+                            current
+                              ? {
+                                  ...current,
+                                  healthCheckIntervalMinutes: event.target.value,
+                                }
+                              : current,
                           )
                         }
-                        placeholder={
-                          sourceQuery.data.source.credential_configured
-                            ? "已配置；留空保持不变"
-                            : "vault://mount/path"
-                        }
-                        type="password"
-                        value={form.credentialRef}
+                        type="number"
+                        value={form.healthCheckIntervalMinutes}
                       />
-                    </Field>
-                    <Field orientation="horizontal">
-                      <Checkbox
-                        checked={form.enabled}
-                        disabled={!sourceQuery.data.allowed_actions.includes("update")}
-                        id="source-enabled"
-                        onCheckedChange={(checked) =>
-                          setForm((current) =>
-                            current ? { ...current, enabled: checked === true } : current,
-                          )
-                        }
-                      />
-                      <FieldLabel htmlFor="source-enabled">启用该 Source</FieldLabel>
                     </Field>
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -373,40 +385,57 @@ export function DataSourceDetailWorkspace({ sourceId }: { sourceId: string }) {
 }
 
 function SourceOverview({ source }: { source: DataSourceCatalogRead }) {
+  const requiresCredential = source.source.connector_code !== "akshare";
+
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <Card>
         <CardHeader>
-          <CardTitle>连接身份</CardTitle>
+          <CardTitle>外部连接信息</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 text-sm">
-          <p>Source key：{source.source.source_key}</p>
+          <p>来源标识：{source.source.source_key}</p>
           <p>
-            Connector：{source.source.connector_code} r{source.source.connector_revision}
+            连接器：{source.source.connector_code} r{source.source.connector_revision}
           </p>
-          <p>环境：{source.source.environment}</p>
+          <p>环境：{dataPlatformEnvironmentLabel(source.source.environment)}</p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
           <CardTitle>当前健康</CardTitle>
-          <CardDescription>健康是最近探测投影，不代表某个资产中的来源角色。</CardDescription>
+          <CardDescription>健康状态来自最近一次连接检查，不代表它一定是某项数据的主来源。</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-start gap-2">
           <DataPlatformStatus status={source.source.health_status} />
           <p className="text-sm text-muted-foreground">
             最近检查：{formatDataPlatformDateTime(source.source.last_checked_at)}
           </p>
+          <p className="text-sm text-muted-foreground">
+            定期检查：每 {Math.round(source.source.health_check_interval_seconds / 60)} 分钟
+          </p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>凭证状态</CardTitle>
-          <CardDescription>系统只返回是否配置，不返回 token 或 vault path。</CardDescription>
+          <CardTitle>{requiresCredential ? "凭证状态" : "凭证要求"}</CardTitle>
+          <CardDescription>
+            {requiresCredential
+              ? "系统只显示 Token 是否已配置，不会展示完整 Token。"
+              : "AKShare 使用公开接口，不需要账号凭证。"}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <Badge variant={source.source.credential_configured ? "secondary" : "outline"}>
-            {source.source.credential_configured ? "已配置" : "未配置"}
+          <Badge
+            variant={
+              !requiresCredential || source.source.credential_configured ? "secondary" : "outline"
+            }
+          >
+            {requiresCredential
+              ? source.source.credential_configured
+                ? "已配置"
+                : "未配置"
+              : "无需凭证"}
           </Badge>
         </CardContent>
       </Card>
@@ -417,18 +446,28 @@ function SourceOverview({ source }: { source: DataSourceCatalogRead }) {
 function sourceFormState(source: DataSourceCatalogRead): SourceFormState {
   return {
     config: JSON.stringify(source.source.config, null, 2),
-    credentialRef: "",
-    enabled: source.source.enabled,
     environment: source.source.environment,
+    healthCheckIntervalMinutes: String(
+      Math.round(source.source.health_check_interval_seconds / 60),
+    ),
     name: source.source.name,
     quotaPolicy: JSON.stringify(source.source.quota_policy, null, 2),
+    token: "",
   };
+}
+
+function parseIntervalMinutes(value: string) {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 5 || parsed > 10080) {
+    throw new Error("定期健康检查间隔必须是 5 到 10080 之间的整数分钟数。");
+  }
+  return parsed;
 }
 
 function parseJsonObject(value: string, label: string): Record<string, unknown> {
   const parsed = JSON.parse(value) as unknown;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error(`${label}必须是 JSON object。`);
+    throw new Error(`${label}必须是 JSON 对象。`);
   }
   return parsed as Record<string, unknown>;
 }

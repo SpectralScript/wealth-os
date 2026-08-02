@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import UTC, datetime
 from typing import cast
 
@@ -13,6 +14,7 @@ from wealth_quant_data import (
     DataScope,
     QueryRequest,
     SnapshotSelector,
+    StandardDataFilter,
 )
 
 SNAPSHOT_ID = "11111111-1111-4111-8111-111111111111"
@@ -146,6 +148,93 @@ def test_structured_api_error_does_not_leak_transport_details() -> None:
             raise AssertionError("预期 DataAPIError。")
     finally:
         client.close()
+
+
+def test_standard_data_resource_exposes_catalog_cache_and_live_calls() -> None:
+    seen: list[tuple[str, str]] = []
+    read_payload: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path))
+        if request.url.path.endswith("/query"):
+            return httpx.Response(200, json=_query_response())
+        if request.url.path.endswith("/read"):
+            read_payload.update(cast(dict[str, object], json.loads(request.content)))
+            return httpx.Response(
+                200,
+                json={
+                    "item_code": "cn_a_daily_bars",
+                    "cache_status": "refreshed",
+                    "cache_scope": "instrument",
+                    "object_ids": ["000001.SZ"],
+                    "fetched_at": "2026-07-31T10:00:00Z",
+                    "fresh_until": "2026-08-01T10:00:00Z",
+                    "rows": [],
+                    "row_count": 0,
+                    "truncated": False,
+                },
+            )
+        if request.url.path.endswith("/live"):
+            return httpx.Response(
+                200,
+                json={
+                    "item_code": "live_cn_a_quotes",
+                    "source_id": "source-1",
+                    "connector_code": "akshare",
+                    "api_name": "stock_zh_a_spot_em",
+                    "fetched_at": "2026-07-31T10:00:00Z",
+                    "rows": [],
+                    "row_count": 0,
+                    "truncated": False,
+                },
+            )
+        return httpx.Response(200, json={"items": [], "total": 0})
+
+    client = DataClient(
+        base_url="https://data.example.test",
+        token="secret",
+        transport=httpx.MockTransport(handler),
+    )
+    try:
+        assert client.standard_data.list(search="市盈率")["total"] == 0
+        cached = client.standard_data.read(
+            "cn_a_daily_bars",
+            object_ids=("000001.SZ",),
+            start=datetime(2026, 7, 1, tzinfo=UTC),
+            end=datetime(2026, 8, 1, tzinfo=UTC),
+            filters=(StandardDataFilter("trade_date", "gte", ("2026-07-15",)),),
+        )
+        assert cached["cache_status"] == "refreshed"
+        assert client.standard_data.live("live_cn_a_quotes")["api_name"] == (
+            "stock_zh_a_spot_em"
+        )
+    finally:
+        client.close()
+
+    assert seen == [
+        ("GET", "/api/v1/data/standard-items"),
+        ("POST", "/api/v1/data/standard-items/cn_a_daily_bars/read"),
+        ("POST", "/api/v1/data/standard-items/live_cn_a_quotes/live"),
+    ]
+    assert read_payload["filters"] == [
+        {"field": "trade_date", "operator": "gte", "values": ["2026-07-15"]}
+    ]
+
+
+def test_standard_data_filter_rejects_invalid_field_and_multi_value_operator() -> None:
+    try:
+        StandardDataFilter("Trade Date", "eq", ("2026-07-15",))
+    except ValueError as error:
+        assert "标准字段名" in str(error)
+    else:
+        raise AssertionError("预期拒绝无效字段名。")
+
+    try:
+        StandardDataFilter("trade_date", "gte", ("2026-07-01", "2026-07-31"))
+    except ValueError as error:
+        assert "只有 in" in str(error)
+    else:
+        raise AssertionError("预期拒绝范围操作的多个值。")
 
 
 def test_async_client_polls_run_until_terminal_without_blocking() -> None:

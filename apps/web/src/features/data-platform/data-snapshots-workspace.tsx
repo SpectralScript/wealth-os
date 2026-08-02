@@ -20,6 +20,7 @@ import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
+  dataPlatformValueLabel,
   formatDataPlatformDateTime,
   JsonEvidence,
 } from "@/features/data-platform/data-platform-presenters";
@@ -59,19 +60,19 @@ export function DataSnapshotsWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="分别查看不可变 Snapshot 与按 channel 推进的 Release generation。"
-      title="版本与使用"
+      description="这里查看平台标准数据每次生成后冻结的版本，并确认哪些标准数据快照已发布给研究或生产使用；它们不是外部数据源的原始响应。"
+      title="版本发布"
     >
       <Card>
         <CardHeader>
-          <CardTitle>DatasetSnapshot</CardTitle>
+          <CardTitle>标准数据快照</CardTitle>
           <CardDescription>
-            Snapshot 是一次物化的不可变数据版本；degraded 是版本证据，不是 Release 状态。
+            标准数据快照是转换和检查完成后固定不变的版本；“降级”表示快照存在已知问题，不等同于发布失败。
           </CardDescription>
         </CardHeader>
         <CardContent>
           {snapshots.isPending || assets.isPending ? (
-            <LoadingState>正在加载 Snapshot…</LoadingState>
+            <LoadingState>正在加载标准数据快照…</LoadingState>
           ) : null}
           {snapshots.isError || assets.isError ? (
             <DataPlatformErrorState
@@ -83,16 +84,16 @@ export function DataSnapshotsWorkspace() {
             />
           ) : null}
           {snapshots.data?.items.length === 0 ? (
-            <DataPlatformEmptyState title="没有匹配的 Snapshot">
-              先完成成功物化并提交 canonical partition。
+            <DataPlatformEmptyState title="没有匹配的标准数据快照">
+              请先按生成规则成功拉取并保存标准数据，再生成固定快照。
             </DataPlatformEmptyState>
           ) : null}
           {snapshots.data && snapshots.data.items.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Snapshot</TableHead>
-                  <TableHead>资产 / 契约</TableHead>
+                  <TableHead>标准数据快照</TableHead>
+                  <TableHead>标准数据 / 字段约定</TableHead>
                   <TableHead>覆盖</TableHead>
                   <TableHead>质量</TableHead>
                   <TableHead>规模</TableHead>
@@ -110,14 +111,14 @@ export function DataSnapshotsWorkspace() {
                       </Button>
                       <div className="mt-1">
                         <Badge variant={snapshot.degraded ? "destructive" : "secondary"}>
-                          {snapshot.degraded ? "degraded" : "完整"}
+                          {snapshot.degraded ? "降级" : "完整"}
                         </Badge>
                       </div>
                     </TableCell>
                     <TableCell>
                       <p>{assetKeysById.get(snapshot.data_asset_id) ?? snapshot.data_asset_id}</p>
                       <p className="text-xs text-muted-foreground">
-                        Contract v{snapshot.data_contract_version}
+                        数据契约 v{snapshot.data_contract_version}
                       </p>
                     </TableCell>
                     <TableCell>
@@ -129,7 +130,7 @@ export function DataSnapshotsWorkspace() {
                     <TableCell>
                       <p>{snapshot.row_count} 行</p>
                       <p className="text-xs text-muted-foreground">
-                        {snapshot.file_count} 文件 / {snapshot.byte_count} bytes
+                        {snapshot.file_count} 个文件 / {snapshot.byte_count} 字节
                       </p>
                     </TableCell>
                     <TableCell>{formatDataPlatformDateTime(snapshot.created_at)}</TableCell>
@@ -142,13 +143,13 @@ export function DataSnapshotsWorkspace() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>AssetRelease</CardTitle>
+          <CardTitle>已发布版本</CardTitle>
           <CardDescription>
-            Release 只表示某个 channel 的已批准 generation，不改变 Snapshot 本身。
+            发布（Release）只决定某个使用渠道当前采用哪份快照，不会修改快照本身。
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {releases.isPending ? <LoadingState>正在加载 Release…</LoadingState> : null}
+          {releases.isPending ? <LoadingState>正在加载已发布版本…</LoadingState> : null}
           {releases.isError ? (
             <DataPlatformErrorState
               error={releases.error}
@@ -156,16 +157,16 @@ export function DataSnapshotsWorkspace() {
             />
           ) : null}
           {releases.data?.items.length === 0 ? (
-            <DataPlatformEmptyState title="尚无 Release">
-              从 Snapshot 详情完成 Fitness 评估与发布确认。
+            <DataPlatformEmptyState title="尚无已发布版本">
+              请进入标准数据快照详情，先评估是否适合目标用途，再确认发布。
             </DataPlatformEmptyState>
           ) : null}
           {releases.data && releases.data.items.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Channel / Generation</TableHead>
-                  <TableHead>Snapshot</TableHead>
+                  <TableHead>发布渠道 / 代次</TableHead>
+                  <TableHead>标准数据快照</TableHead>
                   <TableHead>适用性证据</TableHead>
                   <TableHead>发布原因</TableHead>
                   <TableHead>批准 / 时间</TableHead>
@@ -176,9 +177,9 @@ export function DataSnapshotsWorkspace() {
                   <TableRow key={release.id}>
                     <TableCell>
                       <Badge variant={release.channel === "production" ? "default" : "secondary"}>
-                        {release.channel}
+                        {dataPlatformValueLabel(release.channel)}
                       </Badge>
-                      <p className="mt-1">generation {release.generation}</p>
+                      <p className="mt-1">第 {release.generation} 代</p>
                     </TableCell>
                     <TableCell>
                       <Button asChild className="h-auto p-0" variant="link">

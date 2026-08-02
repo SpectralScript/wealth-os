@@ -1,4 +1,9 @@
-import { authHeaders, createRequestId, getApiBaseUrl } from "@/lib/api/core";
+import {
+  ApiClientError,
+  authHeaders,
+  createRequestId,
+  getApiBaseUrl,
+} from "@/lib/api/core";
 import type {
   AcceptedDataRunRead,
   AssetCheckResultPageRead,
@@ -9,6 +14,8 @@ import type {
   AutomationPolicyRead,
   AutomationPolicyTrigger,
   AutomationPolicyUpdate,
+  CachedStandardDataQueryCreate,
+  CachedStandardDataRead,
   DataAssetDetailRead,
   DataAssetPageRead,
   DataContractPageRead,
@@ -29,14 +36,23 @@ import type {
   FitnessEvaluationCreate,
   FitnessEvaluationRead,
   LineageGraphRead,
+  LiveStandardDataQueryCreate,
+  LiveStandardDataRead,
   MaterializationDefinitionPageRead,
   PublishedAssetReleaseRead,
   QualityIssueDisposition,
   QualityIssuePageRead,
   QualityIssueRead,
+  SourceConnectorApiCatalogRead,
   SourceConnectorRead,
+  SourceConnectionTestCreate,
+  SourceConnectionTestRead,
   SourceHealthCheckBatchRead,
   SourceHealthCheckCreate,
+  StandardDataCacheDeleteRead,
+  StandardDataCacheOverviewRead,
+  StandardDataItemPageRead,
+  StandardDataItemRead,
 } from "@/types/data-platform";
 
 const DATA_PLATFORM_API_PREFIX = "/api/v1/data";
@@ -47,7 +63,7 @@ type QueryParams = Record<string, QueryValue>;
 type RequestOptions = {
   body?: unknown;
   headers?: Record<string, string>;
-  method?: "GET" | "PATCH" | "POST";
+  method?: "DELETE" | "GET" | "PATCH" | "POST";
   query?: QueryParams;
   signal?: AbortSignal;
 };
@@ -66,7 +82,6 @@ export type AssetListQuery = PageQuery & {
 
 export type SourceListQuery = PageQuery & {
   connectorCode?: string | null;
-  enabled?: boolean | null;
   environment?: string | null;
   healthStatus?: string | null;
   search?: string | null;
@@ -115,42 +130,58 @@ const dataPlatformErrorMessages: Record<string, string> = {
   source_unavailable: "数据运行依赖的来源或执行器暂时不可用。",
 };
 
-export class DataPlatformApiError extends Error {
-  readonly code: string;
-  readonly status: number;
-
+export class DataPlatformApiError extends ApiClientError {
   constructor({
+    category = "request",
     code,
+    diagnostics = {},
     message,
+    requestId = null,
+    retryable,
     status,
+    suggestion = "请检查输入和数据平台运行状态后重试。",
+    title = "数据平台请求未完成",
   }: {
+    category?: string;
     code: string;
+    diagnostics?: Record<string, unknown>;
     message: string;
+    requestId?: string | null;
+    retryable?: boolean;
     status: number;
+    suggestion?: string;
+    title?: string;
   }) {
-    super(dataPlatformErrorMessages[code] ?? message);
+    super(
+      {
+        category,
+        code,
+        diagnostics,
+        message,
+        request_id: requestId,
+        retryable: retryable ?? status >= 500,
+        suggestion,
+        title,
+      },
+      status,
+      dataPlatformErrorMessages[code] ?? message,
+    );
     this.name = "DataPlatformApiError";
-    this.code = code;
-    this.status = status;
-  }
-
-  get isPermissionDenied() {
-    return this.status === 403 || this.code === "permission_denied";
-  }
-
-  get retryable() {
-    return this.status >= 500;
   }
 
   static async fromResponse(response: Response) {
-    const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-    const detail = isRecord(payload?.detail) ? payload.detail : payload;
-    const code = typeof detail?.code === "string" ? detail.code : "request_failed";
-    const message =
-      typeof detail?.message === "string"
-        ? detail.message
-        : `数据平台请求失败，状态码 ${response.status}`;
-    return new DataPlatformApiError({ code, message, status: response.status });
+    const common = await ApiClientError.fromResponse(response);
+    return new DataPlatformApiError({
+      category: common.category,
+      code: common.code,
+      diagnostics: common.diagnostics,
+      message: common.serverMessage,
+      requestId: common.requestId,
+      retryable: common.retryable,
+      status: response.status,
+      suggestion: common.suggestion,
+      title: common.title,
+    });
   }
 }
 
@@ -169,6 +200,74 @@ export class DataPlatformClient {
       },
       signal,
     });
+  }
+
+  listStandardData(search?: string, signal?: AbortSignal) {
+    return this.request<StandardDataItemPageRead>("/standard-items", {
+      query: { search },
+      signal,
+    });
+  }
+
+  getStandardDataItem(itemCode: string, signal?: AbortSignal) {
+    return this.request<StandardDataItemRead>(
+      `/standard-items/${encodeURIComponent(itemCode)}`,
+      { signal },
+    );
+  }
+
+  readStandardData(
+    itemCode: string,
+    payload: CachedStandardDataQueryCreate,
+    signal?: AbortSignal,
+  ) {
+    return this.request<CachedStandardDataRead>(
+      `/standard-items/${encodeURIComponent(itemCode)}/read`,
+      { body: payload, method: "POST", signal },
+    );
+  }
+
+  listStandardDataCache(
+    itemCode: string,
+    status: "all" | "expired" | "fresh" = "all",
+    signal?: AbortSignal,
+  ) {
+    return this.request<StandardDataCacheOverviewRead>(
+      `/standard-items/${encodeURIComponent(itemCode)}/cache`,
+      { query: { status }, signal },
+    );
+  }
+
+  refreshStandardDataCache(itemCode: string, cacheId: string, signal?: AbortSignal) {
+    return this.request<CachedStandardDataRead>(
+      `/standard-items/${encodeURIComponent(itemCode)}/cache/${encodeURIComponent(cacheId)}/refresh`,
+      { method: "POST", signal },
+    );
+  }
+
+  deleteExpiredStandardDataCache(itemCode: string, signal?: AbortSignal) {
+    return this.request<StandardDataCacheDeleteRead>(
+      `/standard-items/${encodeURIComponent(itemCode)}/cache/expired`,
+      { method: "DELETE", signal },
+    );
+  }
+
+  deleteStandardDataCache(itemCode: string, cacheId: string, signal?: AbortSignal) {
+    return this.request<StandardDataCacheDeleteRead>(
+      `/standard-items/${encodeURIComponent(itemCode)}/cache/${encodeURIComponent(cacheId)}`,
+      { method: "DELETE", signal },
+    );
+  }
+
+  queryLiveStandardData(
+    itemCode: string,
+    payload: LiveStandardDataQueryCreate,
+    signal?: AbortSignal,
+  ) {
+    return this.request<LiveStandardDataRead>(
+      `/standard-items/${encodeURIComponent(itemCode)}/live`,
+      { body: payload, method: "POST", signal },
+    );
   }
 
   getAsset(assetKey: string, signal?: AbortSignal) {
@@ -217,12 +316,22 @@ export class DataPlatformClient {
     return this.request<SourceConnectorRead[]>("/source-connectors", { signal });
   }
 
+  getSourceConnectorApis(
+    connectorCode: string,
+    connectorRevision: number,
+    signal?: AbortSignal,
+  ) {
+    return this.request<SourceConnectorApiCatalogRead>(
+      `/source-connectors/${encodeURIComponent(connectorCode)}/revisions/${connectorRevision}/apis`,
+      { signal },
+    );
+  }
+
   listSources(query: SourceListQuery = {}, signal?: AbortSignal) {
     return this.request<DataSourcePageRead>("/sources", {
       query: {
         connector_code: query.connectorCode,
         cursor: query.cursor,
-        enabled: query.enabled,
         environment: query.environment,
         health_status: query.healthStatus,
         limit: query.limit,
@@ -240,6 +349,14 @@ export class DataPlatformClient {
     });
   }
 
+  testSourceConnection(payload: SourceConnectionTestCreate, signal?: AbortSignal) {
+    return this.request<SourceConnectionTestRead>("/source-connections/test", {
+      body: payload,
+      method: "POST",
+      signal,
+    });
+  }
+
   getSource(sourceId: string, signal?: AbortSignal) {
     return this.request<DataSourceCatalogRead>(`/sources/${encodeURIComponent(sourceId)}`, {
       signal,
@@ -250,6 +367,14 @@ export class DataPlatformClient {
     return this.request<DataSourceCatalogRead>(`/sources/${encodeURIComponent(sourceId)}`, {
       body: payload,
       method: "PATCH",
+      signal,
+    });
+  }
+
+  deleteSource(sourceId: string, expectedLockVersion: number, signal?: AbortSignal) {
+    return this.request<void>(`/sources/${encodeURIComponent(sourceId)}`, {
+      method: "DELETE",
+      query: { expected_lock_version: expectedLockVersion },
       signal,
     });
   }
@@ -536,6 +661,9 @@ export class DataPlatformClient {
     if (!response.ok) {
       throw await DataPlatformApiError.fromResponse(response);
     }
+    if (response.status === 204) {
+      return undefined as TResponse;
+    }
     return response.json() as Promise<TResponse>;
   }
 }
@@ -556,8 +684,4 @@ function buildQueryString(query: QueryParams | undefined) {
   });
   const encoded = params.toString();
   return encoded ? `?${encoded}` : "";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }

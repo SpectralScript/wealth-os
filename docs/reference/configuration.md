@@ -85,7 +85,8 @@
 | `DOCUMENT_EXTRACTION_MAX_CHARS` | Data Worker | 单个解析版本最多保存字符数，默认 1,000,000，允许 1,000–5,000,000；达到上限显式标记截断 |
 | `DOCUMENT_EXTRACTION_MAX_ATTEMPTS` | Data Worker | 单个归档与解析器版本组合最大尝试次数，默认 2，允许 1–5；重试间隔沿用归档配置 |
 | `JWT_SECRET_KEY` | API | secret；部署环境至少 32 字符 |
-| `TUSHARE_TOKEN` | API/Data Worker | secret；不得进入前端、Scheduler 或日志 |
+| `DATA_SOURCE_CREDENTIAL_SECRET` | API/Data Worker | secret；至少 32 字符，用于加密用户在数据源页面提交的 TuShare Token；不得进入 Web、Scheduler 或日志 |
+| `TUSHARE_TOKEN` | API/Data Worker | 仅用于兼容旧部署；新数据源应在页面直接填写 Token |
 | `TUSHARE_BASE_URL` | API/Data Worker | TuShare API 地址 |
 
 S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管理员在 DataHub provider

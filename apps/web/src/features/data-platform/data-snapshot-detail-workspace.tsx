@@ -26,6 +26,8 @@ import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
+  dataPlatformStatusLabel,
+  dataPlatformValueLabel,
   formatDataPlatformDateTime,
   JsonEvidence,
 } from "@/features/data-platform/data-platform-presenters";
@@ -107,7 +109,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
     onSuccess: (evaluated) => {
       setFitness(evaluated);
       notify({
-        message: `Fitness 评估完成：${evaluated.decision}。`,
+        message: `用途适用性评估完成：${dataPlatformStatusLabel(evaluated.decision)}。`,
         variant: evaluated.decision === "allowed" ? "success" : "info",
       });
     },
@@ -119,7 +121,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
       setExpectedLockVersion(published.head_lock_version);
       void queryClient.invalidateQueries({ queryKey: dataPlatformQueryKeys.releases.all() });
       notify({
-        message: `${published.release.channel} generation ${published.release.generation} 已发布。`,
+        message: `${dataPlatformValueLabel(published.release.channel)}第 ${published.release.generation} 代已发布。`,
         variant: "success",
       });
     },
@@ -137,7 +139,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
       setFormError(null);
       fitnessMutation.mutate(buildFitnessPayload(snapshotId, fitnessForm));
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : "Fitness 表单无效。");
+      setFormError(error instanceof Error ? error.message : "用途适用性表单无效。");
     }
   }
 
@@ -177,11 +179,11 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
           </Link>
         </Button>
       }
-      description="查看 manifest 摘要、版本差异、适用性、下游影响和受控发布。"
-      title={current ? `Snapshot · ${current.id}` : snapshotId}
+      description="这里核对一份平台标准数据快照的覆盖范围、质量、规模和校验值，并比较版本、评估用途、查看下游影响或发布。"
+      title={current ? `标准数据快照 · ${current.id}` : snapshotId}
     >
       {snapshot.isPending || assets.isPending ? (
-        <LoadingState>正在加载 Snapshot…</LoadingState>
+        <LoadingState>正在加载标准数据快照…</LoadingState>
       ) : null}
       {snapshot.isError || assets.isError ? (
         <DataPlatformErrorState
@@ -195,9 +197,9 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
       {current ? (
         <>
           <div className="grid gap-4 lg:grid-cols-4">
-            <FactCard label="Snapshot 证据">
+            <FactCard label="快照状态">
               <Badge variant={current.degraded ? "destructive" : "secondary"}>
-                {current.degraded ? "degraded" : "完整"}
+                {current.degraded ? "降级" : "完整"}
               </Badge>
             </FactCard>
             <FactCard label="覆盖">
@@ -209,26 +211,26 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
             <FactCard label="规模">
               <p>{current.row_count} 行</p>
               <p className="text-xs text-muted-foreground">
-                {current.file_count} 文件 / {current.byte_count} bytes
+                {current.file_count} 个文件 / {current.byte_count} 字节
               </p>
             </FactCard>
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Manifest 摘要</CardTitle>
+              <CardTitle>版本清单摘要</CardTitle>
               <CardDescription>
-                仅公开 hash 和结构摘要，不暴露对象存储 URI。
+                这里只显示校验值和结构摘要，不展示底层存储地址。
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 text-sm lg:grid-cols-2">
               <div className="flex flex-col gap-2">
-                <p>Asset：{assetKey ?? current.data_asset_id}</p>
-                <p>Contract v{current.data_contract_version}</p>
-                <p>Schema：{current.schema_hash}</p>
-                <p>As of：{formatDataPlatformDateTime(current.as_of)}</p>
+                <p>标准数据：{assetKey ?? current.data_asset_id}</p>
+                <p>字段约定 v{current.data_contract_version}</p>
+                <p>字段结构校验值：{current.schema_hash}</p>
+                <p>数据截止时间：{formatDataPlatformDateTime(current.as_of)}</p>
               </div>
               <div className="break-all font-mono text-xs">
-                <p>Manifest hash</p>
+                <p>版本清单校验值</p>
                 <p>{current.manifest_hash}</p>
               </div>
             </CardContent>
@@ -237,15 +239,15 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
             <CardHeader>
               <CardTitle>版本比较</CardTitle>
               <CardDescription>
-                固定另一个 Snapshot ID，对比覆盖、质量、规模、schema 与 manifest。
+                输入另一份标准数据快照 ID，对比覆盖范围、质量、规模、字段结构和版本清单校验值。
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
-                  aria-label="对比 Snapshot ID"
+                  aria-label="对比快照 ID"
                   onChange={(event) => setCompareId(event.target.value)}
-                  placeholder="Snapshot UUID"
+                  placeholder="标准数据快照 UUID"
                   value={compareId}
                 />
                 <Button
@@ -273,13 +275,13 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Release 历史</CardTitle>
+              <CardTitle>发布历史</CardTitle>
               <CardDescription>
-                Release channel/generation 与 Snapshot 完整性分别显示。
+                每次发布记录渠道和代次；发布状态与标准数据快照本身是否完整分开判断。
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
-              {releases.isPending ? <LoadingState>正在加载 Release…</LoadingState> : null}
+              {releases.isPending ? <LoadingState>正在加载发布历史…</LoadingState> : null}
               {releases.isError ? <DataPlatformErrorState error={releases.error} /> : null}
               {(releases.data?.items ?? [])
                 .filter((release) => release.snapshot_id === snapshotId)
@@ -288,8 +290,8 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                     className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm"
                     key={release.id}
                   >
-                    <Badge>{release.channel}</Badge>
-                    <span>generation {release.generation}</span>
+                    <Badge>{dataPlatformValueLabel(release.channel)}</Badge>
+                    <span>第 {release.generation} 代</span>
                     <span>{release.publication_reason}</span>
                     <span className="text-muted-foreground">
                       {formatDataPlatformDateTime(release.published_at)}
@@ -300,13 +302,13 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>下游消费者影响</CardTitle>
+              <CardTitle>下游使用影响</CardTitle>
               <CardDescription>
-                来自有界 lineage consumer 节点；没有权限时不降级为猜测。
+                显示已登记使用这份快照的研究、策略或任务；没有权限时会明确提示，不会猜测。
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {lineage.isPending ? <LoadingState>正在加载消费者影响…</LoadingState> : null}
+              {lineage.isPending ? <LoadingState>正在加载下游影响…</LoadingState> : null}
               {lineage.isError ? (
                 <DataPlatformErrorState
                   error={lineage.error}
@@ -314,8 +316,8 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                 />
               ) : null}
               {lineage.data && consumerNodes.length === 0 ? (
-                <DataPlatformEmptyState title="尚无下游消费者">
-                  当前血缘窗口未记录消费者。
+                <DataPlatformEmptyState title="尚无下游使用记录">
+                  当前来源链路中没有已登记的下游使用方。
                 </DataPlatformEmptyState>
               ) : null}
               <div className="flex flex-wrap gap-2">
@@ -329,9 +331,9 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Fitness 与发布</CardTitle>
+              <CardTitle>用途适用性与发布</CardTitle>
               <CardDescription>
-                production 必须先评估真实范围与口径，再完成显式确认和 head CAS。
+                发布到生产环境前，必须按真实用途、范围和数据口径完成评估，并明确确认下游影响。
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -350,7 +352,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                 <div className="grid gap-4 lg:grid-cols-3">
                   <SelectField
                     id="release-channel"
-                    label="Release channel"
+                    label="发布渠道"
                     onChange={(value) => {
                       setChannel(value);
                       setFitnessForm((current) => ({ ...current, purpose: value === "production" ? "trading" : "research" }));
@@ -361,20 +363,20 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                   />
                   <NumberField
                     id="release-generation"
-                    label="预期 head generation"
+                    label="当前发布代次"
                     onChange={setExpectedGeneration}
                     value={expectedGeneration}
                   />
                   <NumberField
                     id="release-lock"
-                    label="预期 head lock version"
+                    label="并发控制版本"
                     onChange={setExpectedLockVersion}
                     value={expectedLockVersion}
                   />
                 </div>
                 <Field>
-                  <FieldLabel htmlFor="release-reason">发布原因 key</FieldLabel>
-                  <FieldDescription>使用稳定 snake_case，例如 daily_close_verified。</FieldDescription>
+                  <FieldLabel htmlFor="release-reason">发布原因标识</FieldLabel>
+                  <FieldDescription>请使用稳定的 snake_case 标识，例如 daily_close_verified。</FieldDescription>
                   <Input
                     id="release-reason"
                     onChange={(event) => setPublicationReason(event.target.value)}
@@ -396,7 +398,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                   />
                   <DateField
                     id="fitness-decision"
-                    label="决策时点"
+                    label="数据可见截止时间"
                     onChange={(decisionTime) =>
                       setFitnessForm((current) => ({ ...current, decisionTime }))
                     }
@@ -404,7 +406,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                   />
                 </div>
                 <Field>
-                  <FieldLabel htmlFor="fitness-semantics">请求口径 JSON</FieldLabel>
+                  <FieldLabel htmlFor="fitness-semantics">数据口径 JSON</FieldLabel>
                   <Textarea
                     id="fitness-semantics"
                     onChange={(event) =>
@@ -423,28 +425,30 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                   type="button"
                   variant="outline"
                 >
-                  评估 Fitness
+                  评估是否适用
                 </Button>
                 {fitness ? (
                   <Alert variant={fitness.decision === "allowed" ? "default" : "destructive"}>
-                    <AlertTitle>Fitness：{fitness.decision}</AlertTitle>
+                    <AlertTitle>
+                      适用性结论：{dataPlatformStatusLabel(fitness.decision)}
+                    </AlertTitle>
                     <AlertDescription>
-                      hash：{fitness.evaluation_hash}；degraded：
+                      评估校验值：{fitness.evaluation_hash}；是否降级：
                       {fitness.degraded ? "是" : "否"}
                     </AlertDescription>
                   </Alert>
                 ) : null}
                 {channel === "production" ? (
-                  <label className="flex items-start gap-2 rounded-lg border border-destructive/50 p-4 text-sm">
+                  <div className="flex items-start gap-2 rounded-lg border border-destructive/50 p-4 text-sm">
                     <Checkbox
                       checked={productionConfirmed}
+                      id="production-release-confirmation"
                       onCheckedChange={(checked) => setProductionConfirmed(checked === true)}
                     />
-                    <span>
-                      我确认将此固定 Snapshot 发布到 production；覆盖、质量、Fitness
-                      与下游影响均已复核。
-                    </span>
-                  </label>
+                    <FieldLabel htmlFor="production-release-confirmation">
+                      我确认将这份标准数据快照发布为生产版；覆盖范围、质量、用途适用性和下游影响均已复核。
+                    </FieldLabel>
+                  </div>
                 ) : null}
                 <Button
                   disabled={
@@ -457,7 +461,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                   type="button"
                   variant={channel === "production" ? "destructive" : "default"}
                 >
-                  {channel === "production" ? "确认发布到 production" : "发布到 research"}
+                  {channel === "production" ? "确认发布为生产版" : "发布为研究版"}
                 </Button>
               </FieldGroup>
             </CardContent>
@@ -554,7 +558,7 @@ function SelectField({
           <SelectGroup>
             {options.map((option) => (
               <SelectItem key={option} value={option}>
-                {option}
+                {dataPlatformValueLabel(option)}
               </SelectItem>
             ))}
           </SelectGroup>
@@ -618,10 +622,10 @@ function parseJsonObject(value: string): Record<string, unknown> {
   try {
     parsed = JSON.parse(value) as unknown;
   } catch {
-    throw new Error("请求口径必须是有效的 JSON object。");
+    throw new Error("数据口径必须是有效的 JSON 对象。");
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("请求口径必须是 JSON object。");
+    throw new Error("数据口径必须是 JSON 对象。");
   }
   return parsed as Record<string, unknown>;
 }

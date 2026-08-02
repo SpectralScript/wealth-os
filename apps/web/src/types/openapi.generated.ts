@@ -7,6 +7,16 @@ export type OpenApiSchemas = {
     reused: boolean;
     run: OpenApiSchemas["DataRunRead"] | null;
   };
+  "ApiErrorDetailRead": {
+    category: string;
+    code: string;
+    diagnostics?: Record<string, unknown>;
+    message: string;
+    request_id?: string | null;
+    retryable: boolean;
+    suggestion: string;
+    title: string;
+  };
   "AssetCheckResultPageRead": {
     items: Array<OpenApiSchemas["AssetCheckResultRead"]>;
     next_cursor: string | null;
@@ -583,6 +593,25 @@ export type OpenApiSchemas = {
     live_trading_enabled: boolean;
     safety_switches: Array<OpenApiSchemas["BrokerSafetySwitchRead"]>;
   };
+  "CachedStandardDataQueryCreate": {
+    end: string;
+    filters?: Array<OpenApiSchemas["StandardDataFilterCreate"]>;
+    limit?: number;
+    object_ids?: Array<string>;
+    refresh?: "if_stale" | "force" | "cache_only";
+    start: string;
+  };
+  "CachedStandardDataRead": {
+    cache_scope: "global" | "exchange" | "instrument" | "index" | "fund" | "market" | "series";
+    cache_status: "hit" | "partial_hit" | "refreshed";
+    fetched_at: string;
+    fresh_until: string;
+    item_code: string;
+    object_ids: Array<string>;
+    row_count: number;
+    rows: Array<Record<string, unknown>>;
+    truncated: boolean;
+  };
   "ComponentHealth": {
     display_name: string;
     message: string;
@@ -973,11 +1002,18 @@ export type OpenApiSchemas = {
     row_count: number;
   };
   "DataPlatformErrorDetail": {
+    category: string;
     code: string;
+    diagnostics?: Record<string, unknown>;
     message: string;
+    request_id?: string | null;
+    retryable: boolean;
+    suggestion: string;
+    title: string;
   };
   "DataPlatformErrorResponse": {
     detail: OpenApiSchemas["DataPlatformErrorDetail"];
+    error: OpenApiSchemas["DataPlatformErrorDetail"];
   };
   "DataQueryCreate": {
     decision_time: string;
@@ -1079,9 +1115,10 @@ export type OpenApiSchemas = {
     config?: Record<string, unknown>;
     connector_code: string;
     connector_revision: number;
-    credential_ref: string;
-    enabled?: boolean;
+    credential_ref?: string | null;
+    credentials?: Record<string, string> | null;
     environment: string;
+    health_check_interval_seconds?: number;
     name: string;
     quota_policy?: Record<string, unknown>;
     source_key: string;
@@ -1098,8 +1135,8 @@ export type OpenApiSchemas = {
     connector_revision: number;
     created_by: string;
     credential_configured: boolean;
-    enabled: boolean;
     environment: string;
+    health_check_interval_seconds: number;
     health_status: string;
     id: string;
     last_checked_at: string | null;
@@ -1133,9 +1170,10 @@ export type OpenApiSchemas = {
     compliance_policy?: Record<string, unknown> | null;
     config?: Record<string, unknown> | null;
     credential_ref?: string | null;
-    enabled?: boolean | null;
+    credentials?: Record<string, string> | null;
     environment?: string | null;
     expected_lock_version: number;
+    health_check_interval_seconds?: number | null;
     name?: string | null;
     quota_policy?: Record<string, unknown> | null;
   };
@@ -1652,6 +1690,20 @@ export type OpenApiSchemas = {
     id: string;
     label: string;
     node_type: "source" | "source_stream" | "extraction_event" | "raw_object" | "canonical_partition" | "dataset_snapshot" | "data_run" | "lineage_job" | "query_receipt" | "consumer";
+  };
+  "LiveStandardDataQueryCreate": {
+    index_scope?: "沪深重要指数" | "上证系列指数" | "深证系列指数";
+    limit?: number;
+  };
+  "LiveStandardDataRead": {
+    api_name: string;
+    connector_code: string;
+    fetched_at: string;
+    item_code: string;
+    row_count: number;
+    rows: Array<Record<string, unknown>>;
+    source_id: string;
+    truncated: boolean;
   };
   "LoginRequest": {
     email: string;
@@ -3087,16 +3139,72 @@ export type OpenApiSchemas = {
   "SimulatedFillRequest": {
     quantity?: number | string | null;
   };
+  "SourceApiGroupRead": {
+    apis: Array<OpenApiSchemas["SourceApiRead"]>;
+    code: string;
+    documentation_url: string | null;
+    title: string;
+  };
+  "SourceApiParameterRead": {
+    description: string;
+    name: string;
+    type: string;
+  };
+  "SourceApiRead": {
+    api_name: string;
+    category_path: Array<string>;
+    description: string;
+    display_name: string;
+    documentation_url: string | null;
+    parameters: Array<OpenApiSchemas["SourceApiParameterRead"]>;
+  };
+  "SourceConnectionTestCreate": {
+    config?: Record<string, unknown>;
+    connector_code: string;
+    connector_revision: number;
+    credential_ref?: string | null;
+    credentials?: Record<string, string> | null;
+    source_id?: string | null;
+  };
+  "SourceConnectionTestItemRead": {
+    error: OpenApiSchemas["ApiErrorDetailRead"] | null;
+    error_category: string | null;
+    error_code: string | null;
+    kind: string;
+    latency_ms: number;
+    status: string;
+    stream_key: string;
+  };
+  "SourceConnectionTestRead": {
+    connector_code: string;
+    connector_revision: number;
+    results: Array<OpenApiSchemas["SourceConnectionTestItemRead"]>;
+  };
+  "SourceConnectorApiCatalogRead": {
+    access_mode: string;
+    connector_code: string;
+    connector_revision: number;
+    groups: Array<OpenApiSchemas["SourceApiGroupRead"]>;
+    package_documentation_url: string | null;
+    package_name: string;
+    package_version: string;
+  };
   "SourceConnectorRead": {
+    access_mode: string;
     allowed_actions: Array<string>;
+    api_count: number;
     capability_schema: Record<string, unknown>;
     code: string;
     config_schema: Record<string, unknown>;
     connector_version: string;
     credential_field_names: Array<string>;
     lifecycle_status: string;
+    package_documentation_url: string | null;
+    package_name: string;
     revision: number;
     streams: Array<OpenApiSchemas["StreamDefinitionRead"]>;
+    version_label: string;
+    version_source: string;
   };
   "SourceDocumentRead": {
     canonical_url: string | null;
@@ -3117,6 +3225,7 @@ export type OpenApiSchemas = {
   };
   "SourceHealthCheckRead": {
     checked_at: string;
+    error: OpenApiSchemas["ApiErrorDetailRead"] | null;
     error_category: string | null;
     error_code: string | null;
     id: string;
@@ -3127,6 +3236,101 @@ export type OpenApiSchemas = {
     source_id: string;
     source_stream_id: string;
     status: string;
+  };
+  "StandardDataCacheDeleteRead": {
+    deleted_count: number;
+  };
+  "StandardDataCacheEntryRead": {
+    api_names: Array<string>;
+    cache_id: string;
+    connector_code: string;
+    converter_ref: string;
+    fetched_at: string;
+    fresh_until: string;
+    is_fresh: boolean;
+    item_code: string;
+    range_end: string;
+    range_start: string;
+    row_count: number;
+    scope_identity: string;
+    scope_kind: string;
+    source_id: string;
+  };
+  "StandardDataCacheOverviewRead": {
+    entries: Array<OpenApiSchemas["StandardDataCacheEntryRead"]>;
+    expired_count: number;
+    fresh_count: number;
+    item_code: string;
+    row_count: number;
+    total: number;
+  };
+  "StandardDataExpirationPolicyRead": {
+    cutoff_time: string | null;
+    day_of_month: number | null;
+    duration_seconds: number | null;
+    mode: "duration" | "daily_cutoff" | "weekly_cutoff" | "monthly_cutoff";
+    timezone: string | null;
+    weekdays: Array<number>;
+  };
+  "StandardDataFieldRead": {
+    allowed_values?: Array<OpenApiSchemas["StandardDataValueOptionRead"]>;
+    description: string;
+    display_name: string;
+    example?: string | number | boolean | null;
+    filter_operators?: Array<"eq" | "in" | "contains" | "gte" | "lte">;
+    format?: string | null;
+    name: string;
+    nullable: boolean;
+    pattern?: string | null;
+    type: "boolean" | "date" | "datetime" | "decimal" | "float" | "integer" | "string";
+    unit: string | null;
+  };
+  "StandardDataFilterCreate": {
+    field: string;
+    operator: "eq" | "in" | "contains" | "gte" | "lte";
+    values: Array<boolean | number | string>;
+  };
+  "StandardDataItemPageRead": {
+    items: Array<OpenApiSchemas["StandardDataItemRead"]>;
+    total: number;
+  };
+  "StandardDataItemRead": {
+    category_path: Array<string>;
+    code: string;
+    converter_ref: string;
+    description: string;
+    fields: Array<OpenApiSchemas["StandardDataFieldRead"]>;
+    fusion_strategy: string;
+    grain: string;
+    name: string;
+    primary_key: Array<string>;
+    query_time_field?: string | null;
+    sources: Array<OpenApiSchemas["StandardDataSourceBindingRead"]>;
+    update_policy: OpenApiSchemas["StandardDataUpdatePolicyRead"];
+  };
+  "StandardDataSourceBindingRead": {
+    api_name: string;
+    connector_code: string;
+    description: string;
+    documentation_url: string;
+    package_name: string;
+    provides_fields: Array<string>;
+    role: string;
+  };
+  "StandardDataUpdatePolicyRead": {
+    cache_scope: "global" | "exchange" | "instrument" | "index" | "fund" | "market" | "series" | null;
+    cadence: string;
+    description: string;
+    expiration_policy: OpenApiSchemas["StandardDataExpirationPolicyRead"] | null;
+    object_id_parameter: string | null;
+    requires_object_ids: boolean;
+    storage_mode: "persisted" | "live";
+    trigger: "on_request_cached" | "on_request";
+  };
+  "StandardDataValueOptionRead": {
+    description?: string | null;
+    label: string;
+    value: string | number | boolean;
   };
   "StrategyHealthCheckRead": {
     auto_action: "none" | "review_required" | "paused";
@@ -3238,6 +3442,9 @@ export type OpenApiSchemas = {
   };
   "StreamDefinitionRead": {
     capability_code: string;
+    description: string;
+    display_name: string;
+    documentation_url: string | null;
     id: string;
     lifecycle_status: string;
     page_limit: number | null;

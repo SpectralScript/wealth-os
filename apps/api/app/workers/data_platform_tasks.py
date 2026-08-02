@@ -8,6 +8,7 @@ from app.observability import data_platform_metrics, log_data_event
 from app.workers.data.composition import (
     automation_evaluator,
     outbox_publisher,
+    source_health_service,
     task_dispatcher,
     task_execution_coordinator,
 )
@@ -74,6 +75,21 @@ def evaluate_data_platform_automations() -> int:
         count=created,
     )
     return created
+
+
+@data_celery_app.task(
+    name="wealth_quant.data_platform.check_source_health",
+    acks_late=True,
+)  # type: ignore[untyped-decorator]
+def check_data_platform_source_health() -> int:
+    checked = source_health_service().probe_due(limit=100)
+    log_data_event(
+        logger,
+        "data_source_health_checked",
+        component="data-worker",
+        count=checked,
+    )
+    return checked
 
 
 @data_celery_app.task(

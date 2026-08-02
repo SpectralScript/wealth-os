@@ -6,17 +6,26 @@ import base64
 import hashlib
 import json
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass, is_dataclass
+from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime
+from uuid import uuid4
 
 from app.application.data.commands.sources import (
+    ConfigureSourceStreamCommand,
     CreateSourceCommand,
+    DeleteSourceCommand,
+    SourceConnectionTestResult,
     SourceHealthCheckRead,
     SourceHealthService,
     SourceManager,
+    SourceProbeTarget,
     SourceRead,
     SourceStreamRead,
     UpdateSourceCommand,
+)
+from app.application.data.credential_resolution import (
+    CredentialResolutionError,
+    SourceCredentialProtector,
 )
 from app.application.data.unit_of_work import DataPlatformUnitOfWorkFactory
 from app.domain.data import (
@@ -114,7 +123,6 @@ class AssetCatalogFilter:
 class SourceCatalogFilter:
     connector_code: str | None = None
     environment: str | None = None
-    enabled: bool | None = None
     health_status: str | None = None
     search: str | None = None
 
@@ -261,6 +269,9 @@ class StreamDefinitionCatalogRead:
     id: str
     stream_key: str
     revision: int
+    display_name: str
+    description: str
+    documentation_url: str | None
     capability_code: str
     response_schema_hash: str
     pagination_mode: str
@@ -271,16 +282,94 @@ class StreamDefinitionCatalogRead:
 
 
 @dataclass(frozen=True, slots=True)
+class SourceApiParameterCatalogRead:
+    name: str
+    type: str
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
+class SourceApiCatalogRead:
+    api_name: str
+    display_name: str
+    description: str
+    documentation_url: str | None
+    category_path: tuple[str, ...]
+    parameters: tuple[SourceApiParameterCatalogRead, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SourceApiGroupCatalogRead:
+    code: str
+    title: str
+    documentation_url: str | None
+    apis: tuple[SourceApiCatalogRead, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class SourceConnectorCatalogRead:
     code: str
     revision: int
+    package_name: str
+    access_mode: str
+    package_documentation_url: str | None
     connector_version: str
+    version_label: str
+    version_source: str
     lifecycle_status: str
     capability_schema: Mapping[str, object]
     config_schema: Mapping[str, object]
     credential_field_names: tuple[str, ...]
     streams: tuple[StreamDefinitionCatalogRead, ...]
+    api_count: int
     allowed_actions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SourceConnectorApiCatalogRead:
+    connector_code: str
+    connector_revision: int
+    package_name: str
+    package_version: str
+    access_mode: str
+    package_documentation_url: str | None
+    groups: tuple[SourceApiGroupCatalogRead, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SourceApiParameterPresentation:
+    name: str
+    type: str
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
+class SourceApiPresentation:
+    display_name: str
+    description: str
+    documentation_url: str | None = None
+    category_path: tuple[str, ...] = ()
+    parameters: tuple[SourceApiParameterPresentation, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class SourceApiGroupPresentation:
+    code: str
+    title: str
+    documentation_url: str | None
+    apis: Mapping[str, SourceApiPresentation]
+
+
+@dataclass(frozen=True, slots=True)
+class SourceConnectorPresentation:
+    connector_version: str
+    version_label: str
+    version_source: str
+    apis: Mapping[str, SourceApiPresentation]
+    package_name: str = ""
+    access_mode: str = "native_package"
+    package_documentation_url: str | None = None
+    api_groups: tuple[SourceApiGroupPresentation, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -303,17 +392,35 @@ class SourceHealthCheckBatchRead:
 
 
 @dataclass(frozen=True, slots=True)
+class SourceConnectionTestRequest:
+    connector_code: str
+    connector_revision: int
+    credential_ref: str | None
+    config: Mapping[str, object]
+    credentials: Mapping[str, str] | None = field(default=None, repr=False)
+    source_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SourceConnectionTestRead:
+    connector_code: str
+    connector_revision: int
+    results: tuple[SourceConnectionTestResult, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class CreateSourceRequest:
     connector_code: str
     connector_revision: int
     source_key: str
     name: str
     environment: str
-    credential_ref: str
+    credential_ref: str | None
     config: Mapping[str, object]
-    enabled: bool
+    health_check_interval_seconds: int
     quota_policy: Mapping[str, object]
     compliance_policy: Mapping[str, object]
+    credentials: Mapping[str, str] | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -322,8 +429,9 @@ class UpdateSourceRequest:
     name: str | None = None
     environment: str | None = None
     credential_ref: str | None = None
+    credentials: Mapping[str, str] | None = field(default=None, repr=False)
     config: Mapping[str, object] | None = None
-    enabled: bool | None = None
+    health_check_interval_seconds: int | None = None
     quota_policy: Mapping[str, object] | None = None
     compliance_policy: Mapping[str, object] | None = None
 
@@ -337,10 +445,14 @@ class DataCatalogService:
         *,
         source_manager: SourceManager | None = None,
         source_health_service: SourceHealthService | None = None,
+        source_credential_protector: SourceCredentialProtector | None = None,
+        source_connector_presentations: Mapping[str, SourceConnectorPresentation] | None = None,
     ) -> None:
         self._unit_of_work_factory = unit_of_work_factory
         self._source_manager = source_manager or SourceManager(unit_of_work_factory)
         self._source_health_service = source_health_service
+        self._source_credential_protector = source_credential_protector
+        self._source_connector_presentations = dict(source_connector_presentations or {})
 
     def list_assets(
         self,
@@ -520,20 +632,109 @@ class DataCatalogService:
             SourceConnectorCatalogRead(
                 code=item.code.value,
                 revision=item.revision,
-                connector_version=item.connector_version,
+                package_name=(
+                    self._source_connector_presentations[item.code.value].package_name
+                    if item.code.value in self._source_connector_presentations
+                    else item.code.value
+                ),
+                access_mode=(
+                    self._source_connector_presentations[item.code.value].access_mode
+                    if item.code.value in self._source_connector_presentations
+                    else "connector_adapter"
+                ),
+                package_documentation_url=(
+                    self._source_connector_presentations[
+                        item.code.value
+                    ].package_documentation_url
+                    if item.code.value in self._source_connector_presentations
+                    else None
+                ),
+                connector_version=(
+                    self._source_connector_presentations[item.code.value].connector_version
+                    if item.code.value in self._source_connector_presentations
+                    else item.connector_version
+                ),
+                version_label=(
+                    self._source_connector_presentations[item.code.value].version_label
+                    if item.code.value in self._source_connector_presentations
+                    else item.connector_version
+                ),
+                version_source=(
+                    self._source_connector_presentations[item.code.value].version_source
+                    if item.code.value in self._source_connector_presentations
+                    else "connector_definition"
+                ),
                 lifecycle_status=item.status.value,
                 capability_schema=_json_mapping(item.capability_schema),
                 config_schema=_json_mapping(item.config_schema),
                 credential_field_names=_credential_field_names(item.credential_schema),
                 streams=tuple(
-                    _stream_definition_read(stream)
+                    _stream_definition_read(
+                        stream,
+                        (
+                            self._source_connector_presentations[item.code.value].apis.get(
+                                stream.stream_key.value
+                            )
+                            if item.code.value in self._source_connector_presentations
+                            else None
+                        ),
+                    )
                     for stream in streams_by_connector.get((item.code.value, item.revision), ())
+                ),
+                api_count=sum(
+                    len(group.apis)
+                    for group in self._source_connector_presentations.get(
+                        item.code.value,
+                        SourceConnectorPresentation(
+                            connector_version=item.connector_version,
+                            version_label=item.connector_version,
+                            version_source="connector_definition",
+                            apis={},
+                        ),
+                    ).api_groups
                 ),
                 allowed_actions=("view", "create_source")
                 if principal.roles & _ADMIN_ROLES
                 else ("view",),
             )
             for item in connectors
+        )
+
+    def get_source_connector_apis(
+        self,
+        connector_code: str,
+        connector_revision: int,
+        principal: CatalogPrincipal,
+    ) -> SourceConnectorApiCatalogRead:
+        self._require(principal, _VIEW_ROLES, "查看来源连接器原始 API")
+        try:
+            code = ConnectorCode(connector_code)
+        except (TypeError, ValueError) as exc:
+            raise CatalogValidationError(str(exc)) from None
+        with self._unit_of_work_factory() as unit_of_work:
+            connector = unit_of_work.source_connectors.get_revision(
+                code,
+                connector_revision,
+            )
+        if connector is None:
+            raise CatalogNotFoundError("SourceConnector 不存在。")
+        presentation = self._source_connector_presentations.get(connector_code)
+        return SourceConnectorApiCatalogRead(
+            connector_code=connector_code,
+            connector_revision=connector_revision,
+            package_name=(connector_code if presentation is None else presentation.package_name),
+            package_version=(
+                connector.connector_version
+                if presentation is None
+                else presentation.connector_version
+            ),
+            access_mode=(
+                "connector_adapter" if presentation is None else presentation.access_mode
+            ),
+            package_documentation_url=(
+                None if presentation is None else presentation.package_documentation_url
+            ),
+            groups=() if presentation is None else _source_api_group_reads(presentation),
         )
 
     def list_sources(
@@ -559,12 +760,12 @@ class DataCatalogService:
         filtered = tuple(
             item
             for item in sources
-            if (
+            if not item.is_retired
+            and (
                 filters.connector_code is None
                 or item.connector_code.value == filters.connector_code
             )
             and (filters.environment is None or item.environment.value == filters.environment)
-            and (filters.enabled is None or item.enabled is filters.enabled)
             and (filters.health_status is None or item.health_status.value == filters.health_status)
             and (search is None or search in f"{item.source_key.value} {item.name}".lower())
         )
@@ -596,6 +797,12 @@ class DataCatalogService:
     ) -> SourceCatalogRead:
         self._require(principal, _ADMIN_ROLES, "创建数据来源")
         try:
+            credential_ref = self._credential_ref_from_input(
+                connector_code=ConnectorCode(request.connector_code),
+                connector_revision=request.connector_revision,
+                credential_ref=request.credential_ref,
+                credentials=request.credentials,
+            )
             result = self._source_manager.create(
                 CreateSourceCommand(
                     connector_code=ConnectorCode(request.connector_code),
@@ -603,19 +810,119 @@ class DataCatalogService:
                     source_key=SourceKey(request.source_key),
                     name=request.name,
                     environment=SourceEnvironment(request.environment),
-                    credential_ref=CredentialRef(request.credential_ref),
+                    credential_ref=credential_ref,
                     config=request.config,
-                    enabled=request.enabled,
+                    health_check_interval_seconds=request.health_check_interval_seconds,
                     quota_policy=request.quota_policy,
                     compliance_policy=request.compliance_policy,
                     actor=principal.subject,
                 )
             )
-        except (TypeError, ValueError) as exc:
+        except (CredentialResolutionError, TypeError, ValueError) as exc:
             raise CatalogValidationError(str(exc)) from None
+        with self._unit_of_work_factory() as unit_of_work:
+            stream_definitions = tuple(
+                item
+                for item in unit_of_work.stream_definitions.list_active()
+                if item.connector_code.value == request.connector_code
+                and item.connector_revision == request.connector_revision
+            )
+        for definition in stream_definitions:
+            self._source_manager.configure_stream(
+                ConfigureSourceStreamCommand(
+                    source_id=result.source.id,
+                    stream_key=definition.stream_key,
+                    stream_revision=definition.revision,
+                    enabled=True,
+                    rate_limit_override={},
+                    timeout_override={},
+                    coverage_constraints={},
+                    permission_evidence={},
+                    actor=principal.subject,
+                )
+            )
         return SourceCatalogRead(
             source=result.source,
             allowed_actions=_source_actions(principal),
+        )
+
+    def test_source_connection(
+        self,
+        request: SourceConnectionTestRequest,
+        principal: CatalogPrincipal,
+    ) -> SourceConnectionTestRead:
+        self._require(
+            principal,
+            _ADMIN_ROLES if request.source_id is None else _SOURCE_WRITE_ROLES,
+            "测试数据来源连接",
+        )
+        if request.credential_ref is not None or request.credentials is not None:
+            self._require(principal, _ADMIN_ROLES, "使用新的来源凭证执行连接测试")
+        if self._source_health_service is None:
+            raise CatalogServiceUnavailableError("数据来源健康检查运行时尚未配置。")
+        try:
+            connector_code = ConnectorCode(request.connector_code)
+            current_source: Source | None = None
+            if request.source_id is not None:
+                with self._unit_of_work_factory() as unit_of_work:
+                    current_source = unit_of_work.sources.get(request.source_id)
+                if current_source is None or current_source.is_retired:
+                    raise CatalogNotFoundError("DataSource 不存在。")
+                if (
+                    current_source.connector_code != connector_code
+                    or current_source.connector_revision != request.connector_revision
+                ):
+                    raise CatalogValidationError("数据源与待测试的连接器不匹配。")
+            if request.credentials is not None:
+                credential_ref = self._credential_ref_from_input(
+                    connector_code=connector_code,
+                    connector_revision=request.connector_revision,
+                    credential_ref=request.credential_ref,
+                    credentials=request.credentials,
+                )
+            else:
+                credential_value = request.credential_ref or (
+                    None if current_source is None else current_source.credential_ref.value
+                )
+                if credential_value is None:
+                    raise CatalogValidationError("测试新连接时必须提供 Token。")
+                credential_ref = CredentialRef(credential_value)
+            self._source_manager.validate_config(
+                connector_code,
+                request.connector_revision,
+                request.config,
+            )
+        except (CredentialResolutionError, TypeError, ValueError) as exc:
+            raise CatalogValidationError(str(exc)) from None
+        with self._unit_of_work_factory() as unit_of_work:
+            stream_definitions = tuple(
+                item
+                for item in unit_of_work.stream_definitions.list_active()
+                if item.connector_code == connector_code
+                and item.connector_revision == request.connector_revision
+            )
+        if not stream_definitions:
+            raise CatalogValidationError("连接器没有可用于测试的原始数据流。")
+        timeout_seconds = request.config.get("timeout_seconds", 10)
+        targets = tuple(
+            SourceProbeTarget(
+                source_id=str(uuid4()),
+                source_stream_id=str(uuid4()),
+                connector_code=connector_code,
+                connector_revision=request.connector_revision,
+                stream_definition=definition,
+                credential_ref=credential_ref,
+                source_config=request.config,
+                quota_policy={},
+                rate_limit_override={},
+                timeout_override={"timeout_seconds": timeout_seconds},
+            )
+            for definition in stream_definitions
+        )
+        return SourceConnectionTestRead(
+            connector_code=request.connector_code,
+            connector_revision=request.connector_revision,
+            results=self._source_health_service.test_connection(targets),
         )
 
     def update_source(
@@ -625,9 +932,20 @@ class DataCatalogService:
         principal: CatalogPrincipal,
     ) -> SourceCatalogRead:
         self._require(principal, _SOURCE_WRITE_ROLES, "更新数据来源")
-        if request.credential_ref is not None:
+        if request.credential_ref is not None or request.credentials is not None:
             self._require(principal, _ADMIN_ROLES, "更新来源凭证绑定")
         try:
+            current_source = self._source_manager.get(source_id)
+            protected_ref = (
+                None
+                if request.credentials is None and request.credential_ref is None
+                else self._credential_ref_from_input(
+                    connector_code=ConnectorCode(current_source.connector_code),
+                    connector_revision=current_source.connector_revision,
+                    credential_ref=request.credential_ref,
+                    credentials=request.credentials,
+                )
+            )
             result = self._source_manager.update(
                 UpdateSourceCommand(
                     source_id=source_id,
@@ -639,22 +957,56 @@ class DataCatalogService:
                         if request.environment is None
                         else SourceEnvironment(request.environment)
                     ),
-                    credential_ref=(
-                        None
-                        if request.credential_ref is None
-                        else CredentialRef(request.credential_ref)
-                    ),
+                    credential_ref=protected_ref,
                     config=request.config,
-                    enabled=request.enabled,
+                    health_check_interval_seconds=request.health_check_interval_seconds,
                     quota_policy=request.quota_policy,
                     compliance_policy=request.compliance_policy,
                 )
             )
-        except (TypeError, ValueError) as exc:
+        except (CredentialResolutionError, TypeError, ValueError) as exc:
             raise CatalogValidationError(str(exc)) from None
         return SourceCatalogRead(
             source=result.source,
             allowed_actions=_source_actions(principal),
+        )
+
+    def _credential_ref_from_input(
+        self,
+        *,
+        connector_code: ConnectorCode,
+        connector_revision: int,
+        credential_ref: str | None,
+        credentials: Mapping[str, str] | None,
+    ) -> CredentialRef:
+        if credential_ref is not None and credentials is not None:
+            raise CatalogValidationError("不能同时提交 Token 和旧凭证引用。")
+        if credentials is None:
+            if credential_ref is None:
+                raise CatalogValidationError("请填写 Token。")
+            return CredentialRef(credential_ref)
+        if self._source_credential_protector is None:
+            raise CatalogServiceUnavailableError("数据源 Token 加密服务尚未配置。")
+        self._source_manager.validate_credentials(
+            connector_code,
+            connector_revision,
+            credentials,
+        )
+        return self._source_credential_protector.protect(credentials)
+
+    def delete_source(
+        self,
+        source_id: str,
+        expected_lock_version: int,
+        principal: CatalogPrincipal,
+    ) -> None:
+        self._require(principal, _ADMIN_ROLES, "删除数据来源")
+        self._source_manager.delete(
+            DeleteSourceCommand(
+                source_id=source_id,
+                expected_lock_version=expected_lock_version,
+                actor=principal.subject,
+            )
         )
 
     def list_source_streams(
@@ -1012,11 +1364,25 @@ def _asset_materialization_read(
     )
 
 
-def _stream_definition_read(stream: StreamDefinition) -> StreamDefinitionCatalogRead:
+def _stream_definition_read(
+    stream: StreamDefinition,
+    presentation: SourceApiPresentation | None = None,
+) -> StreamDefinitionCatalogRead:
     return StreamDefinitionCatalogRead(
         id=stream.id,
         stream_key=stream.stream_key.value,
         revision=stream.revision,
+        display_name=(
+            presentation.display_name if presentation is not None else stream.stream_key.value
+        ),
+        description=(
+            presentation.description
+            if presentation is not None
+            else "平台本地已实现的来源原始数据接口。"
+        ),
+        documentation_url=(
+            presentation.documentation_url if presentation is not None else None
+        ),
         capability_code=stream.capability_code.value,
         response_schema_hash=stream.response_schema_hash.value,
         pagination_mode=stream.pagination_mode.value,
@@ -1024,6 +1390,37 @@ def _stream_definition_read(stream: StreamDefinition) -> StreamDefinitionCatalog
         supports_incremental=stream.supports_incremental,
         supports_backfill=stream.supports_backfill,
         lifecycle_status=stream.status.value,
+    )
+
+
+def _source_api_group_reads(
+    presentation: SourceConnectorPresentation,
+) -> tuple[SourceApiGroupCatalogRead, ...]:
+    return tuple(
+        SourceApiGroupCatalogRead(
+            code=group.code,
+            title=group.title,
+            documentation_url=group.documentation_url,
+            apis=tuple(
+                SourceApiCatalogRead(
+                    api_name=api_name,
+                    display_name=api.display_name,
+                    description=api.description,
+                    documentation_url=api.documentation_url,
+                    category_path=api.category_path,
+                    parameters=tuple(
+                        SourceApiParameterCatalogRead(
+                            name=parameter.name,
+                            type=parameter.type,
+                            description=parameter.description,
+                        )
+                        for parameter in api.parameters
+                    ),
+                )
+                for api_name, api in group.apis.items()
+            ),
+        )
+        for group in presentation.api_groups
     )
 
 
@@ -1044,9 +1441,9 @@ def _source_read(source: Source) -> SourceRead:
         environment=source.environment.value,
         credential_configured=True,
         config=_json_mapping(source.config),
-        enabled=source.enabled,
         health_status=source.health_status.value,
         last_checked_at=source.last_checked_at,
+        health_check_interval_seconds=source.health_check_interval_seconds,
         quota_policy=_json_mapping(source.quota_policy),
         compliance_policy=_json_mapping(source.compliance_policy),
         created_by=source.created_by,
@@ -1060,7 +1457,7 @@ def _source_actions(principal: CatalogPrincipal) -> tuple[str, ...]:
     if principal.roles & _SOURCE_WRITE_ROLES:
         actions.extend(("update", "health_check"))
     if principal.roles & _ADMIN_ROLES:
-        actions.append("update_credentials")
+        actions.extend(("update_credentials", "delete"))
     return tuple(actions)
 
 

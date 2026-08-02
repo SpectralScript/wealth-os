@@ -41,14 +41,41 @@ from app.infrastructure.data import (
     akshare_hist_stream_definition,
     tushare_daily_stream_definition,
 )
+from app.infrastructure.data.akshare_api_catalog import (
+    akshare_supported_api_names,
+    resolve_akshare_api,
+)
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FIXTURE_ROOT = (
-    API_ROOT / "tests/fixtures/data_platform/akshare/stock_zh_a_hist"
-)
+FIXTURE_ROOT = API_ROOT / "tests/fixtures/data_platform/akshare/stock_zh_a_hist"
 NOW = datetime(2026, 7, 29, 19, tzinfo=UTC)
 SOURCE_ID = "e2000000-0000-0000-0000-000000000001"
 SOURCE_STREAM_ID = "e3000000-0000-0000-0000-000000000001"
+
+
+def test_complete_catalog_is_available_in_local_sdk() -> None:
+    import akshare
+
+    api_names = akshare_supported_api_names()
+    assert len(api_names) == 1094
+    assert {
+        "stock_zh_a_hist",
+        "futures_zh_spot",
+        "bond_zh_hs_spot",
+        "fund_etf_spot_em",
+        "stock_zh_index_spot_em",
+        "macro_cnbs",
+        "tool_trade_date_hist_sina",
+    } <= api_names
+    assert [name for name in api_names if not callable(resolve_akshare_api(akshare, name))] == []
+    assert resolve_akshare_api(akshare, "stock_zh_a_tick_tx").__name__ == (
+        "stock_zh_a_tick_tx_js"
+    )
+    assert akshare.__version__ == AKSHARE_SUPPORTED_SDK_VERSION
+
+
+def test_transport_does_not_expose_generic_package_api_proxy() -> None:
+    assert not hasattr(AkshareSdkTransport, "execute_supported_api")
 
 
 def fixture_bytes(name: str) -> bytes:
@@ -157,7 +184,7 @@ def test_published_definitions_share_capability_but_keep_source_contracts_distin
     assert stream.page_limit is None
     assert stream.default_rate_limit_policy["requests"] == 1
     assert connector.credential_schema["properties"] == {}
-    assert AKSHARE_SUPPORTED_SDK_VERSION == "1.18.63"
+    assert AKSHARE_SUPPORTED_SDK_VERSION == "1.18.81"
     assert AKSHARE_HIST_COLUMNS == (
         "日期",
         "股票代码",
@@ -176,9 +203,7 @@ def test_published_definitions_share_capability_but_keep_source_contracts_distin
 
 def test_complete_fixture_preserves_source_specific_raw_and_no_pagination() -> None:
     body = fixture_bytes("complete.json")
-    transport = StaticTransport(
-        AkshareSdkResponse(body, AKSHARE_SUPPORTED_SDK_VERSION)
-    )
+    transport = StaticTransport(AkshareSdkResponse(body, AKSHARE_SUPPORTED_SDK_VERSION))
     report = ConnectorContractRunner().run(
         connector=AkshareHistConnector(transport=transport, clock=TickClock()),
         stream=akshare_hist_stream_definition(),
@@ -214,9 +239,7 @@ def test_empty_dataframe_fixture_is_a_valid_empty_delivery() -> None:
     body = fixture_bytes("empty.json")
     report = ConnectorContractRunner().run(
         connector=AkshareHistConnector(
-            transport=StaticTransport(
-                AkshareSdkResponse(body, AKSHARE_SUPPORTED_SDK_VERSION)
-            ),
+            transport=StaticTransport(AkshareSdkResponse(body, AKSHARE_SUPPORTED_SDK_VERSION)),
             clock=TickClock(),
         ),
         stream=akshare_hist_stream_definition(),
@@ -284,9 +307,7 @@ def test_error_suite_uses_same_platform_semantics_as_tushare() -> None:
             ),
         ),
         (
-            StaticTransport(
-                AkshareSdkResponse(drift, AKSHARE_SUPPORTED_SDK_VERSION)
-            ),
+            StaticTransport(AkshareSdkResponse(drift, AKSHARE_SUPPORTED_SDK_VERSION)),
             expectation(
                 name="hist_schema_drift",
                 body=drift,
@@ -350,9 +371,7 @@ def test_request_is_bounded_and_rejects_cursor_credentials_and_unknown_config() 
             }
         ),
         connector_request(page_cursor={"offset": 1}),
-        connector_request(
-            credentials=ConnectorCredentials({"access_token": "not-allowed"})
-        ),
+        connector_request(credentials=ConnectorCredentials({"access_token": "not-allowed"})),
         connector_request(config={"timeout_seconds": 10, "base_url": "https://evil.invalid"}),
     )
     for invalid in invalid_requests:
@@ -464,6 +483,158 @@ def test_sdk_transport_accepts_real_pandas_dataframe_without_network() -> None:
     assert response.body == body
 
 
+def test_sdk_transport_falls_back_to_tencent_when_eastmoney_disconnects() -> None:
+    class FallbackClient:
+        __version__ = AKSHARE_SUPPORTED_SDK_VERSION
+
+        def __init__(self) -> None:
+            self.primary_calls: list[dict[str, object]] = []
+            self.fallback_calls: list[dict[str, object]] = []
+
+        def stock_zh_a_hist(self, **kwargs: object) -> object:
+            self.primary_calls.append(kwargs)
+            raise ConnectionError("不应泄露的东财断连详情")
+
+        def stock_zh_a_hist_tx(self, **kwargs: object) -> object:
+            self.fallback_calls.append(kwargs)
+            return pd.DataFrame(
+                [
+                    {
+                        "date": "2026-07-27",
+                        "open": 10.1,
+                        "close": 10.2,
+                        "high": 10.3,
+                        "low": 10.0,
+                        "volume": 123400.0,
+                        "turnover": 0.0042,
+                        "amount": 1258700.0,
+                    }
+                ]
+            )
+
+    client = FallbackClient()
+    request = AkshareSdkRequest(
+        api_name="stock_zh_a_hist",
+        symbol="600000",
+        start_date="20260727",
+        end_date="20260727",
+        period="daily",
+        adjust="",
+        timeout_seconds=10,
+    )
+
+    response = AkshareSdkTransport(client).execute(request)
+    payload = json.loads(response.body)
+
+    assert response.resolved_api_name == "stock_zh_a_hist_tx"
+    assert client.fallback_calls == [
+        {
+            "symbol": "sh600000",
+            "start_date": "20260727",
+            "end_date": "20260727",
+            "adjust": "",
+            "timeout": 10,
+        }
+    ]
+    assert payload["columns"] == list(AKSHARE_HIST_COLUMNS)
+    assert payload["data"] == [
+        [
+            "2026-07-27",
+            "600000",
+            10.1,
+            10.2,
+            10.3,
+            10.0,
+            123400.0,
+            1258700.0,
+            None,
+            None,
+            None,
+            0.42,
+        ]
+    ]
+
+    envelope = AkshareHistConnector(
+        transport=StaticTransport(response=response),
+        clock=TickClock(),
+    ).fetch(
+        connector_request(
+            parameters={
+                "symbol": "600000",
+                "start_date": "20260727",
+                "end_date": "20260727",
+            }
+        )
+    )
+    assert envelope.status is RawEnvelopeStatus.COMPLETE
+    assert envelope.protocol_status == "sdk:ok:fallback"
+    assert envelope.request_summary["resolved_api_name"] == "stock_zh_a_hist_tx"
+
+
+def test_sdk_transport_keeps_legacy_tencent_hist_payload_compatible() -> None:
+    class LegacyFallbackClient:
+        __version__ = AKSHARE_SUPPORTED_SDK_VERSION
+
+        def stock_zh_a_hist(self, **_kwargs: object) -> object:
+            raise ConnectionError("不应泄露的东财断连详情")
+
+        def stock_zh_a_hist_tx(self, **_kwargs: object) -> object:
+            return pd.DataFrame(
+                [
+                    {
+                        "date": "2026-07-27",
+                        "open": 10.1,
+                        "close": 10.2,
+                        "high": 10.3,
+                        "low": 10.0,
+                        "amount": 1234.0,
+                    }
+                ]
+            )
+
+    response = AkshareSdkTransport(LegacyFallbackClient()).execute(
+        AkshareSdkRequest(
+            api_name="stock_zh_a_hist",
+            symbol="600000",
+            start_date="20260727",
+            end_date="20260727",
+            period="daily",
+            adjust="",
+            timeout_seconds=10,
+        )
+    )
+
+    payload = json.loads(response.body)
+    assert payload["data"][0][6:] == [1234.0, None, None, None, None, None]
+
+
+def test_sdk_transport_rejects_unknown_tencent_hist_schema() -> None:
+    class ChangedFallbackClient:
+        __version__ = AKSHARE_SUPPORTED_SDK_VERSION
+
+        def stock_zh_a_hist(self, **_kwargs: object) -> object:
+            raise ConnectionError("不应泄露的东财断连详情")
+
+        def stock_zh_a_hist_tx(self, **_kwargs: object) -> object:
+            return pd.DataFrame([{"unexpected": "value"}])
+
+    with pytest.raises(AkshareTransportError) as captured:
+        AkshareSdkTransport(ChangedFallbackClient()).execute(
+            AkshareSdkRequest(
+                api_name="stock_zh_a_hist",
+                symbol="600000",
+                start_date="20260727",
+                end_date="20260727",
+                period="daily",
+                adjust="",
+                timeout_seconds=10,
+            )
+        )
+
+    assert captured.value.safe_code == "sdk_fallback_schema_changed"
+    assert captured.value.error_code is RunErrorCode.SOURCE_SCHEMA_CHANGED
+
+
 def test_sdk_transport_maps_http_and_timeout_without_leaking_exception_text() -> None:
     class Response:
         status_code = 429
@@ -528,9 +699,7 @@ def test_sdk_version_change_is_explicit_schema_drift() -> None:
     body = fixture_bytes("complete.json")
     report = ConnectorContractRunner().run(
         connector=AkshareHistConnector(
-            transport=AkshareSdkTransport(
-                NewVersionClient(FixtureFrame(body))
-            ),
+            transport=AkshareSdkTransport(NewVersionClient(FixtureFrame(body))),
             clock=TickClock(),
         ),
         stream=akshare_hist_stream_definition(),

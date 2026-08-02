@@ -55,6 +55,48 @@ class S3Client(Protocol):
     def delete_object(self, **kwargs: object) -> Mapping[str, object]: ...
 
 
+class ImmutableObjectBackend(Protocol):
+    """本地文件系统与 S3 共用的不可变对象后端端口。"""
+
+    @property
+    def public_uri_prefix(self) -> str: ...
+
+    def uri(self, object_key: str) -> str: ...
+
+    def object_key(self, object_uri: str) -> str: ...
+
+    def stage(
+        self,
+        body: bytes,
+        *,
+        suffix: str,
+        media_type: str,
+        content_encoding: str | None = None,
+    ) -> str: ...
+
+    def promote(
+        self,
+        *,
+        staging_key: str,
+        object_key: str,
+        expected_hash: ContentHash,
+        expected_size: int,
+        media_type: str,
+        content_encoding: str | None = None,
+    ) -> bool: ...
+
+    def read(
+        self,
+        object_key: str,
+        *,
+        max_bytes: int,
+        expected_hash: ContentHash | None = None,
+        expected_size: int | None = None,
+    ) -> bytes: ...
+
+    def delete(self, object_key: str) -> None: ...
+
+
 @runtime_checkable
 class _ReadableBody(Protocol):
     def read(self, amount: int) -> bytes: ...
@@ -242,7 +284,7 @@ class S3ImmutableObjectBackend:
 
 
 class S3RawObjectStore:
-    def __init__(self, backend: S3ImmutableObjectBackend) -> None:
+    def __init__(self, backend: ImmutableObjectBackend) -> None:
         self._backend = backend
 
     def stage(self, request: RawObjectStageRequest) -> StagedRawObject:
@@ -314,7 +356,7 @@ class S3RawObjectStore:
 
 
 class S3CanonicalObjectStore:
-    def __init__(self, backend: S3ImmutableObjectBackend) -> None:
+    def __init__(self, backend: ImmutableObjectBackend) -> None:
         self._backend = backend
 
     def stage_parquet(
@@ -467,7 +509,7 @@ class S3CanonicalObjectStore:
 
 
 class S3SnapshotManifestStore:
-    def __init__(self, backend: S3ImmutableObjectBackend) -> None:
+    def __init__(self, backend: ImmutableObjectBackend) -> None:
         self._backend = backend
 
     def stage(
@@ -532,7 +574,7 @@ class S3SnapshotManifestStore:
 
 
 class S3AssetExportStore:
-    def __init__(self, backend: S3ImmutableObjectBackend) -> None:
+    def __init__(self, backend: ImmutableObjectBackend) -> None:
         self._backend = backend
 
     def publish_immutable(self, write: AssetExportWrite) -> CommittedAssetExport:
@@ -584,7 +626,7 @@ class S3CanonicalObjectLocator:
 
     def __init__(
         self,
-        backend: S3ImmutableObjectBackend,
+        backend: ImmutableObjectBackend,
         cache_root: Path,
         *,
         max_object_bytes: int,
@@ -667,6 +709,7 @@ def _validate_key(key: str, *, require_staging: bool = False) -> None:
 
 
 __all__ = (
+    "ImmutableObjectBackend",
     "S3AssetExportStore",
     "S3CanonicalObjectLocator",
     "S3CanonicalObjectStore",

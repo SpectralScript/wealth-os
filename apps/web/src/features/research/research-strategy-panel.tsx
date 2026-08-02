@@ -662,7 +662,7 @@ export function ResearchStrategyPanel({
       </ResearchSection>
 
       <ResearchSection
-        description="用官方 DatasetH、Model、Recorder 与 SignalRecord 在冻结数据快照上完成可复现建模；输出进入统一研究制品与人工复核流程，不把 Qlib 组合回测当作生产交易证据。"
+        description="用官方 DatasetH、Model、Recorder 与 SignalRecord 在冻结的标准数据快照上完成可复现建模；输出进入统一研究制品与人工复核流程，不把 Qlib 组合回测当作生产交易证据。"
         title="Qlib 原生因子工作流"
       >
         <QlibWorkflowPanel
@@ -1081,7 +1081,7 @@ export function ResearchStrategyPanel({
                 </div>
                 <Button asChild className="mt-3" size="sm" variant="outline">
                   <Link href="/data/assets/derived_market_features">
-                    检查派生特征数据资产
+                    检查派生特征标准数据
                   </Link>
                 </Button>
               </CardContent>

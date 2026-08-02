@@ -191,30 +191,17 @@ class RunTaskGraphBuilder:
             def partition_key(stage: str, *, _digest: str = digest) -> TaskKey:
                 return TaskKey(f"p_{_digest}_{stage}")
 
-            if run_target in {RunTarget.END_TO_END, RunTarget.EXTRACT_ONLY}:
-                extract = add(
-                    key=partition_key("extract_raw"),
-                    kind=DataTaskKind.EXTRACT_RAW,
+            if run_target in {
+                RunTarget.END_TO_END,
+                RunTarget.EXTRACT_ONLY,
+                RunTarget.MATERIALIZE_ONLY,
+            }:
+                # 外部响应只在该任务内短暂存在：任务拉取、转换并直接提交标准分区，
+                # 不再生成可持久化的 RawObject，也不拆成跨任务的原始数据阶段。
+                canonical = add(
+                    key=partition_key("pull_standard_data"),
+                    kind=DataTaskKind.COMMIT_CANONICAL,
                     dependencies=(plan_key,),
-                    run_partition_id=partition.id,
-                )
-                commit_raw = add(
-                    key=partition_key("commit_raw"),
-                    kind=DataTaskKind.COMMIT_RAW,
-                    dependencies=(extract,),
-                    run_partition_id=partition.id,
-                )
-                if run_target is RunTarget.EXTRACT_ONLY:
-                    continue
-                first_materialization_dependency = commit_raw
-            else:
-                first_materialization_dependency = plan_key
-
-            if run_target in {RunTarget.END_TO_END, RunTarget.MATERIALIZE_ONLY}:
-                transform = add(
-                    key=partition_key("transform"),
-                    kind=DataTaskKind.TRANSFORM,
-                    dependencies=(first_materialization_dependency,),
                     run_partition_id=partition.id,
                     input_refs=(
                         frozen_input_refs
@@ -222,15 +209,13 @@ class RunTaskGraphBuilder:
                         else ()
                     ),
                 )
-                canonical = add(
-                    key=partition_key("commit_canonical"),
-                    kind=DataTaskKind.COMMIT_CANONICAL,
-                    dependencies=(transform,),
-                    run_partition_id=partition.id,
-                )
                 canonical_keys.append(canonical)
 
-        if run_target in {RunTarget.END_TO_END, RunTarget.MATERIALIZE_ONLY}:
+        if run_target in {
+            RunTarget.END_TO_END,
+            RunTarget.EXTRACT_ONLY,
+            RunTarget.MATERIALIZE_ONLY,
+        }:
             if not canonical_keys:
                 raise RunTaskGraphError("物化运行至少需要一个 canonical 分区任务。")
             finalize = add(
@@ -239,7 +224,7 @@ class RunTaskGraphBuilder:
                 dependencies=tuple(canonical_keys),
                 run_partition_id=None,
             )
-            if run_target is RunTarget.MATERIALIZE_ONLY:
+            if run_target in {RunTarget.EXTRACT_ONLY, RunTarget.MATERIALIZE_ONLY}:
                 return tuple(tasks)
             snapshot = add(
                 key=TaskKey("assemble_snapshot"),
@@ -281,7 +266,7 @@ class RunTaskGraphBuilder:
                 dependencies=(publish,),
                 run_partition_id=None,
             )
-        elif run_target is not RunTarget.EXTRACT_ONLY:
+        else:
             raise RunTaskGraphError(f"不支持的 RunTarget：{run_target.value}。")
         return tuple(tasks)
 

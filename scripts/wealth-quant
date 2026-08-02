@@ -140,6 +140,7 @@ validate_environment_file() {
     ARTIFACT_S3_BUCKET
     ARTIFACT_S3_ACCESS_KEY
     ARTIFACT_S3_SECRET_KEY
+    DATA_SOURCE_CREDENTIAL_SECRET
   )
   local key
   local value
@@ -153,6 +154,9 @@ validate_environment_file() {
 
   value="$(read_env_value JWT_SECRET_KEY)"
   ((${#value} >= 32)) || fail "JWT_SECRET_KEY 长度必须至少为 32 个字符"
+
+  value="$(read_env_value DATA_SOURCE_CREDENTIAL_SECRET)"
+  ((${#value} >= 32)) || fail "DATA_SOURCE_CREDENTIAL_SECRET 长度必须至少为 32 个字符"
 
   value="$(read_env_value BROKER_LIVE_TRADING_ENABLED)"
   [[ "${value}" == "false" ]] ||

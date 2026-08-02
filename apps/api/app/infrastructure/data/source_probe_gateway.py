@@ -16,6 +16,11 @@ from app.application.data import (
     SourceProbeObservation,
     SourceProbeTarget,
 )
+from app.application.data.credential_resolution import (
+    CredentialResolutionError,
+    resolve_connector_credentials,
+)
+from app.core.api_errors import exception_diagnostics
 from app.domain.data import (
     HealthCheckKind,
     HealthErrorCategory,
@@ -63,7 +68,13 @@ class ConnectorSourceProbeGateway:
                 "connector_definition_missing",
                 latency_ms=0,
             )
-        parameters = target.source_config.get("health_probe_parameters", {})
+        parameters = target.source_config.get(
+            "health_probe_parameters",
+            _default_probe_parameters(
+                connector_code=target.connector_code.value,
+                stream_key=target.stream_definition.stream_key.value,
+            ),
+        )
         if not isinstance(parameters, Mapping):
             return self._failed(
                 HealthErrorCategory.CONFIGURATION,
@@ -80,7 +91,11 @@ class ConnectorSourceProbeGateway:
         started = self._monotonic()
         try:
             connector = self._registry.resolve(definition)
-            credentials = self._credentials.resolve(target.credential_ref)
+            credentials = resolve_connector_credentials(
+                definition,
+                self._credentials,
+                target.credential_ref,
+            )
             envelope = connector.fetch(
                 ConnectorRequest(
                     request_id=str(uuid4()),
@@ -92,19 +107,25 @@ class ConnectorSourceProbeGateway:
                     stream_revision=target.stream_definition.revision,
                     parameters=dict(parameters),
                     page_cursor={},
-                    expected_schema_hash=(
-                        target.stream_definition.response_schema_hash
-                    ),
+                    expected_schema_hash=(target.stream_definition.response_schema_hash),
                     config=target.source_config,
                     credentials=credentials,
                     deadline=self._clock() + timedelta(seconds=float(timeout_seconds)),
                 )
             )
-        except Exception:
+        except CredentialResolutionError as error:
+            return self._failed(
+                HealthErrorCategory.AUTHENTICATION,
+                "credential_unavailable",
+                latency_ms=self._latency(started),
+                diagnostics=exception_diagnostics(error),
+            )
+        except Exception as error:
             return self._failed(
                 HealthErrorCategory.UNKNOWN,
                 "probe_execution_failed",
                 latency_ms=self._latency(started),
+                diagnostics=exception_diagnostics(error),
             )
         if envelope.status in {RawEnvelopeStatus.COMPLETE, RawEnvelopeStatus.EMPTY}:
             return SourceProbeObservation(
@@ -129,6 +150,15 @@ class ConnectorSourceProbeGateway:
             ),
             failure.safe_code if failure is not None else "probe_incomplete",
             latency_ms=self._latency(started),
+            diagnostics={
+                "connector_code": target.connector_code.value,
+                "connector_revision": target.connector_revision,
+                "stream_key": target.stream_definition.stream_key.value,
+                "protocol_status": envelope.protocol_status,
+                "source_request_id": envelope.source_request_id,
+                "retryable": None if failure is None else failure.retryable,
+                "retry_after_seconds": (None if failure is None else failure.retry_after_seconds),
+            },
         )
 
     def _latency(self, started: float) -> int:
@@ -140,6 +170,7 @@ class ConnectorSourceProbeGateway:
         error_code: str,
         *,
         latency_ms: int,
+        diagnostics: Mapping[str, object] | None = None,
     ) -> SourceProbeObservation:
         return SourceProbeObservation(
             kind=(
@@ -155,7 +186,27 @@ class ConnectorSourceProbeGateway:
             latency_ms=latency_ms,
             error_category=category,
             error_code=error_code,
+            diagnostics=dict(diagnostics or {}),
         )
+
+
+def _default_probe_parameters(
+    *,
+    connector_code: str,
+    stream_key: str,
+) -> Mapping[str, object]:
+    if connector_code == "akshare" and stream_key == "stock_zh_a_hist":
+        return {
+            "symbol": "600000",
+            "start_date": "20240102",
+            "end_date": "20240102",
+        }
+    if connector_code == "tushare" and stream_key == "daily":
+        return {
+            "ts_codes": ["600000.SH"],
+            "trade_date": "20240102",
+        }
+    return {}
 
 
 __all__ = ("ConnectorSourceProbeGateway",)

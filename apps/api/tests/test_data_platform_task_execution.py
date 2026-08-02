@@ -470,7 +470,7 @@ def test_migration_adds_claim_retry_expiry_indexes_and_lease_guard(
                 ),
             )
 
-    assert revision == ("20260730_0112",)
+    assert revision == ("20260801_0115",)
     assert {
         "ix_data_task_runs_claimable",
         "ix_data_task_runs_retry_due",

@@ -14,33 +14,19 @@ from app.application.data import (
     TransformRegistry,
 )
 from app.application.data.asset_definitions import (
-    build_cn_a_daily_bars_check_registry,
-    build_cn_a_daily_bars_transform_registry,
-    build_cn_a_instruments_check_registry,
-    build_cn_a_instruments_transform_registry,
-    build_cn_a_trade_calendar_check_registry,
-    build_cn_a_trade_calendar_transform_registry,
     build_extended_check_registry,
     build_extended_transform_registry,
 )
 from app.domain.data import ConnectorCode, ConnectorImplementationRef
 from app.infrastructure.data.connectors import (
-    CN_A_MARKET_CALENDAR_STREAM_SPEC,
-    G6_EXTENDED_STREAM_SPECS,
-    AkshareHistConnector,
-    AkshareSdkTransport,
+    SUPPORTING_STREAM_SPECS,
     ControlledJsonDeliveryConnector,
     ControlledJsonStreamSpec,
-    HttpxTushareTransport,
-    InstrumentRegistryConnector,
-    TushareDailyConnector,
 )
-from app.infrastructure.data.connectors.akshare import AKSHARE_IMPLEMENTATION_REF
-from app.infrastructure.data.connectors.instrument_registry import (
-    INSTRUMENT_REGISTRY_IMPLEMENTATION_REF,
+from app.infrastructure.data.native_source_connector_specs import (
+    build_builtin_native_source_connector_spec_registry,
 )
-from app.infrastructure.data.connectors.tushare import TUSHARE_IMPLEMENTATION_REF
-from app.infrastructure.data.s3_object_stores import S3ImmutableObjectBackend
+from app.infrastructure.data.s3_object_stores import ImmutableObjectBackend
 
 _DELIVERY_REF = re.compile(r"data-delivery:sha256:([0-9a-f]{64})")
 
@@ -48,7 +34,7 @@ _DELIVERY_REF = re.compile(r"data-delivery:sha256:([0-9a-f]{64})")
 class S3ControlledDeliveryReader:
     """只接受内容 hash 形式的 opaque delivery ref。"""
 
-    def __init__(self, backend: S3ImmutableObjectBackend) -> None:
+    def __init__(self, backend: ImmutableObjectBackend) -> None:
         self._backend = backend
 
     def read(self, delivery_ref: str, *, max_bytes: int) -> bytes:
@@ -63,24 +49,12 @@ class S3ControlledDeliveryReader:
 
 
 def build_production_connector_registry(
-    backend: S3ImmutableObjectBackend,
+    backend: ImmutableObjectBackend,
 ) -> ConnectorRegistry:
     delivery_reader = S3ControlledDeliveryReader(backend)
-    registry = ConnectorRegistry()
-    registry.register(
-        TUSHARE_IMPLEMENTATION_REF,
-        lambda: TushareDailyConnector(transport=HttpxTushareTransport()),
-    )
-    registry.register(
-        AKSHARE_IMPLEMENTATION_REF,
-        lambda: AkshareHistConnector(transport=AkshareSdkTransport()),
-    )
-    registry.register(
-        INSTRUMENT_REGISTRY_IMPLEMENTATION_REF,
-        lambda: InstrumentRegistryConnector(reader=delivery_reader),
-    )
+    registry = _register_market_source_connectors(ConnectorRegistry())
     grouped: dict[ConnectorImplementationRef, list[ControlledJsonStreamSpec]] = {}
-    for spec in (CN_A_MARKET_CALENDAR_STREAM_SPEC, *G6_EXTENDED_STREAM_SPECS):
+    for spec in SUPPORTING_STREAM_SPECS:
         grouped.setdefault(spec.implementation_ref, []).append(spec)
     for implementation_ref, specs in grouped.items():
         registry.register(
@@ -88,6 +62,21 @@ def build_production_connector_registry(
             _controlled_factory(tuple(specs), delivery_reader),
         )
     registry.seal()
+    return registry
+
+
+def build_source_probe_connector_registry() -> ConnectorRegistry:
+    """构建无需对象存储即可执行 AKShare/TuShare 探测的 registry。"""
+
+    registry = _register_market_source_connectors(ConnectorRegistry())
+    registry.seal()
+    return registry
+
+
+def _register_market_source_connectors(registry: ConnectorRegistry) -> ConnectorRegistry:
+    specifications = build_builtin_native_source_connector_spec_registry()
+    for implementation_ref, factory in specifications.runtime_connector_registrations():
+        registry.register(implementation_ref, factory)
     return registry
 
 
@@ -154,9 +143,7 @@ class _ControlledJsonMultiStreamConnector:
         return self._connector_version
 
     def fetch(self, request: ConnectorRequest) -> RawEnvelope:
-        delegate = self._delegates.get(
-            (request.stream_key, request.stream_revision)
-        )
+        delegate = self._delegates.get((request.stream_key, request.stream_revision))
         if delegate is None:
             raise ValueError("ConnectorDefinition 不支持请求的 Stream revision。")
         return delegate.fetch(request)
@@ -164,14 +151,8 @@ class _ControlledJsonMultiStreamConnector:
 
 def build_production_transform_registry() -> TransformRegistry:
     registry = TransformRegistry()
-    for source in (
-        build_cn_a_daily_bars_transform_registry(),
-        build_cn_a_instruments_transform_registry(),
-        build_cn_a_trade_calendar_transform_registry(),
-        build_extended_transform_registry(),
-    ):
-        for registration in source.registrations:
-            registry.register(registration)
+    for registration in build_extended_transform_registry().registrations:
+        registry.register(registration)
     registry.seal()
     return registry
 
@@ -179,17 +160,11 @@ def build_production_transform_registry() -> TransformRegistry:
 def build_production_check_registry() -> AssetCheckEvaluatorRegistry:
     registry = AssetCheckEvaluatorRegistry()
     registered = set()
-    for source in (
-        build_cn_a_daily_bars_check_registry(),
-        build_cn_a_instruments_check_registry(),
-        build_cn_a_trade_calendar_check_registry(),
-        build_extended_check_registry(),
-    ):
-        for registration in source.registrations:
-            if registration.ref in registered:
-                continue
-            registry.register(registration)
-            registered.add(registration.ref)
+    for registration in build_extended_check_registry().registrations:
+        if registration.ref in registered:
+            continue
+        registry.register(registration)
+        registered.add(registration.ref)
     registry.seal()
     return registry
 
@@ -199,4 +174,5 @@ __all__ = (
     "build_production_check_registry",
     "build_production_connector_registry",
     "build_production_transform_registry",
+    "build_source_probe_connector_registry",
 )

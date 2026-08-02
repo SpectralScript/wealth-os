@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import logging
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -34,9 +36,7 @@ from app.application.data import (
     PublishAssetReleaseRequest,
     PublishedWatermarkAdvancer,
     RawEnvelopeStatus,
-    RawExtractionWrite,
     RawInputBinding,
-    RawObjectIngestionService,
     RawObjectInputRef,
     RunClock,
     SnapshotInputBinding,
@@ -46,8 +46,8 @@ from app.application.data import (
     TaskOperationFailure,
     TaskOperationResult,
     TransformRegistry,
-    raw_retention_class,
 )
+from app.application.data.credential_resolution import resolve_connector_credentials
 from app.application.data.materialization_runner import (
     MaterializationDefinitionResolver,
 )
@@ -61,8 +61,8 @@ from app.domain.data import (
     DataRun,
     DatasetSnapshot,
     DataTaskKind,
-    ExtractionCompleteness,
     MaterializationDefinition,
+    MaterializationInput,
     MaterializationInputKind,
     ReleaseChannel,
     RunErrorCode,
@@ -70,18 +70,31 @@ from app.domain.data import (
     TimeRange,
 )
 from app.infrastructure.data.s3_object_stores import (
+    ImmutableObjectBackend,
     S3CanonicalObjectStore,
-    S3ImmutableObjectBackend,
-    S3RawObjectStore,
     S3SnapshotManifestStore,
 )
 from app.observability import data_platform_metrics
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
 class _ExecutionFacts:
     run: DataRun
     partition: RunPartition | None
+
+
+@dataclass(frozen=True, slots=True)
+class _FetchedSourceInput:
+    ref: RawObjectInputRef
+    body: bytes
+    connector_code: str
+    connector_revision: int
+    source_id: str
+    source_stream_id: str
+    request_fingerprint: ContentHash
+    row_count: int
 
 
 class _RepositoryDefinitionResolver(MaterializationDefinitionResolver):
@@ -98,26 +111,22 @@ class _S3MaterializationInputLoader(MaterializationInputLoader):
         self,
         *,
         factory: DataPlatformUnitOfWorkFactory,
-        backend: S3ImmutableObjectBackend,
+        backend: ImmutableObjectBackend,
         max_bytes: int,
+        transient_source_responses: Mapping[str, bytes] | None = None,
     ) -> None:
         self._factory = factory
         self._backend = backend
         self._max_bytes = max_bytes
+        self._transient_source_responses = dict(transient_source_responses or {})
 
     def read_raw_object(self, ref: RawObjectInputRef) -> Iterable[bytes]:
-        with self._factory() as unit_of_work:
-            raw = unit_of_work.raw_objects.get(ref.raw_object_id)
-        if raw is None or raw.sha256 != ref.content_hash:
-            raise ValueError("RawObject 输入不存在或内容 hash 已漂移。")
-        return (
-            self._backend.read(
-                self._backend.object_key(raw.uri),
-                max_bytes=min(self._max_bytes, raw.byte_size or self._max_bytes),
-                expected_hash=raw.sha256,
-                expected_size=raw.byte_size,
-            ),
-        )
+        transient = self._transient_source_responses.get(ref.raw_object_id)
+        if transient is None:
+            raise ValueError("当前任务缺少瞬时外部响应，无法生成标准数据。")
+        if len(transient) > self._max_bytes:
+            raise ValueError("瞬时外部响应超过当前任务读取上限。")
+        return (transient,)
 
     def read_snapshot(self, ref: SnapshotInputRef) -> Iterable[pa.RecordBatch]:
         with self._factory() as unit_of_work:
@@ -159,7 +168,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
         self,
         *,
         unit_of_work_factory: DataPlatformUnitOfWorkFactory,
-        backend: S3ImmutableObjectBackend,
+        backend: ImmutableObjectBackend,
         connector_registry: ConnectorRegistry,
         transform_registry: TransformRegistry,
         check_runner: AssetCheckRunner,
@@ -172,21 +181,9 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
         self._connectors = connector_registry
         self._credentials = credential_resolver
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._raw_ingestion = RawObjectIngestionService(
-            uow_factory=unit_of_work_factory,
-            object_store=S3RawObjectStore(backend),
-            clock=self._clock,
-        )
-        input_loader = _S3MaterializationInputLoader(
-            factory=unit_of_work_factory,
-            backend=backend,
-            max_bytes=max_object_bytes,
-        )
-        self._runner = MaterializationRunner(
-            definitions=_RepositoryDefinitionResolver(unit_of_work_factory),
-            inputs=input_loader,
-            transforms=transform_registry,
-        )
+        self._max_object_bytes = max_object_bytes
+        self._definition_resolver = _RepositoryDefinitionResolver(unit_of_work_factory)
+        self._transforms = transform_registry
         canonical_store = S3CanonicalObjectStore(backend)
         self._canonical = CanonicalCommitService(
             uow_factory=unit_of_work_factory,
@@ -219,12 +216,6 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
         context: TaskOperationContext,
     ) -> TaskOperationResult:
         try:
-            if task_kind is DataTaskKind.EXTRACT_RAW:
-                return self._extract(context)
-            if task_kind is DataTaskKind.COMMIT_RAW:
-                return self._commit_raw(context)
-            if task_kind is DataTaskKind.TRANSFORM:
-                return self._transform(context)
             if task_kind is DataTaskKind.COMMIT_CANONICAL:
                 return self._commit_canonical(context)
             if task_kind is DataTaskKind.RUN_ASSET_CHECKS:
@@ -247,6 +238,10 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
         except TaskOperationFailure:
             raise
         except Exception as exc:
+            logger.exception(
+                "data_plane_task_failed",
+                extra={"task_kind": task_kind.value},
+            )
             raise TaskOperationFailure(
                 _error_code(task_kind),
                 f"{task_kind.value} 执行失败。",
@@ -262,9 +257,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
             partition = (
                 None
                 if context.claim.task.run_partition_id is None
-                else unit_of_work.run_partitions.get(
-                    context.claim.task.run_partition_id
-                )
+                else unit_of_work.run_partitions.get(context.claim.task.run_partition_id)
             )
         if run is None:
             raise TaskOperationFailure(RunErrorCode.INTERNAL_ERROR, "DataRun 不存在。")
@@ -275,216 +268,11 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
             )
         return _ExecutionFacts(run, partition)
 
-    def _extract(self, context: TaskOperationContext) -> TaskOperationResult:
-        facts = self._facts(context)
-        partition = facts.partition
-        if (
-            partition is None
-            or partition.selected_materialization_definition_id is None
-            or partition.source_id is None
-            or partition.source_stream_id is None
-        ):
-            raise TaskOperationFailure(
-                RunErrorCode.INVALID_REQUEST,
-                "RunPartition 缺少冻结来源选择。",
-            )
-        with self._factory() as unit_of_work:
-            definition = unit_of_work.materialization_definitions.get(
-                partition.selected_materialization_definition_id
-            )
-            source = unit_of_work.sources.get(partition.source_id)
-            stream = unit_of_work.source_streams.get(partition.source_stream_id)
-            connector_definition = (
-                None
-                if source is None
-                else unit_of_work.source_connectors.get_revision(
-                    source.connector_code,
-                    source.connector_revision,
-                )
-            )
-            stream_definition = (
-                None
-                if stream is None
-                else unit_of_work.stream_definitions.get_revision(
-                    stream.connector_code,
-                    stream.connector_revision,
-                    stream.stream_key,
-                    stream.stream_revision,
-                )
-            )
-        if (
-            definition is None
-            or source is None
-            or stream is None
-            or connector_definition is None
-            or stream_definition is None
-        ):
-            raise TaskOperationFailure(
-                RunErrorCode.INVALID_REQUEST,
-                "冻结 Connector 上下文不完整。",
-            )
-        source_input = next(
-            (
-                item
-                for item in definition.inputs
-                if item.input_kind is MaterializationInputKind.SOURCE_STREAM
-            ),
-            None,
-        )
-        if source_input is None:
-            raise TaskOperationFailure(
-                RunErrorCode.INVALID_REQUEST,
-                "MaterializationDefinition 没有 SourceStream 输入。",
-            )
-        connector = self._connectors.resolve(connector_definition)
-        budget = _execution_budget(facts.run)
-        deadline = self._clock() + timedelta(
-            seconds=_budget_int(budget, "timeout_seconds", 300)
-        )
-        envelope = connector.fetch(
-            ConnectorRequest(
-                request_id=_id(context.claim.task.id, "source-request"),
-                source_id=source.id,
-                source_stream_id=stream.id,
-                connector_code=source.connector_code,
-                connector_revision=source.connector_revision,
-                stream_key=stream.stream_key,
-                stream_revision=stream.stream_revision,
-                parameters=_source_parameters(
-                    source_input.request_mapping,
-                    run=facts.run,
-                    partition=partition,
-                ),
-                page_cursor={},
-                expected_schema_hash=source_input.required_schema_hash,
-                config=source.config,
-                credentials=self._credentials.resolve(source.credential_ref),
-                deadline=deadline,
-            )
-        )
-        source_label = source.connector_code.value
-        stream_label = stream.stream_key.value
-        source_result = (
-            envelope.failure.error_code.value
-            if envelope.failure is not None
-            else envelope.status.value
-        )
-        data_platform_metrics.source_requests.labels(
-            source_label,
-            stream_label,
-            source_result,
-        ).inc()
-        data_platform_metrics.source_latency.labels(
-            source_label,
-            stream_label,
-        ).observe(max((envelope.responded_at - envelope.requested_at).total_seconds(), 0))
-        if envelope.quota.remaining is not None:
-            data_platform_metrics.source_quota_remaining.labels(
-                source_label,
-                stream_label,
-            ).set(envelope.quota.remaining)
-        if envelope.status not in {RawEnvelopeStatus.COMPLETE, RawEnvelopeStatus.EMPTY}:
-            failure = envelope.failure
-            raise TaskOperationFailure(
-                (
-                    failure.error_code
-                    if failure is not None
-                    else RunErrorCode.SOURCE_UNAVAILABLE
-                ),
-                "Source Connector 未返回完整交付。",
-            )
-        ingested = self._raw_ingestion.ingest(
-            RawExtractionWrite(
-                idempotency_key=f"task:{context.claim.task.id}:raw:1",
-                extraction_event_id=_id(context.claim.task.id, "extraction-event"),
-                run_id=facts.run.id,
-                task_run_id=context.claim.task.id,
-                run_partition_id=partition.id,
-                event_sequence=1,
-                source_id=source.id,
-                source_stream_id=stream.id,
-                request_fingerprint=envelope.request_fingerprint,
-                request_summary=envelope.request_summary,
-                source_request_id=envelope.source_request_id,
-                page_cursor=envelope.pagination.request_cursor,
-                requested_at=envelope.requested_at,
-                responded_at=envelope.responded_at,
-                source_event_at=envelope.source_event_at,
-                protocol_status=envelope.protocol_status,
-                completeness=(
-                    ExtractionCompleteness.EMPTY
-                    if envelope.status is RawEnvelopeStatus.EMPTY
-                    else ExtractionCompleteness.COMPLETE
-                ),
-                row_count=envelope.row_count,
-                quota_evidence={
-                    "request_units": envelope.quota.request_units,
-                    "remaining_units": envelope.quota.remaining,
-                },
-                rate_limit_evidence={
-                    "remaining": envelope.rate_limit.remaining,
-                    "retry_after_seconds": envelope.rate_limit.retry_after_seconds,
-                },
-                connector_code=envelope.connector_code,
-                connector_revision=envelope.connector_revision,
-                body=envelope.body,
-                media_type=envelope.media_type,
-                content_encoding=envelope.content_encoding,
-                retention_class=raw_retention_class(
-                    stream_definition.retention_constraints
-                ),
-                schema_fingerprint=envelope.schema_fingerprint,
-                max_bytes=_budget_int(budget, "max_bytes", 64 * 1024 * 1024),
-            )
-        )
-        data_platform_metrics.raw_bytes.inc(ingested.raw_object.byte_size)
-        return TaskOperationResult(
-            output_refs=(
-                f"raw-object:{ingested.raw_object.id}",
-                f"extraction-event:{ingested.extraction_event.id}",
-            ),
-            resource_usage={
-                "rows": ingested.extraction_event.row_count or 0,
-                "bytes": ingested.raw_object.byte_size,
-                "content_reused": ingested.content_reused,
-            },
-        )
-
-    def _commit_raw(self, context: TaskOperationContext) -> TaskOperationResult:
-        raw_ids = self._raw_ids(context.claim.task.run_id, context.claim.task.run_partition_id)
-        if not raw_ids:
-            raise TaskOperationFailure(
-                RunErrorCode.RAW_PERSIST_FAILED,
-                "extract_raw 没有形成 RawObject 证据。",
-            )
-        return TaskOperationResult(
-            output_refs=tuple(f"raw-object:{item}" for item in raw_ids)
-        )
-
-    def _transform(self, context: TaskOperationContext) -> TaskOperationResult:
-        result, _, _ = self._run_transform(context)
-        facts = self._facts(context)
-        with self._factory() as unit_of_work:
-            asset = unit_of_work.data_assets.get(facts.run.data_asset_id)
-        data_platform_metrics.transform_rows.labels(
-            "unknown" if asset is None else asset.asset_key.value
-        ).inc(result.metrics.output_row_count)
-        return TaskOperationResult(
-            output_refs=(
-                f"transform-result:{context.claim.task.id}",
-                f"transform-hash:{result.metrics.output_hash}",
-            ),
-            resource_usage={
-                "rows": result.metrics.output_row_count,
-                "batches": result.metrics.output_batch_count,
-            },
-        )
-
     def _commit_canonical(
         self,
         context: TaskOperationContext,
     ) -> TaskOperationResult:
-        transformed, definition, inputs = self._run_transform(context)
+        transformed, definition, inputs, fetched_source = self._run_transform(context)
         facts = self._facts(context)
         partition = facts.partition
         assert partition is not None
@@ -496,9 +284,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
                 else next(
                     (
                         item
-                        for item in unit_of_work.data_contracts.list_revisions(
-                            asset.asset_key
-                        )
+                        for item in unit_of_work.data_contracts.list_revisions(asset.asset_key)
                         if item.id == facts.run.data_contract_id
                     ),
                     None,
@@ -585,6 +371,13 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
                             else "upstream_snapshot"
                         ),
                         "connector_revision": self._source_revision(partition),
+                        "external_response_persisted": False,
+                        "response_content_hash": (
+                            None if fetched_source is None else str(fetched_source.ref.content_hash)
+                        ),
+                        "response_row_count": (
+                            None if fetched_source is None else fetched_source.row_count
+                        ),
                     },
                 ),
                 release_channel=_release_channel(facts.run),
@@ -612,6 +405,10 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
             resource_usage={
                 "rows": result.partition.row_count,
                 "bytes": result.partition.byte_size,
+                "source_response_bytes": (
+                    0 if fetched_source is None else len(fetched_source.body)
+                ),
+                "source_response_persisted": False,
                 "idempotent_replay": result.idempotent_replay,
             },
         )
@@ -642,9 +439,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
                         RunErrorCode.QUALITY_BLOCKED,
                         "AssetMaterialization 未通过最终质量门。",
                     )
-                finalized_refs.append(
-                    f"asset-materialization:{result.materialization.id}"
-                )
+                finalized_refs.append(f"asset-materialization:{result.materialization.id}")
             return TaskOperationResult(output_refs=tuple(finalized_refs))
         snapshot = self._referenced_snapshot(facts.run)
         if snapshot is None or snapshot.quality_summary.get("blocked") is not False:
@@ -743,9 +538,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
         data_platform_metrics.asset_freshness.labels(asset_label).set(
             max((now - snapshot.effective_time_range.end).total_seconds(), 0)
         )
-        return TaskOperationResult(
-            output_refs=(f"asset-release:{result.release.id}",)
-        )
+        return TaskOperationResult(output_refs=(f"asset-release:{result.release.id}",))
 
     def _advance_watermark(
         self,
@@ -764,9 +557,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
             observed_at=self._clock(),
         )
         return TaskOperationResult(
-            output_refs=tuple(
-                f"data-watermark:{item.id}" for item in result.watermarks
-            ),
+            output_refs=tuple(f"data-watermark:{item.id}" for item in result.watermarks),
             resource_usage={"advanced_count": result.advanced_count},
         )
 
@@ -777,6 +568,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
         MaterializationExecutionResult,
         MaterializationDefinition,
         tuple[CanonicalInputRef, ...],
+        _FetchedSourceInput | None,
     ]:
         facts = self._facts(context)
         partition = facts.partition
@@ -796,9 +588,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
                 else next(
                     (
                         item
-                        for item in unit_of_work.data_contracts.list_revisions(
-                            asset.asset_key
-                        )
+                        for item in unit_of_work.data_contracts.list_revisions(asset.asset_key)
                         if item.id == facts.run.data_contract_id
                     ),
                     None,
@@ -815,7 +605,6 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
                 RunErrorCode.INVALID_REQUEST,
                 "transform 契约上下文不完整。",
             )
-        raw_ids = self._raw_ids(facts.run.id, partition.id)
         raw_bindings: list[RawInputBinding] = []
         canonical_inputs: list[CanonicalInputRef] = []
         source_inputs = tuple(
@@ -823,13 +612,22 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
             for item in definition.inputs
             if item.input_kind is MaterializationInputKind.SOURCE_STREAM
         )
+        fetched_source: _FetchedSourceInput | None = None
+        transient_source_responses: dict[str, bytes] = {}
         if source_inputs:
-            raw_refs = tuple(self._raw_ref(raw_id) for raw_id in raw_ids)
+            fetched_source = self._fetch_source_response(
+                context=context,
+                facts=facts,
+                definition=definition,
+                source_input=source_inputs[0],
+            )
+            raw_refs = (fetched_source.ref,)
+            transient_source_responses[fetched_source.ref.raw_object_id] = fetched_source.body
             for item in source_inputs:
                 raw_bindings.append(RawInputBinding(item.input_name, raw_refs))
             canonical_inputs.extend(
                 CanonicalInputRef(
-                    CanonicalInputKind.RAW_OBJECT,
+                    CanonicalInputKind.SOURCE_RESPONSE,
                     item.raw_object_id,
                     item.content_hash,
                 )
@@ -859,7 +657,17 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
                 "transform 缺少冻结上游 Snapshot 输入。",
             )
         started = self._clock()
-        result = self._runner.execute(
+        runner = MaterializationRunner(
+            definitions=self._definition_resolver,
+            inputs=_S3MaterializationInputLoader(
+                factory=self._factory,
+                backend=self._backend,
+                max_bytes=self._max_object_bytes,
+                transient_source_responses=transient_source_responses,
+            ),
+            transforms=self._transforms,
+        )
+        result = runner.execute(
             MaterializationExecutionRequest(
                 execution_id=_id(context.claim.task.id, "materialization-execution"),
                 asset=MaterializationAssetRef(asset.id, asset.asset_key),
@@ -881,46 +689,147 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
                 verify_determinism=definition.deterministic,
             )
         )
-        return result, definition, tuple(sorted(set(canonical_inputs)))
-
-    def _raw_ids(self, run_id: str, partition_id: str | None) -> tuple[str, ...]:
-        with self._factory() as unit_of_work:
-            tasks = tuple(unit_of_work.data_task_runs.list_for_run(run_id))
-            events = tuple(
-                event
-                for task in tasks
-                if task.run_partition_id == partition_id
-                and task.task_kind is DataTaskKind.EXTRACT_RAW
-                for event in unit_of_work.extraction_events.list_for_task(task.id)
-            )
-        return tuple(
-            sorted(
-                {
-                    event.raw_object_id
-                    for event in events
-                    if event.raw_object_id is not None
-                }
-            )
+        return (
+            result,
+            definition,
+            tuple(sorted(set(canonical_inputs))),
+            fetched_source,
         )
 
-    def _raw_ref(self, raw_id: str) -> RawObjectInputRef:
+    def _fetch_source_response(
+        self,
+        *,
+        context: TaskOperationContext,
+        facts: _ExecutionFacts,
+        definition: MaterializationDefinition,
+        source_input: MaterializationInput,
+    ) -> _FetchedSourceInput:
+        """按标准数据生成规则拉取来源响应，只在当前任务内保留正文。"""
+
+        partition = facts.partition
+        if partition is None or partition.source_id is None or partition.source_stream_id is None:
+            raise TaskOperationFailure(
+                RunErrorCode.INVALID_REQUEST,
+                "标准数据生成任务缺少冻结的外部数据源。",
+            )
         with self._factory() as unit_of_work:
-            raw = unit_of_work.raw_objects.get(raw_id)
-            events = tuple(unit_of_work.extraction_events.list_for_raw_object(raw_id))
-        if raw is None or raw.schema_fingerprint is None:
+            source = unit_of_work.sources.get(partition.source_id)
+            stream = unit_of_work.source_streams.get(partition.source_stream_id)
+            connector_definition = (
+                None
+                if source is None
+                else unit_of_work.source_connectors.get_revision(
+                    source.connector_code,
+                    source.connector_revision,
+                )
+            )
+        if source is None or stream is None or connector_definition is None:
+            raise TaskOperationFailure(
+                RunErrorCode.INVALID_REQUEST,
+                "标准数据生成任务的外部连接配置不完整。",
+            )
+        connector = self._connectors.resolve(connector_definition)
+        budget = _execution_budget(facts.run)
+        deadline = self._clock() + timedelta(seconds=_budget_int(budget, "timeout_seconds", 300))
+        envelope = connector.fetch(
+            ConnectorRequest(
+                request_id=_id(context.claim.task.id, "source-request"),
+                source_id=source.id,
+                source_stream_id=stream.id,
+                connector_code=source.connector_code,
+                connector_revision=source.connector_revision,
+                stream_key=stream.stream_key,
+                stream_revision=stream.stream_revision,
+                parameters=_source_parameters(
+                    source_input.request_mapping,
+                    run=facts.run,
+                    partition=partition,
+                ),
+                page_cursor={},
+                expected_schema_hash=source_input.required_schema_hash,
+                config=source.config,
+                credentials=resolve_connector_credentials(
+                    connector_definition,
+                    self._credentials,
+                    source.credential_ref,
+                ),
+                deadline=deadline,
+            )
+        )
+        source_label = source.connector_code.value
+        stream_label = stream.stream_key.value
+        source_result = (
+            envelope.failure.error_code.value
+            if envelope.failure is not None
+            else envelope.status.value
+        )
+        data_platform_metrics.source_requests.labels(
+            source_label,
+            stream_label,
+            source_result,
+        ).inc()
+        data_platform_metrics.source_latency.labels(
+            source_label,
+            stream_label,
+        ).observe(max((envelope.responded_at - envelope.requested_at).total_seconds(), 0))
+        if envelope.quota.remaining is not None:
+            data_platform_metrics.source_quota_remaining.labels(
+                source_label,
+                stream_label,
+            ).set(envelope.quota.remaining)
+        if envelope.status not in {RawEnvelopeStatus.COMPLETE, RawEnvelopeStatus.EMPTY}:
+            failure = envelope.failure
+            raise TaskOperationFailure(
+                (failure.error_code if failure is not None else RunErrorCode.SOURCE_UNAVAILABLE),
+                "外部数据源没有返回完整结果，标准数据未写入。",
+            )
+
+        max_bytes = min(
+            _budget_int(budget, "max_bytes", self._max_object_bytes),
+            self._max_object_bytes,
+        )
+        chunks: list[bytes] = []
+        byte_size = 0
+        digest = hashlib.sha256()
+        for chunk in envelope.body:
+            if not isinstance(chunk, bytes):
+                raise TaskOperationFailure(
+                    RunErrorCode.PARTIAL_RESPONSE,
+                    "外部数据源返回了无法处理的响应内容，标准数据未写入。",
+                )
+            byte_size += len(chunk)
+            if byte_size > max_bytes:
+                raise TaskOperationFailure(
+                    RunErrorCode.PARTIAL_RESPONSE,
+                    f"外部响应超过本次 {max_bytes} 字节处理上限，标准数据未写入。",
+                )
+            digest.update(chunk)
+            chunks.append(chunk)
+        body = b"".join(chunks)
+        content_hash = ContentHash(f"sha256:{digest.hexdigest()}")
+        if envelope.schema_fingerprint is None:
             raise TaskOperationFailure(
                 RunErrorCode.SOURCE_SCHEMA_CHANGED,
-                "RawObject 缺少 schema fingerprint。",
+                "外部响应缺少数据结构指纹，标准数据未写入。",
             )
-        row_count = sum(event.row_count or 0 for event in events)
-        return RawObjectInputRef(
-            raw_object_id=raw.id,
-            content_hash=raw.sha256,
-            schema_fingerprint=raw.schema_fingerprint,
-            byte_size=raw.byte_size,
-            row_count=row_count,
-            media_type=raw.media_type,
-            content_encoding=raw.content_encoding,
+        response_id = _id(context.claim.task.id, f"source-response:{source_input.input_name}")
+        return _FetchedSourceInput(
+            ref=RawObjectInputRef(
+                raw_object_id=response_id,
+                content_hash=content_hash,
+                schema_fingerprint=envelope.schema_fingerprint,
+                byte_size=byte_size,
+                row_count=envelope.row_count or 0,
+                media_type=envelope.media_type,
+                content_encoding=envelope.content_encoding,
+            ),
+            body=body,
+            connector_code=source.connector_code.value,
+            connector_revision=source.connector_revision,
+            source_id=source.id,
+            source_stream_id=stream.id,
+            request_fingerprint=envelope.request_fingerprint,
+            row_count=envelope.row_count or 0,
         )
 
     def _ensure_materialization(
@@ -1111,9 +1020,7 @@ def _batch_time_range(
         if index < 0:
             return fallback
         values.extend(
-            value
-            for value in batch.column(index).to_pylist()
-            if isinstance(value, datetime)
+            value for value in batch.column(index).to_pylist() if isinstance(value, datetime)
         )
     if not values:
         return fallback
@@ -1143,9 +1050,6 @@ def _snapshot_ref(snapshot: DatasetSnapshot) -> SnapshotInputRef:
 
 def _error_code(task_kind: DataTaskKind) -> RunErrorCode:
     return {
-        DataTaskKind.EXTRACT_RAW: RunErrorCode.SOURCE_UNAVAILABLE,
-        DataTaskKind.COMMIT_RAW: RunErrorCode.RAW_PERSIST_FAILED,
-        DataTaskKind.TRANSFORM: RunErrorCode.TRANSFORM_FAILED,
         DataTaskKind.RUN_ASSET_CHECKS: RunErrorCode.QUALITY_BLOCKED,
         DataTaskKind.COMMIT_CANONICAL: RunErrorCode.CANONICAL_COMMIT_FAILED,
         DataTaskKind.PUBLISH_ASSET_RELEASE: RunErrorCode.RELEASE_CONFLICT,

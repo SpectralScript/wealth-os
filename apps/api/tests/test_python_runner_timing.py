@@ -124,6 +124,34 @@ def test_strategy_can_emit_versionable_factor_exposure_records() -> None:
     assert values["normalization"] == "zscore"
 
 
+def test_strategy_standard_data_reads_preloaded_rows_without_http() -> None:
+    result = run_timing_strategy(
+        "\n".join(
+            [
+                "from wealthquant import record, standard_data",
+                "",
+                "def handle_data(context, data):",
+                "    rows = standard_data.read(",
+                "        'cn_a_daily_bars',",
+                "        object_ids=('600000.SS',),",
+                "        count=2,",
+                "        fields=('trade_date', 'close'),",
+                "    )",
+                "    record(standard_rows=rows)",
+            ]
+        )
+    )
+
+    assert result.records[0].values["standard_rows"] == []
+    assert result.records[1].values["standard_rows"] == [
+        {"trade_date": "2026-05-11", "close": "20"}
+    ]
+    assert result.records[2].values["standard_rows"] == [
+        {"trade_date": "2026-05-11", "close": "20"},
+        {"trade_date": "2026-05-12", "close": "21"},
+    ]
+
+
 def test_close_signal_is_filled_at_next_session_open() -> None:
     result = run_timing_strategy(
         "\n".join(

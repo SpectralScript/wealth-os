@@ -10,7 +10,7 @@ import type {
   ReconciliationIssueResolve,
 } from "@/types/broker";
 
-import { getApiBaseUrl, getJson, parseError, patchJson, postJson } from "./core";
+import { ApiClientError, getApiBaseUrl, getJson, patchJson, postJson } from "./core";
 
 export function fetchBrokerCredentials(
   accessToken: string,
@@ -62,7 +62,7 @@ export async function revokeBrokerCredential(
     },
   );
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await ApiClientError.fromResponse(response);
   }
   return response.json() as Promise<BrokerCredentialRead>;
 }

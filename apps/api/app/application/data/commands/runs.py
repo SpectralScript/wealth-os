@@ -357,8 +357,8 @@ class RunCreator:
             if entry.materialization_definition_id not in definition_by_id:
                 raise RunResolutionError("来源政策引用了非 active 的物化定义。")
             source = unit_of_work.sources.get(entry.source_id)
-            if source is None or not source.enabled:
-                raise RunResolutionError("来源政策引用的 Source 不存在或已禁用。")
+            if source is None:
+                raise RunResolutionError("来源政策引用的外部数据源不存在。")
             stream = None
             if entry.source_stream_id is not None:
                 stream = unit_of_work.source_streams.get(entry.source_stream_id)

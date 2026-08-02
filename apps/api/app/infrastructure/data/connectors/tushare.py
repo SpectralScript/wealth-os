@@ -730,15 +730,6 @@ def tushare_connector_definition() -> SourceConnector:
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "type": "object",
             "properties": {
-                "base_url": {
-                    "type": "string",
-                    "const": "https://api.tushare.pro",
-                },
-                "page_size": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": TUSHARE_DAILY_PAGE_LIMIT,
-                },
                 "timeout_seconds": {
                     "type": "number",
                     "exclusiveMinimum": 0,

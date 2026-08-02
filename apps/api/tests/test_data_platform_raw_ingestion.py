@@ -343,7 +343,7 @@ def test_sqlite_migration_adds_recovery_table_and_guards(tmp_path: Path) -> None
             row[0]
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
         }
-    assert revision == ("20260730_0112",)
+    assert revision == ("20260801_0115",)
     assert "ix_raw_object_write_intents_reclaim" in indexes
     assert {
         "trg_raw_object_write_intents_no_delete",

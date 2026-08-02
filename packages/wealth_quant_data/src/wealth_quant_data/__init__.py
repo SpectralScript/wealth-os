@@ -27,6 +27,7 @@ from .models import (
     RunRequest,
     RunStatus,
     SnapshotSelector,
+    StandardDataFilter,
 )
 
 __all__ = [
@@ -50,6 +51,7 @@ __all__ = [
     "RunRequest",
     "RunStatus",
     "SnapshotSelector",
+    "StandardDataFilter",
     "WriteConfirmation",
     "arrow_table_hash",
     "read_verified_arrow_ipc",

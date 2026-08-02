@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from math import isfinite
 from typing import Protocol, runtime_checkable
 from uuid import uuid4
@@ -18,6 +18,7 @@ from app.application.data.unit_of_work import (
     DataPlatformUnitOfWork,
     DataPlatformUnitOfWorkFactory,
 )
+from app.core.api_errors import ApiErrorDetail, build_api_error, exception_diagnostics
 from app.domain.data import (
     ConnectorCode,
     ContentHash,
@@ -75,9 +76,9 @@ class SourceRead:
     environment: str
     credential_configured: bool
     config: Mapping[str, object]
-    enabled: bool
     health_status: str
     last_checked_at: datetime | None
+    health_check_interval_seconds: int
     quota_policy: Mapping[str, object]
     compliance_policy: Mapping[str, object]
     created_by: str
@@ -112,6 +113,7 @@ class SourceHealthCheckRead:
     latency_ms: int
     error_category: str | None
     error_code: str | None
+    error: ApiErrorDetail | None
     quota_summary: Mapping[str, object]
     observed_schema_hash: str | None
     checked_at: datetime
@@ -150,7 +152,7 @@ class CreateSourceCommand:
     environment: SourceEnvironment
     credential_ref: CredentialRef = field(repr=False)
     config: Mapping[str, object] = field(repr=False)
-    enabled: bool
+    health_check_interval_seconds: int
     quota_policy: Mapping[str, object] = field(repr=False)
     compliance_policy: Mapping[str, object] = field(repr=False)
     actor: str
@@ -165,9 +167,16 @@ class UpdateSourceCommand:
     environment: SourceEnvironment | None = None
     credential_ref: CredentialRef | None = field(default=None, repr=False)
     config: Mapping[str, object] | None = field(default=None, repr=False)
-    enabled: bool | None = None
+    health_check_interval_seconds: int | None = None
     quota_policy: Mapping[str, object] | None = field(default=None, repr=False)
     compliance_policy: Mapping[str, object] | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class DeleteSourceCommand:
+    source_id: str
+    expected_lock_version: int
+    actor: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,8 +233,20 @@ class SourceProbeObservation:
     latency_ms: int
     error_category: HealthErrorCategory | None = None
     error_code: str | None = None
+    diagnostics: Mapping[str, object] = field(default_factory=dict)
     quota_summary: Mapping[str, object] = field(default_factory=dict)
     observed_schema_hash: ContentHash | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SourceConnectionTestResult:
+    stream_key: str
+    kind: str
+    status: str
+    latency_ms: int
+    error_category: str | None
+    error_code: str | None
+    error: ApiErrorDetail | None
 
 
 @runtime_checkable
@@ -277,43 +298,36 @@ class SourceHealthProjector:
         cls,
         health_checks: Sequence[SourceHealthCheck],
     ) -> StreamHealthProjection:
-        latest: dict[HealthCheckKind, SourceHealthCheck] = {}
-        for health_check in health_checks:
-            current = latest.get(health_check.kind)
-            if current is None or (health_check.checked_at, health_check.id) > (
-                current.checked_at,
-                current.id,
-            ):
-                latest[health_check.kind] = health_check
-        if not latest:
+        if not health_checks:
             return StreamHealthProjection(
                 health_status=SourceHealthStatus.UNKNOWN,
                 last_checked_at=None,
                 last_schema_probe_at=None,
             )
-        facts = tuple(latest.values())
-        schema = latest.get(HealthCheckKind.SCHEMA)
+        latest = max(health_checks, key=lambda item: (item.checked_at, item.id))
+        schema_checks = tuple(item for item in health_checks if item.kind is HealthCheckKind.SCHEMA)
+        latest_schema = (
+            None
+            if not schema_checks
+            else max(schema_checks, key=lambda item: (item.checked_at, item.id))
+        )
         return StreamHealthProjection(
-            health_status=max(
-                (item.status for item in facts),
-                key=cls._STATUS_WEIGHT.__getitem__,
-            ),
-            last_checked_at=max(item.checked_at for item in facts),
-            last_schema_probe_at=None if schema is None else schema.checked_at,
+            health_status=latest.status,
+            last_checked_at=latest.checked_at,
+            last_schema_probe_at=(None if latest_schema is None else latest_schema.checked_at),
         )
 
     @classmethod
     def source(
         cls,
         *,
-        enabled: bool,
         enabled_streams: Sequence[StreamHealthProjection],
     ) -> SourceHealthProjection:
         timestamps = tuple(
             item.last_checked_at for item in enabled_streams if item.last_checked_at is not None
         )
         last_checked_at = max(timestamps) if timestamps else None
-        if not enabled or not enabled_streams:
+        if not enabled_streams:
             return SourceHealthProjection(
                 health_status=SourceHealthStatus.UNKNOWN,
                 last_checked_at=last_checked_at,
@@ -341,6 +355,48 @@ class SourceManager:
         self._clock = clock or (lambda: datetime.now(UTC))
         self._id_factory = id_factory or (lambda: str(uuid4()))
 
+    def validate_config(
+        self,
+        connector_code: ConnectorCode,
+        connector_revision: int,
+        config: Mapping[str, object],
+    ) -> None:
+        with self._unit_of_work_factory() as unit_of_work:
+            connector = unit_of_work.source_connectors.get_revision(
+                connector_code,
+                connector_revision,
+            )
+            if connector is None:
+                raise SourceNotFoundError("指定的 SourceConnector 修订不存在。")
+            if connector.status is not PublishedDefinitionStatus.ACTIVE:
+                raise SourceConflictError("只有 active SourceConnector 修订可以测试。")
+            self._validate_config(config, connector.config_schema)
+
+    def validate_credentials(
+        self,
+        connector_code: ConnectorCode,
+        connector_revision: int,
+        credentials: Mapping[str, str],
+    ) -> None:
+        with self._unit_of_work_factory() as unit_of_work:
+            connector = unit_of_work.source_connectors.get_revision(
+                connector_code,
+                connector_revision,
+            )
+            if connector is None:
+                raise SourceNotFoundError("指定的 SourceConnector 修订不存在。")
+            if connector.status is not PublishedDefinitionStatus.ACTIVE:
+                raise SourceConflictError("只有 active SourceConnector 修订可以配置凭证。")
+            try:
+                schema_value = to_canonical_value(connector.credential_schema)
+                credential_value = to_canonical_value(credentials)
+                Draft202012Validator.check_schema(schema_value)
+                Draft202012Validator(schema_value).validate(credential_value)
+            except SchemaError:
+                raise SourceValidationError("SourceConnector credential_schema 无效。") from None
+            except (TypeError, ValueError, ValidationError):
+                raise SourceValidationError("Token 不符合连接器凭证要求。") from None
+
     def create(self, command: CreateSourceCommand) -> SourceMutationResult:
         with self._unit_of_work_factory() as unit_of_work:
             connector = unit_of_work.source_connectors.get_revision(
@@ -364,7 +420,7 @@ class SourceManager:
                     environment=command.environment,
                     credential_ref=command.credential_ref,
                     config=command.config,
-                    enabled=command.enabled,
+                    enabled=True,
                     health_status=SourceHealthStatus.UNKNOWN,
                     last_checked_at=None,
                     quota_policy=command.quota_policy,
@@ -372,6 +428,7 @@ class SourceManager:
                     created_by=command.actor,
                     updated_by=command.actor,
                     lock_version=1,
+                    health_check_interval_seconds=command.health_check_interval_seconds,
                 )
                 audit = self._audit(
                     source_id=source.id,
@@ -380,8 +437,8 @@ class SourceManager:
                     changed_fields=(
                         "compliance_policy",
                         "config",
-                        "enabled",
                         "environment",
+                        "health_check_interval_seconds",
                         "name",
                         "quota_policy",
                         "source_key",
@@ -416,7 +473,7 @@ class SourceManager:
                 "name",
                 "environment",
                 "config",
-                "enabled",
+                "health_check_interval_seconds",
                 "quota_policy",
                 "compliance_policy",
             ):
@@ -446,7 +503,11 @@ class SourceManager:
                         else source.credential_ref
                     ),
                     config=command.config if command.config is not None else source.config,
-                    enabled=command.enabled if command.enabled is not None else source.enabled,
+                    health_check_interval_seconds=(
+                        command.health_check_interval_seconds
+                        if command.health_check_interval_seconds is not None
+                        else source.health_check_interval_seconds
+                    ),
                     quota_policy=(
                         command.quota_policy
                         if command.quota_policy is not None
@@ -479,6 +540,42 @@ class SourceManager:
             self._commit(unit_of_work)
             return SourceMutationResult(source=_source_read(updated), changed=True)
 
+    def delete(self, command: DeleteSourceCommand) -> None:
+        """软删除数据源，保留历史引用和不可变审计事实。"""
+
+        with self._unit_of_work_factory() as unit_of_work:
+            source = self._source(unit_of_work.sources.get(command.source_id))
+            if source.lock_version != command.expected_lock_version:
+                raise SourceControlConcurrencyError("Source lock_version 已过期。")
+            retired = replace(
+                source,
+                enabled=False,
+                compliance_policy={
+                    **source.compliance_policy,
+                    "_platform_retirement": {
+                        "retired_at": self._clock().isoformat(),
+                        "status": "deleted",
+                    },
+                },
+                updated_by=command.actor,
+                lock_version=source.lock_version + 1,
+            )
+            audit = self._audit(
+                source_id=source.id,
+                source_stream_id=None,
+                action=SourceConfigurationAction.SOURCE_UPDATED,
+                changed_fields=("compliance_policy", "enabled"),
+                vault_binding_changed=False,
+                actor=command.actor,
+            )
+            if not unit_of_work.sources.update(
+                retired,
+                expected_lock_version=command.expected_lock_version,
+            ):
+                raise SourceControlConcurrencyError("Source lock_version 已过期。")
+            unit_of_work.source_configuration_audits.append(audit)
+            self._commit(unit_of_work)
+
     def configure_stream(
         self,
         command: ConfigureSourceStreamCommand,
@@ -495,8 +592,6 @@ class SourceManager:
                 raise SourceNotFoundError("指定的 StreamDefinition 修订不存在。")
             if definition.status is not PublishedDefinitionStatus.ACTIVE:
                 raise SourceConflictError("只有 active StreamDefinition 修订可以配置。")
-            if command.enabled and not source.enabled:
-                raise SourceConflictError("已停用 Source 不能启用 SourceStream。")
             current = unit_of_work.source_streams.get_by_definition(
                 source.id,
                 definition.id,
@@ -614,8 +709,6 @@ class SourceManager:
                     changed=False,
                 )
             source = self._source(unit_of_work.sources.get(current.source_id))
-            if command.enabled and not source.enabled:
-                raise SourceConflictError("已停用 Source 不能启用 SourceStream。")
             try:
                 updated = replace(
                     current,
@@ -680,7 +773,7 @@ class SourceManager:
 
     @staticmethod
     def _source(source: Source | None) -> Source:
-        if source is None:
+        if source is None or source.is_retired:
             raise SourceNotFoundError("Source 不存在。")
         return source
 
@@ -779,8 +872,8 @@ class SourceHealthService:
                 or source_stream.lock_version != snapshot.source_stream_lock_version
             ):
                 raise SourceControlConcurrencyError("探测目标配置在执行期间发生变化。")
-            if not source.enabled or not source_stream.enabled:
-                raise SourceProbeRejectedError("已停用 Source 或 SourceStream 不能写入探测事实。")
+            if not source_stream.enabled:
+                raise SourceProbeRejectedError("已停用 SourceStream 不能写入探测事实。")
 
             stream_projections: dict[str, StreamHealthProjection] = {}
             streams = tuple(unit_of_work.source_streams.list_by_source(source.id))
@@ -791,7 +884,6 @@ class SourceHealthService:
                 stream_projections[item.id] = SourceHealthProjector.stream(facts)
             stream_projection = stream_projections[source_stream.id]
             source_projection = SourceHealthProjector.source(
-                enabled=source.enabled,
                 enabled_streams=tuple(
                     stream_projections[item.id] for item in streams if item.enabled
                 ),
@@ -829,6 +921,77 @@ class SourceHealthService:
                 source_stream=_source_stream_read(projected_stream),
                 health_check=_health_check_read(health_check),
             )
+
+    def test_connection(
+        self,
+        targets: Sequence[SourceProbeTarget],
+    ) -> tuple[SourceConnectionTestResult, ...]:
+        """测试尚未保存的连接参数，不写入健康事实或来源配置。"""
+
+        results: list[SourceConnectionTestResult] = []
+        for target in targets:
+            try:
+                observation = self._probe_gateway.probe(target)
+            except Exception as error:
+                observation = SourceProbeObservation(
+                    kind=HealthCheckKind.CONNECTIVITY,
+                    status=SourceHealthStatus.UNHEALTHY,
+                    latency_ms=0,
+                    error_category=HealthErrorCategory.UNKNOWN,
+                    error_code="probe_execution_failed",
+                    diagnostics=exception_diagnostics(error),
+                )
+            if not isinstance(observation, SourceProbeObservation):
+                observation = SourceProbeObservation(
+                    kind=HealthCheckKind.CONNECTIVITY,
+                    status=SourceHealthStatus.UNHEALTHY,
+                    latency_ms=0,
+                    error_category=HealthErrorCategory.UNKNOWN,
+                    error_code="probe_response_invalid",
+                    diagnostics={"original_response_type": type(observation).__name__},
+                )
+            if (
+                observation.kind is HealthCheckKind.SCHEMA
+                and observation.status is SourceHealthStatus.HEALTHY
+                and observation.observed_schema_hash
+                != target.stream_definition.response_schema_hash
+            ):
+                observation = replace(
+                    observation,
+                    status=SourceHealthStatus.UNHEALTHY,
+                    error_category=HealthErrorCategory.SCHEMA_DRIFT,
+                    error_code="response_schema_hash_mismatch",
+                )
+            results.append(
+                SourceConnectionTestResult(
+                    stream_key=target.stream_definition.stream_key.value,
+                    kind=observation.kind.value,
+                    status=observation.status.value,
+                    latency_ms=observation.latency_ms,
+                    error_category=(
+                        None
+                        if observation.error_category is None
+                        else observation.error_category.value
+                    ),
+                    error_code=observation.error_code,
+                    error=(
+                        None
+                        if observation.status is SourceHealthStatus.HEALTHY
+                        or observation.error_code is None
+                        else build_api_error(
+                            observation.error_code,
+                            category=_api_error_category(observation.error_category),
+                            diagnostics={
+                                "stream_key": target.stream_definition.stream_key.value,
+                                "check_kind": observation.kind.value,
+                                "latency_ms": observation.latency_ms,
+                                **observation.diagnostics,
+                            },
+                        )
+                    ),
+                )
+            )
+        return tuple(results)
 
     def rebuild(self, source_id: str) -> SourceHealthRebuildResult:
         with self._unit_of_work_factory() as unit_of_work:
@@ -868,7 +1031,6 @@ class SourceHealthService:
                     changed = True
                 rebuilt_streams.append(item)
             source_projection = SourceHealthProjector.source(
-                enabled=source.enabled,
                 enabled_streams=tuple(projections[item.id] for item in streams if item.enabled),
             )
             if (
@@ -897,6 +1059,36 @@ class SourceHealthService:
                 changed=changed,
             )
 
+    def probe_due(self, *, limit: int = 100) -> int:
+        """按每个数据源配置的间隔执行定期健康检查。"""
+
+        now = self._clock()
+        with self._unit_of_work_factory() as unit_of_work:
+            sources = tuple(unit_of_work.sources.list_all())
+            due_source_ids = tuple(
+                source.id
+                for source in sources
+                if source.last_checked_at is None
+                or source.last_checked_at
+                <= now - timedelta(seconds=source.health_check_interval_seconds)
+            )[:limit]
+
+        checked = 0
+        for source_id in due_source_ids:
+            with self._unit_of_work_factory() as unit_of_work:
+                stream_ids = tuple(
+                    stream.id
+                    for stream in unit_of_work.source_streams.list_by_source(source_id)
+                    if stream.enabled
+                )
+            for stream_id in stream_ids:
+                try:
+                    self.probe(stream_id)
+                except SourceControlError:
+                    continue
+                checked += 1
+        return checked
+
     def _probe_snapshot(self, source_stream_id: str) -> _ProbeSnapshot:
         with self._unit_of_work_factory() as unit_of_work:
             source_stream = unit_of_work.source_streams.get(source_stream_id)
@@ -905,8 +1097,8 @@ class SourceHealthService:
             source = unit_of_work.sources.get(source_stream.source_id)
             if source is None:
                 raise SourceNotFoundError("SourceStream 引用的 Source 不存在。")
-            if not source.enabled or not source_stream.enabled:
-                raise SourceProbeRejectedError("已停用 Source 或 SourceStream 不能执行探测。")
+            if not source_stream.enabled:
+                raise SourceProbeRejectedError("已停用 SourceStream 不能执行探测。")
             connector = unit_of_work.source_connectors.get_revision(
                 source.connector_code,
                 source.connector_revision,
@@ -1043,9 +1235,9 @@ def _source_read(source: Source) -> SourceRead:
         environment=source.environment.value,
         credential_configured=True,
         config=source.config,
-        enabled=source.enabled,
         health_status=source.health_status.value,
         last_checked_at=source.last_checked_at,
+        health_check_interval_seconds=source.health_check_interval_seconds,
         quota_policy=source.quota_policy,
         compliance_policy=source.compliance_policy,
         created_by=source.created_by,
@@ -1072,6 +1264,14 @@ def _source_stream_read(source_stream: SourceStream) -> SourceStreamRead:
     )
 
 
+def _api_error_category(category: HealthErrorCategory | None) -> str | None:
+    """UNKNOWN 只用于兼容健康事实；面向用户时采用错误代码的明确分类。"""
+
+    if category is None or category is HealthErrorCategory.UNKNOWN:
+        return None
+    return category.value
+
+
 def _health_check_read(health_check: SourceHealthCheck) -> SourceHealthCheckRead:
     return SourceHealthCheckRead(
         id=health_check.id,
@@ -1084,6 +1284,25 @@ def _health_check_read(health_check: SourceHealthCheck) -> SourceHealthCheckRead
             None if health_check.error_category is None else health_check.error_category.value
         ),
         error_code=health_check.error_code,
+        error=(
+            None
+            if health_check.status is SourceHealthStatus.HEALTHY or health_check.error_code is None
+            else build_api_error(
+                health_check.error_code,
+                category=_api_error_category(health_check.error_category),
+                diagnostics={
+                    "source_id": health_check.source_id,
+                    "source_stream_id": health_check.source_stream_id,
+                    "check_kind": health_check.kind.value,
+                    "latency_ms": health_check.latency_ms,
+                    "observed_schema_hash": (
+                        None
+                        if health_check.observed_schema_hash is None
+                        else health_check.observed_schema_hash.value
+                    ),
+                },
+            )
+        ),
         quota_summary=health_check.quota_summary,
         observed_schema_hash=(
             None

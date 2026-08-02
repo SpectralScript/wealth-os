@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 
+from app.api.error_handlers import register_api_error_handlers
 from app.connectors.ibkr_client_portal import (
     IbkrClientPortalFxProvider,
     IbkrClientPortalSnapshotProvider,
@@ -27,6 +28,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+register_api_error_handlers(app)
 
 
 @lru_cache

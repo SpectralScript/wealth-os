@@ -217,6 +217,9 @@ class _UnitOfWork:
     def __exit__(self, *_args: object) -> None:
         return None
 
+    def flush(self) -> None:
+        return None
+
     def commit(self) -> None:
         return None
 

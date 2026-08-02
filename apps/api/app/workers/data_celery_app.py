@@ -32,6 +32,11 @@ def build_data_beat_schedule(
             "schedule": crontab(minute="*"),
             "options": {"queue": queue},
         },
+        "check-data-platform-source-health": {
+            "task": "wealth_quant.data_platform.check_source_health",
+            "schedule": crontab(minute="*"),
+            "options": {"queue": queue},
+        },
         "release-data-platform-retries": {
             "task": "wealth_quant.data_platform.release_retries",
             "schedule": crontab(minute="*"),

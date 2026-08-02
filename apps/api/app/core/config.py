@@ -75,6 +75,7 @@ class Settings(BaseSettings):
     data_vault_url: str | None = None
     data_vault_token: SecretStr | None = None
     data_vault_timeout_seconds: int = 5
+    data_source_credential_secret: SecretStr | None = None
     data_query_receipt_signing_secret: SecretStr | None = None
     document_archive_enabled: bool = False
     document_archive_allowed_hosts: str = ""
@@ -321,6 +322,11 @@ class Settings(BaseSettings):
             and not self.broker_credential_master_keys
         ):
             raise ValueError("生产实盘必须配置券商凭证加密主密钥。")
+        if (
+            self.data_source_credential_secret is not None
+            and len(self.data_source_credential_secret.get_secret_value()) < 32
+        ):
+            raise ValueError("DATA_SOURCE_CREDENTIAL_SECRET 长度必须至少为 32 个字符。")
         if self.artifact_storage_backend == "s3":
             if not self.artifact_s3_endpoint_url:
                 raise ValueError("S3 制品存储必须配置 ARTIFACT_S3_ENDPOINT_URL。")

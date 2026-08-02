@@ -4013,6 +4013,58 @@
         ]
       }
     },
+    "/api/v1/data/source-connections/test": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "test_source_connection_api_v1_data_source_connections_test_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/SourceConnectionTestCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/SourceConnectionTestRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/data/source-connectors": {
       "get": {
         "deprecated": false,
@@ -4025,6 +4077,67 @@
                 "$ref": "#/components/schemas/SourceConnectorRead"
               },
               "type": "array"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/source-connectors/{connector_code}/revisions/{connector_revision}/apis": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_source_connector_apis_api_v1_data_source_connectors__connector_code__revisions__connector_revision__apis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connector_revision",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/SourceConnectorApiCatalogRead"
             }
           },
           "403": {
@@ -4089,21 +4202,6 @@
               "anyOf": [
                 {
                   "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          {
-            "in": "query",
-            "name": "enabled",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
                 },
                 {
                   "type": "null"
@@ -4259,6 +4357,62 @@
       }
     },
     "/api/v1/data/sources/{source_id}": {
+      "delete": {
+        "deprecated": false,
+        "operation_id": "delete_source_api_v1_data_sources__source_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_lock_version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
       "get": {
         "deprecated": false,
         "operation_id": "get_source_api_v1_data_sources__source_id__get",
@@ -4452,6 +4606,484 @@
                 "$ref": "#/components/schemas/DataSourceStreamCatalogRead"
               },
               "type": "array"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/standard-items": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_standard_data_items_api_v1_data_standard_items_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StandardDataItemPageRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/standard-items/{item_code}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_standard_data_item_api_v1_data_standard_items__item_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StandardDataItemRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/standard-items/{item_code}/cache": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_standard_data_cache_api_v1_data_standard_items__item_code__cache_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "fresh",
+                "expired"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StandardDataCacheOverviewRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/standard-items/{item_code}/cache/expired": {
+      "delete": {
+        "deprecated": false,
+        "operation_id": "delete_expired_standard_data_cache_api_v1_data_standard_items__item_code__cache_expired_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StandardDataCacheDeleteRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/standard-items/{item_code}/cache/{cache_id}": {
+      "delete": {
+        "deprecated": false,
+        "operation_id": "delete_standard_data_cache_api_v1_data_standard_items__item_code__cache__cache_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cache_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StandardDataCacheDeleteRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/standard-items/{item_code}/cache/{cache_id}/refresh": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "refresh_standard_data_cache_api_v1_data_standard_items__item_code__cache__cache_id__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cache_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/CachedStandardDataRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/standard-items/{item_code}/live": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "query_live_standard_data_api_v1_data_standard_items__item_code__live_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/LiveStandardDataQueryCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/LiveStandardDataRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/standard-items/{item_code}/read": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "read_cached_standard_data_api_v1_data_standard_items__item_code__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/CachedStandardDataQueryCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/CachedStandardDataRead"
             }
           },
           "403": {
@@ -9813,6 +10445,49 @@
       ],
       "type": "object"
     },
+    "ApiErrorDetailRead": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "diagnostics": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "message": {
+          "type": "string"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "suggestion": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "title",
+        "message",
+        "category",
+        "suggestion",
+        "retryable"
+      ],
+      "type": "object"
+    },
     "AssetCheckResultPageRead": {
       "properties": {
         "items": {
@@ -13168,6 +13843,121 @@
       ],
       "type": "object"
     },
+    "CachedStandardDataQueryCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "filters": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/StandardDataFilterCreate"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "limit": {
+          "default": 5000,
+          "maximum": 20000.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "object_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "refresh": {
+          "default": "if_stale",
+          "enum": [
+            "if_stale",
+            "force",
+            "cache_only"
+          ],
+          "type": "string"
+        },
+        "start": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "CachedStandardDataRead": {
+      "properties": {
+        "cache_scope": {
+          "enum": [
+            "global",
+            "exchange",
+            "instrument",
+            "index",
+            "fund",
+            "market",
+            "series"
+          ],
+          "type": "string"
+        },
+        "cache_status": {
+          "enum": [
+            "hit",
+            "partial_hit",
+            "refreshed"
+          ],
+          "type": "string"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fresh_until": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "object_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_code",
+        "cache_status",
+        "cache_scope",
+        "object_ids",
+        "fetched_at",
+        "fresh_until",
+        "rows",
+        "row_count",
+        "truncated"
+      ],
+      "type": "object"
+    },
     "ComponentHealth": {
       "properties": {
         "display_name": {
@@ -15189,17 +15979,45 @@
       "type": "object"
     },
     "DataPlatformErrorDetail": {
+      "additionalProperties": false,
       "properties": {
+        "category": {
+          "type": "string"
+        },
         "code": {
           "type": "string"
         },
+        "diagnostics": {
+          "additionalProperties": true,
+          "type": "object"
+        },
         "message": {
+          "type": "string"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "suggestion": {
           "type": "string"
         }
       },
       "required": [
         "code",
-        "message"
+        "title",
+        "message",
+        "category",
+        "suggestion",
+        "retryable"
       ],
       "type": "object"
     },
@@ -15207,9 +16025,13 @@
       "properties": {
         "detail": {
           "$ref": "#/components/schemas/DataPlatformErrorDetail"
+        },
+        "error": {
+          "$ref": "#/components/schemas/DataPlatformErrorDetail"
         }
       },
       "required": [
+        "error",
         "detail"
       ],
       "type": "object"
@@ -15766,17 +16588,42 @@
           "type": "integer"
         },
         "credential_ref": {
-          "maxLength": 500,
-          "minLength": 1,
-          "type": "string",
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "writeOnly": true
         },
-        "enabled": {
-          "default": true,
-          "type": "boolean"
+        "credentials": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "writeOnly": true
         },
         "environment": {
           "type": "string"
+        },
+        "health_check_interval_seconds": {
+          "default": 3600,
+          "maximum": 604800.0,
+          "minimum": 300.0,
+          "type": "integer"
         },
         "name": {
           "maxLength": 160,
@@ -15798,8 +16645,7 @@
         "connector_revision",
         "source_key",
         "name",
-        "environment",
-        "credential_ref"
+        "environment"
       ],
       "type": "object"
     },
@@ -15854,11 +16700,11 @@
         "credential_configured": {
           "type": "boolean"
         },
-        "enabled": {
-          "type": "boolean"
-        },
         "environment": {
           "type": "string"
+        },
+        "health_check_interval_seconds": {
+          "type": "integer"
         },
         "health_status": {
           "type": "string"
@@ -15903,9 +16749,9 @@
         "environment",
         "credential_configured",
         "config",
-        "enabled",
         "health_status",
         "last_checked_at",
+        "health_check_interval_seconds",
         "quota_policy",
         "compliance_policy",
         "created_by",
@@ -16048,15 +16894,21 @@
           ],
           "writeOnly": true
         },
-        "enabled": {
+        "credentials": {
           "anyOf": [
             {
-              "type": "boolean"
+              "additionalProperties": {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              "type": "object"
             },
             {
               "type": "null"
             }
-          ]
+          ],
+          "writeOnly": true
         },
         "environment": {
           "anyOf": [
@@ -16071,6 +16923,18 @@
         "expected_lock_version": {
           "minimum": 1.0,
           "type": "integer"
+        },
+        "health_check_interval_seconds": {
+          "anyOf": [
+            {
+              "maximum": 604800.0,
+              "minimum": 300.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "name": {
           "anyOf": [
@@ -19036,6 +19900,70 @@
         "node_type",
         "label",
         "attributes"
+      ],
+      "type": "object"
+    },
+    "LiveStandardDataQueryCreate": {
+      "properties": {
+        "index_scope": {
+          "default": "沪深重要指数",
+          "enum": [
+            "沪深重要指数",
+            "上证系列指数",
+            "深证系列指数"
+          ],
+          "type": "string"
+        },
+        "limit": {
+          "default": 500,
+          "maximum": 5000.0,
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "LiveStandardDataRead": {
+      "properties": {
+        "api_name": {
+          "type": "string"
+        },
+        "connector_code": {
+          "type": "string"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_code",
+        "source_id",
+        "connector_code",
+        "api_name",
+        "fetched_at",
+        "rows",
+        "row_count",
+        "truncated"
       ],
       "type": "object"
     },
@@ -27282,13 +28210,291 @@
       },
       "type": "object"
     },
+    "SourceApiGroupRead": {
+      "properties": {
+        "apis": {
+          "items": {
+            "$ref": "#/components/schemas/SourceApiRead"
+          },
+          "type": "array"
+        },
+        "code": {
+          "type": "string"
+        },
+        "documentation_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "title",
+        "documentation_url",
+        "apis"
+      ],
+      "type": "object"
+    },
+    "SourceApiParameterRead": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "description"
+      ],
+      "type": "object"
+    },
+    "SourceApiRead": {
+      "properties": {
+        "api_name": {
+          "type": "string"
+        },
+        "category_path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "documentation_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/components/schemas/SourceApiParameterRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "api_name",
+        "display_name",
+        "description",
+        "documentation_url",
+        "category_path",
+        "parameters"
+      ],
+      "type": "object"
+    },
+    "SourceConnectionTestCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "connector_code": {
+          "maxLength": 96,
+          "minLength": 1,
+          "type": "string"
+        },
+        "connector_revision": {
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "writeOnly": true
+        },
+        "credentials": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "writeOnly": true
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "connector_code",
+        "connector_revision"
+      ],
+      "type": "object"
+    },
+    "SourceConnectionTestItemRead": {
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ApiErrorDetailRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "latency_ms": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "stream_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stream_key",
+        "kind",
+        "status",
+        "latency_ms",
+        "error_category",
+        "error_code",
+        "error"
+      ],
+      "type": "object"
+    },
+    "SourceConnectionTestRead": {
+      "properties": {
+        "connector_code": {
+          "type": "string"
+        },
+        "connector_revision": {
+          "type": "integer"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/components/schemas/SourceConnectionTestItemRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "connector_code",
+        "connector_revision",
+        "results"
+      ],
+      "type": "object"
+    },
+    "SourceConnectorApiCatalogRead": {
+      "properties": {
+        "access_mode": {
+          "type": "string"
+        },
+        "connector_code": {
+          "type": "string"
+        },
+        "connector_revision": {
+          "type": "integer"
+        },
+        "groups": {
+          "items": {
+            "$ref": "#/components/schemas/SourceApiGroupRead"
+          },
+          "type": "array"
+        },
+        "package_documentation_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "package_name": {
+          "type": "string"
+        },
+        "package_version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "connector_code",
+        "connector_revision",
+        "package_name",
+        "package_version",
+        "access_mode",
+        "package_documentation_url",
+        "groups"
+      ],
+      "type": "object"
+    },
     "SourceConnectorRead": {
       "properties": {
+        "access_mode": {
+          "type": "string"
+        },
         "allowed_actions": {
           "items": {
             "type": "string"
           },
           "type": "array"
+        },
+        "api_count": {
+          "type": "integer"
         },
         "capability_schema": {
           "additionalProperties": true,
@@ -27313,6 +28519,19 @@
         "lifecycle_status": {
           "type": "string"
         },
+        "package_documentation_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "package_name": {
+          "type": "string"
+        },
         "revision": {
           "type": "integer"
         },
@@ -27321,17 +28540,29 @@
             "$ref": "#/components/schemas/StreamDefinitionRead"
           },
           "type": "array"
+        },
+        "version_label": {
+          "type": "string"
+        },
+        "version_source": {
+          "type": "string"
         }
       },
       "required": [
         "code",
         "revision",
+        "package_name",
+        "access_mode",
+        "package_documentation_url",
         "connector_version",
+        "version_label",
+        "version_source",
         "lifecycle_status",
         "capability_schema",
         "config_schema",
         "credential_field_names",
         "streams",
+        "api_count",
         "allowed_actions"
       ],
       "type": "object"
@@ -27433,6 +28664,16 @@
           "format": "date-time",
           "type": "string"
         },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ApiErrorDetailRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "error_category": {
           "anyOf": [
             {
@@ -27495,9 +28736,551 @@
         "latency_ms",
         "error_category",
         "error_code",
+        "error",
         "quota_summary",
         "observed_schema_hash",
         "checked_at"
+      ],
+      "type": "object"
+    },
+    "StandardDataCacheDeleteRead": {
+      "properties": {
+        "deleted_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "deleted_count"
+      ],
+      "type": "object"
+    },
+    "StandardDataCacheEntryRead": {
+      "properties": {
+        "api_names": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cache_id": {
+          "type": "string"
+        },
+        "connector_code": {
+          "type": "string"
+        },
+        "converter_ref": {
+          "type": "string"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fresh_until": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "is_fresh": {
+          "type": "boolean"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "range_end": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "range_start": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "scope_identity": {
+          "type": "string"
+        },
+        "scope_kind": {
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cache_id",
+        "item_code",
+        "scope_kind",
+        "scope_identity",
+        "range_start",
+        "range_end",
+        "fetched_at",
+        "fresh_until",
+        "source_id",
+        "connector_code",
+        "api_names",
+        "converter_ref",
+        "row_count",
+        "is_fresh"
+      ],
+      "type": "object"
+    },
+    "StandardDataCacheOverviewRead": {
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/components/schemas/StandardDataCacheEntryRead"
+          },
+          "type": "array"
+        },
+        "expired_count": {
+          "type": "integer"
+        },
+        "fresh_count": {
+          "type": "integer"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item_code",
+        "entries",
+        "total",
+        "fresh_count",
+        "expired_count",
+        "row_count"
+      ],
+      "type": "object"
+    },
+    "StandardDataExpirationPolicyRead": {
+      "properties": {
+        "cutoff_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "day_of_month": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "enum": [
+            "duration",
+            "daily_cutoff",
+            "weekly_cutoff",
+            "monthly_cutoff"
+          ],
+          "type": "string"
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weekdays": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mode",
+        "duration_seconds",
+        "cutoff_time",
+        "timezone",
+        "weekdays",
+        "day_of_month"
+      ],
+      "type": "object"
+    },
+    "StandardDataFieldRead": {
+      "properties": {
+        "allowed_values": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/StandardDataValueOptionRead"
+          },
+          "type": "array"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "filter_operators": {
+          "default": [],
+          "items": {
+            "enum": [
+              "eq",
+              "in",
+              "contains",
+              "gte",
+              "lte"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "pattern": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "enum": [
+            "boolean",
+            "date",
+            "datetime",
+            "decimal",
+            "float",
+            "integer",
+            "string"
+          ],
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "display_name",
+        "type",
+        "description",
+        "nullable",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "StandardDataFilterCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "operator": {
+          "enum": [
+            "eq",
+            "in",
+            "contains",
+            "gte",
+            "lte"
+          ],
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "field",
+        "operator",
+        "values"
+      ],
+      "type": "object"
+    },
+    "StandardDataItemPageRead": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/StandardDataItemRead"
+          },
+          "type": "array"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total"
+      ],
+      "type": "object"
+    },
+    "StandardDataItemRead": {
+      "properties": {
+        "category_path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "code": {
+          "type": "string"
+        },
+        "converter_ref": {
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/components/schemas/StandardDataFieldRead"
+          },
+          "type": "array"
+        },
+        "fusion_strategy": {
+          "type": "string"
+        },
+        "grain": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "primary_key": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "query_time_field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/components/schemas/StandardDataSourceBindingRead"
+          },
+          "type": "array"
+        },
+        "update_policy": {
+          "$ref": "#/components/schemas/StandardDataUpdatePolicyRead"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "description",
+        "category_path",
+        "grain",
+        "primary_key",
+        "fields",
+        "sources",
+        "update_policy",
+        "fusion_strategy",
+        "converter_ref"
+      ],
+      "type": "object"
+    },
+    "StandardDataSourceBindingRead": {
+      "properties": {
+        "api_name": {
+          "type": "string"
+        },
+        "connector_code": {
+          "type": "string"
+        },
+        "documentation_url": {
+          "type": "string"
+        },
+        "package_name": {
+          "type": "string"
+        },
+        "provides_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "connector_code",
+        "package_name",
+        "api_name",
+        "role",
+        "description",
+        "documentation_url",
+        "provides_fields"
+      ],
+      "type": "object"
+    },
+    "StandardDataUpdatePolicyRead": {
+      "properties": {
+        "cache_scope": {
+          "anyOf": [
+            {
+              "enum": [
+                "global",
+                "exchange",
+                "instrument",
+                "index",
+                "fund",
+                "market",
+                "series"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cadence": {
+          "type": "string"
+        },
+        "expiration_policy": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StandardDataExpirationPolicyRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object_id_parameter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requires_object_ids": {
+          "type": "boolean"
+        },
+        "storage_mode": {
+          "enum": [
+            "persisted",
+            "live"
+          ],
+          "type": "string"
+        },
+        "trigger": {
+          "enum": [
+            "on_request_cached",
+            "on_request"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "storage_mode",
+        "trigger",
+        "cadence",
+        "description",
+        "expiration_policy",
+        "cache_scope",
+        "requires_object_ids",
+        "object_id_parameter"
+      ],
+      "type": "object"
+    },
+    "StandardDataValueOptionRead": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "label"
       ],
       "type": "object"
     },
@@ -28167,6 +29950,19 @@
         "capability_code": {
           "type": "string"
         },
+        "display_name": {
+          "type": "string"
+        },
+        "documentation_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "id": {
           "type": "string"
         },
@@ -28206,6 +30002,9 @@
         "id",
         "stream_key",
         "revision",
+        "display_name",
+        "description",
+        "documentation_url",
         "capability_code",
         "response_schema_hash",
         "pagination_mode",

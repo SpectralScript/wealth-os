@@ -318,6 +318,8 @@ class TemplateAutomationScopeResolver:
             if previous is None:
                 raise AutomationScopeResolutionError("首次 firing 没有 previous_fire_at。")
             return previous
+        if value == "last_fire_at_or_policy_created_at":
+            return previous_fire_at or policy.last_fire_at or policy.created_at
         if value == "policy_created_at":
             return policy.created_at
         if not isinstance(value, str):

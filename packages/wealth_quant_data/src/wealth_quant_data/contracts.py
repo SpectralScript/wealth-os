@@ -12,6 +12,10 @@ RUN_DETAIL_PATH = f"{API_PREFIX}/runs/{{run_id}}"
 QUERY_PATH = f"{API_PREFIX}/query"
 EXPORTS_PATH = f"{API_PREFIX}/exports"
 LINEAGE_PATH = f"{API_PREFIX}/lineage"
+LIST_STANDARD_DATA_PATH = f"{API_PREFIX}/standard-items"
+STANDARD_DATA_DETAIL_PATH = f"{API_PREFIX}/standard-items/{{item_code}}"
+STANDARD_DATA_READ_PATH = f"{API_PREFIX}/standard-items/{{item_code}}/read"
+STANDARD_DATA_LIVE_PATH = f"{API_PREFIX}/standard-items/{{item_code}}/live"
 
 TARGET_OPERATIONS: dict[str, frozenset[str]] = {
     LIST_ASSETS_PATH: frozenset({"get"}),
@@ -22,4 +26,8 @@ TARGET_OPERATIONS: dict[str, frozenset[str]] = {
     QUERY_PATH: frozenset({"post"}),
     EXPORTS_PATH: frozenset({"post"}),
     LINEAGE_PATH: frozenset({"get"}),
+    LIST_STANDARD_DATA_PATH: frozenset({"get"}),
+    STANDARD_DATA_DETAIL_PATH: frozenset({"get"}),
+    STANDARD_DATA_READ_PATH: frozenset({"post"}),
+    STANDARD_DATA_LIVE_PATH: frozenset({"post"}),
 }

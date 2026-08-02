@@ -540,25 +540,38 @@ class SqlAlchemySourceRepository(_Repository[Source, SourceModel]):
         )
 
     def get(self, source_id: str) -> Source | None:
-        return self._one(sa.select(SourceModel).where(SourceModel.id == source_id))
+        source = self._one(sa.select(SourceModel).where(SourceModel.id == source_id))
+        return None if source is None or source.is_retired else source
 
     def get_by_key(self, source_key: SourceKey) -> Source | None:
-        return self._one(sa.select(SourceModel).where(SourceModel.source_key == source_key.value))
+        return self._one(
+            sa.select(SourceModel).where(
+                SourceModel.source_key == source_key.value,
+            )
+        )
 
     def list_all(self) -> Sequence[Source]:
-        return self._many(
-            sa.select(SourceModel)
-            .options(joinedload(SourceModel.connector))
-            .order_by(SourceModel.source_key)
+        return tuple(
+            source
+            for source in self._many(
+                sa.select(SourceModel)
+                .options(joinedload(SourceModel.connector))
+                .order_by(SourceModel.source_key)
+            )
+            if not source.is_retired
         )
 
     def list_by_connector(self, connector_code: ConnectorCode) -> Sequence[Source]:
-        return self._many(
-            sa.select(SourceModel)
-            .join(SourceConnectorModel)
-            .options(joinedload(SourceModel.connector))
-            .where(SourceConnectorModel.code == connector_code.value)
-            .order_by(SourceModel.source_key)
+        return tuple(
+            source
+            for source in self._many(
+                sa.select(SourceModel)
+                .join(SourceConnectorModel)
+                .options(joinedload(SourceModel.connector))
+                .where(SourceConnectorModel.code == connector_code.value)
+                .order_by(SourceModel.source_key)
+            )
+            if not source.is_retired
         )
 
     def update(self, source: Source, *, expected_lock_version: int) -> bool:

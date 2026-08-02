@@ -5,7 +5,19 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    StrictStr,
+    model_validator,
+)
+
+from app.schemas.errors import ApiErrorDetailRead
 
 
 class DataPlatformReadModel(BaseModel):
@@ -31,6 +43,166 @@ class DataAssetPageRead(DataPlatformReadModel):
     items: tuple[DataAssetRead, ...]
     total: int
     next_cursor: str | None
+
+
+class StandardDataValueOptionRead(DataPlatformReadModel):
+    value: str | int | float | bool
+    label: str
+    description: str | None = None
+
+
+class StandardDataFieldRead(DataPlatformReadModel):
+    name: str
+    display_name: str
+    type: Literal["boolean", "date", "datetime", "decimal", "float", "integer", "string"]
+    description: str
+    nullable: bool
+    unit: str | None
+    format: str | None = None
+    example: str | int | float | bool | None = None
+    pattern: str | None = None
+    allowed_values: tuple[StandardDataValueOptionRead, ...] = ()
+    filter_operators: tuple[Literal["eq", "in", "contains", "gte", "lte"], ...] = ()
+
+
+class StandardDataSourceBindingRead(DataPlatformReadModel):
+    connector_code: str
+    package_name: str
+    api_name: str
+    role: str
+    description: str
+    documentation_url: str
+    provides_fields: tuple[str, ...]
+
+
+class StandardDataExpirationPolicyRead(DataPlatformReadModel):
+    mode: Literal["duration", "daily_cutoff", "weekly_cutoff", "monthly_cutoff"]
+    duration_seconds: int | None
+    cutoff_time: str | None
+    timezone: str | None
+    weekdays: tuple[int, ...]
+    day_of_month: int | None
+
+
+class StandardDataUpdatePolicyRead(DataPlatformReadModel):
+    storage_mode: Literal["persisted", "live"]
+    trigger: Literal["on_request_cached", "on_request"]
+    cadence: str
+    description: str
+    expiration_policy: StandardDataExpirationPolicyRead | None
+    cache_scope: (
+        Literal["global", "exchange", "instrument", "index", "fund", "market", "series"] | None
+    )
+    requires_object_ids: bool
+    object_id_parameter: str | None
+
+
+class StandardDataItemRead(DataPlatformReadModel):
+    code: str
+    name: str
+    description: str
+    category_path: tuple[str, ...]
+    grain: str
+    primary_key: tuple[str, ...]
+    fields: tuple[StandardDataFieldRead, ...]
+    sources: tuple[StandardDataSourceBindingRead, ...]
+    update_policy: StandardDataUpdatePolicyRead
+    fusion_strategy: str
+    converter_ref: str
+    query_time_field: str | None = None
+
+
+class StandardDataItemPageRead(DataPlatformReadModel):
+    items: tuple[StandardDataItemRead, ...]
+    total: int
+
+
+class LiveStandardDataQueryCreate(BaseModel):
+    limit: int = Field(default=500, ge=1, le=5_000)
+    index_scope: Literal["沪深重要指数", "上证系列指数", "深证系列指数"] = "沪深重要指数"
+
+
+class StandardDataFilterCreate(BaseModel):
+    field: str = Field(min_length=1, max_length=96, pattern=r"^[a-z][a-z0-9_]*$")
+    operator: Literal["eq", "in", "contains", "gte", "lte"]
+    values: tuple[StrictBool | StrictInt | StrictFloat | StrictStr, ...] = Field(
+        min_length=1,
+        max_length=100,
+    )
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class CachedStandardDataQueryCreate(BaseModel):
+    object_ids: tuple[str, ...] = Field(default=(), max_length=100)
+    start: datetime
+    end: datetime
+    refresh: Literal["if_stale", "force", "cache_only"] = "if_stale"
+    limit: int = Field(default=5_000, ge=1, le=20_000)
+    filters: tuple[StandardDataFilterCreate, ...] = Field(default=(), max_length=20)
+
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def validate_range(self) -> CachedStandardDataQueryCreate:
+        if self.start.tzinfo is None or self.end.tzinfo is None:
+            raise ValueError("start 和 end 必须使用包含时区的 RFC 3339 日期时间。")
+        if self.start >= self.end:
+            raise ValueError("start 必须早于 end。")
+        return self
+
+
+class CachedStandardDataRead(DataPlatformReadModel):
+    item_code: str
+    cache_status: Literal["hit", "partial_hit", "refreshed"]
+    cache_scope: Literal["global", "exchange", "instrument", "index", "fund", "market", "series"]
+    object_ids: tuple[str, ...]
+    fetched_at: datetime
+    fresh_until: datetime
+    rows: tuple[dict[str, object], ...]
+    row_count: int
+    truncated: bool
+
+
+class StandardDataCacheEntryRead(DataPlatformReadModel):
+    cache_id: str
+    item_code: str
+    scope_kind: str
+    scope_identity: str
+    range_start: datetime
+    range_end: datetime
+    fetched_at: datetime
+    fresh_until: datetime
+    source_id: str
+    connector_code: str
+    api_names: tuple[str, ...]
+    converter_ref: str
+    row_count: int
+    is_fresh: bool
+
+
+class StandardDataCacheOverviewRead(DataPlatformReadModel):
+    item_code: str
+    entries: tuple[StandardDataCacheEntryRead, ...]
+    total: int
+    fresh_count: int
+    expired_count: int
+    row_count: int
+
+
+class StandardDataCacheDeleteRead(DataPlatformReadModel):
+    deleted_count: int
+
+
+class LiveStandardDataRead(DataPlatformReadModel):
+    item_code: str
+    source_id: str
+    connector_code: str
+    api_name: str
+    fetched_at: datetime
+    rows: tuple[dict[str, object], ...]
+    row_count: int
+    truncated: bool
 
 
 class DataAssetHealthFacetRead(DataPlatformReadModel):
@@ -169,6 +341,9 @@ class StreamDefinitionRead(DataPlatformReadModel):
     id: str
     stream_key: str
     revision: int
+    display_name: str
+    description: str
+    documentation_url: str | None
     capability_code: str
     response_schema_hash: str
     pagination_mode: str
@@ -178,16 +353,54 @@ class StreamDefinitionRead(DataPlatformReadModel):
     lifecycle_status: str
 
 
+class SourceApiParameterRead(DataPlatformReadModel):
+    name: str
+    type: str
+    description: str
+
+
+class SourceApiRead(DataPlatformReadModel):
+    api_name: str
+    display_name: str
+    description: str
+    documentation_url: str | None
+    category_path: tuple[str, ...]
+    parameters: tuple[SourceApiParameterRead, ...]
+
+
+class SourceApiGroupRead(DataPlatformReadModel):
+    code: str
+    title: str
+    documentation_url: str | None
+    apis: tuple[SourceApiRead, ...]
+
+
 class SourceConnectorRead(DataPlatformReadModel):
     code: str
     revision: int
+    package_name: str
+    access_mode: str
+    package_documentation_url: str | None
     connector_version: str
+    version_label: str
+    version_source: str
     lifecycle_status: str
     capability_schema: dict[str, object]
     config_schema: dict[str, object]
     credential_field_names: tuple[str, ...]
     streams: tuple[StreamDefinitionRead, ...]
+    api_count: int
     allowed_actions: tuple[str, ...]
+
+
+class SourceConnectorApiCatalogRead(DataPlatformReadModel):
+    connector_code: str
+    connector_revision: int
+    package_name: str
+    package_version: str
+    access_mode: str
+    package_documentation_url: str | None
+    groups: tuple[SourceApiGroupRead, ...]
 
 
 class DataSourceRead(DataPlatformReadModel):
@@ -199,9 +412,9 @@ class DataSourceRead(DataPlatformReadModel):
     environment: str
     credential_configured: bool
     config: dict[str, object]
-    enabled: bool
     health_status: str
     last_checked_at: datetime | None
+    health_check_interval_seconds: int
     quota_policy: dict[str, object]
     compliance_policy: dict[str, object]
     created_by: str
@@ -251,6 +464,7 @@ class SourceHealthCheckRead(DataPlatformReadModel):
     latency_ms: int
     error_category: str | None
     error_code: str | None
+    error: ApiErrorDetailRead | None
     quota_summary: dict[str, object]
     observed_schema_hash: str | None
     checked_at: datetime
@@ -261,19 +475,59 @@ class SourceHealthCheckBatchRead(DataPlatformReadModel):
     results: tuple[SourceHealthCheckRead, ...]
 
 
+class SourceConnectionTestItemRead(DataPlatformReadModel):
+    stream_key: str
+    kind: str
+    status: str
+    latency_ms: int
+    error_category: str | None
+    error_code: str | None
+    error: ApiErrorDetailRead | None
+
+
+class SourceConnectionTestRead(DataPlatformReadModel):
+    connector_code: str
+    connector_revision: int
+    results: tuple[SourceConnectionTestItemRead, ...]
+
+
+class SourceConnectionTestCreate(BaseModel):
+    connector_code: str = Field(min_length=1, max_length=96)
+    connector_revision: int = Field(ge=1)
+    credential_ref: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=500,
+        json_schema_extra={"writeOnly": True},
+    )
+    credentials: dict[str, SecretStr] | None = Field(
+        default=None,
+        json_schema_extra={"writeOnly": True},
+    )
+    config: dict[str, object] = Field(default_factory=dict)
+    source_id: str | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class DataSourceCreate(BaseModel):
     connector_code: str = Field(min_length=1, max_length=96)
     connector_revision: int = Field(ge=1)
     source_key: str = Field(min_length=1, max_length=160)
     name: str = Field(min_length=1, max_length=160)
     environment: str
-    credential_ref: str = Field(
+    credential_ref: str | None = Field(
+        default=None,
         min_length=1,
         max_length=500,
         json_schema_extra={"writeOnly": True},
     )
+    credentials: dict[str, SecretStr] | None = Field(
+        default=None,
+        json_schema_extra={"writeOnly": True},
+    )
     config: dict[str, object] = Field(default_factory=dict)
-    enabled: bool = True
+    health_check_interval_seconds: int = Field(default=3600, ge=300, le=604800)
     quota_policy: dict[str, object] = Field(default_factory=dict)
     compliance_policy: dict[str, object] = Field(default_factory=dict)
 
@@ -290,8 +544,12 @@ class DataSourceUpdate(BaseModel):
         max_length=500,
         json_schema_extra={"writeOnly": True},
     )
+    credentials: dict[str, SecretStr] | None = Field(
+        default=None,
+        json_schema_extra={"writeOnly": True},
+    )
     config: dict[str, object] | None = None
-    enabled: bool | None = None
+    health_check_interval_seconds: int | None = Field(default=None, ge=300, le=604800)
     quota_policy: dict[str, object] | None = None
     compliance_policy: dict[str, object] | None = None
 
@@ -722,12 +980,12 @@ class PublishedAssetReleaseRead(DataPlatformReadModel):
     idempotent_replay: bool
 
 
-class DataPlatformErrorDetail(BaseModel):
-    code: str
-    message: str
+class DataPlatformErrorDetail(ApiErrorDetailRead):
+    pass
 
 
 class DataPlatformErrorResponse(BaseModel):
+    error: DataPlatformErrorDetail
     detail: DataPlatformErrorDetail
 
 
@@ -747,9 +1005,7 @@ class DataAccessSelectorCreate(BaseModel):
     def validate_selector(self) -> DataAccessSelectorCreate:
         if self.release_id is not None:
             if self.snapshot_id is not None or self.release_channel is not None:
-                raise ValueError(
-                    "release_id 不能与 snapshot_id 或 release_channel 同时使用。"
-                )
+                raise ValueError("release_id 不能与 snapshot_id 或 release_channel 同时使用。")
         elif self.release_channel is None:
             raise ValueError("未指定 release_id 时必须提供 release_channel。")
         return self

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20260730_0112"
+FINAL_REVISION = "20260801_0115"
 PRE_CLEANUP_REVISION = "20260730_0111"
 
 LEGACY_TABLES = frozenset(
@@ -60,6 +60,7 @@ TARGET_DATA_PLATFORM_TABLES = frozenset(
         "dataset_snapshots",
         "asset_releases",
         "data_query_receipts",
+        "standard_data_cache_entries",
     }
 )
 

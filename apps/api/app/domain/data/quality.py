@@ -1073,7 +1073,7 @@ def validate_asset_check_definition_target(
     else:
         source = sources.get(str(target["source_id"]))
         referenced = source
-        active = isinstance(source, Source) and source.enabled
+        active = isinstance(source, Source) and not source.is_retired
         stream_id = target.get("source_stream_id")
         if stream_id is not None:
             stream = source_streams.get(str(stream_id))

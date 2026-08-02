@@ -26,6 +26,7 @@ _AUDITED_FIELD_NAMES = frozenset(
         "coverage_constraints",
         "enabled",
         "environment",
+        "health_check_interval_seconds",
         "name",
         "permission_evidence",
         "quota_policy",

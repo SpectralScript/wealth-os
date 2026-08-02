@@ -60,9 +60,9 @@ describe("DM-35A 质量检查与问题处置", () => {
     renderWithQuery(<DataQualityWorkspace />);
 
     expect(await screen.findByText("缺失交易日")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "不可变检查结果" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "首次检查结果" })).toBeTruthy();
     expect(screen.getByText(checkResult.result_hash)).toBeTruthy();
-    expect(screen.getByText(/处置不会修改原始检查事实/)).toBeTruthy();
+    expect(screen.getByText(/处理问题不会改写首次生成的检查记录/)).toBeTruthy();
   });
 
   it("豁免强制收集用途、独立批准确认与期限，并保留原证据", async () => {
@@ -94,7 +94,7 @@ describe("DM-35A 质量检查与问题处置", () => {
     fireEvent.change(screen.getByLabelText("处置说明"), {
       target: { value: "仅研究回测临时接受缺口" },
     });
-    fireEvent.click(screen.getByText("research").closest("label")!);
+    fireEvent.click(screen.getByText("研究").closest("label")!);
     fireEvent.change(screen.getByLabelText("豁免到期时间"), {
       target: { value: "2026-08-30T16:00" },
     });
@@ -113,7 +113,7 @@ describe("DM-35A 质量检查与问题处置", () => {
     });
     expect(disposeQualityIssue.mock.calls[0][1].waiver_expires_at).toBeTruthy();
     expect(notify).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining("原始检查证据保持不变") }),
+      expect.objectContaining({ message: expect.stringContaining("首次检查证据保持不变") }),
     );
     expect(screen.getByText(checkResult.result_hash)).toBeTruthy();
   });

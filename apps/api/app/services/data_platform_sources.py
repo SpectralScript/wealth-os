@@ -46,7 +46,6 @@ def list_selected_sources(
             DataAssetModel.asset_key == asset_key,
             SourceSelectionPolicyModel.status == "active",
             SourceSelectionPolicyEntryModel.enabled.is_(True),
-            SourceModel.enabled.is_(True),
         )
         .order_by(
             SourceSelectionPolicyEntryModel.priority.asc(),

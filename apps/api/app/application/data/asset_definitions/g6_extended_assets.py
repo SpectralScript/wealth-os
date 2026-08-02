@@ -1,4 +1,4 @@
-"""G6 扩展资产的统一契约骨架与各资产专用语义。
+"""标准数据之外的支撑资产契约与专用语义。
 
 统一骨架只消除 Definition/Policy 的机械重复；每个资产仍拥有独立永久身份、
 契约、物化、质量规则、输入 DAG 和 point-in-time 语义。
@@ -179,118 +179,6 @@ SPECS: tuple[ExtendedAssetSpec, ...] = (
         (("instrument_identities", "cn_a_instruments"),),
     ),
     ExtendedAssetSpec(
-        "cn_a_adjustment_factors",
-        "中国 A 股复权因子",
-        "提供 raw、前复权和后复权的可审计点时因子。",
-        AssetKind.TIMESERIES,
-        (
-            _f("instrument_id", "string", "永久证券 UUID。"),
-            _f("effective_date", "date", "因子生效日期。"),
-            _f("raw_factor", "float64", "原始价格因子。"),
-            _f("qfq_factor", "float64", "前复权因子。"),
-            _f("hfq_factor", "float64", "后复权因子。"),
-            _KNOWN,
-            _INGESTED,
-        ),
-        ("instrument_id", "effective_date", "known_at"),
-        ("instrument_id",),
-        "effective_date",
-        "effective_date",
-        (
-            _raw(
-                "adjustment_factors",
-                "price_adjustment_factor",
-                "instrument_id",
-                "effective_date",
-                "raw_factor",
-                "qfq_factor",
-                "hfq_factor",
-                "known_at",
-            ),
-        ),
-        (("instrument_identities", "cn_a_instruments"),),
-    ),
-    ExtendedAssetSpec(
-        "cn_a_corporate_actions",
-        "中国 A 股公司行动",
-        "记录分红、拆并股、配股等稀疏事件与账户权益输入。",
-        AssetKind.EVENT,
-        (
-            _f("action_id", "string", "稳定公司行动 UUID。"),
-            _f("instrument_id", "string", "永久证券 UUID。"),
-            _f("event_type", "string", "dividend、split、rights 或 merger。"),
-            _f("ex_date", "date", "除权除息日。"),
-            _f("record_date", "date", "股权登记日。"),
-            _f("pay_date", "date", "支付日。", True),
-            _f("cash_amount", "float64", "每股现金额。"),
-            _f("ratio", "float64", "股份或配售比例。"),
-            _KNOWN,
-            _INGESTED,
-        ),
-        ("action_id", "known_at"),
-        ("instrument_id",),
-        "ex_date",
-        "ex_date",
-        (
-            _raw(
-                "corporate_actions",
-                "corporate_action_event",
-                "action_id",
-                "instrument_id",
-                "event_type",
-                "ex_date",
-                "record_date",
-                "pay_date",
-                "cash_amount",
-                "ratio",
-                "known_at",
-                allow_empty=True,
-            ),
-        ),
-        (("instrument_identities", "cn_a_instruments"),),
-    ),
-    ExtendedAssetSpec(
-        "cn_a_financial_facts",
-        "中国 A 股财务事实",
-        "合并利润表、资产负债表和现金流量表的规范财务事实。",
-        AssetKind.TIMESERIES,
-        (
-            _f("instrument_id", "string", "永久证券 UUID。"),
-            _f("period_end", "date", "报告期末。"),
-            _f("statement_type", "string", "income、balance_sheet 或 cash_flow。"),
-            _f("line_item", "string", "规范财务科目。"),
-            _f("value", "float64", "财务数值。"),
-            _f("currency", "string", "ISO 4217 币种。"),
-            _f("published_at", "timestamp", "报表正式发布时间。"),
-            _KNOWN,
-            _INGESTED,
-        ),
-        ("instrument_id", "period_end", "statement_type", "line_item", "known_at"),
-        ("instrument_id",),
-        "period_end",
-        "period_end",
-        tuple(
-            _raw(
-                stream,
-                f"financial_statement_{stream}",
-                "instrument_id",
-                "period_end",
-                "statement_type",
-                "line_item",
-                "value",
-                "currency",
-                "published_at",
-                "known_at",
-            )
-            for stream in (
-                "income_statement",
-                "balance_sheet",
-                "cash_flow_statement",
-            )
-        ),
-        (("instrument_identities", "cn_a_instruments"),),
-    ),
-    ExtendedAssetSpec(
         "fx_rates",
         "外汇汇率",
         "按明确 base/quote 方向提供 UTC 时点汇率。",
@@ -317,39 +205,6 @@ SPECS: tuple[ExtendedAssetSpec, ...] = (
                 "quote_currency",
                 "rate",
                 "rate_at",
-                "known_at",
-            ),
-        ),
-    ),
-    ExtendedAssetSpec(
-        "interest_rates",
-        "估值利率曲线",
-        "按币种、期限和 day-count 口径提供 UTC 时点估值利率。",
-        AssetKind.TIMESERIES,
-        (
-            _f("curve_code", "string", "稳定利率曲线代码。"),
-            _f("currency", "string", "曲线币种。"),
-            _f("tenor", "string", "期限，如 ON、1M 或 10Y。"),
-            _f("rate", "float64", "十进制年化利率，可为负。"),
-            _f("rate_at", "timestamp", "利率有效 UTC 时点。"),
-            _f("day_count", "string", "ACT/365、ACT/360 或 30/360。"),
-            _KNOWN,
-            _INGESTED,
-        ),
-        ("curve_code", "tenor", "rate_at", "known_at"),
-        ("curve_code",),
-        "rate_at",
-        "rate_at",
-        (
-            _raw(
-                "interest_rates",
-                "interest_rate_curve",
-                "curve_code",
-                "currency",
-                "tenor",
-                "rate",
-                "rate_at",
-                "day_count",
                 "known_at",
             ),
         ),
@@ -505,7 +360,7 @@ SPECS: tuple[ExtendedAssetSpec, ...] = (
 )
 
 SPECS_BY_KEY = MappingProxyType({spec.key: spec for spec in SPECS})
-G6_EXTENDED_ASSET_KEYS = tuple(spec.asset_key for spec in SPECS)
+SUPPORTING_ASSET_KEYS = tuple(spec.asset_key for spec in SPECS)
 
 
 def _arrow_type(type_: str) -> pa.DataType:
@@ -652,11 +507,12 @@ def build_extended_asset_definition(asset_key: str) -> AssetDefinition:
         )
         for index, (input_name, upstream) in enumerate(spec.upstreams, start=1)
     )
+    materialization_version = 4
     materialization = MaterializationDefinition(
-        id=spec.id("materialization"),
+        id=spec.id(f"materialization-v{materialization_version}"),
         data_contract_id=contract.id,
         code=DefinitionCode(f"{spec.key}_v1"),
-        version=1,
+        version=materialization_version,
         status=DefinitionStatus.DRAFT,
         materialization_kind=(
             MaterializationKind.TRANSFORMATION if not spec.streams else MaterializationKind.IMPORT
@@ -689,7 +545,7 @@ def build_extended_asset_definition(asset_key: str) -> AssetDefinition:
         default_parameters=(
             {
                 "feature_name": "adjusted_close",
-                "parameters_hash": str(stable_hash({"mode": "qfq"})),
+                "parameters_hash": str(stable_hash({"mode": "raw_factor"})),
             }
             if spec.key == "derived_market_features"
             else {}
@@ -708,22 +564,31 @@ def build_extended_asset_definition(asset_key: str) -> AssetDefinition:
 
 
 def _upstream_schema_hash(asset_key: str) -> ContentHash:
-    if asset_key == "cn_a_instruments":
-        from app.application.data.asset_definitions.cn_a_instruments import (
-            build_cn_a_instruments_definition,
-        )
+    from app.application.data.standard_data_catalog import (
+        StandardDataCatalog,
+        StandardDataItemNotFoundError,
+    )
 
-        value = build_cn_a_instruments_definition().contract.schema_hash
-    elif asset_key == "cn_a_daily_bars":
-        from app.application.data.asset_definitions.cn_a_daily_bars import (
-            build_cn_a_daily_bars_definition,
-        )
-
-        value = build_cn_a_daily_bars_definition().contract.schema_hash
-    else:
+    try:
+        standard_item = StandardDataCatalog().get_item(asset_key)
+    except StandardDataItemNotFoundError:
         value = build_extended_asset_definition(asset_key).contract.schema_hash
-    assert value is not None
-    return value
+        assert value is not None
+        return value
+    return stable_hash(
+        {
+            "standard_data_item": standard_item.code,
+            "fields": tuple(
+                {
+                    "name": field.name,
+                    "type": field.type,
+                    "nullable": field.nullable,
+                    "unit": field.unit,
+                }
+                for field in standard_item.fields
+            ),
+        }
+    )
 
 
 def _normalization_semantics(spec: ExtendedAssetSpec) -> dict[str, object]:
@@ -736,26 +601,9 @@ def _normalization_semantics(spec: ExtendedAssetSpec) -> dict[str, object]:
             "production_gate": "status_must_equal_tradable",
             "daily_baseline": "every_instrument_session",
         },
-        "cn_a_adjustment_factors": {
-            "price_modes": ["raw", "qfq", "hfq"],
-            "factor_domain": "strictly_positive",
-        },
-        "cn_a_corporate_actions": {
-            "zero_event_coverage": "explicit_partition",
-            "entitlement_inputs": ["record_date", "pay_date", "cash_amount", "ratio"],
-        },
-        "cn_a_financial_facts": {
-            "required_statements": ["income", "balance_sheet", "cash_flow"],
-            "future_data_guard": "published_at_lte_decision_time",
-        },
         "fx_rates": {
             "quote_direction": "one_base_equals_rate_quote",
             "timestamp_timezone": "UTC",
-        },
-        "interest_rates": {
-            "rate_unit": "decimal_annualized",
-            "timestamp_timezone": "UTC",
-            "day_count_required": True,
         },
         "gics_classifications": {
             "licensed_file": True,
@@ -865,7 +713,7 @@ def build_extended_source_selection_policy(
             SourceSelectionPolicyEntry(
                 priority,
                 (SourceSelectionRole.PRIMARY if priority == 1 else SourceSelectionRole.CROSS_CHECK),
-                spec.id("materialization"),
+                build_extended_asset_definition(asset_key).materializations[0].id,
                 source_id,
                 source_stream_id,
                 SourceCoverageFilter({}),
@@ -930,31 +778,12 @@ def _validate_rows(spec: ExtendedAssetSpec, rows: list[dict[str, object]]) -> No
             "terminated",
         }:
             raise ValueError("交易状态无效。")
-        if spec.key == "cn_a_adjustment_factors" and any(
-            _number(row, name) <= 0 for name in ("raw_factor", "qfq_factor", "hfq_factor")
-        ):
-            raise ValueError("复权因子必须严格为正。")
-        if spec.key == "cn_a_corporate_actions":
-            UUID(str(row["action_id"]))
-            if _number(row, "cash_amount") < 0 or _number(row, "ratio") < 0:
-                raise ValueError("公司行动金额和比例不能为负。")
-        if spec.key == "cn_a_financial_facts":
-            if row["statement_type"] not in {"income", "balance_sheet", "cash_flow"}:
-                raise ValueError("财务报表类型无效。")
-            if _timestamp(row, "published_at") > _timestamp(row, "known_at"):
-                raise ValueError("财务事实不能早于正式发布时间可知。")
         if spec.key == "fx_rates":
             if (
                 row["currency_pair"] != f"{row['base_currency']}/{row['quote_currency']}"
                 or _number(row, "rate") <= 0
             ):
                 raise ValueError("货币对方向或汇率无效。")
-        if spec.key == "interest_rates" and (
-            row["day_count"] not in {"ACT/365", "ACT/360", "30/360"}
-            or not row["currency"]
-            or not row["tenor"]
-        ):
-            raise ValueError("利率期限、币种或 day-count 口径无效。")
         if spec.key == "gics_classifications":
             if (
                 _HASH.fullmatch(str(row["file_hash"])) is None
@@ -1097,7 +926,7 @@ def _derived_transform(
                 "instrument_id": bar["instrument_id"],
                 "feature_date": effective,
                 "feature_name": feature_name,
-                "value": float(bar["close"]) * float(factor["qfq_factor"]),
+                "value": float(bar["close"]) * float(factor["raw_factor"]),
                 "upstream_snapshot_hash": upstream_hash,
                 "calculation_hash": calculation_hash,
                 "parameters_hash": parameters_hash,
@@ -1146,16 +975,20 @@ def build_extended_check_registry() -> AssetCheckEvaluatorRegistry:
     return registry
 
 
-def register_extended_asset_definitions(registry: DefinitionRegistry) -> None:
-    for spec in SPECS:
-        registry.register(spec.asset_key, _definition_provider(spec))
-
-
-def _definition_provider(spec: ExtendedAssetSpec) -> Callable[[], AssetDefinition]:
-    def provide() -> AssetDefinition:
+def _definition_builder(spec: ExtendedAssetSpec) -> Callable[[], AssetDefinition]:
+    def build() -> AssetDefinition:
         return build_extended_asset_definition(spec.key)
 
-    return provide
+    return build
+
+
+def register_supporting_asset_definitions(
+    registry: DefinitionRegistry,
+) -> None:
+    """登记标准数据目录依赖的交易状态、汇率、分类和派生资产。"""
+
+    for spec in SPECS:
+        registry.register(spec.asset_key, _definition_builder(spec))
 
 
 def resolve_point_in_time(
@@ -1195,22 +1028,3 @@ def is_production_tradable(
         decision_time=decision_time,
     )
     return row["status"] == "tradable"
-
-
-def resolve_adjustment_factor(
-    batches: tuple[pa.RecordBatch, ...],
-    *,
-    instrument_id: str,
-    effective_date: date,
-    mode: str,
-    decision_time: datetime,
-) -> float:
-    if mode not in {"raw", "qfq", "hfq"}:
-        raise ValueError("复权模式必须是 raw、qfq 或 hfq。")
-    row = resolve_point_in_time(
-        "cn_a_adjustment_factors",
-        batches,
-        identity={"instrument_id": instrument_id, "effective_date": effective_date},
-        decision_time=decision_time,
-    )
-    return _number(row, f"{mode}_factor")

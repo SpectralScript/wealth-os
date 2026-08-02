@@ -223,6 +223,10 @@ class PartitionPlannerRegistry:
                     partition_field="valid_from",
                     timezone="UTC",
                 ),
+                "effective_date_daily_range_planner": DailyRangePartitionPlanner(
+                    partition_field="effective_date",
+                    timezone="Asia/Shanghai",
+                ),
                 "session_date_daily_range_planner": DailyRangePartitionPlanner(
                     partition_field="session_date",
                     timezone="Asia/Shanghai",
@@ -454,7 +458,6 @@ class RunPartitionPlanner:
         source = unit_of_work.sources.get(binding.source_id)
         if (
             source is None
-            or not source.enabled
             or source.lock_version != binding.source_lock_version
         ):
             raise PartitionPlanningConcurrencyError("Source 配置版本已漂移，必须创建新 Run。")
@@ -526,7 +529,6 @@ class RunPartitionPlanner:
         if (
             source is None
             or source.lock_version != binding.source_lock_version
-            or not source.enabled
             or stream is None
             or stream.lock_version != binding.source_stream_lock_version
             or not stream.enabled

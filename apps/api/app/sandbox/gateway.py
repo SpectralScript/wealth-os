@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 
+from app.api.error_handlers import register_api_error_handlers
 from app.sandbox.protocol import (
     SandboxGatewayExecutionRequest,
     SandboxGatewayExecutionResponse,
@@ -75,6 +76,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+register_api_error_handlers(app)
 
 
 def require_gateway_token(authorization: str | None = Header(default=None)) -> None:

@@ -460,8 +460,6 @@ def validate_source_selection_references(
         if policy.status is DefinitionStatus.ACTIVE and entry.enabled:
             if definition.status is not DefinitionStatus.ACTIVE:
                 raise ValueError("active 政策的 enabled 候选必须引用 active 物化定义。")
-            if not source.enabled:
-                raise ValueError("active 政策的 enabled 候选不能引用 disabled Source。")
             if (
                 entry.source_stream_id is not None
                 and not source_streams[entry.source_stream_id].enabled

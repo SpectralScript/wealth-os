@@ -86,7 +86,7 @@ export function ResearchMarketPanel({
                   <Link href="/data/runs">同步市场基础数据</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/data/assets">查看数据资产</Link>
+                  <Link href="/data/assets">查看标准数据</Link>
                 </Button>
               </EmptyActionGroup>
             }

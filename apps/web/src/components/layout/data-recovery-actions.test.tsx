@@ -33,7 +33,7 @@ describe("DataRecoveryActionGroup", () => {
     expect(screen.getByRole("link", { name: "同步证券主数据" }).getAttribute("href")).toBe(
       "/data/runs",
     );
-    expect(screen.getByRole("link", { name: "查看数据资产" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "查看标准数据" }).getAttribute("href")).toBe(
       "/data/assets",
     );
   });

@@ -22,14 +22,83 @@ export function getApiBaseUrl() {
   return process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL;
 }
 
-export async function parseError(response: Response) {
-  const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-  const detail = formatApiErrorDetail(payload?.detail);
-  if (detail) {
-    return errorMessages[detail] ?? detail;
+export type ApiErrorDetail = {
+  category: string;
+  code: string;
+  diagnostics: Record<string, unknown>;
+  message: string;
+  request_id: string | null;
+  retryable: boolean;
+  suggestion: string;
+  title: string;
+};
+
+export class ApiClientError extends Error {
+  readonly category: string;
+  readonly code: string;
+  readonly diagnostics: Record<string, unknown>;
+  readonly requestId: string | null;
+  readonly retryable: boolean;
+  readonly serverMessage: string;
+  readonly status: number;
+  readonly suggestion: string;
+  readonly title: string;
+
+  constructor(detail: ApiErrorDetail, status: number, displayMessage?: string) {
+    super(displayMessage ?? detail.message);
+    this.name = "ApiClientError";
+    this.category = detail.category;
+    this.code = detail.code;
+    this.diagnostics = detail.diagnostics;
+    this.requestId = detail.request_id;
+    this.retryable = detail.retryable;
+    this.serverMessage = detail.message;
+    this.status = status;
+    this.suggestion = detail.suggestion;
+    this.title = detail.title;
   }
-  const message = typeof payload?.message === "string" ? payload.message : null;
-  return message ? (errorMessages[message] ?? message) : `请求失败，状态码 ${response.status}`;
+
+  get isPermissionDenied() {
+    return this.status === 401 || this.status === 403 || this.category === "authorization";
+  }
+
+  static async fromResponse(response: Response) {
+    const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    const canonical = isRecord(payload?.error) ? payload.error : null;
+    const legacyDetail = isRecord(payload?.detail) ? payload.detail : null;
+    const source = canonical ?? legacyDetail;
+    const legacyMessage = formatApiErrorDetail(payload?.detail);
+    const message =
+      (typeof source?.message === "string" ? source.message : null) ??
+      legacyMessage ??
+      `请求失败，状态码 ${response.status}`;
+    const code = typeof source?.code === "string" ? source.code : statusErrorCode(response.status);
+    const category =
+      typeof source?.category === "string" ? source.category : statusErrorCategory(response.status);
+    const requestId =
+      (typeof source?.request_id === "string" ? source.request_id : null) ??
+      response.headers.get("X-Request-ID");
+    const detail: ApiErrorDetail = {
+      category,
+      code,
+      diagnostics: isRecord(source?.diagnostics) ? source.diagnostics : {},
+      message,
+      request_id: requestId,
+      retryable:
+        typeof source?.retryable === "boolean" ? source.retryable : response.status >= 500,
+      suggestion:
+        typeof source?.suggestion === "string"
+          ? source.suggestion
+          : "请检查输入和服务状态后重试。",
+      title:
+        typeof source?.title === "string"
+          ? source.title
+          : response.status >= 500
+            ? "请求未完成"
+            : "请求内容有误",
+    };
+    return new ApiClientError(detail, response.status, errorMessages[message] ?? message);
+  }
 }
 
 function formatApiErrorDetail(detail: unknown): string | null {
@@ -70,6 +139,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+function statusErrorCode(status: number) {
+  if (status === 401 || status === 403) return "permission_denied";
+  if (status === 404) return "resource_not_found";
+  if (status === 409) return "conflict";
+  if (status === 400 || status === 405 || status === 422) return "invalid_request";
+  if (status >= 500) return "internal_error";
+  return "request_failed";
+}
+
+function statusErrorCategory(status: number) {
+  if (status === 401 || status === 403) return "authorization";
+  if (status === 404) return "not_found";
+  if (status === 409) return "conflict";
+  if (status === 400 || status === 405 || status === 422) return "validation";
+  if (status >= 500) return "internal";
+  return "request";
+}
+
 export function authHeaders(accessToken?: string | null): HeadersInit {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
 }
@@ -84,7 +171,7 @@ export async function getJson<TResponse>(
   });
 
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await ApiClientError.fromResponse(response);
   }
 
   return response.json() as Promise<TResponse>;
@@ -107,7 +194,7 @@ export async function postJson<TResponse, TBody>(
   });
 
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await ApiClientError.fromResponse(response);
   }
 
   return response.json() as Promise<TResponse>;
@@ -128,7 +215,7 @@ export async function putJson<TResponse, TBody>(
   });
 
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await ApiClientError.fromResponse(response);
   }
 
   return response.json() as Promise<TResponse>;
@@ -149,7 +236,7 @@ export async function patchJson<TResponse, TBody>(
   });
 
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await ApiClientError.fromResponse(response);
   }
 
   return response.json() as Promise<TResponse>;

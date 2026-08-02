@@ -1,7 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DataPlatformWorkspaceFrame } from "@/features/data-platform/data-platform-workspace-frame";
+import {
+  DataPlatformErrorState,
+  formatStandardDataPreviewValue,
+} from "@/features/data-platform/data-platform-presenters";
 import {
   createDataPlatformClient,
   DataPlatformApiError,
@@ -48,7 +52,11 @@ describe("DM-32 数据平台前端基础设施", () => {
       vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
-            detail: { code: "permission_denied", message: "forbidden" },
+            detail: {
+              code: "permission_denied",
+              diagnostics: { stage: "authorize" },
+              message: "forbidden",
+            },
           }),
           { headers: { "Content-Type": "application/json" }, status: 403 },
         ),
@@ -64,23 +72,64 @@ describe("DM-32 数据平台前端基础设施", () => {
       code: "permission_denied",
       isPermissionDenied: true,
       message: "当前账号没有执行此操作的权限。",
+      serverMessage: "forbidden",
       status: 403,
     });
+    expect((error as DataPlatformApiError).diagnostics).toEqual({ stage: "authorize" });
   });
 
-  it("提供与生产导航隔离的新工作区 frame", () => {
+  it("按需展示标准数据错误的外部服务原始详情", () => {
+    const error = new DataPlatformApiError({
+      category: "upstream",
+      code: "source_unavailable",
+      diagnostics: {
+        api_name: "daily",
+        connector_code: "tushare",
+        original_error_message: "抱歉，您没有访问该接口的权限",
+        original_error_type: "Exception",
+        stage: "request_source_api",
+      },
+      message: "tushare.daily 请求失败：当前凭证没有接口权限。",
+      requestId: "data-request-123",
+      retryable: false,
+      status: 503,
+      suggestion: "请检查 TuShare Token 的接口权限。",
+      title: "外部数据读取失败",
+    });
+
+    render(<DataPlatformErrorState error={error} />);
+
+    expect(screen.getByText("外部数据读取失败")).toBeTruthy();
+    expect(screen.getByText(/tushare\.daily 请求失败/)).toBeTruthy();
+    expect(screen.getByText(/请检查 TuShare Token 的接口权限/)).toBeTruthy();
+    expect(screen.getByText("data-request-123")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "查看技术详情" }));
+    expect(screen.getByText(/抱歉，您没有访问该接口的权限/)).toBeTruthy();
+    expect(screen.getByText(/request_source_api/)).toBeTruthy();
+  });
+
+  it("以稳定精度展示标准数据预览值", () => {
+    expect(formatStandardDataPreviewValue(1925298924.8200002)).toBe("1925298924.82");
+    expect(formatStandardDataPreviewValue(119371535.00000001)).toBe("119371535");
+    expect(formatStandardDataPreviewValue(null)).toBe("—");
+    expect(formatStandardDataPreviewValue(true)).toBe("是");
+  });
+
+  it("工作区只呈现当前页面内容，不重复左侧边栏导航", () => {
     render(
-      <DataPlatformWorkspaceFrame description="查看目标资产契约。" title="数据资产">
+      <DataPlatformWorkspaceFrame description="查看标准数据约定。" title="标准数据">
         <p>目录内容</p>
       </DataPlatformWorkspaceFrame>,
     );
 
     expect(screen.getByTestId("data-platform-workspace")).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: "数据平台工作区" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "数据平台工作区" })).toBeNull();
     expect(
-      screen.getByRole("link", { name: "数据资产" }).getAttribute("aria-current"),
-    ).toBe("page");
-    expect(screen.getByText("权威数据平台")).toBeTruthy();
+      screen.queryByText(
+        "所有工作区共享同一数据资产契约、Snapshot、Release、Lineage 与查询证据。",
+      ),
+    ).toBeNull();
+    expect(screen.getByText("数据管理中心")).toBeTruthy();
     expect(screen.getByText("目录内容")).toBeTruthy();
   });
 });

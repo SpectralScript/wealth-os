@@ -42,10 +42,10 @@ describe("DM-34 自动化与运行", () => {
 
     renderWithQuery(<DataAutomationsWorkspace />);
 
-    expect(await screen.findByText("market_calendar")).toBeTruthy();
-    expect(screen.getAllByText("range").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("end_to_end").length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("触发方式")).toBeTruthy();
+    expect(await screen.findByText("定时（交易日历）")).toBeTruthy();
+    expect(screen.getAllByText("日期范围").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("完整流程").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("拉取方式")).toBeTruthy();
     expect(screen.getByLabelText("范围选择模式")).toBeTruthy();
     expect(screen.getByLabelText("执行目标")).toBeTruthy();
   });
@@ -62,9 +62,9 @@ describe("DM-34 自动化与运行", () => {
     renderWithQuery(<DataRunsWorkspace />);
 
     expect(await screen.findByText("运行中")).toBeTruthy();
-    expect(screen.getByText("automation")).toBeTruthy();
-    expect(screen.getByText("range")).toBeTruthy();
-    expect(screen.getByText("end_to_end")).toBeTruthy();
+    expect(screen.getByText("自动触发")).toBeTruthy();
+    expect(screen.getByText("日期范围")).toBeTruthy();
+    expect(screen.getByText("完整流程")).toBeTruthy();
   });
 
   it("详情展示任务尝试与分区事实，并仅呈现服务端恢复动作", async () => {
@@ -81,15 +81,15 @@ describe("DM-34 自动化与运行", () => {
     renderWithQuery(<DataRunDetailWorkspace runId={runDetail.run.id} />);
 
     expect(await screen.findByText(/extract\.daily/)).toBeTruthy();
-    expect(screen.getByText("Attempt 1")).toBeTruthy();
+    expect(screen.getByText("第 1 次尝试")).toBeTruthy();
     expect(screen.getByText("2026-07-29")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "取消 Run" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "取消运行" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "重跑" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("操作原因"), {
       target: { value: "终止错误范围" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "取消 Run" }));
+    fireEvent.click(screen.getByRole("button", { name: "取消运行" }));
     await waitFor(() =>
       expect(cancelRun).toHaveBeenCalledWith(runDetail.run.id, {
         reason: "终止错误范围",

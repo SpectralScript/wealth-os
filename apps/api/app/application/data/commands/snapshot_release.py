@@ -720,6 +720,9 @@ class AssetReleasePublisher:
                     previous_release=previous_release,
                 )
                 uow.asset_releases.append(release)
+                # ReleaseHead 的复合外键指向刚追加的 Release；显式 flush 固定
+                # PostgreSQL 写入顺序，避免 ORM 在缺少关系映射时先写 Head。
+                uow.flush()
                 if current_head is None:
                     next_head = AssetReleaseHead.initialize(release)
                     uow.asset_release_heads.initialize(next_head)

@@ -1,4 +1,4 @@
-"""AKShare `stock_zh_a_hist` SourceConnector；不复用旧 provider/adapter。"""
+"""AKShare SourceConnector；标准数据流按需注册，原始 API 能力由官方目录约束。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from types import MappingProxyType
-from typing import Protocol, cast, runtime_checkable
+from typing import Any, Protocol, cast, runtime_checkable
 from zoneinfo import ZoneInfo
 
 from app.application.data import (
@@ -42,7 +42,8 @@ AKSHARE_CONNECTOR_VERSION = "1.0.0"
 AKSHARE_IMPLEMENTATION_REF = ConnectorImplementationRef("akshare_sdk_connector")
 AKSHARE_HIST_STREAM_KEY = StreamKey("stock_zh_a_hist")
 AKSHARE_HIST_STREAM_REVISION = 1
-AKSHARE_SUPPORTED_SDK_VERSION = "1.18.63"
+AKSHARE_SUPPORTED_SDK_VERSION = "1.18.81"
+AKSHARE_HIST_FALLBACK_API_NAME = "stock_zh_a_hist_tx"
 AKSHARE_HIST_COLUMNS = (
     "日期",
     "股票代码",
@@ -56,6 +57,24 @@ AKSHARE_HIST_COLUMNS = (
     "涨跌幅",
     "涨跌额",
     "换手率",
+)
+_AKSHARE_TENCENT_HIST_LEGACY_COLUMNS = (
+    "date",
+    "open",
+    "close",
+    "high",
+    "low",
+    "amount",
+)
+_AKSHARE_TENCENT_HIST_COLUMNS = (
+    "date",
+    "open",
+    "close",
+    "high",
+    "low",
+    "volume",
+    "turnover",
+    "amount",
 )
 AKSHARE_HIST_SCHEMA_HASH = stable_hash(
     {
@@ -162,12 +181,18 @@ class AkshareSdkRequest:
 class AkshareSdkResponse:
     body: bytes = field(repr=False)
     sdk_version: str
+    resolved_api_name: str = "stock_zh_a_hist"
 
     def __post_init__(self) -> None:
         if not isinstance(self.body, bytes):
             raise TypeError("AKShare response body 必须是 bytes。")
         if _VERSION_PATTERN.fullmatch(self.sdk_version) is None:
             raise ValueError("sdk_version 必须是规范三段版本。")
+        if self.resolved_api_name not in {
+            "stock_zh_a_hist",
+            AKSHARE_HIST_FALLBACK_API_NAME,
+        }:
+            raise ValueError("resolved_api_name 不是受支持的 AKShare 历史行情 API。")
 
 
 @runtime_checkable
@@ -226,24 +251,72 @@ class AkshareSdkTransport:
                     }
                 ),
             )
+        resolved_api_name = request.api_name
         try:
-            payload = cast(Callable[..., object], function)(
-                **dict(request.keyword_arguments())
-            )
+            payload = cast(Callable[..., object], function)(**dict(request.keyword_arguments()))
+        except Exception as primary_error:
+            if not _should_try_hist_fallback(primary_error):
+                _raise_translated_sdk_exception(primary_error)
+            payload = self._execute_hist_fallback(client, request)
+            resolved_api_name = AKSHARE_HIST_FALLBACK_API_NAME
+        try:
             body = _serialize_sdk_payload(payload)
+        except AkshareTransportError:
+            raise
+        except Exception as exc:
+            _raise_translated_sdk_exception(exc)
+        if len(body) > _MAX_RESPONSE_BYTES:
+            raise AkshareTransportError(
+                "response_too_large",
+                retryable=False,
+            )
+        return AkshareSdkResponse(
+            body=body,
+            sdk_version=sdk_version,
+            resolved_api_name=resolved_api_name,
+        )
+
+    @staticmethod
+    def _execute_hist_fallback(
+        client: object,
+        request: AkshareSdkRequest,
+    ) -> object:
+        fallback = getattr(client, AKSHARE_HIST_FALLBACK_API_NAME, None)
+        if not callable(fallback):
+            raise AkshareTransportError(
+                "sdk_fallback_api_missing",
+                error_code=RunErrorCode.SOURCE_SCHEMA_CHANGED,
+                retryable=False,
+                protocol_status="sdk:fallback_api_missing",
+                schema_fingerprint=stable_hash(
+                    {
+                        "format": "akshare_sdk_api_v1",
+                        "api_name": AKSHARE_HIST_FALLBACK_API_NAME,
+                        "available": False,
+                    }
+                ),
+            )
+        try:
+            payload = cast(Callable[..., object], fallback)(
+                symbol=_tencent_symbol(request.symbol),
+                start_date=request.start_date,
+                end_date=request.end_date,
+                adjust=request.adjust,
+                timeout=request.timeout_seconds,
+            )
+            return _normalize_tencent_hist_payload(payload, symbol=request.symbol)
         except AkshareTransportError:
             raise
         except Exception as exc:
             translated = _translate_sdk_exception(exc)
             if translated is None:
                 raise TimeoutError from None
+            if translated.safe_code == "sdk_request_failed":
+                raise AkshareTransportError(
+                    "sdk_primary_and_fallback_failed",
+                    protocol_status="sdk:fallback_failed",
+                ) from None
             raise translated from None
-        if len(body) > _MAX_RESPONSE_BYTES:
-            raise AkshareTransportError(
-                "response_too_large",
-                retryable=False,
-            )
-        return AkshareSdkResponse(body=body, sdk_version=sdk_version)
 
     def _resolve_client(self) -> tuple[object, str]:
         if self._client is None:
@@ -355,9 +428,7 @@ class AkshareHistConnector:
                 requested_at=requested_at,
                 responded_at=self._now(),
                 body=b"",
-                failure=classify_connector_failure(
-                    safe_code="transport_contract_failed"
-                ),
+                failure=classify_connector_failure(safe_code="transport_contract_failed"),
                 protocol_status="sdk:transport_failed",
                 schema_fingerprint=None,
             )
@@ -402,6 +473,7 @@ class AkshareHistConnector:
             requested_at=requested_at,
             responded_at=responded_at,
             body=response.body,
+            resolved_api_name=response.resolved_api_name,
         )
 
     def _parse_response(
@@ -412,6 +484,7 @@ class AkshareHistConnector:
         requested_at: datetime,
         responded_at: datetime,
         body: bytes,
+        resolved_api_name: str,
     ) -> RawEnvelope:
         try:
             payload = json.loads(body)
@@ -465,6 +538,7 @@ class AkshareHistConnector:
                 body=body,
                 rows=[],
                 source_event_at=None,
+                resolved_api_name=resolved_api_name,
             )
         observed_schema_hash = _observed_schema_hash(
             columns,
@@ -502,6 +576,7 @@ class AkshareHistConnector:
             body=body,
             rows=valid_rows,
             source_event_at=_source_event_at(valid_rows),
+            resolved_api_name=resolved_api_name,
         )
 
     def _success_envelope(
@@ -514,13 +589,17 @@ class AkshareHistConnector:
         body: bytes,
         rows: list[list[object]],
         source_event_at: datetime | None,
+        resolved_api_name: str = "stock_zh_a_hist",
     ) -> RawEnvelope:
         row_count = len(rows)
         return RawEnvelope(
             source_id=request.source_id,
             source_stream_id=request.source_stream_id,
             request_fingerprint=request.fingerprint,
-            request_summary=_request_summary(hist_request),
+            request_summary=_request_summary(
+                hist_request,
+                resolved_api_name=resolved_api_name,
+            ),
             source_request_id=None,
             pagination=PaginationEvidence(
                 mode=PaginationMode.NONE,
@@ -533,12 +612,10 @@ class AkshareHistConnector:
             responded_at=responded_at,
             acquired_at=self._now(),
             source_event_at=source_event_at,
-            protocol_status="sdk:ok",
-            status=(
-                RawEnvelopeStatus.EMPTY
-                if row_count == 0
-                else RawEnvelopeStatus.COMPLETE
+            protocol_status=(
+                "sdk:ok" if resolved_api_name == "stock_zh_a_hist" else "sdk:ok:fallback"
             ),
+            status=(RawEnvelopeStatus.EMPTY if row_count == 0 else RawEnvelopeStatus.COMPLETE),
             media_type="application/json",
             content_encoding="utf-8",
             compression=None,
@@ -624,9 +701,7 @@ class AkshareHistConnector:
                 remaining=None,
                 reset_at=None,
             ),
-            rate_limit=_rate_limit_evidence(
-                retry_after_seconds=retry_after_seconds
-            ),
+            rate_limit=_rate_limit_evidence(retry_after_seconds=retry_after_seconds),
             source_checksum=None,
             schema_fingerprint=schema_fingerprint,
             connector_code=self.connector_code,
@@ -685,9 +760,7 @@ class AkshareHistConnector:
             or request.stream_revision != AKSHARE_HIST_STREAM_REVISION
             or request.expected_schema_hash != AKSHARE_HIST_SCHEMA_HASH
         ):
-            raise AkshareConnectorError(
-                "ConnectorRequest 与 AKShare stock_zh_a_hist 定义不一致。"
-            )
+            raise AkshareConnectorError("ConnectorRequest 与 AKShare stock_zh_a_hist 定义不一致。")
 
     def _now(self) -> datetime:
         value = self._clock()
@@ -782,6 +855,124 @@ def akshare_hist_stream_definition() -> StreamDefinition:
         },
         status=PublishedDefinitionStatus.ACTIVE,
     )
+
+
+def _should_try_hist_fallback(exc: Exception) -> bool:
+    """仅在网络连接被拒绝或中断时切换上游，避免绕过限流与权限控制。"""
+
+    class_names = {cls.__name__.lower() for cls in type(exc).__mro__}
+    return bool(
+        class_names
+        & {
+            "chunkedencodingerror",
+            "connectionerror",
+            "contentdecodingerror",
+            "proxyerror",
+            "remotedisconnected",
+            "sslerror",
+        }
+    )
+
+
+def _raise_translated_sdk_exception(exc: Exception) -> None:
+    translated = _translate_sdk_exception(exc)
+    if translated is None:
+        raise TimeoutError from None
+    raise translated from None
+
+
+def _tencent_symbol(symbol: str) -> str:
+    if symbol.startswith("6"):
+        return f"sh{symbol}"
+    if symbol.startswith(("0", "3")):
+        return f"sz{symbol}"
+    raise AkshareTransportError(
+        "sdk_fallback_symbol_unsupported",
+        retryable=False,
+        protocol_status="sdk:fallback_symbol_unsupported",
+    )
+
+
+def _normalize_tencent_hist_payload(payload: object, *, symbol: str) -> object:
+    """把 AKShare 腾讯历史行情列对齐到当前原始行情契约，并保留缺失字段。"""
+
+    columns = getattr(payload, "columns", None)
+    if not isinstance(columns, Iterable) or isinstance(
+        columns,
+        (str, bytes, Mapping),
+    ):
+        raise AkshareTransportError(
+            "sdk_fallback_payload_changed",
+            error_code=RunErrorCode.SOURCE_SCHEMA_CHANGED,
+            retryable=False,
+            protocol_status="sdk:fallback_payload_changed",
+            schema_fingerprint=stable_hash(
+                {
+                    "format": "akshare_tencent_payload_v1",
+                    "payload_type": type(payload).__name__,
+                }
+            ),
+        )
+    source_columns = tuple(str(column) for column in columns)
+    if source_columns not in {
+        _AKSHARE_TENCENT_HIST_LEGACY_COLUMNS,
+        _AKSHARE_TENCENT_HIST_COLUMNS,
+    }:
+        raise AkshareTransportError(
+            "sdk_fallback_schema_changed",
+            error_code=RunErrorCode.SOURCE_SCHEMA_CHANGED,
+            retryable=False,
+            protocol_status="sdk:fallback_schema_changed",
+            schema_fingerprint=stable_hash(
+                {
+                    "format": "akshare_tencent_payload_v1",
+                    "columns": source_columns,
+                }
+            ),
+        )
+    copier = getattr(payload, "copy", None)
+    renamer = getattr(payload, "rename", None)
+    if not callable(copier) or not callable(renamer):
+        raise AkshareTransportError(
+            "sdk_fallback_payload_changed",
+            error_code=RunErrorCode.SOURCE_SCHEMA_CHANGED,
+            retryable=False,
+            protocol_status="sdk:fallback_payload_changed",
+            schema_fingerprint=stable_hash(
+                {
+                    "format": "akshare_tencent_payload_v1",
+                    "payload_type": type(payload).__name__,
+                }
+            ),
+        )
+    frame = cast(Any, copier())
+    column_mapping = {
+        "date": "日期",
+        "open": "开盘",
+        "close": "收盘",
+        "high": "最高",
+        "low": "最低",
+    }
+    if source_columns == _AKSHARE_TENCENT_HIST_COLUMNS:
+        column_mapping.update(
+            {
+                "volume": "成交量",
+                "amount": "成交额",
+                "turnover": "换手率",
+            }
+        )
+    else:
+        # 旧版接口只有 amount，且该列表示成交量，而不是当前版本中的成交额。
+        column_mapping["amount"] = "成交量"
+    frame = frame.rename(columns=column_mapping)
+    frame["股票代码"] = symbol
+    if source_columns == _AKSHARE_TENCENT_HIST_COLUMNS:
+        # 腾讯接口返回小数形式（0.0034），主接口的换手率契约使用百分数（0.34）。
+        frame["换手率"] = frame["换手率"] * 100
+    for column in ("成交额", "振幅", "涨跌幅", "涨跌额", "换手率"):
+        if column not in frame.columns:
+            frame[column] = None
+    return frame[list(AKSHARE_HIST_COLUMNS)]
 
 
 def _serialize_sdk_payload(payload: object) -> bytes:
@@ -976,10 +1167,15 @@ def _source_event_at(rows: list[list[object]]) -> datetime | None:
     return datetime(latest.year, latest.month, latest.day, tzinfo=_SHANGHAI)
 
 
-def _request_summary(request: _HistRequest) -> Mapping[str, object]:
+def _request_summary(
+    request: _HistRequest,
+    *,
+    resolved_api_name: str = "stock_zh_a_hist",
+) -> Mapping[str, object]:
     return MappingProxyType(
         {
             "api_name": "stock_zh_a_hist",
+            "resolved_api_name": resolved_api_name,
             "symbol": request.symbol,
             "start_date": request.start_date,
             "end_date": request.end_date,

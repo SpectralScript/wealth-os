@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.error_handlers import register_api_error_handlers
 from app.api.v1.auth import router as auth_router
 from app.api.v1.backtests import router as backtests_router
 from app.api.v1.broker_statement_imports import router as broker_statement_imports_router
@@ -166,6 +167,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    register_api_error_handlers(app)
 
     app.include_router(health_router)
     app.include_router(health_router, prefix=settings.api_v1_prefix)

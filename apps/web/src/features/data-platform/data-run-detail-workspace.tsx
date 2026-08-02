@@ -24,6 +24,7 @@ import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
   DataPlatformStatus,
+  dataPlatformValueLabel,
   formatDataPlatformDateTime,
   JsonEvidence,
 } from "@/features/data-platform/data-platform-presenters";
@@ -61,7 +62,7 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
   });
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能查看 Run 详情。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能查看运行详情。</LoginRequiredState>;
   }
 
   const detail = runQuery.data;
@@ -70,10 +71,10 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
     <DataPlatformWorkspaceFrame
       actions={
         <Button asChild size="sm" variant="outline">
-          <Link href="/data/runs">返回 Run 目录</Link>
+          <Link href="/data/runs">返回运行记录</Link>
         </Button>
       }
-      description="任务、执行尝试、分区与审计均来自服务端事实，不由前端合成状态。"
+      description="这里查看标准数据是否完成拉取、转换、检查和保存，以及每一步是否成功。外部响应正文不会写入平台存储。"
       title={detail ? `${detail.run.asset_key} · ${detail.run.status}` : runId}
     >
       {runQuery.isPending ? <LoadingState>正在加载运行详情…</LoadingState> : null}
@@ -86,9 +87,15 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
             <FactCard label="正式状态">
               <DataPlatformStatus status={detail.run.status} />
             </FactCard>
-            <FactCard label="触发来源">{detail.run.trigger_origin}</FactCard>
-            <FactCard label="范围选择">{detail.run.selection_mode}</FactCard>
-            <FactCard label="执行目标">{detail.run.run_target}</FactCard>
+            <FactCard label="触发来源">
+              {dataPlatformValueLabel(detail.run.trigger_origin)}
+            </FactCard>
+            <FactCard label="处理范围">
+              {dataPlatformValueLabel(detail.run.selection_mode)}
+            </FactCard>
+            <FactCard label="执行目标">
+              {dataPlatformValueLabel(detail.run.run_target)}
+            </FactCard>
           </div>
           <Card>
             <CardHeader>
@@ -106,9 +113,9 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>服务端恢复动作</CardTitle>
+              <CardTitle>取消或重试</CardTitle>
               <CardDescription>
-                取消与重跑按钮只按 `allowed_actions` 出现，并由后端再次校验当前状态。
+                页面只显示当前状态允许的操作；提交后系统会再次核对，避免重复取消或重试。
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -134,7 +141,7 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
                     type="button"
                     variant="destructive"
                   >
-                    取消 Run
+                    取消运行
                   </Button>
                 ) : null}
                 {detail.run.allowed_actions.includes("retry") ? (
@@ -158,13 +165,13 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
             <CardHeader>
               <CardTitle>步骤时间线</CardTitle>
               <CardDescription>
-                Task 与 Attempt 状态分别展示；Attempt 是不可变执行证据。
+                按处理步骤展示每次执行尝试，方便定位失败发生在哪一步、哪一次尝试。
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {detail.tasks.length === 0 ? (
-                <DataPlatformEmptyState title="尚无任务事实">
-                  Run 已创建，但 Worker 尚未登记任务。
+                <DataPlatformEmptyState title="尚无处理步骤">
+                  运行记录已经创建，但执行节点尚未登记具体步骤。
                 </DataPlatformEmptyState>
               ) : (
                 detail.tasks.map((task) => (
@@ -184,9 +191,9 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
                           className="flex flex-wrap items-center gap-2 rounded-md bg-muted/40 p-2 text-xs"
                           key={attempt.id}
                         >
-                          <Badge variant="outline">Attempt {attempt.attempt_number}</Badge>
+                          <Badge variant="outline">第 {attempt.attempt_number} 次尝试</Badge>
                           <DataPlatformStatus status={attempt.status} />
-                          <span>Worker：{attempt.worker_id}</span>
+                          <span>执行节点：{attempt.worker_id}</span>
                           <span>心跳：{formatDataPlatformDateTime(attempt.heartbeat_at)}</span>
                         </div>
                       ))}
@@ -198,13 +205,13 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>分区</CardTitle>
-              <CardDescription>每个分区保留来源、行数、字节数、尝试和错误事实。</CardDescription>
+              <CardTitle>处理分区</CardTitle>
+              <CardDescription>每个分区保留外部来源、标准数据行数、字节数、原始载荷数量、尝试和错误事实。</CardDescription>
             </CardHeader>
             <CardContent>
               {detail.partitions.length === 0 ? (
-                <DataPlatformEmptyState title="此 Run 没有分区事实">
-                  非分区执行或尚未完成分区规划。
+                <DataPlatformEmptyState title="此次运行没有分区记录">
+                  本次任务无需分区，或尚未完成分区规划。
                 </DataPlatformEmptyState>
               ) : (
                 <Table>
@@ -212,8 +219,8 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
                     <TableRow>
                       <TableHead>逻辑分区</TableHead>
                       <TableHead>状态</TableHead>
-                      <TableHead>来源</TableHead>
-                      <TableHead>行 / 字节 / Raw</TableHead>
+                      <TableHead>外部数据源</TableHead>
+                      <TableHead>标准数据行数 / 字节 / 原始载荷数</TableHead>
                       <TableHead>尝试</TableHead>
                     </TableRow>
                   </TableHeader>

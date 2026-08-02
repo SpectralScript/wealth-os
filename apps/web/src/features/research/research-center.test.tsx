@@ -1302,7 +1302,7 @@ describe("研究", () => {
     ).toBe("/data/runs");
     expect(
       within(marketState as HTMLElement)
-        .getByRole("link", { name: "查看数据资产" })
+        .getByRole("link", { name: "查看标准数据" })
         .getAttribute("href"),
     ).toBe("/data/assets");
 
@@ -1398,7 +1398,7 @@ describe("研究", () => {
     expect(screen.getByRole("link", { name: "同步行情数据" }).getAttribute("href")).toBe(
       "/data/runs",
     );
-    expect(screen.getByRole("link", { name: "查看数据资产" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "查看标准数据" }).getAttribute("href")).toBe(
       "/data/assets",
     );
   });
@@ -1462,7 +1462,7 @@ describe("研究", () => {
     ).toBe("/data/runs");
     expect(
       within(emptyCandidateState as HTMLElement)
-        .getByRole("link", { name: "查看数据资产" })
+        .getByRole("link", { name: "查看标准数据" })
         .getAttribute("href"),
     ).toBe("/data/assets");
 
@@ -1482,7 +1482,7 @@ describe("研究", () => {
     ).toBe("#research-candidate-instruments");
     expect(
       within(emptyWatchlistState as HTMLElement)
-        .getByRole("link", { name: "查看数据资产" })
+        .getByRole("link", { name: "查看标准数据" })
         .getAttribute("href"),
     ).toBe("/data/assets");
   });
@@ -1845,7 +1845,7 @@ describe("研究", () => {
     expect(screen.getByText(/import pandas as pd/)).toBeTruthy();
     expect(screen.getByText(/import numpy as np/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "检查派生特征数据资产" }).getAttribute("href"),
+      screen.getByRole("link", { name: "检查派生特征标准数据" }).getAttribute("href"),
     ).toBe("/data/assets/derived_market_features");
     expect(
       (screen.getByRole("textbox", { name: "市场" }) as HTMLInputElement).value,

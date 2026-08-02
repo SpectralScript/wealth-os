@@ -130,7 +130,7 @@ class AssetHealthProjector:
                     if source is None:
                         source_states.append((False, SourceHealthStatus.UNHEALTHY))
                         continue
-                    source_states.append((source.enabled, source.health_status))
+                    source_states.append((True, source.health_status))
                     if binding.source_stream_id is not None:
                         stream = uow.source_streams.get(binding.source_stream_id)
                         if stream is None:
@@ -219,7 +219,7 @@ class AssetHealthProjector:
             summary = "尚无 Run 来源绑定可用于当前健康判断。"
         elif any(not enabled or state is SourceHealthStatus.UNHEALTHY for enabled, state in states):
             status = AssetHealthStatus.UNHEALTHY
-            summary = "至少一个绑定 Source/SourceStream 已禁用或不健康。"
+            summary = "至少一个绑定的来源接口不可用或不健康。"
         elif any(state is SourceHealthStatus.DEGRADED for _, state in states):
             status = AssetHealthStatus.DEGRADED
             summary = "至少一个绑定 Source/SourceStream 处于降级状态。"
@@ -228,7 +228,7 @@ class AssetHealthProjector:
             summary = "至少一个绑定 Source/SourceStream 尚无健康结论。"
         else:
             status = AssetHealthStatus.HEALTHY
-            summary = "最近 Run 的全部绑定来源均已启用且健康。"
+            summary = "最近一次运行绑定的全部来源均健康。"
         return AssetHealthFacet(
             code="source",
             status=status,

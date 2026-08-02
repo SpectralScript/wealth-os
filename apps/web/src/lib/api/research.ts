@@ -45,7 +45,7 @@ import {
   createRequestId,
   getApiBaseUrl,
   getJson,
-  parseError,
+  ApiClientError,
   patchJson,
   postJson,
 } from "./core";
@@ -452,7 +452,7 @@ export async function fetchResearchArtifactJson<TResponse>(
     },
   );
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await ApiClientError.fromResponse(response);
   }
   const responseSha256 = response.headers.get("etag")?.replaceAll('"', "");
   if (responseSha256 && responseSha256 !== artifact.sha256) {
@@ -598,6 +598,6 @@ export async function deleteWatchlistItem(
   );
 
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await ApiClientError.fromResponse(response);
   }
 }

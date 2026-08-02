@@ -24,6 +24,8 @@ services:
       ]
     ports:
       - "${API_PORT:-8000}:8000"
+    environment:
+      DATA_SOURCE_CREDENTIAL_SECRET: wealth-quant-development-data-source-secret
     volumes:
       - ./apps/api:/app/apps/api
       - api_venv:/app/apps/api/.venv
@@ -85,6 +87,8 @@ services:
     volumes:
       - ./apps/api:/app/apps/api
       - api_venv:/app/apps/api/.venv
+    environment:
+      DATA_SOURCE_CREDENTIAL_SECRET: wealth-quant-development-data-source-secret
 
   data-scheduler:
     build:

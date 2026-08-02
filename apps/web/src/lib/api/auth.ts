@@ -9,7 +9,7 @@ import type {
   UserRead,
 } from "@/types/auth";
 
-import { getApiBaseUrl, getJson, parseError, postJson } from "./core";
+import { ApiClientError, getApiBaseUrl, getJson, postJson } from "./core";
 
 export function register(payload: RegisterRequest): Promise<TokenResponse> {
   return postJson<TokenResponse, RegisterRequest>("/api/v1/auth/register", payload);
@@ -36,7 +36,7 @@ export async function fetchMe(accessToken: string): Promise<UserRead> {
   });
 
   if (!response.ok) {
-    throw new Error(`获取当前用户失败，状态码 ${response.status}`);
+    throw await ApiClientError.fromResponse(response);
   }
 
   return response.json() as Promise<UserRead>;
@@ -55,6 +55,6 @@ export async function revokeSession(accessToken: string, sessionId: string): Pro
   });
 
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await ApiClientError.fromResponse(response);
   }
 }

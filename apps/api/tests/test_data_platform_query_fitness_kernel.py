@@ -1004,7 +1004,10 @@ def test_asset_health_has_exactly_seven_facets_and_aggregates_failure(
         "pipeline",
     }
 
-    kernel.state.source = _source(enabled=False)
+    kernel.state.source = replace(
+        _source(),
+        health_status=SourceHealthStatus.UNHEALTHY,
+    )
     unhealthy = projector.project(
         asset_key=AssetKey("cn_daily_bars"),
         release_channel=ReleaseChannel.PRODUCTION,

@@ -31,6 +31,7 @@ import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
+  dataPlatformValueLabel,
   JsonEvidence,
 } from "@/features/data-platform/data-platform-presenters";
 import { DataPlatformWorkspaceFrame } from "@/features/data-platform/data-platform-workspace-frame";
@@ -79,7 +80,7 @@ export function DataAccessWorkspace() {
     onSuccess: (queryResult) => {
       setResult(queryResult);
       notify({
-        message: `预览完成：返回 ${queryResult.row_count} 行，扫描 ${queryResult.scanned_bytes} bytes。`,
+        message: `预览完成：返回 ${queryResult.row_count} 行，扫描 ${queryResult.scanned_bytes} 字节。`,
         variant: "success",
       });
     },
@@ -100,7 +101,7 @@ export function DataAccessWorkspace() {
   const examples = useMemo(() => buildExamples(form), [form]);
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能预览和接入目标数据。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能预览和接入平台标准数据。</LoginRequiredState>;
   }
 
   function runPreview() {
@@ -122,14 +123,14 @@ export function DataAccessWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="固定 Snapshot、用途、范围、决策时点、口径和字段，执行有界预览并保存 QueryReceipt。"
+      description="这里按指定的标准数据快照、用途、时间范围和口径安全预览平台标准数据。业务查询不会直接读取外部数据源的原始响应。"
       title="查询与接入"
     >
       <Card>
         <CardHeader>
           <CardTitle>查询预览</CardTitle>
           <CardDescription>
-            只使用 typed selector；最多 100 行、16 个字段、64 MiB 扫描预算，不接受任意 SQL。
+            每次最多预览 100 行、16 个字段并扫描 64 MiB；只支持结构化条件，不执行任意 SQL。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -146,13 +147,13 @@ export function DataAccessWorkspace() {
             <div className="grid gap-4 md:grid-cols-2">
               <TextField
                 id="query-asset"
-                label="Asset key"
+                label="标准数据标识"
                 onChange={(assetKey) => setForm((current) => ({ ...current, assetKey }))}
                 value={form.assetKey}
               />
               <TextField
                 id="query-snapshot"
-                label="固定 Snapshot ID"
+                label="固定快照 ID"
                 onChange={(snapshotId) =>
                   setForm((current) => ({ ...current, snapshotId }))
                 }
@@ -198,7 +199,7 @@ export function DataAccessWorkspace() {
               />
               <DateField
                 id="query-decision-time"
-                label="决策时点"
+                label="数据可见截止时间"
                 onChange={(decisionTime) =>
                   setForm((current) => ({ ...current, decisionTime }))
                 }
@@ -207,7 +208,7 @@ export function DataAccessWorkspace() {
             </div>
             <Field>
               <FieldLabel htmlFor="query-fields">字段（逗号分隔）</FieldLabel>
-              <FieldDescription>最多 16 个显式字段；不支持 *。</FieldDescription>
+              <FieldDescription>请明确填写 1 至 16 个字段，不支持用 * 选择全部字段。</FieldDescription>
               <Input
                 id="query-fields"
                 onChange={(event) =>
@@ -217,8 +218,8 @@ export function DataAccessWorkspace() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="query-semantics">请求口径 JSON</FieldLabel>
-              <FieldDescription>口径将冻结进 QueryReceipt。</FieldDescription>
+              <FieldLabel htmlFor="query-semantics">数据口径 JSON</FieldLabel>
+              <FieldDescription>复权方式、币种和时区等口径会写入查询回执，便于复现。</FieldDescription>
               <Textarea
                 id="query-semantics"
                 onChange={(event) =>
@@ -249,7 +250,7 @@ export function DataAccessWorkspace() {
               onClick={runPreview}
               type="button"
             >
-              {queryMutation.isPending ? "正在预览" : "执行有界预览"}
+              {queryMutation.isPending ? "正在预览" : "开始安全预览"}
             </Button>
           </FieldGroup>
         </CardContent>
@@ -258,7 +259,7 @@ export function DataAccessWorkspace() {
         <CardHeader>
           <CardTitle>API 与 Python 示例</CardTitle>
           <CardDescription>
-            示例始终包含固定 Snapshot、显式口径和范围；凭证只从环境变量读取。
+            示例已带上固定快照、数据口径和时间范围；访问凭证只从环境变量读取。
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 lg:grid-cols-2">
@@ -279,14 +280,14 @@ export function DataAccessWorkspace() {
           <CardTitle>预览结果</CardTitle>
           <CardDescription>
             {result
-              ? `Snapshot ${result.snapshot_id} · ${result.row_count} 行 · ${result.scanned_bytes} bytes`
+              ? `标准数据快照 ${result.snapshot_id} · ${result.row_count} 行 · ${result.scanned_bytes} 字节`
               : "尚未执行查询。"}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {!result ? (
             <DataPlatformEmptyState title="没有预览结果">
-              填写固定 Snapshot 后执行有界查询。
+              填写固定快照 ID 后开始安全预览。
             </DataPlatformEmptyState>
           ) : null}
           {result ? <PreviewTable result={result} /> : null}
@@ -294,9 +295,9 @@ export function DataAccessWorkspace() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>QueryReceipt</CardTitle>
+          <CardTitle>查询回执</CardTitle>
           <CardDescription>
-            回执冻结消费者、用途、版本、范围、口径、字段、hash、质量与签名。
+            查询回执记录使用者、用途、数据版本、范围、口径、字段、校验值、质量状态和签名，方便审计与复现。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -329,7 +330,7 @@ export function DataAccessWorkspace() {
               />
             </div>
           ) : (
-            <DataPlatformEmptyState title="尚无 QueryReceipt">
+            <DataPlatformEmptyState title="尚无查询回执">
               每次成功预览都会返回独立签名回执。
             </DataPlatformEmptyState>
           )}
@@ -337,9 +338,9 @@ export function DataAccessWorkspace() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>消费者影响</CardTitle>
+          <CardTitle>下游使用影响</CardTitle>
           <CardDescription>
-            基于查询固定的 Snapshot 读取有界 lineage；权限不足时明确失败。
+            根据固定快照查看已登记的下游使用方，帮助判断版本变化可能影响哪些研究、策略或任务。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -348,8 +349,8 @@ export function DataAccessWorkspace() {
             <DataPlatformErrorState error={lineage.error} onRetry={() => lineage.refetch()} />
           ) : null}
           {lineage.data && consumers.length === 0 ? (
-            <DataPlatformEmptyState title="尚无消费者影响">
-              当前 Snapshot 没有已登记下游消费者。
+            <DataPlatformEmptyState title="尚无下游使用记录">
+              当前标准数据快照没有已登记的下游使用方。
             </DataPlatformEmptyState>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -367,14 +368,14 @@ export function DataAccessWorkspace() {
 
 function buildQueryPayload(form: QueryForm): DataQueryCreate {
   if (!form.assetKey.trim() || !form.snapshotId.trim()) {
-    throw new Error("必须明确 Asset key 和固定 Snapshot ID。");
+    throw new Error("必须填写标准数据标识和固定快照 ID。");
   }
   const fields = form.fields
     .split(",")
     .map((field) => field.trim())
     .filter(Boolean);
   if (!fields.length || fields.length > 16 || fields.includes("*")) {
-    throw new Error("字段必须为 1 至 16 个显式字段，且不能使用 *。");
+    throw new Error("请明确填写 1 至 16 个字段，不能使用 *。");
   }
   return {
     decision_time: new Date(form.decisionTime).toISOString(),
@@ -541,7 +542,7 @@ function SelectField({
           <SelectGroup>
             {options.map((option) => (
               <SelectItem key={option} value={option}>
-                {option}
+                {dataPlatformValueLabel(option)}
               </SelectItem>
             ))}
           </SelectGroup>
@@ -578,7 +579,7 @@ function DateField({
 function parseJsonObject(value: string): Record<string, unknown> {
   const parsed = JSON.parse(value) as unknown;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("查询口径必须是 JSON object。");
+    throw new Error("查询口径必须是 JSON 对象。");
   }
   return parsed as Record<string, unknown>;
 }

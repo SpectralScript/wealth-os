@@ -14,6 +14,7 @@ import { LoginRequiredState } from "@/features/auth/login-required-state";
 import {
   DataPlatformErrorState,
   DataPlatformStatus,
+  dataPlatformValueLabel,
   formatDataPlatformDateTime,
   JsonEvidence,
 } from "@/features/data-platform/data-platform-presenters";
@@ -43,7 +44,7 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
       void queryClient.invalidateQueries({
         queryKey: dataPlatformQueryKeys.automations.all(),
       });
-      notify({ message: "自动化政策状态已更新。", variant: "success" });
+      notify({ message: "标准数据拉取计划状态已更新。", variant: "success" });
     },
   });
   const triggerMutation = useMutation({
@@ -51,14 +52,14 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
     onSuccess: (accepted) => {
       void queryClient.invalidateQueries({ queryKey: dataPlatformQueryKeys.runs.all() });
       notify({
-        message: accepted.reused ? "已有等价 Run，已返回既有运行。" : "自动化 Run 已受理。",
+        message: accepted.reused ? "已有内容相同的运行，已返回现有记录。" : "新的自动运行已受理。",
         variant: "success",
       });
     },
   });
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能查看自动化政策。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能查看标准数据拉取计划。</LoginRequiredState>;
   }
 
   const policy = policyQuery.data;
@@ -70,10 +71,10 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
           <Link href="/data/automations">返回自动化目录</Link>
         </Button>
       }
-      description="查看版本化政策定义、触发事实和服务端允许的恢复动作。"
+      description="这里查看目标标准数据何时拉取、处理哪些范围，并按当前状态启用、暂停或立即拉取。外部响应只在处理过程中短暂使用，不会单独保存。"
       title={policy?.name ?? policyKey}
     >
-      {policyQuery.isPending ? <LoadingState>正在加载自动化政策…</LoadingState> : null}
+      {policyQuery.isPending ? <LoadingState>正在加载标准数据拉取计划…</LoadingState> : null}
       {policyQuery.isError ? (
         <DataPlatformErrorState error={policyQuery.error} onRetry={() => policyQuery.refetch()} />
       ) : null}
@@ -82,22 +83,22 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
           <div className="grid gap-4 lg:grid-cols-3">
             <Card>
               <CardHeader>
-                <CardTitle>政策状态</CardTitle>
+                <CardTitle>计划状态</CardTitle>
                 <CardDescription>
                   {policy.policy_key} r{policy.revision}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col items-start gap-2">
                 <DataPlatformStatus status={policy.status} />
-                <p className="text-sm">资产：{policy.asset_key}</p>
+                <p className="text-sm">目标标准数据：{policy.asset_key}</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>触发</CardTitle>
+                <CardTitle>拉取方式</CardTitle>
               </CardHeader>
               <CardContent>
-                <p>{policy.trigger_type}</p>
+                <p>{dataPlatformValueLabel(policy.trigger_type)}</p>
                 <JsonEvidence value={policy.trigger_config} />
               </CardContent>
             </Card>
@@ -106,17 +107,17 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
                 <CardTitle>范围与目标</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-2 text-sm">
-                <p>选择模式：{policy.selection_mode}</p>
-                <p>执行目标：{policy.run_target}</p>
+                <p>数据范围：{dataPlatformValueLabel(policy.selection_mode)}</p>
+                <p>执行目标：{dataPlatformValueLabel(policy.run_target)}</p>
                 <JsonEvidence value={policy.scope_template} />
               </CardContent>
             </Card>
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>服务端动作</CardTitle>
+              <CardTitle>可用操作</CardTitle>
               <CardDescription>
-                只呈现 `allowed_actions` 返回的动作；状态转移由后端校验。
+                页面只显示当前状态允许的操作；提交后系统还会再次校验，避免重复或冲突操作。
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -170,7 +171,7 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
                     type="button"
                     variant="secondary"
                   >
-                    立即触发
+                    立即拉取
                   </Button>
                 ) : null}
               </div>
@@ -178,7 +179,7 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>触发事实与审计</CardTitle>
+              <CardTitle>触发记录与操作审计</CardTitle>
               <CardDescription>
                 最近触发：{formatDataPlatformDateTime(policy.last_fire_at)}；下次触发：
                 {formatDataPlatformDateTime(policy.next_fire_at)}

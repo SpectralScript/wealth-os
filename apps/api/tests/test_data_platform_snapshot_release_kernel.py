@@ -342,6 +342,9 @@ class _Uow:
     def __exit__(self, *_args: object) -> None:
         return None
 
+    def flush(self) -> None:
+        return None
+
     def commit(self) -> None:
         if self._state.failed_commits:
             self._state.failed_commits -= 1

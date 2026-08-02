@@ -17,6 +17,7 @@ from app.application.data import (
     ConfigureSourceStreamCommand,
     CreateSourceCommand,
     DataPlatformUnitOfWorkFactory,
+    DeleteSourceCommand,
     SourceControlConcurrencyError,
     SourceHealthService,
     SourceManager,
@@ -152,7 +153,7 @@ def _create_source(manager: SourceManager) -> None:
             environment=SourceEnvironment.PRODUCTION,
             credential_ref=CredentialRef("vault://wealth-quant/sources/primary"),
             config={"base_url": "https://example.test"},
-            enabled=True,
+            health_check_interval_seconds=3600,
             quota_policy={"requests": 80},
             compliance_policy={"allowed_purposes": ["research"]},
             actor="user:data-admin",
@@ -205,8 +206,8 @@ def test_source_manager_validates_schema_and_never_exposes_vault_binding(
     assert audit[0].changed_fields == (
         "compliance_policy",
         "config",
-        "enabled",
         "environment",
+        "health_check_interval_seconds",
         "name",
         "quota_policy",
         "source_key",
@@ -227,7 +228,7 @@ def test_source_manager_validates_schema_and_never_exposes_vault_binding(
                     "base_url": "https://example.test",
                     "innocent_unknown_field": "raw-secret-value",
                 },
-                enabled=True,
+                health_check_interval_seconds=3600,
                 quota_policy={},
                 compliance_policy={},
                 actor="user:data-admin",
@@ -373,6 +374,178 @@ def test_schema_drift_and_gateway_failure_are_sanitized(
     ).probe(SOURCE_STREAM_ID)
     assert failed.health_check.error_code == "probe_execution_failed"
     assert "raw-secret-value" not in repr(failed)
+
+
+def test_latest_formal_connection_check_determines_health(
+    unit_of_work_factory: DataPlatformUnitOfWorkFactory,
+) -> None:
+    manager = _manager(
+        unit_of_work_factory,
+        ids=(
+            SOURCE_ID,
+            "60000000-0000-0000-0000-000000000015",
+            SOURCE_STREAM_ID,
+            "60000000-0000-0000-0000-000000000016",
+        ),
+    )
+    _create_source(manager)
+    _configure_stream(manager)
+
+    class Gateway:
+        def __init__(self) -> None:
+            self.healthy = False
+
+        def probe(self, _target: object) -> SourceProbeObservation:
+            return SourceProbeObservation(
+                kind=(
+                    HealthCheckKind.CONNECTIVITY
+                    if self.healthy
+                    else HealthCheckKind.SCHEMA
+                ),
+                status=(
+                    SourceHealthStatus.HEALTHY
+                    if self.healthy
+                    else SourceHealthStatus.UNHEALTHY
+                ),
+                latency_ms=12,
+                error_category=None if self.healthy else HealthErrorCategory.UPSTREAM,
+                error_code=None if self.healthy else "temporary_failure",
+            )
+
+    gateway = Gateway()
+    observed_at = [NOW + timedelta(minutes=1)]
+    service = SourceHealthService(
+        unit_of_work_factory,
+        gateway,
+        clock=lambda: observed_at[0],
+        id_factory=_id_factory(
+            "50000000-0000-0000-0000-000000000015",
+            "50000000-0000-0000-0000-000000000016",
+        ),
+    )
+    assert service.probe(SOURCE_STREAM_ID).source.health_status == "unhealthy"
+
+    gateway.healthy = True
+    observed_at[0] = NOW + timedelta(minutes=2)
+    assert service.probe(SOURCE_STREAM_ID).source.health_status == "healthy"
+
+
+def test_periodic_health_check_only_probes_sources_after_their_interval(
+    unit_of_work_factory: DataPlatformUnitOfWorkFactory,
+) -> None:
+    manager = _manager(
+        unit_of_work_factory,
+        ids=(
+            SOURCE_ID,
+            "60000000-0000-0000-0000-000000000015",
+            SOURCE_STREAM_ID,
+            "60000000-0000-0000-0000-000000000016",
+        ),
+    )
+    _create_source(manager)
+    _configure_stream(manager)
+
+    class Gateway:
+        def probe(self, _target: object) -> SourceProbeObservation:
+            return SourceProbeObservation(
+                kind=HealthCheckKind.CONNECTIVITY,
+                status=SourceHealthStatus.HEALTHY,
+                latency_ms=8,
+            )
+
+    observed_at = [NOW + timedelta(minutes=1)]
+    service = SourceHealthService(
+        unit_of_work_factory,
+        Gateway(),
+        clock=lambda: observed_at[0],
+        id_factory=_id_factory(
+            "50000000-0000-0000-0000-000000000015",
+            "50000000-0000-0000-0000-000000000016",
+        ),
+    )
+    service.probe(SOURCE_STREAM_ID)
+
+    observed_at[0] = NOW + timedelta(minutes=30)
+    assert service.probe_due() == 0
+
+    observed_at[0] = NOW + timedelta(minutes=62)
+    assert service.probe_due() == 1
+
+
+def test_configured_source_can_be_checked_without_source_level_enablement(
+    unit_of_work_factory: DataPlatformUnitOfWorkFactory,
+) -> None:
+    manager = _manager(
+        unit_of_work_factory,
+        ids=(
+            SOURCE_ID,
+            "60000000-0000-0000-0000-000000000015",
+            SOURCE_STREAM_ID,
+            "60000000-0000-0000-0000-000000000016",
+            "60000000-0000-0000-0000-000000000017",
+        ),
+    )
+    _create_source(manager)
+    _configure_stream(manager)
+    class Gateway:
+        def probe(self, _target: object) -> SourceProbeObservation:
+            return SourceProbeObservation(
+                kind=HealthCheckKind.SCHEMA,
+                status=SourceHealthStatus.HEALTHY,
+                latency_ms=25,
+                observed_schema_hash=EXPECTED_HASH,
+            )
+
+    result = SourceHealthService(
+        unit_of_work_factory,
+        Gateway(),
+        clock=lambda: NOW + timedelta(minutes=1),
+        id_factory=_id_factory("50000000-0000-0000-0000-000000000015"),
+    ).probe(SOURCE_STREAM_ID)
+
+    assert result.health_check.status == "healthy"
+    assert result.source.health_status == "healthy"
+
+
+def test_delete_source_retires_it_without_deleting_audit_history(
+    unit_of_work_factory: DataPlatformUnitOfWorkFactory,
+) -> None:
+    manager = _manager(
+        unit_of_work_factory,
+        ids=(
+            SOURCE_ID,
+            "60000000-0000-0000-0000-000000000015",
+            "60000000-0000-0000-0000-000000000016",
+        ),
+    )
+    _create_source(manager)
+
+    manager.delete(
+        DeleteSourceCommand(
+            source_id=SOURCE_ID,
+            expected_lock_version=1,
+            actor="user:data-admin",
+        )
+    )
+
+    with unit_of_work_factory() as unit_of_work:
+        assert unit_of_work.sources.get(SOURCE_ID) is None
+        assert unit_of_work.sources.list_all() == ()
+        retired = unit_of_work.sources.get_by_key(SourceKey("primary_market_data"))
+        assert retired is not None
+        assert retired.enabled is False
+        assert retired.is_retired is True
+        assert retired.compliance_policy["_platform_retirement"] == {
+            "retired_at": NOW.isoformat(),
+            "status": "deleted",
+        }
+        audits = unit_of_work.source_configuration_audits.list_for_source(
+            SOURCE_ID,
+            limit=100,
+        )
+    assert {item.action.value for item in audits} == {"source_created", "source_updated"}
+    deleted_audit = next(item for item in audits if item.action.value == "source_updated")
+    assert deleted_audit.changes["changed_fields"] == ("compliance_policy", "enabled")
 
 
 def test_health_projection_can_be_rebuilt_only_from_append_facts(

@@ -4,6 +4,7 @@ import ast
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from importlib.metadata import version
 from pathlib import Path
 from typing import cast
 
@@ -20,6 +21,8 @@ from app.application.data import (
     CatalogPrincipal,
     DataCatalogService,
     DataPlatformUnitOfWorkFactory,
+    SourceHealthService,
+    SourceProbeObservation,
 )
 from app.domain.data import (
     AssetKey,
@@ -32,8 +35,11 @@ from app.domain.data import (
     ContentHash,
     DataAsset,
     DataClassification,
+    HealthCheckKind,
     PaginationMode,
     SourceConnector,
+    SourceHealthStatus,
+    SourceKey,
     StreamDefinition,
     StreamKey,
 )
@@ -43,6 +49,11 @@ from app.infrastructure.data import (
     SqlAlchemyDataPlatformUnitOfWork,
     create_data_platform_session_factory,
 )
+from app.infrastructure.data.builtin_source_catalog import (
+    ensure_supported_source_definitions,
+    supported_source_connector_presentations,
+)
+from app.infrastructure.data.local_source_credentials import EncryptedSourceCredentialStore
 from app.main import create_app
 
 NOW = datetime(2026, 7, 30, 9, tzinfo=UTC)
@@ -206,9 +217,7 @@ def test_asset_api_has_filter_bound_cursor_and_context_honest_health(
         ]
         == []
     )
-    materializations = client.get(
-        "/api/v1/data/assets/catalog_asset_01/materializations"
-    )
+    materializations = client.get("/api/v1/data/assets/catalog_asset_01/materializations")
     assert materializations.status_code == 200
     assert materializations.json() == {
         "items": [],
@@ -235,7 +244,7 @@ def test_source_api_enforces_roles_and_never_returns_credential_binding(
         "environment": "production",
         "credential_ref": "vault://wealth-quant/sources/catalog-primary",
         "config": {"base_url": "https://example.test"},
-        "enabled": True,
+        "health_check_interval_seconds": 1800,
         "quota_policy": {"requests": 80},
         "compliance_policy": {"purposes": ["research"]},
     }
@@ -246,6 +255,14 @@ def test_source_api_enforces_roles_and_never_returns_credential_binding(
     assert "vault://" not in serialized
     assert "catalog-primary" not in serialized
     assert created.json()["source"]["credential_configured"] is True
+    assert created.json()["source"]["health_check_interval_seconds"] == 1800
+    assert "enabled" not in created.json()["source"]
+    assert "delete" in created.json()["allowed_actions"]
+    streams = client.get(f"/api/v1/data/sources/{source_id}/streams")
+    assert streams.status_code == 200
+    assert len(streams.json()) == 1
+    assert streams.json()[0]["source_stream"]["stream_key"] == "daily"
+    assert streams.json()[0]["source_stream"]["enabled"] is True
 
     principal["value"] = CatalogPrincipal(
         subject="user:viewer",
@@ -282,6 +299,162 @@ def test_source_api_enforces_roles_and_never_returns_credential_binding(
     )
     assert unavailable.status_code == 503
     assert unavailable.json()["detail"]["code"] == "service_unavailable"
+
+    principal["value"] = CatalogPrincipal(
+        subject="user:catalog-admin",
+        roles=frozenset({"admin"}),
+    )
+    deleted = client.delete(
+        f"/api/v1/data/sources/{source_id}",
+        params={"expected_lock_version": 2},
+    )
+    assert deleted.status_code == 204
+    assert client.get("/api/v1/data/sources").json()["items"] == []
+    assert client.get(f"/api/v1/data/sources/{source_id}").status_code == 404
+    duplicate = client.post("/api/v1/data/sources", json=payload)
+    assert duplicate.status_code == 409
+
+
+def test_source_api_accepts_direct_token_and_only_persists_ciphertext(
+    tmp_path: Path,
+) -> None:
+    context = _context(tmp_path)
+    store = EncryptedSourceCredentialStore("catalog-source-secret-that-is-long-enough")
+    direct_context = CatalogTestContext(
+        engine=context.engine,
+        factory=context.factory,
+        service=DataCatalogService(
+            context.factory,
+            source_credential_protector=store,
+        ),
+    )
+    client, _principal = _client(direct_context)
+
+    created = client.post(
+        "/api/v1/data/sources",
+        json={
+            "connector_code": CONNECTOR_CODE.value,
+            "connector_revision": 1,
+            "source_key": "direct_token_source",
+            "name": "直接 Token 来源",
+            "environment": "production",
+            "credentials": {"access_token": "never-persist-plain-token"},
+            "config": {"base_url": "https://example.test"},
+            "health_check_interval_seconds": 3600,
+        },
+    )
+
+    assert created.status_code == 201
+    assert "never-persist-plain-token" not in json.dumps(created.json())
+    with context.factory() as unit_of_work:
+        source = unit_of_work.sources.get_by_key(SourceKey("direct_token_source"))
+    assert source is not None
+    assert "never-persist-plain-token" not in source.credential_ref.value
+    assert store.resolve(source.credential_ref).require("access_token") == (
+        "never-persist-plain-token"
+    )
+
+
+def test_unsaved_source_connection_can_be_tested_without_persisting_configuration(
+    tmp_path: Path,
+) -> None:
+    context = _context(tmp_path)
+
+    class HealthyGateway:
+        def probe(self, _target: object) -> SourceProbeObservation:
+            return SourceProbeObservation(
+                kind=HealthCheckKind.SCHEMA,
+                status=SourceHealthStatus.HEALTHY,
+                latency_ms=12,
+                observed_schema_hash=ContentHash(f"sha256:{'a' * 64}"),
+            )
+
+    tested_context = CatalogTestContext(
+        engine=context.engine,
+        factory=context.factory,
+        service=DataCatalogService(
+            context.factory,
+            source_health_service=SourceHealthService(context.factory, HealthyGateway()),
+        ),
+    )
+    client, _principal = _client(tested_context)
+    response = client.post(
+        "/api/v1/data/source-connections/test",
+        json={
+            "connector_code": CONNECTOR_CODE.value,
+            "connector_revision": 1,
+            "credential_ref": "vault://wealth-quant/sources/catalog-test",
+            "config": {"base_url": "https://example.test"},
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["results"] == [
+        {
+            "stream_key": "daily",
+            "kind": "schema",
+            "status": "healthy",
+            "latency_ms": 12,
+            "error_category": None,
+            "error_code": None,
+            "error": None,
+        }
+    ]
+    assert client.get("/api/v1/data/sources").json()["items"] == []
+    assert "vault://" not in json.dumps(response.json())
+
+
+def test_failed_source_connection_returns_safe_canonical_error_details(
+    tmp_path: Path,
+) -> None:
+    context = _context(tmp_path)
+
+    class FailingGateway:
+        def probe(self, _target: object) -> SourceProbeObservation:
+            raise RuntimeError("上游连接失败；token=should-not-leak；request_id=upstream-123")
+
+    tested_context = CatalogTestContext(
+        engine=context.engine,
+        factory=context.factory,
+        service=DataCatalogService(
+            context.factory,
+            source_health_service=SourceHealthService(context.factory, FailingGateway()),
+        ),
+    )
+    client, _principal = _client(tested_context)
+
+    response = client.post(
+        "/api/v1/data/source-connections/test",
+        json={
+            "connector_code": CONNECTOR_CODE.value,
+            "connector_revision": 1,
+            "credential_ref": "vault://wealth-quant/sources/catalog-test",
+            "config": {"base_url": "https://example.test"},
+        },
+    )
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["status"] == "unhealthy"
+    assert result["error_category"] == "unknown"
+    assert result["error_code"] == "probe_execution_failed"
+    assert result["error"] == {
+        "category": "internal",
+        "code": "probe_execution_failed",
+        "diagnostics": {
+            "check_kind": "connectivity",
+            "latency_ms": 0,
+            "original_error_message": ("上游连接失败；token=<已隐藏>；request_id=upstream-123"),
+            "original_error_type": "RuntimeError",
+            "stream_key": "daily",
+        },
+        "message": "平台执行连接测试时发生异常。",
+        "request_id": None,
+        "retryable": True,
+        "suggestion": "请查看安全诊断详情和 API 日志，修复运行环境后重试。",
+        "title": "连接测试执行失败",
+    }
+    assert "should-not-leak" not in json.dumps(response.json())
 
 
 def test_connector_catalog_and_list_queries_are_bounded(
@@ -326,6 +499,104 @@ def test_connector_catalog_and_list_queries_are_bounded(
     assert not hasattr(connectors[0], "credential_schema")
 
 
+def test_builtin_akshare_and_tushare_definitions_are_registered_idempotently(
+    tmp_path: Path,
+) -> None:
+    context = _context(tmp_path)
+    principal = CatalogPrincipal(
+        subject="user:catalog-admin",
+        roles=frozenset({"admin"}),
+    )
+
+    ensure_supported_source_definitions(context.factory)
+    ensure_supported_source_definitions(context.factory)
+
+    connectors = DataCatalogService(
+        context.factory,
+        source_connector_presentations=supported_source_connector_presentations(),
+    ).list_source_connectors(principal)
+    by_code = {item.code: item for item in connectors}
+    assert {"akshare", "tushare"} <= by_code.keys()
+    assert by_code["akshare"].credential_field_names == ()
+    assert by_code["tushare"].credential_field_names == ("access_token",)
+    assert by_code["akshare"].streams[0].stream_key == "stock_zh_a_hist"
+    assert by_code["tushare"].streams[0].stream_key == "daily"
+    assert by_code["akshare"].api_count == 1094
+    assert by_code["tushare"].api_count == 355
+    assert by_code["akshare"].package_name == "AKShare"
+    assert by_code["tushare"].package_name == "TuShare"
+    assert by_code["akshare"].access_mode == "native_package"
+    assert by_code["tushare"].access_mode == "native_package"
+    assert by_code["akshare"].connector_version == version("akshare")
+    assert by_code["akshare"].version_label == f"AKShare {version('akshare')}"
+    assert by_code["akshare"].version_source == "library"
+    assert by_code["akshare"].streams[0].display_name == "A 股历史行情"
+    assert by_code["akshare"].streams[0].documentation_url == (
+        "https://akshare.akfamily.xyz/data/stock/stock.html#id24"
+    )
+    assert by_code["tushare"].connector_version == version("tushare")
+    assert by_code["tushare"].version_label == f"TuShare {version('tushare')}"
+    assert by_code["tushare"].streams[0].documentation_url == (
+        "https://tushare.pro/document/2?doc_id=27"
+    )
+
+    api_catalog = DataCatalogService(
+        context.factory,
+        source_connector_presentations=supported_source_connector_presentations(),
+    ).get_source_connector_apis("akshare", 1, principal)
+    groups_by_title = {group.title: group for group in api_catalog.groups}
+    assert sum(len(group.apis) for group in api_catalog.groups) == 1094
+    assert len(groups_by_title["AKShare 股票数据"].apis) == 375
+    assert len(groups_by_title["AKShare 期货数据"].apis) == 54
+    assert len(groups_by_title["AKShare 公募基金数据"].apis) == 76
+    assert len(groups_by_title["AKShare 指数数据"].apis) == 87
+    assert len(groups_by_title["AKShare 宏观数据"].apis) == 215
+    assert len(groups_by_title["AKShare 包补充接口"].apis) == 88
+    stock_hist = next(
+        api
+        for group in api_catalog.groups
+        for api in group.apis
+        if api.api_name == "stock_zh_a_hist"
+    )
+    assert stock_hist.category_path == ("A股", "历史行情数据")
+    assert stock_hist.documentation_url == (
+        "https://akshare.akfamily.xyz/data/stock/stock.html#id24"
+    )
+    assert {parameter.name for parameter in stock_hist.parameters} >= {
+        "symbol",
+        "start_date",
+        "end_date",
+    }
+
+    tushare_catalog = DataCatalogService(
+        context.factory,
+        source_connector_presentations=supported_source_connector_presentations(),
+    ).get_source_connector_apis("tushare", 1, principal)
+    assert tushare_catalog.package_name == "TuShare"
+    assert tushare_catalog.package_version == version("tushare")
+    assert len(tushare_catalog.groups) == 15
+    assert sum(len(group.apis) for group in tushare_catalog.groups) == 355
+    package_group = next(
+        group for group in tushare_catalog.groups if group.title == "TuShare 包级接口"
+    )
+    assert len(package_group.apis) == 117
+    assert {api.api_name for api in package_group.apis} >= {
+        "get_hist_data",
+        "pro_bar",
+        "get_realtime_quotes",
+    }
+    daily = next(
+        api for group in tushare_catalog.groups for api in group.apis if api.api_name == "daily"
+    )
+    assert daily.description.startswith("获取股票行情数据")
+    assert daily.documentation_url == "https://tushare.pro/document/2?doc_id=27"
+    symbol_parameter = next(
+        parameter for parameter in stock_hist.parameters if parameter.name == "symbol"
+    )
+    assert "ak.stock_zh_a_spot_em()" in symbol_parameter.description
+    assert "**" not in symbol_parameter.description
+
+
 def test_openapi_only_exposes_target_dtos_for_new_routes() -> None:
     schema = create_app().openapi()
     target_paths = {
@@ -333,11 +604,12 @@ def test_openapi_only_exposes_target_dtos_for_new_routes() -> None:
         for path, value in schema["paths"].items()
         if path.startswith("/api/v1/data/assets")
         or path.startswith("/api/v1/data/sources")
+        or path == "/api/v1/data/source-connections/test"
         or path == "/api/v1/data/source-connectors"
     }
     serialized = json.dumps(target_paths, sort_keys=True)
 
-    assert len(target_paths) == 13
+    assert len(target_paths) == 14
     assert "/api/v1/data/assets/{asset_key}/materializations" in target_paths
     for legacy_name in (
         "DataProductRead",

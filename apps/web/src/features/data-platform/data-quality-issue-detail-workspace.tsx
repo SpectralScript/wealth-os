@@ -20,6 +20,7 @@ import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
   DataPlatformStatus,
+  dataPlatformValueLabel,
   formatDataPlatformDateTime,
   JsonEvidence,
 } from "@/features/data-platform/data-platform-presenters";
@@ -72,7 +73,7 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
       void queryClient.invalidateQueries({
         queryKey: dataPlatformQueryKeys.qualityIssues.all(),
       });
-      notify({ message: "质量问题处置已记录，原始检查证据保持不变。", variant: "success" });
+      notify({ message: "质量问题处置已记录，首次检查证据保持不变。", variant: "success" });
     },
   });
 
@@ -111,7 +112,7 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
           </Link>
         </Button>
       }
-      description="治理状态与原始检查结果分离；处置只追加问题状态和审批证据。"
+      description="这里查看平台标准数据的质量问题和首次检查记录，并完成确认、解决、重新打开或限期豁免。"
       title={current?.title ?? issueId}
     >
       {issue.isPending ? <LoadingState>正在加载质量问题…</LoadingState> : null}
@@ -123,20 +124,20 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
           <div className="grid gap-4 lg:grid-cols-3">
             <Card>
               <CardHeader>
-                <CardTitle>治理状态</CardTitle>
+                <CardTitle>处理状态</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col items-start gap-2">
                 <DataPlatformStatus status={current.status} />
-                <p className="text-sm">Owner：{current.owner ?? "未分配"}</p>
+                <p className="text-sm">负责人：{current.owner ?? "未分配"}</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>资产与契约</CardTitle>
+              <CardTitle>标准数据与字段约定</CardTitle>
               </CardHeader>
               <CardContent className="text-sm">
-                <p>Asset：{resolvedAssetKey ?? current.data_asset_id}</p>
-                <p className="font-mono text-xs">{current.data_contract_id}</p>
+                <p>标准数据：{resolvedAssetKey ?? current.data_asset_id}</p>
+                <p className="font-mono text-xs">字段约定：{current.data_contract_id}</p>
               </CardContent>
             </Card>
             <Card>
@@ -149,7 +150,7 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
                 <div className="mt-2 flex flex-wrap gap-1">
                   {current.applicable_purposes.map((purpose) => (
                     <Badge key={purpose} variant="outline">
-                      {purpose}
+                      {dataPlatformValueLabel(purpose)}
                     </Badge>
                   ))}
                 </div>
@@ -169,7 +170,7 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
             <CardHeader>
               <CardTitle>处置</CardTitle>
               <CardDescription>
-                按后端 `allowed_actions` 展示确认、解决、重新打开与受控豁免。
+                页面只显示当前状态允许的操作；所有处理都会保留记录，不会删除首次检查结果。
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -192,28 +193,34 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
                     <Alert>
                       <AlertTitle>豁免会改变用途准入判断</AlertTitle>
                       <AlertDescription>
-                        必须限定用途、独立批准并设置到期时间；原始检查失败仍会保留。
+                        必须限定用途、独立批准并设置到期时间；首次检查失败仍会保留。
                       </AlertDescription>
                     </Alert>
                     <div className="mt-4 grid gap-4">
                       <fieldset>
                         <legend className="text-sm font-medium">适用用途</legend>
                         <div className="mt-2 flex flex-wrap gap-4">
-                          {purposes.map((purpose) => (
-                            <label className="flex items-center gap-2 text-sm" key={purpose}>
-                              <Checkbox
-                                checked={waiverPurposes.includes(purpose)}
-                                onCheckedChange={(checked) =>
-                                  setWaiverPurposes((current) =>
-                                    checked === true
-                                      ? [...current, purpose]
-                                      : current.filter((item) => item !== purpose),
-                                  )
-                                }
-                              />
-                              {purpose}
-                            </label>
-                          ))}
+                          {purposes.map((purpose) => {
+                            const purposeId = `waiver-purpose-${purpose}`;
+                            return (
+                              <div className="flex items-center gap-2 text-sm" key={purpose}>
+                                <Checkbox
+                                  checked={waiverPurposes.includes(purpose)}
+                                  id={purposeId}
+                                  onCheckedChange={(checked) =>
+                                    setWaiverPurposes((current) =>
+                                      checked === true
+                                        ? [...current, purpose]
+                                        : current.filter((item) => item !== purpose),
+                                    )
+                                  }
+                                />
+                                <FieldLabel htmlFor={purposeId}>
+                                  {dataPlatformValueLabel(purpose)}
+                                </FieldLabel>
+                              </div>
+                            );
+                          })}
                         </div>
                       </fieldset>
                       <Field>
@@ -225,15 +232,16 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
                           value={waiverExpiresAt}
                         />
                       </Field>
-                      <label className="flex items-start gap-2 text-sm">
+                      <div className="flex items-start gap-2 text-sm">
                         <Checkbox
                           checked={approvalConfirmed}
+                          id="waiver-approval-confirmation"
                           onCheckedChange={(checked) => setApprovalConfirmed(checked === true)}
                         />
-                        <span>
+                        <FieldLabel htmlFor="waiver-approval-confirmation">
                           我确认当前登录身份是独立批准人，并理解豁免只适用于所选用途和期限。
-                        </span>
-                      </label>
+                        </FieldLabel>
+                      </div>
                     </div>
                   </div>
                 ) : null}
@@ -289,24 +297,24 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>原始不可变检查证据</CardTitle>
+              <CardTitle>首次检查记录</CardTitle>
               <CardDescription>
-                处置前后均按 `result_ids` 展示相同 AssetCheckResult 和 result hash。
+                无论问题如何处理，相关检查结果和校验值都会原样保留，便于复核。
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              {checks.isPending ? <LoadingState>正在加载原始检查证据…</LoadingState> : null}
+              {checks.isPending ? <LoadingState>正在加载首次检查证据…</LoadingState> : null}
               {checks.isError ? (
                 <DataPlatformErrorState error={checks.error} onRetry={() => checks.refetch()} />
               ) : null}
               {!resolvedAssetKey ? (
                 <DataPlatformEmptyState title="无法解析资产">
-                  请从带 Asset 范围的质量目录进入此问题。
+                  请从已选择标准数据的质量目录进入此问题。
                 </DataPlatformEmptyState>
               ) : null}
               {checks.data && originalResults.length === 0 ? (
                 <DataPlatformEmptyState title="检查证据不在当前窗口">
-                  结果可能超出当前 100 条有界查询窗口，请按 Run 或状态进一步定位。
+                  结果可能不在当前最近 100 条记录中，请按运行记录或状态进一步定位。
                 </DataPlatformEmptyState>
               ) : null}
               {originalResults.map((result) => (

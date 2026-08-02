@@ -2,12 +2,44 @@
 
 类型：契约参考
 状态：维护中
-最后核验：2026-07-20
+最后核验：2026-08-01
 权威范围：HTTP 路由、认证、主要请求响应语义和跨领域约束
 
 API 使用 FastAPI 和 Pydantic 声明契约。公开业务路由统一使用 `/api/v1` 前缀，健康检查保留根路径和无版本路径供基础设施使用。
 
 注意：`/api/v1` 是 API 版本号，覆盖 V0 基础框架接口和 V1 已落地接口；它不等同于产品开发计划里的 V1。
+
+## 通用错误响应
+
+主 API、券商连接服务和沙箱网关的 HTTP 失败统一返回 `error` 对象，并在响应头返回
+`X-Request-ID`。前端和其他新调用方应以 `error` 为准；`detail` 暂时保留原字符串、
+校验问题列表或同一结构化详情，供迁移中的旧调用方兼容。
+
+```json
+{
+  "error": {
+    "code": "source_unavailable",
+    "title": "外部数据读取失败",
+    "message": "AKShare 原始接口请求失败。",
+    "category": "upstream",
+    "suggestion": "请检查数据源配置、连接健康和上游服务状态后重试。",
+    "retryable": true,
+    "diagnostics": {
+      "connector_code": "akshare",
+      "original_error_type": "TimeoutError"
+    },
+    "request_id": "web-或服务端生成的请求标识"
+  },
+  "detail": "兼容字段"
+}
+```
+
+- `code` 是稳定的机器可读错误码；页面不得另行维护同一错误码的原因和建议文案。
+- `title`、`message` 和 `suggestion` 可直接用于统一错误组件；`category` 用于归类展示和统计。
+- `retryable` 决定是否提供直接重试；权限、输入或结构不兼容等错误应先处理原因。
+- `diagnostics` 只包含经过脱敏的排障上下文，不得包含 Token、密码、Cookie、Authorization
+  或其他凭证。未处理异常只返回通用描述，原始堆栈仅写入带请求 ID 的服务日志。
+- 调用方应同时记录响应头或 `error.request_id`，用于跨前端、API 和连接服务关联排障。
 
 ## 当前端点总览
 

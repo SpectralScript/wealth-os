@@ -193,6 +193,7 @@ SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-quant-sandbox-gateway:1.2.3
 QLIB_SANDBOX_IMAGE=registry.internal/wealth-quant-qlib-sandbox:1.2.3
 WEB_IMAGE=registry.internal/wealth-quant-web:1.2.3
 JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
+DATA_SOURCE_CREDENTIAL_SECRET=abcdef0123456789abcdef0123456789
 CORS_ORIGINS=https://quant.internal
 POSTGRES_DB=wealth_quant
 POSTGRES_USER=wealth_quant

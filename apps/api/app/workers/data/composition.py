@@ -17,6 +17,7 @@ from app.application.data import (
     RunPartitionPlanner,
     RunPlanningTaskHandler,
     RunTaskGraphBuilder,
+    SourceHealthService,
     StaticTaskQueueRouter,
     TaskExecutionCoordinator,
     TaskOperationContext,
@@ -31,6 +32,12 @@ from app.infrastructure.data import (
     SqlAlchemyDataPlatformUnitOfWork,
     build_production_data_plane_executor,
     create_data_platform_session_factory,
+)
+from app.infrastructure.data.builtin_source_catalog import ensure_supported_source_definitions
+from app.infrastructure.data.production_runtime import (
+    build_local_source_probe_gateway,
+    build_production_source_probe_gateway,
+    build_s3_data_object_backend,
 )
 
 
@@ -63,8 +70,31 @@ def data_platform_unit_of_work_factory() -> DataPlatformUnitOfWorkFactory:
     )
 
 
+@lru_cache
 def automation_evaluator() -> AutomationPolicyEvaluator:
-    return AutomationPolicyEvaluator(data_platform_unit_of_work_factory())
+    factory = data_platform_unit_of_work_factory()
+    ensure_supported_source_definitions(factory)
+    return AutomationPolicyEvaluator(factory)
+
+
+@lru_cache
+def source_health_service() -> SourceHealthService:
+    settings = get_settings()
+    factory = data_platform_unit_of_work_factory()
+    ensure_supported_source_definitions(factory)
+    gateway = (
+        build_production_source_probe_gateway(
+            settings=settings,
+            unit_of_work_factory=factory,
+            backend=build_s3_data_object_backend(settings),
+        )
+        if settings.environment == "production" or settings.artifact_storage_backend == "s3"
+        else build_local_source_probe_gateway(
+            settings=settings,
+            unit_of_work_factory=factory,
+        )
+    )
+    return SourceHealthService(factory, gateway)
 
 
 def task_execution_coordinator() -> TaskExecutionCoordinator:
@@ -122,6 +152,7 @@ __all__ = (
     "automation_evaluator",
     "data_platform_unit_of_work_factory",
     "outbox_publisher",
+    "source_health_service",
     "task_dispatcher",
     "task_execution_coordinator",
 )

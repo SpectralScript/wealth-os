@@ -126,50 +126,21 @@ export const workflowDefinitions = {
   data: {
     title: "数据",
     description:
-      "以数据资产组织契约、来源、自动化、运行、质量、Snapshot、Release 与受控访问。",
+      "管理外部数据连接和平台标准数据。外部响应不直接存储，转换后的标准数据按对象和有效期缓存。",
     defaultWorkspace: "assets",
     workspaces: [
       {
-        value: "assets",
-        label: "数据资产",
-        description: "查看资产目录、契约、物化定义与目录健康。",
-        href: "/data/assets",
-      },
-      {
         value: "sources",
-        label: "数据来源",
-        description: "管理 Connector、Source、Stream、凭证引用与健康状态。",
+        label: "外部数据源",
+        description: "查看外部数据由谁提供、如何连接，以及连接和凭证是否正常。",
         href: "/data/sources",
       },
       {
-        value: "automations",
-        label: "自动化",
-        description: "管理立即、定时、周期和事件触发的 AutomationPolicy。",
-        href: "/data/automations",
-      },
-      {
-        value: "runs",
-        label: "运行",
-        description: "跟踪 Run、Task、Attempt、分区、重试和执行证据。",
-        href: "/data/runs",
-      },
-      {
-        value: "quality",
-        label: "数据质量",
-        description: "查看质量检查、问题、处置与适用性证据。",
-        href: "/data/quality",
-      },
-      {
-        value: "snapshots",
-        label: "版本发布",
-        description: "管理不可变 Snapshot、Release 与发布代次。",
-        href: "/data/snapshots",
-      },
-      {
-        value: "access",
-        label: "查询与接入",
-        description: "通过统一查询、导出、Receipt 与 Lineage 访问数据。",
-        href: "/data/access",
+        value: "assets",
+        label: "标准数据",
+        description: "查找平台标准数据，并按数据项查看定义、管理缓存和查询接入。",
+        aliases: ["automations", "runs", "quality", "snapshots", "access"],
+        href: "/data/assets",
       },
     ],
   },

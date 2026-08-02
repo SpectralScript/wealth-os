@@ -7,7 +7,8 @@ import time
 from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import cast
+from datetime import datetime
+from typing import Literal, cast
 from urllib.parse import quote
 
 import httpx
@@ -19,8 +20,12 @@ from .contracts import (
     FITNESS_PATH,
     LINEAGE_PATH,
     LIST_ASSETS_PATH,
+    LIST_STANDARD_DATA_PATH,
     QUERY_PATH,
     RUN_DETAIL_PATH,
+    STANDARD_DATA_DETAIL_PATH,
+    STANDARD_DATA_LIVE_PATH,
+    STANDARD_DATA_READ_PATH,
 )
 from .errors import DataAPIError, DataContractError, DataRunTimeoutError, DataTransportError
 from .models import (
@@ -31,6 +36,7 @@ from .models import (
     QueryResult,
     RunRequest,
     RunStatus,
+    StandardDataFilter,
 )
 
 type TokenProvider = str | Callable[[], str]
@@ -44,6 +50,12 @@ def _encode_path(value: str) -> str:
     if not value:
         raise ValueError("路径标识不能为空。")
     return quote(value, safe="")
+
+
+def _request_time(value: datetime) -> str:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("start 和 end 必须包含时区。")
+    return value.isoformat()
 
 
 def _authorization_headers(token: TokenProvider) -> dict[str, str]:
@@ -187,6 +199,117 @@ class AsyncAssetsResource:
         return await self._client._request("GET", path)
 
 
+class StandardDataResource:
+    """标准数据目录、按需缓存读取、快照查询与实时直取的统一入口。"""
+
+    def __init__(self, client: DataClient) -> None:
+        self._client = client
+
+    def list(self, *, search: str | None = None) -> JsonObject:
+        params: dict[str, QueryParameter] = {}
+        if search is not None:
+            params["search"] = search
+        return self._client._request("GET", LIST_STANDARD_DATA_PATH, params=params)
+
+    def get(self, item_code: str) -> JsonObject:
+        path = STANDARD_DATA_DETAIL_PATH.format(item_code=_encode_path(item_code))
+        return self._client._request("GET", path)
+
+    def read(
+        self,
+        item_code: str,
+        *,
+        object_ids: tuple[str, ...] = (),
+        start: datetime,
+        end: datetime,
+        refresh: Literal["if_stale", "force", "cache_only"] = "if_stale",
+        limit: int = 5000,
+        filters: tuple[StandardDataFilter, ...] = (),
+    ) -> JsonObject:
+        """优先读取对象级数据库缓存，缺失或过期时才请求外部数据源。"""
+        path = STANDARD_DATA_READ_PATH.format(item_code=_encode_path(item_code))
+        return self._client._request(
+            "POST",
+            path,
+            json={
+                "object_ids": list(object_ids),
+                "start": _request_time(start),
+                "end": _request_time(end),
+                "refresh": refresh,
+                "limit": limit,
+                "filters": [condition.to_payload() for condition in filters],
+            },
+        )
+
+    def live(
+        self,
+        item_code: str,
+        *,
+        limit: int = 500,
+        index_scope: str = "沪深重要指数",
+    ) -> JsonObject:
+        path = STANDARD_DATA_LIVE_PATH.format(item_code=_encode_path(item_code))
+        return self._client._request(
+            "POST",
+            path,
+            json={"limit": limit, "index_scope": index_scope},
+        )
+
+
+class AsyncStandardDataResource:
+    def __init__(self, client: AsyncDataClient) -> None:
+        self._client = client
+
+    async def list(self, *, search: str | None = None) -> JsonObject:
+        params: dict[str, QueryParameter] = {}
+        if search is not None:
+            params["search"] = search
+        return await self._client._request("GET", LIST_STANDARD_DATA_PATH, params=params)
+
+    async def get(self, item_code: str) -> JsonObject:
+        path = STANDARD_DATA_DETAIL_PATH.format(item_code=_encode_path(item_code))
+        return await self._client._request("GET", path)
+
+    async def read(
+        self,
+        item_code: str,
+        *,
+        object_ids: tuple[str, ...] = (),
+        start: datetime,
+        end: datetime,
+        refresh: Literal["if_stale", "force", "cache_only"] = "if_stale",
+        limit: int = 5000,
+        filters: tuple[StandardDataFilter, ...] = (),
+    ) -> JsonObject:
+        path = STANDARD_DATA_READ_PATH.format(item_code=_encode_path(item_code))
+        return await self._client._request(
+            "POST",
+            path,
+            json={
+                "object_ids": list(object_ids),
+                "start": _request_time(start),
+                "end": _request_time(end),
+                "refresh": refresh,
+                "limit": limit,
+                "filters": [condition.to_payload() for condition in filters],
+            },
+        )
+
+    async def live(
+        self,
+        item_code: str,
+        *,
+        limit: int = 500,
+        index_scope: str = "沪深重要指数",
+    ) -> JsonObject:
+        path = STANDARD_DATA_LIVE_PATH.format(item_code=_encode_path(item_code))
+        return await self._client._request(
+            "POST",
+            path,
+            json={"limit": limit, "index_scope": index_scope},
+        )
+
+
 class DataClient:
     """目标数据 API 的同步薄 client；不执行任何服务端业务决策。"""
 
@@ -206,6 +329,7 @@ class DataClient:
             follow_redirects=False,
         )
         self.assets = AssetsResource(self)
+        self.standard_data = StandardDataResource(self)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={str(self._http.base_url)!r}, token=<redacted>)"
@@ -349,6 +473,7 @@ class AsyncDataClient:
             follow_redirects=False,
         )
         self.assets = AsyncAssetsResource(self)
+        self.standard_data = AsyncStandardDataResource(self)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={str(self._http.base_url)!r}, token=<redacted>)"
@@ -481,6 +606,8 @@ class AsyncDataClient:
 __all__ = [
     "AcceptedRun",
     "AsyncDataClient",
+    "AsyncStandardDataResource",
     "DataClient",
+    "StandardDataResource",
     "TERMINAL_RUN_STATUSES",
 ]

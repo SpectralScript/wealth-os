@@ -58,14 +58,16 @@ describe("G8 数据平台前端切换门禁", () => {
     expect(client).not.toContain("provider-catalog");
   });
 
-  it("正式导航只指向目标数据平台页面", () => {
+  it("正式导航将数据管理收敛到外部数据源和标准数据", () => {
     const definitions = readFileSync(
       `${srcRoot}/components/layout/workflow-definitions.ts`,
       "utf8",
     );
 
+    expect(definitions).toContain('href: "/data/sources"');
     expect(definitions).toContain('href: "/data/assets"');
-    expect(definitions).toContain('href: "/data/access"');
+    expect(definitions).not.toContain('href: "/data/access"');
+    expect(definitions).toContain('aliases: ["automations", "runs", "quality", "snapshots", "access"]');
     expect(definitions).not.toMatch(/\/data\/(?:legacy|items|products)/);
   });
 });

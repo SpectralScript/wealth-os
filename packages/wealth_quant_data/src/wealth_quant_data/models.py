@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+import re
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -17,6 +19,8 @@ type JsonObject = dict[str, object]
 type ReleaseChannel = Literal["research", "production"]
 type QueryMode = Literal["snapshot", "point_in_time"]
 type DataPurpose = Literal["research", "backtest", "risk", "performance", "trading"]
+type StandardDataFilterOperator = Literal["eq", "in", "contains", "gte", "lte"]
+type StandardDataFilterScalar = str | int | float | bool
 
 
 def _isoformat(value: datetime) -> str:
@@ -53,6 +57,38 @@ def _boolean(value: object, field_name: str) -> bool:
     if not isinstance(value, bool):
         raise DataContractError(f"响应字段 {field_name} 必须是 boolean。")
     return value
+
+
+@dataclass(frozen=True, slots=True)
+class StandardDataFilter:
+    """使用标准字段名和目录允许的操作筛选转换后的标准数据。"""
+
+    field: str
+    operator: StandardDataFilterOperator
+    values: tuple[StandardDataFilterScalar, ...]
+
+    def __post_init__(self) -> None:
+        if re.fullmatch(r"[a-z][a-z0-9_]{0,95}", self.field) is None:
+            raise ValueError("field 必须是小写字母开头的标准字段名，最长 96 个字符。")
+        if self.operator not in {"eq", "in", "contains", "gte", "lte"}:
+            raise ValueError("operator 必须是 eq、in、contains、gte 或 lte。")
+        if not self.values or len(self.values) > 100:
+            raise ValueError("values 必须包含 1 到 100 个值。")
+        if self.operator != "in" and len(self.values) != 1:
+            raise ValueError("只有 in 操作允许多个值。")
+        if any(
+            not isinstance(value, (str, int, float, bool))
+            or isinstance(value, float) and not math.isfinite(value)
+            for value in self.values
+        ):
+            raise ValueError("values 只能包含文本、整数、有限小数或布尔值。")
+
+    def to_payload(self) -> JsonObject:
+        return {
+            "field": self.field,
+            "operator": self.operator,
+            "values": list(self.values),
+        }
 
 
 @dataclass(frozen=True, slots=True)

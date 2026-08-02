@@ -43,6 +43,7 @@ def test_celery_and_beat_only_register_data_platform_entrypoints() -> None:
     tasks = {str(item["task"]) for item in schedule.values()}
 
     assert tasks == {
+        "wealth_quant.data_platform.check_source_health",
         "wealth_quant.data_platform.execute_tasks",
         "wealth_quant.data_platform.evaluate_automations",
         "wealth_quant.data_platform.publish_outbox",

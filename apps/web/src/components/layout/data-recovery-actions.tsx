@@ -16,7 +16,7 @@ export function DataRecoveryActionGroup({
   primaryHref = "/data/runs",
   primaryLabel,
   secondaryHref = "/data/assets",
-  secondaryLabel = "查看数据资产",
+  secondaryLabel = "查看标准数据",
 }: DataRecoveryActionGroupProps) {
   return (
     <EmptyActionGroup label={groupLabel}>

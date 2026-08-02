@@ -1,4 +1,4 @@
-"""G6 受控交付 StreamDefinition；字段与资产侧通过契约测试对账。"""
+"""支撑资产的受控交付 StreamDefinition；字段与资产契约严格对账。"""
 
 from __future__ import annotations
 
@@ -14,32 +14,6 @@ from app.infrastructure.data.connectors.controlled_json import (
     ControlledJsonStreamSpec,
     controlled_json_connector_definition,
     controlled_json_stream_definition,
-)
-
-CN_A_MARKET_CALENDAR_STREAM_SPEC = ControlledJsonStreamSpec(
-    connector_code=ConnectorCode("cn_market_calendar_registry"),
-    connector_revision=1,
-    connector_version="1.0.0",
-    implementation_ref=ConnectorImplementationRef("cn_market_calendar_delivery_connector"),
-    stream_id="38000000-0000-5000-8000-000000000001",
-    stream_key=StreamKey("market_sessions"),
-    stream_revision=1,
-    capability_code=CapabilityCode("market_calendar_session_rule"),
-    fields=(
-        "market",
-        "session_date",
-        "session_type",
-        "opens_at",
-        "closes_at",
-        "settlement_date",
-        "rule_code",
-        "rule_value",
-        "rule_effective_from",
-        "rule_effective_to",
-        "known_at",
-    ),
-    max_delivery_bytes=16 * 1024 * 1024,
-    license_purposes=("research", "backtest", "risk", "performance", "trading"),
 )
 
 
@@ -68,68 +42,13 @@ def _spec(
     )
 
 
-G6_EXTENDED_STREAM_SPECS: tuple[ControlledJsonStreamSpec, ...] = (
+SUPPORTING_STREAM_SPECS: tuple[ControlledJsonStreamSpec, ...] = (
     _spec(
         number=39,
         connector="cn_trading_status_registry",
         stream="trading_status",
         capability="instrument_trading_status",
         fields=("instrument_id", "session_date", "status", "reason", "known_at"),
-    ),
-    _spec(
-        number=40,
-        connector="cn_adjustment_factor_registry",
-        stream="adjustment_factors",
-        capability="price_adjustment_factor",
-        fields=(
-            "instrument_id",
-            "effective_date",
-            "raw_factor",
-            "qfq_factor",
-            "hfq_factor",
-            "known_at",
-        ),
-    ),
-    _spec(
-        number=41,
-        connector="cn_corporate_action_registry",
-        stream="corporate_actions",
-        capability="corporate_action_event",
-        fields=(
-            "action_id",
-            "instrument_id",
-            "event_type",
-            "ex_date",
-            "record_date",
-            "pay_date",
-            "cash_amount",
-            "ratio",
-            "known_at",
-        ),
-        allow_empty=True,
-    ),
-    *tuple(
-        _spec(
-            number=number,
-            connector="cn_financial_statement_registry",
-            stream=stream,
-            capability=f"financial_statement_{stream}",
-            fields=(
-                "instrument_id",
-                "period_end",
-                "statement_type",
-                "line_item",
-                "value",
-                "currency",
-                "published_at",
-                "known_at",
-            ),
-        )
-        for number, stream in (
-            (47, "income_statement"),
-            (48, "balance_sheet"),
-            (49, "cash_flow_statement"),
-        )
     ),
     _spec(
         number=43,
@@ -142,21 +61,6 @@ G6_EXTENDED_STREAM_SPECS: tuple[ControlledJsonStreamSpec, ...] = (
             "quote_currency",
             "rate",
             "rate_at",
-            "known_at",
-        ),
-    ),
-    _spec(
-        number=50,
-        connector="interest_rate_registry",
-        stream="interest_rates",
-        capability="interest_rate_curve",
-        fields=(
-            "curve_code",
-            "currency",
-            "tenor",
-            "rate",
-            "rate_at",
-            "day_count",
             "known_at",
         ),
     ),
@@ -213,12 +117,12 @@ G6_EXTENDED_STREAM_SPECS: tuple[ControlledJsonStreamSpec, ...] = (
     ),
 )
 
-G6_EXTENDED_STREAM_SPECS_BY_KEY = {spec.stream_key.value: spec for spec in G6_EXTENDED_STREAM_SPECS}
+SUPPORTING_STREAM_SPECS_BY_KEY = {spec.stream_key.value: spec for spec in SUPPORTING_STREAM_SPECS}
 
 
-def g6_extended_connector_definitions() -> tuple[SourceConnector, ...]:
+def supporting_connector_definitions() -> tuple[SourceConnector, ...]:
     grouped: dict[ConnectorCode, list[ControlledJsonStreamSpec]] = {}
-    for spec in G6_EXTENDED_STREAM_SPECS:
+    for spec in SUPPORTING_STREAM_SPECS:
         grouped.setdefault(spec.connector_code, []).append(spec)
     definitions: list[SourceConnector] = []
     for specs in grouped.values():
@@ -250,13 +154,5 @@ def g6_extended_connector_definitions() -> tuple[SourceConnector, ...]:
     return tuple(definitions)
 
 
-def g6_extended_stream_definitions() -> tuple[StreamDefinition, ...]:
-    return tuple(controlled_json_stream_definition(spec) for spec in G6_EXTENDED_STREAM_SPECS)
-
-
-def cn_a_market_calendar_connector_definition() -> SourceConnector:
-    return controlled_json_connector_definition(CN_A_MARKET_CALENDAR_STREAM_SPEC)
-
-
-def cn_a_market_calendar_stream_definition() -> StreamDefinition:
-    return controlled_json_stream_definition(CN_A_MARKET_CALENDAR_STREAM_SPEC)
+def supporting_stream_definitions() -> tuple[StreamDefinition, ...]:
+    return tuple(controlled_json_stream_definition(spec) for spec in SUPPORTING_STREAM_SPECS)

@@ -26,6 +26,9 @@ from app.application.data import (
     SourceProbeGateway,
     UnifiedDataQueryService,
 )
+from app.application.data.standard_data import StandardDataApplicationService
+from app.application.data.standard_data_cache import CachedStandardDataService
+from app.application.data.standard_data_runtime import LiveStandardDataService
 from app.core.config import get_settings
 from app.db.session import engine
 from app.infrastructure.data import (
@@ -37,12 +40,21 @@ from app.infrastructure.data import (
     LocalCanonicalObjectLocator,
     S3ImmutableObjectBackend,
     SqlAlchemyDataPlatformUnitOfWork,
+    SqlAlchemyStandardDataCacheStore,
+    build_builtin_native_source_connector_spec_registry,
     create_data_platform_session_factory,
 )
+from app.infrastructure.data.builtin_source_catalog import (
+    ensure_supported_source_definitions,
+    supported_source_connector_presentations,
+)
 from app.infrastructure.data.production_runtime import (
+    build_local_source_probe_gateway,
     build_production_data_access_service,
     build_production_source_probe_gateway,
     build_s3_data_object_backend,
+    build_source_credential_resolver,
+    build_source_credential_store,
 )
 from app.models.auth import User
 
@@ -76,14 +88,17 @@ def get_data_platform_catalog_service(
         Depends(get_data_platform_unit_of_work_factory),
     ],
 ) -> DataCatalogService:
+    ensure_supported_source_definitions(unit_of_work_factory)
     candidate = getattr(request.app.state, "data_source_probe_gateway", None)
     if not isinstance(candidate, SourceProbeGateway):
         settings = get_settings()
-        if (
-            settings.environment == "production"
-            or settings.artifact_storage_backend == "s3"
-        ):
+        if settings.environment == "production" or settings.artifact_storage_backend == "s3":
             candidate = get_production_source_probe_gateway()
+        else:
+            candidate = build_local_source_probe_gateway(
+                settings=settings,
+                unit_of_work_factory=unit_of_work_factory,
+            )
     health_service = (
         SourceHealthService(unit_of_work_factory, candidate)
         if isinstance(candidate, SourceProbeGateway)
@@ -91,7 +106,9 @@ def get_data_platform_catalog_service(
     )
     return DataCatalogService(
         unit_of_work_factory,
+        source_credential_protector=build_source_credential_store(get_settings()),
         source_health_service=health_service,
+        source_connector_presentations=supported_source_connector_presentations(),
     )
 
 
@@ -116,12 +133,11 @@ def get_data_platform_operations_service(
         Depends(get_data_platform_unit_of_work_factory),
     ],
 ) -> DataOperationsService:
+    ensure_supported_source_definitions(unit_of_work_factory)
     candidate = getattr(request.app.state, "data_market_calendar_reader", None)
     return DataOperationsService(
         unit_of_work_factory,
-        market_calendar_reader=(
-            candidate if isinstance(candidate, MarketCalendarReader) else None
-        ),
+        market_calendar_reader=(candidate if isinstance(candidate, MarketCalendarReader) else None),
     )
 
 
@@ -171,10 +187,7 @@ def get_data_platform_access_service(
     root = Path(settings.artifact_local_root).resolve() / "data-platform"
     locator = LocalCanonicalObjectLocator(root / "objects")
     signing_seed = hashlib.sha256(
-        (
-            "wealth-quant:data-platform:query-receipt:"
-            f"{settings.jwt_secret_key}"
-        ).encode()
+        (f"wealth-quant:data-platform:query-receipt:{settings.jwt_secret_key}").encode()
     ).digest()
     signer = Ed25519QueryReceiptSigner(
         key_id="development/data-platform/query-receipt/v1",
@@ -200,3 +213,41 @@ def get_data_platform_access_service(
         query_service=query_service,
         export_port=exporter,
     )
+
+
+def get_live_standard_data_service(
+    unit_of_work_factory: Annotated[
+        DataPlatformUnitOfWorkFactory,
+        Depends(get_data_platform_unit_of_work_factory),
+    ],
+) -> LiveStandardDataService:
+    settings = get_settings()
+    return LiveStandardDataService(
+        unit_of_work_factory=unit_of_work_factory,
+        package_registry=build_builtin_native_source_connector_spec_registry().package_registry(),
+        credential_resolver=build_source_credential_resolver(settings),
+    )
+
+
+@lru_cache
+def get_cached_standard_data_service() -> CachedStandardDataService:
+    settings = get_settings()
+    sessions = create_data_platform_session_factory(
+        engine,
+        test_mode=engine.dialect.name == "sqlite",
+    )
+    return CachedStandardDataService(
+        unit_of_work_factory=get_data_platform_unit_of_work_factory(),
+        cache_store=SqlAlchemyStandardDataCacheStore(sessions),
+        package_registry=build_builtin_native_source_connector_spec_registry().package_registry(),
+        credential_resolver=build_source_credential_resolver(settings),
+    )
+
+
+def get_standard_data_application_service(
+    cached: Annotated[CachedStandardDataService, Depends(get_cached_standard_data_service)],
+    live: Annotated[LiveStandardDataService, Depends(get_live_standard_data_service)],
+) -> StandardDataApplicationService:
+    """组合标准数据内部入口；HTTP 层只负责请求与响应适配。"""
+
+    return StandardDataApplicationService(cached=cached, live=live)

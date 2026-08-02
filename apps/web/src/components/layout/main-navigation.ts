@@ -82,7 +82,7 @@ export const primaryNavItems = [
 ] as const satisfies readonly PrimaryNavItem[];
 
 export const dailyActionItems = [
-  { href: "/data/quality", label: "数据核验", icon: Database },
+  { href: "/data/assets", label: "数据核验", icon: Database },
   { href: "/trading/risk", label: "风险检查", icon: ShieldCheck },
   { href: "/trading/plans", label: "交易计划", icon: ListChecks },
   { href: "/reviews/journal", label: "收盘复盘", icon: ClipboardCheck },
@@ -98,17 +98,17 @@ export const dailyActionGuidance: Record<PrimaryNavKey, string> = {
   research: "先核对数据与规则，再复核标的、事件、信号和策略证据。",
   trading: "按账户、目标、计划、风控、执行和成交顺序处理交易。",
   reviews: "先记录事实，再核对执行偏差、收益归因和改进动作。",
-  data: "先处理阻断级质量问题，再运行依赖这些数据的研究或交易。",
+  data: "先确认所需标准数据缓存仍然有效，再运行依赖这些数据的研究或交易。",
   settings: "先核对账户权限、交易接入和系统可用性，再处理高影响配置。",
 };
 
 const dailyActionOrder: Record<PrimaryNavKey, readonly DailyActionHref[]> = {
-  dashboard: ["/data/quality", "/trading/risk", "/trading/plans", "/reviews/journal"],
-  research: ["/data/quality", "/trading/plans", "/trading/risk", "/reviews/journal"],
-  trading: ["/trading/risk", "/trading/plans", "/data/quality", "/reviews/journal"],
-  reviews: ["/reviews/journal", "/trading/plans", "/trading/risk", "/data/quality"],
-  data: ["/data/quality", "/trading/risk", "/trading/plans", "/reviews/journal"],
-  settings: ["/trading/risk", "/data/quality", "/trading/plans", "/reviews/journal"],
+  dashboard: ["/data/assets", "/trading/risk", "/trading/plans", "/reviews/journal"],
+  research: ["/data/assets", "/trading/plans", "/trading/risk", "/reviews/journal"],
+  trading: ["/trading/risk", "/trading/plans", "/data/assets", "/reviews/journal"],
+  reviews: ["/reviews/journal", "/trading/plans", "/trading/risk", "/data/assets"],
+  data: ["/data/assets", "/trading/risk", "/trading/plans", "/reviews/journal"],
+  settings: ["/trading/risk", "/data/assets", "/trading/plans", "/reviews/journal"],
 };
 
 export function getDailyActionItems(activeItemKey: PrimaryNavKey): ConfiguredDailyActionItem[] {

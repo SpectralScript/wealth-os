@@ -402,6 +402,7 @@ class PythonBacktestContext:
         selected_symbol = symbol or self.symbols[0]
         rows = self._history_rows(selected_symbol, count)
         selected_fields = fields or [
+            "instrument_id",
             "trade_date",
             "open",
             "high",
@@ -417,7 +418,6 @@ class PythonBacktestContext:
             }
             for row in rows
         ]
-
 
     def order_target_percent(
         self,
@@ -1549,6 +1549,7 @@ def execute_strategy_code(
 
 def build_wealthquant_module(context: PythonBacktestContext) -> ModuleType:
     module = ModuleType("wealthquant")
+    module.standard_data = PythonStrategyStandardData(context)  # type: ignore[attr-defined]
     module.history = context.history  # type: ignore[attr-defined]
     module.attribute_history = context.attribute_history  # type: ignore[attr-defined]
     module.get_current_data = context.get_current_data  # type: ignore[attr-defined]
@@ -1570,6 +1571,62 @@ def build_wealthquant_module(context: PythonBacktestContext) -> ModuleType:
     module.run_weekly = context.run_weekly  # type: ignore[attr-defined]
     module.run_monthly = context.run_monthly  # type: ignore[attr-defined]
     return module
+
+
+class PythonStrategyStandardData:
+    """Python 策略包的标准数据接口，只读取任务已预加载的内部标准数据。"""
+
+    def __init__(self, context: PythonBacktestContext) -> None:
+        self._context = context
+
+    def read(
+        self,
+        item_code: str,
+        *,
+        object_ids: tuple[str, ...] = (),
+        count: int = 5,
+        fields: tuple[str, ...] | list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """读取策略任务内已准备的数据，不经过 HTTP，也不会在回测中访问外部来源。"""
+
+        if item_code != "cn_a_daily_bars":
+            raise ValueError(f"本次策略任务未准备标准数据：{item_code}。")
+        if not 1 <= count <= 20_000:
+            raise ValueError("count 必须在 1 到 20000 之间。")
+        selected_objects = tuple(dict.fromkeys(object_ids or tuple(self._context.symbols)))
+        if len(selected_objects) > 100:
+            raise ValueError("单次最多读取 100 个数据对象。")
+        unknown_objects = [
+            object_id
+            for object_id in selected_objects
+            if object_id not in self._context.bars_by_symbol
+        ]
+        if unknown_objects:
+            raise ValueError(
+                "本次策略任务未准备以下证券的数据：" + ", ".join(unknown_objects) + "。"
+            )
+        selected_fields = list(fields) if fields is not None else None
+        return [
+            row
+            for object_id in selected_objects
+            for row in self._context.daily_bar_data_item(
+                symbol=object_id,
+                count=count,
+                fields=selected_fields,
+            )
+        ]
+
+    def live(
+        self,
+        item_code: str,
+        *,
+        limit: int = 500,
+        index_scope: str = "沪深重要指数",
+    ) -> list[dict[str, Any]]:
+        """历史回测禁止读取实时数据，避免未来信息进入策略结果。"""
+
+        _ = item_code, limit, index_scope
+        raise ValueError("历史回测不支持实时标准数据，请在实时策略运行环境中调用。")
 
 
 def safe_builtins() -> dict[str, Any]:
@@ -1725,6 +1782,8 @@ def current_data_from_bar(symbol: str, values: dict[str, Any]) -> PythonCurrentD
 
 
 def value_from_bar(row: PythonDailyBar, field_name: str) -> Any:
+    if field_name == "instrument_id":
+        return row.instrument_id
     if field_name == "trade_date":
         return row.trade_date
     if field_name in {"open", "high", "low", "close", "volume", "amount"}:

@@ -224,9 +224,6 @@ def test_outbox_publisher_marks_success_and_retries_transport_failure(
         (
             RunTarget.END_TO_END,
             {
-                DataTaskKind.EXTRACT_RAW,
-                DataTaskKind.COMMIT_RAW,
-                DataTaskKind.TRANSFORM,
                 DataTaskKind.COMMIT_CANONICAL,
                 DataTaskKind.RUN_ASSET_CHECKS,
                 DataTaskKind.ASSEMBLE_SNAPSHOT,
@@ -236,12 +233,11 @@ def test_outbox_publisher_marks_success_and_retries_transport_failure(
         ),
         (
             RunTarget.EXTRACT_ONLY,
-            {DataTaskKind.EXTRACT_RAW, DataTaskKind.COMMIT_RAW},
+            {DataTaskKind.COMMIT_CANONICAL, DataTaskKind.RUN_ASSET_CHECKS},
         ),
         (
             RunTarget.MATERIALIZE_ONLY,
             {
-                DataTaskKind.TRANSFORM,
                 DataTaskKind.COMMIT_CANONICAL,
                 DataTaskKind.RUN_ASSET_CHECKS,
             },

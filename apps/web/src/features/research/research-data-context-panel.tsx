@@ -147,7 +147,7 @@ export function ResearchDataContextPanel({ context }: ResearchDataContextPanelPr
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <ResearchMetric label="宏观序列" value={macroRecords.length} />
           <ResearchMetric label="资金流序列" value={moneyFlowRecords.length} />
-          <ResearchMetric label="数据来源" value={providerCount} />
+          <ResearchMetric label="外部数据源" value={providerCount} />
           <ResearchMetric
             label="开放质量问题"
             value={context?.open_quality_issue_count ?? 0}
