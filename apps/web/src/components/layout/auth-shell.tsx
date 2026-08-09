@@ -25,7 +25,7 @@ export function AuthShell({
           <Link className="flex items-center gap-3" href="/">
             <BrandMark className="size-9" />
             <span>
-              <span className="block text-sm font-semibold text-foreground">WealthQuant</span>
+              <span className="block text-sm font-semibold text-foreground">WealthOS</span>
               <span className="block text-xs text-muted-foreground">个人投资系统</span>
             </span>
           </Link>

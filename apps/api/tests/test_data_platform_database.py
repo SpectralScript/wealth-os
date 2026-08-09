@@ -130,7 +130,7 @@ def test_empty_sqlite_database_upgrade_and_schema_revision_round_trip(
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         databases = {row[1] for row in connection.execute("PRAGMA database_list")}
 
-    assert revision == ("20260801_0115",)
+    assert revision == ("20260809_0116",)
     assert databases == {"main"}
 
 

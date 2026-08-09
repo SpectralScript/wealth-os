@@ -10391,6 +10391,349 @@
         ]
       }
     },
+    "/api/v1/workflows/catalog": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_catalog_api_v1_workflows_catalog_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/WorkflowCatalogItemRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workflows/runs": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_runs_api_v1_workflows_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "OPEN",
+                    "IN_REVIEW",
+                    "WAITING_HUMAN",
+                    "BLOCKED",
+                    "COMPLETED",
+                    "CANCELLED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "WA-WF-01",
+                    "WA-WF-02",
+                    "WA-WF-03",
+                    "WA-WF-04",
+                    "WA-WF-05",
+                    "WA-WF-06",
+                    "WA-WF-07",
+                    "WA-WF-08",
+                    "WA-WF-09",
+                    "WA-WF-10",
+                    "WA-WF-11"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/WorkflowRunListItemRead"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "post_run_api_v1_workflows_runs_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowRunCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowRunRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workflows/runs/{run_id}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_run_api_v1_workflows_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowRunRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workflows/runs/{run_id}/approvals/{approval_id}/decision": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "post_approval_decision_api_v1_workflows_runs__run_id__approvals__approval_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "approval_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowApprovalDecisionCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowApprovalRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workflows/runs/{run_id}/status": {
+      "patch": {
+        "deprecated": false,
+        "operation_id": "patch_run_status_api_v1_workflows_runs__run_id__status_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowRunStatusUpdate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowRunRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workflows/runs/{run_id}/tasks/{task_id}": {
+      "patch": {
+        "deprecated": false,
+        "operation_id": "patch_task_api_v1_workflows_runs__run_id__tasks__task_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowTaskUpdate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowTaskRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workflows/summary": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_run_summary_api_v1_workflows_summary_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/WorkflowRunSummaryRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "deprecated": false,
@@ -32010,6 +32353,1119 @@
         "items",
         "created_at",
         "updated_at"
+      ],
+      "type": "object"
+    },
+    "WorkflowApprovalDecisionCreate": {
+      "properties": {
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "decision": {
+          "enum": [
+            "APPROVED",
+            "REJECTED",
+            "REVISION_REQUIRED"
+          ],
+          "type": "string"
+        },
+        "decision_note": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "next_action": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "decision_note",
+        "next_action"
+      ],
+      "type": "object"
+    },
+    "WorkflowApprovalRead": {
+      "properties": {
+        "approver_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "enum": [
+            "PENDING",
+            "APPROVED",
+            "REJECTED",
+            "REVISION_REQUIRED"
+          ],
+          "type": "string"
+        },
+        "decision_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "requested_by": {
+          "type": "string"
+        },
+        "task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "task_id",
+        "question",
+        "requested_by",
+        "approver_user_id",
+        "decision",
+        "decision_note",
+        "conditions",
+        "expires_at",
+        "decided_at",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "WorkflowAuditEventRead": {
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "actor_id": {
+          "type": "string"
+        },
+        "actor_type": {
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "task_id",
+        "actor_type",
+        "actor_id",
+        "action",
+        "message",
+        "details",
+        "occurred_at"
+      ],
+      "type": "object"
+    },
+    "WorkflowCatalogItemRead": {
+      "properties": {
+        "default_result_location": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/components/schemas/WorkflowCatalogStepRead"
+          },
+          "type": "array"
+        },
+        "workflow_id": {
+          "enum": [
+            "WA-WF-01",
+            "WA-WF-02",
+            "WA-WF-03",
+            "WA-WF-04",
+            "WA-WF-05",
+            "WA-WF-06",
+            "WA-WF-07",
+            "WA-WF-08",
+            "WA-WF-09",
+            "WA-WF-10",
+            "WA-WF-11"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "name",
+        "purpose",
+        "default_result_location",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "WorkflowCatalogStepRead": {
+      "properties": {
+        "execution_mode": {
+          "enum": [
+            "AUTOMATED",
+            "HUMAN_IN_LOOP",
+            "MANUAL"
+          ],
+          "type": "string"
+        },
+        "planned_actor": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sequence",
+        "title",
+        "description",
+        "execution_mode",
+        "planned_actor"
+      ],
+      "type": "object"
+    },
+    "WorkflowRunCreate": {
+      "properties": {
+        "allowed_scope": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "completion_criteria": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "execution_mode": {
+          "default": "HUMAN_IN_LOOP",
+          "enum": [
+            "AUTOMATED",
+            "HUMAN_IN_LOOP",
+            "MANUAL"
+          ],
+          "type": "string"
+        },
+        "expected_outcome": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "input_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "next_action": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object_status": {
+          "default": "DRAFT",
+          "enum": [
+            "DRAFT",
+            "CANDIDATE",
+            "VALIDATED",
+            "APPROVED",
+            "REJECTED",
+            "SUPERSEDED"
+          ],
+          "type": "string"
+        },
+        "object_title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "object_type": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "result_location": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "trigger_reason": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "unknowns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "workflow_id": {
+          "enum": [
+            "WA-WF-01",
+            "WA-WF-02",
+            "WA-WF-03",
+            "WA-WF-04",
+            "WA-WF-05",
+            "WA-WF-06",
+            "WA-WF-07",
+            "WA-WF-08",
+            "WA-WF-09",
+            "WA-WF-10",
+            "WA-WF-11"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "object_type",
+        "object_title",
+        "trigger_reason",
+        "expected_outcome",
+        "allowed_scope",
+        "completion_criteria",
+        "as_of",
+        "next_action"
+      ],
+      "type": "object"
+    },
+    "WorkflowRunListItemRead": {
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "execution_mode": {
+          "enum": [
+            "AUTOMATED",
+            "HUMAN_IN_LOOP",
+            "MANUAL"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "next_action": {
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object_status": {
+          "enum": [
+            "DRAFT",
+            "CANDIDATE",
+            "VALIDATED",
+            "APPROVED",
+            "REJECTED",
+            "SUPERSEDED"
+          ],
+          "type": "string"
+        },
+        "object_title": {
+          "type": "string"
+        },
+        "object_type": {
+          "type": "string"
+        },
+        "result_location": {
+          "type": "string"
+        },
+        "result_write_status": {
+          "enum": [
+            "NOT_STARTED",
+            "WRITTEN",
+            "VERIFIED",
+            "FAILED"
+          ],
+          "type": "string"
+        },
+        "review_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run_number": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "OPEN",
+            "IN_REVIEW",
+            "WAITING_HUMAN",
+            "BLOCKED",
+            "COMPLETED",
+            "CANCELLED"
+          ],
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "workflow_id": {
+          "enum": [
+            "WA-WF-01",
+            "WA-WF-02",
+            "WA-WF-03",
+            "WA-WF-04",
+            "WA-WF-05",
+            "WA-WF-06",
+            "WA-WF-07",
+            "WA-WF-08",
+            "WA-WF-09",
+            "WA-WF-10",
+            "WA-WF-11"
+          ],
+          "type": "string"
+        },
+        "workflow_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "run_number",
+        "workflow_id",
+        "workflow_name",
+        "object_type",
+        "object_id",
+        "object_title",
+        "object_status",
+        "status",
+        "execution_mode",
+        "as_of",
+        "result_location",
+        "result_write_status",
+        "next_action",
+        "review_at",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "WorkflowRunRead": {
+      "properties": {
+        "allowed_scope": {
+          "type": "string"
+        },
+        "approvals": {
+          "items": {
+            "$ref": "#/components/schemas/WorkflowApprovalRead"
+          },
+          "type": "array"
+        },
+        "as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "audit_events": {
+          "items": {
+            "$ref": "#/components/schemas/WorkflowAuditEventRead"
+          },
+          "type": "array"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completion_criteria": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "execution_mode": {
+          "enum": [
+            "AUTOMATED",
+            "HUMAN_IN_LOOP",
+            "MANUAL"
+          ],
+          "type": "string"
+        },
+        "expected_outcome": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "next_action": {
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object_status": {
+          "enum": [
+            "DRAFT",
+            "CANDIDATE",
+            "VALIDATED",
+            "APPROVED",
+            "REJECTED",
+            "SUPERSEDED"
+          ],
+          "type": "string"
+        },
+        "object_title": {
+          "type": "string"
+        },
+        "object_type": {
+          "type": "string"
+        },
+        "result_location": {
+          "type": "string"
+        },
+        "result_object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_object_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "DRAFT",
+                "CANDIDATE",
+                "VALIDATED",
+                "APPROVED",
+                "REJECTED",
+                "SUPERSEDED"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_object_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_read_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_write_status": {
+          "enum": [
+            "NOT_STARTED",
+            "WRITTEN",
+            "VERIFIED",
+            "FAILED"
+          ],
+          "type": "string"
+        },
+        "review_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run_number": {
+          "type": "string"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "OPEN",
+            "IN_REVIEW",
+            "WAITING_HUMAN",
+            "BLOCKED",
+            "COMPLETED",
+            "CANCELLED"
+          ],
+          "type": "string"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/components/schemas/WorkflowTaskRead"
+          },
+          "type": "array"
+        },
+        "trigger_reason": {
+          "type": "string"
+        },
+        "unknowns": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "workflow_id": {
+          "enum": [
+            "WA-WF-01",
+            "WA-WF-02",
+            "WA-WF-03",
+            "WA-WF-04",
+            "WA-WF-05",
+            "WA-WF-06",
+            "WA-WF-07",
+            "WA-WF-08",
+            "WA-WF-09",
+            "WA-WF-10",
+            "WA-WF-11"
+          ],
+          "type": "string"
+        },
+        "workflow_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "run_number",
+        "workflow_id",
+        "workflow_name",
+        "object_type",
+        "object_id",
+        "object_title",
+        "object_status",
+        "status",
+        "execution_mode",
+        "as_of",
+        "result_location",
+        "result_write_status",
+        "next_action",
+        "review_at",
+        "created_at",
+        "updated_at",
+        "trigger_reason",
+        "expected_outcome",
+        "allowed_scope",
+        "completion_criteria",
+        "source_ids",
+        "input_versions",
+        "unknowns",
+        "result_object_id",
+        "result_object_version",
+        "result_object_status",
+        "result_read_at",
+        "started_at",
+        "completed_at",
+        "tasks",
+        "approvals",
+        "audit_events"
+      ],
+      "type": "object"
+    },
+    "WorkflowRunStatusUpdate": {
+      "properties": {
+        "completion_evidence": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "human_question": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_action": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "result_object_id": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_object_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "DRAFT",
+                "CANDIDATE",
+                "VALIDATED",
+                "APPROVED",
+                "REJECTED",
+                "SUPERSEDED"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_object_version": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_write_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "NOT_STARTED",
+                "WRITTEN",
+                "VERIFIED",
+                "FAILED"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "OPEN",
+            "IN_REVIEW",
+            "WAITING_HUMAN",
+            "BLOCKED",
+            "COMPLETED",
+            "CANCELLED"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "next_action"
+      ],
+      "type": "object"
+    },
+    "WorkflowRunSummaryRead": {
+      "properties": {
+        "blocked": {
+          "type": "integer"
+        },
+        "completed_today": {
+          "type": "integer"
+        },
+        "in_review": {
+          "type": "integer"
+        },
+        "open": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "waiting_human": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "open",
+        "in_review",
+        "waiting_human",
+        "blocked",
+        "completed_today"
+      ],
+      "type": "object"
+    },
+    "WorkflowTaskRead": {
+      "properties": {
+        "actual_actor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completion_evidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution_mode": {
+          "enum": [
+            "AUTOMATED",
+            "HUMAN_IN_LOOP",
+            "MANUAL"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "output_refs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "planned_actor": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "PENDING",
+            "IN_PROGRESS",
+            "WAITING_HUMAN",
+            "BLOCKED",
+            "COMPLETED",
+            "CANCELLED"
+          ],
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "sequence",
+        "title",
+        "description",
+        "execution_mode",
+        "planned_actor",
+        "actual_actor",
+        "status",
+        "completion_evidence",
+        "output_refs",
+        "error_message",
+        "started_at",
+        "completed_at",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "WorkflowTaskUpdate": {
+      "properties": {
+        "actual_actor": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "completion_evidence": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_action": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "output_refs": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "PENDING",
+            "IN_PROGRESS",
+            "WAITING_HUMAN",
+            "BLOCKED",
+            "COMPLETED",
+            "CANCELLED"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "actual_actor",
+        "next_action"
       ],
       "type": "object"
     }

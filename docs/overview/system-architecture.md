@@ -2,14 +2,14 @@
 
 类型：稳定设计
 状态：维护中
-最后核验：2026-07-23
+最后核验：2026-08-09
 权威范围：目标运行时拓扑、组件边界、数据存储、任务执行、安全隔离与部署演进
 
 > 本文描述目标架构和必须保持的边界，不表示所有组件已经落地。当前实现与目标之间的差距见[当前状态](../project/status.md)，实施顺序见[路线图](../project/roadmap.md)。
 
 ## 架构目标
 
-系统采用“模块化单体控制面 + 隔离 Worker + 可插拔外部适配器”。个人中低频规模下保持单机或家庭服务器可运行，同时把高风险、长耗时和外部连接隔离为独立进程。
+WealthOS 采用“模块化单体控制面 + 通用 Workflow Runtime + 隔离 Worker + 可插拔外部适配器”。个人中低频规模下保持单机或家庭服务器可运行，同时把高风险、长耗时和外部连接隔离为独立进程。WealthQuant 作为量化模块运行于同一控制面和 Worker 边界内。
 
 核心原则：
 
@@ -27,6 +27,8 @@
 flowchart TB
     User["用户"] --> Web["Next.js 决策工作台"]
     Web --> API["FastAPI 控制面"]
+
+    API --> Workflow["WorkflowRun / Task / Approval / Audit"]
 
     API --> PG["PostgreSQL 业务事实库"]
     API --> Redis["Redis 队列与短期缓存"]
@@ -59,6 +61,10 @@ flowchart TB
     PortfolioWorker --> Obs
     ExecutionWorker --> Obs
 ```
+
+### Workflow Runtime
+
+`WorkflowRun` 是跨域编排事实，不替代 ResearchRun、DataRun、TargetPortfolio、RiskSnapshot、Order 或 Review 等领域对象。它通过稳定对象 ID、版本、状态和证据引用现有事实，并集中保存人工确认、唯一下一步、结果位置与回读状态。运行目录固定为 `WA-WF-01..11`，API 不能接受未登记工作流 ID。
 
 ## 控制面
 
@@ -302,7 +308,7 @@ TargetPortfolio
 | staging | 与生产同构的 Compose、MinIO、全部 Worker、模拟券商和监控 |
 | production | 单机或家庭服务器 Compose；券商 Gateway 可运行于独立受控主机 |
 
-保持 `scripts/wealth-quant` 为环境组合和发布入口。若券商 SDK 只支持 Windows，可将 Gateway 部署为独立 agent，通过受认证的窄接口与 Execution Worker 通信，核心系统不因此迁移到 Windows。
+保持 `scripts/wealth-os` 为环境组合和发布入口；`scripts/wealth-quant` 仅作为内部兼容实现保留。若券商 SDK 只支持 Windows，可将 Gateway 部署为独立 agent，通过受认证的窄接口与 Execution Worker 通信，核心系统不因此迁移到 Windows。
 
 ## 架构决策边界
 

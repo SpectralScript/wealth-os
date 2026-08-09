@@ -4533,7 +4533,7 @@ wheels = [
 ]
 
 [[package]]
-name = "wealth-quant-api"
+name = "wealth-os-api"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

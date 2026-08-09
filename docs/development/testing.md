@@ -25,7 +25,7 @@
 首选从仓库根目录运行隔离 test Compose：
 
 ```bash
-./scripts/wealth-quant test verify
+./scripts/wealth-os test verify
 ```
 
 它执行 API Ruff、mypy、pytest，Web ESLint、TypeScript、Vitest、Next.js build，以及统一 CLI 和四环境 Compose 配置测试。test 环境成功或失败后都会清理容器和数据卷。

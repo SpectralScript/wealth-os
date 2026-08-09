@@ -1,7 +1,7 @@
 [project]
-name = "wealth-quant-api"
+name = "wealth-os-api"
 version = "0.1.0"
-description = "FastAPI backend for WealthQuant Personal Trading System."
+description = "FastAPI backend for the WealthAtlas WealthOS digital platform."
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.14.0",

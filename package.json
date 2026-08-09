@@ -1,5 +1,5 @@
 {
-  "name": "wealth-quant",
+  "name": "wealth-os",
   "private": true,
   "packageManager": "npm@11.12.1",
   "workspaces": [

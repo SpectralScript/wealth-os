@@ -76,7 +76,7 @@ export function InvestmentWorkflowCard({
       <CardHeader className="border-b border-border bg-muted/20">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-1.5">
-            <CardTitle className="text-xl">投资决策流程</CardTitle>
+            <CardTitle className="text-xl">量化投资闭环</CardTitle>
             <CardDescription>
               系统根据真实数据、账户、研究、风控、执行和复盘状态，自动决定下一步。
             </CardDescription>

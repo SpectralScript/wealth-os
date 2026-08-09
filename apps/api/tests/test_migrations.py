@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20260801_0115"
+FINAL_REVISION = "20260809_0116"
 PRE_CLEANUP_REVISION = "20260730_0111"
 
 LEGACY_TABLES = frozenset(
@@ -63,6 +63,14 @@ TARGET_DATA_PLATFORM_TABLES = frozenset(
         "standard_data_cache_entries",
     }
 )
+WORKFLOW_RUNTIME_TABLES = frozenset(
+    {
+        "workflow_runs",
+        "workflow_tasks",
+        "workflow_approvals",
+        "workflow_audit_events",
+    }
+)
 
 
 def run_alembic(
@@ -104,6 +112,19 @@ def _assert_pure_target_schema(database_path: Path) -> None:
         assert revision == (FINAL_REVISION,)
         assert not tables & LEGACY_TABLES
         assert TARGET_DATA_PLATFORM_TABLES <= tables
+        assert WORKFLOW_RUNTIME_TABLES <= tables
+
+        workflow_triggers = {
+            str(row[0])
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'trigger' "
+                "AND name LIKE 'trg_workflow_audit_events_%'"
+            )
+        }
+        assert workflow_triggers == {
+            "trg_workflow_audit_events_no_update",
+            "trg_workflow_audit_events_no_delete",
+        }
 
         target_factor_columns = {
             str(row[1])

@@ -9,7 +9,7 @@ from app.security.broker_vault import BrokerVaultError, decode_master_key
 
 
 class Settings(BaseSettings):
-    app_name: str = "WealthQuant API"
+    app_name: str = "WealthOS API"
     app_version: str = "0.1.0"
     environment: str = Field(default="development", validation_alias="APP_ENV")
     api_v1_prefix: str = "/api/v1"

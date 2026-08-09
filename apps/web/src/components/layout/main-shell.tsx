@@ -113,7 +113,7 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
   const { toggleSidebar } = useSidebar();
   const activeItemKey = getActiveItemKey(pathname);
   const [openSections, setOpenSections] = useState<Set<string>>(() => (
-    activeItemKey === "dashboard" ? new Set() : new Set([activeItemKey])
+    activeItemKey === "today" ? new Set() : new Set([activeItemKey])
   ));
   useEffect(() => {
     const activeItem = primaryNavItems.find((item) => item.key === activeItemKey);
@@ -263,12 +263,12 @@ export function MainShell({ children }: MainShellProps) {
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild size="lg" tooltip="WealthQuant">
+              <SidebarMenuButton asChild size="lg" tooltip="WealthOS">
                 <Link href="/dashboard">
                   <BrandMark className="size-8" />
                   <span className="flex flex-col gap-0.5">
-                    <span className="font-semibold leading-none">WealthQuant</span>
-                    <span className="text-xs text-sidebar-foreground/70">个人投资系统</span>
+                    <span className="font-semibold leading-none">WealthOS</span>
+                    <span className="text-xs text-sidebar-foreground/70">WealthAtlas 数字平台</span>
                   </span>
                 </Link>
               </SidebarMenuButton>
@@ -329,7 +329,7 @@ export function MainShell({ children }: MainShellProps) {
                 </BreadcrumbList>
               </Breadcrumb>
             </div>
-            {activeItemKey === "dashboard" ? null : (
+            {activeItemKey === "today" ? null : (
               <DailyInvestmentActions activeItemKey={activeItemKey} />
             )}
           </div>

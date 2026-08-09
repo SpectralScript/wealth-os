@@ -859,7 +859,7 @@ def test_empty_sqlite_upgrade_and_whole_g1_round_trip(tmp_path: Path) -> None:
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             )
         }
-    assert revision == ("20260801_0115",)
+    assert revision == ("20260809_0116",)
     assert G1_TABLES <= final_tables
     assert "legacy_dataset_snapshots" not in final_tables
 

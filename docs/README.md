@@ -1,4 +1,4 @@
-# WealthQuant 文档中心
+# WealthOS 文档中心
 
 文档按读者任务和信息生命周期组织。稳定设计、开发方法、生产运维、技术契约、动态项目状态和历史档案彼此分离；同一主题只保留一个权威来源。
 
@@ -20,14 +20,14 @@ docs/
 
 ### 新接手项目
 
-1. [产品边界](overview/product-boundaries.md)
-2. [投资决策工作流](overview/investment-workflow.md)
-3. [系统功能架构](overview/system-function-architecture.md)
-4. [系统架构](overview/system-architecture.md)
-5. [数据模块架构与用例](overview/data-module-architecture.md)
-6. [领域模型](overview/domain-model.md)
-7. [当前状态](project/status.md)
-8. [当前前后端功能架构评估](project/function-architecture-assessment.md)
+1. [WealthOS 平台总览](overview/wealth-os-platform.md)
+2. [产品边界](overview/product-boundaries.md)
+3. [投资决策工作流](overview/investment-workflow.md)
+4. [系统功能架构](overview/system-function-architecture.md)
+5. [系统架构](overview/system-architecture.md)
+6. [数据模块架构与用例](overview/data-module-architecture.md)
+7. [领域模型](overview/domain-model.md)
+8. [当前状态](project/status.md)
 9. [路线图](project/roadmap.md)
 
 ### 开发功能
@@ -62,6 +62,7 @@ docs/
 
 | 主题 | 权威文档 |
 | --- | --- |
+| WealthOS 定位、能力域与 WorkflowRun 契约 | [WealthOS 平台总览](overview/wealth-os-platform.md) |
 | 产品目标、非目标和自动化等级 | [产品边界](overview/product-boundaries.md) |
 | 日常、每周和周期投资工作流 | [投资决策工作流](overview/investment-workflow.md) |
 | 功能分层、能力域与前后端职责 | [系统功能架构](overview/system-function-architecture.md) |

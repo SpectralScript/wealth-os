@@ -2,10 +2,18 @@
 
 类型：项目历史
 状态：追加维护
-最后核验：2026-08-01
+最后核验：2026-08-09
 权威范围：已完成的重要阶段、验证基线和文档决策
 
 本文记录可复用的阶段事实，不替代 Git 提交历史，也不维护未来计划。详细代码变化以 Git 为准，当前能力以[当前状态](status.md)为准。较早条目记录当时事实；能力后续退役时，以时间更晚的边界决策为准，不得把旧条目当作当前运维手册。
+
+## 2026-08-09：WealthQuant 升格为 WealthOS 第一阶段
+
+- 以 WealthAtlas `WA-ARCH-20260809-04 / WA-OPS-20260809-11` 为正式基线，确立 WealthOS 核心数字运行平台身份；WealthQuant 保留为量化能力模块，不进行破坏性重写。
+- 新增通用 WorkflowRun、WorkflowTask、WorkflowApproval 和追加式 WorkflowAuditEvent，正式目录覆盖 `WA-WF-01..11`，并建立来源版本、人工确认、结果写入/回读和完成门禁。
+- Web 导航收敛为“今日、工作流、市场、研究、证券、量化、组合、风险、决策与复盘、学习、系统”十一个一级入口；新增工作流运行中心和学习入口，今日工作台增加运行摘要。
+- 新增 `scripts/wealth-os` 统一入口并保留原脚本作为内部兼容实现；API、包元数据、页面标题和开发文档统一为 WealthOS。
+- 后端全量 pytest、前端 305 项 Vitest、目标 Ruff 与 strict mypy、ESLint、TypeScript、Next.js production build、空库 Alembic `upgrade head` 和 Chrome 图形化主路径均通过；Chrome 实际创建并启动 `WA-WF-11`，今日工作台正确回读唯一下一步，控制台无 warning/error。
 
 ## 2026-08-01：标准数据目录采用统一三级分类
 

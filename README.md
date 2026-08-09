@@ -1,16 +1,17 @@
-# WealthQuant：WealthAtlas 量化事实、验证与风险引擎
+# WealthOS：WealthAtlas 核心数字运行平台
 
-WealthQuant 是 WealthAtlas 的核心量化计算与控制平面，面向个人长期、中低频证券投资，当前聚焦 A 股与 H 股。系统把数据治理、科学验证、策略、回测、目标组合、再平衡、组合风险、执行控制、对账、绩效归因和模型治理组织成可审计、可迭代的工作闭环。
+WealthOS 是 WealthAtlas 的核心数字运行平台，面向个人长期、中低频证券投资，当前聚焦 A 股与港股通。它以通用 `WorkflowRun` 承载 WealthAtlas 十一条工作流，把 WealthData、研究、WealthQuant、组合、风险、决策、人工执行记录与复盘组织成可追溯、可恢复、可审计的闭环。
 
-它不替代 WealthAtlas 的公开来源、人工投资假设、证据和最终判断，也不承诺收益。真实交易默认关闭；当前稳定边界是 L2“订单草稿 + 风控检查 + 人工确认”。
+WealthQuant 继续作为 WealthOS 的量化功能模块，保留现有因子、实验、回测、策略、信号和量化归因能力。WealthOS 不替代 WealthAtlas 规则、Zotero 原始来源、Obsidian 中人的理解或 Human 的最终判断，也不承诺收益，不提供自动下单或券商写接口。
 
-在 WealthAtlas 中，所有新增风险动作都应经过客观决策门禁：量化 Alpha 模型可以明确标记为未覆盖，但证券身份、数据时点、价格与流动性、仓位和组合风险、规则版本及审计证据不能缺失。WealthQuant 是量化运行及已接入账户、持仓、订单、成交、对账和绩效事实的权威源；人工假设、证据、学习任务与决策理由仍由 WealthAtlas 主体系管理。详细边界见[产品边界](docs/overview/product-boundaries.md)。
+平台当前按 `WA-ARCH-20260809-04 / WA-OPS-20260809-11` 对齐 WealthAtlas。每个 WorkflowRun 都记录对象、来源与版本、实际执行者、人工确认、正式结果位置、写入与回读状态，以及唯一下一步。
 
 ## 从这里开始
 
 | 目标 | 入口 |
 | --- | --- |
-| 理解 WealthAtlas ↔ WealthQuant 权威集成契约 | [父级量化系统总览](../0.%20量化系统总览.md) |
+| 进入十一条工作流运行中心 | Web `/workflows` |
+| 理解 WealthOS 与 WealthAtlas 的边界 | [产品边界](docs/overview/product-boundaries.md) |
 | 理解 WealthQuant 在 WealthAtlas 中的地位和客观门禁 | [产品边界](docs/overview/product-boundaries.md#与-wealthatlas-主体系的集成边界) |
 | 了解长期产品定位和安全边界 | [产品边界](docs/overview/product-boundaries.md) |
 | 理解每日、每周和周期投资闭环 | [投资决策工作流](docs/overview/investment-workflow.md) |
@@ -54,8 +55,8 @@ packages/        共享包预留目录
 
 ```bash
 cp .env.development.example .env.development
-./scripts/wealth-quant development build
-./scripts/wealth-quant development up
+./scripts/wealth-os development build
+./scripts/wealth-os development up
 ```
 
 默认入口：
@@ -67,11 +68,11 @@ cp .env.development.example .env.development
 常用命令：
 
 ```bash
-./scripts/wealth-quant development ps
-./scripts/wealth-quant development logs
-./scripts/wealth-quant development down
-./scripts/wealth-quant test run all
-./scripts/wealth-quant test verify
+./scripts/wealth-os development ps
+./scripts/wealth-os development logs
+./scripts/wealth-os development down
+./scripts/wealth-os test run all
+./scripts/wealth-os test verify
 ```
 
 完整环境、数据保留和排障说明见[本地开发](docs/development/local-development.md)与[部署手册](docs/operations/deployment.md)。

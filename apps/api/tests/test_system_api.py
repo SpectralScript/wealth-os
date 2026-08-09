@@ -74,7 +74,7 @@ def test_system_status_returns_runtime_metadata() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["service"] == "WealthQuant API"
+    assert payload["service"] == "WealthOS API"
     assert payload["environment"] in {"development", "production", "test"}
     assert payload["database"]["status"] == "ok"
     assert payload["backups"]["status"] in {"unknown", "ok", "warning"}

@@ -30,6 +30,7 @@ from app.api.v1.strategies import router as strategies_router
 from app.api.v1.system import router as system_router
 from app.api.v1.trading import router as trading_router
 from app.api.v1.watchlists import router as watchlists_router
+from app.api.v1.workflows import router as workflows_router
 from app.core.config import get_settings
 from app.observability import configure_structured_logging, metrics_payload
 
@@ -40,8 +41,8 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         description=(
-            "WealthQuant 个人量化交易系统后端 API，覆盖认证、会话、健康检查、"
-            "市场主数据、策略、风控和交易工作流入口。"
+            "WealthOS 是 WealthAtlas 的核心数字运行平台，覆盖 WorkflowRun、认证、"
+            "WealthData、研究、WealthQuant、组合、风险、决策与复盘。"
         ),
         version=settings.app_version,
         docs_url="/docs",
@@ -86,6 +87,10 @@ def create_app() -> FastAPI:
             {
                 "name": "research",
                 "description": "研究中心聚合读模型、正式研究运行、复现哈希和研究验收状态端点。",
+            },
+            {
+                "name": "workflows",
+                "description": "十一条 WealthAtlas 工作流的运行、人工确认、结果回读与审计端点。",
             },
             {
                 "name": "dashboard",
@@ -180,6 +185,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs_router, prefix=settings.api_v1_prefix)
     app.include_router(research_runs_router, prefix=settings.api_v1_prefix)
     app.include_router(research_overview_router, prefix=settings.api_v1_prefix)
+    app.include_router(workflows_router, prefix=settings.api_v1_prefix)
     app.include_router(dashboard_router, prefix=settings.api_v1_prefix)
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
     app.include_router(corporate_actions_router, prefix=settings.api_v1_prefix)

@@ -96,6 +96,12 @@ from app.models.strategy import (
     StrategyVersionPromotion,
 )
 from app.models.watchlist import Watchlist, WatchlistItem
+from app.models.workflow import (
+    WorkflowApproval,
+    WorkflowAuditEvent,
+    WorkflowRun,
+    WorkflowTask,
+)
 
 __all__ = [
     "AuditLog",
@@ -192,4 +198,8 @@ __all__ = [
     "Watchlist",
     "WatchlistItem",
     "WeeklyReview",
+    "WorkflowApproval",
+    "WorkflowAuditEvent",
+    "WorkflowRun",
+    "WorkflowTask",
 ]

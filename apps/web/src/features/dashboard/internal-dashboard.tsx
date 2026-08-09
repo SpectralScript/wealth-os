@@ -52,6 +52,7 @@ import type {
 
 import type { DashboardWorkflow } from "./dashboard-workflow-model";
 import { InvestmentWorkflowCard } from "./investment-workflow-card";
+import { WorkflowRunSpotlight } from "./workflow-run-spotlight";
 
 type DashboardState =
   | { status: "loading" }
@@ -208,6 +209,7 @@ export function InternalDashboard() {
     <PageStack>
       <PageIntroCard
         actionItems={[
+          { href: "/workflows", label: "查看工作流" },
           { href: "/trading/plans", label: "查看交易计划" },
           { href: "/data/runs", label: "同步数据" },
           { href: "/reviews/journal", label: "打开复盘" },
@@ -221,8 +223,8 @@ export function InternalDashboard() {
             </p>
           </div>
         )}
-        description={`${user?.display_name ?? "交易者"}，这里汇总今日必须先判断的风险、数据、研究信号、交易计划和复盘事项。`}
-        title="今日总览"
+        description={`${user?.display_name ?? "投资者"}，这里先呈现阻断、人工确认与唯一下一步，再汇总数据、研究、组合、风险和复盘。`}
+        title="今日"
       />
 
       {projection.findings.length > 0 ? (
@@ -230,6 +232,8 @@ export function InternalDashboard() {
           <AlertDescription>{projection.findings.join("；")}</AlertDescription>
         </Alert>
       ) : null}
+
+      <WorkflowRunSpotlight accessToken={accessToken ?? ""} />
 
       <InvestmentWorkflowCard
         accessToken={accessToken ?? ""}

@@ -2,13 +2,14 @@
 
 类型：项目状态
 状态：维护中
-最后核验：2026-07-31
+最后核验：2026-08-09
 权威范围：当前实现成熟度、进行中工作、已知缺口与接手信息
 
 ## 状态摘要
 
 | 维度 | 状态 | 说明 |
 | --- | --- | --- |
+| WealthOS 平台升格 | 第一阶段完成 | 已按 `WA-ARCH-20260809-04 / WA-OPS-20260809-11` 建立平台身份、十一个一级入口、WorkflowRun/Task/Approval/Audit 持久化与运行中心；现有 WealthQuant 能力完整保留为量化模块 |
 | 工程基础 | 已建立 | monorepo、API、Web、Alembic、测试、Compose、CI 与运维脚本 |
 | 数据平台 | G9 已完成，满足发布准入 | 13 个正式 DataAsset、durable Worker/outbox、production 数据面、API/SDK/Agent、七个工作区、四类消费者和可观测性均已闭合；旧系统已清除 |
 | 生产切换 | 未授权、未执行 | `DM-64` 第三次全链路验收已通过；`DM-59` 仍需对具体 production 环境、制品版本和维护窗口单独授权 |
@@ -23,6 +24,9 @@
 
 认证后主要工作区：
 
+- 今日与运行：`/dashboard`、`/workflows`；工作流目录覆盖 `WA-WF-01..11`。
+- 市场与证券：`/market`、`/instruments` 及详情深链。
+- 学习：`/learning`；当前为与 WealthAtlas 学习闭环对齐的入口页，领域投影待后续接入。
 - 数据：`/data`、`/data/assets`、`/data/sources`、`/data/automations`、
   `/data/runs`、`/data/quality`、`/data/snapshots`、`/data/access` 及详情深链。
 - 研究：`/research`、`/research/[workspace]`，以及行情、证券、自选股、新闻、策略和
@@ -134,7 +138,7 @@ Worker/outbox、production 数据面、Source health、可观测性和第三次�
 ```bash
 git status --short --branch
 git log --oneline --decorate -8
-./scripts/wealth-quant development config
+./scripts/wealth-os development config
 ```
 
 若工作区存在未提交内容，先确认归属，不回退或覆盖。然后依次阅读：

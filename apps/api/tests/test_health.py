@@ -51,7 +51,7 @@ def test_root_identifies_service() -> None:
 
     assert response.status_code == 200
     assert response.json() == {
-        "service": "WealthQuant API",
+        "service": "WealthOS API",
         "version": "0.1.0",
         "status": "ok",
         "status_text": "正常",
@@ -63,7 +63,7 @@ def test_health_returns_stable_shape() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["service"] == "WealthQuant API"
+    assert payload["service"] == "WealthOS API"
     assert payload["environment"] == get_settings().environment
     assert payload["status"] == "OK"
     assert payload["status_text"] == "正常"
@@ -208,6 +208,6 @@ def test_probe_error_hides_generic_details_but_keeps_storage_diagnostics() -> No
 def test_openapi_uses_chinese_developer_metadata() -> None:
     payload = client.get("/openapi.json").json()
 
-    assert payload["info"]["title"] == "WealthQuant API"
-    assert "个人量化交易系统后端 API" in payload["info"]["description"]
+    assert payload["info"]["title"] == "WealthOS API"
+    assert "WealthAtlas 的核心数字运行平台" in payload["info"]["description"]
     assert payload["paths"]["/api/v1/auth/register"]["post"]["summary"] == "注册用户"

@@ -7,8 +7,8 @@ import { DataPlatformQueryProvider } from "@/features/data-platform/data-platfor
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "WealthQuant",
-  description: "面向个人投资者的日常投资系统。",
+  title: "WealthOS",
+  description: "WealthAtlas 的核心数字运行平台。",
   icons: {
     icon: "/favicon.svg",
   },

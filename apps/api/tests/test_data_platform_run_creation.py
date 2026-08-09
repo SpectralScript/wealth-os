@@ -422,7 +422,7 @@ def test_migration_defines_isolated_tables_and_guards(tmp_path: Path) -> None:
         API_ROOT / "alembic/versions/20260729_0106_run_creation_outbox.py"
     ).read_text()
 
-    assert revision == ("20260801_0115",)
+    assert revision == ("20260809_0116",)
     assert {"data_run_source_bindings", "outbox_events"} <= tables
     assert {
         "trg_data_run_source_bindings_no_update",

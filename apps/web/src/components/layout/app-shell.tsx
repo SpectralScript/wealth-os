@@ -16,8 +16,8 @@ export function AppShell({ children }: AppShellProps) {
           <Link className="flex min-w-0 items-center gap-3" href="/">
             <BrandMark className="size-9" />
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate text-sm font-semibold leading-none text-foreground">WealthQuant</span>
-              <span className="truncate text-xs text-muted-foreground">个人投资系统</span>
+              <span className="truncate text-sm font-semibold leading-none text-foreground">WealthOS</span>
+              <span className="truncate text-xs text-muted-foreground">WealthAtlas 数字平台</span>
             </span>
           </Link>
           <nav className="flex shrink-0 items-center gap-2" aria-label="公开页面入口">
