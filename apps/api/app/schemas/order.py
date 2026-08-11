@@ -6,8 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 OrderSide = Literal["buy", "sell"]
 OrderType = Literal["limit", "market"]
-SubmitBrokerType = Literal["simulated", "paper"]
-SubmitEnvironment = Literal["sandbox", "production"]
+SubmitBrokerType = Literal["simulated"]
+SubmitEnvironment = Literal["sandbox"]
 
 
 class OrderPlanCreate(BaseModel):

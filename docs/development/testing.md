@@ -38,9 +38,10 @@
 需要直接使用宿主机依赖时，等价的核心检查为：
 
 ```bash
-uv run --project apps/api ruff check .
-uv run --project apps/api mypy app
-uv run --project apps/api pytest -q
+uv sync --project apps/api --frozen --dev
+uv run --directory apps/api ruff check . ../../packages/wealth_quant_data/src
+uv run --directory apps/api mypy app ../../packages/wealth_quant_data/src/wealth_quant_data
+uv run --directory apps/api pytest tests ../../packages/wealth_quant_data/tests
 npm run lint --workspace web
 npm run typecheck --workspace web
 npm run test --workspace web
@@ -48,23 +49,50 @@ npm run build --workspace web
 git diff --check
 ```
 
+Python 命令必须以 `apps/api` 为工作目录，才能加载该项目的 Ruff/Mypy/pytest 配置，并让
+`tests` 与 `app` 路径含义和容器一致。如果仓库或 `.venv` 曾被移动，先检查
+`head -1 apps/api/.venv/bin/pytest`；若 shebang 仍指向旧路径，执行
+`uv sync --project apps/api --frozen --dev --reinstall`，不要通过安装单个缺失包掩盖环境
+入口损坏。完整根因与结果见[API 工程绿色基线](../project/wealth-os-api-engineering-baseline.md)。
+
 历史验证结果不能替代当前工作树验证。完成重要切片后将日期、命令类别、结果和残余风险写入[变更记录](../project/change-log.md)。
+
+## CI 等价门禁
+
+GitHub Actions 与本地开发共用以下入口，不要在 workflow 中复制另一套测试命令：
+
+```bash
+./scripts/wealth-os-ci policy
+./scripts/wealth-os-ci api
+./scripts/wealth-os-ci web
+./scripts/wealth-os-ci full
+```
+
+`policy`、`api`、`web` 是每次变更必过集合；`full` 在 linux/arm64 周度和手工执行。外部 S3
+验收由 `./scripts/wealth-os-ci s3` 在配置受保护 `DM64_S3_*` 凭据后执行，缺凭据必须失败，
+不得退化为 skip。amd64 API job 必须安装 `qlib-native` 并实际执行 Qlib 冒烟；arm64 只允许
+policy 登记的单个 Qlib skip。
+
+门禁、runner、冷/热预算、超时、skip 和 npm advisory 的机器权威是
+[CI policy](../../.github/ci-policy.json)，设计与实测见[最小 CI 与耗时基线](../project/wealth-os-ci-baseline.md)。
+新增或隔离不稳定测试时，必须登记精确测试、owner、原因、平台、复审日期与独立阻断入口；
+禁止全局 ignore、自动重跑掩盖或 `continue-on-error`。
 
 ## 后端定向测试
 
 按改动领域选择最小集合，再根据依赖关系扩大范围：
 
 ```bash
-uv run --project apps/api pytest apps/api/tests/test_auth.py -q
-uv run --project apps/api pytest apps/api/tests/test_data_platform_catalog_api.py apps/api/tests/test_data_platform_operations_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_data_platform_quality_release_api.py apps/api/tests/test_data_platform_access_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_data_platform_tushare_connector.py apps/api/tests/test_data_platform_akshare_connector.py -q
-uv run --project apps/api pytest apps/api/tests/test_watchlist_api.py apps/api/tests/test_news_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_portfolio_api.py apps/api/tests/test_risk_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_order_state_machine.py apps/api/tests/test_trading_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_review_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_settings_api.py apps/api/tests/test_system_api.py -q
-uv run --project apps/api pytest apps/api/tests/test_broker_api.py -q
+uv run --directory apps/api pytest tests/test_auth.py -q
+uv run --directory apps/api pytest tests/test_data_platform_catalog_api.py tests/test_data_platform_operations_api.py -q
+uv run --directory apps/api pytest tests/test_data_platform_quality_release_api.py tests/test_data_platform_access_api.py -q
+uv run --directory apps/api pytest tests/test_data_platform_tushare_connector.py tests/test_data_platform_akshare_connector.py -q
+uv run --directory apps/api pytest tests/test_watchlist_api.py tests/test_news_api.py -q
+uv run --directory apps/api pytest tests/test_portfolio_api.py tests/test_risk_api.py -q
+uv run --directory apps/api pytest tests/test_order_state_machine.py tests/test_trading_api.py -q
+uv run --directory apps/api pytest tests/test_review_api.py -q
+uv run --directory apps/api pytest tests/test_settings_api.py tests/test_system_api.py -q
+uv run --directory apps/api pytest tests/test_broker_api.py -q
 ```
 
 ### 数据平台与 G8
@@ -73,14 +101,14 @@ uv run --project apps/api pytest apps/api/tests/test_broker_api.py -q
 和 G8 零兼容边界中受影响的链路：
 
 ```bash
-uv run --project apps/api pytest \
-  apps/api/tests/test_data_platform_catalog_api.py \
-  apps/api/tests/test_data_platform_operations_api.py \
-  apps/api/tests/test_data_platform_quality_release_api.py \
-  apps/api/tests/test_data_platform_access_api.py \
-  apps/api/tests/test_data_platform_g7_milestone.py \
-  apps/api/tests/test_data_cutover_backend_switch.py \
-  apps/api/tests/test_data_module_legacy_inventory.py \
+uv run --directory apps/api pytest \
+  tests/test_data_platform_catalog_api.py \
+  tests/test_data_platform_operations_api.py \
+  tests/test_data_platform_quality_release_api.py \
+  tests/test_data_platform_access_api.py \
+  tests/test_data_platform_g7_milestone.py \
+  tests/test_data_cutover_backend_switch.py \
+  tests/test_data_module_legacy_inventory.py \
   -q
 ```
 
@@ -89,11 +117,11 @@ uv run --project apps/api pytest \
 ### 风控与订单
 
 ```bash
-uv run --project apps/api pytest \
-  apps/api/tests/test_risk_engine.py \
-  apps/api/tests/test_order_state_machine.py \
-  apps/api/tests/test_broker_safety.py \
-  apps/api/tests/test_broker_adapter.py \
+uv run --directory apps/api pytest \
+  tests/test_risk_engine.py \
+  tests/test_order_state_machine.py \
+  tests/test_broker_safety.py \
+  tests/test_broker_adapter.py \
   -q
 ```
 

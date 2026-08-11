@@ -8,8 +8,6 @@ const apiMocks = vi.hoisted(() => ({
   approveRebalanceProposal: vi.fn(),
   batchApproveRebalanceProposals: vi.fn(),
   calculateRebalanceProposal: vi.fn(),
-  confirmBrokerFxConversionSubmission: vi.fn(),
-  convertRebalanceProposal: vi.fn(),
   createPortfolioOptimization: vi.fn(),
   createRebalanceFxConversionPlan: vi.fn(),
   createInvestmentPolicy: vi.fn(),
@@ -28,7 +26,6 @@ const apiMocks = vi.hoisted(() => ({
   executeFxConversionPlan: vi.fn(),
   rejectPortfolioOptimization: vi.fn(),
   rejectRebalanceProposal: vi.fn(),
-  submitBrokerFxConversionPlan: vi.fn(),
 }));
 
 vi.mock("@/lib/api/fx-conversion", () => apiMocks);
@@ -1416,7 +1413,7 @@ describe("目标组合与再平衡", () => {
     expect(refreshOverview).toHaveBeenCalledTimes(1);
   });
 
-  it("券商换汇提交后展示 IBKR 警告，并按当前 reply ID 显式确认", async () => {
+  it("券商换汇历史警告只读展示且不提供提交或确认动作", async () => {
     const fxRequirement = createTestFxRequirement();
     let currentFxPlan: FxConversionPlanRead = {
       ...createTestFxPlan(fxRequirement, "broker"),
@@ -1479,62 +1476,23 @@ describe("目标组合与再平衡", () => {
     apiMocks.fetchRebalanceProposals.mockResolvedValue([
       crossCurrencyProposal,
     ]);
-    apiMocks.fetchFxConversionPlans.mockImplementation(() =>
-      Promise.resolve([currentFxPlan]),
-    );
-    apiMocks.submitBrokerFxConversionPlan.mockImplementation(() => {
-      currentFxPlan = {
-        ...currentFxPlan,
-        status: "confirmation_required",
-        review_version: 3,
-        submission,
-      };
-      return Promise.resolve(submission);
-    });
-    apiMocks.confirmBrokerFxConversionSubmission.mockResolvedValue({
-      ...submission,
-      status: "confirmation_pending",
-    });
+    currentFxPlan = {
+      ...currentFxPlan,
+      status: "confirmation_required",
+      review_version: 3,
+      submission,
+    };
+    apiMocks.fetchFxConversionPlans.mockResolvedValue([currentFxPlan]);
 
     renderPanel(crossCurrencyOverview);
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "提交 IBKR 换汇" }),
-    );
-    await waitFor(() =>
-      expect(apiMocks.submitBrokerFxConversionPlan).toHaveBeenCalledWith(
-        "access-token",
-        "portfolio-1",
-        "fx-plan-1",
-        {
-          expected_version: 2,
-          idempotency_key: "rebalance-broker-fx-fx-plan-1",
-        },
-      ),
-    );
-    expect(await screen.findByText("IBKR 要求人工确认")).toBeTruthy();
-    expect(
-      screen.getByText(/此确认仅适用于当前 reply ID/),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "确认并继续" }));
-
-    await waitFor(() =>
-      expect(
-        apiMocks.confirmBrokerFxConversionSubmission,
-      ).toHaveBeenCalledWith(
-        "access-token",
-        "portfolio-1",
-        "fx-submission-1",
-        {
-          expected_version: 3,
-          confirmation_id: "reply-1",
-          confirmed: true,
-        },
-      ),
-    );
+    expect(await screen.findByText("历史券商确认记录")).toBeTruthy();
+    expect(screen.getByText(/WealthOS 已关闭券商确认/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "提交 IBKR 换汇" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "确认并继续" })).toBeNull();
   });
 
-  it("按账户计算建议，并以审查版本批准后生成订单草稿", async () => {
+  it("按账户计算并批准建议后停留在内部建议，不生成订单草稿", async () => {
     let currentProposal = proposal;
     apiMocks.fetchTargetPortfolios.mockResolvedValue([target]);
     apiMocks.fetchRebalanceProposals.mockImplementation(() =>
@@ -1547,14 +1505,6 @@ describe("目标组合与再平衡", () => {
         status: "approved",
         review_version: 1,
         approved_at: "2026-07-18T09:00:00+08:00",
-      };
-      return Promise.resolve(currentProposal);
-    });
-    apiMocks.convertRebalanceProposal.mockImplementation(() => {
-      currentProposal = {
-        ...currentProposal,
-        status: "converted",
-        converted_at: "2026-07-18T09:01:00+08:00",
       };
       return Promise.resolve(currentProposal);
     });
@@ -1597,16 +1547,11 @@ describe("目标组合与再平衡", () => {
       ),
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "生成订单草稿" }));
-    await waitFor(() =>
-      expect(apiMocks.convertRebalanceProposal).toHaveBeenCalledWith(
-        "access-token",
-        "proposal-1",
-      ),
-    );
     expect(
-      (await screen.findByRole("link", { name: "进入交易计划" })).getAttribute("href"),
-    ).toBe("/trading/plans");
+      await screen.findByText("已形成内部建议；外部执行与转单已关闭"),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "生成订单草稿" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "进入交易计划" })).toBeNull();
   });
 
   it("可逐项填写说明并原子批量批准多条建议", async () => {

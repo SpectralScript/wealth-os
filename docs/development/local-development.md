@@ -32,9 +32,9 @@ cp .env.development.example .env.development
 ./scripts/wealth-os development health
 ```
 
-预期：PostgreSQL、Redis、API、Research Worker、Research Scheduler、Broker Worker、Broker Scheduler 和 Web 处于 running；Web 可访问 `http://localhost:3000`，API 健康检查可访问 `http://localhost:8000/health`。Worker 和 Scheduler 没有 HTTP 端点，统一 `health` 命令会额外定向 ping Broker Worker。
+预期：PostgreSQL、Redis、API、Research Worker、Research Scheduler、Data Worker、Data Scheduler 和 Web 处于 running；Web 可访问 `http://localhost:3000`，API 健康检查可访问 `http://localhost:8000/health`。Worker 和 Scheduler 没有 HTTP 端点，统一 `health` 命令会定向 ping Research/Data Worker；遗留 Broker Worker/Scheduler 已退出运行装配。
 
-`development up` 会先等待 PostgreSQL 和 Redis 就绪，再自动执行 `alembic upgrade head`，迁移成功后才启动 API、Research Worker、Research Scheduler、Broker Worker、Broker Scheduler 和 Web。首次启动和拉取包含新迁移的代码后，无需额外手工执行迁移。
+`development up` 会先等待 PostgreSQL 和 Redis 就绪，再自动执行 `alembic upgrade head`，迁移成功后才启动 API、Research Worker、Research Scheduler、Data Worker、Data Scheduler 和 Web。首次启动和拉取包含新迁移的代码后，无需额外手工执行迁移。
 
 ## 热更新
 

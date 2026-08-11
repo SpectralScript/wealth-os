@@ -11,7 +11,28 @@
 /Users/dengcy/Documents/投资理财/WealthAtlas/50_WealthOS/20_功能设计
 ```
 
-详细产品语义仍以原文件为准。当前代码证据见[实现映射](wealth-os-implementation-map.md)，任务定义见[开发主计划](wealth-os-development-plan.md)。
+详细产品语义仍以原文件为准。当前代码证据见[实现映射](wealth-os-implementation-map.md)，任务定义见[开发主计划](wealth-os-development-plan.md)，跨模块状态解释见[状态语义目录](wealth-os-state-semantics.md)，当前入口到最终 IA 的去向见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
+
+## 需求登记索引
+
+产品来源根目录使用逻辑路径 `WealthAtlas/50_WealthOS/20_功能设计`，不写入个人设备的绝对路径。下表按需求 ID 前缀登记产品来源、当前代码证据和需求负责人；后续各需求行继承同前缀登记项，三者共同构成该需求的回链信息。需求负责人是维护需求语义、状态和验收证据的产品模块角色，不等同于某次实现任务的执行人；执行人仍在对应任务和检查点中记录。
+
+| ID 前缀 | 产品来源 | 当前代码证据 | 需求负责人 | 需求数 |
+| --- | --- | --- | --- | ---: |
+| HOME | `01_工作台.md#功能清单` | [工作台实现映射](wealth-os-implementation-map.md#工作台homepartial) | 工作台模块负责人 | 5 |
+| DATA | `02_数据管理.md#功能清单` | [数据管理实现映射](wealth-os-implementation-map.md#数据管理datastrong) | 数据管理模块负责人 | 12 |
+| RES | `03_投资研究.md#功能清单` | [投资研究实现映射](wealth-os-implementation-map.md#投资研究respartial) | 投资研究模块负责人 | 11 |
+| QNT | `04_量化分析.md#功能清单` | [量化分析实现映射](wealth-os-implementation-map.md#量化分析qntstrongpartial) | 量化分析模块负责人 | 12 |
+| PTF | `05_组合管理.md#功能清单` | [组合管理实现映射](wealth-os-implementation-map.md#组合管理ptfstrongpartial) | 组合管理模块负责人 | 13 |
+| RSK | `06_风险管理.md#功能清单` | [风险管理实现映射](wealth-os-implementation-map.md#风险管理rskstrongpartial) | 风险管理模块负责人 | 11 |
+| DEC | `07_投资决策.md#功能清单` | [投资决策实现映射](wealth-os-implementation-map.md#投资决策decmissingpartial) | 投资决策模块负责人 | 11 |
+| REV | `08_复盘.md#功能清单` | [复盘实现映射](wealth-os-implementation-map.md#复盘revpartial) | 复盘模块负责人 | 9 |
+| AI | `09_AI助手.md#功能清单` | [AI 助手实现映射](wealth-os-implementation-map.md#ai-助手aimissing) | AI 助手模块负责人 | 11 |
+| CONN | `10_连接管理.md#功能清单` | [连接管理实现映射](wealth-os-implementation-map.md#连接管理connpartialmisaligned) | 连接管理模块负责人 | 12 |
+| TASK | `11_任务管理.md#功能清单` | [任务管理实现映射](wealth-os-implementation-map.md#任务管理taskpartialmisaligned) | 任务管理模块负责人 | 12 |
+| SYS | `12_平台公共功能.md#功能清单` | [平台公共功能实现映射](wealth-os-implementation-map.md#平台公共功能syspartial) | 平台公共功能负责人 | 10 |
+
+代码证据描述当前仓库事实而非完成证明。`MISSING` 需求的证据会明确指向“没有目标实现”的审计结论，相邻实现不得因此冒充已交付能力。
 
 ## 状态与维护规则
 
@@ -26,6 +47,7 @@
 - 每次完成 `Txx` 后同步状态、代码证据、测试证据和剩余差距。
 - `STRONG` 不等于 `DONE`；必须用代表性样本完成产品验收。
 - 一项需求可由多个任务共同完成，表中列出主要交付任务。
+- 新增或调整需求时必须同步登记索引、需求行和权威产品文件，并运行文末校验命令；不得只改总数。
 
 ## HOME：工作台
 
@@ -254,3 +276,18 @@
 | P07 | SYS-06..10、CONN 安全与长期运行 | 迁移、导出、备份恢复、安全和发布证据 |
 
 一个阶段只有在其 P0 需求具备代表性样本、异常恢复和用户验收证据后才能退出；P1 需求可以经用户决策延期，但必须记录替代路径和影响。
+
+## 台账校验
+
+仓库内校验不依赖个人目录，检查 12 个命名空间、129 个唯一 ID、登记索引、状态、优先级、负责人、代码证据和主要任务：
+
+```bash
+python3 scripts/verify_wealth_os_requirements.py
+```
+
+有权威产品目录时再执行来源对照，额外验证 ID、标题和优先级与 12 份产品文件完全一致：
+
+```bash
+python3 scripts/verify_wealth_os_requirements.py \
+  --source-root "/path/to/WealthAtlas/50_WealthOS/20_功能设计"
+```

@@ -2,8 +2,8 @@ import type { FeeBreakdownItem } from "./rebalance";
 
 export type OrderSide = "buy" | "sell";
 export type OrderType = "limit" | "market";
-export type OrderBrokerType = "simulated" | "paper";
-export type OrderEnvironment = "sandbox" | "production";
+export type OrderBrokerType = "simulated";
+export type OrderEnvironment = "sandbox";
 
 export type OrderPlanCreate = {
   portfolio_id: string;

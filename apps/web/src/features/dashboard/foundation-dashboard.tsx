@@ -42,12 +42,12 @@ const capabilityItems = [
   {
     icon: LineChart,
     title: "研究到信号",
-    description: "从公开行情、市场规则、标的池到策略验证，先完成判断再进入交易。",
+    description: "从公开行情、市场规则、标的池到策略验证，先完成判断再形成组合建议。",
   },
   {
     icon: Wallet,
-    title: "持仓到执行",
-    description: "围绕账户、持仓、交易计划和执行状态组织每日操作，降低漏看风险。",
+    title: "持仓到决策",
+    description: "围绕账户、持仓、目标建议和风险状态组织每日判断，不承担外部交易执行。",
   },
   {
     icon: Database,
@@ -479,7 +479,7 @@ export function FoundationDashboard() {
                   <h2>登录后进入今日总览</h2>
                 </CardTitle>
                 <CardDescription>
-                  按同一套页面结构处理盘前观察、盘中交易和收盘复盘。
+                  按同一套页面结构处理盘前观察、组合决策和收盘复盘。
                 </CardDescription>
               </div>
               <Badge variant="secondary">登录后</Badge>
@@ -543,7 +543,7 @@ export function FoundationDashboard() {
                     <h2>公开与个人数据分离</h2>
                   </CardTitle>
                   <CardDescription>
-                    首页只展示公开行情和服务状态；账户持仓、交易计划和复盘内容登录后才会出现。
+                    首页只展示公开行情和服务状态；账户持仓、组合建议和复盘内容登录后才会出现。
                   </CardDescription>
                 </div>
               </div>

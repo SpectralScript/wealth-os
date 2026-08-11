@@ -28,7 +28,6 @@ import {
   approveRebalanceProposal,
   batchApproveRebalanceProposals,
   calculateRebalanceProposal,
-  convertRebalanceProposal,
   createInvestmentPolicy,
   createMultiStrategyTarget,
   createRiskBudget,
@@ -41,11 +40,9 @@ import {
 } from "@/lib/api/rebalance";
 import {
   approveFxConversionPlan,
-  confirmBrokerFxConversionSubmission,
   createRebalanceFxConversionPlan,
   executeFxConversionPlan,
   fetchFxConversionPlans,
-  submitBrokerFxConversionPlan,
 } from "@/lib/api/fx-conversion";
 import { fetchFactorModelReleases, fetchStrategies } from "@/lib/api/research";
 import { createRiskSnapshot } from "@/lib/api/risk";
@@ -1096,7 +1093,7 @@ export function TradingRebalancePanel({
       notify({
         message:
           approvedPlan.execution_mode === "broker"
-            ? "换汇计划已批准，资金尚未预占；请确认后提交至券商。"
+            ? "换汇建议已批准；WealthOS 已关闭券商提交，仅保留内部审阅记录。"
             : "换汇计划已批准，资金尚未扣减；请继续执行模拟结算。",
         variant: "success",
       });
@@ -1114,77 +1111,28 @@ export function TradingRebalancePanel({
     if (!portfolioId) {
       return;
     }
-    setIsSubmitting(true);
-    try {
-      if (plan.execution_mode === "broker") {
-        await submitBrokerFxConversionPlan(
-          accessToken,
-          portfolioId,
-          plan.id,
-          {
-            expected_version: plan.review_version,
-            idempotency_key: `rebalance-broker-fx-${plan.id}`,
-          },
-        );
-      } else {
-        await executeFxConversionPlan(accessToken, portfolioId, plan.id, {
-          expected_version: plan.review_version,
-          idempotency_key: `rebalance-fx-execution-${plan.id}`,
-        });
-        await onOverviewRefresh?.();
-      }
-      await loadRebalanceData(selectedTargetId, selectedProposalId);
+    if (plan.execution_mode === "broker") {
       notify({
-        message:
-          plan.execution_mode === "broker"
-            ? "换汇请求已进入 Broker Worker。资金仅被预占，待成交与 settled cash 双重核验后才会记账。"
-            : "模拟换汇已原子结算。请重新计算再平衡，旧建议不会直接转单。",
-        variant: "success",
+        message: "WealthOS 已关闭券商换汇提交。请在外部手工执行，并通过账单导入记录事实。",
+        variant: "info",
       });
-    } catch (error: unknown) {
-      notify({
-        message:
-          error instanceof Error
-            ? error.message
-            : plan.execution_mode === "broker"
-              ? "券商换汇提交失败。"
-              : "模拟换汇执行失败。",
-        variant: "error",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function handleConfirmBrokerFxPlan(plan: FxConversionPlanRead) {
-    if (
-      !portfolioId ||
-      !plan.submission?.confirmation_id ||
-      plan.submission.status !== "confirmation_required"
-    ) {
       return;
     }
     setIsSubmitting(true);
     try {
-      await confirmBrokerFxConversionSubmission(
-        accessToken,
-        portfolioId,
-        plan.submission.id,
-        {
-          expected_version: plan.review_version,
-          confirmation_id: plan.submission.confirmation_id,
-          confirmed: true,
-        },
-      );
+      await executeFxConversionPlan(accessToken, portfolioId, plan.id, {
+        expected_version: plan.review_version,
+        idempotency_key: `rebalance-fx-execution-${plan.id}`,
+      });
+      await onOverviewRefresh?.();
       await loadRebalanceData(selectedTargetId, selectedProposalId);
       notify({
-        message:
-          "已确认当前券商警告。Broker Worker 将继续提交；若出现新警告，系统会再次要求人工确认。",
+        message: "模拟换汇已原子结算。请重新计算再平衡，旧建议不会直接转单。",
         variant: "success",
       });
     } catch (error: unknown) {
       notify({
-        message: error instanceof Error ? error.message : "券商警告确认失败。",
+        message: error instanceof Error ? error.message : "模拟换汇执行失败。",
         variant: "error",
       });
     } finally {
@@ -1309,25 +1257,6 @@ export function TradingRebalancePanel({
     } catch (error: unknown) {
       notify({
         message: error instanceof Error ? error.message : "再平衡建议调整失败。",
-        variant: "error",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function handleConvert() {
-    if (!selectedProposal) {
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      const proposal = await convertRebalanceProposal(accessToken, selectedProposal.id);
-      await loadRebalanceData(selectedTargetId, proposal.id);
-      notify({ message: "订单草稿已生成，请继续完成逐笔预检查。", variant: "success" });
-    } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "订单草稿生成失败。",
         variant: "error",
       });
     } finally {
@@ -2924,10 +2853,6 @@ export function TradingRebalancePanel({
                 onApproveFxPlan={(plan) => void handleApproveFxPlan(plan)}
                 onCreateFxPlan={(requirement) =>
                   void handleCreateFxPlan(requirement)
-                }
-                onConvert={() => void handleConvert()}
-                onConfirmBrokerFxPlan={(plan) =>
-                  void handleConfirmBrokerFxPlan(plan)
                 }
                 onExecuteFxPlan={(plan) => void handleExecuteFxPlan(plan)}
                 onRecalculate={() => void handleCalculate()}

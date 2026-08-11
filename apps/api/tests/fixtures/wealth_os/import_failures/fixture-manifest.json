@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "task_id": "P00-G03-T02",
+  "sample_id": "wealth-os-import-failures-v1",
+  "synthetic": true,
+  "contains_personal_data": false,
+  "license": "CC0-1.0",
+  "files": {
+    "README.md": "bc5954877d0b2250ce7ab455656daf93d722ba17ef66d3549cf6c89df65eda7b",
+    "recovery/duplicate-row-corrected.csv": "769a8c80036e6f2fe63cbaf2106d4a676f0cb6feb459801cb90ed761d19c6e61",
+    "recovery/missing-columns-corrected.csv": "769a8c80036e6f2fe63cbaf2106d4a676f0cb6feb459801cb90ed761d19c6e61",
+    "recovery/missing-fx-rate-corrected.csv": "421d41bd3b9dc24c0651b99b998fce96c3f54e2e5deb34bd3271e0e818b127b0",
+    "recovery/missing-fx-rate-evidence.json": "e22d5634d0d6b00c94de5b26f678ee24e032156022db91bd3c7afad175e6a88a",
+    "recovery/partial-failure-corrected.csv": "d864937dbc3ef5bf2a483428b81637bc8d5014cc892e28be953d229e9befb158",
+    "recovery/unbalanced-cash-corrected.csv": "541193beae10a24a4d6c49eadeda1db6cef0f514d807f5bedd97071223fd1dd8",
+    "recovery/unbalanced-quantity-corrected.csv": "df8e6c540ba737ba53d6261be96c6aaeb6458cb308ec33c4a58c8d65c900e924",
+    "recovery/unknown-instrument-corrected.csv": "0611f00c7b21f7a03b6001f6c26228a474335d9e903532d899acffbaded8a89b",
+    "recovery/wrong-timezone-corrected.csv": "2ced0ef89b4357f32a62aa39431f5586dbec36803f4305a1cc0d8695195ff9fb",
+    "scenarios.json": "8c275111d27d18abc76512a8760e17c89ce2356d5602566c041a3d9a3809e9f9"
+  },
+  "referenced_sources": {
+    "../representative_portfolio/anomalies/duplicate-row.csv": "376a9d1dadcbc88a2890d244b94f24787a8bdef3a6f474a9f21f926ee5d6ba86",
+    "../representative_portfolio/anomalies/missing-columns.csv": "99e40998afc71e45c34d6bbd76d88cb83402f95ec5713da9fed69b50cba37c7e",
+    "../representative_portfolio/anomalies/missing-fx-rate.csv": "2d96b5cf3d739be24f589d6a6bea1c735c169b73fac304f02240db15cd10e40c",
+    "../representative_portfolio/anomalies/partial-failure.csv": "2f307d82635aa7353fe3742e16305267ea456d81d7e900537a199f1f1208f87e",
+    "../representative_portfolio/anomalies/unbalanced-cash.csv": "2d52392e0a5705e30a8f493918ee01c99435fc9c439d21c2acbe6bc3f2d76ed7",
+    "../representative_portfolio/anomalies/unbalanced-quantity.csv": "606bac10adef66c9cbc9cb3198b839ba03fe9a9e7f80a44ea7c9713f27335588",
+    "../representative_portfolio/anomalies/unknown-instrument.csv": "35db904b93568e86ce10bd2da34041c52aaab639fc79cc52f1f0410dcc916c91",
+    "../representative_portfolio/anomalies/wrong-timezone.csv": "83fd60867f7064e8e84fd413dff9442a9862bac43bbdc4018c3870efbadc2eb3"
+  },
+  "coverage": {
+    "scenario_count": 8,
+    "requires_header_failure": true,
+    "requires_row_level_partial_failure": true,
+    "requires_atomic_fail_closed": true,
+    "requires_recovery_evidence": true,
+    "requires_failed_evidence_retention": true
+  }
+}

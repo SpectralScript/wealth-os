@@ -1,0 +1,70 @@
+{
+  "project_id": "quant-project-sample-001",
+  "comparisons": [
+    {
+      "id": "quant-comparison-reproduction-001",
+      "left_run_id": "quant-run-baseline-001",
+      "right_run_id": "quant-run-recovered-001",
+      "status": "reproduction_match",
+      "compatibility": {
+        "same_input_fingerprint": true,
+        "same_result_hash": true,
+        "same_snapshot": true,
+        "same_environment": true
+      },
+      "metric_deltas": {
+        "annualized_return": "0.0000",
+        "sharpe_ratio": "0.0000",
+        "max_drawdown": "0.0000",
+        "total_fees": "0.0000"
+      },
+      "interpretation": "基础运行与恢复运行使用完全相同的冻结输入并产生相同结果。"
+    },
+    {
+      "id": "quant-comparison-strategy-001",
+      "left_run_id": "quant-run-baseline-001",
+      "right_run_id": "quant-run-challenger-001",
+      "status": "comparable",
+      "compatibility": {
+        "same_snapshot": true,
+        "same_environment": true,
+        "same_universe": true,
+        "same_period": true,
+        "same_benchmark": true,
+        "same_fee_model": true,
+        "same_slippage_model": true,
+        "same_calendar": true,
+        "same_seed": true,
+        "allowed_differences": ["strategy_version_id", "strategy_code_sha256", "parameters.lookback_sessions"]
+      },
+      "metric_deltas": {
+        "annualized_return": "0.0130",
+        "annualized_excess_return": "0.0130",
+        "annualized_volatility": "0.0250",
+        "sharpe_ratio": "-0.0067",
+        "max_drawdown": "-0.0240",
+        "turnover": "0.3300",
+        "total_fees": "545.0000",
+        "trade_count": 16
+      },
+      "interpretation": "v2 收益较高，但波动、回撤、换手和费用也更高，不能只按收益自动排名。",
+      "human_review_required": true
+    },
+    {
+      "id": "quant-comparison-cancelled-001",
+      "left_run_id": "quant-run-baseline-001",
+      "right_run_id": "quant-run-cancelled-001",
+      "status": "not_comparable",
+      "blocking_reasons": ["right_run_has_no_committed_result"],
+      "metric_deltas": null
+    },
+    {
+      "id": "quant-comparison-failed-001",
+      "left_run_id": "quant-run-baseline-001",
+      "right_run_id": "quant-run-failed-001",
+      "status": "not_comparable",
+      "blocking_reasons": ["right_run_failed_validation", "right_run_has_no_committed_result"],
+      "metric_deltas": null
+    }
+  ]
+}

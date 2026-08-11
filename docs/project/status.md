@@ -2,7 +2,7 @@
 
 类型：项目状态
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-12
 权威范围：当前实现成熟度、进行中工作、已知缺口与接手信息
 
 ## 状态摘要
@@ -10,16 +10,21 @@
 | 维度 | 状态 | 说明 |
 | --- | --- | --- |
 | WealthOS 平台升格 | 工程入口已升格，产品结构待纠偏 | 已建立平台身份、十一个现有入口、WorkflowRun/Task/Approval/Audit 持久化与运行中心；现有入口和能力分区不等于 `50_WealthOS` 最终产品信息架构，后续以[开发主计划](wealth-os-development-plan.md)迁移 |
-| 工程基础 | 已建立 | monorepo、API、Web、Alembic、测试、Compose、CI 与运维脚本均以 WealthOS 为主入口；旧 CLI 仅保留兼容包装 |
-| 文档体系 | 当前权威已重建 | 产品、架构、开发、运维、参考、项目和历史七类职责已分离；旧路线、迁移证据、券商/自动交易方案和旧设计资产集中归档，未来任务从开发主计划选择 |
+| 工程基础 | P00-G04 COMPLETE，工程、CI 与备份恢复基线绿色 | [工程基线快照](wealth-os-engineering-baseline.md)冻结 dirty worktree、工具/依赖和 CLI；[API 工程绿色基线](wealth-os-api-engineering-baseline.md)恢复宿主 API/SDK；[全栈运行验证基线](wealth-os-full-stack-validation-baseline.md)记录 T03 Docker verify `532.49s`；[最小 CI 与耗时基线](wealth-os-ci-baseline.md)建立三层 required、arm64/S3/备份恢复扩展、精确 skip 与 audit 门禁；[PostgreSQL 备份恢复基线](wealth-os-backup-restore-baseline.md)进一步验证 migration head、不可变 manifest/checksum、保护性恢复和同一备份连续恢复两次。T04 linux/arm64 full `465.82s` 返回 0：API/SDK 1,068 passed/2 skipped、Web 319/319；T05 Docker 演练的合成数据计数/hash、表数与 Alembic revision 一致且资源已清理 |
+| 文档体系 | 当前权威已重建 | 产品、架构、开发、运维、参考、项目和历史七类职责已分离；129 项需求可与 12 份权威产品文件自动对照，T07 收尾后的 290 个当前能力文件均已回链需求并标记复用/改造/退役/待定；旧路线、迁移证据、券商/自动交易方案和旧设计资产集中归档，未来任务从开发主计划选择 |
+| 事实所有权 | 目标 owner 已登记，迁移未执行 | 12 个目标事实组均有唯一 owner，43 项映射覆盖 140 个当前 ORM 类；Decision、Task、ProgramRun、Connection 和 AI 目标聚合明确缺失，当前重叠事实仍须按阶段任务迁移 |
+| 状态语义 | 目标分层与当前冲突已登记，迁移未执行 | 对象治理、Task、ProgramRun、业务、确认、连接和数据质量 7 层分别定义转换、终态和恢复；78 个 Python 枚举、7 个 API Literal、96 个 ORM 字段、135 个 schema 字段及 27 个 Web 文件可自动追踪 |
+| URL 迁移 | 当前入口与目标 IA 已登记，部分遗留入口已关闭 | 42 个页面、35 个主导航路径、24 个 workspace/alias、21 个深链根路径和全部路由消费者/字面量生产文件已有 canonical 去向；orders/brokers 仅保留安全 redirect，plans/execution 不再渲染 |
+| 产品边界审计 | P00-G02 COMPLETE | T01..T07 已解决文档冲突并物理删除 PaperBroker、真实券商 connector、凭证/准入 UI 与执行装配；执行边界扫描的外部 HTTP 写、adapter、调度、Compose 服务、公开配置和券商 SDK 导入均为 0，离线账单与合法历史事实保持受保护 |
+| 代表性产品证据 | P00-G03 COMPLETE | T01..T05 已建立可信组合、导入失败/恢复、研究、量化和决策复盘事实；T06 将最终十个一级入口与全局 AI 冻结为 77 个正式页面状态、桌面/窄屏契约和五条恢复旅程。目标页面仍待 P01..P07 实施，状态 fixture 不冒充已上线能力 |
 | 数据平台 | G9 已完成，满足发布准入 | 13 个正式 DataAsset、durable Worker/outbox、production 数据面、API/SDK/Agent、七个工作区、四类消费者和可观测性均已闭合；旧系统已清除 |
 | 生产切换 | 未授权、未执行 | `DM-64` 第三次全链路验收已通过；`DM-59` 仍需对具体 production 环境、制品版本和维护窗口单独授权 |
 | 研究流程 | 可用并持续增强 | 自选股、新闻、策略、信号、回测、参数扫描、Qlib、冻结数据证据和人工复核 |
-| 历史交易流程 | 可运行但待隔离与重组 | 组合、目标、再平衡、风险、订单草稿、人工批准、simulated/paper 路径来自 WealthQuant；组合、风险、建议、手工执行事实和对账可迁移复用，真实外部写入不得进入 WealthOS |
+| 历史交易流程 | 外部执行实现已物理删除 | 组合、持仓、再平衡建议、风险、历史记录、离线账单和无副作用分析保留；PaperBroker、真实 connector、券商凭证/准入、真实 FX 自动提交和外部 adapter 端口已删除，模拟订单只允许 `simulated/sandbox` |
 | 复盘流程 | 可用并持续增强 | 日度、单笔、错误、月度、FIFO/币种归因、TWR、基准和回撤 |
 | 用户任务编排 | P0 已完成，P1 持续增强 | 服务端投影生成今日任务、阻断和恢复动作；长任务使用统一状态面 |
 | 生产运行 | 本地基线已验收 | 四环境 Compose、独立 Worker/Scheduler、可选强隔离 Sandbox Gateway、监控与备份恢复；目标环境现场验收待完成 |
-| 真实自动交易 | 永久排除 | 最终 WealthOS 产品边界不处理券商登录、验证码、券商写接口或自动下单；现有相关设计和代码须按开发主计划冻结、审计、隔离或退役 |
+| 真实自动交易 | 永久排除，已授权物理删除实现 | WealthOS 不处理券商登录、验证码、券商写接口或自动下单；运行装配已关闭，用户确认 connector 无历史数据并授权 T07 物理删除真实 connector 与 PaperBroker；合法离线事实能力不受影响 |
 
 ## 当前用户路径
 
@@ -27,12 +32,12 @@
 
 - 今日与运行：`/dashboard`、`/workflows`；工作流目录覆盖 `WA-WF-01..11`。
 - 市场与证券：`/market`、`/instruments` 及详情深链。
-- 学习：`/learning`；当前为与 WealthAtlas 学习闭环对齐的入口页，领域投影待后续接入。
+- 学习：`/learning` 当前仍是兼容入口，但 `DEC-20260812-03` 已决定不保留学习聚合页或一级导航；内容分别迁入任务、复盘和 Obsidian 连接。
 - 数据：`/data`、`/data/assets`、`/data/sources`、`/data/automations`、
   `/data/runs`、`/data/quality`、`/data/snapshots`、`/data/access` 及详情深链。
 - 研究：`/research`、`/research/[workspace]`，以及行情、证券、自选股、新闻、策略和
   回测页面。
-- 交易：`/trading`、`/trading/[workspace]`，以及组合、风控、订单与券商页面。
+- 组合与风险：`/trading` 及组合、持仓、建议、风控、历史和内部账户工作区；订单计划/执行与券商入口只保留安全恢复/退役行为，不渲染外部写工作台。
 - 复盘：`/reviews`、`/reviews/[workspace]`、`/performance`。
 - 设置：`/settings`、`/settings/[workspace]`、`/settings/sessions` 与系统状态。
 
@@ -117,17 +122,18 @@ Worker/outbox、production 数据面、Source health、可观测性和第三次�
 
 ### 历史交易代码与安全
 
-- QMT（miniQMT）、PTrade、broker/order adapter、凭证和 L2/L3 自动化相关代码仍需
-  完成调用图审计、默认关闭、架构门禁、历史事实迁移与退役决策；不得继续补建订单写入。
-- 真实 secret manager、生产 key ceremony、影子观察和 20 个正式市场日证据仍需现场
-  建立。
+- [产品边界冲突清单](wealth-os-product-boundary-conflicts.md)中的 BND-001..007 已解决；[遗留外部执行清单](wealth-os-legacy-execution-inventory.md)保留旧 IBKR FX 写链曾经条件可达的审计证据，当前公开入口、调度、部署和配置装配均已关闭。
+- QMT（miniQMT）、PTrade、IBKR Client Portal/agent、HTTP 账户快照 connector 与 PaperBroker 已由 CARD-26/T07 物理删除，不再保留 Paper 执行兼容或可重新装配的外部 adapter 端口。
+- 用户确认真实 connector 没有需迁移的历史数据；当前 SQLite 的相关跟踪表亦为零行。另一个已停止旧项目 PostgreSQL 数据卷仍保持隔离且不在本次概括性源码删除授权内；若精确删除任务触及表、secret 或 volume，非零数据/引用必须失败关闭且不得回显 secret。
+- 券商 secret、生产 key ceremony、影子观察和实盘准入已退出产品范围，不再作为上线缺口；通用数据来源 secret 仍按 Vault 与最小权限基线管理。
 - 日线模型不模拟分钟路径、集合竞价、涨跌停排队或部分成交；需要更细粒度策略时必须
   使用后续事件引擎，不能从日 K 猜测。
 
 ### 运维
 
 - `DM-59` 真实生产原子切换仍需用户对目标环境、制品版本和维护窗口另行明确授权。
-- 备份 manifest 尚未聚合到系统状态页；恢复演练记录仍需稳定留存系统。
+- PostgreSQL 已有不可变 manifest、checksum、receipt 和周度/手工隔离恢复演练；manifest 尚未聚合到系统状态页，演练记录仍需稳定留存系统。
+- 对象存储、配置/secret、角色/grant 和用户可见备份恢复入口尚未建立；不得用 PostgreSQL 演练冒充完整系统恢复。
 - staging/production 真实环境、TLS、S3、监控和告警必须现场验收；本机结果不能冒充
   目标环境上线。
 - 构建链依赖 advisory 需在独立升级切片评估，禁止无回归地强制升级。
@@ -149,8 +155,11 @@ git log --oneline --decorate -8
 3. 本文
 4. [数据模块架构](../overview/data-module-architecture.md)
 5. [WealthOS 开发主计划](wealth-os-development-plan.md)
-6. [数据平台运行手册](../operations/data-platform.md)
-7. [测试指南](../development/testing.md)
+6. [工程基线快照](wealth-os-engineering-baseline.md)
+7. [API 工程绿色基线](wealth-os-api-engineering-baseline.md)
+8. [遗留外部执行清单](wealth-os-legacy-execution-inventory.md)与[最终处置清单](wealth-os-legacy-execution-disposition.md)
+9. [数据平台运行手册](../operations/data-platform.md)
+10. [测试指南](../development/testing.md)
 
 能力只有在代码、迁移、测试、操作说明和安全边界一致后才能标记稳定。测试通过但缺少
 迁移、恢复、权限或现场证据时，不得宣称已生产上线。

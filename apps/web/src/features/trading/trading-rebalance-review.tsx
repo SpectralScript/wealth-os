@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRightLeft } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -144,7 +143,6 @@ export function RebalanceFxRequirementPanel({
   isSubmitting,
   onCreate,
   onApprove,
-  onConfirm,
   onExecute,
   onRecalculate,
 }: {
@@ -154,7 +152,6 @@ export function RebalanceFxRequirementPanel({
   isSubmitting: boolean;
   onCreate: (requirement: RebalanceFxRequirementRead) => void;
   onApprove: (plan: FxConversionPlanRead) => void;
-  onConfirm: (plan: FxConversionPlanRead) => void;
   onExecute: (plan: FxConversionPlanRead) => void;
   onRecalculate: () => void;
 }) {
@@ -172,9 +169,9 @@ export function RebalanceFxRequirementPanel({
             <div>
               <CardTitle className="text-base">先补足目标币种现金</CardTitle>
               <CardDescription className="mt-1 max-w-3xl">
-                汇率、点差和费用会冻结在独立换汇计划中。模拟账户原子结算；
-                券商账户会等待成交与 settled cash 双重核验。结算后须重新计算，
-                旧建议不会直接转成证券订单。
+                汇率、点差和费用会冻结在独立换汇计划中。仅模拟账户可在系统内结算；
+                历史券商计划只供审计，不再提供提交或确认动作。结算后须重新计算，
+                旧建议不会转成证券订单。
               </CardDescription>
             </div>
           </div>
@@ -202,22 +199,13 @@ export function RebalanceFxRequirementPanel({
                 className="border-warning/30 bg-warning/5"
                 key={plan.submission?.id}
               >
-                <AlertTitle>IBKR 要求人工确认</AlertTitle>
-                <AlertDescription className="mt-1 flex flex-wrap items-center justify-between gap-3">
+                <AlertTitle>历史券商确认记录</AlertTitle>
+                <AlertDescription className="mt-1">
                   <span>
                     {plan.submission?.confirmation_message ??
                       "券商返回了需要确认的换汇警告。"}
-                    此确认仅适用于当前 reply ID；新警告不会被自动忽略。
+                    WealthOS 已关闭券商确认，该记录仅供审计。
                   </span>
-                  <Button
-                    disabled={isSubmitting}
-                    onClick={() => onConfirm(plan)}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    确认并继续
-                  </Button>
                 </AlertDescription>
               </Alert>
             ))}
@@ -232,7 +220,7 @@ export function RebalanceFxRequirementPanel({
                 <AlertDescription>
                   {plan.submission?.error ??
                     "成交回报与双币种 settled cash 未能一致匹配。"}
-                  系统已保留资金预占并阻断后续实盘，请先在券商对账中心处理。
+                  该历史记录仅供审计；请在外部完成核对并通过账单导入事实。
                 </AlertDescription>
               </Alert>
             ))}
@@ -386,17 +374,18 @@ export function RebalanceFxRequirementPanel({
                           核对并批准
                         </Button>
                       ) : null}
-                      {plan?.status === "approved" ? (
+                      {plan?.status === "approved" && plan.execution_mode !== "broker" ? (
                         <Button
                           disabled={isSubmitting}
                           onClick={() => onExecute(plan)}
                           size="sm"
                           type="button"
                         >
-                          {plan.execution_mode === "broker"
-                            ? "提交 IBKR 换汇"
-                            : "执行模拟换汇"}
+                          执行模拟换汇
                         </Button>
+                      ) : null}
+                      {plan?.status === "approved" && plan.execution_mode === "broker" ? (
+                        <span className="text-xs text-muted-foreground">外部提交已关闭</span>
                       ) : null}
                       {requirement.status === "settled" ? (
                         <span className="text-xs text-muted-foreground">
@@ -429,9 +418,7 @@ export function ProposalReview({
   onApprovalNoteChange,
   onApprove,
   onApproveFxPlan,
-  onConfirmBrokerFxPlan,
   onCreateFxPlan,
-  onConvert,
   onExecuteFxPlan,
   onRecalculate,
   onReject,
@@ -449,9 +436,7 @@ export function ProposalReview({
   onApprovalNoteChange: (value: string) => void;
   onApprove: () => void;
   onApproveFxPlan: (plan: FxConversionPlanRead) => void;
-  onConfirmBrokerFxPlan: (plan: FxConversionPlanRead) => void;
   onCreateFxPlan: (requirement: RebalanceFxRequirementRead) => void;
-  onConvert: () => void;
   onExecuteFxPlan: (plan: FxConversionPlanRead) => void;
   onRecalculate: () => void;
   onReject: () => void;
@@ -592,7 +577,6 @@ export function ProposalReview({
           fxPlans={fxPlans}
           isSubmitting={isSubmitting}
           onApprove={onApproveFxPlan}
-          onConfirm={onConfirmBrokerFxPlan}
           onCreate={onCreateFxPlan}
           onExecute={onExecuteFxPlan}
           onRecalculate={onRecalculate}
@@ -808,20 +792,20 @@ export function ProposalReview({
             </Button>
           ) : null}
           {proposal.status === "approved" ? (
-            <Button disabled={isSubmitting} onClick={onConvert} type="button">
-              生成订单草稿
-            </Button>
+            <span className="self-center text-xs text-muted-foreground">
+              已形成内部建议；外部执行与转单已关闭
+            </span>
           ) : null}
           {proposal.status === "converted" ? (
-            <Button asChild>
-              <Link href="/trading/plans">进入交易计划</Link>
-            </Button>
+            <span className="self-center text-xs text-muted-foreground">
+              历史转单记录仅供审计
+            </span>
           ) : null}
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
         建议第 {proposal.generation} 代 · 审查版本 {proposal.review_version} · 有效期至{" "}
-        {formatDateTime(proposal.expires_at)}。生成草稿后仍需逐笔预检查和人工确认。
+        {formatDateTime(proposal.expires_at)}。本工作台仅保留内部建议、模拟能力与历史事实。
       </p>
     </div>
   );

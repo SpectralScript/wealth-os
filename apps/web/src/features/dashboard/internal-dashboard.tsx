@@ -179,7 +179,7 @@ export function InternalDashboard() {
     return (
       <PageStack>
         <PageIntroCard
-          description="今日决策工作流暂时无法读取，请恢复后端投影后再继续处理交易任务。"
+          description="今日决策工作流暂时无法读取，请恢复后端投影后再继续处理组合事项。"
           title="今日总览"
         />
         <Alert variant="destructive">
@@ -210,7 +210,7 @@ export function InternalDashboard() {
       <PageIntroCard
         actionItems={[
           { href: "/workflows", label: "查看工作流" },
-          { href: "/trading/plans", label: "查看交易计划" },
+          { href: "/trading/rebalance", label: "查看再平衡建议" },
           { href: "/data/runs", label: "同步数据" },
           { href: "/reviews/journal", label: "打开复盘" },
         ]}
@@ -252,11 +252,11 @@ export function InternalDashboard() {
         />
         <MetricCard
           icon={ListChecks}
-          label="待处理计划"
-          value={`${trading.summary.open_order_plan_count}`}
-          description={`${trading.summary.pending_risk_count} 个待预检查 / ${trading.summary.warn_order_plan_count} 个预警`}
-          actionLabel="去处理交易计划"
-          href="/trading/plans"
+          label="组合风险待办"
+          value={`${trading.summary.pending_risk_count + trading.summary.warn_order_plan_count}`}
+          description={`${trading.summary.pending_risk_count} 个待检查 / ${trading.summary.warn_order_plan_count} 个预警`}
+          actionLabel="去检查组合风险"
+          href="/trading/risk"
         />
         <MetricCard
           icon={Database}
@@ -575,7 +575,7 @@ function PositionCard({ trading }: { trading: DashboardTradingSummaryRead }) {
               </EmptyActionGroup>
             }
           >
-            暂无主要持仓。先同步账户与持仓，再确认今天是否需要调整交易计划。
+            暂无主要持仓。先同步账户与持仓，再确认今天是否需要调整目标组合。
           </EmptyState>
         )}
       </CardContent>
@@ -587,8 +587,8 @@ function TimelineCard({ items }: { items: DashboardTradingSummaryRead["timeline"
   return (
     <Card className="bg-card/90 shadow-panel">
       <CardHeader>
-        <CardTitle className="text-lg">交易事件时间线</CardTitle>
-        <CardDescription>快速回看计划、检查、提交和成交的最新事件。</CardDescription>
+        <CardTitle className="text-lg">组合事实时间线</CardTitle>
+        <CardDescription>快速回看建议、检查与已发生事实的最新记录。</CardDescription>
       </CardHeader>
       <CardContent>
         {items.length > 0 ? (
@@ -607,19 +607,19 @@ function TimelineCard({ items }: { items: DashboardTradingSummaryRead["timeline"
             ))}
           </div>
         ) : (
-          <EmptyState title="暂无交易事件记录"
+          <EmptyState title="暂无组合事实记录"
             action={
-              <EmptyActionGroup label="首页交易事件恢复路径">
+              <EmptyActionGroup label="首页组合事实恢复路径">
                 <Button asChild size="sm">
-                  <Link href="/trading/plans">创建交易计划</Link>
+                  <Link href="/trading/rebalance">查看再平衡建议</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/trading/records">查看成交记录</Link>
+                  <Link href="/trading/records">查看历史记录</Link>
                 </Button>
               </EmptyActionGroup>
             }
           >
-            暂无交易事件记录。先创建或检查交易计划，执行后再到成交记录和复盘查看结果。
+            暂无组合事件记录。先检查持仓和再平衡建议，再到历史记录与复盘核对已发生事实。
           </EmptyState>
         )}
       </CardContent>

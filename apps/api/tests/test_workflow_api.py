@@ -1,3 +1,4 @@
+import re
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -110,7 +111,7 @@ def test_create_and_read_workflow_run_with_tasks_and_audit() -> None:
 
     assert detail.status_code == 200
     payload = detail.json()
-    assert payload["run_number"].startswith("WR-20260809-")
+    assert re.fullmatch(r"WR-\d{8}-[0-9A-F]{8}", payload["run_number"])
     assert payload["workflow_name"] == "系统建设与改进"
     assert payload["status"] == "OPEN"
     assert len(payload["tasks"]) == 8

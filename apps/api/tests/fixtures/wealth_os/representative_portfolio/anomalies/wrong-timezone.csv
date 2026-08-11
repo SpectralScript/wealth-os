@@ -1,0 +1,3 @@
+record_type,record_date,currency,external_id,traded_at,market,symbol,side,quantity,price,commission,tax,other_fee,cash_balance,available_cash
+balance,2026-01-02,CNY,,,,,,,,,,,10000,10000
+trade,2026-01-02,CNY,timezone-trade-001,2026-01-02T23:30:00+00:00,CN,SAMPLE-CN-STOCK,buy,1,10,0,0,0,,

@@ -1,0 +1,79 @@
+{
+  "case_id": "decision-review-sample-001",
+  "manual_execution_records": [
+    {
+      "id": "manual-execution-record-001",
+      "decision_id": "investment-decision-001",
+      "decision_item_id": "decision-item-sell-fund-001",
+      "status": "verified",
+      "execution_channel": "external_manual",
+      "account_id": "account-usd-001",
+      "instrument_id": "instrument-us-fund-001",
+      "side": "sell",
+      "quantity": "5.0000",
+      "price": "253.5000",
+      "fee": "3.0000",
+      "currency": "USD",
+      "executed_at": "2026-01-14T10:05:00-05:00",
+      "recorded_at": "2026-01-15T09:10:00+08:00",
+      "recorded_by": "synthetic-user",
+      "external_fact_id": "external-trade-fact-001"
+    }
+  ],
+  "external_fact_import": {
+    "id": "external-fact-import-001",
+    "source_type": "offline_trade_file",
+    "read_only": true,
+    "source_file_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+    "idempotency_key": "synthetic-trade-import-20260115-v1",
+    "imported_at": "2026-01-15T09:00:00+08:00",
+    "facts": [
+      {
+        "id": "external-trade-fact-001",
+        "status": "confirmed",
+        "account_id": "account-usd-001",
+        "instrument_id": "instrument-us-fund-001",
+        "side": "sell",
+        "quantity": "5.0000",
+        "price": "253.5000",
+        "fee": "3.0000",
+        "currency": "USD",
+        "executed_at": "2026-01-14T10:05:00-05:00",
+        "candidate_decision_item_ids": ["decision-item-sell-fund-001"],
+        "matched_decision_item_id": "decision-item-sell-fund-001",
+        "human_confirmation": {
+          "actor": "synthetic-user",
+          "confirmed_at": "2026-01-15T09:12:00+08:00"
+        },
+        "apply_status": "applied",
+        "application_effect": "append_transaction_fact",
+        "applied_at": "2026-01-15T09:13:00+08:00"
+      },
+      {
+        "id": "external-trade-fact-ambiguous-002",
+        "status": "waiting_human",
+        "account_id": "account-cny-001",
+        "instrument_id": "instrument-cn-etf-001",
+        "side": "buy",
+        "quantity": "100.0000",
+        "price": "4.0800",
+        "fee": "5.0000",
+        "currency": "CNY",
+        "executed_at": "2026-01-14T14:20:00+08:00",
+        "candidate_decision_item_ids": [],
+        "matched_decision_item_id": null,
+        "waiting_reason": "没有可唯一匹配的已批准 DecisionItem，可能是计划外交易。",
+        "next_action": "由用户确认其为计划外事实、关联其它决定或拒绝导入。",
+        "apply_status": "not_applied",
+        "application_effect": null,
+        "applied_at": null
+      }
+    ]
+  },
+  "execution_boundary": {
+    "broker_api_requests": 0,
+    "generated_orders": 0,
+    "automatic_external_fact_confirmation": false,
+    "automatic_unmatched_fact_application": false
+  }
+}

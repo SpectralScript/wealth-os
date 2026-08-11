@@ -3,7 +3,7 @@
 类型：项目计划
 状态：维护中
 版本：1.0
-最后核验：2026-08-11
+最后核验：2026-08-12
 权威范围：WealthOS 从当前代码基线演进到可发布个人投资管理工作台的阶段、切片、依赖、验收与交接方法
 
 本文是未来 Codex 选择和实施 WealthOS 开发任务的主入口。当前实现事实见[当前状态](status.md)，稳定产品边界最终以核心产品资料为准，历史 WealthQuant 路线不得覆盖本文。
@@ -11,6 +11,11 @@
 配套执行资料：
 
 - [当前实现映射](wealth-os-implementation-map.md)：从代码入口判断复用、改造、缺失和隔离。
+- [当前能力处置清单](wealth-os-current-capability-inventory.md)：当前页面、API、应用服务、模型、任务和运维能力到需求与工程处置的逐项映射。
+- [事实所有权与当前模型处置矩阵](wealth-os-fact-ownership.md)：目标聚合的唯一 owner、当前 ORM 分类、重叠事实与迁移边界。
+- [状态语义目录与枚举冲突矩阵](wealth-os-state-semantics.md)：对象、Task、ProgramRun、业务、确认、连接和数据质量的状态边界与当前符号登记。
+- [URL 迁移与兼容清单](wealth-os-url-migration-inventory.md)：当前页面、导航、workspace 和代码深链到最终信息架构的去向、观察期与删除条件。
+- [产品边界冲突清单](wealth-os-product-boundary-conflicts.md)：产品、架构和运维文档中的券商写入、自动下单、人工确认、只读导入、模拟与对账口径审计。
 - [需求追踪矩阵](wealth-os-requirement-traceability.md)：129 项产品需求到阶段与当前成熟度的逐项映射。
 - [近期任务卡](wealth-os-next-task-cards.md)：下一批可直接由 Codex 领取的原子任务、文件入口和验收命令。
 
@@ -97,8 +102,8 @@
 | 组合、风险、决策与复盘混合 | 组合管理、风险管理、投资决策、复盘分别归属 | 通过投影串联，不复制事实 |
 | 数据源配置混在数据工作区 | 数据管理负责数据，连接管理位于设置 | Source 业务配置与凭证/授权边界分离 |
 | JobRun 与 WorkflowRun 并存 | Task + ProgramRun 分层 | 先建立映射和读模型，不直接合表 |
-| 模拟、Paper、真实券商统一执行契约 | 建议、确认、手工执行事实、对账 | 保留分析和手工记录，隔离写券商路径 |
-| 学习中心一级入口 | 任务、复盘、Obsidian 连接 | 是否保留只读聚合页由阶段决策确定 |
+| 模拟、Paper、真实券商统一执行契约 | 建议、确认、手工执行事实、对账 | PaperBroker 直接退役；真实券商连接器物理删除，分析和手工记录不得依赖执行 adapter |
+| 学习中心一级入口 | 任务、复盘、Obsidian 连接 | `DEC-20260812-03` 已确认不保留只读聚合页或一级导航 |
 
 ### 3.3 需要新建或明显补强
 
@@ -115,6 +120,7 @@
 
 - 真实券商订单提交、撤单和自动执行。
 - QMT/PTrade 等券商写连接器及其真实凭证操作入口。
+- PaperBroker 与模拟券商执行 adapter；模拟分析必须改用无订单副作用的确定性计算或 fixture。
 - L2/L3 自动交易或绕过用户确认的调度路径。
 - 把 AI 候选结果直接写成事实、决定或数值输出的路径。
 
@@ -129,7 +135,7 @@
 | 原位保留 | DataAsset/Snapshot/Release/PIT、隔离 Worker、账本/绩效确定性计算 | 保持事实和 HTTP 契约，补目标入口、术语和产品验收 |
 | 兼容扩展 | Dashboard、ResearchRun、Strategy/Backtest、Risk、Review | 新增目标聚合/read model，以显式引用复用旧事实 |
 | 并行新建 | Decision、通用 Connection、AI、Task/ProgramRun、ResearchProject/Evidence/Hypothesis | 新目标模型先独立落地，再建立旧对象关联和迁移；不在错误聚合上继续叠字段 |
-| 迁移后退役 | Workflow 一级入口、trading 混合工作区、Order/Broker/live 语义、旧学习入口 | 先列调用图和历史数据分类，再切入口、观察、清兼容和删除 |
+| 迁移后退役 | Workflow 一级入口、trading 混合工作区、Order/Broker/live 语义、旧学习入口 | 学习入口按确认决定直接并入目标模块；PaperBroker 与真实券商 connector 按 T07 精确清单物理删除，合法离线事实能力继续迁移 |
 
 数据库和 API 迁移遵循：
 
@@ -179,7 +185,7 @@
 7. 同步权威文档、状态、变更记录和本计划任务状态。
 8. 交接时报告文件、验证证据、遗留风险、回滚方式和下一个可执行任务。
 
-若代码事实、需求状态或任务顺序发生变化，还必须分别同步“当前实现映射”“需求追踪矩阵”或“近期任务卡”。计划文字不能代替代码核验，代码存在也不能自动把需求标记完成。
+若代码事实、能力路径、事实 owner、状态符号、URL、需求状态或任务顺序发生变化，还必须分别同步“当前实现映射”“当前能力处置清单”“事实所有权与当前模型处置矩阵”“状态语义目录”“URL 迁移清单”“需求追踪矩阵”或“近期任务卡”。计划文字不能代替代码核验，代码存在也不能自动把需求标记完成。
 
 ### 4.4 个人意见与局部优化机制
 
@@ -261,6 +267,7 @@
 - `P00-G02-T04`：增加架构门禁，禁止生产代码新增券商写 API、真实订单提交和自动执行依赖。
 - `P00-G02-T05`：关闭 UI、默认配置、调度器和部署模板中的真实写入口；验收为测试/开发/生产默认均不可触达。
 - `P00-G02-T06`：形成保留、隔离、迁移、删除四类处置清单；删除操作单独立项并需用户批准。
+- `P00-G02-T07`：按 `DEC-20260812-03` 物理移除 PaperBroker 与真实券商连接器源码、装配、配置和专属测试；离线账单/文件解析、手工外部事实和合法历史事实不在删除范围。若删除 connector-only schema，迁移必须先验证零行/无引用并具有 T05 备份恢复证据，否则失败关闭。
 
 ### P00-G03：建立代表性样本和产品证据
 
@@ -281,9 +288,10 @@
 
 ### P00 个人决策点
 
-- 是否保留“学习”只读聚合页；默认并入任务、复盘和 Obsidian 连接，不保留一级导航。
-- 现有 PaperBroker 是保留为纯模拟分析工具，还是逐步退役；默认保留，但与真实订单语义和生产调度完全隔离。
-- 现有真实券商连接器何时物理删除；默认先禁用和隔离，完成历史数据迁移后再申请删除批准。
+- 已确认：“学习”并入任务、复盘和 Obsidian 连接，不保留只读聚合页或一级导航。
+- 已确认：现有 PaperBroker 直接退役，不保留模拟券商执行契约。
+- 已确认：现有真实券商连接器没有需要迁移的历史数据，按精确删除清单直接物理删除；离线账单/文件解析与手工外部事实不属于真实连接器，继续保留。
+- 决策记录：`DEC-20260812-03`。数据库表、secret、Docker volume 或合法历史事实若进入删除范围，仍必须由删除切片列出精确对象并以零行/无引用和备份恢复门禁失败关闭，不把“连接器无历史数据”扩大解释为任意数据销毁授权。
 
 ### P00 完成门槛
 
@@ -724,22 +732,15 @@
 - 外部同步或 AI 请求在 UI 中展示范围、供应商和最近活动。
 - 高风险功能默认关闭，不能仅靠隐藏菜单控制。
 
-## 15. 当前建议的十二个实施切片
+## 15. 当前建议的五个实施切片
 
-`P00-G01-T01/T02` 和 `P00-G02-T01/T02` 已完成文档交付。在没有新的用户优先级时，未来 Codex 按以下顺序推进，并以[近期任务卡](wealth-os-next-task-cards.md)为直接执行入口：
+P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 与收尾报告](wealth-os-p00-review.md)证明完成门槛、产品决策、架构边界和全栈工程基线均已闭合。后续进入 P01，并以[近期任务卡](wealth-os-next-task-cards.md)为直接执行入口：
 
-1. `P00-G02-T03`：盘点真实外部写路径和历史数据。
-2. `P00-G02-T04`：增加禁止券商写接口的架构门禁。
-3. `P00-G01-T03`：建立目标事实所有权与当前模型处置矩阵。
-4. `P00-G01-T04`：建立目标状态语义与当前枚举冲突矩阵。
-5. `P00-G01-T05`：建立完整 URL 迁移与兼容清单。
-6. `P00-G04-T02`：恢复 API lint、typecheck 和测试环境基线。
-7. `P00-G03-T01`：建立可信组合代表性样本。
-8. `P01-G01-T01`：定义最终导航注册表。
-9. `P01-G02-T01`：定义 Task 领域契约。
-10. `P01-G02-T02`：定义 ProgramRun 领域契约。
-11. `P01-G02-T03`：设计 WorkflowRun/JobRun 兼容映射。
-12. `P01-G01-T03`：建立 `/home` 与旧入口兼容。
+1. `P01-G01-T01`：定义最终导航注册表。
+2. `P01-G01-T02`：完善导航项页面、权限、徽标、空状态与移动端契约。
+3. `P01-G02-T01`：定义 Task 领域契约。
+4. `P01-G02-T02`：定义 ProgramRun 领域契约。
+5. `P01-G02-T03`：设计 WorkflowRun/JobRun 兼容映射。
 
 选择下一任务时优先满足依赖，不因某页面容易展示而跳过事实、状态和迁移基础。
 
@@ -791,6 +792,16 @@
 - 对数据迁移与兼容性的影响：无直接影响。
 - 回滚或重新评估条件：计划结构发生整体重构时保留旧编号别名和迁移表。
 
+### DEC-20260812-03：合并学习入口并删除券商执行实现
+
+- 作用范围：P00-G02、P01-G01、P03-G03、P05-G03/G05、P07-G01/G03。
+- 用户意见：“学习”并入任务、复盘和 Obsidian 连接，不保留一级导航；PaperBroker 直接退役；现有真实券商连接器无历史数据，直接物理删除。
+- 背景与证据：P00 已关闭真实券商公开入口、调度、部署与配置装配，并建立调用图、逐表处置和 PostgreSQL 备份恢复基线。用户进一步确认不需要学习聚合页、Paper 执行兼容或 connector 历史迁移等待期。
+- 结论：ACCEPTED。新增 `P00-G02-T07` 作为精确物理删除切片，并把它置于 P01 功能开发之前。
+- 对需求和验收的影响：最终导航不得出现学习/券商一级项；模拟分析不得通过 PaperBroker 产生订单副作用；生产代码、配置、镜像和测试不得残留真实券商 connector 或可重新装配的执行端口。IBKR Flex/Futu 离线文件解析、账单导入、手工外部事实和对账属于合法只读能力，不因名称含券商而删除。
+- 对数据迁移与兼容性的影响：用户确认 connector 没有需迁移历史数据，因此源码删除不再等待历史观察期。若精确清单包含数据库表、secret 或 volume，删除任务仍须用零行/无引用检查、不可变备份和隔离恢复门禁证明安全；发现非零数据即停止，不猜测其可删除性。
+- 回滚或重新评估条件：源码删除通过 Git 恢复；schema 删除只能从 T05 manifest 对应快照恢复。只有用户修订永久产品边界时才重新评估 PaperBroker 或真实券商 connector，历史实现不得作为默认恢复路径。
+
 ## 18. 目标组执行包索引
 
 表中“退出制品”是目标组完成时必须留下的主要证据，不替代各 `Txx` 的测试和文档要求。
@@ -836,22 +847,44 @@
 
 ### CHECKPOINT-P00-G01
 
-- 状态：IN_PROGRESS
-- 最后核验：2026-08-11
-- 已完成任务：`P00-G01-T01`、`P00-G01-T02`
-- 验收证据：[需求追踪矩阵](wealth-os-requirement-traceability.md)已覆盖产品资料中的 129 个需求 ID；[当前实现映射](wealth-os-implementation-map.md)记录模块、路由、模型、测试和隔离锚点。
-- 用户意见与决策：`DEC-20260811-01`、`DEC-20260811-02`
-- 当前风险：事实所有权、状态枚举和 URL 仍需逐代码对象审计，不能只依据目标设计推断。
-- 回滚方式：删除两份动态映射不会改变代码；核心需求原文仍位于 `50_WealthOS`。
-- 下一可执行任务：`P00-G01-T03`
+- 状态：COMPLETE
+- 最后核验：2026-08-12
+- 已完成任务：`P00-G01-T01`、`P00-G01-T02`、`P00-G01-T03`、`P00-G01-T04`、`P00-G01-T05`
+- 验收证据：[需求追踪矩阵](wealth-os-requirement-traceability.md)已覆盖产品资料中的 129 个需求 ID，并按命名空间登记产品来源、代码证据和需求负责人；`scripts/verify_wealth_os_requirements.py` 已证明 12 个命名空间的 ID 唯一，且 ID、标题、优先级与 12 份权威产品文件一致。[当前实现映射](wealth-os-implementation-map.md)记录模块差距；[当前能力处置清单](wealth-os-current-capability-inventory.md)在 T07 收尾后以 68 项互斥规则覆盖 290 个页面、API、应用服务、模型、任务与运维文件，并全部标记“复用/改造/退役/待定”。[事实所有权与当前模型处置矩阵](wealth-os-fact-ownership.md)登记 12 个目标事实组的唯一 owner，以 43 项映射覆盖全部 140 个 ORM 类，并列出写入口、只读投影、重叠事实和消除任务。[状态语义目录](wealth-os-state-semantics.md)定义 7 个目标状态层，登记 78 个 Python 枚举、7 个 API Literal、96 个 ORM 字段、135 个 schema 字段和 27 个 Web 文件。[URL 迁移清单](wealth-os-url-migration-inventory.md)当前覆盖 42 个页面、35 个主导航路径、24 个 workspace/alias、21 个深链根路径、50 个路由消费者和 58 个字面量生产文件；五个校验器已证明需求、能力路径、模型归类、owner 引用、状态符号和 URL 入口一致。
+- 用户意见与决策：`DEC-20260811-01`、`DEC-20260811-02`、`DEC-20260812-03`
+- 当前风险：状态、事实和 URL 仅完成迁移设计，尚未执行枚举/数据迁移、写入口切换、目标 route 创建或旧链接改写；历史入口观察依赖后续活动日志。
+- 回滚方式：移除需求矩阵、实现映射、当前能力处置清单、事实所有权矩阵、状态语义目录和 URL 迁移清单不会改变运行代码；核心需求原文仍位于 `50_WealthOS`。
+- 下一可执行任务：`P01-G01-T01`
 
 ### CHECKPOINT-P00-G02
 
-- 状态：IN_PROGRESS
-- 最后核验：2026-08-11
-- 已完成任务：`P00-G02-T01`、`P00-G02-T02`
-- 验收证据：[产品边界](../overview/product-boundaries.md)、[系统架构](../overview/system-architecture.md)、[API 参考](../reference/api.md)、[运维手册](../operations/README.md)与[WealthQuant 阶段档案](../archive/wealthquant/README.md)已经统一当前/历史边界；当前 Markdown 本地链接和旧路径扫描通过。
-- 用户意见与决策：`DEC-20260811-01`
-- 当前风险：broker、order、trading、live admission、credential、QMT/PTrade/IBKR 等历史代码和配置尚未完成调用图、架构门禁与运行时隔离，文档边界不能替代代码证明。
-- 回滚方式：当前权威文档可从 Git 恢复；被取代原文完整保存在 `docs/archive/wealthquant/`。
-- 下一可执行任务：`P00-G02-T03`
+- 状态：COMPLETE
+- 最后核验：2026-08-12
+- 已完成任务：`P00-G02-T01`、`P00-G02-T02`、`P00-G02-T03`、`P00-G02-T04`、`P00-G02-T05`、`P00-G02-T06`、`P00-G02-T07`
+- 验收证据：[产品边界冲突清单](wealth-os-product-boundary-conflicts.md)逐份覆盖 13 份权威来源；[遗留外部执行清单](wealth-os-legacy-execution-inventory.md)以 25 条调用路径、7 组数据和 10 组配置保留历史审计证据，并将 T07 的 21 个退役源码路径改为必须不存在。PaperBroker、真实 HTTP connector、账户快照 connector、凭证/准入/安全门、FX 自动提交、broker Worker/beat、专属 UI/client/test 和外部 adapter 注入端口已物理移除；订单契约收窄为唯一 `simulated/sandbox`。执行边界扫描证明外部 HTTP 写、adapter 实现/调用、默认 adapter、broker schedule、Compose service、公开 broker 配置和券商 SDK 导入均为 0；IBKR Flex、Futu 离线 parser、broker statement、手工外部事实、对账和历史成交继续受保护。完整 Docker full 通过 API Ruff/Mypy/pytest、Web 56 文件/268 测试、lint/typecheck/production build，并清理测试资源。
+- 用户意见与决策：`DEC-20260811-01`、`DEC-20260812-03`
+- 当前风险：T07 未删除 schema、secret、备份或 Docker volume；另一个已停止旧项目的 PostgreSQL 数据卷仍保持隔离，不能把当前 SQLite 零行结论扩大到该卷。历史 broker/order 模型后续只允许迁为只读外部事实，不得恢复真实写能力。
+- 回滚方式：源码删除可通过 Git 精确恢复以供取证，但任何运行时回滚不得重新启用真实券商写能力；本切片未执行数据库结构或数据删除，无 schema/data 回滚动作。
+- 下一可执行任务：`P01-G01-T01`
+
+### CHECKPOINT-P00-G03
+
+- 状态：COMPLETE
+- 最后核验：2026-08-12
+- 已完成任务：`P00-G03-T01`、`P00-G03-T02`、`P00-G03-T03`、`P00-G03-T04`、`P00-G03-T05`、`P00-G03-T06`
+- 验收证据：[可信组合代表性样本](wealth-os-representative-portfolio-fixture.md)及其 fixture 目录覆盖 3 个账户、CNY/HKD/USD、4 类资产、6 个证券身份、9 个成本批次、费用/税、公司行动和手工外部事实；[导入失败与恢复样本](wealth-os-import-failure-fixtures.md)冻结八类失败、整批阻断、失败证据和恢复契约；[研究项目代表性样本](wealth-os-research-project-fixture.md)固定 Zotero/Obsidian 引用、正反证据、假设版本、连接降级和人工结论；[量化项目代表性样本](wealth-os-quant-project-fixture.md)固定 PIT 快照、禁网环境、策略版本、运行失败/取消/恢复及可比性；[决策与复盘代表性样本](wealth-os-decision-review-fixture.md)固定风险、建议逐项处置、批准/拒绝 Decision、手工执行、外部事实、对账、重算、当时可知复盘及分层 Task。[核心页面代表性状态清单](wealth-os-page-state-catalog.md)进一步覆盖最终十个一级入口和全局 AI，每个表面具有七类状态、桌面/窄屏契约、组件/可访问性边界及五条跨模块恢复旅程。六个机器清单共同固定文件 SHA-256；60 项 API fixture 隔离测试与 14 项 Web 状态清单测试覆盖事实、状态、恢复、响应式、语义篡改、hash 漂移和只读重复验证。
+- 用户意见与决策：无新增决策；使用完全合成结构，不请求真实账户、账单、Zotero 库或 Obsidian vault。
+- 当前风险：现有 parser、研究、量化、Decision/ExternalTradeFact、统一 Review 和最终 Task/Connection 等正式模型仍需按 P01..P06 实施；T06 的目标 URL、77 个状态和响应式清单只是验收契约，不代表页面已上线。历史对账仍绑定 broker/order，后续必须迁移为只读外部事实模型，不能恢复外部写入；生产 UI 实施还必须完成 Chrome 图形化测试。
+- 回滚方式：删除合成 fixture、说明、校验器和定向测试即可回滚；本切片没有修改生产 route、数据库 schema 或真实数据。
+- 下一可执行任务：`P01-G01-T01`
+
+### CHECKPOINT-P00-G04
+
+- 状态：COMPLETE
+- 最后核验：2026-08-12
+- 已完成任务：`P00-G04-T01`、`P00-G04-T02`、`P00-G04-T03`、`P00-G04-T04`、`P00-G04-T05`
+- 验收证据：[工程基线快照](wealth-os-engineering-baseline.md)及机器 JSON 完整登记 `codex/scaffold-wealth-os`、HEAD、T01 开始前 58 个修改/104 个未跟踪路径、工具/依赖和主/兼容 CLI 契约。[API 工程绿色基线](wealth-os-api-engineering-baseline.md)区分 `.venv` 搬迁、错误 Mypy 工作目录与真实代码缺陷；冻结 lockfile 重装后宿主 API+SDK Ruff/Mypy 绿色，普通 pytest 为 `1,053 passed, 17 skipped in 196.37s`。[全栈运行验证基线](wealth-os-full-stack-validation-baseline.md)记录 T03 统一 Docker verify `532.49s` 完整返回 0。[最小 CI 与耗时基线](wealth-os-ci-baseline.md)固定三层 required、arm64/S3 扩展、精确 skip、npm audit 登记和耗时预算；T04 linux/arm64 full `465.82s` 返回 0，API/SDK 1,068 passed/2 精确 skip、Web 319/319。[PostgreSQL 备份恢复基线](wealth-os-backup-restore-baseline.md)进一步建立 custom dump、不可变 manifest/checksum/receipt、保护性恢复和 CI 演练；真实 Docker 数据库升级到 `20260809_0116` 后从同一备份连续恢复两次，表数、3 行合成数据的计数/hash 和 revision 全部一致，负向路径与资源清理通过。
+- 用户意见与决策：无新增决策；按现有 dirty worktree 继续开发，不清理、不暂存、不覆盖前序 P00 切片。
+- 当前风险：npm audit 剩余 9 个 vulnerability package/10 个根 advisory 需要在 `2026-09-15` 前复审并由独立升级切片关闭 breaking 风险；Qlib amd64 与外部 S3 分别由原生 required/受保护 extended job 负责。PostgreSQL 演练不覆盖对象存储、配置/secret、角色/grant 或 production 现场，高影响恢复仍需精确授权；当前结果也不等于 GitHub 首次运行或 production 上线验收。
+- 回滚方式：T05 原始 dump/manifest 是数据库迁移回滚点，失败恢复只清理本次新建隔离库；脚本、workflow、policy 和文档可按独立 diff 回滚，不会修改真实数据库或恢复已关闭 broker 装配。T01..T04 的工程修复仍可分别回滚。
+- 下一可执行任务：`P01-G01-T01`

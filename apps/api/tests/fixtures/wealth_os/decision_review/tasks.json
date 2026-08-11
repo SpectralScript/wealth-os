@@ -1,0 +1,57 @@
+{
+  "case_id": "decision-review-sample-001",
+  "tasks": [
+    {
+      "id": "task-decision-approval-001",
+      "business_object": {"type": "decision", "id": "investment-decision-001"},
+      "status": "COMPLETED",
+      "history": ["OPEN", "IN_REVIEW", "WAITING_HUMAN", "COMPLETED"],
+      "completed_result": "human_approved",
+      "next_action": null
+    },
+    {
+      "id": "task-proposal-waiting-001",
+      "business_object": {"type": "proposal_item", "id": "proposal-item-buy-etf-001"},
+      "status": "WAITING_HUMAN",
+      "history": ["OPEN", "IN_REVIEW", "WAITING_HUMAN"],
+      "waiting_reason": "等待用户确认人民币账户现金缓冲。",
+      "next_action": "用户确认现金缓冲后接受、拒绝或继续推迟该建议项。"
+    },
+    {
+      "id": "task-rejected-decision-002",
+      "business_object": {"type": "decision", "id": "investment-decision-rejected-002"},
+      "status": "COMPLETED",
+      "history": ["OPEN", "IN_REVIEW", "WAITING_HUMAN", "COMPLETED"],
+      "completed_result": "business_rejected",
+      "next_action": null
+    },
+    {
+      "id": "task-reconciliation-001",
+      "business_object": {"type": "reconciliation", "id": "reconciliation-run-001"},
+      "status": "COMPLETED",
+      "history": ["OPEN", "WAITING_HUMAN", "COMPLETED"],
+      "completed_result": "human_resolved",
+      "next_action": null
+    },
+    {
+      "id": "task-external-fact-waiting-002",
+      "business_object": {"type": "external_trade_fact", "id": "external-trade-fact-ambiguous-002"},
+      "status": "WAITING_HUMAN",
+      "history": ["OPEN", "WAITING_HUMAN"],
+      "waiting_reason": "没有可唯一匹配的 DecisionItem。",
+      "next_action": "确认计划外事实、关联其它决定或拒绝导入。"
+    },
+    {
+      "id": "task-improvement-fee-model-001",
+      "business_object": {"type": "improvement_action", "id": "improvement-action-fee-model-001"},
+      "status": "OPEN",
+      "history": ["OPEN"],
+      "next_action": "收集后续三次已确认外部执行费用。"
+    }
+  ],
+  "state_boundary": {
+    "task_completed_implies_business_approved": false,
+    "business_rejected_is_program_failed": false,
+    "waiting_human_is_program_running": false
+  }
+}

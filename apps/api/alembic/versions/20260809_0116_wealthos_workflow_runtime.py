@@ -17,6 +17,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    _use_public_schema()
     op.create_table(
         "workflow_runs",
         sa.Column("id", sa.String(36), primary_key=True),
@@ -185,11 +186,19 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    _use_public_schema()
     _drop_audit_guards()
     op.drop_table("workflow_audit_events")
     op.drop_table("workflow_approvals")
     op.drop_table("workflow_tasks")
     op.drop_table("workflow_runs")
+
+
+def _use_public_schema() -> None:
+    # 0093 会在同一 PostgreSQL 迁移事务内切换 search_path；Workflow ORM
+    # 属于默认 public schema，升降级都必须显式恢复，避免建表与删表落在不同 schema。
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("SET LOCAL search_path TO public")
 
 
 def _create_audit_guards() -> None:

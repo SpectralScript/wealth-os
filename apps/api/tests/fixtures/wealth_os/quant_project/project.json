@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "task_id": "P00-G03-T04",
+  "synthetic": true,
+  "license": "CC0-1.0",
+  "project": {
+    "id": "quant-project-sample-001",
+    "title": "合成双资产低频动量实验",
+    "status": "active",
+    "market": "CN",
+    "base_currency": "CNY",
+    "research_question": "在同一 PIT 数据和成本口径下，较长观察窗口能否改善风险调整后收益？",
+    "owner_ref": "synthetic-researcher-001",
+    "created_at": "2026-01-02T09:00:00+08:00",
+    "as_of": "2026-01-05T18:00:00+08:00",
+    "target_contract_status": "PLANNED_P04_G01_G02",
+    "current_runtime_mapping": {
+      "successful_run": "ResearchRun + JobRun",
+      "failed_or_cancelled_run": "JobRun only",
+      "strategy_version": "StrategyVersion",
+      "comparison": "target fixture only"
+    },
+    "decision_boundary": {
+      "creates_investment_decision": false,
+      "creates_order": false,
+      "requires_human_review_before_adoption": true
+    }
+  }
+}

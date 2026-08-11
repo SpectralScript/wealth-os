@@ -178,14 +178,3 @@ export function rejectRebalanceProposal(
     accessToken,
   );
 }
-
-export function convertRebalanceProposal(
-  accessToken: string,
-  proposalId: string,
-): Promise<RebalanceProposalRead> {
-  return postJson<RebalanceProposalRead, Record<string, never>>(
-    `/api/v1/rebalance/proposals/${encodeURIComponent(proposalId)}/convert`,
-    {},
-    accessToken,
-  );
-}

@@ -4,7 +4,7 @@ export const legacyRedirectTargets = {
   instruments: "/research/instrument-pool",
   markets: "/research/market-rules",
   news: "/research/event-radar",
-  orders: "/trading/plans",
+  orders: "/trading/records",
   performance: "/reviews/performance",
   portfolio: "/trading/positions",
   risk: "/trading/risk",

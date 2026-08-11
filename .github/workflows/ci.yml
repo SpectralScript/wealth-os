@@ -4,17 +4,184 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "20 4 * * 0"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  verify:
-    name: Docker Compose Verify
-    runs-on: ubuntu-latest
+  policy:
+    name: Required / Policy and contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate policy, contracts and CLI
+        run: ./scripts/wealth-os-ci policy
 
-      - name: Verify with Docker Compose
-        run: ./scripts/wealth-os test verify
+  api-amd64:
+    name: Required / API and SDK (linux-amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: wealth_quant_test
+          POSTGRES_USER: wealth_quant_test
+          POSTGRES_PASSWORD: wealth_quant_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wealth_quant_test -d wealth_quant_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      APP_ENV: test
+      JWT_SECRET_KEY: wealth-os-automated-test-secret!
+      DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-test-data-source-secret
+      DATABASE_URL: postgresql+psycopg://wealth_quant_test:wealth_quant_test@127.0.0.1:5432/wealth_quant_test
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: wealth_quant_test
+      POSTGRES_USER: wealth_quant_test
+      POSTGRES_PASSWORD: wealth_quant_test
+      REDIS_URL: redis://127.0.0.1:6379/0
+      PYTHONPATH: ${{ github.workspace }}/packages/wealth_quant_data/src
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Setup uv cache
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+      - name: Install frozen API dependencies with native Qlib
+        run: uv sync --project apps/api --frozen --dev --extra qlib-native
+      - name: Validate API, SDK and exact skip set
+        run: ./scripts/wealth-os-ci api
+
+  web-amd64:
+    name: Required / Web (linux-amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install declared npm and frozen dependencies
+        run: |
+          npm install --global npm@11.12.1
+          npm ci
+      - name: Validate Web build, tests and registered audit baseline
+        run: ./scripts/wealth-os-ci web
+
+  required-summary:
+    name: Required / Summary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    if: always()
+    needs: [policy, api-amd64, web-amd64]
+    steps:
+      - name: Reject any failed or skipped required gate
+        env:
+          POLICY_RESULT: ${{ needs.policy.result }}
+          API_RESULT: ${{ needs.api-amd64.result }}
+          WEB_RESULT: ${{ needs.web-amd64.result }}
+        run: |
+          test "${POLICY_RESULT}" = success
+          test "${API_RESULT}" = success
+          test "${WEB_RESULT}" = success
+
+  full-arm64:
+    name: Extended / Full stack (linux-arm64)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate full stack and arm64 skip policy
+        run: ./scripts/wealth-os-ci full
+
+  s3-amd64:
+    name: Extended / External S3 (linux-amd64)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      DM64_S3_ENDPOINT: ${{ secrets.DM64_S3_ENDPOINT }}
+      DM64_S3_BUCKET: ${{ secrets.DM64_S3_BUCKET }}
+      DM64_S3_ACCESS_KEY: ${{ secrets.DM64_S3_ACCESS_KEY }}
+      DM64_S3_SECRET_KEY: ${{ secrets.DM64_S3_SECRET_KEY }}
+      PYTHONPATH: ${{ github.workspace }}/packages/wealth_quant_data/src
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Setup uv cache
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+      - name: Install frozen API dependencies
+        run: uv sync --project apps/api --frozen --dev
+      - name: Validate external S3 without skip fallback
+        run: ./scripts/wealth-os-ci s3
+
+  backup-rehearsal:
+    name: Extended / PostgreSQL backup restore rehearsal (linux-amd64)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Rehearse immutable backup and isolated repeated restore
+        run: ./scripts/wealth-os-ci backup
+
+  extended-summary:
+    name: Extended / Summary
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    needs: [full-arm64, s3-amd64, backup-rehearsal]
+    steps:
+      - name: Reject any failed or skipped extended gate
+        env:
+          ARM_RESULT: ${{ needs.full-arm64.result }}
+          S3_RESULT: ${{ needs.s3-amd64.result }}
+          BACKUP_RESULT: ${{ needs.backup-rehearsal.result }}
+        run: |
+          test "${ARM_RESULT}" = success
+          test "${S3_RESULT}" = success
+          test "${BACKUP_RESULT}" = success

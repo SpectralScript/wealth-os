@@ -231,16 +231,16 @@ from app.infrastructure.data.s3_object_stores import (
     S3RawObjectStore,
     S3SnapshotManifestStore,
 )
-from app.infrastructure.data.standard_data_cache import (
-    SqlAlchemyStandardDataCacheStore,
-    StandardDataCacheEntryModel,
-)
 from app.infrastructure.data.snapshot_manifest_store import LocalSnapshotManifestStore
 from app.infrastructure.data.source_control_models import (
     ImmutableSourceConfigurationAuditError,
     SourceConfigurationAuditEventModel,
 )
 from app.infrastructure.data.source_probe_gateway import ConnectorSourceProbeGateway
+from app.infrastructure.data.standard_data_cache import (
+    SqlAlchemyStandardDataCacheStore,
+    StandardDataCacheEntryModel,
+)
 from app.infrastructure.data.unit_of_work import (
     DataPlatformSessionFactory,
     SqlAlchemyDataPlatformUnitOfWork,

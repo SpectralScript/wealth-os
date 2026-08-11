@@ -1,0 +1,94 @@
+{
+  "case_id": "decision-review-sample-001",
+  "proposals": [
+    {
+      "id": "adjustment-proposal-001",
+      "version": 1,
+      "status": "partially_accepted",
+      "portfolio_snapshot_id": "portfolio-snapshot-decision-001",
+      "risk_snapshot_id": "risk-snapshot-decision-001",
+      "created_at": "2026-01-13T09:00:00+08:00",
+      "expires_at": "2026-01-20T16:00:00+08:00",
+      "items": [
+        {
+          "id": "proposal-item-sell-fund-001",
+          "status": "accepted",
+          "account_id": "account-usd-001",
+          "instrument_id": "instrument-us-fund-001",
+          "side": "sell",
+          "suggested_quantity": "5.0000",
+          "estimated_price": "255.0000",
+          "currency": "USD",
+          "estimated_fee": "2.5000",
+          "reason": "降低超过阈值的主题集中度。",
+          "evidence_refs": ["risk-issue-theme-001", "quant-result-challenger-001"],
+          "expected_effect": {"theme_weight": "-0.0270"},
+          "uncertainties": ["外部执行价格和费用可能偏离估算。"]
+        },
+        {
+          "id": "proposal-item-buy-etf-001",
+          "status": "deferred",
+          "account_id": "account-cny-001",
+          "instrument_id": "instrument-cn-etf-001",
+          "side": "buy",
+          "suggested_quantity": "400.0000",
+          "estimated_price": "4.1000",
+          "currency": "CNY",
+          "estimated_fee": "5.0000",
+          "reason": "用宽基资产补充降低集中度后的目标暴露。",
+          "waiting_task_id": "task-proposal-waiting-001",
+          "human_reason": "等待用户确认人民币账户现金缓冲。"
+        },
+        {
+          "id": "proposal-item-sell-manual-001",
+          "status": "rejected",
+          "account_id": "account-usd-001",
+          "instrument_id": "instrument-manual-001",
+          "side": "sell",
+          "suggested_quantity": "1.0000",
+          "estimated_price": null,
+          "currency": "USD",
+          "estimated_fee": null,
+          "reason": "手工资产估值已陈旧，不能形成可靠数量建议。",
+          "human_reason": "拒绝基于陈旧估值处置非流动资产。",
+          "evidence_refs": ["risk-issue-manual-stale-001"]
+        }
+      ],
+      "human_disposition": {
+        "actor": "synthetic-user",
+        "recorded_at": "2026-01-13T10:15:00+08:00",
+        "note": "仅接受降低主题暴露的卖出项，其余等待或拒绝。"
+      }
+    },
+    {
+      "id": "adjustment-proposal-risk-increase-002",
+      "version": 1,
+      "status": "rejected",
+      "portfolio_snapshot_id": "portfolio-snapshot-decision-001",
+      "risk_snapshot_id": "risk-snapshot-decision-001",
+      "created_at": "2026-01-13T11:00:00+08:00",
+      "expires_at": "2026-01-20T16:00:00+08:00",
+      "items": [
+        {
+          "id": "proposal-item-add-fund-002",
+          "status": "rejected",
+          "account_id": "account-usd-001",
+          "instrument_id": "instrument-us-fund-001",
+          "side": "buy",
+          "suggested_quantity": "10.0000",
+          "estimated_price": "255.0000",
+          "currency": "USD",
+          "estimated_fee": "3.5000",
+          "reason": "用户提出增加主题暴露的候选调整。",
+          "human_reason": "该调整会进一步突破主题权重上限。",
+          "evidence_refs": ["risk-issue-theme-001"]
+        }
+      ],
+      "human_disposition": {
+        "actor": "synthetic-user",
+        "recorded_at": "2026-01-13T11:20:00+08:00",
+        "note": "风险与目标方向冲突，整份建议被拒绝。"
+      }
+    }
+  ]
+}

@@ -6,11 +6,6 @@ from sqlalchemy.orm import Session
 from app.api.v1.auth import get_current_user
 from app.db.session import get_db
 from app.models import User
-from app.schemas.broker_fx import (
-    FxConversionConfirmationRequest,
-    FxConversionSubmissionCreate,
-    FxConversionSubmissionRead,
-)
 from app.schemas.fx_conversion import (
     FxConversionApprovalRequest,
     FxConversionCancellationRequest,
@@ -19,12 +14,6 @@ from app.schemas.fx_conversion import (
     FxConversionExecutionResult,
     FxConversionPlanCreate,
     FxConversionPlanRead,
-)
-from app.services.broker_fx_conversions import (
-    BrokerFxConversionConflictError,
-    BrokerFxConversionError,
-    create_broker_fx_submission,
-    request_broker_fx_confirmation,
 )
 from app.services.fx_conversions import (
     FxConversionConflictError,
@@ -189,87 +178,6 @@ def post_fx_conversion_execution(
         plan=FxConversionPlanRead.model_validate(execution.plan),
         execution=FxConversionExecutionRead.model_validate(execution),
     )
-
-
-@router.post(
-    "/{plan_id}/broker-submissions",
-    response_model=FxConversionSubmissionRead,
-    status_code=status.HTTP_202_ACCEPTED,
-    summary="提交真实券商换汇",
-    description=(
-        "冻结来源币种预计资金并创建 Broker Worker 任务。"
-        "API 不持有 connector token，也不会把券商接受订单视为现金已结算。"
-    ),
-)
-def post_broker_fx_submission(
-    portfolio_id: str,
-    plan_id: str,
-    payload: FxConversionSubmissionCreate,
-    current_user: CurrentUser,
-    db: DbSession,
-) -> FxConversionSubmissionRead:
-    _require_trader(current_user)
-    try:
-        submission = create_broker_fx_submission(
-            db,
-            user_id=current_user.id,
-            portfolio_id=portfolio_id,
-            plan_id=plan_id,
-            expected_version=payload.expected_version,
-            idempotency_key=payload.idempotency_key,
-        )
-    except BrokerFxConversionConflictError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    except BrokerFxConversionError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    return FxConversionSubmissionRead.model_validate(submission)
-
-
-@router.post(
-    "/broker-submissions/{submission_id}/confirm",
-    response_model=FxConversionSubmissionRead,
-    status_code=status.HTTP_202_ACCEPTED,
-    summary="确认券商换汇警告",
-    description=(
-        "只接受当前券商 reply ID 的显式人工确认；新警告必须再次确认，系统不会自动压制。"
-    ),
-)
-def post_broker_fx_confirmation(
-    portfolio_id: str,
-    submission_id: str,
-    payload: FxConversionConfirmationRequest,
-    current_user: CurrentUser,
-    db: DbSession,
-) -> FxConversionSubmissionRead:
-    _require_trader(current_user)
-    try:
-        submission = request_broker_fx_confirmation(
-            db,
-            user_id=current_user.id,
-            portfolio_id=portfolio_id,
-            submission_id=submission_id,
-            expected_version=payload.expected_version,
-            confirmation_id=payload.confirmation_id,
-        )
-    except BrokerFxConversionConflictError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    except BrokerFxConversionError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-    db.commit()
-    return FxConversionSubmissionRead.model_validate(submission)
 
 
 @router.post(

@@ -5,7 +5,6 @@ from app.api.error_handlers import register_api_error_handlers
 from app.api.v1.auth import router as auth_router
 from app.api.v1.backtests import router as backtests_router
 from app.api.v1.broker_statement_imports import router as broker_statement_imports_router
-from app.api.v1.brokers import router as brokers_router
 from app.api.v1.corporate_actions import router as corporate_actions_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.data_platform import router as data_platform_router
@@ -118,7 +117,7 @@ def create_app() -> FastAPI:
             },
             {
                 "name": "rebalance",
-                "description": "需要认证的目标组合、再平衡建议、审批和订单草稿转换端点。",
+                "description": "需要认证的目标组合、再平衡建议、证据审阅和内部审批端点。",
             },
             {
                 "name": "portfolio-optimizations",
@@ -126,15 +125,11 @@ def create_app() -> FastAPI:
             },
             {
                 "name": "orders",
-                "description": "需要认证的订单草稿、人工确认、订单提交和成交查询端点。",
+                "description": "需要认证的遗留订单事实、内部预检查和 simulated/sandbox 模拟端点。",
             },
             {
                 "name": "trading",
                 "description": "需要认证的交易控制面聚合端点。",
-            },
-            {
-                "name": "brokers",
-                "description": "需要认证的券商连接状态、安全开关和实盘准备端点。",
             },
             {
                 "name": "broker-statement-imports",
@@ -197,7 +192,6 @@ def create_app() -> FastAPI:
     app.include_router(portfolio_optimizations_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(trading_router, prefix=settings.api_v1_prefix)
-    app.include_router(brokers_router, prefix=settings.api_v1_prefix)
     app.include_router(broker_statement_imports_router, prefix=settings.api_v1_prefix)
     app.include_router(data_platform_router, prefix=settings.api_v1_prefix)
     app.include_router(reviews_router, prefix=settings.api_v1_prefix)

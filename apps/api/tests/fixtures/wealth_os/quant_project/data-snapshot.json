@@ -1,0 +1,44 @@
+{
+  "snapshot_bundle_id": "quant-snapshot-bundle-synthetic-001",
+  "snapshot_bundle_hash": "c3b9353a3511c279962bc6c3763f22fe775ef668dfa98c54f548bd06f78084d8",
+  "release_id": "data-release-research-synthetic-001",
+  "read_mode": "data_platform_release",
+  "market": "CN",
+  "universe": ["SAMPLE-CN-STOCK", "SAMPLE-CN-ETF"],
+  "period": {
+    "start_date": "2024-01-02",
+    "end_date": "2025-12-31"
+  },
+  "as_of": "2025-12-31T18:00:00+08:00",
+  "known_at": "2026-01-02T08:00:00+08:00",
+  "calendar": "XSHG-synthetic-v1",
+  "timezone": "Asia/Shanghai",
+  "point_in_time_policy": "known_at_not_after_session",
+  "survivorship_policy": "historical_membership",
+  "quality_status": "passed",
+  "datasets": [
+    {
+      "asset_code": "cn_a_daily_bars",
+      "snapshot_id": "snapshot-bars-synthetic-001",
+      "snapshot_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "schema_version": "cn-a-daily-bars-v1",
+      "price_adjustment_mode": "raw",
+      "row_count": 976
+    },
+    {
+      "asset_code": "cn_corporate_actions",
+      "snapshot_id": "snapshot-actions-synthetic-001",
+      "snapshot_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "schema_version": "cn-corporate-actions-v1",
+      "row_count": 4
+    },
+    {
+      "asset_code": "cn_benchmark_daily_bars",
+      "snapshot_id": "snapshot-benchmark-synthetic-001",
+      "snapshot_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "schema_version": "cn-benchmark-daily-bars-v1",
+      "benchmark": "SAMPLE-CN-BENCHMARK",
+      "row_count": 488
+    }
+  ]
+}

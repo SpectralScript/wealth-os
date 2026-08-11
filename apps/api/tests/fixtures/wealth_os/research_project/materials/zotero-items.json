@@ -1,0 +1,49 @@
+{
+  "provider": "zotero",
+  "connection_ref": "connection-zotero-synthetic-001",
+  "read_only": true,
+  "metadata_only": true,
+  "library_ref": "zotero-library-synthetic-001",
+  "items": [
+    {
+      "material_ref_id": "material-zotero-001",
+      "item_key": "SYNTHZ001",
+      "item_type": "report",
+      "title": "样本公司成本结构观察",
+      "creator_label": "合成研究团队",
+      "issued_on": "2026-01-20",
+      "canonical_uri": "zotero://select/library/items/SYNTHZ001",
+      "citation_label": "合成研究团队（2026），《样本公司成本结构观察》",
+      "attachment": {
+        "attachment_key": "SYNTHA001",
+        "locator_uri": "zotero://open-pdf/library/items/SYNTHA001?page=12",
+        "page": 12,
+        "content_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "health": {
+        "status": "available",
+        "checked_at": "2026-02-10T08:00:00+08:00"
+      }
+    },
+    {
+      "material_ref_id": "material-zotero-002",
+      "item_key": "SYNTHZ002",
+      "item_type": "report",
+      "title": "样本行业需求压力情景",
+      "creator_label": "合成行业观察组",
+      "issued_on": "2026-01-28",
+      "canonical_uri": "zotero://select/library/items/SYNTHZ002",
+      "citation_label": "合成行业观察组（2026），《样本行业需求压力情景》",
+      "attachment": {
+        "attachment_key": "SYNTHA002",
+        "locator_uri": "zotero://open-pdf/library/items/SYNTHA002?page=7",
+        "page": 7,
+        "content_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "health": {
+        "status": "available",
+        "checked_at": "2026-02-10T08:00:00+08:00"
+      }
+    }
+  ]
+}

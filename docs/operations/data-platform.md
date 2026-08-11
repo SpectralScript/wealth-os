@@ -37,7 +37,8 @@ DataAsset + MaterializationDefinition
 - production 使用 S3 兼容对象存储；Source 凭证由服务端加密保存或使用受控 Vault
   引用，API 与日志不得回显 secret，production 不得回退明文配置。
 - production 发布前已生成适用的数据库备份和对象存储恢复点。
-- 真实交易保持关闭，除非另有独立交易授权。
+- WealthOS 永久不提供券商写接口或自动下单；production 数据只服务人工投资决策、
+  组合与风险的确定性计算，以及已发生外部事实的核验和对账。
 
 优先使用项目统一脚本：
 
@@ -223,7 +224,9 @@ Data Worker 通过 outbox 和 dispatcher 领取 ready TaskRun。五种 `RunTarge
 - 查询必须提供 typed selector、scope、decision time、semantics、fields 和有界预算。
 - 导出由服务端重新执行正式查询，只返回 opaque artifact ref 与 hash。
 - 前端、Agent 和策略不能提交任意 SQL、对象路径或凭证。
-- 研究使用 research Release；交易使用 production Release 并逐输入重算 Fitness。
+- 探索性研究使用 research Release；进入人工投资决策、组合估值、风险计算或外部事实
+  核验的生产级消费者使用 production Release，并逐输入重算 Fitness。production Release
+  只表示数据质量准入，不授予任何券商连接、订单提交或自动执行能力。
 
 ## 监控与告警
 
@@ -253,7 +256,8 @@ promtool test rules infra/prometheus/tests/data-platform-alerts.test.yml
 5. **物化失败**：检查 schema preflight、三时态、分区范围、输入 manifest 和资源上限。
 6. **质量阻断**：处理具体 QualityIssue；不得跳过检查或修改结果。
 7. **查询失败**：检查 Snapshot/Release 覆盖、manifest、对象 hash、用途和预算。
-8. **交易阻断**：逐个 production 输入重算 Fitness，不得回退 research 或旧表。
+8. **生产级数据准入阻断**：逐个 production 输入重算 Fitness，不得回退 research 或旧表；
+   该检查只保护人工决策和确定性计算使用的数据，不触发外部交易。
 
 ## 备份、恢复与对象清理
 

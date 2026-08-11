@@ -1,4 +1,11 @@
-FROM node:22-slim AS deps
+FROM node:22-slim AS node-toolchain
+
+ARG NPM_VERSION=11.12.1
+
+RUN npm install --global "npm@${NPM_VERSION}" \
+    && test "$(npm --version)" = "${NPM_VERSION}"
+
+FROM node-toolchain AS deps
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -23,7 +30,7 @@ FROM development AS test
 
 CMD ["npm", "run", "test", "--workspace", "web"]
 
-FROM node:22-slim AS builder
+FROM node-toolchain AS builder
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG NEXT_PUBLIC_API_BASE_URL
@@ -37,7 +44,7 @@ COPY apps/web /app/apps/web
 
 RUN npm run build --workspace web
 
-FROM node:22-slim AS production
+FROM node-toolchain AS production
 
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1

@@ -1,0 +1,7 @@
+record_type,record_date,currency,external_id,traded_at,cash_flow_type,market,symbol,side,quantity,available_quantity,price,average_cost,last_price,market_value,commission,tax,other_fee,amount,cash_balance,available_cash,corporate_action_type,entitlement_id,gross_cash_amount,cash_in_lieu,share_quantity_delta
+balance,2026-01-02,HKD,,,,,,,,,,,,,,,,,50000,50000,,,,,
+position,2026-01-02,HKD,,,,HK,SAMPLE-HK-STOCK,,100,100,,280,300,30000,,,,,,,,,,,
+balance,2026-01-05,HKD,,,,,,,,,,,,,,,,,41915,41915,,,,,
+position,2026-01-05,HKD,,,,HK,SAMPLE-HK-STOCK,,110,110,,282.5909,310,34100,,,,,,,,,,,
+trade,2026-01-05,HKD,hkd-trade-buy-stock-001,2026-01-05T10:30:00+08:00,,HK,SAMPLE-HK-STOCK,buy,10,,305,,,,20,10,5,,,,,,,,
+cash_flow,2026-01-05,HKD,hkd-withdrawal-001,2026-01-05T15:00:00+08:00,withdrawal,,,,,,,,,,,,,-5000,,,,,,,

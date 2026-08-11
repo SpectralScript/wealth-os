@@ -50,7 +50,16 @@ API production 镜像直接执行冻结环境中的 `.venv/bin/uvicorn`；不要
 
 公告 PDF 归档使用与研究制品相同的本地/S3 存储配置。production/staging 启用前必须注入 S3 凭证和精确小写主机白名单，确认 Data Worker 到白名单站点的受控 HTTPS 出口，并完成正常 PDF、超限文件、伪造媒体类型、跨主机重定向、私网 DNS 和上游超时演练。归档后正文提取在无应用 secret 的受限 `pypdf` 子进程中执行；还应演练损坏 PDF、加密 PDF、页数/字符截断、超时、纯扫描件 `requires_ocr` 和重试恢复。不要将 `DOCUMENT_ARCHIVE_ALLOWED_HOSTS` 配置为通配符，也不要为了通过抓取而关闭 TLS 或扩大到 CDN 全域。
 
-策略健康任务按 `policy_version + scheduled_for` 日级幂等。每个活动用户 Python 版本只保存一条批次检查：`attention` 仅要求人工复核，`blocked` 会保留原始 findings、写入系统审计并自动暂停新的研究/交易准入，但不会自动恢复。异常批次保存为 `failed` 并让 Celery 任务失败；同日人工重试会复用该批次并继续未完成版本。排障时检查 `data-scheduler` 是否投递 `wealth_quant.strategy_health.scan`、`data-worker` 是否注册并执行任务，以及 `strategy_health_scan_runs.error_message`；修复原因后重试任务，不能直接改数据库状态或跳过人工恢复。
+策略健康任务按 `policy_version + scheduled_for` 日级幂等。每个活动用户 Python 版本只保存
+一条批次检查：`attention` 仅要求人工复核，`blocked` 会保留原始 findings、写入系统审计，
+并自动暂停新的研究采用和作为人工投资决策输入的资格，但不会自动恢复。历史实现若仍写入
+名为“交易准入”或 live admission 的兼容状态，该字段只属于待审计的迁移数据，不代表
+WealthOS 支持外部交易，也不得据此开放券商连接或订单入口；其调用图和运行时处置由
+`P00-G02-T03`、`P00-G02-T05` 完成。异常批次保存为 `failed` 并让 Celery 任务失败；同日
+人工重试会复用该批次并继续未完成版本。排障时检查 `data-scheduler` 是否投递
+`wealth_quant.strategy_health.scan`、`data-worker` 是否注册并执行任务，以及
+`strategy_health_scan_runs.error_message`；修复原因后重试任务，不能直接改数据库状态或
+跳过人工恢复。
 
 连续失败告警默认关闭。目标环境启用前必须从 secret manager 注入 `STRATEGY_HEALTH_ALERT_WEBHOOK_URL` 和至少 32 位的 `STRATEGY_HEALTH_ALERT_WEBHOOK_SECRET`，将阈值保持为 2 或按运维窗口显式调整。达到阈值时只为该失败周期创建一次 `failure_threshold_reached`，扫描恢复后创建一次 `recovered`；原始异常、用户邮箱、策略源码和 findings 不会发送到外部。接收端使用 `X-WealthQuant-Timestamp + "." + 原始 JSON body` 和 `X-WealthQuant-Signature: sha256=<hex>` 验签，并以 `X-WealthQuant-Event-Id` 去重。非 2xx 或网络失败按 5 分钟起始的指数退避重试，耗尽次数后系统状态显示“投递失败”，不得通过修改数据库伪造成功。
 

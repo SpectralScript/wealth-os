@@ -1,0 +1,15 @@
+{
+  "task_id": "P00-G03-T06",
+  "synthetic": true,
+  "contains_personal_data": false,
+  "contains_real_investment_data": false,
+  "license": "CC0-1.0",
+  "target_contract_status": "PLANNED_P01_P07",
+  "files": {
+    "README.md": "a45060bbf7ad582ac0a79a61c63c4e3ef62147e7b25d2ff8e9b934b8566c518a",
+    "component-contract.json": "cb1f5e4c490f8f2dcb92b82e66899606be32d7b9c2ea23607b461b75229c266a",
+    "expected-contract.json": "ea245b52b826854c559ad4d9ab8ffd436c65183b2befb1dda837ab4379753227",
+    "journeys.json": "adc210c169450b0f909e7f8ce21979c23fe5a23a91a403f135629578af3b3bb6",
+    "page-state-catalog.json": "49dda069ab622cd7991d56eb5f326275207e3c62922af2cc092877c3ca4a7d1e"
+  }
+}

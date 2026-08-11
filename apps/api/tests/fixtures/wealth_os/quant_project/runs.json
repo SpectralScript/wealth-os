@@ -1,0 +1,200 @@
+{
+  "project_id": "quant-project-sample-001",
+  "runs": [
+    {
+      "id": "quant-run-baseline-001",
+      "name": "v1 基线成功回测",
+      "status": "succeeded",
+      "input_fingerprint": "aee04deeea9f82535af6cace7c3ecc5ce73a01b97c5ee721bfcbf223aa1d1bbb",
+      "input_contract": {
+        "strategy_version_id": "strategy-version-momentum-v1",
+        "strategy_code_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "parameters": {"lookback_sessions": 20, "rebalance_sessions": 20, "top_n": 1},
+        "snapshot_bundle_id": "quant-snapshot-bundle-synthetic-001",
+        "snapshot_bundle_hash": "c3b9353a3511c279962bc6c3763f22fe775ef668dfa98c54f548bd06f78084d8",
+        "environment_id": "quant-environment-synthetic-001",
+        "environment_hash": "f8d82c2edb7c356bf0cc83a68f740abf838cbc068655be65bec4f78ac3bb4c43",
+        "seed": 42,
+        "calendar": "XSHG-synthetic-v1",
+        "timezone": "Asia/Shanghai",
+        "universe": ["SAMPLE-CN-STOCK", "SAMPLE-CN-ETF"],
+        "period": {"start_date": "2024-01-02", "end_date": "2025-12-31"},
+        "benchmark": "SAMPLE-CN-BENCHMARK",
+        "initial_cash": "100000.0000",
+        "fee_model": {"commission_bps": "2.5", "minimum_fee": "5.0000", "stamp_tax_bps": "5.0"},
+        "slippage_model": {"slippage_bps": "5.0"}
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "succeeded",
+          "started_at": "2026-01-03T09:00:00+08:00",
+          "finished_at": "2026-01-03T09:04:00+08:00",
+          "artifacts": ["metrics", "equity_curve", "trades", "stdout_log"]
+        }
+      ],
+      "result_id": "quant-result-baseline-001"
+    },
+    {
+      "id": "quant-run-failed-001",
+      "name": "输入校验失败回测",
+      "status": "failed",
+      "input_fingerprint": "cbd244ed3ba9f97d0c6673f7eb98f4231007d89532a999ea31cd6b7c761c19e4",
+      "input_contract": {
+        "strategy_version_id": "strategy-version-momentum-v1",
+        "strategy_code_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "parameters": {"lookback_sessions": 0, "rebalance_sessions": 20, "top_n": 1},
+        "snapshot_bundle_id": "quant-snapshot-bundle-synthetic-001",
+        "snapshot_bundle_hash": "c3b9353a3511c279962bc6c3763f22fe775ef668dfa98c54f548bd06f78084d8",
+        "environment_id": "quant-environment-synthetic-001",
+        "environment_hash": "f8d82c2edb7c356bf0cc83a68f740abf838cbc068655be65bec4f78ac3bb4c43",
+        "seed": 42,
+        "calendar": "XSHG-synthetic-v1",
+        "timezone": "Asia/Shanghai",
+        "universe": ["SAMPLE-CN-STOCK", "SAMPLE-CN-ETF"],
+        "period": {"start_date": "2024-01-02", "end_date": "2025-12-31"},
+        "benchmark": "SAMPLE-CN-BENCHMARK",
+        "initial_cash": "100000.0000",
+        "fee_model": {"commission_bps": "2.5", "minimum_fee": "5.0000", "stamp_tax_bps": "5.0"},
+        "slippage_model": {"slippage_bps": "5.0"}
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "failed",
+          "started_at": "2026-01-03T10:00:00+08:00",
+          "finished_at": "2026-01-03T10:00:05+08:00",
+          "failure": {
+            "code": "invalid_research_input",
+            "category": "validation",
+            "retryable": false,
+            "message": "lookback_sessions 必须大于 0。",
+            "recovery_action": "修正参数后创建具有新 input fingerprint 的运行。"
+          },
+          "artifacts": ["stderr_log", "input_validation_report"]
+        }
+      ],
+      "result_id": null
+    },
+    {
+      "id": "quant-run-cancelled-001",
+      "name": "用户取消回测",
+      "status": "cancelled",
+      "input_fingerprint": "a901a6777952280ac77198c57194004f51171ed823d44de981cb7b6692c7ef1f",
+      "input_contract": {
+        "strategy_version_id": "strategy-version-momentum-v2",
+        "strategy_code_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "parameters": {"lookback_sessions": 60, "rebalance_sessions": 20, "top_n": 1},
+        "snapshot_bundle_id": "quant-snapshot-bundle-synthetic-001",
+        "snapshot_bundle_hash": "c3b9353a3511c279962bc6c3763f22fe775ef668dfa98c54f548bd06f78084d8",
+        "environment_id": "quant-environment-synthetic-001",
+        "environment_hash": "f8d82c2edb7c356bf0cc83a68f740abf838cbc068655be65bec4f78ac3bb4c43",
+        "seed": 42,
+        "calendar": "XSHG-synthetic-v1",
+        "timezone": "Asia/Shanghai",
+        "universe": ["SAMPLE-CN-STOCK", "SAMPLE-CN-ETF"],
+        "period": {"start_date": "2024-01-02", "end_date": "2025-12-31"},
+        "benchmark": "SAMPLE-CN-BENCHMARK",
+        "initial_cash": "100000.0000",
+        "fee_model": {"commission_bps": "2.5", "minimum_fee": "5.0000", "stamp_tax_bps": "5.0"},
+        "slippage_model": {"slippage_bps": "5.0"}
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "cancelled",
+          "started_at": "2026-01-03T11:00:00+08:00",
+          "cancel_requested_at": "2026-01-03T11:01:20+08:00",
+          "finished_at": "2026-01-03T11:01:25+08:00",
+          "cancel_reason": "用户停止不再需要的参数试验。",
+          "committed_result": false,
+          "artifacts": ["stdout_log", "cancellation_checkpoint"]
+        }
+      ],
+      "result_id": null
+    },
+    {
+      "id": "quant-run-recovered-001",
+      "name": "Worker 中断后恢复回测",
+      "status": "succeeded",
+      "input_fingerprint": "aee04deeea9f82535af6cace7c3ecc5ce73a01b97c5ee721bfcbf223aa1d1bbb",
+      "input_contract": {
+        "strategy_version_id": "strategy-version-momentum-v1",
+        "strategy_code_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "parameters": {"lookback_sessions": 20, "rebalance_sessions": 20, "top_n": 1},
+        "snapshot_bundle_id": "quant-snapshot-bundle-synthetic-001",
+        "snapshot_bundle_hash": "c3b9353a3511c279962bc6c3763f22fe775ef668dfa98c54f548bd06f78084d8",
+        "environment_id": "quant-environment-synthetic-001",
+        "environment_hash": "f8d82c2edb7c356bf0cc83a68f740abf838cbc068655be65bec4f78ac3bb4c43",
+        "seed": 42,
+        "calendar": "XSHG-synthetic-v1",
+        "timezone": "Asia/Shanghai",
+        "universe": ["SAMPLE-CN-STOCK", "SAMPLE-CN-ETF"],
+        "period": {"start_date": "2024-01-02", "end_date": "2025-12-31"},
+        "benchmark": "SAMPLE-CN-BENCHMARK",
+        "initial_cash": "100000.0000",
+        "fee_model": {"commission_bps": "2.5", "minimum_fee": "5.0000", "stamp_tax_bps": "5.0"},
+        "slippage_model": {"slippage_bps": "5.0"}
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "failed",
+          "started_at": "2026-01-04T09:00:00+08:00",
+          "finished_at": "2026-01-04T09:02:00+08:00",
+          "failure": {
+            "code": "worker_heartbeat_lost",
+            "category": "infrastructure",
+            "retryable": true,
+            "message": "Worker 心跳超时，尚未提交结果。",
+            "recovery_action": "复用冻结输入创建 attempt 2。"
+          },
+          "artifacts": ["stdout_log", "failure_diagnostics"]
+        },
+        {
+          "attempt": 2,
+          "status": "succeeded",
+          "recovery_of_attempt": 1,
+          "started_at": "2026-01-04T09:05:00+08:00",
+          "finished_at": "2026-01-04T09:09:00+08:00",
+          "artifacts": ["metrics", "equity_curve", "trades", "stdout_log"]
+        }
+      ],
+      "result_id": "quant-result-recovered-001"
+    },
+    {
+      "id": "quant-run-challenger-001",
+      "name": "v2 可比成功回测",
+      "status": "succeeded",
+      "input_fingerprint": "a901a6777952280ac77198c57194004f51171ed823d44de981cb7b6692c7ef1f",
+      "input_contract": {
+        "strategy_version_id": "strategy-version-momentum-v2",
+        "strategy_code_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "parameters": {"lookback_sessions": 60, "rebalance_sessions": 20, "top_n": 1},
+        "snapshot_bundle_id": "quant-snapshot-bundle-synthetic-001",
+        "snapshot_bundle_hash": "c3b9353a3511c279962bc6c3763f22fe775ef668dfa98c54f548bd06f78084d8",
+        "environment_id": "quant-environment-synthetic-001",
+        "environment_hash": "f8d82c2edb7c356bf0cc83a68f740abf838cbc068655be65bec4f78ac3bb4c43",
+        "seed": 42,
+        "calendar": "XSHG-synthetic-v1",
+        "timezone": "Asia/Shanghai",
+        "universe": ["SAMPLE-CN-STOCK", "SAMPLE-CN-ETF"],
+        "period": {"start_date": "2024-01-02", "end_date": "2025-12-31"},
+        "benchmark": "SAMPLE-CN-BENCHMARK",
+        "initial_cash": "100000.0000",
+        "fee_model": {"commission_bps": "2.5", "minimum_fee": "5.0000", "stamp_tax_bps": "5.0"},
+        "slippage_model": {"slippage_bps": "5.0"}
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "succeeded",
+          "started_at": "2026-01-05T09:00:00+08:00",
+          "finished_at": "2026-01-05T09:04:30+08:00",
+          "artifacts": ["metrics", "equity_curve", "trades", "stdout_log"]
+        }
+      ],
+      "result_id": "quant-result-challenger-001"
+    }
+  ]
+}

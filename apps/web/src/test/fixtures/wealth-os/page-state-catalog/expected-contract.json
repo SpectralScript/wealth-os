@@ -1,0 +1,64 @@
+{
+  "task_id": "P00-G03-T06",
+  "expected_counts": {
+    "surfaces": 11,
+    "states": 77,
+    "states_per_surface": 7,
+    "viewports": 2,
+    "requirement_refs": 66,
+    "journeys": 5,
+    "desktop_journey_steps": 20,
+    "narrow_journey_steps": 14,
+    "existing_surfaces": 6,
+    "planned_surfaces": 4,
+    "global_actions": 1
+  },
+  "surface_keys": [
+    "HOME",
+    "DATA",
+    "RESEARCH",
+    "QUANT",
+    "PORTFOLIO",
+    "RISK",
+    "DECISIONS",
+    "REVIEWS",
+    "TASKS",
+    "SETTINGS",
+    "AI"
+  ],
+  "required_state_codes": [
+    "LOADING",
+    "EMPTY",
+    "READY",
+    "WAITING_HUMAN",
+    "BLOCKED",
+    "FAILED",
+    "RECOVERY"
+  ],
+  "required_viewports": {
+    "desktop-workspace": {"width": 1440, "height": 900},
+    "narrow-review": {"width": 390, "height": 844}
+  },
+  "required_fixture_refs": [
+    "P00-G03-T01",
+    "P00-G03-T02",
+    "P00-G03-T03",
+    "P00-G03-T04",
+    "P00-G03-T05"
+  ],
+  "responsive_invariants": {
+    "same_facts_across_viewports": true,
+    "same_state_across_viewports": true,
+    "narrow_may_reorder_content": true,
+    "narrow_may_hide_required_evidence": false,
+    "narrow_may_auto_confirm_high_risk_action": false,
+    "desktop_supports_full_workflow": true
+  },
+  "product_boundaries": {
+    "front_end_calculates_authoritative_financial_values": false,
+    "task_status_overrides_business_status": false,
+    "ai_candidate_is_business_fact": false,
+    "decision_creates_broker_order": false,
+    "unconfirmed_external_fact_updates_portfolio": false
+  }
+}

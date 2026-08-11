@@ -2,7 +2,7 @@
 
 类型：文档总导航
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-12
 
 文档按“稳定设计、实现方法、运行操作、精确契约、动态状态、历史档案”分区。同一事实只设置一个当前权威来源；历史文件不能继续指导开发或生产操作。
 
@@ -31,7 +31,24 @@ docs/
 7. [当前状态](project/status.md)
 8. [WealthOS 开发主计划](project/wealth-os-development-plan.md)
 9. [当前实现映射](project/wealth-os-implementation-map.md)
-10. [需求追踪矩阵](project/wealth-os-requirement-traceability.md)
+10. [当前能力处置清单](project/wealth-os-current-capability-inventory.md)
+11. [事实所有权与当前模型处置矩阵](project/wealth-os-fact-ownership.md)
+12. [状态语义目录与枚举冲突矩阵](project/wealth-os-state-semantics.md)
+13. [URL 迁移与兼容清单](project/wealth-os-url-migration-inventory.md)
+14. [产品边界冲突清单](project/wealth-os-product-boundary-conflicts.md)
+15. [遗留外部执行路径清单](project/wealth-os-legacy-execution-inventory.md)、[最终数据处置清单](project/wealth-os-legacy-execution-disposition.md)及其[执行边界 allowlist](project/wealth-os-execution-boundary-allowlist.json)
+16. [可信组合代表性样本](project/wealth-os-representative-portfolio-fixture.md)
+17. [导入失败与恢复样本](project/wealth-os-import-failure-fixtures.md)
+18. [研究项目代表性样本](project/wealth-os-research-project-fixture.md)
+19. [量化项目代表性样本](project/wealth-os-quant-project-fixture.md)
+20. [决策与复盘代表性样本](project/wealth-os-decision-review-fixture.md)
+21. [核心页面代表性状态清单](project/wealth-os-page-state-catalog.md)
+22. [工程基线快照](project/wealth-os-engineering-baseline.md)
+23. [API 工程绿色基线](project/wealth-os-api-engineering-baseline.md)
+24. [全栈运行验证基线](project/wealth-os-full-stack-validation-baseline.md)
+25. [最小 CI 与耗时基线](project/wealth-os-ci-baseline.md)
+26. [PostgreSQL 备份恢复基线](project/wealth-os-backup-restore-baseline.md)
+27. [需求追踪矩阵](project/wealth-os-requirement-traceability.md)
 
 数据平台任务再读[数据模块架构与用例](overview/data-module-architecture.md)。
 
@@ -57,6 +74,12 @@ docs/
 
 - 当前实现与缺口：[当前状态](project/status.md)
 - 下一步及稳定任务编号：[开发主计划](project/wealth-os-development-plan.md)
+- 当前页面、API、服务、模型、任务与运维处置：[当前能力处置清单](project/wealth-os-current-capability-inventory.md)
+- 目标事实 owner 与当前 ORM 迁移：[事实所有权与当前模型处置矩阵](project/wealth-os-fact-ownership.md)
+- 对象、Task、ProgramRun、业务、确认、连接和数据质量状态：[状态语义目录](project/wealth-os-state-semantics.md)
+- 当前页面、导航、workspace 和代码深链迁移：[URL 迁移与兼容清单](project/wealth-os-url-migration-inventory.md)
+- 产品/架构/运维文档中的自动交易与只读事实边界：[产品边界冲突清单](project/wealth-os-product-boundary-conflicts.md)
+- broker/order/trading/rebalance 的外部写调用图、生产可达性、精确架构门禁与逐表数据处置：[遗留外部执行清单](project/wealth-os-legacy-execution-inventory.md)、[最终数据处置清单](project/wealth-os-legacy-execution-disposition.md)及[执行边界 allowlist](project/wealth-os-execution-boundary-allowlist.json)
 - 产品需求到代码和任务：[需求追踪矩阵](project/wealth-os-requirement-traceability.md)
 - 当前可直接领取：[近期任务卡](project/wealth-os-next-task-cards.md)
 - 当前 WealthOS 已完成变化：[变更记录](project/change-log.md)
@@ -79,6 +102,13 @@ docs/
 | 生产操作与恢复 | [运维手册](operations/README.md) |
 | 当前代码事实 | [当前状态](project/status.md) |
 | 产品模块到代码锚点 | [当前实现映射](project/wealth-os-implementation-map.md) |
+| 当前能力到需求和处置 | [当前能力处置清单](project/wealth-os-current-capability-inventory.md) |
+| 目标事实 owner 与当前 ORM | [事实所有权与当前模型处置矩阵](project/wealth-os-fact-ownership.md) |
+| 状态分层、转换、恢复与当前枚举冲突 | [状态语义目录与枚举冲突矩阵](project/wealth-os-state-semantics.md) |
+| 当前 URL、最终入口、兼容期与退役条件 | [URL 迁移与兼容清单](project/wealth-os-url-migration-inventory.md) |
+| 产品、架构与运维文档的边界冲突和处置 | [产品边界冲突清单](project/wealth-os-product-boundary-conflicts.md) |
+| 遗留 broker/order 外部执行调用图与数据处置 | [遗留外部执行清单](project/wealth-os-legacy-execution-inventory.md)与[最终数据处置清单](project/wealth-os-legacy-execution-disposition.md) |
+| PostgreSQL 快照、不可变清单和隔离恢复 | [PostgreSQL 备份恢复基线](project/wealth-os-backup-restore-baseline.md)与[备份恢复手册](operations/backup-recovery.md) |
 | 129 项需求状态与任务 | [需求追踪矩阵](project/wealth-os-requirement-traceability.md) |
 | 未来实施顺序 | [开发主计划](project/wealth-os-development-plan.md) |
 

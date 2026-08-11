@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "task_id": "P00-G03-T02",
+  "sample_id": "wealth-os-import-failures-v1",
+  "synthetic": true,
+  "contains_personal_data": false,
+  "license": "CC0-1.0",
+  "source_contract": "wealthquant-broker-history-csv-v1",
+  "workflow_contract": {
+    "preflight": "先完整解析并收集全部发现，再决定批次状态。",
+    "blocking_policy": "任一 blocking 发现都会把整批置为 blocked，禁止物化任何账本事实。",
+    "partial_failure_policy": "逐行结果只用于审查；即使部分行可解析，也不得部分应用。",
+    "parse_error_policy": "表头级错误在批次创建前拒绝，但必须保留源文件 hash、幂等键和错误信息作为导入尝试证据。",
+    "recovery_policy": "不修改失败批次；修正源文件或补齐外部证据后，以新的源文件 hash 和幂等键发起新导入。",
+    "review_policy": "修复后的批次仅进入 review，仍需显式人工应用。"
+  },
+  "scenarios": [
+    {
+      "id": "IMPORT-FAIL-001",
+      "category": "missing_columns",
+      "stage": "header_preflight",
+      "title": "缺少必填币种列",
+      "account_currency": "CNY",
+      "source": {
+        "path": "../representative_portfolio/anomalies/missing-columns.csv",
+        "sha256": "99e40998afc71e45c34d6bbd76d88cb83402f95ec5713da9fed69b50cba37c7e"
+      },
+      "expected_failure": {
+        "mode": "parse_error",
+        "status": "rejected_before_batch",
+        "message": "CSV 缺少必填字段：currency。",
+        "materialization_allowed": false
+      },
+      "recovery": {
+        "action": "补齐 currency 表头和逐行币种值。",
+        "artifact": "recovery/missing-columns-corrected.csv",
+        "source_reused": false,
+        "expected_status": "review",
+        "expected_blocking_findings": [],
+        "automatic_materialization": false
+      }
+    },
+    {
+      "id": "IMPORT-FAIL-002",
+      "category": "duplicate_row",
+      "stage": "row_preflight",
+      "title": "重复账单行",
+      "account_currency": "CNY",
+      "source": {
+        "path": "../representative_portfolio/anomalies/duplicate-row.csv",
+        "sha256": "376a9d1dadcbc88a2890d244b94f24787a8bdef3a6f474a9f21f926ee5d6ba86"
+      },
+      "expected_failure": {
+        "mode": "blocked",
+        "status": "blocked",
+        "expected_entry_count": 2,
+        "findings": [
+          {"code": "duplicate_row", "severity": "blocking", "row_number": 3},
+          {"code": "invalid_daily_balance_count", "severity": "blocking", "row_number": null}
+        ],
+        "materialization_allowed": false
+      },
+      "recovery": {
+        "action": "删除重复行并保留唯一日终余额。",
+        "artifact": "recovery/duplicate-row-corrected.csv",
+        "source_reused": false,
+        "expected_status": "review",
+        "expected_blocking_findings": [],
+        "automatic_materialization": false
+      }
+    },
+    {
+      "id": "IMPORT-FAIL-003",
+      "category": "unknown_instrument",
+      "stage": "reference_preflight",
+      "title": "未知证券",
+      "account_currency": "CNY",
+      "source": {
+        "path": "../representative_portfolio/anomalies/unknown-instrument.csv",
+        "sha256": "35db904b93568e86ce10bd2da34041c52aaab639fc79cc52f1f0410dcc916c91"
+      },
+      "expected_failure": {
+        "mode": "blocked",
+        "status": "blocked",
+        "expected_entry_count": 2,
+        "findings": [
+          {"code": "instrument_not_found", "severity": "blocking", "row_number": 3}
+        ],
+        "materialization_allowed": false
+      },
+      "recovery": {
+        "action": "将外部代码映射到已登记证券 SAMPLE-CN-STOCK。",
+        "artifact": "recovery/unknown-instrument-corrected.csv",
+        "source_reused": false,
+        "expected_status": "review",
+        "expected_blocking_findings": [],
+        "automatic_materialization": false
+      }
+    },
+    {
+      "id": "IMPORT-FAIL-004",
+      "category": "wrong_timezone",
+      "stage": "semantic_preflight",
+      "title": "成交时区与账单日期冲突",
+      "account_currency": "CNY",
+      "source": {
+        "path": "../representative_portfolio/anomalies/wrong-timezone.csv",
+        "sha256": "83fd60867f7064e8e84fd413dff9442a9862bac43bbdc4018c3870efbadc2eb3"
+      },
+      "expected_failure": {
+        "mode": "blocked",
+        "status": "blocked",
+        "expected_entry_count": 2,
+        "findings": [
+          {"code": "trade_date_mismatch", "severity": "blocking", "row_number": 3}
+        ],
+        "materialization_allowed": false
+      },
+      "recovery": {
+        "action": "按市场时区修正 traded_at，并补齐前后守恒快照。",
+        "artifact": "recovery/wrong-timezone-corrected.csv",
+        "source_reused": false,
+        "expected_status": "review",
+        "expected_blocking_findings": [],
+        "automatic_materialization": false
+      }
+    },
+    {
+      "id": "IMPORT-FAIL-005",
+      "category": "missing_fx_rate",
+      "stage": "evidence_preflight",
+      "title": "缺少汇率证据",
+      "account_currency": "HKD",
+      "source": {
+        "path": "../representative_portfolio/anomalies/missing-fx-rate.csv",
+        "sha256": "2d96b5cf3d739be24f589d6a6bea1c735c169b73fac304f02240db15cd10e40c"
+      },
+      "expected_failure": {
+        "mode": "blocked",
+        "status": "blocked",
+        "expected_entry_count": 1,
+        "findings": [
+          {"code": "fx_evidence_missing", "severity": "blocking", "row_number": null}
+        ],
+        "materialization_allowed": false
+      },
+      "recovery": {
+        "action": "补齐估值日和前一有效日的 HKD/CNY 冻结汇率证据，并在新源文件中记录证据引用。",
+        "artifact": "recovery/missing-fx-rate-corrected.csv",
+        "evidence_artifact": "recovery/missing-fx-rate-evidence.json",
+        "source_reused": false,
+        "expected_status": "review",
+        "expected_blocking_findings": [],
+        "automatic_materialization": false
+      }
+    },
+    {
+      "id": "IMPORT-FAIL-006",
+      "category": "cash_conservation",
+      "stage": "reconciliation_preflight",
+      "title": "现金守恒失败",
+      "account_currency": "CNY",
+      "source": {
+        "path": "../representative_portfolio/anomalies/unbalanced-cash.csv",
+        "sha256": "2d52392e0a5705e30a8f493918ee01c99435fc9c439d21c2acbe6bc3f2d76ed7"
+      },
+      "expected_failure": {
+        "mode": "blocked",
+        "status": "blocked",
+        "expected_entry_count": 2,
+        "findings": [
+          {"code": "daily_cash_reconciliation_failed", "severity": "blocking", "row_number": 3}
+        ],
+        "materialization_allowed": false
+      },
+      "recovery": {
+        "action": "更正无资金事件期间的期末现金余额。",
+        "artifact": "recovery/unbalanced-cash-corrected.csv",
+        "source_reused": false,
+        "expected_status": "review",
+        "expected_blocking_findings": [],
+        "automatic_materialization": false
+      }
+    },
+    {
+      "id": "IMPORT-FAIL-007",
+      "category": "quantity_conservation",
+      "stage": "reconciliation_preflight",
+      "title": "持仓数量守恒失败",
+      "account_currency": "CNY",
+      "source": {
+        "path": "../representative_portfolio/anomalies/unbalanced-quantity.csv",
+        "sha256": "606bac10adef66c9cbc9cb3198b839ba03fe9a9e7f80a44ea7c9713f27335588"
+      },
+      "expected_failure": {
+        "mode": "blocked",
+        "status": "blocked",
+        "expected_entry_count": 4,
+        "findings": [
+          {"code": "daily_position_reconciliation_failed", "severity": "blocking", "row_number": null}
+        ],
+        "materialization_allowed": false
+      },
+      "recovery": {
+        "action": "补齐造成数量变化的买入成交，并同步修正现金快照。",
+        "artifact": "recovery/unbalanced-quantity-corrected.csv",
+        "source_reused": false,
+        "expected_status": "review",
+        "expected_blocking_findings": [],
+        "automatic_materialization": false
+      }
+    },
+    {
+      "id": "IMPORT-FAIL-008",
+      "category": "partial_failure",
+      "stage": "row_preflight",
+      "title": "部分行可解析但整批失败",
+      "account_currency": "CNY",
+      "source": {
+        "path": "../representative_portfolio/anomalies/partial-failure.csv",
+        "sha256": "2f307d82635aa7353fe3742e16305267ea456d81d7e900537a199f1f1208f87e"
+      },
+      "expected_failure": {
+        "mode": "partial_failure",
+        "status": "blocked",
+        "expected_entry_count": 3,
+        "findings": [
+          {"code": "instrument_not_found", "severity": "blocking", "row_number": 4}
+        ],
+        "materialization_allowed": false
+      },
+      "row_outcomes": [
+        {"row_number": 2, "outcome": "accepted_for_review"},
+        {"row_number": 3, "outcome": "accepted_for_review"},
+        {"row_number": 4, "outcome": "rejected"}
+      ],
+      "recovery": {
+        "action": "将失败行映射到已登记证券 SAMPLE-CN-ETF 后整批重导。",
+        "artifact": "recovery/partial-failure-corrected.csv",
+        "source_reused": false,
+        "expected_status": "review",
+        "expected_blocking_findings": [],
+        "automatic_materialization": false
+      }
+    }
+  ]
+}

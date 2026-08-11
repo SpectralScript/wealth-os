@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "task_id": "P00-G03-T03",
+  "synthetic": true,
+  "license": "CC0-1.0",
+  "project": {
+    "id": "research-project-sample-001",
+    "title": "合成制造企业盈利韧性研究",
+    "project_type": "company",
+    "status": "active",
+    "primary_object": {
+      "type": "instrument",
+      "id": "instrument-cn-stock-001",
+      "market": "CN",
+      "symbol": "SAMPLE-CN-STOCK"
+    },
+    "research_question": "在需求增速放缓的情形下，样本公司的成本改善能否维持盈利韧性？",
+    "scope": "仅评估 2026-02-10 前已知的合成经营证据，不构成投资决定。",
+    "owner_ref": "synthetic-researcher-001",
+    "created_at": "2026-02-01T09:00:00+08:00",
+    "as_of": "2026-02-10T18:00:00+08:00",
+    "decision_boundary": {
+      "creates_investment_decision": false,
+      "creates_portfolio_fact": false,
+      "requires_separate_human_decision": true
+    }
+  }
+}

@@ -51,9 +51,9 @@ export const workflowDefinitions = {
     ],
   },
   trading: {
-    title: "交易",
+    title: "组合与风险",
     description:
-      "涵盖账户、目标、计划、执行、成交与风控；计划状态与执行状态分开管理。",
+      "涵盖账户、持仓、目标建议、历史成交与风险；不连接券商，也不提交或撤销订单。",
     defaultWorkspace: "overview",
     workspaces: [
       {
@@ -71,17 +71,6 @@ export const workflowDefinitions = {
         value: "rebalance",
         label: "目标与再平衡",
         description: "维护投资政策、风险预算和目标版本，生成并审查再平衡建议。",
-      },
-      {
-        value: "plans",
-        label: "交易计划",
-        description: "记录交易意图，完成交易前检查和人工确认；不展示提交后的执行状态。",
-        aliases: ["orders"],
-      },
-      {
-        value: "execution",
-        label: "订单执行",
-        description: "跟踪已提交订单、执行连接、撤单和成交处理。",
       },
       {
         value: "records",
@@ -147,7 +136,7 @@ export const workflowDefinitions = {
   settings: {
     title: "设置",
     description:
-      "集中配置账户安全、交易接入和系统运行；高影响变更保留状态与审计记录。",
+      "集中配置账户安全、组合账户和系统运行；不接收券商凭证或真实交易准入。",
     defaultWorkspace: "overview",
     workspaces: [
       {
@@ -163,9 +152,9 @@ export const workflowDefinitions = {
       },
       {
         value: "trading-access",
-        label: "交易接入",
-        description: "管理账本账户、交易连接、凭证和交易准入。",
-        aliases: ["accounts", "brokers"],
+        label: "组合账户",
+        description: "管理 WealthOS 内部账本账户；不配置券商连接、凭证或交易准入。",
+        aliases: ["accounts"],
       },
       {
         value: "system",

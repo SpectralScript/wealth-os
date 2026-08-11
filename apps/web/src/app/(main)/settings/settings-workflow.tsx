@@ -6,11 +6,14 @@ import { WorkflowTabs, type WorkflowTabItem } from "@/components/layout/workflow
 import { getWorkflowWorkspace } from "@/components/layout/workflow-routing";
 import { workflowDefinitions } from "@/components/layout/workflow-definitions";
 import { useSession } from "@/features/auth/session-context";
-import { SettingsCenter, type SettingsWorkspace } from "@/features/settings/settings-center";
+import {
+  WealthOsSettingsCenter,
+  type WealthOsSettingsWorkspace,
+} from "@/features/settings/wealth-os-settings-center";
 
-const legacySettingsTabs: Record<string, SettingsWorkspace> = {
+const legacySettingsTabs: Record<string, WealthOsSettingsWorkspace> = {
   accounts: "trading-access",
-  brokers: "trading-access",
+  brokers: "overview",
   identity: "account-security",
   sessions: "account-security",
 };
@@ -18,7 +21,7 @@ const legacySettingsTabs: Record<string, SettingsWorkspace> = {
 export function SettingsWorkflow() {
   const { accessToken } = useSession();
   const pathname = usePathname();
-  const activeTab = getWorkflowWorkspace<SettingsWorkspace>(
+  const activeTab = getWorkflowWorkspace<WealthOsSettingsWorkspace>(
     pathname,
     "settings",
     legacySettingsTabs,
@@ -27,10 +30,10 @@ export function SettingsWorkflow() {
   const items: WorkflowTabItem[] = workflowDefinitions.settings.workspaces.map((workspace) => ({
     ...workspace,
     content: (
-      <SettingsCenter
+      <WealthOsSettingsCenter
         accessToken={accessToken}
         showIntro={false}
-        workspace={workspace.value as SettingsWorkspace}
+        workspace={workspace.value as WealthOsSettingsWorkspace}
       />
     ),
   }));

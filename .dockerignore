@@ -1,5 +1,6 @@
 .git
-.github
+.github/*
+!.github/ci-policy.json
 .venv
 apps/api/.venv
 .env

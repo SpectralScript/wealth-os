@@ -1,13 +1,9 @@
 from __future__ import annotations
 
-import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
-from app.connectors.ibkr_agent import app as ibkr_connector_app
-from app.connectors.ptrade_agent import app as ptrade_connector_app
-from app.connectors.qmt_agent import app as qmt_connector_app
 from app.main import create_app
 from app.sandbox.gateway import app as sandbox_gateway_app
 
@@ -16,12 +12,8 @@ class SecretPayload(BaseModel):
     access_token: str = Field(min_length=20)
 
 
-@pytest.mark.parametrize(
-    "service_app",
-    (ibkr_connector_app, qmt_connector_app, ptrade_connector_app, sandbox_gateway_app),
-)
-def test_internal_fastapi_services_use_same_error_envelope(service_app: FastAPI) -> None:
-    response = TestClient(service_app).get("/_test/not-found")
+def test_internal_fastapi_services_use_same_error_envelope() -> None:
+    response = TestClient(sandbox_gateway_app).get("/_test/not-found")
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "resource_not_found"

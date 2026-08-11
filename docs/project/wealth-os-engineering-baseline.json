@@ -1,0 +1,838 @@
+{
+  "task_id": "P00-G04-T01",
+  "schema_version": 1,
+  "captured_at": "2026-08-11T23:05:59+08:00",
+  "repository": {
+    "branch": "codex/scaffold-wealth-os",
+    "head": "07b3cab93422b73263715713112657d976dd5d9d",
+    "current_state_policy": "point_in_time_only",
+    "worktree": {
+      "capture_scope": "P00-G04-T01 开始前，git status --porcelain=v1 --untracked-files=all",
+      "attribution": "P00-G01-T01..P00-G03-T06 累积工作树（T01 开始前）",
+      "summary": {
+        "entry_count": 162,
+        "modified": 58,
+        "untracked": 104,
+        "staged": 0
+      },
+      "entries_sha256": "e219650fb1b6fb0efe76f19170233caacdb28ebea264f358f4e3dbe2d4868c28",
+      "entries": [
+        {
+          "status": " M",
+          "path": ".env.development.example"
+        },
+        {
+          "status": " M",
+          "path": ".env.production.example"
+        },
+        {
+          "status": " M",
+          "path": ".env.staging.example"
+        },
+        {
+          "status": " M",
+          "path": ".env.test.example"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/app/api/v1/fx_conversions.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/app/api/v1/orders.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/app/api/v1/rebalance.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/app/application/orders.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/app/core/config.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/app/main.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/app/workers/broker_celery_app.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/app/workers/broker_tasks.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/openapi-schema-manifest.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/README.md"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/context.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/decisions.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/executions.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/expected-contract.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/fixture-manifest.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/proposals.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/reconciliation.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/review.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/decision_review/tasks.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/README.md"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/fixture-manifest.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/duplicate-row-corrected.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/missing-columns-corrected.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/missing-fx-rate-corrected.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/missing-fx-rate-evidence.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/partial-failure-corrected.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/unbalanced-cash-corrected.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/unbalanced-quantity-corrected.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/unknown-instrument-corrected.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/recovery/wrong-timezone-corrected.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/import_failures/scenarios.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/README.md"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/comparisons.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/data-snapshot.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/execution-environment.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/expected-contract.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/fixture-manifest.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/project.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/results.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/runs.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/quant_project/strategy-versions.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/README.md"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/anomalies/duplicate-row.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/anomalies/missing-columns.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/anomalies/missing-fx-rate.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/anomalies/partial-failure.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/anomalies/unbalanced-cash.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/anomalies/unbalanced-quantity.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/anomalies/unknown-instrument.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/anomalies/wrong-timezone.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/expected-normalized.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/fixture-manifest.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/initial-portfolio.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/statements/account-cny.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/statements/account-hkd.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/statements/account-usd.csv"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/README.md"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/activity.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/conclusion.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/evidence.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/expected-traceability.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/fixture-manifest.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/hypothesis-history.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/materials/obsidian-links.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/materials/zotero-items.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/fixtures/wealth_os/research_project/project.json"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/tests/test_architecture_boundaries.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/tests/test_broker_api.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/tests/test_broker_connector.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/tests/test_broker_credentials.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/tests/test_broker_safety.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/api/tests/test_config.py"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/test_decision_review_fixture.py"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/test_import_failure_fixtures.py"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/test_legacy_execution_disposition.py"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/test_product_boundary_architecture.py"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/test_quant_project_fixture.py"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/test_representative_portfolio_fixture.py"
+        },
+        {
+          "status": "??",
+          "path": "apps/api/tests/test_research_project_fixture.py"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/app/(main)/legacy-redirects.test.ts"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/app/(main)/legacy-redirects.ts"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/app/(main)/settings/settings-workflow.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/app/(main)/trading/trading-workflow.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/app/(main)/workflow-centers.test.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/components/layout/main-navigation.ts"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/components/layout/workflow-definitions.ts"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/dashboard/foundation-dashboard.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/dashboard/internal-dashboard.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/settings/settings-account-panel.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/settings/settings-center.test.tsx"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/features/settings/wealth-os-settings-center.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/trading/trading-center.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/trading/trading-overview-panel.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/trading/trading-positions-panel.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/trading/trading-rebalance-panel.test.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/trading/trading-rebalance-panel.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/trading/trading-rebalance-review.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/trading/trading-records-panel.tsx"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/features/trading/trading-risk-panel.tsx"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/features/trading/wealth-os-trading-center.tsx"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/test/fixtures/wealth-os/page-state-catalog/README.md"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/test/fixtures/wealth-os/page-state-catalog/component-contract.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/test/fixtures/wealth-os/page-state-catalog/expected-contract.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/test/fixtures/wealth-os/page-state-catalog/fixture-manifest.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/test/fixtures/wealth-os/page-state-catalog/journeys.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/test/fixtures/wealth-os/page-state-catalog/page-state-catalog.json"
+        },
+        {
+          "status": "??",
+          "path": "apps/web/src/test/page-state-catalog.test.ts"
+        },
+        {
+          "status": " M",
+          "path": "apps/web/src/types/openapi.generated.ts"
+        },
+        {
+          "status": " M",
+          "path": "compose.development.yml"
+        },
+        {
+          "status": " M",
+          "path": "compose.test.yml"
+        },
+        {
+          "status": " M",
+          "path": "compose.yml"
+        },
+        {
+          "status": " M",
+          "path": "docs/README.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/operations/data-platform.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/operations/deployment.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/operations/futu-opend-cash-dividends.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/operations/ibkr-flex-corporate-actions.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/project/README.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/project/change-log.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/project/status.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-current-capability-inventory.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-decision-review-fixture.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/project/wealth-os-development-plan.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-execution-boundary-allowlist.json"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-fact-ownership.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/project/wealth-os-implementation-map.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-import-failure-fixtures.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-legacy-execution-disposition.json"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-legacy-execution-disposition.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-legacy-execution-inventory.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/project/wealth-os-next-task-cards.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-page-state-catalog.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-product-boundary-conflicts.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-quant-project-fixture.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-representative-portfolio-fixture.md"
+        },
+        {
+          "status": " M",
+          "path": "docs/project/wealth-os-requirement-traceability.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-research-project-fixture.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-state-semantics.md"
+        },
+        {
+          "status": "??",
+          "path": "docs/project/wealth-os-url-migration-inventory.md"
+        },
+        {
+          "status": " M",
+          "path": "infra/docker/api.Dockerfile"
+        },
+        {
+          "status": "??",
+          "path": "scripts/audit_wealth_os_legacy_execution_data.py"
+        },
+        {
+          "status": " M",
+          "path": "scripts/tests/test_compose_config.sh"
+        },
+        {
+          "status": " M",
+          "path": "scripts/tests/test_wealth_os_cli.sh"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_decision_review_fixture.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_execution_boundaries.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_fact_ownership.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_implementation_map.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_import_failure_fixtures.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_legacy_execution_disposition.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_legacy_execution_inventory.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_page_state_catalog.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_product_boundaries.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_quant_project_fixture.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_representative_portfolio_fixture.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_requirements.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_research_project_fixture.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_state_semantics.py"
+        },
+        {
+          "status": "??",
+          "path": "scripts/verify_wealth_os_url_migration.py"
+        },
+        {
+          "status": " M",
+          "path": "scripts/wealth-os"
+        }
+      ]
+    }
+  },
+  "toolchain": {
+    "python": {
+      "observed": "3.9.6",
+      "observation_kind": "host_point_in_time",
+      "declared": ">=3.12",
+      "container": "python:3.12-slim",
+      "host_satisfies_declared": false
+    },
+    "uv": {
+      "observed": "0.9.16",
+      "observation_kind": "host_point_in_time",
+      "declared": "未固定；由 uv.lock revision=3 固定依赖解算"
+    },
+    "node": {
+      "observed": "26.0.0",
+      "observation_kind": "host_point_in_time",
+      "declared": "container-only:22",
+      "container": "node:22-slim"
+    },
+    "npm": {
+      "observed": "11.16.0",
+      "observation_kind": "host_point_in_time",
+      "declared": "npm@11.12.1",
+      "host_matches_declared": false
+    },
+    "docker": {
+      "observed": "29.6.2",
+      "observation_kind": "host_point_in_time",
+      "declared": "未固定宿主机版本"
+    },
+    "docker_compose": {
+      "observed": "5.3.1",
+      "observation_kind": "host_point_in_time",
+      "declared": "Compose v2 兼容 CLI"
+    },
+    "git": {
+      "observed": "2.50.1 (Apple Git-155)",
+      "observation_kind": "host_point_in_time",
+      "declared": "未固定"
+    },
+    "bash": {
+      "observed": "3.2.57(1)-release",
+      "observation_kind": "host_point_in_time",
+      "declared": "可执行 scripts/*.sh"
+    },
+    "zsh": {
+      "observed": "5.9",
+      "observation_kind": "host_point_in_time",
+      "declared": "开发宿主 shell"
+    }
+  },
+  "dependency_contract": {
+    "python_requires": ">=3.12",
+    "node_package_manager": "npm@11.12.1",
+    "lock_strategy": {
+      "python": [
+        "apps/api/uv.lock",
+        "packages/wealth_quant_data/uv.lock"
+      ],
+      "node": "package-lock.json"
+    },
+    "resolved_direct_versions": {
+      "apps/api": {
+        "alembic": "1.18.4",
+        "celery": "5.6.3",
+        "cryptography": "49.0.0",
+        "duckdb": "1.5.5",
+        "email-validator": "2.3.0",
+        "fastapi": "0.136.1",
+        "jsonschema": "4.26.0",
+        "psycopg": "3.3.4",
+        "pwdlib": "0.3.0",
+        "pyjwt": "2.12.1",
+        "pydantic-settings": "2.14.1",
+        "prometheus-client": "0.25.0",
+        "sqlalchemy": "2.0.49",
+        "uvicorn": "0.46.0",
+        "tushare": "1.4.29",
+        "akshare": "1.18.81",
+        "numpy": "2.4.6",
+        "pandas": "3.0.3",
+        "pyarrow": "25.0.0",
+        "pyportfolioopt": "1.6.0",
+        "vectorbt": "1.1.0",
+        "boto3": "1.43.51",
+        "pypdf": "5.9.0",
+        "httpx (dev)": "0.28.1",
+        "mypy (dev)": "2.1.0",
+        "pytest (dev)": "9.0.3",
+        "ruff (dev)": "0.15.12"
+      },
+      "packages/wealth_quant_data": {
+        "httpx": "0.28.1",
+        "pyarrow": "25.0.0",
+        "mypy (dev)": "2.3.0",
+        "pytest (dev)": "9.1.1",
+        "ruff (dev)": "0.16.0"
+      },
+      "apps/web": {
+        "next": "15.5.23",
+        "react": "19.2.6",
+        "react-dom": "19.2.6",
+        "typescript": "5.9.3",
+        "vitest": "2.1.9",
+        "eslint": "9.39.4",
+        "tailwindcss": "3.4.19",
+        "@tanstack/react-query": "5.101.4",
+        "echarts": "6.1.0"
+      }
+    },
+    "manifests": {
+      "apps/api/pyproject.toml": "f31852e48bcafba418761e201918ac67479fc695f4397a4db825eaea2cb9b78c",
+      "apps/api/uv.lock": "d768e54148b2b5e2210b280216e0b63040ef646ab759cf9e79e947ddae5bda4f",
+      "apps/web/package.json": "85b8b630c08cb79073c78c97fad9c2e71505deeaccdd1cb3477e367a465d24ea",
+      "infra/docker/api.Dockerfile": "bd3f71e3a5d9cb980000cdd04778b5bf82d5d14dd253ffc4f5027fae43e1d94a",
+      "infra/docker/web.Dockerfile": "1f21d4761a52733f4395f4825373c2d10e681f717c2769ff93e1e25a34017d40",
+      "package-lock.json": "d17fab14be31f9b3a720cef22e45c0e3a92766446e5b68d269420776dd36f74f",
+      "package.json": "ae8ce82154eba4505dbd6f1fa6bb9b191191d3f7eb0f5ced6c663d3b1a4919b2",
+      "packages/wealth_quant_data/pyproject.toml": "7d776cf21b8c07ad2d4bc0e54e836b29a23572fd952006c2d945fb62730db139",
+      "packages/wealth_quant_data/uv.lock": "bb9a6d1e2a682e528f442f225c585c588db093a43e970caecc5e0091a6de9d0a",
+      "scripts/wealth-os": "3e51b5be1f23ab8ec130c52e6055527e74d9e3e790285c42a581f26274b1d567",
+      "scripts/wealth-quant": "24155a2d736ef5b5a28b2ab2c59bc3103db648e661cb3ce946b5d43da8f6f983"
+    }
+  },
+  "cli": {
+    "primary": "scripts/wealth-os",
+    "environments": [
+      "development",
+      "test",
+      "staging",
+      "production"
+    ],
+    "environment_aliases": {
+      "dev": "development",
+      "prod": "production"
+    },
+    "commands": [
+      "config",
+      "build",
+      "pull",
+      "up",
+      "down",
+      "restart",
+      "ps",
+      "logs",
+      "exec",
+      "migrate",
+      "health",
+      "run",
+      "verify",
+      "deploy"
+    ],
+    "compatibility_entries": [
+      {
+        "path": "scripts/wealth-quant",
+        "status": "deprecated_forwarder",
+        "delegates_to": "scripts/wealth-os",
+        "compose_project_prefix": "wealth-quant",
+        "warning_required": true
+      }
+    ],
+    "verification": {
+      "command": "./scripts/wealth-os test verify",
+      "role": "统一静态检查、API/Web 测试、构建、CLI 与 Compose 门禁",
+      "current_green_status": "由 P00-G04-T02..T04 继续恢复和测量"
+    }
+  }
+}

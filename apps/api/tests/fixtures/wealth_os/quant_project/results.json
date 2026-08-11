@@ -1,0 +1,70 @@
+{
+  "project_id": "quant-project-sample-001",
+  "results": [
+    {
+      "id": "quant-result-baseline-001",
+      "run_id": "quant-run-baseline-001",
+      "result_hash": "fe50cd2c6236a92217ef4f65551d4d7dbbcd66211f3061c197c384fa5b2d5c7a",
+      "result_payload": {
+        "annualized_return": "0.0820",
+        "benchmark_annualized_return": "0.0610",
+        "annualized_excess_return": "0.0210",
+        "annualized_volatility": "0.1450",
+        "sharpe_ratio": "0.5655",
+        "max_drawdown": "-0.1180",
+        "turnover": "0.9200",
+        "total_fees": "1480.0000",
+        "trade_count": 42,
+        "ending_equity": "108200.0000"
+      },
+      "quality_status": "passed",
+      "promotion_eligible": false,
+      "human_review_status": "pending"
+    },
+    {
+      "id": "quant-result-recovered-001",
+      "run_id": "quant-run-recovered-001",
+      "result_hash": "fe50cd2c6236a92217ef4f65551d4d7dbbcd66211f3061c197c384fa5b2d5c7a",
+      "result_payload": {
+        "annualized_return": "0.0820",
+        "benchmark_annualized_return": "0.0610",
+        "annualized_excess_return": "0.0210",
+        "annualized_volatility": "0.1450",
+        "sharpe_ratio": "0.5655",
+        "max_drawdown": "-0.1180",
+        "turnover": "0.9200",
+        "total_fees": "1480.0000",
+        "trade_count": 42,
+        "ending_equity": "108200.0000"
+      },
+      "quality_status": "passed",
+      "promotion_eligible": false,
+      "human_review_status": "pending"
+    },
+    {
+      "id": "quant-result-challenger-001",
+      "run_id": "quant-run-challenger-001",
+      "result_hash": "9c5320c4b3d4b8e7916b7da6cee3799140aec9f72fa1fdf77ea47e47dee870b5",
+      "result_payload": {
+        "annualized_return": "0.0950",
+        "benchmark_annualized_return": "0.0610",
+        "annualized_excess_return": "0.0340",
+        "annualized_volatility": "0.1700",
+        "sharpe_ratio": "0.5588",
+        "max_drawdown": "-0.1420",
+        "turnover": "1.2500",
+        "total_fees": "2025.0000",
+        "trade_count": 58,
+        "ending_equity": "109500.0000"
+      },
+      "quality_status": "passed",
+      "promotion_eligible": false,
+      "human_review_status": "pending"
+    }
+  ],
+  "decision_boundary": {
+    "automatic_ranking": false,
+    "automatic_strategy_adoption": false,
+    "automatic_order_creation": false
+  }
+}

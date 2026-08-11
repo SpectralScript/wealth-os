@@ -1,0 +1,49 @@
+# WealthOS 研究项目代表性样本
+
+类型：产品证据与测试 fixture
+状态：`P00-G03-T03 DONE`
+最后核验：2026-08-11
+权威范围：研究项目、外部材料引用、正反证据、假设版本和人工确认结论的合成验收输入
+
+## 交付结论
+
+[样本目录](../../apps/api/tests/fixtures/wealth_os/research_project/README.md)提供一套完全合成、
+无个人信息、`CC0-1.0` 的研究项目图谱：
+
+- 一个以合成证券为主对象的公司研究项目，保留研究问题、范围、`as_of` 和独立人工决策边界。
+- 两个 Zotero 引用只保存条目/附件 key、书目元数据、稳定 URI、页码、hash 和健康状态，
+  不复制原文或附件。
+- 两个 Obsidian 链接只保存合成 vault 引用、相对路径、URI、heading、block ID、hash 和健康状态，
+  不保存真实 vault、绝对路径或笔记正文。
+- 五条证据精确覆盖三条支持和两条反对，逐条保留强度、可信度、`effective_at`、`known_at`、
+  材料引用和来源定位。
+- 同一假设的三个连续版本记录从双位数增长前提，到中个位数条件，再到具备明确验证标准和反证条件的
+  已批准条件式假设；每次变化均回链触发证据和变更说明。
+- 研究结论同时引用全部正反证据、四个材料引用和当前假设版本，保留适用范围、失效条件和人工确认，
+  但明确不自动创建投资决定或组合事实。
+
+一个 Obsidian 链接故意为 `stale`，相关证据标为 `source_stale`，同时继续保留到假设和结论的关系，
+用于验收连接失效时的降级行为。`expected-traceability.json` 固定计数、当前假设、结论追溯路径和降级期望；
+`fixture-manifest.json` 固定文件集合、SHA-256、许可、脱敏和外部全文边界。
+
+## 当前实现边界
+
+当前仓库只有量化研究运行、产物、新闻、关注列表和研究概览，没有正式的 `ResearchProject`、
+`MaterialReference`、`Evidence`、`Hypothesis` 或 `ResearchConclusion` 事实模型，也没有 Zotero/Obsidian
+Connection。因此本切片只冻结 `PLANNED_P03_G01_G03` 目标 fixture 和验收语义，不新增生产 API、
+数据库迁移、连接授权、外部同步或前端页面。
+
+正式事实所有权、状态转换和旧研究对象兼容映射由 `P03-G01` 实施；研究项目体验由 `P03-G02` 实施；
+Zotero/Obsidian 只读连接、健康检查和失效恢复由 `P03-G03` 实施。本样本不会连接或改写真实外部库。
+
+## 验证
+
+```bash
+python3 scripts/verify_wealth_os_research_project_fixture.py
+uv run --project apps/api pytest -q --noconftest \
+  apps/api/tests/test_research_project_fixture.py
+```
+
+校验器验证稳定 hash、脱敏、外部正文禁集、URI/locator、引用完整性、证据方向与双时间、假设版本链、
+结论人工确认和决策边界。九项定向测试覆盖只读重复验证、hash 漂移、语义篡改、外部引用边界、正反证据、
+版本变化、当时可知时间、连接降级和结论不自动变成决定。

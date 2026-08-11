@@ -26,10 +26,14 @@ import {
 import { TradingSection } from "./trading-workspace-frame";
 
 type TradingRecordsPanelProps = {
+  externalExecutionClosed?: boolean;
   overview: TradingOverviewRead;
 };
 
-export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
+export function TradingRecordsPanel({
+  externalExecutionClosed = false,
+  overview,
+}: TradingRecordsPanelProps) {
   return (
     <>
       <TradingSection
@@ -108,16 +112,20 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
           <EmptyState title="暂无成交记录"
             action={
               <EmptyActionGroup label="成交记录恢复路径">
-                <Button asChild size="sm">
-                  <Link href="/trading/execution">查看订单执行</Link>
-                </Button>
+                {externalExecutionClosed ? null : (
+                  <Button asChild size="sm">
+                    <Link href="/trading/execution">查看订单执行</Link>
+                  </Button>
+                )}
                 <Button asChild size="sm" variant="outline">
                   <Link href="/reviews/performance">查看绩效分析</Link>
                 </Button>
               </EmptyActionGroup>
             }
           >
-            暂无成交记录。先确认订单执行结果，成交后再补充交易复盘并进入绩效归因。
+            {externalExecutionClosed
+              ? "暂无已导入的成交事实。可通过离线账单导入历史事实，再进入复盘与绩效归因。"
+              : "暂无成交记录。先确认订单执行结果，成交后再补充交易复盘并进入绩效归因。"}
           </EmptyState>
         ) : null}
       </TradingSection>
@@ -148,17 +156,21 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
           {overview.timeline.length === 0 ? (
             <EmptyState title="暂无交易事件记录"
               action={
-                <EmptyActionGroup label="交易事件恢复路径">
-                  <Button asChild size="sm">
-                    <Link href="/trading/plans">查看交易计划</Link>
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href="/trading/execution">查看订单执行</Link>
-                  </Button>
-                </EmptyActionGroup>
+                externalExecutionClosed ? null : (
+                  <EmptyActionGroup label="交易事件恢复路径">
+                    <Button asChild size="sm">
+                      <Link href="/trading/plans">查看交易计划</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href="/trading/execution">查看订单执行</Link>
+                    </Button>
+                  </EmptyActionGroup>
+                )
               }
             >
-              暂无交易事件记录。先检查交易计划和订单执行链路，形成事件后再用于复盘追踪。
+              {externalExecutionClosed
+                ? "暂无历史事件记录。WealthOS 只接收已发生的外部事实，不创建执行事件。"
+                : "暂无交易事件记录。先检查交易计划和订单执行链路，形成事件后再用于复盘追踪。"}
             </EmptyState>
           ) : null}
         </div>

@@ -679,7 +679,9 @@ def test_postgresql_g2_automation_competition_and_worker_fault_recovery() -> Non
     if os.environ.get("APP_ENV") != "test" or not database_url.startswith("postgresql"):
         pytest.skip("仅在隔离 PostgreSQL 测试环境执行 G2 并发与故障总门禁。")
 
-    upgrade = run_alembic(database_url, "upgrade", "20260730_0111")
+    # 并发门禁使用当前 ORM 写入控制面，数据库也必须升级到当前 head；
+    # G2 历史迁移链由迁移所有权测试单独冻结。
+    upgrade = run_alembic(database_url, "upgrade", "head")
     assert upgrade.returncode == 0, upgrade.stdout + upgrade.stderr
     engine = sa.create_engine(database_url)
     factory = _unit_of_work_factory(engine, test_mode=False)
@@ -812,7 +814,7 @@ def test_postgresql_g2_automation_competition_and_worker_fault_recovery() -> Non
         cleanup = run_alembic(
             database_url,
             "downgrade",
-            "20260728_0093",
+            "20260801_0115",
         )
         restore = run_alembic(database_url, "upgrade", "head")
         assert cleanup.returncode == 0, cleanup.stdout + cleanup.stderr

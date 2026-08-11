@@ -1,0 +1,11 @@
+record_type,record_date,currency,external_id,traded_at,cash_flow_type,market,symbol,side,quantity,available_quantity,price,average_cost,last_price,market_value,commission,tax,other_fee,amount,cash_balance,available_cash,corporate_action_type,entitlement_id,gross_cash_amount,cash_in_lieu,share_quantity_delta
+balance,2026-01-02,CNY,,,,,,,,,,,,,,,,,100000,100000,,,,,
+position,2026-01-02,CNY,,,,CN,SAMPLE-CN-STOCK,,10,10,,1450,1500,15000,,,,,,,,,,,
+position,2026-01-02,CNY,,,,CN,SAMPLE-CN-ETF,,1000,1000,,3.8,4,4000,,,,,,,,,,,
+balance,2026-01-05,CNY,,,,,,,,,,,,,,,,,117455,117455,,,,,
+position,2026-01-05,CNY,,,,CN,SAMPLE-CN-STOCK,,12,12,,1460.4167,1520,18240,,,,,,,,,,,
+position,2026-01-05,CNY,,,,CN,SAMPLE-CN-ETF,,900,900,,3.8,4.05,3645,,,,,,,,,,,
+trade,2026-01-05,CNY,cny-trade-buy-stock-001,2026-01-05T10:15:00+08:00,,CN,SAMPLE-CN-STOCK,buy,2,,1510,,,,5,0,0,,,,,,,,
+trade,2026-01-05,CNY,cny-trade-sell-etf-001,2026-01-05T14:20:00+08:00,,CN,SAMPLE-CN-ETF,sell,100,,4.1,,,,5,4.1,0.9,,,,,,,,
+cash_flow,2026-01-05,CNY,cny-deposit-001,2026-01-05T09:00:00+08:00,deposit,,,,,,,,,,,,,20000,,,,,,,
+corporate_action,2026-01-05,CNY,cny-ca-etf-dividend-001,,,CN,SAMPLE-CN-ETF,,,,,,,,,20,,,,,cash_dividend,entitlement-cn-etf-div-001,100,0,0

@@ -77,7 +77,7 @@ def test_legacy_data_route_modules_are_removed() -> None:
 def test_status_projection_is_not_rebuilt_in_routes() -> None:
     route_sources = [
         (API_APP_ROOT / "api" / "v1" / file_name).read_text(encoding="utf-8")
-        for file_name in ("brokers.py", "settings.py", "system.py")
+        for file_name in ("settings.py", "system.py")
     ]
 
     assert all("return BrokerStatusRead(" not in source for source in route_sources)
@@ -107,7 +107,6 @@ def test_rebalance_routes_delegate_transactions_to_application_use_cases() -> No
         "post_rebalance_adjust": "adjust_rebalance_use_case(",
         "post_rebalance_approve": "approve_rebalance_use_case(",
         "post_rebalance_reject": "reject_rebalance_use_case(",
-        "post_rebalance_convert": "convert_rebalance_use_case(",
     }
 
     for function_name, application_call in expectations.items():
@@ -224,10 +223,6 @@ def test_job_routes_delegate_queries_and_cancellation_to_application() -> None:
 
 def test_execution_and_report_workers_delegate_to_application_use_cases() -> None:
     expectations = {
-        "broker_tasks.py": (
-            "reconcile_due_broker_accounts_use_case(",
-            "process_due_broker_fx_submissions_use_case(",
-        ),
         "performance_tasks.py": (
             "process_due_lifecycle_events_use_case(",
             "process_corporate_actions_use_case(",
@@ -242,6 +237,11 @@ def test_execution_and_report_workers_delegate_to_application_use_cases() -> Non
         assert "db.commit" not in source
         for application_call in application_calls:
             assert application_call in source
+
+
+def test_broker_worker_registry_and_tasks_are_physically_removed() -> None:
+    assert not (API_APP_ROOT / "workers" / "broker_celery_app.py").exists()
+    assert not (API_APP_ROOT / "workers" / "broker_tasks.py").exists()
 
 
 def test_strategy_health_worker_delegates_to_application_use_cases() -> None:

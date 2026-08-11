@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "boundary_document": "docs/project/wealth-os-legacy-execution-inventory.md",
+  "classes": {
+    "LEGACY_FROZEN": {
+      "reason": "T03 已证明的遗留券商连接、外部写、真实执行与自动调度 surface；只允许减少，不得新增或重新装配。",
+      "follow_up": "P00-G02-T05",
+      "surfaces": {
+        "api_route_mounts": [
+          "apps/api/app/main.py:brokers_router"
+        ],
+        "api_mutation_routes": [
+          "apps/api/app/api/v1/brokers.py:DELETE:/connections/{connection_id}/credentials/{credential_id}:delete_broker_credential",
+          "apps/api/app/api/v1/brokers.py:PATCH:/account-bindings/{binding_id}:patch_broker_account_binding",
+          "apps/api/app/api/v1/brokers.py:POST:/account-bindings:post_broker_account_binding",
+          "apps/api/app/api/v1/brokers.py:POST:/connections/{connection_id}/credentials/rewrap:post_broker_credential_rewrap",
+          "apps/api/app/api/v1/brokers.py:POST:/connections/{connection_id}/credentials:post_broker_credential",
+          "apps/api/app/api/v1/brokers.py:POST:/live-admissions/{admission_id}/revoke:post_broker_live_admission_revoke",
+          "apps/api/app/api/v1/brokers.py:POST:/live-admissions:post_broker_live_admission",
+          "apps/api/app/api/v1/brokers.py:POST:/safety-switches:post_broker_safety_switch",
+          "apps/api/app/api/v1/fx_conversions.py:POST:/broker-submissions/{submission_id}/confirm:post_broker_fx_confirmation",
+          "apps/api/app/api/v1/fx_conversions.py:POST:/{plan_id}/broker-submissions:post_broker_fx_submission",
+          "apps/api/app/api/v1/rebalance.py:POST:/proposals/{proposal_id}/convert:post_rebalance_convert"
+        ],
+        "external_http_writes": [
+          "apps/api/app/connectors/ibkr_agent.py:confirm_fx_conversion:POST:'/v1/accounts/{external_account_id}/fx-conversions/confirm'",
+          "apps/api/app/connectors/ibkr_agent.py:post_fx_conversion:POST:'/v1/accounts/{external_account_id}/fx-conversions'",
+          "apps/api/app/connectors/ibkr_client_portal.py:IbkrClientPortalFxProvider._require_brokerage_session:POST:'/iserver/account'",
+          "apps/api/app/connectors/ibkr_client_portal.py:IbkrClientPortalFxProvider._require_brokerage_session:POST:'/iserver/auth/status'",
+          "apps/api/app/connectors/ibkr_client_portal.py:IbkrClientPortalFxProvider.confirm:POST:f\"/iserver/reply/{quote(payload.confirmation_id, safe='')}\"",
+          "apps/api/app/connectors/ibkr_client_portal.py:IbkrClientPortalFxProvider.submit:POST:f\"/iserver/account/{quote(account_id, safe='')}/orders\"",
+          "apps/api/app/connectors/ibkr_client_portal.py:IbkrClientPortalSnapshotProvider.get_snapshot:POST:'/iserver/account'",
+          "apps/api/app/connectors/ibkr_client_portal.py:IbkrClientPortalSnapshotProvider.get_snapshot:POST:'/iserver/auth/status'",
+          "apps/api/app/orders/fx_connector.py:BrokerFxConnector.confirm:POST:f\"/v1/accounts/{quote(external_account_id, safe='')}/fx-conversions/confirm\"",
+          "apps/api/app/orders/fx_connector.py:BrokerFxConnector.submit:POST:f\"/v1/accounts/{quote(external_account_id, safe='')}/fx-conversions\""
+        ],
+        "broker_adapter_implementations": [
+          "apps/api/app/orders/broker.py:BrokerAdapter.cancel_order",
+          "apps/api/app/orders/broker.py:BrokerAdapter.submit_order",
+          "apps/api/app/orders/faults.py:FaultInjectingBrokerAdapter.cancel_order",
+          "apps/api/app/orders/faults.py:FaultInjectingBrokerAdapter.submit_order"
+        ],
+        "broker_adapter_calls": [
+          "apps/api/app/services/broker_fx_conversions.py:_poll_and_apply_status:adapter.status",
+          "apps/api/app/services/broker_fx_conversions.py:process_broker_fx_submission:active_adapter.confirm",
+          "apps/api/app/services/broker_fx_conversions.py:process_broker_fx_submission:active_adapter.submit",
+          "apps/api/app/services/orders.py:cancel_order:active_adapter.cancel_order",
+          "apps/api/app/services/orders.py:submit_order_plan:active_adapter.submit_order"
+        ],
+        "broker_schedules": [
+          "apps/api/app/workers/broker_celery_app.py:wealth_quant.broker.process_fx_submissions",
+          "apps/api/app/workers/broker_celery_app.py:wealth_quant.broker.reconcile_due",
+          "apps/api/app/workers/broker_tasks.py:wealth_quant.broker.process_fx_submissions",
+          "apps/api/app/workers/broker_tasks.py:wealth_quant.broker.reconcile_due"
+        ],
+        "compose_services": [
+          "compose.development.yml:broker-scheduler:profile=DEFAULT",
+          "compose.development.yml:broker-worker:profile=DEFAULT",
+          "compose.development.yml:ibkr-connector:profile=ibkr",
+          "compose.yml:broker-scheduler:profile=DEFAULT",
+          "compose.yml:broker-worker:profile=DEFAULT"
+        ],
+        "public_broker_settings": [
+          "apps/api/app/core/config.py:broker_connection_webhook_secrets",
+          "apps/api/app/core/config.py:broker_connector_endpoints",
+          "apps/api/app/core/config.py:broker_connector_response_limit_bytes",
+          "apps/api/app/core/config.py:broker_connector_timeout_seconds",
+          "apps/api/app/core/config.py:broker_connector_tokens",
+          "apps/api/app/core/config.py:broker_credential_current_key_id",
+          "apps/api/app/core/config.py:broker_credential_master_keys",
+          "apps/api/app/core/config.py:broker_event_webhook_secret",
+          "apps/api/app/core/config.py:broker_event_webhook_tolerance_seconds",
+          "apps/api/app/core/config.py:broker_fx_scan_interval_seconds",
+          "apps/api/app/core/config.py:broker_live_trading_enabled",
+          "apps/api/app/core/config.py:broker_reconciliation_scan_interval_seconds",
+          "apps/api/app/core/config.py:celery_broker_queue"
+        ],
+        "web_mutation_clients": [
+          "apps/web/src/lib/api/broker.ts:approveBrokerLiveAdmission",
+          "apps/web/src/lib/api/broker.ts:revokeBrokerCredential",
+          "apps/web/src/lib/api/broker.ts:revokeBrokerLiveAdmission",
+          "apps/web/src/lib/api/broker.ts:rewrapBrokerCredentials",
+          "apps/web/src/lib/api/broker.ts:saveBrokerCredential",
+          "apps/web/src/lib/api/fx-conversion.ts:confirmBrokerFxConversionSubmission",
+          "apps/web/src/lib/api/fx-conversion.ts:submitBrokerFxConversionPlan",
+          "apps/web/src/lib/api/rebalance.ts:convertRebalanceProposal",
+          "apps/web/src/lib/api/trading.ts:approveOrderPlan",
+          "apps/web/src/lib/api/trading.ts:cancelOrder"
+        ],
+        "web_navigation": [
+          "apps/web/src/components/layout/main-navigation.ts:/brokers",
+          "apps/web/src/components/layout/main-navigation.ts:/orders",
+          "apps/web/src/components/layout/main-navigation.ts:/trading/execution",
+          "apps/web/src/components/layout/main-navigation.ts:/trading/plans"
+        ],
+        "broker_sdk_imports": []
+      }
+    },
+    "ALLOWED_OFFLINE_FACT": {
+      "reason": "只接收用户离线文件、人工外部事实、券商回报或对账解决结果，不发券商写请求。",
+      "surfaces": {
+        "api_route_mounts": [
+          "apps/api/app/main.py:broker_statement_imports_router"
+        ],
+        "api_mutation_routes": [
+          "apps/api/app/api/v1/broker_statement_imports.py:POST:/futu-opend-cash-dividends:post_futu_opend_cash_dividend_import",
+          "apps/api/app/api/v1/broker_statement_imports.py:POST:/futu-opend-cash-flow/preview:post_futu_opend_cash_flow_preview",
+          "apps/api/app/api/v1/broker_statement_imports.py:POST:/ibkr-flex-corporate-actions:post_ibkr_flex_corporate_action_import",
+          "apps/api/app/api/v1/broker_statement_imports.py:POST:/{statement_import_id}/apply:post_broker_statement_import_apply",
+          "apps/api/app/api/v1/broker_statement_imports.py:POST:/{statement_import_id}/reject:post_broker_statement_import_reject",
+          "apps/api/app/api/v1/broker_statement_imports.py:POST::post_broker_statement_import",
+          "apps/api/app/api/v1/corporate_actions.py:POST:/corporate-actions/broker-settlements/{settlement_id}/resolve:resolve_corporate_action_broker_settlement",
+          "apps/api/app/api/v1/orders.py:POST:/{order_id}/broker-events:post_order_broker_event"
+        ],
+        "web_mutation_clients": [
+          "apps/web/src/lib/api/broker-statements.ts:applyBrokerStatementImport",
+          "apps/web/src/lib/api/broker-statements.ts:createBrokerStatementImport",
+          "apps/web/src/lib/api/broker-statements.ts:createFutuOpenDCashDividendImport",
+          "apps/web/src/lib/api/broker-statements.ts:createIbkrFlexCorporateActionImport",
+          "apps/web/src/lib/api/broker-statements.ts:previewFutuOpenDCashFlow",
+          "apps/web/src/lib/api/broker-statements.ts:rejectBrokerStatementImport",
+          "apps/web/src/lib/api/broker.ts:resolveReconciliationIssue",
+          "apps/web/src/lib/api/corporate-actions.ts:resolveCorporateActionBrokerSettlement"
+        ]
+      }
+    },
+    "ALLOWED_SIMULATION": {
+      "reason": "确定性内存模拟能力，不连接真实券商，也不保留 PaperBroker。",
+      "surfaces": {
+        "api_mutation_routes": [
+          "apps/api/app/api/v1/orders.py:POST:/plans/{plan_id}/approve:post_order_plan_approve",
+          "apps/api/app/api/v1/orders.py:POST:/{order_id}/cancel:post_order_cancel",
+          "apps/api/app/api/v1/orders.py:POST:/{order_id}/simulate-fill:post_order_simulate_fill"
+        ],
+        "broker_adapter_implementations": [],
+        "broker_adapter_calls": [],
+        "default_broker_adapter": [],
+        "web_mutation_clients": [
+          "apps/web/src/lib/api/trading.ts:simulateFillOrder"
+        ]
+      }
+    },
+    "ALLOWED_READ_ONLY": {
+      "reason": "只读投影和历史记录入口，不写内部或外部事实。",
+      "surfaces": {
+        "api_route_mounts": [
+          "apps/api/app/main.py:trading_router"
+        ],
+        "web_navigation": [
+          "apps/web/src/components/layout/main-navigation.ts:/trading/overview",
+          "apps/web/src/components/layout/main-navigation.ts:/trading/positions",
+          "apps/web/src/components/layout/main-navigation.ts:/trading/records",
+          "apps/web/src/components/layout/main-navigation.ts:/trading/risk"
+        ]
+      }
+    },
+    "ALLOWED_INTERNAL_DECISION": {
+      "reason": "只写内部目标、建议、风险、审批或模拟换汇计划；不得直接调用券商。",
+      "surfaces": {
+        "api_route_mounts": [
+          "apps/api/app/main.py:fx_conversions_router",
+          "apps/api/app/main.py:orders_router",
+          "apps/api/app/main.py:rebalance_router"
+        ],
+        "api_mutation_routes": [
+          "apps/api/app/api/v1/fx_conversions.py:POST:/{plan_id}/approve:post_fx_conversion_approval",
+          "apps/api/app/api/v1/fx_conversions.py:POST:/{plan_id}/cancel:post_fx_conversion_cancellation",
+          "apps/api/app/api/v1/fx_conversions.py:POST:/{plan_id}/execute:post_fx_conversion_execution",
+          "apps/api/app/api/v1/fx_conversions.py:POST::post_fx_conversion_plan",
+          "apps/api/app/api/v1/orders.py:POST:/plans/{plan_id}/reject:post_order_plan_reject",
+          "apps/api/app/api/v1/orders.py:POST:/plans/{plan_id}/risk-check:post_order_plan_risk_check",
+          "apps/api/app/api/v1/orders.py:POST:/plans:post_order_plan",
+          "apps/api/app/api/v1/rebalance.py:POST:/proposals/batch-approve:post_rebalance_batch_approve",
+          "apps/api/app/api/v1/rebalance.py:POST:/proposals/{proposal_id}/adjust:post_rebalance_adjust",
+          "apps/api/app/api/v1/rebalance.py:POST:/proposals/{proposal_id}/approve:post_rebalance_approve",
+          "apps/api/app/api/v1/rebalance.py:POST:/proposals/{proposal_id}/fx-requirements/{requirement_id}/plan:post_rebalance_fx_conversion_plan",
+          "apps/api/app/api/v1/rebalance.py:POST:/proposals/{proposal_id}/reject:post_rebalance_reject",
+          "apps/api/app/api/v1/rebalance.py:POST:/targets/compose:post_multi_strategy_target",
+          "apps/api/app/api/v1/rebalance.py:POST:/targets/{target_portfolio_id}/proposals:post_rebalance_proposal",
+          "apps/api/app/api/v1/rebalance.py:POST:/targets:post_target_portfolio"
+        ],
+        "web_mutation_clients": [
+          "apps/web/src/lib/api/fx-conversion.ts:approveFxConversionPlan",
+          "apps/web/src/lib/api/fx-conversion.ts:createRebalanceFxConversionPlan",
+          "apps/web/src/lib/api/fx-conversion.ts:executeFxConversionPlan",
+          "apps/web/src/lib/api/rebalance.ts:adjustRebalanceProposal",
+          "apps/web/src/lib/api/rebalance.ts:approveRebalanceProposal",
+          "apps/web/src/lib/api/rebalance.ts:batchApproveRebalanceProposals",
+          "apps/web/src/lib/api/rebalance.ts:calculateRebalanceProposal",
+          "apps/web/src/lib/api/rebalance.ts:createInvestmentPolicy",
+          "apps/web/src/lib/api/rebalance.ts:createMultiStrategyTarget",
+          "apps/web/src/lib/api/rebalance.ts:createRiskBudget",
+          "apps/web/src/lib/api/rebalance.ts:createTargetPortfolio",
+          "apps/web/src/lib/api/rebalance.ts:rejectRebalanceProposal",
+          "apps/web/src/lib/api/trading.ts:createOrderPlan",
+          "apps/web/src/lib/api/trading.ts:rejectOrderPlan",
+          "apps/web/src/lib/api/trading.ts:runOrderPlanRiskCheck"
+        ],
+        "web_navigation": [
+          "apps/web/src/components/layout/main-navigation.ts:/trading/rebalance"
+        ]
+      }
+    }
+  }
+}

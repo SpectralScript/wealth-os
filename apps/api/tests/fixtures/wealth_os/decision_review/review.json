@@ -1,0 +1,77 @@
+{
+  "case_id": "decision-review-sample-001",
+  "reviews": [
+    {
+      "id": "decision-review-001",
+      "status": "completed",
+      "review_type": "decision",
+      "decision_id": "investment-decision-001",
+      "portfolio_id": "portfolio-sample-001",
+      "period": {
+        "start": "2026-01-13T00:00:00+08:00",
+        "end": "2026-01-16T23:59:59+08:00"
+      },
+      "knowledge_cutoff": "2026-01-13T15:00:00+08:00",
+      "historical_snapshot_refs": [
+        "portfolio-snapshot-decision-001",
+        "risk-snapshot-decision-001"
+      ],
+      "created_at": "2026-01-16T09:00:00+08:00",
+      "completed_at": "2026-01-16T09:30:00+08:00",
+      "plan_vs_actual": {
+        "planned_quantity": "5.0000",
+        "actual_quantity": "5.0000",
+        "quantity_variance": "0.0000",
+        "planned_price": "255.0000",
+        "actual_price": "253.5000",
+        "gross_value_variance": "-7.5000",
+        "planned_fee": "2.5000",
+        "actual_fee": "3.0000",
+        "fee_variance": "0.5000"
+      },
+      "risk_change": {
+        "before_theme_weight": "0.2700",
+        "after_theme_weight": "0.2430",
+        "change": "-0.0270",
+        "after_risk_snapshot_id": "risk-snapshot-after-reconciliation-001"
+      },
+      "attribution_findings": [
+        {
+          "id": "review-finding-practice-001",
+          "classification": "effective_practice",
+          "summary": "先核对冲突证据并只批准降低风险的单项，避免把整份建议自动转成行动。",
+          "evidence_refs": ["investment-decision-001", "reconciliation-run-001"]
+        },
+        {
+          "id": "review-finding-fee-001",
+          "classification": "estimation_error",
+          "summary": "费用估算低于实际 0.5000 USD，需要校准费用模型。",
+          "evidence_refs": ["reconciliation-issue-cost-001"]
+        }
+      ],
+      "unknowns": ["等待人工的 ETF 外部事实不纳入本次结果评价。"],
+      "conclusion": "风险降低方向与计划一致，费用模型需改进；不评价尚未确认的外部事实。",
+      "human_confirmation": {
+        "actor": "synthetic-user",
+        "confirmed_at": "2026-01-16T09:30:00+08:00"
+      },
+      "improvement_action_ids": ["improvement-action-fee-model-001"]
+    }
+  ],
+  "improvement_actions": [
+    {
+      "id": "improvement-action-fee-model-001",
+      "status": "open",
+      "title": "校准外部手工执行费用模型",
+      "owner_module": "portfolio",
+      "source_review_id": "decision-review-001",
+      "task_id": "task-improvement-fee-model-001",
+      "next_action": "用后续三次已确认外部事实核对最低费用假设。"
+    }
+  ],
+  "review_boundary": {
+    "uses_hindsight_data_to_rewrite_decision": false,
+    "changes_original_decision": false,
+    "automatically_executes_improvement_action": false
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "environment_id": "quant-environment-synthetic-001",
+  "python_version": "3.12.11",
+  "engine": "wealthquant-event-backtest-v1",
+  "engine_semantics_version": "wealthquant-point-in-time-prefix-audit-v1",
+  "dependency_lock_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "container_image_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "calendar": "XSHG-synthetic-v1",
+  "timezone": "Asia/Shanghai",
+  "seed": 42,
+  "network_policy": "disabled",
+  "environment_hash": "f8d82c2edb7c356bf0cc83a68f740abf838cbc068655be65bec4f78ac3bb4c43"
+}

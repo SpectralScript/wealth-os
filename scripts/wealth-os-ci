@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MODE="${1:-}"
+
+fail() {
+  echo "错误：$*" >&2
+  exit 1
+}
+
+run_project_contracts() {
+  local verifier
+  local verifiers=(
+    verify_wealth_os_engineering_baseline.py
+    verify_wealth_os_requirements.py
+    verify_wealth_os_product_boundaries.py
+    verify_wealth_os_legacy_execution_inventory.py
+    verify_wealth_os_legacy_execution_disposition.py
+    verify_wealth_os_representative_portfolio_fixture.py
+    verify_wealth_os_import_failure_fixtures.py
+    verify_wealth_os_research_project_fixture.py
+    verify_wealth_os_quant_project_fixture.py
+    verify_wealth_os_decision_review_fixture.py
+    verify_wealth_os_page_state_catalog.py
+    verify_wealth_os_execution_boundaries.py
+    verify_wealth_os_implementation_map.py
+    verify_wealth_os_fact_ownership.py
+    verify_wealth_os_state_semantics.py
+    verify_wealth_os_url_migration.py
+  )
+  for verifier in "${verifiers[@]}"; do
+    python3 "${ROOT_DIR}/scripts/${verifier}"
+  done
+}
+
+run_api() {
+  local report_dir
+  local report
+  report_dir="$(mktemp -d)"
+  report="${report_dir}/pytest.xml"
+  trap 'rm -rf "${report_dir}"' RETURN
+
+  uv run --directory "${ROOT_DIR}/apps/api" ruff check . \
+    ../../packages/wealth_quant_data/src ../../packages/wealth_quant_data/tests
+  uv run --directory "${ROOT_DIR}/apps/api" mypy app \
+    ../../packages/wealth_quant_data/src/wealth_quant_data
+  uv run --directory "${ROOT_DIR}/apps/api" python -m pytest -q \
+    --junitxml="${report}" tests ../../packages/wealth_quant_data/tests
+  python3 "${ROOT_DIR}/scripts/verify_wealth_os_ci.py" junit \
+    --junit "${report}" --scope api-core
+}
+
+run_web() {
+  npm run lint --workspace web
+  npm run typecheck --workspace web
+  npm run test --workspace web
+  npm run build --workspace web
+  python3 "${ROOT_DIR}/scripts/verify_wealth_os_ci.py" audit
+}
+
+run_s3() {
+  local name
+  local value
+  local required=(DM64_S3_ENDPOINT DM64_S3_BUCKET DM64_S3_ACCESS_KEY DM64_S3_SECRET_KEY)
+  for name in "${required[@]}"; do
+    value="${!name:-}"
+    [[ -n "${value}" ]] || fail "外部 S3 扩展门禁缺少 ${name}；禁止退化为 skip"
+  done
+  uv run --directory "${ROOT_DIR}/apps/api" python -m pytest -q \
+    tests/test_data_platform_s3_integration.py
+}
+
+run_backup_rehearsal() {
+  local backup_root
+  backup_root="$(mktemp -d)"
+  trap 'rm -rf "${backup_root}"' RETURN
+  BACKUP_ROOT="${backup_root}" \
+    bash "${ROOT_DIR}/scripts/tests/rehearse_postgres_backup_restore.sh"
+}
+
+case "${MODE}" in
+  policy)
+    python3 "${ROOT_DIR}/scripts/verify_wealth_os_ci.py" policy
+    run_project_contracts
+    bash "${ROOT_DIR}/scripts/tests/test_wealth_os_ci.sh"
+    bash "${ROOT_DIR}/scripts/tests/test_wealth_os_cli.sh"
+    bash "${ROOT_DIR}/scripts/tests/test_compose_config.sh"
+    bash "${ROOT_DIR}/scripts/tests/test_postgres_backup_restore.sh"
+    git -C "${ROOT_DIR}" diff --check
+    ;;
+  api) run_api ;;
+  web) run_web ;;
+  full) "${ROOT_DIR}/scripts/wealth-os" test verify ;;
+  s3) run_s3 ;;
+  backup) run_backup_rehearsal ;;
+  *) fail "用法：./scripts/wealth-os-ci <policy|api|web|full|s3|backup>" ;;
+esac

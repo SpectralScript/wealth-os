@@ -1,0 +1,3 @@
+record_type,record_date,currency,cash_balance,available_cash
+balance,2026-01-02,CNY,10000,10000
+balance,2026-01-05,CNY,10000,10000

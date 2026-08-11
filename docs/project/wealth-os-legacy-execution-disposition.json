@@ -1,0 +1,954 @@
+{
+  "version": 1,
+  "task_id": "P00-G02-T06",
+  "document": "docs/project/wealth-os-legacy-execution-disposition.md",
+  "generated_on": "2026-08-11",
+  "classifications": [
+    "KEEP",
+    "ISOLATE",
+    "MIGRATE",
+    "DELETE_CANDIDATE"
+  ],
+  "source_snapshot": {
+    "files": [
+      "apps/api/app/models/broker.py",
+      "apps/api/app/models/broker_statement.py",
+      "apps/api/app/models/fx_conversion.py",
+      "apps/api/app/models/order.py",
+      "apps/api/app/models/rebalance.py"
+    ],
+    "sha256": "5e047aeb9234ede92d7e544e8f540a7e72b0abd3afce7c4f3eb67e023406dfe5"
+  },
+  "destruction_authorization": {
+    "required": true,
+    "automatic_deletion_allowed": false,
+    "statement": "DEC-20260812-03 已授权 T07 精确删除 PaperBroker 与真实 connector 源码、装配、配置和专属测试；该授权不是自动删除，不包含合法离线事实，也不自动扩展到表、secret、备份或 Docker volume。",
+    "approval_decision": "DEC-20260812-03",
+    "approved_scope": [
+      "PaperBroker 源码与生产/测试装配",
+      "真实券商 connector 源码、endpoint、transport、配置与专属测试"
+    ],
+    "excluded_scope": [
+      "IBKR Flex/Futu 离线文件解析",
+      "broker statement 与手工外部事实",
+      "历史成交、费用、税、公司行动和对账证据",
+      "未经零行/无引用门禁验证的表、secret、备份和 Docker volume"
+    ],
+    "conditions": [
+      "目标环境只读统计与状态分布已完成",
+      "在途或结果未知的订单与换汇已逐笔外部核对并终态化",
+      "迁移前后行数、金额、哈希、孤儿引用和审计链已核对",
+      "至少一个加密备份点已完成恢复演练",
+      "删除范围不包含历史成交、费用、税、公司行动、离线账单或对账证据",
+      "已记录回滚触发条件、负责人和观察窗口",
+      "表、secret 或 volume 发现非零内容或受保护引用时停止数据删除"
+    ]
+  },
+  "retention_policies": {
+    "RET-SECRET": {
+      "period": "业务保留 0 天；撤销、元数据取证和未决调查完成后即可进入删除候选",
+      "automatic_delete": false,
+      "note": "不得解密导出或迁移 secret；现有密文只能在受控源备份中留存到单独销毁批准。"
+    },
+    "RET-CONTROL-7Y": {
+      "period": "终态所在自然年末起至少 7 年",
+      "automatic_delete": false,
+      "note": "用于人工批准、阻断、连接观察和控制审计；用户或适用法规可要求更长。"
+    },
+    "RET-FACT-7Y": {
+      "period": "事实发生所在自然年末起至少 7 年",
+      "automatic_delete": false,
+      "note": "用于订单、成交、费用、税、换汇、现金、公司行动和对账事实；不是法律期限结论。"
+    },
+    "RET-DECISION-7Y": {
+      "period": "决定终态所在自然年末起至少 7 年",
+      "automatic_delete": false,
+      "note": "用于目标、建议、理由、风险/成本证据和人工审阅记录。"
+    },
+    "RET-QUARANTINE": {
+      "period": "无限期，直至逐笔核对完成且不再存在未决外部副作用",
+      "automatic_delete": false,
+      "note": "时间经过本身不能解除隔离。"
+    },
+    "RET-IMPORT-7Y": {
+      "period": "导入应用或拒绝所在自然年末起至少 7 年",
+      "automatic_delete": false,
+      "note": "原文件、内容哈希、解析行、预览、应用结果和审计链共同保留。"
+    }
+  },
+  "backup_policies": {
+    "BKP-SECRET-METADATA": "备份表结构、行数、status/encryption_version/key_version 分布和审计引用；不解密、不复制明文，密文只存在于受控源数据库快照。",
+    "BKP-IMMUTABLE-FACT": "迁移前创建加密数据库快照和不可变导出，记录表级行数、金额合计、主键/内容哈希及外键孤儿数。",
+    "BKP-QUARANTINE": "在隔离网络中保留加密只读快照，禁用 Worker、scheduler、connector token 和写路由，并记录逐笔核对台账。",
+    "BKP-CURRENT": "继续纳入常规加密备份；迁移批次完成前源表保持只读可核对。"
+  },
+  "rollback_policies": {
+    "RB-KEEP": "不执行结构删除；若读模型变更失败，恢复原只读消费者。",
+    "RB-MIGRATION-BATCH": "按 migration_batch_id 撤销目标侧导入，恢复迁移前数据库快照；源表保持只读且不回开外部写入口。",
+    "RB-QUARANTINE": "停止迁移批次并恢复隔离快照；不得通过重启 broker Worker 或 connector 作为回滚。",
+    "RB-DESTRUCTION": "销毁前必须完成恢复演练；批准后的不可逆密钥销毁没有运行时回滚，只能恢复已批准保留的非 secret 元数据。"
+  },
+  "path_sets": {
+    "BROKER_CONTROL_WRITE": [
+      "apps/api/app/api/v1/brokers.py（T05 后未装配）",
+      "apps/api/app/services/broker_accounts.py",
+      "apps/api/app/services/broker_admissions.py",
+      "apps/api/app/services/broker_credentials.py",
+      "apps/api/app/services/broker_safety.py"
+    ],
+    "ORDER_WRITE": [
+      "apps/api/app/api/v1/orders.py",
+      "apps/api/app/application/orders.py",
+      "apps/api/app/services/orders.py",
+      "apps/api/app/services/broker_events.py"
+    ],
+    "FX_WRITE": [
+      "apps/api/app/api/v1/fx_conversions.py（仅内部计划/手工结算）",
+      "apps/api/app/services/fx_conversions.py",
+      "apps/api/app/services/broker_fx_conversions.py（T05 后无路由或任务调用）",
+      "apps/api/app/workers/broker_tasks.py（失败关闭）"
+    ],
+    "REBALANCE_WRITE": [
+      "apps/api/app/api/v1/rebalance.py（不含转订单 route）",
+      "apps/api/app/services/rebalance.py"
+    ],
+    "RECONCILIATION_WRITE": [
+      "apps/api/app/api/v1/brokers.py（T05 后未装配）",
+      "apps/api/app/services/reconciliation.py"
+    ],
+    "STATEMENT_WRITE": [
+      "apps/api/app/api/v1/broker_statement_imports.py",
+      "apps/api/app/services/broker_statement_imports.py"
+    ],
+    "TRADING_READ": [
+      "apps/api/app/services/trading.py",
+      "apps/web/src/features/trading/wealth-os-trading-center.tsx"
+    ],
+    "REVIEW_READ": [
+      "apps/api/app/services/reviews.py",
+      "apps/web/src/features/review/review-center.tsx"
+    ],
+    "SETTINGS_READ": [
+      "apps/api/app/application/settings_overview.py",
+      "apps/web/src/features/settings/wealth-os-settings-center.tsx"
+    ],
+    "OFFLINE_FACT_READ": [
+      "apps/api/app/api/v1/broker_statement_imports.py",
+      "apps/api/app/services/corporate_actions.py",
+      "apps/web/src/features/trading/trading-records-panel.tsx"
+    ]
+  },
+  "source_dispositions": [
+    {
+      "id": "LEG-SRC-DISP-001",
+      "path": "apps/api/app/connectors/ibkr_agent.py",
+      "disposition": "ISOLATE",
+      "rationale": "包含真实 IBKR HTTP 写实现，只能作为迁移审计证据保留。",
+      "stop_condition": "相关 FX submission、事件和外部引用全部终态化并完成核对后，转为单独的源码删除候选。"
+    },
+    {
+      "id": "LEG-SRC-DISP-002",
+      "path": "apps/api/app/orders/fx_connector.py",
+      "disposition": "ISOLATE",
+      "rationale": "封装真实换汇提交/确认调用，永久不得重新装配。",
+      "stop_condition": "完成 FX 数据迁移、恢复演练和历史证据归档后，转为单独的源码删除候选。"
+    },
+    {
+      "id": "LEG-SRC-DISP-003",
+      "path": "apps/api/app/api/v1/brokers.py",
+      "disposition": "DELETE_CANDIDATE",
+      "rationale": "未装配的凭证、准入和实时券商控制 route 不属于目标产品。",
+      "stop_condition": "先把合法对账读取迁到外部事实入口，并单独批准精确源码删除。"
+    },
+    {
+      "id": "LEG-SRC-DISP-004",
+      "path": "apps/api/app/services/broker_credentials.py",
+      "disposition": "DELETE_CANDIDATE",
+      "rationale": "券商凭证管理和解密不属于目标产品。",
+      "stop_condition": "撤销全部引用、保留非敏感审计元数据并完成密钥处置审批。"
+    },
+    {
+      "id": "LEG-SRC-DISP-005",
+      "path": "apps/api/app/services/broker_admissions.py",
+      "disposition": "DELETE_CANDIDATE",
+      "rationale": "真实交易准入服务不属于目标产品。",
+      "stop_condition": "批准/撤销历史迁入 ControlAuditFact 且核对完成后单独批准删除。"
+    },
+    {
+      "id": "LEG-SRC-DISP-006",
+      "path": "apps/api/app/services/broker_fx_conversions.py",
+      "disposition": "ISOLATE",
+      "rationale": "遗留换汇提交编排只供历史状态解释和迁移核对。",
+      "stop_condition": "危险 submission 为零且所有事件、execution、cash movement 核对完成。"
+    },
+    {
+      "id": "LEG-SRC-DISP-007",
+      "path": "apps/api/app/workers/broker_tasks.py",
+      "disposition": "ISOLATE",
+      "rationale": "任务已失败关闭，但源码仍包含历史自动提交编排。",
+      "stop_condition": "证明无生产 registry/schedule 引用，并完成数据迁移与观察期。"
+    },
+    {
+      "id": "LEG-SRC-DISP-008",
+      "path": "apps/api/app/services/broker_accounts.py",
+      "disposition": "MIGRATE",
+      "rationale": "仅保留外部来源和账户引用的只读事实语义。",
+      "stop_condition": "所有调用改用 ExternalFactSource/ExternalAccountReference。"
+    },
+    {
+      "id": "LEG-SRC-DISP-009",
+      "path": "apps/api/app/services/broker_safety.py",
+      "disposition": "MIGRATE",
+      "rationale": "阻断和影子观察历史应迁为控制/核对审计事实。",
+      "stop_condition": "不存在 live execution 控制命令，只保留只读历史投影。"
+    },
+    {
+      "id": "LEG-SRC-DISP-010",
+      "path": "apps/api/app/api/v1/orders.py",
+      "disposition": "MIGRATE",
+      "rationale": "拆分 simulated 命令与只读外部订单事实，移除真实执行语义。",
+      "stop_condition": "API 契约不再创建、批准或撤销非 simulated 外部订单。"
+    },
+    {
+      "id": "LEG-SRC-DISP-011",
+      "path": "apps/api/app/application/orders.py",
+      "disposition": "MIGRATE",
+      "rationale": "应用服务需拆分模拟执行与历史外部事实读取。",
+      "stop_condition": "外部订单只读、模拟执行隔离且契约测试通过。"
+    },
+    {
+      "id": "LEG-SRC-DISP-012",
+      "path": "apps/api/app/services/orders.py",
+      "disposition": "MIGRATE",
+      "rationale": "订单计划迁为建议/决策，成交事实继续可核对。",
+      "stop_condition": "不再包含真实 broker adapter 选择或外部提交能力。"
+    },
+    {
+      "id": "LEG-SRC-DISP-013",
+      "path": "apps/api/app/services/broker_events.py",
+      "disposition": "MIGRATE",
+      "rationale": "broker event 需迁为只读 ExternalOrderEventFact。",
+      "stop_condition": "事件应用只物化历史事实，不触发任何外部写。"
+    },
+    {
+      "id": "LEG-SRC-DISP-014",
+      "path": "apps/api/app/api/v1/fx_conversions.py",
+      "disposition": "MIGRATE",
+      "rationale": "保留内部计划和手工结算，删除 submission/confirmation 契约。",
+      "stop_condition": "只暴露人工现金调整和已发生换汇事实。"
+    },
+    {
+      "id": "LEG-SRC-DISP-015",
+      "path": "apps/api/app/services/fx_conversions.py",
+      "disposition": "MIGRATE",
+      "rationale": "计划与 execution 需拆分为人工决定和外部事实。",
+      "stop_condition": "服务不创建外部 submission，现金流水核对保持完整。"
+    },
+    {
+      "id": "LEG-SRC-DISP-016",
+      "path": "apps/api/app/api/v1/rebalance.py",
+      "disposition": "MIGRATE",
+      "rationale": "保留建议与人工调整，永久移除转订单边界。",
+      "stop_condition": "API 只产生 AdjustmentProposal/外部手工行动清单。"
+    },
+    {
+      "id": "LEG-SRC-DISP-017",
+      "path": "apps/api/app/services/rebalance.py",
+      "disposition": "MIGRATE",
+      "rationale": "调仓计算迁为无订单依赖的建议和证据。",
+      "stop_condition": "服务不再构造 order plan 或 FX submission。"
+    },
+    {
+      "id": "LEG-SRC-DISP-018",
+      "path": "apps/api/app/services/reconciliation.py",
+      "disposition": "MIGRATE",
+      "rationale": "实时 binding 核对迁为离线导入/人工事实核对。",
+      "stop_condition": "来源不需要券商登录、凭证或实时账户连接。"
+    },
+    {
+      "id": "LEG-SRC-DISP-019",
+      "path": "apps/api/app/application/settings_overview.py",
+      "disposition": "MIGRATE",
+      "rationale": "设置投影迁到通用 Connection 和内部账户，不展示交易准入。",
+      "stop_condition": "投影不读取 credential、live admission 或 connector 配置。"
+    },
+    {
+      "id": "LEG-SRC-DISP-020",
+      "path": "apps/web/src/features/settings/wealth-os-settings-center.tsx",
+      "disposition": "MIGRATE",
+      "rationale": "设置 UI 只保留内部账户和未来通用连接语义。",
+      "stop_condition": "不渲染券商凭证、准入或真实连接操作。"
+    },
+    {
+      "id": "LEG-SRC-DISP-021",
+      "path": "apps/api/app/api/v1/broker_statement_imports.py",
+      "disposition": "KEEP",
+      "rationale": "离线文件显式导入属于合法外部事实入口。",
+      "stop_condition": "持续保持无实时连接、无凭证、无外部写。"
+    },
+    {
+      "id": "LEG-SRC-DISP-022",
+      "path": "apps/api/app/services/broker_statement_imports.py",
+      "disposition": "KEEP",
+      "rationale": "文件 hash、预览、显式应用和 lineage 必须保留。",
+      "stop_condition": "持续满足不可变来源、幂等应用和审计要求。"
+    },
+    {
+      "id": "LEG-SRC-DISP-023",
+      "path": "apps/api/app/services/corporate_actions.py",
+      "disposition": "KEEP",
+      "rationale": "公司行动是已发生外部事实，不是执行能力。",
+      "stop_condition": "持续保留权益、账本、批次和券商结算证据。"
+    },
+    {
+      "id": "LEG-SRC-DISP-024",
+      "path": "apps/api/app/services/trading.py",
+      "disposition": "KEEP",
+      "rationale": "当前只读组合/持仓/历史投影属于合法财富工作流。",
+      "stop_condition": "持续不引入券商写入或自动执行。"
+    },
+    {
+      "id": "LEG-SRC-DISP-025",
+      "path": "apps/api/app/services/reviews.py",
+      "disposition": "KEEP",
+      "rationale": "复盘读取成交、费用和决策证据，必须保持。",
+      "stop_condition": "持续使用只读事实且保留当时可知 lineage。"
+    },
+    {
+      "id": "LEG-SRC-DISP-026",
+      "path": "apps/web/src/features/trading/wealth-os-trading-center.tsx",
+      "disposition": "KEEP",
+      "rationale": "生产工作台只展示组合、持仓、建议、风险、历史和内部账户。",
+      "stop_condition": "持续不装配订单计划/执行、凭证、准入和真实 FX 操作。"
+    },
+    {
+      "id": "LEG-SRC-DISP-027",
+      "path": "apps/web/src/features/review/review-center.tsx",
+      "disposition": "KEEP",
+      "rationale": "复盘 UI 只读展示历史事实和解释。",
+      "stop_condition": "持续不产生外部行动。"
+    },
+    {
+      "id": "LEG-SRC-DISP-028",
+      "path": "apps/web/src/features/trading/trading-records-panel.tsx",
+      "disposition": "KEEP",
+      "rationale": "历史记录与离线外部事实查看属于合法能力。",
+      "stop_condition": "持续只读且明确来源、时间点和模拟/真实标签。"
+    }
+  ],
+  "state_rules": [
+    {
+      "id": "STATE-CREDENTIAL-ACTIVE",
+      "predicate": "broker_credentials.status = active",
+      "action": "ISOLATE",
+      "stop_condition": "确认不再被任何运行环境引用，完成撤销与审计元数据备份后，方可申请密文和主密钥销毁。"
+    },
+    {
+      "id": "STATE-CREDENTIAL-INACTIVE",
+      "predicate": "broker_credentials.status != active",
+      "action": "DELETE_CANDIDATE",
+      "stop_condition": "无未决调查、无 active/unknown submission 引用且取得单独销毁批准。"
+    },
+    {
+      "id": "STATE-LIVE-ADMISSION-OPEN",
+      "predicate": "broker_live_admissions.status = active 或未过 expires_at 且未 revoked",
+      "action": "ISOLATE",
+      "stop_condition": "记录撤销事实并证明所有外部写入口和凭证均不可达。"
+    },
+    {
+      "id": "STATE-LIVE-ADMISSION-CLOSED",
+      "predicate": "broker_live_admissions 已 revoked/expired",
+      "action": "DELETE_CANDIDATE",
+      "stop_condition": "批准/撤销审计元数据已迁移并满足 RET-CONTROL-7Y。"
+    },
+    {
+      "id": "STATE-ORDER-NON-SIM-ACTIVE",
+      "predicate": "orders.broker_type != simulated 且 status in [pending_submit, submitted, partially_filled, cancel_pending]",
+      "action": "ISOLATE",
+      "stop_condition": "逐笔以离线账单/成交回报核对 broker_order_id、成交量、现金和费用并形成终态。"
+    },
+    {
+      "id": "STATE-ORDER-NON-SIM-TERMINAL",
+      "predicate": "orders.broker_type != simulated 且 status in [filled, rejected, canceled]",
+      "action": "MIGRATE",
+      "stop_condition": "迁移为只读 ExternalOrderFact/ExternalTradeFact，并核对订单事件、成交和账本引用。"
+    },
+    {
+      "id": "STATE-ORDER-SIMULATED",
+      "predicate": "orders.broker_type = simulated",
+      "action": "KEEP",
+      "stop_condition": "保持 simulation 分区，不得与外部事实合并或获得 connector 能力。"
+    },
+    {
+      "id": "STATE-FX-AUTO-RISK",
+      "predicate": "fx_conversion_submissions.status in [pending_submission, submission_unknown, confirmation_pending, submitted, awaiting_settlement]",
+      "action": "ISOLATE",
+      "stop_condition": "逐笔外部核对，无 Worker/connector 自动推进；确认成交、现金和费用后终态化。"
+    },
+    {
+      "id": "STATE-FX-MANUAL-RISK",
+      "predicate": "fx_conversion_submissions.status in [confirmation_required, reconciliation_required, failed]",
+      "action": "ISOLATE",
+      "stop_condition": "人工确认警告/失败原因、预占释放、成交和 settled cash，不得重试外部写。"
+    },
+    {
+      "id": "STATE-FX-SETTLED",
+      "predicate": "fx_conversion_submissions.status = settled",
+      "action": "MIGRATE",
+      "stop_condition": "execution、broker event 和双币种 cash movement 已形成一致的只读外部事实。"
+    },
+    {
+      "id": "STATE-RECON-OPEN",
+      "predicate": "reconciliation run/issue 为 running/open 或 blocks_submission = true 且未 resolved",
+      "action": "ISOLATE",
+      "stop_condition": "完成外部事实核对和人工解决说明；不得以删除 issue 解除阻断。"
+    },
+    {
+      "id": "STATE-RECON-CLOSED",
+      "predicate": "reconciliation run/issue 已 completed/resolved",
+      "action": "MIGRATE",
+      "stop_condition": "迁移来源时间、差异、解决动作和证据哈希。"
+    },
+    {
+      "id": "STATE-PRESERVE-ALL",
+      "predicate": "所有状态与无 status 表",
+      "action": "按表主处置",
+      "stop_condition": "保留不可变证据与原状态，不批量改写为成功或终态。"
+    }
+  ],
+  "groups": [
+    {
+      "legacy_data_id": "LEG-DATA-001",
+      "name": "券商凭证",
+      "tables": ["broker_credentials"]
+    },
+    {
+      "legacy_data_id": "LEG-DATA-002",
+      "name": "券商连接、绑定与准入",
+      "tables": ["broker_connections", "broker_account_bindings", "broker_safety_switches", "broker_shadow_observations", "broker_live_admissions"]
+    },
+    {
+      "legacy_data_id": "LEG-DATA-003",
+      "name": "订单与成交",
+      "tables": ["order_plans", "orders", "trades", "broker_order_events"]
+    },
+    {
+      "legacy_data_id": "LEG-DATA-004",
+      "name": "换汇",
+      "tables": ["fx_conversion_plans", "fx_conversion_executions", "fx_conversion_submissions", "fx_conversion_broker_events"]
+    },
+    {
+      "legacy_data_id": "LEG-DATA-005",
+      "name": "目标与再平衡",
+      "tables": ["target_portfolios", "target_positions", "target_position_factor_exposures", "target_strategy_contributions", "rebalance_proposals", "rebalance_legs", "rebalance_fx_requirements", "rebalance_adjustments"]
+    },
+    {
+      "legacy_data_id": "LEG-DATA-006",
+      "name": "对账",
+      "tables": ["reconciliation_runs", "reconciliation_issues"]
+    },
+    {
+      "legacy_data_id": "LEG-DATA-007",
+      "name": "离线券商文件",
+      "tables": ["broker_statement_imports", "broker_statement_entries"]
+    }
+  ],
+  "tables": [
+    {
+      "id": "LEG-DISP-001",
+      "legacy_data_id": "LEG-DATA-001",
+      "table": "broker_credentials",
+      "model": "BrokerCredential",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "DELETE_CANDIDATE",
+      "state_rules": ["STATE-CREDENTIAL-ACTIVE", "STATE-CREDENTIAL-INACTIVE"],
+      "foreign_keys": ["connection_id->broker_connections.id:CASCADE"],
+      "write_set": "BROKER_CONTROL_WRITE",
+      "read_set": "SETTINGS_READ",
+      "retention": "RET-SECRET",
+      "backup": "BKP-SECRET-METADATA",
+      "rollback": "RB-DESTRUCTION",
+      "migration_target": "仅迁移 credential_id、key_name、status、版本和时间等审计元数据；不迁移 encrypted_secret_ref/secret_hint。",
+      "delete_candidate_fields": ["encrypted_secret_ref", "secret_hint", "key_version", "券商凭证主密钥"]
+    },
+    {
+      "id": "LEG-DISP-002",
+      "legacy_data_id": "LEG-DATA-002",
+      "table": "broker_connections",
+      "model": "BrokerConnection",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["user_id->users.id:NO ACTION"],
+      "write_set": "BROKER_CONTROL_WRITE",
+      "read_set": "SETTINGS_READ",
+      "retention": "RET-CONTROL-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "只读 ExternalFactSource；保留来源类型、显示名和历史状态。",
+      "delete_candidate_fields": ["capabilities 中的交易/撤单能力", "environment 的执行授权语义"]
+    },
+    {
+      "id": "LEG-DISP-003",
+      "legacy_data_id": "LEG-DATA-002",
+      "table": "broker_account_bindings",
+      "model": "BrokerAccountBinding",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["account_id->accounts.id:CASCADE", "connection_id->broker_connections.id:CASCADE", "portfolio_id->portfolios.id:CASCADE", "user_id->users.id:NO ACTION"],
+      "write_set": "BROKER_CONTROL_WRITE",
+      "read_set": "SETTINGS_READ",
+      "retention": "RET-CONTROL-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "ExternalAccountReference；保留外部账户标识、来源和快照时间。",
+      "delete_candidate_fields": ["next_reconcile_at", "reconciliation_interval_minutes", "snapshot_max_age_minutes"]
+    },
+    {
+      "id": "LEG-DISP-004",
+      "legacy_data_id": "LEG-DATA-002",
+      "table": "broker_safety_switches",
+      "model": "BrokerSafetySwitch",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["portfolio_id->portfolios.id:CASCADE"],
+      "write_set": "BROKER_CONTROL_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-CONTROL-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "ControlAuditFact；保留阻断原因、作用域和生效区间。",
+      "delete_candidate_fields": ["作为券商提交安全门的运行时解释"]
+    },
+    {
+      "id": "LEG-DISP-005",
+      "legacy_data_id": "LEG-DATA-002",
+      "table": "broker_shadow_observations",
+      "model": "BrokerShadowObservation",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["account_id->accounts.id:CASCADE", "binding_id->broker_account_bindings.id:CASCADE", "portfolio_id->portfolios.id:CASCADE", "reconciliation_run_id->reconciliation_runs.id:SET NULL", "user_id->users.id:NO ACTION"],
+      "write_set": "BROKER_CONTROL_WRITE",
+      "read_set": "SETTINGS_READ",
+      "retention": "RET-CONTROL-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "ReconciliationObservationFact；保留覆盖率、问题数量和来源时间。",
+      "delete_candidate_fields": ["用于真实交易准入计算的派生解释"]
+    },
+    {
+      "id": "LEG-DISP-006",
+      "legacy_data_id": "LEG-DATA-002",
+      "table": "broker_live_admissions",
+      "model": "BrokerLiveAdmission",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "DELETE_CANDIDATE",
+      "state_rules": ["STATE-LIVE-ADMISSION-OPEN", "STATE-LIVE-ADMISSION-CLOSED"],
+      "foreign_keys": ["account_id->accounts.id:CASCADE", "approved_by_user_id->users.id:NO ACTION", "binding_id->broker_account_bindings.id:CASCADE", "portfolio_id->portfolios.id:CASCADE", "revoked_by_user_id->users.id:NO ACTION", "user_id->users.id:NO ACTION"],
+      "write_set": "BROKER_CONTROL_WRITE",
+      "read_set": "SETTINGS_READ",
+      "retention": "RET-CONTROL-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-DESTRUCTION",
+      "migration_target": "只迁移批准/撤销主体、原因、时间和版本到 ControlAuditFact。",
+      "delete_candidate_fields": ["automation_level", "allowed_symbols", "allowed_strategy_version_ids", "额度与交易窗口", "执行准入状态"]
+    },
+    {
+      "id": "LEG-DISP-007",
+      "legacy_data_id": "LEG-DATA-003",
+      "table": "order_plans",
+      "model": "OrderPlan",
+      "source": "apps/api/app/models/order.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["instrument_id->instruments.id:RESTRICT", "planned_account_id->accounts.id:RESTRICT", "portfolio_id->portfolios.id:CASCADE", "risk_result_id->risk_check_results.id:NO ACTION", "user_id->users.id:NO ACTION"],
+      "write_set": "ORDER_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "Decision/AdjustmentProposal；保留意图、证据、理由和人工决定，不保留提交能力。",
+      "delete_candidate_fields": ["submitted 状态的执行语义", "broker_type/environment 提交参数"]
+    },
+    {
+      "id": "LEG-DISP-008",
+      "legacy_data_id": "LEG-DATA-003",
+      "table": "orders",
+      "model": "Order",
+      "source": "apps/api/app/models/order.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-ORDER-NON-SIM-ACTIVE", "STATE-ORDER-NON-SIM-TERMINAL", "STATE-ORDER-SIMULATED"],
+      "foreign_keys": ["account_id->accounts.id:NO ACTION", "instrument_id->instruments.id:RESTRICT", "order_plan_id->order_plans.id:CASCADE", "portfolio_id->portfolios.id:CASCADE", "user_id->users.id:NO ACTION"],
+      "write_set": "ORDER_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-FACT-7Y",
+      "backup": "BKP-QUARANTINE",
+      "rollback": "RB-QUARANTINE",
+      "migration_target": "非 simulated 迁移为只读 ExternalOrderFact；simulated 留在隔离 simulation 分区。",
+      "delete_candidate_fields": ["broker_cancel_request_id 的运行时调用语义", "订单提交/撤销状态机写能力"]
+    },
+    {
+      "id": "LEG-DISP-009",
+      "legacy_data_id": "LEG-DATA-003",
+      "table": "trades",
+      "model": "Trade",
+      "source": "apps/api/app/models/order.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["account_id->accounts.id:NO ACTION", "instrument_id->instruments.id:RESTRICT", "order_id->orders.id:CASCADE", "portfolio_id->portfolios.id:CASCADE", "user_id->users.id:NO ACTION"],
+      "write_set": "ORDER_WRITE",
+      "read_set": "REVIEW_READ",
+      "retention": "RET-FACT-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "继续作为成交事实；后续区分 ExternalTradeFact 与 SimulationTradeFact。",
+      "delete_candidate_fields": []
+    },
+    {
+      "id": "LEG-DISP-010",
+      "legacy_data_id": "LEG-DATA-003",
+      "table": "broker_order_events",
+      "model": "BrokerOrderEvent",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["account_id->accounts.id:CASCADE", "order_id->orders.id:CASCADE", "portfolio_id->portfolios.id:CASCADE", "user_id->users.id:NO ACTION"],
+      "write_set": "ORDER_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-FACT-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "ExternalOrderEventFact；保留 payload_hash、原始回报、费用、税和应用状态。",
+      "delete_candidate_fields": ["webhook 实时写入口语义"]
+    },
+    {
+      "id": "LEG-DISP-011",
+      "legacy_data_id": "LEG-DATA-004",
+      "table": "fx_conversion_plans",
+      "model": "FxConversionPlan",
+      "source": "apps/api/app/models/fx_conversion.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-FX-AUTO-RISK", "STATE-FX-MANUAL-RISK", "STATE-FX-SETTLED", "STATE-PRESERVE-ALL"],
+      "foreign_keys": ["destination_account_id->accounts.id:RESTRICT", "portfolio_id->portfolios.id:CASCADE", "rebalance_proposal_id->rebalance_proposals.id:SET NULL", "source_account_id->accounts.id:RESTRICT", "user_id->users.id:CASCADE"],
+      "write_set": "FX_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-QUARANTINE",
+      "rollback": "RB-QUARANTINE",
+      "migration_target": "ManualCashAdjustment/Decision；保留汇率、金额、证据和人工审批，不保留券商提交生命周期。",
+      "delete_candidate_fields": ["pending_submission/confirmation 等券商执行状态语义"]
+    },
+    {
+      "id": "LEG-DISP-012",
+      "legacy_data_id": "LEG-DATA-004",
+      "table": "fx_conversion_executions",
+      "model": "FxConversionExecution",
+      "source": "apps/api/app/models/fx_conversion.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["destination_cash_movement_id->cash_movements.id:SET NULL", "plan_id->fx_conversion_plans.id:CASCADE", "source_cash_movement_id->cash_movements.id:SET NULL", "user_id->users.id:CASCADE"],
+      "write_set": "FX_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-FACT-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "继续作为已结算换汇事实，并与双币种 CashMovement 一致核对。",
+      "delete_candidate_fields": []
+    },
+    {
+      "id": "LEG-DISP-013",
+      "legacy_data_id": "LEG-DATA-004",
+      "table": "fx_conversion_submissions",
+      "model": "FxConversionSubmission",
+      "source": "apps/api/app/models/fx_conversion.py",
+      "disposition": "ISOLATE",
+      "state_rules": ["STATE-FX-AUTO-RISK", "STATE-FX-MANUAL-RISK", "STATE-FX-SETTLED"],
+      "foreign_keys": ["connection_id->broker_connections.id:RESTRICT", "destination_binding_id->broker_account_bindings.id:RESTRICT", "plan_id->fx_conversion_plans.id:CASCADE", "source_binding_id->broker_account_bindings.id:RESTRICT", "user_id->users.id:CASCADE"],
+      "write_set": "FX_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-QUARANTINE",
+      "backup": "BKP-QUARANTINE",
+      "rollback": "RB-QUARANTINE",
+      "migration_target": "终态后仅迁移外部订单引用、状态时间线和核对证据；submission 工作项本体进入删除候选。",
+      "delete_candidate_fields": ["confirmation_id", "attempt_count", "next_attempt_at", "自动提交/确认/轮询状态机"]
+    },
+    {
+      "id": "LEG-DISP-014",
+      "legacy_data_id": "LEG-DATA-004",
+      "table": "fx_conversion_broker_events",
+      "model": "FxConversionBrokerEvent",
+      "source": "apps/api/app/models/fx_conversion.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["submission_id->fx_conversion_submissions.id:CASCADE", "user_id->users.id:CASCADE"],
+      "write_set": "FX_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-FACT-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "ExternalFxEventFact；保留 payload_hash、外部引用、金额、费用和发生时间。",
+      "delete_candidate_fields": ["事件驱动自动重试语义"]
+    },
+    {
+      "id": "LEG-DISP-015",
+      "legacy_data_id": "LEG-DATA-005",
+      "table": "target_portfolios",
+      "model": "TargetPortfolio",
+      "source": "apps/api/app/models/rebalance.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["investment_policy_id->investment_policies.id:RESTRICT", "portfolio_id->portfolios.id:CASCADE", "risk_budget_id->risk_budgets.id:RESTRICT", "user_id->users.id:NO ACTION"],
+      "write_set": "REBALANCE_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "继续作为版本化目标组合事实。",
+      "delete_candidate_fields": []
+    },
+    {
+      "id": "LEG-DISP-016",
+      "legacy_data_id": "LEG-DATA-005",
+      "table": "target_positions",
+      "model": "TargetPosition",
+      "source": "apps/api/app/models/rebalance.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["industry_classification_record_id->instrument_classifications.id:RESTRICT", "instrument_id->instruments.id:RESTRICT", "target_portfolio_id->target_portfolios.id:CASCADE"],
+      "write_set": "REBALANCE_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "继续作为目标权重与理由事实。",
+      "delete_candidate_fields": []
+    },
+    {
+      "id": "LEG-DISP-017",
+      "legacy_data_id": "LEG-DATA-005",
+      "table": "target_position_factor_exposures",
+      "model": "TargetPositionFactorExposure",
+      "source": "apps/api/app/models/rebalance.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["target_position_id->target_positions.id:CASCADE"],
+      "write_set": "REBALANCE_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "继续作为目标组合因子证据，并保留 snapshot/release/receipt 引用。",
+      "delete_candidate_fields": []
+    },
+    {
+      "id": "LEG-DISP-018",
+      "legacy_data_id": "LEG-DATA-005",
+      "table": "target_strategy_contributions",
+      "model": "TargetStrategyContribution",
+      "source": "apps/api/app/models/rebalance.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["strategy_id->strategies.id:RESTRICT", "strategy_run_id->strategy_runs.id:RESTRICT", "strategy_version_id->strategy_versions.id:RESTRICT", "target_portfolio_id->target_portfolios.id:CASCADE", "target_position_id->target_positions.id:CASCADE"],
+      "write_set": "REBALANCE_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "继续作为策略资金袖套与目标贡献证据。",
+      "delete_candidate_fields": []
+    },
+    {
+      "id": "LEG-DISP-019",
+      "legacy_data_id": "LEG-DATA-005",
+      "table": "rebalance_proposals",
+      "model": "RebalanceProposal",
+      "source": "apps/api/app/models/rebalance.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["account_id->accounts.id:CASCADE", "investment_policy_id->investment_policies.id:RESTRICT", "portfolio_id->portfolios.id:CASCADE", "risk_budget_id->risk_budgets.id:RESTRICT", "target_portfolio_id->target_portfolios.id:CASCADE", "user_id->users.id:NO ACTION"],
+      "write_set": "REBALANCE_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "AdjustmentProposal；保留输入快照、成本/风险证据、理由和人工审阅。",
+      "delete_candidate_fields": ["converted_at 与转订单语义"]
+    },
+    {
+      "id": "LEG-DISP-020",
+      "legacy_data_id": "LEG-DATA-005",
+      "table": "rebalance_legs",
+      "model": "RebalanceLeg",
+      "source": "apps/api/app/models/rebalance.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["account_id->accounts.id:RESTRICT", "instrument_id->instruments.id:RESTRICT", "order_plan_id->order_plans.id:SET NULL", "proposal_id->rebalance_proposals.id:CASCADE"],
+      "write_set": "REBALANCE_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "AdjustmentProposalLine；保留建议数量、成本、约束和理由。",
+      "delete_candidate_fields": ["order_plan_id"]
+    },
+    {
+      "id": "LEG-DISP-021",
+      "legacy_data_id": "LEG-DATA-005",
+      "table": "rebalance_fx_requirements",
+      "model": "RebalanceFxRequirement",
+      "source": "apps/api/app/models/rebalance.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["destination_account_id->accounts.id:RESTRICT", "fx_conversion_plan_id->fx_conversion_plans.id:SET NULL", "proposal_id->rebalance_proposals.id:CASCADE", "source_account_id->accounts.id:RESTRICT"],
+      "write_set": "REBALANCE_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-IMMUTABLE-FACT",
+      "rollback": "RB-MIGRATION-BATCH",
+      "migration_target": "ManualCashAdjustmentRequirement；只生成外部手工行动，不创建券商 submission。",
+      "delete_candidate_fields": ["fx_conversion_plan_id 的自动执行衔接语义"]
+    },
+    {
+      "id": "LEG-DISP-022",
+      "legacy_data_id": "LEG-DATA-005",
+      "table": "rebalance_adjustments",
+      "model": "RebalanceAdjustment",
+      "source": "apps/api/app/models/rebalance.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["created_by_user_id->users.id:RESTRICT", "proposal_id->rebalance_proposals.id:CASCADE"],
+      "write_set": "REBALANCE_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-DECISION-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "继续作为不可变人工调整版本。",
+      "delete_candidate_fields": []
+    },
+    {
+      "id": "LEG-DISP-023",
+      "legacy_data_id": "LEG-DATA-006",
+      "table": "reconciliation_runs",
+      "model": "ReconciliationRun",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-RECON-OPEN", "STATE-RECON-CLOSED"],
+      "foreign_keys": ["account_id->accounts.id:CASCADE", "binding_id->broker_account_bindings.id:SET NULL", "portfolio_id->portfolios.id:CASCADE", "user_id->users.id:NO ACTION"],
+      "write_set": "RECONCILIATION_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-FACT-7Y",
+      "backup": "BKP-QUARANTINE",
+      "rollback": "RB-QUARANTINE",
+      "migration_target": "ExternalFactReconciliationRun；来源改为离线导入/人工事实，不依赖实时 binding。",
+      "delete_candidate_fields": ["binding_id", "主动补拉调度语义"]
+    },
+    {
+      "id": "LEG-DISP-024",
+      "legacy_data_id": "LEG-DATA-006",
+      "table": "reconciliation_issues",
+      "model": "ReconciliationIssue",
+      "source": "apps/api/app/models/broker.py",
+      "disposition": "MIGRATE",
+      "state_rules": ["STATE-RECON-OPEN", "STATE-RECON-CLOSED"],
+      "foreign_keys": ["account_id->accounts.id:CASCADE", "order_id->orders.id:SET NULL", "portfolio_id->portfolios.id:CASCADE", "run_id->reconciliation_runs.id:CASCADE", "user_id->users.id:NO ACTION"],
+      "write_set": "RECONCILIATION_WRITE",
+      "read_set": "TRADING_READ",
+      "retention": "RET-FACT-7Y",
+      "backup": "BKP-QUARANTINE",
+      "rollback": "RB-QUARANTINE",
+      "migration_target": "ExternalFactReconciliationIssue；保留差异、严重性、解决说明和阻断历史。",
+      "delete_candidate_fields": ["order_id 的执行阻断耦合"]
+    },
+    {
+      "id": "LEG-DISP-025",
+      "legacy_data_id": "LEG-DATA-007",
+      "table": "broker_statement_imports",
+      "model": "BrokerStatementImport",
+      "source": "apps/api/app/models/broker_statement.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["account_id->accounts.id:CASCADE", "portfolio_id->portfolios.id:CASCADE", "user_id->users.id:NO ACTION"],
+      "write_set": "STATEMENT_WRITE",
+      "read_set": "OFFLINE_FACT_READ",
+      "retention": "RET-IMPORT-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "迁往数据导入/组合外部事实入口，保持文件 hash、预览、显式应用和审计。",
+      "delete_candidate_fields": []
+    },
+    {
+      "id": "LEG-DISP-026",
+      "legacy_data_id": "LEG-DATA-007",
+      "table": "broker_statement_entries",
+      "model": "BrokerStatementEntry",
+      "source": "apps/api/app/models/broker_statement.py",
+      "disposition": "KEEP",
+      "state_rules": ["STATE-PRESERVE-ALL"],
+      "foreign_keys": ["materialized_cash_movement_id->cash_movements.id:SET NULL", "materialized_corporate_action_settlement_id->corporate_action_broker_settlements.id:SET NULL", "materialized_order_id->orders.id:SET NULL", "materialized_order_plan_id->order_plans.id:SET NULL", "materialized_trade_id->trades.id:SET NULL", "statement_import_id->broker_statement_imports.id:CASCADE"],
+      "write_set": "STATEMENT_WRITE",
+      "read_set": "OFFLINE_FACT_READ",
+      "retention": "RET-IMPORT-7Y",
+      "backup": "BKP-CURRENT",
+      "rollback": "RB-KEEP",
+      "migration_target": "继续作为不可变来源行与 materialization lineage。",
+      "delete_candidate_fields": []
+    }
+  ],
+  "protected_dependents": [
+    {
+      "table": "audit_logs",
+      "reason": "记录批准、撤销、导入、对账和迁移操作；不得因执行源码退役而删除。"
+    },
+    {
+      "table": "cash_movements",
+      "reason": "保存成交、换汇、费用、税和公司行动的现金事实。"
+    },
+    {
+      "table": "positions",
+      "reason": "保存已发生交易与外部事实应用后的组合数量。"
+    },
+    {
+      "table": "position_lots",
+      "reason": "保存成本批次和税务/归因基础。"
+    },
+    {
+      "table": "trade_lot_allocations",
+      "reason": "保存成交到成本批次的不可变分配。"
+    },
+    {
+      "table": "corporate_action_entitlements",
+      "reason": "保存股权登记日冻结的权益事实。"
+    },
+    {
+      "table": "corporate_action_ledger_events",
+      "reason": "保存公司行动账本事件。"
+    },
+    {
+      "table": "corporate_action_lot_allocations",
+      "reason": "保存公司行动到持仓批次的分配。"
+    },
+    {
+      "table": "corporate_action_broker_settlements",
+      "reason": "保存离线券商结算与公司行动核对证据。"
+    }
+  ],
+  "runtime_audit_requirements": {
+    "required_tables": [
+      "broker_credentials",
+      "broker_connections",
+      "broker_account_bindings",
+      "broker_live_admissions",
+      "orders",
+      "fx_conversion_submissions",
+      "reconciliation_runs",
+      "reconciliation_issues"
+    ],
+    "dangerous_fx_statuses": ["pending_submission", "submission_unknown", "confirmation_pending", "submitted", "awaiting_settlement", "confirmation_required", "reconciliation_required", "failed"],
+    "active_order_statuses": ["pending_submit", "submitted", "partially_filled", "cancel_pending"],
+    "credential_group_fields": ["status", "encryption_version", "key_version"],
+    "forbidden_output_fields": ["encrypted_secret_ref", "secret_hint", "token", "password", "raw_payload"]
+  }
+}

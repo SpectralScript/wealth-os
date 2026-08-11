@@ -10,7 +10,7 @@
 ## 核验基线
 
 - 分支：`codex/scaffold-wealth-os`。
-- API router：`apps/api/app/main.py:177..206` 当前装配 30 组 router。
+- API router：`apps/api/app/api/v1/` 当前有 29 个 router 模块；`apps/api/app/main.py:177..206` 共执行 30 次注册，其中 health 同时注册无版本与 v1 路径。
 - Web 页面：`apps/web/src/app/` 当前包含 42 个 `page.tsx` 和 1 个公开 route handler。
 - Web feature：auth、dashboard、data-platform、market、research、review、settings、trading、workflows。
 - 自动测试：124 个 API `test_*.py`，57 个 Web `*.test.ts(x)` 文件。
@@ -26,6 +26,14 @@
 | PARTIAL | 存在相邻能力，但对象、状态、入口或异常闭环不完整 | 先设计兼容映射，再增量改造 |
 | MISSING | 没有可作为目标事实所有者的实现 | 新建最小纵向切片 |
 | MISALIGNED | 能力存在，但与最终产品边界或信息架构冲突 | 冻结扩展，迁移可用事实，隔离/退役旧路径 |
+
+成熟度描述目标需求与当前实现的距离，不代替现有能力的工程处置。`P00-G01-T02` 的逐项处置使用“复用/改造/退役/待定”四类，详见[当前能力处置清单](wealth-os-current-capability-inventory.md)。清单以 69 项互斥规则覆盖 42 个页面、31 个 API/route 入口文件、126 个应用服务文件、56 个模型/领域模型文件、17 个任务运行文件和 27 个运维文件，并逐项回链需求 ID；`scripts/verify_wealth_os_implementation_map.py` 防止路径漏登、重复归类和无效需求引用。
+
+状态语义不得从本映射中的成熟度名称推断。`P00-G01-T04` 的[状态语义目录](wealth-os-state-semantics.md)已把对象治理、Task、ProgramRun、业务、确认、连接和数据质量分成 7 层，覆盖当前 78 个 Python `Enum/StrEnum`、7 个 API `Literal`、96 个 ORM 状态字段、135 个 schema 状态字段和 27 个 Web status-bearing 类型/API 文件；`scripts/verify_wealth_os_state_semantics.py` 阻止新增状态符号或前端映射未登记。
+
+入口存在也不等于目标信息架构已经落地。`P00-G01-T05` 的[URL 迁移与兼容清单](wealth-os-url-migration-inventory.md)逐项登记当前 42 个 `page.tsx`、39 个主导航路径、28 个 workspace/alias、23 个代码深链根路径，以及 52 个路由消费者和 60 个字面量生产文件；`scripts/verify_wealth_os_url_migration.py` 防止新增页面、导航或代码深链未指定目标、兼容期和退役方向。
+
+产品边界文档一致也不能替代代码可达性证明。`P00-G02-T01/T02` 的[产品边界冲突清单](wealth-os-product-boundary-conflicts.md)逐份审计 5 份产品/架构权威文档和全部 8 份运维 Markdown；一项直接冲突和五项歧义口径均已解决，`scripts/verify_wealth_os_product_boundaries.py` 固定校验来源集合、文本快照和处置回链。`P00-G02-T03` 的[遗留外部执行清单](wealth-os-legacy-execution-inventory.md)以 25 条调用路径证明完整 IBKR FX 写链、默认 broker Worker/Scheduler、凭证/准入/UI 暴露、默认仅 paper 的股票 adapter、QMT/PTrade unavailable 壳和合法离线 IBKR/Futu 文件解析，并以 5 组快照覆盖相关源码、运行、测试、allowlist 和迁移文件。T04 的执行边界门禁阻止新增或重新启用外部写，T05 已关闭默认生产装配，T06 的[最终处置清单](wealth-os-legacy-execution-disposition.md)为 26 张表和 28 个源码路径建立四类处置；BND-004 当前为 `RESOLVED`，物理迁移或销毁仍须独立任务与授权。
 
 ## 产品模块映射
 
@@ -202,11 +210,32 @@
 - `apps/web/src/features/auth/`、`settings/`
 - `infra/backup/`、`scripts/ops/`
 
-可复用：用户、角色、会话、审计、系统健康、配置、备份/恢复脚本和部分设置。
+可复用：用户、角色、会话、审计、系统健康、配置、已验证的 PostgreSQL custom dump、不可变 manifest/receipt、隔离重复恢复和部分设置。
 
-主要差距：没有全局搜索、统一通知、首次设置、完整数据便携、备份 UI、跨模块活动记录和用户可理解的诊断包。
+主要差距：没有全局搜索、统一通知、首次设置、完整数据便携、备份 UI、对象存储/配置恢复、跨模块活动记录和用户可理解的诊断包。
 
 处置：按 P01/P02 先补平台壳层、首次设置和工作台所需公共能力，发布前再完成可移植与恢复 UI。
+
+## 目标事实所有权与模型级结论
+
+以下表格是 `P00-G01-T03` 的模型级入口；140 个当前 ORM 类、写入口、只读投影、重叠事实和逐项迁移方式见[事实所有权与当前模型处置矩阵](wealth-os-fact-ownership.md)。
+
+| 目标事实组 | 唯一 owner | 目标聚合摘要 | 当前结论 |
+| --- | --- | --- | --- |
+| 数据与证券参考 | 数据管理 | DataAsset、Source、DatasetSnapshot、数据质量、血缘和参考身份 | 已有，保留数据核心并拆分通用 Connection 授权 |
+| 研究证据 | 投资研究 | ResearchProject、MaterialReference、Evidence、Hypothesis、ResearchConclusion | 缺失；ResearchRun/SourceDocument 不是研究聚合 |
+| 量化运行与结果 | 量化分析 | QuantProject、Experiment、BacktestRun、ModelEvaluation | 部分；保留计算并重组项目、运行和采用语义 |
+| 账户、持仓与交易事实 | 组合管理 | Portfolio、Account、Position、Transaction、Valuation/PerformanceSnapshot | 部分；消除当前值、快照和外部输入的重复事实 |
+| 风险结果 | 风险管理 | RiskDefinition、RiskSnapshot、RiskIssue、RiskAlert、RiskException | 部分；从 portfolio/order 语义迁出 |
+| 建议、决策与外部事实 | 投资决策 | AdjustmentProposal、Decision、ExternalFactImport、ReconciliationIssue | 缺失；RebalanceProposal/OrderPlan/WorkflowApproval 不能冒充 Decision |
+| 复盘 | 复盘 | Review、AttributionFinding、ImprovementAction | 部分；组合数值只按版本引用 |
+| 用户任务 | 任务管理 | Task、WaitingReason、ConfirmationRequest、RecoveryAction | 缺失；WorkflowTask 只作兼容来源 |
+| 程序运行 | 任务管理 | ProgramRun、RunStep、Finding、ArtifactReference、Attempt | 缺失；Job/Data/Research/Workflow run 后续建立关联投影 |
+| 连接 | 连接管理 | Connection、Capability、AuthorizationReference、HealthCheck、SyncCursor | 缺失；Source 部分复用，BrokerConnection 不复用 |
+| AI 请求与候选 | AI 平台 | AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion | 缺失，P06 前保持禁用 |
+| 身份、偏好、通知与诊断 | 平台公共功能 | User、Session、Preference、Notification、Activity、Backup、Diagnostic | 部分；统一公共入口和活动索引 |
+
+工作台和学习没有独立投资业务事实。`DEC-20260812-03` 已确认学习入口并入任务、复盘和 Obsidian 连接，并授权物理删除 PaperBroker 与真实 connector 实现。历史 Broker/Order 混合事实仍由只读档案临时保管：可证明的分析产物迁往量化，核对后的外部事实迁往投资决策，最终组合事实只能由组合管理追加写入；源码授权不等于合法事实删除授权。
 
 ## 当前 URL 到目标模块
 
@@ -221,7 +250,7 @@
 | `/portfolio`、`/trading/[workspace]` | 组合、风险、计划、执行混合 | `/portfolios`、`/risk`、`/decisions` 分属目标模块 |
 | `/orders`、`/brokers` | 历史交易能力 | 不进入目标导航；迁移外部事实后隔离/退役 |
 | `/reviews/[workspace]`、`/performance` | 多种复盘/绩效入口 | `/reviews` 容器；绩效事实仍归组合 |
-| `/learning` | 旧一级入口 | 默认并入复盘改进、Task 和 Obsidian 连接，等待用户决策 |
+| `/learning` | 旧一级入口 | `DEC-20260812-03` 已确认并入复盘改进、Task 和 Obsidian 连接，不保留聚合页 |
 | `/settings/[workspace]`、`/system` | 设置与系统混合 | 设置下分连接、偏好、备份、活动和诊断 |
 
 ## 必须隔离的代码锚点
@@ -246,6 +275,8 @@ rg -n "Broker|Order|LiveAdmission|WorkflowRun|JobRun" apps/api apps/web/src
 find apps/web/src/app -name 'page.tsx' -o -name 'route.ts'
 find apps/api/tests -name 'test_*.py'
 find apps/web \( -name '*.test.ts' -o -name '*.test.tsx' \)
+python3 scripts/verify_wealth_os_implementation_map.py
+python3 scripts/verify_wealth_os_fact_ownership.py
 ```
 
 命令输出是重新核验入口，不是验收本身。

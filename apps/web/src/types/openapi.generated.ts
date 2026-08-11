@@ -254,15 +254,6 @@ export type OpenApiSchemas = {
     symbol: string;
     trade_date: string;
   };
-  "BrokerAccountBindingCreate": {
-    account_id: string;
-    connection_id: string;
-    external_account_id: string;
-    portfolio_id: string;
-    reconciliation_interval_minutes?: number;
-    snapshot_max_age_minutes?: number;
-    status?: "active" | "paused";
-  };
   "BrokerAccountBindingRead": {
     account_id: string;
     connection_id: string;
@@ -282,11 +273,6 @@ export type OpenApiSchemas = {
     updated_at: string;
     user_id: string;
   };
-  "BrokerAccountBindingUpdate": {
-    reconciliation_interval_minutes?: number | null;
-    snapshot_max_age_minutes?: number | null;
-    status?: "active" | "paused" | null;
-  };
   "BrokerConnectionRead": {
     broker_type: string;
     capabilities: Record<string, unknown>;
@@ -297,86 +283,6 @@ export type OpenApiSchemas = {
     last_synced_at: string | null;
     status: string;
     updated_at: string;
-  };
-  "BrokerCredentialRead": {
-    connection_id: string;
-    created_at: string;
-    encryption_version: string;
-    id: string;
-    key_name: string;
-    key_version: string | null;
-    last_used_at: string | null;
-    rewrapped_at: string | null;
-    rotated_at: string | null;
-    secret_hint: string;
-    secret_version: number;
-    status: string;
-    updated_at: string;
-  };
-  "BrokerCredentialRewrapRead": {
-    key_version: string;
-    rewrapped_count: number;
-  };
-  "BrokerCredentialWrite": {
-    key_name: string;
-    secret_value: string;
-  };
-  "BrokerExecutionSnapshot": {
-    broker_order_id: string;
-    commission: number | string;
-    currency: string;
-    execution_id: string;
-    price: number | string;
-    quantity: number | string;
-    tax: number | string;
-    traded_at: string;
-  };
-  "BrokerLiveAdmissionCreate": {
-    allowed_strategy_version_ids: Array<string>;
-    allowed_symbols: Array<string>;
-    approval_reason: string;
-    automation_level?: "L2";
-    binding_id: string;
-    expires_at: string;
-    market: "CN" | "HK" | "US";
-    max_daily_notional: number | string;
-    max_order_notional: number | string;
-    minimum_shadow_days?: number;
-    window_end: string;
-    window_start: string;
-    window_timezone: string;
-  };
-  "BrokerLiveAdmissionRead": {
-    account_id: string;
-    allowed_strategy_version_ids: Array<string>;
-    allowed_symbols: Array<string>;
-    approval_reason: string;
-    approved_at: string;
-    approved_by_user_id: string;
-    automation_level: string;
-    binding_id: string;
-    created_at: string;
-    expires_at: string;
-    id: string;
-    market: string;
-    max_daily_notional: string;
-    max_order_notional: string;
-    minimum_shadow_days: number;
-    portfolio_id: string;
-    requires_manual_confirmation: boolean;
-    revocation_reason: string | null;
-    revoked_at: string | null;
-    revoked_by_user_id: string | null;
-    shadow_days_at_approval: number;
-    status: string;
-    updated_at: string;
-    version: number;
-    window_end: string;
-    window_start: string;
-    window_timezone: string;
-  };
-  "BrokerLiveAdmissionRevoke": {
-    reason: string;
   };
   "BrokerOrderEventCreate": {
     broker_status: string;
@@ -417,19 +323,6 @@ export type OpenApiSchemas = {
     received_at: string;
     tax: string;
   };
-  "BrokerOrderSnapshot": {
-    broker_order_id: string;
-    filled_quantity: number | string;
-    remaining_quantity: number | string;
-    status: string;
-  };
-  "BrokerPositionSnapshot": {
-    available_quantity: number | string;
-    instrument_id?: string | null;
-    market: string;
-    quantity: number | string;
-    symbol: string;
-  };
   "BrokerSafetySwitchRead": {
     activated_at: string | null;
     broker_type: string;
@@ -444,49 +337,6 @@ export type OpenApiSchemas = {
     scope_type: string;
     switch_code: string;
     updated_at: string;
-  };
-  "BrokerSafetySwitchUpsert": {
-    broker_type?: "*" | "simulated" | "paper" | "live";
-    environment?: "*" | "sandbox" | "production";
-    is_active: boolean;
-    portfolio_id?: string | null;
-    reason?: string | null;
-    scope_id: string;
-    scope_type: "global" | "portfolio" | "adapter";
-    switch_code: "emergency_stop";
-  };
-  "BrokerShadowObservationRead": {
-    binding_id: string;
-    blocking_issue_count: number;
-    coverage: Record<string, unknown>;
-    created_at: string;
-    id: string;
-    issue_count: number;
-    observed_at: string;
-    observed_on: string;
-    reconciliation_run_id: string | null;
-    status: string;
-    summary: Record<string, unknown>;
-  };
-  "BrokerShadowReadinessRead": {
-    binding_id: string;
-    blockers: Array<string>;
-    expected_trade_dates: Array<string>;
-    failed_trade_dates: Array<string>;
-    latest_observed_on: string | null;
-    market: string;
-    minimum_shadow_days: number;
-    missing_trade_dates: Array<string>;
-    partial_trade_dates: Array<string>;
-    passed_shadow_days: number;
-    passed_trade_dates: Array<string>;
-    ready: boolean;
-  };
-  "BrokerSnapshotCoverage": {
-    cash?: boolean;
-    executions?: boolean;
-    orders?: boolean;
-    positions?: boolean;
   };
   "BrokerStatementEntryRead": {
     created_at: string;
@@ -1375,11 +1225,6 @@ export type OpenApiSchemas = {
     expected_version: number;
     reason: string;
   };
-  "FxConversionConfirmationRequest": {
-    confirmation_id: string;
-    confirmed: true;
-    expected_version: number;
-  };
   "FxConversionExecutionRead": {
     created_at: string;
     destination_cash_movement_id: string | null;
@@ -1449,10 +1294,6 @@ export type OpenApiSchemas = {
     submission?: OpenApiSchemas["FxConversionSubmissionRead"] | null;
     updated_at: string;
     user_id: string;
-  };
-  "FxConversionSubmissionCreate": {
-    expected_version: number;
-    idempotency_key: string;
   };
   "FxConversionSubmissionRead": {
     baseline_ledger: Record<string, unknown>;
@@ -1888,8 +1729,8 @@ export type OpenApiSchemas = {
   };
   "OrderPlanApproveRequest": {
     account_id: string;
-    broker_type?: "simulated" | "paper";
-    environment?: "sandbox" | "production";
+    broker_type?: "simulated";
+    environment?: "sandbox";
     idempotency_key: string;
     warn_reason?: string | null;
   };
@@ -2701,22 +2542,6 @@ export type OpenApiSchemas = {
     expected_review_version: number;
     reason: string;
   };
-  "ReconciliationCreate": {
-    account_id: string;
-    as_of: string;
-    available_cash: number | string;
-    broker_type: string;
-    cash_balance: number | string;
-    coverage?: OpenApiSchemas["BrokerSnapshotCoverage"];
-    currency: string;
-    environment: string;
-    execution_window_start?: string | null;
-    executions?: Array<OpenApiSchemas["BrokerExecutionSnapshot"]>;
-    orders?: Array<OpenApiSchemas["BrokerOrderSnapshot"]>;
-    portfolio_id: string;
-    positions?: Array<OpenApiSchemas["BrokerPositionSnapshot"]>;
-    raw_payload?: Record<string, unknown>;
-  };
   "ReconciliationIssueRead": {
     actual: Record<string, unknown>;
     blocks_submission: boolean;
@@ -2731,10 +2556,6 @@ export type OpenApiSchemas = {
     run_id: string;
     severity: string;
     status: string;
-  };
-  "ReconciliationIssueResolve": {
-    resolution_note: string;
-    status?: "resolved" | "ignored";
   };
   "ReconciliationRunRead": {
     account_id: string;

@@ -1,0 +1,30 @@
+{
+  "project_id": "research-project-sample-001",
+  "expected_counts": {
+    "zotero_materials": 2,
+    "obsidian_materials": 2,
+    "evidence": 5,
+    "supporting_evidence": 3,
+    "opposing_evidence": 2,
+    "hypothesis_versions": 3,
+    "activity_events": 7
+  },
+  "current_hypothesis": {
+    "id": "hypothesis-margin-001",
+    "version": 3,
+    "status": "approved"
+  },
+  "conclusion_trace": {
+    "conclusion_id": "research-conclusion-sample-001",
+    "hypothesis_ref": {"id": "hypothesis-margin-001", "version": 3},
+    "required_directions": ["support", "oppose"],
+    "required_providers": ["zotero", "obsidian"],
+    "requires_human_confirmation": true,
+    "creates_investment_decision": false
+  },
+  "degraded_connection_case": {
+    "material_ref_id": "material-obsidian-002",
+    "health_status": "stale",
+    "relationship_retained": true
+  }
+}

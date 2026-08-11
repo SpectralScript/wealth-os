@@ -103,12 +103,6 @@ services:
       DATA_VAULT_TOKEN: ${DATA_VAULT_TOKEN:-}
       DATA_VAULT_TIMEOUT_SECONDS: ${DATA_VAULT_TIMEOUT_SECONDS:-5}
       DATA_SOURCE_CREDENTIAL_SECRET: ${DATA_SOURCE_CREDENTIAL_SECRET:-}
-      BROKER_LIVE_TRADING_ENABLED: ${BROKER_LIVE_TRADING_ENABLED:-false}
-      BROKER_EVENT_WEBHOOK_SECRET: ${BROKER_EVENT_WEBHOOK_SECRET:-}
-      BROKER_CONNECTION_WEBHOOK_SECRETS: ${BROKER_CONNECTION_WEBHOOK_SECRETS:-{}}
-      BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS: ${BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS:-300}
-      BROKER_CREDENTIAL_MASTER_KEYS: ${BROKER_CREDENTIAL_MASTER_KEYS:-{}}
-      BROKER_CREDENTIAL_CURRENT_KEY_ID: ${BROKER_CREDENTIAL_CURRENT_KEY_ID:-}
       TUSHARE_TOKEN: ${TUSHARE_TOKEN:-}
       TUSHARE_BASE_URL: ${TUSHARE_BASE_URL:-https://api.tushare.pro}
     depends_on:
@@ -184,7 +178,6 @@ services:
       ARTIFACT_S3_BUCKET: ${ARTIFACT_S3_BUCKET:-wealthquant-artifacts}
       ARTIFACT_S3_ACCESS_KEY: ${ARTIFACT_S3_ACCESS_KEY:-}
       ARTIFACT_S3_SECRET_KEY: ${ARTIFACT_S3_SECRET_KEY:-}
-      BROKER_LIVE_TRADING_ENABLED: "false"
       BLIS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
       NUMBA_CACHE_DIR: /tmp/numba-cache
@@ -239,7 +232,6 @@ services:
       CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: ${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-840}
       CELERY_TASK_TIME_LIMIT_SECONDS: ${CELERY_TASK_TIME_LIMIT_SECONDS:-900}
       RESEARCH_JOB_STALE_AFTER_SECONDS: ${RESEARCH_JOB_STALE_AFTER_SECONDS:-300}
-      BROKER_LIVE_TRADING_ENABLED: "false"
       BLIS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
       NUMBA_CACHE_DIR: /tmp/numba-cache
@@ -335,7 +327,6 @@ services:
       TUSHARE_BASE_URL: ${TUSHARE_BASE_URL:-https://api.tushare.pro}
       CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: ${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-840}
       CELERY_TASK_TIME_LIMIT_SECONDS: ${CELERY_TASK_TIME_LIMIT_SECONDS:-900}
-      BROKER_LIVE_TRADING_ENABLED: "false"
       UV_CACHE_DIR: /tmp/uv-cache
     depends_on:
       artifact-init:
@@ -393,99 +384,6 @@ services:
       DOCUMENT_ARCHIVE_ALLOWED_HOSTS: ${DOCUMENT_ARCHIVE_ALLOWED_HOSTS:-}
       CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: ${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-840}
       CELERY_TASK_TIME_LIMIT_SECONDS: ${CELERY_TASK_TIME_LIMIT_SECONDS:-900}
-      BROKER_LIVE_TRADING_ENABLED: "false"
-      UV_CACHE_DIR: /tmp/uv-cache
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    read_only: true
-    tmpfs:
-      - /tmp:size=64m,mode=1777
-    pids_limit: 64
-    security_opt:
-      - no-new-privileges:true
-
-  broker-worker:
-    image: ${API_IMAGE}
-    build:
-      context: .
-      dockerfile: infra/docker/api.Dockerfile
-      target: production
-    restart: unless-stopped
-    user: "10001:10001"
-    command:
-      [
-        "uv",
-        "run",
-        "--no-dev",
-        "celery",
-        "-A",
-        "app.workers.broker_celery_app:broker_celery_app",
-        "worker",
-        "--loglevel=INFO",
-        "--queues=${CELERY_BROKER_QUEUE:-broker}",
-        "--concurrency=1",
-        "--hostname=broker@%h",
-      ]
-    environment:
-      APP_ENV: ${APP_ENV}
-      APP_VERSION: ${APP_VERSION}
-      DATABASE_URL: ${DATABASE_URL}
-      REDIS_URL: ${REDIS_URL}
-      CELERY_BROKER_QUEUE: ${CELERY_BROKER_QUEUE:-broker}
-      BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS: ${BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS:-900}
-      BROKER_FX_SCAN_INTERVAL_SECONDS: ${BROKER_FX_SCAN_INTERVAL_SECONDS:-15}
-      BROKER_CONNECTOR_ENDPOINTS: ${BROKER_CONNECTOR_ENDPOINTS:-{}}
-      BROKER_CONNECTOR_TOKENS: ${BROKER_CONNECTOR_TOKENS:-{}}
-      BROKER_CONNECTOR_TIMEOUT_SECONDS: ${BROKER_CONNECTOR_TIMEOUT_SECONDS:-15}
-      BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES: ${BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES:-4194304}
-      BROKER_CREDENTIAL_MASTER_KEYS: ${BROKER_CREDENTIAL_MASTER_KEYS:-{}}
-      BROKER_CREDENTIAL_CURRENT_KEY_ID: ${BROKER_CREDENTIAL_CURRENT_KEY_ID:-}
-      BROKER_LIVE_TRADING_ENABLED: "false"
-      UV_CACHE_DIR: /tmp/uv-cache
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    read_only: true
-    tmpfs:
-      - /tmp:size=128m,mode=1777
-    pids_limit: 128
-    security_opt:
-      - no-new-privileges:true
-
-  broker-scheduler:
-    image: ${API_IMAGE}
-    build:
-      context: .
-      dockerfile: infra/docker/api.Dockerfile
-      target: production
-    restart: unless-stopped
-    user: "10001:10001"
-    command:
-      [
-        "uv",
-        "run",
-        "--no-dev",
-        "celery",
-        "-A",
-        "app.workers.broker_celery_app:broker_celery_app",
-        "beat",
-        "--loglevel=INFO",
-        "--schedule=/tmp/broker-celerybeat-schedule",
-      ]
-    environment:
-      APP_ENV: ${APP_ENV}
-      APP_VERSION: ${APP_VERSION}
-      DATABASE_URL: ${DATABASE_URL}
-      REDIS_URL: ${REDIS_URL}
-      CELERY_BROKER_QUEUE: ${CELERY_BROKER_QUEUE:-broker}
-      BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS: ${BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS:-900}
-      BROKER_FX_SCAN_INTERVAL_SECONDS: ${BROKER_FX_SCAN_INTERVAL_SECONDS:-15}
-      BROKER_LIVE_TRADING_ENABLED: "false"
       UV_CACHE_DIR: /tmp/uv-cache
     depends_on:
       postgres:

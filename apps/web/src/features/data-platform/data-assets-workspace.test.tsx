@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationProvider } from "@/components/ui/notification";
 import { DataAssetsWorkspace } from "@/features/data-platform/data-assets-workspace";
+import { formatDataPlatformDateTime } from "@/features/data-platform/data-platform-presenters";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import type { DataPlatformClient } from "@/lib/api/data-platform";
 import type { StandardDataItemPageRead } from "@/types/data-platform";
@@ -84,7 +85,11 @@ describe("标准数据目录与缓存管理", () => {
     expect(within(dialog).getByRole("heading", { name: "缓存管理 · A 股日行情" })).toBeTruthy();
     expect(await within(dialog).findByText("000001.SZ")).toBeTruthy();
     expect(within(dialog).getAllByText("1,024 行")).toHaveLength(2);
-    expect(within(dialog).getByText(/有效至 2026年8月2日 10:00/)).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        `有效至 ${formatDataPlatformDateTime(cacheOverview.entries[0].fresh_until)}`,
+      ),
+    ).toBeTruthy();
     expect(listStandardDataCache).toHaveBeenCalledWith("cn_a_daily_bars", "all", expect.anything());
 
     fireEvent.click(within(dialog).getByRole("button", { name: "重新获取" }));

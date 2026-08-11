@@ -1,0 +1,107 @@
+{
+  "task_id": "P00-G03-T06",
+  "design_system": "shadcn/ui",
+  "repository_component_root": "apps/web/src/components/ui",
+  "allowed_components": [
+    "Alert",
+    "Badge",
+    "Button",
+    "Card",
+    "Dialog",
+    "EmptyState",
+    "Field",
+    "FieldGroup",
+    "FieldLabel",
+    "LoadingState",
+    "Popover",
+    "Select",
+    "Separator",
+    "Skeleton",
+    "StatusPill",
+    "Table",
+    "Textarea",
+    "sonner"
+  ],
+  "state_patterns": {
+    "LOADING": {
+      "required_components": ["LoadingState", "Skeleton"],
+      "announcement": "polite",
+      "requires_primary_action": false,
+      "semantic_rule": "保留页面骨架和稳定标题，不显示伪造的旧数据。"
+    },
+    "EMPTY": {
+      "required_components": ["EmptyState", "Button"],
+      "announcement": "polite",
+      "requires_primary_action": true,
+      "semantic_rule": "说明为何为空，并提供真实初始化或检查动作；空队列不等于无需巡检。"
+    },
+    "READY": {
+      "required_components": ["Card", "StatusPill"],
+      "announcement": "off",
+      "requires_primary_action": true,
+      "semantic_rule": "展示 as_of、来源、版本和事实 owner，不在前端推导权威状态。"
+    },
+    "WAITING_HUMAN": {
+      "required_components": ["Alert", "StatusPill", "Button", "Dialog"],
+      "announcement": "assertive",
+      "requires_primary_action": true,
+      "semantic_rule": "展示待确认对象、证据、影响和唯一下一步，不冒充 ProgramRun running。"
+    },
+    "BLOCKED": {
+      "required_components": ["Alert", "StatusPill", "Button"],
+      "announcement": "assertive",
+      "requires_primary_action": true,
+      "semantic_rule": "展示阻断原因、影响、owner 和解除条件，不静默降级或绕过门禁。"
+    },
+    "FAILED": {
+      "required_components": ["Alert", "Button", "sonner"],
+      "announcement": "assertive",
+      "requires_primary_action": true,
+      "semantic_rule": "区分可重试与不可重试，保留日志/诊断入口和相关对象。"
+    },
+    "RECOVERY": {
+      "required_components": ["Alert", "StatusPill", "Button"],
+      "announcement": "polite",
+      "requires_primary_action": true,
+      "semantic_rule": "说明已恢复范围、仍待处理内容和返回原任务的路径。"
+    }
+  },
+  "responsive_patterns": {
+    "desktop-workspace": {
+      "viewport": {"width": 1440, "height": 900},
+      "navigation": "persistent_sidebar",
+      "layout": "summary_and_detail",
+      "density": "comfortable",
+      "interaction_scope": "full_workflow",
+      "primary_action_placement": "page_header",
+      "table_behavior": "semantic_table"
+    },
+    "narrow-review": {
+      "viewport": {"width": 390, "height": 844},
+      "navigation": "compact_drawer",
+      "layout": "single_column",
+      "density": "comfortable_touch",
+      "interaction_scope": "review_remind_low_risk_confirm",
+      "primary_action_placement": "after_context",
+      "table_behavior": "summary_list_with_detail_link"
+    }
+  },
+  "accessibility": {
+    "minimum_touch_target_css_px": 44,
+    "keyboard_reachable": true,
+    "visible_focus": true,
+    "status_not_color_only": true,
+    "form_label_contract": "FieldLabel.htmlFor -> control.id",
+    "dialog_focus_return": true,
+    "reduced_motion_respected": true
+  },
+  "prohibited_patterns": [
+    "raw_form_controls_in_business_pages",
+    "color_only_status",
+    "hidden_high_risk_evidence_on_narrow",
+    "horizontal_scroll_as_only_access_to_information",
+    "automatic_business_approval",
+    "automatic_broker_order",
+    "front_end_authoritative_financial_calculation"
+  ]
+}

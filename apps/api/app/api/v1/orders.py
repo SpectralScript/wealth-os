@@ -156,7 +156,7 @@ def post_order_plan_risk_check(
     response_model=OrderRead,
     status_code=status.HTTP_201_CREATED,
     summary="批准订单草稿",
-    description="人工批准订单草稿，并使用幂等键创建 simulated 或 paper 券商订单。",
+    description="人工批准订单草稿，并使用幂等键创建 simulated/sandbox 模拟订单。",
 )
 def post_order_plan_approve(
     plan_id: str,
@@ -290,11 +290,8 @@ def post_order_broker_event(
 @router.post(
     "/{order_id}/cancel",
     response_model=OrderRead,
-    summary="撤销或请求撤销活动订单",
-    description=(
-        "simulated 订单立即撤销并释放预占；paper/实盘订单只发送撤单请求，"
-        "在券商最终回报到达前保持资源预占。"
-    ),
+    summary="撤销模拟订单",
+    description="仅撤销 simulated 订单并释放预占；WealthOS 不发送券商撤单请求。",
 )
 def post_order_cancel(
     order_id: str,

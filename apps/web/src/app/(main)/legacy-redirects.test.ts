@@ -11,7 +11,7 @@ describe("旧页面重定向目标", () => {
     expect(legacyRedirectTargets.strategies).toBe("/research/strategy-validation");
     expect(legacyRedirectTargets.backtests).toBe("/research/strategy-validation");
     expect(legacyRedirectTargets.portfolio).toBe("/trading/positions");
-    expect(legacyRedirectTargets.orders).toBe("/trading/plans");
+    expect(legacyRedirectTargets.orders).toBe("/trading/records");
     expect(legacyRedirectTargets.risk).toBe("/trading/risk");
     expect(legacyRedirectTargets.performance).toBe("/reviews/performance");
     expect(legacyRedirectTargets.brokers).toBe("/settings/trading-access");

@@ -1,0 +1,6 @@
+record_type,record_date,currency,external_id,traded_at,market,symbol,side,quantity,available_quantity,average_cost,last_price,market_value,price,commission,tax,other_fee,cash_balance,available_cash
+balance,2026-01-02,CNY,,,,,,,,,,,,,,,10000,10000
+position,2026-01-02,CNY,,,CN,SAMPLE-CN-STOCK,,10,10,10,10,100,,,,,,
+balance,2026-01-05,CNY,,,,,,,,,,,,,,,9990,9990
+position,2026-01-05,CNY,,,CN,SAMPLE-CN-STOCK,,11,11,10,10,110,,,,,,
+trade,2026-01-05,CNY,quantity-trade-001,2026-01-05T10:30:00+08:00,CN,SAMPLE-CN-STOCK,buy,1,,,,,10,0,0,0,,

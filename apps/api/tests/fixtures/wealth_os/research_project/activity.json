@@ -1,0 +1,47 @@
+{
+  "project_id": "research-project-sample-001",
+  "events": [
+    {
+      "id": "research-event-001",
+      "event_type": "project_created",
+      "occurred_at": "2026-02-01T09:00:00+08:00",
+      "object_ref": "research-project-sample-001"
+    },
+    {
+      "id": "research-event-002",
+      "event_type": "materials_linked",
+      "occurred_at": "2026-02-02T11:00:00+08:00",
+      "object_ref": "material-zotero-001"
+    },
+    {
+      "id": "research-event-003",
+      "event_type": "hypothesis_created",
+      "occurred_at": "2026-02-03T09:30:00+08:00",
+      "object_ref": "hypothesis-margin-001@1"
+    },
+    {
+      "id": "research-event-004",
+      "event_type": "counter_evidence_recorded",
+      "occurred_at": "2026-02-05T15:30:00+08:00",
+      "object_ref": "evidence-oppose-001"
+    },
+    {
+      "id": "research-event-005",
+      "event_type": "hypothesis_superseded",
+      "occurred_at": "2026-02-06T09:00:00+08:00",
+      "object_ref": "hypothesis-margin-001@1"
+    },
+    {
+      "id": "research-event-006",
+      "event_type": "hypothesis_approved",
+      "occurred_at": "2026-02-10T17:30:00+08:00",
+      "object_ref": "hypothesis-margin-001@3"
+    },
+    {
+      "id": "research-event-007",
+      "event_type": "conclusion_confirmed",
+      "occurred_at": "2026-02-11T09:00:00+08:00",
+      "object_ref": "research-conclusion-sample-001"
+    }
+  ]
+}

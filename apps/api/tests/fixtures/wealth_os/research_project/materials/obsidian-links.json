@@ -1,0 +1,38 @@
+{
+  "provider": "obsidian",
+  "connection_ref": "connection-obsidian-synthetic-001",
+  "read_only": true,
+  "body_copied": false,
+  "vault_ref": "obsidian-vault-synthetic-001",
+  "links": [
+    {
+      "material_ref_id": "material-obsidian-001",
+      "note_ref": "note-synthetic-margin-001",
+      "relative_path": "研究/样本公司/盈利韧性.md",
+      "canonical_uri": "obsidian://open?vault=Sample%20Vault&file=%E7%A0%94%E7%A9%B6%2F%E6%A0%B7%E6%9C%AC%E5%85%AC%E5%8F%B8%2F%E7%9B%88%E5%88%A9%E9%9F%A7%E6%80%A7",
+      "title": "样本公司盈利韧性",
+      "heading": "成本改善验证",
+      "block_id": "synthetic-margin-evidence",
+      "content_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "health": {
+        "status": "available",
+        "checked_at": "2026-02-10T08:05:00+08:00"
+      }
+    },
+    {
+      "material_ref_id": "material-obsidian-002",
+      "note_ref": "note-synthetic-valuation-001",
+      "relative_path": "研究/样本公司/估值敏感性.md",
+      "canonical_uri": "obsidian://open?vault=Sample%20Vault&file=%E7%A0%94%E7%A9%B6%2F%E6%A0%B7%E6%9C%AC%E5%85%AC%E5%8F%B8%2F%E4%BC%B0%E5%80%BC%E6%95%8F%E6%84%9F%E6%80%A7",
+      "title": "样本公司估值敏感性",
+      "heading": "需求下行情景",
+      "block_id": "synthetic-downside-case",
+      "content_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "health": {
+        "status": "stale",
+        "checked_at": "2026-02-10T08:05:00+08:00",
+        "finding": "合成样本故意模拟笔记链接暂时不可达；引用关系仍保留。"
+      }
+    }
+  ]
+}

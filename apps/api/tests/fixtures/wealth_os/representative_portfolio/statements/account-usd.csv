@@ -1,0 +1,11 @@
+record_type,record_date,currency,external_id,traded_at,cash_flow_type,market,symbol,side,quantity,available_quantity,price,average_cost,last_price,market_value,commission,tax,other_fee,amount,cash_balance,available_cash,corporate_action_type,entitlement_id,gross_cash_amount,cash_in_lieu,share_quantity_delta
+balance,2026-01-02,USD,,,,,,,,,,,,,,,,,20000,20000,,,,,
+position,2026-01-02,USD,,,,US,SAMPLE-US-STOCK,,20,20,,180,200,4000,,,,,,,,,,,
+position,2026-01-02,USD,,,,US,SAMPLE-US-FUND,,30,30,,240,250,7500,,,,,,,,,,,
+position,2026-01-02,USD,,,,US,SAMPLE-MANUAL-ASSET,,1,1,,5000,5000,5000,,,,,,,,,,,
+balance,2026-01-05,USD,,,,,,,,,,,,,,,,,20518,20518,,,,,
+position,2026-01-05,USD,,,,US,SAMPLE-US-STOCK,,15,15,,180,210,3150,,,,,,,,,,,
+position,2026-01-05,USD,,,,US,SAMPLE-US-FUND,,32,32,,240.7813,255,8160,,,,,,,,,,,
+position,2026-01-05,USD,,,,US,SAMPLE-MANUAL-ASSET,,1,1,,5000,5200,5200,,,,,,,,,,,
+trade,2026-01-05,USD,usd-trade-sell-stock-001,2026-01-05T10:00:00-05:00,,US,SAMPLE-US-STOCK,sell,5,,205,,,,2,0,0,,,,,,,,
+trade,2026-01-05,USD,usd-trade-buy-fund-001,2026-01-05T10:30:00-05:00,,US,SAMPLE-US-FUND,buy,2,,252,,,,1,0,0,,,,,,,,

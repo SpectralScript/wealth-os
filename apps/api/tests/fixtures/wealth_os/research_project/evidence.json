@@ -1,0 +1,88 @@
+{
+  "project_id": "research-project-sample-001",
+  "evidence": [
+    {
+      "id": "evidence-support-001",
+      "material_ref_id": "material-zotero-001",
+      "hypothesis_ref": {"id": "hypothesis-margin-001", "version": 1},
+      "direction": "support",
+      "claim": "合成报告显示单位制造成本同比下降，支持利润率具有缓冲空间。",
+      "source_locator": {
+        "attachment_key": "SYNTHA001",
+        "page": 12,
+        "section": "单位成本拆解"
+      },
+      "strength": "high",
+      "credibility": "high",
+      "effective_at": "2025-12-31T23:59:59+08:00",
+      "known_at": "2026-02-04T10:00:00+08:00",
+      "status": "active"
+    },
+    {
+      "id": "evidence-oppose-001",
+      "material_ref_id": "material-zotero-002",
+      "hypothesis_ref": {"id": "hypothesis-margin-001", "version": 1},
+      "direction": "oppose",
+      "claim": "合成行业情景显示订单增速可能低于初始假设，反对双位数收入增长前提。",
+      "source_locator": {
+        "attachment_key": "SYNTHA002",
+        "page": 7,
+        "section": "需求压力情景"
+      },
+      "strength": "high",
+      "credibility": "medium",
+      "effective_at": "2026-01-31T23:59:59+08:00",
+      "known_at": "2026-02-05T15:30:00+08:00",
+      "status": "active"
+    },
+    {
+      "id": "evidence-support-002",
+      "material_ref_id": "material-obsidian-001",
+      "hypothesis_ref": {"id": "hypothesis-margin-001", "version": 2},
+      "direction": "support",
+      "claim": "人工笔记中的合成敏感性计算表明，中个位数增长下成本改善仍可抵消部分压力。",
+      "source_locator": {
+        "heading": "成本改善验证",
+        "block_id": "synthetic-margin-evidence"
+      },
+      "strength": "medium",
+      "credibility": "medium",
+      "effective_at": "2026-02-06T18:00:00+08:00",
+      "known_at": "2026-02-07T09:20:00+08:00",
+      "status": "active"
+    },
+    {
+      "id": "evidence-oppose-002",
+      "material_ref_id": "material-obsidian-002",
+      "hypothesis_ref": {"id": "hypothesis-margin-001", "version": 2},
+      "direction": "oppose",
+      "claim": "合成下行情景表明，收入转负时固定成本去杠杆会使成本改善不足以维持利润。",
+      "source_locator": {
+        "heading": "需求下行情景",
+        "block_id": "synthetic-downside-case"
+      },
+      "strength": "medium",
+      "credibility": "medium",
+      "effective_at": "2026-02-06T18:00:00+08:00",
+      "known_at": "2026-02-08T11:10:00+08:00",
+      "status": "source_stale"
+    },
+    {
+      "id": "evidence-support-003",
+      "material_ref_id": "material-zotero-001",
+      "hypothesis_ref": {"id": "hypothesis-margin-001", "version": 3},
+      "direction": "support",
+      "claim": "同一合成来源的费用结构说明成本改善具备可追踪的经营驱动，而非一次性会计调整。",
+      "source_locator": {
+        "attachment_key": "SYNTHA001",
+        "page": 14,
+        "section": "费用性质"
+      },
+      "strength": "medium",
+      "credibility": "high",
+      "effective_at": "2025-12-31T23:59:59+08:00",
+      "known_at": "2026-02-09T14:00:00+08:00",
+      "status": "active"
+    }
+  ]
+}

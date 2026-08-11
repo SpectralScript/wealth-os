@@ -1,0 +1,79 @@
+{
+  "case_id": "decision-review-sample-001",
+  "runs": [
+    {
+      "id": "reconciliation-run-001",
+      "status": "completed_with_resolution",
+      "decision_id": "investment-decision-001",
+      "decision_item_id": "decision-item-sell-fund-001",
+      "manual_execution_record_id": "manual-execution-record-001",
+      "external_trade_fact_id": "external-trade-fact-001",
+      "started_at": "2026-01-15T09:14:00+08:00",
+      "completed_at": "2026-01-15T09:25:00+08:00",
+      "expected": {
+        "quantity": "5.0000",
+        "price": "255.0000",
+        "fee": "2.5000",
+        "currency": "USD"
+      },
+      "actual": {
+        "quantity": "5.0000",
+        "price": "253.5000",
+        "fee": "3.0000",
+        "currency": "USD"
+      },
+      "differences": {
+        "quantity": "0.0000",
+        "gross_value": "-7.5000",
+        "fee": "0.5000"
+      },
+      "issues": [
+        {
+          "id": "reconciliation-issue-cost-001",
+          "type": "execution_cost_variance",
+          "severity": "warning",
+          "status": "resolved",
+          "resolution": "accepted_external_fact",
+          "resolution_note": "用户核对只读成交证据后接受价格和费用偏差，不修改原 Decision。",
+          "resolved_by": "synthetic-user",
+          "resolved_at": "2026-01-15T09:24:00+08:00"
+        }
+      ],
+      "completion_confirmation": {
+        "actor": "synthetic-user",
+        "confirmed_at": "2026-01-15T09:25:00+08:00"
+      }
+    }
+  ],
+  "blocked_facts": [
+    {
+      "external_trade_fact_id": "external-trade-fact-ambiguous-002",
+      "status": "waiting_human",
+      "reconciliation_status": "not_started",
+      "reason": "外部事实尚未确认匹配，不得进入对账或组合事实。"
+    }
+  ],
+  "recalculation_runs": [
+    {
+      "id": "program-run-portfolio-recalc-001",
+      "type": "portfolio",
+      "status": "succeeded",
+      "triggered_by": "reconciliation-run-001",
+      "input_fact_ids": ["external-trade-fact-001"]
+    },
+    {
+      "id": "program-run-performance-recalc-001",
+      "type": "performance",
+      "status": "succeeded",
+      "triggered_by": "reconciliation-run-001",
+      "input_fact_ids": ["external-trade-fact-001"]
+    },
+    {
+      "id": "program-run-risk-recalc-001",
+      "type": "risk",
+      "status": "succeeded",
+      "triggered_by": "reconciliation-run-001",
+      "input_fact_ids": ["external-trade-fact-001"]
+    }
+  ]
+}

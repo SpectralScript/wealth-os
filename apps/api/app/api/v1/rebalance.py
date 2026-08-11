@@ -13,7 +13,6 @@ from app.application.rebalance import (
     batch_approve_rebalance_use_case,
     calculate_rebalance_proposal_use_case,
     compose_target_portfolio_use_case,
-    convert_rebalance_use_case,
     create_rebalance_fx_plan_use_case,
     create_target_portfolio_use_case,
     query_rebalance_proposals,
@@ -288,30 +287,4 @@ def post_rebalance_reject(
             detail="未找到再平衡建议。",
         ) from exc
     except RebalanceValidationError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-
-@router.post(
-    "/proposals/{proposal_id}/convert",
-    response_model=RebalanceProposalRead,
-    summary="生成订单草稿",
-    description="将已批准建议中的可执行调仓腿转换为订单草稿，后续仍需逐笔风控和人工提交。",
-)
-def post_rebalance_convert(
-    proposal_id: str,
-    current_user: CurrentUser,
-    db: DbSession,
-) -> RebalanceProposalRead:
-    try:
-        return convert_rebalance_use_case(
-            db,
-            user_id=current_user.id,
-            proposal_id=proposal_id,
-        )
-    except RebalanceProposalNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="未找到再平衡建议。",
-        ) from exc
-    except (RebalanceValidationError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

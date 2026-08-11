@@ -1,0 +1,20 @@
+{
+  "task_id": "P00-G03-T05",
+  "synthetic": true,
+  "contains_personal_data": false,
+  "contains_real_market_data": false,
+  "contains_broker_credentials": false,
+  "license": "CC0-1.0",
+  "target_contract_status": "PLANNED_P05_G02_G05_P06_G01",
+  "files": {
+    "README.md": "bb8ca9b5d463d398cc32aa32033c772377382ca01effceb8d074dbad4bd6e756",
+    "context.json": "359da8e892f743d52c7aca0eaced5c1929f88cfa2c97f8bc431f5152e10b6fd2",
+    "decisions.json": "c1154ccedba00fbe3b988ff617fd68f6090507237d30c2d5d12bffb2511a6f29",
+    "executions.json": "8a1bf34cc2810179fe0bd49869bacce86f21616ead3e2dfeb88e5fd06be93536",
+    "expected-contract.json": "990c529b9b8898c7813264209c5db9fb18ba8ba0a4d5f5f1fdc66d96c0c55e72",
+    "proposals.json": "5148c3bdaebd6d5e52057a0930e697272cb9eb2eb5b8da4adec38f9a54e1ee57",
+    "reconciliation.json": "6cafab17734b4f83607d18d44e1bf8c7ab78acfcda5067a2d44765ec419459fc",
+    "review.json": "76269bd3858fcf9ca7731f144ffcd3b9bd60846f83e3392d0537dde787291e95",
+    "tasks.json": "55b88481ac203f6f81a70a5f44f936f190e86a53c38d0ccc1bafab6dd052f1ab"
+  }
+}

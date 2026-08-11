@@ -39,11 +39,9 @@ CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "800
 
 FROM development AS test
 
-COPY apps/web /app/apps/web
-COPY packages/wealth_quant_data /app/packages/wealth_quant_data
-COPY docs/project/data-module-legacy-inventory.json /app/docs/project/data-module-legacy-inventory.json
-COPY infra/prometheus /app/infra/prometheus
-COPY infra/grafana /app/infra/grafana
+# API 测试会校验 Web 契约、工程基线和项目清单，因此测试镜像需要完整的
+# 仓库构建上下文；.dockerignore 负责排除凭据、虚拟环境和构建产物。
+COPY . /app
 
 ENV PYTHONPATH=/app/packages/wealth_quant_data/src
 
@@ -85,9 +83,3 @@ COPY apps/api /app/apps/api
 USER 10001:10001
 
 CMD ["/app/apps/api/.venv/bin/python", "-m", "app.sandbox.runner", "-", "-"]
-
-FROM production AS ibkr-connector
-
-EXPOSE 8091
-
-CMD ["/app/apps/api/.venv/bin/uvicorn", "app.connectors.ibkr_agent:app", "--host", "0.0.0.0", "--port", "8091"]

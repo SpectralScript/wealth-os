@@ -149,8 +149,7 @@ run_cli development health --env-file .env.development.example
 assert_success
 assert_log_contains "app.workers.data_celery_app:data_celery_app inspect ping"
 assert_log_contains 'destination="data@$(hostname)"'
-assert_log_contains "app.workers.broker_celery_app:broker_celery_app inspect ping"
-assert_log_contains 'destination="broker@$(hostname)"'
+assert_log_absent "app.workers.broker_celery_app:broker_celery_app inspect ping"
 
 run_cli prod down
 assert_failure_contains "production 环境执行 down 必须提供 --confirm-production"
@@ -182,7 +181,6 @@ DATABASE_URL=postgresql+psycopg://wealth_quant:replace-with-strong-postgres-pass
 CADDY_EMAIL=admin@example.com
 CADDY_WEB_HOST=quant.example.com
 CADDY_API_HOST=api.quant.example.com
-BROKER_LIVE_TRADING_ENABLED=false
 EOF
 run_cli production config --env-file "${TMP_DIR}/weak.env"
 assert_failure_contains "JWT_SECRET_KEY 不能使用示例值"
@@ -222,7 +220,6 @@ ARTIFACT_S3_ENDPOINT_URL=http://minio:9000
 ARTIFACT_S3_BUCKET=wealthquant-artifacts
 ARTIFACT_S3_ACCESS_KEY=artifact-access
 ARTIFACT_S3_SECRET_KEY=artifact-secret
-BROKER_LIVE_TRADING_ENABLED=false
 NEXT_PUBLIC_API_BASE_URL=https://api.quant.internal
 CADDY_EMAIL=ops@internal.test
 CADDY_WEB_HOST=quant.internal

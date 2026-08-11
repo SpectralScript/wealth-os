@@ -1,0 +1,21 @@
+{
+  "base_currency": "CNY",
+  "currency": "HKD",
+  "conversion_method": "direct",
+  "provider_code": "synthetic_fixture",
+  "rates": [
+    {
+      "id": "fx-hkd-cny-2025-12-31",
+      "rate_date": "2025-12-31",
+      "rate": "0.91000000",
+      "source_hash": "synthetic-fx-hkd-cny-2025-12-31"
+    },
+    {
+      "id": "fx-hkd-cny-2026-01-02",
+      "rate_date": "2026-01-02",
+      "rate": "0.91500000",
+      "source_hash": "synthetic-fx-hkd-cny-2026-01-02"
+    }
+  ],
+  "synthetic": true
+}

@@ -44,6 +44,7 @@ import { TradingSection } from "./trading-workspace-frame";
 type TradingPositionsPanelProps = {
   accessToken?: string;
   canManageCorporateActions?: boolean;
+  externalExecutionClosed?: boolean;
   onUpdated?: () => Promise<void>;
   overview: TradingOverviewRead;
 };
@@ -51,6 +52,7 @@ type TradingPositionsPanelProps = {
 export function TradingPositionsPanel({
   accessToken,
   canManageCorporateActions = true,
+  externalExecutionClosed = false,
   onUpdated,
   overview,
 }: TradingPositionsPanelProps) {
@@ -142,7 +144,9 @@ export function TradingPositionsPanel({
               action={
                 <EmptyActionGroup label="账户资金恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/settings/trading-access">配置交易接入</Link>
+                    <Link href="/settings/trading-access">
+                      {externalExecutionClosed ? "管理组合账户" : "配置交易接入"}
+                    </Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/data/runs">同步持仓数据</Link>
@@ -150,7 +154,9 @@ export function TradingPositionsPanel({
                 </EmptyActionGroup>
             }
           >
-              暂无账户资金记录。先配置交易接入并同步账户资金，确认可用现金后再创建或审核交易计划。
+              {externalExecutionClosed
+                ? "暂无账户资金记录。先建立 WealthOS 组合账户，再通过离线导入同步已发生事实。"
+                : "暂无账户资金记录。先配置交易接入并同步账户资金，确认可用现金后再创建或审核交易计划。"}
             </EmptyState>
           ) : null}
         </div>
@@ -414,16 +420,20 @@ export function TradingPositionsPanel({
           <EmptyState title="暂无持仓记录"
             action={
               <EmptyActionGroup label="持仓记录恢复路径">
-                <Button asChild size="sm" variant="outline">
-                  <Link href="/trading/plans">创建交易计划</Link>
-                </Button>
+                {externalExecutionClosed ? null : (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/trading/plans">创建交易计划</Link>
+                  </Button>
+                )}
                 <Button asChild size="sm" variant="outline">
                   <Link href="/data/runs">同步持仓数据</Link>
                 </Button>
               </EmptyActionGroup>
           }
         >
-            暂无持仓记录。先同步持仓数据确认可卖数量和成本，再根据研究信号创建低频交易计划。
+            {externalExecutionClosed
+              ? "暂无持仓记录。可通过离线账单导入已发生的持仓事实，再进行风险与建议分析。"
+              : "暂无持仓记录。先同步持仓数据确认可卖数量和成本，再根据研究信号创建低频交易计划。"}
           </EmptyState>
         ) : null}
       </TradingSection>
@@ -475,8 +485,16 @@ export function TradingPositionsPanel({
 
       <TradingSection title="暴露结构">
         <div className="grid gap-4 lg:grid-cols-2">
-          <ExposureList title="市场暴露" values={overview.portfolio_summary?.market_exposure ?? {}} />
-          <ExposureList title="行业暴露" values={overview.portfolio_summary?.industry_exposure ?? {}} />
+          <ExposureList
+            externalExecutionClosed={externalExecutionClosed}
+            title="市场暴露"
+            values={overview.portfolio_summary?.market_exposure ?? {}}
+          />
+          <ExposureList
+            externalExecutionClosed={externalExecutionClosed}
+            title="行业暴露"
+            values={overview.portfolio_summary?.industry_exposure ?? {}}
+          />
         </div>
       </TradingSection>
     </>
@@ -550,7 +568,15 @@ function positionLotSourceLabel(
   return labels[lot.source_type] ?? lot.source_type;
 }
 
-function ExposureList({ title, values }: { title: string; values: Record<string, string> }) {
+function ExposureList({
+  externalExecutionClosed,
+  title,
+  values,
+}: {
+  externalExecutionClosed: boolean;
+  title: string;
+  values: Record<string, string>;
+}) {
   const entries = Object.entries(values).sort(([left], [right]) =>
     left.localeCompare(right, "zh-Hans-CN"),
   );
@@ -572,13 +598,17 @@ function ExposureList({ title, values }: { title: string; values: Record<string,
                   <Button asChild size="sm">
                     <Link href="/data/runs">同步持仓数据</Link>
                   </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href="/trading/plans">查看交易计划</Link>
-                  </Button>
+                  {externalExecutionClosed ? null : (
+                    <Button asChild size="sm" variant="outline">
+                      <Link href="/trading/plans">查看交易计划</Link>
+                    </Button>
+                  )}
                 </EmptyActionGroup>
             }
           >
-              暂无暴露数据。先同步账户与持仓，形成市场和行业暴露后再检查交易计划是否会集中风险。
+              {externalExecutionClosed
+                ? "暂无暴露数据。先同步账户与持仓事实，再检查组合集中度风险。"
+                : "暂无暴露数据。先同步账户与持仓，形成市场和行业暴露后再检查交易计划是否会集中风险。"}
             </EmptyState>
           ) : null}
         </div>

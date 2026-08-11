@@ -127,7 +127,7 @@ _server_started = False
 
 
 def metrics_payload() -> bytes:
-    return generate_latest(_REGISTRY)
+    return bytes(generate_latest(_REGISTRY))
 
 
 def start_data_metrics_server(port: int) -> None:

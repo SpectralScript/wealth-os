@@ -1,15 +1,13 @@
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
-from app.models import BrokerConnection, BrokerSafetySwitch, Portfolio
+from app.models import BrokerAccountBinding, BrokerConnection, BrokerSafetySwitch, Portfolio
 from app.schemas.broker import (
     BrokerAccountBindingRead,
     BrokerConnectionRead,
     BrokerSafetySwitchRead,
     BrokerStatusRead,
 )
-from app.services.broker_accounts import list_broker_account_bindings
 
 
 def build_broker_status(
@@ -30,13 +28,23 @@ def build_broker_status(
             .order_by(BrokerConnection.created_at.desc(), BrokerConnection.id.asc())
         )
     )
-    bindings = [
-        binding
-        for binding in list_broker_account_bindings(db, user_id=user_id)
-        if portfolio_id is None or binding.portfolio_id == portfolio_id
-    ]
+    binding_statement = select(BrokerAccountBinding).where(
+        BrokerAccountBinding.user_id == user_id
+    )
+    if portfolio_id is not None:
+        binding_statement = binding_statement.where(
+            BrokerAccountBinding.portfolio_id == portfolio_id
+        )
+    bindings = list(
+        db.scalars(
+            binding_statement.order_by(
+                BrokerAccountBinding.created_at.desc(),
+                BrokerAccountBinding.id.asc(),
+            )
+        )
+    )
     return BrokerStatusRead(
-        live_trading_enabled=get_settings().broker_live_trading_enabled,
+        live_trading_enabled=False,
         emergency_stop_active=any(
             switch.switch_code == "emergency_stop" and switch.is_active for switch in switches
         ),

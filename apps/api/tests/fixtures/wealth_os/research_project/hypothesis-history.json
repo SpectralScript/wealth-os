@@ -1,0 +1,74 @@
+{
+  "project_id": "research-project-sample-001",
+  "hypothesis_id": "hypothesis-margin-001",
+  "current_version": 3,
+  "versions": [
+    {
+      "version": 1,
+      "status": "superseded",
+      "statement": "样本公司未来一年收入保持双位数增长，且成本改善推动利润率上升。",
+      "validation_criteria": [
+        "收入增速不低于 10%",
+        "单位制造成本同比下降"
+      ],
+      "falsification_conditions": [
+        "订单增速持续低于 5%",
+        "单位制造成本停止改善"
+      ],
+      "created_at": "2026-02-03T09:30:00+08:00",
+      "created_by": "synthetic-researcher-001",
+      "superseded_at": "2026-02-06T09:00:00+08:00",
+      "superseded_by_version": 2,
+      "change_evidence_ids": ["evidence-oppose-001"],
+      "change_summary": "反方行业证据削弱双位数增长前提，收窄为盈利韧性条件判断。"
+    },
+    {
+      "version": 2,
+      "status": "superseded",
+      "statement": "在收入保持中个位数增长时，成本改善足以维持利润率。",
+      "validation_criteria": [
+        "收入增速处于 5% 至 9%",
+        "单位制造成本同比下降",
+        "固定成本率不显著上升"
+      ],
+      "falsification_conditions": [
+        "收入增速转负",
+        "固定成本去杠杆超过成本改善"
+      ],
+      "created_at": "2026-02-06T09:00:00+08:00",
+      "created_by": "synthetic-researcher-001",
+      "supersedes_version": 1,
+      "superseded_at": "2026-02-09T17:00:00+08:00",
+      "superseded_by_version": 3,
+      "change_evidence_ids": ["evidence-support-002", "evidence-oppose-002"],
+      "change_summary": "加入下行情景后，将增长点估计改为明确的条件区间和失效边界。"
+    },
+    {
+      "version": 3,
+      "status": "approved",
+      "statement": "若收入保持非负且固定成本去杠杆受控，可追踪的成本改善能够缓冲利润率压力。",
+      "validation_criteria": [
+        "收入增速不低于 0%",
+        "单位制造成本同比下降",
+        "固定成本去杠杆小于单位成本改善"
+      ],
+      "falsification_conditions": [
+        "收入增速转负且连续两个观察期未恢复",
+        "成本改善来源被证实为不可持续的一次性项目"
+      ],
+      "created_at": "2026-02-09T17:00:00+08:00",
+      "created_by": "synthetic-researcher-001",
+      "supersedes_version": 2,
+      "approved_at": "2026-02-10T17:30:00+08:00",
+      "approved_by": "synthetic-researcher-001",
+      "change_evidence_ids": [
+        "evidence-support-001",
+        "evidence-oppose-001",
+        "evidence-support-002",
+        "evidence-oppose-002",
+        "evidence-support-003"
+      ],
+      "change_summary": "综合正反证据后批准条件式假设，同时保留收入转负与一次性成本改善两项反证条件。"
+    }
+  ]
+}

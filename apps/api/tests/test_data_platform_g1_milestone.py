@@ -61,6 +61,9 @@ G1_TABLES_BY_REVISION = {
     "20260729_0103": {"lineage_events", "data_query_receipts"},
 }
 G1_TABLES = frozenset().union(*G1_TABLES_BY_REVISION.values())
+POST_G1_COLUMNS = {
+    "data_sources": frozenset({"health_check_interval_seconds"}),
+}
 
 G1_REPOSITORY_PROTOCOLS = {
     "SourceConnectorRepository",
@@ -881,6 +884,8 @@ def _actual_fk_graph(
 
 def _assert_postgresql_schema_matches_metadata(
     connection: sa.Connection,
+    *,
+    excluded_columns: dict[str, frozenset[str]] | None = None,
 ) -> None:
     inspector = sa.inspect(connection)
     actual_tables = set(inspector.get_table_names(schema=DATA_PLATFORM_SCHEMA))
@@ -893,9 +898,10 @@ def _assert_postgresql_schema_matches_metadata(
     mismatches: list[str] = []
 
     for table_name, table in expected_tables.items():
+        table_excluded_columns = (excluded_columns or {}).get(table_name, frozenset())
         actual_columns = inspector.get_columns(table_name, schema=DATA_PLATFORM_SCHEMA)
-        actual_column_names = [column["name"] for column in actual_columns]
-        expected_column_names = list(table.columns.keys())
+        actual_column_names = {column["name"] for column in actual_columns}
+        expected_column_names = set(table.columns.keys()) - table_excluded_columns
         if actual_column_names != expected_column_names:
             mismatches.append(
                 f"{table_name}.columns: {actual_column_names} != {expected_column_names}"
@@ -907,6 +913,7 @@ def _assert_postgresql_schema_matches_metadata(
         expected_nullability = {
             column.name: column.nullable
             for column in table.columns
+            if column.name not in table_excluded_columns
         }
         if actual_nullability != expected_nullability:
             mismatches.append(
@@ -998,7 +1005,10 @@ def test_postgresql_schema_matches_metadata_and_survives_whole_g1_round_trip() -
     engine = sa.create_engine(database_url)
     try:
         with engine.connect() as connection:
-            _assert_postgresql_schema_matches_metadata(connection)
+            _assert_postgresql_schema_matches_metadata(
+                connection,
+                excluded_columns=POST_G1_COLUMNS,
+            )
     finally:
         engine.dispose()
 

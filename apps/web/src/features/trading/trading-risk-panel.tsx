@@ -64,7 +64,7 @@ type TradingRiskPanelProps = {
   overview: TradingOverviewRead;
   isSubmittingAction: boolean;
   onGenerateRiskSnapshot: () => void;
-  onResolveReconciliationIssue: (
+  onResolveReconciliationIssue?: (
     issueId: string,
     payload: ReconciliationIssueResolve,
   ) => void;
@@ -652,7 +652,7 @@ export function TradingRiskPanel({
                       </p>
                     ) : null}
                   </div>
-                  {issue.status === "open" ? (
+                  {issue.status === "open" && onResolveReconciliationIssue ? (
                     <Button
                       disabled={isSubmittingAction}
                       onClick={() => setSelectedIssue(issue)}
@@ -864,7 +864,7 @@ export function TradingRiskPanel({
         </div>
       </TradingSection>
 
-      <Dialog
+      {onResolveReconciliationIssue ? <Dialog
         open={selectedIssue !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -942,7 +942,7 @@ export function TradingRiskPanel({
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog> : null}
     </>
   );
 }

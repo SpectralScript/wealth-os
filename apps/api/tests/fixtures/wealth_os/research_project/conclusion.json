@@ -1,0 +1,38 @@
+{
+  "project_id": "research-project-sample-001",
+  "conclusion": {
+    "id": "research-conclusion-sample-001",
+    "status": "confirmed",
+    "summary": "现有合成证据支持条件式盈利韧性，但需求转负和固定成本去杠杆仍是主要反证风险。",
+    "hypothesis_ref": {"id": "hypothesis-margin-001", "version": 3},
+    "evidence_ids": [
+      "evidence-support-001",
+      "evidence-oppose-001",
+      "evidence-support-002",
+      "evidence-oppose-002",
+      "evidence-support-003"
+    ],
+    "material_ref_ids": [
+      "material-zotero-001",
+      "material-zotero-002",
+      "material-obsidian-001",
+      "material-obsidian-002"
+    ],
+    "applicable_scope": "收入非负、成本改善可持续且固定成本率受控的情景。",
+    "valid_as_of": "2026-02-10T18:00:00+08:00",
+    "invalidation_conditions": [
+      "收入增速转负且连续两个观察期未恢复",
+      "单位成本改善被证实为一次性项目",
+      "任一关键材料引用失效且无法重新定位"
+    ],
+    "confirmation": {
+      "confirmed_by_human": true,
+      "confirmed_by": "synthetic-researcher-001",
+      "confirmed_at": "2026-02-11T09:00:00+08:00",
+      "reason": "正反证据均已审阅，结论保持条件式表述并明确失效条件。"
+    },
+    "decision_effect": "none",
+    "decision_id": null,
+    "creates_portfolio_fact": false
+  }
+}

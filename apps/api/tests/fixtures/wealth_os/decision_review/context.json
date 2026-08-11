@@ -1,0 +1,70 @@
+{
+  "task_id": "P00-G03-T05",
+  "synthetic": true,
+  "license": "CC0-1.0",
+  "target_contract_status": "PLANNED_P05_G02_G05_P06_G01",
+  "case_id": "decision-review-sample-001",
+  "portfolio_ref": {
+    "id": "portfolio-sample-001",
+    "fixture": "../representative_portfolio/initial-portfolio.json",
+    "base_currency": "CNY"
+  },
+  "portfolio_snapshot": {
+    "id": "portfolio-snapshot-decision-001",
+    "snapshot_hash": "2aba174bf3206d25b7a23e20ceff0f998e2a3ecc6f2e23acb8a2d8204b59fa33",
+    "snapshot_payload": {
+      "as_of": "2026-01-12T16:00:00+08:00",
+      "known_at": "2026-01-12T18:00:00+08:00",
+      "dataset_release_id": "release-synthetic-portfolio-20260112",
+      "price_snapshot_id": "price-snapshot-synthetic-20260112",
+      "fx_snapshot_id": "fx-snapshot-synthetic-20260112",
+      "policy_version_id": "investment-policy-synthetic-v1",
+      "total_equity": "475875.4000",
+      "base_currency": "CNY"
+    }
+  },
+  "risk_snapshot": {
+    "id": "risk-snapshot-decision-001",
+    "portfolio_snapshot_id": "portfolio-snapshot-decision-001",
+    "as_of": "2026-01-12T16:00:00+08:00",
+    "known_at": "2026-01-12T18:05:00+08:00",
+    "model_version": "wealth-os-risk-synthetic-v1",
+    "data_status": "passed_with_issues",
+    "result_hash": "57bc20b6b4fea557c0f2226b9df318b5a0cd08e18dda63d63294bb5d74ff8517",
+    "result_payload": {
+      "annualized_volatility": "0.1680",
+      "daily_var_95_cny": "8750.0000",
+      "stress_loss_ratio": "0.1190",
+      "concentration_hhi": "0.2840",
+      "theme_weight": "0.2700",
+      "illiquid_weight": "0.0787"
+    },
+    "issues": [
+      {
+        "id": "risk-issue-theme-001",
+        "code": "theme_weight_above_limit",
+        "severity": "warning",
+        "status": "open",
+        "actual": "0.2700",
+        "threshold": "0.2500",
+        "recovery_action": "降低合成基金主题暴露，或由用户记录风险例外理由。"
+      },
+      {
+        "id": "risk-issue-manual-stale-001",
+        "code": "manual_valuation_stale",
+        "severity": "blocking",
+        "status": "open",
+        "actual": "2026-01-05T16:00:00-05:00",
+        "threshold": "P3D",
+        "recovery_action": "取得新的外部估值证据并由用户确认后再处置手工资产。"
+      }
+    ]
+  },
+  "decision_boundary": {
+    "automatic_proposal_approval": false,
+    "automatic_decision_approval": false,
+    "automatic_order_creation": false,
+    "broker_write_available": false,
+    "external_fact_requires_human_confirmation": true
+  }
+}

@@ -41,17 +41,10 @@ from app.models import (
     Position,
     Trade,
 )
-from app.orders.broker import (
-    BrokerAdapter,
-    BrokerCancelRequest,
-    BrokerOrderRequest,
-    SimulatedFillAdapter,
-)
-from app.orders.paper import PaperBrokerAdapter
+from app.orders.broker import SimulatedFillAdapter
 from app.orders.simulated import SimulatedBrokerAdapter
 from app.orders.state_machine import transition_order, transition_order_plan
 from app.services.auth import write_audit
-from app.services.broker_safety import check_broker_submit_safety
 from app.services.market import get_instrument_by_market_symbol
 from app.services.market_execution import MarketSubmissionDecision, check_market_submission_state
 from app.services.portfolio import get_portfolio, record_cash_movement, validate_cash_movement
@@ -699,6 +692,8 @@ def approve_order_plan(
     environment: str = "sandbox",
     settings: Settings | None = None,
 ) -> OrderPlan:
+    if broker_type != "simulated" or environment != "sandbox":
+        raise OrderApprovalError("WealthOS 只允许 simulated/sandbox 订单模拟。")
     normalized_warn_reason = warn_reason.strip() if warn_reason is not None else None
     _ensure_order_plan_instrument_identity(db, order_plan)
     if order_plan.risk_status == "BLOCK":
@@ -718,38 +713,23 @@ def approve_order_plan(
         )
         raise OrderApprovalError("交易计划批准被数据质量问题阻断。")
 
-    decision = check_broker_submit_safety(
-        db,
-        user_id=order_plan.user_id,
-        portfolio_id=order_plan.portfolio_id,
-        broker_type=broker_type,
-        environment=environment,
-        market=order_plan.market,
-        symbol=order_plan.symbol,
-        side=order_plan.side,
-        quantity=order_plan.quantity,
-        price=order_plan.limit_price,
-        settings=settings,
-    )
-    if decision.status == "BLOCK":
-        raise OrderApprovalError("交易计划批准被交易安全门阻断。")
     _validate_order_plan_production_dataset(
         db,
         order_plan=order_plan,
-        strict_execution=environment == "production" and broker_type != "simulated",
+        strict_execution=False,
         checked_on=now_china().date(),
     )
     _validate_order_plan_production_market_state(
         db,
         order_plan=order_plan,
-        strict_execution=environment == "production" and broker_type != "simulated",
+        strict_execution=False,
         checked_at=now_china(),
         settings=settings or get_settings(),
     )
     _validate_order_plan_reference_event_datasets(
         db,
         order_plan=order_plan,
-        strict_execution=environment == "production" and broker_type != "simulated",
+        strict_execution=False,
         settings=settings or get_settings(),
     )
 
@@ -856,9 +836,10 @@ def submit_order_plan(
     idempotency_key: str,
     broker_type: str = "simulated",
     environment: str = "sandbox",
-    adapter: BrokerAdapter | None = None,
     settings: Settings | None = None,
 ) -> Order:
+    if broker_type != "simulated" or environment != "sandbox":
+        raise OrderApprovalError("WealthOS 只允许 simulated/sandbox 订单模拟。")
     normalized_idempotency_key = idempotency_key.strip()
     if not normalized_idempotency_key:
         raise OrderApprovalError("订单提交幂等键不能为空。")
@@ -885,7 +866,7 @@ def submit_order_plan(
         db,
         instrument=instrument,
         checked_at=checked_at,
-        strict_execution=environment == "production" and broker_type != "simulated",
+        strict_execution=False,
     )
     if market_decision.status == "BLOCK":
         write_market_submission_block_audits(
@@ -931,59 +912,23 @@ def submit_order_plan(
         )
         raise OrderApprovalError("订单提交被数据质量问题阻断。")
 
-    decision = check_broker_submit_safety(
-        db,
-        user_id=order_plan.user_id,
-        portfolio_id=order_plan.portfolio_id,
-        broker_type=broker_type,
-        environment=environment,
-        market=order_plan.market,
-        symbol=order_plan.symbol,
-        side=order_plan.side,
-        quantity=order_plan.quantity,
-        price=order_plan.limit_price,
-        settings=settings,
-        account_id=account.id,
-        order_plan=order_plan,
-        manual_confirmation=True,
-        enforce_live_admission=True,
-    )
-    if decision.status == "BLOCK":
-        write_audit(
-            db,
-            action="orders.submit_blocked",
-            entity_type="order_plan",
-            entity_id=order_plan.id,
-            user_id=order_plan.user_id,
-            message="订单提交被券商安全门阻断。",
-            details={
-                "portfolio_id": order_plan.portfolio_id,
-                "broker_type": broker_type,
-                "environment": environment,
-                "idempotency_key": normalized_idempotency_key,
-                "rule_codes": decision.rule_codes,
-                "evidence": decision.evidence,
-            },
-        )
-        db.flush()
-        raise OrderApprovalError("订单提交被券商安全门阻断。")
     _validate_order_plan_production_dataset(
         db,
         order_plan=order_plan,
-        strict_execution=environment == "production" and broker_type != "simulated",
+        strict_execution=False,
         checked_on=checked_at.date(),
     )
     _validate_order_plan_production_market_state(
         db,
         order_plan=order_plan,
-        strict_execution=environment == "production" and broker_type != "simulated",
+        strict_execution=False,
         checked_at=checked_at,
         settings=settings or get_settings(),
     )
     _validate_order_plan_reference_event_datasets(
         db,
         order_plan=order_plan,
-        strict_execution=environment == "production" and broker_type != "simulated",
+        strict_execution=False,
         settings=settings or get_settings(),
     )
 
@@ -992,31 +937,6 @@ def submit_order_plan(
         order_plan=order_plan,
         account=account,
     )
-
-    broker_result = None
-    if broker_type != "simulated":
-        active_adapter = adapter or _default_broker_adapter(broker_type, environment)
-        broker_result = active_adapter.submit_order(
-            BrokerOrderRequest(
-                user_id=order_plan.user_id,
-                portfolio_id=order_plan.portfolio_id,
-                account_id=account.id,
-                order_id=order_plan.id,
-                broker_type=broker_type,
-                environment=environment,
-                client_order_id=client_order_id,
-                instrument_id=instrument_id,
-                market=order_plan.market,
-                symbol=order_plan.symbol,
-                side=order_plan.side,
-                order_type=order_plan.order_type,
-                quantity=order_plan.quantity,
-                limit_price=order_plan.limit_price,
-                currency=account.currency,
-            )
-        )
-        if broker_result.status != "accepted":
-            raise OrderApprovalError("券商适配器未接受订单提交。")
 
     order_plan.status = transition_order_plan(order_plan.status, "submitted")
     order_plan.submitted_at = now_china()
@@ -1029,8 +949,8 @@ def submit_order_plan(
         environment=environment,
         client_order_id=client_order_id,
         idempotency_key=normalized_idempotency_key,
-        broker_order_id=(broker_result.broker_order_id if broker_result is not None else None),
-        broker_status=(broker_result.status if broker_result is not None else "submitted"),
+        broker_order_id=None,
+        broker_status="submitted",
         instrument_id=instrument_id,
         market=order_plan.market,
         symbol=order_plan.symbol,
@@ -1068,7 +988,7 @@ def submit_order_plan(
         entity_type="order",
         entity_id=order.id,
         user_id=order.user_id,
-        message="订单已提交至券商适配器。",
+        message="模拟订单已在 WealthOS 内部创建。",
         details={
             "order_plan_id": order_plan.id,
             "portfolio_id": order_plan.portfolio_id,
@@ -1228,12 +1148,6 @@ def _validate_order_plan_reference_event_datasets(
         )
     except ReferenceEventDatasetError as exc:
         raise OrderApprovalError(str(exc)) from exc
-
-
-def _default_broker_adapter(broker_type: str, environment: str) -> BrokerAdapter:
-    if broker_type == "paper":
-        return PaperBrokerAdapter(environment=environment)
-    raise OrderApprovalError("未配置可用券商适配器。")
 
 
 def simulate_fill_order(
@@ -1420,7 +1334,6 @@ def cancel_order(
     *,
     order: Order,
     reason: str,
-    adapter: BrokerAdapter | None = None,
 ) -> Order:
     normalized_reason = reason.strip()
     if not normalized_reason:
@@ -1428,59 +1341,7 @@ def cancel_order(
     if order.status not in {"submitted", "partially_filled"}:
         raise OrderPlanValidationError("只有活动订单可以撤销。")
     if order.broker_type != "simulated":
-        if not order.broker_order_id:
-            raise OrderPlanValidationError("订单缺少券商订单号，无法请求撤单。")
-        active_adapter = adapter or _default_broker_adapter(
-            order.broker_type,
-            order.environment,
-        )
-        cancel_result = active_adapter.cancel_order(
-            BrokerCancelRequest(
-                user_id=order.user_id,
-                account_id=order.account_id,
-                order_id=order.id,
-                broker_type=order.broker_type,
-                environment=order.environment,
-                client_order_id=order.client_order_id,
-                broker_order_id=order.broker_order_id,
-                reason=normalized_reason,
-            )
-        )
-        if cancel_result.status not in {"accepted", "pending"}:
-            raise OrderPlanValidationError("券商适配器未接受撤单请求。")
-        order.status = transition_order(order.status, "cancel_pending")
-        order.order_plan.status = transition_order_plan(
-            order.order_plan.status,
-            "cancel_pending",
-        )
-        order.cancel_requested_at = cancel_result.requested_at
-        order.cancel_request_reason = normalized_reason
-        order.broker_cancel_request_id = cancel_result.cancel_request_id
-        order.broker_status = "cancel_pending"
-        write_audit(
-            db,
-            action="orders.cancel_requested",
-            entity_type="order",
-            entity_id=order.id,
-            user_id=order.user_id,
-            message="撤单请求已被券商适配器接受，等待最终回报。",
-            details={
-                "order_plan_id": order.order_plan_id,
-                "portfolio_id": order.portfolio_id,
-                "account_id": order.account_id,
-                "broker_type": order.broker_type,
-                "environment": order.environment,
-                "broker_order_id": order.broker_order_id,
-                "cancel_request_id": cancel_result.cancel_request_id,
-                "reason": normalized_reason,
-                "reservation_status": order.reservation_status,
-                "reserved_cash": str(order.reserved_cash),
-                "reserved_quantity": str(order.reserved_quantity),
-            },
-        )
-        db.flush()
-        db.refresh(order)
-        return order
+        raise OrderPlanValidationError("WealthOS 不提供券商撤单；只能撤销 simulated 订单。")
 
     release_order_reservation(db, order=order)
     canceled_at = now_china()

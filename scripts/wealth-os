@@ -164,10 +164,6 @@ validate_environment_file() {
   value="$(read_env_value DATA_SOURCE_CREDENTIAL_SECRET)"
   ((${#value} >= 32)) || fail "DATA_SOURCE_CREDENTIAL_SECRET 长度必须至少为 32 个字符"
 
-  value="$(read_env_value BROKER_LIVE_TRADING_ENABLED)"
-  [[ "${value}" == "false" ]] ||
-    fail "BROKER_LIVE_TRADING_ENABLED 必须显式保持为 false"
-
   value="$(read_env_value ARTIFACT_STORAGE_BACKEND)"
   [[ "${value}" == "s3" ]] ||
     fail "ARTIFACT_STORAGE_BACKEND 在部署环境必须为 s3"
@@ -274,7 +270,10 @@ run_test_environment() {
 
 verify_test_environment() {
   local status=0
-  "${COMPOSE_COMMAND[@]}" build api-test web-test || status=$?
+  bash "${ROOT_DIR}/scripts/wealth-os-ci" policy || status=$?
+  if [[ "${status}" -eq 0 ]]; then
+    "${COMPOSE_COMMAND[@]}" build api-test web-test || status=$?
+  fi
   if [[ "${status}" -eq 0 ]]; then
     "${COMPOSE_COMMAND[@]}" up -d --wait postgres redis || status=$?
   fi
@@ -293,8 +292,7 @@ verify_test_environment() {
   fi
   if [[ "${status}" -eq 0 ]]; then
     "${COMPOSE_COMMAND[@]}" run --rm api-test \
-      uv run python -m pytest -q tests \
-      ../../packages/wealth_quant_data/tests || status=$?
+      sh -c 'uv run python -m pytest -q --junitxml=/tmp/wealth-os-pytest.xml tests ../../packages/wealth_quant_data/tests && uv run python ../../scripts/verify_wealth_os_ci.py junit --junit /tmp/wealth-os-pytest.xml --scope full' || status=$?
   fi
   if [[ "${status}" -eq 0 ]]; then
     "${COMPOSE_COMMAND[@]}" run --rm web-test npm run lint --workspace web || status=$?
@@ -313,10 +311,6 @@ verify_test_environment() {
     local cleanup_status=$?
     [[ "${status}" -ne 0 ]] || status="${cleanup_status}"
   }
-  if [[ "${status}" -eq 0 ]]; then
-    bash "${ROOT_DIR}/scripts/tests/test_wealth_os_cli.sh"
-    bash "${ROOT_DIR}/scripts/tests/test_compose_config.sh"
-  fi
   return "${status}"
 }
 
@@ -390,8 +384,6 @@ run_healthcheck() {
   fi
   "${COMPOSE_COMMAND[@]}" exec -T data-worker sh -c \
     'uv run celery -A app.workers.data_celery_app:data_celery_app inspect ping --timeout=10 --destination="data@$(hostname)"'
-  "${COMPOSE_COMMAND[@]}" exec -T broker-worker sh -c \
-    'uv run celery -A app.workers.broker_celery_app:broker_celery_app inspect ping --timeout=10 --destination="broker@$(hostname)"'
   "${COMPOSE_COMMAND[@]}" exec -T web node -e \
     "fetch('http://127.0.0.1:3000').then((r)=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
   if [[ "${ENVIRONMENT}" == "staging" || "${ENVIRONMENT}" == "production" ]]; then

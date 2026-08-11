@@ -148,6 +148,8 @@ def approve_order_plan_use_case(
     plan_id: str,
     payload: OrderPlanApproveRequest,
 ) -> OrderRead:
+    if payload.broker_type != "simulated" or payload.environment != "sandbox":
+        raise OrderApprovalError("WealthOS 只允许 simulated/sandbox 订单模拟。")
     order_plan = require_order_plan(db, user_id=user_id, plan_id=plan_id)
     try:
         approve_order_plan(
@@ -252,6 +254,8 @@ def cancel_order_use_case(
     payload: OrderCancelRequest,
 ) -> OrderRead:
     order = require_order(db, user_id=user_id, order_id=order_id)
+    if order.broker_type != "simulated":
+        raise OrderPlanValidationError("WealthOS 不提供券商撤单；只能撤销 simulated 订单。")
     cancel_order(db, order=order, reason=payload.reason)
     db.commit()
     db.refresh(order)

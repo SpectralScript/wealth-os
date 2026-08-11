@@ -5,8 +5,6 @@ from urllib.parse import urlparse
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.security.broker_vault import BrokerVaultError, decode_master_key
-
 
 class Settings(BaseSettings):
     app_name: str = "WealthOS API"
@@ -30,9 +28,6 @@ class Settings(BaseSettings):
     celery_research_queue: str = "research"
     celery_data_queue: str = "data"
     data_metrics_port: int = 9101
-    celery_broker_queue: str = "broker"
-    broker_reconciliation_scan_interval_seconds: int = 900
-    broker_fx_scan_interval_seconds: int = 15
     fx_auto_sync_enabled: bool = True
     fx_auto_sync_lookback_days: int = 45
     instrument_master_auto_sync_enabled: bool = True
@@ -88,17 +83,6 @@ class Settings(BaseSettings):
     document_extraction_max_chars: int = 1_000_000
     document_extraction_max_attempts: int = 2
 
-    broker_live_trading_enabled: bool = False
-    broker_event_webhook_secret: SecretStr | None = None
-    broker_connection_webhook_secrets: dict[str, list[SecretStr]] = Field(default_factory=dict)
-    broker_event_webhook_tolerance_seconds: int = 300
-    broker_connector_endpoints: dict[str, str] = Field(default_factory=dict)
-    broker_connector_tokens: dict[str, SecretStr] = Field(default_factory=dict)
-    broker_connector_timeout_seconds: int = 15
-    broker_connector_response_limit_bytes: int = 4 * 1024 * 1024
-    broker_credential_master_keys: dict[str, SecretStr] = Field(default_factory=dict)
-    broker_credential_current_key_id: str | None = None
-
     tushare_token: str | None = None
     tushare_base_url: str = "https://api.tushare.pro"
 
@@ -127,10 +111,6 @@ class Settings(BaseSettings):
             raise ValueError("CELERY_TASK_TIME_LIMIT_SECONDS 必须大于软超时。")
         if not 1024 <= self.data_metrics_port <= 65535:
             raise ValueError("DATA_METRICS_PORT 必须在 1024 到 65535 之间。")
-        if self.broker_reconciliation_scan_interval_seconds < 60:
-            raise ValueError("BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS 不能小于 60。")
-        if self.broker_fx_scan_interval_seconds < 5:
-            raise ValueError("BROKER_FX_SCAN_INTERVAL_SECONDS 不能小于 5。")
         if not 14 <= self.fx_auto_sync_lookback_days <= 365:
             raise ValueError("FX_AUTO_SYNC_LOOKBACK_DAYS 必须位于 14 到 365 之间。")
         if not 1 <= self.trading_status_auto_sync_lookback_days <= 31:
@@ -258,70 +238,6 @@ class Settings(BaseSettings):
             raise ValueError("DOCUMENT_EXTRACTION_MAX_CHARS 必须位于 1000 到 5000000 之间。")
         if not 1 <= self.document_extraction_max_attempts <= 5:
             raise ValueError("DOCUMENT_EXTRACTION_MAX_ATTEMPTS 必须位于 1 到 5 之间。")
-        if self.broker_event_webhook_tolerance_seconds < 30:
-            raise ValueError("BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS 不能小于 30。")
-        for connection_id, secrets in self.broker_connection_webhook_secrets.items():
-            if not connection_id.strip():
-                raise ValueError("BROKER_CONNECTION_WEBHOOK_SECRETS 的 connection ID 不能为空。")
-            if not 1 <= len(secrets) <= 2:
-                raise ValueError("每个券商连接必须配置 1 至 2 个回调密钥。")
-            secret_values = [secret.get_secret_value() for secret in secrets]
-            if any(len(secret) < 32 for secret in secret_values):
-                raise ValueError("券商连接回调密钥长度必须至少为 32 个字符。")
-            if len(set(secret_values)) != len(secret_values):
-                raise ValueError("同一券商连接不能配置重复的回调密钥。")
-        if (
-            self.environment == "production"
-            and self.broker_live_trading_enabled
-            and not self.broker_connection_webhook_secrets
-        ):
-            raise ValueError("生产实盘必须配置连接级券商回调验签密钥。")
-        if set(self.broker_connector_endpoints) != set(self.broker_connector_tokens):
-            raise ValueError("券商 connector 地址与 token 必须按 connection ID 成对配置。")
-        for connection_id, endpoint in self.broker_connector_endpoints.items():
-            parsed = urlparse(endpoint)
-            if (
-                not connection_id.strip()
-                or parsed.scheme not in {"http", "https"}
-                or not parsed.netloc
-                or parsed.username is not None
-                or parsed.password is not None
-                or parsed.query
-                or parsed.fragment
-            ):
-                raise ValueError("券商 connector 地址必须是无凭证、查询和片段的 HTTP(S) 根地址。")
-            if self.environment == "production" and parsed.scheme != "https":
-                raise ValueError("生产环境券商 connector 必须使用 HTTPS。")
-            if len(self.broker_connector_tokens[connection_id].get_secret_value()) < 32:
-                raise ValueError("券商 connector token 长度必须至少为 32 个字符。")
-        if self.broker_connector_timeout_seconds < 1:
-            raise ValueError("BROKER_CONNECTOR_TIMEOUT_SECONDS 必须大于 0。")
-        if self.broker_connector_response_limit_bytes < 1024:
-            raise ValueError("BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES 不能小于 1024。")
-        if bool(self.broker_credential_master_keys) != bool(self.broker_credential_current_key_id):
-            raise ValueError("券商凭证主密钥与当前 key ID 必须同时配置。")
-        if self.broker_credential_master_keys:
-            if not 1 <= len(self.broker_credential_master_keys) <= 3:
-                raise ValueError("券商凭证主密钥必须配置 1 至 3 个版本。")
-            current_key_id = (self.broker_credential_current_key_id or "").strip()
-            if current_key_id not in self.broker_credential_master_keys:
-                raise ValueError("当前券商凭证 key ID 不在主密钥集合中。")
-            decoded_keys: list[bytes] = []
-            for key_id, master_key in self.broker_credential_master_keys.items():
-                if key_id != key_id.strip() or not key_id or len(key_id) > 80:
-                    raise ValueError("券商凭证 key ID 必须为 1 至 80 个字符。")
-                try:
-                    decoded_keys.append(decode_master_key(master_key.get_secret_value()))
-                except BrokerVaultError as exc:
-                    raise ValueError(str(exc)) from exc
-            if len(set(decoded_keys)) != len(decoded_keys):
-                raise ValueError("不同券商凭证 key ID 不能使用相同主密钥。")
-        if (
-            self.environment == "production"
-            and self.broker_live_trading_enabled
-            and not self.broker_credential_master_keys
-        ):
-            raise ValueError("生产实盘必须配置券商凭证加密主密钥。")
         if (
             self.data_source_credential_secret is not None
             and len(self.data_source_credential_secret.get_secret_value()) < 32

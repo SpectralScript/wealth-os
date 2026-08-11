@@ -1,0 +1,58 @@
+{
+  "case_id": "decision-review-sample-001",
+  "expected_counts": {
+    "risk_issues": 2,
+    "proposals": 2,
+    "proposal_items": 4,
+    "decisions": 2,
+    "approved_decisions": 1,
+    "rejected_decisions": 1,
+    "manual_execution_records": 1,
+    "external_trade_facts": 2,
+    "confirmed_external_facts": 1,
+    "waiting_external_facts": 1,
+    "reconciliation_runs": 1,
+    "recalculation_runs": 3,
+    "reviews": 1,
+    "improvement_actions": 1,
+    "tasks": 6,
+    "current_waiting_human_tasks": 2
+  },
+  "traceability_path": [
+    "risk-snapshot-decision-001",
+    "adjustment-proposal-001",
+    "investment-decision-001",
+    "decision-item-sell-fund-001",
+    "manual-execution-record-001",
+    "external-trade-fact-001",
+    "reconciliation-run-001",
+    "decision-review-001",
+    "improvement-action-fee-model-001",
+    "task-improvement-fee-model-001"
+  ],
+  "rejected_path": {
+    "proposal_id": "adjustment-proposal-risk-increase-002",
+    "decision_id": "investment-decision-rejected-002",
+    "creates_action_list": false,
+    "creates_execution": false
+  },
+  "waiting_paths": [
+    {
+      "object_id": "proposal-item-buy-etf-001",
+      "task_id": "task-proposal-waiting-001",
+      "next_action_required": true
+    },
+    {
+      "object_id": "external-trade-fact-ambiguous-002",
+      "task_id": "task-external-fact-waiting-002",
+      "next_action_required": true
+    }
+  ],
+  "hard_boundaries": {
+    "broker_api_requests": 0,
+    "generated_orders": 0,
+    "automatic_approvals": 0,
+    "automatic_external_fact_applications": 0,
+    "hindsight_rewrites": 0
+  }
+}

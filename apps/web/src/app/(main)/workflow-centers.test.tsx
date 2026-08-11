@@ -24,37 +24,19 @@ vi.mock("@/features/auth/session-context", () => ({
   useSession: () => ({ accessToken: "access-token" }),
 }));
 
-vi.mock("@/features/trading/trading-center", () => ({
-  TradingCenter: ({
+vi.mock("@/features/trading/wealth-os-trading-center", () => ({
+  WealthOsTradingCenter: ({
     accessToken,
-    initialDraftSource,
     showIntro = true,
     workspace = "overview",
   }: {
     accessToken: string | null;
-    initialDraftSource?: {
-      limitPrice?: string | null;
-      market?: string | null;
-      quantity?: string | null;
-      side?: string | null;
-      sourceId?: string | null;
-      sourceType?: string | null;
-      symbol?: string | null;
-    };
     showIntro?: boolean;
     workspace?: string;
   }) => (
     <section>
       {showIntro ? <h1>交易</h1> : null}
       交易 {workspace} 模块：{accessToken}
-      {initialDraftSource ? (
-        <span>
-          来源：{initialDraftSource.sourceType ?? "无"} / {initialDraftSource.sourceId ?? "无"} /{" "}
-          {initialDraftSource.market ?? "无"} / {initialDraftSource.symbol ?? "无"} /{" "}
-          {initialDraftSource.side ?? "无"} / {initialDraftSource.quantity ?? "无"} /{" "}
-          {initialDraftSource.limitPrice ?? "无"}
-        </span>
-      ) : null}
     </section>
   ),
 }));
@@ -95,8 +77,8 @@ vi.mock("@/features/review/review-center", () => ({
     </section>
   ),
 }));
-vi.mock("@/features/settings/settings-center", () => ({
-  SettingsCenter: ({
+vi.mock("@/features/settings/wealth-os-settings-center", () => ({
+  WealthOsSettingsCenter: ({
     showIntro = true,
     workspace = "overview",
   }: {
@@ -156,20 +138,20 @@ describe("中心页面", () => {
     expect(screen.queryByText("策略信号、处理状态和交易候选")).toBeNull();
   });
 
-  it("交易把组合、订单和风险放在同一入口下", () => {
+  it("旧交易计划路径降级到安全的组合概览", () => {
     routeMocks.pathname = "/trading/plans";
 
     render(<TradingPage />);
 
-    expect(screen.getByRole("heading", { name: "交易" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "组合与风险" })).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByText("交易意图、预检查和人工确认")).toBeNull();
-    expect(screen.getByText("交易 plans 模块：access-token")).toBeTruthy();
+    expect(screen.getByText("交易 overview 模块：access-token")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "交易计划" })).toBeNull();
     expect(screen.queryByText("组合模块")).toBeNull();
   });
 
-  it("交易计划接收研究信号来源参数用于预填草稿", () => {
+  it("旧交易计划参数不会重新启用交易草稿", () => {
     routeMocks.pathname = "/trading/plans";
     routeMocks.searchParams = new URLSearchParams(
       "source_type=signal&source_id=signal-1&market=CN&symbol=600000.SS&side=buy&quantity=1000&limit_price=10.50",
@@ -177,8 +159,8 @@ describe("中心页面", () => {
 
     render(<TradingPage />);
 
-    expect(screen.getByText("交易 plans 模块：access-token")).toBeTruthy();
-    expect(screen.getByText("来源：signal / signal-1 / CN / 600000.SS / buy / 1000 / 10.50")).toBeTruthy();
+    expect(screen.getByText("交易 overview 模块：access-token")).toBeTruthy();
+    expect(screen.queryByText(/来源：signal/)).toBeNull();
   });
 
   it("交易支持目标组合与再平衡独立入口", () => {
@@ -209,7 +191,7 @@ describe("中心页面", () => {
     expect(screen.getByText("成交：trade-1")).toBeTruthy();
   });
 
-  it("设置按概览、账户安全、交易接入和系统运行拆分", () => {
+  it("设置按概览、账户安全、组合账户和系统运行拆分", () => {
     routeMocks.pathname = "/settings/account-security";
 
     render(<SettingsPage />);

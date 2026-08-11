@@ -22,7 +22,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       REDIS_URL: ${REDIS_URL}
       RESEARCH_SANDBOX_MEMORY_MB: ${RESEARCH_SANDBOX_MEMORY_MB:-2048}
-      BROKER_LIVE_TRADING_ENABLED: "false"
     depends_on:
       postgres:
         condition: service_healthy

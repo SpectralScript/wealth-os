@@ -1,0 +1,89 @@
+{
+  "task_id": "P00-G03-T06",
+  "journeys": [
+    {
+      "id": "journey-onboarding-to-trusted-portfolio",
+      "title": "从空系统到可信组合",
+      "fixture_refs": ["P00-G03-T01", "P00-G03-T02"],
+      "desktop_steps": [
+        {"surface": "HOME", "state": "EMPTY", "action": "开始首次设置"},
+        {"surface": "DATA", "state": "WAITING_HUMAN", "action": "确认字段和证券匹配"},
+        {"surface": "DATA", "state": "BLOCKED", "action": "查看阻断并修复重导"},
+        {"surface": "PORTFOLIO", "state": "READY", "action": "核对账户、现金和持仓"}
+      ],
+      "narrow_steps": [
+        {"surface": "HOME", "state": "EMPTY", "action": "查看首次设置清单"},
+        {"surface": "TASKS", "state": "WAITING_HUMAN", "action": "查看待确认摘要"},
+        {"surface": "PORTFOLIO", "state": "READY", "action": "查看组合摘要"}
+      ],
+      "completion": "组合事实经人工确认且能追溯到导入批次。"
+    },
+    {
+      "id": "journey-research-evidence",
+      "title": "研究证据与连接降级",
+      "fixture_refs": ["P00-G03-T03"],
+      "desktop_steps": [
+        {"surface": "RESEARCH", "state": "READY", "action": "查看正反证据和假设版本"},
+        {"surface": "RESEARCH", "state": "BLOCKED", "action": "检查 stale 外部引用"},
+        {"surface": "SETTINGS", "state": "RECOVERY", "action": "恢复连接后返回研究项目"}
+      ],
+      "narrow_steps": [
+        {"surface": "RESEARCH", "state": "BLOCKED", "action": "查看受影响证据"},
+        {"surface": "TASKS", "state": "RECOVERY", "action": "返回研究项目"}
+      ],
+      "completion": "连接失效不丢失内部关系，研究结论仍需人工确认。"
+    },
+    {
+      "id": "journey-quant-failure-recovery-comparison",
+      "title": "量化失败、恢复与比较",
+      "fixture_refs": ["P00-G03-T04"],
+      "desktop_steps": [
+        {"surface": "QUANT", "state": "FAILED", "action": "查看失败分类和诊断"},
+        {"surface": "TASKS", "state": "RECOVERY", "action": "复用冻结输入重跑"},
+        {"surface": "QUANT", "state": "READY", "action": "比较口径一致的运行"},
+        {"surface": "QUANT", "state": "WAITING_HUMAN", "action": "人工判断是否采用策略"}
+      ],
+      "narrow_steps": [
+        {"surface": "TASKS", "state": "FAILED", "action": "查看失败摘要"},
+        {"surface": "QUANT", "state": "READY", "action": "查看运行指标摘要"},
+        {"surface": "QUANT", "state": "WAITING_HUMAN", "action": "稍后在桌面完整复核"}
+      ],
+      "completion": "恢复运行可复现，只有可比结果进入人工采用审查。"
+    },
+    {
+      "id": "journey-risk-decision-manual-review",
+      "title": "风险到人工决策与复盘",
+      "fixture_refs": ["P00-G03-T05"],
+      "desktop_steps": [
+        {"surface": "RISK", "state": "BLOCKED", "action": "查看风险问题和影响"},
+        {"surface": "DECISIONS", "state": "WAITING_HUMAN", "action": "逐项批准、推迟或拒绝"},
+        {"surface": "DECISIONS", "state": "READY", "action": "导出外部手工执行清单"},
+        {"surface": "DECISIONS", "state": "BLOCKED", "action": "确认模糊外部事实"},
+        {"surface": "REVIEWS", "state": "READY", "action": "比较计划与实际并创建改进行动"}
+      ],
+      "narrow_steps": [
+        {"surface": "HOME", "state": "WAITING_HUMAN", "action": "查看决策摘要"},
+        {"surface": "DECISIONS", "state": "WAITING_HUMAN", "action": "查看完整证据后低风险确认"},
+        {"surface": "REVIEWS", "state": "READY", "action": "查看复盘结论和下一步"}
+      ],
+      "completion": "批准不创建订单，外部事实人工匹配后对账，复盘不改写原决定。"
+    },
+    {
+      "id": "journey-platform-failure-recovery",
+      "title": "平台失败诊断与恢复",
+      "fixture_refs": ["P00-G03-T02", "P00-G03-T04"],
+      "desktop_steps": [
+        {"surface": "HOME", "state": "FAILED", "action": "定位失败任务"},
+        {"surface": "TASKS", "state": "FAILED", "action": "查看日志、分类和恢复动作"},
+        {"surface": "SETTINGS", "state": "BLOCKED", "action": "检查连接或系统健康"},
+        {"surface": "TASKS", "state": "RECOVERY", "action": "验证恢复并返回业务对象"}
+      ],
+      "narrow_steps": [
+        {"surface": "HOME", "state": "FAILED", "action": "查看影响摘要"},
+        {"surface": "TASKS", "state": "FAILED", "action": "执行安全重试或查看诊断"},
+        {"surface": "TASKS", "state": "RECOVERY", "action": "返回原对象"}
+      ],
+      "completion": "失败可定位、恢复幂等且保留输入、日志与审计证据。"
+    }
+  ]
+}

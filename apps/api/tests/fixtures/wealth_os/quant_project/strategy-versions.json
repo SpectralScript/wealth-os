@@ -1,0 +1,51 @@
+{
+  "project_id": "quant-project-sample-001",
+  "strategy_id": "strategy-synthetic-momentum-001",
+  "versions": [
+    {
+      "id": "strategy-version-momentum-v1",
+      "version": "v1.0.0",
+      "status": "candidate",
+      "language": "python",
+      "runtime": "wealthquant-event-backtest-v1",
+      "source_ref": {
+        "repository": "synthetic://wealth-os-strategies",
+        "commit": "1111111111111111111111111111111111111111",
+        "path": "strategies/low_frequency_momentum.py"
+      },
+      "code_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "parameters": {
+        "lookback_sessions": 20,
+        "rebalance_sessions": 20,
+        "top_n": 1
+      },
+      "created_at": "2026-01-02T09:10:00+08:00"
+    },
+    {
+      "id": "strategy-version-momentum-v2",
+      "version": "v1.1.0",
+      "status": "candidate",
+      "language": "python",
+      "runtime": "wealthquant-event-backtest-v1",
+      "source_ref": {
+        "repository": "synthetic://wealth-os-strategies",
+        "commit": "2222222222222222222222222222222222222222",
+        "path": "strategies/low_frequency_momentum.py"
+      },
+      "code_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "parameters": {
+        "lookback_sessions": 60,
+        "rebalance_sessions": 20,
+        "top_n": 1
+      },
+      "supersedes_version_id": "strategy-version-momentum-v1",
+      "change_summary": "仅将观察窗口从 20 个交易日调整为 60 个交易日，其余口径保持不变。",
+      "created_at": "2026-01-02T09:20:00+08:00"
+    }
+  ],
+  "adoption_boundary": {
+    "automatic_promotion": false,
+    "automatic_portfolio_write": false,
+    "requires_human_approval": true
+  }
+}

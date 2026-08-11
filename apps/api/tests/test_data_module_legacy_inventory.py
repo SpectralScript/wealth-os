@@ -4,7 +4,10 @@ import json
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-INVENTORY_PATH = REPO_ROOT / "docs/project/data-module-legacy-inventory.json"
+INVENTORY_PATH = (
+    REPO_ROOT
+    / "docs/archive/wealthquant/data-platform-transition/data-module-legacy-inventory.json"
+)
 SOURCE_ROOTS = (
     REPO_ROOT / "apps/api/app",
     REPO_ROOT / "apps/web/src",
@@ -66,9 +69,7 @@ def test_g8_removes_every_frozen_legacy_file_and_runtime_path() -> None:
     }
     frozen_files.update(item["file"] for item in inventory["legacy_route_modules"])
     frozen_files.update(item["file"] for item in inventory["legacy_celery_tasks"])
-    frozen_files.update(
-        group["model_file"] for group in inventory["legacy_database_groups"]
-    )
+    frozen_files.update(group["model_file"] for group in inventory["legacy_database_groups"])
     frozen_files.update(inventory["legacy_frontend_removal_targets"])
 
     remaining = sorted(

@@ -1,0 +1,42 @@
+{
+  "project_id": "quant-project-sample-001",
+  "expected_counts": {
+    "strategy_versions": 2,
+    "runs": 5,
+    "attempts": 6,
+    "succeeded_runs": 3,
+    "failed_runs": 1,
+    "cancelled_runs": 1,
+    "failed_attempts": 2,
+    "results": 3,
+    "comparisons": 4
+  },
+  "recovery_contract": {
+    "run_id": "quant-run-recovered-001",
+    "failed_attempt": 1,
+    "successful_attempt": 2,
+    "input_fingerprint_unchanged": true,
+    "matches_baseline_result": true
+  },
+  "comparison_contract": {
+    "comparable_run_ids": ["quant-run-baseline-001", "quant-run-challenger-001"],
+    "required_equal_dimensions": [
+      "snapshot",
+      "environment",
+      "universe",
+      "period",
+      "benchmark",
+      "fee_model",
+      "slippage_model",
+      "calendar",
+      "seed"
+    ],
+    "automatic_ranking": false
+  },
+  "terminal_without_result": ["quant-run-failed-001", "quant-run-cancelled-001"],
+  "decision_boundary": {
+    "creates_investment_decision": false,
+    "creates_order": false,
+    "requires_human_review": true
+  }
+}

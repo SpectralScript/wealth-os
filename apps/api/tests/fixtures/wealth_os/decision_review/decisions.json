@@ -1,0 +1,93 @@
+{
+  "case_id": "decision-review-sample-001",
+  "decisions": [
+    {
+      "id": "investment-decision-001",
+      "version": 1,
+      "status": "approved",
+      "proposal_id": "adjustment-proposal-001",
+      "created_at": "2026-01-13T10:20:00+08:00",
+      "decided_at": "2026-01-13T15:00:00+08:00",
+      "evidence_refs": [
+        {"type": "portfolio_snapshot", "id": "portfolio-snapshot-decision-001"},
+        {"type": "risk_snapshot", "id": "risk-snapshot-decision-001"},
+        {"type": "risk_issue", "id": "risk-issue-theme-001"},
+        {"type": "research_conclusion", "id": "research-conclusion-margin-001"},
+        {"type": "quant_result", "id": "quant-result-baseline-001"}
+      ],
+      "conflicting_evidence": [
+        {
+          "id": "decision-conflict-cost-001",
+          "summary": "卖出可能在短期内产生价格偏离和额外费用。",
+          "disposition": "accepted_uncertainty"
+        }
+      ],
+      "unknowns": ["实际外部成交价格和费用。"],
+      "checklist": {
+        "evidence_versions_frozen": true,
+        "conflicts_reviewed": true,
+        "unknowns_acknowledged": true,
+        "manual_execution_only": true
+      },
+      "items": [
+        {
+          "id": "decision-item-sell-fund-001",
+          "proposal_item_id": "proposal-item-sell-fund-001",
+          "status": "approved",
+          "account_id": "account-usd-001",
+          "instrument_id": "instrument-us-fund-001",
+          "side": "sell",
+          "quantity": "5.0000",
+          "currency": "USD"
+        }
+      ],
+      "human_approval": {
+        "actor": "synthetic-user",
+        "reason": "接受成本不确定性，以降低超限主题暴露。",
+        "approved_at": "2026-01-13T15:00:00+08:00"
+      },
+      "action_list": {
+        "formats": ["screen", "csv"],
+        "items": ["decision-item-sell-fund-001"],
+        "creates_broker_request": false,
+        "requires_external_manual_execution": true
+      },
+      "audit_events": [
+        {"status": "draft", "at": "2026-01-13T10:20:00+08:00"},
+        {"status": "in_review", "at": "2026-01-13T10:30:00+08:00"},
+        {"status": "waiting_human", "at": "2026-01-13T10:35:00+08:00"},
+        {"status": "approved", "at": "2026-01-13T15:00:00+08:00"}
+      ]
+    },
+    {
+      "id": "investment-decision-rejected-002",
+      "version": 1,
+      "status": "rejected",
+      "proposal_id": "adjustment-proposal-risk-increase-002",
+      "created_at": "2026-01-13T11:25:00+08:00",
+      "decided_at": "2026-01-13T14:30:00+08:00",
+      "evidence_refs": [
+        {"type": "risk_snapshot", "id": "risk-snapshot-decision-001"},
+        {"type": "risk_issue", "id": "risk-issue-theme-001"}
+      ],
+      "items": [],
+      "human_rejection": {
+        "actor": "synthetic-user",
+        "reason": "增加主题暴露会扩大已知风险问题。",
+        "rejected_at": "2026-01-13T14:30:00+08:00"
+      },
+      "action_list": null,
+      "audit_events": [
+        {"status": "draft", "at": "2026-01-13T11:25:00+08:00"},
+        {"status": "in_review", "at": "2026-01-13T11:30:00+08:00"},
+        {"status": "waiting_human", "at": "2026-01-13T11:35:00+08:00"},
+        {"status": "rejected", "at": "2026-01-13T14:30:00+08:00"}
+      ]
+    }
+  ],
+  "decision_boundary": {
+    "approved_decision_creates_order": false,
+    "rejected_decision_creates_action": false,
+    "completed_task_implies_approval": false
+  }
+}

@@ -108,19 +108,15 @@ export const primaryNavItems = [
   },
   {
     key: "decisions",
-    href: "/trading/plans",
+    href: "/reviews/overview",
     label: "决策与复盘",
     icon: ClipboardCheck,
     paths: [
-      "/orders",
       "/reviews",
       "/performance",
-      "/trading/plans",
-      "/trading/execution",
       "/trading/records",
     ],
     tabs: [
-      { value: "plans", label: "决策与执行计划", href: "/trading/plans" },
       { value: "overview", label: "复盘总览", href: "/reviews/overview" },
       { value: "journal", label: "每日复盘", href: "/reviews/journal" },
       { value: "trades", label: "交易复盘", href: "/reviews/trades" },
@@ -140,7 +136,7 @@ export const primaryNavItems = [
     href: "/settings",
     label: "系统",
     icon: Settings,
-    paths: ["/settings", "/brokers", "/system"],
+    paths: ["/settings", "/system"],
     tabs: workflowDefinitions.settings.workspaces,
   },
 ] as const satisfies readonly PrimaryNavItem[];
@@ -256,9 +252,7 @@ function getLegacyTabFromPath(pathname: string) {
   if (pathname.startsWith("/news")) return "event-radar";
   if (pathname.startsWith("/strategies") || pathname.startsWith("/backtests")) return "strategy-validation";
   if (pathname.startsWith("/portfolio")) return "positions";
-  if (pathname.startsWith("/orders")) return "plans";
   if (pathname.startsWith("/performance")) return "performance";
-  if (pathname.startsWith("/brokers")) return "trading-access";
   if (pathname.startsWith("/system")) return "system";
   return null;
 }
