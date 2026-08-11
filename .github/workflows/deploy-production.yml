@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verify with Docker Compose
-        run: ./scripts/wealth-quant test verify
+        run: ./scripts/wealth-os test verify
 
   deploy:
     name: Deploy
@@ -31,11 +31,11 @@ jobs:
 
       - name: Write production environment
         env:
-          WEALTH_QUANT_PRODUCTION_ENV: ${{ secrets.WEALTH_QUANT_PRODUCTION_ENV }}
+          WEALTH_OS_PRODUCTION_ENV: ${{ secrets.WEALTH_OS_PRODUCTION_ENV || secrets.WEALTH_QUANT_PRODUCTION_ENV }}
         run: |
-          test -n "$WEALTH_QUANT_PRODUCTION_ENV"
-          printf '%s' "$WEALTH_QUANT_PRODUCTION_ENV" > .env.production
+          test -n "$WEALTH_OS_PRODUCTION_ENV"
+          printf '%s' "$WEALTH_OS_PRODUCTION_ENV" > .env.production
           chmod 600 .env.production
 
       - name: Deploy locally
-        run: ./scripts/wealth-quant production deploy
+        run: ./scripts/wealth-os production deploy

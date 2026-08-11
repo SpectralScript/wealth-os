@@ -85,4 +85,4 @@ created_at
 - `price_limit_pct` 存在且参考日价格位于交易方向边界：进入 `review`，提示下一日成交不确定。
 - `trading_enabled=false`：直接阻断该腿。
 - TuShare `suspend_d` 已进入 `InstrumentTradingStatus`：成功完整日覆盖为有效股票/ETF 生成 `trading`、`suspended`、`resumed` 事实，日内停牌保存状态边界，上游修订追加 point-in-time 版本。不得用成交量为零推断停牌。
-- production 的 paper/实盘订单只接受与提交当地交易日相同的状态事实；缺失或前一交易日证据分别以 `instrument_trading_status_missing` / `instrument_trading_status_stale` 阻断。
+- 正式回测、风险和调整建议只接受与目标当地交易日一致的状态事实；缺失或前一交易日证据分别以 `instrument_trading_status_missing` / `instrument_trading_status_stale` 阻断。

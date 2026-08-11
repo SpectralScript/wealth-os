@@ -2,42 +2,42 @@
 
 类型：运维导航
 状态：维护中
-最后核验：2026-07-30
+最后核验：2026-08-11
 
-本分区面向数据运行、staging/production 发布、备份恢复和发布验收。本地开发与代码测试已独立到[开发指南](../development/README.md)。
+本分区面向数据运行、部署、发布、备份、恢复和专项事实导入。券商登录、凭证托管、券商写接口和自动下单不属于 WealthOS 运维范围。
 
-## 文档
+## 当前手册
 
-- [数据平台运行手册](data-platform.md)：资产、来源、自动化、运行、质量、Snapshot/Release、查询和排障。
-- [部署手册](deployment.md)：Compose 部署拓扑、镜像、staging/production 发布和故障处理。
+- [数据平台运行](data-platform.md)：数据资产、来源、自动化、运行、质量、Snapshot/Release、查询和排障。
+- [部署](deployment.md)：Compose 拓扑、镜像、staging/production 发布和故障处理。
 - [发布验收](release-validation.md)：迁移、配置、健康检查、路由冒烟和发布准入。
-- [备份与恢复](backup-recovery.md)：PostgreSQL、ClickHouse、MinIO 与恢复演练。
-- [券商凭证运行手册](broker-credentials.md)：券商凭证录入、信封加密、主密钥轮换、吊销和失钥处置。
-- [QMT（miniQMT）与 PTrade 真实交易接入边界](qmt-ptrade-connectors.md)：唯一支持白名单、connector 隔离、影子运行和生产准入。
-- [公司行动与复权](corporate-actions.md)：登记日权益、模拟账本入账、券商预期、raw/qfq/hfq 口径和异常处置。
+- [备份与恢复](backup-recovery.md)：PostgreSQL、对象存储及恢复演练。
+- [公司行动与复权](corporate-actions.md)：登记日权益、账本入账、raw/qfq/hfq 口径和异常处理。
+- [IBKR Flex 历史事实导入](ibkr-flex-corporate-actions.md)：仅处理用户已离线导出的历史文件。
+- [富途 OpenD 历史事实导入](futu-opend-cash-dividends.md)：仅处理用户已离线导出的历史文件。
 
-[IBKR Connector](ibkr-connector.md)与[IBKR 真实换汇](broker-fx-conversions.md)只保留停止支持说明。
-[IBKR Flex](ibkr-flex-corporate-actions.md)、[富途 OpenD](futu-opend-cash-dividends.md)等文件导入文档仅服务遗留历史事实迁移，不代表实时账户、订单或真实交易支持。
+券商凭证、QMT/PTrade 实盘、IBKR 实时连接与换汇方案已经移入[WealthQuant 阶段档案](../archive/wealthquant/README.md)，不得用于当前部署。
 
-## 运维闭环
+## 标准运维闭环
 
 ```text
 验证候选版本
-  -> 生成不可变镜像
-  -> 备份现有数据
-  -> 启动依赖并迁移
+  -> 生成不可变制品
+  -> 建立可恢复备份
+  -> 在副本执行迁移 dry-run
   -> 发布应用
-  -> 健康检查和路由冒烟
-  -> 记录版本、备份与残余风险
+  -> 健康检查和核心旅程冒烟
+  -> 记录版本、备份、结果和残余风险
 ```
 
 ## 通用安全规则
 
-- 默认使用 `./scripts/wealth-quant`，不手工拼接 Compose 文件。
-- staging/production 必须使用真实、权限受限的 env file。
-- production 迁移前必须有适用备份；恢复默认进入隔离数据库。
-- 真实交易开关保持关闭；部署成功不代表允许实盘。
-- production 只允许 QMT（miniQMT）或 PTrade connection；其它 broker type、connector profile 和写入 adapter 一律阻断。
-- 失败时保留容器、日志、卷和镜像现场，不盲目执行 `down` 或数据库回滚。
+- 使用 `./scripts/wealth-os`，不手工拼接 Compose 文件。
+- staging/production 使用权限受限的真实 env file，不使用示例 secret。
+- production 迁移前必须建立适用备份；恢复默认进入隔离环境。
+- 发布、恢复、覆盖和删除必须有明确目标、预览、停止条件和授权。
+- 所有券商写开关、connector、凭证和自动交易调度保持不可用。
+- AI 外部连接未明确配置隐私范围时保持禁用。
+- 失败时保留日志、容器、卷、镜像和任务现场，不盲目清理或回滚数据库。
 
-环境变量和契约见[配置参考](../reference/configuration.md)，当前运维缺口见[当前状态](../project/status.md)。
+环境变量见[配置参考](../reference/configuration.md)，当前运维缺口见[当前状态](../project/status.md)。

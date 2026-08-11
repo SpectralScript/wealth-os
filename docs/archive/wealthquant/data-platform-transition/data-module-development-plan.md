@@ -5,7 +5,7 @@
 最后核验：2026-07-31（第三次全链路验收）
 权威范围：每轮对话的开发边界、依赖顺序、验收证据、切换批次和阶段交接
 
-> 领域模型、术语和最终架构以[数据模块架构与用例](../overview/data-module-architecture.md)为准；表模型、API、SDK、UI、迁移和旧代码清除要求以[数据模块彻底重构实施蓝图](data-module-refactoring-plan.md)为准。本文只回答“下一轮具体开发什么、做到什么程度才可以进入下一轮”。
+> 领域模型、术语和最终架构以[数据模块架构与用例](../../../overview/data-module-architecture.md)为准；表模型、API、SDK、UI、迁移和旧代码清除要求以[数据模块彻底重构实施蓝图](data-module-refactoring-plan.md)为准。本文只回答“下一轮具体开发什么、做到什么程度才可以进入下一轮”。
 
 ## 一、执行约定
 
@@ -75,7 +75,7 @@ npm run build --workspace web
 ./scripts/wealth-quant test verify
 ```
 
-前端用户流程变化按[测试指南](../development/testing.md)使用 Chrome 完成图形化验证。工具不可用时先说明限制并取得确认，不用静态检查冒充浏览器验收。
+前端用户流程变化按[测试指南](../../../development/testing.md)使用 Chrome 完成图形化验证。工具不可用时先说明限制并取得确认，不用静态检查冒充浏览器验收。
 
 ## 二、阶段依赖总览
 
@@ -490,7 +490,7 @@ domain/application/infrastructure、Worker 和 SDK 均不导入旧 DataHub 模�
 
 ## 八、G5：新数据工作台
 
-> 开始本里程碑前必须完整复核[前端 UI 开发规范](../development/frontend-ui.md)。
+> 开始本里程碑前必须完整复核[前端 UI 开发规范](../../../development/frontend-ui.md)。
 
 ### `DM-32` 前端生成类型、API client 与隔离工作区骨架
 

@@ -1,11 +1,12 @@
-# 路线图
+# 历史 WealthQuant 路线图
 
 类型：项目计划
-状态：维护中
-最后核验：2026-07-31
-权威范围：目标架构的渐进迁移顺序、阶段依赖、交付物和完成标准
+状态：已被取代，仅供历史参考
+最后核验：2026-08-11
+权威范围：记录 WealthQuant 阶段的旧迁移顺序和既有实现背景，不再指导新开发
 
-路线图只描述尚未完成的目标。当前事实见[当前状态](status.md)，长期边界见[产品边界](../overview/product-boundaries.md)，运行时目标见[系统架构](../overview/system-architecture.md)。
+> [!WARNING]
+> 本文包含 PaperBroker、真实券商提交和 L2/L3 自动化等历史方向，与最终 WealthOS 产品边界冲突。未来任务必须从 [WealthOS 开发主计划](../../../project/wealth-os-development-plan.md) 选择；当前事实见[当前状态](../../../project/status.md)。不得从本文恢复券商写接口或自动下单能力。
 
 ## 总体策略
 
@@ -36,7 +37,7 @@
 
 ## 横向功能架构收敛
 
-功能架构不新增独立微服务，也不打断 P0-P7 纵向切片。它作为所有后续阶段的横向完成条件，目标边界见[系统功能架构](../overview/system-function-architecture.md)，当前证据见[功能架构评估](function-architecture-assessment.md)。
+功能架构不新增独立微服务，也不打断 P0-P7 纵向切片。它作为所有后续阶段的横向完成条件，目标边界见[系统功能架构](../../../overview/system-function-architecture.md)，当前证据见[功能架构评估](function-architecture-assessment.md)。
 
 ### F1：归属和无行为拆分
 
@@ -167,7 +168,7 @@
 原始估算：4-6 周；彻底替换改按实施蓝图分阶段建设、离线验收并一次性切换，不再把原始估算视为完整重构承诺
 依赖：P0 任务底座
 
-目标设计、数据资产契约、前后端用例和迁移原则以[数据模块架构与用例](../overview/data-module-architecture.md)为准；彻底重构的目标代码与表模型、API/SDK/UI 契约、离线迁移、一次性切换和旧代码清除门禁见[数据模块彻底重构实施蓝图](data-module-refactoring-plan.md)；实际开发按[数据模块分轮开发计划](data-module-development-plan.md)从当前检查点逐阶段推进，每轮对话只完成一个 `DM-*` 阶段。
+目标设计、数据资产契约、前后端用例和迁移原则以[数据模块架构与用例](../../../overview/data-module-architecture.md)为准；彻底重构的目标代码与表模型、API/SDK/UI 契约、离线迁移、一次性切换和旧代码清除门禁见[数据模块彻底重构实施蓝图](../data-platform-transition/data-module-refactoring-plan.md)；实际开发按[数据模块分轮开发计划](../data-platform-transition/data-module-development-plan.md)从当前检查点逐阶段推进，每轮对话只完成一个 `DM-*` 阶段。
 
 交付：
 
@@ -575,5 +576,5 @@
 
 - 开始阶段前建立可验收的纵向切片和迁移方案。
 - 发现前置数据、安全或对账条件不成立时停止下游自动化，不以临时开关绕过。
-- 阶段完成后从本文移除已完成工作，写入[变更记录](change-log.md)并更新[当前状态](status.md)。
+- 阶段完成后从本文移除已完成工作，写入[变更记录](change-log.md)并更新[当前状态](../../../project/status.md)。
 - 引入路线图外的重型基础设施、真实券商写权限或新的自动化等级，必须先更新产品边界、架构和准入标准。

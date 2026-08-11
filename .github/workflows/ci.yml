@@ -17,4 +17,4 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verify with Docker Compose
-        run: ./scripts/wealth-quant test verify
+        run: ./scripts/wealth-os test verify

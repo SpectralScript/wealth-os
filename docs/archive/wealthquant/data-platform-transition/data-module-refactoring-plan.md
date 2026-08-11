@@ -5,7 +5,7 @@
 最后核验：2026-07-30
 权威范围：数据模块重构顺序、目标代码与表模型、一次性切换、旧代码清除、测试和退出标准
 
-> 长期稳定的数据架构原则仍以[数据模块架构与用例](../overview/data-module-architecture.md)为准。本文不重复维护数据正确性、存储边界和业务消费原则，而是回答：基于当前实现，如何建立一套以数据资产为中心、可物化、可自动化、可发布、可通过 API 与 Python 使用的数据平台。
+> 长期稳定的数据架构原则仍以[数据模块架构与用例](../../../overview/data-module-architecture.md)为准。本文不重复维护数据正确性、存储边界和业务消费原则，而是回答：基于当前实现，如何建立一套以数据资产为中心、可物化、可自动化、可发布、可通过 API 与 Python 使用的数据平台。
 >
 > 具体实施按[数据模块分轮开发计划](data-module-development-plan.md)的 `DM-00A..DM-59` 顺序推进。每轮对话只完成一个小阶段，并更新当前检查点与验证日志。
 
@@ -1910,7 +1910,7 @@ Agent 工具复用应用端口，首批只提供：
 
 ## 十一、前端信息架构
 
-前端继续遵守[前端 UI 开发规范](../development/frontend-ui.md)，使用 shadcn/ui 和现有 `components/ui`。
+前端继续遵守[前端 UI 开发规范](../../../development/frontend-ui.md)，使用 shadcn/ui 和现有 `components/ui`。
 
 ### 11.1 一级工作区
 
@@ -2516,7 +2516,7 @@ packages/wealth_quant_data/
 - source 凭证不回显；
 - URL 筛选、分页和详情 tabs；
 - 键盘、焦点、label、禁用态和响应式布局；
-- 按[测试指南](../development/testing.md)使用 Chrome 完成图形化验证。
+- 按[测试指南](../../../development/testing.md)使用 Chrome 完成图形化验证。
 
 ### 17.6 故障注入
 

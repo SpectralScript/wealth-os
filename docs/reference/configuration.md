@@ -2,7 +2,7 @@
 
 类型：契约参考
 状态：维护中
-最后核验：2026-07-19
+最后核验：2026-08-11
 权威范围：环境文件加载、核心变量、安全级别和 Compose 配置入口
 
 ## 环境文件
@@ -14,7 +14,7 @@
 | staging | `.env.staging` | 失败，不允许回退 example |
 | production | `.env.production` | 失败，不允许回退 example |
 
-可用 `--env-file <path>` 显式覆盖。staging/production 仍执行必填项、弱 secret、`APP_ENV` 和实盘开关检查。
+可用 `--env-file <path>` 显式覆盖。staging/production 仍执行必填项、弱 secret、`APP_ENV` 和遗留 broker 能力禁用检查。
 
 ## 核心变量
 
@@ -22,6 +22,7 @@
 | --- | --- | --- |
 | `APP_ENV` | 全部 | 必须与 CLI 选择的环境一致 |
 | `APP_VERSION` | 全部 | 应用/镜像版本标识 |
+| `WEALTH_OS_COMPOSE_PROJECT_PREFIX` | Compose CLI | Compose project 前缀；新环境使用 `wealth-os`，从旧环境升级且未配置时保留 `wealth-quant` 以避免脱离既有命名卷 |
 | `API_IMAGE` | Compose | API 镜像完整名称和 tag |
 | `SANDBOX_GATEWAY_IMAGE` | Compose | 独立 Sandbox Gateway 镜像完整名称和 tag |
 | `QLIB_SANDBOX_IMAGE` | Compose/Gateway | 固定 pyqlib 0.9.7 的独立研究镜像；部署环境必须使用不可变 tag 或 digest |
@@ -33,9 +34,7 @@
 | `REDIS_URL` | API/Worker | Redis 与 Celery broker 连接 |
 | `CELERY_RESEARCH_QUEUE` | API/Worker | 研究任务队列名，默认 `research` |
 | `CELERY_DATA_QUEUE` | Data Worker/Scheduler | 自动数据维护任务队列名，默认 `data` |
-| `CELERY_BROKER_QUEUE` | Broker Worker/Scheduler | 券商账户对账队列名，默认 `broker` |
-| `BROKER_RECONCILIATION_SCAN_INTERVAL_SECONDS` | Broker Scheduler | 到期账户绑定扫描间隔，默认 900 秒，不能小于 60 秒 |
-| `BROKER_FX_SCAN_INTERVAL_SECONDS` | Broker Scheduler | 活动券商换汇提交与结算轮询间隔，默认 15 秒，不能小于 5 秒 |
+| `CELERY_BROKER_QUEUE`、`BROKER_*_SCAN_INTERVAL_SECONDS` | 遗留 Broker Worker/Scheduler | 迁移期历史任务配置；staging/production 不得运行，后续删除 |
 | `FX_AUTO_SYNC_ENABLED` | Data Scheduler | 是否在每周二 08:30（Asia/Shanghai）自动同步 Federal Reserve H.10 FX，默认 `true` |
 | `FX_AUTO_SYNC_LOOKBACK_DAYS` | Data Worker | 每次官方 FX 自动同步的回看天数，默认 45，允许 14–365 |
 | `TRADING_STATUS_AUTO_SYNC_ENABLED` | Data Scheduler | 是否在工作日 08:45、09:20、12:50（Asia/Shanghai）自动同步 A 股停复牌状态，默认 `true` |
@@ -94,17 +93,11 @@ S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管�
 受控导入请求短暂解析且不持久化。供应商下载凭证、SFTP/cloud delivery 密钥和原始交付文件仍由
 目标环境的 secret manager 与受限文件落地区管理，不得写入 provider config；完整契约见
 [GICS 授权分类导入](gics-classification-import.md)。
-| `BROKER_LIVE_TRADING_ENABLED` | API | 所有示例与当前部署必须为 `false` |
-| `BROKER_EVENT_WEBHOOK_SECRET` | API | 仅供 development/test 兼容旧回调地址的全局 HMAC-SHA256 密钥；production 不接受该配置作为实盘准入 |
-| `BROKER_CONNECTION_WEBHOOK_SECRETS` | API | connection ID 到 1–2 把 HMAC-SHA256 密钥的 JSON 映射；第一把为当前密钥，第二把仅用于无中断轮换窗口，每把至少 32 位 |
-| `BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS` | API | 券商回调时间戳允许偏差，默认 300 秒，不能小于 30 秒 |
-| `BROKER_CONNECTOR_ENDPOINTS` | Broker Worker | connection ID 到独立 connector HTTPS 根地址的 JSON 映射；地址不得含用户信息、query 或 fragment |
-| `BROKER_CONNECTOR_TOKENS` | Broker Worker | 与 endpoint 完全同键的 Bearer token JSON 映射；每个 token 至少 32 位并自动脱敏 |
-| `BROKER_CONNECTOR_TIMEOUT_SECONDS` | Broker Worker | 只读账户补拉超时，默认 15 秒 |
-| `BROKER_CONNECTOR_RESPONSE_LIMIT_BYTES` | Broker Worker | 标准化账户快照响应上限，默认 4 MiB |
-| `IBKR_CONNECTOR_*` | 遗留兼容代码 | 已退出真实交易支持范围；所有环境均不得为 production 配置，待代码清理后删除 |
-| `BROKER_CREDENTIAL_MASTER_KEYS` | API/Broker Worker | 1–3 个版本化 AES-256 主密钥的 JSON 映射；值为 32 字节 URL-safe Base64，只从 secret manager 注入 |
-| `BROKER_CREDENTIAL_CURRENT_KEY_ID` | API/Broker Worker | 新凭证与数据密钥重包裹使用的当前主密钥版本，必须存在于主密钥映射 |
+| `BROKER_LIVE_TRADING_ENABLED` | 遗留 API | 仅作迁移期失败关闭门禁；所有环境必须为 `false`，后续删除 |
+| `BROKER_EVENT_*`、`BROKER_CONNECTION_*` | 遗留 API | 实时券商回调配置；staging/production 必须为空，后续删除 |
+| `BROKER_CONNECTOR_*` | 遗留 Broker Worker | 实时 connector 配置；staging/production 必须为空，后续删除 |
+| `BROKER_CREDENTIAL_*` | 遗留 API/Broker Worker | 券商登录或交易凭证配置；所有当前环境不得配置，后续删除 |
+| `QMT_*`、`PTRADE_*`、`IBKR_*`、`FUTU_*` | 遗留兼容代码 | 不属于 WealthOS 产品支持；不得在 staging/production 配置 |
 | `NEXT_PUBLIC_API_BASE_URL` | Web build | 浏览器可见 API 地址，构建时固化 |
 | `CADDY_WEB_HOST` | deploy | Web 对外 host |
 | `CADDY_API_HOST` | deploy | API 对外 host |
@@ -128,7 +121,7 @@ S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管�
 
 ### Secret
 
-数据库密码、JWT key、数据源 token、对象存储凭证、Grafana 密码和券商凭证属于 secret：
+数据库密码、JWT key、数据源 token、对象存储凭证、Grafana 密码和外部连接凭证属于 secret：
 
 - 不提交 Git。
 - 不进入 `NEXT_PUBLIC_*`。
@@ -136,39 +129,16 @@ S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管�
 - 不完整输出到日志或错误信息。
 - staging/production 文件权限建议为 `600`。
 
-连接级券商回调密钥只能由 secret manager 生成并注入 API 容器，示例结构如下：
+### 遗留 broker 配置
 
-```dotenv
-BROKER_CONNECTION_WEBHOOK_SECRETS='{"39f481f9-dba8-4f4b-a95d-f06d9f37c908":["current-secret-at-least-32-characters","previous-secret-at-least-32-characters"]}'
-```
+所有 `BROKER_*`、`QMT_*`、`PTRADE_*`、`IBKR_*` 和 `FUTU_*` 实时连接、回调、
+credential 或交易变量均属于待隔离/退役的历史配置。即使代码或示例环境文件暂时仍含
+这些 key，也不得在 staging/production 赋有效值，不得据此启动 connector、broker
+profile 或自动任务。
 
-轮换时先把新密钥置于数组首位、旧密钥保留在第二位；adapter 切换并确认旧签名流量归零后删除旧密钥。不得长期保留两把密钥，也不得在连接之间复用密钥。
-
-独立 connector 配置同样以 connection ID 隔离：
-
-```dotenv
-BROKER_CONNECTOR_ENDPOINTS='{"39f481f9-dba8-4f4b-a95d-f06d9f37c908":"https://broker-agent.internal"}'
-BROKER_CONNECTOR_TOKENS='{"39f481f9-dba8-4f4b-a95d-f06d9f37c908":"connector-token-at-least-32-characters"}'
-```
-
-production 强制使用 HTTPS。connector token 只授予标准化只读快照接口；交易命令需要单独的最小权限协议和准入，不能复用该 token。
-
-真实交易 connector 只允许 QMT（miniQMT）和 PTrade。核心系统继续使用 connection ID 隔离的 `BROKER_CONNECTOR_ENDPOINTS` / `BROKER_CONNECTOR_TOKENS` 主动补拉；独立 Windows agent 只接收 `QMT_CONNECTOR_INTERNAL_TOKEN` / `QMT_CONNECTOR_ALLOWED_ACCOUNTS` 或对应的 `PTRADE_*` 变量，不接收数据库、PostgreSQL、Redis、JWT、Celery、券商凭证主密钥、核心回调密钥或研究环境变量。当前原生 SDK bridge 尚未完成，这些变量只配置安全控制面，不能作为生产支持证明；完整规则见[真实交易接入边界](../operations/qmt-ptrade-connectors.md)。遗留 `IBKR_CONNECTOR_*` 即使仍出现在示例或代码中，也不代表可配置或受支持。
-
-券商登录或交易凭证采用应用层信封加密。每条凭证使用随机 256-bit 数据密钥和独立 nonce，数据密钥再由版本化主密钥包裹；`connection_id + key_name` 作为附加认证数据，密文不能在连接或字段之间互换。主密钥示例生成方式：
-
-```bash
-python -c 'import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("="))'
-```
-
-生成结果只写入 secret manager，不写入仓库、数据库迁移、命令历史共享记录或工单。配置结构如下，key ID 应使用可审计的版本名：
-
-```dotenv
-BROKER_CREDENTIAL_MASTER_KEYS='{"2026-07":"<secret-manager-injected-url-safe-base64>"}'
-BROKER_CREDENTIAL_CURRENT_KEY_ID=2026-07
-```
-
-密钥映射与 current ID 必须同时配置；不同 key ID 不得复用同一密钥。生产实盘除连接级 Webhook 密钥外，还必须配置该密钥环。Compose 只向 API 和 Broker Worker 注入这两个变量；Research Worker、Research Scheduler、Broker Scheduler 与 Web 不持有主密钥。完整轮换与失钥处置见[券商凭证运行手册](../operations/broker-credentials.md)。
+离线历史文件导入不需要券商登录凭证、connector token、webhook secret 或 broker
+credential master key。历史配置清理与迁移按
+[开发主计划 P00](../project/wealth-os-development-plan.md#6-p00基线边界与产品验证)执行。
 
 ### 公开构建变量
 
@@ -177,7 +147,7 @@ BROKER_CREDENTIAL_CURRENT_KEY_ID=2026-07
 ## 校验
 
 ```bash
-./scripts/wealth-quant <environment> config [--env-file <path>]
+./scripts/wealth-os <environment> config [--env-file <path>]
 ```
 
 development/test 可使用默认解析规则；staging/production 应传入对应真实环境文件。预期最终 Compose 配置可解析且不输出 secret。完整发布检查见[发布验收](../operations/release-validation.md)，部署流程与失败处理见[部署手册](../operations/deployment.md)。

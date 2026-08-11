@@ -81,9 +81,9 @@ uv run --project apps/api pytest -q \
 - 固定 `wealthquant_price_volume_v1` 九因子价量特征；
 - `linear_ridge` 或参数白名单内的 `lightgbm`；
 - `DatasetH → Model → Recorder → SignalRecord`；
-- 从 WealthQuant 冻结日线快照构建的内存 `StaticDataLoader`。
+- 从 WealthOS 冻结日线快照构建的内存 `StaticDataLoader`。
 
-接口不接受 `provider_uri`、`module_path`、任意类路径或 Qlib 组合回测配置。临时 MLflow Recorder 只在沙箱内存在，系统导出标准 JSON 模型状态、预测、Recorder 元数据、因子载荷与统一研究制品；不会把 pickle 当作产品制品。测试集训练标签会在沙箱外由正式复权与下一交易日标签重新计算，原生运行固定为 `promotion_eligible=false`，仍需人工复核，并在形成交易策略前继续执行 WealthQuant walk-forward 验收。
+接口不接受 `provider_uri`、`module_path`、任意类路径或 Qlib 组合回测配置。临时 MLflow Recorder 只在沙箱内存在，系统导出标准 JSON 模型状态、预测、Recorder 元数据、因子载荷与统一研究制品；不会把 pickle 当作产品制品。测试集训练标签会在沙箱外由正式复权与下一交易日标签重新计算，原生运行固定为 `promotion_eligible=false`，仍需人工复核，并在作为投资决策输入前继续执行 WealthOS walk-forward 验收。
 
 ## Qlib 外部因子制品导入
 

@@ -25,7 +25,7 @@ services:
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
-      DATA_SOURCE_CREDENTIAL_SECRET: wealth-quant-development-data-source-secret
+      DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-development-data-source-secret
     volumes:
       - ./apps/api:/app/apps/api
       - api_venv:/app/apps/api/.venv
@@ -88,7 +88,7 @@ services:
       - ./apps/api:/app/apps/api
       - api_venv:/app/apps/api/.venv
     environment:
-      DATA_SOURCE_CREDENTIAL_SECRET: wealth-quant-development-data-source-secret
+      DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-development-data-source-secret
 
   data-scheduler:
     build:
@@ -147,7 +147,7 @@ services:
       - api_venv:/app/apps/api/.venv
 
   ibkr-connector:
-    image: ${IBKR_CONNECTOR_IMAGE:-wealth-quant-ibkr-connector:development}
+    image: ${IBKR_CONNECTOR_IMAGE:-wealth-os-ibkr-connector:development}
     build:
       context: .
       dockerfile: infra/docker/api.Dockerfile

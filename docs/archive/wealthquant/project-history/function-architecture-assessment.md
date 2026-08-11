@@ -5,11 +5,11 @@
 核验日期：2026-07-21
 核验范围：`apps/web/src/app`、`apps/web/src/features`、`apps/web/src/lib`、`apps/api/app/api/v1`、`apps/api/app/application`、`apps/api/app/services`、`apps/api/app/models`、`apps/api/app/workers` 与现有设计文档
 
-> 本文是本次代码核验快照，不替代[当前状态](status.md)和[路线图](roadmap.md)。长期功能边界以[系统功能架构](../overview/system-function-architecture.md)为准。
+> 本文是本次代码核验快照，不替代[当前状态](../../../project/status.md)和[路线图](roadmap.md)。长期功能边界以[系统功能架构](../../../overview/system-function-architecture.md)为准。
 >
 > 2026-07-30 补充：本文的 DataHub、旧 `api-client.ts`、旧 route/model 和公告归档
 > 表描述均为 G8 前历史快照；相关实现已在 `DM-54..DM-57` 删除，不能作为当前代码或
-> 运维入口。当前数据模块事实以[G8 发布准入记录](data-module-g8-acceptance.md)为准。
+> 运维入口。当前数据模块事实以[G8 发布准入记录](../data-platform-transition/data-module-g8-acceptance.md)为准。
 
 ## 评估方法
 

@@ -2,7 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-CLI="${ROOT_DIR}/scripts/wealth-quant"
+CLI="${ROOT_DIR}/scripts/wealth-os"
+LEGACY_CLI="${ROOT_DIR}/scripts/wealth-quant"
 TMP_DIR="$(mktemp -d)"
 FAKE_BIN="${TMP_DIR}/bin"
 DOCKER_LOG="${TMP_DIR}/docker.log"
@@ -111,10 +112,25 @@ assert_log_absent_regex() {
 
 run_cli dev ps --env-file .env.development.example
 assert_success
-assert_log_contains "compose --project-name wealth-quant-development"
+assert_log_contains "compose --project-name wealth-os-development"
 assert_log_contains "--env-file ${ROOT_DIR}/.env.development.example"
 assert_log_contains "-f ${ROOT_DIR}/compose.yml -f ${ROOT_DIR}/compose.development.yml"
 assert_log_contains "ps"
+
+: >"${DOCKER_LOG}"
+set +e
+LAST_OUTPUT="$({
+  PATH="${FAKE_BIN}:${PATH}" \
+    FAKE_DOCKER_LOG="${DOCKER_LOG}" \
+    WEALTH_OS_COMPOSE_PROJECT_PREFIX= \
+    "${LEGACY_CLI}" dev ps --env-file .env.development.example
+} 2>&1)"
+LAST_STATUS=$?
+set -e
+assert_success
+[[ "${LAST_OUTPUT}" == *"scripts/wealth-quant 已弃用"* ]] ||
+  fail "兼容入口未输出迁移提示：${LAST_OUTPUT}"
+assert_log_contains "compose --project-name wealth-quant-development"
 
 run_cli development ps --env-file .env.development.example --profile monitoring
 assert_success
@@ -157,9 +173,9 @@ assert_failure_contains "staging 环境必须提供真实环境文件"
 cat >"${TMP_DIR}/weak.env" <<'EOF'
 APP_ENV=production
 APP_VERSION=1.2.3
-API_IMAGE=wealth-quant-api:1.2.3
-WEB_IMAGE=wealth-quant-web:1.2.3
-QLIB_SANDBOX_IMAGE=wealth-quant-qlib-sandbox:1.2.3
+API_IMAGE=wealth-os-api:1.2.3
+WEB_IMAGE=wealth-os-web:1.2.3
+QLIB_SANDBOX_IMAGE=wealth-os-qlib-sandbox:1.2.3
 JWT_SECRET_KEY=replace-with-at-least-32-random-bytes
 POSTGRES_PASSWORD=replace-with-strong-postgres-password
 DATABASE_URL=postgresql+psycopg://wealth_quant:replace-with-strong-postgres-password@postgres:5432/wealth_quant
@@ -188,10 +204,10 @@ FAKE_DOCKER_FAIL_PATTERN=""
 cat >"${TMP_DIR}/production.env" <<'EOF'
 APP_ENV=production
 APP_VERSION=1.2.3
-API_IMAGE=registry.internal/wealth-quant-api:1.2.3
-SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-quant-sandbox-gateway:1.2.3
-QLIB_SANDBOX_IMAGE=registry.internal/wealth-quant-qlib-sandbox:1.2.3
-WEB_IMAGE=registry.internal/wealth-quant-web:1.2.3
+API_IMAGE=registry.internal/wealth-os-api:1.2.3
+SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-os-sandbox-gateway:1.2.3
+QLIB_SANDBOX_IMAGE=registry.internal/wealth-os-qlib-sandbox:1.2.3
+WEB_IMAGE=registry.internal/wealth-os-web:1.2.3
 JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
 DATA_SOURCE_CREDENTIAL_SECRET=abcdef0123456789abcdef0123456789
 CORS_ORIGINS=https://quant.internal

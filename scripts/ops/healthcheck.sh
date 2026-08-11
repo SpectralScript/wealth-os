@@ -9,4 +9,4 @@ if (($#)); then
 fi
 
 echo "提示：healthcheck.sh 已迁移到统一管理入口。" >&2
-exec "${ROOT_DIR}/scripts/wealth-quant" "${ENVIRONMENT}" health "$@"
+exec "${ROOT_DIR}/scripts/wealth-os" "${ENVIRONMENT}" health "$@"

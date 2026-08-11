@@ -2,7 +2,7 @@
 
 类型：开发导航
 状态：维护中
-最后核验：2026-07-14
+最后核验：2026-08-11
 
 本分区面向实现、调试和验证代码的开发者。它不包含 staging/production 发布步骤，也不承担 API 字段参考。
 
@@ -28,5 +28,5 @@
 
 - 系统为何这样设计：见[总览与设计](../overview/README.md)。
 - API、配置和数据格式：见[参考资料](../reference/README.md)。
-- DataHub、部署、备份和发布验收：见[运维手册](../operations/README.md)。
+- 数据平台、部署、备份和发布验收：见[运维手册](../operations/README.md)。
 - 当前能力和下一步：见[项目状态与计划](../project/README.md)。

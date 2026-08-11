@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-CLI="${ROOT_DIR}/scripts/wealth-quant"
+CLI="${ROOT_DIR}/scripts/wealth-os"
 TMP_DIR="$(mktemp -d)"
 
 cleanup() {
@@ -21,10 +21,11 @@ write_env_file() {
   cat >"${path}" <<EOF
 APP_ENV=${environment}
 APP_VERSION=1.2.3
-API_IMAGE=registry.internal/wealth-quant-api:1.2.3
-SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-quant-sandbox-gateway:1.2.3
-QLIB_SANDBOX_IMAGE=registry.internal/wealth-quant-qlib-sandbox:1.2.3
-WEB_IMAGE=registry.internal/wealth-quant-web:1.2.3
+WEALTH_OS_COMPOSE_PROJECT_PREFIX=wealth-os
+API_IMAGE=registry.internal/wealth-os-api:1.2.3
+SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-os-sandbox-gateway:1.2.3
+QLIB_SANDBOX_IMAGE=registry.internal/wealth-os-qlib-sandbox:1.2.3
+WEB_IMAGE=registry.internal/wealth-os-web:1.2.3
 JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
 DATA_SOURCE_CREDENTIAL_SECRET=abcdef0123456789abcdef0123456789
 CORS_ORIGINS=https://quant.internal
@@ -223,8 +224,8 @@ assert_contains "${TMP_DIR}/development.yml" "artifact_data:"
 assert_contains "${TMP_DIR}/development.yml" "artifact-init:"
 assert_contains "${TMP_DIR}/development.yml" "chown -R 10001:10001"
 assert_contains "${TMP_DIR}/staging-research.yml" "qlib-sandbox-image:"
-assert_contains "${TMP_DIR}/staging-research.yml" "registry.internal/wealth-quant-qlib-sandbox:1.2.3"
-assert_contains "${TMP_DIR}/staging-research.yml" "SANDBOX_QLIB_CONTAINER_IMAGE: registry.internal/wealth-quant-qlib-sandbox:1.2.3"
+assert_contains "${TMP_DIR}/staging-research.yml" "registry.internal/wealth-os-qlib-sandbox:1.2.3"
+assert_contains "${TMP_DIR}/staging-research.yml" "SANDBOX_QLIB_CONTAINER_IMAGE: registry.internal/wealth-os-qlib-sandbox:1.2.3"
 assert_contains "${TMP_DIR}/development-api.yml" "BROKER_CREDENTIAL_MASTER_KEYS: '{}'"
 assert_contains \
   "${TMP_DIR}/development-broker-worker.yml" \
@@ -351,13 +352,17 @@ assert_file_contains compose.deploy.yml "/var/run/docker.sock:/var/run/docker.so
 assert_file_contains compose.staging.yml 'profiles: ["research-execution"]'
 assert_file_contains compose.production.yml 'profiles: ["research-execution"]'
 
-assert_file_contains Makefile "./scripts/wealth-quant development up"
-assert_file_contains Makefile "./scripts/wealth-quant test verify"
-assert_file_contains .github/workflows/ci.yml "./scripts/wealth-quant test verify"
+assert_file_contains Makefile "./scripts/wealth-os development up"
+assert_file_contains Makefile "./scripts/wealth-os test verify"
+assert_file_contains .github/workflows/ci.yml "./scripts/wealth-os test verify"
 assert_file_contains .github/workflows/deploy-production.yml \
-  "./scripts/wealth-quant production deploy"
+  "./scripts/wealth-os production deploy"
+assert_file_contains .github/workflows/deploy-production.yml \
+  "WEALTH_OS_PRODUCTION_ENV"
+assert_file_contains .github/workflows/deploy-production.yml \
+  "WEALTH_QUANT_PRODUCTION_ENV"
 assert_file_contains scripts/ops/deploy_local.sh \
-  'exec "${ROOT_DIR}/scripts/wealth-quant" production deploy'
+  'exec "${ROOT_DIR}/scripts/wealth-os" production deploy'
 assert_file_contains .dockerignore "apps/api/.venv"
 assert_files_absent_regex 'compose\.dev\.yml|compose\.prod\.yml' \
   "${ROOT_DIR}/README.md" \

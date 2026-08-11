@@ -2,12 +2,13 @@
 
 类型：运行手册
 状态：维护中
-最后核验：2026-08-01
+最后核验：2026-08-11
 适用范围：DataAsset、Source、AutomationPolicy、DataRun、质量、Snapshot/Release、查询与排障
 
-本手册只描述 G8 目标数据平台。旧 DataHub、数据项、数据产品、兼容热投影和旧任务
-入口已从运行时删除，不得按历史路径恢复。生产原子切换必须遵守
-[G8 切换运行手册](../project/data-module-g8-cutover-runbook.md)并取得独立授权。
+本手册只描述当前数据平台。旧 DataHub、数据项、数据产品、兼容热投影和旧任务
+入口已从运行时删除，不得按历史路径恢复。已完成的 G8/G9 切换与验收证据位于
+[数据平台迁移档案](../archive/wealthquant/data-platform-transition/)，不再作为当前操作手册。
+新的 production 发布必须遵守[发布验收](release-validation.md)并取得独立授权。
 
 ## 运行模型
 
@@ -41,9 +42,9 @@ DataAsset + MaterializationDefinition
 优先使用项目统一脚本：
 
 ```bash
-./scripts/wealth-quant <environment> migrate
-./scripts/wealth-quant <environment> up
-./scripts/wealth-quant <environment> status
+./scripts/wealth-os <environment> migrate
+./scripts/wealth-os <environment> up
+./scripts/wealth-os <environment> ps
 ```
 
 ## 前端入口

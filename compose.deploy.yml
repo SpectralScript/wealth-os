@@ -35,7 +35,7 @@ services:
     environment:
       SANDBOX_GATEWAY_TOKEN: ${RESEARCH_SANDBOX_GATEWAY_TOKEN}
       SANDBOX_CONTAINER_IMAGE: ${API_IMAGE}
-      SANDBOX_QLIB_CONTAINER_IMAGE: ${QLIB_SANDBOX_IMAGE:-wealth-quant-qlib-sandbox:local}
+      SANDBOX_QLIB_CONTAINER_IMAGE: ${QLIB_SANDBOX_IMAGE:-wealth-os-qlib-sandbox:local}
       SANDBOX_GATEWAY_CONCURRENCY: ${SANDBOX_GATEWAY_CONCURRENCY:-1}
       SANDBOX_GATEWAY_MAX_TIMEOUT_SECONDS: ${RESEARCH_SANDBOX_TIMEOUT_SECONDS:-120}
       SANDBOX_GATEWAY_MAX_MEMORY_MB: ${RESEARCH_SANDBOX_MEMORY_MB:-1024}
@@ -62,7 +62,7 @@ services:
       start_period: 20s
 
   qlib-sandbox-image:
-    image: ${QLIB_SANDBOX_IMAGE:-wealth-quant-qlib-sandbox:local}
+    image: ${QLIB_SANDBOX_IMAGE:-wealth-os-qlib-sandbox:local}
     build:
       context: .
       dockerfile: infra/docker/api.Dockerfile

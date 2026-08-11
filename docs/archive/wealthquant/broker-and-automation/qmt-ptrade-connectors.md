@@ -91,4 +91,4 @@ production 的账户绑定、L2 准入和订单提交安全检查会分别拒绝
 
 仓库现存的 IBKR connector、IBKR 换汇 adapter 或相关配置属于遗留实验实现，不再进入发布验收、生产部署或后续功能扩展；在代码清理完成前也必须保持禁用。IBKR Flex、富途 OpenD 等受审文件导入若继续保留，只用于迁移前历史账单或公司行动事实核销，不能创建实时连接、同步当前账户、提交订单或证明真实交易支持。
 
-当前实现成熟度见[当前状态](../project/status.md)，建设顺序见[路线图](../project/roadmap.md)，通用凭证规则见[券商凭证运行手册](broker-credentials.md)。
+当前实现成熟度见[当前状态](../../../project/status.md)，建设顺序见[路线图](../project-history/roadmap.md)，通用凭证规则见[券商凭证运行手册](broker-credentials.md)。

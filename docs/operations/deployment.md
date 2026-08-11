@@ -2,7 +2,7 @@
 
 类型：运行手册
 状态：维护中
-最后核验：2026-07-19
+最后核验：2026-08-11
 权威范围：部署拓扑、镜像交付、staging/production 发布与故障处理
 
 本手册只描述部署环境。development/test 的启动和验证见[本地开发](../development/local-development.md)与[测试指南](../development/testing.md)。
@@ -10,19 +10,19 @@
 ## 统一入口
 
 ```bash
-./scripts/wealth-quant <environment> <command> [options]
+./scripts/wealth-os <environment> <command> [options]
 ```
 
 部署相关环境为 `staging` 和 `production`（可简写为 `prod`）。常用命令：
 
 ```bash
-./scripts/wealth-quant staging config
-./scripts/wealth-quant staging pull
-./scripts/wealth-quant staging deploy
-./scripts/wealth-quant production deploy
-./scripts/wealth-quant production ps
-./scripts/wealth-quant production logs [service]
-./scripts/wealth-quant production health
+./scripts/wealth-os staging config
+./scripts/wealth-os staging pull
+./scripts/wealth-os staging deploy
+./scripts/wealth-os production deploy
+./scripts/wealth-os production ps
+./scripts/wealth-os production logs [service]
+./scripts/wealth-os production health
 ```
 
 Makefile 的 `staging-deploy` 和 `production-deploy` 只是快捷转发；高级参数直接使用统一 CLI。
@@ -31,14 +31,14 @@ Makefile 的 `staging-deploy` 和 `production-deploy` 只是快捷转发；高�
 
 | 文件 | 职责 |
 | --- | --- |
-| `compose.yml` | PostgreSQL、Redis、API、Data Worker/Scheduler、Research Worker/Scheduler、Broker Worker/Scheduler、Web 公共核心服务 |
+| `compose.yml` | PostgreSQL、Redis、API、Data Worker/Scheduler、Research Worker/Scheduler、Web，以及迁移期仍待清理的 Broker Worker/Scheduler 定义 |
 | `compose.deploy.yml` | Caddy 和可选 ClickHouse、MinIO、监控拓扑 |
 | `compose.staging.yml` | staging 环境覆盖 |
 | `compose.production.yml` | production 环境覆盖 |
 
-staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `80/443` 入口。数据库、Redis、Data Worker/Scheduler、Broker Worker/Scheduler、ClickHouse、MinIO、Prometheus 和 Grafana 默认只在 Compose 网络中可见；Research Worker/Scheduler 仅在启用研究执行 profile 时运行。
+staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `80/443` 入口。数据库、Redis、Data Worker/Scheduler、ClickHouse、MinIO、Prometheus 和 Grafana 默认只在 Compose 网络中可见；Research Worker/Scheduler 仅在启用研究执行 profile 时运行。Broker Worker/Scheduler 与 connector profile 属于待退役历史能力，不得进入新的 staging/production 拓扑。
 
-`research-worker` 使用与 API 相同的不可变镜像，但以固定非 root 用户运行独立 Celery 进程，默认只消费 `research` 队列、并发数为 1。Worker 先从数据库准备经筛选的行情和 Data Hub JSON 快照，再启动一次性子进程；子进程不继承数据库、Redis、JWT、数据源或券商凭证，并限制墙钟时间、CPU、进程数、文件描述符、输入/输出体积以及 Linux 下的地址空间。策略运行期不能回查数据库，字面量 `set_benchmark(...)` 会在执行前通过 AST 提取并预加载。
+`research-worker` 使用与 API 相同的不可变镜像，但以固定非 root 用户运行独立 Celery 进程，默认只消费 `research` 队列、并发数为 1。Worker 先从数据库准备经筛选的行情和数据平台 JSON 快照，再启动一次性子进程；子进程不继承数据库、Redis、JWT、数据源或外部连接凭证，并限制墙钟时间、CPU、进程数、文件描述符、输入/输出体积以及 Linux 下的地址空间。策略运行期不能回查数据库，字面量 `set_benchmark(...)` 会在执行前通过 AST 提取并预加载。
 
 production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系统只读，只通过受控 tmpfs 写运行缓存。Sandbox Gateway 单独安装 `docker-cli` 并因访问 Docker socket 显式以 root 运行，但保持只读根、内部网络、固定协议和独立 profile。任何把 Docker socket 挂入 API、Worker 或 Web 的改动都应阻断发布。
 
@@ -56,22 +56,21 @@ API production 镜像直接执行冻结环境中的 `.venv/bin/uvicorn`；不要
 
 上线演练应依次验证：第一次失败不告警；第二个不同计划日失败只生成一个 incident；接收端重复 event ID 不重复通知；503 后投递记录进入等待重试；恢复扫描产生 recovery；关闭接收端直到耗尽重试后，设置中心显示失败且数据库保留响应状态、尝试次数、端点指纹和载荷哈希。演练期间只使用专用测试路由，完成后轮换 webhook secret。
 
-`broker-worker` 只消费 `broker` 队列，负责检查到期 `BrokerAccountBinding` 并创建正式对账运行；`broker-scheduler` 默认每 900 秒投递一次扫描。两者不持有 Celery result backend，快照、调度时间、运行、差异和 `reconciliation_block` 均以 PostgreSQL 为事实来源。生产环境必须同时运行这两个服务，发布健康检查会定向 ping `broker-worker`。
+`broker-worker`、`broker-scheduler`、broker connector、connection webhook、live admission
+和 credential envelope 都属于 WealthQuant 历史交易实现。最终 WealthOS 不处理券商登录、
+凭证或写接口。staging/production 不得启用相关 profile、队列、调度、endpoint、token 或
+master key；发布检查应验证这些能力不可达且没有外部网络写权限。
 
-券商 adapter 只向 API 的 connection-scoped Webhook 推送订单事件和账户快照。API 容器必须从 secret manager 接收 `BROKER_CONNECTION_WEBHOOK_SECRETS` 与 `BROKER_EVENT_WEBHOOK_TOLERANCE_SECONDS`；Compose 已显式透传这两个变量。轮换流程为“新增 current、旧值降为 previous → 切换 adapter → 确认旧签名流量归零 → 删除 previous”，任何阶段都不把密钥写入数据库、镜像、日志或前端。
-
-需要主动补拉的连接在 capabilities 中声明 `account_snapshot_pull=true`，Broker Worker 通过 `BROKER_CONNECTOR_ENDPOINTS` 和 `BROKER_CONNECTOR_TOKENS` 调用独立 connector；这组配置只注入 Broker Worker，不注入 API、Web、Research Worker 或 Scheduler。production endpoint 必须是 HTTPS 根地址，token 至少 32 位且只具备只读快照权限；Broker Worker 不持有供应商 SDK 或下单凭证。发布前必须演练正常快照、超时、非 JSON、超限和 schema 错误均产生 `broker_snapshot_pull_failed` 并阻断提交。
-
-真实交易 connector 只允许 QMT（miniQMT）和 PTrade，并应部署在受控 Windows 主机。仓库已提供两类只读 agent 的安全控制面和固定快照协议，但原生 SDK bridge、真实账户证据和订单写入尚未完成，因此仍不得启用真实交易，也不得把 agent 加入 production Compose 冒充已验收能力。遗留 `ibkr` profile 和 `ibkr-connector` 服务不再受支持，不得出现在 staging/production Compose 选择、发布清单或准入证据中；完整边界见[QMT（miniQMT）与 PTrade 真实交易接入边界](qmt-ptrade-connectors.md)。
-
-券商登录/交易凭证由 API 写入 AES-256-GCM 信封加密 envelope，Broker Worker 仅在未来具体 connector 调用边界按需解密；`BROKER_CREDENTIAL_MASTER_KEYS` 和 `BROKER_CREDENTIAL_CURRENT_KEY_ID` 只注入这两个服务，不进入 Research Worker、Scheduler 或 Web。production 实盘缺少主密钥环时应用配置直接拒绝启动。密钥生成、双版本重包裹、旧 key 移除、吊销和泄露处置必须按[券商凭证运行手册](broker-credentials.md)执行。
+只读离线账单导入仍由普通 API/Task 路径处理，不要求运行 broker 服务。历史服务的代码、
+数据和环境变量将在完成调用图、历史事实迁移和用户批准后退役；当前处置顺序见
+[开发主计划 P00](../project/wealth-os-development-plan.md#6-p00基线边界与产品验证)。
 
 development/test 默认使用无凭证子进程沙箱。staging/production 的 `research-execution` profile 会同时启动 Research Worker、Scheduler 和独立 Sandbox Gateway：Worker 不持有 Docker socket，Gateway 是唯一容器控制面；每次研究运行使用无网络、只读、非 root、无挂载且限资源的独立容器。
 
 部署环境默认 `RESEARCH_EXECUTION_ENABLED=false`。只有在独立 Gateway 镜像已推送、`/ready` 通过，并完成断网、超时、取消和残留容器清理演练后，才可将其改为 `true` 并启用 profile：
 
 ```bash
-./scripts/wealth-quant staging up --profile research-execution
+./scripts/wealth-os staging up --profile research-execution
 ```
 
 Gateway 挂载 Docker socket，因此只能运行固定命令和固定研究镜像，不接收镜像名、命令、挂载或网络参数。不得把 Gateway 端口发布到宿主机或公网。
@@ -95,9 +94,15 @@ test 镜像仍可在 arm64 构建，不能通过架构模拟或跳过记录伪�
 固定 project name：
 
 ```text
-wealth-quant-staging
-wealth-quant-production
+wealth-os-staging
+wealth-os-production
 ```
+
+新模板通过 `WEALTH_OS_COMPOSE_PROJECT_PREFIX=wealth-os` 使用上述命名。由 WealthQuant
+原地升级的环境若没有该变量，会继续使用 `wealth-quant-<environment>`，避免 PostgreSQL、
+Redis 和制品命名卷因 project name 变化而脱离。不得只修改此前缀来迁移运行中环境；应先完成
+备份，核对卷和对象存储，再按独立迁移方案切换。`scripts/wealth-quant` 仅作为弃用兼容入口，
+会明确提示迁移并强制使用旧前缀。
 
 完整设计取舍见[Compose 架构档案](../archive/2026-07-14-compose-runtime-architecture.md)。
 
@@ -125,21 +130,21 @@ CLI 会拒绝缺失必填项、示例 secret、过短 JWT key、错误 `APP_ENV`
 
 ```dotenv
 APP_VERSION=1.2.3
-API_IMAGE=ghcr.io/example/wealth-quant-api:1.2.3
-WEB_IMAGE=ghcr.io/example/wealth-quant-web:1.2.3
+API_IMAGE=ghcr.io/example/wealth-os-api:1.2.3
+WEB_IMAGE=ghcr.io/example/wealth-os-web:1.2.3
 ```
 
 默认部署拉取镜像：
 
 ```bash
-./scripts/wealth-quant staging deploy
-./scripts/wealth-quant production deploy
+./scripts/wealth-os staging deploy
+./scripts/wealth-os production deploy
 ```
 
 仅在明确需要目标机从当前源码构建时使用：
 
 ```bash
-./scripts/wealth-quant staging deploy --local-build
+./scripts/wealth-os staging deploy --local-build
 ```
 
 `--local-build` 使用环境文件中的相同 tag，并以 `--pull never` 启动，防止刚构建的镜像被远端覆盖。
@@ -155,7 +160,7 @@ API 镜像可跨环境复用。`NEXT_PUBLIC_API_BASE_URL` 在 Next.js build 时�
 `--profile` 可重复传入，并作用于配置、拉取、构建、启动和状态查询：
 
 ```bash
-./scripts/wealth-quant staging deploy \
+./scripts/wealth-os staging deploy \
   --profile object-storage \
   --profile monitoring \
   --profile analytics
@@ -184,8 +189,8 @@ API 镜像可跨环境复用。`NEXT_PUBLIC_API_BASE_URL` 在 Next.js build 时�
 production 的 `down` 和 `restart` 要求显式确认：
 
 ```bash
-./scripts/wealth-quant production down --confirm-production
-./scripts/wealth-quant production restart --confirm-production
+./scripts/wealth-os production down --confirm-production
+./scripts/wealth-os production restart --confirm-production
 ```
 
 `deploy` 本身是明确发布动作，可供 CI 非交互调用，不额外要求确认参数。
@@ -195,9 +200,9 @@ production 的 `down` 和 `restart` 要求显式确认：
 任一步失败会返回非零状态并保留容器、卷、日志和镜像，不自动 `down`、回滚镜像或回滚数据库。先执行：
 
 ```bash
-./scripts/wealth-quant <environment> ps
-./scripts/wealth-quant <environment> logs
-./scripts/wealth-quant <environment> health
+./scripts/wealth-os <environment> ps
+./scripts/wealth-os <environment> logs
+./scripts/wealth-os <environment> health
 ```
 
 API 健康检查会实时验证 PostgreSQL、Redis 和制品存储。数据库失败时 `/health` 返回 HTTP 503，Compose 和部署命令应视为发布阻断；Redis 或制品存储异常时返回 HTTP 200、整体状态 `DEGRADED`，应先暂停新的研究任务或制品操作并排查对应组件，不要通过反复重启 API 掩盖依赖故障。
@@ -207,21 +212,19 @@ API 健康检查会实时验证 PostgreSQL、Redis 和制品存储。数据库�
 异步任务故障时分别检查：
 
 ```bash
-./scripts/wealth-quant <environment> logs data-worker
-./scripts/wealth-quant <environment> logs data-scheduler
-./scripts/wealth-quant <environment> logs research-worker
-./scripts/wealth-quant <environment> logs research-scheduler
-./scripts/wealth-quant <environment> logs broker-worker
-./scripts/wealth-quant <environment> logs broker-scheduler
-./scripts/wealth-quant <environment> logs sandbox-gateway
-./scripts/wealth-quant <environment> logs api
-./scripts/wealth-quant <environment> ps
+./scripts/wealth-os <environment> logs data-worker
+./scripts/wealth-os <environment> logs data-scheduler
+./scripts/wealth-os <environment> logs research-worker
+./scripts/wealth-os <environment> logs research-scheduler
+./scripts/wealth-os <environment> logs sandbox-gateway
+./scripts/wealth-os <environment> logs api
+./scripts/wealth-os <environment> ps
 ```
 
 development 中 Redis 或 Worker 暂时不可用时，新异步请求返回 `503` 并保留失败 `JobRun`；Worker 异常退出后，Scheduler 默认在 heartbeat 超过 300 秒时回收，最多执行 2 次。部署环境若未显式开启强隔离执行开关则返回 `403`。同步 Python 研究端点已经移除，不能绕过队列降级为 API 进程内执行。
 
 ## GitHub Actions 与兼容入口
 
-CI 使用 `./scripts/wealth-quant test verify`，生产 workflow 使用 `./scripts/wealth-quant production deploy`。production env file 由 GitHub Environment secret 写入 self-hosted runner，并设置为 `600`。
+CI 使用 `./scripts/wealth-os test verify`，生产 workflow 使用 `./scripts/wealth-os production deploy`。production env file 优先读取 GitHub Environment secret `WEALTH_OS_PRODUCTION_ENV`，迁移期兼容 `WEALTH_QUANT_PRODUCTION_ENV`，并在 self-hosted runner 上设置为 `600`；完成切换后应删除旧 secret。
 
 `scripts/ops/deploy_local.sh` 和 `scripts/ops/healthcheck.sh` 仅为过渡包装器；新自动化和人工操作直接使用统一 CLI。

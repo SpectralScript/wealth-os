@@ -2,7 +2,7 @@
 
 类型：运行手册
 状态：维护中
-最后核验：2026-07-14
+最后核验：2026-08-10
 适用环境：staging、production；development 可用于演练
 
 备份只有在完成恢复验证后才可信。生产发布会在检测到现有 PostgreSQL 时调用备份流程，但定期备份、保留策略和恢复演练仍需单独运营。
@@ -21,7 +21,7 @@
 ```bash
 DRY_RUN=1 \
 BACKUP_ROOT=/backups/wealth-quant \
-POSTGRES_CONTAINER=wealth-quant-production-postgres-1 \
+POSTGRES_CONTAINER=wealth-os-production-postgres-1 \
 POSTGRES_DB=wealth_quant \
 POSTGRES_USER=wealth_quant \
 bash scripts/ops/backup_postgres.sh
@@ -35,7 +35,7 @@ bash scripts/ops/backup_postgres.sh
 
 ```bash
 BACKUP_FILE=/backups/wealth-quant/postgres/wealth_quant-example.sql.gz \
-POSTGRES_CONTAINER=wealth-quant-production-postgres-1 \
+POSTGRES_CONTAINER=wealth-os-production-postgres-1 \
 POSTGRES_DB=wealth_quant_restore \
 POSTGRES_USER=wealth_quant \
 bash scripts/ops/restore_postgres.sh
@@ -54,7 +54,7 @@ bash scripts/ops/restore_postgres.sh
 仅在启用 `analytics` profile 且已配置可写 `backups` disk 时执行：
 
 ```bash
-CLICKHOUSE_CONTAINER=wealth-quant-production-clickhouse-1 \
+CLICKHOUSE_CONTAINER=wealth-os-production-clickhouse-1 \
 CLICKHOUSE_DB=wealth_quant \
 bash scripts/ops/backup_clickhouse.sh
 ```
@@ -76,7 +76,9 @@ bash scripts/ops/sync_minio.sh
 
 ## 故障处理
 
-- 容器名不匹配：先运行 `./scripts/wealth-quant <environment> ps` 获取实际服务状态。
+- 容器名不匹配：先运行 `./scripts/wealth-os <environment> ps` 获取实际服务状态；从
+  WealthQuant 原地升级且尚未迁移 Compose project name 时，容器仍以
+  `wealth-quant-<environment>-` 开头。
 - 空备份或压缩失败：检查数据库连接、磁盘空间和文件权限，不得把零字节文件视为成功。
 - 恢复版本不一致：先在隔离环境还原备份对应代码/迁移版本，再制定升级路径。
 - 备份失败：production deploy 应停止并保留现场；查看脚本输出后修复，不要绕过备份继续迁移。

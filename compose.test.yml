@@ -6,7 +6,7 @@ services:
     profiles: ["application"]
 
   api-test:
-    image: ${API_TEST_IMAGE:-wealth-quant-api-test:local}
+    image: ${API_TEST_IMAGE:-wealth-os-api-test:local}
     build:
       context: .
       dockerfile: infra/docker/api.Dockerfile
@@ -14,7 +14,7 @@ services:
     environment:
       APP_ENV: test
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
-      DATA_SOURCE_CREDENTIAL_SECRET: ${DATA_SOURCE_CREDENTIAL_SECRET:-wealth-quant-test-source-credential-secret}
+      DATA_SOURCE_CREDENTIAL_SECRET: ${DATA_SOURCE_CREDENTIAL_SECRET:-wealth-os-test-source-credential-secret}
       DATABASE_URL: ${DATABASE_URL}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -41,7 +41,7 @@ services:
       ]
 
   web-test:
-    image: ${WEB_TEST_IMAGE:-wealth-quant-web-test:local}
+    image: ${WEB_TEST_IMAGE:-wealth-os-web-test:local}
     build:
       context: .
       dockerfile: infra/docker/web.Dockerfile

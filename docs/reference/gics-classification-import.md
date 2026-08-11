@@ -2,12 +2,12 @@
 
 类型：数据契约
 状态：维护中
-最后核验：2026-07-19
+最后核验：2026-08-11
 权威范围：GICS 授权来源、文件契约、point-in-time 语义、质量门禁与运行流程
 
 ## 目标与边界
 
-WealthQuant 只把 S&P Global 正式授权的 GICS Direct / GICS History 交付接入为
+WealthOS 只把 S&P Global 正式授权的 GICS Direct / GICS History 交付接入为
 `global_gics_classifications`。公开行业数据、名称相似匹配或第三方推断不能标记为
 `GICS`。GICS 是授权分类体系；使用者必须自行确保订阅、内部使用和再分发范围符合合同。
 

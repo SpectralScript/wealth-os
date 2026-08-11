@@ -2,7 +2,7 @@
 
 类型：运维检查表
 状态：维护中
-最后核验：2026-07-19
+最后核验：2026-08-11
 权威范围：数据库迁移、部署配置、路由冒烟和发布准入
 
 本文件回答“当前版本能否进入 staging 或 production”。开发期测试方法见[测试指南](../development/testing.md)，实际发布步骤见[部署手册](deployment.md)。
@@ -10,29 +10,20 @@
 ## 准入条件
 
 - [ ] 当前代码、迁移、API 契约、前端类型和文档一致。
-- [ ] `./scripts/wealth-quant test verify` 通过。
+- [ ] `./scripts/wealth-os test verify` 通过。
 - [ ] 空库升级、最近迁移回退或等价恢复演练通过。
 - [ ] 目标环境 Compose 配置可解析，secret 与镜像 tag 合格。
 - [ ] production API/Web 镜像均为非 root、只读根；只允许受控 tmpfs 和业务卷。
 - [ ] 启用研究执行时，Sandbox Gateway readiness、成功、超时、取消和残留容器演练通过。
 - [ ] 备份成功且恢复路径已在可接受周期内演练。
-- [ ] `BROKER_LIVE_TRADING_ENABLED=false`。
-- [ ] API 与 Broker Worker 获得同一券商凭证密钥环；Data Worker/Scheduler、Research Worker/Scheduler、Broker Scheduler 和 Web 不含 `BROKER_CREDENTIAL_MASTER_KEYS`。
-- [ ] production 实盘配置已验证缺少连接级回调密钥或凭证主密钥环都会 fail-closed。
-- [ ] Broker Worker/Scheduler 均已运行，`health` 对 Broker Worker 的定向 ping 通过。
+- [ ] production 制品和配置中没有启用 broker connector、券商写接口、live admission 或自动交易调度。
+- [ ] 所有 `BROKER_*`、`QMT_*`、`PTRADE_*`、`IBKR_*` 和 `FUTU_*` 实时连接/交易变量为空或不存在；历史代码无法通过 profile、队列、路由或网络访问外部写接口。
+- [ ] 离线账单导入不要求券商登录凭证、connector token、webhook secret 或 broker credential master key。
 - [ ] Data Worker/Scheduler 均已运行，`health` 对 Data Worker 的定向 ping 通过；关闭研究执行 profile 后官方 FX 和 A 股停复牌调度仍存在。
-- [ ] Data Worker 可读取 `TUSHARE_TOKEN`，Data Scheduler、Research/Broker Worker 与 Web 均不含该凭证；工作日 08:45、09:20、12:50 停复牌调度指向 `data` 队列。
-- [ ] connection-scoped Webhook 使用独立密钥完成当前/上一把轮换演练，旧全局回调在 production 返回 410。
-- [ ] 人工处置对账差异不会解除 `reconciliation_block`，只有后续完整快照通过才恢复提交。
-- [ ] 乱序券商回报可在前序补齐后自动重放；终态冲突会启用 `broker_event_block`，且只有完整账户对账通过才解除。
-- [ ] 主动补拉 connector 使用 connection-scoped HTTPS/token；超时、非 JSON、超限和 schema 无效均产生 `broker_snapshot_pull_failed` 并阻断提交。
-- [ ] 所有 production connection 的 broker type 仅为 QMT（miniQMT）或 PTrade；遗留 IBKR/Futu/其它 Gateway、profile、endpoint 和交易凭证均不存在。
-- [ ] QMT（miniQMT）/PTrade connector 账户白名单生效，进程不含数据库/JWT/研究变量，SDK 未登录或覆盖不完整时不会声明订单和成交完整覆盖。
-- [ ] production 账户至少 20 个正式交易日的最后观察均完整通过；缺失、失败或部分覆盖不会显示/创建 L2 准入。
-- [ ] L2 准入按账户、策略版本、标的、市场、单笔/单日金额、当地时段和到期时间重验；吊销后即使全局实盘开关开启也阻断。
-- [ ] 券商账单窗口能识别缺失/未知 execution 及成交价、佣金、税费差异，且下一次完整一致窗口才能恢复提交。
-- [ ] v2 费用模板的官方核验日期仍有效；港股印花税向上取整、美股 FINRA TAF 单笔封顶和 simulated 部分成交累计费用回归通过。
-- [ ] staging 完成 adapter 请求前/请求后故障与 kill switch 演练；production 无法启用故障注入器。
+- [ ] Data Worker 可读取 `TUSHARE_TOKEN`，Data Scheduler、Research Worker 与 Web 均不含该凭证；工作日 08:45、09:20、12:50 停复牌调度指向 `data` 队列。
+- [ ] 外部事实导入能够识别缺失、未知标的、重复成交及价格、佣金、税费差异；只有用户确认后才写入或冲销历史事实。
+- [ ] 调整建议、投资决定和手工行动清单不会创建 broker order、submission 或 cancel 请求。
+- [ ] AI 候选不能直接修改组合事实、确定性数值、风险结果或批准状态。
 - [ ] 部署后核心服务、API、Web、Caddy 和关键路由冒烟通过。
 
 任一安全、迁移、备份或核心健康项失败时停止发布，不以人工忽略继续。
@@ -57,7 +48,7 @@ DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic u
 目标环境迁移必须由统一 CLI 执行：
 
 ```bash
-./scripts/wealth-quant staging migrate --env-file /secure/path/.env.staging
+./scripts/wealth-os staging migrate --env-file /secure/path/.env.staging
 ```
 
 production 迁移由 `deploy` 流程在备份和依赖健康后执行，不应脱离发布流程手工抢跑。
@@ -65,13 +56,13 @@ production 迁移由 `deploy` 流程在备份和依赖健康后执行，不应�
 ## 配置与脚本
 
 ```bash
-./scripts/wealth-quant development config
-./scripts/wealth-quant test config
-./scripts/wealth-quant staging config --env-file /secure/path/.env.staging
-./scripts/wealth-quant production config --env-file /secure/path/.env.production
-bash -n scripts/wealth-quant
+./scripts/wealth-os development config
+./scripts/wealth-os test config
+./scripts/wealth-os staging config --env-file /secure/path/.env.staging
+./scripts/wealth-os production config --env-file /secure/path/.env.production
+bash -n scripts/wealth-os
 find scripts -type f -name '*.sh' -exec bash -n {} +
-bash scripts/tests/test_wealth_quant_cli.sh
+bash scripts/tests/test_wealth_os_cli.sh
 bash scripts/tests/test_compose_config.sh
 ```
 
@@ -100,11 +91,11 @@ DRY_RUN=1 bash scripts/ops/sync_minio.sh
 ## 部署后健康检查
 
 ```bash
-./scripts/wealth-quant <environment> ps
-./scripts/wealth-quant <environment> health
+./scripts/wealth-os <environment> ps
+./scripts/wealth-os <environment> health
 ```
 
-预期：PostgreSQL、Redis、API、Data Worker、Data Scheduler、Broker Worker、Broker Scheduler、Web 与 Caddy 达到 running/healthy；CLI 能定向收到 `data@<hostname>` 与 `broker@<hostname>` 的 pong，启用的 profile 服务也通过对应健康检查。
+预期：PostgreSQL、Redis、API、Data Worker、Data Scheduler、Web 与 Caddy 达到 running/healthy；CLI 能定向收到 `data@<hostname>` 的 pong，启用的研究 profile 服务也通过对应健康检查。production 不运行 Broker Worker、Broker Scheduler 或 connector profile。
 
 ## Sandbox Gateway 现场演练
 
@@ -123,8 +114,8 @@ Gateway 自身因需要访问 Docker socket 显式以 root 运行，必须保持
 在目标 Web host 上验证：
 
 - 基础入口：`/`、`/login`。
-- 核心工作区：`/dashboard`、`/data/items`、`/research`、`/trading`、`/trading/rebalance`、`/reviews`、`/settings`。
-- 关键 API：`/health`、`/api/v1/health`，以及认证后的 DataHub、研究和交易只读端点。
+- 当前核心工作区：`/dashboard`、`/data`、`/research`、`/trading`、`/reviews`、`/settings`；完成信息架构迁移后改验 `/home`、组合、风险、投资决策、复盘、任务管理和设置入口。
+- 关键 API：`/health`、`/api/v1/health`，以及认证后的数据平台、研究、组合、风险和任务只读端点。
 
 旧兼容入口若仍存在，应返回约定重定向；不存在的旧入口不应被文档继续承诺。图形化业务流验证按[测试指南](../development/testing.md)通过 Chrome 完成。
 

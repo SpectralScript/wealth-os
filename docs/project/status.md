@@ -2,23 +2,24 @@
 
 类型：项目状态
 状态：维护中
-最后核验：2026-08-09
+最后核验：2026-08-11
 权威范围：当前实现成熟度、进行中工作、已知缺口与接手信息
 
 ## 状态摘要
 
 | 维度 | 状态 | 说明 |
 | --- | --- | --- |
-| WealthOS 平台升格 | 第一阶段完成 | 已按 `WA-ARCH-20260809-04 / WA-OPS-20260809-11` 建立平台身份、十一个一级入口、WorkflowRun/Task/Approval/Audit 持久化与运行中心；现有 WealthQuant 能力完整保留为量化模块 |
-| 工程基础 | 已建立 | monorepo、API、Web、Alembic、测试、Compose、CI 与运维脚本 |
+| WealthOS 平台升格 | 工程入口已升格，产品结构待纠偏 | 已建立平台身份、十一个现有入口、WorkflowRun/Task/Approval/Audit 持久化与运行中心；现有入口和能力分区不等于 `50_WealthOS` 最终产品信息架构，后续以[开发主计划](wealth-os-development-plan.md)迁移 |
+| 工程基础 | 已建立 | monorepo、API、Web、Alembic、测试、Compose、CI 与运维脚本均以 WealthOS 为主入口；旧 CLI 仅保留兼容包装 |
+| 文档体系 | 当前权威已重建 | 产品、架构、开发、运维、参考、项目和历史七类职责已分离；旧路线、迁移证据、券商/自动交易方案和旧设计资产集中归档，未来任务从开发主计划选择 |
 | 数据平台 | G9 已完成，满足发布准入 | 13 个正式 DataAsset、durable Worker/outbox、production 数据面、API/SDK/Agent、七个工作区、四类消费者和可观测性均已闭合；旧系统已清除 |
 | 生产切换 | 未授权、未执行 | `DM-64` 第三次全链路验收已通过；`DM-59` 仍需对具体 production 环境、制品版本和维护窗口单独授权 |
 | 研究流程 | 可用并持续增强 | 自选股、新闻、策略、信号、回测、参数扫描、Qlib、冻结数据证据和人工复核 |
-| 交易流程 | L2 可用 | 组合、目标、再平衡、风险、订单草稿、人工批准、simulated/paper 安全路径 |
+| 历史交易流程 | 可运行但待隔离与重组 | 组合、目标、再平衡、风险、订单草稿、人工批准、simulated/paper 路径来自 WealthQuant；组合、风险、建议、手工执行事实和对账可迁移复用，真实外部写入不得进入 WealthOS |
 | 复盘流程 | 可用并持续增强 | 日度、单笔、错误、月度、FIFO/币种归因、TWR、基准和回撤 |
 | 用户任务编排 | P0 已完成，P1 持续增强 | 服务端投影生成今日任务、阻断和恢复动作；长任务使用统一状态面 |
 | 生产运行 | 本地基线已验收 | 四环境 Compose、独立 Worker/Scheduler、可选强隔离 Sandbox Gateway、监控与备份恢复；目标环境现场验收待完成 |
-| 真实自动交易 | 未开放 | QMT/PTrade 只读 agent 安全控制面已建立；原生 SDK bridge、真实账户证据和交易写 adapter 尚未完成 |
+| 真实自动交易 | 永久排除 | 最终 WealthOS 产品边界不处理券商登录、验证码、券商写接口或自动下单；现有相关设计和代码须按开发主计划冻结、审计、隔离或退役 |
 
 ## 当前用户路径
 
@@ -86,7 +87,7 @@
 Worker/outbox、production 数据面、Source health、可观测性和第三次全链路验收。
 独立 PostgreSQL、真实 MinIO、完整 API/SDK/Web、Prometheus 与 headed Chrome
 证据均已通过，工程制品现恢复发布准入。完整证据见
-[最终验收报告](data-module-final-acceptance.md)。
+[历史最终验收报告](../archive/wealthquant/data-platform-transition/data-module-final-acceptance.md)。
 
 `DM-59` 仍不是已授权动作。只有用户对目标 production 环境、制品版本、维护窗口和
 操作范围作出新的明确授权后，才可按切换运行手册执行。
@@ -114,10 +115,10 @@ Worker/outbox、production 数据面、Source health、可观测性和第三次�
 - 永久证券身份已贯穿核心事实与交易，部分外围信号、自选股和新闻关联仍保留
   `market + symbol` 业务字段。
 
-### 交易与安全
+### 历史交易代码与安全
 
-- QMT（miniQMT）与 PTrade 原生 SDK bridge、受控 Windows 主机、真实账户快照、订单
-  写入、回报和真实换汇尚未完成，production 交易必须保持关闭。
+- QMT（miniQMT）、PTrade、broker/order adapter、凭证和 L2/L3 自动化相关代码仍需
+  完成调用图审计、默认关闭、架构门禁、历史事实迁移与退役决策；不得继续补建订单写入。
 - 真实 secret manager、生产 key ceremony、影子观察和 20 个正式市场日证据仍需现场
   建立。
 - 日线模型不模拟分钟路径、集合竞价、涨跌停排队或部分成交；需要更细粒度策略时必须
@@ -147,7 +148,7 @@ git log --oneline --decorate -8
 2. [系统架构](../overview/system-architecture.md)
 3. 本文
 4. [数据模块架构](../overview/data-module-architecture.md)
-5. [路线图](roadmap.md)
+5. [WealthOS 开发主计划](wealth-os-development-plan.md)
 6. [数据平台运行手册](../operations/data-platform.md)
 7. [测试指南](../development/testing.md)
 

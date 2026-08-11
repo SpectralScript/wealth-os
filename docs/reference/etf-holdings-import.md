@@ -2,12 +2,12 @@
 
 类型：参考与操作手册
 状态：维护中
-最后核验：2026-07-20
+最后核验：2026-08-11
 适用范围：ETF 组合穿透、申赎篮子核验、风险预算、组合优化与绩效归因
 
 ## 为什么必须分开三种口径
 
-WealthQuant 不把所有“ETF 成分”都称为实际持仓：
+WealthOS 不把所有“ETF 成分”都称为实际持仓：
 
 | 口径 | 含义 | 默认用途 |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ PCF 不参与上述实际组合选择。该顺序有意让新鲜、可验证的�
 | `component_type` | `security`、`fund`、`cash`、`derivative` 或 `other` |
 | `identifier_type` | `instrument_id`、`ticker`、`isin`、`cusip`、`sedol` 或 `figi` |
 | `identifier_value` | 证券永久标识；非证券资产可空 |
-| `market_code` | `ticker` 对应的 WealthQuant 市场代码，例如 `CN`、`US` |
+| `market_code` | `ticker` 对应的 WealthOS 市场代码，例如 `CN`、`US` |
 | `holding_name` | 原始披露名称 |
 | `quantity` | 证券数量；PCF 的证券/基金成分必填 |
 | `weight` | 小数权重，`1` 表示 100%；实际组合每行必填 |

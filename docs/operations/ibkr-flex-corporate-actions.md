@@ -2,17 +2,16 @@
 
 类型：遗留离线导入手册
 状态：兼容维护，不再扩展
-最后核验：2026-07-21
+最后核验：2026-08-11
 权威范围：IBKR 历史 Flex 文件的离线导入、字段映射、人工审查和失败恢复
 
 > 本入口只用于迁移启用系统前的历史事实，不属于 IBKR 实时账户或真实交易支持。
-> 禁止把它用于账户同步、订单提交、成交回报、影子运行或 L2 准入。真实交易仅支持
-> QMT（miniQMT）和 PTrade，边界见
-> [QMT（miniQMT）与 PTrade 真实交易接入边界](qmt-ptrade-connectors.md)。
+> 禁止把它用于账户同步、订单提交、成交回报、影子运行或任何交易准入。
+> WealthOS 永久不支持券商写接口或自动下单，边界见[产品边界](../overview/product-boundaries.md)。
 
 ## 适用范围
 
-本流程把离线 IBKR 历史文件中已发生的股息、预扣税、现金替代和拆并股转换为 WealthQuant
+本流程把离线 IBKR 历史文件中已发生的股息、预扣税、现金替代和拆并股转换为 WealthOS
 的券商公司行动实际结算。它复用通用 `CorporateActionBrokerSettlement`
 审查与对账，不是独立账本，也不会把内部预期直接当成券商事实。
 
@@ -36,7 +35,7 @@
 
 1. 只选择一个 Account ID；多账户应分别导出。
 2. 同时启用 `Corporate Actions` 和 `Cash Transactions` 两个 section。
-3. 输出选择 XML，或 IBKR 的分段 CSV。文件必须先在 WealthQuant 外部完成导出，再作为离线证据上传。
+3. 输出选择 XML，或 IBKR 的分段 CSV。文件必须先在 WealthOS 外部完成导出，再作为离线证据上传。
 4. `Corporate Actions` 至少选择：
    - `Account ID`
    - `Currency`
@@ -102,7 +101,7 @@ Content-Type: application/json
 }
 ```
 
-若文件只对应一笔明确的 WealthQuant entitlement，可填写 `entitlement_id`；
+若文件只对应一笔明确的 WealthOS entitlement，可填写 `entitlement_id`；
 多笔事件文件禁止共用一个 entitlement ID。通常应留空，由系统按账户、永久证券身份、
 金额/股份和计划日期唯一匹配。
 
