@@ -2,7 +2,7 @@
 
 类型：架构决策与查询契约
 状态：ACCEPTED
-任务：`P01-G02-T05`
+作用范围：当前 Task/ProgramRun 普通详情纯读模型
 最后核验：2026-08-12
 
 ## 结论
@@ -35,7 +35,7 @@ Task 与 ProgramRun 继续使用 `task_status`、`program_run_status` 两个独�
 - 只有 Task 通过门禁后才组合 `task_id` 相同的 ProgramRun；run owner 身份不能绕过 Task 详情权限。
 - 不相关运行会被忽略，重复 ProgramRun ID 会让整个投影失败关闭，不能返回部分可信详情。
 
-T04 列表允许 run owner 在 Task 不可见时看到已脱敏的自己运行；T05 是以 Task 为根的详情，因此
+统一列表允许 run owner 在 Task 不可见时看到已脱敏的自己运行；普通详情以 Task 为根，因此
 使用更严格的 Task `VIEW` 门禁。两种行为服务于不同查询边界，并不互相扩大权限。
 
 ## 证据解析与降级
@@ -61,16 +61,16 @@ configuration/environment hash、fingerprint、idempotency key、correlation ID�
 lock version 或内部 attempt 失败栈。用户仍能看到 ProgramRun ID、状态、进度、attempt 次数、输入
 快照、用户可理解的产物/finding/日志摘要和失败原因。
 
-上述内部运行信息由 T06 的高级详情单独提供，并继续受更严格权限控制；不得通过 schema extra、
+上述内部运行信息由高级详情单独提供，并继续受更严格权限控制；不得通过 schema extra、
 旧 Workflow 字段或通用字典旁路泄露。
 
 ## 动作边界
 
 Task 的 `NAVIGATE` 动作可以保留领域中已经存在的站内绝对路径。Task command、确认请求、外部
-交接以及 ProgramRun 的取消/恢复都只返回 `availability=summary_only`、`target=None`。T05 不根据
+交接以及 ProgramRun 的取消/恢复都只返回 `availability=summary_only`、`target=None`。普通详情不根据
 状态猜测可执行命令，也不创建尚未存在的 `/tasks` 深链。
 
-权限、幂等、审计、compare-and-swap 和实际命令 endpoint 由 T07 实现。在此之前，摘要不能被
+权限、幂等、审计、compare-and-swap 和实际命令 endpoint 在 R06 具体开发轮次确认。在此之前，摘要不能被
 前端当作可执行授权。
 
 ## 验证与非目标
@@ -80,5 +80,5 @@ Task 的 `NAVIGATE` 动作可以保留领域中已经存在的站内绝对路径
 关闭、重复运行 ID、schema extra 和旧 Workflow 兼容面不可达。
 
 本卡不持久化 Task/ProgramRun、不建立详情 API/页面、不读取旧运行表、不实现高级详情或命令，
-也不把纯内存 read model 误称为任务管理产品已上线。下一卡 T06 只增加高级详情契约；持久化与
+也不把纯内存 read model 误称为任务管理产品已上线。高级详情契约单独存在；持久化与
 真实数据回填仍须后续原子切片交付。

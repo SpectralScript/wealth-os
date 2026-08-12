@@ -162,10 +162,8 @@ assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "docker-cli"
 assert_file_contains infra/docker/api.Dockerfile \
   "COPY . /app"
 assert_file_contains .dockerignore "!.github/ci-policy.json"
-[[ -f "${ROOT_DIR}/docs/archive/wealthquant/data-platform-transition/data-module-legacy-inventory.json" ]] ||
-  fail "缺少 archive 中的数据模块历史清单"
-[[ ! -e "${ROOT_DIR}/docs/project/data-module-legacy-inventory.json" ]] ||
-  fail "数据模块历史清单不得在 current project 文档恢复重复副本"
+[[ -f "${ROOT_DIR}/docs/project/data-platform-legacy-inventory.json" ]] ||
+  fail "缺少当前数据平台负向门禁清单"
 assert_contains "${ROOT_DIR}/infra/docker/web.Dockerfile" "AS development"
 assert_contains "${ROOT_DIR}/infra/docker/web.Dockerfile" "AS test"
 assert_contains "${ROOT_DIR}/infra/docker/web.Dockerfile" "AS production"

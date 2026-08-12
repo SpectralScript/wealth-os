@@ -15,7 +15,7 @@ REQUIREMENT_ID_PATTERN = re.compile(
 )
 ALLOWED_PRIORITIES = {"P0", "P1", "P2"}
 ALLOWED_STATUSES = {"STRONG", "PARTIAL", "MISSING", "MISALIGNED"}
-TASK_PATTERN = re.compile(r"P\d{2}-G\d{2}-T\d{2}")
+STAGE_PATTERN = re.compile(r"R\d{2}")
 
 
 @dataclass(frozen=True)
@@ -137,8 +137,8 @@ def _validate_matrix_requirements(
             errors.append(
                 f"{requirement.requirement_id} 的状态 {requirement.status or '空'} 不合法。"
             )
-        if TASK_PATTERN.search(requirement.tasks or "") is None:
-            errors.append(f"{requirement.requirement_id} 没有可回链的主要任务。")
+        if STAGE_PATTERN.search(requirement.tasks or "") is None:
+            errors.append(f"{requirement.requirement_id} 没有可回链的主要阶段。")
 
     if duplicate_ids:
         errors.append(f"需求 ID 重复：{', '.join(sorted(duplicate_ids))}。")

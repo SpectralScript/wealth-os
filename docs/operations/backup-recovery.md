@@ -6,8 +6,8 @@
 适用环境：staging、production；development/test 用于隔离演练
 
 备份只有在完成恢复验证后才可信。当前 PostgreSQL 流程生成 custom dump、不可变 manifest 和
-恢复 receipt；它不包含对象存储、配置、secret、Redis 或 cluster role。完整覆盖和演练证据见
-[PostgreSQL 备份恢复基线](../project/wealth-os-backup-restore-baseline.md)。
+恢复 receipt；它不包含对象存储、配置、secret、Redis 或 cluster role。备份格式、保护规则和
+恢复验收以本文及对应脚本、测试为准。
 
 ## 安全前置条件
 

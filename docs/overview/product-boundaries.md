@@ -28,7 +28,7 @@ WealthOS 帮助个人投资者回答并持续追踪：
 - 用大模型替代确定性计算、数据质量检查或风险引擎。
 - 面向多租户机构提供审批链、客户管理或投顾销售能力。
 
-历史代码中出现 simulated、paper、broker、order、live admission、QMT、PTrade、IBKR 或 Futu，不会自动改变上述边界。其处置以[开发主计划 P00](../project/wealth-os-development-plan.md#6-p00基线边界与产品验证)为准。
+历史代码中出现 simulated、paper、broker、order、live admission、QMT、PTrade、IBKR 或 Futu，不会自动改变上述边界。其处置以[开发主计划的删除和迁移规则](../project/wealth-os-development-plan.md#13-删除和迁移规则)为准。
 
 ## 决策与确认
 

@@ -1,9 +1,9 @@
-# ADR-P01-G02-T02：ProgramRun 领域契约
+# ProgramRun 领域契约
 
 类型：架构决策记录
 状态：ACCEPTED
 日期：2026-08-12
-作用范围：`P01-G02-T02`
+作用范围：当前 `ProgramRun` 纯领域对象与 schema
 关联需求：TASK-03、TASK-04、TASK-07、TASK-09、TASK-10、TASK-12
 
 ## 决策摘要
@@ -18,7 +18,7 @@ ProgramRun 成功只证明冻结的执行契约完成且必需产物完整，不
 
 本 ADR 冻结纯领域对象与 Pydantic schema，不创建表、迁移、repository、API、Worker
 双写或旧运行状态兼容字段。旧 JobRun、WorkflowRun、DataRun、ResearchRun 的映射由
-`P01-G02-T03` 单独决策。
+一次性迁移契约单独决策。
 
 ## 背景与问题
 
@@ -88,7 +88,7 @@ lease 与开始时间，并把 ProgramRun 进入 `RUNNING`。单次 retryable fa
 
 领域 run 的 `quality_blocked`、`waiting_quota`、`publishing`、lease expired 等细状态不
 加入五态枚举。它们保留在领域对象、phase、finding 或 failure category/code 中，并在
-T03 建立明确投影。
+一次性迁移契约建立明确投影。
 
 ## 取消竞争与并发
 
@@ -122,7 +122,7 @@ Finding severity 不自动决定五态，ProgramRun failure 也不等于数据�
 状态或业务结果。
 
 本切片没有路由，schema 不进入 OpenAPI；`/tasks` 仍未上线。权限、资源授权、持久化
-唯一约束、Worker 事务和 API 幂等响应由 `P01-G02-T07` 实现，T02 只固定领域判定。
+唯一约束、Worker 事务和 API 幂等响应在 `R06` 进入具体开发轮次后设计实现；当前契约只固定领域判定。
 
 ## 验证与拒绝条件
 
@@ -145,4 +145,4 @@ lease token；相同幂等身份覆盖不同 fingerprint。
 
 本切片没有数据库、路由、Worker 或外部状态。可删除纯领域模块、schema、测试和本 ADR
 回滚；既有 Job/Data/Research/Workflow 事实不受影响。回滚不授权恢复旧 Workflow 产品面，
-也不改变后续 T03 对合法历史事实的迁移责任。
+也不改变一次性迁移契约对合法历史事实的迁移责任。

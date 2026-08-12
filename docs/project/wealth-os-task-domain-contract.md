@@ -1,9 +1,9 @@
-# ADR-P01-G02-T01：Task 领域契约
+# Task 领域契约
 
 类型：架构决策记录
 状态：ACCEPTED
 日期：2026-08-12
-作用范围：`P01-G02-T01`
+作用范围：当前 `Task` 纯领域对象与 schema
 关联需求：TASK-01、TASK-02、TASK-05、TASK-06、TASK-08、TASK-11、TASK-12
 
 ## 决策摘要
@@ -13,7 +13,7 @@ WealthOS 使用独立 `Task` 聚合表达“用户需要理解和推进的业务
 成功/失败或业务批准/拒绝结论。
 
 本 ADR 冻结纯领域对象和 Pydantic schema，不建立数据库迁移、API、双写或旧路径兼容。
-现有 Workflow/Job 事实只作为 `P01-G02-T03` 的只读迁移输入，不能反向改变新契约。
+现有 Workflow/Job 事实只作为一次性迁移契约的只读输入，不能反向改变新契约。
 
 ## 背景与问题
 
@@ -80,11 +80,11 @@ WealthOS 使用独立 `Task` 聚合表达“用户需要理解和推进的业务
 
 Task owner 隐式拥有 `VIEW/VIEW_ADVANCED/EDIT/TRANSITION/CANCEL` 全部权限；其它 actor 的
 grant 在 `TaskAccessPolicy` 中显式声明并冻结。普通状态变化需要 `TRANSITION`，取消单独需要
-`CANCEL`，计划修改需要 `EDIT`；T06 高级运行诊断同时要求 `VIEW` 与 `VIEW_ADVANCED`。领域对象
+`CANCEL`，计划修改需要 `EDIT`；高级运行诊断同时要求 `VIEW` 与 `VIEW_ADVANCED`。领域对象
 不接受来自 run owner、前端可见性或列表分组的权限推断。
 
 每个领域命令必须提交 actor、唯一 event ID、带时区时间和中文说明，并向不可变时间线
-追加事件。认证、资源级授权、幂等存储和并发版本检查由 `P01-G02-T07` 的应用层实现；
+追加事件。认证、资源级授权、幂等存储和并发版本检查在 `R06` 进入具体开发轮次后设计实现；
 本契约只固定领域判定。
 
 ## Schema 与接口边界
@@ -94,7 +94,7 @@ schema 成为公开契约。`TaskTransitionCommand` 在进入领域对象前校�
 调用同一状态机执行权限和转换检查。
 
 本切片没有路由，因此 `/tasks` 仍是 planned 入口；没有表、迁移、repository、后台任务
-或旧 API 兼容层。`P01-G02-T02` 将单独冻结 ProgramRun，`T03` 才决定历史映射，不能在
+或旧 API 兼容层。ProgramRun 由独立契约冻结，历史映射由一次性迁移契约决定，不能在
 此前让 Task schema 接受旧运行状态。
 
 ## 验证与拒绝条件

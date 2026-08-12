@@ -2,12 +2,12 @@
 
 类型：架构决策与查询契约
 状态：ACCEPTED
-任务：`P01-G02-T06`
+作用范围：当前 Task/ProgramRun 高级诊断纯读模型
 最后核验：2026-08-12
 
 ## 结论
 
-高级详情是独立于 T05 普通详情的 ProgramRun 诊断投影，只向同时拥有 Task `VIEW` 与
+高级详情是独立于普通详情的 ProgramRun 诊断投影，只向同时拥有 Task `VIEW` 与
 `VIEW_ADVANCED` 权限的 actor 开放。`apps/api/app/application/task_advanced_detail.py` 直接组合
 目标 Task/ProgramRun，`apps/api/app/schemas/task_advanced_detail.py` 固定未来 HTTP path/响应
 契约；本卡不创建数据库、repository、API router、页面或旧 Workflow 兼容面。
@@ -52,7 +52,7 @@ AutomationPlan 的 complete/missing/restricted 只是引用可读性，任何字
 - `missing`：引用存在但目标无法解析，保留稳定 ref 供诊断；
 - `restricted`：目标存在但 actor 无权读取，清空 ref。
 
-未登记的非空引用默认 `missing`，不能把一个字符串 ref 冒充已存在的 AutomationPlan。T08 建立
+未登记的非空引用默认 `missing`，不能把一个字符串 ref 冒充已存在的 AutomationPlan。未来建立
 AutomationPlan 聚合时，应让 resolver 提供真实资源授权结果，不改变本投影的失败关闭语义。
 
 ## 脱敏边界
@@ -63,15 +63,15 @@ AutomationPlan 聚合时，应让 resolver 提供真实资源授权结果，不�
 - `InputSnapshotRef` 的 owner/type/id/version/content hash，只返回数量；
 - checkpoint `payload_ref`，只公开校验链；
 - attempt failure summary、堆栈、主机地址或原始内部错误；
-- 产物 URI、日志正文、finding 证据引用；这些仍由 T05 按证据访问结果投影；
+- 产物 URI、日志正文、finding 证据引用；这些仍由普通详情按证据访问结果投影；
 - 旧 Workflow ID、状态、详情、导出字段或 alias。
 
 `lease_recorded` 只说明 attempt 是否曾登记 lease，不能用来领取、续租或取消运行。失败诊断只公开
-category、code、retryable 和时间；用户可理解的摘要继续由 T05 普通详情提供。
+category、code、retryable 和时间；用户可理解的摘要继续由普通详情提供。
 
 ## 普通详情隔离
 
-T05 `TaskDetailRead` 不嵌套或引用任何高级 schema。新增高级字段不能通过通用 dictionary、schema
+`TaskDetailRead` 不嵌套或引用任何高级 schema。新增高级字段不能通过通用 dictionary、schema
 extra、共享 mixin 或序列化旁路进入普通响应。测试会同时序列化普通与高级详情，证明 runner、
 AutomationPlan、domain ref、idempotency key 和 fingerprint 只存在于高级响应。
 
@@ -85,5 +85,5 @@ AutomationPlan、domain ref、idempotency key 和 fingerprint 只存在于高级
 schema extra、敏感 lease/input/error 脱敏和旧 Workflow surface 不可达。
 
 本卡不建立 AutomationPlan 实体、不读取旧表、不持久化权限、不实现诊断 API/UI，也不提供取消、
-重试或确认命令。T07 将在 Task/ProgramRun 领域契约之上实现命令权限、幂等、审计和并发；高级
+重试或确认命令。R06 将在用户确认具体设计后实现命令权限、幂等、审计和并发；高级
 详情中的内部 ID 与 lock version 只是只读诊断，不构成调用授权。

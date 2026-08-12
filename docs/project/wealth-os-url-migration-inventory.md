@@ -3,7 +3,7 @@
 类型：路由迁移契约与入口审计台账
 状态：维护中
 最后核验：2026-08-12
-任务：`P00-G01-T05`、`P01-G01-T01/T03/T04/T05/T06`
+任务：`已完成基线`、`当前导航`
 
 本文把当前 App Router 页面、一级导航、workspace、快捷入口和代码深链映射到最终 WealthOS 信息架构。目标模块来自[平台总览](../overview/wealth-os-platform.md)，当前代码事实来自[实现映射](wealth-os-implementation-map.md)，任务顺序来自[开发主计划](wealth-os-development-plan.md)。
 
@@ -44,44 +44,44 @@
 
 | ID | 当前 URL | 当前 page 文件 | 当前行为 | 目标 URL | 目标可用性 | 页面类型 | 事实模块 | 策略 | 观察 | 测试 | 删除/实现任务 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| URL-PAGE-001 | `/` | `apps/web/src/app/page.tsx` | 公开平台概览 | `/` | EXISTING | PUBLIC | PLATFORM | KEEP | OBS-0 | TEST-KEEP | P01-G01-T02 仅调整公开/登录后边界 |
-| URL-PAGE-002 | `/login` | `apps/web/src/app/(auth)/login/page.tsx` | 登录 | `/login` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | P01-G03-T05 |
-| URL-PAGE-003 | `/register` | `apps/web/src/app/(auth)/register/page.tsx` | 注册 | `/register` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | P01-G03-T05 |
-| URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 工作台壳层 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | P01-G01-T03 复用可信 dashboard projection；P02-G04 完成最终五状态工作台 |
-| URL-PAGE-006 | `/data` | `apps/web/src/app/(main)/data/page.tsx` | redirect 到 `/data/assets` | `/data` | EXISTING | OVERVIEW | DATA | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | P02-G05-T05 建数据管理总览后移除内部 redirect |
-| URL-PAGE-007 | `/data/access` | `apps/web/src/app/(main)/data/access/page.tsx` | 数据访问与查询证据 | `/data/access` | EXISTING | WORKSPACE | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T05 |
-| URL-PAGE-008 | `/data/assets` | `apps/web/src/app/(main)/data/assets/page.tsx` | 数据资产列表/管理 | `/data/assets` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T01/T05 |
-| URL-PAGE-009 | `/data/assets/[assetKey]` | `apps/web/src/app/(main)/data/assets/[assetKey]/page.tsx` | redirect 到 `/data/assets?item=...` | `/data/assets/[assetKey]` | EXISTING | DETAIL | DATA | REBUILD_IN_PLACE | OBS-30 | TEST-REDIRECT | P02-G05-T05 重建详情后保留旧 query 深链 |
-| URL-PAGE-010 | `/data/automations` | `apps/web/src/app/(main)/data/automations/page.tsx` | 自动化策略列表 | `/data/automations` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T05 |
-| URL-PAGE-011 | `/data/automations/[policyKey]` | `apps/web/src/app/(main)/data/automations/[policyKey]/page.tsx` | 自动化详情 | `/data/automations/[policyKey]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T05 |
-| URL-PAGE-012 | `/data/quality` | `apps/web/src/app/(main)/data/quality/page.tsx` | 质量问题列表 | `/data/quality` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T03/T04 |
-| URL-PAGE-013 | `/data/quality/[issueId]` | `apps/web/src/app/(main)/data/quality/[issueId]/page.tsx` | 质量问题详情 | `/data/quality/[issueId]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T03/T04 |
-| URL-PAGE-014 | `/data/runs` | `apps/web/src/app/(main)/data/runs/page.tsx` | 数据运行列表 | `/data/runs` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T02/T05 |
-| URL-PAGE-015 | `/data/runs/[runId]` | `apps/web/src/app/(main)/data/runs/[runId]/page.tsx` | 数据运行详情 | `/data/runs/[runId]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T02/T05 |
-| URL-PAGE-016 | `/data/snapshots` | `apps/web/src/app/(main)/data/snapshots/page.tsx` | Snapshot/Release 列表 | `/data/snapshots` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T01/T02 |
-| URL-PAGE-017 | `/data/snapshots/[snapshotId]` | `apps/web/src/app/(main)/data/snapshots/[snapshotId]/page.tsx` | Snapshot 详情 | `/data/snapshots/[snapshotId]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T01/T02 |
-| URL-PAGE-018 | `/data/sources` | `apps/web/src/app/(main)/data/sources/page.tsx` | Source 列表 | `/data/sources` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | P02-G05-T01、P03-G03-T01 |
-| URL-PAGE-019 | `/data/sources/[sourceId]` | `apps/web/src/app/(main)/data/sources/[sourceId]/page.tsx` | 当前无详情，redirect 列表 | `/data/sources/[sourceId]` | EXISTING | DETAIL | DATA | REBUILD_IN_PLACE | OBS-30 | TEST-REDIRECT | P02-G05-T05 重建详情并保留未知 ID 恢复 |
-| URL-PAGE-020 | `/research` | `apps/web/src/app/(main)/research/page.tsx` | 当前研究 overview | `/research` | EXISTING | OVERVIEW | RESEARCH | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | P03-G02-T01/T02 |
-| URL-PAGE-021 | `/research/[workspace]` | `apps/web/src/app/(main)/research/[workspace]/page.tsx` | 研究与量化混合 workspace host | 见 `URL-WS-RESEARCH` | MIXED | WORKSPACE | RESEARCH/QUANT | COMPAT_DISPATCH | OBS-90 | TEST-SPLIT | P03-G02、P04-G02、P01-G01-T05 |
-| URL-PAGE-022 | `/markets` | `apps/web/src/app/(main)/markets/page.tsx` | redirect `/research/market-rules` | `/research/market-rules` | EXISTING | COMPAT_REDIRECT | RESEARCH | SERVER_REDIRECT | OBS-30 | TEST-REDIRECT | P03-G02-T06 后申请删除 |
-| URL-PAGE-023 | `/news` | `apps/web/src/app/(main)/news/page.tsx` | redirect `/research/event-radar` | `/research/events` | PLANNED | COMPAT_REDIRECT | RESEARCH | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | P03-G02-T03/T06 |
-| URL-PAGE-024 | `/instruments` | `apps/web/src/app/(main)/instruments/page.tsx` | redirect `/research/instrument-pool` | `/research/instruments` | PLANNED | COMPAT_REDIRECT | RESEARCH | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | P03-G02-T02/T06 |
-| URL-PAGE-025 | `/instruments/[marketCode]/[symbol]` | `apps/web/src/app/(main)/instruments/[marketCode]/[symbol]/page.tsx` | 证券详情 | `/research/instruments/[marketCode]/[symbol]` | PLANNED | DETAIL | RESEARCH | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | P03-G02-T02/T06 |
-| URL-PAGE-026 | `/watchlists` | `apps/web/src/app/(main)/watchlists/page.tsx` | redirect `/research/instrument-pool` | `/research/watchlists` | PLANNED | COMPAT_REDIRECT | RESEARCH | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | P03-G02-T02/T06 |
-| URL-PAGE-027 | `/strategies` | `apps/web/src/app/(main)/strategies/page.tsx` | redirect `/research/strategy-validation` | `/quant/strategies` | PLANNED | COMPAT_REDIRECT | QUANT | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | P04-G02-T01、P04-G04-T01 |
-| URL-PAGE-028 | `/backtests` | `apps/web/src/app/(main)/backtests/page.tsx` | redirect `/research/strategy-validation` | `/quant/backtests` | PLANNED | COMPAT_REDIRECT | QUANT | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | P04-G02-T01/T02、P04-G04-T01 |
-| URL-PAGE-029 | `/portfolio` | `apps/web/src/app/(main)/portfolio/page.tsx` | redirect `/trading/positions` | `/portfolio` | EXISTING | OVERVIEW | PORTFOLIO | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | P05-G01-T01 建 canonical 页面后移除反向 redirect |
-| URL-PAGE-031 | `/risk` | `apps/web/src/app/(main)/risk/page.tsx` | redirect `/trading/risk` | `/risk` | EXISTING | OVERVIEW | RISK | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | P05-G02-T01 建 canonical 页面后移除反向 redirect |
-| URL-PAGE-033 | `/trading` | `apps/web/src/app/(main)/trading/page.tsx` | 当前 trading overview | `/portfolio` | EXISTING | COMPAT_DISPATCH | PORTFOLIO/DECISION/RISK | COMPAT_DISPATCH | OBS-90 | TEST-SPLIT | P05-G01/G02/G03，P01-G01-T05 |
-| URL-PAGE-034 | `/trading/[workspace]` | `apps/web/src/app/(main)/trading/[workspace]/page.tsx` | 组合、决策、执行与风险混合 workspace | 见 `URL-WS-TRADING` | MIXED | WORKSPACE | PORTFOLIO/DECISION/RISK/LEGACY | COMPAT_DISPATCH | OBS-DECISION | TEST-SPLIT | P05-G01..G05、P00-G02 |
-| URL-PAGE-035 | `/reviews` | `apps/web/src/app/(main)/reviews/page.tsx` | 复盘 overview | `/reviews` | EXISTING | OVERVIEW | REVIEW | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | P06-G01-T01/T02 |
-| URL-PAGE-036 | `/reviews/[workspace]` | `apps/web/src/app/(main)/reviews/[workspace]/page.tsx` | 复盘 workspace | 见 `URL-WS-REVIEWS` | EXISTING | WORKSPACE | REVIEW | COMPAT_DISPATCH | OBS-30 | TEST-SPLIT | P06-G01 |
-| URL-PAGE-038 | `/settings` | `apps/web/src/app/(main)/settings/page.tsx` | 设置 overview | `/settings` | EXISTING | OVERVIEW | SETTINGS | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | P03-G03-T01、P07-G03 |
-| URL-PAGE-039 | `/settings/[workspace]` | `apps/web/src/app/(main)/settings/[workspace]/page.tsx` | 账户安全、连接、组合账户与系统 workspace | 见 `URL-WS-SETTINGS` | MIXED | WORKSPACE | SETTINGS/PORTFOLIO | COMPAT_DISPATCH | OBS-DECISION | TEST-SPLIT | P01-G01-T06、P03-G03、P07-G02/G03 |
-| URL-PAGE-040 | `/settings/sessions` | `apps/web/src/app/(main)/settings/sessions/page.tsx` | redirect `/settings/account-security` | `/settings/security/sessions` | PLANNED | COMPAT_REDIRECT | SETTINGS | SERVER_REDIRECT | OBS-90 | TEST-AUTH | P01-G03-T05、P07-G03-T03 |
-| URL-PAGE-041 | `/system` | `apps/web/src/app/(main)/system/page.tsx` | redirect `/settings/system` | `/settings/system` | EXISTING | COMPAT_REDIRECT | SETTINGS | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | P07-G02/G03 后申请删除 |
-| URL-PAGE-043 | `/decisions` | `apps/web/src/app/(main)/decisions/page.tsx` | 投资决策入口，当前提供只读外部事实并链接有效建议/风险能力 | `/decisions` | EXISTING | OVERVIEW | DECISION | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | P01-G01-T05 建 canonical 壳层；P05-G03/G04/G05 补正式建议、Decision 与对账 |
+| URL-PAGE-001 | `/` | `apps/web/src/app/page.tsx` | 公开平台概览 | `/` | EXISTING | PUBLIC | PLATFORM | KEEP | OBS-0 | TEST-KEEP | 当前导航 仅调整公开/登录后边界 |
+| URL-PAGE-002 | `/login` | `apps/web/src/app/(auth)/login/page.tsx` | 登录 | `/login` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | R06 |
+| URL-PAGE-003 | `/register` | `apps/web/src/app/(auth)/register/page.tsx` | 注册 | `/register` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | R06 |
+| URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 工作台壳层 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | 当前导航 复用可信 dashboard projection；R01、R04 完成最终五状态工作台 |
+| URL-PAGE-006 | `/data` | `apps/web/src/app/(main)/data/page.tsx` | redirect 到 `/data/assets` | `/data` | EXISTING | OVERVIEW | DATA | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | R01、R04 建数据管理总览后移除内部 redirect |
+| URL-PAGE-007 | `/data/access` | `apps/web/src/app/(main)/data/access/page.tsx` | 数据访问与查询证据 | `/data/access` | EXISTING | WORKSPACE | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-008 | `/data/assets` | `apps/web/src/app/(main)/data/assets/page.tsx` | 数据资产列表/管理 | `/data/assets` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-009 | `/data/assets/[assetKey]` | `apps/web/src/app/(main)/data/assets/[assetKey]/page.tsx` | redirect 到 `/data/assets?item=...` | `/data/assets/[assetKey]` | EXISTING | DETAIL | DATA | REBUILD_IN_PLACE | OBS-30 | TEST-REDIRECT | R01、R04 重建详情后保留旧 query 深链 |
+| URL-PAGE-010 | `/data/automations` | `apps/web/src/app/(main)/data/automations/page.tsx` | 自动化策略列表 | `/data/automations` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-011 | `/data/automations/[policyKey]` | `apps/web/src/app/(main)/data/automations/[policyKey]/page.tsx` | 自动化详情 | `/data/automations/[policyKey]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-012 | `/data/quality` | `apps/web/src/app/(main)/data/quality/page.tsx` | 质量问题列表 | `/data/quality` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-013 | `/data/quality/[issueId]` | `apps/web/src/app/(main)/data/quality/[issueId]/page.tsx` | 质量问题详情 | `/data/quality/[issueId]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-014 | `/data/runs` | `apps/web/src/app/(main)/data/runs/page.tsx` | 数据运行列表 | `/data/runs` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-015 | `/data/runs/[runId]` | `apps/web/src/app/(main)/data/runs/[runId]/page.tsx` | 数据运行详情 | `/data/runs/[runId]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-016 | `/data/snapshots` | `apps/web/src/app/(main)/data/snapshots/page.tsx` | Snapshot/Release 列表 | `/data/snapshots` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-017 | `/data/snapshots/[snapshotId]` | `apps/web/src/app/(main)/data/snapshots/[snapshotId]/page.tsx` | Snapshot 详情 | `/data/snapshots/[snapshotId]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04 |
+| URL-PAGE-018 | `/data/sources` | `apps/web/src/app/(main)/data/sources/page.tsx` | Source 列表 | `/data/sources` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | R01、R04、R03 |
+| URL-PAGE-019 | `/data/sources/[sourceId]` | `apps/web/src/app/(main)/data/sources/[sourceId]/page.tsx` | 当前无详情，redirect 列表 | `/data/sources/[sourceId]` | EXISTING | DETAIL | DATA | REBUILD_IN_PLACE | OBS-30 | TEST-REDIRECT | R01、R04 重建详情并保留未知 ID 恢复 |
+| URL-PAGE-020 | `/research` | `apps/web/src/app/(main)/research/page.tsx` | 当前研究 overview | `/research` | EXISTING | OVERVIEW | RESEARCH | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | R03 |
+| URL-PAGE-021 | `/research/[workspace]` | `apps/web/src/app/(main)/research/[workspace]/page.tsx` | 研究与量化混合 workspace host | 见 `URL-WS-RESEARCH` | MIXED | WORKSPACE | RESEARCH/QUANT | COMPAT_DISPATCH | OBS-90 | TEST-SPLIT | R03、R02、当前导航 |
+| URL-PAGE-022 | `/markets` | `apps/web/src/app/(main)/markets/page.tsx` | redirect `/research/market-rules` | `/research/market-rules` | EXISTING | COMPAT_REDIRECT | RESEARCH | SERVER_REDIRECT | OBS-30 | TEST-REDIRECT | R03 后申请删除 |
+| URL-PAGE-023 | `/news` | `apps/web/src/app/(main)/news/page.tsx` | redirect `/research/event-radar` | `/research/events` | PLANNED | COMPAT_REDIRECT | RESEARCH | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | R03 |
+| URL-PAGE-024 | `/instruments` | `apps/web/src/app/(main)/instruments/page.tsx` | redirect `/research/instrument-pool` | `/research/instruments` | PLANNED | COMPAT_REDIRECT | RESEARCH | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | R03 |
+| URL-PAGE-025 | `/instruments/[marketCode]/[symbol]` | `apps/web/src/app/(main)/instruments/[marketCode]/[symbol]/page.tsx` | 证券详情 | `/research/instruments/[marketCode]/[symbol]` | PLANNED | DETAIL | RESEARCH | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | R03 |
+| URL-PAGE-026 | `/watchlists` | `apps/web/src/app/(main)/watchlists/page.tsx` | redirect `/research/instrument-pool` | `/research/watchlists` | PLANNED | COMPAT_REDIRECT | RESEARCH | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | R03 |
+| URL-PAGE-027 | `/strategies` | `apps/web/src/app/(main)/strategies/page.tsx` | redirect `/research/strategy-validation` | `/quant/strategies` | PLANNED | COMPAT_REDIRECT | QUANT | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | R02、R02 |
+| URL-PAGE-028 | `/backtests` | `apps/web/src/app/(main)/backtests/page.tsx` | redirect `/research/strategy-validation` | `/quant/backtests` | PLANNED | COMPAT_REDIRECT | QUANT | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | R02、R02 |
+| URL-PAGE-029 | `/portfolio` | `apps/web/src/app/(main)/portfolio/page.tsx` | redirect `/trading/positions` | `/portfolio` | EXISTING | OVERVIEW | PORTFOLIO | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | R04 建 canonical 页面后移除反向 redirect |
+| URL-PAGE-031 | `/risk` | `apps/web/src/app/(main)/risk/page.tsx` | redirect `/trading/risk` | `/risk` | EXISTING | OVERVIEW | RISK | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | R04 建 canonical 页面后移除反向 redirect |
+| URL-PAGE-033 | `/trading` | `apps/web/src/app/(main)/trading/page.tsx` | 当前 trading overview | `/portfolio` | EXISTING | COMPAT_DISPATCH | PORTFOLIO/DECISION/RISK | COMPAT_DISPATCH | OBS-90 | TEST-SPLIT | R04/G02/G03，当前导航 |
+| URL-PAGE-034 | `/trading/[workspace]` | `apps/web/src/app/(main)/trading/[workspace]/page.tsx` | 组合、决策、执行与风险混合 workspace | 见 `URL-WS-TRADING` | MIXED | WORKSPACE | PORTFOLIO/DECISION/RISK/LEGACY | COMPAT_DISPATCH | OBS-DECISION | TEST-SPLIT | R04..G05、已完成基线 |
+| URL-PAGE-035 | `/reviews` | `apps/web/src/app/(main)/reviews/page.tsx` | 复盘 overview | `/reviews` | EXISTING | OVERVIEW | REVIEW | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | R05 |
+| URL-PAGE-036 | `/reviews/[workspace]` | `apps/web/src/app/(main)/reviews/[workspace]/page.tsx` | 复盘 workspace | 见 `URL-WS-REVIEWS` | EXISTING | WORKSPACE | REVIEW | COMPAT_DISPATCH | OBS-30 | TEST-SPLIT | R05 |
+| URL-PAGE-038 | `/settings` | `apps/web/src/app/(main)/settings/page.tsx` | 设置 overview | `/settings` | EXISTING | OVERVIEW | SETTINGS | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | R03、R07 |
+| URL-PAGE-039 | `/settings/[workspace]` | `apps/web/src/app/(main)/settings/[workspace]/page.tsx` | 账户安全、连接、组合账户与系统 workspace | 见 `URL-WS-SETTINGS` | MIXED | WORKSPACE | SETTINGS/PORTFOLIO | COMPAT_DISPATCH | OBS-DECISION | TEST-SPLIT | 当前导航、R03、R07/G03 |
+| URL-PAGE-040 | `/settings/sessions` | `apps/web/src/app/(main)/settings/sessions/page.tsx` | redirect `/settings/account-security` | `/settings/security/sessions` | PLANNED | COMPAT_REDIRECT | SETTINGS | SERVER_REDIRECT | OBS-90 | TEST-AUTH | R06、R07 |
+| URL-PAGE-041 | `/system` | `apps/web/src/app/(main)/system/page.tsx` | redirect `/settings/system` | `/settings/system` | EXISTING | COMPAT_REDIRECT | SETTINGS | SERVER_REDIRECT | OBS-90 | TEST-REDIRECT | R07/G03 后申请删除 |
+| URL-PAGE-043 | `/decisions` | `apps/web/src/app/(main)/decisions/page.tsx` | 投资决策入口，当前提供只读外部事实并链接有效建议/风险能力 | `/decisions` | EXISTING | OVERVIEW | DECISION | REBUILD_IN_PLACE | OBS-0 | TEST-KEEP | 当前导航 建 canonical 壳层；R04/G04/G05 补正式建议、Decision 与对账 |
 
 ## 动态 workspace 分流
 
@@ -109,30 +109,30 @@
 | URL-WS-REVIEWS-05 | `/reviews/[unknown]` | `/reviews` 的未知 workspace 恢复页 | REVIEW | PLANNED | 不静默 fallback |
 | URL-WS-SETTINGS-01 | `/settings/overview` | `/settings` | SETTINGS | EXISTING | 兼容 redirect |
 | URL-WS-SETTINGS-02 | `/settings/account-security` | `/settings/security` | SETTINGS | PLANNED | 身份、角色与安全设置；不保留 `/settings/identity` 动态 alias |
-| URL-WS-SETTINGS-04 | `/settings/trading-access` | `/portfolio/accounts` | PORTFOLIO | PLANNED | T05 已去除券商登录/凭证/准入，只保留 WealthOS 内部账本账户 |
+| URL-WS-SETTINGS-04 | `/settings/trading-access` | `/portfolio/accounts` | PORTFOLIO | PLANNED | 当前代码已去除券商登录、凭证和准入，只保留 WealthOS 内部账本账户 |
 | URL-WS-SETTINGS-06 | `/settings/system` | `/settings/system` | SETTINGS | EXISTING | KEEP |
 | URL-WS-SETTINGS-07 | `/settings/[unknown]` | `/settings` 的未知 workspace 恢复页 | SETTINGS | PLANNED | 不静默 fallback |
-| URL-WS-SETTINGS-08 | `/settings/connections` | `/settings/connections` | SETTINGS | EXISTING | T06 建立统一入口与边界；Connection 列表、授权和健康由 P03-G03 实现 |
+| URL-WS-SETTINGS-08 | `/settings/connections` | `/settings/connections` | SETTINGS | EXISTING | 当前代码已建立统一入口与边界；Connection 列表、授权和健康在对应业务阶段确认 |
 
 ## 一级导航和快捷入口
 
-下表覆盖 `main-navigation.ts` 的当前内部路径。T07 后一级入口身份、顺序、可用性和 canonical href 直接来自最终 registry；仍在旧工作区实现的有效能力只作为二级入口或当前路径归属，不恢复过渡一级项。
+下表覆盖 `main-navigation.ts` 的当前内部路径。一级入口身份、顺序、可用性和 canonical href 直接来自当前 registry；仍在旧工作区实现的有效能力只作为二级入口或当前路径归属，不恢复过渡一级项。
 
 | ID | 当前导航 key | 当前 href/path/tab 字面量 | 最终一级入口与子路由 | 处置 |
 | --- | --- | --- | --- | --- |
 | URL-NAV-001 | public | `/` | `/` | 保留公开入口；登录后默认改 `/home` |
-| URL-NAV-002 | home | `/home` | `/home` | T03 已切换为“工作台”；不登记或解析 `/dashboard` |
+| URL-NAV-002 | home | `/home` | `/home` | 已切换为“工作台”；不登记或解析 `/dashboard` |
 | URL-NAV-004 | data | `/data`、`/data/assets` | 一级 `/data` | 数据源与标准数据作为二级入口；其余工作区 href 由统一定义生成 |
 | URL-NAV-005 | research | `/research`、`/research/overview`、`/research/market-rules`、`/research/data-context`、`/research/instrument-pool`、`/research/event-radar` | `/research`、`/research/evidence`、`/research/instruments`、`/research/events` | 市场与证券能力并入投资研究，不再保留独立一级项 |
 | URL-NAV-006 | research-current-detail | `/instruments`、`/watchlists` | `/research/instruments`、`/research/watchlists` | 当前有效详情能力归投资研究，后续切 canonical 路径 |
 | URL-NAV-007 | quant | `/quant`、`/research/signal-desk`、`/research/strategy-validation` | `/quant`、`/quant/signals`、`/quant/strategies` | 一级项保持 planned/disabled；旧工作区只用于当前上下文归属 |
 | URL-NAV-008 | portfolio | `/portfolio`、`/trading/overview`、`/trading/positions`、`/trading/rebalance` | `/portfolio`、`/portfolio/positions`、`/portfolio/targets`；建议另到 `/decisions/proposals` | 去除 trading 前缀并按 owner 拆分 |
 | URL-NAV-009 | risk | `/risk`、`/trading/risk` | `/risk` | 建真正 canonical risk 页面 |
-| URL-NAV-010 | decisions/reviews | `/decisions`、`/reviews`、`/reviews/journal` | 一级 `/decisions` 与 `/reviews`；绩效事实 `/portfolio/performance` | T05 已拆成两个一级入口；其余复盘 workspace href 由统一定义生成 |
+| URL-NAV-010 | decisions/reviews | `/decisions`、`/reviews`、`/reviews/journal` | 一级 `/decisions` 与 `/reviews`；绩效事实 `/portfolio/performance` | 已拆成两个一级入口；其余复盘 workspace href 由统一定义生成 |
 | URL-NAV-012 | settings | `/settings` | `/settings`、`/settings/system` | 一级 label 为“设置”；工作区 href 由统一定义生成 |
-| URL-NAV-013 | final-registry | `/home`、`/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings`、`/data/imports/new`、`/decisions/reconciliation`、`/quant/projects/new`、`/research/projects/new`、`/settings/onboarding` | 十个最终一级入口与五项计划空态动作 | `P01-G01-T03` 后 typed registry 只解析 canonical path；`planned` 入口和空态动作保持禁用，不再登记旧 alias |
+| URL-NAV-013 | final-registry | `/home`、`/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings`、`/data/imports/new`、`/decisions/reconciliation`、`/quant/projects/new`、`/research/projects/new`、`/settings/onboarding` | 十个最终一级入口与五项计划空态动作 | `当前导航` 后 typed registry 只解析 canonical path；`planned` 入口和空态动作保持禁用，不再登记旧 alias |
 
-T04 已从 `dailyActionItems` 和全部排序中删除 `/workflows`，并物理删除旧 route 与专属前端实现；在 `/tasks` 尚未上线时不生成计划死链，当前只保留 `/data/assets`、`/trading/risk`、`/reviews/journal` 三项有效恢复入口。未来运行证据由 Task/ProgramRun canonical 页面重新实现。
+当前代码已从 `dailyActionItems` 和全部排序中删除 `/workflows`，并物理删除旧 route 与专属前端实现；在 `/tasks` 尚未上线时不生成计划死链，当前只保留 `/data/assets`、`/trading/risk`、`/reviews/journal` 三项有效恢复入口。未来运行证据由 Task/ProgramRun canonical 页面重新实现。
 
 ## 代码深链根路径
 
@@ -152,10 +152,10 @@ T04 已从 `dailyActionItems` 和全部排序中删除 `/workflows`，并物理�
 | URL-LINK-016 | `/watchlists` | `/research/watchlists` |
 | URL-LINK-017 | `/portfolio` | `/portfolio`，先解除当前反向 redirect |
 | URL-LINK-018 | `/risk` | `/risk`，先解除当前反向 redirect |
-| URL-LINK-026 | `/home` | 最终工作台 canonical root；T03 已上线壳层并成为认证默认落点 |
+| URL-LINK-026 | `/home` | 当前工作台 canonical root；壳层已上线并成为认证默认落点 |
 | URL-LINK-027 | `/tasks` | 最终任务管理 canonical root；页面仍为 `PLANNED` |
 | URL-LINK-028 | `/quant` | 最终量化分析 canonical root；页面仍为 `PLANNED` |
-| URL-LINK-029 | `/decisions` | 最终投资决策 canonical root；T05 已上线只读外部事实壳层 |
+| URL-LINK-029 | `/decisions` | 当前投资决策 canonical root；只读外部事实壳层已上线 |
 
 动态 href 风险：Dashboard API 的 `action_href`/`signal_action_href`、decision trace 和 action model 可返回运行时字符串。迁移前必须把服务端 href 改为 typed route key + params，或经过最终导航 registry 解析；前端遇到未知/外部 URL 必须拒绝内部跳转并显示诊断，不能直接信任字符串。
 
@@ -190,7 +190,7 @@ T04 已从 `dailyActionItems` 和全部排序中删除 `/workflows`，并物理�
 | workspace alias | 本文列出的 alias 和原 workspace 值 | 未知值自动使用第一个 tab |
 | retired route | 原因、历史读取/导出、合法替代入口、反馈/诊断 | 隐藏 404、循环 redirect、重新开放券商写能力 |
 
-实施顺序：先建立 typed 最终导航 registry（P01-G01-T01）和活动事件；再创建目标壳层；随后迁内部链接、API action route 和测试；目标能力就绪后直接删除对应旧 page、alias 和 redirect，不创建新的兼容入口。任何阶段发现目标能力未就绪，只保留当前实现并延后切换，不能用双向跳转或 fallback 掩盖缺失能力。
+实施顺序：先建立 typed 最终导航 registry（当前导航）和活动事件；再创建目标壳层；随后迁内部链接、API action route 和测试；目标能力就绪后直接删除对应旧 page、alias 和 redirect，不创建新的兼容入口。任何阶段发现目标能力未就绪，只保留当前实现并延后切换，不能用双向跳转或 fallback 掩盖缺失能力。
 
 ## 自动校验
 

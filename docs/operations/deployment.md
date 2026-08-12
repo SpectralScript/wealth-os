@@ -113,7 +113,7 @@ Redis 和制品命名卷因 project name 变化而脱离。不得只修改此前
 备份，核对卷和对象存储，再按独立迁移方案切换。`scripts/wealth-quant` 仅作为弃用兼容入口，
 会明确提示迁移并强制使用旧前缀。
 
-完整设计取舍见[Compose 架构档案](../archive/2026-07-14-compose-runtime-architecture.md)。
+Compose 的当前设计取舍以本节、当前 Compose 文件和配置测试为准。
 
 ## 环境文件
 

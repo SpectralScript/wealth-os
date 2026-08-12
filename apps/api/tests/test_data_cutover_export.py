@@ -10,10 +10,7 @@ import sqlalchemy as sa
 from scripts.data_cutover import BundleError, CutoverBundle, LegacyBundleExporter
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-INVENTORY = (
-    REPO_ROOT
-    / "docs/archive/wealthquant/data-platform-transition/data-module-legacy-inventory.json"
-)
+INVENTORY = REPO_ROOT / "docs/project/data-platform-legacy-inventory.json"
 
 
 def _legacy_connection() -> sa.Connection:

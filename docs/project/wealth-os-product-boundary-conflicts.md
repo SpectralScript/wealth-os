@@ -30,16 +30,16 @@ SHA-256 用于证明本次逐份审计对应的精确文本。任一文件内容
 
 | 来源 ID | 范围 | 文件 | SHA-256 | 行数 | 结论 | 关联项 |
 | --- | --- | --- | --- | ---: | --- | --- |
-| BND-SRC-001 | 产品边界 | `docs/overview/product-boundaries.md` | `514c2233de0c223e1c66d835b371d4a56210c71b58271898fcc2212c98e0f3f2` | 94 | PASS | 无；明确永久非目标、人工确认、手工导出、只读外部事实和 AI 边界 |
+| BND-SRC-001 | 产品边界 | `docs/overview/product-boundaries.md` | `8066dd954aacd25291c8874838fcf09b9980cbf196ce97ab55aa0c3d371c0b73` | 94 | PASS | 无；明确永久非目标、人工确认、手工导出、只读外部事实和 AI 边界；本次仅把计划引用更新为 2.0 删除与迁移规则，边界语义未变化 |
 | BND-SRC-002 | 平台总览 | `docs/overview/wealth-os-platform.md` | `e25a0f78a4bb9fdb004b9fe881a645521151a0f9d3f2928747567a2b74d00cfd` | 64 | PASS | 无；明确不是券商交易终端，账单仅只读导入和人工核验 |
 | BND-SRC-003 | 功能架构 | `docs/overview/system-function-architecture.md` | `465525deef0a542090491baca3aa2c32b05397ba07eb9d7d8440bdd111eec5a0` | 98 | PASS | 无；量化不拥有订单，决策不拥有外部订单，生产代码禁止写接口和自动下单 |
 | BND-SRC-004 | 系统架构 | `docs/overview/system-architecture.md` | `f3b80124e30a80eb0004fddbe5ccd9e0b6d61a8f068b79b9b4e3254d49e3e44a` | 126 | PASS_WITH_CONTROL | BND-004；正确声明历史代码只能隔离，T03 已证明 IBKR FX 写链条件可达 |
 | BND-SRC-005 | 领域模型 | `docs/overview/domain-model.md` | `0ed5475b590addf10daf537b9086b33d17a3bc0737817abfa39c91d79e41ec56` | 120 | PASS | 无；Decision 不生成券商写请求，外部事实仅候选匹配、确认和对账 |
-| BND-SRC-006 | 运维导航 | `docs/operations/README.md` | `5855bd499840a8cd7ed783595d5f3691db91b422ffe5c692c7c77362beeabace` | 43 | PASS | 无；运维范围明确排除券商登录、凭证、写接口和自动下单 |
-| BND-SRC-007 | 备份恢复 | `docs/operations/backup-recovery.md` | `58b12b0d01918f4773138bb20766c4f4743d7c4139dcac7e6c6ad2e838816124` | 116 | PASS | T05 增加 PostgreSQL 不可变 manifest、保护性隔离恢复及对象存储/配置边界；没有承诺或启用外部交易能力 |
+| BND-SRC-006 | 运维导航 | `docs/operations/README.md` | `5bd92d0387dffd57da08e790b4f7544422fb682f057577908ceefda71a925f16` | 43 | PASS | 无；运维范围明确排除券商登录、凭证、写接口和自动下单；旧档案引用已删除 |
+| BND-SRC-007 | 备份恢复 | `docs/operations/backup-recovery.md` | `151bbfd43ccdf3fb13971381011f32936c46f501d2d14fbf0520c1fb7af54050` | 116 | PASS | PostgreSQL 不可变 manifest、保护性隔离恢复及对象存储/配置边界保持不变；旧时间点基线引用已删除 |
 | BND-SRC-008 | 公司行动 | `docs/operations/corporate-actions.md` | `8dd2ebfd828dc92a350e4f39aee188b485ed543f7816daa8f7169cc11e1e2ba0` | 103 | PASS | 无；只允许手工结果和离线账单，明确禁止实时连接、登录、回报订阅和写接口 |
-| BND-SRC-009 | 数据平台 | `docs/operations/data-platform.md` | `11e760e735006a05dc46f176ec42cc9f4c03931c4af7486ba89fb7f5bb39b0a4` | 271 | PASS | BND-001、BND-002；T02 已修正文档口径并保留历史审计记录 |
-| BND-SRC-010 | 部署 | `docs/operations/deployment.md` | `03e8bf166737ae8bbb475297ac7c0fab98e13870ce110ec7a00097a4349b315a` | 239 | PASS_WITH_CONTROL | BND-003 已解决；BND-004 已完成运行时审计，待 T04/T05 关闭 |
+| BND-SRC-009 | 数据平台 | `docs/operations/data-platform.md` | `a805ecb132f825aab901ae1e565837fb03f810a3e748aaedfa62025ab7c96e35` | 270 | PASS | BND-001、BND-002；永久边界保持不变，旧迁移计划引用已删除 |
+| BND-SRC-010 | 部署 | `docs/operations/deployment.md` | `350393c090ccbdc2ab0e48b8516b8dd9f72d38f960789aab3505f1338263e906` | 239 | PASS_WITH_CONTROL | BND-003 已解决；BND-004 已完成运行时审计；旧 Compose 档案引用已删除，当前文件和配置测试成为依据 |
 | BND-SRC-011 | 富途离线导入 | `docs/operations/futu-opend-cash-dividends.md` | `925575c97d2a1976e86790ab5cc07c7656d75efb2a012080232159daf785cb23` | 111 | PASS_WITH_CONTROL | BND-007 已解决；BND-008 为受控外部手工导出 |
 | BND-SRC-012 | IBKR 离线导入 | `docs/operations/ibkr-flex-corporate-actions.md` | `86eef01e17c37b1210eaadb9ae0315c4f4a327b938ad4a14b1d1d8b6783f2f54` | 175 | PASS_WITH_CONTROL | BND-005、BND-006 已解决；字段运行时行为仍待 T03 证明 |
 | BND-SRC-013 | 发布验收 | `docs/operations/release-validation.md` | `51865dcde21a522cc0f82c1ac02e176bfe3c33efdd9710db654048a54024c9f4` | 132 | PASS_WITH_CONTROL | BND-009、BND-010 |

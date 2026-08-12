@@ -6,8 +6,7 @@
 适用范围：DataAsset、Source、AutomationPolicy、DataRun、质量、Snapshot/Release、查询与排障
 
 本手册只描述当前数据平台。旧 DataHub、数据项、数据产品、兼容热投影和旧任务
-入口已从运行时删除，不得按历史路径恢复。已完成的 G8/G9 切换与验收证据位于
-[数据平台迁移档案](../archive/wealthquant/data-platform-transition/)，不再作为当前操作手册。
+入口已从运行时删除，不得按历史路径恢复。旧数据平台迁移计划已经删除，不再作为当前操作依据。
 新的 production 发布必须遵守[发布验收](release-validation.md)并取得独立授权。
 
 ## 运行模型

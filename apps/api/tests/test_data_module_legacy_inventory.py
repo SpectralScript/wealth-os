@@ -4,10 +4,7 @@ import json
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-INVENTORY_PATH = (
-    REPO_ROOT
-    / "docs/archive/wealthquant/data-platform-transition/data-module-legacy-inventory.json"
-)
+INVENTORY_PATH = REPO_ROOT / "docs/project/data-platform-legacy-inventory.json"
 SOURCE_ROOTS = (
     REPO_ROOT / "apps/api/app",
     REPO_ROOT / "apps/web/src",

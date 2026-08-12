@@ -16,7 +16,7 @@
 - [IBKR Flex 历史事实导入](ibkr-flex-corporate-actions.md)：仅处理用户已离线导出的历史文件。
 - [富途 OpenD 历史事实导入](futu-opend-cash-dividends.md)：仅处理用户已离线导出的历史文件。
 
-券商凭证、QMT/PTrade 实盘、IBKR 实时连接与换汇方案已经移入[WealthQuant 阶段档案](../archive/wealthquant/README.md)，不得用于当前部署。
+券商凭证、QMT/PTrade 实盘、IBKR 实时连接与自动换汇方案已经从当前资料删除，不得用于当前部署或恢复实现。
 
 ## 标准运维闭环
 

@@ -52,8 +52,8 @@ git diff --check
 Python 命令必须以 `apps/api` 为工作目录，才能加载该项目的 Ruff/Mypy/pytest 配置，并让
 `tests` 与 `app` 路径含义和容器一致。如果仓库或 `.venv` 曾被移动，先检查
 `head -1 apps/api/.venv/bin/pytest`；若 shebang 仍指向旧路径，执行
-`uv sync --project apps/api --frozen --dev --reinstall`，不要通过安装单个缺失包掩盖环境
-入口损坏。完整根因与结果见[API 工程绿色基线](../project/wealth-os-api-engineering-baseline.md)。
+`uv sync --project apps/api --frozen --dev --reinstall`。此时应重新同步完整项目环境，不要通过安装
+单个缺失包掩盖入口损坏。
 
 历史验证结果不能替代当前工作树验证。完成重要切片后将日期、命令类别、结果和残余风险写入[变更记录](../project/change-log.md)。
 
@@ -74,7 +74,7 @@ GitHub Actions 与本地开发共用以下入口，不要在 workflow 中复制�
 policy 登记的单个 Qlib skip。
 
 门禁、runner、冷/热预算、超时、skip 和 npm advisory 的机器权威是
-[CI policy](../../.github/ci-policy.json)，设计与实测见[最小 CI 与耗时基线](../project/wealth-os-ci-baseline.md)。
+[CI policy](../../.github/ci-policy.json)。
 新增或隔离不稳定测试时，必须登记精确测试、owner、原因、平台、复审日期与独立阻断入口；
 禁止全局 ignore、自动重跑掩盖或 `continue-on-error`。
 

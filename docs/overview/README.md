@@ -24,4 +24,4 @@
 - 未来任务、阶段和个人决策写入[开发主计划](../project/wealth-os-development-plan.md)。
 - 字段、路径、环境变量和数据格式写入[参考资料](../reference/README.md)。
 - 可执行部署、恢复和排障步骤写入[运维手册](../operations/README.md)。
-- 被取代的方案和已完成的阶段证据移入[历史档案](../archive/README.md)。
+- 被取代且不再约束当前代码的方案直接删除；历史变化通过 Git 查询。

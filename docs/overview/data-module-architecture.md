@@ -138,4 +138,4 @@ DataAsset + SourceStream
 
 ## 当前实现和历史
 
-当前实现、成熟度和缺口见[当前状态](../project/status.md)，运行操作见[数据平台运行手册](../operations/data-platform.md)，后续任务见[开发主计划](../project/wealth-os-development-plan.md)。旧 DataHub 清除、G8/G9 重构计划和完整验收证据位于[数据平台迁移档案](../archive/wealthquant/data-platform-transition/)。
+当前实现、成熟度和缺口见[当前状态](../project/status.md)，运行操作见[数据平台运行手册](../operations/data-platform.md)，后续方向见[开发主计划](../project/wealth-os-development-plan.md)。旧 DataHub 和数据平台重构计划已经删除，当前代码、测试和负向门禁是唯一有效依据。

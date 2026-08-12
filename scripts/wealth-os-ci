@@ -12,7 +12,6 @@ fail() {
 run_project_contracts() {
   local verifier
   local verifiers=(
-    verify_wealth_os_engineering_baseline.py
     verify_wealth_os_requirements.py
     verify_wealth_os_product_boundaries.py
     verify_wealth_os_legacy_execution_inventory.py

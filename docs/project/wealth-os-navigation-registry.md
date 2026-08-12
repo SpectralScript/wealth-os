@@ -1,7 +1,7 @@
 # WealthOS 最终导航注册表
 
 类型：前端路由与导航契约
-状态：`P01-G01-T01..T07 DONE`
+状态：当前实现
 最后核验：2026-08-12
 权威代码：`apps/web/src/components/layout/main-navigation.ts`
 
@@ -11,10 +11,9 @@
 `key`、中文名称、canonical href、页面类型、所属路径、feature flag、当前可用性、权限、徽标来源、
 空态动作及桌面/窄屏行为。`globalNavigationActions` 单独登记 AI 助手，不给 AI 分配页面前缀。
 
-T03 已创建 `/home`、切换认证默认落点并删除 `/dashboard`；T04 删除旧 Workflow 产品面；T05
-创建 `/decisions`，把“投资决策”和“复盘”拆成独立入口；T06 把连接入口收敛到
-`/settings/connections`，删除 `/brokers` 兼容页，并在全局操作栏实现 AI 按钮与受控抽屉外壳。
-T07 让当前侧栏直接消费本注册表，移除市场、证券、学习等过渡一级项；planned 项以可聚焦、可解释、
+当前代码已创建 `/home` 并删除 `/dashboard`，删除旧 Workflow 产品面，创建 `/decisions` 并把“投资决策”和“复盘”拆成独立入口。连接入口已经收敛到
+`/settings/connections`，`/brokers` 兼容页已经删除，全局操作栏已有 AI 按钮与受控抽屉外壳。
+当前侧栏直接消费本注册表，市场、证券、学习等过渡一级项已经移除；planned 项以可聚焦、可解释、
 无 href 的按钮呈现，不另建平行的最终 IA 常量或旧路径解析层。
 
 ## 一级入口
@@ -47,7 +46,7 @@ T07 让当前侧栏直接消费本注册表，移除市场、证券、学习等�
 徽标契约只有两种：`none`，或 `server-projection`。工作台、数据、风险、投资决策、任务管理和设置分别
 预留 `task-attention-summary`、`data-quality-summary`、`risk-alert-summary`、
 `decision-attention-summary`、`task-attention-summary`、`diagnostic-health-summary`；它们全部标记
-`planned` 且 authority 为 `server`。在 P01-G02/G03 或对应领域提供权威投影前，导航不得显示这些数字，
+`planned` 且 authority 为 `server`。在对应领域提供权威投影前，导航不得显示这些数字，
 更不能从前端列表长度推算。
 
 ## 响应式契约
@@ -63,18 +62,15 @@ navigation sheet，表格降级为保留详情入口的摘要列表。每个入�
 
 `resolveMainNavigation()` 只解析十个 canonical 根路径及其子路径。根据 `DEC-20260812-04`，
 `/dashboard`、`/workflows`、`/learning`、`/brokers` 等旧路径不进入 registry，也不新增 alias、
-redirect、compat page 或 fallback。T03 已物理删除 `/dashboard`；T04 按 `DEC-20260812-05`
-物理删除 `/workflows` 页面及其专属前端实现。T05 进一步让 `/orders`、`/performance`、
-`/trading/plans`、`/trading/execution`、`/trading/records` 和未知 trading/review workspace 直接 404；
-T06 让 `/brokers`、`/settings/brokers`、`/settings/identity` 和 `/settings/accounts` 直接 404；T07
-物理删除已确认不进入最终架构的 `/learning` 聚合页。未来运行证据只由 Task/ProgramRun canonical 页面提供。
+redirect、compat page 或 fallback。当前代码已物理删除 `/dashboard` 和 `/workflows` 页面及其专属前端实现，并让 `/orders`、`/performance`、
+`/trading/plans`、`/trading/execution`、`/trading/records` 和未知 trading/review workspace 直接 404；`/brokers`、`/settings/brokers`、`/settings/identity`、`/settings/accounts` 与 `/learning` 同样已经退役。未来运行证据只由 Task/ProgramRun canonical 页面提供。
 
 ## 全局 AI
 
 AI 助手登记为 `global-action` + `overlay`：桌面位置为 `global-header`，窄屏触发器为
 `global-trigger`，按钮/抽屉外壳当前为 `existing`，且没有 `href`。抽屉只展示当前页面范围、未发送
 数据的隐私边界和后续接入说明，不提供输入框或发送动作；上下文选择、Gateway、引用和候选写入仍由
-P06-G02/G03 实现，候选只能在显式确认后形成草稿。
+R07 阶段按用户确认的细节实现，候选只能在显式确认后形成草稿。
 
 ## 验证
 

@@ -9,10 +9,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 API_APP_ROOT = REPO_ROOT / "apps/api/app"
-INVENTORY_PATH = (
-    REPO_ROOT
-    / "docs/archive/wealthquant/data-platform-transition/data-module-legacy-inventory.json"
-)
+INVENTORY_PATH = REPO_ROOT / "docs/project/data-platform-legacy-inventory.json"
 DATA_LAYER_ROOTS = {
     "domain": API_APP_ROOT / "domain/data",
     "application": API_APP_ROOT / "application/data",
