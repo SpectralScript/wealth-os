@@ -770,9 +770,9 @@ describe("复盘", () => {
     );
     expect(
       within(emptyTradeReviewState as HTMLElement)
-        .getByRole("link", { name: "查看成交记录" })
+        .getByRole("link", { name: "查看外部事实" })
         .getAttribute("href"),
-    ).toBe("/trading/records");
+    ).toBe("/decisions");
 
     expect(screen.getByRole("heading", { name: "暂无错误沉淀" })).toBeTruthy();
     const emptyMistakeState = screen
@@ -798,7 +798,7 @@ describe("复盘", () => {
     ).toBe("#trade-review-trade");
   });
 
-  it("没有可复盘成交时引导先查看成交记录和订单执行", async () => {
+  it("没有可复盘成交时引导到投资决策核对外部事实", async () => {
     apiMocks.fetchTrades.mockResolvedValue([]);
 
     renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="trades" />);
@@ -811,20 +811,13 @@ describe("复盘", () => {
       .getByRole("heading", { name: "暂无可复盘成交" })
       .closest('[data-slot="empty"]');
     expect(emptyAvailableTradeState).toBeTruthy();
-    expect(screen.getByText("当前组合还没有可用于交易复盘的成交记录。先确认订单是否成交，再补充复盘。")).toBeTruthy();
+    expect(screen.getByText("当前组合还没有可用于交易复盘的成交事实。先通过只读导入记录已发生事实，再补充复盘。")).toBeTruthy();
     expect(
       within(emptyAvailableTradeState as HTMLElement)
-        .getByRole("link", { name: "查看成交记录" })
+        .getByRole("link", { name: "查看外部事实" })
         .getAttribute("href"),
     ).toBe(
-      "/trading/records",
-    );
-    expect(
-      within(emptyAvailableTradeState as HTMLElement)
-        .getByRole("link", { name: "查看订单执行" })
-        .getAttribute("href"),
-    ).toBe(
-      "/trading/execution",
+      "/decisions",
     );
     expect((screen.getByRole("button", { name: "保存交易复盘" }) as HTMLButtonElement).disabled).toBe(
       true,
@@ -914,11 +907,11 @@ describe("复盘", () => {
     expect(screen.getByRole("link", { name: "策略信号" }).getAttribute("href")).toBe(
       "/research/signal-desk?signal_id=signal-1",
     );
-    expect(screen.getByRole("link", { name: "查看原始计划" }).getAttribute("href")).toBe(
-      "/trading/plans#order-plan-plan-1",
+    expect(screen.getByRole("link", { name: "查看关联决策" }).getAttribute("href")).toBe(
+      "/decisions",
     );
-    expect(screen.getByRole("link", { name: "查看执行记录" }).getAttribute("href")).toBe(
-      "/trading/execution#order-order-1",
+    expect(screen.getByRole("link", { name: "查看执行事实" }).getAttribute("href")).toBe(
+      "/decisions",
     );
 
     fireEvent.change(screen.getByLabelText("执行偏差"), {

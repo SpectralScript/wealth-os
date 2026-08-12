@@ -19,14 +19,12 @@ import { SettingsEmptyState, SettingsSection } from "./settings-workspace-frame"
 
 type SettingsAccountPanelProps = {
   accessToken: string;
-  externalExecutionClosed?: boolean;
   onCreated: () => Promise<void> | void;
   overview: SettingsOverviewRead | null;
 };
 
 export function SettingsAccountPanel({
   accessToken,
-  externalExecutionClosed = false,
   onCreated,
   overview,
 }: SettingsAccountPanelProps) {
@@ -37,9 +35,7 @@ export function SettingsAccountPanel({
 
   return (
     <SettingsSection
-      description={externalExecutionClosed
-        ? "账本账户记录 WealthOS 内部现金和持仓归属，不配置券商连接、凭证或交易准入。"
-        : "账本账户记录现金和持仓归属，不等同于券商连接；交易执行前应同时确认账本账户和连接状态。"}
+      description="账本账户记录 WealthOS 内部现金和持仓归属，不配置券商连接、凭证或交易准入。"
       title="账本账户"
     >
       {overview.accounts.length > 0 ? (
@@ -87,17 +83,10 @@ export function SettingsAccountPanel({
               <Button asChild size="sm" variant="outline">
                 <Link href="/trading/positions">查看账户与持仓</Link>
               </Button>
-              {externalExecutionClosed ? null : (
-                <Button asChild size="sm" variant="outline">
-                  <Link href="/trading/plans">查看交易计划</Link>
-                </Button>
-              )}
             </EmptyActionGroup>
           }
         >
-            {externalExecutionClosed
-              ? "暂无账本账户。先创建组合和现金账户，再进入持仓、风险与复盘流程。"
-              : "暂无账本账户。先创建模拟组合和现金账户，再进入持仓、计划、风控与复盘流程。"}
+            暂无账本账户。先创建组合和现金账户，再进入持仓、风险与复盘流程。
         </SettingsEmptyState>
       )}
     </SettingsSection>

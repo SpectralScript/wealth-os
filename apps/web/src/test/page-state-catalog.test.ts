@@ -124,7 +124,7 @@ describe("P00-G03-T06 核心页面状态清单", () => {
     );
   });
 
-  it("不会把计划入口冒充为当前已上线页面", () => {
+  it("只把已有 canonical 页面登记为当前已上线入口", () => {
     const planned = catalog.surfaces
       .filter((surface) => surface.current_availability === "PLANNED")
       .map((surface) => surface.key);
@@ -132,8 +132,18 @@ describe("P00-G03-T06 核心页面状态清单", () => {
       .filter((surface) => surface.current_availability === "EXISTING")
       .map((surface) => surface.key);
 
-    expect(planned).toEqual(["HOME", "QUANT", "DECISIONS", "TASKS"]);
-    expect(existing).toEqual(["DATA", "RESEARCH", "PORTFOLIO", "RISK", "REVIEWS", "SETTINGS"]);
+    expect(planned).toEqual(["QUANT", "TASKS"]);
+    expect(existing).toEqual([
+      "HOME",
+      "DATA",
+      "RESEARCH",
+      "PORTFOLIO",
+      "RISK",
+      "DECISIONS",
+      "REVIEWS",
+      "SETTINGS",
+    ]);
+    expect(catalog.surfaces.find((surface) => surface.key === "TASKS")?.current_entries).toEqual([]);
     expect(catalog.surfaces.find((surface) => surface.key === "AI")?.current_entries).toEqual([]);
   });
 

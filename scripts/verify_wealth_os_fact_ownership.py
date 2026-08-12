@@ -39,11 +39,10 @@ REQUIRED_TARGET_OWNERS = {
 }
 REQUIRED_MISSING_OWNERS = {
     "OWN-TGT-DECISION",
-    "OWN-TGT-TASK",
-    "OWN-TGT-RUN",
     "OWN-TGT-CONNECTION",
     "OWN-TGT-AI",
 }
+REQUIRED_PARTIAL_OWNERS = {"OWN-TGT-TASK", "OWN-TGT-RUN"}
 ALLOWED_TARGET_STATUSES = {"已有", "部分", "缺失"}
 MODEL_DISPOSITIONS = ("复用", "改造", "拆分", "迁移", "归档", "退役", "待定")
 ALLOWED_MODEL_DISPOSITIONS = set(MODEL_DISPOSITIONS)
@@ -268,6 +267,16 @@ def _validate_target_owners(
         errors.append(
             "以下目标对象必须显式标记缺失，不能用相邻旧模型冒充："
             f"{', '.join(sorted(incorrectly_implemented))}。"
+        )
+    incorrectly_partial = {
+        owner_id
+        for owner_id in REQUIRED_PARTIAL_OWNERS
+        if statuses_by_owner.get(owner_id) != "部分"
+    }
+    if incorrectly_partial:
+        errors.append(
+            "以下目标对象已有独立领域契约，必须显式标记部分："
+            f"{', '.join(sorted(incorrectly_partial))}。"
         )
     return actual_owner_ids
 

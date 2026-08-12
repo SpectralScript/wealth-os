@@ -19,7 +19,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
     "/overview",
     response_model=SettingsOverviewRead,
     summary="获取设置中心概览",
-    description="聚合当前用户、投资账户、交易连接、会话和系统运行状态。",
+    description="聚合当前用户、投资账户、会话和系统运行状态。连接能力由独立 Connection 契约承接。",
 )
 def get_settings_overview(current_user: CurrentUser, db: DbSession) -> SettingsOverviewRead:
     return query_settings_overview(db, current_user=current_user)

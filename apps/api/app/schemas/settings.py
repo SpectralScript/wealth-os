@@ -5,17 +5,13 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.auth import SessionRead, UserRead
-from app.schemas.broker import BrokerStatusRead
 from app.schemas.system import SystemStatusResponse
 
 
 class SettingsSummaryRead(BaseModel):
     active_account_count: int
-    broker_connection_count: int
     active_session_count: int
     system_issue_count: int
-    emergency_stop_active: bool
-    live_trading_enabled: bool
 
 
 class SettingsAccountRead(BaseModel):
@@ -39,6 +35,5 @@ class SettingsOverviewRead(BaseModel):
     user: UserRead
     summary: SettingsSummaryRead
     accounts: list[SettingsAccountRead]
-    broker_status: BrokerStatusRead
     sessions: list[SessionRead]
     system_status: SystemStatusResponse

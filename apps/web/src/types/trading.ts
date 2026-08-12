@@ -16,8 +16,6 @@ export type TradingWorkspace =
   | "overview"
   | "positions"
   | "rebalance"
-  | "plans"
-  | "execution"
   | "records"
   | "risk";
 

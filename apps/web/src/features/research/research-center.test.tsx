@@ -1621,8 +1621,8 @@ describe("研究", () => {
     expect(screen.getAllByText("买入").length).toBeGreaterThan(0);
     expect(screen.getByText("72.00%")).toBeTruthy();
     expect(screen.getByText("参数完整：买入 600000.SS · 1,000 股 · 限价 10.50")).toBeTruthy();
-    const draftHref = screen.getByRole("link", { name: "生成交易意图" }).getAttribute("href");
-    expect(draftHref).toContain("/trading/plans?");
+    const draftHref = screen.getByRole("link", { name: "形成调整建议" }).getAttribute("href");
+    expect(draftHref).toContain("/decisions?");
     expect(draftHref).toContain("source_type=signal");
     expect(draftHref).toContain("source_id=signal-1");
     expect(draftHref).toContain("market=CN");
@@ -1734,7 +1734,7 @@ describe("研究", () => {
     expect(emptySignalQueueState).toBeTruthy();
     expect(
       within(emptySignalQueueState as HTMLElement).getByText(
-        "暂无待处理策略信号。先回到策略验证确认最近运行与回测结果，再决定是否生成交易意图。",
+        "暂无待处理策略信号。先回到策略验证确认最近运行与回测结果，再决定是否形成调整建议。",
       ),
     ).toBeTruthy();
     const signalQueueActions = within(emptySignalQueueState as HTMLElement).getByRole("group", {
@@ -1789,9 +1789,9 @@ describe("研究", () => {
     await waitFor(() => {
       expect(screen.getByText("缺少数量和限价")).toBeTruthy();
     });
-    expect(screen.queryByRole("link", { name: "生成交易意图" })).toBeNull();
-    const draftHref = screen.getByRole("link", { name: "补充交易参数" }).getAttribute("href");
-    expect(draftHref).toContain("/trading/plans?");
+    expect(screen.queryByRole("link", { name: "形成调整建议" })).toBeNull();
+    const draftHref = screen.getByRole("link", { name: "补充建议参数" }).getAttribute("href");
+    expect(draftHref).toContain("/decisions?");
     expect(draftHref).toContain("source_type=signal");
     expect(draftHref).toContain("source_id=signal-1");
     expect(draftHref).toContain("market=CN");
@@ -2687,7 +2687,7 @@ describe("研究", () => {
 
     expect(screen.getByText("请先登录后查看研究。")).toBeTruthy();
     expect(screen.getByRole("link", { name: "登录系统" }).getAttribute("href")).toBe(
-      "/login?next=%2Fdashboard",
+      "/login?next=%2Fhome",
     );
     expect(researchApiMocks.fetchResearchOverview).not.toHaveBeenCalled();
   });

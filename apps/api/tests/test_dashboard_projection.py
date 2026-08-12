@@ -119,7 +119,7 @@ def test_emergency_stop_overrides_other_actionable_steps() -> None:
     assert workflow.steps[4].status == "blocked"
 
 
-def test_execution_waits_until_a_plan_passes_risk() -> None:
+def test_decision_waits_until_a_proposal_passes_risk() -> None:
     workflow = build_dashboard_workflow(
         data=data_summary(),
         research=research_summary(active_signals=0),
@@ -130,10 +130,10 @@ def test_execution_waits_until_a_plan_passes_risk() -> None:
 
     execution = next(step for step in workflow.steps if step.key == "execution")
     assert execution.status == "waiting"
-    assert execution.evidence == "等待计划通过风控。"
+    assert execution.evidence == "等待调整建议通过风险检查。"
 
 
-def test_risk_recovery_exposes_manual_execution_action() -> None:
+def test_risk_recovery_exposes_manual_decision_action() -> None:
     workflow = build_dashboard_workflow(
         data=data_summary(),
         research=research_summary(),
@@ -146,7 +146,7 @@ def test_risk_recovery_exposes_manual_execution_action() -> None:
     execution = next(step for step in workflow.steps if step.key == "execution")
     assert risk.status == "completed"
     assert execution.status == "action"
-    assert execution.action_label == "确认并提交计划"
+    assert execution.action_label == "确认投资决定"
 
 
 def test_priority_and_verdict_keep_safety_first() -> None:

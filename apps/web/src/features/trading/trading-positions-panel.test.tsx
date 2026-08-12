@@ -5,6 +5,7 @@ import { NotificationProvider } from "@/components/ui/notification";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import { TradingPositionsPanel } from "./trading-positions-panel";
+import { TradingRecordsPanel } from "./trading-records-panel";
 
 describe("TradingPositionsPanel", () => {
   it("展示公司行动冻结权益、到账模式和人工核对入口", () => {
@@ -122,5 +123,19 @@ describe("TradingPositionsPanel", () => {
         .getByRole("link", { name: "检查券商账单与对账记录" })
         .getAttribute("href"),
     ).toBe("/settings/trading-access");
+  });
+});
+
+describe("TradingRecordsPanel", () => {
+  it("空状态不渲染会在窄屏压缩的表头", () => {
+    render(
+      <TradingRecordsPanel
+        overview={{ trades: [], timeline: [] } as unknown as TradingOverviewRead}
+      />,
+    );
+
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByRole("heading", { name: "暂无成交记录" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "外部事实时间线" })).toBeTruthy();
   });
 });

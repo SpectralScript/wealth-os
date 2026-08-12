@@ -96,12 +96,12 @@
 
 | 当前形态 | 目标形态 | 处理原则 |
 | --- | --- | --- |
-| `/dashboard` 与“今日” | `/home` 工作台 | 先提供兼容跳转，再迁移链接和测试 |
+| `/dashboard` 与“今日” | `/home` 工作台 | T03 直接切换并删除旧页面，不提供 alias、redirect 或 fallback |
 | “工作流”一级菜单 | 任务管理 + 业务对象内任务 | Workflow ID/version 只出现在高级详情 |
 | 市场、研究、证券分散 | 投资研究容器 | 保留自然对象入口，避免暴露内部数据分层 |
 | 组合、风险、决策与复盘混合 | 组合管理、风险管理、投资决策、复盘分别归属 | 通过投影串联，不复制事实 |
 | 数据源配置混在数据工作区 | 数据管理负责数据，连接管理位于设置 | Source 业务配置与凭证/授权边界分离 |
-| JobRun 与 WorkflowRun 并存 | Task + ProgramRun 分层 | 先建立映射和读模型，不直接合表 |
+| JobRun 与 WorkflowRun 并存 | Task + ProgramRun 分层 | 采用一次性迁移计划；停旧写、原子切换并删除旧实现，不直接合表或双写 |
 | 模拟、Paper、真实券商统一执行契约 | 建议、确认、手工执行事实、对账 | PaperBroker 直接退役；真实券商连接器物理删除，分析和手工记录不得依赖执行 adapter |
 | 学习中心一级入口 | 任务、复盘、Obsidian 连接 | `DEC-20260812-03` 已确认不保留只读聚合页或一级导航 |
 
@@ -257,7 +257,7 @@
 - `P00-G01-T02`：把当前页面、API、应用服务、模型、任务和运维能力映射到需求台账；验收为每项现有能力标记“复用/改造/退役/待定”。
 - `P00-G01-T03`：建立事实所有权矩阵；验收为持仓、交易事实、研究证据、风险结果、决策、复盘、任务、连接各有唯一所有者。
 - `P00-G01-T04`：建立状态语义表；验收为对象、任务、业务、程序运行、确认、连接和数据状态分别定义并有转换规则。
-- `P00-G01-T05`：建立目标 URL、旧 URL 和兼容跳转清单；验收为每个当前入口都有迁移去向或退役说明。
+- `P00-G01-T05`：建立目标 URL、旧 URL 和迁移退役清单；验收为每个当前入口都有迁移去向或退役说明。
 
 ### P00-G02：纠正产品边界
 
@@ -308,20 +308,20 @@
 
 - `P01-G01-T01`：定义一级导航注册表：工作台、数据管理、投资研究、量化分析、组合管理、风险管理、投资决策、复盘、任务管理、设置。
 - `P01-G01-T02`：为每个导航项定义 URL、页面类型、权限、徽标来源、空状态和移动端表现。
-- `P01-G01-T03`：创建 `/home` 壳层，并为 `/dashboard` 提供可测试的兼容跳转。
-- `P01-G01-T04`：移除“工作流”一级入口，将旧链接映射到任务详情或原业务对象。
-- `P01-G01-T05`：拆分“决策与复盘”导航和路由，保留旧 URL 兼容策略。
+- `P01-G01-T03`：创建 `/home` 壳层，切换认证默认落点与工作台内部链接，并直接删除 `/dashboard` 页面。
+- `P01-G01-T04`：移除“工作流”一级入口、旧 `/workflows` 页面及其前端功能；首页待办只进入原业务对象，未来运行证据由 Task/ProgramRun 承接。
+- `P01-G01-T05`：拆分“决策与复盘”导航和路由；已创建 `/decisions`，迁入只读外部事实，保留未来使用的建议/风险能力，并直接删除不再使用的旧 URL、计划/执行 UI 与 Web 写 client，不增加兼容层。
 - `P01-G01-T06`：把连接管理收敛到设置，把 AI 入口设计为全局按钮/抽屉。
 - `P01-G01-T07`：为全部一级入口建立键盘、焦点、选中态、面包屑和窄屏导航测试。
 
 ### P01-G02：Task 与 ProgramRun 契约
 
-- `P01-G02-T01`：定义 Task 领域对象、状态、优先级、来源、所属业务对象、等待原因、截止时间和恢复动作。
-- `P01-G02-T02`：定义 ProgramRun 运行对象及 queued/running/succeeded/failed/cancelled 等状态，禁止与 Task 状态混用。
-- `P01-G02-T03`：建立 WorkflowRun、JobRun 到 Task/ProgramRun 的兼容映射和迁移决策记录。
-- `P01-G02-T04`：实现任务列表读模型，支持待处理、运行中、等待人工、阻塞、失败、完成和取消视图。
-- `P01-G02-T05`：实现任务详情骨架，展示自然业务对象、时间线、输入、产物、findings、日志摘要和恢复动作。
-- `P01-G02-T06`：把 Workflow ID/version 放入高级详情，不要求普通用户理解内部编排。
+- `P01-G02-T01`：定义 Task 领域对象、状态、优先级、来源、所属业务对象、等待原因、截止时间和恢复动作。`DONE（2026-08-12）`
+- `P01-G02-T02`：定义 ProgramRun 运行对象及 queued/running/succeeded/failed/cancelled 等状态，禁止与 Task 状态混用。`DONE（2026-08-12）`
+- `P01-G02-T03`：建立 WorkflowRun、JobRun、DataRun、ResearchRun 到 Task/ProgramRun 的一次性迁移映射，删除旧 Workflow 产品面并记录源模型退出条件。`DONE（2026-08-12）`
+- `P01-G02-T04`：实现任务列表读模型，支持待处理、运行中、等待人工、阻塞、失败、完成和取消视图。`DONE（2026-08-12）`
+- `P01-G02-T05`：实现任务详情骨架，展示自然业务对象、时间线、输入、产物、findings、日志摘要和恢复动作。`DONE（2026-08-12）`
+- `P01-G02-T06`：把 AutomationPlan、runner 和内部编排 ID/version 放入高级详情，不要求普通用户理解内部实现。`DONE（2026-08-12）`
 - `P01-G02-T07`：实现任务取消、重试、继续、确认和拒绝的权限、幂等、审计与并发规则。
 - `P01-G02-T08`：为外部等待、人工确认、部分成功、超时和程序崩溃建立恢复测试。
 
@@ -494,7 +494,7 @@
 
 ### P04-G04：量化平台收敛
 
-- `P04-G04-T01`：清理重复的策略、研究和回测入口，保留兼容跳转。
+- `P04-G04-T01`：清理重复的策略、研究和回测入口；canonical 能力完成后直接删除旧入口。
 - `P04-G04-T02`：统一研究 worker 的资源限制、超时、网络策略、文件边界和产物校验。
 - `P04-G04-T03`：建立运行队列、公平性、并发、资源配额和磁盘清理策略。
 - `P04-G04-T04`：建立量化运行的备份范围、可移植导出和恢复验证。
@@ -634,9 +634,9 @@
 
 - `P07-G01-T01`：盘点所有旧 URL、API、表、枚举、配置、环境变量、脚本和历史数据。
 - `P07-G01-T02`：为每项迁移定义版本、前置检查、dry-run、统计、校验、失败停止和回滚。
-- `P07-G01-T03`：迁移 WorkflowRun/JobRun 与 Task/ProgramRun 的关联，不伪造历史状态。
+- `P07-G01-T03`：按 T03 契约一次性迁移 WorkflowRun/JobRun 到 Task/ProgramRun，逐行核验后删除旧源，不伪造历史状态或建立兼容关联层。
 - `P07-G01-T04`：迁移旧 workspace、交易、订单和券商数据到研究对象、手工事实或只读历史档案。
-- `P07-G01-T05`：移除已过观察期的兼容入口；删除数据或代码前单独确认目标和备份。
+- `P07-G01-T05`：确认目标切换后直接清除已失效入口和代码；删除数据前精确核验目标、引用、备份与隔离恢复证据。
 - `P07-G01-T06`：更新 API、SDK、页面和运维契约，禁止旧术语重新进入生产代码。
 
 ### P07-G02：可移植性与备份恢复
@@ -732,15 +732,14 @@
 - 外部同步或 AI 请求在 UI 中展示范围、供应商和最近活动。
 - 高风险功能默认关闭，不能仅靠隐藏菜单控制。
 
-## 15. 当前建议的五个实施切片
+## 15. 当前建议的四个实施切片
 
-P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 与收尾报告](wealth-os-p00-review.md)证明完成门槛、产品决策、架构边界和全栈工程基线均已闭合。后续进入 P01，并以[近期任务卡](wealth-os-next-task-cards.md)为直接执行入口：
+P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 与收尾报告](wealth-os-p00-review.md)证明完成门槛、产品决策、架构边界和全栈工程基线均已闭合。`P01-G01-T01..T07` 已完成最终导航契约与壳层切换、`/home` 和 `/decisions`、旧工作流/学习聚合退役、投资决策/复盘拆分、连接/AI 收敛及宽窄屏无障碍验收，后续以[近期任务卡](wealth-os-next-task-cards.md)为直接执行入口：
 
-1. `P01-G01-T01`：定义最终导航注册表。
-2. `P01-G01-T02`：完善导航项页面、权限、徽标、空状态与移动端契约。
-3. `P01-G02-T01`：定义 Task 领域契约。
-4. `P01-G02-T02`：定义 ProgramRun 领域契约。
-5. `P01-G02-T03`：设计 WorkflowRun/JobRun 兼容映射。
+1. `P01-G02-T07`：实现任务恢复动作的权限、幂等、审计与并发规则。
+2. `P01-G02-T08`：覆盖外部等待、人工确认、部分成功、超时与程序崩溃恢复。
+3. `P01-G03-T01`：定义全局搜索统一命中契约。
+4. `P01-G03-T02`：实现搜索命令面板骨架。
 
 选择下一任务时优先满足依赖，不因某页面容易展示而跳过事实、状态和迁移基础。
 
@@ -802,6 +801,46 @@ P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 
 - 对数据迁移与兼容性的影响：用户确认 connector 没有需迁移历史数据，因此源码删除不再等待历史观察期。若精确清单包含数据库表、secret 或 volume，删除任务仍须用零行/无引用检查、不可变备份和隔离恢复门禁证明安全；发现非零数据即停止，不猜测其可删除性。
 - 回滚或重新评估条件：源码删除通过 Git 恢复；schema 删除只能从 T05 manifest 对应快照恢复。只有用户修订永久产品边界时才重新评估 PaperBroker 或真实券商 connector，历史实现不得作为默认恢复路径。
 
+### DEC-20260812-04：新架构不兼容老旧无效路径
+
+- 作用范围：P01-G01-T03..T07 及后续所有 URL 迁移切片。
+- 用户意见：不再对老旧无效路径进行兼容和支持，一切按照新的架构进行开发。
+- 背景与证据：原 T03 计划为 `/dashboard` 创建兼容跳转，最终导航注册表也曾登记多组 `legacyAliases`；这会延长双入口和混合信息架构的生命周期。
+- 结论：ACCEPTED。canonical 替代能力交付时直接删除对应旧页面和内部链接，不新增 redirect、alias、compat page、fallback 或双写路径。
+- 对需求和验收的影响：T03 以 `/home` 为唯一工作台入口并验证 `/dashboard` 为 404；后续 T04..T07 同样以 canonical 页面、内部链接清零和旧路径不可解析为验收，不再测试 query/hash 兼容保留。
+- 对数据迁移与兼容性的影响：本决策只取消无效 URL 的运行时兼容，不授权删除合法业务事实、数据库数据、备份或历史审计记录。尚未完成 canonical 替代能力时延后切换，不能用旧路径重定向到未上线页面。
+- 回滚或重新评估条件：源码删除可通过 Git 恢复，但只有用户明确撤销本决策时才重新设计兼容层；历史文档中的旧 URL 仍可作为审计事实保留。
+
+### DEC-20260812-05：按最终架构是否继续使用处置旧实现
+
+- 作用范围：P01-G01-T04 及后续遗留能力处置切片。
+- 用户意见：未来要使用的功能则保留，不再使用则删除。
+- 背景与证据：最终信息架构以 `/tasks`、Task 和 ProgramRun 表达用户任务与运行证据；现有 WorkflowCenter、`/workflows` 页面、Web client/type 和首页 WorkflowRun 聚合都不会进入最终产品。WorkflowRun 后端事实仍是 P01-G02 迁移映射的输入，且可能包含合法历史审计记录。
+- 结论：ACCEPTED。删除“工作流”一级导航、每日通用操作、首页 WorkflowRun 聚合、旧 `/workflows` route、WorkflowCenter、对应 Web API client/type 和专属测试；首页保留最终架构会继续使用的业务决策流程，并让待办进入数据、风险、组合、研究或复盘等事实 owner。
+- 对需求和验收的影响：`/workflows` 必须直接 404，不新增 alias、redirect、compat page 或 fallback；最终“运行证据”能力由后续 Task/ProgramRun 页面重新实现，不能以保留旧 UI 冒充目标能力。
+- 对数据迁移与兼容性的影响：本切片不删除 WorkflowRun 数据库事实、服务端模型、迁移或审计记录。后端 API/服务暂时仅作为 P01-G02 的迁移来源保留；完成 Task/ProgramRun 映射与数据审计后，按真实未来引用决定保留读投影或物理删除，不能因前端退役推断历史数据可删。
+- 回滚或重新评估条件：被删前端源码可通过 Git 精确恢复；只有最终产品重新决定采用 WorkflowCenter 时才重新评估。历史数据或后端实现的删除必须由 P01-G02/P07 证明已迁移、零引用且具有恢复证据。
+
+### DEC-20260812-06：T05 删除无未来用途的交易兼容产品面
+
+- 作用范围：P01-G01-T05 及后续投资决策 URL 迁移切片。
+- 用户意见：对于不再使用的功能进行删除，不需要保留兼容性。
+- 背景与证据：最终架构需要投资决策、调整建议、风险和已发生外部事实，但不需要旧订单入口、订单计划、模拟执行或把绩效独立 redirect 到复盘；这些旧页面继续存在会让决策与执行边界混淆。
+- 结论：ACCEPTED。建立 `/decisions` canonical 壳层并迁入只读外部事实；保留后续 Decision 所需的再平衡建议与风险能力；删除 `/orders`、`/performance`、旧 trading plans/execution/records workspace、对应面板、Web 订单 mutation client 和无效 alias。
+- 对需求和验收的影响：投资决策与复盘必须分别成为独立一级入口；旧 URL 和未知 workspace 直接 404，不提供 redirect、alias、compat page 或 fallback；浏览器需验证桌面/窄屏入口、真实跳转、只读事实和旧路径 404。
+- 对数据迁移与兼容性的影响：本切片只删除失效前端能力，不删除 Order/Trade 数据库事实、后端历史读取或合法审计记录；已发生事实继续只读展示，正式 Decision/ExternalFactImport/ReconciliationIssue 由 P05 建设。
+- 回滚或重新评估条件：被删源码可由 Git 精确恢复，但恢复兼容层须用户明确撤销 `DEC-20260812-04/06`；历史事实删除仍需独立数据审计和恢复证据。
+
+### DEC-20260812-07：T03 不保留未来无用途的旧运行产品面
+
+- 作用范围：P01-G02-T03..T08、P07-G01-T03/T05。
+- 用户意见：不再保留未来不再使用的老旧功能和代码。
+- 背景与证据：旧 Workflow 前端已退役，Task/ProgramRun 新契约已经建立；若继续保留 Workflow API/service/schema 或为其建设关联表、read model、导出和双写，会让已失效的事实 owner 长期存活。Job/Data/Research 当前仍有真实执行或领域结果消费者，不能只按名称一并删除。
+- 结论：ACCEPTED。T03 只建立离线一次性迁移计划，不建设运行时兼容层；立即删除 Workflow API、service、schema、装配和专属测试。Workflow ORM/既有 migration 仅因后续逐环境数据审计与验证迁移仍有明确用途而暂留，完成后必须删除。Job 在 ProgramRun Worker/read path 原子切换后删除；DataRun/ResearchRun 继续作为领域 run 保留。
+- 对需求和验收的影响：新 Task/ProgramRun API 和 UI 不接受旧状态、旧 ID 别名或 Workflow 历史详情/导出入口；证据不完整的旧记录显示迁移异常并失败关闭，不生成看似完整的新对象。
+- 对数据迁移和恢复的影响：本卡没有写库或删表。本地 SQLite 只读审计中 JobRun/ResearchRun 为零行且未发现 Workflow 表，但其它环境必须逐一统计并使用不可变备份、隔离恢复、逐行 hash/引用核验后才能删除源表和 ORM。用户侧不建设旧 Workflow 导出产品，原始历史只进入受保护备份和迁移 receipt。
+- 回滚或重新评估条件：删除的源码可由 Git 精确恢复，但只有用户明确恢复 Workflow 产品方向时才重新设计；数据库删除只能从已验证备份恢复，证据不完整或存在未知消费者时停止删除。
+
 ## 18. 目标组执行包索引
 
 表中“退出制品”是目标组完成时必须留下的主要证据，不替代各 `Txx` 的测试和文档要求。
@@ -812,8 +851,8 @@ P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 
 | P00-G02 | 全局产品边界 | P00-G01-T01 | broker/order/trading/config/compose | 调用图、禁用证明、架构门禁、处置清单 |
 | P00-G03 | 全部核心旅程 | P00-G01 | test fixtures、前端原型 | 五类代表性样本与状态清单 |
 | P00-G04 | 工程基线 | 无 | CI、pyproject、package、compose | 可复现绿色基线与备份点 |
-| P01-G01 | HOME、最终 IA | P00-G01-T05 | main-navigation、app routes | 导航注册表、兼容路由、桌面/窄屏证据 |
-| P01-G02 | TASK-01..12 | P00-G01-T03/T04 | JobRun、WorkflowRun、workers | Task/ProgramRun 契约、兼容投影、恢复测试 |
+| P01-G01 | HOME、最终 IA | P00-G01-T05 | main-navigation、app routes | 导航注册表、canonical 路由、旧路径退役、桌面/窄屏证据 |
+| P01-G02 | TASK-01..12 | P00-G01-T03/T04 | JobRun、WorkflowRun、workers | Task/ProgramRun 契约、一次性迁移计划、统一读模型与恢复测试 |
 | P01-G03 | SYS-01/02/03/09/10、HOME-05/06 | P01-G01/G02 | system/settings/dashboard | 搜索、通知、活动和诊断公共骨架 |
 | P02-G01 | SYS-04/05、PTF-01/02 | P01 | auth/settings/portfolio | 可恢复首次设置旅程 |
 | P02-G02 | DATA-01..04、PTF-02/11 | P00-G03、P02-G01 | data imports、broker statements | 预检—映射—预览—幂等写入—回滚旅程 |
@@ -850,11 +889,11 @@ P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 
 - 状态：COMPLETE
 - 最后核验：2026-08-12
 - 已完成任务：`P00-G01-T01`、`P00-G01-T02`、`P00-G01-T03`、`P00-G01-T04`、`P00-G01-T05`
-- 验收证据：[需求追踪矩阵](wealth-os-requirement-traceability.md)已覆盖产品资料中的 129 个需求 ID，并按命名空间登记产品来源、代码证据和需求负责人；`scripts/verify_wealth_os_requirements.py` 已证明 12 个命名空间的 ID 唯一，且 ID、标题、优先级与 12 份权威产品文件一致。[当前实现映射](wealth-os-implementation-map.md)记录模块差距；[当前能力处置清单](wealth-os-current-capability-inventory.md)在 T07 收尾后以 68 项互斥规则覆盖 290 个页面、API、应用服务、模型、任务与运维文件，并全部标记“复用/改造/退役/待定”。[事实所有权与当前模型处置矩阵](wealth-os-fact-ownership.md)登记 12 个目标事实组的唯一 owner，以 43 项映射覆盖全部 140 个 ORM 类，并列出写入口、只读投影、重叠事实和消除任务。[状态语义目录](wealth-os-state-semantics.md)定义 7 个目标状态层，登记 78 个 Python 枚举、7 个 API Literal、96 个 ORM 字段、135 个 schema 字段和 27 个 Web 文件。[URL 迁移清单](wealth-os-url-migration-inventory.md)当前覆盖 42 个页面、35 个主导航路径、24 个 workspace/alias、21 个深链根路径、50 个路由消费者和 58 个字面量生产文件；五个校验器已证明需求、能力路径、模型归类、owner 引用、状态符号和 URL 入口一致。
+- 验收证据：[需求追踪矩阵](wealth-os-requirement-traceability.md)已覆盖产品资料中的 129 个需求 ID，并按命名空间登记产品来源、代码证据和需求负责人；`scripts/verify_wealth_os_requirements.py` 已证明 12 个命名空间的 ID 唯一，且 ID、标题、优先级与 12 份权威产品文件一致。[当前实现映射](wealth-os-implementation-map.md)记录模块差距；[当前能力处置清单](wealth-os-current-capability-inventory.md)以 67 项互斥规则覆盖 289 个页面、API、应用服务、模型、任务与运维文件，并全部标记“复用/改造/退役/待定”。[事实所有权与当前模型处置矩阵](wealth-os-fact-ownership.md)登记 12 个目标事实组的唯一 owner，以 43 项映射覆盖全部 140 个 ORM 类，并列出写入口、只读投影、重叠事实和消除任务。[状态语义目录](wealth-os-state-semantics.md)定义 7 个目标状态层，登记 78 个 Python 枚举、7 个 API Literal、96 个 ORM 字段、135 个 schema 字段和 25 个 Web 文件。[URL 迁移清单](wealth-os-url-migration-inventory.md)当前覆盖 41 个页面、43 个主导航路径、24 个 workspace/alias、23 个深链根路径、49 个路由消费者和 57 个字面量生产文件；五个校验器已证明需求、能力路径、模型归类、owner 引用、状态符号和 URL 入口一致。
 - 用户意见与决策：`DEC-20260811-01`、`DEC-20260811-02`、`DEC-20260812-03`
 - 当前风险：状态、事实和 URL 仅完成迁移设计，尚未执行枚举/数据迁移、写入口切换、目标 route 创建或旧链接改写；历史入口观察依赖后续活动日志。
 - 回滚方式：移除需求矩阵、实现映射、当前能力处置清单、事实所有权矩阵、状态语义目录和 URL 迁移清单不会改变运行代码；核心需求原文仍位于 `50_WealthOS`。
-- 下一可执行任务：`P01-G01-T01`
+- 下一可执行任务：`P01-G01-T03`
 
 ### CHECKPOINT-P00-G02
 
@@ -865,7 +904,7 @@ P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 
 - 用户意见与决策：`DEC-20260811-01`、`DEC-20260812-03`
 - 当前风险：T07 未删除 schema、secret、备份或 Docker volume；另一个已停止旧项目的 PostgreSQL 数据卷仍保持隔离，不能把当前 SQLite 零行结论扩大到该卷。历史 broker/order 模型后续只允许迁为只读外部事实，不得恢复真实写能力。
 - 回滚方式：源码删除可通过 Git 精确恢复以供取证，但任何运行时回滚不得重新启用真实券商写能力；本切片未执行数据库结构或数据删除，无 schema/data 回滚动作。
-- 下一可执行任务：`P01-G01-T01`
+- 下一可执行任务：`P01-G01-T03`
 
 ### CHECKPOINT-P00-G03
 
@@ -876,7 +915,7 @@ P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 
 - 用户意见与决策：无新增决策；使用完全合成结构，不请求真实账户、账单、Zotero 库或 Obsidian vault。
 - 当前风险：现有 parser、研究、量化、Decision/ExternalTradeFact、统一 Review 和最终 Task/Connection 等正式模型仍需按 P01..P06 实施；T06 的目标 URL、77 个状态和响应式清单只是验收契约，不代表页面已上线。历史对账仍绑定 broker/order，后续必须迁移为只读外部事实模型，不能恢复外部写入；生产 UI 实施还必须完成 Chrome 图形化测试。
 - 回滚方式：删除合成 fixture、说明、校验器和定向测试即可回滚；本切片没有修改生产 route、数据库 schema 或真实数据。
-- 下一可执行任务：`P01-G01-T01`
+- 下一可执行任务：`P01-G01-T03`
 
 ### CHECKPOINT-P00-G04
 
@@ -887,4 +926,26 @@ P00 的 24 个原始切片及新增 `P00-G02-T07` 已全部完成；[P00 review 
 - 用户意见与决策：无新增决策；按现有 dirty worktree 继续开发，不清理、不暂存、不覆盖前序 P00 切片。
 - 当前风险：npm audit 剩余 9 个 vulnerability package/10 个根 advisory 需要在 `2026-09-15` 前复审并由独立升级切片关闭 breaking 风险；Qlib amd64 与外部 S3 分别由原生 required/受保护 extended job 负责。PostgreSQL 演练不覆盖对象存储、配置/secret、角色/grant 或 production 现场，高影响恢复仍需精确授权；当前结果也不等于 GitHub 首次运行或 production 上线验收。
 - 回滚方式：T05 原始 dump/manifest 是数据库迁移回滚点，失败恢复只清理本次新建隔离库；脚本、workflow、policy 和文档可按独立 diff 回滚，不会修改真实数据库或恢复已关闭 broker 装配。T01..T04 的工程修复仍可分别回滚。
-- 下一可执行任务：`P01-G01-T01`
+- 下一可执行任务：`P01-G01-T03`
+
+### CHECKPOINT-P01-G01
+
+- 状态：DONE
+- 最后核验：2026-08-12
+- 已完成任务：`P01-G01-T01`、`P01-G01-T02`、`P01-G01-T03`、`P01-G01-T04`、`P01-G01-T05`、`P01-G01-T06`、`P01-G01-T07`
+- 验收证据：[最终导航注册表](wealth-os-navigation-registry.md)固定并直接驱动十个最终一级入口、权限/响应式契约与无页面 href 的全局 AI action；T03 新建 `/home` 并删除 `/dashboard`，T04 删除旧 Workflow 产品面，T05 新建 `/decisions` 并删除旧订单执行产品面，T06 收敛连接与 AI。T07 移除市场/证券/学习/系统过渡一级身份，删除 `/learning` 聚合页，让 planned 量化/任务保持可聚焦、有原因且无 href，并补齐键盘顺序、可见焦点、选中态、面包屑、移动 Sheet 和抽屉焦点归还契约。Web 57 个文件/287 项测试、lint、typecheck、production build、全项目 policy 与 Chrome `1440×900`/`390×844`/焦点/404 验收通过。
+- 用户意见与决策：沿用 `DEC-20260812-03/04/05`；新增 `DEC-20260812-06`，明确 T05 不保留已失效功能的兼容性。
+- 当前风险：`/quant`、`/tasks` 尚未创建，当前研究/量化、组合/风险仍有待后续阶段迁移的旧工作区路径；正式 Connection 与 AI 能力分别由 P03-G03 和 P06 完成。上述缺口均显式 planned，不由壳层伪造。
+- 回滚方式：导航、链接和已删除前端源码可通过 Git 精确恢复。本阶段没有删除 WorkflowRun、Order、Trade 数据或审计事实；恢复旧路径兼容仍需用户明确撤销 `DEC-20260812-04/06`。
+- 下一可执行任务：`P01-G02-T01`
+
+### CHECKPOINT-P01-G02
+
+- 状态：IN_PROGRESS
+- 最后核验：2026-08-12
+- 已完成任务：`P01-G02-T01`、`P01-G02-T02`、`P01-G02-T03`、`P01-G02-T04`、`P01-G02-T05`、`P01-G02-T06`
+- 验收证据：[Task 领域契约 ADR](wealth-os-task-domain-contract.md)冻结用户事项与业务结果/程序运行的事实边界、六态状态机、显式权限、等待原因、唯一下一动作、关系、连续时间线和恢复原则；[ProgramRun 领域契约 ADR](wealth-os-program-run-domain-contract.md)冻结 runner/domain run ref、版本化输入、fingerprint/幂等、queue/hashed lease、五态、运行证据、attempt、取消竞争和失败恢复。[旧运行模型一次性迁移契约](wealth-os-run-migration-contract.md)固定一次性目标映射且旧 Workflow 产品面已删除。[Task/ProgramRun 统一列表读模型](wealth-os-task-list-read-model.md)和[任务详情读模型](wealth-os-task-detail-read-model.md)分别提供七视图与普通证据详情。[Task/ProgramRun 高级运行详情读模型](wealth-os-task-advanced-detail-read-model.md)新增独立 `VIEW_ADVANCED` 权限，投影 runner、AutomationPlan、queue/attempt、执行 hash/身份、checkpoint 和 lock version；普通详情继续零泄露，高级详情也不输出 worker/token、敏感输入、checkpoint payload locator 或内部错误正文。T01..T06 联合 62 项测试通过；完整 API Ruff、367 个源文件严格 Mypy、pytest `1043 passed, 17 skipped` 绿色；统一 Docker 验证继续通过 API/SDK、Web 57 个文件/287 项测试和 Next.js production build，测试资源已清理。
+- 用户意见与决策：沿用 `DEC-20260812-04/05/06`；新增 `DEC-20260812-07`，明确未来无用途的旧运行功能和代码不保留兼容性。
+- 当前风险：Task/ProgramRun 尚无 repository、数据库迁移、API 或 `/tasks` 页面；T04 列表、T05 普通详情与 T06 高级详情只消费调用方提供的目标领域对象和显式资源解析结果，尚无真实持久化数据源。一次性映射尚未写入实际环境，Workflow ORM/表仍等待逐环境数据审计，Job Worker 仍使用旧模型。ConfirmationRequest、RunStep 与 AutomationPlan 聚合尚未建立，真实资源授权和 compare-and-swap 持久化待 T07/T08。不能把纯读模型误称任务管理已上线。
+- 回滚方式：纯领域契约和映射可由 Git 回滚；被删 Workflow 源码同样可精确恢复，但恢复产品面需用户撤销 `DEC-20260812-07`。本卡没有数据库写入、表删除、Worker 切换或外部状态变更。
+- 下一可执行任务：`P01-G02-T07`

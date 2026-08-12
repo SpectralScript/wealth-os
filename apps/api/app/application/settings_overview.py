@@ -12,7 +12,6 @@ from app.schemas.settings import (
 )
 from app.schemas.system import SystemStatusResponse
 from app.services.auth import user_to_read
-from app.services.broker_status import build_broker_status
 from app.services.system_status import build_system_status
 
 
@@ -22,17 +21,12 @@ def query_settings_overview(
     current_user: User,
 ) -> SettingsOverviewRead:
     accounts = list_settings_accounts(db, current_user.id)
-    broker_status = build_broker_status(db, user_id=current_user.id)
     sessions = list_login_sessions(db, current_user.id)
     system_status = build_system_status(get_settings(), db)
     system_issue_count = count_system_issues(system_status)
     findings = []
     if system_issue_count:
         findings.append(f"当前有 {system_issue_count} 个系统组件需要关注。")
-    if broker_status.emergency_stop_active:
-        findings.append("交易紧急停止已启用。")
-    if not broker_status.live_trading_enabled:
-        findings.append("有限实盘交易尚未开放。")
     return SettingsOverviewRead(
         cache_key=f"settings-overview:v1:{current_user.id}",
         as_of=now_china(),
@@ -40,14 +34,10 @@ def query_settings_overview(
         user=user_to_read(current_user),
         summary=SettingsSummaryRead(
             active_account_count=len(accounts),
-            broker_connection_count=len(broker_status.connections),
             active_session_count=sum(1 for session in sessions if session.is_active),
             system_issue_count=system_issue_count,
-            emergency_stop_active=broker_status.emergency_stop_active,
-            live_trading_enabled=broker_status.live_trading_enabled,
         ),
         accounts=accounts,
-        broker_status=broker_status,
         sessions=[session_to_read(session) for session in sessions],
         system_status=system_status,
     )

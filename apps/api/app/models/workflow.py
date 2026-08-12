@@ -1,3 +1,9 @@
+"""已退役 Workflow 产品面的只读迁移来源模型。
+
+运行时 API、service 与 schema 已删除。这里暂时登记历史表结构，只供后续一次性数据
+审计和迁移使用；完成校验迁移并具备恢复证据后，应连同源表一起删除。
+"""
+
 from __future__ import annotations
 
 from datetime import datetime

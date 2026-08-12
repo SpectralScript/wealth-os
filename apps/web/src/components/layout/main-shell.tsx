@@ -25,7 +25,6 @@ import {
   getMainContext,
   getPrimaryHref,
   getSubItemHref,
-  isNavItemActive,
   primaryNavItems,
   type PrimaryNavKey,
 } from "@/components/layout/main-navigation";
@@ -64,6 +63,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { GlobalAiDrawer } from "@/features/ai/global-ai-drawer";
 import { useSession } from "@/features/auth/session-context";
 
 type MainShellProps = {
@@ -110,14 +110,14 @@ function DailyInvestmentActions({ activeItemKey }: { activeItemKey: PrimaryNavKe
 }
 
 function SidebarNavigation({ pathname }: SidebarNavigationProps) {
-  const { toggleSidebar } = useSidebar();
+  const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const activeItemKey = getActiveItemKey(pathname);
   const [openSections, setOpenSections] = useState<Set<string>>(() => (
-    activeItemKey === "today" ? new Set() : new Set([activeItemKey])
+    activeItemKey === "home" ? new Set() : new Set([activeItemKey])
   ));
   useEffect(() => {
     const activeItem = primaryNavItems.find((item) => item.key === activeItemKey);
-    if (!activeItem?.tabs.length) {
+    if (!activeItem?.tabs.length || activeItem.disabled) {
       return;
     }
 
@@ -144,6 +144,12 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
     });
   }
 
+  function closeMobileNavigation() {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }
+
   return (
     <SidebarGroup>
       <SidebarGroupLabel>主导航</SidebarGroupLabel>
@@ -153,22 +159,23 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
       <SidebarGroupContent aria-label="一级导航">
         <SidebarMenu>
           {primaryNavItems.map((item) => {
-            const isActive = isNavItemActive(pathname, item.paths);
+            const isActive = activeItemKey === item.key;
             const Icon = item.icon;
             const activeSubItem = getActiveTabValue(item, pathname);
             const isOpen = openSections.has(item.key);
             const subNavId = `${item.key}-sub-nav`;
-            const hasSecondaryMenu = item.tabs.length > 0;
+            const disabledReasonId = `${item.key}-disabled-reason`;
+            const hasSecondaryMenu = !item.disabled && item.tabs.length > 0;
 
             return (
               <SidebarMenuItem key={item.key}>
-                {hasSecondaryMenu ? (
+                {item.disabled ? (
                   <SidebarMenuButton
-                    aria-controls={subNavId}
-                    aria-expanded={isOpen}
-                    className="pr-14"
+                    aria-current={isActive ? "page" : undefined}
+                    aria-describedby={disabledReasonId}
+                    aria-disabled="true"
+                    data-navigation-key={item.key}
                     isActive={isActive}
-                    onClick={() => toggleSection(item.key)}
                     tooltip={item.label}
                     type="button"
                   >
@@ -176,16 +183,28 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
                     <span>{item.label}</span>
                   </SidebarMenuButton>
                 ) : (
-                  <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
+                  <SidebarMenuButton
+                    asChild
+                    className={hasSecondaryMenu ? "pr-14" : undefined}
+                    isActive={isActive}
+                    tooltip={item.label}
+                  >
                     <Link
                       aria-current={isActive ? "page" : undefined}
-                      href={item.href ?? "/dashboard"}
+                      data-navigation-key={item.key}
+                      href={item.href ?? "/home"}
+                      onClick={closeMobileNavigation}
                     >
                       <Icon />
                       <span>{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
                 )}
+                {item.disabled ? (
+                  <span className="sr-only" id={disabledReasonId}>
+                    {item.disabledReason}
+                  </span>
+                ) : null}
                 {hasSecondaryMenu ? (
                   <>
                     <SidebarMenuAction
@@ -220,6 +239,7 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
                                 <Link
                                   aria-current={isSubItemActive ? "page" : undefined}
                                   href={getSubItemHref(item, subItem) ?? "#"}
+                                  onClick={closeMobileNavigation}
                                 >
                                   <span>{subItem.label}</span>
                                 </Link>
@@ -250,6 +270,8 @@ export function MainShell({ children }: MainShellProps) {
   const activeItemKey = getActiveItemKey(pathname);
   const activeTab = getActiveTabFromPath(activeItem, pathname);
   const contextDetail = getContextDetail(context, activeTab);
+  const primaryHref = getPrimaryHref(activeItem);
+  const hasDistinctContextDetail = contextDetail !== context.title;
 
   async function handleLogout() {
     setIsSigningOut(true);
@@ -264,7 +286,7 @@ export function MainShell({ children }: MainShellProps) {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton asChild size="lg" tooltip="WealthOS">
-                <Link href="/dashboard">
+                <Link href="/home">
                   <BrandMark className="size-8" />
                   <span className="flex flex-col gap-0.5">
                     <span className="font-semibold leading-none">WealthOS</span>
@@ -317,21 +339,34 @@ export function MainShell({ children }: MainShellProps) {
               <SidebarTrigger aria-label="切换侧边栏" />
               <Breadcrumb aria-label="所在页面" className="min-w-0 flex-1">
                 <BreadcrumbList className="min-w-0 flex-nowrap">
-                  <BreadcrumbItem className="min-w-0">
-                    <BreadcrumbLink asChild className="truncate font-medium">
-                      <Link href={getPrimaryHref(activeItem)}>{context.title}</Link>
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
+                  {hasDistinctContextDetail ? (
+                    <>
+                      <BreadcrumbItem className="min-w-0">
+                        {primaryHref ? (
+                          <BreadcrumbLink asChild className="truncate font-medium">
+                            <Link href={primaryHref}>{context.title}</Link>
+                          </BreadcrumbLink>
+                        ) : (
+                          <span aria-disabled="true" className="truncate font-medium">
+                            {context.title}
+                          </span>
+                        )}
+                      </BreadcrumbItem>
+                      <BreadcrumbSeparator />
+                    </>
+                  ) : null}
                   <BreadcrumbItem className="min-w-0">
                     <BreadcrumbPage className="truncate">{contextDetail}</BreadcrumbPage>
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
             </div>
-            {activeItemKey === "today" ? null : (
-              <DailyInvestmentActions activeItemKey={activeItemKey} />
-            )}
+            <div className="flex min-w-0 items-center justify-end gap-2">
+              {activeItemKey === "home" ? null : (
+                <DailyInvestmentActions activeItemKey={activeItemKey} />
+              )}
+              <GlobalAiDrawer contextDetail={contextDetail} contextTitle={context.title} />
+            </div>
           </div>
         </header>
         <PageContainer className="py-6 lg:py-8">{children}</PageContainer>

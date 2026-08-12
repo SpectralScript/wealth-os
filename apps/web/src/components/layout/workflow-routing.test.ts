@@ -12,23 +12,18 @@ describe("workflow-routing", () => {
       "strategy-validation",
     );
     expect(workspaceFromPath("/research", "research")).toBeNull();
-    expect(workspaceFromPath("/trading/plans/detail", "trading")).toBe("plans");
+    expect(workspaceFromPath("/trading/rebalance/detail", "trading")).toBe("rebalance");
     expect(workspaceFromPath("/settings/system", "trading")).toBeNull();
   });
 
-  it("把旧入口别名归并到当前中心工作台", () => {
+  it("只在仍明确声明的业务别名中做归一化", () => {
     expect(normalizeWorkspace("orders", { orders: "plans" })).toBe("plans");
     expect(normalizeWorkspace("plans", { orders: "plans" })).toBe("plans");
     expect(normalizeWorkspace(null, { orders: "plans" })).toBeNull();
   });
 
-  it("一次性解析中心页工作台并应用别名", () => {
-    expect(
-      getWorkflowWorkspace("/settings/brokers", "settings", {
-        accounts: "trading-access",
-        brokers: "trading-access",
-      }),
-    ).toBe("trading-access");
+  it("一次性解析中心页且不兼容已经失效的设置路径", () => {
+    expect(getWorkflowWorkspace("/settings/brokers", "settings")).toBe("brokers");
     expect(getWorkflowWorkspace("/reviews/performance", "reviews")).toBe("performance");
   });
 

@@ -39,6 +39,8 @@ type SidebarContextProps = {
   openMobile: boolean;
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
+  mobileSidebarId: string;
+  mobileTriggerRef: React.MutableRefObject<HTMLButtonElement | null>;
   toggleSidebar: () => void;
 };
 
@@ -75,6 +77,8 @@ const SidebarProvider = React.forwardRef<
     ref,
   ) => {
     const isMobile = useIsMobile();
+    const mobileSidebarId = React.useId();
+    const mobileTriggerRef = React.useRef<HTMLButtonElement | null>(null);
     const [openMobile, setOpenMobile] = React.useState(false);
     const [_open, _setOpen] = React.useState(defaultOpen);
     const open = openProp ?? _open;
@@ -120,8 +124,10 @@ const SidebarProvider = React.forwardRef<
         openMobile,
         setOpenMobile,
         toggleSidebar,
+        mobileSidebarId,
+        mobileTriggerRef,
       }),
-      [state, open, setOpen, isMobile, openMobile, toggleSidebar],
+      [state, open, setOpen, isMobile, openMobile, toggleSidebar, mobileSidebarId],
     );
 
     return (
@@ -170,7 +176,14 @@ const Sidebar = React.forwardRef<
     },
     ref,
   ) => {
-    const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+    const {
+      isMobile,
+      mobileSidebarId,
+      mobileTriggerRef,
+      state,
+      openMobile,
+      setOpenMobile,
+    } = useSidebar();
 
     if (collapsible === "none") {
       return (
@@ -194,6 +207,11 @@ const Sidebar = React.forwardRef<
             className="w-[--sidebar-width] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
             data-mobile="true"
             data-sidebar="sidebar"
+            id={mobileSidebarId}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              mobileTriggerRef.current?.focus();
+            }}
             side={side}
             style={
               {
@@ -260,17 +278,35 @@ const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar();
+  const {
+    isMobile,
+    mobileSidebarId,
+    mobileTriggerRef,
+    open,
+    openMobile,
+    toggleSidebar,
+  } = useSidebar();
+
+  function setTriggerRef(node: HTMLButtonElement | null) {
+    mobileTriggerRef.current = node;
+    if (typeof ref === "function") {
+      ref(node);
+    } else if (ref) {
+      ref.current = node;
+    }
+  }
 
   return (
     <Button
+      aria-controls={isMobile ? mobileSidebarId : undefined}
+      aria-expanded={isMobile ? openMobile : open}
       className={cn("size-7", className)}
       data-sidebar="trigger"
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
       }}
-      ref={ref}
+      ref={setTriggerRef}
       size="icon"
       variant="ghost"
       {...props}

@@ -15,7 +15,13 @@
 - [当前能力处置清单](wealth-os-current-capability-inventory.md)：页面、API、应用服务、模型、任务和运维能力到需求 ID 及“复用/改造/退役/待定”的逐项映射。
 - [事实所有权与当前模型处置矩阵](wealth-os-fact-ownership.md)：目标聚合的唯一 owner、当前 140 个 ORM 类、重叠事实、写入口、只读投影和迁移方向。
 - [状态语义目录与枚举冲突矩阵](wealth-os-state-semantics.md)：7 个目标状态层、当前 Python/API/数据库/Web 状态符号、转换、终态、恢复动作和迁移风险。
-- [URL 迁移与兼容清单](wealth-os-url-migration-inventory.md)：当前 42 个页面、主导航、workspace 与代码深链的目标 URL、兼容/退役策略、观察期和测试。
+- [Task 领域契约 ADR](wealth-os-task-domain-contract.md)：冻结用户工作事项的事实边界、字段、状态机、权限、等待/恢复动作及其与业务对象、ProgramRun 的分层。
+- [ProgramRun 领域契约 ADR](wealth-os-program-run-domain-contract.md)：冻结跨模块运行证据、确定性 fingerprint、幂等创建、attempt/lease、取消竞争、产物门槛和失败恢复语义。
+- [旧运行模型一次性迁移契约](wealth-os-run-migration-contract.md)：固定 Workflow/Job/Data/Research 到 Task/ProgramRun 的证据映射、无双写切换、退役范围与源数据删除门槛。
+- [Task/ProgramRun 统一列表读模型](wealth-os-task-list-read-model.md)：固定七类列表视图、来源状态分层、actor/owner 权限、稳定游标、业务链接与证据降级规则。
+- [Task/ProgramRun 任务详情读模型](wealth-os-task-detail-read-model.md)：固定 Task 根详情分区、运行证据、稳定时间线、缺失/受限脱敏、普通/高级详情及动作摘要边界。
+- [Task/ProgramRun 高级运行详情读模型](wealth-os-task-advanced-detail-read-model.md)：固定独立高级权限、runner/AutomationPlan/attempt/执行身份诊断以及 lease、输入、错误和 checkpoint 定位符脱敏边界。
+- [URL 迁移与退役清单](wealth-os-url-migration-inventory.md)：当前 38 个页面、主导航、workspace 与代码深链的目标 URL、直接退役策略和测试。
 - [产品边界冲突清单](wealth-os-product-boundary-conflicts.md)：逐份审计产品、架构与运维文档中的券商写入、自动下单、人工确认、模拟、只读导入和对账口径，并记录冲突处置与来源快照。
 - [遗留外部执行路径与数据处置清单](wealth-os-legacy-execution-inventory.md)：逐项记录 broker/order/trading/rebalance 的入口、调用链、外部副作用、数据表、调度、配置、测试、生产可达性和后续处置；其[执行边界 allowlist](wealth-os-execution-boundary-allowlist.json)固定架构门禁的精确例外。
 - [遗留执行与数据最终处置清单](wealth-os-legacy-execution-disposition.md)：把 26 张遗留执行相关表逐表归入保留、隔离、迁移和删除候选，并固定状态、外键、保留期、备份、回滚及销毁授权边界。

@@ -19,7 +19,7 @@ describe("ActionList", () => {
           {
             title: "有交易计划等待预检查",
             description: "检查通过后再进入人工确认。",
-            href: "/trading/plans",
+            href: "/decisions",
             label: "交易计划",
             tone: "degraded",
           },
@@ -33,7 +33,7 @@ describe("ActionList", () => {
     expect(within(firstAction).getByText("去处理交易保护")).toBeTruthy();
     expect(within(firstAction).getByText("先处理交易保护，再继续任何执行动作。")).toBeTruthy();
     expect(screen.getByRole("link", { name: /有交易计划等待预检查/ }).getAttribute("href")).toBe(
-      "/trading/plans",
+      "/decisions",
     );
   });
 

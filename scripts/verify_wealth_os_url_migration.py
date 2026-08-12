@@ -289,7 +289,7 @@ def _workspace_segment(source: str, key: str) -> str:
         return ""
     next_starts = [
         source.find(f"  {candidate}: {{", start + len(start_marker))
-        for candidate in (*WORKSPACE_BASES, "data")
+        for candidate in (*WORKSPACE_BASES, "data", "decisions")
     ]
     ends = [index for index in next_starts if index >= 0]
     end = min(ends) if ends else source.find("} as const", start)

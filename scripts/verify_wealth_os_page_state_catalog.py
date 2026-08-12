@@ -55,13 +55,13 @@ EXPECTED_CANONICAL_ENTRIES = {
     "AI": "global://ai-drawer",
 }
 EXPECTED_AVAILABILITY = {
-    "HOME": "PLANNED",
+    "HOME": "EXISTING",
     "DATA": "EXISTING",
     "RESEARCH": "EXISTING",
     "QUANT": "PLANNED",
     "PORTFOLIO": "EXISTING",
     "RISK": "EXISTING",
-    "DECISIONS": "PLANNED",
+    "DECISIONS": "EXISTING",
     "REVIEWS": "EXISTING",
     "TASKS": "PLANNED",
     "SETTINGS": "EXISTING",
@@ -221,8 +221,10 @@ def _validate_surface_contracts(
         if surface.get("current_availability") != EXPECTED_AVAILABILITY.get(key):
             errors.append(f"{key} 当前可用性不得冒充已上线状态。")
         current_entries = _strings(surface.get("current_entries"))
-        if key != "AI" and not current_entries:
-            errors.append(f"{key} 必须登记当前兼容入口。")
+        if key not in {"AI", "TASKS"} and not current_entries:
+            errors.append(f"{key} 必须登记当前入口或过渡入口。")
+        if key == "TASKS" and current_entries:
+            errors.append("TASKS 尚未上线，且旧 Workflow 前端已退役，不得登记替代入口。")
         if key == "AI" and current_entries:
             errors.append("AI 是全局 action，不得登记页面入口。")
         if not surface.get("label") or not surface.get("fact_owner"):

@@ -2,7 +2,7 @@
 
 类型：产品到工程追踪表
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-12
 权威范围：`50_WealthOS/20_功能设计` 的 129 项需求到当前成熟度、开发主计划任务和验收阶段的映射
 
 需求标题和产品优先级来自：
@@ -157,7 +157,7 @@
 
 ## DEC：投资决策
 
-当前只有 RebalanceProposal、WorkflowApproval、OrderPlan 等相邻实现，没有目标 Decision 聚合。目标验收：P05-G03/G04/G05。
+当前已有 `/decisions` canonical 壳层与只读外部事实入口，并保留 RebalanceProposal 等相邻能力，但仍没有目标 Decision 聚合；旧 OrderPlan 前端不再作为兼容产品面。代码锚点：`apps/web/src/app/(main)/decisions/page.tsx`、`apps/web/src/features/decisions/`、`models/rebalance.py`、`models/order.py`。目标验收：P05-G03/G04/G05。
 
 | ID | 需求 | 优先级 | 当前 | 主要任务 |
 | --- | --- | --- | --- | --- |
@@ -228,21 +228,21 @@
 
 ## TASK：任务管理
 
-代码锚点：JobRun/Step、WorkflowRun/Task/Approval/Audit 和 workflows feature。目标验收：P01-G02。
+代码锚点：`app/domain/task.py`、`app/schemas/task.py`、`app/domain/program_run.py` 与 `app/schemas/program_run.py` 已提供独立 Task/ProgramRun 领域契约；`app/domain/run_migration.py` 固定一次性历史映射，`app/application/task_list.py` 提供七视图，`app/application/task_detail.py` 提供普通任务详情，`app/application/task_advanced_detail.py` 以独立 `VIEW_ADVANCED` 权限提供 runner、AutomationPlan、attempt、checkpoint 和执行身份诊断且严格脱敏。Workflow 产品面已退役，ORM 仅待验证数据迁移；Job 仍承担当前执行。目标验收：P01-G02。
 
 | ID | 需求 | 优先级 | 当前 | 主要任务 |
 | --- | --- | --- | --- | --- |
 | TASK-01 | 工作事项 | P0 | PARTIAL | P01-G02-T01/T04 |
-| TASK-02 | 子任务 | P0 | PARTIAL/MISALIGNED | P01-G02-T01/T03/T05 |
+| TASK-02 | 子任务 | P0 | PARTIAL | P01-G02-T01/T03/T05 |
 | TASK-03 | 程序运行 | P0 | STRONG/PARTIAL | P01-G02-T02/T03/T05 |
 | TASK-04 | 检查运行记录 | P0 | PARTIAL | P01-G02-T05/T06 |
 | TASK-05 | 确认请求 | P0 | PARTIAL | P01-G02-T05/T07 |
-| TASK-06 | 外部交接 | P0 | MISSING | P01-G02-T01/T05，P05-G05-T02 |
+| TASK-06 | 外部交接 | P0 | PARTIAL | P01-G02-T01/T05，P05-G05-T02 |
 | TASK-07 | 输入快照 | P0 | PARTIAL | P01-G02-T05/T06，P04-G01-T02 |
 | TASK-08 | 活动时间线 | P0 | PARTIAL | P01-G02-T05，P01-G03-T06 |
 | TASK-09 | 运行安排 | P0 | STRONG/PARTIAL | P01-G02-T07/T08 |
 | TASK-10 | 自动化计划 | P1 | PARTIAL | P01-G02-T02/T08，P04-G04-T03 |
-| TASK-11 | 任务提醒 | P1 | MISSING/PARTIAL | P01-G03-T03/T04，P06-G01-T07 |
+| TASK-11 | 任务提醒 | P1 | PARTIAL | P01-G03-T03/T04，P06-G01-T07 |
 | TASK-12 | 任务恢复 | P0 | PARTIAL | P01-G02-T07/T08 |
 
 ## SYS：平台公共功能

@@ -33,7 +33,7 @@ export function RegisterForm() {
         password,
       });
       signIn(response);
-      router.replace("/dashboard");
+      router.replace("/home");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "注册失败。");
     } finally {

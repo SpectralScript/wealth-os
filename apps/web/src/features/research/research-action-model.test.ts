@@ -124,7 +124,7 @@ describe("research action model", () => {
       },
       {
         title: "有高重要性事件需要评估",
-        description: "1 条事件线索重要性较高，需要判断是否影响候选标的或交易计划。",
+        description: "1 条事件线索重要性较高，需要判断是否影响候选标的或调整建议。",
         href: "/research/event-radar",
         label: "事件评估",
         actionLabel: "去评估事件",

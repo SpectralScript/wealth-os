@@ -90,6 +90,7 @@
         "web_navigation": [
           "apps/web/src/components/layout/main-navigation.ts:/brokers",
           "apps/web/src/components/layout/main-navigation.ts:/orders",
+          "apps/web/src/components/layout/main-navigation.ts:/trading",
           "apps/web/src/components/layout/main-navigation.ts:/trading/execution",
           "apps/web/src/components/layout/main-navigation.ts:/trading/plans"
         ],
@@ -135,9 +136,7 @@
         "broker_adapter_implementations": [],
         "broker_adapter_calls": [],
         "default_broker_adapter": [],
-        "web_mutation_clients": [
-          "apps/web/src/lib/api/trading.ts:simulateFillOrder"
-        ]
+        "web_mutation_clients": []
       }
     },
     "ALLOWED_READ_ONLY": {
@@ -149,7 +148,6 @@
         "web_navigation": [
           "apps/web/src/components/layout/main-navigation.ts:/trading/overview",
           "apps/web/src/components/layout/main-navigation.ts:/trading/positions",
-          "apps/web/src/components/layout/main-navigation.ts:/trading/records",
           "apps/web/src/components/layout/main-navigation.ts:/trading/risk"
         ]
       }
@@ -191,10 +189,7 @@
           "apps/web/src/lib/api/rebalance.ts:createMultiStrategyTarget",
           "apps/web/src/lib/api/rebalance.ts:createRiskBudget",
           "apps/web/src/lib/api/rebalance.ts:createTargetPortfolio",
-          "apps/web/src/lib/api/rebalance.ts:rejectRebalanceProposal",
-          "apps/web/src/lib/api/trading.ts:createOrderPlan",
-          "apps/web/src/lib/api/trading.ts:rejectOrderPlan",
-          "apps/web/src/lib/api/trading.ts:runOrderPlanRiskCheck"
+          "apps/web/src/lib/api/rebalance.ts:rejectRebalanceProposal"
         ],
         "web_navigation": [
           "apps/web/src/components/layout/main-navigation.ts:/trading/rebalance"

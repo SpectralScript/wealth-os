@@ -11,20 +11,12 @@ import {
   type WealthOsSettingsWorkspace,
 } from "@/features/settings/wealth-os-settings-center";
 
-const legacySettingsTabs: Record<string, WealthOsSettingsWorkspace> = {
-  accounts: "trading-access",
-  brokers: "overview",
-  identity: "account-security",
-  sessions: "account-security",
-};
-
 export function SettingsWorkflow() {
   const { accessToken } = useSession();
   const pathname = usePathname();
   const activeTab = getWorkflowWorkspace<WealthOsSettingsWorkspace>(
     pathname,
     "settings",
-    legacySettingsTabs,
   );
 
   const items: WorkflowTabItem[] = workflowDefinitions.settings.workspaces.map((workspace) => ({

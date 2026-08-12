@@ -48,7 +48,7 @@ describe("EvidenceList", () => {
   it("空证据项可以提供业务恢复入口", () => {
     const emptyRecoveryProps = {
       emptyActionItems: [
-        { href: "/trading/plans", label: "查看交易计划" },
+        { href: "/decisions", label: "查看投资决策" },
         { href: "/data/runs", label: "检查同步任务", variant: "outline" as const },
       ],
       emptyActionsLabel: "风控证据恢复路径",
@@ -66,8 +66,8 @@ describe("EvidenceList", () => {
 
     const recoveryActions = screen.getByRole("group", { name: "风控证据恢复路径" });
     expect(
-      within(recoveryActions).getByRole("link", { name: "查看交易计划" }).getAttribute("href"),
-    ).toBe("/trading/plans");
+      within(recoveryActions).getByRole("link", { name: "查看投资决策" }).getAttribute("href"),
+    ).toBe("/decisions");
     expect(
       within(recoveryActions).getByRole("link", { name: "检查同步任务" }).getAttribute("href"),
     ).toBe("/data/runs");

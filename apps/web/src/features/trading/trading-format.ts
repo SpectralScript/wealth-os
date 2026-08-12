@@ -97,7 +97,7 @@ export function timelineItemTypeText(itemType: string) {
   const labels: Record<string, string> = {
     order: "订单事件",
     order_execution: "订单执行",
-    order_plan: "交易计划",
+    order_plan: "历史计划记录",
     risk_check: "风控检查",
     trade: "成交事件",
   };

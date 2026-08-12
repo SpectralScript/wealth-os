@@ -112,8 +112,6 @@ def _discover_sources(root: Path) -> dict[str, list[Path]]:
     web_explicit = {
         root / "apps/web/src/components/layout/main-navigation.ts",
         root / "apps/web/src/app/(main)/trading/trading-workflow.tsx",
-        root / "apps/web/src/app/(main)/brokers/page.tsx",
-        root / "apps/web/src/app/(main)/orders/page.tsx",
     }
     web = {
         path

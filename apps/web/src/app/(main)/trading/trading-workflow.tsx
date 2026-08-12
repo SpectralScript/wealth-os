@@ -11,13 +11,6 @@ import {
   type WealthOsTradingWorkspace,
 } from "@/features/trading/wealth-os-trading-center";
 
-const legacyTradingTabs: Record<string, WealthOsTradingWorkspace> = {
-  execution: "records",
-  orders: "records",
-  plans: "overview",
-  portfolio: "positions",
-};
-
 export function TradingWorkflow() {
   const { accessToken, user } = useSession();
   const canManageCorporateActions =
@@ -26,7 +19,6 @@ export function TradingWorkflow() {
   const activeTab = getWorkflowWorkspace<WealthOsTradingWorkspace>(
     pathname,
     "trading",
-    legacyTradingTabs,
   );
   const items: WorkflowTabItem[] = workflowDefinitions.trading.workspaces.map(
     (workspace) => ({

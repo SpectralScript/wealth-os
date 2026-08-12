@@ -53,19 +53,18 @@ export const workflowDefinitions = {
   trading: {
     title: "组合与风险",
     description:
-      "涵盖账户、持仓、目标建议、历史成交与风险；不连接券商，也不提交或撤销订单。",
+      "涵盖账户、持仓、目标建议与风险；不连接券商，也不提交或撤销订单。",
     defaultWorkspace: "overview",
     workspaces: [
       {
         value: "overview",
-        label: "交易概览",
-        description: "查看账户、计划、执行、成交和风险的汇总状态。",
+        label: "组合概览",
+        description: "查看账户、调整建议、外部事实和风险的汇总状态。",
       },
       {
         value: "positions",
         label: "账户与持仓",
         description: "核对账户资金、可用持仓和暴露结构。",
-        aliases: ["portfolio"],
       },
       {
         value: "rebalance",
@@ -73,14 +72,22 @@ export const workflowDefinitions = {
         description: "维护投资政策、风险预算和目标版本，生成并审查再平衡建议。",
       },
       {
-        value: "records",
-        label: "成交记录",
-        description: "查询成交明细、订单事件和复盘入口。",
-      },
-      {
         value: "risk",
         label: "风控与安全",
         description: "查看交易前检查、数据阻断和交易安全门状态。",
+      },
+    ],
+  },
+  decisions: {
+    title: "投资决策",
+    description:
+      "将调整建议、证据、本人判断和已发生的外部事实分开呈现；不连接券商，也不自动执行。",
+    defaultWorkspace: "records",
+    workspaces: [
+      {
+        value: "records",
+        label: "外部事实",
+        description: "核对已发生交易的来源、状态和审计时间线，并进入复盘。",
       },
     ],
   },
@@ -136,25 +143,28 @@ export const workflowDefinitions = {
   settings: {
     title: "设置",
     description:
-      "集中配置账户安全、组合账户和系统运行；不接收券商凭证或真实交易准入。",
+      "集中配置账户安全、连接管理、组合账户和系统运行；不接收券商凭证或真实交易准入。",
     defaultWorkspace: "overview",
     workspaces: [
       {
         value: "overview",
         label: "设置概览",
-        description: "查看账户安全、交易接入和系统运行状态。",
+        description: "查看账户安全、连接入口、组合账户和系统运行状态。",
       },
       {
         value: "account-security",
         label: "账户安全",
         description: "核对用户身份、角色权限和登录会话。",
-        aliases: ["identity", "sessions"],
       },
       {
         value: "trading-access",
         label: "组合账户",
         description: "管理 WealthOS 内部账本账户；不配置券商连接、凭证或交易准入。",
-        aliases: ["accounts"],
+      },
+      {
+        value: "connections",
+        label: "连接管理",
+        description: "统一进入数据、知识与工具连接，并明确授权、健康和事实边界。",
       },
       {
         value: "system",

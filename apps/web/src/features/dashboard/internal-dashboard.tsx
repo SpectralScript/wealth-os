@@ -52,7 +52,6 @@ import type {
 
 import type { DashboardWorkflow } from "./dashboard-workflow-model";
 import { InvestmentWorkflowCard } from "./investment-workflow-card";
-import { WorkflowRunSpotlight } from "./workflow-run-spotlight";
 
 type DashboardState =
   | { status: "loading" }
@@ -153,7 +152,7 @@ export function InternalDashboard() {
     } catch (error) {
       setState({
         status: "error",
-        message: error instanceof Error ? error.message : "今日总览加载失败。",
+        message: error instanceof Error ? error.message : "工作台加载失败。",
       });
     }
   }, [accessToken]);
@@ -180,7 +179,7 @@ export function InternalDashboard() {
       <PageStack>
         <PageIntroCard
           description="今日决策工作流暂时无法读取，请恢复后端投影后再继续处理组合事项。"
-          title="今日总览"
+          title="工作台"
         />
         <Alert variant="destructive">
           <AlertDescription>{state.message}</AlertDescription>
@@ -209,12 +208,11 @@ export function InternalDashboard() {
     <PageStack>
       <PageIntroCard
         actionItems={[
-          { href: "/workflows", label: "查看工作流" },
           { href: "/trading/rebalance", label: "查看再平衡建议" },
           { href: "/data/runs", label: "同步数据" },
           { href: "/reviews/journal", label: "打开复盘" },
         ]}
-        actionsLabel="今日快捷入口"
+        actionsLabel="工作台快捷入口"
         aside={(
           <div className="flex flex-col gap-2 lg:items-end">
             <StatusPill tone={verdict.tone}>{verdict.label}</StatusPill>
@@ -224,7 +222,7 @@ export function InternalDashboard() {
           </div>
         )}
         description={`${user?.display_name ?? "投资者"}，这里先呈现阻断、人工确认与唯一下一步，再汇总数据、研究、组合、风险和复盘。`}
-        title="今日"
+        title="工作台"
       />
 
       {projection.findings.length > 0 ? (
@@ -232,8 +230,6 @@ export function InternalDashboard() {
           <AlertDescription>{projection.findings.join("；")}</AlertDescription>
         </Alert>
       ) : null}
-
-      <WorkflowRunSpotlight accessToken={accessToken ?? ""} />
 
       <InvestmentWorkflowCard
         accessToken={accessToken ?? ""}
@@ -331,7 +327,7 @@ export function InternalDashboard() {
 function DashboardSkeleton() {
   return (
     <PageStack>
-      <LoadingState>正在汇总今日总览...</LoadingState>
+      <LoadingState>正在汇总工作台...</LoadingState>
       <CardGrid className="sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         {[0, 1, 2, 3, 4].map((item) => (
           <Skeleton className="h-32 rounded-lg" key={item} />
@@ -614,7 +610,7 @@ function TimelineCard({ items }: { items: DashboardTradingSummaryRead["timeline"
                   <Link href="/trading/rebalance">查看再平衡建议</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/trading/records">查看历史记录</Link>
+                  <Link href="/decisions">查看外部事实</Link>
                 </Button>
               </EmptyActionGroup>
             }

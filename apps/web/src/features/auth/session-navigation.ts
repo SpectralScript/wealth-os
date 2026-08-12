@@ -1,4 +1,4 @@
-const DEFAULT_AUTHENTICATED_PATH = "/dashboard";
+const DEFAULT_AUTHENTICATED_PATH = "/home";
 
 export function getLoginRedirectPath(pathname: string, searchParams = "") {
   const nextPath = pathname.startsWith("/") ? pathname : DEFAULT_AUTHENTICATED_PATH;

@@ -13,14 +13,7 @@ import {
 import type { SettingsOverviewRead } from "@/types/settings";
 
 import { buildSettingsActionItems } from "./settings-action-model";
-import {
-  accountTypeText,
-  brokerTypeText,
-  connectionStatusText,
-  connectionTone,
-  environmentText,
-  systemTone,
-} from "./settings-format";
+import { accountTypeText, systemTone } from "./settings-format";
 import { SettingsMetric, SettingsSection, SettingsStatusTile } from "./settings-workspace-frame";
 
 type SettingsOverviewPanelProps = {
@@ -33,28 +26,16 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
   }
 
   const primaryAccount = overview.accounts[0] ?? null;
-  const primaryConnection = overview.broker_status.connections[0] ?? null;
   const hasSystemIssues = overview.summary.system_issue_count > 0;
-  const primaryConnectionDescription = primaryConnection
-    ? `${connectionStatusText(primaryConnection.status)} · ${brokerTypeText(primaryConnection.broker_type)} · ${environmentText(primaryConnection.environment)}`
-    : "尚未接入交易连接";
 
   return (
     <>
       <SettingsSection title="状态摘要">
-        <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <SettingsMetric label="账本账户" value={overview.summary.active_account_count} />
-          <SettingsMetric label="交易连接" value={overview.summary.broker_connection_count} />
           <SettingsMetric label="活跃会话" value={overview.summary.active_session_count} />
           <SettingsMetric label="运行事项" value={overview.summary.system_issue_count} />
-          <SettingsMetric
-            label="实盘写入"
-            value={overview.summary.live_trading_enabled ? "开启" : "关闭"}
-          />
-          <SettingsMetric
-            label="紧急停止"
-            value={overview.summary.emergency_stop_active ? "启用" : "关闭"}
-          />
+          <SettingsMetric label="连接入口" value="已统一" />
         </div>
       </SettingsSection>
 
@@ -64,18 +45,18 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
       >
         <ActionList
           emptyActionItems={[
-            { href: "/settings/trading-access", label: "检查交易接入" },
+            { href: "/settings/connections", label: "查看连接管理" },
             { href: "/settings/account-security", label: "复查账户安全", variant: "outline" },
           ]}
           emptyActionsLabel="设置待办巡检路径"
-          emptyDescription="账户安全、交易接入和系统运行暂无必须立即处理的事项。"
+          emptyDescription="账户安全、连接管理和系统运行暂无必须立即处理的事项。"
           emptyTitle="暂无设置待办"
           items={buildSettingsActionItems(overview)}
         />
       </SettingsSection>
 
       <SettingsSection
-        description="把账户访问、交易接入和运行保障放在同一张矩阵里，先判断配置风险来自哪个管理域。"
+        description="把账户访问、连接入口和运行保障放在同一张矩阵里，先判断配置风险来自哪个管理域。"
         title="配置状态矩阵"
       >
         <Table>
@@ -107,11 +88,11 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
               value={primaryAccount?.name ?? "暂无账户"}
             />
             <StatusRow
-              description={primaryConnectionDescription}
-              domain="交易接入"
-              status={primaryConnection ? connectionStatusText(primaryConnection.status) : "未连接"}
-              tone={primaryConnection ? connectionTone(primaryConnection.status) : "neutral"}
-              value={primaryConnection?.display_name ?? "未连接"}
+              description="外部数据源沿用数据管理事实；知识、AI 与工具连接等待公共 Connection 契约。"
+              domain="连接管理"
+              status="入口可用"
+              tone="neutral"
+              value="设置 / 连接管理"
             />
             <StatusRow
               description={
@@ -134,17 +115,6 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
               status={hasSystemIssues ? "需要关注" : "正常"}
               tone={hasSystemIssues ? "degraded" : "ok"}
               value={`${overview.summary.system_issue_count} 个运行事项`}
-            />
-            <StatusRow
-              description={
-                overview.summary.emergency_stop_active
-                  ? "交易安全门正在阻断提交"
-                  : "交易安全门未触发紧急停止"
-              }
-              domain="安全门"
-              status={overview.summary.emergency_stop_active ? "已阻断" : "正常"}
-              tone={overview.summary.emergency_stop_active ? "failed" : "ok"}
-              value={overview.summary.emergency_stop_active ? "紧急停止已启用" : "保护正常"}
             />
           </TableBody>
         </Table>

@@ -207,7 +207,7 @@ describe("InternalDashboard", () => {
   it("只读取一次服务端首页投影并展示权威工作流", async () => {
     render(<InternalDashboard />);
 
-    expect(await screen.findByRole("heading", { name: "今日" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "工作台" })).toBeTruthy();
     expect(dashboardApiMocks.fetchDashboardOverview).toHaveBeenCalledTimes(1);
     expect(dashboardApiMocks.fetchDashboardOverview).toHaveBeenCalledWith("access-token");
     expect(screen.getByText("112,000")).toBeTruthy();
@@ -216,11 +216,12 @@ describe("InternalDashboard", () => {
     expect(screen.getByText("2. 生成计划并通过风控")).toBeTruthy();
     expect(screen.getByText("有交易计划等待预检查")).toBeTruthy();
     expect(screen.getByText("数据质量存在 2 个待处理事项")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "查看工作流" })).toBeNull();
   });
 
   it("刷新时重新读取同一个首页投影", async () => {
     render(<InternalDashboard />);
-    await screen.findByRole("heading", { name: "今日" });
+    await screen.findByRole("heading", { name: "工作台" });
 
     fireEvent.click(screen.getByRole("button", { name: "刷新数据" }));
 
@@ -239,7 +240,7 @@ describe("InternalDashboard", () => {
     expect(await screen.findByText("投影服务暂不可用")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "重新加载" }));
 
-    expect(await screen.findByRole("heading", { name: "今日" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "工作台" })).toBeTruthy();
     expect(dashboardApiMocks.fetchDashboardOverview).toHaveBeenCalledTimes(2);
   });
 });

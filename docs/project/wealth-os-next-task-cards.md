@@ -3,7 +3,7 @@
 类型：可执行任务队列
 状态：维护中
 最后核验：2026-08-12
-权威范围：当前建议的六个原子切片、已完成检查点、代码入口、交付物、验证和停止条件
+权威范围：近期原子切片、已完成检查点、代码入口、交付物、验证和停止条件
 
 任务顺序来自[开发主计划](wealth-os-development-plan.md)，产品状态来自[需求追踪矩阵](wealth-os-requirement-traceability.md)，产品边界问题来自[产品边界冲突清单](wealth-os-product-boundary-conflicts.md)和[遗留外部执行清单](wealth-os-legacy-execution-inventory.md)，代码事实来自[当前实现映射](wealth-os-implementation-map.md)，模型 owner 来自[事实所有权矩阵](wealth-os-fact-ownership.md)，状态分层来自[状态语义目录](wealth-os-state-semantics.md)，入口迁移来自[URL 迁移清单](wealth-os-url-migration-inventory.md)。未来 Codex 一次默认只领取一张卡。
 
@@ -15,56 +15,13 @@
 4. 交付物、测试、文档和计划状态全部完成后才标记 `DONE`。
 5. 高影响用户决策未确认时标记 `WAITING_HUMAN`，继续其它安全任务。
 
-## CARD-08：P01-G01-T01 定义最终导航注册表
+## CARD-15：P01-G02-T07 实现任务恢复命令规则
 
-- 目标：将最终 IA 变成唯一 typed registry，先建立契约，不立即重写全部页面。
-- 产品需求：HOME、各一级模块、AI 全局入口；信息架构以 `50_WealthOS/30_前端设计/10_信息架构.md` 为准。
-- 前置：CARD-05 URL 清单完成；前端任务必须重读 `docs/development/frontend-ui.md`。
-- 代码入口：`main-navigation.ts`、workflow definitions/routing、App Router layout、navigation tests。
-- 交付：工作台、数据管理、投资研究、量化分析、组合管理、风险管理、投资决策、复盘、任务管理、设置的 typed registry；AI 标记为全局 action。
-- 字段：key、label、canonical href、page type、paths、feature flag/availability、mobile behavior、badge source、legacy aliases。
-- 验证：注册表 key/href 唯一；无“工作流/学习/券商”一级项；旧 alias 可解析但不渲染；桌面/窄屏测试契约明确。
-- 不做：不在 registry 中伪造尚未实现的可用页面，可使用 disabled/planned 状态。
-
-## CARD-25：P01-G01-T02 完善导航项页面与响应式契约
-
-- 目标：在 CARD-08 typed registry 基础上，为每个最终一级入口补齐页面类型、权限、徽标来源、空状态和移动端表现。
-- 前置：CARD-08；前端任务必须完整阅读 `docs/development/frontend-ui.md`。
-- 代码入口：导航 registry、layout、workflow definitions、页面状态清单和现有权限/徽标投影。
-- 交付：十个入口逐项定义 canonical URL、page type、权限/可见性、badge source、empty action、desktop/mobile behavior 和 planned/disabled 解释；全局 AI 继续是 action 而非一级页面。
-- 验证：typed tests 证明字段完整、权限不会只靠隐藏 UI、徽标不由前端权威计算、窄屏优先级符合页面状态清单；不要求尚未实现页面伪造可用数据。
-- 不做：不在本卡创建 `/home` 或批量改写 route，不实现 Task/ProgramRun，不恢复“工作流/学习/券商”一级项。
-
-## CARD-09：P01-G02-T01 定义 Task 领域契约
-
-- 目标：建立用户工作事项，而非复用 WorkflowTask 或 JobRun 冒充。
-- 产品需求：TASK-01/02/05/06/08/11/12。
-- 前置：CARD-03/CARD-04 完成。
-- 代码入口：`models/workflow.py`、`models/job.py`、workflow API/types/feature。
-- 交付：ADR + domain dataclass/schema，字段至少含 trigger、business object ref、owner、priority、due_at、task status、waiting reason、unique next action、relations、timeline 和恢复动作。
-- 状态：OPEN、IN_REVIEW、WAITING_HUMAN、BLOCKED、COMPLETED、CANCELLED；转换与权限显式。
-- 验证：领域单元测试覆盖正常转换、等待、阻塞、取消、完成后拒绝修改和恢复动作；不建数据库迁移也可完成本卡。
-- 不做：不把 ProgramRun 状态放入 Task，不让 Task 拥有业务结果。
-
-## CARD-10：P01-G02-T02 定义 ProgramRun 领域契约
-
-- 目标：统一程序、模型、AI 和连接器运行证据，同时保留具体领域运行。
-- 产品需求：TASK-03/04/07/09/10/12。
-- 前置：CARD-04，最好在 CARD-09 后。
-- 代码入口：JobRun/Step、WorkflowRun、DataRun/TaskRun/Attempt、ResearchRun、Celery workers。
-- 交付：ADR + domain contract，字段至少含 runner type、input snapshot refs、fingerprint、queue/lease、status、progress、logs/artifacts、findings、attempt、checkpoint、cancel/retry 和 correlation ID。
-- 状态：QUEUED、RUNNING、SUCCEEDED、FAILED、CANCELLED；领域 run 可保留更细状态但必须映射。
-- 验证：单元测试覆盖幂等创建、重试新 attempt、取消竞争、失败恢复和成功后产物完整性。
-- 不做：不立即合并 DataRun/ResearchRun 表，不把运行成功等同业务批准。
-
-## CARD-11：P01-G02-T03 设计运行模型兼容映射
-
-- 目标：决定 WorkflowRun、JobRun、DataRun、ResearchRun 等如何关联 Task/ProgramRun。
-- 前置：CARD-09/CARD-10。
-- 交付：按对象列出“一对一/一对多/只读历史/退役”映射、迁移字段、历史状态规则、双写禁令、读投影和切换顺序。
-- 关键原则：先通过关联表/read model 兼容；不直接合表，不伪造历史输入快照，不同时维护两个事实所有者。
-- 验证：用现有数据 fixture 演示至少一个 completed、failed、waiting human、cancelled 和无完整证据的 legacy run 如何展示。
-- 用户决策：WorkflowRun 历史详情保留期限和是否允许导出，由用户确认。
+- 目标：在 T01/T02 领域状态机和 T04..T06 只读投影之上，实现取消、重试、继续、确认和拒绝的应用层命令规则。
+- 前置：CARD-09/CARD-10/CARD-11/CARD-12/CARD-13/CARD-14。
+- 交付：逐命令权限、幂等键、不可变审计、expected version/compare-and-swap、重复请求重放、冲突错误和 Task/ProgramRun 分层命令结果；命令不得直接写业务 owner 的结论。
+- 关键原则：客户端不能自报 actor 或权限；ProgramRun 重试创建新 run，Task 终态不回拨；确认/拒绝只处置 ConfirmationRequest 并请求业务 owner 写事实。不存在、无权限和并发冲突须使用不泄露的明确契约。
+- 验证：覆盖取消竞争、重试预算、幂等重放/冲突、过期版本、重复确认、拒绝理由、审计连续性、命令后 read model 投影和旧 Workflow 命令不可达。
 
 ## 完成后的队列维护
 
@@ -73,6 +30,120 @@
 - 若实际代码使任务范围显著扩大，应拆出新 `Txx` 或决策日志，不把多个目标隐含塞入同一 PR。
 
 ## 已完成检查点
+
+### CARD-14：P01-G02-T06 实现任务高级详情
+
+- 状态：DONE（2026-08-12）。
+- 交付：[Task/ProgramRun 高级运行详情读模型](wealth-os-task-advanced-detail-read-model.md)、`apps/api/app/application/task_advanced_detail.py` 与 `apps/api/app/schemas/task_advanced_detail.py`；独立投影 runner、domain ref、AutomationPlan、queue/attempt、执行 hash/身份、checkpoint、输入计数、必需产物和 lock version。
+- 权限：Task 新增 `VIEW_ADVANCED`；owner 隐式拥有，其他 actor 必须同时显式拥有 `VIEW` 与 `VIEW_ADVANCED`。run owner、普通列表可见性、编辑/转换权限均不能推导高级权限，所有不可见情形返回同一 opaque not-found。
+- AutomationPlan：未配置、完整、缺失、受限四态明确；未登记引用默认 missing，restricted 清空 ref，不把引用字符串冒充聚合已存在。
+- 脱敏：只公开 `lease_recorded`，不输出 worker/token；敏感输入只给数量，checkpoint 不输出 payload ref，attempt failure 不输出 summary/堆栈/主机，普通详情继续不包含任何高级字段。
+- 边界：无数据库、repository、API router、页面或 AutomationPlan 实体，不读取旧运行表、不恢复 Workflow 兼容面，不实现命令。
+- 验证：8 项定向测试覆盖普通/高级隔离、独立权限、run owner 不绕过、单/多 attempt、queue、checkpoint、plan 四态、稳定排序、重复 ID、schema extra 和敏感字段零泄露；T01..T06 联合 62 项测试通过，完整 API Ruff、367 个源文件严格 Mypy、pytest `1043 passed, 17 skipped` 绿色；统一 Docker 验证继续通过 API/SDK、Web 57 个文件/287 项测试和 Next.js production build，测试资源已清理。
+- 下一卡：CARD-15 / `P01-G02-T07`。
+
+### CARD-13：P01-G02-T05 实现任务详情骨架
+
+- 状态：DONE（2026-08-12）。
+- 交付：[Task/ProgramRun 任务详情读模型](wealth-os-task-detail-read-model.md)、`apps/api/app/application/task_detail.py` 与 `apps/api/app/schemas/task_detail.py`；组合 Task 摘要、自然业务对象、等待原因、稳定倒序时间线、逐次 ProgramRun、输入、产物、finding、日志和失败摘要。
+- 权限：Task 不存在、ID 不匹配与无 `VIEW` 权限返回同一 not-found 错误；只有 Task 通过门禁才组合关联运行，run owner 不能绕过 Task 详情权限，HTTP path schema 不接受客户端自报 actor。
+- 证据：调用方显式提供 complete/missing/restricted 解析结果，未登记即 missing；受限输入和产物清空稳定引用、URI 与 hash，finding 只公开证据数量和聚合状态，必需产物缺失显式补位。
+- 动作与高级边界：仅已有站内导航保留 target；Task command/确认/交接及 ProgramRun 取消/恢复均为无 target 摘要。普通详情不输出 runner、AutomationPlan、queue、lease、fingerprint、幂等、correlation、checkpoint 或内部编排字段。
+- 边界：无数据库、repository、API router 或 `/tasks` 页面，不读取旧运行表、不复制业务结果、不恢复 Workflow 兼容面，不把 ProgramRun 成功当作 Task 完成。
+- 验证：9 项定向测试覆盖无运行、单/多运行、业务链接、稳定时间线、等待人工、程序失败、输入/产物/finding/日志、缺失/受限脱敏、权限、重复 ID、schema extra 和旧 surface 不可达；T01..T05 联合 54 项测试通过，完整 API Ruff、365 个源文件严格 Mypy、pytest `1035 passed, 17 skipped` 绿色；统一 Docker 验证继续通过 API/SDK、Web 57 个文件/287 项测试和 Next.js production build，测试资源已清理。
+- 下一卡：CARD-14 / `P01-G02-T06`（已完成）。
+
+### CARD-12：P01-G02-T04 实现任务列表读模型
+
+- 状态：DONE（2026-08-12）。
+- 交付：[Task/ProgramRun 统一列表读模型](wealth-os-task-list-read-model.md)、`apps/api/app/application/task_list.py` 与 `apps/api/app/schemas/task_list.py`；提供 pending/running/waiting human/blocked/failed/completed/cancelled 七视图、业务对象链接、状态/恢复摘要和未来 HTTP 查询契约。
+- 状态边界：Task 与 ProgramRun 使用互斥的 `task_status/program_run_status`，completed/cancelled 视图也不合并来源状态；同一 Task 的多个 ProgramRun 按 run ID 分别展示。
+- 权限与分页：Task 必须允许 actor `VIEW`；ProgramRun 仅 owner 或可见关联 Task 可见。owner filter 只收窄结果；keyset cursor 绑定 actor/view/owner，并按 `updated_at DESC, item_key ASC` 稳定翻页。
+- 降级：缺失 Task 关联显示 `missing`；actor 无权读取关联 Task 时显示 `restricted` 且不泄露标题、业务 ID/href。ProgramRun 命令只给无 target 摘要，实际权限与幂等留给 T07。
+- 边界：无数据库、repository、API router 或 `/tasks` 页面，不读取 Workflow/Job/Data/Research 旧表，不恢复任何兼容面。
+- 验证：9 项定向测试覆盖七视图、多运行、权限、owner filter、稳定游标、范围隔离、缺失/受限证据、恢复摘要、空态/schema 负向路径和旧 Workflow surface 不可达；完整 API Ruff、363 个源文件严格 Mypy、pytest `1026 passed, 17 skipped` 通过，统一 Docker 验证继续通过 API/SDK、Web 57 个文件/287 项测试和 Next.js production build，测试资源已清理。
+- 下一卡：CARD-13 / `P01-G02-T05`（已完成）。
+
+### CARD-11：P01-G02-T03 建立旧运行一次性迁移映射
+
+- 状态：DONE（2026-08-12）。
+- 用户决策：`DEC-20260812-07` 要求不保留未来不再使用的老旧功能和代码；T03 不建设关联表、运行时 read model、旧详情或导出兼容层。
+- 交付：[旧运行模型一次性迁移契约](wealth-os-run-migration-contract.md)与 `apps/api/app/domain/run_migration.py`；固定 WorkflowRun→Task、JobRun→ProgramRun、DataRun→ProgramRun+领域引用、ResearchRun→关联 Job 的唯一 ProgramRun 等映射、证据门槛、状态规则、无双写切换和删除条件。
+- 退役：物理删除 Workflow API、service、schema、FastAPI 装配与专属测试，并同步移除 OpenAPI/TypeScript 契约；旧 Workflow ORM/Alembic 表只为后续逐环境一次性审计迁移保留，验证后必须删除。
+- 保留：Job 当前仍被研究 Worker/Web 使用，待 ProgramRun 原子切换后删除；DataRun/ResearchRun 继续承担领域运行结果责任，不因名称相近删除。
+- 验证：8 项契约测试覆盖 completed、failed、waiting human、cancelled、证据不完整、ResearchRun 去重和旧产品面不存在；本地 SQLite 只读审计未发现 Workflow 表，JobRun/ResearchRun 均为 0 行，但不据此推断其它环境数据可删。
+- 下一卡：CARD-12 / `P01-G02-T04`（已完成）。
+
+### CARD-10：P01-G02-T02 定义 ProgramRun 领域契约
+
+- 状态：DONE（2026-08-12）。
+- 交付：[ProgramRun 领域契约 ADR](wealth-os-program-run-domain-contract.md)、`apps/api/app/domain/program_run.py` 和 `apps/api/app/schemas/program_run.py`；建立 runner/domain run ref、版本化 input refs、确定性 fingerprint、幂等 resolver、queue/hashed lease、五态、progress、log/artifact/finding、attempt、checkpoint、cancel/retry/correlation 与 automation plan ref。
+- 恢复：retryable attempt 在预算内追加新 attempt；ProgramRun 终态不可回拨，失败/取消后创建带 `retry_of_run_id`、新 idempotency key 的新 run。取消意图与 Worker 确认分离，通过 lock version 决定取消/成功竞争。
+- 边界：不合并 Job/Data/Research/Workflow 表，不保存原始 lease token，不把领域细状态并入五态，不让 ProgramRun 拥有 Task 状态或业务结果。本卡没有数据库迁移、repository、API、Worker 双写或 `/tasks` 页面。
+- 验证：15 项领域测试覆盖幂等创建/冲突、hashed lease、证据/checkpoint、重试 attempt、预算耗尽、取消竞争、产物完整性、终态恢复和 schema 负向路径；全量 Ruff、363 个源文件严格 Mypy、114 项相关回归、完整 API `1013 passed, 17 skipped`、状态语义、事实所有权和能力清单门禁通过。
+- 下一卡：CARD-11 / `P01-G02-T03`（已完成）。
+
+### CARD-09：P01-G02-T01 定义 Task 领域契约
+
+- 状态：DONE（2026-08-12）。
+- 交付：[Task 领域契约 ADR](wealth-os-task-domain-contract.md)、`apps/api/app/domain/task.py` 和 `apps/api/app/schemas/task.py`；建立独立 frozen Task、显式 actor 权限、六态转换表、trigger/业务引用、owner/priority/due/remind、等待原因、唯一下一动作、Task 关系、连续时间线与恢复动作。
+- 边界：Task 不包含业务结果、程序状态或进度；不复用 WorkflowTask、WorkflowRun、JobRun 或数据域 TaskStatus，也不为旧状态增加兼容字段。本卡没有数据库迁移、repository、API、双写或 `/tasks` 页面。
+- 验证：13 项领域测试覆盖正常转换、人工等待、数据阻塞、确认、外部交接、恢复、取消权限、终态不可重开/修改、关系/提醒/schema 负向路径；定向 Ruff、严格 Mypy，以及状态语义、事实所有权、需求/能力清单门禁通过。
+- 下一卡：CARD-10 / `P01-G02-T02`。
+
+### CARD-30：P01-G01-T07 完成导航可访问性与窄屏验收
+
+- 状态：DONE（2026-08-12）。
+- 交付：侧栏直接消费最终 typed registry，统一渲染十个最终一级入口；已有入口使用 canonical href 和 `aria-current`，planned 的量化分析/任务管理为可聚焦、可解释、无 href 的 `aria-disabled` 按钮。面包屑避免根页面重复，Sidebar Trigger 声明展开关系，移动 Sheet 和 AI 抽屉关闭后归还焦点。
+- 退役：移除市场、证券、学习、系统等过渡一级身份；市场/证券有效能力并入投资研究二级入口，系统改为设置。按 `DEC-20260812-03/05/06` 物理删除不再进入最终架构的 `/learning` 聚合页，不提供兼容跳转。
+- 边界：没有创建 `/quant` 或 `/tasks`，没有实现 Task/ProgramRun、QuantProject 或 AI 输入能力；当前旧工作区中的有效研究、量化、组合与风险能力继续保留，等待对应阶段迁 canonical 子路由。
+- 验证：12 项 registry 与 18 项壳层定向测试、Web 57 个文件/287 项测试、lint、typecheck、production build、URL/能力/遗留执行清单及项目 policy 通过。Chrome `1440×900`、`390×844` 验证键盘顺序、2px 可见焦点环、选中态、面包屑、Sheet/AI 焦点归还、零横向溢出、planned/退役路径 404 和控制台零 warn/error。
+
+### CARD-31：P01-G01-T06 收敛连接管理与全局 AI 入口
+
+- 状态：DONE（2026-08-12）。
+- 交付：新增 `/settings/connections` 工作区，已有数据源仍回到数据管理维护 Source 事实，Zotero/Obsidian、AI/工具连接明确为后续能力；全局操作栏新增 AI 按钮与右侧抽屉，只展示当前页面范围、隐私边界和后续接入说明。
+- 退役：删除 `/brokers` redirect、无效 settings 动态 alias、设置概览中的 broker 连接/实盘/安全门展示，并从设置 API 投影移除 broker 状态依赖；旧路径不提供兼容层。
+- 边界：未实现 Connection 公共契约、授权/凭证、同步或 AI Gateway/输入/候选写入；没有删除离线账单、数据 Source、外部事实或历史数据库记录。
+- 验证：Web 57 个文件/277 项测试、lint、typecheck/build，设置 API 与 OpenAPI 类型契约 43 项定向测试、Ruff/Mypy、项目 policy 和 diff 检查通过；Chrome 桌面与 `390×844` 覆盖连接入口、AI 抽屉、焦点归还、无横向溢出、四个旧路径 404 和控制台无 warn/error。
+
+### CARD-29：P01-G01-T05 拆分投资决策与复盘
+
+- 状态：DONE（2026-08-12）。
+- 用户决策：`DEC-20260812-06` 要求删除不再使用的功能且不保留兼容性；继续以 `DEC-20260812-05` 的“最终架构未来是否使用”判断保留范围。
+- 交付：新增 `/decisions` canonical 页面与独立“投资决策”一级入口，复盘保持 `/reviews` 独立入口；把已发生外部事实迁入决策只读展示，继续保留未来会用于 AdjustmentProposal/Decision 的再平衡建议与风险能力。物理删除 `/orders`、`/performance`、旧计划/模拟执行面板和 Web 订单 mutation client，并让 plans/execution/records、无效 alias 与未知 workspace 直接 404。
+- 验证：Web 56 个文件/276 项测试、lint、typecheck、production build，API 工作台定向测试，URL/能力/状态/页面状态/执行边界/遗留来源机器清单和 diff 检查通过；Chrome 覆盖桌面 `1440×900`、窄屏 `390×844`、决策/复盘入口分离、决策到复盘跳转、旧 URL 404、无横向溢出及控制台错误；图形化检查发现并修复了空表头在窄屏逐字压缩的问题。
+- 边界：未删除 Order/Trade 数据库事实、后端历史读取、审计记录或合法只读导入；正式 Decision/DecisionItem/ExternalFactImport/ReconciliationIssue 仍由 P05 实施。本卡不把旧 OrderPlan UI 作为目标能力保留。
+
+### CARD-28：P01-G01-T04 移除不进入最终架构的工作流前端
+
+- 状态：DONE（2026-08-12）。
+- 用户决策：`DEC-20260812-05` 规定未来新架构要使用的功能保留、不再使用则删除；该决策不恢复 `DEC-20260812-04` 已禁止的旧路径兼容层。
+- 交付：从过渡侧栏和每日投资操作删除工作流入口；物理删除 `/workflows` route、WorkflowCenter、首页 WorkflowRun 聚合、Web client/type 和专属测试。工作台继续使用最终会保留的业务决策流程，待办直接进入原业务对象；学习页旧发起链接改到复盘改进行动。
+- 验证：API 工作台 9 项定向测试、Web 56 个文件/275 项测试、lint、顺序 typecheck、production build、URL/页面状态/能力/状态语义门禁、全项目 policy 和 diff 检查通过；Chrome 桌面 `1440×900` 与窄屏 `390×844` 均无“工作流”文案、链接或横向溢出，移动侧栏无旧入口，工作台业务链接可恢复，`/workflows` 原 URL 直接显示 404，且控制台无 warn/error。
+- 边界：`/tasks`、Task 与 ProgramRun 尚未上线，因此不生成计划死链或伪造替代能力。WorkflowRun 后端事实、模型/API/服务和审计记录只作为 P01-G02 迁移输入暂留；本卡不推断历史数据可删除。
+
+### CARD-27：P01-G01-T03 创建 `/home` 壳层并退役 `/dashboard`
+
+- 状态：DONE（2026-08-12）。
+- 用户决策：`DEC-20260812-04` 取代原兼容方案；新架构不为老旧无效路径新增 alias、redirect、compat page 或 fallback。
+- 交付：使用现有可信 dashboard projection 创建 `/home`，把导航 registry、当前工作台入口、品牌、认证默认落点、注册完成和返回链接统一切到 `/home`；`home` 改为 `existing`，Task 空态可安全返回工作台；删除 `/dashboard` 页面和 registry 的全部 `legacyAliases`。
+- 验证：旧路径解析契约明确返回 `null`，`/dashboard` 图形化验收为 404；`/home` 通过直接刷新、注册后恢复、桌面 `1440×900`、窄屏 `390×844`、控制台、恢复动作、移动侧栏和键盘焦点检查。API dashboard 9 项定向测试、Web 57 个文件/279 项测试、lint、typecheck、production build 和全项目 policy 通过；浏览器 READY 数据受隔离 SQLite 旧 schema 限制，由 dashboard 组件测试补齐。
+- 边界：复用当前投影，不伪造尚未存在的 Task/通知数据，不提前实现 P02 工作台五状态；其它过渡 route 由对应 canonical 切片直接退役，本卡不批量删除尚无替代能力的页面。
+
+### CARD-25：P01-G01-T02 完善导航项页面与响应式契约
+
+- 状态：DONE（2026-08-12）。
+- 交付：十个入口逐项补齐统一登录可见性、API 资源/动作授权、服务端徽标投影或 `none`、空态动作及目标可用性、桌面/窄屏内容顺序、高风险限制和计划项禁用原因；AI 保持无 href 的 `global-action/overlay`。
+- 验证：11 项 typed tests 直接对照页面状态 JSON，证明权限不靠隐藏 UI、徽标不由前端计算、空态不会生成计划死链、窄屏内容和证据不丢失；URL/页面状态/执行边界门禁、Web 57 个文件/279 项测试、lint、typecheck、production build 和全项目 policy 通过。
+- 边界：未新增 route、Link、组件或样式，未切换当前壳层，未实现 Task/ProgramRun 或 AI；因此没有生产 UI 变化，不伪造 Chrome 图形化验收。下一卡为 CARD-27/T03。
+
+### CARD-08：P01-G01-T01 定义最终导航注册表
+
+- 状态：DONE（2026-08-12）。
+- 交付：[最终导航注册表](wealth-os-navigation-registry.md)、十个最终一级入口的 typed registry、无 href 的全局 AI action、最长路径优先的 canonical/legacy alias 解析器和 7 项 Vitest 契约测试。
+- 验证：当时验证 key/canonical href 唯一、“工作流/学习/券商”不进入最终一级项及旧 alias 只解析不渲染；`DEC-20260812-04` 已在 T03 删除 alias 支持，当前契约改为旧路径拒绝解析。URL 与页面状态校验、Web lint/typecheck、57 个文件/275 项测试通过。
+- 边界：未切换当前壳层、未创建 `/home`、`/quant`、`/decisions`、`/tasks`，也未实现 AI 触发器；没有生产 UI 变化，因此不伪造 Chrome 图形化验收。下一卡为 CARD-25/T02。
 
 ### CARD-26：P00-G02-T07 物理移除 PaperBroker 与真实券商连接器
 

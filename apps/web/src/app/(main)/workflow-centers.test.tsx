@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeMocks = vi.hoisted(() => ({
-  pathname: "/dashboard",
+  pathname: "/home",
   searchParams: new URLSearchParams(),
 }));
 
@@ -96,10 +96,11 @@ import ResearchPage from "./research/page";
 import ReviewsPage from "./reviews/page";
 import SettingsPage from "./settings/page";
 import TradingPage from "./trading/page";
+import DecisionsPage from "./decisions/page";
 
 describe("中心页面", () => {
   beforeEach(() => {
-    routeMocks.pathname = "/dashboard";
+    routeMocks.pathname = "/home";
     routeMocks.searchParams = new URLSearchParams();
   });
 
@@ -138,37 +139,22 @@ describe("中心页面", () => {
     expect(screen.queryByText("策略信号、处理状态和交易候选")).toBeNull();
   });
 
-  it("旧交易计划路径降级到安全的组合概览", () => {
-    routeMocks.pathname = "/trading/plans";
-
-    render(<TradingPage />);
-
-    expect(screen.getByRole("heading", { name: "组合与风险" })).toBeTruthy();
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByText("交易意图、预检查和人工确认")).toBeNull();
-    expect(screen.getByText("交易 overview 模块：access-token")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "交易计划" })).toBeNull();
-    expect(screen.queryByText("组合模块")).toBeNull();
-  });
-
-  it("旧交易计划参数不会重新启用交易草稿", () => {
-    routeMocks.pathname = "/trading/plans";
-    routeMocks.searchParams = new URLSearchParams(
-      "source_type=signal&source_id=signal-1&market=CN&symbol=600000.SS&side=buy&quantity=1000&limit_price=10.50",
-    );
-
-    render(<TradingPage />);
-
-    expect(screen.getByText("交易 overview 模块：access-token")).toBeTruthy();
-    expect(screen.queryByText(/来源：signal/)).toBeNull();
-  });
-
   it("交易支持目标组合与再平衡独立入口", () => {
     routeMocks.pathname = "/trading/rebalance";
 
     render(<TradingPage />);
 
     expect(screen.getByText("交易 rebalance 模块：access-token")).toBeTruthy();
+  });
+
+  it("投资决策使用独立 canonical 页面并展示已发生外部事实", () => {
+    routeMocks.pathname = "/decisions";
+
+    render(<DecisionsPage />);
+
+    expect(screen.getByRole("heading", { name: "投资决策" })).toBeTruthy();
+    expect(screen.getByText("交易 records 模块：access-token")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "进入复盘" }).getAttribute("href")).toBe("/reviews");
   });
 
   it("复盘拆分为总览、每日复盘、交易复盘和绩效分析内容", () => {

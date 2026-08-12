@@ -117,7 +117,7 @@ export function ResearchSignalPanel({
                       </EmptyActionGroup>
                     }
                   >
-                    暂无待处理策略信号。先回到策略验证确认最近运行与回测结果，再决定是否生成交易意图。
+                    暂无待处理策略信号。先回到策略验证确认最近运行与回测结果，再决定是否形成调整建议。
                   </EmptyState>
                 </TableCell>
               </TableRow>
@@ -184,7 +184,7 @@ function signalDraftHref(signal: SignalRead) {
     params.set("limit_price", suggestedLimitPrice);
   }
 
-  return `/trading/plans?${params.toString()}`;
+  return `/decisions?${params.toString()}`;
 }
 
 function signalDraftAction(signal: SignalRead) {
@@ -202,7 +202,7 @@ function signalDraftAction(signal: SignalRead) {
   if (missingFields.length > 0) {
     return {
       href: signalDraftHref(signal),
-      label: "补充交易参数",
+      label: "补充建议参数",
       readiness: `缺少${missingFields.join("和")}`,
       tone: "degraded" as const,
     };
@@ -215,7 +215,7 @@ function signalDraftAction(signal: SignalRead) {
 
   return {
     href: signalDraftHref(signal),
-    label: "生成交易意图",
+    label: "形成调整建议",
     readiness: `参数完整：${directionText(signal.direction)} ${signal.symbol} · ${formatSignalQuantity(quantity)} 股 · 限价 ${formatSignalPrice(limitPrice)}`,
     tone: "ok" as const,
   };

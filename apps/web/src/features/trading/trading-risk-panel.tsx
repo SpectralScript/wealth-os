@@ -686,10 +686,10 @@ export function TradingRiskPanel({
               action={
                 <EmptyActionGroup label="券商对账巡检路径">
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/trading/execution">查看账户同步</Link>
+                    <Link href="/decisions">查看外部事实</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/settings/trading-access">配置交易接入</Link>
+                    <Link href="/settings/trading-access">管理组合账户</Link>
                   </Button>
                 </EmptyActionGroup>
               }
@@ -730,7 +730,7 @@ export function TradingRiskPanel({
                   <EvidenceList
                     className="bg-muted/20"
                     emptyActionItems={[
-                      { href: "/trading/plans", label: "查看交易计划" },
+                      { href: "/decisions", label: "查看投资决策" },
                       { href: "/data/runs", label: "查看同步任务", variant: "outline" },
                     ]}
                     emptyActionsLabel="风控证据恢复路径"
@@ -747,7 +747,7 @@ export function TradingRiskPanel({
               action={
                 <EmptyActionGroup label="交易前检查恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/trading/plans">查看交易计划</Link>
+                    <Link href="/decisions">查看投资决策</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/settings/trading-access">配置交易接入</Link>
@@ -755,7 +755,7 @@ export function TradingRiskPanel({
                 </EmptyActionGroup>
               }
             >
-              暂无交易前检查。先回到待审核交易计划运行预检查，确认通过、警告或阻断原因后再决定是否批准。
+              暂无建议预检查。先回到待审核调整建议运行预检查，确认通过、警告或阻断原因后再决定是否批准。
             </EmptyState>
           ) : null}
         </div>
@@ -812,7 +812,7 @@ export function TradingRiskPanel({
                 </EmptyActionGroup>
               }
             >
-              暂无交易数据质量问题。继续核对行情、持仓和成交同步任务，避免用过期数据批准交易计划。
+              暂无决策数据质量问题。继续核对行情、持仓和成交同步任务，避免用过期数据批准调整建议。
             </EmptyState>
           ) : null}
         </div>
@@ -853,7 +853,7 @@ export function TradingRiskPanel({
                     <Link href="/settings/trading-access">配置交易接入</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/trading/execution">查看订单执行</Link>
+                    <Link href="/decisions">查看外部事实</Link>
                   </Button>
                 </EmptyActionGroup>
               }

@@ -42,7 +42,7 @@ describe("PageIntroCard", () => {
     render(
       <PageIntroCard
         actionItems={[
-          { href: "/trading/plans", label: "进入交易计划" },
+          { href: "/decisions", label: "进入投资决策" },
           { href: "/trading/risk", label: "检查风控安全", variant: "outline" },
         ]}
         actionsLabel="交易快捷入口"
@@ -52,8 +52,8 @@ describe("PageIntroCard", () => {
     );
 
     const actions = screen.getByRole("group", { name: "交易快捷入口" });
-    expect(within(actions).getByRole("link", { name: "进入交易计划" }).getAttribute("href")).toBe(
-      "/trading/plans",
+    expect(within(actions).getByRole("link", { name: "进入投资决策" }).getAttribute("href")).toBe(
+      "/decisions",
     );
     expect(within(actions).getByRole("link", { name: "检查风控安全" }).getAttribute("href")).toBe(
       "/trading/risk",

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeMocks = vi.hoisted(() => ({
-  pathname: "/dashboard",
+  pathname: "/home",
   replace: vi.fn(),
   search: "",
   status: "anonymous" as "loading" | "authenticated" | "anonymous",
@@ -26,7 +26,7 @@ import { ProtectedRoute } from "./protected-route";
 
 describe("受保护路由", () => {
   beforeEach(() => {
-    routeMocks.pathname = "/dashboard";
+    routeMocks.pathname = "/home";
     routeMocks.replace.mockClear();
     routeMocks.search = "";
     routeMocks.status = "anonymous";
@@ -40,13 +40,13 @@ describe("受保护路由", () => {
     );
 
     await waitFor(() => {
-      expect(routeMocks.replace).toHaveBeenCalledWith("/login?next=%2Fdashboard");
+      expect(routeMocks.replace).toHaveBeenCalledWith("/login?next=%2Fhome");
     });
     expect(screen.queryByText("Private workspace")).toBeNull();
   });
 
   it("匿名访问者跳转登录页时会保留业务查询参数", async () => {
-    routeMocks.pathname = "/trading/plans";
+    routeMocks.pathname = "/decisions";
     routeMocks.search = "source_type=signal";
 
     render(
@@ -57,7 +57,7 @@ describe("受保护路由", () => {
 
     await waitFor(() => {
       expect(routeMocks.replace).toHaveBeenCalledWith(
-        "/login?next=%2Ftrading%2Fplans%3Fsource_type%3Dsignal",
+        "/login?next=%2Fdecisions%3Fsource_type%3Dsignal",
       );
     });
   });

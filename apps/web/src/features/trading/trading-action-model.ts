@@ -26,17 +26,13 @@ function actionLabel(severity: string) {
   return "跟踪";
 }
 
-function recordAnchor(prefix: string, subjectId: string | null) {
-  return subjectId ? `#${prefix}-${encodeURIComponent(subjectId)}` : "";
-}
-
 function actionHref(subjectType: string, subjectId: string | null) {
   if (subjectType === "order_plan") {
-    return `/trading/plans${recordAnchor("order-plan", subjectId)}`;
+    return "/decisions";
   }
 
   if (subjectType === "order") {
-    return `/trading/execution${recordAnchor("order", subjectId)}`;
+    return "/decisions";
   }
 
   if (subjectType === "trade") {
@@ -69,11 +65,11 @@ function actionHref(subjectType: string, subjectId: string | null) {
 
 function actionCtaLabel(subjectType: string) {
   if (subjectType === "order_plan") {
-    return "去检查交易计划";
+    return "去查看投资决策";
   }
 
   if (subjectType === "order") {
-    return "去跟踪订单执行";
+    return "去核对外部事实";
   }
 
   if (subjectType === "trade") {
@@ -121,34 +117,34 @@ export function buildTradingOverviewActionItems(
 
   if (summary.pending_risk_count > 0) {
     fallbackItems.push({
-      title: "有交易计划等待预检查",
-      description: `${summary.pending_risk_count} 个计划需要完成交易前风控检查，检查通过后再进入人工确认。`,
-      label: "交易计划",
+      title: "有调整建议等待风险检查",
+      description: `${summary.pending_risk_count} 个建议需要完成风险检查，检查通过后再进入本人确认。`,
+      label: "调整建议",
       actionLabel: "去执行预检查",
       tone: "degraded",
-      href: "/trading/plans",
+      href: "/decisions",
     });
   }
 
   if (summary.warn_order_plan_count > 0) {
     fallbackItems.push({
-      title: "有预警计划需要说明",
-      description: `${summary.warn_order_plan_count} 个计划触发预警，需补充理由或主动拒绝。`,
+      title: "有预警建议需要说明",
+      description: `${summary.warn_order_plan_count} 个建议触发预警，需补充理由或主动拒绝。`,
       label: "预警",
       actionLabel: "去说明预警计划",
       tone: "degraded",
-      href: "/trading/plans",
+      href: "/decisions",
     });
   }
 
   if (summary.submitted_order_count > 0) {
     fallbackItems.push({
-      title: "有订单等待执行跟踪",
-      description: `${summary.submitted_order_count} 笔订单已提交，需跟踪成交、撤单或异常回报。`,
-      label: "订单执行",
-      actionLabel: "去跟踪订单",
+      title: "有历史执行事实需要核对",
+      description: `${summary.submitted_order_count} 条历史执行记录需要核对状态与来源。`,
+      label: "外部事实",
+      actionLabel: "去核对外部事实",
       tone: "neutral",
-      href: "/trading/execution",
+      href: "/decisions",
     });
   }
 

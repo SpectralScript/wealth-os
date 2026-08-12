@@ -120,7 +120,10 @@ export function WealthOsTradingCenter({
     );
   }
 
-  const definition = getWorkflowWorkspaceDefinition("trading", workspace);
+  const definition = getWorkflowWorkspaceDefinition(
+    workspace === "records" ? "decisions" : "trading",
+    workspace,
+  );
   const activeSafetySwitch = overview
     ? activeBrokerSafetySwitch(overview.broker_status)
     : false;
@@ -132,7 +135,7 @@ export function WealthOsTradingCenter({
           actionItems={[
             { href: "/trading/rebalance", label: "审阅再平衡建议" },
             { href: "/trading/risk", label: "检查组合风险" },
-            { href: "/trading/records", label: "核对历史记录" },
+            { href: "/decisions", label: "核对外部事实" },
           ]}
           actionsLabel="组合快捷入口"
           aside={overview ? (
@@ -170,13 +173,12 @@ export function WealthOsTradingCenter({
           title={definition.label}
         >
           {workspace === "overview" ? (
-            <TradingOverviewPanel externalExecutionClosed overview={overview} />
+            <TradingOverviewPanel overview={overview} />
           ) : null}
           {workspace === "positions" ? (
             <TradingPositionsPanel
               accessToken={accessToken}
               canManageCorporateActions={canManageCorporateActions}
-              externalExecutionClosed
               onUpdated={loadOverview}
               overview={overview}
             />
@@ -189,7 +191,7 @@ export function WealthOsTradingCenter({
             />
           ) : null}
           {workspace === "records" ? (
-            <TradingRecordsPanel externalExecutionClosed overview={overview} />
+            <TradingRecordsPanel overview={overview} />
           ) : null}
           {workspace === "risk" ? (
             <TradingRiskPanel

@@ -2,7 +2,7 @@
 
 类型：响应式产品契约与测试 fixture
 状态：`P00-G03-T06 DONE`
-最后核验：2026-08-11
+最后核验：2026-08-12
 权威范围：十个一级入口、全局 AI、正式页面状态、桌面/窄屏布局和跨模块恢复旅程
 
 ## 交付结论
@@ -12,8 +12,13 @@
 
 - 精确覆盖工作台、数据管理、投资研究、量化分析、组合管理、风险管理、投资决策、复盘、任务管理、
   设置十个一级入口，以及不占一级导航的全局 AI 抽屉。
-- `/home`、`/quant`、`/decisions`、`/tasks` 明确标为 `PLANNED`；六个可解析入口标为
-  `EXISTING`，AI 标为 `GLOBAL_ACTION`，不把目标 URL 或 fixture 冒充当前产品能力。
+- `/home` 已由 `P01-G01-T03` 标为 `EXISTING`，`/decisions` 已由 `P01-G01-T05` 标为
+  `EXISTING`；`/quant`、`/tasks` 仍明确标为 `PLANNED`，其余可解析入口保持 `EXISTING`。AI 标为 `GLOBAL_ACTION`，不把目标 URL 或
+  fixture 冒充当前产品能力。
+- `P01-G01-T06` 已上线 `/settings/connections` 信息架构壳层和全局 AI 按钮/抽屉；连接列表、授权健康、AI Gateway、上下文和候选动作仍保持后续任务边界，当前 UI 不伪造这些能力。
+- `P01-G01-T07` 已让最终十个一级入口直接驱动桌面侧栏与窄屏 Sheet；`/quant`、`/tasks` 保持可聚焦且有禁用原因但无 href，`/learning` 已删除。
+- 量化与决策仍登记可用的过渡业务入口；任务管理不再登记 `/workflows`，因为旧 Workflow
+  前端不会进入最终架构且已由 `P01-G01-T04` 物理删除。
 - 每个表面按统一顺序覆盖 `LOADING`、`EMPTY`、`READY`、`WAITING_HUMAN`、`BLOCKED`、
   `FAILED`、`RECOVERY` 七种正式状态，共 77 个页面状态。除加载态外，每个状态都有中文标题、
   稳定主动作、代表性 fixture 和用户可验证预期。
@@ -45,13 +50,12 @@ Dialog 焦点归还和 reduced motion。业务页面仍不得使用原生控件�
 
 ## 当前实现边界
 
-本切片选择“代表性页面状态清单”而不是新建低保真应用，因为后续 P01..P07 会在现有 Next.js 项目中
-逐模块实施这些页面。当前只新增测试 fixture、校验器和 Vitest，不修改生产 route、组件、样式或 API，
-也不承诺 77 个状态已经可在浏览器中访问。
+本清单本身仍是代表性状态契约，不承诺 77 个状态已经可在浏览器中访问。后续 P01..P07 在现有 Next.js
+项目中逐模块实施；当前已由 T03/T05/T06 分别上线 `/home`、`/decisions`、连接入口与 AI 抽屉外壳，
+其余目标状态仍必须由对应切片实现并单独验收。
 
-由于没有新增或修改生产 UI，本切片不启动 development server，也不执行 Chrome 图形化测试。后续任一
-页面实现必须以本清单为输入，按 `docs/development/frontend-ui.md` 复用组件，并按测试指南在 Chrome 中
-覆盖成功、空、加载、错误、等待、恢复、键盘、焦点和两个冻结 viewport。
+生产页面实现必须以本清单为输入，按 `docs/development/frontend-ui.md` 复用组件，并按测试指南在 Chrome
+中覆盖对应状态、键盘、焦点和两个冻结 viewport；T06 的连接入口与 AI 抽屉据此执行桌面/窄屏验收。
 
 ## 验证
 

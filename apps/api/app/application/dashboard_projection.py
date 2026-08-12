@@ -500,7 +500,7 @@ def build_plan_and_risk_step(
             key="risk",
             title="形成计划并通过风控",
             evidence="等待模拟投资账本建立。",
-            href="/trading/plans",
+            href="/decisions",
             icon_key="risk",
         )
     if data.open_quality_issue_count > 0:
@@ -529,25 +529,25 @@ def build_plan_and_risk_step(
         return workflow_step(
             key="risk",
             title="形成计划并通过风控",
-            description="计划已经通过交易前检查，可以进入人工确认和模拟执行。",
+            description="调整建议已经通过风险检查，可以进入本人确认。",
             evidence=f"{summary.pass_order_plan_count} 个计划已通过风控。",
-            href="/trading/plans",
+            href="/decisions",
             icon_key="risk",
             status="completed",
             status_label="已通过",
-            action_label="查看已通过计划",
+            action_label="查看已通过建议",
         )
     if research.active_signal_count > 0:
         return workflow_step(
             key="risk",
             title="形成计划并通过风控",
-            description="把已确认的研究信号转为包含理由、数量和失效条件的交易计划。",
-            evidence=f"{research.active_signal_count} 条活跃信号可进入计划判断。",
-            href="/trading/plans",
+            description="把已确认的研究信号转为包含理由、数量和失效条件的调整建议。",
+            evidence=f"{research.active_signal_count} 条活跃信号可进入建议判断。",
+            href="/decisions",
             icon_key="risk",
             status="action",
-            status_label="等待计划",
-            action_label="创建交易计划",
+            status_label="等待建议",
+            action_label="形成调整建议",
         )
     return waiting_step(
         key="risk",
@@ -567,34 +567,34 @@ def build_execution_step(
     if settings.emergency_stop_active:
         return workflow_step(
             key="execution",
-            title="人工确认并模拟执行",
-            description="安全门阻断期间不允许提交或模拟成交。",
+            title="本人确认并记录外部事实",
+            description="安全门阻断期间不推进高影响决定；已发生事实仍只能通过只读导入记录。",
             evidence="紧急停止已启用。",
             href="/settings/trading-access",
             icon_key="execution",
             status="blocked",
             status_label="禁止执行",
-            action_label="检查安全门",
+            action_label="检查风险约束",
         )
     if summary.submitted_order_count > 0:
         return workflow_step(
             key="execution",
-            title="人工确认并模拟执行",
-            description="跟踪已提交订单，确认成交、撤单或异常回报。",
+            title="本人确认并记录外部事实",
+            description="核对历史执行记录，并确认已发生事实的状态与来源。",
             evidence=f"{summary.submitted_order_count} 笔订单等待执行跟踪。",
-            href="/trading/execution",
+            href="/decisions",
             icon_key="execution",
             status="action",
             status_label="执行中",
-            action_label="跟踪订单执行",
+            action_label="核对外部事实",
         )
     if summary.trade_count > 0:
         return workflow_step(
             key="execution",
-            title="人工确认并模拟执行",
-            description="订单执行事实已经形成，可进入交易归因和复盘。",
+            title="本人确认并记录外部事实",
+            description="已发生的外部事实已经形成，可进入交易归因和复盘。",
             evidence=f"{summary.trade_count} 条成交记录。",
-            href="/trading/records",
+            href="/decisions",
             icon_key="execution",
             status="completed",
             status_label="已形成成交",
@@ -603,20 +603,20 @@ def build_execution_step(
     if summary.pass_order_plan_count > 0:
         return workflow_step(
             key="execution",
-            title="人工确认并模拟执行",
-            description="核对计划理由与风险结果后，由用户明确确认模拟提交。",
+            title="本人确认并记录外部事实",
+            description="核对建议理由与风险结果后，由用户明确作出投资决定。",
             evidence=f"{summary.pass_order_plan_count} 个计划可进入人工确认。",
-            href="/trading/plans",
+            href="/decisions",
             icon_key="execution",
             status="action",
             status_label="等待确认",
-            action_label="确认并提交计划",
+            action_label="确认投资决定",
         )
     return waiting_step(
         key="execution",
-        title="人工确认并模拟执行",
-        evidence="等待计划通过风控。",
-        href="/trading/plans",
+        title="本人确认并记录外部事实",
+        evidence="等待调整建议通过风险检查。",
+        href="/decisions",
         icon_key="execution",
     )
 
@@ -736,7 +736,7 @@ def build_dashboard_priority_items(
             86,
             title="尚未建立账本账户",
             description="缺少可用于核对现金、持仓和账户边界的账本账户。",
-            href="/dashboard#investment-workflow",
+            href="/home#investment-workflow",
             tone="neutral",
             label="账本账户",
             action_label="去创建模拟账本",
@@ -753,8 +753,8 @@ def build_dashboard_priority_items(
         )
     for pending in trading.pending_actions:
         href = {
-            "risk_check_required": "/trading/plans",
-            "warn_reason_required": "/trading/plans",
+            "risk_check_required": "/decisions",
+            "warn_reason_required": "/decisions",
             "signal_confirmation_required": "/research/signal-desk",
             "emergency_stop": "/settings/trading-access",
         }.get(pending.action_type, "/trading/risk")
@@ -833,7 +833,7 @@ def build_dashboard_verdict(
         return DashboardVerdictRead(
             tone="failed",
             label="先暂停交易动作",
-            description="存在高优先级安全约束，先处理阻断项，再进入计划确认或订单执行。",
+            description="存在高优先级安全约束，先处理阻断项，再进入本人确认。",
         )
     if priority_items:
         return DashboardVerdictRead(
@@ -881,7 +881,7 @@ def research_action(
     return workflow_step(
         key="research",
         title="形成可复现研究结论",
-        description="补齐当前研究证据，再决定是否把信号推进到交易计划。",
+        description="补齐当前研究证据，再决定是否把信号推进为调整建议。",
         evidence=evidence,
         href=href,
         icon_key="research",
@@ -895,9 +895,9 @@ def risk_action(evidence: str, action_label: str) -> DashboardWorkflowStepRead:
     return workflow_step(
         key="risk",
         title="形成计划并通过风控",
-        description="计划必须完成交易前检查；阻断不可绕过，预警必须记录理由。",
+        description="调整建议必须完成风险检查；阻断不可绕过，预警必须记录理由。",
         evidence=evidence,
-        href="/trading/plans",
+        href="/decisions",
         icon_key="risk",
         status="action",
         status_label="需要处理",

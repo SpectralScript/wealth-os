@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import Account, BrokerConnection, Portfolio, User
+from app.models import Account, Portfolio, User
 
 
 @contextmanager
@@ -80,15 +80,7 @@ def seed_settings_fixture(session_local: sessionmaker[Session], user_email: str)
             cash_balance=Decimal("120000.00"),
             available_cash=Decimal("80000.00"),
         )
-        connection = BrokerConnection(
-            user=user,
-            broker_type="paper",
-            environment="sandbox",
-            display_name="Paper Sandbox",
-            status="connected",
-            capabilities={"place_order": True, "query_positions": True},
-        )
-        db.add_all([portfolio, account, connection])
+        db.add_all([portfolio, account])
         db.commit()
 
 
@@ -99,7 +91,7 @@ def test_settings_overview_requires_authentication() -> None:
     assert response.status_code == 401
 
 
-def test_settings_overview_aggregates_identity_accounts_brokers_sessions_and_system() -> None:
+def test_settings_overview_aggregates_identity_accounts_sessions_and_system() -> None:
     with build_api_client() as (client, session_local):
         tokens = register_user(client, "settings-overview@example.com")
         seed_settings_fixture(session_local, "settings-overview@example.com")
@@ -110,9 +102,9 @@ def test_settings_overview_aggregates_identity_accounts_brokers_sessions_and_sys
     payload = response.json()
     assert payload["user"]["email"] == "settings-overview@example.com"
     assert payload["summary"]["active_account_count"] == 1
-    assert payload["summary"]["broker_connection_count"] == 1
     assert payload["summary"]["active_session_count"] == 1
     assert payload["accounts"][0]["name"] == "A 股现金账户"
-    assert payload["broker_status"]["connections"][0]["display_name"] == "Paper Sandbox"
+    assert "broker_status" not in payload
+    assert "broker_connection_count" not in payload["summary"]
     assert payload["sessions"][0]["user_agent"] == "SettingsBrowser/1.0"
     assert payload["system_status"]["database"]["status"] == "ok"

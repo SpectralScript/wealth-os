@@ -1,0 +1,85 @@
+[
+  {
+    "case": "completed-workflow-with-rejected-business-result",
+    "source_type": "WorkflowRun",
+    "source_id": "workflow-completed-001",
+    "status": "COMPLETED",
+    "owner_ref": "user:fixture",
+    "business_result_status": "REJECTED"
+  },
+  {
+    "case": "waiting-human-workflow",
+    "source_type": "WorkflowRun",
+    "source_id": "workflow-waiting-001",
+    "status": "WAITING_HUMAN",
+    "owner_ref": "user:fixture",
+    "waiting_reason": "等待用户确认候选调整。"
+  },
+  {
+    "case": "failed-job-with-complete-evidence",
+    "source_type": "JobRun",
+    "source_id": "job-failed-001",
+    "status": "failed",
+    "owner_ref": "user:fixture",
+    "runner_name": "python-backtest",
+    "runner_version": "2026.08.12",
+    "configuration_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "environment_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "idempotency_key": "fixture-job-failed-001",
+    "error_code": "strategy_runtime_error",
+    "input_evidence": [
+      {
+        "owner": "data",
+        "object_type": "dataset_snapshot",
+        "object_id": "snapshot-fixture-001",
+        "version": "17",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  {
+    "case": "cancelled-data-run",
+    "source_type": "DataRun",
+    "source_id": "data-cancelled-001",
+    "status": "cancelled",
+    "owner_ref": "user:fixture",
+    "runner_name": "data-pipeline",
+    "runner_version": "2026.08.12",
+    "configuration_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "environment_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "idempotency_key": "fixture-data-cancelled-001",
+    "input_evidence": [
+      {
+        "owner": "data",
+        "object_type": "source_revision",
+        "object_id": "source-revision-fixture-001",
+        "version": "3",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  {
+    "case": "job-with-incomplete-input-evidence",
+    "source_type": "JobRun",
+    "source_id": "job-incomplete-001",
+    "status": "succeeded",
+    "owner_ref": "user:fixture",
+    "runner_name": "python-backtest",
+    "input_evidence": [
+      {
+        "owner": "legacy-job",
+        "object_type": "payload",
+        "object_id": "job-incomplete-001",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  {
+    "case": "research-run-reuses-linked-job-program-run",
+    "source_type": "ResearchRun",
+    "source_id": "research-completed-001",
+    "status": "completed",
+    "owner_ref": "user:fixture",
+    "linked_job_run_id": "job-failed-001"
+  }
+]

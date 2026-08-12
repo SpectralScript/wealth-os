@@ -1,17 +1,9 @@
 import type {
-  OrderCancelRequest,
-  OrderPlanApproveRequest,
-  OrderPlanCreate,
-  OrderPlanRead,
-  OrderPlanRejectRequest,
-  OrderPlanRiskCheckRequest,
-  OrderRead,
-  SimulatedFillRequest,
   TradeRead,
 } from "@/types/order";
 import type { TradingOverviewFilters, TradingOverviewRead } from "@/types/trading";
 
-import { getJson, postJson } from "./core";
+import { getJson } from "./core";
 
 export function fetchTrades(
   accessToken: string | null | undefined,
@@ -29,73 +21,6 @@ export function fetchTrades(
   }
   const query = params.toString();
   return getJson<TradeRead[]>(`/api/v1/orders/trades${query ? `?${query}` : ""}`, accessToken);
-}
-
-export function createOrderPlan(
-  accessToken: string,
-  payload: OrderPlanCreate,
-): Promise<OrderPlanRead> {
-  return postJson<OrderPlanRead, OrderPlanCreate>("/api/v1/orders/plans", payload, accessToken);
-}
-
-export function runOrderPlanRiskCheck(
-  accessToken: string,
-  planId: string,
-  payload: OrderPlanRiskCheckRequest,
-): Promise<OrderPlanRead> {
-  return postJson<OrderPlanRead, OrderPlanRiskCheckRequest>(
-    `/api/v1/orders/plans/${encodeURIComponent(planId)}/risk-check`,
-    payload,
-    accessToken,
-  );
-}
-
-export function approveOrderPlan(
-  accessToken: string,
-  planId: string,
-  payload: OrderPlanApproveRequest,
-): Promise<OrderRead> {
-  return postJson<OrderRead, OrderPlanApproveRequest>(
-    `/api/v1/orders/plans/${encodeURIComponent(planId)}/approve`,
-    payload,
-    accessToken,
-  );
-}
-
-export function rejectOrderPlan(
-  accessToken: string,
-  planId: string,
-  payload: OrderPlanRejectRequest,
-): Promise<OrderPlanRead> {
-  return postJson<OrderPlanRead, OrderPlanRejectRequest>(
-    `/api/v1/orders/plans/${encodeURIComponent(planId)}/reject`,
-    payload,
-    accessToken,
-  );
-}
-
-export function simulateFillOrder(
-  accessToken: string,
-  orderId: string,
-  payload: SimulatedFillRequest = {},
-): Promise<TradeRead> {
-  return postJson<TradeRead, SimulatedFillRequest>(
-    `/api/v1/orders/${encodeURIComponent(orderId)}/simulate-fill`,
-    payload,
-    accessToken,
-  );
-}
-
-export function cancelOrder(
-  accessToken: string,
-  orderId: string,
-  payload: OrderCancelRequest,
-): Promise<OrderRead> {
-  return postJson<OrderRead, OrderCancelRequest>(
-    `/api/v1/orders/${encodeURIComponent(orderId)}/cancel`,
-    payload,
-    accessToken,
-  );
 }
 
 export function fetchTradingOverview(

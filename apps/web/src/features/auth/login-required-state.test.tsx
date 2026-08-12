@@ -23,8 +23,8 @@ describe("LoginRequiredState", () => {
     );
     const recoveryActions = screen.getByRole("group", { name: "登录恢复路径" });
     expect(within(recoveryActions).getByRole("link", { name: "登录系统" })).toBeTruthy();
-    expect(within(recoveryActions).getByRole("link", { name: "返回今日总览" }).getAttribute("href")).toBe(
-      "/dashboard",
+    expect(within(recoveryActions).getByRole("link", { name: "返回工作台" }).getAttribute("href")).toBe(
+      "/home",
     );
   });
 });

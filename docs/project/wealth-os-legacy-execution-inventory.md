@@ -129,8 +129,8 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 | LEG-CONFIG-006 | 基础 Compose 服务 | `compose.yml` | `broker-worker`、`broker-scheduler` 已移除 | 四环境默认拓扑不含 broker 进程 | 四环境 Compose config | P00-G02-T05 DONE |
 | LEG-CONFIG-007 | IBKR connector image | `infra/docker/api.Dockerfile`、`compose.development.yml` | Docker target 与 development profile 服务均移除 | 默认与显式 `ibkr` profile 均不能启动该 target | Compose config 测试 | P00-G02-T05 DONE |
 | LEG-CONFIG-008 | WealthOS CLI | `scripts/wealth-os` | 不再识别 broker live 配置或 ping broker-worker | CLI 不再固化旧拓扑 | CLI 测试 | P00-G02-T05 DONE |
-| LEG-CONFIG-009 | Web 导航与生产工作区 | `main-navigation.ts`、`wealth-os-*-center.tsx` | 只装配组合、持仓、建议、风险、历史与内部账户 | 不渲染订单计划/执行、FX submit/confirm、凭证或准入动作 | 305 项 Web 测试、build 与 Chrome 验收 | P00-G02-T05 DONE |
-| LEG-CONFIG-010 | 架构/部署测试与执行边界门禁 | `test_product_boundary_architecture.py`、`test_compose_config.sh`、执行边界 allowlist | 当前 95 个 surface 明确归类；生产 broker registry/Compose/settings 均为空 | 新增或重装配仍失败关闭；旧外部写源码只允许减少 | 定向测试、受控注入与来源快照 LEG-SRC-004 | P00-G02-T05 DONE |
+| LEG-CONFIG-009 | Web 导航与生产工作区 | `main-navigation.ts`、`wealth-os-*-center.tsx` | 当前壳层直接消费最终 registry；量化/任务保持 planned，组合、持仓、建议、风险、历史与内部账户继续只读或内部受控 | 不渲染订单计划/执行、FX submit/confirm、凭证或准入动作；不恢复旧一级项或 alias | 287 项当前 Web 测试、build、执行边界门禁与 T07 Chrome 宽窄屏验收 | P00-G02-T05 DONE，P01-G01-T07 复核 |
+| LEG-CONFIG-010 | 架构/部署测试与执行边界门禁 | `test_product_boundary_architecture.py`、`test_compose_config.sh`、执行边界 allowlist | 当前 65 个 surface 明确归类；生产 broker registry/Compose/settings 均为空 | 新增或重装配仍失败关闭；旧外部写源码只允许减少 | 定向测试、受控注入与来源快照 LEG-SRC-004 | P00-G02-T05 DONE；P01-G01-T01 复核兼容 alias |
 
 ## 6. 当前环境的安全观察
 
@@ -150,10 +150,10 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 
 | ID | 范围 | 文件数 | 聚合 SHA-256 | 覆盖方法 |
 | --- | --- | --- | --- | --- |
-| LEG-SRC-001 | API 生产装配、路由、模型、应用服务、connector、order adapter、Worker/Scheduler | 30 | `268ba58a975631ebc4cbe233ab87b8b99c41e095883066a03348a733a99dfbb9` | 显式生产入口加 broker/order/FX/rebalance/live/credential/IBKR/QMT/PTrade/Futu 签名扫描；T07 后真实 connector、PaperBroker、凭证/准入服务和 broker Worker 必须物理不存在 |
-| LEG-SRC-002 | Web 生产页面、导航、trading/settings feature、API client 与类型 | 9 | `336c1f67482ed48bfd4ab27ef71a88ce7fe2901afccbe0b6292ce3c9641fb16e` | 显式入口加 broker/order/trading/rebalance/FX/credential/admission 路由和调用签名扫描；T07 后 connector 写 client、credential/live-admission UI 和旧中心必须物理不存在 |
+| LEG-SRC-001 | API 生产装配、路由、模型、应用服务、connector、order adapter、Worker/Scheduler | 30 | `0537014692f67b44a2045999f7ed813b9402a7d7e6223a782f16f79591471618` | 显式生产入口加 broker/order/FX/rebalance/live/credential/IBKR/QMT/PTrade/Futu 签名扫描；T07 后真实 connector、PaperBroker、凭证/准入服务和 broker Worker 必须物理不存在；P01-G01-T06 从设置聚合移除 broker 状态依赖，P01-G02-T03 从 API 组合根删除无关的旧 Workflow router，未扩大外部执行边界 |
+| LEG-SRC-002 | Web 生产页面、导航、trading/settings feature、API client 与类型 | 6 | `9660b20b5dd51bdce3a20b9f63b8caf9988531faf1a724125c3baef13807009a` | 显式入口加 broker/order/trading/rebalance/FX/credential/admission 路由和调用签名扫描；真实 connector 写 client、credential/live-admission UI 和旧中心必须物理不存在。P01-G01-T03 新建 `/home` 并删除 `/dashboard`；T04 删除旧 Workflow 产品面；T05 删除订单/执行面；T06 删除 `/brokers` redirect 并移除 broker 状态；T07 切换最终一级导航并删除学习聚合页 |
 | LEG-SRC-003 | 四环境 env examples、Compose、API Dockerfile、WealthOS CLI/脚本与 CI | 11 | `86026579a535c540185aa5241816b0b0d013c7832974f35aea9e7a958f08af26` | 固定核心装配，并扫描 `scripts/` 与 `.github/` 的 broker/connector/runtime 签名；不读取或固化本地 secret 文件内容；G03-T02..T06 与 G04-T01/T02 复核统一 verify 仅新增离线导入、研究、量化、手工执行/对账、页面状态和工程基线门禁，并将历史数据清单 Docker COPY 改向只读 archive；G04-T03 让 API test target 复制经 `.dockerignore` 过滤的完整仓库上下文；G04-T04 将统一 verify 的静态契约收口到 fail-closed CI policy，并把 test JWT 更新为 32 字符测试值，不恢复 broker 运行装配或连接真实外部系统 |
-| LEG-SRC-004 | API/Web/脚本相关测试、broker fixtures 与执行边界 allowlist | 46 | `0b80eb40644bab953e7bcc6591b9c8fff5411f7257c39b5df54b242a8af83663` | 文件名含 broker/order/rebalance/fx/trading/IBKR/Futu/compose，加两份架构边界测试和执行边界 allowlist；T07 删除真实 connector、PaperBroker、凭证/准入及旧中心专属测试，并保留离线 parser、历史事实和边界负向测试 |
+| LEG-SRC-004 | API/Web/脚本相关测试、broker fixtures 与执行边界 allowlist | 44 | `aadae9336f2277365670b5ed4490f3da702b038fa46d1487eec362c8d14c73fc` | 文件名含 broker/order/rebalance/fx/trading/IBKR/Futu/compose，加两份架构边界测试和执行边界 allowlist；T07 删除真实 connector、PaperBroker、凭证/准入及旧中心专属测试，并保留离线 parser、历史事实和边界负向测试。P01-G01-T05 删除旧计划/模拟执行 UI 测试，边界 allowlist 同步移除已消失的 mutation 与 `/trading/records` 导航 surface |
 | LEG-SRC-005 | order、broker、rebalance、FX、statement 相关 Alembic 迁移 | 19 | `5f585089428de7d1e2d26f0cfa258017239401657b3177455380f81df0b1d8cc` | 稳定迁移文件名签名扫描，只用于数据处置覆盖，不执行迁移 |
 
 自动校验入口为 `python3 scripts/verify_wealth_os_legacy_execution_inventory.py`，并接入统一 `./scripts/wealth-os test verify`。校验器固定验证旧外部写源码仍可供最终处置审计，同时生产 routes、Celery registry、Compose、Docker target、CLI、四环境 examples 与 Web 工作区保持不可达。
