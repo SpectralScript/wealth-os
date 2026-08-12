@@ -7,7 +7,7 @@
 
 本文定义 WealthOS 的状态分层，并把数据库字符串字段、Python `Enum/StrEnum`、Pydantic `Literal` 和前端类型/文案映射接到同一目录。目标语义来自[领域模型](../overview/domain-model.md)和[投资工作流](../overview/investment-workflow.md)，当前事实范围来自[实现映射](wealth-os-implementation-map.md)，状态恢复入口的 URL 迁移见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
-本切片只建立契约、冲突处置和自动门禁，不批量修改现有 enum/string、不迁移数据库，也不为缺少证据的历史记录推断状态。
+本目录只建立契约、冲突处置和自动门禁，不批量修改现有 enum/string、不迁移数据库，也不为缺少证据的历史记录推断状态。
 
 ## 状态分层规则
 

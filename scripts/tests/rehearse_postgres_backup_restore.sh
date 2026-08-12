@@ -148,7 +148,7 @@ MANIFEST_SHA256="$(python3 "${MANIFEST_TOOL}" checksum "${MANIFEST}")"
 BACKUP_SHA256="$(python3 "${MANIFEST_TOOL}" checksum "${BACKUP_FILE}")"
 umask 077
 set -o noclobber
-printf '{\n  "schema_version": 1,\n  "task_id": "P00-G04-T05",\n  "status": "verified",\n  "source_revision": "%s",\n  "synthetic_row_count": %s,\n  "synthetic_row_hash": "%s",\n  "backup_sha256": "%s",\n  "manifest_sha256": "%s",\n  "repeat_restore_count": 2\n}\n' \
+printf '{\n  "schema_version": 1,\n  "policy_id": "ci-policy-v1",\n  "status": "verified",\n  "source_revision": "%s",\n  "synthetic_row_count": %s,\n  "synthetic_row_hash": "%s",\n  "backup_sha256": "%s",\n  "manifest_sha256": "%s",\n  "repeat_restore_count": 2\n}\n' \
   "${SOURCE_REVISION}" "${SOURCE_COUNT}" "${SOURCE_HASH}" "${BACKUP_SHA256}" "${MANIFEST_SHA256}" >"${REPORT}"
 chmod 600 "${REPORT}"
 echo "PostgreSQL 备份恢复隔离演练通过：${REPORT}"

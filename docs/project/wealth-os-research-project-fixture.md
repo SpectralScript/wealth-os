@@ -1,7 +1,7 @@
 # WealthOS 研究项目代表性样本
 
 类型：产品证据与测试 fixture
-状态：`已完成基线 DONE`
+状态：当前参考 fixture
 最后核验：2026-08-11
 权威范围：研究项目、外部材料引用、正反证据、假设版本和人工确认结论的合成验收输入
 
@@ -30,7 +30,7 @@
 
 当前仓库只有量化研究运行、产物、新闻、关注列表和研究概览，没有正式的 `ResearchProject`、
 `MaterialReference`、`Evidence`、`Hypothesis` 或 `ResearchConclusion` 事实模型，也没有 Zotero/Obsidian
-Connection。因此本切片只冻结 `PLANNED_P03_G01_G03` 目标 fixture 和验收语义，不新增生产 API、
+Connection。因此本制品只冻结 `REFERENCE_R03` 参考 fixture 和验收语义，不新增生产 API、
 数据库迁移、连接授权、外部同步或前端页面。
 
 正式事实所有权、状态转换和旧研究对象兼容映射由 `R03` 实施；研究项目体验由 `R03` 实施；

@@ -1,7 +1,7 @@
 # WealthOS 导入失败与恢复样本
 
 类型：产品证据与测试 fixture
-状态：`已完成基线 DONE`
+状态：当前参考 fixture
 最后核验：2026-08-11
 权威范围：离线账单预检、整批阻断、逐行判定、失败证据保留和修复重导
 
@@ -24,7 +24,7 @@
 
 ## 当前实现边界
 
-本切片验证现有 `wealthquant-broker-history-csv-v1` parser 的失败关闭行为，没有新增生产 route、
+本制品验证现有 `wealthquant-broker-history-csv-v1` parser 的失败关闭行为，没有新增生产 route、
 数据库迁移或真实外部连接。当前服务在解析成功后才创建批次，因此缺列表头错误属于
 `rejected_before_batch`；其它异常创建 `blocked` 批次。只有无阻断的新批次可以进入 `review`，
 且 `apply` 仍要求人工理由和审查版本。服务还会按账户和源文件 SHA 去重，因此汇率恢复文件

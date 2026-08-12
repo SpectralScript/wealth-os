@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 P00-G03-T06 核心页面状态、响应式与恢复语义清单。"""
+"""校验 fixture-page-state-catalog-v1 核心页面状态、响应式与恢复语义清单。"""
 
 from __future__ import annotations
 
@@ -68,11 +68,11 @@ EXPECTED_AVAILABILITY = {
     "AI": "GLOBAL_ACTION",
 }
 EXPECTED_FIXTURE_REFS = {
-    "P00-G03-T01",
-    "P00-G03-T02",
-    "P00-G03-T03",
-    "P00-G03-T04",
-    "P00-G03-T05",
+    "fixture-representative-portfolio-v1",
+    "fixture-import-failures-v1",
+    "fixture-research-project-v1",
+    "fixture-quant-project-v1",
+    "fixture-decision-review-v1",
 }
 EXPECTED_PROHIBITED_PATTERNS = {
     "raw_form_controls_in_business_pages",
@@ -191,13 +191,13 @@ def _index_surfaces(
 
 def _validate_catalog_header(document: Mapping[str, object], errors: list[str]) -> None:
     if (
-        document.get("task_id") != "P00-G03-T06"
+        document.get("fixture_id") != "fixture-page-state-catalog-v1"
         or document.get("schema_version") != 1
         or document.get("synthetic") is not True
         or document.get("license") != "CC0-1.0"
-        or document.get("target_contract_status") != "PLANNED_P01_P07"
+        or document.get("target_contract_status") != "REFERENCE_R01_R07"
     ):
-        errors.append("page catalog 必须声明 T06、schema、合成许可和计划状态。")
+        errors.append("page catalog 必须声明稳定 fixture、schema、合成许可和参考状态。")
     if _strings(document.get("state_codes")) != EXPECTED_STATE_CODES:
         errors.append("page catalog 的七类状态顺序不正确。")
     if _strings(document.get("viewport_ids")) != [
@@ -237,8 +237,11 @@ def _validate_surface_contracts(
             or any(item not in known_requirement_ids for item in requirements)
         ):
             errors.append(f"{key} 包含重复或未知需求 ID。")
-        if not _strings(surface.get("implementation_tasks")):
-            errors.append(f"{key} 必须登记后续实现任务。")
+        implementation_stages = _strings(surface.get("implementation_stages"))
+        if not implementation_stages:
+            errors.append(f"{key} 必须登记主要实现阶段。")
+        elif any(re.fullmatch(r"R\d{2}", stage) is None for stage in implementation_stages):
+            errors.append(f"{key} 的 implementation_stages 必须使用 Rxx 阶段。")
         data_contract = _strings(surface.get("data_contract"))
         if len(data_contract) < 5 or len(data_contract) != len(set(data_contract)):
             errors.append(f"{key} 必须冻结至少五个不重复的页面数据契约字段。")
@@ -297,7 +300,7 @@ def _validate_surface_contracts(
                 if fixture_ref is not None:
                     errors.append(f"{key}.LOADING 不应伪造业务 fixture。")
             elif fixture_ref not in EXPECTED_FIXTURE_REFS:
-                errors.append(f"{key}.{code} 缺少 T01..T05 代表性证据。")
+                errors.append(f"{key}.{code} 缺少代表性 fixture 证据。")
             else:
                 fixture_refs.add(str(fixture_ref))
             if not state.get("expected"):
@@ -311,7 +314,7 @@ def _validate_component_contract(
     document: Mapping[str, object], errors: list[str]
 ) -> Mapping[str, object]:
     if (
-        document.get("task_id") != "P00-G03-T06"
+        document.get("fixture_id") != "fixture-page-state-catalog-v1"
         or document.get("design_system") != "shadcn/ui"
         or document.get("repository_component_root") != "apps/web/src/components/ui"
     ):
@@ -378,8 +381,8 @@ def _validate_component_contract(
 def _validate_journeys(
     document: Mapping[str, object], surfaces: set[str], errors: list[str]
 ) -> tuple[set[str], int, int]:
-    if document.get("task_id") != "P00-G03-T06":
-        errors.append("journeys 必须声明 P00-G03-T06。")
+    if document.get("fixture_id") != "fixture-page-state-catalog-v1":
+        errors.append("journeys 必须声明 fixture-page-state-catalog-v1。")
     journeys = _objects(document.get("journeys"))
     ids = [str(item.get("id", "")) for item in journeys]
     if len(journeys) != 5 or len(ids) != len(set(ids)) or not all(ids):
@@ -423,8 +426,8 @@ def _validate_expected(
     component_document: Mapping[str, object],
     errors: list[str],
 ) -> None:
-    if document.get("task_id") != "P00-G03-T06":
-        errors.append("expected contract 必须声明 P00-G03-T06。")
+    if document.get("fixture_id") != "fixture-page-state-catalog-v1":
+        errors.append("expected contract 必须声明 fixture-page-state-catalog-v1。")
     availability = Counter(
         str(item.get("current_availability")) for item in surfaces.values()
     )
@@ -453,9 +456,9 @@ def _validate_expected(
     }:
         errors.append("expected viewports 不一致。")
     if set(_strings(document.get("required_fixture_refs"))) != EXPECTED_FIXTURE_REFS:
-        errors.append("expected fixture refs 必须精确覆盖 T01..T05。")
+        errors.append("expected fixture refs 必须精确覆盖五类代表性 fixture。")
     if fixture_refs != EXPECTED_FIXTURE_REFS:
-        errors.append("页面状态与旅程必须实际使用全部 T01..T05 fixture。")
+        errors.append("页面状态与旅程必须实际使用全部代表性 fixture。")
     if _mapping(document.get("responsive_invariants")) != {
         "same_facts_across_viewports": True,
         "same_state_across_viewports": True,
@@ -491,14 +494,14 @@ def validate(fixture_root: Path) -> list[str]:
     errors: list[str] = []
     manifest = _load_json(fixture_root / "fixture-manifest.json", errors)
     if (
-        manifest.get("task_id") != "P00-G03-T06"
+        manifest.get("fixture_id") != "fixture-page-state-catalog-v1"
         or manifest.get("synthetic") is not True
         or manifest.get("contains_personal_data") is not False
         or manifest.get("contains_real_investment_data") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "PLANNED_P01_P07"
+        or manifest.get("target_contract_status") != "REFERENCE_R01_R07"
     ):
-        errors.append("manifest 必须声明 T06、合成、脱敏、许可和计划契约。")
+        errors.append("manifest 必须声明稳定 fixture、合成、脱敏、许可和参考契约。")
     _validate_files(fixture_root, manifest, errors)
 
     catalog = _load_json(fixture_root / "page-state-catalog.json", errors)
@@ -541,7 +544,7 @@ def validate(fixture_root: Path) -> list[str]:
         "桌面 `1440×900` 与窄屏 `390×844`",
         "现在先看什么、下一步做什么、从哪里恢复",
         "窄屏不得通过隐藏关键证据来缩短流程",
-        "本切片不新增生产页面",
+        "本制品不新增生产页面",
         "Task 完成不等于业务批准",
         "CC0-1.0",
     ):

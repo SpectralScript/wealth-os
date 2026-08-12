@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 P00-G03-T02 导入失败、部分失败与恢复样本契约。"""
+"""校验 fixture-import-failures-v1 导入失败、部分失败与恢复样本契约。"""
 
 from __future__ import annotations
 
@@ -172,7 +172,7 @@ def _validate_scenario(
         ):
             errors.append(f"{label} 的表头拒绝契约不完整。")
         if failure.get("message") != anomaly_contract.get("expected_message"):
-            errors.append(f"{label} 的解析错误与 T01 冻结期望不一致。")
+            errors.append(f"{label} 的解析错误与代表性组合冻结期望不一致。")
     else:
         if failure.get("status") != "blocked":
             errors.append(f"{label} 的阻断状态必须为 blocked。")
@@ -180,7 +180,7 @@ def _validate_scenario(
         codes = {str(item.get("code", "")) for item in findings}
         expected_codes = _strings(anomaly_contract.get("expected_finding_codes"))
         if codes != expected_codes:
-            errors.append(f"{label} 的 finding code 与 T01 冻结期望不一致。")
+            errors.append(f"{label} 的 finding code 与代表性组合冻结期望不一致。")
         if not findings or any(item.get("severity") != "blocking" for item in findings):
             errors.append(f"{label} 必须包含 blocking finding。")
         expected_count = anomaly_contract.get("expected_entry_count")
@@ -188,7 +188,7 @@ def _validate_scenario(
             expected_count is not None
             and failure.get("expected_entry_count") != expected_count
         ):
-            errors.append(f"{label} 的逐行条数与 T01 冻结期望不一致。")
+            errors.append(f"{label} 的逐行条数与代表性组合冻结期望不一致。")
 
     recovery = _mapping(scenario.get("recovery"))
     artifact = str(recovery.get("artifact", ""))
@@ -275,19 +275,19 @@ def validate(fixture_root: Path) -> list[str]:
     manifest = _load_json(fixture_root / "fixture-manifest.json", errors)
     scenarios_document = _load_json(fixture_root / "scenarios.json", errors)
     if (
-        manifest.get("task_id") != "P00-G03-T02"
+        manifest.get("fixture_id") != "fixture-import-failures-v1"
         or manifest.get("synthetic") is not True
         or manifest.get("contains_personal_data") is not False
         or manifest.get("license") != "CC0-1.0"
     ):
-        errors.append("manifest 必须声明 P00-G03-T02、合成、无个人数据和 CC0-1.0。")
+        errors.append("manifest 必须声明 fixture-import-failures-v1、合成、无个人数据和 CC0-1.0。")
     if (
-        scenarios_document.get("task_id") != "P00-G03-T02"
+        scenarios_document.get("fixture_id") != "fixture-import-failures-v1"
         or scenarios_document.get("synthetic") is not True
         or scenarios_document.get("contains_personal_data") is not False
         or scenarios_document.get("license") != "CC0-1.0"
     ):
-        errors.append("scenarios 必须声明 P00-G03-T02、合成、无个人数据和 CC0-1.0。")
+        errors.append("scenarios 必须声明 fixture-import-failures-v1、合成、无个人数据和 CC0-1.0。")
     forbidden = _find_forbidden_keys(manifest) + _find_forbidden_keys(
         scenarios_document
     )

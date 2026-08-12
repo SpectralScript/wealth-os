@@ -571,10 +571,10 @@ def load_manifest(path: Path) -> BoundaryManifest:
             raise ValueError(f"执行边界分类不合法：{classification}。")
         if not isinstance(definition.get("reason"), str) or not definition["reason"]:
             raise ValueError(f"{classification} 缺少 reason。")
-        if classification == "LEGACY_FROZEN" and definition.get("follow_up") != (
-            "P00-G02-T05"
+        if classification == "LEGACY_FROZEN" and definition.get("control_id") != (
+            "external-execution-boundary-v1"
         ):
-            raise ValueError("LEGACY_FROZEN 必须明确由 P00-G02-T05 关闭。")
+            raise ValueError("LEGACY_FROZEN 必须关联稳定的执行边界控制 ID。")
         raw_surfaces = definition.get("surfaces")
         if not isinstance(raw_surfaces, dict):
             raise ValueError(f"{classification} 缺少 surfaces。")

@@ -1,7 +1,7 @@
 # WealthOS 量化项目代表性样本
 
 类型：产品证据与测试 fixture
-状态：`已完成基线 DONE`
+状态：当前参考 fixture
 最后核验：2026-08-11
 权威范围：数据快照、策略版本、回测生命周期、恢复、可复现性和结果比较的合成验收输入
 
@@ -33,8 +33,8 @@
 
 仓库当前已有 `StrategyVersion`、`ResearchRun`、`BacktestRun`、`JobRun` 和运行制品等相邻能力，
 但还没有正式的 `QuantProject`、`FactorVersion`、`Experiment`、统一 `ModelEvaluation` 或完整的
-多运行可比性模型；失败和取消运行也尚未统一映射为 P04 的目标量化对象。因此本切片只冻结
-`PLANNED_P04_G01_G02` 目标 fixture 和验收语义，不新增生产 API、数据库迁移、Worker、策略执行、
+多运行可比性模型；失败和取消运行也尚未统一映射为 R02 的目标量化对象。因此本制品只冻结
+`REFERENCE_R02` 参考 fixture 和验收语义，不新增生产 API、数据库迁移、Worker、策略执行、
 自动晋级或前端页面。
 
 正式对象所有权、运行 fingerprint、历史兼容映射和偏差门禁由 `R02` 实施；实验配置、长运行、

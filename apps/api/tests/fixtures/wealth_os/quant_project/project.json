@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task_id": "P00-G03-T04",
+  "fixture_id": "fixture-quant-project-v1",
   "synthetic": true,
   "license": "CC0-1.0",
   "project": {
@@ -13,7 +13,7 @@
     "owner_ref": "synthetic-researcher-001",
     "created_at": "2026-01-02T09:00:00+08:00",
     "as_of": "2026-01-05T18:00:00+08:00",
-    "target_contract_status": "PLANNED_P04_G01_G02",
+    "target_contract_status": "REFERENCE_R02",
     "current_runtime_mapping": {
       "successful_run": "ResearchRun + JobRun",
       "failed_or_cancelled_run": "JobRun only",

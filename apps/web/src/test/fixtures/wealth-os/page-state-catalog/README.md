@@ -1,4 +1,4 @@
-# P00-G03-T06 核心页面代表性状态清单
+# fixture-page-state-catalog-v1 核心页面代表性状态清单
 
 本目录冻结 WealthOS 十个一级入口与全局 AI 抽屉的响应式页面状态契约。它是完全合成、
 `CC0-1.0`、不包含个人数据或真实投资信息的设计/测试 fixture，不代表计划 route 已上线。
@@ -12,7 +12,7 @@
 不得依靠不可见的横向滚动承载唯一信息。
 
 状态组件只使用仓库既有 shadcn/ui 组合：`LoadingState`、`EmptyState`、`Alert`、`StatusPill`、
-`Card`、`Table`、`Dialog`、`Button`、`Skeleton` 和 `sonner`。本切片不新增生产页面，因此不需要
+`Card`、`Table`、`Dialog`、`Button`、`Skeleton` 和 `sonner`。本制品不新增生产页面，因此不需要
 浏览器图形化测试；后续页面实现必须以本清单为验收输入并按测试指南通过 Chrome 图形化测试。
 
 Task 完成不等于业务批准；`WAITING_HUMAN` 不是程序运行，`BLOCKED` 不是业务拒绝，`FAILED` 必须提供可重试或诊断路径；

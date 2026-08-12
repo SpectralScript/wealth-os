@@ -71,7 +71,7 @@
     "anomalies/partial-failure.csv": {"mode": "partial_failure", "expected_entry_count": 3, "expected_finding_codes": ["instrument_not_found"]}
   },
   "target_parser_gap": {
-    "status": "PLANNED_P02_G02",
+    "status": "REFERENCE_R01_R04",
     "current_parser_support": ["statements/account-cny.csv", "statements/account-hkd.csv", "statements/account-usd.csv"],
     "not_materialized_by_current_parser": ["multi-account atomic onboarding", "documented opening lots", "manual external fact identity and valuation"],
     "reason": "现有历史账单 parser 按单一账户和单一币种处理，并有意不凭 average_cost 虚构税务 lot。"

@@ -33,7 +33,7 @@
 
 入口存在也不等于目标信息架构已经落地。[URL 迁移与退役清单](wealth-os-url-migration-inventory.md)持续登记当前页面、主导航、workspace/alias、代码深链及其消费者；当前代码已经切换[导航注册表](wealth-os-navigation-registry.md)、权限/响应式契约、`/home` 与 `/decisions` canonical 壳层，拆分决策/复盘，把连接入口收敛到设置，并物理删除 `/dashboard`、`/workflows`、`/learning`、`/brokers` 及失效订单/执行兼容页。`scripts/verify_wealth_os_url_migration.py` 防止新增页面、导航或代码深链未指定目标和退役方向。
 
-产品边界文档一致也不能替代代码可达性证明。[产品边界冲突清单](wealth-os-product-boundary-conflicts.md)逐份审计 5 份产品/架构权威文档和全部 8 份运维 Markdown；一项直接冲突和五项歧义口径均已解决，`scripts/verify_wealth_os_product_boundaries.py` 固定校验来源集合、文本快照和处置回链。[遗留外部执行清单](wealth-os-legacy-execution-inventory.md)以 25 条调用路径记录历史 IBKR FX 写链、broker Worker/Scheduler、凭证/准入/UI 暴露、股票 adapter、QMT/PTrade 壳和合法离线 IBKR/Futu 文件解析，并以 5 组快照覆盖相关源码、运行、测试、allowlist 和迁移文件。当前执行边界门禁阻止新增或重新启用外部写，默认生产装配已经关闭，[最终处置清单](wealth-os-legacy-execution-disposition.md)为 26 张表和 28 个源码路径建立四类处置；BND-004 当前为 `RESOLVED`，物理迁移或销毁仍须独立任务与授权。
+产品边界文档一致也不能替代代码可达性证明。[产品边界](../overview/product-boundaries.md)定义当前永久非目标，`scripts/verify_wealth_os_product_boundaries.py` 直接校验现行产品与运维文档，不再依赖旧冲突流水或文本快照。[遗留外部执行清单](wealth-os-legacy-execution-inventory.md)以 25 条调用路径记录历史 IBKR FX 写链、broker Worker/Scheduler、凭证/准入/UI 暴露、股票 adapter、QMT/PTrade 壳和合法离线 IBKR/Futu 文件解析，并以 5 组快照覆盖相关源码、运行、测试、allowlist 和迁移文件。当前执行边界门禁阻止新增或重新启用外部写，默认生产装配已经关闭，[最终处置清单](wealth-os-legacy-execution-disposition.md)为 26 张表和 28 个源码路径建立四类处置；物理迁移或销毁仍须独立任务与授权。
 
 ## 产品模块映射
 
@@ -170,7 +170,7 @@
 
 主要差距：AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion、隐私/模型路由、成本和降级路径均未实现。
 
-处置：保留全局入口外壳；P06 先完成 AI 平台边界与不落事实门禁，再接入上下文、引用、候选和反馈。当前不提供输入或发送动作。
+处置：保留全局入口外壳；R07 先完成 AI 平台边界与不落事实门禁，再接入上下文、引用、候选和反馈。当前不提供输入或发送动作。
 
 ### 连接管理（CONN）：PARTIAL/MISALIGNED
 
@@ -228,7 +228,7 @@
 
 主要差距：没有全局搜索、统一通知、首次设置、完整数据便携、备份 UI、对象存储/配置恢复、跨模块活动记录和用户可理解的诊断包。
 
-处置：按 P01/P02 先补平台壳层、首次设置和工作台所需公共能力，发布前再完成可移植与恢复 UI。
+处置：按 R01/R05 先补平台壳层、首次设置和工作台所需公共能力，发布前再完成可移植与恢复 UI。
 
 ## 目标事实所有权与模型级结论
 
@@ -246,7 +246,7 @@
 | 用户任务 | 任务管理 | Task、WaitingReason、ConfirmationRequest、RecoveryAction | 部分；已有纯领域契约，持久化/API 与独立 Confirmation 生命周期留到 R06，WorkflowTask 只作迁移来源 |
 | 程序运行 | 任务管理 | ProgramRun、RunStep、Finding、ArtifactReference、Attempt | 部分；已有纯领域契约，持久化/API 与 RunStep 留到 R06，Job/Data/Research/Workflow run 只作迁移来源 |
 | 连接 | 连接管理 | Connection、Capability、AuthorizationReference、HealthCheck、SyncCursor | 缺失；Source 部分复用，BrokerConnection 不复用 |
-| AI 请求与候选 | AI 平台 | AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion | 缺失，P06 前保持禁用 |
+| AI 请求与候选 | AI 平台 | AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion | 缺失，R07 前保持禁用 |
 | 身份、偏好、通知与诊断 | 平台公共功能 | User、Session、Preference、Notification、Activity、Backup、Diagnostic | 部分；统一公共入口和活动索引 |
 
 工作台和学习没有独立投资业务事实。`DEC-20260812-03` 已确认学习入口并入任务、复盘和 Obsidian 连接，并授权物理删除 PaperBroker 与真实 connector 实现。历史 Broker/Order 混合事实仍由只读档案临时保管：可证明的分析产物迁往量化，核对后的外部事实迁往投资决策，最终组合事实只能由组合管理追加写入；源码授权不等于合法事实删除授权。

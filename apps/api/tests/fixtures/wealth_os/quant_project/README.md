@@ -1,6 +1,6 @@
 # 量化项目代表性样本
 
-本目录是 `P00-G03-T04` 的完全合成量化 fixture，按 `CC0-1.0` 使用，
+本目录是 `fixture-quant-project-v1` 的完全合成量化 fixture，按 `CC0-1.0` 使用，
 不包含真实行情、策略秘密、个人信息或投资建议。
 
 样本固定一套 PIT 数据快照、一个隔离执行环境和两个策略版本，并覆盖五种运行证据：
@@ -17,7 +17,7 @@
 `comparable`，失败/取消运行因没有完整结果而 `not_comparable`。challenger 虽然收益更高，
 但波动、回撤、换手和费用也更高，不能只按收益自动排名；样本禁止自动排名、自动采用策略或自动创建订单。
 
-本切片只冻结 `PLANNED_P04_G01_G02` 目标契约。当前 `ResearchRun`/`JobRun`、
+本制品只冻结 `REFERENCE_R02` 参考契约。当前 `ResearchRun`/`JobRun`、
 `StrategyVersion` 和回测引擎可作为后续映射基础，但本目录不会触发真实回测、调度或组合写入。
 
 校验命令：

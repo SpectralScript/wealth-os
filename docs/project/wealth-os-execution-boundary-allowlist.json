@@ -3,8 +3,8 @@
   "boundary_document": "docs/project/wealth-os-legacy-execution-inventory.md",
   "classes": {
     "LEGACY_FROZEN": {
-      "reason": "T03 已证明的遗留券商连接、外部写、真实执行与自动调度 surface；只允许减少，不得新增或重新装配。",
-      "follow_up": "P00-G02-T05",
+      "reason": "历史审计已证明的遗留券商连接、外部写、真实执行与自动调度 surface；只允许减少，不得新增或重新装配。",
+      "control_id": "external-execution-boundary-v1",
       "surfaces": {
         "api_route_mounts": [
           "apps/api/app/main.py:brokers_router"

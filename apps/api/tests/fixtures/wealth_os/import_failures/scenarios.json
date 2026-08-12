@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task_id": "P00-G03-T02",
+  "fixture_id": "fixture-import-failures-v1",
   "sample_id": "wealth-os-import-failures-v1",
   "synthetic": true,
   "contains_personal_data": false,

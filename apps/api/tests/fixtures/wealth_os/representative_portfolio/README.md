@@ -1,6 +1,6 @@
 # WealthOS 可信组合代表性样本
 
-状态：`P00-G03-T01 DONE`
+状态：当前参考 fixture
 样本版本：`wealth-os-representative-portfolio-v1`
 数据性质：完全合成、无个人信息
 许可：`CC0-1.0`
@@ -9,7 +9,7 @@
 
 本目录为首次设置、历史外部事实导入、估值、风险、对账和后续页面状态提供稳定输入。所有名称、账户 ID、证券 ID、交易 ID、金额和时间均为测试设计，不来源于任何个人、券商账户或真实账单；`SAMPLE-*` 证券也不是投资建议。
 
-三份 `statements/*.csv` 使用现有 `wealthquant-broker-history-csv-v1` 契约，可由 `broker_statement_imports._parse_statement` 解析。`initial-portfolio.json` 是后续 P02 onboarding 的目标 fixture 契约，用于补充当前单账户账单 parser 不应推断的成本批次、手工资产身份和人工估值事实。本样本不包含券商登录、凭证、实时连接或外部写入能力。
+三份 `statements/*.csv` 使用现有 `wealthquant-broker-history-csv-v1` 契约，可由 `broker_statement_imports._parse_statement` 解析。`initial-portfolio.json` 是 R01/R04 onboarding 的参考 fixture 契约，用于补充当前单账户账单 parser 不应推断的成本批次、手工资产身份和人工估值事实。本样本不包含券商登录、凭证、实时连接或外部写入能力。
 
 ## 覆盖内容
 

@@ -54,8 +54,8 @@ API production 镜像直接执行冻结环境中的 `.venv/bin/uvicorn`；不要
 一条批次检查：`attention` 仅要求人工复核，`blocked` 会保留原始 findings、写入系统审计，
 并自动暂停新的研究采用和作为人工投资决策输入的资格，但不会自动恢复。历史实现若仍写入
 名为“交易准入”或 live admission 的兼容状态，该字段只属于待审计的迁移数据，不代表
-WealthOS 支持外部交易，也不得据此开放券商连接或订单入口；其调用图和运行时处置由
-`P00-G02-T03`、`P00-G02-T05` 完成。异常批次保存为 `failed` 并让 Celery 任务失败；同日
+WealthOS 支持外部交易，也不得据此开放券商连接或订单入口；其历史调用图和当前隔离状态见
+[遗留外部执行清单](../project/wealth-os-legacy-execution-inventory.md)。异常批次保存为 `failed` 并让 Celery 任务失败；同日
 人工重试会复用该批次并继续未完成版本。排障时检查 `data-scheduler` 是否投递
 `wealth_quant.strategy_health.scan`、`data-worker` 是否注册并执行任务，以及
 `strategy_health_scan_runs.error_message`；修复原因后重试任务，不能直接改数据库状态或
@@ -71,8 +71,8 @@ WealthOS 支持外部交易，也不得据此开放券商连接或订单入口�
 master key；发布检查应验证这些能力不可达且没有外部网络写权限。
 
 只读离线账单导入仍由普通 API/Task 路径处理，不要求运行 broker 服务。历史服务的代码、
-数据和环境变量将在完成调用图、历史事实迁移和用户批准后退役；当前处置顺序见
-[开发主计划 P00](../project/wealth-os-development-plan.md#6-p00基线边界与产品验证)。
+数据和环境变量将在完成调用图、历史事实迁移和用户批准后退役；当前处置条件见
+[遗留执行最终处置清单](../project/wealth-os-legacy-execution-disposition.md)。
 
 development/test 默认使用无凭证子进程沙箱。staging/production 的 `research-execution` profile 会同时启动 Research Worker、Scheduler 和独立 Sandbox Gateway：Worker 不持有 Docker socket，Gateway 是唯一容器控制面；每次研究运行使用无网络、只读、非 root、无挂载且限资源的独立容器。
 

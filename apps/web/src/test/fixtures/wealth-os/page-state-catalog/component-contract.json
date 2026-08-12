@@ -1,5 +1,5 @@
 {
-  "task_id": "P00-G03-T06",
+  "fixture_id": "fixture-page-state-catalog-v1",
   "design_system": "shadcn/ui",
   "repository_component_root": "apps/web/src/components/ui",
   "allowed_components": [

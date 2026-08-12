@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "task_id": "P00-G03-T02",
+  "fixture_id": "fixture-import-failures-v1",
   "sample_id": "wealth-os-import-failures-v1",
   "synthetic": true,
   "contains_personal_data": false,
   "license": "CC0-1.0",
   "files": {
-    "README.md": "bc5954877d0b2250ce7ab455656daf93d722ba17ef66d3549cf6c89df65eda7b",
+    "README.md": "e4965f1dc8ea042e4a676af1e7c72189906dd6fac1b657f4b1ec2770fb30fc73",
     "recovery/duplicate-row-corrected.csv": "769a8c80036e6f2fe63cbaf2106d4a676f0cb6feb459801cb90ed761d19c6e61",
     "recovery/missing-columns-corrected.csv": "769a8c80036e6f2fe63cbaf2106d4a676f0cb6feb459801cb90ed761d19c6e61",
     "recovery/missing-fx-rate-corrected.csv": "421d41bd3b9dc24c0651b99b998fce96c3f54e2e5deb34bd3271e0e818b127b0",
@@ -16,7 +16,7 @@
     "recovery/unbalanced-quantity-corrected.csv": "df8e6c540ba737ba53d6261be96c6aaeb6458cb308ec33c4a58c8d65c900e924",
     "recovery/unknown-instrument-corrected.csv": "0611f00c7b21f7a03b6001f6c26228a474335d9e903532d899acffbaded8a89b",
     "recovery/wrong-timezone-corrected.csv": "2ced0ef89b4357f32a62aa39431f5586dbec36803f4305a1cc0d8695195ff9fb",
-    "scenarios.json": "8c275111d27d18abc76512a8760e17c89ce2356d5602566c041a3d9a3809e9f9"
+    "scenarios.json": "77d399cf642136715e50d1d557b03646c10b433a3d3b5df2b8bb763684c33264"
   },
   "referenced_sources": {
     "../representative_portfolio/anomalies/duplicate-row.csv": "376a9d1dadcbc88a2890d244b94f24787a8bdef3a6f474a9f21f926ee5d6ba86",

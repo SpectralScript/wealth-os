@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 P00-G03-T03 研究项目样本的引用、证据、版本、结论和边界。"""
+"""校验 fixture-research-project-v1 研究项目样本的引用、证据、版本、结论和边界。"""
 
 from __future__ import annotations
 
@@ -149,11 +149,11 @@ def _validate_project(
     document: Mapping[str, object], errors: list[str]
 ) -> tuple[str, datetime | None]:
     if (
-        document.get("task_id") != "P00-G03-T03"
+        document.get("fixture_id") != "fixture-research-project-v1"
         or document.get("synthetic") is not True
         or document.get("license") != "CC0-1.0"
     ):
-        errors.append("project 必须声明 P00-G03-T03、synthetic=true 和 CC0-1.0。")
+        errors.append("project 必须声明 fixture-research-project-v1、synthetic=true 和 CC0-1.0。")
     project = _mapping(document.get("project"))
     project_id = str(project.get("id", ""))
     if not project_id or project.get("status") != "active":
@@ -593,15 +593,15 @@ def validate(fixture_root: Path) -> list[str]:
     errors: list[str] = []
     manifest = _load_json(fixture_root / "fixture-manifest.json", errors)
     if (
-        manifest.get("task_id") != "P00-G03-T03"
+        manifest.get("fixture_id") != "fixture-research-project-v1"
         or manifest.get("synthetic") is not True
         or manifest.get("contains_personal_data") is not False
         or manifest.get("contains_external_full_text") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "PLANNED_P03_G01_G03"
+        or manifest.get("target_contract_status") != "REFERENCE_R03"
     ):
         errors.append(
-            "manifest 必须声明 T03、合成、无个人数据/外部全文和目标契约状态。"
+            "manifest 必须声明稳定 fixture、合成、无个人数据/外部全文和参考契约状态。"
         )
     _validate_file_contract(fixture_root, manifest, errors)
 

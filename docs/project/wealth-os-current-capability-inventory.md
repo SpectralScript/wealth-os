@@ -54,7 +54,7 @@
 | CAP-API-011 | API | `apps/api/app/api/v1/corporate_actions.py`，`apps/api/app/api/v1/broker_statement_imports.py`，`apps/api/app/api/v1/trading.py` | 公司行动、只读账单导入与交易数据投影 | DATA-01，PTF-03，PTF-11，DEC-09，DEC-10 | 改造 | 仅保留只读导入、手工事实、组合写入回执和对账 |
 | CAP-API-012 | API | `apps/api/app/api/v1/jobs.py` | 当前 JobRun 查询、进度与取消端点 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 改造 | 当前研究执行仍消费；ProgramRun 持久化与 Worker 原子切换后直接删除，不建立兼容 API |
 | CAP-API-013 | API | `apps/api/app/api/v1/orders.py`，`apps/api/app/api/v1/brokers.py`，`apps/api/app/api/v1/fx_conversions.py` | 订单、券商和外汇提交端点 | DEC-08，DEC-09，DEC-10，CONN-08 | 退役 | 冻结写入并迁移必要历史事实；删除需独立批准 |
-| CAP-API-014 | API | `apps/api/app/api/v1/dev_seed.py` | 开发样本初始化端点 | DATA-01，PTF-02，SYS-05 | 待定 | 等代表性样本切片决定保留测试 fixture 或退役公开端点 |
+| CAP-API-014 | API | `apps/api/app/api/v1/dev_seed.py` | 开发样本初始化端点 | DATA-01，PTF-02，SYS-05 | 待定 | 在相关开发轮次决定保留测试 fixture 或退役公开端点 |
 | CAP-API-015 | API | `apps/web/src/app/api/public-market/route.ts` | Web 公开市场代理 | DATA-12，RES-01，SYS-06 | 改造 | 明确公开数据范围、缓存、新鲜度和错误边界 |
 
 ## 应用服务

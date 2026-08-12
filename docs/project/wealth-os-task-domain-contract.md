@@ -93,7 +93,7 @@ grant 在 `TaskAccessPolicy` 中显式声明并冻结。普通状态变化需要
 schema 成为公开契约。`TaskTransitionCommand` 在进入领域对象前校验等待/终态上下文，并
 调用同一状态机执行权限和转换检查。
 
-本切片没有路由，因此 `/tasks` 仍是 planned 入口；没有表、迁移、repository、后台任务
+本制品没有路由，因此 `/tasks` 仍是 planned 入口；没有表、迁移、repository、后台任务
 或旧 API 兼容层。ProgramRun 由独立契约冻结，历史映射由一次性迁移契约决定，不能在
 此前让 Task schema 接受旧运行状态。
 
@@ -113,5 +113,5 @@ schema 成为公开契约。`TaskTransitionCommand` 在进入领域对象前校�
 
 ## 回滚
 
-本切片没有数据库或外部状态。可通过删除纯领域模块、schema、测试和本 ADR 回滚；既有
+本制品没有数据库或外部状态。可通过删除纯领域模块、schema、测试和本 ADR 回滚；既有
 Workflow/Job 历史事实不受影响。回滚不会授权恢复已退役的 Workflow 前端或旧 URL。

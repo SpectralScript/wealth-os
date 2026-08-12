@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 P00-G03-T05 风险、决策、手工执行、对账和复盘样本契约。"""
+"""校验 fixture-decision-review-v1 风险、决策、手工执行、对账和复盘样本契约。"""
 
 from __future__ import annotations
 
@@ -168,20 +168,20 @@ def _validate_context(
     document: Mapping[str, object], errors: list[str]
 ) -> tuple[dict[str, dict[str, object]], set[str]]:
     if (
-        document.get("task_id") != "P00-G03-T05"
+        document.get("fixture_id") != "fixture-decision-review-v1"
         or document.get("synthetic") is not True
         or document.get("license") != "CC0-1.0"
-        or document.get("target_contract_status") != "PLANNED_P05_G02_G05_P06_G01"
+        or document.get("target_contract_status") != "REFERENCE_R04_R05"
         or document.get("case_id") != CASE_ID
     ):
-        errors.append("context 必须声明 T05、合成许可、case 和目标契约。")
+        errors.append("context 必须声明稳定 fixture、合成许可、case 和参考契约。")
     portfolio_ref = _mapping(document.get("portfolio_ref"))
     if portfolio_ref != {
         "id": "portfolio-sample-001",
         "fixture": "../representative_portfolio/initial-portfolio.json",
         "base_currency": "CNY",
     }:
-        errors.append("context 必须只读引用 T01 合成组合。")
+        errors.append("context 必须只读引用代表性合成组合。")
 
     snapshot = _mapping(document.get("portfolio_snapshot"))
     snapshot_payload = _mapping(snapshot.get("snapshot_payload"))
@@ -814,15 +814,15 @@ def validate(fixture_root: Path) -> list[str]:
     errors: list[str] = []
     manifest = _load_json(fixture_root / "fixture-manifest.json", errors)
     if (
-        manifest.get("task_id") != "P00-G03-T05"
+        manifest.get("fixture_id") != "fixture-decision-review-v1"
         or manifest.get("synthetic") is not True
         or manifest.get("contains_personal_data") is not False
         or manifest.get("contains_real_market_data") is not False
         or manifest.get("contains_broker_credentials") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "PLANNED_P05_G02_G05_P06_G01"
+        or manifest.get("target_contract_status") != "REFERENCE_R04_R05"
     ):
-        errors.append("manifest 必须声明 T05、合成、脱敏、无 broker 凭证和目标契约。")
+        errors.append("manifest 必须声明稳定 fixture、合成、脱敏、无 broker 凭证和参考契约。")
     _validate_files(fixture_root, manifest, errors)
 
     context = _load_json(fixture_root / "context.json", errors)

@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "task_id": "P00-G03-T03",
+  "fixture_id": "fixture-research-project-v1",
   "sample_id": "wealth-os-research-project-v1",
   "synthetic": true,
   "contains_personal_data": false,
   "contains_external_full_text": false,
   "license": "CC0-1.0",
-  "target_contract_status": "PLANNED_P03_G01_G03",
+  "target_contract_status": "REFERENCE_R03",
   "files": {
-    "README.md": "887821e32288e8932dcbd8d2095f7c3e9dd877ff29762556784793e09449dc83",
+    "README.md": "9fc8e8cee961049a1b807c55119f375bf45e1c354e0420ebb5a370fb7732730d",
     "activity.json": "a640d0f7712b7d7c6a8ce0044ba3da77f02f69e9e341524f6b20ee7573068902",
     "conclusion.json": "a3514d4c5312641980e70f0839124c4c572c37893c2e469f70c1a493657a16b5",
     "evidence.json": "d7316ae9521448cad3862ea796a5d82c28330c1d49cb539e7c1c2239540d9062",
@@ -16,7 +16,7 @@
     "hypothesis-history.json": "7b53ceb9345fb0f57267f92028725dd9b3a3f896a5511225ee4fdb902e62d1c0",
     "materials/obsidian-links.json": "b6f45e2963bf13c228a951bb2d07abf2e0266bb359c7a6bf63c00666e07439a2",
     "materials/zotero-items.json": "9f296399dbf7d01c61d2da86b31f5abb2affc2b7bc0cff0f64db61e62e273b4c",
-    "project.json": "8237dc0091226342618d0d2803eb27f89e2c50883a1d9080724cabc208b8b54a"
+    "project.json": "9a015b9756345abd41b796aa5b46553d08cdeb07721b401becad6331094344a3"
   },
   "coverage": {
     "zotero_citations": true,

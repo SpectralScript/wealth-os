@@ -1,7 +1,7 @@
 # WealthOS 决策与复盘代表性样本
 
 类型：产品证据与测试 fixture
-状态：`已完成基线 DONE`
+状态：当前参考 fixture
 最后核验：2026-08-11
 权威范围：风险、建议、人工决策、外部手工执行、只读事实匹配、对账与复盘的合成验收输入
 
@@ -34,10 +34,10 @@ broker API 请求、生成订单、自动批准、自动应用外部事实和后
 仓库当前已有 `RiskSnapshot`、`RebalanceProposal`、历史 `ReconciliationRun/Issue`、订单/交易记录和
 多类 Daily/Trade/Monthly Review，但还没有正式 `Decision`、`DecisionEvidence`、
 `ManualExecutionRecord`、`ExternalTradeFact`、统一 `Review`、`AttributionFinding` 或
-`ImprovementAction`。历史对账仍绑定 broker/order，不能冒充 P05 只读外部事实目标模型。
+`ImprovementAction`。历史对账仍绑定 broker/order，不能冒充 R04 只读外部事实目标模型。
 
-因此本切片只冻结 `PLANNED_P05_G02_G05_P06_G01` 验收 fixture，不新增生产 API、数据库迁移、
-外部连接、订单、Worker 或前端页面。正式风险、建议、决策和手工事实模型由 R04..G05 实施；
+因此本制品只冻结 `REFERENCE_R04_R05` 参考 fixture，不新增生产 API、数据库迁移、
+外部连接、订单、Worker 或前端页面。正式风险、建议、决策和手工事实模型由 R04 实施；
 统一复盘与改进行动由 R05 实施。本样本不授权恢复任何券商写适配器或真实订单路径。
 
 ## 验证

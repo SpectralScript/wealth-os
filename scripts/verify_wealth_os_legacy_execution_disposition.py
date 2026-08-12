@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 P00-G02-T06 遗留执行数据处置清单的覆盖、外键和授权边界。"""
+"""校验当前遗留执行数据处置清单的覆盖、外键和授权边界。"""
 
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ REQUIRED_SOURCE_FIELDS = {
 }
 ID_PATTERN = re.compile(r"LEG-DISP-(\d{3})$")
 SOURCE_ID_PATTERN = re.compile(r"LEG-SRC-DISP-(\d{3})$")
-T07_DELETED_SOURCES = {
+DELETED_EXTERNAL_EXECUTION_SOURCES = {
     "apps/api/app/connectors/ibkr_agent.py",
     "apps/api/app/orders/fx_connector.py",
     "apps/api/app/api/v1/brokers.py",
@@ -190,8 +190,11 @@ def validate(root: Path, manifest_path: Path) -> list[str]:
     if not isinstance(manifest, dict):
         return ["遗留执行处置清单顶层必须是对象。"]
 
-    if manifest.get("version") != 1 or manifest.get("task_id") != "P00-G02-T06":
-        errors.append("处置清单必须声明 version=1 和 task_id=P00-G02-T06。")
+    if (
+        manifest.get("version") != 1
+        or manifest.get("record_id") != "legacy-execution-disposition-v1"
+    ):
+        errors.append("处置清单必须声明 version=1 和稳定 record_id。")
     if _as_string_set(manifest.get("classifications")) != EXPECTED_CLASSIFICATIONS:
         errors.append("四类处置必须精确覆盖 KEEP/ISOLATE/MIGRATE/DELETE_CANDIDATE。")
 
@@ -273,9 +276,9 @@ def validate(root: Path, manifest_path: Path) -> list[str]:
         if not item["rationale"] or not item["stop_condition"]:
             errors.append(f"{source_path} 缺少处置理由或停止条件。")
         source_exists = (root / source_path).is_file()
-        if source_path in T07_DELETED_SOURCES:
+        if source_path in DELETED_EXTERNAL_EXECUTION_SOURCES:
             if source_exists:
-                errors.append(f"T07 已批准删除的源码不得重新出现：{source_path}。")
+                errors.append(f"已批准删除的外部执行源码不得重新出现：{source_path}。")
         elif not source_exists:
             errors.append(f"应保留的源码处置路径不存在：{source_path}。")
         if source_path not in document_text:

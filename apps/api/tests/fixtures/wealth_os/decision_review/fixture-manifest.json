@@ -1,14 +1,14 @@
 {
-  "task_id": "P00-G03-T05",
+  "fixture_id": "fixture-decision-review-v1",
   "synthetic": true,
   "contains_personal_data": false,
   "contains_real_market_data": false,
   "contains_broker_credentials": false,
   "license": "CC0-1.0",
-  "target_contract_status": "PLANNED_P05_G02_G05_P06_G01",
+  "target_contract_status": "REFERENCE_R04_R05",
   "files": {
-    "README.md": "bb8ca9b5d463d398cc32aa32033c772377382ca01effceb8d074dbad4bd6e756",
-    "context.json": "359da8e892f743d52c7aca0eaced5c1929f88cfa2c97f8bc431f5152e10b6fd2",
+    "README.md": "ac3aeb85dbf2a68544bcf507a148aee55469b031bc445e16b53ab65239c0a146",
+    "context.json": "b02cfd09a234cc8879f9989f2f61fd7dae139ff2a14c21b4a28ccc3251add0a9",
     "decisions.json": "c1154ccedba00fbe3b988ff617fd68f6090507237d30c2d5d12bffb2511a6f29",
     "executions.json": "8a1bf34cc2810179fe0bd49869bacce86f21616ead3e2dfeb88e5fd06be93536",
     "expected-contract.json": "990c529b9b8898c7813264209c5db9fb18ba8ba0a4d5f5f1fdc66d96c0c55e72",

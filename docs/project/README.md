@@ -9,7 +9,7 @@
 ## 开发入口
 
 - [当前代码状态](status.md)：当前实现、可用页面、技术结构、主要缺口和接手入口。
-- [开发主计划](wealth-os-development-plan.md)：R01-R07 阶段顺序、模块边界、能力方向、技术选型和每轮确认方式。
+- [开发主计划](wealth-os-development-plan.md)：R01-R07 阶段顺序、功能目标、参考特性、模块边界、技术选型和每轮确认方式。
 - [当前变更记录](change-log.md)：从当前代码重新规划后的重要变化。
 
 ## 当前代码映射
@@ -46,7 +46,7 @@
 
 ## 当前安全与清理门禁
 
-- [产品边界冲突清单](wealth-os-product-boundary-conflicts.md)：持续验证文档没有恢复自动交易语义。
+- [产品边界](../overview/product-boundaries.md)：当前永久非目标、人工确认和外部系统边界；校验脚本直接检查现行文档，不再保存已解决的冲突流水。
 - [遗留外部执行清单](wealth-os-legacy-execution-inventory.md)：记录当前外部执行负向边界和合法离线事实能力。
 - [遗留执行最终处置清单](wealth-os-legacy-execution-disposition.md)及其 JSON：约束尚未迁移或销毁的历史表和引用。
 - [执行边界 allowlist](wealth-os-execution-boundary-allowlist.json)：阻止券商写入口、connector 和调度重新出现。

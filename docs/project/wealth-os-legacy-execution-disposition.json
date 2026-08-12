@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task_id": "P00-G02-T06",
+  "record_id": "legacy-execution-disposition-v1",
   "document": "docs/project/wealth-os-legacy-execution-disposition.md",
   "generated_on": "2026-08-11",
   "classifications": [
@@ -22,7 +22,7 @@
   "destruction_authorization": {
     "required": true,
     "automatic_deletion_allowed": false,
-    "statement": "DEC-20260812-03 已授权 T07 精确删除 PaperBroker 与真实 connector 源码、装配、配置和专属测试；该授权不是自动删除，不包含合法离线事实，也不自动扩展到表、secret、备份或 Docker volume。",
+    "statement": "DEC-20260812-03 已授权精确删除 PaperBroker 与真实 connector 源码、装配、配置和专属测试；该授权不是自动删除，不包含合法离线事实，也不自动扩展到表、secret、备份或 Docker volume。",
     "approval_decision": "DEC-20260812-03",
     "approved_scope": [
       "PaperBroker 源码与生产/测试装配",
@@ -90,7 +90,7 @@
   },
   "path_sets": {
     "BROKER_CONTROL_WRITE": [
-      "apps/api/app/api/v1/brokers.py（T05 后未装配）",
+      "apps/api/app/api/v1/brokers.py（已退出生产装配）",
       "apps/api/app/services/broker_accounts.py",
       "apps/api/app/services/broker_admissions.py",
       "apps/api/app/services/broker_credentials.py",
@@ -105,7 +105,7 @@
     "FX_WRITE": [
       "apps/api/app/api/v1/fx_conversions.py（仅内部计划/手工结算）",
       "apps/api/app/services/fx_conversions.py",
-      "apps/api/app/services/broker_fx_conversions.py（T05 后无路由或任务调用）",
+      "apps/api/app/services/broker_fx_conversions.py（已无路由或任务调用）",
       "apps/api/app/workers/broker_tasks.py（失败关闭）"
     ],
     "REBALANCE_WRITE": [
@@ -113,7 +113,7 @@
       "apps/api/app/services/rebalance.py"
     ],
     "RECONCILIATION_WRITE": [
-      "apps/api/app/api/v1/brokers.py（T05 后未装配）",
+      "apps/api/app/api/v1/brokers.py（已退出生产装配）",
       "apps/api/app/services/reconciliation.py"
     ],
     "STATEMENT_WRITE": [

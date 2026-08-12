@@ -1,7 +1,7 @@
 # 导入失败与恢复样本
 
-本目录是 `P00-G03-T02` 的合成测试契约，复用
-`../representative_portfolio/anomalies/` 中由 `P00-G03-T01` 冻结的异常源文件，
+本目录是 `fixture-import-failures-v1` 的合成测试契约，复用
+`../representative_portfolio/anomalies/` 中由 `fixture-representative-portfolio-v1` 冻结的异常源文件，
 并补充逐场景预检期望、行级结果和可验证的恢复证据。全部内容均为合成数据，
 不含真实账户、个人信息或登录凭据，按 `CC0-1.0` 使用。
 

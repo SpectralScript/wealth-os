@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 P00-G03-T01 可信组合代表性样本的覆盖、守恒、脱敏和稳定 hash。"""
+"""校验 fixture-representative-portfolio-v1 可信组合代表性样本的覆盖、守恒、脱敏和稳定 hash。"""
 
 from __future__ import annotations
 
@@ -335,8 +335,8 @@ def _validate_csv_contracts(
     anomalies = _mapping(expected.get("anomalies"))
     if set(anomalies) != set(EXPECTED_ANOMALIES):
         errors.append("expected-normalized.json 未精确覆盖八个异常变体。")
-    if _mapping(expected.get("target_parser_gap")).get("status") != "PLANNED_P02_G02":
-        errors.append("首次组合目标 parser 缺口必须明确登记到 P02-G02。")
+    if _mapping(expected.get("target_parser_gap")).get("status") != "REFERENCE_R01_R04":
+        errors.append("首次组合目标 parser 缺口必须明确登记到 R01/R04。")
 
 
 def validate(fixture_root: Path) -> list[str]:
@@ -344,8 +344,11 @@ def validate(fixture_root: Path) -> list[str]:
     manifest = _load_json(fixture_root / "fixture-manifest.json", errors)
     initial = _load_json(fixture_root / "initial-portfolio.json", errors)
     expected = _load_json(fixture_root / "expected-normalized.json", errors)
-    if manifest.get("version") != 1 or manifest.get("task_id") != "P00-G03-T01":
-        errors.append("fixture manifest 必须声明 version=1 和 task_id=P00-G03-T01。")
+    if (
+        manifest.get("version") != 1
+        or manifest.get("fixture_id") != "fixture-representative-portfolio-v1"
+    ):
+        errors.append("fixture manifest 必须声明 version=1 和稳定 fixture_id。")
     if (
         manifest.get("synthetic") is not True
         or manifest.get("contains_personal_data") is not False
@@ -367,7 +370,7 @@ def validate(fixture_root: Path) -> list[str]:
     readme = fixture_root / "README.md"
     if not readme.is_file() or not all(
         phrase in readme.read_text(encoding="utf-8")
-        for phrase in ("CC0-1.0", "完全合成", "金额与数量守恒", "目标 fixture 契约")
+        for phrase in ("CC0-1.0", "完全合成", "金额与数量守恒", "参考 fixture 契约")
     ):
         errors.append("README 缺少许可、脱敏、守恒或 parser 边界说明。")
     _validate_file_contract(fixture_root, manifest, errors)

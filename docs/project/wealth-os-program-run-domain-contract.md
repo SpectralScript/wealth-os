@@ -121,7 +121,7 @@ Finding severity 不自动决定五态，ProgramRun failure 也不等于数据�
 执行请求并复用领域幂等 resolver，不允许调用方提交 status、progress、artifact、Task
 状态或业务结果。
 
-本切片没有路由，schema 不进入 OpenAPI；`/tasks` 仍未上线。权限、资源授权、持久化
+本制品没有路由，schema 不进入 OpenAPI；`/tasks` 仍未上线。权限、资源授权、持久化
 唯一约束、Worker 事务和 API 幂等响应在 `R06` 进入具体开发轮次后设计实现；当前契约只固定领域判定。
 
 ## 验证与拒绝条件
@@ -143,6 +143,6 @@ lease token；相同幂等身份覆盖不同 fingerprint。
 
 ## 回滚
 
-本切片没有数据库、路由、Worker 或外部状态。可删除纯领域模块、schema、测试和本 ADR
+本制品没有数据库、路由、Worker 或外部状态。可删除纯领域模块、schema、测试和本 ADR
 回滚；既有 Job/Data/Research/Workflow 事实不受影响。回滚不授权恢复旧 Workflow 产品面，
 也不改变一次性迁移契约对合法历史事实的迁移责任。

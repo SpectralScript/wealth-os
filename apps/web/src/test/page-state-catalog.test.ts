@@ -47,7 +47,7 @@ type Surface = {
   current_entries: string[];
   fact_owner: string;
   requirement_ids: string[];
-  implementation_tasks: string[];
+  implementation_stages: string[];
   data_contract: string[];
   responsive: {
     desktop: ResponsiveVariant;
@@ -116,7 +116,7 @@ const expectedEntries = new Map([
 ]);
 const fixtureRoot = resolve(process.cwd(), "src/test/fixtures/wealth-os/page-state-catalog");
 
-describe("P00-G03-T06 核心页面状态清单", () => {
+describe("fixture-page-state-catalog-v1 核心页面状态清单", () => {
   it("按最终 IA 覆盖十个一级入口和全局 AI", () => {
     expect(catalog.surfaces).toHaveLength(11);
     expect(new Map(catalog.surfaces.map((surface) => [surface.key, surface.canonical_entry]))).toEqual(
@@ -168,7 +168,9 @@ describe("P00-G03-T06 核心页面状态清单", () => {
         expect(state.primary_action?.label).toBeTruthy();
         expect(state.primary_action?.kind).toBeTruthy();
         expect(state.primary_action?.target).toMatch(/^(\/|ai:\/\/)/);
-        expect(state.fixture_ref).toMatch(/^P00-G03-T0[1-5]$/);
+        expect(state.fixture_ref).toMatch(
+          /^fixture-(representative-portfolio|import-failures|research-project|quant-project|decision-review)-v1$/,
+        );
       }
     }
   });
@@ -253,14 +255,14 @@ describe("P00-G03-T06 核心页面状态清单", () => {
     );
   });
 
-  it("五条旅程同时覆盖桌面、窄屏和 T01 至 T05 证据", () => {
+  it("五条旅程同时覆盖桌面、窄屏和五类代表性 fixture 证据", () => {
     const surfaces = new Set(catalog.surfaces.map((surface) => surface.key));
     const states = new Set(expectedStates);
     const fixtureRefs = new Set(journeys.journeys.flatMap((journey) => journey.fixture_refs));
 
     expect(journeys.journeys).toHaveLength(5);
     expect(fixtureRefs).toEqual(
-      new Set(["P00-G03-T01", "P00-G03-T02", "P00-G03-T03", "P00-G03-T04", "P00-G03-T05"]),
+      new Set(["fixture-representative-portfolio-v1", "fixture-import-failures-v1", "fixture-research-project-v1", "fixture-quant-project-v1", "fixture-decision-review-v1"]),
     );
     for (const journey of journeys.journeys) {
       expect(journey.desktop_steps.length).toBeGreaterThan(0);

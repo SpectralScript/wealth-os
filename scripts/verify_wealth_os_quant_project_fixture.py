@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 P00-G03-T04 量化样本的快照、版本、运行、恢复和比较契约。"""
+"""校验 fixture-quant-project-v1 量化样本的快照、版本、运行、恢复和比较契约。"""
 
 from __future__ import annotations
 
@@ -195,17 +195,17 @@ def _validate_project(
     document: Mapping[str, object], errors: list[str]
 ) -> tuple[str, datetime | None]:
     if (
-        document.get("task_id") != "P00-G03-T04"
+        document.get("fixture_id") != "fixture-quant-project-v1"
         or document.get("synthetic") is not True
         or document.get("license") != "CC0-1.0"
     ):
-        errors.append("project 必须声明 P00-G03-T04、synthetic=true 和 CC0-1.0。")
+        errors.append("project 必须声明 fixture-quant-project-v1、synthetic=true 和 CC0-1.0。")
     project = _mapping(document.get("project"))
     project_id = str(project.get("id", ""))
     if (
         not project_id
         or project.get("status") != "active"
-        or project.get("target_contract_status") != "PLANNED_P04_G01_G02"
+        or project.get("target_contract_status") != "REFERENCE_R02"
     ):
         errors.append("量化项目必须具有稳定 ID、active 状态和目标契约标记。")
     if not project.get("research_question") or not project.get(
@@ -706,14 +706,14 @@ def validate(fixture_root: Path) -> list[str]:
     errors: list[str] = []
     manifest = _load_json(fixture_root / "fixture-manifest.json", errors)
     if (
-        manifest.get("task_id") != "P00-G03-T04"
+        manifest.get("fixture_id") != "fixture-quant-project-v1"
         or manifest.get("synthetic") is not True
         or manifest.get("contains_personal_data") is not False
         or manifest.get("contains_real_market_data") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "PLANNED_P04_G01_G02"
+        or manifest.get("target_contract_status") != "REFERENCE_R02"
     ):
-        errors.append("manifest 必须声明 T04、合成、无个人/真实行情数据和目标契约。")
+        errors.append("manifest 必须声明稳定 fixture、合成、无个人/真实行情数据和参考契约。")
     _validate_file_contract(fixture_root, manifest, errors)
 
     project_document = _load_json(fixture_root / "project.json", errors)

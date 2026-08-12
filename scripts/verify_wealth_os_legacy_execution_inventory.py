@@ -259,7 +259,7 @@ def _validate_call_graph(root: Path, errors: list[str]) -> None:
     )
     for relative in removed_paths:
         if (root / relative).exists():
-            errors.append(f"T07 已退役源码不得重新出现：{relative}。")
+            errors.append(f"已退役外部执行源码不得重新出现：{relative}。")
 
     for relative in (
         "apps/api/app/connectors/ibkr_flex.py",
@@ -269,7 +269,7 @@ def _validate_call_graph(root: Path, errors: list[str]) -> None:
         "apps/api/app/services/reconciliation.py",
     ):
         if not (root / relative).is_file():
-            errors.append(f"T07 受保护的离线或历史事实能力缺失：{relative}。")
+            errors.append(f"受保护的离线或历史事实能力缺失：{relative}。")
 
     order_service = _require_text(
         root,

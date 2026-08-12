@@ -87,8 +87,8 @@ const authenticatedNavigationPermission = {
 /**
  * WealthOS 最终一级导航的唯一注册表。
  *
- * `planned` 入口只声明最终 IA，不代表对应页面已经可用；当前壳层将在后续
- * P01-G01 切片中逐步切换到本注册表。注册表只解析 canonical path，不兼容旧路径。
+ * `planned` 入口只声明目标 IA，不代表对应页面已经可用。当前壳层直接使用本注册表；
+ * 注册表只解析 canonical path，不兼容旧路径。
  */
 export const mainNavigationRegistry = [
   {
@@ -114,7 +114,7 @@ export const mainNavigationRegistry = [
       kind: "navigate",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "首次设置路由将在 P02-G01 创建。",
+      disabledReason: "首次设置路由将在 R01 的具体开发轮次中确认。",
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -154,7 +154,7 @@ export const mainNavigationRegistry = [
       kind: "navigate",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "统一导入向导将在 P02-G02 创建。",
+      disabledReason: "统一导入向导将在 R01 的具体开发轮次中确认。",
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -189,7 +189,7 @@ export const mainNavigationRegistry = [
       kind: "navigate",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "研究项目创建入口将在 P03-G02 创建。",
+      disabledReason: "研究项目创建入口将在 R03 的具体开发轮次中确认。",
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -228,7 +228,7 @@ export const mainNavigationRegistry = [
     permission: authenticatedNavigationPermission,
     availability: "planned",
     disabled: true,
-    disabledReason: "量化分析 canonical 页面将在 P04-G04 创建。",
+    disabledReason: "量化分析页面将在 R02 的具体开发轮次中确认。",
     badgeSource: { kind: "none" },
     emptyAction: {
       label: "创建量化项目",
@@ -236,7 +236,7 @@ export const mainNavigationRegistry = [
       kind: "navigate",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "量化项目创建入口将在 P04-G02 创建。",
+      disabledReason: "量化项目创建入口将在 R02 的具体开发轮次中确认。",
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -271,7 +271,7 @@ export const mainNavigationRegistry = [
       kind: "navigate",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "统一导入向导将在 P02-G02 创建。",
+      disabledReason: "统一导入向导将在 R01 或 R04 的具体开发轮次中确认。",
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -398,7 +398,7 @@ export const mainNavigationRegistry = [
       kind: "navigate",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "投资决策对账入口将在 P05-G05 创建。",
+      disabledReason: "投资决策对账入口将在 R04 的具体开发轮次中确认。",
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -437,7 +437,7 @@ export const mainNavigationRegistry = [
     permission: authenticatedNavigationPermission,
     availability: "planned",
     disabled: true,
-    disabledReason: "任务管理页面依赖 P01-G02 的 Task/ProgramRun 契约与读模型。",
+    disabledReason: "任务管理页面将在 R06 基于现有 Task/ProgramRun 契约继续设计。",
     badgeSource: {
       kind: "server-projection",
       projection: "task-attention-summary",
@@ -490,7 +490,7 @@ export const mainNavigationRegistry = [
       kind: "navigate",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "首次设置路由将在 P02-G01 创建。",
+      disabledReason: "首次设置路由将在 R01 的具体开发轮次中确认。",
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -548,7 +548,7 @@ export const globalNavigationActions = [
       kind: "open_dialog",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "AI 上下文选择器将在 P06-G03 创建。",
+      disabledReason: "AI 上下文选择器将在 R07 的具体开发轮次中确认。",
     },
     desktopBehavior: {
       navigation: "sidebar",

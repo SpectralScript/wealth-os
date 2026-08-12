@@ -138,7 +138,7 @@ profile 或自动任务。
 
 离线历史文件导入不需要券商登录凭证、connector token、webhook secret 或 broker
 credential master key。历史配置清理与迁移按
-[开发主计划 P00](../project/wealth-os-development-plan.md#6-p00基线边界与产品验证)执行。
+[遗留执行最终处置清单](../project/wealth-os-legacy-execution-disposition.md)执行。
 
 ### 公开构建变量
 

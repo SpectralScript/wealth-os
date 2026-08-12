@@ -1,15 +1,15 @@
 # WealthOS 遗留外部执行路径与数据处置清单
 
 类型：历史代码审计、当前负向门禁与迁移输入
-状态：P00-G02-T07 已完成源码物理删除；数据库迁移与数据销毁未执行
+状态：历史外部执行源码已清理；数据库迁移与数据销毁未执行
 最后核验：2026-08-12
 权威范围：当前 broker、order、trading、rebalance、live admission、credential、connector、Worker/Scheduler、Compose、CLI、Web 与测试的生产可达性
 
-本文保留 T03 审计基线，并记录 T05 对生产入口、调度和部署装配的隔离结果；T06 的逐表、逐状态结论见[最终处置清单](wealth-os-legacy-execution-disposition.md)。本文不授予删除、数据迁移、生产配置变更或外部调用权限。产品永久边界仍以[产品边界](../overview/product-boundaries.md)为准；文档冲突见[产品边界冲突清单](wealth-os-product-boundary-conflicts.md)。
+本文保留外部执行历史可达性证据，并记录当前生产入口、调度和部署装配的隔离结果；逐表、逐状态结论见[最终处置清单](wealth-os-legacy-execution-disposition.md)。本文不授予删除、数据迁移、生产配置变更或外部调用权限。产品永久边界以[产品边界](../overview/product-boundaries.md)为准。
 
-## 1. T03 审计基线与 T05 处置结论
+## 1. 历史可达性与当前处置结论
 
-T03 发现当时的代码不能被证明为“无券商写接口”：它存在一条完整、条件可达的 IBKR Client Portal 换汇写链，以及多组用于凭证、准入、连接和真实执行的生产路由与数据模型。下列调用图是 T05 的处置输入，不表示这些入口在当前生产组合根仍然可达。
+历史审计发现当时的代码不能被证明为“无券商写接口”：它存在一条完整、条件可达的 IBKR Client Portal 换汇写链，以及多组用于凭证、准入、连接和真实执行的生产路由与数据模型。下列调用图用于解释当前负向门禁，不表示这些入口在当前生产组合根仍然可达。
 
 最严重的事实不是单一 UI 按钮，而是默认运行拓扑与 Worker 状态机的组合：
 
@@ -28,7 +28,7 @@ Web 调仓页
   -> POST IBKR /iserver/account/{account}/orders 或 /iserver/reply/{reply_id}
 ```
 
-因此，单靠 `BROKER_LIVE_TRADING_ENABLED=false` 无法关闭旧链路。T05 已同时关闭 UI、API 创建入口、调度、Worker 装配和部署配置，并让旧环境变量失效；T06 已对遗留源码和可能存在的历史/在途数据形成最终分类，但未执行迁移或删除。
+因此，单靠 `BROKER_LIVE_TRADING_ENABLED=false` 无法关闭旧链路。当前代码已同时关闭 UI、API 创建入口、调度、Worker 装配和部署配置，并让旧环境变量失效；遗留源码和可能存在的历史或在途数据已经分类，但尚未执行数据库迁移或数据删除。
 
 股票订单链与上述 FX 链不同：`submit_order_plan` 和 `cancel_order` 保留可注入 `BrokerAdapter` 的外部写扩展点，但默认装配只返回内存 `PaperBrokerAdapter`，QMT/PTrade agent 目前只装配 `UnavailableDomesticSnapshotProvider`，没有订单写 endpoint，也没有默认真实股票券商适配器。它仍与最终边界冲突并须隔离，但不能误报为当前已有可调用的 QMT/PTrade 下单实现。
 
@@ -46,7 +46,7 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 | `OFFLINE_ONLY` | 只处理用户提供的离线文件或内存模拟，无网络副作用。 |
 | `READ_ONLY` | 只读投影或列表，不改变内部/外部事实。 |
 
-“生产”指 `app.main`、基础 Compose、部署 CLI 和 production image 的正常组合结果，不以当前机器是否启动 Docker 代替代码可达性。处置列已供 T04 建立门禁，并继续作为 T05/T06 的输入。T06 建档时 `删除候选` 尚不等于授权；用户现已通过 `DEC-20260812-03` 批准 T07 物理删除 PaperBroker 与真实 connector 源码，并确认没有需迁移的 connector 历史数据。数据、secret 和 volume 不因源码授权自动删除。
+“生产”指 `app.main`、基础 Compose、部署 CLI 和 production image 的正常组合结果，不以当前机器是否启动 Docker 代替代码可达性。处置列继续作为执行边界门禁和数据处置输入。`删除候选` 不等于自动授权；用户已通过 `DEC-20260812-03` 批准物理删除 PaperBroker 与真实 connector 源码，并确认没有需迁移的 connector 历史数据。数据、secret 和 volume 不因源码授权自动删除。
 
 ## 3. 可证明调用图
 
@@ -102,35 +102,35 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 
 | ID | 数据组 | 当前模型/表 | 可保留事实 | 当前写入口与风险 | 处置 | 后续边界 |
 | --- | --- | --- | --- | --- | --- | --- |
-| LEG-DATA-001 | 券商凭证 | `BrokerCredential` / `broker_credentials` | 无目标产品事实；仅迁移审计元数据，不迁移 secret | credential API 可写、重包裹、解密；master keys 位于运行配置 | 删除候选 | T05 先停写和移除密钥装配；T06 统计 active/revoked 行、备份与审计需求后单独申请安全销毁批准 |
+| LEG-DATA-001 | 券商凭证 | `BrokerCredential` / `broker_credentials` | 无目标产品事实；仅迁移审计元数据，不迁移 secret | credential API 可写、重包裹、解密；master keys 位于运行配置 | 删除候选 | 已停写并移除密钥装配；统计 active/revoked 行、备份与审计需求后单独申请安全销毁批准 |
 | LEG-DATA-002 | 券商连接、绑定与准入 | `BrokerConnection`、`BrokerAccountBinding`、`BrokerSafetySwitch`、`BrokerShadowObservation`、`BrokerLiveAdmission` | 外部账户标识、历史观察与阻断审计可转为导入来源/对账证据 | webhook、bindings、admission 与 safety API 可写，并为 FX/订单安全门提供授权 | 拆分迁移 | 迁移历史证据；连接登录、live admission 和执行授权字段进入删除候选，不作为通用 Connection 基础 |
 | LEG-DATA-003 | 订单与成交 | `OrderPlan`、`Order`、`Trade`、`BrokerOrderEvent` / `order_plans`、`orders`、`trades`、`broker_order_events` | 已发生外部成交、费用、时间、来源事件和审计 | approve/cancel/simulate/webhook/人工事件均可写，OrderPlan 继续导向提交抽象 | 拆分迁移 | 建议迁移为 Decision/AdjustmentProposal；已发生订单/成交迁移为只读 ExternalTradeFact；模拟结果与真实事实分区 |
 | LEG-DATA-004 | 换汇 | `FxConversionPlan`、`FxConversionExecution`、`FxConversionSubmission`、`FxConversionBrokerEvent` | 已发生外部换汇、费用、settled cash 与对账证据 | broker submission 状态可被默认 Worker 扫描并触发外部写 | 拆分迁移 | 历史 execution/event 迁移；pending/unknown/confirmation 状态先隔离和人工核验；submission 写生命周期进入删除候选 |
-| LEG-DATA-005 | 目标与再平衡 | `TargetPortfolio`、`TargetPosition`、`RebalanceProposal`、`RebalanceLeg`、`RebalanceFxRequirement`、`RebalanceAdjustment` | 目标、建议、理由、风险/成本证据和人工审批 | convert 会创建 `OrderPlan`；FX requirement 可进入真实 broker plan | 迁移 | P05-G03 改为不依赖订单的 AdjustmentProposal，保留确定性计算和人工决定证据 |
+| LEG-DATA-005 | 目标与再平衡 | `TargetPortfolio`、`TargetPosition`、`RebalanceProposal`、`RebalanceLeg`、`RebalanceFxRequirement`、`RebalanceAdjustment` | 目标、建议、理由、风险/成本证据和人工审批 | convert 会创建 `OrderPlan`；FX requirement 可进入真实 broker plan | 迁移 | R04 改为不依赖订单的 AdjustmentProposal，保留确定性计算和人工决定证据 |
 | LEG-DATA-006 | 对账 | `ReconciliationRun`、`ReconciliationIssue` / `reconciliation_runs`、`reconciliation_issues` | 差异、来源时间、解决动作和审计 | snapshot webhook/主动补拉写入；当前与 BrokerBinding 耦合 | 迁移 | 迁移到外部事实导入后的确定性对账；去除实时连接与调度依赖 |
-| LEG-DATA-007 | 离线券商文件 | `BrokerStatementImport`、`BrokerStatementEntry` / `broker_statement_imports`、`broker_statement_entries` | 文件 hash、来源行、预览、应用/拒绝、成交/现金/公司行动事实 | 用户上传文件后写内部事实；无网络和券商凭证 | 保留 | P02-G02/P05-G05 迁往“数据导入/组合外部事实”入口并保持幂等、预览、审计和只读来源证据 |
+| LEG-DATA-007 | 离线券商文件 | `BrokerStatementImport`、`BrokerStatementEntry` / `broker_statement_imports`、`broker_statement_entries` | 文件 hash、来源行、预览、应用/拒绝、成交/现金/公司行动事实 | 用户上传文件后写内部事实；无网络和券商凭证 | 保留 | R01/R04 迁往“数据导入/组合外部事实”入口并保持幂等、预览、审计和只读来源证据 |
 
 ### 待迁移状态的特别规则
 
 - `fx_conversion_submissions.status` 为 `pending_submission`、`submission_unknown`、`confirmation_pending`、`submitted` 或 `awaiting_settlement` 时，不得直接删除或批量改状态；它们可能对应已发但结果未知的真实券商订单。
 - `orders` 中非 `simulated/paper` 且具有 `broker_order_id` 的记录不得作为“遗留代码”直接删除；必须先与只读外部账单/成交事实核对。
-- encrypted broker secret 不得复制到新 Connection 模型。T06 必须分别统计 active/revoked 行、密钥版本、最后使用时间和审计保留要求，删除动作单独授权。
-- `BrokerStatementImport/Entry`、已发生 `Trade`、broker event、FX execution、reconciliation 和公司行动来源不是外部执行能力；T04/T05 的禁用不得破坏其只读查看与离线导入。
+- encrypted broker secret 不得复制到新 Connection 模型。销毁前必须分别统计 active/revoked 行、密钥版本、最后使用时间和审计保留要求，删除动作单独授权。
+- `BrokerStatementImport/Entry`、已发生 `Trade`、broker event、FX execution、reconciliation 和公司行动来源不是外部执行能力；当前禁用规则不得破坏其只读查看与离线导入。
 
 ## 5. 配置、调度与入口清单
 
 | ID | 配置/入口 | 位置 | 当前默认 | 能力与风险 | 验证证据 | 后续任务 |
 | --- | --- | --- | --- | --- | --- | --- |
-| LEG-CONFIG-001 | live 总开关 | `apps/api/app/core/config.py` | 旧环境变量被忽略，属性恒为 false | 无法从环境重新开启；旧服务源码仅供审计 | 配置测试与执行边界门禁 | P00-G02-T05 DONE |
-| LEG-CONFIG-002 | connector endpoint/token | `apps/api/app/core/config.py` | 属性恒为空映射，env/Compose/examples 均不装配 | 旧 connector 源码无法取得 endpoint/token | 配置、Compose 与 CLI 测试 | P00-G02-T05 DONE |
-| LEG-CONFIG-003 | broker webhook secret | `apps/api/app/core/config.py` | 属性恒为空且 brokers router 未装配 | 实时 webhook 公开 API 不可达 | OpenAPI 与 route 测试 | P00-G02-T05 DONE |
-| LEG-CONFIG-004 | credential master keys | `apps/api/app/core/config.py` | 属性恒为空，公开凭证 API 不可达 | 旧 encrypted secret 未删除；T06 仅将其列为需单独授权的销毁候选 | 配置/API 测试与最终处置校验 | P00-G02-T05/T06 DONE |
-| LEG-CONFIG-005 | broker 队列与节拍 | `workers/broker_celery_app.py`、`broker_tasks.py` | registry 与 beat schedule 为空；旧函数失败关闭 | 不会自动扫描或提交 FX | Celery registry 与源码门禁 | P00-G02-T05 DONE |
-| LEG-CONFIG-006 | 基础 Compose 服务 | `compose.yml` | `broker-worker`、`broker-scheduler` 已移除 | 四环境默认拓扑不含 broker 进程 | 四环境 Compose config | P00-G02-T05 DONE |
-| LEG-CONFIG-007 | IBKR connector image | `infra/docker/api.Dockerfile`、`compose.development.yml` | Docker target 与 development profile 服务均移除 | 默认与显式 `ibkr` profile 均不能启动该 target | Compose config 测试 | P00-G02-T05 DONE |
-| LEG-CONFIG-008 | WealthOS CLI | `scripts/wealth-os` | 不再识别 broker live 配置或 ping broker-worker | CLI 不再固化旧拓扑 | CLI 测试 | P00-G02-T05 DONE |
-| LEG-CONFIG-009 | Web 导航与生产工作区 | `main-navigation.ts`、`wealth-os-*-center.tsx` | 当前壳层直接消费最终 registry；量化/任务保持 planned，组合、持仓、建议、风险、历史与内部账户继续只读或内部受控 | 不渲染订单计划/执行、FX submit/confirm、凭证或准入动作；不恢复旧一级项或 alias | 287 项当前 Web 测试、build、执行边界门禁与 T07 Chrome 宽窄屏验收 | P00-G02-T05 DONE，P01-G01-T07 复核 |
-| LEG-CONFIG-010 | 架构/部署测试与执行边界门禁 | `test_product_boundary_architecture.py`、`test_compose_config.sh`、执行边界 allowlist | 当前 65 个 surface 明确归类；生产 broker registry/Compose/settings 均为空 | 新增或重装配仍失败关闭；旧外部写源码只允许减少 | 定向测试、受控注入与来源快照 LEG-SRC-004 | P00-G02-T05 DONE；P01-G01-T01 复核兼容 alias |
+| LEG-CONFIG-001 | live 总开关 | `apps/api/app/core/config.py` | 旧环境变量被忽略，属性恒为 false | 无法从环境重新开启；旧服务源码仅供审计 | 配置测试与执行边界门禁 | 当前已关闭 |
+| LEG-CONFIG-002 | connector endpoint/token | `apps/api/app/core/config.py` | 属性恒为空映射，env/Compose/examples 均不装配 | 旧 connector 源码无法取得 endpoint/token | 配置、Compose 与 CLI 测试 | 当前已关闭 |
+| LEG-CONFIG-003 | broker webhook secret | `apps/api/app/core/config.py` | 属性恒为空且 brokers router 未装配 | 实时 webhook 公开 API 不可达 | OpenAPI 与 route 测试 | 当前已关闭 |
+| LEG-CONFIG-004 | credential master keys | `apps/api/app/core/config.py` | 属性恒为空，公开凭证 API 不可达 | 旧 encrypted secret 未删除，仅列为需单独授权的销毁候选 | 配置/API 测试与最终处置校验 | 当前已关闭，数据待处置 |
+| LEG-CONFIG-005 | broker 队列与节拍 | `workers/broker_celery_app.py`、`broker_tasks.py` | registry 与 beat schedule 为空；旧函数失败关闭 | 不会自动扫描或提交 FX | Celery registry 与源码门禁 | 当前已关闭 |
+| LEG-CONFIG-006 | 基础 Compose 服务 | `compose.yml` | `broker-worker`、`broker-scheduler` 已移除 | 四环境默认拓扑不含 broker 进程 | 四环境 Compose config | 当前已关闭 |
+| LEG-CONFIG-007 | IBKR connector image | `infra/docker/api.Dockerfile`、`compose.development.yml` | Docker target 与 development profile 服务均移除 | 默认与显式 `ibkr` profile 均不能启动该 target | Compose config 测试 | 当前已关闭 |
+| LEG-CONFIG-008 | WealthOS CLI | `scripts/wealth-os` | 不再识别 broker live 配置或 ping broker-worker | CLI 不再固化旧拓扑 | CLI 测试 | 当前已关闭 |
+| LEG-CONFIG-009 | Web 导航与生产工作区 | `main-navigation.ts`、`wealth-os-*-center.tsx` | 当前壳层直接消费最终 registry；量化/任务保持 planned，组合、持仓、建议、风险、历史与内部账户继续只读或内部受控 | 不渲染订单计划/执行、FX submit/confirm、凭证或准入动作；不恢复旧一级项或 alias | 当前 Web 测试、build、执行边界门禁与 Chrome 宽窄屏验收 | 当前已关闭并持续复核 |
+| LEG-CONFIG-010 | 架构/部署测试与执行边界门禁 | `test_product_boundary_architecture.py`、`test_compose_config.sh`、执行边界 allowlist | 当前 65 个 surface 明确归类；生产 broker registry/Compose/settings 均为空 | 新增或重装配仍失败关闭；旧外部写源码只允许减少 | 定向测试、受控注入与来源快照 LEG-SRC-004 | 当前持续生效 |
 
 ## 6. 当前环境的安全观察
 
@@ -140,7 +140,7 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 - 四份 `.env.*.example`、Compose 和 CLI 已不再公开 broker live、connector/token、webhook 或 master key 配置。
 - `.github/` 未发现 broker Worker、scheduler、connector 或 `BROKER_*` 的独立 CI 装配；相关部署断言目前位于脚本测试。
 - 这只能证明当前工作区未显式配置写凭证，不能证明部署环境、数据库 active submission 或外部 IBKR Gateway 不存在。
-- `docker compose ... ps` 无法连接 `/Users/dengcy/.docker/run/docker.sock`，所以本次不能核验正在运行的容器和数据库中的 pending/unknown 记录。该限制不改变静态生产装配已关闭的结论；T06 前仍应在用户授权的目标环境执行只读运行状态与行数核验。
+- `docker compose ... ps` 无法连接 `/Users/dengcy/.docker/run/docker.sock`，所以本次不能核验正在运行的容器和数据库中的 pending/unknown 记录。该限制不改变静态生产装配已关闭的结论；数据处置前仍应在用户授权的目标环境执行只读运行状态与行数核验。
 
 本次没有发现可安全报告为“当前有效”的 endpoint/token，也没有调用任何 connector 或外部券商。静态遗留 connector/service 源码仍存在，但 brokers router、FX submit/confirm、转单 route、Celery registry、Compose 服务与 IBKR Docker target 已退出生产装配。
 
@@ -150,41 +150,10 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 
 | ID | 范围 | 文件数 | 聚合 SHA-256 | 覆盖方法 |
 | --- | --- | --- | --- | --- |
-| LEG-SRC-001 | API 生产装配、路由、模型、应用服务、connector、order adapter、Worker/Scheduler | 30 | `0537014692f67b44a2045999f7ed813b9402a7d7e6223a782f16f79591471618` | 显式生产入口加 broker/order/FX/rebalance/live/credential/IBKR/QMT/PTrade/Futu 签名扫描；T07 后真实 connector、PaperBroker、凭证/准入服务和 broker Worker 必须物理不存在；P01-G01-T06 从设置聚合移除 broker 状态依赖，P01-G02-T03 从 API 组合根删除无关的旧 Workflow router，未扩大外部执行边界 |
-| LEG-SRC-002 | Web 生产页面、导航、trading/settings feature、API client 与类型 | 6 | `9660b20b5dd51bdce3a20b9f63b8caf9988531faf1a724125c3baef13807009a` | 显式入口加 broker/order/trading/rebalance/FX/credential/admission 路由和调用签名扫描；真实 connector 写 client、credential/live-admission UI 和旧中心必须物理不存在。P01-G01-T03 新建 `/home` 并删除 `/dashboard`；T04 删除旧 Workflow 产品面；T05 删除订单/执行面；T06 删除 `/brokers` redirect 并移除 broker 状态；T07 切换最终一级导航并删除学习聚合页 |
-| LEG-SRC-003 | 四环境 env examples、Compose、API Dockerfile、WealthOS CLI/脚本与 CI | 11 | `86026579a535c540185aa5241816b0b0d013c7832974f35aea9e7a958f08af26` | 固定核心装配，并扫描 `scripts/` 与 `.github/` 的 broker/connector/runtime 签名；不读取或固化本地 secret 文件内容；G03-T02..T06 与 G04-T01/T02 复核统一 verify 仅新增离线导入、研究、量化、手工执行/对账、页面状态和工程基线门禁，并将历史数据清单 Docker COPY 改向只读 archive；G04-T03 让 API test target 复制经 `.dockerignore` 过滤的完整仓库上下文；G04-T04 将统一 verify 的静态契约收口到 fail-closed CI policy，并把 test JWT 更新为 32 字符测试值，不恢复 broker 运行装配或连接真实外部系统 |
-| LEG-SRC-004 | API/Web/脚本相关测试、broker fixtures 与执行边界 allowlist | 44 | `d918b31039dd00ec98e8a3610c2d87466168038bc9be772799a0a952c992baf7` | 文件名含 broker/order/rebalance/fx/trading/IBKR/Futu/compose，加架构边界测试和执行边界 allowlist；当前仅把数据平台负向清单从已删除 archive 迁到 project，并移除一次性工程基线测试，外部执行边界没有变化 |
+| LEG-SRC-001 | API 生产装配、路由、模型、应用服务、connector、order adapter、Worker/Scheduler | 30 | `0537014692f67b44a2045999f7ed813b9402a7d7e6223a782f16f79591471618` | 显式生产入口加 broker/order/FX/rebalance/live/credential/IBKR/QMT/PTrade/Futu 签名扫描；真实 connector、PaperBroker、凭证/准入服务和 broker Worker 必须物理不存在；设置聚合已移除 broker 状态依赖，API 组合根已删除旧 Workflow router |
+| LEG-SRC-002 | Web 生产页面、导航、trading/settings feature、API client 与类型 | 6 | `22a967acaae1eea8c7bede0b2d6e42d7c032489357ddbc076e87de91e9c327e3` | 显式入口加 broker/order/trading/rebalance/FX/credential/admission 路由和调用签名扫描；真实 connector 写 client、credential/live-admission UI 和旧中心必须物理不存在；`/dashboard`、旧 Workflow、订单执行面、`/brokers` redirect 和学习聚合页已删除；导航说明改用当前 R 阶段 |
+| LEG-SRC-003 | 四环境 env examples、Compose、API Dockerfile、WealthOS CLI/脚本与 CI | 11 | `86026579a535c540185aa5241816b0b0d013c7832974f35aea9e7a958f08af26` | 固定核心装配，并扫描 `scripts/` 与 `.github/` 的 broker/connector/runtime 签名；不读取或固化本地 secret 文件内容；统一 verify 仅保留当前离线导入、研究、量化、手工执行/对账、页面状态和工程门禁，不恢复 broker 运行装配或连接真实外部系统 |
+| LEG-SRC-004 | API/Web/脚本相关测试、broker fixtures 与执行边界 allowlist | 44 | `867ad1009bb6717fe1b0205e72edbe0ea3f21fa946b6a7375423353786877083` | 文件名含 broker/order/rebalance/fx/trading/IBKR/Futu/compose，加架构边界测试和执行边界 allowlist；当前 fixture 和 allowlist 已移除旧计划编号，外部执行边界没有变化 |
 | LEG-SRC-005 | order、broker、rebalance、FX、statement 相关 Alembic 迁移 | 19 | `5f585089428de7d1e2d26f0cfa258017239401657b3177455380f81df0b1d8cc` | 稳定迁移文件名签名扫描，只用于数据处置覆盖，不执行迁移 |
 
-自动校验入口为 `python3 scripts/verify_wealth_os_legacy_execution_inventory.py`，并接入统一 `./scripts/wealth-os test verify`。校验器固定验证旧外部写源码仍可供最终处置审计，同时生产 routes、Celery registry、Compose、Docker target、CLI、四环境 examples 与 Web 工作区保持不可达。
-
-## 8. T04/T05/T06 交接
-
-### P00-G02-T04
-
-- 状态：`DONE（2026-08-11）`。固定清单见[执行边界 allowlist](wealth-os-execution-boundary-allowlist.json)，校验入口为 `python3 scripts/verify_wealth_os_execution_boundaries.py`，并已接入统一 verify。
-- 门禁按 12 类扫描生产装配、API mutation、外部 HTTP 写、adapter 定义/调用/默认选择、Celery registry、Compose 服务/profile、公开配置、Web mutation/navigation 和 broker SDK import；当前 138 个 surface 均精确归类，不按整个 broker 文件放行。
-- `LEGACY_FROZEN` 只允许在 T05 中减少，任何新增或重新启用都会以中文失败；离线事实、模拟、只读投影和内部决策项必须精确保持，消失时要求先更新迁移设计。
-- 17 项定向测试覆盖 12 类受控未登记注入、冻结项缩减、合法项漂移，以及路由装饰器、`request(method=...)`、`.post(...)`、Celery task name、Compose profile 和 Web mutation 的源码语义识别；测试补获了 `ibkr_agent.py` 原有两处直接 POST 并纳入冻结清单。
-- 本切片只建立失败关闭的扩张门禁；T05 已将当时冻结的生产可达面从默认装配中关闭。
-
-### P00-G02-T05
-
-- 状态：`DONE（2026-08-11）`。已同时关闭 LEG-PATH-007..009、014、015、017、018、023、024 的 UI、公开 API、scheduler registry、Worker、Compose、Docker target 和默认配置。
-- LEG-PATH-002/003/006/011/016/019/020/022 已退出生产入口或被限定为 simulated/sandbox、内部建议、离线事实与只读历史；旧源码保留到 T06，不代表可达能力。
-- T05 当时的只读前置核验未发现 connector/token、broker credential 或在途本地订单；本地 SQLite 无 FX submission 表且 orders/broker_credentials 行数为 0。T06 随后启动 Docker daemon，确认当前 Compose 无容器，并将另一个已停止旧项目的数据卷保持隔离待授权核验。
-
-### P00-G02-T06
-
-- [最终处置清单](wealth-os-legacy-execution-disposition.md)和对应 JSON 已按 LEG-DATA-001..007 覆盖 26 张表、13 条状态规则、ORM 外键、保留期、备份、迁移、回滚与销毁授权。
-- 当前 Compose 无容器；本地 SQLite 只读审计发现 26 张跟踪表中存在 18 张、共 0 行。另一个已停止旧项目的 PostgreSQL 数据卷保持隔离，未启动或读取，不能用 SQLite 零行代替其结论。
-- `scripts/verify_wealth_os_legacy_execution_disposition.py` 已接入统一 verify；`scripts/audit_wealth_os_legacy_execution_data.py` 只输出计数、状态和密钥版本，不输出 secret 或原始 payload。
-- T06 没有执行任何销毁。用户现已批准新任务 T07 精确删除 PaperBroker 与真实 connector 源码/装配/配置/专属测试；离线 parser 与合法事实保留。若精确清单触及表、secret 或 volume，零行/无引用和 T05 备份恢复门禁必须通过，非零即停止。
-
-### P00-G02-T07
-
-- 状态：`DONE（2026-08-12）`。执行入口为 CARD-26，用户决策为 `DEC-20260812-03`。
-- 已由现有 25 条调用路径和 28 个源码处置项解析精确边界并删除 21 个生产源码文件、9 个 connector/Paper 专属 API 测试和 7 个遗留 Web connector/中心文件；未按 `broker` 名称批量删除。
-- PaperBroker、外部 adapter 协议/注入、真实 HTTP transport、credential/live-admission UI/client、broker Worker/beat 和公开配置已物理移除；订单批准输入只接受 `simulated/sandbox`。
-- IBKR Flex、Futu 离线文件解析、broker statement、手工外部事实、对账、成交/费用/公司行动继续保持受保护，不属于真实 connector 删除范围。
-- 当前 SQLite 只读审计相关表均为零行；T07 没有删除表、字段、secret、备份或 Docker volume。执行边界门禁及完整 Docker full 已通过。
+自动校验入口为 `python3 scripts/verify_wealth_os_legacy_execution_inventory.py`，并接入统一 `./scripts/wealth-os test verify`。校验器要求生产 routes、Celery registry、Compose、Docker target、CLI、四环境 examples 与 Web 工作区保持不可达，同时保护合法离线事实能力。

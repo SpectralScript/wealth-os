@@ -97,8 +97,8 @@ bash scripts/tests/test_postgres_backup_restore.sh
 
 ## 对象存储、配置与其它数据
 
-- PostgreSQL dump 不包含 MinIO/S3 或 local artifact volume。`sync_minio.sh` 的 mirror 不是 T05
-  已验证的恢复链，必须另建版本化/不可变对象备份与恢复演练。
+- PostgreSQL dump 不包含 MinIO/S3 或 local artifact volume。`sync_minio.sh` 的 mirror 尚不是
+  已验证的完整恢复链，必须另建版本化/不可变对象备份与恢复演练。
 - env file、secret、角色/grant、TLS、监控配置和镜像不进入数据库备份，必须由配置管理和 secret
   manager 恢复。
 - Redis 是可重建运行状态，不在本基线备份；恢复后应重新排队或按业务恢复契约处理未完成任务。

@@ -1,8 +1,8 @@
 {
-  "task_id": "P00-G03-T05",
+  "fixture_id": "fixture-decision-review-v1",
   "synthetic": true,
   "license": "CC0-1.0",
-  "target_contract_status": "PLANNED_P05_G02_G05_P06_G01",
+  "target_contract_status": "REFERENCE_R04_R05",
   "case_id": "decision-review-sample-001",
   "portfolio_ref": {
     "id": "portfolio-sample-001",

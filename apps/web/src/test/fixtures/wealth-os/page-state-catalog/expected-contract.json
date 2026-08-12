@@ -1,5 +1,5 @@
 {
-  "task_id": "P00-G03-T06",
+  "fixture_id": "fixture-page-state-catalog-v1",
   "expected_counts": {
     "surfaces": 11,
     "states": 77,
@@ -40,11 +40,11 @@
     "narrow-review": {"width": 390, "height": 844}
   },
   "required_fixture_refs": [
-    "P00-G03-T01",
-    "P00-G03-T02",
-    "P00-G03-T03",
-    "P00-G03-T04",
-    "P00-G03-T05"
+    "fixture-representative-portfolio-v1",
+    "fixture-import-failures-v1",
+    "fixture-research-project-v1",
+    "fixture-quant-project-v1",
+    "fixture-decision-review-v1"
   ],
   "responsive_invariants": {
     "same_facts_across_viewports": true,

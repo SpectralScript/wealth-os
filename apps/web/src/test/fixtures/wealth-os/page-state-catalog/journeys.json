@@ -1,10 +1,10 @@
 {
-  "task_id": "P00-G03-T06",
+  "fixture_id": "fixture-page-state-catalog-v1",
   "journeys": [
     {
       "id": "journey-onboarding-to-trusted-portfolio",
       "title": "从空系统到可信组合",
-      "fixture_refs": ["P00-G03-T01", "P00-G03-T02"],
+      "fixture_refs": ["fixture-representative-portfolio-v1", "fixture-import-failures-v1"],
       "desktop_steps": [
         {"surface": "HOME", "state": "EMPTY", "action": "开始首次设置"},
         {"surface": "DATA", "state": "WAITING_HUMAN", "action": "确认字段和证券匹配"},
@@ -21,7 +21,7 @@
     {
       "id": "journey-research-evidence",
       "title": "研究证据与连接降级",
-      "fixture_refs": ["P00-G03-T03"],
+      "fixture_refs": ["fixture-research-project-v1"],
       "desktop_steps": [
         {"surface": "RESEARCH", "state": "READY", "action": "查看正反证据和假设版本"},
         {"surface": "RESEARCH", "state": "BLOCKED", "action": "检查 stale 外部引用"},
@@ -36,7 +36,7 @@
     {
       "id": "journey-quant-failure-recovery-comparison",
       "title": "量化失败、恢复与比较",
-      "fixture_refs": ["P00-G03-T04"],
+      "fixture_refs": ["fixture-quant-project-v1"],
       "desktop_steps": [
         {"surface": "QUANT", "state": "FAILED", "action": "查看失败分类和诊断"},
         {"surface": "TASKS", "state": "RECOVERY", "action": "复用冻结输入重跑"},
@@ -53,7 +53,7 @@
     {
       "id": "journey-risk-decision-manual-review",
       "title": "风险到人工决策与复盘",
-      "fixture_refs": ["P00-G03-T05"],
+      "fixture_refs": ["fixture-decision-review-v1"],
       "desktop_steps": [
         {"surface": "RISK", "state": "BLOCKED", "action": "查看风险问题和影响"},
         {"surface": "DECISIONS", "state": "WAITING_HUMAN", "action": "逐项批准、推迟或拒绝"},
@@ -71,7 +71,7 @@
     {
       "id": "journey-platform-failure-recovery",
       "title": "平台失败诊断与恢复",
-      "fixture_refs": ["P00-G03-T02", "P00-G03-T04"],
+      "fixture_refs": ["fixture-import-failures-v1", "fixture-quant-project-v1"],
       "desktop_steps": [
         {"surface": "HOME", "state": "FAILED", "action": "定位失败任务"},
         {"surface": "TASKS", "state": "FAILED", "action": "查看日志、分类和恢复动作"},

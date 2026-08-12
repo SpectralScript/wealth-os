@@ -48,8 +48,8 @@ def _platform_name() -> str:
 
 def validate_policy(policy: Mapping[str, object], workflow_text: str) -> list[str]:
     errors: list[str] = []
-    if policy.get("schema_version") != 1 or policy.get("task_id") != "P00-G04-T05":
-        errors.append("CI policy 必须声明 schema_version=1 与 P00-G04-T05。")
+    if policy.get("schema_version") != 1 or policy.get("policy_id") != "ci-policy-v1":
+        errors.append("CI policy 必须声明 schema_version=1 与稳定 policy_id。")
 
     jobs = _objects(policy.get("required_jobs")) + _objects(policy.get("extended_jobs"))
     job_ids = [str(item.get("id", "")) for item in jobs]

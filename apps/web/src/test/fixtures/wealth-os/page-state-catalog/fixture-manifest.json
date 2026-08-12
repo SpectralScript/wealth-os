@@ -1,15 +1,15 @@
 {
-  "task_id": "P00-G03-T06",
+  "fixture_id": "fixture-page-state-catalog-v1",
   "synthetic": true,
   "contains_personal_data": false,
   "contains_real_investment_data": false,
   "license": "CC0-1.0",
-  "target_contract_status": "PLANNED_P01_P07",
+  "target_contract_status": "REFERENCE_R01_R07",
   "files": {
-    "README.md": "a45060bbf7ad582ac0a79a61c63c4e3ef62147e7b25d2ff8e9b934b8566c518a",
-    "component-contract.json": "cb1f5e4c490f8f2dcb92b82e66899606be32d7b9c2ea23607b461b75229c266a",
-    "expected-contract.json": "7cbbe35fef75e8f94692545024db227a7e7b31dfba5139b0f51842fa0ee81ed0",
-    "journeys.json": "adc210c169450b0f909e7f8ce21979c23fe5a23a91a403f135629578af3b3bb6",
-    "page-state-catalog.json": "7eee6922eea597ece89b79f232e7fa9675df778ba50af3c614fa718c1d080560"
+    "README.md": "a1736bc652a6db8301c1f9b0b12ffe3318b54d8c5d983689cc9a3849489e4bc9",
+    "component-contract.json": "69f557c547c759e771b32c3ee66be0500824fef95d1c9c835c225a9a94148805",
+    "expected-contract.json": "63ed313b590e0e85a926bdd90b06def5a11e2e539b58023189443a9d63a0001b",
+    "journeys.json": "ed4f80e4671ac757dc520e947832eb06d59f76e118ec041c7f9e3c54c57029b7",
+    "page-state-catalog.json": "8777d169739000c06816624c494a8e050949022842e868c4111aded19151ed46"
   }
 }
