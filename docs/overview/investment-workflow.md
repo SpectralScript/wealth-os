@@ -5,6 +5,22 @@
 最后核验：2026-08-13
 权威范围：从可信数据到研究、量化、决策、手工执行事实和复盘的用户闭环
 
+## 从系统核心到开发落点
+
+本页是工程仓库内理解“系统怎样运行”的连续入口。需要从产品目标开始时，先读 WealthAtlas 的 `50_WealthOS/20_功能设计/04_量化分析.md`；进入工程后按以下顺序定位，不再建立一份平行蓝图：
+
+| 要回答的问题 | 工程权威位置 |
+| --- | --- |
+| 量化链路部署在哪里、模块怎样隔离、两台设备怎样分工 | [系统架构](system-architecture.md) |
+| PIT、证券历史、Universe、质量门控和快照怎样成立 | [数据模块架构](data-module-architecture.md) |
+| Context、Prediction、Risk、HumanInsight、DecisionCandidate 和 PaperPortfolio 是什么 | [领域模型](domain-model.md) |
+| 特征、标签、模型、阈值、组合、验证与不采用项是什么 | [量化框架](../reference/quant-frameworks.md) |
+| 端到端运行、人工确认、外部执行、监控和复盘怎样衔接 | 本页 |
+| 当前真实实现到哪里、缺口是什么 | [当前状态](../project/status.md) |
+| 下一步先开发什么、阶段出口是什么 | [R01—R07 开发路线](../project/wealth-os-development-plan.md) |
+
+开发切片以 R01—R07 为唯一阶段编号；蓝图 Phase 0—6 只用于解释量化能力成熟度。产品语义发生变化先回到 WealthAtlas，工程实现变化更新上述对应职责页和真实状态，不把需求、实现、运行事实和历史流水混写在一个长期文档中。
+
 ## 主价值链
 
 ```text
