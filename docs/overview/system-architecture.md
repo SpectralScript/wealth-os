@@ -2,7 +2,7 @@
 
 类型：稳定技术架构
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-13
 权威范围：目标运行时、代码边界、存储、任务、外部连接、安全和部署原则
 
 ## 架构策略
@@ -21,6 +21,44 @@ Browser
        -> Isolated research/data workers
        -> Read-only external connections
 ```
+
+中低频量化决策支持按松耦合流水线组织，不以单一模型或 Qlib 运行接管产品：
+
+```text
+Data Snapshot / PIT View
+  -> Feature Snapshot
+  -> Market / Style / Industry Context
+  -> Alpha / Trend / Fundamental / Event Experts
+  -> Independent Risk Predictions
+  -> Regime Router + Reliability + Agreement + OOD
+  -> Human Insight Overlay
+  -> Eligibility / Decision Candidate
+  -> Paper Portfolio
+  -> Human Decision
+```
+
+各节点通过不可变输入、版本化产物和显式引用连接。环境、预测、风险、建议、纸面组合、用户决定和外部事实分别拥有状态；任何上游成功都不能自动批准下游。
+
+## 中低频能力边界图
+
+蓝图中的模块名表达目标职责，不要求按名称拆成微服务或复制仓库目录。它们映射到现有模块化单体和隔离 Worker：
+
+| 目标命名空间 | 责任 |
+| --- | --- |
+| data | sources、ingestion、canonical、PIT、quality、snapshots |
+| feature | market、style、industry、price、fundamental、risk、event 特征 |
+| context | market/style/industry regime |
+| quant | universe、labels、datasets、factors、models、training、validation、backtest、registry |
+| intelligence | documents、LLM、events、HumanInsight、hypotheses |
+| signal | 把各专家原始输出转换为统一、版本化 Signal |
+| decision | gating、ensemble、confidence 和建议状态机 |
+| risk | asset、industry、portfolio、system 风险与预算 |
+| portfolio | construction、constraints 和 paper portfolio |
+| execution | simulator、cost model 和 manual records；不存在券商写连接 |
+| monitoring | data、model、strategy/portfolio 和 system 监控 |
+| jobs/api/ui | 编排、受控查询和产品视图 |
+
+量化能力统一属于 Quant 领域，不再建设名为 WealthQuant 的独立软件或事实系统。代码落位在每轮设计时遵守现有分层和事实所有权，不机械创建上述目录。
 
 ## 代码结构
 
@@ -45,6 +83,10 @@ docs/           产品、架构、开发、运维、参考、项目状态与档�
 | Data Worker | 获取、检查、物化、快照和发布 | 直接生成投资决定 |
 | Research Worker | 隔离运行研究/量化代码并生成受限产物 | 访问凭证、任意网络或生产写接口 |
 | Scheduler | 创建到期 Task/ProgramRun | 自动批准业务对象或触发外部交易 |
+
+训练和日常运行部署在不同设备：MacBook Pro M2 研究机负责月度实验、训练、回测和解释；AMD 8845 常驻主机负责数据更新、每日特征、获批准模型推理、API 和监控；SSD 保存 Parquet、数据库、模型和公告，外部备份覆盖 RawObject 与 DatasetSnapshot。两台设备只交换签名模型制品、manifest、版本和受控输入，生产只能加载 Registry 中已由用户晋级的版本。
+
+第一代资源基线为约 1,500 只股票 × 每年约 250 个交易日 × 五年，约 187.5 万行、100—180 个特征；ElasticNet 和 LightGBM 应在个人研究机可管理。低内存环境把特征控制在约 100—150 个，CatBoost 只使用缩小数据或作为 Challenger；资源实测通过后才比较八年窗口和更大特征集。每日推理只处理约 1,500—2,000 行、数百特征和少量树模型，不应成为 AMD 8845 的主要负担。磁盘、内存、备份恢复和模型加载仍必须通过部署基准测试，估算不能代替验收。
 
 ## 数据与存储
 
@@ -106,6 +148,10 @@ AI 请求统一经过 AI Gateway：
 ```
 
 模型不可直接访问数据库、对象存储或凭证。工具调用使用白名单和当前用户权限，输出仍视为候选。
+
+公告、财报、监管和政策材料采用“全部文档 -> 来源/标题过滤 -> 内容哈希去重 -> 证券实体映射 -> 本地规则/轻量分类 -> 重要性排序 -> 高价值文档调用 API -> schema 验证 -> 实体/数值/引用交叉核对 -> Event Store”的路径。`facts` 必须指向原文定位，方向、重要性、新颖度、确定性、期限和证伪条件属于 assessment；未经验证的事件不能进入量化特征或决策门控。
+
+来源优先顺序为公司公告、财报/业绩预告、交易所问询及回复、监管处罚、公司正式投资者关系记录、国家/行业政策、权威产业新闻、普通新闻、社交媒体。约 100 元/月的目标预算只覆盖前六类高价值内容，默认约 60% 用于财报/业绩/重大公告、20% 用于政策监管、10% 用于重点股票权威新闻、10% 用于重试/审计/异常复核。AI Gateway 必须执行每日和月度上限、内容哈希缓存、相似文档去重与有限重试；全市场普通新闻逐篇调用不属于目标架构。
 
 ## 安全与可观测性
 

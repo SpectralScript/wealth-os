@@ -2,7 +2,7 @@
 
 类型：稳定业务工作流
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-13
 权威范围：从可信数据到研究、量化、决策、手工执行事实和复盘的用户闭环
 
 ## 主价值链
@@ -62,6 +62,49 @@
 3. 校验前视偏差、PIT、复权、费用、稳定性和样本外证据。
 4. 只有口径一致的运行才能比较。
 5. 用户决定模型或策略版本是否晋级；晋级结果仍只是决策输入。
+
+中低频量化决策支持在上述工作流内采用以下子链路，而不是新建一条自动交易流程：
+
+```text
+PIT 数据门控
+  -> 市场 / 风格 / 行业状态
+  -> 5/20/40 日 Alpha、趋势、基本面与事件证据
+  -> 独立波动、MAE、下侧、流动性和拥挤风险
+  -> 环境路由、近期可靠度、模型一致性和 OOD
+  -> 人工洞察 overlay
+  -> 资格门控与建议状态
+  -> 目标风险单元和 PaperPortfolio
+  -> 用户复核或正式 Decision
+```
+
+建议状态表达下一项人工动作，不表达批准或成交。正面人工洞察不能绕过系统、证券资格、组合约束或硬风险；负面洞察可以降低置信度、禁止增加或建立风险事项。
+
+### 决策时点与每日编排
+
+目标约定为 T 日收盘后等待行情、指标和公告完成，在版本化 decision cutoff 生成 T 日信号，最早使用 T+1 首个可交易价格加保守滑点进行模拟。若真实人工执行更接近 T+1 收盘，必须使用单独 LabelDefinition 和 BacktestRun，不能混用。
+
+每日 ProgramRun 按依赖顺序执行：
+
+1. 获取来源更新；数据门控失败则 `SYSTEM_HALT`。
+2. 规范化并版本化，按 decision cutoff 生成 PIT Snapshot 和 FeatureSnapshot。
+3. 生成 MarketState、StyleState、IndustryState。
+4. 分别运行 Linear/Tree Alpha、Trend、Timing、Fundamental 和高价值 Event 管道。
+5. 运行独立风险预测，读取模型可靠度，由 Regime Router 组合专家并计算 Agreement、漂移/OOD 和 Confidence。
+6. 读取仍有效的 HumanInsight，执行系统、证券、机会和组合四层门控，生成 DecisionCandidate。
+7. 基于当前 PaperPortfolio、市场风险预算、约束和成本形成新纸面组合。
+8. 原子保存 PIT、Feature、Context、原始预测、事件、风险、候选和纸面组合引用；任一部分失败都不能显示整条链路成功。
+
+### 周期任务
+
+- 每周：更新 20/60/120 日 Rank IC 与专家可靠度，检查行业/风格暴露、换手、滑点、事件衰减和异常候选；Router 权重只能在限幅内更新。
+- 每月：生成冻结训练快照，滚动训练 ElasticNet 与 LightGBM，运行完整 Walk-Forward，比较 Champion/Challenger；未通过晋级门槛继续使用旧 Champion。
+- 每季度：审查因子稳定、漂移、市场状态误判、成本后收益来源、过拟合、HumanInsight 效果、数据源质量和规则修正。
+
+自动计划只有在相应能力开发、验收并由用户启用后才创建；错过、失败或部分成功时不得集中补跑、自动晋级或把过期结果包装为当日结果。
+
+### 监控与回滚
+
+监控固定分为数据（完整性、及时性、重复、异常、版本顺序）、模型（IC、校准、预测分布、Agreement、漂移）、纸面组合（收益、回撤、换手、行业暴露、相关性）和系统（任务、API、磁盘、数据库、模型加载）四层。每个 Champion 版本保留 model/dataset/feature/code version、training period、validation report、deployment time 和 previous champion，异常时回滚到上一版，不现场重训替代回滚。
 
 ## 组合、风险与决策工作流
 
