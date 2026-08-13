@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { DataOverviewWorkspace } from "@/features/data-platform/data-overview-workspace";
 
 export default function DataPage() {
-  redirect("/data/assets");
+  return <DataOverviewWorkspace />;
 }

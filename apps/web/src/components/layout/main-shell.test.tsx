@@ -27,24 +27,26 @@ const finalNavigation = [
   ["home", "工作台", "existing"],
   ["data", "数据管理", "existing"],
   ["research", "投资研究", "existing"],
-  ["quant", "量化分析", "planned"],
+  ["quant", "量化分析", "existing"],
   ["portfolio", "组合管理", "existing"],
   ["risk", "风险管理", "existing"],
   ["decisions", "投资决策", "existing"],
   ["reviews", "复盘", "existing"],
-  ["tasks", "任务管理", "planned"],
+  ["tasks", "任务管理", "existing"],
   ["settings", "设置", "existing"],
 ] as const;
 
 const existingNavigationCases = [
   ["/home", "工作台", "工作台", false],
   ["/data/assets", "数据管理", "标准数据", true],
-  ["/research/data-context", "投资研究", "数据证据", true],
-  ["/trading/positions", "组合管理", "账户与持仓", true],
-  ["/trading/risk", "风险管理", "风险管理", false],
-  ["/decisions", "投资决策", "投资决策", false],
-  ["/reviews/journal", "复盘", "每日复盘", true],
-  ["/settings/connections", "设置", "连接管理", true],
+  ["/research/evidence", "投资研究", "证据", true],
+  ["/quant/projects", "量化分析", "量化项目", true],
+  ["/portfolio/positions", "组合管理", "持仓", true],
+  ["/risk/issues", "风险管理", "风险事项", true],
+  ["/decisions/proposals", "投资决策", "调整建议", true],
+  ["/reviews/decisions", "复盘", "决定复盘", true],
+  ["/tasks/runs", "任务管理", "程序运行", true],
+  ["/settings/connections", "设置", "连接", true],
 ] as const;
 
 describe("WealthOS 主应用导航", () => {
@@ -58,32 +60,27 @@ describe("WealthOS 主应用导航", () => {
     render(<MainShell><div>内容</div></MainShell>);
 
     const nav = screen.getByLabelText("一级导航");
-    finalNavigation.forEach(([key, label, availability]) => {
-      const control = within(nav).getByRole(availability === "planned" ? "button" : "link", {
-        name: label,
-      });
+    finalNavigation.forEach(([key, label]) => {
+      const control = within(nav).getByRole("link", { name: label });
       expect(control.getAttribute("data-navigation-key")).toBe(key);
     });
     ["市场", "研究", "证券", "量化", "组合", "风险", "学习", "系统", "工作流"]
       .forEach((label) => expect(within(nav).queryByText(label, { selector: "span" })).toBeNull());
   });
 
-  it("planned 入口可由键盘发现、解释原因且不会生成死链", () => {
+  it("全部一级框架均可由键盘进入且具有可见焦点", () => {
     render(<MainShell><div>内容</div></MainShell>);
 
     const nav = screen.getByLabelText("一级导航");
-    const quant = within(nav).getByRole("button", { name: "量化分析" });
-    const tasks = within(nav).getByRole("button", { name: "任务管理" });
+    const quant = within(nav).getByRole("link", { name: "量化分析" });
+    const tasks = within(nav).getByRole("link", { name: "任务管理" });
 
     [quant, tasks].forEach((item) => {
-      expect(item.getAttribute("aria-disabled")).toBe("true");
       expect(item.tabIndex).toBe(0);
       expect(item.getAttribute("class")).toContain("focus-visible:ring-2");
     });
-    expect(quant.getAttribute("aria-describedby")).toBeTruthy();
-    expect(tasks.getAttribute("aria-describedby")).toBeTruthy();
-    expect(within(nav).queryByRole("link", { name: "量化分析" })).toBeNull();
-    expect(within(nav).queryByRole("link", { name: "任务管理" })).toBeNull();
+    expect(quant.getAttribute("href")).toBe("/quant");
+    expect(tasks.getAttribute("href")).toBe("/tasks");
   });
 
   it.each(existingNavigationCases)(
@@ -155,7 +152,7 @@ describe("WealthOS 主应用导航", () => {
   });
 
   it("全局 AI 抽屉关闭后把焦点归还触发按钮", async () => {
-    navigationMock.pathname = "/research/overview";
+    navigationMock.pathname = "/research/projects";
     render(<MainShell><div>内容</div></MainShell>);
 
     const trigger = screen.getByRole("button", { name: "打开 AI 助手" });
@@ -163,7 +160,7 @@ describe("WealthOS 主应用导航", () => {
     fireEvent.click(trigger);
 
     const drawer = await screen.findByRole("dialog", { name: "AI 助手" });
-    expect(within(drawer).getByText("当前范围：投资研究 · 研究概览")).toBeTruthy();
+    expect(within(drawer).getByText("当前范围：投资研究 · 研究项目")).toBeTruthy();
     expect(within(drawer).getByText("未向 AI 发送任何数据")).toBeTruthy();
     fireEvent.click(within(drawer).getByRole("button", { name: "关闭" }));
 
@@ -171,23 +168,23 @@ describe("WealthOS 主应用导航", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("过渡期量化工作区归入 planned 一级项但不冒充 canonical 页面", () => {
-    navigationMock.pathname = "/research/strategy-validation";
+  it("量化 canonical 工作区提供一级当前页语义", () => {
+    navigationMock.pathname = "/quant/models";
     render(<MainShell><div>内容</div></MainShell>);
 
     const quant = within(screen.getByLabelText("一级导航"))
-      .getByRole("button", { name: "量化分析" });
+      .getByRole("link", { name: "量化分析" });
     expect(quant.getAttribute("data-active")).toBe("true");
     expect(quant.getAttribute("aria-current")).toBe("page");
-    expect(screen.queryByLabelText("量化分析二级导航")).toBeNull();
+    expect(screen.getByLabelText("量化分析二级导航")).toBeTruthy();
 
     const breadcrumb = screen.getByRole("navigation", { name: "所在页面" });
-    expect(within(breadcrumb).getByText("量化分析").getAttribute("aria-disabled")).toBe("true");
-    expect(within(breadcrumb).getByText("策略验证").getAttribute("aria-current")).toBe("page");
+    expect(within(breadcrumb).getByRole("link", { name: "量化分析" })).toBeTruthy();
+    expect(within(breadcrumb).getByText("模型评估").getAttribute("aria-current")).toBe("page");
   });
 
   it("证券详情能力收敛到投资研究而不恢复证券一级项", () => {
-    navigationMock.pathname = "/instruments/CN/600000.SS";
+    navigationMock.pathname = "/research/instruments/CN/600000.SS";
     render(<MainShell><div>内容</div></MainShell>);
 
     const nav = screen.getByLabelText("一级导航");
@@ -196,7 +193,7 @@ describe("WealthOS 主应用导航", () => {
   });
 
   it("一级菜单可以折叠和恢复二级入口", () => {
-    navigationMock.pathname = "/research/overview";
+    navigationMock.pathname = "/research/projects";
     render(<MainShell><div>内容</div></MainShell>);
 
     expect(screen.getByLabelText("投资研究二级导航")).toBeTruthy();
@@ -207,14 +204,14 @@ describe("WealthOS 主应用导航", () => {
   });
 
   it("非工作台页面按当前职责排序每日恢复入口", () => {
-    navigationMock.pathname = "/trading/risk";
+    navigationMock.pathname = "/risk";
     render(<MainShell><div>内容</div></MainShell>);
 
     const actions = screen.getByLabelText("每日投资操作");
     expect(within(actions).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "风险检查",
       "数据核验",
-      "复盘记录",
+      "决策复盘",
     ]);
   });
 });

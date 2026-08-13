@@ -689,7 +689,7 @@ export function TradingRiskPanel({
                     <Link href="/decisions">查看外部事实</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/settings/trading-access">管理组合账户</Link>
+                    <Link href="/portfolio/accounts">管理组合账户</Link>
                   </Button>
                 </EmptyActionGroup>
               }
@@ -750,7 +750,7 @@ export function TradingRiskPanel({
                     <Link href="/decisions">查看投资决策</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/settings/trading-access">配置交易接入</Link>
+                    <Link href="/portfolio/accounts">配置组合账户</Link>
                   </Button>
                 </EmptyActionGroup>
               }
@@ -850,7 +850,7 @@ export function TradingRiskPanel({
               action={
                 <EmptyActionGroup label="安全开关恢复路径">
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/settings/trading-access">配置交易接入</Link>
+                    <Link href="/portfolio/accounts">配置组合账户</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/decisions">查看外部事实</Link>

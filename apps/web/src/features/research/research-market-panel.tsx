@@ -141,7 +141,7 @@ export function ResearchMarketPanel({
                     <Link href="/data/runs">同步交易日历</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/instrument-pool">查看标的范围</Link>
+                    <Link href="/research/watchlists">查看标的范围</Link>
                   </Button>
                 </EmptyActionGroup>
               }
@@ -190,7 +190,7 @@ export function ResearchMarketPanel({
                     <Link href="/data/runs">同步规则数据</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/strategy-validation">查看策略验证</Link>
+                    <Link href="/quant/experiments">查看策略验证</Link>
                   </Button>
                 </EmptyActionGroup>
               }

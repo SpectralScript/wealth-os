@@ -145,11 +145,7 @@
         "api_route_mounts": [
           "apps/api/app/main.py:trading_router"
         ],
-        "web_navigation": [
-          "apps/web/src/components/layout/main-navigation.ts:/trading/overview",
-          "apps/web/src/components/layout/main-navigation.ts:/trading/positions",
-          "apps/web/src/components/layout/main-navigation.ts:/trading/risk"
-        ]
+        "web_navigation": []
       }
     },
     "ALLOWED_INTERNAL_DECISION": {
@@ -191,9 +187,7 @@
           "apps/web/src/lib/api/rebalance.ts:createTargetPortfolio",
           "apps/web/src/lib/api/rebalance.ts:rejectRebalanceProposal"
         ],
-        "web_navigation": [
-          "apps/web/src/components/layout/main-navigation.ts:/trading/rebalance"
-        ]
+        "web_navigation": []
       }
     }
   }

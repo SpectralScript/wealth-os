@@ -1126,10 +1126,10 @@ describe("研究", () => {
     expectUnifiedWorkspaceFrame();
     expect(screen.getByRole("heading", { name: "研究动作" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /有策略信号等待研究确认/ }).getAttribute("href")).toBe(
-      "/research/signal-desk?signal_id=signal-1",
+      "/quant/projects?signal_id=signal-1",
     );
     expect(screen.getByRole("link", { name: /有高重要性事件需要评估/ }).getAttribute("href")).toBe(
-      "/research/event-radar",
+      "/research/events",
     );
     expect(screen.getAllByText("活跃信号").length).toBeGreaterThan(0);
     expect(screen.getByText("简单动量 CN 回测")).toBeTruthy();
@@ -1167,9 +1167,9 @@ describe("研究", () => {
     ).toBe("/data/runs");
     expect(
       within(emptyClueState as HTMLElement)
-        .getByRole("link", { name: "查看信号台" })
+        .getByRole("link", { name: "查看量化项目" })
         .getAttribute("href"),
-    ).toBe("/research/signal-desk");
+    ).toBe("/quant/projects");
 
     const emptyValidationState = screen
       .getByRole("heading", { name: "暂无回测记录" })
@@ -1184,7 +1184,7 @@ describe("研究", () => {
       within(emptyValidationState as HTMLElement)
         .getByRole("link", { name: "查看策略验证" })
         .getAttribute("href"),
-    ).toBe("/research/strategy-validation");
+    ).toBe("/quant/experiments");
     expect(
       within(emptyValidationState as HTMLElement)
         .getByRole("link", { name: "配置研究数据" })
@@ -1217,7 +1217,7 @@ describe("研究", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: /尚未配置研究策略/ }).getAttribute("href")).toBe(
-      "/research/strategy-validation",
+      "/quant/experiments",
     );
     expect(screen.queryByRole("heading", { name: "暂无研究待办" })).toBeNull();
   });
@@ -1243,7 +1243,7 @@ describe("研究", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: /尚未配置市场规则/ }).getAttribute("href")).toBe(
-      "/research/market-rules",
+      "/research/evidence",
     );
   });
 
@@ -1324,7 +1324,7 @@ describe("研究", () => {
       within(scheduleState as HTMLElement)
         .getByRole("link", { name: "查看标的范围" })
         .getAttribute("href"),
-    ).toBe("/research/instrument-pool");
+    ).toBe("/research/watchlists");
 
     const ruleState = screen
       .getByRole("heading", { name: "暂无生效市场规则" })
@@ -1344,7 +1344,7 @@ describe("研究", () => {
       within(ruleState as HTMLElement)
         .getByRole("link", { name: "查看策略验证" })
         .getAttribute("href"),
-    ).toBe("/research/strategy-validation");
+    ).toBe("/quant/experiments");
 
     expect(screen.queryByText("暂无数据")).toBeNull();
   });
@@ -1580,7 +1580,7 @@ describe("研究", () => {
       within(emptyEventState as HTMLElement)
         .getByRole("link", { name: "管理标的范围" })
         .getAttribute("href"),
-    ).toBe("/research/instrument-pool");
+    ).toBe("/research/watchlists");
     const emptyImpactState = screen
       .getByRole("heading", { name: "暂无事件影响范围" })
       .closest('[data-slot="empty"]');
@@ -1599,7 +1599,7 @@ describe("研究", () => {
       within(emptyImpactState as HTMLElement)
         .getByRole("link", { name: "管理标的范围" })
         .getAttribute("href"),
-    ).toBe("/research/instrument-pool");
+    ).toBe("/research/watchlists");
   });
 
   it("信号管理集中展示可行动信号，并保留进入交易的动作", async () => {
@@ -1744,12 +1744,12 @@ describe("研究", () => {
       within(signalQueueActions)
         .getByRole("link", { name: "查看策略验证" })
         .getAttribute("href"),
-    ).toBe("/research/strategy-validation");
+    ).toBe("/quant/experiments");
     expect(
       within(signalQueueActions)
         .getByRole("link", { name: "管理标的范围" })
         .getAttribute("href"),
-    ).toBe("/research/instrument-pool");
+    ).toBe("/research/watchlists");
 
     const emptySignalEvidenceState = screen
       .getByRole("heading", { name: "暂无信号触发依据" })
@@ -1764,12 +1764,12 @@ describe("研究", () => {
       within(emptySignalEvidenceState as HTMLElement)
         .getByRole("link", { name: "查看策略验证" })
         .getAttribute("href"),
-    ).toBe("/research/strategy-validation");
+    ).toBe("/quant/experiments");
     expect(
       within(emptySignalEvidenceState as HTMLElement)
         .getByRole("link", { name: "管理标的范围" })
         .getAttribute("href"),
-    ).toBe("/research/instrument-pool");
+    ).toBe("/research/watchlists");
   });
 
   it("信号缺少建议数量或限价时提示补充交易参数", async () => {
@@ -2639,9 +2639,9 @@ describe("研究", () => {
     ).toBe("/data/assets/cn_a_daily_bars");
     expect(
       within(emptyStrategyState as HTMLElement)
-        .getByRole("link", { name: "查看市场规则" })
+        .getByRole("link", { name: "查看市场规则证据" })
         .getAttribute("href"),
-    ).toBe("/research/market-rules");
+    ).toBe("/research/evidence");
     const emptyRunState = screen
       .getByRole("heading", { name: "暂无策略运行记录" })
       .closest('[data-slot="empty"]');
@@ -2655,7 +2655,7 @@ describe("研究", () => {
       within(emptyRunState as HTMLElement)
         .getByRole("link", { name: "查看策略验证" })
         .getAttribute("href"),
-    ).toBe("/research/strategy-validation");
+    ).toBe("/quant/experiments");
     expect(
       within(emptyRunState as HTMLElement)
         .getByRole("link", { name: "配置研究数据" })
@@ -2674,7 +2674,7 @@ describe("研究", () => {
       within(emptyBacktestState as HTMLElement)
         .getByRole("link", { name: "查看策略验证" })
         .getAttribute("href"),
-    ).toBe("/research/strategy-validation");
+    ).toBe("/quant/experiments");
     expect(
       within(emptyBacktestState as HTMLElement)
         .getByRole("link", { name: "配置研究数据" })

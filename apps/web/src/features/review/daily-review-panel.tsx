@@ -109,7 +109,7 @@ export function DailyReviewPanel({
                   <a href="#daily-market-summary">填写每日复盘</a>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/reviews/trades">复盘成交记录</Link>
+                  <Link href="/reviews/decisions">复盘成交记录</Link>
                 </Button>
               </EmptyActionGroup>
             }

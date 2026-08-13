@@ -2,7 +2,7 @@
 
 类型：前端路由与导航契约
 状态：当前实现
-最后核验：2026-08-12
+最后核验：2026-08-13
 权威代码：`apps/web/src/components/layout/main-navigation.ts`
 
 ## 交付结论
@@ -13,28 +13,27 @@
 
 当前代码已创建 `/home` 并删除 `/dashboard`，删除旧 Workflow 产品面，创建 `/decisions` 并把“投资决策”和“复盘”拆成独立入口。连接入口已经收敛到
 `/settings/connections`，`/brokers` 兼容页已经删除，全局操作栏已有 AI 按钮与受控抽屉外壳。
-当前侧栏直接消费本注册表，市场、证券、学习等过渡一级项已经移除；planned 项以可聚焦、可解释、
-无 href 的按钮呈现，不另建平行的最终 IA 常量或旧路径解析层。
+当前侧栏直接消费本注册表，十个一级入口和全部 canonical 工作区均已建立页面框架；市场、证券、学习、
+trading 等旧一级项和兼容路由已经移除，不另建平行 IA 常量或旧路径解析层。
 
 ## 一级入口
 
 | key | 名称 | canonical href | 当前可用性 | 空态动作 | 动作目标 |
 | --- | --- | --- | --- | --- | --- |
-| `home` | 工作台 | `/home` | `existing` | 开始首次设置 | `/settings/onboarding`（planned） |
-| `data` | 数据管理 | `/data` | `existing` | 导入离线文件 | `/data/imports/new`（planned） |
-| `research` | 投资研究 | `/research` | `existing` | 创建研究项目 | `/research/projects/new`（planned） |
-| `quant` | 量化分析 | `/quant` | `planned/disabled` | 创建量化项目 | `/quant/projects/new`（planned） |
-| `portfolio` | 组合管理 | `/portfolio` | `existing` | 导入初始组合 | `/data/imports/new`（planned） |
+| `home` | 工作台 | `/home` | `existing` | 开始首次设置 | `/settings/onboarding`（existing） |
+| `data` | 数据管理 | `/data` | `existing` | 导入离线文件 | `/data/imports/new`（existing） |
+| `research` | 投资研究 | `/research` | `existing` | 创建研究项目 | `/research/projects/new`（existing） |
+| `quant` | 量化分析 | `/quant` | `existing` | 创建量化项目 | `/quant/projects/new`（existing） |
+| `portfolio` | 组合管理 | `/portfolio` | `existing` | 导入初始组合 | `/data/imports/new`（existing） |
 | `risk` | 风险管理 | `/risk` | `existing` | 检查组合与数据要求 | `/portfolio`（existing） |
 | `decisions` | 投资决策 | `/decisions` | `existing` | 查看风险与建议 | `/risk`（existing） |
-| `reviews` | 复盘 | `/reviews` | `existing` | 查看等待对账事项 | `/decisions/reconciliation`（planned） |
-| `tasks` | 任务管理 | `/tasks` | `planned/disabled` | 查看日常巡检 | `/home`（existing） |
-| `settings` | 设置 | `/settings` | `existing` | 开始设置向导 | `/settings/onboarding`（planned） |
+| `reviews` | 复盘 | `/reviews` | `existing` | 查看等待对账事项 | `/decisions/reconciliation`（existing） |
+| `tasks` | 任务管理 | `/tasks` | `existing` | 查看日常巡检 | `/home`（existing） |
+| `settings` | 设置 | `/settings` | `existing` | 开始设置向导 | `/settings/onboarding`（existing） |
 
-`planned` 表示 canonical 页面尚不存在，不得据此生成可点击入口或宣称能力已上线。当前量化分析与
-任务管理仍为计划入口。每个计划入口和
-计划空态目标都携带 `disabled: true` 与中文 `disabledReason`；当前没有正式 feature flag，字段保持
-`null`，不能用一个不存在的开关掩盖路由缺失。
+`existing` 只表示 canonical 页面框架可解析，不等于领域能力已完成。页面用“框架就绪”和 R01–R07
+阶段分别表达这两层状态；尚未接入 API 的工作区只提供诚实空态和恢复入口，不伪造业务数据或提交动作。
+当前没有正式 feature flag，字段保持 `null`。
 
 ## 权限与徽标
 
@@ -60,10 +59,10 @@ navigation sheet，表格降级为保留详情入口的摘要列表。每个入�
 
 ## 路径解析与退役策略
 
-`resolveMainNavigation()` 只解析十个 canonical 根路径及其子路径。根据 `DEC-20260812-04`，
+`resolveMainNavigation()` 只解析十个 canonical 根路径及其子路径。按照当前路由策略，
 `/dashboard`、`/workflows`、`/learning`、`/brokers` 等旧路径不进入 registry，也不新增 alias、
 redirect、compat page 或 fallback。当前代码已物理删除 `/dashboard` 和 `/workflows` 页面及其专属前端实现，并让 `/orders`、`/performance`、
-`/trading/plans`、`/trading/execution`、`/trading/records` 和未知 trading/review workspace 直接 404；`/brokers`、`/settings/brokers`、`/settings/identity`、`/settings/accounts` 与 `/learning` 同样已经退役。未来运行证据只由 Task/ProgramRun canonical 页面提供。
+整个 `/trading` 页面前缀及其旧工作流包装层已经删除；旧 trading/review/settings/research workspace 和未知 workspace 直接 404。`/brokers`、`/settings/brokers`、`/settings/identity`、`/settings/accounts` 与 `/learning` 同样已经退役。未来运行证据只由 Task/ProgramRun canonical 页面提供。
 
 ## 全局 AI
 
@@ -86,6 +85,5 @@ npm run build --workspace web
 
 12 项 registry 契约与 18 项壳层测试验证十个入口的顺序、名称、可用性、key/href 唯一、禁用原因、
 registry 直接消费、API 权限权威、服务端徽标来源、空态目标、键盘顺序、可见焦点、选中态、面包屑、
-桌面快捷键、移动 Sheet 和抽屉焦点归还。全量 Web 57 个文件/287 项测试、lint、typecheck 与 production
-build 通过；Chrome `1440×900`、`390×844` 进一步验证 planned 项不跳转、无横向溢出、焦点归还、
-`/quant`、`/tasks`、`/learning` 404 且控制台无 warn/error。
+桌面快捷键、移动 Sheet 和抽屉焦点归还。全量 Web 测试、lint、typecheck 与 production build 必须持续通过；
+Chrome `1440×900`、`390×844` 负责验证十个入口、工作区深链、无横向溢出、焦点归还和控制台状态。

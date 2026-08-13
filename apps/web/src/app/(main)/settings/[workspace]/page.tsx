@@ -1,14 +1,7 @@
 import { notFound } from "next/navigation";
 
-import SettingsPage from "../page";
-
-const settingsWorkspaces = new Set([
-  "overview",
-  "account-security",
-  "trading-access",
-  "connections",
-  "system",
-]);
+import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
+import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 
 export default async function SettingsWorkspacePage({
   params,
@@ -16,9 +9,9 @@ export default async function SettingsWorkspacePage({
   params: Promise<{ workspace: string }>;
 }) {
   const { workspace } = await params;
-  if (!settingsWorkspaces.has(workspace)) {
+  if (!foundationModuleDefinitions.settings.workspaces.some((item) => item.value === workspace)) {
     notFound();
   }
 
-  return <SettingsPage />;
+  return <ModuleFoundationWorkspace activeWorkspace={workspace} moduleKey="settings" />;
 }

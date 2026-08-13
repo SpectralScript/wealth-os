@@ -9,8 +9,8 @@
     "journeys": 5,
     "desktop_journey_steps": 20,
     "narrow_journey_steps": 14,
-    "existing_surfaces": 8,
-    "planned_surfaces": 2,
+    "existing_surfaces": 10,
+    "planned_surfaces": 0,
     "global_actions": 1
   },
   "surface_keys": [

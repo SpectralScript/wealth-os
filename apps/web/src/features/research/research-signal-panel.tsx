@@ -109,10 +109,10 @@ export function ResearchSignalPanel({
                     action={
                       <EmptyActionGroup label="待处理策略信号恢复路径">
                         <Button asChild size="sm">
-                          <Link href="/research/strategy-validation">查看策略验证</Link>
+                          <Link href="/quant/experiments">查看策略验证</Link>
                         </Button>
                         <Button asChild size="sm" variant="outline">
-                          <Link href="/research/instrument-pool">管理标的范围</Link>
+                          <Link href="/research/watchlists">管理标的范围</Link>
                         </Button>
                       </EmptyActionGroup>
                     }
@@ -148,10 +148,10 @@ export function ResearchSignalPanel({
               action={
                 <EmptyActionGroup label="信号触发依据恢复路径">
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/strategy-validation">查看策略验证</Link>
+                    <Link href="/quant/experiments">查看策略验证</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/instrument-pool">管理标的范围</Link>
+                    <Link href="/research/watchlists">管理标的范围</Link>
                   </Button>
                 </EmptyActionGroup>
             }

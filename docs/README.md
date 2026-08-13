@@ -1,13 +1,13 @@
 # WealthOS 文档
 
-当前文档按职责分为产品与架构、开发、运维、参考和项目状态五类。仓库不再保留旧计划 archive；需要追溯历史时使用 Git。
+当前文档按职责分为产品与架构、开发、运维、参考和工程契约五类。仓库只保留仍约束当前产品或代码的内容；历史通过 Git、PR、CI 和发布制品查询。
 
 ## 开始阅读
 
 1. [产品边界](overview/product-boundaries.md)
 2. [系统架构](overview/system-architecture.md)
 3. [当前代码状态](project/status.md)
-4. [开发主计划](project/wealth-os-development-plan.md)
+4. [开发路线](project/wealth-os-development-plan.md)
 5. [本地开发](development/local-development.md)
 6. [测试指南](development/testing.md)
 
@@ -56,12 +56,11 @@
 - [ETF 持仓导入](reference/etf-holdings-import.md)
 - [GICS 分类导入](reference/gics-classification-import.md)
 
-## 项目状态与计划
+## 当前状态与工程契约
 
 - [项目文档导航](project/README.md)
 - [当前代码状态](project/status.md)
-- [开发主计划](project/wealth-os-development-plan.md)
-- [当前变更记录](project/change-log.md)
+- [开发路线](project/wealth-os-development-plan.md)
 - [当前实现映射](project/wealth-os-implementation-map.md)
 - [当前能力处置清单](project/wealth-os-current-capability-inventory.md)
 - [需求追踪矩阵](project/wealth-os-requirement-traceability.md)
@@ -73,8 +72,8 @@
 
 ## 文档维护规则
 
-- 当前代码事实只写入 `project/status.md` 和实现映射类文档。
-- 长期开发方向只写入 `project/wealth-os-development-plan.md`。
-- 每轮实现细节在用户确认后再记录，不提前变成长期计划。
+- 当前代码事实只写入 `project/status.md` 和受自动校验约束的实现映射。
+- 长期开发方向只写入 `project/wealth-os-development-plan.md`，并且只使用 `R01` 至 `R07` 一套阶段编号。
+- 每轮实现细节、命令结果和残余风险保存在当前 issue、PR、CI 或发布制品中，不回填为仓库内的开发流水。
 - 测试方法写入 `development/testing.md`，运行操作写入 `operations/`。
-- 不建立新的历史计划、旧任务队列或 archive；已无当前用途的文档直接删除。
+- 不建立历史计划、变更记录、旧任务队列或 archive；已无当前用途的文档直接删除。

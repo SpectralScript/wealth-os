@@ -109,7 +109,7 @@ describe("settings action model", () => {
       {
         title: "尚未建立账本账户",
         description: "缺少可用于决策前核对现金、持仓和账户边界的账本账户，先补齐账户与持仓证据。",
-        href: "/settings/trading-access",
+        href: "/portfolio/accounts",
         label: "账本账户",
         actionLabel: "去核对账户边界",
         tone: "neutral",

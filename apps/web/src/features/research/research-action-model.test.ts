@@ -117,7 +117,7 @@ describe("research action model", () => {
       {
         title: "有策略信号等待研究确认",
         description: "1 条活跃信号需要确认置信度、标的画像和交易前约束。",
-        href: "/research/signal-desk?signal_id=signal-1",
+        href: "/quant/projects?signal_id=signal-1",
         label: "信号确认",
         actionLabel: "去确认信号",
         tone: "degraded",
@@ -125,7 +125,7 @@ describe("research action model", () => {
       {
         title: "有高重要性事件需要评估",
         description: "1 条事件线索重要性较高，需要判断是否影响候选标的或调整建议。",
-        href: "/research/event-radar",
+        href: "/research/events",
         label: "事件评估",
         actionLabel: "去评估事件",
         tone: "degraded",
@@ -148,7 +148,7 @@ describe("research action model", () => {
       {
         title: "候选标的池尚未建立",
         description: "先补充基础标的和观察清单，再进入事件、信号和策略验证。",
-        href: "/research/instrument-pool",
+        href: "/research/watchlists",
         label: "标的管理",
         actionLabel: "去建立标的池",
         tone: "neutral",
@@ -156,7 +156,7 @@ describe("research action model", () => {
       {
         title: "策略缺少最近验证",
         description: "已有策略但暂无最近回测记录，先验证收益、回撤和交易次数。",
-        href: "/research/strategy-validation",
+        href: "/quant/experiments",
         label: "补充验证",
         actionLabel: "去补充验证",
         tone: "neutral",
@@ -179,7 +179,7 @@ describe("research action model", () => {
       {
         title: "尚未配置研究策略",
         description: "已有候选标的但缺少可验证策略，先配置策略版本，再运行回测生成可复查的信号依据。",
-        href: "/research/strategy-validation",
+        href: "/quant/experiments",
         label: "策略配置",
         actionLabel: "去配置策略",
         tone: "neutral",
@@ -202,7 +202,7 @@ describe("research action model", () => {
       {
         title: "尚未配置市场规则",
         description: "缺少市场、交易日历和交易规则口径，先补齐基础规则，再确认回测区间和信号是否可交易。",
-        href: "/research/market-rules",
+        href: "/research/evidence",
         label: "市场规则",
         actionLabel: "去补市场规则",
         tone: "neutral",

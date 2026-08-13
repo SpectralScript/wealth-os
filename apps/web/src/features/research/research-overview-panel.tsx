@@ -74,8 +74,8 @@ export function ResearchOverviewPanel({
       >
         <ActionList
           emptyActionItems={[
-            { href: "/research/instrument-pool", label: "复查标的池" },
-            { href: "/research/signal-desk", label: "检查策略信号", variant: "outline" },
+            { href: "/research/watchlists", label: "复查观察清单" },
+            { href: "/quant/projects", label: "检查策略信号", variant: "outline" },
           ]}
           emptyActionsLabel="研究待办巡检路径"
           emptyDescription="暂无必须立即处理的研究动作，可以按既定节奏复查标的和策略。"
@@ -138,7 +138,7 @@ export function ResearchOverviewPanel({
                           <Link href="/data/runs">同步事件数据</Link>
                         </Button>
                         <Button asChild size="sm" variant="outline">
-                          <Link href="/research/signal-desk">查看信号台</Link>
+                          <Link href="/quant/projects">查看量化项目</Link>
                         </Button>
                       </EmptyActionGroup>
                     }
@@ -185,7 +185,7 @@ export function ResearchOverviewPanel({
                 </TableCell>
                 <TableCell>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/strategy-validation">查看验证</Link>
+                    <Link href="/quant/experiments">查看验证</Link>
                   </Button>
                 </TableCell>
               </TableRow>
@@ -197,7 +197,7 @@ export function ResearchOverviewPanel({
                     action={
                       <EmptyActionGroup label="回测记录恢复路径">
                         <Button asChild size="sm">
-                          <Link href="/research/strategy-validation">查看策略验证</Link>
+                          <Link href="/quant/experiments">查看策略验证</Link>
                         </Button>
                         <Button asChild size="sm" variant="outline">
                           <Link href="/data/assets">配置研究数据</Link>

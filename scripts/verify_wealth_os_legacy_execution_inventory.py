@@ -111,7 +111,10 @@ def _discover_sources(root: Path) -> dict[str, list[Path]]:
 
     web_explicit = {
         root / "apps/web/src/components/layout/main-navigation.ts",
-        root / "apps/web/src/app/(main)/trading/trading-workflow.tsx",
+        root / "apps/web/src/components/layout/foundation-modules.ts",
+        root / "apps/web/src/app/(main)/portfolio/page.tsx",
+        root / "apps/web/src/app/(main)/risk/page.tsx",
+        root / "apps/web/src/app/(main)/decisions/page.tsx",
     }
     web = {
         path
@@ -327,22 +330,27 @@ def _validate_call_graph(root: Path, errors: list[str]) -> None:
         if "BROKER_" in env_text or "CELERY_BROKER_QUEUE" in env_text:
             errors.append(f"{relative} 不得重新公开 broker 运行配置。")
 
-    trading_workflow = _require_text(
-        root,
+    for relative in (
+        "apps/web/src/app/(main)/trading/page.tsx",
+        "apps/web/src/app/(main)/trading/[workspace]/page.tsx",
         "apps/web/src/app/(main)/trading/trading-workflow.tsx",
-        ["WealthOsTradingCenter"],
-        errors,
-    )
-    settings_workflow = _require_text(
-        root,
         "apps/web/src/app/(main)/settings/settings-workflow.tsx",
-        ["WealthOsSettingsCenter"],
+    ):
+        if (root / relative).exists():
+            errors.append(f"生产 Web 不得恢复遗留工作流入口：{relative}。")
+
+    foundation_modules = _require_text(
+        root,
+        "apps/web/src/components/layout/foundation-modules.ts",
+        [
+            'href: "/portfolio"',
+            'href: "/risk"',
+            'href: "/decisions"',
+        ],
         errors,
     )
-    if "TradingCenter" in trading_workflow.replace("WealthOsTradingCenter", ""):
-        errors.append("生产 trading workflow 不得重新导入遗留 TradingCenter。")
-    if "SettingsCenter" in settings_workflow.replace("WealthOsSettingsCenter", ""):
-        errors.append("生产 settings workflow 不得重新导入遗留 SettingsCenter。")
+    if 'href: "/trading' in foundation_modules:
+        errors.append("基础模块定义不得恢复 trading 路径。")
 
     rebalance_panel = _require_text(
         root,

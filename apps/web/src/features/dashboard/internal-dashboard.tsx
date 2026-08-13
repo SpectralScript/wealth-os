@@ -208,9 +208,9 @@ export function InternalDashboard() {
     <PageStack>
       <PageIntroCard
         actionItems={[
-          { href: "/trading/rebalance", label: "查看再平衡建议" },
+          { href: "/decisions/proposals", label: "查看再平衡建议" },
           { href: "/data/runs", label: "同步数据" },
-          { href: "/reviews/journal", label: "打开复盘" },
+          { href: "/reviews/periodic", label: "打开复盘" },
         ]}
         actionsLabel="工作台快捷入口"
         aside={(
@@ -244,7 +244,7 @@ export function InternalDashboard() {
           value={formatMoney(trading.portfolio_summary?.total_equity)}
           description={`可用现金 ${formatMoney(trading.portfolio_summary?.available_cash)}`}
           actionLabel="去查看账户与持仓"
-          href="/trading/positions"
+          href="/portfolio/positions"
         />
         <MetricCard
           icon={ListChecks}
@@ -252,7 +252,7 @@ export function InternalDashboard() {
           value={`${trading.summary.pending_risk_count + trading.summary.warn_order_plan_count}`}
           description={`${trading.summary.pending_risk_count} 个待检查 / ${trading.summary.warn_order_plan_count} 个预警`}
           actionLabel="去检查组合风险"
-          href="/trading/risk"
+          href="/risk"
         />
         <MetricCard
           icon={Database}
@@ -276,7 +276,7 @@ export function InternalDashboard() {
           value={formatPercent(review?.total_return_rate)}
           description={`${review?.open_action_item_count ?? 0} 个待完成事项`}
           actionLabel="去完成本期复盘"
-          href="/reviews/journal"
+          href="/reviews/periodic"
         />
       </CardGrid>
 
@@ -298,8 +298,8 @@ export function InternalDashboard() {
             <ActionList
               emptyActionItems={[
                 { href: "/data/assets", label: "检查数据" },
-                { href: "/research/signal-desk", label: "复查信号", variant: "outline" },
-                { href: "/reviews/journal", label: "记录复盘", variant: "outline" },
+                { href: "/quant/projects", label: "复查信号", variant: "outline" },
+                { href: "/reviews/periodic", label: "记录复盘", variant: "outline" },
               ]}
               emptyActionsLabel="今日待办巡检路径"
               emptyDescription="风控、数据、系统和复盘均无必须立即处理的事项。"
@@ -515,7 +515,7 @@ function ReviewCard({
         />
         <Separator />
         <Button asChild variant="outline">
-          <Link href="/reviews/journal">
+          <Link href="/reviews/periodic">
             进入复盘
             <ArrowRight data-icon="inline-end" />
           </Link>
@@ -566,7 +566,7 @@ function PositionCard({ trading }: { trading: DashboardTradingSummaryRead }) {
                   <Link href="/data/runs">同步持仓数据</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/trading/positions">查看账户与持仓</Link>
+                  <Link href="/portfolio/positions">查看账户与持仓</Link>
                 </Button>
               </EmptyActionGroup>
             }
@@ -607,7 +607,7 @@ function TimelineCard({ items }: { items: DashboardTradingSummaryRead["timeline"
             action={
               <EmptyActionGroup label="首页组合事实恢复路径">
                 <Button asChild size="sm">
-                  <Link href="/trading/rebalance">查看再平衡建议</Link>
+                  <Link href="/decisions/proposals">查看再平衡建议</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
                   <Link href="/decisions">查看外部事实</Link>

@@ -5,7 +5,7 @@
 最后核验：2026-08-13
 权威范围：当前仓库已经实现的能力、可用入口、明确缺口和下一阶段位置
 
-本文只描述当前代码，不复述旧开发阶段、旧任务编号或历史验收流水。未来方向见[开发主计划](wealth-os-development-plan.md)。
+本文只描述当前代码，不复述旧开发阶段、旧任务编号或历史验收流水。未来方向见[开发路线](wealth-os-development-plan.md)。
 
 ## 总览
 
@@ -13,14 +13,14 @@
 | --- | --- | --- |
 | 工程运行 | 可验证 | FastAPI、Next.js、PostgreSQL、Redis、Worker、对象存储、Compose、CI 和备份脚本已经建立 |
 | 数据平台 | 较完整 | 数据目录、来源、运行、质量、Snapshot/Release、lineage、查询回执、SDK 和运维页面均已实现 |
-| 量化 | 计算能力较强，产品入口分散 | 回测、Python 策略、参数扫描、vectorbt、walk-forward、Qlib、产物和复核已经存在；正式 `/quant` 尚未上线 |
+| 量化 | 页面框架完成，计算能力较强 | `/quant` 与项目、实验、模型评估、制品页面已建立；回测、Python 策略、参数扫描、vectorbt、walk-forward、Qlib、产物和复核能力待 R02 接入统一产品契约 |
 | 量化决策支持闭环 | 尚未形成 | 完整闭环尚未形成：PIT Universe/Feature、环境 Context、多周期 Alpha 与独立风险、可靠度/OOD、结构化事件、HumanInsight、建议分类和 PaperPortfolio 尚未作为统一版本化链路上线 |
 | 投资研究 | 部分可用 | 证券、行情、自选股、新闻和研究运行可用；ResearchProject、材料、证据、假设和结论尚未形成正式事实模型 |
 | 组合管理 | 部分可用 | 组合、账户、持仓、成本批次、现金、账单导入、账本、估值和对账已有实现，首次使用流程仍需按实际需求整理 |
 | 风险与建议 | 部分可用 | 风险预算、风险快照、暴露、情景、优化和再平衡建议已有实现，需要进一步形成用户认可的使用闭环 |
 | 投资决策 | 壳层与相邻事实可用 | `/decisions` 已存在，但正式 Decision 聚合、版本和人工决定流程尚未落地 |
 | 复盘 | 部分可用 | 日度、交易、月度、绩效和归因能力已有实现，尚未与正式 Decision 形成完整关系 |
-| Task/ProgramRun | 契约完成，产品面缺失 | 领域状态机和无持久化读模型已存在；没有目标 ORM、repository、API 或 `/tasks` 页面 |
+| Task/ProgramRun | 契约与页面框架完成 | `/tasks` 及 attention、runs、notifications、search 页面已建立；仍没有目标 ORM、repository 和 API |
 | 搜索、通知、AI | 尚未正式实现 | 全局 AI 目前只是关闭状态的入口；搜索、通知和模型 Gateway 均未形成产品能力 |
 | 外部自动交易 | 永久排除 | 券商登录、券商写 connector、自动下单和 PaperBroker 不属于产品，现有门禁阻止重新装配 |
 
@@ -56,17 +56,18 @@ infra / compose*.yml / scripts
 
 - 工作台：`/home`。
 - 数据：`/data` 及 assets、sources、automations、runs、quality、snapshots、access 子页面。
-- 研究相关：`/research`、`/research/[workspace]`、`/instruments`、`/watchlists`、`/news`、`/markets`。
-- 量化相关旧入口：`/strategies`、`/backtests`；最终 `/quant` 尚未创建。
-- 组合：`/portfolio`、`/trading` 及其有效组合、持仓、调整和风险工作区。
-- 风险：`/risk`。
-- 决策：`/decisions`。
-- 复盘：`/reviews` 及其 workspace。
-- 设置：`/settings`、连接、账户、安全、会话和系统相关页面。
+- 研究：`/research` 及 projects、materials、evidence、hypotheses、events、watchlists、instruments；证券详情位于 `/research/instruments/[marketCode]/[symbol]`。
+- 量化：`/quant` 及 projects、experiments、models、artifacts；项目创建入口为 `/quant/projects/new`。
+- 组合：`/portfolio` 及 accounts、positions、targets、performance。
+- 风险：`/risk` 及 issues、alerts、exposures、exceptions。
+- 决策：`/decisions` 及 proposals、records、external-facts、reconciliation。
+- 复盘：`/reviews` 及 decisions、periodic、attribution、actions。
+- 任务：`/tasks` 及 attention、runs、notifications、search。
+- 设置：`/settings` 及 onboarding、security、connections、preferences、backups、activity、system。
 
-主导航已经使用工作台、数据管理、投资研究、量化分析、组合管理、风险管理、投资决策、复盘、任务管理和设置十个目标入口。量化分析和任务管理仍是 disabled/planned，不生成无效 href。
+主导航使用工作台、数据管理、投资研究、量化分析、组合管理、风险管理、投资决策、复盘、任务管理和设置十个入口；全部入口和工作区页面框架可直接访问。
 
-已经退役的 `/dashboard`、`/workflows`、`/learning`、`/orders`、`/brokers`、`/performance` 和旧交易执行路径不提供兼容跳转。
+已经退役的 `/dashboard`、`/workflows`、`/learning`、`/orders`、`/brokers`、`/performance`、`/markets`、`/news`、`/watchlists`、`/strategies`、`/backtests`、`/system`、`/settings/sessions` 和旧交易执行路径不提供兼容跳转。
 
 ## 数据能力
 
@@ -82,7 +83,7 @@ infra / compose*.yml / scripts
 - development/local 与 production 数据面的明确分离，production 使用 S3 兼容对象存储和受控缓存。
 - Python SDK、受限 Agent 工具、Prometheus 指标、Grafana Dashboard 和告警规则。
 
-当前主要问题不是重新建设数据平台，而是按第一代蓝图补齐 Phase 0 契约和 A 股 PIT 数据闭环，并证明现有平台能够生成可恢复的历史 Universe、Feature 与 Dataset Snapshot。
+当前主要问题不是重新建设数据平台，而是在 R01 固定时间与数据契约，补齐 A 股 PIT 数据闭环，并证明现有平台能够生成可恢复的历史 Universe、Feature 与 Dataset Snapshot。
 
 ## 量化与研究能力
 
@@ -96,7 +97,7 @@ infra / compose*.yml / scripts
 - 研究运行质量检查、人工 review、策略晋级和健康检查。
 - 数据 Snapshot/Release、代码、参数、环境和结果 hash 证据。
 
-现有研究页面还承担部分量化操作。未来按已确定的中低频目标链路把仍有价值的能力整理到正式量化模块，并删除被替代的旧入口；页面细节和迁移顺序仍在对应开发轮次确认。
+旧研究页面中的内部恢复链接已经改到正式量化模块，后续按已确定的中低频目标链路把仍有价值的能力接入 `/quant` 工作区。
 
 当前代码中的 walk-forward、Qlib、风险预算、优化和再平衡可作为新量化蓝图的实现起点，但不能据此声称已经具备完整决策支持链。特别是 PIT 动态 Universe/Feature、5/20/40 日横截面与独立下侧风险、环境路由/模型可靠度/OOD、结构化事件/HumanInsight、建议状态和 PaperPortfolio 仍需按 R01—R04 分轮设计、实现和验收。
 
@@ -124,7 +125,7 @@ infra / compose*.yml / scripts
 - 目标持久化模型和 Alembic migration。
 - repository、事务命令和 HTTP API。
 - 真实业务事件到 Task 的生成规则。
-- `/tasks` 页面、通知和搜索。
+- Task/ProgramRun 页面所需的真实投影、通知和搜索能力。
 
 现有 JobRun、DataRun 和 ResearchRun 继续承担当前执行。Task 产品化位于开发计划 R06，具体设计到对应开发轮次再确认。
 
@@ -132,12 +133,12 @@ infra / compose*.yml / scripts
 
 按当前开发顺序：
 
-1. R01：先完成 Q0 契约基线纵向切片（来源事实 → PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测 → 可恢复审计），再形成 A 股行情/复权/财务 PIT、证券历史、动态 Universe 和冻结 Snapshot 的完整数据闭环。
-2. R02：建立正式量化入口，整理可复现运行、比较、复核和采用方式。
-3. R03：建立研究项目、材料、证据、假设和人工结论。
-4. R04：把组合事实、风险、建议和人工决定组成可信流程。
-5. R05：把决定、结果和改进行动组成复盘与日常工作台。
-6. R06：在核心对象稳定后实现 Task、通知和搜索。
+1. R01：先完成契约基线纵向切片（来源事实 → PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测 → 可恢复审计），再形成 A 股行情/复权/财务 PIT、证券历史、动态 Universe 和冻结 Snapshot 的完整数据闭环。
+2. R02：在现有量化页面框架中接入可复现运行、比较、复核和采用方式。
+3. R03：在现有研究页面框架中接入研究项目、材料、证据、假设和人工结论。
+4. R04：在组合、风险和决策页面框架中接入可信事实与人工决定流程。
+5. R05：在复盘与工作台框架中接入决定、结果和改进行动。
+6. R06：在任务页面框架中实现 Task、ProgramRun、通知和搜索。
 7. R07：最后实现受控 AI、完整导出恢复和发布验收。
 
 每一阶段的具体字段、API、页面、迁移和生产参数由用户在开发轮次开始时确认；中低频蓝图的核心链路和永久边界不再作为可任意删除的候选。
@@ -157,7 +158,7 @@ git log --oneline --decorate -8
 1. [产品边界](../overview/product-boundaries.md)
 2. [系统架构](../overview/system-architecture.md)
 3. 本文
-4. [开发主计划](wealth-os-development-plan.md)
+4. [开发路线](wealth-os-development-plan.md)
 5. [测试指南](../development/testing.md)
 6. 涉及前端时完整阅读[前端 UI 开发规范](../development/frontend-ui.md)
 

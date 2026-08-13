@@ -5,7 +5,7 @@
 最后核验：2026-08-12
 权威范围：当前代码到最终 WealthOS 产品模块的复用、改造、缺失和隔离判断
 
-本文只描述代码现状，不定义最终产品。产品目标见[平台总览](../overview/wealth-os-platform.md)，未来任务见[开发主计划](wealth-os-development-plan.md)，逐项需求见[需求追踪矩阵](wealth-os-requirement-traceability.md)。
+本文只描述代码现状，不定义最终产品。产品目标见[平台总览](../overview/wealth-os-platform.md)，阶段方向见[开发路线](wealth-os-development-plan.md)，逐项需求见[需求追踪矩阵](wealth-os-requirement-traceability.md)。
 
 ## 核验基线
 
@@ -27,7 +27,7 @@
 | MISSING | 没有可作为目标事实所有者的实现 | 新建最小纵向切片 |
 | MISALIGNED | 能力存在，但与最终产品边界或信息架构冲突 | 冻结扩展，迁移可用事实，隔离/退役旧路径 |
 
-成熟度描述目标需求与当前实现的距离，不代替现有能力的工程处置。`已完成基线` 的逐项处置使用“复用/改造/退役/待定”四类，详见[当前能力处置清单](wealth-os-current-capability-inventory.md)。清单以 68 项互斥规则覆盖 38 个页面、30 个 API/route 入口文件、119 个应用服务文件、58 个模型/领域模型文件、15 个任务运行文件和 28 个运维文件，并逐项回链需求 ID；`scripts/verify_wealth_os_implementation_map.py` 防止路径漏登、重复归类和无效需求引用。
+成熟度描述目标需求与当前实现的距离，不代替现有能力的工程处置。逐项处置使用“复用/改造/退役/待定”四类，详见[当前能力处置清单](wealth-os-current-capability-inventory.md)；`scripts/verify_wealth_os_implementation_map.py` 防止路径漏登、重复归类和无效需求引用。文档不固化易过期的文件数量，实施时以校验脚本结果为准。
 
 状态语义不得从本映射中的成熟度名称推断。[状态语义目录](wealth-os-state-semantics.md)已把对象治理、Task、ProgramRun、业务、确认、连接和数据质量分成 7 层；当前覆盖 92 个 Python `Enum/StrEnum`、2 个 API `Literal`、96 个 ORM 状态字段、139 个 schema 状态字段和 25 个 Web status-bearing 类型/API 文件；`scripts/verify_wealth_os_state_semantics.py` 阻止新增状态符号或前端映射未登记。
 
@@ -232,7 +232,7 @@
 
 ## 目标事实所有权与模型级结论
 
-以下表格是 `已完成基线` 的模型级入口；140 个当前 ORM 类、写入口、只读投影、重叠事实和逐项迁移方式见[事实所有权与当前模型处置矩阵](wealth-os-fact-ownership.md)。
+以下表格是当前模型级入口；ORM 类、写入口、只读投影、重叠事实和逐项迁移方式见[事实所有权与当前模型处置矩阵](wealth-os-fact-ownership.md)。
 
 | 目标事实组 | 唯一 owner | 目标聚合摘要 | 当前结论 |
 | --- | --- | --- | --- |
@@ -249,24 +249,24 @@
 | AI 请求与候选 | AI 平台 | AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion | 缺失，R07 前保持禁用 |
 | 身份、偏好、通知与诊断 | 平台公共功能 | User、Session、Preference、Notification、Activity、Backup、Diagnostic | 部分；统一公共入口和活动索引 |
 
-工作台和学习没有独立投资业务事实。`DEC-20260812-03` 已确认学习入口并入任务、复盘和 Obsidian 连接，并授权物理删除 PaperBroker 与真实 connector 实现。历史 Broker/Order 混合事实仍由只读档案临时保管：可证明的分析产物迁往量化，核对后的外部事实迁往投资决策，最终组合事实只能由组合管理追加写入；源码授权不等于合法事实删除授权。
+工作台和学习没有独立投资业务事实。学习入口归入任务、复盘和 Obsidian 连接；PaperBroker 与真实 connector 不属于产品。历史 Broker/Order 混合事实仍由只读档案临时保管：可证明的分析产物迁往量化，核对后的外部事实迁往投资决策，最终组合事实只能由组合管理追加写入；源码处置不等于合法事实删除授权。
 
 ## 当前 URL 到目标模块
 
-除核心产品资料明确指定的 `/home` 外，表中的新 URL 是供 `已完成基线` 和 `当前导航` 评审的候选，不在完成 URL 台账前视为已批准契约。
+除核心产品资料明确指定的 `/home` 外，表中的新 URL 是当前迁移候选，不在完成 URL 台账前视为已批准契约。
 
 | 当前入口 | 当前事实 | 目标与迁移 |
 | --- | --- | --- |
 | `/home` | 当前可信工作台投影 | 保持 canonical；R01、R04 补齐最终五状态与统一待处理语义 |
 | `/workflows` | 旧 WorkflowCenter | 已物理删除且不重定向；后端 API/service/schema 也已删除，Workflow ORM/表只待一次性审计迁移后删除 |
-| `/markets`、`/instruments`、`/watchlists`、`/news` | 独立旧页面 | 投资研究容器内自然对象入口 |
-| `/research/[workspace]` | 研究、证券、量化混合 | 拆为研究项目与量化项目，保留旧深链映射 |
-| `/portfolio`、`/trading/[workspace]` | 组合、风险与建议混合 | `/portfolio`、`/risk`、`/decisions` 分属目标模块；旧计划/执行/记录 workspace 已删除 |
-| `/decisions` | 只读外部事实与未来建议/Decision 入口 | 保持 canonical；R04..G05 补正式聚合与对账 |
+| `/markets`、`/instruments`、`/watchlists`、`/news` | 旧根页面已删除，证券详情已迁到 `/research/instruments/[marketCode]/[symbol]` | R03 在当前研究工作区内接入正式对象与证据 |
+| `/research/[workspace]`、`/quant/[workspace]` | 已拆为研究与量化两套 canonical 领域入口 | R02、R03 分别接入项目、实验、材料、证据和结论 |
+| `/portfolio/[workspace]`、`/risk/[workspace]`、`/decisions/[workspace]` | canonical 模块与工作区框架已建立，`/trading` 页面前缀已删除 | R04 接入组合事实、风险、建议、本人决定和外部事实 |
+| `/decisions` | 只读外部事实与未来建议/Decision 入口 | 保持 canonical；R04 补正式聚合与对账 |
 | `/settings/connections` | 当前连接入口与授权边界壳层 | 保持 canonical；R03 补 Connection 列表、详情、授权、健康和同步诊断 |
-| `/reviews/[workspace]` | 复盘/绩效入口 | 保持 `/reviews` 容器；旧 `/performance` redirect 已删除 |
-| `/learning` | 旧一级入口 | `DEC-20260812-03` 已确认并入复盘改进、Task 和 Obsidian 连接，不保留聚合页 |
-| `/settings/[workspace]`、`/system` | 设置与系统混合 | 设置下分连接、偏好、备份、活动和诊断 |
+| `/reviews/[workspace]` | 决定、周期、归因和行动工作区框架 | R05 接入正式 Review 聚合；旧 `/performance` redirect 已删除 |
+| `/learning` | 旧一级入口 | 并入复盘改进、Task 和 Obsidian 连接，不保留聚合页 |
+| `/tasks/[workspace]`、`/settings/[workspace]` | 任务、运行、通知、搜索及设置公共页面框架 | R06、R07 接入真实投影；旧 `/system` 跳转页已删除 |
 
 ## 必须隔离的代码锚点
 

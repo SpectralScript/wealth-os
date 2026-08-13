@@ -133,8 +133,8 @@ export function WealthOsTradingCenter({
       {showIntro ? (
         <PageIntroCard
           actionItems={[
-            { href: "/trading/rebalance", label: "审阅再平衡建议" },
-            { href: "/trading/risk", label: "检查组合风险" },
+            { href: "/decisions/proposals", label: "审阅再平衡建议" },
+            { href: "/risk", label: "检查组合风险" },
             { href: "/decisions", label: "核对外部事实" },
           ]}
           actionsLabel="组合快捷入口"

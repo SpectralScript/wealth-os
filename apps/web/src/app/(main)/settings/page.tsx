@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-
-import { SettingsWorkflow } from "./settings-workflow";
+import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 
 export default function SettingsPage() {
-  return (
-    <Suspense fallback={null}>
-      <SettingsWorkflow />
-    </Suspense>
-  );
+  return <ModuleFoundationWorkspace moduleKey="settings" />;
 }

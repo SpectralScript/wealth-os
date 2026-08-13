@@ -13,8 +13,8 @@ export function buildDecisionSource(
   if (["signal", "strategy_signal"].includes(normalizedType)) {
     return {
       href: normalizedId
-        ? `/research/signal-desk?signal_id=${encodeURIComponent(normalizedId)}`
-        : "/research/signal-desk",
+        ? `/quant/projects?signal_id=${encodeURIComponent(normalizedId)}`
+        : "/quant/projects",
       label: normalizedId ? "策略信号" : "策略信号（来源缺失）",
     };
   }

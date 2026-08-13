@@ -42,14 +42,14 @@ API 默认前缀为 `/api/v1`。字段、枚举和响应的最终事实来源依
 
 | 路由组 | 主要模块 | 演进说明 |
 | --- | --- | --- |
-| `/dashboard/*` | 当前工作台投影 | 将迁移为 `/home` 产品入口 |
-| `/markets/*`、`/watchlists/*`、`/news/*` | 市场与研究输入 | 将收敛到投资研究信息架构 |
+| `/dashboard/*` | 当前工作台 API 投影 | Web 由 `/home` 消费，后续替换为目标 read model |
+| `/markets/*`、`/watchlists/*`、`/news/*` | 市场与研究输入 API | Web 统一从 `/research` canonical 页面消费 |
 | `/research/*`、研究运行相关端点 | 研究工作区与运行 | 将补齐项目、证据、假设和结论契约 |
 | `/strategies/*`、`/backtests/*` | 量化研究和回测 | 保留为量化分析能力 |
 | `/portfolios/*`、`/investment-policies/*` | 组合与政策 | 保留并对齐可信组合模型 |
 | `/risk/*`、`/risk-budgets/*` | 风险 | 保留并独立为风险模块 |
 | `/reviews/*` | 复盘 | 保留并补齐当时可知信息与改进任务 |
-| `/jobs/*`、`/workflows/*` | 旧运行模型 | 迁移到 Task/ProgramRun，旧 Workflow 不作为一级产品入口 |
+| `/jobs/*`、`/workflows/*` | 旧运行模型 API | 迁移到 Task/ProgramRun；Web 只使用 `/tasks` 产品入口 |
 
 ### 迁移与隔离中的历史能力
 
@@ -61,7 +61,7 @@ API 默认前缀为 `/api/v1`。字段、枚举和响应的最终事实来源依
 - 真实 broker submission、cancel、live admission 或 credential 端点
 - 与 QMT、PTrade、IBKR、Futu 实时连接或写入有关的端点
 
-生产环境不得启用券商写接口、自动下单或真实交易调度。未来应按开发主计划建立门禁、迁移只读历史事实并退役写路径。
+生产环境不得启用券商写接口、自动下单或真实交易调度。未来应按开发路线建立门禁、迁移只读历史事实并退役写路径。
 
 `/broker-statement-imports/*` 中的通用或供应商格式端点只用于离线、只读历史事实导入；其契约见[外部账单事实导入](broker-statement-import.md)。
 

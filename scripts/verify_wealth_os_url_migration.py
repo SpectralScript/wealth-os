@@ -53,7 +53,16 @@ ALLOWED_TESTS = {
     "TEST-AUTH",
     "TEST-RETIRE",
 }
-WORKSPACE_BASES = ("research", "trading", "reviews", "settings")
+WORKSPACE_BASES = (
+    "research",
+    "quant",
+    "portfolio",
+    "risk",
+    "decisions",
+    "reviews",
+    "tasks",
+    "settings",
+)
 
 
 @dataclass(frozen=True)
@@ -289,15 +298,15 @@ def _workspace_segment(source: str, key: str) -> str:
         return ""
     next_starts = [
         source.find(f"  {candidate}: {{", start + len(start_marker))
-        for candidate in (*WORKSPACE_BASES, "data", "decisions")
+        for candidate in WORKSPACE_BASES
     ]
     ends = [index for index in next_starts if index >= 0]
-    end = min(ends) if ends else source.find("} as const", start)
+    end = min(ends) if ends else len(source)
     return source[start:end]
 
 
 def _discover_workspace_routes(repository_root: Path) -> set[str]:
-    path = repository_root / "apps/web/src/components/layout/workflow-definitions.ts"
+    path = repository_root / "apps/web/src/components/layout/foundation-modules.ts"
     source = path.read_text(encoding="utf-8")
     result: set[str] = set()
     for key in WORKSPACE_BASES:

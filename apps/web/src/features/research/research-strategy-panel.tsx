@@ -2298,7 +2298,7 @@ export function ResearchStrategyPanel({
                     <Link href={researchDataHref}>配置研究数据</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/market-rules">查看市场规则</Link>
+                    <Link href="/research/evidence">查看市场规则证据</Link>
                   </Button>
                 </EmptyActionGroup>
             }
@@ -2336,7 +2336,7 @@ export function ResearchStrategyPanel({
                 action={
                   <EmptyActionGroup label="策略运行恢复路径">
                     <Button asChild size="sm" variant="outline">
-                      <Link href="/research/strategy-validation">查看策略验证</Link>
+                      <Link href="/quant/experiments">查看策略验证</Link>
                     </Button>
                     <Button asChild size="sm" variant="outline">
                       <Link href={researchDataHref}>配置研究数据</Link>
@@ -2387,7 +2387,7 @@ export function ResearchStrategyPanel({
                 </TableCell>
                 <TableCell>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/strategy-validation">查看验证</Link>
+                    <Link href="/quant/experiments">查看验证</Link>
                   </Button>
                 </TableCell>
               </TableRow>
@@ -2399,7 +2399,7 @@ export function ResearchStrategyPanel({
                     action={
                       <EmptyActionGroup label="策略回测恢复路径">
                         <Button asChild size="sm">
-                          <Link href="/research/strategy-validation">查看策略验证</Link>
+                          <Link href="/quant/experiments">查看策略验证</Link>
                         </Button>
                         <Button asChild size="sm" variant="outline">
                           <Link href={researchDataHref}>配置研究数据</Link>

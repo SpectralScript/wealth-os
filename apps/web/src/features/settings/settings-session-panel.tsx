@@ -92,7 +92,7 @@ export function SettingsSessionPanel({
                 {isRefreshing ? "刷新中..." : "重新检查会话"}
               </Button>
               <Button asChild size="sm" variant="outline">
-                <Link href="/settings/account-security">查看账户安全</Link>
+                <Link href="/settings/security">查看账户安全</Link>
               </Button>
             </EmptyActionGroup>
           }

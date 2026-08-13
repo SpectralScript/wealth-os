@@ -11,7 +11,7 @@
 /Users/dengcy/Documents/投资理财/WealthAtlas/50_WealthOS/20_功能设计
 ```
 
-详细产品语义仍以原文件为准。当前代码证据见[实现映射](wealth-os-implementation-map.md)，阶段范围见[开发主计划](wealth-os-development-plan.md)，跨模块状态解释见[状态语义目录](wealth-os-state-semantics.md)，当前入口到最终 IA 的去向见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
+详细产品语义仍以原文件为准。当前代码证据见[实现映射](wealth-os-implementation-map.md)，阶段范围见[开发路线](wealth-os-development-plan.md)，跨模块状态解释见[状态语义目录](wealth-os-state-semantics.md)，当前入口到最终 IA 的去向见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
 ## 需求登记索引
 

@@ -2,9 +2,7 @@
 
 类型：代码能力到需求台账的覆盖清单
 状态：维护中
-最后核验：2026-08-12
-任务：`已完成基线`
-
+最后核验：2026-08-13
 本文把当前页面、API、应用服务、模型、任务运行和运维能力映射到[需求追踪矩阵](wealth-os-requirement-traceability.md)，并为每项能力指定唯一主处置。模块级结论和差距仍见[当前实现映射](wealth-os-implementation-map.md)，状态字段的分层和迁移风险见[状态语义目录](wealth-os-state-semantics.md)，页面与代码深链的目标入口见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
 ## 处置语义
@@ -16,7 +14,7 @@
 | 退役 | 不进入最终产品，迁移必要历史事实后停止装配或删除 | 本清单不授权立即删除；删除另行批准 |
 | 待定 | 当前证据不足以决定长期归属 | 必须记录决策任务，不得默认扩建或静默删除 |
 
-每行可以用多个互不重叠的路径规则表达一项同质能力。主处置只表达当前决策；同一文件不能同时登记两种主处置。需求 ID 指向正式产品需求，阶段任务和迁移顺序由开发主计划管理。
+每行可以用多个互不重叠的路径规则表达一项同质能力。主处置只表达当前决策；同一文件不能同时登记两种主处置。需求 ID 指向正式产品需求，阶段和迁移顺序由开发路线管理。
 
 ## 页面
 
@@ -25,17 +23,15 @@
 | CAP-PAGE-001 | 页面 | `apps/web/src/app/page.tsx` | 公开根页面 | HOME-01，SYS-03 | 改造 | 与最终 `/home`、认证后入口和公开边界一起收敛 |
 | CAP-PAGE-002 | 页面 | `apps/web/src/app/(auth)/*/page.tsx` | 登录与注册 | SYS-06 | 复用 | 保留身份入口，发布前补恢复和高影响重新验证 |
 | CAP-PAGE-003 | 页面 | `apps/web/src/app/(main)/home/page.tsx` | 工作台壳层 | HOME-01，HOME-02，HOME-03 | 改造 | 已切换到 `/home` 并删除 `/dashboard`；R05 解除对旧 Workflow/交易语义的依赖 |
-| CAP-PAGE-004 | 页面 | `apps/web/src/app/(main)/data/**/page.tsx` | 数据平台十四个列表与详情页 | DATA-01，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | 保留数据核心，补普通用户导入路径并调整工程化术语 |
-| CAP-PAGE-005 | 页面 | `apps/web/src/app/(main)/markets/page.tsx`，`apps/web/src/app/(main)/news/page.tsx` | 市场与事件入口 | RES-01，RES-03 | 改造 | 并入投资研究自然对象入口 |
-| CAP-PAGE-006 | 页面 | `apps/web/src/app/(main)/instruments/**/page.tsx`，`apps/web/src/app/(main)/watchlists/page.tsx` | 证券与关注列表 | RES-01，RES-02，RES-09 | 改造 | 保留证券身份和列表能力，收敛到研究模块 |
-| CAP-PAGE-007 | 页面 | `apps/web/src/app/(main)/research/**/page.tsx` | 研究工作区 | RES-03，RES-05，RES-11，QNT-01 | 改造 | 拆分 ResearchProject 与 QuantProject，不用 ResearchRun 冒充项目 |
-| CAP-PAGE-008 | 页面 | `apps/web/src/app/(main)/backtests/page.tsx`，`apps/web/src/app/(main)/strategies/page.tsx` | 策略与回测入口 | QNT-04，QNT-05，QNT-07，QNT-09 | 改造 | 迁入量化项目与实验工作区 |
-| CAP-PAGE-009 | 页面 | `apps/web/src/app/(main)/portfolio/page.tsx` | 组合入口 | PTF-02，PTF-04，PTF-07，PTF-08 | 改造 | 保留计算能力，统一组合事实入口和时间点；无独立能力的旧 `/performance` redirect 已删除 |
-| CAP-PAGE-010 | 页面 | `apps/web/src/app/(main)/risk/page.tsx` | 风险入口 | RSK-01，RSK-03，RSK-06 | 改造 | 从交易工作区拆为风险模块并补事项、警报和例外 |
-| CAP-PAGE-011 | 页面 | `apps/web/src/app/(main)/trading/**/page.tsx` | 组合、风险、计划和执行混合工作区 | PTF-05，PTF-06，PTF-10，RSK-09，DEC-02，DEC-05，DEC-08 | 改造 | 拆分组合、风险与决策；禁止继续扩展真实交易语义 |
+| CAP-PAGE-004 | 页面 | `apps/web/src/app/(main)/data/**/page.tsx` | 数据平台总览及列表、详情页面 | DATA-01，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | 已建立管线总览和真实资产/来源详情；R01 继续补导入、恢复和发布门禁 |
+| CAP-PAGE-007 | 页面 | `apps/web/src/app/(main)/research/**/page.tsx` | 研究模块目录、工作区、创建入口和证券详情 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | canonical 研究骨架已完成；R03 逐工作区接入 ResearchProject、材料、证据与结论 |
+| CAP-PAGE-009 | 页面 | `apps/web/src/app/(main)/portfolio/**/page.tsx` | 组合模块目录与工作区 | PTF-02，PTF-04，PTF-07，PTF-08 | 改造 | R04 接入账户、持仓、目标、估值与绩效事实 |
+| CAP-PAGE-010 | 页面 | `apps/web/src/app/(main)/risk/**/page.tsx` | 风险模块目录与工作区 | RSK-01，RSK-03，RSK-06，RSK-09 | 改造 | R04 接入事项、警报、暴露、情景和例外 |
+| CAP-PAGE-011 | 页面 | `apps/web/src/app/(main)/quant/**/page.tsx` | 量化模块目录、工作区和创建入口 | QNT-01，QNT-02，QNT-04，QNT-05，QNT-07 | 改造 | R02 接入 QuantProject、Experiment、模型评估与制品；不恢复研究混合轨道 |
 | CAP-PAGE-012 | 页面 | `apps/web/src/app/(main)/reviews/**/page.tsx` | 复盘工作区 | REV-01，REV-02，REV-03，REV-08 | 改造 | 建立统一 Review 聚合并引用 Decision 和组合计算版本 |
-| CAP-PAGE-014 | 页面 | `apps/web/src/app/(main)/settings/**/page.tsx`，`apps/web/src/app/(main)/system/page.tsx` | 设置、会话和系统状态 | CONN-07，CONN-08，SYS-03，SYS-04，SYS-06，SYS-09，SYS-10 | 改造 | 连接、偏好、备份、活动和诊断按目标设置 IA 重组 |
-| CAP-PAGE-017 | 页面 | `apps/web/src/app/(main)/decisions/page.tsx` | 投资决策 canonical 壳层与只读外部事实 | DEC-01，DEC-09，DEC-10 | 改造 | 已拆离复盘并迁入有效的外部事实读取能力；R04 补正式建议、Decision 与对账对象 |
+| CAP-PAGE-014 | 页面 | `apps/web/src/app/(main)/settings/**/page.tsx` | 设置、会话和系统状态 | CONN-07，CONN-08，SYS-03，SYS-04，SYS-06，SYS-09，SYS-10 | 改造 | 旧 `/system` 与 `/settings/sessions` 跳转页已删除；后续在设置 canonical IA 内重组连接、偏好、备份、活动和诊断 |
+| CAP-PAGE-016 | 页面 | `apps/web/src/app/(main)/tasks/**/page.tsx` | 任务模块目录与工作区 | TASK-01，TASK-02，TASK-03，TASK-04，TASK-12 | 改造 | R06 接入 Task、ProgramRun、通知与全局搜索投影 |
+| CAP-PAGE-017 | 页面 | `apps/web/src/app/(main)/decisions/**/page.tsx` | 投资决策模块目录与工作区 | DEC-01，DEC-02，DEC-05，DEC-09，DEC-10 | 改造 | R04 接入建议、本人决定、外部事实与对账对象 |
 
 ## API
 

@@ -665,7 +665,7 @@ describe("复盘", () => {
       "#daily-market-summary",
     );
     expect(screen.getByRole("link", { name: "复盘成交记录" }).getAttribute("href")).toBe(
-      "/reviews/trades",
+      "/reviews/decisions",
     );
   });
 
@@ -905,7 +905,7 @@ describe("复盘", () => {
     expect(screen.getByText("成交时间")).toBeTruthy();
     expect(screen.getByText("2026/5/17 17:35:00")).toBeTruthy();
     expect(screen.getByRole("link", { name: "策略信号" }).getAttribute("href")).toBe(
-      "/research/signal-desk?signal_id=signal-1",
+      "/quant/projects?signal_id=signal-1",
     );
     expect(screen.getByRole("link", { name: "查看关联决策" }).getAttribute("href")).toBe(
       "/decisions",
@@ -1219,7 +1219,7 @@ describe("复盘", () => {
       within(emptyAttributionState as HTMLElement)
         .getByRole("link", { name: "查看交易复盘" })
         .getAttribute("href"),
-    ).toBe("/reviews/trades");
+    ).toBe("/reviews/decisions");
     expect(screen.getByRole("heading", { name: "暂无日度绩效" })).toBeTruthy();
     const emptyDailyPerformanceState = screen
       .getByRole("heading", { name: "暂无日度绩效" })
@@ -1234,7 +1234,7 @@ describe("复盘", () => {
       within(emptyDailyPerformanceState as HTMLElement)
         .getByRole("link", { name: "查看每日复盘" })
         .getAttribute("href"),
-    ).toBe("/reviews/journal");
+    ).toBe("/reviews/periodic");
     expect(
       within(emptyDailyPerformanceState as HTMLElement)
         .getByRole("link", { name: "同步成交与资金" })
@@ -1262,7 +1262,7 @@ describe("复盘", () => {
       within(emptyMonthlyReviewState as HTMLElement)
         .getByRole("link", { name: "查看交易复盘" })
         .getAttribute("href"),
-    ).toBe("/reviews/trades");
+    ).toBe("/reviews/decisions");
     expect(
       within(emptyMonthlyReviewState as HTMLElement).queryByRole("link", {
         name: "生成周期总结",
@@ -1278,7 +1278,7 @@ describe("复盘", () => {
     expect(screen.getByText("2 项")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "待办事项" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /复盘改进动作尚未完成/ }).getAttribute("href")).toBe(
-      "/reviews/journal",
+      "/reviews/periodic",
     );
     expect(screen.queryByRole("button", { name: "保存复盘记录" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "交易复盘" })).toBeNull();
@@ -1308,19 +1308,19 @@ describe("复盘", () => {
         .getByRole("link", { name: "填写每日复盘" })
         .getAttribute("href"),
     ).toBe(
-      "/reviews/journal",
+      "/reviews/periodic",
     );
     expect(
       within(emptyOverviewState as HTMLElement)
         .getByRole("link", { name: "查看交易复盘" })
         .getAttribute("href"),
-    ).toBe("/reviews/trades");
+    ).toBe("/reviews/decisions");
     expect(
       within(emptyOverviewState as HTMLElement)
         .getByRole("link", { name: "查看绩效分析" })
         .getAttribute("href"),
     ).toBe(
-      "/reviews/performance",
+      "/reviews/attribution",
     );
   });
 

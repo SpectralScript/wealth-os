@@ -267,12 +267,10 @@
     {
       "name": "旧数据项页面入口",
       "pattern": "/data/items",
-      "baseline_total": 74,
+      "baseline_total": 71,
       "allowed_roots": [],
       "allowed_files": [
         "apps/api/app/application/dashboard_projection.py",
-        "apps/web/src/app/(main)/legacy-redirects.test.ts",
-        "apps/web/src/app/(main)/legacy-redirects.ts",
         "apps/web/src/components/layout/action-list.test.tsx",
         "apps/web/src/components/layout/data-recovery-actions.test.tsx",
         "apps/web/src/components/layout/data-recovery-actions.tsx",
@@ -305,8 +303,6 @@
       ],
       "baseline_file_counts": {
         "apps/api/app/application/dashboard_projection.py": 2,
-        "apps/web/src/app/(main)/legacy-redirects.test.ts": 2,
-        "apps/web/src/app/(main)/legacy-redirects.ts": 1,
         "apps/web/src/components/layout/action-list.test.tsx": 2,
         "apps/web/src/components/layout/data-recovery-actions.test.tsx": 2,
         "apps/web/src/components/layout/data-recovery-actions.tsx": 1,

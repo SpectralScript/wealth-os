@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-
-import { ReviewsWorkflow } from "./reviews-workflow";
+import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 
 export default function ReviewsPage() {
-  return (
-    <Suspense fallback={null}>
-      <ReviewsWorkflow />
-    </Suspense>
-  );
+  return <ModuleFoundationWorkspace moduleKey="reviews" />;
 }

@@ -22,7 +22,7 @@ export function InstrumentDetailPage({ marketCode, symbol }: InstrumentDetailPag
       marketCode={marketCode}
       onSymbolApplied={(newSymbol) => {
         router.replace(
-          `/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(
+          `/research/instruments/${encodeURIComponent(marketCode)}/${encodeURIComponent(
             newSymbol,
           )}#instrument-identity`,
         );

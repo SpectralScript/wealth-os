@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
-import { DecisionsCenter } from "@/features/decisions/decisions-center";
+import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 
 export const metadata: Metadata = {
   title: "投资决策 | WealthOS",
 };
 
 export default function DecisionsPage() {
-  return <DecisionsCenter />;
+  return <ModuleFoundationWorkspace moduleKey="decisions" />;
 }

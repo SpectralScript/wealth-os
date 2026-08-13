@@ -46,7 +46,7 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
         <ActionList
           emptyActionItems={[
             { href: "/settings/connections", label: "查看连接管理" },
-            { href: "/settings/account-security", label: "复查账户安全", variant: "outline" },
+            { href: "/settings/security", label: "复查账户安全", variant: "outline" },
           ]}
           emptyActionsLabel="设置待办巡检路径"
           emptyDescription="账户安全、连接管理和系统运行暂无必须立即处理的事项。"

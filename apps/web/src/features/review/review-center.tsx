@@ -562,9 +562,9 @@ export function ReviewCenter({
       {showIntro ? (
         <PageIntroCard
           actionItems={[
-            { href: "/reviews/journal", label: "进入每日复盘" },
-            { href: "/reviews/trades", label: "查看交易复盘" },
-            { href: "/reviews/performance", label: "查看绩效分析" },
+            { href: "/reviews/periodic", label: "进入每日复盘" },
+            { href: "/reviews/decisions", label: "查看交易复盘" },
+            { href: "/reviews/attribution", label: "查看绩效分析" },
           ]}
           actionsLabel="复盘快捷入口"
           description={workflowDefinitions.reviews.description}

@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-
-import { ResearchWorkflow } from "./research-workflow";
+import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 
 export default function ResearchPage() {
-  return (
-    <Suspense fallback={null}>
-      <ResearchWorkflow />
-    </Suspense>
-  );
+  return <ModuleFoundationWorkspace moduleKey="research" />;
 }

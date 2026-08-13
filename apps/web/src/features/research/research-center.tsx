@@ -421,9 +421,9 @@ export function ResearchCenter({
       {showIntro ? (
         <PageIntroCard
           actionItems={[
-            { href: "/research/signal-desk", label: "查看信号台" },
-            { href: "/research/instrument-pool", label: "管理标的池" },
-            { href: "/research/strategy-validation", label: "验证策略" },
+            { href: "/quant/projects", label: "查看量化项目" },
+            { href: "/research/watchlists", label: "管理观察清单" },
+            { href: "/quant/experiments", label: "验证策略" },
           ]}
           actionsLabel="研究快捷入口"
           aside={(

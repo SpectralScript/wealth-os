@@ -11,7 +11,7 @@
 - `KEEP`：财富工作流仍需要的不可变事实、决策证据和离线导入 lineage，保持可读、可审计。
 - `ISOLATE`：仍可能含活动状态或外部副作用线索的数据，先冻结写入并与主工作流隔离。
 - `MIGRATE`：迁入只读外部事实、人工调整建议或审计事实模型；不得恢复券商提交能力。
-- `DELETE_CANDIDATE`：仅代表候选；`DEC-20260812-03` 已批准 PaperBroker 与真实 connector 源码直接物理删除。任何表、secret 或 volume 仍须满足零行/无引用、备份恢复和精确目标门禁。
+- `DELETE_CANDIDATE`：仅代表候选；PaperBroker 与真实 connector 源码不属于产品且不得恢复。任何表、secret 或 volume 仍须满足零行/无引用、备份恢复和精确目标门禁。
 
 历史清理已经按用户决策删除 PaperBroker 与真实 connector，但没有启动或调用 connector，也没有读取或输出 secret、token、加密引用和券商原始敏感 payload。历史成交、费用、公司行动、离线对账单及核对证据永远不作为删除候选。
 
@@ -66,7 +66,7 @@ python3 scripts/audit_wealth_os_legacy_execution_data.py \
 
 ## 4. 源码处置
 
-源码与数据分开处置；`DEC-20260812-03` 已免除 connector 源码的历史迁移等待并授权精确删除，数据销毁条件不因此放宽。28 个读写/展示路径（含两条真实 FX connector）已明确分类：
+源码与数据分开处置；connector 源码无需等待历史数据迁移，数据销毁条件不因此放宽。28 个读写/展示路径（含两条真实 FX connector）已明确分类：
 
 - `ISOLATE`：`apps/api/app/connectors/ibkr_agent.py`、`apps/api/app/orders/fx_connector.py`、`apps/api/app/services/broker_fx_conversions.py`、`apps/api/app/workers/broker_tasks.py`。这些文件只供解释历史状态和迁移审计，永久不得重新装配。
 - `DELETE_CANDIDATE`：`apps/api/app/api/v1/brokers.py`、`apps/api/app/services/broker_credentials.py`、`apps/api/app/services/broker_admissions.py`。先迁移合法核对/审计事实，再对精确源码单独申请删除。
@@ -102,14 +102,14 @@ python3 scripts/audit_wealth_os_legacy_execution_data.py \
 
 回滚通过停用新读模型、恢复迁移前快照或重放不可变导入包完成；不得通过重新启用券商 worker、scheduler、真实订单或真实换汇提交恢复旧能力。
 
-数据库对象、secret 和 volume 没有自动删除路径。用户已通过 `DEC-20260812-03` 批准 PaperBroker 与真实 connector 源码删除，无需重复请求同一策略决定；若精确范围包含数据库对象、secret 或 volume，仍只有同时满足以下条件才可执行：
+数据库对象、secret 和 volume 没有自动删除路径。PaperBroker 与真实 connector 源码按当前产品边界处置；若精确范围包含数据库对象、secret 或 volume，仍只有同时满足以下条件才可执行：
 
 1. 遗留写路径保持冻结，危险活动状态为零。
 2. 所有迁移对象完成逐表计数、主键范围、hash 和业务事实核对。
 3. 不可变备份经过恢复演练。
 4. 法定/税务/诉讼保全和保留期检查通过。
 5. 观察期结束且没有未解决的 reconciliation issue。
-6. 删除目标明确到文件、symbol、表、字段、secret key version 或精确 volume；其中源码由 `DEC-20260812-03` 授权，数据/secret/volume 发现非零内容或受保护引用时必须停止。
+6. 删除目标明确到文件、symbol、表、字段、secret key version 或精确 volume；数据、secret 或 volume 发现非零内容或受保护引用时必须停止。
 
 ## 8. 自动校验
 

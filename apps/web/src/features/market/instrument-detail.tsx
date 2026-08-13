@@ -431,7 +431,7 @@ export function InstrumentDetail({
             </CardDescription>
           </div>
           <Button asChild className="shrink-0" size="sm" variant="outline">
-            <Link href="/research/instrument-pool">返回标的池</Link>
+            <Link href="/research/watchlists">返回观察清单</Link>
           </Button>
         </CardHeader>
         <CardContent className="p-5 sm:p-6">
@@ -442,7 +442,7 @@ export function InstrumentDetail({
           {state.status === "error" ? (
             <EmptyState
               actionItems={[
-                { href: "/research/instrument-pool", label: "检查标的目录" },
+                { href: "/research/watchlists", label: "检查观察清单" },
                 { href: "/data/runs", label: "查看数据同步", variant: "outline" },
               ]}
               actionsLabel="标的详情恢复路径"
@@ -741,10 +741,10 @@ export function InstrumentDetail({
               action={
                 <EmptyActionGroup label="标的策略信号恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/research/signal-desk">查看信号台</Link>
+                    <Link href="/quant/projects">查看量化项目</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/instrument-pool">管理标的池</Link>
+                    <Link href="/research/watchlists">管理观察清单</Link>
                   </Button>
                 </EmptyActionGroup>
               }
@@ -803,7 +803,7 @@ export function InstrumentDetail({
               action={
                 <EmptyActionGroup label="标的新闻公告恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/research/event-radar">查看事件监测</Link>
+                    <Link href="/research/events">查看事件监测</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/data/runs">同步事件数据</Link>
@@ -876,7 +876,7 @@ export function InstrumentDetail({
                 <DataRecoveryActionGroup
                   groupLabel="标的日 K 数据恢复路径"
                   primaryLabel="同步行情数据"
-                  secondaryHref="/research/instrument-pool"
+                  secondaryHref="/research/watchlists"
                   secondaryLabel="查看标的池"
                 />
               }

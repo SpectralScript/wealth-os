@@ -93,11 +93,11 @@ export function PerformanceAttributionPanel({
   const monthlyEmptyActions = canGenerate
     ? [
         { href: "#monthly-review-generate", label: "生成周期总结", variant: "outline" as const },
-        { href: "/reviews/trades", label: "查看交易复盘", variant: "outline" as const },
+        { href: "/reviews/decisions", label: "查看交易复盘", variant: "outline" as const },
       ]
     : [
         { href: "/data/runs", label: "同步成交与资金" },
-        { href: "/reviews/trades", label: "查看交易复盘", variant: "outline" as const },
+        { href: "/reviews/decisions", label: "查看交易复盘", variant: "outline" as const },
       ];
   const monthlyEmptyDescription = canGenerate
     ? "暂无周期总结。先确认日度绩效、交易复盘和错误记录完整，再生成月度总结。"
@@ -263,7 +263,7 @@ export function PerformanceAttributionPanel({
             actionsLabel="绩效曲线恢复路径"
             actionItems={[
               { href: "/data/runs", label: "补齐收盘行情与账本" },
-              { href: "/trading/rebalance", label: "配置投资政策基准" },
+              { href: "/portfolio/targets", label: "配置投资政策基准" },
             ]}
             title="暂无可用绩效曲线"
           >
@@ -422,7 +422,7 @@ export function PerformanceAttributionPanel({
             actionsLabel="绩效归因恢复路径"
             actionItems={[
               { href: "/data/runs", label: "同步成交与资金" },
-              { href: "/reviews/trades", label: "查看交易复盘" },
+              { href: "/reviews/decisions", label: "查看交易复盘" },
             ]}
             title="暂无绩效归因数据"
           >
@@ -437,7 +437,7 @@ export function PerformanceAttributionPanel({
             actionsLabel="日度绩效恢复路径"
             actionItems={[
               { href: "/data/runs", label: "同步成交与资金" },
-              { href: "/reviews/journal", label: "查看每日复盘" },
+              { href: "/reviews/periodic", label: "查看每日复盘" },
             ]}
             title="暂无日度绩效"
           >
@@ -691,7 +691,7 @@ function BrinsonAttribution({
       <EmptyState
         actionsLabel="Brinson 归因恢复路径"
         actionItems={[
-          { href: "/trading/rebalance", label: "配置正式绩效基准" },
+          { href: "/portfolio/targets", label: "配置正式绩效基准" },
           {
             href: "/data/assets",
             label: "检查指数权重",
@@ -868,9 +868,9 @@ function FactorReturnAttribution({
       <EmptyState
         actionsLabel="因子归因恢复路径"
         actionItems={[
-          { href: "/research/strategy-validation", label: "发布研究因子模型" },
+          { href: "/quant/experiments", label: "发布研究因子模型" },
           {
-            href: "/trading/rebalance",
+            href: "/decisions/proposals",
             label: "配置因子风险预算",
             variant: "outline",
           },
@@ -886,9 +886,9 @@ function FactorReturnAttribution({
       <EmptyState
         actionsLabel="因子归因恢复路径"
         actionItems={[
-          { href: "/research/strategy-validation", label: "检查因子历史" },
+          { href: "/quant/experiments", label: "检查因子历史" },
           {
-            href: "/trading/rebalance",
+            href: "/decisions/proposals",
             label: "检查风险预算",
             variant: "outline",
           },

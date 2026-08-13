@@ -14,7 +14,7 @@ WealthQuant 的现有数据、研究、回测、组合和风险能力作为 Weal
 | 理解功能和事实归属 | [系统功能架构](docs/overview/system-function-architecture.md) |
 | 理解运行时和技术边界 | [系统架构](docs/overview/system-architecture.md) |
 | 查看当前代码状态 | [当前状态](docs/project/status.md) |
-| 选择下一实施切片 | [WealthOS 开发主计划](docs/project/wealth-os-development-plan.md) |
+| 选择下一实施切片 | [WealthOS 开发路线](docs/project/wealth-os-development-plan.md) |
 | 启动开发环境 | [本地开发](docs/development/local-development.md) |
 | 运行测试 | [测试指南](docs/development/testing.md) |
 | 查找全部文档 | [文档中心](docs/README.md) |
@@ -43,7 +43,7 @@ apps/web/        Next.js 前端、业务工作区与测试
 packages/        受限 SDK 和共享契约
 infra/           容器、监控、备份和部署资源
 scripts/         统一开发、测试和运维入口
-docs/            当前权威文档和只读历史档案
+docs/            当前权威文档；历史通过 Git 查询
 ```
 
 ## 快速启动

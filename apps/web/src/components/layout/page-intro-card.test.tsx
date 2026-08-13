@@ -43,7 +43,7 @@ describe("PageIntroCard", () => {
       <PageIntroCard
         actionItems={[
           { href: "/decisions", label: "进入投资决策" },
-          { href: "/trading/risk", label: "检查风控安全", variant: "outline" },
+          { href: "/risk", label: "检查风控安全", variant: "outline" },
         ]}
         actionsLabel="交易快捷入口"
         description="让交易动作先检查、再确认、可追溯。"
@@ -56,7 +56,7 @@ describe("PageIntroCard", () => {
       "/decisions",
     );
     expect(within(actions).getByRole("link", { name: "检查风控安全" }).getAttribute("href")).toBe(
-      "/trading/risk",
+      "/risk",
     );
   });
 });

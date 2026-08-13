@@ -22,7 +22,7 @@
 ## 维护边界
 
 - 当前完成度和代码缺口写入[当前状态](../project/status.md)。
-- 未来任务、阶段和个人决策写入[开发主计划](../project/wealth-os-development-plan.md)。
+- 长期阶段方向写入[开发路线](../project/wealth-os-development-plan.md)；任务级设计保存在当前 issue 或 PR。
 - 字段、路径、环境变量和数据格式写入[参考资料](../reference/README.md)。
 - 可执行部署、恢复和排障步骤写入[运维手册](../operations/README.md)。
 - 被取代且不再约束当前代码的方案直接删除；历史变化通过 Git 查询。

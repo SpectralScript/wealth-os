@@ -55,7 +55,7 @@ Python 命令必须以 `apps/api` 为工作目录，才能加载该项目的 Ruf
 `uv sync --project apps/api --frozen --dev --reinstall`。此时应重新同步完整项目环境，不要通过安装
 单个缺失包掩盖入口损坏。
 
-历史验证结果不能替代当前工作树验证。完成重要切片后将日期、命令类别、结果和残余风险写入[变更记录](../project/change-log.md)。
+历史验证结果不能替代当前工作树验证。日期、命令、结果和残余风险应保存在当前 PR、CI 或发布制品中，不在仓库维护重复的验证流水。
 
 ## CI 等价门禁
 
@@ -95,10 +95,10 @@ uv run --directory apps/api pytest tests/test_settings_api.py tests/test_system_
 uv run --directory apps/api pytest tests/test_broker_api.py -q
 ```
 
-### 数据平台与 G8
+### 数据平台与最终切换
 
 数据平台变化至少覆盖目录、来源、运行、质量、物化、Snapshot/Release、查询、SDK
-和 G8 零兼容边界中受影响的链路：
+和最终切换的零兼容边界中受影响的链路：
 
 ```bash
 uv run --directory apps/api pytest \
@@ -152,10 +152,10 @@ npm run test --workspace web -- src/features/data-platform/data-platform-g5-mile
 npm run test --workspace web -- src/features/data-platform/data-assets-workspace.test.tsx
 npm run test --workspace web -- src/features/data-platform/data-operations-workspace.test.tsx
 npm run test --workspace web -- src/features/research/research-center.test.tsx
-npm run test --workspace web -- src/features/trading/trading-center.test.tsx
-npm run test --workspace web -- src/features/settings/settings-center.test.tsx
+npm run test --workspace web -- src/features/trading/trading-rebalance-panel.test.tsx
+npm run test --workspace web -- src/features/settings/settings-connections-panel.test.tsx
 npm run test --workspace web -- src/features/review/review-center.test.tsx
-npm run test --workspace web -- "src/app/(main)/workflow-centers.test.tsx"
+npm run test --workspace web -- src/test/page-state-catalog.test.ts
 npm run test --workspace web -- src/components/layout/main-shell.test.tsx
 ```
 

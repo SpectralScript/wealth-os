@@ -114,10 +114,10 @@ Gateway 自身因需要访问 Docker socket 显式以 root 运行，必须保持
 在目标 Web host 上验证：
 
 - 基础入口：`/`、`/login`。
-- 当前核心工作区：`/dashboard`、`/data`、`/research`、`/trading`、`/reviews`、`/settings`；完成信息架构迁移后改验 `/home`、组合、风险、投资决策、复盘、任务管理和设置入口。
+- 当前核心工作区：`/home`、`/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings`，并抽查各模块一个 canonical 子路由。
 - 关键 API：`/health`、`/api/v1/health`，以及认证后的数据平台、研究、组合、风险和任务只读端点。
 
-旧兼容入口若仍存在，应返回约定重定向；不存在的旧入口不应被文档继续承诺。图形化业务流验证按[测试指南](../development/testing.md)通过 Chrome 完成。
+旧入口应为 404，不提供兼容重定向。图形化业务流验证按[测试指南](../development/testing.md)通过 Chrome 完成。
 
 ## 发布记录
 
@@ -129,4 +129,4 @@ Gateway 自身因需要访问 Docker socket 显式以 root 运行，必须保持
 - 完整验证、健康检查和冒烟结果。
 - 未关闭风险、回退条件和负责人。
 
-历史结果写入[变更记录](../project/change-log.md)，现场 secret 和完整环境文件不得进入记录。
+验收结果保存在当前发布制品或受控变更记录中，现场 secret 和完整环境文件不得进入仓库文档。

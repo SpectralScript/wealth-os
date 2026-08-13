@@ -120,9 +120,9 @@ describe("TradingPositionsPanel", () => {
     expect(screen.getByRole("button", { name: "处置差异" })).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: "检查券商账单与对账记录" })
+        .getByRole("link", { name: "检查账户与对账记录" })
         .getAttribute("href"),
-    ).toBe("/settings/trading-access");
+    ).toBe("/portfolio/accounts");
   });
 });
 

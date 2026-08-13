@@ -81,7 +81,7 @@ export function SettingsAccountPanel({
             <EmptyActionGroup label="账本账户恢复路径">
               <PortfolioSetupDialog accessToken={accessToken} compact onCreated={onCreated} />
               <Button asChild size="sm" variant="outline">
-                <Link href="/trading/positions">查看账户与持仓</Link>
+                <Link href="/portfolio/positions">查看账户与持仓</Link>
               </Button>
             </EmptyActionGroup>
           }

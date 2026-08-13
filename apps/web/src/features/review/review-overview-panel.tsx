@@ -21,13 +21,13 @@ export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelPr
         action={
           <EmptyActionGroup label="复盘总览恢复路径">
             <Button asChild size="sm">
-              <Link href="/reviews/journal">填写每日复盘</Link>
+              <Link href="/reviews/periodic">填写每日复盘</Link>
             </Button>
             <Button asChild size="sm" variant="outline">
-              <Link href="/reviews/trades">查看交易复盘</Link>
+              <Link href="/reviews/decisions">查看交易复盘</Link>
             </Button>
             <Button asChild size="sm" variant="outline">
-              <Link href="/reviews/performance">查看绩效分析</Link>
+              <Link href="/reviews/attribution">查看绩效分析</Link>
             </Button>
           </EmptyActionGroup>
         }
@@ -60,8 +60,8 @@ export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelPr
       >
         <ActionList
           emptyActionItems={[
-            { href: "/reviews/journal", label: "记录每日复盘" },
-            { href: "/reviews/trades", label: "复查交易复盘", variant: "outline" },
+            { href: "/reviews/periodic", label: "记录每日复盘" },
+            { href: "/reviews/decisions", label: "复查交易复盘", variant: "outline" },
           ]}
           emptyActionsLabel="复盘待办巡检路径"
           emptyDescription="本期复盘覆盖和改进动作暂无必须立即处理的事项。"

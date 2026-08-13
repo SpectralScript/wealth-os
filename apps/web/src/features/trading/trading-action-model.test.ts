@@ -74,7 +74,7 @@ describe("trading action model", () => {
         label: "高优先级",
         actionLabel: "去检查风控",
         tone: "failed",
-        href: "/trading/risk",
+        href: "/risk",
       },
       {
         title: "000001.SZ 需要执行交易前检查",
@@ -98,7 +98,7 @@ describe("trading action model", () => {
         label: "跟踪",
         actionLabel: "去补充交易复盘",
         tone: "neutral",
-        href: "/reviews/trades?trade_id=trade-1",
+        href: "/reviews/decisions?trade_id=trade-1",
       },
       {
         title: "数据质量待处理",
@@ -130,7 +130,7 @@ describe("trading action model", () => {
         label: "跟踪",
         actionLabel: "去检查风控",
         tone: "neutral",
-        href: "/trading/risk",
+        href: "/risk",
       },
     ]);
   });
@@ -154,7 +154,7 @@ describe("trading action model", () => {
         label: "待处理",
         actionLabel: "去确认研究信号",
         tone: "degraded",
-        href: "/research/signal-desk?signal_id=signal-1",
+        href: "/quant/projects?signal_id=signal-1",
       },
     ]);
   });
@@ -202,7 +202,7 @@ describe("trading action model", () => {
         label: "高优先级",
         actionLabel: "去核对公司行动",
         tone: "failed",
-        href: "/trading/positions",
+        href: "/portfolio/positions",
       },
     ]);
   });

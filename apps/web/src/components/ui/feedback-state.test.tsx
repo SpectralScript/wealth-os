@@ -8,7 +8,7 @@ describe("EmptyState", () => {
   it("渲染统一的下一步操作区", () => {
     render(
       <EmptyState
-        action={<Link href="/reviews/journal">开始复盘</Link>}
+        action={<Link href="/reviews/periodic">开始复盘</Link>}
         title="暂无复盘记录"
       >
         完成当天交易后，先补一条每日复盘。
@@ -18,7 +18,7 @@ describe("EmptyState", () => {
     expect(screen.getByText("暂无复盘记录")).toBeTruthy();
     expect(screen.getByText("完成当天交易后，先补一条每日复盘。")).toBeTruthy();
     expect(screen.getByRole("link", { name: "开始复盘" }).getAttribute("href")).toBe(
-      "/reviews/journal",
+      "/reviews/periodic",
     );
   });
 
@@ -27,7 +27,7 @@ describe("EmptyState", () => {
       <EmptyState
         actionItems={[
           { href: "/data/runs", label: "同步成交与资金" },
-          { href: "/reviews/trades", label: "查看交易复盘", variant: "outline" },
+          { href: "/reviews/decisions", label: "查看交易复盘", variant: "outline" },
         ]}
         title="暂无绩效归因数据"
       >
@@ -40,7 +40,7 @@ describe("EmptyState", () => {
       "/data/runs",
     );
     expect(screen.getByRole("link", { name: "查看交易复盘" }).getAttribute("href")).toBe(
-      "/reviews/trades",
+      "/reviews/decisions",
     );
   });
 
@@ -50,7 +50,7 @@ describe("EmptyState", () => {
         actionsLabel="绩效恢复路径"
         actionItems={[
           { href: "/data/runs", label: "同步成交与资金" },
-          { href: "/reviews/trades", label: "查看交易复盘" },
+          { href: "/reviews/decisions", label: "查看交易复盘" },
         ]}
         title="暂无绩效归因数据"
       >
@@ -67,7 +67,7 @@ describe("EmptyState", () => {
     render(
       <EmptyActionGroup className="justify-center">
         <Link href="/data/runs">同步数据</Link>
-        <Link href="/research/instrument-pool">查看标的池</Link>
+        <Link href="/research/watchlists">查看观察清单</Link>
       </EmptyActionGroup>,
     );
 

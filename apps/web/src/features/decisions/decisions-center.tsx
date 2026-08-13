@@ -12,8 +12,8 @@ export function DecisionsCenter() {
     <PageStack>
       <PageIntroCard
         actionItems={[
-          { href: "/trading/rebalance", label: "审阅调整建议" },
-          { href: "/trading/risk", label: "检查风险" },
+          { href: "/decisions/proposals", label: "审阅调整建议" },
+          { href: "/risk", label: "检查风险" },
           { href: "/reviews", label: "进入复盘" },
         ]}
         actionsLabel="投资决策入口"

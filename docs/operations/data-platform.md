@@ -261,7 +261,7 @@ promtool test rules infra/prometheus/tests/data-platform-alerts.test.yml
 ## 备份、恢复与对象清理
 
 - 数据库恢复按[备份与恢复](backup-recovery.md)执行，默认先恢复到隔离实例验证。
-- G8 最终数据库迁移不可 downgrade；回滚只能恢复完整数据库备份与旧应用制品。
+- 最终数据库切换迁移不可 downgrade；回滚只能恢复完整数据库备份与旧应用制品。
 - 对象清理只接受带 SHA-256、byte size、`reference_count=0` 和核验证据的精确 key。
 - 禁止 glob、前缀扫描、宽目录递归删除或边检查边删除。
 - 所有候选对象必须先完整预检；任一对象变化时本批次零删除。

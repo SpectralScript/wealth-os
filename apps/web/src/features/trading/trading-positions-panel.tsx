@@ -142,7 +142,7 @@ export function TradingPositionsPanel({
               action={
                 <EmptyActionGroup label="账户资金恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/settings/trading-access">
+                    <Link href="/portfolio/accounts">
                       管理组合账户
                     </Link>
                   </Button>
@@ -181,7 +181,7 @@ export function TradingPositionsPanel({
                 登记日账本、公司公告修订或券商实际到账存在差异，系统已停止自动改动现金和持仓。
               </span>
               <Button asChild size="sm" variant="outline">
-                <Link href="/settings/trading-access">检查券商账单与对账记录</Link>
+                <Link href="/portfolio/accounts">检查账户与对账记录</Link>
               </Button>
             </AlertDescription>
           </Alert>

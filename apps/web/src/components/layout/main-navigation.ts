@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
 import { workflowDefinitions } from "@/components/layout/workflow-definitions";
 
 export type MainNavigationAvailability = "existing" | "planned";
@@ -87,8 +88,7 @@ const authenticatedNavigationPermission = {
 /**
  * WealthOS 最终一级导航的唯一注册表。
  *
- * `planned` 入口只声明目标 IA，不代表对应页面已经可用。当前壳层直接使用本注册表；
- * 注册表只解析 canonical path，不兼容旧路径。
+ * 当前壳层直接使用本注册表；注册表只解析 canonical path，不兼容旧路径。
  */
 export const mainNavigationRegistry = [
   {
@@ -112,9 +112,9 @@ export const mainNavigationRegistry = [
       label: "开始首次设置",
       target: "/settings/onboarding",
       kind: "navigate",
-      targetAvailability: "planned",
-      disabled: true,
-      disabledReason: "首次设置路由将在 R01 的具体开发轮次中确认。",
+      targetAvailability: "existing",
+      disabled: false,
+      disabledReason: null,
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -152,9 +152,9 @@ export const mainNavigationRegistry = [
       label: "导入离线文件",
       target: "/data/imports/new",
       kind: "navigate",
-      targetAvailability: "planned",
-      disabled: true,
-      disabledReason: "统一导入向导将在 R01 的具体开发轮次中确认。",
+      targetAvailability: "existing",
+      disabled: false,
+      disabledReason: null,
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -187,9 +187,9 @@ export const mainNavigationRegistry = [
       label: "创建研究项目",
       target: "/research/projects/new",
       kind: "navigate",
-      targetAvailability: "planned",
-      disabled: true,
-      disabledReason: "研究项目创建入口将在 R03 的具体开发轮次中确认。",
+      targetAvailability: "existing",
+      disabled: false,
+      disabledReason: null,
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -226,17 +226,17 @@ export const mainNavigationRegistry = [
     paths: ["/quant"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
-    availability: "planned",
-    disabled: true,
-    disabledReason: "量化分析页面将在 R02 的具体开发轮次中确认。",
+    availability: "existing",
+    disabled: false,
+    disabledReason: null,
     badgeSource: { kind: "none" },
     emptyAction: {
       label: "创建量化项目",
       target: "/quant/projects/new",
       kind: "navigate",
-      targetAvailability: "planned",
-      disabled: true,
-      disabledReason: "量化项目创建入口将在 R02 的具体开发轮次中确认。",
+      targetAvailability: "existing",
+      disabled: false,
+      disabledReason: null,
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -269,9 +269,9 @@ export const mainNavigationRegistry = [
       label: "导入初始组合",
       target: "/data/imports/new",
       kind: "navigate",
-      targetAvailability: "planned",
-      disabled: true,
-      disabledReason: "统一导入向导将在 R01 或 R04 的具体开发轮次中确认。",
+      targetAvailability: "existing",
+      disabled: false,
+      disabledReason: null,
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -396,9 +396,9 @@ export const mainNavigationRegistry = [
       label: "查看等待对账事项",
       target: "/decisions/reconciliation",
       kind: "navigate",
-      targetAvailability: "planned",
-      disabled: true,
-      disabledReason: "投资决策对账入口将在 R04 的具体开发轮次中确认。",
+      targetAvailability: "existing",
+      disabled: false,
+      disabledReason: null,
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -435,9 +435,9 @@ export const mainNavigationRegistry = [
     paths: ["/tasks"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
-    availability: "planned",
-    disabled: true,
-    disabledReason: "任务管理页面将在 R06 基于现有 Task/ProgramRun 契约继续设计。",
+    availability: "existing",
+    disabled: false,
+    disabledReason: null,
     badgeSource: {
       kind: "server-projection",
       projection: "task-attention-summary",
@@ -488,9 +488,9 @@ export const mainNavigationRegistry = [
       label: "开始设置向导",
       target: "/settings/onboarding",
       kind: "navigate",
-      targetAvailability: "planned",
-      disabled: true,
-      disabledReason: "首次设置路由将在 R01 的具体开发轮次中确认。",
+      targetAvailability: "existing",
+      disabled: false,
+      disabledReason: null,
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -548,7 +548,7 @@ export const globalNavigationActions = [
       kind: "open_dialog",
       targetAvailability: "planned",
       disabled: true,
-      disabledReason: "AI 上下文选择器将在 R07 的具体开发轮次中确认。",
+      disabledReason: "AI 上下文选择器尚未开放，请先从当前页面进入受控助手。",
     },
     desktopBehavior: {
       navigation: "sidebar",
@@ -615,43 +615,29 @@ export type DailyActionItem = {
   icon: LucideIcon;
 };
 
-const researchTabs = [
-  { value: "overview", label: "研究概览", href: "/research/overview" },
-  { value: "market-rules", label: "市场规则", href: "/research/market-rules" },
-  { value: "data-context", label: "数据证据", href: "/research/data-context" },
-  { value: "instrument-pool", label: "标的管理", href: "/research/instrument-pool" },
-  { value: "event-radar", label: "事件监测", href: "/research/event-radar" },
-] as const satisfies readonly NavTabItem[];
-
 const primaryNavigationPresentation = {
   home: { icon: Home, paths: ["/home"], tabs: [] },
   data: { icon: Database, paths: ["/data"], tabs: workflowDefinitions.data.workspaces },
   research: {
     icon: Search,
-    paths: ["/research", "/instruments", "/watchlists"],
-    tabs: researchTabs,
+    paths: ["/research"],
+    tabs: foundationModuleDefinitions.research.workspaces,
   },
   quant: {
     icon: FlaskConical,
-    paths: ["/quant", "/research/signal-desk", "/research/strategy-validation"],
-    tabs: [
-      { value: "signal-desk", label: "信号管理", href: "/research/signal-desk" },
-      { value: "strategy-validation", label: "策略验证", href: "/research/strategy-validation" },
-    ],
+    paths: ["/quant"],
+    tabs: foundationModuleDefinitions.quant.workspaces,
   },
   portfolio: {
     icon: BriefcaseBusiness,
-    paths: ["/portfolio", "/trading/overview", "/trading/positions", "/trading/rebalance"],
-    tabs: [
-      { value: "positions", label: "账户与持仓", href: "/trading/positions" },
-      { value: "rebalance", label: "目标与再平衡", href: "/trading/rebalance" },
-    ],
+    paths: ["/portfolio"],
+    tabs: foundationModuleDefinitions.portfolio.workspaces,
   },
-  risk: { icon: ShieldCheck, paths: ["/risk", "/trading/risk"], tabs: [] },
-  decisions: { icon: ClipboardCheck, paths: ["/decisions"], tabs: [] },
-  reviews: { icon: BookOpenCheck, paths: ["/reviews"], tabs: workflowDefinitions.reviews.workspaces },
-  tasks: { icon: ListTodo, paths: ["/tasks"], tabs: [] },
-  settings: { icon: Settings, paths: ["/settings"], tabs: workflowDefinitions.settings.workspaces },
+  risk: { icon: ShieldCheck, paths: ["/risk"], tabs: foundationModuleDefinitions.risk.workspaces },
+  decisions: { icon: ClipboardCheck, paths: ["/decisions"], tabs: foundationModuleDefinitions.decisions.workspaces },
+  reviews: { icon: BookOpenCheck, paths: ["/reviews"], tabs: foundationModuleDefinitions.reviews.workspaces },
+  tasks: { icon: ListTodo, paths: ["/tasks"], tabs: foundationModuleDefinitions.tasks.workspaces },
+  settings: { icon: Settings, paths: ["/settings"], tabs: foundationModuleDefinitions.settings.workspaces },
 } as const satisfies Record<
   MainNavigationKey,
   { icon: LucideIcon; paths: readonly string[]; tabs: readonly NavTabItem[] }
@@ -675,8 +661,8 @@ export const primaryNavItems: readonly PrimaryNavItem[] = mainNavigationRegistry
 
 export const dailyActionItems = [
   { href: "/data/assets", label: "数据核验", icon: Database },
-  { href: "/trading/risk", label: "风险检查", icon: ShieldCheck },
-  { href: "/reviews/journal", label: "复盘记录", icon: BookOpenCheck },
+  { href: "/risk", label: "风险检查", icon: ShieldCheck },
+  { href: "/reviews/decisions", label: "决策复盘", icon: BookOpenCheck },
 ] as const satisfies readonly DailyActionItem[];
 
 type ConfiguredDailyActionItem = (typeof dailyActionItems)[number];
@@ -697,20 +683,20 @@ export const dailyActionGuidance: Record<PrimaryNavKey, string> = {
 };
 
 const defaultActionOrder: readonly DailyActionHref[] = [
-  "/trading/risk", "/data/assets", "/reviews/journal",
+  "/risk", "/data/assets", "/reviews/decisions",
 ];
 
 const dailyActionOrder: Record<PrimaryNavKey, readonly DailyActionHref[]> = {
   home: defaultActionOrder,
-  data: ["/data/assets", "/trading/risk", "/reviews/journal"],
-  research: ["/data/assets", "/trading/risk", "/reviews/journal"],
-  quant: ["/data/assets", "/trading/risk", "/reviews/journal"],
-  portfolio: ["/trading/risk", "/data/assets", "/reviews/journal"],
-  risk: ["/trading/risk", "/data/assets", "/reviews/journal"],
-  decisions: ["/trading/risk", "/reviews/journal", "/data/assets"],
-  reviews: ["/reviews/journal", "/trading/risk", "/data/assets"],
+  data: ["/data/assets", "/risk", "/reviews/decisions"],
+  research: ["/data/assets", "/risk", "/reviews/decisions"],
+  quant: ["/data/assets", "/risk", "/reviews/decisions"],
+  portfolio: ["/risk", "/data/assets", "/reviews/decisions"],
+  risk: ["/risk", "/data/assets", "/reviews/decisions"],
+  decisions: ["/risk", "/reviews/decisions", "/data/assets"],
+  reviews: ["/reviews/decisions", "/risk", "/data/assets"],
   tasks: defaultActionOrder,
-  settings: ["/data/assets", "/trading/risk", "/reviews/journal"],
+  settings: ["/data/assets", "/risk", "/reviews/decisions"],
 };
 
 export function getDailyActionItems(activeItemKey: PrimaryNavKey): ConfiguredDailyActionItem[] {

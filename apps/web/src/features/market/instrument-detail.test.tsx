@@ -174,12 +174,12 @@ describe("标的详情", () => {
     ]);
   });
 
-  it("返回入口指向研究工作台标的池", async () => {
+  it("返回入口指向研究观察清单", async () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 
-    const backLink = await screen.findByRole("link", { name: "返回标的池" });
+    const backLink = await screen.findByRole("link", { name: "返回观察清单" });
 
-    expect(backLink.getAttribute("href")).toBe("/research/instrument-pool");
+    expect(backLink.getAttribute("href")).toBe("/research/watchlists");
   });
 
   it("标的不存在时展示带恢复路径的错误状态", async () => {
@@ -193,8 +193,8 @@ describe("标的详情", () => {
         "未找到该证券。请核对市场代码和证券代码；若标的应当存在，再检查主数据同步记录。",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "检查标的目录" }).getAttribute("href")).toBe(
-      "/research/instrument-pool",
+    expect(screen.getByRole("link", { name: "检查观察清单" }).getAttribute("href")).toBe(
+      "/research/watchlists",
     );
     expect(screen.getByRole("link", { name: "查看数据同步" }).getAttribute("href")).toBe(
       "/data/runs",
@@ -353,7 +353,7 @@ describe("标的详情", () => {
       "/data/runs",
     );
     expect(screen.getByRole("link", { name: "查看标的池" }).getAttribute("href")).toBe(
-      "/research/instrument-pool",
+      "/research/watchlists",
     );
   });
 
@@ -393,7 +393,7 @@ describe("标的详情", () => {
     });
     expect(screen.queryByText("暂无关联新闻公告。")).toBeNull();
     expect(screen.getByRole("link", { name: "查看事件监测" }).getAttribute("href")).toBe(
-      "/research/event-radar",
+      "/research/events",
     );
     expect(screen.getByRole("link", { name: "同步事件数据" }).getAttribute("href")).toBe(
       "/data/runs",
@@ -433,11 +433,11 @@ describe("标的详情", () => {
       ).toBeTruthy();
     });
     expect(screen.queryByText("暂无策略信号。")).toBeNull();
-    expect(screen.getByRole("link", { name: "查看信号台" }).getAttribute("href")).toBe(
-      "/research/signal-desk",
+    expect(screen.getByRole("link", { name: "查看量化项目" }).getAttribute("href")).toBe(
+      "/quant/projects",
     );
-    expect(screen.getByRole("link", { name: "管理标的池" }).getAttribute("href")).toBe(
-      "/research/instrument-pool",
+    expect(screen.getByRole("link", { name: "管理观察清单" }).getAttribute("href")).toBe(
+      "/research/watchlists",
     );
   });
 });

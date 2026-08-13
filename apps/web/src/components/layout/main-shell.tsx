@@ -308,7 +308,7 @@ export function MainShell({ children }: MainShellProps) {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip={user?.display_name ?? user?.email ?? "当前用户"}>
-                <Link href="/settings/account-security">
+                <Link href="/settings/security">
                   <UserCircle />
                   <span>{user?.display_name ?? user?.email}</span>
                 </Link>

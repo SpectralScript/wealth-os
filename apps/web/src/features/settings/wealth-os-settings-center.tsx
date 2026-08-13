@@ -123,9 +123,9 @@ export function WealthOsSettingsCenter({
       {showIntro ? (
         <PageIntroCard
           actionItems={[
-            { href: "/settings/trading-access", label: "管理组合账户" },
+            { href: "/portfolio/accounts", label: "管理组合账户" },
             { href: "/settings/connections", label: "管理连接" },
-            { href: "/settings/account-security", label: "查看账户安全" },
+            { href: "/settings/security", label: "查看账户安全" },
             { href: "/settings/system", label: "检查系统运行" },
           ]}
           actionsLabel="设置快捷入口"

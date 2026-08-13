@@ -12,7 +12,7 @@ describe("ActionList", () => {
             title: "交易安全门已阻断",
             description: "先处理交易保护，再继续任何执行动作。",
             actionLabel: "去处理交易保护",
-            href: "/settings/trading-access",
+            href: "/portfolio/accounts",
             label: "必须先处理",
             tone: "failed",
           },
@@ -28,7 +28,7 @@ describe("ActionList", () => {
     );
 
     const firstAction = screen.getByRole("link", { name: /交易安全门已阻断/ });
-    expect(firstAction.getAttribute("href")).toBe("/settings/trading-access");
+    expect(firstAction.getAttribute("href")).toBe("/portfolio/accounts");
     expect(within(firstAction).getByText("必须先处理")).toBeTruthy();
     expect(within(firstAction).getByText("去处理交易保护")).toBeTruthy();
     expect(within(firstAction).getByText("先处理交易保护，再继续任何执行动作。")).toBeTruthy();
@@ -65,7 +65,7 @@ describe("ActionList", () => {
       <ActionList
         emptyActionItems={[
           { href: "/data/quality", label: "检查数据" },
-          { href: "/research/signal-desk", label: "复查信号", variant: "outline" },
+          { href: "/quant/projects", label: "复查信号", variant: "outline" },
         ]}
         emptyActionsLabel="待办空态巡检路径"
         emptyDescription="当前没有必须立即处理的事项，可以按既定节奏完成日常巡检。"
@@ -79,6 +79,6 @@ describe("ActionList", () => {
     );
     expect(
       within(recoveryActions).getByRole("link", { name: "复查信号" }).getAttribute("href"),
-    ).toBe("/research/signal-desk");
+    ).toBe("/quant/projects");
   });
 });

@@ -124,7 +124,7 @@ describe("fixture-page-state-catalog-v1 核心页面状态清单", () => {
     );
   });
 
-  it("只把已有 canonical 页面登记为当前已上线入口", () => {
+  it("把完整基础框架登记为当前已上线入口", () => {
     const planned = catalog.surfaces
       .filter((surface) => surface.current_availability === "PLANNED")
       .map((surface) => surface.key);
@@ -132,18 +132,23 @@ describe("fixture-page-state-catalog-v1 核心页面状态清单", () => {
       .filter((surface) => surface.current_availability === "EXISTING")
       .map((surface) => surface.key);
 
-    expect(planned).toEqual(["QUANT", "TASKS"]);
+    expect(planned).toEqual([]);
     expect(existing).toEqual([
       "HOME",
       "DATA",
       "RESEARCH",
+      "QUANT",
       "PORTFOLIO",
       "RISK",
       "DECISIONS",
       "REVIEWS",
+      "TASKS",
       "SETTINGS",
     ]);
-    expect(catalog.surfaces.find((surface) => surface.key === "TASKS")?.current_entries).toEqual([]);
+    expect(catalog.surfaces.find((surface) => surface.key === "TASKS")?.current_entries).toEqual([
+      "/tasks",
+      "/tasks/[workspace]",
+    ]);
     expect(catalog.surfaces.find((surface) => surface.key === "AI")?.current_entries).toEqual([]);
   });
 

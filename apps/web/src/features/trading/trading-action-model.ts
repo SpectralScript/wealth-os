@@ -41,7 +41,7 @@ function actionHref(subjectType: string, subjectId: string | null) {
       params.set("trade_id", subjectId);
     }
     const query = params.toString();
-    return query ? `/reviews/trades?${query}` : "/reviews/trades";
+    return query ? `/reviews/decisions?${query}` : "/reviews/decisions";
   }
 
   if (subjectType === "data_quality_issue" || subjectType === "data_quality") {
@@ -50,17 +50,17 @@ function actionHref(subjectType: string, subjectId: string | null) {
 
   if (subjectType === "strategy_signal" || subjectType === "signal") {
     if (!subjectId) {
-      return "/research/signal-desk";
+      return "/quant/projects";
     }
     const params = new URLSearchParams({ signal_id: subjectId });
-    return `/research/signal-desk?${params.toString()}`;
+    return `/quant/projects?${params.toString()}`;
   }
 
   if (subjectType === "corporate_action") {
-    return "/trading/positions";
+    return "/portfolio/positions";
   }
 
-  return "/trading/risk";
+  return "/risk";
 }
 
 function actionCtaLabel(subjectType: string) {

@@ -99,7 +99,7 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
                         </TableCell>
                         <TableCell>
                           <Button asChild size="sm" variant="outline">
-                            <Link href={`/reviews/trades?trade_id=${trade.id}`}>补充复盘</Link>
+                            <Link href={`/reviews/decisions?trade_id=${trade.id}`}>补充复盘</Link>
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -144,7 +144,7 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
                           </Button>
                         ) : null}
                         <Button asChild size="sm" variant="outline">
-                          <Link href={`/reviews/trades?trade_id=${trade.id}`}>补充复盘</Link>
+                          <Link href={`/reviews/decisions?trade_id=${trade.id}`}>补充复盘</Link>
                         </Button>
                       </div>
                     </CardContent>
@@ -159,7 +159,7 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
             action={
               <EmptyActionGroup label="成交记录恢复路径">
                 <Button asChild size="sm">
-                  <Link href="/reviews/performance">查看绩效分析</Link>
+                  <Link href="/reviews/attribution">查看绩效分析</Link>
                 </Button>
               </EmptyActionGroup>
             }

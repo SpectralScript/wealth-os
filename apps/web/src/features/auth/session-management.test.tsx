@@ -66,7 +66,7 @@ describe("SessionManagement", () => {
     const recoveryActions = screen.getByRole("group", { name: "登录会话恢复路径" });
     expect(within(recoveryActions).getByRole("button", { name: "重新检查会话" })).toBeTruthy();
     expect(within(recoveryActions).getByRole("link", { name: "查看账户安全" }).getAttribute("href")).toBe(
-      "/settings/account-security",
+      "/settings/security",
     );
   });
 });

@@ -29,4 +29,4 @@
 - 系统为何这样设计：见[总览与设计](../overview/README.md)。
 - API、配置和数据格式：见[参考资料](../reference/README.md)。
 - 数据平台、部署、备份和发布验收：见[运维手册](../operations/README.md)。
-- 当前能力和下一步：见[项目状态与计划](../project/README.md)。
+- 当前能力、开发路线和工程契约：见[当前状态与工程契约](../project/README.md)。

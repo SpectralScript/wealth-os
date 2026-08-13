@@ -45,7 +45,7 @@ WealthOS 复用成熟框架完成数值计算、快速实验或标准评估，�
 | Universe | 每日约 1,000—2,000 只，默认按过去 60 日中位成交额保留约 1,500 只 |
 | 训练资源 | 默认五年、约 100—180 个生产特征；资源充足后比较八年 |
 | Alpha | ElasticNet/Ridge 基线；LightGBM regression + ranking 主力 |
-| 挑战者 | CatBoost；Phase 6 才研究小型 TCN/GRU/Transformer、多任务和 Meta-learning |
+| 挑战者 | CatBoost；核心链稳定后再单独研究小型 TCN/GRU/Transformer、多任务和 Meta-learning |
 | 风险 | 未来波动、未来 MAE、下侧分位、流动性和拥挤独立预测 |
 | 自适应 | Regime Router × 20/60/120 日可靠度 × 稳定性，并受模型一致性和 OOD 限制 |
 | 组合 | 排名、预测风险、行业/主题/相关性/流动性约束、换手与成本形成 PaperPortfolio |

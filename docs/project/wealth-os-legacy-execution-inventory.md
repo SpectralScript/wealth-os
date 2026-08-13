@@ -2,7 +2,7 @@
 
 类型：历史代码审计、当前负向门禁与迁移输入
 状态：历史外部执行源码已清理；数据库迁移与数据销毁未执行
-最后核验：2026-08-12
+最后核验：2026-08-13
 权威范围：当前 broker、order、trading、rebalance、live admission、credential、connector、Worker/Scheduler、Compose、CLI、Web 与测试的生产可达性
 
 本文保留外部执行历史可达性证据，并记录当前生产入口、调度和部署装配的隔离结果；逐表、逐状态结论见[最终处置清单](wealth-os-legacy-execution-disposition.md)。本文不授予删除、数据迁移、生产配置变更或外部调用权限。产品永久边界以[产品边界](../overview/product-boundaries.md)为准。
@@ -46,7 +46,7 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 | `OFFLINE_ONLY` | 只处理用户提供的离线文件或内存模拟，无网络副作用。 |
 | `READ_ONLY` | 只读投影或列表，不改变内部/外部事实。 |
 
-“生产”指 `app.main`、基础 Compose、部署 CLI 和 production image 的正常组合结果，不以当前机器是否启动 Docker 代替代码可达性。处置列继续作为执行边界门禁和数据处置输入。`删除候选` 不等于自动授权；用户已通过 `DEC-20260812-03` 批准物理删除 PaperBroker 与真实 connector 源码，并确认没有需迁移的 connector 历史数据。数据、secret 和 volume 不因源码授权自动删除。
+“生产”指 `app.main`、基础 Compose、部署 CLI 和 production image 的正常组合结果，不以当前机器是否启动 Docker 代替代码可达性。处置列继续作为执行边界门禁和数据处置输入。PaperBroker 与真实 connector 源码不属于产品且不得恢复；数据、secret 和 volume 仍须分别核验，不因源码处置自动删除。
 
 ## 3. 可证明调用图
 
@@ -82,19 +82,19 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 
 ### 代码证据索引
 
-调用图中的每条路径至少落入下列一个可点击代码组；行内函数名用于在目标文件内精确定位：
+调用图中的每条路径至少落入下列一个代码组；仍存在的文件可直接打开，已删除路径只保留为负向门禁标识：
 
 | 调用路径 | 路由/装配 | 应用服务/模型 | 外部或前端边界 |
 | --- | --- | --- | --- |
 | LEG-PATH-001 证据 | [API 组合根](../../apps/api/app/main.py) | [配置](../../apps/api/app/core/config.py) | [Compose](../../compose.yml) |
-| LEG-PATH-002..005、022 | [order routes](../../apps/api/app/api/v1/orders.py) | [order use cases](../../apps/api/app/application/orders.py)、[order service](../../apps/api/app/services/orders.py)、[order models](../../apps/api/app/models/order.py) | [broker protocol](../../apps/api/app/orders/broker.py)、[paper adapter](../../apps/api/app/orders/paper.py)、[Web trading client](../../apps/web/src/lib/api/trading.ts)、[TradingCenter](../../apps/web/src/features/trading/trading-center.tsx) |
+| LEG-PATH-002..005、022 | [order routes](../../apps/api/app/api/v1/orders.py) | [order use cases](../../apps/api/app/application/orders.py)、[order service](../../apps/api/app/services/orders.py)、[order models](../../apps/api/app/models/order.py) | [broker protocol](../../apps/api/app/orders/broker.py)、已删除的 `apps/api/app/orders/paper.py`、[Web trading client](../../apps/web/src/lib/api/trading.ts)、已删除的 `apps/web/src/features/trading/trading-center.tsx` |
 | LEG-PATH-006 证据 | [rebalance routes](../../apps/api/app/api/v1/rebalance.py) | [rebalance use cases](../../apps/api/app/application/rebalance.py)、[rebalance service](../../apps/api/app/services/rebalance.py)、[rebalance models](../../apps/api/app/models/rebalance.py) | [Web rebalance client](../../apps/web/src/lib/api/rebalance.ts) |
-| LEG-PATH-007..010、023 | [FX routes](../../apps/api/app/api/v1/fx_conversions.py) | [broker FX service](../../apps/api/app/services/broker_fx_conversions.py)、[FX models](../../apps/api/app/models/fx_conversion.py)、[broker tasks](../../apps/api/app/workers/broker_tasks.py) | [FX connector client](../../apps/api/app/orders/fx_connector.py)、[Web FX client](../../apps/web/src/lib/api/fx-conversion.ts)、[Web rebalance panel](../../apps/web/src/features/trading/trading-rebalance-panel.tsx) |
-| LEG-PATH-011..013、016 | [broker routes](../../apps/api/app/api/v1/brokers.py) | [broker account service](../../apps/api/app/services/broker_accounts.py)、[broker events](../../apps/api/app/services/broker_events.py)、[reconciliation](../../apps/api/app/services/reconciliation.py)、[broker models](../../apps/api/app/models/broker.py) | [snapshot connector client](../../apps/api/app/orders/connector.py)、[broker worker registry](../../apps/api/app/workers/broker_celery_app.py) |
-| LEG-PATH-014、024 | [credential routes](../../apps/api/app/api/v1/brokers.py) | [credential service](../../apps/api/app/services/broker_credentials.py)、[broker vault](../../apps/api/app/security/broker_vault.py) | [Web broker client](../../apps/web/src/lib/api/broker.ts)、[credential dialog](../../apps/web/src/features/settings/settings-broker-credential-dialog.tsx) |
-| LEG-PATH-015 证据 | [admission routes](../../apps/api/app/api/v1/brokers.py) | [admission service](../../apps/api/app/services/broker_admissions.py) | [admission dialog](../../apps/web/src/features/settings/settings-broker-admission-dialog.tsx) |
-| LEG-PATH-017..019 | [IBKR agent](../../apps/api/app/connectors/ibkr_agent.py) | [IBKR Client Portal provider](../../apps/api/app/connectors/ibkr_client_portal.py) | [IBKR Docker target](../../infra/docker/api.Dockerfile)、[development profile](../../compose.development.yml) |
-| LEG-PATH-020 证据 | [domestic connector shell](../../apps/api/app/connectors/domestic_agent.py) | [QMT agent](../../apps/api/app/connectors/qmt_agent.py) | [PTrade agent](../../apps/api/app/connectors/ptrade_agent.py) |
+| LEG-PATH-007..010、023 | [FX routes](../../apps/api/app/api/v1/fx_conversions.py) | 已删除的 `apps/api/app/services/broker_fx_conversions.py`、[FX models](../../apps/api/app/models/fx_conversion.py)、已删除的 `apps/api/app/workers/broker_tasks.py` | 已删除的 `apps/api/app/orders/fx_connector.py`、[Web FX client](../../apps/web/src/lib/api/fx-conversion.ts)、[Web rebalance panel](../../apps/web/src/features/trading/trading-rebalance-panel.tsx) |
+| LEG-PATH-011..013、016 | 已删除的 `apps/api/app/api/v1/brokers.py` | 已删除的 `apps/api/app/services/broker_accounts.py`、[broker events](../../apps/api/app/services/broker_events.py)、[reconciliation](../../apps/api/app/services/reconciliation.py)、[broker models](../../apps/api/app/models/broker.py) | 已删除的 `apps/api/app/orders/connector.py`、已删除的 `apps/api/app/workers/broker_celery_app.py` |
+| LEG-PATH-014、024 | 已删除的 `apps/api/app/api/v1/brokers.py` | 已删除的 `apps/api/app/services/broker_credentials.py`、已删除的 `apps/api/app/security/broker_vault.py` | [Web broker client](../../apps/web/src/lib/api/broker.ts)、已删除的 `apps/web/src/features/settings/settings-broker-credential-dialog.tsx` |
+| LEG-PATH-015 证据 | 已删除的 `apps/api/app/api/v1/brokers.py` | 已删除的 `apps/api/app/services/broker_admissions.py` | 已删除的 `apps/web/src/features/settings/settings-broker-admission-dialog.tsx` |
+| LEG-PATH-017..019 | 已删除的 `apps/api/app/connectors/ibkr_agent.py` | 已删除的 `apps/api/app/connectors/ibkr_client_portal.py` | [IBKR Docker target](../../infra/docker/api.Dockerfile)、[development profile](../../compose.development.yml) |
+| LEG-PATH-020 证据 | 已删除的 `apps/api/app/connectors/domestic_agent.py` | 已删除的 `apps/api/app/connectors/qmt_agent.py` | 已删除的 `apps/api/app/connectors/ptrade_agent.py` |
 | LEG-PATH-021 证据 | [statement routes](../../apps/api/app/api/v1/broker_statement_imports.py) | [statement service](../../apps/api/app/services/broker_statement_imports.py)、[statement models](../../apps/api/app/models/broker_statement.py) | [IBKR Flex parser](../../apps/api/app/connectors/ibkr_flex.py)、[Futu OpenD parser](../../apps/api/app/connectors/futu_opend_cash_flow.py) |
 | LEG-PATH-025 证据 | [trading route](../../apps/api/app/api/v1/trading.py) | [trading projection](../../apps/api/app/services/trading.py) | [Web trading client](../../apps/web/src/lib/api/trading.ts) |
 
@@ -129,7 +129,7 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 | LEG-CONFIG-006 | 基础 Compose 服务 | `compose.yml` | `broker-worker`、`broker-scheduler` 已移除 | 四环境默认拓扑不含 broker 进程 | 四环境 Compose config | 当前已关闭 |
 | LEG-CONFIG-007 | IBKR connector image | `infra/docker/api.Dockerfile`、`compose.development.yml` | Docker target 与 development profile 服务均移除 | 默认与显式 `ibkr` profile 均不能启动该 target | Compose config 测试 | 当前已关闭 |
 | LEG-CONFIG-008 | WealthOS CLI | `scripts/wealth-os` | 不再识别 broker live 配置或 ping broker-worker | CLI 不再固化旧拓扑 | CLI 测试 | 当前已关闭 |
-| LEG-CONFIG-009 | Web 导航与生产工作区 | `main-navigation.ts`、`wealth-os-*-center.tsx` | 当前壳层直接消费最终 registry；量化/任务保持 planned，组合、持仓、建议、风险、历史与内部账户继续只读或内部受控 | 不渲染订单计划/执行、FX submit/confirm、凭证或准入动作；不恢复旧一级项或 alias | 当前 Web 测试、build、执行边界门禁与 Chrome 宽窄屏验收 | 当前已关闭并持续复核 |
+| LEG-CONFIG-009 | Web 导航与生产工作区 | `main-navigation.ts`、`foundation-modules.ts` | 当前壳层直接消费最终 registry；十个一级模块及其业务工作区均已建立 canonical 页面框架，工程阶段编号不进入产品语义 | 不渲染订单计划/执行、FX submit/confirm、凭证或准入动作；`/trading` 路由与旧工作流包装层已删除 | 当前 Web 测试、build、执行边界门禁与 Chrome 宽窄屏验收 | 当前已关闭并持续复核 |
 | LEG-CONFIG-010 | 架构/部署测试与执行边界门禁 | `test_product_boundary_architecture.py`、`test_compose_config.sh`、执行边界 allowlist | 当前 65 个 surface 明确归类；生产 broker registry/Compose/settings 均为空 | 新增或重装配仍失败关闭；旧外部写源码只允许减少 | 定向测试、受控注入与来源快照 LEG-SRC-004 | 当前持续生效 |
 
 ## 6. 当前环境的安全观察
@@ -151,9 +151,9 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 | ID | 范围 | 文件数 | 聚合 SHA-256 | 覆盖方法 |
 | --- | --- | --- | --- | --- |
 | LEG-SRC-001 | API 生产装配、路由、模型、应用服务、connector、order adapter、Worker/Scheduler | 30 | `0537014692f67b44a2045999f7ed813b9402a7d7e6223a782f16f79591471618` | 显式生产入口加 broker/order/FX/rebalance/live/credential/IBKR/QMT/PTrade/Futu 签名扫描；真实 connector、PaperBroker、凭证/准入服务和 broker Worker 必须物理不存在；设置聚合已移除 broker 状态依赖，API 组合根已删除旧 Workflow router |
-| LEG-SRC-002 | Web 生产页面、导航、trading/settings feature、API client 与类型 | 6 | `22a967acaae1eea8c7bede0b2d6e42d7c032489357ddbc076e87de91e9c327e3` | 显式入口加 broker/order/trading/rebalance/FX/credential/admission 路由和调用签名扫描；真实 connector 写 client、credential/live-admission UI 和旧中心必须物理不存在；`/dashboard`、旧 Workflow、订单执行面、`/brokers` redirect 和学习聚合页已删除；导航说明改用当前 R 阶段 |
+| LEG-SRC-002 | Web 生产页面、导航、trading/settings feature、API client 与类型 | 9 | `3f39a3d0ca616037748a3d1982ad040078871e0d8b850ef41abfb869cf306955` | 显式覆盖最终模块定义、组合/风险/决策页面和外部执行签名；真实 connector 写 client、credential/live-admission UI、`/trading` route 与旧工作流包装层必须物理不存在 |
 | LEG-SRC-003 | 四环境 env examples、Compose、API Dockerfile、WealthOS CLI/脚本与 CI | 11 | `86026579a535c540185aa5241816b0b0d013c7832974f35aea9e7a958f08af26` | 固定核心装配，并扫描 `scripts/` 与 `.github/` 的 broker/connector/runtime 签名；不读取或固化本地 secret 文件内容；统一 verify 仅保留当前离线导入、研究、量化、手工执行/对账、页面状态和工程门禁，不恢复 broker 运行装配或连接真实外部系统 |
-| LEG-SRC-004 | API/Web/脚本相关测试、broker fixtures 与执行边界 allowlist | 44 | `867ad1009bb6717fe1b0205e72edbe0ea3f21fa946b6a7375423353786877083` | 文件名含 broker/order/rebalance/fx/trading/IBKR/Futu/compose，加架构边界测试和执行边界 allowlist；当前 fixture 和 allowlist 已移除旧计划编号，外部执行边界没有变化 |
+| LEG-SRC-004 | API/Web/脚本相关测试、broker fixtures 与执行边界 allowlist | 43 | `8c75e2458a680583ec7232d1a7fdd6de12d7b0603c1b784cc96bef87d8119635` | 文件名含 broker/order/rebalance/fx/trading/IBKR/Futu/compose，加架构边界测试和执行边界 allowlist；删除旧路由测试并把恢复链接切到 canonical 路径，外部执行边界没有变化 |
 | LEG-SRC-005 | order、broker、rebalance、FX、statement 相关 Alembic 迁移 | 19 | `5f585089428de7d1e2d26f0cfa258017239401657b3177455380f81df0b1d8cc` | 稳定迁移文件名签名扫描，只用于数据处置覆盖，不执行迁移 |
 
 自动校验入口为 `python3 scripts/verify_wealth_os_legacy_execution_inventory.py`，并接入统一 `./scripts/wealth-os test verify`。校验器要求生产 routes、Celery registry、Compose、Docker target、CLI、四环境 examples 与 Web 工作区保持不可达，同时保护合法离线事实能力。

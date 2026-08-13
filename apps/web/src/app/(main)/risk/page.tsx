@@ -1,7 +1,5 @@
-import { redirectLegacyPage } from "../legacy-redirect-page";
-
-export const dynamic = "force-dynamic";
+import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 
 export default function RiskPage() {
-  redirectLegacyPage("risk");
+  return <ModuleFoundationWorkspace moduleKey="risk" />;
 }

@@ -144,7 +144,7 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
                     <Link href="/data/runs">同步事件数据</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/research/instrument-pool">管理标的范围</Link>
+                    <Link href="/research/watchlists">管理标的范围</Link>
                   </Button>
                 </EmptyActionGroup>
             }
@@ -192,7 +192,7 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
                           <Link href="/data/runs">同步事件数据</Link>
                         </Button>
                         <Button asChild size="sm" variant="outline">
-                          <Link href="/research/instrument-pool">管理标的范围</Link>
+                          <Link href="/research/watchlists">管理标的范围</Link>
                         </Button>
                       </EmptyActionGroup>
                     }

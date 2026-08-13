@@ -14,12 +14,12 @@ const expectedNavigation = [
   ["home", "工作台", "/home", "existing"],
   ["data", "数据管理", "/data", "existing"],
   ["research", "投资研究", "/research", "existing"],
-  ["quant", "量化分析", "/quant", "planned"],
+  ["quant", "量化分析", "/quant", "existing"],
   ["portfolio", "组合管理", "/portfolio", "existing"],
   ["risk", "风险管理", "/risk", "existing"],
   ["decisions", "投资决策", "/decisions", "existing"],
   ["reviews", "复盘", "/reviews", "existing"],
-  ["tasks", "任务管理", "/tasks", "planned"],
+  ["tasks", "任务管理", "/tasks", "existing"],
   ["settings", "设置", "/settings", "existing"],
 ] as const;
 
@@ -62,7 +62,7 @@ describe("WealthOS 最终一级导航注册表", () => {
     expect(mainNavigationKeys).toEqual(expectedNavigation.map(([key]) => key));
   });
 
-  it("当前侧栏直接消费最终 registry 且 planned 项没有 href", () => {
+  it("当前侧栏直接消费最终 registry 且全部一级框架可进入", () => {
     expect(
       primaryNavItems.map(({ key, label, href, disabled, disabledReason }) => ({
         key,
@@ -95,12 +95,9 @@ describe("WealthOS 最终一级导航注册表", () => {
       expect(item.pageType).toBe("overview");
       expect(item.paths).toContain(item.canonicalHref);
       expect(item.featureFlag).toBeNull();
-      expect(item.disabled).toBe(item.availability === "planned");
-      if (item.disabled) {
-        expect(item.disabledReason).toBeTruthy();
-      } else {
-        expect(item.disabledReason).toBeNull();
-      }
+      expect(item.availability).toBe("existing");
+      expect(item.disabled).toBe(false);
+      expect(item.disabledReason).toBeNull();
     });
   });
 

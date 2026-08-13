@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { DataAssetDetailWorkspace } from "@/features/data-platform/data-asset-detail-workspace";
 
 export default async function DataAssetDetailPage({
   params,
@@ -6,8 +6,5 @@ export default async function DataAssetDetailPage({
   params: Promise<{ assetKey: string }>;
 }) {
   const { assetKey } = await params;
-  const decodedAssetKey = decodeURIComponent(assetKey);
-  redirect(
-    `/data/assets?item=${encodeURIComponent(decodedAssetKey)}&feature=details`,
-  );
+  return <DataAssetDetailWorkspace assetKey={decodeURIComponent(assetKey)} />;
 }
