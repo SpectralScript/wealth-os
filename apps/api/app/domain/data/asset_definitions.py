@@ -161,6 +161,8 @@ class AssetDefinition:
                     "domain": self.asset.domain,
                     "owner": self.asset.owner,
                     "asset_kind": self.asset.asset_kind,
+                    "data_layer": self.asset.data_layer,
+                    "asset_subtype": self.asset.asset_subtype,
                     "classification": self.asset.classification,
                     "visibility": self.asset.visibility,
                 },

@@ -179,11 +179,11 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
           </Link>
         </Button>
       }
-      description="这里核对一份平台标准数据快照的覆盖范围、质量、规模和校验值，并比较版本、评估用途、查看下游影响或发布。"
-      title={current ? `标准数据快照 · ${current.id}` : snapshotId}
+      description="这里核对一份数据资产治理快照（DatasetSnapshot）的契约、覆盖范围、质量、规模和校验值，并比较版本、评估用途、查看下游影响或发布。"
+      title={current ? `治理快照 · ${current.id}` : snapshotId}
     >
       {snapshot.isPending || assets.isPending ? (
-        <LoadingState>正在加载标准数据快照…</LoadingState>
+        <LoadingState>正在加载数据资产治理快照…</LoadingState>
       ) : null}
       {snapshot.isError || assets.isError ? (
         <DataPlatformErrorState
@@ -224,7 +224,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
             </CardHeader>
             <CardContent className="grid gap-4 text-sm lg:grid-cols-2">
               <div className="flex flex-col gap-2">
-                <p>标准数据：{assetKey ?? current.data_asset_id}</p>
+                <p>数据资产：{assetKey ?? current.data_asset_id}</p>
                 <p>字段约定 v{current.data_contract_version}</p>
                 <p>字段结构校验值：{current.schema_hash}</p>
                 <p>数据截止时间：{formatDataPlatformDateTime(current.as_of)}</p>
@@ -239,7 +239,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
             <CardHeader>
               <CardTitle>版本比较</CardTitle>
               <CardDescription>
-                输入另一份标准数据快照 ID，对比覆盖范围、质量、规模、字段结构和版本清单校验值。
+                输入另一份 DatasetSnapshot ID，对比覆盖范围、质量、规模、字段结构和版本清单校验值。
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -247,7 +247,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                 <Input
                   aria-label="对比快照 ID"
                   onChange={(event) => setCompareId(event.target.value)}
-                  placeholder="标准数据快照 UUID"
+                  placeholder="治理快照 UUID"
                   value={compareId}
                 />
                 <Button
@@ -277,7 +277,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
             <CardHeader>
               <CardTitle>发布历史</CardTitle>
               <CardDescription>
-                每次发布记录渠道和代次；发布状态与标准数据快照本身是否完整分开判断。
+                每次发布记录渠道和代次；发布状态与治理快照本身是否完整分开判断。
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
@@ -446,7 +446,7 @@ export function DataSnapshotDetailWorkspace({ snapshotId }: { snapshotId: string
                       onCheckedChange={(checked) => setProductionConfirmed(checked === true)}
                     />
                     <FieldLabel htmlFor="production-release-confirmation">
-                      我确认将这份标准数据快照发布为生产版；覆盖范围、质量、用途适用性和下游影响均已复核。
+                      我确认将这份数据资产治理快照发布为生产版；覆盖范围、质量、用途适用性和下游影响均已复核。
                     </FieldLabel>
                   </div>
                 ) : null}

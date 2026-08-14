@@ -62,7 +62,7 @@ export function ConnectionTestDetails({
       <AlertDescription>
         <p>
           共检查 {items.length} 项，{healthyCount} 项通过
-          {healthy ? "，当前配置可以读取原始数据。" : "。请根据下方详情逐项排查。"}
+          {healthy ? "，当前配置可以访问受支持的来源 API。" : "。请根据下方详情逐项排查。"}
         </p>
         <div className="mt-3 flex min-w-0 flex-col gap-3 text-foreground">
           {items.map((item, index) => {
@@ -178,7 +178,7 @@ function healthKindLabel(kind: string) {
     capability: "接口能力",
     connectivity: "外部服务连接",
     quota: "访问额度",
-    schema: "原始数据结构",
+    schema: "来源字段结构",
   };
   return labels[kind] ?? "数据读取";
 }

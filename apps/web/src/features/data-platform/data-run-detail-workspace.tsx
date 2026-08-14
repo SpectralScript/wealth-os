@@ -74,7 +74,7 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
           <Link href="/data/runs">返回运行记录</Link>
         </Button>
       }
-      description="这里查看标准数据是否完成拉取、转换、检查和保存，以及每一步是否成功。外部响应正文不会写入平台存储。"
+      description="这里查看数据资产是否完成获取、分层物化、检查和提交。传输正文仅在许可与审计策略允许时保存为 RawObject 证据，不属于 L1/L2 业务载荷。"
       title={detail ? `${detail.run.asset_key} · ${detail.run.status}` : runId}
     >
       {runQuery.isPending ? <LoadingState>正在加载运行详情…</LoadingState> : null}
@@ -206,7 +206,7 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
           <Card>
             <CardHeader>
               <CardTitle>处理分区</CardTitle>
-              <CardDescription>每个分区保留外部来源、标准数据行数、字节数、原始载荷数量、尝试和错误事实。</CardDescription>
+              <CardDescription>每个分区保留外部来源、结果行数、字节数、RawObject 证据数、尝试和错误事实。</CardDescription>
             </CardHeader>
             <CardContent>
               {detail.partitions.length === 0 ? (
@@ -220,7 +220,7 @@ export function DataRunDetailWorkspace({ runId }: { runId: string }) {
                       <TableHead>逻辑分区</TableHead>
                       <TableHead>状态</TableHead>
                       <TableHead>外部数据源</TableHead>
-                      <TableHead>标准数据行数 / 字节 / 原始载荷数</TableHead>
+                      <TableHead>结果行数 / 字节 / RawObject 证据数</TableHead>
                       <TableHead>尝试</TableHead>
                     </TableRow>
                   </TableHeader>

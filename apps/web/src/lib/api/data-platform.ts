@@ -14,8 +14,6 @@ import type {
   AutomationPolicyRead,
   AutomationPolicyTrigger,
   AutomationPolicyUpdate,
-  CachedStandardDataQueryCreate,
-  CachedStandardDataRead,
   DataAssetDetailRead,
   DataAssetPageRead,
   DataContractPageRead,
@@ -27,10 +25,10 @@ import type {
   DataRunPageRead,
   DataRunRetry,
   DataSourceCatalogRead,
-  DataSourceCreate,
+  DataSourceConfiguration,
+  DataSourceEnabledUpdate,
   DataSourcePageRead,
   DataSourceStreamCatalogRead,
-  DataSourceUpdate,
   DatasetSnapshotPageRead,
   DatasetSnapshotRead,
   FitnessEvaluationCreate,
@@ -49,8 +47,9 @@ import type {
   SourceConnectionTestRead,
   SourceHealthCheckBatchRead,
   SourceHealthCheckCreate,
-  StandardDataCacheDeleteRead,
-  StandardDataCacheOverviewRead,
+  StandardDataPartitionOverviewRead,
+  StandardDataQueryCreate,
+  StandardDataRead,
   StandardDataItemPageRead,
   StandardDataItemRead,
 } from "@/types/data-platform";
@@ -63,7 +62,7 @@ type QueryParams = Record<string, QueryValue>;
 type RequestOptions = {
   body?: unknown;
   headers?: Record<string, string>;
-  method?: "DELETE" | "GET" | "PATCH" | "POST";
+  method?: "GET" | "PATCH" | "POST" | "PUT";
   query?: QueryParams;
   signal?: AbortSignal;
 };
@@ -127,7 +126,9 @@ const dataPlatformErrorMessages: Record<string, string> = {
   resource_not_found: "目标数据资源不存在或已不可见。",
   service_unavailable: "数据平台运行时尚不可用，请稍后重试。",
   source_control_unavailable: "来源控制面暂时不可用，请检查运行环境。",
+  source_disabled: "固定数据源已禁用，无法拉取新的标准数据。",
   source_unavailable: "数据运行依赖的来源或执行器暂时不可用。",
+  network_unavailable: "浏览器无法连接数据平台 API，请检查本地服务和访问地址。",
 };
 
 export class DataPlatformApiError extends ApiClientError {
@@ -218,44 +219,23 @@ export class DataPlatformClient {
 
   readStandardData(
     itemCode: string,
-    payload: CachedStandardDataQueryCreate,
+    payload: StandardDataQueryCreate,
     signal?: AbortSignal,
   ) {
-    return this.request<CachedStandardDataRead>(
+    return this.request<StandardDataRead>(
       `/standard-items/${encodeURIComponent(itemCode)}/read`,
       { body: payload, method: "POST", signal },
     );
   }
 
-  listStandardDataCache(
+  listStandardDataPartitions(
     itemCode: string,
-    status: "all" | "expired" | "fresh" = "all",
+    status: "all" | "fresh" | "stale" = "all",
     signal?: AbortSignal,
   ) {
-    return this.request<StandardDataCacheOverviewRead>(
-      `/standard-items/${encodeURIComponent(itemCode)}/cache`,
+    return this.request<StandardDataPartitionOverviewRead>(
+      `/standard-items/${encodeURIComponent(itemCode)}/partitions`,
       { query: { status }, signal },
-    );
-  }
-
-  refreshStandardDataCache(itemCode: string, cacheId: string, signal?: AbortSignal) {
-    return this.request<CachedStandardDataRead>(
-      `/standard-items/${encodeURIComponent(itemCode)}/cache/${encodeURIComponent(cacheId)}/refresh`,
-      { method: "POST", signal },
-    );
-  }
-
-  deleteExpiredStandardDataCache(itemCode: string, signal?: AbortSignal) {
-    return this.request<StandardDataCacheDeleteRead>(
-      `/standard-items/${encodeURIComponent(itemCode)}/cache/expired`,
-      { method: "DELETE", signal },
-    );
-  }
-
-  deleteStandardDataCache(itemCode: string, cacheId: string, signal?: AbortSignal) {
-    return this.request<StandardDataCacheDeleteRead>(
-      `/standard-items/${encodeURIComponent(itemCode)}/cache/${encodeURIComponent(cacheId)}`,
-      { method: "DELETE", signal },
     );
   }
 
@@ -341,12 +321,19 @@ export class DataPlatformClient {
     });
   }
 
-  createSource(payload: DataSourceCreate, signal?: AbortSignal) {
-    return this.request<DataSourceCatalogRead>("/sources", {
+  configureSource(
+    connectorCode: string,
+    payload: DataSourceConfiguration,
+    signal?: AbortSignal,
+  ) {
+    return this.request<DataSourceCatalogRead>(
+      `/source-connectors/${encodeURIComponent(connectorCode)}/configuration`,
+      {
       body: payload,
-      method: "POST",
+      method: "PUT",
       signal,
-    });
+      },
+    );
   }
 
   testSourceConnection(payload: SourceConnectionTestCreate, signal?: AbortSignal) {
@@ -363,20 +350,15 @@ export class DataPlatformClient {
     });
   }
 
-  updateSource(sourceId: string, payload: DataSourceUpdate, signal?: AbortSignal) {
-    return this.request<DataSourceCatalogRead>(`/sources/${encodeURIComponent(sourceId)}`, {
-      body: payload,
-      method: "PATCH",
-      signal,
-    });
-  }
-
-  deleteSource(sourceId: string, expectedLockVersion: number, signal?: AbortSignal) {
-    return this.request<void>(`/sources/${encodeURIComponent(sourceId)}`, {
-      method: "DELETE",
-      query: { expected_lock_version: expectedLockVersion },
-      signal,
-    });
+  setSourceEnabled(
+    sourceId: string,
+    payload: DataSourceEnabledUpdate,
+    signal?: AbortSignal,
+  ) {
+    return this.request<DataSourceCatalogRead>(
+      `/sources/${encodeURIComponent(sourceId)}/enabled`,
+      { body: payload, method: "PATCH", signal },
+    );
   }
 
   listSourceStreams(sourceId: string, signal?: AbortSignal) {
@@ -644,20 +626,39 @@ export class DataPlatformClient {
     { body, headers, method = "GET", query, signal }: RequestOptions = {},
   ): Promise<TResponse> {
     const queryString = buildQueryString(query);
-    const response = await fetch(
-      `${getApiBaseUrl()}${DATA_PLATFORM_API_PREFIX}${path}${queryString}`,
-      {
-        body: body === undefined ? undefined : JSON.stringify(body),
-        cache: "no-store",
-        headers: {
-          ...authHeaders(this.accessToken),
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-          ...headers,
+    const apiBaseUrl = getApiBaseUrl();
+    let response: Response;
+    try {
+      response = await fetch(
+        `${apiBaseUrl}${DATA_PLATFORM_API_PREFIX}${path}${queryString}`,
+        {
+          body: body === undefined ? undefined : JSON.stringify(body),
+          cache: "no-store",
+          headers: {
+            ...authHeaders(this.accessToken),
+            ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+            ...headers,
+          },
+          method,
+          signal,
         },
-        method,
-        signal,
-      },
-    );
+      );
+    } catch (error) {
+      if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) {
+        throw error;
+      }
+      throw new DataPlatformApiError({
+        category: "network",
+        code: "network_unavailable",
+        diagnostics: { api_base_url: apiBaseUrl },
+        message:
+          "浏览器无法通过 Web 同源代理连接数据平台 API。请确认 Web 与 API 服务已经启动，并检查 Web 的 API_INTERNAL_BASE_URL 是否可达。",
+        retryable: true,
+        status: 0,
+        suggestion: `请检查 ${apiBaseUrl}/health；开发容器中的代理目标应为 http://api:8000。`,
+        title: "数据平台 API 无法连接",
+      });
+    }
     if (!response.ok) {
       throw await DataPlatformApiError.fromResponse(response);
     }

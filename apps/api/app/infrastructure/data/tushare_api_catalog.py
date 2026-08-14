@@ -1,4 +1,4 @@
-"""TuShare Pro 文档与本地包公开函数组成的完整原始 API 目录。"""
+"""TuShare Pro 文档与本地包公开函数组成的完整来源 API 目录。"""
 
 from __future__ import annotations
 

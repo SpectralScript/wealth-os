@@ -76,7 +76,9 @@ CONTRACT_ID = "72000000-0000-0000-0000-000000000001"
 PRIMARY_DEFINITION_ID = "73000000-0000-0000-0000-000000000001"
 FALLBACK_DEFINITION_ID = "73000000-0000-0000-0000-000000000002"
 CONNECTOR_ID = "74000000-0000-0000-0000-000000000001"
+FALLBACK_CONNECTOR_ID = "74000000-0000-0000-0000-000000000002"
 STREAM_DEFINITION_ID = "75000000-0000-0000-0000-000000000001"
+FALLBACK_STREAM_DEFINITION_ID = "75000000-0000-0000-0000-000000000002"
 PRIMARY_SOURCE_ID = "76000000-0000-0000-0000-000000000001"
 FALLBACK_SOURCE_ID = "76000000-0000-0000-0000-000000000002"
 PRIMARY_STREAM_ID = "77000000-0000-0000-0000-000000000001"
@@ -230,9 +232,14 @@ def source(
     source_key: str,
     enabled: bool = True,
 ) -> Source:
+    connector_code = (
+        "fallback_market_provider"
+        if source_id == FALLBACK_SOURCE_ID
+        else "market_provider"
+    )
     return Source(
         id=source_id,
-        connector_code=ConnectorCode("market_provider"),
+        connector_code=ConnectorCode(connector_code),
         connector_revision=1,
         source_key=SourceKey(source_key),
         name=source_key,
@@ -257,13 +264,18 @@ def source_stream(
     source_stream_id: str,
     enabled: bool = True,
 ) -> SourceStream:
+    is_fallback = source_id == FALLBACK_SOURCE_ID
     return SourceStream(
         id=source_stream_id,
         source_id=source_id,
         source_key=SourceKey(source_key),
-        connector_code=ConnectorCode("market_provider"),
+        connector_code=ConnectorCode(
+            "fallback_market_provider" if is_fallback else "market_provider"
+        ),
         connector_revision=1,
-        stream_definition_id=STREAM_DEFINITION_ID,
+        stream_definition_id=(
+            FALLBACK_STREAM_DEFINITION_ID if is_fallback else STREAM_DEFINITION_ID
+        ),
         stream_key=StreamKey("daily"),
         stream_revision=1,
         enabled=enabled,
@@ -576,12 +588,14 @@ def test_repository_only_exposes_revision_and_draft_operations() -> None:
     assert "delete" not in methods
 
 
-def connector_model() -> SourceConnectorModel:
+def connector_model(*, fallback: bool = False) -> SourceConnectorModel:
     return SourceConnectorModel(
-        id=CONNECTOR_ID,
-        code="market_provider",
+        id=FALLBACK_CONNECTOR_ID if fallback else CONNECTOR_ID,
+        code="fallback_market_provider" if fallback else "market_provider",
         revision=1,
-        implementation_ref="market_provider_connector",
+        implementation_ref=(
+            "fallback_market_provider_connector" if fallback else "market_provider_connector"
+        ),
         connector_version="1.0.0",
         capability_schema={"type": "object"},
         config_schema={"type": "object"},
@@ -590,10 +604,10 @@ def connector_model() -> SourceConnectorModel:
     )
 
 
-def stream_definition_model() -> StreamDefinitionModel:
+def stream_definition_model(*, fallback: bool = False) -> StreamDefinitionModel:
     return StreamDefinitionModel(
-        id=STREAM_DEFINITION_ID,
-        source_connector_id=CONNECTOR_ID,
+        id=FALLBACK_STREAM_DEFINITION_ID if fallback else STREAM_DEFINITION_ID,
+        source_connector_id=FALLBACK_CONNECTOR_ID if fallback else CONNECTOR_ID,
         stream_key="daily",
         revision=1,
         capability_code="equity_daily_bar",
@@ -617,9 +631,13 @@ def source_model(
     source_id: str,
     source_key: str,
 ) -> SourceModel:
+    is_fallback = source_id == FALLBACK_SOURCE_ID
     return SourceModel(
         id=source_id,
-        source_connector_id=CONNECTOR_ID,
+        source_connector_id=FALLBACK_CONNECTOR_ID if is_fallback else CONNECTOR_ID,
+        connector_code=(
+            "fallback_market_provider" if is_fallback else "market_provider"
+        ),
         source_key=source_key,
         name=source_key,
         environment="production",
@@ -640,11 +658,14 @@ def source_stream_model(
     source_stream_id: str,
     source_id: str,
 ) -> SourceStreamModel:
+    is_fallback = source_id == FALLBACK_SOURCE_ID
     return SourceStreamModel(
         id=source_stream_id,
         source_id=source_id,
-        stream_definition_id=STREAM_DEFINITION_ID,
-        source_connector_id=CONNECTOR_ID,
+        stream_definition_id=(
+            FALLBACK_STREAM_DEFINITION_ID if is_fallback else STREAM_DEFINITION_ID
+        ),
+        source_connector_id=FALLBACK_CONNECTOR_ID if is_fallback else CONNECTOR_ID,
         enabled=True,
         rate_limit_override={},
         timeout_override={},
@@ -856,12 +877,14 @@ def test_sqlite_orm_freezes_active_policy_and_candidate_entries() -> None:
             session.add_all(
                 [
                     connector_model(),
+                    connector_model(fallback=True),
                 ]
             )
             session.commit()
             session.add_all(
                 [
                     stream_definition_model(),
+                    stream_definition_model(fallback=True),
                     source_model(
                         source_id=PRIMARY_SOURCE_ID,
                         source_key="primary_market_source",
@@ -1001,11 +1024,12 @@ def test_sqlite_composite_foreign_keys_reject_cross_contract_or_source_binding()
     try:
         DataPlatformBase.metadata.create_all(mapped_engine, tables=tables)
         with Session(mapped_engine) as session:
-            session.add(connector_model())
+            session.add_all([connector_model(), connector_model(fallback=True)])
             session.commit()
             session.add_all(
                 [
                     stream_definition_model(),
+                    stream_definition_model(fallback=True),
                     source_model(
                         source_id=PRIMARY_SOURCE_ID,
                         source_key="primary_market_source",

@@ -443,25 +443,6 @@ export type OpenApiSchemas = {
     live_trading_enabled: boolean;
     safety_switches: Array<OpenApiSchemas["BrokerSafetySwitchRead"]>;
   };
-  "CachedStandardDataQueryCreate": {
-    end: string;
-    filters?: Array<OpenApiSchemas["StandardDataFilterCreate"]>;
-    limit?: number;
-    object_ids?: Array<string>;
-    refresh?: "if_stale" | "force" | "cache_only";
-    start: string;
-  };
-  "CachedStandardDataRead": {
-    cache_scope: "global" | "exchange" | "instrument" | "index" | "fund" | "market" | "series";
-    cache_status: "hit" | "partial_hit" | "refreshed";
-    fetched_at: string;
-    fresh_until: string;
-    item_code: string;
-    object_ids: Array<string>;
-    row_count: number;
-    rows: Array<Record<string, unknown>>;
-    truncated: boolean;
-  };
   "ComponentHealth": {
     display_name: string;
     message: string;
@@ -773,8 +754,10 @@ export type OpenApiSchemas = {
     allowed_actions: Array<string>;
     asset_key: string;
     asset_kind: string;
+    asset_subtype: string | null;
     classification: string;
     created_at: string;
+    data_layer: "source_replica" | "standard" | "derived" | "application_dataset";
     description: string;
     domain: string;
     id: string;
@@ -960,18 +943,22 @@ export type OpenApiSchemas = {
     allowed_actions: Array<string>;
     source: OpenApiSchemas["DataSourceRead"];
   };
-  "DataSourceCreate": {
+  "DataSourceConfiguration": {
     compliance_policy?: Record<string, unknown>;
     config?: Record<string, unknown>;
-    connector_code: string;
     connector_revision: number;
     credential_ref?: string | null;
     credentials?: Record<string, string> | null;
+    enabled?: boolean;
     environment: string;
+    expected_lock_version?: number | null;
     health_check_interval_seconds?: number;
     name: string;
     quota_policy?: Record<string, unknown>;
-    source_key: string;
+  };
+  "DataSourceEnabledUpdate": {
+    enabled: boolean;
+    expected_lock_version: number;
   };
   "DataSourcePageRead": {
     items: Array<OpenApiSchemas["DataSourceCatalogRead"]>;
@@ -985,6 +972,7 @@ export type OpenApiSchemas = {
     connector_revision: number;
     created_by: string;
     credential_configured: boolean;
+    enabled: boolean;
     environment: string;
     health_check_interval_seconds: number;
     health_status: string;
@@ -1015,17 +1003,6 @@ export type OpenApiSchemas = {
     stream_key: string;
     stream_revision: number;
     timeout_override: Record<string, unknown>;
-  };
-  "DataSourceUpdate": {
-    compliance_policy?: Record<string, unknown> | null;
-    config?: Record<string, unknown> | null;
-    credential_ref?: string | null;
-    credentials?: Record<string, string> | null;
-    environment?: string | null;
-    expected_lock_version: number;
-    health_check_interval_seconds?: number | null;
-    name?: string | null;
-    quota_policy?: Record<string, unknown> | null;
   };
   "DataTaskRunRead": {
     attempts?: Array<OpenApiSchemas["ExecutionAttemptRead"]>;
@@ -2974,6 +2951,12 @@ export type OpenApiSchemas = {
     display_name: string;
     documentation_url: string | null;
     parameters: Array<OpenApiSchemas["SourceApiParameterRead"]>;
+    referenced_by: Array<OpenApiSchemas["SourceApiStandardDataReferenceRead"]>;
+    source_replica_asset_keys: Array<string>;
+  };
+  "SourceApiStandardDataReferenceRead": {
+    item_code: string;
+    item_name: string;
   };
   "SourceConnectionTestCreate": {
     config?: Record<string, unknown>;
@@ -3054,33 +3037,6 @@ export type OpenApiSchemas = {
     source_stream_id: string;
     status: string;
   };
-  "StandardDataCacheDeleteRead": {
-    deleted_count: number;
-  };
-  "StandardDataCacheEntryRead": {
-    api_names: Array<string>;
-    cache_id: string;
-    connector_code: string;
-    converter_ref: string;
-    fetched_at: string;
-    fresh_until: string;
-    is_fresh: boolean;
-    item_code: string;
-    range_end: string;
-    range_start: string;
-    row_count: number;
-    scope_identity: string;
-    scope_kind: string;
-    source_id: string;
-  };
-  "StandardDataCacheOverviewRead": {
-    entries: Array<OpenApiSchemas["StandardDataCacheEntryRead"]>;
-    expired_count: number;
-    fresh_count: number;
-    item_code: string;
-    row_count: number;
-    total: number;
-  };
   "StandardDataExpirationPolicyRead": {
     cutoff_time: string | null;
     day_of_month: number | null;
@@ -3123,7 +3079,61 @@ export type OpenApiSchemas = {
     primary_key: Array<string>;
     query_time_field?: string | null;
     sources: Array<OpenApiSchemas["StandardDataSourceBindingRead"]>;
+    storage_strategy?: OpenApiSchemas["StandardDataStorageStrategyRead"] | null;
     update_policy: OpenApiSchemas["StandardDataUpdatePolicyRead"];
+  };
+  "StandardDataPartitionOverviewRead": {
+    entries: Array<OpenApiSchemas["StandardDataPartitionRead"]>;
+    fresh_count: number;
+    item_code: string;
+    row_count: number;
+    stale_count: number;
+    total: number;
+  };
+  "StandardDataPartitionRead": {
+    byte_size: number;
+    converter_ref: string;
+    fresh_until: string;
+    input_hash: string;
+    item_code: string;
+    materialized_at: string;
+    object_hash: string | null;
+    object_uri: string | null;
+    partition_id: string;
+    partition_key: string;
+    primary_key: Array<string>;
+    range_end: string;
+    range_start: string;
+    row_count: number;
+    scope_identity: string;
+    scope_kind: string;
+    source_partition_ids: Array<string>;
+  };
+  "StandardDataQueryCreate": {
+    end: string;
+    filters?: Array<OpenApiSchemas["StandardDataFilterCreate"]>;
+    limit?: number;
+    object_ids?: Array<string>;
+    refresh?: "if_missing_or_stale" | "rematerialize" | "stored_only";
+    start: string;
+  };
+  "StandardDataRead": {
+    empty_reason: "materialized_partitions_empty" | "no_rows_in_range" | "filters_excluded_all" | null;
+    fresh_until: string;
+    item_code: string;
+    matched_row_count: number;
+    materialization_status: "reused" | "partial_materialized" | "materialized";
+    materialized_at: string;
+    object_ids: Array<string>;
+    partition_ids: Array<string>;
+    partition_row_count: number;
+    range_row_count: number;
+    row_count: number;
+    rows: Array<Record<string, unknown>>;
+    snapshot_hash: string;
+    snapshot_id: string;
+    storage_scope: "global" | "exchange" | "instrument" | "index" | "fund" | "market" | "series";
+    truncated: boolean;
   };
   "StandardDataSourceBindingRead": {
     api_name: string;
@@ -3134,15 +3144,34 @@ export type OpenApiSchemas = {
     provides_fields: Array<string>;
     role: string;
   };
+  "StandardDataStorageStrategyRead": {
+    coverage_mode: "snapshot" | "partition";
+    duplicate_detection: string;
+    entity_key_fields: Array<string>;
+    l1_request_scope: "global_snapshot" | "market_snapshot" | "entity_range" | "series_range";
+    load_mode: "snapshot_replace" | "append_partition" | "mutable_window" | "revision_append";
+    logical_partition_fields: Array<string>;
+    logical_partition_rule: string;
+    lookup_index_fields: Array<string>;
+    missing_range_rule: string;
+    partition_granularity: "none" | "month" | "year";
+    partition_timezone: string;
+    physical_partition_fields: Array<string>;
+    physical_partition_rule: string;
+    primary_key_fields: Array<string>;
+    shape: "small_snapshot" | "append_timeseries" | "mutable_series" | "revisioned_facts" | "effective_intervals" | "small_revisioned_series" | "document_index";
+    time_field: string | null;
+    write_mode: "snapshot_replace" | "upsert_by_primary_key" | "append_revision";
+  };
   "StandardDataUpdatePolicyRead": {
-    cache_scope: "global" | "exchange" | "instrument" | "index" | "fund" | "market" | "series" | null;
     cadence: string;
     description: string;
     expiration_policy: OpenApiSchemas["StandardDataExpirationPolicyRead"] | null;
     object_id_parameter: string | null;
     requires_object_ids: boolean;
     storage_mode: "persisted" | "live";
-    trigger: "on_request_cached" | "on_request";
+    storage_scope: "global" | "exchange" | "instrument" | "index" | "fund" | "market" | "series" | null;
+    trigger: "on_request_materialized" | "on_request";
   };
   "StandardDataValueOptionRead": {
     description?: string | null;

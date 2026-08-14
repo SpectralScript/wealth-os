@@ -60,19 +60,19 @@ export function DataSnapshotsWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="这里查看平台标准数据每次生成后冻结的版本，并确认哪些标准数据快照已发布给研究或生产使用；它们不是外部数据源的原始响应。"
+      description="这里查看各层数据资产通过质量检查后冻结的治理快照（DatasetSnapshot），并确认哪些版本已发布给研究或生产使用。治理快照引用已提交分区和 manifest，不等同于外部传输响应或单次读取返回的 StandardDataSnapshot。"
       title="版本发布"
     >
       <Card>
         <CardHeader>
-          <CardTitle>标准数据快照</CardTitle>
+          <CardTitle>数据资产治理快照</CardTitle>
           <CardDescription>
-            标准数据快照是转换和检查完成后固定不变的版本；“降级”表示快照存在已知问题，不等同于发布失败。
+            DatasetSnapshot 冻结资产、契约、覆盖、质量和对象清单；“降级”表示存在已知问题，不等同于发布失败。
           </CardDescription>
         </CardHeader>
         <CardContent>
           {snapshots.isPending || assets.isPending ? (
-            <LoadingState>正在加载标准数据快照…</LoadingState>
+            <LoadingState>正在加载数据资产治理快照…</LoadingState>
           ) : null}
           {snapshots.isError || assets.isError ? (
             <DataPlatformErrorState
@@ -84,16 +84,16 @@ export function DataSnapshotsWorkspace() {
             />
           ) : null}
           {snapshots.data?.items.length === 0 ? (
-            <DataPlatformEmptyState title="没有匹配的标准数据快照">
-              请先按生成规则成功拉取并保存标准数据，再生成固定快照。
+            <DataPlatformEmptyState title="没有匹配的数据资产治理快照">
+              请先成功物化目标数据资产并通过质量检查，再冻结快照。
             </DataPlatformEmptyState>
           ) : null}
           {snapshots.data && snapshots.data.items.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>标准数据快照</TableHead>
-                  <TableHead>标准数据 / 字段约定</TableHead>
+                  <TableHead>治理快照</TableHead>
+                  <TableHead>数据资产 / 契约</TableHead>
                   <TableHead>覆盖</TableHead>
                   <TableHead>质量</TableHead>
                   <TableHead>规模</TableHead>
@@ -158,7 +158,7 @@ export function DataSnapshotsWorkspace() {
           ) : null}
           {releases.data?.items.length === 0 ? (
             <DataPlatformEmptyState title="尚无已发布版本">
-              请进入标准数据快照详情，先评估是否适合目标用途，再确认发布。
+              请进入治理快照详情，先评估是否适合目标用途，再确认发布。
             </DataPlatformEmptyState>
           ) : null}
           {releases.data && releases.data.items.length > 0 ? (
@@ -166,7 +166,7 @@ export function DataSnapshotsWorkspace() {
               <TableHeader>
                 <TableRow>
                   <TableHead>发布渠道 / 代次</TableHead>
-                  <TableHead>标准数据快照</TableHead>
+                  <TableHead>治理快照</TableHead>
                   <TableHead>适用性证据</TableHead>
                   <TableHead>发布原因</TableHead>
                   <TableHead>批准 / 时间</TableHead>

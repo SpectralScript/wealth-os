@@ -13,6 +13,7 @@ import {
   DataPlatformErrorState,
   DataPlatformStatus,
   JsonEvidence,
+  dataPlatformValueLabel,
 } from "@/features/data-platform/data-platform-presenters";
 import { DataPlatformWorkspaceFrame } from "@/features/data-platform/data-platform-workspace-frame";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
@@ -27,16 +28,16 @@ export function DataAssetDetailWorkspace({ assetKey }: { assetKey: string }) {
   });
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能查看标准数据资产详情。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能查看数据资产详情。</LoginRequiredState>;
   }
 
   return (
     <DataPlatformWorkspaceFrame
-      actions={<Button asChild size="sm" variant="outline"><Link href="/data/assets">返回标准数据</Link></Button>}
+      actions={<Button asChild size="sm" variant="outline"><Link href="/data/assets">返回数据目录</Link></Button>}
       description="查看数据资产的契约、健康分面和物化定义；页面只呈现服务端登记的权威元数据。"
       title={asset.data?.asset.name ?? assetKey}
     >
-      {asset.isPending ? <LoadingState>正在加载标准数据资产…</LoadingState> : null}
+      {asset.isPending ? <LoadingState>正在加载数据资产…</LoadingState> : null}
       {asset.isError ? <DataPlatformErrorState error={asset.error} onRetry={() => void asset.refetch()} /> : null}
       {asset.data ? (
         <>
@@ -50,9 +51,10 @@ export function DataAssetDetailWorkspace({ assetKey }: { assetKey: string }) {
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Definition label="资产标识" value={asset.data.asset.asset_key} />
-              <Definition label="领域 / 类型" value={`${asset.data.asset.domain} / ${asset.data.asset.asset_kind}`} />
+              <Definition label="数据层级" value={dataPlatformValueLabel(asset.data.asset.data_layer)} />
+              <Definition label="领域 / 类型" value={`${asset.data.asset.domain} / ${dataPlatformValueLabel(asset.data.asset.asset_kind)}`} />
               <Definition label="Owner" value={asset.data.asset.owner} />
-              <Definition label="可见性" value={asset.data.asset.visibility} />
+              <Definition label="可见性" value={dataPlatformValueLabel(asset.data.asset.visibility)} />
             </CardContent>
           </Card>
 
@@ -109,7 +111,7 @@ export function DataAssetDetailWorkspace({ assetKey }: { assetKey: string }) {
             <Card>
               <CardHeader>
                 <CardTitle>物化定义</CardTitle>
-                <CardDescription>描述标准数据如何生成和落到受控存储。</CardDescription>
+                <CardDescription>描述该层数据资产如何从直接上游确定性生成并提交到受控存储。</CardDescription>
               </CardHeader>
               <CardContent>
                 {asset.data.active_materialization_definitions.length ? (
@@ -122,7 +124,7 @@ export function DataAssetDetailWorkspace({ assetKey }: { assetKey: string }) {
                         </div>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                           <Definition label="版本" value={`v${definition.version}`} />
-                          <Definition label="物化类型" value={definition.materialization_kind} />
+                          <Definition label="物化类型" value={dataPlatformValueLabel(definition.materialization_kind)} />
                         </div>
                       </div>
                     ))}

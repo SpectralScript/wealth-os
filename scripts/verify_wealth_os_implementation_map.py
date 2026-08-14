@@ -67,7 +67,9 @@ def _discover_current_files(repository_root: Path) -> dict[str, set[str]]:
     model_paths.extend(repository_root.glob("apps/api/app/domain/*.py"))
     model_paths.extend(repository_root.glob("apps/api/app/domain/data/**/*.py"))
     model_paths.extend(repository_root.glob("apps/api/app/infrastructure/data/*models.py"))
-    model_paths.append(repository_root / "apps/api/app/infrastructure/data/standard_data_cache.py")
+    model_paths.append(
+        repository_root / "apps/api/app/infrastructure/data/materialized_standard_data.py"
+    )
 
     task_paths: list[Path] = []
     for directory in ("workers", "jobs", "sandbox"):

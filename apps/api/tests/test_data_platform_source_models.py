@@ -158,6 +158,7 @@ def source_model(
     return SourceModel(
         id=source_id,
         source_connector_id=CONNECTOR_ID,
+        connector_code="tushare",
         source_key=source_key,
         name="TuShare 主账号",
         environment="production",
@@ -349,7 +350,7 @@ def test_orm_tables_separate_configuration_projection_and_health_facts() -> None
     assert "error_message" not in health_columns
 
 
-def test_two_sources_reuse_connector_and_source_streams_enforce_connector_match() -> None:
+def test_connector_rejects_second_active_source_and_streams_enforce_connector_match() -> None:
     engine = sa.create_engine("sqlite://")
 
     @sa.event.listens_for(engine, "connect")
@@ -372,15 +373,20 @@ def test_two_sources_reuse_connector_and_source_streams_enforce_connector_match(
                     connector_model(),
                     stream_definition_model(),
                     source_model(),
-                    source_model(
-                        source_id=SECOND_SOURCE_ID,
-                        source_key="tushare_backup_account",
-                    ),
                 ]
             )
             session.commit()
+            session.add(
+                source_model(
+                    source_id=SECOND_SOURCE_ID,
+                    source_key="tushare_backup_account",
+                )
+            )
+            with pytest.raises(IntegrityError):
+                session.commit()
+            session.rollback()
             connector_count = session.scalar(sa.select(sa.func.count(SourceModel.id)))
-            assert connector_count == 2
+            assert connector_count == 1
 
             session.add(source_stream_model())
             session.commit()
@@ -453,6 +459,7 @@ def test_orm_validators_reject_plaintext_secret_configuration() -> None:
     with pytest.raises(ValueError, match="vault://"):
         SourceModel(
             source_connector_id=CONNECTOR_ID,
+            connector_code="tushare",
             source_key="invalid",
             name="无效来源",
             environment="test",

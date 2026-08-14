@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -32,12 +33,23 @@ export function StandardDataDialogFrame({
   surface?: "child" | "frame";
   title: ReactNode;
 }) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
   return (
     <DialogContent
       className={cn(
         "flex max-h-[calc(100dvh-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0",
         widthBySize[size],
       )}
+      onOpenAutoFocus={(event) => {
+        event.preventDefault();
+        if (scrollRef.current) {
+          scrollRef.current.scrollTop = 0;
+        }
+        contentRef.current?.focus();
+      }}
+      ref={contentRef}
     >
       <DialogHeader className="shrink-0 border-b bg-muted/30 px-5 py-5 pr-12 text-left sm:px-6">
         <Badge className="w-fit" variant="secondary">
@@ -48,7 +60,10 @@ export function StandardDataDialogFrame({
           {description}
         </DialogDescription>
       </DialogHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4 sm:p-6">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4 sm:p-6"
+        ref={scrollRef}
+      >
         {surface === "frame" ? (
           <Card data-standard-data-dialog-surface="frame">
             <CardContent className="p-4 sm:p-6">{children}</CardContent>

@@ -122,6 +122,10 @@ REPOSITORY_BINDINGS = {
         "SourceQuotaLedgerRepository",
         "SqlAlchemySourceQuotaLedgerRepository",
     ),
+    "source_replica_coverage": (
+        "SourceReplicaCoverageRepository",
+        "SqlAlchemySourceReplicaCoverageRepository",
+    ),
     "data_task_runs": ("DataTaskRunRepository", "SqlAlchemyDataTaskRunRepository"),
     "execution_attempts": (
         "DataExecutionAttemptRepository",

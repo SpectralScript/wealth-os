@@ -96,6 +96,37 @@ def test_versioned_health_matches_unversioned_health() -> None:
     assert versioned["version"] == unversioned["version"]
 
 
+@pytest.mark.parametrize(
+    "origin",
+    ("http://localhost:3001", "http://127.0.0.1:3100", "http://[::1]:3200"),
+)
+def test_development_cors_allows_loopback_web_ports(origin: str) -> None:
+    response = client.options(
+        "/api/v1/data/standard-items",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["Access-Control-Allow-Origin"] == origin
+
+
+def test_development_cors_rejects_non_loopback_origins() -> None:
+    response = client.options(
+        "/api/v1/data/standard-items",
+        headers={
+            "Origin": "https://untrusted.example.com",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "Access-Control-Allow-Origin" not in response.headers
+
+
 def test_health_status_is_degraded_for_optional_component_failure() -> None:
     components = healthy_runtime_components()
     components[1] = components[1].model_copy(
@@ -200,8 +231,7 @@ def test_runtime_probe_uses_requested_failure_level() -> None:
 def test_probe_error_hides_generic_details_but_keeps_storage_diagnostics() -> None:
     assert safe_probe_error(ValueError("不应暴露的连接信息")) == "ValueError"
     assert (
-        safe_probe_error(ObjectStorageError("本地制品根目录不存在。"))
-        == "本地制品根目录不存在。"
+        safe_probe_error(ObjectStorageError("本地制品根目录不存在。")) == "本地制品根目录不存在。"
     )
 
 

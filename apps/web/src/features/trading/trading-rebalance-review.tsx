@@ -466,8 +466,8 @@ export function ProposalReview({
       <div className="flex flex-wrap gap-2">
         <StatusPill tone={proposal.dataset_snapshot_id ? "ok" : "degraded"}>
           {proposal.dataset_snapshot_id
-            ? `交易 Snapshot ${proposal.dataset_snapshot_id.slice(0, 8)}`
-            : "兼容热投影（迁移中）"}
+            ? `交易治理快照 ${proposal.dataset_snapshot_id.slice(0, 8)}`
+            : "缺少交易治理快照（不可提交）"}
         </StatusPill>
         {proposal.dataset_read_mode === "dataset_snapshot" ? (
           <StatusPill tone="neutral">production Release</StatusPill>
@@ -475,12 +475,12 @@ export function ProposalReview({
         <StatusPill tone={calendarSnapshotId ? "ok" : "degraded"}>
           {calendarSnapshotId
             ? `交易日历 ${calendarSnapshotId.slice(0, 8)}`
-            : "交易日历热投影（迁移中）"}
+            : "缺少交易日历快照"}
         </StatusPill>
         <StatusPill tone={tradingStatusSnapshotId ? "ok" : "degraded"}>
           {tradingStatusSnapshotId
             ? `交易状态 ${tradingStatusSnapshotId.slice(0, 8)}`
-            : "交易状态热投影（迁移中）"}
+            : "缺少交易状态快照"}
         </StatusPill>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

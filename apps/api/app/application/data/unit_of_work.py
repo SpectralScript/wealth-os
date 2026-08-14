@@ -39,9 +39,11 @@ from app.application.data.repositories import (
     SourceHealthCheckRepository,
     SourceQuotaAccountRepository,
     SourceQuotaLedgerRepository,
+    SourceReplicaCoverageRepository,
     SourceRepository,
     SourceSelectionPolicyRepository,
     SourceStreamRepository,
+    StandardDataCoverageRepository,
     StreamDefinitionRepository,
 )
 
@@ -88,6 +90,8 @@ class DataPlatformUnitOfWork(Protocol):
     data_watermarks: DataWatermarkRepository
     source_quota_accounts: SourceQuotaAccountRepository
     source_quota_ledger: SourceQuotaLedgerRepository
+    source_replica_coverage: SourceReplicaCoverageRepository
+    standard_data_coverage: StandardDataCoverageRepository
     data_task_runs: DataTaskRunRepository
     execution_attempts: DataExecutionAttemptRepository
     raw_objects: RawObjectRepository

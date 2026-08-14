@@ -1,4 +1,4 @@
-"""AKShare SourceConnector；标准数据流按需注册，原始 API 能力由官方目录约束。"""
+"""AKShare SourceConnector；标准数据流按需注册，来源 API 能力由官方目录约束。"""
 
 from __future__ import annotations
 

@@ -20,7 +20,6 @@ const requiredRoutes = [
   "snapshots/page.tsx",
   "snapshots/[snapshotId]/page.tsx",
   "sources/page.tsx",
-  "sources/[sourceId]/page.tsx",
 ] as const;
 
 describe("G8 数据平台前端切换门禁", () => {

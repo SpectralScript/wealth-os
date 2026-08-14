@@ -113,7 +113,7 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - artifact_data:/var/lib/wealthquant/artifacts:ro
+      - artifact_data:/var/lib/wealthquant/artifacts
     healthcheck:
       test:
         [
@@ -404,9 +404,11 @@ services:
       dockerfile: infra/docker/web.Dockerfile
       target: production
       args:
+        API_INTERNAL_BASE_URL: ${API_INTERNAL_BASE_URL:-http://api:8000}
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
     restart: unless-stopped
     environment:
+      API_INTERNAL_BASE_URL: ${API_INTERNAL_BASE_URL:-http://api:8000}
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
     depends_on:
       api:

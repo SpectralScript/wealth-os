@@ -770,7 +770,7 @@ def test_migration_creates_immutable_firing_fact_table(tmp_path: Path) -> None:
                 ),
             )
 
-    assert revision == ("20260809_0116",)
+    assert revision == ("20260814_0124",)
     assert {
         "trg_automation_firings_no_update",
         "trg_automation_firings_no_delete",

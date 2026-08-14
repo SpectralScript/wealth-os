@@ -37,6 +37,7 @@ from app.domain.data import (
     DataExecutionAttempt,
     DataOutboxEvent,
     DataRun,
+    DataScope,
     DatasetSnapshot,
     DataTaskRun,
     DataWatermark,
@@ -70,9 +71,13 @@ from app.domain.data import (
     SourceKey,
     SourceQuotaAccount,
     SourceQuotaLedgerEntry,
+    SourceReplicaCoverageEvidence,
+    SourceReplicaCoverageExpectation,
     SourceSelectionPolicy,
     SourceSelectionPolicyEntry,
     SourceStream,
+    StandardDataCoverageEvidence,
+    StandardDataCoverageExpectation,
     StreamDefinition,
     StreamKey,
     TimeRange,
@@ -92,6 +97,8 @@ from app.infrastructure.data.materialization_fact_models import (
     CanonicalPartitionModel,
     ExtractionEventModel,
     RawObjectModel,
+    SourceReplicaCoverageEvidenceModel,
+    StandardDataCoverageEvidenceModel,
 )
 from app.infrastructure.data.models import (
     AssetCheckDefinitionModel,
@@ -536,12 +543,14 @@ class SqlAlchemySourceRepository(_Repository[Source, SourceModel]):
         self._add(
             source,
             exclude=frozenset({"connector_code", "connector_revision"}),
-            overrides={"source_connector_id": self._connector_id(source)},
+            overrides={
+                "source_connector_id": self._connector_id(source),
+                "connector_code": source.connector_code.value,
+            },
         )
 
     def get(self, source_id: str) -> Source | None:
-        source = self._one(sa.select(SourceModel).where(SourceModel.id == source_id))
-        return None if source is None or source.is_retired else source
+        return self._one(sa.select(SourceModel).where(SourceModel.id == source_id))
 
     def get_by_key(self, source_key: SourceKey) -> Source | None:
         return self._one(
@@ -551,27 +560,22 @@ class SqlAlchemySourceRepository(_Repository[Source, SourceModel]):
         )
 
     def list_all(self) -> Sequence[Source]:
-        return tuple(
-            source
-            for source in self._many(
-                sa.select(SourceModel)
-                .options(joinedload(SourceModel.connector))
-                .order_by(SourceModel.source_key)
-            )
-            if not source.is_retired
+        return self._many(
+            sa.select(SourceModel)
+            .options(joinedload(SourceModel.connector))
+            .order_by(SourceModel.source_key)
         )
 
     def list_by_connector(self, connector_code: ConnectorCode) -> Sequence[Source]:
-        return tuple(
-            source
-            for source in self._many(
-                sa.select(SourceModel)
-                .join(SourceConnectorModel)
-                .options(joinedload(SourceModel.connector))
-                .where(SourceConnectorModel.code == connector_code.value)
-                .order_by(SourceModel.source_key)
+        return self._many(
+            sa.select(SourceModel)
+            .join(
+                SourceConnectorModel,
+                SourceModel.source_connector_id == SourceConnectorModel.id,
             )
-            if not source.is_retired
+            .options(joinedload(SourceModel.connector))
+            .where(SourceConnectorModel.code == connector_code.value)
+            .order_by(SourceModel.source_key)
         )
 
     def update(self, source: Source, *, expected_lock_version: int) -> bool:
@@ -837,9 +841,7 @@ class SqlAlchemySourceConfigurationAuditRepository(
         )
 
 
-class SqlAlchemyControlAuditRepository(
-    _Repository[ControlAuditEvent, ControlAuditEventModel]
-):
+class SqlAlchemyControlAuditRepository(_Repository[ControlAuditEvent, ControlAuditEventModel]):
     domain_type = ControlAuditEvent
     model_type = ControlAuditEventModel
 
@@ -896,7 +898,17 @@ class SqlAlchemyDataAssetRepository(_Repository[DataAsset, DataAssetModel]):
         values = domain_to_model_values(
             asset,
             DataAssetModel,
-            exclude=frozenset({"id", "asset_key", "asset_kind", "status", "created_at"}),
+            exclude=frozenset(
+                {
+                    "id",
+                    "asset_key",
+                    "asset_kind",
+                    "data_layer",
+                    "asset_subtype",
+                    "status",
+                    "created_at",
+                }
+            ),
         )
         self._required_update(
             DataAssetModel.id == asset.id,
@@ -1135,9 +1147,7 @@ class SqlAlchemyMaterializationDefinitionRepository(
                 DataAssetModel.asset_key,
             )
         ).all()
-        grouped: dict[CapabilityCode, list[AssetKey]] = {
-            item: [] for item in capability_codes
-        }
+        grouped: dict[CapabilityCode, list[AssetKey]] = {item: [] for item in capability_codes}
         for capability_value, asset_key_value in rows:
             grouped[CapabilityCode(capability_value)].append(AssetKey(asset_key_value))
         return {key: tuple(value) for key, value in grouped.items()}
@@ -2968,6 +2978,207 @@ class SqlAlchemyCanonicalPartitionRepository(
             sa.select(CanonicalPartitionModel)
             .where(CanonicalPartitionModel.asset_materialization_id == asset_materialization_id)
             .order_by(CanonicalPartitionModel.created_at)
+        )
+
+
+class SqlAlchemySourceReplicaCoverageRepository(
+    _Repository[SourceReplicaCoverageEvidence, SourceReplicaCoverageEvidenceModel]
+):
+    domain_type = SourceReplicaCoverageEvidence
+    model_type = SourceReplicaCoverageEvidenceModel
+
+    def append(self, evidence: SourceReplicaCoverageEvidence) -> None:
+        self._add(
+            evidence,
+            overrides={"scope_hash": evidence.scope_hash.value},
+        )
+
+    def get(self, evidence_id: str) -> SourceReplicaCoverageEvidence | None:
+        return self._one(
+            sa.select(SourceReplicaCoverageEvidenceModel).where(
+                SourceReplicaCoverageEvidenceModel.id == evidence_id
+            )
+        )
+
+    def find_reusable(
+        self,
+        *,
+        data_asset_id: str,
+        data_contract_id: str,
+        source_stream_id: str,
+        scope: DataScope,
+        materialization_fingerprint: ContentHash,
+        at: datetime,
+    ) -> SourceReplicaCoverageEvidence | None:
+        return self._one(
+            sa.select(SourceReplicaCoverageEvidenceModel)
+            .where(
+                SourceReplicaCoverageEvidenceModel.data_asset_id == data_asset_id,
+                SourceReplicaCoverageEvidenceModel.data_contract_id == data_contract_id,
+                SourceReplicaCoverageEvidenceModel.source_stream_id == source_stream_id,
+                SourceReplicaCoverageEvidenceModel.scope_hash == stable_hash(scope).value,
+                SourceReplicaCoverageEvidenceModel.materialization_fingerprint
+                == materialization_fingerprint.value,
+                SourceReplicaCoverageEvidenceModel.fresh_until > at,
+            )
+            .order_by(SourceReplicaCoverageEvidenceModel.recorded_at.desc())
+            .limit(1)
+        )
+
+    def list_reusable_partitions(
+        self,
+        *,
+        data_asset_id: str,
+        data_contract_id: str,
+        source_stream_id: str,
+        expectations: Sequence[SourceReplicaCoverageExpectation],
+        at: datetime,
+        limit: int = 1000,
+    ) -> Sequence[SourceReplicaCoverageEvidence]:
+        if isinstance(limit, bool) or not 1 <= limit <= 1000:
+            raise ValueError("limit 必须在 1 到 1000 之间。")
+        identities = tuple(
+            (item.scope_hash.value, item.materialization_fingerprint.value) for item in expectations
+        )
+        if not identities:
+            return ()
+        return self._many(
+            sa.select(SourceReplicaCoverageEvidenceModel)
+            .where(
+                SourceReplicaCoverageEvidenceModel.data_asset_id == data_asset_id,
+                SourceReplicaCoverageEvidenceModel.data_contract_id == data_contract_id,
+                SourceReplicaCoverageEvidenceModel.source_stream_id == source_stream_id,
+                sa.tuple_(
+                    SourceReplicaCoverageEvidenceModel.scope_hash,
+                    SourceReplicaCoverageEvidenceModel.materialization_fingerprint,
+                ).in_(identities),
+                SourceReplicaCoverageEvidenceModel.fresh_until > at,
+            )
+            .order_by(
+                SourceReplicaCoverageEvidenceModel.scope_hash,
+                SourceReplicaCoverageEvidenceModel.recorded_at.desc(),
+            )
+            .limit(limit)
+        )
+
+    def list_for_asset(
+        self,
+        data_asset_id: str,
+        *,
+        limit: int,
+    ) -> Sequence[SourceReplicaCoverageEvidence]:
+        if isinstance(limit, bool) or not 1 <= limit <= 1000:
+            raise ValueError("limit 必须在 1 到 1000 之间。")
+        return self._many(
+            sa.select(SourceReplicaCoverageEvidenceModel)
+            .where(SourceReplicaCoverageEvidenceModel.data_asset_id == data_asset_id)
+            .order_by(SourceReplicaCoverageEvidenceModel.recorded_at.desc())
+            .limit(limit)
+        )
+
+
+class SqlAlchemyStandardDataCoverageRepository(
+    _Repository[StandardDataCoverageEvidence, StandardDataCoverageEvidenceModel]
+):
+    domain_type = StandardDataCoverageEvidence
+    model_type = StandardDataCoverageEvidenceModel
+
+    def append(self, evidence: StandardDataCoverageEvidence) -> None:
+        self._add(
+            evidence,
+            overrides={
+                "scope_hash": evidence.scope_hash.value,
+                "scope_identity_hash": evidence.scope_identity_hash.value,
+                "range_start": evidence.scope.time_range.start,
+                "range_end": evidence.scope.time_range.end,
+            },
+        )
+
+    def get(self, evidence_id: str) -> StandardDataCoverageEvidence | None:
+        return self._one(
+            sa.select(StandardDataCoverageEvidenceModel).where(
+                StandardDataCoverageEvidenceModel.id == evidence_id
+            )
+        )
+
+    def find_reusable(
+        self,
+        *,
+        data_asset_id: str,
+        data_contract_id: str,
+        scope: DataScope,
+        input_snapshot_hash: ContentHash,
+        materialization_fingerprint: ContentHash,
+        at: datetime,
+    ) -> StandardDataCoverageEvidence | None:
+        return self._one(
+            sa.select(StandardDataCoverageEvidenceModel)
+            .where(
+                StandardDataCoverageEvidenceModel.data_asset_id == data_asset_id,
+                StandardDataCoverageEvidenceModel.data_contract_id == data_contract_id,
+                StandardDataCoverageEvidenceModel.scope_hash == stable_hash(scope).value,
+                StandardDataCoverageEvidenceModel.input_snapshot_hash == input_snapshot_hash.value,
+                StandardDataCoverageEvidenceModel.materialization_fingerprint
+                == materialization_fingerprint.value,
+                StandardDataCoverageEvidenceModel.fresh_until > at,
+            )
+            .order_by(StandardDataCoverageEvidenceModel.recorded_at.desc())
+            .limit(1)
+        )
+
+    def list_reusable_partitions(
+        self,
+        *,
+        data_asset_id: str,
+        data_contract_id: str,
+        expectations: Sequence[StandardDataCoverageExpectation],
+        at: datetime,
+        limit: int = 1000,
+    ) -> Sequence[StandardDataCoverageEvidence]:
+        if isinstance(limit, bool) or not 1 <= limit <= 1000:
+            raise ValueError("limit 必须在 1 到 1000 之间。")
+        identities = tuple(
+            (
+                item.scope_hash.value,
+                item.input_snapshot_hash.value,
+                item.materialization_fingerprint.value,
+            )
+            for item in expectations
+        )
+        if not identities:
+            return ()
+        return self._many(
+            sa.select(StandardDataCoverageEvidenceModel)
+            .where(
+                StandardDataCoverageEvidenceModel.data_asset_id == data_asset_id,
+                StandardDataCoverageEvidenceModel.data_contract_id == data_contract_id,
+                sa.tuple_(
+                    StandardDataCoverageEvidenceModel.scope_hash,
+                    StandardDataCoverageEvidenceModel.input_snapshot_hash,
+                    StandardDataCoverageEvidenceModel.materialization_fingerprint,
+                ).in_(identities),
+                StandardDataCoverageEvidenceModel.fresh_until > at,
+            )
+            .order_by(
+                StandardDataCoverageEvidenceModel.scope_hash,
+                StandardDataCoverageEvidenceModel.recorded_at.desc(),
+            )
+            .limit(limit)
+        )
+
+    def list_for_asset(
+        self,
+        data_asset_id: str,
+        *,
+        limit: int,
+    ) -> Sequence[StandardDataCoverageEvidence]:
+        if isinstance(limit, bool) or not 1 <= limit <= 1000:
+            raise ValueError("limit 必须在 1 到 1000 之间。")
+        return self._many(
+            sa.select(StandardDataCoverageEvidenceModel)
+            .where(StandardDataCoverageEvidenceModel.data_asset_id == data_asset_id)
+            .order_by(StandardDataCoverageEvidenceModel.recorded_at.desc())
+            .limit(limit)
         )
 
 

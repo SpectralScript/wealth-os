@@ -88,8 +88,8 @@
 | `TUSHARE_TOKEN` | API/Data Worker | 仅用于兼容旧部署；新数据源应在页面直接填写 Token |
 | `TUSHARE_BASE_URL` | API/Data Worker | TuShare API 地址 |
 
-S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管理员在 DataHub provider
-`sp_global_gics` 中配置非秘密的 `license_reference` 与 `delivery_channel`，原始授权文件通过
+S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管理员在受控 GICS 导入配置
+`sp_global_gics` 中登记非秘密的 `license_reference` 与 `delivery_channel`，原始授权文件通过
 受控导入请求短暂解析且不持久化。供应商下载凭证、SFTP/cloud delivery 密钥和原始交付文件仍由
 目标环境的 secret manager 与受限文件落地区管理，不得写入 provider config；完整契约见
 [GICS 授权分类导入](gics-classification-import.md)。

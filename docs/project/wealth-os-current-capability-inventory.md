@@ -80,7 +80,7 @@
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CAP-MODEL-001 | 模型 | `apps/api/app/domain/data/**/*.py`，`apps/api/app/infrastructure/data/*models.py`，`apps/api/app/infrastructure/data/standard_data_cache.py` | 数据平台领域对象与持久化模型 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 复用 | 数据核心继续作为唯一数据事实；R01 实施时重新确认模型级所有权 |
+| CAP-MODEL-001 | 模型 | `apps/api/app/domain/data/**/*.py`，`apps/api/app/infrastructure/data/*models.py`，`apps/api/app/infrastructure/data/materialized_standard_data.py` | 数据平台领域对象与 L1/L2 分区、Snapshot 持久化模型 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 复用 | 数据核心继续作为唯一数据事实；标准数据只走正式分层物化路径 |
 | CAP-MODEL-002 | 模型 | `apps/api/app/models/auth.py` | 用户、角色、会话和审计模型 | SYS-06，SYS-09 | 复用 | 保留身份与审计事实 |
 | CAP-MODEL-003 | 模型 | `apps/api/app/models/market.py`，`apps/api/app/models/corporate_action.py` | 证券、市场和公司行动模型 | DATA-03，DATA-05，DATA-06，PTF-03，RES-01 | 复用 | 保留稳定身份和参考事实 |
 | CAP-MODEL-004 | 模型 | `apps/api/app/models/research.py`，`apps/api/app/models/news.py`，`apps/api/app/models/watchlist.py` | 研究运行、新闻和关注列表模型 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | 新建研究聚合并保留现有运行/列表兼容引用 |

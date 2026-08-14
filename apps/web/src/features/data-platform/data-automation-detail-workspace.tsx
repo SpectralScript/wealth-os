@@ -44,7 +44,7 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
       void queryClient.invalidateQueries({
         queryKey: dataPlatformQueryKeys.automations.all(),
       });
-      notify({ message: "标准数据拉取计划状态已更新。", variant: "success" });
+      notify({ message: "数据资产自动化计划状态已更新。", variant: "success" });
     },
   });
   const triggerMutation = useMutation({
@@ -59,7 +59,7 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
   });
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能查看标准数据拉取计划。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能查看数据资产自动化计划。</LoginRequiredState>;
   }
 
   const policy = policyQuery.data;
@@ -71,10 +71,10 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
           <Link href="/data/automations">返回自动化目录</Link>
         </Button>
       }
-      description="这里查看目标标准数据何时拉取、处理哪些范围，并按当前状态启用、暂停或立即拉取。外部响应只在处理过程中短暂使用，不会单独保存。"
+      description="这里查看目标数据资产的触发条件、执行范围和冻结定义，并按当前状态启用、暂停或立即运行。只有 L1 任务可以访问外部来源。"
       title={policy?.name ?? policyKey}
     >
-      {policyQuery.isPending ? <LoadingState>正在加载标准数据拉取计划…</LoadingState> : null}
+      {policyQuery.isPending ? <LoadingState>正在加载数据资产自动化计划…</LoadingState> : null}
       {policyQuery.isError ? (
         <DataPlatformErrorState error={policyQuery.error} onRetry={() => policyQuery.refetch()} />
       ) : null}
@@ -90,12 +90,12 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
               </CardHeader>
               <CardContent className="flex flex-col items-start gap-2">
                 <DataPlatformStatus status={policy.status} />
-                <p className="text-sm">目标标准数据：{policy.asset_key}</p>
+                <p className="text-sm">目标数据资产：{policy.asset_key}</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>拉取方式</CardTitle>
+                <CardTitle>触发方式</CardTitle>
               </CardHeader>
               <CardContent>
                 <p>{dataPlatformValueLabel(policy.trigger_type)}</p>
@@ -171,7 +171,7 @@ export function DataAutomationDetailWorkspace({ policyKey }: { policyKey: string
                     type="button"
                     variant="secondary"
                   >
-                    立即拉取
+                    立即运行
                   </Button>
                 ) : null}
               </div>

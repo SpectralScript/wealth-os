@@ -12,7 +12,7 @@
 | 领域 | 当前状态 | 主要判断 |
 | --- | --- | --- |
 | 工程运行 | 可验证 | FastAPI、Next.js、PostgreSQL、Redis、Worker、对象存储、Compose、CI 和备份脚本已经建立 |
-| 数据平台 | 较完整 | 数据目录、来源、运行、质量、Snapshot/Release、lineage、查询回执、SDK 和运维页面均已实现 |
+| 数据平台 | L1/L2 正式链路较完整 | 固定来源配置、L1/L2 分区物化、本次读取快照（StandardDataSnapshot）、治理快照（DatasetSnapshot）/Release、质量、lineage、查询回执、SDK 和运维页面均已实现；L3/L4 的同类存储机制待具体数据项接入时实现 |
 | 量化 | 页面框架完成，计算能力较强 | `/quant` 与项目、实验、模型评估、制品页面已建立；回测、Python 策略、参数扫描、vectorbt、walk-forward、Qlib、产物和复核能力待 R02 接入统一产品契约 |
 | 量化决策支持闭环 | 尚未形成 | 完整闭环尚未形成：PIT Universe/Feature、环境 Context、多周期 Alpha 与独立风险、可靠度/OOD、结构化事件、HumanInsight、建议分类和 PaperPortfolio 尚未作为统一版本化链路上线 |
 | 投资研究 | 部分可用 | 证券、行情、自选股、新闻和研究运行可用；ResearchProject、材料、证据、假设和结论尚未形成正式事实模型 |
@@ -71,19 +71,19 @@ infra / compose*.yml / scripts
 
 ## 数据能力
 
-当前正式数据目录包含证券身份、交易日历、日 K、停复牌、复权因子、公司行动、财务事实、FX、利率曲线、GICS、ETF 持仓、市场文档和派生特征等数据资产。
+当前 L2 正式标准数据目录包含 27 项 persisted 契约和 3 项 live 契约，覆盖证券身份、交易日历、日 K、停复牌、复权因子、公司行动、财务、指数、基金、宏观与利率等量化输入。通用 DataAsset 目录仍可登记其他治理资产；其中已有的派生特征、GICS、ETF 持仓或市场文档元数据，不代表 L3/L4 已具备与当前 L1/L2 相同的正式分区物化链路。
 
 已经实现：
 
 - Connector/Stream、Source/SourceStream 和版本化控制面。
 - DataContract、MaterializationDefinition、SourceSelectionPolicy、QualityPolicy 和 AutomationPolicy。
 - DataRun、TaskRun DAG、分区、lease、checkpoint、重试、outbox 和独立 Worker。
-- 原始对象、canonical Parquet、物化结果、质量结果、QualityIssue、DatasetSnapshot 和 AssetRelease。
-- 固定 Snapshot/Release 的 DuckDB/Arrow 查询和完整 QueryReceipt。
+- 可选 RawObject 传输证据、分层 Canonical Parquet、物化结果、质量结果、QualityIssue、DatasetSnapshot 和 AssetRelease。
+- 固定治理快照（DatasetSnapshot）/Release 的 DuckDB/Arrow 查询和完整 QueryReceipt。
 - development/local 与 production 数据面的明确分离，production 使用 S3 兼容对象存储和受控缓存。
 - Python SDK、受限 Agent 工具、Prometheus 指标、Grafana Dashboard 和告警规则。
 
-当前主要问题不是重新建设数据平台，而是在 R01 固定时间与数据契约，补齐 A 股 PIT 数据闭环，并证明现有平台能够生成可恢复的历史 Universe、Feature 与 Dataset Snapshot。
+当前主要问题不是重新建设数据平台，而是在 R01 固定时间与数据契约，补齐 A 股 PIT 数据闭环，并证明现有平台能够生成可恢复的历史 Universe、Feature 与 DatasetSnapshot。
 
 ## 量化与研究能力
 
@@ -95,7 +95,7 @@ infra / compose*.yml / scripts
 - walk-forward 样本外验证和前视审计。
 - Qlib 原生研究工作流、ResearchRun、RunArtifact 和 FactorModelRelease。
 - 研究运行质量检查、人工 review、策略晋级和健康检查。
-- 数据 Snapshot/Release、代码、参数、环境和结果 hash 证据。
+- 数据治理快照（DatasetSnapshot）/Release、代码、参数、环境和结果 hash 证据。
 
 旧研究页面中的内部恢复链接已经改到正式量化模块，后续按已确定的中低频目标链路把仍有价值的能力接入 `/quant` 工作区。
 

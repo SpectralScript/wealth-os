@@ -115,7 +115,7 @@ def resolve_trading_dataset_reference(
     assert reference.snapshot_id is not None
     snapshot = db.get(DatasetSnapshotModel, reference.snapshot_id)
     if snapshot is None:
-        raise TradingDatasetReferenceError("交易 Snapshot 不存在。")
+        raise TradingDatasetReferenceError("交易治理快照不存在。")
     return FrozenTradingDatasetReference(
         snapshot_id=snapshot.id,
         release_id=reference.release_id,

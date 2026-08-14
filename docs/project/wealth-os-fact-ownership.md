@@ -2,7 +2,7 @@
 
 类型：目标事实所有权与模型迁移台账
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-13
 本文把[目标领域模型](../overview/domain-model.md)与当前 SQLAlchemy ORM 对象逐一对应，定义唯一写入所有者、跨模块只读方式、重叠事实和迁移方向。需求来源见[需求追踪矩阵](wealth-os-requirement-traceability.md)，能力级处置见[当前能力处置清单](wealth-os-current-capability-inventory.md)，owner 内部与跨 owner 状态边界见[状态语义目录](wealth-os-state-semantics.md)，跨模块当前页面的分流见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
 当前阶段先建立契约和审计证据，不直接改名或合并历史表。不再进入最终架构的 Workflow API/service/schema 已删除，ORM 仅作为一次性数据审计来源；历史数据只有在完整迁移、核验和恢复证据齐备后才能删除。名称相近不代表语义相同；当前 `WorkflowTask`、`JobRun`、`BrokerConnection`、`OrderPlan` 等对象不能直接改名冒充目标聚合。
@@ -20,7 +20,7 @@
 
 | Owner ID | 事实组 | 唯一 owner | 目标聚合与正式事实 | 当前状态 | 唯一写入口 | 允许的只读投影 | 需求 ID | 后续任务 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| OWN-TGT-DATA | 证券参考、数据来源与版本 | 数据管理 | DataAsset、Source、DatasetSnapshot、DataRun、QualityIssue、AssetRelease、LineageEdge、证券稳定身份与参考事件 | 已有 | `application/data/commands/`；证券参考 command 迁入同一边界 | 工作台数据健康、研究数据上下文、量化输入、组合来源引用 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | R01、R04 |
+| OWN-TGT-DATA | 证券参考、数据来源与版本 | 数据管理 | DataAsset、Source、DatasetSnapshot、DataRun、QualityIssue、AssetRelease、LineageEdge、证券稳定身份与参考事件 | 已有 | `application/data/commands/`；证券参考 command 迁入同一边界 | 工作台数据健康、研究数据上下文、量化输入、组合管理中的输入引用 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | R01、R04 |
 | OWN-TGT-RESEARCH | 研究证据 | 投资研究 | ResearchProject、MaterialReference、Evidence、Hypothesis、ResearchConclusion、WatchItem | 缺失 | R03 新建 Research application commands | 证券视图、决策材料、风险论点、搜索和工作台提醒 | RES-02，RES-03，RES-04，RES-05，RES-06，RES-08，RES-12 | R03 |
 | OWN-TGT-QUANT | 量化运行与结果 | 量化分析 | QuantProject、StrategyVersion、FactorVersion、Experiment、BacktestRun、ModelEvaluation、量化 Artifact | 部分 | 目标 Quant commands；当前 strategy/backtest services 仅作兼容入口 | 研究引用、组合候选、风险模型状态、决策材料 | QNT-01，QNT-02，QNT-04，QNT-05，QNT-06，QNT-07，QNT-09，QNT-10，QNT-12 | R02 |
 | OWN-TGT-PORTFOLIO | 账户、持仓与交易事实 | 组合管理 | Portfolio、Account、Position、CashBalance、Transaction、CostLot、ValuationSnapshot、PerformanceSnapshot、InvestmentPolicy、TargetAllocation | 部分 | 目标 Portfolio/Ledger commands；已确认历史只追加、冲销或版本化 | 工作台组合摘要、风险输入、决策影响、复盘表现引用 | PTF-01，PTF-02，PTF-03，PTF-04，PTF-05，PTF-07，PTF-08，PTF-11，PTF-12，PTF-13 | R01、R04、R04 |
@@ -74,7 +74,7 @@
 | OWN-CUR-031 | `infrastructure/data/catalog_models.py` | `CatalogRevisionModel` | 数据目录修订 | OWN-TGT-DATA | 无跨域重复 | 复用 | data catalog commands | data catalog | R01、R04 保持不可变修订 |
 | OWN-CUR-032 | `infrastructure/data/control_audit_models.py` | `ControlAuditEventModel` | 数据控制面审计 | OWN-TGT-DATA | 与平台 AuditLog/ActivityEvent 有投影重叠 | 复用 | data commands | data audit/平台活动投影 | R06 只聚合引用，不搬移数据审计事实 |
 | OWN-CUR-033 | `infrastructure/data/lineage_models.py` | `LineageEventModel`、`QueryReceiptModel` | 血缘与查询回执 | OWN-TGT-DATA | 其它模块可能复制来源描述 | 复用 | data query/lineage commands | research、quant、portfolio receipts | R01、R04 统一稳定引用和影响分析 |
-| OWN-CUR-034 | `infrastructure/data/materialization_fact_models.py` | `RawObjectModel`、`ExtractionEventModel`、`AssetMaterializationModel`、`CanonicalPartitionModel` | 原始对象、提取、物化和 canonical 分区 | OWN-TGT-DATA | 业务模块不得直接写这些输入事实 | 复用 | raw ingestion/materialization commands | data runs/lineage | 保持数据 owner，外域只读 Snapshot/Release |
+| OWN-CUR-034 | `infrastructure/data/materialization_fact_models.py` | `RawObjectModel`、`ExtractionEventModel`、`AssetMaterializationModel`、`CanonicalPartitionModel`、`SourceReplicaCoverageEvidenceModel`、`StandardDataCoverageEvidenceModel` | 原始对象、提取、物化、canonical 分区和 L1/L2 覆盖证据 | OWN-TGT-DATA | 业务模块不得直接写这些输入事实；覆盖证据不能替代业务载荷 | 复用 | raw ingestion/materialization/source replica/standard data coverage commands | data runs/lineage/coverage diagnostics | 保持数据 owner，外域只读 Snapshot/Release；覆盖只追加且按固定 scope/fingerprint 复用 |
 | OWN-CUR-035 | `infrastructure/data/models.py` | `SourceConnectorModel`、`StreamDefinitionModel`、`SourceModel`、`SourceStreamModel`、`SourceHealthCheckModel`、`DataAssetModel`、`DataContractModel`、`MaterializationDefinitionModel`、`MaterializationInputModel`、`SourceSelectionPolicyModel`、`SourceSelectionPolicyEntryModel`、`AssetCheckDefinitionModel`、`QualityPolicyVersionModel`、`QualityPolicyCheckSpecModel`、`AssetCheckResultModel`、`QualityIssueModel`、`QualityIssueResultLinkModel` | 数据来源业务配置、资产、契约、质量和健康 | OWN-TGT-DATA | Source 授权/健康与目标 Connection 部分重叠 | 拆分 | data source/catalog/quality commands | data workspaces、dashboard | R01、R04 保留数据业务配置；R03 抽取授权能力和通用连接健康引用 |
 | OWN-CUR-036 | `infrastructure/data/orchestration_models.py` | `AutomationPolicyModel`、`AutomationFiringModel` | 数据自动化政策与触发事实 | OWN-TGT-TASK | 领域触发条件与通用 AutomationPlan 所有权重叠 | 迁移 | data automation commands | data automations/tasks | R06 建 AutomationPlan；数据 owner 保留被引用的领域条件 |
 | OWN-CUR-037 | `infrastructure/data/orchestration_models.py` | `DataRunModel`、`DataRunSourceBindingModel` | 数据领域运行与输入来源 | OWN-TGT-DATA | 运行生命周期与 ProgramRun 重叠 | 拆分 | data run commands | data run detail | R06 建 ProgramRun 关联；DataRun 保留领域结果和输入快照 |
@@ -83,7 +83,7 @@
 | OWN-CUR-040 | `infrastructure/data/raw_ingestion_models.py` | `RawObjectWriteIntentModel` | 原始对象写入意图 | OWN-TGT-DATA | 不是业务 Task 或外部执行事实 | 复用 | raw ingestion commands | data run advanced detail | 保持 data internal，禁止跨域直接写 |
 | OWN-CUR-041 | `infrastructure/data/release_models.py` | `DatasetSnapshotModel`、`AssetReleaseModel`、`AssetReleaseHeadModel` | 数据快照、发布与 head | OWN-TGT-DATA | “最新 head”不得替代固定版本引用 | 复用 | snapshot/release commands | data、research、quant、portfolio | R01、R04 强制生产消费者固定 Snapshot/Release |
 | OWN-CUR-042 | `infrastructure/data/source_control_models.py` | `SourceConfigurationAuditEventModel` | 数据来源配置审计 | OWN-TGT-DATA | 与 Connection 活动和平台审计仅投影重叠 | 复用 | data source commands | source detail/activity | R03 Connection 引用，不复制配置审计 |
-| OWN-CUR-043 | `infrastructure/data/standard_data_cache.py` | `StandardDataCacheEntryModel` | 标准数据缓存条目 | OWN-TGT-DATA | 缓存不得成为权威数据或 Snapshot 替代 | 复用 | standard data cache/runtime | 查询性能层，不作为用户事实展示 | R01、R04 保持可丢弃缓存并验证版本键 |
+| OWN-CUR-043 | `infrastructure/data/materialized_standard_data.py` | `SourceReplicaPartitionModel`、`StandardDataPartitionModel`、`StandardDataSnapshotModel` | L1/L2 分区与本次读取快照（StandardDataSnapshot）控制面事实 | OWN-TGT-DATA | 对象 hash、上游输入和 Snapshot manifest 必须不可变且可追溯 | 复用 | layered materialization/runtime | 标准数据正式读取与后续量化输入 | R01 已删除 JSON 行缓存并统一为正式物化链路 |
 
 ## 重叠事实消除清单
 
@@ -105,4 +105,4 @@
 python3 scripts/verify_wealth_os_fact_ownership.py
 ```
 
-校验器扫描 `apps/api/app/models/` 中直接继承 `Base` 的类，以及 `apps/api/app/infrastructure/data/` 中直接继承 `DataPlatformBase` 的类，要求 140 个当前 ORM 类各出现且只出现一次；同时检查目标 owner ID 唯一、必需事实组齐全、Decision/Connection/AI 明确标记缺失、Task/ProgramRun 明确标记部分且不得由相邻旧模型冒充、所有当前映射引用一个合法 owner 或 `ARCHIVE-LEGACY`，并验证写入口、只读投影、处置与迁移任务不为空。
+校验器扫描 `apps/api/app/models/` 中直接继承 `Base` 的类，以及 `apps/api/app/infrastructure/data/` 中直接继承 `DataPlatformBase` 的类，要求 141 个当前 ORM 类各出现且只出现一次；同时检查目标 owner ID 唯一、必需事实组齐全、Decision/Connection/AI 明确标记缺失、Task/ProgramRun 明确标记部分且不得由相邻旧模型冒充、所有当前映射引用一个合法 owner 或 `ARCHIVE-LEGACY`，并验证写入口、只读投影、处置与迁移任务不为空。

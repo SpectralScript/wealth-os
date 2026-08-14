@@ -90,7 +90,14 @@ def _seed_control_plane(
     )
     with unit_of_work_factory() as unit_of_work:
         session = unit_of_work._active_session()
-        session.add_all((connector_model(), stream_definition_model()))
+        session.add_all(
+            (
+                connector_model(),
+                connector_model(fallback=True),
+                stream_definition_model(),
+                stream_definition_model(fallback=True),
+            )
+        )
         session.flush()
         unit_of_work.data_assets.add(data_asset())
         session.flush()
@@ -422,7 +429,7 @@ def test_migration_defines_isolated_tables_and_guards(tmp_path: Path) -> None:
         API_ROOT / "alembic/versions/20260729_0106_run_creation_outbox.py"
     ).read_text()
 
-    assert revision == ("20260809_0116",)
+    assert revision == ("20260814_0124",)
     assert {"data_run_source_bindings", "outbox_events"} <= tables
     assert {
         "trg_data_run_source_bindings_no_update",

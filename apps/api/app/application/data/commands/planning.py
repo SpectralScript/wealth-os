@@ -14,6 +14,9 @@ from typing import Protocol, runtime_checkable
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from app.application.data.fixed_partition_planning import (
+    MAX_FIXED_PARTITION_DIMENSIONS,
+)
 from app.application.data.unit_of_work import (
     DataConcurrencyError,
     DataPlatformUnitOfWork,
@@ -40,6 +43,7 @@ from app.domain.data import (
     SourceQuotaAccount,
     SourceQuotaLedgerEntry,
     SourceQuotaPolicy,
+    SourceReplicaPartitionGranularity,
     SourceSelectionPolicyEntry,
     SourceSelectionRole,
     TaskStatus,
@@ -98,6 +102,14 @@ class PlannedPartition:
     scope: DataScope
 
 
+def _validate_planner_partition_key(key: PartitionKey) -> None:
+    if len(key.dimensions) > MAX_FIXED_PARTITION_DIMENSIONS:
+        raise PartitionPlanningError(
+            "数据分区不能超过 "
+            f"{MAX_FIXED_PARTITION_DIMENSIONS} 维，当前为 {len(key.dimensions)} 维。"
+        )
+
+
 @runtime_checkable
 class PartitionPlanner(Protocol):
     """受控 registry 内的纯函数规划器。"""
@@ -112,7 +124,7 @@ class PartitionPlanner(Protocol):
 
 
 class DailyRangePartitionPlanner:
-    """按 UTC 自然日切分 `[start, end)`，并与显式维度做笛卡尔组合。"""
+    """把请求对齐为完整本地自然日，并与显式维度做笛卡尔组合。"""
 
     def __init__(
         self,
@@ -142,6 +154,8 @@ class DailyRangePartitionPlanner:
         if selection_mode is SelectionMode.PARTITIONS:
             if not scope.partitions:
                 raise PartitionPlanningError("partitions 模式必须显式声明 partition keys。")
+            for key in scope.partitions:
+                _validate_planner_partition_key(key)
             return tuple(
                 PlannedPartition(
                     partition_key=key,
@@ -162,7 +176,12 @@ class DailyRangePartitionPlanner:
 
         bases = scope.partitions or (None,)
         partitions: list[PlannedPartition] = []
-        cursor = start.astimezone(UTC)
+        local_start = start.astimezone(self._timezone)
+        cursor = datetime.combine(
+            local_start.date(),
+            time.min,
+            tzinfo=self._timezone,
+        ).astimezone(UTC)
         while cursor < scope.time_range.end:
             local_cursor = cursor.astimezone(self._timezone)
             next_midnight = datetime.combine(
@@ -170,7 +189,7 @@ class DailyRangePartitionPlanner:
                 time.min,
                 tzinfo=self._timezone,
             ).astimezone(UTC)
-            end = min(next_midnight, scope.time_range.end)
+            end = next_midnight
             for base in bases:
                 dimensions = {} if base is None else dict(base.dimensions)
                 if self._partition_field in dimensions:
@@ -179,6 +198,7 @@ class DailyRangePartitionPlanner:
                     )
                 dimensions[self._partition_field] = local_cursor.date().isoformat()
                 key = PartitionKey(dimensions)
+                _validate_planner_partition_key(key)
                 partitions.append(
                     PlannedPartition(
                         partition_key=key,
@@ -195,6 +215,190 @@ class DailyRangePartitionPlanner:
                     )
             cursor = end
         return tuple(partitions)
+
+
+class CalendarRangePartitionPlanner:
+    """把请求对齐为完整本地自然日、月或年，用于列式存储日期桶。"""
+
+    def __init__(
+        self,
+        *,
+        partition_field: str,
+        granularity: SourceReplicaPartitionGranularity,
+        timezone: str = "UTC",
+    ) -> None:
+        if (
+            not isinstance(partition_field, str)
+            or len(partition_field) > 96
+            or _PARTITION_FIELD_PATTERN.fullmatch(partition_field) is None
+        ):
+            raise ValueError("partition_field 必须是长度不超过 96 的小写 snake_case。")
+        if granularity not in {
+            SourceReplicaPartitionGranularity.DAY,
+            SourceReplicaPartitionGranularity.MONTH,
+            SourceReplicaPartitionGranularity.YEAR,
+        }:
+            raise ValueError("CalendarRangePartitionPlanner 只支持 day/month/year。")
+        self._partition_field = partition_field
+        self._granularity = granularity
+        try:
+            self._timezone = ZoneInfo(timezone)
+        except (TypeError, ZoneInfoNotFoundError):
+            raise ValueError("timezone 必须是有效 IANA 时区。") from None
+
+    def plan(
+        self,
+        *,
+        scope: DataScope,
+        selection_mode: SelectionMode,
+        incremental_after: datetime | None,
+    ) -> Sequence[PlannedPartition]:
+        if selection_mode is SelectionMode.PARTITIONS:
+            if not scope.partitions:
+                raise PartitionPlanningError("partitions 模式必须显式声明 partition keys。")
+            for key in scope.partitions:
+                _validate_planner_partition_key(key)
+            return tuple(
+                PlannedPartition(
+                    partition_key=key,
+                    scope=DataScope(
+                        time_range=scope.time_range,
+                        partitions=(key,),
+                        entity_ids=scope.entity_ids,
+                    ),
+                )
+                for key in scope.partitions
+            )
+
+        start = scope.time_range.start
+        if selection_mode is SelectionMode.INCREMENTAL and incremental_after is not None:
+            start = max(start, incremental_after)
+        if start >= scope.time_range.end:
+            return ()
+
+        bases = scope.partitions or (None,)
+        partitions: list[PlannedPartition] = []
+        cursor = self._floor_boundary(start.astimezone(self._timezone)).astimezone(UTC)
+        while cursor < scope.time_range.end:
+            local_cursor = cursor.astimezone(self._timezone)
+            boundary = self._next_boundary(local_cursor).astimezone(UTC)
+            end = boundary
+            for base in bases:
+                dimensions = {} if base is None else dict(base.dimensions)
+                if self._partition_field in dimensions:
+                    raise PartitionPlanningError(
+                        "calendar range planner 不接受已包含目标日期字段的基础 partition。"
+                    )
+                dimensions[self._partition_field] = self._partition_value(local_cursor)
+                key = PartitionKey(dimensions)
+                _validate_planner_partition_key(key)
+                partitions.append(
+                    PlannedPartition(
+                        partition_key=key,
+                        scope=DataScope(
+                            time_range=TimeRange(cursor, end),
+                            partitions=(key,),
+                            entity_ids=scope.entity_ids,
+                        ),
+                    )
+                )
+                if len(partitions) > _MAX_PARTITIONS_PER_PLAN:
+                    raise PartitionPlanningBudgetError(
+                        f"单次规划最多 {_MAX_PARTITIONS_PER_PLAN} 个分区。"
+                    )
+            cursor = end
+        return tuple(partitions)
+
+    def _partition_value(self, value: datetime) -> str:
+        if self._granularity is SourceReplicaPartitionGranularity.DAY:
+            return value.date().isoformat()
+        if self._granularity is SourceReplicaPartitionGranularity.MONTH:
+            return value.strftime("%Y-%m")
+        return value.strftime("%Y")
+
+    def _floor_boundary(self, value: datetime) -> datetime:
+        if self._granularity is SourceReplicaPartitionGranularity.DAY:
+            return datetime.combine(value.date(), time.min, self._timezone)
+        if self._granularity is SourceReplicaPartitionGranularity.MONTH:
+            return datetime(value.year, value.month, 1, tzinfo=self._timezone)
+        return datetime(value.year, 1, 1, tzinfo=self._timezone)
+
+    def _next_boundary(self, value: datetime) -> datetime:
+        if self._granularity is SourceReplicaPartitionGranularity.DAY:
+            return datetime.combine(value.date() + timedelta(days=1), time.min, self._timezone)
+        if self._granularity is SourceReplicaPartitionGranularity.MONTH:
+            year = value.year + (1 if value.month == 12 else 0)
+            month = 1 if value.month == 12 else value.month + 1
+            return datetime(year, month, 1, tzinfo=self._timezone)
+        return datetime(value.year + 1, 1, 1, tzinfo=self._timezone)
+
+
+class SingleScopePartitionPlanner:
+    """把小型 Snapshot 或小序列保持为一个逻辑分区，避免制造碎文件。"""
+
+    def __init__(self, *, partition_field: str = "scope") -> None:
+        if (
+            not isinstance(partition_field, str)
+            or len(partition_field) > 96
+            or _PARTITION_FIELD_PATTERN.fullmatch(partition_field) is None
+        ):
+            raise ValueError("partition_field 必须是长度不超过 96 的小写 snake_case。")
+        self._partition_field = partition_field
+
+    def plan(
+        self,
+        *,
+        scope: DataScope,
+        selection_mode: SelectionMode,
+        incremental_after: datetime | None,
+    ) -> Sequence[PlannedPartition]:
+        if selection_mode is SelectionMode.PARTITIONS:
+            if not scope.partitions:
+                raise PartitionPlanningError("partitions 模式必须显式声明 partition keys。")
+            for key in scope.partitions:
+                _validate_planner_partition_key(key)
+            return tuple(
+                PlannedPartition(
+                    partition_key=key,
+                    scope=DataScope(
+                        time_range=scope.time_range,
+                        partitions=(key,),
+                        entity_ids=scope.entity_ids,
+                    ),
+                )
+                for key in scope.partitions
+            )
+        start = scope.time_range.start
+        if selection_mode is SelectionMode.INCREMENTAL and incremental_after is not None:
+            start = max(start, incremental_after)
+        if start >= scope.time_range.end:
+            return ()
+        planned_range = TimeRange(
+            datetime(1900, 1, 1, tzinfo=UTC),
+            datetime(2200, 1, 1, tzinfo=UTC),
+        )
+        bases = scope.partitions or (None,)
+        result: list[PlannedPartition] = []
+        for base in bases:
+            dimensions = {} if base is None else dict(base.dimensions)
+            if self._partition_field in dimensions:
+                raise PartitionPlanningError(
+                    "single scope planner 不接受已包含目标字段的基础 partition。"
+                )
+            dimensions[self._partition_field] = "all"
+            key = PartitionKey(dimensions)
+            _validate_planner_partition_key(key)
+            result.append(
+                PlannedPartition(
+                    partition_key=key,
+                    scope=DataScope(
+                        time_range=planned_range,
+                        partitions=(key,),
+                        entity_ids=scope.entity_ids,
+                    ),
+                )
+            )
+        return tuple(result)
 
 
 class PartitionPlannerRegistry:
@@ -231,6 +435,7 @@ class PartitionPlannerRegistry:
                     partition_field="session_date",
                     timezone="Asia/Shanghai",
                 ),
+                "single_scope_planner": SingleScopePartitionPlanner(),
             }
         )
 
@@ -456,10 +661,7 @@ class RunPartitionPlanner:
         ):
             raise PartitionPlanningConcurrencyError("来源选择与 Run 冻结绑定不一致。")
         source = unit_of_work.sources.get(binding.source_id)
-        if (
-            source is None
-            or source.lock_version != binding.source_lock_version
-        ):
+        if source is None or source.lock_version != binding.source_lock_version:
             raise PartitionPlanningConcurrencyError("Source 配置版本已漂移，必须创建新 Run。")
         if binding.source_stream_id is None:
             raise PartitionPlanningError("分区规划要求 primary 候选绑定 SourceStream。")

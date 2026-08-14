@@ -32,6 +32,7 @@ import {
   StandardDataItemManagement,
   type StandardDataManagementFeature,
 } from "@/features/data-platform/standard-data-item-management";
+import { StandardDataStorageStrategyDetails } from "@/features/data-platform/standard-data-storage-strategy";
 import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
@@ -141,14 +142,14 @@ export function DataAssetsWorkspace({
 
   return (
     <DataPlatformWorkspaceFrame
-      description="标准数据是平台把 AKShare、TuShare 的原始返回值转换为统一字段和单位后的内部数据。策略和 Agent 只需使用统一的数据结构，不需要处理不同来源的字段差异。"
+      description="L2 标准数据由已提交的 L1 来源副本转换而来，统一代码、字段、类型、单位和时间语义。策略和 Agent 不直接处理来源包字段或传输响应。"
       title="标准数据"
     >
       <Alert>
         <Database aria-hidden="true" />
-        <AlertTitle>标准数据按需读取，有效期内直接使用数据库缓存</AlertTitle>
+        <AlertTitle>标准数据按需物化，并固定本次读取快照</AlertTitle>
         <AlertDescription>
-          证券、指数、基金等数据只拉取指定对象，不默认扫描全市场；缓存过期时才访问外部数据源。盘中实时行情每次直取且不落库。
+          请求先按对象和固定自然时间桶检查 L2；缺失或过期时先复用已提交的 L1 来源副本分区，只有 L1 仍缺失时才访问固定外部来源。L1/L2 分别保存为不可变 Canonical Parquet；返回的 StandardDataSnapshot 只固定本次读取，盘中实时项每次直取且不落库。
         </AlertDescription>
       </Alert>
 
@@ -157,7 +158,7 @@ export function DataAssetsWorkspace({
           <div>
             <CardTitle>标准数据目录</CardTitle>
             <CardDescription>
-              按数据对象、市场范围和数据主题逐层浏览，或搜索数据名称、字段和原始 API。来源与字段分工已经固定，无需手动选择。
+              按数据对象、市场范围和数据主题逐层浏览，或搜索数据名称、字段和来源包 API。来源与字段分工已经固定，无需手动选择。
             </CardDescription>
           </div>
           <div className="relative max-w-xl">
@@ -367,7 +368,7 @@ function StandardDataDetails({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xl font-semibold tracking-tight">{item.name}</h2>
           <Badge variant={persisted ? "secondary" : "outline"}>
-            {persisted ? "按需缓存" : "实时直取"}
+            {persisted ? "按需物化" : "实时直取"}
           </Badge>
         </div>
         <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
@@ -380,6 +381,12 @@ function StandardDataDetails({
           唯一键：<span className="font-mono">{item.primary_key.join(" + ")}</span>
         </p>
       </DetailsBlock>
+
+      {persisted && item.storage_strategy ? (
+        <DetailsBlock title="主键与分区规则">
+          <StandardDataStorageStrategyDetails item={item} />
+        </DetailsBlock>
+      ) : null}
 
       <DetailsBlock title="更新方式">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -421,10 +428,10 @@ function StandardDataDetails({
           {persisted ? (
             <>
               <FeatureButton
-                description="有效期、覆盖范围、重新获取和清理"
+                description="主键、Canonical Parquet 与 L1 输入身份"
                 icon={Database}
-                label="缓存管理"
-                onClick={() => setActiveFeature("cache")}
+                label="分区与存储"
+                onClick={() => setActiveFeature("storage")}
               />
               <FeatureButton
                 description="真实预览和三种调用示例"
@@ -475,7 +482,7 @@ function normalizeDialogFeature(
 ): "details" | StandardDataManagementFeature | null {
   if (
     feature === "details" ||
-    feature === "cache" ||
+    feature === "storage" ||
     feature === "access"
   ) {
     return feature;
@@ -662,11 +669,8 @@ function itemSearchText(item: StandardDataItemRead) {
 function sourceRoleLabel(role: string) {
   return (
     {
-      cross_check: "交叉核对",
-      fallback: "备用来源",
-      primary: "主来源",
-      supplement: "补充来源",
-      validation: "交叉核对",
+      component: "必需组合输入",
+      primary: "固定来源",
     }[role] ?? role
   );
 }

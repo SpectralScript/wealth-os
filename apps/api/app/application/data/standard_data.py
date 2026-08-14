@@ -1,6 +1,6 @@
 """标准数据的内部应用接口。
 
-FastAPI 和 Python 策略接口都应适配这一层，不能各自实现来源选择、转换或缓存规则。
+FastAPI 和 Python 策略接口都应适配这一层，不能各自实现来源选择、转换或物化规则。
 """
 
 from __future__ import annotations
@@ -9,9 +9,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from app.application.data.standard_data_cache import (
-    CachedStandardDataResult,
-    CachedStandardDataService,
+from app.application.data.materialized_standard_data import (
+    MaterializedStandardDataService,
+    StandardDataMaterializationResult,
 )
 from app.application.data.standard_data_catalog import StandardDataCatalog, StandardDataItem
 from app.application.data.standard_data_filters import StandardDataFilter
@@ -28,7 +28,9 @@ class StandardDataReadRequest:
     object_ids: tuple[str, ...]
     start: datetime
     end: datetime
-    refresh: Literal["if_stale", "force", "cache_only"] = "if_stale"
+    refresh: Literal["if_missing_or_stale", "rematerialize", "stored_only"] = (
+        "if_missing_or_stale"
+    )
     limit: int = 5_000
     filters: tuple[StandardDataFilter, ...] = ()
 
@@ -42,17 +44,17 @@ class LiveStandardDataRequest:
 
 
 class StandardDataApplicationService:
-    """标准数据唯一内部入口，统一目录、缓存读取与实时读取。"""
+    """标准数据唯一内部入口，统一目录、正式物化读取与实时读取。"""
 
     def __init__(
         self,
         *,
-        cached: CachedStandardDataService,
+        materialized: MaterializedStandardDataService,
         live: LiveStandardDataService,
         catalog: StandardDataCatalog | None = None,
     ) -> None:
         self._catalog = catalog or StandardDataCatalog()
-        self._cached = cached
+        self._materialized = materialized
         self._live = live
 
     def list_items(self, *, search: str | None = None) -> tuple[StandardDataItem, ...]:
@@ -65,8 +67,8 @@ class StandardDataApplicationService:
         self,
         item_code: str,
         request: StandardDataReadRequest,
-    ) -> CachedStandardDataResult:
-        return self._cached.read(
+    ) -> StandardDataMaterializationResult:
+        return self._materialized.read(
             item_code,
             object_ids=request.object_ids,
             start=request.start,
@@ -101,11 +103,13 @@ class StandardDataPythonStrategyInterface:
         object_ids: tuple[str, ...],
         start: datetime,
         end: datetime,
-        refresh: Literal["if_stale", "force", "cache_only"] = "if_stale",
+        refresh: Literal["if_missing_or_stale", "rematerialize", "stored_only"] = (
+            "if_missing_or_stale"
+        ),
         limit: int = 5_000,
         filters: tuple[StandardDataFilter, ...] = (),
     ) -> tuple[dict[str, object], ...]:
-        """读取可缓存标准数据，并向策略隐藏应用层结果对象。"""
+        """按需物化并读取持久化标准数据，向策略隐藏应用层结果对象。"""
 
         return self._service.read(
             item_code,

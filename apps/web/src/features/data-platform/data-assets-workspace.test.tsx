@@ -5,9 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationProvider } from "@/components/ui/notification";
 import { DataAssetsWorkspace } from "@/features/data-platform/data-assets-workspace";
-import { formatDataPlatformDateTime } from "@/features/data-platform/data-platform-presenters";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
-import type { DataPlatformClient } from "@/lib/api/data-platform";
+import { DataPlatformApiError, type DataPlatformClient } from "@/lib/api/data-platform";
 import type { StandardDataItemPageRead } from "@/types/data-platform";
 
 const replace = vi.fn();
@@ -28,87 +27,45 @@ beforeEach(() => {
   replace.mockReset();
 });
 
-describe("标准数据目录与缓存管理", () => {
-  it("按数据对象、市场范围和数据主题展示三级分类", async () => {
+describe("标准数据目录与正式物化", () => {
+  it("展示三级分类、主键和正式存储入口", async () => {
     useClient({ listStandardData: vi.fn().mockResolvedValue(standardDataPage) });
 
     renderWithQuery(<DataAssetsWorkspace />);
 
     expect(await screen.findByRole("button", { name: /股票.*1/ })).toBeTruthy();
-    expect(await screen.findByRole("button", { name: /A 股.*1/ })).toBeTruthy();
-    expect(await screen.findByRole("button", { name: /行情数据.*1/ })).toBeTruthy();
-    expect(screen.getByText("股票 / A 股 / 行情数据")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "分类说明" }));
-    expect(screen.getByText(/第一层选择数据对象/)).toBeTruthy();
-    expect(screen.getByText(/实时和历史数据归在同一个数据对象下/)).toBeTruthy();
-  });
-
-  it("只提供数据详情、缓存管理和查询与接入", async () => {
-    useClient({ listStandardData: vi.fn().mockResolvedValue(standardDataPage) });
-
-    renderWithQuery(<DataAssetsWorkspace />);
-
-    expect(await screen.findAllByText("A 股日行情")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: /数据详情/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /缓存管理/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /A 股.*1/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /行情数据.*1/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /分区与存储/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /查询与接入/ })).toBeTruthy();
-    expect(screen.queryByText("运行记录")).toBeNull();
-    expect(screen.queryByText("数据质量")).toBeNull();
-    expect(screen.queryByText("数据快照")).toBeNull();
-    expect(screen.queryByText("数据版本")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: /数据详情/ }));
-    const detailsDialog = screen.getByRole("dialog");
-    expect(within(detailsDialog).getByRole("tab", { name: "内部调用" })).toBeTruthy();
-    expect(within(detailsDialog).getByRole("tab", { name: "FastAPI" })).toBeTruthy();
-    expect(within(detailsDialog).getByRole("tab", { name: "Python 策略" })).toBeTruthy();
-    expect(within(detailsDialog).queryByText(/wealth_quant_data/)).toBeNull();
+    expect(screen.getAllByText("按主键幂等写入").length).toBeGreaterThan(0);
   });
 
-  it("在模态框中查看、刷新和删除缓存", async () => {
-    const listStandardDataCache = vi.fn().mockResolvedValue(cacheOverview);
-    const refreshStandardDataCache = vi.fn().mockResolvedValue(cachedRead);
-    const deleteStandardDataCache = vi.fn().mockResolvedValue({ deleted_count: 1 });
+  it("只读展示 L2 Parquet 分区和 L1 输入身份", async () => {
+    const listStandardDataPartitions = vi.fn().mockResolvedValue(partitionOverview);
     useClient({
-      deleteExpiredStandardDataCache: vi.fn().mockResolvedValue({ deleted_count: 0 }),
-      deleteStandardDataCache,
       listStandardData: vi.fn().mockResolvedValue(standardDataPage),
-      listStandardDataCache,
-      refreshStandardDataCache,
+      listStandardDataPartitions,
     });
 
     renderWithQuery(<DataAssetsWorkspace />);
-    fireEvent.click(await screen.findByRole("button", { name: /缓存管理/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /分区与存储/ }));
 
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("heading", { name: "缓存管理 · A 股日行情" })).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { name: "分区与存储 · A 股日行情" })).toBeTruthy();
     expect(await within(dialog).findByText("000001.SZ")).toBeTruthy();
-    expect(within(dialog).getAllByText("1,024 行")).toHaveLength(2);
-    expect(
-      within(dialog).getByText(
-        `有效至 ${formatDataPlatformDateTime(cacheOverview.entries[0].fresh_until)}`,
-      ),
-    ).toBeTruthy();
-    expect(listStandardDataCache).toHaveBeenCalledWith("cn_a_daily_bars", "all", expect.anything());
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "重新获取" }));
-    await waitFor(() => expect(refreshStandardDataCache).toHaveBeenCalledWith(
+    expect(within(dialog).getByText(/业务主键：ts_code \+ trade_date/)).toBeTruthy();
+    expect(within(dialog).getByText("1 个来源分区")).toBeTruthy();
+    expect(listStandardDataPartitions).toHaveBeenCalledWith(
       "cn_a_daily_bars",
-      "cache-1",
-    ));
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "删除" }));
-    const confirmDialog = screen.getAllByRole("dialog").at(-1)!;
-    fireEvent.click(within(confirmDialog).getByRole("button", { name: "确认删除" }));
-    await waitFor(() => expect(deleteStandardDataCache).toHaveBeenCalledWith(
-      "cn_a_daily_bars",
-      "cache-1",
-    ));
+      "all",
+      expect.anything(),
+    );
+    expect(within(dialog).queryByRole("button", { name: /删除|重新获取/ })).toBeNull();
   });
 
-  it("按证券读取标准数据并展示缓存有效期", async () => {
-    const readStandardData = vi.fn().mockResolvedValue(cachedRead);
+  it("按对象物化并展示本次读取快照", async () => {
+    const readStandardData = vi.fn().mockResolvedValue(materializedRead);
     useClient({
       listStandardData: vi.fn().mockResolvedValue(standardDataPage),
       readStandardData,
@@ -117,116 +74,126 @@ describe("标准数据目录与缓存管理", () => {
     renderWithQuery(<DataAssetsWorkspace />);
     fireEvent.click(await screen.findByRole("button", { name: /查询与接入/ }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("证券代码"), {
+    fireEvent.change(within(dialog).getByLabelText("数据对象"), {
       target: { value: "000001.SZ" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "读取标准数据" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "物化并固定本次读取" }));
 
-    expect(await within(dialog).findByText(/命中有效缓存/)).toBeTruthy();
-    expect(within(dialog).getByText("000001.SZ")).toBeTruthy();
-    expect(readStandardData).toHaveBeenCalledWith(
-      "cn_a_daily_bars",
-      expect.objectContaining({ object_ids: ["000001.SZ"], refresh: "if_stale" }),
+    expect(await within(dialog).findByText("全部复用已有分区")).toBeTruthy();
+    expect(within(dialog).getByText(materializedRead.snapshot_hash)).toBeTruthy();
+    expect(within(dialog).getByText("1 → 1 → 1 行")).toBeTruthy();
+    await waitFor(() =>
+      expect(readStandardData).toHaveBeenCalledWith(
+        "cn_a_daily_bars",
+        expect.objectContaining({
+          object_ids: ["000001.SZ"],
+          refresh: "if_missing_or_stale",
+        }),
+      ),
     );
-    const payload = readStandardData.mock.calls[0]?.[1];
-    expect(new Date(payload.start).getHours()).toBe(0);
-    expect(new Date(payload.start).getMinutes()).toBe(0);
-    expect(new Date(payload.end).getHours()).toBe(0);
-    expect(new Date(payload.end).getMinutes()).toBe(0);
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "查看接入示例" }));
-    const examplesDialog = screen.getAllByRole("dialog").at(-1)!;
-    expect(within(examplesDialog).getByText("WealthQuant 内部调用")).toBeTruthy();
-    expect(within(examplesDialog).getByText("FastAPI")).toBeTruthy();
-    expect(within(examplesDialog).getByText("wealthquant Python 策略")).toBeTruthy();
   });
 
-  it("根据字段契约提供枚举多选、日期格式和布尔筛选", async () => {
+  it.each([
+    {
+      emptyReason: "materialized_partitions_empty" as const,
+      partitionRows: 0,
+      rangeRows: 0,
+      title: "已完成物化，但分区内没有标准数据",
+      detail: /核对数据对象、日期范围及来源接口覆盖/,
+    },
+    {
+      emptyReason: "no_rows_in_range" as const,
+      partitionRows: 4,
+      rangeRows: 0,
+      title: "分区有数据，但当前时间范围没有匹配记录",
+      detail: /有效区间类数据会按区间重叠关系自动匹配/,
+    },
+    {
+      emptyReason: "filters_excluded_all" as const,
+      partitionRows: 4,
+      rangeRows: 1,
+      title: "筛选条件排除了全部记录",
+      detail: /修改或清除筛选条件后重试/,
+    },
+  ])("区分空结果原因：$emptyReason", async ({ emptyReason, partitionRows, rangeRows, title, detail }) => {
     const readStandardData = vi.fn().mockResolvedValue({
-      ...cachedRead,
-      cache_scope: "exchange",
-      item_code: "cn_a_trade_calendar",
-      object_ids: ["SSE", "SZSE"],
+      ...materializedRead,
+      empty_reason: emptyReason,
+      matched_row_count: 0,
+      partition_row_count: partitionRows,
+      range_row_count: rangeRows,
+      row_count: 0,
+      rows: [],
     });
     useClient({
-      listStandardData: vi.fn().mockResolvedValue(typedStandardDataPage),
+      listStandardData: vi.fn().mockResolvedValue(standardDataPage),
       readStandardData,
     });
 
     renderWithQuery(<DataAssetsWorkspace />);
     fireEvent.click(await screen.findByRole("button", { name: /查询与接入/ }));
     const dialog = screen.getByRole("dialog");
-
-    expect(within(dialog).getAllByText(/YYYY-MM-DD/).length).toBeGreaterThan(0);
-    expect(
-      within(dialog).getByRole("checkbox", { name: /上海证券交易所/ }).getAttribute("aria-checked"),
-    ).toBe("true");
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: /深圳证券交易所/ }));
-
-    const fieldSelect = within(dialog).getByRole("combobox", { name: "添加筛选字段" });
-    fireEvent.pointerDown(fieldSelect, {
-      button: 0,
-      ctrlKey: false,
-      pointerId: 1,
-      pointerType: "mouse",
+    fireEvent.change(within(dialog).getByLabelText("数据对象"), {
+      target: { value: "000001.SZ" },
     });
-    fireEvent.click(await screen.findByRole("option", { name: "是否开市 · 布尔值" }));
-    fireEvent.click(within(dialog).getByRole("button", { name: "添加筛选" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "物化并固定本次读取" }));
 
-    const booleanSelect = within(dialog).getByRole("combobox", { name: /取值/ });
-    fireEvent.pointerDown(booleanSelect, {
-      button: 0,
-      ctrlKey: false,
-      pointerId: 2,
-      pointerType: "mouse",
-    });
-    fireEvent.click(await screen.findByRole("option", { name: "否（false）" }));
-    fireEvent.click(within(dialog).getByRole("button", { name: "读取标准数据" }));
-
-    await waitFor(() => expect(readStandardData).toHaveBeenCalledWith(
-      "cn_a_trade_calendar",
-      expect.objectContaining({
-        filters: [{ field: "is_open", operator: "eq", values: [false] }],
-        object_ids: ["SSE", "SZSE"],
-      }),
-    ));
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "查看接入示例" }));
-    const examplesDialog = screen.getAllByRole("dialog").at(-1)!;
-    expect(within(examplesDialog).getAllByText(/values=\(False,\)/)).toHaveLength(2);
-    expect(within(examplesDialog).queryByText(/values=\(false,\)/)).toBeNull();
+    expect(await within(dialog).findByText(title)).toBeTruthy();
+    expect(within(dialog).getByText(detail)).toBeTruthy();
+    expect(within(dialog).getByText(`${partitionRows} → ${rangeRows} → 0 行`)).toBeTruthy();
   });
 
-  it("实时标准数据仍按请求直取且不显示缓存管理", async () => {
-    const queryLiveStandardData = vi.fn().mockResolvedValue({
-      api_name: "stock_zh_a_spot_em",
-      connector_code: "akshare",
-      fetched_at: "2026-08-01T02:00:00Z",
-      item_code: "live_cn_a_quotes",
-      row_count: 1,
-      rows: [{ ts_code: "000001.SZ", last_price: 12.34 }],
-      source_id: "akshare-main",
-      truncated: false,
-    });
+  it("固定来源禁用且需要新拉取时展示明确错误", async () => {
+    const readStandardData = vi.fn().mockRejectedValue(
+      new DataPlatformApiError({
+        category: "configuration",
+        code: "source_disabled",
+        diagnostics: {
+          connector_code: "tushare",
+          item_code: "cn_a_daily_bars",
+          stage: "source_disabled",
+        },
+        message:
+          "A 股日行情的固定数据源 tushare 已禁用，无法拉取新的 L1 数据。已存储的标准数据仍可读取；需要补齐或刷新时请先启用该数据源。",
+        retryable: false,
+        status: 409,
+        suggestion: "如需补齐或刷新数据，请先启用固定数据源；已有标准数据仍可直接读取。",
+        title: "固定数据源已禁用",
+      }),
+    );
     useClient({
-      listStandardData: vi.fn().mockResolvedValue(liveStandardDataPage),
-      queryLiveStandardData,
+      listStandardData: vi.fn().mockResolvedValue(standardDataPage),
+      readStandardData,
     });
 
     renderWithQuery(<DataAssetsWorkspace />);
-
     fireEvent.click(await screen.findByRole("button", { name: /查询与接入/ }));
-    expect(screen.queryByRole("button", { name: /缓存管理/ })).toBeNull();
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("WealthQuant 内部调用")).toBeTruthy();
-    expect(within(dialog).getByText("FastAPI")).toBeTruthy();
-    expect(within(dialog).getByText("wealthquant Python 策略")).toBeTruthy();
-    expect(within(dialog).queryByText("wealth_quant_data")).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText("数据对象"), {
+      target: { value: "000001.SZ" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "物化并固定本次读取" }));
+
+    expect(await within(dialog).findByText("固定数据源已禁用")).toBeTruthy();
+    expect(within(dialog).getByText(/已存储的标准数据仍可读取/)).toBeTruthy();
+    expect(within(dialog).getByText("source_disabled")).toBeTruthy();
+  });
+
+  it("实时数据不显示持久化分区入口", async () => {
+    useClient({ listStandardData: vi.fn().mockResolvedValue(liveStandardDataPage) });
+
+    renderWithQuery(<DataAssetsWorkspace />);
+
+    expect(await screen.findAllByText("A 股实时行情")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /分区与存储/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /查询与接入/ })).toBeTruthy();
   });
 });
 
 function renderWithQuery(children: ReactNode) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={queryClient}>
       <NotificationProvider>{children}</NotificationProvider>
@@ -236,7 +203,7 @@ function renderWithQuery(children: ReactNode) {
 
 function useClient(methods: Partial<DataPlatformClient>) {
   mockedUseDataPlatformClient.mockReturnValue({
-    client: methods as unknown as DataPlatformClient,
+    client: methods as DataPlatformClient,
     isAuthenticated: true,
   });
 }
@@ -247,44 +214,73 @@ const standardDataPage: StandardDataItemPageRead = {
       category_path: ["股票", "A 股", "行情数据"],
       code: "cn_a_daily_bars",
       converter_ref: "cn_a_daily_bars_v2",
-      description: "提供未复权开盘、最高、最低、收盘、成交量和成交额。",
+      description: "提供 A 股日行情。",
       fields: [
         {
-          description: "带交易所后缀的证券代码。",
+          allowed_values: [],
+          description: "证券代码。",
           display_name: "证券代码",
+          example: "000001.SZ",
+          filter_operators: ["eq", "in"],
+          format: "证券代码.交易所后缀",
           name: "ts_code",
           nullable: false,
+          pattern: null,
           type: "string",
           unit: null,
         },
         {
-          description: "行情所属交易日。",
+          allowed_values: [],
+          description: "交易日期。",
           display_name: "交易日期",
+          example: "2026-07-31",
+          filter_operators: ["eq", "in", "gte", "lte"],
+          format: "YYYY-MM-DD",
           name: "trade_date",
           nullable: false,
+          pattern: null,
           type: "date",
           unit: null,
         },
       ],
-      fusion_strategy: "TuShare 固定为主值，AKShare 固定用于交叉核对。",
+      fusion_strategy: "单一固定来源。",
       grain: "每只证券、每个交易日一行。",
       name: "A 股日行情",
       primary_key: ["ts_code", "trade_date"],
+      query_time_field: "trade_date",
       sources: [
         {
           api_name: "daily",
           connector_code: "tushare",
-          description: "主行情来源。",
+          description: "固定行情来源。",
           documentation_url: "https://tushare.pro/document/2?doc_id=27",
           package_name: "TuShare",
-          provides_fields: ["open", "close"],
+          provides_fields: ["ts_code", "trade_date"],
           role: "primary",
         },
       ],
+      storage_strategy: {
+        coverage_mode: "partition",
+        duplicate_detection: "按主键幂等写入",
+        entity_key_fields: ["ts_code"],
+        l1_request_scope: "entity_range",
+        load_mode: "append_partition",
+        logical_partition_fields: ["ts_code", "month"],
+        logical_partition_rule: "证券代码 + 完整自然月",
+        lookup_index_fields: ["ts_code", "trade_date"],
+        missing_range_rule: "缺失分区整块请求 L1",
+        partition_granularity: "month",
+        partition_timezone: "Asia/Shanghai",
+        physical_partition_fields: ["month"],
+        physical_partition_rule: "Parquet 按自然月分区",
+        primary_key_fields: ["ts_code", "trade_date"],
+        shape: "append_timeseries",
+        time_field: "trade_date",
+        write_mode: "upsert_by_primary_key",
+      },
       update_policy: {
-        cache_scope: "instrument",
-        cadence: "按需更新 · 有效至每个工作日 18:30",
-        description: "调用时按证券检查数据库缓存，只有缺失或过期时才更新。",
+        cadence: "按需物化",
+        description: "检查 L2，缺失时请求 L1。",
         expiration_policy: {
           cutoff_time: "18:30",
           day_of_month: null,
@@ -296,7 +292,8 @@ const standardDataPage: StandardDataItemPageRead = {
         object_id_parameter: "ts_code",
         requires_object_ids: true,
         storage_mode: "persisted",
-        trigger: "on_request_cached",
+        storage_scope: "instrument",
+        trigger: "on_request_materialized",
       },
     },
   ],
@@ -307,17 +304,17 @@ const liveStandardDataPage: StandardDataItemPageRead = {
   items: [
     {
       ...standardDataPage.items[0],
-      category_path: ["股票", "A 股", "行情数据"],
       code: "live_cn_a_quotes",
       name: "A 股实时行情",
+      storage_strategy: null,
       update_policy: {
-        cache_scope: null,
-        cadence: "每次调用实时获取",
-        description: "每次调用外部来源且不落库。",
+        cadence: "每次调用",
+        description: "实时直取且不落库。",
         expiration_policy: null,
         object_id_parameter: null,
         requires_object_ids: false,
         storage_mode: "live",
+        storage_scope: null,
         trigger: "on_request",
       },
     },
@@ -325,105 +322,50 @@ const liveStandardDataPage: StandardDataItemPageRead = {
   total: 1,
 };
 
-const typedStandardDataPage: StandardDataItemPageRead = {
-  items: [
-    {
-      ...standardDataPage.items[0],
-      category_path: ["股票", "A 股", "基础数据"],
-      code: "cn_a_trade_calendar",
-      fields: [
-        {
-          allowed_values: [
-            { label: "上海证券交易所", value: "SSE" },
-            { label: "深圳证券交易所", value: "SZSE" },
-            { label: "北京证券交易所", value: "BSE" },
-          ],
-          description: "交易所代码。",
-          display_name: "交易所",
-          example: "SSE",
-          filter_operators: ["eq", "in"],
-          format: "交易所代码",
-          name: "exchange",
-          nullable: false,
-          pattern: null,
-          type: "string",
-          unit: null,
-        },
-        {
-          allowed_values: [],
-          description: "交易日历日期。",
-          display_name: "日期",
-          example: "2026-07-31",
-          filter_operators: ["eq", "in", "gte", "lte"],
-          format: "YYYY-MM-DD",
-          name: "calendar_date",
-          nullable: false,
-          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
-          type: "date",
-          unit: null,
-        },
-        {
-          allowed_values: [],
-          description: "该日是否开市。",
-          display_name: "是否开市",
-          example: true,
-          filter_operators: ["eq", "in"],
-          format: "boolean",
-          name: "is_open",
-          nullable: false,
-          pattern: null,
-          type: "boolean",
-          unit: null,
-        },
-      ],
-      grain: "每个交易所、每个自然日一行。",
-      name: "A 股交易日历",
-      primary_key: ["exchange", "calendar_date"],
-      query_time_field: "calendar_date",
-      update_policy: {
-        ...standardDataPage.items[0].update_policy,
-        cache_scope: "exchange",
-        object_id_parameter: "exchange",
-      },
-    },
-  ],
-  total: 1,
-};
-
-const cachedRead = {
-  cache_scope: "instrument",
-  cache_status: "hit",
-  fetched_at: "2026-08-01T02:00:00Z",
-  fresh_until: "2026-08-02T02:00:00Z",
-  item_code: "cn_a_daily_bars",
-  object_ids: ["000001.SZ"],
-  row_count: 1,
-  rows: [{ ts_code: "000001.SZ", trade_date: "2026-07-31" }],
-  truncated: false,
-};
-
-const cacheOverview = {
+const partitionOverview = {
   entries: [
     {
-      api_names: ["daily"],
-      cache_id: "cache-1",
-      connector_code: "tushare",
+      byte_size: 4096,
       converter_ref: "cn_a_daily_bars_v2",
-      fetched_at: "2026-08-01T02:00:00Z",
-      fresh_until: "2026-08-02T02:00:00Z",
-      is_fresh: true,
+      fresh_until: "2026-08-15T10:30:00Z",
+      input_hash: `sha256:${"2".repeat(64)}`,
       item_code: "cn_a_daily_bars",
+      materialized_at: "2026-08-14T10:00:00Z",
+      object_hash: `sha256:${"3".repeat(64)}`,
+      object_uri: "https://data.test/canonical/l2/daily.parquet",
+      partition_id: "00000000-0000-4000-8000-000000000002",
+      partition_key: "month=2026-07",
+      primary_key: ["ts_code", "trade_date"],
       range_end: "2026-08-01T00:00:00Z",
       range_start: "2026-07-01T00:00:00Z",
       row_count: 1024,
       scope_identity: "000001.SZ",
       scope_kind: "instrument",
-      source_id: "source-1",
+      source_partition_ids: ["00000000-0000-4000-8000-000000000001"],
     },
   ],
-  expired_count: 0,
   fresh_count: 1,
   item_code: "cn_a_daily_bars",
   row_count: 1024,
+  stale_count: 0,
   total: 1,
+};
+
+const materializedRead = {
+  fresh_until: "2026-08-15T10:30:00Z",
+  item_code: "cn_a_daily_bars",
+  materialization_status: "reused" as const,
+  materialized_at: "2026-08-14T10:00:00Z",
+  object_ids: ["000001.SZ"],
+  partition_ids: ["00000000-0000-4000-8000-000000000002"],
+  partition_row_count: 1,
+  range_row_count: 1,
+  matched_row_count: 1,
+  empty_reason: null,
+  row_count: 1,
+  rows: [{ trade_date: "2026-07-31", ts_code: "000001.SZ" }],
+  snapshot_hash: `sha256:${"4".repeat(64)}`,
+  snapshot_id: "00000000-0000-4000-8000-000000000003",
+  storage_scope: "instrument" as const,
+  truncated: false,
 };

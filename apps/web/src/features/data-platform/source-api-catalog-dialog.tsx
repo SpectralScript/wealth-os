@@ -26,7 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
-import { sourceConnectorName } from "@/features/data-platform/data-source-create-dialog";
+import { sourceConnectorName } from "@/features/data-platform/data-source-configuration-dialog";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
 import { cn } from "@/lib/utils";
@@ -113,15 +113,15 @@ export function SourceApiCatalogDialog({
             <div className="flex flex-wrap items-start justify-between gap-3 pr-8">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <DialogTitle>
-                  {sourceConnectorName(connector.code)} 原始 API 目录
+                  {sourceConnectorName(connector.code)} 标准数据引用 API 目录
                 </DialogTitle>
                 <DialogDescription>
-                  按官方文档浏览当前来源包提供的接口。外部数据源不会改写原始返回值；标准数据转换器会直接调用所需接口并完成字段、类型和单位转换。
+                  展示所有被标准数据项引用的来源 API，不以是否存储为筛选条件。已建立 L1 来源副本存储的接口会单独标注。
                 </DialogDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{connector.version_label}</Badge>
-                <Badge variant="secondary">共 {connector.api_count} 个接口</Badge>
+                <Badge variant="secondary">引用 {connector.api_count} 个接口</Badge>
               </div>
             </div>
             <div className="relative max-w-xl">
@@ -130,7 +130,7 @@ export function SourceApiCatalogDialog({
                 className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               />
               <Input
-                aria-label="搜索原始 API"
+                aria-label="搜索标准数据引用 API"
                 className="pl-9"
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -145,7 +145,7 @@ export function SourceApiCatalogDialog({
 
           {catalogQuery.isPending ? (
             <div className="flex flex-1 items-center justify-center border-y p-6">
-              <LoadingState>正在加载原始 API 目录…</LoadingState>
+              <LoadingState>正在加载标准数据引用 API 目录…</LoadingState>
             </div>
           ) : null}
           {catalogQuery.isError ? (
@@ -159,7 +159,7 @@ export function SourceApiCatalogDialog({
           {catalogQuery.isSuccess ? (
             <div className="grid min-h-0 flex-1 overflow-y-auto border-y md:grid-cols-[260px_320px_minmax(0,1fr)] md:overflow-hidden">
               <nav
-                aria-label="原始 API 分类"
+                aria-label="标准数据引用 API 分类"
                 className="max-h-64 overflow-y-auto border-b p-3 md:max-h-none md:border-b-0 md:border-r"
               >
                 <Button
@@ -172,7 +172,7 @@ export function SourceApiCatalogDialog({
                   type="button"
                   variant={categoryKey === "all" ? "secondary" : "ghost"}
                 >
-                  <span>全部接口</span>
+                  <span>全部引用接口</span>
                   <span className="text-xs text-muted-foreground">{allApis.length}</span>
                 </Button>
                 <div className="mt-1 flex flex-col gap-0.5">
@@ -189,7 +189,7 @@ export function SourceApiCatalogDialog({
               </nav>
 
               <section
-                aria-label="原始 API 列表"
+                aria-label="标准数据引用 API 列表"
                 className="max-h-80 overflow-y-auto border-b md:max-h-none md:border-b-0 md:border-r"
               >
                 <div className="sticky top-0 z-10 border-b bg-background px-4 py-3 text-sm text-muted-foreground">
@@ -238,12 +238,15 @@ export function SourceApiCatalogDialog({
                 )}
               </section>
 
-              <section aria-label="原始 API 详情" className="min-w-0 overflow-y-auto p-5">
+              <section
+                aria-label="标准数据引用 API 详情"
+                className="min-w-0 overflow-y-auto p-5"
+              >
                 {selectedApi ? (
                   <ApiDetails api={selectedApi} />
                 ) : (
                   <Alert>
-                    <AlertTitle>请选择原始 API</AlertTitle>
+                    <AlertTitle>请选择标准数据引用 API</AlertTitle>
                     <AlertDescription>从左侧目录或中间列表选择接口后查看详情。</AlertDescription>
                   </Alert>
                 )}
@@ -259,7 +262,7 @@ export function SourceApiCatalogDialog({
                   rel="noreferrer"
                   target="_blank"
                 >
-                  查看包官方文档
+                  查看全部 API 官方文档
                   <ExternalLink aria-hidden="true" />
                 </a>
               </Button>
@@ -343,8 +346,43 @@ function ApiDetails({ api }: { api: ApiItem }) {
               {api.api_name}
             </p>
           </div>
-          <Badge variant="secondary">原始 API</Badge>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">标准数据已引用</Badge>
+            {api.source_replica_asset_keys.length > 0 ? (
+              <Badge variant="outline">已建立 L1 来源副本</Badge>
+            ) : null}
+          </div>
         </div>
+      </div>
+
+      {api.source_replica_asset_keys.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <h4 className="text-sm font-medium">L1 来源副本</h4>
+          <div className="flex flex-wrap gap-2">
+            {api.source_replica_asset_keys.map((assetKey) => (
+              <Badge className="font-mono font-normal" key={assetKey} variant="outline">
+                {assetKey}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-2">
+        <h4 className="text-sm font-medium">引用此 API 的标准数据</h4>
+        <ul className="divide-y rounded-md border">
+          {api.referenced_by.map((reference) => (
+            <li
+              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"
+              key={`${api.api_name}:${reference.item_code}`}
+            >
+              <span className="text-sm">{reference.item_name}</span>
+              <Badge className="font-mono font-normal" variant="outline">
+                {reference.item_code}
+              </Badge>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -390,7 +428,7 @@ function ApiDetails({ api }: { api: ApiItem }) {
         <div>
           <Button asChild variant="outline">
             <a href={api.documentation_url} rel="noreferrer" target="_blank">
-              查看原始 API 文档
+              查看来源 API 文档
               <ExternalLink aria-hidden="true" />
             </a>
           </Button>
@@ -482,6 +520,8 @@ function apiSearchText(api: ApiItem) {
     api.description,
     api.groupTitle,
     ...api.category_path,
+    ...api.referenced_by.flatMap((reference) => [reference.item_code, reference.item_name]),
+    ...api.source_replica_asset_keys,
   ]
     .join(" ")
     .toLocaleLowerCase("zh-CN");

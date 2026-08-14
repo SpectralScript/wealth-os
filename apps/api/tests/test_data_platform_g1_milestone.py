@@ -63,7 +63,9 @@ G1_TABLES_BY_REVISION = {
 G1_TABLES = frozenset().union(*G1_TABLES_BY_REVISION.values())
 POST_G1_COLUMNS = {
     "data_sources": frozenset({"health_check_interval_seconds"}),
+    "data_assets": frozenset({"data_layer", "asset_subtype"}),
 }
+POST_G1_INDEXES = {"data_assets": frozenset({"ix_data_assets_data_layer"})}
 
 G1_REPOSITORY_PROTOCOLS = {
     "SourceConnectorRepository",
@@ -172,7 +174,7 @@ EXPECTED_KEYS = {
     ),
     "data_sources": (
         key("id"),
-        {key("id source_connector_id"), key("source_key")},
+        {key("connector_code"), key("id source_connector_id"), key("source_key")},
     ),
     "data_task_runs": (
         key("id"),
@@ -232,7 +234,7 @@ EXPECTED_KEYS = {
     ),
     "source_connectors": (
         key("id"),
-        {key("code connector_version"), key("code revision")},
+        {key("code connector_version"), key("code revision"), key("id code")},
     ),
     "source_health_checks": (key("id"), set()),
     "source_selection_policies": (
@@ -387,7 +389,13 @@ EXPECTED_FOREIGN_KEYS = {
             "source_selection_policies.id source_selection_policies.data_contract_id",
         ),
     },
-    "data_sources": {edge("source_connector_id", "source_connectors.id")},
+    "data_sources": {
+        edge("source_connector_id", "source_connectors.id"),
+        edge(
+            "source_connector_id connector_code",
+            "source_connectors.id source_connectors.code",
+        ),
+    },
     "data_task_runs": {
         edge("run_id", "data_runs.id"),
         edge("run_partition_id run_id", "run_partitions.id run_partitions.run_id"),
@@ -549,7 +557,7 @@ EXPECTED_INDEX_NAMES = {
         "ix_canonical_partitions_data_asset_id",
         "ix_canonical_partitions_run_id",
     },
-    "data_assets": {"ix_data_assets_domain"},
+    "data_assets": {"ix_data_assets_data_layer", "ix_data_assets_domain"},
     "data_automation_policies": {
         "ix_data_automation_policies_data_asset_id",
         "ix_data_automation_policies_data_contract_id",
@@ -586,7 +594,9 @@ EXPECTED_INDEX_NAMES = {
         "ix_data_runs_source_selection_policy_id",
         "ix_data_runs_status",
     },
-    "data_sources": {"ix_data_sources_source_connector_id"},
+    "data_sources": {
+        "ix_data_sources_source_connector_id",
+    },
     "data_task_runs": {
         "ix_data_task_runs_claimable",
         "ix_data_task_runs_retry_due",
@@ -862,7 +872,7 @@ def test_empty_sqlite_upgrade_and_whole_g1_round_trip(tmp_path: Path) -> None:
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             )
         }
-    assert revision == ("20260809_0116",)
+    assert revision == ("20260814_0124",)
     assert G1_TABLES <= final_tables
     assert "legacy_dataset_snapshots" not in final_tables
 
@@ -886,6 +896,7 @@ def _assert_postgresql_schema_matches_metadata(
     connection: sa.Connection,
     *,
     excluded_columns: dict[str, frozenset[str]] | None = None,
+    excluded_indexes: dict[str, frozenset[str]] | None = None,
 ) -> None:
     inspector = sa.inspect(connection)
     actual_tables = set(inspector.get_table_names(schema=DATA_PLATFORM_SCHEMA))
@@ -969,6 +980,7 @@ def _assert_postgresql_schema_matches_metadata(
                 index.unique,
             )
             for index in table.indexes
+            if index.name not in (excluded_indexes or {}).get(table_name, frozenset())
         }
         if actual_indexes != expected_indexes:
             mismatches.append(
@@ -1008,6 +1020,7 @@ def test_postgresql_schema_matches_metadata_and_survives_whole_g1_round_trip() -
             _assert_postgresql_schema_matches_metadata(
                 connection,
                 excluded_columns=POST_G1_COLUMNS,
+                excluded_indexes=POST_G1_INDEXES,
             )
     finally:
         engine.dispose()

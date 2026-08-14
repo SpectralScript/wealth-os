@@ -237,9 +237,7 @@ def test_source_api_enforces_roles_and_never_returns_credential_binding(
     context = _context(tmp_path)
     client, principal = _client(context)
     payload = {
-        "connector_code": CONNECTOR_CODE.value,
         "connector_revision": 1,
-        "source_key": "primary_catalog_source",
         "name": "主目录来源",
         "environment": "production",
         "credential_ref": "vault://wealth-quant/sources/catalog-primary",
@@ -247,28 +245,43 @@ def test_source_api_enforces_roles_and_never_returns_credential_binding(
         "health_check_interval_seconds": 1800,
         "quota_policy": {"requests": 80},
         "compliance_policy": {"purposes": ["research"]},
+        "enabled": False,
     }
-    created = client.post("/api/v1/data/sources", json=payload)
-    assert created.status_code == 201
+    configuration_url = (
+        f"/api/v1/data/source-connectors/{CONNECTOR_CODE.value}/configuration"
+    )
+    created = client.put(configuration_url, json=payload)
+    assert created.status_code == 200
     source_id = created.json()["source"]["id"]
     serialized = json.dumps(created.json(), ensure_ascii=False)
     assert "vault://" not in serialized
     assert "catalog-primary" not in serialized
     assert created.json()["source"]["credential_configured"] is True
     assert created.json()["source"]["health_check_interval_seconds"] == 1800
-    assert "enabled" not in created.json()["source"]
-    assert "delete" in created.json()["allowed_actions"]
+    assert created.json()["source"]["enabled"] is False
+    assert "enable" in created.json()["allowed_actions"]
+    assert "delete" not in created.json()["allowed_actions"]
+    duplicate_connector = client.put(configuration_url, json=payload)
+    assert duplicate_connector.status_code == 409
+    connectors_after_create = client.get("/api/v1/data/source-connectors")
+    assert connectors_after_create.status_code == 200
+    assert connectors_after_create.json()[0]["allowed_actions"] == ["view", "configure"]
     streams = client.get(f"/api/v1/data/sources/{source_id}/streams")
     assert streams.status_code == 200
     assert len(streams.json()) == 1
     assert streams.json()[0]["source_stream"]["stream_key"] == "daily"
     assert streams.json()[0]["source_stream"]["enabled"] is True
+    disabled_health = client.post(
+        f"/api/v1/data/sources/{source_id}/health-check",
+        json={},
+    )
+    assert disabled_health.status_code == 422
 
     principal["value"] = CatalogPrincipal(
         subject="user:viewer",
         roles=frozenset({"viewer"}),
     )
-    denied = client.post("/api/v1/data/sources", json=payload)
+    denied = client.put(configuration_url, json=payload)
     assert denied.status_code == 403
     assert denied.json()["detail"]["code"] == "permission_denied"
     listed = client.get("/api/v1/data/sources")
@@ -279,20 +292,13 @@ def test_source_api_enforces_roles_and_never_returns_credential_binding(
         subject="user:operator",
         roles=frozenset({"operator"}),
     )
-    updated = client.patch(
-        f"/api/v1/data/sources/{source_id}",
-        json={"expected_lock_version": 1, "name": "主目录来源（已更新）"},
+    enabled = client.patch(
+        f"/api/v1/data/sources/{source_id}/enabled",
+        json={"expected_lock_version": 1, "enabled": True},
     )
-    assert updated.status_code == 200
-    assert updated.json()["source"]["lock_version"] == 2
-    credential_denied = client.patch(
-        f"/api/v1/data/sources/{source_id}",
-        json={
-            "expected_lock_version": 2,
-            "credential_ref": "vault://wealth-quant/sources/catalog-rotated",
-        },
-    )
-    assert credential_denied.status_code == 403
+    assert enabled.status_code == 200
+    assert enabled.json()["source"]["enabled"] is True
+    assert enabled.json()["source"]["lock_version"] == 2
     unavailable = client.post(
         f"/api/v1/data/sources/{source_id}/health-check",
         json={},
@@ -304,15 +310,13 @@ def test_source_api_enforces_roles_and_never_returns_credential_binding(
         subject="user:catalog-admin",
         roles=frozenset({"admin"}),
     )
-    deleted = client.delete(
-        f"/api/v1/data/sources/{source_id}",
-        params={"expected_lock_version": 2},
+    assert client.delete(f"/api/v1/data/sources/{source_id}").status_code == 405
+    assert len(client.get("/api/v1/data/sources").json()["items"]) == 1
+    reconfigured = client.put(
+        configuration_url,
+        json={**payload, "expected_lock_version": 2, "name": "主目录来源（已更新）"},
     )
-    assert deleted.status_code == 204
-    assert client.get("/api/v1/data/sources").json()["items"] == []
-    assert client.get(f"/api/v1/data/sources/{source_id}").status_code == 404
-    duplicate = client.post("/api/v1/data/sources", json=payload)
-    assert duplicate.status_code == 409
+    assert reconfigured.status_code == 200
 
 
 def test_source_api_accepts_direct_token_and_only_persists_ciphertext(
@@ -330,12 +334,10 @@ def test_source_api_accepts_direct_token_and_only_persists_ciphertext(
     )
     client, _principal = _client(direct_context)
 
-    created = client.post(
-        "/api/v1/data/sources",
+    created = client.put(
+        f"/api/v1/data/source-connectors/{CONNECTOR_CODE.value}/configuration",
         json={
-            "connector_code": CONNECTOR_CODE.value,
             "connector_revision": 1,
-            "source_key": "direct_token_source",
             "name": "直接 Token 来源",
             "environment": "production",
             "credentials": {"access_token": "never-persist-plain-token"},
@@ -344,10 +346,10 @@ def test_source_api_accepts_direct_token_and_only_persists_ciphertext(
         },
     )
 
-    assert created.status_code == 201
+    assert created.status_code == 200
     assert "never-persist-plain-token" not in json.dumps(created.json())
     with context.factory() as unit_of_work:
-        source = unit_of_work.sources.get_by_key(SourceKey("direct_token_source"))
+        source = unit_of_work.sources.get_by_key(SourceKey(CONNECTOR_CODE.value))
     assert source is not None
     assert "never-persist-plain-token" not in source.credential_ref.value
     assert store.resolve(source.credential_ref).require("access_token") == (
@@ -521,8 +523,8 @@ def test_builtin_akshare_and_tushare_definitions_are_registered_idempotently(
     assert by_code["tushare"].credential_field_names == ("access_token",)
     assert by_code["akshare"].streams[0].stream_key == "stock_zh_a_hist"
     assert by_code["tushare"].streams[0].stream_key == "daily"
-    assert by_code["akshare"].api_count == 1094
-    assert by_code["tushare"].api_count == 355
+    assert by_code["akshare"].api_count == 3
+    assert by_code["tushare"].api_count == 33
     assert by_code["akshare"].package_name == "AKShare"
     assert by_code["tushare"].package_name == "TuShare"
     assert by_code["akshare"].access_mode == "native_package"
@@ -545,28 +547,25 @@ def test_builtin_akshare_and_tushare_definitions_are_registered_idempotently(
         source_connector_presentations=supported_source_connector_presentations(),
     ).get_source_connector_apis("akshare", 1, principal)
     groups_by_title = {group.title: group for group in api_catalog.groups}
-    assert sum(len(group.apis) for group in api_catalog.groups) == 1094
-    assert len(groups_by_title["AKShare 股票数据"].apis) == 375
-    assert len(groups_by_title["AKShare 期货数据"].apis) == 54
-    assert len(groups_by_title["AKShare 公募基金数据"].apis) == 76
-    assert len(groups_by_title["AKShare 指数数据"].apis) == 87
-    assert len(groups_by_title["AKShare 宏观数据"].apis) == 215
-    assert len(groups_by_title["AKShare 包补充接口"].apis) == 88
-    stock_hist = next(
+    assert sum(len(group.apis) for group in api_catalog.groups) == 3
+    assert set(groups_by_title) == {
+        "AKShare 股票数据",
+        "AKShare 公募基金数据",
+        "AKShare 指数数据",
+    }
+    assert len(groups_by_title["AKShare 股票数据"].apis) == 1
+    assert len(groups_by_title["AKShare 公募基金数据"].apis) == 1
+    assert len(groups_by_title["AKShare 指数数据"].apis) == 1
+    live_quotes = next(
         api
         for group in api_catalog.groups
         for api in group.apis
-        if api.api_name == "stock_zh_a_hist"
+        if api.api_name == "stock_zh_a_spot_em"
     )
-    assert stock_hist.category_path == ("A股", "历史行情数据")
-    assert stock_hist.documentation_url == (
-        "https://akshare.akfamily.xyz/data/stock/stock.html#id24"
+    assert tuple(reference.item_code for reference in live_quotes.referenced_by) == (
+        "live_cn_a_quotes",
     )
-    assert {parameter.name for parameter in stock_hist.parameters} >= {
-        "symbol",
-        "start_date",
-        "end_date",
-    }
+    assert live_quotes.source_replica_asset_keys == ()
 
     tushare_catalog = DataCatalogService(
         context.factory,
@@ -574,27 +573,20 @@ def test_builtin_akshare_and_tushare_definitions_are_registered_idempotently(
     ).get_source_connector_apis("tushare", 1, principal)
     assert tushare_catalog.package_name == "TuShare"
     assert tushare_catalog.package_version == version("tushare")
-    assert len(tushare_catalog.groups) == 15
-    assert sum(len(group.apis) for group in tushare_catalog.groups) == 355
-    package_group = next(
-        group for group in tushare_catalog.groups if group.title == "TuShare 包级接口"
+    assert len(tushare_catalog.groups) == 6
+    assert sum(len(group.apis) for group in tushare_catalog.groups) == 33
+    assert all(
+        api.api_name not in {"get_hist_data", "pro_bar", "get_realtime_quotes"}
+        for group in tushare_catalog.groups
+        for api in group.apis
     )
-    assert len(package_group.apis) == 117
-    assert {api.api_name for api in package_group.apis} >= {
-        "get_hist_data",
-        "pro_bar",
-        "get_realtime_quotes",
-    }
     daily = next(
         api for group in tushare_catalog.groups for api in group.apis if api.api_name == "daily"
     )
     assert daily.description.startswith("获取股票行情数据")
     assert daily.documentation_url == "https://tushare.pro/document/2?doc_id=27"
-    symbol_parameter = next(
-        parameter for parameter in stock_hist.parameters if parameter.name == "symbol"
-    )
-    assert "ak.stock_zh_a_spot_em()" in symbol_parameter.description
-    assert "**" not in symbol_parameter.description
+    assert tuple(reference.item_code for reference in daily.referenced_by) == ("cn_a_daily_bars",)
+    assert daily.source_replica_asset_keys == ("l1_tushare_daily",)
 
 
 def test_openapi_only_exposes_target_dtos_for_new_routes() -> None:
@@ -606,10 +598,11 @@ def test_openapi_only_exposes_target_dtos_for_new_routes() -> None:
         or path.startswith("/api/v1/data/sources")
         or path == "/api/v1/data/source-connections/test"
         or path == "/api/v1/data/source-connectors"
+        or path.startswith("/api/v1/data/source-connectors/{connector_code}/configuration")
     }
     serialized = json.dumps(target_paths, sort_keys=True)
 
-    assert len(target_paths) == 14
+    assert len(target_paths) == 16
     assert "/api/v1/data/assets/{asset_key}/materializations" in target_paths
     for legacy_name in (
         "DataProductRead",
@@ -618,14 +611,15 @@ def test_openapi_only_exposes_target_dtos_for_new_routes() -> None:
     ):
         assert legacy_name not in serialized
     assert "DataAssetPageRead" in serialized
-    assert "DataSourceCreate" in serialized
+    assert "DataSourceConfiguration" in serialized
+    assert "DataSourceEnabledUpdate" in serialized
+    assert "DataSourceCreate" not in serialized
     assert "AssetCheckResultPageRead" in serialized
     assert "AssetMaterializationPageRead" in serialized
     assert "FitnessEvaluationCreate" in serialized
     assert (
-        schema["components"]["schemas"]["DataSourceCreate"]["properties"]["credential_ref"][
-            "writeOnly"
-        ]
+        schema["components"]["schemas"]["DataSourceConfiguration"]["properties"]
+        ["credential_ref"]["writeOnly"]
         is True
     )
 

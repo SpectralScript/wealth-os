@@ -212,6 +212,12 @@ assert_contains "${TMP_DIR}/development.yml" "user: 10001:10001"
 assert_contains "${TMP_DIR}/development.yml" "artifact_data:"
 assert_contains "${TMP_DIR}/development.yml" "artifact-init:"
 assert_contains "${TMP_DIR}/development.yml" "chown -R 10001:10001"
+assert_contains \
+  "${ROOT_DIR}/compose.yml" \
+  "- artifact_data:/var/lib/wealthquant/artifacts"
+assert_absent \
+  "${ROOT_DIR}/compose.yml" \
+  "- artifact_data:/var/lib/wealthquant/artifacts:ro"
 assert_contains "${TMP_DIR}/staging-research.yml" "qlib-sandbox-image:"
 assert_contains "${TMP_DIR}/staging-research.yml" "registry.internal/wealth-os-qlib-sandbox:1.2.3"
 assert_contains "${TMP_DIR}/staging-research.yml" "SANDBOX_QLIB_CONTAINER_IMAGE: registry.internal/wealth-os-qlib-sandbox:1.2.3"

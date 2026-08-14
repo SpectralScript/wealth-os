@@ -14,16 +14,15 @@ import pytest
 import sqlalchemy as sa
 
 from app.application.data import (
+    ConfigureSourceCommand,
     ConfigureSourceStreamCommand,
-    CreateSourceCommand,
     DataPlatformUnitOfWorkFactory,
-    DeleteSourceCommand,
     SourceControlConcurrencyError,
     SourceHealthService,
     SourceManager,
     SourceProbeObservation,
+    SourceProbeRejectedError,
     SourceValidationError,
-    UpdateSourceCommand,
 )
 from app.domain.data import (
     CapabilityCode,
@@ -37,7 +36,6 @@ from app.domain.data import (
     SourceConnector,
     SourceEnvironment,
     SourceHealthStatus,
-    SourceKey,
     StreamDefinition,
     StreamKey,
 )
@@ -144,20 +142,29 @@ def _manager(
 
 
 def _create_source(manager: SourceManager) -> None:
-    manager.create(
-        CreateSourceCommand(
-            connector_code=CONNECTOR_CODE,
-            connector_revision=1,
-            source_key=SourceKey("primary_market_data"),
-            name="主行情来源",
-            environment=SourceEnvironment.PRODUCTION,
-            credential_ref=CredentialRef("vault://wealth-quant/sources/primary"),
-            config={"base_url": "https://example.test"},
-            health_check_interval_seconds=3600,
-            quota_policy={"requests": 80},
-            compliance_policy={"allowed_purposes": ["research"]},
-            actor="user:data-admin",
-        )
+    manager.configure(_configuration_command())
+
+
+def _configuration_command(
+    *,
+    credential_ref: str = "vault://wealth-quant/sources/primary",
+    enabled: bool = True,
+    expected_lock_version: int | None = None,
+    name: str = "主行情来源",
+) -> ConfigureSourceCommand:
+    return ConfigureSourceCommand(
+        connector_code=CONNECTOR_CODE,
+        connector_revision=1,
+        name=name,
+        environment=SourceEnvironment.PRODUCTION,
+        credential_ref=CredentialRef(credential_ref),
+        config={"base_url": "https://example.test"},
+        enabled=enabled,
+        health_check_interval_seconds=3600,
+        quota_policy={"requests": 80},
+        compliance_policy={"allowed_purposes": ["research"]},
+        actor="user:data-admin",
+        expected_lock_version=expected_lock_version,
     )
 
 
@@ -206,21 +213,20 @@ def test_source_manager_validates_schema_and_never_exposes_vault_binding(
     assert audit[0].changed_fields == (
         "compliance_policy",
         "config",
+        "enabled",
         "environment",
         "health_check_interval_seconds",
         "name",
         "quota_policy",
-        "source_key",
         "vault_binding",
     )
     assert audit[0].vault_binding_changed is True
 
     with pytest.raises(SourceValidationError) as captured:
-        manager.create(
-            CreateSourceCommand(
+        manager.configure(
+            ConfigureSourceCommand(
                 connector_code=CONNECTOR_CODE,
                 connector_revision=1,
-                source_key=SourceKey("invalid_source"),
                 name="非法来源",
                 environment=SourceEnvironment.TEST,
                 credential_ref=CredentialRef("vault://wealth-quant/sources/invalid"),
@@ -228,6 +234,7 @@ def test_source_manager_validates_schema_and_never_exposes_vault_binding(
                     "base_url": "https://example.test",
                     "innocent_unknown_field": "raw-secret-value",
                 },
+                enabled=True,
                 health_check_interval_seconds=3600,
                 quota_policy={},
                 compliance_policy={},
@@ -237,7 +244,7 @@ def test_source_manager_validates_schema_and_never_exposes_vault_binding(
     assert "raw-secret-value" not in str(captured.value)
 
 
-def test_source_update_rotates_vault_binding_with_field_only_audit(
+def test_source_configuration_rotates_vault_binding_with_field_only_audit(
     unit_of_work_factory: DataPlatformUnitOfWorkFactory,
 ) -> None:
     manager = _manager(
@@ -249,12 +256,10 @@ def test_source_update_rotates_vault_binding_with_field_only_audit(
         ),
     )
     _create_source(manager)
-    result = manager.update(
-        UpdateSourceCommand(
-            source_id=SOURCE_ID,
+    result = manager.configure(
+        _configuration_command(
+            credential_ref="vault://wealth-quant/sources/primary-v2",
             expected_lock_version=1,
-            actor="user:security-admin",
-            credential_ref=CredentialRef("vault://wealth-quant/sources/primary-v2"),
         )
     )
 
@@ -265,14 +270,7 @@ def test_source_update_rotates_vault_binding_with_field_only_audit(
     assert audit[0].changed_fields == ("vault_binding",)
     assert audit[0].vault_binding_changed is True
     with pytest.raises(SourceControlConcurrencyError):
-        manager.update(
-            UpdateSourceCommand(
-                source_id=SOURCE_ID,
-                expected_lock_version=1,
-                actor="user:data-admin",
-                name="过期更新",
-            )
-        )
+        manager.configure(_configuration_command(expected_lock_version=1, name="过期更新"))
 
 
 def test_schema_probe_appends_fact_and_projects_source_health(
@@ -472,7 +470,7 @@ def test_periodic_health_check_only_probes_sources_after_their_interval(
     assert service.probe_due() == 1
 
 
-def test_configured_source_can_be_checked_without_source_level_enablement(
+def test_disabled_source_rejects_manual_and_periodic_health_checks(
     unit_of_work_factory: DataPlatformUnitOfWorkFactory,
 ) -> None:
     manager = _manager(
@@ -487,6 +485,7 @@ def test_configured_source_can_be_checked_without_source_level_enablement(
     )
     _create_source(manager)
     _configure_stream(manager)
+    manager.configure(_configuration_command(enabled=False, expected_lock_version=1))
     class Gateway:
         def probe(self, _target: object) -> SourceProbeObservation:
             return SourceProbeObservation(
@@ -496,18 +495,18 @@ def test_configured_source_can_be_checked_without_source_level_enablement(
                 observed_schema_hash=EXPECTED_HASH,
             )
 
-    result = SourceHealthService(
+    service = SourceHealthService(
         unit_of_work_factory,
         Gateway(),
         clock=lambda: NOW + timedelta(minutes=1),
         id_factory=_id_factory("50000000-0000-0000-0000-000000000015"),
-    ).probe(SOURCE_STREAM_ID)
+    )
+    with pytest.raises(SourceProbeRejectedError):
+        service.probe(SOURCE_STREAM_ID)
+    assert service.probe_due() == 0
 
-    assert result.health_check.status == "healthy"
-    assert result.source.health_status == "healthy"
 
-
-def test_delete_source_retires_it_without_deleting_audit_history(
+def test_disabling_source_keeps_its_single_configuration_and_audit_history(
     unit_of_work_factory: DataPlatformUnitOfWorkFactory,
 ) -> None:
     manager = _manager(
@@ -520,32 +519,20 @@ def test_delete_source_retires_it_without_deleting_audit_history(
     )
     _create_source(manager)
 
-    manager.delete(
-        DeleteSourceCommand(
-            source_id=SOURCE_ID,
-            expected_lock_version=1,
-            actor="user:data-admin",
-        )
-    )
+    manager.configure(_configuration_command(enabled=False, expected_lock_version=1))
 
     with unit_of_work_factory() as unit_of_work:
-        assert unit_of_work.sources.get(SOURCE_ID) is None
-        assert unit_of_work.sources.list_all() == ()
-        retired = unit_of_work.sources.get_by_key(SourceKey("primary_market_data"))
-        assert retired is not None
-        assert retired.enabled is False
-        assert retired.is_retired is True
-        assert retired.compliance_policy["_platform_retirement"] == {
-            "retired_at": NOW.isoformat(),
-            "status": "deleted",
-        }
+        configured = unit_of_work.sources.get(SOURCE_ID)
+        assert configured is not None
+        assert unit_of_work.sources.list_all() == (configured,)
+        assert configured.enabled is False
         audits = unit_of_work.source_configuration_audits.list_for_source(
             SOURCE_ID,
             limit=100,
         )
     assert {item.action.value for item in audits} == {"source_created", "source_updated"}
-    deleted_audit = next(item for item in audits if item.action.value == "source_updated")
-    assert deleted_audit.changes["changed_fields"] == ("compliance_policy", "enabled")
+    disabled_audit = next(item for item in audits if item.action.value == "source_updated")
+    assert disabled_audit.changes["changed_fields"] == ("enabled",)
 
 
 def test_health_projection_can_be_rebuilt_only_from_append_facts(
@@ -624,11 +611,9 @@ def test_probe_detects_configuration_change_before_appending_fact(
 
     class RacingGateway:
         def probe(self, _target: object) -> SourceProbeObservation:
-            manager.update(
-                UpdateSourceCommand(
-                    source_id=SOURCE_ID,
+            manager.configure(
+                _configuration_command(
                     expected_lock_version=1,
-                    actor="user:data-admin",
                     name="并发更新后的名称",
                 )
             )

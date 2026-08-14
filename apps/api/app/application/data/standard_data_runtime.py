@@ -112,20 +112,34 @@ def standard_package_request_plans(
     start: datetime,
     end: datetime,
     object_ids: Sequence[str] = (),
+    api_names: Sequence[str] | None = None,
 ) -> tuple[tuple[str, Mapping[str, object]], ...]:
     """生成目录内固定 API 的对象级调用计划，不向调用方暴露任意包方法。"""
 
     bindings = tuple(
-        binding for binding in item.sources if binding.connector_code == connector_code
+        binding
+        for binding in item.sources
+        if binding.connector_code == connector_code
+        and (api_names is None or binding.api_name in api_names)
     )
     requested_objects = tuple(dict.fromkeys(object_ids))
+    api_aliases = {
+        "cn_gdp": ("cn_gdp", "macro_china_gdp"),
+        "cn_cpi": ("cn_cpi", "macro_china_cpi"),
+        "cn_pmi": ("cn_pmi", "macro_china_pmi"),
+    }
+    requested_apis = {
+        api_name
+        for requested in requested_objects
+        for api_name in api_aliases.get(requested, (requested,))
+    }
     plans: list[tuple[str, Mapping[str, object]]] = []
     for binding in bindings:
         api = binding.api_name
         if (
             item.update_policy.object_id_parameter == "api_name"
             and requested_objects
-            and api not in requested_objects
+            and api not in requested_apis
         ):
             continue
         if api == "stock_basic":
@@ -143,6 +157,10 @@ def standard_package_request_plans(
             continue
         elif api == "index_classify":
             parameters = {"level": "L1", "src": "SW2021"}
+        elif api == "index_basic":
+            # 该接口的低配额度通常限制为每分钟一次；空参数一次读取全部可见市场，
+            # 避免按市场连续调用，导致同一分区的后续来源请求被限流。
+            parameters = {}
         elif api == "index_weight":
             for index_code in requested_objects:
                 plans.append((api, {"index_code": index_code, **_date_range(start, end)}))
@@ -156,6 +174,17 @@ def standard_package_request_plans(
             for ts_code in requested_objects:
                 plans.append((api, {"ts_code": ts_code}))
             continue
+        elif api in {"namechange", "forecast", "express", "income", "balancesheet", "cashflow"}:
+            # 这些接口的 start_date/end_date 是公告日期，而标准项分别按名称生效日或
+            # 报告期读取。直接透传标准区间会漏掉区间内生效、但在区间外公告的版本。
+            # 单证券接口按官方支持的 ts_code 拉取完整历史，再由标准层按查询时间过滤。
+            for ts_code in requested_objects:
+                plans.append((api, {"ts_code": ts_code}))
+            continue
+        elif api in {"cn_gdp", "cn_cpi", "cn_pmi"}:
+            parameters = {}
+        elif api in {"shibor", "shibor_lpr"}:
+            parameters = _date_range(start, end)
         elif api == "rate_interbank":
             for indicator in requested_objects:
                 plans.append(
@@ -192,6 +221,14 @@ def standard_package_request_plans(
             "balancesheet",
             "cashflow",
             "fund_daily",
+            "fund_nav",
+            "fund_adj",
+            "suspend_d",
+            "stk_limit",
+            "moneyflow",
+            "margin_detail",
+            "share_float",
+            "anns_d",
         }:
             for ts_code in requested_objects:
                 plans.append((api, {"ts_code": ts_code, **_date_range(start, end)}))
@@ -205,6 +242,77 @@ def standard_package_request_plans(
             parameters = _date_range(start, end)
         plans.append((api, parameters))
     return tuple(plans)
+
+
+_FULL_HISTORY_ENTITY_APIS = frozenset(
+    {
+        "namechange",
+        "forecast",
+        "express",
+        "income",
+        "balancesheet",
+        "cashflow",
+        "dividend",
+    }
+)
+
+
+def validate_persisted_standard_request_plans(items: Sequence[StandardDataItem]) -> None:
+    """启动时闭合 L2 分区策略与实际来源 API 请求边界。"""
+
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    end = datetime(2027, 1, 1, tzinfo=UTC)
+    for item in items:
+        strategy = item.storage_strategy
+        if item.update_policy.storage_mode != "persisted" or strategy is None:
+            continue
+        if item.update_policy.object_id_parameter == "exchange":
+            object_id = "SSE"
+        elif item.update_policy.object_id_parameter == "index_code":
+            object_id = "000300.SH"
+        else:
+            object_id = "000001.SZ"
+        object_ids = (object_id,) if item.update_policy.requires_object_ids else ()
+        connectors = {binding.connector_code for binding in item.sources}
+        for connector_code in connectors:
+            bindings = tuple(
+                binding for binding in item.sources if binding.connector_code == connector_code
+            )
+            plans = standard_package_request_plans(
+                item,
+                connector_code=connector_code,
+                start=start,
+                end=end,
+                object_ids=object_ids,
+            )
+            if not plans:
+                raise ValueError(f"{item.code} 未生成可执行的 {connector_code} 来源请求。")
+            if {api_name for api_name, _parameters in plans} != {
+                binding.api_name for binding in bindings
+            }:
+                raise ValueError(f"{item.code} 的来源绑定与实际请求 API 不一致。")
+            for api_name, parameters in plans:
+                if strategy.coverage_mode == "partition" and api_name not in (
+                    _FULL_HISTORY_ENTITY_APIS
+                ):
+                    if not {"start_date", "end_date"} <= set(parameters):
+                        raise ValueError(f"{item.code}/{api_name} 的固定时间分区无法下推日期范围。")
+                if not object_ids:
+                    continue
+                parameter_name = {
+                    "trade_cal": "exchange",
+                    "index_weight": "index_code",
+                    "index_daily": "ts_code",
+                    "stock_zh_a_hist": "symbol",
+                }.get(api_name, "ts_code")
+                expected_value = (
+                    object_id.split(".")[0] if api_name == "stock_zh_a_hist" else object_id
+                )
+                if parameters.get(parameter_name) != expected_value:
+                    raise ValueError(f"{item.code}/{api_name} 未按 {parameter_name} 下推对象身份。")
+
+
+validate_persisted_standard_request_plans(StandardDataCatalog().list_items())
 
 
 def _records(value: object) -> list[dict[str, object]]:
@@ -247,6 +355,42 @@ def fetch_standard_package_payload_bundle(
 ) -> tuple[bytes, int]:
     """调用固定包 API 并生成只在本次物化内存活的 JSON 输入。"""
 
+    grouped = fetch_standard_package_payloads(
+        item,
+        connector_code=connector_code,
+        client=client,
+        start=start,
+        end=end,
+        object_ids=object_ids,
+    )
+    document = {
+        "schema_version": 1,
+        "item_code": item.code,
+        "connector_code": connector_code,
+        "fetched_at": fetched_at.astimezone(UTC).isoformat(),
+        "payloads": grouped,
+    }
+    body = json.dumps(
+        document,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+    return body, sum(len(rows) for rows in grouped.values())
+
+
+def fetch_standard_package_payloads(
+    item: StandardDataItem,
+    *,
+    connector_code: str,
+    client: object,
+    start: datetime,
+    end: datetime,
+    object_ids: Sequence[str] = (),
+    api_names: Sequence[str] | None = None,
+) -> dict[str, list[dict[str, object]]]:
+    """调用固定包 API，返回可直接写入 L1 Parquet 的解析后来源行。"""
+
     grouped: dict[str, list[dict[str, object]]] = {}
     for api_name, parameters in standard_package_request_plans(
         item,
@@ -254,6 +398,7 @@ def fetch_standard_package_payload_bundle(
         start=start,
         end=end,
         object_ids=object_ids,
+        api_names=api_names,
     ):
         api = getattr(client, api_name, None)
         if not callable(api):
@@ -305,23 +450,10 @@ def fetch_standard_package_payload_bundle(
             stage="build_request_plan",
             connector_code=connector_code,
         )
-    document = {
-        "schema_version": 1,
-        "item_code": item.code,
-        "connector_code": connector_code,
-        "fetched_at": fetched_at.astimezone(UTC).isoformat(),
-        "payloads": {
-            key: [{name: _json_value(value) for name, value in row.items()} for row in rows]
-            for key, rows in sorted(grouped.items())
-        },
+    return {
+        key: [{name: _json_value(value) for name, value in row.items()} for row in rows]
+        for key, rows in sorted(grouped.items())
     }
-    body = json.dumps(
-        document,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode()
-    return body, sum(len(rows) for rows in grouped.values())
 
 
 @dataclass(frozen=True, slots=True)
@@ -368,17 +500,15 @@ class LiveStandardDataService:
             raise StandardDataRequestError(str(error)) from None
         if item.update_policy.storage_mode != "live":
             raise StandardDataRequestError(
-                "该标准数据使用数据库缓存，请通过标准数据读取接口按缓存规则查询，不能使用实时直取接口。"
+                "该标准数据采用正式分层存储，请通过标准数据读取接口按需物化并读取 "
+                "Snapshot，不能使用实时直取接口。"
             )
-        bindings = item.sources
-        primary_binding = bindings[0]
+        if len(item.sources) != 1:
+            raise StandardDataRequestError("实时标准数据必须绑定唯一固定 API。")
+        primary_binding = item.sources[0]
         connector_code = ConnectorCode(primary_binding.connector_code)
         with self._uow_factory() as unit_of_work:
-            sources = tuple(
-                source
-                for source in unit_of_work.sources.list_by_connector(connector_code)
-                if not source.is_retired
-            )
+            sources = tuple(unit_of_work.sources.list_by_connector(connector_code))
             definitions = tuple(
                 definition
                 for definition in unit_of_work.source_connectors.list_revisions(connector_code)
@@ -386,19 +516,28 @@ class LiveStandardDataService:
             )
         if not sources:
             raise StandardDataSourceUnavailableError(
-                f"尚未配置可用的 {primary_binding.package_name} 外部数据源。",
+                f"尚未配置固定的 {primary_binding.package_name} 外部数据源。",
                 item_code=item.code,
                 stage="select_source",
                 connector_code=primary_binding.connector_code,
             )
-        source = sorted(
-            sources,
-            key=lambda candidate: (
-                candidate.health_status.value != "healthy",
-                -(candidate.last_checked_at.timestamp() if candidate.last_checked_at else 0),
-                candidate.source_key.value,
-            ),
-        )[0]
+        if len(sources) != 1:
+            raise StandardDataSourceUnavailableError(
+                f"{primary_binding.package_name} 存在多份数据源配置，违反固定单实例约束。",
+                item_code=item.code,
+                stage="select_source",
+                connector_code=primary_binding.connector_code,
+            )
+        source = sources[0]
+        if not source.enabled:
+            raise StandardDataSourceUnavailableError(
+                f"{item.name} 的固定数据源 {primary_binding.package_name} 已禁用，"
+                "无法拉取新的实时数据；系统不会切换到其他来源。",
+                item_code=item.code,
+                stage="source_disabled",
+                connector_code=primary_binding.connector_code,
+                api_name=primary_binding.api_name,
+            )
         definition = next(
             (
                 candidate
@@ -415,9 +554,7 @@ class LiveStandardDataService:
                 connector_code=connector_code.value,
             )
         fetched_at = self._clock().astimezone(UTC)
-        selected_binding = None
         converted: tuple[dict[str, object], ...] = ()
-        failures: list[dict[str, object]] = []
         try:
             credentials = resolve_connector_credentials(
                 definition,
@@ -425,60 +562,36 @@ class LiveStandardDataService:
                 source.credential_ref,
             )
             client = self._packages.open_client(connector_code, credentials)
-            for binding in bindings:
-                api = getattr(client, binding.api_name, None)
-                if not callable(api):
-                    failures.append(
-                        {
-                            "api_name": binding.api_name,
-                            "stage": "resolve_api",
-                            "message": "当前来源包中不存在该 API。",
-                        }
-                    )
-                    continue
-                if binding.api_name == "stock_zh_index_spot_em":
-                    parameters: Mapping[str, object] = {"symbol": index_scope}
-                elif binding.api_name == "fund_etf_category_sina":
-                    parameters = {"symbol": "ETF基金"}
-                else:
-                    parameters = {}
-                try:
-                    raw = api(**parameters)
-                    fetched_at = self._clock().astimezone(UTC)
-                    converted = convert_standard_data(
-                        item.code,
-                        {f"{binding.connector_code}.{binding.api_name}": raw},
-                        fetched_at=fetched_at,
-                    )
-                except Exception as error:
-                    failures.append(
-                        {
-                            "api_name": binding.api_name,
-                            "stage": "request_or_convert",
-                            "original_error_type": type(error).__name__,
-                            "original_error_message": _safe_error_message(error),
-                            "request_parameters": parameters,
-                        }
-                    )
-                    continue
-                if converted:
-                    selected_binding = binding
-                    break
-                failures.append(
-                    {
-                        "api_name": binding.api_name,
-                        "stage": "convert",
-                        "message": "原始 API 未返回可用标准数据。",
-                        "request_parameters": parameters,
-                    }
-                )
-            if selected_binding is None:
+            api = getattr(client, primary_binding.api_name, None)
+            if not callable(api):
                 raise StandardDataSourceUnavailableError(
-                    f"{primary_binding.package_name} 实时行情接口均不可用。",
+                    f"当前来源包中不存在 {primary_binding.api_name} API。",
                     item_code=item.code,
-                    stage="request_source_api",
+                    stage="resolve_api",
                     connector_code=connector_code.value,
-                    attempts=failures,
+                    api_name=primary_binding.api_name,
+                )
+            parameters: Mapping[str, object] = (
+                {"symbol": index_scope}
+                if primary_binding.api_name == "stock_zh_index_spot_em"
+                else {}
+            )
+            raw = api(**parameters)
+            fetched_at = self._clock().astimezone(UTC)
+            converted = convert_standard_data(
+                item.code,
+                {f"{primary_binding.connector_code}.{primary_binding.api_name}": raw},
+                fetched_at=fetched_at,
+            )
+            if not converted:
+                raise StandardDataSourceUnavailableError(
+                    f"{primary_binding.package_name}.{primary_binding.api_name} "
+                    "未返回可用标准数据。",
+                    item_code=item.code,
+                    stage="convert",
+                    connector_code=connector_code.value,
+                    api_name=primary_binding.api_name,
+                    request_parameters=parameters,
                 )
         except StandardDataRuntimeError:
             raise
@@ -506,12 +619,11 @@ class LiveStandardDataService:
                 connector_code=connector_code.value,
                 original_error=error,
             ) from error
-        assert selected_binding is not None
         return LiveStandardDataResult(
             item_code=item.code,
             source_id=source.id,
-            connector_code=selected_binding.connector_code,
-            api_name=selected_binding.api_name,
+            connector_code=primary_binding.connector_code,
+            api_name=primary_binding.api_name,
             fetched_at=fetched_at,
             rows=converted[:limit],
             row_count=min(len(converted), limit),
@@ -527,4 +639,5 @@ __all__ = (
     "StandardDataRuntimeError",
     "StandardDataSourceUnavailableError",
     "standard_package_request_plans",
+    "validate_persisted_standard_request_plans",
 )

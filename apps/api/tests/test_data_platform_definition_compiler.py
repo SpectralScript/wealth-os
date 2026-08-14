@@ -290,7 +290,7 @@ def test_compiler_produces_stable_topological_artifact_and_hash() -> None:
     assert first.catalog_hash == second.catalog_hash
     assert (
         first.catalog_hash.value
-        == "sha256:1d247560f716957c50651e50278582416f1c44854ce45acbf5aba535304a48c6"
+        == "sha256:080961663646047095b42641903af0fd48a5fb01e477546c5af2d9da68ed64cd"
     )
     assert canonical_json(first) == canonical_json(second)
     assert first.get(AssetKey("example_features")) == first.assets[1]

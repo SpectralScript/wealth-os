@@ -273,7 +273,7 @@ export function researchJobStepText(step: string) {
   const labels: Record<string, string> = {
     execute: "领取任务",
     validate_input: "校验输入",
-    prepare_snapshot: "准备标准数据快照",
+    prepare_snapshot: "准备治理快照",
     run_sandbox: "沙箱执行",
     persist_result: "保存研究记录",
     waiting_retry: "等待重试",

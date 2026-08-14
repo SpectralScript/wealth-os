@@ -28,7 +28,7 @@ from app.application.data.unit_of_work import (
     DataPersistenceError,
     DataPlatformUnitOfWorkFactory,
 )
-from app.domain.data.assets import DataContract
+from app.domain.data.assets import DataContract, DataLayer
 from app.domain.data.canonical import (
     ContentHash,
     canonical_json_bytes,
@@ -58,6 +58,7 @@ from app.domain.data.scope import (
     ReleaseChannel,
     TimeRange,
 )
+from app.domain.data.source_replicas import SourceReplicaStorageProfile
 from app.domain.data.state_machines import (
     AssetMaterializationStatus,
     DefinitionStatus,
@@ -109,6 +110,8 @@ class CanonicalParquetStageRequest:
     contract_definition_hash: ContentHash
     partition_key_hash: ContentHash
     max_bytes: int
+    data_layer: DataLayer = DataLayer.STANDARD
+    storage_policy_hash: ContentHash | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +192,7 @@ class CanonicalCommitRequest:
     max_parquet_bytes: int = 512 * 1024 * 1024
     max_manifest_bytes: int = 4 * 1024 * 1024
     finalize_materialization: bool = True
+    data_layer: DataLayer = DataLayer.STANDARD
 
     def __post_init__(self) -> None:
         for field_name in (
@@ -263,6 +267,8 @@ class CanonicalCommitRequest:
                 raise ValueError(f"{field_name} 必须是正整数。")
         if not isinstance(self.finalize_materialization, bool):
             raise TypeError("finalize_materialization 必须是 bool。")
+        if not isinstance(self.data_layer, DataLayer):
+            raise TypeError("data_layer 必须是 DataLayer。")
         object.__setattr__(self, "batches", batches)
         object.__setattr__(self, "inputs", inputs)
         object.__setattr__(self, "source_provenance", provenance)
@@ -347,6 +353,8 @@ class CanonicalCommitService:
                     contract_definition_hash=request.contract_definition_hash,
                     partition_key_hash=stable_hash(request.partition_key),
                     max_bytes=request.max_parquet_bytes,
+                    data_layer=request.data_layer,
+                    storage_policy_hash=stable_hash(resolved.contract.storage_policy),
                 )
             )
             self._validate_staged_parquet(staged_parquet, report)
@@ -498,6 +506,18 @@ class CanonicalCommitService:
         policy: QualityPolicyVersion,
         definition: MaterializationDefinition,
     ) -> None:
+        has_l1_profile = isinstance(contract.storage_policy.get("source_replica"), Mapping)
+        if request.data_layer is DataLayer.SOURCE_REPLICA:
+            try:
+                SourceReplicaStorageProfile.from_contract(contract)
+            except (KeyError, TypeError, ValueError) as error:
+                raise CanonicalContextError(
+                    "source_replica canonical 提交缺少有效 storage profile。"
+                ) from error
+        elif has_l1_profile:
+            raise CanonicalContextError(
+                "包含 source_replica storage profile 的契约必须按 L1 提交。"
+            )
         if materialization.status is not AssetMaterializationStatus.WRITING:
             raise CanonicalContextError(
                 "只有 writing AssetMaterialization 可以提交 canonical 分区。"

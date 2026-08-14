@@ -78,6 +78,25 @@ describe("DM-32 数据平台前端基础设施", () => {
     expect((error as DataPlatformApiError).diagnostics).toEqual({ stage: "authorize" });
   });
 
+  it("将浏览器网络失败转换为可排查的数据平台错误", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    const error = await createDataPlatformClient("safe-token")
+      .listStandardData()
+      .catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(DataPlatformApiError);
+    expect(error).toMatchObject({
+      category: "network",
+      code: "network_unavailable",
+      message: "浏览器无法连接数据平台 API，请检查本地服务和访问地址。",
+      retryable: true,
+      status: 0,
+      title: "数据平台 API 无法连接",
+    });
+    expect((error as DataPlatformApiError).serverMessage).toContain("API_INTERNAL_BASE_URL");
+  });
+
   it("按需展示标准数据错误的外部服务原始详情", () => {
     const error = new DataPlatformApiError({
       category: "upstream",

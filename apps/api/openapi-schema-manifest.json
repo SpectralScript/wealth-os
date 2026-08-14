@@ -1204,6 +1204,21 @@
           },
           {
             "in": "query",
+            "name": "data_layer",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
             "name": "lifecycle_status",
             "required": false,
             "schema": {
@@ -3386,6 +3401,67 @@
         ]
       }
     },
+    "/api/v1/data/source-connectors/{connector_code}/configuration": {
+      "put": {
+        "deprecated": false,
+        "operation_id": "configure_source_api_v1_data_source_connectors__connector_code__configuration_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataSourceConfiguration"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataSourceCatalogRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/data/source-connectors/{connector_code}/revisions/{connector_revision}/apis": {
       "get": {
         "deprecated": false,
@@ -3578,115 +3654,9 @@
             "HTTPBearer": []
           }
         ]
-      },
-      "post": {
-        "deprecated": false,
-        "operation_id": "create_source_api_v1_data_sources_post",
-        "parameters": [],
-        "request_body": {
-          "content": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataSourceCreate"
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataSourceCatalogRead"
-            }
-          },
-          "403": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "404": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "409": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "422": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "503": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/api/v1/data/sources/{source_id}": {
-      "delete": {
-        "deprecated": false,
-        "operation_id": "delete_source_api_v1_data_sources__source_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "source_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "expected_lock_version",
-            "required": true,
-            "schema": {
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "204": {},
-          "403": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "404": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "409": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "422": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "503": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
       "get": {
         "deprecated": false,
         "operation_id": "get_source_api_v1_data_sources__source_id__get",
@@ -3737,10 +3707,12 @@
             "HTTPBearer": []
           }
         ]
-      },
+      }
+    },
+    "/api/v1/data/sources/{source_id}/enabled": {
       "patch": {
         "deprecated": false,
-        "operation_id": "update_source_api_v1_data_sources__source_id__patch",
+        "operation_id": "set_source_enabled_api_v1_data_sources__source_id__enabled_patch",
         "parameters": [
           {
             "in": "path",
@@ -3754,7 +3726,7 @@
         "request_body": {
           "content": {
             "application/json": {
-              "$ref": "#/components/schemas/DataSourceUpdate"
+              "$ref": "#/components/schemas/DataSourceEnabledUpdate"
             }
           },
           "required": true
@@ -4029,248 +4001,6 @@
         ]
       }
     },
-    "/api/v1/data/standard-items/{item_code}/cache": {
-      "get": {
-        "deprecated": false,
-        "operation_id": "list_standard_data_cache_api_v1_data_standard_items__item_code__cache_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_code",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "required": false,
-            "schema": {
-              "default": "all",
-              "enum": [
-                "all",
-                "fresh",
-                "expired"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "application/json": {
-              "$ref": "#/components/schemas/StandardDataCacheOverviewRead"
-            }
-          },
-          "403": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "404": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "409": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "422": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "503": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/data/standard-items/{item_code}/cache/expired": {
-      "delete": {
-        "deprecated": false,
-        "operation_id": "delete_expired_standard_data_cache_api_v1_data_standard_items__item_code__cache_expired_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_code",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "application/json": {
-              "$ref": "#/components/schemas/StandardDataCacheDeleteRead"
-            }
-          },
-          "403": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "404": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "409": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "422": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "503": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/data/standard-items/{item_code}/cache/{cache_id}": {
-      "delete": {
-        "deprecated": false,
-        "operation_id": "delete_standard_data_cache_api_v1_data_standard_items__item_code__cache__cache_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_code",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "cache_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "application/json": {
-              "$ref": "#/components/schemas/StandardDataCacheDeleteRead"
-            }
-          },
-          "403": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "404": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "409": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "422": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "503": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/data/standard-items/{item_code}/cache/{cache_id}/refresh": {
-      "post": {
-        "deprecated": false,
-        "operation_id": "refresh_standard_data_cache_api_v1_data_standard_items__item_code__cache__cache_id__refresh_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_code",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "cache_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "application/json": {
-              "$ref": "#/components/schemas/CachedStandardDataRead"
-            }
-          },
-          "403": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "404": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "409": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "422": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          },
-          "503": {
-            "application/json": {
-              "$ref": "#/components/schemas/DataPlatformErrorResponse"
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/api/v1/data/standard-items/{item_code}/live": {
       "post": {
         "deprecated": false,
@@ -4332,10 +4062,77 @@
         ]
       }
     },
+    "/api/v1/data/standard-items/{item_code}/partitions": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_standard_data_partitions_api_v1_data_standard_items__item_code__partitions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "fresh",
+                "stale"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StandardDataPartitionOverviewRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/data/standard-items/{item_code}/read": {
       "post": {
         "deprecated": false,
-        "operation_id": "read_cached_standard_data_api_v1_data_standard_items__item_code__read_post",
+        "operation_id": "read_standard_data_api_v1_data_standard_items__item_code__read_post",
         "parameters": [
           {
             "in": "path",
@@ -4349,7 +4146,7 @@
         "request_body": {
           "content": {
             "application/json": {
-              "$ref": "#/components/schemas/CachedStandardDataQueryCreate"
+              "$ref": "#/components/schemas/StandardDataQueryCreate"
             }
           },
           "required": true
@@ -4357,7 +4154,7 @@
         "responses": {
           "200": {
             "application/json": {
-              "$ref": "#/components/schemas/CachedStandardDataRead"
+              "$ref": "#/components/schemas/StandardDataRead"
             }
           },
           "403": {
@@ -12091,121 +11888,6 @@
       ],
       "type": "object"
     },
-    "CachedStandardDataQueryCreate": {
-      "additionalProperties": false,
-      "properties": {
-        "end": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "filters": {
-          "default": [],
-          "items": {
-            "$ref": "#/components/schemas/StandardDataFilterCreate"
-          },
-          "maxItems": 20,
-          "type": "array"
-        },
-        "limit": {
-          "default": 5000,
-          "maximum": 20000.0,
-          "minimum": 1.0,
-          "type": "integer"
-        },
-        "object_ids": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "maxItems": 100,
-          "type": "array"
-        },
-        "refresh": {
-          "default": "if_stale",
-          "enum": [
-            "if_stale",
-            "force",
-            "cache_only"
-          ],
-          "type": "string"
-        },
-        "start": {
-          "format": "date-time",
-          "type": "string"
-        }
-      },
-      "required": [
-        "start",
-        "end"
-      ],
-      "type": "object"
-    },
-    "CachedStandardDataRead": {
-      "properties": {
-        "cache_scope": {
-          "enum": [
-            "global",
-            "exchange",
-            "instrument",
-            "index",
-            "fund",
-            "market",
-            "series"
-          ],
-          "type": "string"
-        },
-        "cache_status": {
-          "enum": [
-            "hit",
-            "partial_hit",
-            "refreshed"
-          ],
-          "type": "string"
-        },
-        "fetched_at": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "fresh_until": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "item_code": {
-          "type": "string"
-        },
-        "object_ids": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "row_count": {
-          "type": "integer"
-        },
-        "rows": {
-          "items": {
-            "additionalProperties": true,
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "truncated": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "item_code",
-        "cache_status",
-        "cache_scope",
-        "object_ids",
-        "fetched_at",
-        "fresh_until",
-        "rows",
-        "row_count",
-        "truncated"
-      ],
-      "type": "object"
-    },
     "ComponentHealth": {
       "properties": {
         "display_name": {
@@ -13810,11 +13492,30 @@
         "asset_kind": {
           "type": "string"
         },
+        "asset_subtype": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "classification": {
           "type": "string"
         },
         "created_at": {
           "format": "date-time",
+          "type": "string"
+        },
+        "data_layer": {
+          "enum": [
+            "source_replica",
+            "standard",
+            "derived",
+            "application_dataset"
+          ],
           "type": "string"
         },
         "domain": {
@@ -13844,6 +13545,8 @@
         "domain",
         "owner",
         "asset_kind",
+        "data_layer",
+        "asset_subtype",
         "classification",
         "visibility",
         "lifecycle_status",
@@ -14815,7 +14518,7 @@
       ],
       "type": "object"
     },
-    "DataSourceCreate": {
+    "DataSourceConfiguration": {
       "additionalProperties": false,
       "properties": {
         "compliance_policy": {
@@ -14825,11 +14528,6 @@
         "config": {
           "additionalProperties": true,
           "type": "object"
-        },
-        "connector_code": {
-          "maxLength": 96,
-          "minLength": 1,
-          "type": "string"
         },
         "connector_revision": {
           "minimum": 1.0,
@@ -14864,8 +14562,23 @@
           ],
           "writeOnly": true
         },
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
         "environment": {
           "type": "string"
+        },
+        "expected_lock_version": {
+          "anyOf": [
+            {
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "health_check_interval_seconds": {
           "default": 3600,
@@ -14881,19 +14594,29 @@
         "quota_policy": {
           "additionalProperties": true,
           "type": "object"
-        },
-        "source_key": {
-          "maxLength": 160,
-          "minLength": 1,
-          "type": "string"
         }
       },
       "required": [
-        "connector_code",
         "connector_revision",
-        "source_key",
         "name",
         "environment"
+      ],
+      "type": "object"
+    },
+    "DataSourceEnabledUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "expected_lock_version": {
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "expected_lock_version",
+        "enabled"
       ],
       "type": "object"
     },
@@ -14946,6 +14669,9 @@
           "type": "string"
         },
         "credential_configured": {
+          "type": "boolean"
+        },
+        "enabled": {
           "type": "boolean"
         },
         "environment": {
@@ -15002,6 +14728,7 @@
         "health_check_interval_seconds",
         "quota_policy",
         "compliance_policy",
+        "enabled",
         "created_by",
         "updated_by",
         "lock_version"
@@ -15101,115 +14828,6 @@
         "health_status",
         "last_schema_probe_at",
         "lock_version"
-      ],
-      "type": "object"
-    },
-    "DataSourceUpdate": {
-      "additionalProperties": false,
-      "properties": {
-        "compliance_policy": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "config": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "credential_ref": {
-          "anyOf": [
-            {
-              "maxLength": 500,
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "writeOnly": true
-        },
-        "credentials": {
-          "anyOf": [
-            {
-              "additionalProperties": {
-                "format": "password",
-                "type": "string",
-                "writeOnly": true
-              },
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "writeOnly": true
-        },
-        "environment": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "expected_lock_version": {
-          "minimum": 1.0,
-          "type": "integer"
-        },
-        "health_check_interval_seconds": {
-          "anyOf": [
-            {
-              "maximum": 604800.0,
-              "minimum": 300.0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "name": {
-          "anyOf": [
-            {
-              "maxLength": 160,
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "quota_policy": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "expected_lock_version"
       ],
       "type": "object"
     },
@@ -26357,6 +25975,18 @@
             "$ref": "#/components/schemas/SourceApiParameterRead"
           },
           "type": "array"
+        },
+        "referenced_by": {
+          "items": {
+            "$ref": "#/components/schemas/SourceApiStandardDataReferenceRead"
+          },
+          "type": "array"
+        },
+        "source_replica_asset_keys": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -26365,7 +25995,24 @@
         "description",
         "documentation_url",
         "category_path",
-        "parameters"
+        "parameters",
+        "referenced_by",
+        "source_replica_asset_keys"
+      ],
+      "type": "object"
+    },
+    "SourceApiStandardDataReferenceRead": {
+      "properties": {
+        "item_code": {
+          "type": "string"
+        },
+        "item_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_code",
+        "item_name"
       ],
       "type": "object"
     },
@@ -26815,121 +26462,6 @@
       ],
       "type": "object"
     },
-    "StandardDataCacheDeleteRead": {
-      "properties": {
-        "deleted_count": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "deleted_count"
-      ],
-      "type": "object"
-    },
-    "StandardDataCacheEntryRead": {
-      "properties": {
-        "api_names": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "cache_id": {
-          "type": "string"
-        },
-        "connector_code": {
-          "type": "string"
-        },
-        "converter_ref": {
-          "type": "string"
-        },
-        "fetched_at": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "fresh_until": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "is_fresh": {
-          "type": "boolean"
-        },
-        "item_code": {
-          "type": "string"
-        },
-        "range_end": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "range_start": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "row_count": {
-          "type": "integer"
-        },
-        "scope_identity": {
-          "type": "string"
-        },
-        "scope_kind": {
-          "type": "string"
-        },
-        "source_id": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "cache_id",
-        "item_code",
-        "scope_kind",
-        "scope_identity",
-        "range_start",
-        "range_end",
-        "fetched_at",
-        "fresh_until",
-        "source_id",
-        "connector_code",
-        "api_names",
-        "converter_ref",
-        "row_count",
-        "is_fresh"
-      ],
-      "type": "object"
-    },
-    "StandardDataCacheOverviewRead": {
-      "properties": {
-        "entries": {
-          "items": {
-            "$ref": "#/components/schemas/StandardDataCacheEntryRead"
-          },
-          "type": "array"
-        },
-        "expired_count": {
-          "type": "integer"
-        },
-        "fresh_count": {
-          "type": "integer"
-        },
-        "item_code": {
-          "type": "string"
-        },
-        "row_count": {
-          "type": "integer"
-        },
-        "total": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "item_code",
-        "entries",
-        "total",
-        "fresh_count",
-        "expired_count",
-        "row_count"
-      ],
-      "type": "object"
-    },
     "StandardDataExpirationPolicyRead": {
       "properties": {
         "cutoff_time": {
@@ -27200,6 +26732,16 @@
           },
           "type": "array"
         },
+        "storage_strategy": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StandardDataStorageStrategyRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "update_policy": {
           "$ref": "#/components/schemas/StandardDataUpdatePolicyRead"
         }
@@ -27216,6 +26758,297 @@
         "update_policy",
         "fusion_strategy",
         "converter_ref"
+      ],
+      "type": "object"
+    },
+    "StandardDataPartitionOverviewRead": {
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/components/schemas/StandardDataPartitionRead"
+          },
+          "type": "array"
+        },
+        "fresh_count": {
+          "type": "integer"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "stale_count": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item_code",
+        "entries",
+        "total",
+        "fresh_count",
+        "stale_count",
+        "row_count"
+      ],
+      "type": "object"
+    },
+    "StandardDataPartitionRead": {
+      "properties": {
+        "byte_size": {
+          "type": "integer"
+        },
+        "converter_ref": {
+          "type": "string"
+        },
+        "fresh_until": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "input_hash": {
+          "type": "string"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "materialized_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "object_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object_uri": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "partition_id": {
+          "type": "string"
+        },
+        "partition_key": {
+          "type": "string"
+        },
+        "primary_key": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "range_end": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "range_start": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "scope_identity": {
+          "type": "string"
+        },
+        "scope_kind": {
+          "type": "string"
+        },
+        "source_partition_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "partition_id",
+        "item_code",
+        "scope_kind",
+        "scope_identity",
+        "partition_key",
+        "input_hash",
+        "converter_ref",
+        "primary_key",
+        "range_start",
+        "range_end",
+        "materialized_at",
+        "fresh_until",
+        "object_uri",
+        "object_hash",
+        "byte_size",
+        "row_count",
+        "source_partition_ids"
+      ],
+      "type": "object"
+    },
+    "StandardDataQueryCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "filters": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/StandardDataFilterCreate"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "limit": {
+          "default": 5000,
+          "maximum": 20000.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "object_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "refresh": {
+          "default": "if_missing_or_stale",
+          "enum": [
+            "if_missing_or_stale",
+            "rematerialize",
+            "stored_only"
+          ],
+          "type": "string"
+        },
+        "start": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "StandardDataRead": {
+      "properties": {
+        "empty_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "materialized_partitions_empty",
+                "no_rows_in_range",
+                "filters_excluded_all"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fresh_until": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "matched_row_count": {
+          "type": "integer"
+        },
+        "materialization_status": {
+          "enum": [
+            "reused",
+            "partial_materialized",
+            "materialized"
+          ],
+          "type": "string"
+        },
+        "materialized_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "object_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "partition_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "partition_row_count": {
+          "type": "integer"
+        },
+        "range_row_count": {
+          "type": "integer"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "snapshot_hash": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "storage_scope": {
+          "enum": [
+            "global",
+            "exchange",
+            "instrument",
+            "index",
+            "fund",
+            "market",
+            "series"
+          ],
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_code",
+        "materialization_status",
+        "storage_scope",
+        "object_ids",
+        "snapshot_id",
+        "snapshot_hash",
+        "partition_ids",
+        "materialized_at",
+        "fresh_until",
+        "partition_row_count",
+        "range_row_count",
+        "matched_row_count",
+        "empty_reason",
+        "rows",
+        "row_count",
+        "truncated"
       ],
       "type": "object"
     },
@@ -27254,20 +27087,101 @@
       ],
       "type": "object"
     },
-    "StandardDataUpdatePolicyRead": {
+    "StandardDataStorageStrategyRead": {
       "properties": {
-        "cache_scope": {
+        "coverage_mode": {
+          "enum": [
+            "snapshot",
+            "partition"
+          ],
+          "type": "string"
+        },
+        "duplicate_detection": {
+          "type": "string"
+        },
+        "entity_key_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "l1_request_scope": {
+          "enum": [
+            "global_snapshot",
+            "market_snapshot",
+            "entity_range",
+            "series_range"
+          ],
+          "type": "string"
+        },
+        "load_mode": {
+          "enum": [
+            "snapshot_replace",
+            "append_partition",
+            "mutable_window",
+            "revision_append"
+          ],
+          "type": "string"
+        },
+        "logical_partition_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "logical_partition_rule": {
+          "type": "string"
+        },
+        "lookup_index_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "missing_range_rule": {
+          "type": "string"
+        },
+        "partition_granularity": {
+          "enum": [
+            "none",
+            "month",
+            "year"
+          ],
+          "type": "string"
+        },
+        "partition_timezone": {
+          "type": "string"
+        },
+        "physical_partition_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "physical_partition_rule": {
+          "type": "string"
+        },
+        "primary_key_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "shape": {
+          "enum": [
+            "small_snapshot",
+            "append_timeseries",
+            "mutable_series",
+            "revisioned_facts",
+            "effective_intervals",
+            "small_revisioned_series",
+            "document_index"
+          ],
+          "type": "string"
+        },
+        "time_field": {
           "anyOf": [
             {
-              "enum": [
-                "global",
-                "exchange",
-                "instrument",
-                "index",
-                "fund",
-                "market",
-                "series"
-              ],
               "type": "string"
             },
             {
@@ -27275,6 +27189,38 @@
             }
           ]
         },
+        "write_mode": {
+          "enum": [
+            "snapshot_replace",
+            "upsert_by_primary_key",
+            "append_revision"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "shape",
+        "write_mode",
+        "load_mode",
+        "primary_key_fields",
+        "entity_key_fields",
+        "time_field",
+        "partition_timezone",
+        "partition_granularity",
+        "coverage_mode",
+        "logical_partition_fields",
+        "physical_partition_fields",
+        "logical_partition_rule",
+        "physical_partition_rule",
+        "lookup_index_fields",
+        "l1_request_scope",
+        "duplicate_detection",
+        "missing_range_rule"
+      ],
+      "type": "object"
+    },
+    "StandardDataUpdatePolicyRead": {
+      "properties": {
         "cadence": {
           "type": "string"
         },
@@ -27308,9 +27254,28 @@
           ],
           "type": "string"
         },
+        "storage_scope": {
+          "anyOf": [
+            {
+              "enum": [
+                "global",
+                "exchange",
+                "instrument",
+                "index",
+                "fund",
+                "market",
+                "series"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "trigger": {
           "enum": [
-            "on_request_cached",
+            "on_request_materialized",
             "on_request"
           ],
           "type": "string"
@@ -27322,7 +27287,7 @@
         "cadence",
         "description",
         "expiration_policy",
-        "cache_scope",
+        "storage_scope",
         "requires_object_ids",
         "object_id_parameter"
       ],

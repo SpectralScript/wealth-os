@@ -105,6 +105,13 @@ _DEFAULT_DEFINITIONS: Final[dict[str, ErrorDefinition]] = {
         "请检查数据源配置、连接健康、接口权限和上游服务状态后重试。",
         True,
     ),
+    "source_disabled": ErrorDefinition(
+        "固定数据源已禁用",
+        "标准数据绑定的固定数据源当前已禁用，不能拉取新数据。",
+        "configuration",
+        "如需补齐或刷新数据，请先启用固定数据源；已有标准数据仍可直接读取。",
+        False,
+    ),
     "source_control_unavailable": ErrorDefinition(
         "外部数据源管理暂时不可用",
         "外部数据源配置或健康检查服务当前不可用。",

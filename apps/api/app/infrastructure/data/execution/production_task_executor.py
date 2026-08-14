@@ -382,6 +382,7 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
                 ),
                 release_channel=_release_channel(facts.run),
                 finalize_materialization=False,
+                data_layer=asset.data_layer,
             )
         )
         check_codes = {
@@ -615,6 +616,11 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
         fetched_source: _FetchedSourceInput | None = None
         transient_source_responses: dict[str, bytes] = {}
         if source_inputs:
+            if len(source_inputs) != 1:
+                raise TaskOperationFailure(
+                    RunErrorCode.INVALID_REQUEST,
+                    "单个 L1 物化任务必须且只能绑定一个 SourceStream 输入。",
+                )
             fetched_source = self._fetch_source_response(
                 context=context,
                 facts=facts,
@@ -640,21 +646,52 @@ class ProductionDataPlaneTaskExecutor(DataPlaneTaskExecutor):
             if item.input_kind is MaterializationInputKind.ASSET_SNAPSHOT
         )
         referenced = self._referenced_snapshots(facts.run)
-        for item, snapshot in zip(upstream_inputs, referenced, strict=False):
-            ref = _snapshot_ref(snapshot)
+        snapshots_by_asset_id: dict[str, DatasetSnapshot] = {}
+        for snapshot in referenced:
+            if snapshot.data_asset_id in snapshots_by_asset_id:
+                raise TaskOperationFailure(
+                    RunErrorCode.INVALID_REQUEST,
+                    "同一个上游 DataAsset 不能冻结多个 Snapshot。",
+                )
+            snapshots_by_asset_id[snapshot.data_asset_id] = snapshot
+
+        bound_asset_ids: set[str] = set()
+        with self._factory() as unit_of_work:
+            upstream_assets = {
+                item.input_name: unit_of_work.data_assets.get_by_key(item.upstream_asset_key)
+                for item in upstream_inputs
+                if item.upstream_asset_key is not None
+            }
+        for item in upstream_inputs:
+            upstream_asset = upstream_assets.get(item.input_name)
+            if upstream_asset is None:
+                raise TaskOperationFailure(
+                    RunErrorCode.INVALID_REQUEST,
+                    f"transform 输入 {item.input_name} 引用的上游 DataAsset 不存在。",
+                )
+            bound_snapshot = snapshots_by_asset_id.get(upstream_asset.id)
+            if bound_snapshot is None:
+                if item.required:
+                    raise TaskOperationFailure(
+                        RunErrorCode.INVALID_REQUEST,
+                        f"transform 缺少 required 上游 Snapshot 输入 {item.input_name}。",
+                    )
+                continue
+            bound_asset_ids.add(upstream_asset.id)
+            ref = _snapshot_ref(bound_snapshot)
             snapshot_bindings.append(SnapshotInputBinding(item.input_name, ref))
             canonical_inputs.append(
                 CanonicalInputRef(
                     CanonicalInputKind.DATASET_SNAPSHOT,
-                    snapshot.id,
+                    bound_snapshot.id,
                     ref.manifest_hash,
                 )
             )
-        missing_required = len(referenced) < sum(item.required for item in upstream_inputs)
-        if missing_required:
+        unexpected_asset_ids = set(snapshots_by_asset_id) - bound_asset_ids
+        if unexpected_asset_ids:
             raise TaskOperationFailure(
                 RunErrorCode.INVALID_REQUEST,
-                "transform 缺少冻结上游 Snapshot 输入。",
+                "transform 冻结了未在 MaterializationDefinition 中声明的上游 Snapshot。",
             )
         started = self._clock()
         runner = MaterializationRunner(

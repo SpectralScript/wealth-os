@@ -1156,7 +1156,7 @@ describe("目标组合与再平衡", () => {
     );
     expect(await screen.findByText("目标风险快照")).toBeTruthy();
     expect(screen.getByText("因子风险就绪")).toBeTruthy();
-    expect(screen.getByText("数据 Snapshot snapshot")).toBeTruthy();
+    expect(screen.getByText("治理快照 snapshot")).toBeTruthy();
     expect(screen.getByText("29 期")).toBeTruthy();
     expect(screen.getByText("因子方差贡献")).toBeTruthy();
     expect(screen.getByText("特异风险贡献前五")).toBeTruthy();
@@ -1511,7 +1511,7 @@ describe("目标组合与再平衡", () => {
     renderPanel();
 
     expect(await screen.findByText("预计换手")).toBeTruthy();
-    expect(screen.getByText("交易 Snapshot snapshot")).toBeTruthy();
+    expect(screen.getByText("交易治理快照 snapshot")).toBeTruthy();
     expect(screen.getByText("交易日历 calendar")).toBeTruthy();
     expect(screen.getByText("交易状态 status-p")).toBeTruthy();
     expect(screen.getByText("production Release")).toBeTruthy();

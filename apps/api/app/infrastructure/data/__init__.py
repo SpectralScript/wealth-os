@@ -86,8 +86,18 @@ from app.infrastructure.data.materialization_fact_models import (
     ImmutableCanonicalPartitionError,
     ImmutableExtractionEventError,
     ImmutableRawObjectError,
+    ImmutableSourceReplicaCoverageError,
+    ImmutableStandardDataCoverageError,
     MaterializationFactReferenceError,
     RawObjectModel,
+    SourceReplicaCoverageEvidenceModel,
+    StandardDataCoverageEvidenceModel,
+)
+from app.infrastructure.data.materialized_standard_data import (
+    SourceReplicaPartitionModel,
+    SqlAlchemyLayeredDataPartitionStore,
+    StandardDataPartitionModel,
+    StandardDataSnapshotModel,
 )
 from app.infrastructure.data.models import (
     AssetCheckDefinitionModel,
@@ -216,9 +226,11 @@ from app.infrastructure.data.repositories import (
     SqlAlchemySourceHealthCheckRepository,
     SqlAlchemySourceQuotaAccountRepository,
     SqlAlchemySourceQuotaLedgerRepository,
+    SqlAlchemySourceReplicaCoverageRepository,
     SqlAlchemySourceRepository,
     SqlAlchemySourceSelectionPolicyRepository,
     SqlAlchemySourceStreamRepository,
+    SqlAlchemyStandardDataCoverageRepository,
     SqlAlchemyStreamDefinitionRepository,
 )
 from app.infrastructure.data.s3_object_stores import (
@@ -237,10 +249,6 @@ from app.infrastructure.data.source_control_models import (
     SourceConfigurationAuditEventModel,
 )
 from app.infrastructure.data.source_probe_gateway import ConnectorSourceProbeGateway
-from app.infrastructure.data.standard_data_cache import (
-    SqlAlchemyStandardDataCacheStore,
-    StandardDataCacheEntryModel,
-)
 from app.infrastructure.data.unit_of_work import (
     DataPlatformSessionFactory,
     SqlAlchemyDataPlatformUnitOfWork,
@@ -308,6 +316,8 @@ __all__ = (
     "ImmutableAssetCheckResultError",
     "ImmutableAssetReleaseError",
     "ImmutableCanonicalPartitionError",
+    "ImmutableSourceReplicaCoverageError",
+    "ImmutableStandardDataCoverageError",
     "ImmutableExtractionEventError",
     "ImmutableHealthFactError",
     "ImmutableLineageEventError",
@@ -331,6 +341,8 @@ __all__ = (
     "QueryReceiptModel",
     "QueryReceiptReferenceError",
     "RawObjectModel",
+    "SourceReplicaCoverageEvidenceModel",
+    "StandardDataCoverageEvidenceModel",
     "RawObjectWriteIntentModel",
     "LocalRawObjectStore",
     "LocalImmutableObjectBackend",
@@ -387,12 +399,16 @@ __all__ = (
     "SqlAlchemySourceHealthCheckRepository",
     "SqlAlchemySourceQuotaAccountRepository",
     "SqlAlchemySourceQuotaLedgerRepository",
+    "SqlAlchemySourceReplicaCoverageRepository",
+    "SqlAlchemyStandardDataCoverageRepository",
     "SqlAlchemySourceRepository",
     "SqlAlchemySourceSelectionPolicyRepository",
     "SqlAlchemySourceStreamRepository",
     "SqlAlchemyStreamDefinitionRepository",
-    "SqlAlchemyStandardDataCacheStore",
-    "StandardDataCacheEntryModel",
+    "SourceReplicaPartitionModel",
+    "SqlAlchemyLayeredDataPartitionStore",
+    "StandardDataPartitionModel",
+    "StandardDataSnapshotModel",
     "StreamDefinitionModel",
     "AKSHARE_CONNECTOR_CODE",
     "AKSHARE_HIST_COLUMNS",

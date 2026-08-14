@@ -98,6 +98,14 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
+    def allowed_origin_regex(self) -> str | None:
+        """开发环境允许任意本机回环端口，部署环境仍使用精确白名单。"""
+
+        if self.environment != "development":
+            return None
+        return r"^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$"
+
+    @property
     def allowed_document_archive_hosts(self) -> frozenset[str]:
         return frozenset(
             host.strip() for host in self.document_archive_allowed_hosts.split(",") if host.strip()

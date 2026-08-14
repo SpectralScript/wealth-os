@@ -364,6 +364,7 @@ class S3CanonicalObjectStore:
         request: CanonicalParquetStageRequest,
     ) -> StagedCanonicalArtifact:
         metadata = {
+            b"wealth_quant.data_layer": request.data_layer.value.encode(),
             b"wealth_quant.contract_id": request.contract_id.encode(),
             b"wealth_quant.contract_version": str(request.contract_version).encode(),
             b"wealth_quant.contract_schema_hash": str(
@@ -376,6 +377,10 @@ class S3CanonicalObjectStore:
                 request.partition_key_hash
             ).encode(),
         }
+        if request.storage_policy_hash is not None:
+            metadata[b"wealth_quant.storage_policy_hash"] = str(
+                request.storage_policy_hash
+            ).encode()
         sink = pa.BufferOutputStream()
         schema = request.batches[0].schema.with_metadata(metadata)
         writer = pq.ParquetWriter(

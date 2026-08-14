@@ -25,8 +25,8 @@ export const dataPlatformQueryKeys = {
   },
   standardData: {
     all: () => [...dataPlatformQueryKeys.all, "standard-data"] as const,
-    cache: (itemCode: string, status: "all" | "expired" | "fresh" = "all") =>
-      [...dataPlatformQueryKeys.standardData.detail(itemCode), "cache", status] as const,
+    partitions: (itemCode: string, status: "all" | "fresh" | "stale" = "all") =>
+      [...dataPlatformQueryKeys.standardData.detail(itemCode), "partitions", status] as const,
     detail: (itemCode: string) =>
       [...dataPlatformQueryKeys.standardData.all(), "detail", itemCode] as const,
     list: (search: string) =>

@@ -72,20 +72,20 @@ export function DataQualityWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="这里检查平台标准数据是否缺失、重复、延迟或异常，并跟踪问题是否已确认、解决或限期豁免。来源原始数据不会在此直接供业务使用。"
+      description="这里检查各层数据资产的契约、覆盖、主键、新鲜度和异常值，并跟踪问题是否已确认、解决或限期豁免。L1 来源副本和 L2 标准数据使用各自契约检查。"
       title="数据质量"
     >
       <Card>
         <CardHeader>
-          <CardTitle>标准数据范围</CardTitle>
+          <CardTitle>数据资产范围</CardTitle>
           <CardDescription>
-            输入标准数据标识可查看对应检查结果；处理问题不会改写首次生成的检查记录。
+            输入数据资产标识可查看对应检查结果；处理问题不会改写首次生成的检查记录。
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={applyAsset}>
             <Field className="flex-1">
-              <FieldLabel htmlFor="quality-asset-key">标准数据标识</FieldLabel>
+              <FieldLabel htmlFor="quality-asset-key">数据资产标识</FieldLabel>
               <FieldDescription>例如 cn_a_daily_bars；留空查看全部问题。</FieldDescription>
               <Input
                 id="quality-asset-key"
@@ -119,7 +119,7 @@ export function DataQualityWorkspace() {
           ) : null}
           {issues.data?.items.length === 0 ? (
             <DataPlatformEmptyState title="没有匹配的质量问题">
-              当前标准数据范围内没有待处置问题。
+              当前数据资产范围内没有待处置问题。
             </DataPlatformEmptyState>
           ) : null}
           {issues.data && issues.data.items.length > 0 ? (
@@ -127,7 +127,7 @@ export function DataQualityWorkspace() {
               <TableHeader>
                 <TableRow>
                   <TableHead>问题</TableHead>
-                  <TableHead>标准数据</TableHead>
+                  <TableHead>数据资产</TableHead>
                   <TableHead>状态</TableHead>
                   <TableHead>负责人</TableHead>
                   <TableHead>检查证据</TableHead>
@@ -170,14 +170,14 @@ export function DataQualityWorkspace() {
           <CardTitle>首次检查结果</CardTitle>
           <CardDescription>
             {selectedAsset
-              ? `当前标准数据：${selectedAsset}`
-              : "输入标准数据标识后加载检查结果。"}
+              ? `当前数据资产：${selectedAsset}`
+              : "输入数据资产标识后加载检查结果。"}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {!selectedAsset ? (
             <DataPlatformEmptyState title="尚未选择资产">
-              请输入标准数据标识，避免一次读取过多记录。
+              请输入数据资产标识，避免一次读取过多记录。
             </DataPlatformEmptyState>
           ) : null}
           {checks.isPending && selectedAsset ? (
@@ -191,7 +191,7 @@ export function DataQualityWorkspace() {
           ) : null}
           {checks.data?.items.length === 0 ? (
             <DataPlatformEmptyState title="没有检查结果">
-              该项标准数据尚未产生检查结果。
+              该项数据资产尚未产生检查结果。
             </DataPlatformEmptyState>
           ) : null}
           {checks.data && checks.data.items.length > 0 ? (

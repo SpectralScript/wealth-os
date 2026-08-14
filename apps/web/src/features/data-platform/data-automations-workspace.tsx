@@ -96,12 +96,12 @@ export function DataAutomationsWorkspace() {
         queryKey: dataPlatformQueryKeys.automations.all(),
       });
       setForm(initialForm);
-      notify({ message: "标准数据拉取计划草稿已创建。", variant: "success" });
+      notify({ message: "数据资产自动化草稿已创建。", variant: "success" });
     },
   });
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能管理标准数据拉取计划。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能管理数据资产自动化。</LoginRequiredState>;
   }
 
   function submitCreate(event: FormEvent<HTMLFormElement>) {
@@ -126,31 +126,31 @@ export function DataAutomationsWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="这里为标准数据设置拉取方式。系统按标准数据的生成规则读取外部响应，在内存中完成转换和检查，只保存符合平台口径的标准数据。"
-      title="标准数据拉取"
+      description="这里为数据资产设置手动、定时、周期、交易日历或上游发布触发。每次运行冻结目标、范围和定义版本，并按层级依赖物化、检查或发布。"
+      title="数据资产自动化"
     >
       <Card>
         <CardHeader>
-          <CardTitle>拉取方式</CardTitle>
+          <CardTitle>触发方式</CardTitle>
           <CardDescription>
-            外部响应只用于本次转换，不会单独保存；每次拉取的来源、时间、响应哈希和处理结果仍会记录，便于排查。
+            只有 L1 任务可以访问外部来源；传输正文仅在许可与审计策略允许时保存为 RawObject 证据，不属于四层业务数据。
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-3">
-          <PullMode title="实时拉取">在计划详情中点击“立即拉取”，马上生成最新标准数据。</PullMode>
-          <PullMode title="定时拉取">在指定时间或交易日开收盘后执行，适合日频数据。</PullMode>
-          <PullMode title="周期拉取">按固定间隔重复执行，适合需要持续更新的数据。</PullMode>
+          <PullMode title="手动触发">在计划详情中点击“立即运行”，按冻结范围执行一次。</PullMode>
+          <PullMode title="定时或交易日历">在指定时刻或交易日事件后执行，适合日频资产。</PullMode>
+          <PullMode title="周期或上游发布">按固定间隔或上游资产发布事件执行。</PullMode>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>标准数据拉取计划</CardTitle>
+          <CardTitle>数据资产自动化计划</CardTitle>
           <CardDescription>
-            在这里查看计划是否启用、何时拉取和处理哪些标准数据；可用操作以系统当前状态为准。
+            在这里查看计划是否启用、何时触发、目标资产和执行范围；可用操作以系统当前状态为准。
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {automationsQuery.isPending ? <LoadingState>正在加载标准数据拉取计划…</LoadingState> : null}
+          {automationsQuery.isPending ? <LoadingState>正在加载数据资产自动化计划…</LoadingState> : null}
           {automationsQuery.isError ? (
             <DataPlatformErrorState
               error={automationsQuery.error}
@@ -158,7 +158,7 @@ export function DataAutomationsWorkspace() {
             />
           ) : null}
           {automationsQuery.data?.items.length === 0 ? (
-            <DataPlatformEmptyState title="尚无标准数据拉取计划">
+            <DataPlatformEmptyState title="尚无数据资产自动化计划">
               可在下方创建草稿，检查配置无误后再启用。
             </DataPlatformEmptyState>
           ) : null}
@@ -168,7 +168,7 @@ export function DataAutomationsWorkspace() {
                 <TableRow>
                   <TableHead>计划</TableHead>
                   <TableHead>状态</TableHead>
-                  <TableHead>拉取方式</TableHead>
+                  <TableHead>触发方式</TableHead>
                   <TableHead>选择范围</TableHead>
                   <TableHead>执行目标</TableHead>
                   <TableHead>下次触发</TableHead>
@@ -209,9 +209,9 @@ export function DataAutomationsWorkspace() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>创建标准数据拉取计划</CardTitle>
+          <CardTitle>创建数据资产自动化计划</CardTitle>
           <CardDescription>
-            计划由目标标准数据发起。高级 JSON 只描述时间和数据范围，不应填写代码或凭证。
+            计划由目标数据资产发起。高级 JSON 只描述触发条件和数据范围，不应填写代码或凭证。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -241,7 +241,7 @@ export function DataAutomationsWorkspace() {
                 />
                 <TextField
                   id="automation-asset"
-                  label="目标标准数据标识"
+                  label="目标数据资产标识"
                   onChange={(assetKey) => setForm((current) => ({ ...current, assetKey }))}
                   value={form.assetKey}
                 />
@@ -255,7 +255,7 @@ export function DataAutomationsWorkspace() {
               <div className="grid gap-4 lg:grid-cols-3">
                 <PolicySelect
                   id="automation-trigger"
-                  label="拉取方式"
+                  label="触发方式"
                   onChange={(triggerType) =>
                     setForm((current) => ({ ...current, triggerType }))
                   }
@@ -287,8 +287,8 @@ export function DataAutomationsWorkspace() {
                 />
               </div>
               <Field>
-                <FieldLabel htmlFor="automation-trigger-config">拉取时间配置 JSON</FieldLabel>
-                <FieldDescription>内容随拉取方式变化，提交时由系统做最终校验。</FieldDescription>
+                <FieldLabel htmlFor="automation-trigger-config">触发配置 JSON</FieldLabel>
+                <FieldDescription>内容随触发方式变化，提交时由系统做最终校验。</FieldDescription>
                 <Textarea
                   id="automation-trigger-config"
                   onChange={(event) =>

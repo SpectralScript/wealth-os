@@ -14,6 +14,16 @@ def test_settings_accept_valid_celery_time_limits() -> None:
     assert settings.celery_task_time_limit_seconds == 90
 
 
+def test_development_allows_loopback_web_ports_without_relaxing_deployments() -> None:
+    development = Settings(APP_ENV="development", _env_file=None)
+    production = Settings(APP_ENV="production", _env_file=None)
+
+    assert development.allowed_origin_regex == (
+        r"^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$"
+    )
+    assert production.allowed_origin_regex is None
+
+
 def test_settings_treats_empty_optional_environment_values_as_unset(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

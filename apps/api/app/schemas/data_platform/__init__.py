@@ -14,14 +14,23 @@ from pydantic import (
     StrictFloat,
     StrictInt,
     StrictStr,
+    field_validator,
     model_validator,
 )
 
+from app.domain.data import ContentHash
 from app.schemas.errors import ApiErrorDetailRead
 
 
 class DataPlatformReadModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def serialize_content_hash(cls, value: object) -> object:
+        """在 HTTP DTO 边界把领域哈希值对象转换为稳定字符串。"""
+
+        return str(value) if isinstance(value, ContentHash) else value
 
 
 class DataAssetRead(DataPlatformReadModel):
@@ -32,6 +41,8 @@ class DataAssetRead(DataPlatformReadModel):
     domain: str
     owner: str
     asset_kind: str
+    data_layer: Literal["source_replica", "standard", "derived", "application_dataset"]
+    asset_subtype: str | None
     classification: str
     visibility: str
     lifecycle_status: str
@@ -86,15 +97,53 @@ class StandardDataExpirationPolicyRead(DataPlatformReadModel):
 
 class StandardDataUpdatePolicyRead(DataPlatformReadModel):
     storage_mode: Literal["persisted", "live"]
-    trigger: Literal["on_request_cached", "on_request"]
+    trigger: Literal["on_request_materialized", "on_request"]
     cadence: str
     description: str
     expiration_policy: StandardDataExpirationPolicyRead | None
-    cache_scope: (
+    storage_scope: (
         Literal["global", "exchange", "instrument", "index", "fund", "market", "series"] | None
     )
     requires_object_ids: bool
     object_id_parameter: str | None
+
+
+class StandardDataStorageStrategyRead(DataPlatformReadModel):
+    shape: Literal[
+        "small_snapshot",
+        "append_timeseries",
+        "mutable_series",
+        "revisioned_facts",
+        "effective_intervals",
+        "small_revisioned_series",
+        "document_index",
+    ]
+    write_mode: Literal["snapshot_replace", "upsert_by_primary_key", "append_revision"]
+    load_mode: Literal[
+        "snapshot_replace",
+        "append_partition",
+        "mutable_window",
+        "revision_append",
+    ]
+    primary_key_fields: tuple[str, ...]
+    entity_key_fields: tuple[str, ...]
+    time_field: str | None
+    partition_timezone: str
+    partition_granularity: Literal["none", "month", "year"]
+    coverage_mode: Literal["snapshot", "partition"]
+    logical_partition_fields: tuple[str, ...]
+    physical_partition_fields: tuple[str, ...]
+    logical_partition_rule: str
+    physical_partition_rule: str
+    lookup_index_fields: tuple[str, ...]
+    l1_request_scope: Literal[
+        "global_snapshot",
+        "market_snapshot",
+        "entity_range",
+        "series_range",
+    ]
+    duplicate_detection: str
+    missing_range_rule: str
 
 
 class StandardDataItemRead(DataPlatformReadModel):
@@ -107,6 +156,7 @@ class StandardDataItemRead(DataPlatformReadModel):
     fields: tuple[StandardDataFieldRead, ...]
     sources: tuple[StandardDataSourceBindingRead, ...]
     update_policy: StandardDataUpdatePolicyRead
+    storage_strategy: StandardDataStorageStrategyRead | None = None
     fusion_strategy: str
     converter_ref: str
     query_time_field: str | None = None
@@ -133,18 +183,18 @@ class StandardDataFilterCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class CachedStandardDataQueryCreate(BaseModel):
+class StandardDataQueryCreate(BaseModel):
     object_ids: tuple[str, ...] = Field(default=(), max_length=100)
     start: datetime
     end: datetime
-    refresh: Literal["if_stale", "force", "cache_only"] = "if_stale"
+    refresh: Literal["if_missing_or_stale", "rematerialize", "stored_only"] = "if_missing_or_stale"
     limit: int = Field(default=5_000, ge=1, le=20_000)
     filters: tuple[StandardDataFilterCreate, ...] = Field(default=(), max_length=20)
 
     model_config = ConfigDict(extra="forbid")
 
     @model_validator(mode="after")
-    def validate_range(self) -> CachedStandardDataQueryCreate:
+    def validate_range(self) -> StandardDataQueryCreate:
         if self.start.tzinfo is None or self.end.tzinfo is None:
             raise ValueError("start 和 end 必须使用包含时区的 RFC 3339 日期时间。")
         if self.start >= self.end:
@@ -152,46 +202,56 @@ class CachedStandardDataQueryCreate(BaseModel):
         return self
 
 
-class CachedStandardDataRead(DataPlatformReadModel):
+class StandardDataRead(DataPlatformReadModel):
     item_code: str
-    cache_status: Literal["hit", "partial_hit", "refreshed"]
-    cache_scope: Literal["global", "exchange", "instrument", "index", "fund", "market", "series"]
+    materialization_status: Literal["reused", "partial_materialized", "materialized"]
+    storage_scope: Literal["global", "exchange", "instrument", "index", "fund", "market", "series"]
     object_ids: tuple[str, ...]
-    fetched_at: datetime
+    snapshot_id: str
+    snapshot_hash: str
+    partition_ids: tuple[str, ...]
+    materialized_at: datetime
     fresh_until: datetime
+    partition_row_count: int
+    range_row_count: int
+    matched_row_count: int
+    empty_reason: Literal[
+        "materialized_partitions_empty",
+        "no_rows_in_range",
+        "filters_excluded_all",
+    ] | None
     rows: tuple[dict[str, object], ...]
     row_count: int
     truncated: bool
 
 
-class StandardDataCacheEntryRead(DataPlatformReadModel):
-    cache_id: str
+class StandardDataPartitionRead(DataPlatformReadModel):
+    partition_id: str
     item_code: str
     scope_kind: str
     scope_identity: str
+    partition_key: str
+    input_hash: str
+    converter_ref: str
+    primary_key: tuple[str, ...]
     range_start: datetime
     range_end: datetime
-    fetched_at: datetime
+    materialized_at: datetime
     fresh_until: datetime
-    source_id: str
-    connector_code: str
-    api_names: tuple[str, ...]
-    converter_ref: str
+    object_uri: str | None
+    object_hash: str | None
+    byte_size: int
     row_count: int
-    is_fresh: bool
+    source_partition_ids: tuple[str, ...]
 
 
-class StandardDataCacheOverviewRead(DataPlatformReadModel):
+class StandardDataPartitionOverviewRead(DataPlatformReadModel):
     item_code: str
-    entries: tuple[StandardDataCacheEntryRead, ...]
+    entries: tuple[StandardDataPartitionRead, ...]
     total: int
     fresh_count: int
-    expired_count: int
+    stale_count: int
     row_count: int
-
-
-class StandardDataCacheDeleteRead(DataPlatformReadModel):
-    deleted_count: int
 
 
 class LiveStandardDataRead(DataPlatformReadModel):
@@ -359,6 +419,11 @@ class SourceApiParameterRead(DataPlatformReadModel):
     description: str
 
 
+class SourceApiStandardDataReferenceRead(DataPlatformReadModel):
+    item_code: str
+    item_name: str
+
+
 class SourceApiRead(DataPlatformReadModel):
     api_name: str
     display_name: str
@@ -366,6 +431,8 @@ class SourceApiRead(DataPlatformReadModel):
     documentation_url: str | None
     category_path: tuple[str, ...]
     parameters: tuple[SourceApiParameterRead, ...]
+    referenced_by: tuple[SourceApiStandardDataReferenceRead, ...]
+    source_replica_asset_keys: tuple[str, ...]
 
 
 class SourceApiGroupRead(DataPlatformReadModel):
@@ -417,6 +484,7 @@ class DataSourceRead(DataPlatformReadModel):
     health_check_interval_seconds: int
     quota_policy: dict[str, object]
     compliance_policy: dict[str, object]
+    enabled: bool
     created_by: str
     updated_by: str
     lock_version: int
@@ -510,10 +578,9 @@ class SourceConnectionTestCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class DataSourceCreate(BaseModel):
-    connector_code: str = Field(min_length=1, max_length=96)
+class DataSourceConfiguration(BaseModel):
     connector_revision: int = Field(ge=1)
-    source_key: str = Field(min_length=1, max_length=160)
+    expected_lock_version: int | None = Field(default=None, ge=1)
     name: str = Field(min_length=1, max_length=160)
     environment: str
     credential_ref: str | None = Field(
@@ -527,6 +594,7 @@ class DataSourceCreate(BaseModel):
         json_schema_extra={"writeOnly": True},
     )
     config: dict[str, object] = Field(default_factory=dict)
+    enabled: bool = False
     health_check_interval_seconds: int = Field(default=3600, ge=300, le=604800)
     quota_policy: dict[str, object] = Field(default_factory=dict)
     compliance_policy: dict[str, object] = Field(default_factory=dict)
@@ -534,24 +602,9 @@ class DataSourceCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class DataSourceUpdate(BaseModel):
+class DataSourceEnabledUpdate(BaseModel):
     expected_lock_version: int = Field(ge=1)
-    name: str | None = Field(default=None, min_length=1, max_length=160)
-    environment: str | None = None
-    credential_ref: str | None = Field(
-        default=None,
-        min_length=1,
-        max_length=500,
-        json_schema_extra={"writeOnly": True},
-    )
-    credentials: dict[str, SecretStr] | None = Field(
-        default=None,
-        json_schema_extra={"writeOnly": True},
-    )
-    config: dict[str, object] | None = None
-    health_check_interval_seconds: int | None = Field(default=None, ge=300, le=604800)
-    quota_policy: dict[str, object] | None = None
-    compliance_policy: dict[str, object] | None = None
+    enabled: bool
 
     model_config = ConfigDict(extra="forbid")
 

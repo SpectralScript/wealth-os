@@ -1054,7 +1054,7 @@ def test_g3_stage_surface_repository_coverage_and_static_boundaries() -> None:
     assert all(hasattr(data_application, name) for name in G3_APPLICATION_SURFACE)
     assert G3_INFRASTRUCTURE_SURFACE <= set(data_infrastructure.__all__)
     assert all(hasattr(data_infrastructure, name) for name in G3_INFRASTRUCTURE_SURFACE)
-    assert len(REPOSITORY_BINDINGS) == 36
+    assert len(REPOSITORY_BINDINGS) == 37
     assert G3_REPOSITORY_BINDINGS <= set(REPOSITORY_BINDINGS)
 
     forbidden_edges: list[str] = []

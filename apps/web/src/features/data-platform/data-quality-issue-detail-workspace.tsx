@@ -112,7 +112,7 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
           </Link>
         </Button>
       }
-      description="这里查看平台标准数据的质量问题和首次检查记录，并完成确认、解决、重新打开或限期豁免。"
+      description="这里查看数据资产的质量问题、首次检查证据和影响范围，并完成确认、解决、重新打开或限期豁免。"
       title={current?.title ?? issueId}
     >
       {issue.isPending ? <LoadingState>正在加载质量问题…</LoadingState> : null}
@@ -133,10 +133,10 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
             </Card>
             <Card>
               <CardHeader>
-              <CardTitle>标准数据与字段约定</CardTitle>
+              <CardTitle>数据资产与契约</CardTitle>
               </CardHeader>
               <CardContent className="text-sm">
-                <p>标准数据：{resolvedAssetKey ?? current.data_asset_id}</p>
+                <p>数据资产：{resolvedAssetKey ?? current.data_asset_id}</p>
                 <p className="font-mono text-xs">字段约定：{current.data_contract_id}</p>
               </CardContent>
             </Card>
@@ -309,7 +309,7 @@ export function DataQualityIssueDetailWorkspace({ issueId }: { issueId: string }
               ) : null}
               {!resolvedAssetKey ? (
                 <DataPlatformEmptyState title="无法解析资产">
-                  请从已选择标准数据的质量目录进入此问题。
+                  请从已选择数据资产的质量目录进入此问题。
                 </DataPlatformEmptyState>
               ) : null}
               {checks.data && originalResults.length === 0 ? (

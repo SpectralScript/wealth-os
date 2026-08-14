@@ -9,13 +9,14 @@ from typing import Annotated, Any, Literal, Never
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 
 from app.api.dependencies.data_platform import (
-    get_cached_standard_data_service,
     get_data_platform_access_service,
     get_data_platform_catalog_service,
     get_data_platform_operations_service,
     get_data_platform_principal,
     get_data_platform_publication_service,
-    get_standard_data_application_service,
+    get_live_standard_data_service,
+    get_materialized_standard_data_service,
+    get_standard_data_catalog,
 )
 from app.application.data import (
     AssetCatalogFilter,
@@ -30,9 +31,9 @@ from app.application.data import (
     CatalogPrincipal,
     CatalogServiceUnavailableError,
     CatalogValidationError,
+    ConfigureSourceRequest,
     CreateAutomationPolicyRequest,
     CreateManualRunRequest,
-    CreateSourceRequest,
     DataAccessConflictError,
     DataAccessNotFoundError,
     DataAccessPermissionDeniedError,
@@ -67,6 +68,7 @@ from app.application.data import (
     RunIdempotencyConflictError,
     RunRequestValidationError,
     RunResolutionError,
+    SetSourceEnabledRequest,
     SourceCatalogFilter,
     SourceConflictError,
     SourceConnectionTestRequest,
@@ -81,17 +83,15 @@ from app.application.data import (
     TaskExecutionStateError,
     TriggerAutomationPolicyRequest,
     UpdateAutomationPolicyRequest,
-    UpdateSourceRequest,
 )
-from app.application.data.standard_data import (
-    LiveStandardDataRequest,
-    StandardDataApplicationService,
-    StandardDataReadRequest,
+from app.application.data.materialized_standard_data import MaterializedStandardDataService
+from app.application.data.standard_data_catalog import (
+    StandardDataCatalog,
+    StandardDataItemNotFoundError,
 )
-from app.application.data.standard_data_cache import CachedStandardDataService
-from app.application.data.standard_data_catalog import StandardDataItemNotFoundError
 from app.application.data.standard_data_filters import StandardDataFilter
 from app.application.data.standard_data_runtime import (
+    LiveStandardDataService,
     StandardDataRequestError,
     StandardDataSourceUnavailableError,
 )
@@ -107,8 +107,6 @@ from app.schemas.data_platform import (
     AutomationPolicyRead,
     AutomationPolicyTrigger,
     AutomationPolicyUpdate,
-    CachedStandardDataQueryCreate,
-    CachedStandardDataRead,
     DataAssetDetailRead,
     DataAssetPageRead,
     DataContractPageRead,
@@ -126,10 +124,10 @@ from app.schemas.data_platform import (
     DatasetSnapshotPageRead,
     DatasetSnapshotRead,
     DataSourceCatalogRead,
-    DataSourceCreate,
+    DataSourceConfiguration,
+    DataSourceEnabledUpdate,
     DataSourcePageRead,
     DataSourceStreamCatalogRead,
-    DataSourceUpdate,
     FitnessEvaluationCreate,
     FitnessEvaluationRead,
     LineageGraphRead,
@@ -146,10 +144,11 @@ from app.schemas.data_platform import (
     SourceConnectorRead,
     SourceHealthCheckBatchRead,
     SourceHealthCheckCreate,
-    StandardDataCacheDeleteRead,
-    StandardDataCacheOverviewRead,
     StandardDataItemPageRead,
     StandardDataItemRead,
+    StandardDataPartitionOverviewRead,
+    StandardDataQueryCreate,
+    StandardDataRead,
 )
 
 router = APIRouter(prefix="/data", tags=["data"])
@@ -248,9 +247,10 @@ def _execute[T](operation: Callable[[], T]) -> T:
     except StandardDataRequestError as exc:
         _raise_error(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_request", str(exc))
     except StandardDataSourceUnavailableError as exc:
+        source_disabled = exc.diagnostics.get("stage") == "source_disabled"
         _raise_error(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "source_unavailable",
+            status.HTTP_409_CONFLICT if source_disabled else status.HTTP_503_SERVICE_UNAVAILABLE,
+            "source_disabled" if source_disabled else "source_unavailable",
             str(exc),
             diagnostics=exc.diagnostics,
         )
@@ -280,7 +280,7 @@ def _raise_error(
 
 
 def _source_secret_payload(
-    payload: DataSourceCreate | DataSourceUpdate | SourceConnectionTestCreate,
+    payload: DataSourceConfiguration | SourceConnectionTestCreate,
 ) -> dict[str, Any]:
     """仅在应用服务调用边界解包 Token，避免敏感值进入 DTO 的字符串表示。"""
 
@@ -302,13 +302,10 @@ def _source_secret_payload(
 )
 def list_standard_data_items(
     _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-    service: Annotated[
-        StandardDataApplicationService,
-        Depends(get_standard_data_application_service),
-    ],
+    catalog: Annotated[StandardDataCatalog, Depends(get_standard_data_catalog)],
     search: Annotated[str | None, Query(max_length=160)] = None,
 ) -> object:
-    items = service.list_items(search=search)
+    items = catalog.list_items(search=search)
     return {"items": items, "total": len(items)}
 
 
@@ -321,118 +318,70 @@ def list_standard_data_items(
 def get_standard_data_item(
     item_code: str,
     _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-    service: Annotated[
-        StandardDataApplicationService,
-        Depends(get_standard_data_application_service),
-    ],
+    catalog: Annotated[StandardDataCatalog, Depends(get_standard_data_catalog)],
 ) -> object:
-    return _execute(lambda: service.get_item(item_code))
+    return _execute(lambda: catalog.get_item(item_code))
 
 
 @router.post(
     "/standard-items/{item_code}/read",
-    response_model=CachedStandardDataRead,
+    response_model=StandardDataRead,
     responses=_ERROR_RESPONSES,
-    summary="按需读取并缓存标准数据",
+    summary="按需物化并读取标准数据",
     description=(
-        "FastAPI 将请求转换为平台内部标准数据调用。内部服务先按数据对象和时间范围检查"
-        "数据库缓存；缓存仍在有效期内时直接返回，仅在缺失或过期时调用固定来源 API"
-        "并写回标准数据缓存。"
+        "FastAPI 将请求转换为平台内部标准数据调用。内部服务按业务对象、固定自然分区键和新鲜度"
+        "检查 L2 Canonical Parquet；自然分区按数据项配置的业务时区对齐。L2 只把缺失或过期的"
+        "完整分区交给 L1 来源副本；只有 L1 可以访问外部数据源。L1 与 L2 均按业务主键去重并"
+        "生成不可变分区，最终生成不可变 StandardDataSnapshot，并返回分区、时间范围与筛选"
+        "三个阶段的行数和明确的空结果原因。"
     ),
 )
-def read_cached_standard_data(
+def read_standard_data(
     item_code: str,
-    payload: CachedStandardDataQueryCreate,
+    payload: StandardDataQueryCreate,
     service: Annotated[
-        StandardDataApplicationService,
-        Depends(get_standard_data_application_service),
+        MaterializedStandardDataService,
+        Depends(get_materialized_standard_data_service),
     ],
     _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
         lambda: service.read(
             item_code,
-            StandardDataReadRequest(
-                object_ids=payload.object_ids,
-                start=payload.start,
-                end=payload.end,
-                refresh=payload.refresh,
-                limit=payload.limit,
-                filters=tuple(
-                    StandardDataFilter(
-                        field=condition.field,
-                        operator=condition.operator,
-                        values=condition.values,
-                    )
-                    for condition in payload.filters
-                ),
+            object_ids=payload.object_ids,
+            start=payload.start,
+            end=payload.end,
+            refresh=payload.refresh,
+            limit=payload.limit,
+            filters=tuple(
+                StandardDataFilter(
+                    field=condition.field,
+                    operator=condition.operator,
+                    values=condition.values,
+                )
+                for condition in payload.filters
             ),
         )
     )
 
 
 @router.get(
-    "/standard-items/{item_code}/cache",
-    response_model=StandardDataCacheOverviewRead,
+    "/standard-items/{item_code}/partitions",
+    response_model=StandardDataPartitionOverviewRead,
     responses=_ERROR_RESPONSES,
-    summary="查看标准数据缓存",
-    description="按标准数据项查看缓存对象、覆盖范围、有效期、来源与数据量。",
+    summary="查看标准数据物化分区",
+    description="按标准数据项查看当前 L2 Canonical Parquet 分区、输入身份与覆盖范围。",
 )
-def list_standard_data_cache(
+def list_standard_data_partitions(
     item_code: str,
-    service: Annotated[CachedStandardDataService, Depends(get_cached_standard_data_service)],
+    service: Annotated[
+        MaterializedStandardDataService,
+        Depends(get_materialized_standard_data_service),
+    ],
     _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-    cache_status: Annotated[Literal["all", "fresh", "expired"], Query(alias="status")] = "all",
+    partition_status: Annotated[Literal["all", "fresh", "stale"], Query(alias="status")] = "all",
 ) -> object:
-    return _execute(lambda: service.list_cache(item_code, status=cache_status))
-
-
-@router.post(
-    "/standard-items/{item_code}/cache/{cache_id}/refresh",
-    response_model=CachedStandardDataRead,
-    responses=_ERROR_RESPONSES,
-    summary="重新获取一条标准数据缓存",
-    description="使用原缓存的对象和时间范围重新调用外部数据源，并覆盖缓存内容。",
-)
-def refresh_standard_data_cache(
-    item_code: str,
-    cache_id: str,
-    service: Annotated[CachedStandardDataService, Depends(get_cached_standard_data_service)],
-    _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-) -> object:
-    return _execute(lambda: service.refresh_cache_entry(item_code, cache_id))
-
-
-@router.delete(
-    "/standard-items/{item_code}/cache/expired",
-    response_model=StandardDataCacheDeleteRead,
-    responses=_ERROR_RESPONSES,
-    summary="清理标准数据的过期缓存",
-)
-def delete_expired_standard_data_cache(
-    item_code: str,
-    service: Annotated[CachedStandardDataService, Depends(get_cached_standard_data_service)],
-    _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-) -> object:
-    return {"deleted_count": _execute(lambda: service.delete_expired_cache(item_code))}
-
-
-@router.delete(
-    "/standard-items/{item_code}/cache/{cache_id}",
-    response_model=StandardDataCacheDeleteRead,
-    responses=_ERROR_RESPONSES,
-    summary="删除一条标准数据缓存",
-)
-def delete_standard_data_cache(
-    item_code: str,
-    cache_id: str,
-    service: Annotated[CachedStandardDataService, Depends(get_cached_standard_data_service)],
-    _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-) -> object:
-    deleted = _execute(lambda: service.delete_cache_entry(item_code, cache_id))
-    if not deleted:
-        _raise_error(status.HTTP_404_NOT_FOUND, "resource_not_found", "缓存记录不存在。")
-    return {"deleted_count": 1}
+    return _execute(lambda: service.list_partitions(item_code, status=partition_status))
 
 
 @router.post(
@@ -449,18 +398,16 @@ def query_live_standard_data(
     item_code: str,
     payload: LiveStandardDataQueryCreate,
     service: Annotated[
-        StandardDataApplicationService,
-        Depends(get_standard_data_application_service),
+        LiveStandardDataService,
+        Depends(get_live_standard_data_service),
     ],
     _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
-        lambda: service.live(
+        lambda: service.query(
             item_code,
-            LiveStandardDataRequest(
-                limit=payload.limit,
-                index_scope=payload.index_scope,
-            ),
+            limit=payload.limit,
+            index_scope=payload.index_scope,
         )
     )
 
@@ -476,6 +423,7 @@ def list_assets(
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
     domain: Annotated[str | None, Query(max_length=96)] = None,
     asset_kind: str | None = None,
+    data_layer: str | None = None,
     lifecycle_status: str | None = None,
     search: Annotated[str | None, Query(max_length=160)] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
@@ -486,6 +434,7 @@ def list_assets(
             AssetCatalogFilter(
                 domain=domain,
                 asset_kind=asset_kind,
+                data_layer=data_layer,
                 lifecycle_status=lifecycle_status,
                 search=search,
             ),
@@ -598,7 +547,7 @@ def list_source_connectors(
     "/source-connectors/{connector_code}/revisions/{connector_revision}/apis",
     response_model=SourceConnectorApiCatalogRead,
     responses=_ERROR_RESPONSES,
-    summary="查询连接器原始 API 目录",
+    summary="查询连接器来源包 API 目录",
 )
 def get_source_connector_apis(
     connector_code: str,
@@ -645,21 +594,22 @@ def list_sources(
     )
 
 
-@router.post(
-    "/sources",
+@router.put(
+    "/source-connectors/{connector_code}/configuration",
     response_model=DataSourceCatalogRead,
-    status_code=status.HTTP_201_CREATED,
     responses=_ERROR_RESPONSES,
-    summary="创建数据来源",
+    summary="配置连接器数据来源",
 )
-def create_source(
-    payload: DataSourceCreate,
+def configure_source(
+    connector_code: str,
+    payload: DataSourceConfiguration,
     service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
-        lambda: service.create_source(
-            CreateSourceRequest(**_source_secret_payload(payload)),
+        lambda: service.configure_source(
+            connector_code,
+            ConfigureSourceRequest(**_source_secret_payload(payload)),
             principal,
         )
     )
@@ -699,42 +649,21 @@ def get_source(
 
 
 @router.patch(
-    "/sources/{source_id}",
+    "/sources/{source_id}/enabled",
     response_model=DataSourceCatalogRead,
     responses=_ERROR_RESPONSES,
-    summary="更新数据来源",
+    summary="启用或禁用数据来源",
 )
-def update_source(
+def set_source_enabled(
     source_id: str,
-    payload: DataSourceUpdate,
+    payload: DataSourceEnabledUpdate,
     service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
-        lambda: service.update_source(
+        lambda: service.set_source_enabled(
             source_id,
-            UpdateSourceRequest(**_source_secret_payload(payload)),
-            principal,
-        )
-    )
-
-
-@router.delete(
-    "/sources/{source_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses=_ERROR_RESPONSES,
-    summary="删除数据来源并保留历史审计",
-)
-def delete_source(
-    source_id: str,
-    expected_lock_version: Annotated[int, Query(ge=1)],
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
-    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-) -> None:
-    _execute(
-        lambda: service.delete_source(
-            source_id,
-            expected_lock_version,
+            SetSourceEnabledRequest(**payload.model_dump()),
             principal,
         )
     )

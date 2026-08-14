@@ -55,7 +55,7 @@ describe("DM-35B Snapshot、Release 与发布", () => {
     expect((await screen.findAllByText(snapshot.id)).length).toBeGreaterThan(0);
     expect(screen.getByText("第 1 代")).toBeTruthy();
     expect(screen.getByText(/发布（Release）只决定某个使用渠道/)).toBeTruthy();
-    expect(screen.getByText(/“降级”表示快照存在已知问题/)).toBeTruthy();
+    expect(screen.getByText(/“降级”表示存在已知问题/)).toBeTruthy();
   });
 
   it("支持固定 Snapshot 比较，并展示覆盖、质量与消费者影响", async () => {
@@ -108,7 +108,7 @@ describe("DM-35B Snapshot、Release 与发布", () => {
     fireEvent.click(screen.getByRole("button", { name: "评估是否适用" }));
     expect(await screen.findByText("适用性结论：适用")).toBeTruthy();
     fireEvent.click(
-      screen.getByText(/我确认将这份标准数据快照发布为生产版/).closest("label")!,
+      screen.getByText(/我确认将这份数据资产治理快照发布为生产版/).closest("label")!,
     );
     expect((publishButton as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(publishButton);
@@ -176,8 +176,10 @@ const asset: DataAssetRead = {
   allowed_actions: ["create_run"],
   asset_key: "cn_a_daily_bars",
   asset_kind: "fact",
+  asset_subtype: null,
   classification: "market_data",
   created_at: "2026-07-30T06:00:00Z",
+  data_layer: "standard",
   description: "中国 A 股日 K。",
   domain: "market",
   id: "11111111-1111-4111-8111-111111111111",

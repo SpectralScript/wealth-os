@@ -57,6 +57,7 @@ class LocalCanonicalObjectStore(CanonicalObjectStore):
         row_count = sum(batch.num_rows for batch in request.batches)
         source_schema = request.batches[0].schema
         metadata = {
+            b"wealth_quant.data_layer": request.data_layer.value.encode(),
             b"wealth_quant.contract_id": request.contract_id.encode(),
             b"wealth_quant.contract_version": str(request.contract_version).encode(),
             b"wealth_quant.contract_schema_hash": str(
@@ -69,6 +70,10 @@ class LocalCanonicalObjectStore(CanonicalObjectStore):
                 request.partition_key_hash
             ).encode(),
         }
+        if request.storage_policy_hash is not None:
+            metadata[b"wealth_quant.storage_policy_hash"] = str(
+                request.storage_policy_hash
+            ).encode()
         schema = source_schema.with_metadata(metadata)
         try:
             writer = pq.ParquetWriter(

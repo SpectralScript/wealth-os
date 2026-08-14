@@ -1845,7 +1845,7 @@ describe("研究", () => {
     expect(screen.getByText(/import pandas as pd/)).toBeTruthy();
     expect(screen.getByText(/import numpy as np/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "检查派生特征标准数据" }).getAttribute("href"),
+      screen.getByRole("link", { name: "检查 L3 派生特征" }).getAttribute("href"),
     ).toBe("/data/assets/derived_market_features");
     expect(
       (screen.getByRole("textbox", { name: "市场" }) as HTMLInputElement).value,

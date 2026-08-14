@@ -160,8 +160,8 @@ export function TargetRiskSnapshotCard({
                 tone={snapshot.dataset_snapshot_id ? "ok" : "degraded"}
               >
                 {snapshot.dataset_snapshot_id
-                  ? `数据 Snapshot ${snapshot.dataset_snapshot_id.slice(0, 8)}`
-                  : "兼容热投影（迁移中）"}
+                  ? `治理快照 ${snapshot.dataset_snapshot_id.slice(0, 8)}`
+                  : "缺少治理快照（不可用于正式调仓）"}
               </StatusPill>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">

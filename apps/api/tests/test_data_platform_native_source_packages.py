@@ -71,6 +71,21 @@ def test_every_standard_data_binding_exists_in_the_local_native_package() -> Non
             )
 
 
+def test_every_standard_data_binding_exists_in_the_full_api_catalog() -> None:
+    api_names = {
+        "akshare": akshare_supported_api_names(),
+        "tushare": tushare_supported_api_names(),
+    }
+
+    for item in StandardDataCatalog().list_items():
+        for binding in item.sources:
+            assert binding.api_name in api_names[binding.connector_code], (
+                item.code,
+                binding.connector_code,
+                binding.api_name,
+            )
+
+
 def test_native_api_catalogs_cover_every_installed_package_function() -> None:
     akshare = importlib.import_module("akshare")
     tushare = importlib.import_module("tushare")

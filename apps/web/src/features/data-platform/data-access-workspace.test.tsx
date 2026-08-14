@@ -39,7 +39,7 @@ describe("DM-35C 查询预览、QueryReceipt 与消费者影响", () => {
     expect((screen.getByRole("button", { name: "开始安全预览" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
-    fireEvent.change(screen.getByLabelText("固定快照 ID"), {
+    fireEvent.change(screen.getByLabelText("治理快照 ID"), {
       target: { value: queryResult.snapshot_id },
     });
     fireEvent.click(screen.getByRole("button", { name: "开始安全预览" }));
@@ -78,7 +78,7 @@ describe("DM-35C 查询预览、QueryReceipt 与消费者影响", () => {
     });
 
     renderWithQuery(<DataAccessWorkspace />);
-    fireEvent.change(screen.getByLabelText("固定快照 ID"), {
+    fireEvent.change(screen.getByLabelText("治理快照 ID"), {
       target: { value: queryResult.snapshot_id },
     });
 

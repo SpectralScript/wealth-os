@@ -348,8 +348,8 @@ export function PerformanceAttributionPanel({
                 tone={latestPerformance.dataset_snapshot_id ? "ok" : "degraded"}
               >
                 {latestPerformance.dataset_snapshot_id
-                  ? `数据 Snapshot ${latestPerformance.dataset_snapshot_id.slice(0, 8)}`
-                  : "兼容热投影（迁移中）"}
+                  ? `治理快照 ${latestPerformance.dataset_snapshot_id.slice(0, 8)}`
+                  : "缺少治理快照（仅保留历史记录）"}
               </StatusPill>
             </div>
             {latestInstrumentAttribution.length > 0 ? (

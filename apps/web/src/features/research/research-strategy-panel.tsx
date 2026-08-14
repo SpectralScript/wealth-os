@@ -662,7 +662,7 @@ export function ResearchStrategyPanel({
       </ResearchSection>
 
       <ResearchSection
-        description="用官方 DatasetH、Model、Recorder 与 SignalRecord 在冻结的标准数据快照上完成可复现建模；输出进入统一研究制品与人工复核流程，不把 Qlib 组合回测当作生产交易证据。"
+        description="用官方 DatasetH、Model、Recorder 与 SignalRecord 在冻结的治理快照（DatasetSnapshot）上完成可复现建模；输出进入统一研究制品与人工复核流程，不把 Qlib 组合回测当作生产交易证据。"
         title="Qlib 原生因子工作流"
       >
         <QlibWorkflowPanel
@@ -964,8 +964,8 @@ export function ResearchStrategyPanel({
                             {researchRun
                               ? ` · ${researchReviewStatusText(researchRun.review_status)} · ${researchRun.artifacts.length} 个制品 · 环境 ${researchRun.environment_hash.slice(0, 8)} · ${
                                   researchRun.dataset_snapshot_id
-                                    ? `数据 Snapshot ${researchRun.dataset_snapshot_id.slice(0, 8)}`
-                                    : "兼容热投影"
+                                    ? `治理快照 ${researchRun.dataset_snapshot_id.slice(0, 8)}`
+                                    : "缺少治理快照（非正式输入）"
                                 }`
                               : " · 已持久化"}
                           </span>
@@ -1081,7 +1081,7 @@ export function ResearchStrategyPanel({
                 </div>
                 <Button asChild className="mt-3" size="sm" variant="outline">
                   <Link href="/data/assets/derived_market_features">
-                    检查派生特征标准数据
+                    检查 L3 派生特征
                   </Link>
                 </Button>
               </CardContent>
@@ -2147,8 +2147,8 @@ export function ResearchStrategyPanel({
                     {run.source_type === "formal" ? (
                       <span>
                         {run.dataset_snapshot_id
-                          ? `数据 Snapshot ${run.dataset_snapshot_id.slice(0, 8)}`
-                          : "兼容热投影（迁移中）"}
+                          ? `治理快照 ${run.dataset_snapshot_id.slice(0, 8)}`
+                          : "缺少治理快照（不可用于正式流程）"}
                       </span>
                     ) : null}
                     <span>{run.artifact_count} 个制品</span>

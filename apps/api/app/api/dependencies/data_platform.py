@@ -26,8 +26,9 @@ from app.application.data import (
     SourceProbeGateway,
     UnifiedDataQueryService,
 )
+from app.application.data.materialized_standard_data import MaterializedStandardDataService
 from app.application.data.standard_data import StandardDataApplicationService
-from app.application.data.standard_data_cache import CachedStandardDataService
+from app.application.data.standard_data_catalog import StandardDataCatalog
 from app.application.data.standard_data_runtime import LiveStandardDataService
 from app.core.config import get_settings
 from app.db.session import engine
@@ -40,8 +41,9 @@ from app.infrastructure.data import (
     LocalCanonicalObjectLocator,
     S3ImmutableObjectBackend,
     SqlAlchemyDataPlatformUnitOfWork,
-    SqlAlchemyStandardDataCacheStore,
+    SqlAlchemyLayeredDataPartitionStore,
     build_builtin_native_source_connector_spec_registry,
+    build_data_object_backend,
     create_data_platform_session_factory,
 )
 from app.infrastructure.data.builtin_source_catalog import (
@@ -230,24 +232,38 @@ def get_live_standard_data_service(
 
 
 @lru_cache
-def get_cached_standard_data_service() -> CachedStandardDataService:
+def get_standard_data_catalog() -> StandardDataCatalog:
+    """返回不依赖数据库或对象存储的只读标准数据目录。"""
+
+    return StandardDataCatalog()
+
+
+@lru_cache
+def get_materialized_standard_data_service() -> MaterializedStandardDataService:
     settings = get_settings()
     sessions = create_data_platform_session_factory(
         engine,
         test_mode=engine.dialect.name == "sqlite",
     )
-    return CachedStandardDataService(
+    return MaterializedStandardDataService(
         unit_of_work_factory=get_data_platform_unit_of_work_factory(),
-        cache_store=SqlAlchemyStandardDataCacheStore(sessions),
+        store=SqlAlchemyLayeredDataPartitionStore(
+            sessions,
+            build_data_object_backend(settings),
+            max_object_bytes=settings.artifact_download_limit_bytes,
+        ),
         package_registry=build_builtin_native_source_connector_spec_registry().package_registry(),
         credential_resolver=build_source_credential_resolver(settings),
     )
 
 
 def get_standard_data_application_service(
-    cached: Annotated[CachedStandardDataService, Depends(get_cached_standard_data_service)],
+    materialized: Annotated[
+        MaterializedStandardDataService,
+        Depends(get_materialized_standard_data_service),
+    ],
     live: Annotated[LiveStandardDataService, Depends(get_live_standard_data_service)],
 ) -> StandardDataApplicationService:
     """组合标准数据内部入口；HTTP 层只负责请求与响应适配。"""
 
-    return StandardDataApplicationService(cached=cached, live=live)
+    return StandardDataApplicationService(materialized=materialized, live=live)

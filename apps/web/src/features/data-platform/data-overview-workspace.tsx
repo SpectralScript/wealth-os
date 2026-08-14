@@ -23,6 +23,7 @@ import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
   DataPlatformStatus,
+  dataPlatformValueLabel,
   formatDataPlatformDateTime,
 } from "@/features/data-platform/data-platform-presenters";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
@@ -92,10 +93,10 @@ export function DataOverviewWorkspace() {
     sources.data?.items.filter(({ source }) => source.health_status === "unhealthy").length ?? 0;
   const pipeline: PipelineStep[] = [
     {
-      description: `${sources.data?.total ?? 0} 个来源`,
+      description: `${sources.data?.total ?? 0} 份已配置连接器`,
       href: "/data/sources",
       icon: RadioTower,
-      label: "来源",
+      label: "来源配置",
       status: unhealthySourceCount > 0 ? `${unhealthySourceCount} 个异常` : "连接状态",
       tone: unhealthySourceCount > 0 ? "failed" : sources.data?.total ? "ok" : "neutral",
     },
@@ -103,7 +104,7 @@ export function DataOverviewWorkspace() {
       description: `${assets.data?.total ?? 0} 项资产`,
       href: "/data/assets",
       icon: Database,
-      label: "标准化",
+      label: "数据资产",
       status: assets.data?.total ? "目录已建立" : "等待数据",
       tone: assets.data?.total ? "ok" : "neutral",
     },
@@ -119,7 +120,7 @@ export function DataOverviewWorkspace() {
       description: `${snapshots.data?.total ?? 0} 个快照`,
       href: "/data/snapshots",
       icon: Layers3,
-      label: "快照",
+      label: "治理快照",
       status: snapshots.data?.total ? "可追溯" : "尚未冻结",
       tone: snapshots.data?.total ? "ok" : "neutral",
     },
@@ -139,7 +140,7 @@ export function DataOverviewWorkspace() {
         <div className="flex max-w-3xl flex-col gap-2">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">数据管理</h1>
           <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-            从外部来源到标准数据、质量检查、固定快照和发布版本，沿一条可追溯链路准备投资计算输入。
+            从固定来源配置、L1 来源副本、L2 标准数据到质量、快照和发布，沿可追溯链路准备投资计算输入；L3/L4 接入后继续复用同一治理体系。
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -196,8 +197,8 @@ export function DataOverviewWorkspace() {
         <Card>
           <CardHeader className="flex-row items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
-              <CardTitle>来源与标准数据</CardTitle>
-              <CardDescription>先核对来源健康，再进入已标准化的数据对象。</CardDescription>
+              <CardTitle>来源配置与数据资产</CardTitle>
+              <CardDescription>先核对固定连接配置，再查看服务端登记的数据资产与契约。</CardDescription>
             </div>
             <Badge variant="outline">{sources.data?.total ?? 0} 来源 · {assets.data?.total ?? 0} 资产</Badge>
           </CardHeader>
@@ -205,7 +206,7 @@ export function DataOverviewWorkspace() {
             <OverviewList
               empty="尚未配置外部数据源。"
               items={sources.data?.items.map(({ source }) => ({
-                href: `/data/sources/${encodeURIComponent(source.id)}`,
+                href: "/data/sources",
                 meta: `${source.connector_code} · ${formatDataPlatformDateTime(source.last_checked_at)}`,
                 status: source.health_status,
                 title: source.name,
@@ -213,14 +214,14 @@ export function DataOverviewWorkspace() {
               label="外部数据源"
             />
             <OverviewList
-              empty="尚未登记标准数据资产。"
+              empty="尚未登记数据资产。"
               items={assets.data?.items.map((asset) => ({
                 href: `/data/assets/${encodeURIComponent(asset.asset_key)}`,
-                meta: `${asset.domain} · ${asset.owner}`,
+                meta: `${dataPlatformValueLabel(asset.data_layer)} · ${asset.domain} · ${asset.owner}`,
                 status: asset.lifecycle_status,
                 title: asset.name,
               })) ?? []}
-              label="标准数据资产"
+              label="数据资产"
             />
           </CardContent>
         </Card>
@@ -254,7 +255,7 @@ export function DataOverviewWorkspace() {
               </div>
             ) : (
               <DataPlatformEmptyState title="尚无数据运行">
-                配置来源和标准数据后，运行证据会显示在这里。
+                配置来源并物化数据资产后，运行证据会显示在这里。
               </DataPlatformEmptyState>
             )}
           </CardContent>

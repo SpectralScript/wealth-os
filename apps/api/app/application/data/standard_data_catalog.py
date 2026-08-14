@@ -1,11 +1,13 @@
 """中低频量化标准数据目录。
 
-目录只描述平台稳定提供的数据契约。外部包、原始 API 与字段归属在这里固定，
-调用方不能临时切换来源；日常读取使用对象级数据库缓存，可通过固定数据对象、时间范围和缓存有效截止时间复现读取条件。
+目录只描述平台稳定提供的数据契约。外部包、来源 API 与字段归属在这里固定，
+调用方不能临时切换来源；持久化数据按对象和固定自然分区生成 L1/L2 Canonical Parquet，
+并通过不可变 Snapshot 复现读取条件。
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
@@ -40,10 +42,11 @@ class StandardDataSourceBinding:
     connector_code: str
     package_name: str
     api_name: str
-    role: str
+    role: Literal["primary", "component"]
     description: str
     documentation_url: str
     provides_fields: tuple[str, ...]
+    source_replica_asset_key: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,9 +66,50 @@ class StandardDataUpdatePolicy:
     cadence: str
     description: str
     expiration_policy: StandardDataExpirationPolicy | None
-    cache_scope: str | None
+    storage_scope: str | None
     requires_object_ids: bool
     object_id_parameter: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class StandardDataStorageStrategy:
+    """单个 L2 标准项的业务键、物理布局和查缺方式。"""
+
+    shape: Literal[
+        "small_snapshot",
+        "append_timeseries",
+        "mutable_series",
+        "revisioned_facts",
+        "effective_intervals",
+        "small_revisioned_series",
+        "document_index",
+    ]
+    write_mode: Literal["snapshot_replace", "upsert_by_primary_key", "append_revision"]
+    load_mode: Literal[
+        "snapshot_replace",
+        "append_partition",
+        "mutable_window",
+        "revision_append",
+    ]
+    primary_key_fields: tuple[str, ...]
+    entity_key_fields: tuple[str, ...]
+    time_field: str | None
+    partition_timezone: str
+    partition_granularity: Literal["none", "month", "year"]
+    coverage_mode: Literal["snapshot", "partition"]
+    logical_partition_fields: tuple[str, ...]
+    physical_partition_fields: tuple[str, ...]
+    logical_partition_rule: str
+    physical_partition_rule: str
+    lookup_index_fields: tuple[str, ...]
+    l1_request_scope: Literal[
+        "global_snapshot",
+        "market_snapshot",
+        "entity_range",
+        "series_range",
+    ]
+    duplicate_detection: str
+    missing_range_rule: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +129,18 @@ class StandardDataItem:
     @property
     def query_time_field(self) -> str | None:
         return STANDARD_DATA_TIME_FIELDS.get(self.code)
+
+    @property
+    def storage_strategy(self) -> StandardDataStorageStrategy | None:
+        return STANDARD_DATA_STORAGE_STRATEGIES_BY_CODE.get(self.code)
+
+
+@dataclass(frozen=True, slots=True)
+class StandardDataSourceReference:
+    """标准数据项对固定来源 API 的引用。"""
+
+    item_code: str
+    item_name: str
 
 
 # 标准数据目录固定采用“数据对象 → 市场或范围 → 数据主题”三级分类。
@@ -194,10 +250,11 @@ def _source(
     connector: str,
     package: str,
     api: str,
-    role: str,
+    role: Literal["primary", "component"],
     description: str,
     url: str,
     *fields: str,
+    source_replica_asset_key: str | None = None,
 ) -> StandardDataSourceBinding:
     return StandardDataSourceBinding(
         connector,
@@ -207,6 +264,7 @@ def _source(
         description,
         url,
         tuple(fields),
+        source_replica_asset_key,
     )
 
 
@@ -280,7 +338,7 @@ def _stored(
     source_cadence: str,
     expiration_policy: StandardDataExpirationPolicy,
     *,
-    cache_scope: str = "global",
+    storage_scope: str = "global",
     requires_object_ids: bool = False,
     object_id_parameter: str | None = None,
 ) -> StandardDataUpdatePolicy:
@@ -294,19 +352,20 @@ def _stored(
         "series": "指标或期限",
     }
     expiration_label = _expiration_label(expiration_policy)
-    scope_label = scope_labels[cache_scope]
+    scope_label = scope_labels[storage_scope]
     target = "指定对象" if requires_object_ids else scope_label
     return StandardDataUpdatePolicy(
         storage_mode="persisted",
-        trigger="on_request_cached",
-        cadence=f"按需更新 · 有效至{expiration_label}",
+        trigger="on_request_materialized",
+        cadence=f"按需物化 · 有效至{expiration_label}",
         description=(
-            f"调用时先按{scope_label}检查数据库缓存；在{expiration_label} 前直接返回。"
-            f"只有{target}的缓存缺失或过期时才调用外部 API，并仅拉取请求范围。"
+            f"调用时先按{scope_label}检查 L2 Canonical Parquet；在{expiration_label} 前直接复用。"
+            f"只有{target}的固定自然分区缺失或过期时，L2 才向 L1 请求；只有 L1 可以调用"
+            "外部 API，并按完整分区物化后裁剪返回。"
             f"外部来源通常按“{source_cadence}”产生新数据。"
         ),
         expiration_policy=expiration_policy,
-        cache_scope=cache_scope,
+        storage_scope=storage_scope,
         requires_object_ids=requires_object_ids,
         object_id_parameter=object_id_parameter,
     )
@@ -319,7 +378,7 @@ def _live(description: str) -> StandardDataUpdatePolicy:
         cadence="每次调用",
         description=description,
         expiration_policy=None,
-        cache_scope=None,
+        storage_scope=None,
         requires_object_ids=False,
         object_id_parameter=None,
     )
@@ -327,7 +386,7 @@ def _live(description: str) -> StandardDataUpdatePolicy:
 
 _KNOWN_FIELDS = (
     _field("known_at", "来源可知时间", "datetime", "该条信息在外部来源中最早可知的时间。"),
-    _field("ingested_at", "平台入库时间", "datetime", "标准数据写入数据库缓存的时间。"),
+    _field("ingested_at", "平台入库时间", "datetime", "标准数据写入 L2 Canonical Parquet 的时间。"),
 )
 
 _EXCHANGE_OPTIONS = (
@@ -361,7 +420,8 @@ _FUND_STATUS_OPTIONS = (
     _option("D", "终止"),
 )
 _INTEREST_TENOR_OPTIONS = tuple(
-    _option(value, value) for value in ("隔夜", "1周", "2周", "1月", "3月", "6月", "9月", "1年")
+    _option(value, value)
+    for value in ("隔夜", "1周", "2周", "1月", "3月", "6月", "9月", "1年", "5年")
 )
 
 
@@ -429,25 +489,12 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "list_date",
                 "delist_date",
             ),
-            _source(
-                "akshare",
-                "AKShare",
-                "stock_info_a_code_name",
-                "supplement",
-                "补齐并核对最新股票代码和简称。",
-                "https://akshare.akfamily.xyz/data/stock/stock.html#id252",
-                "symbol",
-                "name",
-            ),
         ),
         update_policy=_stored(
             "证券上市、退市或资料变化时",
             _expire_after(604_800),
         ),
-        fusion_strategy=(
-            "以 TuShare 基础资料为主，AKShare 仅补齐或核对代码和简称；"
-            "发生冲突时停止写入缓存并返回明确错误。"
-        ),
+        fusion_strategy="单一固定来源；全部字段由 TuShare stock_basic 提供。",
         converter_ref="cn_a_instruments_v2",
     ),
     StandardDataItem(
@@ -491,7 +538,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "交易日历发布或调整时",
             _expire_monthly(1, "07:00"),
-            cache_scope="exchange",
+            storage_scope="exchange",
             requires_object_ids=True,
             object_id_parameter="exchange",
         ),
@@ -533,33 +580,15 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "volume",
                 "amount",
             ),
-            _source(
-                "akshare",
-                "AKShare",
-                "stock_zh_a_hist",
-                "cross_check",
-                "按相同证券和交易日核对价格、成交量与成交额；不自动覆盖主来源冲突值。",
-                "https://akshare.akfamily.xyz/data/stock/stock.html#id24",
-                "ts_code",
-                "trade_date",
-                "open",
-                "high",
-                "low",
-                "close",
-                "volume",
-                "amount",
-            ),
         ),
         update_policy=_stored(
             "每个交易日收市后",
             _expire_daily("18:30"),
-            cache_scope="instrument",
+            storage_scope="instrument",
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
-        fusion_strategy=(
-            "TuShare 固定为主值，AKShare 固定用于交叉核对；主值缺失时整行回退并记录来源。"
-        ),
+        fusion_strategy="单一固定来源；全部日行情字段由 TuShare daily 提供。",
         converter_ref="cn_a_daily_bars_v2",
     ),
     StandardDataItem(
@@ -573,12 +602,34 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
             _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码，例如 000001.SZ。"),
             _field("trade_date", "交易日期", "date", "指标所属交易日。"),
             _field(
-                "turnover_rate", "换手率", "float", "自由流通口径换手率。", nullable=True, unit="%"
+                "close", "收盘价", "decimal", "每日指标使用的收盘价。", nullable=True, unit="元"
             ),
+            _field(
+                "turnover_rate", "换手率", "float", "流通股本口径换手率。", nullable=True, unit="%"
+            ),
+            _field(
+                "turnover_rate_free",
+                "自由流通换手率",
+                "float",
+                "自由流通股本口径换手率。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "volume_ratio", "量比", "float", "当日成交量相对近期均量的比值。", nullable=True
+            ),
+            _field("pe", "市盈率", "float", "总市值除以最近年度净利润。", nullable=True),
             _field(
                 "pe_ttm", "滚动市盈率", "float", "总市值除以最近十二个月净利润。", nullable=True
             ),
             _field("pb", "市净率", "float", "总市值除以净资产。", nullable=True),
+            _field("ps", "市销率", "float", "总市值除以最近年度营业收入。", nullable=True),
+            _field(
+                "ps_ttm", "滚动市销率", "float", "总市值除以最近十二个月营业收入。", nullable=True
+            ),
+            _field(
+                "dv_ratio", "股息率", "float", "最近年度现金分红收益率。", nullable=True, unit="%"
+            ),
             _field(
                 "dv_ttm",
                 "滚动股息率",
@@ -586,6 +637,30 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "最近十二个月现金分红收益率。",
                 nullable=True,
                 unit="%",
+            ),
+            _field(
+                "total_share",
+                "总股本",
+                "decimal",
+                "总股本，已从万股换算为股。",
+                nullable=True,
+                unit="股",
+            ),
+            _field(
+                "float_share",
+                "流通股本",
+                "decimal",
+                "流通股本，已从万股换算为股。",
+                nullable=True,
+                unit="股",
+            ),
+            _field(
+                "free_share",
+                "自由流通股本",
+                "decimal",
+                "自由流通股本，已从万股换算为股。",
+                nullable=True,
+                unit="股",
             ),
             _field("total_mv", "总市值", "decimal", "总股本对应市值。", nullable=True, unit="元"),
             _field(
@@ -603,10 +678,20 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "https://tushare.pro/document/2?doc_id=32",
                 "ts_code",
                 "trade_date",
+                "close",
                 "turnover_rate",
+                "turnover_rate_free",
+                "volume_ratio",
+                "pe",
                 "pe_ttm",
                 "pb",
+                "ps",
+                "ps_ttm",
+                "dv_ratio",
                 "dv_ttm",
+                "total_share",
+                "float_share",
+                "free_share",
                 "total_mv",
                 "circ_mv",
             ),
@@ -614,12 +699,922 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "每个交易日收市后",
             _expire_daily("18:45"),
-            cache_scope="instrument",
+            storage_scope="instrument",
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
-        fusion_strategy="单一固定来源，金额统一由万元换算为元。",
-        converter_ref="cn_a_daily_valuation_v2",
+        fusion_strategy="单一固定来源；市值由万元换算为元，股本由万股换算为股。",
+        converter_ref="cn_a_daily_valuation_v3",
+    ),
+    StandardDataItem(
+        code="cn_a_name_history",
+        name="A 股证券名称与风险警示历史",
+        description="保存证券简称的历史有效区间，并从 ST、*ST 名称识别可回溯的风险警示状态。",
+        category_path=_category("stock.a_share.basic"),
+        grain="每只证券、每段名称有效区间一行。",
+        primary_key=("ts_code", "valid_from", "name"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("name", "证券简称", "string", "该有效区间内使用的证券简称。"),
+            _field("valid_from", "有效开始日期", "date", "证券简称开始生效的日期。"),
+            _field("valid_to", "有效结束日期", "date", "证券简称结束生效的日期。", nullable=True),
+            _field("announcement_date", "公告日期", "date", "名称变更公告日期。", nullable=True),
+            _field(
+                "change_reason", "变更原因", "string", "来源披露的名称变更原因。", nullable=True
+            ),
+            _field("is_risk_warning", "风险警示", "boolean", "证券简称是否包含 ST 或 *ST 标识。"),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "namechange",
+                "primary",
+                "提供证券历史名称及有效区间。",
+                "https://tushare.pro/document/2?doc_id=100",
+                "ts_code",
+                "name",
+                "valid_from",
+                "valid_to",
+                "announcement_date",
+                "change_reason",
+            ),
+        ),
+        update_policy=_stored(
+            "证券名称或风险警示状态变化时",
+            _expire_daily("20:00", weekdays=()),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；风险警示只由来源名称按有效区间确定，不用当前名称回填历史。",
+        converter_ref="cn_a_name_history_v2",
+    ),
+    StandardDataItem(
+        code="cn_a_suspensions",
+        name="A 股每日停复牌",
+        description="保存每日停牌、复牌及日内停牌时段，用于构造可交易状态和阻断不可成交样本。",
+        category_path=_category("stock.a_share.market"),
+        grain="每只证券、每个停复牌事件日一行。",
+        primary_key=("ts_code", "trade_date", "status"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("trade_date", "交易日期", "date", "停牌或复牌事件日期。"),
+            _field(
+                "status",
+                "事件类型",
+                "string",
+                "S 表示停牌，R 表示复牌。",
+                example="S",
+                allowed_values=(_option("S", "停牌"), _option("R", "复牌")),
+            ),
+            _field(
+                "intraday_window", "日内停牌时段", "string", "仅日内停牌时提供。", nullable=True
+            ),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "suspend_d",
+                "primary",
+                "提供按交易日展开的停复牌信息。",
+                "https://tushare.pro/document/2?doc_id=214",
+                "ts_code",
+                "trade_date",
+                "status",
+                "intraday_window",
+            ),
+        ),
+        update_policy=_stored(
+            "交易所发布停复牌安排时",
+            _expire_daily("18:30"),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；停牌和复牌事件均保留，不以缺少事件推断证券可交易。",
+        converter_ref="cn_a_suspensions_v1",
+    ),
+    StandardDataItem(
+        code="cn_a_price_limits",
+        name="A 股每日涨跌停价格",
+        description="提供前收盘、涨停价和跌停价，用于 T+1 回测的成交可行性与涨跌停风险判断。",
+        category_path=_category("stock.a_share.market"),
+        grain="每只证券、每个交易日一行。",
+        primary_key=("ts_code", "trade_date"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("trade_date", "交易日期", "date", "涨跌停价格所属交易日。"),
+            _field(
+                "pre_close", "前收盘价", "decimal", "上一交易日收盘价。", nullable=True, unit="元"
+            ),
+            _field("up_limit", "涨停价", "decimal", "当日涨停价格。", nullable=True, unit="元"),
+            _field("down_limit", "跌停价", "decimal", "当日跌停价格。", nullable=True, unit="元"),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "stk_limit",
+                "primary",
+                "提供每日涨跌停价格。",
+                "https://tushare.pro/document/2?doc_id=183",
+                "ts_code",
+                "trade_date",
+                "pre_close",
+                "up_limit",
+                "down_limit",
+            ),
+        ),
+        update_policy=_stored(
+            "每个交易日盘前",
+            _expire_daily("09:00"),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；只保存交易所价格边界，是否实际封板由行情派生判断。",
+        converter_ref="cn_a_price_limits_v1",
+    ),
+    StandardDataItem(
+        code="cn_a_money_flows",
+        name="A 股每日资金流",
+        description="按成交单规模提供买卖量、买卖额与净流入，用于流动性、拥挤度和资金动量特征。",
+        category_path=_category("stock.a_share.market"),
+        grain="每只证券、每个交易日一行。",
+        primary_key=("ts_code", "trade_date"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("trade_date", "交易日期", "date", "资金流所属交易日。"),
+            _field(
+                "buy_small_volume",
+                "小单买入量",
+                "decimal",
+                "小单主动买入量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "buy_small_amount",
+                "小单买入额",
+                "decimal",
+                "小单主动买入额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "sell_small_volume",
+                "小单卖出量",
+                "decimal",
+                "小单主动卖出量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "sell_small_amount",
+                "小单卖出额",
+                "decimal",
+                "小单主动卖出额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "buy_medium_volume",
+                "中单买入量",
+                "decimal",
+                "中单主动买入量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "buy_medium_amount",
+                "中单买入额",
+                "decimal",
+                "中单主动买入额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "sell_medium_volume",
+                "中单卖出量",
+                "decimal",
+                "中单主动卖出量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "sell_medium_amount",
+                "中单卖出额",
+                "decimal",
+                "中单主动卖出额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "buy_large_volume",
+                "大单买入量",
+                "decimal",
+                "大单主动买入量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "buy_large_amount",
+                "大单买入额",
+                "decimal",
+                "大单主动买入额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "sell_large_volume",
+                "大单卖出量",
+                "decimal",
+                "大单主动卖出量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "sell_large_amount",
+                "大单卖出额",
+                "decimal",
+                "大单主动卖出额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "buy_extra_large_volume",
+                "特大单买入量",
+                "decimal",
+                "特大单主动买入量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "buy_extra_large_amount",
+                "特大单买入额",
+                "decimal",
+                "特大单主动买入额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "sell_extra_large_volume",
+                "特大单卖出量",
+                "decimal",
+                "特大单主动卖出量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "sell_extra_large_amount",
+                "特大单卖出额",
+                "decimal",
+                "特大单主动卖出额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "small_net_amount",
+                "小单净额",
+                "decimal",
+                "小单买入额减卖出额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "medium_net_amount",
+                "中单净额",
+                "decimal",
+                "中单买入额减卖出额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "large_net_amount",
+                "大单净额",
+                "decimal",
+                "大单买入额减卖出额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "extra_large_net_amount",
+                "特大单净额",
+                "decimal",
+                "特大单买入额减卖出额。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "net_volume",
+                "净流入量",
+                "decimal",
+                "来源按主动二级市场订单计算的总净流入量。",
+                nullable=True,
+                unit="手",
+            ),
+            _field(
+                "net_amount",
+                "净流入额",
+                "decimal",
+                "来源按主动二级市场订单计算的总净流入额。",
+                nullable=True,
+                unit="万元",
+            ),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "moneyflow",
+                "primary",
+                "提供按成交单规模拆分的每日资金流。",
+                "https://tushare.pro/document/2?doc_id=170",
+                "ts_code",
+                "trade_date",
+                "buy_small_volume",
+                "buy_small_amount",
+                "sell_small_volume",
+                "sell_small_amount",
+                "buy_medium_volume",
+                "buy_medium_amount",
+                "sell_medium_volume",
+                "sell_medium_amount",
+                "buy_large_volume",
+                "buy_large_amount",
+                "sell_large_volume",
+                "sell_large_amount",
+                "buy_extra_large_volume",
+                "buy_extra_large_amount",
+                "sell_extra_large_volume",
+                "sell_extra_large_amount",
+                "small_net_amount",
+                "medium_net_amount",
+                "large_net_amount",
+                "extra_large_net_amount",
+                "net_volume",
+                "net_amount",
+            ),
+        ),
+        update_policy=_stored(
+            "每个交易日收市后",
+            _expire_daily("19:30"),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；各档净额由同档买入额减卖出额派生；总净流入量和总净流入额严格保留来源值，不由分档数据重算。",
+        converter_ref="cn_a_money_flows_v2",
+    ),
+    StandardDataItem(
+        code="cn_a_margin_details",
+        name="A 股融资融券明细",
+        description="保存证券级融资融券余额与发生额，用于杠杆、拥挤度和流动性风险特征。",
+        category_path=_category("stock.a_share.market"),
+        grain="每只两融标的、每个交易日一行。",
+        primary_key=("ts_code", "trade_date"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("trade_date", "交易日期", "date", "两融明细所属交易日。"),
+            _field("security_name", "证券简称", "string", "来源返回的证券简称。", nullable=True),
+            _field(
+                "financing_balance",
+                "融资余额",
+                "decimal",
+                "当日融资余额。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "securities_lending_balance",
+                "融券余额",
+                "decimal",
+                "当日融券余额。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "financing_buy",
+                "融资买入额",
+                "decimal",
+                "当日融资买入额。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "financing_repayment",
+                "融资偿还额",
+                "decimal",
+                "当日融资偿还额。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "securities_lending_sell_volume",
+                "融券卖出量",
+                "decimal",
+                "当日融券卖出量；股票为股、基金为份、债券为手。",
+                nullable=True,
+                unit="股/份/手",
+            ),
+            _field(
+                "securities_lending_repayment_volume",
+                "融券偿还量",
+                "decimal",
+                "当日融券偿还量；股票为股、基金为份、债券为手。",
+                nullable=True,
+                unit="股/份/手",
+            ),
+            _field(
+                "securities_lending_remaining_volume",
+                "融券余量",
+                "decimal",
+                "当日融券余量；股票为股、基金为份、债券为手。",
+                nullable=True,
+                unit="股/份/手",
+            ),
+            _field(
+                "margin_balance",
+                "两融余额",
+                "decimal",
+                "融资与融券余额合计。",
+                nullable=True,
+                unit="元",
+            ),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "margin_detail",
+                "primary",
+                "提供沪深两市证券级融资融券明细。",
+                "https://tushare.pro/document/2?doc_id=59",
+                "ts_code",
+                "trade_date",
+                "security_name",
+                "financing_balance",
+                "securities_lending_balance",
+                "financing_buy",
+                "financing_repayment",
+                "securities_lending_sell_volume",
+                "securities_lending_repayment_volume",
+                "securities_lending_remaining_volume",
+                "margin_balance",
+            ),
+        ),
+        update_policy=_stored(
+            "每个交易日次日盘前",
+            _expire_daily("09:00"),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；金额保持人民币元，融券数量保留来源针对股票、基金或债券使用的股、份或手。",
+        converter_ref="cn_a_margin_details_v2",
+    ),
+    StandardDataItem(
+        code="cn_a_share_float",
+        name="A 股限售股解禁",
+        description="保存限售股解禁公告、日期、数量和股东信息，用于流通盘变化与供给冲击特征。",
+        category_path=_category("stock.a_share.corporate_action"),
+        grain="每只证券、每个解禁日、每次公告、每位股东一行。",
+        primary_key=("ts_code", "float_date", "announcement_date", "holder_name"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("float_date", "解禁日期", "date", "限售股份可流通日期。"),
+            _field("announcement_date", "公告日期", "date", "解禁信息公告日期。"),
+            _field(
+                "float_share",
+                "解禁股数",
+                "decimal",
+                "来源直接提供的解禁数量。",
+                nullable=True,
+                unit="股",
+            ),
+            _field(
+                "float_ratio",
+                "占总股本比例",
+                "float",
+                "解禁数量占总股本比例。",
+                nullable=True,
+                unit="%",
+            ),
+            _field("holder_name", "股东名称", "string", "解禁股份持有人。", nullable=True),
+            _field("share_type", "股份类型", "string", "来源披露的限售股份类型。", nullable=True),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "share_float",
+                "primary",
+                "提供限售股解禁明细。",
+                "https://tushare.pro/document/2?doc_id=160",
+                "ts_code",
+                "announcement_date",
+                "float_date",
+                "float_share",
+                "float_ratio",
+                "holder_name",
+                "share_type",
+            ),
+        ),
+        update_policy=_stored(
+            "解禁计划公告或修订时",
+            _expire_daily("21:00", weekdays=()),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；按公告版本和股东保留明细，不用后续公告覆盖历史。",
+        converter_ref="cn_a_share_float_v2",
+    ),
+    StandardDataItem(
+        code="cn_a_earnings_forecasts",
+        name="A 股业绩预告",
+        description="保存按公告时间可知的业绩预告区间，用于盈利变化与事件特征。",
+        category_path=_category("stock.a_share.financial"),
+        grain="每只证券、每个报告期、每次公告、每种预告类型一行。",
+        primary_key=("ts_code", "period_end", "announcement_date", "forecast_type"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("period_end", "报告期", "date", "预告对应报告期。"),
+            _field("announcement_date", "公告日期", "date", "预告公告日期。"),
+            _field(
+                "first_announcement_date",
+                "首次公告日期",
+                "date",
+                "该报告期业绩预告的首次公告日期。",
+                nullable=True,
+            ),
+            _field("forecast_type", "预告类型", "string", "预增、预减、扭亏等来源类型。"),
+            _field(
+                "profit_change_min",
+                "利润变动下限",
+                "float",
+                "利润同比变动下限。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "profit_change_max",
+                "利润变动上限",
+                "float",
+                "利润同比变动上限。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "net_profit_min",
+                "净利润下限",
+                "decimal",
+                "预计归母净利润下限。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "net_profit_max",
+                "净利润上限",
+                "decimal",
+                "预计归母净利润上限。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field(
+                "prior_net_profit",
+                "上年同期净利润",
+                "decimal",
+                "上年同期归母净利润。",
+                nullable=True,
+                unit="万元",
+            ),
+            _field("summary", "预告摘要", "string", "业绩预告摘要。", nullable=True),
+            _field("change_reason", "变动原因", "string", "业绩变动原因。", nullable=True),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "forecast",
+                "primary",
+                "提供上市公司业绩预告。",
+                "https://tushare.pro/document/2?doc_id=45",
+                "ts_code",
+                "period_end",
+                "announcement_date",
+                "first_announcement_date",
+                "forecast_type",
+                "profit_change_min",
+                "profit_change_max",
+                "net_profit_min",
+                "net_profit_max",
+                "prior_net_profit",
+                "summary",
+                "change_reason",
+            ),
+        ),
+        update_policy=_stored(
+            "业绩预告发布或修订时",
+            _expire_daily("21:00", weekdays=()),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；按公告日期保留预告版本，不以后续财报回填历史预告。",
+        converter_ref="cn_a_earnings_forecasts_v2",
+    ),
+    StandardDataItem(
+        code="cn_a_earnings_express",
+        name="A 股业绩快报",
+        description="保存正式财报前披露的核心业绩快报，并保留公告可知时间。",
+        category_path=_category("stock.a_share.financial"),
+        grain="每只证券、每个报告期、每次公告一行。",
+        primary_key=("ts_code", "period_end", "known_at"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("period_end", "报告期", "date", "快报对应报告期。"),
+            _field("announcement_date", "公告日期", "date", "快报公告日期。"),
+            _field("revenue", "营业收入", "decimal", "营业收入。", nullable=True, unit="元"),
+            _field(
+                "operating_profit", "营业利润", "decimal", "营业利润。", nullable=True, unit="元"
+            ),
+            _field("total_profit", "利润总额", "decimal", "利润总额。", nullable=True, unit="元"),
+            _field(
+                "net_income",
+                "净利润",
+                "decimal",
+                "来源披露的净利润。",
+                nullable=True,
+                unit="元",
+            ),
+            _field("total_assets", "总资产", "decimal", "期末总资产。", nullable=True, unit="元"),
+            _field(
+                "equity_parent",
+                "归母权益",
+                "decimal",
+                "归属于母公司股东的权益。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "diluted_eps",
+                "摊薄每股收益",
+                "decimal",
+                "摊薄每股收益。",
+                nullable=True,
+                unit="元/股",
+            ),
+            _field(
+                "diluted_roe", "摊薄净资产收益率", "float", "摊薄 ROE。", nullable=True, unit="%"
+            ),
+            _field(
+                "prior_net_profit_corrected",
+                "上年同期修正后净利润",
+                "decimal",
+                "来源字段 yoy_net_profit，表示上年同期修正后净利润，并非同比增速。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "book_value_per_share",
+                "每股净资产",
+                "decimal",
+                "期末每股净资产。",
+                nullable=True,
+                unit="元/股",
+            ),
+            _field(
+                "revenue_yoy",
+                "营业收入同比",
+                "float",
+                "营业收入同比增速。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "operating_profit_yoy",
+                "营业利润同比",
+                "float",
+                "营业利润同比增速。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "total_profit_yoy",
+                "利润总额同比",
+                "float",
+                "利润总额同比增速。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "net_profit_yoy",
+                "净利润同比",
+                "float",
+                "来源字段 yoy_dedu_np 提供的归母净利润同比增速。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "eps_yoy", "每股收益同比", "float", "每股收益同比增速。", nullable=True, unit="%"
+            ),
+            _field(
+                "roe_yoy",
+                "净资产收益率同比",
+                "float",
+                "净资产收益率同比变动。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "total_assets_growth",
+                "总资产增长率",
+                "float",
+                "总资产较期初增长率。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "equity_growth",
+                "股东权益增长率",
+                "float",
+                "股东权益同比增长率。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "book_value_per_share_growth",
+                "每股净资产增长率",
+                "float",
+                "每股净资产同比增长率。",
+                nullable=True,
+                unit="%",
+            ),
+            _field(
+                "prior_revenue",
+                "上年同期营业收入",
+                "decimal",
+                "上年同期营业收入。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "prior_operating_profit",
+                "上年同期营业利润",
+                "decimal",
+                "上年同期营业利润。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "prior_total_profit",
+                "上年同期利润总额",
+                "decimal",
+                "上年同期利润总额。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "prior_net_profit",
+                "上年同期净利润",
+                "decimal",
+                "上年同期净利润。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "prior_eps",
+                "上年同期每股收益",
+                "decimal",
+                "上年同期每股收益。",
+                nullable=True,
+                unit="元/股",
+            ),
+            _field(
+                "opening_net_assets",
+                "期初净资产",
+                "decimal",
+                "报告期初净资产。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "opening_book_value_per_share",
+                "期初每股净资产",
+                "decimal",
+                "报告期初每股净资产。",
+                nullable=True,
+                unit="元/股",
+            ),
+            _field(
+                "performance_summary", "业绩简要说明", "string", "业绩快报简要说明。", nullable=True
+            ),
+            _field("is_audited", "是否审计", "boolean", "业绩快报是否已经审计。", nullable=True),
+            _field("remark", "备注", "string", "来源披露的补充备注。", nullable=True),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "express",
+                "primary",
+                "提供上市公司业绩快报。",
+                "https://tushare.pro/document/2?doc_id=46",
+                "ts_code",
+                "period_end",
+                "announcement_date",
+                "revenue",
+                "operating_profit",
+                "total_profit",
+                "net_income",
+                "total_assets",
+                "equity_parent",
+                "diluted_eps",
+                "diluted_roe",
+                "prior_net_profit_corrected",
+                "book_value_per_share",
+                "revenue_yoy",
+                "operating_profit_yoy",
+                "total_profit_yoy",
+                "net_profit_yoy",
+                "eps_yoy",
+                "roe_yoy",
+                "total_assets_growth",
+                "equity_growth",
+                "book_value_per_share_growth",
+                "prior_revenue",
+                "prior_operating_profit",
+                "prior_total_profit",
+                "prior_net_profit",
+                "prior_eps",
+                "opening_net_assets",
+                "opening_book_value_per_share",
+                "performance_summary",
+                "is_audited",
+                "remark",
+            ),
+        ),
+        update_policy=_stored(
+            "业绩快报发布或修订时",
+            _expire_daily("21:00", weekdays=()),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；按公告日期保留历史版本，并与正式财务报表分开。",
+        converter_ref="cn_a_earnings_express_v2",
+    ),
+    StandardDataItem(
+        code="cn_a_announcements",
+        name="A 股上市公司公告索引",
+        description="保存公告标题、发布时间和原文链接，为事件特征与研究证据提供时点正确的来源索引。",
+        category_path=_category("stock.a_share.corporate_action"),
+        grain="每只证券、每次公告发布时间、每个公告标题一行。",
+        primary_key=("ts_code", "published_at", "title"),
+        fields=(
+            _field("ts_code", "证券代码", "string", "带交易所后缀的证券代码。"),
+            _field("announcement_date", "公告日期", "date", "公告所属自然日。"),
+            _field("published_at", "发布时间", "datetime", "来源提供的公告发布时间。"),
+            _field("security_name", "证券简称", "string", "公告披露时的证券简称。", nullable=True),
+            _field("title", "公告标题", "string", "公告标题。"),
+            _field("source_url", "原文链接", "string", "公告原文下载链接。", nullable=True),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "anns_d",
+                "primary",
+                "提供上市公司全量公告标题、发布时间与原文链接。",
+                "https://tushare.pro/document/2?doc_id=176",
+                "ts_code",
+                "announcement_date",
+                "published_at",
+                "title",
+                "source_url",
+            ),
+        ),
+        update_policy=_stored(
+            "公告发布时",
+            _expire_daily("22:00", weekdays=()),
+            storage_scope="instrument",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；只保存索引和原文链接，不复制公告正文。",
+        converter_ref="cn_a_announcements_v1",
     ),
     StandardDataItem(
         code="cn_a_adjustment_factors",
@@ -650,7 +1645,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "公司行动发生后",
             _expire_daily("19:00"),
-            cache_scope="instrument",
+            storage_scope="instrument",
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
@@ -669,6 +1664,17 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
             _field("period_end", "报告期", "date", "财务报告期末日期。"),
             _field("announcement_date", "公告日期", "date", "该版本财务指标的公告日期。"),
             _field(
+                "actual_announcement_date",
+                "实际公告日期",
+                "date",
+                "实际披露日期；为空时使用公告日期确定可知时间。",
+                nullable=True,
+            ),
+            _field(
+                "report_type", "报告类型", "string", "TuShare 财务报告类型代码。", nullable=True
+            ),
+            _field("update_flag", "更新标识", "string", "来源版本更新标识。", nullable=True),
+            _field(
                 "roe", "净资产收益率", "float", "加权平均净资产收益率。", nullable=True, unit="%"
             ),
             _field(
@@ -679,6 +1685,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 nullable=True,
                 unit="%",
             ),
+            _field("roic", "投入资本回报率", "float", "投入资本回报率。", nullable=True, unit="%"),
             _field("gross_margin", "毛利率", "float", "销售毛利率。", nullable=True, unit="%"),
             _field("net_margin", "净利率", "float", "销售净利率。", nullable=True, unit="%"),
             _field(
@@ -689,6 +1696,38 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 nullable=True,
                 unit="%",
             ),
+            _field("current_ratio", "流动比率", "float", "流动资产除以流动负债。", nullable=True),
+            _field("quick_ratio", "速动比率", "float", "速动资产除以流动负债。", nullable=True),
+            _field(
+                "interest_coverage",
+                "利息保障倍数",
+                "float",
+                "息税前利润相对利息支出的倍数。",
+                nullable=True,
+            ),
+            _field(
+                "operating_cashflow_to_revenue",
+                "经营现金流收入比",
+                "float",
+                "经营现金流净额相对营业收入的比例。",
+                nullable=True,
+            ),
+            _field(
+                "operating_cashflow_to_profit",
+                "经营现金流利润比",
+                "float",
+                "经营现金流净额相对经营利润的比例。",
+                nullable=True,
+            ),
+            _field(
+                "accounts_receivable_turnover",
+                "应收账款周转率",
+                "float",
+                "应收账款周转效率。",
+                nullable=True,
+            ),
+            _field("inventory_turnover", "存货周转率", "float", "存货周转效率。", nullable=True),
+            _field("asset_turnover", "总资产周转率", "float", "总资产周转效率。", nullable=True),
             _field(
                 "revenue_yoy",
                 "营业收入同比",
@@ -705,6 +1744,14 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 nullable=True,
                 unit="%",
             ),
+            _field(
+                "profit_excluding_nonrecurring",
+                "扣非净利润",
+                "decimal",
+                "扣除非经常性损益后的净利润。",
+                nullable=True,
+                unit="元",
+            ),
             *_KNOWN_FIELDS,
         ),
         sources=(
@@ -720,22 +1767,32 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "announcement_date",
                 "roe",
                 "roa",
+                "roic",
                 "gross_margin",
                 "net_margin",
                 "debt_to_assets",
+                "current_ratio",
+                "quick_ratio",
+                "interest_coverage",
+                "operating_cashflow_to_revenue",
+                "operating_cashflow_to_profit",
+                "accounts_receivable_turnover",
+                "inventory_turnover",
+                "asset_turnover",
                 "revenue_yoy",
                 "net_profit_yoy",
+                "profit_excluding_nonrecurring",
             ),
         ),
         update_policy=_stored(
             "财报公告或修订时",
             _expire_daily("21:00", weekdays=()),
-            cache_scope="instrument",
+            storage_scope="instrument",
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
         fusion_strategy="按公告日期保留历史版本，回测只能看到决策时点前已公告的版本。",
-        converter_ref="cn_a_financial_indicators_v2",
+        converter_ref="cn_a_financial_indicators_v4",
     ),
     StandardDataItem(
         code="cn_a_financial_facts",
@@ -768,6 +1825,10 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 allowed_values=(_option("CNY", "人民币"),),
             ),
             _field("published_at", "公告时间", "datetime", "该报表版本对外公告的时间。"),
+            _field(
+                "report_type", "报告类型", "string", "TuShare 财务报告类型代码。", nullable=True
+            ),
+            _field("update_flag", "更新标识", "string", "来源版本更新标识。", nullable=True),
             *_KNOWN_FIELDS,
         ),
         sources=tuple(
@@ -785,15 +1846,15 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "value",
             )
             for api, description, url in (
-                ("income", "提供利润表原始字段。", "https://tushare.pro/document/2?doc_id=33"),
+                ("income", "提供利润表来源字段。", "https://tushare.pro/document/2?doc_id=33"),
                 (
                     "balancesheet",
-                    "提供资产负债表原始字段。",
+                    "提供资产负债表来源字段。",
                     "https://tushare.pro/document/2?doc_id=36",
                 ),
                 (
                     "cashflow",
-                    "提供现金流量表原始字段。",
+                    "提供现金流量表来源字段。",
                     "https://tushare.pro/document/2?doc_id=44",
                 ),
             )
@@ -801,12 +1862,12 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "财报公告或修订时",
             _expire_daily("21:00", weekdays=()),
-            cache_scope="instrument",
+            storage_scope="instrument",
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
         fusion_strategy="三类 API 分别转换为长表，以标准科目名合并；同报告期的修订按公告时间保留。",
-        converter_ref="cn_a_financial_facts_v2",
+        converter_ref="cn_a_financial_facts_v4",
     ),
     StandardDataItem(
         code="cn_a_corporate_actions",
@@ -863,12 +1924,57 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "公司行动公告或实施信息变化时",
             _expire_daily("21:00", weekdays=()),
-            cache_scope="instrument",
+            storage_scope="instrument",
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
         fusion_strategy="单一固定来源；以公告版本保存，不以最新值覆盖历史。",
         converter_ref="cn_a_corporate_actions_v2",
+    ),
+    StandardDataItem(
+        code="cn_index_master",
+        name="中国指数基本信息",
+        description="统一指数代码、名称、发布机构、基日和编制信息，为基准与行业指数选择提供主数据。",
+        category_path=_category("index.china.market"),
+        grain="每只指数一行。",
+        primary_key=("index_code",),
+        fields=(
+            _field("index_code", "指数代码", "string", "带市场后缀的指数代码。"),
+            _field("name", "指数简称", "string", "指数简称。"),
+            _field("full_name", "指数全称", "string", "指数完整名称。", nullable=True),
+            _field("market", "市场", "string", "指数所属市场。", nullable=True),
+            _field("publisher", "发布机构", "string", "指数发布机构。", nullable=True),
+            _field("index_type", "指数类型", "string", "来源提供的指数类型。", nullable=True),
+            _field("category", "指数类别", "string", "来源提供的指数类别。", nullable=True),
+            _field("base_date", "基日", "date", "指数基准日期。", nullable=True),
+            _field("base_point", "基点", "decimal", "指数基准点位。", nullable=True),
+            _field("list_date", "发布日期", "date", "指数发布日期。", nullable=True),
+            _field("weight_rule", "加权方式", "string", "指数加权规则。", nullable=True),
+            _field("description", "指数描述", "string", "指数编制说明摘要。", nullable=True),
+            _field("expire_date", "终止日期", "date", "指数终止日期。", nullable=True),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "index_basic",
+                "primary",
+                "提供国内主要市场指数基础信息。",
+                "https://tushare.pro/document/2?doc_id=94",
+                "index_code",
+                "name",
+                "publisher",
+                "base_date",
+            ),
+        ),
+        update_policy=_stored(
+            "指数发布或资料变化时",
+            _expire_after(604_800),
+            storage_scope="market",
+        ),
+        fusion_strategy="单一固定来源；按 TuShare 市场枚举分批读取并统一指数代码。",
+        converter_ref="cn_index_master_v1",
     ),
     StandardDataItem(
         code="cn_index_daily_bars",
@@ -909,7 +2015,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "每个交易日收市后",
             _expire_daily("18:30"),
-            cache_scope="index",
+            storage_scope="index",
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
@@ -947,11 +2053,11 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "指数调仓或权重发布时",
             _expire_weekly(1, "07:30"),
-            cache_scope="index",
+            storage_scope="index",
             requires_object_ids=True,
             object_id_parameter="index_code",
         ),
-        fusion_strategy="单一固定来源；每期成分与权重整批写入数据库缓存。",
+        fusion_strategy="单一固定来源；每期成分与权重整批写入 L2 Canonical Parquet。",
         converter_ref="cn_index_constituents_v2",
     ),
     StandardDataItem(
@@ -1017,7 +2123,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "行业分类或成员调整时",
             _expire_monthly(1, "08:00"),
-            cache_scope="market",
+            storage_scope="market",
         ),
         fusion_strategy="先读取分类层级，再按行业代码连接历史成员；两项固定 API 缺一不可。",
         converter_ref="cn_a_industry_memberships_v2",
@@ -1092,7 +2198,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "基金成立或状态变化时",
             _expire_daily("19:00"),
-            cache_scope="market",
+            storage_scope="market",
         ),
         fusion_strategy="单一固定来源；基金代码和状态转换为平台统一枚举。",
         converter_ref="cn_fund_master_v2",
@@ -1136,12 +2242,116 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "每个交易日收市后",
             _expire_daily("18:45"),
-            cache_scope="fund",
+            storage_scope="fund",
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
         fusion_strategy="单一固定来源；成交金额统一换算为元。",
         converter_ref="cn_fund_daily_bars_v2",
+    ),
+    StandardDataItem(
+        code="cn_fund_nav",
+        name="中国公募基金净值",
+        description="提供场内外公募基金单位净值、累计净值与资产规模，用于基金收益和资产配置分析。",
+        category_path=_category("fund.public.market"),
+        grain="每只基金、每个净值日期一行。",
+        primary_key=("ts_code", "nav_date"),
+        fields=(
+            _field("ts_code", "基金代码", "string", "带市场后缀的基金代码。"),
+            _field("nav_date", "净值日期", "date", "基金净值所属日期。"),
+            _field("announcement_date", "公告日期", "date", "净值公告日期。", nullable=True),
+            _field(
+                "unit_nav", "单位净值", "decimal", "每份基金单位净值。", nullable=True, unit="元"
+            ),
+            _field(
+                "accumulated_nav", "累计净值", "decimal", "累计单位净值。", nullable=True, unit="元"
+            ),
+            _field(
+                "accumulated_dividend",
+                "累计分红",
+                "decimal",
+                "每份累计分红。",
+                nullable=True,
+                unit="元",
+            ),
+            _field("net_assets", "净资产", "decimal", "基金净资产。", nullable=True, unit="元"),
+            _field(
+                "total_net_assets",
+                "合计净资产",
+                "decimal",
+                "合并口径基金净资产。",
+                nullable=True,
+                unit="元",
+            ),
+            _field(
+                "adjusted_nav",
+                "复权净值",
+                "decimal",
+                "来源提供的复权净值。",
+                nullable=True,
+                unit="元",
+            ),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "fund_nav",
+                "primary",
+                "提供公募基金历史净值。",
+                "https://tushare.pro/document/2?doc_id=119",
+                "ts_code",
+                "nav_date",
+                "unit_nav",
+                "accumulated_nav",
+            ),
+        ),
+        update_policy=_stored(
+            "基金净值披露后",
+            _expire_daily("21:00", weekdays=()),
+            storage_scope="fund",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；公告时间只用于可知时间，不改变净值所属日期。",
+        converter_ref="cn_fund_nav_v1",
+    ),
+    StandardDataItem(
+        code="cn_fund_adjustment_factors",
+        name="场内基金复权因子",
+        description="保存 ETF 等场内基金的历史复权因子，用于构造可复现的复权价格。",
+        category_path=_category("fund.public.market"),
+        grain="每只场内基金、每个因子生效日一行。",
+        primary_key=("ts_code", "effective_date"),
+        fields=(
+            _field("ts_code", "基金代码", "string", "带交易所后缀的基金代码。"),
+            _field("effective_date", "生效日期", "date", "复权因子生效交易日。"),
+            _field("raw_factor", "原始复权因子", "decimal", "TuShare 公布的累计复权因子。"),
+            *_KNOWN_FIELDS,
+        ),
+        sources=(
+            _source(
+                "tushare",
+                "TuShare",
+                "fund_adj",
+                "primary",
+                "提供场内基金历史复权因子。",
+                "https://tushare.pro/document/2?doc_id=199",
+                "ts_code",
+                "effective_date",
+                "raw_factor",
+            ),
+        ),
+        update_policy=_stored(
+            "基金分红或份额事件后",
+            _expire_daily("19:00"),
+            storage_scope="fund",
+            requires_object_ids=True,
+            object_id_parameter="ts_code",
+        ),
+        fusion_strategy="单一固定来源；前复权和后复权价格由原始因子在派生层计算。",
+        converter_ref="cn_fund_adjustment_factors_v1",
     ),
     StandardDataItem(
         code="cn_macro_indicators",
@@ -1159,37 +2369,51 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
             _field("published_at", "发布时间", "datetime", "指标对外发布或包可获取的时间。"),
             *_KNOWN_FIELDS,
         ),
-        sources=tuple(
+        sources=(
             _source(
-                "akshare", "AKShare", api, "primary", description, url, "period", "value", "unit"
-            )
-            for api, description, url in (
-                (
-                    "macro_china_gdp",
-                    "提供中国 GDP 及其分项。",
-                    "https://akshare.akfamily.xyz/data/macro/macro.html#id47",
-                ),
-                (
-                    "macro_china_cpi",
-                    "提供中国居民消费价格指数。",
-                    "https://akshare.akfamily.xyz/data/macro/macro.html#id46",
-                ),
-                (
-                    "macro_china_pmi",
-                    "提供制造业和非制造业采购经理人指数。",
-                    "https://akshare.akfamily.xyz/data/macro/macro.html#id49",
-                ),
-            )
+                "tushare",
+                "TuShare",
+                "cn_gdp",
+                "primary",
+                "提供中国 GDP 及其分项。",
+                "https://tushare.pro/document/2?doc_id=227",
+                "period",
+                "value",
+                "unit",
+            ),
+            _source(
+                "tushare",
+                "TuShare",
+                "cn_cpi",
+                "primary",
+                "提供中国居民消费价格指数。",
+                "https://tushare.pro/document/2?doc_id=228",
+                "period",
+                "value",
+                "unit",
+            ),
+            _source(
+                "tushare",
+                "TuShare",
+                "cn_pmi",
+                "primary",
+                "提供制造业、非制造业和综合 PMI。",
+                "https://tushare.pro/document/2?doc_id=325",
+                "period",
+                "value",
+                "unit",
+            ),
         ),
         update_policy=_stored(
             "指标发布或修订时",
             _expire_after(259_200),
-            cache_scope="series",
-            requires_object_ids=True,
-            object_id_parameter="api_name",
+            storage_scope="global",
         ),
-        fusion_strategy="三个固定 API 分别转换为统一指标长表，指标代码和单位由转换器维护。",
-        converter_ref="cn_macro_indicators_v1",
+        fusion_strategy=(
+            "TuShare GDP、CPI、PMI 三个 API 均为必需输入；"
+            "不允许缺项、切源或运行时回退。"
+        ),
+        converter_ref="cn_macro_indicators_v2",
     ),
     StandardDataItem(
         code="interest_rates",
@@ -1222,12 +2446,24 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         ),
         sources=(
             _source(
-                "akshare",
-                "AKShare",
-                "rate_interbank",
+                "tushare",
+                "TuShare",
+                "shibor",
                 "primary",
-                "按市场、品种和期限提供银行间拆借利率。",
-                "https://akshare.akfamily.xyz/data/interest_rate/interest_rate.html#id13",
+                "提供每日 Shibor 各期限利率。",
+                "https://tushare.pro/document/2?doc_id=149",
+                "curve_code",
+                "tenor",
+                "rate_date",
+                "rate",
+            ),
+            _source(
+                "tushare",
+                "TuShare",
+                "shibor_lpr",
+                "primary",
+                "提供每日 LPR 利率。",
+                "https://tushare.pro/document/2?doc_id=151",
                 "curve_code",
                 "tenor",
                 "rate_date",
@@ -1237,12 +2473,10 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         update_policy=_stored(
             "每个工作日",
             _expire_daily("19:00"),
-            cache_scope="series",
-            requires_object_ids=True,
-            object_id_parameter="indicator",
+            storage_scope="global",
         ),
-        fusion_strategy="单一固定来源；百分数统一转换为十进制年化利率。",
-        converter_ref="interest_rates_v1",
+        fusion_strategy="使用 TuShare Shibor 与 LPR；百分数统一转换为十进制年化利率。",
+        converter_ref="interest_rates_v2",
     ),
     StandardDataItem(
         code="live_cn_a_quotes",
@@ -1277,36 +2511,8 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "volume",
                 "amount",
             ),
-            _source(
-                "akshare",
-                "AKShare",
-                "stock_zh_a_spot_tx",
-                "fallback",
-                "当东方财富行情不可用时，改用腾讯行情获取 A 股实时数据。",
-                "https://akshare.akfamily.xyz/data/stock/stock.html",
-                "ts_code",
-                "name",
-                "price",
-                "change_pct",
-                "volume",
-                "amount",
-            ),
-            _source(
-                "akshare",
-                "AKShare",
-                "stock_zh_a_spot",
-                "fallback",
-                "当前两项行情不可用时，改用新浪行情继续提供 A 股实时数据。",
-                "https://akshare.akfamily.xyz/data/stock/stock.html",
-                "ts_code",
-                "name",
-                "price",
-                "change_pct",
-                "volume",
-                "amount",
-            ),
         ),
-        update_policy=_live("每次调用都从已配置的 AKShare 数据源获取，不读取或写入数据库缓存。"),
+        update_policy=_live("每次调用都从已配置的 AKShare 数据源获取，不读取或写入持久化分区。"),
         fusion_strategy="单一固定来源，调用参数由平台限制。",
         converter_ref="live_cn_a_quotes_v2",
     ),
@@ -1341,22 +2547,8 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "volume",
                 "amount",
             ),
-            _source(
-                "akshare",
-                "AKShare",
-                "fund_etf_category_sina",
-                "fallback",
-                "当东方财富行情不可用时，改用新浪 ETF 行情。",
-                "https://akshare.akfamily.xyz/data/fund/fund_public.html",
-                "ts_code",
-                "name",
-                "price",
-                "change_pct",
-                "volume",
-                "amount",
-            ),
         ),
-        update_policy=_live("每次调用都从已配置的 AKShare 数据源获取，不读取或写入数据库缓存。"),
+        update_policy=_live("每次调用都从已配置的 AKShare 数据源获取，不读取或写入持久化分区。"),
         fusion_strategy="单一固定来源，调用参数由平台限制。",
         converter_ref="live_cn_etf_quotes_v2",
     ),
@@ -1391,47 +2583,578 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                 "volume",
                 "amount",
             ),
-            _source(
-                "akshare",
-                "AKShare",
-                "stock_zh_index_spot_sina",
-                "fallback",
-                "当东方财富行情不可用时，改用新浪指数行情。",
-                "https://akshare.akfamily.xyz/data/index/index.html",
-                "index_code",
-                "name",
-                "price",
-                "change_pct",
-                "volume",
-                "amount",
-            ),
         ),
-        update_policy=_live("每次调用都从已配置的 AKShare 数据源获取，不读取或写入数据库缓存。"),
+        update_policy=_live("每次调用都从已配置的 AKShare 数据源获取，不读取或写入持久化分区。"),
         fusion_strategy="单一固定来源，默认查询沪深重要指数。",
         converter_ref="live_cn_index_quotes_v2",
     ),
 )
 
+
+def validate_standard_data_source_assignments(
+    items: tuple[StandardDataItem, ...],
+) -> None:
+    """禁止标准数据运行时回退或交叉核验，仅允许固定来源或显式字段组合。"""
+
+    for item in items:
+        if not item.sources:
+            raise ValueError(f"标准数据 {item.code} 必须声明来源 API。")
+        identities = [(binding.connector_code, binding.api_name) for binding in item.sources]
+        if len(identities) != len(set(identities)):
+            raise ValueError(f"标准数据 {item.code} 的来源 API 不能重复。")
+        connectors = {binding.connector_code for binding in item.sources}
+        if not connectors <= {"tushare", "akshare"}:
+            raise ValueError(f"标准数据 {item.code} 包含未受支持的数据源。")
+        if len(connectors) == 1:
+            if any(binding.role != "primary" for binding in item.sources):
+                raise ValueError(f"标准数据 {item.code} 的单数据源绑定只能使用 primary 角色。")
+            continue
+        if connectors != {"tushare", "akshare"} or any(
+            binding.role != "component" for binding in item.sources
+        ):
+            raise ValueError(
+                f"标准数据 {item.code} 跨 TuShare/AKShare 时必须声明为 component 字段组合。"
+            )
+
+
+validate_standard_data_source_assignments(STANDARD_DATA_ITEMS)
+
+
+def _build_source_references() -> Mapping[tuple[str, str], tuple[StandardDataSourceReference, ...]]:
+    references: dict[tuple[str, str], list[StandardDataSourceReference]] = {}
+    for item in STANDARD_DATA_ITEMS:
+        for source in item.sources:
+            key = (source.connector_code, source.api_name)
+            reference = StandardDataSourceReference(
+                item_code=item.code,
+                item_name=item.name,
+            )
+            if reference not in references.setdefault(key, []):
+                references[key].append(reference)
+    return MappingProxyType(
+        {
+            key: tuple(sorted(values, key=lambda value: value.item_code))
+            for key, values in references.items()
+        }
+    )
+
+
+def _build_source_replica_asset_keys() -> Mapping[tuple[str, str], tuple[str, ...]]:
+    asset_keys: dict[tuple[str, str], set[str]] = {}
+    for item in STANDARD_DATA_ITEMS:
+        if item.update_policy.storage_mode != "persisted":
+            continue
+        for source in item.sources:
+            asset_keys.setdefault((source.connector_code, source.api_name), set()).add(
+                source.source_replica_asset_key
+                or f"l1_{source.connector_code}_{source.api_name}"
+            )
+    return MappingProxyType({key: tuple(sorted(values)) for key, values in asset_keys.items()})
+
+
 STANDARD_DATA_ITEMS_BY_CODE = MappingProxyType({item.code: item for item in STANDARD_DATA_ITEMS})
+STANDARD_DATA_SOURCE_REFERENCES_BY_API = _build_source_references()
+STANDARD_DATA_SOURCE_REPLICA_ASSET_KEYS_BY_API = _build_source_replica_asset_keys()
 STANDARD_DATA_TIME_FIELDS = MappingProxyType(
     {
         "cn_a_instruments": "effective_date",
         "cn_a_trade_calendar": "calendar_date",
         "cn_a_daily_bars": "trade_date",
         "cn_a_daily_valuation": "trade_date",
+        "cn_a_name_history": "valid_from",
+        "cn_a_suspensions": "trade_date",
+        "cn_a_price_limits": "trade_date",
+        "cn_a_money_flows": "trade_date",
+        "cn_a_margin_details": "trade_date",
+        "cn_a_share_float": "float_date",
+        "cn_a_earnings_forecasts": "period_end",
+        "cn_a_earnings_express": "period_end",
+        "cn_a_announcements": "published_at",
         "cn_a_adjustment_factors": "effective_date",
         "cn_a_financial_indicators": "period_end",
         "cn_a_financial_facts": "period_end",
         "cn_a_corporate_actions": "announcement_date",
+        "cn_index_master": "list_date",
         "cn_index_daily_bars": "trade_date",
         "cn_index_constituents": "effective_date",
         "cn_a_industry_memberships": "valid_from",
         "cn_fund_master": "effective_date",
         "cn_fund_daily_bars": "trade_date",
+        "cn_fund_nav": "nav_date",
+        "cn_fund_adjustment_factors": "effective_date",
         "cn_macro_indicators": "period",
         "interest_rates": "rate_date",
     }
 )
+
+
+def _storage_strategy(
+    *,
+    shape: Literal[
+        "small_snapshot",
+        "append_timeseries",
+        "mutable_series",
+        "revisioned_facts",
+        "effective_intervals",
+        "small_revisioned_series",
+        "document_index",
+    ],
+    write_mode: Literal["snapshot_replace", "upsert_by_primary_key", "append_revision"],
+    primary_key_fields: tuple[str, ...],
+    entity_key_fields: tuple[str, ...],
+    time_field: str | None,
+    partition_timezone: str = "Asia/Shanghai",
+    partition_granularity: Literal["none", "month", "year"],
+    coverage_mode: Literal["snapshot", "partition"],
+    l1_request_scope: Literal[
+        "global_snapshot",
+        "market_snapshot",
+        "entity_range",
+        "series_range",
+    ],
+) -> StandardDataStorageStrategy:
+    key_text = " + ".join(primary_key_fields)
+    if write_mode == "snapshot_replace":
+        duplicate_detection = (
+            f"同一 Snapshot generation 内以 {key_text} 判重；"
+            "新 generation 提交新对象，旧版本由 Snapshot 引用保留。"
+        )
+    elif write_mode == "append_revision":
+        duplicate_detection = (
+            f"以 {key_text} 判定同一版本；完全相同键幂等忽略，新的公告或 known_at 作为新修订追加。"
+        )
+    else:
+        duplicate_detection = (
+            f"写入不可变分区前以 {key_text} 校验唯一性并幂等合并；"
+            "不逐行覆盖旧分区。"
+        )
+    load_mode: Literal[
+        "snapshot_replace",
+        "append_partition",
+        "mutable_window",
+        "revision_append",
+    ] = (
+        "snapshot_replace"
+        if coverage_mode == "snapshot"
+        else "revision_append"
+        if write_mode == "append_revision"
+        else "mutable_window"
+        if shape == "mutable_series"
+        else "append_partition"
+    )
+    missing_range_rule = (
+        "按对象、整项或市场 Snapshot generation 判断是否已完整存储；"
+        "失效时从 L1 重新物化对应 scope 的完整快照。"
+        if coverage_mode == "snapshot"
+        else "先把请求对齐为完整日/月/年自然分区，再按对象 + partition_key 精确检查；"
+        "缺失或过期分区整块请求一次 L1，允许首尾有界过取，分区内按业务主键幂等合并。"
+    )
+    if coverage_mode == "snapshot":
+        logical_partition_fields: tuple[str, ...] = ("snapshot",)
+        physical_partition_fields: tuple[str, ...] = ()
+        logical_partition_rule = (
+            "逻辑请求键固定为 snapshot=all；每个对象、整项或整市场 scope "
+            "分别作为一个完整代次检查。"
+        )
+        physical_partition_rule = (
+            "不按业务字段切目录；每个 Snapshot generation 独立提交，可压实为少量 Parquet 文件。"
+        )
+    else:
+        assert time_field is not None and partition_granularity != "none"
+        bucket_field = partition_granularity
+        logical_partition_fields = tuple((*entity_key_fields, bucket_field))
+        physical_partition_fields = (bucket_field,)
+        logical_partition_rule = (
+            " + ".join(logical_partition_fields)
+            + " 组成逻辑请求键；对象维度与完整自然时间桶共同决定是否需要向下层请求。"
+        )
+        physical_partition_rule = (
+            f"Parquet 仅按 {bucket_field} 切分，并在分区内按业务键排序；"
+            "不按单证券、单指数或单基金生成物理文件。"
+        )
+    lookup_index_fields = tuple(
+        dict.fromkeys(
+            (*entity_key_fields, *((time_field,) if time_field else ()), *primary_key_fields)
+        )
+    )
+    return StandardDataStorageStrategy(
+        shape=shape,
+        write_mode=write_mode,
+        load_mode=load_mode,
+        primary_key_fields=primary_key_fields,
+        entity_key_fields=entity_key_fields,
+        time_field=time_field,
+        partition_timezone=partition_timezone,
+        partition_granularity=partition_granularity,
+        coverage_mode=coverage_mode,
+        logical_partition_fields=logical_partition_fields,
+        physical_partition_fields=physical_partition_fields,
+        logical_partition_rule=logical_partition_rule,
+        physical_partition_rule=physical_partition_rule,
+        lookup_index_fields=lookup_index_fields,
+        l1_request_scope=l1_request_scope,
+        duplicate_detection=duplicate_detection,
+        missing_range_rule=missing_range_rule,
+    )
+
+
+# 每个 persisted L2 项必须显式登记；禁止按分类或字段名静默推断存储策略。
+STANDARD_DATA_STORAGE_STRATEGIES_BY_CODE = MappingProxyType(
+    {
+        "cn_a_instruments": _storage_strategy(
+            shape="small_snapshot",
+            write_mode="snapshot_replace",
+            primary_key_fields=("ts_code",),
+            entity_key_fields=("ts_code",),
+            time_field=None,
+            partition_granularity="none",
+            coverage_mode="snapshot",
+            l1_request_scope="global_snapshot",
+        ),
+        "cn_a_trade_calendar": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("exchange", "calendar_date"),
+            entity_key_fields=("exchange",),
+            time_field="calendar_date",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_daily_bars": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "trade_date"),
+            entity_key_fields=("ts_code",),
+            time_field="trade_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_daily_valuation": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "trade_date"),
+            entity_key_fields=("ts_code",),
+            time_field="trade_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_name_history": _storage_strategy(
+            shape="effective_intervals",
+            write_mode="append_revision",
+            primary_key_fields=("ts_code", "valid_from", "name"),
+            entity_key_fields=("ts_code",),
+            time_field="valid_from",
+            partition_granularity="none",
+            coverage_mode="snapshot",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_suspensions": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "trade_date", "status"),
+            entity_key_fields=("ts_code",),
+            time_field="trade_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_price_limits": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "trade_date"),
+            entity_key_fields=("ts_code",),
+            time_field="trade_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_money_flows": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "trade_date"),
+            entity_key_fields=("ts_code",),
+            time_field="trade_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_margin_details": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "trade_date"),
+            entity_key_fields=("ts_code",),
+            time_field="trade_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_share_float": _storage_strategy(
+            shape="revisioned_facts",
+            write_mode="append_revision",
+            primary_key_fields=(
+                "ts_code",
+                "float_date",
+                "announcement_date",
+                "holder_name",
+            ),
+            entity_key_fields=("ts_code",),
+            time_field="float_date",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_earnings_forecasts": _storage_strategy(
+            shape="revisioned_facts",
+            write_mode="append_revision",
+            primary_key_fields=(
+                "ts_code",
+                "period_end",
+                "announcement_date",
+                "forecast_type",
+            ),
+            entity_key_fields=("ts_code",),
+            time_field="period_end",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_earnings_express": _storage_strategy(
+            shape="revisioned_facts",
+            write_mode="append_revision",
+            primary_key_fields=("ts_code", "period_end", "known_at"),
+            entity_key_fields=("ts_code",),
+            time_field="period_end",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_announcements": _storage_strategy(
+            shape="document_index",
+            write_mode="append_revision",
+            primary_key_fields=("ts_code", "published_at", "title"),
+            entity_key_fields=("ts_code",),
+            time_field="published_at",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_adjustment_factors": _storage_strategy(
+            shape="mutable_series",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "effective_date"),
+            entity_key_fields=("ts_code",),
+            time_field="effective_date",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_financial_indicators": _storage_strategy(
+            shape="revisioned_facts",
+            write_mode="append_revision",
+            primary_key_fields=("ts_code", "period_end", "announcement_date"),
+            entity_key_fields=("ts_code",),
+            time_field="period_end",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_financial_facts": _storage_strategy(
+            shape="revisioned_facts",
+            write_mode="append_revision",
+            primary_key_fields=(
+                "ts_code",
+                "period_end",
+                "statement_type",
+                "line_item",
+                "known_at",
+            ),
+            entity_key_fields=("ts_code",),
+            time_field="period_end",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_corporate_actions": _storage_strategy(
+            shape="revisioned_facts",
+            write_mode="append_revision",
+            primary_key_fields=(
+                "ts_code",
+                "period_end",
+                "event_type",
+                "announcement_date",
+                "known_at",
+            ),
+            entity_key_fields=("ts_code",),
+            time_field="announcement_date",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_index_master": _storage_strategy(
+            shape="small_snapshot",
+            write_mode="snapshot_replace",
+            primary_key_fields=("index_code",),
+            entity_key_fields=("index_code",),
+            time_field=None,
+            partition_granularity="none",
+            coverage_mode="snapshot",
+            l1_request_scope="market_snapshot",
+        ),
+        "cn_index_daily_bars": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("index_code", "trade_date"),
+            entity_key_fields=("index_code",),
+            time_field="trade_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_index_constituents": _storage_strategy(
+            shape="effective_intervals",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("index_code", "effective_date", "ts_code"),
+            entity_key_fields=("index_code",),
+            time_field="effective_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_a_industry_memberships": _storage_strategy(
+            shape="effective_intervals",
+            write_mode="append_revision",
+            primary_key_fields=(
+                "classification_version",
+                "industry_code",
+                "ts_code",
+                "valid_from",
+            ),
+            entity_key_fields=("classification_version", "industry_code", "ts_code"),
+            time_field="valid_from",
+            partition_granularity="none",
+            coverage_mode="snapshot",
+            l1_request_scope="market_snapshot",
+        ),
+        "cn_fund_master": _storage_strategy(
+            shape="small_snapshot",
+            write_mode="snapshot_replace",
+            primary_key_fields=("ts_code",),
+            entity_key_fields=("ts_code",),
+            time_field=None,
+            partition_granularity="none",
+            coverage_mode="snapshot",
+            l1_request_scope="market_snapshot",
+        ),
+        "cn_fund_daily_bars": _storage_strategy(
+            shape="append_timeseries",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "trade_date"),
+            entity_key_fields=("ts_code",),
+            time_field="trade_date",
+            partition_granularity="month",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_fund_nav": _storage_strategy(
+            shape="mutable_series",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "nav_date"),
+            entity_key_fields=("ts_code",),
+            time_field="nav_date",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_fund_adjustment_factors": _storage_strategy(
+            shape="mutable_series",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("ts_code", "effective_date"),
+            entity_key_fields=("ts_code",),
+            time_field="effective_date",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
+        ),
+        "cn_macro_indicators": _storage_strategy(
+            shape="small_revisioned_series",
+            write_mode="append_revision",
+            primary_key_fields=("indicator_code", "period", "published_at"),
+            entity_key_fields=(),
+            time_field="period",
+            partition_granularity="none",
+            coverage_mode="snapshot",
+            l1_request_scope="global_snapshot",
+        ),
+        "interest_rates": _storage_strategy(
+            shape="small_revisioned_series",
+            write_mode="upsert_by_primary_key",
+            primary_key_fields=("curve_code", "tenor", "rate_date"),
+            entity_key_fields=(),
+            time_field="rate_date",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="series_range",
+        ),
+    }
+)
+
+
+def validate_standard_data_storage_strategies(items: tuple[StandardDataItem, ...]) -> None:
+    persisted = {
+        item.code: item for item in items if item.update_policy.storage_mode == "persisted"
+    }
+    if set(STANDARD_DATA_STORAGE_STRATEGIES_BY_CODE) != set(persisted):
+        missing = sorted(set(persisted) - set(STANDARD_DATA_STORAGE_STRATEGIES_BY_CODE))
+        extra = sorted(set(STANDARD_DATA_STORAGE_STRATEGIES_BY_CODE) - set(persisted))
+        raise ValueError(f"L2 存储策略未逐项闭合；缺少={missing}，多余={extra}。")
+    for code, item in persisted.items():
+        strategy = STANDARD_DATA_STORAGE_STRATEGIES_BY_CODE[code]
+        fields = {field.name for field in item.fields}
+        if strategy.primary_key_fields != item.primary_key:
+            raise ValueError(f"{code} 的存储主键必须与标准契约 primary_key 完全一致。")
+        referenced = set(strategy.primary_key_fields) | set(strategy.entity_key_fields)
+        if strategy.time_field is not None:
+            referenced.add(strategy.time_field)
+        missing_fields = referenced - fields
+        if missing_fields:
+            raise ValueError(f"{code} 的存储策略引用未知字段：{sorted(missing_fields)}。")
+        if strategy.coverage_mode == "partition":
+            if strategy.time_field != item.query_time_field:
+                raise ValueError(f"{code} 的固定分区时间字段必须等于 query_time_field。")
+            if strategy.time_field not in strategy.primary_key_fields:
+                raise ValueError(f"{code} 的固定分区时间字段必须进入业务主键。")
+            if bool(strategy.entity_key_fields) != item.update_policy.requires_object_ids:
+                raise ValueError(f"{code} 的对象分区字段必须与实际请求对象要求一致。")
+            if not strategy.entity_key_fields and item.update_policy.storage_scope != "global":
+                raise ValueError(f"{code} 的无对象时间序列必须使用 global 请求范围。")
+            if strategy.partition_granularity == "none":
+                raise ValueError(f"{code} 的固定分区数据必须声明 month 或 year。")
+            expected_bucket = strategy.partition_granularity
+            if strategy.logical_partition_fields != (
+                *strategy.entity_key_fields,
+                expected_bucket,
+            ):
+                raise ValueError(f"{code} 的逻辑请求分区必须由对象字段和一个时间桶组成。")
+            if strategy.physical_partition_fields != (expected_bucket,):
+                raise ValueError(f"{code} 的物理存储只能按一个自然时间桶切分。")
+        elif strategy.partition_granularity != "none" and code != "cn_a_industry_memberships":
+            raise ValueError(f"{code} 的 Snapshot 存储不能生成碎时间分区。")
+        elif (
+            strategy.logical_partition_fields != ("snapshot",) or strategy.physical_partition_fields
+        ):
+            raise ValueError(f"{code} 的 Snapshot 必须使用单一逻辑键且不切物理目录。")
+        if not 1 <= len(strategy.logical_partition_fields) <= 3:
+            raise ValueError(f"{code} 的逻辑请求分区必须在 1 到 3 维之间。")
+        if len(strategy.physical_partition_fields) > 3:
+            raise ValueError(f"{code} 的物理存储分区不能超过 3 维。")
+        if len(strategy.logical_partition_fields) != len(set(strategy.logical_partition_fields)):
+            raise ValueError(f"{code} 的逻辑请求分区字段不能重复。")
+
+
+validate_standard_data_storage_strategies(STANDARD_DATA_ITEMS)
 
 
 class StandardDataItemNotFoundError(LookupError):
@@ -1471,12 +3194,19 @@ __all__ = (
     "STANDARD_DATA_CATEGORY_PATHS",
     "STANDARD_DATA_ITEMS",
     "STANDARD_DATA_ITEMS_BY_CODE",
+    "STANDARD_DATA_SOURCE_REFERENCES_BY_API",
+    "STANDARD_DATA_SOURCE_REPLICA_ASSET_KEYS_BY_API",
+    "STANDARD_DATA_STORAGE_STRATEGIES_BY_CODE",
     "STANDARD_DATA_TIME_FIELDS",
     "StandardDataCatalog",
     "StandardDataField",
     "StandardDataItem",
     "StandardDataItemNotFoundError",
     "StandardDataSourceBinding",
+    "StandardDataSourceReference",
+    "StandardDataStorageStrategy",
     "StandardDataUpdatePolicy",
     "StandardDataValueOption",
+    "validate_standard_data_source_assignments",
+    "validate_standard_data_storage_strategies",
 )

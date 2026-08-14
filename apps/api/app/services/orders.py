@@ -561,7 +561,7 @@ def _bind_order_plan_trading_dataset(
         and order_plan.dataset_snapshot_id != dataset_snapshot_id
     ):
         raise OrderPlanValidationError(
-            "订单草稿已冻结交易 Snapshot，不能在风控检查时切换数据版本。"
+            "订单草稿已冻结交易治理快照，不能在风控检查时切换数据版本。"
         )
     instrument = order_plan.instrument
     if instrument is None or order_plan.instrument_id is None:

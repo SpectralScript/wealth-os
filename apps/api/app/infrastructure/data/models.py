@@ -212,6 +212,7 @@ def _validate_quality_waiver_payload(value: dict[str, object]) -> None:
 class SourceConnectorModel(DataPlatformBase):
     __tablename__ = "source_connectors"
     __table_args__ = (
+        UniqueConstraint("id", "code", name="uq_source_connectors_id_code"),
         UniqueConstraint("code", "revision"),
         UniqueConstraint("code", "connector_version"),
         CheckConstraint("revision >= 1", name="revision_positive"),
@@ -333,6 +334,15 @@ class SourceModel(DataPlatformBase):
     __table_args__ = (
         UniqueConstraint("source_key"),
         UniqueConstraint("id", "source_connector_id"),
+        ForeignKeyConstraint(
+            ["source_connector_id", "connector_code"],
+            [
+                f"{DATA_PLATFORM_SCHEMA}.source_connectors.id",
+                f"{DATA_PLATFORM_SCHEMA}.source_connectors.code",
+            ],
+            name="fk_data_sources_connector_identity",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(
             "environment IN ('development', 'test', 'staging', 'production')",
             name="environment",
@@ -347,6 +357,10 @@ class SourceModel(DataPlatformBase):
         ),
         CheckConstraint("lock_version >= 1", name="lock_version_positive"),
         Index("ix_data_sources_source_connector_id", "source_connector_id"),
+        UniqueConstraint(
+            "connector_code",
+            name="uq_data_sources_connector_code",
+        ),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
     source_connector_id: Mapped[str] = mapped_column(
@@ -356,6 +370,7 @@ class SourceModel(DataPlatformBase):
         ),
         nullable=False,
     )
+    connector_code: Mapped[str] = mapped_column(String(96), nullable=False)
     source_key: Mapped[str] = mapped_column(String(96), nullable=False)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     environment: Mapped[str] = mapped_column(String(24), nullable=False)
@@ -403,7 +418,9 @@ class SourceModel(DataPlatformBase):
     )
     __mapper_args__ = {"version_id_col": lock_version}
 
-    connector: Mapped[SourceConnectorModel] = relationship()
+    connector: Mapped[SourceConnectorModel] = relationship(
+        foreign_keys=[source_connector_id],
+    )
 
     @validates("credential_ref")
     def _validate_credential_ref(self, _key: str, value: str) -> str:
@@ -581,6 +598,10 @@ class DataAssetModel(DataPlatformBase):
             name="asset_kind",
         ),
         CheckConstraint(
+            "data_layer IN ('source_replica', 'standard', 'derived', 'application_dataset')",
+            name="data_layer",
+        ),
+        CheckConstraint(
             "classification IN ('public', 'internal', 'confidential', 'restricted')",
             name="classification",
         ),
@@ -601,6 +622,14 @@ class DataAssetModel(DataPlatformBase):
     domain: Mapped[str] = mapped_column(String(96), nullable=False, index=True)
     owner: Mapped[str] = mapped_column(String(160), nullable=False)
     asset_kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    data_layer: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="standard",
+        server_default=text("'standard'"),
+        index=True,
+    )
+    asset_subtype: Mapped[str | None] = mapped_column(String(128))
     classification: Mapped[str] = mapped_column(String(24), nullable=False)
     visibility: Mapped[str] = mapped_column(String(24), nullable=False)
     status: Mapped[str] = mapped_column(
@@ -1892,10 +1921,18 @@ def _protect_asset_identity_update(
         for attribute in state.mapper.column_attrs
         if state.attrs[attribute.key].history.has_changes()
     }
-    immutable_fields = {"id", "asset_key", "asset_kind", "created_at"}
+    immutable_fields = {
+        "id",
+        "asset_key",
+        "asset_kind",
+        "data_layer",
+        "asset_subtype",
+        "created_at",
+    }
     if changed & immutable_fields:
         raise AssetIdentityMutationError(
-            "DataAsset 的 id、asset_key、asset_kind 和 created_at 是永久身份，不能原地修改。"
+            "DataAsset 的 id、asset_key、asset_kind、data_layer、asset_subtype 和 created_at "
+            "是永久身份，不能原地修改。"
         )
     if "status" not in changed:
         return

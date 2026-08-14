@@ -48,6 +48,7 @@ from app.domain.data import (
     DataAsset,
     DataClassification,
     DataContract,
+    DataLayer,
     DefinitionCode,
     DefinitionStatus,
     FallbackPolicy,
@@ -409,6 +410,10 @@ def build_extended_asset_definition(asset_key: str) -> AssetDefinition:
         visibility=AssetVisibility.ORGANIZATION,
         status=AssetStatus.ACTIVE,
         created_at=_DEFINED_AT,
+        data_layer=(
+            DataLayer.DERIVED if spec.kind is AssetKind.DERIVED else DataLayer.STANDARD
+        ),
+        asset_subtype=("feature" if spec.key == "derived_market_features" else None),
     )
     policy_id = spec.id("quality-policy")
     contract = DataContract(

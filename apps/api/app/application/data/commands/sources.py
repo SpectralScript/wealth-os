@@ -74,6 +74,7 @@ class SourceRead:
     source_key: str
     name: str
     environment: str
+    enabled: bool
     credential_configured: bool
     config: Mapping[str, object]
     health_status: str
@@ -144,38 +145,26 @@ class SourceStreamMutationResult:
 
 
 @dataclass(frozen=True, slots=True)
-class CreateSourceCommand:
+class ConfigureSourceCommand:
     connector_code: ConnectorCode
     connector_revision: int
-    source_key: SourceKey
     name: str
     environment: SourceEnvironment
     credential_ref: CredentialRef = field(repr=False)
     config: Mapping[str, object] = field(repr=False)
+    enabled: bool
     health_check_interval_seconds: int
     quota_policy: Mapping[str, object] = field(repr=False)
     compliance_policy: Mapping[str, object] = field(repr=False)
     actor: str
+    expected_lock_version: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class UpdateSourceCommand:
+class SetSourceEnabledCommand:
     source_id: str
     expected_lock_version: int
-    actor: str
-    name: str | None = None
-    environment: SourceEnvironment | None = None
-    credential_ref: CredentialRef | None = field(default=None, repr=False)
-    config: Mapping[str, object] | None = field(default=None, repr=False)
-    health_check_interval_seconds: int | None = None
-    quota_policy: Mapping[str, object] | None = field(default=None, repr=False)
-    compliance_policy: Mapping[str, object] | None = field(default=None, repr=False)
-
-
-@dataclass(frozen=True, slots=True)
-class DeleteSourceCommand:
-    source_id: str
-    expected_lock_version: int
+    enabled: bool
     actor: str
 
 
@@ -397,7 +386,7 @@ class SourceManager:
             except (TypeError, ValueError, ValidationError):
                 raise SourceValidationError("Token 不符合连接器凭证要求。") from None
 
-    def create(self, command: CreateSourceCommand) -> SourceMutationResult:
+    def configure(self, command: ConfigureSourceCommand) -> SourceMutationResult:
         with self._unit_of_work_factory() as unit_of_work:
             connector = unit_of_work.source_connectors.get_revision(
                 command.connector_code,
@@ -406,21 +395,80 @@ class SourceManager:
             if connector is None:
                 raise SourceNotFoundError("指定的 SourceConnector 修订不存在。")
             if connector.status is not PublishedDefinitionStatus.ACTIVE:
-                raise SourceConflictError("只有 active SourceConnector 修订可以创建 Source。")
-            if unit_of_work.sources.get_by_key(command.source_key) is not None:
-                raise SourceConflictError("source_key 已被占用。")
+                raise SourceConflictError("只有 active SourceConnector 修订可以配置数据源。")
             self._validate_config(command.config, connector.config_schema)
+            configured = tuple(unit_of_work.sources.list_by_connector(command.connector_code))
+            if len(configured) > 1:
+                raise SourceConflictError("连接器存在多份配置，必须先修复数据库唯一性。")
+            current = configured[0] if configured else None
+            if current is not None:
+                if command.expected_lock_version is None:
+                    raise SourceControlConcurrencyError("修改数据源配置必须提供 lock_version。")
+                if current.lock_version != command.expected_lock_version:
+                    raise SourceControlConcurrencyError("Source lock_version 已过期。")
+                if current.connector_revision != command.connector_revision:
+                    raise SourceConflictError("数据源连接器修订不能通过普通配置原地切换。")
+                try:
+                    updated = replace(
+                        current,
+                        name=command.name,
+                        environment=command.environment,
+                        credential_ref=command.credential_ref,
+                        config=command.config,
+                        enabled=command.enabled,
+                        health_check_interval_seconds=command.health_check_interval_seconds,
+                        quota_policy=command.quota_policy,
+                        compliance_policy=command.compliance_policy,
+                        updated_by=command.actor,
+                        lock_version=current.lock_version + 1,
+                    )
+                except (TypeError, ValueError) as exc:
+                    raise SourceValidationError(str(exc)) from None
+                changed_fields = tuple(
+                    field_name
+                    for field_name in (
+                        "name",
+                        "environment",
+                        "config",
+                        "enabled",
+                        "health_check_interval_seconds",
+                        "quota_policy",
+                        "compliance_policy",
+                    )
+                    if getattr(updated, field_name) != getattr(current, field_name)
+                )
+                vault_binding_changed = updated.credential_ref != current.credential_ref
+                if vault_binding_changed:
+                    changed_fields = (*changed_fields, "vault_binding")
+                if not changed_fields:
+                    return SourceMutationResult(source=_source_read(current), changed=False)
+                audit = self._audit(
+                    source_id=current.id,
+                    source_stream_id=None,
+                    action=SourceConfigurationAction.SOURCE_UPDATED,
+                    changed_fields=changed_fields,
+                    vault_binding_changed=vault_binding_changed,
+                    actor=command.actor,
+                )
+                if not unit_of_work.sources.update(
+                    updated,
+                    expected_lock_version=current.lock_version,
+                ):
+                    raise SourceControlConcurrencyError("Source lock_version 已过期。")
+                unit_of_work.source_configuration_audits.append(audit)
+                self._commit(unit_of_work)
+                return SourceMutationResult(source=_source_read(updated), changed=True)
             try:
                 source = Source(
                     id=self._id_factory(),
                     connector_code=command.connector_code,
                     connector_revision=command.connector_revision,
-                    source_key=command.source_key,
+                    source_key=SourceKey(command.connector_code.value),
                     name=command.name,
                     environment=command.environment,
                     credential_ref=command.credential_ref,
                     config=command.config,
-                    enabled=True,
+                    enabled=command.enabled,
                     health_status=SourceHealthStatus.UNKNOWN,
                     last_checked_at=None,
                     quota_policy=command.quota_policy,
@@ -437,11 +485,11 @@ class SourceManager:
                     changed_fields=(
                         "compliance_policy",
                         "config",
+                        "enabled",
                         "environment",
                         "health_check_interval_seconds",
                         "name",
                         "quota_policy",
-                        "source_key",
                         "vault_binding",
                     ),
                     vault_binding_changed=True,
@@ -454,109 +502,16 @@ class SourceManager:
             self._commit(unit_of_work)
             return SourceMutationResult(source=_source_read(source), changed=True)
 
-    def update(self, command: UpdateSourceCommand) -> SourceMutationResult:
+    def set_enabled(self, command: SetSourceEnabledCommand) -> SourceMutationResult:
         with self._unit_of_work_factory() as unit_of_work:
             source = self._source(unit_of_work.sources.get(command.source_id))
             if source.lock_version != command.expected_lock_version:
                 raise SourceControlConcurrencyError("Source lock_version 已过期。")
-            connector = unit_of_work.source_connectors.get_revision(
-                source.connector_code,
-                source.connector_revision,
-            )
-            if connector is None:
-                raise SourceNotFoundError("Source 引用的 SourceConnector 修订不存在。")
-            if command.config is not None:
-                self._validate_config(command.config, connector.config_schema)
-
-            changed_fields: list[str] = []
-            for field_name in (
-                "name",
-                "environment",
-                "config",
-                "health_check_interval_seconds",
-                "quota_policy",
-                "compliance_policy",
-            ):
-                candidate = getattr(command, field_name)
-                if candidate is not None and candidate != getattr(source, field_name):
-                    changed_fields.append(field_name)
-            vault_binding_changed = (
-                command.credential_ref is not None
-                and command.credential_ref != source.credential_ref
-            )
-            if vault_binding_changed:
-                changed_fields.append("vault_binding")
-            if not changed_fields:
+            if source.enabled is command.enabled:
                 return SourceMutationResult(source=_source_read(source), changed=False)
-            try:
-                updated = replace(
-                    source,
-                    name=command.name if command.name is not None else source.name,
-                    environment=(
-                        command.environment
-                        if command.environment is not None
-                        else source.environment
-                    ),
-                    credential_ref=(
-                        command.credential_ref
-                        if command.credential_ref is not None
-                        else source.credential_ref
-                    ),
-                    config=command.config if command.config is not None else source.config,
-                    health_check_interval_seconds=(
-                        command.health_check_interval_seconds
-                        if command.health_check_interval_seconds is not None
-                        else source.health_check_interval_seconds
-                    ),
-                    quota_policy=(
-                        command.quota_policy
-                        if command.quota_policy is not None
-                        else source.quota_policy
-                    ),
-                    compliance_policy=(
-                        command.compliance_policy
-                        if command.compliance_policy is not None
-                        else source.compliance_policy
-                    ),
-                    updated_by=command.actor,
-                    lock_version=source.lock_version + 1,
-                )
-                audit = self._audit(
-                    source_id=source.id,
-                    source_stream_id=None,
-                    action=SourceConfigurationAction.SOURCE_UPDATED,
-                    changed_fields=tuple(changed_fields),
-                    vault_binding_changed=vault_binding_changed,
-                    actor=command.actor,
-                )
-            except (TypeError, ValueError) as exc:
-                raise SourceValidationError(str(exc)) from None
-            if not unit_of_work.sources.update(
-                updated,
-                expected_lock_version=command.expected_lock_version,
-            ):
-                raise SourceControlConcurrencyError("Source lock_version 已过期。")
-            unit_of_work.source_configuration_audits.append(audit)
-            self._commit(unit_of_work)
-            return SourceMutationResult(source=_source_read(updated), changed=True)
-
-    def delete(self, command: DeleteSourceCommand) -> None:
-        """软删除数据源，保留历史引用和不可变审计事实。"""
-
-        with self._unit_of_work_factory() as unit_of_work:
-            source = self._source(unit_of_work.sources.get(command.source_id))
-            if source.lock_version != command.expected_lock_version:
-                raise SourceControlConcurrencyError("Source lock_version 已过期。")
-            retired = replace(
+            updated = replace(
                 source,
-                enabled=False,
-                compliance_policy={
-                    **source.compliance_policy,
-                    "_platform_retirement": {
-                        "retired_at": self._clock().isoformat(),
-                        "status": "deleted",
-                    },
-                },
+                enabled=command.enabled,
                 updated_by=command.actor,
                 lock_version=source.lock_version + 1,
             )
@@ -564,17 +519,18 @@ class SourceManager:
                 source_id=source.id,
                 source_stream_id=None,
                 action=SourceConfigurationAction.SOURCE_UPDATED,
-                changed_fields=("compliance_policy", "enabled"),
+                changed_fields=("enabled",),
                 vault_binding_changed=False,
                 actor=command.actor,
             )
             if not unit_of_work.sources.update(
-                retired,
-                expected_lock_version=command.expected_lock_version,
+                updated,
+                expected_lock_version=source.lock_version,
             ):
                 raise SourceControlConcurrencyError("Source lock_version 已过期。")
             unit_of_work.source_configuration_audits.append(audit)
             self._commit(unit_of_work)
+            return SourceMutationResult(source=_source_read(updated), changed=True)
 
     def configure_stream(
         self,
@@ -773,7 +729,7 @@ class SourceManager:
 
     @staticmethod
     def _source(source: Source | None) -> Source:
-        if source is None or source.is_retired:
+        if source is None:
             raise SourceNotFoundError("Source 不存在。")
         return source
 
@@ -872,8 +828,8 @@ class SourceHealthService:
                 or source_stream.lock_version != snapshot.source_stream_lock_version
             ):
                 raise SourceControlConcurrencyError("探测目标配置在执行期间发生变化。")
-            if not source_stream.enabled:
-                raise SourceProbeRejectedError("已停用 SourceStream 不能写入探测事实。")
+            if not source.enabled or not source_stream.enabled:
+                raise SourceProbeRejectedError("已停用的数据源或 SourceStream 不能写入探测事实。")
 
             stream_projections: dict[str, StreamHealthProjection] = {}
             streams = tuple(unit_of_work.source_streams.list_by_source(source.id))
@@ -1068,9 +1024,12 @@ class SourceHealthService:
             due_source_ids = tuple(
                 source.id
                 for source in sources
-                if source.last_checked_at is None
-                or source.last_checked_at
-                <= now - timedelta(seconds=source.health_check_interval_seconds)
+                if source.enabled
+                and (
+                    source.last_checked_at is None
+                    or source.last_checked_at
+                    <= now - timedelta(seconds=source.health_check_interval_seconds)
+                )
             )[:limit]
 
         checked = 0
@@ -1097,6 +1056,8 @@ class SourceHealthService:
             source = unit_of_work.sources.get(source_stream.source_id)
             if source is None:
                 raise SourceNotFoundError("SourceStream 引用的 Source 不存在。")
+            if not source.enabled:
+                raise SourceProbeRejectedError("已停用的数据源不能执行探测。")
             if not source_stream.enabled:
                 raise SourceProbeRejectedError("已停用 SourceStream 不能执行探测。")
             connector = unit_of_work.source_connectors.get_revision(
@@ -1240,6 +1201,7 @@ def _source_read(source: Source) -> SourceRead:
         health_check_interval_seconds=source.health_check_interval_seconds,
         quota_policy=source.quota_policy,
         compliance_policy=source.compliance_policy,
+        enabled=source.enabled,
         created_by=source.created_by,
         updated_by=source.updated_by,
         lock_version=source.lock_version,

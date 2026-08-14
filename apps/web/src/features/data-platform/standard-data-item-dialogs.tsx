@@ -40,6 +40,7 @@ import {
   StandardDataDialogFrame,
   StandardDataFact,
 } from "@/features/data-platform/standard-data-dialog-frame";
+import { StandardDataStorageStrategyDetails } from "@/features/data-platform/standard-data-storage-strategy";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import type { LiveStandardDataRead, StandardDataItemRead } from "@/types/data-platform";
 
@@ -85,6 +86,10 @@ export function StandardDataItemDetailsDialog({
               </AlertDescription>
             </Alert>
 
+            {persisted && item.storage_strategy ? (
+              <StandardDataStorageStrategyDetails item={item} surface />
+            ) : null}
+
             <Card>
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
@@ -97,7 +102,7 @@ export function StandardDataItemDetailsDialog({
                 </div>
                 <CardDescription className="max-w-4xl leading-6">
                   {interfaceGuide.purpose} WealthQuant 内部调用负责全部业务规则；FastAPI 和
-                  Python 策略包只转换输入输出，不会重复实现来源选择、转换或缓存逻辑。
+                  Python 策略包只转换输入输出，不会重复实现来源选择、转换或分区物化逻辑。
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-6">
@@ -177,7 +182,7 @@ export function StandardDataItemDetailsDialog({
                   <StandardDataCodeExample code={interfaceGuide.responseExample} label="响应节选" onCopy={() => copy(interfaceGuide.responseExample, "响应")} />
                 </div>
                 <p className="text-xs leading-5 text-muted-foreground">
-                  “数据详情”展示稳定的接口约定；需要调整对象、时间范围、缓存方式或预览真实数据时，请使用“查询与接入”。
+                  “数据详情”展示稳定的接口约定；需要调整对象、时间范围、物化方式或预览真实数据时，请使用“查询与接入”。
                 </p>
               </CardContent>
             </Card>
@@ -266,7 +271,7 @@ export function StandardDataItemDetailsDialog({
                     </p>
                     <Button asChild className="mt-2 h-auto p-0" variant="link">
                       <a href={source.documentation_url} rel="noreferrer" target="_blank">
-                        查看原始 API 文档
+                        查看来源 API 文档
                         <ExternalLink aria-hidden="true" />
                       </a>
                     </Button>
@@ -288,6 +293,10 @@ export function LiveStandardDataAccessDialog({
 }: ItemDialogProps) {
   const { client } = useDataPlatformClient();
   const { notify } = useNotifications();
+  const sourcePackageNames = useMemo(
+    () => Array.from(new Set(item.sources.map((source) => source.package_name))).join("、"),
+    [item.sources],
+  );
   const [limit, setLimit] = useState(100);
   const [indexScope, setIndexScope] = useState<
     "沪深重要指数" | "上证系列指数" | "深证系列指数"
@@ -336,7 +345,7 @@ print(rows)`;
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <StandardDataDialogFrame
-        description="这项标准数据按请求实时读取外部来源，不保存原始响应，也不写入数据库缓存。"
+        description="这项标准数据按请求实时调用固定来源 API 并立即转换，不建立 L1/L2 持久化分区。"
         size="wide"
         title={<>查询与接入 · {item.name}</>}
       >
@@ -344,7 +353,7 @@ print(rows)`;
             <Alert>
               <AlertTitle>实时直取</AlertTitle>
               <AlertDescription>
-                查询会使用已配置且健康的外部数据源，并通过 {item.converter_ref} 转换为统一字段；结果只返回给本次请求，不落库。
+                查询只使用这项标准数据绑定的固定外部数据源，并通过 {item.converter_ref} 转换为统一字段；结果只返回给本次请求，不落库。固定来源禁用时会直接报错，不会切换到其他来源。
               </AlertDescription>
             </Alert>
             <Card>
@@ -385,7 +394,7 @@ print(rows)`;
                     <Alert>
                       <AlertTitle>排查实时来源</AlertTitle>
                       <AlertDescription>
-                        请先在左侧“外部数据源”确认 {item.sources.map((source) => source.package_name).join("、")} 已配置，且最近一次连接测试或定期健康检查通过；如果健康状态正常但仍失败，请稍后重试，并使用技术代码 source_unavailable 查询 API 日志。
+                        请先在左侧“外部数据源”确认固定来源 {sourcePackageNames} 已配置并启用，再检查最近一次连接测试或定期健康检查。实时数据没有可复用的存储分区，因此来源禁用时必须先启用，不会自动回退。
                       </AlertDescription>
                     </Alert>
                   </div>
@@ -544,13 +553,13 @@ print(rows)`;
       outputs: [
         { description: "实际使用的外部数据源配置标识。", name: "source_id", type: "string" },
         { description: "连接器标识，例如 akshare 或 tushare。", name: "connector_code", type: "string" },
-        { description: "本次调用的原始包 API。", name: "api_name", type: "string" },
+        { description: "本次调用的来源包 API。", name: "api_name", type: "string" },
         { description: "外部数据实际获取完成的时间。", name: "fetched_at", type: "datetime" },
         { description: "返回的标准数据行数。", name: "row_count", type: "integer" },
         { description: "转换后的标准数据；每行字段见下方“标准字段”。", name: "rows", type: "object[]" },
         { description: "是否因行数上限而截断。", name: "truncated", type: "boolean" },
       ],
-      purpose: `${item.description} 每次调用都会从固定外部来源读取并立即转换，只返回本次结果，不保存原始响应，也不写数据库缓存。`,
+      purpose: `${item.description} 每次调用都会从固定外部来源读取并立即转换，只返回本次结果，不建立 L1/L2 持久化分区。`,
       responseExample,
       strategyExample,
     };
@@ -562,7 +571,7 @@ print(rows)`;
     filters: [],
     limit: 500,
     object_ids: item.update_policy.requires_object_ids ? [objectExample] : [],
-    refresh: "if_stale",
+    refresh: "if_missing_or_stale",
     start: "2026-07-01T00:00:00+08:00",
   };
   const fastApiExample = `curl -X POST "$WEALTH_QUANT_API_URL${endpoint}" \\
@@ -580,11 +589,11 @@ result = standard_data.read(
         object_ids=${item.update_policy.requires_object_ids ? `(${JSON.stringify(objectExample)},)` : "()"},
         start=datetime.fromisoformat("2026-07-01T00:00:00+08:00"),
         end=datetime.fromisoformat("2026-08-01T00:00:00+08:00"),
-        refresh="if_stale",
+        refresh="if_missing_or_stale",
         limit=500,
     ),
 )
-print(result.cache_status, result.fresh_until, result.rows)`;
+print(result.materialization_status, result.snapshot_hash, result.rows)`;
   const strategyExample = `from wealthquant import standard_data
 
 rows = standard_data.read(
@@ -595,12 +604,19 @@ rows = standard_data.read(
 print(rows)`;
   const responseExample = JSON.stringify(
     {
-      cache_scope: item.update_policy.cache_scope,
-      cache_status: "hit",
-      fetched_at: "2026-08-01T09:30:00+08:00",
+      materialization_status: "reused",
+      materialized_at: "2026-08-01T09:30:00+08:00",
+      partition_ids: ["<partition_id>"],
+      snapshot_hash: `sha256:${"1".repeat(64)}`,
+      snapshot_id: "<snapshot_id>",
+      storage_scope: item.update_policy.storage_scope,
       fresh_until: standardDataFreshUntilExample(item),
       item_code: item.code,
       object_ids: item.update_policy.requires_object_ids ? [objectExample] : [],
+      partition_row_count: 1,
+      range_row_count: 1,
+      matched_row_count: 1,
+      empty_reason: null,
       row_count: 1,
       rows: [rowExample],
       truncated: false,
@@ -615,7 +631,7 @@ print(rows)`;
       : []),
     { description: "数据范围开始时间，必须包含时区。查询界面的日期会转换为本地时区当天 00:00。", example: "2026-07-01T00:00:00+08:00", name: "start", required: true, type: "datetime（RFC 3339）" },
     { description: "数据范围结束时间（不包含该时刻），必须晚于 start，且必须包含时区。", example: "2026-08-01T00:00:00+08:00", name: "end", required: true, type: "datetime（RFC 3339）" },
-    { description: "if_stale 优先使用有效缓存；cache_only 绝不访问外部 API；force 忽略缓存并重新拉取。", example: "if_stale", name: "refresh", required: false, type: "enum：if_stale | cache_only | force" },
+    { description: "if_missing_or_stale 只补缺失或过期分区；stored_only 不物化；rematerialize 重新生成请求分区。", example: "if_missing_or_stale", name: "refresh", required: false, type: "enum：if_missing_or_stale | stored_only | rematerialize" },
     { description: "按标准字段筛选，最多 20 个条件。界面会依据字段类型生成枚举、日期、数值或文本输入控件。", example: '[{"field":"is_open","operator":"eq","values":[true]}]', name: "filters", required: false, type: "filter[]（每项最多 100 个值）" },
     { description: "最多返回 1 至 20,000 行，默认 5,000。", example: "500", name: "limit", required: false, type: "integer（1～20,000）" },
   ];
@@ -625,16 +641,20 @@ print(rows)`;
     internalExample,
     inputs,
     outputs: [
-      { description: "缓存结果：全部命中、部分命中或本次已更新。", name: "cache_status", type: "string" },
-      { description: "缓存划分维度，例如证券、指数、基金或指标。", name: "cache_scope", type: "string" },
+      { description: "物化结果：全部复用、部分新建或全部新建。", name: "materialization_status", type: "string" },
+      { description: "持久化对象维度，例如证券、指数、基金或指标。", name: "storage_scope", type: "string" },
       { description: "本次实际读取的对象代码或名称。", name: "object_ids", type: "string[]" },
-      { description: "缓存数据的获取时间。", name: "fetched_at", type: "datetime" },
-      { description: "缓存有效截止时间；在此之前相同范围直接读取数据库。", name: "fresh_until", type: "datetime" },
+      { description: "本次读取形成的不可变 StandardDataSnapshot 内容哈希；不代表已经发布的治理快照。", name: "snapshot_hash", type: "string" },
+      { description: "L2 分区可复用截止时间。", name: "fresh_until", type: "datetime" },
+      { description: "本次引用的 L2 分区在时间裁剪前共有多少行。", name: "partition_row_count", type: "integer" },
+      { description: "按请求时间范围裁剪后共有多少行；有效区间数据按区间重叠判断。", name: "range_row_count", type: "integer" },
+      { description: "再应用字段筛选后共有多少行，未受 limit 截断影响。", name: "matched_row_count", type: "integer" },
+      { description: "空结果原因：分区为空、时间范围无匹配或筛选排除全部；非空时为 null。", name: "empty_reason", type: "string | null" },
       { description: "返回的标准数据；每行字段见下方“标准字段”。", name: "rows", type: "object[]" },
       { description: "返回的标准数据行数。", name: "row_count", type: "integer" },
       { description: "是否因行数上限而截断。", name: "truncated", type: "boolean" },
     ],
-    purpose: `${item.description} 日常调用会先按${standardDataCacheScopeLabel(item.update_policy.cache_scope)}和时间范围检查数据库缓存；在当前数据项的缓存有效截止时间前直接返回，只有缺失或过期时才调用固定外部来源。`,
+    purpose: `${item.description} 日常调用会先按${standardDataStorageScopeLabel(item.update_policy.storage_scope)}和固定自然分区检查 L2；只有缺失或过期分区才向 L1 请求，并以不可变 StandardDataSnapshot 固定本次读取。`,
     responseExample,
     strategyExample,
   };
@@ -666,7 +686,7 @@ function standardDataFieldTypeLabel(field: StandardDataItemRead["fields"][number
   return labels[field.type];
 }
 
-function standardDataCacheScopeLabel(scope: StandardDataItemRead["update_policy"]["cache_scope"]) {
+function standardDataStorageScopeLabel(scope: StandardDataItemRead["update_policy"]["storage_scope"]) {
   const labels = { exchange: "交易所", fund: "基金", global: "整项数据", index: "指数", instrument: "证券", market: "市场", series: "指标" } as const;
   return labels[scope ?? "global"];
 }
@@ -679,13 +699,13 @@ function standardDataObjectExample(parameter: string | null) {
 function standardDataObjectLabel(item: StandardDataItemRead) {
   const parameter = item.update_policy.object_id_parameter;
   if (parameter === "exchange") return "交易所代码";
-  if (parameter === "index_code" || item.update_policy.cache_scope === "index") return "指数代码";
+  if (parameter === "index_code" || item.update_policy.storage_scope === "index") return "指数代码";
   if (parameter === "ts_code") {
-    return item.update_policy.cache_scope === "fund" ? "基金代码" : "证券代码";
+    return item.update_policy.storage_scope === "fund" ? "基金代码" : "证券代码";
   }
-  if (parameter === "api_name") return "原始 API 名称";
+  if (parameter === "api_name") return "来源 API 名称";
   if (parameter === "indicator") return "利率期限";
-  return `${standardDataCacheScopeLabel(item.update_policy.cache_scope)}代码或名称`;
+  return `${standardDataStorageScopeLabel(item.update_policy.storage_scope)}代码或名称`;
 }
 
 function standardDataFreshUntilExample(item: StandardDataItemRead) {
@@ -708,16 +728,10 @@ function standardDataFreshUntilExample(item: StandardDataItemRead) {
 
 function sourceRoleLabel(role: string) {
   if (role === "primary") {
-    return "主来源";
+    return "固定来源";
   }
-  if (role === "supplement") {
-    return "补充来源";
-  }
-  if (role === "fallback") {
-    return "备用来源";
-  }
-  if (role === "validation" || role === "cross_check") {
-    return "交叉核对";
+  if (role === "component") {
+    return "必需组合输入";
   }
   return role;
 }

@@ -40,6 +40,13 @@ class AssetKind(StrEnum):
     DERIVED = "derived"
 
 
+class DataLayer(StrEnum):
+    SOURCE_REPLICA = "source_replica"
+    STANDARD = "standard"
+    DERIVED = "derived"
+    APPLICATION_DATASET = "application_dataset"
+
+
 class DataClassification(StrEnum):
     PUBLIC = "public"
     INTERNAL = "internal"
@@ -193,6 +200,8 @@ class DataAsset:
     visibility: AssetVisibility
     status: AssetStatus
     created_at: datetime
+    data_layer: DataLayer = DataLayer.STANDARD
+    asset_subtype: str | None = None
 
     def __post_init__(self) -> None:
         _validate_uuid(self.id, field_name="data_asset.id")
@@ -209,6 +218,10 @@ class DataAsset:
         _validate_actor_ref(self.owner, field_name="data_asset.owner")
         if not isinstance(self.asset_kind, AssetKind):
             raise TypeError("data_asset.asset_kind 必须是 AssetKind。")
+        if not isinstance(self.data_layer, DataLayer):
+            raise TypeError("data_asset.data_layer 必须是 DataLayer。")
+        if self.asset_subtype is not None:
+            _validate_field_name(self.asset_subtype, field_name="data_asset.asset_subtype")
         if not isinstance(self.classification, DataClassification):
             raise TypeError("data_asset.classification 必须是 DataClassification。")
         if not isinstance(self.visibility, AssetVisibility):

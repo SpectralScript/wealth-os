@@ -26,10 +26,10 @@ export type DataRunPageRead = OpenApiSchemas["DataRunPageRead"];
 export type DataRunRead = OpenApiSchemas["DataRunRead"];
 export type DataRunRetry = OpenApiSchemas["DataRunRetry"];
 export type DataSourceCatalogRead = OpenApiSchemas["DataSourceCatalogRead"];
-export type DataSourceCreate = OpenApiSchemas["DataSourceCreate"];
+export type DataSourceConfiguration = OpenApiSchemas["DataSourceConfiguration"];
+export type DataSourceEnabledUpdate = OpenApiSchemas["DataSourceEnabledUpdate"];
 export type DataSourcePageRead = OpenApiSchemas["DataSourcePageRead"];
 export type DataSourceStreamCatalogRead = OpenApiSchemas["DataSourceStreamCatalogRead"];
-export type DataSourceUpdate = OpenApiSchemas["DataSourceUpdate"];
 export type DatasetSnapshotPageRead = OpenApiSchemas["DatasetSnapshotPageRead"];
 export type DatasetSnapshotRead = OpenApiSchemas["DatasetSnapshotRead"];
 export type FitnessEvaluationCreate = OpenApiSchemas["FitnessEvaluationCreate"];
@@ -53,16 +53,17 @@ export type SourceHealthCheckBatchRead = OpenApiSchemas["SourceHealthCheckBatchR
 export type SourceHealthCheckCreate = OpenApiSchemas["SourceHealthCheckCreate"];
 export type LiveStandardDataQueryCreate = OpenApiSchemas["LiveStandardDataQueryCreate"];
 export type LiveStandardDataRead = OpenApiSchemas["LiveStandardDataRead"];
-export type CachedStandardDataQueryCreate =
-  OpenApiSchemas["CachedStandardDataQueryCreate"];
-export type CachedStandardDataRead = OpenApiSchemas["CachedStandardDataRead"];
-export type StandardDataCacheDeleteRead = OpenApiSchemas["StandardDataCacheDeleteRead"];
-export type StandardDataCacheEntryRead = OpenApiSchemas["StandardDataCacheEntryRead"];
-export type StandardDataCacheOverviewRead = OpenApiSchemas["StandardDataCacheOverviewRead"];
+export type StandardDataQueryCreate = OpenApiSchemas["StandardDataQueryCreate"];
+export type StandardDataRead = OpenApiSchemas["StandardDataRead"];
+export type StandardDataPartitionRead = OpenApiSchemas["StandardDataPartitionRead"];
+export type StandardDataPartitionOverviewRead =
+  OpenApiSchemas["StandardDataPartitionOverviewRead"];
 export type StandardDataFieldRead = OpenApiSchemas["StandardDataFieldRead"];
 export type StandardDataFilterCreate = OpenApiSchemas["StandardDataFilterCreate"];
 export type StandardDataItemPageRead = OpenApiSchemas["StandardDataItemPageRead"];
 export type StandardDataItemRead = OpenApiSchemas["StandardDataItemRead"];
+export type StandardDataStorageStrategyRead =
+  OpenApiSchemas["StandardDataStorageStrategyRead"];
 export type StandardDataSourceBindingRead =
   OpenApiSchemas["StandardDataSourceBindingRead"];
 export type StandardDataUpdatePolicyRead =

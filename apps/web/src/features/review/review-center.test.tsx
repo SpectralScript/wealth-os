@@ -1088,7 +1088,7 @@ describe("复盘", () => {
     expect(screen.queryByText("1200.0000")).toBeNull();
     expect(screen.queryByRole("heading", { name: "每日复盘记录" })).toBeNull();
     expect(screen.getByText("账本已对账")).toBeTruthy();
-    expect(screen.getByText("数据 Snapshot snapshot")).toBeTruthy();
+    expect(screen.getByText("治理快照 snapshot")).toBeTruthy();
     expect(screen.getByText("600000.SS")).toBeTruthy();
     expect(screen.getByText("策略与持仓来源")).toBeTruthy();
     expect(screen.getByText("core_momentum · v2")).toBeTruthy();

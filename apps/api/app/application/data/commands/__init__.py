@@ -80,8 +80,9 @@ from app.application.data.commands.snapshot_release import (
     StagedSnapshotManifest,
 )
 from app.application.data.commands.sources import (
+    ConfigureSourceCommand,
     ConfigureSourceStreamCommand,
-    CreateSourceCommand,
+    SetSourceEnabledCommand,
     SetSourceStreamEnabledCommand,
     SourceConfigurationAuditRead,
     SourceConflictError,
@@ -104,7 +105,6 @@ from app.application.data.commands.sources import (
     SourceStreamRead,
     SourceValidationError,
     StreamHealthProjection,
-    UpdateSourceCommand,
 )
 from app.application.data.commands.task_execution import (
     CancelRunResult,
@@ -151,7 +151,7 @@ __all__ = (
     "CommitCheckpointResult",
     "CommittedSnapshotManifest",
     "ConfigureSourceStreamCommand",
-    "CreateSourceCommand",
+    "ConfigureSourceCommand",
     "CreateDatasetSnapshotRequest",
     "CreateDatasetSnapshotResult",
     "DataPlatformUnitOfWorkFactory",
@@ -239,7 +239,7 @@ __all__ = (
     "TaskRecoveryResult",
     "TaskRetryPolicy",
     "TaskRetryPolicyProvider",
-    "UpdateSourceCommand",
+    "SetSourceEnabledCommand",
     "WatermarkAdvanceError",
     "WatermarkAdvanceResult",
     "encode_ed25519_signature",

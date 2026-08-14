@@ -49,7 +49,7 @@ export function DataRunsWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="这里跟踪每次标准数据拉取、转换、检查和发布的进度。外部响应仅在单次任务中处理，运行记录保存步骤、来源和结果，不保存响应正文。"
+      description="这里跟踪数据资产的获取、分层物化、质量检查和发布。运行记录保存冻结定义、任务、分区、尝试与结果；RawObject 是否留存由许可和审计策略决定。"
       title="运行记录"
     >
       <Card>
@@ -71,19 +71,19 @@ export function DataRunsWorkspace() {
             <DataPlatformEmptyState
               action={
                 <Button asChild size="sm">
-                  <Link href="/data/automations">检查标准数据拉取计划</Link>
+                  <Link href="/data/automations">检查数据资产自动化</Link>
                 </Button>
               }
               title="没有匹配的运行记录"
             >
-              可调整筛选条件，或前往“标准数据拉取”检查并执行计划。
+              可调整筛选条件，或前往“数据资产自动化”检查并执行计划。
             </DataPlatformEmptyState>
           ) : null}
           {runsQuery.data && runsQuery.data.items.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>目标标准数据 / 任务</TableHead>
+                  <TableHead>目标数据资产 / 任务</TableHead>
                   <TableHead>状态</TableHead>
                   <TableHead>触发来源</TableHead>
                   <TableHead>范围选择</TableHead>

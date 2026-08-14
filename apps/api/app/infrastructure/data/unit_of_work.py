@@ -49,9 +49,11 @@ from app.infrastructure.data.repositories import (
     SqlAlchemySourceHealthCheckRepository,
     SqlAlchemySourceQuotaAccountRepository,
     SqlAlchemySourceQuotaLedgerRepository,
+    SqlAlchemySourceReplicaCoverageRepository,
     SqlAlchemySourceRepository,
     SqlAlchemySourceSelectionPolicyRepository,
     SqlAlchemySourceStreamRepository,
+    SqlAlchemyStandardDataCoverageRepository,
     SqlAlchemyStreamDefinitionRepository,
 )
 
@@ -105,6 +107,8 @@ class SqlAlchemyDataPlatformUnitOfWork:
     data_watermarks: SqlAlchemyDataWatermarkRepository
     source_quota_accounts: SqlAlchemySourceQuotaAccountRepository
     source_quota_ledger: SqlAlchemySourceQuotaLedgerRepository
+    source_replica_coverage: SqlAlchemySourceReplicaCoverageRepository
+    standard_data_coverage: SqlAlchemyStandardDataCoverageRepository
     data_task_runs: SqlAlchemyDataTaskRunRepository
     execution_attempts: SqlAlchemyDataExecutionAttemptRepository
     raw_objects: SqlAlchemyRawObjectRepository
@@ -153,6 +157,8 @@ class SqlAlchemyDataPlatformUnitOfWork:
         self.data_watermarks = SqlAlchemyDataWatermarkRepository(session)
         self.source_quota_accounts = SqlAlchemySourceQuotaAccountRepository(session)
         self.source_quota_ledger = SqlAlchemySourceQuotaLedgerRepository(session)
+        self.source_replica_coverage = SqlAlchemySourceReplicaCoverageRepository(session)
+        self.standard_data_coverage = SqlAlchemyStandardDataCoverageRepository(session)
         self.data_task_runs = SqlAlchemyDataTaskRunRepository(session)
         self.execution_attempts = SqlAlchemyDataExecutionAttemptRepository(session)
         self.raw_objects = SqlAlchemyRawObjectRepository(session)

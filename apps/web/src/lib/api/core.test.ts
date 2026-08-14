@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiClientError } from "@/lib/api/core";
+import { ApiClientError, getApiBaseUrl } from "@/lib/api/core";
 
 describe("通用 API 错误契约", () => {
+  it("浏览器统一通过同源代理访问 API", () => {
+    expect(getApiBaseUrl()).toBe("/api-proxy");
+  });
+
   it("优先读取后端统一错误详情和请求 ID", async () => {
     const response = new Response(
       JSON.stringify({

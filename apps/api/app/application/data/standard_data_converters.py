@@ -9,6 +9,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from types import MappingProxyType
 from typing import Protocol, cast
+from zoneinfo import ZoneInfo
 
 
 class DataFrameLike(Protocol):
@@ -69,6 +70,20 @@ def _number(row: Mapping[str, object], *aliases: str, scale: float = 1.0) -> flo
         ) from None
 
 
+def _boolean(row: Mapping[str, object], *aliases: str) -> bool | None:
+    value = _value(row, *aliases)
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    normalized = str(value).strip().upper()
+    if normalized in {"1", "Y", "YES", "TRUE"}:
+        return True
+    if normalized in {"0", "N", "NO", "FALSE"}:
+        return False
+    raise StandardDataConversionError(f"来源字段 {' / '.join(aliases)} 不是有效布尔值。")
+
+
 def _date(row: Mapping[str, object], *aliases: str, required: bool = False) -> date | None:
     value = _value(row, *aliases)
     if value is None:
@@ -106,11 +121,35 @@ def _date(row: Mapping[str, object], *aliases: str, required: bool = False) -> d
         raise StandardDataConversionError(f"日期字段 {' / '.join(aliases)} 格式无效。") from None
 
 
+def _datetime_value(row: Mapping[str, object], *aliases: str) -> datetime | None:
+    value = _value(row, *aliases)
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        parsed = value
+    else:
+        raw = str(value).strip().replace("Z", "+00:00")
+        try:
+            parsed = datetime.fromisoformat(raw)
+        except ValueError:
+            try:
+                parsed = datetime.strptime(raw, "%Y%m%d %H:%M:%S")
+            except ValueError:
+                return None
+    if parsed.tzinfo is None:
+        # TuShare rec_time 使用北京时间且不携带偏移。
+        parsed = parsed.replace(tzinfo=ZoneInfo("Asia/Shanghai"))
+    return parsed.astimezone(UTC)
+
+
 def _known_at(row: Mapping[str, object], fetched_at: datetime) -> datetime:
+    published = _datetime_value(row, "rec_time", "published_at")
+    if published is not None:
+        return published
     announced = _date(
         row,
-        "ann_date",
         "f_ann_date",
+        "ann_date",
         "imp_ann_date",
         "公告日期",
         "发布日期",
@@ -208,10 +247,6 @@ def _convert_instruments(
     fetched_at: datetime,
     security_code_by_alias: Mapping[str, str],
 ) -> list[StandardRow]:
-    ak_names = {
-        _text(row, "code", "代码", required=True): _text(row, "name", "名称", required=True)
-        for row in _payload(payloads, "akshare", "stock_info_a_code_name")
-    }
     by_code: dict[str, StandardRow] = {}
     for row in _payload(payloads, "tushare", "stock_basic"):
         ts_code = _text(row, "ts_code", required=True)
@@ -222,7 +257,7 @@ def _convert_instruments(
             "effective_date": fetched_at.date(),
             "ts_code": normalized_code,
             "symbol": symbol,
-            "name": _text(row, "name") or ak_names.get(symbol),
+            "name": _text(row, "name", required=True),
             "exchange": exchange,
             "market": _text(row, "market"),
             "list_status": _text(row, "list_status") or "L",
@@ -282,7 +317,7 @@ def _convert_daily_bars(
     fetched_at: datetime,
     security_code_by_alias: Mapping[str, str],
 ) -> list[StandardRow]:
-    primary = [
+    return [
         _bar_row(
             row,
             fetched_at,
@@ -294,22 +329,6 @@ def _convert_daily_bars(
         )
         for row in _payload(payloads, "tushare", "daily")
     ]
-    fallback = [
-        _bar_row(
-            row,
-            fetched_at,
-            security_code_by_alias,
-            code_aliases=("symbol", "代码"),
-            date_aliases=("日期", "trade_date"),
-        )
-        for row in _payload(payloads, "akshare", "stock_zh_a_hist")
-    ]
-    by_key = {(row["ts_code"], row["trade_date"]): row for row in primary}
-    for row in fallback:
-        key = (row["ts_code"], row["trade_date"])
-        if key not in by_key:
-            by_key[key] = row
-    return list(by_key.values())
 
 
 def _convert_daily_valuation(
@@ -321,10 +340,20 @@ def _convert_daily_valuation(
         {
             "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
             "trade_date": _date(row, "trade_date", required=True),
-            "turnover_rate": _number(row, "turnover_rate_f", "turnover_rate"),
+            "close": _number(row, "close"),
+            "turnover_rate": _number(row, "turnover_rate"),
+            "turnover_rate_free": _number(row, "turnover_rate_f"),
+            "volume_ratio": _number(row, "volume_ratio"),
+            "pe": _number(row, "pe"),
             "pe_ttm": _number(row, "pe_ttm"),
             "pb": _number(row, "pb"),
+            "ps": _number(row, "ps"),
+            "ps_ttm": _number(row, "ps_ttm"),
+            "dv_ratio": _number(row, "dv_ratio"),
             "dv_ttm": _number(row, "dv_ttm"),
+            "total_share": _number(row, "total_share", scale=10_000.0),
+            "float_share": _number(row, "float_share", scale=10_000.0),
+            "free_share": _number(row, "free_share", scale=10_000.0),
             "total_mv": _number(row, "total_mv", scale=10_000.0),
             "circ_mv": _number(row, "circ_mv", scale=10_000.0),
             **_timestamps(row, fetched_at),
@@ -359,13 +388,26 @@ def _convert_financial_indicators(
             "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
             "period_end": _date(row, "end_date", required=True),
             "announcement_date": _date(row, "ann_date", required=True),
+            "actual_announcement_date": _date(row, "f_ann_date"),
+            "report_type": _text(row, "report_type"),
+            "update_flag": _text(row, "update_flag"),
             "roe": _number(row, "roe_waa", "roe"),
             "roa": _number(row, "roa2_yearly", "roa2", "roa"),
+            "roic": _number(row, "roic"),
             "gross_margin": _number(row, "grossprofit_margin"),
             "net_margin": _number(row, "netprofit_margin"),
             "debt_to_assets": _number(row, "debt_to_assets"),
+            "current_ratio": _number(row, "current_ratio"),
+            "quick_ratio": _number(row, "quick_ratio"),
+            "interest_coverage": _number(row, "ebit_to_interest"),
+            "operating_cashflow_to_revenue": _number(row, "ocf_to_revenue"),
+            "operating_cashflow_to_profit": _number(row, "ocf_to_or"),
+            "accounts_receivable_turnover": _number(row, "ar_turn"),
+            "inventory_turnover": _number(row, "inv_turn"),
+            "asset_turnover": _number(row, "assets_turn"),
             "revenue_yoy": _number(row, "or_yoy", "tr_yoy"),
             "net_profit_yoy": _number(row, "netprofit_yoy", "q_netprofit_yoy"),
+            "profit_excluding_nonrecurring": _number(row, "profit_dedt"),
             **_timestamps(row, fetched_at),
         }
         for row in _payload(payloads, "tushare", "fina_indicator")
@@ -377,26 +419,72 @@ _STATEMENT_FIELDS = MappingProxyType(
         "income": {
             "revenue": "operating_revenue",
             "total_revenue": "total_operating_revenue",
+            "oper_cost": "operating_cost",
+            "sell_exp": "selling_expense",
+            "admin_exp": "administrative_expense",
+            "fin_exp": "financial_expense",
+            "rd_exp": "research_and_development_expense",
+            "fin_exp_int_exp": "interest_expense",
+            "fin_exp_int_inc": "interest_income",
+            "assets_impair_loss": "asset_impairment_loss",
+            "credit_impa_loss": "credit_impairment_loss",
+            "invest_income": "investment_income",
+            "ass_invest_income": "associate_investment_income",
+            "non_oper_income": "non_operating_income",
+            "non_oper_exp": "non_operating_expense",
             "operate_profit": "operating_profit",
             "total_profit": "total_profit",
+            "income_tax": "income_tax_expense",
             "n_income": "net_income",
             "n_income_attr_p": "net_income_parent",
+            "minority_gain": "minority_interest_income",
+            "ebit": "ebit",
+            "ebitda": "ebitda",
             "basic_eps": "basic_eps",
+            "diluted_eps": "diluted_eps",
         },
         "balancesheet": {
             "total_assets": "total_assets",
             "total_liab": "total_liabilities",
             "total_hldr_eqy_exc_min_int": "equity_parent",
             "money_cap": "cash_and_equivalents",
+            "total_cur_assets": "current_assets",
+            "total_cur_liab": "current_liabilities",
+            "total_nca": "non_current_assets",
+            "total_ncl": "non_current_liabilities",
             "accounts_receiv": "accounts_receivable",
+            "notes_receiv": "notes_receivable",
+            "oth_receiv": "other_receivables",
             "inventories": "inventory",
+            "fix_assets": "fixed_assets",
+            "cip": "construction_in_progress",
+            "intan_assets": "intangible_assets",
+            "goodwill": "goodwill",
+            "st_borr": "short_term_borrowings",
+            "lt_borr": "long_term_borrowings",
+            "bond_payable": "bonds_payable",
+            "accounts_pay": "accounts_payable",
+            "adv_receipts": "advance_receipts",
+            "retained_earnings": "retained_earnings",
+            "cap_rese": "capital_reserve",
         },
         "cashflow": {
             "n_cashflow_act": "net_cash_from_operations",
+            "c_fr_sale_sg": "cash_received_from_sales",
+            "c_paid_goods_s": "cash_paid_for_goods",
+            "c_paid_to_for_empl": "cash_paid_to_employees",
+            "c_paid_for_taxes": "cash_paid_for_taxes",
             "n_cashflow_inv_act": "net_cash_from_investing",
+            "c_recp_return_invest": "cash_received_from_investment_recovery",
+            "c_recp_sg_and_invest": "cash_received_from_investment_income",
             "n_cash_flows_fnc_act": "net_cash_from_financing",
             "c_pay_acq_const_fiolta": "capital_expenditure",
+            "c_recp_borrow": "cash_received_from_borrowings",
+            "proc_issue_bonds": "cash_received_from_bond_issuance",
+            "c_prepay_amt_borr": "cash_repaid_for_borrowings",
+            "c_pay_dist_dpcp_int_exp": "cash_paid_for_dividends_and_interest",
             "n_incr_cash_cash_equ": "net_change_in_cash",
+            "free_cashflow": "free_cash_flow",
         },
     }
 )
@@ -431,6 +519,8 @@ def _convert_financial_facts(
                         "value": value,
                         "currency": "CNY",
                         "published_at": published_at,
+                        "report_type": _text(row, "report_type"),
+                        "update_flag": _text(row, "update_flag"),
                         **_timestamps(row, fetched_at),
                     }
                 )
@@ -485,6 +575,320 @@ def _convert_corporate_actions(
             for row in result
         }.values()
     )
+
+
+def _deduplicate(
+    rows: list[StandardRow],
+    *key_fields: str,
+) -> list[StandardRow]:
+    return list({tuple(row[field] for field in key_fields): row for row in rows}.values())
+
+
+def _difference(row: Mapping[str, object], minuend: str, subtrahend: str) -> float | None:
+    left = _number(row, minuend)
+    right = _number(row, subtrahend)
+    if left is None or right is None:
+        return None
+    return left - right
+
+
+def _convert_name_history(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    rows = [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+            "name": _text(row, "name", required=True),
+            "valid_from": _date(row, "start_date", required=True),
+            "valid_to": _date(row, "end_date"),
+            "announcement_date": _date(row, "ann_date"),
+            "change_reason": _text(row, "change_reason"),
+            "is_risk_warning": "ST" in (_text(row, "name") or "").upper(),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "namechange")
+    ]
+    return _deduplicate(rows, "ts_code", "valid_from", "name")
+
+
+def _convert_suspensions(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    return [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+            "trade_date": _date(row, "trade_date", required=True),
+            "status": _text(row, "suspend_type", required=True),
+            "intraday_window": _text(row, "suspend_timing"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "suspend_d")
+    ]
+
+
+def _convert_price_limits(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    return [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+            "trade_date": _date(row, "trade_date", required=True),
+            "pre_close": _number(row, "pre_close"),
+            "up_limit": _number(row, "up_limit"),
+            "down_limit": _number(row, "down_limit"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "stk_limit")
+    ]
+
+
+def _convert_money_flows(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    return [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+            "trade_date": _date(row, "trade_date", required=True),
+            "buy_small_volume": _number(row, "buy_sm_vol"),
+            "buy_small_amount": _number(row, "buy_sm_amount"),
+            "sell_small_volume": _number(row, "sell_sm_vol"),
+            "sell_small_amount": _number(row, "sell_sm_amount"),
+            "buy_medium_volume": _number(row, "buy_md_vol"),
+            "buy_medium_amount": _number(row, "buy_md_amount"),
+            "sell_medium_volume": _number(row, "sell_md_vol"),
+            "sell_medium_amount": _number(row, "sell_md_amount"),
+            "buy_large_volume": _number(row, "buy_lg_vol"),
+            "buy_large_amount": _number(row, "buy_lg_amount"),
+            "sell_large_volume": _number(row, "sell_lg_vol"),
+            "sell_large_amount": _number(row, "sell_lg_amount"),
+            "buy_extra_large_volume": _number(row, "buy_elg_vol"),
+            "buy_extra_large_amount": _number(row, "buy_elg_amount"),
+            "sell_extra_large_volume": _number(row, "sell_elg_vol"),
+            "sell_extra_large_amount": _number(row, "sell_elg_amount"),
+            "small_net_amount": _difference(row, "buy_sm_amount", "sell_sm_amount"),
+            "medium_net_amount": _difference(row, "buy_md_amount", "sell_md_amount"),
+            "large_net_amount": _difference(row, "buy_lg_amount", "sell_lg_amount"),
+            "extra_large_net_amount": _difference(row, "buy_elg_amount", "sell_elg_amount"),
+            "net_volume": _number(row, "net_mf_vol"),
+            "net_amount": _number(row, "net_mf_amount"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "moneyflow")
+    ]
+
+
+def _convert_margin_details(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    return [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+            "trade_date": _date(row, "trade_date", required=True),
+            "security_name": _text(row, "name"),
+            "financing_balance": _number(row, "rzye"),
+            "securities_lending_balance": _number(row, "rqye"),
+            "financing_buy": _number(row, "rzmre"),
+            "financing_repayment": _number(row, "rzche"),
+            "securities_lending_sell_volume": _number(row, "rqmcl"),
+            "securities_lending_repayment_volume": _number(row, "rqchl"),
+            "securities_lending_remaining_volume": _number(row, "rqyl"),
+            "margin_balance": _number(row, "rzrqye"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "margin_detail")
+    ]
+
+
+def _convert_share_float(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    rows = [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+            "float_date": _date(row, "float_date", required=True),
+            "announcement_date": _date(row, "ann_date", required=True),
+            "float_share": _number(row, "float_share"),
+            "float_ratio": _number(row, "float_ratio"),
+            "holder_name": _text(row, "holder_name"),
+            "share_type": _text(row, "share_type"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "share_float")
+    ]
+    return _deduplicate(rows, "ts_code", "float_date", "announcement_date", "holder_name")
+
+
+def _convert_earnings_forecasts(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    rows = [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+            "period_end": _date(row, "end_date", required=True),
+            "announcement_date": _date(row, "ann_date", required=True),
+            "first_announcement_date": _date(row, "first_ann_date"),
+            "forecast_type": _text(row, "type", required=True),
+            "profit_change_min": _number(row, "p_change_min"),
+            "profit_change_max": _number(row, "p_change_max"),
+            "net_profit_min": _number(row, "net_profit_min"),
+            "net_profit_max": _number(row, "net_profit_max"),
+            "prior_net_profit": _number(row, "last_parent_net"),
+            "summary": _text(row, "summary"),
+            "change_reason": _text(row, "change_reason"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "forecast")
+    ]
+    return _deduplicate(rows, "ts_code", "period_end", "announcement_date", "forecast_type")
+
+
+def _convert_earnings_express(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    return [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+            "period_end": _date(row, "end_date", required=True),
+            "announcement_date": _date(row, "ann_date", required=True),
+            "revenue": _number(row, "revenue"),
+            "operating_profit": _number(row, "operate_profit"),
+            "total_profit": _number(row, "total_profit"),
+            "net_income": _number(row, "n_income"),
+            "total_assets": _number(row, "total_assets"),
+            "equity_parent": _number(row, "total_hldr_eqy_exc_min_int"),
+            "diluted_eps": _number(row, "diluted_eps"),
+            "diluted_roe": _number(row, "diluted_roe"),
+            "prior_net_profit_corrected": _number(row, "yoy_net_profit"),
+            "book_value_per_share": _number(row, "bps"),
+            "revenue_yoy": _number(row, "yoy_sales"),
+            "operating_profit_yoy": _number(row, "yoy_op"),
+            "total_profit_yoy": _number(row, "yoy_tp"),
+            "net_profit_yoy": _number(row, "yoy_dedu_np"),
+            "eps_yoy": _number(row, "yoy_eps"),
+            "roe_yoy": _number(row, "yoy_roe"),
+            "total_assets_growth": _number(row, "growth_assets"),
+            "equity_growth": _number(row, "yoy_equity"),
+            "book_value_per_share_growth": _number(row, "growth_bps"),
+            "prior_revenue": _number(row, "or_last_year"),
+            "prior_operating_profit": _number(row, "op_last_year"),
+            "prior_total_profit": _number(row, "tp_last_year"),
+            "prior_net_profit": _number(row, "np_last_year"),
+            "prior_eps": _number(row, "eps_last_year"),
+            "opening_net_assets": _number(row, "open_net_assets"),
+            "opening_book_value_per_share": _number(row, "open_bps"),
+            "performance_summary": _text(row, "perf_summary"),
+            "is_audited": _boolean(row, "is_audit"),
+            "remark": _text(row, "remark"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "express")
+    ]
+
+
+def _convert_announcements(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    rows = []
+    for row in _payload(payloads, "tushare", "anns_d"):
+        announcement_date = _date(row, "ann_date", required=True)
+        assert announcement_date is not None
+        published_at = _datetime_value(row, "rec_time") or datetime.combine(
+            announcement_date, datetime.min.time(), tzinfo=UTC
+        )
+        rows.append(
+            {
+                "ts_code": standard_security_code(_text(row, "ts_code"), security_code_by_alias),
+                "announcement_date": announcement_date,
+                "published_at": published_at,
+                "security_name": _text(row, "name"),
+                "title": _text(row, "title", required=True),
+                "source_url": _text(row, "url"),
+                **_timestamps(row, fetched_at),
+            }
+        )
+    return _deduplicate(rows, "ts_code", "published_at", "title")
+
+
+def _convert_index_master(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    _security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    return [
+        {
+            "index_code": standard_index_code(_text(row, "ts_code", required=True)),
+            "name": _text(row, "name", required=True),
+            "full_name": _text(row, "fullname"),
+            "market": _text(row, "market"),
+            "publisher": _text(row, "publisher"),
+            "index_type": _text(row, "index_type"),
+            "category": _text(row, "category"),
+            "base_date": _date(row, "base_date"),
+            "base_point": _number(row, "base_point"),
+            "list_date": _date(row, "list_date"),
+            "weight_rule": _text(row, "weight_rule"),
+            "description": _text(row, "desc"),
+            "expire_date": _date(row, "exp_date"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "index_basic")
+    ]
+
+
+def _convert_fund_nav(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    _security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    return [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code", required=True)),
+            "nav_date": _date(row, "nav_date", required=True),
+            "announcement_date": _date(row, "ann_date"),
+            "unit_nav": _number(row, "unit_nav"),
+            "accumulated_nav": _number(row, "accum_nav"),
+            "accumulated_dividend": _number(row, "accum_div"),
+            "net_assets": _number(row, "net_asset"),
+            "total_net_assets": _number(row, "total_netasset"),
+            "adjusted_nav": _number(row, "adj_nav"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "fund_nav")
+    ]
+
+
+def _convert_fund_adjustment_factors(
+    payloads: SourcePayloads,
+    fetched_at: datetime,
+    _security_code_by_alias: Mapping[str, str],
+) -> list[StandardRow]:
+    return [
+        {
+            "ts_code": standard_security_code(_text(row, "ts_code", required=True)),
+            "effective_date": _date(row, "trade_date", required=True),
+            "raw_factor": _number(row, "adj_factor"),
+            **_timestamps(row, fetched_at),
+        }
+        for row in _payload(payloads, "tushare", "fund_adj")
+    ]
 
 
 def _convert_index_bars(
@@ -600,25 +1004,27 @@ def _convert_fund_bars(
     ]
 
 
-_MACRO_FIELDS = MappingProxyType(
+_TUSHARE_MACRO_FIELDS = MappingProxyType(
     {
-        "macro_china_gdp": {
-            "国内生产总值-绝对值": ("gdp", "亿元"),
-            "国内生产总值-同比增长": ("gdp_yoy", "%"),
-            "第一产业-绝对值": ("gdp_primary", "亿元"),
-            "第二产业-绝对值": ("gdp_secondary", "亿元"),
-            "第三产业-绝对值": ("gdp_tertiary", "亿元"),
+        "cn_gdp": {
+            "gdp": ("gdp", "亿元"),
+            "gdp_yoy": ("gdp_yoy", "%"),
+            "pi": ("gdp_primary", "亿元"),
+            "pi_yoy": ("gdp_primary_yoy", "%"),
+            "si": ("gdp_secondary", "亿元"),
+            "si_yoy": ("gdp_secondary_yoy", "%"),
+            "ti": ("gdp_tertiary", "亿元"),
+            "ti_yoy": ("gdp_tertiary_yoy", "%"),
         },
-        "macro_china_cpi": {
-            "全国-当月": ("cpi", "指数点"),
-            "全国-同比增长": ("cpi_yoy", "%"),
-            "全国-环比增长": ("cpi_mom", "%"),
+        "cn_cpi": {
+            "nt_val": ("cpi", "指数点"),
+            "nt_yoy": ("cpi_yoy", "%"),
+            "nt_mom": ("cpi_mom", "%"),
         },
-        "macro_china_pmi": {
-            "制造业-指数": ("manufacturing_pmi", "指数点"),
-            "制造业-同比增长": ("manufacturing_pmi_yoy", "%"),
-            "非制造业-指数": ("non_manufacturing_pmi", "指数点"),
-            "综合PMI-指数": ("composite_pmi", "指数点"),
+        "cn_pmi": {
+            "pmi010000": ("manufacturing_pmi", "指数点"),
+            "pmi020100": ("non_manufacturing_pmi", "指数点"),
+            "pmi030000": ("composite_pmi", "指数点"),
         },
     }
 )
@@ -630,9 +1036,9 @@ def _convert_macro(
     _security_code_by_alias: Mapping[str, str],
 ) -> list[StandardRow]:
     result = []
-    for api, field_map in _MACRO_FIELDS.items():
-        for row in _payload(payloads, "akshare", api):
-            period = _date(row, "月份", "季度", "统计时间", "period", required=True)
+    for api, field_map in _TUSHARE_MACRO_FIELDS.items():
+        for row in _payload(payloads, "tushare", api):
+            period = _date(row, "quarter", "month", "q", "m", required=True)
             for source_field, (code, unit) in field_map.items():
                 value = _number(row, source_field)
                 if value is None:
@@ -640,7 +1046,7 @@ def _convert_macro(
                 result.append(
                     {
                         "indicator_code": code,
-                        "indicator_name": source_field,
+                        "indicator_name": code,
                         "period": period,
                         "value": value,
                         "unit": unit,
@@ -657,27 +1063,33 @@ def _convert_interest_rates(
     _security_code_by_alias: Mapping[str, str],
 ) -> list[StandardRow]:
     result = []
-    for row in _payload(payloads, "akshare", "rate_interbank"):
-        market = _text(row, "market", "市场", "__request_market") or "china_interbank"
-        symbol = _text(row, "symbol", "品种", "__request_symbol") or "interbank"
-        tenor = _text(
-            row,
-            "indicator",
-            "期限",
-            "报告期",
-            "__request_indicator",
-            required=True,
-        )
-        result.append(
-            {
-                "curve_code": f"{market}:{symbol}".lower().replace(" ", "_"),
-                "tenor": tenor,
-                "rate_date": _date(row, "报告日", "日期", "date", required=True),
-                "rate": _number(row, "利率", "rate", scale=0.01),
-                "day_count": "ACT/365",
-                **_timestamps(row, fetched_at),
-            }
-        )
+    tushare_tenors = {
+        "on": "隔夜",
+        "1w": "1周",
+        "2w": "2周",
+        "1m": "1月",
+        "3m": "3月",
+        "6m": "6月",
+        "9m": "9月",
+        "1y": "1年",
+        "5y": "5年",
+    }
+    for api, curve_code in (("shibor", "shibor"), ("shibor_lpr", "lpr")):
+        for row in _payload(payloads, "tushare", api):
+            for source_field, tenor in tushare_tenors.items():
+                rate = _number(row, source_field, scale=0.01)
+                if rate is None:
+                    continue
+                result.append(
+                    {
+                        "curve_code": curve_code,
+                        "tenor": tenor,
+                        "rate_date": _date(row, "date", required=True),
+                        "rate": rate,
+                        "day_count": "ACT/365",
+                        **_timestamps(row, fetched_at),
+                    }
+                )
     return result
 
 
@@ -686,14 +1098,10 @@ def _convert_live_quotes(
     fetched_at: datetime,
     security_code_by_alias: Mapping[str, str],
     *,
-    apis: tuple[str, ...],
+    api: str,
     code_field: str,
 ) -> list[StandardRow]:
-    rows: list[dict[str, object]] = []
-    for api in apis:
-        rows = _payload(payloads, "akshare", api)
-        if rows:
-            break
+    rows = _payload(payloads, "akshare", api)
     result: list[StandardRow] = []
     for row in rows:
         raw_code = _text(row, "代码", "symbol", "code", required=True)
@@ -726,7 +1134,7 @@ def _convert_live_a(
         payloads,
         fetched_at,
         security_code_by_alias,
-        apis=("stock_zh_a_spot_em", "stock_zh_a_spot_tx", "stock_zh_a_spot"),
+        api="stock_zh_a_spot_em",
         code_field="ts_code",
     )
 
@@ -740,7 +1148,7 @@ def _convert_live_etf(
         payloads,
         fetched_at,
         security_code_by_alias,
-        apis=("fund_etf_spot_em", "fund_etf_category_sina"),
+        api="fund_etf_spot_em",
         code_field="ts_code",
     )
 
@@ -754,7 +1162,7 @@ def _convert_live_index(
         payloads,
         fetched_at,
         security_code_by_alias,
-        apis=("stock_zh_index_spot_em", "stock_zh_index_spot_sina"),
+        api="stock_zh_index_spot_em",
         code_field="index_code",
     )
 
@@ -766,14 +1174,26 @@ _CONVERTERS = MappingProxyType(
         "cn_a_daily_bars": _convert_daily_bars,
         "cn_a_daily_valuation": _convert_daily_valuation,
         "cn_a_adjustment_factors": _convert_adjustment_factors,
+        "cn_a_name_history": _convert_name_history,
+        "cn_a_suspensions": _convert_suspensions,
+        "cn_a_price_limits": _convert_price_limits,
+        "cn_a_money_flows": _convert_money_flows,
+        "cn_a_margin_details": _convert_margin_details,
+        "cn_a_share_float": _convert_share_float,
+        "cn_a_earnings_forecasts": _convert_earnings_forecasts,
+        "cn_a_earnings_express": _convert_earnings_express,
+        "cn_a_announcements": _convert_announcements,
         "cn_a_financial_indicators": _convert_financial_indicators,
         "cn_a_financial_facts": _convert_financial_facts,
         "cn_a_corporate_actions": _convert_corporate_actions,
         "cn_index_daily_bars": _convert_index_bars,
+        "cn_index_master": _convert_index_master,
         "cn_index_constituents": _convert_index_constituents,
         "cn_a_industry_memberships": _convert_industry_memberships,
         "cn_fund_master": _convert_fund_master,
         "cn_fund_daily_bars": _convert_fund_bars,
+        "cn_fund_nav": _convert_fund_nav,
+        "cn_fund_adjustment_factors": _convert_fund_adjustment_factors,
         "cn_macro_indicators": _convert_macro,
         "interest_rates": _convert_interest_rates,
         "live_cn_a_quotes": _convert_live_a,

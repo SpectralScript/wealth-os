@@ -32,6 +32,7 @@ from app.domain.data import (
     DataExecutionAttempt,
     DataOutboxEvent,
     DataRun,
+    DataScope,
     DatasetSnapshot,
     DataTaskRun,
     DataWatermark,
@@ -58,8 +59,12 @@ from app.domain.data import (
     SourceKey,
     SourceQuotaAccount,
     SourceQuotaLedgerEntry,
+    SourceReplicaCoverageEvidence,
+    SourceReplicaCoverageExpectation,
     SourceSelectionPolicy,
     SourceStream,
+    StandardDataCoverageEvidence,
+    StandardDataCoverageExpectation,
     StreamDefinition,
     StreamKey,
 )
@@ -926,6 +931,81 @@ class CanonicalPartitionRepository(Protocol):
         self,
         asset_materialization_id: str,
     ) -> Sequence[CanonicalPartition]: ...
+
+
+@runtime_checkable
+class SourceReplicaCoverageRepository(Protocol):
+    """L1 覆盖证据只追加；失败和部分结果不进入此仓储。"""
+
+    def append(self, evidence: SourceReplicaCoverageEvidence) -> None: ...
+
+    def get(self, evidence_id: str) -> SourceReplicaCoverageEvidence | None: ...
+
+    def find_reusable(
+        self,
+        *,
+        data_asset_id: str,
+        data_contract_id: str,
+        source_stream_id: str,
+        scope: DataScope,
+        materialization_fingerprint: ContentHash,
+        at: datetime,
+    ) -> SourceReplicaCoverageEvidence | None: ...
+
+    def list_reusable_partitions(
+        self,
+        *,
+        data_asset_id: str,
+        data_contract_id: str,
+        source_stream_id: str,
+        expectations: Sequence[SourceReplicaCoverageExpectation],
+        at: datetime,
+        limit: int = 1000,
+    ) -> Sequence[SourceReplicaCoverageEvidence]: ...
+
+    def list_for_asset(
+        self,
+        data_asset_id: str,
+        *,
+        limit: int,
+    ) -> Sequence[SourceReplicaCoverageEvidence]: ...
+
+
+@runtime_checkable
+class StandardDataCoverageRepository(Protocol):
+    """L2 覆盖证据只追加；按固定分区 scope hash 精确复用。"""
+
+    def append(self, evidence: StandardDataCoverageEvidence) -> None: ...
+
+    def get(self, evidence_id: str) -> StandardDataCoverageEvidence | None: ...
+
+    def find_reusable(
+        self,
+        *,
+        data_asset_id: str,
+        data_contract_id: str,
+        scope: DataScope,
+        input_snapshot_hash: ContentHash,
+        materialization_fingerprint: ContentHash,
+        at: datetime,
+    ) -> StandardDataCoverageEvidence | None: ...
+
+    def list_reusable_partitions(
+        self,
+        *,
+        data_asset_id: str,
+        data_contract_id: str,
+        expectations: Sequence[StandardDataCoverageExpectation],
+        at: datetime,
+        limit: int = 1000,
+    ) -> Sequence[StandardDataCoverageEvidence]: ...
+
+    def list_for_asset(
+        self,
+        data_asset_id: str,
+        *,
+        limit: int,
+    ) -> Sequence[StandardDataCoverageEvidence]: ...
 
 
 @runtime_checkable

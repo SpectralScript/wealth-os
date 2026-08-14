@@ -101,7 +101,7 @@ export function DataAccessWorkspace() {
   const examples = useMemo(() => buildExamples(form), [form]);
 
   if (!isAuthenticated || !client) {
-    return <LoginRequiredState>登录后才能预览和接入平台标准数据。</LoginRequiredState>;
+    return <LoginRequiredState>登录后才能预览和接入数据资产。</LoginRequiredState>;
   }
 
   function runPreview() {
@@ -123,7 +123,7 @@ export function DataAccessWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="这里按指定的标准数据快照、用途、时间范围和口径安全预览平台标准数据。业务查询不会直接读取外部数据源的原始响应。"
+      description="这里按指定的治理快照（DatasetSnapshot）、用途、时间范围和口径执行有界预览。查询只读取不可变 DatasetSnapshot/Release，不直接访问外部来源或传输响应。"
       title="查询与接入"
     >
       <Card>
@@ -147,13 +147,13 @@ export function DataAccessWorkspace() {
             <div className="grid gap-4 md:grid-cols-2">
               <TextField
                 id="query-asset"
-                label="标准数据标识"
+                label="数据资产标识"
                 onChange={(assetKey) => setForm((current) => ({ ...current, assetKey }))}
                 value={form.assetKey}
               />
               <TextField
                 id="query-snapshot"
-                label="固定快照 ID"
+                label="治理快照 ID"
                 onChange={(snapshotId) =>
                   setForm((current) => ({ ...current, snapshotId }))
                 }
@@ -280,14 +280,14 @@ export function DataAccessWorkspace() {
           <CardTitle>预览结果</CardTitle>
           <CardDescription>
             {result
-              ? `标准数据快照 ${result.snapshot_id} · ${result.row_count} 行 · ${result.scanned_bytes} 字节`
+              ? `治理快照 ${result.snapshot_id} · ${result.row_count} 行 · ${result.scanned_bytes} 字节`
               : "尚未执行查询。"}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {!result ? (
             <DataPlatformEmptyState title="没有预览结果">
-              填写固定快照 ID 后开始安全预览。
+              填写治理快照 ID 后开始安全预览。
             </DataPlatformEmptyState>
           ) : null}
           {result ? <PreviewTable result={result} /> : null}
@@ -340,7 +340,7 @@ export function DataAccessWorkspace() {
         <CardHeader>
           <CardTitle>下游使用影响</CardTitle>
           <CardDescription>
-            根据固定快照查看已登记的下游使用方，帮助判断版本变化可能影响哪些研究、策略或任务。
+            根据治理快照查看已登记的下游使用方，帮助判断版本变化可能影响哪些研究、策略或任务。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -350,7 +350,7 @@ export function DataAccessWorkspace() {
           ) : null}
           {lineage.data && consumers.length === 0 ? (
             <DataPlatformEmptyState title="尚无下游使用记录">
-              当前标准数据快照没有已登记的下游使用方。
+              当前治理快照没有已登记的下游使用方。
             </DataPlatformEmptyState>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -368,7 +368,7 @@ export function DataAccessWorkspace() {
 
 function buildQueryPayload(form: QueryForm): DataQueryCreate {
   if (!form.assetKey.trim() || !form.snapshotId.trim()) {
-    throw new Error("必须填写标准数据标识和固定快照 ID。");
+    throw new Error("必须填写数据资产标识和治理快照 ID。");
   }
   const fields = form.fields
     .split(",")

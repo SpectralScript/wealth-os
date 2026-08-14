@@ -45,7 +45,7 @@ describe("DM-34 自动化与运行", () => {
     expect(await screen.findByText("定时（交易日历）")).toBeTruthy();
     expect(screen.getAllByText("日期范围").length).toBeGreaterThan(0);
     expect(screen.getAllByText("完整流程").length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("拉取方式")).toBeTruthy();
+    expect(screen.getByLabelText("触发方式")).toBeTruthy();
     expect(screen.getByLabelText("范围选择模式")).toBeTruthy();
     expect(screen.getByLabelText("执行目标")).toBeTruthy();
   });

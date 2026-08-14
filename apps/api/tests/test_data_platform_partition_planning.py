@@ -33,6 +33,7 @@ from app.application.data import (
     DailyRangePartitionPlanner,
     PartitionPlanningBudgetError,
     PartitionPlanningConcurrencyError,
+    PartitionPlanningError,
     PublishedWatermarkAdvancer,
     RunPartitionPlanner,
     SafeCheckpointCommitter,
@@ -73,9 +74,7 @@ def unit_of_work_factory(
     tmp_path: Path,
 ) -> Callable[[], SqlAlchemyDataPlatformUnitOfWork]:
     engine = sa.create_engine(f"sqlite+pysqlite:///{tmp_path / 'dm19-control.db'}")
-    mapped = engine.execution_options(
-        schema_translate_map={DATA_PLATFORM_SCHEMA: None}
-    )
+    mapped = engine.execution_options(schema_translate_map={DATA_PLATFORM_SCHEMA: None})
     DataPlatformBase.metadata.create_all(mapped)
     session_factory = create_data_platform_session_factory(engine, test_mode=True)
 
@@ -101,7 +100,7 @@ def test_daily_planner_supports_all_selection_modes_and_bounded_backfill() -> No
             incremental_after=None,
         )
         assert len(planned) == 3
-        assert planned[0].scope.time_range.start == NOW
+        assert planned[0].scope.time_range.start == datetime(2026, 7, 29, tzinfo=UTC)
         assert dict(planned[0].partition_key.dimensions)["market"] == "CN"
 
     incremental = planner.plan(
@@ -109,7 +108,7 @@ def test_daily_planner_supports_all_selection_modes_and_bounded_backfill() -> No
         selection_mode=SelectionMode.INCREMENTAL,
         incremental_after=NOW + timedelta(hours=12),
     )
-    assert incremental[0].scope.time_range.start == NOW + timedelta(hours=12)
+    assert incremental[0].scope.time_range.start == datetime(2026, 7, 30, tzinfo=UTC)
 
     explicit = planner.plan(
         scope=scope,
@@ -126,6 +125,45 @@ def test_daily_planner_supports_all_selection_modes_and_bounded_backfill() -> No
         planner.plan(
             scope=too_wide,
             selection_mode=SelectionMode.RANGE,
+            incremental_after=None,
+        )
+
+
+def test_daily_planner_rejects_more_than_three_logical_dimensions() -> None:
+    planner = DailyRangePartitionPlanner()
+    scope = DataScope(
+        time_range=TimeRange(NOW, NOW + timedelta(days=1)),
+        partitions=(PartitionKey({"market": "CN", "board": "main", "currency": "CNY"}),),
+    )
+
+    with pytest.raises(PartitionPlanningError, match="不能超过 3 维"):
+        planner.plan(
+            scope=scope,
+            selection_mode=SelectionMode.RANGE,
+            incremental_after=None,
+        )
+
+
+def test_daily_planner_rejects_explicit_four_dimension_partition() -> None:
+    planner = DailyRangePartitionPlanner()
+    scope = DataScope(
+        time_range=TimeRange(NOW, NOW + timedelta(days=1)),
+        partitions=(
+            PartitionKey(
+                {
+                    "market": "CN",
+                    "board": "main",
+                    "currency": "CNY",
+                    "source": "tushare",
+                }
+            ),
+        ),
+    )
+
+    with pytest.raises(PartitionPlanningError, match="不能超过 3 维"):
+        planner.plan(
+            scope=scope,
+            selection_mode=SelectionMode.PARTITIONS,
             incremental_after=None,
         )
 
@@ -565,18 +603,14 @@ def test_dm19_migration_round_trip_and_database_guards(tmp_path: Path) -> None:
             assert tuple(item["name"] for item in actual_columns) == tuple(
                 metadata_table.columns.keys()
             )
-            assert {
-                item["name"]: bool(item["nullable"]) for item in actual_columns
-            } == {
+            assert {item["name"]: bool(item["nullable"]) for item in actual_columns} == {
                 column.name: column.nullable for column in metadata_table.columns
             }
             assert {
                 str(item["name"]): tuple(item["column_names"])
                 for item in inspector.get_unique_constraints(table_name)
             } == {
-                str(constraint.name): tuple(
-                    column.name for column in constraint.columns
-                )
+                str(constraint.name): tuple(column.name for column in constraint.columns)
                 for constraint in metadata_table.constraints
                 if isinstance(constraint, sa.UniqueConstraint)
             }

@@ -55,6 +55,14 @@ class ImmutableCanonicalPartitionError(ValueError):
     """试图改写或删除 CanonicalPartition。"""
 
 
+class ImmutableSourceReplicaCoverageError(ValueError):
+    """试图改写或删除 L1 覆盖证据。"""
+
+
+class ImmutableStandardDataCoverageError(ValueError):
+    """试图改写或删除 L2 覆盖证据。"""
+
+
 class AssetMaterializationMutationError(ValueError):
     """试图改写物化冻结上下文或绕过状态机。"""
 
@@ -542,6 +550,198 @@ class CanonicalPartitionModel(DataPlatformBase):
         return value
 
 
+class SourceReplicaCoverageEvidenceModel(DataPlatformBase):
+    __tablename__ = "source_replica_coverage_evidence"
+    __table_args__ = (
+        UniqueConstraint(
+            "run_partition_id",
+            "materialization_fingerprint",
+            name="uq_source_replica_coverage_identity",
+        ),
+        ForeignKeyConstraint(
+            ["data_contract_id", "data_asset_id"],
+            [
+                f"{DATA_PLATFORM_SCHEMA}.data_contracts.id",
+                f"{DATA_PLATFORM_SCHEMA}.data_contracts.data_asset_id",
+            ],
+            name="fk_source_replica_coverage_contract",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["source_stream_id", "source_id"],
+            [
+                f"{DATA_PLATFORM_SCHEMA}.source_streams.id",
+                f"{DATA_PLATFORM_SCHEMA}.source_streams.source_id",
+            ],
+            name="fk_source_replica_coverage_stream",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["run_partition_id", "run_id"],
+            [
+                f"{DATA_PLATFORM_SCHEMA}.run_partitions.id",
+                f"{DATA_PLATFORM_SCHEMA}.run_partitions.run_id",
+            ],
+            name="fk_source_replica_coverage_run_partition",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("status IN ('complete', 'complete_empty')", name="status"),
+        CheckConstraint("row_count >= 0", name="row_count_non_negative"),
+        CheckConstraint("fresh_until > recorded_at", name="fresh_time_order"),
+        CheckConstraint(
+            "(status = 'complete' AND row_count > 0 AND canonical_partition_id IS NOT NULL) "
+            "OR (status = 'complete_empty' AND row_count = 0 "
+            "AND canonical_partition_id IS NULL)",
+            name="result_consistency",
+        ),
+        Index(
+            "ix_source_replica_coverage_reusable",
+            "data_asset_id",
+            "data_contract_id",
+            "source_stream_id",
+            "materialization_fingerprint",
+            "scope_hash",
+            "fresh_until",
+        ),
+        Index(
+            "ix_source_replica_coverage_asset_recorded",
+            "data_asset_id",
+            "recorded_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    data_asset_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    data_contract_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    source_stream_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    run_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    run_partition_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    scope: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
+    scope_hash: Mapped[str] = mapped_column(String(71), nullable=False)
+    materialization_fingerprint: Mapped[str] = mapped_column(String(71), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    canonical_partition_id: Mapped[str | None] = mapped_column(
+        ForeignKey(
+            f"{DATA_PLATFORM_SCHEMA}.canonical_partitions.id",
+            ondelete="RESTRICT",
+        ),
+        index=True,
+    )
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    observed_watermark: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fresh_until: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    @validates("scope")
+    def _validate_scope(self, _key: str, value: dict[str, object]) -> dict[str, object]:
+        freeze_non_secret_json(value, field="source_replica_coverage.scope")
+        return value
+
+    @validates("scope_hash", "materialization_fingerprint")
+    def _validate_content_hash(self, _key: str, value: str) -> str:
+        ContentHash(value)
+        return value
+
+
+class StandardDataCoverageEvidenceModel(DataPlatformBase):
+    __tablename__ = "standard_data_coverage_evidence"
+    __table_args__ = (
+        UniqueConstraint(
+            "run_partition_id",
+            "materialization_fingerprint",
+            name="uq_standard_data_coverage_identity",
+        ),
+        ForeignKeyConstraint(
+            ["data_contract_id", "data_asset_id"],
+            [
+                f"{DATA_PLATFORM_SCHEMA}.data_contracts.id",
+                f"{DATA_PLATFORM_SCHEMA}.data_contracts.data_asset_id",
+            ],
+            name="fk_standard_data_coverage_contract",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["run_partition_id", "run_id"],
+            [
+                f"{DATA_PLATFORM_SCHEMA}.run_partitions.id",
+                f"{DATA_PLATFORM_SCHEMA}.run_partitions.run_id",
+            ],
+            name="fk_standard_data_coverage_run_partition",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("json_array_length(input_snapshot_refs) > 0", name="inputs_non_empty"),
+        CheckConstraint("status IN ('complete', 'complete_empty')", name="status"),
+        CheckConstraint("row_count >= 0", name="row_count_non_negative"),
+        CheckConstraint("fresh_until > recorded_at", name="fresh_time_order"),
+        CheckConstraint(
+            "(status = 'complete' AND row_count > 0 AND canonical_partition_id IS NOT NULL) "
+            "OR (status = 'complete_empty' AND row_count = 0 "
+            "AND canonical_partition_id IS NULL)",
+            name="result_consistency",
+        ),
+        Index(
+            "ix_standard_data_coverage_reusable",
+            "data_asset_id",
+            "data_contract_id",
+            "input_snapshot_hash",
+            "materialization_fingerprint",
+            "scope_hash",
+            "fresh_until",
+        ),
+        Index(
+            "ix_standard_data_coverage_asset_recorded",
+            "data_asset_id",
+            "recorded_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    data_asset_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    data_contract_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    run_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    run_partition_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    scope: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
+    scope_hash: Mapped[str] = mapped_column(String(71), nullable=False)
+    scope_identity_hash: Mapped[str | None] = mapped_column(String(71))
+    range_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    range_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    input_snapshot_refs: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False)
+    input_snapshot_hash: Mapped[str] = mapped_column(String(71), nullable=False)
+    materialization_fingerprint: Mapped[str] = mapped_column(String(71), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    canonical_partition_id: Mapped[str | None] = mapped_column(
+        ForeignKey(
+            f"{DATA_PLATFORM_SCHEMA}.canonical_partitions.id",
+            ondelete="RESTRICT",
+        ),
+        index=True,
+    )
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    observed_watermark: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fresh_until: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    @validates("scope")
+    def _validate_scope(self, _key: str, value: dict[str, object]) -> dict[str, object]:
+        freeze_non_secret_json(value, field="standard_data_coverage.scope")
+        return value
+
+    @validates("input_snapshot_refs")
+    def _validate_input_refs(
+        self,
+        _key: str,
+        value: list[dict[str, object]],
+    ) -> list[dict[str, object]]:
+        _freeze_json(value, field_name="standard_data_coverage.input_snapshot_refs")
+        return value
+
+    @validates("scope_hash", "input_snapshot_hash", "materialization_fingerprint")
+    def _validate_content_hash(self, _key: str, value: str) -> str:
+        ContentHash(value)
+        return value
+
+
 def _changed_columns(target: object) -> set[str]:
     state = cast(InstanceState[object], inspect(target))
     return {
@@ -560,6 +760,10 @@ def _reject_immutable_update(
         error: type[ValueError] = ImmutableRawObjectError
     elif isinstance(target, ExtractionEventModel):
         error = ImmutableExtractionEventError
+    elif isinstance(target, SourceReplicaCoverageEvidenceModel):
+        error = ImmutableSourceReplicaCoverageError
+    elif isinstance(target, StandardDataCoverageEvidenceModel):
+        error = ImmutableStandardDataCoverageError
     else:
         error = ImmutableCanonicalPartitionError
     raise error(f"{type(target).__name__} 是不可变事实，不能更新。")
@@ -573,7 +777,13 @@ def _reject_immutable_delete(
     _reject_immutable_update(_mapper, _connection, target)
 
 
-for _immutable_model in (RawObjectModel, ExtractionEventModel, CanonicalPartitionModel):
+for _immutable_model in (
+    RawObjectModel,
+    ExtractionEventModel,
+    CanonicalPartitionModel,
+    SourceReplicaCoverageEvidenceModel,
+    StandardDataCoverageEvidenceModel,
+):
     event.listen(_immutable_model, "before_update", _reject_immutable_update)
     event.listen(_immutable_model, "before_delete", _reject_immutable_delete)
 

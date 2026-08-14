@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20260809_0116"
+FINAL_REVISION = "20260814_0124"
 PRE_CLEANUP_REVISION = "20260730_0111"
 
 LEGACY_TABLES = frozenset(
@@ -60,7 +60,9 @@ TARGET_DATA_PLATFORM_TABLES = frozenset(
         "dataset_snapshots",
         "asset_releases",
         "data_query_receipts",
-        "standard_data_cache_entries",
+        "source_replica_partitions",
+        "standard_data_partitions",
+        "standard_data_snapshots",
     }
 )
 WORKFLOW_RUNTIME_TABLES = frozenset(
@@ -99,9 +101,7 @@ def run_alembic(
 def _tables(connection: sqlite3.Connection) -> set[str]:
     return {
         str(row[0])
-        for row in connection.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table'"
-        )
+        for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
 
 
@@ -112,6 +112,7 @@ def _assert_pure_target_schema(database_path: Path) -> None:
         assert revision == (FINAL_REVISION,)
         assert not tables & LEGACY_TABLES
         assert TARGET_DATA_PLATFORM_TABLES <= tables
+        assert "standard_data_cache_entries" not in tables
         assert WORKFLOW_RUNTIME_TABLES <= tables
 
         workflow_triggers = {
@@ -128,9 +129,7 @@ def _assert_pure_target_schema(database_path: Path) -> None:
 
         target_factor_columns = {
             str(row[1])
-            for row in connection.execute(
-                "PRAGMA table_info(target_position_factor_exposures)"
-            )
+            for row in connection.execute("PRAGMA table_info(target_position_factor_exposures)")
         }
         assert {
             "as_of",
@@ -180,4 +179,4 @@ def test_final_cleanup_migration_rejects_in_place_downgrade(tmp_path: Path) -> N
         succeeds=False,
     )
 
-    assert "不允许恢复旧数据模块结构" in completed.stdout + completed.stderr
+    assert "不允许恢复为可重复创建的数据源" in completed.stdout + completed.stderr

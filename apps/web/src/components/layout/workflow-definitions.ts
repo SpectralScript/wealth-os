@@ -122,7 +122,7 @@ export const workflowDefinitions = {
   data: {
     title: "数据",
     description:
-      "管理外部数据连接和平台标准数据。外部响应不直接存储，转换后的标准数据按对象和有效期缓存。",
+      "管理固定外部来源与四层数据资产。L1/L2 按固定自然分区物化为不可变 Parquet，并通过快照、质量和血缘提供可复现输入。",
     defaultWorkspace: "assets",
     workspaces: [
       {
@@ -134,7 +134,7 @@ export const workflowDefinitions = {
       {
         value: "assets",
         label: "标准数据",
-        description: "查找平台标准数据，并按数据项查看定义、管理缓存和查询接入。",
+        description: "查找 L2 标准数据，并查看来源绑定、主键、分区存储、按需物化和查询接入。",
         aliases: ["automations", "runs", "quality", "snapshots", "access"],
         href: "/data/assets",
       },
