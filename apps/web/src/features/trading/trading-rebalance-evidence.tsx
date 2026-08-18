@@ -69,17 +69,6 @@ export function TargetSnapshot({
                 · {formatIndustryExposure(position)} ·{" "}
                 {position.currency ?? "币种未知"}
               </span>
-              {position.strategy_contributions.length > 0 ? (
-                <span className="ml-1 text-xs">
-                  ·{" "}
-                  {position.strategy_contributions
-                    .map(
-                      (item) =>
-                        `${item.strategy_code} ${formatPercent(item.contribution_weight)}`,
-                    )
-                    .join(" + ")}
-                  </span>
-              ) : null}
               {position.factor_exposures.length > 0 ? (
                 <span className="ml-1 text-xs">
                   ·{" "}

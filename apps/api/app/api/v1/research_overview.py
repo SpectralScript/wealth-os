@@ -22,17 +22,15 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
     "/overview",
     response_model=ResearchOverviewRead,
     summary="获取研究中心概览",
-    description="一次返回研究中心首屏所需的市场、标的、事件、策略、信号和验证摘要。",
+    description="返回研究中心首屏所需的市场、标的、自选与资讯上下文。",
 )
 def get_research_overview(
     current_user: CurrentUser,
     db: DbSession,
-    highlighted_signal_id: Annotated[str | None, Query()] = None,
 ) -> ResearchOverviewRead:
     return build_research_overview(
         db,
         user_id=current_user.id,
-        highlighted_signal_id=highlighted_signal_id,
     )
 
 

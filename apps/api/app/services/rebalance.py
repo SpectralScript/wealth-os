@@ -14,6 +14,14 @@ from app.application.market_state_data import (
     end_of_trade_date,
     freeze_market_state_dataset_evidence,
 )
+from app.application.quant_gateway import (
+    QuantCovarianceRequest,
+    QuantForwardRiskRequest,
+    QuantGatewayError,
+    QuantRiskRequest,
+    QuantRiskResult,
+    QuantTailRiskRequest,
+)
 from app.application.reference_event_data import (
     ReferenceEventDatasetError,
     ReferenceEventInstrument,
@@ -31,6 +39,7 @@ from app.application.trading_data import (
 )
 from app.core.config import Settings, get_settings
 from app.core.time import ensure_china_timezone, now_china
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.models import (
     Account,
     Instrument,
@@ -46,16 +55,11 @@ from app.models import (
     RebalanceLeg,
     RebalanceProposal,
     RiskBudget,
-    RiskSnapshot,
-    StrategyRun,
-    StrategyVersion,
     TargetPortfolio,
     TargetPosition,
     TargetPositionFactorExposure,
-    TargetStrategyContribution,
 )
 from app.risk.budget import calculate_stress_loss, shock_by_market
-from app.risk.covariance import CovarianceRiskError, project_covariance_risk
 from app.services.auth import write_audit
 from app.services.corporate_action_lineage import freeze_corporate_action_state
 from app.services.factor_exposures import (
@@ -214,22 +218,6 @@ class AggregatedPosition:
     quantity: Decimal
     available_quantity: Decimal
     last_price: Decimal
-
-
-@dataclass(frozen=True)
-class StrategySleevePosition:
-    market: str
-    symbol: str
-    instrument_weight: Decimal
-    rationale: str | None = None
-
-
-@dataclass(frozen=True)
-class StrategySleeve:
-    strategy_version_id: str
-    strategy_run_id: str | None
-    allocation_weight: Decimal
-    positions: list[StrategySleevePosition]
 
 
 def create_target_portfolio(
@@ -558,223 +546,6 @@ def create_target_portfolio(
     return get_target_portfolio(db, user_id=user_id, target_portfolio_id=target.id) or target
 
 
-def create_multi_strategy_target(
-    db: Session,
-    *,
-    user_id: str,
-    portfolio_id: str,
-    name: str,
-    as_of: date,
-    cash_target_weight: Decimal,
-    rationale: str | None,
-    sleeves: list[StrategySleeve],
-) -> TargetPortfolio:
-    if len(sleeves) < 2:
-        raise TargetPortfolioValidationError("多策略目标至少需要两个资金袖套。")
-    if len({sleeve.strategy_version_id for sleeve in sleeves}) != len(sleeves):
-        raise TargetPortfolioValidationError("同一策略版本不能重复配置资金袖套。")
-    total_sleeve_weight = sum(
-        (sleeve.allocation_weight for sleeve in sleeves),
-        ZERO,
-    )
-    if abs(total_sleeve_weight + cash_target_weight - ONE) > WEIGHT_QUANT:
-        raise TargetPortfolioValidationError("策略袖套资金权重与现金目标权重之和必须等于 1。")
-
-    resolved_sleeves: list[tuple[StrategySleeve, StrategyVersion, StrategyRun | None]] = []
-    aggregated_weights: dict[tuple[str, str], Decimal] = {}
-    contribution_inputs: list[dict[str, object]] = []
-    for sleeve in sleeves:
-        if sleeve.allocation_weight <= ZERO:
-            raise TargetPortfolioValidationError("策略袖套资金权重必须大于 0。")
-        strategy_version = db.scalar(
-            select(StrategyVersion)
-            .options(selectinload(StrategyVersion.strategy))
-            .where(StrategyVersion.id == sleeve.strategy_version_id)
-        )
-        if (
-            strategy_version is None
-            or not strategy_version.is_active
-            or not strategy_version.strategy.is_active
-        ):
-            raise TargetPortfolioValidationError("策略或策略版本不存在或已停用。")
-        strategy_run: StrategyRun | None = None
-        if sleeve.strategy_run_id is not None:
-            strategy_run = db.scalar(
-                select(StrategyRun).where(
-                    StrategyRun.id == sleeve.strategy_run_id,
-                    StrategyRun.strategy_version_id == strategy_version.id,
-                )
-            )
-            if strategy_run is None or strategy_run.status != "completed":
-                raise TargetPortfolioValidationError(
-                    f"{strategy_version.strategy.code} 的来源运行不存在或尚未完成。"
-                )
-            if strategy_run.end_date is not None and strategy_run.end_date > as_of:
-                raise TargetPortfolioValidationError(
-                    f"{strategy_version.strategy.code} 的来源运行晚于目标日。"
-                )
-
-        if not sleeve.positions:
-            raise TargetPortfolioValidationError("每个策略袖套至少需要一个证券权重。")
-        sleeve_position_total = sum(
-            (position.instrument_weight for position in sleeve.positions),
-            ZERO,
-        )
-        if abs(sleeve_position_total - ONE) > WEIGHT_QUANT:
-            raise TargetPortfolioValidationError(
-                f"{strategy_version.strategy.code} 袖套内证券权重之和必须等于 1。"
-            )
-        sleeve_symbols: set[tuple[str, str]] = set()
-        for position in sleeve.positions:
-            market = position.market.strip().upper()
-            symbol = position.symbol.strip().upper()
-            key = (market, symbol)
-            if key in sleeve_symbols:
-                raise TargetPortfolioValidationError(
-                    f"{strategy_version.strategy.code} 袖套包含重复证券：{market}:{symbol}"
-                )
-            if position.instrument_weight <= ZERO:
-                raise TargetPortfolioValidationError("袖套内证券权重必须大于 0。")
-            sleeve_symbols.add(key)
-            contribution_weight = sleeve.allocation_weight * position.instrument_weight
-            aggregated_weights[key] = aggregated_weights.get(key, ZERO) + contribution_weight
-            contribution_inputs.append(
-                {
-                    "market": market,
-                    "symbol": symbol,
-                    "strategy_version": strategy_version,
-                    "strategy_run": strategy_run,
-                    "sleeve_weight": sleeve.allocation_weight,
-                    "instrument_weight": position.instrument_weight,
-                    "contribution_weight": contribution_weight,
-                    "rationale": position.rationale,
-                }
-            )
-        resolved_sleeves.append((sleeve, strategy_version, strategy_run))
-
-    composition_snapshot: dict[str, object] = {
-        "cash_target_weight": str(cash_target_weight.quantize(WEIGHT_QUANT)),
-        "sleeves": [
-            {
-                "strategy_id": strategy_version.strategy_id,
-                "strategy_code": strategy_version.strategy.code,
-                "strategy_version_id": strategy_version.id,
-                "strategy_version": strategy_version.version,
-                "strategy_run_id": strategy_run.id if strategy_run is not None else None,
-                "allocation_weight": str(sleeve.allocation_weight.quantize(WEIGHT_QUANT)),
-                "positions": [
-                    {
-                        "market": position.market.strip().upper(),
-                        "symbol": position.symbol.strip().upper(),
-                        "instrument_weight": str(position.instrument_weight.quantize(WEIGHT_QUANT)),
-                        "contribution_weight": str(
-                            (sleeve.allocation_weight * position.instrument_weight).quantize(
-                                WEIGHT_QUANT
-                            )
-                        ),
-                    }
-                    for position in sleeve.positions
-                ],
-            }
-            for sleeve, strategy_version, strategy_run in resolved_sleeves
-        ],
-        "overlaps": [
-            {
-                "market": market,
-                "symbol": symbol,
-                "strategy_count": sum(
-                    1
-                    for item in contribution_inputs
-                    if item["market"] == market and item["symbol"] == symbol
-                ),
-                "target_weight": str(weight.quantize(WEIGHT_QUANT)),
-            }
-            for (market, symbol), weight in sorted(aggregated_weights.items())
-            if sum(
-                1
-                for item in contribution_inputs
-                if item["market"] == market and item["symbol"] == symbol
-            )
-            > 1
-        ],
-    }
-    target = create_target_portfolio(
-        db,
-        user_id=user_id,
-        portfolio_id=portfolio_id,
-        name=name,
-        as_of=as_of,
-        source_type="multi_strategy",
-        source_id=_canonical_hash(composition_snapshot),
-        cash_target_weight=cash_target_weight,
-        rationale=rationale,
-        allocations=[
-            TargetAllocation(
-                market=market,
-                symbol=symbol,
-                target_weight=weight,
-                rationale="由多策略资金袖套合并。",
-            )
-            for (market, symbol), weight in sorted(aggregated_weights.items())
-        ],
-    )
-    positions_by_key = {
-        (position.market, position.symbol): position for position in target.positions
-    }
-    for item in contribution_inputs:
-        contribution_version = item["strategy_version"]
-        contribution_run = item["strategy_run"]
-        if not isinstance(contribution_version, StrategyVersion):
-            raise TargetPortfolioValidationError("策略版本证据解析失败。")
-        if contribution_run is not None and not isinstance(
-            contribution_run,
-            StrategyRun,
-        ):
-            raise TargetPortfolioValidationError("策略运行证据解析失败。")
-        market = str(item["market"])
-        symbol = str(item["symbol"])
-        target_position = positions_by_key[(market, symbol)]
-        target.strategy_contributions.append(
-            TargetStrategyContribution(
-                target_position=target_position,
-                strategy_id=contribution_version.strategy_id,
-                strategy_version_id=contribution_version.id,
-                strategy_run_id=(contribution_run.id if contribution_run is not None else None),
-                strategy_code=contribution_version.strategy.code,
-                strategy_version=contribution_version.version,
-                sleeve_weight=Decimal(str(item["sleeve_weight"])),
-                instrument_weight=Decimal(str(item["instrument_weight"])),
-                contribution_weight=Decimal(str(item["contribution_weight"])),
-                rationale=(
-                    str(item["rationale"]).strip() if item["rationale"] is not None else None
-                ),
-            )
-        )
-    target.input_snapshot = {
-        **target.input_snapshot,
-        "strategy_composition": composition_snapshot,
-    }
-    write_audit(
-        db,
-        action="rebalance.target_compose",
-        entity_type="target_portfolio",
-        entity_id=target.id,
-        user_id=user_id,
-        message="多策略资金袖套已合并为目标组合。",
-        details={
-            "portfolio_id": portfolio_id,
-            "target_version": target.version,
-            "source_id": target.source_id,
-            "strategy_version_ids": [
-                strategy_version.id for _sleeve, strategy_version, _run in resolved_sleeves
-            ],
-            "overlaps": composition_snapshot["overlaps"],
-        },
-    )
-    db.flush()
-    return target
-
-
 def list_target_portfolios(
     db: Session,
     *,
@@ -785,11 +556,7 @@ def list_target_portfolios(
     statement = (
         select(TargetPortfolio)
         .options(
-            selectinload(TargetPortfolio.positions).selectinload(
-                TargetPosition.strategy_contributions
-            ),
             selectinload(TargetPortfolio.positions).selectinload(TargetPosition.factor_exposures),
-            selectinload(TargetPortfolio.strategy_contributions),
         )
         .where(TargetPortfolio.user_id == user_id)
         .order_by(TargetPortfolio.created_at.desc())
@@ -810,11 +577,7 @@ def get_target_portfolio(
         select(TargetPortfolio)
         .options(
             selectinload(TargetPortfolio.positions).selectinload(TargetPosition.instrument),
-            selectinload(TargetPortfolio.positions).selectinload(
-                TargetPosition.strategy_contributions
-            ),
             selectinload(TargetPortfolio.positions).selectinload(TargetPosition.factor_exposures),
-            selectinload(TargetPortfolio.strategy_contributions),
         )
         .where(
             TargetPortfolio.id == target_portfolio_id,
@@ -1049,12 +812,20 @@ def calculate_rebalance_proposal(
             end_date=target.as_of,
             settings=settings or get_settings(),
         )
+        risk_observation_count = 60
+        price_bar_limit = max(
+            2,
+            liquidity_lookback_days,
+            risk_observation_count + 1
+            if risk_budget is not None and risk_budget.enforce_covariance_risk
+            else 2,
+        )
         liquidity_bars_by_instrument: dict[str, list[TradingDailyBarLike]] = (
             select_trading_price_bars(
                 snapshot_bars,
                 instrument_ids=instrument_ids,
                 as_of=target.as_of,
-                limit=max(2, liquidity_lookback_days),
+                limit=price_bar_limit,
             )
         )
         dataset_query_summary = {
@@ -1065,6 +836,10 @@ def calculate_rebalance_proposal(
         }
     except TradingDatasetReferenceError as exc:
         raise RebalanceValidationError(str(exc)) from exc
+    risk_bars_by_instrument = {
+        instrument_id: list(bars)
+        for instrument_id, bars in liquidity_bars_by_instrument.items()
+    }
     reference_event_dates = [
         bar.trade_date
         for bars in liquidity_bars_by_instrument.values()
@@ -1283,228 +1058,59 @@ def calculate_rebalance_proposal(
     portfolio_gate_blocks: list[str] = []
     risk_model_evidence: dict[str, object] | None = None
     if risk_budget is not None and risk_budget.enforce_covariance_risk:
-        risk_snapshot = db.scalar(
-            select(RiskSnapshot)
-            .where(
-                RiskSnapshot.user_id == user_id,
-                RiskSnapshot.portfolio_id == target.portfolio_id,
-                RiskSnapshot.target_portfolio_id == target.id,
-                RiskSnapshot.as_of == target.as_of,
-                RiskSnapshot.status == "ready",
+        try:
+            risk_model_evidence = _build_wealth_quant_risk_evidence(
+                risk_bars_by_instrument=risk_bars_by_instrument,
+                projected_values=projected_values,
+                target_by_instrument=target_by_instrument,
+                instrument_ids=instrument_ids,
+                total_equity=total_equity,
+                selected_account_ids=selected_account_ids,
+                current_by_instrument=current_by_instrument,
+                total_cash_balance=total_cash_balance,
+                corporate_action_state=corporate_action_state,
+                target=target,
+                dataset_snapshot_id=dataset_reference.snapshot_id,
+                dataset_release_id=dataset_reference.release_id,
             )
-            .order_by(RiskSnapshot.created_at.desc(), RiskSnapshot.id.desc())
-        )
-        if risk_snapshot is None:
-            portfolio_gate_blocks.append(
-                "缺少与当前目标版本绑定的当日可执行协方差风险快照，请先在再平衡工作台生成。"
-            )
+        except QuantGatewayError as exc:
+            portfolio_gate_blocks.append(f"WealthQuant 风险门禁失败：{exc}")
         else:
-            snapshot_account_ids = risk_snapshot.data_lineage.get("account_ids")
-            snapshot_cash = risk_snapshot.data_lineage.get("cash")
-            snapshot_corporate_action_state = risk_snapshot.data_lineage.get(
-                "corporate_action_state"
-            )
-            snapshot_quantities = {
-                str(row.get("instrument_id")): Decimal(str(row.get("quantity", "0")))
-                for row in risk_snapshot.holdings
-                if row.get("instrument_id") is not None
-            }
-            expected_quantities = {
-                instrument_id: position.quantity
-                for instrument_id, position in current_by_instrument.items()
-            }
-            covered_instrument_ids = set(risk_snapshot.covariance)
-            evidence_is_current = (
-                snapshot_account_ids == selected_account_ids
-                and snapshot_cash is not None
-                and Decimal(str(snapshot_cash)).quantize(MONEY_QUANT)
-                == total_cash_balance.quantize(MONEY_QUANT)
-                and all(
-                    snapshot_quantities.get(instrument_id, ZERO) == quantity
-                    for instrument_id, quantity in expected_quantities.items()
-                )
-                and all(
-                    expected_quantities.get(instrument_id, ZERO) == quantity
-                    for instrument_id, quantity in snapshot_quantities.items()
-                    if quantity > ZERO
-                )
-            )
-            if not evidence_is_current:
+            target_risk = risk_model_evidence["target"]
+            target_tail = risk_model_evidence["target_historical_tail"]
+            target_forward = risk_model_evidence["target_forward_scenarios"]
+            assert isinstance(target_risk, dict)
+            assert isinstance(target_tail, dict)
+            assert isinstance(target_forward, dict)
+            normal_var_ratio = Decimal(str(target_risk["daily_var_95"]))
+            historical_var_ratio = Decimal(str(target_tail["historical_var_95"]))
+            effective_var_ratio = max(normal_var_ratio, historical_var_ratio)
+            target_risk["effective_daily_var_95"] = str(effective_var_ratio * total_equity)
+            target_risk["daily_var_ratio"] = str(effective_var_ratio)
+            if (
+                Decimal(str(target_risk["annualized_volatility"]))
+                > risk_budget.max_annualized_volatility
+            ):
+                portfolio_gate_blocks.append("目标组合年化波动率超过风险预算上限。")
+            if effective_var_ratio > risk_budget.max_daily_var_ratio:
                 portfolio_gate_blocks.append(
-                    "协方差风险快照与当前账户现金或持仓不一致，请重新生成风险快照。"
+                    "目标组合单日 VaR 比例超过风险预算上限；"
+                    "按 WealthQuant 正态与历史模拟两者较大值执行保守门禁。"
                 )
-            elif snapshot_corporate_action_state != corporate_action_state:
+            if Decimal(str(target_risk["concentration_hhi"])) > risk_budget.max_concentration_hhi:
+                portfolio_gate_blocks.append("目标组合集中度 HHI 超过风险预算上限。")
+            conservative = target_forward.get("conservative")
+            if not isinstance(conservative, dict):
+                portfolio_gate_blocks.append("WealthQuant 前瞻情景风险回执不完整。")
+            elif (
+                Decimal(str(conservative["expected_shortfall_95_ratio"]))
+                > risk_budget.max_portfolio_stress_loss
+            ):
                 portfolio_gate_blocks.append(
-                    "协方差风险快照冻结的公司行动事件已变化，请重新生成风险快照。"
+                    "目标组合 20 交易日前瞻情景 ES 95% 比例超过"
+                    "组合压力损失上限；请降低风险权重或提高现金目标。"
                 )
-            elif not set(instrument_ids).issubset(covered_instrument_ids):
-                portfolio_gate_blocks.append(
-                    "协方差风险快照未覆盖当前持仓、目标和活动订单涉及的全部证券。"
-                )
-            else:
-                current_weights = {
-                    instrument_id: float(projected_values.get(instrument_id, ZERO) / total_equity)
-                    for instrument_id in sorted(covered_instrument_ids)
-                }
-                target_weights = {
-                    instrument_id: float(
-                        target_by_instrument[instrument_id].target_weight
-                        if instrument_id in target_by_instrument
-                        else ZERO
-                    )
-                    for instrument_id in sorted(covered_instrument_ids)
-                }
-                try:
-                    current_risk = project_covariance_risk(
-                        covariance=risk_snapshot.covariance,
-                        weights=current_weights,
-                        total_equity=float(total_equity),
-                    )
-                    target_risk = project_covariance_risk(
-                        covariance=risk_snapshot.covariance,
-                        weights=target_weights,
-                        total_equity=float(total_equity),
-                    )
-                except CovarianceRiskError as exc:
-                    portfolio_gate_blocks.append(f"协方差风险投影失败：{exc}")
-                else:
-                    normal_target_var = Decimal(str(target_risk.daily_var_95))
-                    target_tail_payload = risk_snapshot.historical_tail_risk.get("target")
-                    target_tail_summary: dict[str, object] | None = None
-                    historical_target_var: Decimal | None = None
-                    if isinstance(target_tail_payload, dict):
-                        raw_historical_var = target_tail_payload.get("historical_var_95")
-                        if raw_historical_var is not None:
-                            historical_target_var = Decimal(str(raw_historical_var))
-                            target_tail_summary = {
-                                key: target_tail_payload.get(key)
-                                for key in (
-                                    "model_version",
-                                    "observation_count",
-                                    "tail_observation_count",
-                                    "historical_var_95",
-                                    "historical_expected_shortfall_95",
-                                    "worst_daily_return",
-                                    "worst_daily_loss",
-                                    "worst_date",
-                                    "maximum_drawdown",
-                                    "maximum_drawdown_loss",
-                                    "drawdown_peak_date",
-                                    "drawdown_trough_date",
-                                )
-                            }
-                    target_forward_payload = risk_snapshot.forward_scenario_risk.get("target")
-                    target_forward_summary: dict[str, object] | None = None
-                    forward_target_es_ratio: Decimal | None = None
-                    if isinstance(target_forward_payload, dict):
-                        conservative = target_forward_payload.get("conservative")
-                        if isinstance(conservative, dict):
-                            raw_forward_es_ratio = conservative.get("expected_shortfall_95_ratio")
-                            if raw_forward_es_ratio is not None:
-                                forward_target_es_ratio = Decimal(str(raw_forward_es_ratio))
-                                target_forward_summary = {
-                                    "model_version": target_forward_payload.get("model_version"),
-                                    "horizon_days": target_forward_payload.get("horizon_days"),
-                                    "total_path_count": target_forward_payload.get(
-                                        "total_path_count"
-                                    ),
-                                    "drift_assumption": target_forward_payload.get(
-                                        "drift_assumption"
-                                    ),
-                                    "return_semantics": target_forward_payload.get(
-                                        "return_semantics"
-                                    ),
-                                    "seed": target_forward_payload.get("seed"),
-                                    "conservative": {
-                                        key: conservative.get(key)
-                                        for key in (
-                                            "var_95",
-                                            "expected_shortfall_95",
-                                            "var_99",
-                                            "expected_shortfall_99",
-                                            "var_95_ratio",
-                                            "expected_shortfall_95_ratio",
-                                            "var_99_ratio",
-                                            "expected_shortfall_99_ratio",
-                                            "probability_of_loss",
-                                            "probability_of_loss_over_5_percent",
-                                            "probability_of_loss_over_10_percent",
-                                            "maximum_drawdown_95",
-                                            "maximum_drawdown_99",
-                                            "selected_engine_95",
-                                            "selected_engine_99",
-                                        )
-                                    },
-                                }
-                    effective_target_var = max(
-                        normal_target_var,
-                        historical_target_var or ZERO,
-                    )
-                    target_var_ratio = effective_target_var / total_equity
-                    risk_model_evidence = {
-                        "risk_snapshot_id": risk_snapshot.id,
-                        "input_hash": risk_snapshot.input_hash,
-                        "model_version": risk_snapshot.model_version,
-                        "status": risk_snapshot.status,
-                        "as_of": risk_snapshot.as_of.isoformat(),
-                        "covered_instrument_ids": sorted(covered_instrument_ids),
-                        "corporate_action_state_hash": corporate_action_state["state_hash"],
-                        "corporate_action_ledger_event_ids": corporate_action_state[
-                            "ledger_event_ids"
-                        ],
-                        "current": {
-                            "annualized_volatility": str(
-                                Decimal(str(current_risk.annualized_volatility))
-                            ),
-                            "daily_var_95": str(Decimal(str(current_risk.daily_var_95))),
-                            "daily_expected_shortfall_95": str(
-                                Decimal(str(current_risk.daily_expected_shortfall_95))
-                            ),
-                            "concentration_hhi": str(Decimal(str(current_risk.concentration_hhi))),
-                        },
-                        "target": {
-                            "annualized_volatility": str(
-                                Decimal(str(target_risk.annualized_volatility))
-                            ),
-                            "daily_var_95": str(Decimal(str(target_risk.daily_var_95))),
-                            "effective_daily_var_95": str(effective_target_var),
-                            "var_gate_method": (
-                                "max_normal_and_historical_95"
-                                if historical_target_var is not None
-                                else "normal_95_legacy_snapshot"
-                            ),
-                            "daily_var_ratio": str(target_var_ratio),
-                            "daily_expected_shortfall_95": str(
-                                Decimal(str(target_risk.daily_expected_shortfall_95))
-                            ),
-                            "concentration_hhi": str(Decimal(str(target_risk.concentration_hhi))),
-                        },
-                        "target_historical_tail": target_tail_summary,
-                        "target_forward_scenarios": target_forward_summary,
-                    }
-                    if (
-                        Decimal(str(target_risk.annualized_volatility))
-                        > risk_budget.max_annualized_volatility
-                    ):
-                        portfolio_gate_blocks.append("目标组合年化波动率超过风险预算上限。")
-                    if target_var_ratio > risk_budget.max_daily_var_ratio:
-                        portfolio_gate_blocks.append(
-                            "目标组合单日 VaR 比例超过风险预算上限；"
-                            "新快照按正态与历史模拟两者较大值执行保守门禁。"
-                        )
-                    if (
-                        Decimal(str(target_risk.concentration_hhi))
-                        > risk_budget.max_concentration_hhi
-                    ):
-                        portfolio_gate_blocks.append("目标组合集中度 HHI 超过风险预算上限。")
-                    if (
-                        forward_target_es_ratio is not None
-                        and forward_target_es_ratio > risk_budget.max_portfolio_stress_loss
-                    ):
-                        portfolio_gate_blocks.append(
-                            "目标组合 20 交易日前瞻情景 ES 95% 比例超过"
-                            "组合压力损失上限；请降低风险权重或提高现金目标。"
-                        )
+            risk_model_evidence["receipt_hash"] = _canonical_hash(risk_model_evidence)
 
     if risk_budget is not None:
         for instrument_id in instrument_ids:
@@ -2746,17 +2352,10 @@ def _target_position_ownership_allocation(
         return []
     return [
         {
-            "weight": str(contribution.contribution_weight / target_position.target_weight),
-            "source_type": "target_strategy_sleeve",
-            "source_id": contribution.id,
-            "strategy_id": contribution.strategy_id,
-            "strategy_version_id": contribution.strategy_version_id,
-            "strategy_run_id": contribution.strategy_run_id,
-            "strategy_code": contribution.strategy_code,
-            "strategy_version": contribution.strategy_version,
+            "weight": "1",
+            "source_type": "target_portfolio",
+            "source_id": proposal.target_portfolio_id,
         }
-        for contribution in target_position.strategy_contributions
-        if contribution.contribution_weight > ZERO
     ]
 
 
@@ -3680,6 +3279,180 @@ def _validate_proposal_reference_event_evidence(
         raise RebalanceValidationError(str(exc)) from exc
 
 
+def _build_wealth_quant_risk_evidence(
+    *,
+    risk_bars_by_instrument: dict[str, list[TradingDailyBarLike]],
+    projected_values: dict[str, Decimal],
+    target_by_instrument: dict[str, TargetPosition],
+    instrument_ids: list[str],
+    total_equity: Decimal,
+    selected_account_ids: list[str],
+    current_by_instrument: dict[str, AggregatedPosition],
+    total_cash_balance: Decimal,
+    corporate_action_state: dict[str, object],
+    target: TargetPortfolio,
+    dataset_snapshot_id: str,
+    dataset_release_id: str | None,
+) -> dict[str, object]:
+    returns = _aligned_risk_returns(
+        risk_bars_by_instrument=risk_bars_by_instrument,
+        instrument_ids=instrument_ids,
+        minimum_observations=60,
+    )
+    current_weights = {
+        instrument_id: float(projected_values.get(instrument_id, ZERO) / total_equity)
+        for instrument_id in instrument_ids
+    }
+    target_weights = {
+        instrument_id: float(
+            target_by_instrument[instrument_id].target_weight
+            if instrument_id in target_by_instrument
+            else ZERO
+        )
+        for instrument_id in instrument_ids
+    }
+    gateway = get_quant_gateway()
+    covariance = gateway.estimate_covariance(
+        QuantCovarianceRequest(
+            returns=returns,
+            shrinkage=0.10,
+            annualization_factor=1,
+            minimum_observations=60,
+        )
+    )
+    target_risk = gateway.calculate_risk(
+        QuantRiskRequest(covariance=covariance.covariance, weights=target_weights)
+    )
+    current_risk = (
+        gateway.calculate_risk(
+            QuantRiskRequest(covariance=covariance.covariance, weights=current_weights)
+        )
+        if any(value > 0 for value in current_weights.values())
+        else None
+    )
+    target_tail = gateway.calculate_tail_risk(
+        QuantTailRiskRequest(returns=returns, weights=target_weights, minimum_observations=60)
+    )
+    target_forward = gateway.calculate_forward_risk(
+        QuantForwardRiskRequest(
+            returns=returns,
+            weights=target_weights,
+            covariance=covariance.covariance,
+            total_equity=float(total_equity),
+            minimum_observations=60,
+        )
+    )
+    return {
+        "authority": "wealth_quant",
+        "contract": "wealth-os.rebalance-risk-receipt/v1",
+        "target_portfolio_id": target.id,
+        "as_of": target.as_of.isoformat(),
+        "dataset_snapshot_id": dataset_snapshot_id,
+        "dataset_release_id": dataset_release_id,
+        "input_state": {
+            "account_ids": selected_account_ids,
+            "cash": str(total_cash_balance.quantize(MONEY_QUANT)),
+            "quantities": {
+                instrument_id: str(position.quantity)
+                for instrument_id, position in sorted(current_by_instrument.items())
+                if position.quantity > ZERO
+            },
+            "corporate_action_state_hash": corporate_action_state["state_hash"],
+        },
+        "covariance": {
+            "model_version": covariance.model_version,
+            "observation_count": covariance.observation_count,
+            "shrinkage": covariance.shrinkage,
+            "annualization_factor": covariance.annualization_factor,
+            "matrix_hash": _canonical_hash(
+                {key: dict(value) for key, value in covariance.covariance.items()}
+            ),
+        },
+        "current": _quant_risk_payload(current_risk, total_equity=total_equity),
+        "target": _quant_risk_payload(target_risk, total_equity=total_equity),
+        "target_historical_tail": {
+            "observation_count": target_tail.observation_count,
+            "tail_observation_count": target_tail.tail_observation_count,
+            "historical_var_95": str(target_tail.historical_var_95),
+            "historical_expected_shortfall_95": str(
+                target_tail.historical_expected_shortfall_95
+            ),
+            "worst_daily_loss": str(target_tail.worst_daily_loss * float(total_equity)),
+            "maximum_drawdown": str(target_tail.maximum_drawdown),
+            "return_semantics": target_tail.return_semantics,
+        },
+        "target_forward_scenarios": {
+            "model_version": target_forward.model_version,
+            "horizon_days": target_forward.horizon_days,
+            "paths_per_engine": target_forward.paths_per_engine,
+            "total_path_count": target_forward.total_path_count,
+            "seed": target_forward.seed,
+            "conservative": dict(target_forward.conservative),
+        },
+    }
+
+
+def _aligned_risk_returns(
+    *,
+    risk_bars_by_instrument: dict[str, list[TradingDailyBarLike]],
+    instrument_ids: list[str],
+    minimum_observations: int,
+) -> dict[str, tuple[float, ...]]:
+    closes_by_instrument = {
+        instrument_id: {bar.trade_date: bar.close for bar in bars if bar.close > ZERO}
+        for instrument_id, bars in risk_bars_by_instrument.items()
+    }
+    common_dates = set.intersection(
+        *(set(closes_by_instrument[instrument_id]) for instrument_id in instrument_ids)
+    )
+    ordered_dates = sorted(common_dates)
+    if len(ordered_dates) - 1 < minimum_observations:
+        raise QuantGatewayError(
+            f"WealthQuant 协方差风险至少需要 {minimum_observations} 个共同收益观测。"
+        )
+    return {
+        instrument_id: tuple(
+            float(
+                closes_by_instrument[instrument_id][current]
+                / closes_by_instrument[instrument_id][previous]
+                - ONE
+            )
+            for previous, current in zip(ordered_dates, ordered_dates[1:], strict=True)
+        )
+        for instrument_id in instrument_ids
+    }
+
+
+def _quant_risk_payload(
+    result: QuantRiskResult | None,
+    *,
+    total_equity: Decimal,
+) -> dict[str, object]:
+    if result is None:
+        return {
+            "annualized_volatility": "0",
+            "daily_var_95": "0",
+            "daily_var_95_amount": "0",
+            "daily_expected_shortfall_95": "0",
+            "daily_expected_shortfall_95_amount": "0",
+            "concentration_hhi": "0",
+        }
+    daily_var_95 = Decimal(str(result.daily_var_95))
+    daily_expected_shortfall_95 = Decimal(
+        str(result.daily_expected_shortfall_95)
+    )
+    return {
+        "annualized_volatility": str(result.annualized_volatility),
+        "daily_var_95": str(daily_var_95),
+        "daily_var_95_amount": str(daily_var_95 * total_equity),
+        "daily_expected_shortfall_95": str(daily_expected_shortfall_95),
+        "daily_expected_shortfall_95_amount": str(
+            daily_expected_shortfall_95 * total_equity
+        ),
+        "concentration_hhi": str(result.concentration_hhi),
+    }
+
+
 def _validate_bound_risk_evidence(
     db: Session,
     *,
@@ -3689,31 +3462,22 @@ def _validate_bound_risk_evidence(
     if risk_budget is None or not risk_budget.enforce_covariance_risk:
         return
     evidence = proposal.input_snapshot.get("risk_model")
-    if not isinstance(evidence, dict):
-        raise RebalanceValidationError("建议缺少已冻结的协方差风险证据，请重新计算。")
-    snapshot_id = evidence.get("risk_snapshot_id")
-    if not isinstance(snapshot_id, str):
-        raise RebalanceValidationError("建议绑定的协方差风险快照无效，请重新计算。")
-    latest_snapshot = db.scalar(
-        select(RiskSnapshot)
-        .where(
-            RiskSnapshot.user_id == proposal.user_id,
-            RiskSnapshot.portfolio_id == proposal.portfolio_id,
-            RiskSnapshot.target_portfolio_id == proposal.target_portfolio_id,
-            RiskSnapshot.as_of == proposal.as_of,
-            RiskSnapshot.status == "ready",
-        )
-        .order_by(RiskSnapshot.created_at.desc(), RiskSnapshot.id.desc())
-    )
-    if latest_snapshot is None or latest_snapshot.id != snapshot_id:
-        raise RebalanceValidationError("目标组合的最新可执行风险快照已变化，请重新计算再平衡建议。")
-    if latest_snapshot.data_lineage.get("corporate_action_state") != proposal.input_snapshot.get(
-        "corporate_action_state"
+    if not isinstance(evidence, dict) or evidence.get("authority") != "wealth_quant":
+        raise RebalanceValidationError("建议缺少 WealthQuant 风险回执，请重新计算。")
+    receipt_hash = evidence.get("receipt_hash")
+    unsigned_evidence = {key: value for key, value in evidence.items() if key != "receipt_hash"}
+    if not isinstance(receipt_hash, str) or receipt_hash != _canonical_hash(unsigned_evidence):
+        raise RebalanceValidationError("WealthQuant 风险回执完整性校验失败，请重新计算。")
+    if (
+        evidence.get("target_portfolio_id") != proposal.target_portfolio_id
+        or evidence.get("as_of") != proposal.as_of.isoformat()
+        or evidence.get("dataset_snapshot_id") != proposal.dataset_snapshot_id
     ):
-        raise RebalanceValidationError("风险快照与再平衡建议冻结的公司行动事件不一致，请重新计算。")
+        raise RebalanceValidationError("WealthQuant 风险回执与建议版本不一致，请重新计算。")
+    input_state = evidence.get("input_state")
+    if not isinstance(input_state, dict):
+        raise RebalanceValidationError("WealthQuant 风险回执缺少冻结输入。")
     selected_account_ids = sorted(proposal.account_ids or [proposal.account_id])
-    account_ids = latest_snapshot.data_lineage.get("account_ids")
-    snapshot_cash = latest_snapshot.data_lineage.get("cash")
     accounts = list(
         db.scalars(
             select(Account)
@@ -3727,13 +3491,10 @@ def _validate_bound_risk_evidence(
     current_cash = sum((account.cash_balance for account in accounts), ZERO)
     if (
         len(accounts) != len(selected_account_ids)
-        or account_ids != selected_account_ids
-        or snapshot_cash is None
-        or Decimal(str(snapshot_cash)) != current_cash
+        or input_state.get("account_ids") != selected_account_ids
+        or input_state.get("cash") != str(current_cash.quantize(MONEY_QUANT))
     ):
-        raise RebalanceValidationError(
-            "所选账户集合或账户现金与风险快照不一致，请重新生成风险快照和建议。"
-        )
+        raise RebalanceValidationError("账户集合或现金与 WealthQuant 风险回执不一致，请重新计算。")
     current_quantities: dict[str, Decimal] = {}
     for position in db.scalars(
         select(Position).where(
@@ -3745,20 +3506,19 @@ def _validate_bound_risk_evidence(
             current_quantities[position.instrument_id] = (
                 current_quantities.get(position.instrument_id, ZERO) + position.quantity
             )
-    snapshot_quantities = {
-        str(row.get("instrument_id")): Decimal(str(row.get("quantity", "0")))
-        for row in latest_snapshot.holdings
-        if row.get("instrument_id") is not None
+    serialized_quantities = {
+        instrument_id: str(quantity)
+        for instrument_id, quantity in sorted(current_quantities.items())
     }
-    if any(
-        snapshot_quantities.get(instrument_id, ZERO) != quantity
-        for instrument_id, quantity in current_quantities.items()
-    ) or any(
-        current_quantities.get(instrument_id, ZERO) != quantity
-        for instrument_id, quantity in snapshot_quantities.items()
-        if quantity > ZERO
+    if input_state.get("quantities") != serialized_quantities:
+        raise RebalanceValidationError("持仓与 WealthQuant 风险回执不一致，请重新计算。")
+    corporate_action_state = proposal.input_snapshot.get("corporate_action_state")
+    if (
+        not isinstance(corporate_action_state, dict)
+        or input_state.get("corporate_action_state_hash")
+        != corporate_action_state.get("state_hash")
     ):
-        raise RebalanceValidationError("所选账户持仓与风险快照不一致，请重新生成风险快照和建议。")
+        raise RebalanceValidationError("公司行动状态与 WealthQuant 风险回执不一致，请重新计算。")
 
 
 def _is_expired(proposal: RebalanceProposal) -> bool:

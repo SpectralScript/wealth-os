@@ -42,8 +42,8 @@ describe("PageIntroCard", () => {
     render(
       <PageIntroCard
         actionItems={[
-          { href: "/decisions", label: "进入投资决策" },
-          { href: "/risk", label: "检查风控安全", variant: "outline" },
+          { href: "/decisions/proposals", label: "进入投资决策" },
+          { href: "/risk/issues", label: "检查风控安全", variant: "outline" },
         ]}
         actionsLabel="交易快捷入口"
         description="让交易动作先检查、再确认、可追溯。"
@@ -53,10 +53,10 @@ describe("PageIntroCard", () => {
 
     const actions = screen.getByRole("group", { name: "交易快捷入口" });
     expect(within(actions).getByRole("link", { name: "进入投资决策" }).getAttribute("href")).toBe(
-      "/decisions",
+      "/decisions/proposals",
     );
     expect(within(actions).getByRole("link", { name: "检查风控安全" }).getAttribute("href")).toBe(
-      "/risk",
+      "/risk/issues",
     );
   });
 });

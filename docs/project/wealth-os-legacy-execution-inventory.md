@@ -2,7 +2,7 @@
 
 类型：历史代码审计、当前负向门禁与迁移输入
 状态：历史外部执行源码已清理；数据库迁移与数据销毁未执行
-最后核验：2026-08-13
+最后核验：2026-08-15
 权威范围：当前 broker、order、trading、rebalance、live admission、credential、connector、Worker/Scheduler、Compose、CLI、Web 与测试的生产可达性
 
 本文保留外部执行历史可达性证据，并记录当前生产入口、调度和部署装配的隔离结果；逐表、逐状态结论见[最终处置清单](wealth-os-legacy-execution-disposition.md)。本文不授予删除、数据迁移、生产配置变更或外部调用权限。产品永久边界以[产品边界](../overview/product-boundaries.md)为准。
@@ -150,10 +150,10 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 
 | ID | 范围 | 文件数 | 聚合 SHA-256 | 覆盖方法 |
 | --- | --- | --- | --- | --- |
-| LEG-SRC-001 | API 生产装配、路由、模型、应用服务、connector、order adapter、Worker/Scheduler | 30 | `0537014692f67b44a2045999f7ed813b9402a7d7e6223a782f16f79591471618` | 显式生产入口加 broker/order/FX/rebalance/live/credential/IBKR/QMT/PTrade/Futu 签名扫描；真实 connector、PaperBroker、凭证/准入服务和 broker Worker 必须物理不存在；设置聚合已移除 broker 状态依赖，API 组合根已删除旧 Workflow router |
-| LEG-SRC-002 | Web 生产页面、导航、trading/settings feature、API client 与类型 | 9 | `3f39a3d0ca616037748a3d1982ad040078871e0d8b850ef41abfb869cf306955` | 显式覆盖最终模块定义、组合/风险/决策页面和外部执行签名；真实 connector 写 client、credential/live-admission UI、`/trading` route 与旧工作流包装层必须物理不存在 |
-| LEG-SRC-003 | 四环境 env examples、Compose、API Dockerfile、WealthOS CLI/脚本与 CI | 11 | `86026579a535c540185aa5241816b0b0d013c7832974f35aea9e7a958f08af26` | 固定核心装配，并扫描 `scripts/` 与 `.github/` 的 broker/connector/runtime 签名；不读取或固化本地 secret 文件内容；统一 verify 仅保留当前离线导入、研究、量化、手工执行/对账、页面状态和工程门禁，不恢复 broker 运行装配或连接真实外部系统 |
-| LEG-SRC-004 | API/Web/脚本相关测试、broker fixtures 与执行边界 allowlist | 43 | `8c75e2458a680583ec7232d1a7fdd6de12d7b0603c1b784cc96bef87d8119635` | 文件名含 broker/order/rebalance/fx/trading/IBKR/Futu/compose，加架构边界测试和执行边界 allowlist；删除旧路由测试并把恢复链接切到 canonical 路径，外部执行边界没有变化 |
+| LEG-SRC-001 | API 生产装配、路由、模型、应用服务、connector、order adapter、Worker/Scheduler | 30 | `56cf8eef7b08831cf6fbce890f98518df03b425c0b22ef59e9f8382f6a893956` | 显式生产入口加 broker/order/FX/rebalance/live/credential/IBKR/QMT/PTrade/Futu 签名扫描；真实 connector、PaperBroker、凭证/准入服务和 broker Worker 必须物理不存在；设置聚合已移除 broker 状态依赖，API 组合根已删除旧 Workflow router；M6.8 只新增 `/quant` 权威 router，不恢复任何外部执行装配 |
+| LEG-SRC-002 | Web 生产页面、导航、trading/settings feature、API client 与类型 | 9 | `3f3263a8b144536818f3aa1b9efd627571a3fac2e41b4a37ceef75d18258aeef` | 显式覆盖最终模块定义、组合/风险/决策工作区和外部执行签名；容器型一级菜单无页面 href，数据模块只保留外部数据源与标准数据，真实 connector 写 client、credential/live-admission UI、`/trading` route 与旧工作流包装层必须物理不存在 |
+| LEG-SRC-003 | 四环境 env examples、Compose、API Dockerfile、WealthOS CLI/脚本与 CI | 11 | `2e6550fa06fca770fd0f4401e4158d63563c6c23e8ef08d4545e8f6333c2e4ec` | 固定核心装配（M6 移除旧公共 Python 包测试路径、改为版本化 WealthQuant wheel；M6.1 增加只读 `inventory`；M6.5 固定 development 绿地状态；M6.7 增加共享 WQ runtime；M6.8 增加仅 development 可启用的 hash-bound 权威配置且 test/staging/production 显式关闭；M6.9 删除平台内 Qlib Sandbox 镜像；M6.11 进一步删除 Sandbox Gateway、Docker socket、专用 target 和全部源码执行配置，量化运行统一进入 Quant Worker；这些变更均未恢复 broker 装配），并扫描 `scripts/` 与 `.github/` 的 broker/connector/runtime 签名；不读取或固化本地 secret 文件内容；统一 verify 不恢复 broker 运行装配或连接真实外部系统 |
+| LEG-SRC-004 | API/Web/脚本相关测试、broker fixtures 与执行边界 allowlist | 43 | `8799dbb495cac3bef814b5c90f059a0e2ece619239f96a8f2dd3af65d807d88a` | 文件名含 broker/order/rebalance/fx/trading/IBKR/Futu/compose，加架构边界测试和执行边界 allowlist；M6.7 Compose 测试补充共享 WQ runtime；M6.9 删除旧 Qlib workflow 测试；M6.11 更新 Compose 门禁为 Sandbox/Docker socket 必须不存在，并新增旧 Python 执行链物理退役测试；M6.13 将风险快照与组合优化前端测试改为验证 WealthOS 不再调用技术 writer，仍未恢复任何外部执行能力；容器根页面及数据模块非标准数据/外部来源页面已删除，恢复链接切到 canonical 子页面 |
 | LEG-SRC-005 | order、broker、rebalance、FX、statement 相关 Alembic 迁移 | 19 | `5f585089428de7d1e2d26f0cfa258017239401657b3177455380f81df0b1d8cc` | 稳定迁移文件名签名扫描，只用于数据处置覆盖，不执行迁移 |
 
 自动校验入口为 `python3 scripts/verify_wealth_os_legacy_execution_inventory.py`，并接入统一 `./scripts/wealth-os test verify`。校验器要求生产 routes、Celery registry、Compose、Docker target、CLI、四环境 examples 与 Web 工作区保持不可达，同时保护合法离线事实能力。

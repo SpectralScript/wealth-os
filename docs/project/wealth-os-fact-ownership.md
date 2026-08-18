@@ -2,10 +2,12 @@
 
 类型：目标事实所有权与模型迁移台账
 状态：维护中
-最后核验：2026-08-13
+最后核验：2026-08-18
 本文把[目标领域模型](../overview/domain-model.md)与当前 SQLAlchemy ORM 对象逐一对应，定义唯一写入所有者、跨模块只读方式、重叠事实和迁移方向。需求来源见[需求追踪矩阵](wealth-os-requirement-traceability.md)，能力级处置见[当前能力处置清单](wealth-os-current-capability-inventory.md)，owner 内部与跨 owner 状态边界见[状态语义目录](wealth-os-state-semantics.md)，跨模块当前页面的分流见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
 当前阶段先建立契约和审计证据，不直接改名或合并历史表。不再进入最终架构的 Workflow API/service/schema 已删除，ORM 仅作为一次性数据审计来源；历史数据只有在完整迁移、核验和恢复证据齐备后才能删除。名称相近不代表语义相同；当前 `WorkflowTask`、`JobRun`、`BrokerConnection`、`OrderPlan` 等对象不能直接改名冒充目标聚合。
+
+本表的“owner”表示 WealthAtlas 产品事实组，不表示代码必须留在 WealthOS 仓库。`OWN-TGT-DATA` 的 L1—L4 技术事实和 `OWN-TGT-QUANT` 的量化技术事实目标实现均属于 WealthQuant；WealthOS 只保存平台配置、权限、业务关联和可重建投影。当前数据 ORM 行中的“复用”只表示语义可作为迁移来源，不表示继续由 WealthOS 作为最终 writer；技术处置以[M0 迁移台账](wealth-quant-migration-inventory.md)为准。
 
 ## 所有权规则
 
@@ -16,13 +18,29 @@
 5. 工作台、搜索、通知和学习入口不拥有投资业务事实；布局、索引、送达和偏好归平台公共功能。
 6. 历史执行档案是迁移期间的临时保管位置，不是目标 owner；标记归档或退役不构成立即删除授权。
 
+M6.9 进一步冻结了跨工程机器契约
+[`wealth-quant.fact-ownership/v1`](../../apps/api/vendor/wealth-quant-fact-ownership-v1.json)。下表 owner 是
+WealthAtlas 产品域；其中 L1—L4/量化技术事实的 canonical writer 位于 WealthQuant，WealthOS 的产品域
+只拥有来源控制、业务关系、治理决定和可重建投影。机器契约与本矩阵冲突时应停止发布并先修正文档，
+不得通过双写规避冲突。
+
+M6.12 已落实该目标边界：`OWN-CUR-034/037/038/041/043` 中描述的旧物化、运行、outbox、Snapshot
+与分区写入口仅是历史模型台账，不再是可达 runtime writer。development 的 L1—L4 canonical writer
+只有 `wealth_quant.data`；WealthOS Data Worker 只写来源健康投影，QuantGateway/Quant Worker 只保存
+平台 JobRun 与稳定引用。历史 ORM、表和对象继续按原处置登记保留，不因断开 writer 获得删除授权。
+
+M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果、模型、Artifact、策略运行与信号
+不再由 WealthOS ORM 新建。历史记录只读；ResearchRun 仅允许人工 review，既有优化候选仅允许人工
+采用/驳回，旧 StrategyVersion 仅允许暂停/永久退役。精确字段白名单见
+[`wealth-os.quant-orm-disposition/v1`](wealth-quant-m6-13-orm-disposition.json)。
+
 ## 目标事实所有者登记
 
 | Owner ID | 事实组 | 唯一 owner | 目标聚合与正式事实 | 当前状态 | 唯一写入口 | 允许的只读投影 | 需求 ID | 后续任务 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | OWN-TGT-DATA | 证券参考、数据来源与版本 | 数据管理 | DataAsset、Source、DatasetSnapshot、DataRun、QualityIssue、AssetRelease、LineageEdge、证券稳定身份与参考事件 | 已有 | `application/data/commands/`；证券参考 command 迁入同一边界 | 工作台数据健康、研究数据上下文、量化输入、组合管理中的输入引用 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | R01、R04 |
 | OWN-TGT-RESEARCH | 研究证据 | 投资研究 | ResearchProject、MaterialReference、Evidence、Hypothesis、ResearchConclusion、WatchItem | 缺失 | R03 新建 Research application commands | 证券视图、决策材料、风险论点、搜索和工作台提醒 | RES-02，RES-03，RES-04，RES-05，RES-06，RES-08，RES-12 | R03 |
-| OWN-TGT-QUANT | 量化运行与结果 | 量化分析 | QuantProject、StrategyVersion、FactorVersion、Experiment、BacktestRun、ModelEvaluation、量化 Artifact | 部分 | 目标 Quant commands；当前 strategy/backtest services 仅作兼容入口 | 研究引用、组合候选、风险模型状态、决策材料 | QNT-01，QNT-02，QNT-04，QNT-05，QNT-06，QNT-07，QNT-09，QNT-10，QNT-12 | R02 |
+| OWN-TGT-QUANT | 量化运行与结果 | WealthQuant | QuantProject、StrategyVersion、FactorVersion、Experiment、BacktestRun、ModelEvaluation、量化 Artifact | 已有 | `wealth-quant.public/v1`；WealthOS 只经 QuantGateway/Worker 提交 | 研究引用、组合候选、风险模型状态、决策材料 | QNT-01，QNT-02，QNT-04，QNT-05，QNT-06，QNT-07，QNT-09，QNT-10，QNT-12 | M6.9 |
 | OWN-TGT-PORTFOLIO | 账户、持仓与交易事实 | 组合管理 | Portfolio、Account、Position、CashBalance、Transaction、CostLot、ValuationSnapshot、PerformanceSnapshot、InvestmentPolicy、TargetAllocation | 部分 | 目标 Portfolio/Ledger commands；已确认历史只追加、冲销或版本化 | 工作台组合摘要、风险输入、决策影响、复盘表现引用 | PTF-01，PTF-02，PTF-03，PTF-04，PTF-05，PTF-07，PTF-08，PTF-11，PTF-12，PTF-13 | R01、R04、R04 |
 | OWN-TGT-RISK | 风险结果 | 风险管理 | RiskDefinition、RiskSnapshot、RiskMetric、RiskIssue、RiskAlert、RiskException、ScenarioResult | 部分 | 目标 Risk commands；组合只提供快照引用 | 工作台风险摘要、建议约束、决策材料、复盘事件引用 | RSK-01，RSK-02，RSK-03，RSK-04，RSK-05，RSK-06，RSK-07，RSK-08，RSK-09，RSK-10，RSK-11 | R04 |
 | OWN-TGT-DECISION | 建议、决策与外部执行事实 | 投资决策 | AdjustmentProposal、Decision、DecisionEvidence、DecisionOutcome、ExternalFactImport、ManualExecutionRecord、ExternalTradeFact、ReconciliationIssue | 缺失 | 目标 Decision/ExternalFact commands；本人确认后仍须由本 owner 写入 | 工作台待确认、组合核对输入、风险引用、复盘决定快照 | DEC-01，DEC-02，DEC-03，DEC-04，DEC-05，DEC-06，DEC-07，DEC-08，DEC-09，DEC-10，DEC-11 | R04 |
@@ -42,7 +60,6 @@
 | 映射 ID | 当前文件 | 当前 ORM 类 | 当前事实 | 目标 owner | 重叠或风险 | 处置 | 当前写入口 | 当前只读投影 | 消除或迁移任务 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | OWN-CUR-001 | `models/auth.py` | `UserRole`、`User`、`Role`、`LoginSession`、`AuditLog` | 身份、会话与审计 | OWN-TGT-PLATFORM | AuditLog 与各域 audit/timeline 可能重复 | 复用 | `services/auth.py`、auth/session routes | settings、system | R06、R07 统一活动与审计边界 |
-| OWN-CUR-002 | `models/backtest.py` | `BacktestRun`、`BacktestEquityPoint`、`BacktestTrade`、`BacktestReport` | 回测运行、曲线、模拟交易与报告 | OWN-TGT-QUANT | 运行状态与 JobRun/ResearchRun 重叠；BacktestTrade 不是组合交易事实 | 改造 | `services/backtests.py` | research/backtest projections | R02 映射 Experiment/BacktestRun 与 ProgramRun |
 | OWN-CUR-003 | `models/broker.py` | `BrokerConnection`、`BrokerCredential`、`BrokerAccountBinding` | 券商连接、凭证和账户绑定 | ARCHIVE-LEGACY | 与目标 Connection 冲突且包含永久排除的券商登录/写权限 | 归档 | broker services/routes | settings/broker pages | 已分类并隔离；未来连接能力不复用凭证模型 |
 | OWN-CUR-004 | `models/broker.py` | `BrokerSafetySwitch`、`BrokerShadowObservation`、`BrokerLiveAdmission`、`BrokerOrderEvent` | 真实交易准入、影子观察和券商回报 | ARCHIVE-LEGACY | 与无自动交易边界冲突 | 退役 | broker services/worker | broker diagnostics | 已冻结扩张并隔离；保留迁移证据，物理删除须单独授权 |
 | OWN-CUR-005 | `models/broker.py` | `ReconciliationRun`、`ReconciliationIssue` | 券商订单/成交对账 | OWN-TGT-DECISION | 对账绑定 Broker/Order，而目标只接受手工或只读外部事实 | 迁移 | `services/reconciliation.py` | trading records | R04 迁入 ExternalFactImport/ReconciliationIssue |
@@ -56,19 +73,16 @@
 | OWN-CUR-013 | `models/market.py` | `Market`、`Exchange`、`Instrument`、`InstrumentClassification`、`InstrumentIdentifier`、`CorporateAction`、`InstrumentTradingStatus`、`MarketCalendar`、`MarketSession`、`MarketRule` | 市场、证券身份和参考事件 | OWN-TGT-DATA | CorporateAction 与组合应用结果同名近义 | 复用 | market/instrument/corporate action services | research、portfolio、risk | R01、R04 统一目录与来源；组合仅保存应用结果引用 |
 | OWN-CUR-014 | `models/news.py` | `NewsSource`、`SourceDocument` | 新闻来源与来源文档 | OWN-TGT-DATA | 与 MaterialReference、Zotero 索引边界未分 | 拆分 | news/market import services | research event radar | R03 保留来源索引，研究 owner 创建材料引用 |
 | OWN-CUR-015 | `models/news.py` | `NewsArticle`、`NewsInstrumentLink` | 新闻内容元数据与证券关联 | OWN-TGT-RESEARCH | 当前文章元数据被当作研究证据展示，但无 Evidence 语义 | 迁移 | news services | research overview | R03 创建 MaterialReference/Evidence 时只引用来源定位 |
-| OWN-CUR-016 | `models/optimization.py` | `PortfolioOptimizationRun` | 组合优化运行 | OWN-TGT-QUANT | 采用/拒绝状态与 Decision/ModelEvaluation 混用 | 改造 | portfolio optimization services | trading/research | R02 建 ModelEvaluation；R04 结果仅作为建议输入 |
 | OWN-CUR-017 | `models/order.py` | `OrderPlan` | 订单计划与批准 | OWN-TGT-DECISION | 冒充建议和决定，且结构绑定订单 | 迁移 | order services/routes | trading plans | R04 迁为 AdjustmentProposal/Decision，不保留自动提交语义 |
 | OWN-CUR-018 | `models/order.py` | `Order`、`Trade` | 订单与成交记录 | ARCHIVE-LEGACY | 模拟、Paper 与外部事实混合；Trade 与组合交易账本重叠 | 拆分 | order/broker services | orders/trading records | 已分类；模拟产物进 Quant，核对外部事实进 Decision，再写 Portfolio |
 | OWN-CUR-019 | `models/policy.py` | `InvestmentPolicy` | 投资政策与组合约束 | OWN-TGT-PORTFOLIO | 与 Atlas 人类政策原文边界需保持引用 | 改造 | policy services | portfolio/risk/decision | R04 保存结构化目标政策及外部规则版本引用 |
-| OWN-CUR-020 | `models/policy.py` | `RiskBudget`、`RiskSnapshot` | 风险预算与快照 | OWN-TGT-RISK | RiskBudget 同时是投资政策输入；RiskSnapshot 依赖组合版本 | 拆分 | risk budget/risk services | dashboard/trading risk | R04 风险 owner 保存结果，政策与组合仅提供版本引用 |
+| OWN-CUR-020 | `models/policy.py` | `RiskBudget` | 风险业务预算 | OWN-TGT-RISK | 风险预算是平台治理事实，技术快照由 WealthQuant 持有 | 改造 | RiskBudget/RiskCheck 可写 | dashboard/trading risk | M6.13 已删除旧技术快照 ORM；R04 只保存稳定 WQ 引用与业务限制结果 |
 | OWN-CUR-021 | `models/portfolio.py` | `Portfolio`、`Account`、`Position`、`PositionLot`、`TradeLotAllocation`、`CashMovement` | 组合、账户、持仓、批次、现金与分配 | OWN-TGT-PORTFOLIO | Position 当前值与 ledger snapshots、broker snapshots 可能重复 | 改造 | portfolio/corporate action/statement services | dashboard/trading/performance | R01、R04 建立可信导入、追加/冲销、守恒和唯一当前事实 |
 | OWN-CUR-022 | `models/portfolio.py` | `RiskRule`、`RiskCheckResult` | 风险规则与检查结果 | OWN-TGT-RISK | 物理位于 portfolio 且阻断偏订单；与 policy.RiskSnapshot 重叠 | 迁移 | risk services | risk/dashboard | R04 迁入风险聚合并改为限制平台动作 |
-| OWN-CUR-023 | `models/rebalance.py` | `TargetPortfolio`、`TargetPosition`、`TargetPositionFactorExposure`、`TargetStrategyContribution` | 目标组合与目标暴露 | OWN-TGT-PORTFOLIO | 目标政策与量化候选/建议边界不清 | 改造 | rebalance/policy services | portfolio/rebalance | R04 归入 InvestmentPolicy/TargetAllocation，量化只提供候选引用 |
+| OWN-CUR-023 | `models/rebalance.py` | `TargetPortfolio`、`TargetPosition`、`TargetPositionFactorExposure` | 目标组合与目标暴露 | OWN-TGT-PORTFOLIO | 目标政策与量化候选/建议边界不清 | 改造 | rebalance/policy services | portfolio/rebalance | R04 归入 InvestmentPolicy/TargetAllocation，量化只提供候选引用；旧策略贡献 ORM 已删除 |
 | OWN-CUR-024 | `models/rebalance.py` | `RebalanceProposal`、`RebalanceLeg`、`RebalanceFxRequirement`、`RebalanceAdjustment` | 再平衡建议、腿和调整 | OWN-TGT-DECISION | 绑定 OrderPlan、批准和 FX 提交 | 迁移 | rebalance services | trading plans/risk | R04 迁为 AdjustmentProposal，移除订单依赖和自动执行 |
-| OWN-CUR-025 | `models/research.py` | `ResearchRun`、`RunArtifact`、`FactorModelRelease` | 研究/模型程序运行、产物与因子发布 | OWN-TGT-QUANT | ResearchRun 名称易被误认 ResearchProject；运行证据与 ProgramRun 重叠 | 拆分 | research run/factor services | research workspace | ResearchRun 通过稳定引用关联 Job 对应的唯一 ProgramRun；R02 建 Quant 聚合且保留领域结果，不建兼容 run |
 | OWN-CUR-026 | `models/review.py` | `PerformanceDaily` | 日度组合表现 | OWN-TGT-PORTFOLIO | 与 Review 表同文件导致复盘可能复制计算事实 | 迁移 | performance services | performance/reviews | R04 归组合计算；Review 只引用版本 |
 | OWN-CUR-027 | `models/review.py` | `DailyReview`、`WeeklyReview`、`DrawdownReview`、`TradeReview`、`MonthlyReview`、`MistakeReview` | 多类复盘记录 | OWN-TGT-REVIEW | 缺统一 Review、Decision 引用和当时快照 | 改造 | review services | review workspace/dashboard | R05 建统一聚合并只读兼容历史表 |
-| OWN-CUR-028 | `models/strategy.py` | `Strategy`、`StrategyVersion`、`StrategyHealthScanRun`、`StrategyHealthCheck`、`StrategyHealthAlertDelivery`、`StrategyVersionPromotion`、`FactorDefinition`、`StrategyRun`、`Signal` | 策略、因子、运行、健康和晋级 | OWN-TGT-QUANT | 晋级部分以 Paper/交易准入为目标；运行与 ProgramRun 重叠 | 改造 | strategy services/workers | research/quant/risk | R02 统一版本、评估与人工采用，移除交易准入语义 |
 | OWN-CUR-029 | `models/watchlist.py` | `Watchlist`、`WatchlistItem` | 关注列表与条目 | OWN-TGT-RESEARCH | WatchItem 与机会线索/Task 的边界需明确 | 改造 | watchlist services | research/instrument pool | R03 迁入 ResearchProject/WatchItem 或保留独立研究列表引用 |
 | OWN-CUR-030 | `models/workflow.py` | `WorkflowRun`、`WorkflowTask`、`WorkflowApproval`、`WorkflowAuditEvent` | 已停写的工作流历史来源 | OWN-TGT-TASK | WorkflowRun 同时表达业务流程和程序状态；Approval 不能替业务决定 | 迁移 | 无运行时写入；`domain/run_migration.py` 仅生成离线计划 | 无产品消费者 | API/service/schema 已删；映射 Task/Confirmation/Timeline，自动步骤只关联可证明 ProgramRun，验证后删除 ORM 与表 |
 | OWN-CUR-031 | `infrastructure/data/catalog_models.py` | `CatalogRevisionModel` | 数据目录修订 | OWN-TGT-DATA | 无跨域重复 | 复用 | data catalog commands | data catalog | R01、R04 保持不可变修订 |

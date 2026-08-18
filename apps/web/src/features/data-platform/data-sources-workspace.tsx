@@ -141,14 +141,14 @@ export function DataSourcesWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="数据源是平台内置连接器的固定配置。左侧选择来源，右侧完成配置、启用或禁用，并查看连接健康和标准数据引用 API。"
+      description="查看标准数据从哪里获取、连接是否健康，以及当前来源支持哪些数据。每类来源只保留一份受控配置。"
       title="外部数据源"
     >
       <Alert>
         <Database aria-hidden="true" />
-        <AlertTitle>一个连接器，一份固定配置</AlertTitle>
+        <AlertTitle>一个来源只保留一份配置</AlertTitle>
         <AlertDescription>
-          每类连接器永久只有一份配置。禁用不会改变标准数据的固定来源，也不会触发切源；已有 L2 分区和 L1 来源副本仍可读取，只有需要访问外部来源的新拉取及健康检查会停止。
+          禁用来源只会停止新的外部读取和健康检查，不会删除已有数据，也不会自动切换到其他来源。
         </AlertDescription>
       </Alert>
 
@@ -157,7 +157,7 @@ export function DataSourcesWorkspace() {
           <div className="flex min-w-0 flex-col gap-1.5">
             <CardTitle>数据源连接器</CardTitle>
             <CardDescription>
-              选择左侧数据源，在右侧完成配置、连接测试和 API 能力查看。
+              从左侧选择来源，在右侧检查状态、测试连接或调整配置。
             </CardDescription>
           </div>
           <Button

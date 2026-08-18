@@ -38,7 +38,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   adoptPortfolioOptimization,
-  createPortfolioOptimization,
   fetchPortfolioOptimizations,
   rejectPortfolioOptimization,
 } from "@/lib/api/optimization";
@@ -69,13 +68,6 @@ type TradingOptimizationPanelProps = {
   riskSnapshot: RiskSnapshotRead | null;
   target: TargetPortfolioRead;
 };
-
-function newIdempotencyKey(): string {
-  const nonce =
-    globalThis.crypto?.randomUUID?.() ??
-    `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  return `portfolio-optimization-${nonce}`;
-}
 
 function runTone(run: PortfolioOptimizationRunRead): StatusTone {
   if (run.status === "infeasible") {
@@ -237,72 +229,10 @@ export function TradingOptimizationPanel({
   }, [accessToken, portfolioId, target.id]);
 
   async function handleGenerate() {
-    if (!riskSnapshot || riskSnapshot.status !== "ready") {
-      notify({
-        message: "请先为当前目标生成 ready 风险快照。",
-        variant: "error",
-      });
-      return;
-    }
-    const maxTurnover = Number(maxTurnoverPercent);
-    const maxAssetWeight = Number(maxAssetWeightPercent);
-    const gamma = Number(l2Gamma);
-    const industryTolerance = Number(industryTolerancePercent);
-    const factorToleranceValue = Number(factorTolerance);
-    if (
-      !Number.isFinite(maxTurnover) ||
-      maxTurnover <= 0 ||
-      maxTurnover > 100 ||
-      !Number.isFinite(maxAssetWeight) ||
-      maxAssetWeight <= 0 ||
-      maxAssetWeight > 100 ||
-      !Number.isFinite(gamma) ||
-      gamma < 0 ||
-      !Number.isFinite(industryTolerance) ||
-      industryTolerance < 0 ||
-      industryTolerance > 100 ||
-      !Number.isFinite(factorToleranceValue) ||
-      factorToleranceValue < 0
-    ) {
-      notify({ message: "请检查组合优化参数范围。", variant: "error" });
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      const run = await createPortfolioOptimization(accessToken, {
-        portfolio_id: portfolioId,
-        source_target_portfolio_id: target.id,
-        risk_snapshot_id: riskSnapshot.id,
-        max_turnover: String(maxTurnover / 100),
-        max_asset_weight: String(maxAssetWeight / 100),
-        l2_gamma: String(gamma),
-        preserve_industry_exposure: preserveIndustry,
-        industry_tolerance: String(industryTolerance / 100),
-        preserve_factor_exposure: preserveFactor,
-        factor_tolerance: String(factorToleranceValue),
-        industry_constraints: [],
-        factor_constraints: [],
-        idempotency_key: newIdempotencyKey(),
-      });
-      setRuns((current) => [
-        run,
-        ...current.filter((item) => item.id !== run.id),
-      ]);
-      notify({
-        message:
-          run.status === "ready"
-            ? "组合优化候选已生成，请核对风险、权重和约束证据。"
-            : run.diagnostics.message ?? "当前约束无法形成可采纳候选。",
-        variant: run.status === "ready" ? "success" : "info",
-      });
-    } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "组合优化候选生成失败。",
-        variant: "error",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    notify({
+      message: "组合优化技术计算已迁至 WealthQuant；此处仅保留历史候选的采纳与驳回。",
+      variant: "info",
+    });
   }
 
   async function handleAdopt() {

@@ -1,0 +1,112 @@
+{
+  "schema_version": "wealth-quant.fact-ownership/v1",
+  "contract_version": "1.0.0",
+  "dependency_direction": "wealth-os -> wealth-quant",
+  "rules": {
+    "single_canonical_writer": true,
+    "wealth_os_quant_payload_policy": "reference_or_rebuildable_projection_only",
+    "wealth_quant_platform_fact_policy": "forbidden",
+    "dual_write": "forbidden",
+    "fallback_after_cutover": "forbidden"
+  },
+  "fact_groups": [
+    {
+      "fact_group": "data_snapshot",
+      "canonical_owner": "wealth-quant",
+      "canonical_writer": "wealth_quant.data",
+      "identity": ["snapshot_id", "manifest_hash"],
+      "wealth_os_role": "保存平台资产关联、稳定引用和可重建读取投影"
+    },
+    {
+      "fact_group": "dataset_and_pit_receipt",
+      "canonical_owner": "wealth-quant",
+      "canonical_writer": "wealth_quant.data",
+      "identity": ["dataset_id", "dataset_manifest_hash", "query_receipt_hash"],
+      "wealth_os_role": "提交任务并保存稳定引用"
+    },
+    {
+      "fact_group": "quant_experiment_run",
+      "canonical_owner": "wealth-quant",
+      "canonical_writer": "wealth_quant.experiment",
+      "identity": ["experiment_id", "run_id", "run_hash"],
+      "wealth_os_role": "保存项目关联、审阅状态和 ProgramRun 映射"
+    },
+    {
+      "fact_group": "quant_artifact_and_model",
+      "canonical_owner": "wealth-quant",
+      "canonical_writer": "wealth_quant.models",
+      "identity": ["artifact_hash", "model_registration_id"],
+      "wealth_os_role": "保存候选采用决定和安全展示投影"
+    },
+    {
+      "fact_group": "quant_backtest_result",
+      "canonical_owner": "wealth-quant",
+      "canonical_writer": "wealth_quant.backtest",
+      "identity": ["backtest_id", "result_hash"],
+      "wealth_os_role": "保存 JobRun、业务关联和历史只读投影"
+    },
+    {
+      "fact_group": "quant_risk_computation",
+      "canonical_owner": "wealth-quant",
+      "canonical_writer": "wealth_quant.risk",
+      "identity": ["input_hash", "result_hash", "model_version"],
+      "wealth_os_role": "拥有风险定义、预算、问题、例外、处置和组合风险快照"
+    },
+    {
+      "fact_group": "quant_portfolio_research",
+      "canonical_owner": "wealth-quant",
+      "canonical_writer": "wealth_quant.portfolio",
+      "identity": ["input_hash", "result_hash", "engine_version"],
+      "wealth_os_role": "拥有真实组合账本、政策、候选采纳和投资决定"
+    },
+    {
+      "fact_group": "source_control_and_credentials",
+      "canonical_owner": "wealth-os",
+      "canonical_writer": "wealth_os.data_control",
+      "identity": ["source_id", "credential_reference", "policy_version"],
+      "wealth_quant_role": "仅通过显式 SourceAdapter 接收运行配置，不保存平台凭证事实"
+    },
+    {
+      "fact_group": "identity_access_and_audit",
+      "canonical_owner": "wealth-os",
+      "canonical_writer": "wealth_os.platform",
+      "identity": ["user_id", "session_id", "audit_event_id"],
+      "wealth_quant_role": "不接收用户或权限模型"
+    },
+    {
+      "fact_group": "job_orchestration",
+      "canonical_owner": "wealth-os",
+      "canonical_writer": "wealth_os.jobs",
+      "identity": ["job_id", "attempt", "checkpoint_hash"],
+      "wealth_quant_role": "执行进程内命令并返回普通 DTO，不拥有平台任务生命周期"
+    },
+    {
+      "fact_group": "research_governance",
+      "canonical_owner": "wealth-os",
+      "canonical_writer": "wealth_os.research",
+      "identity": ["project_id", "evidence_id", "review_id"],
+      "wealth_quant_role": "只生成候选量化证据"
+    },
+    {
+      "fact_group": "portfolio_ledger",
+      "canonical_owner": "wealth-os",
+      "canonical_writer": "wealth_os.portfolio",
+      "identity": ["portfolio_id", "ledger_event_id", "valuation_snapshot_id"],
+      "wealth_quant_role": "只消费不可变输入并生成研究结果，禁止写真实账本"
+    },
+    {
+      "fact_group": "risk_governance",
+      "canonical_owner": "wealth-os",
+      "canonical_writer": "wealth_os.risk",
+      "identity": ["risk_definition_id", "risk_issue_id", "exception_id"],
+      "wealth_quant_role": "不拥有风险处置和例外批准"
+    },
+    {
+      "fact_group": "decision_and_external_execution",
+      "canonical_owner": "wealth-os",
+      "canonical_writer": "wealth_os.decision",
+      "identity": ["decision_id", "external_fact_id", "reconciliation_issue_id"],
+      "wealth_quant_role": "永久禁止券商写入、自动采用和自动交易"
+    }
+  ]
+}

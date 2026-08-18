@@ -38,9 +38,9 @@ def research_summary(*, active_signals: int = 1) -> DashboardResearchSummaryRead
         market_count=2,
         instrument_count=20,
         watchlist_item_count=5,
-        strategy_count=2,
-        backtest_count=3,
-        active_signal_count=active_signals,
+        quant_job_count=3,
+        completed_quant_job_count=active_signals,
+        running_quant_job_count=0,
     )
 
 
@@ -131,6 +131,7 @@ def test_decision_waits_until_a_proposal_passes_risk() -> None:
     execution = next(step for step in workflow.steps if step.key == "execution")
     assert execution.status == "waiting"
     assert execution.evidence == "等待调整建议通过风险检查。"
+    assert execution.href == "/decisions/proposals"
 
 
 def test_risk_recovery_exposes_manual_decision_action() -> None:
@@ -145,8 +146,23 @@ def test_risk_recovery_exposes_manual_decision_action() -> None:
     risk = next(step for step in workflow.steps if step.key == "risk")
     execution = next(step for step in workflow.steps if step.key == "execution")
     assert risk.status == "completed"
+    assert risk.href == "/decisions/proposals"
     assert execution.status == "action"
     assert execution.action_label == "确认投资决定"
+    assert execution.href == "/decisions/proposals"
+
+
+def test_external_execution_fact_links_to_concrete_workspace() -> None:
+    workflow = build_dashboard_workflow(
+        data=data_summary(),
+        research=research_summary(),
+        review=review_summary(),
+        settings=settings_summary(),
+        trading=trading_overview(submitted_order_count=1),
+    )
+
+    execution = next(step for step in workflow.steps if step.key == "execution")
+    assert execution.href == "/decisions/external-facts"
 
 
 def test_priority_and_verdict_keep_safety_first() -> None:

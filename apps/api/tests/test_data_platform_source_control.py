@@ -833,12 +833,13 @@ def test_postgresql_source_configuration_audit_trigger_rejects_mutation() -> Non
             sa.text(
                 """
                 INSERT INTO data_platform.data_sources (
-                    id, source_connector_id, source_key, name, environment, credential_ref,
-                    config, enabled, health_status, quota_policy, compliance_policy,
+                    id, source_connector_id, connector_code, source_key, name, environment,
+                    credential_ref, config, enabled, health_status, quota_policy, compliance_policy,
                     created_by, updated_by, lock_version, created_at, updated_at
                 ) VALUES (
                     '30000000-0000-0000-0000-000000000915',
                     '10000000-0000-0000-0000-000000000915',
+                    'postgres_source_audit_probe',
                     'postgres_source_audit_probe', 'PostgreSQL 审计探针', 'test',
                     'vault://wealth-quant/postgres/source-audit', '{}', true, 'unknown',
                     '{}', '{}', 'system:test', 'system:test', 1, :now, :now

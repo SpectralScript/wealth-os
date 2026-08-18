@@ -14,7 +14,7 @@ from app.schemas.portfolio import (
     PositionLotRead,
     PositionRead,
 )
-from app.schemas.risk import RiskCheckResultRead, RiskSnapshotRead
+from app.schemas.risk import RiskCheckResultRead
 
 
 class TradingContextRead(BaseModel):
@@ -96,7 +96,7 @@ class TradingOverviewRead(BaseModel):
     orders: list[OrderRead]
     trades: list[TradeRead]
     risk_checks: list[RiskCheckResultRead]
-    risk_snapshots: list[RiskSnapshotRead] = Field(default_factory=list)
+    wealth_quant_risk_receipts: list[dict[str, object]] = Field(default_factory=list)
     risk_summary: dict[str, int]
     broker_status: BrokerStatusRead
     reconciliation_runs: list[ReconciliationRunRead] = Field(default_factory=list)

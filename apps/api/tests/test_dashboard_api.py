@@ -112,7 +112,7 @@ def test_dashboard_overview_returns_single_authoritative_projection() -> None:
         "risk_summary",
         "timeline",
     }
-    assert payload["research"]["active_signal_count"] == 0
+    assert payload["research"]["quant_job_count"] == 0
     assert payload["findings"] == []
 
 

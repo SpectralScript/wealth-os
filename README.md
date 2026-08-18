@@ -2,7 +2,7 @@
 
 WealthOS 是面向个人投资者的专业投资管理工作台。它把可信数据、投资研究、量化分析、组合、风险、投资决策、外部手工执行事实和复盘组织为可追溯、可复现、可恢复的闭环。
 
-WealthQuant 的现有数据、研究、回测、组合和风险能力作为 WealthOS 的工程基础继续演进；历史券商写接口和自动交易方向不属于最终产品。
+WealthOS 单向依赖独立 `wealth-quant` 工程提供量化 L1—L4、研究计算、模型、回测、组合和风险研究；平台自身负责 Web、API、用户、任务、审计和 WealthAtlas 其它数字化能力。现有内置数据与量化核心属于迁移来源，不是最终归属。
 
 ## 从这里开始
 
@@ -40,11 +40,13 @@ WealthOS 不替代用户决策，不处理券商登录或验证码，不调用�
 ```text
 apps/api/        FastAPI API、应用用例、领域模型、迁移与测试
 apps/web/        Next.js 前端、业务工作区与测试
-packages/        受限 SDK 和共享契约
+packages/        WealthOS 自有的受限 SDK 和共享契约；量化核心不在此处
 infra/           容器、监控、备份和部署资源
 scripts/         统一开发、测试和运维入口
 docs/            当前权威文档；历史通过 Git 查询
 ```
+
+量化核心位于兄弟工程 `../wealth-quant`。两个工程分别维护依赖、版本、测试和发布；跨工程只通过 WealthQuant 公开 Python API、CLI、manifest 和制品协作。
 
 ## 快速启动
 

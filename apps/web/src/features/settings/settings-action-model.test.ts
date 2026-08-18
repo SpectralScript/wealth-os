@@ -69,6 +69,11 @@ const overview = {
       status_text: "已就绪",
       message: "签名 webhook 已配置。",
     },
+    quant_runtime: {
+      status: "ok",
+      status_text: "正常",
+      message: "WealthQuant 公共 API 兼容。",
+    },
   },
 } satisfies SettingsOverviewRead;
 

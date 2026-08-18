@@ -1,7 +1,6 @@
 import type {
   InvestmentPolicyCreate,
   InvestmentPolicyRead,
-  MultiStrategyTargetCreate,
   RebalanceAdjustRequest,
   RebalanceApproveRequest,
   RebalanceBatchApproveRequest,
@@ -89,17 +88,6 @@ export function createTargetPortfolio(
 ): Promise<TargetPortfolioRead> {
   return postJson<TargetPortfolioRead, TargetPortfolioCreate>(
     "/api/v1/rebalance/targets",
-    payload,
-    accessToken,
-  );
-}
-
-export function createMultiStrategyTarget(
-  accessToken: string,
-  payload: MultiStrategyTargetCreate,
-): Promise<TargetPortfolioRead> {
-  return postJson<TargetPortfolioRead, MultiStrategyTargetCreate>(
-    "/api/v1/rebalance/targets/compose",
     payload,
     accessToken,
   );

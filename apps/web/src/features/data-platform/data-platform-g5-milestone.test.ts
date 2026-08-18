@@ -8,22 +8,13 @@ const srcRoot = `${webRoot}/src`;
 const workspaceRoot = `${srcRoot}/features/data-platform`;
 
 const requiredRoutes = [
-  "access/page.tsx",
   "assets/page.tsx",
   "assets/[assetKey]/page.tsx",
-  "automations/page.tsx",
-  "automations/[policyKey]/page.tsx",
-  "quality/page.tsx",
-  "quality/[issueId]/page.tsx",
-  "runs/page.tsx",
-  "runs/[runId]/page.tsx",
-  "snapshots/page.tsx",
-  "snapshots/[snapshotId]/page.tsx",
   "sources/page.tsx",
 ] as const;
 
 describe("G8 数据平台前端切换门禁", () => {
-  it("完整提供正式工作台路由", () => {
+  it("只提供外部数据源和标准数据路由", () => {
     for (const route of requiredRoutes) {
       expect(existsSync(`${srcRoot}/app/(main)/data/${route}`), route).toBe(true);
     }
@@ -66,7 +57,8 @@ describe("G8 数据平台前端切换门禁", () => {
     expect(definitions).toContain('href: "/data/sources"');
     expect(definitions).toContain('href: "/data/assets"');
     expect(definitions).not.toContain('href: "/data/access"');
-    expect(definitions).toContain('aliases: ["automations", "runs", "quality", "snapshots", "access"]');
+    expect(definitions).not.toMatch(/href: "\/data\/(?:automations|runs|quality|snapshots|access)"/);
+    expect(definitions).not.toContain('aliases: ["automations", "runs", "quality", "snapshots", "access"]');
     expect(definitions).not.toMatch(/\/data\/(?:legacy|items|products)/);
   });
 });

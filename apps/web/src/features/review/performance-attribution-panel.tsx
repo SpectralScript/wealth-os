@@ -96,7 +96,7 @@ export function PerformanceAttributionPanel({
         { href: "/reviews/decisions", label: "查看交易复盘", variant: "outline" as const },
       ]
     : [
-        { href: "/data/runs", label: "同步成交与资金" },
+        { href: "/data/sources", label: "同步成交与资金" },
         { href: "/reviews/decisions", label: "查看交易复盘", variant: "outline" as const },
       ];
   const monthlyEmptyDescription = canGenerate
@@ -262,7 +262,7 @@ export function PerformanceAttributionPanel({
           <EmptyState
             actionsLabel="绩效曲线恢复路径"
             actionItems={[
-              { href: "/data/runs", label: "补齐收盘行情与账本" },
+              { href: "/data/sources", label: "补齐收盘行情与账本" },
               { href: "/portfolio/targets", label: "配置投资政策基准" },
             ]}
             title="暂无可用绩效曲线"
@@ -421,7 +421,7 @@ export function PerformanceAttributionPanel({
           <EmptyState
             actionsLabel="绩效归因恢复路径"
             actionItems={[
-              { href: "/data/runs", label: "同步成交与资金" },
+              { href: "/data/sources", label: "同步成交与资金" },
               { href: "/reviews/decisions", label: "查看交易复盘" },
             ]}
             title="暂无绩效归因数据"
@@ -436,7 +436,7 @@ export function PerformanceAttributionPanel({
           <EmptyState
             actionsLabel="日度绩效恢复路径"
             actionItems={[
-              { href: "/data/runs", label: "同步成交与资金" },
+              { href: "/data/sources", label: "同步成交与资金" },
               { href: "/reviews/periodic", label: "查看每日复盘" },
             ]}
             title="暂无日度绩效"
@@ -711,7 +711,7 @@ function BrinsonAttribution({
         actionItems={[
           { href: "/data/assets", label: "检查指数权重与分类" },
           {
-            href: "/data/runs",
+            href: "/data/sources",
             label: "检查行情任务",
             variant: "outline",
           },

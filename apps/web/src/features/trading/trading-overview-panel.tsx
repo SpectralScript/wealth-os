@@ -50,8 +50,8 @@ export function TradingOverviewPanel({ overview }: TradingOverviewPanelProps) {
         <ActionList
           className="lg:grid lg:grid-cols-2"
           emptyActionItems={[
-            { href: "/risk", label: "检查组合风险" },
-            { href: "/decisions", label: "查看外部事实", variant: "outline" },
+            { href: "/risk/issues", label: "检查组合风险" },
+            { href: "/decisions/external-facts", label: "查看外部事实", variant: "outline" },
           ]}
           emptyActionsLabel="交易待办巡检路径"
           emptyDescription="当前没有必须立即处理的交易事项。"
@@ -59,8 +59,8 @@ export function TradingOverviewPanel({ overview }: TradingOverviewPanelProps) {
           items={buildTradingOverviewActionItems(overview.pending_actions, overview.summary).filter(
             (item) =>
               [
-                "/risk",
-                "/decisions",
+                "/risk/issues",
+                "/decisions/external-facts",
                 "/portfolio/positions",
                 "/data/",
                 "/research/",

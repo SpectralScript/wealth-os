@@ -1,0 +1,401 @@
+{
+  "schema_version": "wealth-os.wealth-quant-retirement-manifest/v1",
+  "generated_at": "2026-08-18T00:00:00Z",
+  "phase_status": "COMPLETE",
+  "m6_1_evidence_manifest": "docs/project/evidence/m6-1/evidence-manifest.json",
+  "production_cleanup_executed": false,
+  "database_or_object_writes": false,
+  "targets": [
+    {
+      "target_id": "WQM-CLEAN-CODE-001",
+      "kind": "code",
+      "disposition": "retired",
+      "locations": ["apps/api/wealth_os", "packages/wealth_quant_data"],
+      "capabilities": [],
+      "requires_production_inventory": false,
+      "requires_backup": false,
+      "requires_retention_approval": false,
+      "preserve_migration_history": false,
+      "reference_evidence": [],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {},
+        "shadow_assessment_hashes": {},
+        "soak_completed": true,
+        "rollback_verified": true,
+        "backup_verified": true,
+        "retention_approved": true,
+        "deletion_authorized": true,
+        "writers_stopped": true,
+        "live_reader_count": 0,
+        "live_writer_count": 0,
+        "existing_locations": []
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-CODE-002",
+      "kind": "code",
+      "disposition": "keep",
+      "locations": ["apps/api/app/risk/optimizer.py"],
+      "capabilities": ["portfolio.optimization"],
+      "requires_production_inventory": true,
+      "requires_backup": false,
+      "requires_retention_approval": false,
+      "preserve_migration_history": false,
+      "reference_evidence": [
+        {
+          "path": "apps/api/app/application/quant_portfolio_optimization.py",
+          "marker": "from app.risk.optimizer import"
+        },
+        {
+          "path": "apps/api/tests/test_wealth_quant_shadow_cutover.py",
+          "marker": "from app.risk.optimizer import"
+        }
+      ],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {"portfolio.optimization": "legacy"},
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": false,
+        "writers_stopped": false,
+        "live_reader_count": 2,
+        "live_writer_count": 0,
+        "existing_locations": ["apps/api/app/risk/optimizer.py"]
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-CODE-003",
+      "kind": "code",
+      "disposition": "keep",
+      "locations": [
+        "apps/api/app/risk/covariance.py",
+        "apps/api/app/risk/factor_model.py",
+        "apps/api/app/risk/forward_scenarios.py",
+        "apps/api/app/risk/historical_simulation.py"
+      ],
+      "capabilities": ["risk.projection", "risk.factor"],
+      "requires_production_inventory": true,
+      "requires_backup": false,
+      "requires_retention_approval": false,
+      "preserve_migration_history": false,
+      "reference_evidence": [
+        {
+          "path": "apps/api/tests/test_covariance_risk.py",
+          "marker": "from app.risk.covariance import"
+        },
+        {
+          "path": "apps/api/tests/test_factor_risk_model.py",
+          "marker": "from app.risk.factor_model import"
+        }
+      ],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {"risk.factor": "legacy", "risk.projection": "legacy"},
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": false,
+        "writers_stopped": false,
+        "live_reader_count": 4,
+        "live_writer_count": 0,
+        "existing_locations": [
+          "apps/api/app/risk/covariance.py",
+          "apps/api/app/risk/factor_model.py",
+          "apps/api/app/risk/forward_scenarios.py",
+          "apps/api/app/risk/historical_simulation.py"
+        ]
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-CODE-004",
+      "kind": "code",
+      "disposition": "retired",
+      "locations": [
+        "apps/api/app/services/backtests.py",
+        "apps/api/app/services/research_runs.py",
+        "apps/api/app/services/run_artifacts.py"
+      ],
+      "capabilities": ["research.history_read", "backtest.history_read"],
+      "requires_production_inventory": true,
+      "requires_backup": false,
+      "requires_retention_approval": false,
+      "preserve_migration_history": false,
+      "reference_evidence": [],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {
+          "research.history_read": "wealth_quant",
+          "backtest.history_read": "wealth_quant"
+        },
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": true,
+        "writers_stopped": true,
+        "live_reader_count": 0,
+        "live_writer_count": 0,
+        "existing_locations": []
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-CODE-005",
+      "kind": "code",
+      "disposition": "keep",
+      "locations": [
+        "apps/api/app/domain/data",
+        "apps/api/app/application/data",
+        "apps/api/app/infrastructure/data"
+      ],
+      "capabilities": ["data.snapshot_read"],
+      "requires_production_inventory": true,
+      "requires_backup": false,
+      "requires_retention_approval": false,
+      "preserve_migration_history": false,
+      "reference_evidence": [
+        {
+          "path": "apps/api/app/api/v1/data_platform.py",
+          "marker": "app.application.data"
+        },
+        {
+          "path": "apps/api/app/workers/data_celery_app.py",
+          "marker": "app.workers.data_platform_tasks"
+        }
+      ],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {"data.snapshot_read": "legacy"},
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": false,
+        "writers_stopped": false,
+        "live_reader_count": 20,
+        "live_writer_count": 4,
+        "existing_locations": [
+          "apps/api/app/domain/data",
+          "apps/api/app/application/data",
+          "apps/api/app/infrastructure/data"
+        ]
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-CODE-006",
+      "kind": "code",
+      "disposition": "retired",
+      "locations": [
+        "apps/api/app/models/backtest.py",
+        "apps/api/app/models/research.py",
+        "apps/api/app/models/strategy.py",
+        "apps/api/app/models/optimization.py"
+      ],
+      "capabilities": ["backtest.event", "portfolio.optimization", "research.qlib_workflow"],
+      "requires_production_inventory": true,
+      "requires_backup": true,
+      "requires_retention_approval": true,
+      "preserve_migration_history": false,
+      "reference_evidence": [],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {
+          "backtest.event": "wealth_quant",
+          "portfolio.optimization": "wealth_quant",
+          "research.qlib_workflow": "wealth_quant"
+        },
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": true,
+        "writers_stopped": true,
+        "live_reader_count": 0,
+        "live_writer_count": 0,
+        "existing_locations": []
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-HISTORY-001",
+      "kind": "migration_history",
+      "disposition": "keep",
+      "locations": ["apps/api/alembic/versions"],
+      "capabilities": [],
+      "requires_production_inventory": false,
+      "requires_backup": true,
+      "requires_retention_approval": false,
+      "preserve_migration_history": true,
+      "reference_evidence": [
+        {"path": "apps/api/alembic/env.py", "marker": "context.run_migrations"}
+      ],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {},
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": false,
+        "writers_stopped": false,
+        "live_reader_count": 1,
+        "live_writer_count": 0,
+        "existing_locations": ["apps/api/alembic/versions"]
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-DATA-001",
+      "kind": "database",
+      "disposition": "keep",
+      "locations": [
+        "data_platform.*",
+        "backtest_runs/research_runs/run_artifacts",
+        "strategy/factor/portfolio_optimization technical tables"
+      ],
+      "capabilities": [
+        "backtest.event",
+        "data.snapshot_read",
+        "portfolio.optimization",
+        "research.qlib_workflow"
+      ],
+      "requires_production_inventory": true,
+      "requires_backup": true,
+      "requires_retention_approval": true,
+      "preserve_migration_history": false,
+      "reference_evidence": [
+        {"path": "apps/api/alembic/versions/20260818_0125_remove_empty_legacy_quant_orm.py", "marker": "LEGACY_TABLES_IN_DROP_ORDER"}
+      ],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {
+          "backtest.event": "legacy",
+          "data.snapshot_read": "legacy",
+          "portfolio.optimization": "legacy",
+          "research.qlib_workflow": "legacy"
+        },
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": false,
+        "writers_stopped": false,
+        "live_reader_count": 20,
+        "live_writer_count": 8,
+        "existing_locations": [
+          "backtest_runs/research_runs/run_artifacts",
+          "data_platform.*",
+          "strategy/factor/portfolio_optimization technical tables"
+        ]
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-OBJECT-001",
+      "kind": "object_storage",
+      "disposition": "keep",
+      "locations": [
+        ".staging/**",
+        "raw/sha256/**",
+        "source_replica/partitions/sha256/**",
+        "standard/partitions/sha256/**",
+        "canonical/**",
+        "snapshots/**",
+        "exports/**",
+        "research/**"
+      ],
+      "capabilities": ["data.snapshot_read", "research.qlib_workflow"],
+      "requires_production_inventory": true,
+      "requires_backup": true,
+      "requires_retention_approval": true,
+      "preserve_migration_history": false,
+      "reference_evidence": [
+        {
+          "path": "docs/project/wealth-quant-migration-inventory.md",
+          "marker": "source_replica/partitions/sha256/**"
+        }
+      ],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {
+          "data.snapshot_read": "legacy",
+          "research.qlib_workflow": "legacy"
+        },
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": false,
+        "writers_stopped": false,
+        "live_reader_count": 8,
+        "live_writer_count": 4,
+        "existing_locations": [
+          ".staging/**",
+          "canonical/**",
+          "exports/**",
+          "raw/sha256/**",
+          "research/**",
+          "snapshots/**",
+          "source_replica/partitions/sha256/**",
+          "standard/partitions/sha256/**"
+        ]
+      }
+    },
+    {
+      "target_id": "WQM-CLEAN-LOCAL-001",
+      "kind": "database",
+      "disposition": "keep",
+      "locations": ["apps/api/wealth_quant.db"],
+      "capabilities": [],
+      "requires_production_inventory": false,
+      "requires_backup": false,
+      "requires_retention_approval": true,
+      "preserve_migration_history": false,
+      "reference_evidence": [
+        {"path": "apps/api/app/core/config.py", "marker": "sqlite:///./wealth_quant.db"}
+      ],
+      "evidence": {
+        "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
+        "production_report_hash": null,
+        "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
+        "capability_modes": {},
+        "shadow_assessment_hashes": {},
+        "soak_completed": false,
+        "rollback_verified": false,
+        "backup_verified": false,
+        "retention_approved": false,
+        "deletion_authorized": false,
+        "writers_stopped": false,
+        "live_reader_count": 1,
+        "live_writer_count": 1,
+        "existing_locations": ["apps/api/wealth_quant.db"]
+      }
+    }
+  ]
+}

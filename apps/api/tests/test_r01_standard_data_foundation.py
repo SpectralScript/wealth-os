@@ -705,7 +705,7 @@ def test_l2_migration_adds_reuse_indexes_and_immutable_guards(tmp_path: Path) ->
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
         }
 
-    assert revision == ("20260814_0124",)
+    assert revision == ("20260818_0125",)
     assert {
         "scope_hash",
         "scope_identity_hash",

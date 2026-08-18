@@ -2,16 +2,19 @@
 
 类型：运维导航
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-18
 
 本分区面向数据运行、部署、发布、备份、恢复和专项事实导入。券商登录、凭证托管、券商写接口和自动下单不属于 WealthOS 运维范围。
 
 ## 当前手册
 
-- [数据平台运行](data-platform.md)：数据资产、来源、自动化、运行、质量、Snapshot/Release、查询和排障。
+- [数据平台运行](data-platform.md)：外部来源控制面、WealthQuant L1—L4 Snapshot、结构化构建、有界读取和排障。
 - [部署](deployment.md)：Compose 拓扑、镜像、staging/production 发布和故障处理。
 - [发布验收](release-validation.md)：迁移、配置、健康检查、路由冒烟和发布准入。
 - [备份与恢复](backup-recovery.md)：PostgreSQL、对象存储及恢复演练。
+- [WealthQuant 迁移生产只读盘点](wealth-quant-migration-readonly-inventory.md)：M6.1 的专用只读身份、数据库/对象 inventory、writer 观察和证据验收。
+- [WealthQuant 能力级 shadow 与切换](wealth-quant-capability-cutover.md)：按单项能力采样、审批、切换、观察和显式回滚；M6.1 未完成时禁止 production cutover。
+- [WealthQuant 旧实现与数据退役](wealth-quant-retirement.md)：M6.5 绿地完成状态、保留边界和首次非开发部署的重新盘点顺序。
 - [公司行动与复权](corporate-actions.md)：登记日权益、账本入账、raw/qfq/hfq 口径和异常处理。
 - [IBKR Flex 历史事实导入](ibkr-flex-corporate-actions.md)：仅处理用户已离线导出的历史文件。
 - [富途 OpenD 历史事实导入](futu-opend-cash-dividends.md)：仅处理用户已离线导出的历史文件。

@@ -2,16 +2,16 @@
 
 类型：前端路由与导航契约
 状态：当前实现
-最后核验：2026-08-13
+最后核验：2026-08-14
 权威代码：`apps/web/src/components/layout/main-navigation.ts`
 
 ## 交付结论
 
 `mainNavigationRegistry` 是最终一级信息架构的唯一 typed registry。它固定十个一级入口的
-`key`、中文名称、canonical href、页面类型、所属路径、feature flag、当前可用性、权限、徽标来源、
+`key`、中文名称、导航类型、canonical 子页面、所属路径、feature flag、当前可用性、权限、徽标来源、
 空态动作及桌面/窄屏行为。`globalNavigationActions` 单独登记 AI 助手，不给 AI 分配页面前缀。
 
-当前代码已创建 `/home` 并删除 `/dashboard`，删除旧 Workflow 产品面，创建 `/decisions` 并把“投资决策”和“复盘”拆成独立入口。连接入口已经收敛到
+当前代码已创建 `/home` 并删除 `/dashboard`，删除旧 Workflow 产品面，把“投资决策”和“复盘”拆成独立入口。除工作台外，其余一级入口都是容器按钮：点击只展开或收起二级菜单，不改变 URL，也没有对应根页面。连接入口已经收敛到
 `/settings/connections`，`/brokers` 兼容页已经删除，全局操作栏已有 AI 按钮与受控抽屉外壳。
 当前侧栏直接消费本注册表，十个一级入口和全部 canonical 工作区均已建立页面框架；市场、证券、学习、
 trading 等旧一级项和兼容路由已经移除，不另建平行 IA 常量或旧路径解析层。
@@ -21,15 +21,15 @@ trading 等旧一级项和兼容路由已经移除，不另建平行 IA 常量�
 | key | 名称 | canonical href | 当前可用性 | 空态动作 | 动作目标 |
 | --- | --- | --- | --- | --- | --- |
 | `home` | 工作台 | `/home` | `existing` | 开始首次设置 | `/settings/onboarding`（existing） |
-| `data` | 数据管理 | `/data` | `existing` | 导入离线文件 | `/data/imports/new`（existing） |
-| `research` | 投资研究 | `/research` | `existing` | 创建研究项目 | `/research/projects/new`（existing） |
-| `quant` | 量化分析 | `/quant` | `existing` | 创建量化项目 | `/quant/projects/new`（existing） |
-| `portfolio` | 组合管理 | `/portfolio` | `existing` | 导入初始组合 | `/data/imports/new`（existing） |
-| `risk` | 风险管理 | `/risk` | `existing` | 检查组合与数据要求 | `/portfolio`（existing） |
-| `decisions` | 投资决策 | `/decisions` | `existing` | 查看风险与建议 | `/risk`（existing） |
-| `reviews` | 复盘 | `/reviews` | `existing` | 查看等待对账事项 | `/decisions/reconciliation`（existing） |
-| `tasks` | 任务管理 | `/tasks` | `existing` | 查看日常巡检 | `/home`（existing） |
-| `settings` | 设置 | `/settings` | `existing` | 开始设置向导 | `/settings/onboarding`（existing） |
+| `data` | 数据管理 | `/data/assets` | `existing` | 配置外部数据源 | `/data/sources`（existing） |
+| `research` | 投资研究 | `/research/projects` | `existing` | 创建研究项目 | `/research/projects/new`（existing） |
+| `quant` | 量化分析 | `/quant/projects` | `existing` | 创建量化项目 | `/quant/projects/new`（existing） |
+| `portfolio` | 组合管理 | `/portfolio/accounts` | `existing` | 查看标准数据 | `/data/assets`（existing） |
+| `risk` | 风险管理 | `/risk/issues` | `existing` | 检查组合与数据要求 | `/portfolio/accounts`（existing） |
+| `decisions` | 投资决策 | `/decisions/proposals` | `existing` | 查看风险与建议 | `/risk/issues`（existing） |
+| `reviews` | 复盘 | `/reviews/decisions` | `existing` | 查看等待对账事项 | `/decisions/reconciliation`（existing） |
+| `tasks` | 任务管理 | `/tasks/attention` | `existing` | 查看日常巡检 | `/home`（existing） |
+| `settings` | 设置 | `/settings/onboarding` | `existing` | 开始设置向导 | `/settings/onboarding`（existing） |
 
 `existing` 只表示 canonical 页面框架可解析，不等于领域能力已完成。页面用“框架就绪”和 R01–R07
 阶段分别表达这两层状态；尚未接入 API 的工作区只提供诚实空态和恢复入口，不伪造业务数据或提交动作。
@@ -59,7 +59,7 @@ navigation sheet，表格降级为保留详情入口的摘要列表。每个入�
 
 ## 路径解析与退役策略
 
-`resolveMainNavigation()` 只解析十个 canonical 根路径及其子路径。按照当前路由策略，
+`resolveMainNavigation()` 使用九个容器路径前缀和工作台页面识别当前模块；容器路径前缀只用于匹配，不代表页面。按照当前路由策略，
 `/dashboard`、`/workflows`、`/learning`、`/brokers` 等旧路径不进入 registry，也不新增 alias、
 redirect、compat page 或 fallback。当前代码已物理删除 `/dashboard` 和 `/workflows` 页面及其专属前端实现，并让 `/orders`、`/performance`、
 整个 `/trading` 页面前缀及其旧工作流包装层已经删除；旧 trading/review/settings/research workspace 和未知 workspace 直接 404。`/brokers`、`/settings/brokers`、`/settings/identity`、`/settings/accounts` 与 `/learning` 同样已经退役。未来运行证据只由 Task/ProgramRun canonical 页面提供。

@@ -169,7 +169,6 @@
           "apps/api/app/api/v1/rebalance.py:POST:/proposals/{proposal_id}/approve:post_rebalance_approve",
           "apps/api/app/api/v1/rebalance.py:POST:/proposals/{proposal_id}/fx-requirements/{requirement_id}/plan:post_rebalance_fx_conversion_plan",
           "apps/api/app/api/v1/rebalance.py:POST:/proposals/{proposal_id}/reject:post_rebalance_reject",
-          "apps/api/app/api/v1/rebalance.py:POST:/targets/compose:post_multi_strategy_target",
           "apps/api/app/api/v1/rebalance.py:POST:/targets/{target_portfolio_id}/proposals:post_rebalance_proposal",
           "apps/api/app/api/v1/rebalance.py:POST:/targets:post_target_portfolio"
         ],
@@ -182,7 +181,6 @@
           "apps/web/src/lib/api/rebalance.ts:batchApproveRebalanceProposals",
           "apps/web/src/lib/api/rebalance.ts:calculateRebalanceProposal",
           "apps/web/src/lib/api/rebalance.ts:createInvestmentPolicy",
-          "apps/web/src/lib/api/rebalance.ts:createMultiStrategyTarget",
           "apps/web/src/lib/api/rebalance.ts:createRiskBudget",
           "apps/web/src/lib/api/rebalance.ts:createTargetPortfolio",
           "apps/web/src/lib/api/rebalance.ts:rejectRebalanceProposal"

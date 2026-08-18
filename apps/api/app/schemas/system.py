@@ -23,3 +23,4 @@ class SystemStatusResponse(BaseModel):
     strategy_health_alerting: SystemComponentStatus = Field(
         description="策略健康外部告警状态。"
     )
+    quant_runtime: SystemComponentStatus = Field(description="WealthQuant 运行时兼容状态。")

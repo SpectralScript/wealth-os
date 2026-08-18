@@ -51,7 +51,8 @@ cp .env.development.example .env.development
 
 若依赖或 Dockerfile 变化，重新执行 `development build`；仅源码变化通常无需重建。
 
-development/test 镜像包含固定的 Qlib 原生研究依赖，便于在无凭证子进程中完成纵向开发；production API 和普通研究镜像不包含 Qlib，部署环境只允许 Gateway 为 `qlib_workflow` 选择独立 `QLIB_SANDBOX_IMAGE`。
+Python 策略、Notebook、训练与回测脚本应在独立项目中直接安装并导入 WealthQuant。WealthOS 不再
+接收或执行任意 Python 源码；Web 中的结构化量化请求只通过 QuantGateway/Quant Worker 运行。
 
 ## 数据库迁移
 
@@ -63,82 +64,17 @@ development/test 镜像包含固定的 Qlib 原生研究依赖，便于在无凭
 
 ## Qlib 原生工作流
 
-本地虚拟环境需要显式安装受控依赖组：
+Qlib 的数据集、分段、模型白名单、Recorder 和安全制品契约由 WealthQuant 提供。WealthOS development
+通过 `POST /api/v1/quant/jobs` 提交 `quant_qlib_workflow`，并用 JobRun 管理取消、重试和审计；旧
+`/research/qlib/workflows`、平台内执行器和专用 Sandbox 镜像已在 M6.9 删除。运行前需配置
+`WEALTH_QUANT_QLIB_PROVIDER_URI`，并确保 Quant Worker 安装 WealthQuant `qlib` extra。
 
-```bash
-uv sync --project apps/api --dev --extra qlib-native
-```
+## 本地研究与外部因子
 
-该依赖组固定 `pyqlib==0.9.7`，并限制 Qlib 0.9.7 实际运行所需的 protobuf 与 setuptools 兼容范围。可执行原生冒烟测试：
-
-```bash
-uv run --project apps/api pytest -q \
-  tests/test_qlib_workflow.py::test_native_qlib_097_executes_dataset_recorder_and_signal_record
-```
-
-研究中心的“Qlib 原生因子工作流”接收至少两个永久身份标的和显式 `train` / `valid` / `test` 分段。分段之间必须保留不小于预测期限的实际交易日 purge。运行只允许：
-
-- 固定 `wealthquant_price_volume_v1` 九因子价量特征；
-- `linear_ridge` 或参数白名单内的 `lightgbm`；
-- `DatasetH → Model → Recorder → SignalRecord`；
-- 从 WealthOS 冻结日线快照构建的内存 `StaticDataLoader`。
-
-接口不接受 `provider_uri`、`module_path`、任意类路径或 Qlib 组合回测配置。临时 MLflow Recorder 只在沙箱内存在，系统导出标准 JSON 模型状态、预测、Recorder 元数据、因子载荷与统一研究制品；不会把 pickle 当作产品制品。测试集训练标签会在沙箱外由正式复权与下一交易日标签重新计算，原生运行固定为 `promotion_eligible=false`，仍需人工复核，并在作为投资决策输入前继续执行 WealthOS walk-forward 验收。
-
-## Qlib 外部因子制品导入
-
-CSV 导入使用 API 核心依赖；Parquet 需安装可选依赖：
-
-```bash
-uv sync --project apps/api --extra qlib-import
-```
-
-准备一个非空 JSON 数组声明列映射，例如：
-
-```json
-[
-  {
-    "code": "quality_zscore",
-    "source_column": "quality_score",
-    "name": "质量因子",
-    "formula": "zscore(quality_score)"
-  }
-]
-```
-
-目标 `ResearchRun` 必须已完成、属于指定用户、仍处于 `pending`，其冻结 universe 必须覆盖文件里的全部证券，且尚无其他 `factor_exposures` 制品。导入命令：
-
-```bash
-uv run --project apps/api python -m app.cli.qlib_factor_import \
-  --input-file /absolute/path/qlib-factors.parquet \
-  --factor-config /absolute/path/factors.json \
-  --research-run-id <research-run-id> \
-  --owner-email <owner-email> \
-  --market CN \
-  --weight-column regression_weight \
-  --industry-column industry_code \
-  --industry-scheme QLIB_INDUSTRY \
-  --control-config /absolute/path/controls.json
-```
-
-`controls.json` 是可选的多组分类列声明：
-
-```json
-[
-  {
-    "code": "country",
-    "source_column": "country_code",
-    "scheme": "ISO_3166_1_ALPHA2"
-  },
-  {
-    "code": "fundamental_profitability",
-    "source_column": "profitability_bucket",
-    "scheme": "QLIB_PROFITABILITY_BUCKETS_V1"
-  }
-]
-```
-
-默认列为 `datetime`、`instrument`、`label`；可用 `--date-column`、`--symbol-column` 和 `--forward-return-column` 覆盖。权重和行业参数是可选项，但应成对提供可解释的来源口径：`--weight-column` 必须是有限正数，`--industry-column` 与 `--industry-scheme` 必须同时提供。`--control-config` 中每组必须使用唯一 code、非空来源列和明确 scheme。所有外部分类固定标记为 `external_review`，不会替代系统 point-in-time 正式主数据。转换器默认执行 3 倍 MAD 去极值和逐日横截面 zscore；只有输入已经按同一口径标准化时才使用 `--already-zscore`。导入只附加受审制品并把运行降为 `review`，仍需在研究工作台核对并批准后才能发布。
+旧 `app.cli.qlib_factor_import` 已随 M6.11 退役。外部因子清洗、标准化、PIT 数据集构造和 Qlib
+工作流均在独立 WealthQuant 项目中完成，并形成可复现的 Dataset/Artifact 引用。需要进入 Web 治理时，
+只通过 QuantGateway 的稳定结构化契约登记引用和平台业务关联，不把 Python 源码或任意本地路径提交给
+WealthOS。具体公共入口以 WealthQuant 的 `open_quant()` 与独立 CLI 文档为准。
 
 ## 常用操作
 

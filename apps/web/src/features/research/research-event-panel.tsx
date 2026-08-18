@@ -141,7 +141,7 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
               action={
                 <EmptyActionGroup label="事件线索恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/data/runs">同步事件数据</Link>
+                    <Link href="/data/sources">同步事件数据</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/research/watchlists">管理标的范围</Link>
@@ -189,7 +189,7 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
                     action={
                       <EmptyActionGroup label="事件影响范围恢复路径">
                         <Button asChild size="sm">
-                          <Link href="/data/runs">同步事件数据</Link>
+                          <Link href="/data/sources">同步事件数据</Link>
                         </Button>
                         <Button asChild size="sm" variant="outline">
                           <Link href="/research/watchlists">管理标的范围</Link>

@@ -14,8 +14,9 @@ WealthOS 采用模块化单体与隔离 Worker 组合。优先保持清晰领域
 ```text
 Browser
   -> Next.js Web
-  -> FastAPI API
-       -> Application / Domain modules
+  -> FastAPI API adapter
+       -> Internal application / domain modules
+       -> WealthQuant adapter -> independent wealth_quant package
        -> PostgreSQL
        -> Redis / task queue
        -> Object storage
@@ -41,7 +42,7 @@ Data Snapshot / PIT View
 
 各节点通过不可变输入、版本化产物和显式引用连接。环境、预测、风险、建议、纸面组合、用户决定和外部事实分别拥有状态；任何上游成功都不能自动批准下游。
 
-## 中低频能力边界图
+## WealthQuant 核心能力边界
 
 蓝图中的模块名表达目标职责，不要求按名称拆成微服务或复制仓库目录。它们映射到现有模块化单体和隔离 Worker：
 
@@ -60,20 +61,20 @@ Data Snapshot / PIT View
 | monitoring | data、model、strategy/portfolio 和 system 监控 |
 | jobs/api/ui | 编排、受控查询和产品视图 |
 
-量化能力统一属于 Quant 领域，不再建设名为 WealthQuant 的独立软件或事实系统。代码落位在每轮设计时遵守现有分层和事实所有权，不机械创建上述目录。
+上述数据、特征、Context、量化、信号、模拟执行、组合和风险纯计算统一迁入独立 WealthQuant；intelligence、真实组合、投资决定、Task、API 和 UI 继续属于 WealthOS。表中命名空间表达目标职责，不要求 WealthOS 按名称创建目录，也不授权 WealthQuant 保存平台业务事实。
 
 ## 代码结构
 
 ```text
-apps/api/       HTTP API、应用用例、领域模型与基础设施
+apps/api/       WealthOS 内部应用/领域/基础设施、FastAPI 与 WealthQuant adapter
 apps/web/       Next.js 用户界面
-packages/       可独立复用的受限 SDK 或共享契约
+packages/       WealthOS 自有的受限 SDK 或共享契约，不承载量化核心
 infra/          容器、监控、备份和部署资源
 scripts/        统一开发、测试和运维入口
 docs/           产品、架构、开发、运维、参考、项目状态与档案
 ```
 
-领域代码按业务模块组织。基础设施适配器只能实现应用层端口，不能反向决定业务状态或事实归属。
+领域代码按业务模块组织。基础设施适配器只能实现应用层端口，不能反向决定业务状态或事实归属。WealthOS 不再把整个平台发布为量化脚本公共包；后端分层以[后端开发规范](../development/backend-architecture.md)为准，双工程调用以[WealthQuant 集成架构](wealth-quant-integration.md)为准。
 
 ## 运行组件
 
@@ -82,8 +83,8 @@ docs/           产品、架构、开发、运维、参考、项目状态与档�
 | Web | 页面、交互、输入反馈和 read model 消费 | 权威计算、凭证处理、跨域隐式事务 |
 | API | 协议、鉴权、用例、查询和审计 | 在请求内同步等待长运行完成 |
 | Task Worker | 通用短后台任务和恢复 | 绕过业务用例直接修改多域事实 |
-| Data Worker | 获取、检查、物化、快照和发布 | 直接生成投资决定 |
-| Research Worker | 隔离运行研究/量化代码并生成受限产物 | 访问凭证、任意网络或生产写接口 |
+| Data/Quant Worker | 通过 WealthQuant 获取、检查、物化、训练和回测，并返回运行事件与制品 | 共享 ORM、直接生成投资决定或访问无关凭证 |
+| Research Worker | 隔离运行研究代码并生成受限产物；量化部分调用 WealthQuant | 访问凭证、任意网络或生产写接口 |
 | Scheduler | 创建到期 Task/ProgramRun | 自动批准业务对象或触发外部交易 |
 
 训练和日常运行部署在不同设备：MacBook Pro M2 研究机负责月度实验、训练、回测和解释；AMD 8845 常驻主机负责数据更新、每日特征、获批准模型推理、API 和监控；SSD 保存 Parquet、数据库、模型和公告，外部备份覆盖 RawObject 与 DatasetSnapshot。两台设备只交换签名模型制品、manifest、版本和受控输入，生产只能加载 Registry 中已由用户晋级的版本。
@@ -171,4 +172,4 @@ AI 请求统一经过 AI Gateway：
 - 发布失败保留现场；回滚应用前确认数据库兼容性。
 - 生产构建和网络策略必须证明不存在可用券商写连接器、自动交易调度或隐式 AI 外发。
 
-当前部署命令见[部署手册](../operations/deployment.md)，当前实现差距见[当前状态](../project/status.md)。
+当前部署命令见[部署手册](../operations/deployment.md)，当前实现差距见[当前状态](../project/status.md)，拆分与切换见[WealthQuant 迁移计划](../project/wealth-quant-migration-plan.md)。

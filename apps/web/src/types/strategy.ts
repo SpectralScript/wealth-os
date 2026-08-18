@@ -33,7 +33,7 @@ export type StrategyVersionRead = {
 };
 
 export type StrategyVersionLifecycleUpdate = {
-  target_status: "active" | "paused" | "retired";
+  target_status: "paused" | "retired";
   reason: string;
   expected_version: number;
 };

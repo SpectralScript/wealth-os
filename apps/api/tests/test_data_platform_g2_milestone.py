@@ -811,11 +811,3 @@ def test_postgresql_g2_automation_competition_and_worker_fault_recovery() -> Non
         assert runs[0].status is RunStatus.SUCCEEDED
     finally:
         engine.dispose()
-        cleanup = run_alembic(
-            database_url,
-            "downgrade",
-            "20260801_0115",
-        )
-        restore = run_alembic(database_url, "upgrade", "head")
-        assert cleanup.returncode == 0, cleanup.stdout + cleanup.stderr
-        assert restore.returncode == 0, restore.stdout + restore.stderr

@@ -1,8 +1,8 @@
 from collections import Counter
 from collections.abc import Sequence
-from datetime import date, datetime, time
+from datetime import date
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.time import now_china
@@ -15,9 +15,8 @@ from app.models import (
     Portfolio,
     Position,
     PositionLot,
+    RebalanceProposal,
     RiskCheckResult,
-    RiskSnapshot,
-    Signal,
     Trade,
 )
 from app.schemas.broker import (
@@ -33,7 +32,7 @@ from app.schemas.portfolio import (
     PositionLotRead,
     PositionRead,
 )
-from app.schemas.risk import RiskCheckResultRead, RiskSnapshotRead
+from app.schemas.risk import RiskCheckResultRead
 from app.schemas.trading import (
     TradingAccountRead,
     TradingContextRead,
@@ -122,18 +121,12 @@ def build_trading_overview(
         account_id=selected_account_id,
     )
     risk_checks = _list_risk_checks(db, user_id=user_id, portfolio=selected_portfolio)
-    risk_snapshots = _list_risk_snapshots(
+    wealth_quant_risk_receipts = _list_wealth_quant_risk_receipts(
         db,
         user_id=user_id,
         portfolio=selected_portfolio,
     )
     open_data_quality_issues = list(data_quality_issues)[:20]
-    active_signals = _list_active_signals(
-        db,
-        positions=positions,
-        order_plans=order_plans,
-        trade_date=trade_date,
-    )
     broker_status = build_broker_status(
         db,
         user_id=user_id,
@@ -152,7 +145,6 @@ def build_trading_overview(
         order_plans=order_plans,
         orders=orders,
         data_quality_issues=open_data_quality_issues,
-        active_signals=active_signals,
         corporate_action_entitlements=corporate_action_entitlements,
     )
     timeline = _build_timeline(
@@ -217,7 +209,7 @@ def build_trading_overview(
         orders=[OrderRead.model_validate(order) for order in orders],
         trades=[TradeRead.model_validate(trade) for trade in trades],
         risk_checks=[RiskCheckResultRead.model_validate(check) for check in risk_checks],
-        risk_snapshots=[RiskSnapshotRead.model_validate(snapshot) for snapshot in risk_snapshots],
+        wealth_quant_risk_receipts=wealth_quant_risk_receipts,
         risk_summary={key: risk_summary.get(key, 0) for key in ("PASS", "WARN", "BLOCK")},
         broker_status=broker_status,
         reconciliation_runs=[
@@ -250,14 +242,14 @@ def project_trading_workspace(
             "position_lots",
             "corporate_action_entitlements",
         },
-        "rebalance": {"positions", "risk_snapshots"},
+        "rebalance": {"positions", "wealth_quant_risk_receipts"},
         "plans": {"order_plans", "data_quality_issues"},
         "execution": {"orders", "trades"},
         "records": {"trades", "timeline"},
         "risk": {
             "positions",
             "risk_checks",
-            "risk_snapshots",
+            "wealth_quant_risk_receipts",
             "risk_summary",
             "reconciliation_runs",
             "data_quality_issues",
@@ -276,7 +268,7 @@ def project_trading_workspace(
         "orders": [],
         "trades": [],
         "risk_checks": [],
-        "risk_snapshots": [],
+        "wealth_quant_risk_receipts": [],
         "risk_summary": {},
         "reconciliation_runs": [],
         "data_quality_issues": [],
@@ -435,23 +427,39 @@ def _list_risk_checks(
     )
 
 
-def _list_risk_snapshots(
+def _list_wealth_quant_risk_receipts(
     db: Session,
     *,
     user_id: str,
     portfolio: Portfolio | None,
-) -> list[RiskSnapshot]:
-    statement = select(RiskSnapshot).where(RiskSnapshot.user_id == user_id)
+) -> list[dict[str, object]]:
+    statement = select(RebalanceProposal).where(RebalanceProposal.user_id == user_id)
     if portfolio is not None:
-        statement = statement.where(RiskSnapshot.portfolio_id == portfolio.id)
-    return list(
-        db.scalars(
-            statement.order_by(
-                RiskSnapshot.as_of.desc(),
-                RiskSnapshot.created_at.desc(),
-            ).limit(1)
-        )
+        statement = statement.where(RebalanceProposal.portfolio_id == portfolio.id)
+    proposals = list(
+        db.scalars(statement.order_by(RebalanceProposal.created_at.desc()).limit(20))
     )
+    receipts: list[dict[str, object]] = []
+    for proposal in proposals:
+        evidence = proposal.input_snapshot.get("risk_model")
+        if not isinstance(evidence, dict) or evidence.get("authority") != "wealth_quant":
+            continue
+        receipts.append(
+            {
+                "proposal_id": proposal.id,
+                "proposal_status": proposal.status,
+                "target_portfolio_id": proposal.target_portfolio_id,
+                "as_of": proposal.as_of.isoformat(),
+                "receipt_hash": evidence.get("receipt_hash"),
+                "contract": evidence.get("contract"),
+                "dataset_snapshot_id": evidence.get("dataset_snapshot_id"),
+                "current": evidence.get("current"),
+                "target": evidence.get("target"),
+                "target_historical_tail": evidence.get("target_historical_tail"),
+                "target_forward_scenarios": evidence.get("target_forward_scenarios"),
+            }
+        )
+    return receipts
 
 
 def _quality_issue_to_read(issue: QualityIssue) -> QualityIssueRead:
@@ -485,54 +493,15 @@ def _quality_issue_to_read(issue: QualityIssue) -> QualityIssueRead:
     )
 
 
-def _list_active_signals(
-    db: Session,
-    *,
-    positions: list[Position],
-    order_plans: list[OrderPlan],
-    trade_date: date,
-) -> list[Signal]:
-    relevant_pairs = {(position.market, position.symbol) for position in positions} | {
-        (plan.market, plan.symbol) for plan in order_plans if plan.status in OPEN_PLAN_STATUSES
-    }
-    if not relevant_pairs:
-        return []
-
-    trade_day_start = datetime.combine(trade_date, time.min)
-    pair_filters = [
-        (Signal.market == market) & (Signal.symbol == symbol)
-        for market, symbol in sorted(relevant_pairs)
-    ]
-    return list(
-        db.scalars(
-            select(Signal)
-            .where(
-                Signal.status == "active",
-                Signal.signal_date <= trade_date,
-                or_(Signal.expires_at.is_(None), Signal.expires_at >= trade_day_start),
-                or_(*pair_filters),
-            )
-            .order_by(Signal.signal_date.desc(), Signal.created_at.desc(), Signal.id.asc())
-            .limit(20)
-        )
-    )
-
-
 def _build_pending_actions(
     *,
     broker_status: BrokerStatusRead,
     order_plans: list[OrderPlan],
     orders: list[Order],
     data_quality_issues: list[QualityIssue],
-    active_signals: list[Signal],
     corporate_action_entitlements: list[CorporateActionEntitlement],
 ) -> list[TradingPendingActionRead]:
     actions: list[TradingPendingActionRead] = []
-    planned_signal_ids = {
-        plan.source_id
-        for plan in order_plans
-        if plan.source_type in {"strategy_signal", "signal"} and plan.source_id
-    }
     if broker_status.emergency_stop_active:
         actions.append(
             TradingPendingActionRead(
@@ -566,22 +535,6 @@ def _build_pending_actions(
                     subject_id=plan.id,
                 )
             )
-    for signal in active_signals:
-        if signal.id in planned_signal_ids:
-            continue
-        actions.append(
-            TradingPendingActionRead(
-                action_type="signal_confirmation_required",
-                severity="warning",
-                title=f"{signal.symbol} 有活跃研究信号待确认",
-                description=(
-                    f"策略信号 {signal.direction} 置信度 {signal.confidence}，"
-                    "需要确认数据口径、标的画像和交易前约束后再生成或调整交易计划。"
-                ),
-                subject_type="strategy_signal",
-                subject_id=signal.id,
-            )
-        )
     for order in orders:
         if order.status in {"submitted", "partially_filled", "cancel_pending"}:
             actions.append(

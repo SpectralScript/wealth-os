@@ -24,19 +24,19 @@ import sys
 base = {
     "auditReportVersion": 2,
     "vulnerabilities": {
-        "esbuild": {
-            "name": "esbuild",
-            "severity": "moderate",
+        "postcss": {
+            "name": "postcss",
+            "severity": "high",
             "isDirect": False,
-            "via": [{"source": 1102341, "severity": "moderate"}],
+            "via": [{"source": 1117015, "severity": "moderate"}],
         }
     },
     "metadata": {
         "vulnerabilities": {
             "info": 0,
             "low": 0,
-            "moderate": 1,
-            "high": 0,
+            "moderate": 0,
+            "high": 1,
             "critical": 0,
             "total": 1,
         }
@@ -44,7 +44,7 @@ base = {
 }
 with open(sys.argv[1], "w", encoding="utf-8") as handle:
     json.dump(base, handle)
-base["vulnerabilities"]["esbuild"]["via"].append(
+base["vulnerabilities"]["postcss"]["via"].append(
     {"source": 9999999, "severity": "high"}
 )
 with open(sys.argv[2], "w", encoding="utf-8") as handle:

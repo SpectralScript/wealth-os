@@ -28,11 +28,11 @@ function actionLabel(severity: string) {
 
 function actionHref(subjectType: string, subjectId: string | null) {
   if (subjectType === "order_plan") {
-    return "/decisions";
+    return "/decisions/proposals";
   }
 
   if (subjectType === "order") {
-    return "/decisions";
+    return "/decisions/external-facts";
   }
 
   if (subjectType === "trade") {
@@ -45,7 +45,7 @@ function actionHref(subjectType: string, subjectId: string | null) {
   }
 
   if (subjectType === "data_quality_issue" || subjectType === "data_quality") {
-    return "/data/quality";
+    return "/data/assets";
   }
 
   if (subjectType === "strategy_signal" || subjectType === "signal") {
@@ -60,7 +60,7 @@ function actionHref(subjectType: string, subjectId: string | null) {
     return "/portfolio/positions";
   }
 
-  return "/risk";
+  return "/risk/issues";
 }
 
 function actionCtaLabel(subjectType: string) {
@@ -122,7 +122,7 @@ export function buildTradingOverviewActionItems(
       label: "调整建议",
       actionLabel: "去执行预检查",
       tone: "degraded",
-      href: "/decisions",
+      href: "/decisions/proposals",
     });
   }
 
@@ -133,7 +133,7 @@ export function buildTradingOverviewActionItems(
       label: "预警",
       actionLabel: "去说明预警计划",
       tone: "degraded",
-      href: "/decisions",
+      href: "/decisions/proposals",
     });
   }
 
@@ -144,7 +144,7 @@ export function buildTradingOverviewActionItems(
       label: "外部事实",
       actionLabel: "去核对外部事实",
       tone: "neutral",
-      href: "/decisions",
+      href: "/decisions/external-facts",
     });
   }
 
@@ -155,7 +155,7 @@ export function buildTradingOverviewActionItems(
       label: "数据质量",
       actionLabel: "去处理数据质量",
       tone: "degraded",
-      href: "/data/quality",
+      href: "/data/assets",
     });
   }
 

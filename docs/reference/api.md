@@ -2,7 +2,7 @@
 
 类型：接口导航
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-18
 权威范围：API 版本、契约来源、能力分区、兼容与隔离规则
 
 ## 契约来源
@@ -43,13 +43,14 @@ API 默认前缀为 `/api/v1`。字段、枚举和响应的最终事实来源依
 | 路由组 | 主要模块 | 演进说明 |
 | --- | --- | --- |
 | `/dashboard/*` | 当前工作台 API 投影 | Web 由 `/home` 消费，后续替换为目标 read model |
-| `/markets/*`、`/watchlists/*`、`/news/*` | 市场与研究输入 API | Web 统一从 `/research` canonical 页面消费 |
+| `/markets/*`、`/watchlists/*`、`/news/*` | 市场与研究输入 API | Web 统一从 `/research/projects` 等具体研究工作区消费 |
 | `/research/*`、研究运行相关端点 | 研究工作区与运行 | 将补齐项目、证据、假设和结论契约 |
-| `/strategies/*`、`/backtests/*` | 量化研究和回测 | 保留为量化分析能力 |
+| `/quant/*` | WealthQuant 数据、实验、模型、制品、风险、优化和长任务 Gateway | 新量化技术事实的唯一 Web API |
+| `/strategies/*`、`/backtests/*` | 旧策略与回测投影 | 仅历史 GET、暂停/退役等治理；不再创建技术结果 |
 | `/portfolios/*`、`/investment-policies/*` | 组合与政策 | 保留并对齐可信组合模型 |
-| `/risk/*`、`/risk-budgets/*` | 风险 | 保留并独立为风险模块 |
+| `/risk/*`、`/risk-budgets/*` | 风险业务治理与历史投影 | RiskCheck/RiskBudget 可写；新技术估计走 `/quant/risk/*` |
 | `/reviews/*` | 复盘 | 保留并补齐当时可知信息与改进任务 |
-| `/jobs/*`、`/workflows/*` | 旧运行模型 API | 迁移到 Task/ProgramRun；Web 只使用 `/tasks` 产品入口 |
+| `/jobs/*`、`/workflows/*` | 旧运行模型 API | 迁移到 Task/ProgramRun；Web 使用 `/tasks/attention` 与 `/tasks/runs` 工作区 |
 
 ### 迁移与隔离中的历史能力
 

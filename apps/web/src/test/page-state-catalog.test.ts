@@ -103,15 +103,15 @@ const expectedStates: StateCode[] = [
 ];
 const expectedEntries = new Map([
   ["HOME", "/home"],
-  ["DATA", "/data"],
-  ["RESEARCH", "/research"],
-  ["QUANT", "/quant"],
-  ["PORTFOLIO", "/portfolio"],
-  ["RISK", "/risk"],
-  ["DECISIONS", "/decisions"],
-  ["REVIEWS", "/reviews"],
-  ["TASKS", "/tasks"],
-  ["SETTINGS", "/settings"],
+  ["DATA", "/data/assets"],
+  ["RESEARCH", "/research/projects"],
+  ["QUANT", "/quant/projects"],
+  ["PORTFOLIO", "/portfolio/accounts"],
+  ["RISK", "/risk/issues"],
+  ["DECISIONS", "/decisions/proposals"],
+  ["REVIEWS", "/reviews/decisions"],
+  ["TASKS", "/tasks/attention"],
+  ["SETTINGS", "/settings/onboarding"],
   ["AI", "global://ai-drawer"],
 ]);
 const fixtureRoot = resolve(process.cwd(), "src/test/fixtures/wealth-os/page-state-catalog");
@@ -146,7 +146,6 @@ describe("fixture-page-state-catalog-v1 核心页面状态清单", () => {
       "SETTINGS",
     ]);
     expect(catalog.surfaces.find((surface) => surface.key === "TASKS")?.current_entries).toEqual([
-      "/tasks",
       "/tasks/[workspace]",
     ]);
     expect(catalog.surfaces.find((surface) => surface.key === "AI")?.current_entries).toEqual([]);

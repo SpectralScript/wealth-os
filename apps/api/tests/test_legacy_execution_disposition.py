@@ -44,8 +44,8 @@ def test_missing_table_disposition_is_rejected(tmp_path: Path) -> None:
 
     errors = validate(REPO_ROOT, _write_manifest(tmp_path, manifest))
 
-    assert any("LEG-DISP-001..026" in error for error in errors)
-    assert any("26 张表" in error for error in errors)
+    assert any("LEG-DISP-001..025" in error for error in errors)
+    assert any("25 张表" in error for error in errors)
 
 
 def test_foreign_key_drift_is_rejected(tmp_path: Path) -> None:

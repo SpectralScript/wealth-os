@@ -61,44 +61,51 @@ describe("WealthOS 主应用导航", () => {
 
     const nav = screen.getByLabelText("一级导航");
     finalNavigation.forEach(([key, label]) => {
-      const control = within(nav).getByRole("link", { name: label });
+      const control = key === "home"
+        ? within(nav).getByRole("link", { name: label })
+        : within(nav).getByRole("button", { name: `展开${label}菜单` });
       expect(control.getAttribute("data-navigation-key")).toBe(key);
     });
     ["市场", "研究", "证券", "量化", "组合", "风险", "学习", "系统", "工作流"]
       .forEach((label) => expect(within(nav).queryByText(label, { selector: "span" })).toBeNull());
   });
 
-  it("全部一级框架均可由键盘进入且具有可见焦点", () => {
+  it("容器型一级菜单可由键盘聚焦，但不包含页面 href", () => {
     render(<MainShell><div>内容</div></MainShell>);
 
     const nav = screen.getByLabelText("一级导航");
-    const quant = within(nav).getByRole("link", { name: "量化分析" });
-    const tasks = within(nav).getByRole("link", { name: "任务管理" });
+    const quant = within(nav).getByRole("button", { name: "展开量化分析菜单" });
+    const tasks = within(nav).getByRole("button", { name: "展开任务管理菜单" });
 
     [quant, tasks].forEach((item) => {
       expect(item.tabIndex).toBe(0);
       expect(item.getAttribute("class")).toContain("focus-visible:ring-2");
     });
-    expect(quant.getAttribute("href")).toBe("/quant");
-    expect(tasks.getAttribute("href")).toBe("/tasks");
+    expect(quant.getAttribute("href")).toBeNull();
+    expect(tasks.getAttribute("href")).toBeNull();
   });
 
   it.each(existingNavigationCases)(
-    "%s 为一级入口提供当前页语义和面包屑",
-    (pathname, label, detail, hasParentLink) => {
+    "%s 为真实页面提供当前页语义和面包屑",
+    (pathname, label, detail, hasContainer) => {
       navigationMock.pathname = pathname;
       render(<MainShell><div>内容</div></MainShell>);
 
       const nav = screen.getByLabelText("一级导航");
-      expect(within(nav).getByRole("link", { name: label }).getAttribute("aria-current")).toBe("page");
+      const primaryControl = hasContainer
+        ? within(nav).getByRole("button", { name: `收起${label}菜单` })
+        : within(nav).getByRole("link", { name: label });
+      if (hasContainer) {
+        expect(primaryControl.getAttribute("data-active")).toBe("true");
+        expect(primaryControl.getAttribute("aria-current")).toBeNull();
+      } else {
+        expect(primaryControl.getAttribute("aria-current")).toBe("page");
+      }
 
       const breadcrumb = screen.getByRole("navigation", { name: "所在页面" });
       expect(within(breadcrumb).getByText(detail).getAttribute("aria-current")).toBe("page");
-      if (hasParentLink) {
-        expect(within(breadcrumb).getByRole("link", { name: label })).toBeTruthy();
-      } else {
-        expect(within(breadcrumb).queryByRole("link")).toBeNull();
-      }
+      expect(within(breadcrumb).queryByRole("link")).toBeNull();
+      if (hasContainer) expect(within(breadcrumb).getByText(label)).toBeTruthy();
     },
   );
 
@@ -173,13 +180,14 @@ describe("WealthOS 主应用导航", () => {
     render(<MainShell><div>内容</div></MainShell>);
 
     const quant = within(screen.getByLabelText("一级导航"))
-      .getByRole("link", { name: "量化分析" });
+      .getByRole("button", { name: "收起量化分析菜单" });
     expect(quant.getAttribute("data-active")).toBe("true");
-    expect(quant.getAttribute("aria-current")).toBe("page");
+    expect(quant.getAttribute("aria-current")).toBeNull();
     expect(screen.getByLabelText("量化分析二级导航")).toBeTruthy();
 
     const breadcrumb = screen.getByRole("navigation", { name: "所在页面" });
-    expect(within(breadcrumb).getByRole("link", { name: "量化分析" })).toBeTruthy();
+    expect(within(breadcrumb).queryByRole("link")).toBeNull();
+    expect(within(breadcrumb).getByText("量化分析")).toBeTruthy();
     expect(within(breadcrumb).getByText("模型评估").getAttribute("aria-current")).toBe("page");
   });
 
@@ -188,7 +196,7 @@ describe("WealthOS 主应用导航", () => {
     render(<MainShell><div>内容</div></MainShell>);
 
     const nav = screen.getByLabelText("一级导航");
-    expect(within(nav).getByRole("link", { name: "投资研究" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("button", { name: "收起投资研究菜单" }).getAttribute("data-active")).toBe("true");
     expect(within(nav).queryByText("证券", { selector: "span" })).toBeNull();
   });
 
@@ -197,14 +205,16 @@ describe("WealthOS 主应用导航", () => {
     render(<MainShell><div>内容</div></MainShell>);
 
     expect(screen.getByLabelText("投资研究二级导航")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "收起投资研究菜单" }));
+    const container = screen.getByRole("button", { name: "收起投资研究菜单" });
+    expect(container.getAttribute("href")).toBeNull();
+    fireEvent.click(container);
     expect(screen.queryByLabelText("投资研究二级导航")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "展开投资研究菜单" }));
     expect(screen.getByLabelText("投资研究二级导航")).toBeTruthy();
   });
 
   it("非工作台页面按当前职责排序每日恢复入口", () => {
-    navigationMock.pathname = "/risk";
+    navigationMock.pathname = "/risk/issues";
     render(<MainShell><div>内容</div></MainShell>);
 
     const actions = screen.getByLabelText("每日投资操作");

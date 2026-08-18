@@ -2,7 +2,7 @@
 
 类型：代码能力到需求台账的覆盖清单
 状态：维护中
-最后核验：2026-08-13
+最后核验：2026-08-18
 本文把当前页面、API、应用服务、模型、任务运行和运维能力映射到[需求追踪矩阵](wealth-os-requirement-traceability.md)，并为每项能力指定唯一主处置。模块级结论和差距仍见[当前实现映射](wealth-os-implementation-map.md)，状态字段的分层和迁移风险见[状态语义目录](wealth-os-state-semantics.md)，页面与代码深链的目标入口见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
 ## 处置语义
@@ -40,10 +40,10 @@
 | CAP-API-001 | API | `apps/api/app/main.py` | API 装配、根元数据和 metrics | SYS-03，SYS-06，SYS-10 | 复用 | 保留组合根；后续门禁限制不合规 router 与调度装配 |
 | CAP-API-002 | API | `apps/api/app/api/v1/auth.py`，`apps/api/app/api/v1/health.py`，`apps/api/app/api/v1/system.py` | 身份、健康和系统状态端点 | SYS-03，SYS-06，SYS-09，SYS-10 | 复用 | 保留公共能力并补用户可理解的诊断投影 |
 | CAP-API-003 | API | `apps/api/app/api/v1/settings.py` | 设置聚合端点 | CONN-07，CONN-08，SYS-04，SYS-06 | 改造 | 拆分个人偏好与 Connection 公共契约 |
-| CAP-API-004 | API | `apps/api/app/api/v1/data_platform.py` | 数据平台控制面与查询端点 | DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 复用 | 数据核心保留；产品入口和导入契约另行补齐 |
+| CAP-API-004 | API | `apps/api/app/api/v1/data_platform.py` | 数据平台控制面与查询端点 | DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | L1—L4 核心迁往 WealthQuant；本端点保留 HTTP 鉴权和产品语义并统一通过 QuantGateway 调用 |
 | CAP-API-005 | API | `apps/api/app/api/v1/dashboard.py` | 工作台读投影端点 | HOME-01，HOME-02，HOME-03 | 改造 | 建立目标 Home read model 并保持旧接口兼容期 |
 | CAP-API-006 | API | `apps/api/app/api/v1/markets.py`，`apps/api/app/api/v1/news.py`，`apps/api/app/api/v1/watchlists.py`，`apps/api/app/api/v1/research_overview.py`，`apps/api/app/api/v1/research_runs.py` | 市场、资料、关注和研究运行端点 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | 引入研究项目、材料、证据、假设和结论目标契约 |
-| CAP-API-007 | API | `apps/api/app/api/v1/strategies.py`，`apps/api/app/api/v1/backtests.py` | 策略、模型和回测端点 | QNT-02，QNT-04，QNT-05，QNT-07，QNT-09，QNT-10 | 改造 | 收敛到 QuantProject/Experiment 和非交易采用语义 |
+| CAP-API-007 | API | `apps/api/app/api/v1/strategies.py`，`apps/api/app/api/v1/backtests.py`，`apps/api/app/api/v1/quant_runtime.py` | 策略、模型、回测与 development 权威量化端点 | QNT-02，QNT-04，QNT-05，QNT-07，QNT-09，QNT-10 | 改造 | M6.8 已建立统一 QuantGateway/Worker 入口并关闭重叠旧事件回测与 Qlib 创建入口；继续收敛 QuantProject/Experiment 和非交易采用语义 |
 | CAP-API-008 | API | `apps/api/app/api/v1/portfolios.py`，`apps/api/app/api/v1/policies.py`，`apps/api/app/api/v1/portfolio_optimizations.py`，`apps/api/app/api/v1/rebalance.py` | 组合、政策、优化与再平衡端点 | PTF-02，PTF-04，PTF-05，PTF-06，PTF-10，PTF-12 | 改造 | 建立可信组合入口并移除建议对 OrderPlan 的依赖 |
 | CAP-API-009 | API | `apps/api/app/api/v1/risk.py`，`apps/api/app/api/v1/risk_budgets.py` | 风险指标、规则与预算端点 | RSK-01，RSK-03，RSK-06，RSK-09，RSK-10 | 改造 | 补风险事项、警报、例外和跨模块影响关系 |
 | CAP-API-010 | API | `apps/api/app/api/v1/reviews.py` | 复盘端点 | REV-01，REV-02，REV-03，REV-08 | 改造 | 统一 Review 契约并引用当时版本 |
@@ -57,17 +57,17 @@
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CAP-APP-001 | 应用服务 | `apps/api/app/application/data/**/*.py` | 数据目录、来源、运行、质量、快照、发布、查询、导出与自动化应用层 | DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 复用 | 保持数据核心，不把应用运行状态冒充业务 Task |
+| CAP-APP-001 | 应用服务 | `apps/api/app/application/data/**/*.py` | 数据目录、来源、运行、质量、快照、发布、查询、导出与自动化应用层 | DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | L1—L4 与量化数据用例迁往 WealthQuant；平台权限、ProgramRun 和业务关联留在 WealthOS |
 | CAP-APP-002 | 应用服务 | `apps/api/app/application/data_consumers/*.py` | 研究、回测、风险、绩效和交易数据消费者 | DATA-08，QNT-02，PTF-07，RSK-01，DEC-05 | 改造 | 消费者改为引用目标业务对象和版本，不复制事实 |
 | CAP-APP-003 | 应用服务 | `apps/api/app/application/corporate_actions.py`，`apps/api/app/application/market_state_data.py`，`apps/api/app/application/reference_event_data.py` | 公司行动、市场状态与参考事件应用投影 | DATA-05，DATA-06，PTF-03，RES-01 | 复用 | 保留稳定事实与时间语义 |
 | CAP-APP-004 | 应用服务 | `apps/api/app/application/dashboard_projection.py` | 工作台组合投影 | HOME-01，HOME-02，HOME-03 | 改造 | 迁移到 Home read model 并去除旧交易/Workflow 假设 |
-| CAP-APP-005 | 应用服务 | `apps/api/app/application/backtest_projections.py`，`apps/api/app/application/research_data.py`，`apps/api/app/application/research_data_context.py`，`apps/api/app/application/research_overview.py`，`apps/api/app/application/strategy_health.py`，`apps/api/app/application/strategy_projections.py` | 研究、量化和模型健康投影 | RES-03，RES-05，RES-11，QNT-04，QNT-05，QNT-07，QNT-12 | 改造 | 分离研究事实、量化运行和模型采用状态 |
+| CAP-APP-005 | 应用服务 | `apps/api/app/application/backtest_projections.py`，`apps/api/app/application/quant_gateway.py`，`apps/api/app/application/quant_authority.py`，`apps/api/app/application/quant_shadow.py`，`apps/api/app/application/quant_portfolio_optimization.py`，`apps/api/app/application/quant_retirement.py`，`apps/api/app/application/research_data.py`，`apps/api/app/application/research_data_context.py`，`apps/api/app/application/research_overview.py`，`apps/api/app/application/strategy_health.py`，`apps/api/app/application/strategy_projections.py` | 研究、量化、QuantGateway 端口、development 权威、能力级 shadow/cutover、退役门禁和模型健康投影 | RES-03，RES-05，RES-11，QNT-04，QNT-05，QNT-07，QNT-12 | 改造 | M6.8 已绑定 development 权威决定并保持非开发失败关闭；M6.5 绿地重审将平台 adapter/ORM/业务事实与开发数据明确 KEEP，首次非开发部署前恢复 M6.1 |
 | CAP-APP-006 | 应用服务 | `apps/api/app/application/performance_data.py`，`apps/api/app/application/rebalance.py`，`apps/api/app/application/risk_data.py`，`apps/api/app/application/trading_data.py`，`apps/api/app/application/review_workspace.py`，`apps/api/app/application/reviews.py` | 组合、风险、建议、交易和复盘应用投影 | PTF-06，PTF-07，PTF-08，PTF-10，RSK-01，DEC-05，REV-03 | 改造 | 按目标事实所有者拆分读写和版本引用 |
 | CAP-APP-007 | 应用服务 | `apps/api/app/application/jobs.py`，`apps/api/app/application/settings_overview.py` | Job 生命周期与设置聚合 | TASK-03，TASK-09，TASK-12，SYS-03，SYS-04 | 改造 | Job 映射 ProgramRun；设置按公共能力重组 |
 | CAP-APP-008 | 应用服务 | `apps/api/app/application/orders.py` | 模拟订单与历史订单事实应用服务 | DEC-08，DEC-09，DEC-10 | 改造 | 外部券商操作编排已删除；只保留 simulated/sandbox 命令和历史事实读取 |
 | CAP-APP-009 | 应用服务 | `apps/api/app/services/auth.py`，`apps/api/app/services/health.py`，`apps/api/app/services/system_status.py` | 身份、健康和系统状态服务 | SYS-03，SYS-06，SYS-09，SYS-10 | 复用 | 保留公共服务并补统一诊断摘要 |
 | CAP-APP-010 | 应用服务 | `apps/api/app/services/corporate_action_lineage.py`，`apps/api/app/services/corporate_actions.py`，`apps/api/app/services/data_platform_quality.py`，`apps/api/app/services/data_platform_sources.py`，`apps/api/app/services/fx_rates.py`，`apps/api/app/services/instrument_classifications.py`，`apps/api/app/services/instrument_identity.py`，`apps/api/app/services/instrument_lifecycle.py`，`apps/api/app/services/market.py`，`apps/api/app/services/market_import.py`，`apps/api/app/services/market_seed.py`，`apps/api/app/services/news.py`，`apps/api/app/services/price_adjustments.py`，`apps/api/app/services/watchlist.py` | 市场、证券、来源、质量和公司行动服务 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-12，RES-01，RES-02，PTF-03 | 复用 | 稳定输入继续复用；入口和领域投影在负责模块收敛 |
-| CAP-APP-011 | 应用服务 | `apps/api/app/services/backtests.py`，`apps/api/app/services/external_factor_artifacts.py`，`apps/api/app/services/factor_model_releases.py`，`apps/api/app/services/factor_research_labels.py`，`apps/api/app/services/research_jobs.py`，`apps/api/app/services/research_quality.py`，`apps/api/app/services/research_runs.py`，`apps/api/app/services/run_artifacts.py`，`apps/api/app/services/strategy_health_alerts.py`，`apps/api/app/services/strategy_lifecycle.py`，`apps/api/app/services/strategy_promotions.py`，`apps/api/app/services/strategy_signals.py` | 研究运行、因子、策略、回测和产物服务 | RES-03，RES-11，QNT-02，QNT-04，QNT-06，QNT-07，QNT-09，QNT-10，QNT-12 | 改造 | 保留可复现计算，去除 Paper/交易准入作为目标的生命周期语义 |
+| CAP-APP-011 | 应用服务 | `apps/api/app/services/backtests.py`，`apps/api/app/services/external_factor_artifacts.py`，`apps/api/app/services/factor_model_releases.py`，`apps/api/app/services/quant_jobs.py`，`apps/api/app/services/research_quality.py`，`apps/api/app/services/research_runs.py`，`apps/api/app/services/run_artifacts.py`，`apps/api/app/services/strategy_health_alerts.py`，`apps/api/app/services/strategy_lifecycle.py`，`apps/api/app/services/strategy_promotions.py`，`apps/api/app/services/strategy_signals.py` | 历史研究/回测读取、平台治理、原生量化任务和制品引用 | RES-03，RES-11，QNT-02，QNT-04，QNT-06，QNT-07，QNT-09，QNT-10，QNT-12 | 改造 | M6.11 已删除旧 Python writer/执行链；新长量化任务只经 Quant Worker 调用 WealthQuant，平台保留 Job 生命周期、历史读取和研究审阅 |
 | CAP-APP-012 | 应用服务 | `apps/api/app/services/brinson_attribution.py`，`apps/api/app/services/factor_exposures.py`，`apps/api/app/services/factor_performance_attribution.py`，`apps/api/app/services/industry_lookthrough.py`，`apps/api/app/services/ledger_snapshots.py`，`apps/api/app/services/policy.py`，`apps/api/app/services/portfolio.py`，`apps/api/app/services/portfolio_optimizations.py`，`apps/api/app/services/position_lots.py`，`apps/api/app/services/rebalance.py`，`apps/api/app/services/reconciliation.py`，`apps/api/app/services/reviews.py`，`apps/api/app/services/risk.py`，`apps/api/app/services/risk_analytics.py`，`apps/api/app/services/risk_budget.py`，`apps/api/app/services/trading.py`，`apps/api/app/services/transaction_costs.py`，`apps/api/app/services/xirr.py` | 组合、绩效、风险、建议、交易与复盘服务 | PTF-03，PTF-04，PTF-06，PTF-07，PTF-08，PTF-10，PTF-11，RSK-01，RSK-06，DEC-05，REV-03 | 改造 | 保留数值与账本能力，拆分正式事实、建议、决定和外部执行记录 |
 | CAP-APP-013 | 应用服务 | `apps/api/app/services/jobs.py` | 当前 Job 执行状态服务 | TASK-03，TASK-07，TASK-09，TASK-10，TASK-12 | 改造 | 研究 Worker 仍在使用；ProgramRun 切换后物理删除，不双写、不提供旧 service facade |
 | CAP-APP-014 | 应用服务 | `apps/api/app/services/broker_events.py`，`apps/api/app/services/broker_status.py`，`apps/api/app/services/fx_conversions.py`，`apps/api/app/services/market_execution.py`，`apps/api/app/services/orders.py` | 模拟订单、内部换汇计划与历史外部事实投影 | DEC-08，DEC-09，DEC-10，CONN-08 | 改造 | connector、凭证、准入、安全门和自动提交已物理删除；后续只迁移合法历史事实语义 |
@@ -80,11 +80,10 @@
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CAP-MODEL-001 | 模型 | `apps/api/app/domain/data/**/*.py`，`apps/api/app/infrastructure/data/*models.py`，`apps/api/app/infrastructure/data/materialized_standard_data.py` | 数据平台领域对象与 L1/L2 分区、Snapshot 持久化模型 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 复用 | 数据核心继续作为唯一数据事实；标准数据只走正式分层物化路径 |
+| CAP-MODEL-001 | 模型 | `apps/api/app/domain/data/**/*.py`，`apps/api/app/infrastructure/data/*models.py`，`apps/api/app/infrastructure/data/materialized_standard_data.py` | 数据平台领域对象与 L1/L2 分区、Snapshot 持久化模型 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | 作为迁移来源冻结；L1—L4 技术事实迁往 WealthQuant，WealthOS 只保留稳定引用与可重建投影 |
 | CAP-MODEL-002 | 模型 | `apps/api/app/models/auth.py` | 用户、角色、会话和审计模型 | SYS-06，SYS-09 | 复用 | 保留身份与审计事实 |
 | CAP-MODEL-003 | 模型 | `apps/api/app/models/market.py`，`apps/api/app/models/corporate_action.py` | 证券、市场和公司行动模型 | DATA-03，DATA-05，DATA-06，PTF-03，RES-01 | 复用 | 保留稳定身份和参考事实 |
 | CAP-MODEL-004 | 模型 | `apps/api/app/models/research.py`，`apps/api/app/models/news.py`，`apps/api/app/models/watchlist.py` | 研究运行、新闻和关注列表模型 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | 新建研究聚合并保留现有运行/列表兼容引用 |
-| CAP-MODEL-005 | 模型 | `apps/api/app/models/backtest.py`，`apps/api/app/models/strategy.py` | 策略、因子和回测模型 | QNT-01，QNT-02，QNT-04，QNT-06，QNT-07，QNT-09，QNT-10 | 改造 | 引入 QuantProject/Experiment 并调整采用语义 |
 | CAP-MODEL-006 | 模型 | `apps/api/app/models/ledger.py`，`apps/api/app/models/portfolio.py`，`apps/api/app/models/policy.py`，`apps/api/app/models/optimization.py`，`apps/api/app/models/rebalance.py` | 账本、组合、政策、优化和再平衡模型 | PTF-02，PTF-03，PTF-04，PTF-05，PTF-06，PTF-10，PTF-11，PTF-12，RSK-01，RSK-06 | 改造 | 保留事实和计算，移除建议对订单模型的结构依赖 |
 | CAP-MODEL-007 | 模型 | `apps/api/app/models/review.py` | 日、月、交易、回撤和错误复盘模型 | REV-01，REV-02，REV-03，REV-04，REV-08 | 改造 | 建立统一 Review 与 Decision 引用，不覆盖历史具体表 |
 | CAP-MODEL-008 | 模型 | `apps/api/app/models/job.py`，`apps/api/app/models/workflow.py` | 当前 Job 执行模型与 Workflow 只读迁移来源 | TASK-01，TASK-02，TASK-03，TASK-05，TASK-08，TASK-12 | 改造 | Workflow 产品面已删除；ORM 只供一次性数据审计，验证迁移后删除。Job 在 Worker 原子切换后删除；Data/Research domain run 保留 |
@@ -97,15 +96,15 @@
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CAP-TASK-001 | 任务 | `apps/api/app/workers/data/**/*.py`，`apps/api/app/workers/data_celery_app.py`，`apps/api/app/workers/data_platform_tasks.py` | 数据 durable Worker、outbox、调度和恢复 | DATA-06，DATA-07，CONN-09，TASK-03，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 保留 durable 执行；通过 ProgramRun 投影公开统一运行证据 |
-| CAP-TASK-002 | 任务 | `apps/api/app/workers/celery_app.py`，`apps/api/app/workers/dispatcher.py`，`apps/api/app/workers/pdf_text_runner.py`，`apps/api/app/workers/performance_tasks.py`，`apps/api/app/workers/research_tasks.py`，`apps/api/app/jobs/**/*.py`，`apps/api/app/sandbox/**/*.py` | 研究、回测、绩效、PDF 与隔离运行 | RES-03，QNT-03，QNT-04，PTF-07，TASK-03，TASK-07，TASK-09，TASK-12 | 改造 | 映射 ProgramRun、统一 fingerprint/产物/恢复，不立即合并领域运行表 |
+| CAP-TASK-001 | 任务 | `apps/api/app/workers/data/**/*.py`，`apps/api/app/workers/data_celery_app.py`，`apps/api/app/workers/data_platform_tasks.py` | 数据 durable Worker、outbox、调度和恢复 | DATA-06，DATA-07，CONN-09，TASK-03，TASK-07，TASK-09，TASK-10，TASK-12 | 改造 | 数据执行用例迁往 WealthQuant；Celery、outbox 投递、ProgramRun 和平台恢复入口留在 WealthOS adapter |
+| CAP-TASK-002 | 任务 | `apps/api/app/workers/celery_app.py`，`apps/api/app/workers/dispatcher.py`，`apps/api/app/workers/quant_tasks.py`，`apps/api/app/workers/pdf_text_runner.py`，`apps/api/app/workers/performance_tasks.py`，`apps/api/app/jobs/**/*.py` | Quant Worker、绩效、PDF 与任务恢复 | RES-03，QNT-03，QNT-04，PTF-07，TASK-03，TASK-07，TASK-09，TASK-12 | 改造 | M6.11 后 Dispatcher 仅投递四类 `quant_*`；旧 Research task 与 Sandbox 已删除，平台继续统一 Job 生命周期和恢复 |
 
 ## 运维
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
 | CAP-OPS-001 | 运维 | `compose*.yml` | 多环境 Compose 与 Worker/Scheduler 装配 | CONN-04，TASK-09，SYS-03，SYS-08，SYS-10 | 改造 | 保留多环境基线，移除 broker 默认装配并补目标环境验收 |
-| CAP-OPS-002 | 运维 | `scripts/wealth-os`，`Makefile` | 统一开发、测试、验证和部署入口 | SYS-03，SYS-08，SYS-10 | 复用 | 继续作为唯一管理入口并保持兼容检查 |
+| CAP-OPS-002 | 运维 | `scripts/wealth-os`，`Makefile` | 统一开发、测试、验证、部署和 M6.1 生产只读盘点入口 | SYS-03，SYS-07，SYS-08，SYS-10 | 复用 | 继续作为唯一管理入口；inventory 强制使用只读采集器、显式确认和脱敏报告 |
 | CAP-OPS-003 | 运维 | `.github/workflows/*.yml` | CI 与生产部署工作流 | TASK-09，SYS-03，SYS-08，SYS-10 | 改造 | 保留门禁，发布前补最终安全、迁移和人工批准证据 |
 | CAP-OPS-004 | 运维 | `scripts/ops/backup_postgres.sh`，`scripts/ops/restore_postgres.sh`，`scripts/ops/postgres_backup_manifest.py`，`scripts/ops/sync_minio.sh`，`infra/backup/README.md` | PostgreSQL 与对象存储备份恢复 | SYS-07，SYS-08 | 改造 | PostgreSQL 已有不可变 manifest/checksum、保护性隔离恢复和重复演练；后续统一命名并补对象存储/配置恢复与用户入口 |
 | CAP-OPS-005 | 运维 | `scripts/ops/backup_clickhouse.sh` | 旧 ClickHouse 备份脚本 | SYS-08 | 退役 | 当前运行栈无 ClickHouse，确认无保留数据后再删除 |
@@ -123,4 +122,4 @@
 python3 scripts/verify_wealth_os_implementation_map.py
 ```
 
-当前文件基线为 38 个页面、29 个 API/route 入口文件、121 个应用服务文件、59 个模型/领域模型文件、15 个任务运行文件和 28 个运维文件，共 290 个代码与运维锚点，由 71 项互斥规则覆盖。新增、移动或删除这些范围内的文件时必须同步本清单；校验器不以总数替代逐路径覆盖。
+当前文件基线为 18 个页面、30 个 API/route 入口文件、137 个应用服务文件、62 个模型/领域模型文件、14 个任务运行文件和 28 个运维文件，共 289 个代码与运维锚点，由 69 项互斥规则覆盖。新增、移动或删除这些范围内的文件时必须同步本清单；校验器不以总数替代逐路径覆盖。

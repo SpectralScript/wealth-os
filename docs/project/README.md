@@ -2,7 +2,7 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-08-12
+最后核验：2026-08-18
 
 本目录只保留当前路线、代码状态、实现映射、架构契约和验证资料。开发路线只使用 `R01` 至 `R07` 一套阶段编号；历史实现过程通过 Git、PR、CI 和发布制品查询。
 
@@ -10,6 +10,21 @@
 
 - [当前代码状态](status.md)：当前实现、可用页面、技术结构、主要缺口和接手入口。
 - [开发路线](wealth-os-development-plan.md)：`R01` 至 `R07` 的唯一阶段顺序、能力范围、阶段出口和工程门禁。
+- [WealthQuant 迁移重构计划](wealth-quant-migration-plan.md)：现有数据/量化核心的目标归属、提取、切换、验证、清理和回滚。
+- [WealthQuant M0 迁移台账](wealth-quant-migration-inventory.md)：M0 的源码、表、对象前缀、reader/writer、配置、入口、测试、生产测量缺口和回滚锚点。
+- [WealthQuant M1 数据契约兼容边界](wealth-quant-m1-data-contract.md)：已冻结 L1/L2/Snapshot v1 的跨工程映射、不变量和接入门禁。
+- [WealthQuant M6.1 生产只读盘点](wealth-quant-m6-1-production-readonly-inventory.md)：生产表、对象、writer 和只读身份的采集契约、当前阻断与完成定义。
+- [WealthQuant M6.2 生产适配能力](wealth-quant-m6-2-production-adapters.md)：来源、对象、量化引擎与旧 identity adapter 的实现状态和生产门禁。
+- [WealthQuant M6.3 QuantGateway 扩展](wealth-quant-m6-3-quant-gateway.md)：同步研究计算、optional dependency 和只读迁移规划的平台端口边界。
+- [WealthQuant M6.4 逐能力 shadow 与切换](wealth-quant-m6-4-shadow-cutover.md)：能力级路由、hash-only 差异证据、样本 assessment、fail-closed 门禁与组合优化先导。
+- [WealthQuant M6.5 旧实现与数据退役](wealth-quant-m6-5-retirement.md)：development-only 绿地证据、精确清理台账、零阻断 assessment、永久保留项和首次非开发部署门禁。
+- [WealthQuant M6.6 稳定公共接口](wealth-quant-m6-6-stable-public-api.md)：独立 `open_quant` facade、安全 CLI、public/v1 基线和 M6.7 平台接线边界。
+- [WealthQuant M6.7 Gateway 与 Worker](wealth-quant-m6-7-gateway-worker.md)：完整平台端口、共享 runtime、原生长任务、幂等/取消/恢复与错误映射。
+- [WealthQuant M6.8 development 权威切换](wealth-quant-m6-8-development-authority.md)：绿地决定、统一量化 API、旧重叠入口失败关闭、环境门禁和回滚。
+- [WealthQuant M6.9 事实归属、旧代码清理和独立发布](wealth-quant-m6-9-ownership-cleanup-release.md)：唯一事实 writer、旧事件回测/Qlib 退役、不可变 release manifest 和制品消费门禁。
+- [WealthQuant M6.12 L1—L4 数据事实切换](wealth-quant-m6-12-l1-l4-data-fact-cutover.md)：development 的技术事实单一 writer、旧数据入口关闭、Snapshot 分区投影和回滚边界。
+- [WealthQuant M6.13 风险、模型、制品和量化 ORM 收口](wealth-quant-m6-13-risk-model-artifact-orm-closure.md)：关闭剩余技术 writer、冻结历史 ORM 处置，并以 QuantGateway 暴露风险、优化、Artifact 和 Model Registry。
+- [WealthQuant M6.15 迁移关闭审计](wealth-quant-m6-15-migration-closure-audit.md)：以 15 项机器控制关闭 development 迁移，冻结精确发布身份并明确未验证的非开发与远端发布边界。
 
 ## 当前代码映射
 

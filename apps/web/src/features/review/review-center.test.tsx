@@ -772,7 +772,7 @@ describe("复盘", () => {
       within(emptyTradeReviewState as HTMLElement)
         .getByRole("link", { name: "查看外部事实" })
         .getAttribute("href"),
-    ).toBe("/decisions");
+    ).toBe("/decisions/external-facts");
 
     expect(screen.getByRole("heading", { name: "暂无错误沉淀" })).toBeTruthy();
     const emptyMistakeState = screen
@@ -817,7 +817,7 @@ describe("复盘", () => {
         .getByRole("link", { name: "查看外部事实" })
         .getAttribute("href"),
     ).toBe(
-      "/decisions",
+      "/decisions/external-facts",
     );
     expect((screen.getByRole("button", { name: "保存交易复盘" }) as HTMLButtonElement).disabled).toBe(
       true,
@@ -908,10 +908,10 @@ describe("复盘", () => {
       "/quant/projects?signal_id=signal-1",
     );
     expect(screen.getByRole("link", { name: "查看关联决策" }).getAttribute("href")).toBe(
-      "/decisions",
+      "/decisions/proposals",
     );
     expect(screen.getByRole("link", { name: "查看执行事实" }).getAttribute("href")).toBe(
-      "/decisions",
+      "/decisions/external-facts",
     );
 
     fireEvent.change(screen.getByLabelText("执行偏差"), {
@@ -1214,7 +1214,7 @@ describe("复盘", () => {
       within(emptyAttributionState as HTMLElement)
         .getByRole("link", { name: "同步成交与资金" })
         .getAttribute("href"),
-    ).toBe("/data/runs");
+    ).toBe("/data/sources");
     expect(
       within(emptyAttributionState as HTMLElement)
         .getByRole("link", { name: "查看交易复盘" })
@@ -1239,7 +1239,7 @@ describe("复盘", () => {
       within(emptyDailyPerformanceState as HTMLElement)
         .getByRole("link", { name: "同步成交与资金" })
         .getAttribute("href"),
-    ).toBe("/data/runs");
+    ).toBe("/data/sources");
     expect(screen.getByRole("heading", { name: "暂无周期总结" })).toBeTruthy();
     expect(
       (screen.getByRole("button", { name: "生成周期总结" }) as HTMLButtonElement).disabled,
@@ -1257,7 +1257,7 @@ describe("复盘", () => {
       within(emptyMonthlyReviewState as HTMLElement)
         .getByRole("link", { name: "同步成交与资金" })
         .getAttribute("href"),
-    ).toBe("/data/runs");
+    ).toBe("/data/sources");
     expect(
       within(emptyMonthlyReviewState as HTMLElement)
         .getByRole("link", { name: "查看交易复盘" })

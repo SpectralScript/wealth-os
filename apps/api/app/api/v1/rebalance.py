@@ -12,7 +12,6 @@ from app.application.rebalance import (
     approve_rebalance_use_case,
     batch_approve_rebalance_use_case,
     calculate_rebalance_proposal_use_case,
-    compose_target_portfolio_use_case,
     create_rebalance_fx_plan_use_case,
     create_target_portfolio_use_case,
     query_rebalance_proposals,
@@ -23,7 +22,6 @@ from app.db.session import get_db
 from app.models import User
 from app.schemas.fx_conversion import FxConversionPlanRead
 from app.schemas.rebalance import (
-    MultiStrategyTargetCreate,
     RebalanceAdjustRequest,
     RebalanceApproveRequest,
     RebalanceBatchApproveRequest,
@@ -40,28 +38,6 @@ router = APIRouter(prefix="/rebalance", tags=["rebalance"])
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Limit = Annotated[int, Query(ge=1, le=100)]
-
-
-@router.post(
-    "/targets/compose",
-    response_model=TargetPortfolioRead,
-    status_code=status.HTTP_201_CREATED,
-    summary="合并多策略目标组合",
-    description="按资金袖套分配合并多个策略版本，并保留每个证券的策略贡献证据。",
-)
-def post_multi_strategy_target(
-    payload: MultiStrategyTargetCreate,
-    current_user: CurrentUser,
-    db: DbSession,
-) -> TargetPortfolioRead:
-    try:
-        return compose_target_portfolio_use_case(
-            db,
-            user_id=current_user.id,
-            payload=payload,
-        )
-    except TargetPortfolioValidationError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.post(

@@ -24,25 +24,25 @@ import { StatusPill } from "@/components/ui/status-pill";
 
 const moduleDirectory = [
   { key: "home", title: "工作台", href: "/home", description: "统一入口，查看业务状态、待办与最近工作。", icon: Home },
-  { key: "data", title: "数据管理", href: "/data", description: "准备、检查、冻结、读取和恢复可信投资数据。", icon: Database },
-  { ...foundationModuleDefinitions.research, href: "/research", icon: Search },
-  { ...foundationModuleDefinitions.quant, href: "/quant", icon: FlaskConical },
-  { ...foundationModuleDefinitions.portfolio, href: "/portfolio", icon: BriefcaseBusiness },
-  { ...foundationModuleDefinitions.risk, href: "/risk", icon: ShieldCheck },
-  { ...foundationModuleDefinitions.decisions, href: "/decisions", icon: ClipboardCheck },
-  { ...foundationModuleDefinitions.reviews, href: "/reviews", icon: BookOpenCheck },
-  { ...foundationModuleDefinitions.tasks, href: "/tasks", icon: ListTodo },
-  { ...foundationModuleDefinitions.settings, href: "/settings", icon: Settings },
+  { key: "data", title: "数据管理", href: "/data/assets", description: "准备、检查、冻结、读取和恢复可信投资数据。", icon: Database },
+  { ...foundationModuleDefinitions.research, href: "/research/projects", icon: Search },
+  { ...foundationModuleDefinitions.quant, href: "/quant/projects", icon: FlaskConical },
+  { ...foundationModuleDefinitions.portfolio, href: "/portfolio/accounts", icon: BriefcaseBusiness },
+  { ...foundationModuleDefinitions.risk, href: "/risk/issues", icon: ShieldCheck },
+  { ...foundationModuleDefinitions.decisions, href: "/decisions/proposals", icon: ClipboardCheck },
+  { ...foundationModuleDefinitions.reviews, href: "/reviews/decisions", icon: BookOpenCheck },
+  { ...foundationModuleDefinitions.tasks, href: "/tasks/attention", icon: ListTodo },
+  { ...foundationModuleDefinitions.settings, href: "/settings/onboarding", icon: Settings },
 ] as const;
 
 const investmentManagementCycle = [
-  { href: "/data", label: "可信数据" },
-  { href: "/research", label: "研究证据" },
-  { href: "/quant", label: "量化分析" },
-  { href: "/portfolio", label: "组合与风险" },
-  { href: "/decisions", label: "人工决策" },
+  { href: "/data/assets", label: "可信数据" },
+  { href: "/research/evidence", label: "研究证据" },
+  { href: "/quant/projects", label: "量化分析" },
+  { href: "/portfolio/positions", label: "组合与风险" },
+  { href: "/decisions/proposals", label: "人工决策" },
   { href: "/decisions/external-facts", label: "外部事实与对账" },
-  { href: "/reviews", label: "复盘与改进" },
+  { href: "/reviews/decisions", label: "复盘与改进" },
 ] as const;
 
 export function FoundationHomeWorkspace() {

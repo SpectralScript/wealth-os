@@ -1,18 +1,11 @@
 import type {
-  BacktestCreate,
   BacktestEquityPointRead,
   BacktestRunRead,
   BacktestTradeRead,
-  PythonBacktestCreate,
-  PythonBacktestParameterScanCreate,
-  PythonStrategyValidationCreate,
-  PythonVectorizedParameterScanCreate,
-  QlibWorkflowCreate,
 } from "@/types/backtest";
 import type { JobRunRead, JobStatus, JobType } from "@/types/job";
 import type { NewsArticleRead } from "@/types/news";
 import type {
-  FactorModelReleaseCreate,
   FactorModelReleaseRead,
   ResearchDataContextRead,
   ResearchHistoryItemRead,
@@ -22,14 +15,11 @@ import type {
   RunArtifactRead,
 } from "@/types/research";
 import type {
-  PythonStrategyCreate,
   SignalRead,
   StrategyHealthCheckRead,
   StrategyRead,
   StrategyRunRead,
   StrategyVersionLifecycleUpdate,
-  StrategyVersionPromotionCreate,
-  StrategyVersionPromotionRead,
   StrategyVersionRead,
 } from "@/types/strategy";
 import type {
@@ -42,7 +32,6 @@ import type {
 
 import {
   authHeaders,
-  createRequestId,
   getApiBaseUrl,
   getJson,
   ApiClientError,
@@ -50,20 +39,10 @@ import {
   postJson,
 } from "./core";
 
-type ResearchOverviewParams = {
-  highlightedSignalId?: string | null;
-};
-
 export function fetchResearchOverview(
   accessToken: string,
-  params: ResearchOverviewParams = {},
 ): Promise<ResearchOverviewRead> {
-  const searchParams = new URLSearchParams();
-  if (params.highlightedSignalId) {
-    searchParams.set("highlighted_signal_id", params.highlightedSignalId);
-  }
-  const query = searchParams.size > 0 ? `?${searchParams.toString()}` : "";
-  return getJson<ResearchOverviewRead>(`/api/v1/research/overview${query}`, accessToken);
+  return getJson<ResearchOverviewRead>("/api/v1/research/overview", accessToken);
 }
 
 export function fetchResearchDataContext(
@@ -133,35 +112,12 @@ export function fetchStrategies(accessToken: string | null | undefined): Promise
   return getJson<StrategyRead[]>("/api/v1/strategies", accessToken);
 }
 
-export function createPythonStrategy(
-  accessToken: string,
-  payload: PythonStrategyCreate,
-): Promise<StrategyRead> {
-  return postJson<StrategyRead, PythonStrategyCreate>(
-    "/api/v1/strategies/python",
-    payload,
-    accessToken,
-  );
-}
-
 export function fetchStrategyVersions(
   accessToken: string | null | undefined,
   strategyId: string,
 ): Promise<StrategyVersionRead[]> {
   return getJson<StrategyVersionRead[]>(
     `/api/v1/strategies/${encodeURIComponent(strategyId)}/versions`,
-    accessToken,
-  );
-}
-
-export function checkStrategyVersionHealth(
-  accessToken: string,
-  strategyId: string,
-  strategyVersionId: string,
-): Promise<StrategyVersionRead> {
-  return postJson<StrategyVersionRead, Record<string, never>>(
-    `/api/v1/strategies/${encodeURIComponent(strategyId)}/versions/${encodeURIComponent(strategyVersionId)}/health-check`,
-    {},
     accessToken,
   );
 }
@@ -277,73 +233,6 @@ export function fetchBacktests(
   }
   const query = params.toString();
   return getJson<BacktestRunRead[]>(`/api/v1/backtests${query ? `?${query}` : ""}`, accessToken);
-}
-
-export function createBacktest(
-  accessToken: string,
-  payload: BacktestCreate,
-): Promise<BacktestRunRead> {
-  return postJson<BacktestRunRead, BacktestCreate>("/api/v1/backtests", payload, accessToken);
-}
-
-export function createPythonBacktestJob(
-  accessToken: string,
-  payload: PythonBacktestCreate,
-): Promise<JobRunRead> {
-  return postJson<JobRunRead, PythonBacktestCreate>(
-    "/api/v1/backtests/python/runs",
-    payload,
-    accessToken,
-    { "Idempotency-Key": createRequestId() },
-  );
-}
-
-export function createPythonParameterScanJob(
-  accessToken: string,
-  payload: PythonBacktestParameterScanCreate,
-): Promise<JobRunRead> {
-  return postJson<JobRunRead, PythonBacktestParameterScanCreate>(
-    "/api/v1/backtests/python/parameter-scans",
-    payload,
-    accessToken,
-    { "Idempotency-Key": createRequestId() },
-  );
-}
-
-export function createPythonVectorizedScanJob(
-  accessToken: string,
-  payload: PythonVectorizedParameterScanCreate,
-): Promise<JobRunRead> {
-  return postJson<JobRunRead, PythonVectorizedParameterScanCreate>(
-    "/api/v1/backtests/python/vectorized-scans",
-    payload,
-    accessToken,
-    { "Idempotency-Key": createRequestId() },
-  );
-}
-
-export function createPythonStrategyValidationJob(
-  accessToken: string,
-  payload: PythonStrategyValidationCreate,
-): Promise<JobRunRead> {
-  return postJson<JobRunRead, PythonStrategyValidationCreate>(
-    "/api/v1/backtests/python/strategy-validations",
-    payload,
-    accessToken,
-    { "Idempotency-Key": createRequestId() },
-  );
-}
-
-export function createQlibWorkflowJob(
-  accessToken: string,
-  payload: QlibWorkflowCreate,
-): Promise<JobRunRead> {
-  return postJson<JobRunRead, QlibWorkflowCreate>(
-    "/api/v1/research/qlib/workflows",
-    payload,
-    accessToken,
-    { "Idempotency-Key": createRequestId() },
-  );
 }
 
 export function fetchJobs(
@@ -480,34 +369,10 @@ export function reviewResearchRun(
   );
 }
 
-export function promoteStrategyVersion(
-  accessToken: string,
-  researchRunId: string,
-  payload: StrategyVersionPromotionCreate,
-): Promise<StrategyVersionPromotionRead> {
-  return postJson<StrategyVersionPromotionRead, StrategyVersionPromotionCreate>(
-    `/api/v1/research/runs/${encodeURIComponent(researchRunId)}/strategy-promotions`,
-    payload,
-    accessToken,
-  );
-}
-
 export function fetchFactorModelReleases(
   accessToken: string,
 ): Promise<FactorModelReleaseRead[]> {
   return getJson<FactorModelReleaseRead[]>("/api/v1/research/factor-models", accessToken);
-}
-
-export function publishFactorModelRelease(
-  accessToken: string,
-  researchRunId: string,
-  payload: FactorModelReleaseCreate,
-): Promise<FactorModelReleaseRead> {
-  return postJson<FactorModelReleaseRead, FactorModelReleaseCreate>(
-    `/api/v1/research/runs/${encodeURIComponent(researchRunId)}/factor-model-release`,
-    payload,
-    accessToken,
-  );
 }
 
 export function cancelJob(accessToken: string, jobId: string): Promise<JobRunRead> {

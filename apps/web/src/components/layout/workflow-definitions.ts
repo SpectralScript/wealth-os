@@ -135,7 +135,6 @@ export const workflowDefinitions = {
         value: "assets",
         label: "标准数据",
         description: "查找 L2 标准数据，并查看来源绑定、主键、分区存储、按需物化和查询接入。",
-        aliases: ["automations", "runs", "quality", "snapshots", "access"],
         href: "/data/assets",
       },
     ],

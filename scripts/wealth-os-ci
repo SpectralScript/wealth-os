@@ -12,6 +12,13 @@ fail() {
 run_project_contracts() {
   local verifier
   local verifiers=(
+    verify_wealth_quant_migration_inventory.py
+    verify_wealth_quant_release.py
+    verify_wealth_os_m6_1_evidence.py
+    verify_wealth_quant_retirement.py
+    verify_wealth_os_m6_12_data_fact_cutover.py
+    verify_wealth_os_m6_13_quant_orm_closure.py
+    verify_wealth_os_m6_15_migration_closure.py
     verify_wealth_os_requirements.py
     verify_wealth_os_product_boundaries.py
     verify_wealth_os_legacy_execution_inventory.py
@@ -29,7 +36,18 @@ run_project_contracts() {
     verify_wealth_os_url_migration.py
   )
   for verifier in "${verifiers[@]}"; do
-    python3 "${ROOT_DIR}/scripts/${verifier}"
+    if [[ "${verifier}" == "verify_wealth_quant_retirement.py" ]]; then
+      if [[ -x "${ROOT_DIR}/apps/api/.venv/bin/python" ]]; then
+        "${ROOT_DIR}/apps/api/.venv/bin/python" "${ROOT_DIR}/scripts/${verifier}"
+      elif command -v uv >/dev/null 2>&1; then
+        uv run --no-project --with "jsonschema==4.26.0" \
+          python "${ROOT_DIR}/scripts/${verifier}"
+      else
+        fail "M6.5 完整 JSON Schema 门禁需要 apps/api/.venv 或 uv"
+      fi
+    else
+      python3 "${ROOT_DIR}/scripts/${verifier}"
+    fi
   done
 }
 
@@ -40,12 +58,10 @@ run_api() {
   report="${report_dir}/pytest.xml"
   trap 'rm -rf "${report_dir}"' RETURN
 
-  uv run --directory "${ROOT_DIR}/apps/api" ruff check . \
-    ../../packages/wealth_quant_data/src ../../packages/wealth_quant_data/tests
-  uv run --directory "${ROOT_DIR}/apps/api" mypy app \
-    ../../packages/wealth_quant_data/src/wealth_quant_data
+  uv run --directory "${ROOT_DIR}/apps/api" python -m ruff check .
+  uv run --directory "${ROOT_DIR}/apps/api" python -m mypy app
   uv run --directory "${ROOT_DIR}/apps/api" python -m pytest -q \
-    --junitxml="${report}" tests ../../packages/wealth_quant_data/tests
+    --junitxml="${report}" tests
   python3 "${ROOT_DIR}/scripts/verify_wealth_os_ci.py" junit \
     --junit "${report}" --scope api-core
 }

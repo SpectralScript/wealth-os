@@ -13,7 +13,7 @@ type DataRecoveryActionGroupProps = {
 
 export function DataRecoveryActionGroup({
   groupLabel,
-  primaryHref = "/data/runs",
+  primaryHref = "/data/sources",
   primaryLabel,
   secondaryHref = "/data/assets",
   secondaryLabel = "查看标准数据",

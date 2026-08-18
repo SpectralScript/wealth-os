@@ -19,6 +19,7 @@ RUN pip install --no-cache-dir uv \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin app
 
 COPY apps/api/pyproject.toml apps/api/uv.lock /app/apps/api/
+COPY apps/api/vendor /app/apps/api/vendor
 WORKDIR /app/apps/api
 
 FROM base AS development
@@ -26,8 +27,8 @@ FROM base AS development
 ARG TARGETARCH
 
 RUN case "${TARGETARCH:-amd64}" in \
-      amd64) uv sync --frozen --dev --extra qlib-native ;; \
-      *) echo "目标 Linux 架构 ${TARGETARCH} 没有 pyqlib 0.9.7 wheel，安装核心开发依赖并跳过可选 Qlib 冒烟。" \
+      amd64) uv sync --frozen --dev --extra quant-qlib ;; \
+      *) echo "目标 Linux 架构 ${TARGETARCH} 没有 pyqlib 0.9.7 wheel，安装核心开发依赖；Qlib 任务将由具备 WealthQuant qlib extra 的 Worker 执行。" \
         && uv sync --frozen --dev ;; \
     esac
 
@@ -43,9 +44,7 @@ FROM development AS test
 # 仓库构建上下文；.dockerignore 负责排除凭据、虚拟环境和构建产物。
 COPY . /app
 
-ENV PYTHONPATH=/app/packages/wealth_quant_data/src
-
-CMD ["uv", "run", "python", "-m", "pytest", "-q", "tests", "../../packages/wealth_quant_data/tests"]
+CMD ["uv", "run", "python", "-m", "pytest", "-q", "tests"]
 
 FROM base AS production
 
@@ -58,28 +57,3 @@ EXPOSE 8000
 USER 10001:10001
 
 CMD ["/app/apps/api/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-
-FROM production AS sandbox-gateway
-
-USER 0:0
-
-RUN apt-get update \
-    && apt-get install --no-install-recommends -y docker-cli \
-    && rm -rf /var/lib/apt/lists/*
-
-CMD ["/app/apps/api/.venv/bin/uvicorn", "app.sandbox.gateway:app", "--host", "0.0.0.0", "--port", "8090"]
-
-FROM base AS qlib-sandbox
-
-ARG TARGETARCH
-
-RUN case "${TARGETARCH:-amd64}" in \
-      amd64) uv sync --frozen --no-dev --extra qlib-native ;; \
-      *) echo "Qlib sandbox 仅支持具有 pyqlib 0.9.7 wheel 的 linux/amd64。" >&2; exit 1 ;; \
-    esac
-
-COPY apps/api /app/apps/api
-
-USER 10001:10001
-
-CMD ["/app/apps/api/.venv/bin/python", "-m", "app.sandbox.runner", "-", "-"]

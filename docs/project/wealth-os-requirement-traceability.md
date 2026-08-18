@@ -157,7 +157,7 @@
 
 ## DEC：投资决策
 
-当前已有 `/decisions` canonical 壳层与只读外部事实入口，并保留 RebalanceProposal 等相邻能力，但仍没有目标 Decision 聚合；旧 OrderPlan 前端不再作为兼容产品面。代码锚点：`apps/web/src/app/(main)/decisions/page.tsx`、`apps/web/src/features/decisions/`、`models/rebalance.py`、`models/order.py`。目标验收：R04/R05。
+当前已有 `/decisions/proposals` 与 `/decisions/external-facts` 工作区，并保留 RebalanceProposal 等相邻能力，但仍没有目标 Decision 聚合；`/decisions` 仅作为一级导航容器和路径前缀，不再对应页面。代码锚点：`apps/web/src/app/(main)/decisions/[workspace]/page.tsx`、`apps/web/src/features/decisions/`、`models/rebalance.py`、`models/order.py`。目标验收：R04/R05。
 
 | ID | 需求 | 优先级 | 当前 | 主要阶段 |
 | --- | --- | --- | --- | --- |

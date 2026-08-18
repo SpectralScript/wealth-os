@@ -29,7 +29,6 @@ import {
   batchApproveRebalanceProposals,
   calculateRebalanceProposal,
   createInvestmentPolicy,
-  createMultiStrategyTarget,
   createRiskBudget,
   createTargetPortfolio,
   fetchInvestmentPolicies,
@@ -45,10 +44,10 @@ import {
   fetchFxConversionPlans,
 } from "@/lib/api/fx-conversion";
 import { fetchFactorModelReleases, fetchStrategies } from "@/lib/api/research";
-import { createRiskSnapshot } from "@/lib/api/risk";
 import type { FxConversionPlanRead } from "@/types/fx-conversion";
 import type { FactorModelReleaseRead } from "@/types/research";
 import type { RiskSnapshotRead } from "@/types/risk";
+import type { StrategyRead } from "@/types/strategy";
 import type {
   FactorLimit,
   InvestmentPolicyRead,
@@ -59,7 +58,6 @@ import type {
   TargetPortfolioRead,
   TransactionCostProfile,
 } from "@/types/rebalance";
-import type { StrategyRead } from "@/types/strategy";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import {
@@ -256,28 +254,22 @@ export function TradingRebalancePanel({
   );
   const totalWeightPercent = useMemo(
     () => {
-      const investedWeight =
-        targetSourceMode === "manual"
-          ? allocations.reduce(
-              (sum, allocation) => sum + Number(allocation.weightPercent || 0),
-              0,
-            )
-          : strategySleeves.reduce(
-              (sum, sleeve) => sum + Number(sleeve.allocationWeightPercent || 0),
-              0,
-            );
+      const investedWeight = allocations.reduce(
+        (sum, allocation) => sum + Number(allocation.weightPercent || 0),
+        0,
+      );
       return Number(cashWeightPercent || 0) + investedWeight;
     },
-    [allocations, cashWeightPercent, strategySleeves, targetSourceMode],
+    [allocations, cashWeightPercent],
   );
 
   useEffect(() => {
     setTargetRiskSnapshot(
-      overview.risk_snapshots?.find(
+      overview.wealth_quant_risk_receipts?.find(
         (snapshot) => snapshot.target_portfolio_id === selectedTargetId,
       ) ?? null,
     );
-  }, [overview.risk_snapshots, selectedTargetId]);
+  }, [overview.wealth_quant_risk_receipts, selectedTargetId]);
 
   async function loadRebalanceData(preferredTargetId?: string, preferredProposalId?: string) {
     if (!portfolioId) {
@@ -843,16 +835,7 @@ export function TradingRebalancePanel({
         allocation.symbol.trim() &&
         Number(allocation.weightPercent) > 0,
     );
-    const validSleeves = strategySleeves.filter(
-      (sleeve) =>
-        sleeve.strategyVersionId &&
-        Number(sleeve.allocationWeightPercent) > 0,
-    );
-    if (
-      !name.trim() ||
-      (targetSourceMode === "manual" && validAllocations.length === 0) ||
-      (targetSourceMode === "multi_strategy" && validSleeves.length < 2)
-    ) {
+    if (!name.trim() || validAllocations.length === 0) {
       notify({ message: "请填写目标名称和至少一个有效证券权重。", variant: "error" });
       return;
     }
@@ -869,18 +852,13 @@ export function TradingRebalancePanel({
         notify({ message: "现金目标超出当前投资政策范围。", variant: "error" });
         return;
       }
-      const policyAllocations =
-        targetSourceMode === "manual"
-          ? validAllocations
-          : validSleeves.flatMap((sleeve) => sleeve.positions);
-      const invalidAllocation = policyAllocations.find(
+      const invalidAllocation = validAllocations.find(
         (allocation) =>
           !activePolicy.allowed_markets.includes(
             allocation.market.trim().toUpperCase(),
           ) ||
-          (targetSourceMode === "manual" &&
-            Number(allocation.weightPercent) / 100 >
-              Number(activePolicy.max_position_weight)),
+          Number(allocation.weightPercent) / 100 >
+            Number(activePolicy.max_position_weight),
       );
       if (invalidAllocation) {
         notify({
@@ -890,77 +868,21 @@ export function TradingRebalancePanel({
         return;
       }
     }
-    if (targetSourceMode === "multi_strategy") {
-      const invalidSleeve = validSleeves.find((sleeve) => {
-        const validPositions = sleeve.positions.filter(
-          (position) =>
-            position.market.trim() &&
-            position.symbol.trim() &&
-            Number(position.weightPercent) > 0,
-        );
-        const positionTotal = validPositions.reduce(
-          (sum, position) => sum + Number(position.weightPercent),
-          0,
-        );
-        return (
-          validPositions.length === 0 ||
-          Math.abs(positionTotal - 100) > 0.000001
-        );
-      });
-      if (invalidSleeve) {
-        notify({
-          message: "每个策略袖套内的证券权重合计必须为 100%。",
-          variant: "error",
-        });
-        return;
-      }
-    }
-
     setIsSubmitting(true);
     try {
-      const commonTarget = {
+      const target = await createTargetPortfolio(accessToken, {
         portfolio_id: portfolioId,
         name: name.trim(),
         as_of: overview.context.trade_date,
+        source_type: "manual",
         cash_target_weight: String(Number(cashWeightPercent) / 100),
         rationale: rationale.trim() || null,
-      };
-      const target =
-        targetSourceMode === "manual"
-          ? await createTargetPortfolio(accessToken, {
-              ...commonTarget,
-              source_type: "manual",
-              positions: validAllocations.map((allocation) => ({
-                market: allocation.market.trim().toUpperCase(),
-                symbol: allocation.symbol.trim().toUpperCase(),
-                target_weight: String(
-                  Number(allocation.weightPercent) / 100,
-                ),
-              })),
-            })
-          : await createMultiStrategyTarget(accessToken, {
-              ...commonTarget,
-              sleeves: validSleeves.map((sleeve) => ({
-                strategy_version_id: sleeve.strategyVersionId,
-                allocation_weight: String(
-                  Number(sleeve.allocationWeightPercent) / 100,
-                ),
-                positions: sleeve.positions
-                  .filter(
-                    (position) =>
-                      position.market.trim() &&
-                      position.symbol.trim() &&
-                      Number(position.weightPercent) > 0,
-                  )
-                  .map((position) => ({
-                    market: position.market.trim().toUpperCase(),
-                    symbol: position.symbol.trim().toUpperCase(),
-                    instrument_weight: String(
-                      Number(position.weightPercent) / 100,
-                    ),
-                  })),
-              })),
-            });
+        positions: validAllocations.map((allocation) => ({
+          market: allocation.market.trim().toUpperCase(),
+          symbol: allocation.symbol.trim().toUpperCase(),
+          target_weight: String(Number(allocation.weightPercent) / 100),
+        })),
+      });
       await loadRebalanceData(target.id);
       notify({ message: `目标组合 v${target.version} 已保存。`, variant: "success" });
     } catch (error: unknown) {
@@ -1004,40 +926,10 @@ export function TradingRebalancePanel({
   }
 
   async function handleGenerateTargetRiskSnapshot() {
-    if (!selectedTarget || !portfolioId) {
-      notify({ message: "请先选择目标组合。", variant: "error" });
-      return;
-    }
-    if (selectedAccountIds.length === 0) {
-      notify({ message: "请先选择至少一个风险与执行账户。", variant: "error" });
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      const snapshot = await createRiskSnapshot(accessToken, {
-        portfolio_id: portfolioId,
-        target_portfolio_id: selectedTarget.id,
-        account_ids: selectedAccountIds,
-        as_of: selectedTarget.as_of,
-        lookback_days: 252,
-        minimum_observations: 120,
-      });
-      setTargetRiskSnapshot(snapshot);
-      notify({
-        message:
-          snapshot.status === "ready"
-            ? "目标专属风险快照已生成，可计算再平衡建议。"
-            : "风险快照存在数据警告，不能用于自动风险门禁。",
-        variant: snapshot.status === "ready" ? "success" : "info",
-      });
-    } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "目标风险快照生成失败。",
-        variant: "error",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    notify({
+      message: "目标风险技术计算已迁至 WealthQuant；WealthOS 不再创建重复风险快照。",
+      variant: "info",
+    });
   }
 
   async function handleCreateFxPlan(
@@ -2282,9 +2174,6 @@ export function TradingRebalancePanel({
                   <SelectContent>
                     <SelectGroup>
                       <SelectItem value="manual">手工目标权重</SelectItem>
-                      <SelectItem value="multi_strategy">
-                        多策略资金袖套
-                      </SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>

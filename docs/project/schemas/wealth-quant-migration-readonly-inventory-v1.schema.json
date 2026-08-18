@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wealthatlas.local/schemas/wealth-quant-migration-readonly-inventory-v1.schema.json",
+  "title": "WealthQuant 迁移生产只读盘点报告",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "environment",
+    "scope",
+    "mode",
+    "status",
+    "protections",
+    "preflight",
+    "database",
+    "object_storage",
+    "evidence_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "wealth-os.wealth-quant-migration-readonly-inventory/v1"
+    },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "environment": { "enum": ["staging", "production"] },
+    "scope": { "enum": ["database", "objects", "all"] },
+    "mode": { "const": "FORCED_READ_ONLY" },
+    "status": { "enum": ["COMPLETE", "PARTIAL"] },
+    "protections": {
+      "type": "object",
+      "required": [
+        "postgres_default_transaction_read_only",
+        "bounded_statement_timeout",
+        "bounded_lock_timeout",
+        "s3_operations",
+        "s3_write_operations",
+        "secret_values_emitted",
+        "orphan_candidates_are_deletion_authority"
+      ],
+      "properties": {
+        "postgres_default_transaction_read_only": { "const": true },
+        "bounded_statement_timeout": { "const": true },
+        "bounded_lock_timeout": { "const": true },
+        "s3_operations": {
+          "type": "array",
+          "items": { "enum": ["ListObjectsV2", "GetObject"] },
+          "uniqueItems": true
+        },
+        "s3_write_operations": { "const": [] },
+        "secret_values_emitted": { "const": false },
+        "orphan_candidates_are_deletion_authority": { "const": false }
+      },
+      "additionalProperties": false
+    },
+    "preflight": { "type": "object" },
+    "database": { "type": ["object", "null"] },
+    "object_storage": { "type": ["object", "null"] },
+    "evidence_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

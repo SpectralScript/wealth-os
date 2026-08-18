@@ -45,10 +45,10 @@ class DashboardResearchSummaryRead(BaseModel):
     market_count: int
     instrument_count: int
     watchlist_item_count: int
-    strategy_count: int
-    backtest_count: int
-    active_signal_count: int
-    signal_action_href: str = "/research/signal-desk"
+    quant_job_count: int
+    completed_quant_job_count: int
+    running_quant_job_count: int
+    quant_action_href: str = "/quant/experiments"
 
 
 class DashboardSettingsSummaryRead(BaseModel):

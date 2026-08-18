@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  checkStrategyVersionHealth,
   fetchStrategyVersionHealthChecks,
   updateStrategyVersionLifecycle,
 } from "@/lib/api/research";
@@ -41,7 +40,7 @@ import type {
 
 import { formatDateTime } from "./research-format";
 
-type LifecycleAction = "active" | "paused" | "retired";
+type LifecycleAction = "paused" | "retired";
 
 export function StrategyLifecycleControls({
   accessToken,
@@ -71,28 +70,6 @@ export function StrategyLifecycleControls({
 
   async function refreshStrategies() {
     await onStrategiesChanged?.(strategy.code);
-  }
-
-  async function checkHealth() {
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      await checkStrategyVersionHealth(
-        accessToken,
-        strategy.id,
-        strategyVersion.id,
-      );
-      setHistoryChecks(null);
-      await refreshStrategies();
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "策略健康检查失败。",
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
   }
 
   async function openHealthHistory() {
@@ -159,15 +136,6 @@ export function StrategyLifecycleControls({
       <div className="flex flex-wrap gap-2">
         <Button
           disabled={isSubmitting}
-          onClick={checkHealth}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          {isSubmitting ? "正在处理..." : "重新检查健康度"}
-        </Button>
-        <Button
-          disabled={isSubmitting}
           onClick={openHealthHistory}
           size="sm"
           type="button"
@@ -184,15 +152,6 @@ export function StrategyLifecycleControls({
             variant="outline"
           >
             暂停版本
-          </Button>
-        ) : version.lifecycle_status === "paused" ? (
-          <Button
-            disabled={isSubmitting}
-            onClick={() => openLifecycleDialog("active")}
-            size="sm"
-            type="button"
-          >
-            恢复版本
           </Button>
         ) : null}
         {version.lifecycle_status !== "retired" ? (
@@ -428,9 +387,6 @@ function strategyHealthAutoActionText(
 }
 
 function lifecycleActionTitle(target: LifecycleAction | null) {
-  if (target === "active") {
-    return "恢复策略版本";
-  }
   if (target === "paused") {
     return "暂停策略版本";
   }
@@ -438,9 +394,6 @@ function lifecycleActionTitle(target: LifecycleAction | null) {
 }
 
 function defaultLifecycleReason(target: LifecycleAction) {
-  if (target === "active") {
-    return "最新健康检查已通过，恢复进入研究与交易准入流程。";
-  }
   if (target === "paused") {
     return "暂停新的交易准入，等待进一步复核策略表现与数据依赖。";
   }

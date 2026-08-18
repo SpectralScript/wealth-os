@@ -1,0 +1,69 @@
+{
+  "schema_version": "wealth-os.quant-orm-disposition/v1",
+  "milestone": "M6.13",
+  "environment": "development",
+  "canonical_technical_owner": "wealth-quant",
+  "physical_deletion_authorized": true,
+  "models": [
+    {
+      "model": "RiskSnapshot",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant.risk + QuantGateway"
+    },
+    {
+      "model": "PortfolioOptimizationRun",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant.portfolio + QuantGateway"
+    },
+    {
+      "model": "ResearchRun",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant.experiment"
+    },
+    {
+      "model": "RunArtifact",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant.experiment.ArtifactRef"
+    },
+    {
+      "model": "FactorModelRelease",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant.models.ModelRegistration"
+    },
+    {
+      "model": "Strategy",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant.models + filesystem strategy projects"
+    },
+    {
+      "model": "StrategyVersion",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant.models.ModelRegistration"
+    },
+    {
+      "model": "StrategyHealthScanRun|StrategyHealthCheck|StrategyHealthAlertDelivery",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant model validation and platform Task/Notification"
+    },
+    {
+      "model": "StrategyRun|Signal",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant Experiment/Run/Artifact"
+    },
+    {
+      "model": "BacktestRun|BacktestEquityPoint|BacktestTrade|BacktestReport",
+      "disposition": "physically_deleted",
+      "allowed_wealth_os_writes": [],
+      "canonical_replacement": "wealth_quant.backtest"
+    }
+  ]
+}

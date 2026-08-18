@@ -6,7 +6,7 @@
 
 ## 1. 结论与边界
 
-本清单把 26 张券商、订单、换汇、调仓和核对相关表逐表归入四类：`KEEP` 9 张、`ISOLATE` 1 张、`MIGRATE` 14 张、`DELETE_CANDIDATE` 2 张；同时分类 28 个遗留读写/展示源码路径。分类是后续迁移工作的输入，不代表已执行迁移或删除。
+本清单把 25 张券商、订单、换汇、调仓和核对相关表逐表归入四类：`KEEP` 8 张、`ISOLATE` 1 张、`MIGRATE` 14 张、`DELETE_CANDIDATE` 2 张；同时分类 28 个遗留读写/展示源码路径。分类是后续迁移工作的输入，不代表已执行迁移或删除。
 
 - `KEEP`：财富工作流仍需要的不可变事实、决策证据和离线导入 lineage，保持可读、可审计。
 - `ISOLATE`：仍可能含活动状态或外部副作用线索的数据，先冻结写入并与主工作流隔离。
@@ -20,7 +20,7 @@
 2026-08-11 的核验结果如下：
 
 - 当前 `wealth-os-development` Compose 项目没有容器。
-- 本仓库 `apps/api/wealth_quant.db` 以 SQLite `mode=ro` 打开；26 张跟踪表中存在 18 张，共 0 行；非 `simulated` 活动订单、危险 FX submission 均为 0 行。
+- 本仓库 `apps/api/wealth_quant.db` 以 SQLite `mode=ro` 打开；25 张跟踪表中存在 17 张，共 0 行；非 `simulated` 活动订单、危险 FX submission 均为 0 行。
 - Docker 中另有一个已停止的旧项目 `wealth-quant-development`，其 PostgreSQL 数据卷 `wealth-quant-development_postgres_data` 创建于 2026-07-14。该卷属于另一工作目录，尚未启动或读取，归入“隔离待核验”，不能以本地 SQLite 的零行结果代替其审计结论。
 - 当前 SQLite 尚未包含全部较新 FX submission 与 broker statement 表，表缺失表示 schema 未落地，不表示旧数据不存在。
 
@@ -52,7 +52,6 @@ python3 scripts/audit_wealth_os_legacy_execution_data.py \
 | `target_portfolios` | `KEEP` | `RET-DECISION-7Y` | 保持版本化目标组合事实。 |
 | `target_positions` | `KEEP` | `RET-DECISION-7Y` | 保持目标权重与理由事实。 |
 | `target_position_factor_exposures` | `KEEP` | `RET-DECISION-7Y` | 保持目标组合因子证据及 snapshot/release/receipt 引用。 |
-| `target_strategy_contributions` | `KEEP` | `RET-DECISION-7Y` | 保持策略资金袖套与目标贡献证据。 |
 | `rebalance_proposals` | `MIGRATE` | `RET-DECISION-7Y` | 转为 `AdjustmentProposal`，保留输入、成本、风险和人工审阅证据。 |
 | `rebalance_legs` | `MIGRATE` | `RET-DECISION-7Y` | 转为 `AdjustmentProposalLine`，保留建议数量、成本、约束和理由。 |
 | `rebalance_fx_requirements` | `MIGRATE` | `RET-DECISION-7Y` | 转为 `ManualCashAdjustmentRequirement`，只能生成外部手工行动。 |
@@ -119,4 +118,4 @@ python3 scripts/audit_wealth_os_legacy_execution_data.py \
   --database apps/api/wealth_quant.db --json
 ```
 
-第一个命令校验 26 张表的分类、状态规则、外键、保留/备份/回滚策略、受保护依赖和来源模型快照；第二个命令仅做 SQLite 只读计数与风险状态汇总，输出中禁止出现 secret 字段或原始 payload。
+第一个命令校验 25 张表的分类、状态规则、外键、保留/备份/回滚策略、受保护依赖和来源模型快照；第二个命令仅做 SQLite 只读计数与风险状态汇总，输出中禁止出现 secret 字段或原始 payload。

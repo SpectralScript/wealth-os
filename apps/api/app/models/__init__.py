@@ -1,5 +1,4 @@
 from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
-from app.models.backtest import BacktestEquityPoint, BacktestReport, BacktestRun, BacktestTrade
 from app.models.broker import (
     BrokerAccountBinding,
     BrokerConnection,
@@ -51,9 +50,8 @@ from app.models.news import (
     NewsSource,
     SourceDocument,
 )
-from app.models.optimization import PortfolioOptimizationRun
 from app.models.order import Order, OrderPlan, Trade
-from app.models.policy import InvestmentPolicy, RiskBudget, RiskSnapshot
+from app.models.policy import InvestmentPolicy, RiskBudget
 from app.models.portfolio import (
     Account,
     CashMovement,
@@ -72,9 +70,7 @@ from app.models.rebalance import (
     TargetPortfolio,
     TargetPosition,
     TargetPositionFactorExposure,
-    TargetStrategyContribution,
 )
-from app.models.research import FactorModelRelease, ResearchRun, RunArtifact
 from app.models.review import (
     DailyReview,
     DrawdownReview,
@@ -83,17 +79,6 @@ from app.models.review import (
     PerformanceDaily,
     TradeReview,
     WeeklyReview,
-)
-from app.models.strategy import (
-    FactorDefinition,
-    Signal,
-    Strategy,
-    StrategyHealthAlertDelivery,
-    StrategyHealthCheck,
-    StrategyHealthScanRun,
-    StrategyRun,
-    StrategyVersion,
-    StrategyVersionPromotion,
 )
 from app.models.watchlist import Watchlist, WatchlistItem
 from app.models.workflow import (
@@ -107,10 +92,6 @@ __all__ = [
     "AuditLog",
     "Account",
     "AccountLedgerSnapshot",
-    "BacktestEquityPoint",
-    "BacktestReport",
-    "BacktestRun",
-    "BacktestTrade",
     "BrokerAccountBinding",
     "BrokerConnection",
     "BrokerCredential",
@@ -129,8 +110,6 @@ __all__ = [
     "DailyReview",
     "DrawdownReview",
     "Exchange",
-    "FactorDefinition",
-    "FactorModelRelease",
     "FxRateLedgerSnapshot",
     "FxConversionExecution",
     "FxConversionBrokerEvent",
@@ -142,7 +121,6 @@ __all__ = [
     "InstrumentLifecycleEventApplication",
     "InvestmentPolicy",
     "RiskBudget",
-    "RiskSnapshot",
     "ReconciliationIssue",
     "ReconciliationRun",
     "InstrumentIdentifier",
@@ -162,7 +140,6 @@ __all__ = [
     "OrderPlan",
     "PerformanceDaily",
     "Portfolio",
-    "PortfolioOptimizationRun",
     "PortfolioLedgerSnapshot",
     "Position",
     "PositionLedgerSnapshot",
@@ -174,22 +151,11 @@ __all__ = [
     "RebalanceProposal",
     "RiskCheckResult",
     "RiskRule",
-    "ResearchRun",
-    "RunArtifact",
     "Role",
-    "Signal",
     "SourceDocument",
-    "Strategy",
-    "StrategyHealthAlertDelivery",
-    "StrategyHealthCheck",
-    "StrategyHealthScanRun",
-    "StrategyRun",
-    "StrategyVersion",
-    "StrategyVersionPromotion",
     "TargetPortfolio",
     "TargetPosition",
     "TargetPositionFactorExposure",
-    "TargetStrategyContribution",
     "Trade",
     "TradeLotAllocation",
     "TradeReview",

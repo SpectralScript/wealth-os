@@ -14,7 +14,7 @@
 - [ ] 空库升级、最近迁移回退或等价恢复演练通过。
 - [ ] 目标环境 Compose 配置可解析，secret 与镜像 tag 合格。
 - [ ] production API/Web 镜像均为非 root、只读根；只允许受控 tmpfs 和业务卷。
-- [ ] 启用研究执行时，Sandbox Gateway readiness、成功、超时、取消和残留容器演练通过。
+- [ ] 启用 Quant Worker 时，固定 WealthQuant wheel、公共能力预检、成功、超时、取消和 stale recovery 演练通过。
 - [ ] 备份成功且恢复路径已在可接受周期内演练。
 - [ ] production 制品和配置中没有启用 broker connector、券商写接口、live admission 或自动交易调度。
 - [ ] 所有 `BROKER_*`、`QMT_*`、`PTRADE_*`、`IBKR_*` 和 `FUTU_*` 实时连接/交易变量为空或不存在；历史代码无法通过 profile、队列、路由或网络访问外部写接口。
@@ -97,24 +97,24 @@ DRY_RUN=1 bash scripts/ops/sync_minio.sh
 
 预期：PostgreSQL、Redis、API、Data Worker、Data Scheduler、Web 与 Caddy 达到 running/healthy；CLI 能定向收到 `data@<hostname>` 的 pong，启用的研究 profile 服务也通过对应健康检查。production 不运行 Broker Worker、Broker Scheduler 或 connector profile。
 
-## Sandbox Gateway 现场演练
+## Quant Worker 现场演练
 
-启用 `research-execution` 前必须在目标主机验证：
+启用兼容命名的 `research-execution` profile 前必须在目标主机验证：
 
-- `/ready` 返回 `{"status":"ready"}`，证明镜像内 `docker` CLI 可连接运行时。
-- 一次带行情快照的最小回测返回 `status=succeeded`，研究容器确实收到 stdin，策略 `print()` 可在 `stdout_log` 找到。
-- 运行中容器 inspect 显示 `NetworkMode=none`、`ReadonlyRootfs=true`、`User=10001:10001`、`CapDrop=["ALL"]`、`no-new-privileges:true`、空 `Mounts`，且 CPU、内存和 PIDs 与配置一致。
-- 无限循环策略在墙钟上限后返回 `research_timeout`；主动取消返回 `cancelled`。
-- 成功、失败、超时和取消后，`docker ps -a --filter name=wealthquant-sandbox` 均无残留研究容器。
+- `GET /api/v1/quant/authority` 显示目标能力、固定 wheel 和可选依赖 ready；M6.1/审批门禁符合环境要求。
+- 四类 `quant_*` 任务只能进入 `wealth_os.quant.execute`，旧 `python_*` JobType 无法投递。
+- 使用完全合成输入完成一次 Snapshot 构建或事件回测，结果与本地直接调用同版 WealthQuant 的 identity/hash 一致。
+- 主动取消、软/硬超时、Worker 中断和 stale recovery 均保持 JobRun 状态可解释且不重复发布技术事实。
+- API、Web 与 Worker 镜像不包含 Sandbox Gateway target，不挂载 Docker socket，也不暴露任意源码执行入口。
 
-Gateway 自身因需要访问 Docker socket 显式以 root 运行，必须保持独立镜像、独立内部服务、只读根、固定 API、无公网入口和 `research-execution` profile；API、Worker、Web 不得挂载 Docker socket。
+任一检查失败时保持 profile 关闭；不得用旧 Sandbox、旧 Celery task 或 API 进程内计算作为回退。
 
 ## 路由冒烟
 
 在目标 Web host 上验证：
 
 - 基础入口：`/`、`/login`。
-- 当前核心工作区：`/home`、`/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings`，并抽查各模块一个 canonical 子路由。
+- 当前核心工作区：`/home`、`/data/assets`、`/research/projects`、`/quant/projects`、`/portfolio/accounts`、`/risk/issues`、`/decisions/proposals`、`/reviews/decisions`、`/tasks/attention`、`/settings/onboarding`。九个模块根路径是导航容器，不是页面，应返回 404。
 - 关键 API：`/health`、`/api/v1/health`，以及认证后的数据平台、研究、组合、风险和任务只读端点。
 
 旧入口应为 404，不提供兼容重定向。图形化业务流验证按[测试指南](../development/testing.md)通过 Chrome 完成。

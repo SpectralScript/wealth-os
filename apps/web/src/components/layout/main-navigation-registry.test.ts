@@ -12,15 +12,15 @@ import {
 
 const expectedNavigation = [
   ["home", "工作台", "/home", "existing"],
-  ["data", "数据管理", "/data", "existing"],
-  ["research", "投资研究", "/research", "existing"],
-  ["quant", "量化分析", "/quant", "existing"],
-  ["portfolio", "组合管理", "/portfolio", "existing"],
-  ["risk", "风险管理", "/risk", "existing"],
-  ["decisions", "投资决策", "/decisions", "existing"],
-  ["reviews", "复盘", "/reviews", "existing"],
-  ["tasks", "任务管理", "/tasks", "existing"],
-  ["settings", "设置", "/settings", "existing"],
+  ["data", "数据管理", "/data/assets", "existing"],
+  ["research", "投资研究", "/research/projects", "existing"],
+  ["quant", "量化分析", "/quant/projects", "existing"],
+  ["portfolio", "组合管理", "/portfolio/accounts", "existing"],
+  ["risk", "风险管理", "/risk/issues", "existing"],
+  ["decisions", "投资决策", "/decisions/proposals", "existing"],
+  ["reviews", "复盘", "/reviews/decisions", "existing"],
+  ["tasks", "任务管理", "/tasks/attention", "existing"],
+  ["settings", "设置", "/settings/onboarding", "existing"],
 ] as const;
 
 type CatalogSurface = {
@@ -75,7 +75,10 @@ describe("WealthOS 最终一级导航注册表", () => {
       mainNavigationRegistry.map((item) => ({
         key: item.key,
         label: item.label,
-        href: item.disabled ? undefined : item.canonicalHref,
+        href:
+          item.disabled || item.navigationType === "container"
+            ? undefined
+            : item.canonicalHref,
         disabled: item.disabled,
         disabledReason: item.disabledReason,
       })),
@@ -90,10 +93,10 @@ describe("WealthOS 最终一级导航注册表", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it("每项都声明页面、路径、开关和可解释的禁用状态", () => {
+  it("只有工作台是页面，其余一级入口均为容器", () => {
     mainNavigationRegistry.forEach((item) => {
-      expect(item.pageType).toBe("overview");
-      expect(item.paths).toContain(item.canonicalHref);
+      expect(item.navigationType).toBe(item.key === "home" ? "page" : "container");
+      expect(item.paths.some((path) => item.canonicalHref.startsWith(path))).toBe(true);
       expect(item.featureFlag).toBeNull();
       expect(item.availability).toBe("existing");
       expect(item.disabled).toBe(false);
@@ -135,7 +138,6 @@ describe("WealthOS 最终一级导航注册表", () => {
 
       expect(surface).toBeTruthy();
       expect(item.canonicalHref).toBe(surface?.canonical_entry);
-      expect(item.pageType).toBe(surface?.page_type.toLowerCase());
       expect(item.availability).toBe(surface?.current_availability.toLowerCase());
       expect(item.emptyAction).toMatchObject(emptyAction ?? {});
       expect(item.desktopBehavior).toMatchObject({

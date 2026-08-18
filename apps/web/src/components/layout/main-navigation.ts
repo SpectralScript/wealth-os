@@ -16,7 +16,7 @@ import { foundationModuleDefinitions } from "@/components/layout/foundation-modu
 import { workflowDefinitions } from "@/components/layout/workflow-definitions";
 
 export type MainNavigationAvailability = "existing" | "planned";
-export type MainNavigationPageType = "overview";
+export type MainNavigationType = "page" | "container";
 export type NavigationPermissionContract = {
   visibility: "authenticated";
   navigationGuard: "authenticated-layout";
@@ -67,7 +67,7 @@ export type MainNavigationRegistryItem = {
   key: string;
   label: string;
   canonicalHref: string;
-  pageType: MainNavigationPageType;
+  navigationType: MainNavigationType;
   paths: readonly string[];
   featureFlag: string | null;
   permission: NavigationPermissionContract;
@@ -95,7 +95,7 @@ export const mainNavigationRegistry = [
     key: "home",
     label: "工作台",
     canonicalHref: "/home",
-    pageType: "overview",
+    navigationType: "page",
     paths: ["/home"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -134,8 +134,8 @@ export const mainNavigationRegistry = [
   {
     key: "data",
     label: "数据管理",
-    canonicalHref: "/data",
-    pageType: "overview",
+    canonicalHref: "/data/assets",
+    navigationType: "container",
     paths: ["/data"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -149,8 +149,8 @@ export const mainNavigationRegistry = [
       authority: "server",
     },
     emptyAction: {
-      label: "导入离线文件",
-      target: "/data/imports/new",
+      label: "配置外部数据源",
+      target: "/data/sources",
       kind: "navigate",
       targetAvailability: "existing",
       disabled: false,
@@ -159,23 +159,23 @@ export const mainNavigationRegistry = [
     desktopBehavior: {
       navigation: "sidebar",
       pattern: "desktop-workspace",
-      contentOrder: ["health_summary", "assets_and_sources", "runs", "quality_issues", "releases"],
+      contentOrder: ["source_catalog", "source_health", "standard_data_catalog", "standard_data_read"],
       primaryActionPlacement: "page_header",
     },
     mobileBehavior: {
       navigation: "navigation-sheet",
       pattern: "narrow-review",
-      contentOrder: ["quality_issues", "health_summary", "runs", "assets_and_sources", "releases"],
+      contentOrder: ["source_health", "source_catalog", "standard_data_catalog", "standard_data_read"],
       primaryActionPlacement: "after_health_summary",
-      highRiskBehavior: "publishing_requires_desktop_full_confirmation",
+      highRiskBehavior: "source_credentials_require_explicit_confirmation",
       tableBehavior: "summary-list-with-detail-link",
     },
   },
   {
     key: "research",
     label: "投资研究",
-    canonicalHref: "/research",
-    pageType: "overview",
+    canonicalHref: "/research/projects",
+    navigationType: "container",
     paths: ["/research"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -221,8 +221,8 @@ export const mainNavigationRegistry = [
   {
     key: "quant",
     label: "量化分析",
-    canonicalHref: "/quant",
-    pageType: "overview",
+    canonicalHref: "/quant/projects",
+    navigationType: "container",
     paths: ["/quant"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -256,8 +256,8 @@ export const mainNavigationRegistry = [
   {
     key: "portfolio",
     label: "组合管理",
-    canonicalHref: "/portfolio",
-    pageType: "overview",
+    canonicalHref: "/portfolio/accounts",
+    navigationType: "container",
     paths: ["/portfolio"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -266,8 +266,8 @@ export const mainNavigationRegistry = [
     disabledReason: null,
     badgeSource: { kind: "none" },
     emptyAction: {
-      label: "导入初始组合",
-      target: "/data/imports/new",
+      label: "查看标准数据",
+      target: "/data/assets",
       kind: "navigate",
       targetAvailability: "existing",
       disabled: false,
@@ -291,8 +291,8 @@ export const mainNavigationRegistry = [
   {
     key: "risk",
     label: "风险管理",
-    canonicalHref: "/risk",
-    pageType: "overview",
+    canonicalHref: "/risk/issues",
+    navigationType: "container",
     paths: ["/risk"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -307,7 +307,7 @@ export const mainNavigationRegistry = [
     },
     emptyAction: {
       label: "检查组合与数据要求",
-      target: "/portfolio",
+      target: "/portfolio/accounts",
       kind: "navigate",
       targetAvailability: "existing",
       disabled: false,
@@ -331,8 +331,8 @@ export const mainNavigationRegistry = [
   {
     key: "decisions",
     label: "投资决策",
-    canonicalHref: "/decisions",
-    pageType: "overview",
+    canonicalHref: "/decisions/proposals",
+    navigationType: "container",
     paths: ["/decisions"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -347,7 +347,7 @@ export const mainNavigationRegistry = [
     },
     emptyAction: {
       label: "查看风险与建议",
-      target: "/risk",
+      target: "/risk/issues",
       kind: "navigate",
       targetAvailability: "existing",
       disabled: false,
@@ -383,8 +383,8 @@ export const mainNavigationRegistry = [
   {
     key: "reviews",
     label: "复盘",
-    canonicalHref: "/reviews",
-    pageType: "overview",
+    canonicalHref: "/reviews/decisions",
+    navigationType: "container",
     paths: ["/reviews"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -430,8 +430,8 @@ export const mainNavigationRegistry = [
   {
     key: "tasks",
     label: "任务管理",
-    canonicalHref: "/tasks",
-    pageType: "overview",
+    canonicalHref: "/tasks/attention",
+    navigationType: "container",
     paths: ["/tasks"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -470,8 +470,8 @@ export const mainNavigationRegistry = [
   {
     key: "settings",
     label: "设置",
-    canonicalHref: "/settings",
-    pageType: "overview",
+    canonicalHref: "/settings/onboarding",
+    navigationType: "container",
     paths: ["/settings"],
     featureFlag: null,
     permission: authenticatedNavigationPermission,
@@ -643,13 +643,16 @@ const primaryNavigationPresentation = {
   { icon: LucideIcon; paths: readonly string[]; tabs: readonly NavTabItem[] }
 >;
 
-/** 最终 registry 是一级入口身份、顺序、可用性与 canonical href 的唯一来源。 */
+/** 最终 registry 是一级入口身份、顺序、类型、可用性与 canonical href 的唯一来源。 */
 export const primaryNavItems: readonly PrimaryNavItem[] = mainNavigationRegistry.map((item) => {
   const presentation = primaryNavigationPresentation[item.key];
 
   return {
     key: item.key,
-    href: item.disabled ? undefined : item.canonicalHref,
+    href:
+      item.disabled || item.navigationType === "container"
+        ? undefined
+        : item.canonicalHref,
     label: item.label,
     icon: presentation.icon,
     paths: presentation.paths,
@@ -661,7 +664,7 @@ export const primaryNavItems: readonly PrimaryNavItem[] = mainNavigationRegistry
 
 export const dailyActionItems = [
   { href: "/data/assets", label: "数据核验", icon: Database },
-  { href: "/risk", label: "风险检查", icon: ShieldCheck },
+  { href: "/risk/issues", label: "风险检查", icon: ShieldCheck },
   { href: "/reviews/decisions", label: "决策复盘", icon: BookOpenCheck },
 ] as const satisfies readonly DailyActionItem[];
 
@@ -683,20 +686,20 @@ export const dailyActionGuidance: Record<PrimaryNavKey, string> = {
 };
 
 const defaultActionOrder: readonly DailyActionHref[] = [
-  "/risk", "/data/assets", "/reviews/decisions",
+  "/risk/issues", "/data/assets", "/reviews/decisions",
 ];
 
 const dailyActionOrder: Record<PrimaryNavKey, readonly DailyActionHref[]> = {
   home: defaultActionOrder,
-  data: ["/data/assets", "/risk", "/reviews/decisions"],
-  research: ["/data/assets", "/risk", "/reviews/decisions"],
-  quant: ["/data/assets", "/risk", "/reviews/decisions"],
-  portfolio: ["/risk", "/data/assets", "/reviews/decisions"],
-  risk: ["/risk", "/data/assets", "/reviews/decisions"],
-  decisions: ["/risk", "/reviews/decisions", "/data/assets"],
-  reviews: ["/reviews/decisions", "/risk", "/data/assets"],
+  data: ["/data/assets", "/risk/issues", "/reviews/decisions"],
+  research: ["/data/assets", "/risk/issues", "/reviews/decisions"],
+  quant: ["/data/assets", "/risk/issues", "/reviews/decisions"],
+  portfolio: ["/risk/issues", "/data/assets", "/reviews/decisions"],
+  risk: ["/risk/issues", "/data/assets", "/reviews/decisions"],
+  decisions: ["/risk/issues", "/reviews/decisions", "/data/assets"],
+  reviews: ["/reviews/decisions", "/risk/issues", "/data/assets"],
   tasks: defaultActionOrder,
-  settings: ["/data/assets", "/risk", "/reviews/decisions"],
+  settings: ["/data/assets", "/risk/issues", "/reviews/decisions"],
 };
 
 export function getDailyActionItems(activeItemKey: PrimaryNavKey): ConfiguredDailyActionItem[] {
@@ -749,18 +752,14 @@ export function getActiveItem(pathname: string) {
   );
 }
 
-export function getPrimaryHref(item: PrimaryNavItem) {
-  if (item.disabled) return undefined;
-  return item.href ?? item.tabs[0]?.href ?? "/home";
-}
-
 export function getSubItemHref(item: PrimaryNavItem, subItem: NavTabItem) {
-  return subItem.href ?? (item.href ? `${item.href}/${subItem.value}` : undefined);
+  return subItem.href ?? `${item.paths[0]}/${subItem.value}`;
 }
 
 export function getActiveTabFromPath(item: PrimaryNavItem, pathname: string) {
   const explicit = item.tabs.find((tab) => tab.href && isNavItemActive(pathname, [tab.href]));
   if (explicit) return explicit.value;
-  if (!item.href || pathname === item.href || !pathname.startsWith(`${item.href}/`)) return null;
-  return pathname.slice(item.href.length + 1).split("/")[0] ?? null;
+  const basePath = item.paths[0];
+  if (pathname === basePath || !pathname.startsWith(`${basePath}/`)) return null;
+  return pathname.slice(basePath.length + 1).split("/")[0] ?? null;
 }

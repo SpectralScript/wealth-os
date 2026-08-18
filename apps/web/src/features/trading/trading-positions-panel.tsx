@@ -147,7 +147,7 @@ export function TradingPositionsPanel({
                     </Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/data/runs">同步持仓数据</Link>
+                    <Link href="/data/sources">同步持仓数据</Link>
                   </Button>
                 </EmptyActionGroup>
             }
@@ -417,7 +417,7 @@ export function TradingPositionsPanel({
             action={
               <EmptyActionGroup label="持仓记录恢复路径">
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/data/runs">同步持仓数据</Link>
+                  <Link href="/data/sources">同步持仓数据</Link>
                 </Button>
               </EmptyActionGroup>
           }
@@ -572,7 +572,7 @@ function ExposureList({ title, values }: {
               action={
                 <EmptyActionGroup label="暴露结构恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/data/runs">同步持仓数据</Link>
+                    <Link href="/data/sources">同步持仓数据</Link>
                   </Button>
                 </EmptyActionGroup>
             }

@@ -12,6 +12,7 @@ from typing import Literal
 from app.application.data.materialized_standard_data import (
     MaterializedStandardDataService,
     StandardDataMaterializationResult,
+    StandardDataPartitionOverview,
 )
 from app.application.data.standard_data_catalog import StandardDataCatalog, StandardDataItem
 from app.application.data.standard_data_filters import StandardDataFilter
@@ -77,6 +78,14 @@ class StandardDataApplicationService:
             limit=request.limit,
             filters=request.filters,
         )
+
+    def list_partitions(
+        self,
+        item_code: str,
+        *,
+        status: Literal["all", "fresh", "stale"] = "all",
+    ) -> StandardDataPartitionOverview:
+        return self._materialized.list_partitions(item_code, status=status)
 
     def live(
         self,

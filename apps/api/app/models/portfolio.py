@@ -36,7 +36,6 @@ if TYPE_CHECKING:
         TradeReview,
         WeeklyReview,
     )
-    from app.models.strategy import Strategy, StrategyRun, StrategyVersion
 
 
 def new_id() -> str:
@@ -256,20 +255,6 @@ class PositionLot(Base):
     )
     source_type: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
     source_id: Mapped[str | None] = mapped_column(String(80), index=True)
-    strategy_id: Mapped[str | None] = mapped_column(
-        ForeignKey("strategies.id", ondelete="RESTRICT"),
-        index=True,
-    )
-    strategy_version_id: Mapped[str | None] = mapped_column(
-        ForeignKey("strategy_versions.id", ondelete="RESTRICT"),
-        index=True,
-    )
-    strategy_run_id: Mapped[str | None] = mapped_column(
-        ForeignKey("strategy_runs.id", ondelete="RESTRICT"),
-        index=True,
-    )
-    strategy_code: Mapped[str | None] = mapped_column(String(80))
-    strategy_version: Mapped[str | None] = mapped_column(String(40))
     opened_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         index=True,
@@ -296,9 +281,6 @@ class PositionLot(Base):
     opened_by_trade: Mapped[Trade | None] = relationship(
         foreign_keys=[opened_by_trade_id],
     )
-    strategy: Mapped[Strategy | None] = relationship()
-    strategy_version_ref: Mapped[StrategyVersion | None] = relationship()
-    strategy_run: Mapped[StrategyRun | None] = relationship()
     trade_allocations: Mapped[list[TradeLotAllocation]] = relationship(
         back_populates="position_lot",
         cascade="all, delete-orphan",

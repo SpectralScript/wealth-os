@@ -23,8 +23,6 @@ APP_ENV=${environment}
 APP_VERSION=1.2.3
 WEALTH_OS_COMPOSE_PROJECT_PREFIX=wealth-os
 API_IMAGE=registry.internal/wealth-os-api:1.2.3
-SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-os-sandbox-gateway:1.2.3
-QLIB_SANDBOX_IMAGE=registry.internal/wealth-os-qlib-sandbox:1.2.3
 WEB_IMAGE=registry.internal/wealth-os-web:1.2.3
 JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
 DATA_SOURCE_CREDENTIAL_SECRET=abcdef0123456789abcdef0123456789
@@ -36,11 +34,6 @@ POSTGRES_HOST=postgres
 POSTGRES_PORT=5432
 DATABASE_URL=postgresql+psycopg://wealth_quant:strong-postgres-password@postgres:5432/wealth_quant
 REDIS_URL=redis://redis:6379/0
-RESEARCH_SANDBOX_BACKEND=gateway
-RESEARCH_EXECUTION_ENABLED=false
-RESEARCH_ENVIRONMENT_ID=wealthquant-python-research-test-v1
-RESEARCH_SANDBOX_GATEWAY_URL=http://sandbox-gateway:8090
-RESEARCH_SANDBOX_GATEWAY_TOKEN=0123456789abcdef0123456789abcdef
 ARTIFACT_STORAGE_BACKEND=s3
 ARTIFACT_LOCAL_ROOT=/var/lib/wealthquant/artifacts
 ARTIFACT_S3_ENDPOINT_URL=http://minio:9000
@@ -129,6 +122,11 @@ assert_file_absent() {
   assert_absent "${ROOT_DIR}/${relative_path}" "${unexpected}"
 }
 
+assert_path_absent() {
+  local relative_path="$1"
+  [[ ! -e "${ROOT_DIR}/${relative_path}" ]] || fail "不应存在 ${relative_path}"
+}
+
 assert_files_absent_regex() {
   local regex="$1"
   shift
@@ -151,14 +149,15 @@ done
 assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS development"
 assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS test"
 assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS production"
-assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS sandbox-gateway"
-assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS qlib-sandbox"
+assert_absent "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS sandbox-gateway"
+assert_absent "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS qlib-sandbox"
 assert_absent "${ROOT_DIR}/infra/docker/api.Dockerfile" "AS ibkr-connector"
-assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "--extra qlib-native"
+assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "--extra quant-qlib"
+assert_absent "${ROOT_DIR}/infra/docker/api.Dockerfile" "--extra qlib-native"
 assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "useradd --uid 10001"
 assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "USER 10001:10001"
-assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "USER 0:0"
-assert_contains "${ROOT_DIR}/infra/docker/api.Dockerfile" "docker-cli"
+assert_absent "${ROOT_DIR}/infra/docker/api.Dockerfile" "USER 0:0"
+assert_absent "${ROOT_DIR}/infra/docker/api.Dockerfile" "docker-cli"
 assert_file_contains infra/docker/api.Dockerfile \
   "COPY . /app"
 assert_file_contains .dockerignore "!.github/ci-policy.json"
@@ -204,23 +203,32 @@ assert_contains "${TMP_DIR}/development.yml" "CELERY_RESEARCH_QUEUE: research"
 assert_contains "${TMP_DIR}/development.yml" "CELERY_DATA_QUEUE: data"
 assert_absent "${TMP_DIR}/development.yml" "CELERY_BROKER_QUEUE"
 assert_absent "${TMP_DIR}/development.yml" "BROKER_"
-assert_contains "${TMP_DIR}/development.yml" "RESEARCH_SANDBOX_MEMORY_MB: \"1024\""
+assert_absent "${TMP_DIR}/development.yml" "RESEARCH_SANDBOX_"
 assert_contains "${TMP_DIR}/development.yml" "UV_CACHE_DIR: /tmp/uv-cache"
 assert_contains "${TMP_DIR}/development.yml" "schedule=/tmp/celerybeat-schedule"
 assert_contains "${TMP_DIR}/development.yml" "schedule=/tmp/data-celerybeat-schedule"
 assert_contains "${TMP_DIR}/development.yml" "user: 10001:10001"
 assert_contains "${TMP_DIR}/development.yml" "artifact_data:"
 assert_contains "${TMP_DIR}/development.yml" "artifact-init:"
-assert_contains "${TMP_DIR}/development.yml" "chown -R 10001:10001"
+assert_contains "${ROOT_DIR}/compose.yml" "chown -R 10001:10001"
 assert_contains \
   "${ROOT_DIR}/compose.yml" \
   "- artifact_data:/var/lib/wealthquant/artifacts"
 assert_absent \
   "${ROOT_DIR}/compose.yml" \
   "- artifact_data:/var/lib/wealthquant/artifacts:ro"
-assert_contains "${TMP_DIR}/staging-research.yml" "qlib-sandbox-image:"
-assert_contains "${TMP_DIR}/staging-research.yml" "registry.internal/wealth-os-qlib-sandbox:1.2.3"
-assert_contains "${TMP_DIR}/staging-research.yml" "SANDBOX_QLIB_CONTAINER_IMAGE: registry.internal/wealth-os-qlib-sandbox:1.2.3"
+assert_contains "${TMP_DIR}/development.yml" "wealth_quant_runtime_data:"
+assert_contains \
+  "${ROOT_DIR}/compose.yml" \
+  "- wealth_quant_runtime_data:/var/lib/wealthquant/runtime"
+assert_contains \
+  "${TMP_DIR}/development-api.yml" \
+  "WEALTH_QUANT_RUNTIME_ROOT: /var/lib/wealthquant/runtime"
+assert_contains \
+  "${TMP_DIR}/development-research-worker.yml" \
+  "WEALTH_QUANT_RUNTIME_ROOT: /var/lib/wealthquant/runtime"
+assert_absent "${TMP_DIR}/staging-research.yml" "qlib-sandbox-image:"
+assert_absent "${TMP_DIR}/staging-research.yml" "SANDBOX_QLIB_CONTAINER_IMAGE:"
 assert_absent \
   "${TMP_DIR}/development-research-worker.yml" \
   "BROKER_CREDENTIAL_MASTER_KEYS"
@@ -296,10 +304,10 @@ assert_contains "${TMP_DIR}/production.yml" "caddy:"
 assert_contains "${TMP_DIR}/staging.yml" "APP_ENV: staging"
 assert_contains "${TMP_DIR}/production.yml" "APP_ENV: production"
 assert_absent "${TMP_DIR}/staging.yml" "target: sandbox-gateway"
-assert_contains "${TMP_DIR}/staging-research.yml" "sandbox-gateway:"
-assert_contains "${TMP_DIR}/production-research.yml" "sandbox-gateway:"
-assert_contains "${TMP_DIR}/production-research.yml" "target: sandbox-gateway"
-assert_contains "${TMP_DIR}/production.yml" "RESEARCH_SANDBOX_BACKEND: gateway"
+assert_absent "${TMP_DIR}/staging-research.yml" "sandbox-gateway:"
+assert_absent "${TMP_DIR}/production-research.yml" "sandbox-gateway:"
+assert_absent "${TMP_DIR}/production-research.yml" "target: sandbox-gateway"
+assert_absent "${TMP_DIR}/production.yml" "RESEARCH_SANDBOX_"
 assert_absent "${TMP_DIR}/production.yml" "BROKER_"
 assert_absent "${TMP_DIR}/production.yml" "CELERY_BROKER_QUEUE"
 assert_absent "${TMP_DIR}/production.yml" "broker-worker:"
@@ -319,9 +327,8 @@ assert_contains "${TMP_DIR}/production.yml" "UV_CACHE_DIR: /tmp/uv-cache"
 assert_contains "${TMP_DIR}/production.yml" "/app/apps/web/.next/cache"
 assert_absent "${TMP_DIR}/production.yml" "research-worker:"
 assert_absent "${TMP_DIR}/production.yml" "research-scheduler:"
-assert_file_contains apps/api/app/sandbox/gateway.py '"--network=none"'
-assert_file_contains apps/api/app/sandbox/gateway.py '"--interactive"'
-assert_file_contains compose.deploy.yml "/var/run/docker.sock:/var/run/docker.sock"
+assert_path_absent apps/api/app/api/sandbox_gateway.py
+assert_file_absent compose.deploy.yml "/var/run/docker.sock:/var/run/docker.sock"
 assert_file_contains compose.staging.yml 'profiles: ["research-execution"]'
 assert_file_contains compose.production.yml 'profiles: ["research-execution"]'
 

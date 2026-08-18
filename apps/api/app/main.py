@@ -3,7 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.error_handlers import register_api_error_handlers
 from app.api.v1.auth import router as auth_router
-from app.api.v1.backtests import router as backtests_router
 from app.api.v1.broker_statement_imports import router as broker_statement_imports_router
 from app.api.v1.corporate_actions import router as corporate_actions_router
 from app.api.v1.dashboard import router as dashboard_router
@@ -16,16 +15,14 @@ from app.api.v1.markets import router as markets_router
 from app.api.v1.news import router as news_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.policies import router as policies_router
-from app.api.v1.portfolio_optimizations import router as portfolio_optimizations_router
 from app.api.v1.portfolios import router as portfolios_router
+from app.api.v1.quant_runtime import router as quant_runtime_router
 from app.api.v1.rebalance import router as rebalance_router
 from app.api.v1.research_overview import router as research_overview_router
-from app.api.v1.research_runs import router as research_runs_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
 from app.api.v1.risk_budgets import router as risk_budgets_router
 from app.api.v1.settings import router as settings_router
-from app.api.v1.strategies import router as strategies_router
 from app.api.v1.system import router as system_router
 from app.api.v1.trading import router as trading_router
 from app.api.v1.watchlists import router as watchlists_router
@@ -71,14 +68,6 @@ def create_app() -> FastAPI:
                 "description": "需要认证的新闻公告雷达查询端点。",
             },
             {
-                "name": "strategies",
-                "description": "需要认证的策略、策略版本、信号和运行记录查询端点。",
-            },
-            {
-                "name": "backtests",
-                "description": "需要认证的回测创建、运行记录、权益曲线、交易明细和报告端点。",
-            },
-            {
                 "name": "jobs",
                 "description": "需要认证的异步任务状态、进度、结果和取消端点。",
             },
@@ -115,8 +104,8 @@ def create_app() -> FastAPI:
                 "description": "需要认证的目标组合、再平衡建议、证据审阅和内部审批端点。",
             },
             {
-                "name": "portfolio-optimizations",
-                "description": "需要认证的受约束组合优化候选、解释证据和人工采纳端点。",
+                "name": "quant-runtime",
+                "description": "development 环境下由 WealthQuant 权威执行的量化能力端点。",
             },
             {
                 "name": "orders",
@@ -171,10 +160,7 @@ def create_app() -> FastAPI:
     app.include_router(markets_router, prefix=settings.api_v1_prefix)
     app.include_router(watchlists_router, prefix=settings.api_v1_prefix)
     app.include_router(news_router, prefix=settings.api_v1_prefix)
-    app.include_router(strategies_router, prefix=settings.api_v1_prefix)
-    app.include_router(backtests_router, prefix=settings.api_v1_prefix)
     app.include_router(jobs_router, prefix=settings.api_v1_prefix)
-    app.include_router(research_runs_router, prefix=settings.api_v1_prefix)
     app.include_router(research_overview_router, prefix=settings.api_v1_prefix)
     app.include_router(dashboard_router, prefix=settings.api_v1_prefix)
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
@@ -184,7 +170,7 @@ def create_app() -> FastAPI:
     app.include_router(risk_router, prefix=settings.api_v1_prefix)
     app.include_router(risk_budgets_router, prefix=settings.api_v1_prefix)
     app.include_router(rebalance_router, prefix=settings.api_v1_prefix)
-    app.include_router(portfolio_optimizations_router, prefix=settings.api_v1_prefix)
+    app.include_router(quant_runtime_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(trading_router, prefix=settings.api_v1_prefix)
     app.include_router(broker_statement_imports_router, prefix=settings.api_v1_prefix)

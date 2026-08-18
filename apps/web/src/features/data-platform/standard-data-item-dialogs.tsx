@@ -95,14 +95,14 @@ export function StandardDataItemDetailsDialog({
                 <div className="flex flex-wrap items-center gap-2">
                   <CardTitle>三种一致的调用方式</CardTitle>
                   <Badge>同一内部能力</Badge>
-                  <Badge variant="outline">FastAPI：POST</Badge>
+                  <Badge variant="outline">FastAPI：{interfaceGuide.method}</Badge>
                   <Badge className="max-w-full font-mono font-normal" variant="outline">
                     {interfaceGuide.endpoint}
                   </Badge>
                 </div>
                 <CardDescription className="max-w-4xl leading-6">
-                  {interfaceGuide.purpose} WealthQuant 内部调用负责全部业务规则；FastAPI 和
-                  Python 策略包只转换输入输出，不会重复实现来源选择、转换或分区物化逻辑。
+                  {interfaceGuide.purpose} L1—L4 的 Snapshot、质量和 lineage 只由 WealthQuant 生成；
+                  FastAPI 只提供平台鉴权后的适配能力。
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-6">
@@ -173,7 +173,7 @@ export function StandardDataItemDetailsDialog({
                       <StandardDataCodeExample code={interfaceGuide.fastApiExample} label="通过 HTTP 调用" onCopy={() => copy(interfaceGuide.fastApiExample, "FastAPI")} />
                     </TabsContent>
                     <TabsContent value="strategy">
-                      <StandardDataCodeExample code={interfaceGuide.strategyExample} label="通过 wealthquant 策略包调用" onCopy={() => copy(interfaceGuide.strategyExample, "Python 策略")} />
+                      <StandardDataCodeExample code={interfaceGuide.strategyExample} label="通过 wealth_quant 包调用" onCopy={() => copy(interfaceGuide.strategyExample, "Python 策略")} />
                     </TabsContent>
                   </Tabs>
                 </div>
@@ -182,7 +182,7 @@ export function StandardDataItemDetailsDialog({
                   <StandardDataCodeExample code={interfaceGuide.responseExample} label="响应节选" onCopy={() => copy(interfaceGuide.responseExample, "响应")} />
                 </div>
                 <p className="text-xs leading-5 text-muted-foreground">
-                  “数据详情”展示稳定的接口约定；需要调整对象、时间范围、物化方式或预览真实数据时，请使用“查询与接入”。
+                  “数据详情”展示稳定接口；持久化数据的构建与有界读取必须绑定 WealthQuant DataContract、Snapshot 和 partition key。
                 </p>
               </CardContent>
             </Card>
@@ -309,8 +309,8 @@ export function LiveStandardDataAccessDialog({
     }),
     [indexScope, item.code, limit],
   );
-  const api = `curl -X POST "$WEALTH_QUANT_API_URL/api/v1/data/standard-items/${item.code}/live" \\
-  -H "Authorization: Bearer $WEALTH_QUANT_ACCESS_TOKEN" \\
+  const api = `curl -X POST "$WEALTH_OS_API_URL/api/v1/data/standard-items/${item.code}/live" \\
+  -H "Authorization: Bearer $WEALTH_OS_ACCESS_TOKEN" \\
   -H "Content-Type: application/json" \\
   --data '${JSON.stringify(payload)}'`;
   const internal = `from app.application.data import LiveStandardDataRequest
@@ -322,13 +322,17 @@ result = standard_data.live(
     ),
 )
 print(result.rows)`;
-  const strategy = `from wealthquant import standard_data
+  const strategy = `import os
 
-rows = standard_data.live(
-    ${JSON.stringify(item.code)},
-    limit=${limit},${item.code === "live_cn_index_quotes" ? `\n    index_scope=${JSON.stringify(indexScope)},` : ""}
+import httpx
+
+response = httpx.post(
+    os.environ["WEALTH_OS_API_URL"] + "/api/v1/data/standard-items/${item.code}/live",
+    headers={"Authorization": "Bearer " + os.environ["WEALTH_OS_ACCESS_TOKEN"]},
+    json=${JSON.stringify(payload, null, 4)},
 )
-print(rows)`;
+response.raise_for_status()
+print(response.json()["rows"])`;
   const mutation = useMutation({
     mutationFn: () => client!.queryLiveStandardData(item.code, payload),
     onSuccess: (value) => {
@@ -405,7 +409,7 @@ print(rows)`;
             <div className="grid gap-4 lg:grid-cols-3">
               <StandardDataCodeExample code={internal} label="WealthQuant 内部调用" onCopy={() => copy(internal, "内部调用")} />
               <StandardDataCodeExample code={api} label="FastAPI" onCopy={() => copy(api, "FastAPI")} />
-              <StandardDataCodeExample code={strategy} label="wealthquant Python 策略" onCopy={() => copy(strategy, "Python 策略")} />
+              <StandardDataCodeExample code={strategy} label="Python HTTP 调用" onCopy={() => copy(strategy, "Python HTTP")} />
             </div>
             <Card>
               <CardHeader>
@@ -467,6 +471,7 @@ type InterfaceGuide = {
   fastApiExample: string;
   internalExample: string;
   inputs: InterfaceParameter[];
+  method: "GET" | "POST";
   outputs: InterfaceOutput[];
   purpose: string;
   responseExample: string;
@@ -475,7 +480,9 @@ type InterfaceGuide = {
 
 function buildInterfaceGuide(item: StandardDataItemRead): InterfaceGuide {
   const live = item.update_policy.storage_mode === "live";
-  const endpoint = `/api/v1/data/standard-items/${item.code}/${live ? "live" : "read"}`;
+  const endpoint = live
+    ? `/api/v1/data/standard-items/${item.code}/live`
+    : `/api/v1/quant/data/snapshots?layer=standard&asset_key=${item.code}&limit=100`;
   const rowExample = Object.fromEntries(
     item.fields.slice(0, 3).map((field) => [field.name, sampleFieldValue(field)]),
   );
@@ -510,8 +517,8 @@ function buildInterfaceGuide(item: StandardDataItemRead): InterfaceGuide {
         type: "enum",
       });
     }
-    const fastApiExample = `curl -X POST "$WEALTH_QUANT_API_URL${endpoint}" \\
-  -H "Authorization: Bearer $WEALTH_QUANT_ACCESS_TOKEN" \\
+    const fastApiExample = `curl -X POST "$WEALTH_OS_API_URL${endpoint}" \\
+  -H "Authorization: Bearer $WEALTH_OS_ACCESS_TOKEN" \\
   -H "Content-Type: application/json" \\
   --data '${JSON.stringify(payload, null, 2)}'`;
     const internalExample = `from app.application.data import LiveStandardDataRequest
@@ -524,13 +531,17 @@ result = standard_data.live(
     ),
 )
 print(result.rows)`;
-    const strategyExample = `from wealthquant import standard_data
+    const strategyExample = `import os
 
-rows = standard_data.live(
-    ${JSON.stringify(item.code)},
-    limit=100,${item.code === "live_cn_index_quotes" ? "\n    index_scope=\"沪深重要指数\"," : ""}
+import httpx
+
+response = httpx.post(
+    os.environ["WEALTH_OS_API_URL"] + "${endpoint}",
+    headers={"Authorization": "Bearer " + os.environ["WEALTH_OS_ACCESS_TOKEN"]},
+    json=${JSON.stringify(payload, null, 4)},
 )
-print(rows)`;
+response.raise_for_status()
+print(response.json()["rows"])`;
     const responseExample = JSON.stringify(
       {
         api_name: item.sources[0]?.api_name ?? "<SOURCE_API>",
@@ -550,6 +561,7 @@ print(rows)`;
       fastApiExample,
       internalExample,
       inputs,
+      method: "POST",
       outputs: [
         { description: "实际使用的外部数据源配置标识。", name: "source_id", type: "string" },
         { description: "连接器标识，例如 akshare 或 tushare。", name: "connector_code", type: "string" },
@@ -565,96 +577,77 @@ print(rows)`;
     };
   }
 
-  const objectExample = standardDataObjectExample(item.update_policy.object_id_parameter);
-  const payload = {
-    end: "2026-08-01T00:00:00+08:00",
-    filters: [],
-    limit: 500,
-    object_ids: item.update_policy.requires_object_ids ? [objectExample] : [],
-    refresh: "if_missing_or_stale",
-    start: "2026-07-01T00:00:00+08:00",
-  };
-  const fastApiExample = `curl -X POST "$WEALTH_QUANT_API_URL${endpoint}" \\
-  -H "Authorization: Bearer $WEALTH_QUANT_ACCESS_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  --data '${JSON.stringify(payload, null, 2)}'`;
-  const internalExample = `from datetime import datetime
+  const fastApiExample = `curl "$WEALTH_OS_API_URL${endpoint}" \\
+  -H "Authorization: Bearer $WEALTH_OS_ACCESS_TOKEN"`;
+  const internalExample = `from app.application.quant_gateway import QuantDataCatalogRequest
 
-from app.application.data import StandardDataReadRequest
-
-# standard_data 由应用依赖注入提供，不经过 HTTP。
-result = standard_data.read(
-    ${JSON.stringify(item.code)},
-    StandardDataReadRequest(
-        object_ids=${item.update_policy.requires_object_ids ? `(${JSON.stringify(objectExample)},)` : "()"},
-        start=datetime.fromisoformat("2026-07-01T00:00:00+08:00"),
-        end=datetime.fromisoformat("2026-08-01T00:00:00+08:00"),
-        refresh="if_missing_or_stale",
-        limit=500,
-    ),
+# gateway 由 WealthOS 依赖注入；应用层不直接导入 WealthQuant。
+snapshots = gateway.list_data_snapshots(
+    QuantDataCatalogRequest(
+        layer="standard",
+        asset_key=${JSON.stringify(item.code)},
+        limit=100,
+    )
 )
-print(result.materialization_status, result.snapshot_hash, result.rows)`;
-  const strategyExample = `from wealthquant import standard_data
+print(snapshots[0].identity.snapshot_id if snapshots else "no snapshot")`;
+  const strategyExample = `import os
 
-rows = standard_data.read(
-    ${JSON.stringify(item.code)},
-    object_ids=${item.update_policy.requires_object_ids ? `(${JSON.stringify(objectExample)},)` : "()"},
-    count=30,
-)
-print(rows)`;
+from wealth_quant import QuantConfig, open_quant
+from wealth_quant.data import AssetKey, DataLayer, ManifestCatalogQuery
+
+with open_quant(QuantConfig(root=os.environ["WEALTH_QUANT_RUNTIME_ROOT"])) as quant:
+    snapshots = quant.data.catalog(
+        ManifestCatalogQuery(
+            layer=DataLayer.STANDARD,
+            asset_key=AssetKey(${JSON.stringify(item.code)}),
+            limit=100,
+        )
+    )
+    print(snapshots[0].manifest.snapshot_id if snapshots else "no snapshot")`;
   const responseExample = JSON.stringify(
-    {
-      materialization_status: "reused",
-      materialized_at: "2026-08-01T09:30:00+08:00",
-      partition_ids: ["<partition_id>"],
-      snapshot_hash: `sha256:${"1".repeat(64)}`,
-      snapshot_id: "<snapshot_id>",
-      storage_scope: item.update_policy.storage_scope,
-      fresh_until: standardDataFreshUntilExample(item),
-      item_code: item.code,
-      object_ids: item.update_policy.requires_object_ids ? [objectExample] : [],
-      partition_row_count: 1,
-      range_row_count: 1,
-      matched_row_count: 1,
-      empty_reason: null,
+    [{
+      as_of: "2026-08-01T00:00:00Z",
+      byte_count: 4096,
+      disposition: "canonical",
+      identity: {
+        asset_key: item.code,
+        contract_hash: `sha256:${"1".repeat(64)}`,
+        contract_version: 1,
+        layer: "standard",
+        manifest_hash: `sha256:${"2".repeat(64)}`,
+        snapshot_id: "<snapshot_id>",
+      },
+      input_snapshot_ids: ["<l1_snapshot_id>"],
+      partition_count: 1,
+      partitions: [{ partition_key: { month: "2026-07" }, row_count: 1 }],
+      quality_status: "pass",
       row_count: 1,
-      rows: [rowExample],
-      truncated: false,
-    },
+    }],
     null,
     2,
   );
   const inputs: InterfaceParameter[] = [
-    { description: "要读取的标准数据标识；三种调用方式使用同一个值。", example: item.code, name: "item_code", required: true, type: "string" },
-    ...(item.update_policy.requires_object_ids
-      ? [{ description: `要读取的${standardDataObjectLabel(item)}；仅拉取这些对象，单次最多 100 个。`, example: objectExample, name: "object_ids", required: true, type: "string[]（1～100 项）" }]
-      : []),
-    { description: "数据范围开始时间，必须包含时区。查询界面的日期会转换为本地时区当天 00:00。", example: "2026-07-01T00:00:00+08:00", name: "start", required: true, type: "datetime（RFC 3339）" },
-    { description: "数据范围结束时间（不包含该时刻），必须晚于 start，且必须包含时区。", example: "2026-08-01T00:00:00+08:00", name: "end", required: true, type: "datetime（RFC 3339）" },
-    { description: "if_missing_or_stale 只补缺失或过期分区；stored_only 不物化；rematerialize 重新生成请求分区。", example: "if_missing_or_stale", name: "refresh", required: false, type: "enum：if_missing_or_stale | stored_only | rematerialize" },
-    { description: "按标准字段筛选，最多 20 个条件。界面会依据字段类型生成枚举、日期、数值或文本输入控件。", example: '[{"field":"is_open","operator":"eq","values":[true]}]', name: "filters", required: false, type: "filter[]（每项最多 100 个值）" },
-    { description: "最多返回 1 至 20,000 行，默认 5,000。", example: "500", name: "limit", required: false, type: "integer（1～20,000）" },
+    { description: "固定为 L2 标准数据层。", example: "standard", name: "layer", required: true, type: "string" },
+    { description: "WealthQuant 资产标识。", example: item.code, name: "asset_key", required: true, type: "string" },
+    { description: "最多返回的不可变 Snapshot 数量。", example: "100", name: "limit", required: false, type: "integer（1～1,000）" },
+    { description: "默认排除质量隔离的 Snapshot。", example: "false", name: "include_quarantine", required: false, type: "boolean" },
   ];
   return {
     endpoint,
     fastApiExample,
     internalExample,
     inputs,
+    method: "GET",
     outputs: [
-      { description: "物化结果：全部复用、部分新建或全部新建。", name: "materialization_status", type: "string" },
-      { description: "持久化对象维度，例如证券、指数、基金或指标。", name: "storage_scope", type: "string" },
-      { description: "本次实际读取的对象代码或名称。", name: "object_ids", type: "string[]" },
-      { description: "本次读取形成的不可变 StandardDataSnapshot 内容哈希；不代表已经发布的治理快照。", name: "snapshot_hash", type: "string" },
-      { description: "L2 分区可复用截止时间。", name: "fresh_until", type: "datetime" },
-      { description: "本次引用的 L2 分区在时间裁剪前共有多少行。", name: "partition_row_count", type: "integer" },
-      { description: "按请求时间范围裁剪后共有多少行；有效区间数据按区间重叠判断。", name: "range_row_count", type: "integer" },
-      { description: "再应用字段筛选后共有多少行，未受 limit 截断影响。", name: "matched_row_count", type: "integer" },
-      { description: "空结果原因：分区为空、时间范围无匹配或筛选排除全部；非空时为 null。", name: "empty_reason", type: "string | null" },
-      { description: "返回的标准数据；每行字段见下方“标准字段”。", name: "rows", type: "object[]" },
-      { description: "返回的标准数据行数。", name: "row_count", type: "integer" },
-      { description: "是否因行数上限而截断。", name: "truncated", type: "boolean" },
+      { description: "Snapshot、资产、层级、契约与 manifest 的稳定身份。", name: "identity", type: "object" },
+      { description: "canonical 或 quarantine。", name: "disposition", type: "string" },
+      { description: "pass、warn 或 fail。", name: "quality_status", type: "string" },
+      { description: "Snapshot 数据截至时间。", name: "as_of", type: "datetime" },
+      { description: "不可变分区键、时间范围、hash 和上游引用。", name: "partitions", type: "object[]" },
+      { description: "冻结的直接上游 L1 Snapshot。", name: "input_snapshot_ids", type: "string[]" },
+      { description: "Snapshot 总行数与字节数。", name: "row_count / byte_count", type: "integer" },
     ],
-    purpose: `${item.description} 日常调用会先按${standardDataStorageScopeLabel(item.update_policy.storage_scope)}和固定自然分区检查 L2；只有缺失或过期分区才向 L1 请求，并以不可变 StandardDataSnapshot 固定本次读取。`,
+    purpose: `${item.description} 目录只读展示 WealthQuant 的 L2 Snapshot；构建由本地 wealth_quant 或 Quant Worker 完成，不再调用 WealthOS 旧物化 writer。`,
     responseExample,
     strategyExample,
   };
@@ -684,46 +677,6 @@ function standardDataFieldTypeLabel(field: StandardDataItemRead["fields"][number
     string: field.allowed_values?.length ? "枚举" : "文本",
   } as const;
   return labels[field.type];
-}
-
-function standardDataStorageScopeLabel(scope: StandardDataItemRead["update_policy"]["storage_scope"]) {
-  const labels = { exchange: "交易所", fund: "基金", global: "整项数据", index: "指数", instrument: "证券", market: "市场", series: "指标" } as const;
-  return labels[scope ?? "global"];
-}
-
-function standardDataObjectExample(parameter: string | null) {
-  const examples: Record<string, string> = { api_name: "macro_china_gdp", exchange: "SSE", index_code: "000300.SH", indicator: "隔夜", ts_code: "000001.SZ" };
-  return examples[parameter ?? ""] ?? "000001.SZ";
-}
-
-function standardDataObjectLabel(item: StandardDataItemRead) {
-  const parameter = item.update_policy.object_id_parameter;
-  if (parameter === "exchange") return "交易所代码";
-  if (parameter === "index_code" || item.update_policy.storage_scope === "index") return "指数代码";
-  if (parameter === "ts_code") {
-    return item.update_policy.storage_scope === "fund" ? "基金代码" : "证券代码";
-  }
-  if (parameter === "api_name") return "来源 API 名称";
-  if (parameter === "indicator") return "利率期限";
-  return `${standardDataStorageScopeLabel(item.update_policy.storage_scope)}代码或名称`;
-}
-
-function standardDataFreshUntilExample(item: StandardDataItemRead) {
-  const policy = item.update_policy.expiration_policy;
-  if (!policy) {
-    return "2026-08-01T09:30:00+08:00";
-  }
-  if (policy.mode === "duration") {
-    return "2026-08-01T10:30:00+08:00";
-  }
-  const cutoff = policy.cutoff_time ?? "18:30";
-  if (policy.mode === "monthly_cutoff") {
-    return `2026-09-${String(policy.day_of_month ?? 1).padStart(2, "0")}T${cutoff}:00+08:00`;
-  }
-  if (policy.mode === "weekly_cutoff") {
-    return `2026-08-07T${cutoff}:00+08:00`;
-  }
-  return `2026-08-03T${cutoff}:00+08:00`;
 }
 
 function sourceRoleLabel(role: string) {

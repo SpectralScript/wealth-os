@@ -184,7 +184,7 @@ function signalDraftHref(signal: SignalRead) {
     params.set("limit_price", suggestedLimitPrice);
   }
 
-  return `/decisions?${params.toString()}`;
+  return `/decisions/proposals?${params.toString()}`;
 }
 
 function signalDraftAction(signal: SignalRead) {

@@ -29,9 +29,9 @@
 
 成熟度描述目标需求与当前实现的距离，不代替现有能力的工程处置。逐项处置使用“复用/改造/退役/待定”四类，详见[当前能力处置清单](wealth-os-current-capability-inventory.md)；`scripts/verify_wealth_os_implementation_map.py` 防止路径漏登、重复归类和无效需求引用。文档不固化易过期的文件数量，实施时以校验脚本结果为准。
 
-状态语义不得从本映射中的成熟度名称推断。[状态语义目录](wealth-os-state-semantics.md)已把对象治理、Task、ProgramRun、业务、确认、连接和数据质量分成 7 层；当前覆盖 92 个 Python `Enum/StrEnum`、2 个 API `Literal`、96 个 ORM 状态字段、139 个 schema 状态字段和 25 个 Web status-bearing 类型/API 文件；`scripts/verify_wealth_os_state_semantics.py` 阻止新增状态符号或前端映射未登记。
+状态语义不得从本映射中的成熟度名称推断。[状态语义目录](wealth-os-state-semantics.md)已把对象治理、Task、ProgramRun、业务、确认、连接和数据质量分成 7 层；当前覆盖 113 个 Python `Enum/StrEnum`、2 个 API `Literal`、98 个 ORM 状态字段、132 个 schema 状态字段和 25 个 Web status-bearing 类型/API 文件；`scripts/verify_wealth_os_state_semantics.py` 阻止新增状态符号或前端映射未登记。
 
-入口存在也不等于目标信息架构已经落地。[URL 迁移与退役清单](wealth-os-url-migration-inventory.md)持续登记当前页面、主导航、workspace/alias、代码深链及其消费者；当前代码已经切换[导航注册表](wealth-os-navigation-registry.md)、权限/响应式契约、`/home` 与 `/decisions` canonical 壳层，拆分决策/复盘，把连接入口收敛到设置，并物理删除 `/dashboard`、`/workflows`、`/learning`、`/brokers` 及失效订单/执行兼容页。`scripts/verify_wealth_os_url_migration.py` 防止新增页面、导航或代码深链未指定目标和退役方向。
+入口存在也不等于目标信息架构已经落地。[URL 迁移与退役清单](wealth-os-url-migration-inventory.md)持续登记当前页面、主导航、workspace/alias、代码深链及其消费者；当前代码已经切换[导航注册表](wealth-os-navigation-registry.md)、权限/响应式契约、`/home` 与 `/decisions/proposals` canonical 页面，拆分决策/复盘，把连接入口收敛到设置，并物理删除容器根页面、`/dashboard`、`/workflows`、`/learning`、`/brokers` 及失效订单/执行兼容页。`scripts/verify_wealth_os_url_migration.py` 防止新增页面、导航或代码深链未指定目标和退役方向。
 
 产品边界文档一致也不能替代代码可达性证明。[产品边界](../overview/product-boundaries.md)定义当前永久非目标，`scripts/verify_wealth_os_product_boundaries.py` 直接校验现行产品与运维文档，不再依赖旧冲突流水或文本快照。[遗留外部执行清单](wealth-os-legacy-execution-inventory.md)以 25 条调用路径记录历史 IBKR FX 写链、broker Worker/Scheduler、凭证/准入/UI 暴露、股票 adapter、QMT/PTrade 壳和合法离线 IBKR/Futu 文件解析，并以 5 组快照覆盖相关源码、运行、测试、allowlist 和迁移文件。当前执行边界门禁阻止新增或重新启用外部写，默认生产装配已经关闭，[最终处置清单](wealth-os-legacy-execution-disposition.md)为 26 张表和 28 个源码路径建立四类处置；物理迁移或销毁仍须独立任务与授权。
 
@@ -66,7 +66,7 @@
 
 主要差距：缺少面向普通用户的通用文件导入/字段映射/对象匹配闭环；Zotero 资料索引未形成；Source 业务配置与通用 Connection 授权尚未分离；部分术语仍来自旧数据平台工程视角。
 
-处置：不重写数据核心；用 R01、R04/R01、R04 纵向补齐导入和产品入口。
+处置：冻结现有数据契约和黄金样本，将 L1—L4 核心迁往 WealthQuant；WealthOS 只保留来源配置、权限、平台运行、业务引用和 QuantGateway 产品入口。精确范围见[M0 迁移台账](wealth-quant-migration-inventory.md)。
 
 ### 投资研究（RES）：PARTIAL
 
@@ -147,7 +147,7 @@
 
 主要差距：没有 Decision/DecisionItem/DecisionEvidence/DecisionOutcome 聚合；现有 OrderPlan/Order/Trade 以交易执行为中心，不符合最终产品；没有机会管理、证据完整性、选项比较、决策快照和外部手工交接模型。
 
-处置：当前代码已建立 `/decisions` 壳层并只读展示已发生的外部事实；R04 新建 Decision 领域，不在 Order 模型上继续叠加产品语义。历史订单只读迁移为外部事实或档案。
+处置：当前代码已建立 `/decisions/proposals` 与 `/decisions/external-facts` 工作区；R04 新建 Decision 领域，不在 Order 模型上继续叠加产品语义。历史订单只读迁移为外部事实或档案。
 
 ### 复盘（REV）：PARTIAL
 
@@ -236,7 +236,7 @@
 
 | 目标事实组 | 唯一 owner | 目标聚合摘要 | 当前结论 |
 | --- | --- | --- | --- |
-| 数据与证券参考 | 数据管理 | DataAsset、Source、DatasetSnapshot、数据质量、血缘和参考身份 | 已有，保留数据核心并拆分通用 Connection 授权 |
+| 数据与证券参考 | 数据管理 | DataAsset、Source、DatasetSnapshot、数据质量、血缘和参考身份 | 当前实现在 WealthOS；目标技术 owner 为 WealthQuant，WealthOS 保留平台配置、引用和投影 |
 | 研究证据 | 投资研究 | ResearchProject、MaterialReference、Evidence、Hypothesis、ResearchConclusion | 缺失；ResearchRun/SourceDocument 不是研究聚合 |
 | 量化运行与结果 | 量化分析 | QuantProject、Experiment、BacktestRun、ModelEvaluation | 部分；保留计算并重组项目、运行和采用语义 |
 | 账户、持仓与交易事实 | 组合管理 | Portfolio、Account、Position、Transaction、Valuation/PerformanceSnapshot | 部分；消除当前值、快照和外部输入的重复事实 |
@@ -262,7 +262,7 @@
 | `/markets`、`/instruments`、`/watchlists`、`/news` | 旧根页面已删除，证券详情已迁到 `/research/instruments/[marketCode]/[symbol]` | R03 在当前研究工作区内接入正式对象与证据 |
 | `/research/[workspace]`、`/quant/[workspace]` | 已拆为研究与量化两套 canonical 领域入口 | R02、R03 分别接入项目、实验、材料、证据和结论 |
 | `/portfolio/[workspace]`、`/risk/[workspace]`、`/decisions/[workspace]` | canonical 模块与工作区框架已建立，`/trading` 页面前缀已删除 | R04 接入组合事实、风险、建议、本人决定和外部事实 |
-| `/decisions` | 只读外部事实与未来建议/Decision 入口 | 保持 canonical；R04 补正式聚合与对账 |
+| `/decisions/proposals`、`/decisions/external-facts` | 未来建议/Decision 与只读外部事实入口 | 保持具体工作区 canonical；`/decisions` 仅作导航容器，R04 补正式聚合与对账 |
 | `/settings/connections` | 当前连接入口与授权边界壳层 | 保持 canonical；R03 补 Connection 列表、详情、授权、健康和同步诊断 |
 | `/reviews/[workspace]` | 决定、周期、归因和行动工作区框架 | R05 接入正式 Review 聚合；旧 `/performance` redirect 已删除 |
 | `/learning` | 旧一级入口 | 并入复盘改进、Task 和 Obsidian 连接，不保留聚合页 |

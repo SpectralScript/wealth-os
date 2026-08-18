@@ -8,8 +8,8 @@ describe("会话导航", () => {
   });
 
   it("跳转登录页时保留业务查询参数", () => {
-    expect(getLoginRedirectPath("/decisions", "source_type=signal")).toBe(
-      "/login?next=%2Fdecisions%3Fsource_type%3Dsignal",
+    expect(getLoginRedirectPath("/decisions/proposals", "source_type=signal")).toBe(
+      "/login?next=%2Fdecisions%2Fproposals%3Fsource_type%3Dsignal",
     );
   });
 

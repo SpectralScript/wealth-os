@@ -23,7 +23,6 @@ import {
   getContextDetail,
   getDailyActionItems,
   getMainContext,
-  getPrimaryHref,
   getSubItemHref,
   primaryNavItems,
   type PrimaryNavKey,
@@ -34,7 +33,6 @@ import { Card } from "@/components/ui/card";
 import {
   Breadcrumb,
   BreadcrumbItem,
-  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
@@ -50,7 +48,6 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -182,13 +179,28 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
                     <Icon />
                     <span>{item.label}</span>
                   </SidebarMenuButton>
-                ) : (
+                ) : hasSecondaryMenu ? (
                   <SidebarMenuButton
-                    asChild
-                    className={hasSecondaryMenu ? "pr-14" : undefined}
+                    aria-controls={subNavId}
+                    aria-expanded={isOpen}
+                    aria-label={`${isOpen ? "收起" : "展开"}${item.label}菜单`}
+                    className="pr-14"
+                    data-navigation-key={item.key}
                     isActive={isActive}
+                    onClick={() => toggleSection(item.key)}
                     tooltip={item.label}
+                    type="button"
                   >
+                    <Icon />
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {isOpen ? (
+                      <ChevronDown className="ml-auto group-data-[collapsible=icon]:hidden" />
+                    ) : (
+                      <ChevronRight className="ml-auto group-data-[collapsible=icon]:hidden" />
+                    )}
+                  </SidebarMenuButton>
+                ) : (
+                  <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
                     <Link
                       aria-current={isActive ? "page" : undefined}
                       data-navigation-key={item.key}
@@ -207,16 +219,6 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
                 ) : null}
                 {hasSecondaryMenu ? (
                   <>
-                    <SidebarMenuAction
-                      aria-controls={subNavId}
-                      aria-expanded={isOpen}
-                      aria-label={`${isOpen ? "收起" : "展开"}${item.label}菜单`}
-                      className="right-1"
-                      onClick={() => toggleSection(item.key)}
-                      type="button"
-                    >
-                      {isOpen ? <ChevronDown /> : <ChevronRight />}
-                    </SidebarMenuAction>
                     <SidebarMenuBadge
                       aria-label={`${item.label}包含 ${item.tabs.length} 个入口`}
                       className="right-7 p-0"
@@ -270,7 +272,6 @@ export function MainShell({ children }: MainShellProps) {
   const activeItemKey = getActiveItemKey(pathname);
   const activeTab = getActiveTabFromPath(activeItem, pathname);
   const contextDetail = getContextDetail(context, activeTab);
-  const primaryHref = getPrimaryHref(activeItem);
   const hasDistinctContextDetail = contextDetail !== context.title;
 
   async function handleLogout() {
@@ -342,15 +343,9 @@ export function MainShell({ children }: MainShellProps) {
                   {hasDistinctContextDetail ? (
                     <>
                       <BreadcrumbItem className="min-w-0">
-                        {primaryHref ? (
-                          <BreadcrumbLink asChild className="truncate font-medium">
-                            <Link href={primaryHref}>{context.title}</Link>
-                          </BreadcrumbLink>
-                        ) : (
-                          <span aria-disabled="true" className="truncate font-medium">
-                            {context.title}
-                          </span>
-                        )}
+                        <span className="truncate font-medium text-muted-foreground">
+                          {context.title}
+                        </span>
                       </BreadcrumbItem>
                       <BreadcrumbSeparator />
                     </>

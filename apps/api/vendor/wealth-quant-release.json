@@ -1,0 +1,29 @@
+{
+  "artifacts": [
+    {
+      "filename": "wealth_quant-0.1.0a5-py3-none-any.whl",
+      "kind": "wheel",
+      "sha256": "09904c08b2170fc800d335c3bcee1afd194325de434d795ba56fe67fb495d2cc"
+    },
+    {
+      "filename": "wealth_quant-0.1.0a5.tar.gz",
+      "kind": "sdist",
+      "sha256": "2e54c4d983aef49f68ac53b8d51329d6c33290f918c9b52171078f3c5786301d"
+    }
+  ],
+  "fact_ownership": {
+    "contract_version": "1.0.0",
+    "schema_version": "wealth-quant.fact-ownership/v1",
+    "sha256": "2f5973fcaea7cd665250fef9774bb7c8cd10897ab47bcb8f01fd00f7725dfebd"
+  },
+  "package": {
+    "name": "wealth-quant",
+    "requires_python": ">=3.12",
+    "version": "0.1.0a5"
+  },
+  "public_api": {
+    "baseline_sha256": "ce32e22c25a0432e300f03159fef3ae0fb543be59fdff3495ed2b50c6463bc3b",
+    "version": "wealth-quant.public/v1"
+  },
+  "schema_version": "wealth-quant.release/v1"
+}

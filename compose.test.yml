@@ -21,7 +21,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       REDIS_URL: ${REDIS_URL}
-      RESEARCH_SANDBOX_MEMORY_MB: ${RESEARCH_SANDBOX_MEMORY_MB:-2048}
     depends_on:
       postgres:
         condition: service_healthy
@@ -36,7 +35,6 @@ services:
         "pytest",
         "-q",
         "tests",
-        "../../packages/wealth_quant_data/tests",
       ]
 
   web-test:

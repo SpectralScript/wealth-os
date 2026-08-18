@@ -107,8 +107,10 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
             />
             <StatusRow
               description={
-                overview.system_status.strategy_health_alerting.status !== "ok"
-                  ? overview.system_status.strategy_health_alerting.message
+                overview.system_status.quant_runtime.status !== "ok"
+                  ? overview.system_status.quant_runtime.message
+                  : overview.system_status.strategy_health_alerting.status !== "ok"
+                    ? overview.system_status.strategy_health_alerting.message
                   : overview.system_status.backups.message
               }
               domain="系统运行"
@@ -121,14 +123,15 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
       </SettingsSection>
 
       <SettingsSection title="系统组件">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
           <ComponentStatus label="数据保存" value={overview.system_status.database} />
           <ComponentStatus label="备份保护" value={overview.system_status.backups} />
           <ComponentStatus label="服务可用性" value={overview.system_status.deployment} />
           <ComponentStatus
-            label="策略健康告警"
+            label="旧策略告警"
             value={overview.system_status.strategy_health_alerting}
           />
+          <ComponentStatus label="量化运行时" value={overview.system_status.quant_runtime} />
         </div>
       </SettingsSection>
     </>

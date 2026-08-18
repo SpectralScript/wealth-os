@@ -3,9 +3,6 @@ services:
     environment:
       APP_ENV: staging
 
-  sandbox-gateway:
-    profiles: ["research-execution"]
-
   research-worker:
     profiles: ["research-execution"]
 

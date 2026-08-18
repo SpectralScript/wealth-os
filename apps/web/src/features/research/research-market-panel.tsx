@@ -83,7 +83,7 @@ export function ResearchMarketPanel({
             action={
               <EmptyActionGroup label="市场配置恢复路径">
                 <Button asChild size="sm">
-                  <Link href="/data/runs">同步市场基础数据</Link>
+                  <Link href="/data/sources">同步市场基础数据</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
                   <Link href="/data/assets">查看标准数据</Link>
@@ -138,7 +138,7 @@ export function ResearchMarketPanel({
               action={
                 <EmptyActionGroup label="交易日程恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/data/runs">同步交易日历</Link>
+                    <Link href="/data/sources">同步交易日历</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/research/watchlists">查看标的范围</Link>
@@ -187,7 +187,7 @@ export function ResearchMarketPanel({
               action={
                 <EmptyActionGroup label="市场规则恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/data/runs">同步规则数据</Link>
+                    <Link href="/data/sources">同步规则数据</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/quant/experiments">查看策略验证</Link>

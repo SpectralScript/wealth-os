@@ -1,9 +1,26 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_KNOWN_DEVELOPMENT_QUANT_CAPABILITIES = frozenset(
+    {
+        "data.snapshot_build",
+        "data.snapshot_read",
+        "research.experiment_registry",
+        "research.artifact_read",
+        "research.model_training",
+        "research.qlib_workflow",
+        "backtest.event",
+        "backtest.vectorbt_screen",
+        "risk.projection",
+        "risk.factor",
+        "portfolio.optimization",
+    }
+)
 
 
 class Settings(BaseSettings):
@@ -35,16 +52,6 @@ class Settings(BaseSettings):
     trading_status_auto_sync_lookback_days: int = 7
     celery_task_soft_time_limit_seconds: int = 840
     celery_task_time_limit_seconds: int = 900
-    research_sandbox_backend: Literal["subprocess", "gateway"] = "subprocess"
-    research_execution_enabled: bool = False
-    research_environment_id: str = "wealthquant-python-research-v1"
-    research_sandbox_gateway_url: str | None = None
-    research_sandbox_gateway_token: str | None = None
-    research_sandbox_timeout_seconds: int = 120
-    research_sandbox_cpu_seconds: int = 120
-    research_sandbox_memory_mb: int = 1024
-    research_sandbox_input_limit_bytes: int = 64 * 1024 * 1024
-    research_sandbox_output_limit_bytes: int = 16 * 1024 * 1024
     research_job_max_attempts: int = 2
     research_job_stale_after_seconds: int = 300
     strategy_health_scan_enabled: bool = True
@@ -56,6 +63,21 @@ class Settings(BaseSettings):
     strategy_health_alert_failure_threshold: int = 2
     strategy_health_alert_max_attempts: int = 5
     strategy_health_alert_timeout_seconds: int = 5
+
+    wealth_quant_portfolio_optimization_mode: Literal["legacy", "shadow", "wealth_quant"] = "legacy"
+    wealth_quant_production_inventory_status: Literal[
+        "BLOCKED_NO_TARGET", "NOT_APPLICABLE_GREENFIELD", "COMPLETE"
+    ] = "BLOCKED_NO_TARGET"
+    wealth_quant_cutover_authorized: bool = False
+    wealth_quant_cutover_approval_reference: str | None = None
+    wealth_quant_cutover_evidence_hash: str | None = None
+    wealth_quant_development_authority_enabled: bool = False
+    wealth_quant_development_authority_capabilities: str = ""
+    wealth_quant_development_authority_decision_reference: str | None = None
+    wealth_quant_development_authority_evidence_hash: str | None = None
+    wealth_quant_runtime_root: str = "/tmp/wealthquant-runtime"
+    wealth_quant_qlib_provider_uri: str | None = None
+    wealth_quant_qlib_region: Literal["cn", "us"] = "cn"
 
     artifact_storage_backend: Literal["local", "s3"] = "local"
     artifact_local_root: str = "/tmp/wealthquant-artifacts"
@@ -111,8 +133,59 @@ class Settings(BaseSettings):
             host.strip() for host in self.document_archive_allowed_hosts.split(",") if host.strip()
         )
 
+    @property
+    def development_quant_authority_capabilities(self) -> frozenset[str]:
+        return frozenset(
+            item.strip()
+            for item in self.wealth_quant_development_authority_capabilities.split(",")
+            if item.strip()
+        )
+
     @model_validator(mode="after")
     def validate_celery_time_limits(self) -> Self:
+        runtime_root = Path(self.wealth_quant_runtime_root).expanduser()
+        if not self.wealth_quant_runtime_root.strip() or runtime_root == Path(runtime_root.anchor):
+            raise ValueError("WEALTH_QUANT_RUNTIME_ROOT 不能为空或指向文件系统根目录。")
+        if (
+            self.wealth_quant_qlib_provider_uri is not None
+            and not self.wealth_quant_qlib_provider_uri.strip()
+        ):
+            raise ValueError("WEALTH_QUANT_QLIB_PROVIDER_URI 不能是空白字符串。")
+        if (
+            self.wealth_quant_production_inventory_status == "NOT_APPLICABLE_GREENFIELD"
+            and self.environment != "development"
+        ):
+            raise ValueError(
+                "NOT_APPLICABLE_GREENFIELD 仅允许从未部署 staging/production 的 development 环境。"
+            )
+        if self.wealth_quant_portfolio_optimization_mode == "wealth_quant":
+            if self.wealth_quant_production_inventory_status == "BLOCKED_NO_TARGET":
+                raise ValueError("WealthQuant 权威切换前必须完成生产只读盘点或冻结绿地决策。")
+            if not self.wealth_quant_cutover_authorized:
+                raise ValueError("WealthQuant 权威切换必须取得显式授权。")
+            if not self.wealth_quant_cutover_approval_reference:
+                raise ValueError("WealthQuant 权威切换必须记录审批引用。")
+            if not _is_sha256(self.wealth_quant_cutover_evidence_hash):
+                raise ValueError("WealthQuant 权威切换必须绑定有效的 shadow 证据报告哈希。")
+        if self.wealth_quant_development_authority_enabled:
+            if self.environment != "development":
+                raise ValueError("development 权威清单只能在 APP_ENV=development 时启用。")
+            if self.wealth_quant_production_inventory_status != "NOT_APPLICABLE_GREENFIELD":
+                raise ValueError("development 权威切换必须绑定绿地盘点决策。")
+            configured_capabilities = self.development_quant_authority_capabilities
+            unknown_capabilities = sorted(
+                configured_capabilities - _KNOWN_DEVELOPMENT_QUANT_CAPABILITIES
+            )
+            if not configured_capabilities:
+                raise ValueError("development 权威切换必须配置至少一个能力。")
+            if unknown_capabilities:
+                raise ValueError(
+                    "development 权威清单包含未知能力：" + ",".join(unknown_capabilities)
+                )
+            if not self.wealth_quant_development_authority_decision_reference:
+                raise ValueError("development 权威切换必须记录决策引用。")
+            if not _is_sha256(self.wealth_quant_development_authority_evidence_hash):
+                raise ValueError("development 权威切换必须绑定有效的决策证据哈希。")
         if self.celery_task_soft_time_limit_seconds < 1:
             raise ValueError("CELERY_TASK_SOFT_TIME_LIMIT_SECONDS 必须大于 0。")
         if self.celery_task_time_limit_seconds <= self.celery_task_soft_time_limit_seconds:
@@ -123,29 +196,10 @@ class Settings(BaseSettings):
             raise ValueError("FX_AUTO_SYNC_LOOKBACK_DAYS 必须位于 14 到 365 之间。")
         if not 1 <= self.trading_status_auto_sync_lookback_days <= 31:
             raise ValueError("TRADING_STATUS_AUTO_SYNC_LOOKBACK_DAYS 必须位于 1 到 31 之间。")
-        if self.research_sandbox_timeout_seconds < 1:
-            raise ValueError("RESEARCH_SANDBOX_TIMEOUT_SECONDS 必须大于 0。")
-        if self.research_sandbox_backend == "gateway":
-            if not self.research_sandbox_gateway_url:
-                raise ValueError("gateway 沙箱必须配置 RESEARCH_SANDBOX_GATEWAY_URL。")
-            if not self.research_sandbox_gateway_token:
-                raise ValueError("gateway 沙箱必须配置 RESEARCH_SANDBOX_GATEWAY_TOKEN。")
-            if len(self.research_sandbox_gateway_token) < 32:
-                raise ValueError("RESEARCH_SANDBOX_GATEWAY_TOKEN 长度必须至少为 32 个字符。")
-        if self.research_sandbox_cpu_seconds < 1:
-            raise ValueError("RESEARCH_SANDBOX_CPU_SECONDS 必须大于 0。")
-        if self.research_sandbox_memory_mb < 256:
-            raise ValueError("RESEARCH_SANDBOX_MEMORY_MB 不能小于 256。")
-        if self.research_sandbox_input_limit_bytes < 1024:
-            raise ValueError("RESEARCH_SANDBOX_INPUT_LIMIT_BYTES 不能小于 1024。")
-        if self.research_sandbox_output_limit_bytes < 1024:
-            raise ValueError("RESEARCH_SANDBOX_OUTPUT_LIMIT_BYTES 不能小于 1024。")
         if self.research_job_max_attempts < 1:
             raise ValueError("RESEARCH_JOB_MAX_ATTEMPTS 必须大于 0。")
         if self.research_job_stale_after_seconds < 30:
             raise ValueError("RESEARCH_JOB_STALE_AFTER_SECONDS 不能小于 30。")
-        if self.research_job_stale_after_seconds <= self.research_sandbox_timeout_seconds + 30:
-            raise ValueError("RESEARCH_JOB_STALE_AFTER_SECONDS 必须比沙箱墙钟上限至少多 30 秒。")
         if not 0 <= self.strategy_health_scan_hour <= 23:
             raise ValueError("STRATEGY_HEALTH_SCAN_HOUR 必须位于 0 到 23 之间。")
         if not 0 <= self.strategy_health_scan_minute <= 59:
@@ -264,3 +318,10 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def _is_sha256(value: str | None) -> bool:
+    if value is None or not value.startswith("sha256:"):
+        return False
+    digest = value.removeprefix("sha256:")
+    return len(digest) == 64 and all(character in "0123456789abcdef" for character in digest)

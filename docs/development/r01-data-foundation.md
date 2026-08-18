@@ -1,5 +1,10 @@
 # R01 数据开发入口
 
+> M6.12 更新（2026-08-18）：本文保留 R01 时 WealthOS 旧 L1/L2 实现的设计与验收背景，但这些 writer
+> 已从 API、Web、Worker、Beat 和 CLI 断开。当前唯一技术事实源、运行入口和排障方式以
+> [M6.12 迁移记录](../project/wealth-quant-m6-12-l1-l4-data-fact-cutover.md)和
+> [数据平台运行手册](../operations/data-platform.md)为准；不得按本文历史示例恢复旧物化链。
+
 类型：开发指南
 状态：维护中
 最后核验：2026-08-14
@@ -40,8 +45,10 @@ R01 不新建第二套数据平台。现有 `DataRun`、质量门、`DatasetSnap
 
 ### L1-L2 调用时固定分区查缺
 
-`fixed_partition_planning.py` 是当前 L1、L2 的统一规划内核。L3、L4 尚未接入；未来引入时复用
-同一模式，但不能据此声称它们已经具备覆盖存储。当前两层遵循以下顺序：
+`fixed_partition_planning.py` 是当前 L1、L2 的统一规划内核。L3、L4 尚未接入；`cn_a_universe`
+当前只有代码侧 `AssetDefinition`、DataContract、物化输入与质量检查定义，尚不具备 L3 分区持久化
+或生产物化能力。未来引入时复用同一模式，但不能据此声称后两层已经具备覆盖存储。当前两层遵循
+以下顺序：
 
 1. 用 DataContract 业务主键定义行唯一性，时间字段进入时序数据主键；主键不承担范围完整性判断。
 2. 请求按 `storage_scope` 拆成单证券、单指数、单基金、单市场或单序列。
@@ -299,19 +306,20 @@ cn_a_trading_status ────────────┘
 ## 后续 L3/L4 接入顺序
 
 L1/L2 正式按需物化、不可变分区、请求级 Snapshot 和零缓存兼容路径已经完成，后续不得重新引入
-JSON 行缓存、逐行查缺或 Connector 直写 L2。下一阶段按以下顺序推进：
+JSON 行缓存、逐行查缺或 Connector 直写 L2。`cn_a_universe` 已补齐代码侧 L3 定义：输出为按月
+分区的每日资格长表，保留入选或排除原因，固定读取证券身份、日行情和交易状态三份不可变
+Snapshot；60 日流动性窗口、上市观察期、目标成员数等默认规则进入版本化物化参数，不读取当前证券
+列表。剩余工作按以下顺序推进：
 
-1. 为 `cn_a_universe` 增加代码侧 `AssetDefinition`，从冻结的证券身份、交易状态和日行情
-   Snapshot 按历史交易日生成动态成员，不读取当前证券列表。
-2. 扩展 `derived_market_features` 的版本化定义；每种特征冻结计算代码、参数和全部上游
+1. 扩展 `derived_market_features` 的版本化定义；每种特征冻结计算代码、参数和全部上游
    Snapshot hash，禁止 Connector 直读。
-3. 为 `cn_a_investment_dataset` 增加聚合定义，把同一 `PointInTimeContext` 下的 Universe 与
+2. 为 `cn_a_investment_dataset` 增加聚合定义，把同一 `PointInTimeContext` 下的 Universe 与
    Feature 组合成最终 Dataset Snapshot，并明确 T+1 输入语义。
-4. 在 infrastructure 层实现 `InvestmentDatasetMaterializer`：创建或复用幂等 DataRun，等待
+3. 在 infrastructure 层实现 `InvestmentDatasetMaterializer`：创建或复用幂等 DataRun，等待
    Snapshot/Release，执行 point-in-time 查询并返回完整 `DatasetComponentEvidence`。
-5. 增加 `InvestmentDatasetBuildRepository` 的追加式持久化与 Alembic migration；只持久化完整
+4. 增加 `InvestmentDatasetBuildRepository` 的追加式持久化与 Alembic migration；只持久化完整
    成功结果，部分失败继续由 DataRun、QualityIssue 与运行制品记录。
-6. 最后增加受权限保护的 API、Worker 入口与数据页面投影；API 和 SDK 对固定输入必须返回一致
+5. 最后增加受权限保护的 API、Worker 入口与数据页面投影；API 和 SDK 对固定输入必须返回一致
    的 Snapshot、Release、Receipt 与结果 fingerprint。
 
 ## 不变量

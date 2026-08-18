@@ -46,7 +46,7 @@ describe("受保护路由", () => {
   });
 
   it("匿名访问者跳转登录页时会保留业务查询参数", async () => {
-    routeMocks.pathname = "/decisions";
+    routeMocks.pathname = "/decisions/proposals";
     routeMocks.search = "source_type=signal";
 
     render(
@@ -57,7 +57,7 @@ describe("受保护路由", () => {
 
     await waitFor(() => {
       expect(routeMocks.replace).toHaveBeenCalledWith(
-        "/login?next=%2Fdecisions%3Fsource_type%3Dsignal",
+        "/login?next=%2Fdecisions%2Fproposals%3Fsource_type%3Dsignal",
       );
     });
   });

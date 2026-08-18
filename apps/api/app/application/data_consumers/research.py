@@ -1,4 +1,4 @@
-"""DM-46A 正式研究、参数扫描与 Qlib 的冻结数据消费者。"""
+"""DM-46A 正式研究与参数扫描的冻结数据消费者。"""
 
 from __future__ import annotations
 
@@ -71,28 +71,6 @@ class ResearchDataConsumer:
             code_hash=code_hash,
             parameters=parameter_grid,
             extra={"engine": "parameter_scan"},
-        )
-
-    def create_qlib_workflow(
-        self,
-        *,
-        owner_id: str,
-        decision_time: datetime,
-        requests: Mapping[str, ConsumerDataRequest],
-        code_hash: ContentHash,
-        qlib_config: Mapping[str, object],
-    ) -> ConsumerArtifact:
-        return self._create(
-            kind="qlib_data_manifest",
-            owner_id=owner_id,
-            decision_time=decision_time,
-            requests=requests,
-            code_hash=code_hash,
-            parameters=qlib_config,
-            extra={
-                "engine": "qlib",
-                "dataset_mode": "frozen_arrow_snapshot",
-            },
         )
 
     def _create(

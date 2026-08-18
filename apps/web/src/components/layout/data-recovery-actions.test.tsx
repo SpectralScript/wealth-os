@@ -15,7 +15,7 @@ describe("DataRecoveryActionGroup", () => {
 
     const group = screen.getByRole("group", { name: "行情数据恢复路径" });
     expect(within(group).getByRole("link", { name: "同步行情数据" }).getAttribute("href")).toBe(
-      "/data/runs",
+      "/data/sources",
     );
     expect(within(group).getByRole("link", { name: "查看数据项" }).getAttribute("href")).toBe(
       "/data/assets",
@@ -31,7 +31,7 @@ describe("DataRecoveryActionGroup", () => {
     );
 
     expect(screen.getByRole("link", { name: "同步证券主数据" }).getAttribute("href")).toBe(
-      "/data/runs",
+      "/data/sources",
     );
     expect(screen.getByRole("link", { name: "查看标准数据" }).getAttribute("href")).toBe(
       "/data/assets",

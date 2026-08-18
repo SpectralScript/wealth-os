@@ -11,7 +11,6 @@ const apiMocks = vi.hoisted(() => ({
   createPortfolioOptimization: vi.fn(),
   createRebalanceFxConversionPlan: vi.fn(),
   createInvestmentPolicy: vi.fn(),
-  createMultiStrategyTarget: vi.fn(),
   createRiskBudget: vi.fn(),
   createRiskSnapshot: vi.fn(),
   createTargetPortfolio: vi.fn(),
@@ -57,7 +56,6 @@ import type {
   TargetPortfolioRead,
 } from "@/types/rebalance";
 import type { RiskSnapshotRead } from "@/types/risk";
-import type { StrategyRead } from "@/types/strategy";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import { TradingRebalancePanel } from "./trading-rebalance-panel";
@@ -95,7 +93,6 @@ const target: TargetPortfolioRead = {
       },
       target_weight: "0.90",
       rationale: null,
-      strategy_contributions: [],
       factor_exposures: [
         {
           id: "target-factor-1",
@@ -110,83 +107,9 @@ const target: TargetPortfolioRead = {
       created_at: "2026-07-18T08:00:00+08:00",
     },
   ],
-  strategy_contributions: [],
   created_at: "2026-07-18T08:00:00+08:00",
   updated_at: "2026-07-18T08:00:00+08:00",
 };
-
-const strategies: StrategyRead[] = [
-  {
-    id: "strategy-value",
-    code: "value",
-    name: "价值策略",
-    description: null,
-    is_active: true,
-    created_at: "2026-07-18T08:00:00+08:00",
-    current_version: {
-      id: "strategy-version-value",
-      strategy_id: "strategy-value",
-      version: "v1",
-      parameters: {},
-      description: null,
-      language: "builtin",
-      source_code: null,
-      runtime: "signal_engine_v1",
-      data_items: ["cn_a_daily_bars"],
-      is_active: true,
-      lifecycle_status: "active",
-      lifecycle_version: 0,
-      lifecycle_reason: null,
-      lifecycle_updated_at: null,
-      health_status: "healthy",
-      health_policy_version: "personal-strategy-health-v1",
-      health_findings: [],
-      health_checked_at: "2026-07-18T08:00:00+08:00",
-      promotion_status: "not_promoted",
-      promotion_id: null,
-      exploration_research_run_id: null,
-      validation_research_run_id: null,
-      promotion_policy_version: null,
-      promoted_at: null,
-      created_at: "2026-07-18T08:00:00+08:00",
-    },
-  },
-  {
-    id: "strategy-momentum",
-    code: "momentum",
-    name: "动量策略",
-    description: null,
-    is_active: true,
-    created_at: "2026-07-18T08:00:00+08:00",
-    current_version: {
-      id: "strategy-version-momentum",
-      strategy_id: "strategy-momentum",
-      version: "v2",
-      parameters: {},
-      description: null,
-      language: "builtin",
-      source_code: null,
-      runtime: "signal_engine_v1",
-      data_items: ["cn_a_daily_bars"],
-      is_active: true,
-      lifecycle_status: "active",
-      lifecycle_version: 0,
-      lifecycle_reason: null,
-      lifecycle_updated_at: null,
-      health_status: "healthy",
-      health_policy_version: "personal-strategy-health-v1",
-      health_findings: [],
-      health_checked_at: "2026-07-18T08:00:00+08:00",
-      promotion_status: "not_promoted",
-      promotion_id: null,
-      exploration_research_run_id: null,
-      validation_research_run_id: null,
-      promotion_policy_version: null,
-      promoted_at: null,
-      created_at: "2026-07-18T08:00:00+08:00",
-    },
-  },
-];
 
 const policy = {
   id: "policy-1",
@@ -766,125 +689,14 @@ describe("目标组合与再平衡", () => {
     );
   });
 
-  it("可按策略资金袖套合并目标并保留版本贡献", async () => {
-    const multiTarget: TargetPortfolioRead = {
-      ...target,
-      id: "target-multi",
-      source_type: "multi_strategy",
-      source_id: "composition-hash",
-      rationale: "按独立资金袖套组合。",
-      positions: [
-        {
-          ...target.positions[0],
-          id: "target-position-value",
-          target_weight: "0.50",
-          strategy_contributions: [
-            {
-              id: "contribution-value",
-              target_portfolio_id: "target-multi",
-              target_position_id: "target-position-value",
-              strategy_id: "strategy-value",
-              strategy_version_id: "strategy-version-value",
-              strategy_run_id: null,
-              strategy_code: "value",
-              strategy_version: "v1",
-              sleeve_weight: "0.50",
-              instrument_weight: "1",
-              contribution_weight: "0.50",
-              rationale: null,
-              created_at: "2026-07-18T08:00:00+08:00",
-            },
-          ],
-        },
-        {
-          ...target.positions[0],
-          id: "target-position-momentum",
-          symbol: "600001.SS",
-          target_weight: "0.40",
-          strategy_contributions: [
-            {
-              id: "contribution-momentum",
-              target_portfolio_id: "target-multi",
-              target_position_id: "target-position-momentum",
-              strategy_id: "strategy-momentum",
-              strategy_version_id: "strategy-version-momentum",
-              strategy_run_id: null,
-              strategy_code: "momentum",
-              strategy_version: "v2",
-              sleeve_weight: "0.40",
-              instrument_weight: "1",
-              contribution_weight: "0.40",
-              rationale: null,
-              created_at: "2026-07-18T08:00:00+08:00",
-            },
-          ],
-        },
-      ],
-      strategy_contributions: [],
-    };
-    apiMocks.fetchStrategies.mockResolvedValue(strategies);
-    apiMocks.createMultiStrategyTarget.mockResolvedValue(multiTarget);
+  it("不再暴露已退役的多策略资金袖套入口", async () => {
     renderPanel();
 
     expect(await screen.findByText("尚无目标组合")).toBeTruthy();
     openSelect("目标来源");
-    fireEvent.click(screen.getByRole("option", { name: "多策略资金袖套" }));
-
-    openSelect("策略版本", 0);
-    fireEvent.click(screen.getByRole("option", { name: "价值策略 · v1" }));
-    openSelect("策略版本", 1);
-    fireEvent.click(screen.getByRole("option", { name: "动量策略 · v2" }));
-
-    const sleeveWeights = screen.getAllByLabelText("袖套资金（%）");
-    fireEvent.change(sleeveWeights[0], { target: { value: "50" } });
-    fireEvent.change(sleeveWeights[1], { target: { value: "40" } });
-    const symbols = screen.getAllByLabelText("证券代码");
-    fireEvent.change(symbols[0], { target: { value: "600000.SS" } });
-    fireEvent.change(symbols[1], { target: { value: "600001.SS" } });
-    const positionWeights = screen.getAllByLabelText("袖套内权重（%）");
-    fireEvent.change(positionWeights[0], { target: { value: "100" } });
-    fireEvent.change(positionWeights[1], { target: { value: "100" } });
-    fireEvent.change(screen.getByLabelText("调整理由"), {
-      target: { value: "按独立资金袖套组合。" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "保存目标版本" }));
-
-    await waitFor(() =>
-      expect(apiMocks.createMultiStrategyTarget).toHaveBeenCalledWith(
-        "access-token",
-        {
-          portfolio_id: "portfolio-1",
-          name: "核心目标组合",
-          as_of: "2026-07-18",
-          cash_target_weight: "0.1",
-          rationale: "按独立资金袖套组合。",
-          sleeves: [
-            {
-              strategy_version_id: "strategy-version-value",
-              allocation_weight: "0.5",
-              positions: [
-                {
-                  market: "CN",
-                  symbol: "600000.SS",
-                  instrument_weight: "1",
-                },
-              ],
-            },
-            {
-              strategy_version_id: "strategy-version-momentum",
-              allocation_weight: "0.4",
-              positions: [
-                {
-                  market: "CN",
-                  symbol: "600001.SS",
-                  instrument_weight: "1",
-                },
-              ],
-            },
-          ],
-        },
-      ),
-    );
+    expect(
+      screen.queryByRole("option", { name: "多策略资金袖套" }),
+    ).toBeNull();
   });
 
   it("可保存组合级投资政策新版本", async () => {
@@ -1131,7 +943,7 @@ describe("目标组合与再平衡", () => {
     });
   });
 
-  it("为活动目标生成专属风险快照后再计算建议", async () => {
+  it("不再从 WealthOS 生成目标风险技术快照", async () => {
     apiMocks.fetchTargetPortfolios.mockResolvedValue([target]);
     apiMocks.createRiskSnapshot.mockResolvedValue(factorRiskSnapshot);
     renderPanel();
@@ -1140,42 +952,18 @@ describe("目标组合与再平衡", () => {
       await screen.findByRole("button", { name: "生成目标风险快照" }),
     );
 
-    await waitFor(() =>
-      expect(apiMocks.createRiskSnapshot).toHaveBeenCalledWith("access-token", {
-        portfolio_id: "portfolio-1",
-        target_portfolio_id: "target-1",
-        account_ids: ["account-1"],
-        as_of: "2026-07-18",
-        lookback_days: 252,
-        minimum_observations: 120,
-      }),
-    );
-    expect(sonnerMock.toast.success).toHaveBeenCalledWith(
-      "目标专属风险快照已生成，可计算再平衡建议。",
+    expect(apiMocks.createRiskSnapshot).not.toHaveBeenCalled();
+    expect(sonnerMock.toast.info).toHaveBeenCalledWith(
+      "目标风险技术计算已迁至 WealthQuant；WealthOS 不再创建重复风险快照。",
       { duration: 5000 },
     );
-    expect(await screen.findByText("目标风险快照")).toBeTruthy();
-    expect(screen.getByText("因子风险就绪")).toBeTruthy();
-    expect(screen.getByText("治理快照 snapshot")).toBeTruthy();
-    expect(screen.getByText("29 期")).toBeTruthy();
-    expect(screen.getByText("因子方差贡献")).toBeTruthy();
-    expect(screen.getByText("特异风险贡献前五")).toBeTruthy();
-    expect(screen.getAllByText("100.00%")).toHaveLength(2);
-    expect(screen.getByText("行业控制已启用")).toBeTruthy();
-    expect(screen.getByText(/国家\/地区 · 单一类别/)).toBeTruthy();
-    expect(screen.getByText(/盈利能力 · 已启用/)).toBeTruthy();
-    expect(screen.getByText(/杠杆 · 已启用/)).toBeTruthy();
-    expect(screen.getByText("特异风险已覆盖")).toBeTruthy();
-    expect(screen.getByText("目标权重历史尾部")).toBeTruthy();
-    expect(screen.getByText("1,680.00")).toBeTruthy();
-    expect(screen.getByText(/正态与历史模拟 95% VaR 的较大值/)).toBeTruthy();
   });
 
   it("重新进入页面时恢复当前目标最近的风险快照", async () => {
     apiMocks.fetchTargetPortfolios.mockResolvedValue([target]);
     renderPanel({
       ...overview,
-      risk_snapshots: [factorRiskSnapshot],
+      wealth_quant_risk_receipts: [factorRiskSnapshot],
     });
 
     expect(await screen.findByText("目标风险快照")).toBeTruthy();
@@ -1185,7 +973,7 @@ describe("目标组合与再平衡", () => {
     expect(apiMocks.createRiskSnapshot).not.toHaveBeenCalled();
   });
 
-  it("生成可解释优化候选并经人工采纳创建新目标", async () => {
+  it("不再从 WealthOS 生成新的组合优化技术结果", async () => {
     const onOverviewRefresh = vi.fn().mockResolvedValue(undefined);
     apiMocks.fetchTargetPortfolios.mockResolvedValue([target]);
     apiMocks.createPortfolioOptimization.mockResolvedValue(optimizationRun);
@@ -1199,7 +987,7 @@ describe("目标组合与再平衡", () => {
     renderPanel(
       {
         ...overview,
-        risk_snapshots: [factorRiskSnapshot],
+        wealth_quant_risk_receipts: [factorRiskSnapshot],
       },
       onOverviewRefresh,
     );
@@ -1208,50 +996,13 @@ describe("目标组合与再平衡", () => {
       await screen.findByRole("button", { name: "生成优化候选" }),
     );
 
-    await waitFor(() =>
-      expect(apiMocks.createPortfolioOptimization).toHaveBeenCalledWith(
-        "access-token",
-        expect.objectContaining({
-          portfolio_id: "portfolio-1",
-          source_target_portfolio_id: "target-1",
-          risk_snapshot_id: "risk-snapshot-target",
-          max_turnover: "0.15",
-          max_asset_weight: "0.35",
-          preserve_industry_exposure: true,
-          preserve_factor_exposure: true,
-          idempotency_key: expect.stringMatching(
-            /^portfolio-optimization-.{8,}$/,
-          ),
-        }),
-      ),
+    expect(apiMocks.createPortfolioOptimization).not.toHaveBeenCalled();
+    expect(apiMocks.adoptPortfolioOptimization).not.toHaveBeenCalled();
+    expect(sonnerMock.toast.info).toHaveBeenCalledWith(
+      "组合优化技术计算已迁至 WealthQuant；此处仅保留历史候选的采纳与驳回。",
+      { duration: 5000 },
     );
-    const createPayload =
-      apiMocks.createPortfolioOptimization.mock.calls[0]?.[1];
-    expect(createPayload?.idempotency_key.length).toBeLessThanOrEqual(120);
-    expect(await screen.findByText("候选权重变化")).toBeTruthy();
-    expect(screen.getByText("约束解释")).toBeTruthy();
-    expect(screen.getByText("18.00% → 16.00%")).toBeTruthy();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "采纳并创建新目标" }),
-    );
-    fireEvent.change(screen.getByLabelText("采纳理由"), {
-      target: { value: "波动率下降且行业与因子约束全部通过。" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "确认采纳" }));
-
-    await waitFor(() =>
-      expect(apiMocks.adoptPortfolioOptimization).toHaveBeenCalledWith(
-        "access-token",
-        "optimization-run-1",
-        {
-          expected_review_version: 0,
-          target_name: "核心目标组合",
-          reason: "波动率下降且行业与因子约束全部通过。",
-        },
-      ),
-    );
-    await waitFor(() => expect(onOverviewRefresh).toHaveBeenCalled());
+    expect(onOverviewRefresh).not.toHaveBeenCalled();
   });
 
   it("默认选择组合全部账户并让风险快照与再平衡共用账户集合", async () => {
@@ -1288,14 +1039,7 @@ describe("目标组合与再平衡", () => {
     expect(screen.getByText("已启用跨币种资金检查")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "生成目标风险快照" }));
-    await waitFor(() =>
-      expect(apiMocks.createRiskSnapshot).toHaveBeenCalledWith(
-        "access-token",
-        expect.objectContaining({
-          account_ids: ["account-1", "account-2", "account-usd"],
-        }),
-      ),
-    );
+    expect(apiMocks.createRiskSnapshot).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "计算再平衡建议" }));
     await waitFor(() =>

@@ -96,11 +96,8 @@ def validate_policy(policy: Mapping[str, object], workflow_text: str) -> list[st
         errors.append("CI workflow 禁止 continue-on-error；隔离项必须显式登记并仍可阻断。")
 
     skips = _objects(policy.get("pytest_skips"))
-    if {item.get("id") for item in skips} != {
-        "external-s3-not-in-core",
-        "qlib-wheel-missing-on-arm64",
-    }:
-        errors.append("pytest skip 清单必须且只能登记外部 S3 与 arm64 Qlib。")
+    if {item.get("id") for item in skips} != {"external-s3-not-in-core"}:
+        errors.append("pytest skip 清单必须且只能登记由独立门禁覆盖的外部 S3。")
     for item in skips:
         if not item.get("test_name") or not item.get("owner") or not item.get("disposition"):
             errors.append(f"skip {item.get('id', '未知')} 缺少测试、owner 或处置。")
@@ -110,8 +107,8 @@ def validate_policy(policy: Mapping[str, object], workflow_text: str) -> list[st
     audit = _mapping(policy.get("npm_audit"))
     allowed_packages = _mapping(audit.get("allowed_packages"))
     advisories = _objects(audit.get("allowed_advisories"))
-    if not allowed_packages or len(advisories) != 10:
-        errors.append("npm audit 必须登记剩余 package 与 10 个根 advisory。")
+    if not allowed_packages or len(advisories) != 5:
+        errors.append("npm audit 必须登记剩余 package 与 5 个根 advisory。")
     sources = [item.get("source") for item in advisories]
     if len(sources) != len(set(sources)) or any(not isinstance(item, int) for item in sources):
         errors.append("npm audit advisory source 必须是唯一整数。")

@@ -115,7 +115,7 @@ function EvidenceTable({
                       <Link href={recoveryHref}>{recoveryLabel}</Link>
                     </Button>
                     <Button asChild size="sm" variant="outline">
-                      <Link href="/data/runs">查看同步任务</Link>
+                      <Link href="/data/sources">查看同步任务</Link>
                     </Button>
                   </EmptyActionGroup>
                 }

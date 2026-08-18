@@ -74,7 +74,7 @@ describe("trading action model", () => {
         label: "高优先级",
         actionLabel: "去检查风控",
         tone: "failed",
-        href: "/risk",
+        href: "/risk/issues",
       },
       {
         title: "000001.SZ 需要执行交易前检查",
@@ -82,7 +82,7 @@ describe("trading action model", () => {
         label: "待处理",
         actionLabel: "去查看投资决策",
         tone: "degraded",
-        href: "/decisions",
+        href: "/decisions/proposals",
       },
       {
         title: "订单等待成交确认",
@@ -90,7 +90,7 @@ describe("trading action model", () => {
         label: "跟踪",
         actionLabel: "去核对外部事实",
         tone: "neutral",
-        href: "/decisions",
+        href: "/decisions/external-facts",
       },
       {
         title: "成交需要补充复盘",
@@ -106,7 +106,7 @@ describe("trading action model", () => {
         label: "待处理",
         actionLabel: "去处理数据质量",
         tone: "degraded",
-        href: "/data/quality",
+        href: "/data/assets",
       },
     ]);
   });
@@ -130,7 +130,7 @@ describe("trading action model", () => {
         label: "跟踪",
         actionLabel: "去检查风控",
         tone: "neutral",
-        href: "/risk",
+        href: "/risk/issues",
       },
     ]);
   });
@@ -178,7 +178,7 @@ describe("trading action model", () => {
         label: "待处理",
         actionLabel: "去处理数据质量",
         tone: "degraded",
-        href: "/data/quality",
+        href: "/data/assets",
       },
     ]);
   });
@@ -223,7 +223,7 @@ describe("trading action model", () => {
         label: "调整建议",
         actionLabel: "去执行预检查",
         tone: "degraded",
-        href: "/decisions",
+        href: "/decisions/proposals",
       },
       {
         title: "有预警建议需要说明",
@@ -231,7 +231,7 @@ describe("trading action model", () => {
         label: "预警",
         actionLabel: "去说明预警计划",
         tone: "degraded",
-        href: "/decisions",
+        href: "/decisions/proposals",
       },
       {
         title: "有历史执行事实需要核对",
@@ -239,7 +239,7 @@ describe("trading action model", () => {
         label: "外部事实",
         actionLabel: "去核对外部事实",
         tone: "neutral",
-        href: "/decisions",
+        href: "/decisions/external-facts",
       },
       {
         title: "交易数据质量需要确认",
@@ -247,7 +247,7 @@ describe("trading action model", () => {
         label: "数据质量",
         actionLabel: "去处理数据质量",
         tone: "degraded",
-        href: "/data/quality",
+        href: "/data/assets",
       },
     ]);
   });

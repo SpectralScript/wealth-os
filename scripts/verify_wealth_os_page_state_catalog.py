@@ -43,15 +43,15 @@ EXPECTED_STATE_CODES = [
 ]
 EXPECTED_CANONICAL_ENTRIES = {
     "HOME": "/home",
-    "DATA": "/data",
-    "RESEARCH": "/research",
-    "QUANT": "/quant",
-    "PORTFOLIO": "/portfolio",
-    "RISK": "/risk",
-    "DECISIONS": "/decisions",
-    "REVIEWS": "/reviews",
-    "TASKS": "/tasks",
-    "SETTINGS": "/settings",
+    "DATA": "/data/assets",
+    "RESEARCH": "/research/projects",
+    "QUANT": "/quant/projects",
+    "PORTFOLIO": "/portfolio/accounts",
+    "RISK": "/risk/issues",
+    "DECISIONS": "/decisions/proposals",
+    "REVIEWS": "/reviews/decisions",
+    "TASKS": "/tasks/attention",
+    "SETTINGS": "/settings/onboarding",
     "AI": "global://ai-drawer",
 }
 EXPECTED_AVAILABILITY = {

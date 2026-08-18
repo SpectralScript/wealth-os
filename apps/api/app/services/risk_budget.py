@@ -30,7 +30,6 @@ from app.risk.budget import (
     DEFAULT_MAX_POSITION_STRESS_CONTRIBUTION,
     FACTOR_MODEL_CODES,
 )
-from app.services.factor_model_releases import get_factor_model_release_by_code
 from app.services.portfolio import get_portfolio
 
 ZERO = Decimal("0")
@@ -111,22 +110,12 @@ def create_risk_budget(
     )
     normalized_factor_limits = _normalize_factor_limits(raw_factor_limits)
     built_in_factor_codes = FACTOR_MODEL_CODES.get(normalized_factor_model_code)
-    supported_factor_codes: set[str] | None = (
-        set(built_in_factor_codes) if built_in_factor_codes is not None else None
-    )
-    if supported_factor_codes is None:
-        factor_model_release = get_factor_model_release_by_code(
-            db,
-            owner_user_id=user_id,
-            model_code=normalized_factor_model_code,
+    if built_in_factor_codes is None:
+        raise RiskBudgetValidationError(
+            f"暂不支持因子模型：{normalized_factor_model_code}；"
+            "请先在 WealthQuant 完成验证并通过正式平台契约接入。"
         )
-        if factor_model_release is None:
-            raise RiskBudgetValidationError(f"暂不支持因子模型：{normalized_factor_model_code}。")
-        supported_factor_codes = {
-            str(item["code"])
-            for item in factor_model_release.factor_definitions
-            if isinstance(item, dict) and item.get("code")
-        }
+    supported_factor_codes = set(built_in_factor_codes)
     unsupported_factor_codes = sorted(
         {
             str(item["factor_code"])

@@ -1,23 +1,12 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { FormEvent, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogFooter } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Dialog } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/feedback-state";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useNotifications } from "@/components/ui/notification";
 import {
   Table,
   TableBody,
@@ -30,19 +19,15 @@ import {
   DataPlatformEmptyState,
   DataPlatformErrorState,
   formatDataPlatformDateTime,
-  formatStandardDataPreviewValue,
 } from "@/features/data-platform/data-platform-presenters";
 import {
+  StandardDataCodeExample,
   StandardDataDialogFrame,
   StandardDataFact,
 } from "@/features/data-platform/standard-data-dialog-frame";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
-import type {
-  StandardDataQueryCreate,
-  StandardDataRead,
-  StandardDataItemRead,
-} from "@/types/data-platform";
+import type { QuantDataSnapshotRead, StandardDataItemRead } from "@/types/data-platform";
 
 export type StandardDataManagementFeature = "access" | "storage";
 
@@ -66,270 +51,249 @@ export function StandardDataItemManagement({
       <StandardDataDialogFrame
         description={
           storage
-            ? "查看当前 L2 Canonical Parquet 分区、业务主键、L1 输入身份和覆盖范围。"
-            : "按对象和时间范围物化标准数据，并固定本次读取的 StandardDataSnapshot。"
+            ? "只读查看 WealthQuant 权威 L2 Snapshot、不可变 Parquet 分区和冻结的 L1 输入。"
+            : "查看 WealthQuant 本地 Python 与 WealthOS API 的统一 Snapshot 接入方式。"
         }
         size="wide"
-        title={`${storage ? "分区与存储" : "查询与接入"} · ${item.name}`}
+        title={`${storage ? "Snapshot 与分区" : "查询与接入"} · ${item.name}`}
       >
-        {storage ? <PartitionManagement item={item} /> : <MaterializedAccess item={item} />}
+        <WealthQuantSnapshotManagement item={item} mode={storage ? "storage" : "access"} />
       </StandardDataDialogFrame>
     </Dialog>
   );
 }
 
-function PartitionManagement({ item }: { item: StandardDataItemRead }) {
+function WealthQuantSnapshotManagement({
+  item,
+  mode,
+}: {
+  item: StandardDataItemRead;
+  mode: StandardDataManagementFeature;
+}) {
   const { client } = useDataPlatformClient();
-  const [status, setStatus] = useState<"all" | "fresh" | "stale">("all");
+  const { notify } = useNotifications();
   const query = useQuery({
     enabled: Boolean(client),
-    queryFn: ({ signal }) => client!.listStandardDataPartitions(item.code, status, signal),
-    queryKey: dataPlatformQueryKeys.standardData.partitions(item.code, status),
+    queryFn: ({ signal }) => client!.listQuantDataSnapshots(item.code, signal),
+    queryKey: dataPlatformQueryKeys.standardData.snapshots(item.code),
   });
-  const data = query.data;
-  const strategy = item.storage_strategy;
+  const snapshots = query.data ?? [];
+  const latest = snapshots[0] ?? null;
+
+  async function copy(value: string, label: string) {
+    await navigator.clipboard.writeText(value);
+    notify({ message: `${label} 已复制。`, variant: "success" });
+  }
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StandardDataFact label="当前分区">{data ? `${data.total} 个` : "加载中"}</StandardDataFact>
-        <StandardDataFact label="可复用">{data ? `${data.fresh_count} 个` : "加载中"}</StandardDataFact>
-        <StandardDataFact label="待更新">{data ? `${data.stale_count} 个` : "加载中"}</StandardDataFact>
-        <StandardDataFact label="标准数据量">
-          {data ? `${data.row_count.toLocaleString()} 行` : "加载中"}
-        </StandardDataFact>
-      </div>
-
       <Alert>
-        <AlertTitle>主键与固定自然分区</AlertTitle>
+        <AlertTitle>WealthQuant 是 L1—L4 唯一技术事实源</AlertTitle>
         <AlertDescription>
-          业务主键：{item.primary_key.join(" + ")}。逻辑分区：
-          {strategy?.logical_partition_rule ?? "未配置"}；物理分区：
-          {strategy?.physical_partition_rule ?? "未配置"}。查询按完整原子分区和输入 hash 精确复用。
+          WealthOS 只展示目录、权限和运行入口，不再创建或更新自己的 L1/L2 分区。
+          Snapshot、manifest、Parquet、质量与 lineage 均来自独立 WealthQuant runtime；读取失败不会回退到旧 writer。
         </AlertDescription>
       </Alert>
 
-      <Select onValueChange={(value) => setStatus(value as typeof status)} value={status}>
-        <SelectTrigger aria-label="筛选物化分区状态" className="w-full sm:w-44">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem value="all">全部分区</SelectItem>
-            <SelectItem value="fresh">可复用分区</SelectItem>
-            <SelectItem value="stale">待更新分区</SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-
-      {query.isPending ? <LoadingState>正在读取物化分区…</LoadingState> : null}
+      {query.isPending ? <LoadingState>正在读取 WealthQuant Snapshot 目录…</LoadingState> : null}
       {query.isError ? (
         <DataPlatformErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : null}
-      {data?.entries.length === 0 ? (
-        <DataPlatformEmptyState title="尚无物化分区">
-          首次按对象查询后，系统才会依次物化缺失的 L1 与 L2 分区。
+      {!query.isPending && !query.isError && snapshots.length === 0 ? (
+        <DataPlatformEmptyState title="尚无 WealthQuant L2 Snapshot">
+          请在本地 Python 中使用 wealth_quant 构建 L1/L2，或提交 quant_data_build 结构化任务；平台不会调用已退役的旧物化链补写数据。
         </DataPlatformEmptyState>
       ) : null}
-      {data?.entries.length ? (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>对象与分区</TableHead>
-                <TableHead>覆盖范围</TableHead>
-                <TableHead>内容身份</TableHead>
-                <TableHead>L1 输入</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>数据量</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.entries.map((entry) => (
-                <TableRow key={entry.partition_id}>
-                  <TableCell>
-                    <p className="font-medium">
-                      {entry.scope_identity === "__global__" ? "整项数据" : entry.scope_identity}
-                    </p>
-                    <p className="font-mono text-xs text-muted-foreground">{entry.partition_key}</p>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">
-                    <p>{formatDataPlatformDateTime(entry.range_start)}</p>
-                    <p className="text-muted-foreground">
-                      至 {formatDataPlatformDateTime(entry.range_end)}
-                    </p>
-                  </TableCell>
-                  <TableCell className="max-w-52 break-all font-mono text-xs">
-                    <p>{entry.object_hash ?? "完整空分区"}</p>
-                    <p className="text-muted-foreground">输入 {entry.input_hash}</p>
-                  </TableCell>
-                  <TableCell>{entry.source_partition_ids.length} 个来源分区</TableCell>
-                  <TableCell>
-                    <Badge variant={new Date(entry.fresh_until) > new Date() ? "secondary" : "outline"}>
-                      {new Date(entry.fresh_until) > new Date() ? "可复用" : "待更新"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {entry.row_count.toLocaleString()} 行 / {entry.byte_size.toLocaleString()} B
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+
+      {latest ? <SnapshotFacts latest={latest} snapshotCount={snapshots.length} /> : null}
+      {mode === "storage" && latest ? (
+        <>
+          <SnapshotTable snapshots={snapshots} />
+          <PartitionTable snapshot={latest} />
+        </>
       ) : null}
+      {mode === "access" ? <AccessExamples item={item} onCopy={copy} /> : null}
     </div>
   );
 }
 
-function MaterializedAccess({ item }: { item: StandardDataItemRead }) {
-  const { client } = useDataPlatformClient();
-  const [objectIds, setObjectIds] = useState("");
-  const [start, setStart] = useState("2026-01-01T00:00:00+08:00");
-  const [end, setEnd] = useState("2026-02-01T00:00:00+08:00");
-  const [refresh, setRefresh] = useState<StandardDataQueryCreate["refresh"]>(
-    "if_missing_or_stale",
+function SnapshotFacts({
+  latest,
+  snapshotCount,
+}: {
+  latest: QuantDataSnapshotRead;
+  snapshotCount: number;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <StandardDataFact label="可见 Snapshot">{snapshotCount} 个</StandardDataFact>
+      <StandardDataFact label="最新数据量">{latest.row_count.toLocaleString()} 行</StandardDataFact>
+      <StandardDataFact label="最新分区">{latest.partition_count} 个</StandardDataFact>
+      <StandardDataFact label="最新状态">
+        {qualityLabel(latest.quality_status)} · {dispositionLabel(latest.disposition)}
+      </StandardDataFact>
+    </div>
   );
-  const [result, setResult] = useState<StandardDataRead | null>(null);
-  const mutation = useMutation({
-    mutationFn: (payload: StandardDataQueryCreate) => client!.readStandardData(item.code, payload),
-    onSuccess: setResult,
-  });
+}
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    mutation.mutate({
-      end,
-      filters: [],
-      limit: 5_000,
-      object_ids: objectIds
-        .split(/[\s,，]+/)
-        .map((value) => value.trim())
-        .filter(Boolean),
-      refresh,
-      start,
-    });
-  }
+function SnapshotTable({ snapshots }: { snapshots: QuantDataSnapshotRead[] }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold">不可变 Snapshot</h3>
+      <div className="overflow-x-auto rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Snapshot</TableHead>
+              <TableHead>数据截至</TableHead>
+              <TableHead>质量 / 处置</TableHead>
+              <TableHead>数据量</TableHead>
+              <TableHead>上游 L1</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {snapshots.map((snapshot) => (
+              <TableRow key={snapshot.identity.snapshot_id}>
+                <TableCell className="max-w-64 break-all font-mono text-xs">
+                  <p>{snapshot.identity.snapshot_id}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    contract v{snapshot.identity.contract_version} · {snapshot.identity.manifest_hash}
+                  </p>
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-xs">
+                  {formatDataPlatformDateTime(snapshot.as_of)}
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge variant={snapshot.quality_status === "pass" ? "secondary" : "outline"}>
+                      {qualityLabel(snapshot.quality_status)}
+                    </Badge>
+                    <Badge variant="outline">{dispositionLabel(snapshot.disposition)}</Badge>
+                  </div>
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {snapshot.row_count.toLocaleString()} 行 / {formatBytes(snapshot.byte_count)}
+                </TableCell>
+                <TableCell>{snapshot.input_snapshot_ids.length} 个 Snapshot</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </section>
+  );
+}
+
+function PartitionTable({ snapshot }: { snapshot: QuantDataSnapshotRead }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold">最新 Snapshot 的不可变分区</h3>
+      <div className="overflow-x-auto rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>分区键</TableHead>
+              <TableHead>有效时间</TableHead>
+              <TableHead>对象身份</TableHead>
+              <TableHead>上游输入</TableHead>
+              <TableHead>数据量</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {snapshot.partitions.map((partition) => (
+              <TableRow key={JSON.stringify(partition.partition_key)}>
+                <TableCell className="font-mono text-xs">
+                  {Object.entries(partition.partition_key)
+                    .map(([key, value]) => `${key}=${value}`)
+                    .join(" / ")}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-xs">
+                  <p>{formatDataPlatformDateTime(partition.effective_start)}</p>
+                  <p className="text-muted-foreground">
+                    至 {formatDataPlatformDateTime(partition.effective_end)}
+                  </p>
+                </TableCell>
+                <TableCell className="max-w-56 break-all font-mono text-xs">
+                  {partition.object_hash}
+                </TableCell>
+                <TableCell>{partition.input_snapshot_ids.length} 个分区引用</TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {partition.row_count.toLocaleString()} 行 / {formatBytes(partition.byte_count)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </section>
+  );
+}
+
+function AccessExamples({
+  item,
+  onCopy,
+}: {
+  item: StandardDataItemRead;
+  onCopy: (value: string, label: string) => Promise<void>;
+}) {
+  const python = `import os
+
+from wealth_quant import QuantConfig, open_quant
+from wealth_quant.data import AssetKey, DataLayer, ManifestCatalogQuery
+
+with open_quant(QuantConfig(root=os.environ["WEALTH_QUANT_RUNTIME_ROOT"])) as quant:
+    snapshots = quant.data.catalog(
+        ManifestCatalogQuery(
+            layer=DataLayer.STANDARD,
+            asset_key=AssetKey("${item.code}"),
+            limit=100,
+        )
+    )
+    latest = snapshots[0].manifest if snapshots else None
+    print(latest.snapshot_id if latest else "no snapshot")`;
+  const http = `curl "$WEALTH_OS_API_URL/api/v1/quant/data/snapshots?layer=standard&asset_key=${item.code}&limit=100" \\
+  -H "Authorization: Bearer $WEALTH_OS_ACCESS_TOKEN"`;
 
   return (
-    <div className="flex flex-col gap-5">
+    <section className="flex flex-col gap-4">
       <Alert>
-        <AlertTitle>L2 → L1 单向按需物化</AlertTitle>
+        <AlertTitle>读取必须绑定完整契约和有界分区</AlertTitle>
         <AlertDescription>
-          L2 先检查固定分区；已有标准数据可直接读取。缺失或待更新时先复用已提交的 L1 来源副本
-          Parquet，只有 L1 仍缺失时才访问
-          {item.sources.map((source) => source.package_name).join("、")}。固定来源一旦禁用，新的拉取会明确报错，系统不会回退到其他来源。
+          先从 manifest 固定 Snapshot 与 partition key，再以对应 DataContract 调用
+          quant.data.read 或 POST /api/v1/quant/data/read。平台不根据旧标准数据字段猜测 WealthQuant
+          的 effective / known / ingested 时间语义。
         </AlertDescription>
       </Alert>
-      <form className="flex flex-col gap-5" onSubmit={submit}>
-        <FieldGroup className="grid gap-4 md:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="standard-data-start">范围开始</FieldLabel>
-            <Input id="standard-data-start" onChange={(event) => setStart(event.target.value)} value={start} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="standard-data-end">范围结束（不含）</FieldLabel>
-            <Input id="standard-data-end" onChange={(event) => setEnd(event.target.value)} value={end} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="standard-data-objects">数据对象</FieldLabel>
-            <Input
-              id="standard-data-objects"
-              onChange={(event) => setObjectIds(event.target.value)}
-              placeholder="000001.SZ，多个对象用逗号分隔"
-              value={objectIds}
-            />
-            <FieldDescription>
-              {item.update_policy.requires_object_ids ? "该数据项必须指定对象。" : "留空表示整项数据。"}
-            </FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="standard-data-refresh">物化方式</FieldLabel>
-            <Select onValueChange={(value) => setRefresh(value as typeof refresh)} value={refresh}>
-              <SelectTrigger id="standard-data-refresh"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="if_missing_or_stale">复用可用分区，仅补缺失或过期</SelectItem>
-                  <SelectItem value="stored_only">只读已物化分区</SelectItem>
-                  <SelectItem value="rematerialize">重新物化请求分区</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-        </FieldGroup>
-        <DialogFooter>
-          <Button disabled={mutation.isPending || !client} type="submit">
-            {mutation.isPending ? "正在物化" : "物化并固定本次读取"}
-          </Button>
-        </DialogFooter>
-      </form>
-      {mutation.isError ? <DataPlatformErrorState error={mutation.error} /> : null}
-      {result ? <MaterializedPreview result={result} /> : null}
-    </div>
-  );
-}
-
-function MaterializedPreview({ result }: { result: StandardDataRead }) {
-  const columns = result.rows.length ? Object.keys(result.rows[0] ?? {}) : [];
-  const emptyState = standardDataEmptyState(result);
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StandardDataFact label="物化结果">{materializationLabel(result.materialization_status)}</StandardDataFact>
-        <StandardDataFact label="本次读取快照"><span className="break-all font-mono text-xs">{result.snapshot_hash}</span></StandardDataFact>
-        <StandardDataFact label="引用分区">{result.partition_ids.length} 个</StandardDataFact>
-        <StandardDataFact label="分区 → 时间范围 → 筛选">
-          {result.partition_row_count.toLocaleString()} → {result.range_row_count.toLocaleString()} → {result.matched_row_count.toLocaleString()} 行
-        </StandardDataFact>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <StandardDataCodeExample
+          code={python}
+          label="独立 Python 包"
+          onCopy={() => void onCopy(python, "Python 示例")}
+        />
+        <StandardDataCodeExample
+          code={http}
+          label="WealthOS 只读 API"
+          onCopy={() => void onCopy(http, "HTTP 示例")}
+        />
       </div>
-      {result.rows.length ? (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader><TableRow>{columns.map((column) => <TableHead key={column}>{column}</TableHead>)}</TableRow></TableHeader>
-            <TableBody>
-              {result.rows.map((row, index) => (
-                <TableRow key={`${result.snapshot_id}-${index}`}>
-                  {columns.map((column) => <TableCell key={column}>{formatStandardDataPreviewValue(row[column])}</TableCell>)}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      ) : (
-        <DataPlatformEmptyState title={emptyState.title}>{emptyState.description}</DataPlatformEmptyState>
-      )}
-    </div>
+    </section>
   );
 }
 
-function materializationLabel(status: StandardDataRead["materialization_status"]) {
-  if (status === "reused") return "全部复用已有分区";
-  if (status === "partial_materialized") return "复用并新建所需分区";
-  return "已新建所需分区";
+function qualityLabel(status: string) {
+  if (status === "pass") return "通过";
+  if (status === "warn") return "有警告";
+  return "未通过";
 }
 
-function standardDataEmptyState(result: StandardDataRead) {
-  if (result.empty_reason === "materialized_partitions_empty") {
-    return {
-      title: "已完成物化，但分区内没有标准数据",
-      description:
-        "外部请求与标准化流程已完成，但本次引用的 L2 分区没有数据。系统已记录短期空分区证据；请核对数据对象、日期范围及来源接口覆盖。",
-    };
-  }
-  if (result.empty_reason === "no_rows_in_range") {
-    return {
-      title: "分区有数据，但当前时间范围没有匹配记录",
-      description: `本次引用分区共有 ${result.partition_row_count.toLocaleString()} 行，但都不在查询时间范围内。请调整开始或结束时间；有效区间类数据会按区间重叠关系自动匹配。`,
-    };
-  }
-  if (result.empty_reason === "filters_excluded_all") {
-    return {
-      title: "筛选条件排除了全部记录",
-      description: `时间范围内原有 ${result.range_row_count.toLocaleString()} 行，但没有记录满足当前筛选条件。请修改或清除筛选条件后重试。`,
-    };
-  }
-  return {
-    title: "本次读取没有返回数据",
-    description: "请核对数据对象、时间范围和筛选条件后重试。",
-  };
+function dispositionLabel(disposition: string) {
+  if (disposition === "canonical") return "权威";
+  if (disposition === "quarantine") return "隔离";
+  return disposition;
+}
+
+function formatBytes(value: number) {
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KiB`;
+  return `${(value / (1024 * 1024)).toFixed(1)} MiB`;
 }

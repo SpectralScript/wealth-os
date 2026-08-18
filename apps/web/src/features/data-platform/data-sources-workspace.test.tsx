@@ -34,8 +34,9 @@ describe("外部数据源配置工作区", () => {
     useClient();
     renderWithQuery(<DataSourcesWorkspace />);
 
-    expect(screen.getByText("一个连接器，一份固定配置")).toBeTruthy();
-    expect(screen.getByText(/禁用不会改变标准数据的固定来源，也不会触发切源/)).toBeTruthy();
+    expect(screen.getByText("一个来源只保留一份配置")).toBeTruthy();
+    expect(screen.getByText(/不会删除已有数据，也不会自动切换到其他来源/)).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "数据工作流" })).toBeNull();
     const navigation = await screen.findByRole("navigation", { name: "数据源列表" });
     expect(within(navigation).getByText("待配置")).toBeTruthy();
     expect(within(navigation).getByText("已启用")).toBeTruthy();

@@ -1,0 +1,23 @@
+{
+  "schema_version": "wealth-os.m6-1-greenfield-decision/v1",
+  "decision_id": "WQM-DEC-GREENFIELD-001",
+  "recorded_at": "2026-08-18T00:00:00Z",
+  "assertion_basis": "owner_confirmation",
+  "deployment_lifecycle": "development_only",
+  "deployed_environments": ["development"],
+  "production_ever_deployed": false,
+  "staging_ever_deployed": false,
+  "production_database_exists": false,
+  "production_object_storage_exists": false,
+  "production_inventory_applicable": false,
+  "production_backup_applicable": false,
+  "production_soak_applicable": false,
+  "external_state_changed": false,
+  "database_or_object_writes": false,
+  "local_development_data_disposition": "KEEP",
+  "notes": [
+    "WealthOS 仅进行 development 开发，从未部署 production 或 staging。",
+    "本决策只解除不存在的生产迁移前置条件，不把开发数据库或本地对象解释为可删除数据。",
+    "未来首次部署 staging/production 前必须重新运行 M6.1，只读盘点状态不得沿用本决策。"
+  ]
+}

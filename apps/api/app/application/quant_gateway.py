@@ -1,0 +1,598 @@
+"""WealthOS 到 WealthQuant 的唯一应用端口。"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Protocol
+
+
+class QuantGatewayError(RuntimeError):
+    """WealthQuant 调用失败，且已在平台边界完成错误收敛。"""
+
+
+class QuantGatewayIncompatibleError(QuantGatewayError):
+    """已安装的 WealthQuant 版本、API 或能力与平台不兼容。"""
+
+
+class QuantGatewayDependencyError(QuantGatewayError):
+    """请求的可选量化运行时在当前部署中不可用。"""
+
+
+@dataclass(frozen=True, slots=True)
+class QuantCompatibilityReport:
+    package_version: str
+    public_api_version: str
+    capabilities: tuple[str, ...]
+    schema_versions: Mapping[str, str]
+    optional_dependencies: Mapping[str, bool]
+    compatible: bool
+    missing_capabilities: tuple[str, ...]
+    broker_write_capability: bool
+    automatic_model_adoption: bool
+
+
+@dataclass(frozen=True, slots=True)
+class QuantArtifactReference:
+    artifact_hash: str
+    kind: str
+    media_type: str
+    byte_count: int
+    locator: str
+    manifest_hash: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantArtifactManifestResult:
+    reference: QuantArtifactReference
+    created_at: datetime
+    metadata: Mapping[str, object]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantArtifactReadResult:
+    reference: QuantArtifactReference
+    value: object
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataCatalogRequest:
+    layer: str | None = None
+    asset_key: str | None = None
+    as_of_lte: datetime | None = None
+    include_quarantine: bool = False
+    limit: int = 100
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataPartitionSummary:
+    partition_key: Mapping[str, str]
+    object_hash: str
+    schema_hash: str
+    row_count: int
+    byte_count: int
+    effective_start: datetime
+    effective_end: datetime
+    known_start: datetime
+    known_end: datetime
+    input_snapshot_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataSnapshotSummary:
+    identity: QuantSnapshotIdentity
+    disposition: str
+    quality_status: str
+    as_of: datetime
+    created_at: datetime
+    row_count: int
+    partition_count: int
+    byte_count: int = 0
+    input_snapshot_ids: tuple[str, ...] = ()
+    partitions: tuple[QuantDataPartitionSummary, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataBuildRequest:
+    snapshot_write: Mapping[str, object]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataBuildResult:
+    snapshot: QuantDataSnapshotSummary
+    reused_existing_manifest: bool
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataReadRequest:
+    contract: Mapping[str, object]
+    snapshot_id: str
+    partition_keys: tuple[Mapping[str, str], ...]
+    columns: tuple[str, ...] = ()
+    effective_start: datetime | None = None
+    effective_end: datetime | None = None
+    known_at_lte: datetime | None = None
+    ingested_at_lte: datetime | None = None
+    max_rows: int = 100_000
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataReadResult:
+    snapshot: QuantDataSnapshotSummary
+    columns: tuple[str, ...]
+    rows: tuple[Mapping[str, object], ...]
+    candidate_row_count: int
+    returned_row_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class QuantExperimentDefinitionRequest:
+    experiment_id: str
+    name: str
+    objective: str
+    tags: tuple[str, ...]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class QuantExperimentDefinitionResult:
+    experiment_id: str
+    name: str
+    objective: str
+    tags: tuple[str, ...]
+    created_at: datetime
+    experiment_hash: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantMetricResult:
+    name: str
+    split: str
+    value: float
+    direction: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantResearchRunResult:
+    run_id: str
+    experiment_id: str
+    dataset_snapshot_id: str
+    status: str
+    run_hash: str
+    completed_at: datetime
+    metrics: tuple[QuantMetricResult, ...]
+    artifacts: tuple[QuantArtifactReference, ...]
+    failure_code: str | None = None
+    failure_message: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantModelTrainingRequest:
+    training: Mapping[str, object]
+    model_id: str | None = None
+    model_version: str | None = None
+    register_candidate: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class QuantModelTrainingResult:
+    run: QuantResearchRunResult
+    validation_status: str
+    model_state_hash: str
+    model_artifact: QuantArtifactReference
+    prediction_artifact: QuantArtifactReference
+    validation_artifact: QuantArtifactReference
+    trials_artifact: QuantArtifactReference
+    registration_hash: str | None = None
+    registration_status: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantModelApproval:
+    actor_ref: str
+    purpose: str
+    approved_at: datetime
+    valid_until: datetime
+    rollback_model_version: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantModelTransitionRequest:
+    model_id: str
+    model_version: str
+    target: str
+    created_at: datetime
+    expected_registration_hash: str
+    approval: QuantModelApproval | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantModelRegistrationResult:
+    model_id: str
+    model_version: str
+    status: str
+    role: str
+    validation_status: str
+    research_run_id: str
+    research_run_hash: str
+    registration_hash: str
+    previous_registration_hash: str | None
+    created_at: datetime
+    model_artifact: QuantArtifactReference
+    validation_artifact: QuantArtifactReference
+    dataset_snapshot: QuantSnapshotIdentity
+    metrics: tuple[QuantMetricResult, ...]
+    approval: QuantModelApproval | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantQlibWorkflowRequest:
+    dataset: Mapping[str, object]
+    workflow: Mapping[str, object]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class QuantQlibWorkflowResult:
+    contract: str
+    engine: str
+    dataset_snapshot_id: str
+    promotion_eligible: bool
+    prediction_count: int
+    result_hash: str
+    artifact: QuantArtifactReference
+    recorder: Mapping[str, object]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantRiskRequest:
+    covariance: Mapping[str, Mapping[str, float]]
+    weights: Mapping[str, float]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantCovarianceRequest:
+    returns: Mapping[str, Sequence[float]]
+    shrinkage: float = 0.10
+    annualization_factor: int = 1
+    minimum_observations: int = 60
+
+
+@dataclass(frozen=True, slots=True)
+class QuantCovarianceResult:
+    assets: tuple[str, ...]
+    covariance: Mapping[str, Mapping[str, float]]
+    correlation: Mapping[str, Mapping[str, float]]
+    observation_count: int
+    shrinkage: float
+    annualization_factor: int
+    model_version: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantRiskResult:
+    daily_variance: float
+    annualized_volatility: float
+    daily_var_95: float
+    daily_expected_shortfall_95: float
+    concentration_hhi: float
+    variance_contributions: Mapping[str, float]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantTailRiskRequest:
+    returns: Mapping[str, Sequence[float]]
+    weights: Mapping[str, float]
+    minimum_observations: int = 60
+    scenario_count: int = 5
+
+
+@dataclass(frozen=True, slots=True)
+class QuantTailRiskResult:
+    observation_count: int
+    tail_observation_count: int
+    historical_var_95: float
+    historical_expected_shortfall_95: float
+    worst_daily_loss: float
+    maximum_drawdown: float
+    worst_observation_index: int
+    return_semantics: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantForwardRiskRequest:
+    returns: Mapping[str, Sequence[float]]
+    weights: Mapping[str, float]
+    covariance: Mapping[str, Mapping[str, float]]
+    total_equity: float
+    minimum_observations: int = 60
+    horizon_days: int = 20
+    paths_per_engine: int = 10_000
+
+
+@dataclass(frozen=True, slots=True)
+class QuantForwardRiskResult:
+    model_version: str
+    horizon_days: int
+    paths_per_engine: int
+    total_path_count: int
+    seed: int
+    conservative: Mapping[str, float | str]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLinearConstraint:
+    code: str
+    label: str
+    coefficients: Mapping[str, float]
+    minimum: float | None = None
+    maximum: float | None = None
+
+
+class QuantOptimizationEngine(StrEnum):
+    DETERMINISTIC = "deterministic"
+    CVXPY = "cvxpy"
+
+
+@dataclass(frozen=True, slots=True)
+class QuantOptimizationRequest:
+    covariance: Mapping[str, Mapping[str, float]]
+    anchor_weights: Mapping[str, float]
+    asset_bounds: Mapping[str, tuple[float, float]]
+    max_turnover: float
+    l2_gamma: float = 0.0
+    linear_constraints: tuple[QuantLinearConstraint, ...] = ()
+    engine: QuantOptimizationEngine = QuantOptimizationEngine.DETERMINISTIC
+    solver: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantOptimizationResult:
+    weights: Mapping[str, float]
+    annualized_volatility: float
+    turnover: float
+    objective_value: float
+    constraint_statuses: Mapping[str, str]
+    optimizer: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorRiskRequest:
+    asset_returns: Mapping[str, Sequence[float]]
+    factor_returns: Mapping[str, Sequence[float]]
+    ridge: float = 1e-8
+    minimum_observations: int = 30
+    annualization_factor: int = 252
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorRiskResult:
+    assets: tuple[str, ...]
+    factors: tuple[str, ...]
+    exposures: Mapping[str, Mapping[str, float]]
+    factor_covariance: Mapping[str, Mapping[str, float]]
+    specific_variance: Mapping[str, float]
+    asset_covariance: Mapping[str, Mapping[str, float]]
+    r_squared: Mapping[str, float]
+    observation_count: int
+    annualization_factor: int
+    model_version: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantVectorbtScreenRequest:
+    close: Mapping[str, Sequence[float]]
+    entries: Mapping[str, Sequence[bool]]
+    exits: Mapping[str, Sequence[bool]]
+    fees: float = 0.0
+    frequency: str = "1D"
+
+
+@dataclass(frozen=True, slots=True)
+class QuantVectorbtScreenResult:
+    contract: str
+    engine_version: str
+    metrics: Mapping[str, float]
+    promotion_eligible: bool
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLegacyIdentity:
+    kind: str
+    source_id: str
+    content_hash: str
+    source_locator: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLegacyImportRequest:
+    identities: tuple[QuantLegacyIdentity, ...]
+    namespace: str = "legacy"
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLegacyIdentityMapping:
+    kind: str
+    source_id: str
+    content_hash: str
+    target_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLegacyImportResult:
+    schema_version: str
+    source_count: int
+    plan_hash: str
+    mappings: tuple[QuantLegacyIdentityMapping, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantSnapshotIdentity:
+    snapshot_id: str
+    asset_key: str
+    layer: str
+    contract_version: int
+    contract_hash: str
+    manifest_hash: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantBacktestSpec:
+    backtest_id: str
+    dataset: QuantSnapshotIdentity
+    strategy_name: str
+    strategy_version: str
+    start_date: date
+    end_date: date
+    initial_cash: Decimal
+    seed: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class QuantMarketBar:
+    instrument_id: str
+    trade_date: date
+    open: Decimal
+    close: Decimal
+    volume: int
+    suspended: bool = False
+    upper_limit: Decimal | None = None
+    lower_limit: Decimal | None = None
+    split_factor: Decimal = Decimal("1")
+    cash_dividend: Decimal = Decimal("0")
+
+
+@dataclass(frozen=True, slots=True)
+class QuantOrderIntent:
+    order_id: str
+    signal_id: str
+    instrument_id: str
+    side: str
+    quantity: int
+    generated_on: date
+    execute_on: date
+
+
+@dataclass(frozen=True, slots=True)
+class QuantBacktestRequest:
+    spec: QuantBacktestSpec
+    bars: tuple[QuantMarketBar, ...]
+    orders: tuple[QuantOrderIntent, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantBacktestResult:
+    result_hash: str
+    total_return: float
+    maximum_drawdown: float
+    turnover: float
+    fill_count: int
+    blocked_count: int
+    final_equity: Decimal
+    final_positions: Mapping[str, int]
+    fill_reasons: tuple[str | None, ...]
+
+
+class QuantGateway(Protocol):
+    def compatibility(self) -> QuantCompatibilityReport: ...
+
+    def list_data_snapshots(
+        self, request: QuantDataCatalogRequest
+    ) -> tuple[QuantDataSnapshotSummary, ...]: ...
+
+    def build_data_snapshot(self, request: QuantDataBuildRequest) -> QuantDataBuildResult: ...
+
+    def read_data_snapshot(self, request: QuantDataReadRequest) -> QuantDataReadResult: ...
+
+    def define_experiment(
+        self, request: QuantExperimentDefinitionRequest
+    ) -> QuantExperimentDefinitionResult: ...
+
+    def get_research_run(self, experiment_id: str, run_id: str) -> QuantResearchRunResult: ...
+
+    def list_research_runs(self, experiment_id: str) -> tuple[QuantResearchRunResult, ...]: ...
+
+    def compare_research_runs(
+        self,
+        experiment_id: str,
+        *,
+        metric_name: str,
+        split: str,
+        minimize: bool,
+    ) -> tuple[QuantResearchRunResult, ...]: ...
+
+    def inspect_artifact(
+        self, reference: QuantArtifactReference
+    ) -> QuantArtifactManifestResult: ...
+
+    def read_artifact_json(
+        self, reference: QuantArtifactReference
+    ) -> QuantArtifactReadResult: ...
+
+    def train_model(self, request: QuantModelTrainingRequest) -> QuantModelTrainingResult: ...
+
+    def get_model_registration(
+        self, model_id: str, model_version: str
+    ) -> QuantModelRegistrationResult: ...
+
+    def list_model_registration_history(
+        self, model_id: str, model_version: str
+    ) -> tuple[QuantModelRegistrationResult, ...]: ...
+
+    def transition_model(
+        self, request: QuantModelTransitionRequest
+    ) -> QuantModelRegistrationResult: ...
+
+    def run_qlib_workflow(self, request: QuantQlibWorkflowRequest) -> QuantQlibWorkflowResult: ...
+
+    def estimate_covariance(self, request: QuantCovarianceRequest) -> QuantCovarianceResult: ...
+
+    def calculate_risk(self, request: QuantRiskRequest) -> QuantRiskResult: ...
+
+    def calculate_tail_risk(self, request: QuantTailRiskRequest) -> QuantTailRiskResult: ...
+
+    def calculate_forward_risk(
+        self, request: QuantForwardRiskRequest
+    ) -> QuantForwardRiskResult: ...
+
+    def optimize(self, request: QuantOptimizationRequest) -> QuantOptimizationResult: ...
+
+    def estimate_factor_risk(self, request: QuantFactorRiskRequest) -> QuantFactorRiskResult: ...
+
+    def screen_vectorbt(
+        self, request: QuantVectorbtScreenRequest
+    ) -> QuantVectorbtScreenResult: ...
+
+    def plan_legacy_import(
+        self, request: QuantLegacyImportRequest
+    ) -> QuantLegacyImportResult: ...
+
+    def run_backtest(self, request: QuantBacktestRequest) -> QuantBacktestResult: ...
+
+
+REQUIRED_PUBLIC_API_VERSION = "wealth-quant.public/v1"
+REQUIRED_CAPABILITIES = (
+    "runtime.facade",
+    "data.l1_l4",
+    "data.pit",
+    "experiment.local",
+    "models.ridge",
+    "models.registry",
+    "backtest.event",
+    "backtest.vectorbt_screen",
+    "compatibility.legacy_readonly",
+    "portfolio.optimization",
+    "portfolio.cvxpy",
+    "portfolio.paper",
+    "risk.covariance",
+    "risk.factor",
+    "risk.tail",
+)
+
+
+def missing_capabilities(capabilities: Sequence[str]) -> tuple[str, ...]:
+    available = set(capabilities)
+    return tuple(item for item in REQUIRED_CAPABILITIES if item not in available)

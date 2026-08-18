@@ -3,14 +3,12 @@ from __future__ import annotations
 from decimal import Decimal
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.models import (
     Order,
     Position,
     PositionLot,
-    Signal,
-    StrategyVersion,
     Trade,
     TradeLotAllocation,
 )
@@ -26,38 +24,6 @@ class PositionLotError(ValueError):
     """持仓批次账本无法与成交或汇总持仓保持一致。"""
 
 
-def resolve_signal_ownership_allocation(
-    db: Session,
-    *,
-    source_type: str,
-    source_id: str | None,
-    market: str,
-    symbol: str,
-) -> list[dict[str, object]]:
-    if source_type not in {"strategy_signal", "signal"} or source_id is None:
-        return []
-    signal = db.scalar(
-        select(Signal)
-        .options(selectinload(Signal.strategy_version).selectinload(StrategyVersion.strategy))
-        .where(Signal.id == source_id)
-    )
-    if signal is None or signal.market != market or signal.symbol != symbol:
-        return []
-    strategy_version = signal.strategy_version
-    return [
-        {
-            "weight": "1",
-            "source_type": "strategy_signal",
-            "source_id": signal.id,
-            "strategy_id": strategy_version.strategy_id,
-            "strategy_version_id": strategy_version.id,
-            "strategy_run_id": signal.strategy_run_id,
-            "strategy_code": strategy_version.strategy.code,
-            "strategy_version": strategy_version.version,
-        }
-    ]
-
-
 def normalize_ownership_allocation(
     allocation: list[dict[str, object]] | None,
 ) -> list[dict[str, object]]:
@@ -70,16 +36,21 @@ def normalize_ownership_allocation(
         if weight <= ZERO:
             continue
         total_weight += weight
+        raw_lineage = item.get("lineage")
+        lineage = dict(raw_lineage) if isinstance(raw_lineage, dict) else {}
+        extra_lineage = {
+            str(key): value
+            for key, value in item.items()
+            if key not in {"weight", "source_type", "source_id", "lineage"}
+        }
+        if extra_lineage:
+            lineage["source_payload"] = extra_lineage
         result.append(
             {
                 "weight": str(weight),
-                "source_type": str(item.get("source_type") or "strategy"),
+                "source_type": str(item.get("source_type") or "order_plan"),
                 "source_id": _optional_string(item.get("source_id")),
-                "strategy_id": _optional_string(item.get("strategy_id")),
-                "strategy_version_id": _optional_string(item.get("strategy_version_id")),
-                "strategy_run_id": _optional_string(item.get("strategy_run_id")),
-                "strategy_code": _optional_string(item.get("strategy_code")),
-                "strategy_version": _optional_string(item.get("strategy_version")),
+                "lineage": lineage,
             }
         )
     if total_weight > Decimal("1.00000001"):
@@ -163,11 +134,7 @@ def _open_trade_lots(
                 "weight": str(Decimal("1") - total_weight),
                 "source_type": plan.source_type,
                 "source_id": plan.source_id,
-                "strategy_id": None,
-                "strategy_version_id": None,
-                "strategy_run_id": None,
-                "strategy_code": None,
-                "strategy_version": None,
+                "lineage": {},
             }
         )
     total_cost_basis = (trade.gross_amount + trade.fee).quantize(MONEY_QUANT)
@@ -206,11 +173,6 @@ def _open_trade_lots(
             opened_by_trade_id=trade.id,
             source_type=str(item["source_type"]),
             source_id=_optional_string(item.get("source_id")),
-            strategy_id=_optional_string(item.get("strategy_id")),
-            strategy_version_id=_optional_string(item.get("strategy_version_id")),
-            strategy_run_id=_optional_string(item.get("strategy_run_id")),
-            strategy_code=_optional_string(item.get("strategy_code")),
-            strategy_version=_optional_string(item.get("strategy_version")),
             opened_at=trade.traded_at,
             original_quantity=quantity,
             remaining_quantity=quantity,
@@ -226,6 +188,7 @@ def _open_trade_lots(
                 "plan_source_type": plan.source_type,
                 "plan_source_id": plan.source_id,
                 "ownership_weight": str(weight),
+                "ownership_lineage": item["lineage"],
             },
         )
         allocation = TradeLotAllocation(

@@ -37,10 +37,10 @@ export type DashboardResearchSummaryRead = {
   market_count: number;
   instrument_count: number;
   watchlist_item_count: number;
-  strategy_count: number;
-  backtest_count: number;
-  active_signal_count: number;
-  signal_action_href: string;
+  quant_job_count: number;
+  completed_quant_job_count: number;
+  running_quant_job_count: number;
+  quant_action_href: string;
 };
 
 export type DashboardSettingsSummaryRead = {

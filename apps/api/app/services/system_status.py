@@ -1,9 +1,9 @@
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.time import now_china
-from app.models import StrategyHealthAlertDelivery
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.schemas.system import SystemComponentStatus, SystemStatusResponse
 
 
@@ -33,48 +33,42 @@ def build_system_status(settings: Settings, db: Session) -> SystemStatusResponse
             status_text="正常",
             message="生产部署配置已加载。",
         ),
-        strategy_health_alerting=build_strategy_health_alerting_status(settings, db),
+        strategy_health_alerting=build_strategy_health_alerting_status(settings),
+        quant_runtime=build_quant_runtime_status(),
     )
 
 
 def build_strategy_health_alerting_status(
     settings: Settings,
-    db: Session,
 ) -> SystemComponentStatus:
-    if not settings.strategy_health_alert_enabled:
-        return SystemComponentStatus(
-            status="unknown",
-            status_text="未启用",
-            message="尚未启用连续策略健康失败的签名 webhook 告警。",
-        )
-    latest = db.scalar(
-        select(StrategyHealthAlertDelivery).order_by(StrategyHealthAlertDelivery.created_at.desc())
+    return SystemComponentStatus(
+        status="warning" if settings.strategy_health_alert_enabled else "unknown",
+        status_text="已退役" if settings.strategy_health_alert_enabled else "未启用",
+        message="旧策略健康告警链已随历史量化 ORM 退役；统一量化作业告警尚未接入。",
     )
-    if latest is None:
-        return SystemComponentStatus(
-            status="ok",
-            status_text="已就绪",
-            message="签名 webhook 已配置，尚无达到阈值的告警事件。",
-        )
-    if latest.status == "exhausted":
+
+
+def build_quant_runtime_status() -> SystemComponentStatus:
+    try:
+        report = get_quant_gateway().compatibility()
+    except Exception as exc:  # pragma: no cover - deployment-specific dependency failure
         return SystemComponentStatus(
             status="failed",
-            status_text="投递失败",
-            message=f"最近告警已耗尽 {latest.max_attempts} 次重试，需要检查接收端和网络。",
+            status_text="不可用",
+            message=f"WealthQuant 运行时加载失败：{exc}",
         )
-    if latest.status in {"pending", "failed"}:
+    if not report.compatible:
+        missing = "、".join(report.missing_capabilities) or "公共 API 版本不匹配"
         return SystemComponentStatus(
-            status="warning",
-            status_text="等待重试",
-            message=(
-                f"最近告警已尝试 {latest.attempt_count}/{latest.max_attempts} 次，"
-                "Data Worker 将按退避计划重试。"
-            ),
+            status="failed",
+            status_text="不兼容",
+            message=f"WealthQuant {report.package_version} 不满足平台契约：{missing}。",
         )
     return SystemComponentStatus(
         status="ok",
-        status_text="投递正常",
+        status_text="正常",
         message=(
-            f"最近一次连续失败或恢复事件已通过签名 webhook 投递，事件类型为 {latest.event_type}。"
+            f"WealthQuant {report.package_version} 已通过公共 API "
+            f"{report.public_api_version} 兼容检查。"
         ),
     )

@@ -30,9 +30,7 @@ def test_dashboard_route_is_only_an_http_adapter() -> None:
 
 
 def test_research_overview_route_is_only_an_http_adapter() -> None:
-    source = (API_APP_ROOT / "api" / "v1" / "research_overview.py").read_text(
-        encoding="utf-8"
-    )
+    source = (API_APP_ROOT / "api" / "v1" / "research_overview.py").read_text(encoding="utf-8")
 
     model_imports = [line for line in source.splitlines() if "app.models" in line]
     assert model_imports == ["from app.models import User"]
@@ -97,7 +95,6 @@ def test_settings_overview_delegates_to_application_query() -> None:
 def test_rebalance_routes_delegate_transactions_to_application_use_cases() -> None:
     source = (API_APP_ROOT / "api" / "v1" / "rebalance.py").read_text(encoding="utf-8")
     expectations = {
-        "post_multi_strategy_target": "compose_target_portfolio_use_case(",
         "post_target_portfolio": "create_target_portfolio_use_case(",
         "get_target_portfolios": "query_target_portfolios(",
         "post_rebalance_proposal": "calculate_rebalance_proposal_use_case(",
@@ -147,15 +144,11 @@ def test_order_routes_delegate_transactions_to_application_use_cases() -> None:
 
 
 def test_corporate_action_routes_delegate_to_application_use_cases() -> None:
-    source = (API_APP_ROOT / "api" / "v1" / "corporate_actions.py").read_text(
-        encoding="utf-8"
-    )
+    source = (API_APP_ROOT / "api" / "v1" / "corporate_actions.py").read_text(encoding="utf-8")
     expectations = {
         "create_symbol_change": "create_symbol_change_use_case(",
         "get_instrument_lifecycle_events": "query_instrument_lifecycle_events(",
-        "process_instrument_lifecycle_events": (
-            "process_instrument_lifecycle_events_use_case("
-        ),
+        "process_instrument_lifecycle_events": ("process_instrument_lifecycle_events_use_case("),
         "create_terminal_cash_settlement": "create_terminal_cash_settlement_use_case(",
         "get_corporate_action_entitlements": "query_corporate_action_entitlements(",
         "process_corporate_actions": "process_corporate_actions_use_case(",
@@ -248,15 +241,31 @@ def test_strategy_health_worker_delegates_to_application_use_cases() -> None:
     assert not (API_APP_ROOT / "workers" / "strategy_health_tasks.py").exists()
 
 
-def test_research_worker_delegates_task_control_to_application_use_cases() -> None:
-    source = (API_APP_ROOT / "workers" / "research_tasks.py").read_text(encoding="utf-8")
+def test_quant_worker_delegates_task_control_to_application_use_cases() -> None:
+    source = (API_APP_ROOT / "workers" / "quant_tasks.py").read_text(encoding="utf-8")
 
-    assert "execute_research_job_use_case(" in source
-    assert "mark_research_job_timeout_use_case(" in source
-    assert "recover_stale_research_jobs_use_case(" in source
+    assert "execute_quant_job_use_case(" in source
+    assert "mark_quant_job_timeout_use_case(" in source
+    assert "recover_stale_quant_jobs_use_case(" in source
     assert "from app.services" not in source
     assert "from app.models" not in source
     assert "db.commit" not in source
+
+
+def test_m6_11_legacy_python_execution_sources_are_physically_removed() -> None:
+    retired = (
+        "api/sandbox_gateway.py",
+        "backtesting/python_runner.py",
+        "backtesting/vectorized_scan.py",
+        "backtesting/strategy_validation.py",
+        "sandbox/executor.py",
+        "sandbox/protocol.py",
+        "sandbox/runner.py",
+        "services/research_jobs.py",
+        "workers/research_tasks.py",
+    )
+
+    assert [relative for relative in retired if (API_APP_ROOT / relative).exists()] == []
 
 
 def test_review_workspace_overview_delegates_to_application_query() -> None:
@@ -296,7 +305,6 @@ def test_research_initial_load_uses_one_bounded_projection() -> None:
     assert "fetchStrategyRuns" not in source
     assert source.count("fetchResearchOverview(") == 1
     assert source.count("fetchResearchDataContext(") == 1
-    assert 'workspace !== "data-context"' in source
 
 
 def test_research_workspace_uses_domain_clients() -> None:

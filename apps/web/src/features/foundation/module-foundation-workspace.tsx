@@ -53,7 +53,6 @@ export function ModuleFoundationWorkspace({
           <CardContent>
             <EmptyState
               actionItems={[
-                { href: definition.href, label: `返回${definition.title}` },
                 { href: "/home#investment-cycle", label: "查看投资闭环", variant: "outline" },
               ]}
               title="等待业务能力接入"

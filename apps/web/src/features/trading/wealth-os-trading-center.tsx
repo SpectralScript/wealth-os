@@ -15,8 +15,6 @@ import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { fetchTradingOverview } from "@/lib/api/trading";
-import { createRiskSnapshot } from "@/lib/api/risk";
-import { todayChinaIsoDate } from "@/lib/time";
 import type { TradingOverviewRead } from "@/types/trading";
 
 import { activeBrokerSafetySwitch } from "./trading-format";
@@ -56,7 +54,6 @@ export function WealthOsTradingCenter({
   const { notify } = useNotifications();
   const [overview, setOverview] = useState<TradingOverviewRead | null>(null);
   const [state, setState] = useState<LoadState>({ status: "idle" });
-  const [isSubmittingAction, setIsSubmittingAction] = useState(false);
 
   const loadOverview = useCallback(async () => {
     if (!accessToken) {
@@ -80,34 +77,11 @@ export function WealthOsTradingCenter({
     void loadOverview();
   }, [loadOverview]);
 
-  async function handleGenerateRiskSnapshot() {
-    if (!accessToken || !overview?.context.portfolio_id) {
-      return;
-    }
-    setIsSubmittingAction(true);
-    try {
-      const snapshot = await createRiskSnapshot(accessToken, {
-        portfolio_id: overview.context.portfolio_id,
-        as_of: todayChinaIsoDate(),
-        lookback_days: 252,
-        minimum_observations: 120,
-      });
-      notify({
-        message:
-          snapshot.status === "ready"
-            ? "当日组合风险快照已更新。"
-            : "风险快照已生成，但存在数据警告，仅可人工审阅。",
-        variant: snapshot.status === "ready" ? "success" : "info",
-      });
-      await loadOverview();
-    } catch (error: unknown) {
-      notify({
-        message: error instanceof Error ? error.message : "组合风险快照生成失败。",
-        variant: "error",
-      });
-    } finally {
-      setIsSubmittingAction(false);
-    }
+  function handleGenerateRiskSnapshot() {
+    notify({
+      message: "风险计算已迁至 WealthQuant；此处仅展示历史业务风险快照。",
+      variant: "info",
+    });
   }
 
   if (!accessToken) {
@@ -134,8 +108,8 @@ export function WealthOsTradingCenter({
         <PageIntroCard
           actionItems={[
             { href: "/decisions/proposals", label: "审阅再平衡建议" },
-            { href: "/risk", label: "检查组合风险" },
-            { href: "/decisions", label: "核对外部事实" },
+            { href: "/risk/issues", label: "检查组合风险" },
+            { href: "/decisions/external-facts", label: "核对外部事实" },
           ]}
           actionsLabel="组合快捷入口"
           aside={overview ? (
@@ -195,7 +169,7 @@ export function WealthOsTradingCenter({
           ) : null}
           {workspace === "risk" ? (
             <TradingRiskPanel
-              isSubmittingAction={isSubmittingAction}
+              isSubmittingAction={false}
               onGenerateRiskSnapshot={handleGenerateRiskSnapshot}
               overview={overview}
             />

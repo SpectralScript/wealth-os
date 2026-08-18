@@ -174,7 +174,6 @@ APP_ENV=production
 APP_VERSION=1.2.3
 API_IMAGE=wealth-os-api:1.2.3
 WEB_IMAGE=wealth-os-web:1.2.3
-QLIB_SANDBOX_IMAGE=wealth-os-qlib-sandbox:1.2.3
 JWT_SECRET_KEY=replace-with-at-least-32-random-bytes
 POSTGRES_PASSWORD=replace-with-strong-postgres-password
 DATABASE_URL=postgresql+psycopg://wealth_quant:replace-with-strong-postgres-password@postgres:5432/wealth_quant
@@ -203,8 +202,6 @@ cat >"${TMP_DIR}/production.env" <<'EOF'
 APP_ENV=production
 APP_VERSION=1.2.3
 API_IMAGE=registry.internal/wealth-os-api:1.2.3
-SANDBOX_GATEWAY_IMAGE=registry.internal/wealth-os-sandbox-gateway:1.2.3
-QLIB_SANDBOX_IMAGE=registry.internal/wealth-os-qlib-sandbox:1.2.3
 WEB_IMAGE=registry.internal/wealth-os-web:1.2.3
 JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
 DATA_SOURCE_CREDENTIAL_SECRET=abcdef0123456789abcdef0123456789
@@ -214,7 +211,6 @@ POSTGRES_USER=wealth_quant
 POSTGRES_PASSWORD=strong-postgres-password
 DATABASE_URL=postgresql+psycopg://wealth_quant:strong-postgres-password@postgres:5432/wealth_quant
 REDIS_URL=redis://redis:6379/0
-RESEARCH_SANDBOX_GATEWAY_TOKEN=0123456789abcdef0123456789abcdef
 ARTIFACT_STORAGE_BACKEND=s3
 ARTIFACT_S3_ENDPOINT_URL=http://minio:9000
 ARTIFACT_S3_BUCKET=wealthquant-artifacts
@@ -225,6 +221,19 @@ CADDY_EMAIL=ops@internal.test
 CADDY_WEB_HOST=quant.internal
 CADDY_API_HOST=api.quant.internal
 EOF
+
+run_cli development inventory --env-file .env.development.example
+assert_failure_contains "inventory 仅支持 staging 或 production 环境"
+assert_log_empty
+
+run_cli production inventory --env-file "${TMP_DIR}/production.env"
+assert_success
+assert_log_contains "run --rm --no-deps api /app/apps/api/.venv/bin/python -m app.cli.wealth_quant_migration_inventory preflight --json"
+
+run_cli production inventory --env-file "${TMP_DIR}/production.env" \
+  collect --scope all --confirm-read-only --exact-counts --observe-seconds 30
+assert_success
+assert_log_contains "app.cli.wealth_quant_migration_inventory collect --scope all --confirm-read-only --exact-counts --observe-seconds 30"
 
 cp "${TMP_DIR}/production.env" "${TMP_DIR}/missing-alert.env"
 printf '\nSTRATEGY_HEALTH_ALERT_ENABLED=true\n' >>"${TMP_DIR}/missing-alert.env"

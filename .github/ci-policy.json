@@ -68,15 +68,6 @@
       "reason_contains": ["DM64_S3_ENDPOINT", "外部 S3 兼容验收"],
       "owner": "数据平台 / 外部 S3 扩展门禁",
       "disposition": "由 s3-amd64 周度或手工 job 使用受保护凭据实际执行"
-    },
-    {
-      "id": "qlib-wheel-missing-on-arm64",
-      "test_name": "test_qlib_workflow.test_native_qlib_097_executes_dataset_recorder_and_signal_record",
-      "scopes": ["api-core", "full"],
-      "platforms": ["linux-arm64"],
-      "reason_contains": ["qlib", "could not import"],
-      "owner": "量化研究 / amd64 必过门禁",
-      "disposition": "linux-amd64 安装 qlib-native 并实际执行；arm64 仅允许此精确 skip"
     }
   ],
   "npm_audit": {
@@ -85,37 +76,26 @@
     "owner": "Web 工程 / 依赖升级切片",
     "policy": "仅接受本清单中的剩余 advisory；新增 package、advisory、严重度上升或超过复审日期立即失败",
     "non_breaking_fix": "npm audit fix",
-    "breaking_upgrade_deferred": "Vitest 2→4 与 Next.js 15→16 必须在独立升级切片回归，不得使用 npm audit fix --force",
+    "breaking_upgrade_deferred": "Next.js 15→16 必须在独立升级切片回归，不得使用 npm audit fix --force；Vitest 4 已完成升级和全量回归",
     "allowed_packages": {
-      "@vitejs/plugin-react": "moderate",
-      "@vitest/mocker": "moderate",
-      "esbuild": "moderate",
       "next": "high",
       "postcss": "high",
-      "sharp": "high",
-      "vite": "high",
-      "vite-node": "moderate",
-      "vitest": "critical"
+      "sharp": "high"
     },
     "allowed_advisories": [
-      {"source": 1102341, "url": "https://github.com/advisories/GHSA-67mh-4wv8-2f99", "severity": "moderate"},
-      {"source": 1116229, "url": "https://github.com/advisories/GHSA-4w7w-66w2-5vf9", "severity": "moderate"},
       {"source": 1117015, "url": "https://github.com/advisories/GHSA-qx2v-qp2m-jg93", "severity": "moderate"},
-      {"source": 1120126, "url": "https://github.com/advisories/GHSA-5xrq-8626-4rwp", "severity": "critical"},
-      {"source": 1120784, "url": "https://github.com/advisories/GHSA-v6wh-96g9-6wx3", "severity": "moderate"},
-      {"source": 1123525, "url": "https://github.com/advisories/GHSA-fx2h-pf6j-xcff", "severity": "high"},
       {"source": 1124066, "url": "https://github.com/advisories/GHSA-f88m-g3jw-g9cj", "severity": "high"},
       {"source": 1124252, "url": "https://github.com/advisories/GHSA-6g55-p6wh-862q", "severity": "high"},
-      {"source": 1124288, "url": "https://github.com/advisories/GHSA-r28c-9q8g-f849", "severity": "high"},
+      {"source": 1139510, "url": "https://github.com/advisories/GHSA-r28c-9q8g-f849", "severity": "high"},
       {"source": 1130709, "url": "https://github.com/advisories/GHSA-fxqj-rqcc-2cmp", "severity": "moderate"}
     ],
     "maximum_counts": {
       "info": 0,
       "low": 0,
-      "moderate": 4,
-      "high": 4,
-      "critical": 1,
-      "total": 9
+      "moderate": 0,
+      "high": 3,
+      "critical": 0,
+      "total": 3
     }
   }
 }

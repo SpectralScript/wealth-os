@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wealthatlas.local/schemas/wealth-quant-retirement-manifest-v1.schema.json",
+  "title": "WealthQuant M6.5 retirement manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "phase_status",
+    "m6_1_evidence_manifest",
+    "production_cleanup_executed",
+    "database_or_object_writes",
+    "targets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "wealth-os.wealth-quant-retirement-manifest/v1"
+    },
+    "generated_at": {"type": "string", "format": "date-time"},
+    "phase_status": {
+      "enum": ["BLOCKED_PREREQUISITES", "READY_FOR_AUTHORIZED_CLEANUP", "COMPLETE"]
+    },
+    "m6_1_evidence_manifest": {"type": "string", "minLength": 1},
+    "production_cleanup_executed": {"type": "boolean"},
+    "database_or_object_writes": {"type": "boolean"},
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/target"}
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "kind",
+        "disposition",
+        "locations",
+        "capabilities",
+        "requires_production_inventory",
+        "requires_backup",
+        "requires_retention_approval",
+        "preserve_migration_history",
+        "reference_evidence",
+        "evidence"
+      ],
+      "properties": {
+        "target_id": {"type": "string", "pattern": "^WQM-CLEAN-[A-Z]+-[0-9]{3}$"},
+        "kind": {
+          "enum": ["code", "database", "object_storage", "migration_history"]
+        },
+        "disposition": {"enum": ["retired", "keep", "delete_after_cutover"]},
+        "locations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "requires_production_inventory": {"type": "boolean"},
+        "requires_backup": {"type": "boolean"},
+        "requires_retention_approval": {"type": "boolean"},
+        "preserve_migration_history": {"type": "boolean"},
+        "reference_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "marker"],
+            "properties": {
+              "path": {"type": "string", "minLength": 1},
+              "marker": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "evidence": {"$ref": "#/$defs/evidence"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "m6_1_status",
+        "production_report_hash",
+        "greenfield_decision_hash",
+        "capability_modes",
+        "shadow_assessment_hashes",
+        "soak_completed",
+        "rollback_verified",
+        "backup_verified",
+        "retention_approved",
+        "deletion_authorized",
+        "writers_stopped",
+        "live_reader_count",
+        "live_writer_count",
+        "existing_locations"
+      ],
+      "properties": {
+        "m6_1_status": {
+          "enum": ["BLOCKED_NO_TARGET", "NOT_APPLICABLE_GREENFIELD", "COMPLETE"]
+        },
+        "production_report_hash": {"type": ["string", "null"]},
+        "greenfield_decision_hash": {"type": ["string", "null"]},
+        "capability_modes": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": ["legacy", "shadow", "wealth_quant", "platform_keep"]
+          }
+        },
+        "shadow_assessment_hashes": {
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        },
+        "soak_completed": {"type": "boolean"},
+        "rollback_verified": {"type": "boolean"},
+        "backup_verified": {"type": "boolean"},
+        "retention_approved": {"type": "boolean"},
+        "deletion_authorized": {"type": "boolean"},
+        "writers_stopped": {"type": "boolean"},
+        "live_reader_count": {"type": "integer", "minimum": 0},
+        "live_writer_count": {"type": "integer", "minimum": 0},
+        "existing_locations": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

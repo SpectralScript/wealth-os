@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from app.models.order import OrderPlan
     from app.models.policy import InvestmentPolicy, RiskBudget
     from app.models.portfolio import Account, Portfolio
-    from app.models.strategy import Strategy, StrategyRun, StrategyVersion
 
 
 def new_id() -> str:
@@ -92,11 +91,6 @@ class TargetPortfolio(Base):
         back_populates="target_portfolio",
         cascade="all, delete-orphan",
     )
-    strategy_contributions: Mapped[list[TargetStrategyContribution]] = relationship(
-        back_populates="target_portfolio",
-        cascade="all, delete-orphan",
-        order_by="TargetStrategyContribution.contribution_weight.desc()",
-    )
 
 
 class TargetPosition(Base):
@@ -145,11 +139,6 @@ class TargetPosition(Base):
 
     target_portfolio: Mapped[TargetPortfolio] = relationship(back_populates="positions")
     instrument: Mapped[Instrument] = relationship()
-    strategy_contributions: Mapped[list[TargetStrategyContribution]] = relationship(
-        back_populates="target_position",
-        cascade="all, delete-orphan",
-        order_by="TargetStrategyContribution.contribution_weight.desc()",
-    )
     factor_exposures: Mapped[list[TargetPositionFactorExposure]] = relationship(
         back_populates="target_position",
         cascade="all, delete-orphan",
@@ -191,58 +180,6 @@ class TargetPositionFactorExposure(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     target_position: Mapped[TargetPosition] = relationship(back_populates="factor_exposures")
-
-
-class TargetStrategyContribution(Base):
-    __tablename__ = "target_strategy_contributions"
-    __table_args__ = (
-        UniqueConstraint(
-            "target_position_id",
-            "strategy_version_id",
-            name="uq_target_strategy_contributions_position_version",
-        ),
-    )
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    target_portfolio_id: Mapped[str] = mapped_column(
-        ForeignKey("target_portfolios.id", ondelete="CASCADE"),
-        index=True,
-        nullable=False,
-    )
-    target_position_id: Mapped[str] = mapped_column(
-        ForeignKey("target_positions.id", ondelete="CASCADE"),
-        index=True,
-        nullable=False,
-    )
-    strategy_id: Mapped[str] = mapped_column(
-        ForeignKey("strategies.id", ondelete="RESTRICT"),
-        index=True,
-        nullable=False,
-    )
-    strategy_version_id: Mapped[str] = mapped_column(
-        ForeignKey("strategy_versions.id", ondelete="RESTRICT"),
-        index=True,
-        nullable=False,
-    )
-    strategy_run_id: Mapped[str | None] = mapped_column(
-        ForeignKey("strategy_runs.id", ondelete="RESTRICT"),
-        index=True,
-    )
-    strategy_code: Mapped[str] = mapped_column(String(80), nullable=False)
-    strategy_version: Mapped[str] = mapped_column(String(40), nullable=False)
-    sleeve_weight: Mapped[Decimal] = mapped_column(Numeric(12, 8), nullable=False)
-    instrument_weight: Mapped[Decimal] = mapped_column(Numeric(12, 8), nullable=False)
-    contribution_weight: Mapped[Decimal] = mapped_column(Numeric(12, 8), nullable=False)
-    rationale: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
-
-    target_portfolio: Mapped[TargetPortfolio] = relationship(
-        back_populates="strategy_contributions"
-    )
-    target_position: Mapped[TargetPosition] = relationship(back_populates="strategy_contributions")
-    strategy: Mapped[Strategy] = relationship()
-    strategy_version_ref: Mapped[StrategyVersion] = relationship()
-    strategy_run: Mapped[StrategyRun | None] = relationship()
 
 
 class RebalanceProposal(Base):

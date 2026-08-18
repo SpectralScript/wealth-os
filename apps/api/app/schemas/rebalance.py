@@ -22,47 +22,6 @@ class TargetPortfolioCreate(BaseModel):
     positions: list[TargetPositionInput] = Field(min_length=1, max_length=200)
 
 
-class StrategySleevePositionInput(BaseModel):
-    market: str = Field(min_length=1, max_length=16)
-    symbol: str = Field(min_length=1, max_length=40)
-    instrument_weight: Decimal = Field(gt=0, le=1)
-    rationale: str | None = Field(default=None, max_length=1000)
-
-
-class StrategySleeveInput(BaseModel):
-    strategy_version_id: str
-    strategy_run_id: str | None = None
-    allocation_weight: Decimal = Field(gt=0, le=1)
-    positions: list[StrategySleevePositionInput] = Field(min_length=1, max_length=200)
-
-
-class MultiStrategyTargetCreate(BaseModel):
-    portfolio_id: str
-    name: str = Field(min_length=1, max_length=160)
-    as_of: date
-    cash_target_weight: Decimal = Field(default=Decimal("0.05"), ge=0, le=1)
-    rationale: str | None = Field(default=None, max_length=2000)
-    sleeves: list[StrategySleeveInput] = Field(min_length=2, max_length=20)
-
-
-class TargetStrategyContributionRead(BaseModel):
-    id: str
-    target_portfolio_id: str
-    target_position_id: str
-    strategy_id: str
-    strategy_version_id: str
-    strategy_run_id: str | None
-    strategy_code: str
-    strategy_version: str
-    sleeve_weight: Decimal
-    instrument_weight: Decimal
-    contribution_weight: Decimal
-    rationale: str | None
-    created_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-
 class TargetPositionFactorExposureRead(BaseModel):
     id: str
     target_position_id: str
@@ -89,7 +48,6 @@ class TargetPositionRead(BaseModel):
     industry_lookthrough: dict[str, object]
     target_weight: Decimal
     rationale: str | None
-    strategy_contributions: list[TargetStrategyContributionRead]
     factor_exposures: list[TargetPositionFactorExposureRead]
     created_at: datetime
 
@@ -112,7 +70,6 @@ class TargetPortfolioRead(BaseModel):
     rationale: str | None
     input_snapshot: dict[str, object]
     positions: list[TargetPositionRead]
-    strategy_contributions: list[TargetStrategyContributionRead]
     created_at: datetime
     updated_at: datetime
 

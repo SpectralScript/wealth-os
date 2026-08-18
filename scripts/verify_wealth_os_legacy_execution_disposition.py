@@ -34,7 +34,6 @@ EXPECTED_GROUPS = {
         "target_portfolios",
         "target_positions",
         "target_position_factor_exposures",
-        "target_strategy_contributions",
         "rebalance_proposals",
         "rebalance_legs",
         "rebalance_fx_requirements",
@@ -320,14 +319,14 @@ def validate(root: Path, manifest_path: Path) -> list[str]:
         duplicates = sorted(item for item, count in Counter(values).items() if count > 1)
         if duplicates:
             errors.append(f"{label}重复：{'、'.join(duplicates)}。")
-    expected_ids = {f"LEG-DISP-{index:03d}" for index in range(1, 27)}
+    expected_ids = {f"LEG-DISP-{index:03d}" for index in range(1, 26)}
     if set(ids) != expected_ids or any(
         ID_PATTERN.fullmatch(item) is None for item in ids
     ):
-        errors.append("处置 ID 必须连续覆盖 LEG-DISP-001..026。")
+        errors.append("处置 ID 必须连续覆盖 LEG-DISP-001..025。")
     expected_tables = set().union(*EXPECTED_GROUPS.values())
     if set(table_names) != expected_tables:
-        errors.append("逐表处置必须精确覆盖 LEG-DATA-001..007 的 26 张表。")
+        errors.append("逐表处置必须精确覆盖 LEG-DATA-001..007 的 25 张表。")
 
     dispositions: set[str] = set()
     for item in tables:
@@ -368,7 +367,7 @@ def validate(root: Path, manifest_path: Path) -> list[str]:
         if table_name not in document_text:
             errors.append(f"处置说明文档未覆盖表：{table_name}。")
     if dispositions != EXPECTED_CLASSIFICATIONS:
-        errors.append("26 张表必须实际使用全部四类处置。")
+        errors.append("25 张表必须实际使用全部四类处置。")
 
     protected = manifest.get("protected_dependents")
     protected_tables = {
@@ -426,7 +425,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     print(
         "WealthOS 遗留执行最终处置清单校验通过："
-        "7 组数据、26 张表、28 个源码路径、4 类处置和 9 张受保护依赖表均已覆盖。"
+        "7 组数据、25 张表、28 个源码路径、4 类处置和 9 张受保护依赖表均已覆盖。"
     )
     return 0
 

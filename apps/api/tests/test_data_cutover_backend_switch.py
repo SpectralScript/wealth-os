@@ -3,11 +3,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
-
 from app.cli.data_platform import build_parser
 from app.main import create_app
-from app.workers.data import composition
 from app.workers.data_celery_app import build_data_beat_schedule, data_celery_app
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -31,10 +28,18 @@ def test_main_openapi_only_exposes_data_platform_routes() -> None:
         "/api/v1/data/assets",
         "/api/v1/data/source-connectors",
         "/api/v1/data/sources",
+        "/api/v1/data/standard-items",
+    } <= paths
+    assert not {
+        "/api/v1/data/automations",
         "/api/v1/data/runs",
         "/api/v1/data/snapshots",
         "/api/v1/data/query",
-    } <= paths
+    } & paths
+    assert "/api/v1/data/standard-items/{item_code}/read" not in paths
+    assert "/api/v1/data/standard-items/{item_code}/partitions" not in paths
+    assert "/api/v1/quant/data/snapshots" in paths
+    assert "/api/v1/quant/data/read" in paths
 
 
 def test_celery_and_beat_only_register_data_platform_entrypoints() -> None:
@@ -42,45 +47,15 @@ def test_celery_and_beat_only_register_data_platform_entrypoints() -> None:
     schedule = build_data_beat_schedule(queue="data")
     tasks = {str(item["task"]) for item in schedule.values()}
 
-    assert tasks == {
-        "wealth_quant.data_platform.check_source_health",
-        "wealth_quant.data_platform.execute_tasks",
-        "wealth_quant.data_platform.evaluate_automations",
-        "wealth_quant.data_platform.publish_outbox",
-        "wealth_quant.data_platform.release_retries",
-        "wealth_quant.data_platform.reclaim_expired_attempts",
-    }
+    assert tasks == {"wealth_quant.data_platform.check_source_health"}
     assert all("data_product" not in task and "datahub" not in task for task in tasks)
 
 
-def test_data_worker_defers_production_runtime_until_a_data_plane_task(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    composition.task_dispatcher.cache_clear()
-
-    def fail_if_built(**_kwargs: object) -> None:
-        raise AssertionError("空轮询不得装配 production 数据面")
-
-    monkeypatch.setattr(
-        composition,
-        "build_production_data_plane_executor",
-        fail_if_built,
-    )
-    try:
-        composition.task_dispatcher()
-    finally:
-        composition.task_dispatcher.cache_clear()
-
-
-def test_data_platform_cli_has_no_legacy_commands() -> None:
+def test_data_platform_cli_only_exposes_source_control_command() -> None:
     parser = build_parser()
 
-    assert parser.parse_args(["evaluate-automations", "--limit", "1"]).command == (
-        "evaluate-automations"
-    )
-    assert parser.parse_args(["release-retries"]).command == "release-retries"
-    assert parser.parse_args(["reclaim-expired-attempts"]).command == (
-        "reclaim-expired-attempts"
+    assert parser.parse_args(["check-source-health", "--limit", "1"]).command == (
+        "check-source-health"
     )
 
 

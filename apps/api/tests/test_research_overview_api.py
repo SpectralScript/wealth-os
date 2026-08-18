@@ -119,14 +119,10 @@ def test_research_overview_returns_one_bounded_initial_projection() -> None:
         "instruments",
         "watchlists",
         "news_articles",
-        "strategies",
-        "signals",
-        "strategy_runs",
-        "backtests",
         "findings",
     }
-    assert payload["projection_version"] == "v1"
-    assert payload["cache_key"].startswith("research-overview:v1:")
+    assert payload["projection_version"] == "v2"
+    assert payload["cache_key"].startswith("research-overview:v2:")
     assert payload["instruments"] == {
         "items": [],
         "total": 0,

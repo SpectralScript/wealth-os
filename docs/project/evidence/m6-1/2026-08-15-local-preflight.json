@@ -1,0 +1,27 @@
+{
+  "blockers": [
+    "APP_ENV 不是 staging 或 production。",
+    "DATABASE_URL 不是 PostgreSQL 目标。",
+    "S3 只读盘点配置不完整。"
+  ],
+  "database": {
+    "configured": false,
+    "target_fingerprint": null
+  },
+  "environment": "development",
+  "generated_at": "2026-08-15T09:29:29.070351Z",
+  "object_storage": {
+    "backend": "local",
+    "configured": false,
+    "target_fingerprint": null
+  },
+  "schema_version": "wealth-os.wealth-quant-migration-readonly-inventory/v1",
+  "secret_presence": {
+    "artifact_access_key": false,
+    "artifact_secret_key": false,
+    "data_query_receipt_signing_secret": false,
+    "data_source_credential_secret": false
+  },
+  "secret_values_emitted": false,
+  "status": "BLOCKED_NO_TARGET"
+}

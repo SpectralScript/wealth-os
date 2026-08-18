@@ -13,8 +13,8 @@ export function DecisionsCenter() {
       <PageIntroCard
         actionItems={[
           { href: "/decisions/proposals", label: "审阅调整建议" },
-          { href: "/risk", label: "检查风险" },
-          { href: "/reviews", label: "进入复盘" },
+          { href: "/risk/issues", label: "检查风险" },
+          { href: "/reviews/decisions", label: "进入复盘" },
         ]}
         actionsLabel="投资决策入口"
         description="将调整建议、证据、本人判断和已发生的外部事实分开呈现；WealthOS 不连接券商，也不自动执行。"

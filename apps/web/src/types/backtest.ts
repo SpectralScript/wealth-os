@@ -31,20 +31,6 @@ export type BacktestRunRead = {
   report: BacktestReportRead | null;
 };
 
-export type BacktestCreate = {
-  strategy_code: string;
-  version: string;
-  market: string;
-  symbols: string[];
-  start_date: string;
-  end_date: string;
-  initial_cash: string;
-  fee_model: Record<string, string>;
-  slippage_model: Record<string, string>;
-  corporate_action_dataset_snapshot_id?: string | null;
-  corporate_action_dataset_release_alias?: "research";
-};
-
 export type PythonBacktestCreate = {
   name: string;
   code: string;
@@ -78,96 +64,6 @@ export type PythonStrategyValidationCreate =
     anchored_training: boolean;
     cost_multipliers: number[];
   };
-
-export type QlibWorkflowSegmentCreate = {
-  start_date: string;
-  end_date: string;
-};
-
-export type QlibWorkflowCreate = {
-  name: string;
-  market: string;
-  symbols: string[];
-  start_date: string;
-  end_date: string;
-  train: QlibWorkflowSegmentCreate;
-  valid: QlibWorkflowSegmentCreate;
-  test: QlibWorkflowSegmentCreate;
-  model: "linear_ridge" | "lightgbm";
-  model_parameters: Record<string, string | number | boolean>;
-  feature_set: "wealthquant_price_volume_v1";
-  label_horizon_sessions: number;
-  purge_sessions: number;
-  seed: number;
-  data_items: ["cn_a_daily_bars"];
-  dataset_snapshot_id?: string | null;
-  dataset_release_alias?: "research" | null;
-};
-
-export type QlibWorkflowSegmentRead = {
-  configured_start?: string;
-  configured_end?: string;
-  observed_start?: string;
-  observed_end?: string;
-  trading_date_count?: number;
-  row_count?: number;
-  required_sessions?: number;
-  label_horizon_sessions?: number;
-  train_valid_observed_sessions?: number;
-  valid_test_observed_sessions?: number;
-};
-
-export type QlibWorkflowFindingRead = {
-  rule_code: string;
-  category: string;
-  severity: "info" | "warning" | "blocking";
-  status: "passed" | "warning" | "review" | "blocked";
-  actual: unknown;
-  threshold: unknown;
-  message: string;
-};
-
-export type QlibWorkflowRead = {
-  id: string;
-  name: string;
-  status: string;
-  engine: "microsoft_qlib_native_v0.9.7";
-  contract: "wealthquant.qlib-native-workflow.v1";
-  market: string;
-  symbols: string[];
-  start_date: string;
-  end_date: string;
-  data_items: string[];
-  data_dependencies: PythonBacktestDataDependencyRead[];
-  model: "linear_ridge" | "lightgbm";
-  model_parameters: Record<string, unknown>;
-  feature_set: "wealthquant_price_volume_v1";
-  feature_definitions: Array<{
-    code: string;
-    name: string;
-    formula: string;
-  }>;
-  label_definition: Record<string, unknown>;
-  segments: Record<string, QlibWorkflowSegmentRead>;
-  metrics: Record<string, unknown>;
-  qlib_recorder: {
-    experiment_id?: string;
-    recorder_id?: string;
-    experiment_name?: string;
-    status?: string;
-    artifacts?: string[];
-    workflow_components?: string[];
-    tracking_backend?: string;
-    tracking_export?: string;
-    qlib_version?: string;
-  };
-  model_state: Record<string, unknown>;
-  records: PythonBacktestRecordRead[];
-  findings: QlibWorkflowFindingRead[];
-  promotion_eligible: false;
-  summary: string;
-  disclosure: string;
-};
 
 export type PythonBacktestEquityPointRead = {
   trade_date: string;

@@ -55,25 +55,15 @@ def test_settings_rejects_invalid_celery_time_limits(
         )
 
 
-def test_settings_requires_complete_gateway_configuration() -> None:
-    with pytest.raises(ValidationError):
-        Settings(research_sandbox_backend="gateway")
-
-    settings = Settings(
-        research_sandbox_backend="gateway",
-        research_sandbox_gateway_url="http://sandbox-gateway:8090",
-        research_sandbox_gateway_token="a" * 32,
-    )
-
-    assert settings.research_sandbox_backend == "gateway"
+def test_settings_rejects_too_short_quant_job_stale_window() -> None:
+    with pytest.raises(ValidationError, match="RESEARCH_JOB_STALE_AFTER_SECONDS"):
+        Settings(research_job_stale_after_seconds=29)
 
 
-def test_settings_keeps_stale_recovery_after_sandbox_timeout() -> None:
-    with pytest.raises(ValidationError):
-        Settings(
-            research_sandbox_timeout_seconds=300,
-            research_job_stale_after_seconds=300,
-        )
+@pytest.mark.parametrize("runtime_root", ["", "/"])
+def test_settings_rejects_unsafe_wealth_quant_runtime_root(runtime_root: str) -> None:
+    with pytest.raises(ValidationError, match="WEALTH_QUANT_RUNTIME_ROOT"):
+        Settings(wealth_quant_runtime_root=runtime_root)
 
 
 @pytest.mark.parametrize(

@@ -198,9 +198,9 @@ export function InternalDashboard() {
     ...item,
     actionLabel: item.action_label,
   }));
-  const activeSignalCount = research.active_signal_count;
+  const quantJobCount = research.quant_job_count;
   const dataActionHref = data.action_href;
-  const researchSignalHref = research.signal_action_href;
+  const quantActionHref = research.quant_action_href;
   const latestTimeline = trading.timeline.slice(0, 5);
   const workflow = toDashboardWorkflow(projection.workflow);
 
@@ -209,7 +209,7 @@ export function InternalDashboard() {
       <PageIntroCard
         actionItems={[
           { href: "/decisions/proposals", label: "查看再平衡建议" },
-          { href: "/data/runs", label: "同步数据" },
+          { href: "/data/sources", label: "同步数据" },
           { href: "/reviews/periodic", label: "打开复盘" },
         ]}
         actionsLabel="工作台快捷入口"
@@ -252,7 +252,7 @@ export function InternalDashboard() {
           value={`${trading.summary.pending_risk_count + trading.summary.warn_order_plan_count}`}
           description={`${trading.summary.pending_risk_count} 个待检查 / ${trading.summary.warn_order_plan_count} 个预警`}
           actionLabel="去检查组合风险"
-          href="/risk"
+          href="/risk/issues"
         />
         <MetricCard
           icon={Database}
@@ -264,11 +264,11 @@ export function InternalDashboard() {
         />
         <MetricCard
           icon={ClipboardCheck}
-          label="研究信号"
-          value={`${activeSignalCount}`}
-          description={`${activeSignalCount} 条待确认`}
-          actionLabel="去确认研究信号"
-          href={researchSignalHref}
+          label="量化运行"
+          value={`${quantJobCount}`}
+          description={`${research.completed_quant_job_count} 个已完成 / ${research.running_quant_job_count} 个运行中`}
+          actionLabel="查看量化实验"
+          href={quantActionHref}
         />
         <MetricCard
           icon={ClipboardCheck}
@@ -563,7 +563,7 @@ function PositionCard({ trading }: { trading: DashboardTradingSummaryRead }) {
             action={
               <EmptyActionGroup label="主要持仓恢复路径">
                 <Button asChild size="sm">
-                  <Link href="/data/runs">同步持仓数据</Link>
+                  <Link href="/data/sources">同步持仓数据</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
                   <Link href="/portfolio/positions">查看账户与持仓</Link>
@@ -610,7 +610,7 @@ function TimelineCard({ items }: { items: DashboardTradingSummaryRead["timeline"
                   <Link href="/decisions/proposals">查看再平衡建议</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/decisions">查看外部事实</Link>
+                  <Link href="/decisions/external-facts">查看外部事实</Link>
                 </Button>
               </EmptyActionGroup>
             }

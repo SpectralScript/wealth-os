@@ -1,6 +1,5 @@
 import type {
   PortfolioOptimizationAdoptRequest,
-  PortfolioOptimizationCreate,
   PortfolioOptimizationRejectRequest,
   PortfolioOptimizationRunRead,
 } from "@/types/optimization";
@@ -18,17 +17,6 @@ export function fetchPortfolioOptimizations(
   const query = params.toString();
   return getJson<PortfolioOptimizationRunRead[]>(
     `/api/v1/portfolio-optimizations${query ? `?${query}` : ""}`,
-    accessToken,
-  );
-}
-
-export function createPortfolioOptimization(
-  accessToken: string,
-  payload: PortfolioOptimizationCreate,
-): Promise<PortfolioOptimizationRunRead> {
-  return postJson<PortfolioOptimizationRunRead, PortfolioOptimizationCreate>(
-    "/api/v1/portfolio-optimizations",
-    payload,
     accessToken,
   );
 }

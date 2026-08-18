@@ -18,7 +18,6 @@ export type FoundationWorkspace = {
 export type FoundationModuleDefinition = {
   boundary: string;
   description: string;
-  href: string;
   key: FoundationModuleKey;
   title: string;
   workspaces: readonly FoundationWorkspace[];
@@ -28,7 +27,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
   research: {
     boundary: "研究引用数据、量化结果和材料来源，但不复制其事实，也不能直接修改组合。",
     description: "围绕投资对象组织材料、正反证据、假设、事件和人工结论。",
-    href: "/research",
     key: "research",
     title: "投资研究",
     workspaces: [
@@ -44,7 +42,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
   quant: {
     boundary: "量化结果只能成为研究或决策材料；采用、暂停和回滚均由用户明确确认。",
     description: "管理量化项目、实验、回测、模型评估、比较与可复现制品。",
-    href: "/quant",
     key: "quant",
     title: "量化分析",
     workspaces: [
@@ -57,7 +54,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
   portfolio: {
     boundary: "组合只接收已确认的账户与外部事实，不持有券商登录或自动交易能力。",
     description: "管理账户、持仓、现金、目标、估值、绩效和可追溯组合事实。",
-    href: "/portfolio",
     key: "portfolio",
     title: "组合管理",
     workspaces: [
@@ -70,7 +66,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
   risk: {
     boundary: "风险规则可以阻断候选，但不能代替用户作出投资决定或自动执行交易。",
     description: "识别、度量和跟踪风险问题、警报、例外、暴露与情景影响。",
-    href: "/risk",
     key: "risk",
     title: "风险管理",
     workspaces: [
@@ -83,7 +78,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
   decisions: {
     boundary: "系统只提供建议、证据和记录；投资决定始终由用户本人作出。",
     description: "分开呈现调整建议、完整证据、本人判断和已经发生的外部事实。",
-    href: "/decisions",
     key: "decisions",
     title: "投资决策",
     workspaces: [
@@ -96,7 +90,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
   reviews: {
     boundary: "复盘解释决定与结果，不覆盖原决定、原始事实或历史计算版本。",
     description: "对照决定、实际结果、归因和未知因素，形成可追溯的改进行动。",
-    href: "/reviews",
     key: "reviews",
     title: "复盘",
     workspaces: [
@@ -109,7 +102,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
   tasks: {
     boundary: "完成 Task 或 ProgramRun 不等于业务审批、投资决定或模型采用。",
     description: "统一定位人的待办、程序运行、通知和跨模块恢复入口。",
-    href: "/tasks",
     key: "tasks",
     title: "任务管理",
     workspaces: [
@@ -122,7 +114,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
   settings: {
     boundary: "敏感授权必须最小权限、明确范围、可撤销；系统不得接收券商写凭据。",
     description: "集中管理身份安全、偏好、连接、备份、活动、诊断和发布设置。",
-    href: "/settings",
     key: "settings",
     title: "设置",
     workspaces: [

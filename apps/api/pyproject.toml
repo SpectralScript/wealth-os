@@ -1,7 +1,11 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
 [project]
 name = "wealth-os-api"
 version = "0.1.0"
-description = "FastAPI backend for the WealthAtlas WealthOS digital platform."
+description = "WealthAtlas 的 WealthOS Web API 平台。"
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.14.0",
@@ -18,23 +22,21 @@ dependencies = [
   "prometheus-client>=0.21.0,<1.0.0",
   "sqlalchemy>=2.0.36",
   "uvicorn[standard]>=0.32.0",
+  "wealth-quant==0.1.0a5",
   "tushare>=1.4.29",
   "akshare>=1.17.0",
   "numpy>=2.4.0",
   "pandas>=3.0.0",
   "pyarrow>=21.0.0",
   "pyportfolioopt>=1.6.0,<2.0.0",
-  "vectorbt>=1.1.0,<2.0.0",
   "boto3>=1.43.51",
   "pypdf>=5.0,<6.0",
 ]
 
 [project.optional-dependencies]
 qlib-import = []
-qlib-native = [
-  "protobuf>=3.20.3,<4.0.0",
-  "pyqlib==0.9.7",
-  "setuptools>=70.0.0,<81.0.0",
+quant-qlib = [
+  "wealth-quant[qlib]==0.1.0a5",
 ]
 
 [dependency-groups]
@@ -88,13 +90,15 @@ module = [
   "sklearn.*",
   "pandas",
   "pandas.*",
-  "qlib",
-  "qlib.*",
-  "vectorbt",
-  "vectorbt.*",
 ]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.uv.sources]
+wealth-quant = { path = "vendor/wealth_quant-0.1.0a5-py3-none-any.whl" }

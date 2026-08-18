@@ -738,7 +738,7 @@ def test_l1_migration_adds_layer_coverage_indexes_and_immutable_guards(
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
         }
 
-    assert revision == ("20260814_0124",)
+    assert revision == ("20260818_0125",)
     assert {"data_layer", "asset_subtype"} <= asset_columns
     assert {
         "scope",

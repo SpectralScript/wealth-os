@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from app.jobs.types import JobType
+from app.jobs.types import NATIVE_QUANT_JOB_TYPES, JobType
 from app.workers.celery_app import celery_app
 
 
@@ -12,16 +12,10 @@ class JobDispatcher(Protocol):
 
 class CeleryJobDispatcher:
     def dispatch(self, job_id: str, job_type: JobType) -> str:
-        if job_type not in {
-            JobType.PYTHON_BACKTEST,
-            JobType.PYTHON_PARAMETER_SCAN,
-            JobType.PYTHON_VECTORIZED_SCAN,
-            JobType.PYTHON_STRATEGY_VALIDATION,
-            JobType.QLIB_WORKFLOW,
-        }:
+        if job_type not in NATIVE_QUANT_JOB_TYPES:
             raise ValueError(f"暂不支持任务类型：{job_type.value}")
         result = celery_app.send_task(
-            "wealth_quant.research.execute",
+            "wealth_os.quant.execute",
             args=[job_id],
         )
         return str(result.id)

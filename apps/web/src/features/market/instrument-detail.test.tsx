@@ -197,7 +197,7 @@ describe("标的详情", () => {
       "/research/watchlists",
     );
     expect(screen.getByRole("link", { name: "查看数据同步" }).getAttribute("href")).toBe(
-      "/data/runs",
+      "/data/sources",
     );
   });
 
@@ -350,7 +350,7 @@ describe("标的详情", () => {
     });
     expect(screen.queryByText("暂无日 K 数据。")).toBeNull();
     expect(screen.getByRole("link", { name: "同步行情数据" }).getAttribute("href")).toBe(
-      "/data/runs",
+      "/data/sources",
     );
     expect(screen.getByRole("link", { name: "查看标的池" }).getAttribute("href")).toBe(
       "/research/watchlists",
@@ -396,7 +396,7 @@ describe("标的详情", () => {
       "/research/events",
     );
     expect(screen.getByRole("link", { name: "同步事件数据" }).getAttribute("href")).toBe(
-      "/data/runs",
+      "/data/sources",
     );
   });
 

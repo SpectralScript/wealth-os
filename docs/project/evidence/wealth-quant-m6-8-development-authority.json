@@ -1,0 +1,41 @@
+{
+  "schema_version": "wealth-os.quant-development-authority-decision/v1",
+  "decision_id": "WA-M6.8-DEV-001",
+  "decided_at": "2026-08-18T00:00:00+08:00",
+  "environment": "development",
+  "production_inventory_status": "NOT_APPLICABLE_GREENFIELD",
+  "authority": "wealth_quant",
+  "wealth_quant_release": "0.1.0a3",
+  "public_api_version": "wealth-quant.public/v1",
+  "capabilities": [
+    "data.snapshot_build",
+    "data.snapshot_read",
+    "research.experiment_registry",
+    "research.artifact_read",
+    "research.model_training",
+    "research.qlib_workflow",
+    "backtest.event",
+    "backtest.vectorbt_screen",
+    "risk.projection",
+    "risk.factor",
+    "portfolio.optimization"
+  ],
+  "excluded_platform_responsibilities": [
+    "external_data_source_credentials_scheduling_and_asset_catalog",
+    "arbitrary_python_source_sandbox_and_platform_research_orchestration",
+    "identity_authorization_jobs_audit_portfolio_ledger_and_business_decisions",
+    "model_adoption_rebalance_approval_orders_and_broker_writes"
+  ],
+  "routing_rules": {
+    "new_quant_native_api": "fail_closed_when_not_ready",
+    "portfolio_optimization": "wealth_quant_authoritative",
+    "overlapping_legacy_event_and_qlib_create_endpoints": "disabled_history_reads_remain",
+    "legacy_python_research": "platform_sandbox_not_equivalent",
+    "staging_and_production": "authority_disabled"
+  },
+  "rollback": {
+    "action": "set WEALTH_QUANT_DEVELOPMENT_AUTHORITY_ENABLED=false and restart API/Worker",
+    "data_rule": "do_not_merge_or_reverse_overwrite_wealth_quant_artifacts",
+    "platform_rule": "existing_results_and_non_quant_functions_remain_available"
+  }
+}

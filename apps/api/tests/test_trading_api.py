@@ -29,10 +29,6 @@ from app.models import (
     Position,
     RiskCheckResult,
     RiskRule,
-    Signal,
-    Strategy,
-    StrategyRun,
-    StrategyVersion,
     Trade,
     User,
 )
@@ -254,50 +250,6 @@ def seed_trading_fixture(session_local: sessionmaker[Session], user_email: str) 
         return portfolio.id
 
 
-def seed_active_signal_for_position(session_local: sessionmaker[Session]) -> str:
-    with session_local() as db:
-        strategy = Strategy(
-            code="position_signal_strategy",
-            name="持仓信号策略",
-            description="用于交易总览信号待办测试。",
-        )
-        version = StrategyVersion(
-            strategy=strategy,
-            version="v1",
-            parameters={"lookback": 20},
-            description="测试版本。",
-        )
-        run = StrategyRun(
-            strategy_version=version,
-            run_type="daily",
-            status="completed",
-            universe={"market": "CN"},
-            start_date=date(2026, 5, 16),
-            end_date=date(2026, 5, 17),
-            started_at=datetime(2026, 5, 17, 8, 30, tzinfo=UTC),
-            finished_at=datetime(2026, 5, 17, 8, 35, tzinfo=UTC),
-            message="created_or_updated_signals=1",
-        )
-        signal = Signal(
-            id="signal-active-overview",
-            strategy_version=version,
-            strategy_run=run,
-            market="CN",
-            symbol="600000.SS",
-            signal_date=date(2026, 5, 17),
-            signal_type="strategy_signal",
-            direction="buy",
-            confidence=Decimal("0.8200"),
-            status="active",
-            reason="趋势确认后出现买入信号。",
-            expires_at=datetime(2026, 5, 20, 15, 0, tzinfo=UTC),
-            details={"source": "test"},
-        )
-        db.add_all([strategy, version, run, signal])
-        db.commit()
-        return signal.id
-
-
 def test_trading_overview_requires_authentication() -> None:
     with build_api_client() as (client, _):
         response = client.get("/api/v1/trading/overview")
@@ -406,37 +358,3 @@ def test_trading_overview_projects_details_for_requested_workspace() -> None:
     assert plans_payload["positions"] == []
     assert plans_payload["trades"] == []
     assert plans_payload["timeline"] == []
-
-
-def test_trading_overview_includes_active_signal_pending_action_for_related_position() -> None:
-    with build_api_client() as (client, session_local):
-        tokens = register_user(client, "trading-signal-action@example.com")
-        portfolio_id = seed_trading_fixture(session_local, "trading-signal-action@example.com")
-        signal_id = seed_active_signal_for_position(session_local)
-
-        response = client.get(
-            f"/api/v1/trading/overview?portfolio_id={portfolio_id}&trade_date=2026-05-17",
-            headers=auth_headers(tokens),
-        )
-
-    assert response.status_code == 200
-    payload = response.json()
-    signal_actions = [
-        item
-        for item in payload["pending_actions"]
-        if item["action_type"] == "signal_confirmation_required"
-    ]
-    expected_description = (
-        "策略信号 buy 置信度 0.8200，"
-        "需要确认数据口径、标的画像和交易前约束后再生成或调整交易计划。"
-    )
-    assert signal_actions == [
-        {
-            "action_type": "signal_confirmation_required",
-            "severity": "warning",
-            "title": "600000.SS 有活跃研究信号待确认",
-            "description": expected_description,
-            "subject_type": "strategy_signal",
-            "subject_id": signal_id,
-        }
-    ]

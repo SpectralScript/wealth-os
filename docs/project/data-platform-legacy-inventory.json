@@ -267,7 +267,7 @@
     {
       "name": "旧数据项页面入口",
       "pattern": "/data/items",
-      "baseline_total": 71,
+      "baseline_total": 69,
       "allowed_roots": [],
       "allowed_files": [
         "apps/api/app/application/dashboard_projection.py",
@@ -292,7 +292,6 @@
         "apps/web/src/features/research/research-overview-panel.tsx",
         "apps/web/src/features/research/research-security-panel.tsx",
         "apps/web/src/features/research/research-strategy-model.ts",
-        "apps/web/src/features/research/research-strategy-panel.tsx",
         "apps/web/src/features/review/performance-attribution-panel.tsx",
         "apps/web/src/features/trading/trading-action-model.test.ts",
         "apps/web/src/features/trading/trading-action-model.ts",
@@ -324,7 +323,6 @@
         "apps/web/src/features/research/research-overview-panel.tsx": 1,
         "apps/web/src/features/research/research-security-panel.tsx": 1,
         "apps/web/src/features/research/research-strategy-model.ts": 1,
-        "apps/web/src/features/research/research-strategy-panel.tsx": 2,
         "apps/web/src/features/review/performance-attribution-panel.tsx": 2,
         "apps/web/src/features/trading/trading-action-model.test.ts": 3,
         "apps/web/src/features/trading/trading-action-model.ts": 2,

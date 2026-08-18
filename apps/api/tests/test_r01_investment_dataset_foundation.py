@@ -5,6 +5,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.application.data.asset_definitions import (
+    build_cn_a_universe_asset_definition,
+)
 from app.application.data.investment_dataset_pipeline import (
     BuildInvestmentDatasetCommand,
     InvestmentDatasetBuildBlockedError,
@@ -20,6 +23,7 @@ from app.domain.data import (
     DatasetComponentEvidence,
     InvestmentDatasetBlueprint,
     InvestmentDatasetBuild,
+    MaterializationInputKind,
     PointInTimeContext,
     ReleaseChannel,
     TimeRange,
@@ -106,6 +110,75 @@ def test_cn_a_blueprint_freezes_expected_vertical_slice() -> None:
     assert blueprint.dataset_component == "dataset"
     assert blueprint.components[-1].asset_key == AssetKey("cn_a_investment_dataset")
     assert blueprint.definition_hash is not None
+
+
+def test_cn_a_universe_definition_only_reads_frozen_historical_snapshots() -> None:
+    definition = build_cn_a_universe_asset_definition()
+    materialization = definition.materializations[0]
+
+    assert definition.asset.asset_key == AssetKey("cn_a_universe")
+    assert definition.asset.data_layer.value == "derived"
+    assert definition.asset.asset_subtype == "universe"
+    assert definition.contract.primary_key == ("session_date", "ts_code")
+    assert definition.contract.partition_spec == {
+        "fields": ("session_date",),
+        "max_dimensions": 1,
+        "transform": "month",
+    }
+    assert definition.contract.normalization_semantics[
+        "current_instrument_list_access"
+    ] == "forbidden"
+    assert tuple(item.input_name for item in materialization.inputs) == (
+        "daily_bars",
+        "instrument_identities",
+        "trading_status",
+    )
+    assert tuple(item.upstream_asset_key for item in materialization.inputs) == (
+        AssetKey("cn_a_daily_bars"),
+        AssetKey("cn_a_instruments"),
+        AssetKey("cn_a_trading_status"),
+    )
+    assert all(
+        item.input_kind is MaterializationInputKind.ASSET_SNAPSHOT
+        for item in materialization.inputs
+    )
+    assert all(
+        item.selection_policy == {
+            "manifest_hash_required": True,
+            "mode": "immutable_input",
+            "temporal_alignment": "same_decision_time",
+        }
+        for item in materialization.inputs
+    )
+    assert materialization.default_parameters == {
+        "liquidity_lookback_sessions": 60,
+        "minimum_liquidity_observations": 40,
+        "minimum_listing_sessions": 60,
+        "require_tradable": True,
+        "target_member_count": 1500,
+    }
+    assert {check.code.value for check in definition.checks} == {
+        "cn_a_universe_non_empty",
+        "cn_a_universe_required",
+        "cn_a_universe_unique",
+    }
+    assert definition.definition_hash is not None
+
+
+def test_cn_a_universe_definition_matches_blueprint_dependencies() -> None:
+    blueprint = cn_a_investment_dataset_blueprint()
+    universe_component = next(
+        component for component in blueprint.components if component.name == "universe"
+    )
+    component_assets = {
+        component.name: component.asset_key for component in blueprint.components
+    }
+    definition = build_cn_a_universe_asset_definition()
+
+    assert definition.asset.asset_key == universe_component.asset_key
+    assert set(definition.upstream_asset_keys) == {
+        component_assets[name] for name in universe_component.depends_on
+    }
 
 
 @dataclass

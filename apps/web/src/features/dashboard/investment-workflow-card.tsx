@@ -123,7 +123,7 @@ export function InvestmentWorkflowCard({
                 可以回看复盘结论，或等待新的数据、事件和研究信号进入流程。
               </p>
               <Button asChild className="self-start">
-                <Link href="/reviews">
+                <Link href="/reviews/decisions">
                   查看本期复盘
                   <ArrowRight data-icon="inline-end" />
                 </Link>

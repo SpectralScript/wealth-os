@@ -15,4 +15,5 @@ export type SystemStatusResponse = {
   backups: SystemComponentStatus;
   deployment: SystemComponentStatus;
   strategy_health_alerting: SystemComponentStatus;
+  quant_runtime: SystemComponentStatus;
 };

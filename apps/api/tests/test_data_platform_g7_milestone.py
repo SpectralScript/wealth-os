@@ -60,10 +60,6 @@ def test_g7_consumers_require_fixed_snapshot_release_and_business_context() -> N
             {"requests", "code_hash", "parameter_grid"},
         ),
         (
-            ResearchDataConsumer.create_qlib_workflow,
-            {"requests", "code_hash", "qlib_config"},
-        ),
-        (
             BacktestDataConsumer.create_run,
             {"engine", "requests", "strategy_code_hash", "parameters"},
         ),

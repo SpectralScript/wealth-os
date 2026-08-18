@@ -26,7 +26,7 @@ describe("EmptyState", () => {
     render(
       <EmptyState
         actionItems={[
-          { href: "/data/runs", label: "同步成交与资金" },
+          { href: "/data/sources", label: "同步成交与资金" },
           { href: "/reviews/decisions", label: "查看交易复盘", variant: "outline" },
         ]}
         title="暂无绩效归因数据"
@@ -37,7 +37,7 @@ describe("EmptyState", () => {
 
     expect(screen.getByRole("heading", { name: "暂无绩效归因数据" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "同步成交与资金" }).getAttribute("href")).toBe(
-      "/data/runs",
+      "/data/sources",
     );
     expect(screen.getByRole("link", { name: "查看交易复盘" }).getAttribute("href")).toBe(
       "/reviews/decisions",
@@ -49,7 +49,7 @@ describe("EmptyState", () => {
       <EmptyState
         actionsLabel="绩效恢复路径"
         actionItems={[
-          { href: "/data/runs", label: "同步成交与资金" },
+          { href: "/data/sources", label: "同步成交与资金" },
           { href: "/reviews/decisions", label: "查看交易复盘" },
         ]}
         title="暂无绩效归因数据"
@@ -66,7 +66,7 @@ describe("EmptyState", () => {
   it("提供统一的空态动作布局", () => {
     render(
       <EmptyActionGroup className="justify-center">
-        <Link href="/data/runs">同步数据</Link>
+        <Link href="/data/sources">同步数据</Link>
         <Link href="/research/watchlists">查看观察清单</Link>
       </EmptyActionGroup>,
     );
@@ -79,7 +79,7 @@ describe("EmptyState", () => {
   it("为空态动作组提供默认可访问名称", () => {
     render(
       <EmptyActionGroup>
-        <Link href="/data/runs">同步数据</Link>
+        <Link href="/data/sources">同步数据</Link>
       </EmptyActionGroup>,
     );
 

@@ -3,20 +3,18 @@ from datetime import date
 from decimal import Decimal
 from typing import cast
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.application.data import DataDashboardInputs
 from app.core.config import get_settings
 from app.core.time import now_china
 from app.domain.data import DataAsset, DataRun, QualityIssue
+from app.jobs.types import NATIVE_QUANT_JOB_TYPES
 from app.models import (
-    BacktestRun,
     Instrument,
+    JobRun,
     Market,
-    Signal,
-    Strategy,
-    StrategyVersion,
     Watchlist,
     WatchlistItem,
 )
@@ -77,6 +75,7 @@ def build_dashboard_projection(
                 system_status.backups,
                 system_status.deployment,
                 system_status.strategy_health_alerting,
+                system_status.quant_runtime,
             )
         ),
     )
@@ -170,7 +169,7 @@ def build_dashboard_data_summary(inputs: DataDashboardInputs) -> DashboardDataSu
             in {"queued", "planning", "waiting_quota", "running", "validating", "publishing"}
             for run in runs
         ),
-        action_href="/data/quality" if issues else "/data/runs",
+        action_href="/data/assets" if issues else "/data/sources",
         datasets=visible_datasets,
     )
 
@@ -222,12 +221,6 @@ def build_dashboard_research_summary(
     *,
     user_id: str,
 ) -> DashboardResearchSummaryRead:
-    visible_strategy_ids = select(Strategy.id).where(
-        or_(Strategy.owner_user_id == user_id, Strategy.owner_user_id.is_(None))
-    )
-    visible_version_ids = select(StrategyVersion.id).where(
-        StrategyVersion.strategy_id.in_(visible_strategy_ids)
-    )
     market_count = db.scalar(select(func.count(Market.id))) or 0
     instrument_count = db.scalar(select(func.count(Instrument.id))) or 0
     watchlist_item_count = (
@@ -238,36 +231,34 @@ def build_dashboard_research_summary(
         )
         or 0
     )
-    strategy_count = (
-        db.scalar(select(func.count(Strategy.id)).where(Strategy.id.in_(visible_strategy_ids))) or 0
-    )
-    backtest_count = (
-        db.scalar(
-            select(func.count(BacktestRun.id)).where(
-                or_(
-                    BacktestRun.owner_user_id == user_id,
-                    BacktestRun.owner_user_id.is_(None),
-                )
-            )
+    quant_job_types = tuple(item.value for item in NATIVE_QUANT_JOB_TYPES)
+    quant_job_count = db.scalar(
+        select(func.count(JobRun.id)).where(
+            JobRun.owner_user_id == user_id,
+            JobRun.job_type.in_(quant_job_types),
         )
-        or 0
-    )
-    active_signal_count = (
-        db.scalar(
-            select(func.count(Signal.id)).where(
-                Signal.strategy_version_id.in_(visible_version_ids),
-                Signal.status == "active",
-            )
+    ) or 0
+    completed_quant_job_count = db.scalar(
+        select(func.count(JobRun.id)).where(
+            JobRun.owner_user_id == user_id,
+            JobRun.job_type.in_(quant_job_types),
+            JobRun.status == "succeeded",
         )
-        or 0
-    )
+    ) or 0
+    running_quant_job_count = db.scalar(
+        select(func.count(JobRun.id)).where(
+            JobRun.owner_user_id == user_id,
+            JobRun.job_type.in_(quant_job_types),
+            JobRun.status.in_(("queued", "running")),
+        )
+    ) or 0
     return DashboardResearchSummaryRead(
         market_count=market_count,
         instrument_count=instrument_count,
         watchlist_item_count=watchlist_item_count,
-        strategy_count=strategy_count,
-        backtest_count=backtest_count,
-        active_signal_count=active_signal_count,
+        quant_job_count=quant_job_count,
+        completed_quant_job_count=completed_quant_job_count,
+        running_quant_job_count=running_quant_job_count,
     )
 
 
@@ -378,7 +369,7 @@ def build_data_step(data: DashboardDataSummaryRead) -> DashboardWorkflowStepRead
             title="建立可信数据基础",
             description="主数据源已经保存，下一步执行同步并形成可追溯的数据证据。",
             evidence=f"{data.configured_item_count} 个数据项已配置，尚无可用数据集。",
-            href="/data/runs",
+            href="/data/sources",
             icon_key="data",
             status="action",
             status_label="等待首次同步",
@@ -450,29 +441,31 @@ def build_research_step(
             "/research/instrument-pool",
             "建立候选标的池",
         )
-    if research.strategy_count == 0:
+    if research.quant_job_count == 0:
         return research_action(
-            f"{research.watchlist_item_count} 个观察标的，尚无研究策略。",
-            "/research/strategy-validation",
-            "创建研究策略",
+            f"{research.watchlist_item_count} 个观察标的，尚无 WealthQuant 运行证据。",
+            research.quant_action_href,
+            "运行量化实验",
         )
-    if research.backtest_count == 0:
-        return research_action(
-            f"{research.strategy_count} 个策略，尚无回测证据。",
-            "/research/strategy-validation",
-            "运行策略验证",
+    if research.completed_quant_job_count == 0:
+        return waiting_step(
+            key="research",
+            title="形成可复现研究结论",
+            evidence=f"{research.running_quant_job_count} 个 WealthQuant 任务正在运行。",
+            href=research.quant_action_href,
+            icon_key="research",
+            status_label="等待量化结果",
         )
-    if research.active_signal_count == 0:
-        return research_action(
-            f"{research.strategy_count} 个策略，{research.backtest_count} 次回测，"
-            "当前无活跃信号。",
-            "/research/strategy-validation",
-            "生成研究信号",
-        )
-    return research_action(
-        f"{research.active_signal_count} 条活跃信号等待研究确认。",
-        "/research/signal-desk",
-        "确认研究信号",
+    return workflow_step(
+        key="research",
+        title="形成可复现研究结论",
+        description="WealthQuant 已形成可复现运行结果，可进入组合建议判断。",
+        evidence=f"{research.completed_quant_job_count} 个量化任务已成功完成。",
+        href=research.quant_action_href,
+        icon_key="research",
+        status="completed",
+        status_label="已有证据",
+        action_label="查看量化结果",
     )
 
 
@@ -500,7 +493,7 @@ def build_plan_and_risk_step(
             key="risk",
             title="形成计划并通过风控",
             evidence="等待模拟投资账本建立。",
-            href="/decisions",
+            href="/portfolio/accounts",
             icon_key="risk",
         )
     if data.open_quality_issue_count > 0:
@@ -531,19 +524,19 @@ def build_plan_and_risk_step(
             title="形成计划并通过风控",
             description="调整建议已经通过风险检查，可以进入本人确认。",
             evidence=f"{summary.pass_order_plan_count} 个计划已通过风控。",
-            href="/decisions",
+            href="/decisions/proposals",
             icon_key="risk",
             status="completed",
             status_label="已通过",
             action_label="查看已通过建议",
         )
-    if research.active_signal_count > 0:
+    if research.completed_quant_job_count > 0:
         return workflow_step(
             key="risk",
             title="形成计划并通过风控",
-            description="把已确认的研究信号转为包含理由、数量和失效条件的调整建议。",
-            evidence=f"{research.active_signal_count} 条活跃信号可进入建议判断。",
-            href="/decisions",
+            description="基于已复核的 WealthQuant 结果形成包含理由、数量和失效条件的调整建议。",
+            evidence=f"{research.completed_quant_job_count} 个量化结果可进入建议判断。",
+            href="/decisions/proposals",
             icon_key="risk",
             status="action",
             status_label="等待建议",
@@ -552,8 +545,8 @@ def build_plan_and_risk_step(
     return waiting_step(
         key="risk",
         title="形成计划并通过风控",
-        evidence="等待研究形成可执行信号。",
-        href="/research/signal-desk",
+        evidence="等待 WealthQuant 形成可复现量化结果。",
+        href=research.quant_action_href,
         icon_key="risk",
     )
 
@@ -582,7 +575,7 @@ def build_execution_step(
             title="本人确认并记录外部事实",
             description="核对历史执行记录，并确认已发生事实的状态与来源。",
             evidence=f"{summary.submitted_order_count} 笔订单等待执行跟踪。",
-            href="/decisions",
+            href="/decisions/external-facts",
             icon_key="execution",
             status="action",
             status_label="执行中",
@@ -594,7 +587,7 @@ def build_execution_step(
             title="本人确认并记录外部事实",
             description="已发生的外部事实已经形成，可进入交易归因和复盘。",
             evidence=f"{summary.trade_count} 条成交记录。",
-            href="/decisions",
+            href="/decisions/external-facts",
             icon_key="execution",
             status="completed",
             status_label="已形成成交",
@@ -606,7 +599,7 @@ def build_execution_step(
             title="本人确认并记录外部事实",
             description="核对建议理由与风险结果后，由用户明确作出投资决定。",
             evidence=f"{summary.pass_order_plan_count} 个计划可进入人工确认。",
-            href="/decisions",
+            href="/decisions/proposals",
             icon_key="execution",
             status="action",
             status_label="等待确认",
@@ -616,7 +609,7 @@ def build_execution_step(
         key="execution",
         title="本人确认并记录外部事实",
         evidence="等待调整建议通过风险检查。",
-        href="/decisions",
+        href="/decisions/proposals",
         icon_key="execution",
     )
 
@@ -753,8 +746,8 @@ def build_dashboard_priority_items(
         )
     for pending in trading.pending_actions:
         href = {
-            "risk_check_required": "/decisions",
-            "warn_reason_required": "/decisions",
+            "risk_check_required": "/decisions/proposals",
+            "warn_reason_required": "/decisions/proposals",
             "signal_confirmation_required": "/research/signal-desk",
             "emergency_stop": "/settings/trading-access",
         }.get(pending.action_type, "/trading/risk")
@@ -780,15 +773,15 @@ def build_dashboard_priority_items(
             label="数据质量",
             action_label="去处理数据问题",
         )
-    if research.active_signal_count > 0:
+    if research.running_quant_job_count > 0:
         add(
-            70,
-            title="有策略信号等待研究确认",
-            description=f"{research.active_signal_count} 条活跃信号需要核对证据和失效条件。",
-            href=research.signal_action_href,
-            tone="degraded",
-            label="研究信号",
-            action_label="去确认研究信号",
+            55,
+            title="WealthQuant 任务正在运行",
+            description=f"{research.running_quant_job_count} 个量化任务等待完成。",
+            href=research.quant_action_href,
+            tone="neutral",
+            label="量化运行",
+            action_label="查看量化任务",
         )
     if review is not None:
         if review.trade_count > review.trade_review_count:
@@ -897,7 +890,7 @@ def risk_action(evidence: str, action_label: str) -> DashboardWorkflowStepRead:
         title="形成计划并通过风控",
         description="调整建议必须完成风险检查；阻断不可绕过，预警必须记录理由。",
         evidence=evidence,
-        href="/decisions",
+        href="/decisions/proposals",
         icon_key="risk",
         status="action",
         status_label="需要处理",

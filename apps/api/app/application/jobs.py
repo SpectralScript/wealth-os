@@ -4,35 +4,98 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.application.quant_authority import require_quant_authority
+from app.application.quant_gateway import QuantGateway
+from app.application.quant_shadow import QuantCapability
 from app.core.config import get_settings
-from app.jobs.types import TERMINAL_JOB_STATUSES, JobStatus, JobType
+from app.jobs.types import NATIVE_QUANT_JOB_TYPES, TERMINAL_JOB_STATUSES, JobStatus, JobType
 from app.models.job import JobRun
-from app.sandbox.executor import SandboxExecutionError, cancel_gateway_execution
 from app.schemas.job import JobRunRead
 from app.services.jobs import (
     cancel_job,
+    create_job,
     fail_job,
     get_job_for_user,
     list_jobs_for_user,
     mark_job_dispatched,
     recover_stale_jobs,
 )
-from app.services.research_jobs import execute_research_job
+from app.services.quant_jobs import execute_quant_job, validate_quant_job_payload
 from app.workers.dispatcher import JobDispatcher
 
 logger = logging.getLogger(__name__)
-
-RESEARCH_GATEWAY_JOB_TYPES = {
-    JobType.PYTHON_BACKTEST.value,
-    JobType.PYTHON_PARAMETER_SCAN.value,
-    JobType.PYTHON_VECTORIZED_SCAN.value,
-    JobType.PYTHON_STRATEGY_VALIDATION.value,
-    JobType.QLIB_WORKFLOW.value,
-}
+NATIVE_QUANT_JOB_TYPE_VALUES = {item.value for item in NATIVE_QUANT_JOB_TYPES}
+WORKER_JOB_TYPES = NATIVE_QUANT_JOB_TYPE_VALUES
 
 
 class JobRunNotFoundError(LookupError):
     """异步任务不存在或不属于当前用户。"""
+
+
+class QuantJobDispatchError(RuntimeError):
+    def __init__(self, job_id: str) -> None:
+        super().__init__("WealthQuant 任务已保存，但暂时无法提交到执行队列。")
+        self.job_id = job_id
+
+
+_QUANT_JOB_CAPABILITIES = {
+    JobType.QUANT_DATA_BUILD: QuantCapability.DATA_SNAPSHOT_BUILD,
+    JobType.QUANT_MODEL_TRAIN: QuantCapability.MODEL_TRAINING,
+    JobType.QUANT_QLIB_WORKFLOW: QuantCapability.QLIB_WORKFLOW,
+    JobType.QUANT_BACKTEST: QuantCapability.EVENT_BACKTEST,
+}
+
+
+def submit_quant_job_use_case(
+    db: Session,
+    *,
+    user_id: str,
+    job_type: JobType,
+    payload: dict[str, object],
+    idempotency_key: str | None,
+    dispatcher: JobDispatcher,
+    quant_gateway: QuantGateway,
+) -> JobRunRead:
+    if job_type not in NATIVE_QUANT_JOB_TYPES:
+        raise ValueError("只允许提交 WealthQuant 原生任务类型。")
+    settings = get_settings()
+    require_quant_authority(settings, quant_gateway, _QUANT_JOB_CAPABILITIES[job_type])
+    validate_quant_job_payload(job_type, payload)
+    creation = create_job(
+        db,
+        owner_user_id=user_id,
+        job_type=job_type,
+        payload=payload,
+        queue=settings.celery_research_queue,
+        idempotency_key=idempotency_key,
+        max_attempts=settings.research_job_max_attempts,
+    )
+    db.commit()
+    job = creation.job
+    db.refresh(job)
+    should_dispatch = creation.created or (
+        job.status == JobStatus.QUEUED.value and job.celery_task_id is None
+    )
+    if should_dispatch:
+        try:
+            task_id = dispatcher.dispatch(job.id, job_type)
+        except Exception as error:
+            db.refresh(job)
+            fail_job(
+                db,
+                job,
+                error_code="quant_queue_unavailable",
+                error_message="WealthQuant 任务已保存，但暂时无法提交到执行队列。",
+            )
+            db.commit()
+            raise QuantJobDispatchError(job.id) from error
+        db.refresh(job)
+        mark_job_dispatched(db, job, task_id)
+        db.commit()
+    persisted = get_job_for_user(db, job.id, user_id)
+    if persisted is None:
+        raise RuntimeError("WealthQuant 任务创建后无法读取。")
+    return JobRunRead.model_validate(persisted)
 
 
 def query_job_runs(
@@ -79,26 +142,6 @@ def cancel_job_run_use_case(
     db.commit()
     db.refresh(job)
 
-    settings = get_settings()
-    if (
-        should_revoke
-        and settings.research_sandbox_backend == "gateway"
-        and settings.research_sandbox_gateway_url
-        and settings.research_sandbox_gateway_token
-        and job.job_type in RESEARCH_GATEWAY_JOB_TYPES
-    ):
-        try:
-            cancel_gateway_execution(
-                execution_id=job.id,
-                gateway_url=settings.research_sandbox_gateway_url,
-                gateway_token=settings.research_sandbox_gateway_token,
-            )
-        except SandboxExecutionError:
-            logger.warning(
-                "任务已标记取消，但强隔离容器终止命令发送失败。",
-                extra={"job_id": job.id},
-                exc_info=True,
-            )
     if should_revoke and celery_task_id:
         try:
             dispatcher.cancel(celery_task_id)
@@ -111,25 +154,37 @@ def cancel_job_run_use_case(
     return JobRunRead.model_validate(job)
 
 
-def execute_research_job_use_case(db: Session, *, job_id: str) -> None:
-    execute_research_job(db, job_id)
+def execute_quant_job_use_case(
+    db: Session,
+    *,
+    job_id: str,
+    quant_gateway: QuantGateway | None = None,
+) -> None:
+    job = db.get(JobRun, job_id)
+    if job is None:
+        return
+    if job.job_type not in NATIVE_QUANT_JOB_TYPE_VALUES:
+        raise RuntimeError("旧 Python 研究任务已退役，Worker 只执行 WealthQuant 原生任务。")
+    if quant_gateway is None:
+        raise RuntimeError("WealthQuant 原生任务必须注入 QuantGateway。")
+    execute_quant_job(db, job_id, gateway=quant_gateway)
 
 
-def mark_research_job_timeout_use_case(db: Session, *, job_id: str) -> None:
+def mark_quant_job_timeout_use_case(db: Session, *, job_id: str) -> None:
     job = db.get(JobRun, job_id)
     if job is None:
         return
     fail_job(
         db,
         job,
-        error_code="research_timeout",
-        error_message="研究任务超过允许的执行时间，已终止。",
+        error_code="quant_timeout",
+        error_message="WealthQuant 任务超过允许的执行时间，已终止。",
         status=JobStatus.TIMED_OUT,
     )
     db.commit()
 
 
-def recover_stale_research_jobs_use_case(
+def recover_stale_quant_jobs_use_case(
     db: Session,
     *,
     stale_before: datetime,
@@ -142,7 +197,7 @@ def recover_stale_research_jobs_use_case(
         .where(
             JobRun.status == JobStatus.QUEUED.value,
             JobRun.celery_task_id.is_(None),
-            JobRun.job_type.in_(sorted(RESEARCH_GATEWAY_JOB_TYPES)),
+            JobRun.job_type.in_(sorted(WORKER_JOB_TYPES)),
         )
         .order_by(JobRun.queued_at)
         .limit(100)

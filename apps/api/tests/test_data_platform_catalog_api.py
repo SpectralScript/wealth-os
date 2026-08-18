@@ -602,7 +602,7 @@ def test_openapi_only_exposes_target_dtos_for_new_routes() -> None:
     }
     serialized = json.dumps(target_paths, sort_keys=True)
 
-    assert len(target_paths) == 16
+    assert len(target_paths) == 13
     assert "/api/v1/data/assets/{asset_key}/materializations" in target_paths
     for legacy_name in (
         "DataProductRead",
@@ -614,9 +614,9 @@ def test_openapi_only_exposes_target_dtos_for_new_routes() -> None:
     assert "DataSourceConfiguration" in serialized
     assert "DataSourceEnabledUpdate" in serialized
     assert "DataSourceCreate" not in serialized
-    assert "AssetCheckResultPageRead" in serialized
     assert "AssetMaterializationPageRead" in serialized
-    assert "FitnessEvaluationCreate" in serialized
+    assert "AssetCheckResultPageRead" not in serialized
+    assert "FitnessEvaluationCreate" not in serialized
     assert (
         schema["components"]["schemas"]["DataSourceConfiguration"]["properties"]
         ["credential_ref"]["writeOnly"]

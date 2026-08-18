@@ -6,10 +6,18 @@
 
 1. [产品边界](overview/product-boundaries.md)
 2. [系统架构](overview/system-architecture.md)
-3. [当前代码状态](project/status.md)
-4. [开发路线](project/wealth-os-development-plan.md)
-5. [本地开发](development/local-development.md)
-6. [测试指南](development/testing.md)
+3. [WealthQuant 集成架构](overview/wealth-quant-integration.md)
+4. [迁移重构计划](project/wealth-quant-migration-plan.md)
+5. [WealthQuant 兼容矩阵](project/wealth-quant-compatibility-matrix.md)
+6. [M0 迁移台账](project/wealth-quant-migration-inventory.md)
+7. [M1 数据契约兼容边界](project/wealth-quant-m1-data-contract.md)
+8. [M6.7 Gateway 与 Worker](project/wealth-quant-m6-7-gateway-worker.md)
+9. [M6.8 development 权威切换](project/wealth-quant-m6-8-development-authority.md)
+10. [M6.9 事实归属、旧代码清理和独立发布](project/wealth-quant-m6-9-ownership-cleanup-release.md)
+10. [当前代码状态](project/status.md)
+11. [开发路线](project/wealth-os-development-plan.md)
+12. [本地开发](development/local-development.md)
+13. [测试指南](development/testing.md)
 
 涉及前端实现时，还必须完整阅读[前端 UI 开发规范](development/frontend-ui.md)。
 
@@ -20,6 +28,7 @@
 - [产品边界](overview/product-boundaries.md)
 - [系统功能架构](overview/system-function-architecture.md)
 - [系统架构](overview/system-architecture.md)
+- [WealthQuant 集成架构](overview/wealth-quant-integration.md)
 - [领域模型](overview/domain-model.md)
 - [投资工作流](overview/investment-workflow.md)
 - [数据模块架构](overview/data-module-architecture.md)
@@ -31,6 +40,7 @@
 - [开发文档导航](development/README.md)
 - [本地开发](development/local-development.md)
 - [测试指南](development/testing.md)
+- [WealthOS 后端开发规范](development/backend-architecture.md)
 - [前端 UI 开发规范](development/frontend-ui.md)
 
 ## 运维
@@ -61,6 +71,11 @@
 - [项目文档导航](project/README.md)
 - [当前代码状态](project/status.md)
 - [开发路线](project/wealth-os-development-plan.md)
+- [WealthQuant 迁移重构计划](project/wealth-quant-migration-plan.md)
+- [WealthQuant 兼容矩阵](project/wealth-quant-compatibility-matrix.md)
+- [WealthQuant M0 迁移台账](project/wealth-quant-migration-inventory.md)
+- [WealthQuant M1 数据契约兼容边界](project/wealth-quant-m1-data-contract.md)
+- [WealthQuant M6.9 事实归属、旧代码清理和独立发布](project/wealth-quant-m6-9-ownership-cleanup-release.md)
 - [当前实现映射](project/wealth-os-implementation-map.md)
 - [当前能力处置清单](project/wealth-os-current-capability-inventory.md)
 - [需求追踪矩阵](project/wealth-os-requirement-traceability.md)

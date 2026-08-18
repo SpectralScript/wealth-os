@@ -25,44 +25,44 @@
       "states": [
         {"code": "LOADING", "title": "正在汇总今日工作", "primary_action": null, "fixture_ref": null, "expected": "保留摘要、待处理和健康区骨架。"},
         {"code": "EMPTY", "title": "尚未建立可信投资工作区", "primary_action": {"label": "开始首次设置", "target": "/settings/onboarding", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "展示设置、导入和日常巡检入口。"},
-        {"code": "READY", "title": "今天先处理两项人工确认", "primary_action": {"label": "查看需要处理", "target": "/tasks?filter=needs-attention", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "跨模块内容只用投影和所属页面链接。"},
-        {"code": "WAITING_HUMAN", "title": "有决策与外部事实等待本人确认", "primary_action": {"label": "查看确认队列", "target": "/tasks?status=WAITING_HUMAN", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "展示影响、证据摘要和唯一下一步。"},
-        {"code": "BLOCKED", "title": "数据质量阻断风险与组合摘要更新", "primary_action": {"label": "查看阻断来源", "target": "/data/quality", "kind": "navigate"}, "fixture_ref": "fixture-import-failures-v1", "expected": "不回退陈旧摘要，不绕过数据门禁。"},
-        {"code": "FAILED", "title": "部分摘要运行失败", "primary_action": {"label": "打开失败任务", "target": "/tasks?status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "成功区可保留，失败区显示影响与诊断入口。"},
-        {"code": "RECOVERY", "title": "今日摘要已恢复", "primary_action": {"label": "返回原任务", "target": "/tasks?filter=recovered", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "说明恢复范围和仍待人工处理项目。"}
+        {"code": "READY", "title": "今天先处理两项人工确认", "primary_action": {"label": "查看需要处理", "target": "/tasks/attention?filter=needs-attention", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "跨模块内容只用投影和所属页面链接。"},
+        {"code": "WAITING_HUMAN", "title": "有决策与外部事实等待本人确认", "primary_action": {"label": "查看确认队列", "target": "/tasks/attention?status=WAITING_HUMAN", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "展示影响、证据摘要和唯一下一步。"},
+        {"code": "BLOCKED", "title": "数据质量阻断风险与组合摘要更新", "primary_action": {"label": "查看标准数据", "target": "/data/assets", "kind": "navigate"}, "fixture_ref": "fixture-import-failures-v1", "expected": "不回退陈旧摘要，不绕过数据门禁。"},
+        {"code": "FAILED", "title": "部分摘要运行失败", "primary_action": {"label": "打开失败任务", "target": "/tasks/runs?status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "成功区可保留，失败区显示影响与诊断入口。"},
+        {"code": "RECOVERY", "title": "今日摘要已恢复", "primary_action": {"label": "返回原任务", "target": "/tasks/attention?filter=recovered", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "说明恢复范围和仍待人工处理项目。"}
       ]
     },
     {
       "key": "DATA",
       "label": "数据管理",
-      "canonical_entry": "/data",
+      "canonical_entry": "/data/assets",
       "current_availability": "EXISTING",
-      "current_entries": ["/data", "/data/assets", "/data/sources", "/data/runs", "/data/quality", "/data/snapshots", "/data/imports/new"],
+      "current_entries": ["/data/assets", "/data/sources"],
       "page_type": "OVERVIEW",
       "fact_owner": "DATA",
       "requirement_ids": ["DATA-01", "DATA-05", "DATA-06", "DATA-07", "DATA-10", "DATA-12"],
       "implementation_stages": ["R01"],
       "data_contract": ["as_of", "source", "release", "quality_status", "lineage", "recovery_action"],
       "responsive": {
-        "desktop": {"pattern": "desktop-workspace", "content_order": ["health_summary", "assets_and_sources", "runs", "quality_issues", "releases"], "primary_action_placement": "page_header"},
-        "narrow": {"pattern": "narrow-review", "content_order": ["quality_issues", "health_summary", "runs", "assets_and_sources", "releases"], "primary_action_placement": "after_health_summary", "high_risk_behavior": "publishing_requires_desktop_full_confirmation"}
+        "desktop": {"pattern": "desktop-workspace", "content_order": ["source_catalog", "source_health", "standard_data_catalog", "standard_data_read"], "primary_action_placement": "page_header"},
+        "narrow": {"pattern": "narrow-review", "content_order": ["source_health", "source_catalog", "standard_data_catalog", "standard_data_read"], "primary_action_placement": "after_health_summary", "high_risk_behavior": "source_credentials_require_explicit_confirmation"}
       },
       "states": [
-        {"code": "LOADING", "title": "正在加载数据健康与版本", "primary_action": null, "fixture_ref": null, "expected": "保持资产、运行、质量和 Release 骨架。"},
-        {"code": "EMPTY", "title": "尚未导入或连接任何数据", "primary_action": {"label": "导入离线文件", "target": "/data/imports/new", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "同时提供来源设置和示例字段说明。"},
-        {"code": "READY", "title": "数据资产健康且 Release 可追溯", "primary_action": {"label": "查看最新 Release", "target": "/data/snapshots", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "展示版本、PIT、质量和消费影响。"},
-        {"code": "WAITING_HUMAN", "title": "导入映射与未知证券等待确认", "primary_action": {"label": "继续导入核对", "target": "/data/imports/pending", "kind": "review"}, "fixture_ref": "fixture-import-failures-v1", "expected": "未确认行不得部分应用。"},
-        {"code": "BLOCKED", "title": "导入批次被质量问题阻断", "primary_action": {"label": "查看阻断与修复建议", "target": "/data/quality?severity=blocking", "kind": "navigate"}, "fixture_ref": "fixture-import-failures-v1", "expected": "保留原文件、finding、行号和新批次重导入口。"},
-        {"code": "FAILED", "title": "数据运行失败", "primary_action": {"label": "查看运行诊断", "target": "/data/runs?status=failed", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "区分程序失败和数据质量阻断。"},
-        {"code": "RECOVERY", "title": "修复批次已重导并等待应用", "primary_action": {"label": "核对恢复结果", "target": "/data/imports/recovered", "kind": "review"}, "fixture_ref": "fixture-import-failures-v1", "expected": "新幂等键和 hash 可追溯，仍需人工应用。"}
+        {"code": "LOADING", "title": "正在加载外部数据源与标准数据", "primary_action": null, "fixture_ref": null, "expected": "保持来源列表与标准数据目录骨架。"},
+        {"code": "EMPTY", "title": "尚未配置外部数据源", "primary_action": {"label": "配置外部数据源", "target": "/data/sources", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "同时提供来源设置和示例字段说明。"},
+        {"code": "READY", "title": "标准数据可用且来源可追溯", "primary_action": {"label": "查看标准数据", "target": "/data/assets", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "展示口径、来源、分区与读取快照。"},
+        {"code": "WAITING_HUMAN", "title": "外部数据源等待配置确认", "primary_action": {"label": "检查来源配置", "target": "/data/sources", "kind": "review"}, "fixture_ref": "fixture-import-failures-v1", "expected": "未确认配置不得启用。"},
+        {"code": "BLOCKED", "title": "标准数据读取被来源或质量问题阻断", "primary_action": {"label": "查看标准数据", "target": "/data/assets", "kind": "navigate"}, "fixture_ref": "fixture-import-failures-v1", "expected": "保留来源、分区和错误证据。"},
+        {"code": "FAILED", "title": "外部数据读取失败", "primary_action": {"label": "检查外部数据源", "target": "/data/sources", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "区分来源连接失败和标准数据转换失败。"},
+        {"code": "RECOVERY", "title": "来源已恢复并等待重新读取", "primary_action": {"label": "核对来源状态", "target": "/data/sources", "kind": "review"}, "fixture_ref": "fixture-import-failures-v1", "expected": "已有不可变分区保持可追溯。"}
       ]
     },
     {
       "key": "RESEARCH",
       "label": "投资研究",
-      "canonical_entry": "/research",
+      "canonical_entry": "/research/projects",
       "current_availability": "EXISTING",
-      "current_entries": ["/research", "/research/[workspace]"],
+      "current_entries": ["/research/[workspace]", "/research/projects/new"],
       "page_type": "OVERVIEW",
       "fact_owner": "RESEARCH",
       "requirement_ids": ["RES-03", "RES-04", "RES-05", "RES-06", "RES-08", "RES-11"],
@@ -78,16 +78,16 @@
         {"code": "READY", "title": "研究证据可追溯", "primary_action": {"label": "查看当前假设", "target": "/research/projects/sample", "kind": "navigate"}, "fixture_ref": "fixture-research-project-v1", "expected": "同时展示支持、反对、版本和确认状态。"},
         {"code": "WAITING_HUMAN", "title": "研究结论等待本人确认", "primary_action": {"label": "复核正反证据", "target": "/research/projects/sample?panel=conclusion", "kind": "review"}, "fixture_ref": "fixture-research-project-v1", "expected": "确认前不得创建 Decision。"},
         {"code": "BLOCKED", "title": "外部材料连接已降级", "primary_action": {"label": "检查受影响引用", "target": "/research/projects/sample?filter=stale", "kind": "navigate"}, "fixture_ref": "fixture-research-project-v1", "expected": "内部关系保留，明确哪些定位不可打开。"},
-        {"code": "FAILED", "title": "研究索引更新失败", "primary_action": {"label": "查看失败任务", "target": "/tasks?object=research", "kind": "navigate"}, "fixture_ref": "fixture-research-project-v1", "expected": "原项目事实继续只读可用，不伪造新索引。"},
+        {"code": "FAILED", "title": "研究索引更新失败", "primary_action": {"label": "查看失败任务", "target": "/tasks/runs?object=research", "kind": "navigate"}, "fixture_ref": "fixture-research-project-v1", "expected": "原项目事实继续只读可用，不伪造新索引。"},
         {"code": "RECOVERY", "title": "材料连接已恢复", "primary_action": {"label": "返回原研究项目", "target": "/research/projects/sample", "kind": "navigate"}, "fixture_ref": "fixture-research-project-v1", "expected": "提示重新校验的引用与仍 stale 的项目。"}
       ]
     },
     {
       "key": "QUANT",
       "label": "量化分析",
-      "canonical_entry": "/quant",
+      "canonical_entry": "/quant/projects",
       "current_availability": "EXISTING",
-      "current_entries": ["/quant", "/quant/[workspace]", "/quant/projects/new"],
+      "current_entries": ["/quant/[workspace]", "/quant/projects/new"],
       "page_type": "OVERVIEW",
       "fact_owner": "QUANT",
       "requirement_ids": ["QNT-01", "QNT-02", "QNT-04", "QNT-05", "QNT-07", "QNT-10"],
@@ -103,16 +103,16 @@
         {"code": "READY", "title": "三个成功运行可查看", "primary_action": {"label": "比较可比运行", "target": "/quant/projects/sample/compare", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "不可比结果不进入指标排名。"},
         {"code": "WAITING_HUMAN", "title": "策略候选等待人工采用审查", "primary_action": {"label": "查看完整评估", "target": "/quant/projects/sample/evaluation", "kind": "review"}, "fixture_ref": "fixture-quant-project-v1", "expected": "收益较高不等于自动采用。"},
         {"code": "BLOCKED", "title": "数据口径不一致，禁止比较", "primary_action": {"label": "查看不一致维度", "target": "/quant/projects/sample/compare?status=blocked", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "展示快照、环境、费用、日历等差异。"},
-        {"code": "FAILED", "title": "回测运行失败", "primary_action": {"label": "查看失败分类与日志", "target": "/tasks?object=backtest&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "不可重试输入失败与可重试 Worker 失败分开。"},
+        {"code": "FAILED", "title": "回测运行失败", "primary_action": {"label": "查看失败分类与日志", "target": "/tasks/runs?object=backtest&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "不可重试输入失败与可重试 Worker 失败分开。"},
         {"code": "RECOVERY", "title": "回测已用冻结输入恢复", "primary_action": {"label": "核对复现结果", "target": "/quant/runs/recovered", "kind": "review"}, "fixture_ref": "fixture-quant-project-v1", "expected": "显示 attempt、相同 fingerprint 和 result hash。"}
       ]
     },
     {
       "key": "PORTFOLIO",
       "label": "组合管理",
-      "canonical_entry": "/portfolio",
+      "canonical_entry": "/portfolio/accounts",
       "current_availability": "EXISTING",
-      "current_entries": ["/portfolio", "/portfolio/[workspace]"],
+      "current_entries": ["/portfolio/[workspace]"],
       "page_type": "OVERVIEW",
       "fact_owner": "PORTFOLIO",
       "requirement_ids": ["PTF-02", "PTF-03", "PTF-04", "PTF-07", "PTF-11", "PTF-12"],
@@ -124,20 +124,20 @@
       },
       "states": [
         {"code": "LOADING", "title": "正在加载组合事实", "primary_action": null, "fixture_ref": null, "expected": "保持估值、账户、持仓和绩效骨架。"},
-        {"code": "EMPTY", "title": "尚无可信组合事实", "primary_action": {"label": "导入初始组合", "target": "/data/imports/new", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "不把空组合显示为零资产。"},
+        {"code": "EMPTY", "title": "尚无可信组合事实", "primary_action": {"label": "查看标准数据", "target": "/data/assets", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "不把空组合显示为零资产。"},
         {"code": "READY", "title": "三账户组合已核对", "primary_action": {"label": "查看持仓与成本批次", "target": "/portfolio/positions", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "展示币种、来源、估值时间和对账状态。"},
         {"code": "WAITING_HUMAN", "title": "外部交易事实等待确认", "primary_action": {"label": "核对候选匹配", "target": "/decisions/external-facts?status=waiting", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "未确认事实不进入持仓和绩效。"},
         {"code": "BLOCKED", "title": "组合重算被未解决对账差异阻断", "primary_action": {"label": "查看对账差异", "target": "/decisions/reconciliation", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "保留上一可用快照并明确已陈旧。"},
-        {"code": "FAILED", "title": "组合或绩效重算失败", "primary_action": {"label": "查看重算任务", "target": "/tasks?object=portfolio&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "不让部分结果冒充完整组合事实。"},
-        {"code": "RECOVERY", "title": "组合、绩效和风险已重算", "primary_action": {"label": "核对更新后的组合", "target": "/portfolio?status=recovered", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "显示触发对账、输入事实和新快照版本。"}
+        {"code": "FAILED", "title": "组合或绩效重算失败", "primary_action": {"label": "查看重算任务", "target": "/tasks/runs?object=portfolio&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "不让部分结果冒充完整组合事实。"},
+        {"code": "RECOVERY", "title": "组合、绩效和风险已重算", "primary_action": {"label": "核对更新后的组合", "target": "/portfolio/accounts?status=recovered", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "显示触发对账、输入事实和新快照版本。"}
       ]
     },
     {
       "key": "RISK",
       "label": "风险管理",
-      "canonical_entry": "/risk",
+      "canonical_entry": "/risk/issues",
       "current_availability": "EXISTING",
-      "current_entries": ["/risk", "/risk/[workspace]"],
+      "current_entries": ["/risk/[workspace]"],
       "page_type": "OVERVIEW",
       "fact_owner": "RISK",
       "requirement_ids": ["RSK-01", "RSK-03", "RSK-06", "RSK-07", "RSK-09", "RSK-11"],
@@ -149,20 +149,20 @@
       },
       "states": [
         {"code": "LOADING", "title": "正在加载风险快照", "primary_action": null, "fixture_ref": null, "expected": "保持摘要、问题、暴露和情景骨架。"},
-        {"code": "EMPTY", "title": "尚无可计算的风险快照", "primary_action": {"label": "检查组合与数据要求", "target": "/portfolio", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "说明缺少的组合、数据或模型版本。"},
+        {"code": "EMPTY", "title": "尚无可计算的风险快照", "primary_action": {"label": "检查组合与数据要求", "target": "/portfolio/accounts", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "说明缺少的组合、数据或模型版本。"},
         {"code": "READY", "title": "风险快照可用且有两个问题", "primary_action": {"label": "查看风险问题", "target": "/risk/issues", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "同时展示阈值、实际值、严重度和影响关系。"},
         {"code": "WAITING_HUMAN", "title": "风险例外等待本人确认", "primary_action": {"label": "复核例外范围", "target": "/risk/exceptions/pending", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "确认不等于修改原风险结果。"},
         {"code": "BLOCKED", "title": "陈旧估值阻断相关风险判断", "primary_action": {"label": "查看缺失证据", "target": "/risk/issues/risk-issue-manual-stale-001", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "不可计算部分与仍可用指标分开。"},
-        {"code": "FAILED", "title": "风险模型运行失败", "primary_action": {"label": "查看模型诊断", "target": "/tasks?object=risk&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "失败不自动清除既有问题或例外。"},
+        {"code": "FAILED", "title": "风险模型运行失败", "primary_action": {"label": "查看模型诊断", "target": "/tasks/runs?object=risk&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "失败不自动清除既有问题或例外。"},
         {"code": "RECOVERY", "title": "风险快照已恢复并重新评估影响", "primary_action": {"label": "查看新旧快照差异", "target": "/risk/snapshots/compare", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "显示恢复输入、模型版本和受影响决定。"}
       ]
     },
     {
       "key": "DECISIONS",
       "label": "投资决策",
-      "canonical_entry": "/decisions",
+      "canonical_entry": "/decisions/proposals",
       "current_availability": "EXISTING",
-      "current_entries": ["/decisions", "/decisions/[workspace]"],
+      "current_entries": ["/decisions/[workspace]"],
       "page_type": "OVERVIEW",
       "fact_owner": "DECISION",
       "requirement_ids": ["DEC-02", "DEC-03", "DEC-06", "DEC-07", "DEC-08", "DEC-09", "DEC-10"],
@@ -174,20 +174,20 @@
       },
       "states": [
         {"code": "LOADING", "title": "正在加载建议、决定和外部事实", "primary_action": null, "fixture_ref": null, "expected": "保持待确认、证据、影响和外部事实区骨架。"},
-        {"code": "EMPTY", "title": "当前没有投资决定", "primary_action": {"label": "查看风险与建议", "target": "/risk", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "空态仍提供风险巡检和研究入口。"},
+        {"code": "EMPTY", "title": "当前没有投资决定", "primary_action": {"label": "查看风险与建议", "target": "/risk/issues", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "空态仍提供风险巡检和研究入口。"},
         {"code": "READY", "title": "已批准决定可导出手工清单", "primary_action": {"label": "查看手工行动清单", "target": "/decisions/investment-decision-001/actions", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "明确外部手工执行且无 broker 请求。"},
         {"code": "WAITING_HUMAN", "title": "建议项与 Decision 等待本人处置", "primary_action": {"label": "逐项复核证据与影响", "target": "/decisions/pending", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "允许接受、拒绝或推迟并记录理由。"},
         {"code": "BLOCKED", "title": "模糊外部事实阻断对账", "primary_action": {"label": "确认匹配或拒绝导入", "target": "/decisions/external-facts/pending", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "未确认事实不得写入组合。"},
-        {"code": "FAILED", "title": "对账重算程序失败", "primary_action": {"label": "查看失败与安全重试", "target": "/tasks?object=reconciliation&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "业务决定和外部事实保持原状态。"},
+        {"code": "FAILED", "title": "对账重算程序失败", "primary_action": {"label": "查看失败与安全重试", "target": "/tasks/runs?object=reconciliation&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "业务决定和外部事实保持原状态。"},
         {"code": "RECOVERY", "title": "对账已恢复并完成影响重算", "primary_action": {"label": "返回决定时间线", "target": "/decisions/investment-decision-001", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "展示差异处置、重算结果和审计。"}
       ]
     },
     {
       "key": "REVIEWS",
       "label": "复盘",
-      "canonical_entry": "/reviews",
+      "canonical_entry": "/reviews/decisions",
       "current_availability": "EXISTING",
-      "current_entries": ["/reviews", "/reviews/[workspace]"],
+      "current_entries": ["/reviews/[workspace]"],
       "page_type": "OVERVIEW",
       "fact_owner": "REVIEW",
       "requirement_ids": ["REV-01", "REV-02", "REV-03", "REV-04", "REV-08", "REV-09"],
@@ -203,16 +203,16 @@
         {"code": "READY", "title": "决策复盘已确认", "primary_action": {"label": "查看计划与实际", "target": "/reviews/decision-review-001", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "使用当时可知快照并显示有效做法、错误和未知项。"},
         {"code": "WAITING_HUMAN", "title": "复盘结论等待本人确认", "primary_action": {"label": "复核结论与改进行动", "target": "/reviews/pending", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "AI 候选或程序结果不能自动成为结论。"},
         {"code": "BLOCKED", "title": "外部事实未确认，结果对照不可用", "primary_action": {"label": "返回外部事实核对", "target": "/decisions/external-facts/pending", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "明确缺少哪项实际结果。"},
-        {"code": "FAILED", "title": "归因计算失败", "primary_action": {"label": "查看归因运行诊断", "target": "/tasks?object=review&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "人工笔记和原决定仍保持可读。"},
+        {"code": "FAILED", "title": "归因计算失败", "primary_action": {"label": "查看归因运行诊断", "target": "/tasks/runs?object=review&status=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "人工笔记和原决定仍保持可读。"},
         {"code": "RECOVERY", "title": "归因已恢复并等待复核", "primary_action": {"label": "核对恢复后的复盘", "target": "/reviews/decision-review-001?status=recovered", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "说明重算版本，不静默替换人工结论。"}
       ]
     },
     {
       "key": "TASKS",
       "label": "任务管理",
-      "canonical_entry": "/tasks",
+      "canonical_entry": "/tasks/attention",
       "current_availability": "EXISTING",
-      "current_entries": ["/tasks", "/tasks/[workspace]"],
+      "current_entries": ["/tasks/[workspace]"],
       "page_type": "OVERVIEW",
       "fact_owner": "TASK",
       "requirement_ids": ["TASK-01", "TASK-03", "TASK-05", "TASK-06", "TASK-08", "TASK-12"],
@@ -225,19 +225,19 @@
       "states": [
         {"code": "LOADING", "title": "正在加载任务与运行", "primary_action": null, "fixture_ref": null, "expected": "Task 和 ProgramRun 分区骨架保持独立。"},
         {"code": "EMPTY", "title": "当前没有队列事项", "primary_action": {"label": "查看日常巡检", "target": "/home", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "空队列不等于没有日常工作。"},
-        {"code": "READY", "title": "任务、运行和外部等待已分层", "primary_action": {"label": "查看需要处理", "target": "/tasks?filter=needs-attention", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "每项都有业务对象、owner、状态和下一步。"},
+        {"code": "READY", "title": "任务、运行和外部等待已分层", "primary_action": {"label": "查看需要处理", "target": "/tasks/attention?filter=needs-attention", "kind": "navigate"}, "fixture_ref": "fixture-decision-review-v1", "expected": "每项都有业务对象、owner、状态和下一步。"},
         {"code": "WAITING_HUMAN", "title": "两项业务事实等待本人确认", "primary_action": {"label": "打开第一项确认", "target": "/tasks/task-proposal-waiting-001", "kind": "review"}, "fixture_ref": "fixture-decision-review-v1", "expected": "不显示为 ProgramRun running。"},
-        {"code": "BLOCKED", "title": "任务被数据或连接问题阻断", "primary_action": {"label": "查看解除条件", "target": "/tasks?status=BLOCKED", "kind": "navigate"}, "fixture_ref": "fixture-import-failures-v1", "expected": "展示 blocker owner 和恢复动作。"},
-        {"code": "FAILED", "title": "程序运行失败", "primary_action": {"label": "查看日志与安全重试", "target": "/tasks?runStatus=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "失败分类、attempt、输入和诊断可追溯。"},
-        {"code": "RECOVERY", "title": "程序已恢复，业务仍等待复核", "primary_action": {"label": "返回关联业务对象", "target": "/tasks?filter=recovered", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "恢复运行不自动完成或批准 Task 关联业务。"}
+        {"code": "BLOCKED", "title": "任务被数据或连接问题阻断", "primary_action": {"label": "查看解除条件", "target": "/tasks/attention?status=BLOCKED", "kind": "navigate"}, "fixture_ref": "fixture-import-failures-v1", "expected": "展示 blocker owner 和恢复动作。"},
+        {"code": "FAILED", "title": "程序运行失败", "primary_action": {"label": "查看日志与安全重试", "target": "/tasks/runs?runStatus=FAILED", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "失败分类、attempt、输入和诊断可追溯。"},
+        {"code": "RECOVERY", "title": "程序已恢复，业务仍等待复核", "primary_action": {"label": "返回关联业务对象", "target": "/tasks/attention?filter=recovered", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "恢复运行不自动完成或批准 Task 关联业务。"}
       ]
     },
     {
       "key": "SETTINGS",
       "label": "设置",
-      "canonical_entry": "/settings",
+      "canonical_entry": "/settings/onboarding",
       "current_availability": "EXISTING",
-      "current_entries": ["/settings", "/settings/connections", "/settings/[workspace]"],
+      "current_entries": ["/settings/connections", "/settings/[workspace]"],
       "page_type": "OVERVIEW",
       "fact_owner": "PLATFORM_CONNECTION",
       "requirement_ids": ["SYS-04", "SYS-05", "SYS-08", "SYS-10", "CONN-07", "CONN-10"],

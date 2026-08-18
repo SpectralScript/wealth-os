@@ -5,19 +5,10 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
 from app.main import create_app
-from app.sandbox.gateway import app as sandbox_gateway_app
 
 
 class SecretPayload(BaseModel):
     access_token: str = Field(min_length=20)
-
-
-def test_internal_fastapi_services_use_same_error_envelope() -> None:
-    response = TestClient(sandbox_gateway_app).get("/_test/not-found")
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "resource_not_found"
-    assert response.headers["X-Request-ID"] == response.json()["error"]["request_id"]
 
 
 def test_all_http_errors_include_canonical_error_envelope_and_request_id() -> None:

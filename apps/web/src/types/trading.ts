@@ -94,7 +94,7 @@ export type TradingOverviewRead = {
   orders: OrderRead[];
   trades: TradeRead[];
   risk_checks: RiskCheckResultRead[];
-  risk_snapshots?: RiskSnapshotRead[];
+  wealth_quant_risk_receipts?: RiskSnapshotRead[];
   risk_summary: Record<string, number>;
   broker_status: BrokerStatusRead;
   reconciliation_runs?: ReconciliationRunRead[];

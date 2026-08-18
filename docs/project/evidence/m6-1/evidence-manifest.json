@@ -1,0 +1,45 @@
+{
+  "schema_version": "wealth-os.m6-1-evidence-manifest/v1",
+  "generated_at": "2026-08-18T00:00:00Z",
+  "status": "NOT_APPLICABLE_GREENFIELD",
+  "production_report": null,
+  "production_measurement_complete": false,
+  "greenfield_decision": {
+    "path": "docs/project/evidence/m6-1/2026-08-18-greenfield-decision.json",
+    "sha256": "f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4"
+  },
+  "artifacts": [
+    {
+      "path": "apps/api/app/infrastructure/wealth_quant/migration_inventory.py",
+      "sha256": "f7d3c90be18400ba96bd25abbfcf32c3dac3990f024c8add699089c760cf1f6e"
+    },
+    {
+      "path": "apps/api/app/cli/wealth_quant_migration_inventory.py",
+      "sha256": "3431de57ad3a0f482bee00d740ed4f7fda73ae4c6013c7b9541b241546d48d51"
+    },
+    {
+      "path": "apps/api/tests/test_wealth_quant_migration_readonly_inventory.py",
+      "sha256": "74804603e319d47752194efcc1d39e5ce34fc9a7da5cfd0511e1db7504bfd2fd"
+    },
+    {
+      "path": "docs/project/schemas/wealth-quant-migration-readonly-inventory-v1.schema.json",
+      "sha256": "b3d767f67ea6f58a8c8edca1e65ff35708b11d166995d2cdf0756c79754d3e74"
+    },
+    {
+      "path": "docs/project/evidence/m6-1/2026-08-15-local-preflight.json",
+      "sha256": "ff25b3c96f8b274283759358ee731c7e08a382d21889f478607fc6795ecc2357"
+    },
+    {
+      "path": "docs/project/evidence/m6-1/2026-08-18-greenfield-decision.json",
+      "sha256": "f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4"
+    }
+  ],
+  "external_state_changed": false,
+  "database_or_object_writes": false,
+  "notes": [
+    "项目所有者已确认从未部署 staging/production，当前仅进行 development。",
+    "只执行了本机无网络 preflight 与隔离 PostgreSQL 测试。",
+    "生产盘点、生产备份和 production soak 对本轮绿地清理不适用；首次非开发部署前必须重新启用。",
+    "本决策不授权删除本地 development 数据。"
+  ]
+}

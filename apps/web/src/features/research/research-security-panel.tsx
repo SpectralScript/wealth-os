@@ -132,7 +132,7 @@ export function ResearchSecurityPanel({
                   <a href="#research-candidate-instruments">查看候选标的</a>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/data/runs">同步证券主数据</Link>
+                  <Link href="/data/sources">同步证券主数据</Link>
                 </Button>
               </EmptyActionGroup>
             }

@@ -130,7 +130,7 @@ def test_empty_sqlite_database_upgrade_and_schema_revision_round_trip(
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         databases = {row[1] for row in connection.execute("PRAGMA database_list")}
 
-    assert revision == ("20260814_0124",)
+    assert revision == ("20260818_0125",)
     assert databases == {"main"}
 
 
@@ -582,6 +582,7 @@ def test_postgresql_health_check_trigger_rejects_update() -> None:
                     SourceModel.__table__.insert().values(
                         id=source_id,
                         source_connector_id=connector_id,
+                        connector_code="postgres_trigger_probe",
                         source_key="postgres_trigger_probe",
                         name="PostgreSQL trigger probe",
                         environment="test",
@@ -978,6 +979,7 @@ def test_postgresql_source_selection_triggers_freeze_policy_and_entries() -> Non
                     SourceModel.__table__.insert().values(
                         id=source_id,
                         source_connector_id=connector_id,
+                        connector_code="postgres_selection_guard_connector",
                         source_key="postgres_selection_guard_source",
                         name="PostgreSQL selection guard source",
                         environment="test",

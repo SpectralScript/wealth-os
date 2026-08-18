@@ -16,8 +16,6 @@ from app.models import (
     OrderPlan,
     Portfolio,
     PositionLot,
-    Strategy,
-    StrategyVersion,
     Trade,
     TradeLotAllocation,
     User,
@@ -43,7 +41,7 @@ def build_session() -> Session:
     return session_local()
 
 
-def test_buy_splits_strategy_lots_and_sell_closes_fifo_with_realized_pnl() -> None:
+def test_buy_splits_quant_lineage_lots_and_sell_closes_fifo_with_realized_pnl() -> None:
     with build_session() as db:
         user = User(
             email="position-lot@example.com",
@@ -81,20 +79,6 @@ def test_buy_splits_strategy_lots_and_sell_closes_fifo_with_realized_pnl() -> No
             tick_size="0.01",
             listing_status="listed",
         )
-        momentum = Strategy(code="lot_momentum", name="批次动量", is_active=True)
-        value = Strategy(code="lot_value", name="批次价值", is_active=True)
-        momentum_v1 = StrategyVersion(
-            strategy=momentum,
-            version="v1",
-            parameters={},
-            is_active=True,
-        )
-        value_v1 = StrategyVersion(
-            strategy=value,
-            version="v1",
-            parameters={},
-            is_active=True,
-        )
         db.add_all(
             [
                 user,
@@ -103,10 +87,6 @@ def test_buy_splits_strategy_lots_and_sell_closes_fifo_with_realized_pnl() -> No
                 market,
                 exchange,
                 instrument,
-                momentum,
-                value,
-                momentum_v1,
-                value_v1,
             ]
         )
         db.flush()
@@ -127,21 +107,17 @@ def test_buy_splits_strategy_lots_and_sell_closes_fifo_with_realized_pnl() -> No
             ownership_allocation=[
                 {
                     "weight": "0.6",
-                    "source_type": "target_strategy_sleeve",
+                    "source_type": "quant_portfolio_sleeve",
                     "source_id": "momentum-sleeve",
-                    "strategy_id": momentum.id,
-                    "strategy_version_id": momentum_v1.id,
-                    "strategy_code": momentum.code,
-                    "strategy_version": momentum_v1.version,
+                    "quant_portfolio_id": "wq-paper-momentum-v1",
+                    "artifact_hash": "sha256:momentum",
                 },
                 {
                     "weight": "0.4",
-                    "source_type": "target_strategy_sleeve",
+                    "source_type": "quant_portfolio_sleeve",
                     "source_id": "value-sleeve",
-                    "strategy_id": value.id,
-                    "strategy_version_id": value_v1.id,
-                    "strategy_code": value.code,
-                    "strategy_version": value_v1.version,
+                    "quant_portfolio_id": "wq-paper-value-v1",
+                    "artifact_hash": "sha256:value",
                 },
             ],
             status="filled",
@@ -193,6 +169,10 @@ def test_buy_splits_strategy_lots_and_sell_closes_fifo_with_realized_pnl() -> No
             Decimal("601.2000"),
             Decimal("400.8000"),
         ]
+        assert lots[0].provenance["ownership_lineage"]["source_payload"] == {
+            "quant_portfolio_id": "wq-paper-momentum-v1",
+            "artifact_hash": "sha256:momentum",
+        }
         assert position.average_cost == Decimal("100.2000")
 
         sell_plan = OrderPlan(

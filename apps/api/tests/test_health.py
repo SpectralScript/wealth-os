@@ -3,8 +3,8 @@ from fastapi.testclient import TestClient
 
 from app.api.v1 import health as health_api
 from app.artifacts import ObjectStorageError
-from app.core.config import get_settings
-from app.main import app
+from app.core.config import Settings, get_settings
+from app.main import app, create_app
 from app.schemas.health import ComponentHealth, HealthStatus
 from app.services.health import run_probe, safe_probe_error
 
@@ -100,28 +100,43 @@ def test_versioned_health_matches_unversioned_health() -> None:
     "origin",
     ("http://localhost:3001", "http://127.0.0.1:3100", "http://[::1]:3200"),
 )
-def test_development_cors_allows_loopback_web_ports(origin: str) -> None:
-    response = client.options(
-        "/api/v1/data/standard-items",
-        headers={
-            "Origin": origin,
-            "Access-Control-Request-Method": "GET",
-            "Access-Control-Request-Headers": "authorization",
-        },
+def test_development_cors_allows_loopback_web_ports(
+    origin: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.main.get_settings",
+        lambda: Settings(APP_ENV="development", _env_file=None),
     )
+    with TestClient(create_app()) as development_client:
+        response = development_client.options(
+            "/api/v1/data/standard-items",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization",
+            },
+        )
 
     assert response.status_code == 200
     assert response.headers["Access-Control-Allow-Origin"] == origin
 
 
-def test_development_cors_rejects_non_loopback_origins() -> None:
-    response = client.options(
-        "/api/v1/data/standard-items",
-        headers={
-            "Origin": "https://untrusted.example.com",
-            "Access-Control-Request-Method": "GET",
-        },
+def test_development_cors_rejects_non_loopback_origins(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.main.get_settings",
+        lambda: Settings(APP_ENV="development", _env_file=None),
     )
+    with TestClient(create_app()) as development_client:
+        response = development_client.options(
+            "/api/v1/data/standard-items",
+            headers={
+                "Origin": "https://untrusted.example.com",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
 
     assert response.status_code == 400
     assert "Access-Control-Allow-Origin" not in response.headers

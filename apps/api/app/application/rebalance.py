@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 from app.models import RebalanceProposal
 from app.schemas.fx_conversion import FxConversionPlanRead
 from app.schemas.rebalance import (
-    MultiStrategyTargetCreate,
     RebalanceAdjustRequest,
     RebalanceApproveRequest,
     RebalanceBatchApproveRequest,
@@ -16,8 +15,6 @@ from app.schemas.rebalance import (
 )
 from app.services.rebalance import (
     RebalanceValidationError,
-    StrategySleeve,
-    StrategySleevePosition,
     TargetAllocation,
     TargetPortfolioValidationError,
     adjust_rebalance_proposal,
@@ -25,7 +22,6 @@ from app.services.rebalance import (
     batch_approve_rebalance_proposals,
     calculate_rebalance_proposal,
     convert_rebalance_to_order_plans,
-    create_multi_strategy_target,
     create_rebalance_fx_conversion_plan,
     create_target_portfolio,
     get_rebalance_proposal,
@@ -43,42 +39,6 @@ __all__ = [
 
 class RebalanceProposalNotFoundError(LookupError):
     """再平衡建议不存在或不属于当前用户。"""
-
-
-def compose_target_portfolio_use_case(
-    db: Session,
-    *,
-    user_id: str,
-    payload: MultiStrategyTargetCreate,
-) -> TargetPortfolioRead:
-    target = create_multi_strategy_target(
-        db,
-        user_id=user_id,
-        portfolio_id=payload.portfolio_id,
-        name=payload.name,
-        as_of=payload.as_of,
-        cash_target_weight=payload.cash_target_weight,
-        rationale=payload.rationale,
-        sleeves=[
-            StrategySleeve(
-                strategy_version_id=sleeve.strategy_version_id,
-                strategy_run_id=sleeve.strategy_run_id,
-                allocation_weight=sleeve.allocation_weight,
-                positions=[
-                    StrategySleevePosition(
-                        market=position.market,
-                        symbol=position.symbol,
-                        instrument_weight=position.instrument_weight,
-                        rationale=position.rationale,
-                    )
-                    for position in sleeve.positions
-                ],
-            )
-            for sleeve in payload.sleeves
-        ],
-    )
-    db.commit()
-    return TargetPortfolioRead.model_validate(target)
 
 
 def create_target_portfolio_use_case(

@@ -1,0 +1,184 @@
+{
+  "schema_version": "wealth-os.wealth-quant-migration-closure-audit/v1",
+  "milestone": "M6.15",
+  "audited_on": "2026-08-18",
+  "scope": "development-only",
+  "closure_status": "CLOSED_DEVELOPMENT_SCOPE",
+  "canonical_quant_owner": "wealth-quant",
+  "dependency_direction": "wealth-os -> wealth-quant",
+  "open_blockers": [],
+  "physical_deletion_authorized": true,
+  "remote_push_tag_publish_verified": false,
+  "source_control_note": "双仓库本地源码基线使用 SSH 签名建立；当前不宣称远端推送或标签发布完成。",
+  "release_identity": {
+    "package": "wealth-quant",
+    "version": "0.1.0a5",
+    "public_api_version": "wealth-quant.public/v1",
+    "wheel_sha256": "09904c08b2170fc800d335c3bcee1afd194325de434d795ba56fe67fb495d2cc",
+    "fact_ownership_sha256": "2f5973fcaea7cd665250fef9774bb7c8cd10897ab47bcb8f01fd00f7725dfebd"
+  },
+  "repositories": {
+    "wealth-os": {
+      "remote": "git@github.com:SpectralScript/wealth-os.git",
+      "role": "platform_consumer"
+    },
+    "wealth-quant": {
+      "remote": "git@github.com:SpectralScript/wealth-quant.git",
+      "role": "independent_quant_library"
+    }
+  },
+  "controls": [
+    {
+      "control_id": "M6.15-AUD-001",
+      "title": "审计范围与绿地事实",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/evidence/m6-1/2026-08-18-greenfield-decision.json"},
+        {"repository": "wealth-os", "path": "scripts/verify_wealth_os_m6_1_evidence.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-002",
+      "title": "WealthQuant 可独立安装、导入与运行",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-quant", "path": "pyproject.toml"},
+        {"repository": "wealth-quant", "path": "src/wealth_quant/__init__.py"},
+        {"repository": "wealth-quant", "path": "tests/test_package_boundary.py"},
+        {"repository": "wealth-quant", "path": "tests/release_smoke.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-003",
+      "title": "依赖方向单向且无平台反向依赖",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "apps/api/vendor/wealth-quant-fact-ownership-v1.json"},
+        {"repository": "wealth-quant", "path": "tests/test_package_boundary.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-004",
+      "title": "独立发布制品与消费锁定",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "apps/api/vendor/wealth-quant-release.json"},
+        {"repository": "wealth-os", "path": "apps/api/vendor/wealth_quant-0.1.0a5-py3-none-any.whl"},
+        {"repository": "wealth-os", "path": "scripts/verify_wealth_quant_release.py"},
+        {"repository": "wealth-quant", "path": "release-dist/wealth-quant-release.json"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-005",
+      "title": "稳定公共 API 与跨工程契约",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-quant", "path": "docs/contracts/public-api-v1.json"},
+        {"repository": "wealth-quant", "path": "scripts/check_public_api.py"},
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-compatibility-matrix.md"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-006",
+      "title": "WealthOS 唯一 Gateway 与 Worker 接入",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "apps/api/app/application/quant_gateway.py"},
+        {"repository": "wealth-os", "path": "apps/api/app/infrastructure/wealth_quant/gateway.py"},
+        {"repository": "wealth-os", "path": "apps/api/app/workers/quant_tasks.py"},
+        {"repository": "wealth-os", "path": "apps/api/tests/test_wealth_quant_gateway.py"},
+        {"repository": "wealth-os", "path": "apps/api/tests/test_wealth_quant_worker.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-007",
+      "title": "L1—L4 数据事实唯一归属",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-m6-12-l1-l4-data-fact-cutover.md"},
+        {"repository": "wealth-os", "path": "scripts/verify_wealth_os_m6_12_data_fact_cutover.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-008",
+      "title": "旧 Python 研究与回测链关闭",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-m6-11-python-research-backtest-retirement.md"},
+        {"repository": "wealth-os", "path": "apps/api/tests/test_m6_11_legacy_python_execution_retirement.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-009",
+      "title": "风险、模型、制品和量化 ORM writer 关闭",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-m6-13-orm-disposition.json"},
+        {"repository": "wealth-os", "path": "scripts/verify_wealth_os_m6_13_quant_orm_closure.py"},
+        {"repository": "wealth-os", "path": "apps/api/alembic/versions/20260818_0125_remove_empty_legacy_quant_orm.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-010",
+      "title": "旧实现与数据处置全部有台账",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-migration-inventory.md"},
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-m6-5-retirement-manifest.json"},
+        {"repository": "wealth-os", "path": "scripts/verify_wealth_quant_migration_inventory.py"},
+        {"repository": "wealth-os", "path": "scripts/verify_wealth_quant_retirement.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-011",
+      "title": "WealthOS 平台事实与非量化能力边界保留",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/wealth-os-fact-ownership.md"},
+        {"repository": "wealth-os", "path": "docs/overview/product-boundaries.md"},
+        {"repository": "wealth-os", "path": "scripts/verify_wealth_os_fact_ownership.py"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-012",
+      "title": "development 物理删除受控且未冒充 production 清理",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-m6-13-orm-disposition.json"},
+        {"repository": "wealth-os", "path": "docs/operations/wealth-quant-retirement.md"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-013",
+      "title": "迁移关闭门禁进入持续集成",
+      "outcome": "PASS",
+      "evidence": [
+        {"repository": "wealth-os", "path": "scripts/wealth-os-ci"},
+        {"repository": "wealth-os", "path": ".github/workflows/ci.yml"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-014",
+      "title": "staging/production 迁移关闭",
+      "outcome": "NOT_APPLICABLE_GREENFIELD",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-m6-1-production-readonly-inventory.md"},
+        {"repository": "wealth-os", "path": "docs/operations/wealth-quant-migration-readonly-inventory.md"}
+      ]
+    },
+    {
+      "control_id": "M6.15-AUD-015",
+      "title": "远端 push、tag 与 PyPI 发布验证",
+      "outcome": "NOT_PERFORMED_BY_REQUEST",
+      "evidence": [
+        {"repository": "wealth-os", "path": "docs/project/wealth-quant-m6-9-ownership-cleanup-release.md"},
+        {"repository": "wealth-quant", "path": ".github/workflows/release.yml"}
+      ]
+    }
+  ],
+  "future_entry_conditions": [
+    "首次 staging/production 部署前重新执行 M6.1，只能使用目标环境只读证据完成新的切换生命周期。",
+    "历史表、行或对象的物理清理必须另行获得备份回读、引用扫描、保留期和精确删除授权。",
+    "远端首发需要独立 source commit、tag、push、Trusted Publishing 和隔离安装证据，不得引用本审计冒充完成。"
+  ]
+}

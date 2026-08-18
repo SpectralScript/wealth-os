@@ -1,65 +1,39 @@
 import {
   ApiClientError,
   authHeaders,
-  createRequestId,
   getApiBaseUrl,
 } from "@/lib/api/core";
 import type {
-  AcceptedDataRunRead,
-  AssetCheckResultPageRead,
-  AssetReleaseCreate,
-  AssetReleasePageRead,
-  AutomationPolicyCreate,
-  AutomationPolicyPageRead,
-  AutomationPolicyRead,
-  AutomationPolicyTrigger,
-  AutomationPolicyUpdate,
   DataAssetDetailRead,
   DataAssetPageRead,
   DataContractPageRead,
-  DataQueryCreate,
-  DataQueryRead,
-  DataRunCancel,
-  DataRunCreate,
-  DataRunDetailRead,
-  DataRunPageRead,
-  DataRunRetry,
   DataSourceCatalogRead,
   DataSourceConfiguration,
   DataSourceEnabledUpdate,
   DataSourcePageRead,
   DataSourceStreamCatalogRead,
-  DatasetSnapshotPageRead,
-  DatasetSnapshotRead,
-  FitnessEvaluationCreate,
-  FitnessEvaluationRead,
-  LineageGraphRead,
   LiveStandardDataQueryCreate,
   LiveStandardDataRead,
   MaterializationDefinitionPageRead,
-  PublishedAssetReleaseRead,
-  QualityIssueDisposition,
-  QualityIssuePageRead,
-  QualityIssueRead,
   SourceConnectorApiCatalogRead,
   SourceConnectorRead,
   SourceConnectionTestCreate,
   SourceConnectionTestRead,
   SourceHealthCheckBatchRead,
   SourceHealthCheckCreate,
-  StandardDataPartitionOverviewRead,
-  StandardDataQueryCreate,
-  StandardDataRead,
   StandardDataItemPageRead,
   StandardDataItemRead,
+  QuantDataSnapshotRead,
 } from "@/types/data-platform";
 
 const DATA_PLATFORM_API_PREFIX = "/api/v1/data";
+const QUANT_RUNTIME_API_PREFIX = "/api/v1/quant";
 
 type QueryValue = boolean | number | string | null | undefined;
 type QueryParams = Record<string, QueryValue>;
 
 type RequestOptions = {
+  apiPrefix?: string;
   body?: unknown;
   headers?: Record<string, string>;
   method?: "GET" | "PATCH" | "POST" | "PUT";
@@ -84,35 +58,6 @@ export type SourceListQuery = PageQuery & {
   environment?: string | null;
   healthStatus?: string | null;
   search?: string | null;
-};
-
-export type AutomationListQuery = PageQuery & {
-  assetKey?: string | null;
-  lifecycleStatus?: string | null;
-  search?: string | null;
-  triggerType?: string | null;
-};
-
-export type RunListQuery = PageQuery & {
-  assetKey?: string | null;
-  runStatus?: string | null;
-  triggerOrigin?: string | null;
-};
-
-export type QualityIssueListQuery = PageQuery & {
-  assetKey?: string | null;
-  issueStatus?: string | null;
-  owner?: string | null;
-};
-
-export type SnapshotListQuery = PageQuery & {
-  assetKey?: string | null;
-  degraded?: boolean | null;
-};
-
-export type ReleaseListQuery = PageQuery & {
-  assetKey?: string | null;
-  channel?: string | null;
 };
 
 const dataPlatformErrorMessages: Record<string, string> = {
@@ -210,32 +155,23 @@ export class DataPlatformClient {
     });
   }
 
+  listQuantDataSnapshots(itemCode: string, signal?: AbortSignal) {
+    return this.request<QuantDataSnapshotRead[]>("/data/snapshots", {
+      apiPrefix: QUANT_RUNTIME_API_PREFIX,
+      query: {
+        asset_key: itemCode,
+        include_quarantine: false,
+        layer: "standard",
+        limit: 100,
+      },
+      signal,
+    });
+  }
+
   getStandardDataItem(itemCode: string, signal?: AbortSignal) {
     return this.request<StandardDataItemRead>(
       `/standard-items/${encodeURIComponent(itemCode)}`,
       { signal },
-    );
-  }
-
-  readStandardData(
-    itemCode: string,
-    payload: StandardDataQueryCreate,
-    signal?: AbortSignal,
-  ) {
-    return this.request<StandardDataRead>(
-      `/standard-items/${encodeURIComponent(itemCode)}/read`,
-      { body: payload, method: "POST", signal },
-    );
-  }
-
-  listStandardDataPartitions(
-    itemCode: string,
-    status: "all" | "fresh" | "stale" = "all",
-    signal?: AbortSignal,
-  ) {
-    return this.request<StandardDataPartitionOverviewRead>(
-      `/standard-items/${encodeURIComponent(itemCode)}/partitions`,
-      { query: { status }, signal },
     );
   }
 
@@ -379,258 +315,23 @@ export class DataPlatformClient {
     );
   }
 
-  listAutomations(query: AutomationListQuery = {}, signal?: AbortSignal) {
-    return this.request<AutomationPolicyPageRead>("/automations", {
-      query: {
-        asset_key: query.assetKey,
-        cursor: query.cursor,
-        lifecycle_status: query.lifecycleStatus,
-        limit: query.limit,
-        search: query.search,
-        trigger_type: query.triggerType,
-      },
-      signal,
-    });
-  }
-
-  createAutomation(payload: AutomationPolicyCreate, signal?: AbortSignal) {
-    return this.request<AutomationPolicyRead>("/automations", {
-      body: payload,
-      method: "POST",
-      signal,
-    });
-  }
-
-  getAutomation(policyKey: string, signal?: AbortSignal) {
-    return this.request<AutomationPolicyRead>(
-      `/automations/${encodeURIComponent(policyKey)}`,
-      { signal },
-    );
-  }
-
-  updateAutomation(
-    policyKey: string,
-    payload: AutomationPolicyUpdate,
-    signal?: AbortSignal,
-  ) {
-    return this.request<AutomationPolicyRead>(
-      `/automations/${encodeURIComponent(policyKey)}`,
-      { body: payload, method: "PATCH", signal },
-    );
-  }
-
-  triggerAutomation(
-    policyKey: string,
-    payload: AutomationPolicyTrigger,
-    signal?: AbortSignal,
-  ) {
-    return this.request<AcceptedDataRunRead>(
-      `/automations/${encodeURIComponent(policyKey)}/runs`,
-      {
-        body: payload,
-        headers: { "Idempotency-Key": createRequestId() },
-        method: "POST",
-        signal,
-      },
-    );
-  }
-
-  listRuns(query: RunListQuery = {}, signal?: AbortSignal) {
-    return this.request<DataRunPageRead>("/runs", {
-      query: {
-        asset_key: query.assetKey,
-        cursor: query.cursor,
-        limit: query.limit,
-        run_status: query.runStatus,
-        trigger_origin: query.triggerOrigin,
-      },
-      signal,
-    });
-  }
-
-  getRun(runId: string, signal?: AbortSignal) {
-    return this.request<DataRunDetailRead>(`/runs/${encodeURIComponent(runId)}`, {
-      signal,
-    });
-  }
-
-  createRun(assetKey: string, payload: DataRunCreate, signal?: AbortSignal) {
-    return this.request<AcceptedDataRunRead>(
-      `/assets/${encodeURIComponent(assetKey)}/runs`,
-      {
-        body: payload,
-        headers: { "Idempotency-Key": createRequestId() },
-        method: "POST",
-        signal,
-      },
-    );
-  }
-
-  cancelRun(runId: string, payload: DataRunCancel, signal?: AbortSignal) {
-    return this.request<DataRunDetailRead>(`/runs/${encodeURIComponent(runId)}/cancel`, {
-      body: payload,
-      method: "POST",
-      signal,
-    });
-  }
-
-  retryRun(runId: string, payload: DataRunRetry, signal?: AbortSignal) {
-    return this.request<AcceptedDataRunRead>(`/runs/${encodeURIComponent(runId)}/retry`, {
-      body: payload,
-      headers: { "Idempotency-Key": createRequestId() },
-      method: "POST",
-      signal,
-    });
-  }
-
-  listAssetCheckResults(
-    assetKey: string,
-    query: PageQuery & {
-      checkStatus?: string | null;
-      runId?: string | null;
-      severity?: string | null;
-    } = {},
-    signal?: AbortSignal,
-  ) {
-    return this.request<AssetCheckResultPageRead>(
-      `/assets/${encodeURIComponent(assetKey)}/check-results`,
-      {
-        query: {
-          check_status: query.checkStatus,
-          cursor: query.cursor,
-          limit: query.limit,
-          run_id: query.runId,
-          severity: query.severity,
-        },
-        signal,
-      },
-    );
-  }
-
-  listQualityIssues(query: QualityIssueListQuery = {}, signal?: AbortSignal) {
-    return this.request<QualityIssuePageRead>("/quality-issues", {
-      query: {
-        asset_key: query.assetKey,
-        cursor: query.cursor,
-        issue_status: query.issueStatus,
-        limit: query.limit,
-        owner: query.owner,
-      },
-      signal,
-    });
-  }
-
-  getQualityIssue(issueId: string, signal?: AbortSignal) {
-    return this.request<QualityIssueRead>(
-      `/quality-issues/${encodeURIComponent(issueId)}`,
-      { signal },
-    );
-  }
-
-  disposeQualityIssue(
-    issueId: string,
-    payload: QualityIssueDisposition,
-    signal?: AbortSignal,
-  ) {
-    return this.request<QualityIssueRead>(
-      `/quality-issues/${encodeURIComponent(issueId)}/dispositions`,
-      { body: payload, method: "POST", signal },
-    );
-  }
-
-  listSnapshots(query: SnapshotListQuery = {}, signal?: AbortSignal) {
-    return this.request<DatasetSnapshotPageRead>("/snapshots", {
-      query: {
-        asset_key: query.assetKey,
-        cursor: query.cursor,
-        degraded: query.degraded,
-        limit: query.limit,
-      },
-      signal,
-    });
-  }
-
-  getSnapshot(snapshotId: string, signal?: AbortSignal) {
-    return this.request<DatasetSnapshotRead>(
-      `/snapshots/${encodeURIComponent(snapshotId)}`,
-      { signal },
-    );
-  }
-
-  evaluateFitness(
-    assetKey: string,
-    payload: FitnessEvaluationCreate,
-    signal?: AbortSignal,
-  ) {
-    return this.request<FitnessEvaluationRead>(
-      `/assets/${encodeURIComponent(assetKey)}/fitness-evaluations`,
-      { body: payload, method: "POST", signal },
-    );
-  }
-
-  listReleases(query: ReleaseListQuery = {}, signal?: AbortSignal) {
-    return this.request<AssetReleasePageRead>("/releases", {
-      query: {
-        asset_key: query.assetKey,
-        channel: query.channel,
-        cursor: query.cursor,
-        limit: query.limit,
-      },
-      signal,
-    });
-  }
-
-  publishRelease(
-    snapshotId: string,
-    payload: AssetReleaseCreate,
-    signal?: AbortSignal,
-  ) {
-    return this.request<PublishedAssetReleaseRead>(
-      `/snapshots/${encodeURIComponent(snapshotId)}/releases`,
-      { body: payload, method: "POST", signal },
-    );
-  }
-
-  query(payload: DataQueryCreate, signal?: AbortSignal) {
-    return this.request<DataQueryRead>("/query", {
-      body: payload,
-      method: "POST",
-      signal,
-    });
-  }
-
-  getLineage(
-    {
-      includeConsumers = false,
-      maxNodes = 200,
-      snapshotId,
-    }: {
-      includeConsumers?: boolean;
-      maxNodes?: number;
-      snapshotId: string;
-    },
-    signal?: AbortSignal,
-  ) {
-    return this.request<LineageGraphRead>("/lineage", {
-      query: {
-        include_consumers: includeConsumers,
-        max_nodes: maxNodes,
-        snapshot_id: snapshotId,
-      },
-      signal,
-    });
-  }
-
   private async request<TResponse>(
     path: string,
-    { body, headers, method = "GET", query, signal }: RequestOptions = {},
+    {
+      apiPrefix = DATA_PLATFORM_API_PREFIX,
+      body,
+      headers,
+      method = "GET",
+      query,
+      signal,
+    }: RequestOptions = {},
   ): Promise<TResponse> {
     const queryString = buildQueryString(query);
     const apiBaseUrl = getApiBaseUrl();
     let response: Response;
     try {
       response = await fetch(
-        `${apiBaseUrl}${DATA_PLATFORM_API_PREFIX}${path}${queryString}`,
+        `${apiBaseUrl}${apiPrefix}${path}${queryString}`,
         {
           body: body === undefined ? undefined : JSON.stringify(body),
           cache: "no-store",

@@ -30,18 +30,18 @@
 
 它执行 API Ruff、mypy、pytest，Web ESLint、TypeScript、Vitest、Next.js build，以及统一 CLI 和四环境 Compose 配置测试。test 环境成功或失败后都会清理容器和数据卷。
 
-`pyqlib==0.9.7` 没有 Linux arm64 wheel。隔离 test 镜像因此仅在 `linux/amd64` 安装
-`qlib-native` 并执行原生 Qlib 冒烟；在 Linux arm64 上执行同一完整验证时，核心测试集仍必须全部通过，
-原生 Qlib 用例会明确标记为可选跳过。Qlib 发布镜像仍须在受支持的 `linux/amd64` 构建机单独构建和验收，
-不能把 arm64 上的跳过记录当作 Qlib production 准入。
+`pyqlib==0.9.7` 没有 Linux arm64 wheel。WealthOS 在 `linux/amd64` 通过 `quant-qlib` 安装
+`wealth-quant[qlib]`，不再声明或测试平台内 Qlib 实现；Linux arm64 运行核心平台测试但不具备 Qlib
+Worker 能力。WealthQuant 自己负责 Qlib extra 的原生测试和独立发布门禁，WealthOS 只验证已发布制品与
+QuantGateway/Worker 接线。
 
 需要直接使用宿主机依赖时，等价的核心检查为：
 
 ```bash
 uv sync --project apps/api --frozen --dev
-uv run --directory apps/api ruff check . ../../packages/wealth_quant_data/src
-uv run --directory apps/api mypy app ../../packages/wealth_quant_data/src/wealth_quant_data
-uv run --directory apps/api pytest tests ../../packages/wealth_quant_data/tests
+uv run --directory apps/api ruff check .
+uv run --directory apps/api mypy app
+uv run --directory apps/api python -m pytest tests
 npm run lint --workspace web
 npm run typecheck --workspace web
 npm run test --workspace web
@@ -70,8 +70,8 @@ GitHub Actions 与本地开发共用以下入口，不要在 workflow 中复制�
 
 `policy`、`api`、`web` 是每次变更必过集合；`full` 在 linux/arm64 周度和手工执行。外部 S3
 验收由 `./scripts/wealth-os-ci s3` 在配置受保护 `DM64_S3_*` 凭据后执行，缺凭据必须失败，
-不得退化为 skip。amd64 API job 必须安装 `qlib-native` 并实际执行 Qlib 冒烟；arm64 只允许
-policy 登记的单个 Qlib skip。
+不得退化为 skip。amd64 API job 安装 `quant-qlib`，以已发布的 `wealth-quant[qlib]` 提供 Worker
+运行时；WealthOS 不再登记平台内 Qlib 测试或 arm64 Qlib skip。
 
 门禁、runner、冷/热预算、超时、skip 和 npm advisory 的机器权威是
 [CI policy](../../.github/ci-policy.json)。
@@ -83,9 +83,9 @@ policy 登记的单个 Qlib skip。
 按改动领域选择最小集合，再根据依赖关系扩大范围：
 
 ```bash
+uv run --directory apps/api pytest tests/test_python_package_architecture.py tests/test_standalone_standard_data_runtime.py -q
 uv run --directory apps/api pytest tests/test_auth.py -q
-uv run --directory apps/api pytest tests/test_data_platform_catalog_api.py tests/test_data_platform_operations_api.py -q
-uv run --directory apps/api pytest tests/test_data_platform_quality_release_api.py tests/test_data_platform_access_api.py -q
+uv run --directory apps/api pytest tests/test_data_platform_catalog_api.py tests/test_standard_data_module.py -q
 uv run --directory apps/api pytest tests/test_data_platform_tushare_connector.py tests/test_data_platform_akshare_connector.py -q
 uv run --directory apps/api pytest tests/test_watchlist_api.py tests/test_news_api.py -q
 uv run --directory apps/api pytest tests/test_portfolio_api.py tests/test_risk_api.py -q
@@ -95,24 +95,26 @@ uv run --directory apps/api pytest tests/test_settings_api.py tests/test_system_
 uv run --directory apps/api pytest tests/test_broker_api.py -q
 ```
 
+任何新增或重构后端功能都必须执行 Python 包架构守卫。测试需要证明公共 `wealth_os`
+导入不加载 FastAPI，功能层没有反向导入 API，并且至少一个进程内入口可在 Web 服务未启动时
+工作。具体实现规范见[WealthOS 后端开发规范](backend-architecture.md)，量化核心的独立测试由 `../wealth-quant` 工程负责。
+
 ### 数据平台与最终切换
 
-数据平台变化至少覆盖目录、来源、运行、质量、物化、Snapshot/Release、查询、SDK
+数据模块变化至少覆盖标准数据目录、外部来源、物化、SDK
 和最终切换的零兼容边界中受影响的链路：
 
 ```bash
 uv run --directory apps/api pytest \
   tests/test_data_platform_catalog_api.py \
-  tests/test_data_platform_operations_api.py \
-  tests/test_data_platform_quality_release_api.py \
-  tests/test_data_platform_access_api.py \
+  tests/test_standard_data_module.py \
   tests/test_data_platform_g7_milestone.py \
   tests/test_data_cutover_backend_switch.py \
   tests/test_data_module_legacy_inventory.py \
   -q
 ```
 
-验收重点是写入结果能通过 Run、Snapshot/Release、QueryReceipt 和 lineage 追溯，质量失败不会静默变成成功。运行和排障见[数据平台手册](../operations/data-platform.md)。
+验收重点是标准数据目录、来源配置、不可变分区与读取快照保持可追溯，来源或转换失败不会静默变成成功。运行和排障见[数据平台手册](../operations/data-platform.md)。
 
 ### 风控与订单
 

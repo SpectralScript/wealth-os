@@ -2,7 +2,7 @@
 
 类型：响应式产品契约与测试 fixture
 状态：当前测试契约
-最后核验：2026-08-12
+最后核验：2026-08-14
 权威范围：十个一级入口、全局 AI、正式页面状态、桌面/窄屏布局和跨模块恢复旅程
 
 ## 交付结论
@@ -12,11 +12,9 @@
 
 - 精确覆盖工作台、数据管理、投资研究、量化分析、组合管理、风险管理、投资决策、复盘、任务管理、
   设置十个一级入口，以及不占一级导航的全局 AI 抽屉。
-- `/home` 与 `/decisions` 已标为
-  `EXISTING`；`/quant`、`/tasks` 仍明确标为 `PLANNED`，其余可解析入口保持 `EXISTING`。AI 标为 `GLOBAL_ACTION`，不把目标 URL 或
-  fixture 冒充当前产品能力。
+- 十个模块表面均标为 `EXISTING`，其中只有 `/home` 是一级页面；其余模块的 canonical entry 指向具体子页面。AI 标为 `GLOBAL_ACTION`，不把目标 URL 或 fixture 冒充当前产品能力。
 - 当前已上线 `/settings/connections` 信息架构壳层和全局 AI 按钮/抽屉；连接列表、授权健康、AI Gateway、上下文和候选动作仍保持后续阶段边界，当前 UI 不伪造这些能力。
-- 最终十个一级入口已直接驱动桌面侧栏与窄屏 Sheet；`/quant`、`/tasks` 保持可聚焦且有禁用原因但无 href，`/learning` 已删除。
+- 最终十个一级入口已直接驱动桌面侧栏与窄屏 Sheet；九个容器入口保持可聚焦且无 href，点击只展开或收起二级菜单，`/learning` 已删除。
 - 量化与决策仍登记可用的过渡业务入口；任务管理不再登记 `/workflows`，因为旧 Workflow
   前端不会进入最终架构且已经物理删除。
 - 每个表面按统一顺序覆盖 `LOADING`、`EMPTY`、`READY`、`WAITING_HUMAN`、`BLOCKED`、
@@ -51,7 +49,7 @@ Dialog 焦点归还和 reduced motion。业务页面仍不得使用原生控件�
 ## 当前实现边界
 
 本清单本身仍是代表性状态契约，不承诺 77 个状态已经可在浏览器中访问。后续按 R01..R07 方向在现有 Next.js
-项目中逐轮确认并实施；当前已经上线 `/home`、`/decisions`、连接入口与 AI 抽屉外壳，
+项目中逐轮确认并实施；当前已经上线 `/home`、`/decisions/proposals`、连接入口与 AI 抽屉外壳，
 其余目标状态仍必须由对应切片实现并单独验收。
 
 生产页面实现必须以本清单为输入，按 `docs/development/frontend-ui.md` 复用组件，并按测试指南在 Chrome

@@ -17,41 +17,16 @@ def build_data_beat_schedule(
     queue: str,
 ) -> dict[str, dict[str, object]]:
     return {
-        "drain-data-platform-tasks": {
-            "task": "wealth_quant.data_platform.execute_tasks",
-            "schedule": 5.0,
-            "options": {"queue": queue},
-        },
-        "publish-data-platform-outbox": {
-            "task": "wealth_quant.data_platform.publish_outbox",
-            "schedule": 5.0,
-            "options": {"queue": queue},
-        },
-        "evaluate-data-platform-automations": {
-            "task": "wealth_quant.data_platform.evaluate_automations",
-            "schedule": crontab(minute="*"),
-            "options": {"queue": queue},
-        },
         "check-data-platform-source-health": {
             "task": "wealth_quant.data_platform.check_source_health",
             "schedule": crontab(minute="*"),
-            "options": {"queue": queue},
-        },
-        "release-data-platform-retries": {
-            "task": "wealth_quant.data_platform.release_retries",
-            "schedule": crontab(minute="*"),
-            "options": {"queue": queue},
-        },
-        "reclaim-data-platform-expired-attempts": {
-            "task": "wealth_quant.data_platform.reclaim_expired_attempts",
-            "schedule": crontab(minute="*/5"),
             "options": {"queue": queue},
         },
     }
 
 
 data_celery_app = Celery(
-    "wealth_quant_data",
+    "wealth_os_data",
     broker=settings.redis_url,
     include=["app.workers.data_platform_tasks"],
 )

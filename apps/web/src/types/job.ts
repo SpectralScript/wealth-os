@@ -11,8 +11,7 @@ export type JobType =
   | "python_backtest"
   | "python_parameter_scan"
   | "python_vectorized_scan"
-  | "python_strategy_validation"
-  | "qlib_workflow";
+  | "python_strategy_validation";
 
 export type JobStepRead = {
   id: string;

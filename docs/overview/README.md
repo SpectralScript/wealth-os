@@ -14,8 +14,9 @@
 3. [投资管理工作流](investment-workflow.md)：可信数据到研究、决策、手工执行事实和复盘的闭环。
 4. [系统功能架构](system-function-architecture.md)：模块职责、事实所有者和前后端分工。
 5. [系统架构](system-architecture.md)：代码、运行组件、存储、任务、隔离、连接和部署原则。
-6. [领域模型](domain-model.md)：聚合、关系、状态分层和不变量。
-7. [数据模块架构与用例](data-module-architecture.md)：DataAsset、Source、Run、Snapshot/Release、PIT、质量和血缘。
+6. [WealthQuant 集成架构](wealth-quant-integration.md)：双工程依赖、事实、调用、运行和兼容边界。
+7. [领域模型](domain-model.md)：聚合、关系、状态分层和不变量。
+8. [数据模块架构与用例](data-module-architecture.md)：DataAsset、Source、Run、Snapshot/Release、PIT、质量和血缘。
 
 量化依赖和隔离边界见[量化框架与技术边界](../reference/quant-frameworks.md)。
 

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20260814_0124"
+FINAL_REVISION = "20260818_0125"
 PRE_CLEANUP_REVISION = "20260730_0111"
 
 LEGACY_TABLES = frozenset(
@@ -179,4 +179,4 @@ def test_final_cleanup_migration_rejects_in_place_downgrade(tmp_path: Path) -> N
         succeeds=False,
     )
 
-    assert "不允许恢复为可重复创建的数据源" in completed.stdout + completed.stderr
+    assert "不支持恢复旧体系" in completed.stdout + completed.stderr

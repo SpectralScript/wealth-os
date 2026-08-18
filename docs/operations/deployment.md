@@ -36,17 +36,17 @@ Makefile 的 `staging-deploy` 和 `production-deploy` 只是快捷转发；高�
 | `compose.staging.yml` | staging 环境覆盖 |
 | `compose.production.yml` | production 环境覆盖 |
 
-staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `80/443` 入口。数据库、Redis、Data Worker/Scheduler、ClickHouse、MinIO、Prometheus 和 Grafana 默认只在 Compose 网络中可见；Research Worker/Scheduler 仅在启用研究执行 profile 时运行。Broker Worker/Scheduler 与 connector profile 属于待退役历史能力，不得进入新的 staging/production 拓扑。
+staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `80/443` 入口。数据库、Redis、Data Worker/Scheduler、ClickHouse、MinIO、Prometheus 和 Grafana 默认只在 Compose 网络中可见；Quant Worker/Scheduler 由当前兼容命名的 `research-execution` profile 启动。Broker Worker/Scheduler 与 connector profile 属于待退役历史能力，不得进入新的 staging/production 拓扑。
 
-`research-worker` 使用与 API 相同的不可变镜像，但以固定非 root 用户运行独立 Celery 进程，默认只消费 `research` 队列、并发数为 1。Worker 先从数据库准备经筛选的行情和数据平台 JSON 快照，再启动一次性子进程；子进程不继承数据库、Redis、JWT、数据源或外部连接凭证，并限制墙钟时间、CPU、进程数、文件描述符、输入/输出体积以及 Linux 下的地址空间。策略运行期不能回查数据库，字面量 `set_benchmark(...)` 会在执行前通过 AST 提取并预加载。
+`research-worker` 是保留服务名的 Quant Worker：它使用与 API 相同的不可变镜像，以固定非 root 用户运行独立 Celery 进程，只消费 `research` 队列中的四类 `quant_*` 结构化任务。Worker 通过唯一 QuantGateway adapter 调用固定 WealthQuant wheel，不接收、解析或执行任意 Python 源码。
 
-production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系统只读，只通过受控 tmpfs 写运行缓存。Sandbox Gateway 单独安装 `docker-cli` 并因访问 Docker socket 显式以 root 运行，但保持只读根、内部网络、固定协议和独立 profile。任何把 Docker socket 挂入 API、Worker 或 Web 的改动都应阻断发布。
+production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系统只读，只通过受控 tmpfs 写运行缓存。M6.11 已删除 Sandbox Gateway、`docker-cli` target 和 Docker socket 挂载；任何把 Docker socket 或任意源码执行能力重新引入 API、Worker 或 Web 的改动都应阻断发布。
 
 API production 镜像直接执行冻结环境中的 `.venv/bin/uvicorn`；不要改回 `uv run`，否则 `uv` 会尝试在只读 home 创建缓存，导致 `read_only: true` 容器启动失败。
 
-`research-scheduler` 负责每日绩效重建和每分钟检查陈旧研究 heartbeat：未达到最大尝试次数的任务回到 `queued` 并重新投递，耗尽尝试次数的任务进入 `timed_out`。它不负责正式数据维护，因此停用 `research-execution` profile 不会中断官方汇率更新。
+`research-scheduler` 负责每日绩效重建和每分钟检查陈旧 Quant Worker heartbeat：未达到最大尝试次数的原生量化任务回到 `queued` 并重新投递，耗尽尝试次数的任务进入 `timed_out`。它不负责正式数据维护，因此停用兼容命名的 `research-execution` profile 不会中断官方汇率更新。
 
-`data-worker` 只消费 `data` 核心队列；`data-scheduler` 默认每周二 08:30（Asia/Shanghai）投递 Federal Reserve H.10 FX 增量同步，在工作日 08:45、09:20、12:50 投递 A 股停复牌同步，在每日 07:30 投递策略健康扫描，并每 5 分钟唤醒一次到期告警重试。原文归档默认关闭；启用 `DOCUMENT_ARCHIVE_ENABLED` 后同样每 5 分钟投递一次公告 PDF 扫描。FX 回看 45 天，停复牌回看 7 天；对应开关和窗口为 `FX_AUTO_SYNC_*`、`TRADING_STATUS_AUTO_SYNC_*`、`STRATEGY_HEALTH_SCAN_*` 与 `DOCUMENT_ARCHIVE_*`。两者是始终运行的核心服务，不依赖 `research-execution` profile。Data Worker 仅接收数据库、Redis、数据源凭证、策略健康 webhook secret、归档对象存储凭证和核心任务配置，不接收 JWT、券商密钥或研究沙箱凭证；Data Scheduler 不接收 TuShare token、webhook secret 或对象存储凭证，只接收归档开关和主机白名单以完成配置校验。任务、不可变数据、质量问题、血缘、策略健康批次、告警投递和原文归档状态以 PostgreSQL 为事实来源，发布健康检查会定向 ping `data-worker`。
+`data-worker` 只消费 `data` 核心队列；`data-scheduler` 默认每周二 08:30（Asia/Shanghai）投递 Federal Reserve H.10 FX 增量同步，在工作日 08:45、09:20、12:50 投递 A 股停复牌同步，在每日 07:30 投递策略健康扫描，并每 5 分钟唤醒一次到期告警重试。原文归档默认关闭；启用 `DOCUMENT_ARCHIVE_ENABLED` 后同样每 5 分钟投递一次公告 PDF 扫描。FX 回看 45 天，停复牌回看 7 天；对应开关和窗口为 `FX_AUTO_SYNC_*`、`TRADING_STATUS_AUTO_SYNC_*`、`STRATEGY_HEALTH_SCAN_*` 与 `DOCUMENT_ARCHIVE_*`。两者是始终运行的核心服务，不依赖 `research-execution` profile。Data Worker 仅接收数据库、Redis、数据源凭证、策略健康 webhook secret、归档对象存储凭证和核心任务配置，不接收 JWT 或券商密钥；Data Scheduler 不接收 TuShare token、webhook secret 或对象存储凭证，只接收归档开关和主机白名单以完成配置校验。任务、不可变数据、质量问题、血缘、策略健康批次、告警投递和原文归档状态以 PostgreSQL 为事实来源，发布健康检查会定向 ping `data-worker`。
 
 公告 PDF 归档使用与研究制品相同的本地/S3 存储配置。production/staging 启用前必须注入 S3 凭证和精确小写主机白名单，确认 Data Worker 到白名单站点的受控 HTTPS 出口，并完成正常 PDF、超限文件、伪造媒体类型、跨主机重定向、私网 DNS 和上游超时演练。归档后正文提取在无应用 secret 的受限 `pypdf` 子进程中执行；还应演练损坏 PDF、加密 PDF、页数/字符截断、超时、纯扫描件 `requires_ocr` 和重试恢复。不要将 `DOCUMENT_ARCHIVE_ALLOWED_HOSTS` 配置为通配符，也不要为了通过抓取而关闭 TLS 或扩大到 CDN 全域。
 
@@ -74,31 +74,16 @@ master key；发布检查应验证这些能力不可达且没有外部网络写�
 数据和环境变量将在完成调用图、历史事实迁移和用户批准后退役；当前处置条件见
 [遗留执行最终处置清单](../project/wealth-os-legacy-execution-disposition.md)。
 
-development/test 默认使用无凭证子进程沙箱。staging/production 的 `research-execution` profile 会同时启动 Research Worker、Scheduler 和独立 Sandbox Gateway：Worker 不持有 Docker socket，Gateway 是唯一容器控制面；每次研究运行使用无网络、只读、非 root、无挂载且限资源的独立容器。
-
-部署环境默认 `RESEARCH_EXECUTION_ENABLED=false`。只有在独立 Gateway 镜像已推送、`/ready` 通过，并完成断网、超时、取消和残留容器清理演练后，才可将其改为 `true` 并启用 profile：
+WealthOS 在所有环境均不执行任意 Python 源码。staging/production 的兼容命名 `research-execution`
+profile 只启动 Quant Worker 与 Scheduler；启用前必须确认固定 WealthQuant wheel、公共契约、runtime 卷、
+Qlib 可选依赖和 stale recovery 均通过验收：
 
 ```bash
 ./scripts/wealth-os staging up --profile research-execution
 ```
 
-Gateway 挂载 Docker socket，因此只能运行固定命令和固定研究镜像，不接收镜像名、命令、挂载或网络参数。不得把 Gateway 端口发布到宿主机或公网。
-
-Qlib 原生研究使用与普通研究镜像分离的 `QLIB_SANDBOX_IMAGE`。该镜像必须由 `infra/docker/api.Dockerfile` 的 `qlib-sandbox` target 构建，固定 `pyqlib==0.9.7`，并与 API、Gateway 一起推送为同一发布版本：
-
-```bash
-docker build --target qlib-sandbox \
-  -t "${QLIB_SANDBOX_IMAGE}" \
-  -f infra/docker/api.Dockerfile .
-docker push "${QLIB_SANDBOX_IMAGE}"
-```
-
-`pyqlib==0.9.7` 当前只提供 Linux x86_64 wheel，不提供 Linux arm64 wheel。因此
-`qlib-sandbox` target 会在非 `linux/amd64` 目标上失败关闭；Qlib production 镜像必须在
-受控的 `linux/amd64` 构建机生成并按 digest 部署。普通 API/Web 和不含 Qlib 原生冒烟的核心
-test 镜像仍可在 arm64 构建，不能通过架构模拟或跳过记录伪造 Qlib 准入。
-
-启用 `research-execution` profile 前必须确认最终 Compose 中 `SANDBOX_QLIB_CONTAINER_IMAGE` 等于审核过的镜像 tag/digest，并单独演练 Qlib 成功、版本不匹配、超时、内存超限和取消。Gateway 只在任务类型为 `qlib_workflow` 时选择该镜像；普通 Python 研究继续使用 `API_IMAGE`。Qlib 容器同样无网络、只读、非 root、无挂载且不接触应用 secret，临时 Recorder 不挂载到宿主机。
+原生 Qlib 唯一通过 `quant_qlib_workflow` 交给安装 WealthQuant `qlib` extra 的 Quant Worker。本地
+Python 研究则直接安装并导入 WealthQuant，不经过 WealthOS API 或 Worker。
 
 固定 project name：
 
@@ -187,7 +172,7 @@ API 镜像可跨环境复用。`NEXT_PUBLIC_API_BASE_URL` 在 Next.js build 时�
 4. 已存在 PostgreSQL 时执行备份；首次部署明确记录跳过。
 5. 启动 PostgreSQL、Redis 并等待健康。
 6. 使用新 API 镜像执行 `alembic upgrade head`。
-7. 启动 API、Web、Caddy 和已批准 profiles；当前部署环境不启用 `research-execution`。
+7. 启动 API、Web、Caddy 和已批准 profiles；首次非开发部署前须完成 M6.1，未批准时不启用 `research-execution`。
 8. 从容器网络检查 API、Web、Caddy 与服务健康。
 9. 输出环境、版本、镜像和容器摘要。
 
@@ -225,12 +210,11 @@ API 健康检查会实时验证 PostgreSQL、Redis 和制品存储。数据库�
 ./scripts/wealth-os <environment> logs data-scheduler
 ./scripts/wealth-os <environment> logs research-worker
 ./scripts/wealth-os <environment> logs research-scheduler
-./scripts/wealth-os <environment> logs sandbox-gateway
 ./scripts/wealth-os <environment> logs api
 ./scripts/wealth-os <environment> ps
 ```
 
-development 中 Redis 或 Worker 暂时不可用时，新异步请求返回 `503` 并保留失败 `JobRun`；Worker 异常退出后，Scheduler 默认在 heartbeat 超过 300 秒时回收，最多执行 2 次。部署环境若未显式开启强隔离执行开关则返回 `403`。同步 Python 研究端点已经移除，不能绕过队列降级为 API 进程内执行。
+development 中 Redis 或 Worker 暂时不可用时，新异步请求返回 `503` 并保留失败 `JobRun`；Worker 异常退出后，Scheduler 默认在 heartbeat 超过 300 秒时回收，最多执行 2 次。同步 Python 研究端点已经移除，不能绕过 QuantGateway 将源码或旧任务降级为 API 进程内执行。
 
 ## GitHub Actions 与兼容入口
 

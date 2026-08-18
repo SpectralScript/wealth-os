@@ -138,7 +138,7 @@ export function TradingRiskPanel({
     ReconciliationIssueResolve["status"]
   >("resolved");
   const [resolutionNote, setResolutionNote] = useState("");
-  const latestRiskSnapshot = overview.risk_snapshots?.[0];
+  const latestRiskSnapshot = overview.wealth_quant_risk_receipts?.[0];
   const portfolioCurrency =
     overview.portfolios.find(
       (portfolio) => portfolio.id === overview.context.portfolio_id,
@@ -686,7 +686,7 @@ export function TradingRiskPanel({
               action={
                 <EmptyActionGroup label="券商对账巡检路径">
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/decisions">查看外部事实</Link>
+                    <Link href="/decisions/external-facts">查看外部事实</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/portfolio/accounts">管理组合账户</Link>
@@ -730,8 +730,8 @@ export function TradingRiskPanel({
                   <EvidenceList
                     className="bg-muted/20"
                     emptyActionItems={[
-                      { href: "/decisions", label: "查看投资决策" },
-                      { href: "/data/runs", label: "查看同步任务", variant: "outline" },
+                      { href: "/decisions/proposals", label: "查看投资决策" },
+                      { href: "/data/sources", label: "查看同步任务", variant: "outline" },
                     ]}
                     emptyActionsLabel="风控证据恢复路径"
                     emptyDescription="暂无检查证据"
@@ -747,7 +747,7 @@ export function TradingRiskPanel({
               action={
                 <EmptyActionGroup label="交易前检查恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/decisions">查看投资决策</Link>
+                    <Link href="/decisions/proposals">查看投资决策</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href="/portfolio/accounts">配置组合账户</Link>
@@ -788,12 +788,10 @@ export function TradingRiskPanel({
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button asChild size="sm">
-                    <Link href={`/data/quality/${encodeURIComponent(issue.id)}`}>
-                      处理这个质量问题
-                    </Link>
+                    <Link href="/data/assets">查看相关标准数据</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/data/runs">查看同步任务</Link>
+                    <Link href="/data/sources">查看同步任务</Link>
                   </Button>
                 </div>
               </CardContent>
@@ -807,7 +805,7 @@ export function TradingRiskPanel({
                     <Link href="/data/sources">检查数据源</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/data/runs">查看同步任务</Link>
+                    <Link href="/data/sources">查看同步任务</Link>
                   </Button>
                 </EmptyActionGroup>
               }
@@ -853,7 +851,7 @@ export function TradingRiskPanel({
                     <Link href="/portfolio/accounts">配置组合账户</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/decisions">查看外部事实</Link>
+                    <Link href="/decisions/external-facts">查看外部事实</Link>
                   </Button>
                 </EmptyActionGroup>
               }

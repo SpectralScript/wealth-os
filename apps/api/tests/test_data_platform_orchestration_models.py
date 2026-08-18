@@ -510,7 +510,7 @@ def test_sqlite_migration_round_trip_creates_orchestration_facts(
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
         }
 
-    assert revision == ("20260814_0124",)
+    assert revision == ("20260818_0125",)
     assert {
         "data_automation_policies",
         "data_runs",

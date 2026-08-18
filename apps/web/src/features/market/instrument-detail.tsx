@@ -443,7 +443,7 @@ export function InstrumentDetail({
             <EmptyState
               actionItems={[
                 { href: "/research/watchlists", label: "检查观察清单" },
-                { href: "/data/runs", label: "查看数据同步", variant: "outline" },
+                { href: "/data/sources", label: "查看数据同步", variant: "outline" },
               ]}
               actionsLabel="标的详情恢复路径"
               title="无法加载标的详情"
@@ -663,7 +663,7 @@ export function InstrumentDetail({
               <EmptyState title="暂无公司行动"
                 action={
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/data/runs">同步公司行动</Link>
+                    <Link href="/data/sources">同步公司行动</Link>
                   </Button>
                 }
               >
@@ -806,7 +806,7 @@ export function InstrumentDetail({
                     <Link href="/research/events">查看事件监测</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/data/runs">同步事件数据</Link>
+                    <Link href="/data/sources">同步事件数据</Link>
                   </Button>
                 </EmptyActionGroup>
               }

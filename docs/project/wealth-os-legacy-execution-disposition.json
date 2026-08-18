@@ -17,7 +17,7 @@
       "apps/api/app/models/order.py",
       "apps/api/app/models/rebalance.py"
     ],
-    "sha256": "5e047aeb9234ede92d7e544e8f540a7e72b0abd3afce7c4f3eb67e023406dfe5"
+    "sha256": "7671f0cdfd2d1ba40688713a17b7d43cb0439f8e8263af7f57123e57e27059a7"
   },
   "destruction_authorization": {
     "required": true,
@@ -440,7 +440,7 @@
     {
       "legacy_data_id": "LEG-DATA-005",
       "name": "目标与再平衡",
-      "tables": ["target_portfolios", "target_positions", "target_position_factor_exposures", "target_strategy_contributions", "rebalance_proposals", "rebalance_legs", "rebalance_fx_requirements", "rebalance_adjustments"]
+      "tables": ["target_portfolios", "target_positions", "target_position_factor_exposures", "rebalance_proposals", "rebalance_legs", "rebalance_fx_requirements", "rebalance_adjustments"]
     },
     {
       "legacy_data_id": "LEG-DATA-006",
@@ -746,23 +746,6 @@
     {
       "id": "LEG-DISP-018",
       "legacy_data_id": "LEG-DATA-005",
-      "table": "target_strategy_contributions",
-      "model": "TargetStrategyContribution",
-      "source": "apps/api/app/models/rebalance.py",
-      "disposition": "KEEP",
-      "state_rules": ["STATE-PRESERVE-ALL"],
-      "foreign_keys": ["strategy_id->strategies.id:RESTRICT", "strategy_run_id->strategy_runs.id:RESTRICT", "strategy_version_id->strategy_versions.id:RESTRICT", "target_portfolio_id->target_portfolios.id:CASCADE", "target_position_id->target_positions.id:CASCADE"],
-      "write_set": "REBALANCE_WRITE",
-      "read_set": "TRADING_READ",
-      "retention": "RET-DECISION-7Y",
-      "backup": "BKP-CURRENT",
-      "rollback": "RB-KEEP",
-      "migration_target": "继续作为策略资金袖套与目标贡献证据。",
-      "delete_candidate_fields": []
-    },
-    {
-      "id": "LEG-DISP-019",
-      "legacy_data_id": "LEG-DATA-005",
       "table": "rebalance_proposals",
       "model": "RebalanceProposal",
       "source": "apps/api/app/models/rebalance.py",
@@ -778,7 +761,7 @@
       "delete_candidate_fields": ["converted_at 与转订单语义"]
     },
     {
-      "id": "LEG-DISP-020",
+      "id": "LEG-DISP-019",
       "legacy_data_id": "LEG-DATA-005",
       "table": "rebalance_legs",
       "model": "RebalanceLeg",
@@ -795,7 +778,7 @@
       "delete_candidate_fields": ["order_plan_id"]
     },
     {
-      "id": "LEG-DISP-021",
+      "id": "LEG-DISP-020",
       "legacy_data_id": "LEG-DATA-005",
       "table": "rebalance_fx_requirements",
       "model": "RebalanceFxRequirement",
@@ -812,7 +795,7 @@
       "delete_candidate_fields": ["fx_conversion_plan_id 的自动执行衔接语义"]
     },
     {
-      "id": "LEG-DISP-022",
+      "id": "LEG-DISP-021",
       "legacy_data_id": "LEG-DATA-005",
       "table": "rebalance_adjustments",
       "model": "RebalanceAdjustment",
@@ -829,7 +812,7 @@
       "delete_candidate_fields": []
     },
     {
-      "id": "LEG-DISP-023",
+      "id": "LEG-DISP-022",
       "legacy_data_id": "LEG-DATA-006",
       "table": "reconciliation_runs",
       "model": "ReconciliationRun",
@@ -846,7 +829,7 @@
       "delete_candidate_fields": ["binding_id", "主动补拉调度语义"]
     },
     {
-      "id": "LEG-DISP-024",
+      "id": "LEG-DISP-023",
       "legacy_data_id": "LEG-DATA-006",
       "table": "reconciliation_issues",
       "model": "ReconciliationIssue",
@@ -863,7 +846,7 @@
       "delete_candidate_fields": ["order_id 的执行阻断耦合"]
     },
     {
-      "id": "LEG-DISP-025",
+      "id": "LEG-DISP-024",
       "legacy_data_id": "LEG-DATA-007",
       "table": "broker_statement_imports",
       "model": "BrokerStatementImport",
@@ -880,7 +863,7 @@
       "delete_candidate_fields": []
     },
     {
-      "id": "LEG-DISP-026",
+      "id": "LEG-DISP-025",
       "legacy_data_id": "LEG-DATA-007",
       "table": "broker_statement_entries",
       "model": "BrokerStatementEntry",

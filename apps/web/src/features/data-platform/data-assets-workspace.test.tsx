@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationProvider } from "@/components/ui/notification";
 import { DataAssetsWorkspace } from "@/features/data-platform/data-assets-workspace";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
-import { DataPlatformApiError, type DataPlatformClient } from "@/lib/api/data-platform";
+import type { DataPlatformClient } from "@/lib/api/data-platform";
 import type { StandardDataItemPageRead } from "@/types/data-platform";
 
 const replace = vi.fn();
@@ -27,8 +27,8 @@ beforeEach(() => {
   replace.mockReset();
 });
 
-describe("标准数据目录与正式物化", () => {
-  it("展示三级分类、主键和正式存储入口", async () => {
+describe("标准数据目录与 WealthQuant 事实切换", () => {
+  it("展示三级分类、主键和 WealthQuant Snapshot 入口", async () => {
     useClient({ listStandardData: vi.fn().mockResolvedValue(standardDataPage) });
 
     renderWithQuery(<DataAssetsWorkspace />);
@@ -36,147 +36,45 @@ describe("标准数据目录与正式物化", () => {
     expect(await screen.findByRole("button", { name: /股票.*1/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /A 股.*1/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /行情数据.*1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /分区与存储/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Snapshot 与分区/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /查询与接入/ })).toBeTruthy();
     expect(screen.getAllByText("按主键幂等写入").length).toBeGreaterThan(0);
   });
 
-  it("只读展示 L2 Parquet 分区和 L1 输入身份", async () => {
-    const listStandardDataPartitions = vi.fn().mockResolvedValue(partitionOverview);
+  it("只读展示 WealthQuant L2 Snapshot、Parquet 和冻结的 L1 输入", async () => {
+    const listQuantDataSnapshots = vi.fn().mockResolvedValue(quantSnapshots);
     useClient({
       listStandardData: vi.fn().mockResolvedValue(standardDataPage),
-      listStandardDataPartitions,
+      listQuantDataSnapshots,
     });
 
     renderWithQuery(<DataAssetsWorkspace />);
-    fireEvent.click(await screen.findByRole("button", { name: /分区与存储/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Snapshot 与分区/ }));
 
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("heading", { name: "分区与存储 · A 股日行情" })).toBeTruthy();
-    expect(await within(dialog).findByText("000001.SZ")).toBeTruthy();
-    expect(within(dialog).getByText(/业务主键：ts_code \+ trade_date/)).toBeTruthy();
-    expect(within(dialog).getByText("1 个来源分区")).toBeTruthy();
-    expect(listStandardDataPartitions).toHaveBeenCalledWith(
-      "cn_a_daily_bars",
-      "all",
-      expect.anything(),
-    );
-    expect(within(dialog).queryByRole("button", { name: /删除|重新获取/ })).toBeNull();
+    expect(within(dialog).getByRole("heading", { name: "Snapshot 与分区 · A 股日行情" })).toBeTruthy();
+    expect(await within(dialog).findByText("m6_12_cn_a_daily_bars_v1")).toBeTruthy();
+    expect(within(dialog).getByText("month=2026-07")).toBeTruthy();
+    expect(within(dialog).getByText("1 个 Snapshot")).toBeTruthy();
+    expect(within(dialog).getByText("1 个分区引用")).toBeTruthy();
+    expect(listQuantDataSnapshots).toHaveBeenCalledWith("cn_a_daily_bars", expect.anything());
+    expect(within(dialog).queryByRole("button", { name: /物化|刷新|删除/ })).toBeNull();
   });
 
-  it("按对象物化并展示本次读取快照", async () => {
-    const readStandardData = vi.fn().mockResolvedValue(materializedRead);
+  it("查询与接入只给出 WealthQuant 公共包和有界读取语义", async () => {
+    const listQuantDataSnapshots = vi.fn().mockResolvedValue(quantSnapshots);
     useClient({
       listStandardData: vi.fn().mockResolvedValue(standardDataPage),
-      readStandardData,
+      listQuantDataSnapshots,
     });
 
     renderWithQuery(<DataAssetsWorkspace />);
     fireEvent.click(await screen.findByRole("button", { name: /查询与接入/ }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("数据对象"), {
-      target: { value: "000001.SZ" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "物化并固定本次读取" }));
-
-    expect(await within(dialog).findByText("全部复用已有分区")).toBeTruthy();
-    expect(within(dialog).getByText(materializedRead.snapshot_hash)).toBeTruthy();
-    expect(within(dialog).getByText("1 → 1 → 1 行")).toBeTruthy();
-    await waitFor(() =>
-      expect(readStandardData).toHaveBeenCalledWith(
-        "cn_a_daily_bars",
-        expect.objectContaining({
-          object_ids: ["000001.SZ"],
-          refresh: "if_missing_or_stale",
-        }),
-      ),
-    );
-  });
-
-  it.each([
-    {
-      emptyReason: "materialized_partitions_empty" as const,
-      partitionRows: 0,
-      rangeRows: 0,
-      title: "已完成物化，但分区内没有标准数据",
-      detail: /核对数据对象、日期范围及来源接口覆盖/,
-    },
-    {
-      emptyReason: "no_rows_in_range" as const,
-      partitionRows: 4,
-      rangeRows: 0,
-      title: "分区有数据，但当前时间范围没有匹配记录",
-      detail: /有效区间类数据会按区间重叠关系自动匹配/,
-    },
-    {
-      emptyReason: "filters_excluded_all" as const,
-      partitionRows: 4,
-      rangeRows: 1,
-      title: "筛选条件排除了全部记录",
-      detail: /修改或清除筛选条件后重试/,
-    },
-  ])("区分空结果原因：$emptyReason", async ({ emptyReason, partitionRows, rangeRows, title, detail }) => {
-    const readStandardData = vi.fn().mockResolvedValue({
-      ...materializedRead,
-      empty_reason: emptyReason,
-      matched_row_count: 0,
-      partition_row_count: partitionRows,
-      range_row_count: rangeRows,
-      row_count: 0,
-      rows: [],
-    });
-    useClient({
-      listStandardData: vi.fn().mockResolvedValue(standardDataPage),
-      readStandardData,
-    });
-
-    renderWithQuery(<DataAssetsWorkspace />);
-    fireEvent.click(await screen.findByRole("button", { name: /查询与接入/ }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("数据对象"), {
-      target: { value: "000001.SZ" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "物化并固定本次读取" }));
-
-    expect(await within(dialog).findByText(title)).toBeTruthy();
-    expect(within(dialog).getByText(detail)).toBeTruthy();
-    expect(within(dialog).getByText(`${partitionRows} → ${rangeRows} → 0 行`)).toBeTruthy();
-  });
-
-  it("固定来源禁用且需要新拉取时展示明确错误", async () => {
-    const readStandardData = vi.fn().mockRejectedValue(
-      new DataPlatformApiError({
-        category: "configuration",
-        code: "source_disabled",
-        diagnostics: {
-          connector_code: "tushare",
-          item_code: "cn_a_daily_bars",
-          stage: "source_disabled",
-        },
-        message:
-          "A 股日行情的固定数据源 tushare 已禁用，无法拉取新的 L1 数据。已存储的标准数据仍可读取；需要补齐或刷新时请先启用该数据源。",
-        retryable: false,
-        status: 409,
-        suggestion: "如需补齐或刷新数据，请先启用固定数据源；已有标准数据仍可直接读取。",
-        title: "固定数据源已禁用",
-      }),
-    );
-    useClient({
-      listStandardData: vi.fn().mockResolvedValue(standardDataPage),
-      readStandardData,
-    });
-
-    renderWithQuery(<DataAssetsWorkspace />);
-    fireEvent.click(await screen.findByRole("button", { name: /查询与接入/ }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("数据对象"), {
-      target: { value: "000001.SZ" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "物化并固定本次读取" }));
-
-    expect(await within(dialog).findByText("固定数据源已禁用")).toBeTruthy();
-    expect(within(dialog).getByText(/已存储的标准数据仍可读取/)).toBeTruthy();
-    expect(within(dialog).getByText("source_disabled")).toBeTruthy();
+    expect(await within(dialog).findByText("独立 Python 包")).toBeTruthy();
+    expect(within(dialog).getByText("WealthOS 只读 API")).toBeTruthy();
+    expect(within(dialog).getByText(/读取必须绑定完整契约和有界分区/)).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: /物化并固定/ })).toBeNull();
   });
 
   it("实时数据不显示持久化分区入口", async () => {
@@ -185,7 +83,7 @@ describe("标准数据目录与正式物化", () => {
     renderWithQuery(<DataAssetsWorkspace />);
 
     expect(await screen.findAllByText("A 股实时行情")).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /分区与存储/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Snapshot 与分区/ })).toBeNull();
     expect(screen.getByRole("button", { name: /查询与接入/ })).toBeTruthy();
   });
 });
@@ -322,50 +220,37 @@ const liveStandardDataPage: StandardDataItemPageRead = {
   total: 1,
 };
 
-const partitionOverview = {
-  entries: [
-    {
-      byte_size: 4096,
-      converter_ref: "cn_a_daily_bars_v2",
-      fresh_until: "2026-08-15T10:30:00Z",
-      input_hash: `sha256:${"2".repeat(64)}`,
-      item_code: "cn_a_daily_bars",
-      materialized_at: "2026-08-14T10:00:00Z",
-      object_hash: `sha256:${"3".repeat(64)}`,
-      object_uri: "https://data.test/canonical/l2/daily.parquet",
-      partition_id: "00000000-0000-4000-8000-000000000002",
-      partition_key: "month=2026-07",
-      primary_key: ["ts_code", "trade_date"],
-      range_end: "2026-08-01T00:00:00Z",
-      range_start: "2026-07-01T00:00:00Z",
-      row_count: 1024,
-      scope_identity: "000001.SZ",
-      scope_kind: "instrument",
-      source_partition_ids: ["00000000-0000-4000-8000-000000000001"],
+const quantSnapshots = [
+  {
+    as_of: "2026-08-01T00:00:00Z",
+    byte_count: 4096,
+    created_at: "2026-08-01T00:01:00Z",
+    disposition: "canonical",
+    identity: {
+      asset_key: "cn_a_daily_bars",
+      contract_hash: `sha256:${"1".repeat(64)}`,
+      contract_version: 1,
+      layer: "standard",
+      manifest_hash: `sha256:${"2".repeat(64)}`,
+      snapshot_id: "m6_12_cn_a_daily_bars_v1",
     },
-  ],
-  fresh_count: 1,
-  item_code: "cn_a_daily_bars",
-  row_count: 1024,
-  stale_count: 0,
-  total: 1,
-};
-
-const materializedRead = {
-  fresh_until: "2026-08-15T10:30:00Z",
-  item_code: "cn_a_daily_bars",
-  materialization_status: "reused" as const,
-  materialized_at: "2026-08-14T10:00:00Z",
-  object_ids: ["000001.SZ"],
-  partition_ids: ["00000000-0000-4000-8000-000000000002"],
-  partition_row_count: 1,
-  range_row_count: 1,
-  matched_row_count: 1,
-  empty_reason: null,
-  row_count: 1,
-  rows: [{ trade_date: "2026-07-31", ts_code: "000001.SZ" }],
-  snapshot_hash: `sha256:${"4".repeat(64)}`,
-  snapshot_id: "00000000-0000-4000-8000-000000000003",
-  storage_scope: "instrument" as const,
-  truncated: false,
-};
+    input_snapshot_ids: ["m6_12_tushare_daily_l1_v1"],
+    partition_count: 1,
+    partitions: [
+      {
+        byte_count: 4096,
+        effective_end: "2026-08-01T00:00:00Z",
+        effective_start: "2026-07-01T00:00:00Z",
+        input_snapshot_ids: ["m6_12_tushare_daily_l1_v1"],
+        known_end: "2026-08-01T00:00:00Z",
+        known_start: "2026-07-01T00:00:00Z",
+        object_hash: `sha256:${"3".repeat(64)}`,
+        partition_key: { month: "2026-07" },
+        row_count: 1024,
+        schema_hash: `sha256:${"4".repeat(64)}`,
+      },
+    ],
+    quality_status: "pass",
+    row_count: 1024,
+  },
+];

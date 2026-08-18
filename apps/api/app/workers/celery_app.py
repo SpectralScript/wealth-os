@@ -6,11 +6,11 @@ from app.core.config import get_settings
 settings = get_settings()
 
 celery_app = Celery(
-    "wealth_quant",
+    "wealth_os_quant",
     broker=settings.redis_url,
     include=[
         "app.workers.performance_tasks",
-        "app.workers.research_tasks",
+        "app.workers.quant_tasks",
     ],
 )
 celery_app.conf.update(
@@ -34,8 +34,8 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(hour=20, minute=30),
         "options": {"queue": settings.celery_research_queue},
     },
-    "recover-stale-research-jobs": {
-        "task": "wealth_quant.research.recover_stale",
+    "recover-stale-quant-jobs": {
+        "task": "wealth_os.quant.recover_stale",
         "schedule": 60.0,
     },
 }

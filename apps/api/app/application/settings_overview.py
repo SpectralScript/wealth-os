@@ -96,5 +96,6 @@ def count_system_issues(system_status: SystemStatusResponse) -> int:
         system_status.backups,
         system_status.deployment,
         system_status.strategy_health_alerting,
+        system_status.quant_runtime,
     ]
     return sum(1 for component in components if component.status != "ok")

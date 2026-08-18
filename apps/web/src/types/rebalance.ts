@@ -30,7 +30,6 @@ export type TargetPositionRead = {
   industry_lookthrough: Record<string, unknown>;
   target_weight: string;
   rationale: string | null;
-  strategy_contributions: TargetStrategyContributionRead[];
   factor_exposures: TargetPositionFactorExposureRead[];
   created_at: string;
 };
@@ -42,22 +41,6 @@ export type TargetPositionFactorExposureRead = {
   factor_code: string;
   model_code: string;
   exposure: string;
-  created_at: string;
-};
-
-export type TargetStrategyContributionRead = {
-  id: string;
-  target_portfolio_id: string;
-  target_position_id: string;
-  strategy_id: string;
-  strategy_version_id: string;
-  strategy_run_id: string | null;
-  strategy_code: string;
-  strategy_version: string;
-  sleeve_weight: string;
-  instrument_weight: string;
-  contribution_weight: string;
-  rationale: string | null;
   created_at: string;
 };
 
@@ -77,28 +60,8 @@ export type TargetPortfolioRead = {
   rationale: string | null;
   input_snapshot: Record<string, unknown>;
   positions: TargetPositionRead[];
-  strategy_contributions: TargetStrategyContributionRead[];
   created_at: string;
   updated_at: string;
-};
-
-export type MultiStrategyTargetCreate = {
-  portfolio_id: string;
-  name: string;
-  as_of: string;
-  cash_target_weight: string;
-  rationale?: string | null;
-  sleeves: Array<{
-    strategy_version_id: string;
-    strategy_run_id?: string | null;
-    allocation_weight: string;
-    positions: Array<{
-      market: string;
-      symbol: string;
-      instrument_weight: string;
-      rationale?: string | null;
-    }>;
-  }>;
 };
 
 export type RebalanceCalculateRequest = {

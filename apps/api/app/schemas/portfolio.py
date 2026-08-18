@@ -77,11 +77,6 @@ class PositionLotRead(BaseModel):
     opened_by_trade_id: str | None
     source_type: str
     source_id: str | None
-    strategy_id: str | None
-    strategy_version_id: str | None
-    strategy_run_id: str | None
-    strategy_code: str | None
-    strategy_version: str | None
     opened_at: datetime
     original_quantity: Decimal
     remaining_quantity: Decimal

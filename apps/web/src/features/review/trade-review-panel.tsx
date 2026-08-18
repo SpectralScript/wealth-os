@@ -76,7 +76,7 @@ export function TradeReviewPanel({
             action={
               <EmptyActionGroup label="可复盘成交恢复路径">
                 <Button asChild size="sm">
-                  <Link href="/decisions">查看外部事实</Link>
+                  <Link href="/decisions/external-facts">查看外部事实</Link>
                 </Button>
               </EmptyActionGroup>
             }
@@ -210,7 +210,7 @@ export function TradeReviewPanel({
                   <a href="#trade-review-trade">选择成交复盘</a>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/decisions">查看外部事实</Link>
+                  <Link href="/decisions/external-facts">查看外部事实</Link>
                 </Button>
               </EmptyActionGroup>
             }
@@ -310,14 +310,14 @@ function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
     {
       label: "关联决策",
       value: trade.order_plan_id ? (
-        <Link href="/decisions">查看关联决策</Link>
+        <Link href="/decisions/proposals">查看关联决策</Link>
       ) : (
         "决策信息待补齐"
       ),
     },
     {
       label: "外部执行事实",
-      value: <Link href="/decisions">查看执行事实</Link>,
+      value: <Link href="/decisions/external-facts">查看执行事实</Link>,
     },
   ];
 

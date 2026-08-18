@@ -311,6 +311,8 @@ def capture_portfolio_ledger_snapshot(
         )
 
     for lot in position_lots:
+        retired_lineage = lot.provenance.get("retired_quant_lineage")
+        quant_lineage = retired_lineage if isinstance(retired_lineage, dict) else {}
         db.add(
             PositionLotLedgerSnapshot(
                 ledger_snapshot_id=snapshot.id,
@@ -321,11 +323,13 @@ def capture_portfolio_ledger_snapshot(
                 opened_by_trade_id=lot.opened_by_trade_id,
                 source_type=lot.source_type,
                 source_id=lot.source_id,
-                strategy_id=lot.strategy_id,
-                strategy_version_id=lot.strategy_version_id,
-                strategy_run_id=lot.strategy_run_id,
-                strategy_code=lot.strategy_code,
-                strategy_version=lot.strategy_version,
+                strategy_id=_optional_text(quant_lineage.get("strategy_id")),
+                strategy_version_id=_optional_text(
+                    quant_lineage.get("strategy_version_id")
+                ),
+                strategy_run_id=_optional_text(quant_lineage.get("strategy_run_id")),
+                strategy_code=_optional_text(quant_lineage.get("strategy_code")),
+                strategy_version=_optional_text(quant_lineage.get("strategy_version")),
                 opened_at=lot.opened_at,
                 original_quantity=lot.original_quantity,
                 remaining_quantity=lot.remaining_quantity,
@@ -508,11 +512,7 @@ def _snapshot_payload(
                 "opened_by_trade_id": lot.opened_by_trade_id,
                 "source_type": lot.source_type,
                 "source_id": lot.source_id,
-                "strategy_id": lot.strategy_id,
-                "strategy_version_id": lot.strategy_version_id,
-                "strategy_run_id": lot.strategy_run_id,
-                "strategy_code": lot.strategy_code,
-                "strategy_version": lot.strategy_version,
+                "retired_quant_lineage": lot.provenance.get("retired_quant_lineage"),
                 "opened_at": _datetime_text(lot.opened_at),
                 "original_quantity": _decimal_text(lot.original_quantity),
                 "remaining_quantity": _decimal_text(lot.remaining_quantity),
@@ -530,6 +530,10 @@ def _snapshot_payload(
 
 def _decimal_text(value: Decimal) -> str:
     return format(value.normalize(), "f")
+
+
+def _optional_text(value: object) -> str | None:
+    return str(value) if value is not None else None
 
 
 def _datetime_text(value: datetime) -> str:

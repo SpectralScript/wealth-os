@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";

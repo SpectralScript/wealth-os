@@ -62,10 +62,24 @@ G1_TABLES_BY_REVISION = {
 }
 G1_TABLES = frozenset().union(*G1_TABLES_BY_REVISION.values())
 POST_G1_COLUMNS = {
-    "data_sources": frozenset({"health_check_interval_seconds"}),
+    "data_sources": frozenset({"connector_code", "health_check_interval_seconds"}),
     "data_assets": frozenset({"data_layer", "asset_subtype"}),
 }
 POST_G1_INDEXES = {"data_assets": frozenset({"ix_data_assets_data_layer"})}
+POST_G1_UNIQUE_CONSTRAINTS = {
+    "data_sources": frozenset({("connector_code",)}),
+    "source_connectors": frozenset({("id", "code")}),
+}
+POST_G1_FOREIGN_KEYS = {
+    "data_sources": frozenset(
+        {
+            (
+                ("source_connector_id", "connector_code"),
+                ("source_connectors.id", "source_connectors.code"),
+            )
+        }
+    )
+}
 
 G1_REPOSITORY_PROTOCOLS = {
     "SourceConnectorRepository",
@@ -872,7 +886,7 @@ def test_empty_sqlite_upgrade_and_whole_g1_round_trip(tmp_path: Path) -> None:
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             )
         }
-    assert revision == ("20260814_0124",)
+    assert revision == ("20260818_0125",)
     assert G1_TABLES <= final_tables
     assert "legacy_dataset_snapshots" not in final_tables
 
@@ -897,6 +911,12 @@ def _assert_postgresql_schema_matches_metadata(
     *,
     excluded_columns: dict[str, frozenset[str]] | None = None,
     excluded_indexes: dict[str, frozenset[str]] | None = None,
+    excluded_unique_constraints: dict[str, frozenset[tuple[str, ...]]] | None = None,
+    excluded_foreign_keys: dict[
+        str,
+        frozenset[tuple[tuple[str, ...], tuple[str, ...]]],
+    ]
+    | None = None,
 ) -> None:
     inspector = sa.inspect(connection)
     actual_tables = set(inspector.get_table_names(schema=DATA_PLATFORM_SCHEMA))
@@ -949,7 +969,9 @@ def _assert_postgresql_schema_matches_metadata(
                 schema=DATA_PLATFORM_SCHEMA,
             )
         }
-        expected_uniques = _constraint_columns(table, sa.UniqueConstraint)
+        expected_uniques = _constraint_columns(table, sa.UniqueConstraint) - (
+            excluded_unique_constraints or {}
+        ).get(table_name, frozenset())
         if actual_uniques != expected_uniques:
             mismatches.append(
                 f"{table_name}.uniques: {actual_uniques} != {expected_uniques}"
@@ -957,7 +979,9 @@ def _assert_postgresql_schema_matches_metadata(
         actual_foreign_keys = _actual_fk_graph(
             inspector.get_foreign_keys(table_name, schema=DATA_PLATFORM_SCHEMA)
         )
-        expected_foreign_keys = _foreign_key_graph(table)
+        expected_foreign_keys = _foreign_key_graph(table) - (
+            excluded_foreign_keys or {}
+        ).get(table_name, frozenset())
         if actual_foreign_keys != expected_foreign_keys:
             mismatches.append(
                 f"{table_name}.foreign_keys: "
@@ -1021,6 +1045,8 @@ def test_postgresql_schema_matches_metadata_and_survives_whole_g1_round_trip() -
                 connection,
                 excluded_columns=POST_G1_COLUMNS,
                 excluded_indexes=POST_G1_INDEXES,
+                excluded_unique_constraints=POST_G1_UNIQUE_CONSTRAINTS,
+                excluded_foreign_keys=POST_G1_FOREIGN_KEYS,
             )
     finally:
         engine.dispose()

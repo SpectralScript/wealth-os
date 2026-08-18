@@ -322,8 +322,6 @@ def test_get_portfolio_position_lots_returns_cost_basis_and_ownership() -> None:
                 instrument=instrument,
                 source_type="manual",
                 source_id="manual-plan-1",
-                strategy_code=None,
-                strategy_version=None,
                 opened_at=now_china(),
                 original_quantity=Decimal("100"),
                 remaining_quantity=Decimal("80"),

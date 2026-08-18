@@ -2231,7 +2231,7 @@ def test_source_api_reference_index_contains_materialized_and_live_standard_data
     assert ("tushare", "daily") in SOURCE_REPLICA_API_CONTRACTS
 
 
-def test_fastapi_reads_standard_data_by_object_through_materialization() -> None:
+def _legacy_fastapi_reads_standard_data_by_object_through_materialization() -> None:
     captured: dict[str, object] = {}
 
     class MaterializedService:
@@ -2279,7 +2279,7 @@ def test_fastapi_reads_standard_data_by_object_through_materialization() -> None
     assert captured["filters"] == (StandardDataFilter("trade_date", "gte", ("2026-07-15",)),)
 
 
-def test_fastapi_requires_timezone_in_standard_data_range() -> None:
+def _legacy_fastapi_requires_timezone_in_standard_data_range() -> None:
     app = create_app()
     app.dependency_overrides[get_data_platform_principal] = lambda: PRINCIPAL
     client = TestClient(app)
@@ -2297,7 +2297,7 @@ def test_fastapi_requires_timezone_in_standard_data_range() -> None:
     assert "包含时区" in response.text
 
 
-def test_fastapi_returns_standard_data_original_error_diagnostics() -> None:
+def _legacy_fastapi_returns_standard_data_original_error_diagnostics() -> None:
     class MaterializedService:
         def read(self, item_code: str, **_parameters: object) -> object:
             original = RuntimeError("TuShare 返回：抱歉，您没有访问该接口的权限")
@@ -2345,7 +2345,7 @@ def test_fastapi_returns_standard_data_original_error_diagnostics() -> None:
     assert response.headers["X-Request-ID"] == payload["error"]["request_id"]
 
 
-def test_fastapi_returns_fixed_source_disabled_error() -> None:
+def _legacy_fastapi_returns_fixed_source_disabled_error() -> None:
     class MaterializedService:
         def read(self, item_code: str, **_parameters: object) -> object:
             raise StandardDataSourceUnavailableError(
@@ -2417,7 +2417,7 @@ def test_fastapi_reads_live_standard_data_through_internal_service() -> None:
     }
 
 
-def test_fastapi_lists_standard_data_partitions() -> None:
+def _legacy_fastapi_lists_standard_data_partitions() -> None:
     class MaterializedService:
         def list_partitions(self, item_code: str, *, status: str) -> dict[str, object]:
             assert item_code == "cn_a_daily_bars"

@@ -2,7 +2,7 @@
 
 类型：契约参考
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-08-18
 权威范围：环境文件加载、核心变量、安全级别和 Compose 配置入口
 
 ## 环境文件
@@ -24,15 +24,13 @@
 | `APP_VERSION` | 全部 | 应用/镜像版本标识 |
 | `WEALTH_OS_COMPOSE_PROJECT_PREFIX` | Compose CLI | Compose project 前缀；新环境使用 `wealth-os`，从旧环境升级且未配置时保留 `wealth-quant` 以避免脱离既有命名卷 |
 | `API_IMAGE` | Compose | API 镜像完整名称和 tag |
-| `SANDBOX_GATEWAY_IMAGE` | Compose | 独立 Sandbox Gateway 镜像完整名称和 tag |
-| `QLIB_SANDBOX_IMAGE` | Compose/Gateway | 固定 pyqlib 0.9.7 的独立研究镜像；部署环境必须使用不可变 tag 或 digest |
 | `WEB_IMAGE` | Compose | Web 镜像完整名称和 tag |
 | `DATABASE_URL` | API | SQLAlchemy 数据库连接 |
 | `POSTGRES_DB` | PostgreSQL | 数据库名 |
 | `POSTGRES_USER` | PostgreSQL | 数据库用户 |
 | `POSTGRES_PASSWORD` | PostgreSQL | secret，不得提交 |
 | `REDIS_URL` | API/Worker | Redis 与 Celery broker 连接 |
-| `CELERY_RESEARCH_QUEUE` | API/Worker | 研究任务队列名，默认 `research` |
+| `CELERY_RESEARCH_QUEUE` | API/Quant Worker | 量化长任务队列名，默认 `research`；变量名为历史兼容，队列只接受 `quant_*` 任务 |
 | `CELERY_DATA_QUEUE` | Data Worker/Scheduler | 自动数据维护任务队列名，默认 `data` |
 | `CELERY_BROKER_QUEUE`、`BROKER_*_SCAN_INTERVAL_SECONDS` | 遗留 Broker Worker/Scheduler | 迁移期历史任务配置；staging/production 不得运行，后续删除 |
 | `FX_AUTO_SYNC_ENABLED` | Data Scheduler | 是否在每周二 08:30（Asia/Shanghai）自动同步 Federal Reserve H.10 FX，默认 `true` |
@@ -48,23 +46,22 @@
 | `STRATEGY_HEALTH_ALERT_FAILURE_THRESHOLD` | API/Data Worker | 连续失败触发阈值，默认 `2`，允许 2–30；同一失败周期只创建一次 incident |
 | `STRATEGY_HEALTH_ALERT_MAX_ATTEMPTS` | API/Data Worker | 单个告警最大投递次数，默认 `5`，允许 1–10 |
 | `STRATEGY_HEALTH_ALERT_TIMEOUT_SECONDS` | Data Worker | 单次 webhook 超时，默认 `5` 秒，允许 1–30 |
+| `WEALTH_QUANT_PORTFOLIO_OPTIMIZATION_MODE` | API | 单项组合优化路由：`legacy`（默认）、`shadow` 或 `wealth_quant`；不得把它当全局量化开关 |
+| `WEALTH_QUANT_PRODUCTION_INVENTORY_STATUS` | API | M6.1 环境证据分类：默认 `BLOCKED_NO_TARGET`；真实非开发环境只接受盘点后的 `COMPLETE`；`NOT_APPLICABLE_GREENFIELD` 仅允许从未部署 staging/production 的 development |
+| `WEALTH_QUANT_CUTOVER_AUTHORIZED` | API | 能力权威切换显式授权，默认 `false`；shadow 不需要也不得借此自动切换 |
+| `WEALTH_QUANT_CUTOVER_APPROVAL_REFERENCE` | API | 已批准变更单/审批引用；`wealth_quant` 模式必填 |
+| `WEALTH_QUANT_CUTOVER_EVIDENCE_HASH` | API | 已批准 shadow assessment 的 `sha256:` 内容哈希；`wealth_quant` 模式必填 |
+| `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_ENABLED` | API/Worker | M6.8 development-only 权威总开关；非 development 启用会阻止启动 |
+| `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_CAPABILITIES` | API/Worker | 逗号分隔的精确能力清单；未知或空能力在启用时非法 |
+| `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_DECISION_REFERENCE` | API/Worker | 绿地权威决定引用；当前为 `WA-M6.8-DEV-001` |
+| `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_EVIDENCE_HASH` | API/Worker | M6.8 决策文件的 `sha256:` 内容哈希；不替代首次非开发部署的 M6.1/shadow 证据 |
+| `WEALTH_QUANT_RUNTIME_ROOT` | API/Quant Worker | WealthQuant 本地 runtime 根目录；API 与 Worker 必须挂载同一持久卷，不能指向文件系统根目录 |
+| `WEALTH_QUANT_QLIB_PROVIDER_URI` | Quant Worker | native Qlib provider URI；未配置时 Qlib 原生任务失败关闭，不影响其它量化任务 |
+| `WEALTH_QUANT_QLIB_REGION` | Quant Worker | Qlib region，仅允许 `cn` 或 `us`，默认 `cn` |
 | `CELERY_TASK_SOFT_TIME_LIMIT_SECONDS` | Worker | 软超时，默认 840 秒 |
 | `CELERY_TASK_TIME_LIMIT_SECONDS` | Worker | 强制终止超时，默认 900 秒，必须大于软超时 |
-| `RESEARCH_SANDBOX_BACKEND` | API/Worker | `subprocess` 或 `gateway`；部署环境使用 `gateway` |
-| `RESEARCH_EXECUTION_ENABLED` | API | 部署环境源码执行总开关，默认 `false` |
-| `RESEARCH_ENVIRONMENT_ID` | Worker | 不可变研究镜像 digest 或版本标识，参与 `environment_hash` |
-| `RESEARCH_SANDBOX_GATEWAY_URL` | API/Worker | Gateway 内网地址 |
-| `RESEARCH_SANDBOX_GATEWAY_TOKEN` | API/Worker/Gateway | 至少 32 字符的内部认证 secret |
-| `RESEARCH_SANDBOX_TIMEOUT_SECONDS` | Worker | 单次沙箱墙钟时间上限，默认 120 秒 |
-| `RESEARCH_SANDBOX_CPU_SECONDS` | Worker | 单次沙箱 CPU 时间上限，默认 120 秒 |
-| `RESEARCH_SANDBOX_MEMORY_MB` | Worker | Linux 子进程地址空间上限，默认 1024 MB |
-| `RESEARCH_SANDBOX_INPUT_LIMIT_BYTES` | Worker | 单次输入快照上限，默认 64 MiB |
-| `RESEARCH_SANDBOX_OUTPUT_LIMIT_BYTES` | Worker | 单次沙箱结果文件上限，默认 16 MiB |
-| `RESEARCH_JOB_MAX_ATTEMPTS` | API | 研究任务最大执行次数，默认 2 |
-| `RESEARCH_JOB_STALE_AFTER_SECONDS` | Scheduler | heartbeat 陈旧阈值，默认 300 秒 |
-| `SANDBOX_GATEWAY_CONCURRENCY` | Gateway | 同时运行的研究容器数，个人部署默认 1 |
-| `SANDBOX_CONTAINER_CPUS` | Gateway | 单个研究容器 CPU 配额，默认 1 |
-| `SANDBOX_CONTAINER_PIDS_LIMIT` | Gateway | 单个研究容器进程数上限，默认 64 |
+| `RESEARCH_JOB_MAX_ATTEMPTS` | API/Quant Worker | 量化长任务最大执行次数，默认 2；变量名为历史兼容 |
+| `RESEARCH_JOB_STALE_AFTER_SECONDS` | Quant Scheduler | heartbeat 陈旧阈值，默认 300 秒；变量名为历史兼容 |
 | `ARTIFACT_STORAGE_BACKEND` | API/Worker | `local` 或 `s3`；部署环境强制为 `s3` |
 | `ARTIFACT_LOCAL_ROOT` | API/Worker | development 本地制品根目录 |
 | `ARTIFACT_S3_ENDPOINT_URL` | API/Worker | MinIO 或 S3 兼容端点 |
@@ -105,17 +102,17 @@ S&P Global GICS 不使用仓库环境变量保存供应商账号或文件。管�
 
 完整变量集合以四份 `.env.*.example`、`compose*.yml` 和 `app/core/config.py` 为准。本表只承担跨组件核心变量导航。
 
-## 研究数值运行时固定项
+## Quant Worker 数值运行时固定项
 
-以下变量是研究镜像和沙箱的资源隔离不变量，不是面向策略作者的调优开关：
+以下变量是 WealthQuant 原生长任务的数值运行时固定项，不是面向策略作者的调优开关：
 
 | 变量 | 固定值 | 作用 |
 | --- | --- | --- |
-| `NUMBA_CACHE_DIR` | `/tmp/numba-cache` | 让 vectorbt/Numba 在只读镜像中使用任务级可写临时缓存；缓存不作为研究制品持久化 |
+| `NUMBA_CACHE_DIR` | `/tmp/numba-cache` | 让 WealthQuant 的可选 vectorbt/Numba 依赖在只读镜像中使用可写临时缓存；缓存不作为制品持久化 |
 | `OPENBLAS_NUM_THREADS`、`BLIS_NUM_THREADS`、`MKL_NUM_THREADS`、`OMP_NUM_THREADS` | `1` | 禁止 BLAS/OMP 根据宿主 CPU 数量创建隐式线程池 |
 | `NUMBA_NUM_THREADS`、`NUMEXPR_NUM_THREADS`、`VECLIB_MAXIMUM_THREADS` | `1` | 限制 JIT、表达式执行和 Apple Accelerate 的内部并行 |
 
-这些值同时由镜像、Compose、普通研究子进程和 Sandbox Gateway 强隔离容器设置。扩容应增加经过容量评估的 Research Worker 并发，不能在单个受限沙箱内提高这些值；强行覆盖可能触发进程上限、内存争用或不可复现的运行时差异。
+这些值由镜像与 Compose 为 Quant Worker 设置。扩容应增加经过容量评估的 Worker 并发，不能通过提高单任务隐式线程数规避容量规划；强行覆盖可能造成资源争用或不可复现的数值差异。WealthOS 不再提供任意 Python 源码执行或 Sandbox 配置。
 
 ## 安全分级
 

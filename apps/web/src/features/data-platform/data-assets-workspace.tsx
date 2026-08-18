@@ -142,14 +142,14 @@ export function DataAssetsWorkspace({
 
   return (
     <DataPlatformWorkspaceFrame
-      description="L2 标准数据由已提交的 L1 来源副本转换而来，统一代码、字段、类型、单位和时间语义。策略和 Agent 不直接处理来源包字段或传输响应。"
+      description="在这里查找研究和回测可直接使用的数据。平台会统一字段、时间与单位，并保留固定来源和转换证据。"
       title="标准数据"
     >
       <Alert>
         <Database aria-hidden="true" />
-        <AlertTitle>标准数据按需物化，并固定本次读取快照</AlertTitle>
+        <AlertTitle>目录在 WealthOS，L1—L4 技术事实在 WealthQuant</AlertTitle>
         <AlertDescription>
-          请求先按对象和固定自然时间桶检查 L2；缺失或过期时先复用已提交的 L1 来源副本分区，只有 L1 仍缺失时才访问固定外部来源。L1/L2 分别保存为不可变 Canonical Parquet；返回的 StandardDataSnapshot 只固定本次读取，盘中实时项每次直取且不落库。
+          持久化数据以 WealthQuant 不可变 Snapshot、manifest 和 Parquet 为准；平台只提供目录、来源控制、权限与结构化运行入口。盘中实时数据仍按次查询且不落入 L1—L4。
         </AlertDescription>
       </Alert>
 
@@ -158,7 +158,7 @@ export function DataAssetsWorkspace({
           <div>
             <CardTitle>标准数据目录</CardTitle>
             <CardDescription>
-              按数据对象、市场范围和数据主题逐层浏览，或搜索数据名称、字段和来源包 API。来源与字段分工已经固定，无需手动选择。
+              按对象、市场和主题浏览，或直接搜索名称、字段与来源 API。选中数据后，可在右侧查看口径、存储和接入方式。
             </CardDescription>
           </div>
           <div className="relative max-w-xl">
@@ -193,7 +193,7 @@ export function DataAssetsWorkspace({
           </CardContent>
         ) : null}
         {catalogQuery.isSuccess ? (
-          <CardContent className="grid min-h-[640px] p-0 lg:grid-cols-[264px_300px_minmax(0,1fr)]">
+          <CardContent className="grid min-h-[640px] p-0 lg:h-[calc(100vh-12rem)] lg:max-h-[800px] lg:grid-cols-[264px_300px_minmax(0,1fr)]">
             <nav
               aria-label="标准数据分类"
               className="max-h-72 overflow-y-auto border-b p-3 lg:max-h-none lg:border-b-0 lg:border-r"
@@ -368,7 +368,7 @@ function StandardDataDetails({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xl font-semibold tracking-tight">{item.name}</h2>
           <Badge variant={persisted ? "secondary" : "outline"}>
-            {persisted ? "按需物化" : "实时直取"}
+            {persisted ? "WealthQuant L2" : "实时直取"}
           </Badge>
         </div>
         <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
@@ -428,13 +428,13 @@ function StandardDataDetails({
           {persisted ? (
             <>
               <FeatureButton
-                description="主键、Canonical Parquet 与 L1 输入身份"
+                description="权威 Snapshot、Parquet 与冻结的 L1 输入"
                 icon={Database}
-                label="分区与存储"
+                label="Snapshot 与分区"
                 onClick={() => setActiveFeature("storage")}
               />
               <FeatureButton
-                description="真实预览和三种调用示例"
+                description="本地 Python 与平台只读 API"
                 icon={SearchCode}
                 label="查询与接入"
                 onClick={() => setActiveFeature("access")}

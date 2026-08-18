@@ -12,30 +12,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { MarketRead } from "@/types/market";
-import type { StrategyRead } from "@/types/strategy";
 
 import { ResearchSection } from "./research-workspace-frame";
 
 type ResearchContextBarProps = {
   markets: MarketRead[];
-  strategies: StrategyRead[];
   selectedMarketCode: string;
-  selectedStrategyCode: string;
   symbolInput: string;
   onMarketChange: (marketCode: string) => void;
-  onStrategyChange: (strategyCode: string) => void;
   onSymbolInputChange: (symbol: string) => void;
   onLocateSecurity: () => void;
 };
 
 export function ResearchContextBar({
   markets,
-  strategies,
   selectedMarketCode,
-  selectedStrategyCode,
   symbolInput,
   onMarketChange,
-  onStrategyChange,
   onSymbolInputChange,
   onLocateSecurity,
 }: ResearchContextBarProps) {
@@ -50,7 +43,7 @@ export function ResearchContextBar({
       title="研究上下文"
     >
       <form onSubmit={handleSubmit}>
-        <FieldGroup className="grid gap-3 md:grid-cols-[0.9fr_1fr_1fr_auto] md:items-end">
+        <FieldGroup className="grid gap-3 md:grid-cols-[0.9fr_1fr_auto] md:items-end">
         <Field>
           <FieldLabel htmlFor="research-market">市场</FieldLabel>
           <Select
@@ -82,28 +75,6 @@ export function ResearchContextBar({
             placeholder="例如：600000.SS"
             value={symbolInput}
           />
-        </Field>
-
-        <Field>
-          <FieldLabel htmlFor="research-strategy">策略</FieldLabel>
-          <Select
-            name="research_strategy"
-            onValueChange={onStrategyChange}
-            value={selectedStrategyCode}
-          >
-            <SelectTrigger aria-label="策略" id="research-strategy">
-              <SelectValue placeholder="选择策略" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {strategies.map((strategy) => (
-                  <SelectItem key={strategy.id} value={strategy.code}>
-                    {strategy.code} · {strategy.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
         </Field>
 
         <Button disabled={!selectedMarketCode || !symbolInput.trim()} type="submit">

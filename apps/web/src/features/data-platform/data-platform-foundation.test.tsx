@@ -12,10 +12,6 @@ import {
 } from "@/lib/api/data-platform";
 import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/data/assets",
-}));
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -125,6 +121,18 @@ describe("DM-32 数据平台前端基础设施", () => {
     fireEvent.click(screen.getByRole("button", { name: "查看技术详情" }));
     expect(screen.getByText(/抱歉，您没有访问该接口的权限/)).toBeTruthy();
     expect(screen.getByText(/request_source_api/)).toBeTruthy();
+  });
+
+  it("数据工作区只呈现页面标题与当前内容", () => {
+    render(
+      <DataPlatformWorkspaceFrame description="测试说明" title="标准数据">
+        <div>工作区内容</div>
+      </DataPlatformWorkspaceFrame>,
+    );
+
+    expect(screen.getByText("标准数据")).toBeTruthy();
+    expect(screen.getByText("工作区内容")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "数据工作流" })).toBeNull();
   });
 
   it("以稳定精度展示标准数据预览值", () => {

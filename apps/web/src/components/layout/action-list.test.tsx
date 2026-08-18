@@ -19,7 +19,7 @@ describe("ActionList", () => {
           {
             title: "有交易计划等待预检查",
             description: "检查通过后再进入人工确认。",
-            href: "/decisions",
+            href: "/decisions/proposals",
             label: "交易计划",
             tone: "degraded",
           },
@@ -33,7 +33,7 @@ describe("ActionList", () => {
     expect(within(firstAction).getByText("去处理交易保护")).toBeTruthy();
     expect(within(firstAction).getByText("先处理交易保护，再继续任何执行动作。")).toBeTruthy();
     expect(screen.getByRole("link", { name: /有交易计划等待预检查/ }).getAttribute("href")).toBe(
-      "/decisions",
+      "/decisions/proposals",
     );
   });
 
@@ -64,7 +64,7 @@ describe("ActionList", () => {
     render(
       <ActionList
         emptyActionItems={[
-          { href: "/data/quality", label: "检查数据" },
+          { href: "/data/assets", label: "检查数据" },
           { href: "/quant/projects", label: "复查信号", variant: "outline" },
         ]}
         emptyActionsLabel="待办空态巡检路径"
@@ -75,7 +75,7 @@ describe("ActionList", () => {
 
     const recoveryActions = screen.getByRole("group", { name: "待办空态巡检路径" });
     expect(within(recoveryActions).getByRole("link", { name: "检查数据" }).getAttribute("href")).toBe(
-      "/data/quality",
+      "/data/assets",
     );
     expect(
       within(recoveryActions).getByRole("link", { name: "复查信号" }).getAttribute("href"),

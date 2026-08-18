@@ -52,7 +52,6 @@ from app.services.position_lots import (
     apply_trade_to_lot_ledger,
     normalize_ownership_allocation,
     remaining_lot_cost_basis,
-    resolve_signal_ownership_allocation,
 )
 from app.services.risk import execute_risk_check
 from app.services.transaction_costs import (
@@ -333,6 +332,10 @@ def create_order_plan(
     normalized_symbol = _normalize_order_identifier(symbol)
     if not normalized_market or not normalized_symbol:
         raise OrderPlanValidationError("市场和证券代码不能为空。")
+    if source_type.strip().lower() in {"signal", "strategy_signal", "multi_strategy"}:
+        raise OrderPlanValidationError(
+            "旧 WealthOS 策略来源已退役；量化结果必须通过 WealthQuant 正式回执接入。"
+        )
     portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id)
     if portfolio is None:
         raise ValueError("未找到组合。")
@@ -350,17 +353,7 @@ def create_order_plan(
         market=normalized_market,
         symbol=normalized_symbol,
     )
-    resolved_ownership_allocation = (
-        normalize_ownership_allocation(ownership_allocation)
-        if ownership_allocation is not None
-        else resolve_signal_ownership_allocation(
-            db,
-            source_type=source_type,
-            source_id=source_id,
-            market=instrument.market.code,
-            symbol=instrument.symbol,
-        )
-    )
+    resolved_ownership_allocation = normalize_ownership_allocation(ownership_allocation)
     cost_profile = (
         dict(transaction_cost_profile)
         if transaction_cost_profile is not None
