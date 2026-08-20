@@ -2,33 +2,26 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
-  adoptPortfolioOptimization: vi.fn(),
   adjustRebalanceProposal: vi.fn(),
   approveFxConversionPlan: vi.fn(),
   approveRebalanceProposal: vi.fn(),
   batchApproveRebalanceProposals: vi.fn(),
   calculateRebalanceProposal: vi.fn(),
-  createPortfolioOptimization: vi.fn(),
   createRebalanceFxConversionPlan: vi.fn(),
   createInvestmentPolicy: vi.fn(),
   createRiskBudget: vi.fn(),
   createRiskSnapshot: vi.fn(),
   createTargetPortfolio: vi.fn(),
   fetchInvestmentPolicies: vi.fn(),
-  fetchFactorModelReleases: vi.fn(),
   fetchFxConversionPlans: vi.fn(),
-  fetchPortfolioOptimizations: vi.fn(),
   fetchRebalanceProposals: vi.fn(),
   fetchRiskBudgets: vi.fn(),
-  fetchStrategies: vi.fn(),
   fetchTargetPortfolios: vi.fn(),
   executeFxConversionPlan: vi.fn(),
-  rejectPortfolioOptimization: vi.fn(),
   rejectRebalanceProposal: vi.fn(),
 }));
 
 vi.mock("@/lib/api/fx-conversion", () => apiMocks);
-vi.mock("@/lib/api/optimization", () => apiMocks);
 vi.mock("@/lib/api/rebalance", () => apiMocks);
 vi.mock("@/lib/api/research", () => apiMocks);
 vi.mock("@/lib/api/risk", () => apiMocks);
@@ -49,7 +42,6 @@ vi.mock("sonner", () => ({
 
 import { NotificationProvider } from "@/components/ui/notification";
 import type { FxConversionPlanRead } from "@/types/fx-conversion";
-import type { PortfolioOptimizationRunRead } from "@/types/optimization";
 import type {
   RebalanceFxRequirementRead,
   RebalanceProposalRead,
@@ -342,72 +334,6 @@ const factorRiskSnapshot: RiskSnapshotRead = {
   created_at: "2026-07-19T09:00:00+08:00",
 };
 
-const optimizationRun: PortfolioOptimizationRunRead = {
-  id: "optimization-run-1",
-  user_id: "user-1",
-  portfolio_id: "portfolio-1",
-  source_target_portfolio_id: "target-1",
-  risk_snapshot_id: "risk-snapshot-target",
-  investment_policy_id: "policy-1",
-  risk_budget_id: "risk-budget-1",
-  adopted_target_portfolio_id: null,
-  as_of: "2026-07-18",
-  objective: "minimum_variance",
-  model_version: "pypfopt-constrained-minimum-variance-v1",
-  solver: "CLARABEL",
-  solver_status: "optimal",
-  status: "ready",
-  decision_status: "pending",
-  review_version: 0,
-  cash_target_weight: "0.10",
-  max_turnover: "0.15",
-  max_asset_weight: "0.35",
-  l2_gamma: "0.10",
-  account_ids: ["account-1"],
-  constraints: [],
-  input_snapshot: {},
-  candidate_weights: [
-    {
-      instrument_id: "instrument-1",
-      market: "CN",
-      symbol: "600000.SS",
-      industry: "银行",
-      currency: "CNY",
-      before_weight: 0.9,
-      candidate_weight: 0.9,
-      weight_change: 0,
-    },
-  ],
-  metrics: {
-    before_annualized_volatility: 0.18,
-    after_annualized_volatility: 0.16,
-    volatility_change: -0.02,
-    estimated_turnover: 0,
-    before_concentration_hhi: 0.82,
-    after_concentration_hhi: 0.82,
-    constraint_evidence: [
-      {
-        code: "factor_neutrality:realized_volatility_60d",
-        label: "因子中性：realized_volatility_60d",
-        source: "request_relative_to_source_target",
-        before: 0.162,
-        after: 0.162,
-        minimum: 0.062,
-        maximum: 0.262,
-        lower_slack: 0.1,
-        upper_slack: 0.1,
-        status: "passed",
-      },
-    ],
-  },
-  diagnostics: {},
-  input_hash: "b".repeat(64),
-  idempotency_key: "optimization-case-001",
-  decision_reason: null,
-  decided_at: null,
-  created_at: "2026-07-19T10:00:00+08:00",
-  updated_at: "2026-07-19T10:00:00+08:00",
-};
 
 const proposal: RebalanceProposalRead = {
   id: "proposal-1",
@@ -631,26 +557,14 @@ function renderPanel(
   );
 }
 
-function openSelect(name: string, index = 0) {
-  fireEvent.pointerDown(screen.getAllByRole("combobox", { name })[index], {
-    button: 0,
-    ctrlKey: false,
-    pointerId: 1,
-    pointerType: "mouse",
-  });
-}
-
 describe("目标组合与再平衡", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.fetchInvestmentPolicies.mockResolvedValue([]);
-    apiMocks.fetchFactorModelReleases.mockResolvedValue([]);
     apiMocks.fetchFxConversionPlans.mockResolvedValue([]);
-    apiMocks.fetchPortfolioOptimizations.mockResolvedValue([]);
     apiMocks.fetchRiskBudgets.mockResolvedValue([]);
     apiMocks.fetchTargetPortfolios.mockResolvedValue([]);
     apiMocks.fetchRebalanceProposals.mockResolvedValue([]);
-    apiMocks.fetchStrategies.mockResolvedValue([]);
     apiMocks.createRiskSnapshot.mockResolvedValue(factorRiskSnapshot);
   });
 
@@ -689,15 +603,6 @@ describe("目标组合与再平衡", () => {
     );
   });
 
-  it("不再暴露已退役的多策略资金袖套入口", async () => {
-    renderPanel();
-
-    expect(await screen.findByText("尚无目标组合")).toBeTruthy();
-    openSelect("目标来源");
-    expect(
-      screen.queryByRole("option", { name: "多策略资金袖套" }),
-    ).toBeNull();
-  });
 
   it("可保存组合级投资政策新版本", async () => {
     apiMocks.createInvestmentPolicy.mockResolvedValue(policy);
@@ -849,99 +754,6 @@ describe("目标组合与再平衡", () => {
     expect(screen.getByLabelText("252 日市场 Beta上限（倍）")).toBeTruthy();
   });
 
-  it("可选择已发布研究因子模型并保存 zscore 门禁", async () => {
-    apiMocks.fetchFactorModelReleases.mockResolvedValue([
-      {
-        id: "factor-release-1",
-        owner_user_id: "user-1",
-        research_run_id: "research-run-1",
-        artifact_id: "artifact-factor-1",
-        model_code: "WQ_RESEARCH_20260718_ABCDEF123456",
-        name: "质量横截面模型",
-        version: "v1",
-        status: "published",
-        as_of: "2026-07-18",
-        known_at: "2026-07-19T09:00:00+08:00",
-        normalization: "zscore",
-        factor_definitions: [
-          {
-            code: "quality_zscore",
-            name: "质量 Z 分数",
-            formula: "zscore(roe - debt_to_assets)",
-            normalization: "zscore",
-            unit: "sigma",
-          },
-        ],
-        history_start: "2026-06-19",
-        exposure_date_count: 30,
-        universe_size: 30,
-        factor_risk_status: "ready",
-        factor_return_model_version: "categorical-controlled-wls-next-session-v3",
-        factor_covariance_model_version: "ledoit-wolf-factor-returns-v1",
-        factor_return_observation_count: 29,
-        factor_returns: [],
-        annualized_expected_returns: { quality_zscore: 0.08 },
-        annualized_factor_volatility: { quality_zscore: 0.12 },
-        factor_covariance: { quality_zscore: { quality_zscore: 0.0144 } },
-        factor_correlation: { quality_zscore: { quality_zscore: 1 } },
-        regression_weight_scheme: "sqrt-trailing-20-session-amount-v1",
-        industry_control_status: "ready",
-        industry_classification_scheme: "TUSHARE_INDUSTRY",
-        categorical_control_statuses: {
-          industry: "ready",
-          country: "not_applicable",
-          fundamental_profitability: "ready",
-          fundamental_leverage: "ready",
-        },
-        categorical_control_schemes: {
-          industry: "TUSHARE_INDUSTRY",
-          country: "ISO_3166_1_ALPHA2_MARKET_MASTER_V1",
-          fundamental_profitability: "POINT_IN_TIME_ROE_BUCKETS_V1",
-          fundamental_leverage: "POINT_IN_TIME_DEBT_TO_ASSETS_BUCKETS_V1",
-        },
-        specific_risk_model_version:
-          "bayesian-shrunk-residual-volatility-v1",
-        specific_risk_status: "ready",
-        annualized_specific_volatility: {},
-        specific_risk_observation_counts: {},
-        factor_risk_findings: [],
-        source_hash: "a".repeat(64),
-        published_at: "2026-07-19T09:00:00+08:00",
-        created_at: "2026-07-19T09:00:00+08:00",
-      },
-    ]);
-    apiMocks.createRiskBudget.mockResolvedValue(riskBudget);
-    renderPanel();
-
-    await screen.findByRole("combobox", { name: "因子模型" });
-    openSelect("因子模型");
-    fireEvent.click(
-      screen.getAllByText("质量横截面模型 · v1 · 2026-07-18").at(-1)!,
-    );
-    expect(screen.getByLabelText("质量 Z 分数下限（σ）")).toBeTruthy();
-    expect(screen.getByLabelText("质量 Z 分数上限（σ）")).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("启用因子暴露硬门禁"));
-    fireEvent.click(
-      screen.getByRole("button", { name: "保存风险预算新版本" }),
-    );
-
-    await waitFor(() => {
-      expect(apiMocks.createRiskBudget).toHaveBeenCalledWith(
-        "access-token",
-        expect.objectContaining({
-          enforce_factor_limits: true,
-          factor_model_code: "WQ_RESEARCH_20260718_ABCDEF123456",
-          factor_limits: [
-            {
-              factor_code: "quality_zscore",
-              minimum: "-1",
-              maximum: "1",
-            },
-          ],
-        }),
-      );
-    });
-  });
 
   it("不再从 WealthOS 生成目标风险技术快照", async () => {
     apiMocks.fetchTargetPortfolios.mockResolvedValue([target]);
@@ -973,37 +785,6 @@ describe("目标组合与再平衡", () => {
     expect(apiMocks.createRiskSnapshot).not.toHaveBeenCalled();
   });
 
-  it("不再从 WealthOS 生成新的组合优化技术结果", async () => {
-    const onOverviewRefresh = vi.fn().mockResolvedValue(undefined);
-    apiMocks.fetchTargetPortfolios.mockResolvedValue([target]);
-    apiMocks.createPortfolioOptimization.mockResolvedValue(optimizationRun);
-    apiMocks.adoptPortfolioOptimization.mockResolvedValue({
-      ...optimizationRun,
-      adopted_target_portfolio_id: "target-optimized",
-      decision_status: "adopted",
-      decision_reason: "波动率下降且行业与因子约束全部通过。",
-      review_version: 1,
-    });
-    renderPanel(
-      {
-        ...overview,
-        wealth_quant_risk_receipts: [factorRiskSnapshot],
-      },
-      onOverviewRefresh,
-    );
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "生成优化候选" }),
-    );
-
-    expect(apiMocks.createPortfolioOptimization).not.toHaveBeenCalled();
-    expect(apiMocks.adoptPortfolioOptimization).not.toHaveBeenCalled();
-    expect(sonnerMock.toast.info).toHaveBeenCalledWith(
-      "组合优化技术计算已迁至 WealthQuant；此处仅保留历史候选的采纳与驳回。",
-      { duration: 5000 },
-    );
-    expect(onOverviewRefresh).not.toHaveBeenCalled();
-  });
 
   it("默认选择组合全部账户并让风险快照与再平衡共用账户集合", async () => {
     apiMocks.fetchTargetPortfolios.mockResolvedValue([target]);

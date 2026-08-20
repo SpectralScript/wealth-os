@@ -41,15 +41,6 @@
       "warm_budget_seconds": 720
     },
     {
-      "id": "s3-amd64",
-      "runner": "ubuntu-24.04",
-      "platform": "linux-amd64",
-      "command": "./scripts/wealth-os-ci s3",
-      "timeout_minutes": 12,
-      "cold_budget_seconds": 600,
-      "warm_budget_seconds": 360
-    },
-    {
       "id": "backup-rehearsal",
       "runner": "ubuntu-24.04",
       "platform": "linux-amd64",
@@ -59,17 +50,7 @@
       "warm_budget_seconds": 480
     }
   ],
-  "pytest_skips": [
-    {
-      "id": "external-s3-not-in-core",
-      "test_name": "test_data_platform_s3_integration.test_isolated_s3_write_hash_query_and_audited_export",
-      "scopes": ["api-core", "full"],
-      "platforms": ["linux-amd64", "linux-arm64"],
-      "reason_contains": ["DM64_S3_ENDPOINT", "外部 S3 兼容验收"],
-      "owner": "数据平台 / 外部 S3 扩展门禁",
-      "disposition": "由 s3-amd64 周度或手工 job 使用受保护凭据实际执行"
-    }
-  ],
+  "pytest_skips": [],
   "npm_audit": {
     "observed_at": "2026-08-12",
     "review_by": "2026-09-15",

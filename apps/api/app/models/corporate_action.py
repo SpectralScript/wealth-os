@@ -69,7 +69,6 @@ class InstrumentLifecycleEventApplication(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     corporate_action_id: Mapped[str] = mapped_column(
         ForeignKey("corporate_actions.id", ondelete="RESTRICT"),
-        index=True,
         nullable=False,
     )
     instrument_id: Mapped[str] = mapped_column(
@@ -370,7 +369,6 @@ class CorporateActionBrokerSettlement(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     entitlement_id: Mapped[str] = mapped_column(
         ForeignKey("corporate_action_entitlements.id", ondelete="CASCADE"),
-        index=True,
         nullable=False,
     )
     statement_import_id: Mapped[str] = mapped_column(
@@ -380,7 +378,6 @@ class CorporateActionBrokerSettlement(Base):
     )
     statement_entry_id: Mapped[str] = mapped_column(
         ForeignKey("broker_statement_entries.id", ondelete="CASCADE"),
-        index=True,
         nullable=False,
     )
     account_id: Mapped[str] = mapped_column(

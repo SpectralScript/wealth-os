@@ -1,0 +1,695 @@
+"""WealthOS 来源控制面应用服务。
+
+该模块只管理平台配置与运行状态投影。连接器执行委托给 QuantGateway，任何来源
+数据、分区、Snapshot 或质量事实都不会写入 WealthOS 数据库。
+"""
+
+from __future__ import annotations
+
+import base64
+from collections.abc import Callable, Mapping
+from datetime import datetime, timedelta
+from importlib.metadata import PackageNotFoundError, version
+from types import MappingProxyType
+from typing import Any
+from uuid import NAMESPACE_URL, uuid5
+
+import sqlalchemy as sa
+from sqlalchemy.orm import Session
+
+from app.application.quant_gateway import (
+    QuantCompatibilityReport,
+    QuantGateway,
+    QuantGatewayError,
+    QuantSourceProbeRequest,
+    QuantSourceProbeResult,
+)
+from app.application.source_control_contracts import (
+    CatalogCursorError,
+    CatalogNotFoundError,
+    CatalogPageRequest,
+    CatalogPermissionDeniedError,
+    CatalogPrincipal,
+    CatalogServiceUnavailableError,
+    CatalogValidationError,
+    ConfigureSourceRequest,
+    SetSourceEnabledRequest,
+    SourceCatalogFilter,
+    SourceConnectionTestRequest,
+)
+from app.application.source_credentials import (
+    CredentialResolutionError,
+    SourceCredentialProtector,
+    SourceCredentialRef,
+    SourceCredentialResolver,
+)
+from app.core.api_errors import build_api_error
+from app.core.time import now_china
+from app.models.source_control import (
+    SourceControlAuditEvent,
+    SourceControlConnection,
+    SourceControlHealthObservation,
+)
+
+_VIEW_ROLES = frozenset({"viewer", "researcher", "operator", "trader", "admin"})
+_WRITE_ROLES = frozenset({"operator", "admin"})
+_ADMIN_ROLES = frozenset({"admin"})
+_ENVIRONMENTS = frozenset({"development", "test", "staging", "production"})
+_HEALTH_STATUSES = frozenset({"healthy", "degraded", "unhealthy", "unknown"})
+
+
+class SourceControlConflictError(RuntimeError):
+    """来源控制配置发生乐观并发或稳定身份冲突。"""
+
+
+class SourceControlService:
+    """独立来源控制面；数据库事实与量化数据面没有外键或仓储耦合。"""
+
+    def __init__(
+        self,
+        sessions: Callable[[], Session],
+        *,
+        quant_gateway: QuantGateway,
+        credential_protector: SourceCredentialProtector | None,
+        credential_resolver: SourceCredentialResolver,
+        clock: Callable[[], datetime] = now_china,
+    ) -> None:
+        self._sessions = sessions
+        self._quant = quant_gateway
+        self._protector = credential_protector
+        self._resolver = credential_resolver
+        self._clock = clock
+
+    def list_source_connectors(self, principal: CatalogPrincipal) -> tuple[dict[str, Any], ...]:
+        self._require(principal, _VIEW_ROLES, "查看来源连接器")
+        report = self._compatibility()
+        return tuple(
+            _connector_read(code, report.package_version, principal)
+            for code in ("akshare", "tushare")
+            if f"data.source.{code}" in report.capabilities
+        )
+
+    def get_source_connector_apis(
+        self,
+        connector_code: str,
+        connector_revision: int,
+        principal: CatalogPrincipal,
+    ) -> dict[str, Any]:
+        self._require(principal, _VIEW_ROLES, "查看来源连接器 API")
+        connector = self._connector(connector_code, connector_revision, principal)
+        definition = _CONNECTORS[connector_code]
+        return {
+            "connector_code": connector_code,
+            "connector_revision": connector_revision,
+            "package_name": definition["package_name"],
+            "package_version": connector["connector_version"],
+            "access_mode": "wealth_quant_adapter",
+            "package_documentation_url": definition["documentation_url"],
+            "groups": definition["api_groups"],
+        }
+
+    def list_sources(
+        self,
+        filters: SourceCatalogFilter,
+        page: CatalogPageRequest,
+        principal: CatalogPrincipal,
+    ) -> dict[str, object]:
+        self._require(principal, _VIEW_ROLES, "查看数据来源")
+        if filters.environment is not None and filters.environment not in _ENVIRONMENTS:
+            raise CatalogValidationError("environment 筛选值无效。")
+        if filters.health_status is not None and filters.health_status not in _HEALTH_STATUSES:
+            raise CatalogValidationError("health_status 筛选值无效。")
+        with self._sessions() as session:
+            rows = tuple(
+                session.scalars(
+                    sa.select(SourceControlConnection).order_by(
+                        SourceControlConnection.connector_code
+                    )
+                )
+            )
+        search = None if filters.search is None else filters.search.strip().lower()
+        filtered = tuple(
+            item
+            for item in rows
+            if (filters.connector_code is None or item.connector_code == filters.connector_code)
+            and (filters.environment is None or item.environment == filters.environment)
+            and (filters.health_status is None or item.health_status == filters.health_status)
+            and (
+                not search
+                or search in f"{item.source_key} {item.name} {item.connector_code}".lower()
+            )
+        )
+        offset = _decode_cursor(page.cursor)
+        if offset > len(filtered):
+            raise CatalogCursorError("来源目录分页位置已经失效。")
+        selected = filtered[offset : offset + page.limit]
+        next_offset = offset + len(selected)
+        return {
+            "items": tuple(_source_catalog(item, principal) for item in selected),
+            "total": len(filtered),
+            "next_cursor": (_encode_cursor(next_offset) if next_offset < len(filtered) else None),
+        }
+
+    def get_source(self, source_id: str, principal: CatalogPrincipal) -> dict[str, object]:
+        self._require(principal, _VIEW_ROLES, "查看数据来源")
+        with self._sessions() as session:
+            source = session.get(SourceControlConnection, source_id)
+            if source is None:
+                raise CatalogNotFoundError("DataSource 不存在。")
+            return _source_catalog(source, principal)
+
+    def configure_source(
+        self,
+        connector_code: str,
+        request: ConfigureSourceRequest,
+        principal: CatalogPrincipal,
+    ) -> dict[str, object]:
+        self._require(principal, _ADMIN_ROLES, "配置数据来源")
+        self._connector(connector_code, request.connector_revision, principal)
+        _validate_configuration(connector_code, request)
+        with self._sessions() as session:
+            source = session.scalar(
+                sa.select(SourceControlConnection).where(
+                    SourceControlConnection.connector_code == connector_code
+                )
+            )
+            is_new = source is None
+            changed_fields: tuple[str, ...]
+            if source is None:
+                if request.expected_lock_version is not None:
+                    raise CatalogValidationError("首次配置不能提供 lock_version。")
+                credential_ref = self._credential_ref(connector_code, request)
+                source = SourceControlConnection(
+                    connector_code=connector_code,
+                    connector_revision=request.connector_revision,
+                    source_key=connector_code,
+                    name=request.name.strip(),
+                    environment=request.environment,
+                    credential_ref=credential_ref,
+                    config=dict(request.config),
+                    enabled=request.enabled,
+                    health_status="unknown",
+                    health_check_interval_seconds=request.health_check_interval_seconds,
+                    quota_policy=dict(request.quota_policy),
+                    compliance_policy=dict(request.compliance_policy),
+                    created_by=principal.subject,
+                    updated_by=principal.subject,
+                )
+                session.add(source)
+                session.flush()
+                changed_fields = (
+                    "name",
+                    "environment",
+                    "credential_ref",
+                    "config",
+                    "enabled",
+                    "health_check_interval_seconds",
+                    "quota_policy",
+                    "compliance_policy",
+                )
+                credential_changed = True
+            else:
+                if request.expected_lock_version != source.lock_version:
+                    raise SourceControlConflictError("Source lock_version 已过期。")
+                if source.connector_revision != request.connector_revision:
+                    raise SourceControlConflictError("不能原地切换来源能力修订。")
+                values: dict[str, object] = {
+                    "name": request.name.strip(),
+                    "environment": request.environment,
+                    "config": dict(request.config),
+                    "enabled": request.enabled,
+                    "health_check_interval_seconds": request.health_check_interval_seconds,
+                    "quota_policy": dict(request.quota_policy),
+                    "compliance_policy": dict(request.compliance_policy),
+                }
+                credential_changed = (
+                    request.credential_ref is not None or request.credentials is not None
+                )
+                if credential_changed:
+                    values["credential_ref"] = self._credential_ref(connector_code, request)
+                changed_fields = tuple(
+                    key for key, value in values.items() if getattr(source, key) != value
+                )
+                for key, value in values.items():
+                    setattr(source, key, value)
+                source.updated_by = principal.subject
+                source.lock_version += 1
+            session.add(
+                SourceControlAuditEvent(
+                    source_id=source.id,
+                    action="configured" if is_new else "reconfigured",
+                    changed_fields=list(changed_fields),
+                    credential_binding_changed=credential_changed,
+                    actor=principal.subject,
+                    occurred_at=self._clock(),
+                )
+            )
+            session.commit()
+            session.refresh(source)
+            return _source_catalog(source, principal)
+
+    def set_source_enabled(
+        self,
+        source_id: str,
+        request: SetSourceEnabledRequest,
+        principal: CatalogPrincipal,
+    ) -> dict[str, object]:
+        self._require(principal, _WRITE_ROLES, "启用或禁用数据来源")
+        with self._sessions() as session:
+            source = session.get(SourceControlConnection, source_id)
+            if source is None:
+                raise CatalogNotFoundError("DataSource 不存在。")
+            if source.lock_version != request.expected_lock_version:
+                raise SourceControlConflictError("Source lock_version 已过期。")
+            source.enabled = request.enabled
+            source.updated_by = principal.subject
+            source.lock_version += 1
+            session.add(
+                SourceControlAuditEvent(
+                    source_id=source.id,
+                    action="enabled" if request.enabled else "disabled",
+                    changed_fields=["enabled"],
+                    credential_binding_changed=False,
+                    actor=principal.subject,
+                    occurred_at=self._clock(),
+                )
+            )
+            session.commit()
+            session.refresh(source)
+            return _source_catalog(source, principal)
+
+    def test_source_connection(
+        self,
+        request: SourceConnectionTestRequest,
+        principal: CatalogPrincipal,
+    ) -> dict[str, object]:
+        self._require(
+            principal,
+            _ADMIN_ROLES if request.source_id is None else _WRITE_ROLES,
+            "测试数据来源连接",
+        )
+        self._connector(request.connector_code, request.connector_revision, principal)
+        credentials = self._resolve_test_credentials(request)
+        result = self._probe(request.connector_code, credentials)
+        return {
+            "connector_code": request.connector_code,
+            "connector_revision": request.connector_revision,
+            "results": (_connection_test_item(result),),
+        }
+
+    def run_source_health_check(
+        self,
+        source_id: str,
+        principal: CatalogPrincipal,
+    ) -> dict[str, object]:
+        self._require(principal, _WRITE_ROLES, "执行来源健康检查")
+        with self._sessions() as session:
+            source = session.get(SourceControlConnection, source_id)
+            if source is None:
+                raise CatalogNotFoundError("DataSource 不存在。")
+            if not source.enabled:
+                raise CatalogValidationError("已禁用的数据源不能执行健康检查。")
+            credentials = self._resolve_credentials(source.connector_code, source.credential_ref)
+            result = self._probe(source.connector_code, credentials)
+            checked_at = self._clock()
+            observation = SourceControlHealthObservation(
+                source_id=source.id,
+                capability_code=result.capability_code,
+                kind=result.kind,
+                status=result.status,
+                latency_ms=result.latency_ms,
+                error_category=result.error_category,
+                error_code=result.error_code,
+                checked_at=checked_at,
+            )
+            session.add(observation)
+            source.health_status = result.status
+            source.last_checked_at = checked_at
+            session.commit()
+            session.refresh(observation)
+            return {
+                "source_id": source.id,
+                "results": (_health_read(observation, result.capability_code),),
+            }
+
+    def probe_due(self, *, limit: int = 100) -> int:
+        """按平台控制策略调度探测；实际外部调用仍由 WealthQuant 执行。"""
+
+        if not 1 <= limit <= 1000:
+            raise ValueError("limit 必须在 1 到 1000 之间。")
+        now = self._clock()
+        with self._sessions() as session:
+            sources = tuple(
+                session.scalars(
+                    sa.select(SourceControlConnection)
+                    .where(SourceControlConnection.enabled.is_(True))
+                    .order_by(SourceControlConnection.connector_code)
+                )
+            )
+            due_ids = tuple(
+                source.id
+                for source in sources
+                if _is_due(
+                    source.last_checked_at,
+                    now=now,
+                    interval_seconds=source.health_check_interval_seconds,
+                )
+            )[:limit]
+        principal = CatalogPrincipal(
+            subject="worker:source-control-health",
+            roles=frozenset({"operator"}),
+        )
+        checked = 0
+        for source_id in due_ids:
+            try:
+                self.run_source_health_check(source_id, principal)
+            except (
+                CatalogNotFoundError,
+                CatalogServiceUnavailableError,
+                CatalogValidationError,
+            ):
+                continue
+            checked += 1
+        return checked
+
+    def _connector(self, code: str, revision: int, principal: CatalogPrincipal) -> dict[str, Any]:
+        connectors = {item["code"]: item for item in self.list_source_connectors(principal)}
+        connector = connectors.get(code)
+        if connector is None or connector["revision"] != revision:
+            raise CatalogNotFoundError("SourceConnector 不存在。")
+        return connector
+
+    def _compatibility(self) -> QuantCompatibilityReport:
+        try:
+            report = self._quant.compatibility()
+        except QuantGatewayError as error:
+            raise CatalogServiceUnavailableError("WealthQuant 来源能力不可用。") from error
+        if not report.compatible:
+            raise CatalogServiceUnavailableError("WealthQuant 与 WealthOS 不兼容。")
+        return report
+
+    def _credential_ref(self, code: str, request: ConfigureSourceRequest) -> str:
+        if request.credentials is not None and request.credential_ref is not None:
+            raise CatalogValidationError("不能同时提交 Token 和凭证引用。")
+        if request.credentials is not None:
+            _validate_credentials(code, request.credentials)
+            if self._protector is None:
+                raise CatalogServiceUnavailableError("来源凭证加密服务尚未配置。")
+            return self._protector.protect(request.credentials).value
+        if request.credential_ref is not None:
+            return SourceCredentialRef(request.credential_ref).value
+        if code == "akshare":
+            return "vault://public/akshare"
+        raise CatalogValidationError("首次配置 TuShare 时必须提供 Token。")
+
+    def _resolve_test_credentials(self, request: SourceConnectionTestRequest) -> Mapping[str, str]:
+        if request.credentials is not None:
+            _validate_credentials(request.connector_code, request.credentials)
+            return MappingProxyType(dict(request.credentials))
+        credential_ref = request.credential_ref
+        if credential_ref is None and request.source_id is not None:
+            with self._sessions() as session:
+                source = session.get(SourceControlConnection, request.source_id)
+                if source is None:
+                    raise CatalogNotFoundError("DataSource 不存在。")
+                if source.connector_code != request.connector_code:
+                    raise CatalogValidationError("数据源与待测试连接器不匹配。")
+                credential_ref = source.credential_ref
+        if request.connector_code == "akshare":
+            return MappingProxyType({})
+        if credential_ref is None:
+            raise CatalogValidationError("测试 TuShare 时必须提供 Token。")
+        return self._resolve_credentials(request.connector_code, credential_ref)
+
+    def _resolve_credentials(self, code: str, credential_ref: str) -> Mapping[str, str]:
+        if code == "akshare":
+            return MappingProxyType({})
+        try:
+            values = self._resolver.resolve(SourceCredentialRef(credential_ref))
+            return MappingProxyType({key: values.require(key) for key in values.keys})
+        except CredentialResolutionError as error:
+            raise CatalogValidationError("已保存的来源凭证不可用。") from error
+
+    def _probe(self, code: str, credentials: Mapping[str, str]) -> QuantSourceProbeResult:
+        try:
+            return self._quant.probe_source(
+                QuantSourceProbeRequest(connector_code=code, credentials=credentials)
+            )
+        except QuantGatewayError as error:
+            raise CatalogServiceUnavailableError("WealthQuant 来源探测不可用。") from error
+
+    @staticmethod
+    def _require(principal: CatalogPrincipal, roles: frozenset[str], action: str) -> None:
+        if not principal.roles & roles:
+            raise CatalogPermissionDeniedError(f"当前主体无权{action}。")
+
+
+def _package_version(distribution: str, fallback: str) -> str:
+    try:
+        return version(distribution)
+    except PackageNotFoundError:
+        return fallback
+
+
+_STREAM_TEMPLATE = {
+    "id": "",
+    "revision": 1,
+    "response_schema_hash": "wealth-quant-owned",
+    "pagination_mode": "none",
+    "page_limit": None,
+    "supports_incremental": True,
+    "supports_backfill": True,
+    "lifecycle_status": "active",
+}
+
+_CONNECTORS: dict[str, dict[str, Any]] = {
+    "akshare": {
+        "package_name": "AKShare",
+        "distribution": "akshare",
+        "fallback_version": "managed-by-wealth-quant",
+        "documentation_url": "https://akshare.akfamily.xyz/data/index.html",
+        "credential_fields": (),
+        "stream_key": "stock_zh_a_hist",
+        "streams": (
+            {
+                **_STREAM_TEMPLATE,
+                "stream_key": "stock_zh_a_hist",
+                "display_name": "A 股历史行情",
+                "description": "由 WealthQuant AKShare adapter 提供的来源能力。",
+                "documentation_url": "https://akshare.akfamily.xyz/data/stock/stock.html",
+                "capability_code": "data.source.akshare",
+            },
+        ),
+    },
+    "tushare": {
+        "package_name": "TuShare",
+        "distribution": "tushare",
+        "fallback_version": "managed-by-wealth-quant",
+        "documentation_url": "https://tushare.pro/document/2",
+        "credential_fields": ("access_token",),
+        "stream_key": "daily",
+        "streams": (
+            {
+                **_STREAM_TEMPLATE,
+                "stream_key": "daily",
+                "display_name": "A 股日线行情",
+                "description": "由 WealthQuant TuShare adapter 提供的来源能力。",
+                "documentation_url": "https://tushare.pro/document/2?doc_id=27",
+                "capability_code": "data.source.tushare",
+            },
+        ),
+    },
+}
+for _code, _definition in _CONNECTORS.items():
+    _definition["api_groups"] = (
+        {
+            "code": "wealth_quant",
+            "title": "WealthQuant 来源能力",
+            "documentation_url": _definition["documentation_url"],
+            "apis": tuple(
+                {
+                    "api_name": item["stream_key"],
+                    "display_name": item["display_name"],
+                    "description": item["description"],
+                    "documentation_url": item["documentation_url"],
+                    "category_path": ("WealthQuant", "L1 来源"),
+                    "parameters": (),
+                    "referenced_by": (),
+                    "source_replica_asset_keys": (),
+                }
+                for item in _definition["streams"]
+            ),
+        },
+    )
+
+
+def _connector_read(
+    code: str,
+    wealth_quant_version: str,
+    principal: CatalogPrincipal,
+) -> dict[str, Any]:
+    definition = _CONNECTORS[code]
+    package_version = _package_version(definition["distribution"], definition["fallback_version"])
+    streams = tuple(
+        {
+            **item,
+            "id": str(uuid5(NAMESPACE_URL, f"wealth-quant:{code}:{item['stream_key']}")),
+        }
+        for item in definition["streams"]
+    )
+    return {
+        "code": code,
+        "revision": 1,
+        "package_name": definition["package_name"],
+        "access_mode": "wealth_quant_adapter",
+        "package_documentation_url": definition["documentation_url"],
+        "connector_version": package_version,
+        "version_label": f"{definition['package_name']} {package_version}",
+        "version_source": f"wealth-quant:{wealth_quant_version}",
+        "lifecycle_status": "active",
+        "capability_schema": {"authority": "wealth_quant", "capability": f"data.source.{code}"},
+        "config_schema": {
+            "type": "object",
+            "properties": {"timeout_seconds": {"type": "number", "minimum": 1, "maximum": 120}},
+            "additionalProperties": False,
+        },
+        "credential_field_names": definition["credential_fields"],
+        "streams": streams,
+        "api_count": len(streams),
+        "allowed_actions": ("view", "configure") if principal.roles & _ADMIN_ROLES else ("view",),
+    }
+
+
+def _source_read(source: SourceControlConnection) -> dict[str, object]:
+    return {
+        "id": source.id,
+        "connector_code": source.connector_code,
+        "connector_revision": source.connector_revision,
+        "source_key": source.source_key,
+        "name": source.name,
+        "environment": source.environment,
+        "credential_configured": bool(source.credential_ref),
+        "config": dict(source.config),
+        "health_status": source.health_status,
+        "last_checked_at": source.last_checked_at,
+        "health_check_interval_seconds": source.health_check_interval_seconds,
+        "quota_policy": dict(source.quota_policy),
+        "compliance_policy": dict(source.compliance_policy),
+        "enabled": source.enabled,
+        "created_by": source.created_by,
+        "updated_by": source.updated_by,
+        "lock_version": source.lock_version,
+    }
+
+
+def _source_catalog(
+    source: SourceControlConnection,
+    principal: CatalogPrincipal,
+) -> dict[str, object]:
+    actions = ["view"]
+    if principal.roles & _WRITE_ROLES:
+        actions.append("disable" if source.enabled else "enable")
+        if source.enabled:
+            actions.append("health_check")
+    if principal.roles & _ADMIN_ROLES:
+        actions.append("configure")
+    return {"source": _source_read(source), "allowed_actions": tuple(actions)}
+
+
+def _validate_configuration(code: str, request: ConfigureSourceRequest) -> None:
+    if request.environment not in _ENVIRONMENTS:
+        raise CatalogValidationError("environment 无效。")
+    if not request.name.strip():
+        raise CatalogValidationError("来源配置名称不能为空。")
+    if set(request.config) - {"timeout_seconds"}:
+        raise CatalogValidationError("来源配置只允许 timeout_seconds。")
+    timeout = request.config.get("timeout_seconds", 30)
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not 1 <= timeout <= 120
+    ):
+        raise CatalogValidationError("timeout_seconds 必须在 1 到 120 之间。")
+    if request.credentials is not None:
+        _validate_credentials(code, request.credentials)
+
+
+def _validate_credentials(code: str, credentials: Mapping[str, str]) -> None:
+    expected = set(_CONNECTORS[code]["credential_fields"])
+    if set(credentials) != expected or any(not value for value in credentials.values()):
+        raise CatalogValidationError("Token 不符合 WealthQuant 来源能力要求。")
+
+
+def _connection_test_item(result: QuantSourceProbeResult) -> dict[str, object]:
+    error = None
+    if result.status != "healthy":
+        error = build_api_error(
+            result.error_code or "source_unavailable",
+            category=result.error_category,
+            diagnostics={"authority": "wealth_quant", "capability_code": result.capability_code},
+        )
+    return {
+        "stream_key": result.capability_code.removeprefix("data.source."),
+        "kind": result.kind,
+        "status": result.status,
+        "latency_ms": result.latency_ms,
+        "error_category": result.error_category,
+        "error_code": result.error_code,
+        "error": error,
+    }
+
+
+def _health_read(
+    observation: SourceControlHealthObservation, capability_code: str
+) -> dict[str, object]:
+    error = None
+    if observation.status != "healthy":
+        error = build_api_error(
+            observation.error_code or "source_unavailable",
+            category=observation.error_category,
+            diagnostics={"authority": "wealth_quant", "capability_code": capability_code},
+        )
+    return {
+        "id": observation.id,
+        "source_id": observation.source_id,
+        "source_stream_id": f"wq:{capability_code}",
+        "kind": observation.kind,
+        "status": observation.status,
+        "latency_ms": observation.latency_ms,
+        "error_category": observation.error_category,
+        "error_code": observation.error_code,
+        "error": error,
+        "quota_summary": {},
+        "observed_schema_hash": None,
+        "checked_at": observation.checked_at,
+    }
+
+
+def _encode_cursor(offset: int) -> str:
+    return base64.urlsafe_b64encode(str(offset).encode()).decode().rstrip("=")
+
+
+def _is_due(
+    last_checked_at: datetime | None,
+    *,
+    now: datetime,
+    interval_seconds: int,
+) -> bool:
+    if last_checked_at is None:
+        return True
+    comparable = last_checked_at
+    if comparable.tzinfo is None and now.tzinfo is not None:
+        comparable = comparable.replace(tzinfo=now.tzinfo)
+    return comparable <= now - timedelta(seconds=interval_seconds)
+
+
+def _decode_cursor(cursor: str | None) -> int:
+    if cursor is None:
+        return 0
+    try:
+        return int(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+    except (ValueError, UnicodeDecodeError):
+        raise CatalogCursorError("来源目录分页位置无效。") from None
+
+
+__all__ = ("SourceControlConflictError", "SourceControlService")

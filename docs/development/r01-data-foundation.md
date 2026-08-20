@@ -35,7 +35,7 @@ R01 不新建第二套数据平台。现有 `DataRun`、质量门、`DatasetSnap
 | 层级 | R01 对象 | 当前或目标物理存储 | R01 责任 |
 | --- | --- | --- | --- |
 | L1 来源副本项 | `tushare.daily`、`akshare.stock_zh_a_hist` 等来源专属资产 | typed Parquet + manifest；小主数据可有 PostgreSQL projection | 保存解析后的来源字段副本、覆盖范围和来源版本 |
-| L2 标准数据项 | 27 项 persisted 契约与 3 项 live 契约 | Canonical Parquet + StandardDataSnapshot；live 不落库 | 统一代码、类型、单位、PIT 时间和固定来源转换 |
+| L2 标准数据项 | 27 项 Snapshot 产品契约；原 3 项 live 已在 M6.18C 退役 | WealthQuant Canonical Parquet + Snapshot | 统一代码、类型、单位、PIT 时间和固定来源转换 |
 | L3 派生数据项 | `cn_a_trading_status`、Universe、Feature、Label | derived Parquet + Snapshot/Release | 固定计算版本、参数和全部上游 Snapshot |
 | L4 应用数据集 | `cn_a_investment_dataset` 及训练/回测变体 | dataset Parquet/Arrow + Snapshot/Release | 冻结样本、字段、切分、PIT join 和结果 hash |
 

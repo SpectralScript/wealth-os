@@ -11,7 +11,6 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
-    Index,
     Integer,
     Numeric,
     String,
@@ -45,12 +44,6 @@ class PortfolioLedgerSnapshot(Base):
             "snapshot_date",
             "input_hash",
             name="uq_portfolio_ledger_snapshots_input",
-        ),
-        Index(
-            "ix_portfolio_ledger_snapshots_latest",
-            "portfolio_id",
-            "snapshot_date",
-            "generation",
         ),
     )
 

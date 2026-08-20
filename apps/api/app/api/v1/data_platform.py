@@ -1,4 +1,4 @@
-"""数据资产与来源控制面的目标 HTTP API。"""
+"""标准数据产品目录与来源控制面的 HTTP API。"""
 
 from __future__ import annotations
 
@@ -8,13 +8,12 @@ from typing import Annotated, Any, Never
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.api.dependencies.data_platform import (
-    get_data_platform_catalog_service,
     get_data_platform_principal,
-    get_live_standard_data_service,
+    get_source_control_service,
     get_standard_data_catalog,
 )
-from app.application.data import (
-    AssetCatalogFilter,
+from app.application.source_control import SourceControlConflictError, SourceControlService
+from app.application.source_control_contracts import (
     CatalogCursorError,
     CatalogNotFoundError,
     CatalogPageRequest,
@@ -23,40 +22,20 @@ from app.application.data import (
     CatalogServiceUnavailableError,
     CatalogValidationError,
     ConfigureSourceRequest,
-    DataCatalogService,
     SetSourceEnabledRequest,
     SourceCatalogFilter,
-    SourceConflictError,
     SourceConnectionTestRequest,
-    SourceControlConcurrencyError,
-    SourceControlError,
-    SourceNotFoundError,
-    SourceProbeRejectedError,
-    SourceValidationError,
 )
-from app.application.data.standard_data_catalog import (
+from app.application.standard_data_catalog import (
     StandardDataCatalog,
     StandardDataItemNotFoundError,
 )
-from app.application.data.standard_data_runtime import (
-    LiveStandardDataService,
-    StandardDataRequestError,
-    StandardDataSourceUnavailableError,
-)
 from app.schemas.data_platform import (
-    AssetMaterializationPageRead,
-    DataAssetDetailRead,
-    DataAssetPageRead,
-    DataContractPageRead,
     DataPlatformErrorResponse,
     DataSourceCatalogRead,
     DataSourceConfiguration,
     DataSourceEnabledUpdate,
     DataSourcePageRead,
-    DataSourceStreamCatalogRead,
-    LiveStandardDataQueryCreate,
-    LiveStandardDataRead,
-    MaterializationDefinitionPageRead,
     SourceConnectionTestCreate,
     SourceConnectionTestRead,
     SourceConnectorApiCatalogRead,
@@ -82,17 +61,13 @@ def _execute[T](operation: Callable[[], T]) -> T:
         return operation()
     except CatalogPermissionDeniedError as exc:
         _raise_error(status.HTTP_403_FORBIDDEN, "permission_denied", str(exc))
-    except (CatalogNotFoundError, SourceNotFoundError) as exc:
+    except CatalogNotFoundError as exc:
         _raise_error(status.HTTP_404_NOT_FOUND, "resource_not_found", str(exc))
-    except (SourceControlConcurrencyError, SourceConflictError) as exc:
+    except SourceControlConflictError as exc:
         _raise_error(status.HTTP_409_CONFLICT, "release_conflict", str(exc))
     except CatalogCursorError as exc:
         _raise_error(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_cursor", str(exc))
-    except (
-        CatalogValidationError,
-        SourceValidationError,
-        SourceProbeRejectedError,
-    ) as exc:
+    except CatalogValidationError as exc:
         _raise_error(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_request", str(exc))
     except CatalogServiceUnavailableError as exc:
         _raise_error(
@@ -102,22 +77,6 @@ def _execute[T](operation: Callable[[], T]) -> T:
         )
     except StandardDataItemNotFoundError as exc:
         _raise_error(status.HTTP_404_NOT_FOUND, "resource_not_found", str(exc))
-    except StandardDataRequestError as exc:
-        _raise_error(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_request", str(exc))
-    except StandardDataSourceUnavailableError as exc:
-        source_disabled = exc.diagnostics.get("stage") == "source_disabled"
-        _raise_error(
-            status.HTTP_409_CONFLICT if source_disabled else status.HTTP_503_SERVICE_UNAVAILABLE,
-            "source_disabled" if source_disabled else "source_unavailable",
-            str(exc),
-            diagnostics=exc.diagnostics,
-        )
-    except SourceControlError as exc:
-        _raise_error(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "source_control_unavailable",
-            str(exc),
-        )
 
 
 def _raise_error(
@@ -181,152 +140,6 @@ def get_standard_data_item(
     return _execute(lambda: catalog.get_item(item_code))
 
 
-@router.post(
-    "/standard-items/{item_code}/live",
-    response_model=LiveStandardDataRead,
-    responses=_ERROR_RESPONSES,
-    summary="实时获取不落库的标准数据",
-    description=(
-        "FastAPI 将请求转换为平台内部标准数据调用。内部服务每次直接调用目录固定的"
-        "来源包 API，响应不会写入标准数据存储。"
-    ),
-)
-def query_live_standard_data(
-    item_code: str,
-    payload: LiveStandardDataQueryCreate,
-    service: Annotated[
-        LiveStandardDataService,
-        Depends(get_live_standard_data_service),
-    ],
-    _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-) -> object:
-    return _execute(
-        lambda: service.query(
-            item_code,
-            limit=payload.limit,
-            index_scope=payload.index_scope,
-        )
-    )
-
-
-@router.get(
-    "/assets",
-    response_model=DataAssetPageRead,
-    responses=_ERROR_RESPONSES,
-    summary="查询数据资产目录",
-)
-def list_assets(
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
-    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-    domain: Annotated[str | None, Query(max_length=96)] = None,
-    asset_kind: str | None = None,
-    data_layer: str | None = None,
-    lifecycle_status: str | None = None,
-    search: Annotated[str | None, Query(max_length=160)] = None,
-    limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    cursor: str | None = None,
-) -> object:
-    return _execute(
-        lambda: service.list_assets(
-            AssetCatalogFilter(
-                domain=domain,
-                asset_kind=asset_kind,
-                data_layer=data_layer,
-                lifecycle_status=lifecycle_status,
-                search=search,
-            ),
-            CatalogPageRequest(limit=limit, cursor=cursor),
-            principal,
-        )
-    )
-
-
-@router.get(
-    "/assets/{asset_key}",
-    response_model=DataAssetDetailRead,
-    responses=_ERROR_RESPONSES,
-    summary="查询数据资产详情",
-)
-def get_asset(
-    asset_key: str,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
-    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-) -> object:
-    return _execute(lambda: service.get_asset(asset_key, principal))
-
-
-@router.get(
-    "/assets/{asset_key}/contracts",
-    response_model=DataContractPageRead,
-    responses=_ERROR_RESPONSES,
-    summary="查询数据契约修订",
-)
-def list_asset_contracts(
-    asset_key: str,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
-    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-    lifecycle_status: str | None = None,
-    limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    cursor: str | None = None,
-) -> object:
-    return _execute(
-        lambda: service.list_contracts(
-            asset_key,
-            CatalogPageRequest(limit=limit, cursor=cursor),
-            principal,
-            lifecycle_status=lifecycle_status,
-        )
-    )
-
-
-@router.get(
-    "/assets/{asset_key}/materialization-definitions",
-    response_model=MaterializationDefinitionPageRead,
-    responses=_ERROR_RESPONSES,
-    summary="查询资产物化定义",
-)
-def list_asset_materialization_definitions(
-    asset_key: str,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
-    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-    lifecycle_status: str | None = None,
-    limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    cursor: str | None = None,
-) -> object:
-    return _execute(
-        lambda: service.list_materialization_definitions(
-            asset_key,
-            CatalogPageRequest(limit=limit, cursor=cursor),
-            principal,
-            lifecycle_status=lifecycle_status,
-        )
-    )
-
-
-@router.get(
-    "/assets/{asset_key}/materializations",
-    response_model=AssetMaterializationPageRead,
-    responses=_ERROR_RESPONSES,
-    summary="查询资产物化历史",
-)
-def list_asset_materializations(
-    asset_key: str,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
-    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-    status: str | None = None,
-    limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    cursor: str | None = None,
-) -> object:
-    return _execute(
-        lambda: service.list_asset_materializations(
-            asset_key,
-            CatalogPageRequest(limit=limit, cursor=cursor),
-            principal,
-            status=status,
-        )
-    )
-
-
 @router.get(
     "/source-connectors",
     response_model=tuple[SourceConnectorRead, ...],
@@ -334,7 +147,7 @@ def list_asset_materializations(
     summary="查询可用来源连接器",
 )
 def list_source_connectors(
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
+    service: Annotated[SourceControlService, Depends(get_source_control_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(lambda: service.list_source_connectors(principal))
@@ -349,7 +162,7 @@ def list_source_connectors(
 def get_source_connector_apis(
     connector_code: str,
     connector_revision: int,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
+    service: Annotated[SourceControlService, Depends(get_source_control_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
@@ -368,7 +181,7 @@ def get_source_connector_apis(
     summary="查询已配置数据来源",
 )
 def list_sources(
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
+    service: Annotated[SourceControlService, Depends(get_source_control_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
     connector_code: Annotated[str | None, Query(max_length=96)] = None,
     environment: str | None = None,
@@ -400,7 +213,7 @@ def list_sources(
 def configure_source(
     connector_code: str,
     payload: DataSourceConfiguration,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
+    service: Annotated[SourceControlService, Depends(get_source_control_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
@@ -420,7 +233,7 @@ def configure_source(
 )
 def test_source_connection(
     payload: SourceConnectionTestCreate,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
+    service: Annotated[SourceControlService, Depends(get_source_control_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
@@ -439,7 +252,7 @@ def test_source_connection(
 )
 def get_source(
     source_id: str,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
+    service: Annotated[SourceControlService, Depends(get_source_control_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(lambda: service.get_source(source_id, principal))
@@ -454,7 +267,7 @@ def get_source(
 def set_source_enabled(
     source_id: str,
     payload: DataSourceEnabledUpdate,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
+    service: Annotated[SourceControlService, Depends(get_source_control_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
@@ -466,20 +279,6 @@ def set_source_enabled(
     )
 
 
-@router.get(
-    "/sources/{source_id}/streams",
-    response_model=tuple[DataSourceStreamCatalogRead, ...],
-    responses=_ERROR_RESPONSES,
-    summary="查询来源数据流",
-)
-def list_source_streams(
-    source_id: str,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
-    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-) -> object:
-    return _execute(lambda: service.list_source_streams(source_id, principal))
-
-
 @router.post(
     "/sources/{source_id}/health-check",
     response_model=SourceHealthCheckBatchRead,
@@ -489,13 +288,12 @@ def list_source_streams(
 def run_source_health_check(
     source_id: str,
     payload: SourceHealthCheckCreate,
-    service: Annotated[DataCatalogService, Depends(get_data_platform_catalog_service)],
+    service: Annotated[SourceControlService, Depends(get_source_control_service)],
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
 ) -> object:
     return _execute(
         lambda: service.run_source_health_check(
             source_id,
             principal,
-            source_stream_id=payload.source_stream_id,
         )
     )

@@ -18,7 +18,7 @@ import {
   processInstrumentLifecycleEvents,
 } from "@/lib/api/corporate-actions";
 import { fetchInstrumentProfile } from "@/lib/api/market";
-import { fetchNewsArticles, fetchSignals } from "@/lib/api/research";
+import { fetchNewsArticles } from "@/lib/api/research";
 import { formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
 import type { InstrumentLifecycleEventApplicationRead } from "@/types/corporate-action";
 import type { DailyBarRead } from "@/types/market";
@@ -29,11 +29,9 @@ import type {
   InstrumentRead,
 } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
-import type { SignalRead } from "@/types/strategy";
 
 import {
   formatMarketMoney,
-  formatMarketPercent,
   formatMarketPrice,
   formatMarketVolume,
   newsEventTypeText,
@@ -60,10 +58,6 @@ const fieldLabels = {
   listing_status: "上市状态",
 };
 
-function directionText(direction: string) {
-  return direction === "buy" ? "买入" : direction === "sell" ? "卖出" : direction;
-}
-
 function instrumentTypeText(type: string) {
   const labels: Record<string, string> = {
     bond: "债券",
@@ -84,15 +78,6 @@ function listingStatusText(status: string) {
     suspended: "停牌",
   };
   return labels[status] ?? labels[status.toLowerCase()] ?? status;
-}
-
-function statusText(status: string) {
-  const labels: Record<string, string> = {
-    active: "生效中",
-    dismissed: "已忽略",
-    expired: "已过期",
-  };
-  return labels[status] ?? status;
 }
 
 function freshnessStatusText(status: string) {
@@ -342,7 +327,6 @@ export function InstrumentDetail({
   >([]);
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const [newsArticles, setNewsArticles] = useState<NewsArticleRead[]>([]);
-  const [signals, setSignals] = useState<SignalRead[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reloadVersion, setReloadVersion] = useState(0);
 
@@ -356,10 +340,9 @@ export function InstrumentDetail({
 
       setState({ status: "loading" });
       try {
-        const [profile, nextNewsArticles, nextSignals] = await Promise.all([
+        const [profile, nextNewsArticles] = await Promise.all([
           fetchInstrumentProfile(accessToken, marketCode, symbol),
           fetchNewsArticles(accessToken, { market: marketCode, symbol, limit: 5 }),
-          fetchSignals(accessToken, { market: marketCode, symbol, limit: 5 }),
         ]);
         if (mounted) {
           setInstrument(profile.instrument);
@@ -368,7 +351,6 @@ export function InstrumentDetail({
           setIdentifiers(profile.identifiers ?? []);
           setCorporateActions(profile.corporate_actions ?? []);
           setNewsArticles(nextNewsArticles);
-          setSignals(nextSignals);
           setState({ status: "ready" });
         }
       } catch (error: unknown) {
@@ -719,68 +701,6 @@ export function InstrumentDetail({
               ))}
             </div>
           ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {instrument ? (
-        <Card>
-          <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">策略信号</h2>
-              <CardDescription className="mt-2">
-                按当前市场和标的代码查询最近策略信号。
-              </CardDescription>
-            </div>
-            <span className="text-sm text-muted-foreground">{signals.length} 条</span>
-          </CardHeader>
-
-          <CardContent className="p-5">
-          {signals.length === 0 ? (
-            <EmptyState title="暂无策略信号"
-              action={
-                <EmptyActionGroup label="标的策略信号恢复路径">
-                  <Button asChild size="sm">
-                    <Link href="/quant/projects">查看量化项目</Link>
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href="/research/watchlists">管理观察清单</Link>
-                  </Button>
-                </EmptyActionGroup>
-              }
-            >
-              暂无策略信号。先确认标的仍在观察池，再回到策略验证生成可复查的低频交易依据。
-            </EmptyState>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {signals.map((signal) => (
-                <Card className="shadow-none" key={signal.id}>
-                  <CardContent className="p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-foreground">
-                            {signal.strategy_code}
-                          </span>
-                          <Badge variant="secondary">
-                            {directionText(signal.direction)}
-                          </Badge>
-                          <Badge variant="secondary">
-                            置信度 {formatMarketPercent(signal.confidence)}
-                          </Badge>
-                          <Badge variant="secondary">{statusText(signal.status)}</Badge>
-                        </div>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                          {signal.reason}
-                        </p>
-                      </div>
-                      <Badge variant="outline">{signal.signal_date}</Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
           </CardContent>
         </Card>
       ) : null}

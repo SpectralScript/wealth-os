@@ -1,73 +1,55 @@
-# WealthQuant 能力级 shadow 与切换手册
+# WealthQuant 非开发环境准入手册
 
-状态：M6.15 development 迁移已关闭；首次非开发部署前必须重新执行 M6.1
-适用范围：WealthOS 调用 WealthQuant 的单项量化能力
+状态：M6.17 单一量化权威已生效
+适用范围：首次 staging/production 部署 WealthOS 与 WealthQuant
 
-## 不可违反的顺序
+## 原则
 
-本手册的 `legacy → shadow → wealth_quant` 顺序仅用于未来首次 staging/production 切换。当前项目从未部署
-staging/production；development 已通过绿地决定完成权威切换，M6.13 又关闭了剩余量化技术 ORM writer，
-M6.15 已完成关闭审计。不得把下文 legacy 回滚说明用于恢复已删除的 WealthOS 技术入口，也不得
-dual-write。
+WealthQuant 是唯一量化技术权威。准入流程只能决定某个非开发环境是否允许启动，不能选择 `legacy`、开启 shadow 双跑或把量化计算回退给 WealthOS。
 
-## 1. 建立基线
+development 已按绿地事实完成迁移。首次 staging/production 部署仍必须重新执行 M6.1 只读盘点，并保留不可变证据、审批引用和回滚到上一部署版本的操作能力。回滚部署不等于恢复已删除的 WealthOS 量化实现。
 
-确认旧路径测试、WealthQuant compatibility、所需 optional dependency、输入单位和业务窗口清单均已
-冻结。保存当前镜像、配置版本、数据库备份/对象清单和回滚负责人。生产环境还必须持有 M6.1
-`COMPLETE` 报告；`BLOCKED_NO_TARGET` 不能用人工说明替代。
+## 1. 形成准入证据
 
-## 2. 开启 shadow
+在目标环境执行只读盘点并取得 `COMPLETE`：
 
-组合优化仅修改 API 服务环境变量：
+- 固定 WealthQuant package/public API 版本与 compatibility manifest；
+- 验证目标对象存储、数据库、runtime root 和 Qlib provider 的身份与权限；
+- 对代表性 L1—L4、研究、模型、回测、风险和优化输入执行结构化契约测试；
+- 记录数据范围、artifact/snapshot hash、可选依赖状态和失败关闭结果；
+- 不复制 secret，不启用双写，不创建第二份平台量化事实。
 
-```text
-WEALTH_QUANT_PORTFOLIO_OPTIMIZATION_MODE=shadow
-WEALTH_QUANT_PRODUCTION_INVENTORY_STATUS=BLOCKED_NO_TARGET
-WEALTH_QUANT_CUTOVER_AUTHORIZED=false
-```
+把盘点报告、测试摘要、变更窗口和回滚负责人纳入同一变更单，计算获批证据的 `sha256:` 内容哈希。
 
-发布后抽查新 `portfolio_optimization_runs.diagnostics.quant_shadow`。权威结果必须仍为
-`selected_backend=legacy`；候选失败应为 `candidate_failed`，用户结果和旧实现一致。证据中只能出现 hash、
-差异路径和数值差，不能出现原始权重、协方差、secret 或 vendor exception。
+## 2. 配置准入
 
-## 3. 形成 assessment
-
-按获批业务窗口导出不可变 `quant_shadow` 摘要，在受控 Python 作业中还原
-`QuantShadowEvidence`，调用 `assess_quant_cutover(policy, evidence, compatibility)`。组合优化最低门槛：
-
-- 可比较样本至少 20；
-- 最近连续匹配至少 5；
-- mismatch 与 candidate failure 比例为 0；
-- `portfolio.cvxpy` 存在且 `cvxpy=true`；
-- M6.1 production inventory 已为 `COMPLETE`。
-
-将 assessment 内容、样本查询范围、排除理由和 `evidence_report_hash` 作为同一变更单附件。任何人工
-修改或重新选择样本都会改变报告 hash，必须重新审批。
-
-## 4. 维护窗口切换
-
-只有审批完成后，才在同一次受控配置变更中设置：
+非开发环境必须同时设置：
 
 ```text
-WEALTH_QUANT_PORTFOLIO_OPTIMIZATION_MODE=wealth_quant
 WEALTH_QUANT_PRODUCTION_INVENTORY_STATUS=COMPLETE
 WEALTH_QUANT_CUTOVER_AUTHORIZED=true
 WEALTH_QUANT_CUTOVER_APPROVAL_REFERENCE=<change-or-approval-id>
-WEALTH_QUANT_CUTOVER_EVIDENCE_HASH=sha256:<approved-assessment-hash>
+WEALTH_QUANT_CUTOVER_EVIDENCE_HASH=sha256:<approved-evidence-hash>
 ```
 
-先执行配置校验和 compatibility probe，再滚动一个实例。检查新运行的
-`selected_backend=wealth_quant`、model/solver 版本、风险预算、约束证据和 API 响应；旧实现只作为反向
-shadow，不得写第二份业务事实。
+Qlib 能力另需 `WEALTH_QUANT_QLIB_PROVIDER_URI`。API 与 Quant Worker 的 `WEALTH_QUANT_RUNTIME_ROOT` 必须指向同一受控持久存储。
 
-## 5. 观察与回滚
+不存在 `WEALTH_QUANT_PORTFOLIO_OPTIMIZATION_MODE` 或 development authority 配置；出现这些旧变量应当视为配置漂移并清理。
 
-出现 candidate failure、连续 mismatch、版本漂移、CVXPY 不可用、延迟/资源越界或业务约束异常时：
+## 3. 部署与验证
 
-1. 停止继续扩大流量；
-2. 保存当前 evidence hash、运行 ID、镜像和配置；
-3. 通过审批配置把该单项能力显式改回 `legacy`；
-4. 验证新请求 `selected_backend=legacy`；
-5. 不合并新旧写入，不改写历史运行，不用 silent fallback 掩盖故障。
+1. 先运行 `./scripts/wealth-os-ci policy` 与 compatibility probe；
+2. 滚动一个 API/Worker 实例，读取 `/api/v1/quant/authority`；
+3. 确认 `schema_version=wealth-os.quant-authority/v2`、`authority=wealth_quant`，所有计划使用的能力 `selected_backend=wealth_quant` 且 `ready=true`；
+4. 执行代表性结构化任务，核对 snapshot/artifact/result identity 与审计引用；
+5. 扩大实例前确认不存在 legacy API、技术 ORM writer、直接 `wealth_quant` 旁路导入或重复 Gateway 构造点。
 
-回滚不删除 WealthQuant 证据，也不自动授权下一能力。每项能力重新从自己的基线和 shadow 样本开始。
+## 4. 故障处理
+
+版本不兼容、公共能力缺失、可选依赖不可用、数据身份漂移或资源越界时：
+
+1. 停止扩大部署并保存 evidence hash、任务 ID、镜像和配置；
+2. 让请求失败关闭，不调用隔离旧算法，不合并新旧事实；
+3. 回滚到上一套仍以 WealthQuant 为唯一权威的已验证部署版本；
+4. 修复 WealthQuant 包、数据或运行时依赖后重新走准入；
+5. 任何恢复 WealthOS 量化实现、legacy/shadow 配置或双写的变更都应被 M6.17 policy 门禁拒绝。

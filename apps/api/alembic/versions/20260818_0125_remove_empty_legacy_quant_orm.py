@@ -1,7 +1,7 @@
 """归档账本来源证据并删除空的历史量化 ORM 表。
 
 Revision ID: 20260818_0125
-Revises: 20260814_0124
+Revises: 20260809_0116
 """
 
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20260818_0125"
-down_revision: str | None = "20260814_0124"
+down_revision: str | None = "20260809_0116"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -29,6 +29,13 @@ fi
 if [[ -n "${FAKE_POSTGRES_CONTAINER:-}" && "$*" == *"ps -q postgres"* ]]; then
   printf '%s\n' "${FAKE_POSTGRES_CONTAINER}"
 fi
+if [[ -n "${FAKE_POSTGRES_CONTAINER:-}" && "$*" == inspect\ --format* ]]; then
+  if [[ "$*" == *"com.docker.compose.project"* ]]; then
+    printf '%s\n' "${FAKE_COMPOSE_PROJECT:-wealth-os-development}"
+  elif [[ "$*" == *"com.docker.compose.service"* ]]; then
+    printf '%s\n' "${FAKE_COMPOSE_SERVICE:-postgres}"
+  fi
+fi
 EOF
 chmod +x "${FAKE_BIN}/docker"
 
@@ -45,6 +52,8 @@ run_cli() {
       FAKE_DOCKER_LOG="${DOCKER_LOG}" \
       FAKE_DOCKER_FAIL_PATTERN="${FAKE_DOCKER_FAIL_PATTERN}" \
       FAKE_POSTGRES_CONTAINER="${FAKE_POSTGRES_CONTAINER}" \
+      FAKE_COMPOSE_PROJECT="${FAKE_COMPOSE_PROJECT:-}" \
+      FAKE_COMPOSE_SERVICE="${FAKE_COMPOSE_SERVICE:-}" \
       DRY_RUN=1 \
       BACKUP_ROOT="${TMP_DIR}/backups" \
       "${CLI}" "$@"
@@ -144,6 +153,35 @@ assert_log_before_regex "run --rm api uv run alembic upgrade head" ' up -d --wai
 run_cli development up api --env-file .env.development.example
 assert_success
 assert_log_contains "up -d --wait api"
+
+run_cli development reset-database --env-file .env.development.example
+assert_failure_contains "必须提供 --confirm-development-database-reset"
+assert_log_empty
+
+run_cli test reset-database --env-file .env.test.example \
+  --confirm-development-database-reset
+assert_failure_contains "reset-database 仅允许 development 环境"
+assert_log_empty
+
+FAKE_POSTGRES_CONTAINER="development-postgres-container"
+run_cli development reset-database --env-file .env.development.example \
+  --confirm-development-database-reset
+assert_success
+assert_log_order "stop api data-worker data-scheduler research-worker research-scheduler" \
+  "up -d --wait postgres"
+assert_log_order "up -d --wait postgres" "ps -q postgres"
+assert_log_contains "inspect --format {{ index .Config.Labels \"com.docker.compose.project\" }} development-postgres-container"
+assert_log_contains "inspect --format {{ index .Config.Labels \"com.docker.compose.service\" }} development-postgres-container"
+assert_log_contains "WHERE datname = 'wealth_quant' AND pid <> pg_backend_pid();"
+assert_log_order "dropdb --if-exists --force -U wealth_quant wealth_quant" \
+  "createdb -U wealth_quant -O wealth_quant wealth_quant"
+assert_log_order "createdb -U wealth_quant -O wealth_quant wealth_quant" \
+  "run --rm api uv run alembic upgrade head"
+assert_log_order "run --rm api uv run alembic upgrade head" \
+  "run --rm api uv run alembic current --check-heads"
+[[ "${LAST_OUTPUT}" == *"project=wealth-os-development service=postgres database=wealth_quant"* ]] ||
+  fail "归零命令未输出精确目标：${LAST_OUTPUT}"
+FAKE_POSTGRES_CONTAINER=""
 
 run_cli development health --env-file .env.development.example
 assert_success

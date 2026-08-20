@@ -68,10 +68,11 @@ GitHub Actions 与本地开发共用以下入口，不要在 workflow 中复制�
 ./scripts/wealth-os-ci full
 ```
 
-`policy`、`api`、`web` 是每次变更必过集合；`full` 在 linux/arm64 周度和手工执行。外部 S3
-验收由 `./scripts/wealth-os-ci s3` 在配置受保护 `DM64_S3_*` 凭据后执行，缺凭据必须失败，
-不得退化为 skip。amd64 API job 安装 `quant-qlib`，以已发布的 `wealth-quant[qlib]` 提供 Worker
-运行时；WealthOS 不再登记平台内 Qlib 测试或 arm64 Qlib skip。
+`policy`、`api`、`web` 是每次变更必过集合；`full` 在 linux/arm64 周度和手工执行。M6.18C
+删除旧 Data Platform S3 实现后，对应外部 S3 测试、独立 job 与条件 skip 已一并退役；核心 API
+测试不允许 pytest skip。API job 在所有架构安装 `quant-optimization`，amd64 另外安装
+`quant-qlib`，以已发布的 WealthQuant extras 提供运行时；WealthOS 不再登记平台内 Qlib 测试或
+arm64 Qlib skip。
 
 门禁、runner、冷/热预算、超时、skip 和 npm advisory 的机器权威是
 [CI policy](../../.github/ci-policy.json)。

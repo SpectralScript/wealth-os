@@ -241,7 +241,8 @@ def test_create_foreign_currency_account_requires_target_fx_release() -> None:
             json=account_payload,
         )
         assert missing_fx.status_code == 400
-        assert "active SourceSelectionPolicy" in missing_fx.json()["detail"]
+        assert "WealthQuant" in missing_fx.json()["detail"]
+        assert "fx_rates" in missing_fx.json()["detail"]
 
         old_fx_route = client.post(
             "/api/v1/market-data/fx-rates",

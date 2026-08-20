@@ -1,11 +1,6 @@
 import type { StatusTone } from "@/components/ui/status-pill";
 import { currentChinaIsoMonth, formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
-import type { BacktestRunRead } from "@/types/backtest";
 import type { InstrumentDataFreshnessRead } from "@/types/market";
-
-export function directionText(direction: string) {
-  return direction === "buy" ? "买入" : direction === "sell" ? "卖出" : direction;
-}
 
 export function eventTypeText(eventType: string) {
   const labels: Record<string, string> = {
@@ -15,27 +10,6 @@ export function eventTypeText(eventType: string) {
     policy: "政策事件",
   };
   return labels[eventType] ?? eventType;
-}
-
-export function runStatusText(status: string) {
-  const labels: Record<string, string> = {
-    active: "生效中",
-    completed: "已完成",
-    dismissed: "已忽略",
-    expired: "已过期",
-    failed: "失败",
-    running: "运行中",
-  };
-  return labels[status] ?? status;
-}
-
-export function runTypeText(runType: string) {
-  const labels: Record<string, string> = {
-    daily_signal: "每日信号生成",
-    manual: "手动运行",
-    scheduled: "定时运行",
-  };
-  return labels[runType] ?? runType;
 }
 
 export function listingStatusText(status: string) {
@@ -51,23 +25,6 @@ export function listingStatusText(status: string) {
 
 export function formatDateTime(value: string | null | undefined) {
   return value ? formatChinaDateTime(value) : "-";
-}
-
-export function formatPercent(value: string | number | undefined) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) {
-    return "-";
-  }
-  return `${(parsed * 100).toFixed(2)}%`;
-}
-
-export function metricText(value: string | number | undefined) {
-  return value === undefined ? "-" : String(value);
-}
-
-export function symbolsText(run: BacktestRunRead | null | undefined) {
-  const symbols = run?.universe.symbols;
-  return Array.isArray(symbols) ? symbols.join("、") : "-";
 }
 
 export function freshnessTone(status: string | undefined): StatusTone {

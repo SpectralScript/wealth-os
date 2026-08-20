@@ -29,7 +29,7 @@
 
 成熟度描述目标需求与当前实现的距离，不代替现有能力的工程处置。逐项处置使用“复用/改造/退役/待定”四类，详见[当前能力处置清单](wealth-os-current-capability-inventory.md)；`scripts/verify_wealth_os_implementation_map.py` 防止路径漏登、重复归类和无效需求引用。文档不固化易过期的文件数量，实施时以校验脚本结果为准。
 
-状态语义不得从本映射中的成熟度名称推断。[状态语义目录](wealth-os-state-semantics.md)已把对象治理、Task、ProgramRun、业务、确认、连接和数据质量分成 7 层；当前覆盖 113 个 Python `Enum/StrEnum`、2 个 API `Literal`、98 个 ORM 状态字段、132 个 schema 状态字段和 25 个 Web status-bearing 类型/API 文件；`scripts/verify_wealth_os_state_semantics.py` 阻止新增状态符号或前端映射未登记。
+状态语义不得从本映射中的成熟度名称推断。[状态语义目录](wealth-os-state-semantics.md)已把对象治理、Task、ProgramRun、业务、确认、连接和数据质量分成 7 层；M6.18C 后当前覆盖 20 个 Python `Enum/StrEnum`、2 个 API `Literal`、50 个 ORM 状态字段、97 个 schema 状态字段和 20 个 Web status-bearing 类型/API 文件；`scripts/verify_wealth_os_state_semantics.py` 阻止新增状态符号或前端映射未登记。
 
 入口存在也不等于目标信息架构已经落地。[URL 迁移与退役清单](wealth-os-url-migration-inventory.md)持续登记当前页面、主导航、workspace/alias、代码深链及其消费者；当前代码已经切换[导航注册表](wealth-os-navigation-registry.md)、权限/响应式契约、`/home` 与 `/decisions/proposals` canonical 页面，拆分决策/复盘，把连接入口收敛到设置，并物理删除容器根页面、`/dashboard`、`/workflows`、`/learning`、`/brokers` 及失效订单/执行兼容页。`scripts/verify_wealth_os_url_migration.py` 防止新增页面、导航或代码深链未指定目标和退役方向。
 
@@ -57,14 +57,16 @@
 当前锚点：
 
 - `apps/api/app/domain/data/`
-- `apps/api/app/application/data/`
+- `apps/api/app/application/source_control.py`
+- `apps/api/app/application/standard_data_catalog.py`
+- `apps/api/app/models/source_control.py`
 - `apps/api/app/api/v1/data_platform.py`
 - `apps/web/src/features/data-platform/`
 - `apps/web/src/app/(main)/data/`
 
-可复用：DataAsset、Source/Stream、DataRun/TaskRun/Attempt、RawObject、canonical、Quality、Snapshot/Release、PIT、QueryReceipt、lineage、automation 和影响投影。
+可复用：独立 Source 控制面、平台权限/审计、QuantGateway、标准数据产品目录和业务引用。
 
-主要差距：缺少面向普通用户的通用文件导入/字段映射/对象匹配闭环；Zotero 资料索引未形成；Source 业务配置与通用 Connection 授权尚未分离；部分术语仍来自旧数据平台工程视角。
+当前边界：M6.18C 已删除旧 L1—L4 ORM/repository/migration；标准数据页只发布 27 个 WealthQuant Snapshot 产品，来源控制面只保存平台配置与健康投影。
 
 处置：冻结现有数据契约和黄金样本，将 L1—L4 核心迁往 WealthQuant；WealthOS 只保留来源配置、权限、平台运行、业务引用和 QuantGateway 产品入口。精确范围见[M0 迁移台账](wealth-quant-migration-inventory.md)。
 
@@ -275,7 +277,7 @@
 - `apps/api/app/models/fx_conversion.py` 中 broker submission/event
 - `apps/api/app/api/v1/brokers.py`、`orders.py`、部分 `fx_conversions.py`
 - `apps/api/app/application/broker_operations.py`、`orders.py`
-- `apps/web/src/lib/api/broker.ts`、部分 `fx-conversion.ts`
+- `apps/web/src/lib/api/fx-conversion.ts` 中只读历史与人工处置边界；旧 `broker.ts` 已删除
 - Compose、Docker 和环境文件中的 Broker Worker/Scheduler/connector/credential 配置
 
 隔离不等于立即删除。先执行调用图、数据分类、默认关闭、架构门禁、历史迁移和用户批准。

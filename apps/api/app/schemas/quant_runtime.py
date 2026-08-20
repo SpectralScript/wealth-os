@@ -1,4 +1,4 @@
-"""WealthQuant development 权威 API 契约。"""
+"""WealthQuant 单一量化权威 API 契约。"""
 
 from __future__ import annotations
 
@@ -22,9 +22,7 @@ class QuantCapabilityAuthorityRead(BaseModel):
 class QuantAuthorityRead(BaseModel):
     schema_version: str
     environment: str
-    enabled: bool
-    decision_reference: str | None
-    evidence_hash: str | None
+    authority: Literal["wealth_quant"]
     package_version: str
     public_api_version: str
     compatible: bool

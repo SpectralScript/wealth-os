@@ -77,15 +77,6 @@ describe("标准数据目录与 WealthQuant 事实切换", () => {
     expect(within(dialog).queryByRole("button", { name: /物化并固定/ })).toBeNull();
   });
 
-  it("实时数据不显示持久化分区入口", async () => {
-    useClient({ listStandardData: vi.fn().mockResolvedValue(liveStandardDataPage) });
-
-    renderWithQuery(<DataAssetsWorkspace />);
-
-    expect(await screen.findAllByText("A 股实时行情")).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /Snapshot 与分区/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /查询与接入/ })).toBeTruthy();
-  });
 });
 
 function renderWithQuery(children: ReactNode) {
@@ -192,28 +183,6 @@ const standardDataPage: StandardDataItemPageRead = {
         storage_mode: "persisted",
         storage_scope: "instrument",
         trigger: "on_request_materialized",
-      },
-    },
-  ],
-  total: 1,
-};
-
-const liveStandardDataPage: StandardDataItemPageRead = {
-  items: [
-    {
-      ...standardDataPage.items[0],
-      code: "live_cn_a_quotes",
-      name: "A 股实时行情",
-      storage_strategy: null,
-      update_policy: {
-        cadence: "每次调用",
-        description: "实时直取且不落库。",
-        expiration_policy: null,
-        object_id_parameter: null,
-        requires_object_ids: false,
-        storage_mode: "live",
-        storage_scope: null,
-        trigger: "on_request",
       },
     },
   ],

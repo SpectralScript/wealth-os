@@ -12,31 +12,6 @@ export type OpenApiSchemas = {
     suggestion: string;
     title: string;
   };
-  "AssetMaterializationPageRead": {
-    items: Array<OpenApiSchemas["AssetMaterializationRead"]>;
-    next_cursor: string | null;
-    total: number;
-  };
-  "AssetMaterializationRead": {
-    byte_count: number;
-    coverage: Record<string, unknown> | null;
-    created_at: string;
-    data_asset_id: string;
-    data_contract_id: string;
-    file_count: number;
-    final_check_summary: Record<string, unknown>;
-    finalized_at: string | null;
-    id: string;
-    input_hash: string | null;
-    lock_version: number;
-    materialization_definition_id: string;
-    partition_manifest_hash: string | null;
-    quality_policy_version_id: string;
-    row_count: number;
-    run_id: string;
-    schema_hash: string | null;
-    status: string;
-  };
   "BrokerAccountBindingRead": {
     account_id: string;
     connection_id: string;
@@ -496,82 +471,6 @@ export type OpenApiSchemas = {
     status_label: string;
     title: string;
   };
-  "DataAssetDetailRead": {
-    active_contract: OpenApiSchemas["DataContractRead"] | null;
-    active_materialization_definitions: Array<OpenApiSchemas["MaterializationDefinitionRead"]>;
-    asset: OpenApiSchemas["DataAssetRead"];
-    default_fitness?: null;
-    default_fitness_context?: null;
-    health: OpenApiSchemas["DataAssetHealthRead"];
-  };
-  "DataAssetHealthFacetRead": {
-    code: string;
-    status: string;
-    summary: string;
-  };
-  "DataAssetHealthRead": {
-    evaluated_context?: null;
-    facets: Array<OpenApiSchemas["DataAssetHealthFacetRead"]>;
-    status: string;
-  };
-  "DataAssetPageRead": {
-    items: Array<OpenApiSchemas["DataAssetRead"]>;
-    next_cursor: string | null;
-    total: number;
-  };
-  "DataAssetRead": {
-    allowed_actions: Array<string>;
-    asset_key: string;
-    asset_kind: string;
-    asset_subtype: string | null;
-    classification: string;
-    created_at: string;
-    data_layer: "source_replica" | "standard" | "derived" | "application_dataset";
-    description: string;
-    domain: string;
-    id: string;
-    lifecycle_status: string;
-    name: string;
-    owner: string;
-    visibility: string;
-  };
-  "DataContractPageRead": {
-    items: Array<OpenApiSchemas["DataContractRead"]>;
-    next_cursor: string | null;
-    total: number;
-  };
-  "DataContractRead": {
-    access_policy: Record<string, unknown>;
-    compatibility: string | null;
-    contract_constraints: Record<string, unknown>;
-    created_at: string;
-    created_by: string;
-    currency_semantics: Record<string, unknown>;
-    data_asset_id: string;
-    default_quality_policy_version_id: string | null;
-    definition_hash: string | null;
-    effective_time_field: string;
-    entity_keys: Array<string>;
-    frequency: string;
-    freshness_policy: Record<string, unknown>;
-    grain: Record<string, unknown>;
-    id: string;
-    ingested_time_field: string;
-    known_time_field: string;
-    lifecycle_status: string;
-    normalization_semantics: Record<string, unknown>;
-    partition_spec: Record<string, unknown>;
-    preview_policy: Record<string, unknown>;
-    primary_key: Array<string>;
-    published_at: string | null;
-    retention_policy: Record<string, unknown>;
-    schema_definition: Record<string, unknown>;
-    schema_hash: string | null;
-    sort_spec: Record<string, unknown>;
-    storage_policy: Record<string, unknown>;
-    timezone: string;
-    version: number;
-  };
   "DataPlatformErrorDetail": {
     category: string;
     code: string;
@@ -630,26 +529,6 @@ export type OpenApiSchemas = {
     quota_policy: Record<string, unknown>;
     source_key: string;
     updated_by: string;
-  };
-  "DataSourceStreamCatalogRead": {
-    allowed_actions: Array<string>;
-    dependent_asset_keys: Array<string>;
-    source_stream: OpenApiSchemas["DataSourceStreamRead"];
-  };
-  "DataSourceStreamRead": {
-    coverage_constraints: Record<string, unknown>;
-    enabled: boolean;
-    health_status: string;
-    id: string;
-    last_schema_probe_at: string | null;
-    lock_version: number;
-    permission_evidence: Record<string, unknown>;
-    rate_limit_override: Record<string, unknown>;
-    source_id: string;
-    stream_definition_id: string;
-    stream_key: string;
-    stream_revision: number;
-    timeout_override: Record<string, unknown>;
   };
   "ExchangeRead": {
     code: string;
@@ -1003,20 +882,6 @@ export type OpenApiSchemas = {
     snapshot_date: string;
     status: string;
   };
-  "LiveStandardDataQueryCreate": {
-    index_scope?: "沪深重要指数" | "上证系列指数" | "深证系列指数";
-    limit?: number;
-  };
-  "LiveStandardDataRead": {
-    api_name: string;
-    connector_code: string;
-    fetched_at: string;
-    item_code: string;
-    row_count: number;
-    rows: Array<Record<string, unknown>>;
-    source_id: string;
-    truncated: boolean;
-  };
   "LoginRequest": {
     email: string;
     password: string;
@@ -1073,48 +938,6 @@ export type OpenApiSchemas = {
   "MarketShock-Output": {
     market: string;
     shock: string;
-  };
-  "MaterializationDefinitionPageRead": {
-    items: Array<OpenApiSchemas["MaterializationDefinitionRead"]>;
-    next_cursor: string | null;
-    total: number;
-  };
-  "MaterializationDefinitionRead": {
-    activated_at: string | null;
-    asset_check_codes: Array<string>;
-    code: string;
-    code_hash: string;
-    created_at: string;
-    created_by: string;
-    data_contract_id: string;
-    default_parameters: Record<string, unknown>;
-    definition_hash: string | null;
-    deterministic: boolean;
-    id: string;
-    inputs: Array<OpenApiSchemas["MaterializationInputRead"]>;
-    lifecycle_status: string;
-    materialization_kind: string;
-    output_schema_hash: string;
-    parameter_schema: Record<string, unknown>;
-    partition_planner_ref: string;
-    resource_policy: Record<string, unknown>;
-    transform_ref: string;
-    transform_version: number;
-    version: number;
-  };
-  "MaterializationInputRead": {
-    allow_empty: boolean;
-    completeness_rule: Record<string, unknown>;
-    input_kind: string;
-    input_name: string;
-    join_role: string;
-    request_mapping: Record<string, unknown>;
-    required: boolean;
-    required_schema_hash: string;
-    selection_policy: Record<string, unknown>;
-    sequence: number;
-    stream_capability_code: string | null;
-    upstream_asset_key: string | null;
   };
   "MistakeReviewCreate": {
     description: string;
@@ -1659,12 +1482,10 @@ export type OpenApiSchemas = {
     value: unknown;
   };
   "QuantAuthorityRead": {
+    authority: "wealth_quant";
     capabilities: Array<OpenApiSchemas["QuantCapabilityAuthorityRead"]>;
     compatible: boolean;
-    decision_reference: string | null;
-    enabled: boolean;
     environment: string;
-    evidence_hash: string | null;
     excluded_platform_responsibilities: Array<string>;
     package_version: string;
     public_api_version: string;
@@ -2421,9 +2242,9 @@ export type OpenApiSchemas = {
     expiration_policy: OpenApiSchemas["StandardDataExpirationPolicyRead"] | null;
     object_id_parameter: string | null;
     requires_object_ids: boolean;
-    storage_mode: "persisted" | "live";
+    storage_mode: "persisted";
     storage_scope: "global" | "exchange" | "instrument" | "index" | "fund" | "market" | "series" | null;
-    trigger: "on_request_materialized" | "on_request";
+    trigger: "on_request_materialized";
   };
   "StandardDataValueOptionRead": {
     description?: string | null;

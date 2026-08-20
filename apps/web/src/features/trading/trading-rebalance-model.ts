@@ -1,4 +1,3 @@
-import type { FactorModelReleaseRead } from "@/types/research";
 import type {
   MarketShock,
   TransactionCostProfile,
@@ -11,13 +10,6 @@ export type AllocationDraft = {
   market: string;
   symbol: string;
   weightPercent: string;
-};
-
-export type StrategySleeveDraft = {
-  id: string;
-  strategyVersionId: string;
-  allocationWeightPercent: string;
-  positions: AllocationDraft[];
 };
 
 export type FactorLimitDraft = {
@@ -242,7 +234,6 @@ export const FACTOR_CATALOG: FactorCatalogDefinition[] = [
 
 export function factorCatalogForModel(
   modelCode: string,
-  releases: FactorModelReleaseRead[],
 ): FactorCatalogDefinition[] {
   if (modelCode === "WEALTHQUANT_PRICE_STYLE_V1") {
     return FACTOR_CATALOG.filter((item) => item.code !== "market_beta_252d");
@@ -250,17 +241,7 @@ export function factorCatalogForModel(
   if (modelCode === "WEALTHQUANT_STYLE_RISK_V2") {
     return FACTOR_CATALOG;
   }
-  const release = releases.find((item) => item.model_code === modelCode);
-  return (
-    release?.factor_definitions.map((item) => ({
-      code: item.code,
-      label: item.name,
-      scale: 1,
-      unitLabel: "σ",
-      defaultMinimumValue: "-1",
-      defaultMaximumValue: "1",
-    })) ?? []
-  );
+  return FACTOR_CATALOG;
 }
 
 export function factorLimitDraft(
@@ -318,14 +299,5 @@ export function emptyAllocation(): AllocationDraft {
     market: "CN",
     symbol: "",
     weightPercent: "",
-  };
-}
-
-export function emptyStrategySleeve(): StrategySleeveDraft {
-  return {
-    id: globalThis.crypto?.randomUUID?.() ?? `sleeve-${Date.now()}-${Math.random()}`,
-    strategyVersionId: "",
-    allocationWeightPercent: "",
-    positions: [emptyAllocation()],
   };
 }

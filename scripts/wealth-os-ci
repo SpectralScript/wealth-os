@@ -19,6 +19,15 @@ run_project_contracts() {
     verify_wealth_os_m6_12_data_fact_cutover.py
     verify_wealth_os_m6_13_quant_orm_closure.py
     verify_wealth_os_m6_15_migration_closure.py
+    verify_wealth_os_frontend_api_contract.py
+    verify_wealth_os_m6_17_single_quant_authority.py
+    verify_wealth_os_m6_18a_old_orm_consumers.py
+    verify_wealth_os_m6_18b_source_control_plane.py
+    verify_wealth_os_m6_18c_legacy_data_retirement.py
+    verify_wealth_os_m6_18d_legacy_numerics_retirement.py
+    verify_wealth_os_m6_19_development_database_reset.py
+    verify_wealth_os_m6_20_database_structure_cleanup.py
+    verify_wealth_os_m6_21_contract_gates.py
     verify_wealth_os_requirements.py
     verify_wealth_os_product_boundaries.py
     verify_wealth_os_legacy_execution_inventory.py
@@ -74,18 +83,6 @@ run_web() {
   python3 "${ROOT_DIR}/scripts/verify_wealth_os_ci.py" audit
 }
 
-run_s3() {
-  local name
-  local value
-  local required=(DM64_S3_ENDPOINT DM64_S3_BUCKET DM64_S3_ACCESS_KEY DM64_S3_SECRET_KEY)
-  for name in "${required[@]}"; do
-    value="${!name:-}"
-    [[ -n "${value}" ]] || fail "外部 S3 扩展门禁缺少 ${name}；禁止退化为 skip"
-  done
-  uv run --directory "${ROOT_DIR}/apps/api" python -m pytest -q \
-    tests/test_data_platform_s3_integration.py
-}
-
 run_backup_rehearsal() {
   local backup_root
   backup_root="$(mktemp -d)"
@@ -99,6 +96,7 @@ case "${MODE}" in
     python3 "${ROOT_DIR}/scripts/verify_wealth_os_ci.py" policy
     run_project_contracts
     bash "${ROOT_DIR}/scripts/tests/test_wealth_os_ci.sh"
+    bash "${ROOT_DIR}/scripts/tests/test_frontend_api_contract.sh"
     bash "${ROOT_DIR}/scripts/tests/test_wealth_os_cli.sh"
     bash "${ROOT_DIR}/scripts/tests/test_compose_config.sh"
     bash "${ROOT_DIR}/scripts/tests/test_postgres_backup_restore.sh"
@@ -107,7 +105,6 @@ case "${MODE}" in
   api) run_api ;;
   web) run_web ;;
   full) "${ROOT_DIR}/scripts/wealth-os" test verify ;;
-  s3) run_s3 ;;
   backup) run_backup_rehearsal ;;
-  *) fail "用法：./scripts/wealth-os-ci <policy|api|web|full|s3|backup>" ;;
+  *) fail "用法：./scripts/wealth-os-ci <policy|api|web|full|backup>" ;;
 esac

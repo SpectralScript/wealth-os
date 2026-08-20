@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 @data_celery_app.task(
-    name="wealth_quant.data_platform.check_source_health",
+    name="wealth_os.source_control.check_source_health",
     acks_late=True,
 )  # type: ignore[untyped-decorator]
 def check_data_platform_source_health() -> int:

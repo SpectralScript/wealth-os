@@ -5,10 +5,14 @@ from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.application.data_consumers import ConsumerDataRequest, FrozenConsumerDataset
+from app.application.quant_gateway import (
+    QuantCanonicalDataReadRequest,
+    QuantDataCatalogRequest,
+    QuantGatewayError,
+)
+from app.application.quant_purpose import QuantPurpose
 from app.application.risk_data import (
     RiskAdjustmentFactorLike,
     RiskCorporateActionLike,
@@ -16,14 +20,9 @@ from app.application.risk_data import (
     SnapshotRiskAdjustmentFactor,
     SnapshotRiskCorporateAction,
 )
+from app.core.canonical import stable_hash
 from app.core.config import Settings
-from app.domain.data import AssetKey, DataScope, Purpose, TimeRange, stable_hash
-from app.infrastructure.data import (
-    AssetReleaseModel,
-    DataAssetModel,
-    DatasetSnapshotModel,
-)
-from app.infrastructure.data.consumer_query_port import build_consumer_query_port
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 
 
 class ResearchDatasetReferenceError(ValueError):
@@ -37,6 +36,49 @@ class FrozenResearchDatasetReference:
     release_alias: str | None
     read_mode: str
     query_summary: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class _QuantAsset:
+    asset_key: str
+
+
+@dataclass(frozen=True)
+class _QuantSnapshot:
+    id: str
+    manifest_hash: str
+    degraded: bool
+    effective_start: datetime
+    effective_end: datetime
+
+
+@dataclass(frozen=True)
+class _QuantRelease:
+    id: str
+    channel: str = "research"
+    generation: int = 1
+
+
+@dataclass(frozen=True)
+class _QuantReceipt:
+    id: str
+    receipt_hash: str
+    result_hash: str
+
+
+@dataclass(frozen=True)
+class _QuantTable:
+    rows: tuple[dict[str, object], ...]
+
+    def to_pylist(self) -> list[dict[str, object]]:
+        return [dict(row) for row in self.rows]
+
+
+@dataclass(frozen=True)
+class _QuantDataset:
+    table: _QuantTable
+    receipt: _QuantReceipt
+    source_ids: tuple[str, ...] = ("wealth_quant",)
 
 
 def freeze_research_job_dataset_reference(
@@ -108,8 +150,9 @@ def resolve_research_dataset_reference(
         snapshot_id=snapshot.id,
         release_id=release.id,
         release_alias=release.channel,
-        read_mode="data_platform_release",
+        read_mode="wealth_quant_snapshot",
         query_summary={
+            "authority": "wealth_quant",
             "asset_key": asset.asset_key,
             "selection_mode": selection_mode,
             "snapshot_id": snapshot.id,
@@ -152,8 +195,9 @@ def resolve_research_adjustment_dataset_reference(
         snapshot_id=snapshot.id,
         release_id=release.id,
         release_alias=release.channel,
-        read_mode="data_platform_release",
+        read_mode="wealth_quant_snapshot",
         query_summary={
+            "authority": "wealth_quant",
             "asset_key": asset.asset_key,
             "selection_mode": selection_mode,
             "snapshot_id": snapshot.id,
@@ -196,8 +240,9 @@ def resolve_research_corporate_action_dataset_reference(
         snapshot_id=snapshot.id,
         release_id=release.id,
         release_alias=release.channel,
-        read_mode="data_platform_release",
+        read_mode="wealth_quant_snapshot",
         query_summary={
+            "authority": "wealth_quant",
             "asset_key": asset.asset_key,
             "selection_mode": selection_mode,
             "snapshot_id": snapshot.id,
@@ -284,7 +329,7 @@ def load_research_adjustment_factors(
             )
         )
     return factors, {
-        "read_mode": "data_platform_release",
+        "read_mode": "wealth_quant_snapshot",
         "snapshot_id": snapshot.id,
         "release_id": release.id,
         "manifest_hash": snapshot.manifest_hash,
@@ -380,7 +425,7 @@ def load_research_corporate_actions(
             )
         )
     return actions, {
-        "read_mode": "data_platform_release",
+        "read_mode": "wealth_quant_snapshot",
         "snapshot_id": snapshot.id,
         "release_id": release.id,
         "manifest_hash": snapshot.manifest_hash,
@@ -401,36 +446,50 @@ def _resolve_research_asset(
     snapshot_id: str | None,
     channel: str,
     label: str,
-) -> tuple[DataAssetModel, DatasetSnapshotModel, AssetReleaseModel]:
+) -> tuple[_QuantAsset, _QuantSnapshot, _QuantRelease]:
     if channel != "research":
         raise ResearchDatasetReferenceError("研究消费者只能读取 research Release。")
-    asset = db.scalar(select(DataAssetModel).where(DataAssetModel.asset_key == asset_key))
-    if asset is None:
-        raise ResearchDatasetReferenceError(f"{label}资产不存在。")
-    statement = select(AssetReleaseModel).where(
-        AssetReleaseModel.data_asset_id == asset.id,
-        AssetReleaseModel.channel == channel,
-    )
-    if snapshot_id is not None:
-        statement = statement.where(AssetReleaseModel.snapshot_id == snapshot_id)
-    release = db.scalar(
-        statement.order_by(
-            AssetReleaseModel.generation.desc(),
-            AssetReleaseModel.published_at.desc(),
+    del db
+    try:
+        entries = get_quant_gateway().list_data_snapshots(
+            QuantDataCatalogRequest(asset_key=asset_key, include_quarantine=False, limit=100)
         )
+    except QuantGatewayError as exc:
+        raise ResearchDatasetReferenceError(f"{label} WealthQuant 目录读取失败：{exc}") from exc
+    selected = next(
+        (
+            item
+            for item in entries
+            if item.disposition == "canonical"
+            and item.quality_status == "pass"
+            and (snapshot_id is None or item.identity.snapshot_id == snapshot_id)
+        ),
+        None,
     )
-    if release is None:
-        raise ResearchDatasetReferenceError(f"{label}没有可用的 research Release。")
-    snapshot = db.get(DatasetSnapshotModel, release.snapshot_id)
-    if snapshot is None or snapshot.data_asset_id != asset.id:
-        raise ResearchDatasetReferenceError(f"{label} Release 引用的 Snapshot 不存在。")
-    if snapshot_id is not None and snapshot.id != snapshot_id:
-        raise ResearchDatasetReferenceError(f"{label}没有发布指定 Snapshot。")
+    if selected is None:
+        raise ResearchDatasetReferenceError(f"{label}没有质量通过的 canonical Snapshot。")
+    effective_start = min(
+        (partition.effective_start for partition in selected.partitions),
+        default=selected.as_of,
+    )
+    effective_end = max(
+        (partition.effective_end for partition in selected.partitions),
+        default=selected.as_of,
+    )
+    asset = _QuantAsset(asset_key=selected.identity.asset_key)
+    snapshot = _QuantSnapshot(
+        id=selected.identity.snapshot_id,
+        manifest_hash=selected.identity.manifest_hash,
+        degraded=False,
+        effective_start=effective_start,
+        effective_end=effective_end,
+    )
+    release = _QuantRelease(id=selected.identity.manifest_hash)
     return asset, snapshot, release
 
 
 def _validate_research_snapshot_coverage(
-    snapshot: DatasetSnapshotModel,
+    snapshot: _QuantSnapshot,
     *,
     start_date: date,
     end_date: date,
@@ -450,36 +509,58 @@ def _query_research_dataset(
     settings: Settings,
     input_name: str,
     asset_key: str,
-    snapshot: DatasetSnapshotModel,
-    release: AssetReleaseModel,
+    snapshot: _QuantSnapshot,
+    release: _QuantRelease,
     instruments: list[RiskInstrumentReference],
     start_date: date,
     end_date: date,
     decision_time: datetime,
     selected_fields: tuple[str, ...],
-    purpose: Purpose = Purpose.RESEARCH,
-) -> FrozenConsumerDataset:
-    request = ConsumerDataRequest(
-        input_name=input_name,
-        asset_key=AssetKey(asset_key),
-        snapshot_id=snapshot.id,
-        release_id=release.id,
-        purpose=purpose,
-        scope=DataScope(
-            time_range=TimeRange(
-                start=datetime.combine(start_date, time.min, tzinfo=UTC),
-                end=datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=UTC),
-            ),
-            entity_ids=tuple(sorted(item.instrument_id for item in instruments)),
-        ),
-        decision_time=_aware_utc(decision_time),
-        semantics={"query_mode": "point_in_time"},
-        selected_fields=selected_fields,
-    )
+    purpose: QuantPurpose = QuantPurpose.RESEARCH,
+) -> _QuantDataset:
+    del db, settings, release, purpose
     try:
-        return build_consumer_query_port(db, settings=settings).query(request)
-    except Exception as exc:
-        raise ResearchDatasetReferenceError(f"{input_name} 统一查询失败：{exc}") from exc
+        result = get_quant_gateway().read_canonical_data(
+            QuantCanonicalDataReadRequest(
+                asset_key=asset_key,
+                columns=selected_fields,
+                effective_start=datetime.combine(start_date, time.min, tzinfo=UTC),
+                effective_end=datetime.combine(
+                    end_date + timedelta(days=1), time.min, tzinfo=UTC
+                ),
+                known_at_lte=_aware_utc(decision_time),
+            )
+        )
+    except QuantGatewayError as exc:
+        raise ResearchDatasetReferenceError(
+            f"{input_name} WealthQuant 有界读取失败：{exc}"
+        ) from exc
+    if result.snapshot.identity.snapshot_id != snapshot.id:
+        raise ResearchDatasetReferenceError(
+            f"{input_name} canonical Snapshot 已更新，请重新冻结引用。"
+        )
+    requested_ids = {item.instrument_id for item in instruments}
+    rows = tuple(dict(row) for row in result.rows)
+    unexpected = sorted(
+        {
+            str(row["instrument_id"])
+            for row in rows
+            if "instrument_id" in row and str(row["instrument_id"]) not in requested_ids
+        }
+    )
+    if unexpected:
+        raise ResearchDatasetReferenceError(
+            f"{input_name} 返回未请求的永久证券标识：{','.join(unexpected)}。"
+        )
+    result_hash = stable_hash(rows).value
+    return _QuantDataset(
+        table=_QuantTable(rows),
+        receipt=_QuantReceipt(
+            id=f"wealth-quant:{snapshot.id}:{result_hash[:16]}",
+            receipt_hash=result_hash,
+            result_hash=result_hash,
+        ),
+    )
 
 
 def _aware_utc(value: datetime) -> datetime:

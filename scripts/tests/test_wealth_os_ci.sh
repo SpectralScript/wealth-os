@@ -66,16 +66,16 @@ python3 - "${TMP_DIR}/junit-ok.xml" "${TMP_DIR}/junit-new.xml" <<'PY'
 import sys
 
 ok = """<?xml version='1.0' encoding='utf-8'?>
+<testsuites><testsuite tests='1' skipped='0'>
+<testcase classname='tests.test_health' name='test_health'/>
+</testsuite></testsuites>
+"""
+bad = """<?xml version='1.0' encoding='utf-8'?>
 <testsuites><testsuite tests='1' skipped='1'>
-<testcase classname='tests.test_data_platform_s3_integration'
- name='test_isolated_s3_write_hash_query_and_audited_export'>
-<skipped message='缺少 DM64_S3_ENDPOINT，跳过外部 S3 兼容验收。'/>
+<testcase classname='tests.test_unregistered_platform_condition' name='test_skip'>
+<skipped message='未登记的平台条件'/>
 </testcase></testsuite></testsuites>
 """
-bad = ok.replace(
-    "test_data_platform_s3_integration",
-    "test_unregistered_platform_condition",
-)
 with open(sys.argv[1], "w", encoding="utf-8") as handle:
     handle.write(ok)
 with open(sys.argv[2], "w", encoding="utf-8") as handle:

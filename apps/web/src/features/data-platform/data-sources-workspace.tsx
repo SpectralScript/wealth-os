@@ -141,14 +141,14 @@ export function DataSourcesWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="查看标准数据从哪里获取、连接是否健康，以及当前来源支持哪些数据。每类来源只保留一份受控配置。"
+      description="管理 WealthQuant 外部来源能力在平台中的凭证引用、启停策略和健康状态。连接测试与 L1—L4 数据构建由 WealthQuant 执行。"
       title="外部数据源"
     >
       <Alert>
         <Database aria-hidden="true" />
-        <AlertTitle>一个来源只保留一份配置</AlertTitle>
+        <AlertTitle>WealthOS 管配置，WealthQuant 管数据</AlertTitle>
         <AlertDescription>
-          禁用来源只会停止新的外部读取和健康检查，不会删除已有数据，也不会自动切换到其他来源。
+          每类来源只保留一份受控配置。禁用后 WealthOS 不再授权新的来源读取或健康检查；已有 WealthQuant Snapshot 不受影响。
         </AlertDescription>
       </Alert>
 
@@ -342,7 +342,7 @@ function ConnectorDetails({
             </Badge>
           </div>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {connector.package_name} · {connector.version_label} · 原生来源包连接
+            {connector.package_name} · {connector.version_label} · WealthQuant 来源适配器
           </p>
           <p className="mt-1 font-mono text-xs text-muted-foreground">{connector.code}</p>
         </div>
@@ -394,7 +394,7 @@ function ConnectorDetails({
       <DetailsBlock title="配置规则">
         <p className="text-sm leading-6">
           {source
-            ? "该连接器始终使用这一份配置。禁用只会阻止新的外部拉取并停止健康检查，不会删除配置，也不会产生第二份配置。"
+            ? "该来源能力始终使用这一份平台配置。禁用会撤销新的来源读取授权并停止健康检查，但不会删除 WealthQuant 已有数据。"
             : "该连接器尚未完成配置。保存后仍保持禁用；确认配置无误后可在此页显式启用。"}
         </p>
       </DetailsBlock>
@@ -449,8 +449,8 @@ function ConnectorDetails({
 
       <DetailsBlock title="标准数据引用 API">
         <p className="text-sm leading-6 text-muted-foreground">
-          当前有 {connector.api_count} 个 {sourceConnectorName(connector.code)} API
-          被标准数据项引用。目录会标明引用关系，以及是否已经建立对应的 L1 来源副本契约。
+          当前发布 {connector.api_count} 项 {sourceConnectorName(connector.code)} 来源能力。
+          技术实现、L1 契约和数据分区归 WealthQuant；此处只展示可由平台授权的能力投影。
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button

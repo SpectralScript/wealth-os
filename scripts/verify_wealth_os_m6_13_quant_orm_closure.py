@@ -68,7 +68,6 @@ def main() -> int:
         _read(path)
         for path in (
             "apps/web/src/lib/api/risk.ts",
-            "apps/web/src/lib/api/optimization.ts",
             "apps/web/src/lib/api/research.ts",
         )
     )

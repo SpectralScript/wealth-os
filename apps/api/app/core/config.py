@@ -6,22 +6,6 @@ from urllib.parse import urlparse
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_KNOWN_DEVELOPMENT_QUANT_CAPABILITIES = frozenset(
-    {
-        "data.snapshot_build",
-        "data.snapshot_read",
-        "research.experiment_registry",
-        "research.artifact_read",
-        "research.model_training",
-        "research.qlib_workflow",
-        "backtest.event",
-        "backtest.vectorbt_screen",
-        "risk.projection",
-        "risk.factor",
-        "portfolio.optimization",
-    }
-)
-
 
 class Settings(BaseSettings):
     app_name: str = "WealthOS API"
@@ -64,17 +48,12 @@ class Settings(BaseSettings):
     strategy_health_alert_max_attempts: int = 5
     strategy_health_alert_timeout_seconds: int = 5
 
-    wealth_quant_portfolio_optimization_mode: Literal["legacy", "shadow", "wealth_quant"] = "legacy"
     wealth_quant_production_inventory_status: Literal[
         "BLOCKED_NO_TARGET", "NOT_APPLICABLE_GREENFIELD", "COMPLETE"
     ] = "BLOCKED_NO_TARGET"
     wealth_quant_cutover_authorized: bool = False
     wealth_quant_cutover_approval_reference: str | None = None
     wealth_quant_cutover_evidence_hash: str | None = None
-    wealth_quant_development_authority_enabled: bool = False
-    wealth_quant_development_authority_capabilities: str = ""
-    wealth_quant_development_authority_decision_reference: str | None = None
-    wealth_quant_development_authority_evidence_hash: str | None = None
     wealth_quant_runtime_root: str = "/tmp/wealthquant-runtime"
     wealth_quant_qlib_provider_uri: str | None = None
     wealth_quant_qlib_region: Literal["cn", "us"] = "cn"
@@ -133,14 +112,6 @@ class Settings(BaseSettings):
             host.strip() for host in self.document_archive_allowed_hosts.split(",") if host.strip()
         )
 
-    @property
-    def development_quant_authority_capabilities(self) -> frozenset[str]:
-        return frozenset(
-            item.strip()
-            for item in self.wealth_quant_development_authority_capabilities.split(",")
-            if item.strip()
-        )
-
     @model_validator(mode="after")
     def validate_celery_time_limits(self) -> Self:
         runtime_root = Path(self.wealth_quant_runtime_root).expanduser()
@@ -158,34 +129,15 @@ class Settings(BaseSettings):
             raise ValueError(
                 "NOT_APPLICABLE_GREENFIELD 仅允许从未部署 staging/production 的 development 环境。"
             )
-        if self.wealth_quant_portfolio_optimization_mode == "wealth_quant":
-            if self.wealth_quant_production_inventory_status == "BLOCKED_NO_TARGET":
-                raise ValueError("WealthQuant 权威切换前必须完成生产只读盘点或冻结绿地决策。")
+        if self.environment in {"staging", "production"}:
+            if self.wealth_quant_production_inventory_status != "COMPLETE":
+                raise ValueError("部署环境启用 WealthQuant 前必须完成生产只读盘点。")
             if not self.wealth_quant_cutover_authorized:
-                raise ValueError("WealthQuant 权威切换必须取得显式授权。")
+                raise ValueError("部署环境启用 WealthQuant 必须取得显式授权。")
             if not self.wealth_quant_cutover_approval_reference:
-                raise ValueError("WealthQuant 权威切换必须记录审批引用。")
+                raise ValueError("部署环境启用 WealthQuant 必须记录审批引用。")
             if not _is_sha256(self.wealth_quant_cutover_evidence_hash):
-                raise ValueError("WealthQuant 权威切换必须绑定有效的 shadow 证据报告哈希。")
-        if self.wealth_quant_development_authority_enabled:
-            if self.environment != "development":
-                raise ValueError("development 权威清单只能在 APP_ENV=development 时启用。")
-            if self.wealth_quant_production_inventory_status != "NOT_APPLICABLE_GREENFIELD":
-                raise ValueError("development 权威切换必须绑定绿地盘点决策。")
-            configured_capabilities = self.development_quant_authority_capabilities
-            unknown_capabilities = sorted(
-                configured_capabilities - _KNOWN_DEVELOPMENT_QUANT_CAPABILITIES
-            )
-            if not configured_capabilities:
-                raise ValueError("development 权威切换必须配置至少一个能力。")
-            if unknown_capabilities:
-                raise ValueError(
-                    "development 权威清单包含未知能力：" + ",".join(unknown_capabilities)
-                )
-            if not self.wealth_quant_development_authority_decision_reference:
-                raise ValueError("development 权威切换必须记录决策引用。")
-            if not _is_sha256(self.wealth_quant_development_authority_evidence_hash):
-                raise ValueError("development 权威切换必须绑定有效的决策证据哈希。")
+                raise ValueError("部署环境启用 WealthQuant 必须绑定有效的准入证据哈希。")
         if self.celery_task_soft_time_limit_seconds < 1:
             raise ValueError("CELERY_TASK_SOFT_TIME_LIMIT_SECONDS 必须大于 0。")
         if self.celery_task_time_limit_seconds <= self.celery_task_soft_time_limit_seconds:

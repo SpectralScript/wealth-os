@@ -142,7 +142,7 @@ export function DataSourceConfigurationDialog({
         <DialogHeader>
           <DialogTitle>配置 {connectorName}</DialogTitle>
           <DialogDescription>
-            配置连接参数和健康检查周期。配置本身不会自动启用；禁用不改变标准数据的固定来源，只会阻止新的外部拉取和定期健康检查。
+            配置平台凭证引用、授权环境和健康检查周期。配置本身不会自动启用；连接测试由 WealthQuant 来源适配器执行。
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit}>
@@ -200,7 +200,9 @@ export function DataSourceConfigurationDialog({
             ) : (
               <Alert>
                 <AlertTitle>AKShare 无需账号凭证</AlertTitle>
-                <AlertDescription>平台直接使用 AKShare 原生模块，只需配置连接参数。</AlertDescription>
+                <AlertDescription>
+                  WealthQuant 的 AKShare adapter 无需账号凭证，平台只保存连接策略。
+                </AlertDescription>
               </Alert>
             )}
 

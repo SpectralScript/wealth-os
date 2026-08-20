@@ -2,12 +2,12 @@
 
 类型：目标事实所有权与模型迁移台账
 状态：维护中
-最后核验：2026-08-18
+最后核验：2026-08-20
 本文把[目标领域模型](../overview/domain-model.md)与当前 SQLAlchemy ORM 对象逐一对应，定义唯一写入所有者、跨模块只读方式、重叠事实和迁移方向。需求来源见[需求追踪矩阵](wealth-os-requirement-traceability.md)，能力级处置见[当前能力处置清单](wealth-os-current-capability-inventory.md)，owner 内部与跨 owner 状态边界见[状态语义目录](wealth-os-state-semantics.md)，跨模块当前页面的分流见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
-当前阶段先建立契约和审计证据，不直接改名或合并历史表。不再进入最终架构的 Workflow API/service/schema 已删除，ORM 仅作为一次性数据审计来源；历史数据只有在完整迁移、核验和恢复证据齐备后才能删除。名称相近不代表语义相同；当前 `WorkflowTask`、`JobRun`、`BrokerConnection`、`OrderPlan` 等对象不能直接改名冒充目标聚合。
+当前阶段先建立契约和审计证据，不直接改名或合并仍由 WealthOS 持有的历史业务表。不再进入最终架构的 Workflow API/service/schema 已删除，ORM 仅作为一次性数据审计来源；历史业务数据只有在完整迁移、核验和恢复证据齐备后才能删除。M6.18C 已按绿地边界物理删除旧 L1—L4 技术 ORM、专属 migration 与空 development 表，其审计轨迹由 M6.18C 完成文档和 M0 台账承接，不再冒充“当前 ORM”。名称相近不代表语义相同；当前 `WorkflowTask`、`JobRun`、`BrokerConnection`、`OrderPlan` 等对象不能直接改名冒充目标聚合。
 
-本表的“owner”表示 WealthAtlas 产品事实组，不表示代码必须留在 WealthOS 仓库。`OWN-TGT-DATA` 的 L1—L4 技术事实和 `OWN-TGT-QUANT` 的量化技术事实目标实现均属于 WealthQuant；WealthOS 只保存平台配置、权限、业务关联和可重建投影。当前数据 ORM 行中的“复用”只表示语义可作为迁移来源，不表示继续由 WealthOS 作为最终 writer；技术处置以[M0 迁移台账](wealth-quant-migration-inventory.md)为准。
+本表的“owner”表示 WealthAtlas 产品事实组，不表示代码必须留在 WealthOS 仓库。`OWN-TGT-DATA` 的 L1—L4 技术事实和 `OWN-TGT-QUANT` 的量化技术事实目标实现均属于 WealthQuant；WealthOS 只保存平台配置、权限、业务关联和可重建投影。旧数据 ORM 已在 M6.18C 删除；技术处置与历史证据以[M0 迁移台账](wealth-quant-migration-inventory.md)和[M6.18C 完成文档](wealth-quant-m6-18c-legacy-data-retirement.md)为准。
 
 ## 所有权规则
 
@@ -24,10 +24,10 @@ WealthAtlas 产品域；其中 L1—L4/量化技术事实的 canonical writer �
 只拥有来源控制、业务关系、治理决定和可重建投影。机器契约与本矩阵冲突时应停止发布并先修正文档，
 不得通过双写规避冲突。
 
-M6.12 已落实该目标边界：`OWN-CUR-034/037/038/041/043` 中描述的旧物化、运行、outbox、Snapshot
-与分区写入口仅是历史模型台账，不再是可达 runtime writer。development 的 L1—L4 canonical writer
-只有 `wealth_quant.data`；WealthOS Data Worker 只写来源健康投影，QuantGateway/Quant Worker 只保存
-平台 JobRun 与稳定引用。历史 ORM、表和对象继续按原处置登记保留，不因断开 writer 获得删除授权。
+M6.12 先关闭旧物化、运行、outbox、Snapshot 与分区 writer；M6.18C 随后物理删除这些旧技术
+ORM、repository、migration、专属测试和空 development 表。当前 L1—L4 canonical writer 只有
+`wealth_quant.data`；WealthOS Data Worker 只写来源健康投影，QuantGateway/Quant Worker 只保存
+平台 JobRun 与稳定引用。
 
 M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果、模型、Artifact、策略运行与信号
 不再由 WealthOS ORM 新建。历史记录只读；ResearchRun 仅允许人工 review，既有优化候选仅允许人工
@@ -85,19 +85,7 @@ M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果
 | OWN-CUR-027 | `models/review.py` | `DailyReview`、`WeeklyReview`、`DrawdownReview`、`TradeReview`、`MonthlyReview`、`MistakeReview` | 多类复盘记录 | OWN-TGT-REVIEW | 缺统一 Review、Decision 引用和当时快照 | 改造 | review services | review workspace/dashboard | R05 建统一聚合并只读兼容历史表 |
 | OWN-CUR-029 | `models/watchlist.py` | `Watchlist`、`WatchlistItem` | 关注列表与条目 | OWN-TGT-RESEARCH | WatchItem 与机会线索/Task 的边界需明确 | 改造 | watchlist services | research/instrument pool | R03 迁入 ResearchProject/WatchItem 或保留独立研究列表引用 |
 | OWN-CUR-030 | `models/workflow.py` | `WorkflowRun`、`WorkflowTask`、`WorkflowApproval`、`WorkflowAuditEvent` | 已停写的工作流历史来源 | OWN-TGT-TASK | WorkflowRun 同时表达业务流程和程序状态；Approval 不能替业务决定 | 迁移 | 无运行时写入；`domain/run_migration.py` 仅生成离线计划 | 无产品消费者 | API/service/schema 已删；映射 Task/Confirmation/Timeline，自动步骤只关联可证明 ProgramRun，验证后删除 ORM 与表 |
-| OWN-CUR-031 | `infrastructure/data/catalog_models.py` | `CatalogRevisionModel` | 数据目录修订 | OWN-TGT-DATA | 无跨域重复 | 复用 | data catalog commands | data catalog | R01、R04 保持不可变修订 |
-| OWN-CUR-032 | `infrastructure/data/control_audit_models.py` | `ControlAuditEventModel` | 数据控制面审计 | OWN-TGT-DATA | 与平台 AuditLog/ActivityEvent 有投影重叠 | 复用 | data commands | data audit/平台活动投影 | R06 只聚合引用，不搬移数据审计事实 |
-| OWN-CUR-033 | `infrastructure/data/lineage_models.py` | `LineageEventModel`、`QueryReceiptModel` | 血缘与查询回执 | OWN-TGT-DATA | 其它模块可能复制来源描述 | 复用 | data query/lineage commands | research、quant、portfolio receipts | R01、R04 统一稳定引用和影响分析 |
-| OWN-CUR-034 | `infrastructure/data/materialization_fact_models.py` | `RawObjectModel`、`ExtractionEventModel`、`AssetMaterializationModel`、`CanonicalPartitionModel`、`SourceReplicaCoverageEvidenceModel`、`StandardDataCoverageEvidenceModel` | 原始对象、提取、物化、canonical 分区和 L1/L2 覆盖证据 | OWN-TGT-DATA | 业务模块不得直接写这些输入事实；覆盖证据不能替代业务载荷 | 复用 | raw ingestion/materialization/source replica/standard data coverage commands | data runs/lineage/coverage diagnostics | 保持数据 owner，外域只读 Snapshot/Release；覆盖只追加且按固定 scope/fingerprint 复用 |
-| OWN-CUR-035 | `infrastructure/data/models.py` | `SourceConnectorModel`、`StreamDefinitionModel`、`SourceModel`、`SourceStreamModel`、`SourceHealthCheckModel`、`DataAssetModel`、`DataContractModel`、`MaterializationDefinitionModel`、`MaterializationInputModel`、`SourceSelectionPolicyModel`、`SourceSelectionPolicyEntryModel`、`AssetCheckDefinitionModel`、`QualityPolicyVersionModel`、`QualityPolicyCheckSpecModel`、`AssetCheckResultModel`、`QualityIssueModel`、`QualityIssueResultLinkModel` | 数据来源业务配置、资产、契约、质量和健康 | OWN-TGT-DATA | Source 授权/健康与目标 Connection 部分重叠 | 拆分 | data source/catalog/quality commands | data workspaces、dashboard | R01、R04 保留数据业务配置；R03 抽取授权能力和通用连接健康引用 |
-| OWN-CUR-036 | `infrastructure/data/orchestration_models.py` | `AutomationPolicyModel`、`AutomationFiringModel` | 数据自动化政策与触发事实 | OWN-TGT-TASK | 领域触发条件与通用 AutomationPlan 所有权重叠 | 迁移 | data automation commands | data automations/tasks | R06 建 AutomationPlan；数据 owner 保留被引用的领域条件 |
-| OWN-CUR-037 | `infrastructure/data/orchestration_models.py` | `DataRunModel`、`DataRunSourceBindingModel` | 数据领域运行与输入来源 | OWN-TGT-DATA | 运行生命周期与 ProgramRun 重叠 | 拆分 | data run commands | data run detail | R06 建 ProgramRun 关联；DataRun 保留领域结果和输入快照 |
-| OWN-CUR-038 | `infrastructure/data/orchestration_models.py` | `DataOutboxEventModel`、`RunPartitionModel`、`DataTaskRunModel`、`DataExecutionAttemptModel` | 数据运行投递、分区、任务和 attempt | OWN-TGT-RUN | DataTaskRun 名称与业务 Task 冲突；执行证据局限于数据域 | 改造 | data workflow execution commands | data advanced run detail | R06 映射 ProgramRun/Step/Attempt，保留内部 outbox 不变量 |
-| OWN-CUR-039 | `infrastructure/data/planning_models.py` | `DataWatermarkModel`、`SourceQuotaAccountModel`、`SourceQuotaLedgerEntryModel` | 水位与来源配额账本 | OWN-TGT-DATA | Connection 可展示成本但不拥有配额事实 | 复用 | data planning commands | source health/cost | R03 Connection 只引用健康和成本摘要 |
-| OWN-CUR-040 | `infrastructure/data/raw_ingestion_models.py` | `RawObjectWriteIntentModel` | 原始对象写入意图 | OWN-TGT-DATA | 不是业务 Task 或外部执行事实 | 复用 | raw ingestion commands | data run advanced detail | 保持 data internal，禁止跨域直接写 |
-| OWN-CUR-041 | `infrastructure/data/release_models.py` | `DatasetSnapshotModel`、`AssetReleaseModel`、`AssetReleaseHeadModel` | 数据快照、发布与 head | OWN-TGT-DATA | “最新 head”不得替代固定版本引用 | 复用 | snapshot/release commands | data、research、quant、portfolio | R01、R04 强制生产消费者固定 Snapshot/Release |
-| OWN-CUR-042 | `infrastructure/data/source_control_models.py` | `SourceConfigurationAuditEventModel` | 数据来源配置审计 | OWN-TGT-DATA | 与 Connection 活动和平台审计仅投影重叠 | 复用 | data source commands | source detail/activity | R03 Connection 引用，不复制配置审计 |
-| OWN-CUR-043 | `infrastructure/data/materialized_standard_data.py` | `SourceReplicaPartitionModel`、`StandardDataPartitionModel`、`StandardDataSnapshotModel` | L1/L2 分区与本次读取快照（StandardDataSnapshot）控制面事实 | OWN-TGT-DATA | 对象 hash、上游输入和 Snapshot manifest 必须不可变且可追溯 | 复用 | layered materialization/runtime | 标准数据正式读取与后续量化输入 | R01 已删除 JSON 行缓存并统一为正式物化链路 |
+| OWN-CUR-044 | `models/source_control.py` | `SourceControlConnection`、`SourceControlHealthObservation`、`SourceControlAuditEvent` | 平台来源授权配置、健康投影和审计 | OWN-TGT-DATA | 不得与 WealthQuant SourceStream、payload、Snapshot 或质量事实重叠 | 复用 | `application/source_control.py` | `/data/sources`、Data Worker | M6.18B 已拆入普通平台库；来源执行只经 QuantGateway |
 
 ## 重叠事实消除清单
 
@@ -109,9 +97,9 @@ M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果
 | OVERLAP-04 | 风险结果 | RiskSnapshot、RiskCheckResult、RiskBudget、strategy health | OWN-TGT-RISK | 组合和量化提供版本输入；风险 owner 保存统一结果、事项和例外 | R04 |
 | OVERLAP-05 | 建议与决定 | RebalanceProposal、OrderPlan、WorkflowApproval、OptimizationRun | OWN-TGT-DECISION | 候选计算、建议、本人决定和流程确认分对象保存，任何 approval 不自动生成执行 | R04 |
 | OVERLAP-06 | 绩效与复盘 | PerformanceDaily、ledger snapshots、Daily/Monthly/TradeReview | OWN-TGT-PORTFOLIO / OWN-TGT-REVIEW | 组合保存数值与归因版本；Review 只保存引用、评价和行动 | R04、R05 |
-| OVERLAP-07 | 业务任务与程序运行 | WorkflowTask/Run、JobRun/Step、DataTaskRun/Attempt、ResearchRun | OWN-TGT-TASK / OWN-TGT-RUN | Task 保存人的推进；ProgramRun 保存执行证据；领域 run 保存领域结果引用；旧 Workflow/Job 完成一次性切换后删除 | R06 |
-| OVERLAP-08 | 数据来源与连接 | Source/Connector/Health、BrokerConnection/Credential | OWN-TGT-DATA / OWN-TGT-CONNECTION | Data Source 保存业务配置；Connection 保存授权能力和通用健康；broker 写连接不迁入目标 | R01、R04、R03 |
-| OVERLAP-09 | 审计与活动 | AuditLog、WorkflowAuditEvent、ControlAuditEvent、SourceConfigurationAuditEvent | 各来源 owner；OWN-TGT-PLATFORM 只建索引 | 来源审计不可搬移或改写；平台 ActivityEvent 保存定位摘要和权限 | R06、R07 |
+| OVERLAP-07 | 业务任务与程序运行 | WorkflowTask/Run、JobRun/Step；旧 DataTaskRun/Attempt 与 ResearchRun 已退役 | OWN-TGT-TASK / OWN-TGT-RUN | Task 保存人的推进；ProgramRun 保存执行证据；领域 run 只保存稳定结果引用；旧 Workflow/Job 完成一次性切换后删除 | R06 |
+| OVERLAP-08 | 数据来源与连接 | SourceControlConnection/HealthObservation、BrokerConnection/Credential；旧数据 Source/Connector/Health 已退役 | OWN-TGT-DATA / OWN-TGT-CONNECTION | WealthOS 只保存来源授权配置和健康投影；Connection 保存授权能力和通用健康；broker 写连接不迁入目标 | R01、R04、R03 |
+| OVERLAP-09 | 审计与活动 | AuditLog、WorkflowAuditEvent、SourceControlAuditEvent；旧数据 ControlAuditEvent/SourceConfigurationAuditEvent 已退役 | 各来源 owner；OWN-TGT-PLATFORM 只建索引 | 来源审计不可搬移或改写；平台 ActivityEvent 保存定位摘要和权限 | R06、R07 |
 
 ## 校验
 
@@ -119,4 +107,4 @@ M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果
 python3 scripts/verify_wealth_os_fact_ownership.py
 ```
 
-校验器扫描 `apps/api/app/models/` 中直接继承 `Base` 的类，以及 `apps/api/app/infrastructure/data/` 中直接继承 `DataPlatformBase` 的类，要求 141 个当前 ORM 类各出现且只出现一次；同时检查目标 owner ID 唯一、必需事实组齐全、Decision/Connection/AI 明确标记缺失、Task/ProgramRun 明确标记部分且不得由相邻旧模型冒充、所有当前映射引用一个合法 owner 或 `ARCHIVE-LEGACY`，并验证写入口、只读投影、处置与迁移任务不为空。
+校验器扫描 `apps/api/app/models/` 中直接继承 `Base` 的当前平台 ORM；M6.18C 后不再扫描或允许 `DataPlatformBase`，已退役数据 ORM 的历史证据由 M6.18C 文档和 M0 台账承接。每个当前 ORM 类必须各出现且只出现一次；同时检查目标 owner ID 唯一、必需事实组齐全、Decision/Connection/AI 明确标记缺失、Task/ProgramRun 明确标记部分且不得由相邻旧模型冒充、所有当前映射引用合法 owner 或 `ARCHIVE-LEGACY`，并验证写入口、只读投影、处置与迁移任务不为空。

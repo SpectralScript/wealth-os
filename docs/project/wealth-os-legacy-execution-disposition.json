@@ -17,7 +17,7 @@
       "apps/api/app/models/order.py",
       "apps/api/app/models/rebalance.py"
     ],
-    "sha256": "7671f0cdfd2d1ba40688713a17b7d43cb0439f8e8263af7f57123e57e27059a7"
+    "sha256": "fd4eb22f4c4dd64ef538e53964dcccec9553f6d4f25c7ee99a36915cf9ff5987"
   },
   "destruction_authorization": {
     "required": true,

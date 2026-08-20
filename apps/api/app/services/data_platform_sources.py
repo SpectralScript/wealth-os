@@ -1,18 +1,17 @@
-"""按 active SourceSelectionPolicy 读取业务来源顺序。"""
+"""WealthQuant 外部数据来源的只读平台投影。
+
+来源选择策略属于 WealthQuant。WealthOS 只暴露当前量化权威的兼容性投影，
+不再从旧 SourceSelectionPolicy ORM 复制一份来源优先级。
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.infrastructure.data import (
-    DataAssetModel,
-    SourceModel,
-    SourceSelectionPolicyEntryModel,
-    SourceSelectionPolicyModel,
-)
+from app.application.quant_gateway import QuantGatewayError
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 
 
 @dataclass(frozen=True)
@@ -30,36 +29,24 @@ def list_selected_sources(
     *,
     asset_key: str,
 ) -> list[SelectedDataSource]:
-    rows = db.execute(
-        select(SourceSelectionPolicyEntryModel, SourceModel)
-        .join(
-            SourceSelectionPolicyModel,
-            SourceSelectionPolicyModel.id
-            == SourceSelectionPolicyEntryModel.source_selection_policy_id,
-        )
-        .join(
-            DataAssetModel,
-            DataAssetModel.id == SourceSelectionPolicyModel.data_asset_id,
-        )
-        .join(SourceModel, SourceModel.id == SourceSelectionPolicyEntryModel.source_id)
-        .where(
-            DataAssetModel.asset_key == asset_key,
-            SourceSelectionPolicyModel.status == "active",
-            SourceSelectionPolicyEntryModel.enabled.is_(True),
-        )
-        .order_by(
-            SourceSelectionPolicyEntryModel.priority.asc(),
-            SourceModel.source_key.asc(),
-        )
-    ).all()
+    del db
+    try:
+        report = get_quant_gateway().compatibility()
+    except QuantGatewayError:
+        raise
+    if not report.compatible:
+        raise QuantGatewayError("WealthQuant 与 WealthOS 不兼容，无法解析数据来源。")
     return [
         SelectedDataSource(
-            source_id=source.id,
-            source_key=source.source_key,
-            name=source.name,
-            priority=entry.priority,
-            role=entry.role,
-            config=dict(source.config),
+            source_id="wealth_quant",
+            source_key="wealth_quant",
+            name="WealthQuant",
+            priority=1,
+            role="authority",
+            config={
+                "asset_key": asset_key,
+                "package_version": report.package_version,
+                "public_api_version": report.public_api_version,
+            },
         )
-        for entry, source in rows
     ]

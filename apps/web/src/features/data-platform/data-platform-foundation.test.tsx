@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("DM-32 数据平台前端基础设施", () => {
-  it("只通过目标资产路径请求并使用稳定 query key", async () => {
+  it("只通过标准数据产品目录请求并使用稳定 query key", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ items: [], next_cursor: null, total: 0 }), {
         headers: { "Content-Type": "application/json" },
@@ -27,16 +27,16 @@ describe("DM-32 数据平台前端基础设施", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const client = createDataPlatformClient("safe-token");
-    await client.listAssets({ domain: "market", limit: 20 });
+    await client.listStandardData("日线");
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toContain("/api/v1/data/assets?");
-    expect(url).not.toMatch(/products|items|provider-catalog/);
+    expect(url).toContain("/api/v1/data/standard-items?search=");
+    expect(url).not.toMatch(/\/(?:products|items|provider-catalog)(?:[/?]|$)/);
     expect(options.headers).toMatchObject({ Authorization: "Bearer safe-token" });
-    expect(dataPlatformQueryKeys.assets.detail("cn_a_daily_bars")).toEqual([
+    expect(dataPlatformQueryKeys.standardData.detail("cn_a_daily_bars")).toEqual([
       "data-platform",
-      "assets",
+      "standard-data",
       "detail",
       "cn_a_daily_bars",
     ]);
@@ -60,7 +60,7 @@ describe("DM-32 数据平台前端基础设施", () => {
     );
 
     const error = await createDataPlatformClient("safe-token")
-      .listAssets()
+      .listStandardData()
       .catch((reason: unknown) => reason);
 
     expect(error).toBeInstanceOf(DataPlatformApiError);

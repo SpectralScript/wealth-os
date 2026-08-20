@@ -1,1 +1,0 @@
-{"request_id":"tushare-drift","code":0,"msg":null,"data":{"fields":["ts_code","trade_date","open","high","low","close","pre_close","change","pct_chg","vol"],"items":[["000001.SZ","20260728",10.1,10.5,10.0,10.4,10.0,0.4,4.0,120000.0]]}}

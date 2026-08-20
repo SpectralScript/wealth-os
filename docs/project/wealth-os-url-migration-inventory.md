@@ -30,7 +30,7 @@
 
 ## 当前页面
 
-当前 18 个 `page.tsx` 各出现一次。全部页面均为当前 canonical 页面。
+当前 17 个 `page.tsx` 各出现一次。全部页面均为当前 canonical 页面。
 
 | ID | 当前 URL | 当前 page 文件 | 当前行为 | 目标 URL | 目标可用性 | 页面类型 | 事实模块 | 策略 | 观察 | 测试 | 删除/实现任务 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -39,7 +39,6 @@
 | URL-PAGE-003 | `/register` | `apps/web/src/app/(auth)/register/page.tsx` | 注册 | `/register` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | R06 安全加固 |
 | URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 完整模块目录与投资管理闭环 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | R05 接入真实 projection |
 | URL-PAGE-007 | `/data/assets` | `apps/web/src/app/(main)/data/assets/page.tsx` | 标准数据列表 | `/data/assets` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | R01 |
-| URL-PAGE-008 | `/data/assets/[assetKey]` | `apps/web/src/app/(main)/data/assets/[assetKey]/page.tsx` | 标准数据详情 | `/data/assets/[assetKey]` | EXISTING | DETAIL | DATA | KEEP | OBS-0 | TEST-KEEP | R01 |
 | URL-PAGE-018 | `/data/sources` | `apps/web/src/app/(main)/data/sources/page.tsx` | 数据来源列表 | `/data/sources` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | R01 |
 | URL-PAGE-021 | `/research/[workspace]` | `apps/web/src/app/(main)/research/[workspace]/page.tsx` | 研究工作区框架 | `/research/[workspace]` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-SPLIT | R03 |
 | URL-PAGE-022 | `/research/projects/new` | `apps/web/src/app/(main)/research/projects/new/page.tsx` | 研究项目创建框架 | `/research/projects/new` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-KEEP | R03 接入创建契约 |

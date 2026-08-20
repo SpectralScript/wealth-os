@@ -57,11 +57,11 @@
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CAP-APP-001 | 应用服务 | `apps/api/app/application/data/**/*.py` | 数据目录、来源、运行、质量、快照、发布、查询、导出与自动化应用层 | DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | L1—L4 与量化数据用例迁往 WealthQuant；平台权限、ProgramRun 和业务关联留在 WealthOS |
-| CAP-APP-002 | 应用服务 | `apps/api/app/application/data_consumers/*.py` | 研究、回测、风险、绩效和交易数据消费者 | DATA-08，QNT-02，PTF-07，RSK-01，DEC-05 | 改造 | 消费者改为引用目标业务对象和版本，不复制事实 |
+| CAP-APP-001 | 应用服务 | `apps/api/app/application/data/**/*.py`，`apps/api/app/application/standard_data_catalog.py` | 标准数据产品目录投影 | DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | M6.18C 已删除旧数据应用层；平台只保留产品说明，Snapshot 目录与有界读取进入 QuantGateway |
+| CAP-APP-002 | 应用服务 | `apps/api/app/application/data_consumers/*.py` | 旧研究、回测、风险、绩效和交易数据消费者 | DATA-08，QNT-02，PTF-07，RSK-01，DEC-05 | 退役 | M6.18A 已迁移外围消费者，M6.18C 已物理删除重复 consumer package |
 | CAP-APP-003 | 应用服务 | `apps/api/app/application/corporate_actions.py`，`apps/api/app/application/market_state_data.py`，`apps/api/app/application/reference_event_data.py` | 公司行动、市场状态与参考事件应用投影 | DATA-05，DATA-06，PTF-03，RES-01 | 复用 | 保留稳定事实与时间语义 |
 | CAP-APP-004 | 应用服务 | `apps/api/app/application/dashboard_projection.py` | 工作台组合投影 | HOME-01，HOME-02，HOME-03 | 改造 | 迁移到 Home read model 并去除旧交易/Workflow 假设 |
-| CAP-APP-005 | 应用服务 | `apps/api/app/application/backtest_projections.py`，`apps/api/app/application/quant_gateway.py`，`apps/api/app/application/quant_authority.py`，`apps/api/app/application/quant_shadow.py`，`apps/api/app/application/quant_portfolio_optimization.py`，`apps/api/app/application/quant_retirement.py`，`apps/api/app/application/research_data.py`，`apps/api/app/application/research_data_context.py`，`apps/api/app/application/research_overview.py`，`apps/api/app/application/strategy_health.py`，`apps/api/app/application/strategy_projections.py` | 研究、量化、QuantGateway 端口、development 权威、能力级 shadow/cutover、退役门禁和模型健康投影 | RES-03，RES-05，RES-11，QNT-04，QNT-05，QNT-07，QNT-12 | 改造 | M6.8 已绑定 development 权威决定并保持非开发失败关闭；M6.5 绿地重审将平台 adapter/ORM/业务事实与开发数据明确 KEEP，首次非开发部署前恢复 M6.1 |
+| CAP-APP-005 | 应用服务 | `apps/api/app/application/quant_gateway.py`，`apps/api/app/application/quant_authority.py`，`apps/api/app/application/quant_purpose.py`，`apps/api/app/application/quant_retirement.py`，`apps/api/app/application/research_data.py`，`apps/api/app/application/research_data_context.py`，`apps/api/app/application/research_overview.py` | QuantGateway 端口、量化用途映射、单一量化权威、退役审计与平台研究数据投影 | RES-03，RES-05，RES-11，QNT-04，QNT-05，QNT-07，QNT-12 | 改造 | M6.17 已删除 legacy/shadow 运行时和后端选择；WealthQuant 恒为技术权威，平台只保留权限、编排、用途映射、业务事实与失败关闭边界 |
 | CAP-APP-006 | 应用服务 | `apps/api/app/application/performance_data.py`，`apps/api/app/application/rebalance.py`，`apps/api/app/application/risk_data.py`，`apps/api/app/application/trading_data.py`，`apps/api/app/application/review_workspace.py`，`apps/api/app/application/reviews.py` | 组合、风险、建议、交易和复盘应用投影 | PTF-06，PTF-07，PTF-08，PTF-10，RSK-01，DEC-05，REV-03 | 改造 | 按目标事实所有者拆分读写和版本引用 |
 | CAP-APP-007 | 应用服务 | `apps/api/app/application/jobs.py`，`apps/api/app/application/settings_overview.py` | Job 生命周期与设置聚合 | TASK-03，TASK-09，TASK-12，SYS-03，SYS-04 | 改造 | Job 映射 ProgramRun；设置按公共能力重组 |
 | CAP-APP-008 | 应用服务 | `apps/api/app/application/orders.py` | 模拟订单与历史订单事实应用服务 | DEC-08，DEC-09，DEC-10 | 改造 | 外部券商操作编排已删除；只保留 simulated/sandbox 命令和历史事实读取 |
@@ -75,12 +75,14 @@
 | CAP-APP-016 | 应用服务 | `apps/api/app/application/task_list.py` | Task/ProgramRun 七视图统一列表读模型、权限过滤与稳定游标 | HOME-02，TASK-01，TASK-02，TASK-03，TASK-04，TASK-12 | 复用 | 直接消费目标事实且不读取旧 Workflow；持久化、API、UI、恢复命令权限和幂等在 R06 设计实现 |
 | CAP-APP-017 | 应用服务 | `apps/api/app/application/task_detail.py` | Task 根详情、ProgramRun 运行证据、时间线与恢复摘要读模型 | TASK-01，TASK-03，TASK-04，TASK-05，TASK-06，TASK-07，TASK-08，TASK-12 | 复用 | 直接组合目标事实并对缺失或受限证据失败关闭；高级内部运行详情、命令权限和幂等在 R06 设计实现 |
 | CAP-APP-018 | 应用服务 | `apps/api/app/application/task_advanced_detail.py` | 独立高级权限下的 runner、AutomationPlan、attempt、执行身份与 checkpoint 诊断投影 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 仅消费目标事实并严格脱敏 lease、input 和 error；持久化、API、UI 与命令授权在 R06 设计实现 |
+| CAP-APP-019 | 应用服务 | `apps/api/app/application/source_control.py`，`apps/api/app/application/source_control_contracts.py`，`apps/api/app/application/source_credentials.py` | WealthOS 外部来源配置、凭证解析、授权、健康投影、契约与审计用例 | DATA-05，DATA-12，SYS-06，SYS-09 | 复用 | M6.18B 已与旧 L1—L4 执行面拆分；来源执行只经 QuantGateway 调用 WealthQuant，平台只解析受控凭证引用 |
 
 ## 模型与领域契约
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CAP-MODEL-001 | 模型 | `apps/api/app/domain/data/**/*.py`，`apps/api/app/infrastructure/data/*models.py`，`apps/api/app/infrastructure/data/materialized_standard_data.py` | 数据平台领域对象与 L1/L2 分区、Snapshot 持久化模型 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | 作为迁移来源冻结；L1—L4 技术事实迁往 WealthQuant，WealthOS 只保留稳定引用与可重建投影 |
+| CAP-MODEL-001 | 模型 | `apps/api/app/domain/data/**/*.py`，`apps/api/app/infrastructure/data/*models.py`，`apps/api/app/infrastructure/data/materialized_standard_data.py` | 旧数据平台领域对象与 L1/L2 分区、Snapshot 持久化模型 | DATA-03，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 退役 | M6.18C 已物理删除；L1—L4 技术事实与模型只归 WealthQuant |
+| CAP-MODEL-013 | 模型 | `apps/api/app/models/source_control.py` | 外部来源配置、凭证引用、启停、健康观察与审计 | DATA-05，DATA-12，SYS-06，SYS-09 | 复用 | M6.18B 已从 `wealth_data` 拆出；不得保存 SourceStream、payload、分区、Snapshot 或质量事实 |
 | CAP-MODEL-002 | 模型 | `apps/api/app/models/auth.py` | 用户、角色、会话和审计模型 | SYS-06，SYS-09 | 复用 | 保留身份与审计事实 |
 | CAP-MODEL-003 | 模型 | `apps/api/app/models/market.py`，`apps/api/app/models/corporate_action.py` | 证券、市场和公司行动模型 | DATA-03，DATA-05，DATA-06，PTF-03，RES-01 | 复用 | 保留稳定身份和参考事实 |
 | CAP-MODEL-004 | 模型 | `apps/api/app/models/research.py`，`apps/api/app/models/news.py`，`apps/api/app/models/watchlist.py` | 研究运行、新闻和关注列表模型 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | 新建研究聚合并保留现有运行/列表兼容引用 |

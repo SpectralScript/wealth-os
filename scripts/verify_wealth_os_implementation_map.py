@@ -206,6 +206,8 @@ def _validate_coverage(
             relevant_matches.update(
                 _scope_matches(repository_root, scope) & current_files[capability.category]
             )
+        if not relevant_matches and capability.disposition == "退役":
+            continue
         if not relevant_matches:
             errors.append(f"{capability.capability_id} 的代码范围未命中当前文件。")
             continue

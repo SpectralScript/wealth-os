@@ -3,6 +3,13 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 
+NON_DEVELOPMENT_QUANT_ADMISSION = {
+    "wealth_quant_production_inventory_status": "COMPLETE",
+    "wealth_quant_cutover_authorized": True,
+    "wealth_quant_cutover_approval_reference": "test-change",
+    "wealth_quant_cutover_evidence_hash": "sha256:" + "b" * 64,
+}
+
 
 def test_settings_accept_valid_celery_time_limits() -> None:
     settings = Settings(
@@ -16,7 +23,11 @@ def test_settings_accept_valid_celery_time_limits() -> None:
 
 def test_development_allows_loopback_web_ports_without_relaxing_deployments() -> None:
     development = Settings(APP_ENV="development", _env_file=None)
-    production = Settings(APP_ENV="production", _env_file=None)
+    production = Settings(
+        APP_ENV="production",
+        _env_file=None,
+        **NON_DEVELOPMENT_QUANT_ADMISSION,
+    )
 
     assert development.allowed_origin_regex == (
         r"^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$"
@@ -96,6 +107,7 @@ def test_settings_requires_complete_signed_strategy_health_alert_webhook() -> No
     with pytest.raises(ValidationError, match="必须使用 HTTPS"):
         Settings(
             APP_ENV="production",
+            **NON_DEVELOPMENT_QUANT_ADMISSION,
             strategy_health_alert_enabled=True,
             strategy_health_alert_webhook_url="http://alerts.example.com/wealthquant",
             strategy_health_alert_webhook_secret="a" * 32,
@@ -103,6 +115,7 @@ def test_settings_requires_complete_signed_strategy_health_alert_webhook() -> No
 
     settings = Settings(
         APP_ENV="production",
+        **NON_DEVELOPMENT_QUANT_ADMISSION,
         strategy_health_alert_enabled=True,
         strategy_health_alert_webhook_url="https://alerts.example.com/wealthquant",
         strategy_health_alert_webhook_secret="a" * 32,

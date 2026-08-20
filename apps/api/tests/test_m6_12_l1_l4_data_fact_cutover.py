@@ -15,7 +15,7 @@ def test_legacy_wos_data_fact_routes_are_absent_and_quant_routes_are_authoritati
     assert "/api/v1/quant/data/snapshots" in paths
     assert "/api/v1/quant/data/read" in paths
     assert "/api/v1/quant/jobs" in paths
-    assert "/api/v1/data/standard-items/{item_code}/live" in paths
+    assert "/api/v1/data/standard-items/{item_code}/live" not in paths
     assert "/api/v1/data/sources" in paths
 
 
@@ -23,9 +23,9 @@ def test_data_worker_only_schedules_platform_source_health() -> None:
     schedule = build_data_beat_schedule(queue="data")
 
     assert schedule == {
-        "check-data-platform-source-health": {
-            "task": "wealth_quant.data_platform.check_source_health",
-            "schedule": schedule["check-data-platform-source-health"]["schedule"],
+        "check-source-control-health": {
+            "task": "wealth_os.source_control.check_source_health",
+            "schedule": schedule["check-source-control-health"]["schedule"],
             "options": {"queue": "data"},
         }
     }

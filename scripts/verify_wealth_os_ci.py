@@ -53,8 +53,8 @@ def validate_policy(policy: Mapping[str, object], workflow_text: str) -> list[st
 
     jobs = _objects(policy.get("required_jobs")) + _objects(policy.get("extended_jobs"))
     job_ids = [str(item.get("id", "")) for item in jobs]
-    if len(jobs) != 6 or len(job_ids) != len(set(job_ids)) or any(not item for item in job_ids):
-        errors.append("CI policy 必须登记 3 个 required job 与 3 个 extended job，且 ID 唯一。")
+    if len(jobs) != 5 or len(job_ids) != len(set(job_ids)) or any(not item for item in job_ids):
+        errors.append("CI policy 必须登记 3 个 required job 与 2 个 extended job，且 ID 唯一。")
     for job in jobs:
         job_id = str(job.get("id", ""))
         runner = str(job.get("runner", ""))
@@ -88,7 +88,7 @@ def validate_policy(policy: Mapping[str, object], workflow_text: str) -> list[st
         "required-summary:",
         "extended-summary:",
         "needs: [policy, api-amd64, web-amd64]",
-        "needs: [full-arm64, s3-amd64, backup-rehearsal]",
+        "needs: [full-arm64, backup-rehearsal]",
     ):
         if marker not in workflow_text:
             errors.append(f"CI workflow 缺少结构契约：{marker}。")
@@ -96,8 +96,8 @@ def validate_policy(policy: Mapping[str, object], workflow_text: str) -> list[st
         errors.append("CI workflow 禁止 continue-on-error；隔离项必须显式登记并仍可阻断。")
 
     skips = _objects(policy.get("pytest_skips"))
-    if {item.get("id") for item in skips} != {"external-s3-not-in-core"}:
-        errors.append("pytest skip 清单必须且只能登记由独立门禁覆盖的外部 S3。")
+    if skips:
+        errors.append("当前核心 API 测试不允许登记 pytest skip。")
     for item in skips:
         if not item.get("test_name") or not item.get("owner") or not item.get("disposition"):
             errors.append(f"skip {item.get('id', '未知')} 缺少测试、owner 或处置。")

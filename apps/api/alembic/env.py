@@ -5,16 +5,13 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from app.db.base import Base
-from app.infrastructure.data import DataPlatformBase, data_platform_execution_options
 from app.models import AuditLog, LoginSession, Role, User, UserRole
 
 config = context.config
-TEST_SCHEMA_TRANSLATION_ENV = "DATA_PLATFORM_SCHEMA_TRANSLATE_FOR_TESTS"
-
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = (Base.metadata, DataPlatformBase.metadata)
+target_metadata = Base.metadata
 _MODELS = (AuditLog, LoginSession, Role, User, UserRole)
 
 
@@ -49,13 +46,6 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as raw_connection:
         connection = raw_connection
-        if (
-            raw_connection.dialect.name == "sqlite"
-            and os.environ.get(TEST_SCHEMA_TRANSLATION_ENV) == "1"
-        ):
-            connection = raw_connection.execution_options(
-                **data_platform_execution_options("sqlite", test_mode=True)
-            )
         context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():

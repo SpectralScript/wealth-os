@@ -16,7 +16,7 @@ WealthOS /data/sources
   -> wealth_quant.data source capabilities
 
 WealthOS /data/assets
-  -> standard catalog/read/materialize request
+  -> standard product projection + Snapshot catalog/read request
   -> QuantGateway
   -> wealth_quant.data L1—L4 runtime
   -> Snapshot / QueryReceipt / quality / artifact reference
@@ -24,7 +24,8 @@ WealthOS /data/assets
 
 旧 `apps/api/wealth_os` 与 `packages/wealth_quant_data` 已在 M6 移出代码工程。M6.12 又把当前仓库
 `app/domain|application|infrastructure/data` 中的旧 L1/L2 writer 从 API、Web、Worker、Beat 和 CLI
-断开；其中的来源控制面仍在用，其余代码只作为历史迁移来源保留，不能重新接线或扩大。
+断开。M6.18B 又将来源控制面迁入普通平台业务库；M6.18C 已物理删除旧
+`app/domain|application|infrastructure/data`、consumer/runtime、专属测试与 `wealth_data` migration。
 
 ## 四层数据归属
 
@@ -75,14 +76,15 @@ FastAPI router
 
 WealthQuant 已通过唯一 QuantGateway/Quant Worker 接入平台并成为 development 的 L1—L4 唯一
 技术事实源。标准数据页只读其 Snapshot catalog 与 manifest 分区；旧 WealthOS L1/L2 物化和分区
-API 已删除。27 项 persisted 和 3 项 live 的产品目录继续存在，但 persisted 项只描述业务口径和映射，
-不再意味着 WealthOS 拥有其 payload。live 项仍由来源控制面按请求直取且不落入 L1—L4。
+API 已删除。当前只发布 27 项具有 WealthQuant Snapshot/有界读取路径的产品目录投影；这些定义只描述
+业务口径，不意味着 WealthOS 拥有 payload。原 3 个 live 项因没有对应 Snapshot 契约已在 M6.18C 退役，
+来源控制面只做连接探测，不得扩成通用 endpoint/parameters 来源代理。
 
 当前约束：
 
 - 新构建只通过本地 `wealth_quant` 或 `quant_data_build` / Quant Worker 发起；失败时禁止旧 writer fallback。
 - 行读取必须提交完整 DataContract、Snapshot 和有界 partition keys，不从旧目录字段猜测 PIT 时间语义。
-- 历史表、对象和内部实现尚未获删除授权，只读保留但不得重新接入运行入口。
+- 旧平台数据内核、空表定义与 `wealth_data` migration 已删除，CI 阻止其重新出现。
 - 首次 staging/production 部署前重新执行 M6.1，只能按环境证据另行审批切换和清理。
 
 ## 迁移完成标准

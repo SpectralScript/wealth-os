@@ -1,0 +1,39 @@
+{
+  "schema_version": "wealth-os.wealth-quant-source-baseline/v1",
+  "milestone": "M6.15",
+  "repositories": {
+    "wealth-os": {
+      "commit": "9c6f88b73c33106c91d925e79661ca2317cb0d47",
+      "remote": "git@github.com:SpectralScript/wealth-os.git"
+    },
+    "wealth-quant": {
+      "commit": "d6d1dd4bf8270343148995a8806ccbff52c822df",
+      "remote": "git@github.com:SpectralScript/wealth-quant.git"
+    }
+  },
+  "wealth_quant_package": {
+    "name": "wealth-quant",
+    "version": "0.1.0a5",
+    "release_manifest_sha256": "ea4e11ee50d592a43a00ca24114a9b9306847a0bbba1504ba05f22ff7bd90b1d",
+    "python_source_file_count": 45,
+    "python_source_manifest_sha256": "2633c8d3c2eb2fa15c01f0e39d67637805e43eda22450f57e184d8a0b50ef80a",
+    "forbidden_import_roots": [
+      "app",
+      "celery",
+      "fastapi",
+      "sqlalchemy",
+      "wealth_os"
+    ],
+    "forbidden_import_count": 0
+  },
+  "wealth_quant_evidence_sha256": {
+    ".github/workflows/release.yml": "906383ae9bf4e8cc2c516ac345b9b8f0bab7a7d91fd1b60cddce70aee467326b",
+    "docs/contracts/public-api-v1.json": "ce32e22c25a0432e300f03159fef3ae0fb543be59fdff3495ed2b50c6463bc3b",
+    "pyproject.toml": "a828b9f38530846791ee8d4c430dcbfa97d97cfc66f05c8c52f08020fa8289f3",
+    "release-dist/wealth-quant-release.json": "ea4e11ee50d592a43a00ca24114a9b9306847a0bbba1504ba05f22ff7bd90b1d",
+    "scripts/check_public_api.py": "064423e5efad6e3663412535102de51a3b3b973ad0e43def74bbe882c1ea374a",
+    "src/wealth_quant/__init__.py": "9815f5d4b7f1d70fb89a4495f93525f9f1a81441611fc09cfbd38e6d309c80d7",
+    "tests/release_smoke.py": "6fadc4af40496fab030b8e2fbc62fdb6013c936da478a6b1abcfd0c84b4ac188",
+    "tests/test_package_boundary.py": "d5e03ea573e4e9f611d6783b2df1206064cfabc662ce9f156bc4cf30cc06320e"
+  }
+}

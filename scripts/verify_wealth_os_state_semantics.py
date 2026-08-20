@@ -165,8 +165,8 @@ def _validate_tables(document: str, errors: list[str]) -> None:
         documented=set(layers),
         errors=errors,
     )
-    if len(lifecycle_ids) != 32 or len(set(lifecycle_ids)) != 32:
-        errors.append("当前生命周期/结果/健康枚举必须恰好登记 32 项且 ID 唯一。")
+    if len(lifecycle_ids) != 5 or len(set(lifecycle_ids)) != 5:
+        errors.append("当前生命周期/结果/健康枚举必须恰好登记 5 项且 ID 唯一。")
     if len(literal_ids) != 2 or len(set(literal_ids)) != 2:
         errors.append("当前 API Literal 状态必须恰好登记 2 项且 ID 唯一。")
 

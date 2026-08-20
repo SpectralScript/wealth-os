@@ -7,7 +7,6 @@ import {
   ChevronRight,
   CircleHelp,
   Database,
-  Radio,
   Search,
   SearchCode,
 } from "lucide-react";
@@ -25,7 +24,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { DataPlatformWorkspaceFrame } from "@/features/data-platform/data-platform-workspace-frame";
 import {
-  LiveStandardDataAccessDialog,
   StandardDataItemDetailsDialog,
 } from "@/features/data-platform/standard-data-item-dialogs";
 import {
@@ -280,11 +278,7 @@ export function DataAssetsWorkspace({
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="flex items-center gap-2">
-                          {item.update_policy.storage_mode === "persisted" ? (
-                            <Database aria-hidden="true" className="size-3.5 shrink-0" />
-                          ) : (
-                            <Radio aria-hidden="true" className="size-3.5 shrink-0" />
-                          )}
+                          <Database aria-hidden="true" className="size-3.5 shrink-0" />
                           <span className="line-clamp-2">{item.name}</span>
                         </span>
                         <span className="break-all font-mono text-xs font-normal text-muted-foreground">
@@ -354,7 +348,6 @@ function StandardDataDetails({
   initialFeature: "details" | StandardDataManagementFeature | null;
   item: StandardDataItemRead;
 }) {
-  const persisted = item.update_policy.storage_mode === "persisted";
   const [activeFeature, setActiveFeature] = useState<
     "details" | StandardDataManagementFeature | null
   >(initialFeature);
@@ -367,9 +360,7 @@ function StandardDataDetails({
         <p className="text-xs text-muted-foreground">{item.category_path.join(" / ")}</p>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xl font-semibold tracking-tight">{item.name}</h2>
-          <Badge variant={persisted ? "secondary" : "outline"}>
-            {persisted ? "WealthQuant L2" : "实时直取"}
-          </Badge>
+          <Badge variant="secondary">WealthQuant L2</Badge>
         </div>
         <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
         <p className="font-mono text-xs text-muted-foreground">{item.code}</p>
@@ -382,7 +373,7 @@ function StandardDataDetails({
         </p>
       </DetailsBlock>
 
-      {persisted && item.storage_strategy ? (
+      {item.storage_strategy ? (
         <DetailsBlock title="主键与分区规则">
           <StandardDataStorageStrategyDetails item={item} />
         </DetailsBlock>
@@ -393,7 +384,7 @@ function StandardDataDetails({
           <Definition label="更新频率" value={item.update_policy.cadence} />
           <Definition
             label="保存方式"
-            value={persisted ? "转换为标准数据后保存" : "每次调用获取，不保存"}
+            value="转换为标准数据后保存"
           />
         </div>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -425,29 +416,18 @@ function StandardDataDetails({
             label="数据详情"
             onClick={() => setActiveFeature("details")}
           />
-          {persisted ? (
-            <>
-              <FeatureButton
-                description="权威 Snapshot、Parquet 与冻结的 L1 输入"
-                icon={Database}
-                label="Snapshot 与分区"
-                onClick={() => setActiveFeature("storage")}
-              />
-              <FeatureButton
-                description="本地 Python 与平台只读 API"
-                icon={SearchCode}
-                label="查询与接入"
-                onClick={() => setActiveFeature("access")}
-              />
-            </>
-          ) : (
-            <FeatureButton
-              description="实时预览和三种调用示例"
-              icon={SearchCode}
-              label="查询与接入"
-              onClick={() => setActiveFeature("access")}
-            />
-          )}
+          <FeatureButton
+            description="权威 Snapshot、Parquet 与冻结的 L1 输入"
+            icon={Database}
+            label="Snapshot 与分区"
+            onClick={() => setActiveFeature("storage")}
+          />
+          <FeatureButton
+            description="本地 Python 与平台只读 API"
+            icon={SearchCode}
+            label="查询与接入"
+            onClick={() => setActiveFeature("access")}
+          />
         </div>
       </DetailsBlock>
 
@@ -458,21 +438,11 @@ function StandardDataDetails({
         }}
         open={activeFeature === "details"}
       />
-      {persisted ? (
-        <StandardDataItemManagement
-          activeFeature={managementFeature}
-          item={item}
-          onFeatureChange={setActiveFeature}
-        />
-      ) : (
-        <LiveStandardDataAccessDialog
-          item={item}
-          onOpenChange={(open) => {
-            if (!open) setActiveFeature(null);
-          }}
-          open={activeFeature === "access"}
-        />
-      )}
+      <StandardDataItemManagement
+        activeFeature={managementFeature}
+        item={item}
+        onFeatureChange={setActiveFeature}
+      />
     </div>
   );
 }

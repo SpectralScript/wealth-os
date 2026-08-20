@@ -108,10 +108,10 @@ def validate() -> list[str]:
                     f"{reference['marker']}。"
                 )
 
-    if retired_count != 3:
-        errors.append(f"源码物理收口后应有 3 个 retired 目标组，当前为 {retired_count}。")
-    if retained_count != 7:
-        errors.append(f"平台边界与待执行数据清理应保留 7 个目标组，当前为 {retained_count}。")
+    if retired_count != 6:
+        errors.append(f"M6.18C/D 后应有 6 个 retired 目标组，当前为 {retired_count}。")
+    if retained_count != 4:
+        errors.append(f"平台边界与迁移历史应保留 4 个目标组，当前为 {retained_count}。")
 
     for source_path in (APPLICATION, CLI):
         source = source_path.read_text(encoding="utf-8").lower()
@@ -138,7 +138,7 @@ def main() -> int:
         return 1
     print(
         "WealthQuant M6.5 绿地清理门禁通过：10 个目标组已登记，"
-        "3 组已退役、7 组按平台边界或待执行数据清理保留、0 组阻断；"
+        "6 组已退役、4 组按平台边界或迁移历史保留、0 组阻断；"
         "未执行 production 数据库或对象写入。"
     )
     return 0

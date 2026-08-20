@@ -1,21 +1,7 @@
-import type {
-  AssetListQuery,
-  SourceListQuery,
-} from "@/lib/api/data-platform";
+import type { SourceListQuery } from "@/lib/api/data-platform";
 
 export const dataPlatformQueryKeys = {
   all: ["data-platform"] as const,
-  assets: {
-    all: () => [...dataPlatformQueryKeys.all, "assets"] as const,
-    detail: (assetKey: string) =>
-      [...dataPlatformQueryKeys.assets.all(), "detail", assetKey] as const,
-    list: (query: AssetListQuery) =>
-      [...dataPlatformQueryKeys.assets.all(), "list", query] as const,
-    contracts: (assetKey: string) =>
-      [...dataPlatformQueryKeys.assets.detail(assetKey), "contracts"] as const,
-    materializations: (assetKey: string) =>
-      [...dataPlatformQueryKeys.assets.detail(assetKey), "materializations"] as const,
-  },
   standardData: {
     all: () => [...dataPlatformQueryKeys.all, "standard-data"] as const,
     partitions: (itemCode: string, status: "all" | "fresh" | "stale" = "all") =>
@@ -41,7 +27,5 @@ export const dataPlatformQueryKeys = {
       [...dataPlatformQueryKeys.sources.all(), "detail", sourceId] as const,
     list: (query: SourceListQuery) =>
       [...dataPlatformQueryKeys.sources.all(), "list", query] as const,
-    streams: (sourceId: string) =>
-      [...dataPlatformQueryKeys.sources.detail(sourceId), "streams"] as const,
   },
 } as const;

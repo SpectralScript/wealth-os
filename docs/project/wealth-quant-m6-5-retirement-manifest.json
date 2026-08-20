@@ -37,7 +37,7 @@
     {
       "target_id": "WQM-CLEAN-CODE-002",
       "kind": "code",
-      "disposition": "keep",
+      "disposition": "retired",
       "locations": ["apps/api/app/risk/optimizer.py"],
       "capabilities": ["portfolio.optimization"],
       "requires_production_inventory": true,
@@ -46,12 +46,8 @@
       "preserve_migration_history": false,
       "reference_evidence": [
         {
-          "path": "apps/api/app/application/quant_portfolio_optimization.py",
-          "marker": "from app.risk.optimizer import"
-        },
-        {
-          "path": "apps/api/tests/test_wealth_quant_shadow_cutover.py",
-          "marker": "from app.risk.optimizer import"
+          "path": "docs/project/wealth-quant-m6-18d-legacy-numerics-retirement.md",
+          "marker": "app/risk/covariance.py"
         }
       ],
       "evidence": {
@@ -66,7 +62,7 @@
         "retention_approved": false,
         "deletion_authorized": false,
         "writers_stopped": false,
-        "live_reader_count": 2,
+        "live_reader_count": 0,
         "live_writer_count": 0,
         "existing_locations": ["apps/api/app/risk/optimizer.py"]
       }
@@ -74,7 +70,7 @@
     {
       "target_id": "WQM-CLEAN-CODE-003",
       "kind": "code",
-      "disposition": "keep",
+      "disposition": "retired",
       "locations": [
         "apps/api/app/risk/covariance.py",
         "apps/api/app/risk/factor_model.py",
@@ -88,12 +84,8 @@
       "preserve_migration_history": false,
       "reference_evidence": [
         {
-          "path": "apps/api/tests/test_covariance_risk.py",
-          "marker": "from app.risk.covariance import"
-        },
-        {
-          "path": "apps/api/tests/test_factor_risk_model.py",
-          "marker": "from app.risk.factor_model import"
+          "path": "docs/project/wealth-quant-m6-18d-legacy-numerics-retirement.md",
+          "marker": "app/strategies/"
         }
       ],
       "evidence": {
@@ -108,7 +100,7 @@
         "retention_approved": false,
         "deletion_authorized": false,
         "writers_stopped": false,
-        "live_reader_count": 4,
+        "live_reader_count": 0,
         "live_writer_count": 0,
         "existing_locations": [
           "apps/api/app/risk/covariance.py",
@@ -156,7 +148,7 @@
     {
       "target_id": "WQM-CLEAN-CODE-005",
       "kind": "code",
-      "disposition": "keep",
+      "disposition": "retired",
       "locations": [
         "apps/api/app/domain/data",
         "apps/api/app/application/data",
@@ -167,35 +159,22 @@
       "requires_backup": false,
       "requires_retention_approval": false,
       "preserve_migration_history": false,
-      "reference_evidence": [
-        {
-          "path": "apps/api/app/api/v1/data_platform.py",
-          "marker": "app.application.data"
-        },
-        {
-          "path": "apps/api/app/workers/data_celery_app.py",
-          "marker": "app.workers.data_platform_tasks"
-        }
-      ],
+      "reference_evidence": [],
       "evidence": {
         "m6_1_status": "NOT_APPLICABLE_GREENFIELD",
         "production_report_hash": null,
         "greenfield_decision_hash": "sha256:f78d1570ddae4276f2227111df627bb2f2c68630afb3e40e9c62bc01745698a4",
-        "capability_modes": {"data.snapshot_read": "legacy"},
+        "capability_modes": {"data.snapshot_read": "wealth_quant"},
         "shadow_assessment_hashes": {},
         "soak_completed": false,
         "rollback_verified": false,
         "backup_verified": false,
         "retention_approved": false,
-        "deletion_authorized": false,
-        "writers_stopped": false,
-        "live_reader_count": 20,
-        "live_writer_count": 4,
-        "existing_locations": [
-          "apps/api/app/domain/data",
-          "apps/api/app/application/data",
-          "apps/api/app/infrastructure/data"
-        ]
+        "deletion_authorized": true,
+        "writers_stopped": true,
+        "live_reader_count": 0,
+        "live_writer_count": 0,
+        "existing_locations": []
       }
     },
     {

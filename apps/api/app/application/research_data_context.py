@@ -1,11 +1,10 @@
 from datetime import datetime
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.time import ensure_china_timezone, now_china
-from app.infrastructure.data.models import DataAssetModel, QualityIssueModel
 from app.schemas.research_data_context import ResearchDataContextRead
+from app.services.data_platform_quality import list_open_quality_issues
 
 RESEARCH_CONTEXT_ASSET_KEYS = ("cn_macro_indicators", "cn_a_money_flow")
 
@@ -24,28 +23,9 @@ def build_research_data_context(
 
     cutoff = ensure_china_timezone(as_of or now_china())
     normalized_symbol = normalized_optional_text(symbol)
-    asset_ids = tuple(
-        db.scalars(
-            select(DataAssetModel.id).where(
-                DataAssetModel.asset_key.in_(RESEARCH_CONTEXT_ASSET_KEYS),
-                DataAssetModel.status == "active",
-            )
-        )
-    )
-    open_quality_issue_count = (
-        int(
-            db.scalar(
-                select(func.count())
-                .select_from(QualityIssueModel)
-                .where(
-                    QualityIssueModel.data_asset_id.in_(asset_ids),
-                    QualityIssueModel.status == "open",
-                )
-            )
-            or 0
-        )
-        if asset_ids
-        else 0
+    open_quality_issue_count = sum(
+        len(list_open_quality_issues(db, asset_key=asset_key))
+        for asset_key in RESEARCH_CONTEXT_ASSET_KEYS
     )
     findings = [
         "宏观指标与资金流尚未注册为目标数据平台的正式 DataAsset；"

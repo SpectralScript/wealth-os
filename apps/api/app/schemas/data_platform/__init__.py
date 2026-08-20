@@ -18,7 +18,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.domain.data import ContentHash
+from app.core.canonical import ContentHash
 from app.schemas.errors import ApiErrorDetailRead
 
 
@@ -96,8 +96,8 @@ class StandardDataExpirationPolicyRead(DataPlatformReadModel):
 
 
 class StandardDataUpdatePolicyRead(DataPlatformReadModel):
-    storage_mode: Literal["persisted", "live"]
-    trigger: Literal["on_request_materialized", "on_request"]
+    storage_mode: Literal["persisted"]
+    trigger: Literal["on_request_materialized"]
     cadence: str
     description: str
     expiration_policy: StandardDataExpirationPolicyRead | None

@@ -1,7 +1,7 @@
 # WealthQuant 集成架构
 
 类型：稳定技术架构
-状态：M6.15 development-only 迁移已关闭；首次非开发部署重新开启环境迁移门禁
+状态：M6.17 单一量化权威已收口；首次非开发部署执行环境准入门禁
 最后核验：2026-08-18
 权威范围：WealthOS 与 WealthQuant 的依赖、调用、事实、运行和兼容边界
 
@@ -16,7 +16,7 @@ wealth-quant -X-> wealth-os
 
 WealthQuant 提供可脱离 Web 独立运行的量化 L1—L4、特征、实验、模型、验证、回测、组合和风险研究能力。WealthOS 提供 Next.js/FastAPI 产品、用户和权限、Task/ProgramRun、审计、AI、研究、真实组合、投资决定及整个 WealthAtlas 的数字化运行。
 
-旧 `apps/api/wealth_os` 与 `packages/wealth_quant_data` 已在 M6 移出代码工程；WealthOS 不再发布供量化脚本导入的平台功能层。现有 `app/domain|application|infrastructure/data`、回测、研究和风险代码中，Web 用例编排、权限、ORM、Worker、审计投影和 QuantGateway 映射属于 WealthOS 平台层，M6.5 明确 `KEEP`；可独立量化内核继续只归 WealthQuant。当前从未部署 staging/production，不存在 production writer 或数据清理动作。
+旧 `apps/api/wealth_os` 与 `packages/wealth_quant_data` 已在 M6 移出代码工程；M6.18C 又物理删除了平台内 `app/domain|application|infrastructure/data` 第二套 L1—L4 内核。WealthOS 只保留 Web 用例编排、权限、平台业务 ORM、Worker、审计投影、来源控制面和 QuantGateway 映射；可独立量化内核只归 WealthQuant。当前从未部署 staging/production，非开发 writer 与清理仍须重新验收。
 
 ## 事实所有权
 
@@ -60,6 +60,15 @@ M6.15 已对以上边界进行聚合关闭审计，并把 `CLOSED_DEVELOPMENT_SC
 15 项控制和未验证边界冻结为机器记录。后续新量化能力直接按本架构演进，不再恢复迁移期旧实现；
 首次 staging/production 部署必须另取环境证据。详见
 [M6.15 关闭审计](../project/wealth-quant-m6-15-migration-closure-audit.md)。
+
+M6.16 进一步删除前端对旧 Strategy、Signal、Backtest、FactorModelRelease 与
+PortfolioOptimization ORM API 的残余消费，并以 OpenAPI 路径门禁约束所有生产前端源码。新的量化
+Web 交互必须消费 `/api/v1/quant` Gateway/Worker 或明确的平台业务 API，不得恢复历史技术路由。详见
+[M6.16 前端消费面收口](../project/wealth-quant-m6-16-frontend-consumer-closure.md)。
+
+M6.17 删除 WealthOS 的 legacy/shadow 执行路由与后端选择配置，`/api/v1/quant/authority` v2 恒定声明
+`authority=wealth_quant`。版本、能力或运行时依赖不满足时失败关闭，不得调用平台旧算法。详见
+[M6.17 单一量化权威](../project/wealth-quant-m6-17-single-authority.md)。
 
 ## FastAPI adapter
 

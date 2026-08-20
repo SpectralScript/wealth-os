@@ -40,12 +40,7 @@ def upgrade() -> None:
                 nullable=True,
             )
         )
-        batch_op.create_unique_constraint(
-            "uq_orders_broker_external_id",
-            ["user_id", "broker_type", "environment", "broker_order_id"],
-        )
     for column in (
-        "broker_last_event_at",
         "broker_order_id",
         "broker_status",
         "environment",

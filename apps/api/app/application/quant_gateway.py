@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -126,6 +126,45 @@ class QuantDataReadResult:
     rows: tuple[Mapping[str, object], ...]
     candidate_row_count: int
     returned_row_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class QuantCanonicalDataReadRequest:
+    """按 WealthQuant catalog 选择最新 canonical Snapshot 并执行有界读取。"""
+
+    asset_key: str
+    columns: tuple[str, ...]
+    effective_start: datetime
+    effective_end: datetime
+    known_at_lte: datetime
+    max_rows: int = 100_000
+
+
+@dataclass(frozen=True, slots=True)
+class QuantCanonicalDataReadResult:
+    snapshot: QuantDataSnapshotSummary
+    columns: tuple[str, ...]
+    rows: tuple[Mapping[str, object], ...]
+    candidate_row_count: int
+    returned_row_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class QuantSourceProbeRequest:
+    """一次不落库的来源连通性检查；secret 只存在于调用栈。"""
+
+    connector_code: str
+    credentials: Mapping[str, str] = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class QuantSourceProbeResult:
+    capability_code: str
+    kind: str
+    status: str
+    latency_ms: int
+    error_category: str | None = None
+    error_code: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -400,36 +439,6 @@ class QuantVectorbtScreenResult:
 
 
 @dataclass(frozen=True, slots=True)
-class QuantLegacyIdentity:
-    kind: str
-    source_id: str
-    content_hash: str
-    source_locator: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class QuantLegacyImportRequest:
-    identities: tuple[QuantLegacyIdentity, ...]
-    namespace: str = "legacy"
-
-
-@dataclass(frozen=True, slots=True)
-class QuantLegacyIdentityMapping:
-    kind: str
-    source_id: str
-    content_hash: str
-    target_id: str
-
-
-@dataclass(frozen=True, slots=True)
-class QuantLegacyImportResult:
-    schema_version: str
-    source_count: int
-    plan_hash: str
-    mappings: tuple[QuantLegacyIdentityMapping, ...]
-
-
-@dataclass(frozen=True, slots=True)
 class QuantSnapshotIdentity:
     snapshot_id: str
     asset_key: str
@@ -507,6 +516,12 @@ class QuantGateway(Protocol):
 
     def read_data_snapshot(self, request: QuantDataReadRequest) -> QuantDataReadResult: ...
 
+    def read_canonical_data(
+        self, request: QuantCanonicalDataReadRequest
+    ) -> QuantCanonicalDataReadResult: ...
+
+    def probe_source(self, request: QuantSourceProbeRequest) -> QuantSourceProbeResult: ...
+
     def define_experiment(
         self, request: QuantExperimentDefinitionRequest
     ) -> QuantExperimentDefinitionResult: ...
@@ -566,10 +581,6 @@ class QuantGateway(Protocol):
         self, request: QuantVectorbtScreenRequest
     ) -> QuantVectorbtScreenResult: ...
 
-    def plan_legacy_import(
-        self, request: QuantLegacyImportRequest
-    ) -> QuantLegacyImportResult: ...
-
     def run_backtest(self, request: QuantBacktestRequest) -> QuantBacktestResult: ...
 
 
@@ -583,7 +594,6 @@ REQUIRED_CAPABILITIES = (
     "models.registry",
     "backtest.event",
     "backtest.vectorbt_screen",
-    "compatibility.legacy_readonly",
     "portfolio.optimization",
     "portfolio.cvxpy",
     "portfolio.paper",

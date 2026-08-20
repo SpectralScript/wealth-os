@@ -4,9 +4,8 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.application.quant_authority import require_quant_authority
+from app.application.quant_authority import QuantCapability, require_quant_authority
 from app.application.quant_gateway import QuantGateway
-from app.application.quant_shadow import QuantCapability
 from app.core.config import get_settings
 from app.jobs.types import NATIVE_QUANT_JOB_TYPES, TERMINAL_JOB_STATUSES, JobStatus, JobType
 from app.models.job import JobRun

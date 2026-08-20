@@ -1,21 +1,34 @@
-"""development 环境的 WealthQuant 能力权威决策。"""
+"""WealthOS 的单一量化权威声明与运行时预检。"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from types import MappingProxyType
+from typing import Literal
 
 from app.application.quant_gateway import QuantCompatibilityReport, QuantGateway
-from app.application.quant_shadow import QuantCapability, QuantCapabilityMode
 from app.core.config import Settings
 
 
+class QuantCapability(StrEnum):
+    """WealthOS 允许经 QuantGateway 消费的 WealthQuant 公共能力。"""
+
+    DATA_SNAPSHOT_BUILD = "data.snapshot_build"
+    DATA_SNAPSHOT_READ = "data.snapshot_read"
+    EXPERIMENT_REGISTRY = "research.experiment_registry"
+    ARTIFACT_READ = "research.artifact_read"
+    MODEL_TRAINING = "research.model_training"
+    QLIB_WORKFLOW = "research.qlib_workflow"
+    EVENT_BACKTEST = "backtest.event"
+    VECTORBT_SCREEN = "backtest.vectorbt_screen"
+    RISK_PROJECTION = "risk.projection"
+    FACTOR_RISK = "risk.factor"
+    PORTFOLIO_OPTIMIZATION = "portfolio.optimization"
+
+
 class QuantAuthorityBlockedError(RuntimeError):
-    """能力未被 development 权威清单授权或运行时不满足。"""
-
-
-class QuantLegacyEndpointSupersededError(RuntimeError):
-    """旧量化执行入口已被 development 权威清单替代。"""
+    """WealthQuant 公共契约或运行时依赖不满足；不得回退到平台实现。"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,9 +45,7 @@ class QuantCapabilityAuthority:
 class QuantAuthorityReport:
     schema_version: str
     environment: str
-    enabled: bool
-    decision_reference: str | None
-    evidence_hash: str | None
+    authority: Literal["wealth_quant"]
     package_version: str
     public_api_version: str
     compatible: bool
@@ -55,7 +66,6 @@ _PUBLIC_CAPABILITY = MappingProxyType(
         QuantCapability.RISK_PROJECTION: "risk.covariance",
         QuantCapability.FACTOR_RISK: "risk.factor",
         QuantCapability.PORTFOLIO_OPTIMIZATION: "portfolio.cvxpy",
-        QuantCapability.LEGACY_IMPORT_PLAN: "compatibility.legacy_readonly",
     }
 )
 
@@ -67,11 +77,7 @@ _OPTIONAL_DEPENDENCIES = MappingProxyType(
     }
 )
 
-DEVELOPMENT_AUTHORITY_CAPABILITIES = tuple(
-    capability
-    for capability in QuantCapability
-    if capability is not QuantCapability.LEGACY_IMPORT_PLAN
-)
+QUANT_AUTHORITY_CAPABILITIES = tuple(QuantCapability)
 
 EXCLUDED_PLATFORM_RESPONSIBILITIES = (
     "外部数据源凭证、授权、调度和资产目录",
@@ -87,17 +93,15 @@ def build_quant_authority_report(
 ) -> QuantAuthorityReport:
     compatibility = gateway.compatibility()
     return QuantAuthorityReport(
-        schema_version="wealth-os.quant-development-authority/v1",
+        schema_version="wealth-os.quant-authority/v2",
         environment=settings.environment,
-        enabled=settings.wealth_quant_development_authority_enabled,
-        decision_reference=(settings.wealth_quant_development_authority_decision_reference),
-        evidence_hash=settings.wealth_quant_development_authority_evidence_hash,
+        authority="wealth_quant",
         package_version=compatibility.package_version,
         public_api_version=compatibility.public_api_version,
         compatible=compatibility.compatible,
         capabilities=tuple(
             _assess_capability(settings, compatibility, capability)
-            for capability in DEVELOPMENT_AUTHORITY_CAPABILITIES
+            for capability in QUANT_AUTHORITY_CAPABILITIES
         ),
         excluded_platform_responsibilities=EXCLUDED_PLATFORM_RESPONSIBILITIES,
     )
@@ -111,42 +115,10 @@ def require_quant_authority(
     assessment = _assess_capability(settings, gateway.compatibility(), capability)
     if not assessment.ready:
         raise QuantAuthorityBlockedError(
-            f"{capability.value} 未取得可执行的 development 权威：" + "；".join(assessment.blockers)
+            f"{capability.value} 的 WealthQuant 权威运行时不可用："
+            + "；".join(assessment.blockers)
         )
     return assessment
-
-
-def effective_capability_mode(
-    settings: Settings,
-    capability: QuantCapability,
-    configured_mode: QuantCapabilityMode,
-) -> QuantCapabilityMode:
-    """development 清单优先；未启用时保留 M6.4 原有单能力策略。"""
-
-    if (
-        settings.environment == "development"
-        and settings.wealth_quant_development_authority_enabled
-        and capability.value in settings.development_quant_authority_capabilities
-    ):
-        return QuantCapabilityMode.WEALTH_QUANT
-    return configured_mode
-
-
-def reject_superseded_legacy_entrypoint(
-    settings: Settings,
-    capability: QuantCapability,
-) -> None:
-    """切换后禁止重开同能力旧执行路径，避免静默回退和双写。"""
-
-    if (
-        settings.environment == "development"
-        and settings.wealth_quant_development_authority_enabled
-        and capability.value in settings.development_quant_authority_capabilities
-    ):
-        raise QuantLegacyEndpointSupersededError(
-            f"{capability.value} 已由 WealthQuant 权威执行；"
-            "旧入口仅保留历史结果读取，请改用 /api/v1/quant。"
-        )
 
 
 def _assess_capability(
@@ -155,17 +127,6 @@ def _assess_capability(
     capability: QuantCapability,
 ) -> QuantCapabilityAuthority:
     blockers: list[str] = []
-    selected = (
-        settings.environment == "development"
-        and settings.wealth_quant_development_authority_enabled
-        and capability.value in settings.development_quant_authority_capabilities
-    )
-    if settings.environment != "development":
-        blockers.append("仅允许 APP_ENV=development")
-    if not settings.wealth_quant_development_authority_enabled:
-        blockers.append("development 权威总开关未启用")
-    if capability.value not in settings.development_quant_authority_capabilities:
-        blockers.append("能力未进入显式权威清单")
     if not compatibility.compatible:
         blockers.append("WealthQuant public/v1 兼容预检失败")
 
@@ -181,8 +142,8 @@ def _assess_capability(
 
     return QuantCapabilityAuthority(
         capability=capability,
-        selected_backend="wealth_quant" if selected else "legacy_or_unassigned",
-        ready=selected and not blockers,
+        selected_backend="wealth_quant",
+        ready=not blockers,
         blockers=tuple(blockers),
         required_public_capability=required_public_capability,
         required_optional_dependencies=required_dependencies,

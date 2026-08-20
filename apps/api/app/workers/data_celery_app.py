@@ -17,8 +17,8 @@ def build_data_beat_schedule(
     queue: str,
 ) -> dict[str, dict[str, object]]:
     return {
-        "check-data-platform-source-health": {
-            "task": "wealth_quant.data_platform.check_source_health",
+        "check-source-control-health": {
+            "task": "wealth_os.source_control.check_source_health",
             "schedule": crontab(minute="*"),
             "options": {"queue": queue},
         },

@@ -197,7 +197,6 @@ class FxConversionExecution(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     plan_id: Mapped[str] = mapped_column(
         ForeignKey("fx_conversion_plans.id", ondelete="CASCADE"),
-        index=True,
         nullable=False,
     )
     user_id: Mapped[str] = mapped_column(
@@ -269,7 +268,6 @@ class FxConversionSubmission(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     plan_id: Mapped[str] = mapped_column(
         ForeignKey("fx_conversion_plans.id", ondelete="CASCADE"),
-        index=True,
         nullable=False,
     )
     user_id: Mapped[str] = mapped_column(

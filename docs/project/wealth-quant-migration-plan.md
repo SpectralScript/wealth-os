@@ -1,8 +1,8 @@
 # WealthQuant 迁移重构计划
 
 类型：当前迁移计划
-状态：已关闭（development-only；M0—M6.15 已完成，关闭状态为 `CLOSED_DEVELOPMENT_SCOPE`）
-最后核验：2026-08-18
+状态：已关闭（development-only；M0—M6.22 已完成，关闭状态为 `CLOSED_DEVELOPMENT_SCOPE`）
+最后核验：2026-08-20
 权威范围：WealthOS 现有数据/量化核心的处置、顺序、切换、验证与清理
 
 ## 目标
@@ -85,6 +85,41 @@ development 范围没有未处置 blocker，状态为 `CLOSED_DEVELOPMENT_SCOPE`
 首发没有被冒充为已验证；首次非开发部署重新开启独立的环境迁移生命周期。详见
 [M6.15 关闭审计](wealth-quant-m6-15-migration-closure-audit.md)。
 
+M6.16 在关闭审计后补做前端消费面纠偏：删除仍指向旧 Strategy、Signal、Backtest、研究因子发布和
+PortfolioOptimization API 的 client、组件与类型，并把前端 `/api/v1/*` 字面路径和 OpenAPI 的一致性
+纳入 policy。该纠偏不改变 M6.15 冻结的事实 owner、wheel 身份或非开发边界。详见
+[M6.16 状态](wealth-quant-m6-16-frontend-consumer-closure.md)。
+
+M6.17 在消费面收口后固定单一量化权威：删除 legacy/shadow 路由器、旧组合优化 adapter 和后端
+选择配置；权威报告升级为 v2，所有能力恒选 WealthQuant；导入图门禁保证只有唯一 adapter 可以直接
+导入包，Gateway 也只有一个构造点。详见
+[M6.17 状态](wealth-quant-m6-17-single-authority.md)。
+
+M6.18A 已拆除 12 个旧 ORM/query-port 消费者：风险、交易、绩效、研究、市场状态、FX 与因子数据
+改经 QuantGateway 选择 WealthQuant canonical 且质量通过的 Snapshot，并执行契约驱动的有界分区读取；
+平台业务质量事件迁到 AuditLog。底层旧 ORM 与 migration 已在 M6.18C 完成物理删除。详见
+[M6.18A 状态](wealth-quant-m6-18a-old-orm-consumers.md)。
+
+M6.18C 已删除 WealthOS 内第二套 L1—L4 领域、应用、基础设施、consumer/runtime、专属测试和
+`wealth_data` migration，Alembic 只保留旧 public 数据清理、Workflow、旧量化 ORM 清理和来源控制面
+四个后续节点。无 WealthQuant Snapshot 读取契约的 3 个 live 项已退役。详见
+[M6.18C 状态](wealth-quant-m6-18c-legacy-data-retirement.md)。
+
+M6.19 已执行 development-only 数据库归零入口：只对精确校验后的 `wealth-os-development` PostgreSQL
+容器与 `wealth_quant` 数据库执行 drop/create，再从当前 Alembic head 重建；不删除任何 volume，
+也不作用于 test/staging/production。数据库已迁移到 `20260819_0126` head，51 个已退役旧表不存在，
+排除 Alembic 账本后的当前业务表均为空。M6.19 的数据库归零证据与后续 M6.18C 源码/迁移物理退役
+证据相互独立。
+详见[M6.19 状态](wealth-quant-m6-19-development-database-reset.md)。
+
+M6.20 已清理 12 个失效/冗余结构对象并补齐 10 个 ORM 索引；M6.21 已把前端完整模板路径与 HTTP
+方法纳入 OpenAPI 负向门禁；M6.22 已关闭 ARM64 optimization 依赖、陈旧 S3 skip/job 和交付验证
+缺口。当前 development 的代码、空库迁移、备份恢复、容器门禁与 Chrome 用户路径均已闭环；首次
+staging/production 部署仍按目标环境重新执行 M6.1 与发布手册。详见
+[M6.20](wealth-os-m6-20-database-structure-cleanup.md)、
+[M6.21](wealth-os-m6-21-contract-gates.md)与
+[M6.22](wealth-os-m6-22-delivery-freeze.md)。
+
 ## 与 R01—R07 的关系
 
 - R01 先完成边界冻结、数据契约、黄金样本、WealthQuant Q01/Q02 起点和 WealthOS QuantGateway；不继续扩展平台内公共 Python 门面。
@@ -151,8 +186,9 @@ PyPortfolioOpt 旧结果；显式切换后 WealthQuant/CVXPY 失败将拒绝请�
 - Writer 唯一、旧代码不可达、旧数据可恢复、版本升级/回滚和故障降级通过。
 - 关闭 WealthOS 后 WealthQuant 可运行；WealthQuant 不可用时 WealthOS 非量化功能和已有结果可安全使用。
 
-以上验收已由 M6.15 在 development-only 边界内关闭。未来功能不再追加 M6 迁移切片；分别进入
-WealthQuant 自身路线或 WealthOS `R01—R07`。首次 staging/production 部署按目标环境重新执行迁移门禁。
+以上验收已由 M6.15 在 development-only 边界内关闭，并由 M6.16 补齐前端消费契约、M6.17 固定
+单一量化权威。后续功能分别进入
+WealthQuant 自身路线或 WealthOS `R01—R07`；首次 staging/production 部署按目标环境重新执行迁移门禁。
 
 ## 回滚
 

@@ -11,17 +11,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.application.quant_authority import (
-    build_quant_authority_report,
-    effective_capability_mode,
-)
+from app.application.quant_authority import build_quant_authority_report
 from app.application.quant_gateway import (
     QuantCompatibilityReport,
     QuantGateway,
     QuantRiskRequest,
     QuantRiskResult,
 )
-from app.application.quant_shadow import QuantCapability, QuantCapabilityMode
 from app.core.config import Settings, get_settings
 from app.db.base import Base
 from app.db.session import get_db
@@ -29,9 +25,6 @@ from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.main import app
 from app.workers.dispatcher import JobDispatcher, get_job_dispatcher
 
-CAPABILITIES = ",".join(
-    item.value for item in QuantCapability if item is not QuantCapability.LEGACY_IMPORT_PLAN
-)
 EVIDENCE_HASH = "sha256:" + "8" * 64
 
 
@@ -86,11 +79,6 @@ class _Dispatcher:
 def _settings(**overrides: object) -> Settings:
     values = {
         "APP_ENV": "development",
-        "wealth_quant_development_authority_enabled": True,
-        "wealth_quant_development_authority_capabilities": CAPABILITIES,
-        "wealth_quant_development_authority_decision_reference": "WA-M6.8-DEV-001",
-        "wealth_quant_development_authority_evidence_hash": EVIDENCE_HASH,
-        "wealth_quant_production_inventory_status": "NOT_APPLICABLE_GREENFIELD",
         "wealth_quant_qlib_provider_uri": "/tmp/qlib-provider",
     }
     values.update(overrides)
@@ -104,11 +92,6 @@ def _api_client(
 ) -> Generator[TestClient, None, None]:
     for key, value in {
         "APP_ENV": "development",
-        "WEALTH_QUANT_DEVELOPMENT_AUTHORITY_ENABLED": "true",
-        "WEALTH_QUANT_DEVELOPMENT_AUTHORITY_CAPABILITIES": CAPABILITIES,
-        "WEALTH_QUANT_DEVELOPMENT_AUTHORITY_DECISION_REFERENCE": "WA-M6.8-DEV-001",
-        "WEALTH_QUANT_DEVELOPMENT_AUTHORITY_EVIDENCE_HASH": EVIDENCE_HASH,
-        "WEALTH_QUANT_PRODUCTION_INVENTORY_STATUS": "NOT_APPLICABLE_GREENFIELD",
         "WEALTH_QUANT_QLIB_PROVIDER_URI": "/tmp/qlib-provider",
     }.items():
         monkeypatch.setenv(key, value)
@@ -150,33 +133,30 @@ def _register(client: TestClient) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_authority_config_is_development_only_and_evidence_bound() -> None:
-    with pytest.raises(ValidationError, match="APP_ENV=development"):
-        _settings(
-            APP_ENV="production",
-            wealth_quant_production_inventory_status="COMPLETE",
-        )
-    with pytest.raises(ValidationError, match="决策证据哈希"):
-        _settings(wealth_quant_development_authority_evidence_hash="invalid")
+def test_deployment_authority_requires_admission_evidence() -> None:
+    with pytest.raises(ValidationError, match="生产只读盘点"):
+        _settings(APP_ENV="production")
+
+    settings = _settings(
+        APP_ENV="production",
+        wealth_quant_production_inventory_status="COMPLETE",
+        wealth_quant_cutover_authorized=True,
+        wealth_quant_cutover_approval_reference="change-42",
+        wealth_quant_cutover_evidence_hash=EVIDENCE_HASH,
+    )
+    assert settings.environment == "production"
 
 
-def test_authority_report_and_effective_portfolio_mode() -> None:
+def test_authority_report_selects_only_wealth_quant() -> None:
     settings = _settings()
     report = build_quant_authority_report(
         settings,
         cast(QuantGateway, _Gateway()),
     )
 
-    assert report.enabled is True
+    assert report.authority == "wealth_quant"
     assert all(item.ready for item in report.capabilities)
-    assert (
-        effective_capability_mode(
-            settings,
-            QuantCapability.PORTFOLIO_OPTIMIZATION,
-            QuantCapabilityMode.LEGACY,
-        )
-        is QuantCapabilityMode.WEALTH_QUANT
-    )
+    assert {item.selected_backend for item in report.capabilities} == {"wealth_quant"}
     assert "订单和券商写入" in report.excluded_platform_responsibilities[-1]
 
 
@@ -217,7 +197,7 @@ def test_authoritative_risk_and_native_job_submission_api(
         )
 
     assert authority.status_code == 200
-    assert authority.json()["enabled"] is True
+    assert authority.json()["authority"] == "wealth_quant"
     assert all(item["ready"] for item in authority.json()["capabilities"])
     assert risk.status_code == 200
     assert risk.json()["annualized_volatility"] == 0.2

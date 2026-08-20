@@ -52,8 +52,8 @@ WealthOS Data Worker
 - API 与 Quant Worker 的 `WEALTH_QUANT_RUNTIME_ROOT` 必须指向同一持久、可写、非根目录；默认容器值为
   `/var/lib/wealthquant/runtime`。
 - 本地 Python 可以使用独立绝对目录，不需要启动 FastAPI、PostgreSQL、Redis 或 Celery。
-- `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_ENABLED=true` 时，显式能力清单必须包含
-  `data.snapshot_build,data.snapshot_read`，并绑定 decision reference 和 evidence hash。
+- M6.17 后 development 无需权威开关或能力清单；数据构建与读取只能经 QuantGateway 调用
+  WealthQuant，契约或运行时不满足时失败关闭。
 - source secret 只能由 WealthOS 的受控 resolver 注入，禁止进入 manifest、日志、任务 payload 或 Web
   响应。
 - runtime root 与平台 artifact root 是不同边界；不要把 `/var/lib/wealthquant/artifacts` 当作 L1—L4
@@ -89,7 +89,8 @@ WealthOS 目录中的日期字段猜测 PIT 时间语义。
 ## Worker 与监控
 
 - Quant Worker：执行 `wealth_os.quant.execute`，负责 L1—L4 构建和其它结构化量化长任务。
-- Data Worker：只注册 `wealth_quant.data_platform.check_source_health`，维护 WealthOS 来源健康投影。
+- Data Worker：只注册 `wealth_os.source_control.check_source_health`，经 QuantGateway 调用 WealthQuant
+  来源 adapter，并维护 WealthOS 来源健康投影。
 - Data Beat：只定期调度来源健康；若出现旧 execute/publish/automation/retry/reclaim 任务，应立即停止
   Worker 并运行 M6.12 policy gate。
 - 日志只记录受控的 job/snapshot/asset 关联字段，不记录 secret、原始凭证或整行 payload。

@@ -1,7 +1,7 @@
 """建立 WealthOS WorkflowRun 核心运行对象。
 
 Revision ID: 20260809_0116
-Revises: 20260801_0115
+Revises: 20260730_0112
 """
 
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20260809_0116"
-down_revision: str | None = "20260801_0115"
+down_revision: str | None = "20260730_0112"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -21,7 +21,7 @@ def upgrade() -> None:
     op.create_table(
         "workflow_runs",
         sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column("run_number", sa.String(40), nullable=False, unique=True),
+        sa.Column("run_number", sa.String(40), nullable=False),
         sa.Column("owner_user_id", sa.String(36), nullable=False),
         sa.Column("workflow_id", sa.String(8), nullable=False),
         sa.Column("workflow_name", sa.String(80), nullable=False),
@@ -195,8 +195,7 @@ def downgrade() -> None:
 
 
 def _use_public_schema() -> None:
-    # 0093 会在同一 PostgreSQL 迁移事务内切换 search_path；Workflow ORM
-    # 属于默认 public schema，升降级都必须显式恢复，避免建表与删表落在不同 schema。
+    # Workflow ORM 属于默认 public schema，显式固定 search_path，避免外部连接状态污染。
     if op.get_bind().dialect.name == "postgresql":
         op.execute("SET LOCAL search_path TO public")
 

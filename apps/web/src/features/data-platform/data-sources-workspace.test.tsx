@@ -34,8 +34,8 @@ describe("外部数据源配置工作区", () => {
     useClient();
     renderWithQuery(<DataSourcesWorkspace />);
 
-    expect(screen.getByText("一个来源只保留一份配置")).toBeTruthy();
-    expect(screen.getByText(/不会删除已有数据，也不会自动切换到其他来源/)).toBeTruthy();
+    expect(screen.getByText("WealthOS 管配置，WealthQuant 管数据")).toBeTruthy();
+    expect(screen.getByText(/已有 WealthQuant Snapshot 不受影响/)).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "数据工作流" })).toBeNull();
     const navigation = await screen.findByRole("navigation", { name: "数据源列表" });
     expect(within(navigation).getByText("待配置")).toBeTruthy();
@@ -51,7 +51,7 @@ describe("外部数据源配置工作区", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "配置" }));
     expect(screen.getByRole("heading", { name: "配置 AKShare" })).toBeTruthy();
-    expect(screen.getByText(/禁用不改变标准数据的固定来源/)).toBeTruthy();
+    expect(screen.getByText(/连接测试由 WealthQuant 来源适配器执行/)).toBeTruthy();
     expect(screen.queryByText(/只有启用的数据源才会被标准数据使用/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "保存配置" }));
 

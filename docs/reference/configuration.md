@@ -46,18 +46,15 @@
 | `STRATEGY_HEALTH_ALERT_FAILURE_THRESHOLD` | API/Data Worker | 连续失败触发阈值，默认 `2`，允许 2–30；同一失败周期只创建一次 incident |
 | `STRATEGY_HEALTH_ALERT_MAX_ATTEMPTS` | API/Data Worker | 单个告警最大投递次数，默认 `5`，允许 1–10 |
 | `STRATEGY_HEALTH_ALERT_TIMEOUT_SECONDS` | Data Worker | 单次 webhook 超时，默认 `5` 秒，允许 1–30 |
-| `WEALTH_QUANT_PORTFOLIO_OPTIMIZATION_MODE` | API | 单项组合优化路由：`legacy`（默认）、`shadow` 或 `wealth_quant`；不得把它当全局量化开关 |
-| `WEALTH_QUANT_PRODUCTION_INVENTORY_STATUS` | API | M6.1 环境证据分类：默认 `BLOCKED_NO_TARGET`；真实非开发环境只接受盘点后的 `COMPLETE`；`NOT_APPLICABLE_GREENFIELD` 仅允许从未部署 staging/production 的 development |
-| `WEALTH_QUANT_CUTOVER_AUTHORIZED` | API | 能力权威切换显式授权，默认 `false`；shadow 不需要也不得借此自动切换 |
-| `WEALTH_QUANT_CUTOVER_APPROVAL_REFERENCE` | API | 已批准变更单/审批引用；`wealth_quant` 模式必填 |
-| `WEALTH_QUANT_CUTOVER_EVIDENCE_HASH` | API | 已批准 shadow assessment 的 `sha256:` 内容哈希；`wealth_quant` 模式必填 |
-| `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_ENABLED` | API/Worker | M6.8 development-only 权威总开关；非 development 启用会阻止启动 |
-| `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_CAPABILITIES` | API/Worker | 逗号分隔的精确能力清单；未知或空能力在启用时非法 |
-| `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_DECISION_REFERENCE` | API/Worker | 绿地权威决定引用；当前为 `WA-M6.8-DEV-001` |
-| `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_EVIDENCE_HASH` | API/Worker | M6.8 决策文件的 `sha256:` 内容哈希；不替代首次非开发部署的 M6.1/shadow 证据 |
+| `WEALTH_QUANT_PRODUCTION_INVENTORY_STATUS` | API | 非开发环境的 M6.1 准入证据；staging/production 只接受 `COMPLETE`，development 可使用绿地结论 |
+| `WEALTH_QUANT_CUTOVER_AUTHORIZED` | API | 非开发环境启用唯一 WealthQuant 权威的显式授权，默认 `false`；不用于选择后端 |
+| `WEALTH_QUANT_CUTOVER_APPROVAL_REFERENCE` | API | 非开发环境已批准变更单/审批引用；启动必填 |
+| `WEALTH_QUANT_CUTOVER_EVIDENCE_HASH` | API | 非开发环境准入证据的 `sha256:` 内容哈希；启动必填 |
 | `WEALTH_QUANT_RUNTIME_ROOT` | API/Quant Worker | WealthQuant 本地 runtime 根目录；API 与 Worker 必须挂载同一持久卷，不能指向文件系统根目录 |
 | `WEALTH_QUANT_QLIB_PROVIDER_URI` | Quant Worker | native Qlib provider URI；未配置时 Qlib 原生任务失败关闭，不影响其它量化任务 |
 | `WEALTH_QUANT_QLIB_REGION` | Quant Worker | Qlib region，仅允许 `cn` 或 `us`，默认 `cn` |
+
+M6.17 后不存在量化后端选择或 development authority 开关。WealthQuant 在所有环境都是唯一量化技术权威；上述准入配置只能阻止非开发环境启动，不能恢复 legacy/shadow。
 | `CELERY_TASK_SOFT_TIME_LIMIT_SECONDS` | Worker | 软超时，默认 840 秒 |
 | `CELERY_TASK_TIME_LIMIT_SECONDS` | Worker | 强制终止超时，默认 900 秒，必须大于软超时 |
 | `RESEARCH_JOB_MAX_ATTEMPTS` | API/Quant Worker | 量化长任务最大执行次数，默认 2；变量名为历史兼容 |

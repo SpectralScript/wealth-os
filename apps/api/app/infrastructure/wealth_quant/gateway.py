@@ -2,26 +2,31 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from time import monotonic
 from types import MappingProxyType
 from typing import cast
 
 from wealth_quant import QuantConfig, open_quant
 from wealth_quant.adapters import (
-    LegacyEntityKind,
-    LegacyIdentity,
+    AdapterFailureKind,
+    MappingSecretProvider,
+    NativeAkshareClient,
     NativeQlibConfig,
     NativeQlibExecutor,
+    NativeTushareClient,
     OptionalQlibDependencyError,
+    ProductionAdapterError,
     QlibAdapterError,
     QlibExecutor,
     QlibModelKind,
     QlibResearchAdapter,
     QlibWorkflowRequest,
+    SecretRef,
     VectorbtExecutionError,
     VectorbtUnavailableError,
-    build_legacy_import_plan,
     run_vectorbt_screen,
 )
 from wealth_quant.backtest import (
@@ -83,6 +88,8 @@ from app.application.quant_gateway import (
     QuantArtifactReference,
     QuantBacktestRequest,
     QuantBacktestResult,
+    QuantCanonicalDataReadRequest,
+    QuantCanonicalDataReadResult,
     QuantCompatibilityReport,
     QuantCovarianceRequest,
     QuantCovarianceResult,
@@ -103,9 +110,6 @@ from app.application.quant_gateway import (
     QuantGatewayDependencyError,
     QuantGatewayError,
     QuantGatewayIncompatibleError,
-    QuantLegacyIdentityMapping,
-    QuantLegacyImportRequest,
-    QuantLegacyImportResult,
     QuantMetricResult,
     QuantModelApproval,
     QuantModelRegistrationResult,
@@ -121,6 +125,8 @@ from app.application.quant_gateway import (
     QuantRiskRequest,
     QuantRiskResult,
     QuantSnapshotIdentity,
+    QuantSourceProbeRequest,
+    QuantSourceProbeResult,
     QuantTailRiskRequest,
     QuantTailRiskResult,
     QuantVectorbtScreenRequest,
@@ -238,6 +244,131 @@ class WealthQuantGateway(QuantGateway):
             returned_row_count=result.returned_row_count,
         )
 
+    def read_canonical_data(
+        self, request: QuantCanonicalDataReadRequest
+    ) -> QuantCanonicalDataReadResult:
+        """从运行目录契约注册表读取最新 canonical 数据，不依赖 WealthOS ORM。"""
+
+        self.require_compatible()
+        contract_path = self._config.root_path / "contracts" / f"{request.asset_key}.json"
+        try:
+            contract = DataContract.from_dict(
+                cast(dict[str, object], json.loads(contract_path.read_text(encoding="utf-8")))
+            )
+            if str(contract.asset_key) != request.asset_key:
+                raise ValueError("契约 asset_key 与请求不一致。")
+            with open_quant(self._config) as quant:
+                entries = quant.data.catalog(
+                    ManifestCatalogQuery(
+                        layer=contract.layer,
+                        asset_key=contract.asset_key,
+                        as_of_lte=request.known_at_lte,
+                        include_quarantine=False,
+                        limit=100,
+                    )
+                )
+                entry = next(
+                    (
+                        item
+                        for item in entries
+                        if item.manifest.disposition.value == "canonical"
+                        and item.manifest.quality.status.value == "pass"
+                    ),
+                    None,
+                )
+                if entry is None:
+                    raise ValueError("没有质量通过的 canonical Snapshot。")
+                partition_keys = tuple(
+                    partition.partition_key
+                    for partition in entry.manifest.partitions
+                    if partition.effective_time_range.end > request.effective_start
+                    and partition.effective_time_range.start < request.effective_end
+                )
+                if not partition_keys:
+                    raise ValueError("canonical Snapshot 没有覆盖请求时间范围的分区。")
+                result = quant.data.read(
+                    contract,
+                    BoundedPartitionReadRequest(
+                        snapshot_id=entry.manifest.snapshot_id,
+                        partition_keys=partition_keys,
+                        columns=request.columns,
+                        effective_time_range=TimeRange(
+                            request.effective_start,
+                            request.effective_end,
+                        ),
+                        known_at_lte=request.known_at_lte,
+                        max_rows=request.max_rows,
+                    ),
+                )
+        except (OSError, RuntimeError, TypeError, ValueError, json.JSONDecodeError) as error:
+            raise QuantGatewayError(
+                f"WealthQuant canonical 数据读取失败：{request.asset_key}。"
+            ) from error
+        return QuantCanonicalDataReadResult(
+            snapshot=_snapshot_summary(result.manifest),
+            columns=result.columns,
+            rows=tuple(MappingProxyType(dict(row)) for row in result.rows),
+            candidate_row_count=result.candidate_row_count,
+            returned_row_count=result.returned_row_count,
+        )
+
+    def probe_source(self, request: QuantSourceProbeRequest) -> QuantSourceProbeResult:
+        """通过 WealthQuant 公共来源 adapter 执行不持久化的最小读取探测。"""
+
+        report = self.require_compatible()
+        capability_code = f"data.source.{request.connector_code}"
+        if capability_code not in report.capabilities:
+            raise QuantGatewayDependencyError(f"WealthQuant 未发布来源能力：{capability_code}。")
+        started = monotonic()
+        try:
+            if request.connector_code == "akshare":
+                NativeAkshareClient().call(
+                    "stock_zh_a_hist",
+                    {
+                        "symbol": "600000",
+                        "period": "daily",
+                        "start_date": "20240102",
+                        "end_date": "20240102",
+                        "adjust": "",
+                    },
+                )
+            elif request.connector_code == "tushare":
+                token = request.credentials.get("access_token", "")
+                NativeTushareClient(
+                    MappingSecretProvider({"source_control_token": token}),
+                    SecretRef("source_control_token"),
+                ).call(
+                    "daily",
+                    {"ts_code": "600000.SH", "trade_date": "20240102"},
+                )
+            else:
+                raise QuantGatewayDependencyError(
+                    f"WealthOS 未配置来源控制面适配：{request.connector_code}。"
+                )
+        except ProductionAdapterError as error:
+            return QuantSourceProbeResult(
+                capability_code=capability_code,
+                kind=(
+                    "authentication"
+                    if error.kind is AdapterFailureKind.AUTHENTICATION
+                    else "connectivity"
+                ),
+                status="unhealthy",
+                latency_ms=max(0, round((monotonic() - started) * 1000)),
+                error_category=error.kind.value,
+                error_code=f"wealth_quant_{error.kind.value}",
+            )
+        except QuantGatewayError:
+            raise
+        except (RuntimeError, TypeError, ValueError) as error:
+            raise QuantGatewayError("WealthQuant 来源探测失败。") from error
+        return QuantSourceProbeResult(
+            capability_code=capability_code,
+            kind="connectivity",
+            status="healthy",
+            latency_ms=max(0, round((monotonic() - started) * 1000)),
+        )
+
     def define_experiment(
         self, request: QuantExperimentDefinitionRequest
     ) -> QuantExperimentDefinitionResult:
@@ -295,9 +426,7 @@ class WealthQuantGateway(QuantGateway):
             raise QuantGatewayError("WealthQuant ResearchRun 比较失败。") from error
         return tuple(_research_run_result(item) for item in results)
 
-    def inspect_artifact(
-        self, reference: QuantArtifactReference
-    ) -> QuantArtifactManifestResult:
+    def inspect_artifact(self, reference: QuantArtifactReference) -> QuantArtifactManifestResult:
         self.require_compatible()
         try:
             public_reference = _artifact_reference(reference)
@@ -311,9 +440,7 @@ class WealthQuantGateway(QuantGateway):
             metadata=MappingProxyType(dict(manifest.metadata)),
         )
 
-    def read_artifact_json(
-        self, reference: QuantArtifactReference
-    ) -> QuantArtifactReadResult:
+    def read_artifact_json(self, reference: QuantArtifactReference) -> QuantArtifactReadResult:
         self.require_compatible()
         try:
             public_reference = _artifact_reference(reference)
@@ -524,9 +651,7 @@ class WealthQuantGateway(QuantGateway):
             return_semantics=result.return_semantics,
         )
 
-    def calculate_forward_risk(
-        self, request: QuantForwardRiskRequest
-    ) -> QuantForwardRiskResult:
+    def calculate_forward_risk(self, request: QuantForwardRiskRequest) -> QuantForwardRiskResult:
         self.require_compatible()
         try:
             result = calculate_forward_scenario_risk(
@@ -626,9 +751,7 @@ class WealthQuantGateway(QuantGateway):
             model_version=result.model_version,
         )
 
-    def screen_vectorbt(
-        self, request: QuantVectorbtScreenRequest
-    ) -> QuantVectorbtScreenResult:
+    def screen_vectorbt(self, request: QuantVectorbtScreenRequest) -> QuantVectorbtScreenResult:
         self.require_compatible()
         try:
             result = run_vectorbt_screen(
@@ -649,39 +772,6 @@ class WealthQuantGateway(QuantGateway):
             engine_version=result.engine_version,
             metrics=MappingProxyType(dict(result.metrics)),
             promotion_eligible=result.promotion_eligible,
-        )
-
-    def plan_legacy_import(self, request: QuantLegacyImportRequest) -> QuantLegacyImportResult:
-        self.require_compatible()
-        try:
-            result = build_legacy_import_plan(
-                tuple(
-                    LegacyIdentity(
-                        kind=LegacyEntityKind(item.kind),
-                        source_id=item.source_id,
-                        content_hash=ContentHash(item.content_hash),
-                        source_locator=item.source_locator,
-                    )
-                    for item in request.identities
-                ),
-                namespace=request.namespace,
-            )
-        except (TypeError, ValueError) as error:
-            raise QuantGatewayError("WealthQuant 旧制品迁移计划生成失败。") from error
-        assert result.plan_hash is not None
-        return QuantLegacyImportResult(
-            schema_version=result.schema_version,
-            source_count=result.source_count,
-            plan_hash=str(result.plan_hash),
-            mappings=tuple(
-                QuantLegacyIdentityMapping(
-                    kind=item.source.kind.value,
-                    source_id=item.source.source_id,
-                    content_hash=str(item.source.content_hash),
-                    target_id=item.target_id,
-                )
-                for item in result.mappings
-            ),
         )
 
     def run_backtest(self, request: QuantBacktestRequest) -> QuantBacktestResult:
@@ -755,9 +845,7 @@ class WealthQuantGateway(QuantGateway):
 def _nested_float_mapping(
     value: Mapping[str, Mapping[str, float]],
 ) -> MappingProxyType[str, MappingProxyType[str, float]]:
-    return MappingProxyType(
-        {key: MappingProxyType(dict(row)) for key, row in value.items()}
-    )
+    return MappingProxyType({key: MappingProxyType(dict(row)) for key, row in value.items()})
 
 
 def _snapshot_summary(manifest: SnapshotManifest) -> QuantDataSnapshotSummary:
@@ -782,9 +870,7 @@ def _snapshot_summary(manifest: SnapshotManifest) -> QuantDataSnapshotSummary:
         input_snapshot_ids=tuple(item.snapshot_id for item in manifest.input_snapshots),
         partitions=tuple(
             QuantDataPartitionSummary(
-                partition_key=MappingProxyType(
-                    dict(partition.partition_key.to_canonical_value())
-                ),
+                partition_key=MappingProxyType(dict(partition.partition_key.to_canonical_value())),
                 object_hash=str(partition.object_hash),
                 schema_hash=str(partition.schema_hash),
                 row_count=partition.row_count,
@@ -793,9 +879,7 @@ def _snapshot_summary(manifest: SnapshotManifest) -> QuantDataSnapshotSummary:
                 effective_end=partition.effective_time_range.end,
                 known_start=partition.known_time_range.start,
                 known_end=partition.known_time_range.end,
-                input_snapshot_ids=tuple(
-                    sorted({item.snapshot_id for item in partition.inputs})
-                ),
+                input_snapshot_ids=tuple(sorted({item.snapshot_id for item in partition.inputs})),
             )
             for partition in manifest.partitions
         ),

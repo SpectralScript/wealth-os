@@ -6,18 +6,14 @@ from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.application.data_consumers import ConsumerDataRequest
-from app.core.config import get_settings
-from app.domain.data import AssetKey, DataScope, Purpose, TimeRange, stable_hash
-from app.infrastructure.data import (
-    AssetReleaseModel,
-    DataAssetModel,
-    DatasetSnapshotModel,
+from app.application.quant_gateway import (
+    QuantCanonicalDataReadRequest,
+    QuantGatewayError,
 )
-from app.infrastructure.data.consumer_query_port import build_consumer_query_port
+from app.core.canonical import stable_hash
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.models import Instrument
 
 MODEL_CODE = "WEALTHQUANT_STYLE_RISK_V2"
@@ -52,50 +48,17 @@ def ensure_factor_exposures(
     benchmark_instrument: Instrument | None = None,
     owner_user_id: str | None = None,
 ) -> dict[str, FactorExposureEvidence]:
-    del benchmark_instrument, owner_user_id
+    del db, benchmark_instrument, owner_user_id
     normalized_codes = sorted(
         {code.strip().lower() for code in factor_codes if code.strip()}
     )
     if not normalized_codes:
         return {}
-    asset = db.scalar(
-        select(DataAssetModel).where(
-            DataAssetModel.asset_key == DERIVED_FEATURE_ASSET_KEY
-        )
-    )
-    if asset is None:
-        raise FactorExposureError("派生特征 DataAsset 不存在。")
-    release = db.scalar(
-        select(AssetReleaseModel)
-        .where(
-            AssetReleaseModel.data_asset_id == asset.id,
-            AssetReleaseModel.channel == "production",
-        )
-        .order_by(AssetReleaseModel.generation.desc())
-    )
-    if release is None:
-        raise FactorExposureError("派生特征没有可用的 production Release。")
-    snapshot = db.get(DatasetSnapshotModel, release.snapshot_id)
-    if snapshot is None or snapshot.degraded:
-        raise FactorExposureError("派生特征 production Snapshot 不存在或已降级。")
-    request = ConsumerDataRequest(
-        input_name="derived_features",
-        asset_key=AssetKey(DERIVED_FEATURE_ASSET_KEY),
-        snapshot_id=snapshot.id,
-        release_id=release.id,
-        purpose=Purpose.RISK,
-        scope=DataScope(
-            time_range=TimeRange(
-                start=datetime.combine(
-                    as_of - timedelta(days=400), time.min, tzinfo=UTC
-                ),
-                end=datetime.combine(as_of + timedelta(days=1), time.min, tzinfo=UTC),
-            ),
-            entity_ids=(instrument.id,),
-        ),
-        decision_time=datetime.combine(as_of, time.max, tzinfo=UTC),
-        semantics={"query_mode": "point_in_time"},
-        selected_fields=(
+    try:
+        dataset = get_quant_gateway().read_canonical_data(
+            QuantCanonicalDataReadRequest(
+                asset_key=DERIVED_FEATURE_ASSET_KEY,
+                columns=(
             "instrument_id",
             "feature_date",
             "feature_name",
@@ -105,16 +68,21 @@ def ensure_factor_exposures(
             "parameters_hash",
             "known_at",
             "ingested_at",
-        ),
-    )
-    try:
-        dataset = build_consumer_query_port(
-            db, settings=get_settings()
-        ).query(request)
-    except Exception as exc:
-        raise FactorExposureError(f"派生特征统一查询失败：{exc}") from exc
+                ),
+                effective_start=datetime.combine(
+                    as_of - timedelta(days=400), time.min, tzinfo=UTC
+                ),
+                effective_end=datetime.combine(
+                    as_of + timedelta(days=1), time.min, tzinfo=UTC
+                ),
+                known_at_lte=datetime.combine(as_of, time.max, tzinfo=UTC),
+            )
+        )
+    except QuantGatewayError as exc:
+        raise FactorExposureError(f"派生特征 WealthQuant 读取失败：{exc}") from exc
+    rows = [dict(row) for row in dataset.rows]
     latest: dict[str, tuple[date, dict[str, object]]] = {}
-    for row in dataset.table.to_pylist():
+    for row in rows:
         if str(row["instrument_id"]) != instrument.id:
             raise FactorExposureError("派生特征返回了未请求的永久证券标识。")
         factor_code = str(row["feature_name"]).strip().lower()
@@ -135,7 +103,7 @@ def ensure_factor_exposures(
     output: dict[str, FactorExposureEvidence] = {}
     for factor_code, (feature_date, row) in latest.items():
         identity = {
-            "snapshot_id": snapshot.id,
+            "snapshot_id": dataset.snapshot.identity.snapshot_id,
             "instrument_id": instrument.id,
             "feature_date": feature_date,
             "feature_name": factor_code,
@@ -152,9 +120,12 @@ def ensure_factor_exposures(
             as_of=feature_date,
             exposure=Decimal(str(row["value"])),
             source_hash=content_hash,
-            snapshot_id=snapshot.id,
-            release_id=release.id,
-            query_receipt_id=dataset.receipt.id,
+            snapshot_id=dataset.snapshot.identity.snapshot_id,
+            release_id=dataset.snapshot.identity.manifest_hash,
+            query_receipt_id=(
+                "wealth-quant:"
+                f"{dataset.snapshot.identity.snapshot_id}:{stable_hash(rows).value[:16]}"
+            ),
         )
     return output
 

@@ -25,11 +25,11 @@ def test_main_openapi_only_exposes_data_platform_routes() -> None:
 
     assert not paths & _LEGACY_PATHS
     assert {
-        "/api/v1/data/assets",
         "/api/v1/data/source-connectors",
         "/api/v1/data/sources",
         "/api/v1/data/standard-items",
     } <= paths
+    assert "/api/v1/data/assets" not in paths
     assert not {
         "/api/v1/data/automations",
         "/api/v1/data/runs",
@@ -47,7 +47,7 @@ def test_celery_and_beat_only_register_data_platform_entrypoints() -> None:
     schedule = build_data_beat_schedule(queue="data")
     tasks = {str(item["task"]) for item in schedule.values()}
 
-    assert tasks == {"wealth_quant.data_platform.check_source_health"}
+    assert tasks == {"wealth_os.source_control.check_source_health"}
     assert all("data_product" not in task and "datahub" not in task for task in tasks)
 
 

@@ -1,6 +1,6 @@
 # WealthQuant M6.8 development 权威切换
 
-状态：已完成
+状态：历史阶段已完成；运行时开关与回滚方式已由 M6.17 废止
 最后核验：2026-08-18
 适用边界：从未部署 staging/production 的本地 development
 
@@ -45,17 +45,13 @@ Worker 再由 WealthQuant 校验深层领域契约。
 任意 Python 源码沙箱已由 M6.11 物理退役；其余项目治理能力是明确的平台职责，不是 legacy 量化核心后门。架构测试继续禁止 application、service、route
 绕过唯一 adapter 直接导入 `wealth_quant`。
 
-## 环境门禁与回滚
+## M6.17 后的环境门禁
 
-- `.env.development(.example)` 显式启用清单；API 与 Worker 通过 Compose 接收同一决定和 runtime root；
-- staging/production example 显式为 `false`，并继续使用 `BLOCKED_NO_TARGET`；把 development 开关放到
-  非 development 会使 Settings 校验失败；
-- 公共 API、必需能力或 optional dependency 不满足时，对应新调用返回稳定失败，不回退；
-- 回滚只需把 `WEALTH_QUANT_DEVELOPMENT_AUTHORITY_ENABLED=false` 并重启 API/Worker。回滚不会删除或
-  反向覆盖已经形成的 WQ manifest、ResearchRun 或 Artifact，也不会影响已有结果读取和非量化功能。
-
-首次准备 staging/production 时，必须重新执行 M6.1，只读盘点、shadow 证据和正式审批不能沿用本
-development 绿地决定。
+本节原有 development authority 开关和回滚说明已经废止。M6.17 后 WealthQuant 在所有环境恒为唯一
+量化技术权威；development 不需要开关，非开发环境必须完成只读盘点、显式授权与证据哈希准入。
+公共 API、必需能力或 optional dependency 不满足时失败关闭，回滚只能回到上一套仍使用 WealthQuant
+的已验证部署版本，不能恢复 WealthOS 旧计算。现行流程见
+[`wealth-quant-capability-cutover.md`](../operations/wealth-quant-capability-cutover.md)。
 
 ## 验证
 

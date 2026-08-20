@@ -9,6 +9,7 @@ from app.application.market_state_data import (
     end_of_trade_date,
     freeze_market_state_dataset_evidence,
 )
+from app.application.quant_gateway import QuantDataCatalogRequest, QuantGatewayError
 from app.application.reference_event_data import (
     ReferenceEventDatasetError,
     ReferenceEventInstrument,
@@ -25,12 +26,7 @@ from app.application.trading_data import (
 )
 from app.core.config import Settings, get_settings
 from app.core.time import now_china
-from app.infrastructure.data import (
-    AssetReleaseModel,
-    DataAssetModel,
-    DatasetSnapshotModel,
-    QualityIssueModel,
-)
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.models import (
     Account,
     CashMovement,
@@ -45,6 +41,10 @@ from app.orders.broker import SimulatedFillAdapter
 from app.orders.simulated import SimulatedBrokerAdapter
 from app.orders.state_machine import transition_order, transition_order_plan
 from app.services.auth import write_audit
+from app.services.data_platform_quality import (
+    PlatformQualityIssue,
+    list_open_quality_issues,
+)
 from app.services.market import get_instrument_by_market_symbol
 from app.services.market_execution import MarketSubmissionDecision, check_market_submission_state
 from app.services.portfolio import get_portfolio, record_cash_movement, validate_cash_movement
@@ -317,7 +317,7 @@ def create_order_plan(
     ownership_allocation: list[dict[str, object]] | None = None,
     dataset_snapshot_id: str | None = None,
     dataset_release_id: str | None = None,
-    dataset_read_mode: str = "data_platform_release",
+    dataset_read_mode: str = "wealth_quant_snapshot",
     dataset_query_summary: dict[str, object] | None = None,
     market_state_dataset_refs: dict[str, object] | None = None,
 ) -> OrderPlan:
@@ -752,17 +752,8 @@ def _list_open_data_quality_issues_for_plan(
     db: Session,
     *,
     order_plan: OrderPlan,
-) -> list[QualityIssueModel]:
-    return list(
-        db.scalars(
-            select(QualityIssueModel)
-            .where(
-                QualityIssueModel.status == "open",
-            )
-            .order_by(QualityIssueModel.created_at.desc(), QualityIssueModel.id.asc())
-            .limit(20)
-        )
-    )
+) -> list[PlatformQualityIssue]:
+    return list_open_quality_issues(db, limit=20)
 
 
 def _write_data_quality_block_audit(
@@ -771,7 +762,7 @@ def _write_data_quality_block_audit(
     order_plan: OrderPlan,
     action: str,
     message: str,
-    data_quality_issues: list[QualityIssueModel],
+    data_quality_issues: list[PlatformQualityIssue],
     details: dict[str, object] | None = None,
 ) -> None:
     write_audit(
@@ -1009,29 +1000,18 @@ def _validate_order_plan_production_dataset(
 ) -> None:
     if not strict_execution:
         return
+    del db
     if (
-        order_plan.dataset_read_mode != "data_platform_release"
+        order_plan.dataset_read_mode != "wealth_quant_snapshot"
         or order_plan.dataset_snapshot_id is None
         or order_plan.dataset_release_id is None
     ):
-        raise OrderApprovalError("production 订单必须先通过绑定 production Snapshot 的风控检查。")
-    snapshot = db.get(DatasetSnapshotModel, order_plan.dataset_snapshot_id)
-    release = db.get(AssetReleaseModel, order_plan.dataset_release_id)
-    asset = (
-        None
-        if snapshot is None
-        else db.get(DataAssetModel, snapshot.data_asset_id)
+        raise OrderApprovalError("production 订单必须先经 QuantGateway 绑定 WealthQuant Snapshot。")
+    _validate_wealth_quant_snapshot_reference(
+        asset_key="cn_a_daily_bars",
+        snapshot_id=order_plan.dataset_snapshot_id,
+        manifest_hash=order_plan.dataset_release_id,
     )
-    if (
-        snapshot is None
-        or release is None
-        or asset is None
-        or release.channel != "production"
-        or asset.asset_key != "cn_a_daily_bars"
-        or release.snapshot_id != snapshot.id
-        or snapshot.degraded
-    ):
-        raise OrderApprovalError("订单冻结的 production Snapshot 引用已失效。")
     as_of = order_plan.dataset_query_summary.get("as_of")
     if as_of != checked_on.isoformat():
         raise OrderApprovalError(
@@ -1068,46 +1048,47 @@ def _validate_order_plan_production_market_state(
         if (
             not isinstance(snapshot_id, str)
             or not isinstance(release_id, str)
-            or read_mode != "data_platform_release"
+            or read_mode != "wealth_quant_snapshot"
             or not isinstance(query_summary, dict)
             or query_summary.get("trade_date") != checked_on.isoformat()
         ):
-            raise OrderApprovalError("订单冻结的市场状态 production Snapshot 引用不完整。")
-        snapshot = db.get(DatasetSnapshotModel, snapshot_id)
-        release = db.get(AssetReleaseModel, release_id)
-        asset = None if snapshot is None else db.get(DataAssetModel, snapshot.data_asset_id)
-        if (
-            snapshot is None
-            or release is None
-            or asset is None
-            or release.channel != "production"
-            or asset.asset_key != asset_key
-            or release.snapshot_id != snapshot.id
-            or snapshot.degraded
-        ):
-            raise OrderApprovalError("订单冻结的市场状态 production Snapshot 引用已失效。")
-        expected_ids[asset_key] = (snapshot_id, release_id)
-    try:
-        current_refs, _ = freeze_market_state_dataset_evidence(
-            db,
-            instruments=[instrument],
-            trade_date=checked_on,
-            checked_at=checked_at,
-            settings=settings,
+            raise OrderApprovalError("订单冻结的 WealthQuant 市场状态引用不完整。")
+        _validate_wealth_quant_snapshot_reference(
+            asset_key=asset_key,
+            snapshot_id=snapshot_id,
+            manifest_hash=release_id,
         )
-    except MarketStateDatasetReferenceError as exc:
-        raise OrderApprovalError(str(exc)) from exc
-    for asset_key, expected in expected_ids.items():
-        current = current_refs.get(asset_key)
-        if (
-            not isinstance(current, dict)
-            or (
-                current.get("snapshot_id"),
-                current.get("release_id"),
+        expected_ids[asset_key] = (snapshot_id, release_id)
+    del instrument, checked_at, settings, expected_ids
+
+
+def _validate_wealth_quant_snapshot_reference(
+    *,
+    asset_key: str,
+    snapshot_id: str,
+    manifest_hash: str,
+) -> None:
+    try:
+        snapshots = get_quant_gateway().list_data_snapshots(
+            QuantDataCatalogRequest(
+                asset_key=asset_key,
+                include_quarantine=False,
+                limit=100,
             )
-            != expected
-        ):
-            raise OrderApprovalError("市场状态 production Release 已更新，请重新执行订单风控检查。")
+        )
+    except QuantGatewayError as exc:
+        raise OrderApprovalError(f"无法验证 WealthQuant Snapshot：{exc}") from exc
+    matching = next(
+        (item for item in snapshots if item.identity.snapshot_id == snapshot_id),
+        None,
+    )
+    if (
+        matching is None
+        or matching.identity.manifest_hash != manifest_hash
+        or matching.disposition != "canonical"
+        or matching.quality_status != "pass"
+    ):
+        raise OrderApprovalError("订单冻结的 WealthQuant Snapshot 引用已失效或质量未通过。")
 
 
 def _validate_order_plan_reference_event_datasets(

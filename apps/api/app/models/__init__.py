@@ -80,6 +80,11 @@ from app.models.review import (
     TradeReview,
     WeeklyReview,
 )
+from app.models.source_control import (
+    SourceControlAuditEvent,
+    SourceControlConnection,
+    SourceControlHealthObservation,
+)
 from app.models.watchlist import Watchlist, WatchlistItem
 from app.models.workflow import (
     WorkflowApproval,
@@ -153,6 +158,9 @@ __all__ = [
     "RiskRule",
     "Role",
     "SourceDocument",
+    "SourceControlAuditEvent",
+    "SourceControlConnection",
+    "SourceControlHealthObservation",
     "TargetPortfolio",
     "TargetPosition",
     "TargetPositionFactorExposure",

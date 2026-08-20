@@ -1,6 +1,9 @@
 .git
 .github/*
 !.github/ci-policy.json
+!.github/workflows/
+.github/workflows/*
+!.github/workflows/ci.yml
 .venv
 apps/api/.venv
 .env

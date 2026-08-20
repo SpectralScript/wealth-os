@@ -4,17 +4,10 @@ import {
   getApiBaseUrl,
 } from "@/lib/api/core";
 import type {
-  DataAssetDetailRead,
-  DataAssetPageRead,
-  DataContractPageRead,
   DataSourceCatalogRead,
   DataSourceConfiguration,
   DataSourceEnabledUpdate,
   DataSourcePageRead,
-  DataSourceStreamCatalogRead,
-  LiveStandardDataQueryCreate,
-  LiveStandardDataRead,
-  MaterializationDefinitionPageRead,
   SourceConnectorApiCatalogRead,
   SourceConnectorRead,
   SourceConnectionTestCreate,
@@ -26,14 +19,10 @@ import type {
   QuantDataSnapshotRead,
 } from "@/types/data-platform";
 
-const DATA_PLATFORM_API_PREFIX = "/api/v1/data";
-const QUANT_RUNTIME_API_PREFIX = "/api/v1/quant";
-
 type QueryValue = boolean | number | string | null | undefined;
 type QueryParams = Record<string, QueryValue>;
 
 type RequestOptions = {
-  apiPrefix?: string;
   body?: unknown;
   headers?: Record<string, string>;
   method?: "GET" | "PATCH" | "POST" | "PUT";
@@ -44,13 +33,6 @@ type RequestOptions = {
 type PageQuery = {
   cursor?: string | null;
   limit?: number;
-};
-
-export type AssetListQuery = PageQuery & {
-  assetKind?: string | null;
-  domain?: string | null;
-  lifecycleStatus?: string | null;
-  search?: string | null;
 };
 
 export type SourceListQuery = PageQuery & {
@@ -134,30 +116,15 @@ export class DataPlatformApiError extends ApiClientError {
 export class DataPlatformClient {
   constructor(private readonly accessToken: string) {}
 
-  listAssets(query: AssetListQuery = {}, signal?: AbortSignal) {
-    return this.request<DataAssetPageRead>("/assets", {
-      query: {
-        asset_kind: query.assetKind,
-        cursor: query.cursor,
-        domain: query.domain,
-        lifecycle_status: query.lifecycleStatus,
-        limit: query.limit,
-        search: query.search,
-      },
-      signal,
-    });
-  }
-
   listStandardData(search?: string, signal?: AbortSignal) {
-    return this.request<StandardDataItemPageRead>("/standard-items", {
+    return this.request<StandardDataItemPageRead>("/api/v1/data/standard-items", {
       query: { search },
       signal,
     });
   }
 
   listQuantDataSnapshots(itemCode: string, signal?: AbortSignal) {
-    return this.request<QuantDataSnapshotRead[]>("/data/snapshots", {
-      apiPrefix: QUANT_RUNTIME_API_PREFIX,
+    return this.request<QuantDataSnapshotRead[]>("/api/v1/quant/data/snapshots", {
       query: {
         asset_key: itemCode,
         include_quarantine: false,
@@ -170,66 +137,13 @@ export class DataPlatformClient {
 
   getStandardDataItem(itemCode: string, signal?: AbortSignal) {
     return this.request<StandardDataItemRead>(
-      `/standard-items/${encodeURIComponent(itemCode)}`,
+      `/api/v1/data/standard-items/${encodeURIComponent(itemCode)}`,
       { signal },
     );
   }
 
-  queryLiveStandardData(
-    itemCode: string,
-    payload: LiveStandardDataQueryCreate,
-    signal?: AbortSignal,
-  ) {
-    return this.request<LiveStandardDataRead>(
-      `/standard-items/${encodeURIComponent(itemCode)}/live`,
-      { body: payload, method: "POST", signal },
-    );
-  }
-
-  getAsset(assetKey: string, signal?: AbortSignal) {
-    return this.request<DataAssetDetailRead>(`/assets/${encodeURIComponent(assetKey)}`, {
-      signal,
-    });
-  }
-
-  listAssetContracts(
-    assetKey: string,
-    query: PageQuery & { lifecycleStatus?: string | null } = {},
-    signal?: AbortSignal,
-  ) {
-    return this.request<DataContractPageRead>(
-      `/assets/${encodeURIComponent(assetKey)}/contracts`,
-      {
-        query: {
-          cursor: query.cursor,
-          lifecycle_status: query.lifecycleStatus,
-          limit: query.limit,
-        },
-        signal,
-      },
-    );
-  }
-
-  listAssetMaterializationDefinitions(
-    assetKey: string,
-    query: PageQuery & { lifecycleStatus?: string | null } = {},
-    signal?: AbortSignal,
-  ) {
-    return this.request<MaterializationDefinitionPageRead>(
-      `/assets/${encodeURIComponent(assetKey)}/materialization-definitions`,
-      {
-        query: {
-          cursor: query.cursor,
-          lifecycle_status: query.lifecycleStatus,
-          limit: query.limit,
-        },
-        signal,
-      },
-    );
-  }
-
   listSourceConnectors(signal?: AbortSignal) {
-    return this.request<SourceConnectorRead[]>("/source-connectors", { signal });
+    return this.request<SourceConnectorRead[]>("/api/v1/data/source-connectors", { signal });
   }
 
   getSourceConnectorApis(
@@ -238,13 +152,13 @@ export class DataPlatformClient {
     signal?: AbortSignal,
   ) {
     return this.request<SourceConnectorApiCatalogRead>(
-      `/source-connectors/${encodeURIComponent(connectorCode)}/revisions/${connectorRevision}/apis`,
+      `/api/v1/data/source-connectors/${encodeURIComponent(connectorCode)}/revisions/${connectorRevision}/apis`,
       { signal },
     );
   }
 
   listSources(query: SourceListQuery = {}, signal?: AbortSignal) {
-    return this.request<DataSourcePageRead>("/sources", {
+    return this.request<DataSourcePageRead>("/api/v1/data/sources", {
       query: {
         connector_code: query.connectorCode,
         cursor: query.cursor,
@@ -263,17 +177,17 @@ export class DataPlatformClient {
     signal?: AbortSignal,
   ) {
     return this.request<DataSourceCatalogRead>(
-      `/source-connectors/${encodeURIComponent(connectorCode)}/configuration`,
+      `/api/v1/data/source-connectors/${encodeURIComponent(connectorCode)}/configuration`,
       {
-      body: payload,
-      method: "PUT",
-      signal,
+        body: payload,
+        method: "PUT",
+        signal,
       },
     );
   }
 
   testSourceConnection(payload: SourceConnectionTestCreate, signal?: AbortSignal) {
-    return this.request<SourceConnectionTestRead>("/source-connections/test", {
+    return this.request<SourceConnectionTestRead>("/api/v1/data/source-connections/test", {
       body: payload,
       method: "POST",
       signal,
@@ -281,9 +195,10 @@ export class DataPlatformClient {
   }
 
   getSource(sourceId: string, signal?: AbortSignal) {
-    return this.request<DataSourceCatalogRead>(`/sources/${encodeURIComponent(sourceId)}`, {
-      signal,
-    });
+    return this.request<DataSourceCatalogRead>(
+      `/api/v1/data/sources/${encodeURIComponent(sourceId)}`,
+      { signal },
+    );
   }
 
   setSourceEnabled(
@@ -292,15 +207,8 @@ export class DataPlatformClient {
     signal?: AbortSignal,
   ) {
     return this.request<DataSourceCatalogRead>(
-      `/sources/${encodeURIComponent(sourceId)}/enabled`,
+      `/api/v1/data/sources/${encodeURIComponent(sourceId)}/enabled`,
       { body: payload, method: "PATCH", signal },
-    );
-  }
-
-  listSourceStreams(sourceId: string, signal?: AbortSignal) {
-    return this.request<DataSourceStreamCatalogRead[]>(
-      `/sources/${encodeURIComponent(sourceId)}/streams`,
-      { signal },
     );
   }
 
@@ -310,7 +218,7 @@ export class DataPlatformClient {
     signal?: AbortSignal,
   ) {
     return this.request<SourceHealthCheckBatchRead>(
-      `/sources/${encodeURIComponent(sourceId)}/health-check`,
+      `/api/v1/data/sources/${encodeURIComponent(sourceId)}/health-check`,
       { body: payload, method: "POST", signal },
     );
   }
@@ -318,7 +226,6 @@ export class DataPlatformClient {
   private async request<TResponse>(
     path: string,
     {
-      apiPrefix = DATA_PLATFORM_API_PREFIX,
       body,
       headers,
       method = "GET",
@@ -331,7 +238,7 @@ export class DataPlatformClient {
     let response: Response;
     try {
       response = await fetch(
-        `${apiBaseUrl}${apiPrefix}${path}${queryString}`,
+        `${apiBaseUrl}${path}${queryString}`,
         {
           body: body === undefined ? undefined : JSON.stringify(body),
           cache: "no-store",

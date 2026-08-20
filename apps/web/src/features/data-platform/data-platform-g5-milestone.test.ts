@@ -9,14 +9,18 @@ const workspaceRoot = `${srcRoot}/features/data-platform`;
 
 const requiredRoutes = [
   "assets/page.tsx",
-  "assets/[assetKey]/page.tsx",
   "sources/page.tsx",
 ] as const;
+
+const retiredRoutes = ["assets/[assetKey]/page.tsx"] as const;
 
 describe("G8 数据平台前端切换门禁", () => {
   it("只提供外部数据源和标准数据路由", () => {
     for (const route of requiredRoutes) {
       expect(existsSync(`${srcRoot}/app/(main)/data/${route}`), route).toBe(true);
+    }
+    for (const route of retiredRoutes) {
+      expect(existsSync(`${srcRoot}/app/(main)/data/${route}`), route).toBe(false);
     }
   });
 
@@ -40,10 +44,14 @@ describe("G8 数据平台前端切换门禁", () => {
     }
   });
 
-  it("唯一目标 client 不调用旧 products/items 端点", () => {
+  it("唯一目标 client 使用可精确审计的完整 API 路径", () => {
     const client = readFileSync(`${srcRoot}/lib/api/data-platform.ts`, "utf8");
 
-    expect(client).toContain('const DATA_PLATFORM_API_PREFIX = "/api/v1/data"');
+    expect(client).toContain('"/api/v1/data/standard-items"');
+    expect(client).toContain('"/api/v1/quant/data/snapshots"');
+    expect(client).not.toContain("DATA_PLATFORM_API_PREFIX");
+    expect(client).not.toContain("QUANT_RUNTIME_API_PREFIX");
+    expect(client).not.toContain("apiPrefix");
     expect(client).not.toMatch(/["'`]\/(?:products|items)(?:[/"'`?]|$)/);
     expect(client).not.toContain("provider-catalog");
   });

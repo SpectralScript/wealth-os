@@ -1,4 +1,4 @@
-"""WealthQuant development 权威入口。"""
+"""WealthQuant 单一量化权威入口。"""
 
 from datetime import datetime
 from typing import Annotated, Any
@@ -10,6 +10,7 @@ from app.api.v1.auth import get_current_user
 from app.application.jobs import QuantJobDispatchError, submit_quant_job_use_case
 from app.application.quant_authority import (
     QuantAuthorityBlockedError,
+    QuantCapability,
     build_quant_authority_report,
     require_quant_authority,
 )
@@ -31,7 +32,6 @@ from app.application.quant_gateway import (
     QuantRiskRequest,
     QuantVectorbtScreenRequest,
 )
-from app.application.quant_shadow import QuantCapability
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
@@ -79,7 +79,7 @@ IdempotencyKey = Annotated[
 @router.get(
     "/authority",
     response_model=QuantAuthorityRead,
-    summary="查看 development 量化能力权威状态",
+    summary="查看单一量化权威状态",
 )
 def get_quant_authority(
     _current_user: CurrentUser,
@@ -89,9 +89,7 @@ def get_quant_authority(
     return QuantAuthorityRead(
         schema_version=report.schema_version,
         environment=report.environment,
-        enabled=report.enabled,
-        decision_reference=report.decision_reference,
-        evidence_hash=report.evidence_hash,
+        authority=report.authority,
         package_version=report.package_version,
         public_api_version=report.public_api_version,
         compatible=report.compatible,

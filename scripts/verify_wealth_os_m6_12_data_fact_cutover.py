@@ -19,10 +19,10 @@ def main() -> int:
     retired_paths = {
         "/api/v1/data/standard-items/{item_code}/read",
         "/api/v1/data/standard-items/{item_code}/partitions",
+        "/api/v1/data/standard-items/{item_code}/live",
     }
     required_paths = {
         "/api/v1/data/standard-items",
-        "/api/v1/data/standard-items/{item_code}/live",
         "/api/v1/data/sources",
         "/api/v1/quant/data/read",
         "/api/v1/quant/data/snapshots",

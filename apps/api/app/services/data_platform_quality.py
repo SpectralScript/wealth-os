@@ -1,17 +1,71 @@
-"""业务工作流登记目标数据平台质量问题的最小边界。"""
+"""把平台业务阻断事件记录到通用审计日志。
+
+量化数据质量事实归 WealthQuant；本模块只保留 WealthOS 业务流程自己的阻断事件，
+不再读写旧数据平台 ORM。
+"""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.infrastructure.data import (
-    DataAssetModel,
-    DataContractModel,
-    QualityIssueModel,
-)
+from app.models.auth import AuditLog
+
+QUALITY_EVENT_ACTION = "platform.business_quality_issue"
+
+
+@dataclass(frozen=True)
+class PlatformQualityIssue:
+    record: AuditLog
+
+    @property
+    def id(self) -> str:
+        return self.record.id
+
+    @property
+    def title(self) -> str:
+        return str(self.record.details.get("title", ""))
+
+    @property
+    def status(self) -> str:
+        return str(self.record.details.get("status", "open"))
+
+
+def _matching_issues(
+    db: Session,
+    *,
+    asset_key: str | None = None,
+    title: str | None = None,
+    limit: int = 100,
+) -> list[PlatformQualityIssue]:
+    records = list(
+        db.scalars(
+            select(AuditLog)
+            .where(AuditLog.action == QUALITY_EVENT_ACTION)
+            .order_by(AuditLog.created_at.desc(), AuditLog.id.asc())
+            .limit(limit)
+        )
+    )
+    issues: list[PlatformQualityIssue] = []
+    for record in records:
+        details = record.details
+        if details.get("status") not in {"open", "acknowledged"}:
+            continue
+        if asset_key is not None and details.get("asset_key") != asset_key:
+            continue
+        if title is not None and details.get("title") != title:
+            continue
+        issues.append(PlatformQualityIssue(record))
+    return issues
+
+
+def list_open_quality_issues(
+    db: Session, *, asset_key: str | None = None, limit: int = 20
+) -> list[PlatformQualityIssue]:
+    return _matching_issues(db, asset_key=asset_key, limit=limit)
 
 
 def find_open_quality_issue(
@@ -19,16 +73,9 @@ def find_open_quality_issue(
     *,
     asset_key: str,
     title: str,
-) -> QualityIssueModel | None:
-    return db.scalar(
-        select(QualityIssueModel)
-        .join(DataAssetModel, DataAssetModel.id == QualityIssueModel.data_asset_id)
-        .where(
-            DataAssetModel.asset_key == asset_key,
-            QualityIssueModel.status.in_(("open", "acknowledged")),
-            QualityIssueModel.title == title,
-        )
-    )
+) -> PlatformQualityIssue | None:
+    issues = _matching_issues(db, asset_key=asset_key, title=title)
+    return issues[0] if issues else None
 
 
 def open_quality_issue(
@@ -39,54 +86,41 @@ def open_quality_issue(
     description: str,
     actor: str,
     occurred_at: datetime,
-) -> QualityIssueModel:
+) -> PlatformQualityIssue:
     existing = find_open_quality_issue(db, asset_key=asset_key, title=title)
     if existing is not None:
         return existing
-    asset = db.scalar(select(DataAssetModel).where(DataAssetModel.asset_key == asset_key))
-    if asset is None:
-        raise ValueError(f"数据资产 {asset_key} 不存在。")
-    contract = db.scalar(
-        select(DataContractModel)
-        .where(
-            DataContractModel.data_asset_id == asset.id,
-            DataContractModel.status == "active",
-        )
-        .order_by(DataContractModel.version.desc())
-    )
-    if contract is None:
-        raise ValueError(f"数据资产 {asset_key} 没有 active DataContract。")
-    issue = QualityIssueModel(
-        data_asset_id=asset.id,
-        data_contract_id=contract.id,
-        status="open",
-        title=title,
-        description=description,
-        owner=None,
-        resolution=None,
-        approved_by=None,
-        applicable_purposes=[],
-        waiver_expires_at=None,
-        created_by=actor,
+    record = AuditLog(
+        user_id=None,
+        action=QUALITY_EVENT_ACTION,
+        entity_type="platform_business_quality_issue",
+        entity_id=None,
+        message=description,
+        details={
+            "asset_key": asset_key,
+            "title": title,
+            "status": "open",
+            "actor": actor,
+            "occurred_at": occurred_at.isoformat(),
+        },
         created_at=occurred_at,
-        updated_at=occurred_at,
-        acknowledged_at=None,
-        resolved_at=None,
-        waived_at=None,
     )
-    db.add(issue)
-    return issue
+    db.add(record)
+    db.flush()
+    return PlatformQualityIssue(record)
 
 
 def resolve_quality_issue(
-    issue: QualityIssueModel,
+    issue: PlatformQualityIssue,
     *,
     actor: str,
     resolution: str,
     resolved_at: datetime,
 ) -> None:
-    issue.owner = issue.owner or actor
-    issue.resolution = resolution
-    issue.resolved_at = resolved_at
-    issue.status = "resolved"
-    issue.updated_at = resolved_at
+    issue.record.details = {
+        **issue.record.details,
+        "status": "resolved",
+        "resolved_by": actor,
+        "resolution": resolution,
+        "resolved_at": resolved_at.isoformat(),
+    }

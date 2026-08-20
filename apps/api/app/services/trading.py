@@ -6,7 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.time import now_china
-from app.domain.data import QualityIssue
 from app.models import (
     Account,
     CorporateActionEntitlement,
@@ -24,7 +23,6 @@ from app.schemas.broker import (
     ReconciliationRunRead,
 )
 from app.schemas.corporate_action import CorporateActionEntitlementRead
-from app.schemas.data_platform import QualityIssueRead
 from app.schemas.order import OrderPlanRead, OrderRead, TradeRead
 from app.schemas.portfolio import (
     PortfolioRead,
@@ -85,7 +83,6 @@ def build_trading_overview(
     broker_type: str = "simulated",
     environment: str = "sandbox",
     workspace: str | None = None,
-    data_quality_issues: Sequence[QualityIssue],
 ) -> TradingOverviewRead:
     portfolios = _list_portfolios(db, user_id=user_id)
     selected_portfolio = _select_portfolio(portfolios, portfolio_id)
@@ -126,7 +123,7 @@ def build_trading_overview(
         user_id=user_id,
         portfolio=selected_portfolio,
     )
-    open_data_quality_issues = list(data_quality_issues)[:20]
+    open_data_quality_issues: list[object] = []
     broker_status = build_broker_status(
         db,
         user_id=user_id,
@@ -215,9 +212,7 @@ def build_trading_overview(
         reconciliation_runs=[
             ReconciliationRunRead.model_validate(run) for run in reconciliation_runs
         ],
-        data_quality_issues=[
-            _quality_issue_to_read(issue) for issue in open_data_quality_issues
-        ],
+        data_quality_issues=[],
         pending_actions=pending_actions,
         timeline=timeline,
     )
@@ -462,43 +457,12 @@ def _list_wealth_quant_risk_receipts(
     return receipts
 
 
-def _quality_issue_to_read(issue: QualityIssue) -> QualityIssueRead:
-    actions_by_status = {
-        "open": ("acknowledge", "waive"),
-        "acknowledged": ("resolve", "waive", "reopen"),
-        "resolved": ("reopen",),
-        "waived": ("reopen",),
-    }
-    return QualityIssueRead(
-        id=issue.id,
-        data_asset_id=issue.data_asset_id,
-        data_contract_id=issue.data_contract_id,
-        result_ids=issue.result_ids,
-        status=issue.status.value,
-        title=issue.title,
-        description=issue.description,
-        owner=issue.owner,
-        resolution=issue.resolution,
-        approved_by=issue.approved_by,
-        applicable_purposes=tuple(item.value for item in issue.applicable_purposes),
-        waiver_expires_at=issue.waiver_expires_at,
-        created_by=issue.created_by,
-        created_at=issue.created_at,
-        updated_at=issue.updated_at,
-        acknowledged_at=issue.acknowledged_at,
-        resolved_at=issue.resolved_at,
-        waived_at=issue.waived_at,
-        lock_version=issue.lock_version,
-        allowed_actions=actions_by_status.get(issue.status.value, ()),
-    )
-
-
 def _build_pending_actions(
     *,
     broker_status: BrokerStatusRead,
     order_plans: list[OrderPlan],
     orders: list[Order],
-    data_quality_issues: list[QualityIssue],
+    data_quality_issues: Sequence[object],
     corporate_action_entitlements: list[CorporateActionEntitlement],
 ) -> list[TradingPendingActionRead]:
     actions: list[TradingPendingActionRead] = []

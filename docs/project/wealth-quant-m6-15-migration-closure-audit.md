@@ -23,7 +23,7 @@ QuantGateway/Quant Worker 消费其稳定公共接口，并继续拥有平台身
 | 审计域 | 结论 | 持续证据 |
 | --- | --- | --- |
 | 独立运行 | WealthQuant 可脱离 WealthOS/FastAPI 安装、导入和运行 | 独立 `pyproject.toml`、package boundary、release smoke |
-| 依赖方向 | 只允许 `wealth-os -> wealth-quant` | AST import 审计、随 wheel 发布的事实所有权契约 |
+| 依赖方向 | 只允许 `wealth-os -> wealth-quant` | 源码 import 审计、随 wheel 发布的事实所有权契约与固定源码基线 |
 | 发布消费 | WealthOS 精确绑定唯一 `0.1.0a5` wheel | release manifest、wheel SHA-256、`uv.lock`、public/v1 baseline |
 | 平台接入 | 应用代码只有唯一 infrastructure adapter 直接导入 WealthQuant | QuantGateway、Quant Worker、Gateway/Worker 测试 |
 | 数据事实 | L1—L4 Snapshot/Parquet/manifest/PIT/质量/lineage 只由 WealthQuant 写 | M6.12 门禁 |
@@ -35,13 +35,15 @@ QuantGateway/Quant Worker 消费其稳定公共接口，并继续拥有平台身
 
 - package：`wealth-quant==0.1.0a5`；
 - public API：`wealth-quant.public/v1`；
-- wheel SHA-256：`3b26dde625dd56d8a5975a6678d7ba688580978f95e67102b0bdc1ae4ffe410e`；
+- wheel SHA-256：`09904c08b2170fc800d335c3bcee1afd194325de434d795ba56fe67fb495d2cc`；
 - fact ownership SHA-256：`2f5973fcaea7cd665250fef9774bb7c8cd10897ab47bcb8f01fd00f7725dfebd`；
 - remotes：`SpectralScript/wealth-os` 与 `SpectralScript/wealth-quant`。
 
-WealthQuant 独立仓库当前尚无本地 commit，因此本审计只使用 release manifest、wheel、公共 API 和事实
-契约 hash 作为关闭身份，不宣称已完成源码 tag 或远端首发。该限制不改变已验证制品的本地使用能力，
-但未来远端发布必须先建立独立 source commit，再执行 tag、push、Trusted Publishing 和隔离安装验证。
+双仓库已建立本地源码基线：WealthOS `9c6f88b73c33106c91d925e79661ca2317cb0d47`、WealthQuant
+`d6d1dd4bf8270343148995a8806ccbff52c822df`。跨仓库证据文件、45 个 WealthQuant Python 源文件的
+聚合 hash、禁止反向依赖扫描与 remote 固化在
+`apps/api/vendor/wealth-quant-m6-15-source-baseline.json`。因此 WealthOS 的独立 CI 不依赖 sibling checkout；
+本地同时存在双仓库时还会逐文件核对。仍不宣称已完成远端 push、tag 或 PyPI 首发。
 
 ## 关闭后的维护规则
 

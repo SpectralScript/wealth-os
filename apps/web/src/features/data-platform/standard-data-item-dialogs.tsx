@@ -1,25 +1,14 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { useNotifications } from "@/components/ui/notification";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -30,19 +19,12 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  DataPlatformEmptyState,
-  DataPlatformErrorState,
-  formatDataPlatformDateTime,
-  formatStandardDataPreviewValue,
-} from "@/features/data-platform/data-platform-presenters";
-import {
   StandardDataCodeExample,
   StandardDataDialogFrame,
   StandardDataFact,
 } from "@/features/data-platform/standard-data-dialog-frame";
 import { StandardDataStorageStrategyDetails } from "@/features/data-platform/standard-data-storage-strategy";
-import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
-import type { LiveStandardDataRead, StandardDataItemRead } from "@/types/data-platform";
+import type { StandardDataItemRead } from "@/types/data-platform";
 
 type ItemDialogProps = {
   item: StandardDataItemRead;
@@ -56,7 +38,6 @@ export function StandardDataItemDetailsDialog({
   open,
 }: ItemDialogProps) {
   const { notify } = useNotifications();
-  const persisted = item.update_policy.storage_mode === "persisted";
   const interfaceGuide = useMemo(() => buildInterfaceGuide(item), [item]);
 
   async function copy(value: string, label: string) {
@@ -74,7 +55,7 @@ export function StandardDataItemDetailsDialog({
         <div className="flex flex-col gap-5">
             <div className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <StandardDataFact label="标准数据标识" mono>{item.code}</StandardDataFact>
-              <StandardDataFact label="保存方式">{persisted ? "转换为标准数据后保存" : "每次调用获取，不保存"}</StandardDataFact>
+              <StandardDataFact label="保存方式">转换为标准数据后保存</StandardDataFact>
               <StandardDataFact label="更新频率">{item.update_policy.cadence}</StandardDataFact>
               <StandardDataFact label="转换器" mono>{item.converter_ref}</StandardDataFact>
             </div>
@@ -86,7 +67,7 @@ export function StandardDataItemDetailsDialog({
               </AlertDescription>
             </Alert>
 
-            {persisted && item.storage_strategy ? (
+            {item.storage_strategy ? (
               <StandardDataStorageStrategyDetails item={item} surface />
             ) : null}
 
@@ -286,172 +267,6 @@ export function StandardDataItemDetailsDialog({
   );
 }
 
-export function LiveStandardDataAccessDialog({
-  item,
-  onOpenChange,
-  open,
-}: ItemDialogProps) {
-  const { client } = useDataPlatformClient();
-  const { notify } = useNotifications();
-  const sourcePackageNames = useMemo(
-    () => Array.from(new Set(item.sources.map((source) => source.package_name))).join("、"),
-    [item.sources],
-  );
-  const [limit, setLimit] = useState(100);
-  const [indexScope, setIndexScope] = useState<
-    "沪深重要指数" | "上证系列指数" | "深证系列指数"
-  >("沪深重要指数");
-  const [result, setResult] = useState<LiveStandardDataRead | null>(null);
-  const payload = useMemo(
-    () => ({
-      ...(item.code === "live_cn_index_quotes" ? { index_scope: indexScope } : {}),
-      limit,
-    }),
-    [indexScope, item.code, limit],
-  );
-  const api = `curl -X POST "$WEALTH_OS_API_URL/api/v1/data/standard-items/${item.code}/live" \\
-  -H "Authorization: Bearer $WEALTH_OS_ACCESS_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  --data '${JSON.stringify(payload)}'`;
-  const internal = `from app.application.data import LiveStandardDataRequest
-
-result = standard_data.live(
-    ${JSON.stringify(item.code)},
-    LiveStandardDataRequest(
-        limit=${limit},${item.code === "live_cn_index_quotes" ? `\n        index_scope=${JSON.stringify(indexScope)},` : ""}
-    ),
-)
-print(result.rows)`;
-  const strategy = `import os
-
-import httpx
-
-response = httpx.post(
-    os.environ["WEALTH_OS_API_URL"] + "/api/v1/data/standard-items/${item.code}/live",
-    headers={"Authorization": "Bearer " + os.environ["WEALTH_OS_ACCESS_TOKEN"]},
-    json=${JSON.stringify(payload, null, 4)},
-)
-response.raise_for_status()
-print(response.json()["rows"])`;
-  const mutation = useMutation({
-    mutationFn: () => client!.queryLiveStandardData(item.code, payload),
-    onSuccess: (value) => {
-      setResult(value);
-      notify({ message: `实时查询完成，返回 ${value.row_count} 行。`, variant: "success" });
-    },
-  });
-
-  async function copy(value: string, label: string) {
-    await navigator.clipboard.writeText(value);
-    notify({ message: `${label} 示例已复制。`, variant: "success" });
-  }
-
-  return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <StandardDataDialogFrame
-        description="这项标准数据按请求实时调用固定来源 API 并立即转换，不建立 L1/L2 持久化分区。"
-        size="wide"
-        title={<>查询与接入 · {item.name}</>}
-      >
-        <div className="flex flex-col gap-5">
-            <Alert>
-              <AlertTitle>实时直取</AlertTitle>
-              <AlertDescription>
-                查询只使用这项标准数据绑定的固定外部数据源，并通过 {item.converter_ref} 转换为统一字段；结果只返回给本次请求，不落库。固定来源禁用时会直接报错，不会切换到其他来源。
-              </AlertDescription>
-            </Alert>
-            <Card>
-              <CardHeader>
-                <CardTitle>实时预览</CardTitle>
-                <CardDescription>先在这里验证配置、来源和标准字段，再把同样的参数用于策略或 Agent。</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor="live-query-limit">最多返回行数</FieldLabel>
-                    <FieldDescription>范围为 1 至 5,000 行。</FieldDescription>
-                    <Input
-                      id="live-query-limit"
-                      max={5000}
-                      min={1}
-                      onChange={(event) => setLimit(Math.min(5000, Math.max(1, Number(event.target.value))))}
-                      type="number"
-                      value={limit}
-                    />
-                  </Field>
-                  {item.code === "live_cn_index_quotes" ? (
-                    <Field>
-                      <FieldLabel htmlFor="live-query-index-scope">指数范围</FieldLabel>
-                      <Select onValueChange={(value) => setIndexScope(value as typeof indexScope)} value={indexScope}>
-                        <SelectTrigger id="live-query-index-scope"><SelectValue /></SelectTrigger>
-                        <SelectContent><SelectGroup>{["沪深重要指数", "上证系列指数", "深证系列指数"].map((scope) => <SelectItem key={scope} value={scope}>{scope}</SelectItem>)}</SelectGroup></SelectContent>
-                      </Select>
-                    </Field>
-                  ) : null}
-                </div>
-                <Button disabled={!client || mutation.isPending} onClick={() => mutation.mutate()} type="button">
-                  {mutation.isPending ? "正在获取" : "获取实时数据"}
-                </Button>
-                {mutation.isError ? (
-                  <div className="flex flex-col gap-3">
-                    <DataPlatformErrorState error={mutation.error} />
-                    <Alert>
-                      <AlertTitle>排查实时来源</AlertTitle>
-                      <AlertDescription>
-                        请先在左侧“外部数据源”确认固定来源 {sourcePackageNames} 已配置并启用，再检查最近一次连接测试或定期健康检查。实时数据没有可复用的存储分区，因此来源禁用时必须先启用，不会自动回退。
-                      </AlertDescription>
-                    </Alert>
-                  </div>
-                ) : null}
-                {result ? <LivePreview result={result} /> : <DataPlatformEmptyState title="尚未查询">点击“获取实时数据”后，这里会显示当前来源、获取时间和标准字段预览。</DataPlatformEmptyState>}
-              </CardContent>
-            </Card>
-            <div className="grid gap-4 lg:grid-cols-3">
-              <StandardDataCodeExample code={internal} label="WealthQuant 内部调用" onCopy={() => copy(internal, "内部调用")} />
-              <StandardDataCodeExample code={api} label="FastAPI" onCopy={() => copy(api, "FastAPI")} />
-              <StandardDataCodeExample code={strategy} label="Python HTTP 调用" onCopy={() => copy(strategy, "Python HTTP")} />
-            </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>返回字段</CardTitle>
-                <CardDescription>实时响应同样使用平台标准字段。</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
-                {item.fields.map((field) => (
-                  <Badge className="font-mono font-normal" key={field.name} variant="secondary">{field.name}</Badge>
-                ))}
-              </CardContent>
-            </Card>
-        </div>
-      </StandardDataDialogFrame>
-    </Dialog>
-  );
-}
-
-function LivePreview({ result }: { result: LiveStandardDataRead }) {
-  const columns = Object.keys(result.rows[0] ?? {});
-  return (
-    <div className="overflow-hidden rounded-lg border">
-      <div className="grid gap-2 border-b bg-muted/20 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <StandardDataFact className="bg-transparent" label="数据来源" mono>{result.connector_code} · {result.api_name}</StandardDataFact>
-        <StandardDataFact className="bg-transparent" label="来源配置" mono>{result.source_id}</StandardDataFact>
-        <StandardDataFact className="bg-transparent" label="获取时间">{formatDataPlatformDateTime(result.fetched_at)}</StandardDataFact>
-        <StandardDataFact className="bg-transparent" label="返回规模">{result.row_count.toLocaleString()} 行{result.truncated ? "（已截断）" : ""}</StandardDataFact>
-      </div>
-      {columns.length ? (
-        <div className="max-h-96 overflow-auto">
-          <Table>
-            <TableHeader><TableRow>{columns.map((column) => <TableHead key={column}>{column}</TableHead>)}</TableRow></TableHeader>
-            <TableBody>{result.rows.map((row, index) => <TableRow key={`${result.fetched_at}:${index}`}>{columns.map((column) => <TableCell key={column}>{formatStandardDataPreviewValue(row[column])}</TableCell>)}</TableRow>)}</TableBody>
-          </Table>
-        </div>
-      ) : (
-        <p className="p-4 text-sm text-muted-foreground">外部来源本次没有返回数据。</p>
-      )}
-    </div>
-  );
-}
-
 type InterfaceParameter = {
   description: string;
   example: string;
@@ -479,104 +294,7 @@ type InterfaceGuide = {
 };
 
 function buildInterfaceGuide(item: StandardDataItemRead): InterfaceGuide {
-  const live = item.update_policy.storage_mode === "live";
-  const endpoint = live
-    ? `/api/v1/data/standard-items/${item.code}/live`
-    : `/api/v1/quant/data/snapshots?layer=standard&asset_key=${item.code}&limit=100`;
-  const rowExample = Object.fromEntries(
-    item.fields.slice(0, 3).map((field) => [field.name, sampleFieldValue(field)]),
-  );
-
-  if (live) {
-    const payload = {
-      ...(item.code === "live_cn_index_quotes" ? { index_scope: "沪深重要指数" } : {}),
-      limit: 100,
-    };
-    const inputs: InterfaceParameter[] = [
-      {
-        description: "要读取的标准数据标识；三种调用方式使用同一个值。",
-        example: item.code,
-        name: "item_code",
-        required: true,
-        type: "string",
-      },
-      {
-        description: "最多返回的标准数据行数，范围为 1 至 5,000，默认 500。",
-        example: "100",
-        name: "limit",
-        required: false,
-        type: "integer（1～5,000）",
-      },
-    ];
-    if (item.code === "live_cn_index_quotes") {
-      inputs.push({
-        description: "指定需要返回的指数范围；不填写时使用“沪深重要指数”。",
-        example: "沪深重要指数",
-        name: "index_scope",
-        required: false,
-        type: "enum",
-      });
-    }
-    const fastApiExample = `curl -X POST "$WEALTH_OS_API_URL${endpoint}" \\
-  -H "Authorization: Bearer $WEALTH_OS_ACCESS_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  --data '${JSON.stringify(payload, null, 2)}'`;
-    const internalExample = `from app.application.data import LiveStandardDataRequest
-
-# standard_data 由应用依赖注入提供，不经过 HTTP。
-result = standard_data.live(
-    ${JSON.stringify(item.code)},
-    LiveStandardDataRequest(
-        limit=100,${item.code === "live_cn_index_quotes" ? "\n        index_scope=\"沪深重要指数\"," : ""}
-    ),
-)
-print(result.rows)`;
-    const strategyExample = `import os
-
-import httpx
-
-response = httpx.post(
-    os.environ["WEALTH_OS_API_URL"] + "${endpoint}",
-    headers={"Authorization": "Bearer " + os.environ["WEALTH_OS_ACCESS_TOKEN"]},
-    json=${JSON.stringify(payload, null, 4)},
-)
-response.raise_for_status()
-print(response.json()["rows"])`;
-    const responseExample = JSON.stringify(
-      {
-        api_name: item.sources[0]?.api_name ?? "<SOURCE_API>",
-        connector_code: item.sources[0]?.connector_code ?? "<CONNECTOR>",
-        fetched_at: "2026-08-01T10:00:00+08:00",
-        item_code: item.code,
-        row_count: 1,
-        rows: [rowExample],
-        source_id: "<SOURCE_ID>",
-        truncated: false,
-      },
-      null,
-      2,
-    );
-    return {
-      endpoint,
-      fastApiExample,
-      internalExample,
-      inputs,
-      method: "POST",
-      outputs: [
-        { description: "实际使用的外部数据源配置标识。", name: "source_id", type: "string" },
-        { description: "连接器标识，例如 akshare 或 tushare。", name: "connector_code", type: "string" },
-        { description: "本次调用的来源包 API。", name: "api_name", type: "string" },
-        { description: "外部数据实际获取完成的时间。", name: "fetched_at", type: "datetime" },
-        { description: "返回的标准数据行数。", name: "row_count", type: "integer" },
-        { description: "转换后的标准数据；每行字段见下方“标准字段”。", name: "rows", type: "object[]" },
-        { description: "是否因行数上限而截断。", name: "truncated", type: "boolean" },
-      ],
-      purpose: `${item.description} 每次调用都会从固定外部来源读取并立即转换，只返回本次结果，不建立 L1/L2 持久化分区。`,
-      responseExample,
-      strategyExample,
-    };
-  }
-
+  const endpoint = `/api/v1/quant/data/snapshots?layer=standard&asset_key=${item.code}&limit=100`;
   const fastApiExample = `curl "$WEALTH_OS_API_URL${endpoint}" \\
   -H "Authorization: Bearer $WEALTH_OS_ACCESS_TOKEN"`;
   const internalExample = `from app.application.quant_gateway import QuantDataCatalogRequest
@@ -651,19 +369,6 @@ with open_quant(QuantConfig(root=os.environ["WEALTH_QUANT_RUNTIME_ROOT"])) as qu
     responseExample,
     strategyExample,
   };
-}
-
-function sampleFieldValue(field: StandardDataItemRead["fields"][number]): boolean | number | string | null {
-  if (field.example !== undefined && field.example !== null) return field.example;
-  const normalizedType = field.type.toLowerCase();
-  if (field.name === "ts_code") return "000001.SZ";
-  if (field.type === "date") return "2026-07-31";
-  if (field.type === "datetime") return "2026-07-31T15:00:00+08:00";
-  if (normalizedType.includes("bool")) return true;
-  if (normalizedType.includes("int")) return 1000;
-  if (["decimal", "double", "float", "number", "numeric"].some((value) => normalizedType.includes(value))) return 12.34;
-  if (normalizedType.includes("null")) return null;
-  return `<${field.name}>`;
 }
 
 function standardDataFieldTypeLabel(field: StandardDataItemRead["fields"][number]) {

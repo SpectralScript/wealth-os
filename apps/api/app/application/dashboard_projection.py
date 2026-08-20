@@ -6,10 +6,9 @@ from typing import cast
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.application.data import DataDashboardInputs
+from app.application.standard_data_catalog import StandardDataCatalog
 from app.core.config import get_settings
 from app.core.time import now_china
-from app.domain.data import DataAsset, DataRun, QualityIssue
 from app.jobs.types import NATIVE_QUANT_JOB_TYPES
 from app.models import (
     Instrument,
@@ -20,7 +19,6 @@ from app.models import (
 )
 from app.schemas.dashboard import (
     DashboardActionRead,
-    DashboardDatasetRead,
     DashboardDataSummaryRead,
     DashboardProjectionRead,
     DashboardResearchSummaryRead,
@@ -52,16 +50,14 @@ def build_dashboard_projection(
     db: Session,
     *,
     user_id: str,
-    data_inputs: DataDashboardInputs,
 ) -> DashboardProjectionRead:
     as_of = now_china()
     trading = build_trading_overview(
         db,
         user_id=user_id,
         trade_date=as_of.date(),
-        data_quality_issues=data_inputs.open_issues,
     )
-    data = build_dashboard_data_summary(data_inputs)
+    data = build_dashboard_data_summary(db)
     research = build_dashboard_research_summary(db, user_id=user_id)
     system_status = build_system_status(get_settings(), db)
     settings = DashboardSettingsSummaryRead(
@@ -124,95 +120,32 @@ def build_dashboard_trading_summary(
     )
 
 
-def build_dashboard_data_summary(inputs: DataDashboardInputs) -> DashboardDataSummaryRead:
-    assets = inputs.assets
-    runs = inputs.runs
-    issues = inputs.open_issues
-    latest_runs: dict[str, DataRun] = {}
-    issues_by_asset: dict[str, list[QualityIssue]] = {}
-    for run in runs:
-        latest_runs.setdefault(run.data_asset_id, run)
-    for issue in issues:
-        issues_by_asset.setdefault(issue.data_asset_id, []).append(issue)
+def build_dashboard_data_summary(db: Session) -> DashboardDataSummaryRead:
+    """展示产品目录和来源控制状态，不在 WealthOS 重建量化数据事实。"""
 
-    configured_asset_ids = inputs.configured_asset_ids
-    datasets = [
-        build_dashboard_dataset(
-            asset=asset,
-            configured=asset.id in configured_asset_ids,
-            latest_run=latest_runs.get(asset.id),
-            issues=issues_by_asset.get(asset.id, []),
+    from app.models.source_control import SourceControlConnection
+
+    item_count = len(StandardDataCatalog().list_items())
+    configured_count = db.scalar(select(func.count(SourceControlConnection.id))) or 0
+    healthy_count = (
+        db.scalar(
+            select(func.count(SourceControlConnection.id)).where(
+                SourceControlConnection.enabled.is_(True),
+                SourceControlConnection.health_status == "healthy",
+            )
         )
-        for asset in assets
-    ]
-    observed_asset_ids = set(latest_runs) | set(issues_by_asset) | set(configured_asset_ids)
-    visible_datasets = sorted(
-        (
-            dataset
-            for asset, dataset in zip(assets, datasets, strict=True)
-            if asset.id in observed_asset_ids
-            or dataset.status != "not_configured"
-        ),
-        key=lambda item: (DATASET_STATUS_RANK.get(item.status, 9), item.code),
-    )[:4]
-    failed_count = sum(dataset.status == "failed" for dataset in datasets)
-    degraded_count = sum(dataset.status == "degraded" for dataset in datasets)
-    return DashboardDataSummaryRead(
-        data_item_count=len(assets),
-        configured_item_count=len(configured_asset_ids),
-        ready_dataset_count=sum(dataset.status == "ready" for dataset in datasets),
-        degraded_dataset_count=degraded_count,
-        failed_dataset_count=failed_count,
-        open_quality_issue_count=len(issues),
-        running_job_count=sum(
-            run.status
-            in {"queued", "planning", "waiting_quota", "running", "validating", "publishing"}
-            for run in runs
-        ),
-        action_href="/data/assets" if issues else "/data/sources",
-        datasets=visible_datasets,
+        or 0
     )
-
-
-def build_dashboard_dataset(
-    *,
-    asset: DataAsset,
-    configured: bool,
-    latest_run: DataRun | None,
-    issues: list[QualityIssue],
-) -> DashboardDatasetRead:
-    if issues:
-        status = "degraded"
-        reason = "存在待处理的数据质量问题。"
-    elif latest_run is not None and latest_run.status in {"failed", "quality_blocked"}:
-        status = "failed"
-        reason = latest_run.error_message or "最近一次数据运行失败。"
-    elif latest_run is not None and latest_run.status in {
-        "queued",
-        "planning",
-        "waiting_quota",
-        "running",
-        "validating",
-        "publishing",
-    }:
-        status = "running"
-        reason = "数据运行正在执行。"
-    elif latest_run is not None and latest_run.status == "succeeded":
-        status = "ready"
-        reason = "最近一次数据运行已经完成。"
-    elif configured:
-        status = "configured"
-        reason = "主数据源已配置，等待首次同步。"
-    else:
-        status = "not_configured"
-        reason = "尚未配置主数据源。"
-    return DashboardDatasetRead(
-        code=asset.asset_key.value,
-        name=asset.name,
-        status=status,
-        status_reason=reason,
-        latest_data_at=latest_run.finished_at if latest_run is not None else None,
-        open_quality_issue_count=len(issues),
+    return DashboardDataSummaryRead(
+        data_item_count=item_count,
+        configured_item_count=configured_count,
+        ready_dataset_count=healthy_count,
+        degraded_dataset_count=0,
+        failed_dataset_count=0,
+        open_quality_issue_count=0,
+        running_job_count=0,
+        action_href="/data/assets" if configured_count else "/data/sources",
+        datasets=[],
     )
 
 

@@ -5,18 +5,14 @@ from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.application.data_consumers import ConsumerDataRequest
-from app.core.config import get_settings
-from app.domain.data import AssetKey, DataScope, Purpose, TimeRange, stable_hash
-from app.infrastructure.data import (
-    AssetReleaseModel,
-    DataAssetModel,
-    DatasetSnapshotModel,
+from app.application.quant_gateway import (
+    QuantCanonicalDataReadRequest,
+    QuantGatewayError,
 )
-from app.infrastructure.data.consumer_query_port import build_consumer_query_port
+from app.core.canonical import stable_hash
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.services.data_platform_sources import list_selected_sources
 
 FX_DATASET_CODE = "fx_rates"
@@ -216,41 +212,13 @@ def _query_fx_rows(
     end: date,
     known_at: datetime,
 ) -> tuple[list[FxRateEvidence], str]:
-    asset = db.scalar(
-        select(DataAssetModel).where(DataAssetModel.asset_key == FX_DATASET_CODE)
-    )
-    if asset is None:
-        raise FxRateError("FX DataAsset 不存在。")
-    release = db.scalar(
-        select(AssetReleaseModel)
-        .where(
-            AssetReleaseModel.data_asset_id == asset.id,
-            AssetReleaseModel.channel == "production",
-        )
-        .order_by(AssetReleaseModel.generation.desc())
-    )
-    if release is None:
-        raise FxRateError("FX 没有可用的 production Release。")
-    snapshot = db.get(DatasetSnapshotModel, release.snapshot_id)
-    if snapshot is None or snapshot.degraded:
-        raise FxRateError("FX production Snapshot 不存在或已降级。")
+    del db
     decision_time = _aware_utc(known_at)
-    request = ConsumerDataRequest(
-        input_name="fx_rates",
-        asset_key=AssetKey(FX_DATASET_CODE),
-        snapshot_id=snapshot.id,
-        release_id=release.id,
-        purpose=Purpose.RISK,
-        scope=DataScope(
-            time_range=TimeRange(
-                start=datetime.combine(start, time.min, tzinfo=UTC),
-                end=datetime.combine(end + timedelta(days=1), time.min, tzinfo=UTC),
-            ),
-            entity_ids=tuple(sorted(pairs)),
-        ),
-        decision_time=decision_time,
-        semantics={"query_mode": "point_in_time"},
-        selected_fields=(
+    try:
+        dataset = get_quant_gateway().read_canonical_data(
+            QuantCanonicalDataReadRequest(
+                asset_key=FX_DATASET_CODE,
+                columns=(
             "currency_pair",
             "base_currency",
             "quote_currency",
@@ -258,21 +226,26 @@ def _query_fx_rows(
             "rate_at",
             "known_at",
             "ingested_at",
-        ),
-    )
-    try:
-        dataset = build_consumer_query_port(
-            db, settings=get_settings()
-        ).query(request)
-    except Exception as exc:
-        raise FxRateError(f"FX 统一查询失败：{exc}") from exc
-    provider_code = dataset.source_ids[0] if dataset.source_ids else "data-platform"
+                ),
+                effective_start=datetime.combine(start, time.min, tzinfo=UTC),
+                effective_end=datetime.combine(
+                    end + timedelta(days=1), time.min, tzinfo=UTC
+                ),
+                known_at_lte=decision_time,
+            )
+        )
+    except QuantGatewayError as exc:
+        raise FxRateError(f"FX WealthQuant 有界读取失败：{exc}") from exc
+    provider_code = "wealth_quant"
     rows: list[FxRateEvidence] = []
-    for row in dataset.table.to_pylist():
+    for raw_row in dataset.rows:
+        row = dict(raw_row)
+        if str(row["currency_pair"]).upper() not in pairs:
+            continue
         rate_at = _as_datetime(row["rate_at"])
         known = _as_datetime(row["known_at"])
         identity = {
-            "snapshot_id": snapshot.id,
+            "snapshot_id": dataset.snapshot.identity.snapshot_id,
             "currency_pair": row["currency_pair"],
             "rate_at": rate_at,
             "known_at": known,
@@ -287,9 +260,13 @@ def _query_fx_rows(
                 rate=Decimal(str(row["rate"])).quantize(FX_RATE_QUANT),
                 known_at=known,
                 source_hash=stable_hash(identity).value,
-                snapshot_id=snapshot.id,
-                release_id=release.id,
-                query_receipt_id=dataset.receipt.id,
+                snapshot_id=dataset.snapshot.identity.snapshot_id,
+                release_id=dataset.snapshot.identity.manifest_hash,
+                query_receipt_id=(
+                    "wealth-quant:"
+                    f"{dataset.snapshot.identity.snapshot_id}:"
+                    f"{dataset.snapshot.identity.manifest_hash[:16]}"
+                ),
             )
         )
     return rows, provider_code

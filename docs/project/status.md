@@ -2,7 +2,7 @@
 
 类型：当前事实
 状态：维护中
-最后核验：2026-08-18
+最后核验：2026-08-20
 权威范围：当前仓库已经实现的能力、可用入口、明确缺口和下一阶段位置
 
 本文只描述当前代码，不复述旧开发阶段、旧任务编号或历史验收流水。未来方向见[开发路线](wealth-os-development-plan.md)。
@@ -124,6 +124,59 @@ M6.15 已完成迁移关闭审计，状态为 `CLOSED_DEVELOPMENT_SCOPE`。15 �
 也按要求未执行，二者均未冒充完成。详见
 [M6.15 关闭审计](wealth-quant-m6-15-migration-closure-audit.md)。
 
+M6.16 已完成前端消费面纠偏：标的详情、再平衡和研究 client 不再调用已删除的 Strategy、Signal、
+Backtest、FactorModelRelease 与 PortfolioOptimization API；旧组件和类型已物理删除。新增的 OpenAPI
+路径门禁会在全局 policy 中阻断不存在或已退役的前端 API。详见
+[M6.16 前端消费面收口](wealth-quant-m6-16-frontend-consumer-closure.md)。
+
+M6.17 已完成单一量化权威收口：WealthQuant 是唯一量化技术事实与计算 owner；WealthOS 删除
+legacy/shadow 路由和组合优化后端选择，只能通过唯一 QuantGateway/Quant Worker 消费公共 API。
+非开发准入证据继续失败关闭，但不能选择或恢复平台量化后端。详见
+[M6.17 单一量化权威](wealth-quant-m6-17-single-authority.md)。
+
+M6.18A 已完成 12 个旧 ORM 消费者拆除：外围量化数据读取不再接触旧 DataAsset、Snapshot、Release、
+QualityIssue、SourceSelectionPolicy 或 consumer query port；QuantGateway 新增契约注册表驱动的
+canonical catalog + 有界分区读取。底层旧 ORM、repository、migration 与表已在 M6.18C 物理删除。
+详见[M6.18A 记录](wealth-quant-m6-18a-old-orm-consumers.md)。
+
+M6.18B 已把外部来源配置、凭证引用、启停、健康投影和审计迁入普通平台库的独立控制面表；FastAPI
+来源路由和 Data Worker 不再装配旧 Connector registry、SourceStream 探针或 DataPlatform UOW，
+连接测试只经 QuantGateway 调用 WealthQuant 来源 adapter。详见
+[M6.18B 记录](wealth-quant-m6-18b-source-control-plane.md)。
+
+M6.18C 已物理删除旧 `domain|application|infrastructure/data`、consumer/runtime、cutover 工具、
+专属测试与 30 个 `wealth_data` migration；Alembic 收敛到平台 `Base.metadata` 和四个必要迁移节点。
+3 个没有 WealthQuant Snapshot/有界读取契约的旧 live 项已退役，禁止恢复平台 provider proxy。
+至此 M6.18A/B/C/D 全部完成。详见
+[M6.18C 记录](wealth-quant-m6-18c-legacy-data-retirement.md)。
+
+M6.19 已完成 development 数据库归零：Docker Desktop 正常恢复后，正式入口精确校验 Compose
+project/service 标签和数据库 identifier，仅 drop/create `wealth_quant` 并迁移到 `20260819_0126`
+head，没有删除 PostgreSQL、Redis、WealthQuant runtime 或制品 volume。运行验收确认 51 个已退役旧表
+和 5 个旧 lineage 列均不存在，129 个当前表中除 `alembic_version` 外的业务表全部为空；实际证据见
+[M6.19 记录](wealth-quant-m6-19-development-database-reset.md)。该动作发生在 M6.18C 之前，数据库归零
+与源码/迁移物理退役分别保留独立证据。
+
+M6.20 已完成数据库结构清理：新增 `20260820_0127`，删除 12 个失效或冗余索引/约束，补齐
+10 个当前 ORM 索引。development PostgreSQL 从空库完整重放到 0127 后 `alembic check` 为零漂移，
+已清除对象残留为 `0`、所需索引为 `10`、精确重复索引组为 `0`，旧量化表/schema 保持为 `0`。
+0127 migration 不删除业务表或业务行；最终绿地验证按批准范围归零了 development 数据库，但未删除
+volume，也未触碰 test/staging/production。服务已恢复健康；详见
+[M6.20 记录](wealth-os-m6-20-database-structure-cleanup.md)。
+
+M6.21 已修复前端 OpenAPI 契约门禁的三类漏检：路径族前缀不再冒充已发布 endpoint，模板字符串会
+解析完整动态参数及其后缀，GET/POST/PUT/PATCH/DELETE 必须与 OpenAPI operation 一致。Data Platform
+客户端已收敛为完整 `/api/v1/*` 路径；错误后缀、错误方法、动态不可审计路径和仅前缀命中四类负向
+样本均进入 required policy。运行时 OpenAPI manifest、生成 TypeScript schema 和前端实际调用现已
+形成闭环；详见 [M6.21 记录](wealth-os-m6-21-contract-gates.md)。
+
+M6.22 已完成 development 发布准入固化：所有架构与 production 显式安装 WealthQuant
+`optimization` extra，Qlib 继续只在 AMD64 安装；已无执行对象的旧 Data Platform S3 job/skip 同步
+退役，核心 API 要求零 pytest skip。ARM64 完整容器门禁、不可变 PostgreSQL 备份与双目标恢复、
+0127 catalog 零漂移、全栈健康和 Chrome 登录→标准数据→WealthQuant Snapshot 空状态路径均已通过。
+该记录不代表 staging/production 已部署；详见
+[M6.22 记录](wealth-os-m6-22-delivery-freeze.md)。
+
 ## 当前 Web 入口
 
 认证后当前存在的主要页面：
@@ -145,11 +198,11 @@ M6.15 已完成迁移关闭审计，状态为 `CLOSED_DEVELOPMENT_SCOPE`。15 �
 
 ## 数据能力
 
-当前 L2 正式标准数据目录包含 27 项 persisted 契约和 3 项 live 契约，覆盖证券身份、交易日历、日 K、停复牌、复权因子、公司行动、财务、指数、基金、宏观与利率等量化输入。通用 DataAsset 目录仍可登记其他治理资产；其中已有的派生特征、GICS、ETF 持仓或市场文档元数据，不代表 L3/L4 已具备与当前 L1/L2 相同的正式分区物化链路。
+当前标准数据目录包含 27 项 WealthQuant Snapshot 产品投影，覆盖证券身份、交易日历、日 K、停复牌、复权因子、公司行动、财务、指数、基金、宏观与利率等量化输入。原 3 项 live 契约已在 M6.18C 退役；平台不再提供通用 DataAsset 目录或第二套 L1—L4 分区物化链路。
 
 已经实现：
 
-- Connector/Stream、Source/SourceStream 和版本化控制面。
+- 独立来源控制面：WealthQuant capability 投影、凭证引用、启停、健康观察与配置审计。
 - DataContract、MaterializationDefinition、SourceSelectionPolicy、QualityPolicy 和 AutomationPolicy。
 - DataRun、TaskRun DAG、分区、lease、checkpoint、重试、outbox 和独立 Worker。
 - 可选 RawObject 传输证据、分层 Canonical Parquet、物化结果、质量结果、QualityIssue、DatasetSnapshot 和 AssetRelease。

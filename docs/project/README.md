@@ -2,7 +2,7 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-08-18
+最后核验：2026-08-20
 
 本目录只保留当前路线、代码状态、实现映射、架构契约和验证资料。开发路线只使用 `R01` 至 `R07` 一套阶段编号；历史实现过程通过 Git、PR、CI 和发布制品查询。
 
@@ -25,6 +25,15 @@
 - [WealthQuant M6.12 L1—L4 数据事实切换](wealth-quant-m6-12-l1-l4-data-fact-cutover.md)：development 的技术事实单一 writer、旧数据入口关闭、Snapshot 分区投影和回滚边界。
 - [WealthQuant M6.13 风险、模型、制品和量化 ORM 收口](wealth-quant-m6-13-risk-model-artifact-orm-closure.md)：关闭剩余技术 writer、冻结历史 ORM 处置，并以 QuantGateway 暴露风险、优化、Artifact 和 Model Registry。
 - [WealthQuant M6.15 迁移关闭审计](wealth-quant-m6-15-migration-closure-audit.md)：以 15 项机器控制关闭 development 迁移，冻结精确发布身份并明确未验证的非开发与远端发布边界。
+- [WealthQuant M6.16 前端消费面收口](wealth-quant-m6-16-frontend-consumer-closure.md)：删除旧策略、信号、回测和优化前端消费链，并以 OpenAPI 路径门禁防止接口漂移复发。
+- [WealthQuant M6.17 单一量化权威](wealth-quant-m6-17-single-authority.md)：删除 legacy/shadow 运行时与后端选择，固定唯一 QuantGateway/Worker 调用链并以导入图门禁禁止回退。
+- [WealthQuant M6.18A 旧 ORM 消费者拆除](wealth-quant-m6-18a-old-orm-consumers.md)：拆除 12 个外围量化 ORM/query-port 消费者，改由 QuantGateway canonical catalog 与有界分区读取承接。
+- [WealthQuant M6.18B 来源控制面拆分](wealth-quant-m6-18b-source-control-plane.md)：把来源配置、凭证引用、启停、健康投影和审计迁到独立平台表，来源执行只经 QuantGateway 调用 WealthQuant。
+- [WealthQuant M6.18C 旧数据内核物理退役](wealth-quant-m6-18c-legacy-data-retirement.md)：删除平台内第二套 L1—L4 源码、ORM、专属测试与 `wealth_data` migration，并固定绿地迁移链。
+- [WealthQuant M6.19 开发数据库归零](wealth-quant-m6-19-development-database-reset.md)：以 development-only、精确容器标签和数据库名校验清空本地业务数据，并从 Alembic head 重建空库。
+- [WealthOS M6.20 数据库结构清理](wealth-os-m6-20-database-structure-cleanup.md)：清除失效/重复索引与约束，补齐当前 ORM 索引，并以 Alembic 零漂移固定绿地结构。
+- [WealthOS M6.21 契约门禁修复](wealth-os-m6-21-contract-gates.md)：以完整模板路径、HTTP 方法、生成类型和负向样本关闭前端 OpenAPI 契约漏检。
+- [WealthOS M6.22 交付验证与发布准入](wealth-os-m6-22-delivery-freeze.md)：固定跨架构 optimization 依赖、零 skip CI、备份恢复、数据库深检与真实 Chrome 证据，并保留非开发发布边界。
 
 ## 当前代码映射
 

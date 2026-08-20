@@ -10,14 +10,13 @@ from typing import Any, Protocol
 
 from sqlalchemy.orm import Session
 
+from app.application.quant_purpose import QuantPurpose
 from app.application.risk_data import (
     RiskInstrumentReference,
     load_risk_daily_bars_from_snapshot,
     resolve_risk_dataset_reference,
 )
 from app.core.config import Settings
-from app.domain.data import Purpose
-from app.infrastructure.data import DatasetSnapshotModel
 
 
 class TradingDatasetReferenceError(ValueError):
@@ -113,18 +112,18 @@ def resolve_trading_dataset_reference(
     except ValueError as exc:
         raise TradingDatasetReferenceError(str(exc)) from exc
     assert reference.snapshot_id is not None
-    snapshot = db.get(DatasetSnapshotModel, reference.snapshot_id)
-    if snapshot is None:
-        raise TradingDatasetReferenceError("交易治理快照不存在。")
+    effective_start = reference.query_summary.get("snapshot_effective_start")
+    if not isinstance(effective_start, str):
+        raise TradingDatasetReferenceError("交易治理快照缺少有效范围证据。")
     return FrozenTradingDatasetReference(
-        snapshot_id=snapshot.id,
+        snapshot_id=reference.snapshot_id,
         release_id=reference.release_id,
-        read_mode="data_platform_release",
-        query_start=_as_date(snapshot.effective_start),
+        read_mode=reference.read_mode,
+        query_start=date.fromisoformat(effective_start),
         query_summary={
             **reference.query_summary,
             "selection_mode": selection_mode,
-            "start": _as_date(snapshot.effective_start).isoformat(),
+            "start": effective_start,
             "end": as_of.isoformat(),
             "as_of": as_of.isoformat(),
         },
@@ -155,7 +154,7 @@ def load_trading_daily_bars_from_snapshot(
             start_date=start_date,
             end_date=end_date,
             settings=settings,
-            purpose=Purpose.TRADING,
+            purpose=QuantPurpose.TRADING,
         )
     except ValueError as exc:
         raise TradingDatasetReferenceError(str(exc)) from exc

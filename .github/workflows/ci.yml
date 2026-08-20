@@ -80,8 +80,8 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
-      - name: Install frozen API dependencies with WealthQuant Qlib runtime
-        run: uv sync --project apps/api --frozen --dev --extra quant-qlib
+      - name: Install frozen API dependencies with WealthQuant optimization and Qlib runtimes
+        run: uv sync --project apps/api --frozen --dev --extra quant-optimization --extra quant-qlib
       - name: Validate API, WealthQuant gateway and exact skip set
         run: ./scripts/wealth-os-ci api
 
@@ -130,35 +130,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Validate full stack and arm64 skip policy
+      - name: Validate full stack without pytest skips
         run: ./scripts/wealth-os-ci full
-
-  s3-amd64:
-    name: Extended / External S3 (linux-amd64)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    env:
-      DM64_S3_ENDPOINT: ${{ secrets.DM64_S3_ENDPOINT }}
-      DM64_S3_BUCKET: ${{ secrets.DM64_S3_BUCKET }}
-      DM64_S3_ACCESS_KEY: ${{ secrets.DM64_S3_ACCESS_KEY }}
-      DM64_S3_SECRET_KEY: ${{ secrets.DM64_S3_SECRET_KEY }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Setup uv cache
-        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-        with:
-          enable-cache: true
-          cache-dependency-glob: apps/api/uv.lock
-      - name: Install frozen API dependencies
-        run: uv sync --project apps/api --frozen --dev
-      - name: Validate external S3 without skip fallback
-        run: ./scripts/wealth-os-ci s3
 
   backup-rehearsal:
     name: Extended / PostgreSQL backup restore rehearsal (linux-amd64)
@@ -176,14 +149,12 @@ jobs:
     if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    needs: [full-arm64, s3-amd64, backup-rehearsal]
+    needs: [full-arm64, backup-rehearsal]
     steps:
       - name: Reject any failed or skipped extended gate
         env:
           ARM_RESULT: ${{ needs.full-arm64.result }}
-          S3_RESULT: ${{ needs.s3-amd64.result }}
           BACKUP_RESULT: ${{ needs.backup-rehearsal.result }}
         run: |
           test "${ARM_RESULT}" = success
-          test "${S3_RESULT}" = success
           test "${BACKUP_RESULT}" = success

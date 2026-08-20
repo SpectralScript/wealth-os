@@ -8,7 +8,6 @@ const apiMocks = vi.hoisted(() => ({
   fetchInstrument: vi.fn(),
   fetchInstrumentProfile: vi.fn(),
   fetchNewsArticles: vi.fn(),
-  fetchSignals: vi.fn(),
   processInstrumentLifecycleEvents: vi.fn(),
 }));
 
@@ -150,26 +149,6 @@ describe("标的详情", () => {
           content_excerpt: "年度报告显示资产质量保持稳定。",
         },
         instrument_links: [{ market: "CN", symbol: "600000.SS" }],
-      },
-    ]);
-    apiMocks.fetchSignals.mockResolvedValue([
-      {
-        id: "signal-1",
-        strategy_version_id: "version-1",
-        strategy_run_id: "run-1",
-        strategy_code: "simple_momentum",
-        strategy_version: "v1",
-        market: "CN",
-        symbol: "600000.SS",
-        signal_date: "2026-05-15",
-        signal_type: "strategy_signal",
-        direction: "buy",
-        confidence: "1.0000",
-        status: "active",
-        reason: "最近 3 个交易日收盘价涨幅超过 0.0300。",
-        expires_at: "2026-05-20T15:00:00Z",
-        details: { change_pct: "0.0500" },
-        created_at: "2026-05-15T09:30:00Z",
       },
     ]);
   });
@@ -400,44 +379,4 @@ describe("标的详情", () => {
     );
   });
 
-  it("调用信号 API 并展示最近策略信号", async () => {
-    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
-
-    await waitFor(() => {
-      expect(apiMocks.fetchSignals).toHaveBeenCalledWith("access-token", {
-        market: "CN",
-        symbol: "600000.SS",
-        limit: 5,
-      });
-    });
-
-    expect(screen.getByRole("heading", { name: "策略信号" })).toBeTruthy();
-    expect(screen.getByText("simple_momentum")).toBeTruthy();
-    expect(screen.getByText("买入")).toBeTruthy();
-    expect(screen.getByText("置信度 100.00%")).toBeTruthy();
-    expect(screen.queryByText("1.0000")).toBeNull();
-    expect(screen.getByText("最近 3 个交易日收盘价涨幅超过 0.0300。")).toBeTruthy();
-  });
-
-  it("没有策略信号时展示空态", async () => {
-    apiMocks.fetchSignals.mockResolvedValue([]);
-
-    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
-
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "暂无策略信号" })).toBeTruthy();
-      expect(
-        screen.getByText(
-          "暂无策略信号。先确认标的仍在观察池，再回到策略验证生成可复查的低频交易依据。",
-        ),
-      ).toBeTruthy();
-    });
-    expect(screen.queryByText("暂无策略信号。")).toBeNull();
-    expect(screen.getByRole("link", { name: "查看量化项目" }).getAttribute("href")).toBe(
-      "/quant/projects",
-    );
-    expect(screen.getByRole("link", { name: "管理观察清单" }).getAttribute("href")).toBe(
-      "/research/watchlists",
-    );
-  });
 });

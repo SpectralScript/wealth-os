@@ -10,6 +10,7 @@ from typing import Any, Protocol
 
 from sqlalchemy.orm import Session
 
+from app.application.quant_purpose import QuantPurpose
 from app.application.reference_event_data import (
     ReferenceEventDatasetError,
     ReferenceEventInstrument,
@@ -21,8 +22,6 @@ from app.application.risk_data import (
     resolve_risk_dataset_reference,
 )
 from app.core.config import Settings
-from app.domain.data import Purpose
-from app.infrastructure.data import DatasetSnapshotModel
 
 
 class PerformanceDatasetReferenceError(ValueError):
@@ -127,18 +126,18 @@ def resolve_performance_dataset_reference(
     except ValueError as exc:
         raise PerformanceDatasetReferenceError(str(exc)) from exc
     assert reference.snapshot_id is not None
-    snapshot = db.get(DatasetSnapshotModel, reference.snapshot_id)
-    if snapshot is None:
-        raise PerformanceDatasetReferenceError("绩效 Snapshot 不存在。")
+    effective_start = reference.query_summary.get("snapshot_effective_start")
+    if not isinstance(effective_start, str):
+        raise PerformanceDatasetReferenceError("绩效 Snapshot 缺少有效范围证据。")
     return FrozenPerformanceDatasetReference(
-        snapshot_id=snapshot.id,
+        snapshot_id=reference.snapshot_id,
         release_id=reference.release_id,
-        read_mode="data_platform_release",
-        query_start=_as_date(snapshot.effective_start),
+        read_mode=reference.read_mode,
+        query_start=date.fromisoformat(effective_start),
         query_summary={
             **reference.query_summary,
             "selection_mode": selection_mode,
-            "start": _as_date(snapshot.effective_start).isoformat(),
+            "start": effective_start,
             "end": performance_date.isoformat(),
             "performance_date": performance_date.isoformat(),
         },
@@ -169,7 +168,7 @@ def load_performance_daily_bars_from_snapshot(
             start_date=start_date,
             end_date=end_date,
             settings=settings,
-            purpose=Purpose.PERFORMANCE,
+            purpose=QuantPurpose.PERFORMANCE,
         )
     except ValueError as exc:
         raise PerformanceDatasetReferenceError(str(exc)) from exc

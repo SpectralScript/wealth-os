@@ -480,7 +480,6 @@ class RebalanceFxRequirement(Base):
     )
     fx_conversion_plan_id: Mapped[str | None] = mapped_column(
         ForeignKey("fx_conversion_plans.id", ondelete="SET NULL"),
-        index=True,
         unique=True,
     )
     evidence: Mapped[dict[str, object]] = mapped_column(

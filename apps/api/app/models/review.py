@@ -154,7 +154,6 @@ class TradeReview(Base):
     )
     trade_id: Mapped[str] = mapped_column(
         ForeignKey("trades.id", ondelete="CASCADE"),
-        index=True,
         nullable=False,
     )
     review_date: Mapped[date] = mapped_column(Date, index=True, nullable=False)

@@ -127,14 +127,18 @@ function connectionTestItems(
   healthResult: SourceHealthCheckBatchRead | null,
 ): ConnectionTestItem[] {
   if (result) {
-    return result.results.map((item) => ({
-      error: normalizeApiError(item.error),
-      key: item.stream_key,
-      kind: item.kind,
-      latencyMs: item.latency_ms,
-      status: item.status,
-      streamKey: item.stream_key,
-    }));
+    return result.results.map((item) => {
+      const capabilityCode = (item as { capability_code?: string }).capability_code;
+      const streamKey = capabilityCode?.replace(/^data\.source\./, "") ?? item.stream_key;
+      return {
+        error: normalizeApiError(item.error),
+        key: capabilityCode ?? item.stream_key,
+        kind: item.kind,
+        latencyMs: item.latency_ms,
+        status: item.status,
+        streamKey,
+      };
+    });
   }
   return (healthResult?.results ?? []).map((item, index) => ({
     error: normalizeApiError(item.error),
@@ -142,7 +146,10 @@ function connectionTestItems(
     kind: item.kind,
     latencyMs: item.latency_ms,
     status: item.status,
-    streamKey: connector?.streams[index]?.stream_key ?? null,
+    streamKey:
+      (item as { capability_code?: string }).capability_code?.replace(/^data\.source\./, "") ??
+      connector?.streams[index]?.stream_key ??
+      null,
   }));
 }
 

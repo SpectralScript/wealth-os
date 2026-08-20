@@ -123,8 +123,8 @@ def test_current_manifest_is_complete_for_greenfield_boundary() -> None:
     assert report["destructive_operations_available"] is False
     assert report["summary"] == {
         "target_count": 10,
-        "already_retired": 3,
-        "retained": 7,
+        "already_retired": 6,
+        "retained": 4,
         "blocked": 0,
         "ready": 0,
     }

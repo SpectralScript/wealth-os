@@ -6,16 +6,12 @@ from decimal import Decimal
 
 import pytest
 from wealth_quant.adapters import (
-    LegacyEntityKind,
-    LegacyIdentity,
     QlibExecutionOutput,
     VectorbtUnavailableError,
-    build_legacy_import_plan,
     run_vectorbt_screen,
 )
 from wealth_quant.data import (
     AssetKey,
-    ContentHash,
     ContractVersion,
     DataContract,
     DataLayer,
@@ -45,14 +41,13 @@ from app.api.v1.system import get_wealth_quant_compatibility
 from app.application.quant_gateway import (
     QuantBacktestRequest,
     QuantBacktestSpec,
+    QuantCanonicalDataReadRequest,
     QuantDataBuildRequest,
     QuantDataCatalogRequest,
     QuantDataReadRequest,
     QuantExperimentDefinitionRequest,
     QuantFactorRiskRequest,
     QuantGatewayDependencyError,
-    QuantLegacyIdentity,
-    QuantLegacyImportRequest,
     QuantLinearConstraint,
     QuantMarketBar,
     QuantOptimizationEngine,
@@ -217,48 +212,32 @@ def test_gateway_cvxpy_and_factor_risk_match_public_results() -> None:
     )
 
 
-def test_gateway_vectorbt_and_legacy_plan_return_stable_platform_contracts() -> None:
+def test_gateway_vectorbt_returns_stable_platform_contract() -> None:
     gateway = WealthQuantGateway()
     screen_request = QuantVectorbtScreenRequest(
         close={"asset-a": (10.0, 10.2, 10.1, 10.5, 10.4)},
         entries={"asset-a": (True, False, False, False, False)},
         exits={"asset-a": (False, False, False, True, False)},
     )
+    if not gateway.compatibility().optional_dependencies.get("vectorbt", False):
+        with pytest.raises(QuantGatewayDependencyError, match="vectorbt"):
+            gateway.screen_vectorbt(screen_request)
+        with pytest.raises(VectorbtUnavailableError):
+            run_vectorbt_screen(
+                close=screen_request.close,
+                entries=screen_request.entries,
+                exits=screen_request.exits,
+            )
+        return
+
     screen = gateway.screen_vectorbt(screen_request)
     direct_screen = run_vectorbt_screen(
         close=screen_request.close,
         entries=screen_request.entries,
         exits=screen_request.exits,
     )
-    legacy_request = QuantLegacyImportRequest(
-        identities=(
-            QuantLegacyIdentity(
-                kind="research_run",
-                source_id="run-001",
-                content_hash=_hash("run-001"),
-                source_locator="s3://legacy/runs/run-001.json",
-            ),
-        ),
-        namespace="wos",
-    )
-    plan = gateway.plan_legacy_import(legacy_request)
-    direct_plan = build_legacy_import_plan(
-        (
-            LegacyIdentity(
-                kind=LegacyEntityKind.RESEARCH_RUN,
-                source_id="run-001",
-                content_hash=ContentHash(_hash("run-001")),
-                source_locator="s3://legacy/runs/run-001.json",
-            ),
-        ),
-        namespace="wos",
-    )
-
     assert screen.metrics == direct_screen.metrics
     assert screen.promotion_eligible is False
-    assert plan.plan_hash == str(direct_plan.plan_hash)
-    assert plan.mappings[0].target_id.startswith("wos:research_run:")
-    assert not hasattr(plan.mappings[0], "source_locator")
 
 
 def test_gateway_normalizes_optional_dependency_failures(
@@ -400,12 +379,28 @@ def test_gateway_data_catalog_build_and_bounded_read(tmp_path) -> None:  # type:
     built = gateway.build_data_snapshot(
         QuantDataBuildRequest(snapshot_write=json.loads(canonical_json(request)))
     )
+    contract_dir = tmp_path / "contracts"
+    contract_dir.mkdir()
+    (contract_dir / "m6_7_prices.json").write_text(
+        canonical_json(contract),
+        encoding="utf-8",
+    )
     catalog = gateway.list_data_snapshots(QuantDataCatalogRequest(limit=10))
     read = gateway.read_data_snapshot(
         QuantDataReadRequest(
             contract=json.loads(canonical_json(contract)),
             snapshot_id=request.snapshot_id,
             partition_keys=({"month": "2026-01"},),
+            max_rows=10,
+        )
+    )
+    canonical_read = gateway.read_canonical_data(
+        QuantCanonicalDataReadRequest(
+            asset_key="m6_7_prices",
+            columns=("instrument_id", "effective_at", "close"),
+            effective_start=start,
+            effective_end=end,
+            known_at_lte=end,
             max_rows=10,
         )
     )
@@ -420,6 +415,9 @@ def test_gateway_data_catalog_build_and_bounded_read(tmp_path) -> None:  # type:
     assert built.snapshot.partitions[0].input_snapshot_ids == ()
     assert read.returned_row_count == 1
     assert read.rows[0]["close"] == 10.5
+    assert canonical_read.snapshot.identity.snapshot_id == request.snapshot_id
+    assert canonical_read.returned_row_count == 1
+    assert canonical_read.rows[0]["instrument_id"] == "SYN0001.XSYN"
 
 
 class _FakeQlibExecutor:

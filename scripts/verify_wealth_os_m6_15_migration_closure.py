@@ -16,6 +16,7 @@ QUANT_ROOT = ROOT.parent / "wealth-quant"
 AUDIT_PATH = ROOT / "docs/project/wealth-quant-m6-15-migration-closure-audit.json"
 RELEASE_PATH = ROOT / "apps/api/vendor/wealth-quant-release.json"
 FACT_PATH = ROOT / "apps/api/vendor/wealth-quant-fact-ownership-v1.json"
+SOURCE_BASELINE_PATH = ROOT / "apps/api/vendor/wealth-quant-m6-15-source-baseline.json"
 EXPECTED_CONTROL_OUTCOMES = {
     **{f"M6.15-AUD-{index:03d}": "PASS" for index in range(1, 14)},
     "M6.15-AUD-014": "NOT_APPLICABLE_GREENFIELD",
@@ -48,6 +49,81 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _wealth_quant_evidence_paths(audit: Mapping[str, object]) -> set[str]:
+    result: set[str] = set()
+    controls = audit.get("controls")
+    if not isinstance(controls, list):
+        return result
+    for control in controls:
+        if not isinstance(control, Mapping):
+            continue
+        evidence = control.get("evidence")
+        if not isinstance(evidence, list):
+            continue
+        for reference in evidence:
+            if (
+                isinstance(reference, Mapping)
+                and reference.get("repository") == "wealth-quant"
+                and isinstance(reference.get("path"), str)
+            ):
+                result.add(cast(str, reference["path"]))
+    return result
+
+
+def _validate_source_baseline(
+    audit: Mapping[str, object], release: Mapping[str, object], errors: list[str]
+) -> dict[str, object]:
+    baseline = _load(SOURCE_BASELINE_PATH)
+    if baseline.get("schema_version") != "wealth-os.wealth-quant-source-baseline/v1":
+        errors.append("M6.15 跨仓库源码基线 Schema 无效。")
+    if baseline.get("milestone") != "M6.15":
+        errors.append("跨仓库源码基线没有绑定 M6.15。")
+
+    repositories = baseline.get("repositories")
+    audit_repositories = audit.get("repositories")
+    if not isinstance(repositories, Mapping) or not isinstance(audit_repositories, Mapping):
+        errors.append("M6.15 跨仓库源码基线缺少仓库身份。")
+    else:
+        for name in ("wealth-os", "wealth-quant"):
+            frozen = repositories.get(name)
+            audited = audit_repositories.get(name)
+            if not isinstance(frozen, Mapping) or not isinstance(audited, Mapping):
+                errors.append(f"M6.15 跨仓库源码基线缺少 {name}。")
+                continue
+            if frozen.get("remote") != audited.get("remote"):
+                errors.append(f"M6.15 {name} remote 与关闭审计不一致。")
+            if not isinstance(frozen.get("commit"), str) or re.fullmatch(
+                r"[0-9a-f]{40,64}", cast(str, frozen.get("commit"))
+            ) is None:
+                errors.append(f"M6.15 {name} commit 基线无效。")
+
+    package = baseline.get("wealth_quant_package")
+    release_package = release.get("package")
+    if not isinstance(package, Mapping) or not isinstance(release_package, Mapping):
+        errors.append("M6.15 源码基线缺少 WealthQuant package 身份。")
+    else:
+        for key in ("name", "version"):
+            if package.get(key) != release_package.get(key):
+                errors.append(f"M6.15 源码基线 package {key} 与 release 不一致。")
+        if package.get("release_manifest_sha256") != _sha256(RELEASE_PATH):
+            errors.append("M6.15 源码基线的 release manifest hash 漂移。")
+        if package.get("forbidden_import_roots") != sorted(FORBIDDEN_QUANT_IMPORT_ROOTS):
+            errors.append("M6.15 源码基线的禁止反向依赖集合漂移。")
+        if package.get("forbidden_import_count") != 0:
+            errors.append("M6.15 源码基线存在平台反向依赖。")
+
+    evidence_hashes = baseline.get("wealth_quant_evidence_sha256")
+    expected_paths = _wealth_quant_evidence_paths(audit)
+    if not isinstance(evidence_hashes, Mapping) or set(evidence_hashes) != expected_paths:
+        errors.append("M6.15 WealthQuant 证据 hash 清单与关闭审计不一致。")
+    elif any(
+        not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
+        for value in evidence_hashes.values()
+    ):
+        errors.append("M6.15 WealthQuant 证据 hash 清单包含无效值。")
+    return baseline
 
 
 def _validate_audit(audit: Mapping[str, object], errors: list[str]) -> None:
@@ -113,7 +189,17 @@ def _validate_evidence_reference(
         errors.append(f"{control_id} 的 evidence path 必须是仓库内相对路径。")
         return
     repository_root = ROOT if repository == "wealth-os" else QUANT_ROOT
-    if not (repository_root / relative_path).exists():
+    evidence_path = repository_root / relative_path
+    if repository == "wealth-quant":
+        baseline = _load(SOURCE_BASELINE_PATH)
+        hashes = baseline.get("wealth_quant_evidence_sha256")
+        expected_hash = hashes.get(relative) if isinstance(hashes, Mapping) else None
+        if not isinstance(expected_hash, str):
+            errors.append(f"{control_id} 的 WealthQuant 证据未进入固定 hash 清单：{relative}。")
+        elif evidence_path.is_file() and _sha256(evidence_path) != expected_hash:
+            errors.append(f"{control_id} 的 WealthQuant 证据漂移：{relative}。")
+        return
+    if not evidence_path.exists():
         errors.append(f"{control_id} 的证据不存在：{repository}/{relative}。")
 
 
@@ -159,27 +245,32 @@ def _validate_release_identity(audit: Mapping[str, object], errors: list[str]) -
     quant_wheel = QUANT_ROOT / "release-dist" / filename
     if not vendored_wheel.is_file() or _sha256(vendored_wheel) != wheel.get("sha256"):
         errors.append("WealthOS 受控 wheel 与关闭身份不一致。")
-    if not quant_wheel.is_file() or _sha256(quant_wheel) != wheel.get("sha256"):
-        errors.append("WealthQuant 独立 wheel 与关闭身份不一致。")
-    if not quant_release.is_file() or _load(quant_release) != release:
-        errors.append("两仓库 release manifest 不一致。")
+    if (QUANT_ROOT / "pyproject.toml").is_file():
+        if not quant_wheel.is_file() or _sha256(quant_wheel) != wheel.get("sha256"):
+            errors.append("WealthQuant 独立 wheel 与关闭身份不一致。")
+        if not quant_release.is_file() or _load(quant_release) != release:
+            errors.append("两仓库 release manifest 不一致。")
     if _sha256(FACT_PATH) != fact.get("sha256"):
         errors.append("事实所有权契约 hash 与关闭身份不一致。")
 
-    project_source = (QUANT_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    project_section = project_source.split("[project]", 1)[-1].split("\n[", 1)[0]
-    name_match = re.search(r'^name\s*=\s*"([^"]+)"$', project_section, re.MULTILINE)
-    version_match = re.search(r'^version\s*=\s*"([^"]+)"$', project_section, re.MULTILINE)
-    if (
-        name_match is None
-        or version_match is None
-        or name_match.group(1) != package.get("name")
-        or version_match.group(1) != package.get("version")
-    ):
-        errors.append("WealthQuant 当前 pyproject 与发布身份不一致。")
+    project_path = QUANT_ROOT / "pyproject.toml"
+    if project_path.is_file():
+        project_source = project_path.read_text(encoding="utf-8")
+        project_section = project_source.split("[project]", 1)[-1].split("\n[", 1)[0]
+        name_match = re.search(r'^name\s*=\s*"([^"]+)"$', project_section, re.MULTILINE)
+        version_match = re.search(r'^version\s*=\s*"([^"]+)"$', project_section, re.MULTILINE)
+        if (
+            name_match is None
+            or version_match is None
+            or name_match.group(1) != package.get("name")
+            or version_match.group(1) != package.get("version")
+        ):
+            errors.append("WealthQuant 当前 pyproject 与发布身份不一致。")
 
 
 def _validate_repository_state(audit: Mapping[str, object], errors: list[str]) -> None:
+    baseline = _load(SOURCE_BASELINE_PATH)
+    frozen_repositories = baseline.get("repositories")
     repositories = audit.get("repositories")
     expected = {
         "wealth-os": (
@@ -204,12 +295,22 @@ def _validate_repository_state(audit: Mapping[str, object], errors: list[str]) -
         if record.get("remote") != remote or record.get("role") != role:
             errors.append(f"关闭审计仓库归属或角色不一致：{name}。")
         git_config = repository_root / ".git/config"
-        if not git_config.is_file() or f"url = {remote}" not in git_config.read_text(
+        frozen = (
+            frozen_repositories.get(name)
+            if isinstance(frozen_repositories, Mapping)
+            else None
+        )
+        if not isinstance(frozen, Mapping) or frozen.get("remote") != remote:
+            errors.append(f"固定源码基线与关闭审计不一致：{name}。")
+        if git_config.is_file() and f"url = {remote}" not in git_config.read_text(
             encoding="utf-8"
         ):
             errors.append(f"本地 Git remote 与关闭审计不一致：{name}。")
 
-    head = (QUANT_ROOT / ".git/HEAD").read_text(encoding="utf-8").strip()
+    head_path = QUANT_ROOT / ".git/HEAD"
+    if not head_path.is_file():
+        return
+    head = head_path.read_text(encoding="utf-8").strip()
     has_commit = False
     if head.startswith("ref: "):
         ref_name = head.removeprefix("ref: ")
@@ -245,7 +346,9 @@ def _validate_dependency_boundary(errors: list[str]) -> None:
     ):
         errors.append("事实契约没有冻结唯一 writer、禁双写和禁旧回退。")
 
-    for path in sorted((QUANT_ROOT / "src/wealth_quant").rglob("*.py")):
+    quant_sources = sorted((QUANT_ROOT / "src/wealth_quant").rglob("*.py"))
+    source_manifest = hashlib.sha256()
+    for path in quant_sources:
         try:
             source = path.read_text(encoding="utf-8")
         except OSError as exc:
@@ -256,6 +359,22 @@ def _validate_dependency_boundary(errors: list[str]) -> None:
             if re.search(pattern, source, re.MULTILINE):
                 relative = path.relative_to(QUANT_ROOT)
                 errors.append(f"WealthQuant 出现禁止平台依赖：{relative} -> {root}。")
+        relative = path.relative_to(QUANT_ROOT).as_posix()
+        source_manifest.update(relative.encode("utf-8"))
+        source_manifest.update(b"\0")
+        source_manifest.update(_sha256(path).encode("ascii"))
+        source_manifest.update(b"\n")
+
+    if quant_sources:
+        baseline = _load(SOURCE_BASELINE_PATH)
+        package = baseline.get("wealth_quant_package")
+        if not isinstance(package, Mapping):
+            errors.append("M6.15 源码基线缺少 package 扫描摘要。")
+        else:
+            if package.get("python_source_file_count") != len(quant_sources):
+                errors.append("WealthQuant Python 源码数量与 M6.15 基线不一致。")
+            if package.get("python_source_manifest_sha256") != source_manifest.hexdigest():
+                errors.append("WealthQuant Python 源码清单与 M6.15 基线不一致。")
 
     importers: set[str] = set()
     for path in (ROOT / "apps/api/app").rglob("*.py"):
@@ -301,6 +420,8 @@ def validate() -> list[str]:
     errors: list[str] = []
     try:
         audit = _load(AUDIT_PATH)
+        release = _load(RELEASE_PATH)
+        _validate_source_baseline(audit, release, errors)
         _validate_audit(audit, errors)
         _validate_release_identity(audit, errors)
         _validate_repository_state(audit, errors)

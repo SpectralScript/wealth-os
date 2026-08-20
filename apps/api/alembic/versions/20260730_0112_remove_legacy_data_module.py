@@ -1,7 +1,7 @@
 """不可逆清除旧数据模块数据库对象。
 
 Revision ID: 20260730_0112
-Revises: 20260730_0111
+Revises: 20260724_0092
 """
 
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20260730_0112"
-down_revision: str | None = "20260730_0111"
+down_revision: str | None = "20260724_0092"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -211,17 +211,8 @@ def _drop_legacy_table_if_present(table_name: str) -> None:
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     schema = "public" if bind.dialect.name == "postgresql" else None
-    effective_name = table_name
-    if bind.dialect.name == "sqlite":
-        if table_name == "dataset_snapshots":
-            # SQLite 下该旧名称已在 0102 改为 legacy_dataset_snapshots；
-            # 当前 dataset_snapshots 是目标表，绝不能删除。
-            return
-        if table_name == "canonical_partitions":
-            # SQLite 下该旧名称已在 0101 改为 legacy_canonical_partitions。
-            return
-    if not inspector.has_table(effective_name, schema=schema):
+    if not inspector.has_table(table_name, schema=schema):
         return
     if bind.dialect.name == "postgresql":
-        op.execute(sa.text(f'REVOKE ALL ON TABLE public."{effective_name}" FROM PUBLIC'))
-    op.drop_table(effective_name, schema=schema)
+        op.execute(sa.text(f'REVOKE ALL ON TABLE public."{table_name}" FROM PUBLIC'))
+    op.drop_table(table_name, schema=schema)

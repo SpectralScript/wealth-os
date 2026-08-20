@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20260818_0125"
-PRE_CLEANUP_REVISION = "20260730_0111"
+FINAL_REVISION = "20260820_0127"
+PRE_CLEANUP_REVISION = "20260724_0092"
 
 LEGACY_TABLES = frozenset(
     {
@@ -46,7 +46,7 @@ LEGACY_TABLES = frozenset(
         "source_document_extractions",
     }
 )
-TARGET_DATA_PLATFORM_TABLES = frozenset(
+RETIRED_DATA_PLATFORM_TABLES = frozenset(
     {
         "data_sources",
         "source_streams",
@@ -71,6 +71,41 @@ WORKFLOW_RUNTIME_TABLES = frozenset(
         "workflow_tasks",
         "workflow_approvals",
         "workflow_audit_events",
+    }
+)
+SOURCE_CONTROL_TABLES = frozenset(
+    {
+        "source_control_connections",
+        "source_control_health_observations",
+        "source_control_audit_events",
+    }
+)
+REMOVED_REDUNDANT_INDEXES = frozenset(
+    {
+        "ix_corporate_action_broker_settlements_entitlement_id",
+        "ix_corporate_action_broker_settlements_statement_entry_id",
+        "ix_fx_conversion_executions_plan_id",
+        "ix_fx_conversion_submissions_plan_id",
+        "ix_instrument_lifecycle_event_applications_corporate_action_id",
+        "ix_orders_broker_last_event_at",
+        "ix_portfolio_ledger_snapshots_latest",
+        "ix_rebalance_fx_requirements_fx_conversion_plan_id",
+        "ix_source_control_connections_connector_code",
+        "ix_trade_reviews_trade_id",
+    }
+)
+REQUIRED_CURRENT_INDEXES = frozenset(
+    {
+        "ix_instrument_trading_statuses_ingested_at",
+        "ix_position_lots_account_id",
+        "ix_position_lots_instrument_id",
+        "ix_position_lots_opened_at",
+        "ix_position_lots_source_id",
+        "ix_position_lots_source_type",
+        "ix_position_lots_status",
+        "ix_target_position_factor_exposures_as_of",
+        "ix_trade_lot_allocations_allocation_type",
+        "ix_weekly_reviews_week_end",
     }
 )
 
@@ -111,9 +146,19 @@ def _assert_pure_target_schema(database_path: Path) -> None:
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         assert revision == (FINAL_REVISION,)
         assert not tables & LEGACY_TABLES
-        assert TARGET_DATA_PLATFORM_TABLES <= tables
+        assert not tables & RETIRED_DATA_PLATFORM_TABLES
         assert "standard_data_cache_entries" not in tables
         assert WORKFLOW_RUNTIME_TABLES <= tables
+        assert SOURCE_CONTROL_TABLES <= tables
+
+        indexes = {
+            str(row[0])
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND name IS NOT NULL"
+            )
+        }
+        assert not indexes & REMOVED_REDUNDANT_INDEXES
+        assert REQUIRED_CURRENT_INDEXES <= indexes
 
         workflow_triggers = {
             str(row[0])
@@ -161,7 +206,10 @@ def test_pre_cleanup_head_upgrades_without_legacy_objects(tmp_path: Path) -> Non
     database_path = tmp_path / "old-head.sqlite"
     run_alembic(database_path, "upgrade", PRE_CLEANUP_REVISION)
     with sqlite3.connect(database_path) as connection:
-        assert LEGACY_TABLES <= _tables(connection)
+        assert LEGACY_TABLES - {
+            "legacy_canonical_partitions",
+            "legacy_dataset_snapshots",
+        } <= _tables(connection)
 
     run_alembic(database_path, "upgrade", "head")
 

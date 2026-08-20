@@ -43,11 +43,8 @@ import {
   executeFxConversionPlan,
   fetchFxConversionPlans,
 } from "@/lib/api/fx-conversion";
-import { fetchFactorModelReleases, fetchStrategies } from "@/lib/api/research";
 import type { FxConversionPlanRead } from "@/types/fx-conversion";
-import type { FactorModelReleaseRead } from "@/types/research";
 import type { RiskSnapshotRead } from "@/types/risk";
-import type { StrategyRead } from "@/types/strategy";
 import type {
   FactorLimit,
   InvestmentPolicyRead,
@@ -64,7 +61,6 @@ import {
   formatMoney,
   formatPercent,
 } from "./trading-format";
-import { TradingOptimizationPanel } from "./trading-optimization-panel";
 import {
   TargetRiskSnapshotCard,
   TargetSnapshot,
@@ -75,7 +71,6 @@ import {
   FACTOR_CATALOG,
   defaultFactorLimitDrafts,
   emptyAllocation,
-  emptyStrategySleeve,
   factorCatalogForModel,
   factorDefinition,
   factorLabel,
@@ -83,7 +78,6 @@ import {
   formatFactorBound,
   type AllocationDraft,
   type FactorLimitDraft,
-  type StrategySleeveDraft,
 } from "./trading-rebalance-model";
 import {
   BatchApprovalPanel,
@@ -121,10 +115,6 @@ export function TradingRebalancePanel({
   const [fxPlans, setFxPlans] = useState<FxConversionPlanRead[]>([]);
   const [policies, setPolicies] = useState<InvestmentPolicyRead[]>([]);
   const [riskBudgets, setRiskBudgets] = useState<RiskBudgetRead[]>([]);
-  const [strategies, setStrategies] = useState<StrategyRead[]>([]);
-  const [factorModelReleases, setFactorModelReleases] = useState<
-    FactorModelReleaseRead[]
-  >([]);
   const [selectedTargetId, setSelectedTargetId] = useState("");
   const [selectedProposalId, setSelectedProposalId] = useState("");
   const [targetRiskSnapshot, setTargetRiskSnapshot] =
@@ -136,13 +126,6 @@ export function TradingRebalancePanel({
   const [cashWeightPercent, setCashWeightPercent] = useState("10");
   const [rationale, setRationale] = useState("");
   const [allocations, setAllocations] = useState<AllocationDraft[]>([emptyAllocation()]);
-  const [targetSourceMode, setTargetSourceMode] = useState<"manual" | "multi_strategy">(
-    "manual",
-  );
-  const [strategySleeves, setStrategySleeves] = useState<StrategySleeveDraft[]>([
-    emptyStrategySleeve(),
-    emptyStrategySleeve(),
-  ]);
   const [minTradeWeightPercent, setMinTradeWeightPercent] = useState("1");
   const [approvalNote, setApprovalNote] = useState("");
   const [adjustmentReason, setAdjustmentReason] = useState("");
@@ -214,27 +197,23 @@ export function TradingRebalancePanel({
       ) ?? null
     : null;
   const factorCatalog = useMemo(
-    () => factorCatalogForModel(factorModelCode, factorModelReleases),
-    [factorModelCode, factorModelReleases],
+    () => factorCatalogForModel(factorModelCode),
+    [factorModelCode],
   );
   const activeRiskFactorCatalog = useMemo(
     () =>
       activeRiskBudget
-        ? factorCatalogForModel(
-            activeRiskBudget.factor_model_code,
-            factorModelReleases,
-          )
+        ? factorCatalogForModel(activeRiskBudget.factor_model_code)
         : FACTOR_CATALOG,
-    [activeRiskBudget, factorModelReleases],
+    [activeRiskBudget],
   );
   const selectedTargetFactorCatalog = useMemo(
     () =>
       factorCatalogForModel(
         selectedTargetRiskBudget?.factor_model_code ??
           "WEALTHQUANT_STYLE_RISK_V2",
-        factorModelReleases,
       ),
-    [factorModelReleases, selectedTargetRiskBudget?.factor_model_code],
+    [selectedTargetRiskBudget?.factor_model_code],
   );
   const accountNames = useMemo(
     () => Object.fromEntries(overview.accounts.map((account) => [account.id, account.name])),
@@ -276,7 +255,6 @@ export function TradingRebalancePanel({
       setTargets([]);
       setProposals([]);
       setRiskBudgets([]);
-      setStrategies([]);
       setFxPlans([]);
       return;
     }
@@ -287,8 +265,6 @@ export function TradingRebalancePanel({
         nextRiskBudgets,
         nextTargets,
         nextProposals,
-        nextStrategies,
-        nextFactorModelReleases,
         nextFxPlans,
       ] =
         await Promise.all([
@@ -296,14 +272,10 @@ export function TradingRebalancePanel({
         fetchRiskBudgets(accessToken, portfolioId),
         fetchTargetPortfolios(accessToken, portfolioId),
         fetchRebalanceProposals(accessToken, portfolioId),
-        fetchStrategies(accessToken),
-        fetchFactorModelReleases(accessToken),
         fetchFxConversionPlans(accessToken, portfolioId),
       ]);
       setPolicies(nextPolicies);
       setRiskBudgets(nextRiskBudgets);
-      setStrategies(nextStrategies);
-      setFactorModelReleases(nextFactorModelReleases);
       setFxPlans(nextFxPlans);
       const nextActivePolicy = nextPolicies.find((policy) => policy.status === "active");
       if (nextActivePolicy) {
@@ -367,7 +339,6 @@ export function TradingRebalancePanel({
         setFactorModelCode(nextActiveRiskBudget.factor_model_code);
         const activeFactorCatalog = factorCatalogForModel(
           nextActiveRiskBudget.factor_model_code,
-          nextFactorModelReleases,
         );
         setFactorLimitDrafts(
           nextActiveRiskBudget.factor_limits.map((item) => {
@@ -492,38 +463,6 @@ export function TradingRebalancePanel({
     setAllocations((current) =>
       current.map((allocation) =>
         allocation.id === id ? { ...allocation, ...patch } : allocation,
-      ),
-    );
-  }
-
-  function updateStrategySleeve(
-    sleeveId: string,
-    patch: Partial<Omit<StrategySleeveDraft, "id" | "positions">>,
-  ) {
-    setStrategySleeves((current) =>
-      current.map((sleeve) =>
-        sleeve.id === sleeveId ? { ...sleeve, ...patch } : sleeve,
-      ),
-    );
-  }
-
-  function updateSleevePosition(
-    sleeveId: string,
-    positionId: string,
-    patch: Partial<AllocationDraft>,
-  ) {
-    setStrategySleeves((current) =>
-      current.map((sleeve) =>
-        sleeve.id === sleeveId
-          ? {
-              ...sleeve,
-              positions: sleeve.positions.map((position) =>
-                position.id === positionId
-                  ? { ...position, ...patch }
-                  : position,
-              ),
-            }
-          : sleeve,
       ),
     );
   }
@@ -1893,7 +1832,7 @@ export function TradingRebalancePanel({
                       启用因子暴露硬门禁
                     </FieldLabel>
                     <p className="mt-1 text-muted-foreground">
-                      可使用内置价格风险模型，或研究工作台批准并发布的横截面 zscore 模型。
+                      使用 WealthQuant 内置价格风格与市场 Beta 风险模型。
                     </p>
                   </div>
                 </div>
@@ -1903,10 +1842,7 @@ export function TradingRebalancePanel({
                   </FieldLabel>
                   <Select
                     onValueChange={(modelCode) => {
-                      const nextCatalog = factorCatalogForModel(
-                        modelCode,
-                        factorModelReleases,
-                      );
+                      const nextCatalog = factorCatalogForModel(modelCode);
                       setFactorModelCode(modelCode);
                       setFactorLimitDrafts(
                         defaultFactorLimitDrafts(nextCatalog),
@@ -1927,15 +1863,6 @@ export function TradingRebalancePanel({
                             历史价格风格 V1（仅重放）
                           </SelectItem>
                         ) : null}
-                        {factorModelReleases.map((release) => (
-                          <SelectItem
-                            key={release.id}
-                            value={release.model_code}
-                          >
-                            {release.name} · {release.version} ·{" "}
-                            {release.as_of}
-                          </SelectItem>
-                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -2159,25 +2086,7 @@ export function TradingRebalancePanel({
       >
         <form className="flex flex-col gap-4" onSubmit={(event) => void handleCreateTarget(event)}>
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <FieldGroup className="grid flex-1 gap-3 md:grid-cols-[0.9fr_1.1fr_0.7fr_1.4fr]">
-              <Field>
-                <FieldLabel htmlFor="rebalance-target-source">目标来源</FieldLabel>
-                <Select
-                  onValueChange={(value) =>
-                    setTargetSourceMode(value as "manual" | "multi_strategy")
-                  }
-                  value={targetSourceMode}
-                >
-                  <SelectTrigger id="rebalance-target-source">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="manual">手工目标权重</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
+            <FieldGroup className="grid flex-1 gap-3 md:grid-cols-[1.1fr_0.7fr_1.4fr]">
               <Field>
                 <FieldLabel htmlFor="rebalance-target-name">目标名称</FieldLabel>
                 <Input
@@ -2205,15 +2114,12 @@ export function TradingRebalancePanel({
                 />
               </Field>
             </FieldGroup>
-            {targetSourceMode === "manual" ? (
-              <Button onClick={importCurrentPositions} type="button" variant="outline">
-                从当前持仓载入
-              </Button>
-            ) : null}
+            <Button onClick={importCurrentPositions} type="button" variant="outline">
+              从当前持仓载入
+            </Button>
           </div>
 
-          {targetSourceMode === "manual" ? (
-            <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2">
               {allocations.map((allocation) => (
               <div
                 className="grid gap-2 md:grid-cols-[0.7fr_1.2fr_0.8fr_auto] md:items-end"
@@ -2267,240 +2173,18 @@ export function TradingRebalancePanel({
               </div>
               ))}
             </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <Alert className="border-primary/20 bg-primary/5">
-                <AlertTitle>按资金袖套隔离策略职责</AlertTitle>
-                <AlertDescription>
-                  现金与各袖套资金合计 100%；每个袖套内部证券权重也必须合计
-                  100%。系统会合并重叠证券，同时保留每个策略版本的贡献。
-                </AlertDescription>
-              </Alert>
-              {strategySleeves.map((sleeve, sleeveIndex) => {
-                const sleevePositionTotal = sleeve.positions.reduce(
-                  (sum, position) =>
-                    sum + Number(position.weightPercent || 0),
-                  0,
-                );
-                return (
-                  <Card className="bg-muted/20 shadow-none" key={sleeve.id}>
-                    <CardContent className="flex flex-col gap-3 p-4">
-                      <div className="grid gap-3 md:grid-cols-[1.3fr_0.7fr_auto] md:items-end">
-                        <Field>
-                          <FieldLabel htmlFor={`strategy-sleeve-version-${sleeve.id}`}>
-                            策略版本
-                          </FieldLabel>
-                          <Select
-                            onValueChange={(value) =>
-                              updateStrategySleeve(sleeve.id, {
-                                strategyVersionId: value,
-                              })
-                            }
-                            value={sleeve.strategyVersionId}
-                          >
-                            <SelectTrigger
-                              id={`strategy-sleeve-version-${sleeve.id}`}
-                            >
-                              <SelectValue placeholder="选择当前启用策略" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectGroup>
-                                {strategies
-                                  .filter(
-                                    (strategy) =>
-                                      strategy.is_active &&
-                                      strategy.current_version?.is_active,
-                                  )
-                                  .map((strategy) => (
-                                    <SelectItem
-                                      key={strategy.current_version?.id}
-                                      value={strategy.current_version?.id ?? ""}
-                                    >
-                                      {strategy.name} ·{" "}
-                                      {strategy.current_version?.version}
-                                    </SelectItem>
-                                  ))}
-                              </SelectGroup>
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                        <Field>
-                          <FieldLabel htmlFor={`strategy-sleeve-weight-${sleeve.id}`}>
-                            袖套资金（%）
-                          </FieldLabel>
-                          <Input
-                            id={`strategy-sleeve-weight-${sleeve.id}`}
-                            inputMode="decimal"
-                            onChange={(event) =>
-                              updateStrategySleeve(sleeve.id, {
-                                allocationWeightPercent: event.target.value,
-                              })
-                            }
-                            value={sleeve.allocationWeightPercent}
-                          />
-                        </Field>
-                        <Button
-                          aria-label={`删除策略袖套 ${sleeveIndex + 1}`}
-                          disabled={strategySleeves.length <= 2}
-                          onClick={() =>
-                            setStrategySleeves((current) =>
-                              current.filter((item) => item.id !== sleeve.id),
-                            )
-                          }
-                          size="icon"
-                          type="button"
-                          variant="ghost"
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </div>
-                      {sleeve.positions.map((position) => (
-                        <div
-                          className="grid gap-2 md:grid-cols-[0.7fr_1.2fr_0.8fr_auto] md:items-end"
-                          key={position.id}
-                        >
-                          <Field>
-                            <FieldLabel htmlFor={`sleeve-market-${position.id}`}>
-                              市场
-                            </FieldLabel>
-                            <Input
-                              id={`sleeve-market-${position.id}`}
-                              onChange={(event) =>
-                                updateSleevePosition(
-                                  sleeve.id,
-                                  position.id,
-                                  { market: event.target.value },
-                                )
-                              }
-                              value={position.market}
-                            />
-                          </Field>
-                          <Field>
-                            <FieldLabel htmlFor={`sleeve-symbol-${position.id}`}>
-                              证券代码
-                            </FieldLabel>
-                            <Input
-                              id={`sleeve-symbol-${position.id}`}
-                              onChange={(event) =>
-                                updateSleevePosition(
-                                  sleeve.id,
-                                  position.id,
-                                  { symbol: event.target.value },
-                                )
-                              }
-                              value={position.symbol}
-                            />
-                          </Field>
-                          <Field>
-                            <FieldLabel htmlFor={`sleeve-position-weight-${position.id}`}>
-                              袖套内权重（%）
-                            </FieldLabel>
-                            <Input
-                              id={`sleeve-position-weight-${position.id}`}
-                              inputMode="decimal"
-                              onChange={(event) =>
-                                updateSleevePosition(
-                                  sleeve.id,
-                                  position.id,
-                                  { weightPercent: event.target.value },
-                                )
-                              }
-                              value={position.weightPercent}
-                            />
-                          </Field>
-                          <Button
-                            aria-label={`删除袖套证券 ${position.symbol || "空白"}`}
-                            disabled={sleeve.positions.length === 1}
-                            onClick={() =>
-                              setStrategySleeves((current) =>
-                                current.map((item) =>
-                                  item.id === sleeve.id
-                                    ? {
-                                        ...item,
-                                        positions: item.positions.filter(
-                                          (candidate) =>
-                                            candidate.id !== position.id,
-                                        ),
-                                      }
-                                    : item,
-                                ),
-                              )
-                            }
-                            size="icon"
-                            type="button"
-                            variant="ghost"
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </div>
-                      ))}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Button
-                          onClick={() =>
-                            setStrategySleeves((current) =>
-                              current.map((item) =>
-                                item.id === sleeve.id
-                                  ? {
-                                      ...item,
-                                      positions: [
-                                        ...item.positions,
-                                        emptyAllocation(),
-                                      ],
-                                    }
-                                  : item,
-                              ),
-                            )
-                          }
-                          type="button"
-                          variant="ghost"
-                        >
-                          <Plus className="mr-2 size-4" />
-                          添加袖套证券
-                        </Button>
-                        <StatusPill
-                          tone={
-                            Math.abs(sleevePositionTotal - 100) <= 0.000001
-                              ? "ok"
-                              : "degraded"
-                          }
-                        >
-                          袖套内合计 {sleevePositionTotal.toFixed(4)}%
-                        </StatusPill>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {targetSourceMode === "manual" ? (
-              <Button
-                onClick={() =>
-                  setAllocations((current) => [...current, emptyAllocation()])
-                }
-                type="button"
-                variant="outline"
-              >
-                <Plus className="mr-2 size-4" />
-                添加证券
-              </Button>
-            ) : (
-              <Button
-                onClick={() =>
-                  setStrategySleeves((current) => [
-                    ...current,
-                    emptyStrategySleeve(),
-                  ])
-                }
-                type="button"
-                variant="outline"
-              >
-                <Plus className="mr-2 size-4" />
-                添加策略袖套
-              </Button>
-            )}
+            <Button
+              onClick={() =>
+                setAllocations((current) => [...current, emptyAllocation()])
+              }
+              type="button"
+              variant="outline"
+            >
+              <Plus className="mr-2 size-4" />
+              添加证券
+            </Button>
             <div className="flex flex-wrap items-center gap-3">
               <StatusPill tone={Math.abs(totalWeightPercent - 100) <= 0.000001 ? "ok" : "degraded"}>
                 权重合计 {totalWeightPercent.toFixed(4)}%
@@ -2673,26 +2357,6 @@ export function TradingRebalancePanel({
               <TargetRiskSnapshotCard
                 factorCatalog={selectedTargetFactorCatalog}
                 snapshot={targetRiskSnapshot}
-              />
-            ) : null}
-            {selectedTarget ? (
-              <TradingOptimizationPanel
-                accessToken={accessToken}
-                investmentPolicy={
-                  policies.find(
-                    (policy) =>
-                      policy.id === selectedTarget.investment_policy_id,
-                  ) ?? null
-                }
-                onAdopted={async (targetPortfolioId) => {
-                  setTargetRiskSnapshot(null);
-                  await loadRebalanceData(targetPortfolioId);
-                  await onOverviewRefresh?.();
-                }}
-                portfolioId={portfolioId}
-                riskBudget={selectedTargetRiskBudget}
-                riskSnapshot={targetRiskSnapshot}
-                target={selectedTarget}
               />
             ) : null}
             {selectedProposal ? (

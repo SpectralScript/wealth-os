@@ -14,7 +14,6 @@ from app.application.trading_data import (
     resolve_trading_dataset_reference,
 )
 from app.core.config import get_settings
-from app.infrastructure.data import DataAssetModel, QualityIssueModel
 from app.models import (
     CorporateAction,
     Exchange,
@@ -25,6 +24,7 @@ from app.models import (
     MarketRule,
     MarketSession,
 )
+from app.services.data_platform_quality import list_open_quality_issues
 
 InstrumentSort = Literal["market", "-market", "symbol", "-symbol", "name", "-name"]
 
@@ -405,19 +405,7 @@ def build_instrument_data_freshness(
             MarketCalendar.trade_date <= date.today(),
         )
     )
-    issues = list(
-        db.scalars(
-            select(QualityIssueModel)
-            .join(
-                DataAssetModel,
-                DataAssetModel.id == QualityIssueModel.data_asset_id,
-            )
-            .where(
-                DataAssetModel.asset_key == "cn_a_daily_bars",
-                QualityIssueModel.status == "open",
-            )
-        )
-    )
+    issues = list_open_quality_issues(db, asset_key="cn_a_daily_bars")
     return InstrumentDataFreshness(
         latest_trade_date=latest_bar.trade_date if latest_bar is not None else None,
         latest_provider_code=latest_bar.provider_id if latest_bar is not None else None,
