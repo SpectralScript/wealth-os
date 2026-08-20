@@ -14,9 +14,10 @@ QuantGateway/Quant Worker 消费其稳定公共接口，并继续拥有平台身
 
 机器审计记录位于
 [`wealth-os.wealth-quant-migration-closure-audit/v1`](wealth-quant-m6-15-migration-closure-audit.json)。
-15 项控制中 13 项通过，staging/production 因绿地事实记为 `NOT_APPLICABLE_GREENFIELD`。当前 a6
-固化点的远端 push/tag 记为 `NOT_PERFORMED_BY_REQUEST`，且发布策略已禁止任何 PyPI 发布；这些状态
-都没有被冒充为已验证。development 范围没有未处置 blocker。
+15 项控制中 13 项通过，staging/production 因绿地事实记为 `NOT_APPLICABLE_GREENFIELD`。WealthQuant
+a6 签名提交已 fast-forward 到远端 `main`；组合控制 `M6.15-AUD-015` 仍为
+`NOT_PERFORMED_BY_REQUEST`，因为 a6 tag、GitHub 制品发布和 WealthOS 推送均未执行。发布策略已禁止
+任何 PyPI 发布；这些状态都没有被冒充为已验证。development 范围没有未处置 blocker。
 
 ## 关闭依据
 
@@ -43,8 +44,9 @@ QuantGateway/Quant Worker 消费其稳定公共接口，并继续拥有平台身
 `8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099`；后续 WealthOS 证据提交只收口这两个功能提交的基线文档，
 不改变运行时代码。跨仓库证据文件、46 个 WealthQuant Python 源文件的聚合 hash、禁止反向依赖扫描与 remote 固化在
 `apps/api/vendor/wealth-quant-m6-15-source-baseline.json`。因此 WealthOS 的独立 CI 不依赖 sibling checkout；
-本地同时存在双仓库时还会逐文件核对。WealthQuant a5 已有远端 main/tag；当前 a6 与 WealthOS
-仍不宣称已完成远端 push/tag，任何版本均不向 PyPI 发布。
+本地同时存在双仓库时还会逐文件核对。WealthQuant 远端 `main` 已固定到 a6 提交
+`8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099`，但没有创建 a6 tag；WealthOS 仍未推送。任何版本均不向
+PyPI 发布，且远端当前 workflow 只构建并上传 GitHub Actions artifact。
 
 ## 关闭后的维护规则
 

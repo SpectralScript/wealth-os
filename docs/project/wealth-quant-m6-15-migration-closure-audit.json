@@ -9,7 +9,15 @@
   "open_blockers": [],
   "physical_deletion_authorized": true,
   "remote_push_tag_publish_verified": false,
-  "source_control_note": "双仓库本地源码基线使用 SSH 签名建立；WealthQuant a6 与 WealthOS a6/R01 均已形成本地签名功能提交，后续证据提交只收口基线文档；不宣称远端 a6 推送或标签发布已完成。任何版本均禁止向 PyPI 发布。",
+  "source_control_note": "双仓库本地源码基线使用 SSH 签名建立；WealthQuant a6 签名提交已 fast-forward 到远端 main，未创建 a6 tag，WealthOS 仍未推送；不宣称远端标签或制品发布已完成。任何版本均禁止向 PyPI 发布。",
+  "remote_state": {
+    "wealth_quant_main_commit": "8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099",
+    "wealth_quant_main_pushed": true,
+    "wealth_quant_a6_tag_created": false,
+    "wealth_os_pushed": false,
+    "pypi_publish_forbidden": true,
+    "github_admin_channel_verified": false
+  },
   "release_identity": {
     "package": "wealth-quant",
     "version": "0.1.0a6",
@@ -179,6 +187,6 @@
   "future_entry_conditions": [
     "首次 staging/production 部署前重新执行 M6.1，只能使用目标环境只读证据完成新的切换生命周期。",
     "历史表、行或对象的物理清理必须另行获得备份回读、引用扫描、保留期和精确删除授权。",
-    "当前 a6 远端固化需要独立 source commit、tag、push、GitHub 制品和隔离安装证据；禁止向 PyPI 发布，不得引用本审计冒充完成。"
+    "如未来决定创建 a6 tag，必须先完成 GitHub 管理面复核、GitHub 制品和隔离安装证据；禁止向 PyPI 发布，不得引用本审计冒充完成。"
   ]
 }

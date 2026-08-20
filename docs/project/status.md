@@ -120,8 +120,9 @@ FactorModelRelease、RunArtifact 和旧 Python Strategy/Signal 不再产生新�
 
 M6.15 已完成迁移关闭审计，状态为 `CLOSED_DEVELOPMENT_SCOPE`。15 项控制确认 WealthQuant 独立运行、
 单向依赖、不可变发布消费、唯一 Gateway/Worker、L1—L4 与全部量化技术事实归属、旧 writer 关闭及
-历史数据保护；development 没有未处置 blocker。项目从未部署 staging/production，远端 push/tag/PyPI
-也按要求未执行，二者均未冒充完成。详见
+历史数据保护；development 没有未处置 blocker。项目从未部署 staging/production。WealthQuant a6
+签名提交已 fast-forward 到远端 `main`，远端 workflow 已移除 PyPI environment、OIDC 写权限和发布命令；
+当前没有 a6 tag，WealthOS 也未推送，任何版本均禁止向 PyPI 发布。详见
 [M6.15 关闭审计](wealth-quant-m6-15-migration-closure-audit.md)。
 
 M6.16 已完成前端消费面纠偏：标的详情、再平衡和研究 client 不再调用已删除的 Strategy、Signal、
