@@ -36,3 +36,25 @@ def test_m6_15_audit_does_not_claim_non_development_or_remote_release() -> None:
     }
     assert outcomes["M6.15-AUD-014"] == "NOT_APPLICABLE_GREENFIELD"
     assert outcomes["M6.15-AUD-015"] == "NOT_PERFORMED_BY_REQUEST"
+
+
+def test_m6_15_rejects_current_identity_document_drift(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    verifier = _load_verifier()
+    drifted = tmp_path / "migration-closure-audit.md"
+    drifted.write_text(
+        verifier.AUDIT_DOCUMENT_PATH.read_text(encoding="utf-8").replace(
+            "wealth-quant==0.1.0a6", "wealth-quant==0.1.0a5"
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(verifier, "AUDIT_DOCUMENT_PATH", drifted)  # type: ignore[attr-defined]
+    errors: list[str] = []
+    verifier._validate_current_identity_documents(
+        verifier._load(verifier.RELEASE_PATH),
+        verifier._load(verifier.SOURCE_BASELINE_PATH),
+        errors,
+    )
+
+    assert any("M6.15 Markdown 当前身份漂移" in error for error in errors)

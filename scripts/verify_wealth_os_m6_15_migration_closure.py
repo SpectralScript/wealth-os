@@ -14,6 +14,9 @@ from typing import cast
 ROOT = Path(__file__).resolve().parents[1]
 QUANT_ROOT = ROOT.parent / "wealth-quant"
 AUDIT_PATH = ROOT / "docs/project/wealth-quant-m6-15-migration-closure-audit.json"
+AUDIT_DOCUMENT_PATH = ROOT / "docs/project/wealth-quant-m6-15-migration-closure-audit.md"
+DELIVERY_FREEZE_PATH = ROOT / "docs/project/wealth-os-m6-22-delivery-freeze.md"
+SOURCE_DOCUMENT_PATH = ROOT / "docs/project/source-baseline.md"
 RELEASE_PATH = ROOT / "apps/api/vendor/wealth-quant-release.json"
 FACT_PATH = ROOT / "apps/api/vendor/wealth-quant-fact-ownership-v1.json"
 SOURCE_BASELINE_PATH = ROOT / "apps/api/vendor/wealth-quant-m6-15-source-baseline.json"
@@ -416,17 +419,84 @@ def _validate_ci_and_docs(errors: list[str]) -> None:
             errors.append(f"迁移当前文档缺少关闭标记：{marker}。")
 
 
+def _validate_current_identity_documents(
+    release: Mapping[str, object], baseline: Mapping[str, object], errors: list[str]
+) -> None:
+    package = release.get("package")
+    artifacts = release.get("artifacts")
+    repositories = baseline.get("repositories")
+    quant_package = baseline.get("wealth_quant_package")
+    if (
+        not isinstance(package, Mapping)
+        or not isinstance(artifacts, list)
+        or not isinstance(repositories, Mapping)
+        or not isinstance(quant_package, Mapping)
+    ):
+        errors.append("无法从发布清单和源码基线解析当前文档身份。")
+        return
+
+    version = package.get("version")
+    wheel = next(
+        (
+            item
+            for item in artifacts
+            if isinstance(item, Mapping) and item.get("kind") == "wheel"
+        ),
+        None,
+    )
+    wealth_os = repositories.get("wealth-os")
+    wealth_quant = repositories.get("wealth-quant")
+    if (
+        not isinstance(version, str)
+        or not isinstance(wheel, Mapping)
+        or not isinstance(wheel.get("sha256"), str)
+        or not isinstance(wealth_os, Mapping)
+        or not isinstance(wealth_quant, Mapping)
+        or not isinstance(wealth_os.get("commit"), str)
+        or not isinstance(wealth_quant.get("commit"), str)
+        or not isinstance(quant_package.get("python_source_file_count"), int)
+    ):
+        errors.append("当前文档身份所需的版本、wheel、commit 或源码计数无效。")
+        return
+
+    audit_document = AUDIT_DOCUMENT_PATH.read_text(encoding="utf-8")
+    expected_audit_markers = (
+        f"wealth-quant=={version}",
+        cast(str, wheel["sha256"]),
+        cast(str, wealth_os["commit"]),
+        cast(str, wealth_quant["commit"]),
+        f"{quant_package['python_source_file_count']} 个 WealthQuant Python 源文件",
+    )
+    for marker in expected_audit_markers:
+        if marker not in audit_document:
+            errors.append(f"M6.15 Markdown 当前身份漂移，缺少：{marker}。")
+
+    delivery_freeze = DELIVERY_FREEZE_PATH.read_text(encoding="utf-8")
+    if f"wealth-quant=={version}" not in delivery_freeze:
+        errors.append("M6.22 交付固化文档与当前 WealthQuant 版本不一致。")
+
+    source_document = SOURCE_DOCUMENT_PATH.read_text(encoding="utf-8")
+    for marker in (
+        f"wealth-quant=={version}",
+        cast(str, wealth_os["commit"]),
+        cast(str, wealth_quant["commit"]),
+    ):
+        if marker not in source_document:
+            errors.append(f"WealthOS 源码基线文档当前身份漂移，缺少：{marker}。")
+
+
 def validate() -> list[str]:
     errors: list[str] = []
     try:
         audit = _load(AUDIT_PATH)
         release = _load(RELEASE_PATH)
-        _validate_source_baseline(audit, release, errors)
+        baseline = _validate_source_baseline(audit, release, errors)
         _validate_audit(audit, errors)
         _validate_release_identity(audit, errors)
         _validate_repository_state(audit, errors)
         _validate_dependency_boundary(errors)
         _validate_ci_and_docs(errors)
+        _validate_current_identity_documents(release, baseline, errors)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         errors.append(f"关闭审计输入无效：{exc}")
     return errors

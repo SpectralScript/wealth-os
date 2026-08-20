@@ -3,20 +3,20 @@
   "milestone": "M6.15",
   "repositories": {
     "wealth-os": {
-      "commit": "9c6f88b73c33106c91d925e79661ca2317cb0d47",
+      "commit": "fda028c966597866e6efd3ab561845030a4e4746",
       "remote": "git@github.com:SpectralScript/wealth-os.git"
     },
     "wealth-quant": {
-      "commit": "d6d1dd4bf8270343148995a8806ccbff52c822df",
+      "commit": "8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099",
       "remote": "git@github.com:SpectralScript/wealth-quant.git"
     }
   },
   "wealth_quant_package": {
     "name": "wealth-quant",
-    "version": "0.1.0a5",
-    "release_manifest_sha256": "ea4e11ee50d592a43a00ca24114a9b9306847a0bbba1504ba05f22ff7bd90b1d",
-    "python_source_file_count": 45,
-    "python_source_manifest_sha256": "2633c8d3c2eb2fa15c01f0e39d67637805e43eda22450f57e184d8a0b50ef80a",
+    "version": "0.1.0a6",
+    "release_manifest_sha256": "2dee409f68e7307b72818c234d6dfacdcc56a0aea447decad541d977ca46dc06",
+    "python_source_file_count": 46,
+    "python_source_manifest_sha256": "b1a8aa0055bcfc259f5fa70092793879e66982391acee9fbb6b503f5fa0dd69e",
     "forbidden_import_roots": [
       "app",
       "celery",
@@ -27,13 +27,13 @@
     "forbidden_import_count": 0
   },
   "wealth_quant_evidence_sha256": {
-    ".github/workflows/release.yml": "906383ae9bf4e8cc2c516ac345b9b8f0bab7a7d91fd1b60cddce70aee467326b",
+    ".github/workflows/release.yml": "d2d7da8933f698eabf1cdce90ee14b838f0d5aace656c623c8535e99c2704776",
     "docs/contracts/public-api-v1.json": "ce32e22c25a0432e300f03159fef3ae0fb543be59fdff3495ed2b50c6463bc3b",
-    "pyproject.toml": "a828b9f38530846791ee8d4c430dcbfa97d97cfc66f05c8c52f08020fa8289f3",
-    "release-dist/wealth-quant-release.json": "ea4e11ee50d592a43a00ca24114a9b9306847a0bbba1504ba05f22ff7bd90b1d",
+    "pyproject.toml": "a7ef48adfcdb251d9fbc20d2817fb09fd047684329ce2f96db71a24329ca1001",
+    "release-dist/wealth-quant-release.json": "2dee409f68e7307b72818c234d6dfacdcc56a0aea447decad541d977ca46dc06",
     "scripts/check_public_api.py": "064423e5efad6e3663412535102de51a3b3b973ad0e43def74bbe882c1ea374a",
-    "src/wealth_quant/__init__.py": "9815f5d4b7f1d70fb89a4495f93525f9f1a81441611fc09cfbd38e6d309c80d7",
+    "src/wealth_quant/__init__.py": "db18b8ef58f91b6192ebf759287179c44a30d52cf7d4be93a8efaf8cb3d3ec1b",
     "tests/release_smoke.py": "6fadc4af40496fab030b8e2fbc62fdb6013c936da478a6b1abcfd0c84b4ac188",
-    "tests/test_package_boundary.py": "d5e03ea573e4e9f611d6783b2df1206064cfabc662ce9f156bc4cf30cc06320e"
+    "tests/test_package_boundary.py": "ff3ddb5a009e97725aad6a15d9e11bc2aa721238f68549782dc9720f3d60b585"
   }
 }

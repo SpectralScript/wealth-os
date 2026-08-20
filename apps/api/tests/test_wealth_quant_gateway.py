@@ -73,7 +73,7 @@ def test_gateway_compatibility_is_exposed_through_system_projection() -> None:
     response = get_wealth_quant_compatibility(object(), gateway)  # type: ignore[arg-type]
 
     assert report.compatible is True
-    assert report.package_version == "0.1.0a5"
+    assert report.package_version == "0.1.0a6"
     assert report.missing_capabilities == ()
     assert "storage.fsspec" in report.capabilities
     assert "risk.factor" in report.capabilities

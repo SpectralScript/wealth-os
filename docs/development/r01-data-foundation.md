@@ -10,6 +10,12 @@
 最后核验：2026-08-14
 权威范围：R01 纵向切片的代码入口、复用边界和开发顺序
 
+当前首个可执行切片位于 WealthQuant `wealth_quant.workflow`，由 WealthOS
+`app.infrastructure.wealth_quant.gateway.WealthQuantGateway.run_pit_signal_backtest` 唯一接入。它固定
+L2 历史 PIT、Universe/Feature/Dataset manifest、QueryReceipt hash、简单信号、T+1 订单与回测结果；
+`apps/api/tests/test_r01_quant_gateway.py` 证明 direct 与 Gateway 等价并验证幂等重放。该入口当前是
+应用端口能力，不新增同步 HTTP API、数据库 writer 或页面业务状态。
+
 R01 不新建第二套数据平台。现有 `DataRun`、质量门、`DatasetSnapshot`、`AssetRelease`、
 `QueryReceipt`、lineage、对象存储、Worker 和 SDK 继续承担唯一权威职责。本轮基础框架只补齐
 投资计算所需的时点契约、组件依赖蓝图和跨资产编排边界。

@@ -58,7 +58,7 @@ staging/production，也不改变 WealthOS 的来源控制面、任意 Python �
 
 M6.9 已发布跨工程 `wealth-quant.fact-ownership/v1`，把量化技术事实、平台业务事实、稳定引用和可重建
 投影明确分开；删除 WealthOS 内旧同步事件回测与旧 Qlib 执行链、旧专用镜像和前端旧入口。独立
-WealthQuant `0.1.0a5` 生成 wheel/sdist/release manifest，WealthOS 只保留一个经 hash 与 lock
+WealthQuant `0.1.0a6` 生成 wheel/sdist/release manifest，WealthOS 只保留一个经 hash 与 lock
 校验的 wheel。详见[M6.9 状态](wealth-quant-m6-9-ownership-cleanup-release.md)。
 
 M6.10 已完成双仓库本地定版准备并把远端归属纠正为 `SpectralScript/wealth-os` 与

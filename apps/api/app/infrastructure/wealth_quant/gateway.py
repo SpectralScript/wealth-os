@@ -43,6 +43,7 @@ from wealth_quant.data import (
     ContractVersion,
     DataContract,
     DataLayer,
+    DataScope,
     ManifestCatalogQuery,
     PartitionKey,
     SnapshotManifest,
@@ -80,6 +81,7 @@ from wealth_quant.risk import (
     estimate_linear_factor_risk,
     estimate_shrunk_covariance,
 )
+from wealth_quant.workflow import PITSignalBacktestRequest
 
 from app.application.quant_gateway import (
     REQUIRED_PUBLIC_API_VERSION,
@@ -119,11 +121,15 @@ from app.application.quant_gateway import (
     QuantOptimizationEngine,
     QuantOptimizationRequest,
     QuantOptimizationResult,
+    QuantOrderIntent,
+    QuantPITSignalBacktestRequest,
+    QuantPITSignalBacktestResult,
     QuantQlibWorkflowRequest,
     QuantQlibWorkflowResult,
     QuantResearchRunResult,
     QuantRiskRequest,
     QuantRiskResult,
+    QuantSignalResult,
     QuantSnapshotIdentity,
     QuantSourceProbeRequest,
     QuantSourceProbeResult,
@@ -839,6 +845,98 @@ class WealthQuantGateway(QuantGateway):
             fill_reasons=tuple(
                 None if item.reason is None else item.reason.value for item in result.fills
             ),
+        )
+
+    def run_pit_signal_backtest(
+        self, request: QuantPITSignalBacktestRequest
+    ) -> QuantPITSignalBacktestResult:
+        """执行 WealthQuant 固定纵向切片；WealthOS 只映射契约与投影结果。"""
+
+        self.require_compatible()
+        try:
+            with open_quant(self._config) as quant:
+                result = quant.workflows.run_pit_signal_backtest(
+                    PITSignalBacktestRequest(
+                        workflow_id=request.workflow_id,
+                        source_contract=DataContract.from_dict(request.source_contract),
+                        scope=DataScope.from_dict(request.scope),
+                        decision_time=request.decision_time,
+                        created_at=request.created_at,
+                        execution_date=request.execution_date,
+                        bars=tuple(
+                            MarketBar(
+                                instrument_id=item.instrument_id,
+                                trade_date=item.trade_date,
+                                open=item.open,
+                                close=item.close,
+                                volume=item.volume,
+                                suspended=item.suspended,
+                                upper_limit=item.upper_limit,
+                                lower_limit=item.lower_limit,
+                                split_factor=item.split_factor,
+                                cash_dividend=item.cash_dividend,
+                            )
+                            for item in request.bars
+                        ),
+                        minimum_history=request.minimum_history,
+                        minimum_volume=request.minimum_volume,
+                        signal_threshold=request.signal_threshold,
+                        order_quantity=request.order_quantity,
+                        initial_cash=request.initial_cash,
+                    )
+                )
+        except (OSError, RuntimeError, TypeError, ValueError) as error:
+            raise QuantGatewayError(
+                "WealthQuant PIT→DatasetSnapshot→信号→T+1 纵向切片失败。"
+            ) from error
+        backtest = result.backtest
+        assert result.workflow_hash is not None and backtest.result_hash is not None
+        return QuantPITSignalBacktestResult(
+            universe=_snapshot_summary(result.universe.manifest),
+            feature=_snapshot_summary(result.feature.manifest),
+            dataset=_snapshot_summary(result.dataset.manifest),
+            universe_reused=result.universe.reused_existing_manifest,
+            feature_reused=result.feature.reused_existing_manifest,
+            dataset_reused=result.dataset.reused_existing_manifest,
+            universe_query_receipt_hash=str(result.universe_query_receipt_hash),
+            feature_query_receipt_hash=str(result.feature_query_receipt_hash),
+            signals=tuple(
+                QuantSignalResult(
+                    signal_id=item.signal_id,
+                    instrument_id=item.instrument_id,
+                    generated_on=item.generated_on,
+                    score=item.score,
+                )
+                for item in result.signals
+            ),
+            orders=tuple(
+                QuantOrderIntent(
+                    order_id=item.order_id,
+                    signal_id=item.signal_id,
+                    instrument_id=item.instrument_id,
+                    side=item.side.value,
+                    quantity=item.quantity,
+                    generated_on=item.generated_on,
+                    execute_on=item.execute_on,
+                )
+                for item in result.orders
+            ),
+            backtest=QuantBacktestResult(
+                result_hash=str(backtest.result_hash),
+                total_return=backtest.report.total_return,
+                maximum_drawdown=backtest.report.maximum_drawdown,
+                turnover=backtest.report.turnover,
+                fill_count=backtest.report.fill_count,
+                blocked_count=backtest.report.blocked_count,
+                final_equity=backtest.report.final_equity,
+                final_positions=MappingProxyType(dict(backtest.final_positions)),
+                fill_reasons=tuple(
+                    None if item.reason is None else item.reason.value
+                    for item in backtest.fills
+                ),
+            ),
+            fill_dates=tuple(item.trade_date for item in backtest.fills),
+            workflow_hash=str(result.workflow_hash),
         )
 
 

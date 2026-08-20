@@ -10,6 +10,7 @@
 ## 准入条件
 
 - [ ] 当前代码、迁移、API 契约、前端类型和文档一致。
+- [ ] production 候选与本次 staging 全绿候选具有相同 Git commit、`APP_VERSION` 和 `API_IMAGE` 身份；不得跳过 staging job。
 - [ ] `./scripts/wealth-os test verify` 通过。
 - [ ] 空库升级、最近迁移回退或等价恢复演练通过。
 - [ ] 目标环境 Compose 配置可解析，secret 与镜像 tag 合格。

@@ -218,6 +218,12 @@ development 中 Redis 或 Worker 暂时不可用时，新异步请求返回 `503
 
 ## GitHub Actions 与兼容入口
 
-CI 使用 `./scripts/wealth-os test verify`，生产 workflow 使用 `./scripts/wealth-os production deploy`。production env file 优先读取 GitHub Environment secret `WEALTH_OS_PRODUCTION_ENV`，迁移期兼容 `WEALTH_QUANT_PRODUCTION_ENV`，并在 self-hosted runner 上设置为 `600`；完成切换后应删除旧 secret。
+CI 使用 `./scripts/wealth-os test verify`。发布 workflow 在同一次运行中先使用 staging environment 的
+`WEALTH_OS_STAGING_ENV` 执行 `./scripts/wealth-os staging deploy`；只有部署、迁移和健康检查全部成功，
+才进入受保护的 production environment。production 使用 `WEALTH_OS_PRODUCTION_ENV`，迁移期兼容
+`WEALTH_QUANT_PRODUCTION_ENV`。两个环境文件均在 self-hosted runner 上设置为 `600`，并通过
+Git commit、`APP_VERSION` 与 `API_IMAGE` 的组合 SHA-256 证明 production 接收的正是 staging 验证过的
+后端候选版本；完成切换后应删除旧 secret。Web 镜像可因 build-time API URL 不同而使用环境专属制品，
+但两个 job 仍从同一 Git commit checkout。
 
 `scripts/ops/deploy_local.sh` 和 `scripts/ops/healthcheck.sh` 仅为过渡包装器；新自动化和人工操作直接使用统一 CLI。

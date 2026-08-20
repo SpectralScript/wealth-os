@@ -343,11 +343,19 @@ assert_file_absent .github/workflows/ci.yml "./scripts/wealth-os-ci s3"
 assert_file_contains .github/workflows/ci.yml "./scripts/wealth-os-ci backup"
 assert_file_absent .github/workflows/ci.yml "continue-on-error"
 assert_file_contains .github/workflows/deploy-production.yml \
+  "./scripts/wealth-os staging deploy"
+assert_file_contains .github/workflows/deploy-production.yml \
   "./scripts/wealth-os production deploy"
+assert_file_contains .github/workflows/deploy-production.yml \
+  "WEALTH_OS_STAGING_ENV"
 assert_file_contains .github/workflows/deploy-production.yml \
   "WEALTH_OS_PRODUCTION_ENV"
 assert_file_contains .github/workflows/deploy-production.yml \
   "WEALTH_QUANT_PRODUCTION_ENV"
+assert_file_contains .github/workflows/deploy-production.yml \
+  "needs: deploy-staging"
+assert_file_contains .github/workflows/deploy-production.yml \
+  "STAGING_CANDIDATE_SHA256"
 assert_file_contains scripts/ops/deploy_local.sh \
   'exec "${ROOT_DIR}/scripts/wealth-os" production deploy'
 assert_file_contains .dockerignore "apps/api/.venv"

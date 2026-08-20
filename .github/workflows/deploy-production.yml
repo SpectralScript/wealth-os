@@ -1,4 +1,4 @@
-name: Deploy Production
+name: Promote Staging to Production
 
 on:
   workflow_dispatch:
@@ -20,9 +20,40 @@ jobs:
       - name: Verify with Docker Compose
         run: ./scripts/wealth-os test verify
 
-  deploy:
-    name: Deploy
+  deploy-staging:
+    name: Deploy Staging
     needs: verify
+    runs-on: self-hosted
+    environment: staging
+    outputs:
+      candidate-sha256: ${{ steps.candidate.outputs.sha256 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Write staging environment
+        env:
+          WEALTH_OS_STAGING_ENV: ${{ secrets.WEALTH_OS_STAGING_ENV }}
+        run: |
+          test -n "$WEALTH_OS_STAGING_ENV"
+          printf '%s' "$WEALTH_OS_STAGING_ENV" > .env.staging
+          chmod 600 .env.staging
+
+      - name: Freeze candidate identity
+        id: candidate
+        run: |
+          version="$(sed -n 's/^APP_VERSION=//p' .env.staging | tail -1)"
+          api_image="$(sed -n 's/^API_IMAGE=//p' .env.staging | tail -1)"
+          test -n "$version" && test -n "$api_image"
+          sha256="$(printf '%s\n%s\n%s' "$GITHUB_SHA" "$version" "$api_image" | sha256sum | cut -d' ' -f1)"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy and verify staging
+        run: ./scripts/wealth-os staging deploy
+
+  deploy-production:
+    name: Deploy Production
+    needs: deploy-staging
     runs-on: self-hosted
     environment: production
     steps:
@@ -37,5 +68,15 @@ jobs:
           printf '%s' "$WEALTH_OS_PRODUCTION_ENV" > .env.production
           chmod 600 .env.production
 
-      - name: Deploy locally
+      - name: Verify promoted candidate identity
+        env:
+          STAGING_CANDIDATE_SHA256: ${{ needs.deploy-staging.outputs.candidate-sha256 }}
+        run: |
+          version="$(sed -n 's/^APP_VERSION=//p' .env.production | tail -1)"
+          api_image="$(sed -n 's/^API_IMAGE=//p' .env.production | tail -1)"
+          test -n "$version" && test -n "$api_image"
+          sha256="$(printf '%s\n%s\n%s' "$GITHUB_SHA" "$version" "$api_image" | sha256sum | cut -d' ' -f1)"
+          test "$sha256" = "$STAGING_CANDIDATE_SHA256"
+
+      - name: Deploy and verify production
         run: ./scripts/wealth-os production deploy

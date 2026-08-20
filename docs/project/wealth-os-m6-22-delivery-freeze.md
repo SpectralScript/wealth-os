@@ -8,7 +8,7 @@
 
 WealthOS 与 WealthQuant 的 development 范围分离交付已通过代码、依赖、容器、数据库、备份恢复和
 真实 Chrome 用户路径验证。WealthOS 只经唯一 QuantGateway/Quant Worker 消费固定
-`wealth-quant==0.1.0a5` wheel；旧 L1—L4 内核、数值内核、ORM、writer、专属 API、测试和 migration
+`wealth-quant==0.1.0a6` wheel；旧 L1—L4 内核、数值内核、ORM、writer、专属 API、测试和 migration
 均保持物理不存在，来源控制面与 WealthOS 业务事实继续由平台持有。
 
 本记录只证明当前源码与 development 发布准入，不冒充 staging/production 部署。首次非开发部署仍须
@@ -51,6 +51,11 @@ alembic check: No new upgrade operations detected.
 
 API、Web、PostgreSQL、Redis、Data/Research Worker 与 Scheduler 均运行；API `/health` 对数据库、Redis
 和本地制品存储返回 `OK`，两个 Worker 均返回 `pong`。
+
+2026-08-20 在 a6/R01 工作树上重新同步 ARM64 development 共享虚拟环境并重建 API/Web 镜像；运行时
+确认 `wealth-quant==0.1.0a6`、`wealth-quant.public/v1` 与 `workflow.pit_signal_backtest`，R01 Gateway
+纵向切片测试通过，API/Web、PostgreSQL、Redis、Data/Research Worker 与 Scheduler 全部恢复健康，
+数据库保持在 `20260820_0127`。本次恢复没有重置数据库，也不替代下文已有 Chrome 验收的未来重验。
 
 ### Chrome 用户路径
 

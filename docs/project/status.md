@@ -40,7 +40,7 @@ apps/web
   TanStack Query
   shadcn/ui + Radix UI + Tailwind CSS
 
-apps/api/vendor/wealth_quant-0.1.0a5-py3-none-any.whl
+apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl
   经验证的独立 WealthQuant 发布制品；WealthOS 只通过唯一 QuantGateway 使用
 
 infra / compose*.yml / scripts
@@ -99,7 +99,7 @@ M6.8 已在 development-only 绿地边界内将可迁移量化核心切到 Wealt
 详见[M6.8 状态](wealth-quant-m6-8-development-authority.md)。
 
 M6.9 已将技术事实和平台事实冻结到随 wheel 发布的机器契约，删除旧同步事件回测和平台内 Qlib
-执行链、专用镜像与前端旧入口，并升级为 WealthQuant `0.1.0a5` 独立 release manifest。WealthOS
+执行链、专用镜像与前端旧入口；当前消费 WealthQuant `0.1.0a6` 独立 release manifest。WealthOS
 policy 会验证唯一 wheel、内容 hash、精确 lock、禁止反向依赖和旧实现不可恢复。详见
 [M6.9 状态](wealth-quant-m6-9-ownership-cleanup-release.md)。
 
@@ -227,7 +227,12 @@ M6.22 已完成 development 发布准入固化：所有架构与 production 显�
 
 兄弟工程 WealthQuant 已完成固定 L4 上的 Experiment/Run、失败记录、安全内容寻址 Artifact、Ridge、参数扰动、Validation、append-only Model Registry、Qlib 受控端口与回测闭环，并已通过唯一 QuantGateway/Quant Worker 接入平台。现有 WealthOS ResearchRun/RunArtifact 只承担历史读取与业务治理，旧 writer 失败关闭。
 
-当前代码中的 walk-forward、Qlib、风险预算、优化和再平衡可作为新量化蓝图的实现起点，但不能据此声称已经具备完整决策支持链。特别是 PIT 动态 Universe/Feature、5/20/40 日横截面与独立下侧风险、环境路由/模型可靠度/OOD、结构化事件/HumanInsight、建议状态和 PaperPortfolio 仍需按 R01—R04 分轮设计、实现和验收。
+R01 首个纵向切片已经形成：WealthQuant `0.1.0a6` 可从固定 L2 STANDARD 历史执行 PIT，生成
+UniverseSnapshot、简单动量 FeatureSnapshot 和 inference DatasetSnapshot，再生成研究信号并在下一
+交易日进入事件回测。WealthOS 只通过 QuantGateway 映射这一公共能力；直连与 Gateway 的三个 manifest、
+信号、回测和 workflow hash 已由同一黄金样本证明一致，重复运行复用 manifest，同日执行失败关闭。
+
+当前代码中的 walk-forward、Qlib、风险预算、优化和再平衡可作为新量化蓝图的实现起点，但不能据此声称已经具备完整决策支持链。特别是 5/20/40 日横截面与独立下侧风险、环境路由/模型可靠度/OOD、结构化事件/HumanInsight、建议状态和 PaperPortfolio 仍需按 R01—R04 分轮设计、实现和验收。
 
 研究方面已经具备证券、自选股、行情、新闻和运行结果，但尚无正式的项目—材料—证据—假设—结论事实链。代表性 fixture 只用于验证目标语义，不代表这些产品能力已经上线。
 
@@ -261,7 +266,7 @@ M6.22 已完成 development 发布准入固化：所有架构与 production 显�
 
 按当前开发顺序：
 
-1. R01：先冻结现有契约与黄金样本，在 WealthQuant 完成“来源事实 → PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测 → 可恢复审计”的独立纵向切片，并由 WealthOS adapter 完成一致性调用。
+1. R01：首个 PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测纵向切片已完成；下一步接入 A 股真实契约、复权/财务/证券历史、质量阻断和恢复演练，再形成平台查询回执与页面回读。
 2. R02：在现有量化页面框架中接入可复现运行、比较、复核和采用方式。
 3. R03：在现有研究页面框架中接入研究项目、材料、证据、假设和人工结论。
 4. R04：在组合、风险和决策页面框架中接入可信事实与人工决定流程。

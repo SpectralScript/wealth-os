@@ -1,7 +1,7 @@
 {
   "schema_version": "wealth-os.wealth-quant-migration-closure-audit/v1",
   "milestone": "M6.15",
-  "audited_on": "2026-08-18",
+  "audited_on": "2026-08-20",
   "scope": "development-only",
   "closure_status": "CLOSED_DEVELOPMENT_SCOPE",
   "canonical_quant_owner": "wealth-quant",
@@ -9,12 +9,12 @@
   "open_blockers": [],
   "physical_deletion_authorized": true,
   "remote_push_tag_publish_verified": false,
-  "source_control_note": "双仓库本地源码基线使用 SSH 签名建立；当前不宣称远端推送或标签发布完成。",
+  "source_control_note": "双仓库本地源码基线使用 SSH 签名建立；WealthQuant a6 已形成本地签名提交，WealthOS a6/R01 仍待本地固化；不宣称远端 a6 推送或标签发布已完成。任何版本均禁止向 PyPI 发布。",
   "release_identity": {
     "package": "wealth-quant",
-    "version": "0.1.0a5",
+    "version": "0.1.0a6",
     "public_api_version": "wealth-quant.public/v1",
-    "wheel_sha256": "09904c08b2170fc800d335c3bcee1afd194325de434d795ba56fe67fb495d2cc",
+    "wheel_sha256": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
     "fact_ownership_sha256": "2f5973fcaea7cd665250fef9774bb7c8cd10897ab47bcb8f01fd00f7725dfebd"
   },
   "repositories": {
@@ -63,7 +63,7 @@
       "outcome": "PASS",
       "evidence": [
         {"repository": "wealth-os", "path": "apps/api/vendor/wealth-quant-release.json"},
-        {"repository": "wealth-os", "path": "apps/api/vendor/wealth_quant-0.1.0a5-py3-none-any.whl"},
+        {"repository": "wealth-os", "path": "apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl"},
         {"repository": "wealth-os", "path": "scripts/verify_wealth_quant_release.py"},
         {"repository": "wealth-quant", "path": "release-dist/wealth-quant-release.json"}
       ]
@@ -168,7 +168,7 @@
     },
     {
       "control_id": "M6.15-AUD-015",
-      "title": "远端 push、tag 与 PyPI 发布验证",
+      "title": "远端 push、tag 与制品发布验证",
       "outcome": "NOT_PERFORMED_BY_REQUEST",
       "evidence": [
         {"repository": "wealth-os", "path": "docs/project/wealth-quant-m6-9-ownership-cleanup-release.md"},
@@ -179,6 +179,6 @@
   "future_entry_conditions": [
     "首次 staging/production 部署前重新执行 M6.1，只能使用目标环境只读证据完成新的切换生命周期。",
     "历史表、行或对象的物理清理必须另行获得备份回读、引用扫描、保留期和精确删除授权。",
-    "远端首发需要独立 source commit、tag、push、Trusted Publishing 和隔离安装证据，不得引用本审计冒充完成。"
+    "当前 a6 远端固化需要独立 source commit、tag、push、GitHub 制品和隔离安装证据；禁止向 PyPI 发布，不得引用本审计冒充完成。"
   ]
 }

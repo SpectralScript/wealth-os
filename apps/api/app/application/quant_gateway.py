@@ -505,6 +505,47 @@ class QuantBacktestResult:
     fill_reasons: tuple[str | None, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class QuantSignalResult:
+    signal_id: str
+    instrument_id: str
+    generated_on: date
+    score: float
+
+
+@dataclass(frozen=True, slots=True)
+class QuantPITSignalBacktestRequest:
+    workflow_id: str
+    source_contract: Mapping[str, object]
+    scope: Mapping[str, object]
+    decision_time: datetime
+    created_at: datetime
+    execution_date: date
+    bars: tuple[QuantMarketBar, ...]
+    minimum_history: int = 2
+    minimum_volume: int = 1
+    signal_threshold: float = 0.0
+    order_quantity: int = 100
+    initial_cash: Decimal = Decimal("1000000")
+
+
+@dataclass(frozen=True, slots=True)
+class QuantPITSignalBacktestResult:
+    universe: QuantDataSnapshotSummary
+    feature: QuantDataSnapshotSummary
+    dataset: QuantDataSnapshotSummary
+    universe_reused: bool
+    feature_reused: bool
+    dataset_reused: bool
+    universe_query_receipt_hash: str
+    feature_query_receipt_hash: str
+    signals: tuple[QuantSignalResult, ...]
+    orders: tuple[QuantOrderIntent, ...]
+    backtest: QuantBacktestResult
+    fill_dates: tuple[date, ...]
+    workflow_hash: str
+
+
 class QuantGateway(Protocol):
     def compatibility(self) -> QuantCompatibilityReport: ...
 
@@ -583,12 +624,17 @@ class QuantGateway(Protocol):
 
     def run_backtest(self, request: QuantBacktestRequest) -> QuantBacktestResult: ...
 
+    def run_pit_signal_backtest(
+        self, request: QuantPITSignalBacktestRequest
+    ) -> QuantPITSignalBacktestResult: ...
+
 
 REQUIRED_PUBLIC_API_VERSION = "wealth-quant.public/v1"
 REQUIRED_CAPABILITIES = (
     "runtime.facade",
     "data.l1_l4",
     "data.pit",
+    "workflow.pit_signal_backtest",
     "experiment.local",
     "models.ridge",
     "models.registry",
