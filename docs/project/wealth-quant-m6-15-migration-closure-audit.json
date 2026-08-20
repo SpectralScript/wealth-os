@@ -9,7 +9,7 @@
   "open_blockers": [],
   "physical_deletion_authorized": true,
   "remote_push_tag_publish_verified": false,
-  "source_control_note": "双仓库本地源码基线使用 SSH 签名建立；WealthQuant a6 已形成本地签名提交，WealthOS a6/R01 仍待本地固化；不宣称远端 a6 推送或标签发布已完成。任何版本均禁止向 PyPI 发布。",
+  "source_control_note": "双仓库本地源码基线使用 SSH 签名建立；WealthQuant a6 与 WealthOS a6/R01 均已形成本地签名功能提交，后续证据提交只收口基线文档；不宣称远端 a6 推送或标签发布已完成。任何版本均禁止向 PyPI 发布。",
   "release_identity": {
     "package": "wealth-quant",
     "version": "0.1.0a6",

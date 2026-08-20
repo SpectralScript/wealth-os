@@ -10,7 +10,6 @@
 - SSH 公钥指纹：`SHA256:ma/ObSg9eFJE+fv33NSLseQrSX0r8pTah1up/C8y9Ok`
 
 本基线以迁移关闭门禁、Python 导入/测试、前端类型检查和受控 WealthQuant wheel 校验为准。
-当前 commit 锚点为 WealthOS `fda028c966597866e6efd3ab561845030a4e4746` 与 WealthQuant
-`8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099`；WealthQuant a6 已形成签名提交，WealthOS a6/R01
-仍待本地固化。
+当前本地签名功能提交为 WealthOS `54beb5faeb4e048d2519062ec3449bc45a232af3` 与 WealthQuant
+`8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099`；后续 WealthOS 证据提交只收口基线文档，不改变运行时代码。
 远程推送不属于本地源码基线建立动作。

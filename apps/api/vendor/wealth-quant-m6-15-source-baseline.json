@@ -3,7 +3,7 @@
   "milestone": "M6.15",
   "repositories": {
     "wealth-os": {
-      "commit": "fda028c966597866e6efd3ab561845030a4e4746",
+      "commit": "54beb5faeb4e048d2519062ec3449bc45a232af3",
       "remote": "git@github.com:SpectralScript/wealth-os.git"
     },
     "wealth-quant": {

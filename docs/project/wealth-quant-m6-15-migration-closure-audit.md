@@ -39,9 +39,9 @@ QuantGateway/Quant Worker 消费其稳定公共接口，并继续拥有平台身
 - fact ownership SHA-256：`2f5973fcaea7cd665250fef9774bb7c8cd10897ab47bcb8f01fd00f7725dfebd`；
 - remotes：`SpectralScript/wealth-os` 与 `SpectralScript/wealth-quant`。
 
-当前本地 commit 锚点为 WealthOS `fda028c966597866e6efd3ab561845030a4e4746`、WealthQuant
-`8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099`；WealthQuant a6 已形成签名提交，WealthOS a6/R01
-仍待本地固化。跨仓库证据文件、46 个 WealthQuant Python 源文件的聚合 hash、禁止反向依赖扫描与 remote 固化在
+当前本地签名功能提交为 WealthOS `54beb5faeb4e048d2519062ec3449bc45a232af3`、WealthQuant
+`8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099`；后续 WealthOS 证据提交只收口这两个功能提交的基线文档，
+不改变运行时代码。跨仓库证据文件、46 个 WealthQuant Python 源文件的聚合 hash、禁止反向依赖扫描与 remote 固化在
 `apps/api/vendor/wealth-quant-m6-15-source-baseline.json`。因此 WealthOS 的独立 CI 不依赖 sibling checkout；
 本地同时存在双仓库时还会逐文件核对。WealthQuant a5 已有远端 main/tag；当前 a6 与 WealthOS
 仍不宣称已完成远端 push/tag，任何版本均不向 PyPI 发布。
