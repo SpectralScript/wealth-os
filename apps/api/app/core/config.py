@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     environment: str = Field(default="development", validation_alias="APP_ENV")
     api_v1_prefix: str = "/api/v1"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
-    database_url: str = "sqlite:///./wealth_quant.db"
+    database_url: str = "sqlite:///./wealth_os.db"
 
     jwt_secret_key: str = "dev-only-change-me-please-rotate-before-prod"
     jwt_algorithm: str = "HS256"
@@ -22,8 +22,8 @@ class Settings(BaseSettings):
 
     postgres_host: str = "localhost"
     postgres_port: int = 5432
-    postgres_db: str = "wealth_quant"
-    postgres_user: str = "wealth_quant"
+    postgres_db: str = "wealth_os"
+    postgres_user: str = "wealth_os"
 
     redis_url: str = "redis://localhost:6379/0"
     celery_research_queue: str = "research"

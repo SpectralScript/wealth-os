@@ -35,9 +35,9 @@
 
 ```bash
 cd apps/api
-DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic upgrade head
-DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic downgrade -1
-DATABASE_URL=sqlite:////private/tmp/wealth_quant_alembic.sqlite uv run alembic upgrade head
+DATABASE_URL=sqlite:////private/tmp/wealth_os_alembic.sqlite uv run alembic upgrade head
+DATABASE_URL=sqlite:////private/tmp/wealth_os_alembic.sqlite uv run alembic downgrade -1
+DATABASE_URL=sqlite:////private/tmp/wealth_os_alembic.sqlite uv run alembic upgrade head
 ```
 
 预期：空库可升级、最新迁移可回退一步并再次升级。若迁移包含不可逆数据转换，必须明确标注并改用“备份 -> 升级 -> 校验 -> 恢复”演练。

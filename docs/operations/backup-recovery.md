@@ -2,7 +2,7 @@
 
 类型：运行手册
 状态：维护中
-最后核验：2026-08-12
+最后核验：2026-08-20
 适用环境：staging、production；development/test 用于隔离演练
 
 备份只有在完成恢复验证后才可信。当前 PostgreSQL 流程生成 custom dump、不可变 manifest 和
@@ -25,8 +25,8 @@
 DRY_RUN=1 \
 BACKUP_ROOT=/backups/wealth-os \
 POSTGRES_CONTAINER=wealth-os-production-postgres-1 \
-POSTGRES_DB=wealth_quant \
-POSTGRES_USER=wealth_quant \
+POSTGRES_DB=wealth_os \
+POSTGRES_USER=wealth_os \
 BACKUP_RETENTION_CLASS=migration-baseline \
 bash scripts/ops/backup_postgres.sh
 ```
@@ -40,7 +40,7 @@ bash scripts/ops/backup_postgres.sh
 
 ```bash
 python3 scripts/ops/postgres_backup_manifest.py verify \
-  --manifest /backups/wealth-os/postgres/wealth_quant-example.dump.manifest.json
+  --manifest /backups/wealth-os/postgres/wealth_os-example.dump.manifest.json
 ```
 
 保留类别只登记意图，不执行删除。备份的保留时长、异地复制、WORM 和销毁需由外部备份系统明确
@@ -52,20 +52,20 @@ python3 scripts/ops/postgres_backup_manifest.py verify \
 
 ```bash
 DRY_RUN=1 \
-BACKUP_MANIFEST=/backups/wealth-os/postgres/wealth_quant-example.dump.manifest.json \
+BACKUP_MANIFEST=/backups/wealth-os/postgres/wealth_os-example.dump.manifest.json \
 POSTGRES_CONTAINER=wealth-os-production-postgres-1 \
 POSTGRES_DB=wealth_os_restore_20260812 \
-POSTGRES_USER=wealth_quant \
+POSTGRES_USER=wealth_os \
 bash scripts/ops/restore_postgres.sh
 ```
 
 确认目标不存在后，使用精确确认值执行：
 
 ```bash
-BACKUP_MANIFEST=/backups/wealth-os/postgres/wealth_quant-example.dump.manifest.json \
+BACKUP_MANIFEST=/backups/wealth-os/postgres/wealth_os-example.dump.manifest.json \
 POSTGRES_CONTAINER=wealth-os-production-postgres-1 \
 POSTGRES_DB=wealth_os_restore_20260812 \
-POSTGRES_USER=wealth_quant \
+POSTGRES_USER=wealth_os \
 CONFIRM_RESTORE=restore:wealth_os_restore_20260812 \
 bash scripts/ops/restore_postgres.sh
 ```

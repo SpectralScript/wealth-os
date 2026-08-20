@@ -42,7 +42,7 @@ def main() -> int:
     for marker in (
         "必须提供 --confirm-development-database-reset",
         "reset-database 仅允许 development 环境",
-        "dropdb --if-exists --force -U wealth_quant wealth_quant",
+        "dropdb --if-exists --force -U wealth_os wealth_os",
         "run --rm api uv run alembic current --check-heads",
     ):
         if marker not in test:

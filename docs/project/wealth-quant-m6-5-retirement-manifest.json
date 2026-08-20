@@ -357,7 +357,7 @@
       "requires_retention_approval": true,
       "preserve_migration_history": false,
       "reference_evidence": [
-        {"path": "apps/api/app/core/config.py", "marker": "sqlite:///./wealth_quant.db"}
+        {"path": "apps/api/app/core/config.py", "marker": "sqlite:///./wealth_os.db"}
       ],
       "evidence": {
         "m6_1_status": "NOT_APPLICABLE_GREENFIELD",

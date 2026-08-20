@@ -92,11 +92,10 @@ wealth-os-staging
 wealth-os-production
 ```
 
-新模板通过 `WEALTH_OS_COMPOSE_PROJECT_PREFIX=wealth-os` 使用上述命名。由 WealthQuant
-原地升级的环境若没有该变量，会继续使用 `wealth-quant-<environment>`，避免 PostgreSQL、
-Redis 和制品命名卷因 project name 变化而脱离。不得只修改此前缀来迁移运行中环境；应先完成
-备份，核对卷和对象存储，再按独立迁移方案切换。`scripts/wealth-quant` 仅作为弃用兼容入口，
-会明确提示迁移并强制使用旧前缀。
+新模板与 CLI 缺省值都通过 `WEALTH_OS_COMPOSE_PROJECT_PREFIX=wealth-os` 使用上述命名。旧 project
+不得靠隐式前缀回退继续运行，也不得只修改此前缀来迁移运行中环境；应先完成备份，核对数据库、
+角色、卷和对象存储，再按独立迁移方案切换。`scripts/wealth-quant` 仅作为弃用兼容入口，会明确提示
+迁移并强制使用 `wealth-os` 前缀。
 
 Compose 的当前设计取舍以本节、当前 Compose 文件和配置测试为准。
 

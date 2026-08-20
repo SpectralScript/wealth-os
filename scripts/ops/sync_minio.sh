@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MINIO_ALIAS="${MINIO_ALIAS:-wealth-quant}"
-MINIO_SOURCE="${MINIO_SOURCE:-${MINIO_ALIAS}/wealth-quant}"
-MINIO_TARGET="${MINIO_TARGET:-/backups/wealth-quant/minio}"
+MINIO_ALIAS="${MINIO_ALIAS:-wealth-os}"
+MINIO_SOURCE="${MINIO_SOURCE:-${MINIO_ALIAS}/wealthquant-artifacts}"
+MINIO_TARGET="${MINIO_TARGET:-/backups/wealth-os/minio}"
 MC_FLAGS="${MC_FLAGS:---overwrite}"
 
 if [[ "${DRY_RUN:-0}" == "1" ]]; then

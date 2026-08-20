@@ -79,8 +79,8 @@ case "${command}" in
     if [[ "$*" == *"--list"* ]]; then
       consume="$(cat)"
       [[ -n "${consume}" ]] || exit 66
-      printf '1; 0 0 TABLE public synthetic wealth_quant\n'
-      printf '2; 0 0 TABLE DATA public synthetic wealth_quant\n'
+      printf '1; 0 0 TABLE public synthetic wealth_os\n'
+      printf '2; 0 0 TABLE DATA public synthetic wealth_os\n'
     else
       consume="$(cat)"
       [[ -n "${consume}" ]] || exit 67
@@ -148,7 +148,7 @@ run_script "${BACKUP_SCRIPT}" \
   BACKUP_ROOT="${BACKUP_ROOT}" \
   POSTGRES_CONTAINER=fake-postgres \
   POSTGRES_DB=wealth_os_t05_source \
-  POSTGRES_USER=wealth_quant_test \
+  POSTGRES_USER=wealth_os_test \
   TIMESTAMP=20260812T010203Z \
   CREATED_AT=2026-08-12T01:02:03Z
 assert_success
@@ -178,7 +178,7 @@ run_script "${BACKUP_SCRIPT}" \
   BACKUP_ROOT="${BACKUP_ROOT}" \
   POSTGRES_CONTAINER=fake-postgres \
   POSTGRES_DB=wealth_os_t05_source \
-  POSTGRES_USER=wealth_quant_test \
+  POSTGRES_USER=wealth_os_test \
   TIMESTAMP=20260812T010203Z \
   CREATED_AT=2026-08-12T01:02:03Z
 assert_failure_contains "拒绝覆盖已有备份"
@@ -187,7 +187,7 @@ run_script "${RESTORE_SCRIPT}" \
   BACKUP_MANIFEST="${MANIFEST}" \
   POSTGRES_CONTAINER=fake-postgres \
   POSTGRES_DB=wealth_os_t05_restore_missing_confirmation \
-  POSTGRES_USER=wealth_quant_test
+  POSTGRES_USER=wealth_os_test
 assert_failure_contains "CONFIRM_RESTORE"
 
 CORRUPT_FILE="${BACKUP_ROOT}/postgres/corrupt.dump"
@@ -199,7 +199,7 @@ run_script "${RESTORE_SCRIPT}" \
   BACKUP_FILE="${CORRUPT_FILE}" \
   POSTGRES_CONTAINER=fake-postgres \
   POSTGRES_DB=wealth_os_t05_restore_corrupt \
-  POSTGRES_USER=wealth_quant_test \
+  POSTGRES_USER=wealth_os_test \
   CONFIRM_RESTORE=restore:wealth_os_t05_restore_corrupt
 assert_failure_contains "SHA-256"
 grep -F " createdb " "${DOCKER_LOG}" >/dev/null && fail "checksum 失败后不得创建数据库"
@@ -208,7 +208,7 @@ run_script "${RESTORE_SCRIPT}" \
   BACKUP_MANIFEST="${MANIFEST}" \
   POSTGRES_CONTAINER=fake-postgres \
   POSTGRES_DB=wealth_os_t05_source \
-  POSTGRES_USER=wealth_quant_test \
+  POSTGRES_USER=wealth_os_test \
   CONFIRM_RESTORE=restore:wealth_os_t05_source
 assert_failure_contains "不得与 manifest 源数据库相同"
 
@@ -216,7 +216,7 @@ run_script "${RESTORE_SCRIPT}" \
   BACKUP_MANIFEST="${MANIFEST}" \
   POSTGRES_CONTAINER=fake-postgres \
   POSTGRES_DB=wealth_os_t05_restore_version \
-  POSTGRES_USER=wealth_quant_test \
+  POSTGRES_USER=wealth_os_test \
   CONFIRM_RESTORE=restore:wealth_os_t05_restore_version \
   FAKE_SERVER_VERSION_NUM=170001
 assert_failure_contains "PostgreSQL major 不兼容"
@@ -225,7 +225,7 @@ run_script "${RESTORE_SCRIPT}" \
   BACKUP_MANIFEST="${MANIFEST}" \
   POSTGRES_CONTAINER=fake-postgres \
   POSTGRES_DB=wealth_os_t05_restore_existing \
-  POSTGRES_USER=wealth_quant_test \
+  POSTGRES_USER=wealth_os_test \
   CONFIRM_RESTORE=restore:wealth_os_t05_restore_existing \
   FAKE_EXISTING_DB=wealth_os_t05_restore_existing
 assert_failure_contains "恢复目标已存在"
@@ -237,7 +237,7 @@ for suffix in first second; do
     BACKUP_MANIFEST="${MANIFEST}" \
     POSTGRES_CONTAINER=fake-postgres \
     POSTGRES_DB="${target}" \
-    POSTGRES_USER=wealth_quant_test \
+    POSTGRES_USER=wealth_os_test \
     CONFIRM_RESTORE="restore:${target}" \
     COMPLETED_AT=2026-08-12T01:04:05Z \
     RESTORE_RECEIPT="${receipt}"
@@ -260,12 +260,12 @@ run_script "${RESTORE_SCRIPT}" \
   BACKUP_MANIFEST="${MANIFEST}" \
   POSTGRES_CONTAINER=fake-postgres \
   POSTGRES_DB="${FAILED_TARGET}" \
-  POSTGRES_USER=wealth_quant_test \
+  POSTGRES_USER=wealth_os_test \
   CONFIRM_RESTORE="restore:${FAILED_TARGET}" \
   RESTORE_RECEIPT="${FAILED_RECEIPT}" \
   FAKE_RESTORE_FAIL=1
 assert_failure_contains "已清理失败恢复创建的隔离数据库"
-grep -F "dropdb --if-exists -U wealth_quant_test ${FAILED_TARGET}" "${DOCKER_LOG}" >/dev/null ||
+grep -F "dropdb --if-exists -U wealth_os_test ${FAILED_TARGET}" "${DOCKER_LOG}" >/dev/null ||
   fail "部分恢复失败后未清理精确目标"
 [[ ! -e "${FAILED_RECEIPT}" ]] || fail "失败恢复不得生成 verified receipt"
 

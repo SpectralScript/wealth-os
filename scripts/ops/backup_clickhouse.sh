@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BACKUP_ROOT="${BACKUP_ROOT:-/backups/wealth-quant}"
-CLICKHOUSE_CONTAINER="${CLICKHOUSE_CONTAINER:-wealth-quant-clickhouse-1}"
-CLICKHOUSE_DB="${CLICKHOUSE_DB:-wealth_quant}"
+BACKUP_ROOT="${BACKUP_ROOT:-/backups/wealth-os}"
+CLICKHOUSE_CONTAINER="${CLICKHOUSE_CONTAINER:-wealth-os-development-clickhouse-1}"
+CLICKHOUSE_DB="${CLICKHOUSE_DB:-wealth_os}"
 TIMESTAMP="${TIMESTAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
 BACKUP_DIR="${BACKUP_ROOT}/clickhouse"
 BACKUP_NAME="${BACKUP_NAME:-${CLICKHOUSE_DB}-${TIMESTAMP}}"

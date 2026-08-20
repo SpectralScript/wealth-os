@@ -12,6 +12,7 @@
 | 领域 | 当前状态 | 主要判断 |
 | --- | --- | --- |
 | 工程运行 | 可验证 | FastAPI、Next.js、PostgreSQL、Redis、Worker、对象存储、Compose、CI 和备份脚本已经建立 |
+| 运维身份 | development 已清理 | PostgreSQL/SQLite/CI/备份等平台身份统一为 `wealth_os`；WealthQuant runtime/artifact 技术身份继续保留，staging/production 首次部署前重验 |
 | 数据平台 | WealthQuant L1—L4 权威已接入 | 外部来源配置、secret、健康与标准目录留在 WealthOS；manifest、Parquet、质量、lineage 和构建/读取只走 WealthQuant，旧 L1/L2 writer 已从 API/Web/Worker/CLI 断开 |
 | 量化 | WealthQuant 权威接入已建立 | `/quant/projects` 等项目、实验、模型评估、制品页面已建立；结构化量化请求经 QuantGateway/Quant Worker 调用 WealthQuant，任意 Python 策略仅在独立本地项目运行 |
 | 量化决策支持闭环 | 尚未形成 | 完整闭环尚未形成：PIT Universe/Feature、环境 Context、多周期 Alpha 与独立风险、可靠度/OOD、结构化事件、HumanInsight、建议分类和 PaperPortfolio 尚未作为统一版本化链路上线 |

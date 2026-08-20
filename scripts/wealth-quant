@@ -5,5 +5,5 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "警告：scripts/wealth-quant 已弃用，请改用 scripts/wealth-os。" >&2
-export WEALTH_OS_COMPOSE_PROJECT_PREFIX="wealth-quant"
+export WEALTH_OS_COMPOSE_PROJECT_PREFIX="wealth-os"
 exec "${SCRIPT_DIR}/wealth-os" "$@"

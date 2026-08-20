@@ -20,7 +20,7 @@ uv run python -m app.cli.market_import --input-dir /path/to/market-csv
 ```bash
 uv run python -m app.cli.market_import \
   --input-dir /path/to/market-csv \
-  --database-url sqlite:///./wealth_quant.db
+  --database-url sqlite:///./wealth_os.db
 ```
 
 如需只校验和查看摘要、不写入数据库：

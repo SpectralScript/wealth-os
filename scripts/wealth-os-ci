@@ -28,6 +28,7 @@ run_project_contracts() {
     verify_wealth_os_m6_19_development_database_reset.py
     verify_wealth_os_m6_20_database_structure_cleanup.py
     verify_wealth_os_m6_21_contract_gates.py
+    verify_wealth_os_m6_23_operations_identity.py
     verify_wealth_os_requirements.py
     verify_wealth_os_product_boundaries.py
     verify_wealth_os_legacy_execution_inventory.py

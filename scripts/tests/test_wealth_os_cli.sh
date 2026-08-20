@@ -139,7 +139,7 @@ set -e
 assert_success
 [[ "${LAST_OUTPUT}" == *"scripts/wealth-quant 已弃用"* ]] ||
   fail "兼容入口未输出迁移提示：${LAST_OUTPUT}"
-assert_log_contains "compose --project-name wealth-quant-development"
+assert_log_contains "compose --project-name wealth-os-development"
 
 run_cli development ps --env-file .env.development.example --profile monitoring
 assert_success
@@ -172,14 +172,14 @@ assert_log_order "stop api data-worker data-scheduler research-worker research-s
 assert_log_order "up -d --wait postgres" "ps -q postgres"
 assert_log_contains "inspect --format {{ index .Config.Labels \"com.docker.compose.project\" }} development-postgres-container"
 assert_log_contains "inspect --format {{ index .Config.Labels \"com.docker.compose.service\" }} development-postgres-container"
-assert_log_contains "WHERE datname = 'wealth_quant' AND pid <> pg_backend_pid();"
-assert_log_order "dropdb --if-exists --force -U wealth_quant wealth_quant" \
-  "createdb -U wealth_quant -O wealth_quant wealth_quant"
-assert_log_order "createdb -U wealth_quant -O wealth_quant wealth_quant" \
+assert_log_contains "WHERE datname = 'wealth_os' AND pid <> pg_backend_pid();"
+assert_log_order "dropdb --if-exists --force -U wealth_os wealth_os" \
+  "createdb -U wealth_os -O wealth_os wealth_os"
+assert_log_order "createdb -U wealth_os -O wealth_os wealth_os" \
   "run --rm api uv run alembic upgrade head"
 assert_log_order "run --rm api uv run alembic upgrade head" \
   "run --rm api uv run alembic current --check-heads"
-[[ "${LAST_OUTPUT}" == *"project=wealth-os-development service=postgres database=wealth_quant"* ]] ||
+[[ "${LAST_OUTPUT}" == *"project=wealth-os-development service=postgres database=wealth_os"* ]] ||
   fail "归零命令未输出精确目标：${LAST_OUTPUT}"
 FAKE_POSTGRES_CONTAINER=""
 
@@ -194,7 +194,7 @@ assert_failure_contains "production 环境执行 down 必须提供 --confirm-pro
 
 run_cli production down --confirm-production
 assert_success
-assert_log_contains "--project-name wealth-quant-production"
+assert_log_contains "--project-name wealth-os-production"
 assert_log_contains "down"
 
 run_cli unknown ps
@@ -214,10 +214,10 @@ API_IMAGE=wealth-os-api:1.2.3
 WEB_IMAGE=wealth-os-web:1.2.3
 JWT_SECRET_KEY=replace-with-at-least-32-random-bytes
 POSTGRES_PASSWORD=replace-with-strong-postgres-password
-DATABASE_URL=postgresql+psycopg://wealth_quant:replace-with-strong-postgres-password@postgres:5432/wealth_quant
+DATABASE_URL=postgresql+psycopg://wealth_os:replace-with-strong-postgres-password@postgres:5432/wealth_os
 CADDY_EMAIL=admin@example.com
-CADDY_WEB_HOST=quant.example.com
-CADDY_API_HOST=api.quant.example.com
+CADDY_WEB_HOST=wealth-os.example.com
+CADDY_API_HOST=api.wealth-os.example.com
 EOF
 run_cli production config --env-file "${TMP_DIR}/weak.env"
 assert_failure_contains "JWT_SECRET_KEY 不能使用示例值"
@@ -243,21 +243,21 @@ API_IMAGE=registry.internal/wealth-os-api:1.2.3
 WEB_IMAGE=registry.internal/wealth-os-web:1.2.3
 JWT_SECRET_KEY=0123456789abcdef0123456789abcdef
 DATA_SOURCE_CREDENTIAL_SECRET=abcdef0123456789abcdef0123456789
-CORS_ORIGINS=https://quant.internal
-POSTGRES_DB=wealth_quant
-POSTGRES_USER=wealth_quant
+CORS_ORIGINS=https://wealth-os.internal
+POSTGRES_DB=wealth_os
+POSTGRES_USER=wealth_os
 POSTGRES_PASSWORD=strong-postgres-password
-DATABASE_URL=postgresql+psycopg://wealth_quant:strong-postgres-password@postgres:5432/wealth_quant
+DATABASE_URL=postgresql+psycopg://wealth_os:strong-postgres-password@postgres:5432/wealth_os
 REDIS_URL=redis://redis:6379/0
 ARTIFACT_STORAGE_BACKEND=s3
 ARTIFACT_S3_ENDPOINT_URL=http://minio:9000
 ARTIFACT_S3_BUCKET=wealthquant-artifacts
 ARTIFACT_S3_ACCESS_KEY=artifact-access
 ARTIFACT_S3_SECRET_KEY=artifact-secret
-NEXT_PUBLIC_API_BASE_URL=https://api.quant.internal
+NEXT_PUBLIC_API_BASE_URL=https://api.wealth-os.internal
 CADDY_EMAIL=ops@internal.test
-CADDY_WEB_HOST=quant.internal
-CADDY_API_HOST=api.quant.internal
+CADDY_WEB_HOST=wealth-os.internal
+CADDY_API_HOST=api.wealth-os.internal
 EOF
 
 run_cli development inventory --env-file .env.development.example

@@ -86,7 +86,7 @@ build_compose_command() {
   local configured_prefix
   local project_prefix
   configured_prefix="$(read_env_value WEALTH_OS_COMPOSE_PROJECT_PREFIX)"
-  project_prefix="${WEALTH_OS_COMPOSE_PROJECT_PREFIX:-${configured_prefix:-wealth-quant}}"
+  project_prefix="${WEALTH_OS_COMPOSE_PROJECT_PREFIX:-${configured_prefix:-wealth-os}}"
   [[ "${project_prefix}" =~ ^[a-z0-9][a-z0-9_-]*$ ]] ||
     fail "WEALTH_OS_COMPOSE_PROJECT_PREFIX 只能包含小写字母、数字、下划线和连字符"
   PROJECT_NAME="${project_prefix}-${ENVIRONMENT}"

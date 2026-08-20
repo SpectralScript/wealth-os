@@ -2,7 +2,7 @@
 
 类型：契约参考
 状态：维护中
-最后核验：2026-08-18
+最后核验：2026-08-20
 权威范围：环境文件加载、核心变量、安全级别和 Compose 配置入口
 
 ## 环境文件
@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | `APP_ENV` | 全部 | 必须与 CLI 选择的环境一致 |
 | `APP_VERSION` | 全部 | 应用/镜像版本标识 |
-| `WEALTH_OS_COMPOSE_PROJECT_PREFIX` | Compose CLI | Compose project 前缀；新环境使用 `wealth-os`，从旧环境升级且未配置时保留 `wealth-quant` 以避免脱离既有命名卷 |
+| `WEALTH_OS_COMPOSE_PROJECT_PREFIX` | Compose CLI | Compose project 前缀；显式配置和缺省值均为 `wealth-os`，旧 project 必须通过有备份的独立迁移处置，禁止隐式回退旧身份 |
 | `API_IMAGE` | Compose | API 镜像完整名称和 tag |
 | `WEB_IMAGE` | Compose | Web 镜像完整名称和 tag |
 | `DATABASE_URL` | API | SQLAlchemy 数据库连接 |

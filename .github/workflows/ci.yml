@@ -38,13 +38,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: wealth_quant_test
-          POSTGRES_USER: wealth_quant_test
-          POSTGRES_PASSWORD: wealth_quant_test
+          POSTGRES_DB: wealth_os_test
+          POSTGRES_USER: wealth_os_test
+          POSTGRES_PASSWORD: wealth_os_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U wealth_quant_test -d wealth_quant_test"
+          --health-cmd "pg_isready -U wealth_os_test -d wealth_os_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
@@ -61,12 +61,12 @@ jobs:
       APP_ENV: test
       JWT_SECRET_KEY: wealth-os-automated-test-secret!
       DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-test-data-source-secret
-      DATABASE_URL: postgresql+psycopg://wealth_quant_test:wealth_quant_test@127.0.0.1:5432/wealth_quant_test
+      DATABASE_URL: postgresql+psycopg://wealth_os_test:wealth_os_test@127.0.0.1:5432/wealth_os_test
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: "5432"
-      POSTGRES_DB: wealth_quant_test
-      POSTGRES_USER: wealth_quant_test
-      POSTGRES_PASSWORD: wealth_quant_test
+      POSTGRES_DB: wealth_os_test
+      POSTGRES_USER: wealth_os_test
+      POSTGRES_PASSWORD: wealth_os_test
       REDIS_URL: redis://127.0.0.1:6379/0
     steps:
       - name: Checkout
