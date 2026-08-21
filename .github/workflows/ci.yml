@@ -80,8 +80,8 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
-      - name: Install frozen API dependencies with WealthQuant optimization and Qlib runtimes
-        run: uv sync --project apps/api --frozen --dev --extra quant-optimization --extra quant-qlib
+      - name: Install frozen API dependencies with WealthQuant source, optimization and Qlib runtimes
+        run: uv sync --project apps/api --frozen --dev --extra quant-sources-cn --extra quant-optimization --extra quant-qlib
       - name: Validate API, WealthQuant gateway and exact skip set
         run: ./scripts/wealth-os-ci api
 

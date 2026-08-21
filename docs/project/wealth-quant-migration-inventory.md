@@ -138,4 +138,4 @@ M0 已把当前迁移对象登记为可审计台账，但没有迁移代码、�
 python3 scripts/verify_wealth_quant_migration_inventory.py
 ```
 
-台账与[迁移重构计划](wealth-quant-migration-plan.md)、[当前能力处置清单](wealth-os-current-capability-inventory.md)和[事实所有权矩阵](wealth-os-fact-ownership.md)冲突时，本台账对“从 WealthOS 迁往 WealthQuant”的技术处置优先；产品需求和 WealthOS 业务事实仍由各自权威文档管理。
+台账与[迁移关闭记录](wealth-quant-migration-plan.md)、[当前能力处置清单](wealth-os-current-capability-inventory.md)和[事实所有权矩阵](wealth-os-fact-ownership.md)冲突时，本台账只对 M0 时点的迁移来源事实优先；当前开发顺序以[WealthOS 开发计划](wealth-os-development-plan.md)为准，当前产品需求和业务事实仍由各自权威文档管理。

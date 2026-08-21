@@ -4252,7 +4252,6 @@ name = "wealth-os-api"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "akshare" },
     { name = "alembic" },
     { name = "boto3" },
     { name = "celery", extra = ["redis"] },
@@ -4267,7 +4266,6 @@ dependencies = [
     { name = "pyjwt" },
     { name = "pypdf" },
     { name = "sqlalchemy" },
-    { name = "tushare" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "wealth-quant" },
 ]
@@ -4278,6 +4276,9 @@ quant-optimization = [
 ]
 quant-qlib = [
     { name = "wealth-quant", extra = ["qlib"] },
+]
+quant-sources-cn = [
+    { name = "wealth-quant", extra = ["sources-cn"] },
 ]
 
 [package.dev-dependencies]
@@ -4290,7 +4291,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "akshare", specifier = ">=1.17.0" },
     { name = "alembic", specifier = ">=1.14.0" },
     { name = "boto3", specifier = ">=1.43.51" },
     { name = "celery", extras = ["redis"], specifier = ">=5.5.0" },
@@ -4305,13 +4305,13 @@ requires-dist = [
     { name = "pyjwt", specifier = ">=2.10.0" },
     { name = "pypdf", specifier = ">=5.0,<6.0" },
     { name = "sqlalchemy", specifier = ">=2.0.36" },
-    { name = "tushare", specifier = ">=1.4.29" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32.0" },
     { name = "wealth-quant", path = "vendor/wealth_quant-0.1.0a6-py3-none-any.whl" },
     { name = "wealth-quant", extras = ["optimization"], marker = "extra == 'quant-optimization'", path = "vendor/wealth_quant-0.1.0a6-py3-none-any.whl" },
     { name = "wealth-quant", extras = ["qlib"], marker = "extra == 'quant-qlib'", path = "vendor/wealth_quant-0.1.0a6-py3-none-any.whl" },
+    { name = "wealth-quant", extras = ["sources-cn"], marker = "extra == 'quant-sources-cn'", path = "vendor/wealth_quant-0.1.0a6-py3-none-any.whl" },
 ]
-provides-extras = ["qlib-import", "quant-optimization", "quant-qlib"]
+provides-extras = ["quant-sources-cn", "quant-optimization", "quant-qlib"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -4343,6 +4343,10 @@ qlib = [
     { name = "protobuf" },
     { name = "pyqlib" },
     { name = "setuptools" },
+]
+sources-cn = [
+    { name = "akshare" },
+    { name = "tushare" },
 ]
 
 [package.metadata]

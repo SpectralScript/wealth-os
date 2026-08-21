@@ -15,7 +15,7 @@ REQUIREMENT_ID_PATTERN = re.compile(
 )
 ALLOWED_PRIORITIES = {"P0", "P1", "P2"}
 ALLOWED_STATUSES = {"STRONG", "PARTIAL", "MISSING", "MISALIGNED"}
-STAGE_PATTERN = re.compile(r"R\d{2}")
+STAGE_PATTERN = re.compile(r"OS\d{2}")
 
 
 @dataclass(frozen=True)

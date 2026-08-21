@@ -6,14 +6,14 @@
   "contains_personal_data": false,
   "contains_real_market_data": false,
   "license": "CC0-1.0",
-  "target_contract_status": "REFERENCE_R02",
+  "target_contract_status": "REFERENCE_OS02",
   "files": {
-    "README.md": "87571edc66d905bf15571aa89a5e3687c4324695b549b59815f3e9e361f84eab",
+    "README.md": "c69ca09ce905279df01cd4e1ec96a7a026d9d423b232ca49f25f556357096117",
     "comparisons.json": "4a9b63a68a5a062b604c2f189a20761dd78cdb618325a5ddb9afd1875d11c55a",
     "data-snapshot.json": "9eb27f9148610c9eaed981200b3dcde53bfc7ecd8ea95ad7201c93ddaaf54e12",
     "execution-environment.json": "5dabdbb80158d2744cf6c4ba0978f29c66febe2c4bd65551b9004c3dcb10b77a",
     "expected-contract.json": "ea29c1d18f14e33446bc265baf60d4a2efe755895a4335cc4d2575973a09d6cd",
-    "project.json": "e8e5ec01973e00bbdc27da333f218b3408933707290d28870d6ffd260411b590",
+    "project.json": "2de63024175beef4ffaaf725c5665164fe15f21bc02b585b8f39e18af4ea9b5f",
     "results.json": "2afabe1ff3a485e9f6ae266d0f732ffc59daba62a5b379c21a0ec66aede7a676",
     "runs.json": "26e7e0dd06bd3812e2cae9f1da3d5086e40f50fc07b7c36f946221047399bfd4",
     "strategy-versions.json": "5226ed2df61f3197eae952290754c80b7e7a2beb5cd6e40bfcd67d2e71ff3d76"

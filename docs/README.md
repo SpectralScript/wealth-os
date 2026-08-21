@@ -1,23 +1,19 @@
 # WealthOS 文档
 
-当前文档按职责分为产品与架构、开发、运维、参考和工程契约五类。仓库只保留仍约束当前产品或代码的内容；历史通过 Git、PR、CI 和发布制品查询。
+当前文档按职责分为产品与架构、开发、运维、参考和工程契约五类。默认从当前状态、稳定架构和
+开发计划进入；仍被自动门禁引用的 M0—M6 记录作为已关闭迁移证据保留，不代表当前版本、运行状态
+或下一步计划。更细的历史过程通过 Git、PR、CI 和发布制品查询。
 
 ## 开始阅读
 
-1. [产品边界](overview/product-boundaries.md)
-2. [系统架构](overview/system-architecture.md)
-3. [WealthQuant 集成架构](overview/wealth-quant-integration.md)
-4. [迁移重构计划](project/wealth-quant-migration-plan.md)
+1. [当前代码状态](project/status.md)
+2. [产品边界](overview/product-boundaries.md)
+3. [系统架构](overview/system-architecture.md)
+4. [WealthQuant 集成架构](overview/wealth-quant-integration.md)
 5. [WealthQuant 兼容矩阵](project/wealth-quant-compatibility-matrix.md)
-6. [M0 迁移台账](project/wealth-quant-migration-inventory.md)
-7. [M1 数据契约兼容边界](project/wealth-quant-m1-data-contract.md)
-8. [M6.7 Gateway 与 Worker](project/wealth-quant-m6-7-gateway-worker.md)
-9. [M6.8 development 权威切换](project/wealth-quant-m6-8-development-authority.md)
-10. [M6.9 事实归属、旧代码清理和独立发布](project/wealth-quant-m6-9-ownership-cleanup-release.md)
-10. [当前代码状态](project/status.md)
-11. [开发路线](project/wealth-os-development-plan.md)
-12. [本地开发](development/local-development.md)
-13. [测试指南](development/testing.md)
+6. [开发计划](project/wealth-os-development-plan.md)
+7. [本地开发](development/local-development.md)
+8. [测试指南](development/testing.md)
 
 涉及前端实现时，还必须完整阅读[前端 UI 开发规范](development/frontend-ui.md)。
 
@@ -70,12 +66,13 @@
 
 - [项目文档导航](project/README.md)
 - [当前代码状态](project/status.md)
-- [开发路线](project/wealth-os-development-plan.md)
-- [WealthQuant 迁移重构计划](project/wealth-quant-migration-plan.md)
+- [开发计划](project/wealth-os-development-plan.md)
+- [已关闭的 WealthQuant 迁移记录](project/wealth-quant-migration-plan.md)
 - [WealthQuant 兼容矩阵](project/wealth-quant-compatibility-matrix.md)
 - [WealthQuant M0 迁移台账](project/wealth-quant-migration-inventory.md)
 - [WealthQuant M1 数据契约兼容边界](project/wealth-quant-m1-data-contract.md)
 - [WealthQuant M6.9 事实归属、旧代码清理和独立发布](project/wealth-quant-m6-9-ownership-cleanup-release.md)
+- [M6.24 第三方依赖归属](project/wealth-quant-m6-24-third-party-dependency-ownership.md)
 - [当前实现映射](project/wealth-os-implementation-map.md)
 - [当前能力处置清单](project/wealth-os-current-capability-inventory.md)
 - [需求追踪矩阵](project/wealth-os-requirement-traceability.md)
@@ -87,8 +84,9 @@
 
 ## 文档维护规则
 
-- 当前代码事实只写入 `project/status.md` 和受自动校验约束的实现映射。
-- 长期开发方向只写入 `project/wealth-os-development-plan.md`，并且只使用 `R01` 至 `R07` 一套阶段编号。
+- 当前代码事实只写入 `project/status.md`、稳定架构文档和受自动校验约束的实现映射。
+- 长期开发方向只写入 `project/wealth-os-development-plan.md`，并且只使用 `OS01` 至 `OS07` 一套阶段编号。
 - 每轮实现细节、命令结果和残余风险保存在当前 issue、PR、CI 或发布制品中，不回填为仓库内的开发流水。
 - 测试方法写入 `development/testing.md`，运行操作写入 `operations/`。
-- 不建立历史计划、变更记录、旧任务队列或 archive；已无当前用途的文档直接删除。
+- M0—M6 文档只因机器门禁、迁移审计或回滚证据而保留；其中的“当前”“下一步”和旧版本号均按
+  文档日期解释。已无当前约束或审计用途的过程资料直接删除，不再新增阶段流水或 archive。

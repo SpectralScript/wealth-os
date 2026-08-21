@@ -6,7 +6,7 @@
   "contains_personal_data": false,
   "contains_external_full_text": false,
   "license": "CC0-1.0",
-  "target_contract_status": "REFERENCE_R03",
+  "target_contract_status": "REFERENCE_OS03",
   "files": {
     "README.md": "9fc8e8cee961049a1b807c55119f375bf45e1c354e0420ebb5a370fb7732730d",
     "activity.json": "a640d0f7712b7d7c6a8ce0044ba3da77f02f69e9e341524f6b20ee7573068902",

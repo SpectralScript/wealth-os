@@ -1,7 +1,7 @@
 # WealthOS 遗留执行与数据最终处置清单
 
 > 状态：当前数据处置约束；历史外部执行源码删除已验证
-> 最后核验：2026-08-12
+> 最后核验：2026-08-20
 > 机器可读清单：`docs/project/wealth-os-legacy-execution-disposition.json`
 
 ## 1. 结论与边界
@@ -15,14 +15,29 @@
 
 历史清理已经按用户决策删除 PaperBroker 与真实 connector，但没有启动或调用 connector，也没有读取或输出 secret、token、加密引用和券商原始敏感 payload。历史成交、费用、公司行动、离线对账单及核对证据永远不作为删除候选。
 
-## 2. 只读运行时核验
+## 2. 运行时核验与已执行卷处置
 
-2026-08-11 的核验结果如下：
+2026-08-11 的初始 SQLite 核验只证明当时本地文件中的跟踪表为零，不能代表旧 Docker 数据卷。
+2026-08-20 已按明确删除授权完成独立 Docker 审计与处置：
 
-- 当前 `wealth-os-development` Compose 项目没有容器。
-- 本仓库 `apps/api/wealth_quant.db` 以 SQLite `mode=ro` 打开；25 张跟踪表中存在 17 张，共 0 行；非 `simulated` 活动订单、危险 FX submission 均为 0 行。
-- Docker 中另有一个已停止的旧项目 `wealth-quant-development`，其 PostgreSQL 数据卷 `wealth-quant-development_postgres_data` 创建于 2026-07-14。该卷属于另一工作目录，尚未启动或读取，归入“隔离待核验”，不能以本地 SQLite 的零行结果代替其审计结论。
-- 当前 SQLite 尚未包含全部较新 FX submission 与 broker statement 表，表缺失表示 schema 未落地，不表示旧数据不存在。
+- 精确核验 8 个旧卷，均带 `wealth-quant-development` 或 `wealth-quant` Compose 标签，且没有运行中或
+  已停止容器引用；当前 `wealth-os-development_wealth_quant_runtime_data` 明确排除并保持存在。
+- 开发 PostgreSQL 副本包含 PG17 主库、137 张用户表、约 2,979 行和 Alembic
+  `20260801_0115`；另 3 个研究数据库没有用户表。更早的 PostgreSQL 主库没有用户表。
+- 开发 Redis RDB 校验有效，包含 5 个无过期键；更早的 Redis RDB 有效且包含 0 个键。artifact 卷
+  包含 110 个 manifest、分区和研究结果文件；venv、Next 与 node_modules 三个卷仅含可重建依赖/缓存。
+- 删除前已把两个 PostgreSQL、两个 Redis 和一个 artifact 卷只读归档到
+  `/Users/dengcy/Code/wealth-atlas/.backups/wealth-quant-volume-retirement-20260820`，并逐项通过
+  gzip/tar 与 SHA-256 校验；缓存卷按设计不归档。
+- 8 个旧卷随后按完整名称删除，反查剩余为 0；未执行 `docker volume prune`。当前 WealthOS API、
+  PostgreSQL、Redis 与 Web 健康，临时 PostgreSQL 审计容器和卷均已清理。
+
+上述卷处置只关闭已核验的旧本地 Docker 载荷，不改变下文对历史业务表、secret、外部事实和保留期的
+约束。2026-08-11 的 SQLite 文件仍可作为当时证据读取：
+
+- `apps/api/wealth_quant.db` 曾以 SQLite `mode=ro` 打开；25 张跟踪表中存在 17 张，共 0 行；非
+  `simulated` 活动订单、危险 FX submission 均为 0 行。
+- SQLite 当时未包含全部较新 FX submission 与 broker statement 表；表缺失只表示 schema 未落地。
 
 只读审计命令：
 

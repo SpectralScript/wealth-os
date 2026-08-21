@@ -38,7 +38,7 @@ QuantGateway/Worker 接线。
 需要直接使用宿主机依赖时，等价的核心检查为：
 
 ```bash
-uv sync --project apps/api --frozen --dev
+uv sync --project apps/api --frozen --dev --extra quant-sources-cn --extra quant-optimization
 uv run --directory apps/api ruff check .
 uv run --directory apps/api mypy app
 uv run --directory apps/api python -m pytest tests
@@ -70,9 +70,9 @@ GitHub Actions 与本地开发共用以下入口，不要在 workflow 中复制�
 
 `policy`、`api`、`web` 是每次变更必过集合；`full` 在 linux/arm64 周度和手工执行。M6.18C
 删除旧 Data Platform S3 实现后，对应外部 S3 测试、独立 job 与条件 skip 已一并退役；核心 API
-测试不允许 pytest skip。API job 在所有架构安装 `quant-optimization`，amd64 另外安装
-`quant-qlib`，以已发布的 WealthQuant extras 提供运行时；WealthOS 不再登记平台内 Qlib 测试或
-arm64 Qlib skip。
+测试不允许 pytest skip。API job 在所有架构安装 `quant-sources-cn` 与 `quant-optimization`，amd64
+另外安装 `quant-qlib`，以已发布的 WealthQuant extras 提供来源、优化和 Qlib 运行时；WealthOS
+不再直接声明 AKShare、Tushare 或量化数值依赖，也不登记平台内 Qlib 测试或 arm64 Qlib skip。
 
 门禁、runner、冷/热预算、超时、skip 和 npm advisory 的机器权威是
 [CI policy](../../.github/ci-policy.json)。
@@ -87,7 +87,7 @@ arm64 Qlib skip。
 uv run --directory apps/api pytest tests/test_python_package_architecture.py tests/test_standalone_standard_data_runtime.py -q
 uv run --directory apps/api pytest tests/test_auth.py -q
 uv run --directory apps/api pytest tests/test_data_platform_catalog_api.py tests/test_standard_data_module.py -q
-uv run --directory apps/api pytest tests/test_data_platform_tushare_connector.py tests/test_data_platform_akshare_connector.py -q
+uv run --directory apps/api pytest tests/test_source_control_plane.py tests/test_wealth_quant_gateway.py -q
 uv run --directory apps/api pytest tests/test_watchlist_api.py tests/test_news_api.py -q
 uv run --directory apps/api pytest tests/test_portfolio_api.py tests/test_risk_api.py -q
 uv run --directory apps/api pytest tests/test_order_state_machine.py tests/test_trading_api.py -q

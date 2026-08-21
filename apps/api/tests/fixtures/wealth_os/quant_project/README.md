@@ -17,7 +17,7 @@
 `comparable`，失败/取消运行因没有完整结果而 `not_comparable`。challenger 虽然收益更高，
 但波动、回撤、换手和费用也更高，不能只按收益自动排名；样本禁止自动排名、自动采用策略或自动创建订单。
 
-本制品只冻结 `REFERENCE_R02` 参考契约。当前 `ResearchRun`/`JobRun`、
+本制品只冻结 `REFERENCE_OS02` 参考契约。当前 `ResearchRun`/`JobRun`、
 `StrategyVersion` 和回测引擎可作为后续映射基础，但本目录不会触发真实回测、调度或组合写入。
 
 校验命令：

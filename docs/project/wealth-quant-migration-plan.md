@@ -1,9 +1,13 @@
-# WealthQuant 迁移重构计划
+# WealthQuant 迁移关闭记录
 
-类型：当前迁移计划
-状态：已关闭（development-only；M0—M6.22 已完成，关闭状态为 `CLOSED_DEVELOPMENT_SCOPE`）
-最后核验：2026-08-20
-权威范围：WealthOS 现有数据/量化核心的处置、顺序、切换、验证与清理
+类型：已关闭迁移证据（非开发计划）
+状态：已关闭（development-only；M0—M6.24 已完成，关闭状态为 `CLOSED_DEVELOPMENT_SCOPE`）
+最后核验：2026-08-21
+权威范围：已完成的 WealthOS 数据/量化核心处置、切换、验证、清理与目标环境回滚证据
+
+> 本文因机器门禁、迁移审计和回滚取证保留，不再承担开发排序或“下一步”。当前开发只遵循
+> [WealthOS 开发计划](wealth-os-development-plan.md)；WealthQuant 自身工作只遵循其仓库中的
+> `docs/project/development-plan.md`。
 
 ## 目标
 
@@ -62,7 +66,8 @@ WealthQuant `0.1.0a6` 生成 wheel/sdist/release manifest，WealthOS 只保留�
 校验的 wheel。详见[M6.9 状态](wealth-quant-m6-9-ownership-cleanup-release.md)。
 
 M6.10 已完成双仓库本地定版准备并把远端归属纠正为 `SpectralScript/wealth-os` 与
-`SpectralScript/wealth-quant`；按当前要求未执行认证、push、tag 或真实发布验证。
+`SpectralScript/wealth-quant`；该切片当时未执行认证、push、tag 或真实发布验证。后续在明确授权下
+已发布 WealthOS 当前分支，并为 WealthQuant a6 创建、验证和推送签名 tag `v0.1.0a6`。
 
 M6.11 已物理删除 WealthOS 内旧 Python 源码执行器、参数扫描/vectorbt/滚动验收实现、Sandbox
 Gateway 与旧 Worker 分流，并移除四个 `/backtests/python/*` 创建入口。历史运行、制品、回测和策略
@@ -120,11 +125,21 @@ staging/production 部署仍按目标环境重新执行 M6.1 与发布手册。�
 [M6.21](wealth-os-m6-21-contract-gates.md)与
 [M6.22](wealth-os-m6-22-delivery-freeze.md)。
 
-## 与 R01—R07 的关系
+M6.23 已把 PostgreSQL、SQLite、ClickHouse、MinIO、备份与 Compose 运维身份收敛为 WealthOS，
+保留 WealthQuant runtime/artifact 技术身份；M6.24 已移除 WealthOS 对 AKShare/Tushare 等量化第三方
+包的直接声明，来源、优化与 Qlib 运行时只经固定 a6 extras 安装。详见
+[M6.23](wealth-os-m6-23-operations-identity-cleanup.md)与
+[M6.24](wealth-quant-m6-24-third-party-dependency-ownership.md)。
 
-- R01 先完成边界冻结、数据契约、黄金样本、WealthQuant Q01/Q02 起点和 WealthOS QuantGateway；不继续扩展平台内公共 Python 门面。
-- R01/R02 完成 L1—L4、量化实验、模型和回测核心迁移，并把数据页面/API 切到 adapter。
-- R03—R07 只在需要量化结果时消费公开制品；研究、组合、风险、决定、任务和 AI 继续是 WealthOS 平台域。
+分离后的本机收尾也已完成：旧单体工作树已退出正式源码路径；8 个旧 WealthQuant Docker 卷经标签、
+引用和内容审计后，5 个数据卷先完成只读归档与 SHA-256 校验，再按精确名称删除，当前 WealthOS runtime
+卷保持存在。卷证据与恢复位置见[遗留执行最终处置清单](wealth-os-legacy-execution-disposition.md)。
+
+## 与 OS01—OS07 的关系
+
+- OS01 先完成边界冻结、数据契约、黄金样本、WealthQuant Q01/Q02 起点和 WealthOS QuantGateway；不继续扩展平台内公共 Python 门面。
+- OS01/OS02 完成 L1—L4、量化实验、模型和回测核心迁移，并把数据页面/API 切到 adapter。
+- OS03—OS07 只在需要量化结果时消费公开制品；研究、组合、风险、决定、任务和 AI 继续是 WealthOS 平台域。
 
 迁移不建立第二套阶段编号。具体实现任务进入当前 issue/PR；WealthQuant 自己使用 Q01—Q06 开发阶段。
 
@@ -188,7 +203,7 @@ PyPortfolioOpt 旧结果；显式切换后 WealthQuant/CVXPY 失败将拒绝请�
 
 以上验收已由 M6.15 在 development-only 边界内关闭，并由 M6.16 补齐前端消费契约、M6.17 固定
 单一量化权威。后续功能分别进入
-WealthQuant 自身路线或 WealthOS `R01—R07`；首次 staging/production 部署按目标环境重新执行迁移门禁。
+WealthQuant 自身路线或 WealthOS `OS01—OS07`；首次 staging/production 部署按目标环境重新执行迁移门禁。
 
 ## 回滚
 

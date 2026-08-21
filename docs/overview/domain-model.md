@@ -25,7 +25,7 @@
 | 连接 | Connection | Capability、AuthorizationReference、HealthCheck、SyncCursor |
 | AI | AIRequest | AICandidate、Citation、HumanDisposition、PromptVersion |
 
-数据库中暂存的旧表和类不等于目标聚合。迁移与退役顺序由[开发路线](../project/wealth-os-development-plan.md)管理。
+数据库中暂存的旧表和类不等于目标聚合。迁移与退役顺序由[开发计划](../project/wealth-os-development-plan.md)管理。
 
 ## 关键关系
 

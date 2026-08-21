@@ -34,11 +34,11 @@ broker API 请求、生成订单、自动批准、自动应用外部事实和后
 仓库当前已有 `RiskSnapshot`、`RebalanceProposal`、历史 `ReconciliationRun/Issue`、订单/交易记录和
 多类 Daily/Trade/Monthly Review，但还没有正式 `Decision`、`DecisionEvidence`、
 `ManualExecutionRecord`、`ExternalTradeFact`、统一 `Review`、`AttributionFinding` 或
-`ImprovementAction`。历史对账仍绑定 broker/order，不能冒充 R04 只读外部事实目标模型。
+`ImprovementAction`。历史对账仍绑定 broker/order，不能冒充 OS04 只读外部事实目标模型。
 
-因此本制品只冻结 `REFERENCE_R04_R05` 参考 fixture，不新增生产 API、数据库迁移、
-外部连接、订单、Worker 或前端页面。正式风险、建议、决策和手工事实模型由 R04 实施；
-统一复盘与改进行动由 R05 实施。本样本不授权恢复任何券商写适配器或真实订单路径。
+因此本制品只冻结 `REFERENCE_OS04_OS05` 参考 fixture，不新增生产 API、数据库迁移、
+外部连接、订单、Worker 或前端页面。正式风险、建议、决策和手工事实模型由 OS04 实施；
+统一复盘与改进行动由 OS05 实施。本样本不授权恢复任何券商写适配器或真实订单路径。
 
 ## 验证
 

@@ -27,9 +27,9 @@ FROM base AS development
 ARG TARGETARCH
 
 RUN case "${TARGETARCH:-amd64}" in \
-      amd64) uv sync --frozen --dev --extra quant-optimization --extra quant-qlib ;; \
+      amd64) uv sync --frozen --dev --extra quant-sources-cn --extra quant-optimization --extra quant-qlib ;; \
       *) echo "目标 Linux 架构 ${TARGETARCH} 没有 pyqlib 0.9.7 wheel，安装核心开发依赖；Qlib 任务将由具备 WealthQuant qlib extra 的 Worker 执行。" \
-        && uv sync --frozen --dev --extra quant-optimization ;; \
+        && uv sync --frozen --dev --extra quant-sources-cn --extra quant-optimization ;; \
     esac
 
 COPY apps/api /app/apps/api
@@ -48,7 +48,7 @@ CMD ["uv", "run", "python", "-m", "pytest", "-q", "tests"]
 
 FROM base AS production
 
-RUN uv sync --frozen --no-dev --extra quant-optimization
+RUN uv sync --frozen --no-dev --extra quant-sources-cn --extra quant-optimization
 
 COPY apps/api /app/apps/api
 

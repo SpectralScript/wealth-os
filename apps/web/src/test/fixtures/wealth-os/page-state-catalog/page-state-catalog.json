@@ -3,7 +3,7 @@
   "schema_version": 1,
   "synthetic": true,
   "license": "CC0-1.0",
-  "target_contract_status": "REFERENCE_R01_R07",
+  "target_contract_status": "REFERENCE_OS01_OS07",
   "state_codes": ["LOADING", "EMPTY", "READY", "WAITING_HUMAN", "BLOCKED", "FAILED", "RECOVERY"],
   "viewport_ids": ["desktop-workspace", "narrow-review"],
   "surfaces": [
@@ -16,7 +16,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "PLATFORM_PROJECTION",
       "requirement_ids": ["HOME-01", "HOME-02", "HOME-03", "HOME-05", "HOME-06"],
-      "implementation_stages": ["R05"],
+      "implementation_stages": ["OS05"],
       "data_contract": ["as_of", "source", "status", "next_action", "owner_link"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["today_summary", "needs_attention", "risk_and_data_health", "recent_work"], "primary_action_placement": "page_header"},
@@ -41,7 +41,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "DATA",
       "requirement_ids": ["DATA-01", "DATA-05", "DATA-06", "DATA-07", "DATA-10", "DATA-12"],
-      "implementation_stages": ["R01"],
+      "implementation_stages": ["OS01"],
       "data_contract": ["as_of", "source", "release", "quality_status", "lineage", "recovery_action"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["source_catalog", "source_health", "standard_data_catalog", "standard_data_read"], "primary_action_placement": "page_header"},
@@ -66,7 +66,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "RESEARCH",
       "requirement_ids": ["RES-03", "RES-04", "RES-05", "RES-06", "RES-08", "RES-11"],
-      "implementation_stages": ["R03"],
+      "implementation_stages": ["OS03"],
       "data_contract": ["as_of", "material_locator", "evidence_direction", "hypothesis_version", "connection_health"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["project_header", "hypothesis", "support_and_oppose_evidence", "materials", "conclusion"], "primary_action_placement": "page_header"},
@@ -91,7 +91,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "QUANT",
       "requirement_ids": ["QNT-01", "QNT-02", "QNT-04", "QNT-05", "QNT-07", "QNT-10"],
-      "implementation_stages": ["R02"],
+      "implementation_stages": ["OS02"],
       "data_contract": ["dataset_snapshot", "code_version", "parameters", "environment", "fingerprint", "comparability"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["project_header", "run_status", "metrics", "comparison", "artifacts"], "primary_action_placement": "page_header"},
@@ -116,7 +116,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "PORTFOLIO",
       "requirement_ids": ["PTF-02", "PTF-03", "PTF-04", "PTF-07", "PTF-11", "PTF-12"],
-      "implementation_stages": ["R04"],
+      "implementation_stages": ["OS04"],
       "data_contract": ["as_of", "account", "currency", "valuation_source", "ledger_version", "reconciliation_status"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["valuation_summary", "accounts_and_cash", "positions", "transactions", "performance"], "primary_action_placement": "page_header"},
@@ -141,7 +141,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "RISK",
       "requirement_ids": ["RSK-01", "RSK-03", "RSK-06", "RSK-07", "RSK-09", "RSK-11"],
-      "implementation_stages": ["R04"],
+      "implementation_stages": ["OS04"],
       "data_contract": ["as_of", "portfolio_snapshot", "model_version", "data_status", "threshold", "impact_links"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["risk_summary", "issues", "exposures", "scenarios", "impact_links"], "primary_action_placement": "page_header"},
@@ -166,7 +166,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "DECISION",
       "requirement_ids": ["DEC-02", "DEC-03", "DEC-06", "DEC-07", "DEC-08", "DEC-09", "DEC-10"],
-      "implementation_stages": ["R04"],
+      "implementation_stages": ["OS04"],
       "data_contract": ["proposal_version", "evidence_refs", "human_disposition", "decision_snapshot", "external_fact_status", "audit"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["needs_decision", "evidence_and_conflicts", "impact", "action_list", "external_facts"], "primary_action_placement": "page_header"},
@@ -191,7 +191,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "REVIEW",
       "requirement_ids": ["REV-01", "REV-02", "REV-03", "REV-04", "REV-08", "REV-09"],
-      "implementation_stages": ["R05"],
+      "implementation_stages": ["OS05"],
       "data_contract": ["knowledge_cutoff", "historical_snapshot_refs", "plan_vs_actual", "findings", "human_confirmation", "improvement_action"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["review_summary", "plan_vs_actual", "attribution", "unknowns", "improvement_actions"], "primary_action_placement": "page_header"},
@@ -216,7 +216,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "TASK",
       "requirement_ids": ["TASK-01", "TASK-03", "TASK-05", "TASK-06", "TASK-08", "TASK-12"],
-      "implementation_stages": ["R06"],
+      "implementation_stages": ["OS06"],
       "data_contract": ["business_object_ref", "task_status", "program_run_status", "waiting_reason", "next_action", "timeline"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["needs_attention", "my_tasks", "program_runs", "timeline", "schedules"], "primary_action_placement": "page_header"},
@@ -241,7 +241,7 @@
       "page_type": "OVERVIEW",
       "fact_owner": "PLATFORM_CONNECTION",
       "requirement_ids": ["SYS-04", "SYS-05", "SYS-08", "SYS-10", "CONN-07", "CONN-10"],
-      "implementation_stages": ["R01", "R03", "R07"],
+      "implementation_stages": ["OS01", "OS03", "OS07"],
       "data_contract": ["connection_scope", "authorization_metadata", "health", "last_sync", "backup_status", "diagnostic_action"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["profile_and_preferences", "connections", "privacy", "backup", "system_health"], "primary_action_placement": "page_header"},
@@ -266,7 +266,7 @@
       "page_type": "OVERLAY",
       "fact_owner": "AI_CANDIDATE",
       "requirement_ids": ["AI-01", "AI-02", "AI-03", "AI-07", "AI-08", "AI-11"],
-      "implementation_stages": ["R07"],
+      "implementation_stages": ["OS07"],
       "data_contract": ["context_scope", "prompt_version", "model", "citations", "candidate_status", "human_disposition"],
       "responsive": {
         "desktop": {"pattern": "desktop-workspace", "content_order": ["context_scope", "conversation", "citations", "candidate_actions", "privacy"], "primary_action_placement": "drawer_footer"},

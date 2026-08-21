@@ -12,7 +12,7 @@
 - [测试指南](testing.md)：测试分层、最小 CI、全量验证、领域定向测试和前端图形化测试。
 - [WealthOS 后端开发规范](backend-architecture.md)：FastAPI 模块化单体、内部用例、WealthQuant adapter、API/Worker 和架构守卫。
 - [前端 UI 开发规范](frontend-ui.md)：shadcn/ui、组件边界、表单、样式和交互约束。
-- [R01 数据开发入口](r01-data-foundation.md)：PIT、Universe、Feature 与 Dataset 纵向切片的代码边界和接入顺序。
+- [OS01 数据开发入口](os01-data-foundation.md)：PIT、Universe、Feature 与 Dataset 纵向切片的代码边界和接入顺序。
 
 ## 标准开发闭环
 

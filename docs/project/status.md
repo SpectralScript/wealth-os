@@ -5,7 +5,8 @@
 最后核验：2026-08-20
 权威范围：当前仓库已经实现的能力、可用入口、明确缺口和下一阶段位置
 
-本文只描述当前代码，不复述旧开发阶段、旧任务编号或历史验收流水。未来方向见[开发路线](wealth-os-development-plan.md)。
+本文的总览、技术结构和领域章节描述当前代码。中间保留一段已关闭迁移摘要，仅用于链接机器证据；
+摘要中的阶段版本和当时状态不是当前运行事实。未来方向见[开发计划](wealth-os-development-plan.md)。
 
 ## 总览
 
@@ -56,7 +57,13 @@ infra / compose*.yml / scripts
 `wealth_os` 进程内门面、`wealth_quant_data` client 及 Python 研究/回测执行链已移出工程。平台继续
 保留数据目录、历史研究/回测读取、风险业务语义和治理事实，不得把这些平台职责误删或反向迁入 WQ。详见
 [集成架构](../overview/wealth-quant-integration.md)、[兼容矩阵](wealth-quant-compatibility-matrix.md)与
-[迁移计划](wealth-quant-migration-plan.md)。
+[迁移关闭记录](wealth-quant-migration-plan.md)。
+
+## 已关闭迁移摘要（历史证据）
+
+以下 M6 摘要按各记录完成时点解释。当前发布身份为 WealthQuant `0.1.0a6`，签名 tag
+`v0.1.0a6` 已发布；WealthOS 远端分支已建立。当前依赖、数据库身份和运行边界以本文其它章节、
+[兼容矩阵](wealth-quant-compatibility-matrix.md)及实际 lock/Compose 为准。
 
 M6.1 已提供生产强制只读盘点 CLI：数据库会话固定 `default_transaction_read_only=on`，对象存储仅
 允许 `ListObjectsV2/GetObject`。项目所有者已确认从未部署 production/staging，当前只进行
@@ -123,7 +130,8 @@ M6.15 已完成迁移关闭审计，状态为 `CLOSED_DEVELOPMENT_SCOPE`。15 �
 单向依赖、不可变发布消费、唯一 Gateway/Worker、L1—L4 与全部量化技术事实归属、旧 writer 关闭及
 历史数据保护；development 没有未处置 blocker。项目从未部署 staging/production。WealthQuant a6
 签名提交已 fast-forward 到远端 `main`，远端 workflow 已移除 PyPI environment、OIDC 写权限和发布命令；
-当前没有 a6 tag，WealthOS 也未推送，任何版本均禁止向 PyPI 发布。详见
+该记录完成时尚未创建 a6 tag 或推送 WealthOS，随后已完成签名 `v0.1.0a6` tag 与 WealthOS 分支发布。
+release workflow 仍只构建验证制品，不向 PyPI 发布。详见
 [M6.15 关闭审计](wealth-quant-m6-15-migration-closure-audit.md)。
 
 M6.16 已完成前端消费面纠偏：标的详情、再平衡和研究 client 不再调用已删除的 Strategy、Signal、
@@ -202,15 +210,16 @@ M6.22 已完成 development 发布准入固化：所有架构与 production 显�
 
 当前标准数据目录包含 27 项 WealthQuant Snapshot 产品投影，覆盖证券身份、交易日历、日 K、停复牌、复权因子、公司行动、财务、指数、基金、宏观与利率等量化输入。原 3 项 live 契约已在 M6.18C 退役；平台不再提供通用 DataAsset 目录或第二套 L1—L4 分区物化链路。
 
-已经实现：
+当前 WealthOS 保留的平台数据能力：
 
 - 独立来源控制面：WealthQuant capability 投影、凭证引用、启停、健康观察与配置审计。
-- DataContract、MaterializationDefinition、SourceSelectionPolicy、QualityPolicy 和 AutomationPolicy。
-- DataRun、TaskRun DAG、分区、lease、checkpoint、重试、outbox 和独立 Worker。
-- 可选 RawObject 传输证据、分层 Canonical Parquet、物化结果、质量结果、QualityIssue、DatasetSnapshot 和 AssetRelease。
-- 固定治理快照（DatasetSnapshot）/Release 的 DuckDB/Arrow 查询和完整 QueryReceipt。
-- development/local 与 production 数据面的明确分离，production 使用 S3 兼容对象存储和受控缓存。
-- Python SDK、受限 Agent 工具、Prometheus 指标、Grafana Dashboard 和告警规则。
+- 27 项标准产品目录投影，以及通过 QuantGateway 进行的 Snapshot catalog、manifest 分区和有界读取。
+- 数据/研究 Job 的平台编排、幂等、取消、超时、恢复、审计和用户可见状态。
+- WealthQuant runtime 与 artifact reference 的持久化挂载、健康检查和结构化错误映射。
+- 平台权限、secret 最小注入、来源配置审计和业务对象对量化制品的稳定引用。
+
+DataContract、Parquet、manifest、质量、lineage、PIT、DatasetSnapshot 和 QueryReceipt 的核心实现与
+技术事实均归 WealthQuant；它们不再由 WealthOS ORM、旧 Data Worker 或平台第三方来源包直接实现。
 
 当前主要问题不是在 WealthOS 内继续扩建数据平台，而是把已冻结的现有时间/数据契约接入 WealthQuant，并证明直接 Python 与平台 adapter 能生成相同的历史 Universe、Feature 与 DatasetSnapshot。WealthQuant M3 已用完全合成样本证明历史 PIT、L3 Universe/Feature/Label、L4 精确血缘和泄漏门禁；WealthOS 的 `cn_a_universe` 仍只有平台代码侧定义，尚未通过 QuantGateway 使用该能力，也未完成真实数据的 L3 分区持久化、生产物化或 Release 切换。
 
@@ -229,12 +238,12 @@ M6.22 已完成 development 发布准入固化：所有架构与 production 显�
 
 兄弟工程 WealthQuant 已完成固定 L4 上的 Experiment/Run、失败记录、安全内容寻址 Artifact、Ridge、参数扰动、Validation、append-only Model Registry、Qlib 受控端口与回测闭环，并已通过唯一 QuantGateway/Quant Worker 接入平台。现有 WealthOS ResearchRun/RunArtifact 只承担历史读取与业务治理，旧 writer 失败关闭。
 
-R01 首个纵向切片已经形成：WealthQuant `0.1.0a6` 可从固定 L2 STANDARD 历史执行 PIT，生成
+OS01 首个纵向切片已经形成：WealthQuant `0.1.0a6` 可从固定 L2 STANDARD 历史执行 PIT，生成
 UniverseSnapshot、简单动量 FeatureSnapshot 和 inference DatasetSnapshot，再生成研究信号并在下一
 交易日进入事件回测。WealthOS 只通过 QuantGateway 映射这一公共能力；直连与 Gateway 的三个 manifest、
 信号、回测和 workflow hash 已由同一黄金样本证明一致，重复运行复用 manifest，同日执行失败关闭。
 
-当前代码中的 walk-forward、Qlib、风险预算、优化和再平衡可作为新量化蓝图的实现起点，但不能据此声称已经具备完整决策支持链。特别是 5/20/40 日横截面与独立下侧风险、环境路由/模型可靠度/OOD、结构化事件/HumanInsight、建议状态和 PaperPortfolio 仍需按 R01—R04 分轮设计、实现和验收。
+当前代码中的 walk-forward、Qlib、风险预算、优化和再平衡可作为新量化蓝图的实现起点，但不能据此声称已经具备完整决策支持链。特别是 5/20/40 日横截面与独立下侧风险、环境路由/模型可靠度/OOD、结构化事件/HumanInsight、建议状态和 PaperPortfolio 仍需按 OS01—OS04 分轮设计、实现和验收。
 
 研究方面已经具备证券、自选股、行情、新闻和运行结果，但尚无正式的项目—材料—证据—假设—结论事实链。代表性 fixture 只用于验证目标语义，不代表这些产品能力已经上线。
 
@@ -262,19 +271,19 @@ UniverseSnapshot、简单动量 FeatureSnapshot 和 inference DatasetSnapshot，
 - 真实业务事件到 Task 的生成规则。
 - Task/ProgramRun 页面所需的真实投影、通知和搜索能力。
 
-现有 JobRun、DataRun 和 ResearchRun 继续承担当前执行。Task 产品化位于开发计划 R06，具体设计到对应开发轮次再确认。
+现有 JobRun、DataRun 和 ResearchRun 继续承担当前执行。Task 产品化位于开发计划 OS06，具体设计到对应开发轮次再确认。
 
 ## 当前主要缺口
 
 按当前开发顺序：
 
-1. R01：首个 PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测纵向切片已完成；下一步接入 A 股真实契约、复权/财务/证券历史、质量阻断和恢复演练，再形成平台查询回执与页面回读。
-2. R02：在现有量化页面框架中接入可复现运行、比较、复核和采用方式。
-3. R03：在现有研究页面框架中接入研究项目、材料、证据、假设和人工结论。
-4. R04：在组合、风险和决策页面框架中接入可信事实与人工决定流程。
-5. R05：在复盘与工作台框架中接入决定、结果和改进行动。
-6. R06：在任务页面框架中实现 Task、ProgramRun、通知和搜索。
-7. R07：最后实现受控 AI、完整导出恢复和发布验收。
+1. OS01：首个 PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测纵向切片已完成；下一步接入 A 股真实契约、复权/财务/证券历史、质量阻断和恢复演练，再形成平台查询回执与页面回读。
+2. OS02：在现有量化页面框架中接入可复现运行、比较、复核和采用方式。
+3. OS03：在现有研究页面框架中接入研究项目、材料、证据、假设和人工结论。
+4. OS04：在组合、风险和决策页面框架中接入可信事实与人工决定流程。
+5. OS05：在复盘与工作台框架中接入决定、结果和改进行动。
+6. OS06：在任务页面框架中实现 Task、ProgramRun、通知和搜索。
+7. OS07：最后实现受控 AI、完整导出恢复和发布验收。
 
 每一阶段的具体字段、API、页面、迁移和生产参数由用户在开发轮次开始时确认；中低频蓝图的核心链路和永久边界不再作为可任意删除的候选。
 
@@ -294,9 +303,10 @@ git log --oneline --decorate -8
 2. [系统架构](../overview/system-architecture.md)
 3. [WealthQuant 集成架构](../overview/wealth-quant-integration.md)
 4. 本文
-5. [迁移计划](wealth-quant-migration-plan.md)
-6. [开发路线](wealth-os-development-plan.md)
-7. [测试指南](../development/testing.md)
-8. 涉及前端时完整阅读[前端 UI 开发规范](../development/frontend-ui.md)
+5. [开发计划](wealth-os-development-plan.md)
+6. [测试指南](../development/testing.md)
+7. 涉及前端时完整阅读[前端 UI 开发规范](../development/frontend-ui.md)
+
+只有在处理首次非开发部署、回滚或迁移审计时，才额外阅读[迁移关闭记录](wealth-quant-migration-plan.md)和对应 M6 证据。
 
 代码、迁移、测试、运维和用户流程一致后，能力才能标记为可用。历史测试数字和旧计划结论不能替代当前工作树验证。

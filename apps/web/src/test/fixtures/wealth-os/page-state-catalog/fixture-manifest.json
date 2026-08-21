@@ -4,12 +4,12 @@
   "contains_personal_data": false,
   "contains_real_investment_data": false,
   "license": "CC0-1.0",
-  "target_contract_status": "REFERENCE_R01_R07",
+  "target_contract_status": "REFERENCE_OS01_OS07",
   "files": {
     "README.md": "a1736bc652a6db8301c1f9b0b12ffe3318b54d8c5d983689cc9a3849489e4bc9",
     "component-contract.json": "69f557c547c759e771b32c3ee66be0500824fef95d1c9c835c225a9a94148805",
     "expected-contract.json": "93c0c4fa76ad3c0c67023380dec3304a75fd16ba99f8dfe350ef2d0859ea2ea1",
     "journeys.json": "ed4f80e4671ac757dc520e947832eb06d59f76e118ec041c7f9e3c54c57029b7",
-    "page-state-catalog.json": "05db3ce9b4fdf78e697f3106a8228e8a17901dad506c93a776dcd565a70d2571"
+    "page-state-catalog.json": "2aa41dd2b40a190558d28b57a9408c013a68e2d5e3e092d08b46cafb0369a7ae"
   }
 }

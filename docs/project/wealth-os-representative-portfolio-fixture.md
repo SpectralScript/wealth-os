@@ -22,7 +22,7 @@
 
 现有 broker statement parser 可逐份读取三个单币种账户账单，并验证证券、时区、费用、公司行动、FX 证据和日终守恒。它有意不根据 `average_cost` 虚构税务 lot，也不提供多账户原子 onboarding 或手工资产身份/估值导入。
 
-因此 `initial-portfolio.json` 明确标为 `REFERENCE_R01_R04` 参考 fixture 契约；本制品只固定可信输入和预期，不新增生产导入 route、数据库迁移或外部连接。异常样本的完整预检、部分失败和恢复证据已由[导入失败与恢复样本](wealth-os-import-failure-fixtures.md)补齐。
+因此 `initial-portfolio.json` 明确标为 `REFERENCE_OS01_OS04` 参考 fixture 契约；本制品只固定可信输入和预期，不新增生产导入 route、数据库迁移或外部连接。异常样本的完整预检、部分失败和恢复证据已由[导入失败与恢复样本](wealth-os-import-failure-fixtures.md)补齐。
 
 ## 验证
 

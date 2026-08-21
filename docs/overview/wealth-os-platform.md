@@ -61,4 +61,4 @@ AI 助手是全局浮层或抽屉，不占用一级导航。内部 Workflow ID�
 
 ## 实现状态
 
-本文描述目标产品，不代表所有能力已经完成。当前代码事实见[当前状态](../project/status.md)，实施切片见[WealthOS 开发路线](../project/wealth-os-development-plan.md)。
+本文描述目标产品，不代表所有能力已经完成。当前代码事实见[当前状态](../project/status.md)，实施切片见[WealthOS 开发计划](../project/wealth-os-development-plan.md)。

@@ -43,7 +43,7 @@ JANUARY = TimeRange(
 DECISION = datetime(2026, 1, 3, 12, tzinfo=UTC)
 CREATED = datetime(2026, 1, 3, 13, tzinfo=UTC)
 EXECUTION_DATE = date(2026, 1, 4)
-GOLDEN_WORKFLOW_HASH = "sha256:297021d4f74eba349af10eb84ac49ae789a68ce1168c903f8e46d5c0dcc22399"
+GOLDEN_WORKFLOW_HASH = "sha256:32f3f6aee142960728680d02df154304effe736224954dc922508bc96ca8fad6"
 
 
 def _field(name: str, type_name: str) -> dict[str, object]:
@@ -52,7 +52,7 @@ def _field(name: str, type_name: str) -> dict[str, object]:
 
 def _contract() -> DataContract:
     return DataContract(
-        asset_key=AssetKey("r01_standard_prices"),
+        asset_key=AssetKey("os01_standard_prices"),
         layer=DataLayer.STANDARD,
         version=ContractVersion(1),
         schema={
@@ -73,7 +73,7 @@ def _contract() -> DataContract:
         ingested_time_field="ingested_at",
         timezone="UTC",
         frequency="1d",
-        metadata={"fixture": "r01"},
+        metadata={"fixture": "os01"},
     )
 
 
@@ -81,8 +81,8 @@ def _seed(runtime_root: Path) -> DataContract:
     contract = _contract()
     fake_hash = ContentHash("sha256:" + "1" * 64)
     source = SnapshotRef(
-        snapshot_id="r01_source_replica_v1",
-        asset_key=AssetKey("r01_source_prices"),
+        snapshot_id="os01_source_replica_v1",
+        asset_key=AssetKey("os01_source_prices"),
         layer=DataLayer.SOURCE_REPLICA,
         contract_version=ContractVersion(1),
         contract_hash=fake_hash,
@@ -106,7 +106,7 @@ def _seed(runtime_root: Path) -> DataContract:
     with open_quant(QuantConfig(root=runtime_root)) as quant:
         quant.data.commit(
             SnapshotWriteRequest(
-                snapshot_id="r01_standard_prices_v1",
+                snapshot_id="os01_standard_prices_v1",
                 contract=contract,
                 scope=DataScope(JANUARY, partitions=(MONTH,)),
                 partitions=(
@@ -126,9 +126,9 @@ def _seed(runtime_root: Path) -> DataContract:
                 ),
                 producer=ProducerRef(
                     kind=ProducerKind.TRANSFORM,
-                    name="r01_standardize",
+                    name="os01_standardize",
                     version="1.0.0",
-                    config_hash=stable_hash({"fixture": "r01"}),
+                    config_hash=stable_hash({"fixture": "os01"}),
                     code_hash=stable_hash({"transform": "identity"}),
                 ),
                 input_snapshots=(source,),
@@ -154,14 +154,14 @@ def _bars() -> tuple[MarketBar, ...]:
     )
 
 
-def test_r01_gateway_matches_direct_wealth_quant_and_replays(tmp_path: Path) -> None:
+def test_os01_gateway_matches_direct_wealth_quant_and_replays(tmp_path: Path) -> None:
     direct_root = tmp_path / "direct"
     gateway_root = tmp_path / "gateway"
     direct_contract = _seed(direct_root)
     gateway_contract = _seed(gateway_root)
     scope = DataScope(JANUARY, partitions=(MONTH,))
     direct_request = PITSignalBacktestRequest(
-        workflow_id="r01_golden",
+        workflow_id="os01_golden",
         source_contract=direct_contract,
         scope=scope,
         decision_time=DECISION,
@@ -176,7 +176,7 @@ def test_r01_gateway_matches_direct_wealth_quant_and_replays(tmp_path: Path) -> 
 
     gateway = WealthQuantGateway(runtime_root=gateway_root)
     gateway_request = QuantPITSignalBacktestRequest(
-        workflow_id="r01_golden",
+        workflow_id="os01_golden",
         source_contract=json.loads(canonical_json(gateway_contract)),
         scope=json.loads(canonical_json(scope)),
         decision_time=DECISION,

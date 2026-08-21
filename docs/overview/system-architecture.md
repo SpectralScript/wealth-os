@@ -172,4 +172,4 @@ AI 请求统一经过 AI Gateway：
 - 发布失败保留现场；回滚应用前确认数据库兼容性。
 - 生产构建和网络策略必须证明不存在可用券商写连接器、自动交易调度或隐式 AI 外发。
 
-当前部署命令见[部署手册](../operations/deployment.md)，当前实现差距见[当前状态](../project/status.md)，拆分与切换见[WealthQuant 迁移计划](../project/wealth-quant-migration-plan.md)。
+当前部署命令见[部署手册](../operations/deployment.md)，当前实现差距见[当前状态](../project/status.md)，开发顺序和双仓分工见[WealthOS 开发计划](../project/wealth-os-development-plan.md)。已完成的拆分与切换只在[迁移关闭记录](../project/wealth-quant-migration-plan.md)中取证。

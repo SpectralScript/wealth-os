@@ -106,4 +106,4 @@ router
 - WealthQuant 仓库扫描不得出现 `wealth_os`、FastAPI DTO 或 WealthOS `app` 导入。
 - WealthOS 量化调用只能经过 `QuantGateway` 和指定 adapter；禁止散落直接导入。
 - 跨工程 DTO 必须来自 WealthQuant 公共包或版本化 JSON/Arrow Schema，不共享源码文件。
-- 当前迁移计划和切换门槛见[WealthQuant 迁移计划](../project/wealth-quant-migration-plan.md)。
+- 当前跨仓交付顺序和职责边界见[WealthOS 开发计划](../project/wealth-os-development-plan.md)；已完成的迁移和首次非开发部署取证见[迁移关闭记录](../project/wealth-quant-migration-plan.md)。

@@ -1,6 +1,6 @@
-# R01 数据开发入口
+# OS01 数据开发入口
 
-> M6.12 更新（2026-08-18）：本文保留 R01 时 WealthOS 旧 L1/L2 实现的设计与验收背景，但这些 writer
+> M6.12 更新（2026-08-18）：本文保留 OS01 时 WealthOS 旧 L1/L2 实现的设计与验收背景，但这些 writer
 > 已从 API、Web、Worker、Beat 和 CLI 断开。当前唯一技术事实源、运行入口和排障方式以
 > [M6.12 迁移记录](../project/wealth-quant-m6-12-l1-l4-data-fact-cutover.md)和
 > [数据平台运行手册](../operations/data-platform.md)为准；不得按本文历史示例恢复旧物化链。
@@ -8,15 +8,15 @@
 类型：开发指南
 状态：维护中
 最后核验：2026-08-14
-权威范围：R01 纵向切片的代码入口、复用边界和开发顺序
+权威范围：OS01 纵向切片的代码入口、复用边界和开发顺序
 
 当前首个可执行切片位于 WealthQuant `wealth_quant.workflow`，由 WealthOS
 `app.infrastructure.wealth_quant.gateway.WealthQuantGateway.run_pit_signal_backtest` 唯一接入。它固定
 L2 历史 PIT、Universe/Feature/Dataset manifest、QueryReceipt hash、简单信号、T+1 订单与回测结果；
-`apps/api/tests/test_r01_quant_gateway.py` 证明 direct 与 Gateway 等价并验证幂等重放。该入口当前是
+`apps/api/tests/test_os01_quant_gateway.py` 证明 direct 与 Gateway 等价并验证幂等重放。该入口当前是
 应用端口能力，不新增同步 HTTP API、数据库 writer 或页面业务状态。
 
-R01 不新建第二套数据平台。现有 `DataRun`、质量门、`DatasetSnapshot`、`AssetRelease`、
+OS01 不新建第二套数据平台。现有 `DataRun`、质量门、`DatasetSnapshot`、`AssetRelease`、
 `QueryReceipt`、lineage、对象存储、Worker 和 SDK 继续承担唯一权威职责。本轮基础框架只补齐
 投资计算所需的时点契约、组件依赖蓝图和跨资产编排边界。
 
@@ -33,12 +33,12 @@ R01 不新建第二套数据平台。现有 `DataRun`、质量门、`DatasetSnap
 条件伪装成来源过滤或按年份重复保存同一份完整历史。
 
 四层数据体系、三种身份、覆盖记录和递归按需物化的稳定定义见
-[数据模块架构](../overview/data-module-architecture.md#四层数据体系)。R01 按该体系实现，业务行只
+[数据模块架构](../overview/data-module-architecture.md#四层数据体系)。OS01 按该体系实现，业务行只
 进入 Canonical Parquet；PostgreSQL 只保存追加式分区与 Snapshot 控制面事实。
 
-## R01 四层落地映射
+## OS01 四层落地映射
 
-| 层级 | R01 对象 | 当前或目标物理存储 | R01 责任 |
+| 层级 | OS01 对象 | 当前或目标物理存储 | OS01 责任 |
 | --- | --- | --- | --- |
 | L1 来源副本项 | `tushare.daily`、`akshare.stock_zh_a_hist` 等来源专属资产 | typed Parquet + manifest；小主数据可有 PostgreSQL projection | 保存解析后的来源字段副本、覆盖范围和来源版本 |
 | L2 标准数据项 | 27 项 Snapshot 产品契约；原 3 项 live 已在 M6.18C 退役 | WealthQuant Canonical Parquet + Snapshot | 统一代码、类型、单位、PIT 时间和固定来源转换 |
@@ -133,9 +133,9 @@ L2 逻辑分区超过 3 维都会直接失败。单次调用最多展开 1000 �
 API 和 `/data/assets` 页面直接读取同一策略登记：页面同时展示中文字段含义与技术字段名、查询索引、
 逻辑请求分区及维数、物理存储分区及维数、重复发现规则和 L1 缺口规则，避免文档与运行时策略漂移。
 
-### R01 物理存储决策矩阵
+### OS01 物理存储决策矩阵
 
-R01 不按来源 API 建 PostgreSQL 宽表，也不把所有数据塞入同一种 Parquet 布局。每个
+OS01 不按来源 API 建 PostgreSQL 宽表，也不把所有数据塞入同一种 Parquet 布局。每个
 `DataAsset` 在定义时必须从下表选择数据形态，并把权威存储、分区、排序、刷新和 projection
 策略写入资产定义；未声明这些内容的资产不能进入 production Release。
 
@@ -341,7 +341,7 @@ Snapshot；60 日流动性窗口、上市观察期、目标成员数等默认规
   `request_hash` 完全相同时才能幂等复用。
 - L1/L2/L3/L4 都必须同时声明业务主键、版本身份和物化 fingerprint；不得用“已有一行”替代
   区间覆盖判断，也不得把失败或部分结果登记成成功空覆盖。
-- 阶段编号只存在于开发文档和协作记录中，领域对象、API 与页面不得使用 `R01` 作为业务状态。
+- 阶段编号只存在于开发文档和协作记录中，领域对象、API 与页面不得使用 `OS01` 作为业务状态。
 
 ## 最小验证
 

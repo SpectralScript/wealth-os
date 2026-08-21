@@ -598,7 +598,7 @@ def validate(fixture_root: Path) -> list[str]:
         or manifest.get("contains_personal_data") is not False
         or manifest.get("contains_external_full_text") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "REFERENCE_R03"
+        or manifest.get("target_contract_status") != "REFERENCE_OS03"
     ):
         errors.append(
             "manifest 必须声明稳定 fixture、合成、无个人数据/外部全文和参考契约状态。"

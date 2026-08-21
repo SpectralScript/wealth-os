@@ -92,7 +92,7 @@ API 已删除。当前只发布 27 项具有 WealthQuant Snapshot/有界读取�
 - 只安装 WealthQuant、不启动 WealthOS，可以从来源构建并读取 L1—L4。
 - Python 直接调用与 WealthOS adapter 对同一请求产生相同 Snapshot/artifact identity 和业务结果。
 - WealthOS 只保留来源配置/secret、平台运行、权限审计和 read projection；重复数据 writer 为零。
-- 旧包、核心代码、API、依赖、表和对象前缀按迁移计划完成备份、回读、切换和授权清理。
+- 旧包、核心代码、API、依赖、表和对象前缀已经按关闭证据完成 development 范围处置；首次非开发部署仍须独立完成备份、回读和环境准入。
 - `/data/sources` 与 `/data/assets` 的正常、空白、部分、失败和恢复状态通过 Chrome 端到端验证。
 
-迁移顺序和回滚见[WealthQuant 迁移重构计划](../project/wealth-quant-migration-plan.md)，独立数据技术细节以 `../wealth-quant/docs/architecture/data-architecture.md` 为准。
+当前数据开发顺序和双仓 owner 见[WealthOS 开发计划](../project/wealth-os-development-plan.md)，已完成迁移与回滚证据见[迁移关闭记录](../project/wealth-quant-migration-plan.md)，独立数据技术细节以 `../wealth-quant/docs/architecture/data-architecture.md` 为准。

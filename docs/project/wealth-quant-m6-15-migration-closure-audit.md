@@ -1,5 +1,8 @@
 # WealthQuant M6.15 迁移关闭审计
 
+> 历史关闭证据：本文“未创建 tag/未推送”的表述记录 M6.15 执行当时的授权边界。随后已在明确授权下
+> 发布 WealthOS 分支并推送签名 WealthQuant tag `v0.1.0a6`；当前身份以 `status.md` 和远端引用为准。
+
 状态：已完成
 最后核验：2026-08-20
 关闭状态：`CLOSED_DEVELOPMENT_SCOPE`
@@ -15,9 +18,10 @@ QuantGateway/Quant Worker 消费其稳定公共接口，并继续拥有平台身
 机器审计记录位于
 [`wealth-os.wealth-quant-migration-closure-audit/v1`](wealth-quant-m6-15-migration-closure-audit.json)。
 15 项控制中 13 项通过，staging/production 因绿地事实记为 `NOT_APPLICABLE_GREENFIELD`。WealthQuant
-a6 签名提交已 fast-forward 到远端 `main`；组合控制 `M6.15-AUD-015` 仍为
-`NOT_PERFORMED_BY_REQUEST`，因为 a6 tag、GitHub 制品发布和 WealthOS 推送均未执行。发布策略已禁止
-任何 PyPI 发布；这些状态都没有被冒充为已验证。development 范围没有未处置 blocker。
+a6 签名提交已 fast-forward 到远端 `main`；组合控制 `M6.15-AUD-015` 保留
+`NOT_PERFORMED_BY_REQUEST`，记录该次关闭审计没有执行 a6 tag、GitHub 制品发布或 WealthOS 推送。
+后续明确授权已完成签名 tag 与 WealthOS 分支发布，但未改写这项历史控制结果。发布策略继续禁止
+任何 PyPI 发布；development 范围没有未处置 blocker。
 
 ## 关闭依据
 
@@ -45,13 +49,14 @@ a6 签名提交已 fast-forward 到远端 `main`；组合控制 `M6.15-AUD-015` 
 不改变运行时代码。跨仓库证据文件、46 个 WealthQuant Python 源文件的聚合 hash、禁止反向依赖扫描与 remote 固化在
 `apps/api/vendor/wealth-quant-m6-15-source-baseline.json`。因此 WealthOS 的独立 CI 不依赖 sibling checkout；
 本地同时存在双仓库时还会逐文件核对。WealthQuant 远端 `main` 已固定到 a6 提交
-`8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099`，但没有创建 a6 tag；WealthOS 仍未推送。任何版本均不向
-PyPI 发布，且远端当前 workflow 只构建并上传 GitHub Actions artifact。
+`8f0d8756deaa7f74ecb0580f7c5ba8d56f53d099`，后续签名 tag `v0.1.0a6` 与 WealthOS 分支均已发布。
+任何版本均不向 PyPI 发布，且远端 workflow 只构建并上传 GitHub Actions artifact；2026-08-20
+依赖验证进一步要求 `--all-extras`，相应 workflow 证据 hash 已重新核验。
 
 ## 关闭后的维护规则
 
 1. M0—M6.15 不再作为持续功能开发阶段；后续量化能力进入 WealthQuant 自身开发路线，平台功能进入
-   WealthOS `R01—R07`；
+   WealthOS `OS01—OS07`；
 2. 新量化能力必须先成为 WealthQuant 普通 Python 公共能力，再由 WealthOS Gateway/Worker 接入；
 3. 不得恢复旧 writer、双写、切换后 legacy fallback、平台 Python runner 或散落 `wealth_quant` import；
 4. 历史只读投影可按业务保留；物理删除必须另立任务并取得精确授权；

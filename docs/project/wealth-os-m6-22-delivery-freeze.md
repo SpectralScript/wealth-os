@@ -52,8 +52,8 @@ alembic check: No new upgrade operations detected.
 API、Web、PostgreSQL、Redis、Data/Research Worker 与 Scheduler 均运行；API `/health` 对数据库、Redis
 和本地制品存储返回 `OK`，两个 Worker 均返回 `pong`。
 
-2026-08-20 在 a6/R01 工作树上重新同步 ARM64 development 共享虚拟环境并重建 API/Web 镜像；运行时
-确认 `wealth-quant==0.1.0a6`、`wealth-quant.public/v1` 与 `workflow.pit_signal_backtest`，R01 Gateway
+2026-08-20 在 a6/OS01 工作树上重新同步 ARM64 development 共享虚拟环境并重建 API/Web 镜像；运行时
+确认 `wealth-quant==0.1.0a6`、`wealth-quant.public/v1` 与 `workflow.pit_signal_backtest`，OS01 Gateway
 纵向切片测试通过，API/Web、PostgreSQL、Redis、Data/Research Worker 与 Scheduler 全部恢复健康，
 数据库保持在 `20260820_0127`。本次恢复没有重置数据库，也不替代下文已有 Chrome 验收的未来重验。
 

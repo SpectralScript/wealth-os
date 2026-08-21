@@ -31,7 +31,7 @@ trading 等旧一级项和兼容路由已经移除，不另建平行 IA 常量�
 | `tasks` | 任务管理 | `/tasks/attention` | `existing` | 查看日常巡检 | `/home`（existing） |
 | `settings` | 设置 | `/settings/onboarding` | `existing` | 开始设置向导 | `/settings/onboarding`（existing） |
 
-`existing` 只表示 canonical 页面框架可解析，不等于领域能力已完成。页面用“框架就绪”和 R01–R07
+`existing` 只表示 canonical 页面框架可解析，不等于领域能力已完成。页面用“框架就绪”和 OS01–OS07
 阶段分别表达这两层状态；尚未接入 API 的工作区只提供诚实空态和恢复入口，不伪造业务数据或提交动作。
 当前没有正式 feature flag，字段保持 `null`。
 
@@ -69,7 +69,7 @@ redirect、compat page 或 fallback。当前代码已物理删除 `/dashboard` �
 AI 助手登记为 `global-action` + `overlay`：桌面位置为 `global-header`，窄屏触发器为
 `global-trigger`，按钮/抽屉外壳当前为 `existing`，且没有 `href`。抽屉只展示当前页面范围、未发送
 数据的隐私边界和后续接入说明，不提供输入框或发送动作；上下文选择、Gateway、引用和候选写入仍由
-R07 阶段按用户确认的细节实现，候选只能在显式确认后形成草稿。
+OS07 阶段按用户确认的细节实现，候选只能在显式确认后形成草稿。
 
 ## 验证
 

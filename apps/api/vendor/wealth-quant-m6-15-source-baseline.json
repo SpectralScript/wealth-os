@@ -27,7 +27,7 @@
     "forbidden_import_count": 0
   },
   "wealth_quant_evidence_sha256": {
-    ".github/workflows/release.yml": "d2d7da8933f698eabf1cdce90ee14b838f0d5aace656c623c8535e99c2704776",
+    ".github/workflows/release.yml": "cbc30e4c68662c75050cb67ec123c531bb6e2b4f5280a4232b09d4a25d7c601c",
     "docs/contracts/public-api-v1.json": "ce32e22c25a0432e300f03159fef3ae0fb543be59fdff3495ed2b50c6463bc3b",
     "pyproject.toml": "a7ef48adfcdb251d9fbc20d2817fb09fd047684329ce2f96db71a24329ca1001",
     "release-dist/wealth-quant-release.json": "2dee409f68e7307b72818c234d6dfacdcc56a0aea447decad541d977ca46dc06",

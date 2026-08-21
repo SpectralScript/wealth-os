@@ -2,15 +2,25 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-08-20
+最后核验：2026-08-21
 
-本目录只保留当前路线、代码状态、实现映射、架构契约和验证资料。开发路线只使用 `R01` 至 `R07` 一套阶段编号；历史实现过程通过 Git、PR、CI 和发布制品查询。
+本目录以当前开发计划、代码状态、实现映射和架构契约为主。仍被自动门禁读取的 M0—M6 文档作为已关闭
+迁移与交付证据保留；其旧版本、当时状态和回滚步骤不得解释为当前运行指引。开发路线只使用
+`OS01` 至 `OS07` 一套阶段编号，更细过程通过 Git、PR、CI 和发布制品查询。
 
-## 开发入口
+## 当前开发入口
 
 - [当前代码状态](status.md)：当前实现、可用页面、技术结构、主要缺口和接手入口。
-- [开发路线](wealth-os-development-plan.md)：`R01` 至 `R07` 的唯一阶段顺序、能力范围、阶段出口和工程门禁。
-- [WealthQuant 迁移重构计划](wealth-quant-migration-plan.md)：现有数据/量化核心的目标归属、提取、切换、验证、清理和回滚。
+- [开发计划](wealth-os-development-plan.md)：本仓库唯一当前计划，定义 `OS01` 至 `OS07` 的阶段顺序、双仓边界、阶段出口和工程门禁。
+- [WealthQuant 兼容矩阵](wealth-quant-compatibility-matrix.md)：当前固定版本、wheel、公共 API 与能力要求。
+
+## 已关闭迁移与交付记录
+
+以下记录用于机器门禁、审计或回滚取证。阶段内出现的 a1—a5、legacy/shadow、旧数据库名、旧路径和
+“尚未发布”等表述只描述当时切片；当前事实以[当前代码状态](status.md)、[兼容矩阵](wealth-quant-compatibility-matrix.md)
+和实际发布制品为准。
+
+- [WealthQuant 迁移关闭记录](wealth-quant-migration-plan.md)：只用于机器门禁、审计与回滚取证，不是当前开发计划。
 - [WealthQuant M0 迁移台账](wealth-quant-migration-inventory.md)：M0 的源码、表、对象前缀、reader/writer、配置、入口、测试、生产测量缺口和回滚锚点。
 - [WealthQuant M1 数据契约兼容边界](wealth-quant-m1-data-contract.md)：已冻结 L1/L2/Snapshot v1 的跨工程映射、不变量和接入门禁。
 - [WealthQuant M6.1 生产只读盘点](wealth-quant-m6-1-production-readonly-inventory.md)：生产表、对象、writer 和只读身份的采集契约、当前阻断与完成定义。
@@ -34,12 +44,14 @@
 - [WealthOS M6.20 数据库结构清理](wealth-os-m6-20-database-structure-cleanup.md)：清除失效/重复索引与约束，补齐当前 ORM 索引，并以 Alembic 零漂移固定绿地结构。
 - [WealthOS M6.21 契约门禁修复](wealth-os-m6-21-contract-gates.md)：以完整模板路径、HTTP 方法、生成类型和负向样本关闭前端 OpenAPI 契约漏检。
 - [WealthOS M6.22 交付验证与发布准入](wealth-os-m6-22-delivery-freeze.md)：固定跨架构 optimization 依赖、零 skip CI、备份恢复、数据库深检与真实 Chrome 证据，并保留非开发发布边界。
+- [WealthOS M6.23 运维身份清理](wealth-os-m6-23-operations-identity-cleanup.md)：平台数据库、备份、Compose 与对象存储身份归属收口。
+- [WealthQuant M6.24 第三方依赖归属](wealth-quant-m6-24-third-party-dependency-ownership.md)：来源、优化和 Qlib 依赖只经固定 WealthQuant extras 进入平台。
 
 ## 当前代码映射
 
 - [当前实现映射](wealth-os-implementation-map.md)：产品模块到路由、模型、服务、前端 feature 和测试的对应关系。
 - [当前能力处置清单](wealth-os-current-capability-inventory.md)：当前页面、API、服务、模型、任务和运维能力的复用、改造、退役或待定结论。
-- [需求追踪矩阵](wealth-os-requirement-traceability.md)：产品需求到当前成熟度和 `R01` 至 `R07` 的方向性映射。
+- [需求追踪矩阵](wealth-os-requirement-traceability.md)：产品需求到当前成熟度和 `OS01` 至 `OS07` 的方向性映射。
 - [事实所有权矩阵](wealth-os-fact-ownership.md)：目标聚合的唯一 owner、当前 ORM 分类和迁移边界。
 - [状态语义目录](wealth-os-state-semantics.md)：业务、任务、运行、确认、连接和数据质量状态的边界。
 - [URL 迁移与退役清单](wealth-os-url-migration-inventory.md)：当前页面、导航、workspace 和深链的 canonical 去向及退役门禁。
@@ -54,7 +66,7 @@
 - [Task/ProgramRun 普通详情读模型](wealth-os-task-detail-read-model.md)
 - [Task/ProgramRun 高级详情读模型](wealth-os-task-advanced-detail-read-model.md)
 
-这些文件描述已经存在的代码契约，不代表 R06 的持久化、API 或页面细节已经确定。
+这些文件描述已经存在的代码契约，不代表 OS06 的持久化、API 或页面细节已经确定。
 
 ## 产品与测试证据
 
@@ -77,8 +89,9 @@
 
 ## 维护规则
 
-- 开始开发前从当前状态和开发路线进入，不从历史 commit message 或旧任务编号推导需求。
+- 开始开发前从当前状态和唯一开发计划进入，不从已关闭 M0—M6 记录、历史 commit message 或旧任务编号推导需求。
 - 每轮具体设计由用户确认后再实现，不提前写入长期计划。
 - 当前代码变化后同步实现映射、能力处置、事实所有权、状态和 URL 清单中受影响的部分。
 - 仍被自动校验读取的文档属于当前工程契约，不应仅因名称含“legacy”而删除。
-- 已无当前用途的计划和过程资料直接删除，不建立 change log 或 archive 目录。
+- 已关闭记录只在机器门禁、迁移审计或回滚仍引用时保留；其它无当前用途的计划和过程资料直接删除，
+  不建立新的 change log 或 archive 目录。

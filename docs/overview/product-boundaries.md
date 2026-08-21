@@ -34,7 +34,7 @@ WealthOS 帮助个人投资者回答并持续追踪：
 - 用复杂模型掩盖不完整数据，或让人工为每只股票持续打主观训练标签。
 - 面向多租户机构提供审批链、客户管理或投顾销售能力。
 
-历史代码中出现 simulated、paper、broker、order、live admission、QMT、PTrade、IBKR 或 Futu，不会自动改变上述边界。其处置遵循[开发路线的规划原则](../project/wealth-os-development-plan.md#规划原则)。
+历史代码中出现 simulated、paper、broker、order、live admission、QMT、PTrade、IBKR 或 Futu，不会自动改变上述边界。其处置遵循[开发计划的规划原则](../project/wealth-os-development-plan.md#规划原则)。
 
 ## 决策与确认
 
