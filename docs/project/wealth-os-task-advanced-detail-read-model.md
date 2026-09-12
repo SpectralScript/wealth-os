@@ -85,5 +85,5 @@ AutomationPlan、domain ref、idempotency key 和 fingerprint 只存在于高级
 schema extra、敏感 lease/input/error 脱敏和旧 Workflow surface 不可达。
 
 本卡不建立 AutomationPlan 实体、不读取旧表、不持久化权限、不实现诊断 API/UI，也不提供取消、
-重试或确认命令。OS06 将在用户确认具体设计后实现命令权限、幂等、审计和并发；高级
+重试或确认命令。OS-P06 将在用户确认具体设计后实现命令权限、幂等、审计和并发；高级
 详情中的内部 ID 与 lock version 只是只读诊断，不构成调用授权。

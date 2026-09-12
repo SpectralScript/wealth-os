@@ -2,7 +2,7 @@
 
 类型：稳定集成架构
 状态：迁移目标
-最后核验：2026-08-15
+最后核验：2026-08-23
 权威范围：WealthOS 数据产品入口、WealthQuant 数据边界、当前过渡实现和迁移约束
 
 ## 核心结论
@@ -50,7 +50,7 @@ L1—L4 载荷、manifest、质量和 lineage 不复制到 WealthOS 业务表。
 ### 标准数据 `/data/assets`
 
 - 浏览 L2 目录、Schema、主键、时间、来源、覆盖、分区、质量和版本。
-- 只读展示 WealthQuant Snapshot/分区；有界读取和结构化构建分别进入 QuantGateway 与 Quant Worker。
+- 只读展示 WealthQuant Snapshot/分区；有界读取和结构化构建分别进入 QuantGateway 与 WealthOS 自有 Data/Quant Worker，二者都在进程内导入量化库。
 - 显示 Snapshot、QueryReceipt、最后成功结果、影响和恢复动作。
 - L3/L4 批量构建和训练/回测数据集从量化项目、Worker 或外部 Python 发起，不恢复独立数据页面。
 
@@ -68,13 +68,13 @@ FastAPI router
 
 - 路由处理鉴权、DTO、状态码和错误体；平台用例处理权限、ProgramRun、审计和业务引用。
 - adapter 负责公共类型转换，不导入 WealthQuant `_internal`、repository 或第三方 client。
-- 短查询可进程内调用；长物化、L3/L4、训练和回测进入隔离 Worker。
+- 短查询可进程内调用；长物化、L3/L4、训练和回测进入 WealthOS 隔离 Worker。WealthQuant 不启动或拥有该 Worker。
 - WealthOS 数据库事务与 WealthQuant 制品提交不组成分布式事务；使用 outbox、幂等 key 和经验证 artifact reference 最终关联。
 - source secret 只以最小范围注入 adapter，不进入 manifest、日志或 Web 响应。
 
 ## 当前实现
 
-WealthQuant 已通过唯一 QuantGateway/Quant Worker 接入平台并成为 development 的 L1—L4 唯一
+WealthQuant 已通过 WealthOS 自有的唯一 QuantGateway/Quant Worker 接入平台并成为 development 的 L1—L4 唯一
 技术事实源。标准数据页只读其 Snapshot catalog 与 manifest 分区；旧 WealthOS L1/L2 物化和分区
 API 已删除。当前只发布 27 项具有 WealthQuant Snapshot/有界读取路径的产品目录投影；这些定义只描述
 业务口径，不意味着 WealthOS 拥有 payload。原 3 个 live 项因没有对应 Snapshot 契约已在 M6.18C 退役，
@@ -82,7 +82,7 @@ API 已删除。当前只发布 27 项具有 WealthQuant Snapshot/有界读取�
 
 当前约束：
 
-- 新构建只通过本地 `wealth_quant` 或 `quant_data_build` / Quant Worker 发起；失败时禁止旧 writer fallback。
+- 新构建只通过本地 `wealth_quant`，或由 WealthOS 的 `quant_data_build` / Quant Worker 进程内导入后发起；失败时禁止旧 writer fallback。
 - 行读取必须提交完整 DataContract、Snapshot 和有界 partition keys，不从旧目录字段猜测 PIT 时间语义。
 - 旧平台数据内核、空表定义与 `wealth_data` migration 已删除，CI 阻止其重新出现。
 - 首次 staging/production 部署前重新执行 M6.1，只能按环境证据另行审批切换和清理。

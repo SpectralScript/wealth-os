@@ -205,7 +205,7 @@ def _validate_project(
     if (
         not project_id
         or project.get("status") != "active"
-        or project.get("target_contract_status") != "REFERENCE_OS02"
+        or project.get("target_contract_status") != "REFERENCE_OS_P02"
     ):
         errors.append("量化项目必须具有稳定 ID、active 状态和目标契约标记。")
     if not project.get("research_question") or not project.get(
@@ -711,7 +711,7 @@ def validate(fixture_root: Path) -> list[str]:
         or manifest.get("contains_personal_data") is not False
         or manifest.get("contains_real_market_data") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "REFERENCE_OS02"
+        or manifest.get("target_contract_status") != "REFERENCE_OS_P02"
     ):
         errors.append("manifest 必须声明稳定 fixture、合成、无个人/真实行情数据和参考契约。")
     _validate_file_contract(fixture_root, manifest, errors)

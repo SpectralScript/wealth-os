@@ -6,12 +6,12 @@
 
 本目录以当前开发计划、代码状态、实现映射和架构契约为主。仍被自动门禁读取的 M0—M6 文档作为已关闭
 迁移与交付证据保留；其旧版本、当时状态和回滚步骤不得解释为当前运行指引。开发路线只使用
-`OS01` 至 `OS07` 一套阶段编号，更细过程通过 Git、PR、CI 和发布制品查询。
+`OS-Pxx` 一级主阶段与 `OS-Pxx-Sxx` 二级子阶段；issue 的 `OS-Pxx-Ixxx` 是执行记录，不构成第三级阶段。更细过程通过 Git、PR、CI 和发布制品查询。
 
 ## 当前开发入口
 
 - [当前代码状态](status.md)：当前实现、可用页面、技术结构、主要缺口和接手入口。
-- [开发计划](wealth-os-development-plan.md)：本仓库唯一当前计划，定义 `OS01` 至 `OS07` 的阶段顺序、双仓边界、阶段出口和工程门禁。
+- [开发计划](wealth-os-development-plan.md)：本仓库唯一当前计划，定义 `OS-P01—OS-P07` 主阶段、所属二级子阶段、双仓边界、阶段出口和工程门禁。
 - [WealthQuant 兼容矩阵](wealth-quant-compatibility-matrix.md)：当前固定版本、wheel、公共 API 与能力要求。
 
 ## 已关闭迁移与交付记录
@@ -51,7 +51,7 @@
 
 - [当前实现映射](wealth-os-implementation-map.md)：产品模块到路由、模型、服务、前端 feature 和测试的对应关系。
 - [当前能力处置清单](wealth-os-current-capability-inventory.md)：当前页面、API、服务、模型、任务和运维能力的复用、改造、退役或待定结论。
-- [需求追踪矩阵](wealth-os-requirement-traceability.md)：产品需求到当前成熟度和 `OS01` 至 `OS07` 的方向性映射。
+- [需求追踪矩阵](wealth-os-requirement-traceability.md)：产品需求到当前成熟度和 `OS-P01—OS-P07` 主阶段的方向性映射。
 - [事实所有权矩阵](wealth-os-fact-ownership.md)：目标聚合的唯一 owner、当前 ORM 分类和迁移边界。
 - [状态语义目录](wealth-os-state-semantics.md)：业务、任务、运行、确认、连接和数据质量状态的边界。
 - [URL 迁移与退役清单](wealth-os-url-migration-inventory.md)：当前页面、导航、workspace 和深链的 canonical 去向及退役门禁。
@@ -66,7 +66,7 @@
 - [Task/ProgramRun 普通详情读模型](wealth-os-task-detail-read-model.md)
 - [Task/ProgramRun 高级详情读模型](wealth-os-task-advanced-detail-read-model.md)
 
-这些文件描述已经存在的代码契约，不代表 OS06 的持久化、API 或页面细节已经确定。
+这些文件描述已经存在的代码契约，不代表 OS-P06 的持久化、API 或页面细节已经确定。
 
 ## 产品与测试证据
 

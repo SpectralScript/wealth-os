@@ -23,7 +23,7 @@
 | 任务 | Task | TaskRelation、WaitingReason、RecoveryAction |
 | 运行 | ProgramRun | RunStep、Finding、ArtifactReference、Checkpoint |
 | 连接 | Connection | Capability、AuthorizationReference、HealthCheck、SyncCursor |
-| AI | AIRequest | AICandidate、Citation、HumanDisposition、PromptVersion |
+| AI | AIRequest | AICandidate、Citation、HumanDisposition、PromptVersion、AgentRunReference |
 
 数据库中暂存的旧表和类不等于目标聚合。迁移与退役顺序由[开发计划](../project/wealth-os-development-plan.md)管理。
 
@@ -172,4 +172,5 @@ QUEUED -> RUNNING -> SUCCEEDED
 - Task 完成不等于其关联的业务对象获得批准。
 - ProgramRun 成功只表示程序契约完成，不表示结果有效。
 - AICandidate 永远不是业务事实；接受后创建的也只是相应业务草稿。
+- AgentRun 是独立 WealthAgent 进程的技术事实；WealthOS 只保存稳定引用和校验结果，AgentRun 成功不自动创建或接受 AICandidate。
 - AI 不能改变金额、风险、批准或外部执行状态。

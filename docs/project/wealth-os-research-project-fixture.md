@@ -30,11 +30,11 @@
 
 当前仓库只有量化研究运行、产物、新闻、关注列表和研究概览，没有正式的 `ResearchProject`、
 `MaterialReference`、`Evidence`、`Hypothesis` 或 `ResearchConclusion` 事实模型，也没有 Zotero/Obsidian
-Connection。因此本制品只冻结 `REFERENCE_OS03` 参考 fixture 和验收语义，不新增生产 API、
+Connection。因此本制品只冻结 `REFERENCE_OS_P03` 参考 fixture 和验收语义，不新增生产 API、
 数据库迁移、连接授权、外部同步或前端页面。
 
-正式事实所有权、状态转换和旧研究对象兼容映射由 `OS03` 实施；研究项目体验由 `OS03` 实施；
-Zotero/Obsidian 只读连接、健康检查和失效恢复由 `OS03` 实施。本样本不会连接或改写真实外部库。
+正式事实所有权、状态转换和旧研究对象兼容映射由 `OS-P03` 实施；研究项目体验由 `OS-P03` 实施；
+Zotero/Obsidian 只读连接、健康检查和失效恢复由 `OS-P03` 实施。本样本不会连接或改写真实外部库。
 
 ## 验证
 

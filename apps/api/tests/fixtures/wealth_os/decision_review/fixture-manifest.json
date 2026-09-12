@@ -5,10 +5,10 @@
   "contains_real_market_data": false,
   "contains_broker_credentials": false,
   "license": "CC0-1.0",
-  "target_contract_status": "REFERENCE_OS04_OS05",
+  "target_contract_status": "REFERENCE_OS_P04_P05",
   "files": {
     "README.md": "ac3aeb85dbf2a68544bcf507a148aee55469b031bc445e16b53ab65239c0a146",
-    "context.json": "9579565ce69d6e3a4144f85909a447fae6218dbf4b25dc09a3e993fe9c4e3010",
+    "context.json": "d1b602e646b90a53ae3d03d2ffb3c7960717f96b6e1341b594bee7401fcb4e8f",
     "decisions.json": "c1154ccedba00fbe3b988ff617fd68f6090507237d30c2d5d12bffb2511a6f29",
     "executions.json": "8a1bf34cc2810179fe0bd49869bacce86f21616ead3e2dfeb88e5fd06be93536",
     "expected-contract.json": "990c529b9b8898c7813264209c5db9fb18ba8ba0a4d5f5f1fdc66d96c0c55e72",

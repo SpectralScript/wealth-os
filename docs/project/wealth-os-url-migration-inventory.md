@@ -4,14 +4,14 @@
 状态：维护中
 最后核验：2026-08-14
 
-本文只登记当前可解析的 canonical URL。历史 redirect、alias、compat page 与已经删除的页面不再保留；开发计划以 [WealthOS 开发计划](wealth-os-development-plan.md) 的 OS01–OS07 为唯一工程阶段轨道，但这些编号不属于产品信息架构或投资管理工作流。
+本文只登记当前可解析的 canonical URL。历史 redirect、alias、compat page 与已经删除的页面不再保留；开发计划以 [WealthOS 开发计划](wealth-os-development-plan.md) 的 OS-P01–OS-P07 为唯一工程阶段轨道，但这些编号不属于产品信息架构或投资管理工作流。
 
 ## 路由不变量
 
 1. `/home` 是一级页面；`/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings` 只作为一级导航容器和路径前缀，不对应页面。
 2. `foundation-modules.ts` 是模块、工作区、阶段与 canonical href 的唯一前端定义；不再建立第二套 workspace 轨道。
 3. 未知 workspace 直接返回 404；已知页面提供所属模块和开发路线恢复入口，不静默 fallback。
-4. 页面框架存在不代表业务能力完成。页面只表达产品业务状态，不把 OS01–OS07 工程阶段渲染成投资流程、进度或状态，也不显示虚构投资数据。
+4. 页面框架存在不代表业务能力完成。页面只表达产品业务状态，不把 OS-P01–OS-P07 工程阶段渲染成投资流程、进度或状态，也不显示虚构投资数据。
 5. 新功能直接落到本文登记的 canonical URL；不得新增旧路径 redirect、alias 或兼容组件。
 
 ## 策略与测试代码
@@ -35,22 +35,22 @@
 | ID | 当前 URL | 当前 page 文件 | 当前行为 | 目标 URL | 目标可用性 | 页面类型 | 事实模块 | 策略 | 观察 | 测试 | 删除/实现任务 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | URL-PAGE-001 | `/` | `apps/web/src/app/page.tsx` | 公开平台概览 | `/` | EXISTING | PUBLIC | PLATFORM | KEEP | OBS-0 | TEST-KEEP | 保持公开边界 |
-| URL-PAGE-002 | `/login` | `apps/web/src/app/(auth)/login/page.tsx` | 登录 | `/login` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | OS06 安全加固 |
-| URL-PAGE-003 | `/register` | `apps/web/src/app/(auth)/register/page.tsx` | 注册 | `/register` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | OS06 安全加固 |
-| URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 完整模块目录与投资管理闭环 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | OS05 接入真实 projection |
-| URL-PAGE-007 | `/data/assets` | `apps/web/src/app/(main)/data/assets/page.tsx` | 标准数据列表 | `/data/assets` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | OS01 |
-| URL-PAGE-018 | `/data/sources` | `apps/web/src/app/(main)/data/sources/page.tsx` | 数据来源列表 | `/data/sources` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | OS01 |
-| URL-PAGE-021 | `/research/[workspace]` | `apps/web/src/app/(main)/research/[workspace]/page.tsx` | 研究工作区框架 | `/research/[workspace]` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-SPLIT | OS03 |
-| URL-PAGE-022 | `/research/projects/new` | `apps/web/src/app/(main)/research/projects/new/page.tsx` | 研究项目创建框架 | `/research/projects/new` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-KEEP | OS03 接入创建契约 |
-| URL-PAGE-023 | `/research/instruments/[marketCode]/[symbol]` | `apps/web/src/app/(main)/research/instruments/[marketCode]/[symbol]/page.tsx` | 证券详情 | `/research/instruments/[marketCode]/[symbol]` | EXISTING | DETAIL | RESEARCH | KEEP | OBS-0 | TEST-KEEP | OS03 |
-| URL-PAGE-025 | `/quant/[workspace]` | `apps/web/src/app/(main)/quant/[workspace]/page.tsx` | 量化工作区框架 | `/quant/[workspace]` | EXISTING | WORKSPACE | QUANT | KEEP | OBS-0 | TEST-SPLIT | OS02 |
-| URL-PAGE-026 | `/quant/projects/new` | `apps/web/src/app/(main)/quant/projects/new/page.tsx` | 量化项目创建框架 | `/quant/projects/new` | EXISTING | WORKSPACE | QUANT | KEEP | OBS-0 | TEST-KEEP | OS02 接入创建契约 |
-| URL-PAGE-028 | `/portfolio/[workspace]` | `apps/web/src/app/(main)/portfolio/[workspace]/page.tsx` | 组合工作区框架 | `/portfolio/[workspace]` | EXISTING | WORKSPACE | PORTFOLIO | KEEP | OBS-0 | TEST-SPLIT | OS04 |
-| URL-PAGE-030 | `/risk/[workspace]` | `apps/web/src/app/(main)/risk/[workspace]/page.tsx` | 风险工作区框架 | `/risk/[workspace]` | EXISTING | WORKSPACE | RISK | KEEP | OBS-0 | TEST-SPLIT | OS04 |
-| URL-PAGE-032 | `/decisions/[workspace]` | `apps/web/src/app/(main)/decisions/[workspace]/page.tsx` | 决策工作区框架 | `/decisions/[workspace]` | EXISTING | WORKSPACE | DECISION | KEEP | OBS-0 | TEST-SPLIT | OS04 |
-| URL-PAGE-034 | `/reviews/[workspace]` | `apps/web/src/app/(main)/reviews/[workspace]/page.tsx` | 复盘工作区框架 | `/reviews/[workspace]` | EXISTING | WORKSPACE | REVIEW | KEEP | OBS-0 | TEST-SPLIT | OS05 |
-| URL-PAGE-036 | `/tasks/[workspace]` | `apps/web/src/app/(main)/tasks/[workspace]/page.tsx` | 任务工作区框架 | `/tasks/[workspace]` | EXISTING | WORKSPACE | TASK | KEEP | OBS-0 | TEST-SPLIT | OS06 |
-| URL-PAGE-038 | `/settings/[workspace]` | `apps/web/src/app/(main)/settings/[workspace]/page.tsx` | 设置工作区框架 | `/settings/[workspace]` | EXISTING | WORKSPACE | SETTINGS | KEEP | OBS-0 | TEST-SPLIT | OS01、OS07 |
+| URL-PAGE-002 | `/login` | `apps/web/src/app/(auth)/login/page.tsx` | 登录 | `/login` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | OS-P06 安全加固 |
+| URL-PAGE-003 | `/register` | `apps/web/src/app/(auth)/register/page.tsx` | 注册 | `/register` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | OS-P06 安全加固 |
+| URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 完整模块目录与投资管理闭环 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | OS-P05 接入真实 projection |
+| URL-PAGE-007 | `/data/assets` | `apps/web/src/app/(main)/data/assets/page.tsx` | 标准数据列表 | `/data/assets` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | OS-P01 |
+| URL-PAGE-018 | `/data/sources` | `apps/web/src/app/(main)/data/sources/page.tsx` | 数据来源列表 | `/data/sources` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | OS-P01 |
+| URL-PAGE-021 | `/research/[workspace]` | `apps/web/src/app/(main)/research/[workspace]/page.tsx` | 研究工作区框架 | `/research/[workspace]` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-SPLIT | OS-P03 |
+| URL-PAGE-022 | `/research/projects/new` | `apps/web/src/app/(main)/research/projects/new/page.tsx` | 研究项目创建框架 | `/research/projects/new` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-KEEP | OS-P03 接入创建契约 |
+| URL-PAGE-023 | `/research/instruments/[marketCode]/[symbol]` | `apps/web/src/app/(main)/research/instruments/[marketCode]/[symbol]/page.tsx` | 证券详情 | `/research/instruments/[marketCode]/[symbol]` | EXISTING | DETAIL | RESEARCH | KEEP | OBS-0 | TEST-KEEP | OS-P03 |
+| URL-PAGE-025 | `/quant/[workspace]` | `apps/web/src/app/(main)/quant/[workspace]/page.tsx` | 量化工作区框架 | `/quant/[workspace]` | EXISTING | WORKSPACE | QUANT | KEEP | OBS-0 | TEST-SPLIT | OS-P02 |
+| URL-PAGE-026 | `/quant/projects/new` | `apps/web/src/app/(main)/quant/projects/new/page.tsx` | 量化项目创建框架 | `/quant/projects/new` | EXISTING | WORKSPACE | QUANT | KEEP | OBS-0 | TEST-KEEP | OS-P02 接入创建契约 |
+| URL-PAGE-028 | `/portfolio/[workspace]` | `apps/web/src/app/(main)/portfolio/[workspace]/page.tsx` | 组合工作区框架 | `/portfolio/[workspace]` | EXISTING | WORKSPACE | PORTFOLIO | KEEP | OBS-0 | TEST-SPLIT | OS-P04 |
+| URL-PAGE-030 | `/risk/[workspace]` | `apps/web/src/app/(main)/risk/[workspace]/page.tsx` | 风险工作区框架 | `/risk/[workspace]` | EXISTING | WORKSPACE | RISK | KEEP | OBS-0 | TEST-SPLIT | OS-P04 |
+| URL-PAGE-032 | `/decisions/[workspace]` | `apps/web/src/app/(main)/decisions/[workspace]/page.tsx` | 决策工作区框架 | `/decisions/[workspace]` | EXISTING | WORKSPACE | DECISION | KEEP | OBS-0 | TEST-SPLIT | OS-P04 |
+| URL-PAGE-034 | `/reviews/[workspace]` | `apps/web/src/app/(main)/reviews/[workspace]/page.tsx` | 复盘工作区框架 | `/reviews/[workspace]` | EXISTING | WORKSPACE | REVIEW | KEEP | OBS-0 | TEST-SPLIT | OS-P05 |
+| URL-PAGE-036 | `/tasks/[workspace]` | `apps/web/src/app/(main)/tasks/[workspace]/page.tsx` | 任务工作区框架 | `/tasks/[workspace]` | EXISTING | WORKSPACE | TASK | KEEP | OBS-0 | TEST-SPLIT | OS-P06 |
+| URL-PAGE-038 | `/settings/[workspace]` | `apps/web/src/app/(main)/settings/[workspace]/page.tsx` | 设置工作区框架 | `/settings/[workspace]` | EXISTING | WORKSPACE | SETTINGS | KEEP | OBS-0 | TEST-SPLIT | OS-P01、OS-P07 |
 
 ## canonical workspace
 

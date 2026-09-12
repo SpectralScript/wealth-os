@@ -195,7 +195,7 @@ def _validate_catalog_header(document: Mapping[str, object], errors: list[str]) 
         or document.get("schema_version") != 1
         or document.get("synthetic") is not True
         or document.get("license") != "CC0-1.0"
-        or document.get("target_contract_status") != "REFERENCE_OS01_OS07"
+        or document.get("target_contract_status") != "REFERENCE_OS_P01_P07"
     ):
         errors.append("page catalog 必须声明稳定 fixture、schema、合成许可和参考状态。")
     if _strings(document.get("state_codes")) != EXPECTED_STATE_CODES:
@@ -239,9 +239,9 @@ def _validate_surface_contracts(
         if not implementation_stages:
             errors.append(f"{key} 必须登记主要实现阶段。")
         elif any(
-            re.fullmatch(r"OS\d{2}", stage) is None for stage in implementation_stages
+            re.fullmatch(r"OS-P\d{2}", stage) is None for stage in implementation_stages
         ):
-            errors.append(f"{key} 的 implementation_stages 必须使用 OSxx 阶段。")
+            errors.append(f"{key} 的 implementation_stages 必须使用 OS-Pxx 一级主阶段。")
         data_contract = _strings(surface.get("data_contract"))
         if len(data_contract) < 5 or len(data_contract) != len(set(data_contract)):
             errors.append(f"{key} 必须冻结至少五个不重复的页面数据契约字段。")
@@ -499,7 +499,7 @@ def validate(fixture_root: Path) -> list[str]:
         or manifest.get("contains_personal_data") is not False
         or manifest.get("contains_real_investment_data") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "REFERENCE_OS01_OS07"
+        or manifest.get("target_contract_status") != "REFERENCE_OS_P01_P07"
     ):
         errors.append("manifest 必须声明稳定 fixture、合成、脱敏、许可和参考契约。")
     _validate_files(fixture_root, manifest, errors)

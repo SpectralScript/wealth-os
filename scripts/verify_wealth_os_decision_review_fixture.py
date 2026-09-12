@@ -171,7 +171,7 @@ def _validate_context(
         document.get("fixture_id") != "fixture-decision-review-v1"
         or document.get("synthetic") is not True
         or document.get("license") != "CC0-1.0"
-        or document.get("target_contract_status") != "REFERENCE_OS04_OS05"
+        or document.get("target_contract_status") != "REFERENCE_OS_P04_P05"
         or document.get("case_id") != CASE_ID
     ):
         errors.append("context 必须声明稳定 fixture、合成许可、case 和参考契约。")
@@ -820,7 +820,7 @@ def validate(fixture_root: Path) -> list[str]:
         or manifest.get("contains_real_market_data") is not False
         or manifest.get("contains_broker_credentials") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "REFERENCE_OS04_OS05"
+        or manifest.get("target_contract_status") != "REFERENCE_OS_P04_P05"
     ):
         errors.append("manifest 必须声明稳定 fixture、合成、脱敏、无 broker 凭证和参考契约。")
     _validate_files(fixture_root, manifest, errors)

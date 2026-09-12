@@ -2,7 +2,7 @@
 
 类型：稳定技术架构
 状态：M6.17 单一量化权威已收口；首次非开发部署执行环境准入门禁
-最后核验：2026-08-18
+最后核验：2026-08-23
 权威范围：WealthOS 与 WealthQuant 的依赖、调用、事实、运行和兼容边界
 
 ## 核心结论
@@ -16,7 +16,7 @@ wealth-quant -X-> wealth-os
 
 WealthQuant 提供可脱离 Web 独立运行的量化 L1—L4、特征、实验、模型、验证、回测、组合和风险研究能力。WealthOS 提供 Next.js/FastAPI 产品、用户和权限、Task/ProgramRun、审计、AI、研究、真实组合、投资决定及整个 WealthAtlas 的数字化运行。
 
-旧 `apps/api/wealth_os` 与 `packages/wealth_quant_data` 已在 M6 移出代码工程；M6.18C 又物理删除了平台内 `app/domain|application|infrastructure/data` 第二套 L1—L4 内核。WealthOS 只保留 Web 用例编排、权限、平台业务 ORM、Worker、审计投影、来源控制面和 QuantGateway 映射；可独立量化内核只归 WealthQuant。当前从未部署 staging/production，非开发 writer 与清理仍须重新验收。
+旧 `apps/api/wealth_os` 与 `packages/wealth_quant_data` 已在 M6 移出代码工程；M6.18C 又物理删除了平台内 `app/domain|application|infrastructure/data` 第二套 L1—L4 内核。WealthOS 只保留 Web 用例编排、权限、平台业务 ORM、平台自有 Worker、审计投影、来源控制面和 QuantGateway 映射；Worker 只在自身进程内导入 WealthQuant，后者不拥有服务或 Worker。当前从未部署 staging/production，非开发 writer 与清理仍须重新验收。
 
 ## 事实所有权
 
@@ -36,12 +36,12 @@ WealthQuant Run 与 WealthOS ProgramRun 是关联而非同一状态机：前者�
 | 方式 | 场景 | 约束 |
 |---|---|---|
 | 进程内 Python | 目录、短查询、轻量计算 | adapter 显式创建/关闭 runtime；请求不得等待长训练 |
-| 隔离 Worker | 数据构建、训练、回测和批量计算 | 消息只传稳定请求和引用，不传 ORM/session/JWT |
+| WealthOS 隔离 Worker | 数据构建、训练、回测和批量计算 | 进程由 WealthOS 拥有，内部导入 WealthQuant；消息只传稳定请求和引用，不传 ORM/session/JWT |
 | CLI/子进程 | 本地运维和迁移过渡 | 固定退出码、JSON 事件和 manifest，日志不是契约 |
 | 制品交换 | 多设备与离线研究 | 校验和、Schema、包版本、环境与采用记录齐全 |
 
 M6.7 已将同步平台端口扩展到数据 catalog/有界读取、Experiment/Run 和安全 Artifact，并将
-Snapshot 构建、模型训练、Qlib workflow 隔离到专用 Worker。API 与 Worker 共享显式
+Snapshot 构建、模型训练、Qlib workflow 隔离到 WealthOS 专用 Worker。API 与 Worker 共享显式
 `WEALTH_QUANT_RUNTIME_ROOT` 持久卷；任务只保存稳定请求、结果投影和内容检查点。具体版本、错误映射
 与恢复语义见[M6.7 状态](../project/wealth-quant-m6-7-gateway-worker.md)。
 
@@ -104,6 +104,6 @@ router
 ## 架构门禁
 
 - WealthQuant 仓库扫描不得出现 `wealth_os`、FastAPI DTO 或 WealthOS `app` 导入。
-- WealthOS 量化调用只能经过 `QuantGateway` 和指定 adapter；禁止散落直接导入。
+- WealthOS 量化调用只能经过 `QuantGateway` 和指定 adapter；禁止散落直接导入，也禁止把 adapter 暴露成 WealthQuant 网络服务。
 - 跨工程 DTO 必须来自 WealthQuant 公共包或版本化 JSON/Arrow Schema，不共享源码文件。
 - 当前跨仓交付顺序和职责边界见[WealthOS 开发计划](../project/wealth-os-development-plan.md)；已完成的迁移和首次非开发部署取证见[迁移关闭记录](../project/wealth-quant-migration-plan.md)。

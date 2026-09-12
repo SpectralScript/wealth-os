@@ -15,7 +15,7 @@
 | M6.2 生产 adapter | 来源、对象、引擎、旧 identity | 9 项新增代码能力；实际可运行状态由 `optional_dependencies` 单独报告 |
 | M6.3 Gateway | 同步短计算与只读规划 | 兼容 API 投影 optional dependency；CVXPY、因子风险、vectorbt、legacy plan 已映射且直接调用等价 |
 | M6.7 Gateway/Worker | 完整量化平台端口与长任务隔离 | 数据/研究/模型/制品/Qlib 接口；四类原生任务具备幂等、取消、恢复、错误映射和内容检查点 |
-| OS01 Gateway | PIT 数据纵向切片 | direct/Gateway manifest、信号、回测与 workflow hash 黄金样本一致；T+1 失败关闭 |
+| OS-P01 Gateway | PIT 数据纵向切片 | direct/Gateway manifest、信号、回测与 workflow hash 黄金样本一致；T+1 失败关闭 |
 
 升级必须重新运行 WealthQuant 全量门禁、构建 wheel、更新 hash/lock、运行
 `test_wealth_quant_gateway.py`、API 全量测试和 WealthOS policy。公共 API 或必需能力不匹配时新量化调用

@@ -14,6 +14,12 @@
 - issue、PR、review 回复和变更说明默认使用中文；引用外部英文接口、错误码或日志时保留原文并补充中文说明。
 - 如果用户在后续会话中没有另行说明，继续执行以上语言规范。
 
+## 外部工程边界
+
+- WealthOS 可在自身 API/Worker 进程内导入独立 `wealth-quant` Python 公共 API，但不得把 WealthQuant 部署成 HTTP 后端，也不得复制其量化算法或技术 writer。
+- WealthAgent 是基于成熟 Agent framework 的独立智能体服务进程。WealthOS 只通过版本化 HTTP/队列协议调用，禁止导入 `wealth_agent` 内部模块、源码路径或进程私有类型。
+- WealthOS 唯一拥有 AIRequest、AICandidate、HumanDisposition、用户权限、预算/隐私政策、Task/ProgramRun 和业务审计；Agent 结果必须校验后成为候选，并始终经过人工处置。
+
 ## 前端组件规范
 
 - 前端新增、重构或评审 UI 前，必须完整阅读并遵循 `docs/development/frontend-ui.md`；该文件是组件选择、目录边界、表单、样式、可访问性和投资工作流交互的唯一权威规范。

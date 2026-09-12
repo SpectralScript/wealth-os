@@ -278,7 +278,7 @@ def test_missing_fx_evidence_blocks_import(monkeypatch: pytest.MonkeyPatch) -> N
 def test_target_onboarding_parser_gap_is_explicit() -> None:
     gap = _json("expected-normalized.json")["target_parser_gap"]
 
-    assert gap["status"] == "REFERENCE_OS01_OS04"
+    assert gap["status"] == "REFERENCE_OS_P01_P04"
     assert gap["current_parser_support"] == [
         "statements/account-cny.csv",
         "statements/account-hkd.csv",

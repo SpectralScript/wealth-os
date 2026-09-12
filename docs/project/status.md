@@ -2,7 +2,7 @@
 
 类型：当前事实
 状态：维护中
-最后核验：2026-08-20
+最后核验：2026-08-23
 权威范围：当前仓库已经实现的能力、可用入口、明确缺口和下一阶段位置
 
 本文的总览、技术结构和领域章节描述当前代码。中间保留一段已关闭迁移摘要，仅用于链接机器证据；
@@ -15,7 +15,7 @@
 | 工程运行 | 可验证 | FastAPI、Next.js、PostgreSQL、Redis、Worker、对象存储、Compose、CI 和备份脚本已经建立 |
 | 运维身份 | development 已清理 | PostgreSQL/SQLite/CI/备份等平台身份统一为 `wealth_os`；WealthQuant runtime/artifact 技术身份继续保留，staging/production 首次部署前重验 |
 | 数据平台 | WealthQuant L1—L4 权威已接入 | 外部来源配置、secret、健康与标准目录留在 WealthOS；manifest、Parquet、质量、lineage 和构建/读取只走 WealthQuant，旧 L1/L2 writer 已从 API/Web/Worker/CLI 断开 |
-| 量化 | WealthQuant 权威接入已建立 | `/quant/projects` 等项目、实验、模型评估、制品页面已建立；结构化量化请求经 QuantGateway/Quant Worker 调用 WealthQuant，任意 Python 策略仅在独立本地项目运行 |
+| 量化 | WealthQuant 权威接入已建立 | `/quant/projects` 等项目、实验、模型评估、制品页面已建立；结构化量化请求由 WealthOS 自有 QuantGateway/Quant Worker 在进程内导入 WealthQuant，任意 Python 策略仅在独立本地项目运行 |
 | 量化决策支持闭环 | 尚未形成 | 完整闭环尚未形成：PIT Universe/Feature、环境 Context、多周期 Alpha 与独立风险、可靠度/OOD、结构化事件、HumanInsight、建议分类和 PaperPortfolio 尚未作为统一版本化链路上线 |
 | 投资研究 | 部分可用 | 证券、行情、自选股、新闻和研究运行可用；ResearchProject、材料、证据、假设和结论尚未形成正式事实模型 |
 | 组合管理 | 部分可用 | 组合、账户、持仓、成本批次、现金、账单导入、账本、估值和对账已有实现，首次使用流程仍需按实际需求整理 |
@@ -23,7 +23,7 @@
 | 投资决策 | 壳层与相邻事实可用 | `/decisions/proposals` 等具体工作区已存在，但正式 Decision 聚合、版本和人工决定流程尚未落地 |
 | 复盘 | 部分可用 | 日度、交易、月度、绩效和归因能力已有实现，尚未与正式 Decision 形成完整关系 |
 | Task/ProgramRun | 契约与页面框架完成 | `/tasks/attention`、`/tasks/runs`、notifications、search 页面已建立；仍没有目标 ORM、repository 和 API |
-| 搜索、通知、AI | 尚未正式实现 | 全局 AI 目前只是关闭状态的入口；搜索、通知和模型 Gateway 均未形成产品能力 |
+| 搜索、通知、AI | 尚未正式实现 | 独立 WealthAgent 已有 development 进程与协议基线，但 WealthOS 全局 AI 仍是关闭入口；Agent client、搜索、通知和 AI 产品治理尚未形成正式能力 |
 | 外部自动交易 | 永久排除 | 券商登录、券商写 connector、自动下单和 PaperBroker 不属于产品，现有门禁阻止重新装配 |
 
 ## 当前技术结构
@@ -47,7 +47,7 @@ apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl
 
 infra / compose*.yml / scripts
   PostgreSQL、Redis、S3 兼容存储
-  Data Worker、Quant Worker、Prometheus、Grafana
+  WealthOS Data Worker、Quant Worker、Prometheus、Grafana
   CI、部署和备份恢复入口
 ```
 
@@ -238,12 +238,12 @@ DataContract、Parquet、manifest、质量、lineage、PIT、DatasetSnapshot 和
 
 兄弟工程 WealthQuant 已完成固定 L4 上的 Experiment/Run、失败记录、安全内容寻址 Artifact、Ridge、参数扰动、Validation、append-only Model Registry、Qlib 受控端口与回测闭环，并已通过唯一 QuantGateway/Quant Worker 接入平台。现有 WealthOS ResearchRun/RunArtifact 只承担历史读取与业务治理，旧 writer 失败关闭。
 
-OS01 首个纵向切片已经形成：WealthQuant `0.1.0a6` 可从固定 L2 STANDARD 历史执行 PIT，生成
+OS-P01 首个纵向切片已经形成：WealthQuant `0.1.0a6` 可从固定 L2 STANDARD 历史执行 PIT，生成
 UniverseSnapshot、简单动量 FeatureSnapshot 和 inference DatasetSnapshot，再生成研究信号并在下一
 交易日进入事件回测。WealthOS 只通过 QuantGateway 映射这一公共能力；直连与 Gateway 的三个 manifest、
 信号、回测和 workflow hash 已由同一黄金样本证明一致，重复运行复用 manifest，同日执行失败关闭。
 
-当前代码中的 walk-forward、Qlib、风险预算、优化和再平衡可作为新量化蓝图的实现起点，但不能据此声称已经具备完整决策支持链。特别是 5/20/40 日横截面与独立下侧风险、环境路由/模型可靠度/OOD、结构化事件/HumanInsight、建议状态和 PaperPortfolio 仍需按 OS01—OS04 分轮设计、实现和验收。
+当前代码中的 walk-forward、Qlib、风险预算、优化和再平衡可作为新量化蓝图的实现起点，但不能据此声称已经具备完整决策支持链。特别是 5/20/40 日横截面与独立下侧风险、环境路由/模型可靠度/OOD、结构化事件/HumanInsight、建议状态和 PaperPortfolio 仍需按 OS-P01—OS-P04 分轮设计、实现和验收。
 
 研究方面已经具备证券、自选股、行情、新闻和运行结果，但尚无正式的项目—材料—证据—假设—结论事实链。代表性 fixture 只用于验证目标语义，不代表这些产品能力已经上线。
 
@@ -271,19 +271,19 @@ UniverseSnapshot、简单动量 FeatureSnapshot 和 inference DatasetSnapshot，
 - 真实业务事件到 Task 的生成规则。
 - Task/ProgramRun 页面所需的真实投影、通知和搜索能力。
 
-现有 JobRun、DataRun 和 ResearchRun 继续承担当前执行。Task 产品化位于开发计划 OS06，具体设计到对应开发轮次再确认。
+现有 JobRun、DataRun 和 ResearchRun 继续承担当前执行。Task 产品化位于开发计划 OS-P06，具体设计到对应开发轮次再确认。
 
 ## 当前主要缺口
 
 按当前开发顺序：
 
-1. OS01：首个 PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测纵向切片已完成；下一步接入 A 股真实契约、复权/财务/证券历史、质量阻断和恢复演练，再形成平台查询回执与页面回读。
-2. OS02：在现有量化页面框架中接入可复现运行、比较、复核和采用方式。
-3. OS03：在现有研究页面框架中接入研究项目、材料、证据、假设和人工结论。
-4. OS04：在组合、风险和决策页面框架中接入可信事实与人工决定流程。
-5. OS05：在复盘与工作台框架中接入决定、结果和改进行动。
-6. OS06：在任务页面框架中实现 Task、ProgramRun、通知和搜索。
-7. OS07：最后实现受控 AI、完整导出恢复和发布验收。
+1. OS-P01：首个 PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测纵向切片已完成；下一步接入 A 股真实契约、复权/财务/证券历史、质量阻断和恢复演练，再形成平台查询回执与页面回读。
+2. OS-P02：在现有量化页面框架中接入可复现运行、比较、复核和采用方式。
+3. OS-P03：在现有研究页面框架中接入研究项目、材料、证据、假设和人工结论。
+4. OS-P04：在组合、风险和决策页面框架中接入可信事实与人工决定流程。
+5. OS-P05：在复盘与工作台框架中接入决定、结果和改进行动。
+6. OS-P06：在任务页面框架中实现 Task、ProgramRun、通知和搜索。
+7. OS-P07：最后实现受控 AI、完整导出恢复和发布验收。
 
 每一阶段的具体字段、API、页面、迁移和生产参数由用户在开发轮次开始时确认；中低频蓝图的核心链路和永久边界不再作为可任意删除的候选。
 

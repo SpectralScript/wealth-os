@@ -7,7 +7,7 @@ import { FoundationHomeWorkspace } from "./foundation-home-workspace";
 import { ModuleFoundationWorkspace } from "./module-foundation-workspace";
 
 describe("WealthOS 产品框架与开发阶段隔离", () => {
-  it("产品模块注册表不携带 OS01–OS07 工程阶段", () => {
+  it("产品模块注册表不携带 OS-P01—OS-P07 工程阶段", () => {
     expect(JSON.stringify(foundationModuleDefinitions)).not.toMatch(/OS0[1-7]/);
   });
 

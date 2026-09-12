@@ -85,7 +85,7 @@
 ## 文档维护规则
 
 - 当前代码事实只写入 `project/status.md`、稳定架构文档和受自动校验约束的实现映射。
-- 长期开发方向只写入 `project/wealth-os-development-plan.md`，并且只使用 `OS01` 至 `OS07` 一套阶段编号。
+- 长期开发方向只写入 `project/wealth-os-development-plan.md`，并且只使用 `OS-Pxx` 一级主阶段与 `OS-Pxx-Sxx` 二级子阶段；issue 的 `Ixxx` 不属于阶段层级。
 - 每轮实现细节、命令结果和残余风险保存在当前 issue、PR、CI 或发布制品中，不回填为仓库内的开发流水。
 - 测试方法写入 `development/testing.md`，运行操作写入 `operations/`。
 - M0—M6 文档只因机器门禁、迁移审计或回滚证据而保留；其中的“当前”“下一步”和旧版本号均按
