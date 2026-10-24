@@ -4,84 +4,20 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from datetime import datetime
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import monotonic
 from types import MappingProxyType
-from typing import cast
+from typing import TYPE_CHECKING, Any, cast
 
-from wealth_quant import QuantConfig, open_quant
-from wealth_quant.adapters import (
-    AdapterFailureKind,
-    MappingSecretProvider,
-    NativeAkshareClient,
-    NativeQlibConfig,
-    NativeQlibExecutor,
-    NativeTushareClient,
-    OptionalQlibDependencyError,
-    ProductionAdapterError,
-    QlibAdapterError,
-    QlibExecutor,
-    QlibModelKind,
-    QlibResearchAdapter,
-    QlibWorkflowRequest,
-    SecretRef,
-    VectorbtExecutionError,
-    VectorbtUnavailableError,
-    run_vectorbt_screen,
-)
-from wealth_quant.backtest import (
-    BacktestSpec,
-    EventBacktester,
-    MarketBar,
-    OrderIntent,
-    Side,
-)
-from wealth_quant.data import (
-    AssetKey,
-    BoundedPartitionReadRequest,
-    ContentHash,
-    ContractVersion,
-    DataContract,
-    DataLayer,
-    DataScope,
-    ManifestCatalogQuery,
-    PartitionKey,
-    SnapshotManifest,
-    SnapshotRef,
-    SnapshotWriteRequest,
-    TimeRange,
-    stable_hash,
-)
-from wealth_quant.experiment import (
-    ArtifactKind,
-    ArtifactRef,
-    ExperimentDefinition,
-    ResearchRunRecord,
-)
-from wealth_quant.integration import get_compatibility_manifest
-from wealth_quant.models import (
-    HumanApproval,
-    ModelRegistration,
-    ModelRegistryError,
-    ModelStatus,
-    ModelTrainingRequest,
-    TrainingDataset,
-)
-from wealth_quant.portfolio import (
-    CvxpyMinimumVarianceOptimizer,
-    DeterministicMinimumVarianceOptimizer,
-    LinearConstraint,
-    OptimizationRequest,
-    PortfolioOptimizer,
-)
-from wealth_quant.risk import (
-    calculate_forward_scenario_risk,
-    calculate_historical_tail_risk,
-    calculate_portfolio_risk,
-    estimate_linear_factor_risk,
-    estimate_shrunk_covariance,
-)
-from wealth_quant.workflow import PITSignalBacktestRequest
+if TYPE_CHECKING:
+    from wealth_quant import QuantConfig
+    from wealth_quant.adapters import QlibExecutor, QlibWorkflowRequest
+    from wealth_quant.data import SnapshotManifest
+    from wealth_quant.experiment import ArtifactRef, ExperimentDefinition, ResearchRunRecord
+    from wealth_quant.models import ModelRegistration, TrainingDataset
+
 
 from app.application.quant_gateway import (
     REQUIRED_PUBLIC_API_VERSION,
@@ -109,9 +45,11 @@ from app.application.quant_gateway import (
     QuantForwardRiskRequest,
     QuantForwardRiskResult,
     QuantGateway,
+    QuantGatewayArtifactError,
     QuantGatewayDependencyError,
     QuantGatewayError,
     QuantGatewayIncompatibleError,
+    QuantGatewayInputError,
     QuantMetricResult,
     QuantModelApproval,
     QuantModelRegistrationResult,
@@ -151,13 +89,63 @@ class WealthQuantGateway(QuantGateway):
         qlib_provider_uri: str | None = None,
         qlib_region: str = "cn",
         qlib_executor: QlibExecutor | None = None,
+        environment_root: Path | None = None,
+        expected_environment_id: str | None = None,
     ) -> None:
-        self._config = QuantConfig(root=runtime_root)
+        self._runtime_root = runtime_root
+        self._environment_root = environment_root
+        self._expected_environment_id = expected_environment_id
         self._qlib_provider_uri = qlib_provider_uri
         self._qlib_region = qlib_region
         self._qlib_executor = qlib_executor
 
+    @property
+    def _config(self) -> QuantConfig:
+        # 只有已通过旧接口守卫的 I/O 调用才装配配置，不持有常驻 Workspace。
+        from wealth_quant import QuantConfig
+
+        return QuantConfig(root=self._runtime_root)
+
+    def _require_risk_operation(self) -> bool:
+        try:
+            installed = version("wealth-quant")
+        except PackageNotFoundError as error:
+            raise QuantGatewayDependencyError("未安装 WealthQuant，请重建执行环境。") from error
+        if installed == "0.1.0a6":
+            if self._environment_root is not None or self._expected_environment_id is not None:
+                raise QuantGatewayIncompatibleError("固定候选环境的调用不能由旧版进程执行。")
+            self.require_compatible()
+            return False
+        if (
+            installed != "0.2.0"
+            or self._environment_root is None
+            or not self._expected_environment_id
+        ):
+            raise QuantGatewayIncompatibleError("风险操作缺少已核验的执行环境身份。")
+        from app.infrastructure.wealth_quant.environment import check
+
+        try:
+            readiness = check(self._environment_root, "risk.calculate")
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            raise QuantGatewayIncompatibleError("候选环境证据无法读取，请重新装配。") from error
+        if readiness["status"] != "ready_for_candidate_validation":
+            if any(str(item).startswith("dependency_") for item in readiness["errors"]):
+                raise QuantGatewayDependencyError("风险操作的固定依赖缺失或版本不符，请重建环境。")
+            raise QuantGatewayIncompatibleError("风险操作的执行环境未就绪，请重新核验。")
+        if readiness["execution_environment_id"] != self._expected_environment_id:
+            raise QuantGatewayIncompatibleError("执行环境身份与调用方固定身份不一致。")
+        return True
+
     def compatibility(self) -> QuantCompatibilityReport:
+        try:
+            if version("wealth-quant") != "0.1.0a6":
+                raise QuantGatewayIncompatibleError("该操作尚未完成新版 WealthQuant 消费准入。")
+            from wealth_quant.integration import get_compatibility_manifest
+        except ImportError as error:
+            raise QuantGatewayIncompatibleError(
+                "已安装的 WealthQuant 不提供当前操作契约。"
+            ) from error
+
         manifest = get_compatibility_manifest()
         missing = missing_capabilities(manifest.capabilities)
         compatible = (
@@ -191,6 +179,9 @@ class WealthQuantGateway(QuantGateway):
         self, request: QuantDataCatalogRequest
     ) -> tuple[QuantDataSnapshotSummary, ...]:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.data import AssetKey, DataLayer, ManifestCatalogQuery
+
         try:
             query = ManifestCatalogQuery(
                 layer=None if request.layer is None else DataLayer(request.layer),
@@ -207,6 +198,9 @@ class WealthQuantGateway(QuantGateway):
 
     def build_data_snapshot(self, request: QuantDataBuildRequest) -> QuantDataBuildResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.data import SnapshotWriteRequest
+
         try:
             write_request = SnapshotWriteRequest.from_dict(request.snapshot_write)
             with open_quant(self._config) as quant:
@@ -220,6 +214,14 @@ class WealthQuantGateway(QuantGateway):
 
     def read_data_snapshot(self, request: QuantDataReadRequest) -> QuantDataReadResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.data import (
+            BoundedPartitionReadRequest,
+            DataContract,
+            PartitionKey,
+            TimeRange,
+        )
+
         if (request.effective_start is None) != (request.effective_end is None):
             raise QuantGatewayError("effective_start 与 effective_end 必须同时提供。")
         try:
@@ -256,6 +258,14 @@ class WealthQuantGateway(QuantGateway):
         """从运行目录契约注册表读取最新 canonical 数据，不依赖 WealthOS ORM。"""
 
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.data import (
+            BoundedPartitionReadRequest,
+            DataContract,
+            ManifestCatalogQuery,
+            TimeRange,
+        )
+
         contract_path = self._config.root_path / "contracts" / f"{request.asset_key}.json"
         try:
             contract = DataContract.from_dict(
@@ -320,8 +330,16 @@ class WealthQuantGateway(QuantGateway):
 
     def probe_source(self, request: QuantSourceProbeRequest) -> QuantSourceProbeResult:
         """通过 WealthQuant 公共来源 adapter 执行不持久化的最小读取探测。"""
-
         report = self.require_compatible()
+        from wealth_quant.adapters import (
+            AdapterFailureKind,
+            MappingSecretProvider,
+            NativeAkshareClient,
+            NativeTushareClient,
+            ProductionAdapterError,
+            SecretRef,
+        )
+
         capability_code = f"data.source.{request.connector_code}"
         if capability_code not in report.capabilities:
             raise QuantGatewayDependencyError(f"WealthQuant 未发布来源能力：{capability_code}。")
@@ -379,6 +397,9 @@ class WealthQuantGateway(QuantGateway):
         self, request: QuantExperimentDefinitionRequest
     ) -> QuantExperimentDefinitionResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.experiment import ExperimentDefinition
+
         try:
             definition = ExperimentDefinition(
                 experiment_id=request.experiment_id,
@@ -395,6 +416,8 @@ class WealthQuantGateway(QuantGateway):
 
     def get_research_run(self, experiment_id: str, run_id: str) -> QuantResearchRunResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+
         try:
             with open_quant(self._config) as quant:
                 result = quant.experiments.get_run(experiment_id, run_id)
@@ -404,6 +427,8 @@ class WealthQuantGateway(QuantGateway):
 
     def list_research_runs(self, experiment_id: str) -> tuple[QuantResearchRunResult, ...]:
         self.require_compatible()
+        from wealth_quant import open_quant
+
         try:
             with open_quant(self._config) as quant:
                 results = quant.experiments.list_runs(experiment_id)
@@ -420,6 +445,8 @@ class WealthQuantGateway(QuantGateway):
         minimize: bool,
     ) -> tuple[QuantResearchRunResult, ...]:
         self.require_compatible()
+        from wealth_quant import open_quant
+
         try:
             with open_quant(self._config) as quant:
                 results = quant.experiments.compare_runs(
@@ -434,6 +461,8 @@ class WealthQuantGateway(QuantGateway):
 
     def inspect_artifact(self, reference: QuantArtifactReference) -> QuantArtifactManifestResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+
         try:
             public_reference = _artifact_reference(reference)
             with open_quant(self._config) as quant:
@@ -448,6 +477,8 @@ class WealthQuantGateway(QuantGateway):
 
     def read_artifact_json(self, reference: QuantArtifactReference) -> QuantArtifactReadResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+
         try:
             public_reference = _artifact_reference(reference)
             if public_reference.media_type != "application/json":
@@ -460,6 +491,9 @@ class WealthQuantGateway(QuantGateway):
 
     def train_model(self, request: QuantModelTrainingRequest) -> QuantModelTrainingResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.models import ModelTrainingRequest
+
         if request.register_candidate and not (request.model_id and request.model_version):
             raise QuantGatewayError("登记候选模型时必须同时提供 model_id 与 model_version。")
         try:
@@ -499,6 +533,9 @@ class WealthQuantGateway(QuantGateway):
         self, model_id: str, model_version: str
     ) -> QuantModelRegistrationResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.models import ModelRegistryError
+
         try:
             with open_quant(self._config) as quant:
                 registration = quant.models.get_current(model_id, model_version)
@@ -510,6 +547,9 @@ class WealthQuantGateway(QuantGateway):
         self, model_id: str, model_version: str
     ) -> tuple[QuantModelRegistrationResult, ...]:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.models import ModelRegistryError
+
         try:
             with open_quant(self._config) as quant:
                 history = quant.models.list_history(model_id, model_version)
@@ -521,6 +561,9 @@ class WealthQuantGateway(QuantGateway):
         self, request: QuantModelTransitionRequest
     ) -> QuantModelRegistrationResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.models import HumanApproval, ModelRegistryError, ModelStatus
+
         try:
             with open_quant(self._config) as quant:
                 current = quant.models.get_current(request.model_id, request.model_version)
@@ -550,6 +593,17 @@ class WealthQuantGateway(QuantGateway):
 
     def run_qlib_workflow(self, request: QuantQlibWorkflowRequest) -> QuantQlibWorkflowResult:
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.adapters import (
+            NativeQlibConfig,
+            NativeQlibExecutor,
+            OptionalQlibDependencyError,
+            QlibAdapterError,
+            QlibResearchAdapter,
+        )
+        from wealth_quant.data import stable_hash
+        from wealth_quant.experiment import ArtifactKind
+
         try:
             dataset = _training_dataset(request.dataset)
             workflow = _qlib_workflow_request(request.workflow)
@@ -598,11 +652,22 @@ class WealthQuantGateway(QuantGateway):
         )
 
     def calculate_risk(self, request: QuantRiskRequest) -> QuantRiskResult:
-        self.require_compatible()
+        candidate = self._require_risk_operation()
         try:
-            result = calculate_portfolio_risk(request.covariance, request.weights)
+            from wealth_quant.risk import calculate_portfolio_risk
+
+            parameters: dict[str, Any] = {"annualization_factor": request.annualization_factor}
+            if candidate:
+                parameters.update(covariance_scale="daily", allow_short=False)
+            result = calculate_portfolio_risk(request.covariance, request.weights, **parameters)
+        except ImportError as error:
+            raise QuantGatewayDependencyError("风险操作的公共依赖不可用，请重建环境。") from error
         except (TypeError, ValueError) as error:
-            raise QuantGatewayError("WealthQuant 风险计算失败，请检查输入契约。") from error
+            raise QuantGatewayInputError(
+                "风险计算输入无效，请检查日协方差、权重和年化参数。"
+            ) from error
+        except RuntimeError as error:
+            raise QuantGatewayError("风险计算执行失败，请联系管理员核对运行记录。") from error
         return QuantRiskResult(
             daily_variance=result.daily_variance,
             annualized_volatility=result.annualized_volatility,
@@ -614,8 +679,79 @@ class WealthQuantGateway(QuantGateway):
             ),
         )
 
+    def save_risk_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        """通过公共字节制品契约保存宿主 DTO，不声明库领域风险报告编码。"""
+        if not self._require_risk_operation():
+            raise QuantGatewayIncompatibleError("风险结果制品仅允许固定候选环境调用。")
+        try:
+            from wealth_quant.artifacts import (  # type: ignore[import-not-found]
+                ArtifactKind,
+                LocalArtifactStore,
+            )
+            from wealth_quant.errors import WealthQuantError  # type: ignore[import-not-found]
+        except ImportError as error:
+            raise QuantGatewayDependencyError("风险结果制品的公共依赖不可用。") from error
+        try:
+            reference = LocalArtifactStore(store_root, maximum_object_bytes=32768).put_json(
+                ArtifactKind.RISK_REPORT,
+                payload,
+                created_at=created_at,
+                metadata=metadata,
+            )
+        except (WealthQuantError, OSError, TypeError, ValueError) as error:
+            raise QuantGatewayArtifactError("风险结果制品保存失败，请核对宿主存储。") from error
+        return {
+            "artifact_hash": str(reference.artifact_hash),
+            "kind": reference.kind.value,
+            "media_type": reference.media_type,
+            "byte_count": reference.byte_count,
+            "locator": reference.locator,
+            "manifest_hash": str(reference.manifest_hash),
+        }
+
+    def read_risk_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]:
+        """读取已由宿主授权并完成容量预检的风险 DTO 字节制品。"""
+        if not self._require_risk_operation():
+            raise QuantGatewayIncompatibleError("风险结果制品仅允许固定候选环境调用。")
+        try:
+            from wealth_quant.artifacts import (
+                ArtifactKind,
+                ArtifactRef,
+                LocalArtifactStore,
+            )
+            from wealth_quant.errors import WealthQuantError
+        except ImportError as error:
+            raise QuantGatewayDependencyError("风险结果制品的公共依赖不可用。") from error
+        try:
+            public_reference = ArtifactRef.from_dict(reference)
+            if (
+                public_reference.kind != ArtifactKind.RISK_REPORT
+                or public_reference.media_type != "application/json"
+                or public_reference.byte_count > 32768
+            ):
+                raise ValueError("风险结果制品种类、媒体类型或大小不符合宿主契约。")
+            value = LocalArtifactStore(store_root, maximum_object_bytes=32768).read_json(
+                public_reference
+            )
+            if not isinstance(value, dict):
+                raise ValueError("风险结果制品必须是 JSON object。")
+        except (WealthQuantError, OSError, TypeError, ValueError) as error:
+            raise QuantGatewayArtifactError("风险结果制品缺失或未通过完整性校验。") from error
+        return value
+
     def estimate_covariance(self, request: QuantCovarianceRequest) -> QuantCovarianceResult:
         self.require_compatible()
+        from wealth_quant.risk import estimate_shrunk_covariance
+
         try:
             result = estimate_shrunk_covariance(
                 request.returns,
@@ -637,6 +773,8 @@ class WealthQuantGateway(QuantGateway):
 
     def calculate_tail_risk(self, request: QuantTailRiskRequest) -> QuantTailRiskResult:
         self.require_compatible()
+        from wealth_quant.risk import calculate_historical_tail_risk
+
         try:
             result = calculate_historical_tail_risk(
                 request.returns,
@@ -659,6 +797,8 @@ class WealthQuantGateway(QuantGateway):
 
     def calculate_forward_risk(self, request: QuantForwardRiskRequest) -> QuantForwardRiskResult:
         self.require_compatible()
+        from wealth_quant.risk import calculate_forward_scenario_risk
+
         try:
             result = calculate_forward_scenario_risk(
                 request.returns,
@@ -682,6 +822,14 @@ class WealthQuantGateway(QuantGateway):
 
     def optimize(self, request: QuantOptimizationRequest) -> QuantOptimizationResult:
         self.require_compatible()
+        from wealth_quant.portfolio import (
+            CvxpyMinimumVarianceOptimizer,
+            DeterministicMinimumVarianceOptimizer,
+            LinearConstraint,
+            OptimizationRequest,
+            PortfolioOptimizer,
+        )
+
         optimizer: PortfolioOptimizer
         if request.engine is QuantOptimizationEngine.DETERMINISTIC:
             if request.solver is not None:
@@ -730,6 +878,8 @@ class WealthQuantGateway(QuantGateway):
 
     def estimate_factor_risk(self, request: QuantFactorRiskRequest) -> QuantFactorRiskResult:
         self.require_compatible()
+        from wealth_quant.risk import estimate_linear_factor_risk
+
         try:
             result = estimate_linear_factor_risk(
                 request.asset_returns,
@@ -759,6 +909,12 @@ class WealthQuantGateway(QuantGateway):
 
     def screen_vectorbt(self, request: QuantVectorbtScreenRequest) -> QuantVectorbtScreenResult:
         self.require_compatible()
+        from wealth_quant.adapters import (
+            VectorbtExecutionError,
+            VectorbtUnavailableError,
+            run_vectorbt_screen,
+        )
+
         try:
             result = run_vectorbt_screen(
                 close=request.close,
@@ -782,6 +938,15 @@ class WealthQuantGateway(QuantGateway):
 
     def run_backtest(self, request: QuantBacktestRequest) -> QuantBacktestResult:
         self.require_compatible()
+        from wealth_quant.backtest import (
+            BacktestSpec,
+            EventBacktester,
+            MarketBar,
+            OrderIntent,
+            Side,
+        )
+        from wealth_quant.data import AssetKey, ContentHash, ContractVersion, DataLayer, SnapshotRef
+
         dataset = request.spec.dataset
         try:
             result = EventBacktester().run(
@@ -853,6 +1018,11 @@ class WealthQuantGateway(QuantGateway):
         """执行 WealthQuant 固定纵向切片；WealthOS 只映射契约与投影结果。"""
 
         self.require_compatible()
+        from wealth_quant import open_quant
+        from wealth_quant.backtest import MarketBar
+        from wealth_quant.data import DataContract, DataScope
+        from wealth_quant.workflow import PITSignalBacktestRequest
+
         try:
             with open_quant(self._config) as quant:
                 result = quant.workflows.run_pit_signal_backtest(
@@ -931,8 +1101,7 @@ class WealthQuantGateway(QuantGateway):
                 final_equity=backtest.report.final_equity,
                 final_positions=MappingProxyType(dict(backtest.final_positions)),
                 fill_reasons=tuple(
-                    None if item.reason is None else item.reason.value
-                    for item in backtest.fills
+                    None if item.reason is None else item.reason.value for item in backtest.fills
                 ),
             ),
             fill_dates=tuple(item.trade_date for item in backtest.fills),
@@ -1010,6 +1179,9 @@ def _artifact_result(reference: ArtifactRef) -> QuantArtifactReference:
 
 
 def _artifact_reference(reference: QuantArtifactReference) -> ArtifactRef:
+    from wealth_quant.data import ContentHash
+    from wealth_quant.experiment import ArtifactKind, ArtifactRef
+
     return ArtifactRef(
         artifact_hash=ContentHash(reference.artifact_hash),
         kind=ArtifactKind(reference.kind),
@@ -1136,6 +1308,9 @@ def _string_sequence(value: object, name: str) -> tuple[str, ...]:
 
 
 def _training_dataset(value: Mapping[str, object]) -> TrainingDataset:
+    from wealth_quant.data import SnapshotRef
+    from wealth_quant.models import TrainingDataset
+
     return TrainingDataset(
         reference=SnapshotRef.from_dict(_required_mapping(value, "reference")),
         rows=_mapping_sequence(value.get("rows"), "dataset.rows"),
@@ -1143,6 +1318,8 @@ def _training_dataset(value: Mapping[str, object]) -> TrainingDataset:
 
 
 def _qlib_workflow_request(value: Mapping[str, object]) -> QlibWorkflowRequest:
+    from wealth_quant.adapters import QlibModelKind, QlibWorkflowRequest
+
     parameters = value.get("model_parameters", {})
     if not isinstance(parameters, Mapping):
         raise TypeError("workflow.model_parameters 必须是 object。")

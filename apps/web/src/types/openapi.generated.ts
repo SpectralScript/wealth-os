@@ -12,6 +12,16 @@ export type OpenApiSchemas = {
     suggestion: string;
     title: string;
   };
+  "ArtifactReferenceRead": {
+    artifact_id: string;
+    content_hash: string;
+    created_at: string;
+    kind: string;
+    media_type: string;
+    size_bytes: number;
+    uri: string;
+    verified: boolean;
+  };
   "BrokerAccountBindingRead": {
     account_id: string;
     connection_id: string;
@@ -200,6 +210,17 @@ export type OpenApiSchemas = {
     emergency_stop_active: boolean;
     live_trading_enabled: boolean;
     safety_switches: Array<OpenApiSchemas["BrokerSafetySwitchRead"]>;
+  };
+  "CancelExecutionRequest": {
+    expected_version: number;
+    reason: string;
+    request_id: string;
+  };
+  "CancelRequestRead": {
+    actor_ref: string;
+    reason: string;
+    request_id: string;
+    requested_at: string;
   };
   "ComponentHealth": {
     display_name: string;
@@ -535,6 +556,17 @@ export type OpenApiSchemas = {
     id: string;
     name: string;
   };
+  "ExecutionEnvironmentRead": {
+    dispatch_enabled: boolean;
+    execution_enabled: boolean;
+    execution_environment_id: string;
+    platform: string;
+    profile_id: string;
+    python: string;
+    result_storage_available: boolean;
+    wealth_quant_version: string;
+    wheel_sha256: string;
+  };
   "FactorLimit-Input": {
     factor_code: string;
     maximum?: number | string | null;
@@ -545,6 +577,8 @@ export type OpenApiSchemas = {
     maximum?: string | null;
     minimum?: string | null;
   };
+  "FailureCategory": "INPUT" | "INFRASTRUCTURE" | "TIMEOUT" | "PROGRAM" | "PERMISSION";
+  "FindingSeverity": "INFO" | "WARNING" | "ERROR";
   "FutuOpenDCashDividendImportCreate": {
     account_id: string;
     content: string;
@@ -720,6 +754,13 @@ export type OpenApiSchemas = {
     portfolio_id: string;
     source_file_name: string;
   };
+  "InputSnapshotRefRead": {
+    content_hash: string;
+    object_id: string;
+    object_type: string;
+    owner: string;
+    version: string;
+  };
   "InstrumentDataFreshnessRead": {
     expected_latest_trade_date: string | null;
     latest_provider_code: string | null;
@@ -862,6 +903,13 @@ export type OpenApiSchemas = {
     updated_at: string;
   };
   "JobType": "data_sync" | "python_backtest" | "python_parameter_scan" | "python_vectorized_scan" | "python_strategy_validation" | "quant_data_build" | "quant_model_train" | "quant_qlib_workflow" | "quant_backtest";
+  "LeaseRead": {
+    acquired_at: string;
+    expires_at: string;
+    heartbeat_at: string;
+    token_hash: string;
+    worker_ref: string;
+  };
   "LedgerSnapshotCapture": {
     portfolio_id: string;
     snapshot_date: string;
@@ -882,6 +930,7 @@ export type OpenApiSchemas = {
     snapshot_date: string;
     status: string;
   };
+  "LogLevel": "DEBUG" | "INFO" | "WARNING" | "ERROR";
   "LoginRequest": {
     email: string;
     password: string;
@@ -1442,6 +1491,52 @@ export type OpenApiSchemas = {
     symbol: string;
     updated_at: string;
   };
+  "ProgramAttemptRead": {
+    failure: OpenApiSchemas["RunFailureRead"] | null;
+    finished_at: string | null;
+    lease: OpenApiSchemas["LeaseRead"] | null;
+    number: number;
+    queue: OpenApiSchemas["QueueSpecRead"];
+    queued_at: string;
+    retry_not_before?: string | null;
+    started_at: string | null;
+    status: OpenApiSchemas["ProgramAttemptStatus"];
+  };
+  "ProgramAttemptStatus": "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+  "ProgramRunRead": {
+    artifacts: Array<OpenApiSchemas["ArtifactReferenceRead"]>;
+    attempts: Array<OpenApiSchemas["ProgramAttemptRead"]>;
+    automation_plan_ref: string | null;
+    cancel_request: OpenApiSchemas["CancelRequestRead"] | null;
+    checkpoint: OpenApiSchemas["RunCheckpointRead"] | null;
+    configuration_hash: string;
+    correlation_id: string;
+    created_at: string;
+    domain_run_ref: string | null;
+    environment_hash: string;
+    failures: Array<OpenApiSchemas["RunFailureRead"]>;
+    findings: Array<OpenApiSchemas["RunFindingRead"]>;
+    fingerprint: string;
+    finished_at: string | null;
+    idempotency_key: string;
+    idempotency_namespace: string;
+    input_snapshots: Array<OpenApiSchemas["InputSnapshotRefRead"]>;
+    lock_version: number;
+    logs: Array<OpenApiSchemas["RunLogEntryRead"]>;
+    max_attempts: number;
+    owner_ref: string;
+    progress: OpenApiSchemas["RunProgressRead"];
+    queue: OpenApiSchemas["QueueSpecRead"];
+    required_artifact_kinds: Array<string>;
+    retry_of_run_id: string | null;
+    run_id: string;
+    runner: OpenApiSchemas["RunnerRefRead"];
+    started_at: string | null;
+    status: OpenApiSchemas["ProgramRunStatus"];
+    task_id: string | null;
+    updated_at: string;
+  };
+  "ProgramRunStatus": "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
   "QualityIssueRead": {
     acknowledged_at: string | null;
     allowed_actions: Array<string>;
@@ -1687,6 +1782,11 @@ export type OpenApiSchemas = {
     metrics: Record<string, number>;
     promotion_eligible: boolean;
   };
+  "QueueSpecRead": {
+    name: string;
+    priority: number;
+    scheduled_at: string;
+  };
   "RebalanceAdjustRequest": {
     expected_review_version: number;
     legs: Array<OpenApiSchemas["RebalanceLegAdjustmentInput"]>;
@@ -1863,6 +1963,9 @@ export type OpenApiSchemas = {
     status: string;
     summary: Record<string, unknown>;
   };
+  "RecoveryExecutionRequest": {
+    expected_version: number;
+  };
   "RefreshRequest": {
     refresh_token: string;
   };
@@ -2019,6 +2122,135 @@ export type OpenApiSchemas = {
     subject_id: string | null;
     subject_type: string;
   };
+  "RiskExecutionCreate": {
+    annualization_factor?: number;
+    covariance: Record<string, Record<string, number>>;
+    environment_profile_id: string;
+    operation: "risk.calculate";
+    persist_result?: boolean;
+    weights: Record<string, number>;
+  };
+  "RiskExecutionRead": {
+    dispatch_status?: "not_dispatched" | "pending" | "published";
+    environment_snapshot: Record<string, unknown>;
+    input_snapshot: Record<string, unknown>;
+    operation?: "risk.calculate";
+    persist_result?: boolean;
+    projection_version?: number;
+    recovery_attempts?: number;
+    result_projection?: Record<string, unknown> | null;
+    result_reference?: Record<string, unknown> | null;
+    reused?: boolean;
+    run: OpenApiSchemas["ProgramRunRead"];
+  };
+  "RunCheckpointRead": {
+    committed_at: string;
+    content_hash: string;
+    payload_ref: string;
+    previous_hash: string | null;
+    sequence: number;
+  };
+  "RunConsoleAttempt": {
+    failure_code: string | null;
+    finished_at: string | null;
+    number: number;
+    queued_at: string;
+    retry_not_before: string | null;
+    started_at: string | null;
+    status: OpenApiSchemas["ProgramAttemptStatus"];
+  };
+  "RunConsoleDetail": {
+    attempts: Array<OpenApiSchemas["RunConsoleAttempt"]>;
+    configuration_hash: string;
+    environment: OpenApiSchemas["RunConsoleEnvironment"];
+    environment_hash: string;
+    fingerprint: string;
+    input_snapshot: Record<string, unknown>;
+    projection_version: number;
+    recovery_attempts: number;
+    result_projection: Record<string, unknown> | null;
+    result_reference: Record<string, unknown> | null;
+    sampled_at: string;
+    summary: OpenApiSchemas["RunConsoleSummary"];
+  };
+  "RunConsoleEnvironment": {
+    execution_environment_id: string;
+    platform: string;
+    profile_id: string;
+    python: string;
+    wealth_quant_version: string;
+    wheel_sha256: string;
+  };
+  "RunConsoleEvent": {
+    attempt_number: number | null;
+    code: string;
+    event_id: string;
+    message: string;
+    occurred_at: string;
+  };
+  "RunConsoleEvents": {
+    items: Array<OpenApiSchemas["RunConsoleEvent"]>;
+    next_cursor: string | null;
+  };
+  "RunConsolePage": {
+    items: Array<OpenApiSchemas["RunConsoleSummary"]>;
+    next_cursor: string | null;
+    sampled_at: string;
+  };
+  "RunConsoleSummary": {
+    attempt_number: number;
+    can_cancel: boolean;
+    can_retry: boolean;
+    created_at: string;
+    execution_ms: number;
+    failure_code: string | null;
+    finished_at: string | null;
+    has_result: boolean;
+    lock_version: number;
+    max_attempts: number;
+    operation: string;
+    persist_result: boolean;
+    phase: "queued" | "retry_wait" | "executing" | "cancelling" | "succeeded" | "failed" | "cancelled";
+    queue_ms: number;
+    retry_not_before: string | null;
+    retry_of_run_id: string | null;
+    run_id: string;
+    status: OpenApiSchemas["ProgramRunStatus"];
+    updated_at: string;
+  };
+  "RunFailureRead": {
+    category: OpenApiSchemas["FailureCategory"];
+    code: string;
+    occurred_at: string;
+    retryable: boolean;
+    summary: string;
+  };
+  "RunFindingRead": {
+    code: string;
+    evidence_refs: Array<string>;
+    finding_id: string;
+    occurred_at: string;
+    severity: OpenApiSchemas["FindingSeverity"];
+    summary: string;
+  };
+  "RunLogEntryRead": {
+    level: OpenApiSchemas["LogLevel"];
+    message: string;
+    occurred_at: string;
+    sequence: number;
+  };
+  "RunProgressRead": {
+    message: string;
+    percent: number;
+    phase: string;
+    updated_at: string;
+  };
+  "RunnerRefRead": {
+    name: string;
+    runner_type: OpenApiSchemas["RunnerType"];
+    version: string;
+  };
+  "RunnerType": "PROGRAM" | "MODEL" | "AI" | "CONNECTOR";
   "SeedMarketReferenceResponse": {
     message: string;
     seeded: boolean;

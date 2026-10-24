@@ -1,0 +1,153 @@
+{
+  "schema_version": "wealth-os.quant-gateway-evidence/v1",
+  "round": "OS-P01-S03",
+  "observed_at": "2026-09-21",
+  "status": "isolated_gateway_verified_not_published",
+  "s02_evidence_sha256": "3b63046ca28f40229cf4f89590e314a741f17d299d404aee46ab8a9a03be4c9a",
+  "source_sha256": {
+    "apps/api/app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+    "apps/api/app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+    "apps/api/app/application/quant_gateway.py": "78b241eb8b6b25c943615c1889d1e384fc36a7f5e619927009e2d7646cead78e",
+    "apps/api/app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+    "apps/api/app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+    "apps/api/app/infrastructure/wealth_quant/gateway.py": "9f107e768f03a8eef66b6c7a3d97b1669a37520f64b79f7963b99ae4388ab7e0",
+    "apps/api/app/infrastructure/wealth_quant/environment.py": "8cfac45c24f3ad874995c3ac9493b22b684c4699d75a883b841562c7567fc842",
+    "apps/api/tests/fixtures/wealth_os/quant_candidate/risk.json": "761dd9b1162a1585b81e4d30e8c78a6941e5684b33b7d837397ab4ca19a52aa5",
+    "scripts/probe_quant_gateway_candidate.py": "9542df159c1eb4636a4f7242804a1a95d7be6e9dfd561db606067c37be91a718"
+  },
+  "macos": {
+    "schema_version": "wealth-os.quant-gateway-probe/v1",
+    "status": "candidate_gateway_verified",
+    "execution_environment_id": "sha256:4eaae193149391702194c51835b12dd5c84ecd5bc7caa1f765c14ba1129bc285",
+    "result": {
+      "daily_variance": 0.00033600000000000004,
+      "annualized_volatility": 0.2909845356715714,
+      "daily_var_95": 0.03015066501051111,
+      "daily_expected_shortfall_95": 0.03781015030943061,
+      "concentration_hhi": 0.52,
+      "variance_contributions": {
+        "A": 0.5,
+        "B": 0.5
+      }
+    },
+    "negative_inputs": [
+      {
+        "library_error": "RiskCalculationError",
+        "platform_code": "quant_input_invalid"
+      },
+      {
+        "library_error": "RiskCalculationError",
+        "platform_code": "quant_input_invalid"
+      },
+      {
+        "library_error": "RiskCalculationError",
+        "platform_code": "quant_input_invalid"
+      }
+    ],
+    "blocked_operations": [
+      "build_data_snapshot",
+      "calculate_forward_risk",
+      "calculate_tail_risk",
+      "compare_research_runs",
+      "compatibility",
+      "define_experiment",
+      "estimate_covariance",
+      "estimate_factor_risk",
+      "get_model_registration",
+      "get_research_run",
+      "inspect_artifact",
+      "list_data_snapshots",
+      "list_model_registration_history",
+      "list_research_runs",
+      "optimize",
+      "probe_source",
+      "read_artifact_json",
+      "read_canonical_data",
+      "read_data_snapshot",
+      "require_compatible",
+      "run_backtest",
+      "run_pit_signal_backtest",
+      "run_qlib_workflow",
+      "screen_vectorbt",
+      "train_model",
+      "transition_model"
+    ],
+    "import_and_constructor_side_effects": [],
+    "no_quant_import_at_construction": true,
+    "no_runtime_directory_or_persistent_result": true,
+    "release_admitted": false
+  },
+  "linux_arm64": {
+    "schema_version": "wealth-os.quant-gateway-probe/v1",
+    "status": "candidate_gateway_verified",
+    "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+    "result": {
+      "daily_variance": 0.00033600000000000004,
+      "annualized_volatility": 0.2909845356715714,
+      "daily_var_95": 0.03015066501051111,
+      "daily_expected_shortfall_95": 0.03781015030943061,
+      "concentration_hhi": 0.52,
+      "variance_contributions": {
+        "A": 0.5,
+        "B": 0.5
+      }
+    },
+    "negative_inputs": [
+      {
+        "library_error": "RiskCalculationError",
+        "platform_code": "quant_input_invalid"
+      },
+      {
+        "library_error": "RiskCalculationError",
+        "platform_code": "quant_input_invalid"
+      },
+      {
+        "library_error": "RiskCalculationError",
+        "platform_code": "quant_input_invalid"
+      }
+    ],
+    "blocked_operations": [
+      "build_data_snapshot",
+      "calculate_forward_risk",
+      "calculate_tail_risk",
+      "compare_research_runs",
+      "compatibility",
+      "define_experiment",
+      "estimate_covariance",
+      "estimate_factor_risk",
+      "get_model_registration",
+      "get_research_run",
+      "inspect_artifact",
+      "list_data_snapshots",
+      "list_model_registration_history",
+      "list_research_runs",
+      "optimize",
+      "probe_source",
+      "read_artifact_json",
+      "read_canonical_data",
+      "read_data_snapshot",
+      "require_compatible",
+      "run_backtest",
+      "run_pit_signal_backtest",
+      "run_qlib_workflow",
+      "screen_vectorbt",
+      "train_model",
+      "transition_model"
+    ],
+    "import_and_constructor_side_effects": [],
+    "no_quant_import_at_construction": true,
+    "no_runtime_directory_or_persistent_result": true,
+    "release_admitted": false
+  },
+  "runtime_dependency_switched": false,
+  "worker_risk_dispatch_implemented": false,
+  "validation": {
+    "targeted_tests_passed": 67,
+    "mypy_app_files": 213,
+    "ruff": "passed",
+    "single_quant_authority": "passed",
+    "dependency_ownership": "passed",
+    "pinned_release": "passed",
+    "policy": "blocked_existing_m6_15_evidence_drift"
+  }
+}

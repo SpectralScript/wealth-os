@@ -1,0 +1,17 @@
+{
+  "source_file": "/wealth-quant/src/wealth_quant/__init__.py",
+  "editable": true,
+  "python": "3.12.13",
+  "daily_variance": 0.00033600000000000004,
+  "gateway_import": "WealthQuantGateway",
+  "worker_import": "wealth_os_quant",
+  "health_status": 503,
+  "health_components": {
+    "api": "OK",
+    "database": "FAILED",
+    "cache": "DEGRADED",
+    "object_storage": "DEGRADED"
+  },
+  "health_limit": "无网络容器未提供 PostgreSQL/Redis，整体健康检查按预期失败；API 组件正常",
+  "lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868"
+}

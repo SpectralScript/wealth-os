@@ -62,6 +62,7 @@ from app.models.portfolio import (
     RiskRule,
     TradeLotAllocation,
 )
+from app.models.program_run import ProgramRunRecord
 from app.models.rebalance import (
     RebalanceAdjustment,
     RebalanceFxRequirement,
@@ -94,6 +95,7 @@ from app.models.workflow import (
 )
 
 __all__ = [
+    "ProgramRunRecord",
     "AuditLog",
     "Account",
     "AccountLedgerSnapshot",

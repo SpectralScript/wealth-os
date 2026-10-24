@@ -3508,6 +3508,442 @@
         ]
       }
     },
+    "/api/v1/program-runs": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_owned_api_v1_program_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ProgramRunStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RunConsolePage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "submit_api_v1_program_runs_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/environments": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "environments_api_v1_program_runs_environments_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/ExecutionEnvironmentRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "detail_api_v1_program_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/cancel": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "cancel_api_v1_program_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/CancelExecutionRequest"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/console": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "console_api_v1_program_runs__run_id__console_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RunConsoleDetail"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/events": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "events_api_v1_program_runs__run_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RunConsoleEvents"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/restore-result": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "restore_result_api_v1_program_runs__run_id__restore_result_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/RecoveryExecutionRequest"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/result": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "result_api_v1_program_runs__run_id__result_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_bytes",
+            "required": false,
+            "schema": {
+              "default": 32768,
+              "maximum": 32768,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/retry": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "retry_api_v1_program_runs__run_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/RecoveryExecutionRequest"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/quant/artifacts/inspect": {
       "post": {
         "deprecated": false,
@@ -6046,6 +6482,47 @@
       ],
       "type": "object"
     },
+    "ArtifactReferenceRead": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "content_hash": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer"
+        },
+        "uri": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "kind",
+        "uri",
+        "media_type",
+        "content_hash",
+        "size_bytes",
+        "created_at",
+        "verified"
+      ],
+      "type": "object"
+    },
     "BrokerAccountBindingRead": {
       "properties": {
         "account_id": {
@@ -7152,6 +7629,55 @@
         "emergency_stop_active",
         "connections",
         "safety_switches"
+      ],
+      "type": "object"
+    },
+    "CancelExecutionRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_version": {
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "reason",
+        "expected_version"
+      ],
+      "type": "object"
+    },
+    "CancelRequestRead": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_ref": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "requested_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "actor_ref",
+        "reason",
+        "requested_at"
       ],
       "type": "object"
     },
@@ -8867,6 +9393,49 @@
       ],
       "type": "object"
     },
+    "ExecutionEnvironmentRead": {
+      "properties": {
+        "dispatch_enabled": {
+          "type": "boolean"
+        },
+        "execution_enabled": {
+          "type": "boolean"
+        },
+        "execution_environment_id": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "profile_id": {
+          "type": "string"
+        },
+        "python": {
+          "type": "string"
+        },
+        "result_storage_available": {
+          "type": "boolean"
+        },
+        "wealth_quant_version": {
+          "type": "string"
+        },
+        "wheel_sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile_id",
+        "execution_environment_id",
+        "wealth_quant_version",
+        "python",
+        "platform",
+        "wheel_sha256",
+        "dispatch_enabled",
+        "execution_enabled",
+        "result_storage_available"
+      ],
+      "type": "object"
+    },
     "FactorLimit-Input": {
       "properties": {
         "factor_code": {
@@ -8948,6 +9517,24 @@
         "factor_code"
       ],
       "type": "object"
+    },
+    "FailureCategory": {
+      "enum": [
+        "INPUT",
+        "INFRASTRUCTURE",
+        "TIMEOUT",
+        "PROGRAM",
+        "PERMISSION"
+      ],
+      "type": "string"
+    },
+    "FindingSeverity": {
+      "enum": [
+        "INFO",
+        "WARNING",
+        "ERROR"
+      ],
+      "type": "string"
     },
     "FutuOpenDCashDividendImportCreate": {
       "properties": {
@@ -9922,6 +10509,34 @@
       ],
       "type": "object"
     },
+    "InputSnapshotRefRead": {
+      "additionalProperties": false,
+      "properties": {
+        "content_hash": {
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "object_type": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "object_type",
+        "object_id",
+        "version",
+        "content_hash"
+      ],
+      "type": "object"
+    },
     "InstrumentDataFreshnessRead": {
       "properties": {
         "expected_latest_trade_date": {
@@ -10820,6 +11435,37 @@
       ],
       "type": "string"
     },
+    "LeaseRead": {
+      "additionalProperties": false,
+      "properties": {
+        "acquired_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "heartbeat_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "token_hash": {
+          "type": "string"
+        },
+        "worker_ref": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "worker_ref",
+        "token_hash",
+        "acquired_at",
+        "expires_at",
+        "heartbeat_at"
+      ],
+      "type": "object"
+    },
     "LedgerSnapshotCapture": {
       "properties": {
         "portfolio_id": {
@@ -10901,6 +11547,15 @@
         "created_at"
       ],
       "type": "object"
+    },
+    "LogLevel": {
+      "enum": [
+        "DEBUG",
+        "INFO",
+        "WARNING",
+        "ERROR"
+      ],
+      "type": "string"
     },
     "LoginRequest": {
       "properties": {
@@ -14157,6 +14812,322 @@
       ],
       "type": "object"
     },
+    "ProgramAttemptRead": {
+      "additionalProperties": false,
+      "properties": {
+        "failure": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/RunFailureRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lease": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LeaseRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "number": {
+          "type": "integer"
+        },
+        "queue": {
+          "$ref": "#/components/schemas/QueueSpecRead"
+        },
+        "queued_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "retry_not_before": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/ProgramAttemptStatus"
+        }
+      },
+      "required": [
+        "number",
+        "status",
+        "queue",
+        "queued_at",
+        "lease",
+        "started_at",
+        "finished_at",
+        "failure"
+      ],
+      "type": "object"
+    },
+    "ProgramAttemptStatus": {
+      "enum": [
+        "QUEUED",
+        "RUNNING",
+        "SUCCEEDED",
+        "FAILED",
+        "CANCELLED"
+      ],
+      "type": "string"
+    },
+    "ProgramRunRead": {
+      "additionalProperties": false,
+      "properties": {
+        "artifacts": {
+          "items": {
+            "$ref": "#/components/schemas/ArtifactReferenceRead"
+          },
+          "type": "array"
+        },
+        "attempts": {
+          "items": {
+            "$ref": "#/components/schemas/ProgramAttemptRead"
+          },
+          "type": "array"
+        },
+        "automation_plan_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cancel_request": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CancelRequestRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checkpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/RunCheckpointRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "configuration_hash": {
+          "type": "string"
+        },
+        "correlation_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "domain_run_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "environment_hash": {
+          "type": "string"
+        },
+        "failures": {
+          "items": {
+            "$ref": "#/components/schemas/RunFailureRead"
+          },
+          "type": "array"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/components/schemas/RunFindingRead"
+          },
+          "type": "array"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "idempotency_namespace": {
+          "type": "string"
+        },
+        "input_snapshots": {
+          "items": {
+            "$ref": "#/components/schemas/InputSnapshotRefRead"
+          },
+          "type": "array"
+        },
+        "lock_version": {
+          "type": "integer"
+        },
+        "logs": {
+          "items": {
+            "$ref": "#/components/schemas/RunLogEntryRead"
+          },
+          "type": "array"
+        },
+        "max_attempts": {
+          "type": "integer"
+        },
+        "owner_ref": {
+          "type": "string"
+        },
+        "progress": {
+          "$ref": "#/components/schemas/RunProgressRead"
+        },
+        "queue": {
+          "$ref": "#/components/schemas/QueueSpecRead"
+        },
+        "required_artifact_kinds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "retry_of_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "runner": {
+          "$ref": "#/components/schemas/RunnerRefRead"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/ProgramRunStatus"
+        },
+        "task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "owner_ref",
+        "task_id",
+        "domain_run_ref",
+        "runner",
+        "input_snapshots",
+        "configuration_hash",
+        "environment_hash",
+        "fingerprint",
+        "queue",
+        "idempotency_namespace",
+        "idempotency_key",
+        "correlation_id",
+        "automation_plan_ref",
+        "retry_of_run_id",
+        "max_attempts",
+        "required_artifact_kinds",
+        "status",
+        "progress",
+        "logs",
+        "artifacts",
+        "findings",
+        "attempts",
+        "failures",
+        "checkpoint",
+        "cancel_request",
+        "created_at",
+        "started_at",
+        "finished_at",
+        "updated_at",
+        "lock_version"
+      ],
+      "type": "object"
+    },
+    "ProgramRunStatus": {
+      "enum": [
+        "QUEUED",
+        "RUNNING",
+        "SUCCEEDED",
+        "FAILED",
+        "CANCELLED"
+      ],
+      "type": "string"
+    },
     "QualityIssueRead": {
       "properties": {
         "acknowledged_at": {
@@ -15504,6 +16475,27 @@
       ],
       "type": "object"
     },
+    "QueueSpecRead": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "scheduled_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "priority",
+        "scheduled_at"
+      ],
+      "type": "object"
+    },
     "RebalanceAdjustRequest": {
       "properties": {
         "expected_review_version": {
@@ -16480,6 +17472,19 @@
       ],
       "type": "object"
     },
+    "RecoveryExecutionRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_version": {
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "expected_version"
+      ],
+      "type": "object"
+    },
     "RefreshRequest": {
       "properties": {
         "refresh_token": {
@@ -17355,6 +18360,710 @@
         "created_at"
       ],
       "type": "object"
+    },
+    "RiskExecutionCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "annualization_factor": {
+          "default": 252,
+          "maximum": 366.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "covariance": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 64,
+            "minProperties": 1,
+            "propertyNames": {
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "object"
+          },
+          "maxProperties": 64,
+          "minProperties": 1,
+          "propertyNames": {
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        "environment_profile_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "operation": {
+          "const": "risk.calculate",
+          "type": "string"
+        },
+        "persist_result": {
+          "default": false,
+          "type": "boolean"
+        },
+        "weights": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "maxProperties": 64,
+          "minProperties": 1,
+          "propertyNames": {
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "operation",
+        "environment_profile_id",
+        "covariance",
+        "weights"
+      ],
+      "type": "object"
+    },
+    "RiskExecutionRead": {
+      "properties": {
+        "dispatch_status": {
+          "default": "not_dispatched",
+          "enum": [
+            "not_dispatched",
+            "pending",
+            "published"
+          ],
+          "type": "string"
+        },
+        "environment_snapshot": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "input_snapshot": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "operation": {
+          "const": "risk.calculate",
+          "default": "risk.calculate",
+          "type": "string"
+        },
+        "persist_result": {
+          "default": false,
+          "type": "boolean"
+        },
+        "projection_version": {
+          "default": 0,
+          "type": "integer"
+        },
+        "recovery_attempts": {
+          "default": 0,
+          "type": "integer"
+        },
+        "result_projection": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_reference": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reused": {
+          "default": false,
+          "type": "boolean"
+        },
+        "run": {
+          "$ref": "#/components/schemas/ProgramRunRead"
+        }
+      },
+      "required": [
+        "run",
+        "input_snapshot",
+        "environment_snapshot"
+      ],
+      "type": "object"
+    },
+    "RunCheckpointRead": {
+      "additionalProperties": false,
+      "properties": {
+        "committed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "content_hash": {
+          "type": "string"
+        },
+        "payload_ref": {
+          "type": "string"
+        },
+        "previous_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sequence",
+        "payload_ref",
+        "content_hash",
+        "previous_hash",
+        "committed_at"
+      ],
+      "type": "object"
+    },
+    "RunConsoleAttempt": {
+      "properties": {
+        "failure_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "number": {
+          "type": "integer"
+        },
+        "queued_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "retry_not_before": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/ProgramAttemptStatus"
+        }
+      },
+      "required": [
+        "number",
+        "status",
+        "queued_at",
+        "started_at",
+        "finished_at",
+        "retry_not_before",
+        "failure_code"
+      ],
+      "type": "object"
+    },
+    "RunConsoleDetail": {
+      "properties": {
+        "attempts": {
+          "items": {
+            "$ref": "#/components/schemas/RunConsoleAttempt"
+          },
+          "type": "array"
+        },
+        "configuration_hash": {
+          "type": "string"
+        },
+        "environment": {
+          "$ref": "#/components/schemas/RunConsoleEnvironment"
+        },
+        "environment_hash": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "input_snapshot": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "projection_version": {
+          "type": "integer"
+        },
+        "recovery_attempts": {
+          "type": "integer"
+        },
+        "result_projection": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_reference": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sampled_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "summary": {
+          "$ref": "#/components/schemas/RunConsoleSummary"
+        }
+      },
+      "required": [
+        "summary",
+        "sampled_at",
+        "environment",
+        "input_snapshot",
+        "fingerprint",
+        "configuration_hash",
+        "environment_hash",
+        "recovery_attempts",
+        "projection_version",
+        "attempts",
+        "result_projection",
+        "result_reference"
+      ],
+      "type": "object"
+    },
+    "RunConsoleEnvironment": {
+      "properties": {
+        "execution_environment_id": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "profile_id": {
+          "type": "string"
+        },
+        "python": {
+          "type": "string"
+        },
+        "wealth_quant_version": {
+          "type": "string"
+        },
+        "wheel_sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile_id",
+        "execution_environment_id",
+        "wealth_quant_version",
+        "python",
+        "platform",
+        "wheel_sha256"
+      ],
+      "type": "object"
+    },
+    "RunConsoleEvent": {
+      "properties": {
+        "attempt_number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "occurred_at",
+        "code",
+        "message",
+        "attempt_number"
+      ],
+      "type": "object"
+    },
+    "RunConsoleEvents": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/RunConsoleEvent"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "RunConsolePage": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/RunConsoleSummary"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sampled_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor",
+        "sampled_at"
+      ],
+      "type": "object"
+    },
+    "RunConsoleSummary": {
+      "properties": {
+        "attempt_number": {
+          "type": "integer"
+        },
+        "can_cancel": {
+          "type": "boolean"
+        },
+        "can_retry": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "execution_ms": {
+          "type": "integer"
+        },
+        "failure_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "has_result": {
+          "type": "boolean"
+        },
+        "lock_version": {
+          "type": "integer"
+        },
+        "max_attempts": {
+          "type": "integer"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "persist_result": {
+          "type": "boolean"
+        },
+        "phase": {
+          "enum": [
+            "queued",
+            "retry_wait",
+            "executing",
+            "cancelling",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        "queue_ms": {
+          "type": "integer"
+        },
+        "retry_not_before": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retry_of_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/ProgramRunStatus"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "operation",
+        "status",
+        "phase",
+        "attempt_number",
+        "max_attempts",
+        "created_at",
+        "updated_at",
+        "finished_at",
+        "queue_ms",
+        "execution_ms",
+        "retry_not_before",
+        "persist_result",
+        "has_result",
+        "retry_of_run_id",
+        "failure_code",
+        "can_cancel",
+        "can_retry",
+        "lock_version"
+      ],
+      "type": "object"
+    },
+    "RunFailureRead": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/components/schemas/FailureCategory"
+        },
+        "code": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "code",
+        "summary",
+        "retryable",
+        "occurred_at"
+      ],
+      "type": "object"
+    },
+    "RunFindingRead": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "finding_id": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/components/schemas/FindingSeverity"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "severity",
+        "code",
+        "summary",
+        "evidence_refs",
+        "occurred_at"
+      ],
+      "type": "object"
+    },
+    "RunLogEntryRead": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "$ref": "#/components/schemas/LogLevel"
+        },
+        "message": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sequence",
+        "level",
+        "message",
+        "occurred_at"
+      ],
+      "type": "object"
+    },
+    "RunProgressRead": {
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "percent": {
+          "type": "integer"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "percent",
+        "phase",
+        "message",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "RunnerRefRead": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "runner_type": {
+          "$ref": "#/components/schemas/RunnerType"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "runner_type",
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
+    "RunnerType": {
+      "enum": [
+        "PROGRAM",
+        "MODEL",
+        "AI",
+        "CONNECTOR"
+      ],
+      "type": "string"
     },
     "SeedMarketReferenceResponse": {
       "properties": {

@@ -452,6 +452,7 @@ class ProgramAttempt:
     queued_at: datetime
     lease: Lease | None = None
     started_at: datetime | None = None
+    retry_not_before: datetime | None = None
     finished_at: datetime | None = None
     failure: RunFailure | None = None
 
@@ -461,6 +462,10 @@ class ProgramAttempt:
         if not isinstance(self.status, ProgramAttemptStatus):
             raise TypeError("attempt status 必须是 ProgramAttemptStatus。")
         _require_aware(self.queued_at, label="attempt queued_at")
+        if self.retry_not_before is not None:
+            _require_aware(self.retry_not_before, label="retry_not_before")
+            if self.retry_not_before < self.queued_at:
+                raise ValueError("重试时间不能早于入队时间。")
         for field_name in ("started_at", "finished_at"):
             value = getattr(self, field_name)
             if value is not None:
@@ -845,6 +850,11 @@ class ProgramRun:
             raise ProgramRunTransitionError("ProgramRun 已请求取消，不能再领取 attempt。")
         if self.current_attempt.status is not ProgramAttemptStatus.QUEUED:
             raise ProgramRunTransitionError("只有 queued attempt 可以被领取。")
+        if (
+            self.current_attempt.retry_not_before is not None
+            and occurred_at < self.current_attempt.retry_not_before
+        ):
+            raise ProgramRunTransitionError("重试等待时间尚未到达。")
         if lease.acquired_at != occurred_at:
             raise ValueError("lease acquired_at 必须等于领取事件时间。")
         attempt = replace(
@@ -858,6 +868,30 @@ class ProgramRun:
             status=ProgramRunStatus.RUNNING,
             attempts=(*self.attempts[:-1], attempt),
             started_at=self.started_at or occurred_at,
+            updated_at=occurred_at,
+            lock_version=self.lock_version + 1,
+        )
+
+    def reclaim_expired_attempt(
+        self, *, lease: Lease, occurred_at: datetime, expected_version: int
+    ) -> ProgramRun:
+        """宿主确认旧执行已回收后，用新租约接收同一 attempt 的持久结果。"""
+        self._require_version(expected_version)
+        self._require_active()
+        self._require_event_time(occurred_at)
+        attempt = self.current_attempt
+        if (
+            self.status is not ProgramRunStatus.RUNNING
+            or attempt.status is not ProgramAttemptStatus.RUNNING
+            or attempt.lease is None
+            or attempt.lease.expires_at > occurred_at
+        ):
+            raise ProgramRunTransitionError("只有租约已过期的 running attempt 可被恢复认领。")
+        if lease.acquired_at != occurred_at or lease.token_hash == attempt.lease.token_hash:
+            raise ValueError("恢复认领须使用本次事件的新租约。")
+        return replace(
+            self,
+            attempts=(*self.attempts[:-1], replace(attempt, lease=lease)),
             updated_at=occurred_at,
             lock_version=self.lock_version + 1,
         )
@@ -987,6 +1021,7 @@ class ProgramRun:
         *,
         retry: bool,
         expected_version: int,
+        retry_not_before: datetime | None = None,
     ) -> ProgramRun:
         self._require_version(expected_version)
         self._require_active()
@@ -1015,6 +1050,7 @@ class ProgramRun:
                 status=ProgramAttemptStatus.QUEUED,
                 queue=self.queue,
                 queued_at=failure.occurred_at,
+                retry_not_before=retry_not_before,
             )
             return replace(
                 self,

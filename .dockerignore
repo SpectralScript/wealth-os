@@ -6,6 +6,7 @@
 !.github/workflows/ci.yml
 .venv
 apps/api/.venv
+infra/quant-development/.venv
 .env
 .env.*
 !.env.development.example

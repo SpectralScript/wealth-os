@@ -16,6 +16,7 @@
 
 ## 外部工程边界
 
+- 开发阶段通过 editable 路径直接依赖相邻 `wealth-quant` 工作树，使用 `infra/quant-development` 的源码装配；不以 wheel、发布清单或外部发布授权作为开发前置。按实际源码 commit、工作树内容摘要和公共契约验证调用；生产发布另按不可变制品验收。
 - WealthOS 可在自身 API/Worker 进程内导入独立 `wealth-quant` Python 公共 API，但不得把 WealthQuant 部署成 HTTP 后端，也不得复制其量化算法或技术 writer。
 - WealthAgent 是基于成熟 Agent framework 的独立智能体服务进程。WealthOS 只通过版本化 HTTP/队列协议调用，禁止导入 `wealth_agent` 内部模块、源码路径或进程私有类型。
 - WealthOS 唯一拥有 AIRequest、AICandidate、HumanDisposition、用户权限、预算/隐私政策、Task/ProgramRun 和业务审计；Agent 结果必须校验后成为候选，并始终经过人工处置。

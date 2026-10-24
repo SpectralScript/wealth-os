@@ -1,0 +1,10 @@
+{
+  "schema_version": "wealth-os.quant-candidate-risk-fixture/v1",
+  "covariance": {"A": {"A": 0.0004, "B": 0.0001}, "B": {"A": 0.0001, "B": 0.0009}},
+  "weights": {"A": 0.6, "B": 0.4},
+  "annualization_factor": 252,
+  "expected_daily_variance": 0.000336,
+  "expected_concentration_hhi": 0.52,
+  "absolute_tolerance": 1e-12,
+  "created_at": "2026-09-21T00:00:00+00:00"
+}

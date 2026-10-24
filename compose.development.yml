@@ -1,3 +1,13 @@
+x-source-build: &source-build
+  target: development
+  additional_contexts:
+    wealth_quant: ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}
+
+x-source-environment: &source-environment
+  UV_PROJECT: /app/infra/quant-development
+  UV_PROJECT_ENVIRONMENT: /app/infra/quant-development/.venv
+  UV_NO_SYNC: "true"
+
 services:
   postgres:
     ports:
@@ -8,12 +18,12 @@ services:
       - "${REDIS_PORT:-6379}:6379"
 
   api:
-    build:
-      target: development
+    build: *source-build
     command:
       [
         "uv",
         "run",
+        "--no-sync",
         "uvicorn",
         "app.main:app",
         "--host",
@@ -21,22 +31,29 @@ services:
         "--port",
         "8000",
         "--reload",
+        "--reload-dir",
+        "/app/apps/api/app",
+        "--reload-dir",
+        "/wealth-quant/src",
       ]
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
+      <<: *source-environment
       DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-development-data-source-secret
     volumes:
       - ./apps/api:/app/apps/api
-      - api_venv:/app/apps/api/.venv
+      - api_source_venv:/app/infra/quant-development/.venv
+      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
 
   research-worker:
-    build:
-      target: development
+    build: *source-build
+    environment: *source-environment
     command:
       [
         "uv",
         "run",
+        "--no-sync",
         "celery",
         "-A",
         "app.workers.celery_app:celery_app",
@@ -48,15 +65,17 @@ services:
       ]
     volumes:
       - ./apps/api:/app/apps/api
-      - api_venv:/app/apps/api/.venv
+      - api_source_venv:/app/infra/quant-development/.venv
+      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
 
   research-scheduler:
-    build:
-      target: development
+    build: *source-build
+    environment: *source-environment
     command:
       [
         "uv",
         "run",
+        "--no-sync",
         "celery",
         "-A",
         "app.workers.celery_app:celery_app",
@@ -66,15 +85,16 @@ services:
       ]
     volumes:
       - ./apps/api:/app/apps/api
-      - api_venv:/app/apps/api/.venv
+      - api_source_venv:/app/infra/quant-development/.venv
+      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
 
   data-worker:
-    build:
-      target: development
+    build: *source-build
     command:
       [
         "uv",
         "run",
+        "--no-sync",
         "celery",
         "-A",
         "app.workers.data_celery_app:data_celery_app",
@@ -86,17 +106,20 @@ services:
       ]
     volumes:
       - ./apps/api:/app/apps/api
-      - api_venv:/app/apps/api/.venv
+      - api_source_venv:/app/infra/quant-development/.venv
+      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
     environment:
+      <<: *source-environment
       DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-development-data-source-secret
 
   data-scheduler:
-    build:
-      target: development
+    build: *source-build
+    environment: *source-environment
     command:
       [
         "uv",
         "run",
+        "--no-sync",
         "celery",
         "-A",
         "app.workers.data_celery_app:data_celery_app",
@@ -106,7 +129,8 @@ services:
       ]
     volumes:
       - ./apps/api:/app/apps/api
-      - api_venv:/app/apps/api/.venv
+      - api_source_venv:/app/infra/quant-development/.venv
+      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
 
   web:
     build:
@@ -132,6 +156,6 @@ services:
       - web_next:/app/apps/web/.next
 
 volumes:
-  api_venv:
+  api_source_venv:
   web_node_modules:
   web_next:

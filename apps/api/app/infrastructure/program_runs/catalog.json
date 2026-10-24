@@ -1,0 +1,50 @@
+{
+  "schema_version": "wealth-os.execution-environment-catalog/v1",
+  "environments": [
+    {
+      "scope": "candidate_validation_only",
+      "dispatch_enabled": true,
+      "operation": "risk.calculate",
+      "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+      "python": "3.12.11",
+      "platform": "linux-aarch64",
+      "wheel_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1",
+      "wealth_quant_version": "0.2.0",
+      "adapter_hash": "30f3c0bcbc581b8ddbeb35139f6096692dec76e168a9e731f1f0c7b6ca3e7c11",
+      "code_sha256": {
+        "app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+        "app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+        "app/application/quant_gateway.py": "a26e8d32a9c7822c494581bcbf41a3fd236198b74a694221333b56b0707dfcd0",
+        "app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+        "app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+        "app/infrastructure/wealth_quant/gateway.py": "835dba838f1802e4f3fbe061a93a879553e83c8e575d24b569e46931b501d41b",
+        "app/infrastructure/wealth_quant/environment.py": "8cfac45c24f3ad874995c3ac9493b22b684c4699d75a883b841562c7567fc842"
+      },
+      "s03_evidence_sha256": "b770c997e9d92b70c5bcc6177956eeebcaa26dacd297bfaec0e4b599421a615f",
+      "isolation": {
+        "engine": "docker",
+        "image": "sha256:081cdd7966cfb22cb1bfc9820617f8180ef734783f5d651a6e75beb64de6385e",
+        "wall_seconds": 60,
+        "cpu_seconds": 10,
+        "cpus": 1,
+        "memory_mb": 256,
+        "pids": 32,
+        "scratch_mb": 32,
+        "output_bytes": 32768,
+        "slots": 2
+      },
+      "isolation_entry_sha256": "51747f40749ad1f21e84d28a1abcdf3112462d87d550783d3ae9ea59809345d8",
+      "execution_policy": {
+        "max_attempts": 2,
+        "retry_codes": [
+          "worker_lease_expired",
+          "execution_timeout",
+          "capacity_unavailable"
+        ],
+        "recovery_reads": 2,
+        "backoff_seconds": 5
+      },
+      "profile_id": "sha256:8695e7c904858a4d953c0f2de1b72f49540a8bc6c33644ad31a7a4c0b82dcede"
+    }
+  ]
+}

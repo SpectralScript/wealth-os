@@ -2,17 +2,28 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-08-21
+最后核验：2026-10-24（源码开发装配更正，完整运行迁移尚待 S10 验收）
 
 本目录以当前开发计划、代码状态、实现映射和架构契约为主。仍被自动门禁读取的 M0—M6 文档作为已关闭
 迁移与交付证据保留；其旧版本、当时状态和回滚步骤不得解释为当前运行指引。开发路线只使用
-`OS-Pxx` 一级主阶段与 `OS-Pxx-Sxx` 二级子阶段；issue 的 `OS-Pxx-Ixxx` 是执行记录，不构成第三级阶段。更细过程通过 Git、PR、CI 和发布制品查询。
+`OS-Pxx` 大阶段与 `OS-Pxx-Sxx` 开发轮次；每轮对应一次 Codex 开发，issue/PR 是执行证据，不构成第三级阶段。更细过程通过 Git、PR、CI 和发布制品查询。
 
 ## 当前开发入口
 
 - [当前代码状态](status.md)：当前实现、可用页面、技术结构、主要缺口和接手入口。
-- [开发计划](wealth-os-development-plan.md)：本仓库唯一当前计划，定义 `OS-P01—OS-P07` 主阶段、所属二级子阶段、双仓边界、阶段出口和工程门禁。
-- [WealthQuant 兼容矩阵](wealth-quant-compatibility-matrix.md)：当前固定版本、wheel、公共 API 与能力要求。
+- [开发计划](wealth-os-development-plan.md)：本仓库唯一当前计划，定义 `OS-P01—OS-P08` 大阶段、每轮 Codex 范围与验收，以及基础库/宿主运行时边界；按核心主线和扩展依赖推进，不以阶段编号强制串行。
+- [WealthQuant 兼容矩阵](wealth-quant-compatibility-matrix.md)：开发源码、既有发布基线、公共 API 与能力要求。
+- [源码开发装配](../development/local-development.md)：开发 editable 依赖、只读挂载、依赖锁和源码验真；[当前机器证据](wealth-os-source-development-evidence.json)。
+- [WealthQuant 消费契约与接入处置](wealth-quant-consumption-inventory.md)：S01 的完整调用清单、候选样本、旧入口处置、外部缺口和 S02 精确输入；附机器清单与校验入口。
+- [WealthQuant 候选执行环境](wealth-quant-execution-environment.md)：S02 的固定依赖、环境身份、就绪检查、隔离镜像与 S03 输入。
+- [切换与运行时验收](wealth-os-runtime-cutover.md)：S10 发布包校验、依赖复审、固定样本回归、当前阻断和继续执行所需输入；尚未完成切换。
+- [基本运行控制台](wealth-os-run-console.md)：S09 的本人分页/深链、真实阶段/耗时、脱敏事件、提交/取消/重试/结果入口、Chrome 证据与 S10 输入。
+- [重试与中断恢复](wealth-os-run-recovery.md)：S08 的过期接管、有界重跑、原引用/投影恢复、本人新建重试与 S09 输入。
+- [结果保存与有界访问](wealth-os-result-storage.md)：S07 的公共 writer/reader、宿主容量与权限、固定样本和 S08 输入。
+- [进程隔离与资源控制](wealth-os-process-isolation.md)：S06 的固定容器、资源上限、取消/退出事实和 S07 输入。
+- [队列与 Worker 调用](wealth-os-worker-execution.md)：S05 的可靠派发、候选子进程、租约与结果接收及 S06 输入。
+- [宿主执行规格](wealth-os-execution-specification.md)：S04 的固定请求、权限、持久化与幂等，以及 S05 Worker 输入。
+- [WealthQuant 风险调用与资源生命周期](wealth-quant-gateway-contract.md)：S03 的唯一 Gateway 适配、错误与资源所有权、真实等价证据和 S04 输入。
 
 ## 已关闭迁移与交付记录
 
@@ -51,7 +62,7 @@
 
 - [当前实现映射](wealth-os-implementation-map.md)：产品模块到路由、模型、服务、前端 feature 和测试的对应关系。
 - [当前能力处置清单](wealth-os-current-capability-inventory.md)：当前页面、API、服务、模型、任务和运维能力的复用、改造、退役或待定结论。
-- [需求追踪矩阵](wealth-os-requirement-traceability.md)：产品需求到当前成熟度和 `OS-P01—OS-P07` 主阶段的方向性映射。
+- [需求追踪矩阵](wealth-os-requirement-traceability.md)：产品需求到当前成熟度和新计划 `OS-P01—OS-P08` 大阶段的方向性映射。
 - [事实所有权矩阵](wealth-os-fact-ownership.md)：目标聚合的唯一 owner、当前 ORM 分类和迁移边界。
 - [状态语义目录](wealth-os-state-semantics.md)：业务、任务、运行、确认、连接和数据质量状态的边界。
 - [URL 迁移与退役清单](wealth-os-url-migration-inventory.md)：当前页面、导航、workspace 和深链的 canonical 去向及退役门禁。
@@ -66,7 +77,8 @@
 - [Task/ProgramRun 普通详情读模型](wealth-os-task-detail-read-model.md)
 - [Task/ProgramRun 高级详情读模型](wealth-os-task-advanced-detail-read-model.md)
 
-这些文件描述已经存在的代码契约，不代表 OS-P06 的持久化、API 或页面细节已经确定。
+这些文件描述独立代码契约；风险 ProgramRun 的持久化、API、Worker 与基本控制台已由 S04—S09 实现，
+完整 Task、七视图与跨领域投影仍按开发计划推进，不能由契约存在推断已全部产品化。
 
 ## 产品与测试证据
 
@@ -90,7 +102,7 @@
 ## 维护规则
 
 - 开始开发前从当前状态和唯一开发计划进入，不从已关闭 M0—M6 记录、历史 commit message 或旧任务编号推导需求。
-- 每轮具体设计由用户确认后再实现，不提前写入长期计划。
+- 每轮目标、依赖、交付物和验收写入唯一开发计划；字段、API 和实现选择在该轮结合代码细化。既有任务授权覆盖的开发无需重复确认，确有缺失决策或不可逆操作时再单独确认。
 - 当前代码变化后同步实现映射、能力处置、事实所有权、状态和 URL 清单中受影响的部分。
 - 仍被自动校验读取的文档属于当前工程契约，不应仅因名称含“legacy”而删除。
 - 已关闭记录只在机器门禁、迁移审计或回滚仍引用时保留；其它无当前用途的计划和过程资料直接删除，

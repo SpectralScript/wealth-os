@@ -1,0 +1,258 @@
+{
+  "schema_version": "wealth-os.source-development-evidence/v1",
+  "round": "OS-P01-S10",
+  "scope": "用户更正开发依赖策略后的源码装配与消费验证；不等同完整源码运行迁移。",
+  "observed_at": "2026-10-24T06:29:48.206828+00:00",
+  "status": "source_development_assembly_verified_full_runtime_migration_pending",
+  "branch": "feat/wealth-quant-integration",
+  "head": "f723bade2607c464e4944a7b5c11e0b829c1db8c",
+  "requirement_correction": "开发直接依赖相邻 WealthQuant 工作树，不以发布包为前置；非开发发布另验不可变制品。",
+  "superseded_conclusion": {
+    "predecessor": "docs/project/wealth-os-runtime-cutover-evidence.json",
+    "sha256": "e3da7b23119984306cdf4b960d1712100cb606e732951cd277e16f669609d96b",
+    "withdrawn": "G01 缺发布包阻断 development/S10 开发",
+    "new_scope": "G01 在 P08-S07 或更早首次非开发发布前解除；旧 wheel 证据原字节保留。"
+  },
+  "source_sha256": {
+    "AGENTS.md": "507e20f8c2ae84656d3396b6765a3246dad6d37ed9945f2430bf634825d24df2",
+    ".env.development.example": "1d349d3650f39df379e9afdb44348a62e3761d001d822042e185528eb8edb706",
+    ".dockerignore": "588e1dbc6e93b2e8b461c6140884e63fbce5f6e42b3d905939ae2d1ddf3e0b36",
+    "compose.development.yml": "93685d1a858e44a5612ee2a6d90880c6a9d285d2e053c90c73e4d5e4725e11a0",
+    "infra/docker/api.Dockerfile": "35e7e96c472cac55cc7f091b549182a51ef9f66db89dddd639e03ebc58f5814b",
+    "infra/quant-development/pyproject.toml": "cfd93d5f07b3de3e4bc8f2c1bff268c1f9a0a9f924a91390aeae0d167d691633",
+    "infra/quant-development/uv.lock": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "scripts/verify_wealth_quant_development.py": "64a815304a7e11f41c1ea6de70e8cc277b6001c093bf727dd1f4d27e3ad626c1",
+    "scripts/wealth-os-ci": "b7495cd27496f47111abd3cc44ebd8fe9cdcefe84362153350e455eb86ca066e",
+    "scripts/tests/test_compose_config.sh": "5e5e8cff02bd31e956294169dddcb72af1569703dab801caac263ca1a24de3d1",
+    "apps/api/tests/test_quant_source_development.py": "cefbf2097d79b0c26b714203053d48ca2184819ca2b62ef5f58dd0e956be640b",
+    "docs/development/local-development.md": "6567bbe943d404fd67fc55d5b826753697adda7a2fe7cfd3dd6b0f80ec0314e0",
+    "docs/development/testing.md": "d94b7502e95c10e2a0a39d11f26cfced3c7012af0dfb321c3a11a4f8b5f58b95",
+    "docs/development/backend-architecture.md": "6f416e543bfe09c86c0f049da89e1f72a6e47ad7cbca2469f8886a5a8c92f52d",
+    "docs/overview/wealth-quant-integration.md": "6014b446298dfd55c77d33192c631bf0307bd606ec9ba1a925fa21a460ea111a",
+    "docs/project/status.md": "cb581007d6a70c9c705abcf7a3c6ebccd6f597be7fced6d3fa3da36c4558ce80",
+    "docs/project/README.md": "1daa666f90ef83ff0b6a8be99349b2c45b9e8e8faed80b6c843d63d91c0d69fc",
+    "docs/project/wealth-os-current-capability-inventory.md": "8864e098c5fa52363bdd66e84de5a90f789ed704e09df390e52c43fb30239b62",
+    "docs/project/wealth-os-development-plan.md": "cce385667624d6e14a254a081388c65469c6ddbb672165aed5d7a9e4075da936",
+    "docs/project/wealth-quant-compatibility-matrix.md": "546ee09f5bd1234f75e42257e3c6bcdd3bd8b68b6d1ef0591c48fc095eff79ee",
+    "docs/project/wealth-os-runtime-cutover.md": "94a18aa23824535764c074af71737deb63ed1ea321207b46361d00e1c9992777"
+  },
+  "protected_release_baseline_sha256": {
+    "apps/api/pyproject.toml": "d8c9df0c8401e3e28657e74aca2b51953aac80706b9cbae01f9dd198886e7959",
+    "apps/api/uv.lock": "ec0068d835c60ac599921b137e104a4f6b62cd01b65940659f06f0a299dd4553",
+    "apps/api/vendor/wealth-quant-release.json": "2dee409f68e7307b72818c234d6dfacdcc56a0aea447decad541d977ca46dc06",
+    ".github/ci-policy.json": "a2bcdcd5e3bbdf29d5435885525ea4df6b31d781f37dddbe2f95aeabe531723e"
+  },
+  "source_runtime": {
+    "schema_version": "wealth-os.quant-source-development/v1",
+    "status": "source_development_verified",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "release_admitted": false,
+    "source": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+      "source_dirty": true,
+      "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+      "source_file_count": 2346,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306"
+    },
+    "runtime": {
+      "module_file": "/Users/dengcy/Code/wealth-atlas/wealth-quant/src/wealth_quant/__init__.py",
+      "editable": true,
+      "version": "0.2.0",
+      "daily_variance": 0.00033600000000000004,
+      "concentration_hhi": 0.52,
+      "gateway_import": true,
+      "platform_worker_import": true
+    }
+  },
+  "container_runtime": {
+    "source_file": "/wealth-quant/src/wealth_quant/__init__.py",
+    "editable": true,
+    "python": "3.12.13",
+    "daily_variance": 0.00033600000000000004,
+    "gateway_import": "WealthQuantGateway",
+    "worker_import": "wealth_os_quant",
+    "health_status": 503,
+    "health_components": {
+      "api": "OK",
+      "database": "FAILED",
+      "cache": "DEGRADED",
+      "object_storage": "DEGRADED"
+    },
+    "health_limit": "无网络容器未提供 PostgreSQL/Redis，整体健康检查按预期失败；API 组件正常",
+    "lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868"
+  },
+  "development_assembly": {
+    "image_id": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+    "services": {
+      "api": {
+        "source_mount": {
+          "type": "bind",
+          "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+          "target": "/wealth-quant",
+          "read_only": true,
+          "bind": {}
+        },
+        "project": "/app/infra/quant-development",
+        "no_sync": true,
+        "venv_target": "/app/infra/quant-development/.venv"
+      },
+      "research-worker": {
+        "source_mount": {
+          "type": "bind",
+          "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+          "target": "/wealth-quant",
+          "read_only": true,
+          "bind": {}
+        },
+        "project": "/app/infra/quant-development",
+        "no_sync": true,
+        "venv_target": "/app/infra/quant-development/.venv"
+      },
+      "research-scheduler": {
+        "source_mount": {
+          "type": "bind",
+          "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+          "target": "/wealth-quant",
+          "read_only": true,
+          "bind": {}
+        },
+        "project": "/app/infra/quant-development",
+        "no_sync": true,
+        "venv_target": "/app/infra/quant-development/.venv"
+      },
+      "data-worker": {
+        "source_mount": {
+          "type": "bind",
+          "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+          "target": "/wealth-quant",
+          "read_only": true,
+          "bind": {}
+        },
+        "project": "/app/infra/quant-development",
+        "no_sync": true,
+        "venv_target": "/app/infra/quant-development/.venv"
+      },
+      "data-scheduler": {
+        "source_mount": {
+          "type": "bind",
+          "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+          "target": "/wealth-quant",
+          "read_only": true,
+          "bind": {}
+        },
+        "project": "/app/infra/quant-development",
+        "no_sync": true,
+        "venv_target": "/app/infra/quant-development/.venv"
+      }
+    },
+    "temporary_containers_remaining": [],
+    "existing_development_services_restarted": false,
+    "existing_databases_migrated": false,
+    "source_environment_retained": true
+  },
+  "verification": {
+    "source_tests": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "targeted_baseline_regression": {
+      "tests": 71,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "source_development_ci": {
+      "command": "./scripts/wealth-os-ci development",
+      "exit_code": 0,
+      "scope": "冻结开发锁、真实源码导入、公共风险黄金样本、消费守卫测试。"
+    },
+    "docker_build": {
+      "target": "development",
+      "image_id": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+      "status": "passed",
+      "architecture": "linux-arm64"
+    },
+    "container_conditions": [
+      "只读根文件系统",
+      "非 root 用户",
+      "无网络",
+      "WealthQuant 工作树只读挂载",
+      "uv run --no-sync --offline",
+      "独立匿名 Python 环境卷随临时容器删除"
+    ],
+    "ruff": "passed",
+    "baseline_app_mypy": {
+      "status": "passed",
+      "source_files": 234,
+      "scope": "保留的 API a6 基线环境"
+    },
+    "source_checker_mypy": "passed",
+    "compose_and_cli_tests": "passed",
+    "ci_policy_negative_tests": "passed",
+    "consumption_inventory": "passed; 29 个方法、45 处调用和 4 条派发保持登记",
+    "capability_inventory": "passed; 74 条规则、181 个文件",
+    "execution_boundaries": "passed; 48 个 surface",
+    "legacy_release_and_dependency_ownership": "passed; 不代表源码运行迁移完成",
+    "source_app_mypy": {
+      "status": "failed",
+      "error_count": 69,
+      "files": [
+        "app/infrastructure/wealth_quant/gateway.py"
+      ],
+      "owner": "wealth-os 调用适配",
+      "blocks_round": "OS-P01-S10",
+      "required_action": "将旧类型/命名空间迁到源码公共契约，未迁移领域方法明确阻断；不要求库恢复旧 API。"
+    },
+    "legacy_m6_15": {
+      "status": "failed",
+      "owner": "wealth-os CI",
+      "blocks_round": "OS-P01-S10",
+      "required_action": "分离不可变 a6 历史证据与可变源码消费，保留旧 hash，不等待新发布包。"
+    },
+    "legacy_m6_17": {
+      "status": "failed",
+      "owner": "wealth-os CI",
+      "blocks_round": "OS-P01-S10",
+      "required_action": "在唯一 Gateway 约束下核对已有受控 child 组合根，迁移旧构造位置断言；不得引入第二 Gateway 或量化回退。"
+    }
+  },
+  "implementation_note": "普通源码修改直接生效；初次 uv run --frozen 在只读离线挂载下试图重装 editable 元数据，已改为显式同步依赖、运行 no-sync，并通过真实容器复验。",
+  "next_startable_round": "OS-P01-S10",
+  "next_precise_inputs": [
+    "当前源码 commit、工作树摘要与开发锁",
+    "现有唯一 Gateway 的 69 项类型/接口差异",
+    "S01 消费清单及 S02—S09 原始样本",
+    "ProgramRun 固定 wheel 目录、child 和隔离校验的源码身份迁移",
+    "M6.15/M6.17 历史断言与当前消费边界",
+    "当前 audit 的实际残余风险"
+  ],
+  "gateway_execution_verified": false,
+  "program_run_source_profile_migrated": false,
+  "full_worker_source_execution_verified": false,
+  "source_console_chrome_verified": false,
+  "release_admitted": false,
+  "phase_complete": false,
+  "unverified": [
+    "完整源码 Gateway/Worker/控制台闭环",
+    "源码漂移与源码重试身份",
+    "源码环境的持久结果恢复和取消",
+    "现有 development 服务重启与迁移",
+    "非开发发布与回滚",
+    "Linux amd64"
+  ],
+  "raw_evidence_sha256": {
+    "docs/project/evidence/os-p01-s10-source-development/container-runtime.json": "af4c78403d214c31347928d407a175df949e1f543c9c314f21fd53a7c6fdc46b",
+    "docs/project/evidence/os-p01-s10-source-development/development-assembly.json": "7c6a5e68653265a53c19fe4072f6f0d75f69dcf5a3287bee604851e860aefe23",
+    "docs/project/evidence/os-p01-s10-source-development/development-ci.log": "746aeac31f332e2b94ef9094c4a85feded36c2bda8e5a2e5e606bea2ddb21fe1",
+    "docs/project/evidence/os-p01-s10-source-development/legacy-m6-15.log": "71d4088c04a437f87fa2db65040d23f04d5bf9c2bd8c2346df09fd8a13a4ccc1",
+    "docs/project/evidence/os-p01-s10-source-development/legacy-m6-17.log": "4228ca952d9e148923094ab671dc64ee90311154557b14580cd342c741818ad2",
+    "docs/project/evidence/os-p01-s10-source-development/regression-tests.xml": "f968292520165348a5791d1151f0928d78a5a12abd4cba6971b84f9e2ea4e48c",
+    "docs/project/evidence/os-p01-s10-source-development/source-mypy.log": "7ab3bccfba7f066333c47080194cfcd10941d514d1f16635cec5dd557be450e1",
+    "docs/project/evidence/os-p01-s10-source-development/source-runtime.json": "0e699977a977eaeb1fa7b20cc38e0c376ad2b78319582640e422227ff6f74f50",
+    "docs/project/evidence/os-p01-s10-source-development/source-tests.xml": "90412479664d2a9498a9b7449a3543340a33e2e9ca22864792e5eae7f91115a5"
+  }
+}

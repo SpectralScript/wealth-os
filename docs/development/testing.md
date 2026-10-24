@@ -22,6 +22,11 @@
 
 ## 完整验证
 
+开发直接消费源码时，先执行 `./scripts/wealth-os-ci development`，核对 editable 来源、开发锁、
+源码摘要、公共黄金样本及源码消费守卫。该入口是依赖装配检查，不代替完整 API/Worker/Chrome 验收。
+现有 `test` 镜像与 `apps/api` 的 a6 锁暂为保留的发布/测试基线；其通过不能作为当前源码兼容结论。
+S10 应按同一源码身份补齐完整运行验收，实际未通过项见[当前状态](../project/status.md)。
+
 首选从仓库根目录运行隔离 test Compose：
 
 ```bash
@@ -62,13 +67,15 @@ Python 命令必须以 `apps/api` 为工作目录，才能加载该项目的 Ruf
 GitHub Actions 与本地开发共用以下入口，不要在 workflow 中复制另一套测试命令：
 
 ```bash
+./scripts/wealth-os-ci development
 ./scripts/wealth-os-ci policy
 ./scripts/wealth-os-ci api
 ./scripts/wealth-os-ci web
 ./scripts/wealth-os-ci full
 ```
 
-`policy`、`api`、`web` 是每次变更必过集合；`full` 在 linux/arm64 周度和手工执行。M6.18C
+`development` 是源码装配与消费检查；`policy`、`api`、`web` 继续保留完整门禁，不能因增加源码检查而跳过其失败。
+`full` 在 linux/arm64 周度和手工执行。M6.18C
 删除旧 Data Platform S3 实现后，对应外部 S3 测试、独立 job 与条件 skip 已一并退役；核心 API
 测试不允许 pytest skip。API job 在所有架构安装 `quant-sources-cn` 与 `quant-optimization`，amd64
 另外安装 `quant-qlib`，以已发布的 WealthQuant extras 提供来源、优化和 Qlib 运行时；WealthOS

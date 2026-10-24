@@ -336,7 +336,7 @@ def _validate_csv_contracts(
     if set(anomalies) != set(EXPECTED_ANOMALIES):
         errors.append("expected-normalized.json 未精确覆盖八个异常变体。")
     if _mapping(expected.get("target_parser_gap")).get("status") != "REFERENCE_OS_P01_P04":
-        errors.append("首次组合目标 parser 缺口必须明确登记到 OS-P01/OS-P04。")
+        errors.append("首次组合目标 parser 缺口必须保留参考契约标记。")
 
 
 def validate(fixture_root: Path) -> list[str]:

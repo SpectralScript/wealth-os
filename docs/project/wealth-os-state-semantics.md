@@ -3,6 +3,7 @@
 类型：状态契约与迁移台账
 状态：维护中
 最后核验：2026-08-20
+计划引用更新：2026-09-12
 本文定义 WealthOS 的状态分层，并把数据库字符串字段、Python `Enum/StrEnum`、Pydantic `Literal` 和前端类型/文案映射接到同一目录。目标语义来自[领域模型](../overview/domain-model.md)和[投资工作流](../overview/investment-workflow.md)，当前事实范围来自[实现映射](wealth-os-implementation-map.md)，状态恢复入口的 URL 迁移见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
 本目录只建立契约、冲突处置和自动门禁，不批量修改现有 enum/string、不迁移数据库，也不为缺少证据的历史记录推断状态。
@@ -21,14 +22,14 @@
 | Layer ID | 所属对象 | 目标枚举 | 允许转换 | 终态 | 恢复动作 | 唯一写入者 | 当前映射 | 迁移风险 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | STATE-LAYER-OBJECT | 可版本化业务对象的治理阶段 | `DRAFT / CANDIDATE / VALIDATED / APPROVED / REJECTED / SUPERSEDED` | `DRAFT -> CANDIDATE`；`CANDIDATE -> DRAFT/VALIDATED/REJECTED`；`VALIDATED -> CANDIDATE/APPROVED/REJECTED`；`APPROVED -> SUPERSEDED` | `REJECTED`、`SUPERSEDED`；`APPROVED` 可被后继版本 supersede | 从被拒对象创建修订版本；从已批准对象创建后继版本 | 对象所属业务 owner | 各业务 owner 输出对象特定映射；已退役 Workflow schema 不再作为输入接口 | 把 `approved` 当作确认结果或把 `active` 当作批准会越权 |
-| STATE-LAYER-TASK | 用户理解和推进的工作事项 | `OPEN / IN_REVIEW / WAITING_HUMAN / BLOCKED / COMPLETED / CANCELLED` | `OPEN -> IN_REVIEW/WAITING_HUMAN/BLOCKED/COMPLETED/CANCELLED`；`IN_REVIEW -> OPEN/WAITING_HUMAN/BLOCKED/COMPLETED/CANCELLED`；`WAITING_HUMAN/BLOCKED -> OPEN/CANCELLED` | `COMPLETED`、`CANCELLED` | 新建后继 Task，或对非终态 Task 执行明确的 resume/unblock | Task domain command；应用入口在 OS-P06 确认 | 只通过离线快照迁移 Workflow 状态；旧 data Task 已随 M6.18C 退役 | `running/succeeded/failed` 是程序语义，迁入 Task 会丢失人工等待含义 |
-| STATE-LAYER-PROGRAM-RUN | 可取消、失败、重试的程序执行 | `QUEUED / RUNNING / SUCCEEDED / FAILED / CANCELLED` | `QUEUED -> RUNNING/FAILED/CANCELLED`；`RUNNING -> SUCCEEDED/FAILED/CANCELLED` | `SUCCEEDED`、`FAILED`、`CANCELLED` | 活动 run 追加新 Attempt；终态创建引用原 run 的新 ProgramRun，不回拨终态 | ProgramRun domain command；应用入口在 OS-P06 确认 | 已建立独立纯领域契约；`JobStatus` 只作迁移输入，旧 DataRun 已随 M6.18C 退役 | 抹平 timeout、lease、publish 等细节会损失诊断，必须保留领域子状态 |
+| STATE-LAYER-TASK | 用户理解和推进的工作事项 | `OPEN / IN_REVIEW / WAITING_HUMAN / BLOCKED / COMPLETED / CANCELLED` | `OPEN -> IN_REVIEW/WAITING_HUMAN/BLOCKED/COMPLETED/CANCELLED`；`IN_REVIEW -> OPEN/WAITING_HUMAN/BLOCKED/COMPLETED/CANCELLED`；`WAITING_HUMAN/BLOCKED -> OPEN/CANCELLED` | `COMPLETED`、`CANCELLED` | 新建后继 Task，或对非终态 Task 执行明确的 resume/unblock | Task domain command；应用入口按[开发计划](wealth-os-development-plan.md)在对应轮次实现 | 只通过离线快照迁移 Workflow 状态；旧 data Task 已随 M6.18C 退役 | `running/succeeded/failed` 是程序语义，迁入 Task 会丢失人工等待含义 |
+| STATE-LAYER-PROGRAM-RUN | 可取消、失败、重试的程序执行 | `QUEUED / RUNNING / SUCCEEDED / FAILED / CANCELLED` | `QUEUED -> RUNNING/FAILED/CANCELLED`；`RUNNING -> SUCCEEDED/FAILED/CANCELLED` | `SUCCEEDED`、`FAILED`、`CANCELLED` | 活动 run 追加新 Attempt；终态创建引用原 run 的新 ProgramRun，不回拨终态 | ProgramRun domain command；应用入口按[开发计划](wealth-os-development-plan.md)在对应轮次实现 | 已建立独立纯领域契约；`JobStatus` 只作迁移输入，旧 DataRun 已随 M6.18C 退役 | 抹平 timeout、lease、publish 等细节会损失诊断，必须保留领域子状态 |
 | STATE-LAYER-BUSINESS | Portfolio、Decision、Research、Quant、Risk 等正式业务事实 | 不设通用枚举；每个聚合单独定义，例如 Decision 可有 `DRAFT/APPROVED/REJECTED/DEFERRED/WITHDRAWN` | 只能由所属聚合状态机声明；跨 owner 事件只能请求转换 | 由聚合定义，已确认历史优先不可变 | 新版本、冲销、撤回、纠错命令或显式 reopen；动作必须写审计 | [事实所有权矩阵](wealth-os-fact-ownership.md)中的唯一 owner | 当前大量 ORM `status: String` 属于本层且取值散落 | 建一个“万能 status enum”会把批准、执行、可用性和业务结果混为一谈 |
 | STATE-LAYER-CONFIRMATION | 一次明确问题的人工确认请求 | `PENDING / APPROVED / REJECTED / REVISION_REQUIRED / EXPIRED / CANCELLED` | 仅 `PENDING -> APPROVED/REJECTED/REVISION_REQUIRED/EXPIRED/CANCELLED` | 除 `PENDING` 外均为终态 | 创建新确认请求；`REVISION_REQUIRED` 产生修订 Task，不回写原请求 | Confirmation application command | WorkflowApproval 只作离线迁移来源；研究 `review_status` 需拆分业务评审与请求事实 | 同一个 `approved` 同时写确认和业务对象会绕过业务 owner |
 | STATE-LAYER-CONNECTION | 外部工具/数据源连接生命周期与当前健康 | 生命周期 `ACTIVE / PAUSED / RETIRED`；健康 `UNKNOWN / HEALTHY / DEGRADED / UNAVAILABLE` | 生命周期 `ACTIVE <-> PAUSED`、`ACTIVE/PAUSED -> RETIRED`；健康由每次检查覆盖，不作审批状态机 | 生命周期 `RETIRED`；健康无终态 | resume、重新授权、修复配置、重新检查或创建替代 Connection | Connection application command；健康检查只写观测 | SourceControl 配置与健康投影保持独立；broker `connected` 仅属历史连接 | 把 `failed`、`blocked` 或 HTTP 状态当连接生命周期会导致错误恢复动作 |
 | STATE-LAYER-DATA-QUALITY | 不可变质量检查结果与问题处置 | 结果 `UNKNOWN / PASSED / WARNING / FAILED / SKIPPED`；问题 `OPEN / ACKNOWLEDGED / RESOLVED / WAIVED` | 结果不可变；问题 `OPEN -> ACKNOWLEDGED/RESOLVED/WAIVED`，`ACKNOWLEDGED -> RESOLVED/WAIVED` | 每次结果均不可变；问题 `RESOLVED/WAIVED` | 新检查产生新结果；已解决问题复发时创建或关联新问题 | 数据质量 command | WealthQuant 提供量化数据质量结果；WealthOS 只保留业务限制结果和稳定引用 | 把 `failed` 同时解释为程序崩溃和质量不通过会给出错误重试动作 |
 
-目标枚举是后续领域契约的基线，不授权批量替换当前值。Task 与 ProgramRun 已有纯领域契约；旧状态只能通过一次性迁移映射，不能让迁移输入反向扩张新枚举。
+目标枚举是后续领域契约的基线，不授权批量替换当前值。Task 与 ProgramRun 已有纯领域契约；S04 将 ProgramRun 五态及 attempt 原子持久化并使用 CAS。`QUEUED` 表示已登记等待执行，派发事实另以 `dispatch_status` 表示，不新增第六态。旧状态只能通过一次性迁移映射，不能让迁移输入反向扩张新枚举。
 
 ## 当前生命周期、结果与健康枚举
 
@@ -64,7 +65,7 @@
 
 ## 数据库通用 `status` 字段登记
 
-当前 ORM 的 50 个 `status/*_status` 字段均为 `String` 或整数传输元数据，没有数据库 enum 约束。下表逐项登记语义；具体合法值暂由现有 application/service 负责，后续迁移必须先固化领域枚举再改数据库。
+当前 ORM 状态字段逐项登记如下。S04 的 ProgramRunRecord 使用五态检查约束，其余既有字段主要为 String 或整数传输元数据。下表逐项登记语义；具体合法值暂由现有 application/service 负责，后续迁移必须先固化领域枚举再改数据库。
 
 | 当前文件 | 字段 | 语义层 | 权威来源与处置 |
 | --- | --- | --- | --- |
@@ -72,6 +73,7 @@
 | `apps/api/app/models/broker_statement.py` | `apps/api/app/models/broker_statement.py::BrokerStatementImport.status` | STATE-LAYER-PROGRAM-RUN | 导入业务批次状态映射 Task/ProgramRun，导入事实另存 |
 | `apps/api/app/models/corporate_action.py` | `apps/api/app/models/corporate_action.py::InstrumentLifecycleEventApplication.status`、`apps/api/app/models/corporate_action.py::CorporateActionEntitlement.status`、`apps/api/app/models/corporate_action.py::CorporateActionBrokerSettlement.match_status`、`apps/api/app/models/corporate_action.py::CorporateActionBrokerSettlement.review_status` | STATE-LAYER-BUSINESS / CONFIRMATION | 组合 owner 管应用/权益；匹配和评审拆为候选结果与确认请求 |
 | `apps/api/app/models/fx_conversion.py` | `apps/api/app/models/fx_conversion.py::FxConversionPlan.status`、`apps/api/app/models/fx_conversion.py::FxConversionSubmission.reservation_status`、`apps/api/app/models/fx_conversion.py::FxConversionSubmission.status`、`apps/api/app/models/fx_conversion.py::FxConversionSubmission.broker_status` | STATE-LAYER-BUSINESS / 历史外部状态 | 计划迁 Decision；提交/券商值只读归档，不进入目标执行路径 |
+| `apps/api/app/models/program_run.py` | `apps/api/app/models/program_run.py::ProgramRunRecord.status` | STATE-LAYER-PROGRAM-RUN | S04 复用领域五态，聚合与索引同事务更新 |
 | `apps/api/app/models/job.py` | `apps/api/app/models/job.py::JobRun.status`、`apps/api/app/models/job.py::JobStep.status` | STATE-LAYER-PROGRAM-RUN | `JobStatus`/worker 是当前权威；映射 ProgramRun/RunStep |
 | `apps/api/app/models/ledger.py` | `apps/api/app/models/ledger.py::PortfolioLedgerSnapshot.status`、`apps/api/app/models/ledger.py::PositionLotLedgerSnapshot.status` | STATE-LAYER-BUSINESS | 快照生成/可用性状态，不能代表 Portfolio 生命周期 |
 | `apps/api/app/models/market.py` | `apps/api/app/models/market.py::Instrument.listing_status`、`apps/api/app/models/market.py::CorporateAction.status`、`apps/api/app/models/market.py::InstrumentTradingStatus.status` | STATE-LAYER-BUSINESS | 数据 owner 的证券/市场事实；不映射对象治理批准 |
@@ -85,7 +87,7 @@
 
 ## API schema 状态投影登记
 
-以下 97 个 Pydantic 字段是数据库/领域状态的输入或投影。裸 `str` 只表示当前 schema 未收紧，不能视为开放扩展点。
+以下 Pydantic 字段是数据库/领域状态的输入或投影。裸 `str` 只表示当前 schema 未收紧，不能视为开放扩展点。
 
 | Schema 文件 | 字段 | 来源与前端映射规则 |
 | --- | --- | --- |
@@ -108,6 +110,8 @@
 | `apps/api/app/schemas/risk.py` | `apps/api/app/schemas/risk.py::RiskCheckResultRead.status` | Risk 业务限制结果；技术快照状态从 WealthQuant 引用读取 |
 | `apps/api/app/schemas/settings.py` | `apps/api/app/schemas/settings.py::SettingsOverviewRead.system_status` | 系统健康只读聚合；通用连接状态等待独立 Connection 契约 |
 | `apps/api/app/schemas/task.py` | `apps/api/app/schemas/task.py::TaskRead.status`、`apps/api/app/schemas/task.py::TaskTimelineEventRead.from_status`、`apps/api/app/schemas/task.py::TaskTimelineEventRead.to_status`、`apps/api/app/schemas/task.py::TaskTransitionCommand.target_status` | 目标 Task 状态、连续时间线与转换命令；只接受独立 Task 枚举，不接受 ProgramRun 或旧 Workflow 状态 |
+| `apps/api/app/schemas/risk_execution.py` | `apps/api/app/schemas/risk_execution.py::RiskExecutionRead.dispatch_status` | S05 使用 not_dispatched/pending/published 表示派发事实，不扩张 ProgramRun 五态 |
+| `apps/api/app/schemas/run_console.py` | `apps/api/app/schemas/run_console.py::RunConsoleSummary.status`、`apps/api/app/schemas/run_console.py::RunConsoleAttempt.status` | 本人控制台只读投影；phase 由五态、取消请求和当前 attempt 推导，等待重试不是新生命周期状态 |
 | `apps/api/app/schemas/program_run.py` | `apps/api/app/schemas/program_run.py::ProgramRunRead.status`、`apps/api/app/schemas/program_run.py::ProgramAttemptRead.status` | 目标 ProgramRun 与 attempt 状态只读投影；创建命令不能提交状态，也不接受 Task/业务状态 |
 | `apps/api/app/schemas/task_list.py` | `apps/api/app/schemas/task_list.py::TaskListItemRead.task_status`、`apps/api/app/schemas/task_list.py::TaskListItemRead.program_run_status` | 统一列表只读分组；两字段必须且只能出现一个，view 不得回写或合并来源状态 |
 | `apps/api/app/schemas/task_detail.py` | `apps/api/app/schemas/task_detail.py::TaskDetailRead.task_status`、`apps/api/app/schemas/task_detail.py::TaskDetailProgramRunRead.program_run_status`、`apps/api/app/schemas/task_detail.py::TaskDetailTimelineEventRead.from_status`、`apps/api/app/schemas/task_detail.py::TaskDetailTimelineEventRead.to_status` | Task 根详情投影；Task 当前/时间线状态与 ProgramRun 状态保持独立，证据状态不能回写任何生命周期 |
@@ -121,6 +125,7 @@
 
 | 前端入口 | 角色 | 迁移规则 |
 | --- | --- | --- |
+| `apps/web/src/lib/api/program-runs.ts` | 本人运行 API 与生成控制台类型 | 只消费五态及宿主 phase 投影，中文文案不回写生命周期 |
 | `apps/web/src/types/openapi.generated.ts` | OpenAPI 生成类型 | 由 API schema 生成，禁止手工定义新正式值 |
 | `apps/web/src/types/job.ts` | 平台运行类型 | 映射 ProgramRun 和任务执行层，不能以 `status: string` 合并；旧 Strategy/Backtest 状态类型已由 M6.16 删除 |
 | `apps/web/src/types/broker.ts`、`apps/web/src/types/broker-statement.ts`、`apps/web/src/types/fx-conversion.ts`、`apps/web/src/types/order.ts`、`apps/web/src/types/trading.ts` | 历史外部执行类型 | 保持只读兼容，禁止扩展自动执行状态 |

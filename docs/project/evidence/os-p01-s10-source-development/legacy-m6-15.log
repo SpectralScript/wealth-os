@@ -1,0 +1,9 @@
+M6.15 迁移关闭审计失败：
+- M6.15-AUD-002 的 WealthQuant 证据漂移：pyproject.toml。
+- M6.15-AUD-002 的 WealthQuant 证据漂移：src/wealth_quant/__init__.py。
+- M6.15-AUD-015 的 WealthQuant 证据漂移：.github/workflows/release.yml。
+- WealthQuant 独立 wheel 与关闭身份不一致。
+- 两仓库 release manifest 不一致。
+- WealthQuant 当前 pyproject 与发布身份不一致。
+- WealthQuant Python 源码数量与 M6.15 基线不一致。
+- WealthQuant Python 源码清单与 M6.15 基线不一致。

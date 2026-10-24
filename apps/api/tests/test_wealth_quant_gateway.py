@@ -247,7 +247,7 @@ def test_gateway_normalizes_optional_dependency_failures(
         raise VectorbtUnavailableError("vendor detail")
 
     monkeypatch.setattr(
-        "app.infrastructure.wealth_quant.gateway.run_vectorbt_screen",
+        "wealth_quant.adapters.run_vectorbt_screen",
         unavailable,
     )
 

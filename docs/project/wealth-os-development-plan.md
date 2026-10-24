@@ -1,704 +1,341 @@
-# WealthOS 开发计划
+# 基于 WealthQuant 的 WealthOS 开发计划
 
 类型：唯一当前开发计划
-状态：维护中
-最后核验：2026-08-23
-权威范围：WealthOS 的产品交付顺序、平台职责、阶段出口、三工程依赖和持续工程门禁
+状态：已重订，待逐轮实现与验收
+计划版本：2026-10-24（开发直接依赖源码，发布制品独立验收）
+权威范围：WealthOS 的目标分工、开发顺序、大阶段、Codex 开发轮次及验收出口
 
-本文是 WealthOS 仓库唯一有效的开发计划，只保留 `OS-P01—OS-P07` 一级主阶段及其 `OS-Pxx-Sxx` 二级子阶段，不得再建立并行的开发阶段轨道。`status.md` 只记录当前实现事实，M0—M6 文档和迁移文档只保存已关闭证据，均不得产生新的阶段、优先级或“下一步”。阶段内的具体工作使用 issue、PR 或当轮任务描述，不进入长期计划。
+本计划替代此前以数据迁移为主线的开发安排。**WealthQuant 提供底层量化 Python 能力；WealthOS 提供使用这些能力的宿主运行时、执行调用和可视化产品。** 运行时是 WealthOS 的核心建设内容，包括环境装配、作业规格、队列与 Worker、调用编排、资源治理、运行观测、存储运营和用户交互。本轮调整不表示新版已接入，也不要求重写已有且符合边界的能力。
 
-`OS-P01–OS-P07` 仅用于安排实现顺序、定义工程边界和验收出口，不是用户的投资理财步骤、产品内的业务状态，也不表示各模块只能按编号顺序使用。历史计划、完成流水和验证记录通过 Git、PR、CI 与发布制品查询，不在仓库文档中重复维护。
+计划只采用两级编号：`OS-Pxx` 表示大阶段，`OS-Pxx-Sxx` 表示一次 Codex 开发轮次。每个轮次是一项可以独立评审和验收的交付，不再设置第三级阶段。本文中的编号按本版本解释；历史 Git、PR 与 M0—M6 记录中的同名编号保留当时含义，不作为本计划的完成证据。
 
-当前实现事实见[当前状态](status.md)，稳定产品边界见[产品边界](../overview/product-boundaries.md)，量化方法和默认参数见[量化框架](../reference/quant-frameworks.md)。
+当前实现事实见[状态](status.md)，稳定调用边界见[WealthQuant 集成架构](../overview/wealth-quant-integration.md)，当前安装依赖见[兼容矩阵](wealth-quant-compatibility-matrix.md)。轮次结果记录在当轮任务、PR 和 CI 中；这些记录不构成另一份开发计划。
 
-量化核心由独立 `wealth-quant` 纯 Python 库开发：可直接运行或导入，但不是后端进程且不提供 HTTP API；WealthOS 只在自身进程内通过 Python public contract 单向集成。Agent 运行由基于成熟 Agent framework 的独立 `wealth-agent` 服务进程负责，WealthOS 只通过版本化 HTTP/队列协议调用，禁止把 `wealth_agent` 嵌入平台进程。
+## 1. 产品目标与第一条完整链路
 
-## 阶段编码规范
+WealthOS 的核心用户链路是：
 
-三份开发计划共用同一套两级阶段语法：
+> 选择运行环境与可信输入 → 配置因子或策略任务 → 发起执行 → 查看状态、日志和结果 → 比较图表与明细 → 重放或周期运行 → 处理异常并恢复。
 
-| 层级 | 格式 | WealthOS 示例 | WealthQuant 示例 | WealthAgent 示例 | 用途 |
-| --- | --- | --- | --- | --- | --- |
-| 一级主阶段 | `<工程>-P<两位序号>` | `OS-P01` | `WQ-P02` | `WA-P01` | 表示一个有独立目标、进入条件和出口的路线阶段 |
-| 二级子阶段 | `<主阶段>-S<两位序号>` | `OS-P01-S03` | `WQ-P02-S06` | `WA-P03-S02` | 表示主阶段内可独立验收的能力单元 |
+研究证据、真实组合、人工投资决定、模型训练和 AI 可以消费这条链路，但不是运行平台首次交付的必要前置。保留这些产品目标，以明确的扩展轮次交付，不让基础运行时依赖完整投资业务建模。
 
-`OS` 表示 WealthOS，`WQ` 表示 WealthQuant，`WA` 表示 WealthAgent；主阶段和子阶段均从 `01` 连续编号。当前计划只允许这两级阶段，子阶段不得继续嵌套，也不再使用旧 `OS01.1/Q02.3`、`G` 关口或 `R` 切片作为阶段编码。
+首期以固定历史输入、因子研究、策略运行和回测为核心。默认先完成一个合成黄金样本，再完成一个已获准来源的真实样本；不把全市场全历史、多市场、多模型或任意策略代码编辑器作为第一条链路的前置。
 
-issue/PR 属于执行记录，不是第三级阶段。需要建议编号时使用 `<主阶段>-I<三位序号>`，例如 `OS-P01-I001`、`WQ-P02-I003`、`WA-P01-I001`；一个 issue 必须归属一个主阶段和至少一个明确子阶段。验收关口、波次和证据包使用名称表达，不创建新的阶段编码。旧编号只允许保留在已关闭历史文档和 Git 记录中，当前路线、状态、issue 与新文档一律使用新编码。
+最早可用里程碑：
 
-| 旧用途 | 旧示例 | 新示例 | 处置 |
-| --- | --- | --- | --- |
-| WealthOS 主阶段 | `OS01` | `OS-P01` | 一次性改名 |
-| WealthOS 工作包 | `OS01.3` | `OS-P01-S03` | 提升为正式二级子阶段 |
-| WealthOS 执行切片 | `OS01-R1` | `OS-P01-I001` | 改为 issue，不再属于阶段层级 |
-| WealthQuant 主阶段 | `Q02` | `WQ-P02` | 增加工程前缀并一次性改名 |
-| WealthQuant 工作包 | `Q02.6` | `WQ-P02-S06` | 提升为正式二级子阶段 |
-| WealthQuant 关口/任务 | `Q02-G3`、`WQ-Q02-004` | “目标存储恢复”关口、`WQ-P02-I004` | 关口不编号为阶段，任务改为 issue |
-| WealthAgent 新阶段 | 无 | `WA-P01`、`WA-P01-S01` | 新工程直接采用统一两级编码，无历史编号迁移 |
+- **运行时可用：OS-P01 出口。** 用户可提交一个固定样本任务，查看排队/运行/日志/结果，执行取消或重试；宿主环境和资源有明确边界。
+- **因子研究可用：OS-P03 出口。** 从数据选择、固定输入到因子图表、明细和比较形成闭环。
+- **策略平台 MVP：OS-P04 出口。** 从固定策略版本、执行、回测到结果复核形成闭环。
+- **持续运行可用：OS-P06 核心轮次出口。** 经用户启用的研究任务可以周期调用、追踪结果和恢复；连续模拟账户单独扩展。
+- **核心平台可发布：OS-P08 核心轮次出口。** 运行、可视化、权限、性能、备份恢复与升级经过验证；不以模型、完整投资业务或 AI 已交付为条件。
 
-## 规划原则
+“策略执行”在本文指策略计算任务和研究模拟的执行。真实交易继续由用户在外部完成，平台不接券商写接口或自动下单；这是现有[产品边界](../overview/product-boundaries.md)的一部分。
 
-- 先完成数据、量化、研究、组合和决策等核心投资能力，再建设跨模块效率工具和 AI。
-- 每个阶段必须形成不依赖后续阶段也可操作、可验证、可恢复的结果。
-- 符合目标架构的现有能力直接复用；需要调整的能力在目标模块中改造；被替代的路径在完成数据核验后删除。
-- 不在 WealthOS 新增量化公共 Python 门面、L1—L4 核心或算法实现；这些能力进入 WealthQuant，平台只新增内部用例和 adapter。
-- 不在 WealthOS 实现或嵌入 Agent 推理循环、provider/tool runtime；这些能力进入独立 WealthAgent 进程，平台只维护远程 client、业务治理和失败恢复。
-- 不为已退役路径新增 redirect、alias、兼容 API、dual-read 或 dual-write。
-- 表结构、API、页面、交互和参数在进入具体开发轮次时确认；长期路线不保存任务级设计。
-- 用户始终拥有投资决定。系统不得登录券商、调用券商写接口、自动下单或让 AI 修改确定性事实。
+## 2. 两个工程的职责
 
-## 三工程职责边界
+### 2.1 责任矩阵
 
-| 领域 | WealthQuant 唯一负责 | WealthAgent 唯一负责 | WealthOS 唯一负责 |
-| --- | --- | --- | --- |
-| 数据与量化事实 | 来源执行、Raw/Canonical/PIT、L1—L4 Snapshot、实验、模型、回测、风险、优化、manifest 和 artifact | 只通过公开 API 调用并传播稳定引用，不复制算法或 payload | 来源连接、权限、调度、目录投影、QuantProject、业务上下文、人工采用和审计 |
-| Agent 技术运行 | 提供可选量化工具所需 public contract | 独立服务协议、有界循环、provider/tool adapter、执行轨迹、工具回执、引用和技术评估 | AIRequest、ProgramRun、远程 client、用途/预算/隐私政策、服务准入和失败恢复 |
-| 投资研究与 AI | 提供可引用 Snapshot/Run/Artifact，不拥有 AI 业务事实 | 生成待校验技术候选，不拥有 Evidence、Conclusion、Decision 或处置状态 | ResearchProject、Evidence、Conclusion、AIRequest、AICandidate、HumanDisposition 和正确 owner 的草稿转换 |
-| 组合、风险与决定 | 纯数值风险、归因、约束优化、可复现证据和 PaperPortfolio | 可解释引用，不能写真实账户、建议、决定或交易 | 真实账户、账本、业务 RiskSnapshot、AdjustmentProposal、Decision、Outcome、核验和复盘 |
-| 接口与发布 | 仅 Python API/CLI、wheel/sdist 和量化 release manifest；无 HTTP/API 服务 | 成熟 Agent framework、HTTP/队列协议、健康探针、OCI image、Agent release manifest 和 conformance kit | Web/HTTP API、平台队列、服务发现、secret 注入、制品固定、部署准入、备份和回滚决定 |
-
-以下边界没有例外：WealthOS 可在自身进程内导入 WealthQuant Python public API，但只能通过版本化进程协议调用 WealthAgent；WealthAgent 不导入 WealthOS，可选 Quant adapter 只在 Agent 进程内导入 WealthQuant Python public API；WealthQuant 不导入任何上层工程，也不提供远程服务。WealthOS 不实现第二套量化算法或 Agent runtime，Agent 不写平台业务事实，Quant 不读取平台数据库。物理上共用主机、对象存储或 Worker 挂载不改变事实 owner。
-
-### 职责判定规则
-
-新增能力不按“代码放在哪里方便”判定归属，而依次回答以下问题：
-
-1. 该结果能否只依赖显式数据、定义、参数、代码、环境和随机性，在没有用户、权限、审批或 Web 的环境中复现？如果能，计算、技术状态和不可变制品归 WealthQuant。
-2. 该能力是否属于模型回合、工具选择、上下文执行、调用轨迹或 Agent 技术评估，且可脱离用户业务状态运行？如果是，进程协议和技术执行归 WealthAgent。
-3. 该事实是否表达“谁可以做、何时发起、为何采用、对哪个真实账户生效、由谁确认或如何审计”？如果是，业务状态和治理记录归 WealthOS。
-4. 一个对象同时包含量化结果、Agent 候选和业务决定时必须拆成三个层次：WealthQuant 保存不可变量化结果，WealthAgent 保存技术执行证据，WealthOS 保存稳定引用、业务上下文和人工处置。
-5. 基础设施的部署者不等于事实 owner。WealthOS 部署 WealthAgent 独立服务，也可运行自身拥有且进程内导入 Quant 的 Worker 与对象存储；这不会产生 WealthQuant 服务，也不授权平台解释或改写任一技术 manifest。
-6. 无法明确唯一 writer 时能力不得进入实现；先冻结 owner、identity、command、result、错误和恢复契约，不以共享表、跨仓 ORM、复制 DTO 或临时双写消除歧义。
-
-名称相近的对象按下表强制拆分：
-
-| 概念 | WealthQuant 技术对象 | WealthOS 业务对象 | 交接边界 |
-| --- | --- | --- | --- |
-| 项目与实验 | ExperimentDefinition、RunSpec、RunRecord | QuantProject 工作区、成员、权限和业务用途 | QuantProject 只引用 experiment/run identity，不成为量化运行 writer |
-| 运行与任务 | 技术 Run、Metric、失败证据和 Artifact | ProgramRun 的排队/attempt/取消/重试，Task 的人工推进 | `ProgramRun.status` 与 `RunRecord.status` 独立；任一成功都不自动推进另一对象 |
-| 模型 | 模型 identity、ValidationReport、技术 Registry 事件 | 采用、拒绝、暂停、回滚和退役记录 | 技术 Validated/Approved 只表示满足量化规则，不表示用户已采用 |
-| 数据来源 | SourceAdapter、来源协议执行和 L1 结果 | Source/Connection 配置、secret 引用、启停、权限和审计 | WealthOS 按次最小注入运行配置；WealthQuant 不持久化平台 secret |
-| 风险 | 风险、归因、情景和约束计算结果 | RiskDefinition、RiskSnapshot、RiskIssue、RiskException 与处置 | 业务快照引用技术 result hash，并保存业务口径；不得复制后改写量化 payload |
-| 组合 | Optimization、ConstraintEvidence、研究 Ledger、PaperPortfolio | Portfolio、Account、Position、Cash、CostLot 和真实账本 | PaperPortfolio 只能成为建议输入，不能映射为真实持仓或自动生成账本事件 |
-| 制品 | 内容寻址 Artifact、manifest、locator/hash | ArtifactReference、展示投影、权限、采用和审计 | 平台先校验 identity/hash 再保存引用；投影可重建且不是第二份权威载荷 |
-
-### 跨仓契约与状态归属
-
-| 跨仓对象 | WealthQuant 权威事实 | WealthOS 权威事实 | 禁止混用 |
-| --- | --- | --- | --- |
-| Source/Connection | SourceAdapter 能力、来源执行、协议错误和 L1 结果 | 连接配置、secret 引用、启停、权限、健康与审计 | WealthQuant 不持久化 secret；WealthOS 不实现来源协议或 L1 writer |
-| Data/Snapshot | DataContract、Snapshot、manifest、PIT、质量、lineage、QueryReceipt 和内容 identity | 目录投影、读取/构建请求、业务用途和稳定 artifact reference | 平台不复制 payload/manifest，不用 `latest` 或平台字段重建技术语义 |
-| Experiment/Run | Experiment、技术 Run、Metric、失败和 Artifact 的不可变计算证据 | ProgramRun 的队列、attempt、取消/重试、权限和审计；Task 的人工推进 | ProgramRun 成功不改变技术结论，技术 Run 成功也不自动完成 Task 或批准业务对象 |
-| Model/Registry | 模型 identity、验证报告、技术 Registry 版本和事件 | 用户复核、采用、暂停、回滚、拒绝与退役记录 | 技术 `Validated/Approved` 不自动等于平台采用，平台采用不得改写技术证据 |
-| Risk/Portfolio | 风险、归因、约束、优化和 PaperPortfolio 技术结果 | 真实组合、业务 RiskSnapshot、AdjustmentProposal、Decision、Outcome 和外部事实 | PaperPortfolio 不是真实持仓，优化结果不自动成为建议或决定 |
-| Error/Release | 稳定错误、capability、fact ownership、Schema 和 release manifest | DTO/错误映射、兼容预检、制品固定、部署准入和回滚决定 | HTTP/权限语义不进入 WealthQuant；平台不得绕过不兼容或缺失能力 |
-
-## 跨仓交付协议
-
-一个跨仓能力按以下顺序交付，不使用长期双写或平台内临时算法绕过依赖：
-
-1. WealthQuant 先用普通 Python 调用和进程内测试交付能力，冻结输入、输出、错误、PIT、identity 和数值容差。
-2. WealthQuant 构建独立制品并发布版本化 public contract、capability 和 release manifest。
-3. WealthOS 固定不可变制品，只在平台自有的唯一 QuantGateway 与 Data/Quant Worker 中进程内导入 Quant，完成 DTO、错误、权限和运行映射；不得启动 Quant 网络服务。
-4. WealthOS 建立用户可操作的业务用例、稳定引用、审计和失败恢复，不复制 WealthQuant 技术事实。
-5. 双仓以同一黄金样本验证 Python 直接调用与平台 adapter 的 identity、hash 和数值等价；任一侧失败都不得宣称平台能力可用。
-
-公共契约变更需要与已注册消费方协调：WealthQuant 对量化契约和计算正确性负责，WealthAgent 对服务协议及 Quant tool adapter 负责，WealthOS 对消费兼容和产品行为负责。不得由一方替另一方修改私有模型来完成交付。
-
-### 计划独立性与协同方式
-
-- 三份计划分别只排 `OS`、`WQ`、`WA` 自有阶段；任一计划不得为另一工程创建阶段、改变优先级或宣称完成。
-- 三条主链独立推进：WealthQuant 为 `WQ-P01 → WQ-P02 → WQ-P03 → WQ-P04/WQ-P05` 并持续执行 WQ-P06；WealthAgent 为 `WA-P01 → WA-P02 → WA-P03 → WA-P04` 并持续执行 WA-P05；WealthOS 为 `OS-P01 → OS-P02 → OS-P03 → OS-P04 → OS-P05 → OS-P06 → OS-P07`。
-- 量化交付点保持 `WQ-P02/WQ-P03 → OS-P01`、`WQ-P03/WQ-P04/WQ-P05 → OS-P02`、`WQ-P05 → OS-P04`；Agent 交付点为 `WA-P01/WA-P02/WA-P03/WA-P05 → OS-P07-S02/S03` 和 `WA-P04 → OS-P07-S04`。
-- WQ/WA 主阶段出口由各自独立证据判定；OS 主阶段出口由平台业务与用户流程判定。上游 release 未发布只阻断对应 OS 子阶段，不授权平台复制实现。
-- 跨工程 issue 必须按 owner 拆成可独立关闭的 issue，并用协议/契约版本、制品 hash 和 conformance kit 关联；不得建立只有联合合并才算完成的 issue。
-
-跨仓运行只允许以下单向交接：
-
-```text
-WealthOS command（权限、业务上下文、幂等键、显式技术输入引用）
-  -> import WealthQuant Python public API（WealthOS 进程内纯技术执行，无 HTTP 服务）
-  -> WealthQuant result（不可变 identity/hash、技术状态、错误与证据）
-  -> WealthOS reference/projection（校验后关联 ProgramRun 与业务对象）
-  -> WealthOS human disposition（采用、拒绝、决定或恢复）
-```
-
-同步进程内调用、隔离 Worker 或 CLI 只改变传输和运行拓扑，不改变这条交接顺序和事实归属。
-
-Agent 运行使用独立进程交接：
-
-```text
-WealthOS AIRequest/ProgramRun（权限、用途、预算、上下文和工具范围）
-  -> WealthAgent versioned service protocol（独立进程、有界执行）
-  -> AgentRunResult/ToolReceipt/Citation（技术状态与稳定引用）
-  -> WealthOS validation + AICandidate（平台业务候选）
-  -> HumanDisposition（编辑、接受、拒绝或降级）
-```
-
-WealthOS 禁止通过 Python import、源码挂载或同进程组合根绕过 WealthAgent 服务边界。WealthAgent 需要量化工具时可在自身进程内单向导入 WealthQuant Python public API，但其调用成功不自动创建 WealthOS 业务事实；该规则不把 WealthQuant 变成后端进程。
-
-## 跨仓交付清单
-
-| WealthQuant 交付 | 稳定边界 | WealthOS 消费责任 |
+| 对象或动作 | WealthQuant 负责 | WealthOS 负责 |
 | --- | --- | --- |
-| DataContract、Snapshot、manifest、QueryReceipt | public Schema、canonical identity、PIT/质量语义 | 来源控制面、权限、运行请求、目录投影、页面回读和业务引用 |
-| Experiment/Run、Model、Artifact、Backtest | 稳定 ID、状态、错误、artifact locator/hash | QuantProject、ProgramRun/Worker 生命周期、人工复核、采用记录和业务权限 |
-| Risk、Attribution、Optimization、PaperPortfolio | 输入口径、数值容差、约束证据、失败原因 | 真实组合映射、业务风险、建议、Decision 和外部事实核验 |
-| capability、fact ownership、release manifest | 版本、hash、依赖组和兼容声明 | 固定制品、启动预检、OpenAPI/DTO 映射、部署与回滚准入 |
+| 量化数据来源 | 来源协议、采集、清洗、单位、修订和固定版本 | 来源配置、secret 引用、权限、启停、调度、健康与用户提示 |
+| 数据与输入 | DataVersion、PIT 查询、Feature/Label/Universe、Dataset、readiness、质量与血缘 | 选择范围、提出准备请求、展示就绪报告、保存业务用途和稳定引用 |
+| 因子 | 定义、计算、评估、IC/Rank IC/ICIR、分组收益及已提供诊断 | 因子目录、参数表单、评估任务、图表、明细、筛选、比较、收藏和业务说明 |
+| 策略 | 作者协议、Runner、上下文、信号、状态与确定性运行结果 | 策略目录、受控版本登记、参数方案、运行申请、权限、调度和执行实例 |
+| 策略代码 | 公共执行框架与可复用算法；具体策略可由独立策略工程提供 | 登记代码制品及 hash，装配获准执行入口；不托管 Git 仓库，不复制研究脚本进 Web 服务 |
+| 执行环境 | 声明 Python 兼容范围、依赖和可选 provider；不启动服务或安装宿主环境 | 构建固定 Python/库/策略/依赖环境，管理镜像、工作目录、配置、凭证注入和就绪检查 |
+| 回测 | 行情与规则语义、模拟订单映射、成交、研究账本、成本与绩效计算 | 回测配置、任务控制、净值/回撤/持仓/成交等可视化、比较和复核 |
+| 模型 | Dataset 输入、训练、预测、验证、技术 Registry 和制品 | 模型任务、候选比较、人工采用/暂停/回滚及业务审计 |
+| 风险与组合研究 | 暴露、协方差、尾部风险、归因、约束优化和研究目标组合 | 风险参数与业务阈值、图表和解释、异常处置、建议与人工决定 |
+| 作业装配 | 单次领域操作、策略计算循环、回测事件循环及各自类型/错误 | 选择公共操作、解析固定输入、安排调用顺序与依赖、发起/关联执行和处理宿主失败 |
+| 运行 | 按调用提供内存结果、技术 Run 或计算证据；支持的协作取消与算法检查点 | Worker 进程、队列、ProgramRun/attempt、租约、并发、资源预算、硬超时、重试和恢复 |
+| 定期执行 | 按固定输入执行一次量化操作 | 交易日历驱动调度、触发去重、补跑政策、版本冻结、启停和通知 |
+| 制品与报告 | 技术 Schema、内容身份、公共编解码/读写接口和量化报告数据 | 按产品需要调用公共保存接口、登记引用、建立索引/投影、渲染页面与授权导出 |
+| 存储运营 | 提供资源端口与可选实现，保证技术格式与写入不变量 | 提供目录/卷/对象存储，注入资源，管理权限、容量、备份、保留期和恢复；清理技术内容通过公开维护契约 |
+| 真实组合 | 对显式只读输入提供可复现计算 | Account、Portfolio、真实 Ledger、对账、业务估值口径与确认事实 |
+| 研究与决定 | 可引用的定量技术证据 | 材料引用、Evidence、Hypothesis、Conclusion、Decision、Outcome 和人工处置 |
+| AI | 作为可选工具提供量化公共 API | AIRequest、AICandidate、HumanDisposition、预算与隐私政策；通过独立 WealthAgent 服务获取候选 |
 
-每一项必须先在 WealthQuant 独立成立，再由 WealthOS 消费。WealthOS 的接线进度不能反向定义 WealthQuant 技术事实已经完成；WealthQuant 的计算完成也不能冒充平台产品已经可用。
+### 2.2 策略执行的两层含义
 
-## 阶段接口映射
-
-| WealthQuant 阶段交付 | WealthOS 消费阶段 | 跨仓接口 | 完成判定 |
-| --- | --- | --- | --- |
-| WQ-P01 + 每次 WQ-P06 门禁 | OS-P01—OS-P07 | public API/Schema、稳定错误、capability、fact ownership、release manifest 和不可变制品 | WealthQuant 独立构建/安装通过；WealthOS 固定 hash 并通过兼容预检 |
-| WQ-P02 | OS-P01 | SourceAdapter、L1/L2 Snapshot、manifest、质量、lineage 和 QueryReceipt | WQ-P02 真实出口先完成，OS-P01 再验收来源控制面、目录、权限和恢复体验 |
-| WQ-P03 | OS-P01、OS-P02 | PIT、Universe/Feature/Label/State/Dataset Snapshot 和导出引用 | OS-P01 验收数据闭环；OS-P02 只消费冻结 Dataset/State，不自行派生 |
-| WQ-P04 | OS-P02 | Experiment/Run、Metric、Validation、Model、Artifact 和 Registry 技术事件 | WQ-P04 技术验证先完成，OS-P02 再验收比较、人工复核与采用流程 |
-| WQ-P05 | OS-P02、OS-P04 | Backtest、Risk、Attribution、Optimization、ConstraintEvidence 和 PaperPortfolio | OS-P02 验收技术解释；OS-P04 只将结果映射为业务风险、建议和人工决定 |
-| 无新增 WQ 主阶段 | OS-P03、OS-P05、OS-P06、OS-P07 | 复用已发布 Snapshot/Run/Artifact/Risk 引用和当前 WQ-P06 兼容制品 | 平台阶段不得要求 WealthQuant 创建研究、Task、Decision、Review、AI 或运维业务事实 |
-
-映射只定义前置和消费关系，不把工程阶段合并计算：WQ 主阶段以独立技术出口完成，OS 主阶段只有在平台业务用例、权限、审计、失败恢复和用户流程验收后才完成。WealthQuant 延期会阻断对应 OS 出口，但不授权 WealthOS 恢复旧实现或临时复制算法。
-
-| WealthAgent 阶段交付 | WealthOS 消费阶段 | 跨工程接口 | 完成判定 |
-| --- | --- | --- | --- |
-| WA-P01 + WA-P05 基础门禁 | OS-P07-S02 | 独立进程、健康/就绪、v1 服务协议、稳定错误和不可变 release | Agent 独立启动与 conformance 通过；OS 使用远程 client 且无 `wealth_agent` import |
-| WA-P02 | OS-P07-S01—OS-P07-S02 | provider capability、结构化响应、预算/终止和隐私执行证据 | Agent adapter 独立失败关闭；OS 另行验收 secret、用户预算与审计 |
-| WA-P03 | OS-P07-S02—OS-P07-S03 | 工具 Schema、范围声明、ToolReceipt、Citation 和 Quant tool adapter | 越权/危险工具不可达；OS 校验后才创建 AICandidate |
-| WA-P04 | OS-P07-S04 | 可版本化评估集、对抗/引用/成本/降级报告 | WA 技术评估通过；OS 产品场景与误导风险另行验收 |
-
-Agent 映射只允许从独立 WA release 到 OS 远程消费，不新增 OS-P07 之前的 AI 产品前置，也不让 WealthAgent 的阶段状态取代 OS-P07 的业务出口。
-
-工程实施顺序固定为：
-
-```text
-OS-P01 数据
-  -> OS-P02 量化
-  -> OS-P03 研究
-  -> OS-P04 组合、风险与投资决策
-  -> OS-P05 复盘与工作台
-  -> OS-P06 任务、通知与搜索
-  -> OS-P07 受控 AI、可移植性与发布
+```mermaid
+flowchart LR
+  U[用户选择策略版本与输入] --> A[WealthOS API：权限与请求冻结]
+  A --> Q[WealthOS 队列与 Worker：执行控制]
+  Q --> G[唯一 QuantGateway]
+  G --> W[WealthQuant 领域 API；按需装配 I/O 资源]
+  W --> R[Runner / 因子评估 / 回测 / 风险]
+  R --> T[内存结果或公开契约生成的技术制品]
+  T --> V[WealthOS 校验引用、构建展示投影]
+  V --> H[因子策略可视化与人工复核]
 ```
 
-真实投资管理闭环独立定义在[投资管理工作流](../overview/investment-workflow.md)，其业务对象衔接为“可信数据 → 研究证据与量化结果 → 组合与风险 → 调整建议 → 用户投资决策 → 外部事实与对账 → 复盘与改进”。产品页面不得把 `OS-P01–OS-P07` 渲染为该闭环的步骤、进度或状态。
+WealthOS 决定谁在什么环境和时间、以哪个版本和预算发起哪些调用，怎样控制进程并将结果呈现给用户；WealthQuant 决定固定输入按何种量化语义得到什么结果。`Runner.run()` 是策略计算入口，不是 Worker 或作业调度器。WealthOS 可以编排“准备输入→运行策略→构建研究组合→回测”这些公共调用，但不实现其中的因子、撮合、收益或风险算法。
 
-## 路线总览
+回测内部的交易日/事件步进、成交规则和策略计算循环归 WealthQuant；定时触发、队列派发、执行依赖、心跳和失败处置归 WealthOS。先用现有 Celery、进程/容器和显式用例完成这些职责，不为调用基础库引入通用 DAG 平台、远程 Quant 服务或第二套策略框架。
 
-| 阶段 | WealthOS 目标 | 主要外部前置 | 最低出口 |
+`Decision/StrategySignal` 是技术研究输出，不自动成为目标组合、模拟订单或真实持仓。需要目标组合、模拟再平衡和回测时，由 Gateway 显式调用对应的公共组合与回测能力。
+
+### 2.3 必须保持的边界
+
+1. **单向依赖。** WealthOS 在自身 API/Worker 进程内导入 `wealth_quant` 公共 API；WealthQuant 不依赖 WealthOS，不提供 HTTP 服务。开发通过 editable 路径装配相邻源码；路径只是环境配置，跨仓 ORM、私有模块和数据库直连均不是集成契约。
+2. **唯一量化语义。** 缺少因子、金融统计、回测或风险算法时，登记 WealthQuant 外部依赖；平台不复制算法补齐。缺少任务编排、环境装配、权限、分页、检索、图表或运行诊断时由 WealthOS 实现，不把宿主功能反推给库。
+3. **技术格式与存储运营分开。** WealthQuant 拥有技术 Schema、内容身份及 writer 的实现；WealthOS 提供存储并决定何时调用公共读写接口。纯计算可只返回内存对象，不强制自动保存。平台可保存调用记录、结果引用和可重建投影，不复制技术 writer，也不直接改写库内部格式。
+4. **状态与身份独立。** ProgramRun 成功仅表示宿主作业完成；一个 ProgramRun 可关联零个、一个或多个技术 Run。纯计算没有技术 run_id 时不伪造一个。宿主 attempt/幂等键与库内容身份分别管理；量化结论、质量、验证及人工采用独立展示。
+5. **固定执行输入。** 每次运行固定数据、Dataset、股票池、代码、参数、模型、环境、种子、逻辑时间与适用口径。开发记录源码 commit、工作树内容摘要及依赖锁；有未提交修改时不能只以 commit 或版本号认定相同。派发后源码漂移必须阻断或重新登记运行，不能让重试悄悄使用新代码。非开发发布另固定不可变制品。
+6. **资源归宿主。** WealthOS 拥有进程隔离、硬超时、资源限额、环境和存储运维；有 I/O 时按公共资源契约使用 Workspace 或注入端口，纯计算不要求 Workspace。宿主关闭借给库的资源，Workspace 关闭自身创建的资源。协作取消不等于进程已终止，不能把同步 API 包装成虚假的实时百分比。
+7. **受控代码。** 策略开发在独立工程完成；平台只执行经过登记和校验的固定制品。浏览器不传任意 import path、源码字符串、shell 命令或宿主文件路径。
+8. **可视化由平台实现。** 图表与表格绑定同一来源及口径；授权分页、筛选、排序、显示单位、坐标映射、绘图降采样和可重建缓存由 WealthOS 完成。降采样需注明规则并保留原值读取，不用于替换统计值。新增 IC、夏普、回撤、收益或归因口径仍调用库；因子分组收益不能标为可执行策略净值。
+9. **AI 边界延续。** WealthAgent 是独立服务。WealthOS 不导入其内部模块，不实现 Agent 推理循环；候选经校验和人工处置，不改写确定性事实。
+
+### 2.4 选择最小的库调用方式
+
+| 方式 | 库提供什么 | 宿主怎样调用和保存 | 不应额外要求 |
 | --- | --- | --- | --- |
-| OS-P01（当前） | 集成可信、时点正确、可冻结和可恢复的数据闭环 | WQ-P02、WQ-P03 | WealthQuant 可独立恢复到 Universe、Feature 和 Dataset Snapshot；WealthOS adapter 一致，质量阻断有效 |
-| OS-P02 | 集成可复现、可比较、可人工采用的量化闭环 | WQ-P04、WQ-P05、WQ-P06 发布门禁 | 独立包完成基线、模型、回测和制品；正式 `/quant/projects` 工作区只通过公开契约使用 |
-| OS-P03 | 形成材料、证据、假设、事件与人工结论的研究闭环 | 稳定制品引用 | 研究结论可追溯来源、时点、反方证据、失效条件和版本 |
-| OS-P04 | 形成可信组合、风险、建议、人工决定和外部事实核验闭环 | WQ-P05 风险/优化技术结果 | 用户能比较方案并亲自记录决定；任何路径均不能自动交易 |
-| OS-P05 | 形成决定—结果—归因—改进行动的复盘与日常工作台 | 已冻结的量化/风险引用 | 真实决定和周期复盘可追溯原始事实，首页只投影权威状态 |
-| OS-P06 | 形成由真实业务事件驱动的 Task、ProgramRun、通知与搜索 | 无新增算法前置 | 用户可从统一入口定位问题并完成一次确认、恢复或重试 |
-| OS-P07 | 形成可关闭的 AI 增强、数据导出、完整恢复和发布闭环 | WA-P01—WA-P05 对应可消费 release；当前 WQ 兼容制品 | 独立 Agent 服务可关闭、可审计；AI 候选带引用且需人工采用；隔离恢复和发布验收通过 |
+| 纯计算 | 函数/Runner 的类型化输入与内存结果 | 在受控环境调用，映射 DTO；需要长期留证时另行调用已验收公共编解码/ArtifactStore，保存调用记录与引用 | 不要求 Workspace、技术 Run、研究协议或自动落盘 |
+| 有持久化的领域操作 | 数据准备、Dataset、因子评估、模型等自身的公共保存/读取能力 | 提供路径与资源，调用领域操作，核验并登记返回引用 | 不重写领域 writer，不要求库拥有平台数据库或存储服务 |
+| 研究组合操作 | 可选研究规格、试验/holdout 方法、LocalResearchRunner 和技术证据 | 仅在研究任务需要时组合调用，关联宿主作业与实际技术记录 | 不把研究注册或试验治理作为所有平台任务的前置 |
 
-## 阶段推进规则
+上述能力在开发中逐项按实际源码、公共契约和执行环境验收；发布时再绑定实际 wheel/hash。持久化格式缺口才属于库侧契约问题；HTTP DTO、图表数据接口、列表索引、日志与运行页属于 WealthOS。库不需要了解页面结构、租户、用户、队列或 API 状态码。
 
-每个阶段统一使用“阶段目标与进入条件—子阶段—固定交付物—失败与恢复要求—阶段出口—非目标”结构。阶段完成不是页面出现、API 返回成功或代码合并，而是业务对象、权限、事务、审计、失败恢复、用户流程、文档和可部署证据同时成立；具体负责人、排期、字段和接口进入 issue/PR。
+## 3. 开工基线与外部依赖
 
-依赖主链为 `OS-P01 → OS-P02 → OS-P03 → OS-P04 → OS-P05 → OS-P06 → OS-P07`。跨仓前置与平台实现按以下规则推进：
+### 3.1 已知基线
 
-- OS-P01 只消费 WealthQuant WQ-P02/WQ-P03 的冻结数据能力；WQ-P02/WQ-P03 未达到真实出口时，合成样本只能验证 adapter，不能替代阶段验收。
-- OS-P02 只消费 WealthQuant WQ-P04/WQ-P05 及每次 WQ-P06 发布门禁；WealthOS 不以临时算法或平台 ORM 补齐量化缺口。
-- OS-P03 可复用稳定 Snapshot、Run 和 Artifact 引用，不要求 WealthQuant 新增业务研究事实。
-- OS-P04 只消费 WealthQuant WQ-P05 的风险、优化和 PaperPortfolio 技术结果；真实组合、建议和决定仍由 WealthOS 拥有。
-- OS-P05 依赖 OS-P04 的正式 Decision 与 Outcome；没有决定链时，历史复盘页面不能冒充阶段出口。
-- OS-P06 在核心业务对象稳定后产品化 Task、ProgramRun、通知和搜索；现有领域契约可以维护，但不得提前建立第二套业务状态。
-- OS-P07 最后通过远程协议接入通过 WA-P05 门禁的独立 Agent 服务、AI 候选、完整导出恢复和非开发发布；AI、Agent 或发布基础设施不能阻断 OS-P01—OS-P06 的核心使用。
+- 既有发布基线固定 `wealth-quant==0.1.0a6`；development 使用相邻工作树的源码装配。已有 QuantGateway、Worker、任务权限及量化页面骨架是复用候选，不是新版验收通过证明。
+- 相邻 WealthQuant 工程存在 `0.2.0` wheel，当前源码已经改用 `WorkspaceConfig/open_workspace` 与领域 API；旧 `QuantConfig/open_quant`、`adapters/experiment/models/integration` 不能直接照搬。
+- 2026-09-12 的 wheel 静态预检只定位当时迁移范围，不构成当前源码兼容结论；开发开工必须针对实际源码重新验证公开导入、签名、值与错误。
+- WealthQuant 工作树允许未提交修改；开发证据必须绑定实际源码内容摘要。源码存在不表示能力已验收，研究报告或 Portal 也不能代替公共 Python 契约和宿主调用测试。
+- 本计划不依赖旧 WealthQuant 阶段编号推断能力已交付，也不以历史 L1—L4 迁移关闭记录代替新版数据契约。
 
-阶段状态只使用“未开始、进行中、出口完成、持续门禁”。子阶段可标记现有基线、部分完成或等待前置；历史页面、ORM 或迁移代码只有在符合当前事实 owner、产品边界和恢复要求时才能计入进度。
+### 3.2 按能力交接，不按源码存在交接
 
-### 执行层级与完成定义
+| 消费能力 | 候选公开入口，仅作开工核对线索 | WealthOS 准入证据 |
+| --- | --- | --- |
+| 基础资源与错误 | 根包版本、WealthQuantError、WorkspaceConfig、open_workspace | 安装/导入、无副作用、资源关闭、稳定错误与脱敏 |
+| 数据与 Dataset | Workspace.data、features/labels/universes、datasets | 固定身份、PIT/修订语义、字段单位、readiness、有界读取与回读 |
+| 因子评估 | Workspace.factors 的 evaluate/load，领域因子结果 | 数值与空值黄金样本、适用证券/收益口径、持久结果读取 |
+| 策略与回测 | strategy.Runner、portfolio 公共构建能力、backtest.EventBacktester | 固定代码与输入重放、信号映射、规则/成本/成交一致性 |
+| 模型与研究 | modeling.fit_model/predict、research.LocalResearchRunner | 可选依赖、固定训练输入、验证与技术结果回读 |
+| 风险与报告 | risk/portfolio、artifacts 的公共契约 | 数值容差、内容校验、结构化图表数据、授权有界读取 |
 
-计划只维护两级阶段，避免路线、设计和实施记录相互覆盖：
+每轮开始把所需库能力标成“当前源码已验收 / 源码待验收 / 缺少公共契约”，并注明上述调用方式；发布制品准入另列。缺口记录 owner、输入、输出、错误、Schema、最小黄金样本和所阻断的轮次。量化语义/技术读写缺口交给 WealthQuant；运行时/展示缺口由 WealthOS 实现。可以继续不依赖该缺口的工作，不得伪造结果或把 mock 标为可用。
 
-1. `OS-P01–OS-P07` 是一级产品主阶段，负责说明用户价值、跨仓前置和阶段出口。
-2. `OS-Pxx-Sxx` 是二级产品子阶段，负责形成一个可独立验证的能力边界；子阶段编号稳定，但不表示可以绕过前置并行上线。
+因子自动评估的历史正确性、财报对齐、中性化、成本口径、动态股票池和技术报告读取能力必须逐项验证，不能从 API 名称推断支持。平台基于公开读取建立授权分页和图表，不要求库实现 HTTP 分页协议。现有独立报告可作为参考，优先消费结构化结果，不把整套本地 Portal 复制或直接暴露为 WealthOS 后端。
 
-issue/PR 是主阶段之外的执行记录，负责字段、接口、迁移、页面、测试、负责人和排期；它通过 `OS-Pxx-Ixxx` 关联主阶段并显式列出所覆盖的子阶段，关闭后不在本文维护流水状态。
+## 4. 轮次规则与验收方式
 
-子阶段进入实现前必须同时满足：目标用户流程和非目标明确；事实 owner 与跨仓接口明确；上游公共契约已固定或可用受控 fixture 验证；正常、异常和恢复样本明确；迁移、权限、审计、幂等/并发及回滚影响已识别。缺少任一项时，只能做只读盘点、契约设计或技术验证，不能创建临时产品事实。
+### 4.1 一轮就是一次 Codex 开发
 
-子阶段只有在以下证据同时成立后才能记为完成：
+每轮应围绕一个业务结果，覆盖所需的端口、后端、页面和验证，不机械拆成“先把所有数据库做完，再把所有页面做完”。基础接入、运行恢复、兼容性或阶段验收本身也可独立成轮。
 
-- domain/application/repository/API/Worker/Web 中适用的链路闭合，且没有旁路 writer、临时兼容 API 或 `latest` 引用。
-- 正常、边界、失败和恢复路径通过；写操作具备认证、资源权限、审计及适用的幂等或乐观锁。
-- 数据库迁移、约束、索引、升级和恢复影响已经验证；跨仓结果具备版本、hash、identity 和错误等价证据。
-- 用户可见流程覆盖 loading、empty、ready、partial、error/recovery，并从错误状态提供唯一、真实的下一动作。
-- 定向测试和相关工程门禁通过，当前状态、实现映射、事实所有权、状态语义、URL 或 API 文档按实际影响同步。
+每次开工固定：
 
-“已有页面”“已有 ORM”“合成样本通过”只能记为基线；没有真实 owner、真实数据/制品、恢复证据和用户流程时，不得据此提升子阶段或阶段状态。
+- **目标和范围：** 对应一个 `OS-Pxx-Sxx`；说明本轮用户能完成什么，以及明确不在范围的相邻能力。
+- **前置输入：** 已完成轮次、实际源码路径/commit/工作树摘要、Python 与依赖锁、必要配置与 fixture；非开发发布另核对 wheel/hash 和发布包。
+- **交付物：** 代码、必要迁移、公开 DTO、页面或运维入口、测试及受影响文档。
+- **验收：** 成功路径、权限/非法输入、失败与恢复、固定身份/数值一致性；新增页面追加真实 Chrome 验证。
+- **结束说明：** 实际完成内容、检查结果、未验证边界和下一可开始轮次；有阻断时不能标为完成。
 
-### 执行状态与优先级口径
+轮次是范围单位，不承诺固定小时数。若开工发现一轮同时包含多个独立状态机、重大 Schema 迁移或未经冻结的跨仓契约，应先在本计划将它拆成同级 `Sxx` 轮次；已完成编号不改写，不创建 `Sxx-a` 等第三层。拆分后每轮仍须形成可验证结果。
 
-主阶段状态描述是否达到阶段出口，子阶段表中的“当前进度”描述能力成熟度，issue 执行状态描述当前能否投入，三者不得混用。当前执行队列统一使用：
+授权执行某一轮后，常规实现选择由 Codex 按规范推进，不重复要求用户批准字段、文件或每个工具动作。仅在新增业务决策、跨出已授权范围或缺少必要外部条件时提出具体问题。
 
-- `ready`：所属主阶段和子阶段、用户流程、事实 owner、输入契约与验收标准已明确。
-- `active`：已有负责人和在制 PR；同一事实 writer 或公共 DTO 原则上只有一个 active issue。
-- `blocked`：缺少已发布上游制品、真实环境、授权、迁移输入或前置业务事实；记录阻断证据，不以页面或 fixture 冒充完成。
-- `done`：代码、迁移、测试、用户流程、恢复证据和文档全部通过；只合并 API、ORM 或页面不算 done。
-- `deferred`：不在当前主阶段出口内，除非成为阻断项，否则不得挤占当前主链。
+### 4.2 通用完成门槛
 
-当前只有 OS-P01 为 `active` 主阶段；后续主阶段可做只读盘点、领域契约和负向测试准备，但不得提前创建权威业务事实。
+- 新计算经过唯一 Gateway，直接 Python 与平台 adapter 对同一 fixture 的值、错误和库已提供的 identity/hash 一致，数值容差来自 WealthQuant 契约；不为纯函数虚构技术 Run 或制品身份。
+- 运行轮次验证重复投递、超时、中断、取消与重试所涉及的情况；技术结果已写出但平台投影失败时，恢复必须复用原引用，不重复产生业务事实。
+- 展示轮次验证 loading、empty、ready、partial、error、recovery；图表有表格替代，权限、键盘、焦点和中文文案符合规范。
+- 图形化测试严格按[测试指南](../development/testing.md)使用 Use Computer 或 Chrome 插件经 Chrome 执行；UI 实现前完整阅读[前端规范](../development/frontend-ui.md)。
+- 按改动执行后端架构、定向测试、前端检查及相关契约门禁。阶段出口执行完整 CI 等价检查和真实用户流程；历史通过记录不能代替当前检查。
+- 没有数据或外部契约未交付时给出真实状态；不得以跳过关键测试、截图 mock 或“接口已写”宣称轮次完成。
 
-### issue 进入与完成定义
+### 4.3 顺序与范围
 
-issue 进入开发前必须标明唯一 `OS-Pxx-Ixxx`、所属一级主阶段、覆盖的二级子阶段、用户操作与恢复路径、事实 owner、上游契约/release identity、权限审计要求、迁移影响和可执行验收样例。任一项未知时先建立限时设计或盘点 issue，不直接扩张产品实现。
+阶段编号是稳定标识，前置关系决定开工顺序。**核心主线为 P01 → P02 → P03 → P04 → P06 核心轮次 → P08 核心轮次。** P05 模型、P07 投资业务、P06-S03 连续模拟和 P08-S04 AI 按需启用，不阻断主线。
 
-issue 只有同时满足以下条件才可关闭：
+同阶段默认依赖上一项核心轮次；明确标记的扩展轮不成为后续核心轮的隐含前置。可以基于已冻结契约并行开发不同页面，但共享 Schema、核心执行状态机、依赖切换与合并必须顺序进行。扩展轮仍是一轮一次 Codex 开发，未执行不能标为完成。
 
-1. 适用的 domain/application/repository/API/Worker/Web 链路闭合，没有旁路 writer、临时兼容 API 或隐式 `latest`。
-2. 正常、边界、失败和恢复路径通过；写操作具备认证、资源权限、审计及适用的幂等或乐观锁。
-3. 数据库迁移、约束、索引、升级和恢复影响已验证；跨仓消费还需版本、hash、identity、错误和数值等价证据。
-4. 页面覆盖 loading、empty、ready、partial、error/recovery，并提供唯一、真实的下一动作。
-5. 定向测试、`./scripts/wealth-os-ci policy`、`git diff --check` 及适用的 Chrome 流程通过，受影响的状态、所有权、URL 和 API 文档已同步。
+| 大阶段 | 目标 | 轮次 | 主要前置 | 阶段出口 |
+| --- | --- | ---: | --- | --- |
+| OS-P01 | 宿主运行时与新版库接入 | 10 | 可读取的 WealthQuant 源码与公共契约 | 环境、调用、Worker、隔离、日志、结果及恢复可操作 |
+| OS-P02 | 数据与研究输入工作台 | 6 | OS-P01 | 数据选择、准备、冻结、回读与质量解释可用 |
+| OS-P03 | 因子研究与可视化 | 7 | OS-P02 | 因子评估、图表、明细与比较可用 |
+| OS-P04 | 策略执行与回测平台 | 8 | OS-P02；复用 OS-P03 展示能力 | 策略版本→执行→回测→比较→人工复核闭环 |
+| OS-P05 | 模型研究与实验比较（扩展） | 6 | OS-P04、已验收模型能力 | 复用运行时完成训练、预测、验证、比较和采用 |
+| OS-P06 | 周期调用与结果跟踪 | 6 | OS-P04；S03 连续模拟另验收库能力 | 5 轮核心提供定时调用、版本冻结与恢复，1 轮按需扩展 |
+| OS-P07 | 研究、真实组合与人工决定（扩展） | 12 | 已稳定结果引用；按业务需求启用 | 消费核心结果形成投资业务闭环，不反向阻断运行平台 |
+| OS-P08 | 运行工作台与核心发布 | 8 | OS-P06 核心轮次；启用模块单独验收 | 7 轮核心完成运行平台交付，1 轮可选 AI 扩展 |
 
-## OS-P01：数据可用
+合计 **63 轮，其中核心主线 43 轮、按需扩展 20 轮**。扩展为 P05 的 6 轮、P07 的 12 轮、P06-S03 和 P08-S04。P04 出口形成策略平台 MVP（累计 31 轮），P08 核心出口形成可运维发布版本。计数是范围划分，不是工期估算；不要求用户先完成模型、真实组合或 AI 才能运行策略。
 
-状态：进行中，是当前主要阶段。来源控制面、标准目录、唯一 QuantGateway/Quant Worker 和首个合成纵向链已具备；真实 WQ-P02/WQ-P03 数据出口、质量阻断和目标恢复证据待完成。
+## 5. OS-P01：宿主运行时与新版库接入
 
-### 阶段目标与进入条件
+目标：先交付可复用宿主运行时，再逐项接入因子、策略与模型。固定一个轻量计算样本验证完整路径，沿用现有 API、Celery、Compose、权限和持久化基础，不先建设通用计算平台。
 
-目标是让 WealthQuant 独立准备、检查、冻结、读取和恢复正式投资计算数据，并由 WealthOS 提供来源控制面、标准数据目录、运行编排、权限审计和业务引用体验。进入条件是双仓拆分关闭、WealthQuant 不可变制品可安装、唯一 QuantGateway 和事实所有权门禁成立。
-
-### 子阶段
-
-| 子阶段 | 当前进度 | WealthOS 范围 | WealthQuant 前置与主要验证 |
+| 轮次 | 一轮交付 | WealthQuant 依赖与范围 | 可核验的完成结果 |
 | --- | --- | --- | --- |
-| OS-P01-S01 跨仓契约基线 | 基线完成，持续 | 固定 wheel/hash，执行 capability、Schema、错误和事实所有权预检 | WQ-P06 release manifest；直接 Python 与 Gateway identity/hash/错误等价 |
-| OS-P01-S02 来源控制面 | 平台基线完成 | 来源连接、secret 引用、启停、权限、连接测试请求、健康投影和配置审计 | WQ-P02 SourceAdapter/capability；最小 secret 注入和脱敏失败测试 |
-| OS-P01-S03 标准数据目录 | 平台基线完成 | 27 项标准产品投影、Snapshot catalog、manifest 分区和有界读取页面 | WQ-P02 L1/L2 Snapshot 与 QueryReceipt；禁止平台 payload writer 和无界读取 |
-| OS-P01-S04 数据运行编排 | 基线完成，待真实验收 | WealthOS Data/Quant Worker、幂等请求、超时、取消、重试、artifact reference 和恢复状态 | Worker 进程内调用 WQ-P02/WQ-P03 Python public API；重复请求不重复物化，失败保留最后成功结果 |
-| OS-P01-S05 质量与血缘投影 | 部分完成 | 展示质量级别、coverage、lineage、QueryReceipt、影响和恢复动作 | WQ-P02 质量阻断和 WQ-P03 泄漏门禁；技术事实只读，不由平台重算 |
-| OS-P01-S06 L3/L4 业务引用 | 合成基线完成 | QuantProject/研究/风险对象保存 Universe、Feature、Dataset 的稳定引用和用途 | WQ-P03 冻结 L3/L4 manifest；无 latest 指针、无载荷复制、版本可回读 |
-| OS-P01-S07 真实纵向验收 | 等待 WealthQuant WQ-P02/WQ-P03 | 用真实 A 股数据完成来源请求、目录回读、业务引用、失败恢复和审计 | 证券/日历/行情/复权/财务、动态 Universe/Feature/Dataset 的真实 Snapshot |
-| OS-P01-S08 页面与发布验收 | 部分完成 | `/data/sources`、`/data/assets` 的 loading/empty/ready/partial/error/recovery、权限和 Chrome 流程 | 目标 runtime/对象存储证据；API、Worker 与页面引用同一版本化结果 |
+| OS-P01-S01 边界与消费盘点 | 按纯计算/持久化操作/研究组合分类，盘点 Gateway、Worker、DTO、存储和 CI；选定首个样本及其保存需求 | 实际源码与公共 API/Schema，发布时另验 wheel；策略加载/宿主协议由 OS 定义 | 每个调用与门禁有去向，区分库侧缺口和宿主工作；纯计算不被完整研究治理阻断 |
+| OS-P01-S02 执行环境装配 | 固定 Python、源码 commit/工作树摘要、extras、依赖锁、只读源码挂载和镜像；定义受控入口、配置/目录/存储/凭证注入及就绪检查 | 源码公开的兼容范围、Workspace/provider 配置；不要求先构建库 wheel | 环境可重建且有身份；不兼容/缺依赖明确阻断；开发源码环境与既有运行数据分离 |
+| OS-P01-S03 调用适配与资源生命周期 | 在唯一 Gateway 接入一个轻量风险计算，映射类型/错误；按需装配并关闭 I/O 资源 | 领域 API；有 I/O 时才用 Workspace/端口 | Python 直接调用与 Gateway 值/错误一致；导入无宿主副作用；纯计算不强制 Workspace |
+| OS-P01-S04 宿主执行规格 | 建立最小作业请求、权限、固定输入/环境快照、ProgramRun/attempt 与幂等规则 | 库仅提供被调用操作的类型/约束 | 可提交/查询一个操作，状态迁移有测试；平台状态不冒充技术 Run；不要求完整 Task 产品先落地 |
+| OS-P01-S05 队列与 Worker 调用 | 接通派发、执行依赖检查、租约/心跳、结果接收和审计；先支持单操作作业 | S03 公共调用，不要求库调度器或 LocalResearchRunner | HTTP 不等待长计算；消息重复投递不重复业务写入；Worker 使用请求冻结的环境 |
+| OS-P01-S06 进程隔离与资源控制 | 为该样本实现受控工作目录、进程/容器隔离、并发上限、内存/执行时限和终止回收 | 库协作取消只按实际能力使用；硬边界归 OS | 超时/超限可终止并回收；任务不能写其它运行目录；取消请求与真正退出分别记录 |
+| OS-P01-S07 结果保存与有界访问 | 提供存储并按需调用公共 writer，建立引用/读取/索引/投影；至少保存一个固定样本用于下一轮恢复验收 | 公共编解码/ArtifactStore 或领域保存契约；不强制技术 Run | 同时验证内存返回与持久样本；内容校验、失效引用和越权可测；平台不复制 writer |
+| OS-P01-S08 重试与中断恢复 | 处理 Worker 丢失、派发/投影失败、重复投递；区分重新执行与算法续算 | S07 持久样本验证引用恢复，内存样本验证重跑；算法 checkpoint 仅在库明确支持时使用 | 已保存结果可重新关联；无持久结果且不可续算时创建新 attempt 按固定输入重跑，不声称断点续算 |
+| OS-P01-S09 基本运行控制台 | 作业列表/详情、阶段状态、排队和执行耗时、脱敏日志、环境与结果入口、取消/重试 | 来源为宿主事件及库实际结果/诊断 | 真实 Chrome 可提交并观察样本任务；无虚假进度；日志关联 attempt 且访问受限 |
+| OS-P01-S10 切换与运行时验收 | 统一 development 源码依赖、锁、只读挂载与执行身份，接通唯一 Gateway/Worker，验证运行控制台并处置旧入口 | S01—S09 历史样本与当前同一源码摘要的新证据；旧 wheel 证据保留并重新验收受影响链路；迁移历史发布断言 | 源码环境→提交→执行→结果→取消/恢复闭环；未迁移能力明确不可用；源码漂移不会混入重试；不以发布包为开发前置 |
 
-### 固定交付物
+开发以相邻源码和独立依赖锁为准；已有 S02—S09 wheel 证据保留历史身份，不能直接改成源码验收通过。S10 重验受影响链路，不要求重新编号或重写整阶段。只维护一个目标 Gateway，不新增可选量化后端。旧制品如需保留历史读取，须经明确公共读取或离线迁移证明兼容；不得删除、就地改写或以旧执行器继续生产新结果。非开发发布在 P08-S07 或更早的首次部署前单独核对不可变发布包、wheel/hash 和镜像，不能拿开发工作树直接宣称发布准入。
 
-- 来源连接、secret 引用、权限、健康投影和配置审计记录。
-- 标准产品目录、Snapshot/partition/quality/lineage/QueryReceipt 只读投影和稳定业务引用。
-- QuantGateway/Quant Worker 请求、平台运行证据、artifact reference、错误映射和恢复动作。
-- 真实五类数据到 Universe/Feature/Dataset 的跨仓验收包，以及正常与异常页面流程证据。
+首个纯计算样本不天然产生技术持久化记录。S01 决定是否需要长期留证，S07 才按实际需求调用库的公开保存能力；平台调用记录可独立存在，不伪造技术 run_id。当前 fact-ownership/v1、旧 public/v1 等门禁同时盘点，更新证据实现并保留单向依赖、唯一技术 writer 和禁止回退的语义。
 
-### 失败与恢复要求
+出口：同一固定样本经直接 Python、Gateway 和 Worker 得到等价结果；用户能通过基本运行页面完成提交、观测和恢复。后续因子、策略、模型和数据准备复用同一套环境/作业/attempt/日志/结果访问机制，只新增操作适配和领域页面。
 
-- WealthQuant 版本、capability、Schema 或 hash 不匹配时启动或请求失败关闭，不回退旧 writer。
-- 来源停用、secret 不可用、质量阻断、Snapshot 损坏和 Worker 中断必须显示不同原因与唯一恢复动作。
-- 数据质量失败不得生成新业务候选；页面继续显示最后成功 Snapshot，并明确其 `as_of` 和过期状态。
-- WealthOS 数据库事务与 WealthQuant 制品提交不组成分布式事务；只有验证 artifact reference 后才能关联业务对象。
-- 重试不得重复物化或创建第二个业务事实；日志、DTO、审计和页面不得暴露 secret 或原始凭证。
+## 6. OS-P02：数据与研究输入工作台
 
-### 阶段出口
+目标：让用户看到哪些数据可用、能否用于指定历史时点，并形成因子和策略共用的固定输入。
 
-- 正常历史日及证券身份变化、财务修订、停牌、风险警示、涨跌停和来源失败场景可重复恢复。
-- WealthQuant 直接调用与 WealthOS API/Worker 对同一固定输入返回一致 Snapshot、artifact identity 和版本证据。
-- 质量、泄漏和内容损坏会阻断新结果，最后成功结果、影响和恢复动作对用户可见。
-- 来源权限、配置审计、日志脱敏、页面状态、迁移升级和目标存储恢复演练通过。
-- WealthOS 中不存在第二套 L1—L4 writer、来源执行算法或技术事实 ORM。
-
-### 非目标
-
-不在 WealthOS 实现来源分页、限流、Schema 解析、Parquet/manifest、PIT、Feature/Dataset builder 或自由数据查询；不恢复旧数据总览、工作流、质量、快照和数据集独立页面。
-
-### 当前收口顺序
-
-1. 等待并固定 WealthQuant WQ-P02 的真实证券、日历、行情、复权和财务制品及 WQ-P06 兼容证据。
-2. 完成来源控制面到真实 SourceAdapter 的最小 secret 注入、错误映射和直接调用/Gateway 黄金等价读取验收。
-3. 消费 WQ-P03 的真实 Universe/Feature/Dataset Snapshot，补齐质量、QueryReceipt 和业务引用投影。
-4. 完成目标对象存储、Worker 中断、过期结果和页面恢复演练，满足出口后进入 OS-P02。
-
-## OS-P02：量化可用
-
-状态：未开始。`/quant/projects`、唯一 Gateway/Worker、Experiment/Run/Artifact/模型/回测投影已有可复用基线；正式收口等待 OS-P01 以及 WealthQuant WQ-P04/WQ-P05 出口。
-
-### 阶段目标与进入条件
-
-目标是让用户通过 WealthOS 发起、解释和比较独立 WealthQuant 的中低频量化分析，并由本人决定是否采用技术候选。进入条件是 OS-P01 出口完成，且所用 WealthQuant WQ-P04/WQ-P05 能力通过对应 WQ-P06 发布门禁。
-
-### 子阶段
-
-| 子阶段 | 当前进度 | WealthOS 范围 | WealthQuant 前置与主要验证 |
+| 轮次 | 一轮交付 | WealthQuant 依赖与范围 | 可核验的完成结果 |
 | --- | --- | --- | --- |
-| OS-P02-S01 QuantProject 工作区 | 页面与领域基线完成 | 项目、成员权限、业务目的、策略/数据/模型稳定引用和 `/quant/projects` 导航 | 不要求 WQ 保存用户或工作区；引用必须指向版本化公共对象 |
-| OS-P02-S02 结构化运行 | Gateway/Worker 基线完成 | 创建实验、训练、回测和验证请求，保存幂等、权限、审计、取消与恢复 | WQ-P04/WQ-P05 public API；长运行不进入同步 HTTP，不接受任意 Python import path |
-| OS-P02-S03 运行与制品投影 | 本地基线完成 | 展示 Experiment/Run/Metric/Artifact、输入身份、失败、日志和回读入口 | WQ-P04 不可变运行与安全制品；平台不复制模型状态或技术 writer |
-| OS-P02-S04 基线与候选比较 | 部分完成 | 以统一口径展示简单基线、候选、fold、trial、成本、扰动和适用范围 | WQ-P04 Ridge/ElasticNet/候选与 walk-forward；真实 DatasetSnapshot 验收 |
-| OS-P02-S05 回测与风险解释 | 部分完成 | 展示 Fill/Ledger/绩效/风险/归因/约束证据和 PaperPortfolio 技术引用 | WQ-P05 现实约束回测、风险、优化、多引擎差异和容量边界 |
-| OS-P02-S06 人工采用生命周期 | 历史治理可用，正式链待补 | Challenger、采用、暂停、回滚、拒绝和退役的用户命令、权限、理由与审计 | WQ-P04 append-only Registry 事件；技术 Validated 不等于平台业务采用 |
-| OS-P02-S07 可靠度与决策材料 | 待核心基线后 | 环境、Alpha、风险、可靠度、Agreement/OOD 的分栏解释和稳定引用 | WQ-P03 State 与 WQ-P04 Validation/可靠度/OOD 技术结果；不在前端或平台服务临时计算 |
-| OS-P02-S08 跨仓与用户验收 | 等待 WQ-P04/WQ-P05 真实出口 | 直接调用/Gateway 等价、项目运行→比较→复核→采用/拒绝→回滚完整流程 | WQ-P06 兼容制品；多个外层窗口、成本、容量和参数扰动证据 |
+| OS-P02-S01 来源与能力目录 | 复用来源控制面，展示安装制品和当前配置支持的数据类型、字段与单位 | Workspace 数据发现/schema 与 provider 能力 | 有权限才显示连接与测试动作；未配置来源、缺少 extra 和来源失败区分展示 |
+| OS-P02-S02 固定数据浏览 | 数据版本列表/详情和分页预览，展示时点、证券、修订与来源 | DataVersion、describe/query、有界读取 | 表格来源可追溯；越权和超范围拒绝；缺失不是零值；无浏览器全量载荷 |
+| OS-P02-S03 数据准备任务 | 选择来源、证券与时间范围，通过 Worker 发起有限范围的数据准备 | 公开准备/构建能力及返回引用 | 任务可恢复，准备结果能在目录回读；API 不执行采集和清洗算法 |
+| OS-P02-S04 输入配置与冻结 | 建立 Universe、Feature、Label、Dataset 的选择表单和冻结动作 | 发现/准备、datasets.create/load/select | 模型/策略共用固定 Dataset；因子通过已验收桥接绑定固定来源，未支持时独立标注评估输入 |
+| OS-P02-S05 就绪、质量与血缘 | 展示 readiness、覆盖、缺失、上游及受影响运行，提供明确恢复入口 | 库的质量、血缘、readiness 和 PIT 限制 | 质量阻断不能绕过；历史局限可见；恢复产生新输入引用而不改旧结果 |
+| OS-P02-S06 真实数据闭环验收 | 以一个已授权来源的小范围真实样本验证来源→输入→回读→失败恢复 | 已固定真实样本及所有必需公共能力 | 直接调用/平台 identity 一致；正常、修订和来源失败路径通过真实 Chrome 验收 |
 
-### 固定交付物
+出口：用户可固定一套用于后续研究的输入，并说明其来源、时间和适用范围。新数据类型、全市场覆盖和大规模准备按独立能力扩展，不默认混入上述轮次。
 
-- QuantProject、成员权限、业务上下文和版本化数据/模型/策略引用。
-- 结构化实验、训练、验证、回测请求及运行、指标、制品、错误和恢复投影。
-- 基线—候选比较、模型技术摘要、回测/风险解释和 PaperPortfolio 引用页面。
-- 用户采用、暂停、回滚、拒绝和退役记录，以及跨仓黄金等价与端到端验收证据。
+## 7. OS-P03：因子研究与可视化
 
-### 失败与恢复要求
+目标：提供真正使用 WealthQuant 结果的因子工作台，而不仅是图表页面骨架。
 
-- Dataset、模型、环境、参数或制品 identity 不完整时禁止发起正式可比较运行。
-- Worker 超时、取消、失败、artifact 缺失和 optional capability 不可用必须分别展示，不得把部分结果标记为成功。
-- 月度重训只产生 Challenger；验证失败或未超过简单基线时继续使用上一已采用版本。
-- 同一幂等请求不能创建多个平台采用事实；采用、暂停、回滚和退役需要资源权限、乐观锁和审计。
-- 量化运行失败不自动改变真实组合、Decision 或 Task 业务结论。
-
-### 阶段出口
-
-- 固定数据、代码、参数、环境和 seed 的运行可由平台重建，并与 WealthQuant 直接调用在声明容差内一致。
-- 简单基线和候选模型在多个外层窗口、成本、换手、容量和扰动下可比较，全部 trial 与失败可回读。
-- Rank IC、分组收益、回撤、暴露、风险和适用范围有明确口径、来源和版本。
-- 用户能完成候选复核、采用或拒绝、暂停和回滚；任何自动重训都不能自动晋级。
-- 量化结果只能成为研究或决策材料，不能写真实组合、批准决定或产生外部订单。
-
-### 非目标
-
-不在 WealthOS 实现 Feature、Label、模型、回测、风险或优化算法；不支持深度时序、多任务、Meta-learning、强化学习控仓或自由动态集成进入核心链，除非简单基线稳定后另行立项。
-
-## OS-P03：研究可用
-
-状态：未开始。证券、自选股、行情、新闻、研究运行和页面框架部分可复用；正式收口等待 OS-P02，ResearchProject→Material→Evidence→Hypothesis→Conclusion 事实链尚未形成。
-
-### 阶段目标与进入条件
-
-目标是让用户围绕投资对象管理问题、材料引用、正反证据、假设、结构化事件、人工洞察和版本化结论。进入条件是 OS-P02 能提供稳定量化制品引用；研究核心流程本身不得依赖 AI。
-
-### 子阶段
-
-| 子阶段 | 当前进度 | WealthOS 范围 | 主要交付与验证 |
+| 轮次 | 一轮交付 | WealthQuant 依赖与范围 | 可核验的完成结果 |
 | --- | --- | --- | --- |
-| OS-P03-S01 研究项目 | 页面框架可用，正式聚合待补 | ResearchProject、范围、证券/主题、成员权限、问题、状态和版本 | domain/application/repository/API/Web 闭环；权限与并发更新测试 |
-| OS-P03-S02 材料引用 | 部分来源能力可用 | MaterialReference、来源定位、可得时间、内容 hash、健康和撤回关系 | 不复制 Zotero/Obsidian 全文；失效、改版和重复材料可识别 |
-| OS-P03-S03 证据 | 待实现 | Evidence 的支持/反对方向、引用位置、可信度、时效和用户判断 | 正反证据并列；证据只引用材料；来源与判断分离 |
-| OS-P03-S04 假设与人工洞察 | 待实现 | Hypothesis、HumanInsight、Risk Veto、期限、证伪条件和状态历史 | 到期/证伪/取代不覆盖旧版本；任何采用需人工命令 |
-| OS-P03-S05 结构化事件 | 候选能力待形成 | 公告、财报、政策和监管事件的实体、数值、引用、时效与撤回 | 规则/AI 抽取只生成候选；交叉核验后才成为研究事实 |
-| OS-P03-S06 研究结论 | 待实现 | ResearchConclusion、论点、置信、适用范围、反方证据、失效条件和版本 | 结论必须引用证据与假设；取代关系 append-only；不可直接改组合 |
-| OS-P03-S07 跨域引用 | 部分页面引用可用 | 引用 DatasetSnapshot、Run、Artifact、证券、组合、风险和 Decision，不复制结果 | owner/type/id/version/hash/href 稳定；权限来自源对象或显式投影 |
-| OS-P03-S08 外部连接与验收 | 连接待正式化 | Zotero/Obsidian 最小权限、健康、重连；项目全流程和页面状态验收 | LLM 关闭仍可完成；loading/empty/partial/error/recovery 与 Chrome 测试 |
+| OS-P03-S01 因子目录与详情 | 展示可用因子、定义、参数、频率、单位、依赖与适用范围 | 因子发现/definition/schema | 只列可解释能力；未满足数据依赖有原因；收藏/标签归平台业务层 |
+| OS-P03-S02 发起固定评估 | 因子、证券范围、收益周期和评估参数表单接入 Worker，核验实际来源身份 | 选定一种已验收评估入口及结果持久化/回读契约 | 一次提交可回读固定结果与实际输入；重复请求、非法周期、无样本和不支持口径均有处理 |
+| OS-P03-S03 因子值与覆盖展示 | 值分布、截面/时间切片、覆盖和缺失明细 | 公开因子值与质量结果；图表分箱/分页属于 OS，新增统计估计属于库 | 图表与有界表格同源，保留单位、时间和缺失；绘图变换注明规则，不冒充新量化指标 |
+| OS-P03-S04 预测有效性展示 | IC、Rank IC、ICIR、按时间和周期的诊断图表及表格 | 对应评估结果与指标定义 | 指标来源、样本范围、空值原因可查；多周期结果不可混成同一统计 |
+| OS-P03-S05 分组收益与局限 | 分组收益、单调性等已提供结果及评估限制说明 | 明确收益口径和成本假设的分组结果 | 因子分组收益与回测净值有明确产品标签；不可用诊断不显示伪数据 |
+| OS-P03-S06 因子比较与筛选 | 在可比输入/周期下比较两个评估，保存筛选视图与业务判断 | 固定评估结果、可比性元数据 | 不可比条件逐项提示；筛选不改技术结果；缺少相关性等统计时登记库缺口 |
+| OS-P03-S07 因子工作台验收 | 从目录选因子、准备输入、评估、图表查看、比较到授权导出 | 合成黄金与一个真实评估样本 | 数值/图表/导出一致；六类页面状态、权限、键盘和重试通过 Chrome 验收 |
 
-### 固定交付物
+出口：用户能回答一个因子在什么数据、时期和收益口径下表现如何，以及哪些结论尚不成立。股票池、财务对齐、中性化等边界以固定制品实证为准。
 
-- ResearchProject、MaterialReference、Evidence、Hypothesis、HumanInsight、Event 和 ResearchConclusion 领域事实。
-- 对应迁移、repository、应用命令/查询、权限审计、API、read model 和 Web 工作区。
-- Zotero/Obsidian 等外部资料的稳定引用、健康状态和失效恢复，不保存原文副本。
-- 一个包含正反证据、结论版本、量化/数据引用和来源回跳的代表性研究项目。
+当前 `Workspace.factors` 自动评估不直接接收 Dataset。S02 必须明确采用纯 `Factor.evaluate()` 消费已对齐表，或采用 Workspace 自动评估并校验它实际固定的来源版本；两种入口各自验收，不承诺自然等价。用户选择的固定来源与实际评估输入不一致时，应阻断或要求明确另发新评估，不能静默替换。
 
-### 失败与恢复要求
+## 8. OS-P04：策略执行与回测平台
 
-- 来源失效不删除材料引用、证据或历史结论；显示最后验证时间、影响和重连/替换动作。
-- 证据冲突、假设被证伪、事件撤回和结论被取代都追加关系，不原地改写历史判断。
-- 缺少引用、可得时间或资源权限的自动抽取结果只能隔离为候选，不能进入正式证据链。
-- 跨域源对象不可用时保留稳定引用和失效状态，不复制其载荷到研究表中补偿。
-- LLM、Zotero 或 Obsidian 关闭时，手工项目、材料、证据、假设和结论流程仍可完整工作。
+目标：实现 WealthOS 核心“策略执行”能力，实际计算始终调用 WealthQuant。
 
-### 阶段出口
-
-- 至少一个研究项目能从问题进入材料、正反证据、假设和人工结论，并回到原始来源定位。
-- 来源失效、证据冲突、事件撤回、假设证伪和结论取代均有不可变历史与恢复动作。
-- 数据、量化、组合和风险只通过稳定引用关联，权限正确且不复制技术或业务事实。
-- 自动抽取只形成可编辑、可接受或拒绝的候选；关闭 AI 后全部研究操作仍可使用。
-- 研究结论不能直接修改真实组合、批准 Decision 或生成外部订单。
-
-### 非目标
-
-不托管 Zotero 原文、Obsidian 全文或 Git 仓库，不把新闻列表冒充研究证据，不让 LLM 自动批准结论，也不在研究模块复制量化结果、组合事实或风险计算。
-
-## OS-P04：组合、风险与投资决策可用
-
-状态：未开始。账户、持仓、成本批次、现金、账单导入、账本、估值、绩效、风险和再平衡已有可复用实现；正式收口等待 OS-P03，Decision 聚合、WQ 技术结果引用和人工决定闭环尚未完成。
-
-### 阶段目标与进入条件
-
-目标是让用户建立可信真实组合事实，理解业务与量化风险，比较可解释建议，并亲自创建、确认和追踪投资决定。进入条件是 OS-P03 可提供研究证据引用，WealthQuant WQ-P05 风险/优化/PaperPortfolio 通过 WQ-P06 发布门禁。
-
-### 子阶段
-
-| 子阶段 | 当前进度 | WealthOS 范围 | WealthQuant 前置与主要验证 |
+| 轮次 | 一轮交付 | WealthQuant 依赖与范围 | 可核验的完成结果 |
 | --- | --- | --- | --- |
-| OS-P04-S01 组合基线 | 部分可用 | Portfolio、Account、Position、Lot、Cash、目标政策；期初事实、人工录入和离线账单初始化 | 无量化前置；证券匹配、币种、有效时间、成本批次和权限不变量 |
-| OS-P04-S02 交易事实与对账 | 基线可用，待正式流程收口 | 已发生外部事实、导入批次、候选匹配、确认、追加/冲销和 reconciliation | 不接券商写接口；重复、未知证券、费用和公司行动差异可恢复 |
-| OS-P04-S03 估值与绩效 | 基线可用，待口径验收 | 多币种估值、现金、TWR/XIRR、基准、费用和业务口径版本 | 确定性计算与快照证据；缺价/汇率/公司行动时失败或 partial |
-| OS-P04-S04 风险快照 | 历史投影可用，正式引用待补 | 业务 RiskSnapshot、风险预算、阈值、例外、采用口径和影响 | WQ-P05 风险/归因技术结果引用；平台不复制风险算法或技术 writer |
-| OS-P04-S05 调整建议 | 历史再平衡可用，目标聚合待补 | AdjustmentProposal、候选分类、理由、约束、成本、替代方案和人工处置 | WQ-P05 Optimization/PaperPortfolio；不可行 ConstraintEvidence 和版本引用 |
-| OS-P04-S06 正式投资决定 | 待实现 | Decision、DecisionEvidence、DecisionItem、状态、用户确认、撤回/取代和行动清单 | 数据/研究/量化/风险/备选方案的冻结引用；建议绝不自动批准 |
-| OS-P04-S07 外部事实核验 | 部分可用，待 Decision 关联 | 手工执行后的事实导入、DecisionItem 候选匹配、差异确认和 DecisionOutcome | 只接收已发生事实；部分/超额/计划外/未匹配均为正式状态 |
-| OS-P04-S08 端到端与负向验收 | 待正式聚合完成 | 初始化→估值→风险→方案→人工决定→行动清单→外部事实→对账 | WQ 技术结果可回读；页面/API/Worker/配置均无券商写能力 |
+| OS-P04-S01 策略目录与版本 | 由 OS 定义并实现一种制品登记、安装/加载、入口解析与禁用方式，关联代码身份、参数和业务归属 | 库只要求 callable/run(context)、Runner 及输入输出协议；无需库提供注册表 | 复用 P01 环境装配；不执行任意请求路径；策略逻辑位于独立制品，加载管理由宿主完成 |
+| OS-P04-S02 执行配置与申请 | 选择策略版本、Dataset、参数、种子、逻辑时间和只读组合上下文 | Runner 所需固定输入契约 | 预检显示完整输入；缺失/越权/不匹配拒绝；计划参数与本次实际快照分开 |
+| OS-P04-S03 策略执行结果 | Worker 调用 Runner，展示技术 Run、信号、目标值和运行证据 | Runner.run、RunResult、Decision/StrategySignal | 同一代码与输入可重放；信号不是订单或真实仓位；平台/技术状态独立 |
+| OS-P04-S04 发起固定回测 | 把技术信号显式接至组合/模拟订单映射与事件回测 | Portfolio/mapper/Backtest 公共契约 | 固定规则、费用、延迟与行情；无平台撮合；合成样本的成交/持仓/成本一致 |
+| OS-P04-S05 回测总览图表 | 净值、基准、回撤、收益与风险摘要及区间查看 | 库返回的序列、指标、单位和口径 | 图表与数值同一结果；重采样策略可追溯；不在前端按价格重算收益 |
+| OS-P04-S06 回测明细与解释 | 分页展示持仓、模拟成交、现金、成本和约束/未成交原因 | 研究 Ledger、Fill、归因及规则证据 | 任一明细能回链至对应运行；持仓/成交为模拟事实；空明细和读取失败可恢复 |
+| OS-P04-S07 策略比较与人工复核 | 固定条件下比较两个策略/参数版本，记录采用、拒绝或待观察理由 | 可比技术结果与输入身份 | 口径差异显式显示；人工采用不改变技术结果，也不自动启用周期执行 |
+| OS-P04-S08 策略 MVP 验收 | 完成版本选择→执行→回测→图表明细→比较→复核的真实流程 | 一个简单基线、一个变体、合成与真实样本 | 直接 Python/Worker 等价；取消重试有效；页面与权限验收通过；全部制品可回读 |
 
-### 固定交付物
+出口：用户能够使用一个真实可运行的策略版本完成历史研究和人工复核。任意 Python 编辑器、多策略市场、完整云开发环境和实盘发单不在本阶段。
 
-- 账户、持仓、现金、成本批次、交易事实、估值、绩效和对账的版本化业务事实。
-- RiskSnapshot、AdjustmentProposal、Decision、DecisionEvidence、DecisionItem、DecisionOutcome 及审计历史。
-- WealthQuant 风险、归因、优化和 PaperPortfolio 的稳定技术引用与不可行原因投影。
-- 一套代表性组合的初始化、方案比较、人工决定、外部事实核验和恢复验收包。
+## 9. OS-P05：模型研究与实验比较
 
-### 失败与恢复要求
+范围：按需扩展。目标是在策略 MVP 上增加可复现模型输入与实验比较，先用一个简单基线证明链路。六轮复用 P01 运行时，未启用模型的核心平台不等待本阶段，也不显示空的必填模型步骤。
 
-- 未知证券、重复记录、缺价、缺汇率、费用异常、公司行动和现金差异必须预览并由用户确认，不能静默修正。
-- 风险数据缺失、技术制品不兼容或约束不可行时阻断新建议，保留最后成功 RiskSnapshot 和原因。
-- Proposal、PaperPortfolio、Decision、真实持仓和外部事实使用不同 owner、状态和视觉，不通过字段复用合并。
-- Decision 一经确认只能撤回、取代或追加证据，不能原地覆盖当时输入与用户理由。
-- 外部导入和对账重试必须幂等；冲销保留原事实，不删除或篡改历史账本。
-
-### 阶段出口
-
-- 代表性组合完成初始化、估值、风险分析、方案比较、用户决定、外部事实核验和对账。
-- 决定冻结当时的数据、研究、量化、风险和备选方案版本，后续可完整回读。
-- 建议、纸面组合、用户决定、真实持仓和外部事实在状态、权限、视觉和审计上清楚分离。
-- 不可行约束、数据问题、风险阻断和对账差异有明确影响与恢复动作。
-- 页面、API、Worker、导出、调度和配置均无法登录券商、提交/修改/撤销订单或自动执行交易。
-
-### 非目标
-
-不保存券商凭证，不接券商写接口，不自动批准建议或 Decision，不把 PaperPortfolio 映射为真实持仓，也不在 WealthOS 复制 WealthQuant 风险、归因和优化算法。
-
-## OS-P05：复盘与日常使用
-
-状态：未开始。日度、交易、月度、绩效和归因页面与服务部分可复用；正式收口等待 OS-P04，Decision/Outcome 版本关系、改进行动和权威工作台投影待完成。
-
-### 阶段目标与进入条件
-
-目标是让用户持续对照决定与结果，区分决策质量和短期盈亏，解释偏差并形成可追踪改进行动。进入条件是 OS-P04 的正式 Decision、外部事实、组合和风险版本可用。
-
-### 子阶段
-
-| 子阶段 | 当前进度 | WealthOS 范围 | 主要交付与验证 |
+| 轮次 | 一轮交付 | WealthQuant 依赖与范围 | 可核验的完成结果 |
 | --- | --- | --- | --- |
-| OS-P05-S01 决定结果链 | 等待 OS-P04 正式 Decision | DecisionOutcome、观察窗口、外部事实、组合/风险/结论变化引用 | 只读冻结“当时可知”证据；后续修订不改写原决定上下文 |
-| OS-P05-S02 决定复盘 | 页面基础可用，正式关系待补 | 按 Decision 创建 Review，记录结果、过程、错误、未知项和判断质量 | 至少一条真实决定全链；盈利不自动等于高质量决定 |
-| OS-P05-S03 周期复盘 | 部分可用 | 日度、事件、月度/季度范围、基准、组合、主题和版本 | 同一期间重复运行幂等；期间和口径冻结；过期结果可见 |
-| OS-P05-S04 归因与解释 | 基线可用，证据链待补 | 市场、配置、选择、时机、费用、汇率、数据和执行偏差的确定性归因 | 技术归因引用 WQ；业务归因由平台保存，贡献口径可核对 |
-| OS-P05-S05 改进行动 | 待实现 | ReviewFinding、有效做法、错误、未知项、待验证问题和 Action | Action 回链决定/证据/异常；OS-P06 可投影为 Task，不复制状态 |
-| OS-P05-S06 日常工作台 | 页面框架可用，权威投影待补 | `/home` 汇总最后成功、阻断、过期、待人工判断和恢复入口 | 只读 read model；不拥有组合、风险、决定、Task 或通知事实 |
-| OS-P05-S07 节奏与过期 | 待正式化 | 每日/每周/每月/季度建议、到期和过期规则、用户偏好 | 节奏不自动采用模型/规则，不集中补跑过期计算 |
-| OS-P05-S08 端到端验收 | 待 OS-P04/本阶段收口 | 一次真实决定复盘、一次周期复盘、改进行动和首页回读 | 历史快照、归因、权限、页面状态和失败恢复完整 |
+| OS-P05-S01 实验与训练规格 | 选择固定 Dataset、标签、时间切分、模型与参数，保存实验业务上下文 | ModelSpec、时间切分与已获准 provider | 训练/验证/测试区间和用途可查；不支持模型或依赖不足时不能提交 |
+| OS-P05-S02 基线训练与预测 | Worker 运行一种确定基线，保存模型与预测引用 | fit_model/predict、技术制品 | 训练输入、环境、种子固定；失败和恢复有证据；预测可供同一策略 Runner 消费 |
+| OS-P05-S03 验证与可靠度展示 | 展示该基线已有验证、时间窗口、泄漏/适用性及局限 | 库提供的 Validation 结果 | 验证失败和缺少统计不被成功任务掩盖；不临时拼装可靠度或 OOD 分数 |
+| OS-P05-S04 实验比较 | 基线与一个候选的指标、窗口、成本与技术证据并列 | 冻结的研究结果、trial/holdout 语义 | 同口径可比、不同口径提示；试验历史不被覆盖；候选算法缺口交由库实现 |
+| OS-P05-S05 人工采用与回滚 | 模型业务采用、暂停、退役和回滚，策略版本绑定精确模型引用 | 技术 Registry 只作为技术状态来源 | 用户决定与验证状态分离；回滚选取明确版本；不修改模型载荷或历史预测 |
+| OS-P05-S06 模型闭环验收 | 实验→训练→验证→比较→采用→策略执行→回滚 | 基线与候选样本、版本兼容证明 | 固定预测进入策略后可追溯；失败不自动采用；用户流程与消费契约通过 |
 
-### 固定交付物
+出口：模型作为有证据的策略输入使用，不以复杂模型数量作为完成标准。新模型算法、统计检验或实验方法属于 WealthQuant 的独立交付。
 
-- DecisionOutcome、Review、ReviewFinding、ImprovementAction 及其冻结引用和版本历史。
-- 决定复盘、周期复盘、归因解释和改进行动工作区。
-- `/home` 权威 read model、过期/阻断/待人工判断投影和 canonical recovery link。
-- 真实决定复盘与周期复盘验收样本，以及不同状态下的页面和恢复证据。
+## 10. OS-P06：周期调用与结果跟踪
 
-### 失败与恢复要求
+目标：让用户可以持续调用已复核策略，同时看见每次固定版本、结果、异常和恢复动作。核心顺序为 S01→S02→S04→S05→S06；S03 为连续模拟扩展。基础 Worker、attempt、日志、隔离与重试已在 P01 完成，本阶段只增加周期政策和跨次关联。
 
-- 缺少当时快照、外部事实或归因制品时将复盘标记为 partial/blocked，不用当前最新数据回填历史。
-- 重算产生新版本，不能覆盖原 Review、原指标或用户判断；口径变化必须可比较。
-- 首页投影延迟或失败时显示来源模块最后更新时间与跳转，不生成自己的替代事实。
-- 改进行动失效、完成或被取代时保留关系；OS-P06 Task 只推进事项，不拥有复盘结论。
-- 自动节奏错过或失败时不得集中补跑、自动改模型或把过期结果包装为当天结果。
-
-### 阶段出口
-
-- 至少完成一次真实 Decision 复盘和一次周期复盘，均可追溯到当时数据、研究、量化、组合和风险证据。
-- 决策质量、结果、执行偏差和数据问题分开表达，确定性归因可核对。
-- 改进行动可保存、回看并返回触发它的决定、证据或异常。
-- 首页覆盖 loading、empty、ready、partial 和 error/recovery，且只投影各模块权威状态。
-- 复盘不会直接修改规则、模型、真实组合、Decision 或原始历史。
-
-### 非目标
-
-不根据短期盈亏自动评价决定，不在首页建立第二套业务状态，不让 Review 直接改模型或组合，也不把固定日历节奏视为自动采用授权。
-
-## OS-P06：任务、通知与搜索
-
-状态：未开始。Task/ProgramRun 纯领域契约、read model 和 `/tasks/*` 页面框架已完成；正式收口等待 OS-P05，持久化、repository、应用命令、API、真实投影、通知和搜索尚未实现。
-
-### 阶段目标与进入条件
-
-目标是在核心业务对象稳定后，统一用户待办、程序运行、提醒、检索和诊断，同时保持“业务对象拥有结果、Task 拥有推进、ProgramRun 拥有执行证据”的边界。进入条件是 OS-P01—OS-P05 的主要触发对象和 canonical URL 稳定。
-
-### 子阶段
-
-| 子阶段 | 当前进度 | WealthOS 范围 | 主要交付与验证 |
+| 轮次 | 一轮交付 | WealthQuant 依赖与范围 | 可核验的完成结果 |
 | --- | --- | --- | --- |
-| OS-P06-S01 Task 领域契约 | 已完成 | OPEN/IN_REVIEW/WAITING_HUMAN/BLOCKED/COMPLETED/CANCELLED、下一动作、等待和关系 | 状态/权限/时间线负向测试；不包含程序或业务批准状态 |
-| OS-P06-S02 ProgramRun 领域契约 | 已完成 | QUEUED/RUNNING/SUCCEEDED/FAILED/CANCELLED、attempt、lease、progress、finding、artifact、checkpoint | 幂等 fingerprint、取消竞争、重试预算、必需制品和乐观锁测试 |
-| OS-P06-S03 持久化与迁移 | 待实现 | 目标 ORM、约束、索引、Alembic、repository 和 compare-and-swap | 空库升级、现有数据盘点、并发唯一约束和恢复验证 |
-| OS-P06-S04 应用命令与 API | 待实现 | 创建/推进/等待/阻断/取消/恢复 Task；创建/领取/进度/失败/取消 ProgramRun | 同一用例供 API/Worker 使用；认证、资源权限、幂等、审计和错误映射 |
-| OS-P06-S05 业务触发与去重 | 待实现 | 数据质量、研究复核、模型健康、组合差异、风险例外、决定跟进和改进行动触发 | 事件→Task/Run 映射；correlation ID；去重、取代和不重复事实测试 |
-| OS-P06-S06 任务与运行工作区 | 页面框架完成，真实数据待接 | attention、runs、详情、等待、阻断、恢复、最近完成与高级诊断 | 唯一下一动作；普通/高级权限；loading/empty/partial/error/recovery |
-| OS-P06-S07 通知与提醒 | 待实现 | 业务事件通知、收件箱、提醒时间和已读/稍后处理投影 | 不复制 Task/业务状态；幂等发送；过期、失败和降级可见 |
-| OS-P06-S08 搜索 | 待实现 | 核心对象摘要、权限投影、索引重建、canonical URL 和陈旧标记 | 结果回到 owner 页面；权限过滤；删改重建和索引延迟测试 |
-| OS-P06-S09 历史迁移与验收 | 契约已定，实现待开始 | 旧 Workflow/Job 一次性只读映射、核对、切换和退役 | 无长期 dual-write/兼容 API；多领域触发→处理/恢复端到端证据 |
+| OS-P06-S01 运行计划 | 配置交易日/频率、截止时间、输入选版政策、资源预算和人工启停 | 日历及数据可用性公共事实 | 计划仅产生计算请求；时区、非交易日和数据未就绪行为明确 |
+| OS-P06-S02 调度与补跑 | 触发去重、并发锁、错过触发处置及显式补跑 | 单次执行已通过 P04；模型策略还需 P05 | 相同触发不重复；每次保存实际固定版本；补跑不伪装成当时已发生 |
+| OS-P06-S03 连续模拟（扩展） | 按已批准计划消费信号，展示研究目标、模拟持仓和现金的连续结果 | 库的模拟账户或等价公共结果；不足只阻断本扩展 | 连续状态与父结果绑定；暂停/恢复可回放；不要求真实组合或 P07 已启用 |
+| OS-P06-S04 周期异常与通知 | 数据过期、错过触发、连续失败、结果不可用的展示和通知；已有风险/漂移诊断按需展示 | P06-S02 与 P01 运行事件；S03/P05 均不是前置 | 通知回链到原因和恢复动作；延迟/耗时等运行指标由 OS 计算，金融指标由库提供 |
+| OS-P06-S05 周期恢复演练 | 验证执行中升级、Worker 丢失、结果损坏、投影失败与计划暂停 | 精确环境/制品、P06-S04 和兼容读取能力 | 未结束 attempt 可处置；升级不改变历史运行；恢复不重复业务写入，启用 S03 后追加模拟状态检查 |
+| OS-P06-S06 周期闭环验收 | 用受控时钟模拟多个触发日并完成一次真实配置冒烟 | P04 基线策略与本阶段核心轮；模型/连续模拟仅验收已启用部分 | 触发→冻结→执行→结果→告警→人工恢复闭环；不等待 P05/P07，也不以等待多天代替测试 |
 
-### 固定交付物
+出口：自动化只负责研究计算与模拟观察；计划启用、策略采用和真实投资决定分别管理。
 
-- Task 与 ProgramRun 的持久化模型、迁移、repository、应用命令、API 和 Worker 集成。
-- 多领域触发规则、去重/correlation、通知/提醒投影和可重建权限搜索索引。
-- `/tasks/attention`、`/tasks/runs`、notifications、search 的真实 read model 与高级诊断。
-- 一次性旧 Workflow/Job 映射与退役报告，以及跨模块恢复、重试和确认验收包。
+## 11. OS-P07：研究、真实组合与人工决定
 
-### 失败与恢复要求
+范围：按需扩展。目标是把量化平台产出的证据接入已有投资管理能力，继续由用户作出决定。十二轮不作为核心运行平台的发布前置，不要求为完成因子或策略可视化先实现真实账户、证据库或 Decision。
 
-- Task 完成不代表业务批准或 ProgramRun 成功；ProgramRun 成功不自动完成 Task 或改变业务对象。
-- 相同幂等身份和不同 fingerprint 必须冲突失败；终态不可原地重开，恢复创建新对象并保留 lineage。
-- 取消请求与成功提交使用乐观锁裁决；已提交事实不能通过取消伪装回滚。
-- 通知发送或搜索索引失败不改变源对象状态；可从 outbox/权威数据库恢复投影。
-- 普通用户不得看到 queue、worker、冻结 input、原始错误或执行身份；高级诊断仍需脱敏。
+本阶段 P07-S01—S03 可在技术引用稳定后提前，P07-S04—S05 可复用现有账户和导入能力独立推进；S06—S08 分别要求对应估值、绩效或风险公共能力，S09 还要求 P04 的量化结果。
 
-### 阶段出口
-
-- 数据、研究、量化、组合、风险、决定和复盘中多个领域能生成连续、去重且可处理的 Task/ProgramRun。
-- 用户可从任务、通知或搜索到达同一权威对象并完成一次确认、恢复、重试或外部手工交接。
-- 幂等、取消竞争、重试、checkpoint、artifact 校验、权限、审计和恢复均有集成证据。
-- 普通用户看不到敏感诊断，高级用户无需直接查询数据库即可定位失败。
-- 旧 Workflow/Job 只作一次性迁移来源，产品面、运行时兼容层和长期双写均不存在。
-
-### 非目标
-
-不让 Task 保存业务结果，不把 ProgramRun 细状态合并进 Task，不用通知或搜索索引拥有事实，也不恢复旧 Workflow 产品心智、URL 或兼容 API。
-
-## OS-P07：受控 AI、可移植性与发布
-
-状态：未开始。AI 入口处于关闭状态；正式收口等待 OS-P06 与可消费 WealthAgent release。development 构建、备份与恢复门禁已有基线，staging/production 尚未部署，完整导出和受控 AI 尚未实现。
-
-### 阶段目标与进入条件
-
-目标是在核心产品不依赖 AI 也可完整使用的基础上，通过独立 WealthAgent 进程增加可关闭、可审计的候选辅助能力，并完成个人数据导出、隔离恢复和非开发发布闭环。进入条件是 OS-P01—OS-P06 核心流程和权限模型稳定，且所用 WA release 通过 WA-P05 门禁。
-
-### 子阶段
-
-| 子阶段 | 当前进度 | WealthOS 范围 | 主要交付与验证 |
+| 轮次 | 一轮交付 | 边界与依赖 | 可核验的完成结果 |
 | --- | --- | --- | --- |
-| OS-P07-S01 连接与 secret 治理 | 部分基础设施可用 | Agent 服务、模型服务、知识工具、数据源和计算环境的 capability、权限、secret 引用、健康和成本 | 固定 WA release/协议；最小权限、轮换、失效和日志脱敏；无凭证进入业务事实 |
-| OS-P07-S02 AI Gateway 与 Agent client | 待实现 | AIRequest、上下文范围、用途、prompt 版本、预算、审计，以及独立 Agent 进程的远程 client/ProgramRun 映射 | 消费 WA-P01—WA-P03/WA-P05；无 `wealth_agent` import；服务不直连平台数据库；工具范围与用户资源权限一致 |
-| OS-P07-S03 候选与人工处置 | 待实现 | 校验 AgentRunResult/ToolReceipt/Citation，创建 AICandidate，支持编辑/接受/拒绝和业务草稿转换 | 正确 owner 创建事实；Agent 技术成功不自动成为 Evidence/Decision/金额/风险 |
-| OS-P07-S04 代表性评估 | 待实现 | 材料摘要、反方证据、研究问题、量化解释或复盘草稿样本，叠加 OS 产品评估 | 消费 WA-P04 技术报告；另验引用、权限、格式、成本、降级、提示注入和误导风险 |
-| OS-P07-S05 数据导出 | 待实现 | 用户选择范围、schema/version、manifest、checksum、排除项和导出审计 | 权限过滤、大小上限、中断恢复、跨版本回读和敏感字段验证 |
-| OS-P07-S06 备份与隔离恢复 | development 基线完成，持续 | PostgreSQL、对象存储、必要配置、应用、WA/WQ 制品版本及 Agent 技术证据的不可变备份和恢复 | 双目标恢复、Agent 重启/重放边界、完整性校验、RPO/RTO 实测；覆盖需单独授权 |
-| OS-P07-S07 staging/production 准入 | 尚未部署 | OS/Agent 环境盘点、网络与服务身份、secret 注入、迁移 dry-run、监控、核心流程、停止和前向修复 | 固定 WA/WQ 不可变制品；Agent readiness/隔离/关闭验证；无 development secret/热加载/隐式建表 |
-| OS-P07-S08 发布与回滚 | development 门禁完成，非开发待验收 | OS/Agent 相同镜像、版本、release manifest、协议兼容、数据库兼容、健康检查和回滚坐标 | Agent 可独立滚动升级/回滚；迁移失败保留现场；外部发布独立授权 |
-| OS-P07-S09 永久负向门禁 | 基线完成，持续 | 阻断券商登录/写连接、自动交易、AI 自动批准和敏感上下文默认外发 | 构建、配置、路由、调度、依赖和运行时负向测试 |
+| OS-P07-S01 研究项目与材料引用 | 项目、关注对象、外部材料定位、可得时间与量化引用 | 平台业务对象；Zotero/Obsidian 内容仍由外部管理 | 用户能从项目回链材料及固定量化结果；撤回和权限失效可识别 |
+| OS-P07-S02 证据与假设 | 支持/反对证据、假设、期限和证伪条件 | 人工判断归平台，不改技术证据 | 到期、证伪、取代保留历史；事实、推论与观点分开 |
+| OS-P07-S03 研究结论与事件候选 | 结论版本、反方证据、失效条件；先支持人工结构化事件 | 自动抽取留到 P08 可选 AI；稳定结果引用 | 结论可追溯且不能直接写组合；候选需人工处置 |
+| OS-P07-S04 真实组合基线 | 复用账户、现金、持仓、成本批次和期初事实流程 | 平台真实账本与权限；无券商写接口 | 期初与修正可追溯；研究目标组合不会覆盖真实持仓 |
+| OS-P07-S05 外部事实与对账 | 一个离线账单样本的导入、匹配、重复处理、确认和冲销 | 平台拥有原始导入与确认事实 | 重复批次不重复入账；未知证券、费用和公司行动差异可恢复 |
+| OS-P07-S06 冻结组合输入与估值 | 将单个真实组合的只读持仓/现金/价格输入交给库，展示固定时点评估 | 库的估值公共能力；先使用一种基准币种样本 | 账本版本、价格/汇率时点可追溯；缺价/汇率不被零值掩盖；平台保存业务口径与引用 |
+| OS-P07-S07 绩效与归因 | 对上一轮样本提供一个固定区间的绩效、基准和已支持归因展示 | WQ 收益/现金流/归因公共能力；缺口不由 OS 补算法 | 现金流、费用与计算方法明确；直接调用与平台一致；不混用 TWR/XIRR 口径 |
+| OS-P07-S08 风险解释与处置 | 展示同一冻结组合的风险、暴露、业务阈值及人工异常处置 | WQ 风险结果；业务 RiskSnapshot/阈值/处置归平台 | 技术风险与业务处置分开；缺输入导致 partial/block；人工豁免不改技术值 |
+| OS-P07-S09 调整建议 | 量化目标、约束和成本结果形成候选方案，展示替代方案与不可行原因 | WQ 优化/风险技术结果；平台业务建议 | 建议有固定证据，不能自动批准或更新真实组合 |
+| OS-P07-S10 正式人工决定 | 汇总研究、量化、风险和替代方案，记录理由、确认与撤回/取代 | WealthOS Decision 与用户权限 | 决定冻结当时证据；人工确认不修改量化事实、不提交外部订单 |
+| OS-P07-S11 结果核验与复盘 | 关联已发生外部事实，记录差异、Outcome、复盘和改进行动 | 平台业务关系；定量归因继续调用库 | 部分完成、未执行、偏差可表达；复盘能回到原决定与原始输入 |
+| OS-P07-S12 投资闭环验收 | 用代表性样本走研究→组合→风险→建议→决定→事实核验→复盘 | 上述业务与技术引用 | 全流程权限和审计一致；量化失败时仍能读取已有事实并进行人工判断 |
 
-### 固定交付物
+出口：量化结果成为投资证据；真实账户、人工决定与外部已发生事实始终保持各自 owner。
 
-- Connection、AIRequest、AICandidate、HumanDisposition、预算与审计的稳定业务契约。
-- 独立 WealthAgent 服务 client、协议兼容矩阵、ProgramRun 映射、健康/降级/关闭与回滚证据；不存在包内嵌路径。
-- 至少一个带引用 AI 候选场景、代表性评估集和关闭/降级流程。
-- 版本化个人数据导出、manifest/checksum、权限和跨版本回读证据。
-- PostgreSQL/对象存储/配置/制品的备份恢复报告，以及 staging/production 发布与回滚验收包。
+## 12. OS-P08：运行工作台与核心发布
 
-### 失败与恢复要求
+目标：将运行与可视化组织成日常产品，并完成规模、部署和恢复验收。运行控制台、身份、权限、隔离、审计和基本监控已在 P01 完成，本阶段负责统一体验与运营收口。仅依赖 P06 核心轮次，按已启用模块验收；P05/P07、P06-S03 与 P08-S04 不成为核心前置。
 
-- AI provider、预算、引用验证或结构校验失败时返回明确降级，不能生成无来源业务事实。
-- 禁用 AI、连接失效或预算耗尽时，OS-P01—OS-P06 全部核心流程仍可操作。
-- 导出中断不得发布不完整 manifest；恢复或重试不得泄露未授权对象和敏感字段。
-- 备份校验、迁移 dry-run、目标恢复、权限或核心流程任一失败即阻断非开发发布。
-- 发布失败保留现场并选择安全停止或前向修复；任何覆盖恢复、删除或真实切换仍需明确授权。
+| 轮次 | 一轮交付 | 边界与依赖 | 可核验的完成结果 |
+| --- | --- | --- | --- |
+| OS-P08-S01 运行工作台 | 汇总因子、策略、运行健康和待处理问题；扩展模块仅在启用后加入 | P01/P03/P04/P06 核心状态，不依赖真实组合 | 每项摘要有真实下一步入口；未启用模块不显示成阻断任务 |
+| OS-P08-S02 运行待办与检索 | 汇总运行相关 Task、ProgramRun、通知和结果检索，业务 Task 类型启用后接入 | 复用 P01/P06 状态机；不要求完整投资业务 Task 模型 | 用户可查运行、处理一次失败；检索按源权限过滤；无需 P07 数据才能使用 |
+| OS-P08-S03 报告与授权导出 | 统一因子、策略导出与平台报告渲染；实验/复盘随扩展接入 | 库公开结果/读取契约；布局、分页、导出包装由 OS 实现 | 图表/表格/导出同源；附单位/口径/来源；外部 HTML 不在应用同源无限制执行 |
+| OS-P08-S04 可选 AI 候选闭环 | 在一个场景接入独立 WealthAgent，如解释固定策略结果 | Agent 版本化服务与 release；WOS 校验引用、预算和隐私 | 只产生候选，人工处置后进入正确业务对象；关闭 AI 时核心流程完整可用 |
+| OS-P08-S05 性能与资源验收 | 对数据预览、因子结果、回测明细和并发运行确定实测容量与限制 | 真实代表性载荷及目标运行环境 | 冻结样本规模、延迟/内存/并发预算与结果；超限有拒绝/排队策略，不编造无限容量 |
+| OS-P08-S06 备份与恢复 | 联合演练平台数据库、量化 runtime/制品、版本与 secret 引用的恢复 | 各 owner 官方读取/恢复契约与同一恢复时间点 | 隔离恢复后引用完整可读；可重建投影重建成功；备份成功不代替恢复成功 |
+| OS-P08-S07 部署升级与回滚 | API/Worker 同版本准入、源码到发布包对应、配置预检、Schema/制品兼容及回滚演练 | 精确发布包、wheel/hash、镜像和环境证据；库侧 G01 发布交付在此或更早首次非开发发布前解除 | 无混合版本执行；不兼容时失败关闭；非开发环境单独取证，不沿用开发验收 |
+| OS-P08-S08 核心平台交付 | 运行、因子和策略可视化、无障碍、权限、API/Worker 与运维验收 | 其余 42 个核心轮次的交付证据；扩展按实际启用范围附加验收 | CI、Chrome 与恢复证据齐全；明确核心与扩展状态，不因未实现模型/投资业务/AI而阻断核心发布 |
 
-### 阶段出口
+P08-S04 是可选扩展轮：若尚无可消费 Agent release，记录为外部依赖，不标为完成，也不阻断无 AI 的核心发布。其余轮次的前置不包含该可选能力。
 
-- 至少一个 AI 场景在真实授权上下文中生成带引用候选，并完成编辑、接受/拒绝和审计；关闭 AI 后核心流程不变。
-- 用户可生成具有 schema/version、范围、checksum 和排除项的可验证导出。
-- PostgreSQL、对象存储、必要配置和 WQ 制品在隔离环境完成完整恢复，并记录实测 RPO/RTO。
-- staging/production 准入能发现迁移、权限、运行、数据质量和兼容问题，支持安全停止或前向修复。
-- AI 不计算确定性金额或风险、不批准决定，也不获得券商凭证或任何外部交易写能力。
+## 13. 本轮之外的扩展与变更规则
 
-### 非目标
+高级财务因子、中性化、复杂组合约束、更多模型、多市场、实时行情和新的策略协议，应先由 WealthQuant 冻结量化契约，再在对应阶段增加同级开发轮次。新增第三方可视化库、存储或调度框架只在现有能力确实不足并有实测依据时选择，不在本计划预先指定替换成熟基础设施。
 
-不让 AI 成为核心流程前置，不允许模型直接访问数据库、凭证或任意工具，不把候选自动写成事实或决定，也不把一次 development 恢复演练视为 staging/production 已可发布。
+已有能力处置遵循：符合边界且可验证的直接复用；公开接口变化的迁移；不可用的明确停用；数据和历史事实保留至经过核验的迁移或清理决定。全新计划不授权删除用户数据、清空数据库或覆盖相邻工程的开发内容。
 
-## 阶段内交付波次
+## 14. 下一轮开工卡与复用提示词
 
-子阶段按下表组成阶段内波次。前一波的核心证据成立后，后一波才能进入产品实现；接口盘点、fixture、负向测试设计和页面静态状态可以提前准备，但不得因此把后一波标记为已开始或可用。
+**下一轮：OS-P01-S10 切换与运行时验收。**
 
-| 阶段 | 波次 1：建立权威输入 | 波次 2：形成核心业务链 | 波次 3：补齐治理与用户流程 | 波次 4：出口验收 |
-| --- | --- | --- | --- | --- |
-| OS-P01 | OS-P01-S01 固定跨仓契约与制品 | OS-P01-S02—OS-P01-S04 接入真实来源、目录和运行 | OS-P01-S05—OS-P01-S07 补齐质量、血缘、L3/L4 引用与真实纵向链 | OS-P01-S08 页面、恢复、目标存储和发布验收 |
-| OS-P02 | OS-P02-S01—OS-P02-S03 项目、结构化运行和制品投影 | OS-P02-S04—OS-P02-S05 基线/候选比较、回测和风险解释 | OS-P02-S06—OS-P02-S07 人工采用、可靠度和决策材料 | OS-P02-S08 跨仓等价与用户全流程验收 |
-| OS-P03 | OS-P03-S01—OS-P03-S02 项目与材料引用 | OS-P03-S03—OS-P03-S05 正反证据、假设、洞察与结构化事件 | OS-P03-S06—OS-P03-S07 版本化结论和跨域引用 | OS-P03-S08 外部连接、降级和用户全流程验收 |
-| OS-P04 | OS-P04-S01—OS-P04-S02 组合基线、外部事实与对账 | OS-P04-S03—OS-P04-S04 估值、绩效和业务风险 | OS-P04-S05—OS-P04-S06 方案比较和用户正式决定 | OS-P04-S07—OS-P04-S08 外部事实核验、负向边界和端到端验收 |
-| OS-P05 | OS-P05-S01—OS-P05-S03 决定结果链与复盘范围 | OS-P05-S04—OS-P05-S05 归因、解释和改进行动 | OS-P05-S06—OS-P05-S07 权威工作台、节奏和过期规则 | OS-P05-S08 决定复盘、周期复盘和首页验收 |
-| OS-P06 | OS-P06-S01—OS-P06-S04 契约、持久化、命令和 API | OS-P06-S05 多领域触发、correlation 和去重 | OS-P06-S06—OS-P06-S08 工作区、通知和可重建搜索 | OS-P06-S09 历史映射、退役和跨模块验收 |
-| OS-P07 | OS-P07-S01—OS-P07-S02 连接、secret 和 AI Gateway | OS-P07-S03—OS-P07-S04 候选处置与代表性评估 | OS-P07-S05—OS-P07-S06 导出、备份和隔离恢复 | OS-P07-S07—OS-P07-S09 非开发准入、发布回滚和永久负向门禁 |
+- 继续执行输入：[源码开发装配](../development/local-development.md)、当前源码开发证据和[S10 历史切换预检](wealth-os-runtime-cutover.md)。开发不等待 G01 发布包；版本号、历史 wheel 和归档授权不能代替当前源码验收。
+- 输入：[S09 基本运行控制台](wealth-os-run-console.md)及机器证据、S01 消费映射、S02—S08 历史候选证据、S07 原始持久样本、实际 WealthQuant 源码 commit/工作树摘要和开发依赖锁；核对唯一 Gateway/容器入口与迁移 head `20261024_0132`，保留未提交变更。
+- 工作：将当前按 wheel 固定的执行目录、子进程与隔离校验迁到同一源码摘要；派发和重试前验证源码未漂移，API/Worker/隔离进程使用相同来源。逐条执行旧调用处置，未迁移操作明确不可用；M6.15 历史证据与当前源码消费门禁分离，不让可变工作树匹配旧源码 hash。
+- 交付：源码环境→控制台提交→平台 Worker/受限容器→结果读取→取消/恢复的同源码验收，含开发迁移/恢复、旧 CI 断言处置及旧页面可用性；涉及 UI 按 frontend-ui.md 和 testing.md 通过 Chrome 验证。剩余 audit 按实际风险复审，非开发发布包和发布回滚留在相应发布验收，不作为 editable 开发安装的前置。
+- 完成：直接 Python、Gateway、Worker 与控制台黄金样本一致，历史引用可读或有明确离线迁移证据，剩余 26 个候选不可用方法不得回退；同源码运行及相关门禁通过后才标记开发出口完成，非开发发布另验。首条链路不以完整研究治理、模型或投资业务为前置。
 
-波次内允许并行的前提是共享契约已经冻结且不写同一权威事实。例如 OS-P01 的来源控制面和目录 read model 可并行消费同一 WQ-P02 release；OS-P04 的估值页面和风险页面可并行读取已经冻结的组合版本。涉及同一聚合迁移、状态机、公共 DTO 或外部制品 identity 时必须先合并契约切片，再并行实现消费者。
-
-## 依赖与并行范围
-
-当前不使用一条把三个工程串死的联合关键路径。WealthQuant 当前主线是 `WQ-P02 → WQ-P03 → WQ-P04/WQ-P05` 并对每个增量执行 WQ-P06；WealthAgent 主线是 `WA-P01 → WA-P02 → WA-P03 → WA-P04` 并持续执行 WA-P05；WealthOS 主线是 `OS-P01 → OS-P02 → OS-P03 → OS-P04 → OS-P05 → OS-P06 → OS-P07`。近期产品关键路径仍是 `WQ-P02/WQ-P03 可消费 release → OS-P01 出口`；WA 可独立推进基础进程与技术评估，但只在 OS-P07 通过远程服务协议接入，不改变当前 OS 阶段优先级。
-
-允许持续并行：
-
-- 修复阻断当前阶段的工程、测试、安全、权限、可观测性和恢复问题。
-- 维护已有跨仓契约、构建、备份、开发环境和永久负向门禁。
-- 删除已被当前阶段替代且确认无未来用途的代码，但真实数据删除仍需独立授权。
-- 为下一阶段做只读盘点、领域契约和技术可行性验证，不创建产品事实或兼容路径。
-- OS-P06 已接受的 Task/ProgramRun 纯领域契约可以维护；持久化、触发、通知和搜索仍等待核心对象稳定。
-
-禁止以并行为由提前建设抽象平台、第二套量化/data writer、搜索/通知事实、通用 Workflow、AI 自动采用或任何券商连接。若上游延期，下游保留已完成基线并记录等待条件，不以临时 Schema、旧实现或“latest”指针绕过。
-
-## 每轮开发闭环
-
-进入一个开发轮次时，只确认本轮真实使用场景、用户操作、成功与失败结果、复用或删除范围、数据口径和最低独立价值。需要时在当轮任务或 PR 中记录领域对象、迁移、API、页面、算法和测试设计；完成后不把过程流水回填到长期文档。
-
-每轮完成必须：
-
-1. 交付可操作或可验证的结果，而不只是抽象接口。
-2. 运行与风险相称的单元、API、Web、构建和图形化验证。
-3. 只更新受到实际代码变化影响的当前状态、契约和路线。
-4. 删除已经确认不再使用的代码和文档，不保留兼容面。
-5. 将命令结果和残余风险保存在当前 PR、CI 或发布制品中。
-
-## 持续工程门禁
-
-- 正式计算固定数据、代码、参数、环境和时点；训练与回测防止前视和样本选择偏差。
-- 复杂模型只有在严格样本外持续超过简单基线后才可由用户晋级。
-- 数据异常时停止新增候选并保留最后成功结果，不能带病运行。
-- 数据库变化使用 Alembic，并验证约束、索引、升级和恢复影响。
-- API 写操作必须有认证、资源权限、审计，以及适用的幂等或乐观锁。
-- 确定性金额、收益、风险、费用、汇率和归因由代码计算并保存证据。
-- 用户页面覆盖 loading、empty、ready、partial 和 error/recovery；错误不能只靠 toast。
-- 前端遵循[前端 UI 开发规范](../development/frontend-ui.md)，用户流程按[测试指南](../development/testing.md)使用 Chrome 验证。
-- 每轮至少通过定向测试、`./scripts/wealth-os-ci policy` 和 `git diff --check`；阶段退出前通过完整 `./scripts/wealth-os test verify`。
-- 永久禁止恢复券商登录、券商写接口、自动下单、PaperBroker 和按 AI 输出交易。
-
-## 当前执行窗口：OS-P01 真实数据闭环
-
-当前阶段只推进 `OS-P01`，目标是退出数据阶段，不扩展 OS-P02 页面或新量化算法。WealthQuant 的 WQ-P01 与首个合成纵向链已经完成，WQ-P02 是当前主要前置；WQ-P03 的合成能力可用，但真实数据出口仍依赖 WQ-P02。WealthOS 已完成首个 adapter 黄金等价测试：
+后续可直接向 Codex 发出：
 
 ```text
-当前实现盘点与黄金样本
-  -> 来源事实
-  -> PIT View
-  -> UniverseSnapshot
-  -> DatasetSnapshot
-  -> 简单信号
-  -> T+1 回测
-  -> 可恢复审计
-  -> WealthOS adapter 契约与页面回读
+执行 docs/project/wealth-os-development-plan.md 中的 OS-Pxx-Sxx。
+先核对前置轮次证据、实际 WealthQuant 源码 commit/工作树摘要、开发依赖锁和现有工作树；非开发发布另核对 wheel/hash。
+在本轮范围内完成实现、必要文档和测试；复用唯一 Gateway 与平台 Worker。
+涉及 UI 时遵循 frontend-ui.md 并按 testing.md 使用 Chrome 验证。
+量化能力缺口交给 WealthQuant 公共契约，不复制算法，不扩大为整阶段重写。
+结束时说明交付物、验证结果、未验证边界，以及下一可开始轮次。
 ```
 
-当前执行窗口拆为六个有序切片：
-
-| 切片 | 前置 | 主要动作 | 完成证据 |
-| --- | --- | --- | --- |
-| OS-P01-I001 真实 release 准入 | WealthQuant WQ-P02 不可变制品 | 固定版本/hash，核验 capability、Schema、稳定错误、fact ownership 和 release manifest | 新环境安装与启动预检通过；缺能力、错版本、错 hash 和错 Schema 均失败关闭 |
-| OS-P01-I002 真实来源接线 | OS-P01-I001 | 连接证券、交易日历、行情、复权和财务 SourceAdapter；只注入所需 secret；投影启停、健康和审计 | WealthQuant 直接调用与 Gateway 的请求 identity、结果 identity 和错误分类一致；日志与 DTO 无 secret |
-| OS-P01-I003 目录、质量与回执 | OS-P01-I001，可与 OS-P01-I002 并行 | 回读 Snapshot catalog、manifest 分区、质量、lineage 和 QueryReceipt；限制读取范围 | 正常、空、质量阻断、来源失败和内容损坏均返回稳定状态；最后成功版本与 `as_of` 可见 |
-| OS-P01-I004 真实 L3/L4 纵向链 | OS-P01-I002、OS-P01-I003、WealthQuant WQ-P03 真实制品 | 从真实 PIT 数据生成动态 Universe、Feature 和 Dataset，并让 QuantProject/研究/风险对象只保存稳定引用 | 三类 manifest、版本、hash 和 lineage 可回读；直接调用/Gateway 等价；不存在 payload 复制或 `latest` 引用 |
-| OS-P01-I005 恢复与页面闭环 | OS-P01-I002—OS-P01-I004 | 验证 Worker 中断、取消/重试、对象存储不可用、过期结果和权限失败；接通 `/data/sources`、`/data/assets` | 重试不重复物化；页面覆盖六类状态并给出唯一恢复动作；普通与高级诊断均正确脱敏 |
-| OS-P01-I006 阶段出口验收 | OS-P01-I005 | 对代表性正常日和身份变化、修订、停牌、风险警示、涨跌停、来源失败执行全链验证 | 跨仓黄金样本、目标存储恢复、Chrome 用户流程、完整测试和 policy 门禁全部通过；`status.md` 更新为出口事实 |
-
-当前配对关系是 `WQ-P02-I001—WQ-P02-I005 → WQ-P06-I001 → OS-P01-I001`。前两项在 WealthQuant 中以技术证据独立关闭，OS-P01-I001 在 WealthOS 中以制品固定、兼容预检和 Gateway conformance 独立关闭；两边只通过 release manifest、contract version、artifact hash 和验收包关联。OS-P01-I002/OS-P01-I003 消费同一已准入 release，OS-P01-I004 等待后续 WQ-P03 可消费 release，不把未来 WQ-P03 实现并入 OS issue。
-
-OS-P01-I001 完成前，WealthOS 只允许准备 DTO/错误映射、受控 fixture、负向契约测试和只读页面状态；不得用平台临时 Schema、旧 writer、伪造真实数据或兼容路径绕过 WQ-P02。OS-P01-I001 完成后，OS-P01-I002 与 OS-P01-I003 可以并行；OS-P01-I004 必须等待两者和 WQ-P03 真实制品；OS-P01-I005、OS-P01-I006 保持串行以避免用界面或发布证据掩盖数据链缺口。
-
-### 下一开发轮次的开工输入
-
-下一轮首先执行 `OS-P01-I001`。开始实现前必须拿到以下 WealthQuant 输入：
-
-- 可安装的不可变制品及其版本、内容 hash、依赖组和 release manifest。
-- WQ-P02 所需真实来源、L1/L2 Snapshot、质量、lineage、QueryReceipt 的 capability 与 public Schema。
-- WQ-P03 所需 PIT、Universe、Feature、Dataset 的 capability；若尚未发布，必须明确为后续阻断而不是平台补写。
-- 稳定错误目录、代表性真实样本的 identity/时间语义/预期 manifest，以及不含凭证的失败样本。
-- artifact/runtime 的存储、校验、损坏识别和恢复说明。
-
-本轮 WealthOS 输出固定为：更新制品锁定与兼容矩阵，补齐启动/请求预检，建立直接 Python 与 QuantGateway 的黄金契约测试，并覆盖缺 capability、版本/hash/Schema 不一致和 secret 脱敏负向测试。只有这些证据通过后才进入 OS-P01-I002/OS-P01-I003；页面微调、模型比较、研究聚合、Task 持久化和 AI 均不属于本轮。
-
-计划按阶段出口和制品准入推进，不在缺少 WealthQuant release 身份、实施负责人和可用环境时虚构日历日期。具体负责人、预计完成时间和 PR 拆分在 OS-P01-I001 开工 issue 中确认；任何上游延期只移动对应 issue，不改变事实 owner、退出标准或后续顺序。
+计划维护只调整目标、范围、前置和验收。实际完成度写入当前状态和当轮交付证据，避免再次形成计划、状态、实现映射各自描述“下一步”的多套路线。

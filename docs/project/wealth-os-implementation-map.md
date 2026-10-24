@@ -2,7 +2,8 @@
 
 类型：代码事实快照
 状态：维护中
-最后核验：2026-08-12
+最后核验：2026-10-24（S09 基本运行控制台）
+计划引用更新：2026-09-12
 权威范围：当前代码到最终 WealthOS 产品模块的复用、改造、缺失和隔离判断
 
 本文只描述代码现状，不定义最终产品。产品目标见[平台总览](../overview/wealth-os-platform.md)，阶段方向见[开发计划](wealth-os-development-plan.md)，逐项需求见[需求追踪矩阵](wealth-os-requirement-traceability.md)。
@@ -50,7 +51,7 @@
 
 主要差距：没有正式全局收件箱、最近工作、保存视图和统一待处理语义；当前投影依赖 Workflow/交易结构。
 
-处置：当前代码已直接切换到 `/home` 并删除 `/dashboard` 页面；OS-P05 通过新的 Home read model 渐进替换，不在工作台复制业务编辑能力。
+处置：当前代码已直接切换到 `/home` 并删除 `/dashboard` 页面；通过新的 Home read model 渐进替换，不在工作台复制业务编辑能力。
 
 ### 数据管理（DATA）：STRONG
 
@@ -149,7 +150,7 @@
 
 主要差距：没有 Decision/DecisionItem/DecisionEvidence/DecisionOutcome 聚合；现有 OrderPlan/Order/Trade 以交易执行为中心，不符合最终产品；没有机会管理、证据完整性、选项比较、决策快照和外部手工交接模型。
 
-处置：当前代码已建立 `/decisions/proposals` 与 `/decisions/external-facts` 工作区；OS-P04 新建 Decision 领域，不在 Order 模型上继续叠加产品语义。历史订单只读迁移为外部事实或档案。
+处置：当前代码已建立 `/decisions/proposals` 与 `/decisions/external-facts` 工作区；新建 Decision 领域，不在 Order 模型上继续叠加产品语义。历史订单只读迁移为外部事实或档案。
 
 ### 复盘（REV）：PARTIAL
 
@@ -172,7 +173,7 @@
 
 主要差距：AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion、隐私/模型路由、成本和降级路径均未实现。
 
-处置：保留全局入口外壳；OS-P07 先完成 AI 平台边界与不落事实门禁，再接入上下文、引用、候选和反馈。当前不提供输入或发送动作。
+处置：保留全局入口外壳；先完成 AI 平台边界与不落事实门禁，再接入上下文、引用、候选和反馈。当前不提供输入或发送动作。
 
 ### 连接管理（CONN）：PARTIAL/MISALIGNED
 
@@ -208,12 +209,21 @@
 - `apps/api/app/models/workflow.py`
 - `apps/api/app/application/jobs.py`
 - `apps/api/app/api/v1/jobs.py`
+- `apps/api/app/application/program_run_console.py`
+- `apps/api/app/infrastructure/program_runs/console.py`
+- `apps/api/app/schemas/run_console.py`
+- `apps/web/src/features/program-runs/`
+- `apps/web/src/lib/api/program-runs.ts`
 
 迁移输入：JobRun/Step、WorkflowRun/Task/Approval/Audit、DataRun/TaskRun/Attempt、ResearchRun、运行状态、findings、确认和恢复动作。只有映射后仍属于最终 Task/ProgramRun 或领域 run 的事实才继续保留。
 
 当前进展：代码已经建立独立、不可变的用户 Task 领域对象/schema，固定 trigger、业务对象引用、owner/权限、优先级、截止/提醒、六态状态机、等待/阻塞、确认/外部交接动作、关系、连续时间线和恢复动作，并明确排除业务结果与程序状态。ProgramRun 领域对象/schema 已固定 runner/domain run ref、版本化输入、确定性 fingerprint、幂等身份、queue/hashed lease、五态、progress、日志/产物/finding、attempt、checkpoint、取消竞争和失败恢复。一次性迁移计划已经存在，旧 Workflow 产品面已物理删除；七视图列表、Task 普通详情、独立 `VIEW_ADVANCED` 权限与高级诊断投影均已有无持久化契约。
 
-主要差距：Task/ProgramRun 尚无持久化、repository、API 或 `/tasks` 页面；已有列表与详情能力都只是目标领域对象的无持久化查询契约。一次性映射尚未写入实际数据库，Workflow ORM/表仍等待逐环境审计和验证迁移，Job Worker 仍等待 ProgramRun 原子切换。RunStep、确认请求独立生命周期、跨类型活动投影和 AutomationPlan 聚合仍缺失，命令权限、幂等、审计和并发留到 OS-P06 逐轮确认。
+S04 当前实现：`models/program_run.py`、`infrastructure/program_runs/`、`application/program_runs.py` 与 `api/v1/program_runs.py` 已形成风险请求的提交/查询、固定输入/环境、初始 attempt、审计、唯一约束及 CAS。S05 通过 `20260921_0129` 扩展同表发件箱、租约索引和结果投影，复用平台 Worker 接通候选执行；启用开关默认关闭。S06 正式风险任务使用 DockerSandbox 受限容器，新增本人取消入口和退出/回收审计；无需新迁移。S07 经 `20261024_0130` 新增可选保存政策和公共结果引用；独立 I/O 容器保存/只读读取当前运行 store，OS receipt 保留原始字节。S08 经 `20261024_0131` 增加 attempt 派发隔离、有界接管/重跑与投影版本；`application/program_run_recovery.py` 和既有 Worker 组合根提供本人新建重试、原引用恢复与终态投影修复，详见[恢复契约](wealth-os-run-recovery.md)。
+
+S09 在同一表补创建时间与本人排序索引（`20261024_0132`），提供有界列表/详情/事件 DTO；`/tasks/runs` 已接真实提交、阶段/耗时、attempt 日志、结果读取/修复、取消和新建重试，详见[控制台契约](wealth-os-run-console.md)。投影不改变运行状态、不计算量化指标、不展示算法百分比，默认发布开关仍关闭。
+
+主要差距：Task 尚无持久化和命令 API；跨领域七视图及普通/高级详情仍待接入真实查询。一次性映射尚未写入实际数据库，Workflow ORM/表仍等待逐环境审计和验证迁移，旧 Job Worker 的目标处置仍待 S10。RunStep、确认请求独立生命周期、跨类型活动投影和 AutomationPlan 聚合仍缺失，命令权限、幂等、审计和并发留到对应轮次实现。
 
 处置：只沿 Task + ProgramRun 新契约建设；不提供旧运行兼容层、不双写、不直接合表。验证迁移后删除旧 Workflow/Job 遗留代码与表，继续保留承担领域责任的 DataRun/ResearchRun。
 
@@ -230,7 +240,7 @@
 
 主要差距：没有全局搜索、统一通知、首次设置、完整数据便携、备份 UI、对象存储/配置恢复、跨模块活动记录和用户可理解的诊断包。
 
-处置：按 OS-P01/OS-P05 先补平台壳层、首次设置和工作台所需公共能力，发布前再完成可移植与恢复 UI。
+处置：按开发计划补平台壳层、首次设置和工作台所需公共能力，发布前再完成可移植与恢复 UI。
 
 ## 目标事实所有权与模型级结论
 
@@ -240,15 +250,16 @@
 | --- | --- | --- | --- |
 | 数据与证券参考 | 数据管理 | DataAsset、Source、DatasetSnapshot、数据质量、血缘和参考身份 | 当前实现在 WealthOS；目标技术 owner 为 WealthQuant，WealthOS 保留平台配置、引用和投影 |
 | 研究证据 | 投资研究 | ResearchProject、MaterialReference、Evidence、Hypothesis、ResearchConclusion | 缺失；ResearchRun/SourceDocument 不是研究聚合 |
-| 量化运行与结果 | 量化分析 | QuantProject、Experiment、BacktestRun、ModelEvaluation | 部分；保留计算并重组项目、运行和采用语义 |
+| 量化技术定义、运行与结果 | WealthQuant | StrategyVersion、FactorVersion、Experiment、BacktestRun、ModelEvaluation、Artifact | 部分；技术计算和制品只由基础库产生，平台通过 QuantGateway 调用与引用 |
+| 量化工作区与治理 | WealthOS 平台 | QuantProject、业务配置、成员权限、人工采用记录 | 缺失目标项目模型；平台只管理业务关系与采用，页面框架不代表已经持久化 |
 | 账户、持仓与交易事实 | 组合管理 | Portfolio、Account、Position、Transaction、Valuation/PerformanceSnapshot | 部分；消除当前值、快照和外部输入的重复事实 |
 | 风险结果 | 风险管理 | RiskDefinition、RiskSnapshot、RiskIssue、RiskAlert、RiskException | 部分；从 portfolio/order 语义迁出 |
 | 建议、决策与外部事实 | 投资决策 | AdjustmentProposal、Decision、ExternalFactImport、ReconciliationIssue | 缺失；RebalanceProposal/OrderPlan/WorkflowApproval 不能冒充 Decision |
 | 复盘 | 复盘 | Review、AttributionFinding、ImprovementAction | 部分；组合数值只按版本引用 |
-| 用户任务 | 任务管理 | Task、WaitingReason、ConfirmationRequest、RecoveryAction | 部分；已有纯领域契约，持久化/API 与独立 Confirmation 生命周期留到 OS-P06，WorkflowTask 只作迁移来源 |
-| 程序运行 | 任务管理 | ProgramRun、RunStep、Finding、ArtifactReference、Attempt | 部分；已有纯领域契约，持久化/API 与 RunStep 留到 OS-P06，Job/Data/Research/Workflow run 只作迁移来源 |
+| 用户任务 | 任务管理 | Task、WaitingReason、ConfirmationRequest、RecoveryAction | 部分；已有纯领域契约，持久化/API 与独立 Confirmation 生命周期留到对应轮次，WorkflowTask 只作迁移来源 |
+| 程序运行 | 任务管理 | ProgramRun、RunStep、Finding、ArtifactReference、Attempt | 部分；风险 ProgramRun/attempt 持久化、API、平台 Worker、恢复与基本控制台已接通；RunStep 和跨领域七视图待后续轮次，旧 run 仍只作迁移来源 |
 | 连接 | 连接管理 | Connection、Capability、AuthorizationReference、HealthCheck、SyncCursor | 缺失；Source 部分复用，BrokerConnection 不复用 |
-| AI 请求与候选 | AI 平台 | AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion | 缺失，OS-P07 前保持禁用 |
+| AI 请求与候选 | AI 平台 | AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion | 缺失，完成对应能力前保持禁用 |
 | 身份、偏好、通知与诊断 | 平台公共功能 | User、Session、Preference、Notification、Activity、Backup、Diagnostic | 部分；统一公共入口和活动索引 |
 
 工作台和学习没有独立投资业务事实。学习入口归入任务、复盘和 Obsidian 连接；PaperBroker 与真实 connector 不属于产品。历史 Broker/Order 混合事实仍由只读档案临时保管：可证明的分析产物迁往量化，核对后的外部事实迁往投资决策，最终组合事实只能由组合管理追加写入；源码处置不等于合法事实删除授权。
@@ -259,16 +270,16 @@
 
 | 当前入口 | 当前事实 | 目标与迁移 |
 | --- | --- | --- |
-| `/home` | 当前可信工作台投影 | 保持 canonical；OS-P01、OS-P04 补齐最终五状态与统一待处理语义 |
+| `/home` | 当前可信工作台投影 | 保持 canonical；补齐最终五状态与统一待处理语义 |
 | `/workflows` | 旧 WorkflowCenter | 已物理删除且不重定向；后端 API/service/schema 也已删除，Workflow ORM/表只待一次性审计迁移后删除 |
-| `/markets`、`/instruments`、`/watchlists`、`/news` | 旧根页面已删除，证券详情已迁到 `/research/instruments/[marketCode]/[symbol]` | OS-P03 在当前研究工作区内接入正式对象与证据 |
-| `/research/[workspace]`、`/quant/[workspace]` | 已拆为研究与量化两套 canonical 领域入口 | OS-P02、OS-P03 分别接入项目、实验、材料、证据和结论 |
-| `/portfolio/[workspace]`、`/risk/[workspace]`、`/decisions/[workspace]` | canonical 模块与工作区框架已建立，`/trading` 页面前缀已删除 | OS-P04 接入组合事实、风险、建议、本人决定和外部事实 |
-| `/decisions/proposals`、`/decisions/external-facts` | 未来建议/Decision 与只读外部事实入口 | 保持具体工作区 canonical；`/decisions` 仅作导航容器，OS-P04 补正式聚合与对账 |
-| `/settings/connections` | 当前连接入口与授权边界壳层 | 保持 canonical；OS-P03 补 Connection 列表、详情、授权、健康和同步诊断 |
-| `/reviews/[workspace]` | 决定、周期、归因和行动工作区框架 | OS-P05 接入正式 Review 聚合；旧 `/performance` redirect 已删除 |
+| `/markets`、`/instruments`、`/watchlists`、`/news` | 旧根页面已删除，证券详情已迁到 `/research/instruments/[marketCode]/[symbol]` | 在当前研究工作区内接入正式对象与证据 |
+| `/research/[workspace]`、`/quant/[workspace]` | 已拆为研究与量化两套 canonical 领域入口 | 接入项目、实验、材料、证据和结论 |
+| `/portfolio/[workspace]`、`/risk/[workspace]`、`/decisions/[workspace]` | canonical 模块与工作区框架已建立，`/trading` 页面前缀已删除 | 接入组合事实、风险、建议、本人决定和外部事实 |
+| `/decisions/proposals`、`/decisions/external-facts` | 未来建议/Decision 与只读外部事实入口 | 保持具体工作区 canonical；`/decisions` 仅作导航容器，补正式聚合与对账 |
+| `/settings/connections` | 当前连接入口与授权边界壳层 | 保持 canonical；补 Connection 列表、详情、授权、健康和同步诊断 |
+| `/reviews/[workspace]` | 决定、周期、归因和行动工作区框架 | 接入正式 Review 聚合；旧 `/performance` redirect 已删除 |
 | `/learning` | 旧一级入口 | 并入复盘改进、Task 和 Obsidian 连接，不保留聚合页 |
-| `/tasks/[workspace]`、`/settings/[workspace]` | 任务、运行、通知、搜索及设置公共页面框架 | OS-P06、OS-P07 接入真实投影；旧 `/system` 跳转页已删除 |
+| `/tasks/[workspace]`、`/settings/[workspace]` | 任务、运行、通知、搜索及设置公共页面框架 | 接入真实投影；旧 `/system` 跳转页已删除 |
 
 ## 必须隔离的代码锚点
 

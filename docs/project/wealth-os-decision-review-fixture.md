@@ -3,6 +3,7 @@
 类型：产品证据与测试 fixture
 状态：当前参考 fixture
 最后核验：2026-08-11
+计划引用更新：2026-09-12
 权威范围：风险、建议、人工决策、外部手工执行、只读事实匹配、对账与复盘的合成验收输入
 
 ## 交付结论
@@ -34,11 +35,11 @@ broker API 请求、生成订单、自动批准、自动应用外部事实和后
 仓库当前已有 `RiskSnapshot`、`RebalanceProposal`、历史 `ReconciliationRun/Issue`、订单/交易记录和
 多类 Daily/Trade/Monthly Review，但还没有正式 `Decision`、`DecisionEvidence`、
 `ManualExecutionRecord`、`ExternalTradeFact`、统一 `Review`、`AttributionFinding` 或
-`ImprovementAction`。历史对账仍绑定 broker/order，不能冒充 OS-P04 只读外部事实目标模型。
+`ImprovementAction`。历史对账仍绑定 broker/order，不能冒充只读外部事实目标模型。
 
-因此本制品只冻结 `REFERENCE_OS_P04_P05` 参考 fixture，不新增生产 API、数据库迁移、
-外部连接、订单、Worker 或前端页面。正式风险、建议、决策和手工事实模型由 OS-P04 实施；
-统一复盘与改进行动由 OS-P05 实施。本样本不授权恢复任何券商写适配器或真实订单路径。
+因此本制品只冻结 `REFERENCE_OS_P04_P05` 参考 fixture（既有固定标记，不映射当前开发阶段），不新增生产 API、数据库迁移、
+外部连接、订单、Worker 或前端页面。正式风险、建议、决策、手工事实、
+统一复盘与改进行动按[开发计划](wealth-os-development-plan.md)的研究、组合与人工决定轮次实施。本样本不授权恢复任何券商写适配器或真实订单路径。
 
 ## 验证
 

@@ -16,6 +16,7 @@ from app.api.v1.news import router as news_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.policies import router as policies_router
 from app.api.v1.portfolios import router as portfolios_router
+from app.api.v1.program_runs import router as program_runs_router
 from app.api.v1.quant_runtime import router as quant_runtime_router
 from app.api.v1.rebalance import router as rebalance_router
 from app.api.v1.research_overview import router as research_overview_router
@@ -171,6 +172,7 @@ def create_app() -> FastAPI:
     app.include_router(risk_budgets_router, prefix=settings.api_v1_prefix)
     app.include_router(rebalance_router, prefix=settings.api_v1_prefix)
     app.include_router(quant_runtime_router, prefix=settings.api_v1_prefix)
+    app.include_router(program_runs_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(trading_router, prefix=settings.api_v1_prefix)
     app.include_router(broker_statement_imports_router, prefix=settings.api_v1_prefix)

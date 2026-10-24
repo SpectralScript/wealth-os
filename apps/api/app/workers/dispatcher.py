@@ -11,6 +11,11 @@ class JobDispatcher(Protocol):
 
 
 class CeleryJobDispatcher:
+    def dispatch_program_run(self, run_id: str, queue: str) -> None:
+        celery_app.send_task(
+            "wealth_os.program_run.execute", args=[run_id], queue=queue, task_id=run_id
+        )
+
     def dispatch(self, job_id: str, job_type: JobType) -> str:
         if job_type not in NATIVE_QUANT_JOB_TYPES:
             raise ValueError(f"暂不支持任务类型：{job_type.value}")

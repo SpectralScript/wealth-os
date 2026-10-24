@@ -1,0 +1,71 @@
+{
+  "schema_version": "wealth-os.quant-environment/v1",
+  "purpose": "candidate_validation_only",
+  "python": "3.12.11",
+  "implementation": "CPython",
+  "platforms": [
+    "darwin-arm64",
+    "linux-aarch64",
+    "linux-x86_64"
+  ],
+  "extras": [],
+  "packages": {
+    "wealth-quant": "0.2.0",
+    "filelock": "3.32.3",
+    "pyarrow": "25.0.1"
+  },
+  "candidate": {
+    "filename": "wealth_quant-0.2.0-py3-none-any.whl",
+    "sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+  },
+  "dependency_artifacts": [
+    {
+      "name": "filelock",
+      "version": "3.32.3",
+      "filename": "filelock-3.32.3-py3-none-any.whl",
+      "sha256": "7f0ca4bcc0e181c60dbbd8aa9ab5b120ebb99e4e064e83636340056f833a1f09",
+      "url": "https://files.pythonhosted.org/packages/a7/8e/50f46a9c0ce8d2861a394c1347caae037ea0431d2f67d7feb151cbc4649a/filelock-3.32.3-py3-none-any.whl"
+    },
+    {
+      "name": "pyarrow",
+      "version": "25.0.1",
+      "filename": "pyarrow-25.0.1-cp312-cp312-macosx_12_0_arm64.whl",
+      "sha256": "df961f2e7ae9cf496459259d798652c70625f6c080650d6952f8c04053c58ee9",
+      "url": "https://files.pythonhosted.org/packages/a6/e2/9ab15b88cbfac28e16419ce5439ec29234c5172cb8259301b4ba639bdec0/pyarrow-25.0.1-cp312-cp312-macosx_12_0_arm64.whl"
+    },
+    {
+      "name": "pyarrow",
+      "version": "25.0.1",
+      "filename": "pyarrow-25.0.1-cp312-cp312-manylinux_2_28_aarch64.whl",
+      "sha256": "4340f0ba6c1d2e13f21658de1d7c662ca2545018568d0030a1e9afca159d87e3",
+      "url": "https://files.pythonhosted.org/packages/13/49/d93a57d375f4bf0cf82913dd6bb54acafde83dd993be2282c81ac5616cad/pyarrow-25.0.1-cp312-cp312-manylinux_2_28_aarch64.whl"
+    },
+    {
+      "name": "pyarrow",
+      "version": "25.0.1",
+      "filename": "pyarrow-25.0.1-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "sha256": "5389cdf79447ed1515c9e31620e6e1e2302249564d603f2ad727d4f6d313e4c3",
+      "url": "https://files.pythonhosted.org/packages/60/c9/711ca85d79f1ec98f29a5eae2b051e25b4ecec5de3e3c0e2d5c5dcb15664/pyarrow-25.0.1-cp312-cp312-manylinux_2_28_x86_64.whl"
+    }
+  ],
+  "operations": {
+    "risk.calculate": {
+      "credentials": [],
+      "workspace_required": false,
+      "persistence": "public_artifact_store"
+    }
+  },
+  "storage": {
+    "artifacts": "storage/artifacts",
+    "work": "storage/work",
+    "logs": "storage/logs"
+  },
+  "python_image": {
+    "tag": "python:3.12.11-slim-bookworm",
+    "platform_manifests": {
+      "linux/amd64": "sha256:c00fc7b44d844b6da22861ec24af43968a5200eac4ec607b4725d585165d6b49",
+      "linux/arm64": "sha256:9bb659dc6d5218917236f3711e866a5634bb4c2f208de9d4533aa4863f57c1d3"
+    },
+    "index_digest": "sha256:519591d6871b7bc437060736b9f7456b8731f1499a57e22e6c285135ae657bf7"
+  }
+}

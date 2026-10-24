@@ -3,6 +3,7 @@
 类型：前端路由与导航契约
 状态：当前实现
 最后核验：2026-08-14
+计划引用更新：2026-09-12
 权威代码：`apps/web/src/components/layout/main-navigation.ts`
 
 ## 交付结论
@@ -31,9 +32,11 @@ trading 等旧一级项和兼容路由已经移除，不另建平行 IA 常量�
 | `tasks` | 任务管理 | `/tasks/attention` | `existing` | 查看日常巡检 | `/home`（existing） |
 | `settings` | 设置 | `/settings/onboarding` | `existing` | 开始设置向导 | `/settings/onboarding`（existing） |
 
-`existing` 只表示 canonical 页面框架可解析，不等于领域能力已完成。页面用“框架就绪”和 OS-P01–OS-P07
-阶段分别表达这两层状态；尚未接入 API 的工作区只提供诚实空态和恢复入口，不伪造业务数据或提交动作。
+`existing` 只表示 canonical 页面框架可解析，不等于领域能力已完成。页面只表达业务可用性，工程排期统一见[开发计划](wealth-os-development-plan.md)；尚未接入 API 的工作区只提供诚实空态和恢复入口，不伪造业务数据或提交动作。
 当前没有正式 feature flag，字段保持 `null`。
+
+OS-P01-S09 沿用 `/tasks/runs`，在原工作区内接入本人风险运行控制台；未新增一级导航或 URL 别名。
+该入口的提交能力由服务端固定环境及执行启用配置决定，不能由导航可见性推断已准入发布。
 
 ## 权限与徽标
 
@@ -68,8 +71,8 @@ redirect、compat page 或 fallback。当前代码已物理删除 `/dashboard` �
 
 AI 助手登记为 `global-action` + `overlay`：桌面位置为 `global-header`，窄屏触发器为
 `global-trigger`，按钮/抽屉外壳当前为 `existing`，且没有 `href`。抽屉只展示当前页面范围、未发送
-数据的隐私边界和后续接入说明，不提供输入框或发送动作；上下文选择、Gateway、引用和候选写入仍由
-OS-P07 阶段按用户确认的细节实现，候选只能在显式确认后形成草稿。
+数据的隐私边界和后续接入说明，不提供输入框或发送动作；上下文选择、Gateway、引用和候选写入仍按
+[开发计划](wealth-os-development-plan.md)中的可选 AI 轮次实现，候选只能在显式确认后形成草稿。
 
 ## 验证
 

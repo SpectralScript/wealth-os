@@ -1,0 +1,372 @@
+"""风险运行登记、本人查询、取消、重试与原引用修复入口。"""
+
+from __future__ import annotations
+
+import json
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.api.v1.auth import get_current_user
+from app.application.program_run_console import detail as console_detail
+from app.application.program_run_recovery import request_retry
+from app.application.program_runs import (
+    ExecutionEnvironmentError,
+    ExecutionForbiddenError,
+    ExecutionNotFoundError,
+    ExecutionRecord,
+    query_execution,
+    query_result,
+    request_cancellation,
+    submit_execution,
+)
+from app.core.config import get_settings
+from app.core.time import now_china
+from app.db.session import get_db
+from app.domain.program_run import (
+    IdempotencyConflictError,
+    ProgramRunConcurrencyError,
+    ProgramRunStatus,
+    ProgramRunTransitionError,
+)
+from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
+from app.infrastructure.program_runs.console import events as console_events
+from app.infrastructure.program_runs.console import list_runs
+from app.infrastructure.program_runs.isolation import IsolationUnavailable
+from app.infrastructure.program_runs.recovery import restore_projection
+from app.infrastructure.program_runs.repository import SqlExecutionRepository
+from app.infrastructure.program_runs.results import (
+    ManagedResults,
+    ResultTooLarge,
+    ResultUnavailable,
+    summary,
+)
+from app.models import User
+from app.schemas.program_run import ProgramRunRead
+from app.schemas.risk_execution import (
+    CancelExecutionRequest,
+    RecoveryExecutionRequest,
+    RiskExecutionCreate,
+    RiskExecutionRead,
+)
+from app.schemas.run_console import (
+    ExecutionEnvironmentRead,
+    RunConsoleDetail,
+    RunConsoleEvents,
+    RunConsolePage,
+)
+
+router = APIRouter(prefix="/program-runs", tags=["program-runs"])
+CurrentUser = Annotated[User, Depends(get_current_user)]
+DbSession = Annotated[Session, Depends(get_db)]
+
+
+def response_for(record: ExecutionRecord, reused: bool = False) -> RiskExecutionRead:
+    return RiskExecutionRead(
+        run=ProgramRunRead.model_validate(record.run),
+        reused=reused,
+        dispatch_status=record.dispatch_status,  # type: ignore[arg-type]
+        result_projection=record.result_projection,
+        persist_result=record.persist_result,
+        recovery_attempts=record.recovery_attempts,
+        projection_version=record.projection_version,
+        result_reference=summary(record.result_reference),
+        input_snapshot=json.loads(record.input_json),
+        environment_snapshot=json.loads(record.environment_json),
+    )
+
+
+@router.get(
+    "/environments",
+    response_model=list[ExecutionEnvironmentRead],
+    summary="查看允许登记的候选执行环境",
+)
+def environments(user: CurrentUser) -> list[ExecutionEnvironmentRead]:
+    if not user.is_active:
+        raise HTTPException(403, "当前用户不可查看执行环境。")
+    try:
+        settings = get_settings()
+        return [
+            ExecutionEnvironmentRead.model_validate(
+                {
+                    **item,
+                    "execution_enabled": settings.program_run_dispatch_enabled,
+                    "result_storage_available": settings.program_run_result_root is not None,
+                }
+            )
+            for item in FixedEnvironmentCatalog().entries()
+        ]
+    except ExecutionEnvironmentError as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@router.post("", response_model=RiskExecutionRead, status_code=202, summary="登记固定风险执行请求")
+def submit(
+    payload: RiskExecutionCreate,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    idempotency_key: Annotated[
+        str,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ],
+) -> RiskExecutionRead:
+    try:
+        record, reused = submit_execution(
+            SqlExecutionRepository(db),
+            FixedEnvironmentCatalog(),
+            owner=user.id,
+            active=user.is_active,
+            command=payload.to_domain(idempotency_key),
+            now=now_china(),
+            queue=get_settings().celery_research_queue,
+            storage_available=get_settings().program_run_result_root is not None,
+        )
+    except IdempotencyConflictError as error:
+        db.rollback()
+        raise HTTPException(409, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except ExecutionEnvironmentError as error:
+        raise HTTPException(503, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    response.status_code = 200 if reused else 202
+    return response_for(record, reused)
+
+
+@router.get("", response_model=RunConsolePage, summary="分页查看本人的程序运行")
+def list_owned(
+    user: CurrentUser,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    before: Annotated[str | None, Query(max_length=256)] = None,
+    status: ProgramRunStatus | None = None,
+) -> RunConsolePage:
+    try:
+        return RunConsolePage.model_validate(
+            list_runs(
+                db,
+                owner=user.id,
+                active=user.is_active,
+                now=now_china(),
+                limit=limit,
+                before=before,
+                status=status.value if status else None,
+            )
+        )
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.get(
+    "/{run_id}/console", response_model=RunConsoleDetail, summary="读取本人运行的控制台投影"
+)
+def console(run_id: str, user: CurrentUser, db: DbSession) -> RunConsoleDetail:
+    try:
+        record = query_execution(
+            SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
+        )
+        return RunConsoleDetail.model_validate(console_detail(record, now_china()))
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+
+
+@router.get(
+    "/{run_id}/events", response_model=RunConsoleEvents, summary="有界读取本人的脱敏运行事件"
+)
+def events(
+    run_id: str,
+    user: CurrentUser,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=50)] = 30,
+    before: Annotated[str | None, Query(max_length=256)] = None,
+) -> RunConsoleEvents:
+    try:
+        return RunConsoleEvents.model_validate(
+            console_events(
+                db,
+                owner=user.id,
+                active=user.is_active,
+                run_id=run_id,
+                limit=limit,
+                before=before,
+            )
+        )
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.get("/{run_id}", response_model=RiskExecutionRead, summary="读取本人风险运行及固定快照")
+def detail(run_id: str, user: CurrentUser, db: DbSession) -> RiskExecutionRead:
+    try:
+        record = query_execution(
+            SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
+        )
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    return response_for(record)
+
+
+@router.post("/{run_id}/cancel", response_model=RiskExecutionRead, summary="请求取消本人运行")
+def cancel(
+    run_id: str, payload: CancelExecutionRequest, user: CurrentUser, db: DbSession
+) -> RiskExecutionRead:
+    try:
+        record = request_cancellation(
+            SqlExecutionRepository(db),
+            owner=user.id,
+            active=user.is_active,
+            run_id=run_id,
+            request_id=payload.request_id,
+            reason=payload.reason,
+            expected_version=payload.expected_version,
+            now=now_china(),
+        )
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except (
+        ProgramRunConcurrencyError,
+        ProgramRunTransitionError,
+        IdempotencyConflictError,
+    ) as error:
+        db.rollback()
+        raise HTTPException(409, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return response_for(record)
+
+
+@router.get("/{run_id}/result", summary="有界读取本人的长期风险结果")
+def result(
+    run_id: str,
+    user: CurrentUser,
+    db: DbSession,
+    max_bytes: Annotated[int, Query(ge=1, le=32768)] = 32768,
+) -> dict[str, Any]:
+    try:
+        record, value = query_result(
+            SqlExecutionRepository(db),
+            ManagedResults(get_settings().program_run_result_root),
+            owner=user.id,
+            active=user.is_active,
+            run_id=run_id,
+            max_bytes=max_bytes,
+        )
+        return {
+            "reference": summary(record.result_reference),
+            "contract": "wealth-os.risk-dto/v1",
+            "result": value,
+        }
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except ResultTooLarge as error:
+        raise HTTPException(413, str(error)) from error
+    except ResultUnavailable as error:
+        raise HTTPException(410, str(error)) from error
+    except IsolationUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@router.post(
+    "/{run_id}/retry",
+    response_model=RiskExecutionRead,
+    status_code=202,
+    summary="按冻结输入新建本人重试运行",
+)
+def retry(
+    run_id: str,
+    payload: RecoveryExecutionRequest,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    key: Annotated[
+        str,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ],
+) -> RiskExecutionRead:
+    try:
+        record, reused = request_retry(
+            SqlExecutionRepository(db),
+            owner=user.id,
+            active=user.is_active,
+            run_id=run_id,
+            key=key,
+            expected_version=payload.expected_version,
+            now=now_china(),
+            storage_available=get_settings().program_run_result_root is not None,
+        )
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except ExecutionEnvironmentError as error:
+        raise HTTPException(503, str(error)) from error
+    except (
+        ProgramRunConcurrencyError,
+        ProgramRunTransitionError,
+        IdempotencyConflictError,
+    ) as error:
+        db.rollback()
+        raise HTTPException(409, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    response.status_code = 200 if reused else 202
+    return response_for(record, reused)
+
+
+@router.post(
+    "/{run_id}/restore-result",
+    response_model=RiskExecutionRead,
+    summary="通过公共 reader 修复本人结果投影",
+)
+def restore_result(
+    run_id: str, payload: RecoveryExecutionRequest, user: CurrentUser, db: DbSession
+) -> RiskExecutionRead:
+    try:
+        record, reused = restore_projection(
+            sessionmaker(bind=db.get_bind()),
+            ManagedResults(get_settings().program_run_result_root),
+            owner=user.id,
+            active=user.is_active,
+            run_id=run_id,
+            expected_version=payload.expected_version,
+        )
+        return response_for(record, reused)
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except (ProgramRunConcurrencyError, ProgramRunTransitionError) as error:
+        raise HTTPException(409, str(error)) from error
+    except ResultTooLarge as error:
+        raise HTTPException(413, str(error)) from error
+    except ResultUnavailable as error:
+        raise HTTPException(410, str(error)) from error
+    except IsolationUnavailable as error:
+        raise HTTPException(503, str(error)) from error

@@ -27,6 +27,9 @@ class Settings(BaseSettings):
 
     redis_url: str = "redis://localhost:6379/0"
     celery_research_queue: str = "research"
+    program_run_result_root: Path | None = None
+    program_run_dispatch_enabled: bool = False
+    program_run_environment_root: Path | None = None
     celery_data_queue: str = "data"
     data_metrics_port: int = 9101
     fx_auto_sync_enabled: bool = True

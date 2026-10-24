@@ -11,6 +11,7 @@ celery_app = Celery(
     include=[
         "app.workers.performance_tasks",
         "app.workers.quant_tasks",
+        "app.workers.program_run_tasks",
     ],
 )
 celery_app.conf.update(
@@ -29,6 +30,7 @@ celery_app.conf.update(
     worker_prefetch_multiplier=1,
 )
 celery_app.conf.beat_schedule = {
+    "maintain-program-runs": {"task": "wealth_os.program_run.maintain", "schedule": 10.0},
     "rebuild-daily-performance": {
         "task": "wealth_quant.performance.rebuild_daily",
         "schedule": crontab(hour=20, minute=30),

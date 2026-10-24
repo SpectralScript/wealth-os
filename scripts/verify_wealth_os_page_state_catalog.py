@@ -195,7 +195,7 @@ def _validate_catalog_header(document: Mapping[str, object], errors: list[str]) 
         or document.get("schema_version") != 1
         or document.get("synthetic") is not True
         or document.get("license") != "CC0-1.0"
-        or document.get("target_contract_status") != "REFERENCE_OS_P01_P07"
+        or document.get("target_contract_status") != "REFERENCE_PRODUCT_CONTRACT"
     ):
         errors.append("page catalog 必须声明稳定 fixture、schema、合成许可和参考状态。")
     if _strings(document.get("state_codes")) != EXPECTED_STATE_CODES:
@@ -499,7 +499,7 @@ def validate(fixture_root: Path) -> list[str]:
         or manifest.get("contains_personal_data") is not False
         or manifest.get("contains_real_investment_data") is not False
         or manifest.get("license") != "CC0-1.0"
-        or manifest.get("target_contract_status") != "REFERENCE_OS_P01_P07"
+        or manifest.get("target_contract_status") != "REFERENCE_PRODUCT_CONTRACT"
     ):
         errors.append("manifest 必须声明稳定 fixture、合成、脱敏、许可和参考契约。")
     _validate_files(fixture_root, manifest, errors)

@@ -167,10 +167,12 @@ export function authHeaders(accessToken?: string | null): HeadersInit {
 export async function getJson<TResponse>(
   path: string,
   accessToken?: string | null,
+  signal?: AbortSignal,
 ): Promise<TResponse> {
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     headers: authHeaders(accessToken),
     cache: "no-store",
+    ...(signal ? { signal } : {}),
   });
 
   if (!response.ok) {

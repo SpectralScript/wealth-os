@@ -1,0 +1,188 @@
+"""固定风险运行的提交、本人查询、取消与结果读取用例。"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, replace
+from datetime import datetime
+from typing import Protocol
+from uuid import uuid4
+
+from app.domain.program_run import (
+    IdempotencyConflictError,
+    InputSnapshotRef,
+    ProgramRun,
+    ProgramRunCreateSpec,
+    QueueSpec,
+    RunnerRef,
+    RunnerType,
+    create_or_reuse_program_run,
+)
+from app.domain.risk_execution import OPERATION, ExecutionSubmission, content_hash
+
+
+class ExecutionForbiddenError(ValueError):
+    """用户不可提交或查询运行。"""
+
+
+class ExecutionNotFoundError(ValueError):
+    """运行不存在或不属于当前用户。"""
+
+
+class ExecutionEnvironmentError(ValueError):
+    """服务端未允许该环境配置或证据已经漂移。"""
+
+
+@dataclass(frozen=True)
+class ExecutionRecord:
+    run: ProgramRun
+    input_json: str
+    environment_json: str
+    request_hash: str
+    dispatch_status: str = "not_dispatched"
+    result_projection: dict[str, object] | None = None
+    persist_result: bool = False
+    result_reference: dict[str, object] | None = None
+    recovery_attempts: int = 0
+    projection_version: int = 0
+
+
+class EnvironmentCatalog(Protocol):
+    def resolve(self, profile_id: str) -> str: ...
+
+
+class ExecutionRepository(Protocol):
+    def by_key(self, owner: str, key: str) -> ExecutionRecord | None: ...
+    def owned(self, owner: str, run_id: str) -> ExecutionRecord | None: ...
+    def insert(self, record: ExecutionRecord) -> ExecutionRecord: ...
+    def commit(self) -> None: ...
+    def save_state(self, run: ProgramRun, *, expected_version: int) -> None: ...
+
+
+def submit_execution(
+    repository: ExecutionRepository,
+    catalog: EnvironmentCatalog,
+    *,
+    owner: str,
+    active: bool,
+    command: ExecutionSubmission,
+    now: datetime,
+    queue: str,
+    storage_available: bool = True,
+) -> tuple[ExecutionRecord, bool]:
+    if not active:
+        raise ExecutionForbiddenError("当前用户不可提交执行请求。")
+    existing = repository.by_key(owner, command.idempotency_key)
+    if existing:
+        if existing.request_hash != command.request_hash:
+            raise IdempotencyConflictError("同一幂等键对应了不同输入或环境，请使用新键。")
+        return existing, True
+    if command.persist_result and not storage_available:
+        raise ExecutionEnvironmentError("长期结果存储未配置。")
+    environment_json = catalog.resolve(command.environment_profile_id)
+    environment = json.loads(environment_json)
+    input_hash = content_hash(json.loads(command.input_json))
+    max_attempts = environment.get("execution_policy", {}).get("max_attempts", 1)
+    spec = ProgramRunCreateSpec(
+        owner_ref=owner,
+        task_id=None,
+        domain_run_ref=None,
+        runner=RunnerRef(RunnerType.PROGRAM, OPERATION, environment["adapter_hash"]),
+        input_snapshots=(
+            InputSnapshotRef("wealth-os", "risk_input", input_hash, "v1", input_hash),
+        ),
+        configuration_hash=content_hash(
+            {
+                "operation": OPERATION,
+                "max_attempts": max_attempts,
+                "queue": queue,
+                **({"persist_result": True} if command.persist_result else {}),
+            }
+        ),
+        environment_hash=content_hash(environment),
+        queue=QueueSpec(queue, 50, now),
+        idempotency_namespace=f"{OPERATION}:{owner}",
+        idempotency_key=command.idempotency_key,
+        correlation_id=str(uuid4()),
+        automation_plan_ref=None,
+        max_attempts=max_attempts,
+        required_artifact_kinds=frozenset(),
+    )
+    run = create_or_reuse_program_run(spec, existing=None, run_id=str(uuid4()), created_at=now)
+    run = replace(run, progress=replace(run.progress, message="请求已登记，等待宿主派发。"))
+    requested = ExecutionRecord(
+        run,
+        command.input_json,
+        environment_json,
+        command.request_hash,
+        persist_result=command.persist_result,
+    )
+    stored = repository.insert(requested)
+    if stored.request_hash != command.request_hash:
+        raise IdempotencyConflictError("同一幂等键对应了不同输入或环境，请使用新键。")
+    repository.commit()
+    return stored, stored.run.run_id != run.run_id
+
+
+def query_execution(
+    repository: ExecutionRepository, *, owner: str, active: bool, run_id: str
+) -> ExecutionRecord:
+    if not active:
+        raise ExecutionForbiddenError("当前用户不可查询执行请求。")
+    record = repository.owned(owner, run_id)
+    if record is None:
+        raise ExecutionNotFoundError("未找到该运行。")
+    return record
+
+
+def request_cancellation(
+    repository: ExecutionRepository,
+    *,
+    owner: str,
+    active: bool,
+    run_id: str,
+    request_id: str,
+    reason: str,
+    expected_version: int,
+    now: datetime,
+) -> ExecutionRecord:
+    from app.domain.program_run import CancelRequest, ProgramAttemptStatus
+
+    record = query_execution(repository, owner=owner, active=active, run_id=run_id)
+    run = record.run
+    request = CancelRequest(
+        request_id,
+        owner,
+        reason,
+        run.cancel_request.requested_at
+        if run.cancel_request and run.cancel_request.request_id == request_id
+        else now,
+    )
+    updated = run.request_cancel(request, expected_version=expected_version)
+    if updated is run:
+        return record
+    repository.save_state(updated, expected_version=run.lock_version)
+    if run.current_attempt.status == ProgramAttemptStatus.QUEUED:
+        cancelled = updated.cancel(occurred_at=now, expected_version=updated.lock_version)
+        repository.save_state(cancelled, expected_version=updated.lock_version)
+    repository.commit()
+    return query_execution(repository, owner=owner, active=active, run_id=run_id)
+
+
+class ResultReader(Protocol):
+    def read(self, record: ExecutionRecord, *, max_bytes: int) -> dict[str, object]: ...
+
+
+def query_result(
+    repository: ExecutionRepository,
+    reader: ResultReader,
+    *,
+    owner: str,
+    active: bool,
+    run_id: str,
+    max_bytes: int,
+) -> tuple[ExecutionRecord, dict[str, object]]:
+    record = query_execution(repository, owner=owner, active=active, run_id=run_id)
+    if record.run.status.value != "SUCCEEDED" or record.result_reference is None:
+        raise ExecutionNotFoundError("该运行没有已登记的长期结果。")
+    return record, reader.read(record, max_bytes=max_bytes)

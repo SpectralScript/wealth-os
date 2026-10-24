@@ -475,3 +475,26 @@ def test_raw_lease_token_and_unversioned_input_are_rejected() -> None:
             version="",
             content_hash=HASH_A,
         )
+
+
+def test_recovery_lease_requires_expiry_and_keeps_attempt_identity() -> None:
+    running = _claim(_run())
+    at = NOW + timedelta(minutes=12)
+    lease = Lease("recovery", HASH_C, at, at + timedelta(seconds=30), at)
+    with pytest.raises(ProgramRunTransitionError, match="过期"):
+        running.reclaim_expired_attempt(
+            lease=lease,
+            occurred_at=NOW + timedelta(minutes=2),
+            expected_version=running.lock_version,
+        )
+    recovered = running.reclaim_expired_attempt(
+        lease=lease, occurred_at=at, expected_version=running.lock_version
+    )
+    assert len(recovered.attempts) == 1 and recovered.current_attempt.number == 1
+    assert recovered.fingerprint == running.fingerprint
+    assert recovered.current_attempt.started_at == running.current_attempt.started_at
+    assert recovered.current_attempt.lease == lease
+    with pytest.raises(ProgramRunConcurrencyError):
+        recovered.reclaim_expired_attempt(
+            lease=lease, occurred_at=at, expected_version=running.lock_version
+        )

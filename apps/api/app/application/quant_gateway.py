@@ -7,19 +7,38 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
+from pathlib import Path
 from typing import Protocol
 
 
 class QuantGatewayError(RuntimeError):
     """WealthQuant 调用失败，且已在平台边界完成错误收敛。"""
 
+    code = "quant_execution_failed"
+
 
 class QuantGatewayIncompatibleError(QuantGatewayError):
     """已安装的 WealthQuant 版本、API 或能力与平台不兼容。"""
 
+    code = "quant_operation_unavailable"
+
 
 class QuantGatewayDependencyError(QuantGatewayError):
     """请求的可选量化运行时在当前部署中不可用。"""
+
+    code = "quant_dependency_unavailable"
+
+
+class QuantGatewayArtifactError(QuantGatewayError):
+    """制品保存或回读失败，原始存储详情已在平台边界隐藏。"""
+
+    code = "quant_artifact_invalid"
+
+
+class QuantGatewayInputError(QuantGatewayError):
+    """量化输入不满足已准入操作的公共契约。"""
+
+    code = "quant_input_invalid"
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,6 +309,7 @@ class QuantQlibWorkflowResult:
 class QuantRiskRequest:
     covariance: Mapping[str, Mapping[str, float]]
     weights: Mapping[str, float]
+    annualization_factor: int = 252
 
 
 @dataclass(frozen=True, slots=True)
@@ -584,9 +604,7 @@ class QuantGateway(Protocol):
         self, reference: QuantArtifactReference
     ) -> QuantArtifactManifestResult: ...
 
-    def read_artifact_json(
-        self, reference: QuantArtifactReference
-    ) -> QuantArtifactReadResult: ...
+    def read_artifact_json(self, reference: QuantArtifactReference) -> QuantArtifactReadResult: ...
 
     def train_model(self, request: QuantModelTrainingRequest) -> QuantModelTrainingResult: ...
 
@@ -608,6 +626,19 @@ class QuantGateway(Protocol):
 
     def calculate_risk(self, request: QuantRiskRequest) -> QuantRiskResult: ...
 
+    def save_risk_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_risk_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
     def calculate_tail_risk(self, request: QuantTailRiskRequest) -> QuantTailRiskResult: ...
 
     def calculate_forward_risk(
@@ -618,9 +649,7 @@ class QuantGateway(Protocol):
 
     def estimate_factor_risk(self, request: QuantFactorRiskRequest) -> QuantFactorRiskResult: ...
 
-    def screen_vectorbt(
-        self, request: QuantVectorbtScreenRequest
-    ) -> QuantVectorbtScreenResult: ...
+    def screen_vectorbt(self, request: QuantVectorbtScreenRequest) -> QuantVectorbtScreenResult: ...
 
     def run_backtest(self, request: QuantBacktestRequest) -> QuantBacktestResult: ...
 

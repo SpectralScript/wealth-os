@@ -3,6 +3,7 @@
 类型：历史代码审计、当前负向门禁与迁移输入
 状态：历史外部执行源码已清理；数据库迁移与数据销毁未执行
 最后核验：2026-08-15
+计划引用更新：2026-09-12
 权威范围：当前 broker、order、trading、rebalance、live admission、credential、connector、Worker/Scheduler、Compose、CLI、Web 与测试的生产可达性
 
 本文保留外部执行历史可达性证据，并记录当前生产入口、调度和部署装配的隔离结果；逐表、逐状态结论见[最终处置清单](wealth-os-legacy-execution-disposition.md)。本文不授予删除、数据迁移、生产配置变更或外部调用权限。产品永久边界以[产品边界](../overview/product-boundaries.md)为准。
@@ -106,9 +107,9 @@ IBKR Flex 与 Futu OpenD 代码只解析用户已离线导出的 XML/CSV，不�
 | LEG-DATA-002 | 券商连接、绑定与准入 | `BrokerConnection`、`BrokerAccountBinding`、`BrokerSafetySwitch`、`BrokerShadowObservation`、`BrokerLiveAdmission` | 外部账户标识、历史观察与阻断审计可转为导入来源/对账证据 | webhook、bindings、admission 与 safety API 可写，并为 FX/订单安全门提供授权 | 拆分迁移 | 迁移历史证据；连接登录、live admission 和执行授权字段进入删除候选，不作为通用 Connection 基础 |
 | LEG-DATA-003 | 订单与成交 | `OrderPlan`、`Order`、`Trade`、`BrokerOrderEvent` / `order_plans`、`orders`、`trades`、`broker_order_events` | 已发生外部成交、费用、时间、来源事件和审计 | approve/cancel/simulate/webhook/人工事件均可写，OrderPlan 继续导向提交抽象 | 拆分迁移 | 建议迁移为 Decision/AdjustmentProposal；已发生订单/成交迁移为只读 ExternalTradeFact；模拟结果与真实事实分区 |
 | LEG-DATA-004 | 换汇 | `FxConversionPlan`、`FxConversionExecution`、`FxConversionSubmission`、`FxConversionBrokerEvent` | 已发生外部换汇、费用、settled cash 与对账证据 | broker submission 状态可被默认 Worker 扫描并触发外部写 | 拆分迁移 | 历史 execution/event 迁移；pending/unknown/confirmation 状态先隔离和人工核验；submission 写生命周期进入删除候选 |
-| LEG-DATA-005 | 目标与再平衡 | `TargetPortfolio`、`TargetPosition`、`RebalanceProposal`、`RebalanceLeg`、`RebalanceFxRequirement`、`RebalanceAdjustment` | 目标、建议、理由、风险/成本证据和人工审批 | convert 会创建 `OrderPlan`；FX requirement 可进入真实 broker plan | 迁移 | OS-P04 改为不依赖订单的 AdjustmentProposal，保留确定性计算和人工决定证据 |
+| LEG-DATA-005 | 目标与再平衡 | `TargetPortfolio`、`TargetPosition`、`RebalanceProposal`、`RebalanceLeg`、`RebalanceFxRequirement`、`RebalanceAdjustment` | 目标、建议、理由、风险/成本证据和人工审批 | convert 会创建 `OrderPlan`；FX requirement 可进入真实 broker plan | 迁移 | 按[开发计划](wealth-os-development-plan.md)改为不依赖订单的 AdjustmentProposal，保留确定性计算和人工决定证据 |
 | LEG-DATA-006 | 对账 | `ReconciliationRun`、`ReconciliationIssue` / `reconciliation_runs`、`reconciliation_issues` | 差异、来源时间、解决动作和审计 | snapshot webhook/主动补拉写入；当前与 BrokerBinding 耦合 | 迁移 | 迁移到外部事实导入后的确定性对账；去除实时连接与调度依赖 |
-| LEG-DATA-007 | 离线券商文件 | `BrokerStatementImport`、`BrokerStatementEntry` / `broker_statement_imports`、`broker_statement_entries` | 文件 hash、来源行、预览、应用/拒绝、成交/现金/公司行动事实 | 用户上传文件后写内部事实；无网络和券商凭证 | 保留 | OS-P01/OS-P04 迁往“数据导入/组合外部事实”入口并保持幂等、预览、审计和只读来源证据 |
+| LEG-DATA-007 | 离线券商文件 | `BrokerStatementImport`、`BrokerStatementEntry` / `broker_statement_imports`、`broker_statement_entries` | 文件 hash、来源行、预览、应用/拒绝、成交/现金/公司行动事实 | 用户上传文件后写内部事实；无网络和券商凭证 | 保留 | 按[开发计划](wealth-os-development-plan.md)迁往“数据导入/组合外部事实”入口并保持幂等、预览、审计和只读来源证据 |
 
 ### 待迁移状态的特别规则
 

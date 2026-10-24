@@ -2,7 +2,8 @@
 
 类型：代码能力到需求台账的覆盖清单
 状态：维护中
-最后核验：2026-08-18
+最后核验：2026-10-24（S09 基本运行控制台）
+计划引用更新：2026-09-12
 本文把当前页面、API、应用服务、模型、任务运行和运维能力映射到[需求追踪矩阵](wealth-os-requirement-traceability.md)，并为每项能力指定唯一主处置。模块级结论和差距仍见[当前实现映射](wealth-os-implementation-map.md)，状态字段的分层和迁移风险见[状态语义目录](wealth-os-state-semantics.md)，页面与代码深链的目标入口见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
 ## 处置语义
@@ -14,7 +15,7 @@
 | 退役 | 不进入最终产品，迁移必要历史事实后停止装配或删除 | 本清单不授权立即删除；删除另行批准 |
 | 待定 | 当前证据不足以决定长期归属 | 必须记录决策任务，不得默认扩建或静默删除 |
 
-每行可以用多个互不重叠的路径规则表达一项同质能力。主处置只表达当前决策；同一文件不能同时登记两种主处置。需求 ID 指向正式产品需求，阶段和迁移顺序由开发路线管理。
+每行可以用多个互不重叠的路径规则表达一项同质能力。主处置只表达当前决策；同一文件不能同时登记两种主处置。需求 ID 指向正式产品需求，阶段和每轮范围统一见[开发计划](wealth-os-development-plan.md)，本清单不另排开发顺序。
 
 ## 页面
 
@@ -22,16 +23,16 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | CAP-PAGE-001 | 页面 | `apps/web/src/app/page.tsx` | 公开根页面 | HOME-01，SYS-03 | 改造 | 与最终 `/home`、认证后入口和公开边界一起收敛 |
 | CAP-PAGE-002 | 页面 | `apps/web/src/app/(auth)/*/page.tsx` | 登录与注册 | SYS-06 | 复用 | 保留身份入口，发布前补恢复和高影响重新验证 |
-| CAP-PAGE-003 | 页面 | `apps/web/src/app/(main)/home/page.tsx` | 工作台壳层 | HOME-01，HOME-02，HOME-03 | 改造 | 已切换到 `/home` 并删除 `/dashboard`；OS-P05 解除对旧 Workflow/交易语义的依赖 |
-| CAP-PAGE-004 | 页面 | `apps/web/src/app/(main)/data/**/page.tsx` | 数据平台总览及列表、详情页面 | DATA-01，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | 已建立管线总览和真实资产/来源详情；OS-P01 继续补导入、恢复和发布门禁 |
-| CAP-PAGE-007 | 页面 | `apps/web/src/app/(main)/research/**/page.tsx` | 研究模块目录、工作区、创建入口和证券详情 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | canonical 研究骨架已完成；OS-P03 逐工作区接入 ResearchProject、材料、证据与结论 |
-| CAP-PAGE-009 | 页面 | `apps/web/src/app/(main)/portfolio/**/page.tsx` | 组合模块目录与工作区 | PTF-02，PTF-04，PTF-07，PTF-08 | 改造 | OS-P04 接入账户、持仓、目标、估值与绩效事实 |
-| CAP-PAGE-010 | 页面 | `apps/web/src/app/(main)/risk/**/page.tsx` | 风险模块目录与工作区 | RSK-01，RSK-03，RSK-06，RSK-09 | 改造 | OS-P04 接入事项、警报、暴露、情景和例外 |
-| CAP-PAGE-011 | 页面 | `apps/web/src/app/(main)/quant/**/page.tsx` | 量化模块目录、工作区和创建入口 | QNT-01，QNT-02，QNT-04，QNT-05，QNT-07 | 改造 | OS-P02 接入 QuantProject、Experiment、模型评估与制品；不恢复研究混合轨道 |
+| CAP-PAGE-003 | 页面 | `apps/web/src/app/(main)/home/page.tsx` | 工作台壳层 | HOME-01，HOME-02，HOME-03 | 改造 | 已切换到 `/home` 并删除 `/dashboard`；解除对旧 Workflow/交易语义的依赖 |
+| CAP-PAGE-004 | 页面 | `apps/web/src/app/(main)/data/**/page.tsx` | 数据平台总览及列表、详情页面 | DATA-01，DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | 已建立管线总览和真实资产/来源详情；继续补导入、恢复和发布门禁 |
+| CAP-PAGE-007 | 页面 | `apps/web/src/app/(main)/research/**/page.tsx` | 研究模块目录、工作区、创建入口和证券详情 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | canonical 研究骨架已完成；逐工作区接入 ResearchProject、材料、证据与结论 |
+| CAP-PAGE-009 | 页面 | `apps/web/src/app/(main)/portfolio/**/page.tsx` | 组合模块目录与工作区 | PTF-02，PTF-04，PTF-07，PTF-08 | 改造 | 接入账户、持仓、目标、估值与绩效事实 |
+| CAP-PAGE-010 | 页面 | `apps/web/src/app/(main)/risk/**/page.tsx` | 风险模块目录与工作区 | RSK-01，RSK-03，RSK-06，RSK-09 | 改造 | 接入事项、警报、暴露、情景和例外 |
+| CAP-PAGE-011 | 页面 | `apps/web/src/app/(main)/quant/**/page.tsx` | 量化模块目录、工作区和创建入口 | QNT-01，QNT-02，QNT-04，QNT-05，QNT-07 | 改造 | 接入 QuantProject、Experiment、模型评估与制品；不恢复研究混合轨道 |
 | CAP-PAGE-012 | 页面 | `apps/web/src/app/(main)/reviews/**/page.tsx` | 复盘工作区 | REV-01，REV-02，REV-03，REV-08 | 改造 | 建立统一 Review 聚合并引用 Decision 和组合计算版本 |
 | CAP-PAGE-014 | 页面 | `apps/web/src/app/(main)/settings/**/page.tsx` | 设置、会话和系统状态 | CONN-07，CONN-08，SYS-03，SYS-04，SYS-06，SYS-09，SYS-10 | 改造 | 旧 `/system` 与 `/settings/sessions` 跳转页已删除；后续在设置 canonical IA 内重组连接、偏好、备份、活动和诊断 |
-| CAP-PAGE-016 | 页面 | `apps/web/src/app/(main)/tasks/**/page.tsx` | 任务模块目录与工作区 | TASK-01，TASK-02，TASK-03，TASK-04，TASK-12 | 改造 | OS-P06 接入 Task、ProgramRun、通知与全局搜索投影 |
-| CAP-PAGE-017 | 页面 | `apps/web/src/app/(main)/decisions/**/page.tsx` | 投资决策模块目录与工作区 | DEC-01，DEC-02，DEC-05，DEC-09，DEC-10 | 改造 | OS-P04 接入建议、本人决定、外部事实与对账对象 |
+| CAP-PAGE-016 | 页面 | `apps/web/src/app/(main)/tasks/**/page.tsx` | 任务模块目录、本人风险运行控制台与其余工作区框架 | TASK-01，TASK-02，TASK-03，TASK-04，TASK-12 | 改造 | S09 已接 `/tasks/runs` 的真实提交、分页详情、脱敏事件、取消/重试和结果恢复；其余 Task、通知与全局搜索投影按后续轮次接入 |
+| CAP-PAGE-017 | 页面 | `apps/web/src/app/(main)/decisions/**/page.tsx` | 投资决策模块目录与工作区 | DEC-01，DEC-02，DEC-05，DEC-09，DEC-10 | 改造 | 接入建议、本人决定、外部事实与对账对象 |
 
 ## API
 
@@ -52,6 +53,7 @@
 | CAP-API-013 | API | `apps/api/app/api/v1/orders.py`，`apps/api/app/api/v1/brokers.py`，`apps/api/app/api/v1/fx_conversions.py` | 订单、券商和外汇提交端点 | DEC-08，DEC-09，DEC-10，CONN-08 | 退役 | 冻结写入并迁移必要历史事实；删除需独立批准 |
 | CAP-API-014 | API | `apps/api/app/api/v1/dev_seed.py` | 开发样本初始化端点 | DATA-01，PTF-02，SYS-05 | 待定 | 在相关开发轮次决定保留测试 fixture 或退役公开端点 |
 | CAP-API-015 | API | `apps/web/src/app/api/public-market/route.ts` | Web 公开市场代理 | DATA-12，RES-01，SYS-06 | 改造 | 明确公开数据范围、缓存、新鲜度和错误边界 |
+| CAP-API-016 | API | `apps/api/app/api/v1/program_runs.py` | 风险执行请求、环境目录、本人列表/详情/脱敏事件、取消、读取与恢复 | TASK-03，TASK-04，TASK-12 | 复用 | 已冻结快照、幂等和权限；S08 已接新运行重试和原引用投影修复，保留本人授权与终态不可改写 |
 
 ## 应用服务
 
@@ -72,9 +74,10 @@
 | CAP-APP-013 | 应用服务 | `apps/api/app/services/jobs.py` | 当前 Job 执行状态服务 | TASK-03，TASK-07，TASK-09，TASK-10，TASK-12 | 改造 | 研究 Worker 仍在使用；ProgramRun 切换后物理删除，不双写、不提供旧 service facade |
 | CAP-APP-014 | 应用服务 | `apps/api/app/services/broker_events.py`，`apps/api/app/services/broker_status.py`，`apps/api/app/services/fx_conversions.py`，`apps/api/app/services/market_execution.py`，`apps/api/app/services/orders.py` | 模拟订单、内部换汇计划与历史外部事实投影 | DEC-08，DEC-09，DEC-10，CONN-08 | 改造 | connector、凭证、准入、安全门和自动提交已物理删除；后续只迁移合法历史事实语义 |
 | CAP-APP-015 | 应用服务 | `apps/api/app/services/broker_statement_imports.py` | 券商账单只读导入服务 | DATA-01，PTF-03，PTF-11，DEC-09，DEC-10 | 改造 | 去除登录依赖，保留文件导入、来源证据和对账回执 |
-| CAP-APP-016 | 应用服务 | `apps/api/app/application/task_list.py` | Task/ProgramRun 七视图统一列表读模型、权限过滤与稳定游标 | HOME-02，TASK-01，TASK-02，TASK-03，TASK-04，TASK-12 | 复用 | 直接消费目标事实且不读取旧 Workflow；持久化、API、UI、恢复命令权限和幂等在 OS-P06 设计实现 |
-| CAP-APP-017 | 应用服务 | `apps/api/app/application/task_detail.py` | Task 根详情、ProgramRun 运行证据、时间线与恢复摘要读模型 | TASK-01，TASK-03，TASK-04，TASK-05，TASK-06，TASK-07，TASK-08，TASK-12 | 复用 | 直接组合目标事实并对缺失或受限证据失败关闭；高级内部运行详情、命令权限和幂等在 OS-P06 设计实现 |
-| CAP-APP-018 | 应用服务 | `apps/api/app/application/task_advanced_detail.py` | 独立高级权限下的 runner、AutomationPlan、attempt、执行身份与 checkpoint 诊断投影 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 仅消费目标事实并严格脱敏 lease、input 和 error；持久化、API、UI 与命令授权在 OS-P06 设计实现 |
+| CAP-APP-016 | 应用服务 | `apps/api/app/application/task_list.py` | Task/ProgramRun 七视图统一列表读模型、权限过滤与稳定游标 | HOME-02，TASK-01，TASK-02，TASK-03，TASK-04，TASK-12 | 复用 | 直接消费目标事实且不读取旧 Workflow；持久化、API、UI、恢复命令权限和幂等在对应轮次设计实现 |
+| CAP-APP-017 | 应用服务 | `apps/api/app/application/task_detail.py` | Task 根详情、ProgramRun 运行证据、时间线与恢复摘要读模型 | TASK-01，TASK-03，TASK-04，TASK-05，TASK-06，TASK-07，TASK-08，TASK-12 | 复用 | 直接组合目标事实并对缺失或受限证据失败关闭；高级内部运行详情、命令权限和幂等在对应轮次设计实现 |
+| CAP-APP-018 | 应用服务 | `apps/api/app/application/task_advanced_detail.py` | 独立高级权限下的 runner、AutomationPlan、attempt、执行身份与 checkpoint 诊断投影 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 仅消费目标事实并严格脱敏 lease、input 和 error；持久化、API、UI 与命令授权在对应轮次设计实现 |
+| CAP-APP-020 | 应用服务 | `apps/api/app/application/program_runs.py`，`apps/api/app/application/program_run_worker.py`，`apps/api/app/application/program_run_recovery.py`，`apps/api/app/application/program_run_console.py` | S04 固定风险执行请求提交与本人查询 | TASK-03，TASK-04，TASK-12 | 复用 | 权限与快照幂等已接通，S08 已补充有限重跑与恢复，S09 在同一运行仓储上接本人列表、脱敏事件和真实控制台 |
 | CAP-APP-019 | 应用服务 | `apps/api/app/application/source_control.py`，`apps/api/app/application/source_control_contracts.py`，`apps/api/app/application/source_credentials.py` | WealthOS 外部来源配置、凭证解析、授权、健康投影、契约与审计用例 | DATA-05，DATA-12，SYS-06，SYS-09 | 复用 | M6.18B 已与旧 L1—L4 执行面拆分；来源执行只经 QuantGateway 调用 WealthQuant，平台只解析受控凭证引用 |
 
 ## 模型与领域契约
@@ -92,14 +95,15 @@
 | CAP-MODEL-009 | 模型 | `apps/api/app/models/broker_statement.py` | 券商账单导入模型 | DATA-01，PTF-03，PTF-11，DEC-09，DEC-10 | 改造 | 定位为只读外部事实导入和对账证据 |
 | CAP-MODEL-010 | 模型 | `apps/api/app/models/broker.py`，`apps/api/app/models/order.py`，`apps/api/app/models/fx_conversion.py` | 券商凭证、订单和外部外汇执行模型 | DEC-08，DEC-09，DEC-10，CONN-08 | 退役 | 迁移必要历史事实后只读归档或删除，删除另行审批 |
 | CAP-MODEL-011 | 模型 | `apps/api/app/domain/task.py`，`apps/api/app/schemas/task.py` | 用户 Task 纯领域对象、状态机、权限与 schema | TASK-01，TASK-02，TASK-05，TASK-06，TASK-08，TASK-11，TASK-12 | 复用 | 已有目标契约；后续只在其上增加持久化和应用层，不接受旧 Workflow/Job 状态兼容字段 |
-| CAP-MODEL-012 | 模型 | `apps/api/app/domain/program_run.py`，`apps/api/app/domain/run_migration.py`，`apps/api/app/schemas/program_run.py` | ProgramRun 纯领域对象与旧运行一次性迁移计划 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 已有目标契约与离线证据映射；具体领域 run 只通过稳定引用关联，不合表、不接受旧状态或运行时兼容字段 |
+| CAP-MODEL-012 | 模型 | `apps/api/app/domain/program_run.py`，`apps/api/app/domain/risk_execution.py`，`apps/api/app/domain/run_migration.py`，`apps/api/app/schemas/program_run.py`，`apps/api/app/models/program_run.py` | ProgramRun 领域对象、S04 风险聚合存储与旧运行一次性迁移计划 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 已有目标契约与离线证据映射；具体领域 run 只通过稳定引用关联，不合表、不接受旧状态或运行时兼容字段 |
 
 ## 任务与程序运行
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
+| CAP-TASK-004 | 任务 | `apps/api/app/workers/program_run_tasks.py` | 风险运行派发、候选执行与 S08 失联维护 | TASK-03，TASK-07，TASK-09，TASK-12 | 复用 | 复用平台 Celery Worker 和唯一 Gateway，不写旧 JobRun |
 | CAP-TASK-001 | 任务 | `apps/api/app/workers/data/**/*.py`，`apps/api/app/workers/data_celery_app.py`，`apps/api/app/workers/data_platform_tasks.py` | 数据 durable Worker、outbox、调度和恢复 | DATA-06，DATA-07，CONN-09，TASK-03，TASK-07，TASK-09，TASK-10，TASK-12 | 改造 | 数据执行用例迁往 WealthQuant；Celery、outbox 投递、ProgramRun 和平台恢复入口留在 WealthOS adapter |
-| CAP-TASK-002 | 任务 | `apps/api/app/workers/celery_app.py`，`apps/api/app/workers/dispatcher.py`，`apps/api/app/workers/quant_tasks.py`，`apps/api/app/workers/pdf_text_runner.py`，`apps/api/app/workers/performance_tasks.py`，`apps/api/app/jobs/**/*.py` | Quant Worker、绩效、PDF 与任务恢复 | RES-03，QNT-03，QNT-04，PTF-07，TASK-03，TASK-07，TASK-09，TASK-12 | 改造 | M6.11 后 Dispatcher 仅投递四类 `quant_*`；旧 Research task 与 Sandbox 已删除，平台继续统一 Job 生命周期和恢复 |
+| CAP-TASK-002 | 任务 | `apps/api/app/workers/celery_app.py`，`apps/api/app/workers/dispatcher.py`，`apps/api/app/workers/quant_tasks.py`，`apps/api/app/workers/pdf_text_runner.py`，`apps/api/app/workers/performance_tasks.py`，`apps/api/app/jobs/**/*.py` | Quant Worker、绩效、PDF 与任务恢复 | RES-03，QNT-03，QNT-04，PTF-07，TASK-03，TASK-07，TASK-09，TASK-12 | 改造 | M6.11 后 Dispatcher 投递四类 `quant_*`；S05 另接宿主 ProgramRun 风险消息；旧 Research task 与 Sandbox 已删除，平台继续统一 Job 生命周期和恢复 |
 
 ## 运维
 
@@ -114,6 +118,7 @@
 | CAP-OPS-007 | 运维 | `infra/caddy/Caddyfile`，`infra/docker/*.Dockerfile` | 反向代理和 API/Web 镜像 | SYS-03，SYS-06，SYS-10 | 复用 | 保留构建与代理基线，目标环境另做 TLS/网络验收 |
 | CAP-OPS-008 | 运维 | `infra/grafana/dashboards/data-platform.json`，`infra/grafana/provisioning/**/*.yml` | 数据平台仪表板和 Grafana provisioning | DATA-07，DATA-12，SYS-03，SYS-10 | 复用 | 保留数据健康与低基数可观测性 |
 | CAP-OPS-009 | 运维 | `infra/grafana/dashboards/wealth-quant-overview.json` | WealthQuant 总览仪表板 | TASK-03，SYS-03，SYS-10 | 改造 | 重命名并按 Task/ProgramRun、连接、备份和产品健康重组 |
+| CAP-OPS-011 | 运维 | `infra/quant-candidate/*`，`infra/quant-development/*`，`scripts/verify_wealth_quant_development.py`，`scripts/verify_wealth_quant_release_bundle.py` | 源码开发装配、历史候选与发布包独立校验 | SYS-03，SYS-10 | 复用 | development 直接消费工作树；源码身份与制品发布分别验收，均不因仅安装成功而自动开放领域能力 |
 | CAP-OPS-010 | 运维 | `infra/prometheus/**/*.yml` | Prometheus 抓取、告警与规则测试 | DATA-07，DATA-12，TASK-11，SYS-02，SYS-03，SYS-10 | 复用 | 保留监控基线，后续扩展跨模块告警定位 |
 
 ## 覆盖校验
@@ -124,4 +129,4 @@
 python3 scripts/verify_wealth_os_implementation_map.py
 ```
 
-当前文件基线为 18 个页面、30 个 API/route 入口文件、137 个应用服务文件、62 个模型/领域模型文件、14 个任务运行文件和 28 个运维文件，共 289 个代码与运维锚点，由 69 项互斥规则覆盖。新增、移动或删除这些范围内的文件时必须同步本清单；校验器不以总数替代逐路径覆盖。
+当前文件基线为 17 个页面、27 个 API/route 入口文件、72 个应用服务文件、22 个模型/领域模型文件、10 个任务运行文件和 33 个运维文件，共 181 个代码与运维锚点，由 74 项互斥规则覆盖。新增、移动或删除这些范围内的文件时必须同步本清单；校验器不以总数替代逐路径覆盖。
