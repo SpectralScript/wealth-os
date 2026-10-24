@@ -214,20 +214,26 @@ class ManagedResults:
             }
             if json.loads(receipt.read_text()) != expected:
                 raise ResultUnavailable("结果接收凭据与运行不一致。")
-            response = DockerSandbox(
-                storage=directory / "store",
-                storage_readonly=True,
-                artifact_request={"action": "read", "reference": reference},
-            ).execute(record, pulse)
-            if response.get("error") in {
-                "capacity_unavailable",
-                "execution_timeout",
-                "environment_mismatch",
-            }:
-                raise IsolationUnavailable("结果读取环境繁忙或不可用。")
-            result = response.get("artifact_payload")
-            if not isinstance(result, dict):
-                raise ResultUnavailable("公共结果 reader 未通过完整性校验。")
+            from app.application.quant_gateway import (
+                QuantGatewayDependencyError,
+                QuantGatewayError,
+                QuantGatewayIncompatibleError,
+            )
+            from app.infrastructure.program_runs.process import validate_response
+            from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
+
+            # 已授权的风险 DTO 只借当前公共 reader 验真；不重跑计算、不改历史环境或技术字节。
+            try:
+                result = dict(
+                    get_quant_gateway().read_risk_result(reference, store_root=directory / "store")
+                )
+                validate_response({"result": result}, set(json.loads(record.input_json)["weights"]))
+            except (QuantGatewayDependencyError, QuantGatewayIncompatibleError) as error:
+                raise IsolationUnavailable(
+                    "公共结果读取环境未就绪，请核对源码身份与依赖。"
+                ) from error
+            except QuantGatewayError as error:
+                raise ResultUnavailable("公共结果读取未通过完整性校验。") from error
             return result
         except (OSError, ValueError) as error:
             if isinstance(error, (ResultUnavailable, ResultTooLarge)):

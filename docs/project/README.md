@@ -2,7 +2,7 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-10-24（源码开发装配更正，完整运行迁移尚待 S10 验收）
+最后核验：2026-10-24（P02-S06 前置复核；真实闭环仍阻断）
 
 本目录以当前开发计划、代码状态、实现映射和架构契约为主。仍被自动门禁读取的 M0—M6 文档作为已关闭
 迁移与交付证据保留；其旧版本、当时状态和回滚步骤不得解释为当前运行指引。开发路线只使用
@@ -16,7 +16,14 @@
 - [源码开发装配](../development/local-development.md)：开发 editable 依赖、只读挂载、依赖锁和源码验真；[当前机器证据](wealth-os-source-development-evidence.json)。
 - [WealthQuant 消费契约与接入处置](wealth-quant-consumption-inventory.md)：S01 的完整调用清单、候选样本、旧入口处置、外部缺口和 S02 精确输入；附机器清单与校验入口。
 - [WealthQuant 候选执行环境](wealth-quant-execution-environment.md)：S02 的固定依赖、环境身份、就绪检查、隔离镜像与 S03 输入。
-- [切换与运行时验收](wealth-os-runtime-cutover.md)：S10 发布包校验、依赖复审、固定样本回归、当前阻断和继续执行所需输入；尚未完成切换。
+- [源码运行时验收](wealth-os-source-runtime.md)：S10 开发环境、Gateway/Worker、隔离与恢复闭环；[原始机器证据](wealth-os-source-runtime-evidence.json)保留前置身份。
+- [来源与能力目录](wealth-os-source-capability-catalog.md)：P02-S01 实际来源/标准字段/声明单位、权限与不可用原因、公共契约缺口及 S02 精确输入；[机器证据](wealth-os-source-capability-catalog-evidence.json)。
+- [输入配置与冻结](wealth-os-input-configuration.md)：P02-S04 宿主冻结、公共定义、0135 关联、授权回读与具体 Dataset 阻断；本轮未标为全部完成；[机器证据](wealth-os-input-configuration-evidence.json)。
+- [就绪、质量与血缘](wealth-os-input-readiness.md)：P02-S05 固定来源血缘、有限内容验真、未知质量、本人影响配置及新输入恢复入口；Dataset 前置未解除，整轮仍未完成；[机器证据](wealth-os-input-readiness-evidence.json)。
+- [真实数据闭环验收](wealth-os-real-data-acceptance.md)：P02-S06 前置复核、固定 A/修订 B 公共契约探针、真实样本要求和续验矩阵；前置及 Chrome 阻断，整轮未完成；[机器证据](wealth-os-real-data-acceptance-evidence.json)。
+- [数据准备任务](wealth-os-data-preparation.md)：P02-S03 有限离线准备、公共 RawReadPlan 恢复、统一 Worker/沙箱、授权版本回读与 S04 输入；[机器证据](wealth-os-data-preparation-evidence.json)。
+- [固定数据浏览](wealth-os-fixed-data-browser.md)：P02-S02 精确版本、授权引用、有界预览、黄金样本、Chrome 验收、公共契约缺口与 S03 输入；[机器证据](wealth-os-fixed-data-browser-evidence.json)。
+- [切换与运行时验收背景](wealth-os-runtime-cutover.md)：早期发布包校验与阻断背景，当前开发结论由 S10 源码证据承接；非开发发布仍单独验收。
 - [基本运行控制台](wealth-os-run-console.md)：S09 的本人分页/深链、真实阶段/耗时、脱敏事件、提交/取消/重试/结果入口、Chrome 证据与 S10 输入。
 - [重试与中断恢复](wealth-os-run-recovery.md)：S08 的过期接管、有界重跑、原引用/投影恢复、本人新建重试与 S09 输入。
 - [结果保存与有界访问](wealth-os-result-storage.md)：S07 的公共 writer/reader、宿主容量与权限、固定样本和 S08 输入。
@@ -107,3 +114,5 @@
 - 仍被自动校验读取的文档属于当前工程契约，不应仅因名称含“legacy”而删除。
 - 已关闭记录只在机器门禁、迁移审计或回滚仍引用时保留；其它无当前用途的计划和过程资料直接删除，
   不建立新的 change log 或 archive 目录。
+
+- [OS-P01-S10 源码运行时验收](wealth-os-source-runtime.md)：当前 Gateway、运行身份、CI 断言、Chrome 与下一轮输入。

@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import uuid4
 
+from app.domain.data_preparation import DataPreparationSubmission
 from app.domain.program_run import (
     IdempotencyConflictError,
     InputSnapshotRef,
@@ -65,7 +66,7 @@ def submit_execution(
     *,
     owner: str,
     active: bool,
-    command: ExecutionSubmission,
+    command: ExecutionSubmission | DataPreparationSubmission,
     now: datetime,
     queue: str,
     storage_available: bool = True,
@@ -81,19 +82,28 @@ def submit_execution(
         raise ExecutionEnvironmentError("长期结果存储未配置。")
     environment_json = catalog.resolve(command.environment_profile_id)
     environment = json.loads(environment_json)
+    operation = command.operation if isinstance(command, DataPreparationSubmission) else OPERATION
+    if environment.get("operation", OPERATION) != operation:
+        raise ExecutionEnvironmentError("执行环境与请求操作不匹配。")
     input_hash = content_hash(json.loads(command.input_json))
     max_attempts = environment.get("execution_policy", {}).get("max_attempts", 1)
     spec = ProgramRunCreateSpec(
         owner_ref=owner,
         task_id=None,
         domain_run_ref=None,
-        runner=RunnerRef(RunnerType.PROGRAM, OPERATION, environment["adapter_hash"]),
+        runner=RunnerRef(RunnerType.PROGRAM, operation, environment["adapter_hash"]),
         input_snapshots=(
-            InputSnapshotRef("wealth-os", "risk_input", input_hash, "v1", input_hash),
+            InputSnapshotRef(
+                "wealth-os",
+                "data_preparation_input" if operation == "data.prepare" else "risk_input",
+                input_hash,
+                "v1",
+                input_hash,
+            ),
         ),
         configuration_hash=content_hash(
             {
-                "operation": OPERATION,
+                "operation": operation,
                 "max_attempts": max_attempts,
                 "queue": queue,
                 **({"persist_result": True} if command.persist_result else {}),
@@ -101,7 +111,7 @@ def submit_execution(
         ),
         environment_hash=content_hash(environment),
         queue=QueueSpec(queue, 50, now),
-        idempotency_namespace=f"{OPERATION}:{owner}",
+        idempotency_namespace=f"{operation}:{owner}",
         idempotency_key=command.idempotency_key,
         correlation_id=str(uuid4()),
         automation_plan_ref=None,

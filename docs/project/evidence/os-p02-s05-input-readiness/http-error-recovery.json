@@ -1,0 +1,30 @@
+{
+  "failure_status": 503,
+  "failure_response": {
+    "error": {
+      "code": "service_unavailable",
+      "title": "服务暂时不可用",
+      "message": "输入公共契约暂不可用，请核对源码与受管数据。",
+      "category": "service",
+      "suggestion": "请检查服务运行状态后重试。",
+      "retryable": true,
+      "diagnostics": {},
+      "request_id": "7db62561-2b74-4635-83bb-e6f8bb796108"
+    },
+    "detail": {
+      "code": "service_unavailable",
+      "title": "服务暂时不可用",
+      "message": "输入公共契约暂不可用，请核对源码与受管数据。",
+      "category": "service",
+      "suggestion": "请检查服务运行状态后重试。",
+      "retryable": true,
+      "diagnostics": {},
+      "request_id": "7db62561-2b74-4635-83bb-e6f8bb796108"
+    }
+  },
+  "recovered_status": 200,
+  "same_configuration_hash": true,
+  "same_public_report": true,
+  "changed_source_files_or_references": false,
+  "browser_verification": false
+}

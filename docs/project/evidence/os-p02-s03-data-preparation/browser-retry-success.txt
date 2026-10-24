@@ -1,0 +1,272 @@
+- generic "主侧边栏":
+  - list:
+    - link "WealthOS WealthAtlas 数字平台":
+      - /url: /home
+      - generic: WealthOS
+      - generic: WealthAtlas 数字平台
+  - generic: 主导航
+  - button "收起侧边栏":
+  - generic "一级导航":
+    - list:
+      - link "工作台":
+        - /url: /home
+        - generic: 工作台
+      - button "收起数据管理菜单" [expanded]:
+        - generic: 数据管理
+      - generic "数据管理包含 2 个入口":
+        - generic: "2"
+      - list "数据管理二级导航":
+        - link "外部数据源":
+          - /url: /data/sources
+          - generic: 外部数据源
+        - link "标准数据":
+          - /url: /data/assets
+          - generic: 标准数据
+      - button "展开投资研究菜单":
+        - generic: 投资研究
+      - generic "投资研究包含 7 个入口":
+        - generic: "7"
+      - button "展开量化分析菜单":
+        - generic: 量化分析
+      - generic "量化分析包含 4 个入口":
+        - generic: "4"
+      - button "展开组合管理菜单":
+        - generic: 组合管理
+      - generic "组合管理包含 4 个入口":
+        - generic: "4"
+      - button "展开风险管理菜单":
+        - generic: 风险管理
+      - generic "风险管理包含 4 个入口":
+        - generic: "4"
+      - button "展开投资决策菜单":
+        - generic: 投资决策
+      - generic "投资决策包含 4 个入口":
+        - generic: "4"
+      - button "展开复盘菜单":
+        - generic: 复盘
+      - generic "复盘包含 4 个入口":
+        - generic: "4"
+      - button "收起任务管理菜单" [expanded]:
+        - generic: 任务管理
+      - generic "任务管理包含 4 个入口":
+        - generic: "4"
+      - list "任务管理二级导航":
+        - link "需要我处理":
+          - /url: /tasks/attention
+          - generic: 需要我处理
+        - link "程序运行":
+          - /url: /tasks/runs
+          - generic: 程序运行
+        - link "通知":
+          - /url: /tasks/notifications
+          - generic: 通知
+        - link "全局搜索":
+          - /url: /tasks/search
+          - generic: 全局搜索
+      - button "展开设置菜单":
+        - generic: 设置
+      - generic "设置包含 7 个入口":
+        - generic: "7"
+  - list:
+    - link "准备任务管理验收":
+      - /url: /settings/security
+      - generic: 准备任务管理验收
+    - button "退出登录":
+      - generic: 退出登录
+  - button "切换侧边栏"
+- main:
+  - generic "上下文操作栏":
+    - button "切换侧边栏" [expanded]:
+      - generic: 切换侧边栏
+    - navigation "所在页面":
+      - list:
+        - generic: 任务管理
+        - generic: 程序运行
+    - generic "每日投资操作":
+      - text: 今日操作
+      - navigation "每日关键入口":
+        - link "风险检查":
+          - /url: /risk/issues
+          - text: 风险检查
+        - link "数据核验":
+          - /url: /data/assets
+          - text: 数据核验
+        - link "决策复盘":
+          - /url: /reviews/decisions
+          - text: 决策复盘
+    - button "打开 AI 助手":
+      - generic: AI 助手
+  - heading "程序运行" [level=1]
+  - generic: 查看风险计算与数据准备的执行状态、结果和恢复记录。
+  - group "页面快捷入口":
+    - button "发起风险计算":
+      - text: 发起风险计算
+    - button "刷新运行":
+      - text: 刷新运行
+  - heading "我的运行" [level=3]
+  - generic: 按创建时间从新到旧，每页最多 20 条。
+  - generic: 运行状态
+  - combobox "运行状态":
+    - generic: 全部状态
+  - table:
+    - rowgroup:
+      - row "运行 状态 尝试 排队 / 执行 创建时间 操作":
+        - columnheader "运行"
+        - columnheader "状态"
+        - columnheader "尝试"
+        - columnheader "排队 / 执行"
+        - columnheader "创建时间"
+        - columnheader "操作"
+    - rowgroup:
+      - row "数据准备 3aac2e6b 已成功 1 / 2 22 秒 / 3 秒 2026/10/24 18:04:45 查看运行 3aac2e6b-4d32-48e1-a370-e8b435d6d3da":
+        - cell "数据准备 3aac2e6b":
+          - paragraph: 数据准备
+          - paragraph: 3aac2e6b
+        - cell "已成功":
+          - generic: 已成功
+        - cell "1 / 2"
+        - cell "22 秒 / 3 秒"
+        - cell "2026/10/24 18:04:45"
+        - cell "查看运行 3aac2e6b-4d32-48e1-a370-e8b435d6d3da":
+          - link "查看运行 3aac2e6b-4d32-48e1-a370-e8b435d6d3da":
+            - /url: /tasks/runs?runId=3aac2e6b-4d32-48e1-a370-e8b435d6d3da#run-detail
+            - text: 详情
+      - row "数据准备 08e0c1d2 已取消 1 / 2 33 秒 / 0 秒 2026/10/24 18:04:03 查看运行 08e0c1d2-48f6-4511-962c-9b973bd39e87":
+        - cell "数据准备 08e0c1d2":
+          - paragraph: 数据准备
+          - paragraph: 08e0c1d2
+        - cell "已取消":
+          - generic: 已取消
+        - cell "1 / 2"
+        - cell "33 秒 / 0 秒"
+        - cell "2026/10/24 18:04:03"
+        - cell "查看运行 08e0c1d2-48f6-4511-962c-9b973bd39e87":
+          - link "查看运行 08e0c1d2-48f6-4511-962c-9b973bd39e87":
+            - /url: /tasks/runs?runId=08e0c1d2-48f6-4511-962c-9b973bd39e87#run-detail
+            - text: 详情
+      - row "数据准备 c0062d87 已成功 1 / 2 3 秒 / 3 秒 2026/10/24 17:54:26 查看运行 c0062d87-c71b-4e32-afbb-7cd6da4c7337":
+        - cell "数据准备 c0062d87":
+          - paragraph: 数据准备
+          - paragraph: c0062d87
+        - cell "已成功":
+          - generic: 已成功
+        - cell "1 / 2"
+        - cell "3 秒 / 3 秒"
+        - cell "2026/10/24 17:54:26"
+        - cell "查看运行 c0062d87-c71b-4e32-afbb-7cd6da4c7337":
+          - link "查看运行 c0062d87-c71b-4e32-afbb-7cd6da4c7337":
+            - /url: /tasks/runs?runId=c0062d87-c71b-4e32-afbb-7cd6da4c7337#run-detail
+            - text: 详情
+      - row "数据准备 aced8572 已成功 1 / 2 3 秒 / 3 秒 2026/10/24 17:53:07 查看运行 aced8572-7c91-48a6-a6c4-4e8309a358c1":
+        - cell "数据准备 aced8572":
+          - paragraph: 数据准备
+          - paragraph: aced8572
+        - cell "已成功":
+          - generic: 已成功
+        - cell "1 / 2"
+        - cell "3 秒 / 3 秒"
+        - cell "2026/10/24 17:53:07"
+        - cell "查看运行 aced8572-7c91-48a6-a6c4-4e8309a358c1":
+          - link "查看运行 aced8572-7c91-48a6-a6c4-4e8309a358c1":
+            - /url: /tasks/runs?runId=aced8572-7c91-48a6-a6c4-4e8309a358c1#run-detail
+            - text: 详情
+  - paragraph: 仅显示本人运行 · 每 5 秒刷新列表
+  - button "返回最新" [disabled]
+  - button "更早运行" [disabled]
+  - region "所选运行":
+    - heading "运行详情" [level=3]
+    - generic: 已成功
+    - generic: 3aac2e6b-4d32-48e1-a370-e8b435d6d3da
+    - term: 创建时间
+    - definition: 2026/10/24 18:04:45
+    - term: 排队累计
+    - definition: 22 秒
+    - term: 执行耗时
+    - definition: 3 秒
+    - term: 尝试次数
+    - definition: 1 / 2
+    - paragraph: 时间来自宿主记录，执行耗时包含中断等待，不代表处理器用时。状态采样于 2026/10/24 18:05:15。
+    - paragraph:
+      - text: 重试来源：
+      - link "08e0c1d2-48f6-4511-962c-9b973bd39e87":
+        - /url: /tasks/runs?runId=08e0c1d2-48f6-4511-962c-9b973bd39e87#run-detail
+    - generic "运行操作":
+      - button "刷新详情"
+    - heading "结果" [level=3]
+    - generic: 以下是已接收的展示投影。
+    - term: 标准数据类型
+    - definition: daily_prices
+    - term: 历史保真度
+    - definition: 当前重述
+    - term: 固定版本
+    - definition: sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171
+    - term: 原始计划
+    - definition: sha256:5cd86daa11f907271fca93d33c4b60ba76b2617994c24abc92687efecb4daa70
+    - term: 物理记录
+    - definition: 6 行
+    - term: 授权回读
+    - definition:
+      - link "查看固定数据版本":
+        - /url: /data/assets?item=cn_a_daily_bars&feature=storage
+    - paragraph: 标准数据由 WealthQuant 持久保存；中断后从已冻结的原始计划恢复发布。
+    - heading "尝试记录" [level=3]
+    - generic: 每次重跑独立计数；恢复已保存结果保留原尝试。
+    - table:
+      - rowgroup:
+        - row "尝试 状态 开始 / 结束":
+          - columnheader "尝试"
+          - columnheader "状态"
+          - columnheader "开始 / 结束"
+      - rowgroup:
+        - row "1 成功 2026/10/24 18:05:08 2026/10/24 18:05:12":
+          - cell "1"
+          - cell "成功":
+            - generic: 成功
+          - cell "2026/10/24 18:05:08 2026/10/24 18:05:12":
+            - text: 2026/10/24 18:05:08
+            - text: 2026/10/24 18:05:12
+    - heading "运行事件" [level=3]
+    - generic: 仅含本人可见的宿主事件，不包含进程原始输出。
+    - list:
+      - paragraph: 已接收本次尝试的执行结果。
+      - paragraph: 2026/10/24 18:05:12 · 第 1 次尝试
+      - paragraph: 运行状态或租约已更新。
+      - paragraph: 2026/10/24 18:05:12 · 第 1 次尝试
+      - paragraph: 运行状态或租约已更新。
+      - paragraph: 2026/10/24 18:05:11 · 第 1 次尝试
+      - paragraph: 运行状态或租约已更新。
+      - paragraph: 2026/10/24 18:05:10 · 第 1 次尝试
+      - paragraph: 运行状态或租约已更新。
+      - paragraph: 2026/10/24 18:05:09 · 第 1 次尝试
+      - paragraph: 运行状态或租约已更新。
+      - paragraph: 2026/10/24 18:05:09 · 第 1 次尝试
+      - paragraph: 运行状态或租约已更新。
+      - paragraph: 2026/10/24 18:05:08 · 第 1 次尝试
+      - paragraph: 运行消息已派发。
+      - paragraph: 2026/10/24 18:05:08 · 第 1 次尝试
+      - paragraph: 已登记固定输入与执行环境。
+      - paragraph: 2026/10/24 18:04:46 · 第 1 次尝试
+    - button "更早事件" [disabled]
+    - heading "冻结输入" [level=3]
+    - generic: 本次计算与重试使用同一份输入。
+    - generic: "{ \"connector_code\": \"tushare\", \"data_name\": \"daily_prices\", \"end\": \"2026-10-04\", \"execution_environment_id\": \"sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4\", \"history_mode\": \"current_restated\", \"item_code\": \"cn_a_daily_bars\", \"mode\": \"cache_only\", \"shared\": false, \"source_id\": \"67d001b8-5afa-49aa-b0fe-a7682ebea96b\", \"source_revision\": 1, \"start\": \"2026-10-01\", \"symbols\": [ \"000001.SZ\", \"600000.SH\" ], \"workspace_key\": \"190ba9bcdfa41017ca5dbf95dbd09ad84586ed63da40518f20ed20091f13b859\" }"
+    - heading "执行环境与身份" [level=3]
+    - generic: 通过固定环境调用 WealthQuant 基础库。
+    - term: 量化库
+    - definition: WealthQuant 0.2.0
+    - term: Python 与平台
+    - definition: 3.12.13 · linux-aarch64
+    - term: 运行指纹
+    - definition: fc260f0d58132e8ea1d607e082f8caf0ced09e363c8c28cf962f968f224fcca9
+    - term: 环境配置
+    - definition: sha256:83532ffd9ffccdf15500c8c312490b14b9070685549491b0b85fab0ff07411f3
+    - term: 源码提交
+    - definition: ca38162e57ecd9d10bb69493542a149aa9c37198
+    - term: 源码内容摘要
+    - definition: 7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de
+    - term: 开发依赖锁
+    - definition: e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868
+    - term: 恢复接管 / 投影版本
+    - definition: 0 / 1
+- region "Notifications alt+T"
+- alert

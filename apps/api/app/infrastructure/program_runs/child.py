@@ -1,9 +1,10 @@
-"""候选解释器入口：校验固定代码与 wheel，调用唯一 Gateway，返回有界宿主 DTO。"""
+"""候选解释器入口：校验固定调用代码与源码，调用唯一 Gateway，返回有界宿主 DTO。"""
 
 from __future__ import annotations
 
 import hashlib
 import json
+import platform
 import resource
 import sys
 import time
@@ -28,13 +29,9 @@ def run() -> dict[str, object]:
     ).hexdigest()
     if adapter != profile["adapter_hash"]:
         return {"error": "environment_mismatch"}
-    wheel = (
-        environment / "wheels" / f"wealth_quant-{profile['wealth_quant_version']}-py3-none-any.whl"
-    )
-    if hashlib.sha256(wheel.read_bytes()).hexdigest() != profile["wheel_sha256"]:
-        return {"error": "environment_mismatch"}
     sys.path.insert(0, str(api_root))
     from app.application.quant_gateway import (
+        QuantDataPreparationRequest,
         QuantGatewayArtifactError,
         QuantGatewayDependencyError,
         QuantGatewayIncompatibleError,
@@ -44,8 +41,24 @@ def run() -> dict[str, object]:
     from app.infrastructure.wealth_quant import WealthQuantGateway
 
     try:
+        from app.infrastructure.wealth_quant.source import verify_source_runtime
+
+        if (
+            platform.python_version() != profile["python"]
+            or sys.platform + "-" + platform.machine() != profile["platform"]
+        ):
+            return {"error": "environment_mismatch"}
+        current = verify_source_runtime(environment, profile["execution_environment_id"])
+        if (
+            profile.get("dependency_mode") != "source"
+            or current["git_commit"] != profile["source_commit"]
+            or current["source_tree_sha256"] != profile["source_tree_sha256"]
+        ):
+            return {"error": "environment_mismatch"}
         gateway = WealthQuantGateway(
-            runtime_root=environment / "storage" / "work",
+            runtime_root="/data-root"
+            if profile["operation"] == "data.prepare"
+            else "/candidate/storage/work",
             environment_root=environment,
             expected_environment_id=profile["execution_environment_id"],
         )
@@ -75,6 +88,18 @@ def run() -> dict[str, object]:
                 }
             return {"error": "artifact_invalid"}
         values = payload["input"]
+        if profile["operation"] == "data.prepare":
+            return {
+                "result": dict(
+                    gateway.prepare_data(
+                        QuantDataPreparationRequest(
+                            json.dumps(
+                                values, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                            )
+                        )
+                    )
+                )
+            }
         result = gateway.calculate_risk(
             QuantRiskRequest(
                 values["covariance"],
@@ -95,8 +120,20 @@ def run() -> dict[str, object]:
     except QuantGatewayArtifactError:
         return {"error": "artifact_invalid"}
     except QuantGatewayInputError:
-        return {"error": "input_invalid"}
-    except (QuantGatewayDependencyError, QuantGatewayIncompatibleError):
+        return {
+            "error": "data_archive_missing"
+            if profile["operation"] == "data.prepare"
+            else "input_invalid"
+        }
+    except (
+        QuantGatewayDependencyError,
+        QuantGatewayIncompatibleError,
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        ImportError,
+    ):
         return {"error": "environment_mismatch"}
 
 

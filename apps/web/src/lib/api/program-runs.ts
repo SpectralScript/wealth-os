@@ -6,9 +6,16 @@ import type {
   RunPage,
   RunSubmission,
   SavedResult,
+  DataPreparationOptions,
+  DataPreparationSubmission,
 } from "@/types/program-run";
 
 import { getJson, postJson } from "./core";
+
+export const fetchDataPreparationOptions = (token: string, signal?: AbortSignal) =>
+  getJson<DataPreparationOptions>("/api/v1/program-runs/data-preparations/options", token, signal);
+export const submitDataPreparation = (token: string, body: DataPreparationSubmission, key: string) =>
+  postJson<ExecutionRead, DataPreparationSubmission>("/api/v1/program-runs/data-preparations", body, token, { "Idempotency-Key": key });
 
 export const fetchRunEnvironments = (token: string, signal?: AbortSignal) =>
   getJson<RunEnvironment[]>(`/api/v1/program-runs/environments`, token, signal);

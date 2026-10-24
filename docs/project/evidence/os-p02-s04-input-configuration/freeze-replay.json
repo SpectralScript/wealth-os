@@ -1,0 +1,10 @@
+{
+  "same_configuration_hash": true,
+  "same_snapshot": true,
+  "single_configuration": true,
+  "single_audit": true,
+  "program_runs": 1,
+  "dataset_tasks_created": 0,
+  "configuration_id": "90918d00-a08b-52db-b44b-4d69aa4e3ce9",
+  "configuration_hash": "sha256:aeb16a724b19dc3441d9d682686b60d1a3ac8fa5784f0ab87c5582290d85216a"
+}

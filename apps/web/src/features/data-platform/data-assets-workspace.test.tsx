@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,57 +27,98 @@ beforeEach(() => {
   replace.mockReset();
 });
 
-describe("标准数据目录与 WealthQuant 事实切换", () => {
-  it("展示三级分类、主键和 WealthQuant Snapshot 入口", async () => {
+describe("固定数据版本浏览", () => {
+  it("未准入产品的准备深链只展示限制与浏览入口", async () => {
+    useClient({ listStandardData: vi.fn().mockResolvedValue({ ...standardDataPage, items: [{ ...standardDataPage.items[0], code: "cn_a_instruments", name: "A 股证券基本信息" }] }) });
+    renderWithQuery(<DataAssetsWorkspace initialFeature="prepare" initialItemCode="cn_a_instruments" />);
+    expect(await screen.findByText("该产品尚未接入数据准备")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "查看已有固定版本" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "提交数据准备" })).toBeNull();
+  });
+  it("保留三级分类并提供固定版本入口", async () => {
     useClient({ listStandardData: vi.fn().mockResolvedValue(standardDataPage) });
-
     renderWithQuery(<DataAssetsWorkspace />);
-
     expect(await screen.findByRole("button", { name: /股票.*1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /A 股.*1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /行情数据.*1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Snapshot 与分区/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /查询与接入/ })).toBeTruthy();
-    expect(screen.getAllByText("按主键幂等写入").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /固定数据版本/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /查询预览/ })).toBeTruthy();
   });
 
-  it("只读展示 WealthQuant L2 Snapshot、Parquet 和冻结的 L1 输入", async () => {
-    const listQuantDataSnapshots = vi.fn().mockResolvedValue(quantSnapshots);
-    useClient({
-      listStandardData: vi.fn().mockResolvedValue(standardDataPage),
-      listQuantDataSnapshots,
-    });
-
+  it("展示明确版本、未知单位、缺失与零，并消费签名游标翻页", async () => {
+    const previewFixedDataVersion = vi.fn()
+      .mockResolvedValueOnce({ version_id: versionId, query_hash: "sha256:query", columns: ["close", "volume"],
+        rows: [{ close: null, volume: 0 }], total_rows: 2, offset: 0, next_cursor: "signed-cursor", scanned_rows: 3, scanned_partitions: 1, source_identity: "sha256:source" })
+      .mockResolvedValueOnce({ version_id: versionId, query_hash: "sha256:query", columns: ["close", "volume"],
+        rows: [{ close: 42.5, volume: 101 }], total_rows: 2, offset: 1, next_cursor: null, scanned_rows: 3, scanned_partitions: 1, source_identity: "sha256:source" });
+    useClient({ listStandardData: vi.fn().mockResolvedValue(standardDataPage),
+      listFixedDataVersions: vi.fn().mockResolvedValue({ items: [reference], next_cursor: null }),
+      getFixedDataVersion: vi.fn().mockResolvedValue(detail), previewFixedDataVersion });
     renderWithQuery(<DataAssetsWorkspace />);
-    fireEvent.click(await screen.findByRole("button", { name: /Snapshot 与分区/ }));
-
+    fireEvent.click(await screen.findByRole("button", { name: /固定数据版本/ }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("heading", { name: "Snapshot 与分区 · A 股日行情" })).toBeTruthy();
-    expect(await within(dialog).findByText("m6_12_cn_a_daily_bars_v1")).toBeTruthy();
-    expect(within(dialog).getByText("month=2026-07")).toBeTruthy();
-    expect(within(dialog).getByText("1 个 Snapshot")).toBeTruthy();
-    expect(within(dialog).getByText("1 个分区引用")).toBeTruthy();
-    expect(listQuantDataSnapshots).toHaveBeenCalledWith("cn_a_daily_bars", expect.anything());
-    expect(within(dialog).queryByRole("button", { name: /物化|刷新|删除/ })).toBeNull();
+    expect(await within(dialog).findByRole("heading", { name: "版本详情 · 合成样本" })).toBeTruthy();
+    expect(within(dialog).getAllByText("未声明").length).toBeGreaterThan(0);
+    expect(within(dialog).getByText("完整历史")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "查询固定版本" }));
+    expect(await within(dialog).findByText("缺失")).toBeTruthy();
+    expect(within(dialog).getByRole("cell", { name: /^0$/ })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "下一页数据" }));
+    expect(await within(dialog).findByRole("cell", { name: "42.5" })).toBeTruthy();
+    expect(previewFixedDataVersion).toHaveBeenLastCalledWith("ref-1", expect.objectContaining({ cursor: "signed-cursor" }), expect.anything());
+    expect(within(dialog).queryByRole("button", { name: /物化|采集|删除/ })).toBeNull();
   });
 
-  it("查询与接入只给出 WealthQuant 公共包和有界读取语义", async () => {
-    const listQuantDataSnapshots = vi.fn().mockResolvedValue(quantSnapshots);
-    useClient({
-      listStandardData: vi.fn().mockResolvedValue(standardDataPage),
-      listQuantDataSnapshots,
-    });
-
+  it("可见版本为空时不访问旧 Snapshot 路径", async () => {
+    const old = vi.fn();
+    useClient({ listStandardData: vi.fn().mockResolvedValue(standardDataPage),
+      listFixedDataVersions: vi.fn().mockResolvedValue({ items: [], next_cursor: null }), listQuantDataSnapshots: old });
     renderWithQuery(<DataAssetsWorkspace />);
-    fireEvent.click(await screen.findByRole("button", { name: /查询与接入/ }));
-    const dialog = screen.getByRole("dialog");
-    expect(await within(dialog).findByText("独立 Python 包")).toBeTruthy();
-    expect(within(dialog).getByText("WealthOS 只读 API")).toBeTruthy();
-    expect(within(dialog).getByText(/读取必须绑定完整契约和有界分区/)).toBeTruthy();
-    expect(within(dialog).queryByRole("button", { name: /物化并固定/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /查询预览/ }));
+    expect(await screen.findByText("暂无可见固定版本")).toBeTruthy();
+    expect(old).not.toHaveBeenCalled();
   });
 
+  it("关闭返回原按钮，切换账号作用域后不复用私有版本缓存", async () => {
+    const methods = { listStandardData: vi.fn().mockResolvedValue(standardDataPage),
+      listFixedDataVersions: vi.fn().mockResolvedValue({ items: [{ ...reference, label: "本人私有样本", shared: false }], next_cursor: null }),
+      getFixedDataVersion: vi.fn().mockResolvedValue({ ...detail, reference: { ...reference, label: "本人私有样本", shared: false } }) };
+    useClient(methods, "user-a:admin");
+    renderWithQuery(<DataAssetsWorkspace />);
+    const trigger = await screen.findByRole("button", { name: /固定数据版本/ });
+    fireEvent.click(trigger);
+    expect(await screen.findByRole("heading", { name: "版本详情 · 本人私有样本" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^关闭$/ }));
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    useClient({ ...methods, listFixedDataVersions: vi.fn().mockResolvedValue({ items: [], next_cursor: null }) }, "user-b:viewer");
+    fireEvent.click(trigger);
+    expect(await screen.findByText("暂无可见固定版本")).toBeTruthy();
+    expect(screen.queryByText("本人私有样本")).toBeNull();
+  });
+
+  it("错误可以重试恢复，修改查询后清除旧结果", async () => {
+    const previewFixedDataVersion = vi.fn().mockRejectedValueOnce(new Error("有界查询未完成"))
+      .mockResolvedValueOnce({ version_id: versionId, query_hash: "sha256:query", columns: ["close"], rows: [], total_rows: 0, offset: 0, next_cursor: null, scanned_rows: 0, scanned_partitions: 0, source_identity: "sha256:source" });
+    useClient({ listStandardData: vi.fn().mockResolvedValue(standardDataPage),
+      listFixedDataVersions: vi.fn().mockResolvedValue({ items: [reference], next_cursor: null }),
+      getFixedDataVersion: vi.fn().mockResolvedValue(detail), previewFixedDataVersion });
+    renderWithQuery(<DataAssetsWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: /查询预览/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "查询固定版本" }));
+    expect(await screen.findByText("有界查询未完成")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /重试/ }));
+    expect(await screen.findByText("该范围没有记录")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("证券筛选"), { target: { value: "000001.SZ" } });
+    expect(screen.queryByText("该范围没有记录")).toBeNull();
+  });
 });
+
+const versionId = `sha256:${"1".repeat(64)}`;
+const reference = { id: "ref-1", item_code: "cn_a_daily_bars", version_id: versionId, label: "合成样本", shared: true, registered_at: "2026-10-24T00:00:00Z" };
+const detail = { reference, version_id: versionId, data_name: "os_fixture_daily_prices", kind: "standard", schema_hash: "sha256:spec", history_mode: "complete", fields: [
+  { name: "symbol", type: "string", unit: null, nullable: false },
+  { name: "trade_date", type: "date32[day]", unit: null, nullable: false },
+  { name: "close", type: "double", unit: "CNY/share", nullable: true },
+  { name: "volume", type: "int64", unit: null, nullable: true },
+], primary_key: ["symbol", "trade_date"], business_time_fields: ["trade_date"], known_at_field: "known_at", business_time_start: "2026-10-01", business_time_end: "2026-10-13", physical_rows: 25, partition_count: 1, encoded_bytes: 2272, upstream_versions: ["sha256:raw"], source_names: ["synthetic_local_fixture"], recipe_hash: "sha256:recipe", source_identity: "sha256:source" };
 
 function renderWithQuery(children: ReactNode) {
   const queryClient = new QueryClient({
@@ -90,10 +131,11 @@ function renderWithQuery(children: ReactNode) {
   );
 }
 
-function useClient(methods: Partial<DataPlatformClient>) {
+function useClient(methods: Partial<DataPlatformClient>, cacheScope = "test-user:viewer") {
   mockedUseDataPlatformClient.mockReturnValue({
     client: methods as DataPlatformClient,
     isAuthenticated: true,
+    cacheScope,
   });
 }
 
@@ -188,38 +230,3 @@ const standardDataPage: StandardDataItemPageRead = {
   ],
   total: 1,
 };
-
-const quantSnapshots = [
-  {
-    as_of: "2026-08-01T00:00:00Z",
-    byte_count: 4096,
-    created_at: "2026-08-01T00:01:00Z",
-    disposition: "canonical",
-    identity: {
-      asset_key: "cn_a_daily_bars",
-      contract_hash: `sha256:${"1".repeat(64)}`,
-      contract_version: 1,
-      layer: "standard",
-      manifest_hash: `sha256:${"2".repeat(64)}`,
-      snapshot_id: "m6_12_cn_a_daily_bars_v1",
-    },
-    input_snapshot_ids: ["m6_12_tushare_daily_l1_v1"],
-    partition_count: 1,
-    partitions: [
-      {
-        byte_count: 4096,
-        effective_end: "2026-08-01T00:00:00Z",
-        effective_start: "2026-07-01T00:00:00Z",
-        input_snapshot_ids: ["m6_12_tushare_daily_l1_v1"],
-        known_end: "2026-08-01T00:00:00Z",
-        known_start: "2026-07-01T00:00:00Z",
-        object_hash: `sha256:${"3".repeat(64)}`,
-        partition_key: { month: "2026-07" },
-        row_count: 1024,
-        schema_hash: `sha256:${"4".repeat(64)}`,
-      },
-    ],
-    quality_status: "pass",
-    row_count: 1024,
-  },
-];

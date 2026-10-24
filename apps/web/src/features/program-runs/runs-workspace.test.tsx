@@ -49,7 +49,11 @@ const environment: RunEnvironment = {
   wealth_quant_version: "0.2.0",
   python: "3.12.11",
   platform: "linux-aarch64",
-  wheel_sha256: "c".repeat(64),
+  dependency_mode: "source",
+  source_commit: "d".repeat(40),
+  source_tree_sha256: "c".repeat(64),
+  dependency_lock_sha256: "e".repeat(64),
+  wheel_sha256: null,
   dispatch_enabled: true,
   execution_enabled: true,
   result_storage_available: true,
@@ -190,6 +194,9 @@ describe("基本运行控制台", () => {
     mount();
     expect(await screen.findByText("sha256:original")).toBeTruthy();
     expect(screen.getByText("3 秒")).toBeTruthy();
+    expect(screen.getByText("源码提交")).toBeTruthy();
+    expect(screen.getByText(environment.source_commit!)).toBeTruthy();
+    expect(screen.queryByText("wheel 摘要")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText(/token_hash|locator|code_sha256/)).toBeNull();
     expect(screen.getByRole("button", { name: "读取原始结果" })).toBeTruthy();

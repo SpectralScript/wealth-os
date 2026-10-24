@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from uuid import uuid4
 
 from app.application.program_runs import (
+    EnvironmentCatalog,
     ExecutionEnvironmentError,
     ExecutionRecord,
     ExecutionRepository,
@@ -61,6 +62,7 @@ def retry_failure(
 
 def request_retry(
     repository: ExecutionRepository,
+    catalog: EnvironmentCatalog,
     *,
     owner: str,
     active: bool,
@@ -92,6 +94,7 @@ def request_retry(
         and parent.run.failures[-1].code not in TRANSIENT_CODES
     ):
         raise ProgramRunTransitionError("该失败不可按原输入重试，请修复原因并提交新请求。")
+    catalog.resolve(json.loads(parent.environment_json)["profile_id"])
     new_run = parent.run.create_recovery_run(
         run_id=str(uuid4()), idempotency_key=key, created_at=now
     )

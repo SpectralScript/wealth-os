@@ -46,6 +46,9 @@ export function failureMessage(code: string | null) {
     capacity_unavailable: "执行资源暂不可用，请稍后重试。",
     recovery_unavailable: "保存结果暂时无法验证，请核对存储与执行环境后重试。",
     input_invalid: "量化库拒绝了输入，请修正参数并重新发起计算。",
+    data_archive_missing: "原始归档未覆盖该证券或月份。请由维护者提供受管归档后重新提交；本轮不会联网采集。",
+    source_unavailable: "来源已停用、配置已变化或提交权限已撤回。请核对来源后提交新任务。",
+    data_access_conflict: "该固定版本已有不同的共享范围。请保留原授权范围；修改已有授权需单独管理。",
     environment_mismatch: "执行环境未通过身份核验，请联系维护者。",
     artifact_invalid:
       "保存结果或接收凭据未通过校验，请联系维护者核验原始记录。",

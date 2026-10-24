@@ -1,5 +1,8 @@
 # WealthOS 结果保存与有界访问
 
+> S10 源码迁移已完成开发范围验收。本页保留原轮次/旧装配说明，当前调用、读取和启用方式见[源码运行时验收](wealth-os-source-runtime.md)；不沿用本页旧 wheel 身份证明源码兼容。
+
+
 本文是 OS-P01-S07 的宿主契约，承接[进程隔离](wealth-os-process-isolation.md)和
 [Worker 调用](wealth-os-worker-execution.md)。实际 wheel、环境、源码、固定样本与验证证据记录于
 [S07 机器证据](wealth-os-result-storage-evidence.json)。S03、S06 的历史证据保留原有摘要，

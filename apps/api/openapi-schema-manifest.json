@@ -723,6 +723,346 @@
         ]
       }
     },
+    "/api/v1/data/input-configurations": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "input_configurations_api_v1_data_input_configurations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 36,
+              "pattern": "^[a-zA-Z0-9-]*$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/InputConfigurationPageRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "freeze_input_configuration_api_v1_data_input_configurations_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/InputConfigurationCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/InputConfigurationRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/input-configurations/options": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "input_configuration_options_api_v1_data_input_configurations_options_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/InputConfigurationOptionsRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/input-configurations/{configuration_id}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_input_configuration_api_v1_data_input_configurations__configuration_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "configuration_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/InputConfigurationRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/input-configurations/{configuration_id}/inspection": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "inspect_input_configuration_api_v1_data_input_configurations__configuration_id__inspection_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "configuration_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 36,
+              "pattern": "^[a-zA-Z0-9-]*$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/InputInspectionRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/input-configurations/{configuration_id}/materialize": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "materialize_input_configuration_api_v1_data_input_configurations__configuration_id__materialize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "configuration_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {}
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/data/source-connections/test": {
       "post": {
         "deprecated": false,
@@ -1331,6 +1671,202 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/StandardDataItemRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/versions": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_fixed_data_versions_api_v1_data_versions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "item_code",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FixedDataPageRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/versions/{reference_id}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_fixed_data_version_api_v1_data_versions__reference_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FixedDataVersionRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/versions/{reference_id}/preview": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "preview_fixed_data_version_api_v1_data_versions__reference_id__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/FixedDataPreviewCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FixedDataPreviewRead"
             }
           },
           "403": {
@@ -3607,6 +4143,69 @@
           "422": {
             "application/json": {
               "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/data-preparations": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "prepare_data_api_v1_program_runs_data_preparations_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPreparationCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/data-preparations/options": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "data_preparation_options_api_v1_program_runs_data_preparations_options_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPreparationOptionsRead"
             }
           }
         },
@@ -9139,6 +9738,89 @@
       ],
       "type": "object"
     },
+    "DataPreparationCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "environment_profile_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "shared": {
+          "default": false,
+          "type": "boolean"
+        },
+        "source_id": {
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "environment_profile_id",
+        "symbols",
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "DataPreparationOptionsRead": {
+      "properties": {
+        "can_submit": {
+          "type": "boolean"
+        },
+        "mode": {
+          "default": "cache_only",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/components/schemas/DataPreparationSourceRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "can_submit",
+        "sources"
+      ],
+      "type": "object"
+    },
+    "DataPreparationSourceRead": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "revision"
+      ],
+      "type": "object"
+    },
     "DataSourceCatalogRead": {
       "properties": {
         "allowed_actions": {
@@ -9395,6 +10077,24 @@
     },
     "ExecutionEnvironmentRead": {
       "properties": {
+        "dependency_lock_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dependency_mode": {
+          "default": "historical_wheel",
+          "enum": [
+            "source",
+            "historical_wheel"
+          ],
+          "type": "string"
+        },
         "dispatch_enabled": {
           "type": "boolean"
         },
@@ -9402,6 +10102,14 @@
           "type": "boolean"
         },
         "execution_environment_id": {
+          "type": "string"
+        },
+        "operation": {
+          "default": "risk.calculate",
+          "enum": [
+            "risk.calculate",
+            "data.prepare"
+          ],
           "type": "string"
         },
         "platform": {
@@ -9416,11 +10124,38 @@
         "result_storage_available": {
           "type": "boolean"
         },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_tree_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "wealth_quant_version": {
           "type": "string"
         },
         "wheel_sha256": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -9429,7 +10164,6 @@
         "wealth_quant_version",
         "python",
         "platform",
-        "wheel_sha256",
         "dispatch_enabled",
         "execution_enabled",
         "result_storage_available"
@@ -9535,6 +10269,431 @@
         "ERROR"
       ],
       "type": "string"
+    },
+    "FixedDataPageRead": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/FixedDataReferenceRead"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "FixedDataPreviewCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 50.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "range_end": {
+          "format": "date",
+          "type": "string"
+        },
+        "range_field": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "range_start": {
+          "format": "date",
+          "type": "string"
+        },
+        "revision_view": {
+          "default": "latest_within_version",
+          "enum": [
+            "latest_within_version",
+            "physical_history",
+            "point_in_time"
+          ],
+          "type": "string"
+        },
+        "symbol_field": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        }
+      },
+      "required": [
+        "range_field",
+        "range_start",
+        "range_end",
+        "columns"
+      ],
+      "type": "object"
+    },
+    "FixedDataPreviewRead": {
+      "properties": {
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "query_hash": {
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "scanned_partitions": {
+          "type": "integer"
+        },
+        "scanned_rows": {
+          "type": "integer"
+        },
+        "source_identity": {
+          "type": "string"
+        },
+        "total_rows": {
+          "type": "integer"
+        },
+        "version_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version_id",
+        "query_hash",
+        "columns",
+        "rows",
+        "total_rows",
+        "offset",
+        "next_cursor",
+        "scanned_rows",
+        "scanned_partitions",
+        "source_identity"
+      ],
+      "type": "object"
+    },
+    "FixedDataReferenceRead": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "registered_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "shared": {
+          "type": "boolean"
+        },
+        "version_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "item_code",
+        "version_id",
+        "label",
+        "shared",
+        "registered_at"
+      ],
+      "type": "object"
+    },
+    "FixedDataVersionRead": {
+      "properties": {
+        "business_time_end": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "business_time_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "business_time_start": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data_name": {
+          "type": "string"
+        },
+        "encoded_bytes": {
+          "type": "integer"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/components/schemas/SourceApiFieldRead"
+          },
+          "type": "array"
+        },
+        "history_mode": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "known_at_field": {
+          "type": "string"
+        },
+        "partition_count": {
+          "type": "integer"
+        },
+        "physical_rows": {
+          "type": "integer"
+        },
+        "primary_key": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "recipe_hash": {
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/components/schemas/FixedDataReferenceRead"
+        },
+        "schema_hash": {
+          "type": "string"
+        },
+        "source_identity": {
+          "type": "string"
+        },
+        "source_names": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "upstream_versions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "version_id",
+        "data_name",
+        "kind",
+        "schema_hash",
+        "history_mode",
+        "fields",
+        "primary_key",
+        "business_time_fields",
+        "known_at_field",
+        "business_time_start",
+        "business_time_end",
+        "physical_rows",
+        "encoded_bytes",
+        "partition_count",
+        "upstream_versions",
+        "source_names",
+        "recipe_hash",
+        "source_identity"
+      ],
+      "type": "object"
+    },
+    "FrozenInputRead": {
+      "properties": {
+        "contract": {
+          "const": "wealth-os.input-configuration/v1",
+          "type": "string"
+        },
+        "data_name": {
+          "type": "string"
+        },
+        "definitions": {
+          "items": {
+            "$ref": "#/components/schemas/InputDefinitionRead"
+          },
+          "type": "array"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/components/schemas/SourceApiFieldRead"
+          },
+          "type": "array"
+        },
+        "history_mode": {
+          "type": "string"
+        },
+        "item_code": {
+          "const": "cn_a_daily_bars",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "query_hash": {
+          "type": "string"
+        },
+        "recipe_hash": {
+          "type": "string"
+        },
+        "reference_id": {
+          "type": "string"
+        },
+        "schema_hash": {
+          "type": "string"
+        },
+        "selection": {
+          "$ref": "#/components/schemas/InputConfigurationCreate"
+        },
+        "source_binding": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/InputSourceBindingRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_identity": {
+          "type": "string"
+        },
+        "source_names": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract",
+        "name",
+        "reference_id",
+        "item_code",
+        "version_id",
+        "data_name",
+        "schema_hash",
+        "recipe_hash",
+        "history_mode",
+        "source_names",
+        "source_binding",
+        "fields",
+        "selection",
+        "definitions",
+        "query_hash",
+        "source_identity"
+      ],
+      "type": "object"
     },
     "FutuOpenDCashDividendImportCreate": {
       "properties": {
@@ -10509,6 +11668,594 @@
       ],
       "type": "object"
     },
+    "InputAffectedConfigurationRead": {
+      "properties": {
+        "configuration_hash": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "configuration_hash"
+      ],
+      "type": "object"
+    },
+    "InputBlockerRead": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "owner",
+        "message"
+      ],
+      "type": "object"
+    },
+    "InputConfigurationCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "features": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 1,
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "reference_id": {
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "required_history_mode": {
+          "default": "current_restated",
+          "enum": [
+            "complete",
+            "current_restated"
+          ],
+          "type": "string"
+        },
+        "revision_view": {
+          "default": "latest_within_version",
+          "enum": [
+            "latest_within_version",
+            "point_in_time"
+          ],
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array"
+        },
+        "universe": {
+          "default": "explicit",
+          "enum": [
+            "explicit",
+            "research",
+            "deployable"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reference_id",
+        "symbols",
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "InputConfigurationOptionsRead": {
+      "properties": {
+        "blockers": {
+          "items": {
+            "$ref": "#/components/schemas/InputBlockerRead"
+          },
+          "type": "array"
+        },
+        "can_freeze": {
+          "type": "boolean"
+        },
+        "dataset_status": {
+          "const": "blocked",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/InputDefinitionRead"
+          },
+          "type": "array"
+        },
+        "source_identity": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_identity",
+        "items",
+        "can_freeze",
+        "dataset_status",
+        "blockers"
+      ],
+      "type": "object"
+    },
+    "InputConfigurationPageRead": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/InputConfigurationSummaryRead"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "InputConfigurationRead": {
+      "properties": {
+        "blockers": {
+          "items": {
+            "$ref": "#/components/schemas/InputBlockerRead"
+          },
+          "type": "array"
+        },
+        "configuration_hash": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "dataset_id": {
+          "type": "null"
+        },
+        "dataset_status": {
+          "const": "blocked",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "reused": {
+          "type": "boolean"
+        },
+        "snapshot": {
+          "$ref": "#/components/schemas/FrozenInputRead"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "configuration_hash",
+        "created_at",
+        "reused",
+        "snapshot",
+        "dataset_id",
+        "dataset_status",
+        "blockers"
+      ],
+      "type": "object"
+    },
+    "InputConfigurationSummaryRead": {
+      "properties": {
+        "configuration_hash": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "configuration_hash",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "InputDefinitionRead": {
+      "properties": {
+        "declaration_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "definition_hash": {
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/components/schemas/SourceApiFieldRead"
+          },
+          "type": "array"
+        },
+        "input_assets": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "universes",
+            "features",
+            "labels"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "definition_hash",
+        "description",
+        "fields",
+        "declaration_reason",
+        "input_assets"
+      ],
+      "type": "object"
+    },
+    "InputDependencyRead": {
+      "properties": {
+        "asset": {
+          "type": "string"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "selected_source_only",
+            "not_bound"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "definition",
+        "asset",
+        "status"
+      ],
+      "type": "object"
+    },
+    "InputImpactRead": {
+      "properties": {
+        "configurations": {
+          "items": {
+            "$ref": "#/components/schemas/InputAffectedConfigurationRead"
+          },
+          "type": "array"
+        },
+        "downstream_status": {
+          "const": "not_admitted",
+          "type": "string"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "producer_run": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/InputProducerRunRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scope": {
+          "const": "own_configurations_for_this_reference",
+          "type": "string"
+        },
+        "total_configurations": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scope",
+        "configurations",
+        "total_configurations",
+        "next_cursor",
+        "producer_run",
+        "downstream_status",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "InputInspectionRead": {
+      "properties": {
+        "blockers": {
+          "items": {
+            "$ref": "#/components/schemas/InputBlockerRead"
+          },
+          "type": "array"
+        },
+        "configuration_hash": {
+          "type": "string"
+        },
+        "configuration_id": {
+          "type": "string"
+        },
+        "dependencies": {
+          "items": {
+            "$ref": "#/components/schemas/InputDependencyRead"
+          },
+          "type": "array"
+        },
+        "execution_status": {
+          "const": "blocked",
+          "type": "string"
+        },
+        "history_notice": {
+          "type": "string"
+        },
+        "impact": {
+          "$ref": "#/components/schemas/InputImpactRead"
+        },
+        "integrity_scope": {
+          "const": "root_partitions_and_lineage_metadata",
+          "type": "string"
+        },
+        "readiness": {
+          "$ref": "#/components/schemas/InputReadinessRead"
+        },
+        "recovery": {
+          "$ref": "#/components/schemas/InputRecoveryRead"
+        },
+        "source": {
+          "$ref": "#/components/schemas/InputSourceInspectionRead"
+        }
+      },
+      "required": [
+        "configuration_id",
+        "configuration_hash",
+        "execution_status",
+        "readiness",
+        "blockers",
+        "source",
+        "integrity_scope",
+        "history_notice",
+        "dependencies",
+        "impact",
+        "recovery"
+      ],
+      "type": "object"
+    },
+    "InputLineageSourceRead": {
+      "properties": {
+        "data_name": {
+          "type": "string"
+        },
+        "raw_version_id": {
+          "type": "string"
+        },
+        "retrieved_at": {
+          "type": "string"
+        },
+        "row_count": {
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "source_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "source_name",
+        "data_name",
+        "raw_version_id",
+        "retrieved_at",
+        "row_count"
+      ],
+      "type": "object"
+    },
+    "InputLineageVersionRead": {
+      "properties": {
+        "data_name": {
+          "type": "string"
+        },
+        "declared_history_mode": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "recipe_hash": {
+          "type": "string"
+        },
+        "source_snapshot_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "upstream_versions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version_id",
+        "data_name",
+        "kind",
+        "declared_history_mode",
+        "recipe_hash",
+        "upstream_versions",
+        "source_snapshot_ids"
+      ],
+      "type": "object"
+    },
+    "InputProducerRunRead": {
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "status"
+      ],
+      "type": "object"
+    },
+    "InputReadinessRead": {
+      "properties": {
+        "coverage": {
+          "type": "null"
+        },
+        "missing": {
+          "type": "null"
+        },
+        "ready": {
+          "type": "null"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "const": "not_evaluated",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "ready",
+        "coverage",
+        "missing",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "InputRecoveryRead": {
+      "properties": {
+        "can_freeze": {
+          "type": "boolean"
+        },
+        "can_prepare": {
+          "type": "boolean"
+        },
+        "notice": {
+          "type": "string"
+        },
+        "preserves_old_references": {
+          "const": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "can_prepare",
+        "can_freeze",
+        "preserves_old_references",
+        "notice"
+      ],
+      "type": "object"
+    },
     "InputSnapshotRefRead": {
       "additionalProperties": false,
       "properties": {
@@ -10534,6 +12281,66 @@
         "object_id",
         "version",
         "content_hash"
+      ],
+      "type": "object"
+    },
+    "InputSourceBindingRead": {
+      "properties": {
+        "preparation_run_id": {
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "source_revision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "preparation_run_id",
+        "source_id",
+        "source_revision"
+      ],
+      "type": "object"
+    },
+    "InputSourceInspectionRead": {
+      "properties": {
+        "history_mode": {
+          "type": "string"
+        },
+        "source_identity": {
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/components/schemas/InputLineageSourceRead"
+          },
+          "type": "array"
+        },
+        "verification_query_hash": {
+          "type": "string"
+        },
+        "verified_rows": {
+          "type": "integer"
+        },
+        "version_id": {
+          "type": "string"
+        },
+        "versions": {
+          "items": {
+            "$ref": "#/components/schemas/InputLineageVersionRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "version_id",
+        "history_mode",
+        "versions",
+        "sources",
+        "verified_rows",
+        "verification_query_hash",
+        "source_identity"
       ],
       "type": "object"
     },
@@ -18444,8 +20251,11 @@
           "type": "object"
         },
         "operation": {
-          "const": "risk.calculate",
           "default": "risk.calculate",
+          "enum": [
+            "risk.calculate",
+            "data.prepare"
+          ],
           "type": "string"
         },
         "persist_result": {
@@ -18678,6 +20488,24 @@
     },
     "RunConsoleEnvironment": {
       "properties": {
+        "dependency_lock_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dependency_mode": {
+          "default": "historical_wheel",
+          "enum": [
+            "source",
+            "historical_wheel"
+          ],
+          "type": "string"
+        },
         "execution_environment_id": {
           "type": "string"
         },
@@ -18690,11 +20518,38 @@
         "python": {
           "type": "string"
         },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_tree_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "wealth_quant_version": {
           "type": "string"
         },
         "wheel_sha256": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -18702,8 +20557,7 @@
         "execution_environment_id",
         "wealth_quant_version",
         "python",
-        "platform",
-        "wheel_sha256"
+        "platform"
       ],
       "type": "object"
     },
@@ -19287,6 +21141,36 @@
       },
       "type": "object"
     },
+    "SourceApiFieldRead": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "nullable",
+        "unit"
+      ],
+      "type": "object"
+    },
     "SourceApiGroupRead": {
       "properties": {
         "apis": {
@@ -19344,10 +21228,27 @@
           },
           "type": "array"
         },
+        "data_fields": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/SourceApiFieldRead"
+          },
+          "type": "array"
+        },
         "display_name": {
           "type": "string"
         },
         "documentation_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history_mode": {
           "anyOf": [
             {
               "type": "string"
@@ -19368,6 +21269,16 @@
             "$ref": "#/components/schemas/SourceApiStandardDataReferenceRead"
           },
           "type": "array"
+        },
+        "schema_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "source_replica_asset_keys": {
           "items": {
@@ -19400,6 +21311,56 @@
       "required": [
         "item_code",
         "item_name"
+      ],
+      "type": "object"
+    },
+    "SourceAvailabilityRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "dependency_missing",
+            "not_configured",
+            "disabled",
+            "source_failed",
+            "not_integrated",
+            "available"
+          ],
+          "type": "string"
+        },
+        "configuration_state": {
+          "enum": [
+            "not_configured",
+            "disabled",
+            "configured"
+          ],
+          "type": "string"
+        },
+        "dependency_installed": {
+          "type": "boolean"
+        },
+        "execution_admitted": {
+          "type": "boolean"
+        },
+        "health_status": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "unhealthy",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "dependency_installed",
+        "configuration_state",
+        "execution_admitted",
+        "health_status"
       ],
       "type": "object"
     },
@@ -19575,6 +21536,16 @@
         },
         "package_version": {
           "type": "string"
+        },
+        "source_identity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -19601,6 +21572,16 @@
         },
         "api_count": {
           "type": "integer"
+        },
+        "availability": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SourceAvailabilityRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "capability_schema": {
           "additionalProperties": true,

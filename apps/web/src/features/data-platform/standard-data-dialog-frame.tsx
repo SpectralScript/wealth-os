@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,12 +24,14 @@ export function StandardDataDialogFrame({
   children,
   description,
   size = "default",
+  returnFocusRef,
   surface = "frame",
   title,
 }: {
   children: ReactNode;
   description: ReactNode;
   size?: StandardDataDialogSize;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   surface?: "child" | "frame";
   title: ReactNode;
 }) {
@@ -39,7 +41,7 @@ export function StandardDataDialogFrame({
   return (
     <DialogContent
       className={cn(
-        "flex max-h-[calc(100dvh-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0",
+        "flex max-h-[calc(100dvh-2rem)] max-w-none flex-col gap-0 overflow-clip p-0",
         widthBySize[size],
       )}
       onOpenAutoFocus={(event) => {
@@ -48,6 +50,12 @@ export function StandardDataDialogFrame({
           scrollRef.current.scrollTop = 0;
         }
         contentRef.current?.focus();
+      }}
+      onCloseAutoFocus={(event) => {
+        if (returnFocusRef?.current?.isConnected) {
+          event.preventDefault();
+          returnFocusRef.current.focus({ preventScroll: true });
+        }
       }}
       ref={contentRef}
     >

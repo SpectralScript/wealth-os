@@ -119,6 +119,13 @@ _DEFAULT_DEFINITIONS: Final[dict[str, ErrorDefinition]] = {
         "请检查数据平台 API 和连接器运行环境后重试。",
         True,
     ),
+    "fixed_data_invalid": ErrorDefinition(
+        "固定数据无法读取",
+        "固定版本或其上游、分区缺失或损坏。",
+        "data_quality",
+        "请联系管理员恢复受管数据，再刷新版本或重新查询；不要替换为其他版本冒充原引用。",
+        False,
+    ),
     "access_conflict": ErrorDefinition(
         "数据访问发生冲突",
         "数据版本或访问证据已经变化。",

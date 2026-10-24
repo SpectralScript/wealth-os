@@ -2,7 +2,7 @@
 
 类型：目标事实所有权与模型迁移台账
 状态：维护中
-最后核验：2026-10-24（S09 本人运行控制台）
+最后核验：2026-10-24（P02-S04 宿主输入配置与 Dataset 边界）
 计划引用更新：2026-09-12
 本文把[目标领域模型](../overview/domain-model.md)与当前 SQLAlchemy ORM 对象逐一对应，定义唯一写入所有者、跨模块只读方式、重叠事实和迁移方向。需求来源见[需求追踪矩阵](wealth-os-requirement-traceability.md)，能力级处置见[当前能力处置清单](wealth-os-current-capability-inventory.md)，owner 内部与跨 owner 状态边界见[状态语义目录](wealth-os-state-semantics.md)，跨模块当前页面的分流见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
@@ -16,6 +16,8 @@
 WealthOS 供给运行环境和存储，调用公开接口，并管理容量、权限、备份与恢复。纯计算可以只返回内存结果，
 平台保存调用记录或展示投影不要求伪造技术 Run；需要长期留证时按公开编解码/写入契约保存。一个 ProgramRun
 可关联零个、一个或多个技术 Run；宿主 attempt/检查点不等于算法状态，不能自行改写或宣称可续算。
+
+S04 新增 `InputConfiguration` 由 WealthOS 唯一拥有：它是名称、精确授权来源、选择、公共定义 hash 与环境的不可变业务配置。`configuration_hash` 属于宿主契约，不是 Dataset/Snapshot 身份；技术 Dataset 的创建、内容身份和 writer 仍由 WealthQuant 提供。当前未准入 Dataset 桥接时返回空技术引用并明确阻断，配置保存不产生技术 Run 或计算任务。0135 的 `preparation_run_id` 只是既有授权引用与宿主准备运行的关联，详见[输入配置边界](wealth-os-input-configuration.md)。
 
 ## 所有权规则
 
@@ -98,6 +100,8 @@ M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果
 | OWN-CUR-044 | `models/source_control.py` | `SourceControlConnection`、`SourceControlHealthObservation`、`SourceControlAuditEvent` | 平台来源授权配置、健康投影和审计 | OWN-TGT-DATA | 不得与 WealthQuant SourceStream、payload、Snapshot 或质量事实重叠 | 复用 | `application/source_control.py` | `/data/sources`、Data Worker | M6.18B 已拆入普通平台库；来源执行只经 QuantGateway |
 
 | OWN-CUR-045 | `models/program_run.py` | `ProgramRunRecord` | 宿主执行请求、输入/环境快照、五态及嵌入 attempt | OWN-TGT-RUN | 不存量化算法状态，不与旧 JobRun 双写 | 复用 | `application/program_runs.py` | `/program-runs` 本人分页、`/{run_id}/console` 安全详情及 `/events` 脱敏事件 | S06 已接容器隔离、取消/回收审计，保留既有 Worker 与同表发件箱；S07—S08 已实现保存、读取与恢复；S09 用创建时间索引接通控制台，不改运行终态 |
+| OWN-CUR-046 | `models/fixed_data.py` | `FixedDataAccessReference` | 固定技术版本的平台授权、标签与标准产品引用 | OWN-TGT-PLATFORM | 不保存 Schema、正文、分区索引、来源采集或修订事实；授权引用 ID 不能冒充 DataVersionId | 复用 | `application/fixed_data.py` 的受信任宿主登记，无浏览器 writer | `/data/versions` 列表、详情与有界预览 | P02-S03 已将公共准备结果在运行接收事务登记为精确版本及受管目录引用；原始计划正文由公共 ArtifactStore 保存，不复制技术目录 |
+| OWN-CUR-047 | `models/input_configuration.py` | `InputConfiguration` | 精确来源与公共定义选择的不可变宿主配置 | OWN-TGT-PLATFORM | configuration_hash 属于宿主业务契约，不是 Dataset/Snapshot 身份；技术 Dataset 继续只由 WealthQuant 写入 | 复用 | `application/input_configuration.py` 校验、去重和审计 | `/data/input-configurations` 本人列表、授权回读及检查投影 | S04 已实现配置冻结；S05 只读投影公共血缘、内容验真和本人影响绑定，不持久化第二份质量事实；INPUT-G01/02 阻断实际 Dataset，0135 保留源引用和宿主准备关联 |
 
 ## 重叠事实消除清单
 

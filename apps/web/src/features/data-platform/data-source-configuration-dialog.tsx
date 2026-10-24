@@ -121,8 +121,8 @@ export function DataSourceConfigurationDialog({
       void queryClient.invalidateQueries({ queryKey: dataPlatformQueryKeys.sources.all() });
       notify({
         message: configured.source.enabled
-          ? "数据源配置已保存，定期健康检查保持启用。"
-          : "数据源配置已保存。启用后系统才会读取数据并定期检查连接。",
+          ? "来源配置已保存，授权状态保持启用；实际执行以已接通能力为准。"
+          : "来源配置已保存并保持禁用，可在确认配置后显式启用授权。",
         variant: "success",
       });
       onOpenChange(false);
@@ -142,7 +142,7 @@ export function DataSourceConfigurationDialog({
         <DialogHeader>
           <DialogTitle>配置 {connectorName}</DialogTitle>
           <DialogDescription>
-            配置平台凭证引用、授权环境和健康检查周期。配置本身不会自动启用；连接测试由 WealthQuant 来源适配器执行。
+            配置平台凭证引用、授权环境和健康检查周期。保存不会联网或自动启用；在线测试按已接入能力开放。
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit}>
@@ -152,6 +152,7 @@ export function DataSourceConfigurationDialog({
                 <FieldLabel htmlFor="source-config-name">配置名称</FieldLabel>
                 <Input
                   id="source-config-name"
+                  autoComplete="off"
                   onChange={(event) =>
                     setForm((current) => ({ ...current, name: event.target.value }))
                   }
@@ -235,7 +236,7 @@ export function DataSourceConfigurationDialog({
                   type="number"
                   value={form.healthCheckIntervalMinutes}
                 />
-                <FieldDescription>启用后生效，最短 5 分钟，最长 7 天。</FieldDescription>
+                <FieldDescription>接通检查能力且启用后生效，最短 5 分钟，最长 7 天。</FieldDescription>
               </Field>
             </div>
 
@@ -255,7 +256,7 @@ export function DataSourceConfigurationDialog({
               <Button onClick={() => onOpenChange(false)} type="button" variant="outline">
                 取消
               </Button>
-              <Button
+              {connector?.capability_schema.probe_supported === true ? <Button
                 disabled={testMutation.isPending || saveMutation.isPending}
                 onClick={() => {
                   setFormError(null);
@@ -265,7 +266,7 @@ export function DataSourceConfigurationDialog({
                 variant="outline"
               >
                 {testMutation.isPending ? "正在测试" : "测试配置"}
-              </Button>
+              </Button> : null}
               <Button disabled={saveMutation.isPending} type="submit">
                 {saveMutation.isPending ? "正在保存" : "保存配置"}
               </Button>

@@ -1,0 +1,68 @@
+{
+  "unauthenticated": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "permission_denied",
+        "title": "权限不足",
+        "message": "Not authenticated",
+        "category": "authorization",
+        "suggestion": "请确认登录账号和所需角色；如需提升权限，请联系管理员。",
+        "retryable": false,
+        "diagnostics": {},
+        "request_id": "56df989f-f5cd-4771-b3c1-fe51c59a8102"
+      },
+      "detail": "Not authenticated"
+    }
+  },
+  "viewer_write": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "permission_denied",
+        "title": "权限不足",
+        "message": "当前主体无权配置数据来源。",
+        "category": "authorization",
+        "suggestion": "请确认登录账号和所需角色；如需提升权限，请联系管理员。",
+        "retryable": false,
+        "diagnostics": {},
+        "request_id": "5aed598c-f22a-4663-99b2-e2d299e3747a"
+      },
+      "detail": {
+        "code": "permission_denied",
+        "title": "权限不足",
+        "message": "当前主体无权配置数据来源。",
+        "category": "authorization",
+        "suggestion": "请确认登录账号和所需角色；如需提升权限，请联系管理员。",
+        "retryable": false,
+        "diagnostics": {},
+        "request_id": "5aed598c-f22a-4663-99b2-e2d299e3747a"
+      }
+    }
+  },
+  "probe_unadmitted": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "service_unavailable",
+        "title": "服务暂时不可用",
+        "message": "当前仅接通来源能力目录，在线连接测试将在受控来源执行轮次接入。",
+        "category": "service",
+        "suggestion": "请检查服务运行状态后重试。",
+        "retryable": true,
+        "diagnostics": {},
+        "request_id": "28dad3fc-7ba5-4e61-83d3-d2ece22c7670"
+      },
+      "detail": {
+        "code": "service_unavailable",
+        "title": "服务暂时不可用",
+        "message": "当前仅接通来源能力目录，在线连接测试将在受控来源执行轮次接入。",
+        "category": "service",
+        "suggestion": "请检查服务运行状态后重试。",
+        "retryable": true,
+        "diagnostics": {},
+        "request_id": "28dad3fc-7ba5-4e61-83d3-d2ece22c7670"
+      }
+    }
+  }
+}

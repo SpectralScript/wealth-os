@@ -7,10 +7,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MIGRATION = (
-    ROOT
-    / "apps/api/alembic/versions/20260820_0127_database_structure_cleanup.py"
-)
+MIGRATION = ROOT / "apps/api/alembic/versions/20260820_0127_database_structure_cleanup.py"
 DOCUMENT = ROOT / "docs/project/wealth-os-m6-20-database-structure-cleanup.md"
 
 REMOVED_OBJECTS = frozenset(
@@ -68,8 +65,7 @@ def main() -> int:
         "apps/api/app/models/auth.py": 'UniqueConstraint("id", name="uq_audit_logs_id")',
         "apps/api/app/models/ledger.py": '"ix_portfolio_ledger_snapshots_latest"',
         "apps/api/app/models/source_control.py": (
-            "connector_code: Mapped[str] = mapped_column("
-            "String(96), nullable=False, index=True)"
+            "connector_code: Mapped[str] = mapped_column(String(96), nullable=False, index=True)"
         ),
     }
     for relative_path, marker in forbidden_model_markers.items():
@@ -78,8 +74,7 @@ def main() -> int:
             errors.append(f"ORM 重新声明冗余结构：{relative_path}:{marker}。")
 
     broker_migration = (
-        ROOT
-        / "apps/api/alembic/versions/20260718_0042_broker_events_reconciliation.py"
+        ROOT / "apps/api/alembic/versions/20260718_0042_broker_events_reconciliation.py"
     ).read_text(encoding="utf-8")
     broker_upgrade = broker_migration.split("def downgrade()", 1)[0]
     for marker in (
@@ -90,15 +85,14 @@ def main() -> int:
             errors.append(f"绿地 migration 重新创建已退役订单结构：{marker}。")
 
     workflow_migration = (
-        ROOT
-        / "apps/api/alembic/versions/20260809_0116_wealthos_workflow_runtime.py"
+        ROOT / "apps/api/alembic/versions/20260809_0116_wealthos_workflow_runtime.py"
     ).read_text(encoding="utf-8")
     if 'sa.Column("run_number", sa.String(40), nullable=False, unique=True)' in workflow_migration:
         errors.append("绿地 Workflow migration 重新创建重复唯一约束。")
 
     migration_test = (ROOT / "apps/api/tests/test_migrations.py").read_text(encoding="utf-8")
     for marker in (
-        'FINAL_REVISION = "20260820_0127"',
+        'FINAL_REVISION = "20261024_0135"',
         "REMOVED_REDUNDANT_INDEXES",
         "REQUIRED_CURRENT_INDEXES",
     ):
@@ -115,7 +109,7 @@ def main() -> int:
         return 1
     print(
         "WealthOS M6.20 门禁通过：12 个失效/冗余索引与约束已清除，"
-        "10 个当前 ORM 索引已补齐，绿地 head 固定为 20260820_0127。"
+        "10 个当前 ORM 索引已补齐，0127 清理约束保留，当前输入配置迁移 head 为 20261024_0135。"
     )
     return 0
 

@@ -1,0 +1,1 @@
+{"qa_directory": "/private/tmp/wealth-os-p02-s05-qa", "containers": ["wealth-os-p02-readiness-postgres", "wealth-os-p02-readiness-redis"], "processes": {"api": 24161, "worker": 24162, "beat": 24163, "web": 24164}, "api": "http://127.0.0.1:8114", "web": "http://127.0.0.1:3114"}

@@ -1,0 +1,78 @@
+"""现有平台执行器的数据目录借用与互斥；不另建队列或 Worker。"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from app.application.program_run_worker import CancellationRequested
+from app.application.program_runs import ExecutionRecord
+from app.application.quant_gateway import QuantGatewayError
+from app.infrastructure.program_runs.isolation import DockerSandbox
+from app.infrastructure.wealth_quant.data_preparation import preflight, workspace_root
+
+
+class PlatformExecutor:
+    def __init__(self, root: str | Path):
+        self.root = Path(root).expanduser().absolute()
+
+    def execute(self, record: ExecutionRecord, pulse: Callable[[], None]) -> dict[str, Any]:
+        if record.run.runner.name != "data.prepare":
+            return DockerSandbox().execute(record, pulse)
+        values = json.loads(record.input_json)
+        try:
+            selected = workspace_root(self.root, values["workspace_key"])
+            if not selected.is_dir():
+                return {
+                    "error": "data_archive_missing",
+                    "isolation": {"exit_confirmed": True, "reclaimed": True},
+                }
+            if selected.parent.stat().st_mode & 0o077:
+                raise OSError("准备根目录须仅允许宿主用户遍历。")
+            for count, _entry in enumerate(selected.parent.iterdir(), 1):
+                if count > 128:
+                    raise OSError("准备目录已达到 128 个范围的保留预算。")
+            preflight(selected)
+            descriptor = os.open(
+                selected / ".host-preparation.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600
+            )
+            try:
+                started = time.monotonic()
+                while True:
+                    pulse()
+                    try:
+                        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        if time.monotonic() - started > 60:
+                            return {
+                                "error": "capacity_unavailable",
+                                "isolation": {"exit_confirmed": True, "reclaimed": True},
+                            }
+                        time.sleep(0.2)
+                # 上级 0700 保留宿主隔离，有限叶目录借给容器 UID；只调整权限，不解释技术文件。
+                for path in (selected, *selected.rglob("*")):
+                    if path.name != ".host-preparation.lock":
+                        os.chmod(path, 0o777 if path.is_dir() else 0o666)
+                response = DockerSandbox(
+                    preparation_workspace=selected, preparation_key=values["workspace_key"]
+                ).execute(record, pulse)
+                preflight(selected)
+                return response
+            finally:
+                os.close(descriptor)
+        except CancellationRequested:
+            return {
+                "error": "execution_cancelled",
+                "isolation": {"exit_confirmed": True, "reclaimed": True},
+            }
+        except (OSError, QuantGatewayError):
+            return {
+                "error": "artifact_invalid",
+                "isolation": {"exit_confirmed": True, "reclaimed": True},
+            }

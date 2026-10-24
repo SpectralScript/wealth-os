@@ -107,6 +107,14 @@ def test_pinned_release_still_declares_existing_adapter_imports(tmp_path: Path) 
     wheel = ROOT / "apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl"
     adapter = tmp_path / "legacy_adapter"
     shutil.copytree(ROOT / "apps/api/app/infrastructure/wealth_quant", adapter)
+    for source_module in (
+        "fixed_data.py",
+        "fixed_data_fixture.py",
+        "data_preparation.py",
+        "data_preparation_fixture.py",
+        "input_configuration.py",
+    ):
+        (adapter / source_module).unlink()
     path = adapter / "gateway.py"
     tree = ast.parse(path.read_text())
     gateway = next(
@@ -114,14 +122,23 @@ def test_pinned_release_still_declares_existing_adapter_imports(tmp_path: Path) 
         for node in tree.body
         if isinstance(node, ast.ClassDef) and node.name == "WealthQuantGateway"
     )
-    candidate_only = {"save_risk_result", "read_risk_result"}
-    assert candidate_only <= {
-        node.name for node in gateway.body if isinstance(node, ast.FunctionDef)
+    source_only = {
+        "save_risk_result",
+        "read_risk_result",
+        "describe_sources",
+        "catalog_data_versions",
+        "describe_data_version",
+        "query_data_version",
+        "_call_fixed_data",
+        "prepare_data",
+        "describe_input_definitions",
+        "inspect_data_version",
     }
+    assert source_only <= {node.name for node in gateway.body if isinstance(node, ast.FunctionDef)}
     gateway.body = [
         node
         for node in gateway.body
-        if not isinstance(node, ast.FunctionDef) or node.name not in candidate_only
+        if not isinstance(node, ast.FunctionDef) or node.name not in source_only
     ]
     path.write_text(ast.unparse(tree))
     report = probe(wheel, adapter)
@@ -129,8 +146,19 @@ def test_pinned_release_still_declares_existing_adapter_imports(tmp_path: Path) 
     assert report["summary"]["declared"] > 0
 
 
-@pytest.mark.parametrize("method", ["save_risk_result", "read_risk_result"])
-def test_candidate_artifact_methods_reject_a6_before_import(tmp_path, monkeypatch, method):
+@pytest.mark.parametrize(
+    "method",
+    [
+        "save_risk_result",
+        "read_risk_result",
+        "describe_sources",
+        "catalog_data_versions",
+        "describe_data_version",
+        "query_data_version",
+        "prepare_data",
+    ],
+)
+def test_source_only_methods_reject_a6_before_import(tmp_path, monkeypatch, method):
     from app.application.quant_gateway import QuantGatewayIncompatibleError
     from app.infrastructure.wealth_quant import WealthQuantGateway
 
@@ -143,5 +171,9 @@ def test_candidate_artifact_methods_reject_a6_before_import(tmp_path, monkeypatc
             gateway.save_risk_result(
                 {}, store_root=tmp_path, created_at=datetime.now(UTC), metadata={}
             )
-        else:
+        elif method == "read_risk_result":
             gateway.read_risk_result({}, store_root=tmp_path)
+        elif method == "describe_sources":
+            gateway.describe_sources()
+        else:
+            getattr(gateway, method)(None)

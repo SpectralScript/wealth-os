@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import sys
 from pathlib import Path
 
@@ -57,15 +58,28 @@ def main() -> int:
     ):
         if marker not in port:
             errors.append(f"QuantGateway 缺少 canonical 有界读取契约：{marker}。")
-    for marker in (
-        'self._config.root_path / "contracts"',
-        "ManifestCatalogQuery(",
-        'item.manifest.disposition.value == "canonical"',
-        'item.manifest.quality.status.value == "pass"',
-        "BoundedPartitionReadRequest(",
-    ):
-        if marker not in adapter:
-            errors.append(f"WealthQuant adapter 缺少安全读取约束：{marker}。")
+    # S10 已退役 a6 实现；P02 迁移公开契约前，不允许静默恢复读取或来源执行。
+    tree = ast.parse(adapter)
+    gateway = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "WealthQuantGateway"
+    )
+    operation = next(
+        node
+        for node in gateway.body
+        if isinstance(node, ast.FunctionDef) and node.name == "read_canonical_data"
+    )
+    body = operation.body
+    blocked = (
+        len(body) == 1
+        and isinstance(body[0], ast.Raise)
+        and isinstance(body[0].exc, ast.Call)
+        and isinstance(body[0].exc.func, ast.Name)
+        and body[0].exc.func.id == "QuantGatewayIncompatibleError"
+    )
+    if not blocked:
+        errors.append("read_canonical_data 尚未按 P02 公开契约准入，必须在任何库调用前明确拒绝。")
 
     if not DOCUMENT.is_file():
         errors.append("缺少 M6.18A 关闭文档。")
@@ -76,7 +90,7 @@ def main() -> int:
         return 1
     print(
         "WealthOS M6.18A 门禁通过：12 个旧 ORM 消费者已拆除，"
-        "量化数据只经 QuantGateway canonical catalog 与有界分区读取。"
+        "旧 canonical 端口保持失败关闭，P02 验收有界读取后才能开放。"
     )
     return 0
 

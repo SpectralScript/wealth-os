@@ -19,6 +19,14 @@ class CeleryJobDispatcher:
     def dispatch(self, job_id: str, job_type: JobType) -> str:
         if job_type not in NATIVE_QUANT_JOB_TYPES:
             raise ValueError(f"暂不支持任务类型：{job_type.value}")
+        from app.application.jobs import QUANT_JOB_CAPABILITIES
+        from app.application.quant_authority import require_quant_authority
+        from app.core.config import get_settings
+        from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
+
+        require_quant_authority(
+            get_settings(), get_quant_gateway(), QUANT_JOB_CAPABILITIES[job_type]
+        )
         result = celery_app.send_task(
             "wealth_os.quant.execute",
             args=[job_id],

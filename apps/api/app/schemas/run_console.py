@@ -9,12 +9,17 @@ from app.domain.program_run import ProgramAttemptStatus, ProgramRunStatus
 
 
 class ExecutionEnvironmentRead(BaseModel):
+    operation: Literal["risk.calculate", "data.prepare"] = "risk.calculate"
     profile_id: str
     execution_environment_id: str
     wealth_quant_version: str
     python: str
     platform: str
-    wheel_sha256: str
+    dependency_mode: Literal["source", "historical_wheel"] = "historical_wheel"
+    source_commit: str | None = None
+    source_tree_sha256: str | None = None
+    dependency_lock_sha256: str | None = None
+    wheel_sha256: str | None = None
     dispatch_enabled: bool
     execution_enabled: bool
     result_storage_available: bool
@@ -66,7 +71,11 @@ class RunConsoleEnvironment(BaseModel):
     wealth_quant_version: str
     python: str
     platform: str
-    wheel_sha256: str
+    dependency_mode: Literal["source", "historical_wheel"] = "historical_wheel"
+    source_commit: str | None = None
+    source_tree_sha256: str | None = None
+    dependency_lock_sha256: str | None = None
+    wheel_sha256: str | None = None
 
 
 class RunConsoleDetail(BaseModel):

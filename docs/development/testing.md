@@ -2,7 +2,7 @@
 
 类型：开发指南
 状态：维护中
-最后核验：2026-07-30
+最后核验：2026-10-24
 权威范围：测试分层、开发期验证、领域定向测试和前端图形化测试
 
 本文件回答“代码改动应该怎样验证”。数据库发布迁移、生产配置和部署后冒烟见[发布验收](../operations/release-validation.md)。
@@ -24,8 +24,8 @@
 
 开发直接消费源码时，先执行 `./scripts/wealth-os-ci development`，核对 editable 来源、开发锁、
 源码摘要、公共黄金样本及源码消费守卫。该入口是依赖装配检查，不代替完整 API/Worker/Chrome 验收。
-现有 `test` 镜像与 `apps/api` 的 a6 锁暂为保留的发布/测试基线；其通过不能作为当前源码兼容结论。
-S10 应按同一源码身份补齐完整运行验收，实际未通过项见[当前状态](../project/status.md)。
+`test` 镜像与 API 门禁均使用 `infra/quant-development` 源码锁。`apps/api` 的 a6 vendor/锁仅保留历史发布身份，
+不能用其测试结果替代当前源码兼容性；实际运行验收与边界见[S10 源码运行时](../project/wealth-os-source-runtime.md)。
 
 首选从仓库根目录运行隔离 test Compose：
 
@@ -37,16 +37,16 @@ S10 应按同一源码身份补齐完整运行验收，实际未通过项见[当
 
 `pyqlib==0.9.7` 没有 Linux arm64 wheel。WealthOS 在 `linux/amd64` 通过 `quant-qlib` 安装
 `wealth-quant[qlib]`，不再声明或测试平台内 Qlib 实现；Linux arm64 运行核心平台测试但不具备 Qlib
-Worker 能力。WealthQuant 自己负责 Qlib extra 的原生测试和独立发布门禁，WealthOS 只验证已发布制品与
-QuantGateway/Worker 接线。
+Worker 能力。WealthQuant 自己负责 Qlib extra 的原生测试和独立发布门禁，WealthOS 在开发验证实际源码公共契约与
+QuantGateway/Worker 接线；非开发发布另验不可变制品。
 
 需要直接使用宿主机依赖时，等价的核心检查为：
 
 ```bash
-uv sync --project apps/api --frozen --dev --extra quant-sources-cn --extra quant-optimization
-uv run --directory apps/api ruff check .
-uv run --directory apps/api mypy app
-uv run --directory apps/api python -m pytest tests
+uv sync --project infra/quant-development --frozen --dev --extra quant-sources-cn --extra quant-optimization
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m ruff check .)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m mypy app)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests)
 npm run lint --workspace web
 npm run typecheck --workspace web
 npm run test --workspace web
@@ -56,8 +56,8 @@ git diff --check
 
 Python 命令必须以 `apps/api` 为工作目录，才能加载该项目的 Ruff/Mypy/pytest 配置，并让
 `tests` 与 `app` 路径含义和容器一致。如果仓库或 `.venv` 曾被移动，先检查
-`head -1 apps/api/.venv/bin/pytest`；若 shebang 仍指向旧路径，执行
-`uv sync --project apps/api --frozen --dev --reinstall`。此时应重新同步完整项目环境，不要通过安装
+`head -1 infra/quant-development/.venv/bin/pytest`；若 shebang 仍指向旧路径，执行
+`uv sync --project infra/quant-development --frozen --dev --reinstall`。此时应重新同步完整项目环境，不要通过安装
 单个缺失包掩盖入口损坏。
 
 历史验证结果不能替代当前工作树验证。日期、命令、结果和残余风险应保存在当前 PR、CI 或发布制品中，不在仓库维护重复的验证流水。
@@ -78,7 +78,7 @@ GitHub Actions 与本地开发共用以下入口，不要在 workflow 中复制�
 `full` 在 linux/arm64 周度和手工执行。M6.18C
 删除旧 Data Platform S3 实现后，对应外部 S3 测试、独立 job 与条件 skip 已一并退役；核心 API
 测试不允许 pytest skip。API job 在所有架构安装 `quant-sources-cn` 与 `quant-optimization`，amd64
-另外安装 `quant-qlib`，以已发布的 WealthQuant extras 提供来源、优化和 Qlib 运行时；WealthOS
+另外安装 `quant-qlib`，以源码声明的 WealthQuant extras 提供来源、优化和 Qlib 运行时；WealthOS
 不再直接声明 AKShare、Tushare 或量化数值依赖，也不登记平台内 Qlib 测试或 arm64 Qlib skip。
 
 门禁、runner、冷/热预算、超时、skip 和 npm advisory 的机器权威是
@@ -91,16 +91,17 @@ GitHub Actions 与本地开发共用以下入口，不要在 workflow 中复制�
 按改动领域选择最小集合，再根据依赖关系扩大范围：
 
 ```bash
-uv run --directory apps/api pytest tests/test_python_package_architecture.py tests/test_standalone_standard_data_runtime.py -q
-uv run --directory apps/api pytest tests/test_auth.py -q
-uv run --directory apps/api pytest tests/test_data_platform_catalog_api.py tests/test_standard_data_module.py -q
-uv run --directory apps/api pytest tests/test_source_control_plane.py tests/test_wealth_quant_gateway.py -q
-uv run --directory apps/api pytest tests/test_watchlist_api.py tests/test_news_api.py -q
-uv run --directory apps/api pytest tests/test_portfolio_api.py tests/test_risk_api.py -q
-uv run --directory apps/api pytest tests/test_order_state_machine.py tests/test_trading_api.py -q
-uv run --directory apps/api pytest tests/test_review_api.py -q
-uv run --directory apps/api pytest tests/test_settings_api.py tests/test_system_api.py -q
-uv run --directory apps/api pytest tests/test_broker_api.py -q
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_python_package_architecture.py tests/test_standalone_standard_data_runtime.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_auth.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_data_platform_catalog_api.py tests/test_standard_data_module.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_source_control_plane.py tests/test_wealth_quant_gateway.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_source_capability_catalog.py tests/test_quant_candidate_probe.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_watchlist_api.py tests/test_news_api.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_portfolio_api.py tests/test_risk_api.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_order_state_machine.py tests/test_trading_api.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_review_api.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_settings_api.py tests/test_system_api.py -q)
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest tests/test_broker_api.py -q)
 ```
 
 任何新增或重构后端功能都必须执行 Python 包架构守卫。测试需要证明公共 `wealth_os`
@@ -113,13 +114,13 @@ uv run --directory apps/api pytest tests/test_broker_api.py -q
 和最终切换的零兼容边界中受影响的链路：
 
 ```bash
-uv run --directory apps/api pytest \
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest \
   tests/test_data_platform_catalog_api.py \
   tests/test_standard_data_module.py \
   tests/test_data_platform_g7_milestone.py \
   tests/test_data_cutover_backend_switch.py \
   tests/test_data_module_legacy_inventory.py \
-  -q
+  -q)
 ```
 
 验收重点是标准数据目录、来源配置、不可变分区与读取快照保持可追溯，来源或转换失败不会静默变成成功。运行和排障见[数据平台手册](../operations/data-platform.md)。
@@ -127,12 +128,12 @@ uv run --directory apps/api pytest \
 ### 风控与订单
 
 ```bash
-uv run --directory apps/api pytest \
+(cd apps/api && ../../infra/quant-development/.venv/bin/python -m pytest \
   tests/test_risk_engine.py \
   tests/test_order_state_machine.py \
   tests/test_broker_safety.py \
   tests/test_broker_adapter.py \
-  -q
+  -q)
 ```
 
 必须覆盖：`BLOCK` 不可批准、`WARN` 需要原因、幂等提交、输入枚举、危险操作确认、恢复动作和角色权限。迁移期还必须证明遗留券商写入与自动交易能力保持不可达。
@@ -160,6 +161,7 @@ npm run test --workspace web
 ```bash
 npm run test --workspace web -- src/features/data-platform/data-platform-g5-milestone.test.ts
 npm run test --workspace web -- src/features/data-platform/data-assets-workspace.test.tsx
+npm run test --workspace web -- src/features/data-platform/data-sources-workspace.test.tsx
 npm run test --workspace web -- src/features/data-platform/data-operations-workspace.test.tsx
 npm run test --workspace web -- src/features/research/research-center.test.tsx
 npm run test --workspace web -- src/features/trading/trading-rebalance-panel.test.tsx

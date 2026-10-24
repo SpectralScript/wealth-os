@@ -1,0 +1,54 @@
+{
+  "version_id": "sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171",
+  "query_hash": "sha256:7c908b9cf3acdc35ee0984ef33178b46e1802c71f9f06b9a3d27eb3cb02f4c53",
+  "columns": [
+    "symbol",
+    "trade_date",
+    "close",
+    "volume"
+  ],
+  "rows": [
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-10-01",
+      "close": 11.0,
+      "volume": 200.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-10-02",
+      "close": 11.1,
+      "volume": 200.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-10-03",
+      "close": 11.2,
+      "volume": 200.0
+    },
+    {
+      "symbol": "600000.SH",
+      "trade_date": "2026-10-01",
+      "close": 11.0,
+      "volume": 200.0
+    },
+    {
+      "symbol": "600000.SH",
+      "trade_date": "2026-10-02",
+      "close": 11.1,
+      "volume": 200.0
+    },
+    {
+      "symbol": "600000.SH",
+      "trade_date": "2026-10-03",
+      "close": 11.2,
+      "volume": 200.0
+    }
+  ],
+  "total_rows": 6,
+  "offset": 0,
+  "next_cursor": null,
+  "scanned_rows": 6,
+  "scanned_partitions": 1,
+  "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+}

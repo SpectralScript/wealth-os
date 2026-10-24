@@ -1,0 +1,18 @@
+{
+  "synthetic_only": true,
+  "configured_binding": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "actual_source_versions": [
+    "sha256:645fbbbb072fb86132144ce376f10099fcd964aa9c4c09e1e1fe0eb015ef1ebb",
+    "sha256:6e280395803b73136f4f9fa0f9304a1cf2893dda234b56fb7709a84aba466b6e",
+    "sha256:73259ccc23115c5e11336b4c12750306cb1aff2e14099df32ed37234ea02493e",
+    "sha256:872f528a19db8870258825849744ae054a09a962a847c9f9c2ec614692ae6ac8",
+    "sha256:8dbf553b5fc224edb87a6086b49f63a2073c9678de85ed0ea1f51c6317e7122e",
+    "sha256:8e1ea1eb4a182783a4e1b48af2af9c184cca55af32332a70e4b499d8ef4e79d5",
+    "sha256:e4020c811c962ffdc4ca150490b17a04054cf7f5721c37b34397ed4d34ebcc25"
+  ],
+  "dataset_id": "sha256:fb9f73aacd50ac431744bd519ff41d455f2eb2ae320a59d7de50e9cb09902443",
+  "selected_dataset_id": "sha256:98e95c526a7a424bd3f98ce5ffd5751801871e0fb884a09d744fe449691e9a74",
+  "restored_selected_rows": 2,
+  "create_load_select": "passed",
+  "data_versions_constrains_automatic_inputs": false
+}

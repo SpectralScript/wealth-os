@@ -1,0 +1,7 @@
+错误：npm audit 风险登记已于 2026-09-15 到期，必须复审。
+错误：发现未登记 npm vulnerability package：postcss-nested。
+错误：发现未登记 npm vulnerability package：postcss-selector-parser。
+错误：发现未登记 npm vulnerability package：tailwindcss。
+错误：发现未登记 npm advisory source：1241232。
+错误：npm audit moderate=4 超过登记上限 0。
+错误：npm audit total=5 超过登记上限 3。

@@ -19,9 +19,7 @@ def scan(
 ) -> tuple[set[str], dict[str, list[dict[str, object]]], dict[str, str]]:
     tree = ast.parse((root / GATEWAY).read_text())
     gateway = next(
-        n
-        for n in tree.body
-        if isinstance(n, ast.ClassDef) and n.name == "WealthQuantGateway"
+        n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "WealthQuantGateway"
     )
     methods = {
         n.name
@@ -91,10 +89,7 @@ def validate(inventory: dict, root: Path = ROOT) -> list[str]:
         errors.append("Worker 派发覆盖漂移。")
     for filename, expected in inventory["source_sha256"].items():
         path = root / filename
-        if (
-            not path.is_file()
-            or hashlib.sha256(path.read_bytes()).hexdigest() != expected
-        ):
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             errors.append(f"审阅输入漂移：{filename}。")
     wheel = root / "apps/api/vendor" / inventory["pinned"]["filename"]
     if hashlib.sha256(wheel.read_bytes()).hexdigest() != inventory["pinned"]["sha256"]:
@@ -123,7 +118,8 @@ def main() -> int:
     print(
         f"消费盘点通过：{len(inventory['operations'])} 个 Gateway 方法、"
         f"{sum(len(entry['call_sites']) for entry in inventory['operations'])} 处命名调用及 "
-        f"{len(inventory['worker_dispatch'])} 条 Worker 派发完整登记；不代表新版运行准入。"
+        f"{len(inventory['worker_dispatch'])} 条旧 Worker 派发完整登记；"
+        "当前运行准入以开发计划对应轮次的源码证据为准。"
     )
     return 0
 

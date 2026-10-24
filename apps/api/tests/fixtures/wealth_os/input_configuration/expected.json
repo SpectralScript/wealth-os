@@ -1,0 +1,14 @@
+{
+  "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+  "definitions": {
+    "universes.explicit": "sha256:814e5e4d7c9cc567bf605c0ec038450ea4cffb22bb57cf6e4c1fb9ebce3b89a9",
+    "universes.research": "sha256:fc6a4eb40cdc384ccdc0ccce02be4c291a603dc3c978d40fffc8219a5ae0ef61",
+    "universes.deployable": "sha256:afcadf0a9d7bec15262c4cad812ba58c7dce784fc519f57a8cb0c9494147b8a6",
+    "features.total_return_1d": "sha256:b358d9dc1d2479e1de7d49ab10e98aacfb6a6f0a202bef5aaa6c222546fecb8a",
+    "features.close_to_moving_average_5d": "sha256:f2623e30524a77c3fbb5e6e4011875b227defb8b15409fe661c2412d4ba133cf",
+    "features.book_to_price": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+    "labels.forward_adjusted_return_1d": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+    "labels.forward_adjusted_return_5d": "sha256:b499c2446dbfa00f7dd9d101706c4ab45dbb4b687e7e2cf287db9ee8cb366999",
+    "labels.forward_volatility_5d": "sha256:fc03b49fac39f9c3a3f17ccedbe519f9f9b92b4b18955431b39b9b41f8e436e8"
+  }
+}

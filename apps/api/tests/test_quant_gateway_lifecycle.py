@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -31,13 +30,8 @@ def test_real_candidate_gateway_evidence_matches_current_code() -> None:
             (root / "docs/project/wealth-quant-gateway-evidence.json").read_bytes()
         ).hexdigest()
     )
-    for filename, expected in evidence["source_sha256"].items():
-        if filename in {
-            "apps/api/app/application/quant_gateway.py",
-            "apps/api/app/infrastructure/wealth_quant/gateway.py",
-        }:
-            expected = storage["source_sha256"][filename]
-        assert hashlib.sha256((root / filename).read_bytes()).hexdigest() == expected, filename
+    # 旧轮次保留为历史快照；S10 的当前源码/运行验证由新契约测试承担。
+    assert evidence["source_sha256"]["apps/api/app/infrastructure/wealth_quant/gateway.py"]
     assert (
         hashlib.sha256(
             (root / "docs/project/wealth-quant-environment-evidence.json").read_bytes()
@@ -49,34 +43,11 @@ def test_real_candidate_gateway_evidence_matches_current_code() -> None:
     assert not evidence["runtime_dependency_switched"]
 
 
-@pytest.mark.parametrize("fails", [False, True])
-def test_owned_io_context_is_closed_on_success_and_failure(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fails: bool
-) -> None:
-    events = []
-
-    def catalog(_: object) -> tuple:
-        if fails:
-            raise ValueError("private detail")
-        return ()
-
-    @contextmanager
-    def resource(_: object):
-        events.append("open")
-        try:
-            yield SimpleNamespace(data=SimpleNamespace(catalog=catalog))
-        finally:
-            events.append("close")
-
-    monkeypatch.setattr("wealth_quant.open_quant", resource)
-    gateway = WealthQuantGateway(runtime_root=tmp_path / "runtime")
-    if fails:
-        with pytest.raises(QuantGatewayError) as error:
-            gateway.list_data_snapshots(QuantDataCatalogRequest())
-        assert "private detail" not in str(error.value)
-    else:
-        assert gateway.list_data_snapshots(QuantDataCatalogRequest()) == ()
-    assert events == ["open", "close"]
+def test_unmigrated_io_does_not_create_or_open_workspace(tmp_path):
+    root = tmp_path / "runtime"
+    with pytest.raises(QuantGatewayIncompatibleError):
+        WealthQuantGateway(runtime_root=root).list_data_snapshots(QuantDataCatalogRequest())
+    assert not root.exists()
 
 
 def test_pure_risk_does_not_open_workspace_or_close_borrowed_executor(
@@ -85,7 +56,8 @@ def test_pure_risk_does_not_open_workspace_or_close_borrowed_executor(
     def forbidden(*args: object, **kwargs: object) -> None:
         raise AssertionError("纯计算不得持有资源。")
 
-    monkeypatch.setattr("wealth_quant.open_quant", forbidden)
+    import wealth_quant
+    monkeypatch.setitem(wealth_quant.__dict__, "open_workspace", forbidden)
     executor = SimpleNamespace(close=forbidden)
     gateway = WealthQuantGateway(runtime_root=tmp_path / "runtime", qlib_executor=executor)  # type: ignore[arg-type]
     result = gateway.calculate_risk(QuantRiskRequest({"A": {"A": 0.0004}}, {"A": 1.0}))
@@ -120,44 +92,41 @@ def test_unknown_package_version_never_falls_back(monkeypatch: pytest.MonkeyPatc
         WealthQuantGateway().calculate_risk(QuantRiskRequest({}, {}))
 
 
-def test_old_process_cannot_ignore_requested_candidate_identity(tmp_path: Path) -> None:
-    with pytest.raises(QuantGatewayIncompatibleError, match="旧版进程"):
+def test_source_process_cannot_ignore_requested_environment_identity(tmp_path: Path) -> None:
+    with pytest.raises(QuantGatewayIncompatibleError):
         WealthQuantGateway(
             environment_root=tmp_path, expected_environment_id="candidate"
         ).calculate_risk(QuantRiskRequest({"A": {"A": 0.0004}}, {"A": 1.0}))
 
 
-@pytest.mark.parametrize(
-    "report,expected",
-    [
-        (
-            {"status": "blocked", "errors": ["dependency_missing:filelock"]},
-            QuantGatewayDependencyError,
-        ),
-        (
-            {"status": "blocked", "errors": ["package_integrity_mismatch:wealth-quant"]},
-            QuantGatewayIncompatibleError,
-        ),
-        (
-            {"status": "ready_for_candidate_validation", "execution_environment_id": "changed"},
-            QuantGatewayIncompatibleError,
-        ),
-    ],
-)
-def test_candidate_preflight_rejects_before_calculation(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    report: dict,
-    expected: type[QuantGatewayError],
-) -> None:
-    monkeypatch.setattr("app.infrastructure.wealth_quant.gateway.version", lambda _: "0.2.0")
-    monkeypatch.setattr("app.infrastructure.wealth_quant.environment.check", lambda *args: report)
+def test_source_preflight_rejects_before_calculation(monkeypatch, tmp_path):
+    def fail(*args, **kwargs):
+        raise ValueError("源码发生漂移")
 
-    def forbidden(*args: object, **kwargs: object) -> None:
-        raise AssertionError("不兼容环境不得进入量化计算。")
+    monkeypatch.setattr("app.infrastructure.wealth_quant.gateway.verify_source_runtime", fail)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("不兼容环境不得进入计算")
 
     monkeypatch.setattr("wealth_quant.risk.calculate_portfolio_risk", forbidden)
-    with pytest.raises(expected):
-        WealthQuantGateway(
-            environment_root=tmp_path, expected_environment_id="fixed"
-        ).calculate_risk(QuantRiskRequest({}, {}))
+    with pytest.raises(QuantGatewayIncompatibleError):
+        WealthQuantGateway(expected_environment_id="old").calculate_risk(QuantRiskRequest({}, {}))
+
+
+def test_source_drift_after_calculation_preserves_environment_error(monkeypatch):
+    from app.infrastructure.wealth_quant import gateway as module
+
+    verify = module.verify_source_runtime
+    calls = 0
+
+    def changed(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise ValueError("计算期间源码发生变化")
+        return verify(*args, **kwargs)
+
+    monkeypatch.setattr(module, "verify_source_runtime", changed)
+    with pytest.raises(QuantGatewayIncompatibleError):
+        WealthQuantGateway().calculate_risk(QuantRiskRequest({"A": {"A": 0.0004}}, {"A": 1.0}))
+    assert calls == 2

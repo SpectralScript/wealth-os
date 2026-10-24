@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20261024_0132"
+FINAL_REVISION = "20261024_0135"
 PRE_CLEANUP_REVISION = "20260724_0092"
 
 LEGACY_TABLES = frozenset(
@@ -150,6 +150,22 @@ def _assert_pure_target_schema(database_path: Path) -> None:
         assert "standard_data_cache_entries" not in tables
         assert WORKFLOW_RUNTIME_TABLES <= tables
         assert SOURCE_CONTROL_TABLES <= tables
+        assert "fixed_data_access_references" in tables
+        fixed_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(fixed_data_access_references)")
+        }
+        assert fixed_columns == {
+            "id",
+            "item_code",
+            "version_id",
+            "workspace_key",
+            "label",
+            "owner_subject",
+            "shared",
+            "registered_at",
+            "preparation_run_id",
+        }
+        assert "input_configurations" in tables
 
         indexes = {
             str(row[0])

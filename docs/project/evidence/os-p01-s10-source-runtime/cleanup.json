@@ -1,0 +1,12 @@
+{
+  "dedicated_processes_stopped": [
+    "api",
+    "worker",
+    "beat"
+  ],
+  "disposable_credentials_removed": true,
+  "existing_development_services_touched": false,
+  "dedicated_postgres_and_redis_removed": true,
+  "remaining_dedicated_containers": [],
+  "web_stopped_before_build": true
+}

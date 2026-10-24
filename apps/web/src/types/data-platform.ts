@@ -21,3 +21,14 @@ export type StandardDataSourceBindingRead =
   OpenApiSchemas["StandardDataSourceBindingRead"];
 export type StandardDataUpdatePolicyRead =
   OpenApiSchemas["StandardDataUpdatePolicyRead"];
+
+export type FixedDataPageRead = OpenApiSchemas["FixedDataPageRead"];
+export type FixedDataVersionRead = OpenApiSchemas["FixedDataVersionRead"];
+export type FixedDataPreviewCreate = OpenApiSchemas["FixedDataPreviewCreate"];
+export type FixedDataPreviewRead = OpenApiSchemas["FixedDataPreviewRead"];
+export type InputConfigurationCreate = OpenApiSchemas["InputConfigurationCreate"];
+export type InputConfigurationRead = OpenApiSchemas["InputConfigurationRead"];
+export type InputConfigurationOptionsRead = OpenApiSchemas["InputConfigurationOptionsRead"];
+export type InputConfigurationPageRead = OpenApiSchemas["InputConfigurationPageRead"];
+export type InputDefinitionRead = OpenApiSchemas["InputDefinitionRead"];
+export type InputInspectionRead = OpenApiSchemas["InputInspectionRead"];

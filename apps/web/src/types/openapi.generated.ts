@@ -506,6 +506,24 @@ export type OpenApiSchemas = {
     detail: OpenApiSchemas["DataPlatformErrorDetail"];
     error: OpenApiSchemas["DataPlatformErrorDetail"];
   };
+  "DataPreparationCreate": {
+    end: string;
+    environment_profile_id: string;
+    shared?: boolean;
+    source_id: string;
+    start: string;
+    symbols: Array<string>;
+  };
+  "DataPreparationOptionsRead": {
+    can_submit: boolean;
+    mode?: string;
+    sources: Array<OpenApiSchemas["DataPreparationSourceRead"]>;
+  };
+  "DataPreparationSourceRead": {
+    id: string;
+    name: string;
+    revision: number;
+  };
   "DataSourceCatalogRead": {
     allowed_actions: Array<string>;
     source: OpenApiSchemas["DataSourceRead"];
@@ -557,15 +575,20 @@ export type OpenApiSchemas = {
     name: string;
   };
   "ExecutionEnvironmentRead": {
+    dependency_lock_sha256?: string | null;
+    dependency_mode?: "source" | "historical_wheel";
     dispatch_enabled: boolean;
     execution_enabled: boolean;
     execution_environment_id: string;
+    operation?: "risk.calculate" | "data.prepare";
     platform: string;
     profile_id: string;
     python: string;
     result_storage_available: boolean;
+    source_commit?: string | null;
+    source_tree_sha256?: string | null;
     wealth_quant_version: string;
-    wheel_sha256: string;
+    wheel_sha256?: string | null;
   };
   "FactorLimit-Input": {
     factor_code: string;
@@ -579,6 +602,81 @@ export type OpenApiSchemas = {
   };
   "FailureCategory": "INPUT" | "INFRASTRUCTURE" | "TIMEOUT" | "PROGRAM" | "PERMISSION";
   "FindingSeverity": "INFO" | "WARNING" | "ERROR";
+  "FixedDataPageRead": {
+    items: Array<OpenApiSchemas["FixedDataReferenceRead"]>;
+    next_cursor: string | null;
+  };
+  "FixedDataPreviewCreate": {
+    as_of?: string | null;
+    columns: Array<string>;
+    cursor?: string | null;
+    limit?: number;
+    range_end: string;
+    range_field: string;
+    range_start: string;
+    revision_view?: "latest_within_version" | "physical_history" | "point_in_time";
+    symbol_field?: string | null;
+    symbols?: Array<string>;
+  };
+  "FixedDataPreviewRead": {
+    columns: Array<string>;
+    next_cursor: string | null;
+    offset: number;
+    query_hash: string;
+    rows: Array<Record<string, string | number | boolean | null>>;
+    scanned_partitions: number;
+    scanned_rows: number;
+    source_identity: string;
+    total_rows: number;
+    version_id: string;
+  };
+  "FixedDataReferenceRead": {
+    id: string;
+    item_code: string;
+    label: string;
+    registered_at: string;
+    shared: boolean;
+    version_id: string;
+  };
+  "FixedDataVersionRead": {
+    business_time_end: string | null;
+    business_time_fields: Array<string>;
+    business_time_start: string | null;
+    data_name: string;
+    encoded_bytes: number;
+    fields: Array<OpenApiSchemas["SourceApiFieldRead"]>;
+    history_mode: string;
+    kind: string;
+    known_at_field: string;
+    partition_count: number;
+    physical_rows: number;
+    primary_key: Array<string>;
+    recipe_hash: string;
+    reference: OpenApiSchemas["FixedDataReferenceRead"];
+    schema_hash: string;
+    source_identity: string;
+    source_names: Array<string>;
+    upstream_versions: Array<string>;
+    version_id: string;
+  };
+  "FrozenInputRead": {
+    contract: "wealth-os.input-configuration/v1";
+    data_name: string;
+    definitions: Array<OpenApiSchemas["InputDefinitionRead"]>;
+    fields: Array<OpenApiSchemas["SourceApiFieldRead"]>;
+    history_mode: string;
+    item_code: "cn_a_daily_bars";
+    name: string;
+    query_hash: string;
+    recipe_hash: string;
+    reference_id: string;
+    schema_hash: string;
+    selection: OpenApiSchemas["InputConfigurationCreate"];
+    source_binding: OpenApiSchemas["InputSourceBindingRead"] | null;
+    source_identity: string;
+    source_names: Array<string>;
+    version_id: string;
+  };
   "FutuOpenDCashDividendImportCreate": {
     account_id: string;
     content: string;
@@ -754,12 +852,148 @@ export type OpenApiSchemas = {
     portfolio_id: string;
     source_file_name: string;
   };
+  "InputAffectedConfigurationRead": {
+    configuration_hash: string;
+    id: string;
+    name: string;
+  };
+  "InputBlockerRead": {
+    code: string;
+    message: string;
+    owner: string;
+  };
+  "InputConfigurationCreate": {
+    as_of?: string | null;
+    end: string;
+    features?: Array<string>;
+    labels?: Array<string>;
+    name: string;
+    reference_id: string;
+    required_history_mode?: "complete" | "current_restated";
+    revision_view?: "latest_within_version" | "point_in_time";
+    start: string;
+    symbols: Array<string>;
+    universe?: "explicit" | "research" | "deployable";
+  };
+  "InputConfigurationOptionsRead": {
+    blockers: Array<OpenApiSchemas["InputBlockerRead"]>;
+    can_freeze: boolean;
+    dataset_status: "blocked";
+    items: Array<OpenApiSchemas["InputDefinitionRead"]>;
+    source_identity: string;
+  };
+  "InputConfigurationPageRead": {
+    items: Array<OpenApiSchemas["InputConfigurationSummaryRead"]>;
+    next_cursor: string | null;
+  };
+  "InputConfigurationRead": {
+    blockers: Array<OpenApiSchemas["InputBlockerRead"]>;
+    configuration_hash: string;
+    created_at: string;
+    dataset_id: null;
+    dataset_status: "blocked";
+    id: string;
+    name: string;
+    reused: boolean;
+    snapshot: OpenApiSchemas["FrozenInputRead"];
+  };
+  "InputConfigurationSummaryRead": {
+    configuration_hash: string;
+    created_at: string;
+    id: string;
+    name: string;
+  };
+  "InputDefinitionRead": {
+    declaration_reason: string | null;
+    definition_hash: string;
+    description: string;
+    fields: Array<OpenApiSchemas["SourceApiFieldRead"]>;
+    input_assets: Array<string>;
+    kind: "universes" | "features" | "labels";
+    name: string;
+  };
+  "InputDependencyRead": {
+    asset: string;
+    definition: string;
+    kind: string;
+    status: "selected_source_only" | "not_bound";
+  };
+  "InputImpactRead": {
+    configurations: Array<OpenApiSchemas["InputAffectedConfigurationRead"]>;
+    downstream_status: "not_admitted";
+    next_cursor: string | null;
+    producer_run: OpenApiSchemas["InputProducerRunRead"] | null;
+    reason: string;
+    scope: "own_configurations_for_this_reference";
+    total_configurations: number;
+  };
+  "InputInspectionRead": {
+    blockers: Array<OpenApiSchemas["InputBlockerRead"]>;
+    configuration_hash: string;
+    configuration_id: string;
+    dependencies: Array<OpenApiSchemas["InputDependencyRead"]>;
+    execution_status: "blocked";
+    history_notice: string;
+    impact: OpenApiSchemas["InputImpactRead"];
+    integrity_scope: "root_partitions_and_lineage_metadata";
+    readiness: OpenApiSchemas["InputReadinessRead"];
+    recovery: OpenApiSchemas["InputRecoveryRead"];
+    source: OpenApiSchemas["InputSourceInspectionRead"];
+  };
+  "InputLineageSourceRead": {
+    data_name: string;
+    raw_version_id: string;
+    retrieved_at: string;
+    row_count: number;
+    snapshot_id: string;
+    source_name: string;
+  };
+  "InputLineageVersionRead": {
+    data_name: string;
+    declared_history_mode: string;
+    kind: string;
+    recipe_hash: string;
+    source_snapshot_ids: Array<string>;
+    upstream_versions: Array<string>;
+    version_id: string;
+  };
+  "InputProducerRunRead": {
+    run_id: string;
+    status: string;
+  };
+  "InputReadinessRead": {
+    coverage: null;
+    missing: null;
+    ready: null;
+    reason: string;
+    status: "not_evaluated";
+  };
+  "InputRecoveryRead": {
+    can_freeze: boolean;
+    can_prepare: boolean;
+    notice: string;
+    preserves_old_references: true;
+  };
   "InputSnapshotRefRead": {
     content_hash: string;
     object_id: string;
     object_type: string;
     owner: string;
     version: string;
+  };
+  "InputSourceBindingRead": {
+    preparation_run_id: string;
+    source_id: string;
+    source_revision: number;
+  };
+  "InputSourceInspectionRead": {
+    history_mode: string;
+    source_identity: string;
+    sources: Array<OpenApiSchemas["InputLineageSourceRead"]>;
+    verification_query_hash: string;
+    verified_rows: number;
+    version_id: string;
+    versions: Array<OpenApiSchemas["InputLineageVersionRead"]>;
   };
   "InstrumentDataFreshnessRead": {
     expected_latest_trade_date: string | null;
@@ -2134,7 +2368,7 @@ export type OpenApiSchemas = {
     dispatch_status?: "not_dispatched" | "pending" | "published";
     environment_snapshot: Record<string, unknown>;
     input_snapshot: Record<string, unknown>;
-    operation?: "risk.calculate";
+    operation?: "risk.calculate" | "data.prepare";
     persist_result?: boolean;
     projection_version?: number;
     recovery_attempts?: number;
@@ -2174,12 +2408,16 @@ export type OpenApiSchemas = {
     summary: OpenApiSchemas["RunConsoleSummary"];
   };
   "RunConsoleEnvironment": {
+    dependency_lock_sha256?: string | null;
+    dependency_mode?: "source" | "historical_wheel";
     execution_environment_id: string;
     platform: string;
     profile_id: string;
     python: string;
+    source_commit?: string | null;
+    source_tree_sha256?: string | null;
     wealth_quant_version: string;
-    wheel_sha256: string;
+    wheel_sha256?: string | null;
   };
   "RunConsoleEvent": {
     attempt_number: number | null;
@@ -2296,6 +2534,12 @@ export type OpenApiSchemas = {
   "SimulatedFillRequest": {
     quantity?: number | string | null;
   };
+  "SourceApiFieldRead": {
+    name: string;
+    nullable: boolean;
+    type: string;
+    unit: string | null;
+  };
   "SourceApiGroupRead": {
     apis: Array<OpenApiSchemas["SourceApiRead"]>;
     code: string;
@@ -2310,16 +2554,27 @@ export type OpenApiSchemas = {
   "SourceApiRead": {
     api_name: string;
     category_path: Array<string>;
+    data_fields?: Array<OpenApiSchemas["SourceApiFieldRead"]>;
     description: string;
     display_name: string;
     documentation_url: string | null;
+    history_mode?: string | null;
     parameters: Array<OpenApiSchemas["SourceApiParameterRead"]>;
     referenced_by: Array<OpenApiSchemas["SourceApiStandardDataReferenceRead"]>;
+    schema_hash?: string | null;
     source_replica_asset_keys: Array<string>;
   };
   "SourceApiStandardDataReferenceRead": {
     item_code: string;
     item_name: string;
+  };
+  "SourceAvailabilityRead": {
+    code: "dependency_missing" | "not_configured" | "disabled" | "source_failed" | "not_integrated" | "available";
+    configuration_state: "not_configured" | "disabled" | "configured";
+    dependency_installed: boolean;
+    execution_admitted: boolean;
+    health_status: "healthy" | "degraded" | "unhealthy" | "unknown";
+    message: string;
   };
   "SourceConnectionTestCreate": {
     config?: Record<string, unknown>;
@@ -2351,11 +2606,13 @@ export type OpenApiSchemas = {
     package_documentation_url: string | null;
     package_name: string;
     package_version: string;
+    source_identity?: string | null;
   };
   "SourceConnectorRead": {
     access_mode: string;
     allowed_actions: Array<string>;
     api_count: number;
+    availability?: OpenApiSchemas["SourceAvailabilityRead"] | null;
     capability_schema: Record<string, unknown>;
     code: string;
     config_schema: Record<string, unknown>;

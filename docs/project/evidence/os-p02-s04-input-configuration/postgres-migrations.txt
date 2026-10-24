@@ -1,0 +1,114 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 20260513_0001, 认证基础
+INFO  [alembic.runtime.migration] Running upgrade 20260513_0001 -> 20260514_0002, 市场主数据
+INFO  [alembic.runtime.migration] Running upgrade 20260514_0002 -> 20260515_0003, 行情报价
+INFO  [alembic.runtime.migration] Running upgrade 20260515_0003 -> 20260515_0004, 自选股列表
+INFO  [alembic.runtime.migration] Running upgrade 20260515_0004 -> 20260515_0005, 新闻公告雷达
+INFO  [alembic.runtime.migration] Running upgrade 20260515_0005 -> 20260515_0006, 策略和信号存储模型
+INFO  [alembic.runtime.migration] Running upgrade 20260515_0006 -> 20260515_0007, 回测存储模型
+INFO  [alembic.runtime.migration] Running upgrade 20260515_0007 -> 20260515_0008, 组合和风控存储模型
+INFO  [alembic.runtime.migration] Running upgrade 20260515_0008 -> 20260517_0009, 订单草稿和模拟交易存储模型
+INFO  [alembic.runtime.migration] Running upgrade 20260517_0009 -> 20260517_0011, 复盘和收益归因存储模型
+INFO  [alembic.runtime.migration] Running upgrade 20260517_0011 -> 20260517_0012, 券商适配基础存储模型
+INFO  [alembic.runtime.migration] Running upgrade 20260517_0012 -> 20260517_0013, DataHub 基础表
+INFO  [alembic.runtime.migration] Running upgrade 20260517_0013 -> 20260517_0014, A 股复权因子和基础财务表
+INFO  [alembic.runtime.migration] Running upgrade 20260517_0014 -> 20260517_0015, 数据源选择配置
+INFO  [alembic.runtime.migration] Running upgrade 20260517_0015 -> 20260530_0016, 数据原始快照审计
+INFO  [alembic.runtime.migration] Running upgrade 20260530_0016 -> 20260531_0017, 通用数据项记录
+INFO  [alembic.runtime.migration] Running upgrade 20260531_0017 -> 20260611_0018, 策略版本源码元数据
+INFO  [alembic.runtime.migration] Running upgrade 20260611_0018 -> 20260717_0019, 持久化异步任务运行
+INFO  [alembic.runtime.migration] Running upgrade 20260717_0019 -> 20260718_0020, 正式研究运行与任务关联
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0020 -> 20260718_0021, 研究运行制品元数据
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0021 -> 20260718_0022, 研究质量门禁与人工复核
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0022 -> 20260718_0023, 回测运行用户归属
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0023 -> 20260718_0024, 版本化研究质量策略
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0024 -> 20260718_0025, 通用数据项时间点语义与不可变版本
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0025 -> 20260718_0026, 证券永久标识与公司行动版本
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0026 -> 20260718_0027, 核心市场数据关联永久证券标识
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0027 -> 20260718_0028, 公司行动接入与复权因子不可变版本
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0028 -> 20260718_0029, 交易主链关联永久证券标识
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0029 -> 20260718_0030, 目标组合与再平衡建议主链
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0030 -> 20260718_0031, 版本化投资政策与再平衡约束
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0031 -> 20260718_0032, 再平衡建议拒绝决策
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0032 -> 20260718_0033, 版本化交易成本与再平衡成本证据
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0033 -> 20260718_0034, 再平衡市场规则与执行约束证据
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0034 -> 20260718_0035, 版本化风险预算与再平衡压力证据
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0035 -> 20260718_0036, 订单资金与可卖数量预占
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0036 -> 20260718_0037, 增加再平衡建议人工调整版本
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0037 -> 20260718_0038, 增加多策略目标贡献证据
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0038 -> 20260718_0039, 贯通订单计划与成交成本账本
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0039 -> 20260718_0040, 增加订单部分成交进度
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0040 -> 20260718_0041, 增加证券停复牌事实与提交时市场快照
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0041 -> 20260718_0042, 增加券商订单事件与对账差异
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0042 -> 20260718_0043, 增加券商撤单请求生命周期
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0043 -> 20260718_0044, 增加券商账户绑定与快照调度状态
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0044 -> 20260718_0045, 增加不可变协方差风险快照
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0045 -> 20260718_0046, 增加券商凭证信封加密与轮换元数据
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0046 -> 20260718_0047, 增加券商影子运行证据与有限实盘准入
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0047 -> 20260718_0048, 增加协方差与流动性风险门禁
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0048 -> 20260718_0049, 增加绩效快照版本与数据血缘
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0049 -> 20260718_0050, 增加持仓批次与策略归属账本
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0050 -> 20260718_0051, 为投资政策增加绩效基准
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0051 -> 20260718_0052, 增加每日组合账本快照
+INFO  [alembic.runtime.migration] Running upgrade 20260718_0052 -> 20260719_0053, 增加版本化 FX 汇率与账本折算证据
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0053 -> 20260719_0054, 增加交易费用组件明细
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0054 -> 20260719_0055, 增加多账户再平衡分配
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0055 -> 20260719_0056, 增加行业与币种暴露风险门禁
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0056 -> 20260719_0057, 增加点时因子载荷与组合因子风险门禁
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0057 -> 20260719_0058, 升级默认因子模型为含市场 Beta 的 V2
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0058 -> 20260719_0059, 增加已批准研究因子模型发布
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0059 -> 20260719_0060, 增加因子收益、因子协方差与组合因子风险贡献
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0060 -> 20260719_0061, 增加行业控制、加权回归与特异风险快照
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0061 -> 20260719_0062, 增加用户策略归属与策略版本晋级证据
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0062 -> 20260719_0063, 保持内置策略代码唯一
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0063 -> 20260719_0064, 增加策略版本生命周期与健康状态
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0064 -> 20260719_0065, 增加策略健康扫描批次与不可变检查记录
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0065 -> 20260719_0066, 增加显式换汇计划与幂等结算记录
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0066 -> 20260719_0067, 增加跨币种再平衡资金需求与换汇关联
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0067 -> 20260719_0068, 增加不可变组合优化运行与人工决策证据
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0068 -> 20260719_0069, 增加经审查的历史券商账单导入
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0069 -> 20260719_0070, 增加历史模拟尾部风险证据
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0070 -> 20260719_0071, 增加现金流水真实发生时间
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0071 -> 20260719_0072, 增加前瞻情景风险证据
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0072 -> 20260719_0073, 增加 ETF 行业穿透冻结证据
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0073 -> 20260719_0074, 增加国家与基本面分类控制证据
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0074 -> 20260719_0075, 增加策略健康外部告警投递记录
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0075 -> 20260719_0076, 增加 GICS 授权分类导入与来源证据
+INFO  [alembic.runtime.migration] Running upgrade 20260719_0076 -> 20260720_0077, 增加 ETF 正式持仓与申赎篮子证据
+INFO  [alembic.runtime.migration] Running upgrade 20260720_0077 -> 20260720_0078, 增加真实券商换汇提交与结算回报证据
+INFO  [alembic.runtime.migration] Running upgrade 20260720_0078 -> 20260720_0079, 增加公司行动权益与账本事件
+INFO  [alembic.runtime.migration] Running upgrade 20260720_0079 -> 20260720_0080, 增加券商公司行动实际结算与匹配证据
+INFO  [alembic.runtime.migration] Running upgrade 20260720_0080 -> 20260720_0081, 增加终止现金结算的完整批次处置证据
+INFO  [alembic.runtime.migration] Running upgrade 20260720_0081 -> 20260720_0082, 增加权威证券身份事件的应用状态
+INFO  [alembic.runtime.migration] Running upgrade 20260720_0082 -> 20260721_0083, 增加研究原文独立归档证据
+INFO  [alembic.runtime.migration] Running upgrade 20260721_0083 -> 20260721_0084, 增加研究 PDF 文本提取证据
+INFO  [alembic.runtime.migration] Running upgrade 20260721_0084 -> 20260724_0085, 增加数据产品、Pipeline、Snapshot 与 Release 元数据
+INFO  [alembic.runtime.migration] Running upgrade 20260724_0085 -> 20260724_0086, 增加 canonical 分区到 raw object 的输入血缘
+INFO  [alembic.runtime.migration] Running upgrade 20260724_0086 -> 20260724_0087, 关联旧 DataJob 与数据产品 Pipeline
+INFO  [alembic.runtime.migration] Running upgrade 20260724_0087 -> 20260724_0088, 冻结研究运行的数据产品 Snapshot 引用
+INFO  [alembic.runtime.migration] Running upgrade 20260724_0088 -> 20260724_0089, 冻结风险快照的数据产品 Snapshot 引用
+INFO  [alembic.runtime.migration] Running upgrade 20260724_0089 -> 20260724_0090, 冻结绩效重建的数据产品 Snapshot 引用
+INFO  [alembic.runtime.migration] Running upgrade 20260724_0090 -> 20260724_0091, 冻结交易决策与订单安全门的数据产品 Snapshot 引用
+INFO  [alembic.runtime.migration] Running upgrade 20260724_0091 -> 20260724_0092, 为再平衡与订单冻结市场状态数据产品引用
+INFO  [alembic.runtime.migration] Running upgrade 20260724_0092 -> 20260730_0112, 不可逆清除旧数据模块数据库对象。
+INFO  [alembic.runtime.migration] Running upgrade 20260730_0112 -> 20260809_0116, 建立 WealthOS WorkflowRun 核心运行对象。
+INFO  [alembic.runtime.migration] Running upgrade 20260809_0116 -> 20260818_0125, 归档账本来源证据并删除空的历史量化 ORM 表。
+INFO  [alembic.runtime.migration] Running upgrade 20260818_0125 -> 20260819_0126, 建立独立于量化数据事实库的 WealthOS 来源控制面。
+INFO  [alembic.runtime.migration] Running upgrade 20260819_0126 -> 20260820_0127, 清理数据库约束与索引漂移。
+INFO  [alembic.runtime.migration] Running upgrade 20260820_0127 -> 20260921_0128, 增加宿主运行聚合及不可变执行快照。
+INFO  [alembic.runtime.migration] Running upgrade 20260921_0128 -> 20260921_0129, 增加宿主运行事务发件箱和有界结果投影。
+INFO  [alembic.runtime.migration] Running upgrade 20260921_0129 -> 20261024_0130, 增加可选结果保存政策和公共制品引用。
+INFO  [alembic.runtime.migration] Running upgrade 20261024_0130 -> 20261024_0131, 增加 attempt 派发隔离、有界恢复次数和展示投影 CAS 版本。
+INFO  [alembic.runtime.migration] Running upgrade 20261024_0131 -> 20261024_0132, 为本人运行列表补充创建时间索引，不改写聚合事实。
+INFO  [alembic.runtime.migration] Running upgrade 20261024_0132 -> 20261024_0133, 增加平台固定数据授权引用，不保存量化正文或技术目录。
+INFO  [alembic.runtime.migration] Running upgrade 20261024_0133 -> 20261024_0134, 为固定数据授权引用绑定受管准备目录，不保存技术目录正文。
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade 20261024_0134 -> 20261024_0135, 保存宿主输入配置，并补齐既有准备引用的宿主运行来源。
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 20261024_0135 -> 20261024_0134, 保存宿主输入配置，并补齐既有准备引用的宿主运行来源。
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade 20261024_0134 -> 20261024_0135, 保存宿主输入配置，并补齐既有准备引用的宿主运行来源。

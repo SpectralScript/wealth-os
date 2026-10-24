@@ -1,0 +1,22 @@
+{
+  "quant_data_build": {
+    "http_status": 409,
+    "code": "conflict",
+    "message": "data.snapshot_build 的 WealthQuant 权威运行时不可用：缺少公共能力 data.l1_l4"
+  },
+  "quant_model_train": {
+    "http_status": 409,
+    "code": "conflict",
+    "message": "research.model_training 的 WealthQuant 权威运行时不可用：缺少公共能力 models.ridge"
+  },
+  "quant_qlib_workflow": {
+    "http_status": 409,
+    "code": "conflict",
+    "message": "research.qlib_workflow 的 WealthQuant 权威运行时不可用：缺少公共能力 research.qlib_native；可选依赖 qlib 不可用；未配置 WEALTH_QUANT_QLIB_PROVIDER_URI"
+  },
+  "quant_backtest": {
+    "http_status": 409,
+    "code": "conflict",
+    "message": "backtest.event 的 WealthQuant 权威运行时不可用：缺少公共能力 backtest.event"
+  }
+}

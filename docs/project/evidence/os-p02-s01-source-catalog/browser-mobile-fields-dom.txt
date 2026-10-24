@@ -1,0 +1,178 @@
+- main:
+  - button:
+    - generic: 切换侧边栏
+  - navigation:
+    - list:
+      - generic: 数据管理
+      - generic: 外部数据源
+  - text: 今日操作
+  - navigation:
+    - link:
+      - /url: /data/assets
+      - text: 数据核验
+    - link:
+      - /url: /risk/issues
+      - text: 风险检查
+    - link:
+      - /url: /reviews/decisions
+      - text: 决策复盘
+  - button:
+  - heading [level=1]: 外部数据源
+  - generic: 查看当前源码公开的来源、数据类型与字段，管理平台配置和授权。
+  - generic: 数据管理中心
+  - alert:
+    - heading [level=5]: WealthOS 管配置，WealthQuant 管数据
+    - generic: 每类来源只保留一份受控配置。禁用后 WealthOS 不再授权新的来源读取或健康检查；已有 WealthQuant Snapshot 不受影响。
+  - heading [level=3]: 数据源连接器
+  - generic: 从左侧选择来源，查看能力目录、依赖与配置状态；目录不代表数据已经就绪。
+  - button:
+    - text: 刷新
+  - navigation:
+    - paragraph: 已配置 1 / 2
+    - button:
+      - generic: AKShare
+      - generic: 待配置
+      - generic: AKShare 未安装或未提供版本
+    - button:
+      - generic: TuShare
+      - generic: 已启用
+      - generic: TuShare 1.4.29
+      - generic: 未知
+  - region:
+    - heading [level=2]: TuShare
+    - generic: 已启用
+    - paragraph: TuShare · TuShare 1.4.29 · WealthQuant 来源适配器
+    - paragraph: tushare
+    - alert:
+      - heading [level=5]: 当前账号只能查看
+      - generic: 配置此连接器需要数据源管理员权限。
+    - alert:
+      - heading [level=5]: 宿主调用尚未接通
+      - generic: 来源能力已发现，宿主在线测试与数据准备尚未接入；启用配置不等于数据就绪。 来源依赖：已安装； 在线执行：尚未接通。
+    - heading [level=3]: 配置规则
+    - paragraph: 该来源能力始终使用这一份平台配置。禁用会撤销新的来源读取授权并停止健康检查，但不会删除 WealthQuant 已有数据。
+    - heading [level=3]: 连接状态与配置
+    - generic: 数据源名称
+    - generic: P02 本地来源配置
+    - generic: 运行状态
+    - generic: 已启用
+    - generic: 使用环境
+    - generic: 测试环境
+    - generic: 健康状态
+    - generic: 未知
+    - generic: 最近检查时间
+    - generic: 暂无
+    - generic: 定期健康检查
+    - generic: 每 1 小时
+    - generic: 凭证
+    - generic: 已安全配置
+    - generic: 连接超时
+    - generic: 30 秒
+    - heading [level=3]: 来源与数据能力目录
+    - paragraph: 当前源码声明 151 项标准数据定义与原始只读接口。 目录不证明账号权限、在线连接或已有数据版本；未声明的字段与单位保留未知。
+    - button: 查看能力与字段
+    - link:
+      - /url: https://tushare.pro/document/2
+      - text: 查看全部官方 API
+- region "Notifications alt+T"
+- button "Open Next.js Dev Tools":
+- alert
+- dialog "TuShare 来源能力目录":
+  - heading "TuShare 来源能力目录" [level=2]
+  - paragraph: 直接展示当前库公开的数据类型、字段和已声明单位。目录不证明来源授权或数据已就绪，未声明的内容保留未知。
+  - generic: TuShare 1.4.29
+  - generic: 151 项能力定义
+  - textbox "搜索来源能力" [active]:
+    - /placeholder: 搜索接口名、用途或目录名称
+    - text: fund_prices
+  - navigation "来源能力分类":
+    - button "全部能力 151":
+      - generic: 全部能力
+      - generic: "151"
+    - button "标准数据定义 35":
+      - generic: 标准数据定义
+      - generic: "35"
+    - button "原始只读接口 116":
+      - generic: 原始只读接口
+      - generic: "116"
+  - region "来源能力列表":
+    - generic: 找到 1 个接口
+    - button "fund_prices fund_prices":
+      - generic: fund_prices
+      - generic: fund_prices
+  - region "来源能力详情":
+    - paragraph: 标准数据定义 / 标准数据
+    - heading "fund_prices" [level=3]
+    - paragraph: fund_prices
+    - generic: 库标准定义
+    - heading "接口用途" [level=4]
+    - paragraph: 库标准数据定义；版本浏览和准备尚未接入。
+    - heading "标准字段与单位" [level=4]
+    - paragraph: sha256:9717f465812f90c9bfa73dcf67771b6d64534027d3014f16de668662aff066e6
+    - paragraph: 修订口径：current_restated
+    - table:
+      - rowgroup:
+        - row "字段 类型 可空 单位":
+          - columnheader "字段"
+          - columnheader "类型"
+          - columnheader "可空"
+          - columnheader "单位"
+      - rowgroup:
+        - row "symbol string 否 未声明":
+          - cell "symbol"
+          - cell "string"
+          - cell "否"
+          - cell "未声明"
+        - row "trade_date date32[day] 否 未声明":
+          - cell "trade_date"
+          - cell "date32[day]"
+          - cell "否"
+          - cell "未声明"
+        - row "open double 是 CNY/unit":
+          - cell "open"
+          - cell "double"
+          - cell "是"
+          - cell "CNY/unit"
+        - row "high double 是 CNY/unit":
+          - cell "high"
+          - cell "double"
+          - cell "是"
+          - cell "CNY/unit"
+        - row "low double 是 CNY/unit":
+          - cell "low"
+          - cell "double"
+          - cell "是"
+          - cell "CNY/unit"
+        - row "close double 是 CNY/unit":
+          - cell "close"
+          - cell "double"
+          - cell "是"
+          - cell "CNY/unit"
+        - row "previous_close double 是 CNY/unit":
+          - cell "previous_close"
+          - cell "double"
+          - cell "是"
+          - cell "CNY/unit"
+        - row "volume double 是 unit":
+          - cell "volume"
+          - cell "double"
+          - cell "是"
+          - cell "unit"
+        - row "turnover double 是 CNY":
+          - cell "turnover"
+          - cell "double"
+          - cell "是"
+          - cell "CNY"
+        - row "known_at timestamp[us, tz=UTC] 否 未声明":
+          - cell "known_at"
+          - cell "timestamp[us, tz=UTC]"
+          - cell "否"
+          - cell "未声明"
+    - heading "输入参数" [level=4]
+    - paragraph: 公共目录未声明输入参数，请以对应调用契约为准。
+  - link "查看全部 API 官方文档":
+    - /url: https://tushare.pro/document/2
+    - text: 查看全部 API 官方文档
+  - button "关闭"
+  - button "关闭":
+    - generic: 关闭

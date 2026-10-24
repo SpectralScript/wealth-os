@@ -15,6 +15,7 @@ from app.api.dependencies.data_platform import (
 )
 from app.application.quant_gateway import (
     QuantCompatibilityReport,
+    QuantSourceCapability,
     QuantSourceProbeRequest,
     QuantSourceProbeResult,
 )
@@ -48,6 +49,20 @@ class SourceProbeGatewayStub:
             missing_capabilities=(),
             broker_write_capability=False,
             automatic_model_adoption=False,
+        )
+
+    def describe_sources(self) -> tuple[QuantSourceCapability, ...]:
+        return tuple(
+            QuantSourceCapability(
+                connector_code=code,
+                dependency_installed=True,
+                dependency_version="test",
+                data_types=(),
+                native_methods=("daily",),
+                source_identity="sha256:fixture",
+                probe_supported=True,
+            )
+            for code in ("akshare", "tushare")
         )
 
     def probe_source(self, request: QuantSourceProbeRequest) -> QuantSourceProbeResult:
@@ -144,10 +159,7 @@ def test_source_control_is_platform_owned_and_probe_is_wealth_quant_delegated(
         assert persisted is not None
         assert "never-persist-plain-token" not in persisted.credential_ref
         assert session.scalar(sa.select(sa.func.count(SourceControlAuditEvent.id))) == 2
-        assert (
-            session.scalar(sa.select(sa.func.count(SourceControlHealthObservation.id)))
-            == 1
-        )
+        assert session.scalar(sa.select(sa.func.count(SourceControlHealthObservation.id))) == 1
 
 
 def test_source_control_metadata_has_no_wealth_data_foreign_keys() -> None:
@@ -167,9 +179,7 @@ def test_source_control_metadata_has_no_wealth_data_foreign_keys() -> None:
 def test_source_control_http_api_uses_new_platform_control_plane(tmp_path: Path) -> None:
     service, _sessions = _service(tmp_path)
     app = create_app()
-    principal = {
-        "value": CatalogPrincipal(subject="user:admin", roles=frozenset({"admin"}))
-    }
+    principal = {"value": CatalogPrincipal(subject="user:admin", roles=frozenset({"admin"}))}
     app.dependency_overrides[get_source_control_service] = lambda: service
     app.dependency_overrides[get_data_platform_principal] = lambda: principal["value"]
     client = TestClient(app)

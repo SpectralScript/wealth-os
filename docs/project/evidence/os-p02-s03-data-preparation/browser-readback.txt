@@ -1,0 +1,498 @@
+- list:
+  - link:
+    - /url: /home
+    - generic: WealthOS
+    - generic: WealthAtlas 数字平台
+- generic: 主导航
+- button:
+- list:
+  - link:
+    - /url: /home
+    - generic: 工作台
+  - button [expanded]:
+    - generic: 数据管理
+  - generic: "2"
+  - list:
+    - link:
+      - /url: /data/sources
+      - generic: 外部数据源
+    - link:
+      - /url: /data/assets
+      - generic: 标准数据
+  - button:
+    - generic: 投资研究
+  - generic: "7"
+  - button:
+    - generic: 量化分析
+  - generic: "4"
+  - button:
+    - generic: 组合管理
+  - generic: "4"
+  - button:
+    - generic: 风险管理
+  - generic: "4"
+  - button:
+    - generic: 投资决策
+  - generic: "4"
+  - button:
+    - generic: 复盘
+  - generic: "4"
+  - button [expanded]:
+    - generic: 任务管理
+  - generic: "4"
+  - list:
+    - link:
+      - /url: /tasks/attention
+      - generic: 需要我处理
+    - link:
+      - /url: /tasks/runs
+      - generic: 程序运行
+    - link:
+      - /url: /tasks/notifications
+      - generic: 通知
+    - link:
+      - /url: /tasks/search
+      - generic: 全局搜索
+  - button:
+    - generic: 设置
+  - generic: "7"
+- list:
+  - link:
+    - /url: /settings/security
+    - generic: 准备任务管理验收
+  - button:
+    - generic: 退出登录
+- button
+- main:
+  - button [expanded]:
+    - generic: 切换侧边栏
+  - navigation:
+    - list:
+      - generic: 数据管理
+      - generic: 标准数据
+  - text: 今日操作
+  - navigation:
+    - link:
+      - /url: /data/assets
+      - text: 数据核验
+    - link:
+      - /url: /risk/issues
+      - text: 风险检查
+    - link:
+      - /url: /reviews/decisions
+      - text: 决策复盘
+  - button:
+    - generic: AI 助手
+  - heading [level=1]: 标准数据
+  - generic: 浏览数据定义、字段与来源，查看已接通的数据能力和可用结果。
+  - generic: 数据管理中心
+  - alert:
+    - heading [level=5]: 目录在 WealthOS，L1—L4 技术事实在 WealthQuant
+    - generic: 平台维护目录、来源配置与权限，实际数据版本、转换、校验和读写由 WealthQuant 提供。目录定义不表示数据已经就绪，可用操作以当前运行环境支持的能力为准。
+  - heading [level=3]: 标准数据目录
+  - generic: 按对象、市场和主题浏览，或直接搜索名称、字段与来源 API。选中数据后，可在右侧查看口径、存储和接入方式。
+  - textbox:
+    - /placeholder: 搜索名称、字段或 API，例如：市盈率、daily_basic
+  - navigation:
+    - paragraph: 按分类浏览
+    - paragraph: 对象 → 范围 → 主题
+    - button:
+      - text: 分类说明
+    - button:
+      - generic: 全部标准数据
+      - generic: "27"
+    - button:
+      - generic: 股票
+      - generic: "18"
+    - button:
+      - generic: A 股
+      - generic: "18"
+    - button:
+      - generic: 基础数据
+      - generic: "3"
+    - button:
+      - generic: 行情数据
+      - generic: "5"
+    - button:
+      - generic: 估值数据
+      - generic: "1"
+    - button:
+      - generic: 复权数据
+      - generic: "1"
+    - button:
+      - generic: 财务数据
+      - generic: "4"
+    - button:
+      - generic: 公司行为
+      - generic: "3"
+    - button:
+      - generic: 行业分类
+      - generic: "1"
+    - button:
+      - generic: 指数
+      - generic: "3"
+    - button:
+      - generic: 中国指数
+      - generic: "3"
+    - button:
+      - generic: 行情数据
+      - generic: "2"
+    - button:
+      - generic: 成分与权重
+      - generic: "1"
+    - button:
+      - generic: 基金
+      - generic: "4"
+    - button:
+      - generic: 公募基金
+      - generic: "4"
+    - button:
+      - generic: 基础数据
+      - generic: "1"
+    - button:
+      - generic: 行情数据
+      - generic: "3"
+    - button:
+      - generic: 宏观经济
+      - generic: "1"
+    - button:
+      - generic: 中国
+      - generic: "1"
+    - button:
+      - generic: 经济指标
+      - generic: "1"
+    - button:
+      - generic: 利率
+      - generic: "1"
+    - button:
+      - generic: 中国
+      - generic: "1"
+    - button:
+      - generic: 银行间利率
+      - generic: "1"
+  - region:
+    - generic: 全部标准数据
+    - generic: 找到 27 项标准数据
+    - button:
+      - generic: A 股证券基本信息
+      - generic: cn_a_instruments
+    - button:
+      - generic: A 股交易日历
+      - generic: cn_a_trade_calendar
+    - button:
+      - generic: A 股日行情
+      - generic: cn_a_daily_bars
+    - button:
+      - generic: A 股每日估值与交易指标
+      - generic: cn_a_daily_valuation
+    - button:
+      - generic: A 股证券名称与风险警示历史
+      - generic: cn_a_name_history
+    - button:
+      - generic: A 股每日停复牌
+      - generic: cn_a_suspensions
+    - button:
+      - generic: A 股每日涨跌停价格
+      - generic: cn_a_price_limits
+    - button:
+      - generic: A 股每日资金流
+      - generic: cn_a_money_flows
+    - button:
+      - generic: A 股融资融券明细
+      - generic: cn_a_margin_details
+    - button:
+      - generic: A 股限售股解禁
+      - generic: cn_a_share_float
+    - button:
+      - generic: A 股业绩预告
+      - generic: cn_a_earnings_forecasts
+    - button:
+      - generic: A 股业绩快报
+      - generic: cn_a_earnings_express
+    - button:
+      - generic: A 股上市公司公告索引
+      - generic: cn_a_announcements
+    - button:
+      - generic: A 股复权因子
+      - generic: cn_a_adjustment_factors
+    - button:
+      - generic: A 股财务指标
+      - generic: cn_a_financial_indicators
+    - button:
+      - generic: A 股三大财务报表
+      - generic: cn_a_financial_facts
+    - button:
+      - generic: A 股分红送股
+      - generic: cn_a_corporate_actions
+    - button:
+      - generic: 中国指数基本信息
+      - generic: cn_index_master
+    - button:
+      - generic: 中国指数日行情
+      - generic: cn_index_daily_bars
+    - button:
+      - generic: 中国指数成分与权重
+      - generic: cn_index_constituents
+    - button:
+      - generic: A 股申万行业分类
+      - generic: cn_a_industry_memberships
+    - button:
+      - generic: 中国公募基金基本信息
+      - generic: cn_fund_master
+    - button:
+      - generic: 场内基金日行情
+      - generic: cn_fund_daily_bars
+    - button:
+      - generic: 中国公募基金净值
+      - generic: cn_fund_nav
+    - button:
+      - generic: 场内基金复权因子
+      - generic: cn_fund_adjustment_factors
+    - button:
+      - generic: 中国宏观月度指标
+      - generic: cn_macro_indicators
+    - button:
+      - generic: 中国银行间利率
+      - generic: interest_rates
+  - region:
+    - paragraph: 股票 / A 股 / 行情数据
+    - heading [level=2]: A 股日行情
+    - generic: WealthQuant L2
+    - paragraph: 提供未复权开盘、最高、最低、收盘、成交量和成交额，是中低频回测的主要行情输入。
+    - paragraph: cn_a_daily_bars
+    - heading [level=3]: 一行数据代表什么
+    - paragraph: 每只证券、每个交易日一行。
+    - paragraph: 唯一键：ts_code + trade_date
+    - heading [level=3]: 主键与分区规则
+    - paragraph: 数据库唯一主键
+    - generic: 证券代码
+    - generic: ts_code
+    - generic: 交易日期
+    - generic: trade_date
+    - paragraph: 逻辑请求分区（2/3 维）
+    - generic: 证券代码
+    - generic: ts_code
+    - generic: 自然月
+    - generic: month
+    - paragraph: ts_code + month 组成逻辑请求键；对象维度与完整自然时间桶共同决定是否需要向下层请求。
+    - paragraph: 物理存储分区（1/3 维）
+    - generic: 自然月
+    - generic: month
+    - paragraph: Parquet 仅按 month 切分，并在分区内按业务键排序；不按单证券、单指数或单基金生成物理文件。
+    - paragraph: 存储形态
+    - paragraph: 追加时序
+    - paragraph: 写入方式
+    - paragraph: 按主键幂等写入
+    - paragraph: 覆盖完整性
+    - paragraph: 对象 + 固定自然分区
+    - paragraph: 物理时间切分
+    - paragraph: 按月
+    - paragraph: 分区业务时区
+    - paragraph: Asia/Shanghai
+    - paragraph: 分区加载模式
+    - paragraph: 完整分区追加
+    - paragraph: 存储查询索引字段
+    - generic: 证券代码
+    - generic: ts_code
+    - generic: 交易日期
+    - generic: trade_date
+    - paragraph: 重复发现与幂等写入
+    - paragraph: 写入不可变分区前以 ts_code + trade_date 校验唯一性并幂等合并；不逐行覆盖旧分区。
+    - paragraph: 本地查缺与 L1 拉取
+    - paragraph: 先把请求对齐为完整日/月/年自然分区，再按对象 + partition_key 精确检查；缺失或过期分区整块请求一次 L1，允许首尾有界过取，分区内按业务主键幂等合并。
+    - heading [level=3]: 更新方式
+    - paragraph: 更新频率
+    - paragraph: 按需物化 · 有效至每个工作日 18:30
+    - paragraph: 保存方式
+    - paragraph: 转换为标准数据后保存
+    - paragraph: 调用时先按证券检查 L2 Canonical Parquet；在每个工作日 18:30 前直接复用。只有指定对象的固定自然分区缺失或过期时，L2 才向 L1 请求；只有 L1 可以调用外部 API，并按完整分区物化后裁剪返回。外部来源通常按“每个交易日收市后”产生新数据。
+    - heading [level=3]: 固定来源
+    - paragraph: 单一固定来源；全部日行情字段由 TuShare daily 提供。
+    - generic: TuShare · daily · 固定来源
+    - heading [level=3]: 管理与查看
+    - paragraph: 每个功能独立打开，不会离开标准数据目录；关闭后仍保留当前分类、搜索和所选数据项。
+    - button:
+      - generic: 数据准备
+      - generic: 离线归档、有限范围与任务状态
+    - button:
+      - generic: 数据详情
+      - generic: 字段、来源和转换规则
+    - button:
+      - generic: 固定数据版本
+      - generic: 精确版本、字段、修订与来源
+    - button:
+      - generic: 查询预览
+      - generic: 时点、证券与有界分页读取
+- region "Notifications alt+T"
+- alert
+- dialog "固定数据版本 · A 股日行情" [active]:
+  - generic: 标准数据
+  - heading "固定数据版本 · A 股日行情" [level=2]
+  - paragraph: 选择已授权的精确版本，查看字段、修订和来源，再按业务时间与证券进行有界读取。
+  - region "固定版本列表":
+    - table:
+      - rowgroup:
+        - row "已授权版本 精确身份 可见范围":
+          - columnheader "已授权版本"
+          - columnheader "精确身份"
+          - columnheader "可见范围"
+      - rowgroup:
+        - row "日行情 · 2026-10-01 至 2026-10-04 sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171 仅本人":
+          - cell "日行情 · 2026-10-01 至 2026-10-04":
+            - button "日行情 · 2026-10-01 至 2026-10-04"
+          - cell "sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171"
+          - cell "仅本人":
+            - generic: 仅本人
+    - button "上一组版本" [disabled]
+    - button "下一组版本" [disabled]
+    - button "刷新版本"
+  - region "版本详情":
+    - heading "版本详情 · 日行情 · 2026-10-01 至 2026-10-04" [level=3]
+    - term: 物理记录
+    - definition: 6 行（含修订）
+    - term: 历史保真度
+    - definition: 当前重述
+    - term: 已存分区
+    - definition: 1 个 · 3,733 字节
+    - paragraph: 业务时间覆盖（左闭右开）：2026-10-01 至 2026-10-04。可知时间字段：known_at。
+    - paragraph: 来源：tushare。
+    - table:
+      - rowgroup:
+        - row "字段 类型 单位 可缺失":
+          - columnheader "字段"
+          - columnheader "类型"
+          - columnheader "单位"
+          - columnheader "可缺失"
+      - rowgroup:
+        - row "symbol string 未声明 否":
+          - cell "symbol"
+          - cell "string"
+          - cell "未声明"
+          - cell "否"
+        - row "trade_date date32[day] 未声明 否":
+          - cell "trade_date"
+          - cell "date32[day]"
+          - cell "未声明"
+          - cell "否"
+        - row "open double 未声明 否":
+          - cell "open"
+          - cell "double"
+          - cell "未声明"
+          - cell "否"
+        - row "high double 未声明 否":
+          - cell "high"
+          - cell "double"
+          - cell "未声明"
+          - cell "否"
+        - row "low double 未声明 否":
+          - cell "low"
+          - cell "double"
+          - cell "未声明"
+          - cell "否"
+        - row "close double 未声明 否":
+          - cell "close"
+          - cell "double"
+          - cell "未声明"
+          - cell "否"
+        - row "previous_close double 未声明 否":
+          - cell "previous_close"
+          - cell "double"
+          - cell "未声明"
+          - cell "否"
+        - row "volume double 未声明 否":
+          - cell "volume"
+          - cell "double"
+          - cell "未声明"
+          - cell "否"
+        - row "turnover double 未声明 否":
+          - cell "turnover"
+          - cell "double"
+          - cell "未声明"
+          - cell "否"
+        - row "exchange string 未声明 否":
+          - cell "exchange"
+          - cell "string"
+          - cell "未声明"
+          - cell "否"
+        - row "currency string 未声明 否":
+          - cell "currency"
+          - cell "string"
+          - cell "未声明"
+          - cell "否"
+        - row "known_at timestamp[us, tz=UTC] 未声明 否":
+          - cell "known_at"
+          - cell "timestamp[us, tz=UTC]"
+          - cell "未声明"
+          - cell "否"
+    - generic "查看谱系与运行环境身份"
+  - region "有界查询预览":
+    - heading "有界查询预览" [level=3]
+    - alert:
+      - heading "每次读取绑定当前精确版本" [level=5]
+      - generic: 日期范围左闭右开，最多一年；最多 20 只证券、16 个字段、2,000 行，每页 20 行。缺失显示为“缺失”，未知单位不推断。超限请缩小查询范围。
+    - generic: 业务时间字段
+    - combobox "业务时间字段":
+      - generic: trade_date
+    - combobox
+    - generic: 修订视图
+    - combobox "修订视图":
+      - generic: 版本内最新修订
+    - combobox
+    - generic: 开始日期（包含）
+    - button "开始日期（包含）":
+      - text: 2026-10-01
+    - generic: 结束日期（不含）
+    - button "结束日期（不含）":
+      - text: 2026-10-04
+    - generic: 证券筛选
+    - textbox "证券筛选":
+      - /placeholder: 代码之间用英文逗号分隔，留空读取全部
+    - paragraph: 使用字段 symbol
+    - generic: 预览字段
+    - textbox "预览字段": symbol,trade_date,close,volume
+    - paragraph: 使用版本中的字段名，以英文逗号分隔。
+    - button "查询固定版本"
+    - paragraph: 共 6 行 · 当前 1–6 行
+    - table:
+      - rowgroup:
+        - row "symbol trade_date close volume":
+          - columnheader "symbol"
+          - columnheader "trade_date"
+          - columnheader "close"
+          - columnheader "volume"
+      - rowgroup:
+        - row "000001.SZ 2026-10-01 11 200":
+          - cell "000001.SZ"
+          - cell "2026-10-01"
+          - cell "11"
+          - cell "200"
+        - row "000001.SZ 2026-10-02 11.1 200":
+          - cell "000001.SZ"
+          - cell "2026-10-02"
+          - cell "11.1"
+          - cell "200"
+        - row "000001.SZ 2026-10-03 11.2 200":
+          - cell "000001.SZ"
+          - cell "2026-10-03"
+          - cell "11.2"
+          - cell "200"
+        - row "600000.SH 2026-10-01 11 200":
+          - cell "600000.SH"
+          - cell "2026-10-01"
+          - cell "11"
+          - cell "200"
+        - row "600000.SH 2026-10-02 11.1 200":
+          - cell "600000.SH"
+          - cell "2026-10-02"
+          - cell "11.1"
+          - cell "200"
+        - row "600000.SH 2026-10-03 11.2 200":
+          - cell "600000.SH"
+          - cell "2026-10-03"
+          - cell "11.2"
+          - cell "200"
+    - button "上一页数据" [disabled]
+    - button "下一页数据" [disabled]
+    - paragraph: 查询身份：sha256:2df7a489f672f11920929e5e8de6946d04c10d1d5a9664686bbc5b734968d4e8
+  - button "关闭":
+    - generic: 关闭

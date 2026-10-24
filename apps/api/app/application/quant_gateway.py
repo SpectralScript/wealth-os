@@ -55,6 +55,134 @@ class QuantCompatibilityReport:
 
 
 @dataclass(frozen=True, slots=True)
+class QuantSourceField:
+    name: str
+    type: str
+    nullable: bool
+    unit: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantInputDefinition:
+    kind: str
+    name: str
+    definition_hash: str
+    description: str
+    fields: tuple[QuantSourceField, ...]
+    declaration_reason: str | None
+    input_assets: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantInputDefinitions:
+    source_identity: str
+    items: tuple[QuantInputDefinition, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantSourceDataCapability:
+    name: str
+    schema_hash: str
+    history_mode: str
+    fields: tuple[QuantSourceField, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantSourceCapability:
+    connector_code: str
+    dependency_installed: bool
+    dependency_version: str | None
+    data_types: tuple[QuantSourceDataCapability, ...]
+    native_methods: tuple[str, ...]
+    source_identity: str
+    probe_supported: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFixedDataVersion:
+    version_id: str
+    data_name: str
+    kind: str
+    schema_hash: str
+    history_mode: str
+    fields: tuple[QuantSourceField, ...]
+    primary_key: tuple[str, ...]
+    business_time_fields: tuple[str, ...]
+    known_at_field: str
+    business_time_start: str | None
+    business_time_end: str | None
+    physical_rows: int
+    encoded_bytes: int
+    partition_count: int
+    upstream_versions: tuple[str, ...]
+    source_names: tuple[str, ...]
+    recipe_hash: str
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLineageVersion:
+    version_id: str
+    data_name: str
+    kind: str
+    declared_history_mode: str
+    recipe_hash: str
+    upstream_versions: tuple[str, ...]
+    source_snapshot_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLineageSource:
+    snapshot_id: str
+    source_name: str
+    data_name: str
+    raw_version_id: str
+    retrieved_at: str
+    row_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFixedDataInspection:
+    version_id: str
+    history_mode: str
+    versions: tuple[QuantLineageVersion, ...]
+    sources: tuple[QuantLineageSource, ...]
+    verified_rows: int
+    verification_query_hash: str
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFixedDataQuery:
+    version_id: str
+    range_field: str
+    range_start: date
+    range_end: date
+    columns: tuple[str, ...]
+    revision_view: str = "latest_within_version"
+    symbol_field: str | None = None
+    symbols: tuple[str, ...] = ()
+    as_of: datetime | None = None
+    workspace_key: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataPreparationRequest:
+    input_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFixedDataResult:
+    version_id: str
+    query_hash: str
+    columns: tuple[str, ...]
+    rows: tuple[Mapping[str, str | int | float | bool | None], ...]
+    scanned_rows: int
+    scanned_partitions: int
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
 class QuantArtifactReference:
     artifact_hash: str
     kind: str
@@ -567,7 +695,24 @@ class QuantPITSignalBacktestResult:
 
 
 class QuantGateway(Protocol):
+    def describe_input_definitions(self) -> QuantInputDefinitions: ...
+
+    def prepare_data(self, request: QuantDataPreparationRequest) -> Mapping[str, object]: ...
+    def catalog_data_versions(self, data_name: str) -> tuple[str, ...]: ...
+
+    def describe_data_version(
+        self, version_id: str, *, workspace_key: str = ""
+    ) -> QuantFixedDataVersion: ...
+
+    def inspect_data_version(
+        self, version_id: str, *, workspace_key: str = ""
+    ) -> QuantFixedDataInspection: ...
+
+    def query_data_version(self, request: QuantFixedDataQuery) -> QuantFixedDataResult: ...
+
     def compatibility(self) -> QuantCompatibilityReport: ...
+
+    def describe_sources(self) -> tuple[QuantSourceCapability, ...]: ...
 
     def list_data_snapshots(
         self, request: QuantDataCatalogRequest

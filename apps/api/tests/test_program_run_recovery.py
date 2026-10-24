@@ -357,6 +357,7 @@ def test_retry_use_case_without_http_or_database():
     repo.records[("alice", run.idempotency_key)] = replace(record, run=run)
     child, reused = request_retry(
         repo,
+        Catalog(),
         owner="alice",
         active=True,
         run_id=run.run_id,
@@ -368,6 +369,7 @@ def test_retry_use_case_without_http_or_database():
     assert repo.owned("alice", run.run_id).run.status == "FAILED"
     assert request_retry(
         repo,
+        Catalog(),
         owner="alice",
         active=True,
         run_id=run.run_id,

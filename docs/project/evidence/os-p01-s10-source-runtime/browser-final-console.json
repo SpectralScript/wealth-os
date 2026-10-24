@@ -1,0 +1,112 @@
+{
+  "console": {
+    "summary": {
+      "run_id": "0c6f3bbe-627a-4ac8-9707-9833e9173daf",
+      "operation": "risk.calculate",
+      "status": "SUCCEEDED",
+      "phase": "succeeded",
+      "attempt_number": 1,
+      "max_attempts": 2,
+      "created_at": "2026-10-24T15:58:58.884849+08:00",
+      "updated_at": "2026-10-24T15:59:06.991432+08:00",
+      "finished_at": "2026-10-24T15:59:06.991432+08:00",
+      "queue_ms": 1625,
+      "execution_ms": 6480,
+      "retry_not_before": null,
+      "persist_result": true,
+      "has_result": true,
+      "retry_of_run_id": null,
+      "failure_code": null,
+      "can_cancel": false,
+      "can_retry": false,
+      "lock_version": 10
+    },
+    "sampled_at": "2026-10-24T16:00:43.568683+08:00",
+    "environment": {
+      "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+      "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+      "wealth_quant_version": "0.2.0",
+      "python": "3.12.13",
+      "platform": "linux-aarch64",
+      "dependency_mode": "source",
+      "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+      "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "wheel_sha256": null
+    },
+    "input_snapshot": {
+      "allow_short": false,
+      "annualization_factor": 252,
+      "covariance": {
+        "A": {
+          "A": 0.0004,
+          "B": 0.0001
+        },
+        "B": {
+          "A": 0.0001,
+          "B": 0.0009
+        }
+      },
+      "covariance_scale": "daily",
+      "weights": {
+        "A": 0.6,
+        "B": 0.4
+      }
+    },
+    "fingerprint": "bd0ca9aab5339cb08ac69931e4efdacbc83951c2a4e6ce58244fecaf623ea181",
+    "configuration_hash": "b3a7fb3e09b6d1ac2514db692441c239a31c59fcf8af1f93dee1d0e49b3d2038",
+    "environment_hash": "29e6631810f15daecdfb04a0d57631940e7f507e97b6e08c1fc3414207dba336",
+    "recovery_attempts": 0,
+    "projection_version": 1,
+    "attempts": [
+      {
+        "number": 1,
+        "status": "SUCCEEDED",
+        "queued_at": "2026-10-24T15:58:58.884849+08:00",
+        "started_at": "2026-10-24T15:59:00.510833+08:00",
+        "finished_at": "2026-10-24T15:59:06.991432+08:00",
+        "retry_not_before": null,
+        "failure_code": null
+      }
+    ],
+    "result_projection": {
+      "daily_variance": 0.00033600000000000004,
+      "annualized_volatility": 0.2909845356715714,
+      "daily_var_95": 0.03015066501051111,
+      "daily_expected_shortfall_95": 0.03781015030943061,
+      "concentration_hhi": 0.52,
+      "variance_contributions": {
+        "A": 0.5,
+        "B": 0.5
+      }
+    },
+    "result_reference": {
+      "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+      "manifest_hash": "sha256:adc082c8e1f4c4f647c426abd0bd10b70d8ab7d29209ac2d055d6ae8cc1a9a7d",
+      "kind": "risk_report",
+      "media_type": "application/json",
+      "byte_count": 237
+    }
+  },
+  "result": {
+    "reference": {
+      "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+      "manifest_hash": "sha256:adc082c8e1f4c4f647c426abd0bd10b70d8ab7d29209ac2d055d6ae8cc1a9a7d",
+      "kind": "risk_report",
+      "media_type": "application/json",
+      "byte_count": 237
+    },
+    "contract": "wealth-os.risk-dto/v1",
+    "result": {
+      "annualized_volatility": 0.2909845356715714,
+      "concentration_hhi": 0.52,
+      "daily_expected_shortfall_95": 0.03781015030943061,
+      "daily_var_95": 0.03015066501051111,
+      "daily_variance": 0.00033600000000000004,
+      "variance_contributions": {
+        "A": 0.5,
+        "B": 0.5
+      }
+    }
+  }
+}

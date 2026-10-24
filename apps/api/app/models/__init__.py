@@ -18,12 +18,14 @@ from app.models.corporate_action import (
     CorporateActionLotAllocation,
     InstrumentLifecycleEventApplication,
 )
+from app.models.fixed_data import FixedDataAccessReference
 from app.models.fx_conversion import (
     FxConversionBrokerEvent,
     FxConversionExecution,
     FxConversionPlan,
     FxConversionSubmission,
 )
+from app.models.input_configuration import InputConfiguration
 from app.models.job import JobRun, JobStep
 from app.models.ledger import (
     AccountLedgerSnapshot,
@@ -95,6 +97,8 @@ from app.models.workflow import (
 )
 
 __all__ = [
+    "InputConfiguration",
+    "FixedDataAccessReference",
     "ProgramRunRecord",
     "AuditLog",
     "Account",

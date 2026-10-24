@@ -1,0 +1,10 @@
+{
+  "restored_original_partition": true,
+  "version_id": "sha256:241f856fc298d4c870f5a2a91ea85b573395a91307ac6b57b1a3e834102b7f75",
+  "query_hash": "sha256:a77588a3aa129ad1fab9fc0b277cf0771a81feadc2ec4703a0403b8d86ec21a3",
+  "page_lengths": [
+    20,
+    4
+  ],
+  "null_and_zero": true
+}

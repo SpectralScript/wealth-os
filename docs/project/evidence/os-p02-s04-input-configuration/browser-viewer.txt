@@ -1,0 +1,25 @@
+Browser tab: 313130658, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+1 AXWebArea WealthOS, URL: 127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs
+	2 container
+		3 container Notifications alt+T
+		4 container 输入配置与冻结 · A 股日行情, ID: radix-_r_l_
+			5 text 标准数据
+			6 heading 输入配置与冻结 · A 股日行情, Value: 2, ID: radix-_r_m_
+				7 text 输入配置与冻结 · A 股日行情
+			8 text 选择公共股票池、特征、标签和精确来源，冻结配置并核对使用边界。
+			11 container
+				12 heading 冻结配置与使用准入分别核对, Value: 5
+					13 text 冻结配置与使用准入分别核对
+				14 text 保存所选来源、定义和范围后，可重新核对同一输入。Dataset 构建及模型、策略、因子执行当前受桥接限制，保存配置不会启动计算。
+			15 container 本人冻结配置
+				16 heading 本人冻结配置, Value: 3
+					17 text 本人冻结配置
+				18 heading 尚未冻结输入配置, Value: 3
+					19 text 尚未冻结输入配置
+				20 text 从已授权版本选择范围和公共定义后，可保存一份仅本人可见的配置。
+			21 heading 当前账号仅可回读本人配置, Value: 3
+				22 text 当前账号仅可回读本人配置
+			23 text 冻结操作需要研究员、操作员或管理员角色。来源授权不会自动转为配置共享。
+			10 button 关闭
+
+The focused UI element is 4 container 输入配置与冻结 · A 股日行情, ID: radix-_r_l_

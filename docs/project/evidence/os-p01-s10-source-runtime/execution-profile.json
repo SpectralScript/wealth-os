@@ -1,0 +1,52 @@
+{
+  "dispatch_enabled": true,
+  "operation": "risk.calculate",
+  "isolation": {
+    "engine": "docker",
+    "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+    "wall_seconds": 60,
+    "cpu_seconds": 10,
+    "cpus": 1,
+    "memory_mb": 256,
+    "pids": 32,
+    "scratch_mb": 32,
+    "output_bytes": 32768,
+    "slots": 2
+  },
+  "execution_policy": {
+    "max_attempts": 2,
+    "retry_codes": [
+      "worker_lease_expired",
+      "execution_timeout",
+      "capacity_unavailable"
+    ],
+    "recovery_reads": 2,
+    "backoff_seconds": 5
+  },
+  "scope": "source_development",
+  "dependency_mode": "source",
+  "python": "3.12.13",
+  "platform": "linux-aarch64",
+  "wealth_quant_version": "0.2.0",
+  "version": "0.2.0",
+  "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+  "source_file_count": 2346,
+  "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+  "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+  "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+  "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+  "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+  "code_sha256": {
+    "app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+    "app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+    "app/application/quant_gateway.py": "a26e8d32a9c7822c494581bcbf41a3fd236198b74a694221333b56b0707dfcd0",
+    "app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+    "app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+    "app/infrastructure/wealth_quant/gateway.py": "d12d1e544c89e6a1fc03319fcccdf6b38ffe7c984f1ef6abd06e4fed5e2fcb25",
+    "app/infrastructure/wealth_quant/source.py": "5d0a01f3fc7cc9dc965536a0edd1066206093bc164949ec14d6e85501c99423c",
+    "app/infrastructure/program_runs/child.py": "5607b7011f866313882fd101e0eb6a15554919067601f38a212606c3e071162e"
+  },
+  "adapter_hash": "9a9146ce56bc8ff07d6204b6d38a875b038c1a746390d8b2982d285795f828cc",
+  "isolation_entry_sha256": "cfa8129068f852361e2e5cc68a506547b4edd9f9d7b7e2b66f2e69087397e482",
+  "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa"
+}

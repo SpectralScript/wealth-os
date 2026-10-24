@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import runpy
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -10,6 +11,20 @@ SOURCE_ROOTS = (
     REPO_ROOT / "apps/web/src",
 )
 SOURCE_SUFFIXES = frozenset({".py", ".ts", ".tsx"})
+
+
+def test旧数据包守卫按模块边界拒绝直接父级和动态导入() -> None:
+    guard = runpy.run_path(
+        str(REPO_ROOT / "scripts/verify_wealth_os_m6_18c_legacy_data_retirement.py")
+    )["retired_imports"]
+    assert guard("from app.domain.data import DataSpec") == {"app.domain.data"}
+    assert guard("from app.domain import data") == {"app.domain.data"}
+    assert guard("importlib.import_module('app.application.data.runtime')") == {
+        "app.application.data"
+    }
+    assert guard("from app.domain.data_preparation import DataPreparationSubmission") == set()
+    assert guard("from app.application.data_preparation import preparation_source") == set()
+
 
 FORBIDDEN_RUNTIME_TOKENS = (
     "app.datahub",

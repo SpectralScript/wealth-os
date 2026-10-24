@@ -9,9 +9,24 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.api.dependencies.data_platform import (
     get_data_platform_principal,
+    get_fixed_data_browser,
+    get_input_configurations,
     get_source_control_service,
     get_standard_data_catalog,
 )
+from app.api.schemas.input_configuration import (
+    InputConfigurationCreate,
+    InputConfigurationOptionsRead,
+    InputConfigurationPageRead,
+    InputConfigurationRead,
+)
+from app.api.schemas.input_inspection import InputInspectionRead
+from app.application.fixed_data import FixedDataBrowser, FixedDataCorruptionError
+from app.application.input_configuration import (
+    InputConfigurationConflictError,
+    InputConfigurations,
+)
+from app.application.quant_gateway import QuantFixedDataQuery
 from app.application.source_control import SourceControlConflictError, SourceControlService
 from app.application.source_control_contracts import (
     CatalogCursorError,
@@ -45,6 +60,12 @@ from app.schemas.data_platform import (
     StandardDataItemPageRead,
     StandardDataItemRead,
 )
+from app.schemas.fixed_data import (
+    FixedDataPageRead,
+    FixedDataPreviewCreate,
+    FixedDataPreviewRead,
+    FixedDataVersionRead,
+)
 
 router = APIRouter(prefix="/data", tags=["data"])
 _ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -63,6 +84,10 @@ def _execute[T](operation: Callable[[], T]) -> T:
         _raise_error(status.HTTP_403_FORBIDDEN, "permission_denied", str(exc))
     except CatalogNotFoundError as exc:
         _raise_error(status.HTTP_404_NOT_FOUND, "resource_not_found", str(exc))
+    except FixedDataCorruptionError as exc:
+        _raise_error(status.HTTP_409_CONFLICT, "fixed_data_invalid", str(exc))
+    except InputConfigurationConflictError as exc:
+        _raise_error(status.HTTP_409_CONFLICT, "input_configuration_blocked", str(exc))
     except SourceControlConflictError as exc:
         _raise_error(status.HTTP_409_CONFLICT, "release_conflict", str(exc))
     except CatalogCursorError as exc:
@@ -109,6 +134,93 @@ def _source_secret_payload(
             for key, value in credentials.items()
         }
     return values
+
+
+InputService = Annotated[InputConfigurations, Depends(get_input_configurations)]
+InputPrincipal = Annotated[CatalogPrincipal, Depends(get_data_platform_principal)]
+
+
+@router.get(
+    "/input-configurations/options",
+    response_model=InputConfigurationOptionsRead,
+    responses=_ERROR_RESPONSES,
+    summary="查看输入定义与当前构建阻断",
+)
+def input_configuration_options(service: InputService, principal: InputPrincipal) -> object:
+    return _execute(lambda: service.options(principal))
+
+
+@router.get(
+    "/input-configurations",
+    response_model=InputConfigurationPageRead,
+    responses=_ERROR_RESPONSES,
+    summary="分页查看本人的冻结配置",
+)
+def input_configurations(
+    service: InputService,
+    principal: InputPrincipal,
+    cursor: Annotated[str, Query(max_length=36, pattern=r"^[a-zA-Z0-9-]*$")] = "",
+    limit: Annotated[int, Query(ge=1, le=20)] = 20,
+) -> object:
+    return _execute(lambda: service.list(principal, cursor, limit))
+
+
+@router.post(
+    "/input-configurations",
+    response_model=InputConfigurationRead,
+    responses=_ERROR_RESPONSES,
+    summary="冻结精确来源与输入选择",
+)
+def freeze_input_configuration(
+    payload: InputConfigurationCreate, service: InputService, principal: InputPrincipal
+) -> object:
+    def perform() -> object:
+        try:
+            request = payload.to_domain()
+        except ValueError as error:
+            raise CatalogValidationError(str(error)) from error
+        return service.freeze(principal, request)
+
+    return _execute(perform)
+
+
+@router.get(
+    "/input-configurations/{configuration_id}",
+    response_model=InputConfigurationRead,
+    responses=_ERROR_RESPONSES,
+    summary="核对并回读同一冻结输入",
+)
+def get_input_configuration(
+    configuration_id: str, service: InputService, principal: InputPrincipal
+) -> object:
+    return _execute(lambda: service.get(principal, configuration_id))
+
+
+@router.post(
+    "/input-configurations/{configuration_id}/materialize",
+    responses=_ERROR_RESPONSES,
+    summary="检查冻结配置的 Dataset 执行准入",
+)
+def materialize_input_configuration(
+    configuration_id: str, service: InputService, principal: InputPrincipal
+) -> object:
+    return _execute(lambda: service.materialize(principal, configuration_id))
+
+
+@router.get(
+    "/input-configurations/{configuration_id}/inspection",
+    response_model=InputInspectionRead,
+    responses=_ERROR_RESPONSES,
+    summary="检查冻结输入的就绪边界、来源血缘与本人影响绑定",
+)
+def inspect_input_configuration(
+    configuration_id: str,
+    service: InputService,
+    principal: InputPrincipal,
+    cursor: Annotated[str, Query(max_length=36, pattern=r"^[a-zA-Z0-9-]*$")] = "",
+    limit: Annotated[int, Query(ge=1, le=20)] = 20,
+) -> object:
+    return _execute(lambda: service.inspect(principal, configuration_id, after=cursor, limit=limit))
 
 
 @router.get(
@@ -297,3 +409,67 @@ def run_source_health_check(
             principal,
         )
     )
+
+
+@router.get(
+    "/versions",
+    response_model=FixedDataPageRead,
+    responses=_ERROR_RESPONSES,
+    summary="浏览已授权的固定数据版本",
+)
+def list_fixed_data_versions(
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+    browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
+    item_code: str = Query(min_length=1, max_length=100),
+    limit: int = Query(default=20, ge=1, le=50),
+    cursor: str | None = Query(default=None, max_length=2048),
+) -> FixedDataPageRead:
+    return FixedDataPageRead.model_validate(
+        _execute(lambda: browser.list_versions(principal, item_code, limit, cursor))
+    )
+
+
+@router.get(
+    "/versions/{reference_id}",
+    response_model=FixedDataVersionRead,
+    responses=_ERROR_RESPONSES,
+    summary="读取精确数据版本的字段、修订和谱系",
+)
+def get_fixed_data_version(
+    reference_id: str,
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+    browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
+) -> FixedDataVersionRead:
+    return FixedDataVersionRead.model_validate(
+        _execute(lambda: browser.describe(principal, reference_id))
+    )
+
+
+@router.post(
+    "/versions/{reference_id}/preview",
+    response_model=FixedDataPreviewRead,
+    responses=_ERROR_RESPONSES,
+    summary="有界预览固定版本；不触发采集或准备",
+)
+def preview_fixed_data_version(
+    reference_id: str,
+    payload: FixedDataPreviewCreate,
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+    browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
+) -> FixedDataPreviewRead:
+    def execute() -> dict[str, Any]:
+        detail = browser.describe(principal, reference_id)
+        request = QuantFixedDataQuery(
+            version_id=detail["version_id"],
+            range_field=payload.range_field,
+            range_start=payload.range_start,
+            range_end=payload.range_end,
+            columns=tuple(payload.columns),
+            revision_view=payload.revision_view,
+            symbol_field=payload.symbol_field,
+            symbols=tuple(payload.symbols),
+            as_of=payload.as_of,
+        )
+        return browser.preview(principal, reference_id, request, payload.limit, payload.cursor)
+
+    return FixedDataPreviewRead.model_validate(_execute(execute))

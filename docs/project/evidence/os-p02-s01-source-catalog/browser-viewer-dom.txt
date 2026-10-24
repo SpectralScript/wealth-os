@@ -1,0 +1,145 @@
+- generic "主侧边栏":
+  - list:
+    - link "WealthOS WealthAtlas 数字平台":
+      - /url: /home
+      - generic: WealthOS
+      - generic: WealthAtlas 数字平台
+  - generic: 主导航
+  - button "收起侧边栏":
+  - generic "一级导航":
+    - list:
+      - link "工作台":
+        - /url: /home
+        - generic: 工作台
+      - button "收起数据管理菜单" [expanded]:
+        - generic: 数据管理
+      - generic "数据管理包含 2 个入口":
+        - generic: "2"
+      - list "数据管理二级导航":
+        - link "外部数据源":
+          - /url: /data/sources
+          - generic: 外部数据源
+        - link "标准数据":
+          - /url: /data/assets
+          - generic: 标准数据
+      - button "展开投资研究菜单":
+        - generic: 投资研究
+      - generic "投资研究包含 7 个入口":
+        - generic: "7"
+      - button "展开量化分析菜单":
+        - generic: 量化分析
+      - generic "量化分析包含 4 个入口":
+        - generic: "4"
+      - button "展开组合管理菜单":
+        - generic: 组合管理
+      - generic "组合管理包含 4 个入口":
+        - generic: "4"
+      - button "展开风险管理菜单":
+        - generic: 风险管理
+      - generic "风险管理包含 4 个入口":
+        - generic: "4"
+      - button "展开投资决策菜单":
+        - generic: 投资决策
+      - generic "投资决策包含 4 个入口":
+        - generic: "4"
+      - button "展开复盘菜单":
+        - generic: 复盘
+      - generic "复盘包含 4 个入口":
+        - generic: "4"
+      - button "展开任务管理菜单":
+        - generic: 任务管理
+      - generic "任务管理包含 4 个入口":
+        - generic: "4"
+      - button "展开设置菜单":
+        - generic: 设置
+      - generic "设置包含 7 个入口":
+        - generic: "7"
+  - list:
+    - link "来源目录只读验收":
+      - /url: /settings/security
+      - generic: 来源目录只读验收
+    - button "退出登录":
+      - generic: 退出登录
+  - button "切换侧边栏"
+- main:
+  - generic "上下文操作栏":
+    - button "切换侧边栏" [expanded]:
+      - generic: 切换侧边栏
+    - navigation "所在页面":
+      - list:
+        - generic: 数据管理
+        - generic: 外部数据源
+    - generic "每日投资操作":
+      - text: 今日操作
+      - navigation "每日关键入口":
+        - link "数据核验":
+          - /url: /data/assets
+          - text: 数据核验
+        - link "风险检查":
+          - /url: /risk/issues
+          - text: 风险检查
+        - link "决策复盘":
+          - /url: /reviews/decisions
+          - text: 决策复盘
+    - button "打开 AI 助手":
+      - generic: AI 助手
+  - heading "外部数据源" [level=1]
+  - generic: 查看当前源码公开的来源、数据类型与字段，管理平台配置和授权。
+  - generic: 数据管理中心
+  - alert:
+    - heading "WealthOS 管配置，WealthQuant 管数据" [level=5]
+    - generic: 每类来源只保留一份受控配置。禁用后 WealthOS 不再授权新的来源读取或健康检查；已有 WealthQuant Snapshot 不受影响。
+  - heading "数据源连接器" [level=3]
+  - generic: 从左侧选择来源，查看能力目录、依赖与配置状态；目录不代表数据已经就绪。
+  - button "刷新":
+    - text: 刷新
+  - navigation "数据源列表":
+    - paragraph: 已配置 1 / 2
+    - button "AKShare 待配置 AKShare 未安装或未提供版本":
+      - generic: AKShare
+      - generic: 待配置
+      - generic: AKShare 未安装或未提供版本
+    - button "TuShare 已启用 TuShare 1.4.29 未知" [active]:
+      - generic: TuShare
+      - generic: 已启用
+      - generic: TuShare 1.4.29
+      - generic: 未知
+  - region "数据源详情":
+    - heading "TuShare" [level=2]
+    - generic: 已启用
+    - paragraph: TuShare · TuShare 1.4.29 · WealthQuant 来源适配器
+    - paragraph: tushare
+    - alert:
+      - heading "当前账号只能查看" [level=5]
+      - generic: 配置此连接器需要数据源管理员权限。
+    - alert:
+      - heading "宿主调用尚未接通" [level=5]
+      - generic: 来源能力已发现，宿主在线测试与数据准备尚未接入；启用配置不等于数据就绪。 来源依赖：已安装； 在线执行：尚未接通。
+    - heading "配置规则" [level=3]
+    - paragraph: 该来源能力始终使用这一份平台配置。禁用会撤销新的来源读取授权并停止健康检查，但不会删除 WealthQuant 已有数据。
+    - heading "连接状态与配置" [level=3]
+    - generic: 数据源名称
+    - generic: P02 本地来源配置
+    - generic: 运行状态
+    - generic: 已启用
+    - generic: 使用环境
+    - generic: 测试环境
+    - generic: 健康状态
+    - generic: 未知
+    - generic: 最近检查时间
+    - generic: 暂无
+    - generic: 定期健康检查
+    - generic: 每 1 小时
+    - generic: 凭证
+    - generic: 已安全配置
+    - generic: 连接超时
+    - generic: 30 秒
+    - heading "来源与数据能力目录" [level=3]
+    - paragraph: 当前源码声明 151 项标准数据定义与原始只读接口。 目录不证明账号权限、在线连接或已有数据版本；未声明的字段与单位保留未知。
+    - button "查看能力与字段"
+    - link "查看全部官方 API":
+      - /url: https://tushare.pro/document/2
+      - text: 查看全部官方 API
+- region "Notifications alt+T"
+- button "Open Next.js Dev Tools":
+- alert

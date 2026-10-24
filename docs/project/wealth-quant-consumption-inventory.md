@@ -1,5 +1,24 @@
 # WealthQuant 消费契约与接入处置
 
+P02-S06 当前更新：仍为 36 个方法、58 处命名调用、4 条旧派发，准入 12、旧端口阻断 24；无新增生产调用或 Worker。新增合成 A/B 公共契约探针，精确 A 查询保持不变，但 Dataset 自动装配消费修订 B，INPUT-G01/02 继续阻断完整输入与真实闭环；见[本轮验收卡](wealth-os-real-data-acceptance.md)。审阅后仅更新该测试文件摘要，未扩大准入。
+
+P02-S05 当前更新：36 个方法、58 处命名调用、4 条旧派发；准入 12、旧端口阻断 24。新增 `inspect_data_version` 仅在受管小命名空间投影公共 `DataLineageGraph`、采集记录和根版本内容回读；不复制 readiness/覆盖/缺失算法。宿主检查本人配置影响及恢复入口，固定 Dataset 的 INPUT-G01/02 仍阻断完整 S05，见[当前交付](wealth-os-input-readiness.md)。
+
+P02-S04 当前更新：35 个方法、57 处命名调用、4 条旧派发；准入 11、旧端口阻断 24。新增 `describe_input_definitions` 只投影有限公共元数据；宿主配置可冻结回读，Dataset 固定输入桥接按 INPUT-G01/02 阻断，轮次尚未全部完成。技术与宿主身份分离，见[当前交付](wealth-os-input-configuration.md)。
+
+P02-S01 当前状态：开发直接消费相邻源码；30 个端口、48 处命名调用和四条旧派发完整登记。
+风险计算/保存/读取、两个控制端口及 `describe_sources` 已准入，共 6 个，其余 24 个端口按明确后续轮次阻断。
+新增目录是短元数据查询，不打开 Workspace，不解析凭证或联网；配置、依赖、执行与健康分层展示。
+来源在线 probe 的宿主接入归 P02-S03，当前旧 `probe_source` 继续拒绝。字段单位/原始 schema 缺口、Chrome 与
+新消费证据见[来源目录交付](wealth-os-source-capability-catalog.md)。
+M6.15/M6.17 和关联 M6.18A/B 已迁移，G01 仅约束首次非开发发布。
+下文保留 S01—S03 盘点背景，运行时前置身份见[源码运行时](wealth-os-source-runtime.md)，实时消费位置以机器清单为准。
+
+
+P02-S03 当前更新：共 34 个 Gateway 方法、53 处命名调用、4 条旧 Worker 派发；准入 10、旧端口阻断 24。新增 `prepare_data` 仅允许 TuShare `daily_prices` 的有限 `cache_only` 准备，经现有 ProgramRun/Worker、同一 Docker 沙箱和公共 RawReadPlan/publish；旧 build/Snapshot 端口不启用。结果版本和受管 workspace_key 只通过平台授权引用访问，详见[本轮交付](wealth-os-data-preparation.md)。
+
+P02-S02 更新：已新增精确版本发现/详情/有界 Query 三个端口，当前共 33 个 Gateway 方法、52 处命名调用、4 条旧 Worker 派发；准入 9、旧端口阻断 24。旧 Snapshot/canonical 语义继续拒绝。固定读取、授权引用与后续业务消费者边界见[当轮交付](wealth-os-fixed-data-browser.md)；源码与轮次证据覆盖当前切片，以下早期盘点仅保留历史背景。
+
 类型：当前消费能力与迁移处置契约
 核验日期：2026-09-21
 范围：OS-P01-S01；完整盘点已完成，新版 Gateway/Worker 尚未准入

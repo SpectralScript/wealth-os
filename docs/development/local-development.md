@@ -76,10 +76,30 @@ cd apps/api
   --reload --reload-dir app --reload-dir ../../../wealth-quant/src
 ```
 
-源码装配通过只证明依赖来源、公共风险样本及平台模块导入；不代表旧 a6 接口自动兼容。
-当前 ProgramRun 固定目录/隔离入口仍绑定 S02—S09 的 wheel 身份，S10 须迁为源码身份并重验完整 Worker 链。
-在完成前保留其明确阻断；不能移除身份校验、伪造 wheel hash 或把旧环境恢复成开发默认后端。
-非开发发布继续单独验证不可变包、wheel/hash 和镜像，缺少发布包不阻断上述源码开发。
+源码风险运行已通过 [S10 验收](../project/wealth-os-source-runtime.md)。开发 API 与现有平台 Celery Worker
+必须使用同一个源码环境；不能用 `apps/api/.venv` 的历史 a6 环境执行当前测试或运行调用。
+ProgramRun 冻结源码 commit、内容摘要、开发锁和调用配置；源码变化后旧请求只能查询，不能悄悄用新源码重试。
+API 热更新后及 Worker/Scheduler 源码变化后须重启对应进程。
+
+当前实际验收拓扑为宿主 API/平台 Worker 与受限 Linux arm64 子容器。准备好固定镜像并核对
+`app/infrastructure/program_runs/catalog.json` 与宿主隔离政策后，在独立开发库/队列中显式设置
+`PROGRAM_RUN_DISPATCH_ENABLED=true` 和仅宿主可访问的绝对 `PROGRAM_RUN_RESULT_ROOT`。
+已有服务默认不会自动开启或迁移。API 的有界公共结果读取不需要 Docker 控制权；执行 Worker 需要本机 Docker CLI 与 daemon。
+Compose 已统一源码依赖和只读挂载，但没有自动给容器内 Worker 挂载 Docker socket；不能据此宣称该拓扑已可执行。
+
+在已注入同一 `DATABASE_URL`、`REDIS_URL`、队列和上述运行配置的终端中，启动既有 Worker/Beat：
+
+```bash
+cd apps/api
+../../infra/quant-development/.venv/bin/python -m celery -A app.workers.celery_app:celery_app \
+  worker --pool=solo --concurrency=1 --queues=research
+../../infra/quant-development/.venv/bin/python -m celery -A app.workers.celery_app:celery_app beat
+```
+
+两个长期进程分别在终端启动；队列须与 `CELERY_RESEARCH_QUEUE` 一致。源码库无需启动 HTTP 服务。
+首次构建源码执行镜像可复用开发 Dockerfile 的 `development` target 与 `wealth_quant` 命名构建上下文，
+核对实际镜像 ID、Python/平台和 editable 来源，再固定允许目录/隔离政策并重跑资源探针；不得用可变 tag 自动接受旧请求。
+非开发发布继续独立验证不可变包、wheel/hash、镜像和发布回滚，缺少发布包不阻断源码开发。
 
 ## 热更新
 
@@ -159,7 +179,7 @@ WealthOS。具体公共入口以当前源码的 `open_workspace()`、领域 API 
 ```
 
 该入口在独立源码环境执行配置、来源、公共契约、黄金样本和消费守卫测试，不要求发布包。
-它不把旧发布基线的全量 API 测试算作新版源码验收，也不代替 S10 的 Worker/Chrome 闭环。
+完整 API 门禁也使用源码锁；装配检查仍不代替实际 Worker/Chrome 验证，S10 的已验收范围及未验证边界见当轮证据。
 
 既有发布基线的完整回归仍单独执行：
 

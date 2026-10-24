@@ -1,0 +1,47 @@
+
+> web@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.28
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 2.9s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/11) ...
+   Generating static pages (2/11) 
+   Generating static pages (5/11) 
+   Generating static pages (8/11) 
+ ✓ Generating static pages (11/11)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                         Size  First Load JS
+┌ ○ /                                            9.94 kB         131 kB
+├ ○ /_not-found                                    990 B         104 kB
+├ ƒ /api/public-market                             120 B         103 kB
+├ ƒ /data/assets                                 29.3 kB         235 kB
+├ ○ /data/sources                                11.1 kB         193 kB
+├ ƒ /decisions/[workspace]                       1.06 kB         117 kB
+├ ○ /home                                          819 B         107 kB
+├ ○ /login                                       2.41 kB         128 kB
+├ ƒ /portfolio/[workspace]                       1.06 kB         117 kB
+├ ƒ /quant/[workspace]                           1.06 kB         117 kB
+├ ○ /quant/projects/new                            165 B         106 kB
+├ ○ /register                                    2.44 kB         128 kB
+├ ƒ /research/[workspace]                        1.06 kB         117 kB
+├ ƒ /research/instruments/[marketCode]/[symbol]    11 kB         191 kB
+├ ○ /research/projects/new                         165 B         106 kB
+├ ƒ /reviews/[workspace]                         1.06 kB         117 kB
+├ ƒ /risk/[workspace]                            1.06 kB         117 kB
+├ ƒ /settings/[workspace]                        1.06 kB         117 kB
+└ ƒ /tasks/[workspace]                           14.2 kB         190 kB
++ First Load JS shared by all                     103 kB
+  ├ chunks/18-8a0e9dadb94224f5.js                46.6 kB
+  ├ chunks/87c73c54-24122e7b92478d00.js          54.2 kB
+  └ other shared chunks (total)                  1.92 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

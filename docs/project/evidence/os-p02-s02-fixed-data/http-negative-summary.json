@@ -1,0 +1,65 @@
+{
+  "cases": {
+    "anonymous": {
+      "status": 401,
+      "code": "permission_denied",
+      "total_rows": null
+    },
+    "private_version": {
+      "status": 404,
+      "code": "resource_not_found",
+      "total_rows": null
+    },
+    "missing_reference": {
+      "status": 404,
+      "code": "resource_not_found",
+      "total_rows": null
+    },
+    "tampered_cursor": {
+      "status": 422,
+      "code": "invalid_cursor",
+      "total_rows": null
+    },
+    "cross_user_cursor": {
+      "status": 422,
+      "code": "invalid_cursor",
+      "total_rows": null
+    },
+    "range_budget": {
+      "status": 422,
+      "code": "invalid_request",
+      "total_rows": null
+    },
+    "row_limit": {
+      "status": 422,
+      "code": "validation_error",
+      "total_rows": null
+    },
+    "client_path": {
+      "status": 422,
+      "code": "validation_error",
+      "total_rows": null
+    },
+    "naive_pit": {
+      "status": 422,
+      "code": "invalid_request",
+      "total_rows": null
+    },
+    "restated_pit": {
+      "status": 422,
+      "code": "invalid_request",
+      "total_rows": null
+    },
+    "empty_query": {
+      "status": 200,
+      "code": null,
+      "total_rows": 0
+    },
+    "corrupt_partition": {
+      "status": 409,
+      "code": "fixed_data_invalid",
+      "total_rows": null
+    }
+  },
+  "display_verification": "最终 fixed_data_invalid 分类和恢复提示另见 browser-corruption.txt 与截图；这些 HTTP 状态断言没有因文案调整而改变。"
+}

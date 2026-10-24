@@ -7,6 +7,7 @@ x-source-environment: &source-environment
   UV_PROJECT: /app/infra/quant-development
   UV_PROJECT_ENVIRONMENT: /app/infra/quant-development/.venv
   UV_NO_SYNC: "true"
+  WEALTH_QUANT_SOURCE_ROOT: /wealth-quant
 
 services:
   postgres:

@@ -1,0 +1,267 @@
+Browser tab: 313130658, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+0 AXWebArea WealthOS, URL: 127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs
+	1 container
+		2 container Notifications alt+T
+		3 container 固定数据版本 · A 股日行情, ID: radix-_r_l_
+			4 text 标准数据
+			5 heading 固定数据版本 · A 股日行情, Value: 2, ID: radix-_r_m_
+				6 text 固定数据版本 · A 股日行情
+			7 text 选择已授权的精确版本，查看字段、修订和来源，再按业务时间与证券进行有界读取。
+			27 container
+				28 container 固定版本列表
+					29 table
+						30 row
+							31 cell
+								32 text 已授权版本
+							33 cell
+								34 text 精确身份
+							35 cell
+								36 text 可见范围
+						37 row
+							38 cell
+								39 button 日行情 · 2026-10-01 至 2026-10-04
+							40 cell
+								41 text sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171
+							42 cell
+								43 text 仅本人
+					44 button (disabled) 上一组版本
+					45 button (disabled) 下一组版本
+					46 button 刷新版本
+				47 container 版本详情
+					48 heading 版本详情 · 日行情 · 2026-10-01 至 2026-10-04, Value: 3
+						49 text 版本详情 ·  日行情 · 2026-10-01 至 2026-10-04
+					50 definition list
+						51 container 物理记录
+							52 text 物理记录
+						53 container
+							54 text 6  行（含修订）
+					55 definition list
+						56 container 历史保真度
+							57 text 历史保真度
+						58 text 当前重述
+					59 definition list
+						60 container 已存分区
+							61 text 已存分区
+						62 container
+							63 text 1  个 ·  3,733  字节
+					64 container
+						65 text 业务时间覆盖（左闭右开）： 2026-10-01  至  2026-10-04 。可知时间字段： known_at 。
+					66 container
+						67 text 来源： tushare 。
+					68 table
+						69 row
+							70 cell
+								71 text 字段
+							72 cell
+								73 text 类型
+							74 cell
+								75 text 单位
+							76 cell
+								77 text 可缺失
+						78 row
+							79 cell
+								80 text symbol
+							81 cell
+								82 text string
+							83 cell
+								84 text 未声明
+							85 cell
+								86 text 否
+						87 row
+							88 cell
+								89 text trade_date
+							90 cell
+								91 text date32[day]
+							92 cell
+								93 text 未声明
+							94 cell
+								95 text 否
+						96 row
+							97 cell
+								98 text open
+							99 cell
+								100 text double
+							101 cell
+								102 text 未声明
+							103 cell
+								104 text 否
+						105 row
+							106 cell
+								107 text high
+							108 cell
+								109 text double
+							110 cell
+								111 text 未声明
+							112 cell
+								113 text 否
+						114 row
+							115 cell
+								116 text low
+							117 cell
+								118 text double
+							119 cell
+								120 text 未声明
+							121 cell
+								122 text 否
+						123 row
+							124 cell
+								125 text close
+							126 cell
+								127 text double
+							128 cell
+								129 text 未声明
+							130 cell
+								131 text 否
+						132 row
+							133 cell
+								134 text previous_close
+							135 cell
+								136 text double
+							137 cell
+								138 text 未声明
+							139 cell
+								140 text 否
+						141 row
+							142 cell
+								143 text volume
+							144 cell
+								145 text double
+							146 cell
+								147 text 未声明
+							148 cell
+								149 text 否
+						150 row
+							151 cell
+								152 text turnover
+							153 cell
+								154 text double
+							155 cell
+								156 text 未声明
+							157 cell
+								158 text 否
+						159 row
+							160 cell
+								161 text exchange
+							162 cell
+								163 text string
+							164 cell
+								165 text 未声明
+							166 cell
+								167 text 否
+						168 row
+							169 cell
+								170 text currency
+							171 cell
+								172 text string
+							173 cell
+								174 text 未声明
+							175 cell
+								176 text 否
+						177 row
+							178 cell
+								179 text known_at
+							180 cell
+								181 text timestamp[us, tz=UTC]
+							182 cell
+								183 text 未声明
+							184 cell
+								185 text 否
+					186 button (collapsed) 查看谱系与运行环境身份, Secondary Actions: Expand
+						187 text 查看谱系与运行环境身份
+				188 container 有界查询预览
+					189 heading 有界查询预览, Value: 3
+						190 text 有界查询预览
+					191 container
+						192 heading 每次读取绑定当前精确版本, Value: 5
+							193 text 每次读取绑定当前精确版本
+						194 text 日期范围左闭右开，最多一年；最多 20 只证券、16 个字段、2,000 行，每页 20 行。缺失显示为“缺失”，未知单位不推断。超限请缩小查询范围。
+					195 container
+						196 text 业务时间字段
+						197 combo box (collapsed) 业务时间字段, Value: trade_date, ID: fixed-ae755937-e04d-58b8-ad09-5c5c09661afd-range, Secondary Actions: Expand
+							198 text trade_date
+						199 text 修订视图
+						200 combo box (collapsed) 修订视图, Value: 版本内最新修订, ID: fixed-ae755937-e04d-58b8-ad09-5c5c09661afd-revision, Secondary Actions: Expand
+							201 text 版本内最新修订
+						202 text 开始日期（包含）
+						203 pop up button (collapsed) Description: 开始日期（包含）, ID: fixed-ae755937-e04d-58b8-ad09-5c5c09661afd-start, Secondary Actions: Expand
+						204 text 结束日期（不含）
+						205 pop up button (collapsed) Description: 结束日期（不含）, ID: fixed-ae755937-e04d-58b8-ad09-5c5c09661afd-end, Secondary Actions: Expand
+						206 text 证券筛选
+						207 text field (settable) 证券筛选, ID: fixed-ae755937-e04d-58b8-ad09-5c5c09661afd-symbols
+						208 text 使用字段 symbol
+						209 text 预览字段
+						210 text field (settable) 预览字段, Value: symbol,trade_date,close,volume, ID: fixed-ae755937-e04d-58b8-ad09-5c5c09661afd-columns
+						211 text 使用版本中的字段名，以英文逗号分隔。
+						212 button 查询固定版本
+					213 container
+						214 text 共  6  行 · 当前  1 – 6  行
+						215 table
+							216 row
+								217 cell
+									218 text symbol
+								219 cell
+									220 text trade_date
+								221 cell
+									222 text close
+								223 cell
+									224 text volume
+							225 row
+								226 cell
+									227 text 000001.SZ
+								228 cell
+									229 text 2026-10-01
+								230 cell
+									231 text 11
+								232 cell
+									233 text 200
+							234 row
+								235 cell
+									236 text 000001.SZ
+								237 cell
+									238 text 2026-10-02
+								239 cell
+									240 text 11.1
+								241 cell
+									242 text 200
+							243 row
+								244 cell
+									245 text 000001.SZ
+								246 cell
+									247 text 2026-10-03
+								248 cell
+									249 text 11.2
+								250 cell
+									251 text 200
+							252 row
+								253 cell
+									254 text 600000.SH
+								255 cell
+									256 text 2026-10-01
+								257 cell
+									258 text 11
+								259 cell
+									260 text 200
+							261 row
+								262 cell
+									263 text 600000.SH
+								264 cell
+									265 text 2026-10-02
+								266 cell
+									267 text 11.1
+								268 cell
+									269 text 200
+							270 row
+								271 cell
+									272 text 600000.SH
+								273 cell
+									274 text 2026-10-03
+								275 cell
+									276 text 11.2
+								277 cell
+									278 text 200
+						279 button (disabled) 上一页数据
+						280 button (disabled) 下一页数据
+						281 text 查询身份： sha256:2df7a489f672f11920929e5e8de6946d04c10d1d5a9664686bbc5b734968d4e8
+			26 button 关闭
+
+The focused UI element is 210 text field (settable) 预览字段, Value: symbol,trade_date,close,volume, ID: fixed-ae755937-e04d-58b8-ad09-5c5c09661afd-columns

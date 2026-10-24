@@ -120,13 +120,13 @@ function Console({ token, owner }: { token: string; owner: string }) {
     },
   });
   const ready = environments.data?.some(
-    (item) => item.execution_enabled && item.dispatch_enabled,
+    (item) => (!item.operation || item.operation === "risk.calculate") && item.execution_enabled && item.dispatch_enabled,
   );
   return (
     <PageStack>
       <PageIntroCard
         title="程序运行"
-        description="发起风险计算，查看真实执行状态、结果与恢复记录。"
+        description="查看风险计算与数据准备的执行状态、结果和恢复记录。"
         actions={
           <>
             <Button
@@ -272,7 +272,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
                     }
                   >
                     <TableCell>
-                      <p className="font-medium">风险计算</p>
+                      <p className="font-medium">{run.operation === "data.prepare" ? "数据准备" : "风险计算"}</p>
                       <p className="font-mono text-xs text-muted-foreground">
                         {run.run_id.slice(0, 8)}
                       </p>
@@ -353,7 +353,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
       {creating && environments.data ? (
         <RunSubmissionDialog
           open
-          environments={environments.data}
+          environments={environments.data.filter((e) => !e.operation || e.operation === "risk.calculate")}
           pending={submission.isPending}
           error={submission.error}
           onOpenChange={setCreating}

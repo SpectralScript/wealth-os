@@ -1,0 +1,55 @@
+Browser tab: 313130655, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+1 AXWebArea WealthOS, URL: 127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs
+	2 container
+		3 container Notifications alt+T
+		4 pop up button (collapsed) Description: Open Next.js Dev Tools, ID: next-logo, Secondary Actions: Expand
+			5 image
+		6 container 数据准备 · A 股日行情, ID: radix-_r_16_
+			7 text 标准数据
+			8 heading 数据准备 · A 股日行情, Value: 2, ID: radix-_r_17_
+				9 text 数据准备 · A 股日行情
+			10 text 选择来源和有限范围，通过平台 Worker 发布固定标准版本。
+			27 container
+				28 heading 从已归档数据离线准备, Value: 5
+					29 text 从已归档数据离线准备
+				30 text 当前支持 TuShare 日行情（daily_prices），最多 2 只证券、31 天、单一月份。任务固定原始计划并发布标准版本；归档缺失会失败，不会联网采集。历史保真度为当前重述，不能用于时点回测。
+				31 container
+					32 text 来源配置
+					33 combo box (collapsed) 来源配置, Value: TuShare 合成归档验收 · 配置版本 1, ID: prepare-source, Secondary Actions: Expand
+						34 container
+							35 text TuShare 合成归档验收  · 配置版本  1
+				36 container
+					37 text 源码执行环境
+					38 combo box (collapsed) 源码执行环境, Value: WealthQuant 0.2.0 · linux-aarch64, ID: prepare-environment, Secondary Actions: Expand
+						39 container
+							40 text WealthQuant  0.2.0  ·  linux-aarch64
+					41 text 环境身份： sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4
+				42 container
+					43 text 证券代码
+					44 text field (settable) 证券代码, Value: 000001.SZ,600000.SH, ID: prepare-symbols
+				45 container
+					46 text 开始日期（含）
+					47 pop up button (collapsed) Description: 准备开始日期, ID: prepare-start, Secondary Actions: Expand
+				48 container
+					49 text 结束日期（不含）
+					50 pop up button (collapsed) Description: 准备结束日期, ID: prepare-end, Secondary Actions: Expand
+				51 container
+					52 checkbox Description: 成功后共享只读版本, Value: 0, ID: prepare-shared
+					53 text 成功后共享只读版本 默认仅本人可见。共享意图随输入冻结，已有版本的权限不会隐式改变。
+				54 button 提交数据准备
+				55 container 准备任务状态
+					56 text 已成功
+					57 container
+						58 text 任务： b986fd9d-b0cb-4dac-bb5c-3b8c09e712d5  · 第  1  次尝试
+					59 container
+						60 text 本任务冻结范围： 000001.SZ、600000.SH  ·  2026-10-01  至  2026-10-04 （不含结束日）。 仅本人可见 。
+					61 container
+						62 heading 标准版本已保存并登记, Value: 5
+							63 text 标准版本已保存并登记
+						64 text sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171
+						65 text 可在固定数据版本中授权回读。
+					66 button 查看准备后的固定版本
+					67 link Description: 打开运行控制台，查看资源、取消或重试, Value: 127.0.0.1:3114/tasks/runs?runId=b986fd9d-b0cb-4dac-bb5c-3b8c09e712d5#run-detail
+			26 button 关闭
+
+The focused UI element is 6 container 数据准备 · A 股日行情, ID: radix-_r_16_

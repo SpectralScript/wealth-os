@@ -12,3 +12,5 @@ export type SavedResult = {
   reference: Record<string, unknown>;
   result: Record<string, unknown>;
 };
+export type DataPreparationSubmission = OpenApiSchemas["DataPreparationCreate"];
+export type DataPreparationOptions = OpenApiSchemas["DataPreparationOptionsRead"];

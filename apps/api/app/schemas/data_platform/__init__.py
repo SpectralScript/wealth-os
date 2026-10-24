@@ -215,11 +215,14 @@ class StandardDataRead(DataPlatformReadModel):
     partition_row_count: int
     range_row_count: int
     matched_row_count: int
-    empty_reason: Literal[
-        "materialized_partitions_empty",
-        "no_rows_in_range",
-        "filters_excluded_all",
-    ] | None
+    empty_reason: (
+        Literal[
+            "materialized_partitions_empty",
+            "no_rows_in_range",
+            "filters_excluded_all",
+        ]
+        | None
+    )
     rows: tuple[dict[str, object], ...]
     row_count: int
     truncated: bool
@@ -424,6 +427,13 @@ class SourceApiStandardDataReferenceRead(DataPlatformReadModel):
     item_name: str
 
 
+class SourceApiFieldRead(DataPlatformReadModel):
+    name: str
+    type: str
+    nullable: bool
+    unit: str | None
+
+
 class SourceApiRead(DataPlatformReadModel):
     api_name: str
     display_name: str
@@ -433,6 +443,9 @@ class SourceApiRead(DataPlatformReadModel):
     parameters: tuple[SourceApiParameterRead, ...]
     referenced_by: tuple[SourceApiStandardDataReferenceRead, ...]
     source_replica_asset_keys: tuple[str, ...]
+    data_fields: tuple[SourceApiFieldRead, ...] = ()
+    schema_hash: str | None = None
+    history_mode: str | None = None
 
 
 class SourceApiGroupRead(DataPlatformReadModel):
@@ -440,6 +453,22 @@ class SourceApiGroupRead(DataPlatformReadModel):
     title: str
     documentation_url: str | None
     apis: tuple[SourceApiRead, ...]
+
+
+class SourceAvailabilityRead(DataPlatformReadModel):
+    code: Literal[
+        "dependency_missing",
+        "not_configured",
+        "disabled",
+        "source_failed",
+        "not_integrated",
+        "available",
+    ]
+    message: str
+    dependency_installed: bool
+    configuration_state: Literal["not_configured", "disabled", "configured"]
+    execution_admitted: bool
+    health_status: Literal["healthy", "degraded", "unhealthy", "unknown"]
 
 
 class SourceConnectorRead(DataPlatformReadModel):
@@ -458,6 +487,7 @@ class SourceConnectorRead(DataPlatformReadModel):
     streams: tuple[StreamDefinitionRead, ...]
     api_count: int
     allowed_actions: tuple[str, ...]
+    availability: SourceAvailabilityRead | None = None
 
 
 class SourceConnectorApiCatalogRead(DataPlatformReadModel):
@@ -468,6 +498,7 @@ class SourceConnectorApiCatalogRead(DataPlatformReadModel):
     access_mode: str
     package_documentation_url: str | None
     groups: tuple[SourceApiGroupRead, ...]
+    source_identity: str | None = None
 
 
 class DataSourceRead(DataPlatformReadModel):
@@ -636,7 +667,6 @@ class QualityIssueRead(DataPlatformReadModel):
     waived_at: datetime | None
     lock_version: int
     allowed_actions: tuple[str, ...]
-
 
 
 class DataPlatformErrorDetail(ApiErrorDetailRead):

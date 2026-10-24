@@ -13,13 +13,14 @@ from typing import Any
 
 from app.application.program_run_worker import CancellationRequested
 from app.application.program_runs import ExecutionRecord
-from app.infrastructure.program_runs.process import validate_response
+from app.infrastructure.program_runs.process import validate_record_response
+from app.infrastructure.wealth_quant.source import source_root
 
 LABEL = "wealth-os.program-run"
 API_ROOT = Path(__file__).resolve().parents[3]
 POLICY = {
     "engine": "docker",
-    "image": "sha256:081cdd7966cfb22cb1bfc9820617f8180ef734783f5d651a6e75beb64de6385e",
+    "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
     "wall_seconds": 60,
     "cpu_seconds": 10,
     "cpus": 1,
@@ -45,12 +46,19 @@ class DockerSandbox:
         storage: Path | None = None,
         storage_readonly: bool = False,
         artifact_request: dict[str, Any] | None = None,
+        preparation_workspace: Path | None = None,
+        preparation_key: str = "",
     ):
         if not re.fullmatch(r"[a-z0-9-]{1,48}", namespace):
             raise ValueError("隔离命名空间无效。")
+        self.quant_source = source_root()
         self.storage = storage
         self.storage_readonly = storage_readonly
         self.artifact_request = artifact_request
+        if bool(preparation_workspace) != bool(re.fullmatch(r"[0-9a-f]{64}", preparation_key)):
+            raise ValueError("准备目录须绑定有效的冻结身份。")
+        self.preparation_workspace = preparation_workspace
+        self.preparation_key = preparation_key
         self.source = source.resolve()
         self.namespace = namespace
         self.policy = dict(POLICY if policy is None else policy)
@@ -99,11 +107,24 @@ class DockerSandbox:
                 "--tmpfs",
                 f"/candidate/storage:rw,noexec,nosuid,size={p['scratch_mb']}m,uid=10001,gid=10001,mode=700",
                 "--mount",
-                f"type=bind,src={self.source / 'app'},dst=/host/app,readonly",
+                f"type=bind,src={self.source / 'app'},dst=/app/apps/api/app,readonly",
+                "--mount",
+                f"type=bind,src={self.quant_source},dst=/wealth-quant,readonly",
+                "--mount",
+                f"type=bind,src={API_ROOT.parents[1] / 'infra/quant-development/uv.lock'},"
+                "dst=/app/infra/quant-development/uv.lock,readonly",
                 "--workdir",
                 "/candidate/storage",
                 "--entrypoint",
-                "/candidate/.venv/bin/python",
+                "/app/infra/quant-development/.venv/bin/python",
+                *(
+                    [
+                        "--mount",
+                        f"type=bind,src={self.preparation_workspace},dst=/data-root/preparations/{self.preparation_key}",
+                    ]
+                    if self.preparation_workspace
+                    else []
+                ),
                 *(
                     [
                         "--mount",
@@ -117,7 +138,7 @@ class DockerSandbox:
                 p["image"],
                 "-I",
                 "-B",
-                "/host/app/infrastructure/program_runs/container_entry.py",
+                "/app/apps/api/app/infrastructure/program_runs/container_entry.py",
                 check=False,
             )
             if result.returncode == 0:
@@ -214,7 +235,7 @@ class DockerSandbox:
                         response = (
                             json.loads(output) if output.strip() else {"error": "resource_limit"}
                         )
-                        validate_response(response, set(json.loads(record.input_json)["weights"]))
+                        validate_record_response(response, record)
                     except (ValueError, TypeError):
                         response = {"error": "execution_failed"}
             finally:

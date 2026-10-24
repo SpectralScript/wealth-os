@@ -8,6 +8,8 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.api.v1.auth import get_current_user
+from app.application.fixed_data import FixedDataBrowser
+from app.application.input_configuration import InputConfigurations
 from app.application.source_control import SourceControlService
 from app.application.source_control_contracts import CatalogPrincipal
 from app.application.standard_data_catalog import StandardDataCatalog
@@ -41,8 +43,23 @@ def get_source_control_service() -> SourceControlService:
         credential_resolver=build_source_credential_resolver(settings),
     )
 
+
 @lru_cache
 def get_standard_data_catalog() -> StandardDataCatalog:
     """返回不依赖数据库或对象存储的只读标准数据目录。"""
 
     return StandardDataCatalog()
+
+
+def get_fixed_data_browser() -> FixedDataBrowser:
+    settings = get_settings()
+    secret = (
+        settings.data_query_receipt_signing_secret.get_secret_value()
+        if settings.data_query_receipt_signing_secret
+        else settings.jwt_secret_key
+    )
+    return FixedDataBrowser(SessionLocal, get_quant_gateway(), secret)
+
+
+def get_input_configurations() -> InputConfigurations:
+    return InputConfigurations(SessionLocal, get_quant_gateway())

@@ -1,0 +1,336 @@
+{
+  "id": "8879ed11-4c47-55b7-b235-efc03e79bd14",
+  "name": "readiness_input",
+  "configuration_hash": "sha256:106d411094e5a329b24fc2e46b2a0340c00c9429eef68e2fcf79dca4febc970c",
+  "created_at": "2026-10-24T11:33:37.655385Z",
+  "reused": false,
+  "snapshot": {
+    "contract": "wealth-os.input-configuration/v1",
+    "name": "readiness_input",
+    "reference_id": "ab94d7d7-f2db-55d0-9161-6802c5677ee3",
+    "item_code": "cn_a_daily_bars",
+    "version_id": "sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171",
+    "data_name": "daily_prices",
+    "schema_hash": "sha256:1a2dc0b7174fc13cf72accc04267f6014061a5b71b7fe5c1fb8bcf9fbf6c9858",
+    "recipe_hash": "sha256:099f5d46d26a1304e7d27d026a47b2051cf25153f702c2a7990c8fb869c1644c",
+    "history_mode": "current_restated",
+    "source_names": [
+      "tushare"
+    ],
+    "source_binding": {
+      "preparation_run_id": "ea31c938-9b02-41e6-aaa2-b5bdfb85a679",
+      "source_id": "d1a4bc9d-ce31-4ad6-8cc2-a15de74b56ab",
+      "source_revision": 1
+    },
+    "fields": [
+      {
+        "name": "symbol",
+        "type": "string",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "trade_date",
+        "type": "date32[day]",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "open",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "high",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "low",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "close",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "previous_close",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "volume",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "turnover",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "exchange",
+        "type": "string",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "known_at",
+        "type": "timestamp[us, tz=UTC]",
+        "nullable": false,
+        "unit": null
+      }
+    ],
+    "selection": {
+      "name": "readiness_input",
+      "reference_id": "ab94d7d7-f2db-55d0-9161-6802c5677ee3",
+      "symbols": [
+        "000001.SZ",
+        "600000.SH"
+      ],
+      "start": "2026-10-01",
+      "end": "2026-10-04",
+      "universe": "explicit",
+      "features": [
+        "total_return_1d"
+      ],
+      "labels": [
+        "forward_adjusted_return_1d"
+      ],
+      "required_history_mode": "current_restated",
+      "revision_view": "latest_within_version",
+      "as_of": null
+    },
+    "definitions": [
+      {
+        "kind": "universes",
+        "name": "explicit",
+        "definition_hash": "sha256:814e5e4d7c9cc567bf605c0ec038450ea4cffb22bb57cf6e4c1fb9ebce3b89a9",
+        "description": "调用方明确指定的固定候选集合，不判断证券质量。",
+        "fields": [
+          {
+            "name": "sample_date",
+            "type": "date32[day]",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "entity_id",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "eligible",
+            "type": "bool",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "exclusion_reasons",
+            "type": "list<item: string>",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "listing_sessions",
+            "type": "int32",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "risk_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "tradable_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "liquidity_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "market_cap_yuan",
+            "type": "decimal128(24, 4)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "adv_yuan",
+            "type": "decimal128(24, 4)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "tradeability_rate",
+            "type": "decimal128(12, 8)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "expected_order_value_yuan",
+            "type": "decimal128(24, 4)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "estimated_participation_rate",
+            "type": "decimal128(12, 8)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "known_at",
+            "type": "timestamp[us, tz=UTC]",
+            "nullable": false,
+            "unit": null
+          }
+        ],
+        "declaration_reason": null,
+        "input_assets": [
+          "trading_calendar"
+        ]
+      },
+      {
+        "kind": "features",
+        "name": "total_return_1d",
+        "definition_hash": "sha256:b358d9dc1d2479e1de7d49ab10e98aacfb6a6f0a202bef5aaa6c222546fecb8a",
+        "description": "由标准输入确定性计算的 total_return_1d 特征。",
+        "fields": [
+          {
+            "name": "sample_date",
+            "type": "date32[day]",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "entity_id",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "total_return_1d",
+            "type": "double",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "feature_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "known_at",
+            "type": "timestamp[us, tz=UTC]",
+            "nullable": false,
+            "unit": null
+          }
+        ],
+        "declaration_reason": null,
+        "input_assets": [
+          "adjustment_factors",
+          "daily_prices"
+        ]
+      },
+      {
+        "kind": "labels",
+        "name": "forward_adjusted_return_1d",
+        "definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+        "description": "未来 1 个交易日的复权收盘收益，基于复权收盘收益。",
+        "fields": [
+          {
+            "name": "sample_date",
+            "type": "date32[day]",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "entity_id",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "forward_adjusted_return_1d",
+            "type": "double",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "label_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "label_observation_start_date",
+            "type": "date32[day]",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "label_observation_end_at",
+            "type": "timestamp[us, tz=UTC]",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "known_at",
+            "type": "timestamp[us, tz=UTC]",
+            "nullable": false,
+            "unit": null
+          }
+        ],
+        "declaration_reason": null,
+        "input_assets": [
+          "feature_total_return_1d"
+        ]
+      }
+    ],
+    "query_hash": "sha256:4b36a3f135d9a4830fa5afb18d82857f4e0603c52abd4d603105993f4bffb4c7",
+    "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+  },
+  "dataset_id": null,
+  "dataset_status": "blocked",
+  "blockers": [
+    {
+      "code": "INPUT-G01",
+      "owner": "WealthQuant",
+      "message": "Dataset 自动装配尚未消费配置中授权的精确版本集合，需要公共固定输入桥接。"
+    },
+    {
+      "code": "INPUT-G02",
+      "owner": "WealthOS",
+      "message": "当前准入范围没有交易日历、复权及研究股票池等依赖的授权准备链路。"
+    },
+    {
+      "code": "INPUT-G03",
+      "owner": "WealthQuant",
+      "message": "因子自动评估尚未验收与固定 Dataset 的输入桥接，因子用途须单独验收。"
+    }
+  ]
+}

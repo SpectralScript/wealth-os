@@ -1,0 +1,91 @@
+{
+  "builtArtifact": true,
+  "principal": "viewer",
+  "page1": 20,
+  "page2": 4,
+  "queryHash": "sha256:a77588a3aa129ad1fab9fc0b277cf0771a81feadc2ec4703a0403b8d86ec21a3",
+  "metrics": {
+    "dialog": {
+      "bottom": 828,
+      "height": 812,
+      "left": 16,
+      "right": 374,
+      "top": 16,
+      "width": 358,
+      "x": 16,
+      "y": 16
+    },
+    "outerScroll": 0,
+    "pageWidth": 390,
+    "titleTop": 65,
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  "cases": [
+    {
+      "name": "桌面最终构建分页",
+      "status": "passed",
+      "evidence": "chrome-final-desktop.jpg"
+    },
+    {
+      "name": "移动最终构建分页及无页面横向溢出",
+      "status": "passed",
+      "evidence": "chrome-final-mobile.jpg"
+    },
+    {
+      "name": "只读账号仅见共享版本",
+      "status": "passed",
+      "evidence": "browser-viewer.txt"
+    },
+    {
+      "name": "修订前可知时点值为11",
+      "status": "passed",
+      "evidence": "browser-pit.txt"
+    },
+    {
+      "name": "字段修正恢复与证券筛选",
+      "status": "passed",
+      "evidence": "browser-recovery.txt"
+    },
+    {
+      "name": "查询空态",
+      "status": "passed",
+      "evidence": "browser-empty.txt"
+    },
+    {
+      "name": "产品无版本空态",
+      "status": "passed",
+      "evidence": "browser-empty-versions.txt"
+    },
+    {
+      "name": "损坏分区不展示旧结果",
+      "status": "passed",
+      "evidence": "browser-corruption.txt"
+    },
+    {
+      "name": "原字节恢复后身份一致",
+      "status": "passed",
+      "evidence": "browser-restored.txt"
+    },
+    {
+      "name": "关闭回到原按钮",
+      "status": "passed",
+      "evidence": "browser-focus.json"
+    }
+  ],
+  "other_verified_cases": [
+    "管理员可见自己的私有版本",
+    "当前重述拒绝完整历史PIT",
+    "缺失null与零值分开",
+    "单位未声明保持未知",
+    "最终核验窗口控制台零错误/警告"
+  ],
+  "interaction": "Chrome 插件，通过 Cua 的语义定位及键盘操作；没有终端浏览器自动化",
+  "cleanup": {
+    "signed_out": true,
+    "viewport_reset": true,
+    "tab": "about:blank"
+  }
+}

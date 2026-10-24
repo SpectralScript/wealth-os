@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "apps/api"))
 
 
 def main() -> None:
+    from app.application.program_runs import ExecutionRecord
     from app.domain.risk_execution import freeze_risk_input
     from app.infrastructure.program_runs.results import ManagedResults, ResultUnavailable
 
@@ -23,7 +24,7 @@ def main() -> None:
     run_id = entry["run"]["run_id"]
     receipt = json.loads((fixture / run_id / "receipt.json").read_text())
     value = entry["input"]
-    record = SimpleNamespace(
+    record = ExecutionRecord(
         run=SimpleNamespace(run_id=run_id),
         request_hash=receipt["request_hash"],
         result_reference=receipt["reference"],

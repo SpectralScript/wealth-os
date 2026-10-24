@@ -1,0 +1,34 @@
+Browser tab: 313130655, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 68
+~						24 combo box (collapsed) 固定来源版本, Value: 日行情 · 2026-10-01 至 2026-10-04 · sha256:e86c4916c80d, ID: input-reference, Secondary Actions: Expand
+~					29 button 刷新来源
+~						34 text field (settable) 配置名称, Value: daily_input, ID: input-name
+~						37 text field (settable) 输入证券代码, Value: 000001.SZ,600000.SH, ID: input-symbols
+~						39 pop up button (collapsed) Description: 输入开始日期（包含）, ID: input-start, Secondary Actions: Expand
+~						41 pop up button (collapsed) Description: 输入结束日期（不含）, ID: input-end, Secondary Actions: Expand
+~						43 combo box (collapsed) 股票池定义, Value: 明确候选集合, ID: input-universe, Secondary Actions: Expand
+~						46 combo box (collapsed) 标签定义, Value: 无标签, ID: input-label, Secondary Actions: Expand
+~								51 checkbox Description: 单日总收益, Value: 0, ID: input-feature-total_return_1d
+~								54 checkbox Description: 收盘价相对五日均线, Value: 0, ID: input-feature-close_to_moving_average_5d
+~								57 checkbox Description: 市净率倒数, Value: 0, ID: input-feature-book_to_price
+~						60 combo box (collapsed) 历史要求, Value: 要求完整历史, ID: input-history, Secondary Actions: Expand
+~						63 combo box (collapsed) 输入修订视图, Value: 版本内最新修订, ID: input-revision, Secondary Actions: Expand
++						70 heading 请求内容无效, Value: 5
++							71 text 请求内容无效
++						72 text 当前重述版本不能满足完整历史或时点输入要求。
++						73 definition list
++							74 container 错误类型
++								75 text 错误类型
++							76 text 输入校验
++							77 container 是否可重试
++								78 text 是否可重试
++							79 text 请先处理原因
++						80 container
++							81 text 排查建议： 请检查必填字段、取值范围和对象状态后重试。
++						82 text 技术代码：
++						83 text invalid_request
++						84 text 请求 ID：
++						85 text 6c0e081c-55f4-484a-b45e-c973cc886a77
+~						67 button 保存并冻结配置
+The focused UI element is 6 container 输入配置与冻结 · A 股日行情, ID: radix-_r_16_

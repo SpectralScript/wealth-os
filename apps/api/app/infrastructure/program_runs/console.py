@@ -19,6 +19,7 @@ from app.models.program_run import ProgramRunRecord
 
 EVENTS = {
     "program_run.submitted": "已登记固定输入与执行环境。",
+    "program_run.environment_rejected": "执行环境已变化，已在派发前拒绝本次运行。",
     "program_run.published": "运行消息已派发。",
     "program_run.transitioned": "运行状态或租约已更新。",
     "program_run.cancel_requested": "已请求取消，等待确认退出。",

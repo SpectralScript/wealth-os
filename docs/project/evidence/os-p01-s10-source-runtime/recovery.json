@@ -1,0 +1,29 @@
+{
+  "status": "passed",
+  "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+  "environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+  "s07_fixed_run_id": "b3ffc85a-27f8-4cec-ba33-c92712741ed0",
+  "reference": {
+    "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+    "manifest_hash": "sha256:b8746d9dd759bc343538d42b14c9ff5550ee233136ccaa337ef3b85f8fb841e1",
+    "kind": "risk_report",
+    "media_type": "application/json",
+    "byte_count": 237
+  },
+  "persisted_attempts": 1,
+  "memory_run_id": "55a10cef-5474-46aa-b6ea-36e1f9e79bec",
+  "memory_attempts": 2,
+  "manual_retry_run_id": "973a9e95-af21-4e29-8040-5b26b5309fcf",
+  "manual_retry_parent_id": "75d33476-9f80-4060-9ffe-1c478f5f127d",
+  "terminal_unchanged_after_projection_repair": true,
+  "audit_counts_after_duplicate_delivery": {
+    "saved_recovery": 1,
+    "saved_computations": 0,
+    "memory_received": 1,
+    "projection_repaired": 1,
+    "child_received": 1
+  },
+  "transport": "HTTP -> transaction outbox -> Redis -> Celery Worker -> isolated Gateway",
+  "interruption_injection": "按故障窗口种入过期租约与已落盘字节；未模拟宿主断电",
+  "release_admitted": false
+}

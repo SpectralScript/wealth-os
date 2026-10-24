@@ -24,12 +24,10 @@ sys.path.insert(0, str(API))
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--broker-url", required=True, help="仅允许独立空白测试 Redis。"
-    )
+    parser.add_argument("--broker-url", required=True, help="仅允许独立空白测试 Redis。")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    python = str(API / ".venv/bin/python")
+    python = sys.executable
     with socket.socket() as port_socket:
         port_socket.bind(("127.0.0.1", 0))
         port = port_socket.getsockname()[1]
@@ -95,9 +93,7 @@ def main() -> None:
                     ],
                 ):
                     processes.append(
-                        subprocess.Popen(
-                            command, cwd=API, env=env, stdout=log, stderr=log
-                        )
+                        subprocess.Popen(command, cwd=API, env=env, stdout=log, stderr=log)
                     )
                 base = f"http://127.0.0.1:{port}/api/v1"
 
@@ -132,9 +128,6 @@ def main() -> None:
                         "display_name": "S08 验证",
                     },
                 )["access_token"]
-                from sqlalchemy import create_engine, func, select, update
-                from sqlalchemy.orm import Session
-
                 from app.application.program_run_worker import claim
                 from app.application.program_runs import submit_execution
                 from app.core.time import now_china
@@ -151,20 +144,18 @@ def main() -> None:
                 )
                 from app.models import AuditLog, User
                 from app.models.program_run import ProgramRunRecord
+                from sqlalchemy import create_engine, func, select, update
+                from sqlalchemy.orm import Session
 
                 engine = create_engine(env["DATABASE_URL"])
                 with Session(engine) as db:
-                    owner = db.scalar(
-                        select(User.id).where(User.email == "s08@example.com")
-                    )
+                    owner = db.scalar(select(User.id).where(User.email == "s08@example.com"))
                 fixture = API / "tests/fixtures/wealth_os/risk_result_store"
                 golden = json.loads((fixture / "golden-entry.json").read_text())
                 golden_id = golden["run"]["run_id"]
                 shutil.copytree(fixture / golden_id, result_root / golden_id)
                 (result_root / golden_id).chmod(0o700)
-                receipt = json.loads(
-                    (result_root / golden_id / "receipt.json").read_text()
-                )
+                receipt = json.loads((result_root / golden_id / "receipt.json").read_text())
 
                 class SeedRepository(SqlExecutionRepository):
                     forced_id = None
@@ -174,9 +165,7 @@ def main() -> None:
 
                     def insert(self, record):
                         if self.forced_id:
-                            record = replace(
-                                record, run=replace(record.run, run_id=self.forced_id)
-                            )
+                            record = replace(record, run=replace(record.run, run_id=self.forced_id))
                         return super().insert(record)
 
                 class GoldenCatalog:
@@ -264,9 +253,7 @@ def main() -> None:
                 assert len(retried["run"]["attempts"]) == 2
                 assert retried["run"]["failures"][0]["code"] == "worker_lease_expired"
                 assert retried["run"]["fingerprint"] == memory.run.fingerprint
-                assert retried["environment_snapshot"] == json.loads(
-                    memory.environment_json
-                )
+                assert retried["environment_snapshot"] == json.loads(memory.environment_json)
                 assert retried["result_projection"] == persisted["result"]
                 version = restored["run"]["lock_version"]
                 with Session(engine) as db:
@@ -281,8 +268,7 @@ def main() -> None:
                     {"expected_version": version},
                 )
                 assert (
-                    repaired["result_projection"] == persisted["result"]
-                    and not repaired["reused"]
+                    repaired["result_projection"] == persisted["result"] and not repaired["reused"]
                 )
                 assert repaired["run"] == restored["run"]
                 assert request(
@@ -301,9 +287,7 @@ def main() -> None:
                 )
                 assert cancelled["run"]["status"] == "CANCELLED"
                 retry_body = {"expected_version": cancelled["run"]["lock_version"]}
-                child = request(
-                    "/program-runs/" + parent_id + "/retry", retry_body, "retry-once"
-                )
+                child = request("/program-runs/" + parent_id + "/retry", retry_body, "retry-once")
                 child_id = child["run"]["run_id"]
                 assert (
                     request(
@@ -348,16 +332,10 @@ def main() -> None:
                         )
 
                     counts = {
-                        "saved_recovery": audits(
-                            golden_id, "program_run.recovery_received"
-                        ),
+                        "saved_recovery": audits(golden_id, "program_run.recovery_received"),
                         "saved_computations": audits(golden_id, "program_run.received"),
-                        "memory_received": audits(
-                            memory.run.run_id, "program_run.received"
-                        ),
-                        "projection_repaired": audits(
-                            golden_id, "program_run.projection_restored"
-                        ),
+                        "memory_received": audits(memory.run.run_id, "program_run.received"),
+                        "projection_repaired": audits(golden_id, "program_run.projection_restored"),
                         "child_received": audits(child_id, "program_run.received"),
                     }
                     assert counts == {
@@ -381,13 +359,13 @@ def main() -> None:
                     "terminal_unchanged_after_projection_repair": repaired["run"]
                     == restored["run"],
                     "audit_counts_after_duplicate_delivery": counts,
-                    "transport": "HTTP -> transaction outbox -> Redis -> Celery Worker -> isolated Gateway",
+                    "transport": (
+                        "HTTP -> transaction outbox -> Redis -> Celery Worker -> isolated Gateway"
+                    ),
                     "interruption_injection": "按故障窗口种入过期租约与已落盘字节；未模拟宿主断电",
                     "release_admitted": False,
                 }
-                args.output.write_text(
-                    json.dumps(output, ensure_ascii=False, indent=2) + "\n"
-                )
+                args.output.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n")
                 print("S08 真实 Worker 原引用恢复、内存重跑、本人重试和投影修复通过。")
                 engine.dispose()
             except Exception:

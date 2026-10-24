@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="3.119" timestamp="2026-10-24T19:52:34.705478+08:00" hostname="MacBook-Pro"><testcase classname="tests.test_input_configuration" name="test固定A版本查询不受修订B影响但Dataset自动装配不能作为该输入消费证明" time="2.508"><failure message="AssertionError: assert ('sha256:82554272afc39d316d6d831b7cd92b544fe727b92952b74d60a4ed54db663652' in {'sha256:5d780eb6074aba16bdcb379e2a5c64dcb257dea6fdd99b29e09e7d773fbbb5d0', 'sha256:872f528a19db8870258825849744ae054a...15e14b87c1fef2b0ca2268ed821eb82e6df6222cfc', 'sha256:ff85c0b598ea9e7a17c83820f96eb93e51f7ac2ed23fc8156e1c9164ba2072e2'})&#10; +  where 'sha256:82554272afc39d316d6d831b7cd92b544fe727b92952b74d60a4ed54db663652' = str(DataVersionId(value='sha256:82554272afc39d316d6d831b7cd92b544fe727b92952b74d60a4ed54db663652'))">tmp_path = PosixPath('/private/var/folders/3b/3c315dcj3vsg_tgpsy6kdjzm0000gn/T/pytest-of-dengcy/pytest-103/test固定A版本查询不受修订B影响但Dataset自动装配0')
+record_testsuite_property = &lt;bound method LogXML.add_global_property of &lt;_pytest.junitxml.LogXML object at 0x101cb0cb0&gt;&gt;
+
+    def test固定A版本查询不受修订B影响但Dataset自动装配不能作为该输入消费证明(
+        tmp_path, record_testsuite_property
+    ):
+        import pyarrow as pa
+        from wealth_quant import WorkspaceConfig, open_workspace
+        from wealth_quant.data import Query, RawDataRequest
+        from wealth_quant.providers.tushare import TushareProvider, tushare_market_layouts
+    
+        root = tmp_path / "synthetic-a-b-contract"
+        revision = {"close": 11.0, "at": datetime(2026, 10, 20, 8, tzinfo=UTC)}
+        calls = []
+    
+        class Token:
+            def resolve(self):
+                return "synthetic-no-network"
+    
+        class Transport:
+            def call(self, endpoint, parameters, **kwargs):
+                calls.append(endpoint)
+                first = datetime.strptime(parameters["start_date"], "%Y%m%d").date()
+                last = datetime.strptime(parameters["end_date"], "%Y%m%d").date()
+                days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+                if endpoint == "trade_cal":
+                    return pa.Table.from_pylist(
+                        [
+                            {
+                                "exchange": "SSE",
+                                "cal_date": day.strftime("%Y%m%d"),
+                                "is_open": 1,
+                                "pretrade_date": (day - timedelta(days=1)).strftime("%Y%m%d"),
+                            }
+                            for day in days
+                        ]
+                    )
+                assert endpoint == "daily"
+                return pa.Table.from_pylist(
+                    [
+                        {
+                            "ts_code": parameters["ts_code"],
+                            "trade_date": day.strftime("%Y%m%d"),
+                            "open": 10.0,
+                            "high": 30.0,
+                            "low": 9.0,
+                            "close": revision["close"],
+                            "pre_close": 10.0,
+                            "vol": 2.0,
+                            "amount": 3.0,
+                        }
+                        for day in days
+                    ]
+                )
+    
+        provider = TushareProvider(
+            token=Token(),
+            layouts=tushare_market_layouts(),
+            transport=Transport(),
+            clock=lambda: revision["at"],
+        )
+        request = RawDataRequest("daily_prices", ("000001.SZ",), date(2026, 9, 1), date(2026, 9, 4))
+        with open_workspace(
+            WorkspaceConfig(root=root, raw_maximum_age=None), providers={"tushare": provider}
+        ) as opened:
+            plan_a = opened.raw.prepare(request)
+            version_a = opened.raw.publish(plan_a).version.version_id
+            calendar = opened.raw.prepare(
+                RawDataRequest("trading_calendar", ("SSE",), request.start, request.end)
+            )
+            calendar_version = opened.raw.publish(calendar).version.version_id
+            revision.update(close=22.0, at=datetime(2026, 10, 21, 8, tzinfo=UTC))
+            plan_b = opened.raw.prepare(request, mode="refresh")
+            version_b = opened.raw.publish(plan_b).version.version_id
+        assert version_a != version_b and plan_a.plan_id != plan_b.plan_id
+    
+        gateway = WealthQuantGateway(runtime_root=root)
+        query = QuantFixedDataQuery(
+            version_id=str(version_a),
+            range_field="trade_date",
+            range_start=request.start,
+            range_end=request.end,
+            columns=("symbol", "trade_date", "close", "known_at"),
+        )
+        fixed_a = gateway.query_data_version(query)
+        fixed_b = gateway.query_data_version(replace(query, version_id=str(version_b)))
+        assert {row["close"] for row in fixed_a.rows} == {11.0}
+        assert {row["close"] for row in fixed_b.rows} == {22.0}
+        count = len(calls)
+        with open_workspace(
+            WorkspaceConfig(
+                root=root,
+                raw_maximum_age=None,
+                data_versions={"daily_prices": version_a, "trading_calendar": calendar_version},
+            ),
+            providers={"tushare": provider},
+        ) as opened:
+            direct = opened.data.query(
+                Query(
+                    data_version_id=version_a,
+                    revision_view="latest_within_version",
+                    range_field="trade_date",
+                    range_start=request.start,
+                    range_end=request.end,
+                    columns=query.columns,
+                    streaming=True,
+                    batch_rows=256,
+                    maximum_rows=2000,
+                ),
+                maximum_scan_bytes=8 * 1024 * 1024,
+            )
+            with direct.batches as reader:
+                direct_rows = pa.Table.from_batches(list(reader), schema=direct.schema).to_pylist()
+            assert str(direct.query_hash) == fixed_a.query_hash
+            assert [row["close"] for row in direct_rows] == [row["close"] for row in fixed_a.rows]
+            dataset = opened.datasets.create(
+                "s06_synthetic_a_b_probe",
+                symbols=request.entities,
+                start=request.start,
+                end=request.end,
+                data=("daily_prices",),
+                universe="explicit",
+                as_of=datetime(2026, 10, 22, 16, tzinfo=UTC),
+            )
+            dataset.verify()
+            actual_versions = {str(v.version_id) for v in dataset.source_versions}
+&gt;           assert str(version_b) in actual_versions and str(version_a) not in actual_versions
+E           AssertionError: assert ('sha256:82554272afc39d316d6d831b7cd92b544fe727b92952b74d60a4ed54db663652' in {'sha256:5d780eb6074aba16bdcb379e2a5c64dcb257dea6fdd99b29e09e7d773fbbb5d0', 'sha256:872f528a19db8870258825849744ae054a...15e14b87c1fef2b0ca2268ed821eb82e6df6222cfc', 'sha256:ff85c0b598ea9e7a17c83820f96eb93e51f7ac2ed23fc8156e1c9164ba2072e2'})
+E            +  where 'sha256:82554272afc39d316d6d831b7cd92b544fe727b92952b74d60a4ed54db663652' = str(DataVersionId(value='sha256:82554272afc39d316d6d831b7cd92b544fe727b92952b74d60a4ed54db663652'))
+
+tests/test_input_configuration.py:622: AssertionError</failure></testcase></testsuite></testsuites>

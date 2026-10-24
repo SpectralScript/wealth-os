@@ -1,8 +1,30 @@
 # 当前代码状态
 
+OS-P02-S06 已交付[前置复核与 A/B 修订契约探针](wealth-os-real-data-acceptance.md)，**真实数据闭环验收仍阻断**。源码及 wheel 身份未变，S05 的 112 项输入和 47 项制品在开工时全部匹配；公共探针证明固定 A 查询保持原值，但 Dataset 自动装配消费 B 的采集记录和新值，INPUT-G01 未解除。所需依赖准备 INPUT-G02、已授权真实样本与 Chrome 解锁也未就绪；合成数据及历史结果未计入真实验收。[本轮证据](wealth-os-real-data-acceptance-evidence.json)记录验证和精确续验输入。下一主线仍需补 S04，再补 S05，P02 尚未完成。
+
+OS-P02-S05 已实现[固定来源检查与就绪边界解释](wealth-os-input-readiness.md)：唯一 Gateway 消费公共版本/采集血缘，在小命名空间内回读全部有限根版本；输入页展示未知质量、历史局限、未绑定依赖、本人配置影响索引及新输入恢复动作。重新授权、来源/源码漂移和损坏均失败关闭，不计算量化质量指标、不新增技术 writer 或 Worker。[机器证据](wealth-os-input-readiness-evidence.json)区分实际交付与未验范围。API 803、PostgreSQL 128、Web 246 例及构建通过；Chrome 因 Mac 锁定仍待续验，宿主完整验收未完成。**S05 尚未全部完成**：INPUT-G01/02 仍阻断固定 Dataset、公共 readiness 的真实覆盖/缺失及下游执行影响，下一主线仍需补 S04。
+
+OS-P02-S04 已实现[输入配置选择、冻结与授权回读](wealth-os-input-configuration.md)：唯一 Gateway 投影 9 项公共定义，宿主保存精确版本、修订/历史要求、定义 hash 与源码身份；0135 补配置表和准备运行关联，限制与权限重新校验。[本轮证据](wealth-os-input-configuration-evidence.json)区分配置与 Dataset，构建入口明确阻断。**S04 尚未全部完成**：INPUT-G01（WealthQuant 精确版本 Dataset 消费桥接）及 INPUT-G02（所选依赖的宿主准备/授权）阻断实际 Dataset；先补全 S04，S05 完整前置仍不足。
+
+OS-P02-S03 已完成[有限离线数据准备](wealth-os-data-preparation.md)：标准数据页选择 TuShare 已归档 daily_prices、少量证券与单月日期，由同一 ProgramRun/平台 Worker/无网络沙箱调用公共 RawReadPlan/publish，冻结计划可恢复，结果与授权引用同事务登记并在 S02 页面回读。0134 仅补受管 workspace_key；来源、权限与共享意图受控，不复制算法或技术 writer。验证与未验证边界见[本轮机器证据](wealth-os-data-preparation-evidence.json)。S04 的宿主配置已接通，Dataset 部分按上述缺口继续补全。在线采集、真实账号、PIT 数据桥接与非开发发布未验收。
+
+OS-P02-S01 已完成[来源与能力目录](wealth-os-source-capability-catalog.md)：唯一 Gateway 消费当前
+provider/标准 schema 元数据，展示 TuShare 的 35 类标准数据、116 个原始接口及 AKShare 的 3 个补充接口，
+按公共声明显示字段与单位。依赖、配置、执行准入和健康分别表达；只读权限、未接通调用失败关闭及
+真实 Chrome 双视口/错误恢复/键盘验收见[本轮机器记录](wealth-os-source-capability-catalog-evidence.json)。
+S03 已承接有限归档准备与恢复；S04 当前部分交付、Dataset 桥接阻断，完整 P02 阶段尚未完成。
+本轮未开放真实来源采集、在线探测或 DataVersion 准备，不改 S10 历史证据或 wheel 发布依赖。
+
+OS-P01-S10 已完成开发范围的[源码运行时验收](wealth-os-source-runtime.md)：唯一 Gateway、ProgramRun/Worker
+已迁到相邻 WealthQuant editable 源码身份，M6.15/M6.17 与关联 M6.18A/B 旧断言完成迁移；
+真实 Chrome 提交、执行、读取、取消/重试和投影修复通过。当前证据见[机器记录](wealth-os-source-runtime-evidence.json)。
+其后来源目录已由 P02-S01 承接。既有 wheel 及此前部分完成记录保留为历史，以下同名轮次旧描述以当前轮次和源码验收为准。
+非开发发布仍受不可变制品和 npm 风险门禁约束，没有执行部署。
+
+
 类型：当前事实
 状态：维护中
-最后核验：2026-10-24（源码开发装配更正；既有领域实现基线为 2026-08-23）
+最后核验：2026-10-24（固定数据浏览；既有领域历史基线为 2026-08-23）
 权威范围：当前仓库已经实现的能力、可用入口和明确缺口
 
 本文的总览、技术结构和领域章节描述当前代码。中间保留一段已关闭迁移摘要，仅用于链接机器证据；
@@ -14,22 +36,16 @@
 `infra/quant-development` 从 API 声明生成依赖并独立锁定，editable 加载相邻 `src/wealth_quant`；
 development 的 API/Worker/Scheduler 统一使用该装配与只读源码挂载。实际导入和黄金风险样本见[源码开发证据](wealth-os-source-development-evidence.json)。
 缺少发布包不再阻断开发，G01 移到首次非开发发布；旧 wheel 证据保留历史身份。
-尚未把 ProgramRun 的固定 wheel 目录/隔离校验迁为源码身份，完整运行闭环仍须在 S10 验收。
-当前源码环境的 `mypy app` 在旧 Gateway 中报告 69 项旧类型/接口错误；M6.17 仍只允许 API 依赖工厂构造，
-尚未纳入 S05 已存在的受控隔离入口。这两项均由 WealthOS 在 S10 迁移，不能要求库恢复旧接口或用发布包解除。
-源码消费守卫 12 项与既有架构/Gateway 定向回归 71 项通过；独立 Linux arm64 镜像已验证只读源码加载和公共风险样本。
-临时容器未提供数据库/缓存，整体健康检查按预期为 503，API 组件为正常；不据此宣称完整 development 服务健康。
-
-OS-P01-S10 已执行[切换预检与运行回归](wealth-os-runtime-cutover.md)，当前仍阻断，未完成阶段出口。
-新增 release/v2 包的独立只读校验，Web 在现有主版本内修补后 audit 从 12 项降到 5 项、critical 清零；
-用户解锁后，真实 Chrome 已补齐 S09 分页/筛选、其他用户深链、指定视口及候选提交/读取/修复/重试/取消回归。
-M6.15 历史断言及剩余 audit 待处置。a6 配置只作为既有发布/测试基线保留，当前已运行的 development 容器未重启；
-新 development 装配使用源码。下一可继续执行的仍为 S10，不前移到 P02。
+ProgramRun 目录、隔离入口与 Worker 已迁到源码身份；源码环境中的 Gateway 类型检查通过，
+旧端口以明确不可用处置，不要求库恢复旧接口。M6.15/M6.17 及关联数据/来源断言完成迁移。
+当前风险运行闭环、资源故障、中断恢复和 Chrome 验收见 S10 新证据；此前仅模块导入/单样本的装配记录保留历史身份。
+`apps/api` a6 vendor/锁仅作既有发布基线，当前 test 镜像与 API 门禁使用源码开发锁。
+不可变发布交付和 npm audit 风险仍单独约束首次非开发发布，不阻断 P02 开发。
 
 OS-P01-S09 已实现[基本运行控制台](wealth-os-run-console.md)：`/tasks/runs` 接本人有界列表、深链详情、
 冻结输入/环境、真实阶段与耗时、关联 attempt 的脱敏宿主事件，以及提交、取消、新建重试和原引用读取/投影修复。
 列表和事件通过同一 ProgramRun 仓储分页，沿用唯一 Gateway 与平台 Worker；新增 `20261024_0132` 索引迁移只在临时库验收。
-默认 a6 依赖、发布开关与现有开发数据库未切换。下一轮为 S10 切换与运行时验收，发布仍被 G01/M6.15 与 npm audit 登记阻断。
+S09 当时未切换默认依赖或迁移现有库；后续 S10 已按源码身份重验，非开发发布仍单独受准入约束。
 
 OS-P01-S08 已实现[重试与中断恢复](wealth-os-run-recovery.md)：在既有平台 Worker 上处理失联接管、
 重复投递、有限重跑、本人终态新建重试与原引用投影修复。S07 固定字节可经公共 reader 验真后关联，
@@ -52,7 +68,7 @@ S06 已补进程树、目录、CPU/内存等强制边界；S05 时点证据不�
 OS-P01-S04 已完成[宿主执行规格](wealth-os-execution-specification.md)：`risk.calculate` 可认证登记和本人查询，
 固定输入/候选环境、ProgramRun/attempt、数据库并发幂等、状态 CAS 与同事务审计已实现。
 SQLite 与独立 PostgreSQL 的权限、并发、事务和迁移测试通过。S04 时点仅登记未派发，S05 已建立候选 Worker 闭环；
-迁移未应用到实际开发/生产库，依赖未切换。下一轮接入按唯一开发计划的 S05 开工卡执行。
+迁移未应用到实际开发/生产库，依赖未切换。该历史开工卡已由 S05—S10 的后续验收承接。
 
 OS-P01-S03 已完成[风险调用适配](wealth-quant-gateway-contract.md)：唯一 Gateway 延迟加载量化接口，
 候选风险调用要求固定 S02 环境身份；值、参数和错误映射已在 macOS/Linux arm64 与直接调用对比通过。
@@ -68,10 +84,10 @@ S01 的 filelock 环境缺口已在独立环境补齐；现有 API 环境保持�
 OS-P01-S01 已完成[消费盘点](wealth-quant-consumption-inventory.md)：26 个公共端口方法、1 个 adapter
 兼容守卫、41 处命名调用与 4 条 Worker 派发均登记 owner、去向和阻断轮次。指定候选 wheel 的两资产风险、
 非法输入、公共制品幂等写入与重新打开回读已实测通过；尚无风险 Worker 派发，当前环境缺 filelock，
-未验收完整候选环境、Gateway 或浏览器。S02 的隔离环境输入已固定；发布证据缺口仍阻断 S10 切换。
+未验收完整候选环境、Gateway 或浏览器。S02 的隔离环境输入已固定；该历史 wheel 结论不替代后续 S10 源码验收，发布证据只约束非开发发布。
 
-既有发布/测试基线仍固定 `wealth-quant==0.1.0a6`。相邻 `0.2.0` 源码的 Workspace、领域 API 与旧 Gateway
-存在破坏性差异；开发装配和公共风险样本已可验证，尚未完成全部运行与领域调用迁移。
+既有不可变发布基线仍固定 `wealth-quant==0.1.0a6`，当前开发和测试使用源码锁。相邻 `0.2.0` 源码的 Workspace、领域 API 与旧 Gateway
+存在破坏性差异；源码风险运行链已验收，其余领域调用在 P02 及后续对应轮次迁移。
 源码可直接用于开发；未提交研究 Portal 不会因此自动成为公共接口或已发布能力。
 
 2026-09-12 已重订[唯一开发计划](wealth-os-development-plan.md)，采用 8 个大阶段和每次 Codex
@@ -85,8 +101,8 @@ OS-P01-S01 已完成[消费盘点](wealth-quant-consumption-inventory.md)：26 �
 | --- | --- | --- |
 | 工程运行 | 可验证 | FastAPI、Next.js、PostgreSQL、Redis、Worker、对象存储、Compose、CI 和备份脚本已经建立 |
 | 运维身份 | development 已清理 | PostgreSQL/SQLite/CI/备份等平台身份统一为 `wealth_os`；WealthQuant runtime/artifact 技术身份继续保留，staging/production 首次部署前重验 |
-| 数据平台 | WealthQuant L1—L4 权威已接入 | 外部来源配置、secret、健康与标准目录留在 WealthOS；manifest、Parquet、质量、lineage 和构建/读取只走 WealthQuant，旧 L1/L2 writer 已从 API/Web/Worker/CLI 断开 |
-| 量化 | WealthQuant 权威接入已建立 | `/quant/projects` 等项目、实验、模型评估、制品页面已建立；结构化量化请求由 WealthOS 自有 QuantGateway/Quant Worker 在进程内导入 WealthQuant，任意 Python 策略仅在独立本地项目运行 |
+| 数据平台 | 源码来源能力目录已接通，版本读写待接入 | 字段/声明单位、依赖/配置/准入分层可见；标准产品目录与库能力分开，旧读取/准备端口继续阻断，不恢复平台 writer |
+| 量化 | 首个源码风险运行闭环已验收 | 唯一 Gateway/平台 Worker 接通 ProgramRun 风险调用；项目/实验等页面框架保留，未迁移的数据、研究、模型、回测端口阻断 |
 | 量化决策支持闭环 | 尚未形成 | 完整闭环尚未形成：PIT Universe/Feature、环境 Context、多周期 Alpha 与独立风险、可靠度/OOD、结构化事件、HumanInsight、建议分类和 PaperPortfolio 尚未作为统一版本化链路上线 |
 | 投资研究 | 部分可用 | 证券、行情、自选股、新闻和研究运行可用；ResearchProject、材料、证据、假设和结论尚未形成正式事实模型 |
 | 组合管理 | 部分可用 | 组合、账户、持仓、成本批次、现金、账单导入、账本、估值和对账已有实现，首次使用流程仍需按实际需求整理 |

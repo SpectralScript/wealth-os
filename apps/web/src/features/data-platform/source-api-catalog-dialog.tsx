@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
+import type { RefObject } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -57,10 +58,12 @@ export function SourceApiCatalogDialog({
   connector,
   onOpenChange,
   open,
+  returnFocusRef,
 }: {
   connector: SourceConnectorRead;
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
   const { client } = useDataPlatformClient();
   const [categoryKey, setCategoryKey] = useState("all");
@@ -107,21 +110,27 @@ export function SourceApiCatalogDialog({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-none overflow-hidden p-0 sm:h-[min(860px,calc(100dvh-3rem))] sm:max-w-[min(1180px,calc(100vw-3rem))]">
+      <DialogContent
+        className="h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-none overflow-hidden p-0 sm:h-[min(860px,calc(100dvh-3rem))] sm:max-w-[min(1180px,calc(100vw-3rem))]"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusRef.current?.focus();
+        }}
+      >
         <div className="flex min-h-0 flex-1 flex-col">
           <DialogHeader className="gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
             <div className="flex flex-wrap items-start justify-between gap-3 pr-8">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <DialogTitle>
-                  {sourceConnectorName(connector.code)} 标准数据引用 API 目录
+                  {sourceConnectorName(connector.code)} 来源能力目录
                 </DialogTitle>
                 <DialogDescription>
-                  展示所有被标准数据项引用的来源 API，不以是否存储为筛选条件。已建立 L1 来源副本存储的接口会单独标注。
+                  直接展示当前库公开的数据类型、字段和已声明单位。目录不证明来源授权或数据已就绪，未声明的内容保留未知。
                 </DialogDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{connector.version_label}</Badge>
-                <Badge variant="secondary">引用 {connector.api_count} 个接口</Badge>
+                <Badge variant="secondary">{connector.api_count} 项能力定义</Badge>
               </div>
             </div>
             <div className="relative max-w-xl">
@@ -130,7 +139,7 @@ export function SourceApiCatalogDialog({
                 className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               />
               <Input
-                aria-label="搜索标准数据引用 API"
+                aria-label="搜索来源能力"
                 className="pl-9"
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -145,7 +154,7 @@ export function SourceApiCatalogDialog({
 
           {catalogQuery.isPending ? (
             <div className="flex flex-1 items-center justify-center border-y p-6">
-              <LoadingState>正在加载标准数据引用 API 目录…</LoadingState>
+              <LoadingState>正在加载来源能力目录…</LoadingState>
             </div>
           ) : null}
           {catalogQuery.isError ? (
@@ -157,9 +166,14 @@ export function SourceApiCatalogDialog({
             </div>
           ) : null}
           {catalogQuery.isSuccess ? (
-            <div className="grid min-h-0 flex-1 overflow-y-auto border-y md:grid-cols-[260px_320px_minmax(0,1fr)] md:overflow-hidden">
+            <div
+              aria-label="来源能力内容"
+              className="grid min-h-0 flex-1 overflow-y-auto border-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:grid-cols-[260px_320px_minmax(0,1fr)] md:overflow-hidden"
+              role="region"
+              tabIndex={0}
+            >
               <nav
-                aria-label="标准数据引用 API 分类"
+                aria-label="来源能力分类"
                 className="max-h-64 overflow-y-auto border-b p-3 md:max-h-none md:border-b-0 md:border-r"
               >
                 <Button
@@ -172,7 +186,7 @@ export function SourceApiCatalogDialog({
                   type="button"
                   variant={categoryKey === "all" ? "secondary" : "ghost"}
                 >
-                  <span>全部引用接口</span>
+                  <span>全部能力</span>
                   <span className="text-xs text-muted-foreground">{allApis.length}</span>
                 </Button>
                 <div className="mt-1 flex flex-col gap-0.5">
@@ -189,7 +203,7 @@ export function SourceApiCatalogDialog({
               </nav>
 
               <section
-                aria-label="标准数据引用 API 列表"
+                aria-label="来源能力列表"
                 className="max-h-80 overflow-y-auto border-b md:max-h-none md:border-b-0 md:border-r"
               >
                 <div className="sticky top-0 z-10 border-b bg-background px-4 py-3 text-sm text-muted-foreground">
@@ -239,14 +253,15 @@ export function SourceApiCatalogDialog({
               </section>
 
               <section
-                aria-label="标准数据引用 API 详情"
-                className="min-w-0 overflow-y-auto p-5"
+                aria-label="来源能力详情"
+                className="min-w-0 overflow-y-auto p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                tabIndex={0}
               >
                 {selectedApi ? (
                   <ApiDetails api={selectedApi} />
                 ) : (
                   <Alert>
-                    <AlertTitle>请选择标准数据引用 API</AlertTitle>
+                    <AlertTitle>请选择来源能力</AlertTitle>
                     <AlertDescription>从左侧目录或中间列表选择接口后查看详情。</AlertDescription>
                   </Alert>
                 )}
@@ -347,7 +362,7 @@ function ApiDetails({ api }: { api: ApiItem }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">标准数据已引用</Badge>
+            <Badge variant="secondary">{api.schema_hash ? "库标准定义" : "原始只读接口"}</Badge>
             {api.source_replica_asset_keys.length > 0 ? (
               <Badge variant="outline">已建立 L1 来源副本</Badge>
             ) : null}
@@ -368,7 +383,7 @@ function ApiDetails({ api }: { api: ApiItem }) {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-2">
+      {api.referenced_by.length > 0 ? <div className="flex flex-col gap-2">
         <h4 className="text-sm font-medium">引用此 API 的标准数据</h4>
         <ul className="divide-y rounded-md border">
           {api.referenced_by.map((reference) => (
@@ -383,13 +398,35 @@ function ApiDetails({ api }: { api: ApiItem }) {
             </li>
           ))}
         </ul>
-      </div>
+      </div> : null}
 
       <div className="flex flex-col gap-2">
         <h4 className="text-sm font-medium">接口用途</h4>
         <p className="break-words text-sm leading-6 text-muted-foreground">
           {api.description}
         </p>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-2">
+        <h4 className="text-sm font-medium">标准字段与单位</h4>
+        {api.schema_hash ? <p className="break-all font-mono text-xs text-muted-foreground">{api.schema_hash}</p> : null}
+        {api.history_mode ? <p className="text-xs text-muted-foreground">修订口径：{api.history_mode}</p> : null}
+        {(api.data_fields?.length ?? 0) > 0 ? (
+          <Table>
+            <TableHeader><TableRow>
+              <TableHead>字段</TableHead><TableHead>类型</TableHead>
+              <TableHead>可空</TableHead><TableHead>单位</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>{(api.data_fields ?? []).map((field) => (
+              <TableRow key={field.name}>
+                <TableCell className="break-all font-mono text-xs">{field.name}</TableCell>
+                <TableCell className="break-all text-xs">{field.type}</TableCell>
+                <TableCell>{field.nullable ? "是" : "否"}</TableCell>
+                <TableCell>{field.unit ?? "未声明"}</TableCell>
+              </TableRow>
+            ))}</TableBody>
+          </Table>
+        ) : <p className="text-sm text-muted-foreground">公共目录未声明字段与单位，不能据此推断原始响应结构。</p>}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -420,7 +457,7 @@ function ApiDetails({ api }: { api: ApiItem }) {
             </TableBody>
           </Table>
         ) : (
-          <p className="text-sm text-muted-foreground">这个接口无需输入参数。</p>
+          <p className="text-sm text-muted-foreground">公共目录未声明输入参数，请以对应调用契约为准。</p>
         )}
       </div>
 

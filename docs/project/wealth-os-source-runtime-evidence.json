@@ -1,0 +1,478 @@
+{
+  "schema_version": "wealth-os.source-runtime-evidence/v1",
+  "round": "OS-P01-S10",
+  "verified_at": "2026-10-24T16:02:25.087924+08:00",
+  "status": "development_runtime_complete",
+  "release_admitted": false,
+  "next_round": "OS-P02-S01",
+  "worktree": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "4090cd04ba07241b9bd52bcbed1920970d826f40",
+    "start_worktree": "clean",
+    "delivery": "uncommitted_worktree",
+    "wealth_quant_modified_by_this_round": false
+  },
+  "wealth_quant": {
+    "dependency_mode": "editable_source",
+    "source": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+      "source_file_count": 2346,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+      "source_dirty": true
+    },
+    "execution_identity": {
+      "version": "0.2.0",
+      "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+      "source_file_count": 2346,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+    },
+    "host_python": "3.12.11",
+    "host_platform": "darwin-arm64",
+    "source_unchanged_at_exit": true
+  },
+  "runtime": {
+    "topology": "宿主 API/现有平台 Celery Worker/Beat -> 固定 Linux arm64 受限容器；独立 PostgreSQL/Redis；Chrome Web",
+    "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+    "profile": {
+      "dispatch_enabled": true,
+      "operation": "risk.calculate",
+      "isolation": {
+        "engine": "docker",
+        "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+        "wall_seconds": 60,
+        "cpu_seconds": 10,
+        "cpus": 1,
+        "memory_mb": 256,
+        "pids": 32,
+        "scratch_mb": 32,
+        "output_bytes": 32768,
+        "slots": 2
+      },
+      "execution_policy": {
+        "max_attempts": 2,
+        "retry_codes": [
+          "worker_lease_expired",
+          "execution_timeout",
+          "capacity_unavailable"
+        ],
+        "recovery_reads": 2,
+        "backoff_seconds": 5
+      },
+      "scope": "source_development",
+      "dependency_mode": "source",
+      "python": "3.12.13",
+      "platform": "linux-aarch64",
+      "wealth_quant_version": "0.2.0",
+      "version": "0.2.0",
+      "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+      "source_file_count": 2346,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+      "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+      "code_sha256": {
+        "app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+        "app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+        "app/application/quant_gateway.py": "a26e8d32a9c7822c494581bcbf41a3fd236198b74a694221333b56b0707dfcd0",
+        "app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+        "app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+        "app/infrastructure/wealth_quant/gateway.py": "d12d1e544c89e6a1fc03319fcccdf6b38ffe7c984f1ef6abd06e4fed5e2fcb25",
+        "app/infrastructure/wealth_quant/source.py": "5d0a01f3fc7cc9dc965536a0edd1066206093bc164949ec14d6e85501c99423c",
+        "app/infrastructure/program_runs/child.py": "5607b7011f866313882fd101e0eb6a15554919067601f38a212606c3e071162e"
+      },
+      "adapter_hash": "9a9146ce56bc8ff07d6204b6d38a875b038c1a746390d8b2982d285795f828cc",
+      "isolation_entry_sha256": "cfa8129068f852361e2e5cc68a506547b4edd9f9d7b7e2b66f2e69087397e482",
+      "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa"
+    },
+    "test_image_id": "sha256:23a605c956b0ffc1acd6c29ad7478f741a22a2919e677cc50d5490e9f1978a11",
+    "production_dependency_switched": false,
+    "algorithm_or_writer_copied": false,
+    "gateway_implementations": 1,
+    "worker_transport": "existing_platform_worker"
+  },
+  "consumption": {
+    "port_methods": 29,
+    "named_call_sites": 46,
+    "legacy_dispatches": 4,
+    "admitted_methods": [
+      "compatibility",
+      "require_compatible",
+      "calculate_risk",
+      "save_risk_result",
+      "read_risk_result"
+    ],
+    "unmigrated_methods": 24,
+    "inventory": "docs/project/wealth-quant-consumption-inventory.json",
+    "unmigrated_policy": "在领域模块导入前明确拒绝；owner、去向及阻断轮次逐项登记。"
+  },
+  "verification": {
+    "api": {
+      "status": "passed",
+      "tests": 692,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit": "docs/project/evidence/os-p01-s10-source-runtime/api-tests.xml",
+      "command": "cd apps/api; ../../infra/quant-development/.venv/bin/python -m pytest -q tests --junitxml=<QA>/api-tests.xml"
+    },
+    "postgres_execution": {
+      "status": "passed",
+      "tests": 95,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit": "docs/project/evidence/os-p01-s10-source-runtime/postgres-tests.xml",
+      "scope": "执行/Worker/隔离/结果/恢复/控制台/源码运行时；每例临时 schema"
+    },
+    "source_test_image": {
+      "status": "passed",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit": "docs/project/evidence/os-p01-s10-source-runtime/container-api-tests.xml",
+      "scope": "Git/只读 editable 来源和开发锁、公共风险值、执行身份；不代表全量 Compose"
+    },
+    "source_development": {
+      "status": "passed",
+      "source_development_tests": 12,
+      "command": "./scripts/wealth-os-ci development"
+    },
+    "ruff": {
+      "status": "passed"
+    },
+    "mypy": {
+      "status": "passed",
+      "source_files": 235
+    },
+    "web": {
+      "status": "passed",
+      "test_files": 48,
+      "tests": 218,
+      "lint": "passed",
+      "typecheck": "passed",
+      "build": "passed"
+    },
+    "policy": {
+      "status": "passed",
+      "command": "./scripts/wealth-os-ci policy",
+      "migrated_assertions": [
+        "M6.15",
+        "M6.17",
+        "M6.18A",
+        "M6.18B",
+        "M6.20"
+      ],
+      "negative_cases_retained": true
+    },
+    "chrome": {
+      "status": "passed",
+      "tool": "Use Computer / Google Chrome",
+      "browser_cases": "docs/project/evidence/os-p01-s10-source-runtime/browser-cases.json",
+      "chrome_profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+      "final_backend_profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "width": 390,
+          "height": 844
+        }
+      ],
+      "normal_console_errors": 0,
+      "normal_console_warnings": 0,
+      "intentional_other_owner_status": 404,
+      "cases": [
+        "登录/空态",
+        "环境加载禁用",
+        "非法 JSON",
+        "Tab/Enter 提交",
+        "QUEUED -> SUCCEEDED",
+        "原引用有界回读",
+        "缺投影后修复",
+        "取消及原输入新建重试",
+        "本人深链/其他 owner 404",
+        "旧目录和项目/设置框架"
+      ],
+      "final_backend_fix": "初验后补源码漂移错误分类；源码/前端未变。最终后端全量和真实 Worker 验证通过，解锁后已在最终 profile 重新完成 Chrome 提交、成功、回读与双视口补验。",
+      "initial_chrome_profile_id": "sha256:5886001980ca64f74e3a0417bb53bcf2fc58b82a20f3faf3ab0f1310d838cfec",
+      "final_profile_recheck": {
+        "status": "passed",
+        "run_id": "0c6f3bbe-627a-4ac8-9707-9833e9173daf",
+        "evidence": "docs/project/evidence/os-p01-s10-source-runtime/browser-final-recheck.json",
+        "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+        "viewports": [
+          {
+            "width": 1440,
+            "height": 900
+          },
+          {
+            "width": 390,
+            "height": 844
+          }
+        ]
+      }
+    },
+    "isolation": {
+      "status": "passed",
+      "probe": "scripts/probe_program_run_isolation.py",
+      "cases": [
+        "read_only_and_private_directory",
+        "invalid_output",
+        "memory",
+        "cpu",
+        "output",
+        "wall_and_descendants",
+        "pids",
+        "concurrency",
+        "cancel",
+        "worker_sigkill",
+        "golden",
+        "max_unicode_input"
+      ]
+    },
+    "recovery": {
+      "status": "passed",
+      "probe": "scripts/probe_program_run_recovery.py",
+      "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+      "persisted_attempts": 1,
+      "persisted_recomputations": 0,
+      "memory_attempts": 2,
+      "terminal_unchanged": true
+    },
+    "source_drift": {
+      "status": "passed",
+      "same_commit_changed_content_rejected": true,
+      "original_source_unchanged": true,
+      "error": "environment_mismatch"
+    },
+    "final_http_worker": {
+      "status": "passed",
+      "run_id": "8233d2d1-e181-4c26-9dd9-4a32d92651d6",
+      "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+      "result_reference": {
+        "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+        "manifest_hash": "sha256:c9af742aa1b19989807025923dddc590840c9b00adc1928127eb3d690897c13b",
+        "kind": "risk_report",
+        "media_type": "application/json",
+        "byte_count": 237
+      },
+      "golden_result": {
+        "annualized_volatility": 0.2909845356715714,
+        "concentration_hhi": 0.52,
+        "daily_expected_shortfall_95": 0.03781015030943061,
+        "daily_var_95": 0.03015066501051111,
+        "daily_variance": 0.00033600000000000004,
+        "variance_contributions": {
+          "A": 0.5,
+          "B": 0.5
+        }
+      }
+    },
+    "legacy_entries": {
+      "status": "passed",
+      "legacy_quant_job_types": 4,
+      "http_status": 409
+    },
+    "npm_audit": {
+      "status": "failed",
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 4,
+        "high": 1,
+        "critical": 0,
+        "total": 5
+      },
+      "policy_changed": false,
+      "risk_registration_expired_on": "2026-09-15",
+      "reason": "过期登记、未登记 package/advisory、moderate 和总数超限",
+      "blocks_round": "OS-P08-S07 或更早首次非开发发布",
+      "blocks_source_development": false
+    }
+  },
+  "unverified": [
+    "远端 Actions 与跨仓检出权限",
+    "完整 wealth-os test verify/容器内 Worker 的 Docker 控制接线",
+    "Linux amd64 真实算法执行与 Qlib 能力",
+    "既有实例迁移、非开发部署与回滚",
+    "多主机存储、多 daemon、整机断电及容量",
+    "24 个未迁移领域端口；按消费清单后续轮次准入"
+  ],
+  "external_gaps": [
+    {
+      "id": "G01",
+      "owner": "wealth-quant",
+      "requirement": "绑定实际发布包/hash 的不可变发布和消费准入证明",
+      "blocks": "OS-P08-S07 或更早首次非开发发布",
+      "development_blocked": false
+    },
+    {
+      "id": "npm-release-gate",
+      "owner": "wealth-os",
+      "requirement": "修复依赖并完成实际风险复审；保持既有审计阈值",
+      "blocks": "OS-P08-S07 或更早首次非开发发布",
+      "development_blocked": false
+    }
+  ],
+  "cleanup": {
+    "dedicated_processes_stopped": [
+      "api",
+      "worker",
+      "beat"
+    ],
+    "disposable_credentials_removed": true,
+    "existing_development_services_touched": false,
+    "dedicated_postgres_and_redis_removed": true,
+    "remaining_dedicated_containers": [],
+    "web_stopped_before_build": true,
+    "final_chrome_recheck": {
+      "dedicated_processes_stopped": [
+        "api",
+        "worker",
+        "beat",
+        "web"
+      ],
+      "dedicated_postgres_and_redis_removed": true,
+      "remaining_dedicated_containers": [],
+      "temporary_credentials_removed": true,
+      "existing_development_services_touched": false,
+      "browser_viewport_restored": "1440x900",
+      "browser_polling_stopped": true
+    }
+  },
+  "protected_historical_baseline_sha256": {
+    "apps/api/pyproject.toml": "d8c9df0c8401e3e28657e74aca2b51953aac80706b9cbae01f9dd198886e7959",
+    "apps/api/uv.lock": "ec0068d835c60ac599921b137e104a4f6b62cd01b65940659f06f0a299dd4553",
+    "apps/api/vendor/wealth-quant-release.json": "2dee409f68e7307b72818c234d6dfacdcc56a0aea447decad541d977ca46dc06",
+    ".github/ci-policy.json": "a2bcdcd5e3bbdf29d5435885525ea4df6b31d781f37dddbe2f95aeabe531723e",
+    "apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb"
+  },
+  "preserved_predecessor_evidence_sha256": {
+    "docs/project/wealth-os-isolation-evidence.json": "f2935249aa51af9e52879b84cadbd91f8bc0de6576b29bd5aa33b1a3f0359461",
+    "docs/project/wealth-os-result-storage-evidence.json": "f8a5ed4b720dacfe0eeea15663ce927668d281c6f56da20b9cad70979fae7649",
+    "docs/project/wealth-os-run-console-evidence.json": "e368f5ce3135c3bc927f59e751401cf996caada15e64f54ea4a25777a7a22301",
+    "docs/project/wealth-os-run-recovery-evidence.json": "5dc8f84562ce99b95343bd2c28cfab1f3ac4a815dea073bef8b5568104e4244d",
+    "docs/project/wealth-os-runtime-cutover-evidence.json": "e3da7b23119984306cdf4b960d1712100cb606e732951cd277e16f669609d96b",
+    "docs/project/wealth-os-source-development-evidence.json": "b1ea52ecf1e23f66a62b31d64a4d6535810fa2a2ee46641e5429ad1bf2fcac90",
+    "docs/project/wealth-os-worker-evidence.json": "0df96d3f6a9326e0d13b9ab690e62e6cb8a76624e6d9cb6313febf82983a8a53",
+    "docs/project/wealth-quant-environment-evidence.json": "3b63046ca28f40229cf4f89590e314a741f17d299d404aee46ab8a9a03be4c9a",
+    "docs/project/wealth-quant-gateway-evidence.json": "b770c997e9d92b70c5bcc6177956eeebcaa26dacd297bfaec0e4b599421a615f"
+  },
+  "reviewed_sources_sha256": {
+    ".github/workflows/ci.yml": "7fcd0b71e2d5a40a0b9e800e2a092ea2572d4534952ff2e5644e8b06ebf96235",
+    "apps/api/app/api/v1/program_runs.py": "8cda2ad6c4332f0b57405605e16e6723c78662eb8f34a8efebf67a7e1523eed3",
+    "apps/api/app/application/jobs.py": "5f05819919ff03524a99420deeed50d809abaa4d74efc3f2bfbb075a062d0142",
+    "apps/api/app/application/program_run_console.py": "204dc2df5a89f019ad81ec3a0ee751be456b99522773a0906f1849fe1e104ac8",
+    "apps/api/app/application/program_run_recovery.py": "ac9455afcdc506d431d62b10f7683d840cf5c6d27d22ec19a848424aac086f96",
+    "apps/api/app/infrastructure/program_runs/catalog.json": "a9415d6a5849a3712d6cc480b90c0e3f7c3b3826118091bef657e72e1dd68dbb",
+    "apps/api/app/infrastructure/program_runs/catalog.py": "73bb907d05b09dc0c96e2c5afb4da7db34b90f4878fd3d0205f33125ef42b741",
+    "apps/api/app/infrastructure/program_runs/child.py": "5607b7011f866313882fd101e0eb6a15554919067601f38a212606c3e071162e",
+    "apps/api/app/infrastructure/program_runs/console.py": "0862a874204a9d5da64cbba2c499f5f8d4e676e788cead119fd13260355a819d",
+    "apps/api/app/infrastructure/program_runs/container_entry.py": "cfa8129068f852361e2e5cc68a506547b4edd9f9d7b7e2b66f2e69087397e482",
+    "apps/api/app/infrastructure/program_runs/isolation.py": "88f982a8f89aa6ee70ed4a01fb7cea9ccceef73cbf67b4a0f2d3e02aea5572fd",
+    "apps/api/app/infrastructure/program_runs/results.py": "4a489460a86d41a6b50fd273edf711ea37c467da203170f0f230f5f02510ea19",
+    "apps/api/app/infrastructure/program_runs/worker.py": "f9a9ba69e5709bf9938c2ac1606ca7279d9c32741ded163ab727a08e9460211e",
+    "apps/api/app/infrastructure/wealth_quant/gateway.py": "d12d1e544c89e6a1fc03319fcccdf6b38ffe7c984f1ef6abd06e4fed5e2fcb25",
+    "apps/api/app/infrastructure/wealth_quant/source.py": "5d0a01f3fc7cc9dc965536a0edd1066206093bc164949ec14d6e85501c99423c",
+    "apps/api/app/schemas/run_console.py": "d0c3dd8a62f602366de8f456b2e61d406ba967d590aebd9630815fd547391022",
+    "apps/api/app/services/fx_rates.py": "1c4e3356c4648560c36b41a97211e96d125443d36f710c4cba997c3d9a86cdd9",
+    "apps/api/app/workers/dispatcher.py": "8622099bcf4285e54fda7b92edbbc73fdc3b0e12f3d71cf2eaf09db4a365ad2b",
+    "apps/api/openapi-schema-manifest.json": "e8ae59769d1cd5f08ce509b718a4805d41534802256a24bc5a15d776f8101a3a",
+    "apps/api/tests/test_os01_quant_gateway.py": "7cf02a9d5647d271dd181cfb7365a1d2d5ba965b471cca1979bb91913bcd016e",
+    "apps/api/tests/test_program_run_recovery.py": "234d49d30e7d2b43e9321106785de9d681489baea3606edce89eeda6e5d87314",
+    "apps/api/tests/test_program_run_results.py": "1e0fa9c4d981b7bfa54fbe759b78cb6d3b579048710ee058cc009d3966c84e0c",
+    "apps/api/tests/test_quant_gateway_lifecycle.py": "5defbb2b445e91481add61cfc5d449c28cea6fef1af46675e5007749266c2203",
+    "apps/api/tests/test_quant_source_runtime.py": "4ce6e1b8ed7a504253e959ebde8bca7ef7cfd8f491818c62bbbcbcc0567d8b3b",
+    "apps/api/tests/test_wealth_quant_gateway.py": "83484946064690e494b7e781aa9c12077923ac19af343bf07d8dbcfdb38bec37",
+    "apps/api/tests/test_wealth_quant_worker.py": "82afeb262eefc1b6895c4aa3ea49b247bd9a2d6f45c81b85c3c6a63b22f7ef53",
+    "apps/web/src/features/data-platform/data-assets-workspace.tsx": "852aa77fe8437472ae771eeb7adbe2ce99355b3fca6895f8555fb762ed1fd644",
+    "apps/web/src/features/program-runs/run-detail.tsx": "befa444b11dfa1b5a2c11b3149f841dbb6a8c20e40427fb1d6e43ee24b73a0d7",
+    "apps/web/src/features/program-runs/runs-workspace.test.tsx": "5d3010541ae8f635ff4c1e5533af295e09de0294baacc23a37edeb0b6be9466d",
+    "apps/web/src/types/openapi.generated.ts": "44bfd2f7b4218959bbb3773fb874b412063c5862e3dee258398806b819134629",
+    "compose.development.yml": "29177798b871d015b27ded13784c0e02d13a4a6457986ca8604055d000069b18",
+    "compose.test.yml": "6fc824458e1dd5d2bf030430d3c09ada71cb1e2239d86e6d45966f5f29c33ec5",
+    "docs/development/local-development.md": "397115671bc56ea94e8fb78604a3ede3f8a4b1c6c5aa2c304e6df7b90b788ae5",
+    "docs/development/testing.md": "df7a2915460ea56bfba4301430a306ad359197b258141291a5eb4cc01730857e",
+    "docs/overview/wealth-quant-integration.md": "c4a2822ff0e4134df95fa3bb8335bd8dd6d8a1c740549e4a10c673069178a46c",
+    "docs/project/README.md": "71db75cffc262e2564663ed9a3cef4dfd1e5d75f48c5168ac59ae66a6b634bca",
+    "docs/project/status.md": "ddef2e640ff0646acce229bc3234220fd7817713f4b8245dc7fb184c5f311036",
+    "docs/project/wealth-os-current-capability-inventory.md": "556fe88a061fbaaa2f627b997426132189999323b6a49607345c05efe929a3ba",
+    "docs/project/wealth-os-development-plan.md": "fbcba40616b7a6dbebb483cafc7695880d0d3924d1c8139330f5bc6955555ab8",
+    "docs/project/wealth-os-legacy-execution-inventory.md": "0ab0a9a9a836de0ea86f1fe0e119f70ddc79e24d6bd9b05d2326c3dde8a515c1",
+    "docs/project/wealth-os-process-isolation.md": "ae74dcbe354cfc0588de637dd518baf95c3186316e26c05ceb452c683d9f27a7",
+    "docs/project/wealth-os-result-storage.md": "8f3e5a123c49327925eee6c2afd3f21851f41f2835dc0924620f916def9d7d3a",
+    "docs/project/wealth-os-run-console.md": "8d18aad22f32716b5c8c7a4ec475e0656287d6625585d02c9be514f29919fa5b",
+    "docs/project/wealth-os-run-recovery.md": "01231cb34fbff14cbe49371eab8fafb626403c0ab94e6294229991d4c65b532a",
+    "docs/project/wealth-os-runtime-cutover.md": "a03c9b0c4cc2b33816b68a3ec71140414d3f79f4e25b2454a5af49626b519bcd",
+    "docs/project/wealth-os-source-runtime.md": "8704389fc255a0cc968b04e1eab7490a998ab945d5f3fd9e5b7f38caa1b6471a",
+    "docs/project/wealth-os-worker-execution.md": "d6fb75e2035420fe93c626590fa45817341d937a39add2c21df8874db2d46683",
+    "docs/project/wealth-quant-compatibility-matrix.md": "0d5f142213a762a630fa730a104413b876763fd8e8a4e674cd407b196644a56f",
+    "docs/project/wealth-quant-consumption-inventory.json": "c49f853c13e3c6ed26e0ca4eedf59e05ba2d8fe97996dd3d7969995a4e4c9f39",
+    "docs/project/wealth-quant-consumption-inventory.md": "217d6521dad353b193db40dffea3e8cc3d610f5cc63b096198ff9521c0cf22af",
+    "docs/project/wealth-quant-execution-environment.md": "ccaa7f0442bd0f449ff3194d424d748102f168577f937da355c09487974a8686",
+    "docs/project/wealth-quant-gateway-contract.md": "e31d88ca27d1986ed5b9bfda021f5f0067245fd1716cd1c61388785a0bbacd59",
+    "infra/docker/api.Dockerfile": "b4c3d1afbe6a9299d9af896a7e151aae640669614b9d9eeb439a3aadb9f4115a",
+    "scripts/probe_program_run_isolation.py": "246e62807177ec172a4c14ab9f6b36673261ab48fc6e2ca13830020b53fb10d9",
+    "scripts/probe_program_run_recovery.py": "7a39def1679e6fd4a73546a24bc70b5bb5252b48b900e895f0833b72daa6e8e2",
+    "scripts/probe_program_run_saved_result.py": "f8e8f5469d7b91c5ab4d43977caad02a709afb16d426984ed46d247b8020e311",
+    "scripts/verify_wealth_os_m6_15_migration_closure.py": "5112232b137dc883b2df75bd82cbd32ba3b3d8ba55fb384e02e512b1a0921d2c",
+    "scripts/verify_wealth_os_m6_17_single_quant_authority.py": "36c8b9d03f527bdf848bd4f584d6c561906c5d1604fad81d45314b6fc2d925ab",
+    "scripts/verify_wealth_os_m6_18a_old_orm_consumers.py": "ab5c30cb36fbaa19bc074a7849e945b68384f2984b01632631c14f8f210228e2",
+    "scripts/verify_wealth_os_m6_18b_source_control_plane.py": "60c5a38a60f962d0e91b45a8fbfad26acc44b9a852ad6ba367dbf7fd16a7909f",
+    "scripts/verify_wealth_os_m6_20_database_structure_cleanup.py": "232ef746f1bbde0017174d252517b7c3a248e8a88ef5fd2e0e6f6631be90bf53",
+    "scripts/verify_wealth_quant_consumption_inventory.py": "f219e3e16cece25e29f0096370d91720fc1daa499e1f28b76a92db5c1ea8415f",
+    "scripts/verify_wealth_quant_development.py": "9174af54c34dbb7e531d220fa17c9c1cf6878ca30d4a006cbe89b0a61c0ae0ab",
+    "scripts/wealth-os-ci": "6a1008c90b5e5040b4970214098a5d4adaa845da869a84eff4ace7f545926959"
+  },
+  "artifact_sha256": {
+    "docs/project/evidence/os-p01-s10-source-runtime/README.md": "647c6428732cef1611ed79bd7900d1286505b34bc6a604bcc2b87cbe10695ca7",
+    "docs/project/evidence/os-p01-s10-source-runtime/api-tests.txt": "6505ee0ff22591ad2e5f8e95d3f5ae8cb17be8a4363a531cbc306602dcd87c86",
+    "docs/project/evidence/os-p01-s10-source-runtime/api-tests.xml": "12f894bf7a140be7dacc5c365606e1c436e08f2a58d8a0c84eb94efe8bf57510",
+    "docs/project/evidence/os-p01-s10-source-runtime/browser-cases.json": "47f606b08565c11b450d1814d10095a37ad30384b4ef78a3205a95096df26b29",
+    "docs/project/evidence/os-p01-s10-source-runtime/browser-final-console.json": "0545d052d0264a6b293a0c769e6a044395be72062746ed126653c299d86cf63f",
+    "docs/project/evidence/os-p01-s10-source-runtime/browser-final-recheck.json": "df0778a63e315b836789c33f42aefa23da803b453a792f59be758d50ee51bfde",
+    "docs/project/evidence/os-p01-s10-source-runtime/chrome-desktop.png": "477c3f2a13e96c451a965e081a0505e4a630a861d6a293c390c044a182cdb44d",
+    "docs/project/evidence/os-p01-s10-source-runtime/chrome-final-desktop.png": "5aeb5420cecefbc9f434fcda7559c2ff8fcba96f2b924a20f71d7c2716dfa26d",
+    "docs/project/evidence/os-p01-s10-source-runtime/chrome-final-mobile.png": "78338caaafc4995794b531c4eabd31a36515e28899a170786ef760777680e940",
+    "docs/project/evidence/os-p01-s10-source-runtime/chrome-mobile.png": "65622366a54089f103a61eb45c709058c7fdc51d5e3d728574fd6ad9c20a67bf",
+    "docs/project/evidence/os-p01-s10-source-runtime/cleanup-final.json": "0296a257822f7734769dbec50a1ba99cf61e8de5434dd8f883b8c3a31b9ba35f",
+    "docs/project/evidence/os-p01-s10-source-runtime/cleanup.json": "d1d31c1c106d371bb2274a0a2672c37bf0535467d7937c5a4dfa92a7e916ccc7",
+    "docs/project/evidence/os-p01-s10-source-runtime/container-api-tests.txt": "511fb971caf59261241ec2a3919d9d10c7dcb9ec044ee07d50b2db465184f057",
+    "docs/project/evidence/os-p01-s10-source-runtime/container-api-tests.xml": "d1606624958fd19ae45b428e2efa66a1b0ba57c7e171610b55385c6c83c263b7",
+    "docs/project/evidence/os-p01-s10-source-runtime/development.txt": "e531ee54cce7046468f896ba5c7358bfcfd7649363f2320fb1600ea8a1568033",
+    "docs/project/evidence/os-p01-s10-source-runtime/execution-profile.json": "d75dfe7c97aa71e02d422055ef5e29c613e881e88950f75867bab2597d599a2a",
+    "docs/project/evidence/os-p01-s10-source-runtime/final-smoke.json": "55f1d5527a183bd9360db44d1f5681d1933ef19b00a73baa85e659c9bea059d8",
+    "docs/project/evidence/os-p01-s10-source-runtime/final-smoke.txt": "8647d3a6a26b73e1b5d35fe9ca7b37d5e6afe939b8982eed2fe80dd2490b83e9",
+    "docs/project/evidence/os-p01-s10-source-runtime/isolation.json": "9d053e3e554de91d8e1eb25600f065a13a240be887ede7aef6db9baeda7fbf21",
+    "docs/project/evidence/os-p01-s10-source-runtime/isolation.txt": "be0ee66befe08d87f4bcfc318250676ff1fc24cfb50ab2e89d3dd020198afd4f",
+    "docs/project/evidence/os-p01-s10-source-runtime/legacy-entry-checks.json": "a74c4459b8722a55f415dc0b06bb805f87ad2837e621978559f740eec6661991",
+    "docs/project/evidence/os-p01-s10-source-runtime/mypy.txt": "2ca750b2e4c411a0619986f3bea93e1d208d2ea1980cf8d32fc0994cfb6a2417",
+    "docs/project/evidence/os-p01-s10-source-runtime/npm-audit-gate.txt": "b9e8f3f8f76079b07fd0ce816badf9c12ed2a5e94a60eb9ec16d70cd95ee2231",
+    "docs/project/evidence/os-p01-s10-source-runtime/npm-audit.json": "42b8db4393db89c6701dfcea4392c8e31137df5802a21e6c864fe4b142920f92",
+    "docs/project/evidence/os-p01-s10-source-runtime/policy.txt": "cf38891f3e1d1ffd59054e1df0474d6c75d1351c8a67d50fe9be3dd6399d4214",
+    "docs/project/evidence/os-p01-s10-source-runtime/postgres-tests.txt": "1b94a2cdcd14923adbd3ce9a3c8ce47994166473e280ad29621b23ff863c34e5",
+    "docs/project/evidence/os-p01-s10-source-runtime/postgres-tests.xml": "07e3ed1e1e801e243ffb17c9f8b321de6f711348726fc1cab7309c41348d3630",
+    "docs/project/evidence/os-p01-s10-source-runtime/recovery.json": "7d59d5d338c13299f32cbab6617138f4d13e980e528f87957e965b58dd48154e",
+    "docs/project/evidence/os-p01-s10-source-runtime/recovery.txt": "1943443254d8b915a5d9921eec05a73e995f9b91c267d8cb1062382b9c93029d",
+    "docs/project/evidence/os-p01-s10-source-runtime/ruff.txt": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "docs/project/evidence/os-p01-s10-source-runtime/source-drift.json": "8e91530d0d69b154c07c633b34b2048ffa491cc388dd5693ff1d5875929aabcf",
+    "docs/project/evidence/os-p01-s10-source-runtime/source-drift.txt": "fcf314cc6aeb52f4458f160b008a17210647ee515e07155f8703404dc3ac4730",
+    "docs/project/evidence/os-p01-s10-source-runtime/source-runtime.json": "769c24d6a505f05b6f81e483dea714de7d89234bc6db826f6cc163e73b3e67d1",
+    "docs/project/evidence/os-p01-s10-source-runtime/test-image-build.txt": "7b910093098dbbd41faa8f9d6c2740f3ce990515faba79fe03e59b2a629fd22f",
+    "docs/project/evidence/os-p01-s10-source-runtime/test-image-id.txt": "1b18b57eaa5146d97348eb0125a4389abc23d6d4f7e8dc94a0ad975a8bdecbf4",
+    "docs/project/evidence/os-p01-s10-source-runtime/web-build.txt": "e65c2483b516509ffd5247d7d0c1db96400b3293f0689b58d9cfa73a1a39a81e",
+    "docs/project/evidence/os-p01-s10-source-runtime/web-lint.txt": "4a1a63c38cb8eed4fd662a00986fe760c6e6526ae9a86a6eb327571fb6599f6b",
+    "docs/project/evidence/os-p01-s10-source-runtime/web-tests.txt": "afe7e779ff3c876d1eb0b5af3db7f9d52f3af6f7f24e1c9bc32a360a1fd2659f",
+    "docs/project/evidence/os-p01-s10-source-runtime/web-typecheck.txt": "de02d57b104220f1668a8d2406816731dac9f5aecfab4f95a86b9d154e65d4e2"
+  }
+}

@@ -16,6 +16,15 @@ import type {
   SourceHealthCheckCreate,
   StandardDataItemPageRead,
   StandardDataItemRead,
+  FixedDataPageRead,
+  FixedDataVersionRead,
+  FixedDataPreviewCreate,
+  FixedDataPreviewRead,
+  InputConfigurationCreate,
+  InputConfigurationRead,
+  InputConfigurationOptionsRead,
+  InputConfigurationPageRead,
+  InputInspectionRead,
   QuantDataSnapshotRead,
 } from "@/types/data-platform";
 
@@ -45,6 +54,7 @@ export type SourceListQuery = PageQuery & {
 const dataPlatformErrorMessages: Record<string, string> = {
   access_conflict: "访问证据发生冲突，请刷新固定版本后重试。",
   fitness_blocked: "当前 Snapshot 不满足所选用途的适用性门禁。",
+  fixed_data_invalid: "固定版本或上游、分区缺失或损坏，请联系管理员恢复受管数据。",
   internal_error: "数据平台暂时无法完成操作，请稍后重试。",
   invalid_cursor: "分页位置已经失效，请从第一页重新查询。",
   invalid_request: "请求不符合数据平台契约，请检查输入。",
@@ -120,6 +130,46 @@ export class DataPlatformClient {
     return this.request<StandardDataItemPageRead>("/api/v1/data/standard-items", {
       query: { search },
       signal,
+    });
+  }
+
+  listFixedDataVersions(itemCode: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.request<FixedDataPageRead>("/api/v1/data/versions", {
+      query: { item_code: itemCode, limit: 10, cursor }, signal,
+    });
+  }
+
+  getInputConfigurationOptions(signal?: AbortSignal) {
+    return this.request<InputConfigurationOptionsRead>("/api/v1/data/input-configurations/options", { signal });
+  }
+
+  listInputConfigurations(cursor?: string | null, signal?: AbortSignal) {
+    return this.request<InputConfigurationPageRead>("/api/v1/data/input-configurations", {
+      query: { cursor, limit: 20 }, signal,
+    });
+  }
+
+  freezeInputConfiguration(body: InputConfigurationCreate) {
+    return this.request<InputConfigurationRead>("/api/v1/data/input-configurations", { method: "POST", body });
+  }
+
+  getInputConfiguration(id: string, signal?: AbortSignal) {
+    return this.request<InputConfigurationRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}`, { signal });
+  }
+
+  inspectInputConfiguration(id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.request<InputInspectionRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}/inspection`, {
+      query: { cursor, limit: 10 }, signal,
+    });
+  }
+
+  getFixedDataVersion(referenceId: string, signal?: AbortSignal) {
+    return this.request<FixedDataVersionRead>(`/api/v1/data/versions/${encodeURIComponent(referenceId)}`, { signal });
+  }
+
+  previewFixedDataVersion(referenceId: string, body: FixedDataPreviewCreate, signal?: AbortSignal) {
+    return this.request<FixedDataPreviewRead>(`/api/v1/data/versions/${encodeURIComponent(referenceId)}/preview`, {
+      method: "POST", body, signal,
     });
   }
 

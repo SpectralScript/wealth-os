@@ -51,7 +51,7 @@ describe("外部数据源配置工作区", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "配置" }));
     expect(screen.getByRole("heading", { name: "配置 AKShare" })).toBeTruthy();
-    expect(screen.getByText(/连接测试由 WealthQuant 来源适配器执行/)).toBeTruthy();
+    expect(screen.getByText(/在线测试按已接入能力开放/)).toBeTruthy();
     expect(screen.queryByText(/只有启用的数据源才会被标准数据使用/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "保存配置" }));
 
@@ -86,7 +86,7 @@ describe("外部数据源配置工作区", () => {
   it("禁用的数据源不能手动测试连接", async () => {
     useClient({
       listSources: vi.fn().mockResolvedValue({
-        items: [{ ...sourceCatalog, source: { ...sourceCatalog.source, enabled: false } }],
+        items: [{ ...sourceCatalog, allowed_actions: ["view", "configure", "enable"], source: { ...sourceCatalog.source, enabled: false } }],
         next_cursor: null,
         total: 1,
       }),
@@ -94,10 +94,42 @@ describe("外部数据源配置工作区", () => {
     renderWithQuery(<DataSourcesWorkspace />);
     await selectTushare();
 
-    expect((screen.getByRole("button", { name: "测试连接" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-    expect(screen.getByRole("button", { name: "启用" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "测试连接" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "启用" })).toBeTruthy();
+  });
+
+  it("启停后同时刷新授权状态与能力提示", async () => {
+    let enabled = true;
+    useClient({
+      listSources: vi.fn().mockImplementation(async () => ({
+        items: [{
+          ...sourceCatalog,
+          allowed_actions: ["view", "configure", enabled ? "disable" : "enable"],
+          source: { ...sourceCatalog.source, enabled },
+        }],
+        next_cursor: null, total: 1,
+      })),
+      listSourceConnectors: vi.fn().mockImplementation(async () => sourceConnectors.map((item) => ({
+        ...item,
+        availability: {
+          code: enabled ? "not_integrated" : "disabled",
+          message: enabled ? "来源执行尚未接通。" : "来源配置已禁用。",
+          dependency_installed: true, configuration_state: "configured",
+          execution_admitted: false, health_status: "unknown",
+        },
+      }))),
+      setSourceEnabled: vi.fn().mockImplementation(async () => {
+        enabled = false;
+        return { ...sourceCatalog, source: { ...sourceCatalog.source, enabled } };
+      }),
+    });
+    renderWithQuery(<DataSourcesWorkspace />);
+    await selectTushare();
+    expect(screen.getByText(/来源执行尚未接通。/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "禁用" }));
+    await screen.findByText(/来源配置已禁用。/);
+    expect(await screen.findByRole("button", { name: "启用" })).toBeTruthy();
+    expect(screen.queryByText(/来源执行尚未接通。/)).toBeNull();
   });
 
   it("启用的数据源可以执行健康检查", async () => {
@@ -111,6 +143,74 @@ describe("外部数据源配置工作区", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "测试连接" }));
     await waitFor(() => expect(runSourceHealthCheck).toHaveBeenCalledWith(sourceCatalog.source.id, {}));
+  });
+
+  it("只读账号不显示配置、测试或启停动作", async () => {
+    useClient({
+      listSourceConnectors: vi.fn().mockResolvedValue(
+        sourceConnectors.map((item) => ({ ...item, allowed_actions: ["view"] })),
+      ),
+      listSources: vi.fn().mockResolvedValue({
+        items: [{ ...sourceCatalog, allowed_actions: ["view"] }], total: 1, next_cursor: null,
+      }),
+    });
+    renderWithQuery(<DataSourcesWorkspace />);
+    await selectTushare();
+    expect(screen.getByText("当前账号只能查看")).toBeTruthy();
+    for (const name of ["配置", "测试连接", "启用", "禁用"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+  });
+
+  it("缺少依赖仍显示真实目录，未接通时不提供在线测试", async () => {
+    useClient({
+      listSourceConnectors: vi.fn().mockResolvedValue([{
+        ...sourceConnectors[0], capability_schema: { probe_supported: false },
+        availability: {
+          code: "dependency_missing", message: "缺少来源可选依赖。",
+          dependency_installed: false, configuration_state: "not_configured",
+          execution_admitted: false, health_status: "unknown",
+        },
+      }]),
+    });
+    renderWithQuery(<DataSourcesWorkspace />);
+    await screen.findByText("缺少来源依赖");
+    expect(screen.getByRole("button", { name: "查看能力与字段" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "配置" }));
+    expect(screen.queryByRole("button", { name: "测试配置" })).toBeNull();
+    expect(screen.getByRole("button", { name: "保存配置" })).toBeTruthy();
+  });
+
+  it("能力目录展示公开字段与单位，不把未知单位或 schema 当作数据就绪", async () => {
+    useClient({
+      getSourceConnectorApis: vi.fn().mockResolvedValue({
+        ...tushareApiCatalog,
+        groups: [{
+          code: "standard", title: "标准数据定义", documentation_url: null,
+          apis: [{
+            api_name: "fund_prices", display_name: "fund_prices", description: "公共标准数据定义",
+            category_path: ["标准数据"], documentation_url: null, parameters: [],
+            referenced_by: [], source_replica_asset_keys: [], schema_hash: "sha256:public-schema",
+            history_mode: "current_restated", data_fields: [
+              { name: "close", type: "double", nullable: false, unit: "CNY/unit" },
+              { name: "volume", type: "double", nullable: true, unit: null },
+            ],
+          }],
+        }],
+      }),
+    });
+    renderWithQuery(<DataSourcesWorkspace />);
+    await selectTushare();
+    const trigger = screen.getByRole("button", { name: "查看能力与字段" });
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "TuShare 来源能力目录" });
+    expect(await within(dialog).findByText("CNY/unit")).toBeTruthy();
+    expect(within(dialog).getByText("未声明")).toBeTruthy();
+    expect(within(dialog).getByText("sha256:public-schema")).toBeTruthy();
+    expect(within(dialog).queryByText("标准数据已引用")).toBeNull();
+    expect(within(dialog).getByText(/公共目录未声明输入参数/)).toBeTruthy();
+    fireEvent.click(within(dialog).getAllByRole("button", { name: "关闭" })[0]);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });
 
@@ -194,7 +294,7 @@ function connectorFixture(
     access_mode: "native_package",
     allowed_actions: ["view", "configure"],
     api_count: 3,
-    capability_schema: {},
+    capability_schema: { probe_supported: true },
     config_schema: {},
     connector_version: "1.0.0",
     lifecycle_status: "active",

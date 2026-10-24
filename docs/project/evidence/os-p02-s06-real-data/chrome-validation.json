@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-10-24T11:56:10.107384+00:00",
+  "tool": "mcp__cua_repl.js",
+  "method": "cua.getApp(\"Google Chrome\")",
+  "status": "blocked_mac_locked",
+  "message": "The Mac is locked and automatic unlock could not unlock it. Ask the user to unlock the Mac manually before continuing.",
+  "manual_unlock_requested": true,
+  "manual_unlock_reply_received": false,
+  "successful_assertions": 0,
+  "screenshots": 0,
+  "alternative_browser_used": false
+}

@@ -45,22 +45,19 @@ EXPOSE 8000
 
 CMD ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/apps/api/app", "--reload-dir", "/wealth-quant/src"]
 
-FROM base AS test
+FROM development AS test
 
-ARG TARGETARCH
+ENV GIT_OPTIONAL_LOCKS=0
 
-COPY apps/api/pyproject.toml apps/api/uv.lock /app/apps/api/
-COPY apps/api/vendor /app/apps/api/vendor
-RUN case "${TARGETARCH:-amd64}" in \
-      amd64) uv sync --frozen --dev --extra quant-sources-cn --extra quant-optimization --extra quant-qlib ;; \
-      *) uv sync --frozen --dev --extra quant-sources-cn --extra quant-optimization ;; \
-    esac
+# 源码审计在测试镜像读取只读工作树的 Git 身份；信任范围仅为此挂载点。
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && git config --system --add safe.directory /wealth-quant \
+    && rm -rf /var/lib/apt/lists/*
 
-# API 测试会校验 Web 契约、工程基线和项目清单，因此测试镜像需要完整的
-# 仓库构建上下文；.dockerignore 负责排除凭据、虚拟环境和构建产物。
+# 完整宿主契约使用源码开发锁；只读工作树由 test Compose 注入。
 COPY . /app
-
-CMD ["uv", "run", "python", "-m", "pytest", "-q", "tests"]
+CMD ["uv", "run", "--no-sync", "python", "-m", "pytest", "-q", "tests"]
 
 FROM base AS production
 

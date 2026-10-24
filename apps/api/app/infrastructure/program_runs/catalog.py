@@ -1,4 +1,4 @@
-"""仅消费服务端固定的候选配置，不接受用户提交凭证、源码路径或环境正文。"""
+"""服务端源码环境目录；请求仅选择摘要，不接收源码路径、凭证或环境正文。"""
 
 from __future__ import annotations
 
@@ -9,37 +9,71 @@ from typing import Any
 
 from app.application.program_runs import ExecutionEnvironmentError
 from app.domain.risk_execution import canonical, content_hash
+from app.infrastructure.wealth_quant.source import verify_source_runtime
 
 CATALOG = Path(__file__).with_name("catalog.json")
 API_ROOT = Path(__file__).resolve().parents[3]
+CODE = (
+    "app/__init__.py",
+    "app/application/__init__.py",
+    "app/application/quant_gateway.py",
+    "app/infrastructure/__init__.py",
+    "app/infrastructure/wealth_quant/__init__.py",
+    "app/infrastructure/wealth_quant/gateway.py",
+    "app/infrastructure/wealth_quant/source.py",
+    "app/infrastructure/program_runs/child.py",
+)
+PREPARATION_CODE = (
+    "app/application/data_preparation.py",
+    "app/domain/data_preparation.py",
+    "app/domain/risk_execution.py",
+    "app/infrastructure/wealth_quant/data_preparation.py",
+    "app/infrastructure/wealth_quant/fixed_data.py",
+    "app/infrastructure/program_runs/preparation.py",
+    "app/infrastructure/program_runs/process.py",
+    "app/infrastructure/program_runs/worker.py",
+    "app/infrastructure/program_runs/isolation.py",
+)
 
 
 class FixedEnvironmentCatalog:
     def entries(self) -> list[dict[str, Any]]:
         try:
-            entries = json.loads(CATALOG.read_text())["environments"]
+            catalog = json.loads(CATALOG.read_text())
+            if catalog["schema_version"] != "wealth-os.execution-environment-catalog/v2":
+                raise ValueError("源码环境目录版本无效。")
+            identity = verify_source_runtime()
             result = []
-            for item in entries:
-                profile = dict(item)
-                profile_id = profile.pop("profile_id")
-                if profile_id != "sha256:" + content_hash(profile):
-                    raise ValueError("环境配置摘要不符。")
-                for relative, expected in profile["code_sha256"].items():
-                    path = (API_ROOT / relative).resolve()
-                    if (
-                        not path.is_relative_to(API_ROOT / "app")
-                        or hashlib.sha256(path.read_bytes()).hexdigest() != expected
-                    ):
-                        raise ValueError("调用代码与已验收环境配置不一致。")
-                result.append(item)
+            for item in catalog["environments"]:
+                code = {
+                    name: hashlib.sha256((API_ROOT / name).read_bytes()).hexdigest()
+                    for name in (
+                        *CODE,
+                        *(PREPARATION_CODE if item["operation"] == "data.prepare" else ()),
+                    )
+                }
+                profile = {
+                    **item,
+                    **identity,
+                    "source_commit": identity["git_commit"],
+                    "code_sha256": code,
+                    "adapter_hash": content_hash(code),
+                    "isolation_entry_sha256": hashlib.sha256(
+                        (
+                            API_ROOT / "app/infrastructure/program_runs/container_entry.py"
+                        ).read_bytes()
+                    ).hexdigest(),
+                }
+                profile["profile_id"] = "sha256:" + content_hash(profile)
+                result.append(profile)
             return result
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (OSError, ValueError, KeyError, TypeError, StopIteration) as error:
             raise ExecutionEnvironmentError(
-                "执行环境目录不可用，请核对候选证据和代码版本。"
+                "源码执行环境不可用，请核对工作树、依赖锁和调用代码。"
             ) from error
 
     def resolve(self, profile_id: str) -> str:
         for item in self.entries():
             if item["profile_id"] == profile_id:
                 return canonical(item)
-        raise ExecutionEnvironmentError("执行环境未列入当前允许目录。")
+        raise ExecutionEnvironmentError("执行环境未列入当前目录或源码已漂移，请重新选择后提交。")

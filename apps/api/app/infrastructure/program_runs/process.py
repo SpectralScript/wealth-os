@@ -69,7 +69,18 @@ class CandidateProcess:
             process.wait()
 
 
-def validate_response(response: Any, assets: set[str]) -> None:
+def validate_record_response(response: Any, record: ExecutionRecord) -> None:
+    values = json.loads(record.input_json)
+    validate_response(
+        response,
+        set(values.get("weights", {})),
+        preparation=values if record.run.runner.name == "data.prepare" else None,
+    )
+
+
+def validate_response(
+    response: Any, assets: set[str], *, preparation: dict[str, Any] | None = None
+) -> None:
     if isinstance(response, dict) and "isolation" in response:
         receipt = response["isolation"]
         if (
@@ -124,6 +135,9 @@ def validate_response(response: Any, assets: set[str]) -> None:
             "memory_limit",
             "resource_limit",
             "output_limit",
+            "data_archive_missing",
+            "source_unavailable",
+            "data_access_conflict",
         }
     ):
         return
@@ -135,6 +149,40 @@ def validate_response(response: Any, assets: set[str]) -> None:
         "concentration_hhi",
         "variance_contributions",
     }
+    if preparation is not None:
+        import re
+
+        expected_data = {
+            "contract",
+            "workspace_key",
+            "plan_id",
+            "version_id",
+            "data_name",
+            "history_mode",
+            "source_identity",
+            "physical_rows",
+        }
+        result = response.get("result") if isinstance(response, dict) else None
+        if (
+            not isinstance(response, dict)
+            or set(response) != {"result"}
+            or not isinstance(result, dict)
+            or set(result) != expected_data
+            or result["contract"] != "wealth-os.data-preparation/v1"
+            or result["workspace_key"] != preparation["workspace_key"]
+            or result["source_identity"] != preparation["execution_environment_id"]
+            or result["data_name"] != "daily_prices"
+            or result["history_mode"] != "current_restated"
+            or any(
+                not isinstance(result[k], str)
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}", result[k])
+                for k in ("plan_id", "version_id")
+            )
+            or type(result["physical_rows"]) is not int
+            or not 0 <= result["physical_rows"] <= 62
+        ):
+            raise ValueError("公共数据准备结果与冻结请求不一致。")
+        return
     if not isinstance(response, dict) or set(response) != {"result"}:
         raise ValueError("候选结果协议无效。")
     result = response["result"]

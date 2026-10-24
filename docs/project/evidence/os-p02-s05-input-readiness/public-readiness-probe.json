@@ -1,0 +1,21 @@
+{
+  "scope": "synthetic_direct_public_contract_only",
+  "ready": false,
+  "checks": [
+    {
+      "year": 2026,
+      "feature": "sample_feature",
+      "expected": 2,
+      "available": 1,
+      "missing": 1,
+      "not_known": 0,
+      "duplicate": 0,
+      "coverage": 0.5
+    }
+  ],
+  "blockers": [
+    "存在当前重述来源：['daily_prices']",
+    "2026/sample_feature：覆盖率 50.00%，未来样本 0，重复 0"
+  ],
+  "warnings": []
+}

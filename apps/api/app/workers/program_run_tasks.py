@@ -5,6 +5,7 @@ import socket
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.infrastructure.program_runs.isolation import DockerSandbox
+from app.infrastructure.program_runs.preparation import PlatformExecutor
 from app.infrastructure.program_runs.results import ManagedResults
 from app.infrastructure.program_runs.worker import execute_run, reap_expired, relay
 from app.workers.celery_app import celery_app
@@ -19,7 +20,7 @@ def execute_program_run_task(run_id: str) -> None:
     execute_run(
         SessionLocal,
         run_id,
-        DockerSandbox(),
+        PlatformExecutor(settings.wealth_quant_runtime_root),
         worker=socket.gethostname(),
         results=ManagedResults(settings.program_run_result_root),
     )

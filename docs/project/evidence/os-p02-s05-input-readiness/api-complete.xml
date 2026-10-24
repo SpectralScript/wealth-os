@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="10.503" timestamp="2026-10-24T19:33:40.224982+08:00" hostname="MacBook-Pro"><testcase classname="tests.test_input_inspection" name="test合成complete声明不自动升级为研究就绪" time="8.916" /></testsuite></testsuites>

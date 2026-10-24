@@ -11,8 +11,8 @@ import {
   SearchCode,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -140,14 +140,14 @@ export function DataAssetsWorkspace({
 
   return (
     <DataPlatformWorkspaceFrame
-      description="在这里查找研究和回测可直接使用的数据。平台会统一字段、时间与单位，并保留固定来源和转换证据。"
+      description="浏览数据定义、字段与来源，查看已接通的数据能力和可用结果。"
       title="标准数据"
     >
       <Alert>
         <Database aria-hidden="true" />
         <AlertTitle>目录在 WealthOS，L1—L4 技术事实在 WealthQuant</AlertTitle>
         <AlertDescription>
-          持久化数据以 WealthQuant 不可变 Snapshot、manifest 和 Parquet 为准；平台只提供目录、来源控制、权限与结构化运行入口。盘中实时数据仍按次查询且不落入 L1—L4。
+          平台维护目录、来源配置与权限，实际数据版本、转换、校验和读写由 WealthQuant 提供。目录定义不表示数据已经就绪，可用操作以当前运行环境支持的能力为准。
         </AlertDescription>
       </Alert>
 
@@ -351,6 +351,7 @@ function StandardDataDetails({
   const [activeFeature, setActiveFeature] = useState<
     "details" | StandardDataManagementFeature | null
   >(initialFeature);
+  const managementTrigger = useRef<HTMLElement | null>(null);
   const managementFeature =
     activeFeature && activeFeature !== "details" ? activeFeature : null;
 
@@ -410,6 +411,18 @@ function StandardDataDetails({
           每个功能独立打开，不会离开标准数据目录；关闭后仍保留当前分类、搜索和所选数据项。
         </p>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {item.code === "cn_a_daily_bars" && <FeatureButton
+            description="公共定义、精确来源与不可变配置"
+            icon={BookOpenText}
+            label="输入配置与冻结"
+            onClick={(event) => { managementTrigger.current = event.currentTarget; setActiveFeature("inputs"); }}
+          />}
+          {item.code === "cn_a_daily_bars" && <FeatureButton
+            description="离线归档、有限范围与任务状态"
+            icon={Database}
+            label="数据准备"
+            onClick={(event) => { managementTrigger.current = event.currentTarget; setActiveFeature("prepare"); }}
+          />}
           <FeatureButton
             description="字段、来源和转换规则"
             icon={BookOpenText}
@@ -417,16 +430,16 @@ function StandardDataDetails({
             onClick={() => setActiveFeature("details")}
           />
           <FeatureButton
-            description="权威 Snapshot、Parquet 与冻结的 L1 输入"
+            description="精确版本、字段、修订与来源"
             icon={Database}
-            label="Snapshot 与分区"
-            onClick={() => setActiveFeature("storage")}
+            label="固定数据版本"
+            onClick={(event) => { managementTrigger.current = event.currentTarget; setActiveFeature("storage"); }}
           />
           <FeatureButton
-            description="本地 Python 与平台只读 API"
+            description="时点、证券与有界分页读取"
             icon={SearchCode}
-            label="查询与接入"
-            onClick={() => setActiveFeature("access")}
+            label="查询预览"
+            onClick={(event) => { managementTrigger.current = event.currentTarget; setActiveFeature("access"); }}
           />
         </div>
       </DetailsBlock>
@@ -442,6 +455,7 @@ function StandardDataDetails({
         activeFeature={managementFeature}
         item={item}
         onFeatureChange={setActiveFeature}
+        returnFocusRef={managementTrigger}
       />
     </div>
   );
@@ -453,7 +467,9 @@ function normalizeDialogFeature(
   if (
     feature === "details" ||
     feature === "storage" ||
-    feature === "access"
+    feature === "access" ||
+    feature === "prepare" ||
+    feature === "inputs"
   ) {
     return feature;
   }
@@ -469,7 +485,7 @@ function FeatureButton({
   description: string;
   icon: LucideIcon;
   label: string;
-  onClick: () => void;
+  onClick: MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
     <Button

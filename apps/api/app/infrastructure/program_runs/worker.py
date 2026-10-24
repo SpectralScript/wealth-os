@@ -12,13 +12,23 @@ from typing import Any, Protocol
 from sqlalchemy import case, select, update
 from sqlalchemy.orm import Session
 
+from app.application.data_preparation import (
+    PreparationAccessConflictError,
+    register_preparation_result,
+    validate_preparation_source,
+)
 from app.application.program_run_recovery import retry_failure
 from app.application.program_run_worker import LeaseLostError, claim, heartbeat, owned_running
-from app.application.program_runs import ExecutionRecord
+from app.application.program_runs import (
+    ExecutionEnvironmentError,
+    ExecutionForbiddenError,
+    ExecutionRecord,
+)
 from app.core.time import now_china
 from app.domain.program_run import FailureCategory, ProgramRunConcurrencyError
+from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.isolation import IsolationUnavailable
-from app.infrastructure.program_runs.process import validate_response
+from app.infrastructure.program_runs.process import validate_record_response
 from app.infrastructure.program_runs.recovery import recover_expired
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.results import ResultPort, ResultUnavailable
@@ -71,8 +81,29 @@ def execute_run(
                     "isolation": {"exit_confirmed": True, "reclaimed": True},
                 }
             else:
-                response = executor.execute(record, pulse)
-            validate_response(response, set(json.loads(record.input_json)["weights"]))
+                try:
+                    current = FixedEnvironmentCatalog().resolve(
+                        json.loads(record.environment_json)["profile_id"]
+                    )
+                    if current != record.environment_json:
+                        raise ExecutionEnvironmentError("冻结环境正文与当前目录不一致。")
+                except ExecutionEnvironmentError:
+                    response = {"error": "environment_mismatch"}
+                else:
+                    if record.run.runner.name == "data.prepare":
+                        try:
+                            with sessions() as db:
+                                validate_preparation_source(db, record)
+                        except (ValueError, ExecutionForbiddenError):
+                            response = {
+                                "error": "source_unavailable",
+                                "isolation": {"exit_confirmed": True, "reclaimed": True},
+                            }
+                        else:
+                            response = executor.execute(record, pulse)
+                    else:
+                        response = executor.execute(record, pulse)
+            validate_record_response(response, record)
             if record.persist_result and "result" in response and reference is None:
                 if results is None:
                     raise ResultUnavailable("长期结果存储未配置。")
@@ -91,6 +122,26 @@ def execute_run(
             repository = SqlExecutionRepository(db)
             now = now_china()
             run = owned_running(repository, run_id, token, now)
+            if (
+                run.cancel_request is None
+                and "result" in response
+                and run.runner.name == "data.prepare"
+            ):
+                try:
+                    reference_id = register_preparation_result(
+                        db, replace(record, run=run), response["result"]
+                    )
+                    response["result"] = {**response["result"], "reference_id": reference_id}
+                except PreparationAccessConflictError:
+                    response = {
+                        "error": "data_access_conflict",
+                        "isolation": response.get("isolation"),
+                    }
+                except (ValueError, ExecutionForbiddenError):
+                    response = {
+                        "error": "source_unavailable",
+                        "isolation": response.get("isolation"),
+                    }
             if run.cancel_request is not None:
                 if not (response.get("isolation") or {}).get("exit_confirmed"):
                     return
@@ -100,6 +151,9 @@ def execute_run(
                 code = response["error"]
                 category = {
                     "input_invalid": FailureCategory.INPUT,
+                    "data_archive_missing": FailureCategory.INPUT,
+                    "source_unavailable": FailureCategory.INPUT,
+                    "data_access_conflict": FailureCategory.INPUT,
                     "environment_mismatch": FailureCategory.INFRASTRUCTURE,
                     "execution_timeout": FailureCategory.TIMEOUT,
                     "memory_limit": FailureCategory.INFRASTRUCTURE,
@@ -187,6 +241,39 @@ def relay(sessions: Sessions, publish: Callable[[str, str], None], *, limit: int
                 record.run.current_attempt.retry_not_before is not None
                 and record.run.current_attempt.retry_not_before > now
             ):
+                continue
+            try:
+                current = FixedEnvironmentCatalog().resolve(
+                    json.loads(record.environment_json)["profile_id"]
+                )
+                if current != record.environment_json:
+                    raise ExecutionEnvironmentError("冻结环境正文与当前目录不一致。")
+            except ExecutionEnvironmentError:
+                repository = SqlExecutionRepository(db)
+                try:
+                    rejected = claim(repository, run_id, secrets.token_hex(32), "admission", now)
+                except ProgramRunConcurrencyError:
+                    continue
+                if rejected is not None:
+                    retry_failure(
+                        repository,
+                        rejected,
+                        now=now,
+                        category=FailureCategory.INFRASTRUCTURE,
+                        code="environment_mismatch",
+                        exit_confirmed=True,
+                    )
+                    db.add(
+                        AuditLog(
+                            user_id=rejected.run.owner_ref,
+                            action="program_run.environment_rejected",
+                            entity_type="ProgramRun",
+                            entity_id=run_id,
+                            message="派发前源码或调用环境已变化，已拒绝本次运行。",
+                            details={"attempt": rejected.run.current_attempt.number},
+                        )
+                    )
+                    db.commit()
                 continue
             # 发送成功后才记账；发送与记账间崩溃允许重复投递，由认领 CAS 消除重复执行。
             try:

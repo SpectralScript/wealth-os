@@ -41,7 +41,10 @@ def main() -> None:
         )
         cases = {
             "read_only_and_private_directory": """import pathlib,json
-for p in ["/host/app/escape", "/candidate/escape", "/another-run/escape"]:
+for p in [
+ "/app/apps/api/app/escape", "/wealth-quant/src/escape",
+ "/candidate/escape", "/another-run/escape"
+]:
  try: pathlib.Path(p).write_text("forbidden")
  except OSError: pass
  else: raise RuntimeError("可越界写入")
@@ -62,7 +65,7 @@ children=[]
 try:
  for _ in range(40):
   children.append(subprocess.Popen(
-   ["/candidate/.venv/bin/python","-c","import time;time.sleep(60)"],
+   ["/app/infra/quant-development/.venv/bin/python","-c","import time;time.sleep(60)"],
    stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
 except OSError:
  assert len(children)<16
@@ -126,7 +129,7 @@ r=SimpleNamespace(run=SimpleNamespace(run_id=p['run']),input_json=p['input'],env
 DockerSandbox(source=Path(p['source']),namespace=p['namespace'],policy=p['policy']).execute(r,lambda:None)
 """
             worker = subprocess.Popen(
-                [str(ROOT / "apps/api/.venv/bin/python"), "-c", code],
+                [sys.executable, "-c", code],
                 cwd=ROOT / "apps/api",
                 stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL,

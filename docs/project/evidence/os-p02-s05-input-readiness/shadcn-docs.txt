@@ -1,0 +1,20 @@
+card
+  - docs      https://ui.shadcn.com/docs/components/radix/card
+  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/card-example.tsx
+
+alert
+  - docs      https://ui.shadcn.com/docs/components/radix/alert
+  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/alert-example.tsx
+
+badge
+  - docs      https://ui.shadcn.com/docs/components/radix/badge
+  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/badge-example.tsx
+
+table
+  - docs      https://ui.shadcn.com/docs/components/radix/table
+  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/table-example.tsx
+
+button
+  - docs      https://ui.shadcn.com/docs/components/radix/button
+  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/button-example.tsx
+

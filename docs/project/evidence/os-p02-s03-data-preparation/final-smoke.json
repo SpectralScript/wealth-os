@@ -1,0 +1,219 @@
+{
+  "preparation_status": "SUCCEEDED",
+  "cancelled_parent": "08e0c1d2-48f6-4511-962c-9b973bd39e87",
+  "retry_run": "3aac2e6b-4d32-48e1-a370-e8b435d6d3da",
+  "frozen_input_equal": true,
+  "frozen_environment_equal": true,
+  "reference": {
+    "id": "ffc514bc-ff66-504d-8fa8-79653d0e1854",
+    "item_code": "cn_a_daily_bars",
+    "version_id": "sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171",
+    "label": "日行情 · 2026-10-01 至 2026-10-04",
+    "shared": false,
+    "registered_at": "2026-10-24T09:53:14.178630Z"
+  },
+  "preview": {
+    "version_id": "sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171",
+    "query_hash": "sha256:2df7a489f672f11920929e5e8de6946d04c10d1d5a9664686bbc5b734968d4e8",
+    "columns": [
+      "symbol",
+      "trade_date",
+      "close",
+      "volume"
+    ],
+    "rows": [
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-10-01",
+        "close": 11.0,
+        "volume": 200.0
+      },
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-10-02",
+        "close": 11.1,
+        "volume": 200.0
+      },
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-10-03",
+        "close": 11.2,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-10-01",
+        "close": 11.0,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-10-02",
+        "close": 11.1,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-10-03",
+        "close": 11.2,
+        "volume": 200.0
+      }
+    ],
+    "total_rows": 6,
+    "offset": 0,
+    "next_cursor": null,
+    "scanned_rows": 6,
+    "scanned_partitions": 1,
+    "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+  },
+  "events": [
+    {
+      "action": "program_run.submitted",
+      "message": "已登记风险执行请求，尚未派发。",
+      "details": {
+        "fingerprint": "fc260f0d58132e8ea1d607e082f8caf0ced09e363c8c28cf962f968f224fcca9",
+        "request_hash": "b1f3f6535ed67208fc58b3bc9db645aeab8ba591d3e4d0bcb78f802be778bc23",
+        "attempt": 1
+      }
+    },
+    {
+      "action": "program_run.published",
+      "message": "宿主运行消息已交付 broker。",
+      "details": {
+        "queue": "p02-prepare-research",
+        "attempt": 1
+      }
+    },
+    {
+      "action": "program_run.transitioned",
+      "message": "已记录宿主运行状态变化。",
+      "details": {
+        "status": "RUNNING",
+        "lock_version": 2,
+        "attempt": 1
+      }
+    },
+    {
+      "action": "program_run.transitioned",
+      "message": "已记录宿主运行状态变化。",
+      "details": {
+        "status": "RUNNING",
+        "lock_version": 3,
+        "attempt": 1
+      }
+    },
+    {
+      "action": "program_run.transitioned",
+      "message": "已记录宿主运行状态变化。",
+      "details": {
+        "status": "RUNNING",
+        "lock_version": 4,
+        "attempt": 1
+      }
+    },
+    {
+      "action": "program_run.transitioned",
+      "message": "已记录宿主运行状态变化。",
+      "details": {
+        "status": "RUNNING",
+        "lock_version": 5,
+        "attempt": 1
+      }
+    },
+    {
+      "action": "program_run.transitioned",
+      "message": "已记录宿主运行状态变化。",
+      "details": {
+        "status": "RUNNING",
+        "lock_version": 6,
+        "attempt": 1
+      }
+    },
+    {
+      "action": "program_run.transitioned",
+      "message": "已记录宿主运行状态变化。",
+      "details": {
+        "status": "SUCCEEDED",
+        "lock_version": 7,
+        "attempt": 1
+      }
+    },
+    {
+      "action": "program_run.received",
+      "message": "已接收宿主运行结果。",
+      "details": {
+        "attempt": 1,
+        "queue_delay_ms": 22859,
+        "duration_ms": 3371,
+        "worker_ref": "MacBook-Pro",
+        "outcome": "succeeded",
+        "runtime": {
+          "elapsed_seconds": 2.6427520840006764,
+          "cpu_seconds": 1.749704,
+          "peak_rss_bytes": 141451264
+        },
+        "isolation": {
+          "container_id": "39d9608d9c65c46078acbd0b15a9237fdd21483c5bb52abe02b72b6af4555593",
+          "exit_confirmed": true,
+          "reclaimed": true
+        }
+      }
+    }
+  ],
+  "negative_cases": [
+    {
+      "case": "viewer_submit",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "case": "unknown_path",
+      "status": 422,
+      "expected": 422
+    },
+    {
+      "case": "credential_in_body",
+      "status": 422,
+      "expected": 422
+    },
+    {
+      "case": "cross_month",
+      "status": 422,
+      "expected": 422
+    },
+    {
+      "case": "empty_symbols",
+      "status": 422,
+      "expected": 422
+    },
+    {
+      "case": "wrong_operation_profile",
+      "status": 503,
+      "expected": 503
+    },
+    {
+      "case": "private_reference_not_visible",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "case": "current_restated_rejects_pit",
+      "status": 422,
+      "expected": 422
+    },
+    {
+      "case": "sharing_not_implicitly_changed",
+      "status": "FAILED",
+      "code": "data_access_conflict"
+    },
+    {
+      "case": "missing_archive_no_online_fallback",
+      "status": "FAILED",
+      "code": "data_archive_missing"
+    }
+  ],
+  "risk_regression": "SUCCEEDED",
+  "alembic_head": "20261024_0134",
+  "synthetic": true,
+  "no_real_credentials": true
+}

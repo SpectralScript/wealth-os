@@ -1,0 +1,48 @@
+{
+  "schema_version": "wealth-os.fixed-data-fixture/v1",
+  "purpose": "仅用于固定数据浏览公共契约验收的独立合成数据，不是投资行情",
+  "writer_entry": "app.infrastructure.wealth_quant.fixed_data_fixture:create_fixed_data_fixture",
+  "versions": {
+    "complete": "sha256:241f856fc298d4c870f5a2a91ea85b573395a91307ac6b57b1a3e834102b7f75",
+    "current_restated": "sha256:450cc7761ab4fd2df516a0a92f9ffb91e66fa35cd44e3861fcdb9d9baa37bc33",
+    "raw_version": "sha256:480c64ac0a51ced887bc48af01e01ae859fdbbbee4ad6dc28d4f3f8c8435ae2e",
+    "snapshot_id": "sha256:530e9976a6eb832dc662041a192588ce8d08ecf14a39822f195f73d8f0b290a0"
+  },
+  "securities": [
+    "000001.SZ",
+    "600000.SH"
+  ],
+  "range_field": "trade_date",
+  "range_start": "2026-10-01",
+  "range_end": "2026-10-13",
+  "known_at": [
+    "2026-10-20T08:00:00Z",
+    "2026-10-21T08:00:00Z"
+  ],
+  "source_name": "synthetic_local_fixture",
+  "physical_rows": 25,
+  "latest_rows": 24,
+  "latest_query_hash": "sha256:a77588a3aa129ad1fab9fc0b277cf0771a81feadc2ec4703a0403b8d86ec21a3",
+  "expected_cells": [
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-10-01",
+      "close": null,
+      "volume": 0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-10-02",
+      "latest_close": 42.5,
+      "pit_before_revision_close": 11.0
+    }
+  ],
+  "unit_metadata": {
+    "close": "CNY/share",
+    "volume": null
+  },
+  "history_modes": [
+    "complete",
+    "current_restated"
+  ]
+}

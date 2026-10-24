@@ -1,0 +1,26 @@
+{
+  "builtArtifact": true,
+  "principal": "viewer",
+  "page1": 20,
+  "page2": 4,
+  "queryHash": "sha256:a77588a3aa129ad1fab9fc0b277cf0771a81feadc2ec4703a0403b8d86ec21a3",
+  "metrics": {
+    "dialog": {
+      "bottom": 828,
+      "height": 812,
+      "left": 16,
+      "right": 374,
+      "top": 16,
+      "width": 358,
+      "x": 16,
+      "y": 16
+    },
+    "outerScroll": 0,
+    "pageWidth": 390,
+    "titleTop": 65,
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  }
+}

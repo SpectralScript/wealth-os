@@ -9,6 +9,11 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.v1.auth import get_current_user
+from app.application.data_preparation import (
+    preparation_options,
+    preparation_source,
+    require_preparation_role,
+)
 from app.application.program_run_console import detail as console_detail
 from app.application.program_run_recovery import request_retry
 from app.application.program_runs import (
@@ -24,6 +29,7 @@ from app.application.program_runs import (
 from app.core.config import get_settings
 from app.core.time import now_china
 from app.db.session import get_db
+from app.domain.data_preparation import DataPreparationSubmission, freeze_preparation_input
 from app.domain.program_run import (
     IdempotencyConflictError,
     ProgramRunConcurrencyError,
@@ -43,6 +49,7 @@ from app.infrastructure.program_runs.results import (
     summary,
 )
 from app.models import User
+from app.schemas.data_preparation import DataPreparationCreate, DataPreparationOptionsRead
 from app.schemas.program_run import ProgramRunRead
 from app.schemas.risk_execution import (
     CancelExecutionRequest,
@@ -64,6 +71,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 def response_for(record: ExecutionRecord, reused: bool = False) -> RiskExecutionRead:
     return RiskExecutionRead(
+        operation=record.run.runner.name,  # type: ignore[arg-type]
         run=ProgramRunRead.model_validate(record.run),
         reused=reused,
         dispatch_status=record.dispatch_status,  # type: ignore[arg-type]
@@ -80,7 +88,7 @@ def response_for(record: ExecutionRecord, reused: bool = False) -> RiskExecution
 @router.get(
     "/environments",
     response_model=list[ExecutionEnvironmentRead],
-    summary="查看允许登记的候选执行环境",
+    summary="查看允许登记的源码执行环境",
 )
 def environments(user: CurrentUser) -> list[ExecutionEnvironmentRead]:
     if not user.is_active:
@@ -99,6 +107,76 @@ def environments(user: CurrentUser) -> list[ExecutionEnvironmentRead]:
         ]
     except ExecutionEnvironmentError as error:
         raise HTTPException(503, str(error)) from error
+
+
+@router.get(
+    "/data-preparations/options",
+    response_model=DataPreparationOptionsRead,
+    summary="查看本轮数据准备的受控来源",
+)
+def data_preparation_options(user: CurrentUser, db: DbSession) -> dict[str, Any]:
+    return preparation_options(db, user)
+
+
+@router.post(
+    "/data-preparations",
+    response_model=RiskExecutionRead,
+    status_code=202,
+    summary="登记有限范围的离线数据准备",
+)
+def prepare_data(
+    payload: DataPreparationCreate,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    key: Annotated[
+        str,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ],
+) -> RiskExecutionRead:
+    try:
+        require_preparation_role(user)
+        source = preparation_source(db, payload.source_id)
+        catalog = FixedEnvironmentCatalog()
+        environment = json.loads(catalog.resolve(payload.environment_profile_id))
+        command = DataPreparationSubmission(
+            freeze_preparation_input(
+                source_id=source.id,
+                source_revision=source.lock_version,
+                symbols=tuple(payload.symbols),
+                start=payload.start,
+                end=payload.end,
+                shared=payload.shared,
+                execution_environment_id=environment["execution_environment_id"],
+            ),
+            payload.environment_profile_id,
+            key,
+        )
+        record, reused = submit_execution(
+            SqlExecutionRepository(db),
+            catalog,
+            owner=user.id,
+            active=user.is_active,
+            command=command,
+            now=now_china(),
+            queue=get_settings().celery_research_queue,
+        )
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except IdempotencyConflictError as error:
+        db.rollback()
+        raise HTTPException(409, str(error)) from error
+    except ExecutionEnvironmentError as error:
+        raise HTTPException(503, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    response.status_code = 200 if reused else 202
+    return response_for(record, reused)
 
 
 @router.post("", response_model=RiskExecutionRead, status_code=202, summary="登记固定风险执行请求")
@@ -311,8 +389,14 @@ def retry(
     ],
 ) -> RiskExecutionRead:
     try:
+        parent = query_execution(
+            SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
+        )
+        if parent.run.runner.name == "data.prepare":
+            require_preparation_role(user)
         record, reused = request_retry(
             SqlExecutionRepository(db),
+            FixedEnvironmentCatalog(),
             owner=user.id,
             active=user.is_active,
             run_id=run_id,

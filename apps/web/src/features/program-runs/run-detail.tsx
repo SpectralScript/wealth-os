@@ -259,7 +259,14 @@ export function RunDetailPanel({
         </CardHeader>
         <CardContent className="flex min-w-0 flex-col gap-4">
           {value ? (
-            <RiskValues value={value} />
+            run.operation === "data.prepare" ? <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <Fact label="标准数据类型">{String(value.data_name)}</Fact>
+              <Fact label="历史保真度">当前重述</Fact>
+              <Fact label="固定版本">{String(value.version_id)}</Fact>
+              <Fact label="原始计划">{String(value.plan_id)}</Fact>
+              <Fact label="物理记录">{String(value.physical_rows)} 行</Fact>
+              <Fact label="授权回读"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=storage">查看固定数据版本</Link></Fact>
+            </dl> : <RiskValues value={value} />
           ) : (
             <EmptyState
               title={run.status === "SUCCEEDED" ? "展示投影缺失" : "尚无结果"}
@@ -293,7 +300,7 @@ export function RunDetailPanel({
             </dl>
           ) : (
             <p className="text-xs text-muted-foreground">
-              {run.persist_result
+              {run.operation === "data.prepare" ? "标准数据由 WealthQuant 持久保存；中断后从已冻结的原始计划恢复发布。" : run.persist_result
                 ? "尚未登记长期结果引用。"
                 : "本次未申请长期保存；中断后只能按输入重跑。"}
             </p>
@@ -435,7 +442,15 @@ export function RunDetailPanel({
               </Fact>
               <Fact label="运行指纹">{data.fingerprint}</Fact>
               <Fact label="环境配置">{data.environment.profile_id}</Fact>
-              <Fact label="wheel 摘要">{data.environment.wheel_sha256}</Fact>
+              {data.environment.dependency_mode === "source" ? (
+                <>
+                  <Fact label="源码提交">{data.environment.source_commit}</Fact>
+                  <Fact label="源码内容摘要">{data.environment.source_tree_sha256}</Fact>
+                  <Fact label="开发依赖锁">{data.environment.dependency_lock_sha256}</Fact>
+                </>
+              ) : (
+                <Fact label="历史 wheel 摘要">{data.environment.wheel_sha256}</Fact>
+              )}
               <Fact label="恢复接管 / 投影版本">
                 {data.recovery_attempts} / {data.projection_version}
               </Fact>

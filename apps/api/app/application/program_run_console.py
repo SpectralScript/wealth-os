@@ -18,6 +18,9 @@ FAILURE_CODES = TRANSIENT_CODES | {
     "artifact_invalid",
     "execution_failed",
     "execution_cancelled",
+    "data_archive_missing",
+    "source_unavailable",
+    "data_access_conflict",
 }
 
 
@@ -79,15 +82,21 @@ def detail(record: ExecutionRecord, now: datetime) -> dict[str, Any]:
         "sampled_at": now,
         "input_snapshot": json.loads(record.input_json),
         "environment": {
-            key: environment[key]
-            for key in (
-                "profile_id",
-                "execution_environment_id",
-                "wealth_quant_version",
-                "python",
-                "platform",
-                "wheel_sha256",
-            )
+            "dependency_mode": environment.get("dependency_mode", "historical_wheel"),
+            **{
+                key: environment.get(key)
+                for key in (
+                    "profile_id",
+                    "execution_environment_id",
+                    "wealth_quant_version",
+                    "python",
+                    "platform",
+                    "wheel_sha256",
+                    "source_commit",
+                    "source_tree_sha256",
+                    "dependency_lock_sha256",
+                )
+            },
         },
         "fingerprint": record.run.fingerprint,
         "configuration_hash": record.run.configuration_hash,

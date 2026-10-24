@@ -69,17 +69,25 @@ run_api() {
   report="${report_dir}/pytest.xml"
   trap 'rm -rf "${report_dir}"' RETURN
 
-  uv run --directory "${ROOT_DIR}/apps/api" python -m ruff check .
-  uv run --directory "${ROOT_DIR}/apps/api" python -m mypy app
-  uv run --directory "${ROOT_DIR}/apps/api" python -m pytest -q \
-    --junitxml="${report}" tests
+  run_development
+  (
+    cd "${ROOT_DIR}/apps/api"
+    local python="${ROOT_DIR}/infra/quant-development/.venv/bin/python"
+    "${python}" -m ruff check .
+    "${python}" -m mypy app
+    "${python}" -m pytest -q --junitxml="${report}" tests
+  )
   python3 "${ROOT_DIR}/scripts/verify_wealth_os_ci.py" junit \
     --junit "${report}" --scope api-core
 }
 
 run_development() {
   local project="${ROOT_DIR}/infra/quant-development"
-  UV_PROJECT_ENVIRONMENT="${project}/.venv" uv sync --project "${project}" --frozen --dev
+  local extras=(--extra quant-sources-cn --extra quant-optimization)
+  if [[ "$(uname -s)" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+    extras+=(--extra quant-qlib)
+  fi
+  UV_PROJECT_ENVIRONMENT="${project}/.venv" uv sync --project "${project}" --frozen --dev "${extras[@]}"
   "${project}/.venv/bin/python" "${ROOT_DIR}/scripts/verify_wealth_quant_development.py" \
     --python "${project}/.venv/bin/python"
   (

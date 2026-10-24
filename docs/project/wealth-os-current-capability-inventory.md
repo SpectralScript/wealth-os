@@ -1,8 +1,10 @@
 # WealthOS 当前能力处置清单
 
+P02-S04 更新：输入配置选择、冻结、本人分页及授权回读已接通（`application/input_configuration.py`、`models/input_configuration.py`、标准数据“输入配置与冻结”）。公共定义经唯一 Gateway 投影；Dataset/模型/策略/因子执行尚受 INPUT-G01/02/03 限制，本轮不标为全部完成，见[交付与缺口](wealth-os-input-configuration.md)。
+
 类型：代码能力到需求台账的覆盖清单
 状态：维护中
-最后核验：2026-10-24（S09 基本运行控制台）
+最后核验：2026-10-24（P02-S03 数据准备任务）
 计划引用更新：2026-09-12
 本文把当前页面、API、应用服务、模型、任务运行和运维能力映射到[需求追踪矩阵](wealth-os-requirement-traceability.md)，并为每项能力指定唯一主处置。模块级结论和差距仍见[当前实现映射](wealth-os-implementation-map.md)，状态字段的分层和迁移风险见[状态语义目录](wealth-os-state-semantics.md)，页面与代码深链的目标入口见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
@@ -78,7 +80,10 @@
 | CAP-APP-017 | 应用服务 | `apps/api/app/application/task_detail.py` | Task 根详情、ProgramRun 运行证据、时间线与恢复摘要读模型 | TASK-01，TASK-03，TASK-04，TASK-05，TASK-06，TASK-07，TASK-08，TASK-12 | 复用 | 直接组合目标事实并对缺失或受限证据失败关闭；高级内部运行详情、命令权限和幂等在对应轮次设计实现 |
 | CAP-APP-018 | 应用服务 | `apps/api/app/application/task_advanced_detail.py` | 独立高级权限下的 runner、AutomationPlan、attempt、执行身份与 checkpoint 诊断投影 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 仅消费目标事实并严格脱敏 lease、input 和 error；持久化、API、UI 与命令授权在对应轮次设计实现 |
 | CAP-APP-020 | 应用服务 | `apps/api/app/application/program_runs.py`，`apps/api/app/application/program_run_worker.py`，`apps/api/app/application/program_run_recovery.py`，`apps/api/app/application/program_run_console.py` | S04 固定风险执行请求提交与本人查询 | TASK-03，TASK-04，TASK-12 | 复用 | 权限与快照幂等已接通，S08 已补充有限重跑与恢复，S09 在同一运行仓储上接本人列表、脱敏事件和真实控制台 |
-| CAP-APP-019 | 应用服务 | `apps/api/app/application/source_control.py`，`apps/api/app/application/source_control_contracts.py`，`apps/api/app/application/source_credentials.py` | WealthOS 外部来源配置、凭证解析、授权、健康投影、契约与审计用例 | DATA-05，DATA-12，SYS-06，SYS-09 | 复用 | M6.18B 已与旧 L1—L4 执行面拆分；来源执行只经 QuantGateway 调用 WealthQuant，平台只解析受控凭证引用 |
+| CAP-APP-019 | 应用服务 | `apps/api/app/application/source_control.py`，`apps/api/app/application/source_control_contracts.py`，`apps/api/app/application/source_credentials.py` | WealthOS 外部来源配置、凭证解析、授权、健康投影、契约与审计用例 | DATA-05，DATA-12，SYS-06，SYS-09 | 复用 | P02-S01 经唯一 Gateway 接公开来源/schema 元数据，配置/依赖/准入/健康分开；未准入在线调用在解析凭证前拒绝，执行接线由 S03 验收 |
+| CAP-APP-021 | 应用服务 | `apps/api/app/application/fixed_data.py` | 精确 DataVersion 授权引用、签名分页与有界预览 | DATA-06，DATA-09，DATA-10 | 复用 | P02-S02 经唯一 Gateway 使用公共 describe/query；只保存平台授权，不采集、不复制技术目录或修订算法 |
+| CAP-APP-022 | 应用服务 | `apps/api/app/application/data_preparation.py` | 有限范围准备的来源准入、共享意图与精确结果授权登记 | DATA-06，DATA-09，TASK-03，TASK-04 | 复用 | S03 只经同一 ProgramRun/Worker 调公共 RawReadPlan/publish；API 不采集，来源在派发和接收时重验 |
+| CAP-APP-023 | 应用服务 | `apps/api/app/application/input_configuration.py` | 精确来源及公共定义选择、配置冻结、本人分页、重新授权回读和固定来源检查 | DATA-06，DATA-07，DATA-09，RES-03 | 复用 | S04 拥有宿主配置；S05 投影公共血缘和内容验真、本人影响绑定及恢复入口；不计算量化质量，Dataset/readiness 按 INPUT-G01/02 阻断 |
 
 ## 模型与领域契约
 
@@ -95,13 +100,15 @@
 | CAP-MODEL-009 | 模型 | `apps/api/app/models/broker_statement.py` | 券商账单导入模型 | DATA-01，PTF-03，PTF-11，DEC-09，DEC-10 | 改造 | 定位为只读外部事实导入和对账证据 |
 | CAP-MODEL-010 | 模型 | `apps/api/app/models/broker.py`，`apps/api/app/models/order.py`，`apps/api/app/models/fx_conversion.py` | 券商凭证、订单和外部外汇执行模型 | DEC-08，DEC-09，DEC-10，CONN-08 | 退役 | 迁移必要历史事实后只读归档或删除，删除另行审批 |
 | CAP-MODEL-011 | 模型 | `apps/api/app/domain/task.py`，`apps/api/app/schemas/task.py` | 用户 Task 纯领域对象、状态机、权限与 schema | TASK-01，TASK-02，TASK-05，TASK-06，TASK-08，TASK-11，TASK-12 | 复用 | 已有目标契约；后续只在其上增加持久化和应用层，不接受旧 Workflow/Job 状态兼容字段 |
-| CAP-MODEL-012 | 模型 | `apps/api/app/domain/program_run.py`，`apps/api/app/domain/risk_execution.py`，`apps/api/app/domain/run_migration.py`，`apps/api/app/schemas/program_run.py`，`apps/api/app/models/program_run.py` | ProgramRun 领域对象、S04 风险聚合存储与旧运行一次性迁移计划 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 已有目标契约与离线证据映射；具体领域 run 只通过稳定引用关联，不合表、不接受旧状态或运行时兼容字段 |
+| CAP-MODEL-012 | 模型 | `apps/api/app/domain/program_run.py`，`apps/api/app/domain/risk_execution.py`，`apps/api/app/domain/data_preparation.py`，`apps/api/app/domain/run_migration.py`，`apps/api/app/schemas/program_run.py`，`apps/api/app/models/program_run.py` | ProgramRun 领域对象、S04 风险聚合存储与旧运行一次性迁移计划 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 已有目标契约与离线证据映射；具体领域 run 只通过稳定引用关联，不合表、不接受旧状态或运行时兼容字段 |
+| CAP-MODEL-014 | 模型 | `apps/api/app/models/fixed_data.py` | 固定数据版本的平台授权引用 | DATA-06，DATA-09，DATA-10 | 复用 | 0134 绑定受管 workspace_key，0135 关联宿主准备运行以重新校验来源限制；技术 Schema、分区与来源记录归 WealthQuant |
+| CAP-MODEL-015 | 模型 | `apps/api/app/domain/input_configuration.py`，`apps/api/app/models/input_configuration.py` | 宿主输入选择规则与不可变业务配置 | DATA-06，DATA-09，RES-03 | 复用 | 0135 保存 owner/configuration_hash/冻结正文，明确区别于量化 Dataset 和技术 Run；无量化 writer |
 
 ## 任务与程序运行
 
 | 能力 ID | 类别 | 代码范围 | 当前能力 | 需求 ID | 处置 | 依据与下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CAP-TASK-004 | 任务 | `apps/api/app/workers/program_run_tasks.py` | 风险运行派发、候选执行与 S08 失联维护 | TASK-03，TASK-07，TASK-09，TASK-12 | 复用 | 复用平台 Celery Worker 和唯一 Gateway，不写旧 JobRun |
+| CAP-TASK-004 | 任务 | `apps/api/app/workers/program_run_tasks.py` | 风险与有限离线数据准备的统一派发、隔离执行与失联维护 | TASK-03，TASK-07，TASK-09，TASK-12 | 复用 | 复用平台 Celery Worker 和唯一 Gateway，不写旧 JobRun |
 | CAP-TASK-001 | 任务 | `apps/api/app/workers/data/**/*.py`，`apps/api/app/workers/data_celery_app.py`，`apps/api/app/workers/data_platform_tasks.py` | 数据 durable Worker、outbox、调度和恢复 | DATA-06，DATA-07，CONN-09，TASK-03，TASK-07，TASK-09，TASK-10，TASK-12 | 改造 | 数据执行用例迁往 WealthQuant；Celery、outbox 投递、ProgramRun 和平台恢复入口留在 WealthOS adapter |
 | CAP-TASK-002 | 任务 | `apps/api/app/workers/celery_app.py`，`apps/api/app/workers/dispatcher.py`，`apps/api/app/workers/quant_tasks.py`，`apps/api/app/workers/pdf_text_runner.py`，`apps/api/app/workers/performance_tasks.py`，`apps/api/app/jobs/**/*.py` | Quant Worker、绩效、PDF 与任务恢复 | RES-03，QNT-03，QNT-04，PTF-07，TASK-03，TASK-07，TASK-09，TASK-12 | 改造 | M6.11 后 Dispatcher 投递四类 `quant_*`；S05 另接宿主 ProgramRun 风险消息；旧 Research task 与 Sandbox 已删除，平台继续统一 Job 生命周期和恢复 |
 
@@ -118,7 +125,7 @@
 | CAP-OPS-007 | 运维 | `infra/caddy/Caddyfile`，`infra/docker/*.Dockerfile` | 反向代理和 API/Web 镜像 | SYS-03，SYS-06，SYS-10 | 复用 | 保留构建与代理基线，目标环境另做 TLS/网络验收 |
 | CAP-OPS-008 | 运维 | `infra/grafana/dashboards/data-platform.json`，`infra/grafana/provisioning/**/*.yml` | 数据平台仪表板和 Grafana provisioning | DATA-07，DATA-12，SYS-03，SYS-10 | 复用 | 保留数据健康与低基数可观测性 |
 | CAP-OPS-009 | 运维 | `infra/grafana/dashboards/wealth-quant-overview.json` | WealthQuant 总览仪表板 | TASK-03，SYS-03，SYS-10 | 改造 | 重命名并按 Task/ProgramRun、连接、备份和产品健康重组 |
-| CAP-OPS-011 | 运维 | `infra/quant-candidate/*`，`infra/quant-development/*`，`scripts/verify_wealth_quant_development.py`，`scripts/verify_wealth_quant_release_bundle.py` | 源码开发装配、历史候选与发布包独立校验 | SYS-03，SYS-10 | 复用 | development 直接消费工作树；源码身份与制品发布分别验收，均不因仅安装成功而自动开放领域能力 |
+| CAP-OPS-011 | 运维 | `infra/quant-candidate/*`，`infra/quant-development/*`，`scripts/verify_wealth_quant_development.py`，`scripts/verify_wealth_quant_release_bundle.py` | 源码开发装配、历史候选与发布包独立校验 | SYS-03，SYS-10 | 复用 | development 的风险运行、源码身份与控制台已按 S10 验收；旧领域端口继续按轮次阻断，发布制品单独准入 |
 | CAP-OPS-010 | 运维 | `infra/prometheus/**/*.yml` | Prometheus 抓取、告警与规则测试 | DATA-07，DATA-12，TASK-11，SYS-02，SYS-03，SYS-10 | 复用 | 保留监控基线，后续扩展跨模块告警定位 |
 
 ## 覆盖校验

@@ -226,3 +226,43 @@ def test_missing_reference_and_tampered_receipt_are_unavailable(database, tmp_pa
     (directory / "receipt.json").write_text("{}")
     with pytest.raises(ResultUnavailable):
         store.read(replace(record, result_reference=REF), max_bytes=32768)
+
+
+@pytest.mark.parametrize("kind", ["dependency", "identity", "artifact"])
+def test_public_reader_keeps_environment_failure_distinct_from_lost_artifacts(
+    database, tmp_path, monkeypatch, kind
+):
+    import json
+
+    from app.application.quant_gateway import (
+        QuantGatewayArtifactError,
+        QuantGatewayDependencyError,
+        QuantGatewayIncompatibleError,
+    )
+    from app.infrastructure.program_runs.isolation import IsolationUnavailable
+
+    record = replace(create(database), result_reference=REF)
+    store = ManagedResults(tmp_path / "results")
+    directory = store.directory(record, create=True)
+    (directory / "receipt.json").write_text(
+        json.dumps(
+            {"run_id": record.run.run_id, "request_hash": record.request_hash, "reference": REF}
+        )
+    )
+    failure = {
+        "dependency": QuantGatewayDependencyError,
+        "identity": QuantGatewayIncompatibleError,
+        "artifact": QuantGatewayArtifactError,
+    }[kind]
+
+    class Gateway:
+        def read_risk_result(self, *args, **kwargs):
+            raise failure("内部路径不得展示")
+
+    monkeypatch.setattr(
+        "app.infrastructure.wealth_quant.dependencies.get_quant_gateway", lambda: Gateway()
+    )
+    expected = ResultUnavailable if kind == "artifact" else IsolationUnavailable
+    with pytest.raises(expected) as error:
+        store.read(record, max_bytes=32768)
+    assert "内部路径" not in str(error.value)

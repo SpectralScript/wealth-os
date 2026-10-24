@@ -1,0 +1,11 @@
+{
+  "run_id": "9a6ee937-7ae4-42b4-8c75-fd7183c20a3e",
+  "build": "final_production_build",
+  "expected_status": "SUCCEEDED",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "url": "http://127.0.0.1:3113/data/assets?item=cn_a_daily_bars&feature=prepare",
+  "checked_at": "2026-10-24T10:25:03.829Z"
+}

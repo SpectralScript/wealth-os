@@ -1,0 +1,11 @@
+Browser tab: 313130655, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 52-249
+~				33 combo box (disabled, collapsed) 来源配置, Value: TuShare 合成归档验收 · 配置版本 1, ID: prepare-source, Secondary Actions: Expand
+~				37 combo box (disabled, collapsed) 源码执行环境, Value: WealthQuant 0.2.0 · linux-aarch64, ID: prepare-environment, Secondary Actions: Expand
+~				43 text field (disabled) 证券代码, Value: 000001.SZ,600000.SH, ID: prepare-symbols
+~				45 pop up button (disabled, collapsed) Description: 准备开始日期, ID: prepare-start, Secondary Actions: Expand
+~				47 pop up button (disabled, collapsed) Description: 准备结束日期, ID: prepare-end, Secondary Actions: Expand
+~				48 checkbox (disabled) Description: 成功后共享只读版本, Value: 0, ID: prepare-shared
+~				51 button (disabled) 正在登记…
+The focused UI element is 1 AXWebArea WealthOS, URL: 127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs

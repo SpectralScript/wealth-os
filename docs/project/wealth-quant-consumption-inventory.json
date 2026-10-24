@@ -1,13 +1,14 @@
 {
   "schema_version": "wealth-os.quant-consumption-inventory/v1",
-  "status": "s03_risk_adapter_verified_other_operations_not_admitted",
-  "observed_at": "2026-09-21",
-  "wealth_os_head": "f723bade2607c464e4944a7b5c11e0b829c1db8c",
-  "wealth_quant_head": "3ab9f2b5ec23e45e2a7655942391ba5393394bef",
+  "status": "p02_s05_source_inspection_ready_dataset_bridge_blocked",
+  "observed_at": "2026-10-24",
+  "wealth_os_head": "4090cd04ba07241b9bd52bcbed1920970d826f40",
+  "wealth_quant_head": "ca38162e57ecd9d10bb69493542a149aa9c37198",
   "pinned": {
     "filename": "wealth_quant-0.1.0a6-py3-none-any.whl",
     "version": "0.1.0a6",
-    "sha256": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb"
+    "sha256": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+    "role": "historical_release_baseline"
   },
   "candidate": {
     "filename": "wealth_quant-0.2.0-py3-none-any.whl",
@@ -21,11 +22,11 @@
       "owner": "wealth-os",
       "target": "元数据/导入/操作级能力预检",
       "candidate_source": "wealth_quant/__init__.py",
-      "round": "OS-P01-S02",
-      "gap": "G01",
+      "round": "OS-P01-S10",
+      "gap": "G01_non_development_release_only",
       "disposition": "替换旧全能力 manifest，按操作准入",
-      "cutover_state": "disabled_until_verified",
-      "line": 137,
+      "cutover_state": "admitted_source_development",
+      "line": 110,
       "signature": "self",
       "return_type": "QuantCompatibilityReport",
       "call_sites": [
@@ -46,7 +47,7 @@
         },
         {
           "file": "apps/api/app/application/source_control.py",
-          "line": 384,
+          "line": 429,
           "expression": "self._quant.compatibility"
         },
         {
@@ -59,7 +60,8 @@
           "line": 53,
           "expression": "get_quant_gateway().compatibility"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os"
     },
     {
       "method": "require_compatible",
@@ -67,14 +69,15 @@
       "owner": "wealth-os",
       "target": "宿主操作级前置检查",
       "candidate_source": "wealth_quant/__init__.py",
-      "round": "OS-P01-S03",
-      "gap": "G01",
+      "round": "OS-P01-S10",
+      "gap": "G01_non_development_release_only",
       "disposition": "保留失败关闭，拆除旧 public/v1 全量能力绑定",
-      "cutover_state": "disabled_until_verified",
-      "line": 167,
+      "cutover_state": "admitted_source_development",
+      "line": 133,
       "signature": "self",
       "return_type": "QuantCompatibilityReport",
-      "call_sites": []
+      "call_sites": [],
+      "adapter_owner": "wealth-os"
     },
     {
       "method": "list_data_snapshots",
@@ -85,8 +88,8 @@
       "round": "OS-P02-S02",
       "gap": "G02",
       "disposition": "Snapshot 投影迁到 DataVersion，不把旧 ID 改名",
-      "cutover_state": "disabled_until_verified",
-      "line": 176,
+      "cutover_state": "blocked_pending_round",
+      "line": 330,
       "signature": "self, request: QuantDataCatalogRequest",
       "return_type": "tuple[QuantDataSnapshotSummary, ...]",
       "call_sites": [
@@ -120,7 +123,9 @@
           "line": 1072,
           "expression": "get_quant_gateway().list_data_snapshots"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "build_data_snapshot",
@@ -130,9 +135,9 @@
       "candidate_source": "wealth_quant/data/build_executor.py",
       "round": "OS-P02-S03",
       "gap": "G02",
-      "disposition": "重建输入规格和权限，拒绝旧 snapshot_write 未经转换重放",
-      "cutover_state": "disabled_until_verified",
-      "line": 197,
+      "disposition": "旧 Snapshot 构建契约继续拒绝；S03 新 data.prepare 只消费公共 RawReadPlan/publish，不恢复旧 Job/DTO",
+      "cutover_state": "blocked_legacy_contract",
+      "line": 337,
       "signature": "self, request: QuantDataBuildRequest",
       "return_type": "QuantDataBuildResult",
       "call_sites": [
@@ -141,7 +146,9 @@
           "line": 125,
           "expression": "gateway.build_data_snapshot"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "read_data_snapshot",
@@ -152,8 +159,8 @@
       "round": "OS-P02-S02",
       "gap": "G02",
       "disposition": "显式版本和 as_of，映射 Arrow 与有界响应",
-      "cutover_state": "disabled_until_verified",
-      "line": 213,
+      "cutover_state": "blocked_pending_round",
+      "line": 342,
       "signature": "self, request: QuantDataReadRequest",
       "return_type": "QuantDataReadResult",
       "call_sites": [
@@ -162,7 +169,9 @@
           "line": 153,
           "expression": "gateway.read_data_snapshot"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "read_canonical_data",
@@ -173,8 +182,8 @@
       "round": "OS-P02-S02",
       "gap": "G02",
       "disposition": "逐一迁移市场/研究/风险/汇率消费者，保留单位与时间语义",
-      "cutover_state": "disabled_until_verified",
-      "line": 253,
+      "cutover_state": "blocked_pending_round",
+      "line": 345,
       "signature": "self, request: QuantCanonicalDataReadRequest",
       "return_type": "QuantCanonicalDataReadResult",
       "call_sites": [
@@ -203,28 +212,32 @@
           "line": 218,
           "expression": "get_quant_gateway().read_canonical_data"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "probe_source",
       "mode": "domain_io",
       "owner": "wealth-quant",
       "target": "TushareProvider/AkshareProvider",
-      "candidate_source": "wealth_quant/providers/tushare/__init__.py",
-      "round": "OS-P02-S01",
-      "gap": "G03",
-      "disposition": "OS 配置凭证与健康，WQ 执行来源；AKShare 单独 extra",
-      "cutover_state": "disabled_until_verified",
-      "line": 329,
+      "candidate_source": "wealth_quant.providers.tushare / wealth_quant.providers.akshare 的公共来源契约",
+      "round": "OS-P02-S03",
+      "gap": "P02-H01；若使用 AKShare 未声明原始 schema，另受 P02-G02 约束",
+      "disposition": "S01 仅准入 describe_sources 元数据；新版有界探测、受控凭证与平台 Worker 接线在 S03 验收，旧 probe_source 保持拒绝",
+      "cutover_state": "blocked_pending_round",
+      "line": 352,
       "signature": "self, request: QuantSourceProbeRequest",
       "return_type": "QuantSourceProbeResult",
       "call_sites": [
         {
           "file": "apps/api/app/application/source_control.py",
-          "line": 435,
+          "line": 480,
           "expression": "self._quant.probe_source"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "define_experiment",
@@ -235,8 +248,8 @@
       "round": "OS-P05-S01",
       "gap": "G04",
       "disposition": "技术规格写入独立，QuantProject 仍归 OS",
-      "cutover_state": "disabled_until_verified",
-      "line": 394,
+      "cutover_state": "blocked_pending_round",
+      "line": 355,
       "signature": "self, request: QuantExperimentDefinitionRequest",
       "return_type": "QuantExperimentDefinitionResult",
       "call_sites": [
@@ -245,7 +258,9 @@
           "line": 184,
           "expression": "gateway.define_experiment"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "get_research_run",
@@ -256,8 +271,8 @@
       "round": "OS-P05-S04",
       "gap": "G04",
       "disposition": "迁移类型/identity/Schema，旧结果须回读证明",
-      "cutover_state": "disabled_until_verified",
-      "line": 415,
+      "cutover_state": "blocked_pending_round",
+      "line": 360,
       "signature": "self, experiment_id: str, run_id: str",
       "return_type": "QuantResearchRunResult",
       "call_sites": [
@@ -266,7 +281,9 @@
           "line": 241,
           "expression": "gateway.get_research_run"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "list_research_runs",
@@ -277,8 +294,8 @@
       "round": "OS-P05-S04",
       "gap": "G04",
       "disposition": "列表权限和分页归宿主",
-      "cutover_state": "disabled_until_verified",
-      "line": 426,
+      "cutover_state": "blocked_pending_round",
+      "line": 363,
       "signature": "self, experiment_id: str",
       "return_type": "tuple[QuantResearchRunResult, ...]",
       "call_sites": [
@@ -287,7 +304,9 @@
           "line": 214,
           "expression": "gateway.list_research_runs"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "compare_research_runs",
@@ -298,8 +317,8 @@
       "round": "OS-P05-S04",
       "gap": "G04",
       "disposition": "确认指标口径与可比性，UI 排序不生成统计",
-      "cutover_state": "disabled_until_verified",
-      "line": 437,
+      "cutover_state": "blocked_pending_round",
+      "line": 366,
       "signature": "self, experiment_id: str, *, metric_name: str, split: str, minimize: bool",
       "return_type": "tuple[QuantResearchRunResult, ...]",
       "call_sites": [
@@ -308,7 +327,9 @@
           "line": 216,
           "expression": "gateway.compare_research_runs"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "inspect_artifact",
@@ -319,8 +340,8 @@
       "round": "OS-P01-S07",
       "gap": "G02",
       "disposition": "旧 ArtifactRef 更换为新版公开引用，拒绝不兼容引用",
-      "cutover_state": "disabled_until_verified",
-      "line": 460,
+      "cutover_state": "blocked_pending_round",
+      "line": 373,
       "signature": "self, reference: QuantArtifactReference",
       "return_type": "QuantArtifactManifestResult",
       "call_sites": [
@@ -329,7 +350,9 @@
           "line": 259,
           "expression": "gateway.inspect_artifact"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "read_artifact_json",
@@ -340,8 +363,8 @@
       "round": "OS-P01-S07",
       "gap": "G02",
       "disposition": "公开读取加 OS 权限/容量限制，禁止裸 locator 任意读取",
-      "cutover_state": "disabled_until_verified",
-      "line": 476,
+      "cutover_state": "blocked_pending_round",
+      "line": 376,
       "signature": "self, reference: QuantArtifactReference",
       "return_type": "QuantArtifactReadResult",
       "call_sites": [
@@ -350,7 +373,9 @@
           "line": 281,
           "expression": "gateway.read_artifact_json"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "train_model",
@@ -361,8 +386,8 @@
       "round": "OS-P05-S02",
       "gap": "G05",
       "disposition": "旧 TrainingDataset 改 Dataset/ModelSpec；不自动采用",
-      "cutover_state": "disabled_until_verified",
-      "line": 490,
+      "cutover_state": "blocked_pending_round",
+      "line": 379,
       "signature": "self, request: QuantModelTrainingRequest",
       "return_type": "QuantModelTrainingResult",
       "call_sites": [
@@ -371,7 +396,9 @@
           "line": 142,
           "expression": "gateway.train_model"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "get_model_registration",
@@ -382,8 +409,8 @@
       "round": "OS-P05-S05",
       "gap": "G05",
       "disposition": "注册语义不是旧 current/Approved，保留业务采用分离",
-      "cutover_state": "disabled_until_verified",
-      "line": 530,
+      "cutover_state": "blocked_pending_round",
+      "line": 382,
       "signature": "self, model_id: str, model_version: str",
       "return_type": "QuantModelRegistrationResult",
       "call_sites": [
@@ -392,7 +419,9 @@
           "line": 381,
           "expression": "gateway.get_model_registration"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "list_model_registration_history",
@@ -403,8 +432,8 @@
       "round": "OS-P05-S05",
       "gap": "G05",
       "disposition": "候选无等价状态事件链，不能用版本列表伪装历史",
-      "cutover_state": "disabled_until_verified",
-      "line": 544,
+      "cutover_state": "blocked_pending_round",
+      "line": 389,
       "signature": "self, model_id: str, model_version: str",
       "return_type": "tuple[QuantModelRegistrationResult, ...]",
       "call_sites": [
@@ -413,7 +442,9 @@
           "line": 400,
           "expression": "gateway.list_model_registration_history"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "transition_model",
@@ -424,8 +455,8 @@
       "round": "OS-P05-S05",
       "gap": "G05",
       "disposition": "停止旧 Approved 状态转换语义，先冻结治理归属后迁移",
-      "cutover_state": "disabled_until_verified",
-      "line": 558,
+      "cutover_state": "blocked_pending_round",
+      "line": 396,
       "signature": "self, request: QuantModelTransitionRequest",
       "return_type": "QuantModelRegistrationResult",
       "call_sites": [
@@ -434,7 +465,9 @@
           "line": 432,
           "expression": "gateway.transition_model"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "run_qlib_workflow",
@@ -445,8 +478,8 @@
       "round": "OS-P05-S02",
       "gap": "G06",
       "disposition": "不恢复 QlibResearchAdapter；新 Dataset/provider 适配并验收 optional extra",
-      "cutover_state": "disabled_until_verified",
-      "line": 592,
+      "cutover_state": "blocked_pending_round",
+      "line": 401,
       "signature": "self, request: QuantQlibWorkflowRequest",
       "return_type": "QuantQlibWorkflowResult",
       "call_sites": [
@@ -455,7 +488,9 @@
           "line": 161,
           "expression": "gateway.run_qlib_workflow"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "calculate_risk",
@@ -463,11 +498,11 @@
       "owner": "wealth-quant",
       "target": "S05 平台 Worker 候选子进程调用唯一 Gateway；OS 管理运行与展示投影，库负责风险算法。",
       "candidate_source": "wealth_quant/risk/covariance.py",
-      "round": "OS-P01-S03",
-      "gap": "G00",
+      "round": "OS-P01-S10",
+      "gap": "G01_non_development_release_only",
       "disposition": "唯一 Gateway 已在 S02 环境验证风险值/错误等价；当前 API 仍固定 a6，S10 才发布切换",
-      "cutover_state": "candidate_gateway_verified_not_published",
-      "line": 652,
+      "cutover_state": "admitted_source_development",
+      "line": 404,
       "signature": "self, request: QuantRiskRequest",
       "return_type": "QuantRiskResult",
       "call_sites": [
@@ -478,7 +513,7 @@
         },
         {
           "file": "apps/api/app/infrastructure/program_runs/child.py",
-          "line": 78,
+          "line": 103,
           "expression": "gateway.calculate_risk"
         },
         {
@@ -491,7 +526,8 @@
           "line": 3327,
           "expression": "gateway.calculate_risk"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os"
     },
     {
       "method": "estimate_covariance",
@@ -502,8 +538,8 @@
       "round": "OS-P07-S08",
       "gap": "G07",
       "disposition": "新增收益单位/频率字段应显式映射，不只看同名函数",
-      "cutover_state": "disabled_until_verified",
-      "line": 680,
+      "cutover_state": "blocked_pending_round",
+      "line": 509,
       "signature": "self, request: QuantCovarianceRequest",
       "return_type": "QuantCovarianceResult",
       "call_sites": [
@@ -512,7 +548,9 @@
           "line": 3315,
           "expression": "gateway.estimate_covariance"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "calculate_tail_risk",
@@ -523,8 +561,8 @@
       "round": "OS-P07-S08",
       "gap": "G07",
       "disposition": "按固定收益矩阵/单位验收尾部口径",
-      "cutover_state": "disabled_until_verified",
-      "line": 703,
+      "cutover_state": "blocked_pending_round",
+      "line": 514,
       "signature": "self, request: QuantTailRiskRequest",
       "return_type": "QuantTailRiskResult",
       "call_sites": [
@@ -533,7 +571,9 @@
           "line": 3333,
           "expression": "gateway.calculate_tail_risk"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "calculate_forward_risk",
@@ -544,8 +584,8 @@
       "round": "OS-P07-S08",
       "gap": "G07",
       "disposition": "固定随机性/期限/路径预算，迁移默认参数与结果",
-      "cutover_state": "disabled_until_verified",
-      "line": 727,
+      "cutover_state": "blocked_pending_round",
+      "line": 519,
       "signature": "self, request: QuantForwardRiskRequest",
       "return_type": "QuantForwardRiskResult",
       "call_sites": [
@@ -554,7 +594,9 @@
           "line": 3336,
           "expression": "gateway.calculate_forward_risk"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "optimize",
@@ -565,8 +607,8 @@
       "round": "OS-P04-S04",
       "gap": "G06",
       "disposition": "确定性路径先验收；旧 Cvxpy 根导出不可直接用",
-      "cutover_state": "disabled_until_verified",
-      "line": 752,
+      "cutover_state": "blocked_pending_round",
+      "line": 524,
       "signature": "self, request: QuantOptimizationRequest",
       "return_type": "QuantOptimizationResult",
       "call_sites": [
@@ -575,7 +617,9 @@
           "line": 348,
           "expression": "gateway.optimize"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "estimate_factor_risk",
@@ -586,8 +630,8 @@
       "round": "OS-P07-S08",
       "gap": "G07",
       "disposition": "真实 optional 依赖与矩阵单位需独立验证",
-      "cutover_state": "disabled_until_verified",
-      "line": 808,
+      "cutover_state": "blocked_pending_round",
+      "line": 527,
       "signature": "self, request: QuantFactorRiskRequest",
       "return_type": "QuantFactorRiskResult",
       "call_sites": [
@@ -596,7 +640,9 @@
           "line": 322,
           "expression": "gateway.estimate_factor_risk"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "screen_vectorbt",
@@ -607,8 +653,8 @@
       "round": "OS-P04-S04",
       "gap": "G06",
       "disposition": "移动公共命名空间并验收 backtest extra，不阻断首个风险任务",
-      "cutover_state": "disabled_until_verified",
-      "line": 839,
+      "cutover_state": "blocked_pending_round",
+      "line": 532,
       "signature": "self, request: QuantVectorbtScreenRequest",
       "return_type": "QuantVectorbtScreenResult",
       "call_sites": [
@@ -617,7 +663,9 @@
           "line": 459,
           "expression": "gateway.screen_vectorbt"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "run_backtest",
@@ -628,8 +676,8 @@
       "round": "OS-P04-S04",
       "gap": "G08",
       "disposition": "旧 SnapshotRef/规则/行情血缘转为新版请求，保存按需追加公共 writer",
-      "cutover_state": "disabled_until_verified",
-      "line": 868,
+      "cutover_state": "blocked_pending_round",
+      "line": 535,
       "signature": "self, request: QuantBacktestRequest",
       "return_type": "QuantBacktestResult",
       "call_sites": [
@@ -638,7 +686,9 @@
           "line": 179,
           "expression": "gateway.run_backtest"
         }
-      ]
+      ],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "run_pit_signal_backtest",
@@ -649,11 +699,13 @@
       "round": "OS-P04-S08",
       "gap": "G08",
       "disposition": "旧 workflow 已消失；保留 PIT→信号→T+1 黄金语义，不复制算法",
-      "cutover_state": "disabled_until_verified",
-      "line": 944,
+      "cutover_state": "blocked_pending_round",
+      "line": 538,
       "signature": "self, request: QuantPITSignalBacktestRequest",
       "return_type": "QuantPITSignalBacktestResult",
-      "call_sites": []
+      "call_sites": [],
+      "adapter_owner": "wealth-os",
+      "gap_class": "host_adaptation_or_explicit_public_contract_gap"
     },
     {
       "method": "save_risk_result",
@@ -661,16 +713,21 @@
       "owner": "wealth-quant",
       "target": "公共 ArtifactStore 保存/回读 WealthOS 风险 DTO；宿主负责存储与访问授权",
       "candidate_source": "wealth_quant.artifacts",
-      "round": "OS-P01-S07",
-      "gap": "无库侧阻断；G01 正式发布仍未准入",
+      "round": "OS-P01-S10",
+      "gap": "G01_non_development_release_only",
       "disposition": "唯一 Gateway 增加固定候选窄操作，不复制 writer",
       "call_sites": [
         {
           "file": "apps/api/app/infrastructure/program_runs/child.py",
-          "line": 57,
+          "line": 70,
           "expression": "gateway.save_risk_result"
         }
-      ]
+      ],
+      "line": 438,
+      "signature": "self, payload: Mapping[str, object], *, store_root: Path, created_at: datetime, metadata: Mapping[str, object]",
+      "adapter_owner": "wealth-os",
+      "cutover_state": "admitted_source_development",
+      "return_type": "Mapping[str, object]"
     },
     {
       "method": "read_risk_result",
@@ -678,19 +735,207 @@
       "owner": "wealth-quant",
       "target": "公共 ArtifactStore 保存/回读 WealthOS 风险 DTO；宿主负责存储与访问授权",
       "candidate_source": "wealth_quant.artifacts",
-      "round": "OS-P01-S07",
-      "gap": "无库侧阻断；G01 正式发布仍未准入",
+      "round": "OS-P01-S10",
+      "gap": "G01_non_development_release_only",
       "disposition": "唯一 Gateway 增加固定候选窄操作，不复制 writer",
       "call_sites": [
         {
           "file": "apps/api/app/infrastructure/program_runs/child.py",
-          "line": 65,
+          "line": 78,
           "expression": "gateway.read_risk_result"
         },
         {
           "file": "apps/api/app/infrastructure/program_runs/child.py",
-          "line": 72,
+          "line": 85,
           "expression": "gateway.read_risk_result"
+        },
+        {
+          "file": "apps/api/app/infrastructure/program_runs/results.py",
+          "line": 228,
+          "expression": "get_quant_gateway().read_risk_result"
+        }
+      ],
+      "line": 476,
+      "signature": "self, reference: Mapping[str, object], *, store_root: Path",
+      "adapter_owner": "wealth-os",
+      "cutover_state": "admitted_source_development",
+      "return_type": "Mapping[str, object]"
+    },
+    {
+      "method": "describe_sources",
+      "mode": "host_control",
+      "owner": "wealth-quant",
+      "adapter_owner": "wealth-os",
+      "target": "当前 provider 能力、标准 schema/单位、只读接口与可选依赖元数据",
+      "candidate_source": "wealth_quant.providers.tushare.TushareConfig/create_provider/capabilities; wealth_quant.data.processing.catalog.STANDARD_SPECS; wealth_quant.providers.optional_dependency_status; wealth_quant.providers.akshare.provider.SUPPORTED_ENDPOINTS",
+      "round": "OS-P02-S01",
+      "gap": "字段单位及原始 schema 未声明时保留未知；在线执行由 OS-P02-S03 接入",
+      "disposition": "短元数据查询，不开 Workspace，不读取凭证、不发起来源请求",
+      "cutover_state": "admitted_source_development",
+      "return_type": "tuple[QuantSourceCapability, ...]",
+      "call_sites": [
+        {
+          "file": "apps/api/app/application/source_control.py",
+          "line": 86,
+          "expression": "self._quant.describe_sources"
+        },
+        {
+          "file": "apps/api/app/application/source_control.py",
+          "line": 114,
+          "expression": "self._quant.describe_sources"
+        }
+      ],
+      "line": 259,
+      "signature": "self"
+    },
+    {
+      "method": "catalog_data_versions",
+      "mode": "domain_io",
+      "owner": "wealth-quant",
+      "adapter_owner": "wealth-os",
+      "target": "WorkspaceData.catalog_versions 精确名称发现",
+      "candidate_source": "wealth_quant.workspace.WorkspaceData; wealth_quant.data.DataVersionId/Query",
+      "round": "OS-P02-S02",
+      "gap": "公共目录枚举不提供有界分页；本轮只对受管小目录登记；平台授权引用承担 HTTP 分页，大目录发现须在 S03 接入前明确限定",
+      "disposition": "同进程公共只读调用，Workspace/reader 每次关闭；OS 只保存授权引用与签名游标，不复制技术目录或修订算法",
+      "cutover_state": "admitted_source_development",
+      "line": 176,
+      "signature": "self, data_name: str",
+      "return_type": "tuple[str, ...]",
+      "call_sites": [
+        {
+          "file": "apps/api/app/application/fixed_data.py",
+          "line": 65,
+          "expression": "self._gateway.catalog_data_versions"
+        }
+      ]
+    },
+    {
+      "method": "describe_data_version",
+      "mode": "domain_io",
+      "owner": "wealth-quant",
+      "adapter_owner": "wealth-os",
+      "target": "WorkspaceData.describe 精确身份/字段/修订/谱系",
+      "candidate_source": "wealth_quant.workspace.WorkspaceData; wealth_quant.data.DataVersionId/Query",
+      "round": "OS-P02-S02",
+      "gap": "公共目录枚举不提供有界分页；本轮只对受管小目录登记；平台授权引用承担 HTTP 分页，大目录发现须在 S03 接入前明确限定",
+      "disposition": "同进程公共只读调用，Workspace/reader 每次关闭；OS 只保存授权引用与签名游标，不复制技术目录或修订算法",
+      "cutover_state": "admitted_source_development",
+      "line": 200,
+      "signature": "self, version_id: str, *, workspace_key: str=''",
+      "return_type": "QuantFixedDataVersion",
+      "call_sites": [
+        {
+          "file": "apps/api/app/application/fixed_data.py",
+          "line": 62,
+          "expression": "self._gateway.describe_data_version"
+        },
+        {
+          "file": "apps/api/app/application/fixed_data.py",
+          "line": 128,
+          "expression": "self._gateway.describe_data_version"
+        },
+        {
+          "file": "apps/api/app/application/input_configuration.py",
+          "line": 83,
+          "expression": "self.gateway.describe_data_version"
+        },
+        {
+          "file": "apps/api/app/application/input_configuration.py",
+          "line": 272,
+          "expression": "self.gateway.describe_data_version"
+        }
+      ]
+    },
+    {
+      "method": "query_data_version",
+      "mode": "domain_io",
+      "owner": "wealth-quant",
+      "adapter_owner": "wealth-os",
+      "target": "WorkspaceData.query 显式版本、时间/证券/修订与扫描预算",
+      "candidate_source": "wealth_quant.workspace.WorkspaceData; wealth_quant.data.DataVersionId/Query",
+      "round": "OS-P02-S02",
+      "gap": "公共目录枚举不提供有界分页；本轮只对受管小目录登记；平台授权引用承担 HTTP 分页，大目录发现须在 S03 接入前明确限定",
+      "disposition": "同进程公共只读调用，Workspace/reader 每次关闭；OS 只保存授权引用与签名游标，不复制技术目录或修订算法",
+      "cutover_state": "admitted_source_development",
+      "line": 209,
+      "signature": "self, request: QuantFixedDataQuery",
+      "return_type": "QuantFixedDataResult",
+      "call_sites": [
+        {
+          "file": "apps/api/app/application/fixed_data.py",
+          "line": 161,
+          "expression": "self._gateway.query_data_version"
+        },
+        {
+          "file": "apps/api/app/application/input_configuration.py",
+          "line": 108,
+          "expression": "self.gateway.query_data_version"
+        },
+        {
+          "file": "apps/api/app/application/input_configuration.py",
+          "line": 285,
+          "expression": "self.gateway.query_data_version"
+        }
+      ]
+    },
+    {
+      "method": "prepare_data",
+      "mode": "domain_io",
+      "owner": "wealth-quant",
+      "adapter_owner": "wealth-os",
+      "target": "Workspace.raw.prepare/read_plan/publish；公共 ArtifactStore 冻结计划；Data.describe 回读",
+      "candidate_source": "wealth_quant/workspace/raw.py",
+      "round": "OS-P02-S03",
+      "gap": "PREP-G01_online_ingestion_and_FD-G01_unbounded_discovery_not_admitted",
+      "disposition": "仅 TuShare daily_prices/cache_only，小命名空间内固定 RawReadPlan 后由现有 ProgramRun/Worker 隔离执行；技术写入只走公共 writer，结果与平台授权同事务登记",
+      "cutover_state": "admitted_source_development",
+      "line": 228,
+      "signature": "self, request: QuantDataPreparationRequest",
+      "return_type": "Mapping[str, object]",
+      "call_sites": [
+        {
+          "file": "apps/api/app/infrastructure/program_runs/child.py",
+          "line": 94,
+          "expression": "gateway.prepare_data"
+        }
+      ]
+    },
+    {
+      "method": "describe_input_definitions",
+      "mode": "domain_io",
+      "owner": "wealth-quant",
+      "adapter_owner": "wealth-os",
+      "target": "Workspace.universes/features/labels.definition/schema/availability；features.dependencies；公共 Universe 依赖定义",
+      "candidate_source": "wealth_quant/workspace/features.py",
+      "round": "OS-P02-S04",
+      "gap": "INPUT-G01_fixed_version_dataset_bridge_and_INPUT-G02_required_inputs_not_admitted",
+      "disposition": "只投影有限公共定义，宿主冻结精确来源与选择；Dataset 创建和因子桥接仍阻断，不派发不满足准入的任务",
+      "cutover_state": "admitted_source_development",
+      "line": 185,
+      "signature": "self",
+      "return_type": "QuantInputDefinitions",
+      "call_sites": []
+    },
+    {
+      "method": "inspect_data_version",
+      "mode": "domain_io",
+      "owner": "wealth-quant",
+      "adapter_owner": "wealth-os",
+      "target": "Workspace.data.describe/Query；公共 DataLineageGraph 版本和来源链",
+      "candidate_source": "wealth_quant/workspace/data.py",
+      "round": "OS-P02-S05",
+      "gap": "INPUT-G01_INPUT-G02_Dataset_readiness_not_evaluated",
+      "disposition": "受管命名空间内元数据血缘和至多 62 行日行情内容验真；不计算研究覆盖/缺失，不生成 Dataset，不授予上游读取权",
+      "cutover_state": "admitted_source_development",
+      "line": 217,
+      "signature": "self, version_id: str, *, workspace_key: str=''",
+      "return_type": "QuantFixedDataInspection",
+      "call_sites": [
+        {
+          "file": "apps/api/app/application/input_configuration.py",
+          "line": 330,
+          "expression": "self.gateway.inspect_data_version"
         }
       ]
     }
@@ -706,29 +951,29 @@
     "apps/api/app/api/v1/system.py": "82bb7c84245ac870b156129cf4f1e617197403ab56e2bfc14efaa642f55c2c11",
     "apps/api/app/application/market_state_data.py": "ad3ac34eadc1f9e0471afd79e26b36592f953f1488cd64864356a4571b6a43d5",
     "apps/api/app/application/quant_authority.py": "60077f0b3d2c18cb9f4b343362afda2fd1fc1fcd44e691c22516ceff25e7a9da",
-    "apps/api/app/application/quant_gateway.py": "a26e8d32a9c7822c494581bcbf41a3fd236198b74a694221333b56b0707dfcd0",
+    "apps/api/app/application/quant_gateway.py": "63c80dd87e8796bf910fd4f984cfe0b4e3b215fcdf97a3528bb1d98617591c23",
     "apps/api/app/application/research_data.py": "8d5956747786c0e2f9349d1251979ae9c672cb8b19b20f23cc895b2d239cf8ef",
     "apps/api/app/application/risk_data.py": "2487e2f770cea720ed2d1de4ba05afc6ef5a99fb700171a4aa1a99f2a6275ab4",
-    "apps/api/app/application/source_control.py": "cf3cf1cfcec3a69a87a868a0049ff01a2457851acdc3524dd44425e85da10a4f",
+    "apps/api/app/application/source_control.py": "50c4e6ca50c041fa83fbe8cae9c276fe9e927b7c7e9d475fb3f4c276041e0e39",
     "apps/api/app/infrastructure/wealth_quant/dependencies.py": "58d09d0f1a7a635071985c1fa01210cc7039b554123cae662185455cd402676f",
-    "apps/api/app/infrastructure/wealth_quant/gateway.py": "835dba838f1802e4f3fbe061a93a879553e83c8e575d24b569e46931b501d41b",
+    "apps/api/app/infrastructure/wealth_quant/gateway.py": "ddec94d165b4ba0621a1b3a9ad6686d43d77ef686f76ef3a1c3dd39e81da5391",
     "apps/api/app/infrastructure/wealth_quant/migration_inventory.py": "f7d3c90be18400ba96bd25abbfcf32c3dac3990f024c8add699089c760cf1f6e",
     "apps/api/app/jobs/types.py": "4dd4b0ed53c71026f3ce226ea22c90cb18a7e935c07b12f58de1084d59d968d4",
     "apps/api/app/schemas/quant_gateway.py": "55c65cb17ff7faea1e45a4af929f33ce23e655e0379b5ec0e1d622f2e2335f0b",
     "apps/api/app/schemas/quant_runtime.py": "23677dc51f7e940afc085327a8d86bd8113ab16070c61f88fc55ec00fcb074a3",
     "apps/api/app/services/data_platform_sources.py": "22aa9fb5b78f67a03edd7beabdb39cc87e2aefdc1ce0484044fe9d94224b540f",
     "apps/api/app/services/factor_exposures.py": "baa2581f65e4471f9c339741185bcc539e7cf30923763e9af6a9ed36ff16a65f",
-    "apps/api/app/services/fx_rates.py": "d2c52a759f90570c0880b00c74d62f227904d28dfdb4e9f5c2c9902e0c7c472c",
+    "apps/api/app/services/fx_rates.py": "1c4e3356c4648560c36b41a97211e96d125443d36f710c4cba997c3d9a86cdd9",
     "apps/api/app/services/orders.py": "a59098530461b1ef1d7fa1df1704504599976aa91f357a170c4787bb6fb4cfd2",
     "apps/api/app/services/quant_jobs.py": "a61412a66a2cb2e8cdaa9d043b98cfa967066b9802bc4449c869b2237c3439b7",
     "apps/api/app/services/rebalance.py": "714b20eedcc4643560dd2b05a5811ec65038ce37f25e3f250c98226e77a46fa2",
     "apps/api/app/services/system_status.py": "43a4fea99ea0891c93ba7bdee98da6ff0b193d2089b87bd38ce8e21026545f6f",
     "apps/api/app/workers/quant_tasks.py": "9eb7882fbaa7d00f9890a951543be726970611f4ddc44606456681425cdce0f6",
     "apps/api/pyproject.toml": "d8c9df0c8401e3e28657e74aca2b51953aac80706b9cbae01f9dd198886e7959",
-    "apps/api/tests/test_os01_quant_gateway.py": "c4c43f215b71513062c47af1637120ee65ba67691615cfdcd4f71f5caccc695e",
+    "apps/api/tests/test_os01_quant_gateway.py": "7cf02a9d5647d271dd181cfb7365a1d2d5ba965b471cca1979bb91913bcd016e",
     "apps/api/tests/test_python_package_architecture.py": "48a2e8e8819b87f790bbe964e20357728ae4df5d0bd5ac3fb390e9e051acd1ab",
-    "apps/api/tests/test_wealth_quant_gateway.py": "3aae1c592f4914f120332f4cb68705d3d37a1d3a4bd492f3095090071d904bc7",
-    "apps/api/tests/test_wealth_quant_worker.py": "81e0b4901a97535a0cd051b3de5ebdb76beee3d3adae2a7ad8d3051b6874b159",
+    "apps/api/tests/test_wealth_quant_gateway.py": "5a965f30fba1c41611e63df88efa7af3765cd329a8f32d84cc1a4f6d2447a898",
+    "apps/api/tests/test_wealth_quant_worker.py": "82afeb262eefc1b6895c4aa3ea49b247bd9a2d6f45c81b85c3c6a63b22f7ef53",
     "apps/api/uv.lock": "ec0068d835c60ac599921b137e104a4f6b62cd01b65940659f06f0a299dd4553",
     "apps/api/vendor/wealth-quant-release.json": "2dee409f68e7307b72818c234d6dfacdcc56a0aea447decad541d977ca46dc06",
     "apps/web/src/app/(main)/quant/[workspace]/page.tsx": "2c426aefd676912d118a486b092f86e90c5598440ac736b1c3cdb420bc91ce4d",
@@ -736,15 +981,58 @@
     "apps/web/src/components/layout/foundation-modules.ts": "9204e97ec5a2f3f0f1cb412cd8593101a0faf0d0c0c365389736eb502a0ec5ae",
     "apps/web/src/features/foundation/foundation-creation-workspace.tsx": "1874d384de6e49162b5b4deea8e6b153ebfb39a46f78871bb80f30beb4e6416d",
     "apps/web/src/features/foundation/module-foundation-workspace.tsx": "f5064cf3715da0f00e834524b4da283d26f277937eb16fe0a80faef4c2d302c2",
-    "apps/web/src/lib/api/data-platform.ts": "a856bdd0eb205b42807d29baf2738802bc8d671f94513ca1c85e6fc684a92cd6",
+    "apps/web/src/lib/api/data-platform.ts": "e927f15bb307fdbc72b5e754792962c10be3b7d6d50692f5fd1c715fb3e077a4",
     "apps/web/src/lib/api/jobs.ts": "bc3f7c735f0b62f09d6259221409143cbd0f81b109737db74116910dd393902d",
     "scripts/verify_wealth_os_frontend_api_contract.py": "5157ee3273ae5231e65cd18c7f33abb776d5abd066ada272e906f5bdf5971a29",
-    "scripts/verify_wealth_os_m6_15_migration_closure.py": "e02a01045019859727caed4ea7be1f5eff3a282adb72e98bbccf125b72730061",
-    "scripts/verify_wealth_os_m6_17_single_quant_authority.py": "518ec0c25bf7d5f9bed6fd897a179100fb2c35bdfcbe54ae71c89529a67fb39e",
-    "scripts/verify_wealth_os_m6_24_dependency_ownership.py": "e2cbc15682d490b98f952aca7fc9c89dae0552c05e4fcba77c591497f36426ff",
+    "scripts/verify_wealth_os_m6_15_migration_closure.py": "ef1840a5cf98c2c79eadbe8289afc86a842d1e868b9305bd5105b6972e21d417",
+    "scripts/verify_wealth_os_m6_17_single_quant_authority.py": "92eb7867b6c85b92285521ea2c48e5053bcf74ba2c5a22483b375d5019e1c45f",
+    "scripts/verify_wealth_os_m6_24_dependency_ownership.py": "ad2e34f059a79273476886400d8543a8dba3ad1b42545a0a36bc087febcb0552",
     "scripts/verify_wealth_quant_release.py": "7f83756036938c86debb0023e2669557d0d9bbab06e81670ed6df1c017803fb4",
     "scripts/probe_wealth_quant_runtime_sample.py": "03101648d8f871a3eba3c41074e68bdc7ebfd8a5923734f2906282cac51d5cb7",
-    "apps/api/tests/fixtures/wealth_os/quant_candidate/risk.json": "761dd9b1162a1585b81e4d30e8c78a6941e5684b33b7d837397ab4ca19a52aa5"
+    "apps/api/tests/fixtures/wealth_os/quant_candidate/risk.json": "761dd9b1162a1585b81e4d30e8c78a6941e5684b33b7d837397ab4ca19a52aa5",
+    "apps/api/app/infrastructure/wealth_quant/source.py": "5d0a01f3fc7cc9dc965536a0edd1066206093bc164949ec14d6e85501c99423c",
+    "apps/api/tests/test_source_capability_catalog.py": "c0c579b8040b354d2bceac0987c7f8aebea88dee3060dfdd56c3ac29a693a891",
+    "apps/api/app/application/fixed_data.py": "45ddd1e46b0c638f92817fbcc33dd0a9da4878f4f819b9079897e474f7888a90",
+    "apps/api/app/infrastructure/wealth_quant/fixed_data.py": "dbe170787c9f7f0b6d9191100c9d9f61f8e0e14f37f6a497d5ed7ff289e2aece",
+    "apps/api/app/infrastructure/wealth_quant/fixed_data_fixture.py": "667a0c4c93df2516413f31037d2157df2cd2eeb8e80391517947c680b440821d",
+    "apps/api/app/api/v1/data_platform.py": "8d70f0ed90b3651a761eaa9b3901ca0f9d4d27046f7e15cac7d2da23034cb6e7",
+    "apps/api/app/models/fixed_data.py": "1deee4f2f73563fbbb8a2232c1a338f0fcac671c8c0ca975573b02bd49a26615",
+    "apps/api/app/schemas/fixed_data.py": "d753169a85ece63302f5833b4d16c134f9c971ec48ade1cea9b2b6343e6633ed",
+    "apps/api/tests/test_fixed_data_browser.py": "22672c0b212136911b9eb4593329b58ddce7d1ab5a2347227279931ded77bdab",
+    "apps/web/src/features/data-platform/standard-data-item-management.tsx": "4ef961f0c682464eec3bddcd654ad22ccc04209885f0a8e216d22f4b3e9819d9",
+    "apps/api/app/core/api_errors.py": "eb736f8fc0afbd6d9a626daca036d1d6be4490afda9db5308e646b8909c3208c",
+    "apps/api/app/api/dependencies/data_platform.py": "ed1cc57db3411ff2e0a8a173fcc04ce86077532cd6e00b044785cc399948ecb2",
+    "apps/api/app/models/__init__.py": "7204fd3f816d476c2be68e2a8fb96522fd78cf4dbd36f892ba46a95159416cf1",
+    "apps/api/alembic/versions/20261024_0133_fixed_data_access.py": "fd2a44c26dc59030bee52caa358fe2d0212d7f301f1c65049b00c13ee94cfa1b",
+    "apps/api/tests/test_migrations.py": "705aad59de1c5cbba5b2278f6d3e51e77a87e0066962d0259542f8fb88bf8f31",
+    "apps/api/tests/fixtures/wealth_os/fixed_data_browser/expected.json": "c60d32c869d0dd1abd8d5a111a276b83f959363a1dd4012c2ceee068b9de3831",
+    "apps/web/src/features/data-platform/data-assets-workspace.tsx": "2cf0c03fc36d40fee8d16229edd5187bc5c35f55c4cc6c5458e659b589b735ab",
+    "apps/web/src/features/data-platform/standard-data-dialog-frame.tsx": "3c120878c43baf19a87bc33920c64c05832e0f9347533caab718027182c17a35",
+    "apps/web/src/features/data-platform/use-data-platform-client.ts": "ade609332eb1a3bd5714b1dd30ebfbc26b04a6aec9f7c76199d7a82cd361bbd4",
+    "apps/api/app/application/data_preparation.py": "6e19d1f174f30ac454984b7ec7aa93e0ef48341adfbc75e83995a31cda9c34e7",
+    "apps/api/app/domain/data_preparation.py": "06fd902a2627bf7843a76fe7362fcc8eb292b3629e3612ec6b1f5fc1800f4497",
+    "apps/api/app/infrastructure/program_runs/preparation.py": "d00e97f450306c74b5fb2f40d2eaa916e3eca7aa46cf782ac2a568ea58f81378",
+    "apps/api/app/infrastructure/wealth_quant/data_preparation.py": "eb097e75ef1571291e46e926ad368f0302c0c1e99be55728f5afe0159e763fb4",
+    "apps/api/app/infrastructure/wealth_quant/data_preparation_fixture.py": "759bfbc3a2b114742d744757bb6d39236c511592c8c2a3389efee6b6aa1c7b0e",
+    "apps/api/app/schemas/data_preparation.py": "bb79423c790868fe5e106c33e62ef898c0f09edeeabda37e486a41e261714659",
+    "apps/api/alembic/versions/20261024_0134_preparation_workspace.py": "8535eecea16234137dc69040e052d84cf4a4c07d1d495148e76c8c97910edff7",
+    "apps/api/tests/test_data_preparation.py": "462f85ea82038c1be2f57d2630edfe36b68b30aa9f775828649182637315f780",
+    "apps/web/src/features/data-platform/data-preparation-form.tsx": "56201bbbf3c37b7a9803fff766f5128cffcc2ac795cdeeec40ff20c227931c51",
+    "apps/web/src/features/data-platform/data-preparation-form.test.tsx": "461293f72ec753468d57cf854a3bc04fefb4eccadbb165566bc69cd54e28f252",
+    "apps/api/app/domain/input_configuration.py": "f1ff07bbe4b4b3a173c8f543bf1e6602c3c3ff3b45700fa5d89d59a460cdd995",
+    "apps/api/app/application/input_configuration.py": "3d31fd2ad163cdd6a9bbfc63dcb3bc6161e88b9cde8541b1c514b5579ca5ac6b",
+    "apps/api/app/infrastructure/wealth_quant/input_configuration.py": "9801a5a4da28dc456e0c2cea272c79e18e22ae28e61a5c77f0e8269061a5fef9",
+    "apps/api/app/models/input_configuration.py": "670d3672d36f8ee91208df6c6bd5f268348e62563191e0d196fdc1d8e224f7ef",
+    "apps/api/app/api/schemas/input_configuration.py": "8284c18c4c3f9e8d173ad80bf46258cbcd1393934a966d19a7f297dc7148906b",
+    "apps/api/alembic/versions/20261024_0135_input_configuration.py": "573aa65e13458b0722dcbdb3083fd2ae19ef40a475a67206a349515eb89939b5",
+    "apps/api/tests/test_input_configuration.py": "175be5ef5c358c3956452cba46def0df76c796cc46fe5e09cb5dfe2fe7bc47de",
+    "apps/web/src/features/data-platform/input-configuration-workbench.tsx": "909d0c0948ff19288194484ad82b82b5dbf4c4d7bc3860b9d891292a085dccc6",
+    "apps/web/src/features/data-platform/input-configuration-workbench.test.tsx": "62b4faded343589afa4cd9e474c962b76eb316e91ecb87c9c70a96b8d9ea83ec",
+    "apps/api/app/api/schemas/input_inspection.py": "34cb644ed46a14f37ca857b3c8a445c66403493ad66e80ece29b5d8f2d1fd838",
+    "apps/api/tests/test_input_inspection.py": "164c16905e7a113616eb06c75854ba952441ece24e368a6c1a673d58bc48fb8a",
+    "apps/api/tests/fixtures/wealth_os/input_inspection/expected.json": "09ff946ff65bd00eb1d4b9f43f41defeb18ef18f318b002c6cd4542c5355cab5",
+    "apps/web/src/features/data-platform/input-inspection-panel.tsx": "daef3e46e520c68defee22121008b3728e6241c9c436289292baf9e807773f20",
+    "apps/web/src/features/data-platform/input-inspection-panel.test.tsx": "033324ac5c5a05aa3fe43bab17b716942e8f135acf4ad9a81231747ecfd530d1"
   },
   "import_probe": {
     "schema_version": "wealth-os.quant-candidate-import-probe/v1",
@@ -1940,5 +2228,27 @@
         "此报告不替代独立发布清单、锁文件、事实所有权和消费方等价验收。"
       ]
     }
+  },
+  "s10_review_baseline": {
+    "inventory_before_source_migration_sha256": "9ad9b745bf76171d17931b5416059a52177b3e67aac48c9633509ab1adf81e0d"
+  },
+  "dependency_mode": "source",
+  "current_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+    "source_file_count": 2346,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_dirty": true
+  },
+  "p02_s01_predecessor": {
+    "s10_evidence_sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+    "consumption_inventory_sha256": "c49f853c13e3c6ed26e0ca4eedf59e05ba2d8fe97996dd3d7969995a4e4c9f39"
+  },
+  "p02_s02_predecessor": {
+    "round": "OS-P02-S01",
+    "evidence": "docs/project/wealth-os-source-capability-catalog-evidence.json",
+    "sha256": "f2acf885f01ba60e1aa51ffb3a317c96d287739bc85f5d342ef148adf8313dfc",
+    "source_and_artifact_bindings_verified_at_s02_start": true
   }
 }
