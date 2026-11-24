@@ -1,0 +1,154 @@
+{
+  "schema_version": "wealth-os.automation-cycle-acceptance/v1",
+  "round": "OS-P06-S06",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "92b752f58fc4e4df7bf51c4047cd69d02a095b6b",
+    "initial_changed_paths": 76,
+    "initial_worktree_status_sha256": "8f79d5e528fb3d14ded6739fe3e23651199dfaca4a597f2ee6fa62856c5a578e",
+    "initial_worktree_paths_preserved": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "source_worktree_unchanged": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "frozen_uv_sync_check": {
+      "packages_audited": 107,
+      "changes": 0
+    },
+    "release_admitted": false
+  },
+  "prerequisites_and_optional_review": {
+    "OS-P01-S10": {
+      "manifest": "wealth-os-source-runtime-evidence.json",
+      "sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+      "verified_files": 39,
+      "status": "development_runtime_complete"
+    },
+    "OS-P04-S08": {
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35,
+      "status": "accepted"
+    },
+    "OS-P06-S01": {
+      "manifest": "wealth-os-automation-plans-evidence.json",
+      "sha256": "387d33675ed58e2991a901a9292155ec2048c414b233a730d5b5c72a3d74e407",
+      "verified_files": 7,
+      "status": "accepted_source_development"
+    },
+    "OS-P06-S02": {
+      "manifest": "wealth-os-automation-scheduling-evidence.json",
+      "sha256": "ca0fe5e82a5686f3f755b2c2c90bf264540cac69fcdca162262ae49982676077",
+      "verified_files": 8,
+      "status": "accepted_source_development"
+    },
+    "OS-P06-S03": {
+      "manifest": "wealth-os-continuous-simulation-evidence.json",
+      "sha256": "8d2f7a83f34ac01b09d8bc575a28d30abc868a1ce16a73df4be0ef9a1549840c",
+      "verified_files": 2,
+      "status": "blocked_public_contract"
+    },
+    "OS-P06-S04": {
+      "manifest": "wealth-os-automation-notices-evidence.json",
+      "sha256": "ab8137ddc5dbe62af5208e7fde29487aff2506be1af3216b92e9869ff2e39847",
+      "verified_files": 6,
+      "status": "accepted_source_development"
+    },
+    "OS-P06-S05": {
+      "manifest": "wealth-os-automation-recovery-rehearsal-evidence.json",
+      "sha256": "d728279e5cc5d5d0ad597def7c8fa164cb1205a56023c06f89f9803e04fd0736",
+      "verified_files": 2,
+      "status": "accepted_source_development"
+    }
+  },
+  "checks": {
+    "api_targeted": {
+      "tests": 146,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_targeted": {
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web": {
+      "tests": 284,
+      "files": 64,
+      "lint": "passed",
+      "typecheck": "passed"
+    },
+    "api_ruff_mypy_openapi_and_types": "passed",
+    "source_consumption_inventory_and_project_policy": "passed",
+    "alembic_head": "20261124_0146",
+    "beat_schedule_consumed": true,
+    "isolated_database": {
+      "occurrences": 6,
+      "succeeded_strategy_runs": 3,
+      "manual_backfill_audit_count": 1
+    },
+    "chrome": {
+      "version": "158.0.8127.37",
+      "headless": true,
+      "desktop": [
+        1440,
+        900
+      ],
+      "mobile": [
+        390,
+        844
+      ]
+    },
+    "isolated_services_reclaimed": true
+  },
+  "real_configuration_smoke": {
+    "scope": "已授权单证券历史归档，受控时钟重放",
+    "market": "SSE",
+    "symbol": "600000.SH",
+    "market_date": "2026-11-11",
+    "trigger_clock": "2026-11-12T19:15:00+08:00",
+    "calendar_version": "sha256:cc2c0162a479be981197e2c470987463b4605d09b17b7f6e9e62484a38685e25",
+    "calendar_known_at": "2026-11-03T04:30:12.457278+00:00",
+    "feature": "book_to_price",
+    "run_id": "ffbc9007-a523-495f-a7e3-35cb0b5ac6fe",
+    "native_result_hash": "sha256:e73772ca52cc366c6f811a7c1967b53b708f824c26e1ec3ee9c7e73e1591ac97"
+  },
+  "boundaries": {
+    "core_status": "accepted_source_development",
+    "continuous_simulation": {
+      "round": "OS-P06-S03",
+      "blocker": "SIM-G01"
+    },
+    "model_and_real_portfolio_in_smoke": false,
+    "live_provider_fetch_verified": false,
+    "release_wheel_and_hash_verified": false
+  },
+  "next_core_round": "OS-P08-S01",
+  "evidence_files": {
+    "wealth-os-automation-cycle-acceptance.md": "e57376e73b2811ab228960d8551db02be985c1f3ddd1e5fd0bbfdbf81d2935f9",
+    "evidence/os-p06-s06/synthetic-cases.json": "081a3ccea609758ba00f6eaa62baf43132ca7e880684c92661df6a2c1ff6b072",
+    "evidence/os-p06-s06/browser-report.json": "ed6b7e430fd1a8fd399edfe34e3a473037c944dda73e24d83ab488a8d931f736",
+    "evidence/os-p06-s06/browser-real.json": "d836bfce67e1e8fb2962d1255022a817fbecfbab01d116c1649d2d71dc15fd38",
+    "evidence/os-p06-s06/real-initial-rejection.json": "61d9ef80b9c96efe982db0373cc1d596c866777dbd0dd8a3ee687001521ace20",
+    "evidence/os-p06-s06/real-result.json": "7808b1af5faeb870dba08e15e8c4ea2c8a4f8e3d0d96c62eed587bb56b628963",
+    "evidence/os-p06-s06/qa-summary.json": "3c475072dbea25676ef2be030d80b3fc04ab76a2502ef4d9d73d386f59551c4e",
+    "evidence/os-p06-s06/desktop-three-days.png": "a6fdd8cb446e4011de8302f496eabd87afac00b025812108d87e4aee4a9a33fb",
+    "evidence/os-p06-s06/mobile-backfill.png": "165868b757147de7b412e579c1e338eef9c1e10a0cfcc356a9a3535b3ced8366",
+    "evidence/os-p06-s06/desktop-real-trigger.png": "d10167b5336ac44f2dd452c64163aee805843c62f21f4bacb10946ac09fd8911",
+    "evidence/os-p06-s06/headless-cleanup.json": "2e9bb22bd423cda00faf1cf64830dfbcf3874569a838e57c3bc8a214d7569c64"
+  }
+}

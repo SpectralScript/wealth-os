@@ -1,6 +1,7 @@
 """在现有 ProgramRun 生命周期复核申请、制品及固定来源。"""
 
 import json
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -36,9 +37,31 @@ def submit_strategy_run(
     ready = service.require_current(identifier)
     if expected_hash != ready.snapshot_hash:
         raise StrategyApplicationConflict("申请摘要与已确认输入不同，请重新回读。")
+    return enqueue_strategy_run(service, identifier, ready, key, now=now_china())
+
+
+def enqueue_strategy_run(
+    service: StrategyApplications,
+    identifier: str,
+    ready: StrategyPreflight,
+    key: str,
+    *,
+    now: datetime,
+    profile_id: str | None = None,
+    automation_plan_ref: str | None = None,
+    commit: bool = True,
+) -> tuple[ExecutionRecord, bool]:
     settings = get_settings()
     catalog = FixedEnvironmentCatalog()
-    candidate = next((item for item in catalog.entries() if item["operation"] == OPERATION), None)
+    candidate = next(
+        (
+            item
+            for item in catalog.entries()
+            if item["operation"] == OPERATION
+            and (profile_id is None or item["profile_id"] == profile_id)
+        ),
+        None,
+    )
     if (
         candidate is None
         or candidate["execution_environment_id"] != ready.snapshot.receipt.source_identity
@@ -58,13 +81,15 @@ def submit_strategy_run(
         owner=service.versions.owner,
         active=True,
         command=submission,
-        now=now_china(),
+        now=now,
         queue=settings.celery_research_queue,
         storage_available=settings.program_run_result_root is not None,
+        automation_plan_ref=automation_plan_ref,
+        commit=commit,
     )
 
 
-def _service(db: Session, owner: str) -> StrategyApplications:
+def strategy_service_for_owner(db: Session, owner: str) -> StrategyApplications:
     user = db.get(User, owner, populate_existing=True)
     if user is None or not user.is_active or not user.roles:
         raise ExecutionForbiddenError("申请主体已失去执行或读取权限。")
@@ -89,7 +114,7 @@ def require_strategy_access(db: Session, record: ExecutionRecord, *, execute: bo
         identifier = str(inputs.application_id)
         if identifier != record.run.domain_run_ref:
             raise StrategyApplicationConflict("运行未绑定原策略申请。")
-        service = _service(db, record.run.owner_ref)
+        service = strategy_service_for_owner(db, record.run.owner_ref)
         if execute:
             current = service.require_current(identifier)
             if json.loads(record.environment_json)["execution_environment_id"] != (

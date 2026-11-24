@@ -184,6 +184,12 @@ class StrategyApplications:
         frozen = self.preflight(plan, lock=True)
         if frozen.snapshot_hash != expected_snapshot_hash:
             raise StrategyApplicationConflict("输入与已确认预检不同，请重新预检后提交。")
+        restored = self.stage(frozen)
+        self.db.commit()
+        return restored
+
+    def stage(self, frozen: StrategyPreflight) -> dict[str, Any]:
+        """保存当前事务内已核验的申请，提交边界由调用方负责。"""
         model = StrategyExecutionApplication
         insert = sqlite_insert if self.db.get_bind().dialect.name == "sqlite" else postgres_insert
         statement = (
@@ -219,9 +225,7 @@ class StrategyApplications:
                     "strategy_version_id": row.strategy_version_id,
                 },
             )
-        restored = self._read(row, reused=inserted is None)
-        self.db.commit()
-        return restored
+        return self._read(row, reused=inserted is None)
 
     def _owner_rows(self) -> Select[tuple[StrategyExecutionApplication]]:
         model = StrategyExecutionApplication

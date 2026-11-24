@@ -1,0 +1,28 @@
+{
+  "migration": "20261124_0146",
+  "calendar_type": "synthetic",
+  "calendar_known_at": "2026-09-21T00:00:00+00:00",
+  "dataset_id": "sha256:a17cbf3c161e252642614c3383681f5013dc1a1558667581be86a03ab7066fc3",
+  "beat_registered_and_platform_worker_consumed": true,
+  "occurrences": {
+    "normal": {
+      "occurrence_id": "899ef15c-a690-4f6f-a5c7-f8c1250136df",
+      "run_id": "76f4a2e1-d2d6-4d57-8107-989c4f3ce4fe",
+      "mode": "scheduled",
+      "scheduled_date": "2026-09-22",
+      "status": "SUCCEEDED",
+      "delivery_count": 1,
+      "frozen_inputs_verified": true
+    },
+    "backfill": {
+      "occurrence_id": "d47463c6-8d2a-4121-b00b-20116c228576",
+      "run_id": "643fe016-12d1-49cd-8374-ab5fb28f431f",
+      "mode": "backfill",
+      "scheduled_date": "2026-09-22",
+      "status": "SUCCEEDED",
+      "delivery_count": 1,
+      "frozen_inputs_verified": true
+    }
+  },
+  "backfill_audit_events": 1
+}

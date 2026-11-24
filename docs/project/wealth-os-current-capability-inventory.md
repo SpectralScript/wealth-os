@@ -47,6 +47,7 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | CAP-API-005 | API | `apps/api/app/api/v1/dashboard.py` | 工作台读投影端点 | HOME-01，HOME-02，HOME-03 | 改造 | 建立目标 Home read model 并保持旧接口兼容期 |
 | CAP-API-006 | API | `apps/api/app/api/v1/markets.py`，`apps/api/app/api/v1/news.py`，`apps/api/app/api/v1/watchlists.py`，`apps/api/app/api/v1/research_overview.py`，`apps/api/app/api/v1/research_runs.py` | 市场、资料、关注和研究运行端点 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | 引入研究项目、材料、证据、假设和结论目标契约 |
 | CAP-API-007 | API | `apps/api/app/api/v1/strategies.py`，`apps/api/app/api/v1/backtests.py`，`apps/api/app/api/v1/quant_runtime.py`，`apps/api/app/api/v1/factor_comparisons.py`，`apps/api/app/api/v1/strategy_versions.py`，`apps/api/app/api/v1/strategy_applications.py`，`apps/api/app/api/v1/model_experiments.py`，`apps/api/app/api/v1/model_comparisons.py` | 策略、模型、回测与 development 权威量化端点 | QNT-02，QNT-04，QNT-05，QNT-07，QNT-09，QNT-10 | 改造 | M6.8 已建立统一 QuantGateway/Worker 入口并关闭重叠旧事件回测与 Qlib 创建入口；P05-S01 接通本人模型实验的只读预检与固定规格登记；P05-S02 复用平台运行入口派发基线；S04 复用公开结果回读并保存有序比较引用 |
+| CAP-API-025 | API | `apps/api/app/api/v1/automation_plans.py` | 本人策略计划、预检、触发历史、人工补跑和周期异常 | TASK-03，TASK-07，QNT-05 | 复用 | P06-S02 沿用固定策略申请授权及 ProgramRun 发件箱；S04 使用原触发、运行和结果核验生成站内通知 |
 | CAP-API-008 | API | `apps/api/app/api/v1/portfolios.py`，`apps/api/app/api/v1/policies.py`，`apps/api/app/api/v1/portfolio_optimizations.py`，`apps/api/app/api/v1/rebalance.py` | 组合、政策、优化与再平衡端点 | PTF-02，PTF-04，PTF-05，PTF-06，PTF-10，PTF-12 | 改造 | 建立可信组合入口并移除建议对 OrderPlan 的依赖 |
 | CAP-API-009 | API | `apps/api/app/api/v1/risk.py`，`apps/api/app/api/v1/risk_budgets.py` | 风险指标、规则与预算端点 | RSK-01，RSK-03，RSK-06，RSK-09，RSK-10 | 改造 | 补风险事项、警报、例外和跨模块影响关系 |
 | CAP-API-010 | API | `apps/api/app/api/v1/reviews.py` | 复盘端点 | REV-01，REV-02，REV-03，REV-08 | 改造 | 统一 Review 契约并引用当时版本 |
@@ -88,6 +89,8 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | CAP-APP-025 | 应用服务 | `apps/api/app/application/strategy_applications.py` | 固定输入预检、策略申请与再授权 | QNT-04，QNT-05，TASK-03 | 复用 | P04-S02 复用 S01 制品与 P02 固定 Dataset。P04-S03 以同一申请进入 ProgramRun 并授权回读技术结果 |
 | CAP-APP-026 | 应用服务 | `apps/api/app/application/strategy_comparison.py` | 固定策略比较与人工结论 | QNT-04，QNT-05 | 复用 | 复用本人运行授权与原生制品 reader，审计人工结论与版本 |
 | CAP-APP-027 | 应用服务 | `apps/api/app/application/model_experiments.py`，`apps/api/app/application/model_comparisons.py`，`apps/api/app/application/model_adoptions.py` | 本人模型实验预检、授权复核、固化与回读，以及固定验证比较与策略模型决定 | QNT-05，QNT-09 | 复用 | P05-S01 保存业务上下文和技术身份回执；S04 核对口径及回读比较历史，S05 按策略版本登记采用与回滚 |
+| CAP-APP-028 | 应用服务 | `apps/api/app/application/automation_plans.py` | 本人周期计划配置、审计、交易日历与固定输入就绪 | TASK-03，TASK-07，QNT-05 | 复用 | P06-S01 通过同一 Gateway 消费日历和就绪结果，后续轮次派发 |
+| CAP-APP-029 | 应用服务 | `apps/api/app/application/automation_scheduler.py` | 到期扫描、按计划互斥、错过与人工补跑 | TASK-03，TASK-07，QNT-05 | 复用 | P06-S02 将触发与实际 ProgramRun 同事务保存，补跑独立记录实际时点 |
 
 ## 模型与领域契约
 
@@ -112,6 +115,7 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | CAP-MODEL-018 | 模型 | `apps/api/app/domain/fixed_backtest.py`，`apps/api/app/domain/fixed_backtest_details.py` | 固定回测引用、输入及展示投影 | QNT-05，TASK-03 | 复用 | 沿用 ProgramRun，保存原生策略引用和回测请求摘要；技术结果由 WealthQuant 保存 |
 | CAP-MODEL-019 | 模型 | `apps/api/app/domain/strategy_comparison.py`，`apps/api/app/models/strategy_comparison.py` | 固定策略比较与人工复核 | QNT-04，QNT-05 | 复用 | 领域层持有对照和复核契约，0141 保存本人有序运行对、证据摘要、人工理由与版本 |
 | CAP-MODEL-020 | 模型 | `apps/api/app/models/model_experiment.py`，`apps/api/app/domain/model_experiments.py`，`apps/api/app/domain/model_baseline.py`，`apps/api/app/domain/model_validation.py`，`apps/api/app/models/model_comparison.py`，`apps/api/app/domain/model_comparison.py`，`apps/api/app/domain/model_adoption.py`，`apps/api/app/models/strategy_model_decision.py` | 本人固定模型实验规格、基线、开发验证、模型比较与采用 | QNT-05，QNT-09 | 复用 | 0142 保存用途、计划、固定引用及有界回执；基线与开发验证沿用 ProgramRun，独立保存状态和引用；0143 登记有序比较引用及摘要，0144 登记人工决定和固定模型引用 |
+| CAP-MODEL-021 | 模型 | `apps/api/app/domain/automation_plans.py`，`apps/api/app/models/automation_plan.py` | 本人周期计划、固定规格、启停修订与触发登记 | TASK-03，TASK-07，QNT-05 | 复用 | 0145 保存固定规格，0146 保存触发、错过及实际 ProgramRun 引用 |
 
 ## 任务与程序运行
 

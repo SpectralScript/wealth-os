@@ -1,0 +1,121 @@
+{
+  "schema_version": "wealth-os.automation-notices-acceptance/v1",
+  "round": "OS-P06-S04",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "92b752f58fc4e4df7bf51c4047cd69d02a095b6b",
+    "initial_changed_paths": 61,
+    "initial_worktree_status_sha256": "8090c5e3e26fc0330450565cd5f15dbf2309501d6f7c1bf1df7ffa3d60007a7a",
+    "initial_worktree_paths_preserved": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "source_worktree_unchanged": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "frozen_uv_sync_check": {
+      "packages_audited": 107,
+      "changes": 0
+    },
+    "release_admitted": false
+  },
+  "prerequisites_and_optional_review": {
+    "OS-P01-S10": {
+      "manifest": "wealth-os-source-runtime-evidence.json",
+      "sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+      "verified_files": 39,
+      "status": "development_runtime_complete"
+    },
+    "OS-P06-S01": {
+      "manifest": "wealth-os-automation-plans-evidence.json",
+      "sha256": "387d33675ed58e2991a901a9292155ec2048c414b233a730d5b5c72a3d74e407",
+      "verified_files": 7,
+      "status": "accepted_source_development"
+    },
+    "OS-P06-S02": {
+      "manifest": "wealth-os-automation-scheduling-evidence.json",
+      "sha256": "ca0fe5e82a5686f3f755b2c2c90bf264540cac69fcdca162262ae49982676077",
+      "verified_files": 8,
+      "status": "accepted_source_development"
+    },
+    "OS-P06-S03": {
+      "manifest": "wealth-os-continuous-simulation-evidence.json",
+      "sha256": "8d2f7a83f34ac01b09d8bc575a28d30abc868a1ce16a73df4be0ef9a1549840c",
+      "verified_files": 2,
+      "status": "blocked_public_contract"
+    }
+  },
+  "checks": {
+    "api_targeted": {
+      "tests": 108,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_targeted": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_passed": 284,
+    "api_ruff_mypy_openapi_types": "passed",
+    "web_lint_typecheck_and_build": "passed",
+    "project_policy_and_consumption_inventory": "passed",
+    "postgresql_migration_head": "20261124_0146",
+    "browser": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "path": "/quant/strategies",
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "桌面经站内通知进入本人运行控制台并修复投影；刷新不重复登记，同一原生结果通过验真。",
+        "窄屏检查加载、一次 503 的重试恢复、固定输入过期和核对入口；页面无横向溢出。",
+        "键盘定位原错过触发并显式补跑，保留原计划日，站内通知退出待处理状态且平台 Worker 返回原生结果。",
+        "其他账号无法查到通知、运行引用或来源信息。"
+      ],
+      "errors": [],
+      "original_result_run_id": "a442a9c5-4d87-4289-b639-4d938ee202a4",
+      "backfill_run_id": "d5d4d5a2-c11c-4507-9575-0d596bc79a6f",
+      "backend_facts": {
+        "notice": "result_unavailable:a442a9c5-4d87-4289-b639-4d938ee202a4",
+        "confirmed_projection_repaired": true,
+        "preserved_missed_event": "37ab9713-f794-49ac-a18c-e8f1965bc54d"
+      }
+    }
+  },
+  "unverified": [
+    "真实日内日历",
+    "跨页或外部通知投递",
+    "非开发发布 wheel/hash"
+  ],
+  "next_core_round": "OS-P06-S05",
+  "evidence_files": {
+    "evidence/os-p06-s04/browser-report.json": "e0f81c9fd630cda63414e1d85718adcb677326e746b37f012093fa14a644ba67",
+    "evidence/os-p06-s04/qa-summary.json": "ca5a0e51525c20d1465fe2209ed0454cd419ab3970d85079e049fabe1435b410",
+    "evidence/os-p06-s04/headless-cleanup.json": "bd677c84a7304d690c6db8c688811242830b49eb3eb7cc2d3b29170b1e075d7f",
+    "evidence/os-p06-s04/desktop-projection-unavailable.png": "b9f818fe5b9c09d7c778b2a07d869bdf540543a9865e4edf617fad42c673e6f7",
+    "evidence/os-p06-s04/mobile-stale-input.png": "85f427d0107224957b4934a14616f57d77a9667804271113100bee7b4f4b7efb",
+    "evidence/os-p06-s04/mobile-missed-recovery.png": "c0becbf0d80a9f105b27107a9b9a6c6a59e902f8cf648de1d41263e61c409f44"
+  }
+}

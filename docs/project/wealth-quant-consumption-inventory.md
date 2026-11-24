@@ -1,5 +1,7 @@
 # WealthQuant 消费契约与接入处置
 
+P06-S03 复核了固定回测、账户恢复和模拟盘观察。追加下一信号或会话后，现有账户快照拒绝恢复。SIM-G01 等待可承接父状态的公共契约。[准入复核](wealth-os-continuous-simulation.md)
+
 P04-S08 通过同一 Gateway 消费精确归档行情、限价、交易状态和日历，调用 WealthQuant 公开会话解析及执行证据绑定，再由现有 Worker 模拟回测。清单覆盖 57 个 Gateway 方法、73 处命名调用和原平台 Worker。[策略阶段验收](wealth-os-strategy-mvp-acceptance.md)
 
 P04-S07 复用同一授权结果读取和原生回测 reader，比较两份固定结果的证据并在宿主存人工复核。[策略比较验收](wealth-os-strategy-comparison.md)
@@ -144,6 +146,7 @@ S05 新增候选子进程风险调用后，S07 新增保存/读取后共 45 个�
 | G09 宿主运行时 | OS 的环境身份、操作白名单、作业/attempt、队列、资源、日志、恢复、结果授权 | S02—S09 实现，首轮只冻结样本和契约。无风险 Job 是宿主缺口，不要求 WQ 提供后台服务 |
 | G10 展示和报告 | OS 的图表/分页/索引；WQ 的有界结果读取和实际指标 | 未发布 Portal 不作为依赖；只在公共结果缺字段/读取能力时交给 WQ。阻断具体 P03/P04 展示轮，不阻断运行基座 |
 | G11 环境核心依赖 | 候选 METADATA 要求 filelock>=3.16、pyarrow>=18；当前解释器缺 filelock | S02 独立安装完整核心依赖并冻结 lock；当前窄样本通过不能代替完整环境准入 |
+| SIM-G01 连续模拟 | WealthQuant 接收已验真父状态、下一批固定信号/会话/行情，提供带父引用的结果和公开读写。WealthOS 负责计划关联、授权和派发 | 验证两次有实际持仓和现金变化的推进、跨进程恢复、重复提交及错误父状态。仅阻断 OS-P06-S03；S04 可开始。[复验条件](wealth-os-continuous-simulation.md) |
 
 ## 旧 CI 断言迁移清单
 

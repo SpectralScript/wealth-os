@@ -1,0 +1,45 @@
+{
+  "head": "20261124_0146",
+  "occurrences": 6,
+  "submitted_strategy_runs": 3,
+  "backfill_audits": 1,
+  "beat_schedule_consumed": true,
+  "runs": {
+    "scheduled": {
+      "run_id": "7797991e-f368-4450-80d6-d0424c19bcfe",
+      "occurrence_id": "7c217056-03fd-4b9c-bc11-a341f669a8e3",
+      "date": "2026-09-22",
+      "plan_revision": 2,
+      "mode": "scheduled",
+      "logic_clock": "2026-09-22T08:15:00+00:00",
+      "input_digest": "sha256:e36f6ae1cf764eb817706139923c220874a7d52d8b14816348373f2145e2c767",
+      "dataset_id": "sha256:a17cbf3c161e252642614c3383681f5013dc1a1558667581be86a03ab7066fc3",
+      "result_hash": "sha256:ee4ef9b769baeed6d255da757b4bf119167eed88873e4cb251f52205f61c5221",
+      "technical_run_id": "sha256:b636759b142e44b406ff8bbe1dc588a6ef5c0be32cb0e3f76a2b47c5c7d7b96e"
+    },
+    "backfill": {
+      "run_id": "40a7bdf4-cd4e-4126-ada1-ebb870c95051",
+      "occurrence_id": "5ff5530b-273b-43e4-8c27-d70d029a46ff",
+      "date": "2026-09-22",
+      "plan_revision": 2,
+      "mode": "backfill",
+      "logic_clock": "2026-11-24T16:45:18.061189+00:00",
+      "input_digest": "sha256:77389c73b65cc79f72e3588933b61b86630599cccdb92e6abc71fe4b499fe6c2",
+      "dataset_id": "sha256:a17cbf3c161e252642614c3383681f5013dc1a1558667581be86a03ab7066fc3",
+      "result_hash": "sha256:18a47534bbc8e14317dde3fba089367b07bb9144df08132adbd40dda049a0577",
+      "technical_run_id": "sha256:4994640c35a41ca421ccdaf1a6261f1fcf48bf01d938584119c1e42d36ca23b7"
+    },
+    "real": {
+      "run_id": "ffbc9007-a523-495f-a7e3-35cb0b5ac6fe",
+      "occurrence_id": "d42c193d-9568-4451-9fff-f53e75275520",
+      "date": "2026-11-12",
+      "plan_revision": 2,
+      "mode": "scheduled",
+      "logic_clock": "2026-11-12T11:15:00+00:00",
+      "input_digest": "sha256:d4287e4e211d44b52f5cc635a004c6015c4e4bf55518772b4359782d4d4e3948",
+      "dataset_id": "sha256:4db3835f1cece2857eb4819be3dd61e0fdec23e90ef4528f3054b2aafd101df0",
+      "result_hash": "sha256:e73772ca52cc366c6f811a7c1967b53b708f824c26e1ec3ee9c7e73e1591ac97",
+      "technical_run_id": "sha256:52be8aa03a91a642868de9b944d289992c57dda2d57cb06c527727b6b2b971a1"
+    }
+  }
+}

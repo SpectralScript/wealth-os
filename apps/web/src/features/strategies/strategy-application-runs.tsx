@@ -13,7 +13,7 @@ import { dispatchStrategy, fetchStrategyRuns, type StrategyApplication } from "@
 
 import { Pager } from "@/components/ui/cursor-pager";
 
-function runHref(runId: string) {
+export function runHref(runId: string) {
   return `/tasks/runs?operation=strategy.run&runId=${encodeURIComponent(runId)}#run-detail`;
 }
 

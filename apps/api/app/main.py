@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.error_handlers import register_api_error_handlers
 from app.api.v1.auth import router as auth_router
+from app.api.v1.automation_plans import router as automation_plans_router
 from app.api.v1.broker_statement_imports import router as broker_statement_imports_router
 from app.api.v1.corporate_actions import router as corporate_actions_router
 from app.api.v1.dashboard import router as dashboard_router
@@ -189,6 +190,7 @@ def create_app() -> FastAPI:
     app.include_router(settings_router, prefix=settings.api_v1_prefix)
     app.include_router(strategy_versions_router, prefix=settings.api_v1_prefix)
     app.include_router(strategy_applications_router, prefix=settings.api_v1_prefix)
+    app.include_router(automation_plans_router, prefix=settings.api_v1_prefix)
     app.include_router(system_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
 

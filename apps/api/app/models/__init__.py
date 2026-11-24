@@ -1,4 +1,5 @@
 from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
+from app.models.automation_plan import AutomationOccurrence, AutomationPlan
 from app.models.broker import (
     BrokerAccountBinding,
     BrokerConnection,
@@ -111,6 +112,8 @@ __all__ = [
     "FixedDataAccessReference",
     "ProgramRunRecord",
     "AuditLog",
+    "AutomationOccurrence",
+    "AutomationPlan",
     "Account",
     "AccountLedgerSnapshot",
     "BrokerAccountBinding",

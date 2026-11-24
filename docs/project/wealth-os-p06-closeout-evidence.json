@@ -1,0 +1,173 @@
+{
+  "schema_version": "wealth-os.p06-closeout/v1",
+  "date": "2026-11-25",
+  "core_status": "accepted_source_development",
+  "stage_status": "continuous_simulation_not_admitted",
+  "worktree": {
+    "branch": "feat/wealth-quant-integration",
+    "wealth_os_base": "92b752f58fc4e4df7bf51c4047cd69d02a095b6b",
+    "wealth_os_initial_changed_paths": 88,
+    "wealth_quant_initial_changed_paths": 62,
+    "preexisting_worktree_paths_preserved": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "3c7b03caa3e65ddc634e4696b3418380f5ff14be3bf168cce939bd719303ff11",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "initial_source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "frozen_uv_sync_packages_audited": 107,
+    "release_wheel_verified": false
+  },
+  "previous_rounds": {
+    "OS-P06-S01": {
+      "manifest": "wealth-os-automation-plans-evidence.json",
+      "manifest_sha256": "387d33675ed58e2991a901a9292155ec2048c414b233a730d5b5c72a3d74e407",
+      "verified_files": 7,
+      "historical_status": "accepted_source_development"
+    },
+    "OS-P06-S02": {
+      "manifest": "wealth-os-automation-scheduling-evidence.json",
+      "manifest_sha256": "ca0fe5e82a5686f3f755b2c2c90bf264540cac69fcdca162262ae49982676077",
+      "verified_files": 8,
+      "historical_status": "accepted_source_development"
+    },
+    "OS-P06-S03": {
+      "manifest": "wealth-os-continuous-simulation-evidence.json",
+      "manifest_sha256": "8d2f7a83f34ac01b09d8bc575a28d30abc868a1ce16a73df4be0ef9a1549840c",
+      "verified_files": 2,
+      "historical_status": "blocked_public_contract"
+    },
+    "OS-P06-S04": {
+      "manifest": "wealth-os-automation-notices-evidence.json",
+      "manifest_sha256": "ab8137ddc5dbe62af5208e7fde29487aff2506be1af3216b92e9869ff2e39847",
+      "verified_files": 6,
+      "historical_status": "accepted_source_development"
+    },
+    "OS-P06-S05": {
+      "manifest": "wealth-os-automation-recovery-rehearsal-evidence.json",
+      "manifest_sha256": "d728279e5cc5d5d0ad597def7c8fa164cb1205a56023c06f89f9803e04fd0736",
+      "verified_files": 2,
+      "historical_status": "accepted_source_development"
+    },
+    "OS-P06-S06": {
+      "manifest": "wealth-os-automation-cycle-acceptance-evidence.json",
+      "manifest_sha256": "61ef1b6821af27bf18ca996203da0a7acd20b0436331736aae7b7f5cd1ba387c",
+      "verified_files": 11,
+      "historical_status": "accepted_source_development"
+    }
+  },
+  "checks": {
+    "api_related": {
+      "tests": 138,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 34,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "wealth_quant": {
+      "tests": 72,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web": {
+      "tests": 284,
+      "files": 64,
+      "lint": "passed",
+      "typecheck": "passed"
+    },
+    "ruff_and_mypy": "passed",
+    "openapi_and_project_policy": "passed",
+    "consumption_inventory": "passed",
+    "chrome": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "真实配置从 11 月 12 日的计划触发回链原生结果，固定来源和内容摘要一致。",
+        "窄屏用键盘从通知定位迟到日历的错过记录，跨账号读取被拒绝。"
+      ],
+      "errors": []
+    },
+    "isolated_runtime": {
+      "alembic_head": "20261124_0146",
+      "successful_operations": {
+        "data.prepare": "SUCCEEDED",
+        "dataset.create": "SUCCEEDED",
+        "strategy.run": "SUCCEEDED"
+      },
+      "occurrences": [
+        {
+          "id": "ecce539c-a3c6-445e-929d-3b1678e86ff5",
+          "status": "submitted"
+        },
+        {
+          "id": "61689fd6-a09b-40ee-a222-5e38225d9e5e",
+          "status": "missed",
+          "run_id": null
+        }
+      ],
+      "native_result_hash": "sha256:c2530fd094c3f7a374644767d6c7f05bb917f9c2b5920f94482d4a2d423eead4",
+      "beat_task_observed": true
+    },
+    "api_full": {
+      "tests": 912,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "open_issues": [
+    {
+      "id": "SIM-G01",
+      "owner": "WealthQuant",
+      "blocks": [
+        "OS-P06-S03"
+      ],
+      "required": "从已验真的父制品接受下一批固定原生信号和会话，保留实际持仓、可卖批次、现金及可回查的父子链。"
+    }
+  ],
+  "boundaries": {
+    "archive": "已授权沪市单证券历史归档",
+    "live_provider_fetch_verified": false,
+    "production_deploy_verified": false
+  },
+  "next_core_round": "OS-P08-S01",
+  "evidence_files": {
+    "wealth-os-p06-closeout.md": "3c7b16924f61165f60dba69eab8d5ff375cfba3fa02e48569a9e529f8975acda",
+    "wealth-os-automation-plans.md": "d28859c215ed04112ecbbb67dba5fba1efbc19567ef4bd1d02b8a083421c2b0d",
+    "wealth-os-automation-scheduling.md": "2a0dedf58755894b410e24009932b477e2834d7916a0129c18b768f1f7bed961",
+    "wealth-os-continuous-simulation.md": "14253845bb479ddfff6c3cd74da6774b46a93a566707e03593c52523e0ac2125",
+    "evidence/os-p06-closeout/browser-real.json": "4ef297f4da81e8bee55c8e7b61028d4be448c4238e2ab13f2afc1b6aee80acb7",
+    "evidence/os-p06-closeout/desktop-real-trigger.png": "a11b17a53a71f837fc92723c6c47ad9aa9b89410a923b072d1c68342b1d3a22e",
+    "evidence/os-p06-closeout/headless-cleanup.json": "8889c265354815fad06e9e898261ce353dd0e2e8c294af763293903f97d9ff2f",
+    "evidence/os-p06-closeout/late-mobile.png": "154146897e5e0bd4fe7ee51e4b9c833b7f7dfadb0ff837e0d18e8417b9ce077d",
+    "evidence/os-p06-closeout/late-result.json": "954b861d5a6976e4aa59e74c0659c56ddc99a21d619a677f03e350746ead13a8",
+    "evidence/os-p06-closeout/qa-summary.json": "1461fdc27f57b18ca1deb1240e5e1f31ec6c5ff32c4e47eb6a81bfb2f6e9e5ea",
+    "evidence/os-p06-closeout/real-result.json": "ebd80f645f21ef1405a4a8be20bcb9f9f315d3cfdc7c4bbdefc0d9a57f1af532",
+    "evidence/os-p06-closeout/sim-gap.json": "c73985d5848d0f9f6860192824d7662f2ef1f924333d05de0bd581c006bd9d24",
+    "evidence/os-p06-closeout/sim-prefix.json": "b2d6c6f56b277b07df8e15031a9b5a609a31f599f05e69d3cb622c4be6895cc1",
+    "evidence/os-p06-closeout/sim-prefix.py": "9bb286a821d102ce653e5555c1678b783b3aa278e6584bcb9f32ef1324d3b4ba"
+  }
+}

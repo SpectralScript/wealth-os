@@ -14,7 +14,7 @@ from app.application.program_run_worker import (
     claim,
     heartbeat,
 )
-from app.application.program_runs import submit_execution
+from app.application.program_runs import ExecutionEnvironmentError, submit_execution
 from app.core.time import now_china
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.isolation import IsolationUnavailable
@@ -106,6 +106,45 @@ def test_persisted_orphan_restores_same_attempt_without_computing(database, monk
     with sessions() as db:
         with pytest.raises(LeaseLostError):
             heartbeat(SqlExecutionRepository(db), record.run.run_id, "old-token", clock())
+
+
+def test_upgrade_recovers_verified_orphan_and_blocks_old_profile_reexecution(database, monkeypatch):
+    clock = Clock()
+    monkeypatch.setattr("app.infrastructure.program_runs.worker.now_china", clock)
+    orphan = seed(database, clock, True)
+    sessions = sessionmaker(database)
+    with sessions() as db:
+        queued, _ = submit_execution(
+            SqlExecutionRepository(db),
+            FixedEnvironmentCatalog(),
+            owner="alice",
+            active=True,
+            command=replace(command(), idempotency_key="upgrade-queued"),
+            now=clock(),
+            queue="research",
+        )
+
+    def obsolete(_self, _profile_id):
+        raise ExecutionEnvironmentError("旧执行配置已下线。")
+
+    monkeypatch.setattr(FixedEnvironmentCatalog, "resolve", obsolete)
+    results = Results(saved=True)
+    assert reap_expired(sessions, cleanup=lambda _: True, results=results) == 1
+    restored = get(database, orphan.run.run_id)
+    assert restored.run.status == "SUCCEEDED" and len(restored.run.attempts) == 1
+    assert restored.result_reference == REF and results.reads == 1
+    assert restored.environment_json == orphan.environment_json
+    assert restored.input_json == orphan.input_json
+
+    executor = Executor()
+    execute_run(sessions, queued.run.run_id, executor, worker="new-version")
+    blocked = get(database, queued.run.run_id)
+    assert blocked.run.status == "FAILED" and executor.calls == 0
+    assert blocked.run.failures[-1].code == "environment_mismatch"
+    assert (
+        blocked.environment_json == queued.environment_json
+        and blocked.input_json == queued.input_json
+    )
 
 
 def test_memory_loss_gets_new_attempt_and_obeys_backoff(database, monkeypatch):

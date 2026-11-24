@@ -32,15 +32,15 @@ export function StrategyApplicationHistory({ token, owner, canDispatch }: {
     retry: false,
   });
 
-  return <Card>
+  return <Card id="strategy-application-history">
     <CardHeader className="flex flex-wrap items-center justify-between gap-2">
       <CardTitle>我的策略执行申请</CardTitle>
-      <Button type="button" variant="outline" aria-expanded={expanded} aria-controls="strategy-application-history"
+      <Button type="button" variant="outline" aria-expanded={expanded} aria-controls="strategy-application-history-content"
         onClick={() => setExpanded(!expanded)}>
         {expanded ? "收起申请列表" : "查看申请列表"}
       </Button>
     </CardHeader>
-    <CardContent id="strategy-application-history" hidden={!expanded} className={expanded ? "flex min-w-0 flex-col gap-4" : undefined}>
+    <CardContent id="strategy-application-history-content" hidden={!expanded} className={expanded ? "flex min-w-0 flex-col gap-4" : undefined}>
       {expanded && applications.isPending ? <LoadingState>正在读取策略申请</LoadingState> : null}
       {applications.isError ? <ApiErrorAlert error={applications.error} onRetry={() => void applications.refetch()} /> : null}
       {applications.data && !applications.data.items.length ? (

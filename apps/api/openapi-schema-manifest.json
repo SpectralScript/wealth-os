@@ -206,6 +206,288 @@
         ]
       }
     },
+    "/api/v1/automation-plans": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_plans_api_v1_automation_plans_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationPlanPage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "create_plan_api_v1_automation_plans_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationPlanSpec"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationPlanRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/automation-plans/{plan_id}/availability": {
+      "put": {
+        "deprecated": false,
+        "operation_id": "set_availability_api_v1_automation_plans__plan_id__availability_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationAvailability"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationPlanRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/automation-plans/{plan_id}/notices": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "plan_notices_api_v1_automation_plans__plan_id__notices_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationNotices"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/automation-plans/{plan_id}/occurrences": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "occurrences_api_v1_automation_plans__plan_id__occurrences_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationOccurrencePage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/automation-plans/{plan_id}/occurrences/{occurrence_id}/backfill": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "backfill_api_v1_automation_plans__plan_id__occurrences__occurrence_id__backfill_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "occurrence_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationOccurrenceRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/automation-plans/{plan_id}/preview": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "preview_api_v1_automation_plans__plan_id__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationPreviewRequest"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AutomationPreview"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/broker-statement-imports": {
       "get": {
         "deprecated": false,
@@ -8866,6 +9148,597 @@
         "size_bytes",
         "created_at",
         "verified"
+      ],
+      "type": "object"
+    },
+    "AutomationAvailability": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "revision": {
+          "maximum": 2147483646.0,
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "enabled"
+      ],
+      "type": "object"
+    },
+    "AutomationBudget": {
+      "additionalProperties": false,
+      "properties": {
+        "memory_mb": {
+          "maximum": 16384.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "wall_seconds": {
+          "maximum": 3600.0,
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wall_seconds",
+        "memory_mb"
+      ],
+      "type": "object"
+    },
+    "AutomationCalculationRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "plan_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "profile_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "strategy_plan": {
+          "$ref": "#/components/schemas/StrategyExecutionPlan"
+        }
+      },
+      "required": [
+        "plan_id",
+        "revision",
+        "profile_id",
+        "strategy_plan",
+        "snapshot_hash"
+      ],
+      "type": "object"
+    },
+    "AutomationNotice": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "data_stale",
+            "input_not_ready",
+            "missed",
+            "consecutive_failures",
+            "result_unavailable"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "occurrence_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "reason_code": {
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scheduled_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "reason_code",
+        "message",
+        "occurred_at",
+        "occurrence_id",
+        "scheduled_date"
+      ],
+      "type": "object"
+    },
+    "AutomationNotices": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/AutomationNotice"
+          },
+          "type": "array"
+        },
+        "latest_timing": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/AutomationTiming"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "AutomationOccurrencePage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/AutomationOccurrenceRead"
+          },
+          "type": "array"
+        },
+        "next_before": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_before"
+      ],
+      "type": "object"
+    },
+    "AutomationOccurrenceRead": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar_query_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "execution_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "missed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missed_outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "scheduled",
+                "backfill"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "phase": {
+          "enum": [
+            "waiting",
+            "skipped",
+            "missed",
+            "submitted"
+          ],
+          "type": "string"
+        },
+        "plan_revision": {
+          "type": "integer"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scheduled_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "scheduled_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "submitted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "plan_revision",
+        "scheduled_date",
+        "scheduled_at",
+        "deadline_at",
+        "observed_at",
+        "phase",
+        "outcome",
+        "message",
+        "calendar_query_hash",
+        "missed_at",
+        "missed_outcome",
+        "submitted_at",
+        "execution_revision",
+        "mode",
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "AutomationPlanPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/AutomationPlanRead"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "AutomationPlanRead": {
+      "additionalProperties": false,
+      "properties": {
+        "application_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "spec": {
+          "$ref": "#/components/schemas/AutomationPlanSpec"
+        },
+        "spec_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "strategy_version_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "spec",
+        "spec_hash",
+        "strategy_version_id",
+        "application_hash",
+        "enabled",
+        "revision",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "AutomationPlanSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "application_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "budget": {
+          "$ref": "#/components/schemas/AutomationBudget"
+        },
+        "calendar_id": {
+          "enum": [
+            "sse_a_share",
+            "szse_a_share"
+          ],
+          "type": "string"
+        },
+        "calendar_reference_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "calendar_version_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "deadline": {
+          "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+          "type": "string"
+        },
+        "frequency": {
+          "enum": [
+            "trading_daily",
+            "weekly"
+          ],
+          "type": "string"
+        },
+        "input_policy": {
+          "const": "fixed_require_previous_session",
+          "default": "fixed_require_previous_session",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "scheduled_time": {
+          "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+          "type": "string"
+        },
+        "timezone": {
+          "const": "Asia/Shanghai",
+          "default": "Asia/Shanghai",
+          "type": "string"
+        },
+        "weekday": {
+          "anyOf": [
+            {
+              "maximum": 5.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "application_id",
+        "calendar_reference_id",
+        "calendar_version_id",
+        "calendar_id",
+        "frequency",
+        "scheduled_time",
+        "deadline",
+        "profile_id",
+        "budget"
+      ],
+      "type": "object"
+    },
+    "AutomationPreview": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "calendar_query_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "disabled",
+            "off_schedule",
+            "before_window",
+            "deadline_passed",
+            "calendar_unavailable",
+            "market_closed",
+            "environment_unavailable",
+            "data_stale",
+            "input_not_ready",
+            "ready"
+          ],
+          "type": "string"
+        },
+        "request": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/AutomationCalculationRequest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scheduled_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "scheduled_at",
+        "deadline_at",
+        "outcome",
+        "message"
+      ],
+      "type": "object"
+    },
+    "AutomationPreviewRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "type": "object"
+    },
+    "AutomationTiming": {
+      "additionalProperties": false,
+      "properties": {
+        "execution_ms": {
+          "type": "integer"
+        },
+        "mode": {
+          "enum": [
+            "scheduled",
+            "backfill"
+          ],
+          "type": "string"
+        },
+        "queue_ms": {
+          "type": "integer"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "scheduled_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "trigger_delay_ms": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run_id",
+        "scheduled_date",
+        "mode",
+        "trigger_delay_ms",
+        "queue_ms",
+        "execution_ms"
       ],
       "type": "object"
     },

@@ -18,6 +18,7 @@ import { useSession } from "@/features/auth/session-context";
 import { ApiClientError } from "@/lib/api/core";
 import { fetchStrategyDirectory, registerStrategyVersion, setStrategyAvailability, type StrategyVersion } from "@/lib/api/strategy-versions";
 
+import { AutomationPlansPanel } from "./automation-plans-panel";
 import { ModelDecisionPanel } from "./model-decision-panel";
 import { StrategyApplicationHistory } from "./strategy-application-history";
 import { StrategyExecutionPanel } from "./strategy-execution-panel";
@@ -189,6 +190,7 @@ function Directory({ token, owner }: { token: string; owner: string }) {
           }} />
       ) : null}
       <StrategyApplicationHistory token={token} owner={owner} canDispatch={directory.can_manage} />
+      <AutomationPlansPanel token={token} owner={owner} canManage={directory.can_manage} />
     </>
   );
 }

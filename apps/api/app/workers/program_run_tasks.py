@@ -4,6 +4,7 @@ import socket
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal
+from app.infrastructure.program_runs.automation import automation_scheduler
 from app.infrastructure.program_runs.isolation import DockerSandbox
 from app.infrastructure.program_runs.preparation import PlatformExecutor
 from app.infrastructure.program_runs.results import ManagedResults
@@ -36,3 +37,9 @@ def maintain_program_runs_task() -> None:
         results=ManagedResults(get_settings().program_run_result_root),
     )
     relay(SessionLocal, CeleryJobDispatcher().dispatch_program_run)
+
+
+@celery_app.task(name="wealth_os.program_run.schedule", acks_late=True)  # type: ignore[untyped-decorator]
+def schedule_program_runs_task() -> None:
+    if get_settings().program_run_dispatch_enabled:
+        automation_scheduler().tick()

@@ -133,11 +133,18 @@ class SqlExecutionRepository:
                 action="program_run.submitted",
                 entity_type="ProgramRun",
                 entity_id=run.run_id,
-                message="已登记风险执行请求，尚未派发。",
+                message="已登记周期策略运行，等待宿主派发。"
+                if run.automation_plan_ref
+                else "已登记风险执行请求，尚未派发。",
                 details={
                     "fingerprint": run.fingerprint,
                     "request_hash": record.request_hash,
                     "attempt": 1,
+                    **(
+                        {"automation_plan_ref": run.automation_plan_ref}
+                        if run.automation_plan_ref
+                        else {}
+                    ),
                 },
             )
         )

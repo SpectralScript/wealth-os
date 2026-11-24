@@ -30,6 +30,7 @@ celery_app.conf.update(
     worker_prefetch_multiplier=1,
 )
 celery_app.conf.beat_schedule = {
+    "schedule-program-runs": {"task": "wealth_os.program_run.schedule", "schedule": 30.0},
     "maintain-program-runs": {"task": "wealth_os.program_run.maintain", "schedule": 10.0},
     "rebuild-daily-performance": {
         "task": "wealth_quant.performance.rebuild_daily",

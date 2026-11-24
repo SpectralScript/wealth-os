@@ -22,6 +22,106 @@ export type OpenApiSchemas = {
     uri: string;
     verified: boolean;
   };
+  "AutomationAvailability": {
+    enabled: boolean;
+    revision: number;
+  };
+  "AutomationBudget": {
+    memory_mb: number;
+    wall_seconds: number;
+  };
+  "AutomationCalculationRequest": {
+    plan_id: string;
+    profile_id: string;
+    revision: number;
+    snapshot_hash: string;
+    strategy_plan: OpenApiSchemas["StrategyExecutionPlan"];
+  };
+  "AutomationNotice": {
+    id: string;
+    kind: "data_stale" | "input_not_ready" | "missed" | "consecutive_failures" | "result_unavailable";
+    message: string;
+    occurred_at: string;
+    occurrence_id: string;
+    reason_code: string;
+    run_id?: string | null;
+    scheduled_date: string;
+  };
+  "AutomationNotices": {
+    items: Array<OpenApiSchemas["AutomationNotice"]>;
+    latest_timing?: OpenApiSchemas["AutomationTiming"] | null;
+  };
+  "AutomationOccurrencePage": {
+    items: Array<OpenApiSchemas["AutomationOccurrenceRead"]>;
+    next_before: string | null;
+  };
+  "AutomationOccurrenceRead": {
+    calendar_query_hash: string | null;
+    deadline_at: string;
+    execution_revision: number | null;
+    id: string;
+    message: string;
+    missed_at: string | null;
+    missed_outcome: string | null;
+    mode: "scheduled" | "backfill" | null;
+    observed_at: string;
+    outcome: string;
+    phase: "waiting" | "skipped" | "missed" | "submitted";
+    plan_revision: number;
+    run_id: string | null;
+    scheduled_at: string;
+    scheduled_date: string;
+    submitted_at: string | null;
+  };
+  "AutomationPlanPage": {
+    items: Array<OpenApiSchemas["AutomationPlanRead"]>;
+    next_cursor: string | null;
+  };
+  "AutomationPlanRead": {
+    application_hash: string;
+    created_at: string;
+    enabled: boolean;
+    id: string;
+    revision: number;
+    spec: OpenApiSchemas["AutomationPlanSpec"];
+    spec_hash: string;
+    strategy_version_id: string;
+  };
+  "AutomationPlanSpec": {
+    application_id: string;
+    budget: OpenApiSchemas["AutomationBudget"];
+    calendar_id: "sse_a_share" | "szse_a_share";
+    calendar_reference_id: string;
+    calendar_version_id: string;
+    deadline: string;
+    frequency: "trading_daily" | "weekly";
+    input_policy?: "fixed_require_previous_session";
+    name: string;
+    profile_id: string;
+    scheduled_time: string;
+    timezone?: "Asia/Shanghai";
+    weekday?: number | null;
+  };
+  "AutomationPreview": {
+    at: string;
+    calendar_query_hash?: string | null;
+    deadline_at: string;
+    message: string;
+    outcome: "disabled" | "off_schedule" | "before_window" | "deadline_passed" | "calendar_unavailable" | "market_closed" | "environment_unavailable" | "data_stale" | "input_not_ready" | "ready";
+    request?: OpenApiSchemas["AutomationCalculationRequest"] | null;
+    scheduled_at: string;
+  };
+  "AutomationPreviewRequest": {
+    at: string;
+  };
+  "AutomationTiming": {
+    execution_ms: number;
+    mode: "scheduled" | "backfill";
+    queue_ms: number;
+    run_id: string;
+    scheduled_date: string;
+    trigger_delay_ms: number;
+  };
   "BacktestDrawdownEpisode": {
     peak_date: string | null;
     recovery_date: string | null;

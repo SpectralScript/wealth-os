@@ -87,12 +87,17 @@ def submit_execution(
     queue: str,
     storage_available: bool = True,
     check_access: Callable[[ExecutionRecord], None] | None = None,
+    automation_plan_ref: str | None = None,
+    commit: bool = True,
 ) -> tuple[ExecutionRecord, bool]:
     if not active:
         raise ExecutionForbiddenError("当前用户不可提交执行请求。")
     existing = repository.by_key(owner, command.idempotency_key)
     if existing:
-        if existing.request_hash != command.request_hash:
+        if (
+            existing.request_hash != command.request_hash
+            or existing.run.automation_plan_ref != automation_plan_ref
+        ):
             raise IdempotencyConflictError("同一幂等键对应了不同输入或环境，请使用新键。")
         if check_access is not None:
             check_access(existing)
@@ -159,7 +164,7 @@ def submit_execution(
         idempotency_namespace=f"{operation}:{owner}",
         idempotency_key=command.idempotency_key,
         correlation_id=str(uuid4()),
-        automation_plan_ref=None,
+        automation_plan_ref=automation_plan_ref,
         max_attempts=max_attempts,
         required_artifact_kinds=frozenset(),
     )
@@ -175,9 +180,13 @@ def submit_execution(
     if check_access is not None:
         check_access(requested)
     stored = repository.insert(requested)
-    if stored.request_hash != command.request_hash:
+    if (
+        stored.request_hash != command.request_hash
+        or stored.run.automation_plan_ref != automation_plan_ref
+    ):
         raise IdempotencyConflictError("同一幂等键对应了不同输入或环境，请使用新键。")
-    repository.commit()
+    if commit:
+        repository.commit()
     return stored, stored.run.run_id != run.run_id
 
 

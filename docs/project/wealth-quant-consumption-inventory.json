@@ -1,8 +1,8 @@
 {
   "schema_version": "wealth-os.quant-consumption-inventory/v1",
-  "status": "p05_closed",
+  "status": "p06_s04_completed",
   "observed_at": "2026-11-24",
-  "wealth_os_head": "0521a832eb1604bfecae11aada432ae4a2df15a6",
+  "wealth_os_head": "92b752f58fc4e4df7bf51c4047cd69d02a095b6b",
   "wealth_quant_head": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
   "pinned": {
     "filename": "wealth_quant-0.1.0a6-py3-none-any.whl",
@@ -827,6 +827,11 @@
           "file": "apps/api/app/application/input_configuration.py",
           "line": 315,
           "expression": "self.gateway.describe_data_version"
+        },
+        {
+          "file": "apps/api/app/cli/data_platform.py",
+          "line": 91,
+          "expression": "get_quant_gateway().describe_data_version"
         }
       ]
     },
@@ -1004,6 +1009,11 @@
       "signature": "self, request: QuantDatasetInspectionRequest",
       "return_type": "Mapping[str, object]",
       "call_sites": [
+        {
+          "file": "apps/api/app/application/automation_plans.py",
+          "line": 393,
+          "expression": "self.applications.gateway.require_dataset_ready"
+        },
         {
           "file": "apps/api/app/application/input_configuration.py",
           "line": 541,
@@ -1327,7 +1337,7 @@
       "call_sites": [
         {
           "file": "apps/api/app/api/v1/program_runs.py",
-          "line": 423,
+          "line": 424,
           "expression": "get_quant_gateway().describe_fixed_backtest"
         }
       ]
@@ -1349,7 +1359,7 @@
       "call_sites": [
         {
           "file": "apps/api/app/cli/data_platform.py",
-          "line": 36,
+          "line": 43,
           "expression": "get_quant_gateway().freeze_backtest_market"
         },
         {
@@ -1552,9 +1562,9 @@
     "apps/web/src/features/data-platform/standard-data-item-management.tsx": "4ef961f0c682464eec3bddcd654ad22ccc04209885f0a8e216d22f4b3e9819d9",
     "apps/api/app/core/api_errors.py": "eb736f8fc0afbd6d9a626daca036d1d6be4490afda9db5308e646b8909c3208c",
     "apps/api/app/api/dependencies/data_platform.py": "3e90c42f32281c85e07fd74c38cf010047ef17d079ab6820b62d57d5503916c5",
-    "apps/api/app/models/__init__.py": "d125468d573d27cefebc1b1b214ef81bf1bc2948a21f1d0fbd7f30cf813fd5fd",
+    "apps/api/app/models/__init__.py": "af4a3e07790fee4bbde41de00989bc91913db54d4ab2bbbd92e8ef9849658ce6",
     "apps/api/alembic/versions/20261024_0133_fixed_data_access.py": "fd2a44c26dc59030bee52caa358fe2d0212d7f301f1c65049b00c13ee94cfa1b",
-    "apps/api/tests/test_migrations.py": "0ee04135ad30364e7877233a3b3960121fed5f8adee37ffebde8afcba6a3d19a",
+    "apps/api/tests/test_migrations.py": "838b735297a6e13563de8d799fff2fb06df190882997230c9a37f2b9e0011869",
     "apps/api/tests/fixtures/wealth_os/fixed_data_browser/expected.json": "c60d32c869d0dd1abd8d5a111a276b83f959363a1dd4012c2ceee068b9de3831",
     "apps/web/src/features/data-platform/data-assets-workspace.tsx": "2cf0c03fc36d40fee8d16229edd5187bc5c35f55c4cc6c5458e659b589b735ab",
     "apps/web/src/features/data-platform/standard-data-dialog-frame.tsx": "3c120878c43baf19a87bc33920c64c05832e0f9347533caab718027182c17a35",
@@ -1583,8 +1593,8 @@
     "apps/api/tests/fixtures/wealth_os/input_inspection/expected.json": "09ff946ff65bd00eb1d4b9f43f41defeb18ef18f318b002c6cd4542c5355cab5",
     "apps/web/src/features/data-platform/input-inspection-panel.tsx": "5ecd4da6ccd3c7f0b5e81561300b81b541d85a279c1a16b54384fd8783a934e5",
     "apps/web/src/features/data-platform/input-inspection-panel.test.tsx": "225cfa552ceff5b0ea2f795e6d08c4ebc443231bb2a973fcf350af6bf8fe80ac",
-    "apps/api/app/api/v1/program_runs.py": "427b554ecda8896e1823c708640c81aefabeda7f98a0bd243b01aa79bdab4e1b",
-    "apps/api/app/application/program_runs.py": "a32ee7dc242388904295a5531cd5892d0f091750f213c650993a073dc80e1667",
+    "apps/api/app/api/v1/program_runs.py": "03827e8689ea9e49bc5085689f49a466781630f9805e9873623a96a52a34d1ae",
+    "apps/api/app/application/program_runs.py": "b66e4de79667a21bd72fc5a931c2eed43ce8ec9997cba84b672eaf2f5059cb8f",
     "apps/api/app/infrastructure/program_runs/catalog.json": "b4bc46dfe4addb9269a8095155b7815e460b15cfa36d9982e9575ccb4b9c6ef4",
     "apps/api/app/infrastructure/program_runs/catalog.py": "15889e0d3c21e362e390092540117b42f0fa438a72b15b19a100d2123619edef",
     "apps/api/app/infrastructure/program_runs/child.py": "f6770d0606267818de9d3a2dd691b99e8929ac5cf2eb74a0aebaec545144d11b",
@@ -1598,8 +1608,8 @@
     "apps/web/src/features/program-runs/run-detail.tsx": "e14e1daeef6ca8ad37fb547358719f7f5167266dc39ad18a2c6be37dcdbf8e5f",
     "apps/web/src/features/program-runs/runs-workspace.tsx": "0aabee9d06e0d575ff9bb97fbd6ad60b1a93f3239d6f482e45d990b5091e4780",
     "apps/web/src/types/data-platform.ts": "7343f5f00f6bf013290dd0a7cf54e1431eaf8f30ae5cf538ef5f403418170b1e",
-    "apps/web/src/types/openapi.generated.ts": "84e4ec7ebb69e2ac97f035a3ee8f54da51a73fa9d6a6a073c413d36ac9e09e61",
-    "scripts/verify_wealth_os_m6_20_database_structure_cleanup.py": "22f311f6b226ae6275e70c91b166884b1156f24014d0b558fe88f7515b38ac91",
+    "apps/web/src/types/openapi.generated.ts": "6a0d431ecbcc8c444cf80463ceb313e52c9166dd3f067489479f4b7ebed53ce4",
+    "scripts/verify_wealth_os_m6_20_database_structure_cleanup.py": "53bc068753875629039524437c57bb7091565f86a69b756c0076343ccacec967",
     "apps/api/app/application/dataset_execution.py": "6d69844bc2335b2b94d0602ed3c7881a2d177d9f3aec176c9f490b5abc897693",
     "apps/api/app/domain/dataset_execution.py": "06f21ff654d5e650f9a53e45bb4bc871dc276d3f86a07b4f7361300b238d822d",
     "apps/api/app/infrastructure/wealth_quant/dataset_execution.py": "2d93c9788b0cee1764fd577d2ef0d6f80fe09c421d1c0f12fed82d61a8386bce",
@@ -1666,13 +1676,13 @@
     "apps/api/app/infrastructure/strategy_packages.py": "8ffbd550b2f902cba26665a03034ba6407b15e8eb6852b09fc4f29d883a6d25b",
     "apps/api/app/application/strategy_versions.py": "981c323c89e3b331ae9580c898c91ce772e7d72bf4edba56ec59aa8fd90a8e4a",
     "apps/api/app/api/v1/strategy_versions.py": "68b127afb429b1ba36834b5b6ee2ac39ad8cc2953f5e7f79448478ecb6479411",
-    "apps/web/src/features/strategies/strategy-directory-workspace.tsx": "c9453d433591b8234c63fb52a43715ac839f599cef7d7ba3c5f2395b30afd289",
-    "apps/api/app/application/strategy_applications.py": "effe73a81f09697c4f67e26c744164c328190e3d46a00d80cb5199c926ffe407",
+    "apps/web/src/features/strategies/strategy-directory-workspace.tsx": "90edbcaf5f93dcea877e5d76c621a31305ae2040967e1b48b265b5c9c7c987a2",
+    "apps/api/app/application/strategy_applications.py": "7b7354cfd5f63381ad4b0cb43dc4d805acb19b6c4086bb9cbb2dd937a5955437",
     "apps/api/app/api/v1/strategy_applications.py": "a66f1178335a06cab8b9cb6e24e359e5b43b7e08e5b20102aeed5ddc425882b4",
     "apps/web/src/features/strategies/strategy-execution-panel.tsx": "bc6e4124572016bbd926f10baf8b17a652aaa09176937456610763a1c91e76a7",
     "apps/api/app/domain/strategy_runs.py": "0c5b1f99cd883e26db1b9b8ddceb81d92a8d6f3079b558c82c45d1f203976294",
     "apps/api/app/infrastructure/wealth_quant/strategy_execution.py": "2e78d95c38327235449afbe455162573142257661fca5e14ed155bdc99861601",
-    "apps/api/app/infrastructure/program_runs/strategy.py": "e7a679c66a250226e19a4c4c68063323870057f730ad0e54e08d080798e423ed",
+    "apps/api/app/infrastructure/program_runs/strategy.py": "656db9734886ea21eee85aebfc59edeeece37577eae14b9522e4d04360142952",
     "apps/web/src/features/program-runs/strategy-result-facts.tsx": "a99ca1fdb999d821954c1de71025832eea2252a3749693b52a24b88fd07b24a8",
     "apps/api/app/domain/fixed_backtest.py": "38ff193499e72aaa1cb41e502dadfc4106d236a90543b6da9f9630d62018234b",
     "apps/api/app/infrastructure/wealth_quant/fixed_backtest.py": "ceda08ae9bcab8c8dcf7a678543f3bd6e5c44c2676e1ac9b66b77f6312d7c258",
@@ -1689,7 +1699,7 @@
     "apps/web/src/features/program-runs/strategy-comparison.tsx": "567d9cdd9d039b61a480f625f12bca95ab281374c04957dc344ea4e9a10103ed",
     "apps/web/src/lib/api/strategy-comparison.ts": "dc6128b1c87cefcf75e255b4f2786c98025ad35546dfbf8da3fbe4e97beaa2cc",
     "apps/api/app/infrastructure/wealth_quant/backtest_market.py": "a551cc6bd227f5bef709690f348a071db1bc62e554fca07935dda0b21d5de864",
-    "apps/api/app/cli/data_platform.py": "04b2f9a6955c6b357ba7fa9a09a0d944695e90b3b74287b83fa09cf6dc88c46e",
+    "apps/api/app/cli/data_platform.py": "3ed84ae18fd44a679f376d95fde946a70fd5b115df3c3da43a79eb69bc9d889c",
     "apps/api/app/infrastructure/wealth_quant/model_experiment.py": "4fa117f52bb91d0bb23c2717d13e12de4ab3ae45ab305e158f7e2a681b4ff813",
     "apps/api/app/application/model_experiments.py": "a1f3c4e5c5175bef0b0e360bab6ad548f739544a95fc77e4a5be8545bdaa187f",
     "apps/api/app/domain/model_experiments.py": "d8909dab795a68db1e38683a73429480d17b85b4b5d3e7d79e82da1b1b9b6799",
@@ -1721,7 +1731,21 @@
     "apps/web/src/lib/api/strategy-versions.ts": "6d8fed96808946e97e73d989dd4e810e4b301eb8f93258cc5fc8330dd3a3bcac",
     "apps/web/src/features/strategies/model-decision-panel.tsx": "0b75df30443285d21d00a2d4062a5dc7c0189b4ba8137a30e42e6146b4222dab",
     "apps/web/src/features/program-runs/strategy-model-facts.tsx": "f758c20d92adb3abee3921194663da388295af55ca511fa4a38e6219ae48ffee",
-    "apps/api/app/domain/strategy_comparison.py": "373f9c3f5b4e96d1253ad58a9ee4c5517b5bf43467325dfdaf46b70d98cfccad"
+    "apps/api/app/domain/strategy_comparison.py": "373f9c3f5b4e96d1253ad58a9ee4c5517b5bf43467325dfdaf46b70d98cfccad",
+    "apps/api/app/api/v1/automation_plans.py": "3016961f5d39ef745798e481023d1f4a7fc71697b79d9690a52f75aa3ea61234",
+    "apps/api/app/application/automation_plans.py": "5496984b75cb0dd80b35a19337e964f297c02ab0198728ca1e1de314a068176b",
+    "apps/api/app/domain/automation_plans.py": "70dd349206996b20d2133025eb3f6fc83d7475f61012d3751fcd3886443ddec4",
+    "apps/api/app/models/automation_plan.py": "f27ce4fe5821acbbc2d77bd556979f1d1a285c8f6ae2144fa3f0d921911aa775",
+    "apps/web/src/features/strategies/automation-plan-form.tsx": "a9db3b1ca62c9d57d438c2e23675ad946fb67451bdbd410d37c919aacce44ade",
+    "apps/web/src/features/strategies/automation-plans-panel.tsx": "87cf54bdcf3bbec6b750faf336cfc9b0f813426cacd4faffd96323dd8a70e86b",
+    "apps/web/src/lib/api/automation-plans.ts": "162be9284cb235e563b4a1d93bd51ecd344c35ab92048279a652b057d7d12e82",
+    "apps/api/app/application/automation_scheduler.py": "477259510fff5c3c734c1352c67525ad6fabf0efdd820c9ba680eca1b2cac031",
+    "apps/api/app/infrastructure/program_runs/automation.py": "deea8c21f8a8462536b2e46e8cad01ab815351e69a42742e7ee39b6de9a76dac",
+    "apps/api/app/workers/celery_app.py": "70d3e75815897693100ccdcd8abf7c25a84bd27edb402dc3d57d57649f0f06b1",
+    "apps/api/app/workers/program_run_tasks.py": "2846b6041b2ab4a77195c4f4ee0e0a49987673106bfb07d16dabbf669acec665",
+    "apps/web/src/features/strategies/automation-occurrences.tsx": "cc9cea2572bf3ae131695dbb31b7914dacb05833f7166d4bf295719b5a32f70a",
+    "apps/api/app/infrastructure/program_runs/automation_notices.py": "20f0b62be0c30fef6c99da420730a7112e46e48f82debab94d69473408feb1d3",
+    "apps/web/src/features/strategies/automation-notices.tsx": "6de823f3771ae72fa933d421a5735ca18c57f7c49ebfbf4dc43fa8531de37f5c"
   },
   "import_probe": {
     "schema_version": "wealth-os.quant-candidate-import-probe/v1",

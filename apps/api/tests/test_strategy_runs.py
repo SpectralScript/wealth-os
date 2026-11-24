@@ -45,7 +45,9 @@ def runtime_case(database, application_case, tmp_path, monkeypatch):
             CatalogPrincipal(f"user:{owner}", roles),
         )
 
-    monkeypatch.setattr("app.infrastructure.program_runs.strategy._service", applications)
+    monkeypatch.setattr(
+        "app.infrastructure.program_runs.strategy.strategy_service_for_owner", applications
+    )
     actor()
     preview = client.post(PATH + "/preflight", json=plan).json()
     response = client.post(

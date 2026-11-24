@@ -1,0 +1,9 @@
+{
+  "fixed_dataset_id": "sha256:5bace6003f09ccf6aaa463cbf31933e380964bdd3250157c295bb03ff03726da",
+  "ready": false,
+  "blockers": [
+    "没有待评估的特征"
+  ],
+  "calendar_present": true,
+  "prepared_reference_preserved": true
+}

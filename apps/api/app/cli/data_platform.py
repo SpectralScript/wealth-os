@@ -7,6 +7,9 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from app.api.dependencies.data_platform import get_fixed_data_browser
+from app.application.automation_plans import CALENDAR_ITEM
+from app.application.source_control_contracts import CatalogPrincipal
 from app.db.session import SessionLocal
 from app.domain.fixed_backtest import REAL_MARKET_ITEM, RealMarketSource
 from app.domain.risk_execution import canonical
@@ -26,6 +29,10 @@ def build_parser() -> argparse.ArgumentParser:
     market.add_argument("--owner-email", required=True)
     market.add_argument("--label", required=True)
     market.add_argument("--manifest", required=True, type=Path)
+    calendar = subparsers.add_parser("grant-trading-calendar", help="登记私有固定交易日历")
+    calendar.add_argument("--owner-email", required=True)
+    calendar.add_argument("--label", required=True)
+    calendar.add_argument("--version-id", required=True)
     return parser
 
 
@@ -80,6 +87,25 @@ def grant_backtest_market(owner_email: str, label: str, source: RealMarketSource
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "grant-trading-calendar":
+        detail = get_quant_gateway().describe_data_version(args.version_id)
+        if detail.kind != "standard" or detail.data_name != "trading_calendar":
+            raise SystemExit("须选择受管运行根目录中的标准交易日历版本。")
+        with SessionLocal() as db:
+            owner = db.scalar(
+                select(User.id).where(User.email == args.owner_email, User.is_active.is_(True))
+            )
+        if owner is None:
+            raise SystemExit("交易日历须登记给一个启用的平台账号。")
+        print(
+            get_fixed_data_browser().register(
+                CatalogPrincipal(f"user:{owner}", frozenset({"admin"})),
+                item_code=CALENDAR_ITEM,
+                version_id=args.version_id,
+                label=args.label.strip(),
+            )
+        )
+        return 0
     if args.command == "grant-backtest-market":
         with args.manifest.open("rb") as stream:
             body = stream.read(4097)

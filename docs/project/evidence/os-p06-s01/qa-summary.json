@@ -1,0 +1,48 @@
+{
+  "fixture": {
+    "application_id": "388b9bb8-fc44-4ff4-ba1a-cb67b7151860",
+    "calendar_reference_id": "74957d31-dfd2-480e-a1af-68f79bc06588",
+    "calendar_version_id": "sha256:2ea3ad00c7c1d5502e52c9ac4052c2243a400cafd2f10657990b2010d0f8bf1e",
+    "dataset_id": "sha256:a17cbf3c161e252642614c3383681f5013dc1a1558667581be86a03ab7066fc3",
+    "strategy_version_id": "f659e07f-b2d6-46a9-8801-ffd78a886add",
+    "tushare_calendar_version_id": "sha256:d976fcc168cfacef623e97e84efb79334d58b704e30e51e007894a955237992b",
+    "synthetic_calendar_published_at": "2026-09-21T00:00:00+00:00"
+  },
+  "plan_id": "95a041ee-28ea-41f7-a44a-331545b3ed72",
+  "plan_revisions": [
+    1,
+    2,
+    3
+  ],
+  "audit_events": 3,
+  "only_preexisting_setup_operations": {
+    "data.prepare": 2,
+    "dataset.create": 2
+  },
+  "calculation_request_created_in_preview_only": true,
+  "strategy_program_runs": 0,
+  "strategy_applications": 1,
+  "cross_account_status": 403,
+  "scenarios": {
+    "ready": {
+      "at": "2026-09-22T16:15:00+08:00",
+      "calendar_query_hash": "sha256:d028cdf62ac84e03a8e60c0bc181ef70394ef0c2cad7db193fd108ffaff51191"
+    },
+    "input_not_ready": {
+      "at": "2026-09-23T16:15:00+08:00",
+      "calendar_query_hash": "sha256:23b86f8ce094a8e262433996e89e69b78475d3666d60dee3995babacb06e5a91"
+    },
+    "market_closed": {
+      "at": "2026-09-26T16:15:00+08:00",
+      "calendar_query_hash": "sha256:1b14c395445db427281314fe25be81f1489f5d9935250ac529df5cc2b25675d8"
+    },
+    "disabled": {
+      "at": "2026-09-22T16:15:00+08:00",
+      "calendar_query_hash": null
+    },
+    "calendar_unavailable": {
+      "at": "2026-09-22T16:15:00+08:00",
+      "calendar_query_hash": "sha256:06c0b5420c3d59857d5cae936332dc60949fede5fde4159e4adf15b2ebda47f5"
+    }
+  }
+}

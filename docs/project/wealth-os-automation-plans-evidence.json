@@ -1,0 +1,78 @@
+{
+  "schema_version": "wealth-os.automation-plan-acceptance/v1",
+  "round": "OS-P06-S01",
+  "date": "2026-11-24",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "92b752f58fc4e4df7bf51c4047cd69d02a095b6b",
+    "initial_worktree_clean": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "source_worktree_unchanged": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "frozen_uv_sync_check": "no_changes",
+    "release_admitted": false
+  },
+  "prerequisites": {
+    "OS-P04": {
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35
+    },
+    "OS-P05": {
+      "manifest": "wealth-os-model-closeout-evidence.json",
+      "sha256": "74e4b41fabac72d73749882a6e15a4c0893373ddc6bfb7dc040d9b5fef7ed3f9",
+      "verified_files": 11
+    }
+  },
+  "checks": {
+    "api_targeted_passed": 111,
+    "web_passed": 284,
+    "ruff_mypy_openapi_and_types": "passed",
+    "web_lint_typecheck_and_build": "passed",
+    "project_policy_and_consumption_inventory": "passed",
+    "postgresql_migration_head": "20261124_0145",
+    "browser": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "path": "/quant/strategies",
+      "checks": [
+        "桌面经键盘配置并启用计划，覆盖预算拒绝与恢复、开市就绪、开市输入不足及休市。",
+        "窄屏回读后停用，停用后拒绝计算。其他账号看不到计划且无法变更。"
+      ],
+      "errors": []
+    }
+  },
+  "calendar_contract_gap": "当前 TuShare 标准日历当天行的 known_at 为日终。日内计划需经 WealthQuant 公共契约提供可追溯的早时点日历。",
+  "evidence_files": {
+    "evidence/os-p06-s01/browser-report.json": "f7a59ce93251ea75ce9f2bfd2ca0d41c3b16dee622dfd7b661e58b66a8c7a882",
+    "evidence/os-p06-s01/desktop-input_not_ready.png": "c962cfc1184dd68d73f1c7f7949bfe1b4ab2dde0673023b7a16a89a90a522579",
+    "evidence/os-p06-s01/desktop-market_closed.png": "86529051294904fba5a574ce017ac278f935d4da5e3dc1dd2a124df9c0eee580",
+    "evidence/os-p06-s01/desktop-ready.png": "b3a4e127d123d4de3c1327430a963d396786e63bb820895614407d696ebcd4e4",
+    "evidence/os-p06-s01/headless-cleanup.json": "7032303882d1957bbf9d7ff4a6f635a31e41fc5d47cd74f6e53a88dff678b7c4",
+    "evidence/os-p06-s01/mobile-disabled.png": "42ff457b97733c855737f392c3ef14d176056351c22b38e6470935e9b16319cc",
+    "evidence/os-p06-s01/qa-summary.json": "6bea76acc79a58526be52d5956d46d9d6a1c0aadeb307afb59a03680ed97f0ad"
+  }
+}

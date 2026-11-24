@@ -1,0 +1,80 @@
+{
+  "schema_version": "wealth-os.continuous-simulation-admission/v1",
+  "round": "OS-P06-S03",
+  "date": "2026-11-25",
+  "status": "blocked_public_contract",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "92b752f58fc4e4df7bf51c4047cd69d02a095b6b",
+    "initial_changed_paths": 56,
+    "initial_worktree_status_sha256": "247c21f3664311ac13701a97609869419d894064d32ce378cc804181e47fdb4b",
+    "initial_worktree_paths_preserved": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "source_worktree_unchanged": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "frozen_uv_sync_check": {
+      "packages_audited": 107,
+      "changes": 0
+    },
+    "release_admitted": false
+  },
+  "prerequisites": {
+    "OS-P04": {
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35
+    },
+    "OS-P06-S01": {
+      "manifest": "wealth-os-automation-plans-evidence.json",
+      "sha256": "387d33675ed58e2991a901a9292155ec2048c414b233a730d5b5c72a3d74e407",
+      "verified_files": 7
+    },
+    "OS-P06-S02": {
+      "manifest": "wealth-os-automation-scheduling-evidence.json",
+      "sha256": "ca0fe5e82a5686f3f755b2c2c90bf264540cac69fcdca162262ae49982676077",
+      "verified_files": 8
+    }
+  },
+  "checks": {
+    "wealth_os_targeted": {
+      "tests": 38,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "wealth_quant_account_and_paper": {
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "same_input_checkpoint_equivalence": "passed",
+    "next_input_checkpoint_continuation": "rejected_by_library",
+    "project_policy_and_consumption_inventory": "passed",
+    "browser": "not_applicable_no_ui_change"
+  },
+  "gap": {
+    "id": "SIM-G01",
+    "owner": "wealth-quant",
+    "required_capability": "公开调用以父制品和下一次固定输入生成可验真的连续模拟结果，并支持有界读取与跨进程回放。",
+    "blocks": [
+      "OS-P06-S03"
+    ]
+  },
+  "next_core_round": "OS-P06-S04",
+  "evidence_files": {
+    "evidence/os-p06-s03/probe.json": "c73985d5848d0f9f6860192824d7662f2ef1f924333d05de0bd581c006bd9d24",
+    "evidence/os-p06-s03/probe.py": "16c8cd1f9d69e205ecf62472bf6f73b7419c28c92ea0e15e902489f827becb84"
+  }
+}

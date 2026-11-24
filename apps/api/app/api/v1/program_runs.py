@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.v1.auth import get_current_user
+from app.application.automation_scheduler import check_automation_retry_slot
 from app.application.data_preparation import (
     preparation_options,
     preparation_source,
@@ -727,6 +728,8 @@ def retry(
         parent = query_execution(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
+        if parent.run.automation_plan_ref is not None:
+            check_automation_retry_slot(db, parent.run.automation_plan_ref, user.id, key)
         require_run_result_access(db, parent)
         require_run_source_access(db, parent, execute=True)
         if parent.run.runner.name == "data.prepare":

@@ -1,0 +1,131 @@
+{
+  "upgrade": {
+    "old_profile_id": "sha256:5c5c702423627d993418264727d89d7ccdaa6fef3f30063e0100489ba35db8f1",
+    "current_profile_id": "sha256:708ff3070d170065038607db56fa6fa77fdf922a065e7b58f323f29b34f989dc",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+    "archived_result": {
+      "artifact_hash": "sha256:cf4aa5e1119a55fe9c7f57327cddd5835f8c6e2b0a677998d2c787c499301647",
+      "manifest_hash": "sha256:321901a0d2abd06a202c2b50adcde2edd4411d3dd573e14edb46b586d88b33f8",
+      "kind": "strategy_run_result",
+      "media_type": "application/json",
+      "byte_count": 2092
+    },
+    "archived_run_id": "a0483277-0d1a-4a47-91b8-f4316a641603",
+    "blocked_old_run_id": "40eeac15-8f94-48d7-a9ab-bb34dd00ecc6",
+    "blocked_reason": "environment_mismatch",
+    "saved_result_bytes_sha256": {
+      "receipt.json": "2d8d5442db31cbda7984f874697599a1bcb2ac5955e6b310913ae5d6a0e936ad",
+      "store/artifacts/sha256/cf/cf4aa5e1119a55fe9c7f57327cddd5835f8c6e2b0a677998d2c787c499301647.json": "cf4aa5e1119a55fe9c7f57327cddd5835f8c6e2b0a677998d2c787c499301647",
+      "store/manifests/artifacts/sha256/32/321901a0d2abd06a202c2b50adcde2edd4411d3dd573e14edb46b586d88b33f8.json": "72cd477a0e2e17876e56278501cd144bafcfe0d8189f9d0880a7c9e06d327d31"
+    },
+    "frozen_inputs_and_environments_preserved": true
+  },
+  "worker_loss": {
+    "run_id": "32a618f2-0d04-499f-8ee6-9cfd7cac46b5",
+    "attempts": 2,
+    "result_reference": {
+      "artifact_hash": "sha256:e96fa93764f052f511fb3da18cd67f78f6585de5f536b81278a8b8c455609498",
+      "manifest_hash": "sha256:01ffe32ec1106612da2b7e589732d982d5caf5e638d399ee7cfa384fa4836d6a",
+      "kind": "strategy_run_result",
+      "media_type": "application/json",
+      "byte_count": 2093
+    },
+    "same_occurrence_id": "6ec64285-f8ab-4167-aad0-108a7940866c"
+  },
+  "corruption": {
+    "read_and_repair_http_status": 410,
+    "notice_id": "result_unavailable:a0483277-0d1a-4a47-91b8-f4316a641603",
+    "original_bytes_restored": true
+  },
+  "projection": {
+    "repair_applied": true,
+    "repeat_returns_existing": true,
+    "projection_version": 2
+  },
+  "pause": {
+    "active_run_unchanged": true,
+    "waiting_occurrence_id": "1b3843e6-2b4a-478e-b4a8-e459f7093b37",
+    "skipped_outcome": "disabled",
+    "same_day_reenable_did_not_dispatch": true
+  },
+  "audit": {
+    "orphan": {
+      "program_run.submitted": [
+        {
+          "attempt": 1
+        }
+      ],
+      "program_run.published": [
+        {
+          "attempt": 1
+        }
+      ],
+      "program_run.recovery_claimed": [
+        {
+          "attempt": 1
+        }
+      ],
+      "program_run.recovery_received": [
+        {
+          "attempt": 1,
+          "outcome": "restored"
+        }
+      ],
+      "program_run.projection_restored": [
+        {
+          "attempt": 1
+        }
+      ]
+    },
+    "old_profile": {
+      "program_run.submitted": [
+        {
+          "attempt": 1
+        }
+      ]
+    },
+    "lost_worker": {
+      "program_run.submitted": [
+        {
+          "attempt": 1
+        }
+      ],
+      "program_run.published": [
+        {
+          "attempt": 1
+        },
+        {
+          "attempt": 2
+        }
+      ],
+      "program_run.recovery_claimed": [
+        {
+          "attempt": 1
+        }
+      ],
+      "program_run.recovery_received": [
+        {
+          "attempt": 1,
+          "outcome": "retry_or_failed"
+        }
+      ],
+      "program_run.received": [
+        {
+          "attempt": 2,
+          "outcome": "succeeded"
+        }
+      ]
+    }
+  },
+  "duplicate_delivery": {
+    "messages_consumed": 3,
+    "identical_terminal_run_state": true,
+    "identical_occurrence_ids": [
+      "4d80b4c4-b095-4813-83f8-71c7491b8933",
+      "6ec64285-f8ab-4167-aad0-108a7940866c",
+      "a3a5bfd5-aa00-4bc0-8a1c-06ba5eaf2ad5"
+    ],
+    "duplicate_business_audits": 0,
+    "migration_head": "20261124_0146"
+  }
+}

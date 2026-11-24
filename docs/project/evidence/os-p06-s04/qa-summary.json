@@ -1,0 +1,28 @@
+{
+  "migration_head": "20261124_0146",
+  "runs": {
+    "scheduled": {
+      "run_id": "a442a9c5-4d87-4289-b639-4d938ee202a4",
+      "occurrence_id": "4e3ea6c0-b239-4c4e-8189-f050effc8a52",
+      "scheduled_date": "2026-09-22",
+      "logical_time": "2026-09-22T08:15:00+00:00",
+      "terminal_status": "SUCCEEDED",
+      "result_hash": "sha256:f2bdac258b2041a600cb83feff17d6bbf2d431a2bc3354e7eeaa052c5d6745ef",
+      "snapshot_hash": "sha256:ff18e924308c3e2cfd34039f035963e5e3b94ebeb56f73e1eff5532ccd560e38",
+      "projection_version": 3,
+      "original_missed_facts_preserved": false
+    },
+    "backfill": {
+      "run_id": "d5d4d5a2-c11c-4507-9575-0d596bc79a6f",
+      "occurrence_id": "37ab9713-f794-49ac-a18c-e8f1965bc54d",
+      "scheduled_date": "2026-09-22",
+      "logical_time": "2026-11-24T16:24:02.658239+00:00",
+      "terminal_status": "SUCCEEDED",
+      "result_hash": "sha256:cbc4ad6e41cf8f35f43fcd0447c9e5a860d849c20c094e904a54b64c0e0bb535",
+      "snapshot_hash": "sha256:77449b5fe88a8b71d0238dc172080cf2ee56c02a3f12441b32afe28e12b2bf9a",
+      "projection_version": 1,
+      "original_missed_facts_preserved": true
+    }
+  },
+  "calendar": "synthetic_public_contract"
+}

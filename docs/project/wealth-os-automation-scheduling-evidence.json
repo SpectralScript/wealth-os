@@ -1,0 +1,97 @@
+{
+  "schema_version": "wealth-os.automation-scheduling-acceptance/v1",
+  "round": "OS-P06-S02",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "92b752f58fc4e4df7bf51c4047cd69d02a095b6b",
+    "initial_changed_paths": 33,
+    "initial_worktree_status_sha256": "e1be5b0b091b14907b8c9a3212bde3737faf86557765607e6ab8ccea66eadc0a",
+    "initial_worktree_paths_preserved": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "source_worktree_unchanged": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "frozen_uv_sync_check": "no_changes",
+    "release_admitted": false
+  },
+  "prerequisites": {
+    "OS-P04": {
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35
+    },
+    "OS-P05": {
+      "manifest": "wealth-os-model-closeout-evidence.json",
+      "sha256": "74e4b41fabac72d73749882a6e15a4c0893373ddc6bfb7dc040d9b5fef7ed3f9",
+      "verified_files": 11
+    },
+    "OS-P06-S01": {
+      "manifest": "wealth-os-automation-plans-evidence.json",
+      "sha256": "387d33675ed58e2991a901a9292155ec2048c414b233a730d5b5c72a3d74e407",
+      "verified_files": 7
+    }
+  },
+  "checks": {
+    "api_targeted": {
+      "tests": 112,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_scheduler_passed": 4,
+    "web_passed": 284,
+    "ruff_mypy_openapi_and_types": "passed",
+    "web_lint_typecheck_and_build": "passed",
+    "project_policy_and_consumption_inventory": "passed",
+    "postgresql_migration_head": "20261124_0146",
+    "beat_task_registered_and_consumed": true,
+    "scheduled_clock_mode": "controlled",
+    "backfill_clock_mode": "host",
+    "browser": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "桌面从准时触发记录回链原平台 Worker 结果，固定输入和原生制品验真通过。",
+        "窄屏显式补跑按实际时间派发，重复提交返回同一运行，原日期与错过证据保留。",
+        "另一账号无法浏览或补跑该计划。"
+      ],
+      "errors": [],
+      "path": "/quant/strategies"
+    }
+  },
+  "calendar_contract_gap": "S06 真实日内冒烟需经 WealthQuant 公共契约验收具有早时点可知证据的固定交易日历。",
+  "next_core_round": "OS-P06-S04",
+  "evidence_files": {
+    "evidence/os-p06-s02/browser-report.json": "15da8543e1c50c4413b2b2e045367f045b653a75866a5b9f5793a36a18850884",
+    "evidence/os-p06-s02/desktop-scheduled.png": "da2b6e1746f991dd5584960f057879b1d4df5b8aeb06d698460b8caf49077d34",
+    "evidence/os-p06-s02/mobile-missed.png": "ad56959336b89ca40cd8961b8672b86459ef70ad5c60e2cc21087f16daa92c4c",
+    "evidence/os-p06-s02/mobile-backfill.png": "447a60d8f936f47aeab28157208b3a0138bb6aa584d34055e183ad114949448a",
+    "evidence/os-p06-s02/dispatch-cases.json": "2786bd1db9d25c19933f07ae79bf44344d37fb5f53b7d40a2b1be337810805bd",
+    "evidence/os-p06-s02/worker-results.json": "7777f4f291384b1e19640cd726436bd7258f5b5c80de751efd9d46c834403517",
+    "evidence/os-p06-s02/verification.json": "cdacb6297e5a6b7983b2614bfea5e280f0ebfc78690727662597380d54a40dc8",
+    "evidence/os-p06-s02/headless-cleanup.json": "d2db46ace613d5576d792c3b0fdcc5efa0cd1888e9b21d92d6d49e4f51db0a69"
+  }
+}
