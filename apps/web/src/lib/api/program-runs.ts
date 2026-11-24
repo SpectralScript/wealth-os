@@ -29,7 +29,7 @@ export function fetchRuns(
   status: string,
   before?: string,
   signal?: AbortSignal,
-  operation?: "factor.evaluate" | "strategy.run" | "backtest.fixed",
+  operation?: "factor.evaluate" | "strategy.run" | "backtest.fixed" | "model.baseline" | "model.validate",
 ) {
   const query = new URLSearchParams({ limit: "20" });
   if (status !== "all") query.set("status", status);
@@ -140,5 +140,22 @@ export function fetchBacktestDetails(
   return getJson<BacktestDetailsRead>(
     `/api/v1/program-runs/${encodeURIComponent(runId)}/backtest-details?${search}`,
     token, signal,
+  );
+}
+
+export function fetchModelValidations(token: string, runId: string, before: string, signal?: AbortSignal) {
+  const query = new URLSearchParams();
+  if (before) query.set("before", before);
+  return getJson<RunPage>(
+    `/api/v1/program-runs/${encodeURIComponent(runId)}/model-validations?${query}`, token, signal,
+  );
+}
+
+export function submitModelValidation(token: string, runId: string, artifactHash: string, key: string) {
+  return postJson<ExecutionRead, OpenApiSchemas["ModelValidationCreate"]>(
+    `/api/v1/program-runs/${encodeURIComponent(runId)}/model-validations`,
+    { baseline_artifact_hash: artifactHash },
+    token,
+    { "Idempotency-Key": key },
   );
 }

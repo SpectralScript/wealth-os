@@ -1,0 +1,45 @@
+{
+  "reference": {
+    "artifact_hash": "sha256:ae22252111ed715d75ff3f70a8deb488eb1588f3806dfb4d5fab6afbf05fc4b0",
+    "manifest_hash": "sha256:98b5ef526b01492f807300b77d76b86a25fe78d3ee7f2c74a53df42bbdd73b4c",
+    "kind": "strategy_run_result",
+    "media_type": "application/json",
+    "byte_count": 2141
+  },
+  "contract": "wealth-os.strategy-result/v1",
+  "result": {
+    "contract": "wealth-os.strategy-result/v1",
+    "technical_status": "succeeded",
+    "technical_run_id": "sha256:70fddb47e0b9bcb51e8c3343112cd4b5c7258c03a2637f9647f9c0c116cc34bf",
+    "record_hash": "sha256:3b2c811e23d2e0aa5848413bba646819cb7331832ad0c0d8c29edff569dd47d6",
+    "decision_hash": "sha256:d8cd72192c9b11a7dbb1945a0578ab07902412eab242f91e2a80a24d4c54d5fa",
+    "strategy_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+    "logical_time": "2026-09-22T04:00:00.000000Z",
+    "fingerprint": {
+      "configuration_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "implementation_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+      "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+      "policy_hash": "sha256:23a8bff6fd928fddece53ddd8398df3cb289f40dcd68aef01412a7e6b0b6b37c",
+      "portfolio_view_hash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "schema_version": "wealth-quant.strategy-run-fingerprint/v2",
+      "state_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "elapsed_seconds": 0.00011800000004313915,
+    "steps": 0,
+    "signals": [
+      {
+        "signal_id": "sha256:2affed24745c47537ae8dd907a21f6ae584799153f93d0ea951f6cb2273955e8",
+        "decision_index": 0,
+        "kind": "hold",
+        "reason": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+        "effective_at": "2026-09-22T04:00:00.000000Z",
+        "targets": {},
+        "dataset_inputs": {
+          "ridge_fixture": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+        }
+      }
+    ],
+    "failure": null
+  }
+}

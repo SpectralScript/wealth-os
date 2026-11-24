@@ -1,0 +1,9 @@
+{
+  "operation": "dataset.create",
+  "run_id": "a5596be1-c0e0-4031-a7f8-ac4279cab4b1",
+  "status": "FAILED",
+  "failure_code": "artifact_invalid",
+  "published_result": false,
+  "cutoff": "2026-11-24T15:09:03.084360+00:00",
+  "cause": "WealthQuant 公共标签读取拒绝不完整的固定交易日历"
+}

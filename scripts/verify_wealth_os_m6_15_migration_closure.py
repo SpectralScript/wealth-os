@@ -43,6 +43,9 @@ ALLOWED_WEALTH_QUANT_IMPORTERS = {
     "apps/api/app/infrastructure/wealth_quant/strategy_execution.py",
     "apps/api/app/infrastructure/wealth_quant/fixed_backtest.py",
     "apps/api/app/infrastructure/wealth_quant/backtest_market.py",
+    "apps/api/app/infrastructure/wealth_quant/model_experiment.py",
+    "apps/api/app/infrastructure/wealth_quant/model_baseline.py",
+    "apps/api/app/infrastructure/wealth_quant/model_validation.py",
 }
 FORBIDDEN_QUANT_IMPORT_ROOTS = {"app", "wealth_os", "fastapi", "sqlalchemy", "celery"}
 PRIOR_CLOSURE_VERIFIERS = (

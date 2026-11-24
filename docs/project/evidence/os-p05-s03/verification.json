@@ -1,0 +1,15 @@
+{
+  "baseline_run_id": "1aa6f2b8-4f3e-456f-81a2-0678f6e91114",
+  "failed_run_id": "3a586111-16c1-45de-8d21-e701e8004d4c",
+  "failed_code": "artifact_invalid",
+  "successful_run_id": "32544b1f-04d8-40f5-96be-a6418ab81f42",
+  "native_artifact_hash": "sha256:692697612c6ccb2e7b7190eb0fd8f747541f20cfdef36b070ef15653cd4651a7",
+  "same_inputs_after_artifact_restoration": true,
+  "independent_s02_replay_matched": true,
+  "projection_restored_without_new_artifact": true,
+  "baseline_unchanged": true,
+  "basis": {
+    "split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+    "snapshot_hash": "sha256:5d4d6eebcad5fa7ce6f88fc97003a3fa27be9d9db75b8b33198d7eb3284e9747"
+  }
+}

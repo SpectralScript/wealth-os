@@ -36,6 +36,7 @@ import {
   retryRun,
 } from "@/lib/api/program-runs";
 import { formatChinaDateTime } from "@/lib/time";
+import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { FactorDiagnostics } from "@/features/factors/factor-diagnostics";
 import { FactorEvaluationExport } from "@/features/factors/factor-export-button";
@@ -45,7 +46,11 @@ import { duration, Fact, failureMessage, RunPhase } from "./run-presenters";
 import { BacktestDetails } from "./backtest-details";
 import { BacktestOverview } from "./backtest-overview";
 import { FixedBacktestFacts, FixedBacktestLauncher } from "./fixed-backtest";
+import { COMPARISONS_PATH } from "@/lib/api/model-comparisons";
+
+import { ModelValidationFacts, ModelValidationRuns } from "./model-validation";
 import { StrategyComparison } from "./strategy-comparison";
+import { StrategyModelFacts } from "./strategy-model-facts";
 import { StrategyResultFacts } from "./strategy-result-facts";
 
 export function RunDetailPanel({
@@ -53,11 +58,13 @@ export function RunDetailPanel({
   owner,
   runId,
   onSelect,
+  canValidate,
 }: {
   token: string;
   owner: string;
   runId: string;
-  onSelect: (id: string, target?: "backtest.fixed") => void;
+  onSelect: (id: string, target?: "backtest.fixed" | "model.validate") => void;
+  canValidate: boolean;
 }) {
   const queryClient = useQueryClient();
   const { notify } = useNotifications();
@@ -131,14 +138,16 @@ export function RunDetailPanel({
     );
   const data = detail.data;
   const run = data.summary;
-  const strategySnapshot = data.input_snapshot.snapshot as { portfolio?: unknown } | undefined;
+  const strategySnapshot = run.operation === "strategy.run"
+    ? data.input_snapshot.snapshot as Partial<OpenApiSchemas["StrategyExecutionSnapshot"]> | undefined
+    : undefined;
   const value = result.isSuccess ? result.data.result : data.result_projection;
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>{run.operation === "backtest.fixed" ? "固定回测详情" : "运行详情"}</CardTitle>
+            <CardTitle>{run.operation === "model.validate" ? "模型开发验证详情" : run.operation === "model.baseline" ? "基线训练详情" : run.operation === "backtest.fixed" ? "固定回测详情" : "运行详情"}</CardTitle>
             <RunPhase phase={run.phase} />
           </div>
           <CardDescription className="break-all">{run.operation === "strategy.run" ? "宿主 ProgramRun · " : ""}{runId}</CardDescription>
@@ -232,7 +241,17 @@ export function RunDetailPanel({
                 >
                   验真并修复投影
                 </Button>
+                {run.operation === "model.validate" ? (
+                  <Button asChild variant="outline">
+                    <Link href={`${COMPARISONS_PATH}&baselineRunId=${encodeURIComponent(run.run_id)}`}>用作比较基线</Link>
+                  </Button>
+                ) : null}
               </>
+            ) : null}
+            {run.operation === "model.validate" && typeof data.input_snapshot.baseline_run_id === "string" ? (
+              <Button asChild variant="outline">
+                <Link href={`/tasks/runs?operation=model.baseline&runId=${encodeURIComponent(data.input_snapshot.baseline_run_id)}#run-detail`}>回到基线</Link>
+              </Button>
             ) : null}
             <Button
               variant="ghost"
@@ -253,6 +272,12 @@ export function RunDetailPanel({
           {result.isError ? <ApiErrorAlert error={result.error} /> : null}
         </CardContent>
       </Card>
+      {run.operation === "model.baseline" && run.status === "SUCCEEDED" && typeof data.result_reference?.artifact_hash === "string" ? (
+        <ModelValidationRuns
+          token={token} owner={owner} runId={runId} artifactHash={data.result_reference.artifact_hash}
+          canValidate={canValidate} onSelect={onSelect}
+        />
+      ) : null}
       {run.operation === "backtest.fixed" ? (
         <>
           <BacktestOverview
@@ -288,6 +313,7 @@ export function RunDetailPanel({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex min-w-0 flex-col gap-4">
+          {strategySnapshot?.model_binding ? <StrategyModelFacts binding={strategySnapshot.model_binding} /> : null}
           {value ? (
             run.operation === "data.prepare" ? <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <Fact label="标准数据类型">{String(value.data_name)}</Fact>
@@ -321,7 +347,19 @@ export function RunDetailPanel({
                   <p className="text-sm text-muted-foreground">读取原始结果后可查看预测有效性。</p>
                 ) : null}
               </>
-            ) : run.operation === "strategy.run" ? (
+            ) : run.operation === "model.baseline" ? (
+              <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+                <Fact label="训练样本">{String(value.training_count)}</Fact>
+                <Fact label="验证区间预测">{String(value.prediction_count)}</Fact>
+                <Fact label="训练 Dataset">{String(value.training_dataset_id)}</Fact>
+                <Fact label="预测 Dataset">{String(value.prediction_dataset_id)}</Fact>
+                <Fact label="模型摘要">{String(value.model_hash)}</Fact>
+                <Fact label="预测表摘要">{String(value.prediction_hash)}</Fact>
+                <Fact label="模型制品">{String((value.model_reference as Record<string, unknown> | undefined)?.artifact_hash ?? "")}</Fact>
+                <Fact label="预测制品">{String((value.prediction_reference as Record<string, unknown> | undefined)?.artifact_hash ?? "")}</Fact>
+              </dl>
+            ) : run.operation === "model.validate" ? <ModelValidationFacts value={value} />
+            : run.operation === "strategy.run" ? (
               <>
                 <StrategyResultFacts value={value} />
                 {run.has_result ? <FixedBacktestLauncher token={token} sourceRunId={runId} value={value} portfolioBound={Boolean(strategySnapshot?.portfolio)} onSelect={(id) => onSelect(id, "backtest.fixed")} /> : null}

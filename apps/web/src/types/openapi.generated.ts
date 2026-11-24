@@ -709,7 +709,7 @@ export type OpenApiSchemas = {
     dispatch_enabled: boolean;
     execution_enabled: boolean;
     execution_environment_id: string;
-    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed";
+    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed" | "model.baseline" | "model.validate";
     platform: string;
     profile_id: string;
     python: string;
@@ -718,6 +718,28 @@ export type OpenApiSchemas = {
     source_tree_sha256?: string | null;
     wealth_quant_version: string;
     wheel_sha256?: string | null;
+  };
+  "ExperimentDatasetOption": {
+    dataset_id: string;
+    id: string;
+    labels: Array<string>;
+    name: string;
+  };
+  "ExperimentDatasetPage": {
+    items: Array<OpenApiSchemas["ExperimentDatasetOption"]>;
+    next_cursor: string | null;
+  };
+  "ExperimentPartition": {
+    end: string;
+    sample_count: number;
+    start: string;
+  };
+  "ExperimentWindows": {
+    embargo_sessions: number;
+    purge_sessions: number;
+    test_sessions: number;
+    training_sessions: number;
+    validation_sessions: number;
   };
   "FactorCatalogRead": {
     items: Array<OpenApiSchemas["FactorSummaryRead"]>;
@@ -1618,6 +1640,187 @@ export type OpenApiSchemas = {
     trade_review_id: string | null;
     updated_at: string;
     user_id: string;
+  };
+  "ModelBaselineCreate": {
+    expected_snapshot_hash: string;
+  };
+  "ModelBaselineDispatchRead": {
+    reused: boolean;
+    run_id: string;
+    status: OpenApiSchemas["ProgramRunStatus"];
+  };
+  "ModelComparisonCreate": {
+    baseline_validation_id: string;
+    candidate_validation_id: string;
+    expected_comparison_hash: string;
+  };
+  "ModelComparisonListItem": {
+    baseline_validation_id: string;
+    candidate_validation_id: string;
+    created_at: string;
+    id: string;
+  };
+  "ModelComparisonPage": {
+    items: Array<OpenApiSchemas["ModelComparisonListItem"]>;
+    next_cursor: string | null;
+  };
+  "ModelComparisonPair": {
+    baseline_validation_id: string;
+    candidate_validation_id: string;
+  };
+  "ModelComparisonPreview": {
+    baseline: OpenApiSchemas["ModelComparisonSide"];
+    candidate: OpenApiSchemas["ModelComparisonSide"];
+    comparison_hash: string;
+    contract?: "wealth-os.model-comparison/v1";
+    differences: Array<"dataset" | "label_features" | "source" | "split" | "holdout" | "validation_members" | "paired_coverage" | "same_model_spec">;
+  };
+  "ModelComparisonRead": {
+    baseline: OpenApiSchemas["ModelComparisonSide"];
+    candidate: OpenApiSchemas["ModelComparisonSide"];
+    comparison_hash: string;
+    contract?: "wealth-os.model-comparison/v1";
+    created_at: string;
+    differences: Array<"dataset" | "label_features" | "source" | "split" | "holdout" | "validation_members" | "paired_coverage" | "same_model_spec">;
+    id: string;
+    reused?: boolean;
+  };
+  "ModelComparisonRunOption": {
+    alpha: number;
+    created_at: string;
+    experiment_name: string;
+    run_id: string;
+  };
+  "ModelComparisonRunPage": {
+    items: Array<OpenApiSchemas["ModelComparisonRunOption"]>;
+    next_cursor: string | null;
+  };
+  "ModelComparisonSide": {
+    cost_evidence?: "unavailable";
+    experiment_id: string;
+    experiment_name: string;
+    parameters: OpenApiSchemas["RidgeParameters"];
+    random_seed: number;
+    receipt: OpenApiSchemas["ModelExperimentReceipt"];
+    report: OpenApiSchemas["ModelDevelopmentValidation"];
+    validation_artifact_hash: string;
+    validation_manifest_hash: string;
+    validation_run_id: string;
+  };
+  "ModelDecisionCommand": {
+    action: "adopt" | "pause" | "retire" | "rollback";
+    comparison_id?: string | null;
+    expected_revision: number;
+    reason: string;
+    side?: "baseline" | "candidate" | null;
+    target_adoption_id?: string | null;
+  };
+  "ModelDecisionPage": {
+    current: OpenApiSchemas["ModelDecisionRead"] | null;
+    items: Array<OpenApiSchemas["ModelDecisionRead"]>;
+    next_before: number | null;
+  };
+  "ModelDecisionRead": {
+    action: "adopt" | "pause" | "retire" | "rollback";
+    binding: OpenApiSchemas["StrategyModelBinding"];
+    created_at: string;
+    id: string;
+    reason: string;
+    revision: number;
+    status: "active" | "paused" | "retired";
+  };
+  "ModelDevelopmentValidation": {
+    baseline_artifact_hash: string;
+    baseline_run_id: string;
+    contract?: "wealth-os.model-development-validation/v1";
+    experiment_snapshot_hash: string;
+    feature_fields: Array<string>;
+    history_mode: string;
+    label: "forward_adjusted_return_1d";
+    labeled_validation_dataset_id: string;
+    leakage_audit: OpenApiSchemas["ValidationLeakageAudit"];
+    locked_test: OpenApiSchemas["ExperimentPartition"];
+    model_hash: string;
+    prediction_dataset_id: string;
+    prediction_hash: string;
+    reliability_status?: "insufficient_evidence";
+    session_metrics: Array<OpenApiSchemas["ValidationSessionMetric"]>;
+    split_plan_hash: string;
+    training: OpenApiSchemas["ExperimentPartition"];
+    validation: OpenApiSchemas["ExperimentPartition"];
+  };
+  "ModelExperimentCreate": {
+    expected_snapshot_hash: string;
+    plan: OpenApiSchemas["ModelExperimentPlan"];
+  };
+  "ModelExperimentListItem": {
+    created_at: string;
+    id: string;
+    name: string;
+  };
+  "ModelExperimentPage": {
+    items: Array<OpenApiSchemas["ModelExperimentListItem"]>;
+    next_cursor: string | null;
+  };
+  "ModelExperimentPlan": {
+    algorithm: "ridge";
+    dataset: OpenApiSchemas["DatasetChoice"];
+    label: "forward_adjusted_return_1d";
+    name: string;
+    objective: string;
+    parameters: OpenApiSchemas["RidgeParameters"];
+    random_seed: number;
+    windows: OpenApiSchemas["ExperimentWindows"];
+  };
+  "ModelExperimentPreview": {
+    configuration_hash: string;
+    dataset_name: string;
+    plan: OpenApiSchemas["ModelExperimentPlan"];
+    receipt: OpenApiSchemas["ModelExperimentReceipt"];
+    snapshot_hash: string;
+  };
+  "ModelExperimentRead": {
+    configuration_hash: string;
+    created_at: string;
+    dataset_name: string;
+    id: string;
+    plan: OpenApiSchemas["ModelExperimentPlan"];
+    receipt: OpenApiSchemas["ModelExperimentReceipt"];
+    reused?: boolean;
+    snapshot_hash: string;
+  };
+  "ModelExperimentReceipt": {
+    calendar_hash: string;
+    dataset_as_of: string;
+    dataset_id: string;
+    dataset_snapshot_id: string;
+    feature_fields: Array<string>;
+    history_mode: string;
+    holdout_membership_hash: string;
+    holdout_scope_reference: string;
+    implementation_reference: string;
+    label_definition_hash: string;
+    model_spec_hash: string;
+    protocol_hash: string;
+    provider: "wealth_quant.builtin_linear";
+    purged_training_samples: number;
+    source_identity: string;
+    split_plan_hash: string;
+    split_spec_hash: string;
+    test: OpenApiSchemas["ExperimentPartition"];
+    training: OpenApiSchemas["ExperimentPartition"];
+    validation: OpenApiSchemas["ExperimentPartition"];
+  };
+  "ModelResultReference": {
+    artifact_hash: string;
+    byte_count: number;
+    kind: "diagnostics";
+    locator: string;
+    manifest_hash: string;
+    media_type: "application/json";
+  };
+  "ModelValidationCreate": {
+    baseline_artifact_hash: string;
   };
   "MonthlyReviewGenerate": {
     month: number;
@@ -2662,6 +2865,10 @@ export type OpenApiSchemas = {
     trades?: Array<OpenApiSchemas["TradeRead"]>;
     workspace: "overview" | "journal" | "trades" | "performance";
   };
+  "RidgeParameters": {
+    alpha: number;
+    fit_intercept: boolean;
+  };
   "RiskBudgetCreate": {
     effective_from: string;
     enforce_covariance_risk?: boolean;
@@ -2754,7 +2961,7 @@ export type OpenApiSchemas = {
     dispatch_status?: "not_dispatched" | "pending" | "published";
     environment_snapshot: Record<string, unknown>;
     input_snapshot: Record<string, unknown>;
-    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed";
+    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed" | "model.baseline" | "model.validate";
     persist_result?: boolean;
     projection_version?: number;
     recovery_attempts?: number;
@@ -3250,10 +3457,26 @@ export type OpenApiSchemas = {
     dataset_mode: "single" | "named";
     datasets: Record<string, unknown>;
     logical_time: string;
+    model_binding?: OpenApiSchemas["StrategyModelBinding"] | null;
     parameters: Record<string, unknown>;
     policy: OpenApiSchemas["StrategyPolicySnapshot"];
     portfolio: OpenApiSchemas["StrategyPortfolioSnapshot"] | null;
     receipt: OpenApiSchemas["StrategyReceipt"];
+  };
+  "StrategyModelBinding": {
+    adoption_id: string;
+    baseline_reference: OpenApiSchemas["ModelResultReference"];
+    baseline_run_id: string;
+    comparison_id: string;
+    decision_id: string;
+    model_hash: string;
+    prediction_hash: string;
+    reliability_status: "insufficient_evidence";
+    side: "baseline" | "candidate";
+    source_dataset_id: string;
+    source_identity: string;
+    validation_artifact_hash: string;
+    validation_run_id: string;
   };
   "StrategyPackage": {
     dataset_names: Array<string>;
@@ -3624,6 +3847,21 @@ export type OpenApiSchemas = {
     loc: Array<string | number>;
     msg: string;
     type: string;
+  };
+  "ValidationLeakageAudit": {
+    maximum_training_label_end: string;
+    maximum_training_label_known: string;
+    maximum_validation_label_known: string;
+    overlapping_label_count: number;
+    purged_training_samples: number;
+    separation_sessions: number;
+    unavailable_label_count: number;
+  };
+  "ValidationSessionMetric": {
+    paired_rows: number;
+    rank_ic: number | null;
+    session: string;
+    unavailable_reason: "insufficient_pairs" | "constant_values" | null;
   };
   "WatchlistCreate": {
     description?: string | null;

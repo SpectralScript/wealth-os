@@ -1,0 +1,7 @@
+{
+  "run_id": "03fb19c0-c078-4adb-873c-aeb6b2b0d415",
+  "code": "artifact_invalid",
+  "result_reference": null,
+  "cause": "制品引用的内容标识值对象需要在宿主 DTO 边界转为文本。",
+  "fixed_and_reverified": true
+}

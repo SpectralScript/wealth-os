@@ -1,0 +1,75 @@
+{
+  "schema_version": "wealth-os.model-validation-acceptance/v1",
+  "round": "OS-P05-S03",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "0521a832eb1604bfecae11aada432ae4a2df15a6",
+    "initial_changed_paths": 86,
+    "initial_worktree_status_sha256": "4cae35349a774d4bb54b78570096b51547b95961855fd70118601b9f3acf80c2",
+    "s01_s02_worktree_carried_forward": true
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "source_worktree_unchanged": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "release_admitted": false
+  },
+  "prerequisites": {
+    "OS-P05-S01": {
+      "verified_files": 10,
+      "manifest_sha256": "ed7eb2b9875f497cfe772009aef21564d2305cce81000f2c1a8fab7865991710"
+    },
+    "OS-P05-S02": {
+      "verified_files": 17,
+      "manifest_sha256": "54e8361bfa1821ec01e159da1ce90c4dd1943b66dc5b5c9a6e2bfa5e34eb6810"
+    }
+  },
+  "checks": {
+    "api_regression_tests_passed": 130,
+    "web_tests_passed": 284,
+    "ruff_and_mypy": "passed",
+    "web_lint_typecheck_and_build": "passed",
+    "policy": "passed",
+    "consumption_inventory": "passed",
+    "chrome": "passed",
+    "native_store_readback": "passed",
+    "missing_prediction_and_resubmission": "passed",
+    "projection_restoration": "passed",
+    "full_reliability_status": "insufficient_evidence",
+    "session_metrics": [
+      {
+        "paired_rows": 2,
+        "rank_ic": 1.0,
+        "session": "2026-09-06",
+        "unavailable_reason": null
+      }
+    ]
+  },
+  "evidence_files": {
+    "evidence/os-p05-s03/browser-report.json": "630cc395bb877457e4d3df199e717913907a61d405506dd0545e35f7aec6a6cf",
+    "evidence/os-p05-s03/desktop-empty.png": "cef0d4ad21e2393d3b791b8f3f1bd07f7a8c9994ff86ece1f5e6817e8ac6d26d",
+    "evidence/os-p05-s03/desktop-failed.png": "d71d4dad71707d9e0e5c72515e6b92305e696765ce07248affff2e8ffcd6b936",
+    "evidence/os-p05-s03/desktop-verified.png": "88975c749204475d5f31004709eb73894db80470e50b1075fc3808eb7be63ed3",
+    "evidence/os-p05-s03/final-input.json": "fdb2ae2dc2035214e2a1e13ef9a15b35c5423be6a24701571b3a448f2bc3f446",
+    "evidence/os-p05-s03/golden-validation.json": "fb3894e52b042bef9994fa3f6893d3dc8999eec4e736877fe756f12428f7119b",
+    "evidence/os-p05-s03/headless-cleanup.json": "cdef5cb18d00e3eaf8f6aa70f0aafa9ecf6243a19a04b9b3f6bdbe61f29b6ca6",
+    "evidence/os-p05-s03/mobile-statistics.png": "072ca944ea72a6c86eee1ca3595b319668252e9d642ae89735962d4e5d3c3a08",
+    "evidence/os-p05-s03/mobile-validation.png": "85d4fc44f2c626b7061601e88163d7a250037d3dd8109e6cc4138801e476b0e2",
+    "evidence/os-p05-s03/native/receipt.json": "0f4b18972816fd945fe67c0c8530e78aa29522df335f603c5363ed0d24250cfe",
+    "evidence/os-p05-s03/native/store/artifacts/sha256/69/692697612c6ccb2e7b7190eb0fd8f747541f20cfdef36b070ef15653cd4651a7.json": "692697612c6ccb2e7b7190eb0fd8f747541f20cfdef36b070ef15653cd4651a7",
+    "evidence/os-p05-s03/native/store/manifests/artifacts/sha256/c8/c8d8dc32da381fa6f540cf0ddce009eefa92b14b8245da820b6fd023af809c55.json": "fa4d710f7781a0314a7b9a5d2dd31a5a1cbe5ef0ee603fe55e03f8ee04e15535",
+    "evidence/os-p05-s03/prereqs.json": "8249c106b65ac83d4eded2692e26c3118c3594cc3775186b9354a7f7d6830d26",
+    "evidence/os-p05-s03/verification.json": "7c0b54353d17a5a2b51720098485e324f5486835e5a3242ebf855f2801c6521e"
+  }
+}

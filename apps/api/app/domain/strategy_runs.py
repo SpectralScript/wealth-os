@@ -94,6 +94,14 @@ def validate_strategy_result(value: Any, inputs: StrategyRunInput) -> None:
             )
         ):
             raise ValueError
+        if snapshot.model_binding is not None:
+            usage = value.get("usage")
+            if (
+                not isinstance(usage, dict)
+                or type(usage.get("prediction_count")) is not int
+                or usage["prediction_count"] != 1
+            ):
+                raise ValueError("已绑定模型的运行必须返回一项预测输入的原生证据。")
         if value["status"] == "failed":
             failure = value["failure"]
             if (

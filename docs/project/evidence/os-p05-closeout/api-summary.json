@@ -1,0 +1,8 @@
+{
+  "collected": 897,
+  "passed": 897,
+  "failed": 0,
+  "skipped": 0,
+  "runs": 6,
+  "rechecked_after_inventory_update": "tests/test_quant_consumption_inventory.py"
+}

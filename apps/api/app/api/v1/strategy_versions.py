@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.data_platform import get_data_platform_principal
 from app.api.schemas.strategy_versions import (
     StrategyAvailabilityUpdate,
     StrategyDirectoryRead,
@@ -15,11 +16,17 @@ from app.api.schemas.strategy_versions import (
     StrategyVersionRead,
 )
 from app.api.v1.auth import get_current_user
+from app.api.v1.model_comparisons import comparison_errors
+from app.application.model_adoptions import ModelAdoptions
 from app.application.program_runs import ExecutionForbiddenError, ExecutionNotFoundError
+from app.application.source_control_contracts import CatalogPrincipal
 from app.application.strategy_versions import StrategyVersionConflict, StrategyVersions
 from app.core.config import get_settings
 from app.db.session import get_db
+from app.domain.model_adoption import ModelDecisionCommand, ModelDecisionPage, ModelDecisionRead
+from app.domain.strategy_applications import StrategyApplicationConflict
 from app.domain.strategy_versions import StrategyPackageError, StrategyPackageMissing
+from app.infrastructure.program_runs.results import ManagedResults
 from app.infrastructure.strategy_packages import StrategyPackages
 from app.models import User
 
@@ -79,3 +86,39 @@ def set_availability(
                 revision=payload.revision,
             )
         )
+
+
+def model_adoptions(
+    service: Directory,
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+) -> ModelAdoptions:
+    if not principal.roles:
+        raise HTTPException(403, "当前账号无权查看策略模型决定。")
+    return ModelAdoptions(
+        service, principal, ManagedResults(get_settings().program_run_result_root)
+    )
+
+
+Adoptions = Annotated[ModelAdoptions, Depends(model_adoptions)]
+
+
+@router.get("/{version_id}/model-decisions", summary="查看策略版本的模型采用与回滚记录")
+def model_decisions(
+    version_id: UUID, service: Adoptions, before: Annotated[int | None, Query(ge=1)] = None
+) -> ModelDecisionPage:
+    with comparison_errors():
+        try:
+            return service.list(version_id, before)
+        except StrategyApplicationConflict as error:
+            raise HTTPException(409, str(error)) from error
+
+
+@router.post("/{version_id}/model-decisions", status_code=201, summary="保存策略版本的人工模型决定")
+def decide_model(
+    version_id: UUID, command: ModelDecisionCommand, service: Adoptions
+) -> ModelDecisionRead:
+    with comparison_errors():
+        try:
+            return service.decide(version_id, command)
+        except StrategyApplicationConflict as error:
+            raise HTTPException(409, str(error)) from error

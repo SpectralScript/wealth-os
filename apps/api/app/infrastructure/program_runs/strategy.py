@@ -102,6 +102,12 @@ def require_strategy_access(db: Session, record: ExecutionRecord, *, execute: bo
                 {key: saved[key] for key in ("plan", "snapshot", "snapshot_hash")}
             )
             _require_sources(service, current)
+            if current.snapshot.model_binding is not None:
+                from app.application.model_adoptions import require_model_binding_access
+
+                require_model_binding_access(
+                    db, record.run.owner_ref, current.snapshot.model_binding
+                )
         if current.snapshot_hash != inputs.snapshot_hash:
             raise StrategyApplicationConflict("运行使用的申请摘要不同。")
     except (
@@ -128,15 +134,17 @@ def _require_sources(service: StrategyApplications, current: StrategyPreflight) 
             raise StrategyApplicationConflict("固定 Dataset 绑定已变化。")
 
 
-def require_strategy_consumer_access(
-    db: Session, record: ExecutionRecord, *, execute: bool
-) -> None:
+def require_run_source_access(db: Session, record: ExecutionRecord, *, execute: bool) -> None:
     from app.infrastructure.program_runs.fixed_backtest import require_backtest_access
+    from app.infrastructure.program_runs.model_baseline import require_baseline_access
+    from app.infrastructure.program_runs.model_validation import require_model_validation_access
 
     require_strategy_access(db, record, execute=execute)
     require_backtest_access(db, record, execute=execute)
+    require_baseline_access(db, record, execute=execute)
+    require_model_validation_access(db, record, execute=execute)
 
 
 def require_run_result_access(db: Session, record: ExecutionRecord) -> None:
     require_factor_access(db, record)
-    require_strategy_consumer_access(db, record, execute=False)
+    require_run_source_access(db, record, execute=False)

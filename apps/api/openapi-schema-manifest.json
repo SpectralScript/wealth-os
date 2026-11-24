@@ -3156,6 +3156,463 @@
         "security": []
       }
     },
+    "/api/v1/model-comparisons": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "history_api_v1_model_comparisons_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelComparisonPage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "save_api_v1_model_comparisons_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelComparisonCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelComparisonRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-comparisons/preview": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "preview_api_v1_model_comparisons_preview_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelComparisonPair"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelComparisonPreview"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-comparisons/runs": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "runs_api_v1_model_comparisons_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelComparisonRunPage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-comparisons/{comparison_id}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "detail_api_v1_model_comparisons__comparison_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comparison_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelComparisonRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-experiments": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_experiments_api_v1_model_experiments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelExperimentPage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "submit_api_v1_model_experiments_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelExperimentCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelExperimentRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-experiments/datasets": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "datasets_api_v1_model_experiments_datasets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ExperimentDatasetPage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-experiments/preflight": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "preflight_api_v1_model_experiments_preflight_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelExperimentPlan"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelExperimentPreview"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-experiments/{experiment_id}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_experiment_api_v1_model_experiments__experiment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelExperimentRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-experiments/{experiment_id}/runs": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "baseline_runs_api_v1_model_experiments__experiment_id__runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RunConsolePage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "start_baseline_api_v1_model_experiments__experiment_id__runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelBaselineCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelBaselineDispatchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/news/articles": {
       "get": {
         "deprecated": false,
@@ -4451,7 +4908,9 @@
                   "enum": [
                     "factor.evaluate",
                     "strategy.run",
-                    "backtest.fixed"
+                    "backtest.fixed",
+                    "model.baseline",
+                    "model.validate"
                   ],
                   "type": "string"
                 },
@@ -4943,6 +5402,107 @@
           "content": {
             "application/json": {
               "$ref": "#/components/schemas/FixedBacktestCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/model-validations": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "model_validations_api_v1_program_runs__run_id__model_validations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RunConsolePage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "create_model_validation_api_v1_program_runs__run_id__model_validations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelValidationCreate"
             }
           },
           "required": true
@@ -7770,6 +8330,96 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/StrategyVersionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-versions/{version_id}/model-decisions": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "model_decisions_api_v1_strategy_versions__version_id__model_decisions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelDecisionPage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "decide_model_api_v1_strategy_versions__version_id__model_decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelDecisionCommand"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "application/json": {
+              "$ref": "#/components/schemas/ModelDecisionRead"
             }
           },
           "422": {
@@ -11965,7 +12615,9 @@
             "dataset.check",
             "factor.evaluate",
             "strategy.run",
-            "backtest.fixed"
+            "backtest.fixed",
+            "model.baseline",
+            "model.validate"
           ],
           "type": "string"
         },
@@ -12024,6 +12676,122 @@
         "dispatch_enabled",
         "execution_enabled",
         "result_storage_available"
+      ],
+      "type": "object"
+    },
+    "ExperimentDatasetOption": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "dataset_id",
+        "labels"
+      ],
+      "type": "object"
+    },
+    "ExperimentDatasetPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ExperimentDatasetOption"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "ExperimentPartition": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "sample_count": {
+          "type": "integer"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "sample_count"
+      ],
+      "type": "object"
+    },
+    "ExperimentWindows": {
+      "additionalProperties": false,
+      "properties": {
+        "embargo_sessions": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "purge_sessions": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "test_sessions": {
+          "maximum": 31.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "training_sessions": {
+          "maximum": 31.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "validation_sessions": {
+          "maximum": 31.0,
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "training_sessions",
+        "validation_sessions",
+        "test_sessions",
+        "purge_sessions",
+        "embargo_sessions"
       ],
       "type": "object"
     },
@@ -17091,6 +17859,935 @@
         "occurred_on",
         "created_at",
         "updated_at"
+      ],
+      "type": "object"
+    },
+    "ModelBaselineCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_snapshot_hash"
+      ],
+      "type": "object"
+    },
+    "ModelBaselineDispatchRead": {
+      "additionalProperties": false,
+      "properties": {
+        "reused": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/ProgramRunStatus"
+        }
+      },
+      "required": [
+        "run_id",
+        "status",
+        "reused"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_validation_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "candidate_validation_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "expected_comparison_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "baseline_validation_id",
+        "candidate_validation_id",
+        "expected_comparison_hash"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonListItem": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_validation_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "candidate_validation_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "baseline_validation_id",
+        "candidate_validation_id",
+        "id",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ModelComparisonListItem"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonPair": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_validation_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "candidate_validation_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "baseline_validation_id",
+        "candidate_validation_id"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonPreview": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "$ref": "#/components/schemas/ModelComparisonSide"
+        },
+        "candidate": {
+          "$ref": "#/components/schemas/ModelComparisonSide"
+        },
+        "comparison_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "contract": {
+          "const": "wealth-os.model-comparison/v1",
+          "default": "wealth-os.model-comparison/v1",
+          "type": "string"
+        },
+        "differences": {
+          "items": {
+            "enum": [
+              "dataset",
+              "label_features",
+              "source",
+              "split",
+              "holdout",
+              "validation_members",
+              "paired_coverage",
+              "same_model_spec"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "baseline",
+        "candidate",
+        "differences",
+        "comparison_hash"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonRead": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "$ref": "#/components/schemas/ModelComparisonSide"
+        },
+        "candidate": {
+          "$ref": "#/components/schemas/ModelComparisonSide"
+        },
+        "comparison_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "contract": {
+          "const": "wealth-os.model-comparison/v1",
+          "default": "wealth-os.model-comparison/v1",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "differences": {
+          "items": {
+            "enum": [
+              "dataset",
+              "label_features",
+              "source",
+              "split",
+              "holdout",
+              "validation_members",
+              "paired_coverage",
+              "same_model_spec"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "reused": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "baseline",
+        "candidate",
+        "differences",
+        "comparison_hash",
+        "id",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonRunOption": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "type": "number"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "experiment_name": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "experiment_name",
+        "alpha",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonRunPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ModelComparisonRunOption"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "ModelComparisonSide": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_evidence": {
+          "const": "unavailable",
+          "default": "unavailable",
+          "type": "string"
+        },
+        "experiment_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "experiment_name": {
+          "type": "string"
+        },
+        "parameters": {
+          "$ref": "#/components/schemas/RidgeParameters"
+        },
+        "random_seed": {
+          "type": "integer"
+        },
+        "receipt": {
+          "$ref": "#/components/schemas/ModelExperimentReceipt"
+        },
+        "report": {
+          "$ref": "#/components/schemas/ModelDevelopmentValidation"
+        },
+        "validation_artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "validation_manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "validation_run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "validation_run_id",
+        "validation_artifact_hash",
+        "validation_manifest_hash",
+        "experiment_id",
+        "experiment_name",
+        "parameters",
+        "random_seed",
+        "receipt",
+        "report"
+      ],
+      "type": "object"
+    },
+    "ModelDecisionCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "adopt",
+            "pause",
+            "retire",
+            "rollback"
+          ],
+          "type": "string"
+        },
+        "comparison_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_revision": {
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "side": {
+          "anyOf": [
+            {
+              "enum": [
+                "baseline",
+                "candidate"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target_adoption_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "expected_revision",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "ModelDecisionPage": {
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ModelDecisionRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ModelDecisionRead"
+          },
+          "type": "array"
+        },
+        "next_before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "current",
+        "items",
+        "next_before"
+      ],
+      "type": "object"
+    },
+    "ModelDecisionRead": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "adopt",
+            "pause",
+            "retire",
+            "rollback"
+          ],
+          "type": "string"
+        },
+        "binding": {
+          "$ref": "#/components/schemas/StrategyModelBinding"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "paused",
+            "retired"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "action",
+        "status",
+        "reason",
+        "binding",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "ModelDevelopmentValidation": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "baseline_run_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "contract": {
+          "const": "wealth-os.model-development-validation/v1",
+          "default": "wealth-os.model-development-validation/v1",
+          "type": "string"
+        },
+        "experiment_snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "feature_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "history_mode": {
+          "type": "string"
+        },
+        "label": {
+          "const": "forward_adjusted_return_1d",
+          "type": "string"
+        },
+        "labeled_validation_dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "leakage_audit": {
+          "$ref": "#/components/schemas/ValidationLeakageAudit"
+        },
+        "locked_test": {
+          "$ref": "#/components/schemas/ExperimentPartition"
+        },
+        "model_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "prediction_dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "prediction_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "reliability_status": {
+          "const": "insufficient_evidence",
+          "default": "insufficient_evidence",
+          "type": "string"
+        },
+        "session_metrics": {
+          "items": {
+            "$ref": "#/components/schemas/ValidationSessionMetric"
+          },
+          "type": "array"
+        },
+        "split_plan_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "training": {
+          "$ref": "#/components/schemas/ExperimentPartition"
+        },
+        "validation": {
+          "$ref": "#/components/schemas/ExperimentPartition"
+        }
+      },
+      "required": [
+        "baseline_run_id",
+        "baseline_artifact_hash",
+        "experiment_snapshot_hash",
+        "model_hash",
+        "prediction_hash",
+        "prediction_dataset_id",
+        "labeled_validation_dataset_id",
+        "split_plan_hash",
+        "label",
+        "feature_fields",
+        "history_mode",
+        "training",
+        "validation",
+        "locked_test",
+        "leakage_audit",
+        "session_metrics"
+      ],
+      "type": "object"
+    },
+    "ModelExperimentCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/components/schemas/ModelExperimentPlan"
+        }
+      },
+      "required": [
+        "plan",
+        "expected_snapshot_hash"
+      ],
+      "type": "object"
+    },
+    "ModelExperimentListItem": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "ModelExperimentPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ModelExperimentListItem"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "ModelExperimentPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "ridge",
+          "type": "string"
+        },
+        "dataset": {
+          "$ref": "#/components/schemas/DatasetChoice"
+        },
+        "label": {
+          "const": "forward_adjusted_return_1d",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "objective": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "parameters": {
+          "$ref": "#/components/schemas/RidgeParameters"
+        },
+        "random_seed": {
+          "maximum": 2147483647.0,
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "windows": {
+          "$ref": "#/components/schemas/ExperimentWindows"
+        }
+      },
+      "required": [
+        "name",
+        "objective",
+        "dataset",
+        "label",
+        "algorithm",
+        "parameters",
+        "random_seed",
+        "windows"
+      ],
+      "type": "object"
+    },
+    "ModelExperimentPreview": {
+      "additionalProperties": false,
+      "properties": {
+        "configuration_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "dataset_name": {
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/components/schemas/ModelExperimentPlan"
+        },
+        "receipt": {
+          "$ref": "#/components/schemas/ModelExperimentReceipt"
+        },
+        "snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan",
+        "dataset_name",
+        "configuration_hash",
+        "receipt",
+        "snapshot_hash"
+      ],
+      "type": "object"
+    },
+    "ModelExperimentRead": {
+      "additionalProperties": false,
+      "properties": {
+        "configuration_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "dataset_name": {
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/components/schemas/ModelExperimentPlan"
+        },
+        "receipt": {
+          "$ref": "#/components/schemas/ModelExperimentReceipt"
+        },
+        "reused": {
+          "default": false,
+          "type": "boolean"
+        },
+        "snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan",
+        "dataset_name",
+        "configuration_hash",
+        "receipt",
+        "snapshot_hash",
+        "id",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "ModelExperimentReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "dataset_as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "dataset_snapshot_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "feature_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "history_mode": {
+          "type": "string"
+        },
+        "holdout_membership_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "holdout_scope_reference": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "implementation_reference": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "label_definition_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "model_spec_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "protocol_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "provider": {
+          "const": "wealth_quant.builtin_linear",
+          "type": "string"
+        },
+        "purged_training_samples": {
+          "type": "integer"
+        },
+        "source_identity": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "split_plan_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "split_spec_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "test": {
+          "$ref": "#/components/schemas/ExperimentPartition"
+        },
+        "training": {
+          "$ref": "#/components/schemas/ExperimentPartition"
+        },
+        "validation": {
+          "$ref": "#/components/schemas/ExperimentPartition"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "dataset_snapshot_id",
+        "dataset_as_of",
+        "history_mode",
+        "source_identity",
+        "feature_fields",
+        "label_definition_hash",
+        "provider",
+        "implementation_reference",
+        "model_spec_hash",
+        "split_spec_hash",
+        "split_plan_hash",
+        "calendar_hash",
+        "protocol_hash",
+        "holdout_scope_reference",
+        "holdout_membership_hash",
+        "training",
+        "validation",
+        "test",
+        "purged_training_samples"
+      ],
+      "type": "object"
+    },
+    "ModelResultReference": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "byte_count": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 32768.0,
+          "type": "integer"
+        },
+        "kind": {
+          "const": "diagnostics",
+          "type": "string"
+        },
+        "locator": {
+          "pattern": "^file:artifacts/sha256/[a-f0-9]{2}/[a-f0-9]{64}\\.json$",
+          "type": "string"
+        },
+        "manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "media_type": {
+          "const": "application/json",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_hash",
+        "manifest_hash",
+        "byte_count",
+        "kind",
+        "media_type",
+        "locator"
+      ],
+      "type": "object"
+    },
+    "ModelValidationCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "baseline_artifact_hash"
       ],
       "type": "object"
     },
@@ -23079,6 +24776,23 @@
       ],
       "type": "object"
     },
+    "RidgeParameters": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        "fit_intercept": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "alpha",
+        "fit_intercept"
+      ],
+      "type": "object"
+    },
     "RiskBudgetCreate": {
       "properties": {
         "effective_from": {
@@ -23657,7 +25371,9 @@
             "dataset.check",
             "factor.evaluate",
             "strategy.run",
-            "backtest.fixed"
+            "backtest.fixed",
+            "model.baseline",
+            "model.validate"
           ],
           "type": "string"
         },
@@ -26424,6 +28140,16 @@
           "format": "date-time",
           "type": "string"
         },
+        "model_binding": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyModelBinding"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "parameters": {
           "patternProperties": {
             "^[a-z][a-z0-9_]{0,62}$": {
@@ -26475,6 +28201,81 @@
         "policy",
         "logical_time",
         "portfolio"
+      ],
+      "type": "object"
+    },
+    "StrategyModelBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "adoption_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "baseline_reference": {
+          "$ref": "#/components/schemas/ModelResultReference"
+        },
+        "baseline_run_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "comparison_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "decision_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "model_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "prediction_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "reliability_status": {
+          "const": "insufficient_evidence",
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "baseline",
+            "candidate"
+          ],
+          "type": "string"
+        },
+        "source_dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "source_identity": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "validation_artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "validation_run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_id",
+        "adoption_id",
+        "comparison_id",
+        "side",
+        "validation_run_id",
+        "validation_artifact_hash",
+        "baseline_run_id",
+        "baseline_reference",
+        "source_identity",
+        "source_dataset_id",
+        "model_hash",
+        "prediction_hash",
+        "reliability_status"
       ],
       "type": "object"
     },
@@ -28590,6 +30391,92 @@
         "loc",
         "msg",
         "type"
+      ],
+      "type": "object"
+    },
+    "ValidationLeakageAudit": {
+      "additionalProperties": false,
+      "properties": {
+        "maximum_training_label_end": {
+          "format": "date",
+          "type": "string"
+        },
+        "maximum_training_label_known": {
+          "format": "date",
+          "type": "string"
+        },
+        "maximum_validation_label_known": {
+          "format": "date",
+          "type": "string"
+        },
+        "overlapping_label_count": {
+          "type": "integer"
+        },
+        "purged_training_samples": {
+          "type": "integer"
+        },
+        "separation_sessions": {
+          "type": "integer"
+        },
+        "unavailable_label_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "purged_training_samples",
+        "overlapping_label_count",
+        "unavailable_label_count",
+        "separation_sessions",
+        "maximum_training_label_end",
+        "maximum_training_label_known",
+        "maximum_validation_label_known"
+      ],
+      "type": "object"
+    },
+    "ValidationSessionMetric": {
+      "additionalProperties": false,
+      "properties": {
+        "paired_rows": {
+          "maximum": 64.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "rank_ic": {
+          "anyOf": [
+            {
+              "maximum": 1.000000000000001,
+              "minimum": -1.000000000000001,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "session": {
+          "format": "date",
+          "type": "string"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "insufficient_pairs",
+                "constant_values"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "session",
+        "paired_rows",
+        "rank_ic",
+        "unavailable_reason"
       ],
       "type": "object"
     },

@@ -17,6 +17,11 @@ from app.domain.factor_execution import RESULT_CONTRACT
 from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
 from app.domain.fixed_backtest import RESULT_CONTRACT as BACKTEST_CONTRACT
 from app.domain.fixed_backtest import backtest_result_view
+from app.domain.model_baseline import OPERATION as BASELINE_OPERATION
+from app.domain.model_baseline import RESULT_CONTRACT as BASELINE_CONTRACT
+from app.domain.model_baseline import baseline_result_view
+from app.domain.model_validation import OPERATION as VALIDATION_OPERATION
+from app.domain.model_validation import RESULT_CONTRACT as VALIDATION_CONTRACT
 from app.domain.risk_execution import canonical
 from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
 from app.domain.strategy_runs import RESULT_CONTRACT as STRATEGY_CONTRACT
@@ -49,6 +54,10 @@ class ResultPort(Protocol):
 
 
 def result_contract(record: ExecutionRecord) -> str:
+    if record.run.runner.name == VALIDATION_OPERATION:
+        return VALIDATION_CONTRACT
+    if record.run.runner.name == BASELINE_OPERATION:
+        return BASELINE_CONTRACT
     if record.run.runner.name == BACKTEST_OPERATION:
         return BACKTEST_CONTRACT
     if record.run.runner.name == STRATEGY_OPERATION:
@@ -59,6 +68,8 @@ def result_contract(record: ExecutionRecord) -> str:
 
 
 def result_projection(record: ExecutionRecord, value: dict[str, Any]) -> dict[str, Any]:
+    if record.run.runner.name == BASELINE_OPERATION:
+        return baseline_result_view(value)
     if record.run.runner.name == BACKTEST_OPERATION:
         return backtest_result_view(value)
     return strategy_result_view(value) if record.run.runner.name == STRATEGY_OPERATION else value
@@ -251,7 +262,11 @@ class ManagedResults:
             # 已授权的结果 DTO 只借当前公共 reader 验真；不重跑计算、不改历史环境或技术字节。
             try:
                 gateway = get_quant_gateway()
-                if record.run.runner.name == BACKTEST_OPERATION:
+                if record.run.runner.name == VALIDATION_OPERATION:
+                    read = gateway.read_model_validation
+                elif record.run.runner.name == BASELINE_OPERATION:
+                    read = gateway.read_model_baseline
+                elif record.run.runner.name == BACKTEST_OPERATION:
                     read = gateway.read_fixed_backtest
                 elif record.run.runner.name == STRATEGY_OPERATION:
                     read = gateway.read_strategy_result

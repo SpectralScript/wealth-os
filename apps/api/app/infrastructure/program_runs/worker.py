@@ -30,6 +30,8 @@ from app.application.program_runs import (
 from app.application.source_control_contracts import CatalogAccessError
 from app.core.time import now_china
 from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
+from app.domain.model_baseline import OPERATION as BASELINE_OPERATION
+from app.domain.model_validation import OPERATION as VALIDATION_OPERATION
 from app.domain.program_run import FailureCategory, ProgramRunConcurrencyError
 from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
@@ -38,7 +40,7 @@ from app.infrastructure.program_runs.process import validate_record_response
 from app.infrastructure.program_runs.recovery import recover_expired
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.results import ResultPort, ResultUnavailable, result_projection
-from app.infrastructure.program_runs.strategy import require_strategy_consumer_access
+from app.infrastructure.program_runs.strategy import require_run_source_access
 from app.models import AuditLog
 from app.models.program_run import ProgramRunRecord
 
@@ -76,9 +78,14 @@ def execute_run(
         if not json.loads(record.environment_json).get("dispatch_enabled"):
             response = {"error": "environment_mismatch"}
         else:
-            if record.run.runner.name in {STRATEGY_OPERATION, BACKTEST_OPERATION}:
+            if record.run.runner.name in {
+                STRATEGY_OPERATION,
+                BACKTEST_OPERATION,
+                BASELINE_OPERATION,
+                VALIDATION_OPERATION,
+            }:
                 with sessions() as db:
-                    require_strategy_consumer_access(db, record, execute=True)
+                    require_run_source_access(db, record, execute=True)
             recovered = (
                 results.recover(record, pulse)
                 if record.persist_result and results is not None
@@ -148,7 +155,7 @@ def execute_run(
             if run.cancel_request is None and "result" in response:
                 try:
                     require_factor_access(db, replace(record, run=run))
-                    require_strategy_consumer_access(db, replace(record, run=run), execute=True)
+                    require_run_source_access(db, replace(record, run=run), execute=True)
                 except ExecutionForbiddenError:
                     response = {
                         "error": "source_unavailable",
@@ -306,7 +313,7 @@ def relay(sessions: Sessions, publish: Callable[[str, str], None], *, limit: int
                 )
                 if current != record.environment_json:
                     raise ExecutionEnvironmentError("冻结环境正文与当前目录不一致。")
-                require_strategy_consumer_access(db, record, execute=True)
+                require_run_source_access(db, record, execute=True)
             except (ExecutionEnvironmentError, ExecutionForbiddenError) as error:
                 access_revoked = isinstance(error, ExecutionForbiddenError)
                 repository = SqlExecutionRepository(db)
@@ -333,7 +340,7 @@ def relay(sessions: Sessions, publish: Callable[[str, str], None], *, limit: int
                             else "program_run.environment_rejected",
                             entity_type="ProgramRun",
                             entity_id=run_id,
-                            message="派发前策略或回测来源授权已失效，已拒绝本次运行。"
+                            message="派发前固定输入授权已失效，已拒绝本次运行。"
                             if access_revoked
                             else "派发前源码或调用环境已变化，已拒绝本次运行。",
                             details={"attempt": rejected.run.current_attempt.number},

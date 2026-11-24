@@ -27,7 +27,7 @@ import {
 import type { StrategyVersion } from "@/lib/api/strategy-versions";
 
 import { StrategyApplicationRuns } from "./strategy-application-runs";
-import { Pager } from "./strategy-pager";
+import { Pager } from "@/components/ui/cursor-pager";
 
 type Session = { token: string; owner: string };
 
@@ -250,6 +250,11 @@ export function StrategySnapshot({ result }: { result: StrategyPreflight }) {
         <Fact label="入口及代码摘要">{snapshot.receipt.package.entry} · {snapshot.receipt.package.source_hash}</Fact>
         <Fact label="源码环境">{snapshot.receipt.source_identity}</Fact>
         <Fact label="技术引用">{snapshot.receipt.reference.reference_hash}</Fact>
+        {snapshot.model_binding ? <>
+          <Fact label="模型采用决定">{snapshot.model_binding.decision_id}</Fact>
+          <Fact label="固定模型摘要">{snapshot.model_binding.model_hash}</Fact>
+          <Fact label="固定预测摘要">{snapshot.model_binding.prediction_hash}</Fact>
+        </> : null}
       </dl>
     </div>
     {datasets.map(([slot, item]) => (

@@ -14,6 +14,7 @@ from pydantic import (
     field_validator,
 )
 
+from app.domain.model_adoption import StrategyModelBinding
 from app.domain.risk_execution import content_hash
 from app.domain.strategy_versions import Hash, Identifier, ParameterValue, StrategyReceipt
 
@@ -132,6 +133,9 @@ class StrategyExecutionSnapshot(FixedFields):
     policy: StrategyPolicySnapshot
     logical_time: Timestamp
     portfolio: StrategyPortfolioSnapshot | None
+    model_binding: StrategyModelBinding | None = Field(
+        default=None, exclude_if=lambda binding: binding is None
+    )
 
 
 class StrategyPreflight(FixedFields):

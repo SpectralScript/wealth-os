@@ -130,6 +130,7 @@
 | URL-SRC-015 | `apps/web/src/features/program-runs/**` | 风险运行控制台 | `/tasks/runs?runId=...#run-detail` 本人详情、重试来源与状态/游标参数；不新增旧路径兼容 |
 | URL-SRC-016 | `apps/web/src/features/factors/**` | 因子目录 | 使用因子目录、定义和 `/quant/factors/compare` 深链，数据检查进入标准数据页 |
 | URL-SRC-017 | `apps/web/src/features/strategies/**` | 策略目录与申请 | 无固定 Dataset 时进入标准数据输入，固定申请的运行进入 `/tasks/runs` 深链 |
+| URL-SRC-018 | `apps/web/src/features/model-experiments/**` | 模型实验 | 使用 `/quant/experiments?experimentId=...` 本人规格深链与标准数据输入入口 |
 
 `/tasks/runs` 使用 `runId` 选中本人运行，`status` 筛选五态，`before` 为服务端分页游标；直接刷新保持选择。
 已有 `runStatus` 深链参数继续读取并在重新筛选时规范成 `status`。其他 `object` 领域尚未接入时显示明确说明，

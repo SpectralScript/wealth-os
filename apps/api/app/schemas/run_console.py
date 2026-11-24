@@ -17,6 +17,8 @@ class ExecutionEnvironmentRead(BaseModel):
         "factor.evaluate",
         "strategy.run",
         "backtest.fixed",
+        "model.baseline",
+        "model.validate",
     ] = "risk.calculate"
     profile_id: str
     execution_environment_id: str

@@ -1,0 +1,80 @@
+{
+  "direct_python_replay": {
+    "baseline": {
+      "run_id": "95a8c673-eda8-418a-81fb-36fed1699dda",
+      "result_artifact_hash": "sha256:8f658c574a78d6b9b5bfbe23bf172f64902423d13fd6a8550a01c36c86f80514",
+      "logical_time": "2026-10-25T04:00:00.000000Z",
+      "application_sha256": "sha256:b170cb9c00538d967ce34ced4e1622a1e819e7b0d53fd88e561338b9703fbfaa",
+      "decision_id": "a45b4420-65f1-4b68-9f25-fe93f6b4e3ee",
+      "model_hash": "sha256:5dcb59673e92393d360c03d5de4d4436f924c6145ad58bdab3c23247c78e7784",
+      "prediction_hash": "sha256:8db168d37d21a5c1908dfa26a37b8f9cb881d09d13cbfc6d8410568c746b0f9f",
+      "input_bindings_hash": "sha256:e99464df743a23abe7946e4e5718c071795c2ca889450e8e2897aa069a3df6df",
+      "technical_run_id": "sha256:863fae7e9e62aaeca484aa4c7525a1766fb25e5d5c6ac3d2d929a169a1e63ba5",
+      "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+    },
+    "candidate": {
+      "run_id": "547be003-c6f6-45fe-8a4d-4f7a4da7aefd",
+      "result_artifact_hash": "sha256:cad5d99a1200d9490c09a6c6ec3f65026fd77032ed441b0f42854046a9362d21",
+      "logical_time": "2026-10-25T04:00:00.000000Z",
+      "application_sha256": "sha256:ac0b7c46751776b71fdbe12472416c1b60c0e666d7d67968ad50da4e17948b45",
+      "decision_id": "dba96e1f-638c-4598-ba78-0f3a58b94b58",
+      "model_hash": "sha256:97d2fb769284e29d81bf16d0e740311ca5eeac9486b6a518997def013c9dedf0",
+      "prediction_hash": "sha256:ed286757bc5ce96c9b9d651cdc6ffab48a7ee5e1787566b1b837a465e5cb64ec",
+      "input_bindings_hash": "sha256:a9026d0f7ca5716c695dd25c1a132fd7db619a534de314c81acd3caee4e11e18",
+      "technical_run_id": "sha256:b191c6de5d093513988ad099d96c2c143cd26af6f07e3d771d3c593465ea86a8",
+      "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+    },
+    "rollback": {
+      "run_id": "c727583a-c52e-4d52-a7ff-7d01a21da8bd",
+      "result_artifact_hash": "sha256:534509e47d42721efdf396d914eea2e01fb8eb399fb4cbec7e92487f45ceb9c9",
+      "logical_time": "2026-10-25T04:00:00.000000Z",
+      "application_sha256": "sha256:7e5ecc9f1e8832741ec105a9bfc209a14614e06eee25f7acba53ca2f30cd8f05",
+      "decision_id": "fd85b3b6-940f-4ac6-88f5-c5dbab1b9fe1",
+      "model_hash": "sha256:5dcb59673e92393d360c03d5de4d4436f924c6145ad58bdab3c23247c78e7784",
+      "prediction_hash": "sha256:8db168d37d21a5c1908dfa26a37b8f9cb881d09d13cbfc6d8410568c746b0f9f",
+      "input_bindings_hash": "sha256:e99464df743a23abe7946e4e5718c071795c2ca889450e8e2897aa069a3df6df",
+      "technical_run_id": "sha256:863fae7e9e62aaeca484aa4c7525a1766fb25e5d5c6ac3d2d929a169a1e63ba5",
+      "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+    }
+  },
+  "decision_count": 3,
+  "audit_count": 3,
+  "rejected_operations": [
+    {
+      "run_id": "31e75a16-aac8-42dc-b7c8-afd274d52214",
+      "code": "artifact_invalid",
+      "application_id": "3e742723-0f18-479f-827c-739a55ffa2f9"
+    }
+  ],
+  "development_session_metrics": {
+    "baseline": [
+      {
+        "session": "2026-09-21",
+        "paired_rows": 1,
+        "rank_ic": null,
+        "unavailable_reason": "insufficient_pairs"
+      }
+    ],
+    "candidate": [
+      {
+        "session": "2026-09-21",
+        "paired_rows": 1,
+        "rank_ic": null,
+        "unavailable_reason": "insufficient_pairs"
+      }
+    ]
+  },
+  "holdout": {
+    "start": "2026-09-24",
+    "end": "2026-09-24",
+    "sample_count": 1
+  },
+  "reliability_status": "insufficient_evidence",
+  "cost_evidence": "unavailable",
+  "rollback_recovers_fixed_input_fingerprint": true,
+  "historical_reference_preserved": true,
+  "failure_changes_no_adoption": true
+}

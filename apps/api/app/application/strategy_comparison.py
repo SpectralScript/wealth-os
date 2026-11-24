@@ -20,13 +20,7 @@ from app.core.time import now_china
 from app.domain.fixed_backtest import OPERATION, FixedBacktestInput
 from app.domain.risk_execution import content_hash
 from app.domain.strategy_applications import StrategyExecutionSnapshot
-from app.domain.strategy_runs import StrategyRunInput
-from app.infrastructure.program_runs.repository import SqlExecutionRepository
-from app.infrastructure.program_runs.results import MAX_BYTES, ResultPort, ResultUnavailable
-from app.infrastructure.program_runs.strategy import require_run_result_access
-from app.models.auth import User
-from app.models.strategy_comparison import StrategyComparisonReview
-from app.schemas.strategy_comparison import (
+from app.domain.strategy_comparison import (
     StrategyComparisonCondition,
     StrategyComparisonMetrics,
     StrategyComparisonRead,
@@ -34,6 +28,12 @@ from app.schemas.strategy_comparison import (
     StrategyReviewRead,
     StrategyReviewSave,
 )
+from app.domain.strategy_runs import StrategyRunInput
+from app.infrastructure.program_runs.repository import SqlExecutionRepository
+from app.infrastructure.program_runs.results import MAX_BYTES, ResultPort, ResultUnavailable
+from app.infrastructure.program_runs.strategy import require_run_result_access
+from app.models.auth import User
+from app.models.strategy_comparison import StrategyComparisonReview
 from app.services.auth import write_audit
 
 

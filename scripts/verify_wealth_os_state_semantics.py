@@ -38,6 +38,7 @@ REQUIRED_LITERAL_NAMES = {
     "DashboardWorkflowStatus",
     "SystemStatusCode",
 }
+DOMAIN_API_PROJECTIONS = ("apps/api/app/domain/strategy_comparison.py",)
 
 
 def _table_cells(line: str) -> list[str]:
@@ -77,7 +78,7 @@ def _discover_literal_aliases(repository_root: Path) -> set[str]:
 def _discover_status_fields(paths: Iterable[Path], repository_root: Path) -> set[str]:
     result: set[str] = set()
     for root in paths:
-        for path in sorted(root.rglob("*.py")):
+        for path in ([root] if root.is_file() else sorted(root.rglob("*.py"))):
             relative = _relative(repository_root, path)
             current_class: str | None = None
             for line in path.read_text(encoding="utf-8").splitlines():
@@ -222,7 +223,11 @@ def validate(repository_root: Path, document_path: Path) -> list[str]:
         repository_root,
     )
     schema_fields = _discover_status_fields(
-        (repository_root / "apps/api/app/schemas",), repository_root
+        (
+            repository_root / "apps/api/app/schemas",
+            *(repository_root / path for path in DOMAIN_API_PROJECTIONS),
+        ),
+        repository_root,
     )
     documented_orm_fields = {
         ref
@@ -231,7 +236,10 @@ def validate(repository_root: Path, document_path: Path) -> list[str]:
         or ref.startswith("apps/api/app/infrastructure/data/")
     }
     documented_schema_fields = {
-        ref for ref in documented_field_refs if ref.startswith("apps/api/app/schemas/")
+        ref
+        for ref in documented_field_refs
+        if ref.startswith("apps/api/app/schemas/")
+        or ref.split("::", 1)[0] in DOMAIN_API_PROJECTIONS
     }
     _compare_exact(
         label="ORM status 字段",

@@ -17,6 +17,9 @@ from app.domain.fixed_backtest import (
     RealMarketSnapshot,
     RealMarketSource,
 )
+from app.domain.model_baseline import ModelBaselineInput
+from app.domain.model_experiments import ModelExperimentPlan, ModelExperimentReceipt
+from app.domain.model_validation import ModelValidationInput
 from app.domain.strategy_applications import (
     PortfolioInput,
     StrategyPolicySnapshot,
@@ -810,6 +813,44 @@ class QuantGateway(Protocol):
         self, inputs: FixedBacktestInput, *, source_store: Path, scratch: Path
     ) -> Mapping[str, object]: ...
 
+    def run_model_validation(
+        self, inputs: ModelValidationInput, *, source_store: Path, scratch: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_model_validation(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_model_validation(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def run_model_baseline(
+        self, inputs: ModelBaselineInput, *, scratch: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_model_baseline(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_model_baseline(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def describe_model_experiment(
+        self, plan: ModelExperimentPlan, *, workspace_key: str
+    ) -> ModelExperimentReceipt: ...
+
     def prepare_fixed_backtest(
         self,
         native: Mapping[str, object],
@@ -827,7 +868,12 @@ class QuantGateway(Protocol):
     ) -> RealMarketSnapshot: ...
 
     def run_strategy(
-        self, entry: object, inputs: StrategyRunInput, *, scratch: Path
+        self,
+        entry: object,
+        inputs: StrategyRunInput,
+        *,
+        scratch: Path,
+        source_store: Path | None = None,
     ) -> Mapping[str, object]: ...
 
     def save_strategy_result(

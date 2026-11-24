@@ -1,0 +1,36 @@
+{
+  "source": "已授权的 P02-S04 本地 TuShare 归档",
+  "symbols": [
+    "000001.SZ"
+  ],
+  "start": "2026-09-14",
+  "end_exclusive": "2026-09-25",
+  "archived_as_of": "2026-10-24T15:08:10.277779+00:00",
+  "history_mode": "current_restated",
+  "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+  "source_versions": {
+    "adjustment_factors": "sha256:d36556656f719de6ca4d04b17a8cc72e19208b57d84abd5b56b75b33682d256f",
+    "daily_indicators": "sha256:4d57efcb2d476f935eefd18f3a293eb4ac0913d90fee7208360929ba84cc509d",
+    "daily_prices": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+    "trading_calendar": "sha256:9aeb3ae80633838c435dd57f9ace3208ddc041b849703aa84eac38ed4c228794"
+  },
+  "dataset_id": "sha256:87db0484ce7d5322749c55e5edea5eb513446a9f3552cb2d8889e837878d134c",
+  "verified_archive_files": 57,
+  "model_versions": {
+    "1.0": {
+      "model_hash": "sha256:7d195ee82d4f988ebc18079cf34935056482eaa1cd83b44e5d062fab276c72b7",
+      "prediction_hash": "sha256:89c9dcaae3b62f188ce40ada7cd5b4011c98b00b782aa6d358ed1ed6e1890cd5",
+      "split_plan_hash": "sha256:9363eb4143fbd8dba21e505e0d930213c2bd48b90bb7d568a0832d76dc3a4762",
+      "training_count": 3,
+      "prediction_count": 1
+    },
+    "10.0": {
+      "model_hash": "sha256:2113013bab65972834da6c5130ffb52a6a623f02b6fbca9d4befed9ba65d5c15",
+      "prediction_hash": "sha256:063c42425741c1468a499b419be35558eedc266b161077b00809bc66d4e4ef57",
+      "split_plan_hash": "sha256:9363eb4143fbd8dba21e505e0d930213c2bd48b90bb7d568a0832d76dc3a4762",
+      "training_count": 3,
+      "prediction_count": 1
+    }
+  },
+  "scope": "public_python_source_training_and_prediction"
+}

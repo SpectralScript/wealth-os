@@ -54,13 +54,15 @@ import { RunSubmissionDialog } from "./run-submission-dialog";
 export function RunsWorkspace() {
   const { accessToken, user } = useSession();
   return accessToken && user ? (
-    <Console key={user.id} token={accessToken} owner={user.id} />
+    <Console key={user.id} token={accessToken} owner={user.id} canValidate={
+      user.roles?.some((role) => ["admin", "operator", "researcher"].includes(role)) ?? false
+    } />
   ) : (
     <LoginRequiredState>登录后查看本人运行并发起计算。</LoginRequiredState>
   );
 }
 
-function Console({ token, owner }: { token: string; owner: string }) {
+function Console({ token, owner, canValidate }: { token: string; owner: string; canValidate: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const queryClient = useQueryClient();
@@ -69,7 +71,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
   const rawStatus = params.get("status") ?? params.get("runStatus") ?? "all";
   const status = Object.hasOwn(statusLabels, rawStatus) ? rawStatus : "all";
   const rawOperation = params.get("operation");
-  const operation = rawOperation === "factor.evaluate" || rawOperation === "strategy.run" || rawOperation === "backtest.fixed"
+  const operation = rawOperation === "factor.evaluate" || rawOperation === "strategy.run" || rawOperation === "backtest.fixed" || rawOperation === "model.baseline" || rawOperation === "model.validate"
     ? rawOperation : undefined;
   const before = params.get("before") ?? undefined;
   const selected = params.get("runId");
@@ -106,7 +108,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
   function navigate(updates: Record<string, string | null>, hash = "") {
     router.push(workspaceHref(updates, hash));
   }
-  function select(id: string, target?: "backtest.fixed") {
+  function select(id: string, target?: "backtest.fixed" | "model.validate") {
     navigate(target ? { runId: id, operation: target, status: "all", before: null } : { runId: id }, "#run-detail");
   }
   const submission = useMutation({
@@ -219,6 +221,8 @@ function Console({ token, owner }: { token: string; owner: string }) {
                   <SelectItem value="factor.evaluate">固定因子评估</SelectItem>
                   <SelectItem value="strategy.run">策略执行</SelectItem>
                   <SelectItem value="backtest.fixed">固定回测</SelectItem>
+                  <SelectItem value="model.baseline">基线训练与预测</SelectItem>
+                  <SelectItem value="model.validate">模型开发验证</SelectItem>
                 </SelectGroup></SelectContent>
               </Select>
             </Field>
@@ -302,7 +306,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
                     }
                   >
                     <TableCell>
-                      <p className="font-medium">{run.operation === "backtest.fixed" ? "固定回测" : run.operation === "strategy.run" ? "策略执行" : run.operation === "factor.evaluate" ? "固定因子评估" : run.operation === "dataset.check" ? "输入就绪验证" : run.operation === "dataset.create" ? "Dataset 构建" : run.operation === "data.prepare" ? "数据准备" : "风险计算"}</p>
+                      <p className="font-medium">{run.operation === "model.validate" ? "模型开发验证" : run.operation === "model.baseline" ? "基线训练与预测" : run.operation === "backtest.fixed" ? "固定回测" : run.operation === "strategy.run" ? "策略执行" : run.operation === "factor.evaluate" ? "固定因子评估" : run.operation === "dataset.check" ? "输入就绪验证" : run.operation === "dataset.create" ? "Dataset 构建" : run.operation === "data.prepare" ? "数据准备" : "风险计算"}</p>
                       {run.factor_evaluation ? (
                         <p className="break-all text-xs text-muted-foreground">
                           {run.factor_evaluation.factor} · {run.factor_evaluation.horizon} 个交易日 · {run.factor_evaluation.direction === 1 ? "正向" : "反向"}
@@ -373,6 +377,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
       >
         {selected ? (
           <RunDetailPanel
+            canValidate={canValidate}
             key={selected}
             token={token}
             owner={owner}

@@ -8,6 +8,8 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
+from app.core.time import CHINA_TZ
+from app.domain.model_baseline import BaselineReceipt
 from app.domain.strategy_runs import NATIVE_LIMIT, StrategyRunInput, validate_strategy_result
 from app.infrastructure.wealth_quant.data_preparation import preflight
 from app.infrastructure.wealth_quant.dataset_execution import dataset_root
@@ -23,7 +25,13 @@ def verify_result(value: Mapping[str, object]) -> None:
 
 
 def run(
-    root: Path, entry: object, inputs: StrategyRunInput, identity: str, *, scratch: Path
+    root: Path,
+    entry: object,
+    inputs: StrategyRunInput,
+    identity: str,
+    *,
+    scratch: Path,
+    source_store: Path | None = None,
 ) -> dict[str, Any]:
     from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.artifacts import ArtifactKind, LocalArtifactStore
@@ -34,6 +42,35 @@ def run(
     if snapshot.receipt.source_identity != identity:
         raise QuantGatewayInputError("策略执行环境与冻结申请不同。")
     try:
+        predictions = None
+        binding = snapshot.model_binding
+        if binding is not None:
+            from app.infrastructure.wealth_quant.model_baseline import read, restore_native
+
+            if (
+                source_store is None
+                or binding.source_identity != identity
+                or all(
+                    dataset.dataset_id != binding.source_dataset_id
+                    for dataset in snapshot.datasets.values()
+                )
+            ):
+                raise QuantGatewayArtifactError("固定模型与策略执行输入不一致。")
+            source = read(source_store, binding.baseline_reference.model_dump(mode="json"))
+            receipt = BaselineReceipt.model_validate(source["receipt"])
+            if (receipt.model_hash, receipt.prediction_hash, receipt.source_dataset_id) != (
+                binding.model_hash,
+                binding.prediction_hash,
+                binding.source_dataset_id,
+            ) or receipt.dataset_as_of > snapshot.logical_time:
+                raise QuantGatewayArtifactError("模型、预测版本或数据时点与固定采用引用不同。")
+            _, table = restore_native(receipt, source["model"], source["predictions"])
+            if any(
+                row.sample_date > snapshot.logical_time.astimezone(CHINA_TZ).date()
+                for row in table.rows
+            ):
+                raise QuantGatewayArtifactError("预测包含晚于策略逻辑时间的会话。")
+            predictions = {"adopted": table}
         with ExitStack() as resources:
             datasets = {}
             for slot, expected in snapshot.datasets.items():
@@ -73,6 +110,7 @@ def run(
                     data=next(iter(datasets.values()))
                     if snapshot.dataset_mode == "single"
                     else datasets,
+                    predictions=predictions,
                     params=snapshot.parameters,
                     portfolio=portfolio,
                     time=snapshot.logical_time,

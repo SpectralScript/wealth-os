@@ -1,0 +1,65 @@
+{
+  "symbols": [
+    "000001.SZ"
+  ],
+  "scope": {
+    "start": "2026-09-01",
+    "end": "2026-10-01"
+  },
+  "dataset_selection": {
+    "symbols": [
+      "000001.SZ"
+    ],
+    "start": "2026-09-14",
+    "end": "2026-09-25",
+    "universe": "explicit",
+    "features": [
+      "book_to_price"
+    ],
+    "labels": [
+      "forward_adjusted_return_1d"
+    ],
+    "readiness_profile": "standard"
+  },
+  "matched_archive_files": 57,
+  "previous_archived_as_of": "2026-10-24T15:08:10.277779+00:00",
+  "replayed_dataset_as_of": "2026-10-24T15:08:10.277779+00:00",
+  "versions": {
+    "adjustment_factors": "sha256:4f92f93ea17bc5973d57a001b1e11326f08cc8f6c8e6327b037ed0711a4cafa8",
+    "daily_indicators": "sha256:f9a7cf1901fd3de29925247010c082d3c0b41a5fc85c55deed19442d21c6288f",
+    "daily_prices": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+    "trading_calendar": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+  },
+  "source_unchanged_at_end": true,
+  "prepare_run_id": "e8888d24-fb39-4543-b49a-ae6939de5d7d",
+  "dataset_run_id": "13ebf5b2-da5a-43ad-b0b2-5791b491a323",
+  "configuration_hash": "sha256:566fbc3bce21769814105f0c61a813314da4c0b0912d8b7e4f6cf23cc689955b",
+  "dataset_id": "sha256:8e565c096a469105c2af932d8c10fe4f64ab43043d7c31a225c592bfb8dc6de6",
+  "comparison_id": "1fc6d78c-9a41-4ae4-927b-2f669a95f0ab",
+  "comparison_hash": "sha256:15dcd82ce8cf348b0c45588c59bfe43daed49a70586747bff28d5903158ae4bc",
+  "comparison_differences": [],
+  "training_count_per_run": 3,
+  "development_prediction_count_per_run": 1,
+  "histories": {
+    "baseline": {
+      "parameters": {
+        "alpha": 1.0,
+        "fit_intercept": true
+      },
+      "training_run_id": "81d2047d-abf0-47c9-b719-e87940ae4673",
+      "validation_run_id": "2870c8c5-0470-4b28-a177-ff0e5e95dca5",
+      "prediction_hash": "sha256:8db168d37d21a5c1908dfa26a37b8f9cb881d09d13cbfc6d8410568c746b0f9f",
+      "split_plan_hash": "sha256:f191903d0b32d9a841fb9b5e348f8d36d4cd5fa9dd401c7e4a1c5ee47d493efc"
+    },
+    "candidate": {
+      "parameters": {
+        "alpha": 10.0,
+        "fit_intercept": true
+      },
+      "training_run_id": "8e31d006-b039-434f-85c5-da692c9b6d5b",
+      "validation_run_id": "fa7548a1-e1f6-4459-ac7d-129fe9918a8f",
+      "prediction_hash": "sha256:ed286757bc5ce96c9b9d651cdc6ffab48a7ee5e1787566b1b837a465e5cb64ec",
+      "split_plan_hash": "sha256:f191903d0b32d9a841fb9b5e348f8d36d4cd5fa9dd401c7e4a1c5ee47d493efc"
+    }
+  }
+}

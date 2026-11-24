@@ -71,6 +71,8 @@ def run() -> dict[str, object]:
                 "dataset.check",
                 "factor.evaluate",
                 "strategy.run",
+                "model.baseline",
+                "model.validate",
             }
             else "/candidate/storage/work",
             environment_root=environment,
@@ -79,11 +81,17 @@ def run() -> dict[str, object]:
         factor_evaluation = profile["operation"] == "factor.evaluate"
         fixed_backtest = profile["operation"] == "backtest.fixed"
         strategy_run = profile["operation"] == "strategy.run"
+        baseline = profile["operation"] == "model.baseline"
+        model_validation = profile["operation"] == "model.validate"
         io = payload.get("artifact_request")
         if io:
             from datetime import datetime
 
-            if fixed_backtest:
+            if model_validation:
+                save, read = gateway.save_model_validation, gateway.read_model_validation
+            elif baseline:
+                save, read = gateway.save_model_baseline, gateway.read_model_baseline
+            elif fixed_backtest:
                 save, read = gateway.save_fixed_backtest, gateway.read_fixed_backtest
             elif strategy_run:
                 save, read = gateway.save_strategy_result, gateway.read_strategy_result
@@ -106,6 +114,27 @@ def run() -> dict[str, object]:
                 return {"artifact_payload": read(io["reference"], store_root=Path("/result-store"))}
             return {"error": "artifact_invalid"}
         values = payload["input"]
+        if model_validation:
+            from app.domain.model_validation import ModelValidationInput
+            from app.domain.risk_execution import canonical
+
+            return {
+                "result": gateway.run_model_validation(
+                    ModelValidationInput.from_json(canonical(values)),
+                    source_store=Path("/result-store"),
+                    scratch=Path("/candidate/storage/work"),
+                )
+            }
+        if baseline:
+            from app.domain.model_baseline import ModelBaselineInput
+            from app.domain.risk_execution import canonical
+
+            return {
+                "result": gateway.run_model_baseline(
+                    ModelBaselineInput.from_json(canonical(values)),
+                    scratch=Path("/candidate/storage/work"),
+                )
+            }
         if fixed_backtest:
             from app.domain.fixed_backtest import FixedBacktestInput
             from app.domain.risk_execution import canonical
@@ -131,7 +160,16 @@ def run() -> dict[str, object]:
                     gateway, inputs.snapshot.receipt, scratch=scratch, rebind_runtime=True
                 ) as entry,
             ):
-                return {"result": gateway.run_strategy(entry, inputs, scratch=scratch)}
+                return {
+                    "result": gateway.run_strategy(
+                        entry,
+                        inputs,
+                        scratch=scratch,
+                        source_store=Path("/result-store")
+                        if inputs.snapshot.model_binding
+                        else None,
+                    )
+                }
         if factor_evaluation:
             from app.domain.risk_execution import canonical
 

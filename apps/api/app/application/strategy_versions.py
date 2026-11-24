@@ -40,7 +40,7 @@ class StrategyVersions:
         if not self.can_manage:
             raise ExecutionForbiddenError("当前账号无权登记或启停策略版本。")
 
-    def _owned(self, version_id: str, *, lock: bool = False) -> StrategyVersion:
+    def owned(self, version_id: str, *, lock: bool = False) -> StrategyVersion:
         selection = select(StrategyVersion).where(
             StrategyVersion.id == version_id, StrategyVersion.owner_user_id == self.owner
         )
@@ -159,7 +159,7 @@ class StrategyVersions:
 
     def set_enabled(self, version_id: str, *, enabled: bool, revision: int) -> dict[str, Any]:
         self._require_editor()
-        row = self._owned(version_id)
+        row = self.owned(version_id)
         if row.revision != revision:
             raise StrategyVersionConflict("策略版本状态已变化，请刷新后重试。")
         receipt = self._current(row.artifact_id) if enabled else None
@@ -195,7 +195,7 @@ class StrategyVersions:
         self, version_id: str, *, revision: int | None = None, lock: bool = False
     ) -> StrategyReceipt:
         self._require_editor()
-        row = self._owned(version_id, lock=lock)
+        row = self.owned(version_id, lock=lock)
         if not row.enabled:
             raise StrategyVersionConflict("该策略版本已禁用。")
         if revision is not None and row.revision != revision:

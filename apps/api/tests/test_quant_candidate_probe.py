@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import ast
 import runpy
-import shutil
 import zipfile
 from pathlib import Path
 
@@ -103,54 +101,14 @@ def test_candidate_probe_rejects_empty_consumers(tmp_path: Path) -> None:
         probe(wheel, adapter)
 
 
-def test_pinned_release_still_declares_existing_adapter_imports(tmp_path: Path) -> None:
+def test_historical_wheel_is_not_compatible_with_current_source_adapter() -> None:
     wheel = ROOT / "apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl"
-    adapter = tmp_path / "legacy_adapter"
-    shutil.copytree(ROOT / "apps/api/app/infrastructure/wealth_quant", adapter)
-    for source_module in (
-        "fixed_data.py",
-        "fixed_data_fixture.py",
-        "data_preparation.py",
-        "data_preparation_fixture.py",
-        "input_configuration.py",
-        "dataset_execution.py",
-        "dataset_inspection.py",
-    ):
-        (adapter / source_module).unlink()
-    path = adapter / "gateway.py"
-    tree = ast.parse(path.read_text())
-    gateway = next(
-        node
-        for node in tree.body
-        if isinstance(node, ast.ClassDef) and node.name == "WealthQuantGateway"
-    )
-    source_only = {
-        "save_risk_result",
-        "read_risk_result",
-        "describe_sources",
-        "catalog_data_versions",
-        "describe_data_version",
-        "query_data_version",
-        "_call_fixed_data",
-        "prepare_data",
-        "describe_input_definitions",
-        "inspect_data_version",
-        "create_dataset",
-        "read_dataset",
-        "inspect_dataset",
-        "require_dataset_ready",
-        "_inspect_dataset",
-    }
-    assert source_only <= {node.name for node in gateway.body if isinstance(node, ast.FunctionDef)}
-    gateway.body = [
-        node
-        for node in gateway.body
-        if not isinstance(node, ast.FunctionDef) or node.name not in source_only
-    ]
-    path.write_text(ast.unparse(tree))
-    report = probe(wheel, adapter)
-    assert report["status"] == "static_imports_declared"
-    assert report["summary"]["declared"] > 0
+    report = probe(wheel)
+    checks = {(item["module"], item["status"]) for item in report["checks"]}
+
+    assert report["status"] == "blocked"
+    assert ("wealth_quant.risk", "declared") in checks
+    assert ("wealth_quant.modeling", "missing_module") in checks
 
 
 @pytest.mark.parametrize(

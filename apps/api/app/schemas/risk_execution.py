@@ -40,6 +40,8 @@ class RiskExecutionRead(BaseModel):
         "factor.evaluate",
         "strategy.run",
         "backtest.fixed",
+        "model.baseline",
+        "model.validate",
     ] = "risk.calculate"
     dispatch_status: Literal["not_dispatched", "pending", "published"] = "not_dispatched"
     persist_result: bool = False

@@ -1,0 +1,52 @@
+{
+  "schema_version": "wealth-os.model-experiment-acceptance/v1",
+  "round": "OS-P05-S01",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "0521a832eb1604bfecae11aada432ae4a2df15a6",
+    "initial_changed_paths": 0
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "source_worktree_unchanged": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "release_admitted": false
+  },
+  "checks": {
+    "prerequisite_archive_files": 120,
+    "prerequisite_native_artifacts_read": 5,
+    "new_api_tests_passed": 9,
+    "api_regression_tests_passed": 126,
+    "web_tests_passed": 284,
+    "ruff_and_mypy": "passed",
+    "web_lint_typecheck_and_build": "passed",
+    "policy": "passed",
+    "gateway_consumption_inventory": "passed",
+    "chrome": "passed",
+    "postgresql_worker_input_and_audit": "passed",
+    "golden_dataset_archive_readback": "passed"
+  },
+  "evidence_files": {
+    "evidence/os-p05-s01/browser-report.json": "3a29707b02a7dd95bfbe3e7c805deb83967b801ebc41526a0c97e303ea338f68",
+    "evidence/os-p05-s01/desktop-blocked.png": "f12ce910338121f8ee3b7e4745026c3882b57138c71b99eccffa1673ab82b48b",
+    "evidence/os-p05-s01/desktop-preview.png": "8239a45ae45825b1d2fbb57567665d7b92a3d44a0bc6cbff2684d0bd1da837a0",
+    "evidence/os-p05-s01/desktop-saved.png": "14f3752af156145d0ebf8d73f7305b08f0581a3ef927cb7ac1af363fb6fd9a55",
+    "evidence/os-p05-s01/golden-dataset.zip": "0af9f1dcaa989c5f0a6e21abe488e4ca12bf91d861a951b54543aa9bf41b06a7",
+    "evidence/os-p05-s01/headless-cleanup.json": "49fd144a3ef2f8e0667a05c1f0a3686bce2e06f48c3a7313d7854d203c464bb9",
+    "evidence/os-p05-s01/mobile-saved.png": "0e87d27d1b44121ef2757e7b8a45b3f8ca90ef913812716e3038863615d7eda1",
+    "evidence/os-p05-s01/native-split-check.json": "69fe552fd2e282817c4b0a135232d8150f466896d92762f3c233b6d018c4a2b8",
+    "evidence/os-p05-s01/persistence.json": "098e3b9c650f069ad9bfb99c2a82b5556b434edc3e6d75b41edc7b4115024eaa",
+    "evidence/os-p05-s01/prereqs.json": "41ff81dbb32437e3549df8980b2dd997b437b9fde4439ce5634a56dcc7e4d9e3"
+  }
+}

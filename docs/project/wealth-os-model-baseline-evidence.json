@@ -1,0 +1,65 @@
+{
+  "schema_version": "wealth-os.model-baseline-acceptance/v1",
+  "round": "OS-P05-S02",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "0521a832eb1604bfecae11aada432ae4a2df15a6",
+    "initial_changed_paths": 46,
+    "s01_worktree_carried_forward": true
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "source_worktree_unchanged": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "release_admitted": false
+  },
+  "prerequisite": {
+    "round": "OS-P05-S01",
+    "manifest_sha256": "ed7eb2b9875f497cfe772009aef21564d2305cce81000f2c1a8fab7865991710",
+    "verified_files": 10,
+    "golden_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+  },
+  "checks": {
+    "api_regression_tests_passed": 128,
+    "web_tests_passed": 284,
+    "ruff_and_mypy": "passed",
+    "web_lint_typecheck_and_build": "passed",
+    "policy": "passed",
+    "consumption_inventory": "passed",
+    "chrome": "passed",
+    "worker_training_count": 4,
+    "worker_prediction_count": 2,
+    "native_store_readback": "passed",
+    "runner_durable_prediction_consumption": "passed"
+  },
+  "evidence_files": {
+    "evidence/os-p05-s02/browser-recovery.json": "9ebe3ec833379e0f7c4458e97cbf5d9454b4e8d43a1052a302ebdab9467eb8ef",
+    "evidence/os-p05-s02/browser-report.json": "785514e8f5fe0cbd6ba2d529c2c3c91c09aedcee03d31a080c76991fa1e6d88f",
+    "evidence/os-p05-s02/desktop-empty.png": "23b1f07c4e24633184340fdfbc09c3166ddf0627de2b8d473e6a26dd419e1fad",
+    "evidence/os-p05-s02/desktop-failed.png": "47ceeca58724655ac419585d7ff6d99c384d2476d370ad49d87d15204b0f7ac7",
+    "evidence/os-p05-s02/desktop-predictions.png": "c94aa251846c11b65ed21bbd7b34c5e78e491dc7593e8ab1aa24247190319223",
+    "evidence/os-p05-s02/failure.json": "76f787503b73ec2888420e31c49d77665af448053717958ce4c73e56e47c19ae",
+    "evidence/os-p05-s02/frozen-input.json": "5e3018de3bfa66e365b41b2067f9b213d0e9386751279f1ead06d80f49a4fc34",
+    "evidence/os-p05-s02/headless-cleanup.json": "bfe2940e70e97c090d565137c45cbca138457a6e1b2a1bc4d1d2fe9e3c4336c3",
+    "evidence/os-p05-s02/mobile-predictions.png": "77023447be85fda3112d1479b0e57cde533fb3639c70e5df8cebfcea7f22aa23",
+    "evidence/os-p05-s02/native/receipt.json": "89e28d04828313de05ffcc0a6ca1a7b5e8c6ccefb00b4da4a3759292c3de41c7",
+    "evidence/os-p05-s02/native/store/artifacts/sha256/23/2396722157f0a7be1ee34ab5c226d25c2f9f634cc58aa88262fcdb920e9bd946.json": "2396722157f0a7be1ee34ab5c226d25c2f9f634cc58aa88262fcdb920e9bd946",
+    "evidence/os-p05-s02/native/store/artifacts/sha256/38/38bc0287f289300158eefae50a898b9d72cc1f2e7363187f3cededaa676e0c51.json": "38bc0287f289300158eefae50a898b9d72cc1f2e7363187f3cededaa676e0c51",
+    "evidence/os-p05-s02/native/store/artifacts/sha256/84/843050bf3bd188db759f65d0940916ada6adb1497a50d657404903ca6dc5e475.json": "843050bf3bd188db759f65d0940916ada6adb1497a50d657404903ca6dc5e475",
+    "evidence/os-p05-s02/native/store/manifests/artifacts/sha256/32/32f88aa105a840e5444b57b4f398f6d0051a5976c1228c54a88177b9642d9178.json": "6a7d038bd81c9ca8b5fb02cf5a9712ab46c37b71b0b8807a1d4593a08f05cf8a",
+    "evidence/os-p05-s02/native/store/manifests/artifacts/sha256/6d/6d80af41839868e03426a7e9b211386f3ac2d5e7b0f541cc833c7eb477a7b705.json": "9be2813ed7d426ec7d1cfdd32005d88f6530aabaff31f5cac59db895f5736cb0",
+    "evidence/os-p05-s02/native/store/manifests/artifacts/sha256/9d/9dc745d40ce725da8d13ffc6366b184a983390d63870b79c0f2d8b05c2dcb663.json": "6ceae39d84b20eba03459398a4b5532b6e6b711eae9641773222ca16bf5fbbde",
+    "evidence/os-p05-s02/recovery.json": "f17251f23cb67a9c2d56f34ceb4cb89e26ea74bff950c4e0fd281b5dbf5cc42f"
+  }
+}

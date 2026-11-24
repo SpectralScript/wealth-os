@@ -1,0 +1,14 @@
+{
+  "sample_scope": "deterministic_synthetic",
+  "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+  "native_split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+  "locked_holdout_membership_hash": "sha256:f9dc6a2d1e732df3178784598eb813bfc9c3cbbd8825f02ebb3d4fb50087d28f",
+  "exact_development_dataset_selections": {
+    "training": "sha256:8c3509f966c58780d7bc03a8bc668fd44828e4f97a09b9bfb1dbec4f6d8b095a",
+    "validation": "sha256:af8decfde8fcaab38ef2b3c89595eb39707fb0369865ab0b5591eaf33d801f65"
+  },
+  "verified_replayable_and_disjoint": true,
+  "fit_or_predict_executed": false,
+  "preparation_run_id": "e360d7fe-d0fc-4de6-b3de-6666c2e81d7f",
+  "dataset_build_run_id": "4471f55d-3258-4c30-bf8b-7bedeea6ecd6"
+}

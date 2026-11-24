@@ -128,6 +128,8 @@ class StrategyApplications:
         return bound
 
     def preflight(self, plan: StrategyExecutionPlan, *, lock: bool = False) -> StrategyPreflight:
+        from app.application.model_adoptions import active_model_binding
+
         receipt = self.versions.execution_receipt(
             str(plan.strategy_version_id), revision=plan.strategy_revision, lock=lock
         )
@@ -155,6 +157,14 @@ class StrategyApplications:
             if mode == "named" and slot != dataset.name:
                 raise StrategyInputError(f"具名 Dataset 槽位 {slot} 必须绑定同名的数据。")
             datasets[slot] = dataset
+        model_binding = active_model_binding(
+            self.db, self.versions.owner, str(plan.strategy_version_id)
+        )
+        if model_binding is not None and (
+            model_binding.source_identity != receipt.source_identity
+            or all(item.dataset_id != model_binding.source_dataset_id for item in datasets.values())
+        ):
+            raise StrategyInputError("策略申请须包含已采用模型的固定源 Dataset，并匹配源码环境。")
         return StrategyPreflight.freeze(
             plan,
             StrategyExecutionSnapshot(
@@ -166,6 +176,7 @@ class StrategyApplications:
                 policy=policy,
                 logical_time=plan.logical_time,
                 portfolio=portfolio,
+                model_binding=model_binding,
             ),
         )
 

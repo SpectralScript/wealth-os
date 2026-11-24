@@ -11,7 +11,7 @@ import { fetchStrategyApplication, fetchStrategyApplications } from "@/lib/api/s
 
 import { StrategyApplicationRuns } from "./strategy-application-runs";
 import { StrategySnapshot } from "./strategy-execution-panel";
-import { Pager } from "./strategy-pager";
+import { Pager } from "@/components/ui/cursor-pager";
 
 export function StrategyApplicationHistory({ token, owner, canDispatch }: {
   token: string; owner: string; canDispatch: boolean;

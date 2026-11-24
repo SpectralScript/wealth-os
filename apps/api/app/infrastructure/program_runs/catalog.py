@@ -58,6 +58,9 @@ FACTOR_CODE = (
 
 
 STRATEGY_CODE = (
+    "app/domain/model_adoption.py",
+    "app/application/model_adoptions.py",
+    "app/infrastructure/wealth_quant/model_baseline.py",
     "app/domain/strategy_applications.py",
     "app/domain/strategy_runs.py",
     "app/domain/strategy_versions.py",
@@ -76,6 +79,25 @@ BACKTEST_CODE = (
     "app/infrastructure/program_runs/fixed_backtest.py",
     "app/infrastructure/wealth_quant/backtest_market.py",
     "app/infrastructure/wealth_quant/fixed_backtest.py",
+)
+
+
+BASELINE_CODE = (
+    "app/domain/model_baseline.py",
+    "app/domain/model_experiments.py",
+    "app/application/model_experiments.py",
+    "app/infrastructure/program_runs/model_baseline.py",
+    "app/infrastructure/program_runs/results.py",
+    "app/infrastructure/wealth_quant/model_baseline.py",
+    "app/infrastructure/wealth_quant/model_experiment.py",
+    "app/infrastructure/wealth_quant/dataset_execution.py",
+)
+
+
+MODEL_VALIDATION_CODE = (
+    "app/domain/model_validation.py",
+    "app/infrastructure/program_runs/model_validation.py",
+    "app/infrastructure/wealth_quant/model_validation.py",
 )
 
 
@@ -102,6 +124,8 @@ class FixedEnvironmentCatalog:
                                 "factor.evaluate",
                                 "strategy.run",
                                 "backtest.fixed",
+                                "model.baseline",
+                                "model.validate",
                             }
                             else ()
                         ),
@@ -118,6 +142,12 @@ class FixedEnvironmentCatalog:
                             else ()
                         ),
                         *(BACKTEST_CODE if item["operation"] == "backtest.fixed" else ()),
+                        *(
+                            BASELINE_CODE
+                            if item["operation"] in {"model.baseline", "model.validate"}
+                            else ()
+                        ),
+                        *(MODEL_VALIDATION_CODE if item["operation"] == "model.validate" else ()),
                     )
                 }
                 profile = {

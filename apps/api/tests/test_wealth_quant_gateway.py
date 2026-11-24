@@ -148,6 +148,7 @@ MIGRATED = {
     "run_strategy",
     "prepare_fixed_backtest",
     "describe_fixed_backtest",
+    "freeze_backtest_market",
     "run_fixed_backtest",
     "save_fixed_backtest",
     "read_fixed_backtest",
@@ -157,6 +158,13 @@ MIGRATED = {
     "calculate_risk",
     "save_risk_result",
     "read_risk_result",
+    "describe_model_experiment",
+    "run_model_baseline",
+    "save_model_baseline",
+    "read_model_baseline",
+    "run_model_validation",
+    "save_model_validation",
+    "read_model_validation",
 }
 LEGACY = sorted(
     name
@@ -176,3 +184,9 @@ def test_every_unmigrated_port_rejects_before_library_domain_import(method):
     }
     with pytest.raises(QuantGatewayIncompatibleError, match="未准入"):
         call(**arguments)
+
+
+def test_model_execution_rejects_a_different_fixed_source_identity(tmp_path):
+    gateway = WealthQuantGateway(expected_environment_id="sha256:" + "0" * 64)
+    with pytest.raises(QuantGatewayIncompatibleError, match="源码身份无效或已漂移"):
+        gateway.run_model_baseline(None, scratch=tmp_path)

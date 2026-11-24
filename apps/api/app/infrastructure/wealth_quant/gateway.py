@@ -85,6 +85,9 @@ from app.domain.fixed_backtest import (
     RealMarketSnapshot,
     RealMarketSource,
 )
+from app.domain.model_baseline import ModelBaselineInput
+from app.domain.model_experiments import ModelExperimentPlan, ModelExperimentReceipt
+from app.domain.model_validation import ModelDevelopmentValidation, ModelValidationInput
 from app.domain.strategy_applications import (
     PortfolioInput,
     StrategyPolicySnapshot,
@@ -184,13 +187,23 @@ class WealthQuantGateway(QuantGateway):
         return result
 
     def run_strategy(
-        self, entry: object, inputs: StrategyRunInput, *, scratch: Path
+        self,
+        entry: object,
+        inputs: StrategyRunInput,
+        *,
+        scratch: Path,
+        source_store: Path | None = None,
     ) -> Mapping[str, object]:
         from app.infrastructure.wealth_quant.strategy_execution import run
 
         self._require_risk_operation()
         result = run(
-            self._runtime_root, entry, inputs, str(self._loaded_environment_id), scratch=scratch
+            self._runtime_root,
+            entry,
+            inputs,
+            str(self._loaded_environment_id),
+            scratch=scratch,
+            source_store=source_store,
         )
         self._require_risk_operation()
         return result
@@ -571,6 +584,111 @@ class WealthQuantGateway(QuantGateway):
             raise QuantGatewayArtifactError(
                 "固定 Dataset 回读失败；不会重新采集、计算或替换版本。"
             ) from error
+
+    def run_model_validation(
+        self, inputs: ModelValidationInput, *, source_store: Path, scratch: Path
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.model_validation import run
+
+        self._require_risk_operation()
+        result = run(
+            self._runtime_root,
+            inputs,
+            str(self._loaded_environment_id),
+            source_store=source_store,
+            scratch=scratch,
+        )
+        self._require_risk_operation()
+        return result
+
+    def save_model_validation(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        ModelDevelopmentValidation.model_validate(payload)
+        return self._save_result(
+            payload,
+            store_root=store_root,
+            kind="diagnostics",
+            created_at=created_at,
+            metadata=metadata,
+        )
+
+    def read_model_validation(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]:
+        value = self._read_result(reference, store_root=store_root, kind="diagnostics")
+        ModelDevelopmentValidation.model_validate(value)
+        return value
+
+    def run_model_baseline(
+        self, inputs: ModelBaselineInput, *, scratch: Path
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.model_baseline import run
+
+        self._require_risk_operation()
+        result = run(self._runtime_root, inputs, str(self._loaded_environment_id), scratch=scratch)
+        self._require_risk_operation()
+        return result
+
+    def save_model_baseline(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        from wealth_quant.errors import WealthQuantError
+
+        from app.infrastructure.wealth_quant.model_baseline import save
+
+        self._require_risk_operation()
+        try:
+            return save(store_root, payload, created_at=created_at, metadata=metadata)
+        except (WealthQuantError, OSError, KeyError, TypeError, ValueError) as error:
+            raise QuantGatewayArtifactError("模型基线制品保存失败。") from error
+
+    def read_model_baseline(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]:
+        from wealth_quant.errors import WealthQuantError
+
+        from app.infrastructure.wealth_quant.model_baseline import read
+
+        self._require_risk_operation()
+        try:
+            return read(store_root, reference)
+        except (WealthQuantError, OSError, KeyError, TypeError, ValueError) as error:
+            raise QuantGatewayArtifactError("模型基线制品读回失败。") from error
+
+    def describe_model_experiment(
+        self, plan: ModelExperimentPlan, *, workspace_key: str
+    ) -> ModelExperimentReceipt:
+        from app.infrastructure.wealth_quant.model_experiment import describe
+
+        self._require_risk_operation()
+        try:
+            receipt = describe(
+                self._runtime_root,
+                plan,
+                workspace_key=workspace_key,
+                source_identity=str(self._loaded_environment_id),
+            )
+        except QuantGatewayError:
+            raise
+        except ImportError as error:
+            raise QuantGatewayDependencyError("内置模型或时间切分公共契约不可用。") from error
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+            raise QuantGatewayArtifactError(
+                "训练输入的固定 Dataset 或证据无法完整回读。"
+            ) from error
+        self._require_risk_operation()
+        return receipt
 
     def read_factor_values(self, request: QuantFactorValuesRequest) -> Mapping[str, object]:
         from app.infrastructure.wealth_quant.factor_values import read

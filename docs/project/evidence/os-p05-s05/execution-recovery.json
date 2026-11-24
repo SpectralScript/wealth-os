@@ -1,0 +1,10 @@
+{
+  "failed_run_id": "87c84755-5952-4ec5-8bde-2cb3b2520b1e",
+  "failure_code": "environment_mismatch",
+  "successful_run_id": "59a53ef0-be6a-4d4d-a18e-df8cfb49a553",
+  "same_frozen_inputs": true,
+  "same_environment_profile": true,
+  "read_only_mount_matched_frozen_hashes": true,
+  "original_application_id": "50b710d9-f83a-485b-8993-f132768d2800",
+  "candidate_application_id": "b8433036-49a8-47f1-8165-1162c058c08c"
+}

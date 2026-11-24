@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_POLICY = ROOT / ".github/ci-policy.json"
 WORKFLOW = ROOT / ".github/workflows/ci.yml"
 SEVERITY = {"info": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
+AUDIT_COUNT_KEYS = (*SEVERITY, "total")
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -107,10 +108,19 @@ def validate_policy(policy: Mapping[str, object], workflow_text: str) -> list[st
     audit = _mapping(policy.get("npm_audit"))
     allowed_packages = _mapping(audit.get("allowed_packages"))
     advisories = _objects(audit.get("allowed_advisories"))
-    if not allowed_packages or len(advisories) != 5:
-        errors.append("npm audit 必须登记剩余 package 与 5 个根 advisory。")
+    raw_advisories = audit.get("allowed_advisories")
+    if (
+        not isinstance(audit.get("allowed_packages"), dict)
+        or not isinstance(raw_advisories, list)
+        or len(raw_advisories) != len(advisories)
+    ):
+        errors.append("npm audit 必须显式声明 package 与 advisory 登记。")
+    if any(severity not in SEVERITY for severity in map(str, allowed_packages.values())):
+        errors.append("npm audit package 严重度无效。")
+    if any(str(item.get("severity")) not in SEVERITY for item in advisories):
+        errors.append("npm audit advisory 严重度无效。")
     sources = [item.get("source") for item in advisories]
-    if len(sources) != len(set(sources)) or any(not isinstance(item, int) for item in sources):
+    if any(type(source) is not int for source in sources) or len(sources) != len(set(sources)):
         errors.append("npm audit advisory source 必须是唯一整数。")
     try:
         observed = dt.date.fromisoformat(str(audit.get("observed_at", "")))
@@ -119,6 +129,11 @@ def validate_policy(policy: Mapping[str, object], workflow_text: str) -> list[st
             errors.append("npm audit review_by 必须晚于 observed_at。")
     except ValueError:
         errors.append("npm audit 日期必须使用 YYYY-MM-DD。")
+    maximum = _mapping(audit.get("maximum_counts"))
+    if set(maximum) != set(AUDIT_COUNT_KEYS) or any(
+        type(limit) is not int or limit < 0 for limit in maximum.values()
+    ):
+        errors.append("npm audit 所有严重度和总数都须登记非负整数上限。")
 
     try:
         root_package = _load_json(ROOT / "package.json")
@@ -155,6 +170,10 @@ def validate_audit(
 ) -> list[str]:
     errors: list[str] = []
     audit_policy = _mapping(policy.get("npm_audit"))
+    if report.get("auditReportVersion") != 2 or not isinstance(
+        report.get("vulnerabilities"), dict
+    ):
+        return ["npm audit 报告缺少版本或有效的漏洞清单。"]
     try:
         review_by = dt.date.fromisoformat(str(audit_policy.get("review_by", "")))
         if today > review_by:
@@ -196,12 +215,13 @@ def validate_audit(
 
     counts = _mapping(_mapping(report.get("metadata")).get("vulnerabilities"))
     maximum = _mapping(audit_policy.get("maximum_counts"))
-    for name, limit in maximum.items():
+    for name in AUDIT_COUNT_KEYS:
+        limit = maximum.get(name)
         count_actual = counts.get(name)
         if (
-            not isinstance(limit, int)
-            or not isinstance(count_actual, int)
-            or count_actual > limit
+            type(limit) is not int
+            or type(count_actual) is not int
+            or not 0 <= count_actual <= limit
         ):
             errors.append(f"npm audit {name}={count_actual} 超过登记上限 {limit}。")
     return errors

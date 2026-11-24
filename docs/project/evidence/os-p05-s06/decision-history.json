@@ -1,0 +1,125 @@
+{
+  "current": {
+    "id": "b852135a-eb4c-4eb0-ae0b-010edd8daa10",
+    "revision": 3,
+    "action": "rollback",
+    "status": "active",
+    "reason": "闭环验收回滚原基线",
+    "binding": {
+      "decision_id": "b852135a-eb4c-4eb0-ae0b-010edd8daa10",
+      "adoption_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+      "comparison_id": "74f95cc5-ca98-46dc-964a-7f698639e46e",
+      "side": "baseline",
+      "validation_run_id": "01e714b2-bd63-4b08-9832-01af439c9f05",
+      "validation_artifact_hash": "sha256:ea24675064afae6da2579a73013dcc6d5d7b01140877178d1faadd6d214417e1",
+      "baseline_run_id": "4df0c534-e0c9-4e0b-b52e-9659054ce839",
+      "baseline_reference": {
+        "artifact_hash": "sha256:7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd",
+        "manifest_hash": "sha256:8d7c4b84db1cc57453d7e30d0070981f892630f5d14e9830a4ee003c1684c45d",
+        "byte_count": 1623,
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "locator": "file:artifacts/sha256/71/7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd.json"
+      },
+      "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+      "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+      "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+      "reliability_status": "insufficient_evidence"
+    },
+    "created_at": "2026-11-24T23:00:22.619578+08:00"
+  },
+  "items": [
+    {
+      "id": "b852135a-eb4c-4eb0-ae0b-010edd8daa10",
+      "revision": 3,
+      "action": "rollback",
+      "status": "active",
+      "reason": "闭环验收回滚原基线",
+      "binding": {
+        "decision_id": "b852135a-eb4c-4eb0-ae0b-010edd8daa10",
+        "adoption_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+        "comparison_id": "74f95cc5-ca98-46dc-964a-7f698639e46e",
+        "side": "baseline",
+        "validation_run_id": "01e714b2-bd63-4b08-9832-01af439c9f05",
+        "validation_artifact_hash": "sha256:ea24675064afae6da2579a73013dcc6d5d7b01140877178d1faadd6d214417e1",
+        "baseline_run_id": "4df0c534-e0c9-4e0b-b52e-9659054ce839",
+        "baseline_reference": {
+          "artifact_hash": "sha256:7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd",
+          "manifest_hash": "sha256:8d7c4b84db1cc57453d7e30d0070981f892630f5d14e9830a4ee003c1684c45d",
+          "byte_count": 1623,
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "locator": "file:artifacts/sha256/71/7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd.json"
+        },
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+        "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+        "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+        "reliability_status": "insufficient_evidence"
+      },
+      "created_at": "2026-11-24T23:00:22.619578+08:00"
+    },
+    {
+      "id": "60e3cb56-1e7d-4112-87dd-7c4bdfd04914",
+      "revision": 2,
+      "action": "adopt",
+      "status": "active",
+      "reason": "闭环验收切换固定候选",
+      "binding": {
+        "decision_id": "60e3cb56-1e7d-4112-87dd-7c4bdfd04914",
+        "adoption_id": "60e3cb56-1e7d-4112-87dd-7c4bdfd04914",
+        "comparison_id": "74f95cc5-ca98-46dc-964a-7f698639e46e",
+        "side": "candidate",
+        "validation_run_id": "c0980cbe-88ce-437c-b9fb-2d521408ddc2",
+        "validation_artifact_hash": "sha256:d2544ff077b5d01819a1faf5d9c0147aeccd02cadbddba54933ac916164651d9",
+        "baseline_run_id": "15ab313a-0160-404c-a1ef-08789854d91f",
+        "baseline_reference": {
+          "artifact_hash": "sha256:89a3bfd57e901c2af35ebddf53829a89c9eb8fc39b9c7f4b5a7794b11cc9de89",
+          "manifest_hash": "sha256:634550a508bfc848458de588f2d39b9565b199e42b6bbc30a70ecd043aa5dcd8",
+          "byte_count": 1623,
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "locator": "file:artifacts/sha256/89/89a3bfd57e901c2af35ebddf53829a89c9eb8fc39b9c7f4b5a7794b11cc9de89.json"
+        },
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+        "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+        "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+        "reliability_status": "insufficient_evidence"
+      },
+      "created_at": "2026-11-24T22:55:31.472732+08:00"
+    },
+    {
+      "id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+      "revision": 1,
+      "action": "adopt",
+      "status": "active",
+      "reason": "闭环验收采用固定基线",
+      "binding": {
+        "decision_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+        "adoption_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+        "comparison_id": "74f95cc5-ca98-46dc-964a-7f698639e46e",
+        "side": "baseline",
+        "validation_run_id": "01e714b2-bd63-4b08-9832-01af439c9f05",
+        "validation_artifact_hash": "sha256:ea24675064afae6da2579a73013dcc6d5d7b01140877178d1faadd6d214417e1",
+        "baseline_run_id": "4df0c534-e0c9-4e0b-b52e-9659054ce839",
+        "baseline_reference": {
+          "artifact_hash": "sha256:7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd",
+          "manifest_hash": "sha256:8d7c4b84db1cc57453d7e30d0070981f892630f5d14e9830a4ee003c1684c45d",
+          "byte_count": 1623,
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "locator": "file:artifacts/sha256/71/7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd.json"
+        },
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+        "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+        "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+        "reliability_status": "insufficient_evidence"
+      },
+      "created_at": "2026-11-24T22:53:30.660917+08:00"
+    }
+  ],
+  "next_before": null
+}

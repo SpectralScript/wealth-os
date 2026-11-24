@@ -108,6 +108,9 @@ M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果
 | OWN-CUR-049 | `models/strategy_version.py` | `StrategyVersion` | 本人策略固定版本、制品登记和可用状态 | OWN-TGT-PLATFORM | WealthQuant 拥有公开技术引用及其摘要算法 | 复用 | `application/strategy_versions.py` 验证归属后登记及变更启停 | `/strategy-versions` 及受管目录验真 | P04-S01 新增 0139，持久化安装回执、启停修订号和审计引用 |
 | OWN-CUR-050 | `models/strategy_application.py` | `StrategyExecutionApplication` | 本人执行申请、计划和实际固定输入 | OWN-TGT-PLATFORM | WealthQuant 拥有 Dataset、PortfolioView 技术身份与 Runner | 复用 | `application/strategy_applications.py` 复核授权和预检摘要后保存 | `/strategy-applications` 与后续同一宿主用例的派发前重验 | P04-S02 新增 0140，申请与技术运行分别持有 |
 | OWN-CUR-051 | `models/strategy_comparison.py` | `StrategyComparisonReview` | 本人有序运行对、比较摘要、复核结论及理由 | OWN-TGT-PLATFORM | WealthQuant 拥有固定回测技术制品与原生绩效 | 复用 | `application/strategy_comparison.py` 核对两份制品后按版本更新并审计 | ProgramRun 的策略比较与人工复核入口 | P04-S07 新增 0141，人工复核与策略运行分别持有 |
+| OWN-CUR-052 | `models/model_experiment.py` | `ModelExperiment` | 本人研究用途、固定模型实验规格、区间与技术摘要引用 | OWN-TGT-PLATFORM | WealthQuant 提供切分、ModelSpec 和模型制品的技术身份 | 复用 | `application/model_experiments.py` 验权、预检和幂等固化 | `/model-experiments`，`/quant/experiments` | P05-S01 新增 0142，保存业务记录及审计；P05-S02 沿用 ProgramRun 接收模型及预测引用，公共制品正文归 WealthQuant；P05-S03 另存开发验证执行及公开证据投影 |
+| OWN-CUR-053 | `models/model_comparison.py` | `ModelComparison` | 本人有序验证对照、比较口径摘要和登记时间 | OWN-TGT-PLATFORM | WealthQuant 拥有原生切分、模型、预测和统计制品 | 复用 | `application/model_comparisons.py` 复核本人授权和固定引用 | `/model-comparisons`，`/quant/experiments?view=compare` | P05-S04 新增 0143，只保存 ProgramRun 引用与宿主比较身份 |
+| OWN-CUR-054 | `models/strategy_model_decision.py` | `StrategyModelDecision` | 本人策略版本的模型采用、暂停、退役、回滚与理由 | OWN-TGT-PLATFORM | WealthQuant 拥有模型、预测和技术 Registry | 复用 | `application/model_adoptions.py` 核对源码、本人制品和决定修订 | `/strategy-versions/{version_id}/model-decisions`，`/quant/strategies` | P05-S05 以 0144 保存追加式人工决定，原生内容仍从原制品读取 |
 
 ## 重叠事实消除清单
 

@@ -16,6 +16,10 @@ from app.domain.factor_execution import validate_factor_result
 from app.domain.fixed_backtest import ARTIFACT_KIND as BACKTEST_ARTIFACT_KIND
 from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
 from app.domain.fixed_backtest import FixedBacktestInput, validate_backtest_result
+from app.domain.model_baseline import OPERATION as BASELINE_OPERATION
+from app.domain.model_baseline import ModelBaselineInput, validate_baseline_result
+from app.domain.model_validation import OPERATION as VALIDATION_OPERATION
+from app.domain.model_validation import ModelValidationInput, validate_model_validation_result
 from app.domain.strategy_runs import (
     ARTIFACT_KIND,
     OPERATION,
@@ -87,6 +91,12 @@ def validate_record_response(response: Any, record: ExecutionRecord) -> None:
         preparation=values if record.run.runner.name == "data.prepare" else None,
         dataset=values if record.run.runner.name == "dataset.create" else None,
         dataset_check=values if record.run.runner.name == "dataset.check" else None,
+        model_validation=ModelValidationInput.from_json(record.input_json)
+        if record.run.runner.name == VALIDATION_OPERATION
+        else None,
+        baseline=ModelBaselineInput.from_json(record.input_json)
+        if record.run.runner.name == BASELINE_OPERATION
+        else None,
         factor=values if record.run.runner.name == "factor.evaluate" else None,
         backtest=FixedBacktestInput.from_json(record.input_json)
         if record.run.runner.name == BACKTEST_OPERATION
@@ -107,6 +117,8 @@ def validate_response(
     factor: dict[str, Any] | None = None,
     strategy: StrategyRunInput | None = None,
     backtest: FixedBacktestInput | None = None,
+    baseline: ModelBaselineInput | None = None,
+    model_validation: ModelValidationInput | None = None,
 ) -> None:
     if isinstance(response, dict) and "isolation" in response:
         receipt = response["isolation"]
@@ -140,7 +152,7 @@ def validate_response(
             else ARTIFACT_KIND
             if strategy is not None
             else "diagnostics"
-            if factor is not None
+            if factor is not None or baseline is not None or model_validation is not None
             else "risk_report"
         )
         if (
@@ -160,6 +172,8 @@ def validate_response(
             factor=factor,
             strategy=strategy,
             backtest=backtest,
+            baseline=baseline,
+            model_validation=model_validation,
         )
         return
     if (
@@ -193,6 +207,16 @@ def validate_response(
         "concentration_hhi",
         "variance_contributions",
     }
+    if model_validation is not None:
+        if not isinstance(response, dict) or set(response) != {"result"}:
+            raise ValueError("模型验证响应缺少固定开发证据。")
+        validate_model_validation_result(response["result"], model_validation)
+        return
+    if baseline is not None:
+        if not isinstance(response, dict) or set(response) != {"result"}:
+            raise ValueError("模型基线响应缺少固定结果。")
+        validate_baseline_result(response["result"], baseline)
+        return
     if backtest is not None:
         if not isinstance(response, dict) or set(response) != {"result"}:
             raise ValueError("固定回测响应缺少原生结果。")

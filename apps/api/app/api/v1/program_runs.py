@@ -54,6 +54,9 @@ from app.domain.fixed_backtest_details import (
     FixedBacktestDetailsRead,
     backtest_details_view,
 )
+from app.domain.model_baseline import OPERATION as BASELINE_OPERATION
+from app.domain.model_validation import OPERATION as VALIDATION_OPERATION
+from app.domain.model_validation import ModelValidationCreate
 from app.domain.program_run import (
     IdempotencyConflictError,
     ProgramRunConcurrencyError,
@@ -69,6 +72,7 @@ from app.infrastructure.program_runs.fixed_backtest import (
     submit_fixed_backtest,
 )
 from app.infrastructure.program_runs.isolation import IsolationUnavailable
+from app.infrastructure.program_runs.model_validation import submit_model_validation
 from app.infrastructure.program_runs.recovery import restore_projection
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.results import (
@@ -81,7 +85,7 @@ from app.infrastructure.program_runs.results import (
 )
 from app.infrastructure.program_runs.strategy import (
     require_run_result_access,
-    require_strategy_consumer_access,
+    require_run_source_access,
 )
 from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.models import User
@@ -268,7 +272,10 @@ def list_owned(
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     before: Annotated[str | None, Query(max_length=256)] = None,
     status: ProgramRunStatus | None = None,
-    operation: Literal["factor.evaluate", "strategy.run", "backtest.fixed"] | None = None,
+    operation: Literal[
+        "factor.evaluate", "strategy.run", "backtest.fixed", "model.baseline", "model.validate"
+    ]
+    | None = None,
 ) -> RunConsolePage:
     try:
         return RunConsolePage.model_validate(
@@ -613,6 +620,87 @@ def create_fixed_backtest(
     return response_for(record, reused)
 
 
+@router.get(
+    "/{run_id}/model-validations",
+    response_model=RunConsolePage,
+    summary="分页查看本人固定基线的开发验证",
+)
+def model_validations(
+    run_id: UUID,
+    user: CurrentUser,
+    db: DbSession,
+    before: Annotated[str | None, Query(max_length=256)] = None,
+) -> RunConsolePage:
+    try:
+        source = query_execution(
+            SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=str(run_id)
+        )
+        if source.run.runner.name != BASELINE_OPERATION:
+            raise ExecutionNotFoundError("未找到该基线运行。")
+        require_run_result_access(db, source)
+        return RunConsolePage.model_validate(
+            list_runs(
+                db,
+                owner=user.id,
+                active=user.is_active,
+                now=now_china(),
+                limit=20,
+                before=before,
+                status=None,
+                operation=VALIDATION_OPERATION,
+                domain_ref=str(run_id),
+            )
+        )
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.post(
+    "/{run_id}/model-validations",
+    response_model=RiskExecutionRead,
+    status_code=202,
+    summary="从本人已保存基线发起开发验证",
+)
+def create_model_validation(
+    run_id: UUID,
+    payload: ModelValidationCreate,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    key: Annotated[
+        str,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ],
+) -> RiskExecutionRead:
+    try:
+        source = query_execution(
+            SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=str(run_id)
+        )
+        record, reused = submit_model_validation(db, source, payload.baseline_artifact_hash, key)
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except (IdempotencyConflictError, ProgramRunTransitionError) as error:
+        db.rollback()
+        raise HTTPException(409, str(error)) from error
+    except ExecutionEnvironmentError as error:
+        raise HTTPException(503, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    response.status_code = 200 if reused else 202
+    return response_for(record, reused)
+
+
 @router.post(
     "/{run_id}/retry",
     response_model=RiskExecutionRead,
@@ -640,7 +728,7 @@ def retry(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
         require_run_result_access(db, parent)
-        require_strategy_consumer_access(db, parent, execute=True)
+        require_run_source_access(db, parent, execute=True)
         if parent.run.runner.name == "data.prepare":
             require_preparation_role(user)
         record, reused = request_retry(

@@ -1,0 +1,244 @@
+{
+  "schema_version": "wealth-os.model-mvp-acceptance/v1",
+  "round": "OS-P05-S06",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted_development_closure_with_ci_exceptions",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "0521a832eb1604bfecae11aada432ae4a2df15a6",
+    "initial_changed_paths": 193,
+    "initial_worktree_status_sha256": "c625f05f60f453d75fc7e6078a175a1793d40a84330aa1185362b12fa00bf674",
+    "previous_worktree_paths_carried_forward": true
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "source_worktree_unchanged": true,
+    "release_admitted": false,
+    "frozen_uv_sync_check": "would_make_no_changes"
+  },
+  "prerequisites": {
+    "OS-P05-S01": {
+      "verified_files": 10,
+      "manifest_sha256": "ed7eb2b9875f497cfe772009aef21564d2305cce81000f2c1a8fab7865991710"
+    },
+    "OS-P05-S02": {
+      "verified_files": 17,
+      "manifest_sha256": "54e8361bfa1821ec01e159da1ce90c4dd1943b66dc5b5c9a6e2bfa5e34eb6810"
+    },
+    "OS-P05-S03": {
+      "verified_files": 14,
+      "manifest_sha256": "e78ff9595a5d937e64e36604728d19fc7bfe5a213ac4a280703b81968b779bea"
+    },
+    "OS-P05-S04": {
+      "verified_files": 20,
+      "manifest_sha256": "c143920905662dc69c1ac55d56218b2a6ae196f9ffcfc5f366332113e3374846"
+    },
+    "OS-P05-S05": {
+      "verified_files": 40,
+      "manifest_sha256": "4941fd95b26e103b03b883f80e067f449d0aa0b50c5ca10ec0bd9907e17bebff"
+    },
+    "public_reader": {
+      "baseline_replay": true,
+      "validation_receipt": true,
+      "matched_golden": true,
+      "comparison_verified": true,
+      "both_adoption_sources_verified": true,
+      "rollback_result_verified": true
+    }
+  },
+  "checks": {
+    "api_full": {
+      "total": 897,
+      "counts": {
+        "passed": 895,
+        "failure": 2
+      },
+      "failed": {
+        "tests.test_python_package_architecture::test_new_function_code_cannot_extend_legacy_http_schema_coupling": "AssertionError: assert {'app/applica...text.py', ...} <= frozenset({'a...nce.py', ...})\n  \n  Extra items in the left set:\n  'app/application/strategy_comparison.py'",
+        "tests.test_quant_candidate_probe::test_pinned_release_still_declares_existing_adapter_imports": "AssertionError: assert 'blocked' == 'static_imports_declared'\n  \n  - static_imports_declared\n  + blocked"
+      },
+      "retest_replaced": [
+        "test_model_strategy_roundtrip",
+        "test_wealth_quant_gateway"
+      ]
+    },
+    "api_gateway_and_strategy_roundtrip_passed": 33,
+    "web_tests_passed": 284,
+    "web_lint_typecheck_build": "passed",
+    "ruff_mypy": "passed",
+    "chrome": "passed",
+    "policy_and_consumption_inventory": "passed",
+    "migration_head": "20261124_0144",
+    "npm_audit": {
+      "status": "failed",
+      "diagnostics": [
+        "错误：npm audit 风险登记已于 2026-09-15 到期，必须复审。",
+        "错误：发现未登记 npm vulnerability package：@typescript-eslint/eslint-plugin。",
+        "错误：发现未登记 npm vulnerability package：@typescript-eslint/parser。",
+        "错误：发现未登记 npm vulnerability package：@typescript-eslint/type-utils。",
+        "错误：发现未登记 npm vulnerability package：@typescript-eslint/typescript-estree。",
+        "错误：发现未登记 npm vulnerability package：@typescript-eslint/utils。",
+        "错误：发现未登记 npm vulnerability package：minimatch。",
+        "错误：发现未登记 npm advisory source：1244623。",
+        "错误：发现未登记 npm advisory source：1248079。",
+        "错误：发现未登记 npm advisory source：1248081。",
+        "错误：发现未登记 npm advisory source：1248082。",
+        "错误：npm audit moderate=7 超过登记上限 0。",
+        "错误：npm audit total=8 超过登记上限 3。"
+      ]
+    }
+  },
+  "synthetic_closure": {
+    "direct_python_replay": {
+      "baseline": {
+        "run_id": "9e90d432-9180-4be7-8c91-e147b52cf059",
+        "result_artifact_hash": "sha256:972df00851525d4be9c4ea3e998ee100890b4af3e8489533aa142add0597f697",
+        "application_sha256": "sha256:02249bb5da46cadb2a964e224b82363a63ae0c61a7c90f285b604a3e052ab183",
+        "decision_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+        "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+        "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+        "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+        "technical_run_id": "sha256:70fddb47e0b9bcb51e8c3343112cd4b5c7258c03a2637f9647f9c0c116cc34bf",
+        "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+        "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+      },
+      "candidate": {
+        "run_id": "bb9beb0d-ad83-4f26-9221-56b10c63582c",
+        "result_artifact_hash": "sha256:1974f2cdcd8d265693e22ec7b1dcb087a0b1b931f3f74b8e65053b79d8edd036",
+        "application_sha256": "sha256:4e685832ffbffcc9540f4676adcba18958b1d45ea82d500c085fc74c461026d3",
+        "decision_id": "60e3cb56-1e7d-4112-87dd-7c4bdfd04914",
+        "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+        "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+        "input_bindings_hash": "sha256:8fa39c8503b1232c4cd8003d0c245f33f716b2079d165700d9eb49e14d5b99dd",
+        "technical_run_id": "sha256:d3686c80e0541388ac61dcd7c68e089db67601e93df774704fa63936fd42a122",
+        "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+        "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+      },
+      "rollback": {
+        "run_id": "e0c5336a-e0ad-4c39-8045-a710f705db89",
+        "result_artifact_hash": "sha256:da7e7673aa46d95199e2f4a3547d64c722a0357dfdb420255403bd79d4ba8328",
+        "application_sha256": "sha256:e56108ba2d0bff2d0c912e40a8a2148aa0231f790dced35a16559f0d163b0162",
+        "decision_id": "b852135a-eb4c-4eb0-ae0b-010edd8daa10",
+        "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+        "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+        "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+        "technical_run_id": "sha256:70fddb47e0b9bcb51e8c3343112cd4b5c7258c03a2637f9647f9c0c116cc34bf",
+        "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+        "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+      }
+    },
+    "decision_count": 3,
+    "audit_count": 3,
+    "rejected_operations": [
+      {
+        "run_id": "f97ebf06-489c-4dd6-95d6-f6a9ac323409",
+        "failure_code": "artifact_invalid",
+        "comparison_status": 409,
+        "no_model_decision": true
+      },
+      {
+        "run_id": "31e1da4d-1334-4d48-8989-d282f7d8f264",
+        "code": "artifact_invalid",
+        "application_id": "e0c9b786-21b2-46df-9169-d8e99e834442"
+      }
+    ],
+    "rollback_recovers_fixed_input_fingerprint": true,
+    "historical_reference_preserved": true,
+    "failure_changes_no_adoption": true
+  },
+  "real_source_smoke": {
+    "source": "已授权的 P02-S04 本地 TuShare 归档",
+    "symbols": [
+      "000001.SZ"
+    ],
+    "start": "2026-09-14",
+    "end_exclusive": "2026-09-25",
+    "archived_as_of": "2026-10-24T15:08:10.277779+00:00",
+    "history_mode": "current_restated",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+    "source_versions": {
+      "adjustment_factors": "sha256:d36556656f719de6ca4d04b17a8cc72e19208b57d84abd5b56b75b33682d256f",
+      "daily_indicators": "sha256:4d57efcb2d476f935eefd18f3a293eb4ac0913d90fee7208360929ba84cc509d",
+      "daily_prices": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+      "trading_calendar": "sha256:9aeb3ae80633838c435dd57f9ace3208ddc041b849703aa84eac38ed4c228794"
+    },
+    "dataset_id": "sha256:87db0484ce7d5322749c55e5edea5eb513446a9f3552cb2d8889e837878d134c",
+    "verified_archive_files": 57,
+    "model_versions": {
+      "1.0": {
+        "model_hash": "sha256:7d195ee82d4f988ebc18079cf34935056482eaa1cd83b44e5d062fab276c72b7",
+        "prediction_hash": "sha256:89c9dcaae3b62f188ce40ada7cd5b4011c98b00b782aa6d358ed1ed6e1890cd5",
+        "split_plan_hash": "sha256:9363eb4143fbd8dba21e505e0d930213c2bd48b90bb7d568a0832d76dc3a4762",
+        "training_count": 3,
+        "prediction_count": 1
+      },
+      "10.0": {
+        "model_hash": "sha256:2113013bab65972834da6c5130ffb52a6a623f02b6fbca9d4befed9ba65d5c15",
+        "prediction_hash": "sha256:063c42425741c1468a499b419be35558eedc266b161077b00809bc66d4e4ef57",
+        "split_plan_hash": "sha256:9363eb4143fbd8dba21e505e0d930213c2bd48b90bb7d568a0832d76dc3a4762",
+        "training_count": 3,
+        "prediction_count": 1
+      }
+    },
+    "scope": "public_python_source_training_and_prediction"
+  },
+  "evidence_files": {
+    "evidence/os-p05-s06/api-test-summary.json": "8783105ee60b354b12c1b848e1b6af4bb9b457ac56775355824b5a41c8147e81",
+    "evidence/os-p05-s06/browser-report.json": "ad648a459d96dc1b2b1d7e93f900b43fb5b5bc5a9cccd8435c73a281d6df532c",
+    "evidence/os-p05-s06/comparison.json": "d5fb7383ca2a9b3afdac2466d1e39ca17f8af755b4b4b95aaf8f29f8d2632841",
+    "evidence/os-p05-s06/decision-history.json": "ca01f18edfe864067b05432cf2841344482c1bfa4df79078e9dab13cd87fecd0",
+    "evidence/os-p05-s06/desktop-baseline.png": "69ed754368d2ff3a950240c26d3b199067ee6ef12fb32ce44120b1d612e85ad6",
+    "evidence/os-p05-s06/desktop-candidate.png": "46ddb7db087c3f29701a7711d8b99f5b1f12839b55e1450484f9e8830cd9b236",
+    "evidence/os-p05-s06/desktop-comparison.png": "2f9118874df28712a9aa87c89d9ab80333de4e59c7fcc3672a3e14328dbd27a1",
+    "evidence/os-p05-s06/desktop-failure.png": "220e02cafea939d49858ace6e436ce46eb77222cc5b23ec33a7e3dcf721a2211",
+    "evidence/os-p05-s06/desktop-rollback.png": "1f18922d1b108c11c5bc61181678d592f869cc93a4d7487ec469c4b02c23d562",
+    "evidence/os-p05-s06/failed-validation.json": "2df921c990c0856982704e16af17c5525a3ebe0600b12a1c8e24253af2119891",
+    "evidence/os-p05-s06/headless-cleanup.json": "c12664ce9c675f73ce9a30f6198b2d3876c088f09466a3d488ecbb8828db66b9",
+    "evidence/os-p05-s06/mobile-historical.png": "08b23982d6bae3b407e38cc2ec91f6c7b85dc0e0281f340a7ed39410a1a709b9",
+    "evidence/os-p05-s06/native/baseline/training/receipt.json": "8ddf82f7c99ecfd2d30babd2b57b43051a27d036e115edf0087a870ab8b79e4a",
+    "evidence/os-p05-s06/native/baseline/training/store/artifacts/sha256/71/7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd.json": "7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd",
+    "evidence/os-p05-s06/native/baseline/training/store/artifacts/sha256/9b/9b9cc34381cbab76be109a548e30b94498fe2503b22c17fe250d68e8935aa4c1.json": "9b9cc34381cbab76be109a548e30b94498fe2503b22c17fe250d68e8935aa4c1",
+    "evidence/os-p05-s06/native/baseline/training/store/artifacts/sha256/e7/e778799616d3a0e03bdd4bc016bd84935b87f4a814f6c48060a1f19f689c13d1.json": "e778799616d3a0e03bdd4bc016bd84935b87f4a814f6c48060a1f19f689c13d1",
+    "evidence/os-p05-s06/native/baseline/training/store/manifests/artifacts/sha256/05/05ba1630f8a0e70947e68b337c9c5956582f8fadfa3992de69667084ad9cd862.json": "0fe01789a649672695d88283c5c5797fc23c82011e77e6cdf26a40bc8cf58d10",
+    "evidence/os-p05-s06/native/baseline/training/store/manifests/artifacts/sha256/8d/8d7c4b84db1cc57453d7e30d0070981f892630f5d14e9830a4ee003c1684c45d.json": "418a8e73584cbfd0aabe6811ebdd9f6a16875069f79117e9da032c2885c21795",
+    "evidence/os-p05-s06/native/baseline/training/store/manifests/artifacts/sha256/f0/f0585011b35ab64438e63f2b3c3313c6c99ce9b64ae18dfdb1b2c4e5e2fa9abd.json": "14d0f1df2b8a568f7fb29b85e8e42b9a8d1d97a9e8f18911b71d2a5c8e53ed94",
+    "evidence/os-p05-s06/native/baseline/validation/receipt.json": "0b28db6d9dbd9f4672bec870bca5c6cb237b4133664eb02dcdb6f0aaf8a0f68f",
+    "evidence/os-p05-s06/native/baseline/validation/store/artifacts/sha256/ea/ea24675064afae6da2579a73013dcc6d5d7b01140877178d1faadd6d214417e1.json": "ea24675064afae6da2579a73013dcc6d5d7b01140877178d1faadd6d214417e1",
+    "evidence/os-p05-s06/native/baseline/validation/store/manifests/artifacts/sha256/e9/e91aff897b21f2224ab448bc8a508a654df93533e868f3f9dbd2f564614697c9.json": "7192bf2abbf9cf0c9c6dd504465ad46c851d16b6427225eff5f53e9c484ccb87",
+    "evidence/os-p05-s06/native/candidate/training/receipt.json": "89d3dca4f4db4b137f39bd6dde0ea2af5522ee376db5201eb10ad3c2bf894b90",
+    "evidence/os-p05-s06/native/candidate/training/store/artifacts/sha256/1a/1ab2773d0882a54bb9584718500682798308eb8a975d723e2e1eaf17c6436c45.json": "1ab2773d0882a54bb9584718500682798308eb8a975d723e2e1eaf17c6436c45",
+    "evidence/os-p05-s06/native/candidate/training/store/artifacts/sha256/89/89a3bfd57e901c2af35ebddf53829a89c9eb8fc39b9c7f4b5a7794b11cc9de89.json": "89a3bfd57e901c2af35ebddf53829a89c9eb8fc39b9c7f4b5a7794b11cc9de89",
+    "evidence/os-p05-s06/native/candidate/training/store/artifacts/sha256/8d/8d736c6b8bbbb36ef90c07a1f361321f7bb2fb9bca6c62f28b88eeee166c7d3c.json": "8d736c6b8bbbb36ef90c07a1f361321f7bb2fb9bca6c62f28b88eeee166c7d3c",
+    "evidence/os-p05-s06/native/candidate/training/store/manifests/artifacts/sha256/06/0618c4fcd985e49e642c3e28d331601dadd5fdb951e974f94d2dcccfad48a34f.json": "0d06a9d22e4cd07039f9929ab663dea895ed2b5ede58c19e8bec125ebf2bf65f",
+    "evidence/os-p05-s06/native/candidate/training/store/manifests/artifacts/sha256/63/634550a508bfc848458de588f2d39b9565b199e42b6bbc30a70ecd043aa5dcd8.json": "6bdc8f6c13af6fc716816ae2fceaf285e44f785edcab34d080b174b475eab386",
+    "evidence/os-p05-s06/native/candidate/training/store/manifests/artifacts/sha256/c1/c11017bc41650c3fc8e289a5188e536412cf6889f2d6c26b915aa95fcc5d3852.json": "0898f848b29b8485243bc840726b3a6935db7239edbd1ace92c0971bee5a6ca5",
+    "evidence/os-p05-s06/native/candidate/validation/receipt.json": "758cc129e7e949711c9243d6d5c38ae6f7498ced125f4f85703889d12071d65c",
+    "evidence/os-p05-s06/native/candidate/validation/store/artifacts/sha256/d2/d2544ff077b5d01819a1faf5d9c0147aeccd02cadbddba54933ac916164651d9.json": "d2544ff077b5d01819a1faf5d9c0147aeccd02cadbddba54933ac916164651d9",
+    "evidence/os-p05-s06/native/candidate/validation/store/manifests/artifacts/sha256/fa/fa094eb088d07178fa53d6d0240740f117030d9c04653214b66d29637fb504c1.json": "4d0d92224c5c40c8c1caec43e5df2ad89916013b1792b054a672bd4d62386e9a",
+    "evidence/os-p05-s06/native/strategy/baseline/receipt.json": "5bc0e946d0aca85fdaad3c4e22b6de2cfbef5d24ae9b81962480685b27733c4a",
+    "evidence/os-p05-s06/native/strategy/baseline/store/artifacts/sha256/97/972df00851525d4be9c4ea3e998ee100890b4af3e8489533aa142add0597f697.json": "972df00851525d4be9c4ea3e998ee100890b4af3e8489533aa142add0597f697",
+    "evidence/os-p05-s06/native/strategy/baseline/store/manifests/artifacts/sha256/1b/1b319fe84d3959829781fdfdfc1487e8faeba18b0e3c66ed3f6aa35105bc5384.json": "b2cb8ce5e80fd1fa72d9eae611f568b292bd9882183b7f6553715c00e8bae209",
+    "evidence/os-p05-s06/native/strategy/candidate/receipt.json": "0b9cd1b4095526f1c56e93d7ea602ee90491f5b64507fe386349a831c043dec3",
+    "evidence/os-p05-s06/native/strategy/candidate/store/artifacts/sha256/19/1974f2cdcd8d265693e22ec7b1dcb087a0b1b931f3f74b8e65053b79d8edd036.json": "1974f2cdcd8d265693e22ec7b1dcb087a0b1b931f3f74b8e65053b79d8edd036",
+    "evidence/os-p05-s06/native/strategy/candidate/store/manifests/artifacts/sha256/bd/bd54c9bbf2e44bad5f212e3554b78c0ec55eaffc5fd696901d9df41e3497730c.json": "14ec31d1caea0c8bbef717855b635e8742829eed489f70a11ab2e14f20a3acfc",
+    "evidence/os-p05-s06/native/strategy/rollback/receipt.json": "e0a74eb8c6d7cbc76e4aac86528ec096ef3d6081ab544d4fc08b3d95e8003f1d",
+    "evidence/os-p05-s06/native/strategy/rollback/store/artifacts/sha256/da/da7e7673aa46d95199e2f4a3547d64c722a0357dfdb420255403bd79d4ba8328.json": "da7e7673aa46d95199e2f4a3547d64c722a0357dfdb420255403bd79d4ba8328",
+    "evidence/os-p05-s06/native/strategy/rollback/store/manifests/artifacts/sha256/e1/e1632b0760773d029c9b522b3cf74b03a9bd76f2ff7f7e2f91034ee3b31714b9.json": "e2ecf4cf92ab3de42d92d4efd7d15bf02a8fe4f31d1ebc193effb88b2c82e26a",
+    "evidence/os-p05-s06/prereqs.json": "749ea17c4e30f28f054487519a01144495ec1bb582a0aa866965be75e9951a28",
+    "evidence/os-p05-s06/real-archive-smoke.json": "926d1d24f257ec799901c0c000482e82a3bd319a0e73df5d233f3bf1ff8fd4e8",
+    "evidence/os-p05-s06/strategy-manifest.json": "12edea9f94374b0a4fcaee29be63bf8f7599a864c9f94fbcaf1abba55bbe4803",
+    "evidence/os-p05-s06/strategy-results.json": "54e65a7e03d4f1e4991eeada688ae6866b9e1bc74c464333e7c5f152975d3904",
+    "evidence/os-p05-s06/strategy.py": "1af85b85cd237fd53bec2c2eb6034e2117338491755094187717391a4d3367c5",
+    "evidence/os-p05-s06/verification.json": "67ad6165170e70813809b450ca4d861c63808b3c044e4c80c70df60d5e6733be"
+  }
+}

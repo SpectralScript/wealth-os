@@ -17,48 +17,65 @@ fail() {
 
 python3 "${VERIFY}" policy >/dev/null
 
-python3 - "${TMP_DIR}/audit-ok.json" "${TMP_DIR}/audit-new.json" <<'PY'
+python3 - "${ROOT_DIR}/.github/ci-policy.json" "${TMP_DIR}" <<'PYTHON'
 import json
 import sys
+from datetime import date, timedelta
+from pathlib import Path
 
+policy = json.loads(Path(sys.argv[1]).read_text())
+root = Path(sys.argv[2])
+
+def save(name, value):
+    (root / name).write_text(json.dumps(value))
+
+audit = policy["npm_audit"]
+review = date.fromisoformat(audit["review_by"])
+(root / "audit-observed").write_text(audit["observed_at"])
+(root / "audit-expired").write_text(str(review + timedelta(days=1)))
 base = {
     "auditReportVersion": 2,
-    "vulnerabilities": {
-        "postcss": {
-            "name": "postcss",
-            "severity": "high",
-            "isDirect": False,
-            "via": [{"source": 1117015, "severity": "moderate"}],
-        }
-    },
+    "vulnerabilities": {},
     "metadata": {
-        "vulnerabilities": {
-            "info": 0,
-            "low": 0,
-            "moderate": 0,
-            "high": 1,
-            "critical": 0,
-            "total": 1,
-        }
+        "vulnerabilities": dict.fromkeys(("info", "low", "moderate", "high", "critical", "total"), 0),
     },
 }
-with open(sys.argv[1], "w", encoding="utf-8") as handle:
-    json.dump(base, handle)
-base["vulnerabilities"]["postcss"]["via"].append(
-    {"source": 9999999, "severity": "high"}
-)
-with open(sys.argv[2], "w", encoding="utf-8") as handle:
-    json.dump(base, handle)
-PY
+save("audit-ok.json", base)
+save("audit-incomplete.json", {k: v for k, v in base.items() if k != "vulnerabilities"})
 
+audit["allowed_packages"] = {"audit-fixture": "moderate"}
+audit["allowed_advisories"] = [
+    {"source": 98701, "severity": "moderate", "url": "https://example.com/advisories/98701"},
+]
+audit["maximum_counts"].update(moderate=1, total=1)
+save("audit-fixture-policy.json", policy)
+base["metadata"]["vulnerabilities"].update(moderate=1, total=1)
+base["vulnerabilities"]["audit-fixture"] = {"severity": "moderate", "via": audit["allowed_advisories"].copy()}
+save("audit-registered.json", base)
+base["vulnerabilities"]["audit-fixture"]["via"].append({"source": 98702, "severity": "moderate"})
+save("audit-new.json", base)
+PYTHON
+
+observed="$(cat "${TMP_DIR}/audit-observed")"
+expired="$(cat "${TMP_DIR}/audit-expired")"
 python3 "${VERIFY}" audit --audit-report "${TMP_DIR}/audit-ok.json" \
-  --today 2026-08-12 >/dev/null
-if python3 "${VERIFY}" audit --audit-report "${TMP_DIR}/audit-new.json" \
-  --today 2026-08-12 >/dev/null 2>&1; then
+  --today "${observed}" >/dev/null
+python3 "${VERIFY}" audit --policy "${TMP_DIR}/audit-fixture-policy.json" \
+  --audit-report "${TMP_DIR}/audit-registered.json" --today "${observed}" >/dev/null
+if python3 "${VERIFY}" audit --policy "${TMP_DIR}/audit-fixture-policy.json" \
+  --audit-report "${TMP_DIR}/audit-new.json" --today "${observed}" >/dev/null 2>&1; then
   fail "未登记 advisory 应阻断 audit 门禁"
 fi
+if python3 "${VERIFY}" audit --audit-report "${TMP_DIR}/audit-registered.json" \
+  --today "${observed}" >/dev/null 2>&1; then
+  fail "零风险基线应拒绝未登记 package"
+fi
+if python3 "${VERIFY}" audit --audit-report "${TMP_DIR}/audit-incomplete.json" \
+  --today "${observed}" >/dev/null 2>&1; then
+  fail "不完整的审计报告应阻断 audit 门禁"
+fi
 if python3 "${VERIFY}" audit --audit-report "${TMP_DIR}/audit-ok.json" \
-  --today 2026-09-16 >/dev/null 2>&1; then
+  --today "${expired}" >/dev/null 2>&1; then
   fail "超过 review_by 的风险登记应阻断 audit 门禁"
 fi
 

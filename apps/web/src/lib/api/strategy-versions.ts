@@ -21,3 +21,19 @@ export function setStrategyAvailability(token: string, version: StrategyVersion)
     { enabled: !version.enabled, revision: version.revision }, token,
   );
 }
+
+export type ModelDecision = OpenApiSchemas["ModelDecisionRead"];
+export type ModelDecisionCommand = OpenApiSchemas["ModelDecisionCommand"];
+
+export function fetchModelDecisions(token: string, id: string, before: string, signal: AbortSignal) {
+  return getJson<OpenApiSchemas["ModelDecisionPage"]>(
+    `/api/v1/strategy-versions/${encodeURIComponent(id)}/model-decisions?${before ? `before=${encodeURIComponent(before)}` : ""}`,
+    token, signal,
+  );
+}
+
+export function saveModelDecision(token: string, id: string, body: ModelDecisionCommand) {
+  return postJson<ModelDecision, ModelDecisionCommand>(
+    `/api/v1/strategy-versions/${encodeURIComponent(id)}/model-decisions`, body, token,
+  );
+}

@@ -1,0 +1,42 @@
+{
+  "prerequisites": {
+    "OS-P05-S01": {
+      "verified_files": 10,
+      "manifest_sha256": "ed7eb2b9875f497cfe772009aef21564d2305cce81000f2c1a8fab7865991710"
+    },
+    "OS-P05-S02": {
+      "verified_files": 17,
+      "manifest_sha256": "54e8361bfa1821ec01e159da1ce90c4dd1943b66dc5b5c9a6e2bfa5e34eb6810"
+    }
+  },
+  "native_baseline": {
+    "contract": "wealth-os.model-baseline-result/v1",
+    "dataset_as_of": "2026-09-21T00:00:00Z",
+    "model_hash": "sha256:993897a24e4114662f94295100fb71fcd34d5cf8b8102aa14be4d9a17673edd7",
+    "model_reference": {
+      "artifact_hash": "sha256:38bc0287f289300158eefae50a898b9d72cc1f2e7363187f3cededaa676e0c51",
+      "byte_count": 1244,
+      "kind": "model",
+      "locator": "file:artifacts/sha256/38/38bc0287f289300158eefae50a898b9d72cc1f2e7363187f3cededaa676e0c51.json",
+      "manifest_hash": "sha256:32f88aa105a840e5444b57b4f398f6d0051a5976c1228c54a88177b9642d9178",
+      "media_type": "application/json"
+    },
+    "model_spec_hash": "sha256:d9018004e791e284a45af01b4e6571bd208a5b47fe432207b25b98191deb936e",
+    "prediction_count": 2,
+    "prediction_dataset_id": "sha256:23ad12d40dbb5251e3952304e1c1844f53f94b41ef756d17951308621bfd1b00",
+    "prediction_hash": "sha256:5b2d9da709ead539e0b4de332f9b659ae0cfa24b5a2fb9617ff71e3ef175d336",
+    "prediction_reference": {
+      "artifact_hash": "sha256:2396722157f0a7be1ee34ab5c226d25c2f9f634cc58aa88262fcdb920e9bd946",
+      "byte_count": 557,
+      "kind": "predictions",
+      "locator": "file:artifacts/sha256/23/2396722157f0a7be1ee34ab5c226d25c2f9f634cc58aa88262fcdb920e9bd946.json",
+      "manifest_hash": "sha256:9dc745d40ce725da8d13ffc6366b184a983390d63870b79c0f2d8b05c2dcb663",
+      "media_type": "application/json"
+    },
+    "snapshot_hash": "sha256:e53a6cdbcf0bd9d55d4ad325093a2c8674d205fc90aeafd0909315bbb77f8a2d",
+    "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+    "split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+    "training_count": 4,
+    "training_dataset_id": "sha256:8c3509f966c58780d7bc03a8bc668fd44828e4f97a09b9bfb1dbec4f6d8b095a"
+  }
+}

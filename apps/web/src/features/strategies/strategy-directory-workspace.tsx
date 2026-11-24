@@ -18,6 +18,7 @@ import { useSession } from "@/features/auth/session-context";
 import { ApiClientError } from "@/lib/api/core";
 import { fetchStrategyDirectory, registerStrategyVersion, setStrategyAvailability, type StrategyVersion } from "@/lib/api/strategy-versions";
 
+import { ModelDecisionPanel } from "./model-decision-panel";
 import { StrategyApplicationHistory } from "./strategy-application-history";
 import { StrategyExecutionPanel } from "./strategy-execution-panel";
 
@@ -37,6 +38,7 @@ function Directory({ token, owner }: { token: string; owner: string }) {
   const client = useQueryClient();
   const [offset, setOffset] = useState(0);
   const [editing, setEditing] = useState("");
+  const [modelVersion, selectModelVersion] = useState("");
   const [selected, setSelected] = useState("");
   const [notice, setNotice] = useState("");
   const key = ["strategy-directory", owner];
@@ -72,6 +74,7 @@ function Directory({ token, owner }: { token: string; owner: string }) {
   if (query.isPending) return <LoadingState>正在读取策略目录</LoadingState>;
   if (query.isError) return <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />;
   const directory = query.data;
+  const model = directory.items.find((item) => item.id === modelVersion);
   const choice = directory.packages.find((item) => item.artifact_id === selected);
   const active = directory.can_manage ? directory.items.find((item) => item.id === editing && item.available) : undefined;
 
@@ -147,6 +150,12 @@ function Directory({ token, owner }: { token: string; owner: string }) {
                     配置执行
                   </Button>
                 ) : null}
+                <Button type="button" variant="outline" className="w-fit"
+                  id={`model-strategy-${item.id}`}
+                  aria-label={`管理模型 ${item.receipt.package.name} ${item.receipt.package.version}`}
+                  aria-expanded={model?.id === item.id} onClick={() => selectModelVersion(item.id)}>
+                  管理模型
+                </Button>
                 {directory.can_manage ? (
                   <Button type="button" variant="outline" className="w-fit" disabled={command.isPending}
                     aria-label={`${item.enabled ? "禁用" : "启用"} ${item.receipt.package.name} ${item.receipt.package.version}`}
@@ -165,6 +174,13 @@ function Directory({ token, owner }: { token: string; owner: string }) {
           </div>
         ) : null}
       </section>
+      {model ? (
+        <ModelDecisionPanel key={model.id} token={token} owner={owner} id={model.id}
+          title={model.receipt.package.title} canManage={directory.can_manage} onClose={() => {
+            selectModelVersion("");
+            document.getElementById(`model-strategy-${model.id}`)?.focus();
+          }} />
+      ) : null}
       {active ? (
         <StrategyExecutionPanel key={`${active.id}:${active.revision}`} token={token} owner={owner}
           version={active} onClose={() => {

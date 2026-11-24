@@ -40,7 +40,7 @@ from app.infrastructure.program_runs.results import (
 )
 from app.infrastructure.program_runs.strategy import (
     require_run_result_access,
-    require_strategy_consumer_access,
+    require_run_source_access,
 )
 from app.models import AuditLog
 from app.models.program_run import ProgramRunRecord
@@ -215,7 +215,7 @@ def recover_expired(
         if recovered is not None:
             try:
                 require_run_result_access(db, record)
-                require_strategy_consumer_access(db, record, execute=True)
+                require_run_source_access(db, record, execute=True)
             except ExecutionForbiddenError:
                 recovered = None
                 rejected = True

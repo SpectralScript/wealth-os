@@ -1,0 +1,1 @@
+{"schema_version": "wealth-os.strategy-package/v1", "name": "ridge_research", "title": "\u95ed\u73af\u56fa\u5b9a\u9884\u6d4b\u7b56\u7565", "version": "1.0", "entry": "decide", "parameter_defaults": {}, "dataset_names": ["market"], "source_hash": "sha256:1af85b85cd237fd53bec2c2eb6034e2117338491755094187717391a4d3367c5"}

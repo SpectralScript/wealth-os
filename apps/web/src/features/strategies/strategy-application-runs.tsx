@@ -11,7 +11,7 @@ import { RunPhase } from "@/features/program-runs/run-presenters";
 import { createRequestId } from "@/lib/api/core";
 import { dispatchStrategy, fetchStrategyRuns, type StrategyApplication } from "@/lib/api/strategy-applications";
 
-import { Pager } from "./strategy-pager";
+import { Pager } from "@/components/ui/cursor-pager";
 
 function runHref(runId: string) {
   return `/tasks/runs?operation=strategy.run&runId=${encodeURIComponent(runId)}#run-detail`;

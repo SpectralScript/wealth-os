@@ -30,7 +30,7 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | CAP-PAGE-007 | 页面 | `apps/web/src/app/(main)/research/**/page.tsx` | 研究模块目录、工作区、创建入口和证券详情 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | canonical 研究骨架已完成；逐工作区接入 ResearchProject、材料、证据与结论 |
 | CAP-PAGE-009 | 页面 | `apps/web/src/app/(main)/portfolio/**/page.tsx` | 组合模块目录与工作区 | PTF-02，PTF-04，PTF-07，PTF-08 | 改造 | 接入账户、持仓、目标、估值与绩效事实 |
 | CAP-PAGE-010 | 页面 | `apps/web/src/app/(main)/risk/**/page.tsx` | 风险模块目录与工作区 | RSK-01，RSK-03，RSK-06，RSK-09 | 改造 | 接入事项、警报、暴露、情景和例外 |
-| CAP-PAGE-011 | 页面 | `apps/web/src/app/(main)/quant/**/page.tsx` | 量化模块目录、工作区和创建入口 | QNT-01，QNT-02，QNT-04，QNT-05，QNT-07 | 改造 | 接入 QuantProject、Experiment、模型评估与制品；不恢复研究混合轨道 |
+| CAP-PAGE-011 | 页面 | `apps/web/src/app/(main)/quant/**/page.tsx` | 量化模块目录、工作区和创建入口 | QNT-01，QNT-02，QNT-04，QNT-05，QNT-07 | 改造 | P05-S01 接通固定模型实验规格；S04 接通两条固定验证的比较与历史 |
 | CAP-PAGE-012 | 页面 | `apps/web/src/app/(main)/reviews/**/page.tsx` | 复盘工作区 | REV-01，REV-02，REV-03，REV-08 | 改造 | 建立统一 Review 聚合并引用 Decision 和组合计算版本 |
 | CAP-PAGE-014 | 页面 | `apps/web/src/app/(main)/settings/**/page.tsx` | 设置、会话和系统状态 | CONN-07，CONN-08，SYS-03，SYS-04，SYS-06，SYS-09，SYS-10 | 改造 | 旧 `/system` 与 `/settings/sessions` 跳转页已删除；后续在设置 canonical IA 内重组连接、偏好、备份、活动和诊断 |
 | CAP-PAGE-016 | 页面 | `apps/web/src/app/(main)/tasks/**/page.tsx` | 任务模块目录、本人风险运行控制台与其余工作区框架 | TASK-01，TASK-02，TASK-03，TASK-04，TASK-12 | 改造 | S09 已接 `/tasks/runs` 的真实提交、分页详情、脱敏事件、取消/重试和结果恢复；其余 Task、通知与全局搜索投影按后续轮次接入 |
@@ -46,7 +46,7 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | CAP-API-004 | API | `apps/api/app/api/v1/data_platform.py` | 数据平台控制面与查询端点 | DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | L1—L4 核心迁往 WealthQuant；本端点保留 HTTP 鉴权和产品语义并统一通过 QuantGateway 调用 |
 | CAP-API-005 | API | `apps/api/app/api/v1/dashboard.py` | 工作台读投影端点 | HOME-01，HOME-02，HOME-03 | 改造 | 建立目标 Home read model 并保持旧接口兼容期 |
 | CAP-API-006 | API | `apps/api/app/api/v1/markets.py`，`apps/api/app/api/v1/news.py`，`apps/api/app/api/v1/watchlists.py`，`apps/api/app/api/v1/research_overview.py`，`apps/api/app/api/v1/research_runs.py` | 市场、资料、关注和研究运行端点 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | 引入研究项目、材料、证据、假设和结论目标契约 |
-| CAP-API-007 | API | `apps/api/app/api/v1/strategies.py`，`apps/api/app/api/v1/backtests.py`，`apps/api/app/api/v1/quant_runtime.py`，`apps/api/app/api/v1/factor_comparisons.py`，`apps/api/app/api/v1/strategy_versions.py`，`apps/api/app/api/v1/strategy_applications.py` | 策略、模型、回测与 development 权威量化端点 | QNT-02，QNT-04，QNT-05，QNT-07，QNT-09，QNT-10 | 改造 | M6.8 已建立统一 QuantGateway/Worker 入口并关闭重叠旧事件回测与 Qlib 创建入口；继续收敛 QuantProject/Experiment 和非交易采用语义 |
+| CAP-API-007 | API | `apps/api/app/api/v1/strategies.py`，`apps/api/app/api/v1/backtests.py`，`apps/api/app/api/v1/quant_runtime.py`，`apps/api/app/api/v1/factor_comparisons.py`，`apps/api/app/api/v1/strategy_versions.py`，`apps/api/app/api/v1/strategy_applications.py`，`apps/api/app/api/v1/model_experiments.py`，`apps/api/app/api/v1/model_comparisons.py` | 策略、模型、回测与 development 权威量化端点 | QNT-02，QNT-04，QNT-05，QNT-07，QNT-09，QNT-10 | 改造 | M6.8 已建立统一 QuantGateway/Worker 入口并关闭重叠旧事件回测与 Qlib 创建入口；P05-S01 接通本人模型实验的只读预检与固定规格登记；P05-S02 复用平台运行入口派发基线；S04 复用公开结果回读并保存有序比较引用 |
 | CAP-API-008 | API | `apps/api/app/api/v1/portfolios.py`，`apps/api/app/api/v1/policies.py`，`apps/api/app/api/v1/portfolio_optimizations.py`，`apps/api/app/api/v1/rebalance.py` | 组合、政策、优化与再平衡端点 | PTF-02，PTF-04，PTF-05，PTF-06，PTF-10，PTF-12 | 改造 | 建立可信组合入口并移除建议对 OrderPlan 的依赖 |
 | CAP-API-009 | API | `apps/api/app/api/v1/risk.py`，`apps/api/app/api/v1/risk_budgets.py` | 风险指标、规则与预算端点 | RSK-01，RSK-03，RSK-06，RSK-09，RSK-10 | 改造 | 补风险事项、警报、例外和跨模块影响关系 |
 | CAP-API-010 | API | `apps/api/app/api/v1/reviews.py` | 复盘端点 | REV-01，REV-02，REV-03，REV-08 | 改造 | 统一 Review 契约并引用当时版本 |
@@ -55,7 +55,7 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | CAP-API-013 | API | `apps/api/app/api/v1/orders.py`，`apps/api/app/api/v1/brokers.py`，`apps/api/app/api/v1/fx_conversions.py` | 订单、券商和外汇提交端点 | DEC-08，DEC-09，DEC-10，CONN-08 | 退役 | 冻结写入并迁移必要历史事实；删除需独立批准 |
 | CAP-API-014 | API | `apps/api/app/api/v1/dev_seed.py` | 开发样本初始化端点 | DATA-01，PTF-02，SYS-05 | 待定 | 在相关开发轮次决定保留测试 fixture 或退役公开端点 |
 | CAP-API-015 | API | `apps/web/src/app/api/public-market/route.ts` | Web 公开市场代理 | DATA-12，RES-01，SYS-06 | 改造 | 明确公开数据范围、缓存、新鲜度和错误边界 |
-| CAP-API-016 | API | `apps/api/app/api/v1/program_runs.py` | 宿主执行请求、环境目录、本人列表/详情/脱敏事件、取消、读取与恢复 | TASK-03，TASK-04，TASK-12 | 复用 | 已冻结快照、幂等和权限；S08 已接新运行重试和原引用投影修复，保留本人授权与终态不可改写 |
+| CAP-API-016 | API | `apps/api/app/api/v1/program_runs.py` | 宿主执行请求、环境目录、本人列表/详情/脱敏事件、取消、读取与恢复 | TASK-03，TASK-04，TASK-12 | 复用 | 已冻结快照、幂等和权限；S08 已接新运行重试和原引用投影修复，保留本人授权与终态不可改写；P05-S03 从本人固定基线派发独立开发验证 |
 
 ## 应用服务
 
@@ -87,6 +87,7 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | CAP-APP-024 | 应用服务 | `apps/api/app/application/strategy_versions.py`，`apps/api/app/infrastructure/strategy_packages.py`，`apps/api/app/strategy_package_cli.py` | 受管策略安装、固定版本登记和授权解析 | QNT-04，QNT-05 | 复用 | OS-P04-S01 采用受信任单模块安装，统一 Gateway 生成 WealthQuant 技术引用，宿主持有归属、启停与审计 |
 | CAP-APP-025 | 应用服务 | `apps/api/app/application/strategy_applications.py` | 固定输入预检、策略申请与再授权 | QNT-04，QNT-05，TASK-03 | 复用 | P04-S02 复用 S01 制品与 P02 固定 Dataset。P04-S03 以同一申请进入 ProgramRun 并授权回读技术结果 |
 | CAP-APP-026 | 应用服务 | `apps/api/app/application/strategy_comparison.py` | 固定策略比较与人工结论 | QNT-04，QNT-05 | 复用 | 复用本人运行授权与原生制品 reader，审计人工结论与版本 |
+| CAP-APP-027 | 应用服务 | `apps/api/app/application/model_experiments.py`，`apps/api/app/application/model_comparisons.py`，`apps/api/app/application/model_adoptions.py` | 本人模型实验预检、授权复核、固化与回读，以及固定验证比较与策略模型决定 | QNT-05，QNT-09 | 复用 | P05-S01 保存业务上下文和技术身份回执；S04 核对口径及回读比较历史，S05 按策略版本登记采用与回滚 |
 
 ## 模型与领域契约
 
@@ -109,7 +110,8 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | CAP-MODEL-016 | 模型 | `apps/api/app/domain/strategy_versions.py`，`apps/api/app/models/strategy_version.py` | 受管策略安装清单与本人固定策略版本 | QNT-04，QNT-05 | 复用 | 0139 保存制品、环境绑定及归属，使用单独的启停修订号 |
 | CAP-MODEL-017 | 模型 | `apps/api/app/domain/strategy_applications.py`，`apps/api/app/domain/strategy_runs.py`，`apps/api/app/models/strategy_application.py` | 策略申请、运行快照及结果投影 | QNT-04，QNT-05，TASK-03 | 复用 | 0140 保存本人申请、计划、固定输入与摘要，不复制 Dataset 或策略技术对象正文 |
 | CAP-MODEL-018 | 模型 | `apps/api/app/domain/fixed_backtest.py`，`apps/api/app/domain/fixed_backtest_details.py` | 固定回测引用、输入及展示投影 | QNT-05，TASK-03 | 复用 | 沿用 ProgramRun，保存原生策略引用和回测请求摘要；技术结果由 WealthQuant 保存 |
-| CAP-MODEL-019 | 模型 | `apps/api/app/models/strategy_comparison.py` | 固定策略比较人工复核 | QNT-04，QNT-05 | 复用 | 0141 保存本人有序运行对、证据摘要、人工理由与版本 |
+| CAP-MODEL-019 | 模型 | `apps/api/app/domain/strategy_comparison.py`，`apps/api/app/models/strategy_comparison.py` | 固定策略比较与人工复核 | QNT-04，QNT-05 | 复用 | 领域层持有对照和复核契约，0141 保存本人有序运行对、证据摘要、人工理由与版本 |
+| CAP-MODEL-020 | 模型 | `apps/api/app/models/model_experiment.py`，`apps/api/app/domain/model_experiments.py`，`apps/api/app/domain/model_baseline.py`，`apps/api/app/domain/model_validation.py`，`apps/api/app/models/model_comparison.py`，`apps/api/app/domain/model_comparison.py`，`apps/api/app/domain/model_adoption.py`，`apps/api/app/models/strategy_model_decision.py` | 本人固定模型实验规格、基线、开发验证、模型比较与采用 | QNT-05，QNT-09 | 复用 | 0142 保存用途、计划、固定引用及有界回执；基线与开发验证沿用 ProgramRun，独立保存状态和引用；0143 登记有序比较引用及摘要，0144 登记人工决定和固定模型引用 |
 
 ## 任务与程序运行
 

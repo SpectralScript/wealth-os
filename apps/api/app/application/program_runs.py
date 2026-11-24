@@ -14,6 +14,8 @@ from app.domain.dataset_execution import DatasetSubmission
 from app.domain.dataset_readiness import DatasetCheckSubmission
 from app.domain.factor_execution import FactorEvaluationSubmission
 from app.domain.fixed_backtest import FixedBacktestSubmission
+from app.domain.model_baseline import ModelBaselineSubmission
+from app.domain.model_validation import ModelValidationSubmission
 from app.domain.program_run import (
     IdempotencyConflictError,
     InputSnapshotRef,
@@ -77,7 +79,10 @@ def submit_execution(
     | DatasetSubmission
     | DatasetCheckSubmission
     | FactorEvaluationSubmission
-    | StrategyRunSubmission,
+    | StrategyRunSubmission
+    | FixedBacktestSubmission
+    | ModelBaselineSubmission
+    | ModelValidationSubmission,
     now: datetime,
     queue: str,
     storage_available: bool = True,
@@ -108,6 +113,10 @@ def submit_execution(
         if isinstance(command, FixedBacktestSubmission)
         else json.loads(command.input_json)["application_id"]
         if isinstance(command, StrategyRunSubmission)
+        else json.loads(command.input_json)["experiment_id"]
+        if isinstance(command, ModelBaselineSubmission)
+        else json.loads(command.input_json)["baseline_run_id"]
+        if isinstance(command, ModelValidationSubmission)
         else json.loads(command.input_json)["configuration_id"]
         if isinstance(
             command, (DatasetSubmission, DatasetCheckSubmission, FactorEvaluationSubmission)
@@ -119,6 +128,10 @@ def submit_execution(
                 "wealth-os",
                 "fixed_backtest_input"
                 if isinstance(command, FixedBacktestSubmission)
+                else "model_validation_input"
+                if isinstance(command, ModelValidationSubmission)
+                else "model_baseline_input"
+                if isinstance(command, ModelBaselineSubmission)
                 else "strategy_run_input"
                 if isinstance(command, StrategyRunSubmission)
                 else "factor_evaluation_input"

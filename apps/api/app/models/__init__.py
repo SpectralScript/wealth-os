@@ -47,6 +47,8 @@ from app.models.market import (
     MarketRule,
     MarketSession,
 )
+from app.models.model_comparison import ModelComparison
+from app.models.model_experiment import ModelExperiment
 from app.models.news import (
     NewsArticle,
     NewsInstrumentLink,
@@ -91,6 +93,7 @@ from app.models.source_control import (
 )
 from app.models.strategy_application import StrategyExecutionApplication
 from app.models.strategy_comparison import StrategyComparisonReview
+from app.models.strategy_model_decision import StrategyModelDecision
 from app.models.strategy_version import StrategyVersion
 from app.models.watchlist import Watchlist, WatchlistItem
 from app.models.workflow import (
@@ -102,6 +105,8 @@ from app.models.workflow import (
 
 __all__ = [
     "InputConfiguration",
+    "ModelComparison",
+    "ModelExperiment",
     "FactorComparisonView",
     "FixedDataAccessReference",
     "ProgramRunRecord",
@@ -174,6 +179,7 @@ __all__ = [
     "SourceControlHealthObservation",
     "StrategyComparisonReview",
     "StrategyExecutionApplication",
+    "StrategyModelDecision",
     "StrategyVersion",
     "TargetPortfolio",
     "TargetPosition",

@@ -1,0 +1,151 @@
+{
+  "schema_version": "wealth-os.model-adoption-acceptance/v1",
+  "round": "OS-P05-S05",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "0521a832eb1604bfecae11aada432ae4a2df15a6",
+    "initial_changed_paths": 137,
+    "initial_worktree_status_sha256": "6e7cdaedf44baf7c5e34a1e49d6902ee3f5f18b9316210eadb182a5a40979e16",
+    "previous_worktree_paths_carried_forward": true
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "source_worktree_unchanged": true,
+    "release_admitted": false
+  },
+  "prerequisites": {
+    "OS-P05-S01": {
+      "verified_files": 10,
+      "manifest_sha256": "ed7eb2b9875f497cfe772009aef21564d2305cce81000f2c1a8fab7865991710"
+    },
+    "OS-P05-S02": {
+      "verified_files": 17,
+      "manifest_sha256": "54e8361bfa1821ec01e159da1ce90c4dd1943b66dc5b5c9a6e2bfa5e34eb6810"
+    },
+    "OS-P05-S03": {
+      "verified_files": 14,
+      "manifest_sha256": "e78ff9595a5d937e64e36604728d19fc7bfe5a213ac4a280703b81968b779bea"
+    },
+    "OS-P05-S04": {
+      "verified_files": 20,
+      "manifest_sha256": "c143920905662dc69c1ac55d56218b2a6ae196f9ffcfc5f366332113e3374846"
+    },
+    "public_reader": {
+      "baseline_replay": true,
+      "validation_receipt": true,
+      "matched_golden": true,
+      "comparison_verified": true
+    }
+  },
+  "checks": {
+    "api_regression_tests_passed": 142,
+    "final_strategy_adoption_regression_passed": 8,
+    "web_tests_passed": 284,
+    "web_lint_typecheck_build": "passed",
+    "ruff_mypy": "passed",
+    "migration_head": "20261124_0144",
+    "migration_engines": [
+      "sqlite",
+      "postgresql"
+    ],
+    "policy_and_consumption_inventory": "passed",
+    "chrome": "passed",
+    "existing_architecture_failure": "app/application/strategy_comparison.py 对 HTTP schema 的既有导入仍触发独立分层断言。"
+  },
+  "execution_recovery": {
+    "failed_run_id": "87c84755-5952-4ec5-8bde-2cb3b2520b1e",
+    "failure_code": "environment_mismatch",
+    "successful_run_id": "59a53ef0-be6a-4d4d-a18e-df8cfb49a553",
+    "same_frozen_inputs": true,
+    "same_environment_profile": true,
+    "read_only_mount_matched_frozen_hashes": true,
+    "original_application_id": "50b710d9-f83a-485b-8993-f132768d2800",
+    "candidate_application_id": "b8433036-49a8-47f1-8165-1162c058c08c"
+  },
+  "verification": {
+    "native_model_versions": {
+      "baseline": {
+        "validation_run_id": "9be5e38b-820f-4da2-9df0-9546510679f9",
+        "baseline_run_id": "9a843450-11da-4378-80b4-217b96ea63ef",
+        "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+        "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+        "training_artifact_hash": "sha256:92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145"
+      },
+      "candidate": {
+        "validation_run_id": "b1e08922-d389-4835-89cf-58fd3b14cf12",
+        "baseline_run_id": "8ed5757b-1392-4be1-be26-e00c68238dd8",
+        "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+        "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+        "training_artifact_hash": "sha256:6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78"
+      }
+    },
+    "decision_count": 5,
+    "audit_events": 5,
+    "rollback_target_adoption_id": "1e611e85-9f64-4975-b92c-5e6f7a337420",
+    "active_decision_id": "4b1f8e63-40d8-4222-9519-400a5cc640bb",
+    "strategy_execution": {
+      "run_id": "59a53ef0-be6a-4d4d-a18e-df8cfb49a553",
+      "status": "succeeded",
+      "artifact_hash": "sha256:ae22252111ed715d75ff3f70a8deb488eb1588f3806dfb4d5fab6afbf05fc4b0",
+      "snapshot_hash": "sha256:a4292740e45f72030d32851d4dc898c313aeb7661cc59636dbd280456ab414de",
+      "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+      "model_hash_observed_by_strategy": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11"
+    },
+    "original_comparison_and_model_evidence_intact": true,
+    "legacy_application_shape_preserved": true
+  },
+  "evidence_files": {
+    "evidence/os-p05-s05/browser-report.json": "50538e4087ffcebdb4624a102771d10a2733e8a1bf0df9bef0141531b94420f2",
+    "evidence/os-p05-s05/comparison.json": "4697bea16fc0fc3dcf6802f0d644b129f02fce8ff43043e165ef3a95cc99a1ef",
+    "evidence/os-p05-s05/decision-history.json": "9982dcf0c11d47f4dada8d432819abd98e9b7960c1338a58b705f3a54e0efe7a",
+    "evidence/os-p05-s05/desktop-adopted.png": "71c17f7d38ede523f6127d3a3624b1686db7d1f1685979c3da111750ce55cef7",
+    "evidence/os-p05-s05/desktop-paused.png": "d38ce31b4f9bab7db28f120dc15f3fbe0398a1f72e0c31d515e5e3cc742b60c4",
+    "evidence/os-p05-s05/desktop-rollback.png": "e145f37cf09f54584e6621faff64ce865b3b0b457ed41b4b64da6d981044c142",
+    "evidence/os-p05-s05/desktop-run-result.png": "afaa50eb3e821588bf6d235da1104db89539eea54929dfd1c302bf76673065f0",
+    "evidence/os-p05-s05/execution-recovery.json": "ad53df89b7d3f346cd6301f4895f412471d3f0f8a5c12872159b086f6c41b356",
+    "evidence/os-p05-s05/headless-cleanup.json": "b03a0c47a34b04137a4c8c996bca4fac97961e89088810323fd5d9f7457e98d9",
+    "evidence/os-p05-s05/mobile-history.png": "cf7ff69da8e8ede23a33177802649ab7271a50458ec08c9803661f9976b5e4a1",
+    "evidence/os-p05-s05/mobile-rollback.png": "4af5fa6c0d84f65018d2d84d4bb93b1d1cc34d07772ec17494200b5115718471",
+    "evidence/os-p05-s05/native/baseline/training/receipt.json": "fc8854464d5a33f8e8374897d1e0756bb96b89d1a3789bab7cc0176ea7c1c0ad",
+    "evidence/os-p05-s05/native/baseline/training/store/artifacts/sha256/92/92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145.json": "92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145",
+    "evidence/os-p05-s05/native/baseline/training/store/artifacts/sha256/9b/9b9cc34381cbab76be109a548e30b94498fe2503b22c17fe250d68e8935aa4c1.json": "9b9cc34381cbab76be109a548e30b94498fe2503b22c17fe250d68e8935aa4c1",
+    "evidence/os-p05-s05/native/baseline/training/store/artifacts/sha256/e7/e778799616d3a0e03bdd4bc016bd84935b87f4a814f6c48060a1f19f689c13d1.json": "e778799616d3a0e03bdd4bc016bd84935b87f4a814f6c48060a1f19f689c13d1",
+    "evidence/os-p05-s05/native/baseline/training/store/manifests/artifacts/sha256/05/05ba1630f8a0e70947e68b337c9c5956582f8fadfa3992de69667084ad9cd862.json": "0fe01789a649672695d88283c5c5797fc23c82011e77e6cdf26a40bc8cf58d10",
+    "evidence/os-p05-s05/native/baseline/training/store/manifests/artifacts/sha256/cf/cf2fa27ea07b5b77ba942ce7a68559db0e773cc4e7299ad243b8be9e5c8f1fac.json": "322bd72bf040826ef592ce7e39623bedf3d031424f0d932ce2ceb11ecde3083d",
+    "evidence/os-p05-s05/native/baseline/training/store/manifests/artifacts/sha256/f0/f0585011b35ab64438e63f2b3c3313c6c99ce9b64ae18dfdb1b2c4e5e2fa9abd.json": "14d0f1df2b8a568f7fb29b85e8e42b9a8d1d97a9e8f18911b71d2a5c8e53ed94",
+    "evidence/os-p05-s05/native/baseline/validation/receipt.json": "7d7346cd62558c56d3113da6812ee75d9a8992fd510975b0dec9cdf802aa4178",
+    "evidence/os-p05-s05/native/baseline/validation/store/artifacts/sha256/10/10080f27d26a986f7cb874d32ef0d5ab0708b17cbb0b1b9e2c54b6013bd3bd78.json": "10080f27d26a986f7cb874d32ef0d5ab0708b17cbb0b1b9e2c54b6013bd3bd78",
+    "evidence/os-p05-s05/native/baseline/validation/store/manifests/artifacts/sha256/76/764d90060073ee7ea781f8dda598809cd5a6f346b596b6f3dfaaaec734e7da5e.json": "e68a8ceb301ecd6d910f879d8f71f15643e7e376695e2ceb3476c07a6767a796",
+    "evidence/os-p05-s05/native/candidate/training/receipt.json": "dcf98e0b29aab0b8365e185da440fdc3cdfcc1ed6060ad221382472ce642d144",
+    "evidence/os-p05-s05/native/candidate/training/store/artifacts/sha256/1a/1ab2773d0882a54bb9584718500682798308eb8a975d723e2e1eaf17c6436c45.json": "1ab2773d0882a54bb9584718500682798308eb8a975d723e2e1eaf17c6436c45",
+    "evidence/os-p05-s05/native/candidate/training/store/artifacts/sha256/6b/6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78.json": "6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78",
+    "evidence/os-p05-s05/native/candidate/training/store/artifacts/sha256/8d/8d736c6b8bbbb36ef90c07a1f361321f7bb2fb9bca6c62f28b88eeee166c7d3c.json": "8d736c6b8bbbb36ef90c07a1f361321f7bb2fb9bca6c62f28b88eeee166c7d3c",
+    "evidence/os-p05-s05/native/candidate/training/store/manifests/artifacts/sha256/06/0618c4fcd985e49e642c3e28d331601dadd5fdb951e974f94d2dcccfad48a34f.json": "0d06a9d22e4cd07039f9929ab663dea895ed2b5ede58c19e8bec125ebf2bf65f",
+    "evidence/os-p05-s05/native/candidate/training/store/manifests/artifacts/sha256/40/40cc5846d40b372f6c810ebb504d01385cc229a9b80381f63668cbdd94223c92.json": "a3f16f0ebd52e90f92812c4203d92a8d1f916776df531b56e011ca9877ac3323",
+    "evidence/os-p05-s05/native/candidate/training/store/manifests/artifacts/sha256/c1/c11017bc41650c3fc8e289a5188e536412cf6889f2d6c26b915aa95fcc5d3852.json": "0898f848b29b8485243bc840726b3a6935db7239edbd1ace92c0971bee5a6ca5",
+    "evidence/os-p05-s05/native/candidate/validation/receipt.json": "b1b8c6ded3ffd8ad4cedaddde37490f5c0cfd9815d6e9bd6c49b4cd1afe7c028",
+    "evidence/os-p05-s05/native/candidate/validation/store/artifacts/sha256/0d/0de6bfb32d5d50ef2fcbc78ccefa9ea254313844d49d1070b53dd5dae5125238.json": "0de6bfb32d5d50ef2fcbc78ccefa9ea254313844d49d1070b53dd5dae5125238",
+    "evidence/os-p05-s05/native/candidate/validation/store/manifests/artifacts/sha256/4f/4f52fdaa644b131f3a8069228cf49ffc094ca9dbce48189d16f39934431f1008.json": "e7c1cf45eee14f509ef71e221144cf21db405a1dbbc0d0f019cef4a6c07c6e70",
+    "evidence/os-p05-s05/native/strategy/receipt.json": "de251a06ba0b3e29e752a58d421f3152d139214124049950034794eb0927c83b",
+    "evidence/os-p05-s05/native/strategy/store/artifacts/sha256/ae/ae22252111ed715d75ff3f70a8deb488eb1588f3806dfb4d5fab6afbf05fc4b0.json": "ae22252111ed715d75ff3f70a8deb488eb1588f3806dfb4d5fab6afbf05fc4b0",
+    "evidence/os-p05-s05/native/strategy/store/manifests/artifacts/sha256/98/98b5ef526b01492f807300b77d76b86a25fe78d3ee7f2c74a53df42bbdd73b4c.json": "fb8f726e1c3b677a7357f7574673ed140b4bd9d5b916e16f5a2befc215d64ee6",
+    "evidence/os-p05-s05/prereqs.json": "54068fad764a451c59d4ebd2fc292f76f909434298d9214d60dc9b9bba8a9cb8",
+    "evidence/os-p05-s05/strategy-application.json": "7bb044b4da15e100ed0539f5ff945f01e54bfd9682cac31c377256c0651388af",
+    "evidence/os-p05-s05/strategy-manifest.json": "ed932ecdaf22725d332ea084fa025b2de8ac7303e25490e05eb60c0d9f11298e",
+    "evidence/os-p05-s05/strategy-result.json": "90514b8dacb71962a1c4a4f3776121604740a2f6887a31047c34f18f40eec3cf",
+    "evidence/os-p05-s05/strategy.py": "1af85b85cd237fd53bec2c2eb6034e2117338491755094187717391a4d3367c5",
+    "evidence/os-p05-s05/verification.json": "870665ce93736e30f1a7e07432bb44b1a98e16e1714cc5dde5c8ad5cf10350ed"
+  }
+}
