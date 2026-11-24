@@ -1,0 +1,13 @@
+
+> web@0.1.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v4.1.12 /Users/dengcy/Code/wealth-atlas/wealth-os/apps/web
+
+
+ Test Files  51 passed (51)
+      Tests  246 passed (246)
+   Start at  21:58:03
+   Duration  11.41s (transform 4.74s, setup 488ms, import 35.78s, tests 27.10s, environment 22.02s)
+

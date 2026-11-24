@@ -41,6 +41,16 @@ class QuantGatewayInputError(QuantGatewayError):
     code = "quant_input_invalid"
 
 
+class QuantDatasetNotReadyError(QuantGatewayInputError):
+    """公共 Dataset 就绪门禁未通过，不允许派发依赖它的操作。"""
+
+    code = "quant_dataset_not_ready"
+
+
+class QuantFactorNoSamplesError(QuantGatewayInputError):
+    """固定评估没有可用的完整样本或有效截面。"""
+
+
 @dataclass(frozen=True, slots=True)
 class QuantCompatibilityReport:
     package_version: str
@@ -63,6 +73,53 @@ class QuantSourceField:
 
 
 @dataclass(frozen=True, slots=True)
+class QuantFactorSummary:
+    name: str
+    description: str
+    definition_hash: str
+    availability_reason: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorCatalog:
+    source_identity: str
+    items: tuple[QuantFactorSummary, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorDependency:
+    column: str
+    sources: tuple[str, ...]
+    frequency: str | None
+    observation_lag_sessions: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorDetail:
+    source_identity: str
+    factor: QuantFactorSummary
+    version: int
+    calculation_id: str
+    parameters: Mapping[str, object]
+    output_column: str
+    fields: tuple[QuantSourceField, ...]
+    dependencies: tuple[QuantFactorDependency, ...]
+    dependency_reason: str | None
+    evaluation_frequency: str | None
+    window_length: int
+    window_unit: str
+    minimum_observations: int
+    window_end_lag: int
+    calendar_id: str | None
+    knowledge_time_field: str
+    eligibility_lag_sessions: int
+    adjustment: str
+    hypothesis: str | None
+    assumptions: tuple[str, ...]
+    invalidation_conditions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class QuantInputDefinition:
     kind: str
     name: str
@@ -77,6 +134,7 @@ class QuantInputDefinition:
 class QuantInputDefinitions:
     source_identity: str
     items: tuple[QuantInputDefinition, ...]
+    readiness_policies: Mapping[str, Mapping[str, float | int | bool]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +227,30 @@ class QuantFixedDataQuery:
 @dataclass(frozen=True, slots=True)
 class QuantDataPreparationRequest:
     input_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDatasetRequest:
+    input_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorEvaluationRequest:
+    input_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDatasetInspectionRequest:
+    dataset_id: str
+    workspace_key: str
+    policy_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorValuesRequest:
+    dataset: QuantDatasetInspectionRequest
+    factor: str
+    definition_hash: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -695,9 +777,27 @@ class QuantPITSignalBacktestResult:
 
 
 class QuantGateway(Protocol):
+    def list_factors(self) -> QuantFactorCatalog: ...
+
+    def describe_factor(self, name: str) -> QuantFactorDetail | None: ...
+
     def describe_input_definitions(self) -> QuantInputDefinitions: ...
 
     def prepare_data(self, request: QuantDataPreparationRequest) -> Mapping[str, object]: ...
+
+    def create_dataset(self, request: QuantDatasetRequest) -> Mapping[str, object]: ...
+
+    def read_dataset(self, dataset_id: str, *, workspace_key: str) -> Mapping[str, object]: ...
+
+    def inspect_dataset(self, request: QuantDatasetInspectionRequest) -> Mapping[str, object]: ...
+
+    def read_factor_values(self, request: QuantFactorValuesRequest) -> Mapping[str, object]: ...
+
+    def evaluate_factor(self, request: QuantFactorEvaluationRequest) -> Mapping[str, object]: ...
+
+    def require_dataset_ready(
+        self, request: QuantDatasetInspectionRequest
+    ) -> Mapping[str, object]: ...
     def catalog_data_versions(self, data_name: str) -> tuple[str, ...]: ...
 
     def describe_data_version(
@@ -781,6 +881,19 @@ class QuantGateway(Protocol):
     ) -> Mapping[str, object]: ...
 
     def read_risk_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_factor_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_factor_result(
         self, reference: Mapping[str, object], *, store_root: Path
     ) -> Mapping[str, object]: ...
 

@@ -1,0 +1,28 @@
+{
+  "contract": "wealth-os.data-preparation/v2",
+  "workspace_key": "a09ed8b09dc382164cf0cd18f80b163411c2a05a47ce0b53fc3b0ad28e3d9592",
+  "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+  "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+  "data_name": "daily_prices",
+  "history_mode": "current_restated",
+  "source_identity": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+  "physical_rows": 21,
+  "prepared_inputs": {
+    "adjustment_factors": {
+      "version_id": "sha256:d36556656f719de6ca4d04b17a8cc72e19208b57d84abd5b56b75b33682d256f",
+      "plan_id": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966"
+    },
+    "daily_indicators": {
+      "version_id": "sha256:4d57efcb2d476f935eefd18f3a293eb4ac0913d90fee7208360929ba84cc509d",
+      "plan_id": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f"
+    },
+    "daily_prices": {
+      "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+    },
+    "trading_calendar": {
+      "version_id": "sha256:9aeb3ae80633838c435dd57f9ace3208ddc041b849703aa84eac38ed4c228794",
+      "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32"
+    }
+  }
+}

@@ -145,3 +145,48 @@ def test_reaper_does_not_kill_lease_renewed_after_scan(database, monkeypatch):
     killed = []
     assert reap_expired(sessions, cleanup=lambda identifier: killed.append(identifier) or True) == 0
     assert killed == []
+
+
+def test源码沙箱只挂入源文件及身份而非凭证和运行数据(tmp_path, monkeypatch):
+    from app.infrastructure.program_runs import isolation
+
+    quant = tmp_path / "quant"
+    (quant / "src").mkdir(parents=True)
+    (quant / ".git/refs/heads/codex").mkdir(parents=True)
+    (quant / ".git/HEAD").write_text("ref: refs/heads/codex/fixed-input\n")
+    (quant / ".git/refs/heads/codex/fixed-input").write_text("a" * 40 + "\n")
+    (quant / "pyproject.toml").write_text("[project]\n")
+    (quant / ".env").write_text("synthetic-private=not-for-sandbox\n")
+    (quant / "var").mkdir()
+    monkeypatch.setattr(isolation, "source_root", lambda: quant)
+    mounts = isolation.DockerSandbox().source_mounts()
+    destinations = {value.split("dst=")[1].removesuffix(",readonly") for value in mounts[1::2]}
+    assert destinations == {
+        "/wealth-quant/src",
+        "/wealth-quant/pyproject.toml",
+        "/wealth-quant/.git/HEAD",
+        "/wealth-quant/.git/refs/heads/codex/fixed-input",
+    }
+    assert all(value.endswith(",readonly") for value in mounts[1::2])
+
+
+def test就绪验证沙箱只读挂载固定Dataset且没有来源输入(tmp_path, monkeypatch):
+    import subprocess
+
+    from app.infrastructure.program_runs.isolation import DockerSandbox
+
+    calls = []
+    sandbox = DockerSandbox(dataset_workspace=tmp_path, dataset_key="a" * 64, dataset_readonly=True)
+    monkeypatch.setattr(sandbox, "source_mounts", lambda: [])
+
+    def docker(*args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, "container-test\n", "")
+
+    monkeypatch.setattr(sandbox, "docker", docker)
+    assert sandbox.create("run-test") == "container-test"
+    args = calls[0]
+    assert f"type=bind,src={tmp_path},dst=/data-root/datasets/{'a' * 64},readonly" in args
+    assert not any("/data-root/preparations/" in str(value) for value in args)
+    assert args[args.index("--network") + 1] == "none"
+    assert "--read-only" in args

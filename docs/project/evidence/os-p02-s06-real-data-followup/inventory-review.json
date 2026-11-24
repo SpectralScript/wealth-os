@@ -1,0 +1,7 @@
+{
+  "reviewed_change": "输入检查页两张表的最小宽度，移动端使用已有容器横向滚动",
+  "file": "apps/web/src/features/data-platform/input-inspection-panel.tsx",
+  "old_sha256": "daef3e46e520c68defee22121008b3728e6241c9c436289292baf9e807773f20",
+  "new_sha256": "482476765bdcb1d07ddafb3d26c15bcd88f738d78e56d08e9b09c1528b361821",
+  "production_gateway_and_worker_unchanged": true
+}

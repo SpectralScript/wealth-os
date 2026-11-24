@@ -1,0 +1,17 @@
+from pathlib import Path
+import json,hashlib,httpx
+qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');a=json.loads((qa/'accounts.json').read_text());cfg=json.loads((qa/'s05_real_quality_features-restored.json').read_text());run=json.loads((qa/'s05_real_quality_features-build.json').read_text());key=run['input_snapshot']['workspace_key']
+c=httpx.Client(base_url='http://127.0.0.1:8114/api/v1',timeout=90,headers={'Authorization':'Bearer '+a['admin']['token']});path='/data/input-configurations/'+cfg['id']+'/inspection'
+before=c.get(path);before.raise_for_status();folder=qa/'quant'/'datasets'/key;hidden=qa/'temporarily-unavailable-dataset'
+hashes={str(p.relative_to(folder)):hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.rglob('*') if p.is_file()}
+folder.rename(hidden)
+try:
+ failed=c.get(path)
+ assert failed.status_code==409,failed.text
+ (qa/'availability-failed.json').write_text(json.dumps({'status':failed.status_code,'body':failed.json()},ensure_ascii=False,indent=2))
+finally:hidden.rename(folder)
+after=c.get(path);after.raise_for_status();report=after.json()
+assert report['readiness']==before.json()['readiness'] and report['dataset']['dataset_id']==cfg['dataset_id']
+assert hashes=={str(p.relative_to(folder)):hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.rglob('*') if p.is_file()}
+(qa/'availability-restored.json').write_text(json.dumps({'status':after.status_code,'same_dataset_id':True,'same_readiness':True,'files':len(hashes),'all_bytes_unchanged':True},ensure_ascii=False,indent=2))
+print('真实 Dataset 暂不可用时 HTTP 409；原字节恢复后同一 Dataset 和质量结论重新通过。')

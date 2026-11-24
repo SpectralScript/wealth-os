@@ -1,0 +1,364 @@
+{
+  "archive": "var/data/wealth-quant/acceptance/os-p03-s06-factor-comparison-20261124",
+  "prerequisites": {
+    "OS-P03-S02": {
+      "evidence_sha256": "14dd85eeb93ee82bbb40ee261efa811694ff8abec1f0de0e59ea8b55515d8246",
+      "verified_evidence_files": 7,
+      "verified_archive_files": 212
+    },
+    "OS-P03-S03": {
+      "evidence_sha256": "513c7fb013bc04a580e1fcd40685ac3c0b09cdc3d2d39b9cf2775ad0fa9b4048",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S04": {
+      "evidence_sha256": "7658606622aa18541b04531339df6cf7b232acbb133105df9d582a8671346f03",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S05": {
+      "evidence_sha256": "b75e7d286e34dd3bdce61a2920f61c2185677be948241cdf34d5b8c63dca3b97",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 12
+    }
+  },
+  "runs": {
+    "left": {
+      "run_id": "aaed3285-f9e5-4e82-84bf-9fd3214aa89a",
+      "input": {
+        "configuration_hash": "sha256:e1ab1efd245dc3f3e08154b7112a93a0aa67802bca003edc916d61efa712d22e",
+        "configuration_id": "107595c3-7ee9-55aa-83d9-0c21514ff674",
+        "dataset_id": "sha256:d57cb00e4c787c150612cb6be82575354a4c8f8032be0bbf23caad7bb7f8717e",
+        "factor": "book_to_price",
+        "feature_definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+        "history_mode": "current_restated",
+        "label": "forward_adjusted_return_1d",
+        "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+        "parameters": {
+          "direction": 1,
+          "groups": 2,
+          "horizon": 1
+        },
+        "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+        "selection": {
+          "end": "2026-09-17",
+          "start": "2026-09-15",
+          "symbols": [
+            "000001.SZ",
+            "000697.SZ"
+          ],
+          "universe": "explicit"
+        },
+        "snapshot_id": "sha256:128d6b916555bcc9d280d1d3c506342cd40a7501fdd5547382ad57c0be3c0a33",
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "standard_inputs": [
+          {
+            "data_name": "adjustment_factors",
+            "plan_id": "sha256:67a50c1bcfa15cf635ec5832b018e1e26748cf0a0a2297ccb8cea693f7398d9e",
+            "version_id": "sha256:dd939c60ec819c3cbc9f8b9427751a04c8e3a26bc1007150c0ab43c0f8da6905"
+          },
+          {
+            "data_name": "daily_indicators",
+            "plan_id": "sha256:85337e83823d08579438291dc54950fe3d786c0480be9fc23fb176a00715f71b",
+            "version_id": "sha256:5f553cf5834d38ff6f69630120f27eb9f575d2c260b4e5d109ea803880390139"
+          },
+          {
+            "data_name": "daily_prices",
+            "plan_id": "sha256:f743740455dcb3da7ff584ca575cc6d37eb1a009fd64d0dd8f6230854cafaa47",
+            "version_id": "sha256:4edd1047776b5065bf2d56ca815a1be7c6f2e91fc0e3709173ed5ad0de4cbc49"
+          },
+          {
+            "data_name": "trading_calendar",
+            "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+            "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+          }
+        ]
+      },
+      "reference": {
+        "artifact_hash": "sha256:29e5dacb44143b78eea726a2cbb702cc67fceefa6d4f96dd2255a26cf5e08ee8",
+        "manifest_hash": "sha256:d439ab094074072b7564fbddc34981267235a1489e5fdab4e4629868d4b2d9b8",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3023
+      },
+      "library_input_hash": "sha256:afd33f19093894222ce81a065bcae5379633ba435172b69728903d02f6a53ef1",
+      "summary": {
+        "group_section_count": 2,
+        "horizon": 1,
+        "ic": -1.0,
+        "ic_observation_count": 4,
+        "ic_section_count": 2,
+        "icir": null,
+        "long_short_return": -0.01179497030267651,
+        "monotonicity": -1.0,
+        "monotonicity_section_count": 2,
+        "paired_count": 4,
+        "rank_ic": -1.0,
+        "rank_icir": null,
+        "total_count": 4
+      },
+      "independent_public_readback_equal": true
+    },
+    "right": {
+      "run_id": "73d392b8-8cd6-4df8-9c73-97feb4228424",
+      "input": {
+        "configuration_hash": "sha256:e1ab1efd245dc3f3e08154b7112a93a0aa67802bca003edc916d61efa712d22e",
+        "configuration_id": "107595c3-7ee9-55aa-83d9-0c21514ff674",
+        "dataset_id": "sha256:d57cb00e4c787c150612cb6be82575354a4c8f8032be0bbf23caad7bb7f8717e",
+        "factor": "total_return_1d",
+        "feature_definition_hash": "sha256:b358d9dc1d2479e1de7d49ab10e98aacfb6a6f0a202bef5aaa6c222546fecb8a",
+        "history_mode": "current_restated",
+        "label": "forward_adjusted_return_1d",
+        "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+        "parameters": {
+          "direction": 1,
+          "groups": 2,
+          "horizon": 1
+        },
+        "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+        "selection": {
+          "end": "2026-09-17",
+          "start": "2026-09-15",
+          "symbols": [
+            "000001.SZ",
+            "000697.SZ"
+          ],
+          "universe": "explicit"
+        },
+        "snapshot_id": "sha256:128d6b916555bcc9d280d1d3c506342cd40a7501fdd5547382ad57c0be3c0a33",
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "standard_inputs": [
+          {
+            "data_name": "adjustment_factors",
+            "plan_id": "sha256:67a50c1bcfa15cf635ec5832b018e1e26748cf0a0a2297ccb8cea693f7398d9e",
+            "version_id": "sha256:dd939c60ec819c3cbc9f8b9427751a04c8e3a26bc1007150c0ab43c0f8da6905"
+          },
+          {
+            "data_name": "daily_indicators",
+            "plan_id": "sha256:85337e83823d08579438291dc54950fe3d786c0480be9fc23fb176a00715f71b",
+            "version_id": "sha256:5f553cf5834d38ff6f69630120f27eb9f575d2c260b4e5d109ea803880390139"
+          },
+          {
+            "data_name": "daily_prices",
+            "plan_id": "sha256:f743740455dcb3da7ff584ca575cc6d37eb1a009fd64d0dd8f6230854cafaa47",
+            "version_id": "sha256:4edd1047776b5065bf2d56ca815a1be7c6f2e91fc0e3709173ed5ad0de4cbc49"
+          },
+          {
+            "data_name": "trading_calendar",
+            "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+            "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+          }
+        ]
+      },
+      "reference": {
+        "artifact_hash": "sha256:3869850b76d6922577e15305a3f2d8c27eea69c3aefd803e2f77382dfa7d547f",
+        "manifest_hash": "sha256:14261ca599088083c30f109514718b78ea56bc58f559f451f8c9c098519b06e8",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3017
+      },
+      "library_input_hash": "sha256:380c34d1cf9d65a83e582ce1c189d779b91b2c4f31fa42beb3b017aeaee47219",
+      "summary": {
+        "group_section_count": 2,
+        "horizon": 1,
+        "ic": 0.0,
+        "ic_observation_count": 4,
+        "ic_section_count": 2,
+        "icir": 0.0,
+        "long_short_return": -0.00750017110414003,
+        "monotonicity": 0.0,
+        "monotonicity_section_count": 2,
+        "paired_count": 4,
+        "rank_ic": 0.0,
+        "rank_icir": 0.0,
+        "total_count": 4
+      },
+      "independent_public_readback_equal": true
+    }
+  },
+  "s05_replays": {
+    "positive": {
+      "previous_run_id": "bf584605-392b-44bd-a9aa-799fe4aafea0",
+      "replayed_run_id": "0793319f-bca1-4d8f-88ab-87b84e881c83",
+      "synthetic": false,
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "reference": {
+        "artifact_hash": "sha256:9ff7517b5cce1aad23fd8d4ab44e3f7a2a5ff98885dfaef88e00c65c7d6e5ff1",
+        "manifest_hash": "sha256:b12f0ae27c509a4a122f947aa1430c1a9efdd84395eb965b94b7f305e4ae39c7",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3023
+      }
+    },
+    "negative": {
+      "previous_run_id": "af48ccc0-3dd3-48b8-b134-bb7a65ffd02f",
+      "replayed_run_id": "ea12e36e-7139-4a27-b990-671683e5f42b",
+      "synthetic": false,
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "reference": {
+        "artifact_hash": "sha256:b0006706bfcef3016beddd7cba1f0ffec1aa3e1c24568a108acedd0ccf88ee15",
+        "manifest_hash": "sha256:9d67ae803ef799cda784e2431650267b025c62110f59ea67afea9e1396b34715",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3014
+      }
+    },
+    "synthetic_five": {
+      "previous_run_id": "db65328a-13b1-46bf-9d47-113af2c9a736",
+      "replayed_run_id": "e0187d36-cd64-4228-a17d-5a7b5be4d65b",
+      "synthetic": true,
+      "dataset_id": "sha256:653c986bba5fc4b13ec8dd85f6722b331888b8f28e7f4f48fc67550d3f184e90",
+      "reference": {
+        "artifact_hash": "sha256:02a591be7c3797d7dbed163c4339b90fc8efc0d76b96a89fc68521b70714cb77",
+        "manifest_hash": "sha256:b2e62a57b252d1339c99b96aa079e39f9b02f4121ffec76c5114a752f35fc7ea",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3070
+      }
+    }
+  },
+  "differences": {
+    "direction": [
+      "因子方向"
+    ],
+    "period": [
+      "固定 Dataset",
+      "固定快照",
+      "证券范围",
+      "样本起日",
+      "样本止日",
+      "收益周期",
+      "收益标签",
+      "收益标签定义",
+      "固定标准数据版本或读取计划",
+      "IC 的有效截面或观测数",
+      "分组收益的有效截面",
+      "有效配对数",
+      "库报告的排除截面"
+    ]
+  },
+  "saved_view": {
+    "metric_group": "returns",
+    "available_only": true,
+    "judgment": "shortlist_left",
+    "note": "同一固定样本下暂将左侧纳入候选，等待扩大样本。",
+    "left_manifest_hash": "sha256:d439ab094074072b7564fbddc34981267235a1489e5fdab4e4629868d4b2d9b8",
+    "right_manifest_hash": "sha256:14261ca599088083c30f109514718b78ea56bc58f559f451f8c9c098519b06e8",
+    "left_run_id": "aaed3285-f9e5-4e82-84bf-9fd3214aa89a",
+    "right_run_id": "73d392b8-8cd6-4df8-9c73-97feb4228424",
+    "updated_at": "2026-11-24T11:56:11.755289+08:00"
+  },
+  "files": {
+    "dataset/.host-dataset.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset/data/blobs/sha256/07/07250dd33f95cbe99640d6c34b837f763e83c5bcab4179912937af9b12df4fdd.blob": "07250dd33f95cbe99640d6c34b837f763e83c5bcab4179912937af9b12df4fdd",
+    "dataset/data/blobs/sha256/07/07bd15a5f85a433bd08906f925be1832a4c08d4f9a8449f33003212c3b0a98c6.blob": "07bd15a5f85a433bd08906f925be1832a4c08d4f9a8449f33003212c3b0a98c6",
+    "dataset/data/blobs/sha256/0f/0ff3f501625471f536d1ec76e71e77b780a56c77d9e6c52d2d00d8db1e2dc322.blob": "0ff3f501625471f536d1ec76e71e77b780a56c77d9e6c52d2d00d8db1e2dc322",
+    "dataset/data/blobs/sha256/10/107f76dbedf490bf0225408ec6a5907949941200ed4960dd6c0a6a09f426c7d7.blob": "107f76dbedf490bf0225408ec6a5907949941200ed4960dd6c0a6a09f426c7d7",
+    "dataset/data/blobs/sha256/12/128d6b916555bcc9d280d1d3c506342cd40a7501fdd5547382ad57c0be3c0a33.blob": "128d6b916555bcc9d280d1d3c506342cd40a7501fdd5547382ad57c0be3c0a33",
+    "dataset/data/blobs/sha256/15/1540a021e9b113f427e357d0b880509f285200b14273d2a0d111a6c4ea41b90b.blob": "1540a021e9b113f427e357d0b880509f285200b14273d2a0d111a6c4ea41b90b",
+    "dataset/data/blobs/sha256/24/24e2743429c2160e47d666e4f625eba71fc3645e47e292e20a7f3741a243ded3.blob": "24e2743429c2160e47d666e4f625eba71fc3645e47e292e20a7f3741a243ded3",
+    "dataset/data/blobs/sha256/27/27d0045018d3a47ce72bfda2c8c6ea9d74cf402cd36b9a0b7ec8f7c7c32f823f.blob": "27d0045018d3a47ce72bfda2c8c6ea9d74cf402cd36b9a0b7ec8f7c7c32f823f",
+    "dataset/data/blobs/sha256/32/3261074d07fd385aa93b97c8aea65ca0ebe63bbec9daa5da74e1c6a31ff0da85.blob": "3261074d07fd385aa93b97c8aea65ca0ebe63bbec9daa5da74e1c6a31ff0da85",
+    "dataset/data/blobs/sha256/37/37ed8c21464679b15a2213ff2bae7d548d78180bee2479411d4417479c1317b3.blob": "37ed8c21464679b15a2213ff2bae7d548d78180bee2479411d4417479c1317b3",
+    "dataset/data/blobs/sha256/56/564eb8bf5ea4372b9ce2514b2e782fb8b85ee1fb761774766eee5e7e74c094fa.blob": "564eb8bf5ea4372b9ce2514b2e782fb8b85ee1fb761774766eee5e7e74c094fa",
+    "dataset/data/blobs/sha256/56/56d4f8199f7a5e7569f9019a454b0186e27a6f94b800455c11d68bc810b97112.blob": "56d4f8199f7a5e7569f9019a454b0186e27a6f94b800455c11d68bc810b97112",
+    "dataset/data/blobs/sha256/62/62ca5a6e06b6f05b38e910508a942e60b8feed9a3ae1e967f18b2ca4cd72b4d1.blob": "62ca5a6e06b6f05b38e910508a942e60b8feed9a3ae1e967f18b2ca4cd72b4d1",
+    "dataset/data/blobs/sha256/65/65e67aa7e40434050d998855978177fbc8c0166fd5d8e9c7915c0e3565e027d4.blob": "65e67aa7e40434050d998855978177fbc8c0166fd5d8e9c7915c0e3565e027d4",
+    "dataset/data/blobs/sha256/68/6807a029ea8accc3173cc5d2a51e7faacb998ae97b2fefeb1a672aa9e34291e5.blob": "6807a029ea8accc3173cc5d2a51e7faacb998ae97b2fefeb1a672aa9e34291e5",
+    "dataset/data/blobs/sha256/6f/6ff9ac1f6d00cc692e79fc87bd423b7c55fadf2a9a6a675ddaed04b0520be7bc.blob": "6ff9ac1f6d00cc692e79fc87bd423b7c55fadf2a9a6a675ddaed04b0520be7bc",
+    "dataset/data/blobs/sha256/77/77f7087c7bf70d70d86b6b618f07f273a50a8bf2b6b3d89905d7e63d6487672d.blob": "77f7087c7bf70d70d86b6b618f07f273a50a8bf2b6b3d89905d7e63d6487672d",
+    "dataset/data/blobs/sha256/79/79caaa910b3cfaa51bb637ba9d5e1686b158f70e9056c89d6d4b974cb6b3336b.blob": "79caaa910b3cfaa51bb637ba9d5e1686b158f70e9056c89d6d4b974cb6b3336b",
+    "dataset/data/blobs/sha256/7d/7d8804cfdc0bd9162d36a3d87e2e2d0e4128b5864469dd001110f3379c37f172.blob": "7d8804cfdc0bd9162d36a3d87e2e2d0e4128b5864469dd001110f3379c37f172",
+    "dataset/data/blobs/sha256/7d/7d97adc114d654621d3c15ad127372020bae021c462bdb8a95ce133dbca169af.blob": "7d97adc114d654621d3c15ad127372020bae021c462bdb8a95ce133dbca169af",
+    "dataset/data/blobs/sha256/84/8424550528496b694c5bf9548c6d140d3d5226b83f8bf17296904f941b5cfdef.blob": "8424550528496b694c5bf9548c6d140d3d5226b83f8bf17296904f941b5cfdef",
+    "dataset/data/blobs/sha256/8b/8b19ef5acdaa1a0fe69eef87423ee99fd5a131fbca9467c052b18d122dd59da5.blob": "8b19ef5acdaa1a0fe69eef87423ee99fd5a131fbca9467c052b18d122dd59da5",
+    "dataset/data/blobs/sha256/99/9997cd6443ba70b812d1026fa0741078f9cc2f7e93cde33de8701ac7482cf9ef.blob": "9997cd6443ba70b812d1026fa0741078f9cc2f7e93cde33de8701ac7482cf9ef",
+    "dataset/data/blobs/sha256/a3/a3f70a7f4a1635c26b9fca55b7ee3923abf51b0b270843278de53ab9e21fbcf7.blob": "a3f70a7f4a1635c26b9fca55b7ee3923abf51b0b270843278de53ab9e21fbcf7",
+    "dataset/data/blobs/sha256/a8/a846299cdea3574387723981564ca1eace4f0ddd86929486af3284ec83b1ca1d.blob": "a846299cdea3574387723981564ca1eace4f0ddd86929486af3284ec83b1ca1d",
+    "dataset/data/blobs/sha256/ab/ab83faf48fc5b6d8496aaed414a1191b77d63f8de6a57885bd5280d1ce0848c3.blob": "ab83faf48fc5b6d8496aaed414a1191b77d63f8de6a57885bd5280d1ce0848c3",
+    "dataset/data/blobs/sha256/ac/ac63d8a167f59a422abcc36f6139927498fed5346c405900058d07a2771d6d8e.blob": "ac63d8a167f59a422abcc36f6139927498fed5346c405900058d07a2771d6d8e",
+    "dataset/data/blobs/sha256/bb/bb95b494c1d505d7707a9ffa47c4ac854cb9f955cc91b1eb7b014f1298dad135.blob": "bb95b494c1d505d7707a9ffa47c4ac854cb9f955cc91b1eb7b014f1298dad135",
+    "dataset/data/blobs/sha256/d3/d34a5e8c4d7986823bddb6bae4fed22c2d78dae28340a705f76c596f73017b91.blob": "d34a5e8c4d7986823bddb6bae4fed22c2d78dae28340a705f76c596f73017b91",
+    "dataset/data/blobs/sha256/d4/d42d99c9e61f52b814a7a9b0edcde6ef010fd516a506ffed5a0803f0c2fcb4d7.blob": "d42d99c9e61f52b814a7a9b0edcde6ef010fd516a506ffed5a0803f0c2fcb4d7",
+    "dataset/data/blobs/sha256/d4/d4afd44f6834479609dc0b940c3464ce84679841b3fb89079979f5d7c1e89967.blob": "d4afd44f6834479609dc0b940c3464ce84679841b3fb89079979f5d7c1e89967",
+    "dataset/data/blobs/sha256/d5/d57cb00e4c787c150612cb6be82575354a4c8f8032be0bbf23caad7bb7f8717e.blob": "d57cb00e4c787c150612cb6be82575354a4c8f8032be0bbf23caad7bb7f8717e",
+    "dataset/data/blobs/sha256/d6/d64035b2775b29d7e655be1d750fde06dfd80548428cfdf6f9360abfe4d354b9.blob": "d64035b2775b29d7e655be1d750fde06dfd80548428cfdf6f9360abfe4d354b9",
+    "dataset/data/blobs/sha256/ea/ea1c27d1e2116056276e546ee0438946f3114c994ce4adf103704945c330aa5e.blob": "ea1c27d1e2116056276e546ee0438946f3114c994ce4adf103704945c330aa5e",
+    "dataset/data/blobs/sha256/ec/ec761aaac42684b788611550e44263a0c18a0884d11fc55d18eb211d2e7f05f1.blob": "ec761aaac42684b788611550e44263a0c18a0884d11fc55d18eb211d2e7f05f1",
+    "dataset/data/blobs/sha256/ed/edaa5943cd8df63952e1af6e259b9f64ed52a0e5e32bf51fa9bc404f71ee3398.blob": "edaa5943cd8df63952e1af6e259b9f64ed52a0e5e32bf51fa9bc404f71ee3398",
+    "dataset/data/blobs/sha256/f2/f251d0f4af154053dda86c52ad9f4568b6e6459a501835f4027f806f18d893d6.blob": "f251d0f4af154053dda86c52ad9f4568b6e6459a501835f4027f806f18d893d6",
+    "dataset/data/blobs/sha256/fa/fa7ad9bed9279b23d2b56a2223d94fea5d087a0ac352eee4140681f65b526010.blob": "fa7ad9bed9279b23d2b56a2223d94fea5d087a0ac352eee4140681f65b526010",
+    "dataset/data/computed-materializations/42305af78f2e4cf1ee04d042cc366de75af14124e0001f02c0669d8a285b7c12.json": "cdfdcd247cb3be64c837890b3bd9d16b8a1ead8ec39627e3bb11934d4656c86b",
+    "dataset/data/computed-materializations/42305af78f2e4cf1ee04d042cc366de75af14124e0001f02c0669d8a285b7c12.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset/data/computed-materializations/a78c695dac8bfe4b8558cf66913ddc23ee27b2d8b398522ec3014b06c719b9cd.json": "41ebaa387585015ed53bc44a6fbd43cdcb780c022d21ef594670d7d8c3155a50",
+    "dataset/data/computed-materializations/a78c695dac8bfe4b8558cf66913ddc23ee27b2d8b398522ec3014b06c719b9cd.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset/data/computed-materializations/bf43e81092a6ba0e00618d20c89c18f7ecb757f605a63dc2a7dc335a0b4d0f9c.json": "eed61a5902a1e45a5d17cac216c6926a953b81ec2edf332b436ac96598148783",
+    "dataset/data/computed-materializations/bf43e81092a6ba0e00618d20c89c18f7ecb757f605a63dc2a7dc335a0b4d0f9c.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset/data/computed-materializations/da9e5934c06fa928a1292fe698d0538d2ec7f427170217b0687a7d38dea896f1.json": "8417595c2a3930a7e4be1eb09251b6ebec2bbd23d1f13bb23bf1952d731ef389",
+    "dataset/data/computed-materializations/da9e5934c06fa928a1292fe698d0538d2ec7f427170217b0687a7d38dea896f1.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset/data/computed-materializations/e81763120dd1a82f6f7cdacbf02f5ace2646f6331308f677cb5afb719b1f2b30.json": "c5348ff10ac583e855d534dbac2c006ae0022d7026913c6b6ab4cc8a8efaf775",
+    "dataset/data/computed-materializations/e81763120dd1a82f6f7cdacbf02f5ace2646f6331308f677cb5afb719b1f2b30.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset/data/sources/sha256/0c/0c846bb2e574905d81487e4aadf392726bd687d0211fd1f5a083377eac0b71ee.json": "ed33b6bd5c5b262d1b488cfb7134414fa6c67258575f620324a8dfc769214cf5",
+    "dataset/data/sources/sha256/3b/3b62c3bbdd8a213592e1b3a8900fe2c998dcae157b3e33df98d89375a4eb05e3.json": "7590b0e713d35f57841355d539022e4df0fcc333421f9048249655ab65b62403",
+    "dataset/data/sources/sha256/55/55c5609131893cc870dde36b0dd4ef14c543e7199dbb1d4fc0e55d36cf19b669.json": "75b8bc2cfe3fd5e5b22039b4f69a18518ecd12a0e258bba718a85f06c102456a",
+    "dataset/data/sources/sha256/59/59875cbf15e8b3ae51e1a4503c95e24d9cea18a25294cfc4b7e395a598fc6cca.json": "1395bd02c1a0a97fefd9e009ce79a1d7a79423923fcc506d7b350ae8b54f4677",
+    "dataset/data/sources/sha256/68/68a445f52ea13bfeb63dce78431457b274b3df56730b03c53558ea32fd3378b2.json": "019b262691eedf1d5d393e956ba0520b1daa41ecc27e9e8b4291d54923bb19ac",
+    "dataset/data/sources/sha256/6c/6c681d8b5136934608ec8e12f645b06e9c39cdb6d339fc4ba7c9b34a73283733.json": "525298db62b05da926ac2cdd88252c3ff52c619d4022cdd7c0c4ad13e9f16e0f",
+    "dataset/data/sources/sha256/72/729c1089752bf1a55f6def9a2ecad722f8b1eacafc74efea60b8d226709e4c61.json": "1b56a398b3a45902d54d136d97691ef4fc5b9d8c1e9762b9b01bf493bb9a66e2",
+    "dataset/data/sources/sha256/b2/b22ea51e305fca3cd8d524f91736c5c0674833d8dae3b0bbb524add233c5b078.json": "8369200e9275b2d34b90c6f1307cfde30d22d555e785b94cbab66fedcb9dc593",
+    "dataset/data/sources/sha256/cf/cfd36b293cf23c2c7b87f7e03676ae5749bf9cf219c9cab7ae38311d2e9e5057.json": "f9d8395c84e7e22767c037a5008c548f52abe6cd32f62241bd110961e57eeb1a",
+    "dataset/data/sources/sha256/d4/d4b2f9a8508c1a492f6ce944d579b60a9f22befb98412b0930a7a246263b286d.json": "18636644f3b1cd5f421a85e2be647acb8e735a8e403bdfe3d011fdc85af4c4e1",
+    "dataset/data/sources/sha256/d5/d5b08a5b0d284387a054b16ede4f17e73e08650c1e4c801b3abb7fee9f41e3fc.json": "6f2abb084d358e4b631dfaeffd6f784dd01e090893228e54ef3f659b61619402",
+    "dataset/data/sources/sha256/d7/d7bed06e429ad3e298f7d1f388c36264704ef3e910494849d768dcb4d87c336b.json": "e7e19c500b153279cc97bed5bf2844480fb901bc29a983fbf4bc0479c4ad3c52",
+    "dataset/data/sources/sha256/da/dacdfdfa143a82db3b061ab2455ba38b10d9b615e99a256c8716ca9bb3bfaf6a.json": "5946b5defd8cb23524d883b1542520642eaaf3dc04f8027d0da9bac9193ba6ae",
+    "dataset/data/versions/sha256/06/06de68d9b48597d43cd956688cb8fac64ea85538131f6780327208b938391b02.json": "82497c35233be052b7cd5967a3730763850d6cd05ae7cc86ec47cf727b1350a4",
+    "dataset/data/versions/sha256/08/0862a365dac5da46f83324a85cb3e7ccbd749f4dc863db5772c4766df40f379d.json": "2d8ca6a8349d63253fe0909b08613efab73b2acbb5d0ade39ecfb980f1a009d4",
+    "dataset/data/versions/sha256/17/17e72f5917ec644b6a45edc614f2eb4adb2d34b54137a4da90c2a3e1776601cc.json": "b8f1b5ebaa85d81b587408313843fd6eaffb881e6e1f46f1590a6f39becbc309",
+    "dataset/data/versions/sha256/19/195f8ad7388bbda14715e0d15f6f8b3be96857670d86c3113bdbb0e3c1111dfe.json": "761fe3c42b9a00ee690deb77fbabe28d2fca20b20d7e3fe190118c8792b46004",
+    "dataset/data/versions/sha256/22/22b40a2628f3b708ee98f16a87cf596d6c90449e823f176de3f353d6c1db718e.json": "7ead2188dadff435fc7ca5c6615a11113b59b6b3f73ed670a166f2a2f079f417",
+    "dataset/data/versions/sha256/24/245bd3d89d7bc72f6d7f2026d67c82a1a3c442c79502746ffa60357e9d085489.json": "4976547a4604df12dd3d0d0d5a1915e4fb8db6152b5b04a8d22b93b48788c3b1",
+    "dataset/data/versions/sha256/36/36b7b508927de8392094dd39914741edec660ad219d826696ba6cd13c068f2f6.json": "e40abe2c798a33263fcfa6e706ea2c95e6ec5c75c5a70f9d1a5f19a2a0b3436a",
+    "dataset/data/versions/sha256/36/36da4f2fca9abef15fd44f9db3321cedd01076161a7c9ccdb95146c94d757d17.json": "cf8b1eb8cdb442e2fb421dc35e594586c219452669e65aee38fca248cb19b3bc",
+    "dataset/data/versions/sha256/37/37b3f5e9c0604451583740e2bfc4f28dd4cfa3e98e8ffcb511a73150c264ce16.json": "8120940038d3fe31693e0cd7dac26c4af42579fa51596304ec63bc6c31533019",
+    "dataset/data/versions/sha256/4a/4a6e6264903a02744acdd1b556bd72136d0918fab99a7dc45d45ae5a42c2bfe3.json": "feb8de875e2a13120b39e45e93771f0b282138bd2ebcb2d59b4b960a1279c521",
+    "dataset/data/versions/sha256/4e/4edd1047776b5065bf2d56ca815a1be7c6f2e91fc0e3709173ed5ad0de4cbc49.json": "1e305078148fc06c5f025f6e9d7e01b7b969cd51f0ff1d8de23be9cb0b673a8e",
+    "dataset/data/versions/sha256/50/505e376fb6c75b0cce66c8f6fc3c98cbb9346adc08f3467d05fae902ff329295.json": "bc90c70af454d9f792a8c1b83327cd7507643c2f1647365a47589260542ad32f",
+    "dataset/data/versions/sha256/51/5147257621884db23103522adf17fc7b5845c998e7bf19e10dc236d19ab57485.json": "2533d0c55c6f8028aeeed397f3582a7d077ac8a450cb3b0690f0f34f128538dc",
+    "dataset/data/versions/sha256/51/514d7e605876f46482d13ac498ef8480ee4c67d0027ef94e5dba93a5001cfd4e.json": "d070f6b901adae4feb7745e24ccc2c92514b7268d7e3e027cab0bd2d1620137f",
+    "dataset/data/versions/sha256/59/59a0f555c4ac8d3ea3346036784c585403e9db83afbc310348ba836dc074ba41.json": "9c875519198fd5987031b8ed3453d2239bbd9b415d0d0b72ec00f5b9e452ddb2",
+    "dataset/data/versions/sha256/5f/5f553cf5834d38ff6f69630120f27eb9f575d2c260b4e5d109ea803880390139.json": "21ad5f1ea664d12ad5c3677014a670fa51ec76fb78fb05a01f7edea208a83220",
+    "dataset/data/versions/sha256/6e/6eaff80c92f1ad85b6209a19beeba1270fbccc87a2da067b268af67be6753cb9.json": "a061d76aa8d7dce51c722bc748a8a3f6e202ff8696630362f87b7cad46997711",
+    "dataset/data/versions/sha256/6f/6fdba783ec7ea4b376169df94bdabf418e59fdf49c69436bdf2cb5c6994a71a5.json": "16d2e174eb9e99e6aa5ce0207191773acc637cf4b22e367dab5d6f4a0dcaf5e9",
+    "dataset/data/versions/sha256/74/745f1fa061d8cfcf8f08dd8b3bce1ae5d6f43ee298141231118cf0f4feffa8ae.json": "0287ed802613e78308035be35d4c9ab5e55fb63b64ef8ba3e03578acba81380d",
+    "dataset/data/versions/sha256/75/759810d8a69e90f623f37dd01d07cefadcbefd4505dc0937a66187d5aa4e56a3.json": "9306917b27eba7ce87c05c8d08a04b422a1371db86eda284bb90af866bb77631",
+    "dataset/data/versions/sha256/95/9591d3e0e88407becd81d3e5fe1e8360033d5584415287ac9d55c3e7db672e23.json": "8d83da34ec7be96cd103b9a170a318ba11497798fddf6c482af374031a671e4c",
+    "dataset/data/versions/sha256/96/963c291abe7b4e27c2499ece73b67a1dea8fd6429c65d08ca7c125aa1ea8c496.json": "161a02f8c50fe7b1a800f4cf9b64a07c0dc1423be89fb5fa61c279e8f0f0095b",
+    "dataset/data/versions/sha256/9f/9f3f64c2c9369cb7eed1c75b70f91e364a50ac027fe0e6af93c55520e3a9b6dc.json": "c6f255b297953866dbc34380c7d54d5cf2e44ab508ad156f3decadb0b294ecf3",
+    "dataset/data/versions/sha256/a4/a45599ea8d13e438738bca17138c84d204cb8a6f399747b8c458802f258849d2.json": "c7aefc5b368d7c24f1b3beb355dce25fc32284ae912255cf69bb8e6036b34692",
+    "dataset/data/versions/sha256/b8/b825eb23b4d327c53b0f5a5ef0837b5f780f53a61f866a8d66dba7d8275faa13.json": "5054372517a01c9947dc4a7ebe8e6759d412217f1536e9aa15014cee3d19019e",
+    "dataset/data/versions/sha256/bc/bc2941fea05d02cf87d4a0412f65585b8e9ed98bbcad54b9cd83e1ed74118d3f.json": "dee94eb18d1b2a0983863c574122d5c2959e0c223d13df721f0862532b8623cd",
+    "dataset/data/versions/sha256/bd/bda9133228a6ff56bc08249136656a1d95415a48d5795a4c96538f6c081954e0.json": "4f4a7d4152e328cffb10142670c991c11f45c2ca32a76ca905131f82123d5fb3",
+    "dataset/data/versions/sha256/c4/c4ed13e313ee051915de58ce5a477d65e0c0d5b881f93284592e84a6881152c1.json": "65cfb19145c058db629a2cfeaddc713af5eea57a509b09f5d67aaf2fdfd6239e",
+    "dataset/data/versions/sha256/d5/d5807aab3fe8b7e0068212f4458f353064d19a51665f23260b54873fa681bfe4.json": "b1e0946ae7294e5f677c45f92b1f865e939d0c21bd73868eddbd00093d4e3154",
+    "dataset/data/versions/sha256/dd/dd939c60ec819c3cbc9f8b9427751a04c8e3a26bc1007150c0ab43c0f8da6905.json": "dbd83331b032fcfb6908d5717d0156ab9779482e575d07b0b6672dd42d2ac39e",
+    "dataset/data/versions/sha256/f4/f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a.json": "497af5c39adc96155782d0bf331ccac0636c06d8d6ee218acda9dee0409e92bb",
+    "dataset/data/versions/sha256/f5/f580309e1bb8545a4a632b18544fc536245f4b35f184c502c5b16f970624e4c6.json": "879b5142e27a578f4668ad4ab68c7b4d00a7d5caba791be56befca13f6c95ea4",
+    "dataset/data/versions/sha256/f6/f6f96f0ace191b0eb34860b814969a4c00be78a083a019d243a9e02fd07ee777.json": "24af93c3eba4db445e48a860969385bb857f083334eb08b57245da73c1c252ab",
+    "dataset/data/versions/sha256/fe/fe1ff5ed24dce24a296205b0b7e4d1e152b2a8f8d1d2163ec3d046767945ea8f.json": "52616dc5a0b28022dfe68186921432c01cb24e369cbb8f289a4bc12df95c77f8",
+    "results/0793319f-bca1-4d8f-88ab-87b84e881c83/receipt.json": "b3b2c172b126edad952f86ae54e2dd811279d9ca168450e10106cdfb3b02e604",
+    "results/0793319f-bca1-4d8f-88ab-87b84e881c83/store/artifacts/sha256/9f/9ff7517b5cce1aad23fd8d4ab44e3f7a2a5ff98885dfaef88e00c65c7d6e5ff1.json": "9ff7517b5cce1aad23fd8d4ab44e3f7a2a5ff98885dfaef88e00c65c7d6e5ff1",
+    "results/0793319f-bca1-4d8f-88ab-87b84e881c83/store/manifests/artifacts/sha256/b1/b12f0ae27c509a4a122f947aa1430c1a9efdd84395eb965b94b7f305e4ae39c7.json": "bc9789bbc22586ae133cdf9b77463d523303066ddc4eef7d8ce5e45e02bdcaca",
+    "results/73d392b8-8cd6-4df8-9c73-97feb4228424/receipt.json": "d3c888eb34efd0f2ea3ba21d7b3f410e38b3ef2ae03809f73f6273d153831328",
+    "results/73d392b8-8cd6-4df8-9c73-97feb4228424/store/artifacts/sha256/38/3869850b76d6922577e15305a3f2d8c27eea69c3aefd803e2f77382dfa7d547f.json": "3869850b76d6922577e15305a3f2d8c27eea69c3aefd803e2f77382dfa7d547f",
+    "results/73d392b8-8cd6-4df8-9c73-97feb4228424/store/manifests/artifacts/sha256/14/14261ca599088083c30f109514718b78ea56bc58f559f451f8c9c098519b06e8.json": "9fe40f11083cf09de94d2da169e4943ef048d4e8afcda587bd6c898f2ec66887",
+    "results/aaed3285-f9e5-4e82-84bf-9fd3214aa89a/receipt.json": "81985b06dc600bb306ab39b3416fee3f04e53ce7040d69b518fcd383e132d7f0",
+    "results/aaed3285-f9e5-4e82-84bf-9fd3214aa89a/store/artifacts/sha256/29/29e5dacb44143b78eea726a2cbb702cc67fceefa6d4f96dd2255a26cf5e08ee8.json": "29e5dacb44143b78eea726a2cbb702cc67fceefa6d4f96dd2255a26cf5e08ee8",
+    "results/aaed3285-f9e5-4e82-84bf-9fd3214aa89a/store/manifests/artifacts/sha256/d4/d439ab094074072b7564fbddc34981267235a1489e5fdab4e4629868d4b2d9b8.json": "fff9d706b7731d6e20680620c33b9104a672b1f8ff1cb1da46db3afc03ca1b8b",
+    "results/e0187d36-cd64-4228-a17d-5a7b5be4d65b/receipt.json": "efc4281539dd045205f15e4f7852e82deb95c6d8efb195f1861bc7be281977b4",
+    "results/e0187d36-cd64-4228-a17d-5a7b5be4d65b/store/artifacts/sha256/02/02a591be7c3797d7dbed163c4339b90fc8efc0d76b96a89fc68521b70714cb77.json": "02a591be7c3797d7dbed163c4339b90fc8efc0d76b96a89fc68521b70714cb77",
+    "results/e0187d36-cd64-4228-a17d-5a7b5be4d65b/store/manifests/artifacts/sha256/b2/b2e62a57b252d1339c99b96aa079e39f9b02f4121ffec76c5114a752f35fc7ea.json": "53c870cde14edfae99dfedb3b7e33250b7a3bcaa202ff7dbd72be57e8889f27b",
+    "results/ea12e36e-7139-4a27-b990-671683e5f42b/receipt.json": "8b702d82a38743a72885ac80f63f5a1d371143878f56b1b13c4c13fad69106e4",
+    "results/ea12e36e-7139-4a27-b990-671683e5f42b/store/artifacts/sha256/b0/b0006706bfcef3016beddd7cba1f0ffec1aa3e1c24568a108acedd0ccf88ee15.json": "b0006706bfcef3016beddd7cba1f0ffec1aa3e1c24568a108acedd0ccf88ee15",
+    "results/ea12e36e-7139-4a27-b990-671683e5f42b/store/manifests/artifacts/sha256/9d/9d67ae803ef799cda784e2431650267b025c62110f59ea67afea9e1396b34715.json": "d4549619376c5e4d53c3577011230bc58515fce419007ad4b92a4113657174c6"
+  }
+}

@@ -45,6 +45,8 @@ export function failureMessage(code: string | null) {
     execution_timeout: "执行超时，请核对运行事件与重试预算。",
     capacity_unavailable: "执行资源暂不可用，请稍后重试。",
     recovery_unavailable: "保存结果暂时无法验证，请核对存储与执行环境后重试。",
+    input_not_ready: "固定 Dataset 未通过冻结的就绪策略，请检查质量阻断。",
+    factor_no_samples: "固定范围没有可用的成熟样本或有效截面，请核对收益标签并另冻配置。",
     input_invalid: "量化库拒绝了输入，请修正参数并重新发起计算。",
     data_archive_missing: "原始归档未覆盖该证券或月份。请由维护者提供受管归档后重新提交；本轮不会联网采集。",
     source_unavailable: "来源已停用、配置已变化或提交权限已撤回。请核对来源后提交新任务。",

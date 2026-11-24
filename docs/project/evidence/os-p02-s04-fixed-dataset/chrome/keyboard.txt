@@ -1,0 +1,73 @@
+Browser tab: 313130662, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 211-276
+~						207 table
+~							208 row
+~								209 cell
+~									210 text sample_date
++								211 cell
++									212 text entity_id
++								213 cell
++									214 text book_to_price
++								215 cell
++									216 text close_to_moving_average_5d
++								217 cell
++									218 text total_return_1d
++								219 cell
++									220 text eligible
++								221 cell
++									222 text exclusion_reasons
++								223 cell
++									224 text known_at
++							225 row
++								226 cell
++									227 text 2026-09-21
++								228 cell
++									229 text 000001.SZ
++								230 cell
++									231 text 2.062280882656218
++								232 cell
++									233 text 0.0015368852459016757
++								234 cell
++									235 text 0.002564102564102555
++								236 cell
++									237 text true
++								238 cell
++									239 text []
++								240 cell
++									241 text 2026-09-21T15:59:59.999999+00:00
++							242 row
++								243 cell
++									244 text 2026-09-22
++								245 cell
++									246 text 000001.SZ
++								247 cell
++									248 text 2.0567667626491155
++								249 cell
++									250 text 0.0017108639863130382
++								251 cell
++									252 text -0.0017050298380221207
++								253 cell
++									254 text true
++								255 cell
++									256 text []
++								257 cell
++									258 text 2026-09-22T15:59:59.999999+00:00
++							259 row
++								260 cell
++									261 text 2026-09-23
++								262 cell
++									263 text 000001.SZ
++								264 cell
++									265 text 2.06058108386565
++								266 cell
++									267 text -0.005998286203941605
++								268 cell
++									269 text -0.009393680614859234
++								270 cell
++									271 text true
++								272 cell
++									273 text []
++								274 cell
++									275 text 2026-09-23T15:59:59.999999+00:00
+The focused UI element is 204 link Description: 查看 Dataset 构建运行, URL: 127.0.0.1:3114/tasks/runs?runId=581f72b0-c39a-41ac-9952-31bec69c66a9#run-detail

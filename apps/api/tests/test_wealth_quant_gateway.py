@@ -40,6 +40,11 @@ def test_current_source_capabilities_do_not_advertise_legacy_domains():
         "data.prepare",
         "data.inputs.definitions",
         "data.fixed.inspect",
+        "data.dataset.fixed",
+        "data.dataset.readiness",
+        "factor.catalog",
+        "factor.evaluate",
+        "factor.values",
     }
     assert "data.l1_l4" not in report.capabilities
     assert response.public_api_version == "wealth-os.quant-consumption/v2"
@@ -120,6 +125,16 @@ def test_current_public_reader_preserves_original_s07_bytes_and_references(tmp_p
 
 
 MIGRATED = {
+    "read_factor_values",
+    "evaluate_factor",
+    "save_factor_result",
+    "read_factor_result",
+    "list_factors",
+    "describe_factor",
+    "inspect_dataset",
+    "require_dataset_ready",
+    "create_dataset",
+    "read_dataset",
     "inspect_data_version",
     "describe_input_definitions",
     "prepare_data",

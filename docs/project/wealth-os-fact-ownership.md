@@ -17,7 +17,9 @@ WealthOS 供给运行环境和存储，调用公开接口，并管理容量、�
 平台保存调用记录或展示投影不要求伪造技术 Run；需要长期留证时按公开编解码/写入契约保存。一个 ProgramRun
 可关联零个、一个或多个技术 Run；宿主 attempt/检查点不等于算法状态，不能自行改写或宣称可续算。
 
-S04 新增 `InputConfiguration` 由 WealthOS 唯一拥有：它是名称、精确授权来源、选择、公共定义 hash 与环境的不可变业务配置。`configuration_hash` 属于宿主契约，不是 Dataset/Snapshot 身份；技术 Dataset 的创建、内容身份和 writer 仍由 WealthQuant 提供。当前未准入 Dataset 桥接时返回空技术引用并明确阻断，配置保存不产生技术 Run 或计算任务。0135 的 `preparation_run_id` 只是既有授权引用与宿主准备运行的关联，详见[输入配置边界](wealth-os-input-configuration.md)。
+S04 的 `InputConfiguration` 由 WealthOS 唯一拥有：保存名称、精确授权来源、选择、公共定义 hash 与环境，`configuration_hash` 属于宿主契约。0136 的 `InputDatasetBinding` 只关联配置、ProgramRun 与真实 Dataset ID；内容身份、技术数据和 writer 仍由 WealthQuant 提供。保存配置不计算，显式构建由同一 Worker 调用库。0135 的 `preparation_run_id` 与 0136 的 `input_versions_json` 只是宿主授权及运行关联，不复制技术事实正文；旧配置不回填假依赖，见[固定 Dataset 边界](wealth-os-fixed-dataset-completion.md)。
+
+S05 的 v3 配置增加宿主选择的公共质量策略与摘要；`dataset.check` 只记录宿主输入验证回执和审计。公共逐项质量通过 Gateway 实时读取，不新建质量事实表、缓存或 writer。0137 只增加 owner/domain_run_ref 查询索引，旧配置和终态不回填，详见[就绪补全](wealth-os-input-readiness-completion.md)。
 
 ## 所有权规则
 
@@ -59,7 +61,7 @@ M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果
 | OWN-TGT-RUN | 程序运行 | 任务管理 | ProgramRun、RunStep、Finding、ArtifactReference、Checkpoint、Attempt | 部分 | S04—S08 已实现固定风险快照、持久化 attempt/CAS、平台 Worker/发件箱、结果保存与恢复；S09 仅投影同一事实，领域 run 仅稳定引用 | 本人分页列表/详情、阶段/耗时、脱敏 attempt 事件、输入/环境与原结果入口；七视图及跨领域活动投影待接入 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 见[开发计划](wealth-os-development-plan.md) |
 | OWN-TGT-CONNECTION | 连接 | 连接管理 | Connection、Capability、AuthorizationReference、ConnectionHealthCheck、SyncCursor | 缺失 | 目标 Connection commands；凭证只保存受控引用 | 设置、数据来源、研究材料链接、Task 同步运行和诊断 | CONN-01，CONN-02，CONN-03，CONN-04，CONN-05，CONN-06，CONN-07，CONN-08，CONN-09，CONN-10，CONN-11，CONN-12 | 见[开发计划](wealth-os-development-plan.md) |
 | OWN-TGT-AI | AI 请求与候选 | AI 平台 | AIRequest、AICandidate、Citation、HumanDisposition、PromptVersion | 缺失 | AI Gateway commands；接受候选仅请求业务 owner 创建草稿 | 全局 AI 抽屉、业务对象候选历史、审计和反馈 | AI-01，AI-02，AI-03，AI-04，AI-05，AI-06，AI-07，AI-08，AI-09，AI-10，AI-11 | 见[开发计划](wealth-os-development-plan.md) |
-| OWN-TGT-PLATFORM | 量化工作区治理、身份、偏好、通知、审计与诊断 | WealthOS 平台 | QuantProject、User、Role、Session、Preference、Notification、SearchIndex、ActivityEvent、BackupRecord、DiagnosticRecord | 部分 | 平台 commands；业务事件由来源 owner 发出 | 页头、设置、工作台公共摘要和诊断入口 | QNT-01，QNT-10，SYS-01，SYS-02，SYS-03，SYS-04，SYS-05，SYS-06，SYS-07，SYS-08，SYS-09，SYS-10 | 见[开发计划](wealth-os-development-plan.md) |
+| OWN-TGT-PLATFORM | 量化工作区治理、身份、偏好、通知、审计与诊断 | WealthOS 平台 | QuantProject、FactorComparisonView、User、Role、Session、Preference、Notification、SearchIndex、ActivityEvent、BackupRecord、DiagnosticRecord | 部分 | 平台 commands；业务事件由来源 owner 发出 | 页头、设置、工作台公共摘要和诊断入口 | QNT-01，QNT-10，SYS-01，SYS-02，SYS-03，SYS-04，SYS-05，SYS-06，SYS-07，SYS-08，SYS-09，SYS-10 | 见[开发计划](wealth-os-development-plan.md) |
 
 `ARCHIVE-LEGACY` 表示历史券商、订单、外部提交和 Paper 混合记录的临时只读保管。它不是目标事实所有者：可证明的模拟分析产物迁入 `OWN-TGT-QUANT`，已发生且核对过的外部事实迁入 `OWN-TGT-DECISION`，最终组合交易事实由 `OWN-TGT-PORTFOLIO` 追加写入；其余记录按批准后的保留策略归档或删除。
 
@@ -101,7 +103,8 @@ M6.13 继续落实 `OWN-CUR-016/020/025/028`：量化风险估计、优化结果
 
 | OWN-CUR-045 | `models/program_run.py` | `ProgramRunRecord` | 宿主执行请求、输入/环境快照、五态及嵌入 attempt | OWN-TGT-RUN | 不存量化算法状态，不与旧 JobRun 双写 | 复用 | `application/program_runs.py` | `/program-runs` 本人分页、`/{run_id}/console` 安全详情及 `/events` 脱敏事件 | S06 已接容器隔离、取消/回收审计，保留既有 Worker 与同表发件箱；S07—S08 已实现保存、读取与恢复；S09 用创建时间索引接通控制台，不改运行终态 |
 | OWN-CUR-046 | `models/fixed_data.py` | `FixedDataAccessReference` | 固定技术版本的平台授权、标签与标准产品引用 | OWN-TGT-PLATFORM | 不保存 Schema、正文、分区索引、来源采集或修订事实；授权引用 ID 不能冒充 DataVersionId | 复用 | `application/fixed_data.py` 的受信任宿主登记，无浏览器 writer | `/data/versions` 列表、详情与有界预览 | P02-S03 已将公共准备结果在运行接收事务登记为精确版本及受管目录引用；原始计划正文由公共 ArtifactStore 保存，不复制技术目录 |
-| OWN-CUR-047 | `models/input_configuration.py` | `InputConfiguration` | 精确来源与公共定义选择的不可变宿主配置 | OWN-TGT-PLATFORM | configuration_hash 属于宿主业务契约，不是 Dataset/Snapshot 身份；技术 Dataset 继续只由 WealthQuant 写入 | 复用 | `application/input_configuration.py` 校验、去重和审计 | `/data/input-configurations` 本人列表、授权回读及检查投影 | S04 已实现配置冻结；S05 只读投影公共血缘、内容验真和本人影响绑定，不持久化第二份质量事实；INPUT-G01/02 阻断实际 Dataset，0135 保留源引用和宿主准备关联 |
+| OWN-CUR-047 | `models/input_configuration.py` | `InputConfiguration`、`InputDatasetBinding` | 精确来源与公共定义选择的不可变宿主配置及已完成 Dataset 的宿主引用 | OWN-TGT-PLATFORM | configuration_hash 属于宿主业务契约，不是 Dataset/Snapshot 身份；技术 Dataset 继续只由 WealthQuant 写入 | 复用 | `application/input_configuration.py` 校验、去重和审计 | `/data/input-configurations` 本人列表、授权回读及检查投影 | S04 已实现配置冻结；S05 只读投影公共血缘、内容验真和本人影响绑定，不持久化第二份质量事实；S04 补全经公共固定输入桥接复用同一 Worker，0136 只登记依赖版本引用和 Dataset 关联，不复制技术事实；S05 冻结公共策略、原样投影 readiness 并复用 Worker 验证，0137 只增加本人消费索引；标签成熟/PIT 与模型策略用途另行准入 |
+| OWN-CUR-048 | `models/factor_comparison.py` | `FactorComparisonView` | 本人有序固定运行对的筛选条件、研究判断与清单引用 | OWN-TGT-PLATFORM | 原固定评估技术制品归 WealthQuant | 复用 | `application/factor_comparison.py` 验权后保存 | `/factor-comparisons/views` 及两份原制品验真后的视图回读 | P03-S06 新增 0138 视图表，技术指标仍从原制品读取 |
 
 ## 重叠事实消除清单
 

@@ -58,6 +58,80 @@ def test_owned_pagination_stable_during_new_submission_and_no_snapshot_leak(data
         assert client.get("/api/v1/program-runs").status_code == 403
 
 
+def test固定评估索引只返回本人运行与冻结周期(database):
+    from app.domain.dataset_readiness import freeze_check_input, freeze_policy
+    from app.domain.factor_execution import FactorEvaluationSubmission, freeze_factor_input
+
+    digest = "sha256:" + "a" * 64
+    seed(database, "risk-visible")
+    catalog = FixedEnvironmentCatalog()
+    profile = next(item for item in catalog.entries() if item["operation"] == "factor.evaluate")
+    created = []
+    for owner, horizon in (("alice", 1), ("alice", 5), ("bob", 5)):
+        label = f"forward_adjusted_return_{horizon}d"
+        snapshot = {
+            "contract": "wealth-os.input-configuration/v3",
+            "selection": {
+                "symbols": ["000001.SZ", "600000.SH"],
+                "universe": "explicit",
+                "features": ["book_to_price"],
+                "labels": [label],
+            },
+            "definitions": [
+                {"kind": "features", "name": "book_to_price", "definition_hash": digest},
+                {"kind": "labels", "name": label, "definition_hash": digest},
+            ],
+            "readiness_policy": freeze_policy(
+                "standard",
+                {
+                    "minimum_coverage": 0.95,
+                    "minimum_eligible_samples_per_year": 1,
+                    "require_complete_history": False,
+                },
+            ),
+        }
+        check = freeze_check_input("configuration", digest, snapshot, digest, "b" * 64)
+        command = FactorEvaluationSubmission(
+            freeze_factor_input(
+                check, snapshot_id=digest, factor="book_to_price", horizon=horizon, direction=1
+            ),
+            profile["profile_id"],
+            f"evaluation-{horizon}",
+        )
+        with Session(database) as db:
+            record, _ = submit_execution(
+                SqlExecutionRepository(db),
+                catalog,
+                owner=owner,
+                active=True,
+                command=command,
+                now=now_china(),
+                queue="research",
+            )
+        created.append(record.run.run_id)
+    with client_for(database) as client:
+        one_page = client.get(
+            "/api/v1/program-runs", params={"operation": "factor.evaluate", "limit": 1}
+        )
+        assert one_page.status_code == 200
+        page = one_page.json()
+        assert [item["run_id"] for item in page["items"]] == [created[1]]
+        assert page["items"][0]["factor_evaluation"] == {
+            "factor": "book_to_price",
+            "horizon": 5,
+            "direction": 1,
+        }
+        older = client.get(
+            "/api/v1/program-runs",
+            params={"operation": "factor.evaluate", "before": page["next_cursor"]},
+        )
+        assert [item["run_id"] for item in older.json()["items"]] == [created[0]]
+        assert older.json()["items"][0]["factor_evaluation"]["horizon"] == 1
+        assert (
+            client.get("/api/v1/program-runs", params={"operation": "unknown"}).status_code == 422
+        )
+
+
 @pytest.mark.parametrize(
     "params",
     [

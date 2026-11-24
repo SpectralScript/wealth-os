@@ -1,0 +1,18 @@
+from pathlib import Path
+import json,time,hashlib,httpx
+qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');a=json.loads((qa/'accounts.json').read_text());headers={'Authorization':'Bearer '+a['admin']['token']}
+c=httpx.Client(base_url='http://127.0.0.1:8114/api/v1',headers=headers,timeout=90)
+frozen=json.loads((qa/'s05_real_quality_features-restored.json').read_text());id=frozen['id']
+root=qa/'quant'/'datasets';before={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+r=c.post(f'/data/input-configurations/{id}/readiness-checks',headers={'Idempotency-Key':'s05-real-readiness-check'});r.raise_for_status();job=r.json()
+r2=c.post(f'/data/input-configurations/{id}/readiness-checks',headers={'Idempotency-Key':'s05-real-readiness-concurrent'});r2.raise_for_status();assert r2.json()['run_id']==job['run_id']
+(qa/'check-submitted.json').write_text(json.dumps(job,ensure_ascii=False,indent=2))
+for i in range(40):
+ r=c.get('/program-runs/'+job['run_id']);r.raise_for_status();run=r.json()
+ if run['run']['status'] in ['SUCCEEDED','FAILED','CANCELLED']:break
+ time.sleep(2)
+(qa/'check-final.json').write_text(json.dumps(run,ensure_ascii=False,indent=2))
+after={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+(qa/'check-byte-preservation.json').write_text(json.dumps({'files':len(before),'before':before,'after':after,'unchanged':before==after},indent=2))
+print(json.dumps({'run_id':job['run_id'],'status':run['run']['status'],'result':run['result_projection'],'failures':run['run']['failures'],'all_dataset_bytes_unchanged':before==after},ensure_ascii=False))
+assert run['run']['status']=='SUCCEEDED' and before==after

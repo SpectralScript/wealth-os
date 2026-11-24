@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Protocol
 from uuid import uuid4
 
 from app.domain.data_preparation import DataPreparationSubmission
+from app.domain.dataset_execution import DatasetSubmission
+from app.domain.dataset_readiness import DatasetCheckSubmission
+from app.domain.factor_execution import FactorEvaluationSubmission
 from app.domain.program_run import (
     IdempotencyConflictError,
     InputSnapshotRef,
@@ -66,10 +70,15 @@ def submit_execution(
     *,
     owner: str,
     active: bool,
-    command: ExecutionSubmission | DataPreparationSubmission,
+    command: ExecutionSubmission
+    | DataPreparationSubmission
+    | DatasetSubmission
+    | DatasetCheckSubmission
+    | FactorEvaluationSubmission,
     now: datetime,
     queue: str,
     storage_available: bool = True,
+    check_access: Callable[[ExecutionRecord], None] | None = None,
 ) -> tuple[ExecutionRecord, bool]:
     if not active:
         raise ExecutionForbiddenError("当前用户不可提交执行请求。")
@@ -77,12 +86,26 @@ def submit_execution(
     if existing:
         if existing.request_hash != command.request_hash:
             raise IdempotencyConflictError("同一幂等键对应了不同输入或环境，请使用新键。")
+        if check_access is not None:
+            check_access(existing)
         return existing, True
     if command.persist_result and not storage_available:
         raise ExecutionEnvironmentError("长期结果存储未配置。")
     environment_json = catalog.resolve(command.environment_profile_id)
     environment = json.loads(environment_json)
-    operation = command.operation if isinstance(command, DataPreparationSubmission) else OPERATION
+    operation = (
+        command.operation
+        if isinstance(
+            command,
+            (
+                DataPreparationSubmission,
+                DatasetSubmission,
+                DatasetCheckSubmission,
+                FactorEvaluationSubmission,
+            ),
+        )
+        else OPERATION
+    )
     if environment.get("operation", OPERATION) != operation:
         raise ExecutionEnvironmentError("执行环境与请求操作不匹配。")
     input_hash = content_hash(json.loads(command.input_json))
@@ -90,12 +113,22 @@ def submit_execution(
     spec = ProgramRunCreateSpec(
         owner_ref=owner,
         task_id=None,
-        domain_run_ref=None,
+        domain_run_ref=json.loads(command.input_json)["configuration_id"]
+        if isinstance(
+            command, (DatasetSubmission, DatasetCheckSubmission, FactorEvaluationSubmission)
+        )
+        else None,
         runner=RunnerRef(RunnerType.PROGRAM, operation, environment["adapter_hash"]),
         input_snapshots=(
             InputSnapshotRef(
                 "wealth-os",
-                "data_preparation_input" if operation == "data.prepare" else "risk_input",
+                "factor_evaluation_input"
+                if operation == "factor.evaluate"
+                else "dataset_input"
+                if operation in {"dataset.create", "dataset.check"}
+                else "data_preparation_input"
+                if operation == "data.prepare"
+                else "risk_input",
                 input_hash,
                 "v1",
                 input_hash,
@@ -127,6 +160,8 @@ def submit_execution(
         command.request_hash,
         persist_result=command.persist_result,
     )
+    if check_access is not None:
+        check_access(requested)
     stored = repository.insert(requested)
     if stored.request_hash != command.request_hash:
         raise IdempotencyConflictError("同一幂等键对应了不同输入或环境，请使用新键。")
@@ -191,8 +226,11 @@ def query_result(
     active: bool,
     run_id: str,
     max_bytes: int,
+    check_access: Callable[[ExecutionRecord], None] | None = None,
 ) -> tuple[ExecutionRecord, dict[str, object]]:
     record = query_execution(repository, owner=owner, active=active, run_id=run_id)
     if record.run.status.value != "SUCCEEDED" or record.result_reference is None:
         raise ExecutionNotFoundError("该运行没有已登记的长期结果。")
+    if check_access is not None:
+        check_access(record)
     return record, reader.read(record, max_bytes=max_bytes)

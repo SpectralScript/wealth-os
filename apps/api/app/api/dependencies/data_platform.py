@@ -62,4 +62,23 @@ def get_fixed_data_browser() -> FixedDataBrowser:
 
 
 def get_input_configurations() -> InputConfigurations:
-    return InputConfigurations(SessionLocal, get_quant_gateway())
+    from app.application.dataset_execution import DatasetExecutions
+    from app.application.dataset_readiness import DatasetChecks
+    from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
+    from app.infrastructure.program_runs.repository import SqlExecutionRepository
+
+    materializer = DatasetExecutions(
+        SessionLocal,
+        FixedEnvironmentCatalog(),
+        get_settings().celery_research_queue,
+        SqlExecutionRepository,
+    )
+    checker = DatasetChecks(
+        SessionLocal,
+        FixedEnvironmentCatalog(),
+        get_settings().celery_research_queue,
+        SqlExecutionRepository,
+    )
+    return InputConfigurations(
+        SessionLocal, get_quant_gateway(), materializer.submit, checker.submit
+    )

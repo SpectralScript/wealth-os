@@ -1,0 +1,21 @@
+{
+  "api": "在 apps/api：../../infra/quant-development/.venv/bin/python -m pytest tests；最终按同一 90 个测试文件拆为三组，run-api-shards.py.txt 保留实际命令与完整无重复结果。",
+  "api_static": [
+    "在 apps/api：../../infra/quant-development/.venv/bin/python -m ruff check .",
+    "在 apps/api：../../infra/quant-development/.venv/bin/python -m mypy app"
+  ],
+  "postgres": "WEALTH_OS_EXECUTION_TEST_DATABASE_URL 指向本轮专用 PostgreSQL：python -m pytest tests/test_fixed_dataset_execution.py；每测试独立 schema 并清理；另对一次性数据库做两次 0135→0136→0135。",
+  "web": [
+    "npm run test --workspace web",
+    "npm run lint --workspace web",
+    "npm run typecheck --workspace web",
+    "npm run build --workspace web"
+  ],
+  "quant": "在相邻 WealthQuant：.venv/bin/python -m pytest tests/contracts/test_fixed_dataset_inputs.py tests/contracts/test_workspace_datasets.py tests/architecture/test_datasets_architecture.py tests/architecture/test_data_architecture_boundaries.py；.venv/bin/python -m mypy src scripts；定向 ruff、存储/目录检查与 git diff --check。未构建。",
+  "policy": "PATH=\"$PWD/infra/quant-development/.venv/bin:$PATH\" ./scripts/wealth-os-ci policy",
+  "openapi": [
+    "在 apps/api：python -m app.openapi_contract",
+    "在 apps/api：python -m app.openapi_typescript"
+  ],
+  "failure_handling": "保留首次真实资源失败、环境摘要不同拒绝及两个自动化回归失败记录；分别修复文件预算、刷新循环、历史升级校验和旧准入断言，再运行最终全部测试；不删除旧终态或放宽发布政策。"
+}

@@ -1,0 +1,6 @@
+{
+  "engine": "PostgreSQL 16",
+  "roundtrips": 2,
+  "old_snapshot_bytes_preserved": true,
+  "dataset_bindings_not_backfilled": true
+}

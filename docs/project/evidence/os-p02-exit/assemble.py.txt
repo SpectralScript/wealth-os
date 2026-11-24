@@ -1,0 +1,185 @@
+"""在隔离目录细分已归档的真实 TuShare 捕获，保留原来源与原值。"""
+from datetime import date, timedelta
+from hashlib import sha256
+import json
+from pathlib import Path
+import shutil
+import sys
+
+import pyarrow as pa
+import pyarrow.compute as pc
+from wealth_quant import WorkspaceConfig, open_workspace
+from wealth_quant._core import ContentHash
+from wealth_quant.data import DataVersionId, Query, RawDataManager, RawDataRequest, SourceArchive, SourceContent
+from wealth_quant.data.acquisition.coverage import RawCoverageRecord, RawReadPlan, RawReadSlice
+from wealth_quant.data.processing.catalog import STANDARD_SPECS
+from wealth_quant.providers.data_storage.raw_catalog import LocalRawCatalog
+from wealth_quant.providers.tushare import TushareConfig, tushare_raw_policy
+from wealth_quant.research.etf.data.etf_data_intake import read_intake_manifest
+
+repo = Path.cwd()
+qa = Path(__file__).parent
+sys.path.insert(0, str(repo / 'apps/api'))
+from app.infrastructure.wealth_quant.data_preparation import preflight
+from app.infrastructure.wealth_quant.source import verify_source_runtime
+
+symbol = '000697.SZ'
+start, end = date(2026, 9, 14), date(2026, 9, 18)
+selection = {'start': '2026-09-15', 'end': '2026-09-18'}
+days = [start + timedelta(days=offset) for offset in range((end-start).days)]
+warehouse = repo.parent / 'wealth-quant/var/data/warehouse'
+evidence = warehouse / 'evidence'
+source = verify_source_runtime()
+historical = repo / 'var/data/wealth-quant/acceptance/os-p02-s04-20261024/input-group-a'
+previous = json.loads((repo / 'docs/project/wealth-os-real-correction-recheck-evidence.json').read_text())
+assert source == previous['source']
+calendar_id = json.loads((repo / 'docs/project/evidence/os-p02-s04-fixed-dataset/real-input-group.json').read_text())['inputs']['trading_calendar']['plan_id']
+environment = {'execution_environment_id': source['execution_environment_id']}
+screen = json.loads((qa/'adj-candidates.json').read_text())
+cases = {
+    case['day']: case
+    for case in screen['candidates']
+    if case['symbol'] == symbol and case['day'] in {day.strftime('%Y%m%d') for day in days}
+}
+assert set(cases) == {day.strftime('%Y%m%d') for day in days}
+provider = TushareConfig().create_provider()
+
+def hash_file(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+def original_table(archive, manifest_path, endpoint, day, expected=None):
+    intake = read_intake_manifest(manifest_path)
+    assert Path(intake['data_root']) == warehouse/'data'
+    requests = sorted(
+        (
+            row for row in intake['requests'] if row['endpoint'] == endpoint
+            and row['parameters'].get('trade_date') == day.strftime('%Y%m%d')
+        ),
+        key=lambda row: row['parameters']['offset'],
+    )
+    assert requests
+    limit = requests[0]['parameters']['limit']
+    assert [r['parameters']['offset'] for r in requests] == list(range(0,len(requests)*limit,limit))
+    assert requests[-1]['row_count'] < limit and all(r['status']=='fixed' for r in requests)
+    matches = []
+    for row in requests:
+        if not row['row_count']:
+            continue
+        snap = archive.snapshot(ContentHash(row['snapshot_id']))
+        identifier = DataVersionId(row['version_id'])
+        assert snap.raw_version_id == identifier and snap.source_name == 'tushare'
+        table = archive.read_table(identifier, maximum_bytes=4*1024*1024)
+        assert table.num_rows == row['row_count'] and table.column_names == row['returned_fields']
+        selected = table.filter(pc.equal(table['ts_code'],symbol))
+        if selected.num_rows:
+            matches.append((snap, selected))
+    assert len(matches) == 1 and matches[0][1].num_rows == 1
+    snapshot, values = matches[0]
+    assert str(values['trade_date'][0].as_py()) == day.strftime('%Y%m%d')
+    if expected is not None:
+        assert str(snapshot.snapshot_id)==expected['snapshot_id']
+        assert str(snapshot.raw_version_id)==expected['version_id']
+        assert hash_file(manifest_path)==expected['manifest_sha256']
+    return snapshot, values
+
+def prepare_asset(ws, catalog, data_name, entries):
+    repo = ws.data.repository
+    policy = tushare_raw_policy(data_name)
+    standard = STANDARD_SPECS[data_name]
+    archive = SourceArchive(repo)
+    manager = RawDataManager(archive, catalog, provider=provider, spec=standard, policy=policy,
+                             environment=environment, maximum_age=None)
+    slices, provenance = [], []
+    for day, snapshot, row in entries:
+        scope = RawDataRequest(data_name,(symbol,),day,day+timedelta(days=1))
+        repo.import_versions(warehouse_workspace.data.repository, (snapshot.raw_version_id,))
+        assert repo.snapshots is not None
+        repo.snapshots.publish_snapshot(snapshot)
+        # 裁入单证券记录时保留该记录的原始观察时间与版本，覆盖以已经验真的完整分页为依据。
+        content = SourceContent('tushare',data_name,row.schema,row.to_batches(),snapshot.retrieved_at,
+                                standard.history_mode,coverage=scope,completion='exhausted')
+        owned = archive.archive(
+            content,
+            environment={**environment,'original_snapshot_id':str(snapshot.snapshot_id)},
+            policy=policy, upstream=snapshot.raw_version_id, coverage_namespace=manager.namespace,
+        )
+        evidence = RawCoverageRecord(manager.namespace,scope,owned.snapshot_id,owned.retrieved_at,policy,'exhausted')
+        catalog.publish(evidence)
+        slices.append(RawReadSlice(evidence,scope))
+        provenance.append({
+            'trade_date': day.isoformat(), 'original_snapshot_id': str(snapshot.snapshot_id),
+            'original_raw_version_id': str(snapshot.raw_version_id), 'observed_at': snapshot.retrieved_at.isoformat(),
+            'scoped_raw_version_id': str(owned.raw_version_id),
+        })
+    plan = RawReadPlan(manager.namespace,RawDataRequest(data_name,(symbol,),start,end),tuple(slices))
+    manager.validate_plan(plan)
+    catalog.save_plan(plan)
+    replay = ws.raw.read_plan(plan.plan_id)
+    check = ws.raw.read_table(replay)
+    expected = pa.concat_tables([row for _,_,row in entries])
+    assert check.schema.equals(expected.schema), (check.schema,expected.schema)
+    assert check.sort_by('trade_date').to_pandas().equals(expected.sort_by('trade_date').to_pandas()), (
+        data_name,check.to_pylist(),expected.to_pylist(),
+    )
+    version = ws.raw.publish(replay).version
+    return {'plan_id':str(plan.plan_id), 'version_id':str(version.version_id), 'provenance':provenance}
+
+def calendar(ws, catalog):
+    with open_workspace(WorkspaceConfig(root=historical)) as old:
+        plan = old.raw.read_plan(calendar_id)
+        stored = SourceArchive(old.data.repository)
+        target = ws.data.repository
+        for item in plan.slices:
+            snapshot = stored.snapshot(item.record.snapshot_id)
+            target.import_versions(old.data.repository,(snapshot.raw_version_id,))
+            target.snapshots.publish_snapshot(snapshot)
+            catalog.publish(item.record)
+        catalog.save_plan(plan)
+    version=ws.raw.publish(ws.raw.read_plan(calendar_id)).version
+    return {'plan_id': str(plan.plan_id), 'version_id':str(version.version_id)}
+
+rows = {}
+with open_workspace(WorkspaceConfig(root=warehouse)) as warehouse_workspace:
+    stored = SourceArchive(warehouse_workspace.data.repository)
+    common = qa/'input-common'
+    with open_workspace(WorkspaceConfig(root=common,environment=environment)) as ws:
+        catalog = LocalRawCatalog(common/'raw-catalog')
+        base = {'trading_calendar':calendar(ws,catalog)}
+        for name, endpoint in (('daily_prices','daily'),('daily_indicators','daily_basic')):
+            entries = [
+                (day, *original_table(stored,evidence/'technical-rank'/f'tail-{day:%Y%m%d}.json',endpoint,day))
+                for day in days
+            ]
+            base[name] = prepare_asset(ws,catalog,name,entries)
+    for side in ('a','b'):
+        target = qa/f'input-group-{side}'
+        shutil.copytree(common,target)
+        entries = []
+        for day in days:
+            expected = cases[day.strftime('%Y%m%d')][side]
+            snapshot, row = original_table(stored,evidence/expected['manifest'],'adj_factor',day,expected)
+            entries.append((day,snapshot,row))
+        with open_workspace(WorkspaceConfig(root=target,environment=environment)) as ws:
+            adj = prepare_asset(ws,LocalRawCatalog(target/'raw-catalog'),'adjustment_factors',entries)
+            version = DataVersionId(adj['version_id'])
+            adjustment = ws.data.query(Query(data_version_id=version,range_field='trade_date',
+                range_start=start,range_end=end,columns=('symbol','trade_date','adjustment_factor'),
+                revision_view='latest_within_version',streaming=True,maximum_rows=20))
+            with adjustment.batches as reader:
+                values = pa.Table.from_batches(list(reader),schema=adjustment.schema).sort_by('trade_date')
+            values = [{'symbol': row['symbol'], 'trade_date':row['trade_date'].isoformat(),
+                       'adjustment_factor': row['adjustment_factor']} for row in values.to_pylist()]
+            assert [v['adjustment_factor'] for v in values] == [
+                cases[day.strftime('%Y%m%d')]['fields']['adj_factor'][side=='b'] for day in days
+            ]
+            rows[side] = {'assets':{**base,'adjustment_factors':adj},'adjustment_query_hash':str(adjustment.query_hash),
+                          'adjustment_rows':values,**base['daily_prices']}
+        preflight(target)
+        print(f"{side.upper()} 日行情 {base['daily_prices']['version_id']}，复权 {adj['version_id']}",flush=True)
+assert rows['a']['adjustment_rows'] != rows['b']['adjustment_rows']
+payload = {
+    'symbol':symbol, 'scope':{'start':start.isoformat(),'end':end.isoformat()},
+    'selection':selection, 'source_identity':source,'a':rows['a'],'b':rows['b'],
+    'original_captures':[cases[day.strftime('%Y%m%d')] for day in days],
+}
+(qa/'real-observation.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n')

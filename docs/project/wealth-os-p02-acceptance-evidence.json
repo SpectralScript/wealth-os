@@ -1,0 +1,270 @@
+{
+  "date": "2026-11-23",
+  "round": "OS-P02-S06",
+  "phase": "OS-P02",
+  "status": "COMPLETE_DEVELOPMENT_SCOPE",
+  "whole_round_complete": true,
+  "phase_complete": true,
+  "verified_rounds": [
+    "OS-P02-S01",
+    "OS-P02-S02",
+    "OS-P02-S03",
+    "OS-P02-S04",
+    "OS-P02-S05",
+    "OS-P02-S06"
+  ],
+  "dependency": {
+    "mode": "source",
+    "path": "../wealth-quant",
+    "editable": true,
+    "wheel_used": false,
+    "source": {
+      "version": "0.2.0",
+      "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+      "source_file_count": 2358,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+    },
+    "historical_wheels": {
+      "wealth_quant-0.1.0a6-py3-none-any.whl": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+      "wealth_quant-0.2.0-py3-none-any.whl": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+    }
+  },
+  "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+  "predecessors": {
+    "wealth-os-source-capability-catalog": {
+      "receipt_sha256": "f2acf885f01ba60e1aa51ffb3a317c96d287739bc85f5d342ef148adf8313dfc",
+      "status": "source_capability_catalog_complete",
+      "items": 35,
+      "mismatches": []
+    },
+    "wealth-os-fixed-data-browser": {
+      "receipt_sha256": "18e7376159948642e393f6decccf35d81ec65ab30dabb65589f057a13ce63f85",
+      "status": "COMPLETE_DEVELOPMENT_SCOPE",
+      "items": 44,
+      "mismatches": []
+    },
+    "wealth-os-data-preparation": {
+      "receipt_sha256": "b50a148117c2bf9a81628d2af2651be29d6671c8955da0212435ca76c9a3819e",
+      "status": "COMPLETE_DEVELOPMENT_SCOPE",
+      "items": 57,
+      "mismatches": []
+    },
+    "wealth-os-fixed-dataset-completion": {
+      "receipt_sha256": "a9fdaf5ad4bb749979b64f7725537e6b330218e7c876b9566cb2e9687b3540e3",
+      "status": "completed_bounded_source_development",
+      "items": 99,
+      "mismatches": []
+    },
+    "wealth-os-input-readiness-completion": {
+      "receipt_sha256": "8b2b16914f3b9f7fee1d871ee11eebaebfe1ee2995d1b674f888eada77f02ed3",
+      "status": "COMPLETED_WITH_HEADLESS_CHROME",
+      "items": 134,
+      "mismatches": []
+    },
+    "wealth-os-real-data-closure": {
+      "receipt_sha256": "f6f5cb8ac7bea57eb7225721c9abfdbb05c2986ae58efeb3265fe63919c66a4c",
+      "status": "REAL_OBSERVATION_CHAIN_VERIFIED_CORRECTION_PENDING",
+      "items": 27,
+      "mismatches": []
+    },
+    "wealth-os-real-correction-recheck": {
+      "receipt_sha256": "ef8be3bd6aab625ec1a190e94e9920d08f61340dd1ff8d460fbc79bd31dd3a23",
+      "status": "REAL_CORRECTION_SAMPLE_UNAVAILABLE",
+      "items": 9,
+      "mismatches": []
+    }
+  },
+  "real_revision": {
+    "provider": "tushare",
+    "dataset": "adjustment_factors",
+    "symbol": "000697.SZ",
+    "preparation_range": {
+      "start": "2026-09-14",
+      "end": "2026-09-18"
+    },
+    "selection_range": {
+      "start": "2026-09-15",
+      "end": "2026-09-18"
+    },
+    "market_value_changes": 4,
+    "original_values": [
+      3.8576,
+      3.8896
+    ],
+    "features": [
+      "book_to_price",
+      "total_return_1d"
+    ],
+    "daily_quote_revision_validated": false,
+    "preparation_and_dataset": {
+      "a": {
+        "daily_version_id": "sha256:b35278cb0b527ac234d116607aa8a849ded997afd1ac2614971ce3f1035b0a41",
+        "daily_query_hash": "sha256:703a53d0963bcad0d1771bd8f616d55517a6db1e47bdbaab1320b574640f6bdf",
+        "adjustment_version_id": "sha256:53e1701dec56f972bd29c1a8e1db55377aef1be15e66b8854ed0fd5545dc2c42",
+        "adjustment_query_hash": "sha256:881714e7e5e3afa2e025fccb25de8d382b2dbf675dd37f2e0e7a285c441c7bdd",
+        "adjustment_rows": [
+          {
+            "symbol": "000697.SZ",
+            "trade_date": "2026-09-14",
+            "adjustment_factor": 3.8576
+          },
+          {
+            "symbol": "000697.SZ",
+            "trade_date": "2026-09-15",
+            "adjustment_factor": 3.8576
+          },
+          {
+            "symbol": "000697.SZ",
+            "trade_date": "2026-09-16",
+            "adjustment_factor": 3.8576
+          },
+          {
+            "symbol": "000697.SZ",
+            "trade_date": "2026-09-17",
+            "adjustment_factor": 3.8576
+          }
+        ],
+        "adjustment_plan_id": "sha256:dc1fb9025d1261025d54df036e558cf6e61bf0b7a4ee24f71bd9c7f0dec16d16",
+        "reference_id": "ec4e44f8-bb04-599a-96b0-82779e0b3010",
+        "configuration_hash": "sha256:d606c257f3efc5583e6ba786d876c00ed043127f5139600058f16beea0f6fe09",
+        "dataset_id": "sha256:d1d8e31b51212b561a3fe400afd678891a71392e22638112ab9eaebdc673f88b",
+        "app_readiness_matches_public": true,
+        "independent_dataset_matches_worker": true,
+        "host_public_dataset_id": "sha256:a4a50519e966729eb0de7b5fd2071c28d872ed5ff00dff858ec67f5ecef34235",
+        "host_public_rows_match": true,
+        "host_python": "3.12.11",
+        "worker_python": "3.12.13",
+        "prepare_run_id": "6a0a4525-1978-4dfc-9245-e305f50b5ea2",
+        "build_run_id": "5fb0ad33-6d15-49b7-add1-be90515901aa",
+        "readiness_run_id": "0f16cd18-13e4-4a82-98c4-14bdffd94f75"
+      },
+      "b": {
+        "daily_version_id": "sha256:b35278cb0b527ac234d116607aa8a849ded997afd1ac2614971ce3f1035b0a41",
+        "daily_query_hash": "sha256:703a53d0963bcad0d1771bd8f616d55517a6db1e47bdbaab1320b574640f6bdf",
+        "adjustment_version_id": "sha256:029a8dd430d9c3b6d72c906bb3e5b754cf085aa28f33f2763024d927de7e895f",
+        "adjustment_query_hash": "sha256:97cc0560f6bfeb41a53153b9cfac82a81d580ba5170148cea09bdeff1cf9ffb3",
+        "adjustment_rows": [
+          {
+            "symbol": "000697.SZ",
+            "trade_date": "2026-09-14",
+            "adjustment_factor": 3.8896
+          },
+          {
+            "symbol": "000697.SZ",
+            "trade_date": "2026-09-15",
+            "adjustment_factor": 3.8896
+          },
+          {
+            "symbol": "000697.SZ",
+            "trade_date": "2026-09-16",
+            "adjustment_factor": 3.8896
+          },
+          {
+            "symbol": "000697.SZ",
+            "trade_date": "2026-09-17",
+            "adjustment_factor": 3.8896
+          }
+        ],
+        "adjustment_plan_id": "sha256:83bf98e078aa2735b72f9e2f99b0f96569f18d0659c07749716d72bcfdc294b8",
+        "reference_id": "aba80b25-9110-5206-8ac4-66f0b815dd22",
+        "configuration_hash": "sha256:e51a5af0a4bf2337b0984b63a40fe70bcd8d27acde0779c3191804bd45cf17e9",
+        "dataset_id": "sha256:5760fffe244f020b7318792bcd8121f40466d28e979312ad0d651008d52d2ad8",
+        "app_readiness_matches_public": true,
+        "independent_dataset_matches_worker": true,
+        "host_public_dataset_id": "sha256:1da1838ca1c4fcfa594efba40467682e3278966659c0fbc883522576561724c0",
+        "host_public_rows_match": true,
+        "host_python": "3.12.11",
+        "worker_python": "3.12.13",
+        "prepare_run_id": "e16cb5b1-b385-4105-8d81-e375835bf5d0",
+        "build_run_id": "71ab3b57-2a5b-4906-8f73-afe72775cee9",
+        "readiness_run_id": "65ebc78f-d5db-444d-92cb-4ef798099c67"
+      }
+    }
+  },
+  "graphical": {
+    "chrome": "157.0.8103.79",
+    "headless": true,
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "visible_choice_verified": true,
+    "unexpected_console_errors": 0,
+    "archive_failure_http_status": 409,
+    "worker_failure_run_id": "84ddbc8c-999a-4c95-8782-f7e2790e5818",
+    "preserved_previous_terminal_runs": true
+  },
+  "tests": {
+    "focused_api": {
+      "tests": 28,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "web_total_passed": 256,
+    "web_lint": true,
+    "web_typecheck": true,
+    "gateway_consumption_inventory": true,
+    "implementation_inventory": true
+  },
+  "local_archive": {
+    "path": "var/data/wealth-quant/acceptance/os-p02-exit-20261123",
+    "files": 404
+  },
+  "boundaries": [
+    "strict_real_pit",
+    "research_and_deployable_universe_dependencies",
+    "platform_online_provider_ingestion",
+    "non_development_release"
+  ],
+  "next_round": "OS-P03-S01",
+  "artifacts_sha256": {
+    "docs/project/evidence/os-p02-exit/a-before-b.json": "12c234d2c3634afac2ac09e93ae31f9c9700a41d39f6d6d3d6a8f18dc87c76aa",
+    "docs/project/evidence/os-p02-exit/api-tests.log.txt": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
+    "docs/project/evidence/os-p02-exit/api-tests.xml": "3bc4251234f5d156efad59b7c85b293efe18a714d8d524eb564f745e023f0732",
+    "docs/project/evidence/os-p02-exit/assemble.py.txt": "9823bbb30b1ed17e8f82f0c39a4dc1d213852393bca2a6cf9207c8777405f80c",
+    "docs/project/evidence/os-p02-exit/b-browser-result.json": "2113378602b7539191b27298167f6de6a551408c74c862db866810956e4fa6fe",
+    "docs/project/evidence/os-p02-exit/browser-report.json": "dc065d20cb46cbe127248f8f3faeb77f6fd5a027307a77d11df3e5f820dda66e",
+    "docs/project/evidence/os-p02-exit/browser.cjs.txt": "27c796d851f8e79c11342f52cc4d0f11cc90fbbbc47ec68e777c58a1b312e3b9",
+    "docs/project/evidence/os-p02-exit/browser.log.txt": "e7f2079c0672289dae926a3dd3b8ae2482dc9bcedfe5712064504515680bbd32",
+    "docs/project/evidence/os-p02-exit/choice-report.json": "c9ad69aac42018a9ba933ebc61a09191c2a0285a4391ec4308a1c4990e88f008",
+    "docs/project/evidence/os-p02-exit/choice.log.txt": "9ef848470832c6049600c2fc90a43ab1d4fa6241a4c4b0635779d661f63da117",
+    "docs/project/evidence/os-p02-exit/dependency-a.png": "d64ccfea1eac718924faab20faf2ffa108093b65f0b0c34717bf6348e78f3ce7",
+    "docs/project/evidence/os-p02-exit/dependency-b.png": "5196fa624abebe3273d1df4a1efe3bde189d7d4eed8bfe66df66674877dace1e",
+    "docs/project/evidence/os-p02-exit/desktop-a-restored.png": "53292d853ebd7488346149eac0b61169a1522af2beae513a46e5822cf8eacf83",
+    "docs/project/evidence/os-p02-exit/desktop-a-unavailable.png": "49edc5e1ca3b3c49e6a33086865a3f80c18ccdecff7699456e3587c6963c3754",
+    "docs/project/evidence/os-p02-exit/desktop-choice.png": "4769f0016d6a7d88bc4e363babac5a464d09941e36e6b0cf455309f67d2e67f7",
+    "docs/project/evidence/os-p02-exit/find-adj-revision.py.txt": "4559fcce3d66ca1d484f6f00b096cb7015b324bc4479a3bd59a60197c52c8f8c",
+    "docs/project/evidence/os-p02-exit/find-revision.py.txt": "7359776d4bc20225b3237135555b9bf969659149f75e458f5142569a7cd49732",
+    "docs/project/evidence/os-p02-exit/headless-cleanup.json": "c0b5beb206918f58f5827f35615f01b224cf8733387f47b35942919dc23a8f1d",
+    "docs/project/evidence/os-p02-exit/independent.py.txt": "8b9d9428b78a0340082a8325c5fee0f3727633d0dabc9f047e91970b28e40788",
+    "docs/project/evidence/os-p02-exit/mobile-b.png": "d75a5078ab003137c234c80b81280eac5fa3162f42838a68e39409144e3babe9",
+    "docs/project/evidence/os-p02-exit/mobile-choice.cjs.txt": "0e1f5aa207a605e7c6564240673b0ce28f319b469efdbf3a41011fe8dd5c6fef",
+    "docs/project/evidence/os-p02-exit/mobile-choice.png": "6b340e20581934aa42a6a69519e3401db974c720c926d68022b5598852c1ba2b",
+    "docs/project/evidence/os-p02-exit/page-inputs.json": "a2420b0d96e00de0d1e266b8b7c15f3e7cc5c2c071b730a31b7fbc1c4f8a51d5",
+    "docs/project/evidence/os-p02-exit/prepare-a.json": "fba78d38098e1059b2e114ddfcf973324c192ecb44a15fc511f524fcd1304485",
+    "docs/project/evidence/os-p02-exit/prepare-b.json": "f88ad6ab70d8c7021005afda93c74da21fd4850351b4b686962c65d6a48454cd",
+    "docs/project/evidence/os-p02-exit/prerequisites.json": "38b673ddbab9d72ee29c73d1953ef9ef8a1dc5ed87feee4a1bd43ac60de6738b",
+    "docs/project/evidence/os-p02-exit/real-observation.json": "5c0cfa8c66670a10f81f413b09bb06625bfdb8fb91973e3907fbf576e53e8389",
+    "docs/project/evidence/os-p02-exit/recovery.json": "dccb89ba1da895767ad495a2839da7e62bfe79be41fbaf90b949ec1dd483cc76",
+    "docs/project/evidence/os-p02-exit/same-environment-direct.json": "aad10104780c974b4b0bfe2d5198b92538e19804a636246335dd694fa760afbc",
+    "docs/project/evidence/os-p02-exit/seed.log.txt": "8a5100af932f1f9f6cf4760e82d9b2618139178001e403ebacb022c4a8236630",
+    "docs/project/evidence/os-p02-exit/seed.py.txt": "56718b866b9206b8562f424c04f3bce6212a36d15c17b2c39e20a543acfdb0ef",
+    "docs/project/evidence/os-p02-exit/verified-chain.json": "c6f127de42371ac0dba561fa60cdf2c6eeda20b6e5c056246b87df13d627d14c",
+    "docs/project/evidence/os-p02-exit/verify.log.txt": "6f96b70ad7cbf300ceb37561fc68c77df8303114f17df7244880d3a7dfaed3ce",
+    "docs/project/evidence/os-p02-exit/verify.py.txt": "fa23240ccde298650c8de579b4dcc705bcbf09b6e5bc8f8b843dc4105308acce",
+    "docs/project/evidence/os-p02-exit/web-full.log.txt": "130eb7890d7c54b8f09de3883cfddd8bb6d7bd2bf13ef4d690eac9d45e9b119c",
+    "docs/project/evidence/os-p02-exit/web-lint.log.txt": "4a1a63c38cb8eed4fd662a00986fe760c6e6526ae9a86a6eb327571fb6599f6b",
+    "docs/project/evidence/os-p02-exit/web-tests.log.txt": "cc7ba4ae950409db180711cc0df0fb0bcf2ce92810ddcfcbe82e605071d61f17",
+    "docs/project/evidence/os-p02-exit/web-typecheck.log.txt": "de02d57b104220f1668a8d2406816731dac9f5aecfab4f95a86b9d154e65d4e2"
+  }
+}

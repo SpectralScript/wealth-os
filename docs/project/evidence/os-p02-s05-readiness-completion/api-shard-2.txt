@@ -1,0 +1,70 @@
+.................................................F.F.................... [ 27%]
+........................................................................ [ 55%]
+........................................................................ [ 83%]
+............................................                             [100%]
+=================================== FAILURES ===================================
+_____________________________ testHTTP门禁只读与不可绕过参数 ______________________________
+
+quality_inputs = (sessionmaker(class_='Session', bind=Engine(sqlite:////private/var/folders/3b/3c315dcj3vsg_tgpsy6kdjzm0000gn/T/pytest-...0>, <function quality_inputs.<locals>.prepare at 0x12d51b600>, <function quality_inputs.<locals>.build at 0x12d51ac00>)
+
+    
+    def testHTTP门禁只读与不可绕过参数(quality_inputs):
+        sessions, _, _, service, prepare, build = quality_inputs
+        frozen = build(prepare())
+        api = client(service)
+        path = f"/api/v1/data/input-configurations/{frozen['id']}"
+        assert api.get(path + "/inspection").json()["readiness"]["ready"] is True
+        assert api.get(path + "/inspection?run_cursor=bad!").status_code == 422
+        assert (
+            api.post(path + "/readiness-checks", headers={"Idempotency-Key": "http-check"}).status_code
+            == 200
+        )
+        request = {**frozen["snapshot"]["selection"], "readiness_profile": "bypass"}
+        assert api.post("/api/v1/data/input-configurations", json=request).status_code == 422
+>       readonly = client(service, CatalogPrincipal("user:alice", frozenset({"viewer"})))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'recovery'
+
+tests/test_dataset_readiness.py:415: KeyError
+----------------------------- Captured stderr call -----------------------------
+{"timestamp":"2026-11-03T04:55:47.843388+00:00","level":"info","logger":"httpx","message":"HTTP Request: GET http://testserver/api/v1/data/input-configurations/fd38c901-a73a-5f85-b9d2-92ed1d3c9892/inspection \"HTTP/1.1 200 OK\""}
+{"timestamp":"2026-11-03T04:55:47.845632+00:00","level":"info","logger":"httpx","message":"HTTP Request: GET http://testserver/api/v1/data/input-configurations/fd38c901-a73a-5f85-b9d2-92ed1d3c9892/inspection?run_cursor=bad! \"HTTP/1.1 422 Unprocessable Entity\""}
+{"timestamp":"2026-11-03T04:55:52.388679+00:00","level":"info","logger":"httpx","message":"HTTP Request: POST http://testserver/api/v1/data/input-configurations/fd38c901-a73a-5f85-b9d2-92ed1d3c9892/readiness-checks \"HTTP/1.1 200 OK\""}
+{"timestamp":"2026-11-03T04:55:52.390126+00:00","level":"info","logger":"httpx","message":"HTTP Request: POST http://testserver/api/v1/data/input-configurations \"HTTP/1.1 422 Unprocessable Entity\""}
+{"timestamp":"2026-11-03T04:55:52.414646+00:00","level":"info","logger":"httpx","message":"HTTP Request: GET http://testserver/api/v1/data/input-configurations/fd38c901-a73a-5f85-b9d2-92ed1d3c9892/inspection \"HTTP/1.1 403 Forbidden\""}
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/data/input-configurations/fd38c901-a73a-5f85-b9d2-92ed1d3c9892/inspection "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/data/input-configurations/fd38c901-a73a-5f85-b9d2-92ed1d3c9892/inspection?run_cursor=bad! "HTTP/1.1 422 Unprocessable Entity"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/data/input-configurations/fd38c901-a73a-5f85-b9d2-92ed1d3c9892/readiness-checks "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/data/input-configurations "HTTP/1.1 422 Unprocessable Entity"
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/data/input-configurations/fd38c901-a73a-5f85-b9d2-92ed1d3c9892/inspection "HTTP/1.1 403 Forbidden"
+____________________________ test旧配置不回填质量策略且不能派发验证 _____________________________
+
+quality_inputs = (sessionmaker(class_='Session', bind=Engine(sqlite:////private/var/folders/3b/3c315dcj3vsg_tgpsy6kdjzm0000gn/T/pytest-...0>, <function quality_inputs.<locals>.prepare at 0x12d5cff60>, <function quality_inputs.<locals>.build at 0x12d5cc2c0>)
+
+                == 0
+            )
+    
+    
+    def test旧配置不回填质量策略且不能派发验证(quality_inputs):
+        from app.domain.risk_execution import content_hash
+        from app.models.input_configuration import InputConfiguration
+    
+        sessions, _, _, service, prepare, build = quality_inputs
+        current = build(prepare())
+        snapshot = dict(current["snapshot"])
+>       snapshot["contract"] = "wealth-os.input-configuration/v2"
+                 ^^^^^^^^^
+E       NameError: name 'canonical' is not defined
+
+tests/test_dataset_readiness.py:465: NameError
+=============================== warnings summary ===============================
+tests/test_program_run_console.py::test_console_index_migration_preserves_existing_frozen_snapshot
+  /Users/dengcy/anaconda3/lib/python3.12/contextlib.py:144: SAWarning: Skipped unsupported reflection of expression-based index ix_program_runs_owner_domain_ref_id
+    next(self.gen)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_dataset_readiness.py::testHTTP门禁只读与不可绕过参数 - KeyE...
+FAILED tests/test_dataset_readiness.py::test旧配置不回填质量策略且不能派发验证
+2 failed, 258 passed, 1 warning in 496.82s (0:08:16)

@@ -1,0 +1,15 @@
+from pathlib import Path
+import json,hashlib,shutil,sys
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');scratch=Path('/private/tmp/wealth-os-p02-s05-completion-20261103')
+target=repo/'var/data/wealth-quant/acceptance/os-p02-s05-20261103';origin=qa/'quant'
+before={str(p.relative_to(origin)):hashlib.sha256(p.read_bytes()).hexdigest() for p in origin.rglob('*') if p.is_file()}
+shutil.copytree(origin,target)
+after={str(p.relative_to(target)):hashlib.sha256(p.read_bytes()).hexdigest() for p in target.rglob('*') if p.is_file()};assert before==after
+sys.path.insert(0,str(repo/'apps/api'))
+from wealth_quant import WorkspaceConfig,open_workspace
+from wealth_quant.datasets import ReadinessPolicy
+cfg=json.loads((qa/'s05_real_quality_features-restored.json').read_text());run=json.loads((qa/'s05_real_quality_features-build.json').read_text());key=run['input_snapshot']['workspace_key']
+with open_workspace(WorkspaceConfig(root=target/'datasets'/key)) as ws:
+ ds=ws.datasets.load(cfg['dataset_id']);ds.verify();quality=ds.readiness(ReadinessPolicy(**cfg['snapshot']['readiness_policy']['policy']));quality.require_ready()
+ result={'root':str(target.relative_to(repo)),'files':len(before),'all_copied_bytes_equal':True,'dataset_id':str(ds.dataset_id),'workspace_key':key,'source_identity':cfg['snapshot']['source_identity'],'ready_after_public_reopen':quality.ready,'history_mode':ds.history_mode.value,'sha256':before}
+(scratch/'persistent-archives.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));print(json.dumps({k:v for k,v in result.items() if k!='sha256'},ensure_ascii=False))

@@ -1,0 +1,30 @@
+from pathlib import Path
+import json,os,sys,time,httpx
+from sqlalchemy import create_engine,select
+from sqlalchemy.orm import Session
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');sys.path.insert(0,str(repo/'apps/api'))
+from app.models import User,Role
+runtime=json.loads((qa/'runtime.json').read_text());accounts=json.loads((qa/'accounts.json').read_text());engine=create_engine(runtime['DATABASE_URL'])
+viewer=accounts['viewer'];c=httpx.Client(base_url='http://127.0.0.1:8114/api/v1',timeout=90,headers={'Authorization':'Bearer '+viewer['token']})
+original=json.loads((qa/'s05_real_quality_features-restored.json').read_text());body={**original['snapshot']['selection'],'name':'s05_viewer_own_input'}
+# 仅独立 QA 账号预置：先以研究员创建本人输入，完成后降为只读。
+with Session(engine) as db:
+ user=db.get(User,viewer['user_id']);user.roles=[db.scalar(select(Role).where(Role.code=='researcher'))];db.commit()
+r=c.post('/data/input-configurations',json=body);r.raise_for_status();frozen=r.json()
+r=c.post('/data/input-configurations/'+frozen['id']+'/materialize',headers={'Idempotency-Key':'viewer-own-build'});r.raise_for_status();runid=r.json()['run_id']
+for i in range(45):
+ r=c.get('/program-runs/'+runid);r.raise_for_status();run=r.json()
+ if run['run']['status'] in ['SUCCEEDED','FAILED','CANCELLED']:break
+ time.sleep(2)
+assert run['run']['status']=='SUCCEEDED',run['run']['failures']
+with Session(engine) as db:
+ user=db.get(User,viewer['user_id']);user.roles=[db.scalar(select(Role).where(Role.code=='viewer'))];db.commit()
+path='/data/input-configurations/'+frozen['id'];report=c.get(path+'/inspection');report.raise_for_status()
+assert report.json()['readiness']['ready'] is True and not report.json()['recovery']['can_check']
+results={'viewer_own_inspection':report.status_code,'viewer_check':c.post(path+'/readiness-checks').status_code,
+ 'viewer_cannot_read_admin_config':c.get('/data/input-configurations/'+original['id']+'/inspection').status_code,
+ 'viewer_cannot_read_admin_run':c.get('/program-runs/'+json.loads((qa/'check-final.json').read_text())['run']['run_id']).status_code,
+ 'invalid_run_cursor':c.get(path+'/inspection?run_cursor=bad!').status_code}
+assert results=={'viewer_own_inspection':200,'viewer_check':403,'viewer_cannot_read_admin_config':404,'viewer_cannot_read_admin_run':404,'invalid_run_cursor':422},results
+(qa/'viewer-frozen.json').write_text(json.dumps(frozen,ensure_ascii=False,indent=2));(qa/'viewer-inspection.json').write_text(json.dumps(report.json(),ensure_ascii=False,indent=2));(qa/'http-permissions.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+print(json.dumps(results,ensure_ascii=False));engine.dispose()

@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "chrome": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "从因子详情进入本人已保存评估，真实 1 日负相关数据和 ICIR 空值核对通过。制品读取的加载态、503 以及重试恢复通过。",
+    "正向、反向和独立 5 日运行分别查看。经 Worker 计算的合成 5 日制品的 ICIR 数值 0 被保留，键盘切片显示库排除原因，摘要仍为整次运行。",
+    "390 px 实际绘图与表格通过，无整页横向溢出。匿名与跨账号制品请求分别返回 401、404。",
+    "从原固定评估表单提交，经现有 Worker 和授权制品回读后立即展示同一组指标。"
+  ],
+  "unexpected_console_errors": [],
+  "run_ids": {
+    "positive": "64a98f89-908d-4cbb-a9f1-7a99f1b50dad",
+    "negative": "1e115c14-a20b-4952-af0e-5f83ba49394e",
+    "synthetic_five": "1c7bca88-6caf-42de-b60d-1d71ec35681d",
+    "new_evaluation": "f70e39e0-6570-4ddc-8e69-fadeb8e914d1"
+  }
+}

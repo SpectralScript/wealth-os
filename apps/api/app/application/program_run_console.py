@@ -11,6 +11,8 @@ from app.application.program_runs import ExecutionRecord
 
 FAILURE_CODES = TRANSIENT_CODES | {
     "input_invalid",
+    "input_not_ready",
+    "factor_no_samples",
     "environment_mismatch",
     "memory_limit",
     "resource_limit",
@@ -49,7 +51,16 @@ def summary(record: ExecutionRecord, now: datetime) -> dict[str, Any]:
         if a.started_at is not None
     )
     code = failure_code(run.failures[-1].code if run.failures else None)
+    factor_evaluation = None
+    if run.runner.name == "factor.evaluate":
+        inputs = json.loads(record.input_json)
+        factor_evaluation = {
+            "factor": inputs["factor"],
+            "horizon": inputs["parameters"]["horizon"],
+            "direction": inputs["parameters"]["direction"],
+        }
     return {
+        "factor_evaluation": factor_evaluation,
         "run_id": run.run_id,
         "operation": run.runner.name,
         "status": run.status.value,

@@ -31,7 +31,7 @@
 
 ## 当前页面
 
-当前 17 个 `page.tsx` 各出现一次。全部页面均为当前 canonical 页面。
+当前 19 个 `page.tsx` 各出现一次。全部页面均为当前 canonical 页面。
 
 | ID | 当前 URL | 当前 page 文件 | 当前行为 | 目标 URL | 目标可用性 | 页面类型 | 事实模块 | 策略 | 观察 | 测试 | 删除/实现任务 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -46,6 +46,9 @@
 | URL-PAGE-023 | `/research/instruments/[marketCode]/[symbol]` | `apps/web/src/app/(main)/research/instruments/[marketCode]/[symbol]/page.tsx` | 证券详情 | `/research/instruments/[marketCode]/[symbol]` | EXISTING | DETAIL | RESEARCH | KEEP | OBS-0 | TEST-KEEP | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-025 | `/quant/[workspace]` | `apps/web/src/app/(main)/quant/[workspace]/page.tsx` | 量化工作区框架 | `/quant/[workspace]` | EXISTING | WORKSPACE | QUANT | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-026 | `/quant/projects/new` | `apps/web/src/app/(main)/quant/projects/new/page.tsx` | 量化项目创建框架 | `/quant/projects/new` | EXISTING | WORKSPACE | QUANT | KEEP | OBS-0 | TEST-KEEP | 接入创建契约 |
+| URL-PAGE-039 | `/quant/factors` | `apps/web/src/app/(main)/quant/factors/page.tsx` | 因子目录 | `/quant/factors` | EXISTING | LIST | QUANT | KEEP | OBS-0 | TEST-KEEP | OS-P03-S01 |
+| URL-PAGE-040 | `/quant/factors/[name]` | `apps/web/src/app/(main)/quant/factors/[name]/page.tsx` | 公开因子定义与依赖 | `/quant/factors/[name]` | EXISTING | DETAIL | QUANT | KEEP | OBS-0 | TEST-KEEP | OS-P03-S01 |
+| URL-PAGE-041 | `/quant/factors/compare` | `apps/web/src/app/(main)/quant/factors/compare/page.tsx` | 固定因子评估比较与本人筛选 | `/quant/factors/compare` | EXISTING | DETAIL | QUANT | KEEP | OBS-0 | TEST-KEEP | OS-P03-S06 |
 | URL-PAGE-028 | `/portfolio/[workspace]` | `apps/web/src/app/(main)/portfolio/[workspace]/page.tsx` | 组合工作区框架 | `/portfolio/[workspace]` | EXISTING | WORKSPACE | PORTFOLIO | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-030 | `/risk/[workspace]` | `apps/web/src/app/(main)/risk/[workspace]/page.tsx` | 风险工作区框架 | `/risk/[workspace]` | EXISTING | WORKSPACE | RISK | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-032 | `/decisions/[workspace]` | `apps/web/src/app/(main)/decisions/[workspace]/page.tsx` | 决策工作区框架 | `/decisions/[workspace]` | EXISTING | WORKSPACE | DECISION | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
@@ -59,7 +62,7 @@
 | --- | --- | --- | --- | --- | --- |
 | URL-WS-RESEARCH-01 | `/research/projects`、`/research/materials`、`/research/evidence`、`/research/hypotheses`、`/research/events`、`/research/watchlists`、`/research/instruments` | 同当前 URL | RESEARCH | EXISTING | KEEP |
 | URL-WS-RESEARCH-02 | `/research/[unknown]` | 404 与所属模块恢复 | RESEARCH | EXISTING | 不静默 fallback |
-| URL-WS-QUANT-01 | `/quant/projects`、`/quant/experiments`、`/quant/models`、`/quant/artifacts` | 同当前 URL | QUANT | EXISTING | KEEP |
+| URL-WS-QUANT-01 | `/quant/projects`、`/quant/factors`、`/quant/experiments`、`/quant/models`、`/quant/artifacts` | 同当前 URL | QUANT | EXISTING | KEEP |
 | URL-WS-QUANT-02 | `/quant/[unknown]` | 404 与所属模块恢复 | QUANT | EXISTING | 不静默 fallback |
 | URL-WS-PORTFOLIO-01 | `/portfolio/accounts`、`/portfolio/positions`、`/portfolio/targets`、`/portfolio/performance` | 同当前 URL | PORTFOLIO | EXISTING | KEEP |
 | URL-WS-PORTFOLIO-02 | `/portfolio/[unknown]` | 404 与所属模块恢复 | PORTFOLIO | EXISTING | 不静默 fallback |
@@ -124,6 +127,7 @@
 | URL-SRC-013 | `apps/web/src/features/decisions/**` | 投资决策 | 建议、决定与外部事实 |
 | URL-SRC-014 | `apps/web/src/lib/**` | route builder | 输出已登记的根路径与参数 |
 | URL-SRC-015 | `apps/web/src/features/program-runs/**` | 风险运行控制台 | `/tasks/runs?runId=...#run-detail` 本人详情、重试来源与状态/游标参数；不新增旧路径兼容 |
+| URL-SRC-016 | `apps/web/src/features/factors/**` | 因子目录 | 使用因子目录、定义和 `/quant/factors/compare` 深链，数据检查进入标准数据页 |
 
 `/tasks/runs` 使用 `runId` 选中本人运行，`status` 筛选五态，`before` 为服务端分页游标；直接刷新保持选择。
 已有 `runStatus` 深链参数继续读取并在重新筛选时规范成 `status`。其他 `object` 领域尚未接入时显示明确说明，

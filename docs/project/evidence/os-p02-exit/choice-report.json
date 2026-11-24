@@ -1,0 +1,60 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "checks": [
+      {
+        "code": "ec4e44f8",
+        "rect": {
+          "left": 75.74569702148438,
+          "right": 136.59368896484375,
+          "parentLeft": 10,
+          "parentRight": 363.5903015136719,
+          "viewport": 390,
+          "document": 390
+        }
+      },
+      {
+        "code": "aba80b25",
+        "rect": {
+          "left": 75.74569702148438,
+          "right": 139.11720275878906,
+          "parentLeft": 10,
+          "parentRight": 363.5903015136719,
+          "viewport": 390,
+          "document": 390
+        }
+      }
+    ],
+    "selectedBoth": true
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "checks": [
+      {
+        "code": "ec4e44f8",
+        "rect": {
+          "left": 275.3570251464844,
+          "right": 335.8453063964844,
+          "parentLeft": 210,
+          "parentRight": 1180.89990234375,
+          "viewport": 1440,
+          "document": 1440
+        }
+      },
+      {
+        "code": "aba80b25",
+        "rect": {
+          "left": 275.3570251464844,
+          "right": 338.3538818359375,
+          "parentLeft": 210,
+          "parentRight": 1180.89990234375,
+          "viewport": 1440,
+          "document": 1440
+        }
+      }
+    ],
+    "selectedBoth": true
+  }
+]

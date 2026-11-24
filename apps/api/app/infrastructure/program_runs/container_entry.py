@@ -20,7 +20,7 @@ def supervise() -> dict[str, object] | None:
         Path("/candidate/storage", name).mkdir(exist_ok=True)
     os.chdir("/candidate/storage/work")
     resource.setrlimit(resource.RLIMIT_CPU, (limits["cpu_seconds"], limits["cpu_seconds"] + 1))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (limits["output_bytes"], limits["output_bytes"]))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (limits["file_bytes"], limits["file_bytes"]))
     command = [
         sys.executable,
         "-I",

@@ -1,0 +1,14 @@
+from pathlib import Path
+import json,sys
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103')
+sys.path.insert(0,str(repo/'apps/api'))
+from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
+from app.application.quant_gateway import QuantDatasetRequest
+values=json.loads((qa/'s05_real_quality-build.json').read_text())['input_snapshot']
+try:
+ result=WealthQuantGateway(runtime_root=qa/'quant').create_dataset(QuantDatasetRequest(json.dumps(values,ensure_ascii=False,sort_keys=True,separators=(',',':'))))
+ (qa/'host-diagnostic.json').write_text(json.dumps(dict(result),ensure_ascii=False,indent=2));print('同一固定输入在宿主公共契约调用成功；继续核对容器挂载和资源边界。')
+except Exception as error:
+ import traceback
+ (qa/'dataset-diagnostic.txt').write_text(''.join(traceback.format_exception(error)))
+ print(type(error).__name__,str(error),'cause',repr(error.__cause__))

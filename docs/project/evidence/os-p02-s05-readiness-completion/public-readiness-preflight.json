@@ -1,0 +1,96 @@
+{
+  "standard": {
+    "dataset_id": "sha256:b6e1fbc3c65493b89a2e08019ec30c4c652a36d44aaadc106f1c8d74015031a3",
+    "policy": {
+      "minimum_coverage": 0.95,
+      "minimum_eligible_samples_per_year": 1,
+      "require_complete_history": false
+    },
+    "ready": true,
+    "require_ready_passed": true,
+    "checks": [
+      {
+        "year": 2026,
+        "feature": "book_to_price",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      },
+      {
+        "year": 2026,
+        "feature": "close_to_moving_average_5d",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      },
+      {
+        "year": 2026,
+        "feature": "total_return_1d",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      }
+    ],
+    "exclusion_counts": {},
+    "blockers": [],
+    "warnings": [
+      "存在当前重述来源：['adjustment_factors', 'daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_adjustment_factors_raw', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+    ]
+  },
+  "complete_history": {
+    "dataset_id": "sha256:b6e1fbc3c65493b89a2e08019ec30c4c652a36d44aaadc106f1c8d74015031a3",
+    "policy": {
+      "minimum_coverage": 0.95,
+      "minimum_eligible_samples_per_year": 1,
+      "require_complete_history": true
+    },
+    "ready": false,
+    "require_ready_passed": false,
+    "checks": [
+      {
+        "year": 2026,
+        "feature": "book_to_price",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      },
+      {
+        "year": 2026,
+        "feature": "close_to_moving_average_5d",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      },
+      {
+        "year": 2026,
+        "feature": "total_return_1d",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      }
+    ],
+    "exclusion_counts": {},
+    "blockers": [
+      "存在当前重述来源：['adjustment_factors', 'daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_adjustment_factors_raw', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+    ],
+    "warnings": []
+  }
+}

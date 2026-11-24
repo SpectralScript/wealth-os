@@ -1,6 +1,12 @@
 # WealthQuant 消费契约与接入处置
 
-P02-S06 当前更新：仍为 36 个方法、58 处命名调用、4 条旧派发，准入 12、旧端口阻断 24；无新增生产调用或 Worker。新增合成 A/B 公共契约探针，精确 A 查询保持不变，但 Dataset 自动装配消费修订 B，INPUT-G01/02 继续阻断完整输入与真实闭环；见[本轮验收卡](wealth-os-real-data-acceptance.md)。审阅后仅更新该测试文件摘要，未扩大准入。
+P02-S05 补全当前状态：40 个 Gateway 方法、64 处命名调用、16 个准入方法、24 个旧端口阻断、4 条旧派发。新增 inspect_dataset/require_dataset_ready，原样投影公共质量并通过同一 Worker 验证固定输入；冻结策略、资源/权限边界、真实运行与最终验收见[补全记录](wealth-os-input-readiness-completion.md)。后续段落保留对应历史时点，不作为当前完成状态。
+
+P02-S04 补全历史状态：38 个 Gateway 方法、61 处命名调用、14 个准入方法、24 个旧端口阻断和 4 条旧派发。新增 create_dataset/read_dataset，data.prepare v2 冻结有限公共计划组；复用同一 ProgramRun/Worker，公共算法与技术 writer 全部留在 WealthQuant。固定版本、跨目录恢复、真实 Dataset 和 Chrome 通过，见[补全记录](wealth-os-fixed-dataset-completion.md)。以下记录描述相应交付时点，当前以本文顶部 S05 补全与机器清单为准。
+
+P02-S06 续验：36 方法、58 命名调用、12 准入及平台 Worker 均未扩展。经用户授权由公共维护调用取得真实 TuShare 小归档，现有 Worker 离线发布与直接版本一致，12 字段 Query/Gateway/HTTP/Chrome 对齐；归档失败、原计划恢复及双视口通过。输入检查页只修正表格最小宽度并登记摘要。INPUT-G01/02、同范围新观察选择及真实修订场景仍阻断完整轮次，见[当前续验](wealth-os-real-data-followup.md)。
+
+P02-S06 首次前置记录：仍为 36 个方法、58 处命名调用、4 条旧派发，准入 12、旧端口阻断 24；无新增生产调用或 Worker。新增合成 A/B 公共契约探针，精确 A 查询保持不变，但 Dataset 自动装配消费修订 B，INPUT-G01/02 继续阻断完整输入与真实闭环；见[首次验收卡](wealth-os-real-data-acceptance.md)。当时审阅后仅更新该测试文件摘要，未扩大准入。
 
 P02-S05 当前更新：36 个方法、58 处命名调用、4 条旧派发；准入 12、旧端口阻断 24。新增 `inspect_data_version` 仅在受管小命名空间投影公共 `DataLineageGraph`、采集记录和根版本内容回读；不复制 readiness/覆盖/缺失算法。宿主检查本人配置影响及恢复入口，固定 Dataset 的 INPUT-G01/02 仍阻断完整 S05，见[当前交付](wealth-os-input-readiness.md)。
 

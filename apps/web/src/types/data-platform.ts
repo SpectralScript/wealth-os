@@ -32,3 +32,4 @@ export type InputConfigurationOptionsRead = OpenApiSchemas["InputConfigurationOp
 export type InputConfigurationPageRead = OpenApiSchemas["InputConfigurationPageRead"];
 export type InputDefinitionRead = OpenApiSchemas["InputDefinitionRead"];
 export type InputInspectionRead = OpenApiSchemas["InputInspectionRead"];
+export type DatasetMaterializationRead = OpenApiSchemas["DatasetMaterializationRead"];

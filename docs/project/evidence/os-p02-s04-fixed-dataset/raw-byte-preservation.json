@@ -1,0 +1,37 @@
+{
+  "api-full.xml": {
+    "stored_file": "api-full.xml.gz",
+    "original_bytes": 129418,
+    "original_sha256": "4bb3c90b52091318eaa12425d2bd9cdf97d9ed3104506a510b19b3ee697cf8b9",
+    "compressed_sha256": "9e3fea6373e0e7c4031775441c5ae5a429236173265a384d887e525dd9aa043c",
+    "original_bytes_preserved": true
+  },
+  "api-full.txt": {
+    "stored_file": "api-full.txt.gz",
+    "original_bytes": 13442,
+    "original_sha256": "7c56232165bbf2d1bef43dada2e8508168dcedcc065ed8efed7ffb8b96b826a4",
+    "compressed_sha256": "e3fa70f45be8b941be8354d8ec3e37a75c2c3e696274e7a694a18195cb0b207f",
+    "original_bytes_preserved": true
+  },
+  "api-final.xml": {
+    "stored_file": "api-final.xml.gz",
+    "original_bytes": 118327,
+    "original_sha256": "7f6bfadd830c82fdf5f9165b2e6e5a7fb38143fd37591708f60c200dc0a38b80",
+    "compressed_sha256": "46d65183dd0a99727bd0f7b858ecb8a1dbebdd4e869ebb5dcb8ba762502d942b",
+    "original_bytes_preserved": true
+  },
+  "api-final.txt": {
+    "stored_file": "api-final.txt.gz",
+    "original_bytes": 2209,
+    "original_sha256": "d0313745b3678dce784ecbadeb584e0cf7bc328273a1eb737ef47289310da255",
+    "compressed_sha256": "263cc2dea2beee339fbd9f495172de13b0c7a57e7ad7846524eb2601e5a9b859",
+    "original_bytes_preserved": true
+  },
+  "web-build.txt": {
+    "stored_file": "web-build.txt.gz",
+    "original_bytes": 2292,
+    "original_sha256": "d14ea17f70b13f6835f1f14349a38d04829a25ffdeec9a162e3c44b99514238b",
+    "compressed_sha256": "24518e21285e8da6d3be9547792fb0059f327f6b7247cef3ab2903c81702c2ee",
+    "original_bytes_preserved": true
+  }
+}

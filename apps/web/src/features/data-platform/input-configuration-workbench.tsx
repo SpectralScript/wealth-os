@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
+import { FixedDatasetPanel } from "@/features/data-platform/fixed-dataset-panel";
 import { InputInspectionPanel } from "@/features/data-platform/input-inspection-panel";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import type { DataPlatformClient } from "@/lib/api/data-platform";
@@ -49,7 +50,7 @@ function Workbench({ client, cacheScope, onPrepare, onBrowse }: { client: DataPl
   if (options.isPending || versions.isPending) return <LoadingState>正在读取公共定义和授权版本</LoadingState>;
   if (options.isError || versions.isError) return <DataPlatformErrorState error={options.error ?? versions.error} onRetry={() => { void options.refetch(); void versions.refetch(); }} />;
   return <div className="flex min-w-0 flex-col gap-6">
-    <Alert><AlertTitle>冻结配置与使用准入分别核对</AlertTitle><AlertDescription>保存所选来源、定义和范围后，可重新核对同一输入。Dataset 构建及模型、策略、因子执行当前受桥接限制，保存配置不会启动计算。</AlertDescription></Alert>
+    <Alert><AlertTitle>冻结配置与使用准入分别核对</AlertTitle><AlertDescription>保存所选来源、定义和范围后，可重新核对同一输入。依赖完整时可另行通过 Worker 构建固定 Dataset；保存配置不会启动计算，研究质量与因子用途分别准入。</AlertDescription></Alert>
     <section className="flex min-w-0 flex-col gap-3" aria-label="本人冻结配置">
       <h3 className="font-semibold">本人冻结配置</h3>
       {saved.isPending ? <LoadingState>正在读取已冻结配置</LoadingState> : saved.isError ? <DataPlatformErrorState error={saved.error} onRetry={() => void saved.refetch()} /> : saved.data.items.length ? <>
@@ -59,12 +60,20 @@ function Workbench({ client, cacheScope, onPrepare, onBrowse }: { client: DataPl
     </section>
     {configurationId ? <section className="flex min-w-0 flex-col gap-4" aria-label="冻结输入回读">
       {frozen.isFetching ? <LoadingState>正在核对冻结输入</LoadingState> : null}
-      {frozen.isError ? <DataPlatformErrorState error={frozen.error} onRetry={() => void frozen.refetch()} /> : !frozen.isFetching && frozen.data ? <FrozenConfiguration key={frozen.data.id} result={frozen.data} onBrowse={onBrowse} client={client} cacheScope={cacheScope} onPrepare={onPrepare} onFreeze={() => setConfigurationId("")} onSelect={setConfigurationId} /> : null}
+      {frozen.isError ? <DataPlatformErrorState error={frozen.error} onRetry={() => void frozen.refetch()} /> : frozen.data ? <FrozenConfiguration canBuild={options.data.can_freeze} key={frozen.data.id} result={frozen.data} onBrowse={onBrowse} client={client} cacheScope={cacheScope} onPrepare={onPrepare} onFreeze={() => setConfigurationId("")} onSelect={setConfigurationId} /> : null}
       <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={frozen.isFetching} onClick={() => void frozen.refetch()}>核对并回读配置</Button>{options.data.can_freeze ? <Button onClick={() => setConfigurationId("")}>冻结新配置</Button> : null}</div>
     </section> : options.data.can_freeze ? <section className="flex min-w-0 flex-col gap-4" aria-label="新输入配置">
       <Separator />
       {!versions.data.items.length ? <EmptyState title="暂无可配置的授权版本" action={<Button onClick={onPrepare}>准备日行情</Button>}>先通过数据准备或受信任登记取得精确版本，再冻结输入。</EmptyState> : <>
-        <Field><FieldLabel htmlFor="input-reference">固定来源版本</FieldLabel><Select value={referenceId} disabled={busy} onValueChange={setSelected}><SelectTrigger id="input-reference"><SelectValue placeholder="选择授权版本" /></SelectTrigger><SelectContent><SelectGroup>{versions.data.items.map((ref) => <SelectItem key={ref.id} value={ref.id}>{ref.label} · {ref.version_id.slice(0, 19)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
+        <Field>
+          <FieldLabel htmlFor="input-reference">固定来源版本</FieldLabel>
+          <Select value={referenceId} disabled={busy} onValueChange={setSelected}>
+            <SelectTrigger id="input-reference"><SelectValue placeholder="选择授权版本" /></SelectTrigger>
+            <SelectContent className="max-w-[var(--radix-select-content-available-width)]"><SelectGroup>{versions.data.items.map((ref) => (
+              <SelectItem key={ref.id} value={ref.id} className="whitespace-normal">引用 {ref.id.slice(0, 8)} · {ref.label} · {ref.version_id.slice(0, 19)}</SelectItem>
+            ))}</SelectGroup></SelectContent>
+          </Select>
+        </Field>
         <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || versionCursors.length === 1} onClick={() => { setSelected(""); setVersionCursors(versionCursors.slice(0, -1)); }}>上一组来源</Button><Button variant="outline" disabled={busy || !versions.data.next_cursor} onClick={() => { setSelected(""); setVersionCursors([...versionCursors, versions.data.next_cursor]); }}>下一组来源</Button><Button variant="ghost" disabled={busy} onClick={() => { void versions.refetch(); void version.refetch(); }}>刷新来源</Button></div>
         {version.isPending ? <LoadingState>正在核对固定来源</LoadingState> : version.isError ? <DataPlatformErrorState error={version.error} onRetry={() => void version.refetch()} /> : <ConfigurationForm key={referenceId} detail={version.data} options={options.data} client={client} onBusy={setBusy} onFrozen={(result) => { void queryClient.invalidateQueries({ queryKey: ["input-configurations", cacheScope] }); setConfigurationId(result.id); }} />}
       </>}
@@ -83,6 +92,7 @@ function ConfigurationForm({ detail, options, client, onFrozen, onBusy }: { deta
   const [history, setHistory] = useState<InputConfigurationCreate["required_history_mode"]>("current_restated");
   const [revision, setRevision] = useState<InputConfigurationCreate["revision_view"]>("latest_within_version");
   const [asOf, setAsOf] = useState("");
+  const [readinessProfile, setReadinessProfile] = useState<"standard" | "complete_history">("standard");
   const [validation, setValidation] = useState<string | null>(null);
   const save = useMutation({ mutationFn: (body: InputConfigurationCreate) => client.freezeInputConfiguration(body), onSuccess: onFrozen, onMutate: () => onBusy(true), onSettled: () => onBusy(false), retry: false });
   const definitions = options.items.filter((item) => item.kind === "universes" && item.name === universe || item.kind === "features" && features.includes(item.name) || item.kind === "labels" && item.name === label);
@@ -94,7 +104,7 @@ function ConfigurationForm({ detail, options, client, onFrozen, onBusy }: { deta
       const entities = symbols.split(",").map((s) => s.trim()).filter(Boolean);
       if (!/^[a-z][a-z0-9_-]{0,63}$/.test(name) || !entities.length || entities.length > 2 || new Set(entities).size !== entities.length || entities.some((s) => !/^\d{6}\.(SH|SZ)$/.test(s))) { setValidation("请填写有效配置名称和 1 至 2 个不同的沪深证券代码。"); return; }
       if (!start || !end || start >= end || start.slice(0, 7) !== new Date(new Date(`${end}T00:00:00Z`).getTime() - 86400000).toISOString().slice(0, 7)) { setValidation("请选择左闭右开的有效单月日期范围。"); return; }
-      save.mutate({ name, reference_id: detail.reference.id, symbols: entities, start, end, universe, features, labels: label === "none" ? [] : [label], required_history_mode: history, revision_view: revision, as_of: revision === "point_in_time" ? asOf || null : null });
+      save.mutate({ name, reference_id: detail.reference.id, symbols: entities, start, end, universe, features, labels: label === "none" ? [] : [label], required_history_mode: history, revision_view: revision, as_of: revision === "point_in_time" ? asOf || null : null, readiness_profile: readinessProfile });
     }}>
       <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <Field><FieldLabel htmlFor="input-name">配置名称</FieldLabel><Input id="input-name" value={name} disabled={save.isPending} onChange={(event) => setName(event.target.value)} /><FieldDescription>小写字母开头，可含数字、下划线和短横线；最多 64 字符。</FieldDescription></Field>
@@ -105,6 +115,7 @@ function ConfigurationForm({ detail, options, client, onFrozen, onBusy }: { deta
         <Field><FieldLabel htmlFor="input-label">标签定义</FieldLabel><Select value={label} disabled={save.isPending} onValueChange={setLabel}><SelectTrigger id="input-label"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="none">无标签</SelectItem>{options.items.filter((item) => item.kind === "labels").map((item) => <SelectItem key={item.name} value={item.name}>{definitionLabels[item.name] ?? item.name}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
         <FieldSet className="sm:col-span-2"><FieldLegend>特征定义（可不选）</FieldLegend><FieldGroup>{options.items.filter((item) => item.kind === "features").map((item) => <Field orientation="horizontal" key={item.name}><Checkbox id={`input-feature-${item.name}`} checked={features.includes(item.name)} disabled={save.isPending} onCheckedChange={(checked) => setFeatures((values) => checked === true ? [...values, item.name] : values.filter((name) => name !== item.name))} /><FieldLabel htmlFor={`input-feature-${item.name}`}>{definitionLabels[item.name] ?? item.name}</FieldLabel></Field>)}</FieldGroup></FieldSet>
         <Field><FieldLabel htmlFor="input-history">历史要求</FieldLabel><Select value={history} disabled={save.isPending} onValueChange={(value) => setHistory(value as typeof history)}><SelectTrigger id="input-history"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="current_restated">接受当前重述</SelectItem><SelectItem value="complete">要求完整历史</SelectItem></SelectGroup></SelectContent></Select></Field>
+        <Field><FieldLabel htmlFor="input-readiness-policy">冻结质量策略</FieldLabel><Select value={readinessProfile} disabled={save.isPending} onValueChange={(value) => setReadinessProfile(value as typeof readinessProfile)}><SelectTrigger id="input-readiness-policy"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="standard">公共标准策略</SelectItem><SelectItem value="complete_history">公共标准策略并要求完整历史</SelectItem></SelectGroup></SelectContent></Select><FieldDescription>需先准备完整依赖组，才能冻结质量策略并构建 Dataset。策略仅检查股票池与特征；标签成熟度和 PIT 用途另行核验。公共最低覆盖率：{options.readiness_policies?.[readinessProfile] ? `${Number(options.readiness_policies[readinessProfile].minimum_coverage) * 100}%` : "未提供"}；每年最低合格样本：{String(options.readiness_policies?.[readinessProfile]?.minimum_eligible_samples_per_year ?? "未提供")}。</FieldDescription></Field>
         <Field><FieldLabel htmlFor="input-revision">输入修订视图</FieldLabel><Select value={revision} disabled={save.isPending} onValueChange={(value) => setRevision(value as typeof revision)}><SelectTrigger id="input-revision"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="latest_within_version">版本内最新修订</SelectItem><SelectItem value="point_in_time">指定可知时点</SelectItem></SelectGroup></SelectContent></Select></Field>
         {revision === "point_in_time" ? <Field className="sm:col-span-2"><FieldLabel htmlFor="input-asof">输入可知时点（含时区）</FieldLabel><Input id="input-asof" value={asOf} disabled={save.isPending} placeholder="2026-10-20T08:00:00Z" onChange={(event) => setAsOf(event.target.value)} /><FieldDescription>须选择完整历史；当前重述版本将明确拒绝。</FieldDescription></Field> : null}
       </FieldGroup>
@@ -118,17 +129,17 @@ function ConfigurationForm({ detail, options, client, onFrozen, onBusy }: { deta
   </>;
 }
 
-function FrozenConfiguration({ result, onBrowse, client, cacheScope, onPrepare, onFreeze, onSelect }: { result: InputConfigurationRead; onBrowse: () => void; client: DataPlatformClient; cacheScope: string; onPrepare: () => void; onFreeze: () => void; onSelect: (id: string) => void }) {
+function FrozenConfiguration({ canBuild, result, onBrowse, client, cacheScope, onPrepare, onFreeze, onSelect }: { canBuild: boolean; result: InputConfigurationRead; onBrowse: () => void; client: DataPlatformClient; cacheScope: string; onPrepare: () => void; onFreeze: () => void; onSelect: (id: string) => void }) {
   const { snapshot } = result;
   const [inspect, setInspect] = useState(false);
   return <div className="flex min-w-0 flex-col gap-4" aria-live="polite">
-    <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">配置已冻结 · {result.name}</h3><Badge variant="secondary">仅本人可见</Badge><Badge variant="outline">Dataset 构建受阻</Badge></div>
+    <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">配置已冻结 · {result.name}</h3><Badge variant="secondary">仅本人可见</Badge><Badge variant="outline">{result.dataset_status === "saved" ? "Dataset 已保存" : result.dataset_status === "ready_to_build" ? "依赖已绑定" : "缺少完整依赖"}</Badge></div>
     <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">证券范围</dt><dd>{snapshot.selection.symbols.join("、")}</dd></div><div><dt className="text-muted-foreground">日期范围（左闭右开）</dt><dd>{snapshot.selection.start} 至 {snapshot.selection.end}</dd></div><div><dt className="text-muted-foreground">历史模式</dt><dd>{snapshot.history_mode}</dd></div><div><dt className="text-muted-foreground">公共数据规格</dt><dd>{snapshot.data_name}</dd></div></dl>
     <p className="break-all font-mono text-xs">配置身份：{result.configuration_hash}</p><p className="break-all font-mono text-xs">来源版本：{snapshot.version_id}</p>
-    <Alert><AlertTitle>当前使用边界</AlertTitle><AlertDescription><ul className="flex list-disc flex-col gap-2 pl-4">{result.blockers.map((blocker) => <li key={blocker.code}>{blocker.message}（{blocker.owner} · {blocker.code}）</li>)}</ul></AlertDescription></Alert>
+    {result.blockers.length ? <Alert><AlertTitle>当前使用边界</AlertTitle><AlertDescription><ul className="flex list-disc flex-col gap-2 pl-4">{result.blockers.map((blocker) => <li key={blocker.code}>{blocker.message}（{blocker.owner} · {blocker.code}）</li>)}</ul></AlertDescription></Alert> : null}
     <DefinitionDetails definitions={snapshot.definitions} />
     <details className="min-w-0 text-sm"><summary className="cursor-pointer">查看来源与冻结证据</summary><dl className="mt-3 flex flex-col gap-2 break-all font-mono text-xs"><dt>产品码与规格身份</dt><dd>{snapshot.item_code} · {snapshot.schema_hash}</dd><dt>来源与准备运行</dt><dd>{snapshot.source_names.join("、")} · {snapshot.source_binding?.preparation_run_id ?? "独立合成契约样本"}</dd><dt>查询与源码环境</dt><dd>{snapshot.query_hash}<br />{snapshot.source_identity}</dd></dl></details>
-    <div className="flex flex-wrap gap-2"><Button disabled>构建 Dataset（尚未准入）</Button><Button variant="outline" onClick={onBrowse}>浏览固定来源数据</Button></div>
+    <FixedDatasetPanel result={result} client={client} cacheScope={cacheScope} canBuild={canBuild} /><Button variant="outline" className="w-fit" onClick={onBrowse}>浏览固定来源数据</Button>
     <Button variant="outline" className="w-fit" aria-expanded={inspect} aria-controls="input-inspection" onClick={() => setInspect(!inspect)}>{inspect ? "收起输入检查" : "检查就绪、质量与血缘"}</Button>
     {inspect ? <InputInspectionPanel client={client} configurationId={result.id} cacheScope={cacheScope} onPrepare={onPrepare} onFreeze={onFreeze} onSelect={onSelect} /> : null}
   </div>;

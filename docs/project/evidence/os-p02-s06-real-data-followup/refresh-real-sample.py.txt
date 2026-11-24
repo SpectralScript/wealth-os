@@ -1,0 +1,26 @@
+from pathlib import Path
+from datetime import date,datetime,UTC
+import hashlib,json,shutil,sys
+r=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');q=Path('/private/tmp/wealth-os-p02-s06-resume-qa');o=Path('/private/tmp/wealth-os-p02-s06-resume');sys.path.insert(0,str(r/'apps/api'))
+from wealth_quant import WorkspaceConfig,open_workspace
+from wealth_quant.data import RawDataRequest
+from wealth_quant.providers.tushare import TushareConfig
+from app.application.quant_gateway import QuantFixedDataQuery
+from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
+from app.infrastructure.wealth_quant.data_preparation import preflight
+base=json.loads((o/'real-acquisition.json').read_text());a=q/'real-observation-a';b=q/'real-observation-b';assert not b.exists();before={str(p.relative_to(a)):hashlib.sha256(p.read_bytes()).hexdigest() for p in a.rglob('*') if p.is_file()};shutil.copytree(a,b)
+request=RawDataRequest('daily_prices',('000001.SZ',),date(2026,9,1),date(2026,9,4))
+result={'synthetic':False,'started_at':datetime.now(UTC).isoformat(),'request':request.to_canonical_value(),'maximum_attempts':1,'timeout_seconds':10,'credential_values_recorded':False,'platform_b_admitted':False}
+try:
+ with open_workspace(WorkspaceConfig(root=b,raw_maximum_age=None,tushare=TushareConfig(env_file=r.parent/'wealth-quant/.env',maximum_attempts=1,timeout_seconds=10,requests_per_minute=10),environment={'execution_environment_id':base['source_identity']})) as ws:
+  plan=ws.raw.prepare(request,mode='refresh');published=ws.raw.publish(plan);info=ws.data.describe(published.version.version_id)
+  result.update(status='acquired',plan_id=str(plan.plan_id),version_id=str(published.version.version_id),source_snapshots=[{'snapshot_id':str(s.snapshot_id),'retrieved_at':s.retrieved_at.isoformat(),'rows':s.row_count} for s in info.lineage.sources])
+ preflight(b)
+ query=QuantFixedDataQuery(version_id=base['version_id'],range_field='trade_date',range_start=date(2026,9,1),range_end=date(2026,9,4),columns=('symbol','trade_date','open','high','low','close','volume','turnover'))
+ from dataclasses import replace
+ gateway_a=WealthQuantGateway(runtime_root=a);gateway_b=WealthQuantGateway(runtime_root=b);original=gateway_a.query_data_version(query);old_in_b=gateway_b.query_data_version(query);new=gateway_b.query_data_version(replace(query,version_id=result['version_id']))
+ assert original==old_in_b and original.version_id!=new.version_id
+ assert before=={str(p.relative_to(a)):hashlib.sha256(p.read_bytes()).hexdigest() for p in a.rglob('*') if p.is_file()}
+ result.update(a_plan_id=base['plan_id'],a_version_id=base['version_id'],a_preserved_in_original_and_refreshed_archive=True,a_query_hash=original.query_hash,b_query_hash=new.query_hash,selected_rows=len(new.rows),market_values_changed=tuple(dict(row) for row in original.rows)!=tuple(dict(row) for row in new.rows),interpretation='两次真实来源观察；内容是否发生市场修订以 market_values_changed 为准，不手工构造价格变化。')
+except Exception as exc:result.update(status='failed',error_type=type(exc).__name__,error_code=getattr(exc,'code',None),message='公共刷新或固定回读失败；未记录底层请求或凭证。')
+result['finished_at']=datetime.now(UTC).isoformat();(o/'real-refresh.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');print(json.dumps(result,ensure_ascii=False));raise SystemExit(0 if result['status']=='acquired' else 1)

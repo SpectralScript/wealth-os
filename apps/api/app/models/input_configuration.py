@@ -22,3 +22,15 @@ class InputConfiguration(Base):
     configuration_hash: Mapped[str] = mapped_column(String(71), nullable=False)
     snapshot_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_china)
+
+
+class InputDatasetBinding(Base):
+    """已完成作业的宿主引用；技术 Dataset 和正文仍由 WealthQuant 保存。"""
+
+    __tablename__ = "input_dataset_bindings"
+
+    configuration_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    dataset_id: Mapped[str] = mapped_column(String(71), nullable=False)
+    workspace_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_china)

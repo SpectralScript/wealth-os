@@ -1,0 +1,50 @@
+{
+  "status": "passed",
+  "chrome": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "total": 173,
+  "available": 133,
+  "blocked": 40,
+  "sample": {
+    "factor": {
+      "name": "book_to_price",
+      "description": "市净率倒数。",
+      "definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+      "availability_reason": null
+    },
+    "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+    "dependencies": [
+      {
+        "column": "price_to_book",
+        "sources": [
+          "daily_indicators"
+        ],
+        "frequency": "daily",
+        "observation_lag_sessions": 1
+      }
+    ]
+  },
+  "expected_http_errors": [
+    401,
+    404,
+    503
+  ],
+  "unexpected_console_errors": [],
+  "checks": [
+    "匿名目录和详情均返回 401，实际 viewer 可读该源码的目录。",
+    "导航、分页、搜索、筛选、空态恢复和键盘打开受限定义通过。",
+    "实际详情的公共摘要、源码身份、字段和依赖与鉴权 API 一致。",
+    "模拟一次本地 503 后读取恢复，真实未知因子返回 404 并提供目录入口。",
+    "390px 移动视口用实际 viewer 访问详情深链与目录，未产生页面横向溢出。"
+  ]
+}

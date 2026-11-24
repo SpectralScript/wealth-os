@@ -14,3 +14,40 @@ export type SavedResult = {
 };
 export type DataPreparationSubmission = OpenApiSchemas["DataPreparationCreate"];
 export type DataPreparationOptions = OpenApiSchemas["DataPreparationOptionsRead"];
+
+export type FactorICPoint = {
+  cross_section: string;
+  horizon: 1 | 5;
+  ic: number;
+  rank_ic: number;
+  observation_count: number;
+};
+
+export type FactorGroupPoint = {
+  cross_section: string;
+  horizon: 1 | 5;
+  returns_by_group: Record<string, number>;
+  long_short_return: number;
+};
+
+export type FactorDiagnosticResult = {
+  input: { parameters: { horizon: 1 | 5; direction: -1 | 1; groups: number } };
+  summary: {
+    ic: number | null;
+    rank_ic: number | null;
+    icir: number | null;
+    rank_icir: number | null;
+    paired_count: number;
+    ic_section_count: number;
+    ic_observation_count: number;
+    long_short_return: number | null;
+    monotonicity: number | null;
+    group_section_count: number;
+    monotonicity_section_count: number;
+  };
+  ic_series: FactorICPoint[];
+  group_series: FactorGroupPoint[];
+  excluded_sections: Record<string, string>;
+};
+
+export const factorResultContract = "wealth-os.factor-evaluation-result/v1";

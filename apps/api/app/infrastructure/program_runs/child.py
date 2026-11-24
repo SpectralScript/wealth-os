@@ -32,6 +32,11 @@ def run() -> dict[str, object]:
     sys.path.insert(0, str(api_root))
     from app.application.quant_gateway import (
         QuantDataPreparationRequest,
+        QuantDatasetInspectionRequest,
+        QuantDatasetNotReadyError,
+        QuantDatasetRequest,
+        QuantFactorEvaluationRequest,
+        QuantFactorNoSamplesError,
         QuantGatewayArtifactError,
         QuantGatewayDependencyError,
         QuantGatewayIncompatibleError,
@@ -57,37 +62,76 @@ def run() -> dict[str, object]:
             return {"error": "environment_mismatch"}
         gateway = WealthQuantGateway(
             runtime_root="/data-root"
-            if profile["operation"] == "data.prepare"
+            if profile["operation"]
+            in {"data.prepare", "dataset.create", "dataset.check", "factor.evaluate"}
             else "/candidate/storage/work",
             environment_root=environment,
             expected_environment_id=profile["execution_environment_id"],
         )
+        factor_evaluation = profile["operation"] == "factor.evaluate"
         io = payload.get("artifact_request")
         if io:
             from datetime import datetime
 
+            save = gateway.save_factor_result if factor_evaluation else gateway.save_risk_result
+            read = gateway.read_factor_result if factor_evaluation else gateway.read_risk_result
             if io["action"] == "save":
-                reference = gateway.save_risk_result(
+                reference = save(
                     io["value"],
                     store_root=Path("/result-store"),
                     created_at=datetime.fromisoformat(io["created_at"]),
                     metadata=io["metadata"],
                 )
                 # 写后由公共 reader 核验，不以 writer 返回引用冒充落盘成功。
-                if (
-                    gateway.read_risk_result(reference, store_root=Path("/result-store"))
-                    != io["value"]
-                ):
+                if read(reference, store_root=Path("/result-store")) != io["value"]:
                     return {"error": "artifact_invalid"}
                 return {"artifact_reference": reference}
             if io["action"] == "read":
-                return {
-                    "artifact_payload": gateway.read_risk_result(
-                        io["reference"], store_root=Path("/result-store")
-                    )
-                }
+                return {"artifact_payload": read(io["reference"], store_root=Path("/result-store"))}
             return {"error": "artifact_invalid"}
         values = payload["input"]
+        if factor_evaluation:
+            from app.domain.risk_execution import canonical
+
+            return {
+                "result": gateway.evaluate_factor(QuantFactorEvaluationRequest(canonical(values)))
+            }
+        if profile["operation"] == "dataset.check":
+            from app.domain.dataset_readiness import require_frozen_policy
+            from app.domain.risk_execution import canonical
+
+            report = gateway.require_dataset_ready(
+                QuantDatasetInspectionRequest(
+                    values["dataset_id"],
+                    values["workspace_key"],
+                    canonical(require_frozen_policy(values["configuration"])),
+                )
+            )
+            return {
+                "result": {
+                    "contract": "wealth-os.dataset-check-result/v1",
+                    "configuration_id": values["configuration_id"],
+                    "configuration_hash": values["configuration_hash"],
+                    "dataset_id": report["dataset_id"],
+                    "snapshot_id": report["snapshot_id"],
+                    "policy_hash": values["policy_hash"],
+                    "source_identity": report["source_identity"],
+                    "scope": "universe_features",
+                    "ready": True,
+                }
+            }
+        if profile["operation"] == "dataset.create":
+            return {
+                "result": dict(
+                    gateway.create_dataset(
+                        QuantDatasetRequest(
+                            json.dumps(
+                                values, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                            )
+                        )
+                    )
+                )
+            }
         if profile["operation"] == "data.prepare":
             return {
                 "result": dict(
@@ -117,6 +161,10 @@ def run() -> dict[str, object]:
                 "variance_contributions": dict(result.variance_contributions),
             }
         }
+    except QuantFactorNoSamplesError:
+        return {"error": "factor_no_samples"}
+    except QuantDatasetNotReadyError:
+        return {"error": "input_not_ready"}
     except QuantGatewayArtifactError:
         return {"error": "artifact_invalid"}
     except QuantGatewayInputError:

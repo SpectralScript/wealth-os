@@ -46,6 +46,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     title: "量化分析",
     workspaces: [
       { value: "projects", label: "量化项目", href: "/quant/projects", description: "组织研究目标、数据版本与候选方案。" },
+      { value: "factors", label: "因子目录", href: "/quant/factors", description: "查看公开因子定义、计算参数和数据依赖。" },
       { value: "experiments", label: "实验与回测", href: "/quant/experiments", description: "运行、比较和恢复可复现实验。" },
       { value: "models", label: "模型评估", href: "/quant/models", description: "核对样本外、成本、容量与稳定性。" },
       { value: "artifacts", label: "制品", href: "/quant/artifacts", description: "查看代码、参数、环境和结果 fingerprint。" },

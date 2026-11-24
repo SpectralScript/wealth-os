@@ -25,8 +25,10 @@ import type {
   InputConfigurationOptionsRead,
   InputConfigurationPageRead,
   InputInspectionRead,
+  DatasetMaterializationRead,
   QuantDataSnapshotRead,
 } from "@/types/data-platform";
+import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 type QueryValue = boolean | number | string | null | undefined;
 type QueryParams = Record<string, QueryValue>;
@@ -157,9 +159,34 @@ export class DataPlatformClient {
     return this.request<InputConfigurationRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}`, { signal });
   }
 
-  inspectInputConfiguration(id: string, cursor?: string | null, signal?: AbortSignal) {
+  materializeInputConfiguration(id: string, key: string) {
+    return this.request<DatasetMaterializationRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}/materialize`, { method: "POST", headers: { "Idempotency-Key": key } });
+  }
+
+  getFactorValues(configuration: string, factor: string, signal?: AbortSignal) {
+    return this.request<OpenApiSchemas["FactorValuesRead"]>(
+      `/api/v1/data/input-configurations/${encodeURIComponent(configuration)}/factor-values/${encodeURIComponent(factor)}`,
+      { signal },
+    );
+  }
+
+  submitFactorEvaluation(id: string, body: OpenApiSchemas["FactorEvaluationCreate"], key: string) {
+    return this.request<DatasetMaterializationRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}/factor-evaluations`, {
+      method: "POST", body, headers: { "Idempotency-Key": key },
+    });
+  }
+
+  getInputDatasetRun(id: string, signal?: AbortSignal) {
+    return this.request<OpenApiSchemas["RiskExecutionRead"]>(`/api/v1/program-runs/${encodeURIComponent(id)}`, { signal });
+  }
+
+  checkInputReadiness(id: string, key: string) {
+    return this.request<DatasetMaterializationRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}/readiness-checks`, { method: "POST", headers: { "Idempotency-Key": key } });
+  }
+
+  inspectInputConfiguration(id: string, cursor?: string | null, signal?: AbortSignal, runCursor?: string | null) {
     return this.request<InputInspectionRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}/inspection`, {
-      query: { cursor, limit: 10 }, signal,
+      query: { cursor, run_cursor: runCursor, limit: 10 }, signal,
     });
   }
 

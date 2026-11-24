@@ -34,6 +34,27 @@ PREPARATION_CODE = (
     "app/infrastructure/program_runs/worker.py",
     "app/infrastructure/program_runs/isolation.py",
 )
+DATASET_CODE = (
+    "app/application/dataset_execution.py",
+    "app/application/input_configuration.py",
+    "app/domain/dataset_execution.py",
+    "app/domain/input_configuration.py",
+    "app/infrastructure/wealth_quant/dataset_execution.py",
+    "app/infrastructure/wealth_quant/input_configuration.py",
+    "app/models/input_configuration.py",
+    "app/models/fixed_data.py",
+    "app/application/dataset_readiness.py",
+    "app/domain/dataset_readiness.py",
+    "app/infrastructure/wealth_quant/dataset_inspection.py",
+)
+
+
+FACTOR_CODE = (
+    "app/application/factor_execution.py",
+    "app/domain/factor_execution.py",
+    "app/infrastructure/wealth_quant/factor_execution.py",
+    "app/infrastructure/program_runs/results.py",
+)
 
 
 class FixedEnvironmentCatalog:
@@ -49,7 +70,24 @@ class FixedEnvironmentCatalog:
                     name: hashlib.sha256((API_ROOT / name).read_bytes()).hexdigest()
                     for name in (
                         *CODE,
-                        *(PREPARATION_CODE if item["operation"] == "data.prepare" else ()),
+                        *(
+                            PREPARATION_CODE
+                            if item["operation"]
+                            in {
+                                "data.prepare",
+                                "dataset.create",
+                                "dataset.check",
+                                "factor.evaluate",
+                            }
+                            else ()
+                        ),
+                        *(
+                            DATASET_CODE
+                            if item["operation"]
+                            in {"dataset.create", "dataset.check", "factor.evaluate"}
+                            else ()
+                        ),
+                        *(FACTOR_CODE if item["operation"] == "factor.evaluate" else ()),
                     )
                 }
                 profile = {

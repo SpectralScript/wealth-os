@@ -68,6 +68,7 @@ def list_runs(
     limit: int,
     before: str | None,
     status: str | None,
+    operation: str | None = None,
 ) -> dict[str, Any]:
     if not active:
         raise ExecutionForbiddenError("当前用户不可查询执行请求。")
@@ -75,6 +76,10 @@ def list_runs(
     position = parse_cursor(before)
     if status:
         statement = statement.where(ProgramRunRecord.status == status)
+    if operation:
+        statement = statement.where(
+            ProgramRunRecord.snapshot["runner"]["name"].as_string() == operation
+        )
     if position:
         date, identity = position
         statement = statement.where(

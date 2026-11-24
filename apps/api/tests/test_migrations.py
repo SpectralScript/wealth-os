@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20261024_0135"
+FINAL_REVISION = "20261124_0138"
 PRE_CLEANUP_REVISION = "20260724_0092"
 
 LEGACY_TABLES = frozenset(
@@ -143,6 +143,7 @@ def _tables(connection: sqlite3.Connection) -> set[str]:
 def _assert_pure_target_schema(database_path: Path) -> None:
     with sqlite3.connect(database_path) as connection:
         tables = _tables(connection)
+        assert "factor_comparison_views" in tables
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         assert revision == (FINAL_REVISION,)
         assert not tables & LEGACY_TABLES
@@ -164,8 +165,10 @@ def _assert_pure_target_schema(database_path: Path) -> None:
             "shared",
             "registered_at",
             "preparation_run_id",
+            "input_versions_json",
         }
         assert "input_configurations" in tables
+        assert "input_dataset_bindings" in tables
 
         indexes = {
             str(row[0])
@@ -244,3 +247,75 @@ def test_final_cleanup_migration_rejects_in_place_downgrade(tmp_path: Path) -> N
     )
 
     assert "不支持恢复旧体系" in completed.stdout + completed.stderr
+
+
+def test输入桥接迁移保留旧配置且回退不改原字节(tmp_path: Path) -> None:
+    database_path = tmp_path / "fixed-dataset-upgrade.sqlite"
+    run_alembic(database_path, "upgrade", "20261024_0135")
+    frozen = '{"contract":"wealth-os.input-configuration/v1","fixture":"旧配置原文"}'
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO input_configurations VALUES (?, ?, ?, ?, ?, ?)",
+            ("original", "user:alice", "original", "sha256:" + "a" * 64, frozen, "2026-10-24"),
+        )
+    for _ in range(2):
+        run_alembic(database_path, "upgrade", "head")
+        with sqlite3.connect(database_path) as connection:
+            assert connection.execute(
+                "SELECT snapshot_json FROM input_configurations"
+            ).fetchone() == (frozen,)
+            assert connection.execute("SELECT COUNT(*) FROM input_dataset_bindings").fetchone() == (
+                0,
+            )
+        run_alembic(database_path, "downgrade", "20261024_0135")
+        with sqlite3.connect(database_path) as connection:
+            assert "input_dataset_bindings" not in _tables(connection)
+            assert connection.execute(
+                "SELECT snapshot_json FROM input_configurations"
+            ).fetchone() == (frozen,)
+
+
+def test消费索引迁移不改写旧输入与运行终态(tmp_path: Path) -> None:
+    database_path = tmp_path / "consumer-index.sqlite"
+    run_alembic(database_path, "upgrade", "20261024_0136")
+    snapshot = '{"domain_run_ref":"original","runner":{"name":"dataset.create"},"历史":"原文"}'
+    values = (
+        "old-run",
+        "alice",
+        "old-request",
+        "a" * 64,
+        "b" * 64,
+        "SUCCEEDED",
+        1,
+        '{"原输入":true}',
+        '{"原环境":true}',
+        snapshot,
+        "2026-10-24",
+    )
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO program_runs (id,owner_user_id,idempotency_key,request_hash,fingerprint,"
+            "status,lock_version,input_json,environment_json,snapshot,created_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            values,
+        )
+    for _ in range(2):
+        run_alembic(database_path, "upgrade", "head")
+        with sqlite3.connect(database_path) as connection:
+            indexes = {r[1] for r in connection.execute("PRAGMA index_list(program_runs)")}
+            assert "ix_program_runs_owner_domain_ref_id" in indexes
+            assert (
+                connection.execute(
+                    "SELECT id,owner_user_id,idempotency_key,request_hash,fingerprint,"
+                    "status,lock_version,input_json,environment_json,snapshot,created_at "
+                    "FROM program_runs"
+                ).fetchone()
+                == values
+            )
+        run_alembic(database_path, "downgrade", "20261024_0136")
+        with sqlite3.connect(database_path) as connection:
+            indexes = {r[1] for r in connection.execute("PRAGMA index_list(program_runs)")}
+            assert "ix_program_runs_owner_domain_ref_id" not in indexes
+            assert connection.execute(
+                "SELECT snapshot,status,input_json FROM program_runs"
+            ).fetchone() == (snapshot, "SUCCEEDED", '{"原输入":true}')

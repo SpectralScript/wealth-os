@@ -1,5 +1,6 @@
 """输入定义的有限公共目录；仅投影元数据，不装配或计算研究数据。"""
 
+from dataclasses import asdict
 from tempfile import TemporaryDirectory
 
 from app.application.quant_gateway import (
@@ -15,6 +16,7 @@ UNIVERSES = ("explicit", "research", "deployable")
 
 def definitions(identity: str) -> QuantInputDefinitions:
     from wealth_quant import WorkspaceConfig, open_workspace
+    from wealth_quant.datasets import ReadinessPolicy
     from wealth_quant.features.catalog.universe_definitions import universe_dependencies
 
     # 定义查询不接触用户技术目录；库的资源工厂仅在临时目录装配本地存储。
@@ -60,10 +62,15 @@ def definitions(identity: str) -> QuantInputDefinitions:
                                     )
                                 )
                                 if kind == "features"
-                                else tuple(
-                                    sorted({item.source_asset for item in definition.inputs})
-                                )
+                                else namespace.standard_dependencies(name)
                             ),
                         )
                     )
-    return QuantInputDefinitions(identity, tuple(result))
+    return QuantInputDefinitions(
+        identity,
+        tuple(result),
+        {
+            "standard": asdict(ReadinessPolicy()),
+            "complete_history": asdict(ReadinessPolicy(require_complete_history=True)),
+        },
+    )

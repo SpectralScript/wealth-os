@@ -937,6 +937,138 @@
         ]
       }
     },
+    "/api/v1/data/input-configurations/{configuration_id}/factor-evaluations": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "create_factor_evaluation_api_v1_data_input_configurations__configuration_id__factor_evaluations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "configuration_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactorEvaluationCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DatasetMaterializationRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/input-configurations/{configuration_id}/factor-values/{factor}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_factor_values_api_v1_data_input_configurations__configuration_id__factor_values__factor__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "configuration_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "factor",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z][a-z0-9_]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactorValuesRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/data/input-configurations/{configuration_id}/inspection": {
       "get": {
         "deprecated": false,
@@ -970,6 +1102,17 @@
               "maximum": 20,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run_cursor",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 36,
+              "pattern": "^[a-zA-Z0-9-]*$",
+              "type": "string"
             }
           }
         ],
@@ -1024,11 +1167,102 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         ],
         "responses": {
           "200": {
-            "application/json": {}
+            "application/json": {
+              "$ref": "#/components/schemas/DatasetMaterializationRead"
+            }
+          },
+          "403": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "404": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "409": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          },
+          "503": {
+            "application/json": {
+              "$ref": "#/components/schemas/DataPlatformErrorResponse"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data/input-configurations/{configuration_id}/readiness-checks": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "check_input_configuration_api_v1_data_input_configurations__configuration_id__readiness_checks_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "configuration_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/DatasetMaterializationRead"
+            }
           },
           "403": {
             "application/json": {
@@ -1915,6 +2149,122 @@
           }
         },
         "security": []
+      }
+    },
+    "/api/v1/factor-comparisons": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "compare_api_v1_factor_comparisons_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "left",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "right",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactorComparisonRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/factor-comparisons/view": {
+      "put": {
+        "deprecated": false,
+        "operation_id": "save_view_api_v1_factor_comparisons_view_put",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "left",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "right",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactorComparisonSave"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactorComparisonViewRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/factor-comparisons/views": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "recent_views_api_v1_factor_comparisons_views_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/FactorComparisonViewRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/health": {
@@ -4090,6 +4440,22 @@
                 }
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "operation",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "factor.evaluate",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -4911,6 +5277,61 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/QuantResearchRunRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/quant/factors": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_factor_catalog_api_v1_quant_factors_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactorCatalogRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/quant/factors/{name}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_factor_detail_api_v1_quant_factors__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z_][a-z0-9_]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactorDetailRead"
             }
           },
           "422": {
@@ -9749,6 +10170,20 @@
           "pattern": "^sha256:[0-9a-f]{64}$",
           "type": "string"
         },
+        "plan_ids": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "maxProperties": 4,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "shared": {
           "default": false,
           "type": "boolean"
@@ -10056,6 +10491,137 @@
       ],
       "type": "object"
     },
+    "DatasetComponentRead": {
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "integer"
+        },
+        "version_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "component",
+        "version_ids",
+        "rows"
+      ],
+      "type": "object"
+    },
+    "DatasetInspectionRead": {
+      "properties": {
+        "components": {
+          "items": {
+            "$ref": "#/components/schemas/DatasetComponentRead"
+          },
+          "type": "array"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        },
+        "features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "history_mode": {
+          "type": "string"
+        },
+        "label_samples": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "policy": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "readiness": {
+          "$ref": "#/components/schemas/InputReadinessRead"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "source_identity": {
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/components/schemas/InputLineageSourceRead"
+          },
+          "type": "array"
+        },
+        "start": {
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "versions": {
+          "items": {
+            "$ref": "#/components/schemas/InputLineageVersionRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "snapshot_id",
+        "source_identity",
+        "policy",
+        "history_mode",
+        "start",
+        "end",
+        "symbols",
+        "features",
+        "labels",
+        "readiness",
+        "components",
+        "label_samples",
+        "versions",
+        "sources"
+      ],
+      "type": "object"
+    },
+    "DatasetMaterializationRead": {
+      "properties": {
+        "reused": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "reused",
+        "status"
+      ],
+      "type": "object"
+    },
     "ExchangeRead": {
       "properties": {
         "code": {
@@ -10108,7 +10674,10 @@
           "default": "risk.calculate",
           "enum": [
             "risk.calculate",
-            "data.prepare"
+            "data.prepare",
+            "dataset.create",
+            "dataset.check",
+            "factor.evaluate"
           ],
           "type": "string"
         },
@@ -10167,6 +10736,559 @@
         "dispatch_enabled",
         "execution_enabled",
         "result_storage_available"
+      ],
+      "type": "object"
+    },
+    "FactorCatalogRead": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/FactorSummaryRead"
+          },
+          "type": "array"
+        },
+        "source_identity": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_identity",
+        "items"
+      ],
+      "type": "object"
+    },
+    "FactorComparisonMetrics": {
+      "properties": {
+        "group_section_count": {
+          "type": "integer"
+        },
+        "ic": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ic_section_count": {
+          "type": "integer"
+        },
+        "icir": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "long_short_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monotonicity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monotonicity_section_count": {
+          "type": "integer"
+        },
+        "paired_count": {
+          "type": "integer"
+        },
+        "rank_ic": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rank_icir": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ic",
+        "rank_ic",
+        "icir",
+        "rank_icir",
+        "ic_section_count",
+        "paired_count",
+        "long_short_return",
+        "monotonicity",
+        "group_section_count",
+        "monotonicity_section_count"
+      ],
+      "type": "object"
+    },
+    "FactorComparisonRead": {
+      "properties": {
+        "differences": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "left": {
+          "$ref": "#/components/schemas/FactorComparisonRunRead"
+        },
+        "left_metrics": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FactorComparisonMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "right": {
+          "$ref": "#/components/schemas/FactorComparisonRunRead"
+        },
+        "right_metrics": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FactorComparisonMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saved_view": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FactorComparisonViewRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saved_view_stale": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "differences",
+        "left_metrics",
+        "right_metrics",
+        "saved_view",
+        "saved_view_stale"
+      ],
+      "type": "object"
+    },
+    "FactorComparisonRunRead": {
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            -1,
+            1
+          ],
+          "type": "integer"
+        },
+        "end": {
+          "type": "string"
+        },
+        "factor": {
+          "type": "string"
+        },
+        "feature_definition_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "groups": {
+          "type": "integer"
+        },
+        "history_mode": {
+          "type": "string"
+        },
+        "horizon": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "factor",
+        "feature_definition_hash",
+        "dataset_id",
+        "snapshot_id",
+        "symbols",
+        "start",
+        "end",
+        "horizon",
+        "direction",
+        "groups",
+        "label",
+        "history_mode",
+        "artifact_hash",
+        "manifest_hash"
+      ],
+      "type": "object"
+    },
+    "FactorComparisonSave": {
+      "additionalProperties": false,
+      "properties": {
+        "available_only": {
+          "type": "boolean"
+        },
+        "judgment": {
+          "enum": [
+            "watch",
+            "shortlist_left",
+            "shortlist_right",
+            "defer"
+          ],
+          "type": "string"
+        },
+        "left_manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "metric_group": {
+          "enum": [
+            "all",
+            "predictive",
+            "returns"
+          ],
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "right_manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric_group",
+        "available_only",
+        "judgment",
+        "note",
+        "left_manifest_hash",
+        "right_manifest_hash"
+      ],
+      "type": "object"
+    },
+    "FactorComparisonViewRead": {
+      "additionalProperties": false,
+      "properties": {
+        "available_only": {
+          "type": "boolean"
+        },
+        "judgment": {
+          "enum": [
+            "watch",
+            "shortlist_left",
+            "shortlist_right",
+            "defer"
+          ],
+          "type": "string"
+        },
+        "left_manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "left_run_id": {
+          "type": "string"
+        },
+        "metric_group": {
+          "enum": [
+            "all",
+            "predictive",
+            "returns"
+          ],
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "right_manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "right_run_id": {
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric_group",
+        "available_only",
+        "judgment",
+        "note",
+        "left_manifest_hash",
+        "right_manifest_hash",
+        "left_run_id",
+        "right_run_id",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "FactorDependencyRead": {
+      "properties": {
+        "column": {
+          "type": "string"
+        },
+        "frequency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observation_lag_sessions": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "column",
+        "sources",
+        "frequency",
+        "observation_lag_sessions"
+      ],
+      "type": "object"
+    },
+    "FactorDetailRead": {
+      "properties": {
+        "adjustment": {
+          "type": "string"
+        },
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "calculation_id": {
+          "type": "string"
+        },
+        "calendar_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dependencies": {
+          "items": {
+            "$ref": "#/components/schemas/FactorDependencyRead"
+          },
+          "type": "array"
+        },
+        "dependency_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "eligibility_lag_sessions": {
+          "type": "integer"
+        },
+        "evaluation_frequency": {
+          "anyOf": [
+            {
+              "const": "daily",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "factor": {
+          "$ref": "#/components/schemas/FactorSummaryRead"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/components/schemas/SourceApiFieldRead"
+          },
+          "type": "array"
+        },
+        "hypothesis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invalidation_conditions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "knowledge_time_field": {
+          "type": "string"
+        },
+        "minimum_observations": {
+          "type": "integer"
+        },
+        "output_column": {
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "source_identity": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "window_end_lag": {
+          "type": "integer"
+        },
+        "window_length": {
+          "type": "integer"
+        },
+        "window_unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_identity",
+        "factor",
+        "version",
+        "calculation_id",
+        "parameters",
+        "output_column",
+        "fields",
+        "dependencies",
+        "dependency_reason",
+        "evaluation_frequency",
+        "window_length",
+        "window_unit",
+        "minimum_observations",
+        "window_end_lag",
+        "calendar_id",
+        "knowledge_time_field",
+        "eligibility_lag_sessions",
+        "adjustment",
+        "hypothesis",
+        "assumptions",
+        "invalidation_conditions"
+      ],
+      "type": "object"
+    },
+    "FactorEvaluationCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "default": 1,
+          "enum": [
+            -1,
+            1
+          ],
+          "type": "integer"
+        },
+        "factor": {
+          "maxLength": 100,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "horizon": {
+          "enum": [
+            1,
+            5
+          ],
+          "type": "integer"
+        }
+      },
+      "required": [
+        "factor",
+        "horizon"
       ],
       "type": "object"
     },
@@ -10249,6 +11371,233 @@
       },
       "required": [
         "factor_code"
+      ],
+      "type": "object"
+    },
+    "FactorRunSummary": {
+      "properties": {
+        "direction": {
+          "enum": [
+            -1,
+            1
+          ],
+          "type": "integer"
+        },
+        "factor": {
+          "type": "string"
+        },
+        "horizon": {
+          "enum": [
+            1,
+            5
+          ],
+          "type": "integer"
+        }
+      },
+      "required": [
+        "factor",
+        "horizon",
+        "direction"
+      ],
+      "type": "object"
+    },
+    "FactorSummaryRead": {
+      "properties": {
+        "availability_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "definition_hash": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "definition_hash",
+        "availability_reason"
+      ],
+      "type": "object"
+    },
+    "FactorValueRowRead": {
+      "properties": {
+        "dataset_eligible": {
+          "type": "boolean"
+        },
+        "entity_id": {
+          "type": "string"
+        },
+        "exclusion_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "feature_known_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feature_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "sample_date",
+        "entity_id",
+        "value",
+        "feature_status",
+        "feature_known_at",
+        "dataset_eligible",
+        "exclusion_reasons"
+      ],
+      "type": "object"
+    },
+    "FactorValuesRead": {
+      "properties": {
+        "configuration_hash": {
+          "type": "string"
+        },
+        "configuration_id": {
+          "type": "string"
+        },
+        "coverage": {
+          "items": {
+            "$ref": "#/components/schemas/InputCoverageCheckRead"
+          },
+          "type": "array"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "dataset_ready": {
+          "type": "boolean"
+        },
+        "definition_hash": {
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "factor": {
+          "type": "string"
+        },
+        "feature_versions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "history_mode": {
+          "type": "string"
+        },
+        "policy_hash": {
+          "type": "string"
+        },
+        "readiness_blockers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "readiness_warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/components/schemas/FactorValueRowRead"
+          },
+          "maxItems": 62,
+          "type": "array"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "source_identity": {
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "configuration_id",
+        "configuration_hash",
+        "dataset_id",
+        "snapshot_id",
+        "source_identity",
+        "policy_hash",
+        "history_mode",
+        "start",
+        "end",
+        "symbols",
+        "factor",
+        "definition_hash",
+        "feature_versions",
+        "unit",
+        "coverage",
+        "dataset_ready",
+        "readiness_blockers",
+        "readiness_warnings",
+        "rows"
       ],
       "type": "object"
     },
@@ -10606,14 +11955,132 @@
       ],
       "type": "object"
     },
+    "FixedDatasetRead": {
+      "properties": {
+        "components": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        },
+        "features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "history_mode": {
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 62,
+          "type": "array"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "source_identity": {
+          "type": "string"
+        },
+        "source_versions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "standard_inputs": {
+          "items": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "start": {
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "snapshot_id",
+        "source_identity",
+        "source_versions",
+        "standard_inputs",
+        "components",
+        "features",
+        "labels",
+        "symbols",
+        "start",
+        "end",
+        "history_mode"
+      ],
+      "type": "object"
+    },
     "FrozenInputRead": {
       "properties": {
+        "assembly_end": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assembly_start": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "contract": {
-          "const": "wealth-os.input-configuration/v1",
+          "enum": [
+            "wealth-os.input-configuration/v1",
+            "wealth-os.input-configuration/v2",
+            "wealth-os.input-configuration/v3"
+          ],
           "type": "string"
         },
         "data_name": {
           "type": "string"
+        },
+        "dataset_as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "definitions": {
           "items": {
@@ -10630,15 +12097,39 @@
         "history_mode": {
           "type": "string"
         },
+        "input_bindings": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
         "item_code": {
           "const": "cn_a_daily_bars",
           "type": "string"
+        },
+        "missing_inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "name": {
           "type": "string"
         },
         "query_hash": {
           "type": "string"
+        },
+        "readiness_policy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "recipe_hash": {
           "type": "string"
@@ -11720,6 +13211,13 @@
             }
           ]
         },
+        "dependency_references": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 3,
+          "type": "object"
+        },
         "end": {
           "format": "date",
           "type": "string"
@@ -11742,6 +13240,14 @@
           "maxLength": 64,
           "minLength": 1,
           "pattern": "^[a-z][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "readiness_profile": {
+          "default": "standard",
+          "enum": [
+            "standard",
+            "complete_history"
+          ],
           "type": "string"
         },
         "reference_id": {
@@ -11808,7 +13314,7 @@
           "type": "boolean"
         },
         "dataset_status": {
-          "const": "blocked",
+          "const": "conditional",
           "type": "string"
         },
         "items": {
@@ -11816,6 +13322,25 @@
             "$ref": "#/components/schemas/InputDefinitionRead"
           },
           "type": "array"
+        },
+        "readiness_policies": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "type": "object"
         },
         "source_identity": {
           "type": "string"
@@ -11870,11 +13395,43 @@
           "format": "date-time",
           "type": "string"
         },
+        "dataset": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FixedDatasetRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "dataset_id": {
-          "type": "null"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "dataset_status": {
-          "const": "blocked",
+          "enum": [
+            "blocked",
+            "ready_to_build",
+            "building",
+            "saved"
+          ],
           "type": "string"
         },
         "id": {
@@ -11924,6 +13481,98 @@
         "name",
         "configuration_hash",
         "created_at"
+      ],
+      "type": "object"
+    },
+    "InputConsumerRunRead": {
+      "properties": {
+        "configuration_hash": {
+          "type": "string"
+        },
+        "configuration_id": {
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "operation": {
+          "enum": [
+            "dataset.create",
+            "dataset.check"
+          ],
+          "type": "string"
+        },
+        "policy_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "status",
+        "configuration_id",
+        "configuration_hash",
+        "operation",
+        "dataset_id",
+        "policy_hash"
+      ],
+      "type": "object"
+    },
+    "InputCoverageCheckRead": {
+      "properties": {
+        "available": {
+          "type": "integer"
+        },
+        "coverage": {
+          "type": "number"
+        },
+        "duplicate": {
+          "type": "integer"
+        },
+        "expected": {
+          "type": "integer"
+        },
+        "feature": {
+          "type": "string"
+        },
+        "missing": {
+          "type": "integer"
+        },
+        "not_known": {
+          "type": "integer"
+        },
+        "year": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "feature",
+        "expected",
+        "available",
+        "missing",
+        "not_known",
+        "duplicate",
+        "coverage"
       ],
       "type": "object"
     },
@@ -11991,9 +13640,21 @@
         "status": {
           "enum": [
             "selected_source_only",
-            "not_bound"
+            "not_bound",
+            "bound",
+            "frozen_not_built"
           ],
           "type": "string"
+        },
+        "version_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -12013,7 +13674,11 @@
           "type": "array"
         },
         "downstream_status": {
-          "const": "not_admitted",
+          "enum": [
+            "not_admitted",
+            "none",
+            "recorded"
+          ],
           "type": "string"
         },
         "next_cursor": {
@@ -12039,11 +13704,34 @@
         "reason": {
           "type": "string"
         },
+        "runs": {
+          "items": {
+            "$ref": "#/components/schemas/InputConsumerRunRead"
+          },
+          "type": "array"
+        },
+        "runs_next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "scope": {
-          "const": "own_configurations_for_this_reference",
+          "enum": [
+            "own_configurations_for_this_reference",
+            "own_configurations_and_runs_for_reference_or_dataset"
+          ],
           "type": "string"
         },
         "total_configurations": {
+          "type": "integer"
+        },
+        "total_runs": {
+          "default": 0,
           "type": "integer"
         }
       },
@@ -12072,6 +13760,16 @@
         "configuration_id": {
           "type": "string"
         },
+        "dataset": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/DatasetInspectionRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "dependencies": {
           "items": {
             "$ref": "#/components/schemas/InputDependencyRead"
@@ -12079,7 +13777,10 @@
           "type": "array"
         },
         "execution_status": {
-          "const": "blocked",
+          "enum": [
+            "blocked",
+            "ready"
+          ],
           "type": "string"
         },
         "history_notice": {
@@ -12089,7 +13790,10 @@
           "$ref": "#/components/schemas/InputImpactRead"
         },
         "integrity_scope": {
-          "const": "root_partitions_and_lineage_metadata",
+          "enum": [
+            "root_partitions_and_lineage_metadata",
+            "dataset_components_and_root_partitions_and_lineage_metadata"
+          ],
           "type": "string"
         },
         "readiness": {
@@ -12206,21 +13910,65 @@
     },
     "InputReadinessRead": {
       "properties": {
+        "blockers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/components/schemas/InputCoverageCheckRead"
+          },
+          "type": "array"
+        },
         "coverage": {
           "type": "null"
+        },
+        "exclusion_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
         },
         "missing": {
           "type": "null"
         },
+        "policy_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "ready": {
-          "type": "null"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "reason": {
           "type": "string"
         },
         "status": {
-          "const": "not_evaluated",
+          "enum": [
+            "not_evaluated",
+            "evaluated"
+          ],
           "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -12234,6 +13982,10 @@
     },
     "InputRecoveryRead": {
       "properties": {
+        "can_check": {
+          "default": false,
+          "type": "boolean"
+        },
         "can_freeze": {
           "type": "boolean"
         },
@@ -20254,7 +22006,10 @@
           "default": "risk.calculate",
           "enum": [
             "risk.calculate",
-            "data.prepare"
+            "data.prepare",
+            "dataset.create",
+            "dataset.check",
+            "factor.evaluate"
           ],
           "type": "string"
         },
@@ -20668,6 +22423,16 @@
         },
         "execution_ms": {
           "type": "integer"
+        },
+        "factor_evaluation": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FactorRunSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "failure_code": {
           "anyOf": [

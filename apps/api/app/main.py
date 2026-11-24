@@ -8,6 +8,7 @@ from app.api.v1.corporate_actions import router as corporate_actions_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.data_platform import router as data_platform_router
 from app.api.v1.dev_seed import router as dev_seed_router
+from app.api.v1.factor_comparisons import router as factor_comparisons_router
 from app.api.v1.fx_conversions import router as fx_conversions_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
@@ -172,6 +173,7 @@ def create_app() -> FastAPI:
     app.include_router(risk_budgets_router, prefix=settings.api_v1_prefix)
     app.include_router(rebalance_router, prefix=settings.api_v1_prefix)
     app.include_router(quant_runtime_router, prefix=settings.api_v1_prefix)
+    app.include_router(factor_comparisons_router, prefix=settings.api_v1_prefix)
     app.include_router(program_runs_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(trading_router, prefix=settings.api_v1_prefix)

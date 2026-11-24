@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "chrome": "157.0.8103.79",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "B 发布后页面仍按原配置回读 A",
+    "页面明确选择 B、冻结新配置、通过 Worker 保存并验证 B",
+    "A 缺失时无 B 回退，准备真实失败。恢复后 A 与既有终态及技术字节一致",
+    "其他账号无法回读 A 或 B 的私有配置",
+    "移动视口可回读真实修订，表格局部滚动"
+  ],
+  "expectedStatuses": [
+    409
+  ],
+  "consoleErrors": [],
+  "layout": {
+    "viewport": 390,
+    "document": 390,
+    "horizontal": 424
+  }
+}

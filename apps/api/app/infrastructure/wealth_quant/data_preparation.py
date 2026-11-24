@@ -55,6 +55,9 @@ def prepare(root: Path, values: dict[str, Any], identity: str) -> dict[str, obje
 
     from app.infrastructure.wealth_quant.fixed_data import describe
 
+    if "plan_ids" in values:
+        return prepare_bundle(root, values, identity)
+
     if values["execution_environment_id"] != identity:
         raise QuantGatewayInputError("准备输入与量化源码环境不一致。")
     selected = workspace_root(root, values["workspace_key"])
@@ -159,4 +162,71 @@ def prepare(root: Path, values: dict[str, Any], identity: str) -> dict[str, obje
         "history_mode": detail.history_mode,
         "source_identity": identity,
         "physical_rows": detail.physical_rows,
+    }
+
+
+def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[str, object]:
+    """只恢复请求已固定的公共计划；不同观察进入不同受管目录，不覆盖旧计划。"""
+    from wealth_quant import WorkspaceConfig, open_workspace
+
+    from app.infrastructure.wealth_quant.fixed_data import describe
+
+    if values["execution_environment_id"] != identity:
+        raise QuantGatewayInputError("准备输入与源码身份不一致。")
+    selected = workspace_root(root, values["workspace_key"])
+    if not selected.is_dir():
+        raise QuantGatewayInputError("固定输入组的完整归档尚未安装。")
+    preflight(selected)
+    prepared = {}
+    config = WorkspaceConfig(
+        root=selected, raw_maximum_age=None, environment={"execution_environment_id": identity}
+    )
+    with open_workspace(config) as opened:
+        for name, identifier in sorted(values["plan_ids"].items()):
+            plan = opened.raw.read_plan(identifier)
+            request = plan.request
+            if (
+                request.start is None
+                or request.end is None
+                or request.data_name != name
+                or str(plan.plan_id) != identifier
+                or len(plan.slices) > 4
+                or not 0 < (request.end - request.start).days <= 124
+                or (name != "trading_calendar" and set(request.entities) != set(values["symbols"]))
+                or (name == "trading_calendar" and not set(request.entities) <= {"SSE", "SZSE"})
+                or (
+                    name == "daily_prices"
+                    and (
+                        request.start.isoformat() != values["start"]
+                        or request.end.isoformat() != values["end"]
+                    )
+                )
+            ):
+                raise QuantGatewayInputError("固定公共计划与资产、证券或范围预算不一致。")
+            published = opened.raw.publish(plan)
+            version_id = str(published.version.version_id)
+            detail = describe(opened.data, version_id, identity)
+            if (
+                detail.kind != "standard"
+                or detail.data_name != name
+                or detail.encoded_bytes > 8 * 1024 * 1024
+                or detail.physical_rows > 2000
+                or detail.partition_count > 4
+                or set(detail.source_names) != {"tushare"}
+                or (name == "daily_prices" and detail.physical_rows > 62)
+            ):
+                raise QuantGatewayArtifactError("输入依赖发布结果超过准入规格或预算。")
+            prepared[name] = {"version_id": version_id, "plan_id": identifier}
+        primary = describe(opened.data, prepared["daily_prices"]["version_id"], identity)
+    preflight(selected)
+    return {
+        "contract": "wealth-os.data-preparation/v2",
+        "workspace_key": values["workspace_key"],
+        "plan_id": prepared["daily_prices"]["plan_id"],
+        "version_id": primary.version_id,
+        "data_name": "daily_prices",
+        "history_mode": primary.history_mode,
+        "source_identity": identity,
+        "physical_rows": primary.physical_rows,
+        "prepared_inputs": prepared,
     }

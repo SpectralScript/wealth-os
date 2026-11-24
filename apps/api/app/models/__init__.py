@@ -18,6 +18,7 @@ from app.models.corporate_action import (
     CorporateActionLotAllocation,
     InstrumentLifecycleEventApplication,
 )
+from app.models.factor_comparison import FactorComparisonView
 from app.models.fixed_data import FixedDataAccessReference
 from app.models.fx_conversion import (
     FxConversionBrokerEvent,
@@ -98,6 +99,7 @@ from app.models.workflow import (
 
 __all__ = [
     "InputConfiguration",
+    "FactorComparisonView",
     "FixedDataAccessReference",
     "ProgramRunRecord",
     "AuditLog",

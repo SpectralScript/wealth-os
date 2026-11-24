@@ -1,0 +1,32 @@
+from pathlib import Path
+import json,os,subprocess
+from sqlalchemy import create_engine,text
+from sqlalchemy.engine import make_url
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');scratch=Path('/private/tmp/wealth-os-p02-s05-completion-20261103')
+base=make_url(json.loads((qa/'runtime.json').read_text())['DATABASE_URL']);name='wealth_os_s05_migration'
+admin=create_engine(base.set(database='postgres'),isolation_level='AUTOCOMMIT')
+with admin.connect() as c:c.execute(text('CREATE DATABASE '+name))
+env={**os.environ,'DATABASE_URL':base.set(database=name).render_as_string(hide_password=False)}
+engine=create_engine(env['DATABASE_URL']);python=str(repo/'infra/quant-development/.venv/bin/python')
+log=(scratch/'postgres-migration.txt').open('w')
+def migrate(*args):subprocess.run([python,'-m','alembic',*args],cwd=repo/'apps/api',env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+try:
+ migrate('upgrade','20261024_0136')
+ frozen='{"contract":"wealth-os.input-configuration/v2","历史":"保持原字节"}'
+ with engine.begin() as c:c.execute(text('INSERT INTO input_configurations (id,owner_subject,name,configuration_hash,snapshot_json,created_at) VALUES (:id,:owner,:name,:hash,:body,now())'),{'id':'migration-original','owner':'user:old-owner','name':'original','hash':'sha256:'+'a'*64,'body':frozen})
+ for _ in range(2):
+  migrate('upgrade','head')
+  with engine.connect() as c:
+   assert c.scalar(text("SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname='ix_program_runs_owner_domain_ref_id'"))==1
+   assert c.scalar(text('SELECT snapshot_json FROM input_configurations WHERE id=\'migration-original\''))==frozen
+  migrate('downgrade','20261024_0136')
+  with engine.connect() as c:
+   assert c.scalar(text("SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname='ix_program_runs_owner_domain_ref_id'"))==0
+   assert c.scalar(text('SELECT snapshot_json FROM input_configurations WHERE id=\'migration-original\''))==frozen
+ migrate('upgrade','head');migrate('check')
+ (scratch/'postgres-migration.json').write_text(json.dumps({'upgrade_downgrade_cycles':2,'final_revision':'20261103_0137','old_configuration_bytes_preserved':True,'alembic_check':'passed'},ensure_ascii=False,indent=2))
+ print('PostgreSQL 0136↔0137 两次往返、旧输入原字节与 Alembic 零漂移均通过。')
+finally:
+ engine.dispose()
+ with admin.connect() as c:c.execute(text('DROP DATABASE '+name+' WITH (FORCE)'))
+ admin.dispose();log.close()

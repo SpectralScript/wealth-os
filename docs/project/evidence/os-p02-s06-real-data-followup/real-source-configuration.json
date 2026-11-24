@@ -1,0 +1,48 @@
+{
+  "source": {
+    "source": {
+      "id": "06b26ff6-b370-401e-9061-9d4443995b7d",
+      "connector_code": "tushare",
+      "connector_revision": 1,
+      "source_key": "tushare",
+      "name": "TuShare 真实小样本离线归档",
+      "environment": "test",
+      "credential_configured": true,
+      "config": {
+        "timeout_seconds": 10
+      },
+      "health_status": "unknown",
+      "last_checked_at": null,
+      "health_check_interval_seconds": 3600,
+      "quota_policy": {},
+      "compliance_policy": {},
+      "enabled": true,
+      "created_by": "user:bed59c66-da7b-4b6c-b547-06fd82c496e2",
+      "updated_by": "user:bed59c66-da7b-4b6c-b547-06fd82c496e2",
+      "lock_version": 2
+    },
+    "allowed_actions": [
+      "view",
+      "disable",
+      "configure"
+    ]
+  },
+  "credential_resolution": "未在 API 或 Worker 中解析凭证；归档来自用户授权的独立公共维护调用",
+  "input": {
+    "connector_code": "tushare",
+    "data_name": "daily_prices",
+    "end": "2026-09-04",
+    "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+    "history_mode": "current_restated",
+    "item_code": "cn_a_daily_bars",
+    "mode": "cache_only",
+    "shared": false,
+    "source_id": "06b26ff6-b370-401e-9061-9d4443995b7d",
+    "source_revision": 2,
+    "start": "2026-09-01",
+    "symbols": [
+      "000001.SZ"
+    ],
+    "workspace_key": "7e999db23cfdde70f84c2ea0ea697c0ed2acdaaba0a45b576b254fac5c8ba367"
+  }
+}

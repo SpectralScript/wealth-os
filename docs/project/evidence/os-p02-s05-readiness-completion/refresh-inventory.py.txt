@@ -1,0 +1,10 @@
+import json,hashlib,sys,ast
+from pathlib import Path
+root=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');sys.path.insert(0,str(root/'scripts'))
+import verify_wealth_quant_consumption_inventory as check
+methods,calls,dispatch=check.scan(root);p=root/'docs/project/wealth-quant-consumption-inventory.json';data=json.loads(p.read_text())
+tree=ast.parse((root/check.GATEWAY).read_text());port=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='WealthQuantGateway');info={n.name:n for n in port.body if isinstance(n,ast.FunctionDef)}
+for e in data['operations']:
+ n=info[e['method']];e.update(line=n.lineno,signature=ast.unparse(n.args),return_type=ast.unparse(n.returns) if n.returns else None,call_sites=calls[e['method']])
+for name in data['source_sha256']: data['source_sha256'][name]=hashlib.sha256((root/name).read_bytes()).hexdigest()
+p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'methods':len(methods),'named_calls':sum(map(len,calls.values())),'dispatch':len(dispatch),'errors':check.validate(data)},ensure_ascii=False))

@@ -1,0 +1,15 @@
+from pathlib import Path
+import json,time,urllib.request
+q=Path('/private/tmp/wealth-os-p02-s06-resume-qa');o=Path('/private/tmp/wealth-os-p02-s06-resume');token=json.loads((q/'sessions.json').read_text())['admin'];base='http://127.0.0.1:8114/api/v1'
+def req(path,body=None,key=None):
+ h={'Content-Type':'application/json','Authorization':'Bearer '+token}
+ if key:h['Idempotency-Key']=key
+ with urllib.request.urlopen(urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=h),timeout=45) as response:return json.load(response)
+body=json.loads((q/'real-preparation-body.json').read_text());started=req('/program-runs/data-preparations',body,key='real-archive-failure');runid=started['run']['run_id']
+for _ in range(90):
+ run=req('/program-runs/'+runid)
+ if run['run']['status'] in ['SUCCEEDED','FAILED','CANCELLED']:break
+ time.sleep(1)
+assert run['run']['status']=='FAILED',{'run_id':runid,'status':run['run']['status']}
+assert run['result_projection'] is None
+(o/'real-failed-run.json').write_text(json.dumps(run,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'run_id':runid,'status':run['run']['status'],'no_success_projection':True},ensure_ascii=False))

@@ -1,0 +1,3 @@
+Browser tab: 313130660, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+There has been no change in the accessibility tree.
+The focused UI element is 5 container 输入配置与冻结 · A 股日行情, ID: radix-_r_l_

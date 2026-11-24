@@ -5,7 +5,7 @@
     "connector_code": "tushare",
     "data_name": "daily_prices",
     "end": "2026-09-04",
-    "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+    "execution_environment_id": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6",
     "history_mode": "current_restated",
     "item_code": "cn_a_daily_bars",
     "mode": "cache_only",
@@ -17,19 +17,19 @@
       "000001.SZ",
       "600000.SH"
     ],
-    "workspace_key": "e6eaef9c6dad95ebcb0fb0101b1bd4dce66720e9dda1ec8aeb15bed3ef0b928c"
+    "workspace_key": "6e47e601888e7b74cedfd4baf0ddfab86ad52b90b76cc92230793c57df427802"
   },
   "result": {
     "contract": "wealth-os.data-preparation/v1",
-    "workspace_key": "e6eaef9c6dad95ebcb0fb0101b1bd4dce66720e9dda1ec8aeb15bed3ef0b928c",
+    "workspace_key": "6e47e601888e7b74cedfd4baf0ddfab86ad52b90b76cc92230793c57df427802",
     "plan_id": "sha256:231687c5d45415198b31427d07c7fb37144d3e783932cf99d544701fa2cf2aea",
-    "version_id": "sha256:5388d167840272b7b277f29418616a32283fa86ceaecc7f91a74e756b3d32f57",
+    "version_id": "sha256:2afbafd793a808336cbb6a0aa414a1969d6b99c3776421864ffb6081e746f7cb",
     "data_name": "daily_prices",
     "history_mode": "current_restated",
-    "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+    "source_identity": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6",
     "physical_rows": 6
   },
-  "query_hash": "sha256:012c19c318ade95e492f6832d95d23b243483f6e74970783229fa7483dbfd914",
+  "query_hash": "sha256:31e21f4d75d509b8f4086d904db82f5b13e56cc3204875202f31b100ac0b453f",
   "rows": [
     {
       "symbol": "000001.SZ",

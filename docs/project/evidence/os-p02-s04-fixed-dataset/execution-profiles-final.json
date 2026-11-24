@@ -1,0 +1,50 @@
+[
+  {
+    "operation": "risk.calculate",
+    "profile_id": "sha256:15152943790db7bd72333d0cfc2757663ff2873ad0ec43fb574bff2a0439481f",
+    "execution_environment_id": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+    "wealth_quant_version": "0.2.0",
+    "python": "3.12.13",
+    "platform": "linux-aarch64",
+    "dependency_mode": "source",
+    "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_tree_sha256": "67572b77c3c469d75c756153799560f86da73823b1597011681870c9fd4a6f1a",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "wheel_sha256": null,
+    "dispatch_enabled": true,
+    "execution_enabled": true,
+    "result_storage_available": true
+  },
+  {
+    "operation": "data.prepare",
+    "profile_id": "sha256:46ac61e04fc64ef313b681a6bb46656932a4a9aa7db1df96b7a4c0c3c79be56e",
+    "execution_environment_id": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+    "wealth_quant_version": "0.2.0",
+    "python": "3.12.13",
+    "platform": "linux-aarch64",
+    "dependency_mode": "source",
+    "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_tree_sha256": "67572b77c3c469d75c756153799560f86da73823b1597011681870c9fd4a6f1a",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "wheel_sha256": null,
+    "dispatch_enabled": true,
+    "execution_enabled": true,
+    "result_storage_available": true
+  },
+  {
+    "operation": "dataset.create",
+    "profile_id": "sha256:f89974ee0be97665b3610bca3d7bad5a59f555671fe14237f93876eb1ac4caea",
+    "execution_environment_id": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+    "wealth_quant_version": "0.2.0",
+    "python": "3.12.13",
+    "platform": "linux-aarch64",
+    "dependency_mode": "source",
+    "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_tree_sha256": "67572b77c3c469d75c756153799560f86da73823b1597011681870c9fd4a6f1a",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "wheel_sha256": null,
+    "dispatch_enabled": true,
+    "execution_enabled": true,
+    "result_storage_available": true
+  }
+]

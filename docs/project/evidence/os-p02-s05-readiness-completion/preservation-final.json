@@ -1,0 +1,14 @@
+{
+  "protected_manifests_locks_risk_policy_unchanged": true,
+  "protected_files": 7,
+  "predecessor_evidence_unchanged": true,
+  "wealth_quant_modified_by_this_round": false,
+  "external_wealth_quant_changes_since_start": [],
+  "os_starting_files_missing": [],
+  "branch": "feat/wealth-quant-integration",
+  "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+  "wealth_quant_new_dirty_paths_since_start": [
+    "src/wealth_quant/research/studies/turnover/benchmark/inputs.py",
+    "tests/unit/test_lowto_benchmark.py"
+  ]
+}

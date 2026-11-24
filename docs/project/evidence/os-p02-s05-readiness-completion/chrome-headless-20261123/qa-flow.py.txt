@@ -1,0 +1,38 @@
+from pathlib import Path
+import httpx,json,time
+qa=Path('/private/tmp/wealth-os-s05-headless-20261123')
+accounts=json.loads((qa/'accounts.json').read_text()); headers={'Authorization':'Bearer '+accounts['admin']['token']}
+c=httpx.Client(base_url='http://127.0.0.1:8115/api/v1',headers=headers,timeout=90)
+def get(path):
+ r=c.get(path);r.raise_for_status();return r.json()
+def post(path,body=None,key=None):
+ r=c.post(path,json=body,headers={'Idempotency-Key':key} if key else {})
+ if r.status_code>=400:raise RuntimeError(f'{r.status_code} {path}: '+r.text[:1200])
+ return r.json()
+def wait(runid,name):
+ for i in range(40):
+  v=get('/program-runs/'+runid)
+  if v['run']['status'] in ['SUCCEEDED','FAILED','CANCELLED']:
+   (qa/f'{name}.json').write_text(json.dumps(v,ensure_ascii=False,indent=2))
+   if v['run']['status']!='SUCCEEDED': raise RuntimeError(name+'未成功：'+json.dumps(v['run'].get('failures',[]),ensure_ascii=False))
+   return v
+  time.sleep(2)
+ raise RuntimeError(name+'未终态')
+job=json.loads((qa/'preparation-submitted.json').read_text());prepared=wait(job['run']['run_id'],'preparation-final')
+ref=prepared['result_projection']['reference_id']
+for name,profile in [('s05_real_quality_features','standard'),('s05_real_history_features','complete_history')]:
+ body={'name':name,'reference_id':ref,'symbols':['000001.SZ'],'start':'2026-09-21','end':'2026-09-24','universe':'explicit','features':['total_return_1d','close_to_moving_average_5d','book_to_price'],'labels':[],'required_history_mode':'current_restated','revision_view':'latest_within_version','readiness_profile':profile}
+ frozen=post('/data/input-configurations',body)
+ (qa/f'{name}-frozen.json').write_text(json.dumps(frozen,ensure_ascii=False,indent=2))
+ run=post('/data/input-configurations/'+frozen['id']+'/materialize',key=name+'-build')
+ wait(run['run_id'],name+'-build')
+ restored=get('/data/input-configurations/'+frozen['id'])
+ report=get('/data/input-configurations/'+frozen['id']+'/inspection')
+ (qa/f'{name}-restored.json').write_text(json.dumps(restored,ensure_ascii=False,indent=2))
+ (qa/f'{name}-inspection.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+ print(json.dumps({'configuration':name,'dataset_id':restored['dataset_id'],'ready':report['readiness']['ready'],'checks':report['readiness']['checks'],'consumers':report['impact']['total_runs']},ensure_ascii=False),flush=True)
+ if profile=='complete_history':
+  response=c.post('/data/input-configurations/'+frozen['id']+'/readiness-checks',headers={'Idempotency-Key':'must-not-dispatch'})
+  (qa/'history-gate-rejection.json').write_text(json.dumps({'status':response.status_code,'body':response.json()},ensure_ascii=False,indent=2))
+  assert response.status_code==409
+print('真实当前源码：标准策略通过、完整历史策略拒绝派发；两种策略保持相同窗口。')

@@ -90,10 +90,17 @@ def register_preparation_result(
     if existing:
         if existing.shared != values["shared"]:
             raise PreparationAccessConflictError("已有引用的共享意图不同，请保留原授权范围。")
+        if existing.input_versions_json != (
+            json.dumps(result["prepared_inputs"], sort_keys=True, separators=(",", ":"))
+            if "prepared_inputs" in result
+            else None
+        ):
+            raise PreparationAccessConflictError("已有引用的固定依赖组不同，不能改写原输入。")
         return existing.id
     reference_id = str(
         uuid5(NAMESPACE_URL, f"wealth-os:{owner}:{values['workspace_key']}:{result['version_id']}")
     )
+    label = "日行情与依赖" if "prepared_inputs" in result else "日行情"
     db.add(
         FixedDataAccessReference(
             id=reference_id,
@@ -101,8 +108,13 @@ def register_preparation_result(
             item_code=values["item_code"],
             version_id=result["version_id"],
             workspace_key=values["workspace_key"],
-            label=f"日行情 · {values['start']} 至 {values['end']}",
+            label=f"{label} · {values['start']} 至 {values['end']}",
             preparation_run_id=record.run.run_id,
+            input_versions_json=json.dumps(
+                result["prepared_inputs"], sort_keys=True, separators=(",", ":")
+            )
+            if "prepared_inputs" in result
+            else None,
             shared=values["shared"],
         )
     )

@@ -1,0 +1,109 @@
+"""在同一 TuShare adj_factor 端点的固定捕获中查找可重放的真实更正。"""
+from collections import defaultdict
+from datetime import date, datetime
+from decimal import Decimal
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import sys
+
+import pyarrow as pa
+from wealth_quant import WorkspaceConfig, open_workspace
+from wealth_quant._core import ContentHash
+from wealth_quant.data import DataVersionId, SourceArchive
+from wealth_quant.research.etf.data.etf_data_intake import read_intake_manifest
+
+home = Path.cwd().parent / 'wealth-quant/var/data/warehouse'
+evidence = home / 'evidence'
+scratch = Path(__file__).parent
+fields = ('ts_code','trade_date','adj_factor')
+base = set(fields[:2])
+projection = set(fields[2:])
+records = defaultdict(dict)
+files = 0
+for p in evidence.rglob('*.json'):
+    if p.stat().st_size > 12 * 1024 * 1024:
+        continue
+    text = p.read_text(errors='replace')
+    if not re.search(r'"endpoint"\s*:\s*"adj_factor"', text) or '"requests"' not in text:
+        continue
+    try:
+        doc = read_intake_manifest(p)
+    except (ValueError, AttributeError, TypeError):
+        continue
+    if Path(doc['data_root']) != home / 'data':
+        continue
+    files += 1
+    for record in doc['requests']:
+        if (record.get('status'), record.get('endpoint')) != ('fixed', 'adj_factor') or not record.get('row_count'):
+            continue
+        params = record['parameters']
+        day = params.get('trade_date', '')
+        if not re.fullmatch(r'20\d{6}', str(day)) or day < '20190101':
+            continue
+        fieldset = set(record.get('returned_fields') or ())
+        if not base <= fieldset or not projection & fieldset:
+            continue
+        records[str(day)][record['snapshot_id']] = (p, record)
+dupes = sorted(((d, value) for d,value in records.items() if len(value)>1), reverse=True)
+print(f'{files} 份采集清单，{len(records)} 个单日日期，{len(dupes)} 个日期有可对照快照',flush=True)
+metadata = []
+strong = []
+errors = []
+with open_workspace(WorkspaceConfig(root=home)) as workspace:
+    archive = SourceArchive(workspace.data.repository)
+    for day, group in dupes[:425]:
+        if len(group) > 50:
+            continue
+        values = defaultdict(list)
+        for path, capture in group.values():
+            try:
+                snap = archive.snapshot(ContentHash(capture['snapshot_id']))
+                version_id = DataVersionId(capture['version_id'])
+                assert snap.raw_version_id == version_id and snap.source_name == 'tushare'
+                used = tuple(c for c in fields if c in capture['returned_fields'])
+                for batch in archive.read_batches(version_id, columns=used, batch_rows=2048):
+                    for row in batch.to_pylist():
+                        if str(row['trade_date']) != day or row['ts_code'] is None:
+                            continue
+                        values[row['ts_code']].append((row, path, capture))
+            except (ValueError, LookupError, OSError, RuntimeError) as error:
+                errors.append((day,type(error).__name__))
+        overlapping = 0
+        for symbol, observations in values.items():
+            if len(observations) < 2:
+                continue
+            overlapping += 1
+            ordered = sorted(observations, key=lambda r:r[2]['retrieved_at'])
+            for right in ordered[1:]:
+                for left in ordered[:ordered.index(right)]:
+                    if left[2]['retrieved_at'] == right[2]['retrieved_at']:
+                        continue
+                    diffs = {
+                        f: [left[0][f],right[0][f]]
+                        for f in fields if f not in base and f in left[0] and f in right[0]
+                        and left[0][f] is not None and right[0][f] is not None
+                        and abs(Decimal(str(left[0][f]))-Decimal(str(right[0][f]))) >= Decimal('0.00001')
+                    }
+                    if not diffs:
+                        continue
+                    def describe(entry):
+                        return {
+                            'manifest': str(entry[1].relative_to(evidence)),
+                            'manifest_sha256': sha256(entry[1].read_bytes()).hexdigest(),
+                            **{key:entry[2][key] for key in ('version_id','snapshot_id','retrieved_at','parameters','returned_fields')},
+                        }
+                    strong.append({'day':day,'symbol':symbol,'fields':diffs,'a':describe(left),'b':describe(right)})
+                    if len(strong) <= 20:
+                        print(json.dumps(strong[-1],ensure_ascii=False),flush=True)
+                    break
+                if strong and strong[-1]['day']==day and strong[-1]['symbol']==symbol:
+                    break
+            if len(strong) >= 40:
+                break
+        metadata.append({'day':day,'snapshots':len(group),'overlapping_symbols':overlapping})
+        if len(strong) >= 40:
+            break
+(scratch/'adj-candidates.json').write_text(json.dumps({'source':'tushare/adj_factor','files':files,'screened':metadata,'candidates':strong,'read_errors':errors},ensure_ascii=False,indent=2)+'\n')
+print(f'{len(metadata)} 个日期已通过公共档案读取，{len(strong)} 个差异候选',flush=True)

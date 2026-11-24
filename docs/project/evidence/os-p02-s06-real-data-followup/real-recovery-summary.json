@@ -1,0 +1,17 @@
+{
+  "result": "passed",
+  "recovery_trigger": "真实 Chrome 日期组件和提交数据准备按钮生成新运行",
+  "new_run_id": "a19b9763-499d-4ee4-8650-9f6a881bf646",
+  "failed_run_id": "569cad3f-9656-4cc2-b9b5-08523e7cdb37",
+  "failed_run_remains_failed": true,
+  "failed_run_has_no_result": true,
+  "original_success_preserved": true,
+  "new_run_input_equals_original": true,
+  "new_run_result_equals_original": true,
+  "configuration_hash_preserved": true,
+  "inspection_preserved": true,
+  "version_id": "sha256:8d3ed708a80c130d6e6e691507612783974ae86ae78868408e5e93ccc34cbd77",
+  "plan_id": "sha256:55c2b9e298e4cfba713dd92d09d1327cd8def8d3d5a8437fa9fb566df019c0aa",
+  "error_is_automatically_retryable": false,
+  "recovery_mode": "通过既有表单重新提交，未降低重试政策或改写终态"
+}

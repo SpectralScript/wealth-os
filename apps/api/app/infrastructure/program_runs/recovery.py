@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from app.application.factor_execution import require_factor_access
 from app.application.program_run_recovery import RECOVERY_LIMIT, retry_failure
 from app.application.program_run_worker import (
     LEASE_SECONDS,
@@ -20,7 +21,7 @@ from app.application.program_run_worker import (
     heartbeat,
     owned_running,
 )
-from app.application.program_runs import ExecutionRecord, query_execution
+from app.application.program_runs import ExecutionForbiddenError, ExecutionRecord, query_execution
 from app.core.time import now_china
 from app.domain.program_run import (
     FailureCategory,
@@ -30,7 +31,7 @@ from app.domain.program_run import (
     ProgramRunTransitionError,
 )
 from app.infrastructure.program_runs.isolation import IsolationUnavailable
-from app.infrastructure.program_runs.process import validate_response
+from app.infrastructure.program_runs.process import validate_record_response
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.results import ResultPort, ResultTooLarge, ResultUnavailable
 from app.models import AuditLog
@@ -203,6 +204,12 @@ def recover_expired(
         repository = SqlExecutionRepository(db)
         run = owned_running(repository, run_id, token, clock())
         now = clock()
+        if recovered is not None:
+            try:
+                require_factor_access(db, record)
+            except ExecutionForbiddenError:
+                recovered = None
+                rejected = True
         if run.cancel_request is not None:
             if cleanup is None or not cleanup(run_id):
                 return False
@@ -212,7 +219,7 @@ def recover_expired(
             )
         elif recovered is not None:
             reference, value = recovered
-            validate_response({"result": value}, set(json.loads(record.input_json)["weights"]))
+            validate_record_response({"result": value}, record)
             repository.save_state(
                 run.succeed(occurred_at=now, expected_version=run.lock_version),
                 expected_version=run.lock_version,
@@ -271,16 +278,18 @@ def restore_projection(
         record = query_execution(
             SqlExecutionRepository(db), owner=owner, active=active, run_id=run_id
         )
+        require_factor_access(db, record)
     if record.run.status != ProgramRunStatus.SUCCEEDED or record.result_reference is None:
         raise ProgramRunTransitionError("只有已成功保存结果的运行可修复展示投影。")
     if record.run.lock_version != expected_version:
         raise ProgramRunConcurrencyError("运行版本已变化，请重新读取。")
     value = results.read(record, max_bytes=32768)
-    validate_response({"result": value}, set(json.loads(record.input_json)["weights"]))
+    validate_record_response({"result": value}, record)
     with sessions() as db:
         repository = SqlExecutionRepository(db)
         current = repository.owned(owner, run_id)
         assert current is not None
+        require_factor_access(db, current)
         if (
             current.result_reference != record.result_reference
             or current.run.lock_version != expected_version

@@ -1,0 +1,535 @@
+{
+  "configuration_id": "89bd7ce6-ac01-55d8-9025-132024b8a806",
+  "configuration_hash": "sha256:70f2e5fcbee6f465c2679ae88c6f2dd3a439afbf4110a0f13ccddbd73aec9dff",
+  "execution_status": "blocked",
+  "readiness": {
+    "status": "evaluated",
+    "ready": false,
+    "coverage": null,
+    "missing": null,
+    "reason": "就绪结论仅覆盖冻结策略下的所选股票池和特征，不合并逐项覆盖率，也不证明标签成熟或市场全量完整。",
+    "checks": [
+      {
+        "year": 2026,
+        "feature": "book_to_price",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      },
+      {
+        "year": 2026,
+        "feature": "close_to_moving_average_5d",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      },
+      {
+        "year": 2026,
+        "feature": "total_return_1d",
+        "expected": 3,
+        "available": 3,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1.0
+      }
+    ],
+    "exclusion_counts": {},
+    "blockers": [
+      "存在当前重述来源：['adjustment_factors', 'daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_adjustment_factors_raw', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+    ],
+    "warnings": [],
+    "policy_hash": "sha256:5b0b44c858ca5b549a5fc72734464048ebe7b9c877b7dcc8d23edda86c31cb59"
+  },
+  "blockers": [
+    {
+      "code": "INPUT-READINESS",
+      "owner": "WealthQuant",
+      "message": "存在当前重述来源：['adjustment_factors', 'daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_adjustment_factors_raw', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+    }
+  ],
+  "source": {
+    "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+    "history_mode": "current_restated",
+    "versions": [
+      {
+        "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+        "data_name": "daily_prices",
+        "kind": "standard",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:1749f0afa10cc50a31bed55a661dde8d9cd2c7f81195956d1c8662363fdaa52b",
+        "upstream_versions": [
+          "sha256:57ff16cbf17461c1a558ed40529265bc3732d852251a0b7145c0473e587a9a1b"
+        ],
+        "source_snapshot_ids": [
+          "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+        ]
+      },
+      {
+        "version_id": "sha256:57ff16cbf17461c1a558ed40529265bc3732d852251a0b7145c0473e587a9a1b",
+        "data_name": "tushare_daily_prices_raw",
+        "kind": "source",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:87652e32933f8525b1533af4d916f23ae777d9a147b58670a89352ef76b66ad9",
+        "upstream_versions": [],
+        "source_snapshot_ids": []
+      }
+    ],
+    "sources": [
+      {
+        "snapshot_id": "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d",
+        "source_name": "tushare",
+        "data_name": "daily_prices",
+        "raw_version_id": "sha256:57ff16cbf17461c1a558ed40529265bc3732d852251a0b7145c0473e587a9a1b",
+        "retrieved_at": "2026-10-24T14:48:18.523648+00:00",
+        "row_count": 21
+      }
+    ],
+    "verified_rows": 21,
+    "verification_query_hash": "sha256:fe2369b0b56631b97bf96a47e0c6dbac8d5e2e483df715966a21fc864f53af0a",
+    "source_identity": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6"
+  },
+  "dataset": {
+    "dataset_id": "sha256:68dc722ede001ea4d74339dd7e82a1f820628f110acf73bc93c1299c46eae7d2",
+    "snapshot_id": "sha256:6ab2aa285855f98994c99800bfb8b92cecd894a152c23e600e0954f718ddeb88",
+    "source_identity": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6",
+    "policy": {
+      "contract": "wealth-os.readiness-policy/v1",
+      "policy": {
+        "minimum_coverage": 0.95,
+        "minimum_eligible_samples_per_year": 1,
+        "require_complete_history": true
+      },
+      "policy_hash": "sha256:5b0b44c858ca5b549a5fc72734464048ebe7b9c877b7dcc8d23edda86c31cb59",
+      "profile": "complete_history",
+      "scope": "universe_features"
+    },
+    "history_mode": "current_restated",
+    "start": "2026-09-21",
+    "end": "2026-09-24",
+    "symbols": [
+      "000001.SZ"
+    ],
+    "features": [
+      "book_to_price",
+      "close_to_moving_average_5d",
+      "total_return_1d"
+    ],
+    "labels": [],
+    "readiness": {
+      "status": "evaluated",
+      "ready": false,
+      "coverage": null,
+      "missing": null,
+      "reason": "就绪结论仅覆盖冻结策略下的所选股票池和特征，不合并逐项覆盖率，也不证明标签成熟或市场全量完整。",
+      "checks": [
+        {
+          "year": 2026,
+          "feature": "book_to_price",
+          "expected": 3,
+          "available": 3,
+          "missing": 0,
+          "not_known": 0,
+          "duplicate": 0,
+          "coverage": 1.0
+        },
+        {
+          "year": 2026,
+          "feature": "close_to_moving_average_5d",
+          "expected": 3,
+          "available": 3,
+          "missing": 0,
+          "not_known": 0,
+          "duplicate": 0,
+          "coverage": 1.0
+        },
+        {
+          "year": 2026,
+          "feature": "total_return_1d",
+          "expected": 3,
+          "available": 3,
+          "missing": 0,
+          "not_known": 0,
+          "duplicate": 0,
+          "coverage": 1.0
+        }
+      ],
+      "exclusion_counts": {},
+      "blockers": [
+        "存在当前重述来源：['adjustment_factors', 'daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_adjustment_factors_raw', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+      ],
+      "warnings": [],
+      "policy_hash": "sha256:5b0b44c858ca5b549a5fc72734464048ebe7b9c877b7dcc8d23edda86c31cb59"
+    },
+    "components": [
+      {
+        "component": "data.daily_prices",
+        "version_ids": [
+          "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd"
+        ],
+        "rows": 3
+      },
+      {
+        "component": "features.book_to_price",
+        "version_ids": [
+          "sha256:1575522bb61a4b865a9f07ecd00e763c5807fb1d2f90521ac4625eb5beaf4465",
+          "sha256:fd9d2903b60ac81a2ef60dae9bfe32491cb02c0f658b146a19e070928b2f2fb2"
+        ],
+        "rows": 3
+      },
+      {
+        "component": "features.close_to_moving_average_5d",
+        "version_ids": [
+          "sha256:c86652cd19691f43e82d4b6ffd082cffbf5327bb8599ff9a885b9f46d982f5a8",
+          "sha256:2684d4a7bfb0703e30059ac9c2ef485ea7e6de380da41db7b3889e0ea1968c3e"
+        ],
+        "rows": 3
+      },
+      {
+        "component": "features.total_return_1d",
+        "version_ids": [
+          "sha256:74f73f3af3aa8bca3589554faaf13d83f727a66f1ac4a6137543edc923efa750",
+          "sha256:30ef21244658e7ce9ad8f57705718c5919d4958bb95e821cc5add9b7c94c1a63"
+        ],
+        "rows": 3
+      },
+      {
+        "component": "universes.explicit",
+        "version_ids": [
+          "sha256:701c482801f770945f73b1d2a3a6e4aef87311708d8ce84931ba369d79bbdecc"
+        ],
+        "rows": 3
+      }
+    ],
+    "label_samples": [],
+    "versions": [
+      {
+        "version_id": "sha256:1575522bb61a4b865a9f07ecd00e763c5807fb1d2f90521ac4625eb5beaf4465",
+        "data_name": "feature_book_to_price",
+        "kind": "derived",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:66f679df9df407636afa8216ee7c7dfdef5fa2d20b2b4eaf14fa7fc7bda6a63c",
+        "upstream_versions": [
+          "sha256:5a583cb0e1eb8e9673abd8ea932eb613aa9dc282b50d33c1ce302ea7209c6b01",
+          "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811"
+        ],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:2684d4a7bfb0703e30059ac9c2ef485ea7e6de380da41db7b3889e0ea1968c3e",
+        "data_name": "feature_close_to_moving_average_5d",
+        "kind": "derived",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:f2210465d508e47cb56444caf752f4b936a0e2351a9c639aba51fac8c832a22e",
+        "upstream_versions": [
+          "sha256:adb7ad5b21fea991890d8fd370198847e5b7a5b4bbaa37fe84ab35532e5d1211",
+          "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+          "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811"
+        ],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:30ef21244658e7ce9ad8f57705718c5919d4958bb95e821cc5add9b7c94c1a63",
+        "data_name": "feature_total_return_1d",
+        "kind": "derived",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:3a18b6f85556c9ba0b217588e43de4f3d80a43bb2ec37be794477c789132ec94",
+        "upstream_versions": [
+          "sha256:adb7ad5b21fea991890d8fd370198847e5b7a5b4bbaa37fe84ab35532e5d1211",
+          "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+          "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811"
+        ],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:57ff16cbf17461c1a558ed40529265bc3732d852251a0b7145c0473e587a9a1b",
+        "data_name": "tushare_daily_prices_raw",
+        "kind": "source",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:87652e32933f8525b1533af4d916f23ae777d9a147b58670a89352ef76b66ad9",
+        "upstream_versions": [],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:5a583cb0e1eb8e9673abd8ea932eb613aa9dc282b50d33c1ce302ea7209c6b01",
+        "data_name": "daily_indicators",
+        "kind": "standard",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:ec6df3dfaa3c2cb6c5a52279e5a630b320da2fd1dfc3a9f267a88a870e97dbd3",
+        "upstream_versions": [
+          "sha256:822052035d888324168bacbf11c9aa49fc4ef2013f2a052ce8c7f80343d053ba"
+        ],
+        "source_snapshot_ids": [
+          "sha256:7ce1f4f4e5a2a730de90ec51276a5542b613c864624037ba3f8090bb91634ae7"
+        ]
+      },
+      {
+        "version_id": "sha256:6f265ffeb37569a24a8e3643ffdeba149e085618c03713e445ba9ad0008d70ef",
+        "data_name": "tushare_adjustment_factors_raw",
+        "kind": "source",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:f046e59a4aa26c2a2a8ea6faa83d38f8e02387730a5e7a88b54d336becb6f988",
+        "upstream_versions": [],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:701c482801f770945f73b1d2a3a6e4aef87311708d8ce84931ba369d79bbdecc",
+        "data_name": "universe_explicit",
+        "kind": "derived",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:125dcf798d114faae94eb5cfb87566efcd3cc14548e343e640803fc6df6de8a2",
+        "upstream_versions": [
+          "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811"
+        ],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:74f73f3af3aa8bca3589554faaf13d83f727a66f1ac4a6137543edc923efa750",
+        "data_name": "feature_total_return_1d",
+        "kind": "derived",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:ad9a59f4aeb18b6ee828f4773e045d6492b8835f5ca2347079957ba57e803508",
+        "upstream_versions": [
+          "sha256:adb7ad5b21fea991890d8fd370198847e5b7a5b4bbaa37fe84ab35532e5d1211",
+          "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+          "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811"
+        ],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+        "data_name": "daily_prices",
+        "kind": "standard",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:1749f0afa10cc50a31bed55a661dde8d9cd2c7f81195956d1c8662363fdaa52b",
+        "upstream_versions": [
+          "sha256:57ff16cbf17461c1a558ed40529265bc3732d852251a0b7145c0473e587a9a1b"
+        ],
+        "source_snapshot_ids": [
+          "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+        ]
+      },
+      {
+        "version_id": "sha256:822052035d888324168bacbf11c9aa49fc4ef2013f2a052ce8c7f80343d053ba",
+        "data_name": "tushare_daily_indicators_raw",
+        "kind": "source",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:348650e3a5b75088ee5bbccb36ca33f31b321ffc9c1c50f1b3470c5d7e44113e",
+        "upstream_versions": [],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811",
+        "data_name": "trading_calendar",
+        "kind": "standard",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:f9cd73830b99c6f5840b41d3b651017815fc7c8358e60d608b0b1725520eaa87",
+        "upstream_versions": [
+          "sha256:f580309e1bb8545a4a632b18544fc536245f4b35f184c502c5b16f970624e4c6"
+        ],
+        "source_snapshot_ids": [
+          "sha256:dacdfdfa143a82db3b061ab2455ba38b10d9b615e99a256c8716ca9bb3bfaf6a"
+        ]
+      },
+      {
+        "version_id": "sha256:adb7ad5b21fea991890d8fd370198847e5b7a5b4bbaa37fe84ab35532e5d1211",
+        "data_name": "adjustment_factors",
+        "kind": "standard",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:ffb26715ca9e22954206782c37555c357780e05532be2f93b2ad5eba670324f3",
+        "upstream_versions": [
+          "sha256:6f265ffeb37569a24a8e3643ffdeba149e085618c03713e445ba9ad0008d70ef"
+        ],
+        "source_snapshot_ids": [
+          "sha256:17cb0634d1cf5c1f724ca51a33d239de756b6bc055398d8ce716e753a45d8df8"
+        ]
+      },
+      {
+        "version_id": "sha256:c86652cd19691f43e82d4b6ffd082cffbf5327bb8599ff9a885b9f46d982f5a8",
+        "data_name": "feature_close_to_moving_average_5d",
+        "kind": "derived",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:da1535d27a04fa9af83e9ab52d3e7bcb0369c35fe982c2b7e1eaad1540daccf1",
+        "upstream_versions": [
+          "sha256:adb7ad5b21fea991890d8fd370198847e5b7a5b4bbaa37fe84ab35532e5d1211",
+          "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+          "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811"
+        ],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:f580309e1bb8545a4a632b18544fc536245f4b35f184c502c5b16f970624e4c6",
+        "data_name": "tushare_trading_calendar_raw",
+        "kind": "source",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:2cdeadee37d0c5113da3416dc68c748742d671840ca9c378ea8236028fb1b290",
+        "upstream_versions": [],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:fd9d2903b60ac81a2ef60dae9bfe32491cb02c0f658b146a19e070928b2f2fb2",
+        "data_name": "feature_book_to_price",
+        "kind": "derived",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:eca08fa51cd464e839d8bab6521605fc71a495fa65f5420588c29f1b47d3cf1c",
+        "upstream_versions": [
+          "sha256:5a583cb0e1eb8e9673abd8ea932eb613aa9dc282b50d33c1ce302ea7209c6b01",
+          "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811"
+        ],
+        "source_snapshot_ids": []
+      }
+    ],
+    "sources": [
+      {
+        "snapshot_id": "sha256:17cb0634d1cf5c1f724ca51a33d239de756b6bc055398d8ce716e753a45d8df8",
+        "source_name": "tushare",
+        "data_name": "adjustment_factors",
+        "raw_version_id": "sha256:6f265ffeb37569a24a8e3643ffdeba149e085618c03713e445ba9ad0008d70ef",
+        "retrieved_at": "2026-10-24T14:48:19.087759+00:00",
+        "row_count": 21
+      },
+      {
+        "snapshot_id": "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d",
+        "source_name": "tushare",
+        "data_name": "daily_prices",
+        "raw_version_id": "sha256:57ff16cbf17461c1a558ed40529265bc3732d852251a0b7145c0473e587a9a1b",
+        "retrieved_at": "2026-10-24T14:48:18.523648+00:00",
+        "row_count": 21
+      },
+      {
+        "snapshot_id": "sha256:7ce1f4f4e5a2a730de90ec51276a5542b613c864624037ba3f8090bb91634ae7",
+        "source_name": "tushare",
+        "data_name": "daily_indicators",
+        "raw_version_id": "sha256:822052035d888324168bacbf11c9aa49fc4ef2013f2a052ce8c7f80343d053ba",
+        "retrieved_at": "2026-10-24T14:48:19.657138+00:00",
+        "row_count": 21
+      },
+      {
+        "snapshot_id": "sha256:dacdfdfa143a82db3b061ab2455ba38b10d9b615e99a256c8716ca9bb3bfaf6a",
+        "source_name": "tushare",
+        "data_name": "trading_calendar",
+        "raw_version_id": "sha256:f580309e1bb8545a4a632b18544fc536245f4b35f184c502c5b16f970624e4c6",
+        "retrieved_at": "2026-10-24T14:48:20.199207+00:00",
+        "row_count": 365
+      }
+    ]
+  },
+  "integrity_scope": "dataset_components_and_root_partitions_and_lineage_metadata",
+  "history_notice": "来源链包含当前重述版本，不能提升为完整历史或历史 PIT。",
+  "dependencies": [
+    {
+      "kind": "universes",
+      "definition": "explicit",
+      "asset": "trading_calendar",
+      "status": "bound",
+      "version_id": "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811"
+    },
+    {
+      "kind": "features",
+      "definition": "book_to_price",
+      "asset": "daily_indicators",
+      "status": "bound",
+      "version_id": "sha256:5a583cb0e1eb8e9673abd8ea932eb613aa9dc282b50d33c1ce302ea7209c6b01"
+    },
+    {
+      "kind": "features",
+      "definition": "close_to_moving_average_5d",
+      "asset": "adjustment_factors",
+      "status": "bound",
+      "version_id": "sha256:adb7ad5b21fea991890d8fd370198847e5b7a5b4bbaa37fe84ab35532e5d1211"
+    },
+    {
+      "kind": "features",
+      "definition": "close_to_moving_average_5d",
+      "asset": "daily_prices",
+      "status": "bound",
+      "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd"
+    },
+    {
+      "kind": "features",
+      "definition": "total_return_1d",
+      "asset": "adjustment_factors",
+      "status": "bound",
+      "version_id": "sha256:adb7ad5b21fea991890d8fd370198847e5b7a5b4bbaa37fe84ab35532e5d1211"
+    },
+    {
+      "kind": "features",
+      "definition": "total_return_1d",
+      "asset": "daily_prices",
+      "status": "bound",
+      "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd"
+    }
+  ],
+  "impact": {
+    "scope": "own_configurations_and_runs_for_reference_or_dataset",
+    "configurations": [
+      {
+        "id": "75ca6345-bc23-560c-8e4c-ea5cb9e00b15",
+        "name": "s05_real_quality_features",
+        "configuration_hash": "sha256:9ead5bf2ba552d6db40848f6f3b3285a50519596f05a78d313cb08c722e1b50c"
+      },
+      {
+        "id": "89bd7ce6-ac01-55d8-9025-132024b8a806",
+        "name": "s05_real_history_features",
+        "configuration_hash": "sha256:70f2e5fcbee6f465c2679ae88c6f2dd3a439afbf4110a0f13ccddbd73aec9dff"
+      },
+      {
+        "id": "9103214f-8927-54fb-8204-1536ee24219f",
+        "name": "s05_real_quality",
+        "configuration_hash": "sha256:2a75b625107a06aa3877e2619f5623fbf542db07f05945f1ad70456aaf85b1a1"
+      }
+    ],
+    "total_configurations": 3,
+    "next_cursor": null,
+    "producer_run": {
+      "run_id": "dab0f3ba-decc-4e0b-9abb-fef314943dca",
+      "status": "SUCCEEDED"
+    },
+    "downstream_status": "recorded",
+    "reason": "仅列本人实际 Dataset 构建与就绪验证运行；来源准备是生产者，模型/策略尚无已准入消费者。本页不提供跨账号或全局影响结论。",
+    "runs": [
+      {
+        "run_id": "3d6e1b4d-1a39-45f9-8fc6-7ae4f3520b0d",
+        "status": "SUCCEEDED",
+        "configuration_id": "89bd7ce6-ac01-55d8-9025-132024b8a806",
+        "configuration_hash": "sha256:70f2e5fcbee6f465c2679ae88c6f2dd3a439afbf4110a0f13ccddbd73aec9dff",
+        "operation": "dataset.create",
+        "dataset_id": "sha256:68dc722ede001ea4d74339dd7e82a1f820628f110acf73bc93c1299c46eae7d2",
+        "policy_hash": "sha256:5b0b44c858ca5b549a5fc72734464048ebe7b9c877b7dcc8d23edda86c31cb59"
+      },
+      {
+        "run_id": "720a4be8-57a6-4d6b-9e98-cac2b031f12e",
+        "status": "FAILED",
+        "configuration_id": "9103214f-8927-54fb-8204-1536ee24219f",
+        "configuration_hash": "sha256:2a75b625107a06aa3877e2619f5623fbf542db07f05945f1ad70456aaf85b1a1",
+        "operation": "dataset.create",
+        "dataset_id": null,
+        "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd"
+      },
+      {
+        "run_id": "f7ae3a6f-f738-4c00-a72d-de52e69ac6e1",
+        "status": "SUCCEEDED",
+        "configuration_id": "75ca6345-bc23-560c-8e4c-ea5cb9e00b15",
+        "configuration_hash": "sha256:9ead5bf2ba552d6db40848f6f3b3285a50519596f05a78d313cb08c722e1b50c",
+        "operation": "dataset.create",
+        "dataset_id": "sha256:75c198f8f0de6fa3b391c663de8cd7de5fc377335b75612ca29a3ce3c3888f3e",
+        "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd"
+      }
+    ],
+    "total_runs": 3,
+    "runs_next_cursor": null
+  },
+  "recovery": {
+    "can_prepare": true,
+    "can_freeze": true,
+    "can_check": false,
+    "preserves_old_references": true,
+    "notice": "修复来源应准备新版本并另冻配置，再由公共门禁复验；不自动降低阈值、丢弃问题样本或改写旧输入/运行。"
+  }
+}

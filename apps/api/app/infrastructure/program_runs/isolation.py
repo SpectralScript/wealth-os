@@ -28,6 +28,7 @@ POLICY = {
     "pids": 32,
     "scratch_mb": 32,
     "output_bytes": 32768,
+    "file_bytes": 8 * 1024 * 1024,
     "slots": 2,
 }
 
@@ -48,6 +49,10 @@ class DockerSandbox:
         artifact_request: dict[str, Any] | None = None,
         preparation_workspace: Path | None = None,
         preparation_key: str = "",
+        dataset_workspace: Path | None = None,
+        dataset_key: str = "",
+        dataset_readonly: bool = False,
+        input_workspaces: dict[str, Path] | None = None,
     ):
         if not re.fullmatch(r"[a-z0-9-]{1,48}", namespace):
             raise ValueError("隔离命名空间无效。")
@@ -59,6 +64,13 @@ class DockerSandbox:
             raise ValueError("准备目录须绑定有效的冻结身份。")
         self.preparation_workspace = preparation_workspace
         self.preparation_key = preparation_key
+        if bool(dataset_workspace) != bool(re.fullmatch(r"[0-9a-f]{64}", dataset_key)):
+            raise ValueError("Dataset 输出目录须绑定冻结身份。")
+        if any(not re.fullmatch(r"[0-9a-f]{64}", k) for k in (input_workspaces or {})):
+            raise ValueError("Dataset 输入目录身份无效。")
+        self.dataset_workspace, self.dataset_key = dataset_workspace, dataset_key
+        self.dataset_readonly = dataset_readonly
+        self.input_workspaces = dict(input_workspaces or {})
         self.source = source.resolve()
         self.namespace = namespace
         self.policy = dict(POLICY if policy is None else policy)
@@ -70,6 +82,38 @@ class DockerSandbox:
             )
         except (OSError, subprocess.SubprocessError) as error:
             raise IsolationUnavailable("容器控制或退出确认不可用。") from error
+
+    def source_mounts(self) -> list[str]:
+        """只借用源码和 commit 所需元数据，不把相邻工程的凭证或运行数据挂入沙箱。"""
+        root = self.quant_source
+        git = root / ".git"
+        if git.is_file():
+            git = (root / git.read_text().strip().removeprefix("gitdir: ")).resolve()
+        head = (git / "HEAD").read_text().strip()
+        files = {
+            "src": root / "src",
+            "pyproject.toml": root / "pyproject.toml",
+            ".git/HEAD": git / "HEAD",
+        }
+        if head.startswith("ref: "):
+            ref = head.removeprefix("ref: ")
+            if not re.fullmatch(r"refs/[A-Za-z0-9._/-]+", ref) or ".." in ref.split("/"):
+                raise IsolationUnavailable("源码分支引用格式无效。")
+            common = (
+                (git / (git / "commondir").read_text().strip()).resolve()
+                if (git / "commondir").is_file()
+                else git
+            )
+            found = next((p for p in (git / ref, common / ref) if p.is_file()), None)
+            if found:
+                files[".git/" + ref] = found
+            else:
+                files[".git/packed-refs"] = common / "packed-refs"
+        return [
+            arg
+            for relative, path in files.items()
+            for arg in ("--mount", f"type=bind,src={path},dst=/wealth-quant/{relative},readonly")
+        ]
 
     def create(self, run_id: str) -> str | None:
         p = self.policy
@@ -108,8 +152,7 @@ class DockerSandbox:
                 f"/candidate/storage:rw,noexec,nosuid,size={p['scratch_mb']}m,uid=10001,gid=10001,mode=700",
                 "--mount",
                 f"type=bind,src={self.source / 'app'},dst=/app/apps/api/app,readonly",
-                "--mount",
-                f"type=bind,src={self.quant_source},dst=/wealth-quant,readonly",
+                *self.source_mounts(),
                 "--mount",
                 f"type=bind,src={API_ROOT.parents[1] / 'infra/quant-development/uv.lock'},"
                 "dst=/app/infra/quant-development/uv.lock,readonly",
@@ -117,6 +160,23 @@ class DockerSandbox:
                 "/candidate/storage",
                 "--entrypoint",
                 "/app/infra/quant-development/.venv/bin/python",
+                *(
+                    [
+                        "--mount",
+                        f"type=bind,src={self.dataset_workspace},dst=/data-root/datasets/{self.dataset_key}"
+                        + (",readonly" if self.dataset_readonly else ""),
+                    ]
+                    if self.dataset_workspace
+                    else []
+                ),
+                *[
+                    arg
+                    for key, path in sorted(self.input_workspaces.items())
+                    for arg in (
+                        "--mount",
+                        f"type=bind,src={path},dst=/data-root/preparations/{key},readonly",
+                    )
+                ],
                 *(
                     [
                         "--mount",

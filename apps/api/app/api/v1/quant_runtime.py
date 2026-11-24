@@ -3,9 +3,10 @@
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app.api.schemas.factor_catalog import FactorCatalogRead, FactorDetailRead
 from app.api.v1.auth import get_current_user
 from app.application.jobs import QuantJobDispatchError, submit_quant_job_use_case
 from app.application.quant_authority import (
@@ -74,6 +75,39 @@ IdempotencyKey = Annotated[
     str | None,
     Header(alias="Idempotency-Key", max_length=128),
 ]
+
+
+@router.get("/factors", response_model=FactorCatalogRead, summary="查看因子目录")
+def list_factor_catalog(_current_user: CurrentUser, gateway: Gateway) -> FactorCatalogRead:
+    try:
+        result = gateway.list_factors()
+    except QuantGatewayError as error:
+        raise _factor_catalog_error(error) from error
+    return FactorCatalogRead.model_validate(result)
+
+
+@router.get("/factors/{name}", response_model=FactorDetailRead, summary="查看因子定义与依赖")
+def get_factor_detail(
+    name: Annotated[str, Path(min_length=1, max_length=128, pattern=r"^[a-z_][a-z0-9_]*$")],
+    _current_user: CurrentUser,
+    gateway: Gateway,
+) -> FactorDetailRead:
+    try:
+        result = gateway.describe_factor(name)
+    except QuantGatewayError as error:
+        raise _factor_catalog_error(error) from error
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="当前 WealthQuant 未登记该因子。"
+        )
+    return FactorDetailRead.model_validate(result)
+
+
+def _factor_catalog_error(error: QuantGatewayError) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail={"code": error.code, "message": str(error)},
+    )
 
 
 @router.get(

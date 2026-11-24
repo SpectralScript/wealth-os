@@ -1,0 +1,200 @@
+{
+  "status": "passed",
+  "chrome": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "同一 S02 公开 Dataset、快照、策略及定义真实回读，4 行明细与 API 原值一致，加载与一次 503 后恢复通过。",
+    "键盘切换交易日、证券及图表。切片行与图表同源，零条切片可恢复，冻结覆盖仍为 4/4。",
+    "真实扩展区间 6 行保留两条空值、可知时间和排除原因。缺因子及未构建配置显示明确处理提示。",
+    "390 px 移动视口实际绘制并回读原值，无整页横向溢出；只读账号无法读取他人输入。",
+    "共享选中的固定配置可切换回 S02，现有 Worker 仍能运行并回读固定评估。"
+  ],
+  "unexpectedConsole": [],
+  "factorRun": "bdcb60c2-7f96-41ad-8a73-adca278ee924",
+  "values": {
+    "configuration_id": "2bcbf960-f7c7-5ba0-a5af-06824a04c89e",
+    "configuration_hash": "sha256:f456aeb42e92d6b86680a291061cd64823626be0848496443c3866acec87e445",
+    "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+    "snapshot_id": "sha256:40a016510ce089dc6562e03105c7eb0bf7ac42e45be9c883918a39eff45d219d",
+    "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+    "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+    "history_mode": "current_restated",
+    "start": "2026-09-15",
+    "end": "2026-09-17",
+    "symbols": [
+      "000001.SZ",
+      "000697.SZ"
+    ],
+    "factor": "book_to_price",
+    "definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+    "feature_versions": [
+      "sha256:37b3f5e9c0604451583740e2bfc4f28dd4cfa3e98e8ffcb511a73150c264ce16"
+    ],
+    "unit": null,
+    "coverage": [
+      {
+        "year": 2026,
+        "feature": "book_to_price",
+        "expected": 4,
+        "available": 4,
+        "missing": 0,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 1
+      }
+    ],
+    "dataset_ready": true,
+    "readiness_blockers": [],
+    "readiness_warnings": [
+      "存在当前重述来源：['adjustment_factors', 'daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_adjustment_factors_raw', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+    ],
+    "rows": [
+      {
+        "sample_date": "2026-09-15",
+        "entity_id": "000001.SZ",
+        "value": 2.036245163917736,
+        "feature_status": "available",
+        "feature_known_at": "2026-09-15T08:00:00Z",
+        "dataset_eligible": true,
+        "exclusion_reasons": []
+      },
+      {
+        "sample_date": "2026-09-15",
+        "entity_id": "000697.SZ",
+        "value": 0.26181437360911114,
+        "feature_status": "available",
+        "feature_known_at": "2026-09-15T08:00:00Z",
+        "dataset_eligible": true,
+        "exclusion_reasons": []
+      },
+      {
+        "sample_date": "2026-09-16",
+        "entity_id": "000001.SZ",
+        "value": 2.0412329046744233,
+        "feature_status": "available",
+        "feature_known_at": "2026-09-16T08:00:00Z",
+        "dataset_eligible": true,
+        "exclusion_reasons": []
+      },
+      {
+        "sample_date": "2026-09-16",
+        "entity_id": "000697.SZ",
+        "value": 0.26629740093736687,
+        "feature_status": "available",
+        "feature_known_at": "2026-09-16T08:00:00Z",
+        "dataset_eligible": true,
+        "exclusion_reasons": []
+      }
+    ]
+  },
+  "partial": {
+    "configuration_id": "d7cd2cb6-29e1-5ea0-b2be-26393a35d3b3",
+    "configuration_hash": "sha256:6625ad2c6b9c7ebe1bc203ddfaee67dfa8eeba00cf291f94d9d52fd67b3cbc49",
+    "dataset_id": "sha256:426f1bd769e74d6e3fd385cbb1cd4b9d6092d019acc656399cfd73d2e9020eaa",
+    "snapshot_id": "sha256:6ec345db9e7cd25af37750fe2cadd6fc954c473208e13d4d469acb6de3728005",
+    "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+    "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+    "history_mode": "current_restated",
+    "start": "2026-09-14",
+    "end": "2026-09-17",
+    "symbols": [
+      "000001.SZ",
+      "000697.SZ"
+    ],
+    "factor": "book_to_price",
+    "definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+    "feature_versions": [
+      "sha256:37b3f5e9c0604451583740e2bfc4f28dd4cfa3e98e8ffcb511a73150c264ce16"
+    ],
+    "unit": null,
+    "coverage": [
+      {
+        "year": 2026,
+        "feature": "book_to_price",
+        "expected": 6,
+        "available": 4,
+        "missing": 2,
+        "not_known": 0,
+        "duplicate": 0,
+        "coverage": 0.6666666666666666
+      }
+    ],
+    "dataset_ready": false,
+    "readiness_blockers": [
+      "2026/book_to_price：覆盖率 66.67%，未来样本 0，重复 0"
+    ],
+    "readiness_warnings": [
+      "存在当前重述来源：['daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+    ],
+    "rows": [
+      {
+        "sample_date": "2026-09-14",
+        "entity_id": "000001.SZ",
+        "value": null,
+        "feature_status": "missing_or_insufficient_history",
+        "feature_known_at": "2026-09-14T15:59:59.999999Z",
+        "dataset_eligible": false,
+        "exclusion_reasons": [
+          "book_to_price:unavailable"
+        ]
+      },
+      {
+        "sample_date": "2026-09-14",
+        "entity_id": "000697.SZ",
+        "value": null,
+        "feature_status": "missing_or_insufficient_history",
+        "feature_known_at": "2026-09-14T15:59:59.999999Z",
+        "dataset_eligible": false,
+        "exclusion_reasons": [
+          "book_to_price:unavailable"
+        ]
+      },
+      {
+        "sample_date": "2026-09-15",
+        "entity_id": "000001.SZ",
+        "value": 2.036245163917736,
+        "feature_status": "available",
+        "feature_known_at": "2026-09-15T08:00:00Z",
+        "dataset_eligible": true,
+        "exclusion_reasons": []
+      },
+      {
+        "sample_date": "2026-09-15",
+        "entity_id": "000697.SZ",
+        "value": 0.26181437360911114,
+        "feature_status": "available",
+        "feature_known_at": "2026-09-15T08:00:00Z",
+        "dataset_eligible": true,
+        "exclusion_reasons": []
+      },
+      {
+        "sample_date": "2026-09-16",
+        "entity_id": "000001.SZ",
+        "value": 2.0412329046744233,
+        "feature_status": "available",
+        "feature_known_at": "2026-09-16T08:00:00Z",
+        "dataset_eligible": true,
+        "exclusion_reasons": []
+      },
+      {
+        "sample_date": "2026-09-16",
+        "entity_id": "000697.SZ",
+        "value": 0.26629740093736687,
+        "feature_status": "available",
+        "feature_known_at": "2026-09-16T08:00:00Z",
+        "dataset_eligible": true,
+        "exclusion_reasons": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "datasets": [
+    {
+      "name": "s05_real_quality_features",
+      "dataset_id": "sha256:d0ad7357923aee357797f6d89c345ef97fc406b3887f5131c7cd395eaf0afd1d",
+      "check": {
+        "checks": [
+          {
+            "year": 2026,
+            "feature": "book_to_price",
+            "expected": 3,
+            "available": 3,
+            "missing": 0,
+            "not_known": 0,
+            "duplicate": 0,
+            "coverage": 1.0
+          },
+          {
+            "year": 2026,
+            "feature": "close_to_moving_average_5d",
+            "expected": 3,
+            "available": 3,
+            "missing": 0,
+            "not_known": 0,
+            "duplicate": 0,
+            "coverage": 1.0
+          },
+          {
+            "year": 2026,
+            "feature": "total_return_1d",
+            "expected": 3,
+            "available": 3,
+            "missing": 0,
+            "not_known": 0,
+            "duplicate": 0,
+            "coverage": 1.0
+          }
+        ],
+        "exclusion_counts": {},
+        "blockers": [],
+        "warnings": [
+          "存在当前重述来源：['adjustment_factors', 'daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_adjustment_factors_raw', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+        ],
+        "ready": true
+      },
+      "versions": 15,
+      "same_as_http": true
+    },
+    {
+      "name": "s05_real_history_features",
+      "dataset_id": "sha256:4c3e2a88fa0ec7a6b068c97a372323be2b84a81bcbc05c2888448cc9df5f587a",
+      "check": {
+        "checks": [
+          {
+            "year": 2026,
+            "feature": "book_to_price",
+            "expected": 3,
+            "available": 3,
+            "missing": 0,
+            "not_known": 0,
+            "duplicate": 0,
+            "coverage": 1.0
+          },
+          {
+            "year": 2026,
+            "feature": "close_to_moving_average_5d",
+            "expected": 3,
+            "available": 3,
+            "missing": 0,
+            "not_known": 0,
+            "duplicate": 0,
+            "coverage": 1.0
+          },
+          {
+            "year": 2026,
+            "feature": "total_return_1d",
+            "expected": 3,
+            "available": 3,
+            "missing": 0,
+            "not_known": 0,
+            "duplicate": 0,
+            "coverage": 1.0
+          }
+        ],
+        "exclusion_counts": {},
+        "blockers": [
+          "存在当前重述来源：['adjustment_factors', 'daily_indicators', 'daily_prices', 'trading_calendar', 'tushare_adjustment_factors_raw', 'tushare_daily_indicators_raw', 'tushare_daily_prices_raw', 'tushare_trading_calendar_raw']"
+        ],
+        "warnings": [],
+        "ready": false
+      },
+      "versions": 15,
+      "same_as_http": true
+    }
+  ]
+}

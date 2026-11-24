@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import MappingProxyType
-from typing import Any
+from typing import Any, TypeVar
 
 from app.application.quant_gateway import (
     QuantArtifactManifestResult,
@@ -26,11 +28,17 @@ from app.application.quant_gateway import (
     QuantDataPreparationRequest,
     QuantDataReadRequest,
     QuantDataReadResult,
+    QuantDatasetInspectionRequest,
+    QuantDatasetRequest,
     QuantDataSnapshotSummary,
     QuantExperimentDefinitionRequest,
     QuantExperimentDefinitionResult,
+    QuantFactorCatalog,
+    QuantFactorDetail,
+    QuantFactorEvaluationRequest,
     QuantFactorRiskRequest,
     QuantFactorRiskResult,
+    QuantFactorValuesRequest,
     QuantFixedDataInspection,
     QuantFixedDataQuery,
     QuantFixedDataResult,
@@ -68,6 +76,8 @@ from app.application.quant_gateway import (
     QuantVectorbtScreenResult,
 )
 from app.infrastructure.wealth_quant.source import verify_source_runtime
+
+T = TypeVar("T")
 
 
 class WealthQuantGateway(QuantGateway):
@@ -121,6 +131,11 @@ class WealthQuantGateway(QuantGateway):
                 "data.prepare",
                 "data.inputs.definitions",
                 "data.fixed.inspect",
+                "data.dataset.fixed",
+                "data.dataset.readiness",
+                "factor.catalog",
+                "factor.evaluate",
+                "factor.values",
             ),
             schema_versions=MappingProxyType({"fact_ownership": "wealth-quant.fact-ownership/v2"}),
             optional_dependencies=MappingProxyType({}),
@@ -132,6 +147,37 @@ class WealthQuantGateway(QuantGateway):
 
     def require_compatible(self) -> QuantCompatibilityReport:
         return self.compatibility()
+
+    def _factor_metadata(self, read: Callable[[Any, str], T]) -> T:
+        self._require_risk_operation()
+        try:
+            from wealth_quant import WorkspaceConfig, open_workspace
+
+            with TemporaryDirectory(prefix="wealth-os-factors-") as root:
+                with open_workspace(WorkspaceConfig(root=root)) as opened:
+                    result = read(opened, str(self._loaded_environment_id))
+            self._require_risk_operation()
+        except QuantGatewayError:
+            raise
+        except ImportError as error:
+            raise QuantGatewayDependencyError("因子目录的 WealthQuant 依赖不可用。") from error
+        except Exception as error:
+            raise QuantGatewayIncompatibleError(
+                "因子目录暂时无法读取，请检查量化源码环境。"
+            ) from error
+        return result
+
+    def list_factors(self) -> QuantFactorCatalog:
+        from app.infrastructure.wealth_quant.factor_catalog import list_definitions
+
+        return self._factor_metadata(list_definitions)
+
+    def describe_factor(self, name: str) -> QuantFactorDetail | None:
+        from app.infrastructure.wealth_quant.factor_catalog import describe_definition
+
+        return self._factor_metadata(
+            lambda opened, identity: describe_definition(opened, identity, name)
+        )
 
     def _call_fixed_data(
         self,
@@ -254,6 +300,105 @@ class WealthQuantGateway(QuantGateway):
         except Exception as error:
             raise QuantGatewayArtifactError(
                 "公共准备未完成，请检查受管归档和数据完整性。"
+            ) from error
+
+    def create_dataset(self, request: QuantDatasetRequest) -> Mapping[str, object]:
+        import json
+
+        from app.infrastructure.wealth_quant.dataset_execution import create
+
+        if not self._require_risk_operation():
+            raise QuantGatewayIncompatibleError("固定 Dataset 只在源码开发环境准入。")
+        try:
+            result = create(
+                self._runtime_root, json.loads(request.input_json), str(self._loaded_environment_id)
+            )
+            self._require_risk_operation()
+            return result
+        except QuantGatewayError:
+            raise
+        except Exception as error:
+            raise QuantGatewayArtifactError(
+                "公共固定 Dataset 创建失败，请核对精确依赖和受管归档。"
+            ) from error
+
+    def read_dataset(self, dataset_id: str, *, workspace_key: str) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.dataset_execution import read
+
+        if not self._require_risk_operation():
+            raise QuantGatewayIncompatibleError("固定 Dataset 回读只在源码开发环境准入。")
+        try:
+            result = read(
+                self._runtime_root, dataset_id, workspace_key, str(self._loaded_environment_id)
+            )
+            self._require_risk_operation()
+            return result
+        except QuantGatewayError:
+            raise
+        except Exception as error:
+            raise QuantGatewayArtifactError(
+                "固定 Dataset 回读失败；不会重新采集、计算或替换版本。"
+            ) from error
+
+    def read_factor_values(self, request: QuantFactorValuesRequest) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.factor_values import read
+
+        self._require_risk_operation()
+        try:
+            result = read(self._runtime_root, request, str(self._loaded_environment_id))
+            self._require_risk_operation()
+            return result
+        except QuantGatewayError:
+            raise
+        except Exception as error:
+            raise QuantGatewayArtifactError(
+                "无法校验固定因子值及覆盖，请恢复受管 Dataset。"
+            ) from error
+
+    def evaluate_factor(self, request: QuantFactorEvaluationRequest) -> Mapping[str, object]:
+        from app.domain.factor_execution import refreeze_factor_input
+        from app.infrastructure.wealth_quant.factor_execution import evaluate
+
+        self._require_risk_operation()
+        values = json.loads(request.input_json)
+        if refreeze_factor_input(values) != request.input_json:
+            raise QuantGatewayInputError("因子评估输入与冻结契约不同。")
+        try:
+            result = evaluate(self._runtime_root, values, str(self._loaded_environment_id))
+            self._require_risk_operation()
+            return result
+        except QuantGatewayError:
+            raise
+        except Exception as error:
+            raise QuantGatewayArtifactError("固定 Dataset 或公共评估结果无法核验。") from error
+
+    def inspect_dataset(self, request: QuantDatasetInspectionRequest) -> Mapping[str, object]:
+        return self._inspect_dataset(request)
+
+    def require_dataset_ready(self, request: QuantDatasetInspectionRequest) -> Mapping[str, object]:
+        return self._inspect_dataset(request, require_ready=True)
+
+    def _inspect_dataset(
+        self, request: QuantDatasetInspectionRequest, *, require_ready: bool = False
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.dataset_inspection import inspect
+
+        if not self._require_risk_operation():
+            raise QuantGatewayIncompatibleError("Dataset 就绪检查只在源码开发环境准入。")
+        try:
+            result = inspect(
+                self._runtime_root,
+                request,
+                str(self._loaded_environment_id),
+                require_ready=require_ready,
+            )
+            self._require_risk_operation()
+            return result
+        except QuantGatewayError:
+            raise
+        except Exception as error:
+            raise QuantGatewayArtifactError(
+                "固定 Dataset 检查失败，请恢复受管组成项；不会替换来源或重新计算。"
             ) from error
 
     def describe_sources(self) -> tuple[QuantSourceCapability, ...]:
@@ -443,9 +588,52 @@ class WealthQuantGateway(QuantGateway):
         created_at: datetime,
         metadata: Mapping[str, object],
     ) -> Mapping[str, object]:
+        return self._save_result(
+            payload,
+            store_root=store_root,
+            created_at=created_at,
+            metadata=metadata,
+            kind="risk_report",
+        )
+
+    def read_risk_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]:
+        return self._read_result(reference, store_root=store_root, kind="risk_report")
+
+    def save_factor_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        return self._save_result(
+            payload,
+            store_root=store_root,
+            created_at=created_at,
+            metadata=metadata,
+            kind="diagnostics",
+        )
+
+    def read_factor_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]:
+        return self._read_result(reference, store_root=store_root, kind="diagnostics")
+
+    def _save_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        kind: str,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]:
         """通过公共字节制品契约保存宿主 DTO，不声明库领域风险报告编码。"""
         if not self._require_risk_operation():
-            raise QuantGatewayIncompatibleError("风险结果制品仅允许源码环境调用。")
+            raise QuantGatewayIncompatibleError("运行结果制品仅允许源码环境调用。")
         try:
             from wealth_quant.artifacts import (
                 ArtifactKind,
@@ -453,16 +641,16 @@ class WealthQuantGateway(QuantGateway):
             )
             from wealth_quant.errors import WealthQuantError
         except ImportError as error:
-            raise QuantGatewayDependencyError("风险结果制品的公共依赖不可用。") from error
+            raise QuantGatewayDependencyError("运行结果制品的公共依赖不可用。") from error
         try:
             reference = LocalArtifactStore(store_root, maximum_object_bytes=32768).put_json(
-                ArtifactKind.RISK_REPORT,
+                ArtifactKind(kind),
                 payload,
                 created_at=created_at,
                 metadata=metadata,
             )
         except (WealthQuantError, OSError, TypeError, ValueError) as error:
-            raise QuantGatewayArtifactError("风险结果制品保存失败，请核对宿主存储。") from error
+            raise QuantGatewayArtifactError("运行结果制品保存失败，请核对宿主存储。") from error
         self._require_risk_operation()
         return {
             "artifact_hash": str(reference.artifact_hash),
@@ -473,12 +661,12 @@ class WealthQuantGateway(QuantGateway):
             "manifest_hash": str(reference.manifest_hash),
         }
 
-    def read_risk_result(
-        self, reference: Mapping[str, object], *, store_root: Path
+    def _read_result(
+        self, reference: Mapping[str, object], *, store_root: Path, kind: str
     ) -> Mapping[str, object]:
-        """读取已由宿主授权并完成容量预检的风险 DTO 字节制品。"""
+        """读取已由宿主授权并完成容量预检的结果 DTO 字节制品。"""
         if not self._require_risk_operation():
-            raise QuantGatewayIncompatibleError("风险结果制品仅允许源码环境调用。")
+            raise QuantGatewayIncompatibleError("运行结果制品仅允许源码环境调用。")
         try:
             from wealth_quant.artifacts import (
                 ArtifactKind,
@@ -487,22 +675,22 @@ class WealthQuantGateway(QuantGateway):
             )
             from wealth_quant.errors import WealthQuantError
         except ImportError as error:
-            raise QuantGatewayDependencyError("风险结果制品的公共依赖不可用。") from error
+            raise QuantGatewayDependencyError("运行结果制品的公共依赖不可用。") from error
         try:
             public_reference = ArtifactRef.from_dict(reference)
             if (
-                public_reference.kind != ArtifactKind.RISK_REPORT
+                public_reference.kind != ArtifactKind(kind)
                 or public_reference.media_type != "application/json"
                 or public_reference.byte_count > 32768
             ):
-                raise ValueError("风险结果制品种类、媒体类型或大小不符合宿主契约。")
+                raise ValueError("运行结果制品种类、媒体类型或大小不符合宿主契约。")
             value = LocalArtifactStore(store_root, maximum_object_bytes=32768).read_json(
                 public_reference
             )
             if not isinstance(value, dict):
-                raise ValueError("风险结果制品必须是 JSON object。")
+                raise ValueError("运行结果制品必须是 JSON object。")
         except (WealthQuantError, OSError, TypeError, ValueError) as error:
-            raise QuantGatewayArtifactError("风险结果制品缺失或未通过完整性校验。") from error
+            raise QuantGatewayArtifactError("运行结果制品缺失或未通过完整性校验。") from error
         self._require_risk_operation()
         return value
 

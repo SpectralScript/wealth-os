@@ -1,0 +1,94 @@
+"""以相同请求获取真实二次观察，保留公共计划和标准数据对照。"""
+from dataclasses import replace
+from datetime import UTC, date, datetime
+from hashlib import sha256
+import json
+from pathlib import Path
+import shutil
+import sys
+
+from wealth_quant import WorkspaceConfig, open_workspace
+from wealth_quant.data import RawDataRequest
+from wealth_quant.providers.tushare import TushareConfig
+
+repo = Path.cwd()
+qa = Path(__file__).parent
+sys.path.insert(0, str(repo / 'apps/api'))
+from app.application.quant_gateway import QuantFixedDataQuery
+from app.infrastructure.wealth_quant.data_preparation import preflight
+from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
+from app.infrastructure.wealth_quant.source import verify_source_runtime
+
+identity = verify_source_runtime()
+before = repo / 'var/data/wealth-quant/acceptance/os-p02-s04-20261024/input-group-a'
+fresh = qa / 'input-group-b'
+record = json.loads((repo / 'docs/project/evidence/os-p02-s04-fixed-dataset/real-input-group.json').read_text())
+plan_a = record['inputs']['daily_prices']['plan_id']
+request = RawDataRequest('daily_prices', ('000001.SZ',), date(2026, 9, 1), date(2026, 10, 1))
+def files(root):
+    return {str(p.relative_to(root)): sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+original = files(before)
+shutil.copytree(before, fresh)
+receipt = {
+    'request': request.to_canonical_value(), 'source': 'tushare', 'synthetic': False,
+    'source_identity': identity, 'started_at': datetime.now(UTC).isoformat(),
+    'online_budget': {'logical_requests': 1, 'maximum_attempts': 1, 'timeout_seconds': 10},
+    'credential_values_recorded': False,
+}
+try:
+    config = WorkspaceConfig(
+        root=fresh, raw_maximum_age=None,
+        environment={'execution_environment_id': identity['execution_environment_id']},
+        tushare=TushareConfig(env_file=repo.parent/'wealth-quant/.env', maximum_attempts=1,
+                              timeout_seconds=10, requests_per_minute=10),
+    )
+    with open_workspace(config) as ws:
+        a = ws.raw.read_plan(plan_a)
+        assert a.request == request
+        a_version = ws.raw.publish(a).version.version_id
+        b = ws.raw.prepare(request, mode='refresh')
+        b_version = ws.raw.publish(b).version.version_id
+        def item(plan, version):
+            info = ws.data.describe(version)
+            return {
+                'plan_id': str(plan.plan_id), 'version_id': str(version), 'rows': info.physical_rows,
+                'observations': [
+                    {'snapshot_id':str(s.snapshot_id), 'retrieved_at':s.retrieved_at.isoformat()}
+                    for s in info.lineage.sources
+                ],
+            }
+        receipt.update(a=item(a,a_version), b=item(b,b_version))
+    preflight(fresh)
+    gateway = WealthQuantGateway(runtime_root=fresh)
+    columns=('symbol','trade_date','open','high','low','close','previous_close','volume','turnover')
+    with open_workspace(WorkspaceConfig(root=fresh)) as ws:
+        available = set(ws.data.describe(a_version).version.spec.schema.names)
+    columns = tuple(column for column in columns if column in available)
+    assert {'open','high','low','close','volume','turnover'} <= set(columns)
+    query = QuantFixedDataQuery(version_id=str(a_version), range_field='trade_date',
+                                range_start=request.start, range_end=request.end, columns=columns)
+    result_a = gateway.query_data_version(query)
+    result_b = gateway.query_data_version(replace(query, version_id=str(b_version)))
+    key = lambda row: (row['symbol'],row['trade_date'])
+    rows_a = {key(row):row for row in result_a.rows}
+    rows_b = {key(row):row for row in result_b.rows}
+    differences = [
+        {'symbol': k[0], 'trade_date': k[1], 'fields': [
+            column for column in columns if rows_a.get(k,{}).get(column) != rows_b.get(k,{}).get(column)
+        ]}
+        for k in sorted(rows_a.keys() | rows_b.keys()) if rows_a.get(k) != rows_b.get(k)
+    ]
+    receipt.update(
+        status='acquired', columns=list(columns), checked_rows_a=len(rows_a), checked_rows_b=len(rows_b),
+        a_query_hash=result_a.query_hash, b_query_hash=result_b.query_hash, differences=differences,
+        selected_window_changes=[entry for entry in differences if '2026-09-21'<=entry['trade_date']<'2026-09-24'],
+        observation_identity_changed=str(a.plan_id)!=str(b.plan_id),
+        old_archive_bytes_unchanged=original==files(before),
+    )
+except Exception as error:
+    receipt.update(status='failed', error_type=type(error).__name__, error_code=getattr(error,'code',None),
+                   old_archive_bytes_unchanged=original==files(before))
+receipt['finished_at']=datetime.now(UTC).isoformat()
+(qa/'real-observation.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
+print(json.dumps({k:receipt.get(k) for k in ('status','observation_identity_changed','checked_rows_a','checked_rows_b','differences','error_type','error_code')},ensure_ascii=False))
+raise SystemExit(0 if receipt['status']=='acquired' else 1)

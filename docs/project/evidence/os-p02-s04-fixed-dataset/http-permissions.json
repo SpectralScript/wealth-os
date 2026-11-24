@@ -1,0 +1,68 @@
+{
+  "private_configuration": {
+    "status": 404,
+    "response": {
+      "error": {
+        "code": "resource_not_found",
+        "title": "资源不存在",
+        "message": "冻结配置不存在或不可见。",
+        "category": "not_found",
+        "suggestion": "请刷新列表并确认资源地址或标识是否正确。",
+        "retryable": false,
+        "diagnostics": {},
+        "request_id": "9adf6e48-4bed-458f-aeb5-1551ab77465d"
+      },
+      "detail": {
+        "code": "resource_not_found",
+        "title": "资源不存在",
+        "message": "冻结配置不存在或不可见。",
+        "category": "not_found",
+        "suggestion": "请刷新列表并确认资源地址或标识是否正确。",
+        "retryable": false,
+        "diagnostics": {},
+        "request_id": "9adf6e48-4bed-458f-aeb5-1551ab77465d"
+      }
+    }
+  },
+  "materialize_permission": {
+    "status": 403,
+    "response": {
+      "error": {
+        "code": "permission_denied",
+        "title": "权限不足",
+        "message": "当前角色不可执行输入配置操作。",
+        "category": "authorization",
+        "suggestion": "请确认登录账号和所需角色；如需提升权限，请联系管理员。",
+        "retryable": false,
+        "diagnostics": {},
+        "request_id": "bab3b579-9475-4165-950a-f5533c3bb58a"
+      },
+      "detail": {
+        "code": "permission_denied",
+        "title": "权限不足",
+        "message": "当前角色不可执行输入配置操作。",
+        "category": "authorization",
+        "suggestion": "请确认登录账号和所需角色；如需提升权限，请联系管理员。",
+        "retryable": false,
+        "diagnostics": {},
+        "request_id": "bab3b579-9475-4165-950a-f5533c3bb58a"
+      }
+    }
+  },
+  "private_run": {
+    "status": 404,
+    "response": {
+      "error": {
+        "code": "resource_not_found",
+        "title": "资源不存在",
+        "message": "未找到该运行。",
+        "category": "not_found",
+        "suggestion": "请刷新列表并确认资源地址或标识是否正确。",
+        "retryable": false,
+        "diagnostics": {},
+        "request_id": "c754b596-77a3-45f3-9dd9-fa55d9260433"
+      },
+      "detail": "未找到该运行。"
+    }
+  }
+}

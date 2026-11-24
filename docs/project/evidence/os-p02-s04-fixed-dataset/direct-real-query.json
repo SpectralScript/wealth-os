@@ -1,0 +1,141 @@
+{
+  "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+  "query_hash": "sha256:7b4e13686b426de9366044849843c75ee638ab3e9883977d5d2eeb33b771a9ac",
+  "columns": [
+    "symbol",
+    "trade_date",
+    "close",
+    "volume"
+  ],
+  "rows": [
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-01",
+      "close": 11.92,
+      "volume": 152316453.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-02",
+      "close": 11.91,
+      "volume": 89224752.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-03",
+      "close": 11.88,
+      "volume": 110513438.99999999
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-04",
+      "close": 11.89,
+      "volume": 81437295.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-07",
+      "close": 11.7,
+      "volume": 108727552.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-08",
+      "close": 11.78,
+      "volume": 74051597.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-09",
+      "close": 11.7,
+      "volume": 58230598.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-10",
+      "close": 11.85,
+      "volume": 86763222.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-11",
+      "close": 11.74,
+      "volume": 83246084.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-14",
+      "close": 11.85,
+      "volume": 74124802.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-15",
+      "close": 11.82,
+      "volume": 75525146.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-16",
+      "close": 11.7,
+      "volume": 94962632.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-17",
+      "close": 11.61,
+      "volume": 69192535.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-18",
+      "close": 11.7,
+      "volume": 85303779.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-21",
+      "close": 11.73,
+      "volume": 81755531.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-22",
+      "close": 11.71,
+      "volume": 75945732.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-23",
+      "close": 11.6,
+      "volume": 90672565.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-24",
+      "close": 11.3,
+      "volume": 104381872.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-28",
+      "close": 11.3,
+      "volume": 71534143.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-29",
+      "close": 11.35,
+      "volume": 69097909.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-30",
+      "close": 11.57,
+      "volume": 104535745.0
+    }
+  ],
+  "scanned_rows": 21,
+  "scanned_partitions": 1,
+  "source_identity": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d"
+}

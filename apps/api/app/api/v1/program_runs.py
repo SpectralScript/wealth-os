@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy.orm import Session, sessionmaker
@@ -14,6 +14,7 @@ from app.application.data_preparation import (
     preparation_source,
     require_preparation_role,
 )
+from app.application.factor_execution import require_factor_access
 from app.application.program_run_console import detail as console_detail
 from app.application.program_run_recovery import request_retry
 from app.application.program_runs import (
@@ -46,6 +47,7 @@ from app.infrastructure.program_runs.results import (
     ManagedResults,
     ResultTooLarge,
     ResultUnavailable,
+    result_contract,
     summary,
 )
 from app.models import User
@@ -153,6 +155,7 @@ def prepare_data(
                 end=payload.end,
                 shared=payload.shared,
                 execution_environment_id=environment["execution_environment_id"],
+                plan_ids=payload.plan_ids,
             ),
             payload.environment_profile_id,
             key,
@@ -226,6 +229,7 @@ def list_owned(
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     before: Annotated[str | None, Query(max_length=256)] = None,
     status: ProgramRunStatus | None = None,
+    operation: Literal["factor.evaluate"] | None = None,
 ) -> RunConsolePage:
     try:
         return RunConsolePage.model_validate(
@@ -237,6 +241,7 @@ def list_owned(
                 limit=limit,
                 before=before,
                 status=status.value if status else None,
+                operation=operation,
             )
         )
     except ExecutionForbiddenError as error:
@@ -253,6 +258,7 @@ def console(run_id: str, user: CurrentUser, db: DbSession) -> RunConsoleDetail:
         record = query_execution(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
+        require_factor_access(db, record)
         return RunConsoleDetail.model_validate(console_detail(record, now_china()))
     except ExecutionNotFoundError as error:
         raise HTTPException(404, str(error)) from error
@@ -289,12 +295,13 @@ def events(
         raise HTTPException(422, str(error)) from error
 
 
-@router.get("/{run_id}", response_model=RiskExecutionRead, summary="读取本人风险运行及固定快照")
+@router.get("/{run_id}", response_model=RiskExecutionRead, summary="读取本人运行及固定快照")
 def detail(run_id: str, user: CurrentUser, db: DbSession) -> RiskExecutionRead:
     try:
         record = query_execution(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
+        require_factor_access(db, record)
     except ExecutionNotFoundError as error:
         raise HTTPException(404, str(error)) from error
     except ExecutionForbiddenError as error:
@@ -307,6 +314,12 @@ def cancel(
     run_id: str, payload: CancelExecutionRequest, user: CurrentUser, db: DbSession
 ) -> RiskExecutionRead:
     try:
+        require_factor_access(
+            db,
+            query_execution(
+                SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
+            ),
+        )
         record = request_cancellation(
             SqlExecutionRepository(db),
             owner=user.id,
@@ -333,7 +346,7 @@ def cancel(
     return response_for(record)
 
 
-@router.get("/{run_id}/result", summary="有界读取本人的长期风险结果")
+@router.get("/{run_id}/result", summary="有界读取本人的长期运行结果")
 def result(
     run_id: str,
     user: CurrentUser,
@@ -348,10 +361,11 @@ def result(
             active=user.is_active,
             run_id=run_id,
             max_bytes=max_bytes,
+            check_access=lambda value: require_factor_access(db, value),
         )
         return {
             "reference": summary(record.result_reference),
-            "contract": "wealth-os.risk-dto/v1",
+            "contract": result_contract(record),
             "result": value,
         }
     except ExecutionNotFoundError as error:
@@ -392,6 +406,7 @@ def retry(
         parent = query_execution(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
+        require_factor_access(db, parent)
         if parent.run.runner.name == "data.prepare":
             require_preparation_role(user)
         record, reused = request_retry(

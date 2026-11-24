@@ -1,0 +1,56 @@
+from pathlib import Path
+import json,hashlib,sys,subprocess,xml.etree.ElementTree as E
+from datetime import UTC,datetime
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');scratch=Path('/private/tmp/wealth-os-p02-s05-completion-20261103');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');sys.path.insert(0,str(repo/'apps/api'))
+from app.infrastructure.wealth_quant.source import execution_identity,source_snapshot,source_root
+identity=execution_identity();assert identity['execution_environment_id']=='sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6'
+base=json.loads((scratch/'baseline.json').read_text());previous=json.loads((repo/base['previous_evidence']['file']).read_text());mismatches=[]
+for name,sha in previous['artifacts_sha256'].items():
+ if hashlib.sha256((repo/name).read_bytes()).hexdigest()!=sha:mismatches.append(name)
+assert not mismatches
+protected={name:hashlib.sha256((repo/name).read_bytes()).hexdigest() for name in base['protected_inputs_sha256']};assert protected==base['protected_inputs_sha256']
+chrome={'browser':'Chrome','tool':'Use Computer / cua_repl native app','status':'BLOCKED_MAC_LOCKED','accepted_graphical_evidence':False,'successful_screenshots':0,'verified':[],
+ 'last_tool_response':'The Mac is locked and automatic unlock is paused because physical input was detected. Ask the user to unlock the Mac manually before continuing.',
+ 'user_unlock_requested':True,'unlock_reply_received_in_this_round':False,'terminal_browser_fallback_used':False,'historical_screenshots_reused':False,
+ 'required_viewports':[{'width':1440,'height':900},{'width':390,'height':844}],
+ 'resume_url':'http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs',
+ 'remaining':['标准/完整历史策略的真实页面','显式提交输入验证与运行回执','归档不可用时撤下旧结论及恢复','只读/跨账号与缓存隔离','独立消费分页','键盘焦点和表格滚动','双视口与 console']}
+(scratch/'chrome-validation.json').write_text(json.dumps(chrome,ensure_ascii=False,indent=2))
+(scratch/'predecessor-artifact-preservation.json').write_text(json.dumps({'artifacts':len(previous['artifacts_sha256']),'mismatches':mismatches,'all_unchanged':True},ensure_ascii=False,indent=2))
+commands={'development':'./scripts/wealth-os-ci development','api_static':'在 apps/api：python -m ruff check .；python -m mypy app',
+ 'api':'run-api-shards.py.txt 全量；readiness-final.* 完整夹具修正复验；namespace-guard.* 新增边界；history-notice-final.* 受影响历史提示；merge-api-results.py.txt 与 collect-only 集合唯一核对。',
+ 'postgres':'run-postgres-final.py.txt：WEALTH_OS_EXECUTION_TEST_DATABASE_URL 指向独立 QA；每例独立 schema。',
+ 'web':['npm run lint --workspace web','npm run typecheck --workspace web','npm run test --workspace web','npm run build --workspace web'],
+ 'quant':'在相邻 WealthQuant：.venv/bin/python -m pytest tests/contracts/test_fixed_dataset_inputs.py tests/contracts/test_workspace_datasets.py tests/contracts/test_data_research_readiness.py tests/architecture/test_datasets_architecture.py tests/architecture/test_data_architecture_boundaries.py',
+ 'policy':'PATH=开发 .venv/bin:$PATH ./scripts/wealth-os-ci policy','audit':'python3 scripts/verify_wealth_os_ci.py audit（未通过）；npm audit --json（原始报告保留）',
+ 'chrome':'cua.getState / cua.getApp(com.google.Chrome)：Mac locked；未验收。'}
+(scratch/'validation-commands.json').write_text(json.dumps(commands,ensure_ascii=False,indent=2))
+# 归档只包含允许审阅的输出和公开宿主回执，排除 QA 环境与认证信息。
+subprocess.run([sys.executable,str(scratch/'archive-evidence.py')],check=True)
+folder=repo/'docs/project/evidence/os-p02-s05-readiness-completion';artifacts={str(p.relative_to(repo)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(folder.iterdir()) if p.is_file()}
+inv=json.loads((repo/'docs/project/wealth-quant-consumption-inventory.json').read_text());reviewed={name:hashlib.sha256((repo/name).read_bytes()).hexdigest() for name in inv['source_sha256']}
+for name in ['AGENTS.md','docs/development/frontend-ui.md','docs/development/testing.md','docs/project/wealth-os-development-plan.md','docs/project/status.md','docs/project/README.md','docs/project/wealth-os-input-readiness-completion.md','docs/project/wealth-quant-consumption-inventory.json']:
+ reviewed[name]=hashlib.sha256((repo/name).read_bytes()).hexdigest()
+for name in ['src/wealth_quant/datasets/dataset.py','src/wealth_quant/datasets/readiness.py','src/wealth_quant/workspace/datasets.py']:
+ reviewed['../wealth-quant/'+name]=hashlib.sha256((repo.parent/'wealth-quant'/name).read_bytes()).hexdigest()
+def count(name):
+ suites=E.parse(scratch/name).getroot();return {key:sum(int(s.attrib[key]) for s in suites) for key in ('tests','failures','errors','skipped')}
+real=json.loads((qa/'check-final-code.json').read_text());qa_main=json.loads((qa/'s05_real_quality_features-restored.json').read_text());audit=json.loads((scratch/'npm-audit.json').read_text())
+result={'schema_version':'wealth-os.input-readiness-completion/v1','round':'OS-P02-S05','observed_at':datetime.now(UTC).isoformat(),
+ 'status':'IMPLEMENTED_RUNTIME_VERIFIED_CHROME_BLOCKED','whole_round_complete':False,'phase_complete':False,'implementation_complete':True,'automated_acceptance_complete':True,'graphical_acceptance_complete':False,
+ 'branch':base['branch'],'head':base['head'],'commit_created':False,'dependency_mode':'editable_source','published_dependency_switch':False,'release_admitted':False,
+ 'source_identity':{'source':source_snapshot(source_root()),'runtime':identity,'initial_source':base['wealth_quant_source'],'initial_runtime':base['execution_identity'],'wealth_quant_modified_in_this_round':False},
+ 'predecessor':{'evidence':base['previous_evidence'],'artifacts_unchanged_at_end':len(previous['artifacts_sha256']),'whole_round_complete':previous['whole_round_complete']},
+ 'worktree':{'existing_os_files_at_start':len(base['wealth_os_existing_files']),'existing_quant_files_at_start':len(base['wealth_quant_existing_files']),'preservation':'evidence/os-p02-s05-readiness-completion/preservation-final.json','protected_files_sha256':protected},
+ 'historical_wheels':{'a6_sha256':hashlib.sha256((repo/'apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl').read_bytes()).hexdigest(),'candidate':json.loads((scratch/'candidate-precheck.json').read_text())['candidate'],'candidate_precheck_summary':json.loads((scratch/'candidate-precheck.json').read_text())['summary'],'role':'archive_only_not_development_prerequisite'},
+ 'contracts':['wealth-os.input-configuration/v3','wealth-os.readiness-policy/v1','wealth-os.dataset-check/v1','wealth-os.dataset-check-result/v1'],
+ 'gateway':{'methods':40,'named_call_sites':64,'admitted_methods':16,'blocked_legacy':24,'legacy_dispatches':4,'new_methods':['inspect_dataset','require_dataset_ready'],'single_gateway':True,'single_platform_worker':True},
+ 'readiness':{'public_api':'Dataset.readiness(ReadinessPolicy), ResearchReadiness.require_ready','frozen_scope':'universe_features','aggregate_coverage_and_missing':None,'policy_override_or_force_admitted':False,'labels_or_pit_approval_included':False,'legacy_snapshots_backfilled':False},
+ 'runtime':{'operation':'dataset.check','run_id':real['run']['run_id'],'status':real['run']['status'],'dataset_id':qa_main['dataset_id'],'configuration_hash':qa_main['configuration_hash'],'source_identity':real['result_projection']['source_identity'],'policy_hash':real['result_projection']['policy_hash'],'readonly_dataset_mount':True,'all_dataset_bytes_unchanged':True,'model_or_strategy_executed':False,'persisted_second_quality_fact':False},
+ 'validation':{'api':json.loads((scratch/'api-final.json').read_text()),'postgres':count('postgres-final.xml'),'quant':count('quant-tests.xml'),'web':{'test_files':52,'tests':255,'lint':'passed','typecheck':'passed','build':'passed'},'api_ruff':'passed','api_mypy':{'status':'passed','files':260},'openapi':'passed','development':'passed','policy':'passed','postgres_migration':json.loads((scratch/'postgres-migration.json').read_text()),'dependency_audit':{'status':'failed_existing_release_gate','counts':audit['metadata']['vulnerabilities'],'policy_review_expired':'2026-09-15','manifests_locks_risk_policy_changed':False},'chrome':chrome},
+ 'persistence':json.loads((scratch/'persistent-archives.json').read_text()),
+ 'qa_retained_for_chrome':{'base_url':'http://127.0.0.1:3114','api_port':8114,'postgres_port':55496,'redis_port':56396,'queue':'p02-s05-research','private_authentication_archived':False,'state':'retained_for_manual_unlock_and_chrome_acceptance'},
+ 'unverified_boundaries':['本轮 Chrome UI/移动视口/键盘/console 尚未验证，Mac 锁定。','新截止时点的真实标签扩展日历未覆盖；真实正例只验股票池和三特征。','真实数据更正、research/deployable 额外依赖、历史 PIT/模型/策略使用准入及非开发发布未验收。','既有 npm 风险登记过期与未登记项仍阻断发布门禁，未扩大为依赖升级。'],
+ 'next_current_action':'手动解锁后收口本轮 Chrome 验收','next_after_acceptance':'OS-P02-S06','reviewed_inputs_sha256':reviewed,'artifacts_sha256':artifacts}
+(repo/'docs/project/wealth-os-input-readiness-completion-evidence.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+print(json.dumps({'status':result['status'],'whole_round_complete':False,'reviewed_inputs':len(reviewed),'artifacts':len(artifacts),'api_unique_tests':832,'postgres':count('postgres-final.xml'),'quant':count('quant-tests.xml')},ensure_ascii=False))

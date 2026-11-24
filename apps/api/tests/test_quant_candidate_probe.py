@@ -113,6 +113,8 @@ def test_pinned_release_still_declares_existing_adapter_imports(tmp_path: Path) 
         "data_preparation.py",
         "data_preparation_fixture.py",
         "input_configuration.py",
+        "dataset_execution.py",
+        "dataset_inspection.py",
     ):
         (adapter / source_module).unlink()
     path = adapter / "gateway.py"
@@ -133,6 +135,11 @@ def test_pinned_release_still_declares_existing_adapter_imports(tmp_path: Path) 
         "prepare_data",
         "describe_input_definitions",
         "inspect_data_version",
+        "create_dataset",
+        "read_dataset",
+        "inspect_dataset",
+        "require_dataset_ready",
+        "_inspect_dataset",
     }
     assert source_only <= {node.name for node in gateway.body if isinstance(node, ast.FunctionDef)}
     gateway.body = [
@@ -156,6 +163,10 @@ def test_pinned_release_still_declares_existing_adapter_imports(tmp_path: Path) 
         "describe_data_version",
         "query_data_version",
         "prepare_data",
+        "create_dataset",
+        "read_dataset",
+        "inspect_dataset",
+        "require_dataset_ready",
     ],
 )
 def test_source_only_methods_reject_a6_before_import(tmp_path, monkeypatch, method):
@@ -175,5 +186,7 @@ def test_source_only_methods_reject_a6_before_import(tmp_path, monkeypatch, meth
             gateway.read_risk_result({}, store_root=tmp_path)
         elif method == "describe_sources":
             gateway.describe_sources()
+        elif method == "read_dataset":
+            gateway.read_dataset("sha256:" + "a" * 64, workspace_key="a" * 64)
         else:
             getattr(gateway, method)(None)

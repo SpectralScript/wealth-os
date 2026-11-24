@@ -1,0 +1,160 @@
+{
+  "numeric_rows_unchanged": true,
+  "definition_hashes_unchanged": true,
+  "old": {
+    "schema_version": "wealth-os.data-preparation-golden/v1",
+    "synthetic": true,
+    "input": {
+      "connector_code": "tushare",
+      "data_name": "daily_prices",
+      "end": "2026-09-04",
+      "execution_environment_id": "sha256:36638bc225e5fb2082436f455cbf83ec31e7a57bbb1d13b87bf0d82dd72ffb3e",
+      "history_mode": "current_restated",
+      "item_code": "cn_a_daily_bars",
+      "mode": "cache_only",
+      "shared": false,
+      "source_id": "fixture-source",
+      "source_revision": 1,
+      "start": "2026-09-01",
+      "symbols": [
+        "000001.SZ",
+        "600000.SH"
+      ],
+      "workspace_key": "ff420f208dfdeb840c3d175848b2d173166d0bdf718b1d618f2cfe590045f845"
+    },
+    "result": {
+      "contract": "wealth-os.data-preparation/v1",
+      "workspace_key": "ff420f208dfdeb840c3d175848b2d173166d0bdf718b1d618f2cfe590045f845",
+      "plan_id": "sha256:231687c5d45415198b31427d07c7fb37144d3e783932cf99d544701fa2cf2aea",
+      "version_id": "sha256:b7932d6d11277201ed749f33fa8212f4d8f98e505697a86746f6a731f8f1e0ef",
+      "data_name": "daily_prices",
+      "history_mode": "current_restated",
+      "source_identity": "sha256:36638bc225e5fb2082436f455cbf83ec31e7a57bbb1d13b87bf0d82dd72ffb3e",
+      "physical_rows": 6
+    },
+    "query_hash": "sha256:986c5e33363db90d5df4bc5ed3dced8a598205f4099fb8fe86faa1adc563dfd1",
+    "rows": [
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-09-01",
+        "known_at": "2026-09-01T15:59:59.999999+00:00",
+        "close": 11.0,
+        "volume": 200.0
+      },
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-09-02",
+        "known_at": "2026-09-02T15:59:59.999999+00:00",
+        "close": 11.1,
+        "volume": 200.0
+      },
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-09-03",
+        "known_at": "2026-09-03T15:59:59.999999+00:00",
+        "close": 11.2,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-09-01",
+        "known_at": "2026-09-01T15:59:59.999999+00:00",
+        "close": 11.0,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-09-02",
+        "known_at": "2026-09-02T15:59:59.999999+00:00",
+        "close": 11.1,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-09-03",
+        "known_at": "2026-09-03T15:59:59.999999+00:00",
+        "close": 11.2,
+        "volume": 200.0
+      }
+    ]
+  },
+  "new": {
+    "schema_version": "wealth-os.data-preparation-golden/v1",
+    "synthetic": true,
+    "input": {
+      "connector_code": "tushare",
+      "data_name": "daily_prices",
+      "end": "2026-09-04",
+      "execution_environment_id": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+      "history_mode": "current_restated",
+      "item_code": "cn_a_daily_bars",
+      "mode": "cache_only",
+      "shared": false,
+      "source_id": "fixture-source",
+      "source_revision": 1,
+      "start": "2026-09-01",
+      "symbols": [
+        "000001.SZ",
+        "600000.SH"
+      ],
+      "workspace_key": "ac6e1c6f4adbd9b0662d375a49d99f75afeb6cd04499a57578e099cdab8a8d51"
+    },
+    "result": {
+      "contract": "wealth-os.data-preparation/v1",
+      "workspace_key": "ac6e1c6f4adbd9b0662d375a49d99f75afeb6cd04499a57578e099cdab8a8d51",
+      "plan_id": "sha256:231687c5d45415198b31427d07c7fb37144d3e783932cf99d544701fa2cf2aea",
+      "version_id": "sha256:e249634ca9c6be8f4e94dd2eedb2ee289b2395f2bf6d9ae58e4216f211a89b83",
+      "data_name": "daily_prices",
+      "history_mode": "current_restated",
+      "source_identity": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+      "physical_rows": 6
+    },
+    "query_hash": "sha256:31e21f4d75d509b8f4086d904db82f5b13e56cc3204875202f31b100ac0b453f",
+    "rows": [
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-09-01",
+        "known_at": "2026-09-01T15:59:59.999999+00:00",
+        "close": 11.0,
+        "volume": 200.0
+      },
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-09-02",
+        "known_at": "2026-09-02T15:59:59.999999+00:00",
+        "close": 11.1,
+        "volume": 200.0
+      },
+      {
+        "symbol": "000001.SZ",
+        "trade_date": "2026-09-03",
+        "known_at": "2026-09-03T15:59:59.999999+00:00",
+        "close": 11.2,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-09-01",
+        "known_at": "2026-09-01T15:59:59.999999+00:00",
+        "close": 11.0,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-09-02",
+        "known_at": "2026-09-02T15:59:59.999999+00:00",
+        "close": 11.1,
+        "volume": 200.0
+      },
+      {
+        "symbol": "600000.SH",
+        "trade_date": "2026-09-03",
+        "known_at": "2026-09-03T15:59:59.999999+00:00",
+        "close": 11.2,
+        "volume": 200.0
+      }
+    ]
+  },
+  "old_definition_source": "sha256:36638bc225e5fb2082436f455cbf83ec31e7a57bbb1d13b87bf0d82dd72ffb3e",
+  "new_definition_source": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d"
+}

@@ -509,6 +509,7 @@ export type OpenApiSchemas = {
   "DataPreparationCreate": {
     end: string;
     environment_profile_id: string;
+    plan_ids?: Record<string, string> | null;
     shared?: boolean;
     source_id: string;
     start: string;
@@ -569,6 +570,33 @@ export type OpenApiSchemas = {
     source_key: string;
     updated_by: string;
   };
+  "DatasetComponentRead": {
+    component: string;
+    rows: number;
+    version_ids: Array<string>;
+  };
+  "DatasetInspectionRead": {
+    components: Array<OpenApiSchemas["DatasetComponentRead"]>;
+    dataset_id: string;
+    end: string;
+    features: Array<string>;
+    history_mode: string;
+    label_samples: Array<Record<string, unknown>>;
+    labels: Array<string>;
+    policy: Record<string, unknown>;
+    readiness: OpenApiSchemas["InputReadinessRead"];
+    snapshot_id: string;
+    source_identity: string;
+    sources: Array<OpenApiSchemas["InputLineageSourceRead"]>;
+    start: string;
+    symbols: Array<string>;
+    versions: Array<OpenApiSchemas["InputLineageVersionRead"]>;
+  };
+  "DatasetMaterializationRead": {
+    reused: boolean;
+    run_id: string;
+    status: string;
+  };
   "ExchangeRead": {
     code: string;
     id: string;
@@ -580,7 +608,7 @@ export type OpenApiSchemas = {
     dispatch_enabled: boolean;
     execution_enabled: boolean;
     execution_environment_id: string;
-    operation?: "risk.calculate" | "data.prepare";
+    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate";
     platform: string;
     profile_id: string;
     python: string;
@@ -589,6 +617,101 @@ export type OpenApiSchemas = {
     source_tree_sha256?: string | null;
     wealth_quant_version: string;
     wheel_sha256?: string | null;
+  };
+  "FactorCatalogRead": {
+    items: Array<OpenApiSchemas["FactorSummaryRead"]>;
+    source_identity: string;
+  };
+  "FactorComparisonMetrics": {
+    group_section_count: number;
+    ic: number | null;
+    ic_section_count: number;
+    icir: number | null;
+    long_short_return: number | null;
+    monotonicity: number | null;
+    monotonicity_section_count: number;
+    paired_count: number;
+    rank_ic: number | null;
+    rank_icir: number | null;
+  };
+  "FactorComparisonRead": {
+    differences: Array<string>;
+    left: OpenApiSchemas["FactorComparisonRunRead"];
+    left_metrics: OpenApiSchemas["FactorComparisonMetrics"] | null;
+    right: OpenApiSchemas["FactorComparisonRunRead"];
+    right_metrics: OpenApiSchemas["FactorComparisonMetrics"] | null;
+    saved_view: OpenApiSchemas["FactorComparisonViewRead"] | null;
+    saved_view_stale: boolean;
+  };
+  "FactorComparisonRunRead": {
+    artifact_hash: string;
+    dataset_id: string;
+    direction: -1 | 1;
+    end: string;
+    factor: string;
+    feature_definition_hash: string;
+    groups: number;
+    history_mode: string;
+    horizon: number;
+    label: string;
+    manifest_hash: string;
+    run_id: string;
+    snapshot_id: string;
+    start: string;
+    symbols: Array<string>;
+  };
+  "FactorComparisonSave": {
+    available_only: boolean;
+    judgment: "watch" | "shortlist_left" | "shortlist_right" | "defer";
+    left_manifest_hash: string;
+    metric_group: "all" | "predictive" | "returns";
+    note: string;
+    right_manifest_hash: string;
+  };
+  "FactorComparisonViewRead": {
+    available_only: boolean;
+    judgment: "watch" | "shortlist_left" | "shortlist_right" | "defer";
+    left_manifest_hash: string;
+    left_run_id: string;
+    metric_group: "all" | "predictive" | "returns";
+    note: string;
+    right_manifest_hash: string;
+    right_run_id: string;
+    updated_at: string;
+  };
+  "FactorDependencyRead": {
+    column: string;
+    frequency: string | null;
+    observation_lag_sessions: number | null;
+    sources: Array<string>;
+  };
+  "FactorDetailRead": {
+    adjustment: string;
+    assumptions: Array<string>;
+    calculation_id: string;
+    calendar_id: string | null;
+    dependencies: Array<OpenApiSchemas["FactorDependencyRead"]>;
+    dependency_reason: string | null;
+    eligibility_lag_sessions: number;
+    evaluation_frequency: "daily" | null;
+    factor: OpenApiSchemas["FactorSummaryRead"];
+    fields: Array<OpenApiSchemas["SourceApiFieldRead"]>;
+    hypothesis: string | null;
+    invalidation_conditions: Array<string>;
+    knowledge_time_field: string;
+    minimum_observations: number;
+    output_column: string;
+    parameters: Record<string, unknown>;
+    source_identity: string;
+    version: number;
+    window_end_lag: number;
+    window_length: number;
+    window_unit: string;
+  };
+  "FactorEvaluationCreate": {
+    direction?: -1 | 1;
+    factor: string;
+    horizon: 1 | 5;
   };
   "FactorLimit-Input": {
     factor_code: string;
@@ -599,6 +722,47 @@ export type OpenApiSchemas = {
     factor_code: string;
     maximum?: string | null;
     minimum?: string | null;
+  };
+  "FactorRunSummary": {
+    direction: -1 | 1;
+    factor: string;
+    horizon: 1 | 5;
+  };
+  "FactorSummaryRead": {
+    availability_reason: string | null;
+    definition_hash: string;
+    description: string;
+    name: string;
+  };
+  "FactorValueRowRead": {
+    dataset_eligible: boolean;
+    entity_id: string;
+    exclusion_reasons: Array<string>;
+    feature_known_at: string | null;
+    feature_status: string | null;
+    sample_date: string;
+    value: number | null;
+  };
+  "FactorValuesRead": {
+    configuration_hash: string;
+    configuration_id: string;
+    coverage: Array<OpenApiSchemas["InputCoverageCheckRead"]>;
+    dataset_id: string;
+    dataset_ready: boolean;
+    definition_hash: string;
+    end: string;
+    factor: string;
+    feature_versions: Array<string>;
+    history_mode: string;
+    policy_hash: string;
+    readiness_blockers: Array<string>;
+    readiness_warnings: Array<string>;
+    rows: Array<OpenApiSchemas["FactorValueRowRead"]>;
+    snapshot_id: string;
+    source_identity: string;
+    start: string;
+    symbols: Array<string>;
+    unit: string | null;
   };
   "FailureCategory": "INPUT" | "INFRASTRUCTURE" | "TIMEOUT" | "PROGRAM" | "PERMISSION";
   "FindingSeverity": "INFO" | "WARNING" | "ERROR";
@@ -659,15 +823,36 @@ export type OpenApiSchemas = {
     upstream_versions: Array<string>;
     version_id: string;
   };
+  "FixedDatasetRead": {
+    components: Array<string>;
+    dataset_id: string;
+    end: string;
+    features: Array<string>;
+    history_mode: string;
+    labels: Array<string>;
+    rows?: Array<Record<string, unknown>>;
+    snapshot_id: string;
+    source_identity: string;
+    source_versions: Array<string>;
+    standard_inputs: Array<Record<string, string>>;
+    start: string;
+    symbols: Array<string>;
+  };
   "FrozenInputRead": {
-    contract: "wealth-os.input-configuration/v1";
+    assembly_end?: string | null;
+    assembly_start?: string | null;
+    contract: "wealth-os.input-configuration/v1" | "wealth-os.input-configuration/v2" | "wealth-os.input-configuration/v3";
     data_name: string;
+    dataset_as_of?: string | null;
     definitions: Array<OpenApiSchemas["InputDefinitionRead"]>;
     fields: Array<OpenApiSchemas["SourceApiFieldRead"]>;
     history_mode: string;
+    input_bindings?: Array<Record<string, unknown>>;
     item_code: "cn_a_daily_bars";
+    missing_inputs?: Array<string>;
     name: string;
     query_hash: string;
+    readiness_policy?: Record<string, unknown> | null;
     recipe_hash: string;
     reference_id: string;
     schema_hash: string;
@@ -864,10 +1049,12 @@ export type OpenApiSchemas = {
   };
   "InputConfigurationCreate": {
     as_of?: string | null;
+    dependency_references?: Record<string, string>;
     end: string;
     features?: Array<string>;
     labels?: Array<string>;
     name: string;
+    readiness_profile?: "standard" | "complete_history";
     reference_id: string;
     required_history_mode?: "complete" | "current_restated";
     revision_view?: "latest_within_version" | "point_in_time";
@@ -878,8 +1065,9 @@ export type OpenApiSchemas = {
   "InputConfigurationOptionsRead": {
     blockers: Array<OpenApiSchemas["InputBlockerRead"]>;
     can_freeze: boolean;
-    dataset_status: "blocked";
+    dataset_status: "conditional";
     items: Array<OpenApiSchemas["InputDefinitionRead"]>;
+    readiness_policies?: Record<string, Record<string, number | boolean>>;
     source_identity: string;
   };
   "InputConfigurationPageRead": {
@@ -890,8 +1078,10 @@ export type OpenApiSchemas = {
     blockers: Array<OpenApiSchemas["InputBlockerRead"]>;
     configuration_hash: string;
     created_at: string;
-    dataset_id: null;
-    dataset_status: "blocked";
+    dataset?: OpenApiSchemas["FixedDatasetRead"] | null;
+    dataset_id: string | null;
+    dataset_run_id?: string | null;
+    dataset_status: "blocked" | "ready_to_build" | "building" | "saved";
     id: string;
     name: string;
     reused: boolean;
@@ -902,6 +1092,25 @@ export type OpenApiSchemas = {
     created_at: string;
     id: string;
     name: string;
+  };
+  "InputConsumerRunRead": {
+    configuration_hash: string;
+    configuration_id: string;
+    dataset_id: string | null;
+    operation: "dataset.create" | "dataset.check";
+    policy_hash: string | null;
+    run_id: string;
+    status: string;
+  };
+  "InputCoverageCheckRead": {
+    available: number;
+    coverage: number;
+    duplicate: number;
+    expected: number;
+    feature: string;
+    missing: number;
+    not_known: number;
+    year: number;
   };
   "InputDefinitionRead": {
     declaration_reason: string | null;
@@ -916,26 +1125,31 @@ export type OpenApiSchemas = {
     asset: string;
     definition: string;
     kind: string;
-    status: "selected_source_only" | "not_bound";
+    status: "selected_source_only" | "not_bound" | "bound" | "frozen_not_built";
+    version_id?: string | null;
   };
   "InputImpactRead": {
     configurations: Array<OpenApiSchemas["InputAffectedConfigurationRead"]>;
-    downstream_status: "not_admitted";
+    downstream_status: "not_admitted" | "none" | "recorded";
     next_cursor: string | null;
     producer_run: OpenApiSchemas["InputProducerRunRead"] | null;
     reason: string;
-    scope: "own_configurations_for_this_reference";
+    runs?: Array<OpenApiSchemas["InputConsumerRunRead"]>;
+    runs_next_cursor?: string | null;
+    scope: "own_configurations_for_this_reference" | "own_configurations_and_runs_for_reference_or_dataset";
     total_configurations: number;
+    total_runs?: number;
   };
   "InputInspectionRead": {
     blockers: Array<OpenApiSchemas["InputBlockerRead"]>;
     configuration_hash: string;
     configuration_id: string;
+    dataset?: OpenApiSchemas["DatasetInspectionRead"] | null;
     dependencies: Array<OpenApiSchemas["InputDependencyRead"]>;
-    execution_status: "blocked";
+    execution_status: "blocked" | "ready";
     history_notice: string;
     impact: OpenApiSchemas["InputImpactRead"];
-    integrity_scope: "root_partitions_and_lineage_metadata";
+    integrity_scope: "root_partitions_and_lineage_metadata" | "dataset_components_and_root_partitions_and_lineage_metadata";
     readiness: OpenApiSchemas["InputReadinessRead"];
     recovery: OpenApiSchemas["InputRecoveryRead"];
     source: OpenApiSchemas["InputSourceInspectionRead"];
@@ -962,13 +1176,19 @@ export type OpenApiSchemas = {
     status: string;
   };
   "InputReadinessRead": {
+    blockers?: Array<string>;
+    checks?: Array<OpenApiSchemas["InputCoverageCheckRead"]>;
     coverage: null;
+    exclusion_counts?: Record<string, number>;
     missing: null;
-    ready: null;
+    policy_hash?: string | null;
+    ready: boolean | null;
     reason: string;
-    status: "not_evaluated";
+    status: "not_evaluated" | "evaluated";
+    warnings?: Array<string>;
   };
   "InputRecoveryRead": {
+    can_check?: boolean;
     can_freeze: boolean;
     can_prepare: boolean;
     notice: string;
@@ -2368,7 +2588,7 @@ export type OpenApiSchemas = {
     dispatch_status?: "not_dispatched" | "pending" | "published";
     environment_snapshot: Record<string, unknown>;
     input_snapshot: Record<string, unknown>;
-    operation?: "risk.calculate" | "data.prepare";
+    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate";
     persist_result?: boolean;
     projection_version?: number;
     recovery_attempts?: number;
@@ -2441,6 +2661,7 @@ export type OpenApiSchemas = {
     can_retry: boolean;
     created_at: string;
     execution_ms: number;
+    factor_evaluation?: OpenApiSchemas["FactorRunSummary"] | null;
     failure_code: string | null;
     finished_at: string | null;
     has_result: boolean;

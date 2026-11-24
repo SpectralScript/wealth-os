@@ -2,7 +2,7 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-10-24（P02-S06 前置复核；真实闭环仍阻断）
+最后核验：2026-11-24（OS-P03-S07 因子工作台验收）
 
 本目录以当前开发计划、代码状态、实现映射和架构契约为主。仍被自动门禁读取的 M0—M6 文档作为已关闭
 迁移与交付证据保留；其旧版本、当时状态和回滚步骤不得解释为当前运行指引。开发路线只使用
@@ -18,9 +18,21 @@
 - [WealthQuant 候选执行环境](wealth-quant-execution-environment.md)：S02 的固定依赖、环境身份、就绪检查、隔离镜像与 S03 输入。
 - [源码运行时验收](wealth-os-source-runtime.md)：S10 开发环境、Gateway/Worker、隔离与恢复闭环；[原始机器证据](wealth-os-source-runtime-evidence.json)保留前置身份。
 - [来源与能力目录](wealth-os-source-capability-catalog.md)：P02-S01 实际来源/标准字段/声明单位、权限与不可用原因、公共契约缺口及 S02 精确输入；[机器证据](wealth-os-source-capability-catalog-evidence.json)。
-- [输入配置与冻结](wealth-os-input-configuration.md)：P02-S04 宿主冻结、公共定义、0135 关联、授权回读与具体 Dataset 阻断；本轮未标为全部完成；[机器证据](wealth-os-input-configuration-evidence.json)。
-- [就绪、质量与血缘](wealth-os-input-readiness.md)：P02-S05 固定来源血缘、有限内容验真、未知质量、本人影响配置及新输入恢复入口；Dataset 前置未解除，整轮仍未完成；[机器证据](wealth-os-input-readiness-evidence.json)。
-- [真实数据闭环验收](wealth-os-real-data-acceptance.md)：P02-S06 前置复核、固定 A/修订 B 公共契约探针、真实样本要求和续验矩阵；前置及 Chrome 阻断，整轮未完成；[机器证据](wealth-os-real-data-acceptance-evidence.json)。
+- [固定 Dataset 消费补全](wealth-os-fixed-dataset-completion.md)：P02-S04 公共固定输入、四类依赖、0136 关联、唯一 Worker/沙箱、真实 Dataset 与 Chrome 回读；[机器证据](wealth-os-fixed-dataset-completion-evidence.json)。
+- [首次输入配置记录](wealth-os-input-configuration.md)：S04 首次宿主冻结与当时缺口；[历史机器证据](wealth-os-input-configuration-evidence.json)，当前结论由上述补全承接。
+- [就绪、质量与血缘补全](wealth-os-input-readiness-completion.md)：S05 冻结公共策略、逐项质量、来源链、同一 Worker 输入验证和本人实际消费索引；最终验收及未验证边界见[机器记录](wealth-os-input-readiness-completion-evidence.json)。[首次记录](wealth-os-input-readiness.md)与原证据保留。
+- [OS-P02 阶段验收](wealth-os-p02-acceptance.md)汇总六轮开发验收，含真实复权因子修订、固定 Dataset、双视口和恢复。[机器证据](wealth-os-p02-acceptance-evidence.json)
+- [OS-P03 因子工作台验收](wealth-os-factor-workbench-acceptance.md)记录目录到授权下载的闭环、双视口、原制品与下载复核。[机器记录](wealth-os-factor-workbench-acceptance-evidence.json)
+- [因子比较与筛选](wealth-os-factor-comparison.md)记录 P03-S06 同一冻结样本的比较、筛选视图及研究判断。[机器记录](wealth-os-factor-comparison-evidence.json)
+- [分组收益与局限](wealth-os-factor-group-returns.md)记录 P03-S05 公共分组毛收益、单调性、缺失状态和费用边界。[机器记录](wealth-os-factor-group-returns-evidence.json)
+- [预测有效性展示](wealth-os-factor-predictive-diagnostics.md)记录 P03-S04 单周期相关性、日期切片、公共空值和历史运行入口。[机器记录](wealth-os-factor-predictive-diagnostics-evidence.json)
+- [因子值与覆盖](wealth-os-factor-values.md)记录 P03-S03 原值点图、截面与时间切片、缺失语义及冻结覆盖。[机器记录](wealth-os-factor-values-evidence.json)
+- [固定因子评估](wealth-os-fixed-factor-evaluation.md)记录 P03-S02 的真实固定样本、公共评估、平台 Worker 和有界回读。[机器证据](wealth-os-fixed-factor-evaluation-evidence.json)
+- [因子目录与详情](wealth-os-factor-catalog.md)记录 P03-S01 公共定义、依赖与受限原因，以及 S02 的固定评估前置。[机器证据](wealth-os-factor-catalog-evidence.json)
+- [日行情更正排查](wealth-os-real-correction-recheck.md)保留 S06 第三次真实观察和较早逐日归档的对照，所查报价一致。[历史机器证据](wealth-os-real-correction-recheck-evidence.json)
+- [真实数据闭环续验](wealth-os-real-data-closure.md)记录 S06 的真实 A/B 观察、固定 Dataset、无头 Chrome 和归档故障恢复。[机器证据](wealth-os-real-data-closure-evidence.json)
+- [S06 早期真实归档与 Chrome 续验](wealth-os-real-data-followup.md)记录首次真实样本、Query/HTTP/Worker 和恢复。[历史机器证据](wealth-os-real-data-followup-evidence.json)
+- [S06 首次前置记录](wealth-os-real-data-acceptance.md)记录固定 A/修订 B 合成公共契约探针和首次阻断。[历史机器证据](wealth-os-real-data-acceptance-evidence.json)
 - [数据准备任务](wealth-os-data-preparation.md)：P02-S03 有限离线准备、公共 RawReadPlan 恢复、统一 Worker/沙箱、授权版本回读与 S04 输入；[机器证据](wealth-os-data-preparation-evidence.json)。
 - [固定数据浏览](wealth-os-fixed-data-browser.md)：P02-S02 精确版本、授权引用、有界预览、黄金样本、Chrome 验收、公共契约缺口与 S03 输入；[机器证据](wealth-os-fixed-data-browser-evidence.json)。
 - [切换与运行时验收背景](wealth-os-runtime-cutover.md)：早期发布包校验与阻断背景，当前开发结论由 S10 源码证据承接；非开发发布仍单独验收。

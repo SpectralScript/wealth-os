@@ -1,18 +1,32 @@
 # 当前代码状态
 
-OS-P02-S06 已交付[前置复核与 A/B 修订契约探针](wealth-os-real-data-acceptance.md)，**真实数据闭环验收仍阻断**。源码及 wheel 身份未变，S05 的 112 项输入和 47 项制品在开工时全部匹配；公共探针证明固定 A 查询保持原值，但 Dataset 自动装配消费 B 的采集记录和新值，INPUT-G01 未解除。所需依赖准备 INPUT-G02、已授权真实样本与 Chrome 解锁也未就绪；合成数据及历史结果未计入真实验收。[本轮证据](wealth-os-real-data-acceptance-evidence.json)记录验证和精确续验输入。下一主线仍需补 S04，再补 S05，P02 尚未完成。
+**OS-P03 因子工作台已完成开发验收。** S07 用真实 1 日双因子和合成 5 日黄金验证从目录、冻结输入、固定评估、诊断和比较到授权 JSON 下载。下一轮为 OS-P04-S01 策略目录与版本。[阶段验收](wealth-os-factor-workbench-acceptance.md)
 
-OS-P02-S05 已实现[固定来源检查与就绪边界解释](wealth-os-input-readiness.md)：唯一 Gateway 消费公共版本/采集血缘，在小命名空间内回读全部有限根版本；输入页展示未知质量、历史局限、未绑定依赖、本人配置影响索引及新输入恢复动作。重新授权、来源/源码漂移和损坏均失败关闭，不计算量化质量指标、不新增技术 writer 或 Worker。[机器证据](wealth-os-input-readiness-evidence.json)区分实际交付与未验范围。API 803、PostgreSQL 128、Web 246 例及构建通过；Chrome 因 Mac 锁定仍待续验，宿主完整验收未完成。**S05 尚未全部完成**：INPUT-G01/02 仍阻断固定 Dataset、公共 readiness 的真实覆盖/缺失及下游执行影响，下一主线仍需补 S04。
+**OS-P03-S06 因子比较与筛选已完成。** 两条固定评估经授权与验真后逐项检查可比性。已验证同一真实 Dataset 的两因子比较、筛选与研究判断回读，以及 S05 历史反例。S07 已验证筛选后的授权下载。[本轮验收](wealth-os-factor-comparison.md)
 
-OS-P02-S04 已实现[输入配置选择、冻结与授权回读](wealth-os-input-configuration.md)：唯一 Gateway 投影 9 项公共定义，宿主保存精确版本、修订/历史要求、定义 hash 与源码身份；0135 补配置表和准备运行关联，限制与权限重新校验。[本轮证据](wealth-os-input-configuration-evidence.json)区分配置与 Dataset，构建入口明确阻断。**S04 尚未全部完成**：INPUT-G01（WealthQuant 精确版本 Dataset 消费桥接）及 INPUT-G02（所选依赖的宿主准备/授权）阻断实际 Dataset；先补全 S04，S05 完整前置仍不足。
+**OS-P03-S05 分组收益与局限已完成。** 固定评估与历史运行可读取同一制品的分组毛收益、多空差、单调性和缺失明细，显示样本和费用边界。真实 1 日与合成 5 日制品通过验收。S06 已沿用同一制品开展比较。[本轮验收](wealth-os-factor-group-returns.md)
 
-OS-P02-S03 已完成[有限离线数据准备](wealth-os-data-preparation.md)：标准数据页选择 TuShare 已归档 daily_prices、少量证券与单月日期，由同一 ProgramRun/平台 Worker/无网络沙箱调用公共 RawReadPlan/publish，冻结计划可恢复，结果与授权引用同事务登记并在 S02 页面回读。0134 仅补受管 workspace_key；来源、权限与共享意图受控，不复制算法或技术 writer。验证与未验证边界见[本轮机器证据](wealth-os-data-preparation-evidence.json)。S04 的宿主配置已接通，Dataset 部分按上述缺口继续补全。在线采集、真实账号、PIT 数据桥接与非开发发布未验收。
+**OS-P03-S04 预测有效性展示已完成。** 因子详情和历史运行可按单次已保存评估查看 IC、Rank IC、ICIR、日期切片以及库侧排除原因。真实 1 日和合成 5 日制品验收通过，保留数值零与空值。S05 已在同一制品上接入分组收益展示。[本轮验收](wealth-os-factor-predictive-diagnostics.md)
+
+**OS-P03-S03 因子值与覆盖展示已完成。** 因子详情读取已有固定 Dataset，展示原值分布、日期与证券切片、可知时间、缺失明细和公共覆盖。已用 S02 同一真实 Dataset 及独立缺失区间验收。S04 已复用该样本及覆盖证据。[本轮验收](wealth-os-factor-values.md)
+
+**OS-P03-S02 固定因子评估已完成。** 因子详情从本人保存的 Dataset 发起评估，由平台 Worker 核验固定来源后调用 WealthQuant。已验证真实二证券、1 日复权收益、受管保存与授权回读。S03 已承接同一 Dataset 的因子值与覆盖展示。[本轮验收](wealth-os-fixed-factor-evaluation.md)
+
+**OS-P03-S01 因子目录与详情已完成。** 「量化分析 → 因子目录」读取当前源码公开元数据，支持搜索、筛选、分页和详情深链，显示参数、频率、单位及依赖。目录中的自动评估能力声明与指定输入的实际就绪分别核验。S02 已承接固定输入的评估提交。[本轮验收](wealth-os-factor-catalog.md)
+
+OS-P02-S04 已[补全固定 Dataset 消费闭环](wealth-os-fixed-dataset-completion.md)：在用户授权下补齐 WealthQuant 固定版本/跨目录搬移/历史公共契约；WealthOS 冻结实际依赖组，通过唯一 Gateway、同一 ProgramRun/Worker/沙箱创建、选择、保存和恢复 Dataset。0136 只增加宿主引用，旧配置不改写。真实日行情、复权、每日指标和日历组成 explicit/三特征/一标签样本；公共 Python 与 Worker 身份及数值一致。验证与精确限制见[机器记录](wealth-os-fixed-dataset-completion-evidence.json)。**S04 消费范围完成；S05 补全及未验边界见下文**，research/deployable 的额外依赖和因子输入仍独立准入。
+
+OS-P02-S05 已[补齐公共就绪与实际输入验证](wealth-os-input-readiness-completion.md)：v3 冻结公共策略，唯一 Gateway 原样投影逐年逐特征质量、排除、阻断和完整有界来源链；同一 Worker 以只读 Dataset 执行 `dataset.check`，API/Worker 双重门禁，0137 只为本人实际消费索引增加查询索引。真实三特征标准策略通过，完整历史策略拒绝，新输入恢复与旧身份分离。最终自动化、Chrome 结果和轮次完成状态见[机器记录](wealth-os-input-readiness-completion-evidence.json)；**S05 已完成。** 无头 Chrome 已通过双视口、真实 Worker、历史阻断、归档恢复和权限切换。
+
+**OS-P02 的 S01 至 S06 均已通过开发验收。** S06 用 TuShare 真实复权因子修订验证相同主行情下的独立授权引用、精确依赖绑定、同一 Worker 构建与就绪、无头 Chrome 双视口及故障恢复。早先同值报价的记录保留其原验收用途。[阶段验收](wealth-os-p02-acceptance.md) [机器证据](wealth-os-p02-acceptance-evidence.json)
+
+OS-P02-S03 已完成[有限离线数据准备](wealth-os-data-preparation.md)：标准数据页选择 TuShare 已归档 daily_prices、少量证券与单月日期，由同一 ProgramRun/平台 Worker/无网络沙箱调用公共 RawReadPlan/publish，冻结计划可恢复，结果与授权引用同事务登记并在 S02 页面回读。0134 仅补受管 workspace_key；来源、权限与共享意图受控，不复制算法或技术 writer。验证与未验证边界见[本轮机器证据](wealth-os-data-preparation-evidence.json)。S04 已通过明确计划组成依赖组并补全 Dataset 闭环。在线采集、真实账号、PIT 数据桥接与非开发发布未验收。
 
 OS-P02-S01 已完成[来源与能力目录](wealth-os-source-capability-catalog.md)：唯一 Gateway 消费当前
 provider/标准 schema 元数据，展示 TuShare 的 35 类标准数据、116 个原始接口及 AKShare 的 3 个补充接口，
 按公共声明显示字段与单位。依赖、配置、执行准入和健康分别表达；只读权限、未接通调用失败关闭及
 真实 Chrome 双视口/错误恢复/键盘验收见[本轮机器记录](wealth-os-source-capability-catalog-evidence.json)。
-S03 已承接有限归档准备与恢复；S04 当前部分交付、Dataset 桥接阻断，完整 P02 阶段尚未完成。
+S03 至 S06 已完成有限归档准备、固定 Dataset、就绪和真实修订恢复。[P02 阶段验收](wealth-os-p02-acceptance.md)
 本轮未开放真实来源采集、在线探测或 DataVersion 准备，不改 S10 历史证据或 wheel 发布依赖。
 
 OS-P01-S10 已完成开发范围的[源码运行时验收](wealth-os-source-runtime.md)：唯一 Gateway、ProgramRun/Worker
@@ -24,7 +38,7 @@ OS-P01-S10 已完成开发范围的[源码运行时验收](wealth-os-source-runt
 
 类型：当前事实
 状态：维护中
-最后核验：2026-10-24（固定数据浏览；既有领域历史基线为 2026-08-23）
+最后核验：2026-11-24（OS-P03-S07 因子工作台验收）
 权威范围：当前仓库已经实现的能力、可用入口和明确缺口
 
 本文的总览、技术结构和领域章节描述当前代码。中间保留一段已关闭迁移摘要，仅用于链接机器证据；

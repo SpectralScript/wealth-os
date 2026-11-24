@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Annotated, Any, Never
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
+from sqlalchemy.orm import Session
 
 from app.api.dependencies.data_platform import (
     get_data_platform_principal,
@@ -14,18 +15,23 @@ from app.api.dependencies.data_platform import (
     get_source_control_service,
     get_standard_data_catalog,
 )
+from app.api.schemas.factor_values import FactorValuesRead
 from app.api.schemas.input_configuration import (
+    DatasetMaterializationRead,
+    FactorEvaluationCreate,
     InputConfigurationCreate,
     InputConfigurationOptionsRead,
     InputConfigurationPageRead,
     InputConfigurationRead,
 )
 from app.api.schemas.input_inspection import InputInspectionRead
+from app.application.factor_execution import submit_factor_evaluation
 from app.application.fixed_data import FixedDataBrowser, FixedDataCorruptionError
 from app.application.input_configuration import (
     InputConfigurationConflictError,
     InputConfigurations,
 )
+from app.application.program_runs import ExecutionEnvironmentError
 from app.application.quant_gateway import QuantFixedDataQuery
 from app.application.source_control import SourceControlConflictError, SourceControlService
 from app.application.source_control_contracts import (
@@ -45,6 +51,10 @@ from app.application.standard_data_catalog import (
     StandardDataCatalog,
     StandardDataItemNotFoundError,
 )
+from app.core.config import get_settings
+from app.db.session import get_db
+from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
+from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.schemas.data_platform import (
     DataPlatformErrorResponse,
     DataSourceCatalogRead,
@@ -168,6 +178,7 @@ def input_configurations(
 @router.post(
     "/input-configurations",
     response_model=InputConfigurationRead,
+    response_model_exclude_unset=True,
     responses=_ERROR_RESPONSES,
     summary="冻结精确来源与输入选择",
 )
@@ -187,6 +198,7 @@ def freeze_input_configuration(
 @router.get(
     "/input-configurations/{configuration_id}",
     response_model=InputConfigurationRead,
+    response_model_exclude_unset=True,
     responses=_ERROR_RESPONSES,
     summary="核对并回读同一冻结输入",
 )
@@ -198,13 +210,40 @@ def get_input_configuration(
 
 @router.post(
     "/input-configurations/{configuration_id}/materialize",
+    response_model=DatasetMaterializationRead,
     responses=_ERROR_RESPONSES,
     summary="检查冻结配置的 Dataset 执行准入",
 )
 def materialize_input_configuration(
-    configuration_id: str, service: InputService, principal: InputPrincipal
+    configuration_id: str,
+    service: InputService,
+    principal: InputPrincipal,
+    key: Annotated[
+        str | None,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ] = None,
 ) -> object:
-    return _execute(lambda: service.materialize(principal, configuration_id))
+    return _execute(lambda: service.materialize(principal, configuration_id, key))
+
+
+@router.get(
+    "/input-configurations/{configuration_id}/factor-values/{factor}",
+    response_model=FactorValuesRead,
+    responses=_ERROR_RESPONSES,
+    summary="查看固定因子值及公开覆盖结果",
+)
+def get_factor_values(
+    configuration_id: str,
+    factor: Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{0,99}$")],
+    service: InputService,
+    principal: InputPrincipal,
+) -> object:
+    return _execute(lambda: service.factor_values(principal, configuration_id, factor))
 
 
 @router.get(
@@ -219,8 +258,78 @@ def inspect_input_configuration(
     principal: InputPrincipal,
     cursor: Annotated[str, Query(max_length=36, pattern=r"^[a-zA-Z0-9-]*$")] = "",
     limit: Annotated[int, Query(ge=1, le=20)] = 20,
+    run_cursor: Annotated[str, Query(max_length=36, pattern=r"^[a-zA-Z0-9-]*$")] = "",
 ) -> object:
-    return _execute(lambda: service.inspect(principal, configuration_id, after=cursor, limit=limit))
+    return _execute(
+        lambda: service.inspect(
+            principal, configuration_id, after=cursor, limit=limit, run_after=run_cursor
+        )
+    )
+
+
+@router.post(
+    "/input-configurations/{configuration_id}/readiness-checks",
+    response_model=DatasetMaterializationRead,
+    responses=_ERROR_RESPONSES,
+    summary="经公共就绪门禁提交固定输入验证运行",
+)
+def check_input_configuration(
+    configuration_id: str,
+    service: InputService,
+    principal: InputPrincipal,
+    key: Annotated[
+        str | None,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ] = None,
+) -> object:
+    return _execute(lambda: service.check(principal, configuration_id, key))
+
+
+@router.post(
+    "/input-configurations/{configuration_id}/factor-evaluations",
+    response_model=DatasetMaterializationRead,
+    responses=_ERROR_RESPONSES,
+    summary="提交固定 Dataset 的因子评估",
+)
+def create_factor_evaluation(
+    configuration_id: str,
+    payload: FactorEvaluationCreate,
+    service: InputService,
+    principal: InputPrincipal,
+    db: Annotated[Session, Depends(get_db)],
+    key: Annotated[
+        str, Header(alias="Idempotency-Key", pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+    ],
+) -> object:
+    def submit() -> object:
+        settings = get_settings()
+        if not settings.program_run_dispatch_enabled:
+            raise CatalogServiceUnavailableError("平台执行派发尚未启用。")
+        catalog = FixedEnvironmentCatalog()
+        try:
+            profiles = catalog.entries()
+        except ExecutionEnvironmentError as error:
+            raise CatalogServiceUnavailableError(str(error)) from error
+        return submit_factor_evaluation(
+            service,
+            principal,
+            configuration_id,
+            **payload.model_dump(),
+            key=key,
+            profiles=profiles,
+            catalog=catalog,
+            repository=SqlExecutionRepository(db),
+            db=db,
+            queue=settings.celery_research_queue,
+            storage_available=settings.program_run_result_root is not None,
+        )
+
+    return _execute(submit)
 
 
 @router.get(

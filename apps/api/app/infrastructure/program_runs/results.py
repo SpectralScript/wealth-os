@@ -13,6 +13,7 @@ from typing import Any, Protocol
 from uuid import UUID
 
 from app.application.program_runs import ExecutionRecord
+from app.domain.factor_execution import RESULT_CONTRACT
 from app.domain.risk_execution import canonical
 from app.infrastructure.program_runs.isolation import DockerSandbox, IsolationUnavailable
 
@@ -39,6 +40,12 @@ class ResultPort(Protocol):
     def recover(
         self, record: ExecutionRecord, pulse: Callable[[], None]
     ) -> tuple[dict[str, Any], dict[str, Any]] | None: ...
+
+
+def result_contract(record: ExecutionRecord) -> str:
+    return (
+        RESULT_CONTRACT if record.run.runner.name == "factor.evaluate" else "wealth-os.risk-dto/v1"
+    )
 
 
 def summary(reference: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -146,7 +153,7 @@ class ManagedResults:
                     "value": result,
                     "created_at": record.run.created_at.isoformat(),
                     "metadata": {
-                        "contract": "wealth-os.risk-dto/v1",
+                        "contract": result_contract(record),
                         "run_id": record.run.run_id,
                         "input_hash": record.run.input_snapshots[0].content_hash,
                         "environment_hash": record.run.environment_hash,
@@ -219,15 +226,19 @@ class ManagedResults:
                 QuantGatewayError,
                 QuantGatewayIncompatibleError,
             )
-            from app.infrastructure.program_runs.process import validate_response
+            from app.infrastructure.program_runs.process import validate_record_response
             from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 
-            # 已授权的风险 DTO 只借当前公共 reader 验真；不重跑计算、不改历史环境或技术字节。
+            # 已授权的结果 DTO 只借当前公共 reader 验真；不重跑计算、不改历史环境或技术字节。
             try:
-                result = dict(
-                    get_quant_gateway().read_risk_result(reference, store_root=directory / "store")
+                gateway = get_quant_gateway()
+                read = (
+                    gateway.read_factor_result
+                    if record.run.runner.name == "factor.evaluate"
+                    else gateway.read_risk_result
                 )
-                validate_response({"result": result}, set(json.loads(record.input_json)["weights"]))
+                result = dict(read(reference, store_root=directory / "store"))
+                validate_record_response({"result": result}, record)
             except (QuantGatewayDependencyError, QuantGatewayIncompatibleError) as error:
                 raise IsolationUnavailable(
                     "公共结果读取环境未就绪，请核对源码身份与依赖。"

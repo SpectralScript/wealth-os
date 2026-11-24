@@ -1,0 +1,64 @@
+{
+  "checked_at": "2026-10-24T14:14:17.416657+00:00",
+  "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+  "branch": "feat/wealth-quant-integration",
+  "previous_reviewed_inputs": 113,
+  "unchanged_previous_inputs": 107,
+  "reviewed_changes": {
+    "apps/web/src/features/data-platform/input-inspection-panel.tsx": {
+      "before": "daef3e46e520c68defee22121008b3728e6241c9c436289292baf9e807773f20",
+      "after": "482476765bdcb1d07ddafb3d26c15bcd88f738d78e56d08e9b09c1528b361821"
+    },
+    "docs/project/README.md": {
+      "before": "d4a6a83ebb9e5e23f385cf838b3f492488fde9946a327dbe1bbb66e6fa1cdb26",
+      "after": "c464a5d66c0e0dff0901f16d025c9e9e7821e7b3e9b01c209d5304e4a426c2ed"
+    },
+    "docs/project/status.md": {
+      "before": "f21aff3f5780d288b199942762252f1b97969aa212441389c563badee39c7751",
+      "after": "8fa143657ffc9d5c3277a78a253e98180cdea75abf7bc6259b1bed12026b5fcb"
+    },
+    "docs/project/wealth-os-development-plan.md": {
+      "before": "2a8caea4c82ae79dd90a0d23e6d6010e48f1471257cb7ec17c13b2eb49b92be5",
+      "after": "5da3ef85883a3b8875a61972b4c19e2ae1378bbfdc51b8d12e812ff418d18af1"
+    },
+    "docs/project/wealth-quant-consumption-inventory.json": {
+      "before": "f5c319b5971c51001a7af905f3a0df670622d97340723083d58468647eff160e",
+      "after": "3ebcb4ba70354dd1cd9193dea9f314fa45f91a6be3d288a57effbdd30089d613"
+    },
+    "docs/project/wealth-quant-consumption-inventory.md": {
+      "before": "af7a7e81e7b7bfa5b68d364311dc3187d2e6a1e769dbc197042f6f7fe6d492d1",
+      "after": "b691e524b37d720d495599ae56cb591c593cea203ebe2ce68ae569a66b39b4e8"
+    }
+  },
+  "historical_files_checked": 332,
+  "historical_files_unchanged": true,
+  "protected_inputs_sha256": {
+    "apps/api/pyproject.toml": "d8c9df0c8401e3e28657e74aca2b51953aac80706b9cbae01f9dd198886e7959",
+    "apps/api/uv.lock": "ec0068d835c60ac599921b137e104a4f6b62cd01b65940659f06f0a299dd4553",
+    "infra/quant-development/uv.lock": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    ".github/ci-policy.json": "a2bcdcd5e3bbdf29d5435885525ea4df6b31d781f37dddbe2f95aeabe531723e",
+    "package.json": "ae8ce82154eba4505dbd6f1fa6bb9b191191d3f7eb0f5ced6c663d3b1a4919b2",
+    "package-lock.json": "e68361e1f84ec9a99e30d5201ee3e82c1ebdc7540b27938a14f899a3029d17ae",
+    "apps/web/package.json": "97622696f1ac360ad8e190cd311284a08dd22922d00fe78a6d705de830d8ae42"
+  },
+  "protected_inputs_unchanged": true,
+  "backend_implementation_unchanged": true,
+  "wealth_quant_source_and_runtime_unchanged": true,
+  "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+  "persistent_archives": {
+    "a": {
+      "files": 13,
+      "bytes": 49020,
+      "all_file_hashes_match": true,
+      "git_ignored": true
+    },
+    "b": {
+      "files": 19,
+      "bytes": 56185,
+      "all_file_hashes_match": true,
+      "git_ignored": true
+    }
+  },
+  "private_qa_directory_removed": true,
+  "cleanup_receipt": "cleanup.json"
+}

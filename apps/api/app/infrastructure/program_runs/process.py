@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from app.application.program_runs import ExecutionRecord
+from app.domain.factor_execution import validate_factor_result
 
 
 class CandidateProcess:
@@ -58,7 +59,7 @@ class CandidateProcess:
                     if process.returncode != 0 or len(output) > 32768:
                         return {"error": "execution_failed"}
                     response = json.loads(output)
-                    validate_response(response, set(json.loads(record.input_json)["weights"]))
+                    validate_record_response(response, record)
                     return dict(response)
                 except subprocess.TimeoutExpired:
                     first = False
@@ -75,11 +76,20 @@ def validate_record_response(response: Any, record: ExecutionRecord) -> None:
         response,
         set(values.get("weights", {})),
         preparation=values if record.run.runner.name == "data.prepare" else None,
+        dataset=values if record.run.runner.name == "dataset.create" else None,
+        dataset_check=values if record.run.runner.name == "dataset.check" else None,
+        factor=values if record.run.runner.name == "factor.evaluate" else None,
     )
 
 
 def validate_response(
-    response: Any, assets: set[str], *, preparation: dict[str, Any] | None = None
+    response: Any,
+    assets: set[str],
+    *,
+    preparation: dict[str, Any] | None = None,
+    dataset: dict[str, Any] | None = None,
+    dataset_check: dict[str, Any] | None = None,
+    factor: dict[str, Any] | None = None,
 ) -> None:
     if isinstance(response, dict) and "isolation" in response:
         receipt = response["isolation"]
@@ -109,7 +119,7 @@ def validate_response(
         ref = response["artifact_reference"]
         if (
             not isinstance(ref, dict)
-            or ref.get("kind") != "risk_report"
+            or ref.get("kind") != ("diagnostics" if factor is not None else "risk_report")
             or ref.get("media_type") != "application/json"
             or isinstance(ref.get("byte_count"), bool)
             or not isinstance(ref.get("byte_count"), int)
@@ -118,7 +128,7 @@ def validate_response(
             raise ValueError("公共结果引用无效。")
         return
     if isinstance(response, dict) and set(response) == {"artifact_payload"}:
-        validate_response({"result": response["artifact_payload"]}, assets)
+        validate_response({"result": response["artifact_payload"]}, assets, factor=factor)
         return
     if (
         isinstance(response, dict)
@@ -138,6 +148,8 @@ def validate_response(
             "data_archive_missing",
             "source_unavailable",
             "data_access_conflict",
+            "input_not_ready",
+            "factor_no_samples",
         }
     ):
         return
@@ -149,6 +161,108 @@ def validate_response(
         "concentration_hhi",
         "variance_contributions",
     }
+    if factor is not None:
+        if not isinstance(response, dict) or set(response) != {"result"}:
+            raise ValueError("固定因子评估响应缺少结果。")
+        validate_factor_result(response["result"], factor)
+        return
+    if dataset_check is not None:
+        import re
+
+        result = response.get("result") if isinstance(response, dict) else None
+        if (
+            not isinstance(result, dict)
+            or set(response) != {"result"}
+            or set(result)
+            != {
+                "contract",
+                "configuration_id",
+                "configuration_hash",
+                "dataset_id",
+                "snapshot_id",
+                "policy_hash",
+                "source_identity",
+                "scope",
+                "ready",
+            }
+            or result["contract"] != "wealth-os.dataset-check-result/v1"
+            or any(
+                result[k] != dataset_check[k]
+                for k in ("configuration_id", "configuration_hash", "dataset_id", "policy_hash")
+            )
+            or result["source_identity"] != dataset_check["configuration"]["source_identity"]
+            or not isinstance(result["snapshot_id"], str)
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", result["snapshot_id"])
+            or result["scope"] != "universe_features"
+            or result["ready"] is not True
+        ):
+            raise ValueError("公共就绪验证回执与冻结 Dataset 或策略不同。")
+        return
+    if dataset is not None:
+        import re
+
+        result = response.get("result") if isinstance(response, dict) else None
+        config = dataset["configuration"]
+        choice = config["selection"]
+        expected_dataset = {
+            "contract",
+            "workspace_key",
+            "configuration_id",
+            "configuration_hash",
+            "dataset_id",
+            "snapshot_id",
+            "source_identity",
+            "source_versions",
+            "standard_inputs",
+            "components",
+            "features",
+            "labels",
+            "symbols",
+            "start",
+            "end",
+            "history_mode",
+        }
+        if (
+            not isinstance(result, dict)
+            or set(response) != {"result"}
+            or set(result) != expected_dataset
+            or result["contract"] != "wealth-os.dataset-result/v1"
+            or any(
+                result[k] != dataset[k]
+                for k in ("workspace_key", "configuration_id", "configuration_hash")
+            )
+            or result["source_identity"] != config["source_identity"]
+            or any(
+                result[k] != choice[k] for k in ("features", "labels", "symbols", "start", "end")
+            )
+            or not all(
+                isinstance(result[k], str) and re.fullmatch(r"sha256:[0-9a-f]{64}", result[k])
+                for k in ("dataset_id", "snapshot_id")
+            )
+            or not isinstance(result["source_versions"], list)
+            or not 1 <= len(result["source_versions"]) <= 64
+            or not isinstance(result["standard_inputs"], list)
+            or len(result["standard_inputs"]) > 64
+            or result["history_mode"] not in {"complete", "current_restated"}
+            or (
+                config["history_mode"] == "current_restated"
+                and result["history_mode"] != "current_restated"
+            )
+            or (
+                choice["required_history_mode"] == "complete"
+                and result["history_mode"] != "complete"
+            )
+        ):
+            raise ValueError("公共 Dataset 结果与宿主冻结选择不同。")
+        for item in config["input_bindings"]:
+            actual = {
+                v["version_id"]
+                for v in result["standard_inputs"]
+                if v["data_name"] == item["data_name"]
+            }
+            if actual != {item["version_id"]}:
+                raise ValueError("公共 Dataset 串用了未选择的同名标准版本。")
+        return
     if preparation is not None:
         import re
 
@@ -162,13 +276,20 @@ def validate_response(
             "source_identity",
             "physical_rows",
         }
+        if "plan_ids" in preparation:
+            expected_data.add("prepared_inputs")
         result = response.get("result") if isinstance(response, dict) else None
         if (
             not isinstance(response, dict)
             or set(response) != {"result"}
             or not isinstance(result, dict)
             or set(result) != expected_data
-            or result["contract"] != "wealth-os.data-preparation/v1"
+            or result["contract"]
+            != (
+                "wealth-os.data-preparation/v2"
+                if "plan_ids" in preparation
+                else "wealth-os.data-preparation/v1"
+            )
             or result["workspace_key"] != preparation["workspace_key"]
             or result["source_identity"] != preparation["execution_environment_id"]
             or result["data_name"] != "daily_prices"
@@ -182,6 +303,21 @@ def validate_response(
             or not 0 <= result["physical_rows"] <= 62
         ):
             raise ValueError("公共数据准备结果与冻结请求不一致。")
+        if "plan_ids" in preparation:
+            group = result["prepared_inputs"]
+            if not isinstance(group, dict) or set(group) != set(preparation["plan_ids"]):
+                raise ValueError("准备输入组与固定计划不一致。")
+            for name, item in group.items():
+                if (
+                    not isinstance(item, dict)
+                    or set(item) != {"plan_id", "version_id"}
+                    or item["plan_id"] != preparation["plan_ids"][name]
+                    or not isinstance(item["version_id"], str)
+                    or not re.fullmatch(r"sha256:[0-9a-f]{64}", item["version_id"])
+                ):
+                    raise ValueError("准备依赖没有返回对应计划的精确版本。")
+            if group["daily_prices"]["version_id"] != result["version_id"]:
+                raise ValueError("准备输入组的主行情不一致。")
         return
     if not isinstance(response, dict) or set(response) != {"result"}:
         raise ValueError("候选结果协议无效。")

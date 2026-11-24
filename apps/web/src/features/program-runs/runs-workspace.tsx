@@ -68,6 +68,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
   const request = useRef<{ payload: string; key: string } | null>(null);
   const rawStatus = params.get("status") ?? params.get("runStatus") ?? "all";
   const status = Object.hasOwn(statusLabels, rawStatus) ? rawStatus : "all";
+  const operation = params.get("operation") === "factor.evaluate" ? "factor.evaluate" : undefined;
   const before = params.get("before") ?? undefined;
   const selected = params.get("runId");
   const baseKey = ["program-runs", owner];
@@ -79,8 +80,8 @@ function Console({ token, owner }: { token: string; owner: string }) {
     staleTime: 30000,
   });
   const runs = useQuery({
-    queryKey: [...baseKey, "list", status, before],
-    queryFn: ({ signal }) => fetchRuns(token, status, before, signal),
+    queryKey: [...baseKey, "list", status, operation, before],
+    queryFn: ({ signal }) => fetchRuns(token, status, before, signal, operation),
     retry: false,
     staleTime: 0,
     gcTime: 0,
@@ -113,6 +114,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
           before: null,
           status: "all",
           runStatus: null,
+          operation: null,
         },
         "#run-detail",
       );
@@ -126,7 +128,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
     <PageStack>
       <PageIntroCard
         title="程序运行"
-        description="查看风险计算与数据准备的执行状态、结果和恢复记录。"
+        description="查看程序运行的状态、固定结果与恢复记录。"
         actions={
           <>
             <Button
@@ -191,7 +193,22 @@ function Console({ token, owner }: { token: string; owner: string }) {
               按创建时间从新到旧，每页最多 20 条。
             </CardDescription>
           </div>
-          <FieldGroup className="sm:max-w-48">
+          <FieldGroup className="grid gap-3 sm:w-auto sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="run-operation-filter">运行类型</FieldLabel>
+              <Select
+                value={operation ?? "all"}
+                onValueChange={(value) => navigate({
+                  operation: value === "all" ? null : value, before: null, runId: null,
+                })}
+              >
+                <SelectTrigger id="run-operation-filter"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectGroup>
+                  <SelectItem value="all">全部类型</SelectItem>
+                  <SelectItem value="factor.evaluate">固定因子评估</SelectItem>
+                </SelectGroup></SelectContent>
+              </Select>
+            </Field>
             <Field>
               <FieldLabel htmlFor="run-filter">运行状态</FieldLabel>
               <Select
@@ -272,7 +289,12 @@ function Console({ token, owner }: { token: string; owner: string }) {
                     }
                   >
                     <TableCell>
-                      <p className="font-medium">{run.operation === "data.prepare" ? "数据准备" : "风险计算"}</p>
+                      <p className="font-medium">{run.operation === "factor.evaluate" ? "固定因子评估" : run.operation === "dataset.check" ? "输入就绪验证" : run.operation === "dataset.create" ? "Dataset 构建" : run.operation === "data.prepare" ? "数据准备" : "风险计算"}</p>
+                      {run.factor_evaluation ? (
+                        <p className="break-all text-xs text-muted-foreground">
+                          {run.factor_evaluation.factor} · {run.factor_evaluation.horizon} 个交易日 · {run.factor_evaluation.direction === 1 ? "正向" : "反向"}
+                        </p>
+                      ) : null}
                       <p className="font-mono text-xs text-muted-foreground">
                         {run.run_id.slice(0, 8)}
                       </p>

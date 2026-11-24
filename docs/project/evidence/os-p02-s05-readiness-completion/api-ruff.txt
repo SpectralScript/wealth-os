@@ -1,0 +1,47 @@
+F821 Undefined name `canonical`
+   --> tests/test_dataset_readiness.py:465:14
+    |
+463 |     snapshot["selection"] = dict(snapshot["selection"])
+464 |     snapshot["selection"].pop("readiness_profile")
+465 |     legacy = canonical(snapshot)
+    |              ^^^^^^^^^
+466 |     with sessions() as db:
+467 |         original = db.get(InputDatasetBinding, current["id"])
+    |
+
+E501 Line too long (198 > 100)
+   --> tests/test_migrations.py:296:101
+    |
+294 | …
+295 | …
+296 | …h,fingerprint,status,lock_version,input_json,environment_json,snapshot,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+297 | …
+298 | …
+    |
+
+E501 Line too long (172 > 100)
+   --> tests/test_migrations.py:306:101
+    |
+304 | …
+305 | …
+306 | …ash,fingerprint,status,lock_version,input_json,environment_json,snapshot,created_at FROM program_runs"
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+307 | …
+308 | …
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/test_program_run_isolation.py:174:5
+    |
+173 |   def test就绪验证沙箱只读挂载固定Dataset且没有来源输入(tmp_path, monkeypatch):
+174 | /     import subprocess
+175 | |     from app.infrastructure.program_runs.isolation import DockerSandbox
+    | |_______________________________________________________________________^
+176 |
+177 |       calls = []
+    |
+help: Organize imports
+
+Found 4 errors.
+[*] 1 fixable with the `--fix` option.

@@ -1,0 +1,28 @@
+import json
+from pathlib import Path
+
+import httpx
+
+qa = Path(__file__).parent
+accounts = json.loads((qa / 'accounts.json').read_text())
+original = json.loads((qa / 's05_real_quality_features-restored.json').read_text())
+with httpx.Client(
+    base_url='http://127.0.0.1:8115/api/v1', timeout=60,
+    headers={'Authorization': 'Bearer ' + accounts['admin']['token']},
+) as client:
+    run_ids = []
+    for index in range(10):
+        name = f's05_pagination_{index:02}'
+        body = {**original['snapshot']['selection'], 'name': name}
+        response = client.post('/data/input-configurations', json=body)
+        response.raise_for_status()
+        if index == 9:
+            continue
+        response = client.post(
+            f"/data/input-configurations/{response.json()['id']}/materialize",
+            headers={'Idempotency-Key': name},
+        )
+        response.raise_for_status()
+        run_ids.append(response.json()['run_id'])
+    print(f'已提交 {len(run_ids)} 条真实 Dataset 构建运行用于分页，另保留一个未构建配置。')
+    (qa / 'pagination-jobs.json').write_text(json.dumps(run_ids))

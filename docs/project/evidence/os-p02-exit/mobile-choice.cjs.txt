@@ -1,0 +1,59 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require(process.env.S06_PLAYWRIGHT);
+const read = async name => JSON.parse(await fs.readFile(path.join(__dirname, name + '.json'), 'utf8'));
+async function main() {
+  const { admin } = await read('accounts');
+  const { a, b } = await read('page-inputs');
+  const browser = await chromium.launch({ channel: 'chrome', headless: true, chromiumSandbox: true });
+  const reports=[];
+  try {
+    for (const [width,height,label] of [[390,844,'mobile'],[1440,900,'desktop']]) {
+    const page = await browser.newPage({ viewport: { width,height }, isMobile:width===390, hasTouch:width===390, deviceScaleFactor:1 });
+    const url = 'http://127.0.0.1:3117/data/assets?item=cn_a_daily_bars&feature=inputs';
+    await page.goto(url);
+    await page.getByLabel('邮箱', {exact:true}).fill(admin.email);
+    await page.getByLabel('密码', {exact:true}).fill(admin.password);
+    await page.getByRole('button', {name:'登录', exact:true}).click();
+    await page.waitForURL(url);
+    await page.getByRole('combobox',{name:'固定来源版本',exact:true}).click();
+    const checks=[];
+    for (const ref of [a,b]) {
+      const code=ref.reference_id.slice(0,8);
+      const option=page.getByRole('option',{name:new RegExp('引用 '+code)});
+      await option.waitFor();
+      const rect=await option.evaluate((el, code)=>{
+        const texts=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+        for(let node=texts.nextNode();node;node=texts.nextNode()){
+          const index=node.textContent.indexOf(code);
+          if(index<0)continue;
+          const range=document.createRange();
+          range.setStart(node,index);
+          range.setEnd(node,index+code.length);
+          const r=range.getBoundingClientRect();
+          const parent=el.closest('[role=listbox]').getBoundingClientRect();
+          return {left:r.left,right:r.right,parentLeft:parent.left,parentRight:parent.right,viewport:innerWidth,document:document.documentElement.scrollWidth};
+        }
+        throw new Error('选项文字缺少授权引用');
+      },code);
+      checks.push({code,rect});
+    }
+    await page.screenshot({path:path.join(__dirname,label+'-choice.png'),animations:'disabled'});
+    for(const {rect} of checks) assert.ok(rect.left>=Math.max(0,rect.parentLeft)&&rect.right<=Math.min(rect.viewport,rect.parentRight),JSON.stringify(checks));
+    assert.ok(checks.every(({rect})=>rect.document===width));
+    const trigger=page.getByRole('combobox',{name:'固定来源版本',exact:true});
+    for(const ref of [a,b]) {
+      const code=ref.reference_id.slice(0,8);
+      await page.getByRole('option',{name:new RegExp('^引用 '+code)}).click();
+      assert.match(await trigger.textContent(),new RegExp('^引用 '+code));
+      if(ref===a) await trigger.click();
+    }
+    reports.push({width,height,checks,selectedBoth:true});
+    await page.close();
+    }
+    await fs.writeFile(path.join(__dirname,'choice-report.json'),JSON.stringify(reports,null,2)+'\n');
+    console.log('桌面与移动下拉均能完整阅读并选中两项授权引用。');
+  } finally {await browser.close();}
+}
+main().catch(error=>{console.error(error.message);process.exitCode=1;});

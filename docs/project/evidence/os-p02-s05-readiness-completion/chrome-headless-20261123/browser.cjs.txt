@@ -1,0 +1,274 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {chromium} = require(process.env.S05_PLAYWRIGHT);
+const qa = __dirname;
+const base = 'http://127.0.0.1:3115';
+const entry = '/data/assets?item=cn_a_daily_bars&feature=inputs';
+const inspectionURL = '**/api/v1/data/input-configurations/*/inspection*';
+const checkURL = '**/api/v1/data/input-configurations/*/readiness-checks';
+const load = async (name) => JSON.parse(await fs.readFile(path.join(qa, name+'.json'), 'utf8'));
+const out = (name) => path.join(qa, name);
+const checks = [];
+const consoleErrors = [];
+const expectedErrors = [];
+const failedRequests = [];
+let phase = '准备';
+const note = (name, details) => {
+  checks.push({name, ...details});
+  console.log('通过：' + name);
+};
+const panel = (page) => page.getByRole('region', {name:'输入检查', exact:true});
+const show = (p, name) => p.getByText(name, {exact:true}).waitFor({state:'visible',timeout:30000});
+const button = (p, name) => p.getByRole('button', {name,exact:true});
+const fileHash = async (folder) => {
+  const crypto = require('node:crypto');
+  const files = await fs.readdir(folder, {recursive:true,withFileTypes:true});
+  const pairs = await Promise.all(files.filter(x=>x.isFile()).map(async x => {
+    const absolute = path.join(x.parentPath, x.name);
+    return [path.relative(folder,absolute),crypto.createHash('sha256').update(await fs.readFile(absolute)).digest('hex')];
+  }));
+  return Object.fromEntries(pairs.sort(([a],[b]) => a.localeCompare(b)));
+};
+async function login(page, account) {
+  await page.goto(base+entry);
+  await page.getByLabel('邮箱', {exact:true}).fill(account.email);
+  await page.getByLabel('密码', {exact:true}).fill(account.password);
+  await button(page,'登录').click();
+  await page.waitForURL(url=>url.pathname==='/data/assets' && url.searchParams.get('feature')==='inputs');
+  await page.getByRole('region',{name:'本人冻结配置',exact:true}).waitFor();
+  assert.match(await page.title(),/WealthOS|WealthAtlas/i);
+}
+async function pick(page, name) {
+  const combo = page.getByRole('combobox',{name:'回读已有配置',exact:true});
+  await combo.click();
+  await page.getByRole('option', {name:new RegExp('^'+name+' ·')}).click();
+  await show(page,'配置已冻结 · '+name);
+}
+async function inspect(page) {
+  await button(page,'检查就绪、质量与血缘').click();
+  await panel(page).getByText('就绪与质量',{exact:true}).waitFor();
+}
+async function badge(page, name) { await show(panel(page), name); }
+async function screenshot(page, file, focus) {
+  if (focus) await focus.evaluate(el=>el.scrollIntoView({block:'start'}));
+  await page.screenshot({path:out(file),animations:'disabled'});
+}
+async function http(browser, account, route, data) {
+  const api = "http://127.0.0.1:8115";
+  const response = data === undefined
+    ? await browser.get(api+route,{headers:{Authorization:'Bearer '+account.token}})
+    : await browser.post(api+route,{data,headers:{Authorization:'Bearer '+account.token}});
+  return {status:response.status(),data:await response.json()};
+}
+async function main() {
+  const accounts = await load('accounts');
+  const standard = await load('s05_real_quality_features-restored');
+  const strict = await load('s05_real_history_features-restored');
+  const viewer = await load('viewer-frozen');
+  const build = await load('s05_real_quality_features-build');
+  const dir = path.join(qa,'quant','datasets',build.input_snapshot.workspace_key);
+  const displaced = dir+'.unavailable';
+  const b = await chromium.launch({channel:'chrome',headless:true,chromiumSandbox:true});
+  try {
+    const context = await b.newContext({viewport:{width:1440,height:900},locale:'zh-CN'});
+    const desktop = await context.newPage();
+    const observe = (page) => {
+      page.on('console', m=>{
+        if(m.type()==='warning' || m.type()==='error'){
+          const text=m.text();
+          const url=m.location().url;
+          if (phase==='归档故障' && text.includes('409') && url.includes('/inspection')) {
+            expectedErrors.push({phase,code:409});
+          } else {
+            consoleErrors.push({phase,type:m.type(),text,url});
+          }
+        }
+      });
+      page.on('pageerror',e=>consoleErrors.push({phase,type:'pageerror',text:e.message}));
+      page.on('requestfailed',r=>{
+        if (!r.failure()?.errorText.includes('ERR_ABORTED')) failedRequests.push({phase,url:r.url(),error:r.failure()?.errorText});
+      });
+    };
+    observe(desktop);
+    desktop.setDefaultTimeout(45000);
+    phase = '桌面标准';
+    await login(desktop,accounts.admin);
+    await pick(desktop,standard.name);
+    // 只暂缓真实 API 请求，使加载状态可以稳定断言。
+    let resumeInspection;
+    const holdInspection = new Promise(resolve=>{resumeInspection=resolve});
+    await desktop.route(inspectionURL,async route=>{await holdInspection;await route.continue()},{times:1});
+    try {
+      await button(desktop,'检查就绪、质量与血缘').click();
+      await badge(desktop,'正在重新授权并核对固定内容与来源链');
+      assert.equal(await panel(desktop).getByText('固定输入门禁已通过').count(),0);
+      note('检查加载态隐藏旧质量结论');
+    } finally {resumeInspection();}
+    await badge(desktop,'固定输入门禁已通过');
+    const quality = panel(desktop).getByRole('table').filter({hasText:'年份 / 特征'});
+    assert.equal(await quality.getByText('100.00%',{exact:true}).count(),3);
+    for (const row of await quality.getByRole('row').all().then(x=>x.slice(1))) {
+      assert.deepEqual((await row.getByRole('cell').allTextContents()).slice(1),['3','3','0','0','0','100.00%']);
+    }
+    await badge(desktop,'历史与质量警告');
+    const lineage = panel(desktop).locator('details').filter({has:desktop.locator('summary').filter({hasText:/daily_prices · standard/})}).first();
+    await lineage.locator('summary').click();
+    await lineage.getByText('直接上游版本',{exact:true}).waitFor();
+    await screenshot(desktop,'desktop-quality.png',panel(desktop));
+    note('桌面真实 Dataset 三项质量 3/3，血缘边可展开',{url:desktop.url(),title:await desktop.title()});
+
+    phase = '公共历史门禁';
+    await pick(desktop,strict.name);
+    await inspect(desktop);
+    await badge(desktop,'执行受阻');
+    await badge(desktop,'公共质量阻断');
+    assert.equal(await button(panel(desktop),'验证固定输入').count(),0);
+    const denied=await http(context.request,accounts.admin,'/api/v1/data/input-configurations/'+strict.id+'/readiness-checks',{});
+    assert.equal(denied.status,409);
+    await screenshot(desktop,'desktop-history-block.png',panel(desktop));
+    note('严格历史策略阻断执行，HTTP 409');
+
+    phase = '未知质量';
+    await pick(desktop,'s05_pagination_09');
+    await inspect(desktop);
+    await badge(desktop,'质量未评估');
+    assert.equal(await panel(desktop).getByRole('columnheader',{name:'覆盖率',exact:true}).count(),0);
+    assert.equal(await button(panel(desktop),'验证固定输入').count(),0);
+    note('未构建配置显示未评估，无验证入口');
+
+    phase = '归档故障';
+    await pick(desktop,standard.name);
+    await inspect(desktop);
+    await badge(desktop,'固定输入门禁已通过');
+    const before = await fileHash(dir);
+    await fs.rename(dir,displaced);
+    try {
+      const failed=desktop.waitForResponse(r=>r.url().includes('/inspection')&&r.status()===409);
+      await button(panel(desktop),'重新检查输入').click();
+      await failed;
+      await panel(desktop).getByText(/本次检查未通过/).waitFor();
+      assert.equal(await panel(desktop).getByText('固定输入门禁已通过',{exact:true}).count(),0);
+      assert.equal(await button(panel(desktop),'验证固定输入').count(),0);
+      await screenshot(desktop,'desktop-unavailable.png',panel(desktop));
+    } finally { await fs.rename(displaced,dir); }
+    phase = '归档恢复';
+    const restored = desktop.waitForResponse(r=>r.url().includes('/inspection')&&r.status()===200);
+    await button(panel(desktop),'恢复后重新检查').click();
+    const restoredReport = await (await restored).json();
+    await badge(desktop,'固定输入门禁已通过');
+    assert.equal(restoredReport.dataset.dataset_id,standard.dataset_id);
+    assert.deepEqual(await fileHash(dir),before);
+    note('归档缺失隐藏就绪结论，恢复原字节后同一 Dataset 通过',{datasetId:standard.dataset_id,files:Object.keys(before).length});
+
+    phase = '真实消费运行分页';
+    const matchRows = panel(desktop).getByRole('table').filter({hasText:'本人实际消费运行'}).getByRole('link');
+    const pageIds = () => matchRows.evaluateAll(links=>links.map(l=>new URL(l.href).searchParams.get('runId')));
+    const first = await pageIds();
+    assert.equal(first.length,10);
+    const paginationResponse=desktop.waitForResponse(r=>r.url().includes('/inspection') && r.url().includes('run_cursor=') && r.status()===200);
+    await button(panel(desktop),'下一组消费运行').click();
+    const next = await (await paginationResponse).json();
+    await button(panel(desktop),'上一组消费运行').waitFor();
+    const second = await pageIds();
+    assert.ok(second.length);
+    assert.equal(first.filter(id=>second.includes(id)).length,0);
+    assert.deepEqual(next.impact.runs.map(r=>r.run_id),second);
+    await button(panel(desktop),'上一组消费运行').click();
+    await badge(desktop,'固定输入门禁已通过');
+    assert.deepEqual(await pageIds(),first);
+    note('消费运行按独立游标分页和返回',{first:first.length,second:second.length,total:next.impact.total_runs});
+
+    phase = '提交真实 Worker';
+    let resumeCheck;
+    const holdCheck = new Promise(resolve=>{resumeCheck=resolve});
+    await desktop.route(checkURL,async route=>{await holdCheck;await route.continue()},{times:1});
+    const submit = desktop.waitForResponse(r=>r.url().endsWith('/readiness-checks') && r.request().method()==='POST');
+    try {
+      const validate = button(panel(desktop),'验证固定输入');
+      await validate.focus();
+      assert.ok(await validate.evaluate(el=>el===document.activeElement));
+      await desktop.keyboard.press('Enter');
+      const busy=button(panel(desktop),'正在验证固定输入…');
+      await busy.waitFor({state:'visible'});
+      assert.equal(await busy.isDisabled(),true);
+    } finally {resumeCheck();}
+    const posted=await submit;
+    assert.ok(posted.ok());
+    const submitted=await posted.json();
+    const receiptLink=panel(desktop).getByRole('link',{name:'查看输入验证运行 · 已成功',exact:true});
+    await receiptLink.waitFor({timeout:120000});
+    assert.deepEqual(await fileHash(dir),before);
+    await receiptLink.click();
+    await desktop.waitForURL(url=>url.pathname==='/tasks/runs' && url.searchParams.get('runId')===submitted.run_id);
+    const detail = desktop.locator('#run-detail');
+    await show(detail,'已通过冻结策略');
+    await detail.getByText(standard.dataset_id,{exact:true}).first().waitFor();
+    await screenshot(desktop,'desktop-worker-receipt.png',detail);
+    const actual=await http(context.request,accounts.admin,'/api/v1/program-runs/'+submitted.run_id);
+    assert.equal(actual.status,200);
+    assert.equal(actual.data.run.status,'SUCCEEDED');
+    assert.equal(actual.data.operation,'dataset.check');
+    assert.equal(actual.data.result_projection.dataset_id,standard.dataset_id);
+    await fs.writeFile(out('browser-worker-receipt.json'),JSON.stringify(actual.data,null,2)+'\n');
+    note('键盘提交验证，禁用态生效，既有 Worker 成功并回读固定输入回执',{runId:submitted.run_id});
+
+    phase = '账号切换';
+    await desktop.getByRole('button',{name:/退出登录/}).click();
+    await desktop.waitForURL(url=>url.pathname==='/login');
+    await login(desktop,accounts.viewer);
+    const viewerCombo = desktop.getByRole('combobox',{name:'回读已有配置',exact:true});
+    await viewerCombo.click();
+    assert.equal(await desktop.getByRole('option').count(),1);
+    await desktop.getByRole('option',{name:new RegExp('^'+viewer.name+' ·')}).click();
+    await show(desktop,'配置已冻结 · '+viewer.name);
+    await inspect(desktop);
+    await badge(desktop,'固定输入门禁已通过');
+    for (const orphan of ['验证固定输入','准备新来源版本','另冻新输入配置']) {
+      assert.equal(await button(panel(desktop),orphan).count(),0);
+    }
+    const statuses=await Promise.all([
+      http(context.request,accounts.viewer,'/api/v1/data/input-configurations/'+standard.id+'/inspection'),
+      http(context.request,accounts.viewer,'/api/v1/program-runs/'+submitted.run_id),
+      http(context.request,accounts.viewer,'/api/v1/data/input-configurations/'+viewer.id+'/readiness-checks',{}),
+    ]);
+    assert.deepEqual(statuses.map(x=>x.status),[404,404,403]);
+    note('同一浏览器切换只读账号后仅显示本人配置，实际越权请求被拒绝',{statuses:statuses.map(x=>x.status)});
+
+    phase = '移动布局';
+    const mobileContext=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true,locale:'zh-CN'});
+    const mobile = await mobileContext.newPage();
+    observe(mobile);
+    await login(mobile,accounts.admin);
+    await pick(mobile,standard.name);
+    await inspect(mobile);
+    await badge(mobile,'固定输入门禁已通过');
+    const layout = await panel(mobile).getByRole('table').filter({hasText:'年份 / 特征'}).evaluate(el=>{
+      let scroll=el.parentElement;
+      while(scroll&&scroll.scrollWidth<=scroll.clientWidth) scroll=scroll.parentElement;
+      return {viewport:innerWidth,document:document.documentElement.scrollWidth,table:el.scrollWidth,scroll:scroll?.clientWidth};
+    });
+    assert.equal(layout.viewport,390);
+    assert.ok(layout.document<=390,JSON.stringify(layout));
+    assert.ok(layout.table>layout.scroll);
+    const mobileTable=panel(mobile).getByRole('table').filter({hasText:'年份 / 特征'});
+    await mobileTable.scrollIntoViewIfNeeded();
+    const scrolled=await mobileTable.evaluate(el=>{
+      const container=el.parentElement;
+      container.scrollLeft=container.scrollWidth;
+      const x=container.scrollLeft;
+      container.scrollLeft=0;
+      return x;
+    });
+    assert.ok(scrolled>0);
+    await screenshot(mobile,'mobile-quality.png',panel(mobile));
+    await mobile.locator('nextjs-portal [data-nextjs-dialog-overlay]').waitFor({state:'hidden'});
+    await desktop.locator('nextjs-portal [data-nextjs-dialog-overlay]').waitFor({state:'hidden'});
+    note('移动宽度 390，文档无横向溢出且质量表局部可滚动',{...layout,maxTableOffset:scrolled});
+    const report={status:'passed',tool:'Playwright + Google Chrome headless',chrome:b.version(),viewports:[{width:1440,height:900},{width:390,height:844}],base,entry,checkCount:checks.length,checks,expectedErrors,consoleErrors,failedRequests};
+    await fs.writeFile(out('headless-browser-report.json'),JSON.stringify(report,null,2)+'\n');
+    assert.deepEqual(consoleErrors,[]);
+    assert.deepEqual(failedRequests,[]);
+  } finally { await b.close(); }
+}
+main().catch(err=>{console.error(phase,err.message);process.exitCode=1;});

@@ -1,0 +1,25 @@
+{
+  "status": 409,
+  "body": {
+    "error": {
+      "code": "input_configuration_blocked",
+      "title": "请求未完成",
+      "message": "公共 Dataset 就绪门禁未通过，请先查看逐项阻断并准备新输入。",
+      "category": "request",
+      "suggestion": "请检查输入和网络状态后重试；如果仍然失败，请保留请求 ID 联系维护人员。",
+      "retryable": false,
+      "diagnostics": {},
+      "request_id": "8401a80f-932c-4b21-b5ce-5999a697b3b6"
+    },
+    "detail": {
+      "code": "input_configuration_blocked",
+      "title": "请求未完成",
+      "message": "公共 Dataset 就绪门禁未通过，请先查看逐项阻断并准备新输入。",
+      "category": "request",
+      "suggestion": "请检查输入和网络状态后重试；如果仍然失败，请保留请求 ID 联系维护人员。",
+      "retryable": false,
+      "diagnostics": {},
+      "request_id": "8401a80f-932c-4b21-b5ce-5999a697b3b6"
+    }
+  }
+}

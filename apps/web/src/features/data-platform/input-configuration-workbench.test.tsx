@@ -8,11 +8,12 @@ import type { InputConfigurationRead, InputDefinitionRead } from "@/types/data-p
 
 const mocks = vi.hoisted(() => ({
   options: vi.fn(), versions: vi.fn(), detail: vi.fn(), list: vi.fn(), freeze: vi.fn(), get: vi.fn(),
+  getRun: vi.fn(),
 }));
 vi.mock("@/features/data-platform/use-data-platform-client", () => ({ useDataPlatformClient: () => ({
   client: { getInputConfigurationOptions: mocks.options, listFixedDataVersions: mocks.versions,
     getFixedDataVersion: mocks.detail, listInputConfigurations: mocks.list,
-    freezeInputConfiguration: mocks.freeze, getInputConfiguration: mocks.get } as unknown as DataPlatformClient,
+    freezeInputConfiguration: mocks.freeze, getInputConfiguration: mocks.get, getInputDatasetRun: mocks.getRun } as unknown as DataPlatformClient,
   cacheScope: "alice:admin",
 }) }));
 vi.mock("@/components/ui/date-picker", () => ({ DatePicker: ({ value, onChange, ...props }: { value: string; onChange: (value: string) => void }) => <input {...props} value={value} onChange={(event) => onChange(event.target.value)} /> }));
@@ -20,11 +21,11 @@ vi.mock("@/components/ui/date-picker", () => ({ DatePicker: ({ value, onChange, 
 const definitions: InputDefinitionRead[] = [
   { kind: "universes", name: "explicit", description: "明确候选集合", definition_hash: "sha256:universe", fields: [], declaration_reason: null, input_assets: ["trading_calendar"] },
   { kind: "features", name: "total_return_1d", description: "公共收益定义", definition_hash: "sha256:feature", fields: [{ name: "total_return_1d", type: "double", nullable: true, unit: null }], declaration_reason: null, input_assets: ["daily_prices", "adjustment_factors"] },
-  { kind: "labels", name: "forward_adjusted_return_1d", description: "公共标签定义", definition_hash: "sha256:label", fields: [], declaration_reason: null, input_assets: ["total_return_1d"] },
+  { kind: "labels", name: "forward_adjusted_return_1d", description: "公共标签定义", definition_hash: "sha256:label", fields: [], declaration_reason: null, input_assets: ["daily_prices", "adjustment_factors", "trading_calendar"] },
 ];
 const result = {
   id: "configuration-1", name: "daily_input", configuration_hash: "sha256:frozen", created_at: "2026-10-24T08:00:00Z", reused: false,
-  dataset_id: null, dataset_status: "blocked", blockers: [{ code: "INPUT-G01", owner: "WealthQuant", message: "固定输入公共桥接尚未准入。" }],
+  dataset_id: null, dataset_status: "blocked", blockers: [{ code: "INPUT-BINDINGS", owner: "WealthOS", message: "旧配置未冻结完整依赖。" }],
   snapshot: { name: "daily_input", selection: { symbols: ["000001.SZ"], start: "2026-09-01", end: "2026-09-04" }, history_mode: "current_restated", data_name: "daily_prices", version_id: "sha256:version", item_code: "cn_a_daily_bars", source_names: ["tushare"], query_hash: "sha256:query", source_identity: "sha256:source", source_binding: { preparation_run_id: "run-1" }, definitions: definitions.slice(0, 2), schema_hash: "sha256:schema" },
 } as InputConfigurationRead;
 const onPrepare = vi.fn(), onBrowse = vi.fn();
@@ -55,6 +56,19 @@ describe("输入配置与冻结", () => {
     expect(await screen.findByText("当前账号仅可回读本人配置")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "保存并冻结配置" })).toBeNull();
   });
+  it("日行情版本相同时仍可按授权引用区分输入组", async () => {
+    const shared = { label: "同一日行情与依赖", version_id: "sha256:version" };
+    mocks.versions.mockResolvedValue({
+      items: [{ id: "11111111-original", ...shared }, { id: "22222222-corrected", ...shared }],
+      next_cursor: null,
+    });
+    view();
+    fireEvent.keyDown(await screen.findByRole("combobox", { name: "固定来源版本" }), { key: "ArrowDown" });
+    expect(await screen.findByRole("option", { name: /^引用 11111111/ })).toBeTruthy();
+    const revised = screen.getByRole("option", { name: /^引用 22222222/ });
+    fireEvent.click(revised);
+    await waitFor(() => expect(mocks.detail).toHaveBeenCalledWith("22222222-corrected", expect.any(AbortSignal)));
+  });
   it("重复证券和跨月输入在提交前被拒绝", async () => {
     view(); const symbols = await screen.findByLabelText("输入证券代码");
     fireEvent.change(symbols, { target: { value: "000001.SZ,000001.SZ" } });
@@ -72,8 +86,8 @@ describe("输入配置与冻结", () => {
     expect(await screen.findByText("配置已冻结 · daily_input")).toBeTruthy();
     expect(mocks.freeze).toHaveBeenCalledWith(expect.objectContaining({ reference_id: "ref-1", features: ["total_return_1d"], labels: [], start: "2026-09-01", end: "2026-09-04", required_history_mode: "current_restated", revision_view: "latest_within_version" }));
     expect(mocks.get).toHaveBeenCalledWith("configuration-1", expect.any(AbortSignal));
-    expect((screen.getByRole("button", { name: "构建 Dataset（尚未准入）" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/固定输入公共桥接尚未准入/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "构建并保存 Dataset" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/旧配置未冻结完整依赖/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "浏览固定来源数据" })); expect(onBrowse).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "核对并回读配置" }));
     await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
@@ -102,5 +116,17 @@ describe("输入配置与冻结", () => {
     expect(await screen.findByText("冻结来源已失效")).toBeTruthy();
     expect(screen.queryByText("配置已冻结 · daily_input")).toBeNull();
     expect(screen.queryByRole("button", { name: "构建 Dataset（尚未准入）" })).toBeNull();
+  });
+  it("失败运行刷新配置时保持详情挂载且只触发一次终态回读", async () => {
+    const failed = { ...result, dataset_status: "ready_to_build", dataset_run_id: "failed-run", blockers: [] } as InputConfigurationRead;
+    mocks.freeze.mockResolvedValue(failed); mocks.get.mockResolvedValue(failed);
+    mocks.getRun.mockResolvedValue({ run: { status: "FAILED" } });
+    view();
+    fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
+    expect(await screen.findByText("本次构建未完成")).toBeTruthy();
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+    expect(mocks.getRun).toHaveBeenCalledOnce();
+    expect((screen.getByRole("button", { name: "构建并保存 Dataset" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

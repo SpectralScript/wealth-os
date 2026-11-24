@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, Index, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import now_china
@@ -27,6 +27,7 @@ class FixedDataAccessReference(Base):
     )
     label: Mapped[str] = mapped_column(String(200), nullable=False)
     preparation_run_id: Mapped[str | None] = mapped_column(String(36))
+    input_versions_json: Mapped[str | None] = mapped_column(Text)
     owner_subject: Mapped[str] = mapped_column(String(100), nullable=False)
     shared: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_china)

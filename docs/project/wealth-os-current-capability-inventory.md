@@ -1,10 +1,10 @@
 # WealthOS 当前能力处置清单
 
-P02-S04 更新：输入配置选择、冻结、本人分页及授权回读已接通（`application/input_configuration.py`、`models/input_configuration.py`、标准数据“输入配置与冻结”）。公共定义经唯一 Gateway 投影；Dataset/模型/策略/因子执行尚受 INPUT-G01/02/03 限制，本轮不标为全部完成，见[交付与缺口](wealth-os-input-configuration.md)。
+P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并通过唯一 Gateway/平台 Worker 构建、选择、保存和恢复固定 Dataset。WealthQuant 提供精确版本和完整闭包搬移，0136 仅保存宿主引用；真实 explicit/三特征/一标签路径完成。S05 公共 readiness、其它股票池缺失依赖、P03 因子桥接分别验收，见[当前交付](wealth-os-fixed-dataset-completion.md)。
 
 类型：代码能力到需求台账的覆盖清单
 状态：维护中
-最后核验：2026-10-24（P02-S03 数据准备任务）
+最后核验：2026-10-24（P02-S04 固定 Dataset）
 计划引用更新：2026-09-12
 本文把当前页面、API、应用服务、模型、任务运行和运维能力映射到[需求追踪矩阵](wealth-os-requirement-traceability.md)，并为每项能力指定唯一主处置。模块级结论和差距仍见[当前实现映射](wealth-os-implementation-map.md)，状态字段的分层和迁移风险见[状态语义目录](wealth-os-state-semantics.md)，页面与代码深链的目标入口见[URL 迁移清单](wealth-os-url-migration-inventory.md)。
 
@@ -46,7 +46,7 @@ P02-S04 更新：输入配置选择、冻结、本人分页及授权回读已接
 | CAP-API-004 | API | `apps/api/app/api/v1/data_platform.py` | 数据平台控制面与查询端点 | DATA-05，DATA-06，DATA-07，DATA-08，DATA-09，DATA-10，DATA-12 | 改造 | L1—L4 核心迁往 WealthQuant；本端点保留 HTTP 鉴权和产品语义并统一通过 QuantGateway 调用 |
 | CAP-API-005 | API | `apps/api/app/api/v1/dashboard.py` | 工作台读投影端点 | HOME-01，HOME-02，HOME-03 | 改造 | 建立目标 Home read model 并保持旧接口兼容期 |
 | CAP-API-006 | API | `apps/api/app/api/v1/markets.py`，`apps/api/app/api/v1/news.py`，`apps/api/app/api/v1/watchlists.py`，`apps/api/app/api/v1/research_overview.py`，`apps/api/app/api/v1/research_runs.py` | 市场、资料、关注和研究运行端点 | RES-01，RES-02，RES-03，RES-05，RES-11 | 改造 | 引入研究项目、材料、证据、假设和结论目标契约 |
-| CAP-API-007 | API | `apps/api/app/api/v1/strategies.py`，`apps/api/app/api/v1/backtests.py`，`apps/api/app/api/v1/quant_runtime.py` | 策略、模型、回测与 development 权威量化端点 | QNT-02，QNT-04，QNT-05，QNT-07，QNT-09，QNT-10 | 改造 | M6.8 已建立统一 QuantGateway/Worker 入口并关闭重叠旧事件回测与 Qlib 创建入口；继续收敛 QuantProject/Experiment 和非交易采用语义 |
+| CAP-API-007 | API | `apps/api/app/api/v1/strategies.py`，`apps/api/app/api/v1/backtests.py`，`apps/api/app/api/v1/quant_runtime.py`，`apps/api/app/api/v1/factor_comparisons.py` | 策略、模型、回测与 development 权威量化端点 | QNT-02，QNT-04，QNT-05，QNT-07，QNT-09，QNT-10 | 改造 | M6.8 已建立统一 QuantGateway/Worker 入口并关闭重叠旧事件回测与 Qlib 创建入口；继续收敛 QuantProject/Experiment 和非交易采用语义 |
 | CAP-API-008 | API | `apps/api/app/api/v1/portfolios.py`，`apps/api/app/api/v1/policies.py`，`apps/api/app/api/v1/portfolio_optimizations.py`，`apps/api/app/api/v1/rebalance.py` | 组合、政策、优化与再平衡端点 | PTF-02，PTF-04，PTF-05，PTF-06，PTF-10，PTF-12 | 改造 | 建立可信组合入口并移除建议对 OrderPlan 的依赖 |
 | CAP-API-009 | API | `apps/api/app/api/v1/risk.py`，`apps/api/app/api/v1/risk_budgets.py` | 风险指标、规则与预算端点 | RSK-01，RSK-03，RSK-06，RSK-09，RSK-10 | 改造 | 补风险事项、警报、例外和跨模块影响关系 |
 | CAP-API-010 | API | `apps/api/app/api/v1/reviews.py` | 复盘端点 | REV-01，REV-02，REV-03，REV-08 | 改造 | 统一 Review 契约并引用当时版本 |
@@ -83,7 +83,7 @@ P02-S04 更新：输入配置选择、冻结、本人分页及授权回读已接
 | CAP-APP-019 | 应用服务 | `apps/api/app/application/source_control.py`，`apps/api/app/application/source_control_contracts.py`，`apps/api/app/application/source_credentials.py` | WealthOS 外部来源配置、凭证解析、授权、健康投影、契约与审计用例 | DATA-05，DATA-12，SYS-06，SYS-09 | 复用 | P02-S01 经唯一 Gateway 接公开来源/schema 元数据，配置/依赖/准入/健康分开；未准入在线调用在解析凭证前拒绝，执行接线由 S03 验收 |
 | CAP-APP-021 | 应用服务 | `apps/api/app/application/fixed_data.py` | 精确 DataVersion 授权引用、签名分页与有界预览 | DATA-06，DATA-09，DATA-10 | 复用 | P02-S02 经唯一 Gateway 使用公共 describe/query；只保存平台授权，不采集、不复制技术目录或修订算法 |
 | CAP-APP-022 | 应用服务 | `apps/api/app/application/data_preparation.py` | 有限范围准备的来源准入、共享意图与精确结果授权登记 | DATA-06，DATA-09，TASK-03，TASK-04 | 复用 | S03 只经同一 ProgramRun/Worker 调公共 RawReadPlan/publish；API 不采集，来源在派发和接收时重验 |
-| CAP-APP-023 | 应用服务 | `apps/api/app/application/input_configuration.py` | 精确来源及公共定义选择、配置冻结、本人分页、重新授权回读和固定来源检查 | DATA-06，DATA-07，DATA-09，RES-03 | 复用 | S04 拥有宿主配置；S05 投影公共血缘和内容验真、本人影响绑定及恢复入口；不计算量化质量，Dataset/readiness 按 INPUT-G01/02 阻断 |
+| CAP-APP-023 | 应用服务 | `apps/api/app/application/input_configuration.py`，`apps/api/app/application/dataset_execution.py`，`apps/api/app/application/input_inspection.py`，`apps/api/app/application/dataset_readiness.py`，`apps/api/app/application/factor_execution.py`，`apps/api/app/application/factor_comparison.py` | 精确来源及公共定义选择、配置冻结、本人分页、重新授权回读和固定来源检查 | DATA-06，DATA-07，DATA-09，RES-03 | 复用 | S04 拥有宿主配置与 Dataset 引用；S05 冻结公共策略、投影 readiness/来源、索引本人实际消费，经同一 Worker 验证输入；P03-S02 复用该 Worker 提交及回读固定因子评估 |
 
 ## 模型与领域契约
 
@@ -102,7 +102,7 @@ P02-S04 更新：输入配置选择、冻结、本人分页及授权回读已接
 | CAP-MODEL-011 | 模型 | `apps/api/app/domain/task.py`，`apps/api/app/schemas/task.py` | 用户 Task 纯领域对象、状态机、权限与 schema | TASK-01，TASK-02，TASK-05，TASK-06，TASK-08，TASK-11，TASK-12 | 复用 | 已有目标契约；后续只在其上增加持久化和应用层，不接受旧 Workflow/Job 状态兼容字段 |
 | CAP-MODEL-012 | 模型 | `apps/api/app/domain/program_run.py`，`apps/api/app/domain/risk_execution.py`，`apps/api/app/domain/data_preparation.py`，`apps/api/app/domain/run_migration.py`，`apps/api/app/schemas/program_run.py`，`apps/api/app/models/program_run.py` | ProgramRun 领域对象、S04 风险聚合存储与旧运行一次性迁移计划 | TASK-03，TASK-04，TASK-07，TASK-09，TASK-10，TASK-12 | 复用 | 已有目标契约与离线证据映射；具体领域 run 只通过稳定引用关联，不合表、不接受旧状态或运行时兼容字段 |
 | CAP-MODEL-014 | 模型 | `apps/api/app/models/fixed_data.py` | 固定数据版本的平台授权引用 | DATA-06，DATA-09，DATA-10 | 复用 | 0134 绑定受管 workspace_key，0135 关联宿主准备运行以重新校验来源限制；技术 Schema、分区与来源记录归 WealthQuant |
-| CAP-MODEL-015 | 模型 | `apps/api/app/domain/input_configuration.py`，`apps/api/app/models/input_configuration.py` | 宿主输入选择规则与不可变业务配置 | DATA-06，DATA-09，RES-03 | 复用 | 0135 保存 owner/configuration_hash/冻结正文，明确区别于量化 Dataset 和技术 Run；无量化 writer |
+| CAP-MODEL-015 | 模型 | `apps/api/app/domain/input_configuration.py`，`apps/api/app/domain/dataset_execution.py`，`apps/api/app/domain/dataset_readiness.py`，`apps/api/app/domain/factor_execution.py`，`apps/api/app/models/input_configuration.py`，`apps/api/app/domain/factor_comparison.py`，`apps/api/app/models/factor_comparison.py` | 宿主输入选择规则与不可变业务配置 | DATA-06，DATA-09，RES-03 | 复用 | 0135 保存 owner/configuration_hash/冻结正文，明确区别于量化 Dataset 和技术 Run；无量化 writer |
 
 ## 任务与程序运行
 

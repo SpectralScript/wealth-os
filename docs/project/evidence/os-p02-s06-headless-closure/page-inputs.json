@@ -1,0 +1,75 @@
+{
+  "a": {
+    "contract": "wealth-os.data-preparation/v2",
+    "workspace_key": "ef980e43829ee15009e6e8021b8de3390bdf69bfd1330e4366245a8bcec10b6d",
+    "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+    "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+    "data_name": "daily_prices",
+    "history_mode": "current_restated",
+    "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+    "physical_rows": 21,
+    "prepared_inputs": {
+      "adjustment_factors": {
+        "version_id": "sha256:4f92f93ea17bc5973d57a001b1e11326f08cc8f6c8e6327b037ed0711a4cafa8",
+        "plan_id": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966"
+      },
+      "daily_indicators": {
+        "version_id": "sha256:f9a7cf1901fd3de29925247010c082d3c0b41a5fc85c55deed19442d21c6288f",
+        "plan_id": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f"
+      },
+      "daily_prices": {
+        "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+        "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+      },
+      "trading_calendar": {
+        "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a",
+        "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32"
+      }
+    },
+    "reference_id": "8f08577c-58e3-596a-81e3-65ce5333918c"
+  },
+  "b": {
+    "contract": "wealth-os.data-preparation/v2",
+    "workspace_key": "e86f13c38cf98345fc29214defdbc2962b0908e5d226bd7adede6f17496ab937",
+    "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+    "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+    "data_name": "daily_prices",
+    "history_mode": "current_restated",
+    "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+    "physical_rows": 21,
+    "prepared_inputs": {
+      "adjustment_factors": {
+        "version_id": "sha256:4f92f93ea17bc5973d57a001b1e11326f08cc8f6c8e6327b037ed0711a4cafa8",
+        "plan_id": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966"
+      },
+      "daily_indicators": {
+        "version_id": "sha256:f9a7cf1901fd3de29925247010c082d3c0b41a5fc85c55deed19442d21c6288f",
+        "plan_id": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f"
+      },
+      "daily_prices": {
+        "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+        "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99"
+      },
+      "trading_calendar": {
+        "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a",
+        "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32"
+      }
+    },
+    "reference_id": "c645df8d-bbb5-58ff-8010-bdf58e498f66"
+  },
+  "selection": {
+    "symbols": [
+      "000001.SZ"
+    ],
+    "start": "2026-09-21",
+    "end": "2026-09-24",
+    "universe": "explicit",
+    "features": [
+      "book_to_price",
+      "total_return_1d",
+      "close_to_moving_average_5d"
+    ],
+    "labels": [],
+    "readiness_profile": "standard"
+  }
+}

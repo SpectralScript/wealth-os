@@ -1,0 +1,747 @@
+{
+  "scope": {
+    "symbol": "000001.SZ",
+    "start": "2026-09-01",
+    "end": "2026-10-01",
+    "columns": [
+      "symbol",
+      "trade_date",
+      "open",
+      "high",
+      "low",
+      "close",
+      "previous_close",
+      "volume",
+      "turnover"
+    ]
+  },
+  "source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "previous_receipt_sha256": "f6f5cb8ac7bea57eb7225721c9abfdbb05c2986ae58efeb3265fe63919c66a4c",
+  "previous_artifacts_verified": 27,
+  "archived_files_verified": 229,
+  "historical_wheels": {
+    "a6_sha256": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+    "0_2_0_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+  },
+  "wealth_os_head": "79efe801a41ed778827ab2c166af87fbd868676e",
+  "existing_worktree_paths": 411,
+  "anchor_checks": [
+    {
+      "side": "a",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+      "rows": 21,
+      "gateway_query_hash": "sha256:849c8988316e715bf642403a98345030349f393b0e253c0a50ac6e83b69833f7",
+      "public_query_hash": "sha256:7e186459b8f9b445fe410689d793ae9d326154a652841921db4032b5a28d65dd"
+    },
+    {
+      "side": "b",
+      "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+      "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+      "rows": 21,
+      "gateway_query_hash": "sha256:e7705bd3a6280fa376da731ae45edb914dedd0af5373ac516aae0055b7a859c3",
+      "public_query_hash": "sha256:d5a1bca19c252d6001b4956e060784b0cfb128ad266e926cc35e73a9cea16937"
+    }
+  ],
+  "anchor_differences": [],
+  "inventory": {
+    "os_acceptance": {
+      "root": "wealth-os/var/data/wealth-quant/acceptance",
+      "version_roots": 18,
+      "version_manifests": 228,
+      "plan_roots": 8,
+      "plan_manifests": 28,
+      "daily_prices_standard_manifests": 25
+    },
+    "quant_warehouse": {
+      "root": "wealth-quant/var/data/warehouse",
+      "version_roots": 146,
+      "version_manifests": 132669,
+      "plan_roots": 3,
+      "plan_manifests": 65,
+      "daily_prices_standard_manifests": 156
+    },
+    "previous_s06_refresh": {
+      "root": "/private/tmp/wealth-os-s06-headless-20261123/input-group-b",
+      "version_roots": 1,
+      "version_manifests": 11,
+      "plan_roots": 1,
+      "plan_manifests": 5,
+      "daily_prices_standard_manifests": 3
+    }
+  },
+  "matching_public_plans": [
+    {
+      "zone": "os_acceptance",
+      "workspace": "os-p02-s05-20261123/preparations/afae5ff1dbf06b661b57dffc6c46672b86be5f3273bb2b488072554ac6894c54",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+    },
+    {
+      "zone": "os_acceptance",
+      "workspace": "os-p02-s04-20261024/input-group-a",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+    },
+    {
+      "zone": "os_acceptance",
+      "workspace": "os-p02-s04-20261024/prepared-input-group",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+    },
+    {
+      "zone": "os_acceptance",
+      "workspace": "os-p02-s05-20261103/preparations/196d10c3bfa45a9b0c7c084e75f31666643b1c36fd6ec9d12106e19f8c8dd4da",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+    },
+    {
+      "zone": "os_acceptance",
+      "workspace": "os-p02-s06-20261123/preparations/ef980e43829ee15009e6e8021b8de3390bdf69bfd1330e4366245a8bcec10b6d",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+    },
+    {
+      "zone": "os_acceptance",
+      "workspace": "os-p02-s06-20261123/preparations/e86f13c38cf98345fc29214defdbc2962b0908e5d226bd7adede6f17496ab937",
+      "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99"
+    },
+    {
+      "zone": "os_acceptance",
+      "workspace": "os-p02-s06-20261123/preparations/e86f13c38cf98345fc29214defdbc2962b0908e5d226bd7adede6f17496ab937",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+    },
+    {
+      "zone": "previous_s06_refresh",
+      "workspace": ".",
+      "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99"
+    },
+    {
+      "zone": "previous_s06_refresh",
+      "workspace": ".",
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+    }
+  ],
+  "version_readouts": [
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261024/a/data",
+      "version_id": "sha256:8d3ed708a80c130d6e6e691507612783974ae86ae78868408e5e93ccc34cbd77",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:f83cc056a5efb96c895b082c05ec001c5f995df174e7927f187c05fb77b1604f"
+      ],
+      "retrieved_at": [
+        "2026-10-24T13:47:41.514558+00:00"
+      ],
+      "query_hash": "sha256:d8751fd183cc620cb6c1090d34782e53161b5454bf1e964595676a5f7667f537",
+      "rows": 3,
+      "overlap": 3,
+      "value_differences": [],
+      "missing_dates": [
+        "2026-09-04",
+        "2026-09-07",
+        "2026-09-08",
+        "2026-09-09",
+        "2026-09-10",
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17",
+        "2026-09-18",
+        "2026-09-21",
+        "2026-09-22",
+        "2026-09-23",
+        "2026-09-24",
+        "2026-09-28",
+        "2026-09-29",
+        "2026-09-30"
+      ],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261024/b/data",
+      "version_id": "sha256:938ae25e4e9b6d3388eb1cd4b7d88ab90630236119d7780f7bdac8903b5531e1",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:7718b7a43dbc59f4d57bd8959eadb36937acc4efa62b8ac31a4dfb8e8e4e28f2"
+      ],
+      "retrieved_at": [
+        "2026-10-24T13:55:30.660383+00:00"
+      ],
+      "query_hash": "sha256:d2b73af1d0b62474e8ec39648dd2b2af9a3609d5acd4944268eb3b0f642a22e9",
+      "rows": 3,
+      "overlap": 3,
+      "value_differences": [],
+      "missing_dates": [
+        "2026-09-04",
+        "2026-09-07",
+        "2026-09-08",
+        "2026-09-09",
+        "2026-09-10",
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17",
+        "2026-09-18",
+        "2026-09-21",
+        "2026-09-22",
+        "2026-09-23",
+        "2026-09-24",
+        "2026-09-28",
+        "2026-09-29",
+        "2026-09-30"
+      ],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261024/b/data",
+      "version_id": "sha256:8d3ed708a80c130d6e6e691507612783974ae86ae78868408e5e93ccc34cbd77",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:f83cc056a5efb96c895b082c05ec001c5f995df174e7927f187c05fb77b1604f"
+      ],
+      "retrieved_at": [
+        "2026-10-24T13:47:41.514558+00:00"
+      ],
+      "query_hash": "sha256:d8751fd183cc620cb6c1090d34782e53161b5454bf1e964595676a5f7667f537",
+      "rows": 3,
+      "overlap": 3,
+      "value_differences": [],
+      "missing_dates": [
+        "2026-09-04",
+        "2026-09-07",
+        "2026-09-08",
+        "2026-09-09",
+        "2026-09-10",
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17",
+        "2026-09-18",
+        "2026-09-21",
+        "2026-09-22",
+        "2026-09-23",
+        "2026-09-24",
+        "2026-09-28",
+        "2026-09-29",
+        "2026-09-30"
+      ],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261123/datasets/508befa949b2259adfc03fcde3f6545aba2ab1f0be6a8cf8a7f58391c9819957/data",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:7e186459b8f9b445fe410689d793ae9d326154a652841921db4032b5a28d65dd",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261123/datasets/874cb7984841423dc250e0339c04956757e6b4a4429d7080d4b7ea45bec47520/data",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:7e186459b8f9b445fe410689d793ae9d326154a652841921db4032b5a28d65dd",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261123/preparations/afae5ff1dbf06b661b57dffc6c46672b86be5f3273bb2b488072554ac6894c54/data",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:7e186459b8f9b445fe410689d793ae9d326154a652841921db4032b5a28d65dd",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261123/preparations/afae5ff1dbf06b661b57dffc6c46672b86be5f3273bb2b488072554ac6894c54/data",
+      "version_id": "sha256:c9c72cd9b39c905046cad019dd043b04d14b3c98f6c38b4c3d6eb77b4afe0797",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:8e3655b10b8d2e517dffc2e11f40be7b84cecbc1cf5c84708710ee21a7eaa297",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s04-20261024/dataset-final-runtime/data",
+      "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:bd3ff4fa5a00bf028551ed6eaaf1c5e14ec60f334a497f09b1a55bda39660dfc",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s04-20261024/dataset-main/data",
+      "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:bd3ff4fa5a00bf028551ed6eaaf1c5e14ec60f334a497f09b1a55bda39660dfc",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s04-20261024/input-group-a/data",
+      "version_id": "sha256:c9c72cd9b39c905046cad019dd043b04d14b3c98f6c38b4c3d6eb77b4afe0797",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:8e3655b10b8d2e517dffc2e11f40be7b84cecbc1cf5c84708710ee21a7eaa297",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s04-20261024/prepared-input-group/data",
+      "version_id": "sha256:c9c72cd9b39c905046cad019dd043b04d14b3c98f6c38b4c3d6eb77b4afe0797",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:8e3655b10b8d2e517dffc2e11f40be7b84cecbc1cf5c84708710ee21a7eaa297",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s04-20261024/prepared-input-group/data",
+      "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:bd3ff4fa5a00bf028551ed6eaaf1c5e14ec60f334a497f09b1a55bda39660dfc",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261103/datasets/93900cbea511c238d2f2d8d0e7495420ad106d6716d9b69c16fa16b8b25b910f/data",
+      "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:db3cc34e49a440b26da999d53bfcd9247bc92c96296f2101e2fd7a814d143d4d",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261103/datasets/c283fb9e2458934ba6129b6ac86b00eb34b88ebf4ee297f3324b9de6802f00d1/data",
+      "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:db3cc34e49a440b26da999d53bfcd9247bc92c96296f2101e2fd7a814d143d4d",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261103/datasets/895dca8d2aba2f82a02800aa889f5b98292612340a927409fd675978b45f6b67/data",
+      "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:db3cc34e49a440b26da999d53bfcd9247bc92c96296f2101e2fd7a814d143d4d",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261103/datasets/0746651e307bb4fa0fffd9236a0a5f71785da1d3708be6a3466dee89b4b4964d/data",
+      "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:db3cc34e49a440b26da999d53bfcd9247bc92c96296f2101e2fd7a814d143d4d",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261103/preparations/196d10c3bfa45a9b0c7c084e75f31666643b1c36fd6ec9d12106e19f8c8dd4da/data",
+      "version_id": "sha256:c9c72cd9b39c905046cad019dd043b04d14b3c98f6c38b4c3d6eb77b4afe0797",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:8e3655b10b8d2e517dffc2e11f40be7b84cecbc1cf5c84708710ee21a7eaa297",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s05-20261103/preparations/196d10c3bfa45a9b0c7c084e75f31666643b1c36fd6ec9d12106e19f8c8dd4da/data",
+      "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:db3cc34e49a440b26da999d53bfcd9247bc92c96296f2101e2fd7a814d143d4d",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261123/datasets/e002ae3be9651d2e1e4d566c2ea5dc17dcf3d3c8df5c3054117dc6625c0fd23a/data",
+      "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:008465c3adfc4d8a384c0b64f3fb58c00949e23134d533d7366b0f7fa07385e7"
+      ],
+      "retrieved_at": [
+        "2026-11-23T01:23:42.509982+00:00"
+      ],
+      "query_hash": "sha256:d5a1bca19c252d6001b4956e060784b0cfb128ad266e926cc35e73a9cea16937",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261123/datasets/41ed7ac7f5bc41650e4e9d28024a689b71bb293005ffda606bbb02516d6bd1a0/data",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:7e186459b8f9b445fe410689d793ae9d326154a652841921db4032b5a28d65dd",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261123/preparations/ef980e43829ee15009e6e8021b8de3390bdf69bfd1330e4366245a8bcec10b6d/data",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:7e186459b8f9b445fe410689d793ae9d326154a652841921db4032b5a28d65dd",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261123/preparations/ef980e43829ee15009e6e8021b8de3390bdf69bfd1330e4366245a8bcec10b6d/data",
+      "version_id": "sha256:c9c72cd9b39c905046cad019dd043b04d14b3c98f6c38b4c3d6eb77b4afe0797",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:8e3655b10b8d2e517dffc2e11f40be7b84cecbc1cf5c84708710ee21a7eaa297",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261123/preparations/e86f13c38cf98345fc29214defdbc2962b0908e5d226bd7adede6f17496ab937/data",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:7e186459b8f9b445fe410689d793ae9d326154a652841921db4032b5a28d65dd",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261123/preparations/e86f13c38cf98345fc29214defdbc2962b0908e5d226bd7adede6f17496ab937/data",
+      "version_id": "sha256:c9c72cd9b39c905046cad019dd043b04d14b3c98f6c38b4c3d6eb77b4afe0797",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:8e3655b10b8d2e517dffc2e11f40be7b84cecbc1cf5c84708710ee21a7eaa297",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "os_acceptance",
+      "data_path": "os-p02-s06-20261123/preparations/e86f13c38cf98345fc29214defdbc2962b0908e5d226bd7adede6f17496ab937/data",
+      "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:008465c3adfc4d8a384c0b64f3fb58c00949e23134d533d7366b0f7fa07385e7"
+      ],
+      "retrieved_at": [
+        "2026-11-23T01:23:42.509982+00:00"
+      ],
+      "query_hash": "sha256:d5a1bca19c252d6001b4956e060784b0cfb128ad266e926cc35e73a9cea16937",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "previous_s06_refresh",
+      "data_path": "data",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:7e186459b8f9b445fe410689d793ae9d326154a652841921db4032b5a28d65dd",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "previous_s06_refresh",
+      "data_path": "data",
+      "version_id": "sha256:c9c72cd9b39c905046cad019dd043b04d14b3c98f6c38b4c3d6eb77b4afe0797",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d"
+      ],
+      "retrieved_at": [
+        "2026-10-24T14:48:18.523648+00:00"
+      ],
+      "query_hash": "sha256:8e3655b10b8d2e517dffc2e11f40be7b84cecbc1cf5c84708710ee21a7eaa297",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    },
+    {
+      "zone": "previous_s06_refresh",
+      "data_path": "data",
+      "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+      "source_names": [
+        "tushare"
+      ],
+      "snapshots": [
+        "sha256:008465c3adfc4d8a384c0b64f3fb58c00949e23134d533d7366b0f7fa07385e7"
+      ],
+      "retrieved_at": [
+        "2026-11-23T01:23:42.509982+00:00"
+      ],
+      "query_hash": "sha256:d5a1bca19c252d6001b4956e060784b0cfb128ad266e926cc35e73a9cea16937",
+      "rows": 21,
+      "overlap": 21,
+      "value_differences": [],
+      "missing_dates": [],
+      "extra_dates": []
+    }
+  ]
+}

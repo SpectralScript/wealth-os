@@ -1,7 +1,7 @@
 """宿主输入选择与冻结规则；不计算股票池、特征、标签或 Dataset。"""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 
@@ -18,8 +18,12 @@ class InputConfigurationRequest:
     required_history_mode: str = "current_restated"
     revision_view: str = "latest_within_version"
     as_of: datetime | None = None
+    dependency_references: dict[str, str] = field(default_factory=dict)
+    readiness_profile: str = "standard"
 
     def __post_init__(self) -> None:
+        if self.readiness_profile not in {"standard", "complete_history"}:
+            raise ValueError("请选择已准入的就绪检查策略，不能提供忽略质量的参数。")
         if not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", self.name):
             raise ValueError("配置名称须以小写字母开头，使用小写字母、数字、下划线或短横线。")
         if not re.fullmatch(r"[a-zA-Z0-9-]{1,36}", self.reference_id):
@@ -61,19 +65,25 @@ class InputConfigurationRequest:
                 raise ValueError("时点输入须明确完整历史要求和含时区的可知时点。")
         elif self.as_of is not None:
             raise ValueError("版本内最新修订不能同时指定可知时点。")
+        if len(self.dependency_references) > 3 or any(
+            not re.fullmatch(r"[a-z][a-z0-9_]{0,99}", k)
+            or not re.fullmatch(r"[a-zA-Z0-9-]{1,36}", v)
+            for k, v in self.dependency_references.items()
+        ):
+            raise ValueError("依赖引用须为至多三个明确的资产与授权引用绑定。")
 
 
 def dataset_blockers() -> list[dict[str, str]]:
     return [
         {
-            "code": "INPUT-G01",
-            "owner": "WealthQuant",
-            "message": "Dataset 自动装配尚未消费配置中授权的精确版本集合，需要公共固定输入桥接。",
+            "code": "INPUT-BINDINGS",
+            "owner": "WealthOS",
+            "message": "该配置没有冻结完整的公共输入组，请从准备完成的依赖组另冻新配置。",
         },
         {
             "code": "INPUT-G02",
             "owner": "WealthOS",
-            "message": "当前准入范围没有交易日历、复权及研究股票池等依赖的授权准备链路。",
+            "message": "该旧配置未冻结日历、复权等所选依赖；请另冻已准备依赖组的新配置。",
         },
         {
             "code": "INPUT-G03",

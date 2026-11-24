@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -22,6 +23,7 @@ def freeze_preparation_input(
     end: date,
     shared: bool,
     execution_environment_id: str,
+    plan_ids: Mapping[str, str] | None = None,
 ) -> str:
     if not re.fullmatch(r"[a-zA-Z0-9-]{1,36}", source_id):
         raise ValueError("来源身份无效。")
@@ -59,6 +61,15 @@ def freeze_preparation_input(
         "history_mode": "current_restated",
         "execution_environment_id": execution_environment_id,
     }
+    if plan_ids is not None:
+        if (
+            not {"daily_prices", "trading_calendar"} <= set(plan_ids)
+            or set(plan_ids)
+            - {"daily_prices", "trading_calendar", "adjustment_factors", "daily_indicators"}
+            or any(not re.fullmatch(r"sha256:[0-9a-f]{64}", v) for v in plan_ids.values())
+        ):
+            raise ValueError("输入准备须明确日行情、交易日历及所选依赖的公共原始计划。")
+        scope["plan_ids"] = dict(sorted(plan_ids.items()))
     return canonical({**scope, "workspace_key": content_hash(scope), "shared": shared})
 
 
@@ -79,6 +90,7 @@ class DataPreparationSubmission:
             end=date.fromisoformat(values["end"]),
             shared=values["shared"],
             execution_environment_id=values["execution_environment_id"],
+            plan_ids=values.get("plan_ids"),
         )
         if expected != self.input_json or self.persist_result:
             raise ValueError("数据准备输入未按公共准备契约冻结。")

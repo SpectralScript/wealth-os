@@ -1,0 +1,151 @@
+{
+  "schema_version": "wealth-os.chrome-validation/v1",
+  "observed_date": "2026-10-24",
+  "result": "passed_for_host_scope",
+  "browser": "Google Chrome",
+  "control": "Use Computer / Chrome 扩展",
+  "browser_id": "1",
+  "tab_id": "313130660",
+  "base_url": "http://127.0.0.1:3114",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "empty_loading",
+      "sample": "synthetic",
+      "result": "passed",
+      "observed": "无配置空态及加载/禁用态；旧配置检查内容回读",
+      "screenshots": [
+        "chrome-empty.png",
+        "chrome-desktop-quality.png"
+      ]
+    },
+    {
+      "id": "host_freeze",
+      "sample": "synthetic",
+      "result": "passed",
+      "observed": "Chrome 原表单保存 chrome_host_input；另冻新输入配置返回原表单",
+      "configuration_hash": "sha256:272760a92fb2f57c45041d835ec4ac5c02e075c1befd310864340b80e82a72ad",
+      "evidence_type": "本轮实时浏览器观察；没有专用保存瞬间截图"
+    },
+    {
+      "id": "unknown_quality_and_lineage",
+      "sample": "synthetic",
+      "result": "passed",
+      "observed": "根版本回读物理行数与 readiness 未知分开；来源、未绑定依赖及本人配置可键盘展开",
+      "screenshots": [
+        "chrome-desktop-lineage.png"
+      ]
+    },
+    {
+      "id": "source_unavailable_recovery",
+      "sample": "synthetic",
+      "result": "passed",
+      "observed": "暂时移开源码根目录后503/service_unavailable；旧成功卡0，修复后重试恢复",
+      "retry_enabled": true,
+      "old_success_cards": 0,
+      "screenshots": [
+        "chrome-error.png"
+      ]
+    },
+    {
+      "id": "readonly_and_session_change",
+      "sample": "synthetic",
+      "result": "passed",
+      "observed": "管理员退出后在同一 Chrome 登录只读账号，不显示他人配置缓存、冻结或准备写入口",
+      "screenshots": [
+        "chrome-viewer.png"
+      ]
+    },
+    {
+      "id": "mobile_table_keyboard",
+      "sample": "synthetic",
+      "result": "passed",
+      "observed": "两张表使用已有滚动容器，Tab 可聚焦且方向键可横滚；长 hash 保持卡内换行",
+      "container_width": 233,
+      "table_widths": [
+        576,
+        448
+      ],
+      "overflow_x": "auto",
+      "scroll_left_before": 0,
+      "scroll_left_after": 120,
+      "document_width": 390,
+      "screenshots": [
+        "chrome-mobile-quality.png",
+        "chrome-mobile-fixed.png",
+        "chrome-mobile-scroll.png"
+      ]
+    },
+    {
+      "id": "real_inspection_and_run",
+      "sample": "real",
+      "result": "passed",
+      "observed": "A固定配置、3行根版本、21行来源观察、本人准备运行与计划/版本可回读；交易日历仍未绑定",
+      "screenshots": [
+        "chrome-real-desktop.png",
+        "chrome-real-mobile.png",
+        "chrome-real-run.png"
+      ]
+    },
+    {
+      "id": "real_missing_archive",
+      "sample": "real",
+      "result": "passed",
+      "observed": "归档移开后 fixed_data_invalid 且旧成功卡0；新准备运行 FAILED/data_archive_missing，无成功投影；未显示不允许的自动重试入口",
+      "retry_enabled": false,
+      "old_success_cards": 0,
+      "screenshots": [
+        "chrome-real-archive-error.png",
+        "chrome-real-failed-run.png"
+      ]
+    },
+    {
+      "id": "real_restore_and_new_submission",
+      "sample": "real",
+      "result": "passed",
+      "observed": "归档原字节恢复后重新核对、回读配置；真实日期组件选择9月1日至4日，经原准备表单新提交成功，原终态保持",
+      "run_id": "a19b9763-499d-4ee4-8650-9f6a881bf646",
+      "screenshots": [
+        "chrome-real-recovery.png"
+      ]
+    },
+    {
+      "id": "real_version_preview",
+      "sample": "real",
+      "result": "passed",
+      "observed": "恢复运行打开固定版本页，12字段/3行，查询hash与直接公共Query、Gateway、HTTP一致",
+      "query_hash": "sha256:39a40370d873f205a29a9034b318970d46adfceb13a9991d3b46a29766306650",
+      "screenshots": [
+        "chrome-real-preview.png"
+      ]
+    }
+  ],
+  "console": {
+    "capture": "chrome-console.json",
+    "error_warn_count": 0,
+    "scope": "最后一次完整导航后的捕获，不代表早先故障路径没有预期 HTTP 失败"
+  },
+  "framework_overlay_observed": false,
+  "cleanup": {
+    "logged_out": true,
+    "viewport_restored": true,
+    "own_tab_closed": true
+  },
+  "not_verified": [
+    "固定Dataset及真实readiness",
+    "所选Feature/Label依赖准备",
+    "平台同范围B观察选择",
+    "实际行情价格纠错",
+    "平台在线凭证/网络采集"
+  ],
+  "whole_round_complete": false
+}

@@ -1,0 +1,33 @@
+from pathlib import Path
+import json,os,secrets,subprocess,time
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os')
+qa=Path('/private/tmp/wealth-os-s05-headless-20261123'); qa.mkdir(mode=0o700,exist_ok=True)
+password=secrets.token_urlsafe(22)
+env={**os.environ,'APP_ENV':'development','DATABASE_URL':f'postgresql+psycopg://wealth_os:{password}@127.0.0.1:55497/wealth_os_s05',
+ 'REDIS_URL':'redis://127.0.0.1:56397/0','JWT_SECRET_KEY':secrets.token_urlsafe(48),
+ 'WEALTH_QUANT_RUNTIME_ROOT':str(qa/'quant'),'PROGRAM_RUN_DISPATCH_ENABLED':'true','CELERY_RESEARCH_QUEUE':'s05-headless-research',
+ 'PROGRAM_RUN_RESULT_ROOT':str(qa/'results'),'DATA_QUERY_RECEIPT_SIGNING_SECRET':secrets.token_urlsafe(32),
+ 'WEALTH_QUANT_SOURCE_ROOT':str(repo.parent/'wealth-quant')}
+(qa/'runtime.json').write_text(json.dumps(env)); os.chmod(qa/'runtime.json',0o600)
+for name,args in [('wealth-os-s05-headless-postgres',['-e','POSTGRES_DB=wealth_os_s05','-e','POSTGRES_USER=wealth_os','-e',f'POSTGRES_PASSWORD={password}','-p','127.0.0.1:55497:5432','postgres:16']),
+                  ('wealth-os-s05-headless-redis',['-p','127.0.0.1:56397:6379','redis:7'])]:
+ subprocess.run(['docker','run','-d','--label','wealth-os.qa=os-p02-s05-headless','--name',name,*args],check=True,stdout=subprocess.DEVNULL)
+for i in range(60):
+ if subprocess.run(['docker','exec','wealth-os-s05-headless-postgres','pg_isready','-U','wealth_os'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0: break
+ time.sleep(.5)
+python=str(repo/'infra/quant-development/.venv/bin/python'); cwd=repo/'apps/api'
+subprocess.run([python,'-m','alembic','upgrade','head'],cwd=cwd,env=env,check=True,stdout=(qa/'migration.txt').open('w'),stderr=subprocess.STDOUT)
+commands={
+'api':[python,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8115'],
+'worker':[python,'-m','celery','-A','app.workers.celery_app:celery_app','worker','--pool=solo','--concurrency=1','-Q','s05-headless-research','--hostname','s05-headless@%h','--loglevel=info'],
+'beat':[python,'-m','celery','-A','app.workers.celery_app:celery_app','beat','--schedule',str(qa/'beat-schedule'),'--loglevel=info']}
+(qa/'artifacts').mkdir(exist_ok=True,mode=0o700)
+env['ARTIFACT_LOCAL_ROOT']=str(qa/'artifacts')
+pids={}
+for name,cmd in commands.items():
+ p=subprocess.Popen(cmd,cwd=cwd,env=env,stdout=(qa/f'{name}.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True)
+ pids[name]=p.pid
+web_env={**os.environ,'PORT':'3115','API_INTERNAL_BASE_URL':'http://127.0.0.1:8115'}
+p=subprocess.Popen(['npm','run','dev','--workspace','web','--','--hostname','127.0.0.1'],cwd=repo,env=web_env,stdout=(qa/'web.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True);pids['web']=p.pid
+(qa/'pids.json').write_text(json.dumps(pids))
+print('本轮独立 QA 服务已启动：API 8115、Web 3115、PostgreSQL 55497、Redis 56397；未修改既有开发容器。')

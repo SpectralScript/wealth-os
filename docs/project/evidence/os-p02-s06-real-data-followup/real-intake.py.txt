@@ -1,0 +1,32 @@
+from pathlib import Path
+from datetime import date
+import hashlib,json,os,shutil,sys,time,urllib.request
+r=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');q=Path('/private/tmp/wealth-os-p02-s06-resume-qa');o=Path('/private/tmp/wealth-os-p02-s06-resume');tokens=json.loads((q/'sessions.json').read_text());base='http://127.0.0.1:8114/api/v1'
+def req(path,body=None,method=None,key=None):
+ headers={'Content-Type':'application/json','Authorization':'Bearer '+tokens['admin']}
+ if key:headers['Idempotency-Key']=key
+ with urllib.request.urlopen(urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=headers,method=method),timeout=45) as response:return json.load(response)
+current=json.loads((q/'source-response.json').read_text())['source']
+source=req('/data/source-connectors/tushare/configuration',{'connector_revision':1,'expected_lock_version':current['lock_version'],'name':'TuShare 真实小样本离线归档','environment':'test','credential_ref':'vault://offline-archive/not-resolved','config':{'timeout_seconds':10},'enabled':True,'health_check_interval_seconds':3600,'quota_policy':{},'compliance_policy':{}},method='PUT',key='real-offline-source')
+profile=next(p for p in req('/program-runs/environments') if p['operation']=='data.prepare')
+os.environ.update(json.loads((q/'environment.json').read_text()));sys.path.insert(0,str(r/'apps/api'))
+from app.domain.data_preparation import freeze_preparation_input
+from app.infrastructure.wealth_quant.data_preparation import workspace_root,preflight
+inputs=freeze_preparation_input(source_id=source['source']['id'],source_revision=source['source']['lock_version'],symbols=('000001.SZ',),start=date(2026,9,1),end=date(2026,9,4),shared=False,execution_environment_id=profile['execution_environment_id'])
+values=json.loads(inputs);selected=workspace_root(q/'quant-data',values['workspace_key']);assert not selected.exists();shutil.copytree(q/'real-observation-a',selected);preflight(selected)
+body={'source_id':source['source']['id'],'environment_profile_id':profile['profile_id'],'symbols':['000001.SZ'],'start':'2026-09-01','end':'2026-09-04','shared':False}
+(q/'real-preparation-body.json').write_text(json.dumps(body));(o/'real-source-configuration.json').write_text(json.dumps({'source':source,'credential_resolution':'未在 API 或 Worker 中解析凭证；归档来自用户授权的独立公共维护调用','input':values},ensure_ascii=False,indent=2)+'\n')
+started=req('/program-runs/data-preparations',body,key='real-a-offline-worker');runid=started['run']['run_id']
+for _ in range(90):
+ run=req('/program-runs/'+runid)
+ if run['run']['status'] in ['SUCCEEDED','FAILED','CANCELLED']:break
+ time.sleep(1)
+assert run['run']['status']=='SUCCEEDED',{'status':run['run']['status'],'run_id':runid}
+for name,h in run['environment_snapshot']['code_sha256'].items():assert hashlib.sha256((r/'apps/api'/name).read_bytes()).hexdigest()==h,name
+projection=run['result_projection'];acquired=json.loads((o/'real-acquisition.json').read_text());assert projection['plan_id']==acquired['plan_id'];assert projection['version_id']==acquired['version_id'],{'host':acquired['version_id'],'worker':projection['version_id']}
+frozen=req('/data/input-configurations',{'name':'real_daily_input_a','reference_id':projection['reference_id'],'symbols':['000001.SZ'],'start':'2026-09-01','end':'2026-09-04','features':[],'labels':[]})
+report=req('/data/input-configurations/'+frozen['id']+'/inspection');assert report['source']['verified_rows']==3 and report['readiness']['ready'] is None and report['source']['version_id']==acquired['version_id']
+for name,value in [('real-worker-preparation.json',run),('real-frozen-configuration.json',frozen),('real-input-inspection.json',report)]:
+ (o/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n')
+summary={'result':'passed','synthetic':False,'source_revision':source['source']['lock_version'],'run_id':runid,'configuration_id':frozen['id'],'configuration_hash':frozen['configuration_hash'],'plan_id':projection['plan_id'],'version_id':projection['version_id'],'host_and_worker_version_equal':True,'verified_rows':report['source']['verified_rows'],'dataset_created':False,'online_worker_admitted':False,'worker_network':'none','credential_resolved_in_worker':False,'raw_archive_installed_by':'whole_workspace_copy_after_public_writer_closed'}
+(o/'real-intake-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n');print(json.dumps(summary,ensure_ascii=False))

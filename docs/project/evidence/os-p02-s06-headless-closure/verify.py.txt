@@ -1,0 +1,109 @@
+"""以同一 editable 源码核对直接库调用、Gateway、HTTP 与 Worker。"""
+from dataclasses import asdict
+from datetime import date, datetime
+from hashlib import sha256
+import json
+from pathlib import Path
+import shutil
+import sys
+
+import httpx
+import pyarrow as pa
+from wealth_quant import WorkspaceConfig, open_workspace
+from wealth_quant.data import DataVersionId, Query
+from wealth_quant.datasets import ReadinessPolicy
+
+repo=Path.cwd()
+qa=Path(__file__).parent
+sys.path.insert(0,str(repo/'apps/api'))
+from app.application.quant_gateway import QuantFixedDataQuery
+from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
+from app.infrastructure.wealth_quant.source import verify_source_runtime
+
+def read(stem):
+    return json.loads((qa/f'{stem}.json').read_text())
+def files(root):
+    return {str(p.relative_to(root)):sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+def normalize(rows):
+    return [{k:v.isoformat() if isinstance(v,date|datetime) else v for k,v in row.items()} for row in rows]
+reported=read('real-observation')
+pinned=read('page-inputs')
+configurations=[read('a-before-b'),read('b-browser-result')]
+assert verify_source_runtime()==reported['source_identity']
+start,end=date(2026,9,21),date(2026,9,24)
+root=qa/'quant'
+gateway=WealthQuantGateway(runtime_root=root)
+col=tuple(reported['columns'])
+verified=[]
+with httpx.Client(base_url='http://127.0.0.1:8116/api/v1',timeout=60,
+                  headers={'Authorization':'Bearer '+read('accounts')['admin']['token']}) as http:
+    for side, runs in zip(('a','b'),configurations,strict=True):
+        ref=pinned[side]
+        frozen=runs['frozen']
+        source_dir=root/'preparations'/ref['workspace_key']
+        version_id=ref['version_id']
+        kwargs={'range_field':'trade_date','range_start':start,'range_end':end,'columns':col}
+        query=QuantFixedDataQuery(version_id=version_id,workspace_key=ref['workspace_key'],**kwargs)
+        adaptive=gateway.query_data_version(query)
+        with open_workspace(WorkspaceConfig(root=source_dir)) as ws:
+            plan=ws.raw.read_plan(ref['plan_id'])
+            assert str(plan.plan_id)==reported[side]['plan_id']
+            spec=ws.data.repository.get(DataVersionId(version_id)).spec
+            order=tuple(dict.fromkeys((*spec.primary_key,spec.known_at_field)))
+            projected=tuple(dict.fromkeys((*col,*order)))
+            direct_kwargs={**kwargs,'columns':projected}
+            result=ws.data.query(Query(data_version_id=DataVersionId(version_id),**direct_kwargs,
+                revision_view='latest_within_version',streaming=True,batch_rows=256,maximum_rows=2000),maximum_scan_bytes=8*1024*1024)
+            with result.batches as batches:
+                table=pa.Table.from_batches(list(batches),schema=result.schema)
+                direct=normalize(table.sort_by([(field,'ascending') for field in order]).select(col).to_pylist())
+            assert len(direct)==3 and direct==list(adaptive.rows)
+            assert str(result.query_hash)==adaptive.query_hash
+        response=http.post(f'/data/versions/{ref["reference_id"]}/preview',json={
+            'range_field':'trade_date','range_start':start.isoformat(),'range_end':end.isoformat(),
+            'columns':list(col),'revision_view':'latest_within_version'})
+        response.raise_for_status()
+        preview=response.json()
+        assert preview['version_id']==version_id
+        assert preview['query_hash']==adaptive.query_hash and preview['rows']==direct
+        browser=next(item for item in read('browser-preview')['checks'] if item['side']==side)
+        assert browser['queryHash']==adaptive.query_hash and browser['versionId']==version_id
+        assert frozen['snapshot']['version_id']==version_id
+        assert runs['build']['result_projection']['dataset_id']==frozen['dataset_id']==runs['check']['result_projection']['dataset_id']
+        report=http.get(f'/data/input-configurations/{frozen["id"]}/inspection')
+        report.raise_for_status()
+        projection=report.json()
+        folder=root/'datasets'/runs['build']['input_snapshot']['workspace_key']
+        policy=ReadinessPolicy(**frozen['snapshot']['readiness_policy']['policy'])
+        with open_workspace(WorkspaceConfig(root=folder)) as ws:
+            dataset=ws.datasets.load(frozen['dataset_id'])
+            dataset.verify()
+            dataset.readiness(policy).require_ready()
+            readiness=dataset.readiness(policy)
+            assert projection['readiness']['checks']==[{**asdict(c),'coverage':c.coverage} for c in readiness.checks]
+            assert list(readiness.warnings)==projection['readiness']['warnings']
+            actual={str(v.version_id) for v in dataset.manifest.versions if v.data_name=='daily_prices' and str(v.spec.kind)=='standard'}
+            assert actual=={version_id}, actual
+        verified.append({'observation':side,'plan_id':ref['plan_id'],'version_id':version_id,'reference_id':ref['reference_id'],
+            'dataset_id':frozen['dataset_id'],'configuration_hash':frozen['configuration_hash'],
+            'build_run_id':runs['build']['run']['run_id'],'readiness_run_id':runs['check']['run']['run_id'],
+            'query_hash':adaptive.query_hash,'rows':len(direct),'direct_gateway_http_equal':True,'direct_dataset_readiness_equal':True})
+    # B 的公共归档同时持有 A，明确读取 A 必须保持 A 的版本和旧查询。
+    a,b=pinned['a'],pinned['b']
+    read_a_from_b=gateway.query_data_version(QuantFixedDataQuery(version_id=a['version_id'],range_field='trade_date',
+        range_start=start,range_end=end,columns=col,workspace_key=b['workspace_key']))
+    assert read_a_from_b.query_hash==verified[0]['query_hash']
+    assert read_a_from_b.version_id==a['version_id']
+archive=repo/'var/data/wealth-quant/acceptance/os-p02-s06-20261123'
+archive.mkdir(mode=0o700)
+for side,runs in zip(('a','b'),configurations,strict=True):
+    for name,key in [('preparations',pinned[side]['workspace_key']),('datasets',runs['build']['input_snapshot']['workspace_key'])]:
+        source=root/name/key
+        target=archive/name/key
+        shutil.copytree(source,target)
+        assert files(target)==files(source)
+result={'source':reported['source_identity'],'observations':verified,'explicit_a_inside_b_kept_a':True,
+        'raw_values_changed':bool(reported['differences']),
+        'archive':str(archive.relative_to(repo)),'archived_sha256':files(archive)}
+(qa/'verified-chain.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+print('公共 Query、Gateway、HTTP 和 Worker 的版本、查询和质量均一致，A 与 B 的完整归档已校验保存。')

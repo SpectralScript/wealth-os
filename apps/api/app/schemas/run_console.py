@@ -9,7 +9,9 @@ from app.domain.program_run import ProgramAttemptStatus, ProgramRunStatus
 
 
 class ExecutionEnvironmentRead(BaseModel):
-    operation: Literal["risk.calculate", "data.prepare"] = "risk.calculate"
+    operation: Literal[
+        "risk.calculate", "data.prepare", "dataset.create", "dataset.check", "factor.evaluate"
+    ] = "risk.calculate"
     profile_id: str
     execution_environment_id: str
     wealth_quant_version: str
@@ -25,9 +27,16 @@ class ExecutionEnvironmentRead(BaseModel):
     result_storage_available: bool
 
 
+class FactorRunSummary(BaseModel):
+    factor: str
+    horizon: Literal[1, 5]
+    direction: Literal[-1, 1]
+
+
 class RunConsoleSummary(BaseModel):
     run_id: str
     operation: str
+    factor_evaluation: FactorRunSummary | None = None
     status: ProgramRunStatus
     phase: Literal[
         "queued", "retry_wait", "executing", "cancelling", "succeeded", "failed", "cancelled"

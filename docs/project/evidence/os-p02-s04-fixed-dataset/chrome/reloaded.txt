@@ -1,0 +1,70 @@
+Browser tab: 313130662, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets".
+1 AXWebArea WealthOS, URL: 127.0.0.1:3114/data/assets
+	2 container
+		3 container Notifications alt+T
+		4 pop up button (collapsed) Description: Open Next.js Dev Tools, ID: next-logo, Secondary Actions: Expand
+			5 image
+		6 container 输入配置与冻结 · A 股日行情, ID: radix-_r_1t_
+			7 text 标准数据
+			8 heading 输入配置与冻结 · A 股日行情, Value: 2, ID: radix-_r_1u_
+				9 text 输入配置与冻结 · A 股日行情
+			10 text 选择公共股票池、特征、标签和精确来源，冻结配置并核对使用边界。
+			30 container
+				31 heading 冻结配置与使用准入分别核对, Value: 5
+					32 text 冻结配置与使用准入分别核对
+				33 text 保存所选来源、定义和范围后，可重新核对同一输入。依赖完整时可另行通过 Worker 构建固定 Dataset；保存配置不会启动计算，研究质量与因子用途分别准入。
+				34 container 本人冻结配置
+					35 heading 本人冻结配置, Value: 3
+						36 text 本人冻结配置
+					37 container
+						38 text 回读已有配置
+						39 combo box (collapsed) 回读已有配置, Value: s04_real_features · sha256:cef13fadd691, ID: input-saved, Secondary Actions: Expand
+							40 container
+								41 text s04_real_features  ·  sha256:cef13fadd691
+					42 button (disabled) 上一组配置
+					43 button (disabled) 下一组配置
+				44 container 冻结输入回读
+					45 container
+						46 heading 配置已冻结 · s04_real_features, Value: 3
+							47 text 配置已冻结 ·  s04_real_features
+						48 text 仅本人可见 Dataset 已保存
+						49 definition list
+							50 container 证券范围
+								51 text 证券范围
+							52 text 000001.SZ
+							53 container 日期范围（左闭右开）
+								54 text 日期范围（左闭右开）
+							55 container
+								56 text 2026-09-21  至  2026-09-24
+							57 container 历史模式
+								58 text 历史模式
+							59 text current_restated
+							60 container 公共数据规格
+								61 text 公共数据规格
+							62 text daily_prices
+						63 text 配置身份： sha256:cef13fadd69104bb85188432dd9525e8e9c3766cb35f0fea293d444b8606d5e4 来源版本： sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa
+						64 button (collapsed) 所选公共定义与字段单位, Secondary Actions: Expand
+							65 text 所选公共定义与字段单位
+						66 button (collapsed) 查看来源与冻结证据, Secondary Actions: Expand
+							67 text 查看来源与冻结证据
+						68 heading 固定 Dataset 已保存, Value: 3
+							69 text 固定 Dataset 已保存
+						70 text 模型与策略共用这个固定输入编号。构建经平台 Worker 执行；保存成功后仍须检查研究质量与历史限制。
+						71 button (collapsed) 查看已冻结的标准依赖, Secondary Actions: Expand
+							72 text 查看已冻结的标准依赖
+						73 text Dataset： sha256:b6e1fbc3c65493b89a2e08019ec30c4c652a36d44aaadc106f1c8d74015031a3 输入范围： 2026-09-21  至  2026-09-24  ·  000001.SZ  · 历史模式： current_restated
+						74 heading 因子输入仍单独准入, Value: 5
+							75 text 因子输入仍单独准入
+						76 text 当前编号可供后续模型与策略消费；因子自动评估的固定输入桥接尚未验收。Dataset 已保存不代表研究就绪。
+						77 button (collapsed) 查看固定样本预览（3 行）, Secondary Actions: Expand
+							78 text 查看固定样本预览（
+							79 text 3
+							80 text  行）
+						81 link Description: 查看 Dataset 构建运行, Value: 127.0.0.1:3114/tasks/runs?runId=581f72b0-c39a-41ac-9952-31bec69c66a9#run-detail
+						82 button 浏览固定来源数据
+						83 button (collapsed) 检查就绪、质量与血缘, Secondary Actions: Expand
+					84 button 核对并回读配置
+					85 button 冻结新配置
+			29 button 关闭
+
+The focused UI element is 39 combo box (collapsed) 回读已有配置, Value: s04_real_features · sha256:cef13fadd691, ID: input-saved, Secondary Actions: Expand

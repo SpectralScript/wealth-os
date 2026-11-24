@@ -16,7 +16,9 @@ from typing import cast
 ROOT = Path(__file__).resolve().parents[1]
 QUANT_ROOT = ROOT.parent / "wealth-quant"
 AUDIT_PATH = ROOT / "docs/project/wealth-quant-m6-15-migration-closure-audit.json"
-AUDIT_DOCUMENT_PATH = ROOT / "docs/project/wealth-quant-m6-15-migration-closure-audit.md"
+AUDIT_DOCUMENT_PATH = (
+    ROOT / "docs/project/wealth-quant-m6-15-migration-closure-audit.md"
+)
 DELIVERY_FREEZE_PATH = ROOT / "docs/project/wealth-os-m6-22-delivery-freeze.md"
 SOURCE_DOCUMENT_PATH = ROOT / "docs/project/source-baseline.md"
 RELEASE_PATH = ROOT / "apps/api/vendor/wealth-quant-release.json"
@@ -34,6 +36,10 @@ ALLOWED_WEALTH_QUANT_IMPORTERS = {
     "apps/api/app/infrastructure/wealth_quant/data_preparation.py",
     "apps/api/app/infrastructure/wealth_quant/data_preparation_fixture.py",
     "apps/api/app/infrastructure/wealth_quant/input_configuration.py",
+    "apps/api/app/infrastructure/wealth_quant/dataset_execution.py",
+    "apps/api/app/infrastructure/wealth_quant/dataset_inspection.py",
+    "apps/api/app/infrastructure/wealth_quant/factor_execution.py",
+    "apps/api/app/infrastructure/wealth_quant/factor_values.py",
 }
 FORBIDDEN_QUANT_IMPORT_ROOTS = {"app", "wealth_os", "fastapi", "sqlalchemy", "celery"}
 PRIOR_CLOSURE_VERIFIERS = (
@@ -93,7 +99,9 @@ def _validate_source_baseline(
 
     repositories = baseline.get("repositories")
     audit_repositories = audit.get("repositories")
-    if not isinstance(repositories, Mapping) or not isinstance(audit_repositories, Mapping):
+    if not isinstance(repositories, Mapping) or not isinstance(
+        audit_repositories, Mapping
+    ):
         errors.append("M6.15 跨仓库源码基线缺少仓库身份。")
     else:
         for name in ("wealth-os", "wealth-quant"):
@@ -106,7 +114,8 @@ def _validate_source_baseline(
                 errors.append(f"M6.15 {name} remote 与关闭审计不一致。")
             if (
                 not isinstance(frozen.get("commit"), str)
-                or re.fullmatch(r"[0-9a-f]{40,64}", cast(str, frozen.get("commit"))) is None
+                or re.fullmatch(r"[0-9a-f]{40,64}", cast(str, frozen.get("commit")))
+                is None
             ):
                 errors.append(f"M6.15 {name} commit 基线无效。")
 
@@ -120,14 +129,19 @@ def _validate_source_baseline(
                 errors.append(f"M6.15 源码基线 package {key} 与 release 不一致。")
         if package.get("release_manifest_sha256") != _sha256(RELEASE_PATH):
             errors.append("M6.15 源码基线的 release manifest hash 漂移。")
-        if package.get("forbidden_import_roots") != sorted(FORBIDDEN_QUANT_IMPORT_ROOTS):
+        if package.get("forbidden_import_roots") != sorted(
+            FORBIDDEN_QUANT_IMPORT_ROOTS
+        ):
             errors.append("M6.15 源码基线的禁止反向依赖集合漂移。")
         if package.get("forbidden_import_count") != 0:
             errors.append("M6.15 源码基线存在平台反向依赖。")
 
     evidence_hashes = baseline.get("wealth_quant_evidence_sha256")
     expected_paths = _wealth_quant_evidence_paths(audit)
-    if not isinstance(evidence_hashes, Mapping) or set(evidence_hashes) != expected_paths:
+    if (
+        not isinstance(evidence_hashes, Mapping)
+        or set(evidence_hashes) != expected_paths
+    ):
         errors.append("M6.15 WealthQuant 证据 hash 清单与关闭审计不一致。")
     elif any(
         not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
@@ -184,7 +198,9 @@ def _validate_audit(audit: Mapping[str, object], errors: list[str]) -> None:
         errors.append("关闭审计 control 集合或 outcome 与冻结基线不一致。")
 
 
-def _validate_evidence_reference(control_id: str, reference: object, errors: list[str]) -> None:
+def _validate_evidence_reference(
+    control_id: str, reference: object, errors: list[str]
+) -> None:
     if not isinstance(reference, Mapping):
         errors.append(f"{control_id} 的 evidence 必须是 object。")
         return
@@ -204,7 +220,9 @@ def _validate_evidence_reference(control_id: str, reference: object, errors: lis
         hashes = baseline.get("wealth_quant_evidence_sha256")
         expected_hash = hashes.get(relative) if isinstance(hashes, Mapping) else None
         if not isinstance(expected_hash, str):
-            errors.append(f"{control_id} 的 WealthQuant 证据未进入固定 hash 清单：{relative}。")
+            errors.append(
+                f"{control_id} 的 WealthQuant 证据未进入固定 hash 清单：{relative}。"
+            )
         # 相邻工作树不承担旧 a6 外部证据的镜像职责；冻结摘要本身保持不变。
         return
     if not evidence_path.exists():
@@ -218,7 +236,9 @@ def _validate_release_identity(audit: Mapping[str, object], errors: list[str]) -
     public_api = release.get("public_api")
     fact = release.get("fact_ownership")
     artifacts = release.get("artifacts")
-    if not all(isinstance(value, Mapping) for value in (identity, package, public_api, fact)):
+    if not all(
+        isinstance(value, Mapping) for value in (identity, package, public_api, fact)
+    ):
         errors.append("关闭审计或发布清单缺少 release identity。")
         return
     assert isinstance(identity, Mapping)
@@ -226,7 +246,11 @@ def _validate_release_identity(audit: Mapping[str, object], errors: list[str]) -
     assert isinstance(public_api, Mapping)
     assert isinstance(fact, Mapping)
     wheel_records = (
-        [item for item in artifacts if isinstance(item, Mapping) and item.get("kind") == "wheel"]
+        [
+            item
+            for item in artifacts
+            if isinstance(item, Mapping) and item.get("kind") == "wheel"
+        ]
         if isinstance(artifacts, list)
         else []
     )
@@ -282,10 +306,16 @@ def _validate_repository_state(audit: Mapping[str, object], errors: list[str]) -
         if record.get("remote") != remote or record.get("role") != role:
             errors.append(f"关闭审计仓库归属或角色不一致：{name}。")
         git_config = repository_root / ".git/config"
-        frozen = frozen_repositories.get(name) if isinstance(frozen_repositories, Mapping) else None
+        frozen = (
+            frozen_repositories.get(name)
+            if isinstance(frozen_repositories, Mapping)
+            else None
+        )
         if not isinstance(frozen, Mapping) or frozen.get("remote") != remote:
             errors.append(f"固定源码基线与关闭审计不一致：{name}。")
-        if git_config.is_file() and f"url = {remote}" not in git_config.read_text(encoding="utf-8"):
+        if git_config.is_file() and f"url = {remote}" not in git_config.read_text(
+            encoding="utf-8"
+        ):
             errors.append(f"本地 Git remote 与关闭审计不一致：{name}。")
 
 
@@ -313,7 +343,9 @@ def _validate_dependency_boundary(errors: list[str]) -> None:
     filename = next(item["filename"] for item in artifacts if item["kind"] == "wheel")
     with zipfile.ZipFile(ROOT / "apps/api/vendor" / filename) as archive:
         sources = sorted(
-            n for n in archive.namelist() if n.startswith("wealth_quant/") and n.endswith(".py")
+            n
+            for n in archive.namelist()
+            if n.startswith("wealth_quant/") and n.endswith(".py")
         )
         manifest = hashlib.sha256()
         for name in sources:
@@ -341,7 +373,9 @@ def _validate_dependency_boundary(errors: list[str]) -> None:
             ROOT / "infra/quant-development/.venv/bin/python",
             ROOT / "apps/api/.venv/bin/python",
         )
-        python = next((str(path) for path in interpreters if path.is_file()), sys.executable)
+        python = next(
+            (str(path) for path in interpreters if path.is_file()), sys.executable
+        )
         result = subprocess.run(
             [
                 python,
@@ -385,7 +419,9 @@ def _validate_ci_and_docs(errors: list[str]) -> None:
     if all(position >= 0 for position in positions) and positions != sorted(positions):
         errors.append("M6.15 必须在所有前置迁移门禁之后执行。")
 
-    plan = (ROOT / "docs/project/wealth-quant-migration-plan.md").read_text(encoding="utf-8")
+    plan = (ROOT / "docs/project/wealth-quant-migration-plan.md").read_text(
+        encoding="utf-8"
+    )
     status = (ROOT / "docs/project/status.md").read_text(encoding="utf-8")
     for marker in (
         "状态：已关闭（development-only",
@@ -414,7 +450,11 @@ def _validate_current_identity_documents(
 
     version = package.get("version")
     wheel = next(
-        (item for item in artifacts if isinstance(item, Mapping) and item.get("kind") == "wheel"),
+        (
+            item
+            for item in artifacts
+            if isinstance(item, Mapping) and item.get("kind") == "wheel"
+        ),
         None,
     )
     wealth_os = repositories.get("wealth-os")

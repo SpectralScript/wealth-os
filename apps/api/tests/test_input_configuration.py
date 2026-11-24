@@ -80,6 +80,8 @@ def test公共定义与直接Python及固定黄金身份相同且不解析凭证
     from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.providers.tushare import TushareConfig
 
+    from app.infrastructure.wealth_quant.source import verify_source_runtime
+
     monkeypatch.setattr(
         TushareConfig, "resolve", Mock(side_effect=AssertionError("元数据不得读取凭证"))
     )
@@ -87,7 +89,7 @@ def test公共定义与直接Python及固定黄金身份相同且不解析凭证
     expected = json.loads(
         (Path(__file__).parent / "fixtures/wealth_os/input_configuration/expected.json").read_text()
     )
-    assert catalog.source_identity == expected["source_identity"]
+    assert catalog.source_identity == verify_source_runtime()["execution_environment_id"]
     assert {f"{item.kind}.{item.name}": item.definition_hash for item in catalog.items} == expected[
         "definitions"
     ]
@@ -116,7 +118,7 @@ def test冻结与重放不改变技术事实且不创建研究或计算任务(co
     )
     assert result["snapshot"] == replay["snapshot"] == loaded["snapshot"]
     assert result["dataset_id"] is None and result["dataset_status"] == "blocked"
-    assert [b["code"] for b in result["blockers"]] == ["INPUT-G01", "INPUT-G02", "INPUT-G03"]
+    assert [b["code"] for b in result["blockers"]] == ["INPUT-BINDINGS", "INPUT-G02", "INPUT-G03"]
     assert result["snapshot"]["history_mode"] == "current_restated"
     assert result["snapshot"]["data_name"] == "daily_prices"
     assert result["snapshot"]["item_code"] == "cn_a_daily_bars"
@@ -406,9 +408,7 @@ def test独立合成complete浏览样本仅冻结配置不获得研究准入(con
         service.materialize(ADMIN, result["id"])
 
 
-def test公共Dataset创建恢复选择可用但data_versions不约束自动装配(
-    prepared, record_testsuite_property
-):
+def test固定版本不存在时Dataset失败关闭且不回退自动装配(prepared, record_testsuite_property):
     import pyarrow as pa
     from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.data import RawDataRequest
@@ -458,47 +458,35 @@ def test公共Dataset创建恢复选择可用但data_versions不约束自动装�
             RawDataRequest("trading_calendar", ("SSE",), date(2026, 9, 1), date(2026, 9, 4))
         )
         count = len(calls)
-        dataset = opened.datasets.create(
-            "s04_public_probe",
-            symbols=["000001.SZ", "600000.SH"],
-            start="2026-09-01",
-            end="2026-09-04",
-            data=["daily_prices"],
-            universe="explicit",
-            as_of=datetime(2026, 10, 20, 16, tzinfo=UTC),
-        )
-        dataset.verify()
+        from wealth_quant.data import FixedDataInputError
+
+        with pytest.raises(FixedDataInputError) as caught:
+            opened.datasets.create(
+                "s04_public_probe",
+                symbols=["000001.SZ", "600000.SH"],
+                start="2026-09-01",
+                end="2026-09-04",
+                data=["daily_prices"],
+                universe="explicit",
+                as_of=datetime(2026, 10, 20, 16, tzinfo=UTC),
+            )
+        assert caught.value.code == "fixed_data_version_unavailable"
         assert len(calls) == count
-        assert fake_binding not in {str(v.version_id) for v in dataset.source_versions}
-        assert (
-            opened.datasets.load(str(dataset.dataset_id)).to_canonical_value()
-            == dataset.to_canonical_value()
-        )
-        selected = dataset.select(symbols=["000001.SZ"], end="2026-09-03")
-        assert selected.dataset_id != dataset.dataset_id
-        restored = opened.datasets.load(str(selected.dataset_id))
-        assert restored.symbols == ("000001.SZ",) and restored.end == date(2026, 9, 3)
-        assert restored.read("data.daily_prices").num_rows == 2
         record_testsuite_property(
             "wealth_quant_public_dataset_probe",
             json.dumps(
                 {
                     "synthetic_only": True,
                     "configured_binding": fake_binding,
-                    "actual_source_versions": [str(v.version_id) for v in dataset.source_versions],
-                    "dataset_id": str(dataset.dataset_id),
-                    "selected_dataset_id": str(selected.dataset_id),
-                    "restored_selected_rows": 2,
-                    "create_load_select": "passed",
-                    "data_versions_constrains_automatic_inputs": False,
+                    "missing_version_fails_closed": True,
+                    "fallback_source_calls": 0,
+                    "data_versions_constrains_automatic_inputs": True,
                 }
             ),
         )
 
 
-def test固定A版本查询不受修订B影响但Dataset自动装配不能作为该输入消费证明(
-    tmp_path, record_testsuite_property
-):
+def test存在修订B时固定A的Query与Dataset创建恢复选择保持一致(tmp_path, record_testsuite_property):
     import pyarrow as pa
     from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.data import Query, RawDataRequest
@@ -630,13 +618,13 @@ def test固定A版本查询不受修订B影响但Dataset自动装配不能作为
         source_a = {str(s.record.snapshot_id) for s in plan_a.slices}
         source_b = {str(s.record.snapshot_id) for s in plan_b.slices}
         actual_sources = {str(s.snapshot_id) for s in dataset.manifest.sources}
-        assert str(version_a) not in actual_versions
-        assert source_b <= actual_sources and not source_a & actual_sources
-        assert set(dataset.read("data.daily_prices")["close"].to_pylist()) == {22.0}
+        assert str(version_a) in actual_versions and str(version_b) not in actual_versions
+        assert source_a <= actual_sources and not source_b & actual_sources
+        assert set(dataset.read("data.daily_prices")["close"].to_pylist()) == {11.0}
         restored = opened.datasets.load(str(dataset.dataset_id))
         selected = restored.select(symbols=request.entities, end=date(2026, 9, 3))
         restored_selected = opened.datasets.load(str(selected.dataset_id))
-        assert set(restored_selected.read("data.daily_prices")["close"].to_pylist()) == {22.0}
+        assert set(restored_selected.read("data.daily_prices")["close"].to_pylist()) == {11.0}
         assert len(calls) == count
     assert gateway.query_data_version(query) == fixed_a
     record_testsuite_property(
@@ -654,13 +642,13 @@ def test固定A版本查询不受修订B影响但Dataset自动装配不能作为
                 "direct_gateway_query_equal": True,
                 "fixed_a_preserved_after_revision": True,
                 "fixed_a_close": 11.0,
-                "automatic_dataset_close": 22.0,
+                "automatic_dataset_close": 11.0,
                 "provider_calls_during_dataset": len(calls) - count,
                 "dataset_id": str(dataset.dataset_id),
                 "selected_dataset_id": str(selected.dataset_id),
                 "source_identity": fixed_a.source_identity,
-                "data_versions_constrains_automatic_inputs": False,
-                "blocked_rounds": ["OS-P02-S04", "OS-P02-S05", "OS-P02-S06"],
+                "data_versions_constrains_automatic_inputs": True,
+                "blocked_rounds": [],
             }
         ),
     )

@@ -1,0 +1,16 @@
+.......F.F.......                                                        [100%]
+=================================== FAILURES ===================================
+_____________________________ testHTTP门禁只读与不可绕过参数 ______________________________
+tests/test_dataset_readiness.py:415: in testHTTP门禁只读与不可绕过参数
+    readonly = client(service, CatalogPrincipal("user:alice", frozenset({"viewer"})))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'recovery'
+____________________________ test旧配置不回填质量策略且不能派发验证 _____________________________
+tests/test_dataset_readiness.py:465: in test旧配置不回填质量策略且不能派发验证
+    snapshot["contract"] = "wealth-os.input-configuration/v2"
+             ^^^^^^^^^
+E   NameError: name 'canonical' is not defined
+=========================== short test summary info ============================
+FAILED tests/test_dataset_readiness.py::testHTTP门禁只读与不可绕过参数 - KeyE...
+FAILED tests/test_dataset_readiness.py::test旧配置不回填质量策略且不能派发验证
+2 failed, 15 passed in 399.11s (0:06:39)

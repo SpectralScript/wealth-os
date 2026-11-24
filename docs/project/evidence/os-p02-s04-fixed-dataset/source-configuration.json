@@ -1,0 +1,54 @@
+{
+  "source": {
+    "source": {
+      "id": "4ffb76f1-c1e9-4749-bed3-1f254b449c25",
+      "connector_code": "tushare",
+      "connector_revision": 1,
+      "source_key": "tushare",
+      "name": "TuShare S04 真实固定输入组",
+      "environment": "test",
+      "credential_configured": true,
+      "config": {
+        "timeout_seconds": 10
+      },
+      "health_status": "unknown",
+      "last_checked_at": null,
+      "health_check_interval_seconds": 3600,
+      "quota_policy": {},
+      "compliance_policy": {},
+      "enabled": true,
+      "created_by": "user:cd524329-2f0a-432a-bae0-2dac036fce83",
+      "updated_by": "user:cd524329-2f0a-432a-bae0-2dac036fce83",
+      "lock_version": 1
+    },
+    "allowed_actions": [
+      "view",
+      "disable",
+      "configure"
+    ]
+  },
+  "input": {
+    "connector_code": "tushare",
+    "data_name": "daily_prices",
+    "end": "2026-10-01",
+    "execution_environment_id": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+    "history_mode": "current_restated",
+    "item_code": "cn_a_daily_bars",
+    "mode": "cache_only",
+    "plan_ids": {
+      "adjustment_factors": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966",
+      "daily_indicators": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f",
+      "daily_prices": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+      "trading_calendar": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32"
+    },
+    "shared": false,
+    "source_id": "4ffb76f1-c1e9-4749-bed3-1f254b449c25",
+    "source_revision": 1,
+    "start": "2026-09-01",
+    "symbols": [
+      "000001.SZ"
+    ],
+    "workspace_key": "a09ed8b09dc382164cf0cd18f80b163411c2a05a47ce0b53fc3b0ad28e3d9592"
+  },
+  "credential_resolved_in_api_or_worker": false
+}

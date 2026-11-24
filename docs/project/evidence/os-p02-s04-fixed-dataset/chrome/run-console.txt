@@ -1,0 +1,4 @@
+Browser tab: 313130662, Title: "WealthOS", URL: "http://127.0.0.1:3114/tasks/runs?runId=581f72b0-c39a-41ac-9952-31bec69c66a9#run-detail".
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+~			79 text 查看风险计算、数据准备与固定 Dataset 构建的执行状态、结果和恢复记录。
+The focused UI element is 1 AXWebArea WealthOS, URL: 127.0.0.1:3114/tasks/runs?runId=581f72b0-c39a-41ac-9952-31bec69c66a9#run-detail

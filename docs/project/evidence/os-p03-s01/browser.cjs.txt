@@ -1,0 +1,146 @@
+const assert = require("node:assert/strict");
+const { randomBytes } = require("node:crypto");
+const { mkdir, writeFile } = require("node:fs/promises");
+const path = require("node:path");
+const { chromium, request } = require(process.env.FACTOR_PLAYWRIGHT);
+const api = "http://127.0.0.1:8118/api/v1";
+const web = "http://127.0.0.1:3118";
+const evidence = __dirname;
+const logs = [];
+const unexpected = [];
+const check = (description) => { logs.push(description); console.log(description); };
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const heading = (page, name) => page.getByRole("heading", { name, exact: true });
+const screenshot = (page, name) => page.screenshot({ path: path.join(evidence, name + ".png"), animations: "disabled" });
+
+async function register(client, subject) {
+  const account = { email: `s01-${subject}-${randomBytes(3).toString("hex")}@example.com`, password: randomBytes(22).toString("hex"), display_name: `S01 验收 ${subject}` };
+  const result = await client.post(api + "/auth/register", { data: account });
+  assert.ok(result.ok(), String(result.status()));
+  return { ...account, token: (await result.json()).access_token };
+}
+
+async function login(page, account, route) {
+  await page.goto(web + route);
+  await page.getByLabel("邮箱", { exact:true }).fill(account.email);
+  await page.getByLabel("密码", { exact:true }).fill(account.password);
+  await button(page, "登录").click();
+  await page.waitForURL(web + route);
+}
+
+async function main() {
+  const apiClient = await request.newContext();
+  const browser = await chromium.launch({ channel: "chrome", headless: true, chromiumSandbox: true });
+  try {
+    assert.equal((await apiClient.get(api + "/quant/factors")).status(),401);
+    assert.equal((await apiClient.get(api + "/quant/factors/book_to_price")).status(),401);
+    const admin = await register(apiClient,"admin");
+    const viewer = await register(apiClient,"viewer");
+    const authorization = { Authorization: "Bearer " + viewer.token };
+    const userResponse = await apiClient.get(api + "/auth/me",{headers:authorization});
+    assert.ok(userResponse.ok());
+    const user = await userResponse.json();
+    assert.ok(user.roles.includes("viewer") && !user.roles.includes("admin"));
+    const listResponse = await apiClient.get(api + "/quant/factors",{headers:authorization});
+    assert.ok(listResponse.ok());
+    const catalog = await listResponse.json();
+    const available = catalog.items.filter((factor) => !factor.availability_reason).length;
+    const blocked = catalog.items.length - available;
+    assert.ok(available > 0 && blocked > 0);
+    check("匿名目录和详情均返回 401，实际 viewer 可读该源码的目录。");
+
+    function captureErrors(page) {
+      page.on("pageerror", (error) => unexpected.push(error.message));
+      page.on("console", (message) => {
+        if (message.type() !== "error" && message.type() !== "warning") return;
+        const requestUrl = message.location().url;
+        if (requestUrl.includes("/api/v1/quant/factors") && /\b(503|404)\b/.test(message.text())) return;
+        unexpected.push(message.text());
+      });
+    }
+
+    const desktop = await browser.newPage({ viewport:{width:1440,height:900} });
+    captureErrors(desktop);
+    await login(desktop, admin, "/quant/projects");
+    await heading(desktop,"量化项目").waitFor();
+    const side = desktop.getByLabel("一级导航",{exact:true});
+    const navLink = side.getByRole("link",{name:"因子目录",exact:true});
+    if (!(await navLink.count())) await side.getByRole("button",{name:"展开量化分析菜单"}).click();
+    await navLink.click();
+    await heading(desktop, "因子目录").waitFor();
+    await desktop.getByText(`显示 ${catalog.items.length} 项，共 ${catalog.items.length} 项`,{exact:true}).waitFor();
+    await screenshot(desktop,"desktop-catalog");
+    await button(desktop,"下一页").click();
+    await desktop.getByText(`2 / ${Math.ceil(catalog.items.length / 16)}`,{exact:true}).waitFor();
+    await button(desktop,"上一页").click();
+    const search = desktop.getByRole("searchbox",{name:"搜索因子",exact:true});
+    await search.fill("unknown-no-result");
+    await desktop.getByText("没有符合条件的因子",{exact:true}).waitFor();
+    await button(desktop,"清除筛选").click();
+    await desktop.getByRole("combobox",{name:"自动评估支持",exact:true}).click();
+    await desktop.getByRole("option",{name:"自动评估受限",exact:true}).click();
+    await desktop.getByText(`显示 ${blocked} 项，共 ${catalog.items.length} 项`,{exact:true}).waitFor();
+    await search.fill("announced_holder_contraction");
+    const limitedLink = desktop.getByRole("link",{name:"announced_holder_contraction",exact:true});
+    await limitedLink.focus();
+    await limitedLink.press("Enter");
+    await desktop.waitForURL(web + "/quant/factors/announced_holder_contraction");
+    await heading(desktop,"announced_holder_contraction").waitFor();
+    await desktop.getByText("特征 announced_holder_contraction 的 announced_holder_contraction 尚无标准输入装配规则。",{exact:true}).waitFor();
+    await screenshot(desktop,"desktop-restricted");
+    check("导航、分页、搜索、筛选、空态恢复和键盘打开受限定义通过。");
+
+    await desktop.getByRole("link",{name:"返回因子目录",exact:true}).click();
+    await desktop.getByRole("searchbox",{name:"搜索因子",exact:true}).fill("book_to_price");
+    await desktop.getByRole("link",{name:"book_to_price",exact:true}).click();
+    await heading(desktop,"book_to_price").waitFor();
+    const detailResponse = await apiClient.get(api+"/quant/factors/book_to_price",{headers:authorization});
+    assert.ok(detailResponse.ok());
+    const detail = await detailResponse.json();
+    await desktop.getByText(detail.factor.definition_hash,{exact:true}).waitFor();
+    await desktop.getByText(detail.source_identity,{exact:true}).waitFor();
+    await desktop.getByRole("table",{name:"因子依赖",exact:true}).getByText("daily_indicators",{exact:true}).waitFor();
+    await screenshot(desktop,"desktop-detail");
+    check("实际详情的公共摘要、源码身份、字段和依赖与鉴权 API 一致。");
+
+    let releaseFailure;
+    const failureGate = new Promise((resolve) => { releaseFailure = resolve; });
+    const catalogRequest = /\/api-proxy\/api\/v1\/quant\/factors$/;
+    await desktop.route(catalogRequest, async (route) => {
+      await failureGate;
+      await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({detail:{code:"quant_dependency_unavailable",message:"量化测试依赖暂不可用。"}})});
+    });
+    const failed = desktop.waitForResponse((response) => catalogRequest.test(response.url()) && response.status() === 503);
+    await desktop.goto(web+"/quant/factors",{waitUntil:"domcontentloaded"});
+    await desktop.getByText("正在读取因子目录",{exact:true}).waitFor();
+    releaseFailure();
+    await failed;
+    await desktop.getByRole("alert").getByText("因子资料读取失败",{exact:true}).waitFor();
+    await desktop.unroute(catalogRequest);
+    await button(desktop,"重新读取").click();
+    await desktop.getByRole("list",{name:"因子列表",exact:true}).waitFor();
+    await desktop.goto(web+"/quant/factors/factor_does_not_exist");
+    await desktop.getByText("当前源码未登记该因子",{exact:true}).waitFor();
+    check("模拟一次本地 503 后读取恢复，真实未知因子返回 404 并提供目录入口。");
+
+    const mobile = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+    captureErrors(mobile);
+    await login(mobile,viewer,"/quant/factors/book_to_price");
+    await heading(mobile,"book_to_price").waitFor();
+    assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth),390);
+    await screenshot(mobile,"mobile-detail");
+    await mobile.getByRole("link",{name:"返回因子目录",exact:true}).click();
+    await mobile.getByRole("list",{name:"因子列表",exact:true}).waitFor();
+    assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth),390);
+    check("390px 移动视口用实际 viewer 访问详情深链与目录，未产生页面横向溢出。");
+    assert.deepEqual(unexpected,[]);
+    const report = { status:"passed", chrome:browser.version(), headless:true, viewports:[[1440,900],[390,844]], total:catalog.items.length, available, blocked,
+      sample:{factor:detail.factor,source_identity:detail.source_identity,dependencies:detail.dependencies},
+      expected_http_errors:[401,404,503], unexpected_console_errors:unexpected, checks:logs };
+    await writeFile(path.join(evidence,"browser-report.json"),JSON.stringify(report,null,2)+"\n");
+  } finally {
+    await browser.close();
+    await apiClient.dispose();
+  }
+}
+main().catch((error) => { console.error(error.message); process.exitCode=1; });

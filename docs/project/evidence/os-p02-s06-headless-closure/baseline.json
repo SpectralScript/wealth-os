@@ -1,0 +1,32 @@
+{
+  "branch": "feat/wealth-quant-integration",
+  "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+  "preexisting_changes": 382,
+  "source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "predecessor": {
+    "path": "docs/project/wealth-os-input-readiness-completion-evidence.json",
+    "sha256": "8b2b16914f3b9f7fee1d871ee11eebaebfe1ee2995d1b674f888eada77f02ed3",
+    "verification": {
+      "reviewed_inputs_sha256": {
+        "count": 131,
+        "all_match": true
+      },
+      "artifacts_sha256": {
+        "count": 134,
+        "all_match": true
+      }
+    }
+  },
+  "historical_wheels": {
+    "a6_sha256": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+    "0_2_0_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+  }
+}

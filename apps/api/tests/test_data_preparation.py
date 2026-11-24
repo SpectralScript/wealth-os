@@ -1,6 +1,7 @@
 """S03：公共离线准备、冻结计划恢复、平台 Worker 与授权回读。"""
 
 import json
+import shutil
 from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import Mock
@@ -146,10 +147,14 @@ class PublicExecutor:
 
 
 def test公共准备无凭证并冻结计划后可恢复发布(prepared, monkeypatch, tmp_path):
+    from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.providers.tushare import TushareConfig
     from wealth_quant.workspace.raw import WorkspaceRawData
 
     _sessions, root, inputs, _profile, gateway, ids = prepared
+    current = json.loads(inputs)
+    independent = tmp_path / "independent-preparation"
+    shutil.copytree(ids["root"], independent)
     monkeypatch.setattr(
         TushareConfig, "resolve", Mock(side_effect=AssertionError("离线不得读取凭证"))
     )
@@ -170,7 +175,24 @@ def test公共准备无凭证并冻结计划后可恢复发布(prepared, monkeyp
     expected = json.loads(
         (Path(__file__).parent / "fixtures/wealth_os/data_preparation/expected.json").read_text()
     )
-    assert first == expected["result"]
+    # 历史黄金保留原源码身份；本机的标准版本由相同计划在当前源码单独发布后验真。
+    identity = current["execution_environment_id"]
+    with open_workspace(
+        WorkspaceConfig(
+            root=independent,
+            raw_maximum_age=None,
+            environment={"execution_environment_id": identity},
+        )
+    ) as workspace:
+        direct = workspace.raw.publish(workspace.raw.read_plan(ids["plan_id"]))
+    assert first == {
+        **expected["result"],
+        "workspace_key": current["workspace_key"],
+        "source_identity": identity,
+        "version_id": str(direct.version.version_id),
+    }
+    if identity == expected["result"]["source_identity"]:
+        assert first == expected["result"]
     assert first["history_mode"] == "current_restated" and first["physical_rows"] == 6
     detail = gateway.describe_data_version(first["version_id"], workspace_key=ids["workspace_key"])
     assert detail.data_name == "daily_prices" and detail.source_names == ("tushare",)

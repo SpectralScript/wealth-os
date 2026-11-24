@@ -22,6 +22,25 @@ class PlatformExecutor:
         self.root = Path(root).expanduser().absolute()
 
     def execute(self, record: ExecutionRecord, pulse: Callable[[], None]) -> dict[str, Any]:
+        if record.run.runner.name in {"dataset.check", "factor.evaluate"}:
+            from app.infrastructure.wealth_quant.dataset_execution import dataset_root
+
+            values = json.loads(record.input_json)
+            try:
+                selected = dataset_root(self.root, values["workspace_key"])
+                preflight(selected)
+            except (OSError, QuantGatewayError):
+                return {
+                    "error": "artifact_invalid",
+                    "isolation": {"exit_confirmed": True, "reclaimed": True},
+                }
+            return DockerSandbox(
+                dataset_workspace=selected,
+                dataset_key=values["workspace_key"],
+                dataset_readonly=True,
+            ).execute(record, pulse)
+        if record.run.runner.name == "dataset.create":
+            return self.execute_dataset(record, pulse)
         if record.run.runner.name != "data.prepare":
             return DockerSandbox().execute(record, pulse)
         values = json.loads(record.input_json)
@@ -64,6 +83,65 @@ class PlatformExecutor:
                 ).execute(record, pulse)
                 preflight(selected)
                 return response
+            finally:
+                os.close(descriptor)
+        except CancellationRequested:
+            return {
+                "error": "execution_cancelled",
+                "isolation": {"exit_confirmed": True, "reclaimed": True},
+            }
+        except (OSError, QuantGatewayError):
+            return {
+                "error": "artifact_invalid",
+                "isolation": {"exit_confirmed": True, "reclaimed": True},
+            }
+
+    def execute_dataset(self, record: ExecutionRecord, pulse: Callable[[], None]) -> dict[str, Any]:
+        from app.infrastructure.wealth_quant.dataset_execution import dataset_root
+
+        values = json.loads(record.input_json)
+        try:
+            selected = dataset_root(self.root, values["workspace_key"])
+            selected.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if (
+                selected.parent.stat().st_mode & 0o077
+                or len(list(selected.parent.iterdir())) >= 128
+            ):
+                raise OSError("Dataset 目录权限或保留数量超限。")
+            selected.mkdir(exist_ok=True, mode=0o777)
+            os.chmod(selected, 0o777)
+            preflight(selected)
+            inputs = {}
+            for binding in values["configuration"]["input_bindings"]:
+                key = binding["workspace_key"]
+                if not key:
+                    raise OSError("Dataset 依赖须为受管准备目录。")
+                inputs[key] = workspace_root(self.root, key)
+                preflight(inputs[key])
+            descriptor = os.open(
+                selected / ".host-dataset.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600
+            )
+            try:
+                started = time.monotonic()
+                while True:
+                    pulse()
+                    try:
+                        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        if time.monotonic() - started > 60:
+                            return {
+                                "error": "capacity_unavailable",
+                                "isolation": {"exit_confirmed": True, "reclaimed": True},
+                            }
+                        time.sleep(0.2)
+                result = DockerSandbox(
+                    dataset_workspace=selected,
+                    dataset_key=values["workspace_key"],
+                    input_workspaces=inputs,
+                ).execute(record, pulse)
+                preflight(selected)
+                return result
             finally:
                 os.close(descriptor)
         except CancellationRequested:

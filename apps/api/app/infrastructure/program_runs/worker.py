@@ -17,6 +17,9 @@ from app.application.data_preparation import (
     register_preparation_result,
     validate_preparation_source,
 )
+from app.application.dataset_execution import register_dataset_result, validate_dataset_sources
+from app.application.dataset_readiness import accept_check
+from app.application.factor_execution import require_factor_access
 from app.application.program_run_recovery import retry_failure
 from app.application.program_run_worker import LeaseLostError, claim, heartbeat, owned_running
 from app.application.program_runs import (
@@ -24,6 +27,7 @@ from app.application.program_runs import (
     ExecutionForbiddenError,
     ExecutionRecord,
 )
+from app.application.source_control_contracts import CatalogAccessError
 from app.core.time import now_china
 from app.domain.program_run import FailureCategory, ProgramRunConcurrencyError
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
@@ -90,11 +94,19 @@ def execute_run(
                 except ExecutionEnvironmentError:
                     response = {"error": "environment_mismatch"}
                 else:
-                    if record.run.runner.name == "data.prepare":
+                    if record.run.runner.name in {
+                        "data.prepare",
+                        "dataset.create",
+                        "dataset.check",
+                        "factor.evaluate",
+                    }:
                         try:
                             with sessions() as db:
-                                validate_preparation_source(db, record)
-                        except (ValueError, ExecutionForbiddenError):
+                                if record.run.runner.name == "data.prepare":
+                                    validate_preparation_source(db, record)
+                                else:
+                                    validate_dataset_sources(db, record)
+                        except (ValueError, CatalogAccessError):
                             response = {
                                 "error": "source_unavailable",
                                 "isolation": {"exit_confirmed": True, "reclaimed": True},
@@ -122,6 +134,38 @@ def execute_run(
             repository = SqlExecutionRepository(db)
             now = now_china()
             run = owned_running(repository, run_id, token, now)
+            if run.cancel_request is None and "result" in response:
+                try:
+                    require_factor_access(db, replace(record, run=run))
+                except ExecutionForbiddenError:
+                    response = {
+                        "error": "source_unavailable",
+                        "isolation": response.get("isolation"),
+                    }
+            if (
+                run.cancel_request is None
+                and "result" in response
+                and run.runner.name == "dataset.check"
+            ):
+                try:
+                    accept_check(db, replace(record, run=run))
+                except ValueError:
+                    response = {
+                        "error": "data_access_conflict",
+                        "isolation": response.get("isolation"),
+                    }
+            if (
+                run.cancel_request is None
+                and "result" in response
+                and run.runner.name == "dataset.create"
+            ):
+                try:
+                    register_dataset_result(db, replace(record, run=run), response["result"])
+                except ValueError:
+                    response = {
+                        "error": "data_access_conflict",
+                        "isolation": response.get("isolation"),
+                    }
             if (
                 run.cancel_request is None
                 and "result" in response
@@ -137,7 +181,7 @@ def execute_run(
                         "error": "data_access_conflict",
                         "isolation": response.get("isolation"),
                     }
-                except (ValueError, ExecutionForbiddenError):
+                except (ValueError, CatalogAccessError):
                     response = {
                         "error": "source_unavailable",
                         "isolation": response.get("isolation"),
@@ -151,6 +195,8 @@ def execute_run(
                 code = response["error"]
                 category = {
                     "input_invalid": FailureCategory.INPUT,
+                    "input_not_ready": FailureCategory.INPUT,
+                    "factor_no_samples": FailureCategory.INPUT,
                     "data_archive_missing": FailureCategory.INPUT,
                     "source_unavailable": FailureCategory.INPUT,
                     "data_access_conflict": FailureCategory.INPUT,

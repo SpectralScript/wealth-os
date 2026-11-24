@@ -1,0 +1,7 @@
+{
+  "viewer_own_inspection": 200,
+  "viewer_check": 403,
+  "viewer_cannot_read_admin_config": 404,
+  "viewer_cannot_read_admin_run": 404,
+  "invalid_run_cursor": 422
+}

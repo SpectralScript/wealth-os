@@ -70,3 +70,11 @@ class ProgramRunRecord(Base):
     attempt_number: Mapped[int] = mapped_column(
         Integer, default=1, server_default="1", nullable=False
     )
+
+
+Index(
+    "ix_program_runs_owner_domain_ref_id",
+    ProgramRunRecord.owner_user_id,
+    ProgramRunRecord.snapshot["domain_run_ref"].as_string(),
+    ProgramRunRecord.id,
+)

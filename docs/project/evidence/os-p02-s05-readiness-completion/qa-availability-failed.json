@@ -1,0 +1,25 @@
+{
+  "status": 409,
+  "body": {
+    "error": {
+      "code": "fixed_data_invalid",
+      "title": "固定数据无法读取",
+      "message": "固定 Dataset 回读失败；不会重新采集、计算或替换版本。",
+      "category": "data_quality",
+      "suggestion": "请联系管理员恢复受管数据，再刷新版本或重新查询；不要替换为其他版本冒充原引用。",
+      "retryable": false,
+      "diagnostics": {},
+      "request_id": "49e36f8a-34c3-42d4-9f51-2f56e83a428f"
+    },
+    "detail": {
+      "code": "fixed_data_invalid",
+      "title": "固定数据无法读取",
+      "message": "固定 Dataset 回读失败；不会重新采集、计算或替换版本。",
+      "category": "data_quality",
+      "suggestion": "请联系管理员恢复受管数据，再刷新版本或重新查询；不要替换为其他版本冒充原引用。",
+      "retryable": false,
+      "diagnostics": {},
+      "request_id": "49e36f8a-34c3-42d4-9f51-2f56e83a428f"
+    }
+  }
+}

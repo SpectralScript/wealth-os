@@ -1,7 +1,7 @@
 # 基于 WealthQuant 的 WealthOS 开发计划
 
 类型：唯一当前开发计划
-状态：OS-P01 开发运行时与 OS-P02-S01 来源目录已验收，后续按轮次实施
+状态：OS-P01、OS-P02 与 OS-P03 已完成开发验收，下一轮为 OS-P04-S01
 计划版本：2026-10-24（开发直接依赖源码，发布制品独立验收）
 权威范围：WealthOS 的目标分工、开发顺序、大阶段、Codex 开发轮次及验收出口
 
@@ -199,7 +199,7 @@ S01—S09 历史 wheel 样本保留原身份；S10 在同一源码身份下重�
 ## 6. OS-P02：数据与研究输入工作台
 
 S01 已实现[来源与能力目录](wealth-os-source-capability-catalog.md)，区分源码公开元数据、依赖、
-平台配置与执行准入。S02 已接精确 DataVersion 的授权浏览、公共 Query 和有界分页；S03 已接 TuShare daily_prices 已归档数据的有限离线准备、原始计划恢复、统一 Worker 与授权回读，见[当轮交付](wealth-os-data-preparation.md)及机器证据。在线探测与采集仍未准入。S04 已实现[输入配置选择、冻结与回读](wealth-os-input-configuration.md)，但精确 DataVersion 到 Dataset 的公共桥接及完整依赖准备尚未准入（INPUT-G01/02），本轮不标为全部完成。S05 已接[固定来源检查与就绪边界解释](wealth-os-input-readiness.md)：真实版本/采集链、有界内容回读、本人影响配置和新输入恢复入口；Dataset readiness 的覆盖/缺失及下游运行影响仍受同一前置阻断，S05 未标为全部完成。
+平台配置与执行准入。S02 已接精确 DataVersion 的授权浏览与有界 Query；S03 已接已归档日行情的有限离线准备。S04 已[补全固定 Dataset 消费闭环](wealth-os-fixed-dataset-completion.md)：公共固定版本、完整依赖组、0136 关联、同一 Worker 的 create/load/select 与真实 Chrome 回读；explicit 及本轮三特征/一标签路径已准入。其它股票池按缺失依赖逐项阻断。S05 已[补齐公共就绪、冻结策略、质量/来源投影和实际输入验证运行](wealth-os-input-readiness-completion.md)，复用唯一 Gateway 与 Worker。S06 已通过真实归档、复权因子前后修订、固定回读与来源故障恢复。P02 六轮均已通过。[阶段验收](wealth-os-p02-acceptance.md)
 
 目标：让用户看到哪些数据可用、能否用于指定历史时点，并形成因子和策略共用的固定输入。
 
@@ -215,6 +215,8 @@ S01 已实现[来源与能力目录](wealth-os-source-capability-catalog.md)，�
 出口：用户可固定一套用于后续研究的输入，并说明其来源、时间和适用范围。新数据类型、全市场覆盖和大规模准备按独立能力扩展，不默认混入上述轮次。
 
 ## 7. OS-P03：因子研究与可视化
+
+S01 已接入相邻源码的公共因子目录与定义。目录展示声明的自动评估能力、数据依赖和受限原因。S02 已验证固定 Dataset 的公共评估、保存与授权回读。[S01 交付](wealth-os-factor-catalog.md) [S02 交付](wealth-os-fixed-factor-evaluation.md) S03 已展示同一固定 Dataset 的原值点图、截面和时间切片、公开覆盖与缺失明细。[S03 交付](wealth-os-factor-values.md) S04 已展示同一保存制品的 IC、Rank IC、ICIR、日期切片与公共排除原因。[S04 交付](wealth-os-factor-predictive-diagnostics.md) S05 已展示公共逐截面分组毛收益、多空差、单调性及费用边界。[S05 交付](wealth-os-factor-group-returns.md) S06 已支持可比固定结果的逐项核对、本人筛选保存与研究判断。[S06 交付](wealth-os-factor-comparison.md) S07 已完成工作台闭环和授权 JSON 下载，真实及合成黄金样本的数值、明细和下载已核对。[S07 阶段验收](wealth-os-factor-workbench-acceptance.md)
 
 目标：提供真正使用 WealthQuant 结果的因子工作台，而不仅是图表页面骨架。
 
@@ -327,17 +329,12 @@ P08-S04 是可选扩展轮：若尚无可消费 Agent release，记录为外部�
 
 ## 14. 下一轮开工卡与复用提示词
 
-**当前需补全：OS-P02-S04 输入配置与冻结的 Dataset 消费闭环。**
+**下一可开始 OS-P04-S01 策略目录与版本。**
 
-- 宿主即时续验：S05 实现及自动化已交付，Chrome 因 Mac 锁定尚未验收；解锁后按当轮交付卡重新启动临时环境完成双视口、错误恢复和权限交互，不使用历史截图或 HTTP 替代。
-- S05 可独立切片已实现[固定来源检查与就绪边界解释](wealth-os-input-readiness.md)，见其机器证据。唯一 Gateway 新增有限版本检查，页面明确区分物理回读与研究质量；本人配置绑定索引不冒充跨账号或全局运行血缘。该交付不解除下面的 Dataset 前置，也不把 S06 视为已具备完整输入。
-- 已交付与证据：[S04 宿主配置](wealth-os-input-configuration.md)及机器记录；9 项有限公共定义、不可变配置、0135 准备运行关联、授权回读和明确构建阻断。保留 S03/S02/S01/S10 原始证据，当前源码与依赖身份重新核对，不复用漂移 profile。
-- 明确未完成：`WorkspaceConfig.data_versions` 只作用于 WorkspaceData，`datasets.create` 自动装配未消费该固定版本集合；缺公共精确输入桥接（INPUT-G01 / WealthQuant）。当前来源仅有 S03 日行情，缺所选 Universe/Feature/Label 必需依赖的受控准备链路（INPUT-G02 / WealthOS）。源码与独立合成 Dataset 探针已有证据，不能以函数存在标为准入。
-- 必要输入：G01 公共固定版本消费协议及 A/B 黄金样本、精确版本与派生定义、历史/可知时间限制、缺失/不支持的稳定错误；S02/03 授权引用、公共原始计划和小命名空间；S04 配置及 0135 关联、S05 来源链/内容验真与未知指标契约；唯一 Gateway、同一 ProgramRun/Worker/沙箱。
-- S06 续验输入：[真实数据验收卡](wealth-os-real-data-acceptance.md)提供指定 A、存在修订 B 的公共复现、授权真实归档要求及正常/修订/失败恢复/Chrome 矩阵。先解除上述桥接与依赖阻断，再执行真实闭环；不能把合成探针或目录中的 `real-*` 名称当作真实数据准入证据。
-- 工作：接入公共桥接，补足所选依赖的授权准备与预算，调用 datasets.create/load/select 或对应新公共入口，验证实际固定来源与配置一致、恢复复用引用；不复制标准读取、股票池、特征、标签、Dataset writer 或因子算法。source quota/compliance 限制仍按 PREP-G04 拒绝，不要求移除限制绕过。
-- 验收：同配置保存/恢复得到相同真实 Dataset；A/B 上游选择不串用，current_restated 不能提升为 complete/PIT；失效/越权/源码漂移失败关闭；真实 Worker 与 Chrome 回读可操作。随后补 S05：直接消费该 Dataset 的公共 readiness 检查、覆盖/缺失/排除及阻断，登记真实下游运行的精确输入绑定，故障修复产生新输入而不改旧结果。未解除缺口前不宣称 S04/S05 完成。
-- 后续：INPUT-G03 因子桥接按 P03-S02 独立验收。FD-G01/02/03、PREP-G01/04 与首次非开发发布的 G01/npm 继续保留，不扩张为整阶段重写或模型/投资业务建设。
+- 核对相邻 WealthQuant editable 源码 commit、工作树摘要、开发依赖锁、当前公共 `Runner`、`Strategy.run(context)` 与 `strategy.catalog` 的不可变技术目录。
+- 盘点已有策略目录、策略代码身份与启停入口。定义一种受管策略制品的登记、安装或加载、入口解析和禁用，绑定代码身份、参数及业务归属。
+- 复用 P01 固定环境和权限。验收正确入口的只读发现、缺失/错误身份、禁用及路径限制。执行和回测按计划由后续轮次交付。
+- P03 的真实两因子和合成黄金证据可用于核对同一 Dataset 的只读消费。跨因子相关性由 WealthQuant 公共契约 `FACTOR-G02` 承接。[P03 阶段证据](wealth-os-factor-workbench-acceptance-evidence.json)
 
 后续可直接向 Codex 发出：
 

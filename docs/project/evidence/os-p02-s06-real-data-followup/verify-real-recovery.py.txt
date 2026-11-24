@@ -1,0 +1,15 @@
+from pathlib import Path
+import json,urllib.request
+q=Path('/private/tmp/wealth-os-p02-s06-resume-qa');o=Path('/private/tmp/wealth-os-p02-s06-resume');token=json.loads((q/'sessions.json').read_text())['admin'];base='http://127.0.0.1:8114/api/v1'
+def req(path):
+ with urllib.request.urlopen(urllib.request.Request(base+path,headers={'Authorization':'Bearer '+token}),timeout=45) as response:return json.load(response)
+initial=json.loads((o/'real-worker-preparation.json').read_text());failed_initial=json.loads((o/'real-failed-run.json').read_text());frozen=json.loads((o/'real-frozen-configuration.json').read_text());report_initial=json.loads((o/'real-input-inspection.json').read_text())
+recovered=req('/program-runs/a19b9763-499d-4ee4-8650-9f6a881bf646');old=req('/program-runs/'+initial['run']['run_id']);failed=req('/program-runs/'+failed_initial['run']['run_id']);current=req('/data/input-configurations/'+frozen['id']);report=req('/data/input-configurations/'+frozen['id']+'/inspection')
+assert recovered['run']['status']=='SUCCEEDED' and failed['run']['status']=='FAILED' and failed['result_projection'] is None
+assert recovered['input_snapshot']==initial['input_snapshot']==failed['input_snapshot']
+assert old['result_projection']==initial['result_projection']==recovered['result_projection']
+assert current['configuration_hash']==frozen['configuration_hash'] and report==report_initial
+for name,value in [('real-recovered-run.json',recovered),('real-recovered-inspection.json',report)]:
+ (o/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n')
+summary={'result':'passed','recovery_trigger':'真实 Chrome 日期组件和提交数据准备按钮生成新运行','new_run_id':recovered['run']['run_id'],'failed_run_id':failed['run']['run_id'],'failed_run_remains_failed':True,'failed_run_has_no_result':True,'original_success_preserved':True,'new_run_input_equals_original':True,'new_run_result_equals_original':True,'configuration_hash_preserved':True,'inspection_preserved':True,'version_id':recovered['result_projection']['version_id'],'plan_id':recovered['result_projection']['plan_id'],'error_is_automatically_retryable':False,'recovery_mode':'通过既有表单重新提交，未降低重试政策或改写终态'}
+(o/'real-recovery-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n');print(json.dumps(summary,ensure_ascii=False))

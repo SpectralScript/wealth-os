@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { factorComparisonHref } from "@/lib/api/factor-comparisons";
 import { useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -35,6 +36,10 @@ import {
   retryRun,
 } from "@/lib/api/program-runs";
 import { formatChinaDateTime } from "@/lib/time";
+
+import { FactorDiagnostics } from "@/features/factors/factor-diagnostics";
+import { FactorEvaluationExport } from "@/features/factors/factor-export-button";
+import { FactorEvaluationFacts } from "@/features/factors/factor-evaluation-facts";
 
 import { duration, Fact, failureMessage, RunPhase } from "./run-presenters";
 
@@ -266,7 +271,32 @@ export function RunDetailPanel({
               <Fact label="原始计划">{String(value.plan_id)}</Fact>
               <Fact label="物理记录">{String(value.physical_rows)} 行</Fact>
               <Fact label="授权回读"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=storage">查看固定数据版本</Link></Fact>
-            </dl> : <RiskValues value={value} />
+            </dl> : run.operation === "dataset.create" ? <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+              <Fact label="固定 Dataset">{String(value.dataset_id)}</Fact>
+              <Fact label="宿主输入配置">{String(value.configuration_id)}</Fact>
+              <Fact label="历史保真度">{String(value.history_mode)}</Fact>
+              <Fact label="冻结区间">{String(value.start)} 至 {String(value.end)}</Fact>
+              <Fact label="输入回读"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=inputs">回到输入配置核对固定 Dataset</Link></Fact>
+            </dl> : run.operation === "dataset.check" ? <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+              <div><dt>验证范围</dt><dd>所选股票池与特征；未运行模型或策略</dd></div>
+              <div><dt>公共门禁</dt><dd>{value.ready === true ? "已通过冻结策略" : "没有有效就绪回执"}</dd></div>
+              <div className="sm:col-span-2"><dt>固定 Dataset</dt><dd className="break-all font-mono text-xs">{String(value.dataset_id)}</dd></div>
+              <div className="sm:col-span-2"><dt>冻结策略</dt><dd className="break-all font-mono text-xs">{String(value.policy_hash)}</dd></div>
+              <div className="sm:col-span-2"><dt>来源快照</dt><dd className="break-all font-mono text-xs">{String(value.snapshot_id)}</dd></div>
+            </dl> : run.operation === "factor.evaluate" ? (
+              <>
+                <FactorEvaluationFacts result={value} />
+                {run.status === "SUCCEEDED" && run.has_result ? <Button asChild variant="outline" size="sm" className="w-fit"><Link href={factorComparisonHref(runId)}>用于比较</Link></Button> : null}
+                {result.isSuccess ? (
+                  <>
+                    <FactorEvaluationExport token={token} runId={runId} saved={result.data} />
+                    <FactorDiagnostics saved={result.data} />
+                  </>
+                ) : run.has_result ? (
+                  <p className="text-sm text-muted-foreground">读取原始结果后可查看预测有效性。</p>
+                ) : null}
+              </>
+            ) : <RiskValues value={value} />
           ) : (
             <EmptyState
               title={run.status === "SUCCEEDED" ? "展示投影缺失" : "尚无结果"}
@@ -300,7 +330,7 @@ export function RunDetailPanel({
             </dl>
           ) : (
             <p className="text-xs text-muted-foreground">
-              {run.operation === "data.prepare" ? "标准数据由 WealthQuant 持久保存；中断后从已冻结的原始计划恢复发布。" : run.persist_result
+              {run.operation === "dataset.check" ? "本次只验证固定输入，不证明标签成熟、完整市场覆盖或历史 PIT 可用性。" : run.operation === "dataset.create" ? "Dataset 由 WealthQuant 保存；宿主登记不可变配置与固定输入编号，研究质量仍需单独核验。" : run.operation === "data.prepare" ? "标准数据由 WealthQuant 持久保存；中断后从已冻结的原始计划恢复发布。" : run.persist_result
                 ? "尚未登记长期结果引用。"
                 : "本次未申请长期保存；中断后只能按输入重跑。"}
             </p>

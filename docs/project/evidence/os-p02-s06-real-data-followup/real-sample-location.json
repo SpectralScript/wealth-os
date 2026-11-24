@@ -1,0 +1,177 @@
+{
+  "persistent_workspace": "/Users/dengcy/Code/wealth-atlas/wealth-os/var/data/wealth-quant/acceptance/os-p02-s06-20261024",
+  "credential_values_included": false,
+  "public_whole_workspace_copy": true,
+  "observations": {
+    "a": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-os/var/data/wealth-quant/acceptance/os-p02-s06-20261024/a",
+      "plan_id": "sha256:55c2b9e298e4cfba713dd92d09d1327cd8def8d3d5a8437fa9fb566df019c0aa",
+      "plan": {
+        "schema_version": "wealth-quant.raw-read-plan/v2",
+        "namespace": "sha256:6c13be33e95df7f5bcdd1cccc37ef2bd35497f4cc5748fe21835705a6aaeeadb",
+        "request": {
+          "data_name": "daily_prices",
+          "entities": [
+            "000001.SZ"
+          ],
+          "start": "2026-09-01",
+          "end": "2026-09-04"
+        },
+        "slices": [
+          {
+            "record": {
+              "schema_version": "wealth-quant.raw-coverage/v2",
+              "namespace": "sha256:6c13be33e95df7f5bcdd1cccc37ef2bd35497f4cc5748fe21835705a6aaeeadb",
+              "scope": {
+                "data_name": "daily_prices",
+                "entities": [
+                  "000001.SZ"
+                ],
+                "start": "2026-09-01",
+                "end": "2026-10-01"
+              },
+              "snapshot_id": "sha256:f83cc056a5efb96c895b082c05ec001c5f995df174e7927f187c05fb77b1604f",
+              "observed_at": "2026-10-24T13:47:41.514558+00:00",
+              "policy": {
+                "data_name": "daily_prices",
+                "entity_field": "ts_code",
+                "time_field": "trade_date",
+                "primary_key": [
+                  "ts_code",
+                  "trade_date"
+                ],
+                "partitions": [
+                  {
+                    "name": "month",
+                    "source_field": "trade_date",
+                    "transform": "month",
+                    "buckets": 0
+                  }
+                ],
+                "acquisition_unit": "month",
+                "timezone": "Asia/Shanghai",
+                "version": 1,
+                "allow_future": false
+              },
+              "completion": "bounded"
+            },
+            "scope": {
+              "data_name": "daily_prices",
+              "entities": [
+                "000001.SZ"
+              ],
+              "start": "2026-09-01",
+              "end": "2026-09-04"
+            }
+          }
+        ]
+      },
+      "version_id": "sha256:8d3ed708a80c130d6e6e691507612783974ae86ae78868408e5e93ccc34cbd77",
+      "files": 13,
+      "bytes": 49020,
+      "files_sha256": {
+        "raw-catalog/6c13be33e95df7f5bcdd1cccc37ef2bd35497f4cc5748fe21835705a6aaeeadb.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw-catalog/records.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw-catalog/coverage.sqlite3": "3b26c60e7b60f691ef45825ae0bd8f529b9ab0122401dc8bc0829a58154df247",
+        "raw-catalog/records/ca4a941cfd71f6e7ca2ca38d70dbcc8155f180670aceaa5d52672544372afc55.json": "ca4a941cfd71f6e7ca2ca38d70dbcc8155f180670aceaa5d52672544372afc55",
+        "raw-catalog/plans/55c2b9e298e4cfba713dd92d09d1327cd8def8d3d5a8437fa9fb566df019c0aa.json": "55c2b9e298e4cfba713dd92d09d1327cd8def8d3d5a8437fa9fb566df019c0aa",
+        "data/standard-materializations/a3d9829f24d40804f3256c54421aa1dd863a9b69f863790169ba7faaa595d388.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "data/standard-materializations/a3d9829f24d40804f3256c54421aa1dd863a9b69f863790169ba7faaa595d388.json": "5e31ea533921dd0438ea8a66af98fe63c087b2e61e81200627b2dd0327d63f55",
+        "data/versions/sha256/05/05bdfdc9f25b1f10234faf361f6dca269465fb42e6d618a3d2abf279abb999d3.json": "250742fa6fc35bc0277c6fcca9777c0cd978735316ab0710413af24f0f71a96a",
+        "data/versions/sha256/8d/8d3ed708a80c130d6e6e691507612783974ae86ae78868408e5e93ccc34cbd77.json": "90ba55bc7d43713fab9c69d60fd1238ee1980e394ab9a83958e47362ceb7c538",
+        "data/blobs/sha256/92/92d065a229e1c16044c27f2ad83770651115bca50fb5457aca22c986e2169aac.blob": "92d065a229e1c16044c27f2ad83770651115bca50fb5457aca22c986e2169aac",
+        "data/blobs/sha256/30/30308c268578975f2e71995f68cbc7321abf9387c4bf49b7f5dea564eb31df81.blob": "30308c268578975f2e71995f68cbc7321abf9387c4bf49b7f5dea564eb31df81",
+        "data/blobs/sha256/0a/0a886f7029818ebe9f79413b50aa4951cab6c93dc74ead628225addab5c1332d.blob": "0a886f7029818ebe9f79413b50aa4951cab6c93dc74ead628225addab5c1332d",
+        "data/sources/sha256/f8/f83cc056a5efb96c895b082c05ec001c5f995df174e7927f187c05fb77b1604f.json": "358aed463f634eaaae5458cd8caefced292821e8f71d4830862196cdc8b66c7d"
+      }
+    },
+    "b": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-os/var/data/wealth-quant/acceptance/os-p02-s06-20261024/b",
+      "plan_id": "sha256:9b9e3b86b1b68ac5ea04f5243d6aa1d0b839e67a6a5127f1d0233dc0e368f0f8",
+      "plan": {
+        "schema_version": "wealth-quant.raw-read-plan/v2",
+        "namespace": "sha256:6c13be33e95df7f5bcdd1cccc37ef2bd35497f4cc5748fe21835705a6aaeeadb",
+        "request": {
+          "data_name": "daily_prices",
+          "entities": [
+            "000001.SZ"
+          ],
+          "start": "2026-09-01",
+          "end": "2026-09-04"
+        },
+        "slices": [
+          {
+            "record": {
+              "schema_version": "wealth-quant.raw-coverage/v2",
+              "namespace": "sha256:6c13be33e95df7f5bcdd1cccc37ef2bd35497f4cc5748fe21835705a6aaeeadb",
+              "scope": {
+                "data_name": "daily_prices",
+                "entities": [
+                  "000001.SZ"
+                ],
+                "start": "2026-09-01",
+                "end": "2026-10-01"
+              },
+              "snapshot_id": "sha256:7718b7a43dbc59f4d57bd8959eadb36937acc4efa62b8ac31a4dfb8e8e4e28f2",
+              "observed_at": "2026-10-24T13:55:30.660383+00:00",
+              "policy": {
+                "data_name": "daily_prices",
+                "entity_field": "ts_code",
+                "time_field": "trade_date",
+                "primary_key": [
+                  "ts_code",
+                  "trade_date"
+                ],
+                "partitions": [
+                  {
+                    "name": "month",
+                    "source_field": "trade_date",
+                    "transform": "month",
+                    "buckets": 0
+                  }
+                ],
+                "acquisition_unit": "month",
+                "timezone": "Asia/Shanghai",
+                "version": 1,
+                "allow_future": false
+              },
+              "completion": "bounded"
+            },
+            "scope": {
+              "data_name": "daily_prices",
+              "entities": [
+                "000001.SZ"
+              ],
+              "start": "2026-09-01",
+              "end": "2026-09-04"
+            }
+          }
+        ]
+      },
+      "version_id": "sha256:938ae25e4e9b6d3388eb1cd4b7d88ab90630236119d7780f7bdac8903b5531e1",
+      "files": 19,
+      "bytes": 56185,
+      "files_sha256": {
+        "raw-catalog/6c13be33e95df7f5bcdd1cccc37ef2bd35497f4cc5748fe21835705a6aaeeadb.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw-catalog/records.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw-catalog/coverage.sqlite3": "e66bb6e12e0f8f38eae59229716aa8441729cacea1af60da10717f2fdb734121",
+        "raw-catalog/records/ca4a941cfd71f6e7ca2ca38d70dbcc8155f180670aceaa5d52672544372afc55.json": "ca4a941cfd71f6e7ca2ca38d70dbcc8155f180670aceaa5d52672544372afc55",
+        "raw-catalog/records/5c17d862785f1e59af3bc52e53a9ff72d9cccd4964794d4995f5ee8c4b8c5be5.json": "5c17d862785f1e59af3bc52e53a9ff72d9cccd4964794d4995f5ee8c4b8c5be5",
+        "raw-catalog/plans/55c2b9e298e4cfba713dd92d09d1327cd8def8d3d5a8437fa9fb566df019c0aa.json": "55c2b9e298e4cfba713dd92d09d1327cd8def8d3d5a8437fa9fb566df019c0aa",
+        "raw-catalog/plans/9b9e3b86b1b68ac5ea04f5243d6aa1d0b839e67a6a5127f1d0233dc0e368f0f8.json": "9b9e3b86b1b68ac5ea04f5243d6aa1d0b839e67a6a5127f1d0233dc0e368f0f8",
+        "data/standard-materializations/a3d9829f24d40804f3256c54421aa1dd863a9b69f863790169ba7faaa595d388.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "data/standard-materializations/3753c98aae00d1ebb636e01f00c47345bf12047655e30ef2a7b6ee1f72f2304c.json": "558d0a96f6fbee4d0835ddf701638897448c1f324dd8cfca4b8822f97f072751",
+        "data/standard-materializations/3753c98aae00d1ebb636e01f00c47345bf12047655e30ef2a7b6ee1f72f2304c.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "data/standard-materializations/a3d9829f24d40804f3256c54421aa1dd863a9b69f863790169ba7faaa595d388.json": "5e31ea533921dd0438ea8a66af98fe63c087b2e61e81200627b2dd0327d63f55",
+        "data/versions/sha256/93/938ae25e4e9b6d3388eb1cd4b7d88ab90630236119d7780f7bdac8903b5531e1.json": "4fc1ac6d01c5b4773ddbaf66189229ea7af0a9f60df664fa654883f26a206baa",
+        "data/versions/sha256/05/05bdfdc9f25b1f10234faf361f6dca269465fb42e6d618a3d2abf279abb999d3.json": "250742fa6fc35bc0277c6fcca9777c0cd978735316ab0710413af24f0f71a96a",
+        "data/versions/sha256/8d/8d3ed708a80c130d6e6e691507612783974ae86ae78868408e5e93ccc34cbd77.json": "90ba55bc7d43713fab9c69d60fd1238ee1980e394ab9a83958e47362ceb7c538",
+        "data/blobs/sha256/92/92d065a229e1c16044c27f2ad83770651115bca50fb5457aca22c986e2169aac.blob": "92d065a229e1c16044c27f2ad83770651115bca50fb5457aca22c986e2169aac",
+        "data/blobs/sha256/30/30308c268578975f2e71995f68cbc7321abf9387c4bf49b7f5dea564eb31df81.blob": "30308c268578975f2e71995f68cbc7321abf9387c4bf49b7f5dea564eb31df81",
+        "data/blobs/sha256/0a/0a886f7029818ebe9f79413b50aa4951cab6c93dc74ead628225addab5c1332d.blob": "0a886f7029818ebe9f79413b50aa4951cab6c93dc74ead628225addab5c1332d",
+        "data/sources/sha256/f8/f83cc056a5efb96c895b082c05ec001c5f995df174e7927f187c05fb77b1604f.json": "358aed463f634eaaae5458cd8caefced292821e8f71d4830862196cdc8b66c7d",
+        "data/sources/sha256/77/7718b7a43dbc59f4d57bd8959eadb36937acc4efa62b8ac31a4dfb8e8e4e28f2.json": "b2aa57ed9228abf86045fa13db687e65f75f0f0e6258c74aec42717510e117e0"
+      }
+    }
+  }
+}

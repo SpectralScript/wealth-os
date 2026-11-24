@@ -13,6 +13,7 @@ class DataPreparationCreate(BaseModel):
     start: date
     end: date
     shared: bool = Field(default=False, strict=True)
+    plan_ids: dict[str, str] | None = Field(default=None, max_length=4)
 
 
 class DataPreparationSourceRead(BaseModel):

@@ -14,7 +14,8 @@
         "pids": 32,
         "scratch_mb": 32,
         "output_bytes": 32768,
-        "slots": 2
+        "slots": 2,
+        "file_bytes": 8388608
       },
       "execution_policy": {
         "max_attempts": 2,
@@ -45,7 +46,104 @@
         "pids": 32,
         "scratch_mb": 32,
         "output_bytes": 32768,
-        "slots": 2
+        "slots": 2,
+        "file_bytes": 8388608
+      },
+      "execution_policy": {
+        "max_attempts": 2,
+        "retry_codes": [
+          "worker_lease_expired",
+          "execution_timeout",
+          "capacity_unavailable"
+        ],
+        "recovery_reads": 2,
+        "backoff_seconds": 5
+      },
+      "scope": "source_development",
+      "dependency_mode": "source",
+      "python": "3.12.13",
+      "platform": "linux-aarch64",
+      "wealth_quant_version": "0.2.0"
+    },
+    {
+      "dispatch_enabled": true,
+      "operation": "dataset.create",
+      "isolation": {
+        "engine": "docker",
+        "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+        "wall_seconds": 60,
+        "cpu_seconds": 10,
+        "cpus": 1,
+        "memory_mb": 256,
+        "pids": 32,
+        "scratch_mb": 32,
+        "output_bytes": 32768,
+        "slots": 2,
+        "file_bytes": 8388608
+      },
+      "execution_policy": {
+        "max_attempts": 2,
+        "retry_codes": [
+          "worker_lease_expired",
+          "execution_timeout",
+          "capacity_unavailable"
+        ],
+        "recovery_reads": 2,
+        "backoff_seconds": 5
+      },
+      "scope": "source_development",
+      "dependency_mode": "source",
+      "python": "3.12.13",
+      "platform": "linux-aarch64",
+      "wealth_quant_version": "0.2.0"
+    },
+    {
+      "dispatch_enabled": true,
+      "operation": "dataset.check",
+      "isolation": {
+        "engine": "docker",
+        "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+        "wall_seconds": 60,
+        "cpu_seconds": 10,
+        "cpus": 1,
+        "memory_mb": 256,
+        "pids": 32,
+        "scratch_mb": 32,
+        "output_bytes": 32768,
+        "slots": 2,
+        "file_bytes": 8388608
+      },
+      "execution_policy": {
+        "max_attempts": 2,
+        "retry_codes": [
+          "worker_lease_expired",
+          "execution_timeout",
+          "capacity_unavailable"
+        ],
+        "recovery_reads": 2,
+        "backoff_seconds": 5
+      },
+      "scope": "source_development",
+      "dependency_mode": "source",
+      "python": "3.12.13",
+      "platform": "linux-aarch64",
+      "wealth_quant_version": "0.2.0"
+    },
+    {
+      "dispatch_enabled": true,
+      "operation": "factor.evaluate",
+      "isolation": {
+        "engine": "docker",
+        "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+        "wall_seconds": 60,
+        "cpu_seconds": 10,
+        "cpus": 1,
+        "memory_mb": 256,
+        "pids": 32,
+        "scratch_mb": 32,
+        "output_bytes": 32768,
+        "slots": 2,
+        "file_bytes": 8388608
       },
       "execution_policy": {
         "max_attempts": 2,

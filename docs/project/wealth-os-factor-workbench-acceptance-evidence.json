@@ -1,0 +1,171 @@
+{
+  "schema_version": "wealth-os.factor-workbench-acceptance/v1",
+  "round": "OS-P03-S07",
+  "phase": "OS-P03",
+  "phase_complete": true,
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+    "existing_changed_paths": 576
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "source_dirty": true,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "wealth_quant_worktree_changed_paths": 62,
+  "prerequisites": {
+    "OS-P03-S01": {
+      "evidence_sha256": "d207142c033e12a1b49b5fb3a634c7b00e6dc0305767c46826fe91e6bd67e2a2",
+      "verified_evidence_files": 14,
+      "verified_archive_files": 0
+    },
+    "OS-P03-S02": {
+      "evidence_sha256": "14dd85eeb93ee82bbb40ee261efa811694ff8abec1f0de0e59ea8b55515d8246",
+      "verified_evidence_files": 7,
+      "verified_archive_files": 212
+    },
+    "OS-P03-S03": {
+      "evidence_sha256": "513c7fb013bc04a580e1fcd40685ac3c0b09cdc3d2d39b9cf2775ad0fa9b4048",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S04": {
+      "evidence_sha256": "7658606622aa18541b04531339df6cf7b232acbb133105df9d582a8671346f03",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S05": {
+      "evidence_sha256": "b75e7d286e34dd3bdce61a2920f61c2185677be948241cdf34d5b8c63dca3b97",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 12
+    },
+    "OS-P03-S06": {
+      "evidence_sha256": "8d4f931ec9325d774a154c112da72aef6371dc922b5c92d927970556e34d1a46",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 111
+    }
+  },
+  "archive": "var/data/wealth-quant/acceptance/os-p03-s07-factor-workbench-20261124",
+  "archive_file_count": 161,
+  "browser_downloads": {
+    "real-export": {
+      "sha256": "dd0f7c510b572bae43f48c7aaa6164b72c945e67acf1ce948657e4ec214222cd",
+      "byte_count": 4966
+    },
+    "synthetic-export": {
+      "sha256": "c9bc1b4718ae24702803e19e0f48dae52c91c7a4d7c1d567f8926bb37904f96d",
+      "byte_count": 5026
+    },
+    "comparison-all-export": {
+      "sha256": "f5b508b7b545c13e0c5e6be27244084bfc15b705d7815a20c1e488e4b57b949c",
+      "byte_count": 3400
+    },
+    "comparison-filtered-export": {
+      "sha256": "6fe0a703f5e09a01d6e16039a433aac3d2c71b184f7534a4326d7440d8ac5916",
+      "byte_count": 2656
+    },
+    "mobile-comparison-export": {
+      "sha256": "6fe0a703f5e09a01d6e16039a433aac3d2c71b184f7534a4326d7440d8ac5916",
+      "byte_count": 2656
+    }
+  },
+  "independent_public_readbacks_equal": 3,
+  "chrome": {
+    "status": "passed",
+    "chrome": "158.0.8127.37",
+    "headless": true,
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "states": [
+      "LOADING",
+      "EMPTY",
+      "READY",
+      "BLOCKED",
+      "FAILED",
+      "RECOVERY"
+    ],
+    "checks": [
+      "桌面从因子目录进入授权来源，实际选择证券、日期、双因子与一日标签，冻结配置并经平台 Worker 构建 Dataset。",
+      "真实因子值分布显示 SVG，逐行核对公开数值与证券日期，缺失筛选呈现空态并能返回。",
+      "真实评估的 IC、分组毛收益图表与制品明细一致，下载重新查验权限。503 时显示恢复动作，重试取得完全一致的 JSON。",
+      "真实双因子比较的全部与筛选后指标逐项等于原制品，下载保留固定样本与原引用，手动保存视图成功。",
+      "方向及周期不可比均逐项说明并阻止下载。",
+      "移动 Chrome 读取合成 5 日黄金并保留单调性真零、排除日期和完整导出；恢复已保存筛选后的下载与桌面一致。",
+      "匿名及跨账号分别为 401、404，显示空态或权限失败且未出现下载入口。"
+    ],
+    "unexpected_console_errors": [],
+    "run_ids": {
+      "left": "9b04b66d-dd0c-4339-a38b-e6d504db90f4",
+      "right": "3f48e76a-62fd-453d-9f56-6afbba048106",
+      "synthetic_five": "87c9ef3b-3007-4c1b-b2b1-efcb641b128d",
+      "dataset_build": "550255ec-87ed-4e26-9c37-9583aed9ff46",
+      "preparation": "da9a6126-fab2-47db-9b0c-ad8417e44e7d"
+    }
+  },
+  "verification": {
+    "development_source_lock_and_golden": {
+      "status": "passed",
+      "offline": true,
+      "tests": 12
+    },
+    "api_regression": {
+      "tests": 85,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "web_vitest": {
+      "status": "passed",
+      "tests": 269,
+      "files": 58
+    },
+    "ruff": "passed",
+    "mypy": "passed",
+    "eslint": "passed",
+    "typescript": "passed",
+    "next_build": "passed",
+    "ci_policy": "passed",
+    "consumption_inventory": "passed",
+    "openapi_manifest_and_types": "passed"
+  },
+  "remaining": {
+    "FACTOR-G01": {
+      "owner": "WealthQuant",
+      "blocks": "补充未声明的公共单位和适用范围",
+      "phase_exit_blocked": false
+    },
+    "FACTOR-G02": {
+      "owner": "WealthQuant",
+      "blocks": "新增跨因子相关指标及其导出",
+      "phase_exit_blocked": false
+    },
+    "scope": "真实 5 日可比样本、完整历史 PIT、扩大股票池、成本滑点诊断、全量 API 和非开发发布待后续验收。"
+  },
+  "evidence_directory": "evidence/os-p03-s07",
+  "evidence_sha256": {
+    "browser-report.json": "ec3307c3bbecf81587181a7624f31a157af321f3cee4cb15371dd628173453de",
+    "cleanup.json": "7bb38d6e7672231e373ec88582fcac992d1188fdf89ee091171cbb4144da8912",
+    "desktop-filtered-export.png": "07b41278e9f228ae5d665dba1ecdf05d4a8b57d4778f329c4771a9fb2c09b6e4",
+    "desktop-real-diagnostics.png": "6890214d49c6109f2c2c66859e2d56bcb840a27dc10f8db720db046069cc8435",
+    "mobile-golden-missing.png": "cac910005218cf18d2d4dc8244623d55f73f63a866b1a5fdd996ef0690bb6ca5",
+    "mobile-saved-export.png": "cc226261c71629b1207b1e28f21f4c6d3a9e036107bf258606a0cf391b936e41",
+    "public-check.json": "b1e75a5053dbc663c8c2bcd98260d82a283cb98913b432485ca765fb7e7f9ed8"
+  },
+  "next_round": "OS-P04-S01"
+}

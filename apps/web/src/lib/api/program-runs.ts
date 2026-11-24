@@ -24,9 +24,11 @@ export function fetchRuns(
   status: string,
   before?: string,
   signal?: AbortSignal,
+  operation?: "factor.evaluate",
 ) {
   const query = new URLSearchParams({ limit: "20" });
   if (status !== "all") query.set("status", status);
+  if (operation) query.set("operation", operation);
   if (before) query.set("before", before);
   return getJson<RunPage>(`/api/v1/program-runs?${query}`, token, signal);
 }
@@ -94,8 +96,9 @@ export const restoreRunResult = (token: string, id: string, version: number) =>
     { expected_version: version },
     token,
   );
-export const readRunResult = (token: string, id: string) =>
+export const readRunResult = (token: string, id: string, signal?: AbortSignal) =>
   getJson<SavedResult>(
     `/api/v1/program-runs/${encodeURIComponent(id)}/result?max_bytes=32768`,
     token,
+    signal,
   );
