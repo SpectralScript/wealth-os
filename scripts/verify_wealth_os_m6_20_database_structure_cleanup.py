@@ -92,7 +92,7 @@ def main() -> int:
 
     migration_test = (ROOT / "apps/api/tests/test_migrations.py").read_text(encoding="utf-8")
     for marker in (
-        'FINAL_REVISION = "20261124_0146"',
+        'FINAL_REVISION = "20261125_0156"',
         "REMOVED_REDUNDANT_INDEXES",
         "REQUIRED_CURRENT_INDEXES",
     ):
@@ -109,7 +109,7 @@ def main() -> int:
         return 1
     print(
         "WealthOS M6.20 门禁通过：12 个失效/冗余索引与约束已清除，"
-        "10 个当前 ORM 索引已补齐，0127 清理约束保留，当前迁移 head 为 20261124_0146。"
+        "10 个当前 ORM 索引已补齐，0127 清理约束保留，当前迁移 head 为 20261125_0156。"
     )
     return 0
 

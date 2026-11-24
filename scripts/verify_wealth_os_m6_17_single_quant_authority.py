@@ -100,6 +100,7 @@ def validate() -> list[str]:
         "apps/api/app/infrastructure/wealth_quant/model_experiment.py",
         "apps/api/app/infrastructure/wealth_quant/model_baseline.py",
         "apps/api/app/infrastructure/wealth_quant/model_validation.py",
+        "apps/api/app/infrastructure/wealth_quant/portfolio_performance.py",
     }
     if set(direct_importers) != expected_importers:
         errors.append(

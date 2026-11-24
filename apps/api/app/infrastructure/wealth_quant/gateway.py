@@ -62,6 +62,9 @@ from app.application.quant_gateway import (
     QuantOptimizationResult,
     QuantPITSignalBacktestRequest,
     QuantPITSignalBacktestResult,
+    QuantPortfolioPerformanceRequest,
+    QuantPortfolioValuationRequest,
+    QuantPortfolioValuationResult,
     QuantQlibWorkflowRequest,
     QuantQlibWorkflowResult,
     QuantResearchRunResult,
@@ -77,6 +80,14 @@ from app.application.quant_gateway import (
     QuantVectorbtScreenRequest,
     QuantVectorbtScreenResult,
 )
+from app.domain.adjustment_proposals import (
+    AdjustmentAlternative,
+    AdjustmentConstraint,
+    AdjustmentInput,
+    AdjustmentNative,
+    AdjustmentResult,
+    Scenario,
+)
 from app.domain.fixed_backtest import ARTIFACT_KIND as BACKTEST_ARTIFACT_KIND
 from app.domain.fixed_backtest import (
     FixedBacktestCreate,
@@ -88,6 +99,8 @@ from app.domain.fixed_backtest import (
 from app.domain.model_baseline import ModelBaselineInput
 from app.domain.model_experiments import ModelExperimentPlan, ModelExperimentReceipt
 from app.domain.model_validation import ModelDevelopmentValidation, ModelValidationInput
+from app.domain.portfolio_risk import CASH_ASSET
+from app.domain.risk_execution import content_hash
 from app.domain.strategy_applications import (
     PortfolioInput,
     StrategyPolicySnapshot,
@@ -144,6 +157,7 @@ class WealthQuantGateway(QuantGateway):
             capabilities=(
                 "risk.calculate",
                 "risk.covariance",
+                "risk.close_covariance",
                 "artifact.risk",
                 "data.sources.catalog",
                 "data.fixed.browse",
@@ -155,6 +169,9 @@ class WealthQuantGateway(QuantGateway):
                 "factor.catalog",
                 "factor.evaluate",
                 "factor.values",
+                "portfolio.adjust",
+                "portfolio.value",
+                "portfolio.performance",
             ),
             schema_versions=MappingProxyType({"fact_ownership": "wealth-quant.fact-ownership/v2"}),
             optional_dependencies=MappingProxyType({}),
@@ -166,6 +183,56 @@ class WealthQuantGateway(QuantGateway):
 
     def require_compatible(self) -> QuantCompatibilityReport:
         return self.compatibility()
+
+    def evaluate_portfolio_performance(
+        self, request: QuantPortfolioPerformanceRequest
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.portfolio_performance import evaluate
+
+        self._require_risk_operation()
+        if request.source_identity != self._loaded_environment_id:
+            raise QuantGatewayIncompatibleError("基准版本的计算环境已变化，请重试。")
+        try:
+            result = evaluate(request)
+        except ImportError as error:
+            raise QuantGatewayDependencyError("组合绩效公共契约不可用，请同步源码。") from error
+        except (ValueError, TypeError, ArithmeticError) as error:
+            raise QuantGatewayInputError(str(error)) from error
+        self._require_risk_operation()
+        return result
+
+    def value_portfolio(
+        self, request: QuantPortfolioValuationRequest
+    ) -> QuantPortfolioValuationResult:
+        self._require_risk_operation()
+        if request.source_identity != self._loaded_environment_id:
+            raise QuantGatewayIncompatibleError("冻结价格来源与当前源码环境不一致。")
+        try:
+            from wealth_quant.portfolio import (
+                PortfolioState,
+                PortfolioValuationSnapshot,
+                build_portfolio_valuation,
+            )
+
+            state = PortfolioState.from_fixed_inputs(
+                portfolio_id=request.account_id,
+                as_of=request.valued_at,
+                price_data_version_id=request.price_version_id,
+                positions=request.positions,
+                cash=request.cash,
+                prices=request.prices,
+                attributes={"business_input_hash": request.business_input_hash},
+            )
+            snapshot = build_portfolio_valuation(state, base_currency=request.base_currency)
+            state_json, valuation_json = state.to_dict(), snapshot.to_dict()
+            PortfolioState.from_dict(state_json)
+            PortfolioValuationSnapshot.from_dict(valuation_json)
+        except ImportError as error:
+            raise QuantGatewayDependencyError("组合估值公共契约不可用，请同步源码。") from error
+        except (ValueError, TypeError, ArithmeticError) as error:
+            raise QuantGatewayInputError("固定账本与价格不满足 WealthQuant 估值契约。") from error
+        self._require_risk_operation()
+        return QuantPortfolioValuationResult(state_json, valuation_json)
 
     def _factor_metadata(self, read: Callable[[Any, str], T]) -> T:
         self._require_risk_operation()
@@ -896,6 +963,90 @@ class WealthQuantGateway(QuantGateway):
     def run_qlib_workflow(self, request: QuantQlibWorkflowRequest) -> QuantQlibWorkflowResult:
         raise QuantGatewayIncompatibleError("run_qlib_workflow 未准入；请按消费清单后续轮次接入。")
 
+    def propose_adjustments(self, inputs: AdjustmentInput) -> AdjustmentResult:
+        self._require_risk_operation()
+        try:
+            from wealth_quant.portfolio.adjustment import estimate_linear_rebalance_cost
+            from wealth_quant.portfolio.optimization import (
+                DeterministicMinimumVarianceOptimizer,
+                OptimizationRequest,
+                PortfolioOptimizationError,
+            )
+
+            securities = set(inputs.weights) - {CASH_ASSET}
+            covariance = {
+                asset: {key: inputs.covariance[asset][key] for key in securities}
+                for asset in securities
+            }
+            bounds = {
+                asset: (0.0, float(inputs.evidence.limits.single_security_weight))
+                for asset in securities
+            }
+            bounds[CASH_ASSET] = (0.0, float(inputs.policy.cash_ceiling))
+            alternatives = []
+            scenarios: tuple[tuple[Scenario, Decimal], ...] = (
+                ("minimum_variance", inputs.policy.turnover_ceiling),
+                ("limited_turnover", inputs.policy.limited_turnover_ceiling),
+            )
+            for scenario, turnover in scenarios:
+                request = OptimizationRequest(covariance, inputs.weights, bounds, float(turnover))
+                try:
+                    result = DeterministicMinimumVarianceOptimizer().optimize(request)
+                except PortfolioOptimizationError as error:
+                    if error.request_hash is None:
+                        raise
+                    alternatives.append(
+                        AdjustmentAlternative(
+                            scenario=scenario,
+                            request_hash=str(error.request_hash),
+                            constraints=[
+                                AdjustmentConstraint.model_validate(row, from_attributes=True)
+                                for row in error.constraint_evaluations
+                            ],
+                            failure_hash=str(error.failure_hash),
+                            reason_code=error.reason_code,
+                            reason=str(error),
+                        )
+                    )
+                    continue
+                cost = estimate_linear_rebalance_cost(
+                    request,
+                    result,
+                    equity=inputs.evidence.total_equity,
+                    rate_bps=inputs.policy.linear_cost_bps,
+                )
+                alternatives.append(
+                    AdjustmentAlternative(
+                        scenario=scenario,
+                        request_hash=str(request.request_hash),
+                        constraints=[
+                            AdjustmentConstraint.model_validate(row, from_attributes=True)
+                            for row in result.constraint_evaluations
+                        ],
+                        native=AdjustmentNative(
+                            optimization_hash=str(result.result_hash),
+                            cost_hash=str(cost.estimate_hash),
+                            optimizer=result.optimizer,
+                            objective_value=result.objective_value,
+                            annualized_volatility=result.annualized_volatility,
+                            turnover=result.turnover,
+                            weights=dict(result.weights),
+                            traded_notional=cost.traded_notional,
+                            estimated_cost=cost.estimated_cost,
+                        ),
+                    )
+                )
+            self._require_risk_operation()
+        except ImportError as error:
+            raise QuantGatewayDependencyError("调整建议的源码公共能力不可用。") from error
+        except (KeyError, TypeError, ValueError) as error:
+            raise QuantGatewayInputError("调整建议的固定矩阵、权重或约束无效。") from error
+        return AdjustmentResult(
+            input_hash="sha256:" + content_hash(inputs.model_dump(mode="json")),
+            alternatives=alternatives,
+            contract="wealth-os.adjustment-result/v1",
+        )
+
     def calculate_risk(self, request: QuantRiskRequest) -> QuantRiskResult:
         self._require_risk_operation()
         try:
@@ -1043,6 +1194,30 @@ class WealthQuantGateway(QuantGateway):
             raise QuantGatewayArtifactError("运行结果制品缺失或未通过完整性校验。") from error
         self._require_risk_operation()
         return value
+
+    def estimate_close_covariance(
+        self,
+        closes: Mapping[str, tuple[float, ...]],
+        *,
+        cash_asset_id: str,
+        minimum_observations: int,
+        source_identity: str,
+    ) -> Mapping[str, Mapping[str, float]]:
+        self._require_risk_operation()
+        if source_identity != self._loaded_environment_id:
+            raise QuantGatewayIncompatibleError("收盘价输入与当前计算环境不一致。")
+        try:
+            from wealth_quant.risk import estimate_portfolio_close_covariance
+
+            matrix = estimate_portfolio_close_covariance(
+                closes, minimum_observations=minimum_observations, cash_asset_id=cash_asset_id
+            )
+        except ImportError as error:
+            raise QuantGatewayDependencyError("收盘价风险公共契约不可用。") from error
+        except (ValueError, TypeError, ArithmeticError) as error:
+            raise QuantGatewayInputError("固定收盘价不足以估计有效的证券协方差。") from error
+        self._require_risk_operation()
+        return matrix
 
     def estimate_covariance(self, request: QuantCovarianceRequest) -> QuantCovarianceResult:
         raise QuantGatewayIncompatibleError(

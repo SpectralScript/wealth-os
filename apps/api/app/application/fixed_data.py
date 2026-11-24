@@ -38,6 +38,15 @@ class FixedDataCorruptionError(RuntimeError):
     """平台授权仍有效，但固定技术引用无法完整回读。"""
 
 
+def visible_fixed_data_reference(
+    session: Session, owner: str, reference_id: str
+) -> FixedDataAccessReference | None:
+    reference = session.get(FixedDataAccessReference, reference_id)
+    return (
+        reference if reference and (reference.shared or reference.owner_subject == owner) else None
+    )
+
+
 class FixedDataBrowser:
     def __init__(self, sessions: Callable[[], Session], gateway: QuantGateway, secret: str) -> None:
         self._sessions = sessions
@@ -183,10 +192,8 @@ class FixedDataBrowser:
     ) -> FixedDataAccessReference:
         self._require(principal)
         with self._sessions() as session:
-            reference = session.get(FixedDataAccessReference, reference_id)
-            if not reference or not (
-                reference.shared or reference.owner_subject == principal.subject
-            ):
+            reference = visible_fixed_data_reference(session, principal.subject, reference_id)
+            if reference is None:
                 raise CatalogNotFoundError("固定数据引用不存在或不可见。")
             session.expunge(reference)
             return reference

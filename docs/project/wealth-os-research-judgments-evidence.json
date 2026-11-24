@@ -1,0 +1,165 @@
+{
+  "schema_version": "wealth-os.research-judgments-acceptance/v1",
+  "round": "OS-P07-S02",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "branch": "feat/wealth-quant-integration",
+    "existing_s01_worktree_preserved": true,
+    "initial_changed_paths": 33
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "3c7b03caa3e65ddc634e4696b3418380f5ff14be3bf168cce939bd719303ff11",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+    "source_dirty": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "adjacent_worktree_unchanged": true,
+    "initial_changed_paths": 47,
+    "frozen_packages_audited": 107,
+    "source_development_tests": 12
+  },
+  "prerequisite": {
+    "round": "OS-P07-S01",
+    "manifest": "wealth-os-research-projects-evidence.json",
+    "manifest_sha256": "35bae7776ac559a52c26922bb3a8224c376f2e94bd87422579657339e33236af",
+    "files_verified": 8
+  },
+  "verification": {
+    "api": {
+      "tests": 121,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_tests": 285,
+    "ruff_mypy_lint_typecheck_build_policy": "passed",
+    "chrome": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "左侧证据入口可选择项目并进入对应区块。",
+        "桌面 Chrome 检查项目证据及假设的空态。",
+        "支持与反对分列并区分事实、推论和观点。来源不可用时保留人工说明，恢复后原材料入口恢复。",
+        "实际 API 拒绝已过期的输入，Chrome 原地修正期限后保存。受控时钟建立的既有版本在读回时显示已到期。",
+        "取代保留旧版及原因，可以直接回读后继版与反对证据。",
+        "窄屏 Chrome 验证键盘打开、取消后焦点返回、确认后展示证伪历史，页面无横向溢出。",
+        "另一只读账号无法读取项目证据或指定假设版本。"
+      ],
+      "errors": [],
+      "expectedStatuses": [
+        422
+      ],
+      "project_id": "de1de78b-c997-4e3b-afed-b7b48d7142af",
+      "evidence": [
+        {
+          "id": "38f5bd4f-cefc-4069-9302-a06abf301641",
+          "direction": "oppose",
+          "category": "opinion",
+          "source_id": "54f9db96-f9af-4af4-b48c-432f341878a0",
+          "known_at": "2026-10-31T00:30:00Z"
+        },
+        {
+          "id": "819f57c0-02fe-4de4-8dc6-b60bd9e23180",
+          "direction": "oppose",
+          "category": "inference",
+          "source_id": "604a3d62-3080-48c0-a940-d255bfab2077",
+          "known_at": "2026-10-31T00:30:00Z"
+        },
+        {
+          "id": "c8e371f9-aee1-4e8f-a3ce-9d9a74f1795d",
+          "direction": "support",
+          "category": "fact",
+          "source_id": "54f9db96-f9af-4af4-b48c-432f341878a0",
+          "known_at": "2026-10-31T00:30:00Z"
+        }
+      ],
+      "versions": [
+        {
+          "id": "2329e5f7-44ac-4f5d-92a1-60721b741b26",
+          "version": 2,
+          "status": "falsified",
+          "previous": "7706e14d-9819-437f-9a4e-4a6ae23a13dc",
+          "next": null,
+          "basis": "819f57c0-02fe-4de4-8dc6-b60bd9e23180",
+          "disposal_evidence": "819f57c0-02fe-4de4-8dc6-b60bd9e23180",
+          "expired_at": null
+        },
+        {
+          "id": "749e1d84-c330-4f0a-8545-5aa8b7b960ff",
+          "version": 1,
+          "status": "expired",
+          "previous": null,
+          "next": null,
+          "basis": null,
+          "disposal_evidence": null,
+          "expired_at": "2026-11-21T16:00:00Z"
+        },
+        {
+          "id": "7706e14d-9819-437f-9a4e-4a6ae23a13dc",
+          "version": 1,
+          "status": "superseded",
+          "previous": null,
+          "next": "2329e5f7-44ac-4f5d-92a1-60721b741b26",
+          "basis": "c8e371f9-aee1-4e8f-a3ce-9d9a74f1795d",
+          "disposal_evidence": "819f57c0-02fe-4de4-8dc6-b60bd9e23180",
+          "expired_at": null
+        }
+      ]
+    },
+    "isolated_runtime": {
+      "alembic_head": "20261125_0148",
+      "project_id": "de1de78b-c997-4e3b-afed-b7b48d7142af",
+      "evidence_count": 3,
+      "version_count": 3,
+      "resolved_sources": {
+        "zotero": "available",
+        "obsidian": "available"
+      },
+      "judgment_audit_counts": {
+        "research_evidence.added": 3,
+        "research_hypothesis.created": 3,
+        "research_hypothesis.falsified": 1,
+        "research_hypothesis.superseded": 1
+      },
+      "program_run_count": 0,
+      "historical_versions_chained": true
+    }
+  },
+  "boundaries": [
+    "Chrome 原材料使用合成定位，受控应用时钟建立到期历史。真实 Zotero 与 Obsidian 客户端及同步另验。",
+    "量化固定来源的授权失效与恢复由 API 回归覆盖，真实量化制品与 Worker 来源核验沿用 S01。",
+    "非开发 wheel/hash 和部署另验。"
+  ],
+  "next_round": "OS-P07-S03",
+  "evidence_files": {
+    "wealth-os-research-judgments.md": "5edd5dfc98f074066425165a56e2dee1393eac114738f2ffcce3e9f663fd7309",
+    "evidence/os-p07-s02/browser-report.json": "498af4eb4fc80e2a25a889a4c690837be672b462b204c89ff3d25fdfe61d56d9",
+    "evidence/os-p07-s02/cleanup.json": "7e19f41dd709922d9c26338a1dd6e1ab4d29a318be56793de187c6a069ec17c3",
+    "evidence/os-p07-s02/desktop-evidence.png": "746db31841002f31f2d86e126548f1bd7bc19f1edff248edd48c8ab3a8f3499e",
+    "evidence/os-p07-s02/mobile-falsified.png": "0518338622b42a1b7d598d58dffc54069a9cf5849140395fd57b539f92371bc2",
+    "evidence/os-p07-s02/qa-summary.json": "34b1b5489b5e6a84613106947e94dd614405a8a896d5fc4cb15536dca80582fc"
+  }
+}

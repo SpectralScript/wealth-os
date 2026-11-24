@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20261124_0146"
+FINAL_REVISION = "20261125_0156"
 PRE_CLEANUP_REVISION = "20260724_0092"
 
 LEGACY_TABLES = frozenset(
@@ -151,6 +151,17 @@ def _assert_pure_target_schema(database_path: Path) -> None:
         assert "model_comparisons" in tables
         assert "strategy_model_decisions" in tables
         assert {"automation_plans", "automation_occurrences"} <= tables
+        assert {
+            "research_projects",
+            "research_references",
+            "research_evidence",
+            "research_hypotheses",
+            "research_conclusions",
+            "research_event_candidates",
+            "portfolio_opening_facts",
+            "external_fact_imports",
+            "external_ledger_postings",
+        } <= tables
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         assert revision == (FINAL_REVISION,)
         assert not tables & LEGACY_TABLES
@@ -326,3 +337,49 @@ def test消费索引迁移不改写旧输入与运行终态(tmp_path: Path) -> N
             assert connection.execute(
                 "SELECT snapshot,status,input_json FROM program_runs"
             ).fetchone() == (snapshot, "SUCCEEDED", '{"原输入":true}')
+
+
+def test_研究迁移保留现有项目引用及撤回状态(tmp_path: Path) -> None:
+    database_path = tmp_path / "research-judgments.sqlite"
+    previous = "20261125_0147"
+    run_alembic(database_path, "upgrade", previous)
+    stamp = "2026-11-25 01:00:00"
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO users (id, email, display_name, password_hash, is_active, created_at, "
+            "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("owner", "owner@example.test", "样本用户", "unusable", True, stamp, stamp),
+        )
+        connection.execute(
+            "INSERT INTO research_projects (id, owner_user_id, request_key, title, focus, "
+            "question, scope, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            ("project", "owner", "fixture", "收录历史材料", "样本证券", "样本问题", "", stamp),
+        )
+        connection.execute(
+            "INSERT INTO research_references (id, project_id, reference_key, kind, title, "
+            "known_at, created_at, state, state_updated_at, uri) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "source",
+                "project",
+                "fixture",
+                "zotero",
+                "历史材料",
+                stamp,
+                stamp,
+                "withdrawn",
+                stamp,
+                "zotero://select/library/items/FIXTURE",
+            ),
+        )
+        records = connection.execute("SELECT * FROM research_references").fetchall()
+    run_alembic(database_path, "upgrade", "head")
+    with sqlite3.connect(database_path) as connection:
+        assert {"research_evidence", "research_hypotheses"} <= _tables(connection)
+        assert connection.execute("SELECT * FROM research_references").fetchall() == records
+        connection.execute("PRAGMA foreign_keys=ON")
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+    run_alembic(database_path, "downgrade", previous)
+    with sqlite3.connect(database_path) as connection:
+        assert not {"research_evidence", "research_hypotheses"} & _tables(connection)
+        assert connection.execute("SELECT * FROM research_references").fetchall() == records

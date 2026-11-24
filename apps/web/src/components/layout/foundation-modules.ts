@@ -30,9 +30,9 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     key: "research",
     title: "投资研究",
     workspaces: [
-      { value: "projects", label: "研究项目", href: "/research/projects", description: "管理研究问题、范围、版本与结论。" },
+      { value: "projects", label: "研究项目", href: "/research/projects", description: "围绕关注对象记录研究问题，关联材料和量化结果。" },
       { value: "materials", label: "材料", href: "/research/materials", description: "保存来源定位、可得时间和引用关系。" },
-      { value: "evidence", label: "证据", href: "/research/evidence", description: "维护支持、反对、可信度与冲突。" },
+      { value: "evidence", label: "证据", href: "/research/evidence", description: "记录支持与反对证据，区分事实、推论和观点。" },
       { value: "hypotheses", label: "假设", href: "/research/hypotheses", description: "记录期限、证伪条件和版本。" },
       { value: "events", label: "事件", href: "/research/events", description: "整理公告、财报、政策和监管事件。" },
       { value: "watchlists", label: "观察清单", href: "/research/watchlists", description: "维护研究范围与后续关注对象。" },
@@ -73,7 +73,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     workspaces: [
       { value: "issues", label: "风险事项", href: "/risk/issues", description: "跟踪阻断、影响范围和解除条件。" },
       { value: "alerts", label: "风险警报", href: "/risk/alerts", description: "查看集中度、流动性、回撤与异常变化。" },
-      { value: "exposures", label: "暴露与情景", href: "/risk/exposures", description: "核对因子、行业、币种与压力情景。" },
+      { value: "exposures", label: "暴露与情景", href: "/risk/exposures", description: "核对冻结估值的暴露、技术风险和业务阈值。" },
       { value: "exceptions", label: "风险例外", href: "/risk/exceptions", description: "保存理由、范围、期限和人工批准证据。" },
     ],
   },

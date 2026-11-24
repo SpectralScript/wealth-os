@@ -1,3 +1,4 @@
+from app.models.adjustment_proposal import AdjustmentProposal
 from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
 from app.models.automation_plan import AutomationOccurrence, AutomationPlan
 from app.models.broker import (
@@ -19,6 +20,8 @@ from app.models.corporate_action import (
     CorporateActionLotAllocation,
     InstrumentLifecycleEventApplication,
 )
+from app.models.decision_outcome import DecisionOutcome, DecisionOutcomeTrade
+from app.models.external_fact import ExternalFactImport, ExternalLedgerPosting
 from app.models.factor_comparison import FactorComparisonView
 from app.models.fixed_data import FixedDataAccessReference
 from app.models.fx_conversion import (
@@ -28,6 +31,7 @@ from app.models.fx_conversion import (
     FxConversionSubmission,
 )
 from app.models.input_configuration import InputConfiguration
+from app.models.investment_decision import Decision
 from app.models.job import JobRun, JobStep
 from app.models.ledger import (
     AccountLedgerSnapshot,
@@ -68,6 +72,9 @@ from app.models.portfolio import (
     RiskRule,
     TradeLotAllocation,
 )
+from app.models.portfolio_opening import PortfolioOpeningFact
+from app.models.portfolio_risk import PortfolioRiskAssessment, PortfolioRiskException
+from app.models.portfolio_valuation import PortfolioValuationRecord
 from app.models.program_run import ProgramRunRecord
 from app.models.rebalance import (
     RebalanceAdjustment,
@@ -78,6 +85,9 @@ from app.models.rebalance import (
     TargetPosition,
     TargetPositionFactorExposure,
 )
+from app.models.research_judgment import ResearchEvidence, ResearchHypothesis
+from app.models.research_project import ResearchProject, ResearchReference
+from app.models.research_synthesis import ResearchConclusion, ResearchEventCandidate
 from app.models.review import (
     DailyReview,
     DrawdownReview,
@@ -105,9 +115,17 @@ from app.models.workflow import (
 )
 
 __all__ = [
+    "ResearchConclusion",
+    "ResearchEventCandidate",
+    "ResearchEvidence",
+    "ResearchHypothesis",
+    "ResearchProject",
+    "ResearchReference",
     "InputConfiguration",
     "ModelComparison",
     "ModelExperiment",
+    "ExternalFactImport",
+    "ExternalLedgerPosting",
     "FactorComparisonView",
     "FixedDataAccessReference",
     "ProgramRunRecord",
@@ -164,6 +182,14 @@ __all__ = [
     "OrderPlan",
     "PerformanceDaily",
     "Portfolio",
+    "PortfolioOpeningFact",
+    "PortfolioValuationRecord",
+    "AdjustmentProposal",
+    "Decision",
+    "DecisionOutcome",
+    "DecisionOutcomeTrade",
+    "PortfolioRiskAssessment",
+    "PortfolioRiskException",
     "PortfolioLedgerSnapshot",
     "Position",
     "PositionLedgerSnapshot",

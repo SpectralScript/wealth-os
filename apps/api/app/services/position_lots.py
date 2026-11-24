@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Protocol
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -216,6 +217,35 @@ def _open_trade_lots(
     return allocations
 
 
+class ConsumableLot(Protocol):
+    @property
+    def remaining_quantity(self) -> Decimal: ...
+
+    @property
+    def remaining_cost_basis(self) -> Decimal: ...
+
+
+def plan_fifo_consumption[T: ConsumableLot](
+    lots: list[T], quantity: Decimal
+) -> list[tuple[T, Decimal, Decimal]]:
+    """按调用方给出的持仓批次时间顺序分配账面成本。"""
+    if sum((lot.remaining_quantity for lot in lots), ZERO) < quantity:
+        raise PositionLotError("持仓批次数量不足，无法按 FIFO 核销卖出成交。")
+    result: list[tuple[T, Decimal, Decimal]] = []
+    for lot in lots:
+        if quantity <= ZERO:
+            break
+        consumed = min(quantity, lot.remaining_quantity)
+        if consumed <= ZERO:
+            continue
+        cost = lot.remaining_cost_basis
+        if consumed < lot.remaining_quantity:
+            cost = (cost * consumed / lot.remaining_quantity).quantize(MONEY_QUANT)
+        result.append((lot, consumed, cost))
+        quantity -= consumed
+    return result
+
+
 def _close_trade_lots_fifo(
     db: Session,
     *,
@@ -241,25 +271,12 @@ def _close_trade_lots_fifo(
             .with_for_update()
         )
     )
-    available = sum((lot.remaining_quantity for lot in lots), ZERO)
-    if available < trade.quantity:
-        raise PositionLotError("持仓批次数量不足，无法按 FIFO 核销卖出成交。")
-
     allocations: list[TradeLotAllocation] = []
     remaining_quantity = trade.quantity
     remaining_proceeds = trade.gross_amount
     remaining_fee = trade.fee
-    for lot in lots:
-        if remaining_quantity <= ZERO:
-            break
-        quantity = min(remaining_quantity, lot.remaining_quantity)
+    for lot, quantity, cost_basis in plan_fifo_consumption(lots, trade.quantity):
         is_last = quantity == remaining_quantity
-        prior_lot_quantity = lot.remaining_quantity
-        cost_basis = (
-            lot.remaining_cost_basis
-            if quantity == prior_lot_quantity
-            else (lot.remaining_cost_basis * quantity / prior_lot_quantity).quantize(MONEY_QUANT)
-        )
         proceeds = (
             remaining_proceeds
             if is_last

@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from app.application.program_runs import ExecutionRecord
+from app.domain.adjustment_proposals import OPERATION as ADJUSTMENT_OPERATION
+from app.domain.adjustment_proposals import AdjustmentInput, validate_adjustment_result
 from app.domain.factor_execution import validate_factor_result
 from app.domain.fixed_backtest import ARTIFACT_KIND as BACKTEST_ARTIFACT_KIND
 from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
@@ -88,6 +90,9 @@ def validate_record_response(response: Any, record: ExecutionRecord) -> None:
     validate_response(
         response,
         set(values.get("weights", {})),
+        adjustment=AdjustmentInput.model_validate(values)
+        if record.run.runner.name == ADJUSTMENT_OPERATION
+        else None,
         preparation=values if record.run.runner.name == "data.prepare" else None,
         dataset=values if record.run.runner.name == "dataset.create" else None,
         dataset_check=values if record.run.runner.name == "dataset.check" else None,
@@ -111,6 +116,7 @@ def validate_response(
     response: Any,
     assets: set[str],
     *,
+    adjustment: AdjustmentInput | None = None,
     preparation: dict[str, Any] | None = None,
     dataset: dict[str, Any] | None = None,
     dataset_check: dict[str, Any] | None = None,
@@ -144,6 +150,15 @@ def validate_response(
         ):
             raise ValueError("宿主资源计量无效。")
         response = {key: value for key, value in response.items() if key != "runtime"}
+    if adjustment is not None and isinstance(response, dict) and set(response) == {"result"}:
+        validate_adjustment_result(response["result"], adjustment)
+        return
+    if (
+        adjustment is not None
+        and isinstance(response, dict)
+        and ("artifact_reference" in response or "artifact_payload" in response)
+    ):
+        raise ValueError("调整候选只允许固定的有界结果。")
     if isinstance(response, dict) and set(response) == {"artifact_reference"}:
         ref = response["artifact_reference"]
         kind = (
@@ -199,6 +214,8 @@ def validate_response(
         }
     ):
         return
+    if adjustment is not None:
+        raise ValueError("调整候选响应缺少固定结果。")
     expected = {
         "daily_variance",
         "annualized_volatility",

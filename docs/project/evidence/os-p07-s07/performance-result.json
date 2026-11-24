@@ -1,0 +1,118 @@
+{
+  "query": {
+    "portfolio_id": "8e37981c-f769-47d5-9dd4-d96a80c0b8f1",
+    "account_id": "8d32ce89-4972-4862-a750-8f9813caab43",
+    "start_valuation_id": "e1b89a6a-ef8e-40e3-9ab7-a621f503245e",
+    "end_valuation_id": "212d3597-fd1e-4bac-a5ae-14b0df9399ef",
+    "benchmark_reference_id": "6e02804c-d765-4738-9ca1-f2126e901110",
+    "benchmark_symbol": "SAMPLE-INDEX"
+  },
+  "facts": {
+    "batch_id": "a22d703c-dbfc-43d3-b4d2-0f7894b4eeb8",
+    "posting_id": "e00daa2c-0d45-4610-b152-5597c734b6dd",
+    "statement_sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+    "cash_flows": [
+      {
+        "row_number": 10,
+        "source_row_hash": "8f664780960e8de7f62ad3739cd98a7327a8e5f6bcc5f29efb0c4aea9a5f0245",
+        "cash_flow_type": "deposit",
+        "occurred_at": "2026-01-05T09:00:00+08:00",
+        "amount": "20000.0000"
+      }
+    ],
+    "trades": [
+      {
+        "row_number": 8,
+        "source_row_hash": "0fa1101c02a006a08b7389179323bb0ddaaac268ae5c40a9b1ff26388bcf64af",
+        "instrument_id": "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d",
+        "symbol": "SAMPLE-CN-STOCK",
+        "side": "buy",
+        "traded_at": "2026-01-05T10:15:00+08:00",
+        "quantity": "2.0000",
+        "price": "1510.0000",
+        "gross_amount": "3020.0000",
+        "commission": "5.0000",
+        "tax": "0.0000",
+        "other_fee": "0.0000"
+      },
+      {
+        "row_number": 9,
+        "source_row_hash": "08e5a416554219f6cc1595e9e15b29b64317f58a12049f6196234acba5582a9b",
+        "instrument_id": "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc",
+        "symbol": "SAMPLE-CN-ETF",
+        "side": "sell",
+        "traded_at": "2026-01-05T14:20:00+08:00",
+        "quantity": "100.0000",
+        "price": "4.1000",
+        "gross_amount": "410.0000",
+        "commission": "5.0000",
+        "tax": "4.1000",
+        "other_fee": "0.9000"
+      }
+    ],
+    "dividends": [
+      {
+        "row_number": 11,
+        "source_row_hash": "cec3acbffa78c365ed09234c31e2eeccf42578a97fda680bb07a14b1594eeaca",
+        "instrument_id": "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc",
+        "symbol": "SAMPLE-CN-ETF",
+        "recorded_on": "2026-01-05",
+        "actual_gross_cash": "100.0000",
+        "actual_tax": "20.0000"
+      }
+    ]
+  },
+  "benchmark": {
+    "reference_id": "6e02804c-d765-4738-9ca1-f2126e901110",
+    "version_id": "sha256:5043aede590954bd8dea70c9c3ed3a7235cb60816825a7977a210ded4d296fde",
+    "start": {
+      "symbol": "SAMPLE-INDEX",
+      "trade_date": "2026-01-02",
+      "known_at": "2026-01-02T08:00:00Z",
+      "close": "2000.0",
+      "query_hash": "sha256:84f5916ff70fd420057968806949a267775bff2a0b71c1f6d94b877c3dc20bac"
+    },
+    "end": {
+      "symbol": "SAMPLE-INDEX",
+      "trade_date": "2026-01-05",
+      "known_at": "2026-01-05T08:00:00Z",
+      "close": "2020.0",
+      "query_hash": "sha256:dc9d56e1f3ba1b90b4daa2390fb62e8c43174ac22ccfa5e2ff55b673971b1db7"
+    }
+  },
+  "source_identity": "sha256:c00eee2377d334e8f935337d0c1cba085c9bd9992fe95b6baeb4cf1585112be0",
+  "instrument_labels": {
+    "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "SAMPLE-CN-ETF",
+    "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "SAMPLE-CN-STOCK"
+  },
+  "start_at": "2026-01-02T23:59:59.999999+08:00",
+  "end_at": "2026-01-05T23:59:59.999999+08:00",
+  "result": {
+    "schema_version": "wealth-quant.portfolio-period-performance/v1",
+    "method": "modified_dietz_elapsed_time",
+    "start_valuation_hash": "sha256:f969d205c33b4e393fa165d8df8718a3db63c9c05557cd9e916f1ccbcc45c1d5",
+    "end_valuation_hash": "sha256:a24e8e5f9b1d2903e12cd3c86599ae3df9c7f7a90d637b473a36e91aea46344d",
+    "start_at": "2026-01-02T15:59:59.999999Z",
+    "end_at": "2026-01-05T15:59:59.999999Z",
+    "base_currency": "CNY",
+    "start_equity": "119180",
+    "end_equity": "139880",
+    "net_external_flow": "20000",
+    "weighted_capital": "123346.66666658950617283950617283950617283950617284",
+    "net_pnl": "700",
+    "portfolio_return": "0.005675062155446204928643503883544523905250698950905",
+    "benchmark_price_return": "0.01",
+    "excess_return": "-0.004324937844553795071356496116455476094749301049095",
+    "market_and_trade_pnl": {
+      "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "480",
+      "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "155"
+    },
+    "gross_dividend": "100",
+    "dividend_tax": "20",
+    "trading_commission": "10",
+    "trading_tax": "4.1",
+    "other_trading_fee": "0.9",
+    "input_hash": "sha256:9e038080dd9e1a583d953f180c9133aa5d0e3ce5f98af7db8d01a2a37dbebb40",
+    "performance_hash": "sha256:f5f0ceda1b1c83d62651cb4a1f6f30571d5d97a50df079691c6651ba6f3a1454"
+  }
+}

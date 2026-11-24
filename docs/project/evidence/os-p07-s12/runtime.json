@@ -1,0 +1,126 @@
+{
+  "mode": "source_development",
+  "synthetic_cny_account": true,
+  "alembic_head": "20261125_0156",
+  "scope": {
+    "portfolio_id": "2d20af32-a481-49fa-aa60-768cb56c4868",
+    "account_id": "9c4b7832-f070-4255-989d-7da837baaf5a"
+  },
+  "review_clock": "2026-11-26T00:01:00+08:00",
+  "confirmed_at": "2026-11-25T05:07:14.542362+08:00",
+  "trade_time": "2026-11-25T10:15:00+08:00",
+  "decided_before_trade": true,
+  "successful_platform_runs": {
+    "strategy": "93f5e20e-ae87-4167-9ea6-afc7998c8188",
+    "risk": "fe7d9d5f-548a-49c4-ac0c-4625ef27ec5b",
+    "adjustment": "f8cdea2d-437b-4547-9d48-e354f68bbd56",
+    "dataset": "8d496663-c7cd-4e7f-bf9f-905b2db1e805",
+    "preparation": "2c1adaa2-7afe-48c5-aa97-5cebb51214c8"
+  },
+  "reclaimed_containers": [
+    "strategy",
+    "risk",
+    "adjustment",
+    "dataset",
+    "preparation"
+  ],
+  "p04_strategy_hash": "sha256:75ada8e02a17ff35a3556355ba00b8e1c007d4b6fce2cd1174f48e8b8baa651b",
+  "artifact_hash": "sha256:fa261d3491d7f13db52b085ca1e0f5b4171324541f49083918acc9405475d113",
+  "fault": {
+    "run_id": "bcb15783-3b0d-4eb6-b09c-d1f87c76184b",
+    "stage": "isolated_executor_response",
+    "code": "input_invalid",
+    "result_saved": false,
+    "accept_rejected_status": 409,
+    "manual_decisions": [
+      "deferred",
+      "rejected"
+    ]
+  },
+  "entities": {
+    "research_project": "86d104e3-3b78-4274-9ec9-9f6146b0aa58",
+    "research_conclusion": "3dd00257-e457-431a-8ad1-07e8b449a517",
+    "fixed_valuation": "0084973b-ab9e-4e31-8ad3-41279d32251d",
+    "risk": "bf41b5a7-87c9-4a2a-ac5a-92dbc852a830",
+    "proposal": "ce9b2c9a-63a9-4aa1-8a9d-04d6fdcb81fd",
+    "accepted": "8a7de2ba-4a20-412a-9cdd-23730bbc6871",
+    "deferred": "e6755e5d-d88b-4b9a-b8bc-8aea08f9f8c8",
+    "rejected": "30366587-b697-4d3f-ad77-78cb3d1da87c",
+    "follow_up": "55ac97bc-e82b-4cd9-a12b-a80417c98d1a",
+    "outcome": "2f51c8da-2c86-4e3d-86ae-b789293871af",
+    "manual_outcome": "469df774-a8b6-41a6-a8ef-fcb67dc72fcb",
+    "final_review": "1e24f423-a818-4cf6-b4bd-a2e4a0fc1583"
+  },
+  "audit_actions": {
+    "research_project": [
+      "research_project.created"
+    ],
+    "research_conclusion": [
+      "research_conclusion.created",
+      "research_conclusion.approved"
+    ],
+    "fixed_valuation": [
+      "portfolio.valuation_frozen"
+    ],
+    "risk": [
+      "portfolio.risk_frozen",
+      "portfolio.risk_exception_approved"
+    ],
+    "proposal": [
+      "portfolio.adjustment_proposed"
+    ],
+    "accepted": [
+      "investment_decision.confirmed"
+    ],
+    "deferred": [
+      "investment_decision.confirmed",
+      "investment_decision.superseded"
+    ],
+    "rejected": [
+      "investment_decision.confirmed"
+    ],
+    "follow_up": [
+      "external_fact.imported",
+      "external_fact.confirmed",
+      "external_fact.reversed"
+    ],
+    "outcome": [
+      "decision_outcome.recorded"
+    ],
+    "manual_outcome": [
+      "decision_outcome.recorded"
+    ],
+    "final_review": [
+      "decision_outcome.recorded"
+    ]
+  },
+  "same_owner_audit": true,
+  "decision_evidence_hash": "sha256:5cec239c57a8232a7b928b2d15bcd6c2beb1dbedc347cf4ee328c9b48b4754fd",
+  "outcome_evidence_hashes": [
+    "sha256:bdf7ddde0bfd931a7aa9f629a8a30f5bace860a8de1cead320f17a1dd83d76c4",
+    "sha256:3b56a381b631f2571cccee4665c5b8b1f19992f2a9a32f69ad0c3c405cdc9399",
+    "sha256:00fd0cd04abdf1b88db87fe18909e6af94280df7b6018543f2f8602404a24a27"
+  ],
+  "confirmation_posting": "34977455-0943-4865-aa4d-faae1ccf98a3",
+  "confirmed_trade_row": 8,
+  "actual_valuation": "cffbcde6-9803-4c5d-b959-f184780b7dad",
+  "actual_valuation_hash": "sha256:0c41c7b6e194d3599655558bbb71108be3d2636fedfa19a5b75eb8b1506c53e8",
+  "statement_sha256": "1364c5e2d40c0dc7cbfa006807b64fe2fb4a75355e8ae9c0d33a20e80ada9b38",
+  "interval_performance_hash": "sha256:ef53fc0a4a68649d095b5e5dbced563fcfab3f78504abe24e76fab03cc0802d4",
+  "interval_performance_matches_s07": true,
+  "missing_benchmark_reference": "794309ce-7b41-418a-b566-2cd69bebe90e",
+  "confirmed_trade_reuse_after_reversal_status": 409,
+  "history_preserved_after_reversal": true,
+  "cross_account_http_404": [
+    "research",
+    "valuation",
+    "risk",
+    "proposal",
+    "decision",
+    "fact",
+    "review"
+  ],
+  "cash_restored": "117455.0000",
+  "orders_order_plans_trades": 0,
+  "program_runs_caused_by_manual_review": 0
+}

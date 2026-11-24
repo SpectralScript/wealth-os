@@ -94,6 +94,7 @@ S03 更新：唯一 Gateway 的候选风险调用已在隔离环境验收，生�
 | `transition_model` | `domain_io` / wealth-os | `OS 人工采用命令；技术 register_model 只做登记` | 停止旧 Approved 状态转换语义，先冻结治理归属后迁移；OS-P05-S05 / G05 |
 | `run_qlib_workflow` | `research` / wealth-quant | `QlibModelingRuntime.fit_predict` | 不恢复 QlibResearchAdapter；新 Dataset/provider 适配并验收 optional extra；OS-P05-S02 / G06 |
 | `calculate_risk` | `pure` / wealth-quant | `calculate_portfolio_risk` | 首个轻量样本，显式 daily/252/allow_short；数值与错误已实测；OS-P01-S03 / G00 |
+| `propose_adjustments` | `pure` / wealth-quant | `DeterministicMinimumVarianceOptimizer`、`estimate_linear_rebalance_cost` | OS-P07-S09 由平台 Worker 调用，固定风险矩阵、权重上限、两档换手及线性成本假设；建议与权限由 WealthOS 管理。 |
 | `estimate_covariance` | `pure` / wealth-quant | `estimate_shrunk_covariance` | 新增收益单位/频率字段应显式映射，不只看同名函数；OS-P07-S08 / G07 |
 | `calculate_tail_risk` | `pure` / wealth-quant | `calculate_historical_tail_risk` | 按固定收益矩阵/单位验收尾部口径；OS-P07-S08 / G07 |
 | `calculate_forward_risk` | `pure` / wealth-quant | `calculate_forward_scenario_risk` | 固定随机性/期限/路径预算，迁移默认参数与结果；OS-P07-S08 / G07 |

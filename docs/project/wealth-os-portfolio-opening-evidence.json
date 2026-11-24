@@ -1,0 +1,155 @@
+{
+  "schema_version": "wealth-os.portfolio-opening-acceptance/v1",
+  "round": "OS-P07-S04",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "branch": "feat/wealth-quant-integration",
+    "existing_s01_s02_s03_worktree_preserved": true,
+    "initial_changed_paths": 57
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "3c7b03caa3e65ddc634e4696b3418380f5ff14be3bf168cce939bd719303ff11",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+    "source_dirty": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "adjacent_worktree_unchanged": true,
+    "initial_changed_paths": 47,
+    "frozen_packages_audited": 107,
+    "source_development_tests": 12
+  },
+  "prerequisites": [
+    {
+      "round": "OS-P07-S01",
+      "manifest": "wealth-os-research-projects-evidence.json",
+      "manifest_sha256": "35bae7776ac559a52c26922bb3a8224c376f2e94bd87422579657339e33236af",
+      "files_verified": 8
+    },
+    {
+      "round": "OS-P07-S02",
+      "manifest": "wealth-os-research-judgments-evidence.json",
+      "manifest_sha256": "cf4cbe8ee6013d7681276589cc5b161f4095a26445b88e60bc508b11a81db86c",
+      "files_verified": 6
+    },
+    {
+      "round": "OS-P07-S03",
+      "manifest": "wealth-os-research-synthesis-evidence.json",
+      "manifest_sha256": "78a88bbf0a6bd9d5794601b1150b8ac7a26f1d72a17fc9c4ac6f79cb77e0d2f5",
+      "files_verified": 6
+    }
+  ],
+  "verification": {
+    "api": {
+      "tests": 129,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_tests": 288,
+    "ruff_mypy_lint_typecheck_build_policy": "passed",
+    "chrome": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "真实 Chrome 从空态新建真实组合，已有模拟对照组不出现在真实组合选择器。",
+        "桌面期初登记拒绝成本批次不守恒，保留表单，补齐第二批次后确认第 1 版。",
+        "现有持仓和开放成本批次可回链期初版本；保存研究目标后，同一真实持仓响应完全一致。",
+        "窄屏可键盘取消修正并返回焦点，随后确认第 2 版。第 1 版逐字段保持一致，持仓更新为 13。",
+        "另一个只读账号无法读取该真实账户的期初事实。"
+      ],
+      "errors": [],
+      "expectedStatuses": [
+        422
+      ],
+      "portfolio_id": "ee16505d-b73c-4617-9dd2-d95d28e559c5",
+      "account_id": "d89d334a-e2ad-4c58-97d8-3f231121a364",
+      "opening_versions": [
+        {
+          "id": "cef3820e-4753-40c5-bc28-651dd69fcdfb",
+          "version": 1
+        },
+        {
+          "id": "5d6a712c-433d-402c-82ed-bb60d359d9db",
+          "version": 2,
+          "previous_id": "cef3820e-4753-40c5-bc28-651dd69fcdfb"
+        }
+      ],
+      "target_reference": "472ecc83-88cd-4621-834d-2566032af812"
+    },
+    "isolated_runtime": {
+      "alembic_head": "20261125_0150",
+      "portfolio_id": "ee16505d-b73c-4617-9dd2-d95d28e559c5",
+      "account_id": "d89d334a-e2ad-4c58-97d8-3f231121a364",
+      "opening_versions": 2,
+      "cash_movements": [
+        {
+          "type": "opening_balance",
+          "amount": "117455.0000",
+          "opening_fact": "cef3820e-4753-40c5-bc28-651dd69fcdfb"
+        },
+        {
+          "type": "opening_correction",
+          "amount": "45.0000",
+          "opening_fact": "5d6a712c-433d-402c-82ed-bb60d359d9db"
+        }
+      ],
+      "balances": {
+        "currency": "CNY",
+        "cash_balance": "117500.0000",
+        "available_cash": "110012.0000"
+      },
+      "superseded_lots": 2,
+      "open_lots": 2,
+      "position_quantity": "13.0000",
+      "open_cost_basis": "19037.5000",
+      "target_id": "472ecc83-88cd-4621-834d-2566032af812",
+      "audit_counts": {
+        "portfolio.external_account_created": 1,
+        "portfolio.opening_confirmed": 1,
+        "portfolio.opening_corrected": 1
+      },
+      "no_run_or_order_side_effects": {
+        "orders": 0,
+        "trades": 0,
+        "program_runs": 0
+      }
+    }
+  },
+  "boundaries": [
+    "Chrome 使用合成账户及证券，真实券商账户和用户资金未纳入验收。",
+    "离线账单确认、对账及冲销待 S05，固定行情与估值待 S06。",
+    "期初是平台人工账本事务，不触发量化执行。非开发 wheel/hash 和部署另验。"
+  ],
+  "next_round": "OS-P07-S05",
+  "evidence_files": {
+    "wealth-os-portfolio-opening.md": "349abc32047393d502e6ec0d23e2f6ae96e637949f9bb50bcc5bc22159fe55af",
+    "evidence/os-p07-s04/browser-report.json": "53e008332a0db01dc54b153aa4fe3ce503d673fc906058b43d885752e28c53c8",
+    "evidence/os-p07-s04/cleanup.json": "13bfbd02f0cab1aafb0dfe43edb43316055b3dba6de499eb65786e2e294a4cea",
+    "evidence/os-p07-s04/desktop-confirmed-opening.png": "d8ce7b222d8fb756b2cfb228153692bb0adde6ffd9498fd20a4caca3eed29b2b",
+    "evidence/os-p07-s04/mobile-opening-correction.png": "d02763b87351526d9c64153e5a8a83cba57f628c037c7d27520e7e38e33fc517",
+    "evidence/os-p07-s04/qa-summary.json": "506a29924ac7e07199a0584818023378dc1866247cf58cd7ff3ebd3b028c8cb7"
+  }
+}

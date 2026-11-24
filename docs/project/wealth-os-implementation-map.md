@@ -84,9 +84,9 @@
 
 可复用：ResearchRun、RunArtifact、新闻、来源文档、自选列表、研究数据上下文、因子发布和现有工作区投影。
 
-主要差距：没有 ResearchProject、MaterialReference、Evidence、Hypothesis、ResearchConclusion 的正式事实模型；当前“证据与假设”主要是运行上下文展示，不足以承担研究治理；缺少 Zotero/Obsidian 连接。
+主要差距：P07-S01 已保存私有 ResearchProject 和 ResearchReference，已支持手工登记 Zotero/Obsidian 定位。P07-S02 已接入 Evidence 与 Hypothesis。P07-S03 已接入结论与人工事件候选，外部同步和自动健康检查按后续轮次接入。
 
-处置：先建新研究聚合与兼容引用，不把 ResearchRun 直接改名冒充 ResearchProject。
+处置：项目关联原材料及固定 ProgramRun，证据与假设消费已有引用。
 
 ### 量化分析（QNT）：STRONG/PARTIAL
 
@@ -108,6 +108,10 @@
 
 ### 组合管理（PTF）：STRONG/PARTIAL
 
+S06 的 `/portfolio/performance` 读本人账户的不可变估值回执。平台授予并冻结账本、日行情和本币汇率输入，数值由唯一 Gateway 调用 WealthQuant 返回。[固定组合估值](wealth-os-portfolio-valuation.md)
+
+S07 从同一工作区消费两端估值、已确认账单及固定指数点位。平台保存现有凭据并校验区间连续性，绩效与金额归因由 WealthQuant 公共契约生成。[固定区间绩效](wealth-os-portfolio-performance.md)
+
 当前锚点：
 
 - `apps/api/app/models/portfolio.py`、`ledger.py`、`policy.py`、`rebalance.py`
@@ -122,6 +126,8 @@
 处置：先建立可信组合和只读/手工事实，再把 RebalanceProposal 改造成不依赖订单的 AdjustmentProposal 语义。
 
 ### 风险管理（RSK）：STRONG/PARTIAL
+
+S08 用固定估值、日历和价格窗口调用现有风险 Worker，保存独立的业务阈值与人工例外。缺少技术结果或账本版本失效时阻断处置。[组合风险与处置](wealth-os-portfolio-risk.md)
 
 当前锚点：
 
@@ -148,9 +154,9 @@
 
 可迁移：建议计算、风险检查、审批记录、计划/实际差异和外部成交事实的部分数据。
 
-主要差距：没有 Decision/DecisionItem/DecisionEvidence/DecisionOutcome 聚合；现有 OrderPlan/Order/Trade 以交易执行为中心，不符合最终产品；没有机会管理、证据完整性、选项比较、决策快照和外部手工交接模型。
+主要差距：正式决定、冻结证据和逐行执行核验已接入。跨阶段代表性验收留待 S12。
 
-处置：当前代码已建立 `/decisions/proposals` 与 `/decisions/external-facts` 工作区；新建 Decision 领域，不在 Order 模型上继续叠加产品语义。历史订单只读迁移为外部事实或档案。
+处置：`/decisions/proposals`、`/decisions/records` 和 `/decisions/external-facts` 提供候选、人工决定及外部事实的入口。历史订单继续按只读事实或档案处理。
 
 ### 复盘（REV）：PARTIAL
 
@@ -163,7 +169,7 @@
 
 可复用：日/周/月、交易、回撤、错误复盘，绩效和归因结果。
 
-主要差距：没有统一 Review 聚合与 Decision 引用；“当时可知”快照、过程归因、反事实、模型回看、事件复盘和改进行动到 Task 的闭环不完整。
+主要差距：固定决定复盘已回链原输入、已确认成交和改进行动。跨周期统一复盘、反事实、模型回看和任务调度仍待各自轮次。
 
 处置：保留历史具体 review 表只读兼容，先建立统一 read model，再决定合并或迁移。
 
@@ -249,13 +255,13 @@ S09 在同一表补创建时间与本人排序索引（`20261024_0132`），提�
 | 目标事实组 | 唯一 owner | 目标聚合摘要 | 当前结论 |
 | --- | --- | --- | --- |
 | 数据与证券参考 | 数据管理 | DataAsset、Source、DatasetSnapshot、数据质量、血缘和参考身份 | 当前实现在 WealthOS；目标技术 owner 为 WealthQuant，WealthOS 保留平台配置、引用和投影 |
-| 研究证据 | 投资研究 | ResearchProject、MaterialReference、Evidence、Hypothesis、ResearchConclusion | 缺失；ResearchRun/SourceDocument 不是研究聚合 |
+| 研究证据 | 投资研究 | ResearchProject、MaterialReference、Evidence、Hypothesis、ResearchConclusion | P07 已验收项目、材料与量化制品引用、证据、假设、结论版本及人工事件候选 |
 | 量化技术定义、运行与结果 | WealthQuant | StrategyVersion、FactorVersion、Experiment、BacktestRun、ModelEvaluation、Artifact | 部分；技术计算和制品只由基础库产生，平台通过 QuantGateway 调用与引用 |
 | 量化工作区与治理 | WealthOS 平台 | QuantProject、业务配置、成员权限、人工采用记录 | 缺失目标项目模型；平台只管理业务关系与采用，页面框架不代表已经持久化 |
-| 账户、持仓与交易事实 | 组合管理 | Portfolio、Account、Position、Transaction、Valuation/PerformanceSnapshot | 部分；消除当前值、快照和外部输入的重复事实 |
-| 风险结果 | 风险管理 | RiskDefinition、RiskSnapshot、RiskIssue、RiskAlert、RiskException | 部分；从 portfolio/order 语义迁出 |
-| 建议、决策与外部事实 | 投资决策 | AdjustmentProposal、Decision、ExternalFactImport、ReconciliationIssue | 缺失；RebalanceProposal/OrderPlan/WorkflowApproval 不能冒充 Decision |
-| 复盘 | 复盘 | Review、AttributionFinding、ImprovementAction | 部分；组合数值只按版本引用 |
+| 账户、持仓与交易事实 | 组合管理 | Portfolio、Account、Position、Transaction、Valuation/PerformanceSnapshot | P07 已验收 CNY 账户期初、离线账单确认与冲销、固定估值和单份连续账单绩效 |
+| 风险结果 | 风险管理 | RiskDefinition、RiskSnapshot、RiskIssue、RiskAlert、RiskException | P07 已验收固定估值的风险暴露、技术结果、业务阈值和限期例外 |
+| 建议、决策与外部事实 | 投资决策 | AdjustmentProposal、Decision、ExternalFactImport、ReconciliationIssue | 固定调整建议、正式决定、外部事实、对账和逐行结果核验已接入 |
+| 复盘 | 复盘 | Review、AttributionFinding、ImprovementAction | P07 已验收正式决定关联成交、冻结归因、偏差、追加复核及人工改进行动 |
 | 用户任务 | 任务管理 | Task、WaitingReason、ConfirmationRequest、RecoveryAction | 部分；已有纯领域契约，持久化/API 与独立 Confirmation 生命周期留到对应轮次，WorkflowTask 只作迁移来源 |
 | 程序运行 | 任务管理 | ProgramRun、RunStep、Finding、ArtifactReference、Attempt | 部分；风险 ProgramRun/attempt 持久化、API、平台 Worker、恢复与基本控制台已接通；RunStep 和跨领域七视图待后续轮次，旧 run 仍只作迁移来源 |
 | 连接 | 连接管理 | Connection、Capability、AuthorizationReference、HealthCheck、SyncCursor | 缺失；Source 部分复用，BrokerConnection 不复用 |
@@ -273,11 +279,11 @@ S09 在同一表补创建时间与本人排序索引（`20261024_0132`），提�
 | `/home` | 当前可信工作台投影 | 保持 canonical；补齐最终五状态与统一待处理语义 |
 | `/workflows` | 旧 WorkflowCenter | 已物理删除且不重定向；后端 API/service/schema 也已删除，Workflow ORM/表只待一次性审计迁移后删除 |
 | `/markets`、`/instruments`、`/watchlists`、`/news` | 旧根页面已删除，证券详情已迁到 `/research/instruments/[marketCode]/[symbol]` | 在当前研究工作区内接入正式对象与证据 |
-| `/research/[workspace]`、`/quant/[workspace]` | 已拆为研究与量化两套 canonical 领域入口 | 接入项目、实验、材料、证据和结论 |
-| `/portfolio/[workspace]`、`/risk/[workspace]`、`/decisions/[workspace]` | canonical 模块与工作区框架已建立，`/trading` 页面前缀已删除 | 接入组合事实、风险、建议、本人决定和外部事实 |
-| `/decisions/proposals`、`/decisions/external-facts` | 未来建议/Decision 与只读外部事实入口 | 保持具体工作区 canonical；`/decisions` 仅作导航容器，补正式聚合与对账 |
+| `/research/[workspace]`、`/quant/[workspace]` | 研究项目、材料、证据和结论通过研究入口管理，量化制品从原运行获得 | 保留两套 canonical 领域入口及固定结果回链 |
+| `/portfolio/[workspace]`、`/risk/[workspace]`、`/decisions/[workspace]` | 组合事实、风险、建议、本人决定和外部事实已接入 | 保留各业务 owner 的 canonical 工作区 |
+| `/decisions/proposals`、`/decisions/records`、`/decisions/external-facts` | 建议、正式人工决定与离线外部事实入口 | 可从正式决定进入复盘并回读已确认成交 |
 | `/settings/connections` | 当前连接入口与授权边界壳层 | 保持 canonical；补 Connection 列表、详情、授权、健康和同步诊断 |
-| `/reviews/[workspace]` | 决定、周期、归因和行动工作区框架 | 接入正式 Review 聚合；旧 `/performance` redirect 已删除 |
+| `/reviews/[workspace]` | 决定复盘已关联正式决定、确认成交、偏差、区间归因与改进行动 | 周期、归因和行动工作区按各自能力维护 |
 | `/learning` | 旧一级入口 | 并入复盘改进、Task 和 Obsidian 连接，不保留聚合页 |
 | `/tasks/[workspace]`、`/settings/[workspace]` | 任务、运行、通知、搜索及设置公共页面框架 | 接入真实投影；旧 `/system` 跳转页已删除 |
 

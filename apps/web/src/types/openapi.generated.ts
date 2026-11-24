@@ -2,6 +2,101 @@
 // 在 apps/api 目录运行：uv run python -m app.openapi_typescript --write
 
 export type OpenApiSchemas = {
+  "AdjustmentAlternative": {
+    constraints: Array<OpenApiSchemas["AdjustmentConstraint"]>;
+    failure_hash?: string | null;
+    native?: OpenApiSchemas["AdjustmentNative"] | null;
+    reason?: string | null;
+    reason_code?: string | null;
+    request_hash: string;
+    scenario: "minimum_variance" | "limited_turnover";
+  };
+  "AdjustmentConstraint": {
+    code: string;
+    label: string;
+    maximum: number | null;
+    minimum: number | null;
+    passed: boolean;
+    value: number;
+  };
+  "AdjustmentEvidence": {
+    baseline_volatility: number;
+    checkpoint_id: string;
+    exposures: Array<OpenApiSchemas["RiskExposure"]>;
+    limits: OpenApiSchemas["RiskLimits-Output"];
+    risk_exception_expires_at: string | null;
+    risk_exception_id: string | null;
+    risk_id: string;
+    risk_result_hash: string;
+    risk_run_id: string;
+    risk_run_input_hash: string;
+    total_equity: string;
+    valuation_hash: string;
+    valuation_id: string;
+    valued_at: string;
+  };
+  "AdjustmentNative": {
+    annualized_volatility: number;
+    cost_hash: string;
+    estimated_cost: string;
+    objective_value: number;
+    optimization_hash: string;
+    optimizer: string;
+    traded_notional: string;
+    turnover: number;
+    weights: Record<string, number>;
+  };
+  "AdjustmentPolicy-Input": {
+    cash_ceiling: number | string;
+    limited_turnover_ceiling: number | string;
+    linear_cost_bps: number | string;
+    turnover_ceiling: number | string;
+  };
+  "AdjustmentPolicy-Output": {
+    cash_ceiling: string;
+    limited_turnover_ceiling: string;
+    linear_cost_bps: string;
+    turnover_ceiling: string;
+  };
+  "AdjustmentProposalCreate": {
+    account_id: string;
+    policy: OpenApiSchemas["AdjustmentPolicy-Input"];
+    portfolio_id: string;
+    risk_id: string;
+    risk_result_hash: string;
+  };
+  "AdjustmentProposalList": {
+    items: Array<OpenApiSchemas["AdjustmentProposalSummary"]>;
+    next_cursor?: string | null;
+  };
+  "AdjustmentProposalRead": {
+    created_at: string;
+    eligibility: "current" | "risk_unavailable" | "exception_inactive";
+    evidence: OpenApiSchemas["AdjustmentEvidence"];
+    id: string;
+    input_hash: string;
+    policy: OpenApiSchemas["AdjustmentPolicy-Output"];
+    result?: OpenApiSchemas["AdjustmentResult"] | null;
+    result_hash?: string | null;
+    risk_id: string;
+    run_id: string;
+    run_status: OpenApiSchemas["ProgramRunStatus"];
+    source_identity: string;
+    valuation_id: string;
+    volatility_blocked: Array<"minimum_variance" | "limited_turnover">;
+  };
+  "AdjustmentProposalSummary": {
+    created_at: string;
+    id: string;
+    risk_id: string;
+    run_id: string;
+    valuation_id: string;
+  };
+  "AdjustmentResult": {
+    alternatives: Array<OpenApiSchemas["AdjustmentAlternative"]>;
+    contract?: "wealth-os.adjustment-result/v1";
+    input_hash: string;
+  };
   "ApiErrorDetailRead": {
     category: string;
     code: string;
@@ -212,6 +307,13 @@ export type OpenApiSchemas = {
     positions: Array<OpenApiSchemas["BacktestPosition"]>;
     reconciliation_hash: string;
     total_equity: string;
+    trade_date: string;
+  };
+  "BenchmarkPoint": {
+    close: string;
+    known_at: string;
+    query_hash: string;
+    symbol: string;
     trade_date: string;
   };
   "BrokerAccountBindingRead": {
@@ -798,6 +900,85 @@ export type OpenApiSchemas = {
     run_id: string;
     status: string;
   };
+  "DecisionCreate": {
+    account_id: string;
+    evidence_hash: string;
+    outcome: "approved" | "rejected" | "deferred";
+    portfolio_id: string;
+    proposal_id: string;
+    quant_run_id?: string | null;
+    reason: string;
+    replaces_id?: string | null;
+    research_conclusion_id?: string | null;
+    research_project_id?: string | null;
+    scenario?: "minimum_variance" | "limited_turnover" | null;
+  };
+  "DecisionEvidence": {
+    account_id: string;
+    approvable_scenarios: Array<"minimum_variance" | "limited_turnover">;
+    contract?: "wealth-os.decision-evidence/v1";
+    portfolio_id: string;
+    proposal: OpenApiSchemas["AdjustmentProposalRead"];
+    quant?: OpenApiSchemas["DecisionQuantEvidence"] | null;
+    research?: OpenApiSchemas["DecisionResearchEvidence"] | null;
+  };
+  "DecisionPage": {
+    items: Array<OpenApiSchemas["DecisionSummary"]>;
+    next_cursor?: string | null;
+  };
+  "DecisionPreview": {
+    evidence: OpenApiSchemas["DecisionEvidence"];
+    evidence_hash: string;
+  };
+  "DecisionQuantEvidence": {
+    artifact_hash: string;
+    known_at: string;
+    operation: "factor.evaluate" | "strategy.run" | "backtest.fixed";
+    run_id: string;
+  };
+  "DecisionRead": {
+    confirmed_at: string;
+    confirmed_by: string;
+    evidence: OpenApiSchemas["DecisionEvidence"];
+    evidence_hash: string;
+    id: string;
+    lifecycle: "current" | "withdrawn" | "superseded";
+    outcome: "approved" | "rejected" | "deferred";
+    proposal_id: string;
+    reason: string;
+    replaced_by_id?: string | null;
+    replaces_id: string | null;
+    retired_at?: string | null;
+    retired_by?: string | null;
+    scenario: "minimum_variance" | "limited_turnover" | null;
+    withdrawal_reason?: string | null;
+  };
+  "DecisionResearchEvidence": {
+    conclusion: OpenApiSchemas["ResearchConclusionDetail"];
+    project_id: string;
+    project_title: string;
+  };
+  "DecisionSources": {
+    account_id: string;
+    portfolio_id: string;
+    proposal_id: string;
+    quant_run_id?: string | null;
+    research_conclusion_id?: string | null;
+    research_project_id?: string | null;
+  };
+  "DecisionSummary": {
+    confirmed_at: string;
+    id: string;
+    lifecycle: "current" | "withdrawn" | "superseded";
+    outcome: "approved" | "rejected" | "deferred";
+    proposal_id: string;
+    replaces_id: string | null;
+    scenario: "minimum_variance" | "limited_turnover" | null;
+  };
+  "DecisionWithdraw": {
+    evidence_hash: string;
+    reason: string;
+  };
   "ExchangeRead": {
     code: string;
     id: string;
@@ -809,7 +990,7 @@ export type OpenApiSchemas = {
     dispatch_enabled: boolean;
     execution_enabled: boolean;
     execution_environment_id: string;
-    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed" | "model.baseline" | "model.validate";
+    operation?: "risk.calculate" | "portfolio.adjust" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed" | "model.baseline" | "model.validate";
     platform: string;
     profile_id: string;
     python: string;
@@ -840,6 +1021,88 @@ export type OpenApiSchemas = {
     test_sessions: number;
     training_sessions: number;
     validation_sessions: number;
+  };
+  "ExternalAccountCreate": {
+    currency: "CNY" | "HKD" | "USD";
+    name: string;
+  };
+  "ExternalPortfolioCreate": {
+    account: OpenApiSchemas["ExternalAccountCreate"];
+    base_currency: "CNY" | "HKD" | "USD";
+    name: string;
+  };
+  "FactDecision": {
+    acknowledge_differences?: boolean;
+    expected_version: number;
+    reason: string;
+  };
+  "FactFinding": {
+    code: string;
+    message: string;
+    row_number?: number | null;
+    severity: "blocking" | "warning";
+  };
+  "FactImportDetail": {
+    account_id: string;
+    baseline_id: string | null;
+    baseline_kind: "opening" | "external" | null;
+    blocking_count: number;
+    created_at: string;
+    currency: string;
+    findings: Array<OpenApiSchemas["FactFinding"]>;
+    id: string;
+    period_end: string | null;
+    period_start: string | null;
+    portfolio_id: string;
+    postings: Array<OpenApiSchemas["FactPostingRead"]>;
+    review_version: number;
+    row_count: number;
+    rows: Array<OpenApiSchemas["FactRow"]>;
+    source_file_name: string;
+    source_sha256: string;
+    status: "review" | "blocked" | "confirmed" | "reversed";
+    warning_count: number;
+  };
+  "FactImportPage": {
+    items: Array<OpenApiSchemas["FactImportRead"]>;
+    next_cursor: string | null;
+  };
+  "FactImportRead": {
+    account_id: string;
+    blocking_count: number;
+    created_at: string;
+    currency: string;
+    id: string;
+    period_end: string | null;
+    period_start: string | null;
+    portfolio_id: string;
+    review_version: number;
+    row_count: number;
+    source_file_name: string;
+    source_sha256: string;
+    status: "review" | "blocked" | "confirmed" | "reversed";
+    warning_count: number;
+  };
+  "FactPostingRead": {
+    action: "confirm" | "reverse";
+    allocations: Array<Record<string, unknown>>;
+    available_cash_delta: string;
+    cash_delta: string;
+    currency: string;
+    id: string;
+    reason: string;
+    recorded_at: string;
+    reverses_id: string | null;
+  };
+  "FactReviewVersion": {
+    expected_version: number;
+  };
+  "FactRow": {
+    normalized_data: Record<string, unknown>;
+    record_date: string;
+    record_type: string;
+    row_number: number;
+    source_row_hash: string;
   };
   "FactorCatalogRead": {
     items: Array<OpenApiSchemas["FactorSummaryRead"]>;
@@ -1307,6 +1570,16 @@ export type OpenApiSchemas = {
     market: string;
     portfolio_id: string;
     source_file_name: string;
+  };
+  "ImprovementAction": {
+    description: string;
+    due_on?: string | null;
+    id: string;
+    owner_id: string;
+  };
+  "ImprovementActionCreate": {
+    description: string;
+    due_on?: string | null;
   };
   "InputAffectedConfigurationRead": {
     configuration_hash: string;
@@ -1964,6 +2237,61 @@ export type OpenApiSchemas = {
     name: string;
     source_type: string;
   };
+  "OpeningFactCreate": {
+    available_cash: number | string;
+    cash_balance: number | string;
+    effective_on: string;
+    expected_version: number;
+    holdings: Array<OpenApiSchemas["OpeningHolding"]>;
+    reason: string;
+    source_reference: string;
+  };
+  "OpeningFactRead": {
+    account_id: string;
+    available_cash: string;
+    cash_balance: string;
+    currency: string;
+    effective_on: string;
+    holdings: Array<OpenApiSchemas["OpeningHoldingRead"]>;
+    id: string;
+    previous_id: string | null;
+    reason: string;
+    recorded_at: string;
+    source_reference: string;
+    version: number;
+  };
+  "OpeningHistory": {
+    items: Array<OpenApiSchemas["OpeningFactRead"]>;
+    next_before: number | null;
+  };
+  "OpeningHolding": {
+    available_quantity: number | string;
+    lots: Array<OpenApiSchemas["OpeningLot-Input"]>;
+    market: string;
+    quantity: number | string;
+    reference_price: number | string;
+    symbol: string;
+  };
+  "OpeningHoldingRead": {
+    available_quantity: string;
+    instrument_id: string;
+    instrument_name: string;
+    lots: Array<OpenApiSchemas["OpeningLot-Output"]>;
+    market: string;
+    quantity: string;
+    reference_price: string;
+    symbol: string;
+  };
+  "OpeningLot-Input": {
+    cost_basis: number | string;
+    opened_on: string;
+    quantity: number | string;
+  };
+  "OpeningLot-Output": {
+    cost_basis: string;
+    opened_on: string;
+    quantity: string;
+  };
   "OrderCancelRequest": {
     reason: string;
   };
@@ -2074,6 +2402,77 @@ export type OpenApiSchemas = {
     updated_at: string;
     user_id: string;
   };
+  "OutcomeCreate": {
+    account_id: string;
+    actions: Array<OpenApiSchemas["ImprovementActionCreate"]>;
+    actual_valuation_id?: string | null;
+    assessment: string;
+    benchmark?: OpenApiSchemas["ReviewBenchmark"] | null;
+    decision_evidence_hash: string;
+    decision_id: string;
+    difference?: string | null;
+    evidence_hash: string;
+    portfolio_id: string;
+    replaces_id?: string | null;
+    review: string;
+    status: "completed" | "partial" | "not_executed" | "deviated";
+    trades: Array<OpenApiSchemas["ReviewTradeRef"]>;
+  };
+  "OutcomeEvidence": {
+    account_id: string;
+    actual_valuation?: OpenApiSchemas["ReviewValuationEvidence"] | null;
+    attribution?: OpenApiSchemas["ReviewAttribution"] | null;
+    contract?: "wealth-os.decision-outcome-evidence/v1";
+    decision: OpenApiSchemas["DecisionSummary"];
+    decision_evidence_hash: string;
+    decision_retired_at?: string | null;
+    decision_risk_id: string;
+    decision_valuation_hash: string;
+    decision_valuation_id: string;
+    portfolio_id: string;
+    trades: Array<OpenApiSchemas["ReviewTradeEvidence"]>;
+  };
+  "OutcomePage": {
+    items: Array<OpenApiSchemas["OutcomeSummary"]>;
+    next_cursor?: string | null;
+  };
+  "OutcomePreview": {
+    evidence: OpenApiSchemas["OutcomeEvidence"];
+    evidence_hash: string;
+  };
+  "OutcomeRead": {
+    actions: Array<OpenApiSchemas["ImprovementAction"]>;
+    assessment: string;
+    decision_id: string;
+    difference: string | null;
+    evidence: OpenApiSchemas["OutcomeEvidence"];
+    evidence_hash: string;
+    id: string;
+    recorded_at: string;
+    recorded_by: string;
+    replaced_by_id?: string | null;
+    replaces_id: string | null;
+    reversed_posting_ids: Array<string>;
+    review: string;
+    status: "completed" | "partial" | "not_executed" | "deviated";
+    superseded_at?: string | null;
+  };
+  "OutcomeSources": {
+    account_id: string;
+    actual_valuation_id?: string | null;
+    benchmark?: OpenApiSchemas["ReviewBenchmark"] | null;
+    decision_evidence_hash: string;
+    decision_id: string;
+    portfolio_id: string;
+    trades: Array<OpenApiSchemas["ReviewTradeRef"]>;
+  };
+  "OutcomeSummary": {
+    decision_id: string;
+    id: string;
+    recorded_at: string;
+    status: "completed" | "partial" | "not_executed" | "deviated";
+    superseded_at?: string | null;
+  };
   "PerformanceAnalyticsPoint": {
     benchmark_close: string | null;
     benchmark_cumulative_return: string | null;
@@ -2132,6 +2531,12 @@ export type OpenApiSchemas = {
     worst_day_return: string | null;
     xirr: OpenApiSchemas["PerformanceXirrAnalysis"];
   };
+  "PerformanceBenchmark": {
+    end: OpenApiSchemas["BenchmarkPoint"];
+    reference_id: string;
+    start: OpenApiSchemas["BenchmarkPoint"];
+    version_id: string;
+  };
   "PerformanceBrinsonAttribution": {
     active_return: string | null;
     allocation_effect: string | null;
@@ -2176,6 +2581,13 @@ export type OpenApiSchemas = {
     observation_count: number;
     selection_effect: string;
     total_effect: string;
+  };
+  "PerformanceCashFlow": {
+    amount: string;
+    cash_flow_type: "deposit" | "withdrawal";
+    occurred_at: string;
+    row_number: number;
+    source_row_hash: string;
   };
   "PerformanceCategoricalControlContribution": {
     activity_share: string | null;
@@ -2226,6 +2638,15 @@ export type OpenApiSchemas = {
     key: string;
     net_pnl: string;
     observation_count: number;
+  };
+  "PerformanceDividend": {
+    actual_gross_cash: string;
+    actual_tax: string;
+    instrument_id: string;
+    recorded_on: string;
+    row_number: number;
+    source_row_hash: string;
+    symbol: string;
   };
   "PerformanceFactorAttribution": {
     attribution_mode: string;
@@ -2281,6 +2702,14 @@ export type OpenApiSchemas = {
     used: boolean;
     version: string;
   };
+  "PerformanceFacts": {
+    batch_id: string;
+    cash_flows: Array<OpenApiSchemas["PerformanceCashFlow"]>;
+    dividends: Array<OpenApiSchemas["PerformanceDividend"]>;
+    posting_id: string;
+    statement_sha256: string;
+    trades: Array<OpenApiSchemas["PerformanceTrade"]>;
+  };
   "PerformanceMonthlyReturn": {
     cash_flow: string;
     month: number;
@@ -2288,6 +2717,38 @@ export type OpenApiSchemas = {
     observation_count: number;
     return_rate: string;
     year: number;
+  };
+  "PerformanceQuery": {
+    account_id: string;
+    benchmark_reference_id: string;
+    benchmark_symbol: string;
+    end_valuation_id: string;
+    portfolio_id: string;
+    start_valuation_id: string;
+  };
+  "PerformanceRead": {
+    benchmark: OpenApiSchemas["PerformanceBenchmark"];
+    end_at: string;
+    facts: OpenApiSchemas["PerformanceFacts"];
+    instrument_labels: Record<string, string>;
+    query: OpenApiSchemas["PerformanceQuery"];
+    result: OpenApiSchemas["PeriodPerformanceNative"];
+    source_identity: string;
+    start_at: string;
+  };
+  "PerformanceTrade": {
+    commission: string;
+    gross_amount: string;
+    instrument_id: string;
+    other_fee: string;
+    price: string;
+    quantity: string;
+    row_number: number;
+    side: "buy" | "sell";
+    source_row_hash: string;
+    symbol: string;
+    tax: string;
+    traded_at: string;
   };
   "PerformanceXirrAnalysis": {
     annualized_return: string | null;
@@ -2316,6 +2777,31 @@ export type OpenApiSchemas = {
     occurred_at: string;
     original_amount: string | null;
     timing_source: string;
+  };
+  "PeriodPerformanceNative": {
+    base_currency: string;
+    benchmark_price_return: string;
+    dividend_tax: string;
+    end_at: string;
+    end_equity: string;
+    end_valuation_hash: string;
+    excess_return: string;
+    gross_dividend: string;
+    input_hash: string;
+    market_and_trade_pnl: Record<string, string>;
+    method: "modified_dietz_elapsed_time";
+    net_external_flow: string;
+    net_pnl: string;
+    other_trading_fee: string;
+    performance_hash: string;
+    portfolio_return: string;
+    schema_version: "wealth-quant.portfolio-period-performance/v1";
+    start_at: string;
+    start_equity: string;
+    start_valuation_hash: string;
+    trading_commission: string;
+    trading_tax: string;
+    weighted_capital: string;
   };
   "PortfolioAccountCreate": {
     currency: string;
@@ -2348,6 +2834,72 @@ export type OpenApiSchemas = {
     status: string;
     updated_at: string;
     user_id: string;
+  };
+  "PortfolioRiskAssessmentCreate-Input": {
+    account_id: string;
+    calendar_reference_id: string;
+    limits: OpenApiSchemas["RiskLimits-Input"];
+    portfolio_id: string;
+    price_reference_id: string;
+    valuation_id: string;
+  };
+  "PortfolioRiskAssessmentCreate-Output": {
+    account_id: string;
+    calendar_reference_id: string;
+    limits: OpenApiSchemas["RiskLimits-Output"];
+    portfolio_id: string;
+    price_reference_id: string;
+    valuation_id: string;
+  };
+  "PortfolioRiskBreach": {
+    instrument_id?: string | null;
+    limit: string;
+    metric: "single_security_weight" | "annualized_volatility";
+    observed: string;
+  };
+  "PortfolioRiskInput": {
+    blocker?: OpenApiSchemas["RiskBlocker"] | null;
+    checkpoint_id: string;
+    exposures: Array<OpenApiSchemas["RiskExposure"]>;
+    history?: OpenApiSchemas["RiskHistoryEvidence"] | null;
+    policy?: "raw_close_20_sessions_v1";
+    request: OpenApiSchemas["PortfolioRiskAssessmentCreate-Output"];
+    valuation_hash: string;
+    valued_at: string;
+  };
+  "PortfolioRiskList": {
+    items: Array<OpenApiSchemas["PortfolioRiskSummary"]>;
+    next_cursor?: string | null;
+  };
+  "PortfolioRiskNative": {
+    annualized_volatility: number;
+    concentration_hhi: number;
+    daily_expected_shortfall_95: number;
+    daily_var_95: number;
+    daily_variance: number;
+    variance_contributions: Record<string, number>;
+  };
+  "PortfolioRiskRead": {
+    breaches: Array<OpenApiSchemas["PortfolioRiskBreach"]>;
+    coverage: "pending" | "partial" | "ready" | "failed";
+    created_at: string;
+    decision: "blocked" | "within_limits" | "review_required" | "exception_active";
+    exception?: OpenApiSchemas["RiskExceptionRead"] | null;
+    id: string;
+    inputs: OpenApiSchemas["PortfolioRiskInput"];
+    is_current: boolean;
+    result_hash?: string | null;
+    run_id?: string | null;
+    run_status?: string | null;
+    technical?: OpenApiSchemas["PortfolioRiskNative"] | null;
+    valuation_id: string;
+    valued_at: string;
+  };
+  "PortfolioRiskSummary": {
+    created_at: string;
+    id: string;
+    valuation_id: string;
+    valued_at: string;
   };
   "PortfolioSetupCreate": {
     account_name?: string;
@@ -2897,6 +3449,59 @@ export type OpenApiSchemas = {
     email: string;
     password: string;
   };
+  "ResearchConclusionCreate": {
+    evidence_ids: Array<string>;
+    hypothesis_id: string;
+    invalidation_condition: string;
+    predecessor_id?: string | null;
+    scope: string;
+    summary: string;
+    title: string;
+  };
+  "ResearchConclusionDetail": {
+    created_at: string;
+    evidence: Array<OpenApiSchemas["ResearchEvidenceLocator"]>;
+    evidence_ids: Array<string>;
+    hypothesis_id: string;
+    id: string;
+    invalidated_at: string | null;
+    invalidation_condition: string;
+    invalidation_reason: string | null;
+    predecessor_id?: string | null;
+    review: OpenApiSchemas["ResearchReviewRead"] | null;
+    review_blockers: Array<string>;
+    scope: string;
+    status: "pending" | "approved" | "rejected" | "superseded" | "invalidated";
+    successor_id: string | null;
+    summary: string;
+    superseded_at: string | null;
+    superseded_by_id: string | null;
+    title: string;
+    version: number;
+  };
+  "ResearchConclusionPage": {
+    items: Array<OpenApiSchemas["ResearchConclusionRead"]>;
+    next_cursor: string | null;
+  };
+  "ResearchConclusionRead": {
+    created_at: string;
+    evidence_ids: Array<string>;
+    hypothesis_id: string;
+    id: string;
+    invalidated_at: string | null;
+    invalidation_condition: string;
+    invalidation_reason: string | null;
+    predecessor_id?: string | null;
+    review: OpenApiSchemas["ResearchReviewRead"] | null;
+    scope: string;
+    status: "pending" | "approved" | "rejected" | "superseded" | "invalidated";
+    successor_id: string | null;
+    summary: string;
+    superseded_at: string | null;
+    superseded_by_id: string | null;
+    title: string;
+    version: number;
+  };
   "ResearchDataContextRead": {
     as_of: string;
     findings?: Array<string>;
@@ -2904,6 +3509,79 @@ export type OpenApiSchemas = {
     money_flow_records?: Array<OpenApiSchemas["ResearchEvidenceRecordRead"]>;
     open_quality_issue_count?: number;
     symbol?: string | null;
+  };
+  "ResearchEventCreate": {
+    assessment?: string | null;
+    entities: Array<string>;
+    event_type: "EARNINGS" | "ORDER_DEMAND" | "CAPEX" | "PRODUCT_TECH" | "POLICY_REGULATION" | "FINANCING_MA" | "GOVERNANCE" | "LEGAL_RISK" | "SUPPLY_CHAIN";
+    fact_ids: Array<string>;
+    published_on: string;
+    title: string;
+  };
+  "ResearchEventDetail": {
+    assessment?: string | null;
+    available_at: string;
+    created_at: string;
+    entities: Array<string>;
+    event_type: "EARNINGS" | "ORDER_DEMAND" | "CAPEX" | "PRODUCT_TECH" | "POLICY_REGULATION" | "FINANCING_MA" | "GOVERNANCE" | "LEGAL_RISK" | "SUPPLY_CHAIN";
+    fact_ids: Array<string>;
+    facts: Array<OpenApiSchemas["ResearchEvidenceLocator"]>;
+    id: string;
+    published_on: string;
+    review: OpenApiSchemas["ResearchReviewRead"] | null;
+    review_blockers: Array<string>;
+    status: "pending" | "approved" | "rejected";
+    title: string;
+  };
+  "ResearchEventPage": {
+    items: Array<OpenApiSchemas["ResearchEventRead"]>;
+    next_cursor: string | null;
+  };
+  "ResearchEventRead": {
+    assessment?: string | null;
+    available_at: string;
+    created_at: string;
+    entities: Array<string>;
+    event_type: "EARNINGS" | "ORDER_DEMAND" | "CAPEX" | "PRODUCT_TECH" | "POLICY_REGULATION" | "FINANCING_MA" | "GOVERNANCE" | "LEGAL_RISK" | "SUPPLY_CHAIN";
+    fact_ids: Array<string>;
+    id: string;
+    published_on: string;
+    review: OpenApiSchemas["ResearchReviewRead"] | null;
+    status: "pending" | "approved" | "rejected";
+    title: string;
+  };
+  "ResearchEvidenceCreate": {
+    category: "fact" | "inference" | "opinion";
+    direction: "support" | "oppose";
+    effective_on?: string | null;
+    reference_id: string;
+    statement: string;
+    title: string;
+  };
+  "ResearchEvidenceLocator": {
+    category: "fact" | "inference" | "opinion";
+    direction: "support" | "oppose";
+    id: string;
+    known_at: string;
+    reference_id: string;
+    source_state: "unverified" | "available" | "unavailable" | "withdrawn";
+    statement: string;
+    title: string;
+  };
+  "ResearchEvidencePage": {
+    items: Array<OpenApiSchemas["ResearchEvidenceRead"]>;
+    next_cursor: string | null;
+  };
+  "ResearchEvidenceRead": {
+    category: "fact" | "inference" | "opinion";
+    created_at: string;
+    direction: "support" | "oppose";
+    effective_on?: string | null;
+    id: string;
+    reference_id: string;
+    source: OpenApiSchemas["ResearchReferenceRead"];
+    statement: string;
+    title: string;
   };
   "ResearchEvidenceRecordRead": {
     data_item_code: string;
@@ -2920,6 +3598,59 @@ export type OpenApiSchemas = {
     values?: Record<string, unknown>;
     values_truncated?: boolean;
   };
+  "ResearchHypothesisCreate": {
+    basis_evidence_id?: string | null;
+    expires_on: string;
+    falsification: string;
+    statement: string;
+    title: string;
+  };
+  "ResearchHypothesisFalsify": {
+    evidence_id: string;
+    reason: string;
+  };
+  "ResearchHypothesisPage": {
+    items: Array<OpenApiSchemas["ResearchHypothesisRead"]>;
+    next_cursor: string | null;
+  };
+  "ResearchHypothesisRead": {
+    basis_evidence_id?: string | null;
+    created_at: string;
+    disposal_evidence_id: string | null;
+    disposal_reason: string | null;
+    disposed_at: string | null;
+    expired_at: string | null;
+    expires_at: string;
+    expires_on: string;
+    falsification: string;
+    id: string;
+    predecessor_id: string | null;
+    statement: string;
+    status: "active" | "expired" | "falsified" | "superseded";
+    successor_id: string | null;
+    title: string;
+    version: number;
+  };
+  "ResearchHypothesisSupersede": {
+    basis_evidence_id: string;
+    expires_on: string;
+    falsification: string;
+    reason: string;
+    statement: string;
+    title: string;
+  };
+  "ResearchInvalidation": {
+    reason: string;
+  };
+  "ResearchMaterialAvailability": {
+    available: boolean;
+  };
+  "ResearchMaterialCreate": {
+    kind: "zotero" | "obsidian";
+    known_at: string;
+    title: string;
+    uri: string;
+  };
   "ResearchOverviewRead": {
     as_of: string;
     cache_key: string;
@@ -2929,6 +3660,68 @@ export type OpenApiSchemas = {
     news_articles?: Array<OpenApiSchemas["NewsArticleRead"]>;
     projection_version?: "v2";
     watchlists?: Array<OpenApiSchemas["WatchlistRead"]>;
+  };
+  "ResearchProjectCreate": {
+    focus: string;
+    question: string;
+    scope?: string;
+    title: string;
+  };
+  "ResearchProjectPage": {
+    items: Array<OpenApiSchemas["ResearchProjectRead"]>;
+    next_cursor: string | null;
+  };
+  "ResearchProjectRead": {
+    can_manage: boolean;
+    created_at: string;
+    focus: string;
+    id: string;
+    question: string;
+    scope?: string;
+    title: string;
+  };
+  "ResearchQuantCreate": {
+    kind: "quant";
+    run_id: string;
+    title: string;
+  };
+  "ResearchReferencePage": {
+    items: Array<OpenApiSchemas["ResearchReferenceRead"]>;
+    next_cursor: string | null;
+  };
+  "ResearchReferenceRead": {
+    artifact_hash?: string | null;
+    created_at: string;
+    id: string;
+    kind: "zotero" | "obsidian" | "quant";
+    known_at: string;
+    operation?: "factor.evaluate" | "strategy.run" | "backtest.fixed" | null;
+    run_id?: string | null;
+    state: "unverified" | "available" | "unavailable" | "withdrawn";
+    state_updated_at?: string | null;
+    title: string;
+    uri?: string | null;
+  };
+  "ResearchReviewCommand": {
+    decision: "approved" | "rejected";
+    reason: string;
+  };
+  "ResearchReviewRead": {
+    decision: "approved" | "rejected";
+    reason: string;
+    reviewed_at: string;
+    reviewer_id: string;
+  };
+  "ReviewAttribution": {
+    benchmark?: OpenApiSchemas["PerformanceBenchmark"] | null;
+    reason?: string | null;
+    result?: OpenApiSchemas["PeriodPerformanceNative"] | null;
+    source_identity?: string | null;
+    state: "ready" | "unavailable";
+  };
+  "ReviewBenchmark": {
+    reference_id: string;
+    symbol: string;
   };
   "ReviewOverviewRead": {
     daily_review_count: number;
@@ -2946,6 +3739,34 @@ export type OpenApiSchemas = {
     total_unrealized_pnl: string;
     trade_count: number;
     trade_review_count: number;
+  };
+  "ReviewTradeEvidence": {
+    batch_id: string;
+    confirmed_at: string;
+    external_id: string;
+    posting_id: string;
+    row_number: number;
+    source_file_name: string;
+    statement_sha256: string;
+    trade: OpenApiSchemas["PerformanceTrade"];
+  };
+  "ReviewTradeRef": {
+    batch_id: string;
+    posting_id: string;
+    row_number: number;
+  };
+  "ReviewValuationEvidence": {
+    checkpoint_id: string;
+    id: string;
+    valuation_hash: string;
+    valued_at: string;
+    weights: Array<OpenApiSchemas["ReviewWeight"]>;
+  };
+  "ReviewWeight": {
+    actual_weight: string;
+    instrument_id: string;
+    symbol: string;
+    target_weight: number | null;
   };
   "ReviewWorkspaceOverviewRead": {
     as_of: string;
@@ -2968,6 +3789,10 @@ export type OpenApiSchemas = {
   "RidgeParameters": {
     alpha: number;
     fit_intercept: boolean;
+  };
+  "RiskBlocker": {
+    code: string;
+    message: string;
   };
   "RiskBudgetCreate": {
     effective_from: string;
@@ -3049,6 +3874,24 @@ export type OpenApiSchemas = {
     subject_id: string | null;
     subject_type: string;
   };
+  "RiskDataEvidence": {
+    query_hash?: string | null;
+    version_id: string;
+  };
+  "RiskExceptionCreate": {
+    duration_days: number;
+    reason: string;
+    result_hash: string;
+  };
+  "RiskExceptionRead": {
+    approved_at: string;
+    approved_by: string;
+    duration_days: number;
+    expires_at: string;
+    id: string;
+    reason: string;
+    result_hash: string;
+  };
   "RiskExecutionCreate": {
     annualization_factor?: number;
     covariance: Record<string, Record<string, number>>;
@@ -3061,7 +3904,7 @@ export type OpenApiSchemas = {
     dispatch_status?: "not_dispatched" | "pending" | "published";
     environment_snapshot: Record<string, unknown>;
     input_snapshot: Record<string, unknown>;
-    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed" | "model.baseline" | "model.validate";
+    operation?: "risk.calculate" | "portfolio.adjust" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed" | "model.baseline" | "model.validate";
     persist_result?: boolean;
     projection_version?: number;
     recovery_attempts?: number;
@@ -3069,6 +3912,28 @@ export type OpenApiSchemas = {
     result_reference?: Record<string, unknown> | null;
     reused?: boolean;
     run: OpenApiSchemas["ProgramRunRead"];
+  };
+  "RiskExposure": {
+    instrument_id: string;
+    market_value: string;
+    symbol: string;
+    weight: string;
+  };
+  "RiskHistoryEvidence": {
+    calendar: OpenApiSchemas["RiskDataEvidence"];
+    exchange: string;
+    known_at_cutoff: string;
+    prices: OpenApiSchemas["RiskDataEvidence"];
+    sessions: Array<string>;
+    source_identity: string;
+  };
+  "RiskLimits-Input": {
+    annualized_volatility: number | string;
+    single_security_weight: number | string;
+  };
+  "RiskLimits-Output": {
+    annualized_volatility: string;
+    single_security_weight: string;
   };
   "RunCheckpointRead": {
     committed_at: string;
@@ -3434,6 +4299,12 @@ export type OpenApiSchemas = {
     description?: string | null;
     label: string;
     value: string | number | boolean;
+  };
+  "StatementUpload": {
+    account_id: string;
+    csv_content: string;
+    portfolio_id: string;
+    source_file_name: string;
   };
   "StrategyApplicationCreate": {
     expected_snapshot_hash: string;
@@ -3962,6 +4833,96 @@ export type OpenApiSchemas = {
     rank_ic: number | null;
     session: string;
     unavailable_reason: "insufficient_pairs" | "constant_values" | null;
+  };
+  "ValuationBusinessInput": {
+    checkpoint: OpenApiSchemas["ValuationCheckpoint"];
+    fx: OpenApiSchemas["ValuationFXEvidence"];
+    ledger_hash: string;
+    policy?: "cny_account_raw_close_v1";
+    price: OpenApiSchemas["ValuationPriceEvidence"];
+    valued_at: string;
+  };
+  "ValuationCheckpoint": {
+    effective_on: string;
+    external_import_id?: string | null;
+    id: string;
+    opening_id: string;
+    opening_version: number;
+    recorded_at: string;
+    statement_sha256?: string | null;
+  };
+  "ValuationCreate": {
+    account_id: string;
+    checkpoint_id: string;
+    portfolio_id: string;
+    price_reference_id: string;
+  };
+  "ValuationDetails": {
+    account_id: string;
+    business_input: OpenApiSchemas["ValuationBusinessInput"];
+    checkpoint_id: string;
+    id: string;
+    portfolio_id: string;
+    price_version_id: string;
+    recorded_at: string;
+    source_identity: string;
+    state: Record<string, unknown>;
+    total_equity: string;
+    valuation: OpenApiSchemas["ValuationNative"];
+    valuation_hash: string;
+    valued_at: string;
+  };
+  "ValuationFXEvidence": {
+    as_of: string;
+    currency?: "CNY";
+    policy?: "identity";
+    rate?: "1";
+  };
+  "ValuationHistory": {
+    checkpoint: OpenApiSchemas["ValuationCheckpoint"] | null;
+    items: Array<OpenApiSchemas["ValuationSummary"]>;
+    next_cursor: string | null;
+  };
+  "ValuationNative": {
+    base_currency: string;
+    cash: string;
+    market_values: Record<string, string>;
+    portfolio_id: string;
+    portfolio_state_hash: string;
+    positions: Record<string, string>;
+    price_data_version_id: string;
+    reference_prices: Record<string, string>;
+    schema_version: "wealth-quant.portfolio-valuation-snapshot/v2";
+    total_equity: string;
+    total_market_value: string;
+    valuation_hash: string;
+    valued_at: string;
+    weights: Record<string, string>;
+  };
+  "ValuationPrice": {
+    close: string;
+    currency: string;
+    exchange: string;
+    instrument_id: string;
+    known_at: string;
+    symbol: string;
+    trade_date: string;
+  };
+  "ValuationPriceEvidence": {
+    history_mode: string;
+    prices: Array<OpenApiSchemas["ValuationPrice"]>;
+    query_hash: string;
+    reference_id: string;
+    version_id: string;
+  };
+  "ValuationSummary": {
+    checkpoint_id: string;
+    id: string;
+    price_version_id: string;
+    recorded_at: string;
+    total_equity: string;
+    valuation_hash: string;
+    valued_at: string;
   };
   "WatchlistCreate": {
     description?: string | null;

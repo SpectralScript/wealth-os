@@ -1,0 +1,330 @@
+{
+  "saved": {
+    "id": "3558ad36-e2d5-41a4-b857-a088d67a8f25",
+    "decision_id": "4d4ec861-2120-4480-be63-0dac41c745f5",
+    "status": "partial",
+    "recorded_at": "2026-11-25T04:57:09.471305+08:00",
+    "superseded_at": null,
+    "recorded_by": "09dc9ca6-e09e-4d3a-b57a-c446bfcb8855",
+    "evidence": {
+      "contract": "wealth-os.decision-outcome-evidence/v1",
+      "portfolio_id": "cd40aaae-1ea4-4461-b7cc-39ce76d9b383",
+      "account_id": "252d824c-84ce-49e5-8055-b02c87c753f3",
+      "decision": {
+        "id": "4d4ec861-2120-4480-be63-0dac41c745f5",
+        "proposal_id": "35d04b85-af14-43ea-9049-a4f9373c12c1",
+        "outcome": "approved",
+        "scenario": "minimum_variance",
+        "lifecycle": "current",
+        "confirmed_at": "2026-01-06T09:00:00+08:00",
+        "replaces_id": null
+      },
+      "decision_evidence_hash": "sha256:50ffd03a01c5668d409a1461df92570602d016ca6c660910f26c5f8dff4d6513",
+      "decision_retired_at": null,
+      "decision_valuation_id": "06c48892-377b-40e3-b723-2724aceaaae0",
+      "decision_valuation_hash": "sha256:2f4d64f87ca464e6d93dbeaf211f5208d4f153249c0731ce22255faf61b1a29f",
+      "decision_risk_id": "57ccd684-0e41-48da-b025-a58d4373de52",
+      "trades": [
+        {
+          "batch_id": "188eb2b9-bf9a-49f3-82f9-90146cc397ec",
+          "posting_id": "a5c3037e-63a0-4409-9ef2-25d1efd33477",
+          "row_number": 8,
+          "statement_sha256": "cdb5e80744968e2c13d6aa694a056f1ca5de274f65f2374798ac9e86a691336b",
+          "source_file_name": "s11-follow-up.csv",
+          "confirmed_at": "2026-11-25T04:56:55.544865+08:00",
+          "external_id": "s11-confirmed-sell",
+          "trade": {
+            "row_number": 8,
+            "source_row_hash": "84d6f296fff9a3961c1a6c5e8918824fdd08eb54e0fc2a3db40b3dbd0e6240b3",
+            "instrument_id": "c9095ac6-6332-4d55-b595-ea85dbb51348",
+            "symbol": "SAMPLE-CN-STOCK",
+            "side": "sell",
+            "traded_at": "2026-01-07T10:15:00+08:00",
+            "quantity": "1.0000",
+            "price": "1520.0000",
+            "gross_amount": "1520.0000",
+            "commission": "5.0000",
+            "tax": "0.0000",
+            "other_fee": "0.0000"
+          }
+        }
+      ],
+      "actual_valuation": {
+        "id": "957c4a33-029e-4dc9-843b-91b4750799dd",
+        "valuation_hash": "sha256:fb0c9c9f89a6528b07566fc85b4e2e8660a7140f5e1a5749b7ae20a04d76c2d8",
+        "checkpoint_id": "a5c3037e-63a0-4409-9ef2-25d1efd33477",
+        "valued_at": "2026-01-07T23:59:59.999999+08:00",
+        "weights": [
+          {
+            "instrument_id": "05fba078-f59b-426b-a38a-cd99f51c55a4",
+            "symbol": "SAMPLE-CN-ETF",
+            "target_weight": 0.011399999999999993,
+            "actual_weight": "0.0273948075201432408236347359"
+          },
+          {
+            "instrument_id": "__cash__",
+            "symbol": "现金",
+            "target_weight": 0.9500000000000001,
+            "actual_weight": "0.8520680393912264995523724261"
+          },
+          {
+            "instrument_id": "c9095ac6-6332-4d55-b595-ea85dbb51348",
+            "symbol": "SAMPLE-CN-STOCK",
+            "target_weight": 0.0386,
+            "actual_weight": "0.120537153088630259623992838"
+          }
+        ]
+      },
+      "attribution": {
+        "state": "ready",
+        "reason": null,
+        "benchmark": {
+          "reference_id": "a092c635-6c0e-46d0-8b5e-49f5cba65563",
+          "version_id": "sha256:7924b68f35ac3b4f1f363c7463d909e1d452b1c5adbc87bdf3b9b6b8eac2026d",
+          "start": {
+            "symbol": "SAMPLE-INDEX",
+            "trade_date": "2026-01-05",
+            "known_at": "2026-01-05T08:00:00Z",
+            "close": "2020.0",
+            "query_hash": "sha256:2526e960dc22d3ea130b55b721112a7fdabc2841138f34b34e9f1f55fc2f881b"
+          },
+          "end": {
+            "symbol": "SAMPLE-INDEX",
+            "trade_date": "2026-01-07",
+            "known_at": "2026-01-07T08:00:00Z",
+            "close": "2040.0",
+            "query_hash": "sha256:37d9b4485c403460365c609d7a714b400103aed54554e03d6684de409d4b1f2e"
+          }
+        },
+        "source_identity": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986",
+        "result": {
+          "schema_version": "wealth-quant.portfolio-period-performance/v1",
+          "method": "modified_dietz_elapsed_time",
+          "start_valuation_hash": "sha256:2f4d64f87ca464e6d93dbeaf211f5208d4f153249c0731ce22255faf61b1a29f",
+          "end_valuation_hash": "sha256:fb0c9c9f89a6528b07566fc85b4e2e8660a7140f5e1a5749b7ae20a04d76c2d8",
+          "start_at": "2026-01-05T15:59:59.999999Z",
+          "end_at": "2026-01-07T15:59:59.999999Z",
+          "base_currency": "CNY",
+          "start_equity": "139880",
+          "end_equity": "139625",
+          "net_external_flow": "0",
+          "weighted_capital": "139880",
+          "net_pnl": "-255",
+          "portfolio_return": "-0.0018229911352587932513583071203889047755218758936231",
+          "benchmark_price_return": "0.009900990099009900990099009900990099009900990099",
+          "excess_return": "-0.011723981234268694241457317021379003785422865992623",
+          "market_and_trade_pnl": {
+            "05fba078-f59b-426b-a38a-cd99f51c55a4": "0",
+            "c9095ac6-6332-4d55-b595-ea85dbb51348": "-250"
+          },
+          "gross_dividend": "0",
+          "dividend_tax": "0",
+          "trading_commission": "5",
+          "trading_tax": "0",
+          "other_trading_fee": "0",
+          "input_hash": "sha256:2a4d2a46febcfc5df620965db29c523499a7ef14c4fe21be9df4f3d30ba3d149",
+          "performance_hash": "sha256:987d30c2d0bd99b17dbeadef137bfba0fe7a1ba8413b8559cf9678048d6760a3"
+        }
+      }
+    },
+    "evidence_hash": "sha256:83c2b01613ce72cdc3cb78b1f4495b46cdef289145014a73379a717fd7c073cc",
+    "assessment": "账单确认卖出一股，原始行号与确认回执已核对。",
+    "difference": "本次只执行一股，剩余仓位尚未调整。",
+    "review": "实际权重仍偏离冻结目标，等待下次核对。",
+    "actions": [
+      {
+        "description": "复核剩余仓位与外部成交回执。",
+        "due_on": null,
+        "id": "013018b4-bbfe-42f6-8485-9d44eb656fdd",
+        "owner_id": "09dc9ca6-e09e-4d3a-b57a-c446bfcb8855"
+      }
+    ],
+    "replaces_id": null,
+    "replaced_by_id": null,
+    "reversed_posting_ids": []
+  },
+  "successor": {
+    "id": "92090df2-b905-4ffd-9feb-9becd338b89d",
+    "decision_id": "4d4ec861-2120-4480-be63-0dac41c745f5",
+    "status": "not_executed",
+    "recorded_at": "2026-11-25T04:57:12.859543+08:00",
+    "superseded_at": null,
+    "recorded_by": "09dc9ca6-e09e-4d3a-b57a-c446bfcb8855",
+    "evidence": {
+      "contract": "wealth-os.decision-outcome-evidence/v1",
+      "portfolio_id": "cd40aaae-1ea4-4461-b7cc-39ce76d9b383",
+      "account_id": "252d824c-84ce-49e5-8055-b02c87c753f3",
+      "decision": {
+        "id": "4d4ec861-2120-4480-be63-0dac41c745f5",
+        "proposal_id": "35d04b85-af14-43ea-9049-a4f9373c12c1",
+        "outcome": "approved",
+        "scenario": "minimum_variance",
+        "lifecycle": "current",
+        "confirmed_at": "2026-01-06T09:00:00+08:00",
+        "replaces_id": null
+      },
+      "decision_evidence_hash": "sha256:50ffd03a01c5668d409a1461df92570602d016ca6c660910f26c5f8dff4d6513",
+      "decision_retired_at": null,
+      "decision_valuation_id": "06c48892-377b-40e3-b723-2724aceaaae0",
+      "decision_valuation_hash": "sha256:2f4d64f87ca464e6d93dbeaf211f5208d4f153249c0731ce22255faf61b1a29f",
+      "decision_risk_id": "57ccd684-0e41-48da-b025-a58d4373de52",
+      "trades": [],
+      "actual_valuation": null,
+      "attribution": null
+    },
+    "evidence_hash": "sha256:db1d594a347faad7f0f0e70ccdf18f50356ec6852fd436e0003108e1fad51ab8",
+    "assessment": "原确认批次已冲销，当前未找到有效的成交凭据。",
+    "difference": null,
+    "review": "暂记未执行，等待重新确认账单。",
+    "actions": [],
+    "replaces_id": "3558ad36-e2d5-41a4-b857-a088d67a8f25",
+    "replaced_by_id": null,
+    "reversed_posting_ids": []
+  },
+  "historical": {
+    "id": "3558ad36-e2d5-41a4-b857-a088d67a8f25",
+    "decision_id": "4d4ec861-2120-4480-be63-0dac41c745f5",
+    "status": "partial",
+    "recorded_at": "2026-11-25T04:57:09.471305+08:00",
+    "superseded_at": "2026-11-25T04:57:12.859543+08:00",
+    "recorded_by": "09dc9ca6-e09e-4d3a-b57a-c446bfcb8855",
+    "evidence": {
+      "contract": "wealth-os.decision-outcome-evidence/v1",
+      "portfolio_id": "cd40aaae-1ea4-4461-b7cc-39ce76d9b383",
+      "account_id": "252d824c-84ce-49e5-8055-b02c87c753f3",
+      "decision": {
+        "id": "4d4ec861-2120-4480-be63-0dac41c745f5",
+        "proposal_id": "35d04b85-af14-43ea-9049-a4f9373c12c1",
+        "outcome": "approved",
+        "scenario": "minimum_variance",
+        "lifecycle": "current",
+        "confirmed_at": "2026-01-06T09:00:00+08:00",
+        "replaces_id": null
+      },
+      "decision_evidence_hash": "sha256:50ffd03a01c5668d409a1461df92570602d016ca6c660910f26c5f8dff4d6513",
+      "decision_retired_at": null,
+      "decision_valuation_id": "06c48892-377b-40e3-b723-2724aceaaae0",
+      "decision_valuation_hash": "sha256:2f4d64f87ca464e6d93dbeaf211f5208d4f153249c0731ce22255faf61b1a29f",
+      "decision_risk_id": "57ccd684-0e41-48da-b025-a58d4373de52",
+      "trades": [
+        {
+          "batch_id": "188eb2b9-bf9a-49f3-82f9-90146cc397ec",
+          "posting_id": "a5c3037e-63a0-4409-9ef2-25d1efd33477",
+          "row_number": 8,
+          "statement_sha256": "cdb5e80744968e2c13d6aa694a056f1ca5de274f65f2374798ac9e86a691336b",
+          "source_file_name": "s11-follow-up.csv",
+          "confirmed_at": "2026-11-25T04:56:55.544865+08:00",
+          "external_id": "s11-confirmed-sell",
+          "trade": {
+            "row_number": 8,
+            "source_row_hash": "84d6f296fff9a3961c1a6c5e8918824fdd08eb54e0fc2a3db40b3dbd0e6240b3",
+            "instrument_id": "c9095ac6-6332-4d55-b595-ea85dbb51348",
+            "symbol": "SAMPLE-CN-STOCK",
+            "side": "sell",
+            "traded_at": "2026-01-07T10:15:00+08:00",
+            "quantity": "1.0000",
+            "price": "1520.0000",
+            "gross_amount": "1520.0000",
+            "commission": "5.0000",
+            "tax": "0.0000",
+            "other_fee": "0.0000"
+          }
+        }
+      ],
+      "actual_valuation": {
+        "id": "957c4a33-029e-4dc9-843b-91b4750799dd",
+        "valuation_hash": "sha256:fb0c9c9f89a6528b07566fc85b4e2e8660a7140f5e1a5749b7ae20a04d76c2d8",
+        "checkpoint_id": "a5c3037e-63a0-4409-9ef2-25d1efd33477",
+        "valued_at": "2026-01-07T23:59:59.999999+08:00",
+        "weights": [
+          {
+            "instrument_id": "05fba078-f59b-426b-a38a-cd99f51c55a4",
+            "symbol": "SAMPLE-CN-ETF",
+            "target_weight": 0.011399999999999993,
+            "actual_weight": "0.0273948075201432408236347359"
+          },
+          {
+            "instrument_id": "__cash__",
+            "symbol": "现金",
+            "target_weight": 0.9500000000000001,
+            "actual_weight": "0.8520680393912264995523724261"
+          },
+          {
+            "instrument_id": "c9095ac6-6332-4d55-b595-ea85dbb51348",
+            "symbol": "SAMPLE-CN-STOCK",
+            "target_weight": 0.0386,
+            "actual_weight": "0.120537153088630259623992838"
+          }
+        ]
+      },
+      "attribution": {
+        "state": "ready",
+        "reason": null,
+        "benchmark": {
+          "reference_id": "a092c635-6c0e-46d0-8b5e-49f5cba65563",
+          "version_id": "sha256:7924b68f35ac3b4f1f363c7463d909e1d452b1c5adbc87bdf3b9b6b8eac2026d",
+          "start": {
+            "symbol": "SAMPLE-INDEX",
+            "trade_date": "2026-01-05",
+            "known_at": "2026-01-05T08:00:00Z",
+            "close": "2020.0",
+            "query_hash": "sha256:2526e960dc22d3ea130b55b721112a7fdabc2841138f34b34e9f1f55fc2f881b"
+          },
+          "end": {
+            "symbol": "SAMPLE-INDEX",
+            "trade_date": "2026-01-07",
+            "known_at": "2026-01-07T08:00:00Z",
+            "close": "2040.0",
+            "query_hash": "sha256:37d9b4485c403460365c609d7a714b400103aed54554e03d6684de409d4b1f2e"
+          }
+        },
+        "source_identity": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986",
+        "result": {
+          "schema_version": "wealth-quant.portfolio-period-performance/v1",
+          "method": "modified_dietz_elapsed_time",
+          "start_valuation_hash": "sha256:2f4d64f87ca464e6d93dbeaf211f5208d4f153249c0731ce22255faf61b1a29f",
+          "end_valuation_hash": "sha256:fb0c9c9f89a6528b07566fc85b4e2e8660a7140f5e1a5749b7ae20a04d76c2d8",
+          "start_at": "2026-01-05T15:59:59.999999Z",
+          "end_at": "2026-01-07T15:59:59.999999Z",
+          "base_currency": "CNY",
+          "start_equity": "139880",
+          "end_equity": "139625",
+          "net_external_flow": "0",
+          "weighted_capital": "139880",
+          "net_pnl": "-255",
+          "portfolio_return": "-0.0018229911352587932513583071203889047755218758936231",
+          "benchmark_price_return": "0.009900990099009900990099009900990099009900990099",
+          "excess_return": "-0.011723981234268694241457317021379003785422865992623",
+          "market_and_trade_pnl": {
+            "05fba078-f59b-426b-a38a-cd99f51c55a4": "0",
+            "c9095ac6-6332-4d55-b595-ea85dbb51348": "-250"
+          },
+          "gross_dividend": "0",
+          "dividend_tax": "0",
+          "trading_commission": "5",
+          "trading_tax": "0",
+          "other_trading_fee": "0",
+          "input_hash": "sha256:2a4d2a46febcfc5df620965db29c523499a7ef14c4fe21be9df4f3d30ba3d149",
+          "performance_hash": "sha256:987d30c2d0bd99b17dbeadef137bfba0fe7a1ba8413b8559cf9678048d6760a3"
+        }
+      }
+    },
+    "evidence_hash": "sha256:83c2b01613ce72cdc3cb78b1f4495b46cdef289145014a73379a717fd7c073cc",
+    "assessment": "账单确认卖出一股，原始行号与确认回执已核对。",
+    "difference": "本次只执行一股，剩余仓位尚未调整。",
+    "review": "实际权重仍偏离冻结目标，等待下次核对。",
+    "actions": [
+      {
+        "description": "复核剩余仓位与外部成交回执。",
+        "due_on": null,
+        "id": "013018b4-bbfe-42f6-8485-9d44eb656fdd",
+        "owner_id": "09dc9ca6-e09e-4d3a-b57a-c446bfcb8855"
+      }
+    ],
+    "replaces_id": null,
+    "replaced_by_id": "92090df2-b905-4ffd-9feb-9becd338b89d",
+    "reversed_posting_ids": [
+      "a5c3037e-63a0-4409-9ef2-25d1efd33477"
+    ]
+  }
+}

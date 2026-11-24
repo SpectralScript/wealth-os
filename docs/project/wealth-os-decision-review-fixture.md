@@ -32,10 +32,8 @@ broker API 请求、生成订单、自动批准、自动应用外部事实和后
 
 ## 当前实现边界
 
-仓库当前已有 `RiskSnapshot`、`RebalanceProposal`、历史 `ReconciliationRun/Issue`、订单/交易记录和
-多类 Daily/Trade/Monthly Review，但还没有正式 `Decision`、`DecisionEvidence`、
-`ManualExecutionRecord`、`ExternalTradeFact`、统一 `Review`、`AttributionFinding` 或
-`ImprovementAction`。历史对账仍绑定 broker/order，不能冒充只读外部事实目标模型。
+S10 已提供正式 `Decision`、冻结 `DecisionEvidence`、人工确认、撤回与取代。既有离线对账保存外部事实和冲销回执。
+S11 已接入逐行结果核验、决定复盘、改进行动和可选区间归因。参见[结果核验与复盘](wealth-os-decision-outcomes.md)。
 
 因此本制品只冻结 `REFERENCE_OS_P04_P05` 参考 fixture（既有固定标记，不映射当前开发阶段），不新增生产 API、数据库迁移、
 外部连接、订单、Worker 或前端页面。正式风险、建议、决策、手工事实、

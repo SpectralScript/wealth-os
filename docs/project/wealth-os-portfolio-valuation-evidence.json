@@ -1,0 +1,131 @@
+{
+  "schema_version": "wealth-os.portfolio-valuation-acceptance/v1",
+  "round": "OS-P07-S06",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "branch": "feat/wealth-quant-integration",
+    "initial_changed_paths": 91
+  },
+  "wealth_quant": {
+    "before": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "3c7b03caa3e65ddc634e4696b3418380f5ff14be3bf168cce939bd719303ff11",
+      "source_file_count": 2358,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+      "source_dirty": true,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:e0db7490a5579e86481890af8ec403f6259793732acc7d738e3d5a9f6631de1a"
+    },
+    "verified": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "0708004c67c10e2bf0dca6518ef453e73e6453be533f81c6c919d06dd5b7df43",
+      "source_file_count": 2358,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+      "source_dirty": true,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:d05af1d744be2e262afa3a66510f32d5e8e5c36ef69d99d0ea53f280d3621514"
+    },
+    "editable": true,
+    "frozen_packages_audited": 107,
+    "initial_changed_paths": 47,
+    "changed_paths_for_this_round": [
+      "src/wealth_quant/portfolio/state.py",
+      "src/wealth_quant/portfolio/valuation.py",
+      "tests/contracts/test_fixed_portfolio_valuation.py",
+      "docs/architecture/portfolio/README.md"
+    ]
+  },
+  "prerequisites": [
+    {
+      "round": "OS-P07-S01",
+      "manifest": "wealth-os-research-projects-evidence.json",
+      "sha256": "35bae7776ac559a52c26922bb3a8224c376f2e94bd87422579657339e33236af",
+      "files": 8
+    },
+    {
+      "round": "OS-P07-S02",
+      "manifest": "wealth-os-research-judgments-evidence.json",
+      "sha256": "cf4cbe8ee6013d7681276589cc5b161f4095a26445b88e60bc508b11a81db86c",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S03",
+      "manifest": "wealth-os-research-synthesis-evidence.json",
+      "sha256": "78a88bbf0a6bd9d5794601b1150b8ac7a26f1d72a17fc9c4ac6f79cb77e0d2f5",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S04",
+      "manifest": "wealth-os-portfolio-opening-evidence.json",
+      "sha256": "e0aa7d8d4893552e41e0b2456fdfff8dd45779650b066c6515ced9c9e884177f",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S05",
+      "manifest": "wealth-os-external-facts-evidence.json",
+      "sha256": "1b215f2f092a394b232dc7357a24a50dda9eb4c86f4bf788e30eb078c5d4b7de",
+      "files": 7
+    }
+  ],
+  "fixture": {
+    "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/statements/account-cny.csv",
+    "sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+    "synthetic": true,
+    "currency": "CNY",
+    "price_data_version": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+    "receipt_ids": [
+      "be57f7a1-0c3f-40e8-906e-90b3a4fd7b10",
+      "81e6f246-6865-4c68-8968-5c30d8caaac1"
+    ],
+    "native_result_evidence": "evidence/os-p07-s06/runtime-evidence.json"
+  },
+  "verification": {
+    "api": {
+      "tests": 138,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "gateway": {
+      "tests": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_tests": 290,
+    "wealth_quant_contract_architecture_tests": 5,
+    "source_development_tests": 12,
+    "static_build_contract_policy": "passed",
+    "chrome_report": "evidence/os-p07-s06/browser-report.json",
+    "migration": "20261125_0152",
+    "direct_library_values_identical": true
+  },
+  "boundaries": {
+    "valuation": "one_cny_account",
+    "release_wheel_verified": false,
+    "deployed": false,
+    "performance_attribution": "OS-P07-S07"
+  },
+  "next_round": "OS-P07-S07",
+  "evidence_files": {
+    "evidence/os-p07-s06/browser-report.json": "d94d551b3eb939a293f3a581f27905e013714c17d7eb04e9081899197410ea4a",
+    "evidence/os-p07-s06/cleanup.json": "7a9006224cad627a97fdb69bf2edeccf95a805ddd65e2ace9b987d7fa7958106",
+    "evidence/os-p07-s06/desktop-missing.png": "0088548398760156e6b711f436b54c8e055c13317b5c6bf44908a6e74f0355fa",
+    "evidence/os-p07-s06/desktop-valuation.png": "79767cefa2f7f5d6bd03be6b1593333451c2af09c824e8dcf431003757f623d3",
+    "evidence/os-p07-s06/mobile-valuation.png": "27d76e8ede3161219e03594246fa5cd3d75376f4850caabb4f6438419938711b",
+    "evidence/os-p07-s06/runtime-evidence.json": "11e8ba59def63670f0bc3badf604523c7d8f25fa8d5009fb3776c54af355269d",
+    "wealth-os-portfolio-valuation.md": "4edd00447ea284ffb182311d9efb97ff771817fade431a6d527ab0cdc91c0b6c"
+  }
+}

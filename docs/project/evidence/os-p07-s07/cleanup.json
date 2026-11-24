@@ -1,0 +1,8 @@
+{
+  "removed_services": [
+    "api",
+    "web"
+  ],
+  "removed_postgresql": "wealth-os-p07-s07-postgres",
+  "credentials_removed": true
+}

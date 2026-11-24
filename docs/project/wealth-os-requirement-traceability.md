@@ -158,21 +158,21 @@ WealthAtlas/50_WealthOS/20_功能设计
 
 ## DEC：投资决策
 
-当前已有 `/decisions/proposals` 与 `/decisions/external-facts` 工作区，并保留 RebalanceProposal 等相邻能力，但仍没有目标 Decision 聚合；`/decisions` 仅作为一级导航容器和路径前缀，不再对应页面。代码锚点：`apps/web/src/app/(main)/decisions/[workspace]/page.tsx`、`apps/web/src/features/decisions/`、`models/rebalance.py`、`models/order.py`。目标验收：OS-P07。
+当前通过 `/decisions/proposals` 和 `/decisions/records` 核对候选、登记正式决定与回读冻结证据。外部事实继续从 `/decisions/external-facts` 进入。代码锚点见 `models/investment_decision.py` 和 `apps/web/src/features/decisions/`。结果核验与追加复核已进入 `/reviews/decisions`，关联原决定和确认回执。
 
 | ID | 需求 | 优先级 | 当前 | 主要阶段 |
 | --- | --- | --- | --- | --- |
 | DEC-01 | 机会管理 | P0 | MISSING | OS-P07 |
 | DEC-02 | 材料汇总 | P0 | MISSING/PARTIAL | OS-P07 |
 | DEC-03 | 完整性检查 | P0 | PARTIAL | OS-P07 |
-| DEC-04 | 选项比较 | P0 | MISSING | OS-P07 |
+| DEC-04 | 选项比较 | P0 | PARTIAL | OS-P07 |
 | DEC-05 | 组合影响 | P0 | PARTIAL | OS-P07 |
-| DEC-06 | 本人确认 | P0 | PARTIAL/MISALIGNED | OS-P07 |
-| DEC-07 | 决策快照 | P0 | MISSING | OS-P07 |
+| DEC-06 | 本人确认 | P0 | PARTIAL | OS-P07 |
+| DEC-07 | 决策快照 | P0 | PARTIAL | OS-P07 |
 | DEC-08 | 执行前核对 | P0 | PARTIAL/MISALIGNED | OS-P07 |
 | DEC-09 | 外部事实录入 | P0 | PARTIAL | OS-P07 |
 | DEC-10 | 执行对账 | P0 | STRONG/MISALIGNED | OS-P07 |
-| DEC-11 | 决策复核 | P1 | MISSING | OS-P07 |
+| DEC-11 | 决策复核 | P1 | PARTIAL | OS-P07 |
 
 ## REV：复盘
 

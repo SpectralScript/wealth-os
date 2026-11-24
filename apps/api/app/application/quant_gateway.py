@@ -10,6 +10,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
+from app.domain.adjustment_proposals import AdjustmentInput, AdjustmentResult
 from app.domain.fixed_backtest import (
     FixedBacktestCreate,
     FixedBacktestInput,
@@ -20,6 +21,8 @@ from app.domain.fixed_backtest import (
 from app.domain.model_baseline import ModelBaselineInput
 from app.domain.model_experiments import ModelExperimentPlan, ModelExperimentReceipt
 from app.domain.model_validation import ModelValidationInput
+from app.domain.portfolio_performance import PerformanceBenchmark, PerformanceFacts
+from app.domain.portfolio_valuation import ValuationNative
 from app.domain.strategy_applications import (
     PortfolioInput,
     StrategyPolicySnapshot,
@@ -278,6 +281,34 @@ class QuantFixedDataResult:
     rows: tuple[Mapping[str, str | int | float | bool | None], ...]
     scanned_rows: int
     scanned_partitions: int
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantPortfolioValuationRequest:
+    account_id: str
+    valued_at: datetime
+    base_currency: str
+    price_version_id: str
+    positions: Mapping[str, Decimal]
+    cash: Mapping[str, Decimal]
+    prices: Mapping[str, Decimal]
+    business_input_hash: str
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantPortfolioValuationResult:
+    state: dict[str, object]
+    valuation: dict[str, object]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantPortfolioPerformanceRequest:
+    start: ValuationNative
+    end: ValuationNative
+    facts: PerformanceFacts
+    benchmark: PerformanceBenchmark
     source_identity: str
 
 
@@ -794,6 +825,8 @@ class QuantPITSignalBacktestResult:
 
 
 class QuantGateway(Protocol):
+    def propose_adjustments(self, inputs: AdjustmentInput) -> AdjustmentResult: ...
+
     def describe_fixed_backtest(self, payload: Mapping[str, object]) -> FixedBacktestOverview: ...
 
     def read_fixed_backtest(
@@ -938,6 +971,14 @@ class QuantGateway(Protocol):
 
     def query_data_version(self, request: QuantFixedDataQuery) -> QuantFixedDataResult: ...
 
+    def value_portfolio(
+        self, request: QuantPortfolioValuationRequest
+    ) -> QuantPortfolioValuationResult: ...
+
+    def evaluate_portfolio_performance(
+        self, request: QuantPortfolioPerformanceRequest
+    ) -> Mapping[str, object]: ...
+
     def compatibility(self) -> QuantCompatibilityReport: ...
 
     def describe_sources(self) -> tuple[QuantSourceCapability, ...]: ...
@@ -994,6 +1035,15 @@ class QuantGateway(Protocol):
     ) -> QuantModelRegistrationResult: ...
 
     def run_qlib_workflow(self, request: QuantQlibWorkflowRequest) -> QuantQlibWorkflowResult: ...
+
+    def estimate_close_covariance(
+        self,
+        closes: Mapping[str, tuple[float, ...]],
+        *,
+        cash_asset_id: str,
+        minimum_observations: int,
+        source_identity: str,
+    ) -> Mapping[str, Mapping[str, float]]: ...
 
     def estimate_covariance(self, request: QuantCovarianceRequest) -> QuantCovarianceResult: ...
 

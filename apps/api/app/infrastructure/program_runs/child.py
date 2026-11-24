@@ -224,6 +224,11 @@ def run() -> dict[str, object]:
                     )
                 )
             }
+        if profile["operation"] == "portfolio.adjust":
+            from app.domain.adjustment_proposals import AdjustmentInput
+
+            adjustment = AdjustmentInput.model_validate(values)
+            return {"result": gateway.propose_adjustments(adjustment).model_dump(mode="json")}
         result = gateway.calculate_risk(
             QuantRiskRequest(
                 values["covariance"],

@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import uuid4
 
+from app.domain.adjustment_proposals import AdjustmentSubmission
 from app.domain.data_preparation import DataPreparationSubmission
 from app.domain.dataset_execution import DatasetSubmission
 from app.domain.dataset_readiness import DatasetCheckSubmission
@@ -82,7 +83,8 @@ def submit_execution(
     | StrategyRunSubmission
     | FixedBacktestSubmission
     | ModelBaselineSubmission
-    | ModelValidationSubmission,
+    | ModelValidationSubmission
+    | AdjustmentSubmission,
     now: datetime,
     queue: str,
     storage_available: bool = True,
@@ -145,6 +147,8 @@ def submit_execution(
                 if operation in {"dataset.create", "dataset.check"}
                 else "data_preparation_input"
                 if operation == "data.prepare"
+                else "adjustment_input"
+                if isinstance(command, AdjustmentSubmission)
                 else "risk_input",
                 input_hash,
                 "v1",

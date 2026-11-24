@@ -94,6 +94,14 @@ BASELINE_CODE = (
 )
 
 
+ADJUSTMENT_CODE = (
+    "app/domain/adjustment_proposals.py",
+    "app/domain/portfolio_risk.py",
+    "app/domain/portfolio_opening.py",
+    "app/domain/risk_execution.py",
+    "app/infrastructure/program_runs/process.py",
+)
+
 MODEL_VALIDATION_CODE = (
     "app/domain/model_validation.py",
     "app/infrastructure/program_runs/model_validation.py",
@@ -135,6 +143,7 @@ class FixedEnvironmentCatalog:
                             in {"dataset.create", "dataset.check", "factor.evaluate"}
                             else ()
                         ),
+                        *(ADJUSTMENT_CODE if item["operation"] == "portfolio.adjust" else ()),
                         *(FACTOR_CODE if item["operation"] == "factor.evaluate" else ()),
                         *(
                             STRATEGY_CODE

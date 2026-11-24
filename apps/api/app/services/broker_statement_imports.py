@@ -48,6 +48,7 @@ from app.models import (
     PositionLedgerSnapshot,
     Trade,
 )
+from app.models.portfolio import EXTERNAL_FACT_ACCOUNT_TYPE
 from app.schemas.broker_statement import (
     BrokerStatementImportCreate,
     FutuOpenDCashDividendImportCreate,
@@ -544,6 +545,8 @@ def apply_broker_statement_import(
     )
     if portfolio is None or account is None:
         raise BrokerStatementImportError("账单对应的组合或账户已不存在。")
+    if account.account_type == EXTERNAL_FACT_ACCOUNT_TYPE:
+        raise BrokerStatementImportError("真实账本账户须从外部事实对账入口确认。")
     snapshot_dates = sorted(
         {
             entry.record_date
@@ -676,12 +679,22 @@ def reject_broker_statement_import(
     return statement_import
 
 
+def parse_statement_for_reconciliation(
+    db: Session, *, account: Account, portfolio: Portfolio, csv_content: str, max_rows: int
+) -> ParsedStatement:
+    """复用历史 CSV 的行校验、身份解析和逐日守恒检查。"""
+    return _parse_statement(
+        db, account=account, portfolio=portfolio, csv_content=csv_content, max_rows=max_rows
+    )
+
+
 def _parse_statement(
     db: Session,
     *,
     account: Account,
     portfolio: Portfolio,
     csv_content: str,
+    max_rows: int = MAX_ROWS,
 ) -> ParsedStatement:
     try:
         reader = csv.DictReader(io.StringIO(csv_content))
@@ -703,8 +716,8 @@ def _parse_statement(
     instrument_cache: dict[tuple[str, str, date], Any] = {}
     now = now_china()
     for row_number, raw in enumerate(reader, start=2):
-        if row_number - 1 > MAX_ROWS:
-            raise BrokerStatementImportError(f"单次最多导入 {MAX_ROWS} 条账单记录。")
+        if row_number - 1 > max_rows:
+            raise BrokerStatementImportError(f"单次最多导入 {max_rows} 条账单记录。")
         raw_data = {
             key.strip(): (value or "").strip() for key, value in raw.items() if key is not None
         }

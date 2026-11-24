@@ -1,0 +1,177 @@
+{
+  "operation": "risk.calculate",
+  "dispatch_status": "published",
+  "persist_result": false,
+  "result_reference": null,
+  "recovery_attempts": 0,
+  "projection_version": 1,
+  "result_projection": {
+    "daily_variance": 0.0000031102107672979706,
+    "annualized_volatility": 0.02799594815967283,
+    "daily_var_95": 0.00290082925769858,
+    "daily_expected_shortfall_95": 0.003637756919037788,
+    "concentration_hhi": 0.7234983048299335,
+    "variance_contributions": {
+      "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e": 0.15798329864832186,
+      "7763d4c8-e79d-4344-bef2-394ba8ed2613": 0.842016701351678,
+      "__cash__": 0
+    }
+  },
+  "reused": false,
+  "run": {
+    "run_id": "932b5177-4475-41e9-b693-40b7d5af8bb0",
+    "owner_ref": "c12b0afa-18c1-4f3f-b7d2-e0c57f833c2d",
+    "task_id": null,
+    "domain_run_ref": null,
+    "runner": {
+      "runner_type": "PROGRAM",
+      "name": "risk.calculate",
+      "version": "8cb52548596c63e5b4115360565efdb4a1f3c3afb4fdf2bd732146546d461bf7"
+    },
+    "input_snapshots": [
+      {
+        "owner": "wealth-os",
+        "object_type": "risk_input",
+        "object_id": "360edb4ee12cb066ac9e17ff2347277b7067751c33050d9f78d5c8166c7d3b20",
+        "version": "v1",
+        "content_hash": "360edb4ee12cb066ac9e17ff2347277b7067751c33050d9f78d5c8166c7d3b20"
+      }
+    ],
+    "configuration_hash": "c614bbd72dd1c8d4665a6f552284469e5c5f353228659be98d29eaef293aa810",
+    "environment_hash": "0085dc1322a0f050321d27dbfc080dc58e96436778aadd724719d95903da44db",
+    "fingerprint": "b26b53d473442fe59a2acb55d31b8cbf933f9c9dc73fc1f53e4540dfbcbd83b7",
+    "queue": {
+      "name": "risk-s08-research",
+      "priority": 50,
+      "scheduled_at": "2026-11-25T03:55:19.024534+08:00"
+    },
+    "idempotency_namespace": "risk.calculate:c12b0afa-18c1-4f3f-b7d2-e0c57f833c2d",
+    "idempotency_key": "portfolio-risk:3aba70c3fa03581905353af7e502f150d76ba5b220015bfd87e0ca8da4cb6785",
+    "correlation_id": "18dd1f4b-0b5b-4a53-bfe7-a4856eb0bc32",
+    "automation_plan_ref": null,
+    "retry_of_run_id": null,
+    "max_attempts": 2,
+    "required_artifact_kinds": [],
+    "status": "SUCCEEDED",
+    "progress": {
+      "percent": 100,
+      "phase": "completed",
+      "message": "程序运行已完成。",
+      "updated_at": "2026-11-25T03:55:24.156318+08:00"
+    },
+    "logs": [],
+    "artifacts": [],
+    "findings": [],
+    "attempts": [
+      {
+        "retry_not_before": null,
+        "number": 1,
+        "status": "SUCCEEDED",
+        "queue": {
+          "name": "risk-s08-research",
+          "priority": 50,
+          "scheduled_at": "2026-11-25T03:55:19.024534+08:00"
+        },
+        "queued_at": "2026-11-25T03:55:19.024534+08:00",
+        "lease": {
+          "worker_ref": "MacBook-Pro",
+          "token_hash": "916f15849ca6fcdeaf01a37995a8db560fd5dcb72d8d0ec2addfd44e34b6405d",
+          "acquired_at": "2026-11-25T03:55:21.086940+08:00",
+          "expires_at": "2026-11-25T03:55:53.437188+08:00",
+          "heartbeat_at": "2026-11-25T03:55:23.437188+08:00"
+        },
+        "started_at": "2026-11-25T03:55:21.086940+08:00",
+        "finished_at": "2026-11-25T03:55:24.156318+08:00",
+        "failure": null
+      }
+    ],
+    "failures": [],
+    "checkpoint": null,
+    "cancel_request": null,
+    "created_at": "2026-11-25T03:55:19.024534+08:00",
+    "started_at": "2026-11-25T03:55:21.086940+08:00",
+    "finished_at": "2026-11-25T03:55:24.156318+08:00",
+    "updated_at": "2026-11-25T03:55:24.156318+08:00",
+    "lock_version": 6
+  },
+  "input_snapshot": {
+    "allow_short": false,
+    "annualization_factor": 252,
+    "covariance": {
+      "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e": {
+        "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e": 0.00022856766866149214,
+        "7763d4c8-e79d-4344-bef2-394ba8ed2613": 0.00008813116978418447,
+        "__cash__": 0
+      },
+      "7763d4c8-e79d-4344-bef2-394ba8ed2613": {
+        "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e": 0.00008813116978418447,
+        "7763d4c8-e79d-4344-bef2-394ba8ed2613": 0.0001299901744374838,
+        "__cash__": 0
+      },
+      "__cash__": {
+        "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e": 0,
+        "7763d4c8-e79d-4344-bef2-394ba8ed2613": 0,
+        "__cash__": 0
+      }
+    },
+    "covariance_scale": "daily",
+    "weights": {
+      "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e": 0.0273448670288819,
+      "7763d4c8-e79d-4344-bef2-394ba8ed2613": 0.13297111810122964,
+      "__cash__": 0.8396840148698885
+    }
+  },
+  "environment_snapshot": {
+    "adapter_hash": "8cb52548596c63e5b4115360565efdb4a1f3c3afb4fdf2bd732146546d461bf7",
+    "code_sha256": {
+      "app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+      "app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+      "app/application/quant_gateway.py": "6ad80148a439fb15b3e3886148c45f265988623c6456eb3b2cea28f5a94f3ef5",
+      "app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+      "app/infrastructure/program_runs/child.py": "f6770d0606267818de9d3a2dd691b99e8929ac5cf2eb74a0aebaec545144d11b",
+      "app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+      "app/infrastructure/wealth_quant/gateway.py": "1b75d76689f9d64246219f7f4fab549ad9836126519374e8bca880306a5a76fb",
+      "app/infrastructure/wealth_quant/source.py": "5d0a01f3fc7cc9dc965536a0edd1066206093bc164949ec14d6e85501c99423c"
+    },
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "dependency_mode": "source",
+    "dispatch_enabled": true,
+    "execution_environment_id": "sha256:613089336d1c9bfa03b1b9a4064cd7eeb6e1bcaed8c313047eab4d1432212576",
+    "execution_policy": {
+      "backoff_seconds": 5,
+      "max_attempts": 2,
+      "recovery_reads": 2,
+      "retry_codes": [
+        "worker_lease_expired",
+        "execution_timeout",
+        "capacity_unavailable"
+      ]
+    },
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+    "isolation": {
+      "cpu_seconds": 10,
+      "cpus": 1,
+      "engine": "docker",
+      "file_bytes": 8388608,
+      "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+      "memory_mb": 256,
+      "output_bytes": 32768,
+      "pids": 32,
+      "scratch_mb": 32,
+      "slots": 2,
+      "wall_seconds": 60
+    },
+    "isolation_entry_sha256": "6f1b023c87b085252cb18fae068766d6ed5830787453c09a75689d4d84a42c6f",
+    "operation": "risk.calculate",
+    "platform": "linux-aarch64",
+    "profile_id": "sha256:3d3e95db008655ee50d70ed85936ba03d10e0a63697952e05033c988637fa1b2",
+    "python": "3.12.13",
+    "scope": "source_development",
+    "source_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+    "source_file_count": 2359,
+    "source_tree_sha256": "0b998067ea985ec4383885207584e04ae781ac625b04cdc7c5514bb4c6c1735d",
+    "version": "0.2.0",
+    "wealth_quant_version": "0.2.0"
+  }
+}

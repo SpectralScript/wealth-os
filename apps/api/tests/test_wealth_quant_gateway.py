@@ -34,6 +34,7 @@ def test_current_source_capabilities_do_not_advertise_legacy_domains():
     assert set(report.capabilities) == {
         "risk.calculate",
         "risk.covariance",
+        "risk.close_covariance",
         "artifact.risk",
         "data.sources.catalog",
         "data.fixed.browse",
@@ -45,6 +46,9 @@ def test_current_source_capabilities_do_not_advertise_legacy_domains():
         "factor.catalog",
         "factor.evaluate",
         "factor.values",
+        "portfolio.adjust",
+        "portfolio.value",
+        "portfolio.performance",
     }
     assert "data.l1_l4" not in report.capabilities
     assert response.public_api_version == "wealth-os.quant-consumption/v2"
@@ -156,6 +160,7 @@ MIGRATED = {
     "read_strategy_result",
     "prepare_strategy_context",
     "calculate_risk",
+    "estimate_close_covariance",
     "save_risk_result",
     "read_risk_result",
     "describe_model_experiment",
@@ -165,6 +170,9 @@ MIGRATED = {
     "run_model_validation",
     "save_model_validation",
     "read_model_validation",
+    "value_portfolio",
+    "evaluate_portfolio_performance",
+    "propose_adjustments",
 }
 LEGACY = sorted(
     name

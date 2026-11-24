@@ -29,10 +29,9 @@
 
 ## 当前实现边界
 
-当前仓库只有量化研究运行、产物、新闻、关注列表和研究概览，没有正式的 `ResearchProject`、
-`MaterialReference`、`Evidence`、`Hypothesis` 或 `ResearchConclusion` 事实模型，也没有 Zotero/Obsidian
-Connection。因此本制品只冻结 `REFERENCE_OS_P03` 参考 fixture（既有固定标记，不映射当前开发阶段）和验收语义，不新增生产 API、
-数据库迁移、连接授权、外部同步或前端页面。
+本制品冻结 `REFERENCE_OS_P03` 参考 fixture 和验收语义，固定标记保留历史含义。P07-S01 已接入
+本人 `ResearchProject` 和 `ResearchReference`，支持人工登记 Zotero/Obsidian 的定位和可得时间。
+P07-S02 已接入人工证据与假设版本，沿用引用可得时间和目前的来源状态。P07-S03 已接入可复核的结论版本和人工事件候选，外部连接按后续轮次接入。[研究结论与事件候选](wealth-os-research-synthesis.md) · [证据与假设](wealth-os-research-judgments.md) · [研究项目与材料引用](wealth-os-research-projects.md)
 
 正式事实所有权、状态转换、旧研究对象兼容映射、研究项目体验，以及
 Zotero/Obsidian 只读连接、健康检查和失效恢复统一按[开发计划](wealth-os-development-plan.md)的研究轮次实施。本样本不会连接或改写真实外部库。

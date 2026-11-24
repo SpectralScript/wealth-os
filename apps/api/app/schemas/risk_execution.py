@@ -34,6 +34,7 @@ class RiskExecutionCreate(BaseModel):
 class RiskExecutionRead(BaseModel):
     operation: Literal[
         "risk.calculate",
+        "portfolio.adjust",
         "data.prepare",
         "dataset.create",
         "dataset.check",

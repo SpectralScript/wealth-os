@@ -1,0 +1,35 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "桌面从空态上传离线文件，未知证券形成保留批次，不能确认。",
+    "修订账单匹配真实期初，人工核对预期与实际税额后确认。同一文件再次上传沿用原批次和回执。",
+    "确认后现有真实账户展示期末现金和持仓，买入批次能回链原账单。",
+    "窄屏键盘取消冲销后焦点返回。确认冲销后仍能读原回执，现金与两项持仓恢复。",
+    "其他账号无法读取原账单、复核差异和冲销回执。"
+  ],
+  "errors": [],
+  "blocked_batch": "5a741bb2-a15f-4ad3-92ab-3875c881bf0b",
+  "account_id": "da80a7cf-6705-492d-8021-20bedbab6464",
+  "opening_id": "7ec0afe7-c56c-4eaa-8d91-574ff5ccf5d0",
+  "batch": "ede42814-a511-4dfb-9944-0e6cc1a0d550",
+  "postings": [
+    "e9165a55-b03e-41d4-b35a-b16839a880fd",
+    "d95e1cd7-15b7-4d18-a4f8-e5dea691d2d6"
+  ],
+  "confirmed_quantities": {
+    "SAMPLE-CN-ETF": "900.0000",
+    "SAMPLE-CN-STOCK": "12.0000"
+  }
+}

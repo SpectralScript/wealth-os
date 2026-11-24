@@ -1,0 +1,159 @@
+{
+  "schema_version": "wealth-os.investment-cycle-acceptance/v1",
+  "round": "OS-P07-S12",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "head": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "initial_changed_paths": 181,
+    "initial_worktree_status_sha256": "6811567f5bf937e6162b77f63c0a9e9677913a8da2d5e58d91bc33a8666f3b5a"
+  },
+  "wealth_quant": {
+    "before": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+      "source_dirty": true,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986"
+    },
+    "verified": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+      "source_dirty": true,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986"
+    },
+    "editable": true,
+    "release_admitted": false,
+    "initial_changed_paths": 60,
+    "initial_worktree_status_sha256": "b9a790d9c0c24cd1933e55ea1a4c9b6f912ec6fec16a317acec3673c52477967",
+    "initial_tracked_diff_sha256": "2519d9b106984be7047a5d8ecd85f380d26fd4da81551d8048c347dce6c06190",
+    "round_changes": []
+  },
+  "prerequisites": [
+    {
+      "round": "OS-P07-S01",
+      "manifest": "wealth-os-research-projects-evidence.json",
+      "sha256": "35bae7776ac559a52c26922bb3a8224c376f2e94bd87422579657339e33236af",
+      "files": 8
+    },
+    {
+      "round": "OS-P07-S02",
+      "manifest": "wealth-os-research-judgments-evidence.json",
+      "sha256": "cf4cbe8ee6013d7681276589cc5b161f4095a26445b88e60bc508b11a81db86c",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S03",
+      "manifest": "wealth-os-research-synthesis-evidence.json",
+      "sha256": "78a88bbf0a6bd9d5794601b1150b8ac7a26f1d72a17fc9c4ac6f79cb77e0d2f5",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S04",
+      "manifest": "wealth-os-portfolio-opening-evidence.json",
+      "sha256": "e0aa7d8d4893552e41e0b2456fdfff8dd45779650b066c6515ced9c9e884177f",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S05",
+      "manifest": "wealth-os-external-facts-evidence.json",
+      "sha256": "1b215f2f092a394b232dc7357a24a50dda9eb4c86f4bf788e30eb078c5d4b7de",
+      "files": 7
+    },
+    {
+      "round": "OS-P07-S06",
+      "manifest": "wealth-os-portfolio-valuation-evidence.json",
+      "sha256": "2509af0ab4dce8524338a28a55080db48e9fa9395552e7fc85edda5dc4ceeb29",
+      "files": 7
+    },
+    {
+      "round": "OS-P07-S07",
+      "manifest": "wealth-os-portfolio-performance-evidence.json",
+      "sha256": "1c06b78e809bce8b013f7866dc424515bbbf50e2dc836b8300837115ac0c1407",
+      "files": 8
+    },
+    {
+      "round": "OS-P07-S08",
+      "manifest": "wealth-os-portfolio-risk-evidence.json",
+      "sha256": "de8b0e31eb01413de43e68ea623e8b6db492062457805527d46a5aa8fc1c6a30",
+      "files": 9
+    },
+    {
+      "round": "OS-P04-S08",
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "files": 35
+    },
+    {
+      "round": "OS-P07-S09",
+      "manifest": "wealth-os-adjustment-proposals-evidence.json",
+      "sha256": "f7183566f4c97e97b4f80c1b95e104fb65d252b89a81f2a836300fd388fcbe51",
+      "files": 7
+    },
+    {
+      "round": "OS-P07-S10",
+      "manifest": "wealth-os-investment-decisions-evidence.json",
+      "sha256": "de9956205ec5660b1d1e987f134d91ecfb2563d135c2cbc41d2cbf83a350738a",
+      "files": 7
+    },
+    {
+      "round": "OS-P07-S11",
+      "manifest": "wealth-os-decision-outcomes-evidence.json",
+      "sha256": "2603d5551f56bd8f04a306b517dd47d6fa4a95ce69eabb82df6328e2974b65c8",
+      "files": 7
+    }
+  ],
+  "verification": {
+    "api_focused": {
+      "tests": 60,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 35,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "api_full_suite": "本轮验收采用定向回归，全量重跑提前结束。",
+    "source_development_tests": 12,
+    "web_tests": 293,
+    "ruff_mypy_openapi_policy": "passed",
+    "web_lint_type_build": "passed",
+    "npm_audit": "npm audit 仅包含已登记风险，未发现新增或升级项。",
+    "chrome": "evidence/os-p07-s12/chrome.json"
+  },
+  "implementation_sha256": {
+    "apps/api/tests/test_investment_cycle.py": "66d7f25568f16a6f095435d4fc3a68d91b2f79727754f80bbdb53385b0f8f7cb",
+    "apps/web/src/features/decisions/investment-decisions-workspace.tsx": "5135de730f21b5c4dd44e28ce2409695f090c9438c32d4aeb7513839c3a30b40"
+  },
+  "boundaries": [
+    "单一合成 CNY 账户、受控账单及复盘时钟。",
+    "建议失败在平台 Worker 的执行器响应处注入，基准不足使用缺少区间终点的固定数据版本。",
+    "生产 wheel/hash、真实客户账单、券商连通、多币种及实盘交易另行验收。"
+  ],
+  "next_core_round": "OS-P08-S01",
+  "evidence_files": {
+    "evidence/os-p07-s12/chrome.json": "519a8927cacb256d316e4ce2dcb1f0da68ec19453b8a420979fa56f31616445f",
+    "evidence/os-p07-s12/cleanup.json": "607f3f350f85b1e0221d8d3275d3de35a969f4a6a2f554e63a5d0c2cf52f51ad",
+    "evidence/os-p07-s12/desktop-attribution.png": "6323531030e68cbfbc42121a8c7820f585a4d4be49cf1219dc09c04f285618cc",
+    "evidence/os-p07-s12/desktop-confirmed.png": "8564e8ec3211afe329c9f2349e249761c3b7e0967e55efa3207dc208db7585fd",
+    "evidence/os-p07-s12/desktop-manual-review.png": "95f871780fe341d306057919fd35eadc5fc4d947f7c77654e021bbb84c535b5d",
+    "evidence/os-p07-s12/follow-up.csv": "1364c5e2d40c0dc7cbfa006807b64fe2fb4a75355e8ae9c0d33a20e80ada9b38",
+    "evidence/os-p07-s12/mobile-deferred.png": "8403d9f17c21fcd57c9df5f77ca0e7b9a21b7440a97896698210b8fc68b3c799",
+    "evidence/os-p07-s12/mobile-reversed.png": "eff6faf7462020b6f438e137b0071ee89e6620bcb8baa8fb61fed69c0c2177d8",
+    "evidence/os-p07-s12/runtime.json": "8f797f424e41717a05caa47bc50b64f9134908d4cad934136e0428dd1d0b97cc",
+    "wealth-os-investment-cycle.md": "4704ac0995b1bfcb742b45067f1365214f811f18f568bcb44942bb8f80831f49"
+  }
+}

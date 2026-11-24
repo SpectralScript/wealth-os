@@ -215,6 +215,7 @@ ARROW_BOUNDARY_IMPORTS = {
     "apps/api/app/infrastructure/wealth_quant/fixed_data_fixture.py": {"pyarrow"},
     "apps/api/app/infrastructure/wealth_quant/data_preparation_fixture.py": {"pyarrow"},
     "apps/api/tests/test_fixed_data_browser.py": {"pyarrow"},
+    "apps/api/tests/test_portfolio_valuation.py": {"pyarrow"},
     "apps/api/tests/test_input_configuration.py": {"pyarrow"},
     "apps/api/tests/test_fixed_dataset_execution.py": {"pyarrow"},
     "apps/api/tests/test_dataset_readiness.py": {"pyarrow"},

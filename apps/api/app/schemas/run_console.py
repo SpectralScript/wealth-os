@@ -11,6 +11,7 @@ from app.domain.program_run import ProgramAttemptStatus, ProgramRunStatus
 class ExecutionEnvironmentRead(BaseModel):
     operation: Literal[
         "risk.calculate",
+        "portfolio.adjust",
         "data.prepare",
         "dataset.create",
         "dataset.check",

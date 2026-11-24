@@ -1,0 +1,159 @@
+{
+  "schema_version": "wealth-os.research-projects-acceptance/v1",
+  "round": "OS-P07-S01",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "initial_worktree_clean": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "3c7b03caa3e65ddc634e4696b3418380f5ff14be3bf168cce939bd719303ff11",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+    "source_dirty": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "initial_changed_paths": 62,
+    "adjacent_worktree_unchanged": true,
+    "frozen_uv_sync_check": {
+      "packages_audited": 107,
+      "changes": 0
+    }
+  },
+  "prerequisites": {
+    "wealth-os-factor-workbench-acceptance-evidence.json": {
+      "sha256": "5133ac7085e4b4b2eb9d8066dc3fd92d0125b8b791f0e8fe1fda7ce9df2020c1",
+      "verified_files": 7,
+      "status": "accepted"
+    },
+    "wealth-os-strategy-mvp-acceptance-evidence.json": {
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35,
+      "status": "accepted"
+    },
+    "wealth-os-p06-closeout-evidence.json": {
+      "sha256": "0808e56397b85b11e23d27d4ca3e7d7fc7e52fd419e9c1784985b1fff7e32e27",
+      "verified_files": 14,
+      "status": "accepted_source_development"
+    }
+  },
+  "verification": {
+    "api_projects_and_contracts": {
+      "tests": 34,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "api_runtime_regression": {
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_tests": 284,
+    "ruff_mypy_web_lint_typecheck_build": "passed",
+    "consumption_inventory_openapi_and_project_policy": "passed",
+    "fixture_contract": "passed",
+    "chrome": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "桌面 Chrome 从空状态通过键盘创建私有研究项目。",
+        "材料表单拒绝非定位链接并可原地修正。Zotero 和 Obsidian 回链正确，人工可用状态可恢复。",
+        "项目回链已有 ProgramRun，原生结果经运行控制台有界验真。",
+        "撤去固定来源授权后隐藏量化回链，恢复授权后原引用重新可用。另一账号无法读取该项目和引用。",
+        "窄屏以键盘取消后焦点返回触发按钮，确认撤回后历史可查且原链接隐藏。"
+      ],
+      "errors": [],
+      "project_id": "f02b5719-212a-48f2-b171-39cf9b4565fd",
+      "run_id": "fb2d4740-eac4-4a3d-8244-08ee37966600",
+      "artifact_hash": "sha256:622326195ca61fa2e345ed42bd4d4002c156e0e9b92a3d05219bb8775a768159",
+      "references": [
+        {
+          "id": "164e97ef-5479-4550-9e83-d45782bfd8c3",
+          "kind": "obsidian",
+          "state": "withdrawn",
+          "known_at": "2026-11-24T17:40:00Z",
+          "run_id": null,
+          "artifact_hash": null
+        },
+        {
+          "id": "5a5a2409-c1e9-47f7-9ada-96730c8beb58",
+          "kind": "quant",
+          "state": "available",
+          "known_at": "2026-11-24T17:34:31.481778Z",
+          "run_id": "fb2d4740-eac4-4a3d-8244-08ee37966600",
+          "artifact_hash": "sha256:622326195ca61fa2e345ed42bd4d4002c156e0e9b92a3d05219bb8775a768159"
+        },
+        {
+          "id": "a88929fc-a83c-4a58-9535-773daefb6114",
+          "kind": "zotero",
+          "state": "available",
+          "known_at": "2026-11-24T17:40:00Z",
+          "run_id": null,
+          "artifact_hash": null
+        }
+      ]
+    },
+    "isolated_runtime": {
+      "alembic_head": "20261125_0147",
+      "projects": 1,
+      "references": {
+        "obsidian": "withdrawn",
+        "quant": "available",
+        "zotero": "available"
+      },
+      "research_audit_events": 8,
+      "original_worker_runs": {
+        "data.prepare": "SUCCEEDED",
+        "dataset.create": "SUCCEEDED",
+        "strategy.run": "SUCCEEDED"
+      },
+      "no_additional_run_for_attachment": true,
+      "fixed_source_access_restored": true,
+      "run_id": "fb2d4740-eac4-4a3d-8244-08ee37966600",
+      "artifact_hash": "sha256:622326195ca61fa2e345ed42bd4d4002c156e0e9b92a3d05219bb8775a768159"
+    }
+  },
+  "boundaries": {
+    "external_materials": "合成桌面定位链接和人工可用状态",
+    "external_clients_and_sync_verified": false,
+    "real_result_operations": [
+      "strategy.run"
+    ],
+    "production_wheel_and_hash_verified": false
+  },
+  "next_round": "OS-P07-S02",
+  "evidence_files": {
+    "wealth-os-research-projects.md": "747cbbfe24fd20cc8750b9700bd8785bf5a7894a013ea7e566908a4ba70393c0",
+    "evidence/os-p07-s01/browser-report.json": "66fb507b79cb053be758ba37d5d514c841781bd87b69049f19bda780444fe551",
+    "evidence/os-p07-s01/desktop-access-unavailable.png": "8ddf105148d89f51c3a0cd12c4e1393d2ea35311422a35a3f566513f26ebea21",
+    "evidence/os-p07-s01/desktop-project.png": "56a27dbdb35bb51c11dd792aae0dab9f5aab9dad3eeca2eaf1fee78819ba6dcd",
+    "evidence/os-p07-s01/headless-cleanup.json": "47f3367843cbee970a5486762c6278e34671baf5d69eedae1de30e679cac11ec",
+    "evidence/os-p07-s01/mobile-withdrawn.png": "c1f746d7fbacb4308b0c5310f1db7d20a20bfdb937a98ab91c2c4d64337bad34",
+    "evidence/os-p07-s01/qa-summary.json": "3194b1c00ae20e59b7b5849b80dfc071a5ec16f57285a9323c64bdc41c4b9315",
+    "evidence/os-p07-s01/real-origin.json": "8cf8e2e165f888310aa6f2adc86af1909a6c4515e9214aabf3770d2118fdc28f"
+  }
+}

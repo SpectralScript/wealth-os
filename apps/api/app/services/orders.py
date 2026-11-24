@@ -37,6 +37,7 @@ from app.models import (
     Position,
     Trade,
 )
+from app.models.portfolio import EXTERNAL_FACT_ACCOUNT_TYPE
 from app.orders.broker import SimulatedFillAdapter
 from app.orders.simulated import SimulatedBrokerAdapter
 from app.orders.state_machine import transition_order, transition_order_plan
@@ -339,6 +340,10 @@ def create_order_plan(
     portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id)
     if portfolio is None:
         raise ValueError("未找到组合。")
+    if portfolio.accounts and all(
+        account.account_type == EXTERNAL_FACT_ACCOUNT_TYPE for account in portfolio.accounts
+    ):
+        raise OrderPlanValidationError("真实账本账户只接收已确认事实，不能用于模拟订单。")
     if planned_account_id is not None:
         planned_account = db.scalar(
             select(Account).where(
@@ -348,6 +353,8 @@ def create_order_plan(
         )
         if planned_account is None:
             raise OrderPlanValidationError("订单草稿指定的计划账户不属于当前组合。")
+        if planned_account.account_type == EXTERNAL_FACT_ACCOUNT_TYPE:
+            raise OrderPlanValidationError("真实账本账户只接收已确认事实，不能用于模拟订单。")
     instrument = _resolve_order_instrument(
         db,
         market=normalized_market,
@@ -836,6 +843,13 @@ def submit_order_plan(
     )
     if existing_order is not None:
         return existing_order
+    account = db.get(Account, account_id)
+    if (
+        account is not None
+        and account.portfolio_id == order_plan.portfolio_id
+        and account.account_type == EXTERNAL_FACT_ACCOUNT_TYPE
+    ):
+        raise OrderApprovalError("真实账本账户只接收已确认事实，不能用于模拟订单。")
     _ensure_order_plan_instrument_identity(db, order_plan)
     if order_plan.status != "approved":
         raise OrderApprovalError("订单草稿必须先批准才能提交。")
@@ -873,7 +887,6 @@ def submit_order_plan(
             "evidence": market_decision.evidence,
         },
     )
-    account = db.get(Account, account_id)
     if account is None or account.portfolio_id != order_plan.portfolio_id:
         raise ValueError("未找到组合账户。")
     if order_plan.planned_account_id is not None and order_plan.planned_account_id != account.id:
@@ -1135,6 +1148,8 @@ def simulate_fill_order(
         raise ValueError("只有已提交订单可以模拟成交。")
     if order.broker_type != "simulated":
         raise ValueError("只有模拟券商订单可以使用模拟成交。")
+    if order.account.account_type == EXTERNAL_FACT_ACCOUNT_TYPE:
+        raise OrderPlanValidationError("真实账本账户只接收已确认事实，不能用于模拟成交。")
     _ensure_order_instrument_identity(db, order)
     instrument_id = order.instrument_id
     if instrument_id is None:

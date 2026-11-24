@@ -1,0 +1,84 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "左侧证据入口可选择项目并进入对应区块。",
+    "桌面 Chrome 检查项目证据及假设的空态。",
+    "支持与反对分列并区分事实、推论和观点。来源不可用时保留人工说明，恢复后原材料入口恢复。",
+    "实际 API 拒绝已过期的输入，Chrome 原地修正期限后保存。受控时钟建立的既有版本在读回时显示已到期。",
+    "取代保留旧版及原因，可以直接回读后继版与反对证据。",
+    "窄屏 Chrome 验证键盘打开、取消后焦点返回、确认后展示证伪历史，页面无横向溢出。",
+    "另一只读账号无法读取项目证据或指定假设版本。"
+  ],
+  "errors": [],
+  "expectedStatuses": [
+    422
+  ],
+  "project_id": "de1de78b-c997-4e3b-afed-b7b48d7142af",
+  "evidence": [
+    {
+      "id": "38f5bd4f-cefc-4069-9302-a06abf301641",
+      "direction": "oppose",
+      "category": "opinion",
+      "source_id": "54f9db96-f9af-4af4-b48c-432f341878a0",
+      "known_at": "2026-10-31T00:30:00Z"
+    },
+    {
+      "id": "819f57c0-02fe-4de4-8dc6-b60bd9e23180",
+      "direction": "oppose",
+      "category": "inference",
+      "source_id": "604a3d62-3080-48c0-a940-d255bfab2077",
+      "known_at": "2026-10-31T00:30:00Z"
+    },
+    {
+      "id": "c8e371f9-aee1-4e8f-a3ce-9d9a74f1795d",
+      "direction": "support",
+      "category": "fact",
+      "source_id": "54f9db96-f9af-4af4-b48c-432f341878a0",
+      "known_at": "2026-10-31T00:30:00Z"
+    }
+  ],
+  "versions": [
+    {
+      "id": "2329e5f7-44ac-4f5d-92a1-60721b741b26",
+      "version": 2,
+      "status": "falsified",
+      "previous": "7706e14d-9819-437f-9a4e-4a6ae23a13dc",
+      "next": null,
+      "basis": "819f57c0-02fe-4de4-8dc6-b60bd9e23180",
+      "disposal_evidence": "819f57c0-02fe-4de4-8dc6-b60bd9e23180",
+      "expired_at": null
+    },
+    {
+      "id": "749e1d84-c330-4f0a-8545-5aa8b7b960ff",
+      "version": 1,
+      "status": "expired",
+      "previous": null,
+      "next": null,
+      "basis": null,
+      "disposal_evidence": null,
+      "expired_at": "2026-11-21T16:00:00Z"
+    },
+    {
+      "id": "7706e14d-9819-437f-9a4e-4a6ae23a13dc",
+      "version": 1,
+      "status": "superseded",
+      "previous": null,
+      "next": "2329e5f7-44ac-4f5d-92a1-60721b741b26",
+      "basis": "c8e371f9-aee1-4e8f-a3ce-9d9a74f1795d",
+      "disposal_evidence": "819f57c0-02fe-4de4-8dc6-b60bd9e23180",
+      "expired_at": null
+    }
+  ]
+}

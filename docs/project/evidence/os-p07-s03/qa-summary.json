@@ -1,0 +1,21 @@
+{
+  "alembic_head": "20261125_0149",
+  "project_id": "390b4964-8bdc-4432-bdbf-34cc0a127dfc",
+  "conclusion_versions": 2,
+  "event_candidates": 1,
+  "audit_counts": {
+    "research_conclusion.approved": 2,
+    "research_conclusion.created": 2,
+    "research_conclusion.invalidated": 1,
+    "research_conclusion.superseded": 1,
+    "research_event.approved": 1,
+    "research_event.created": 1
+  },
+  "validated_no_writes": {
+    "program_runs": 0,
+    "portfolios": 0,
+    "positions": 0,
+    "orders": 0
+  },
+  "review_and_history_verified": true
+}
